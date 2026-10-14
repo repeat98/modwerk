@@ -78,6 +78,7 @@ const REJECTED: Partial<Record<number, string>> = {
   5: 'The Octatrack is still loading module code. Try again in a moment.',
   6: 'This module needs more DSP time than an effect slot has.',
   7: 'A track is playing this module’s effect, so the Octatrack can’t change it now. Pick another effect on that track, then try again.',
+  9: 'This version of the module changes a part of the Octatrack that the base now shares between modules. Install its newer version.',
 }
 const UNPLUG = 'Unplug the USB cable to undo anything unfinished, then plug it back in.'
 const RECOVERED = 'The Octatrack missed a reply, so nothing changed. Try again.'
@@ -139,6 +140,8 @@ export class OctatrackLink {
   private abort?: AbortController
   private keepalive?: ReturnType<typeof setInterval>
   private users = 0
+  /** Bumped when the unit goes away or the last view leaves: a reply or queued job from before must not change the link. */
+  private connection = 0
   /** The changes of the load in progress already kept on the unit, and the one being sent (of a set of several). */
   private kept: SetChange[] = []
   private current?: string
@@ -162,30 +165,37 @@ export class OctatrackLink {
     for (const listener of this.diagnosticListeners) { try { listener(reading) } catch { /* Diagnostics never affect USB work. */ } }
   }
   private set(state: LinkState) { this.state = state; for (const listener of this.listeners) listener() }
+  private setFor(connection: number, state: LinkState) { if (connection === this.connection) this.set(state) }
+  private live(connection: number) { if (connection !== this.connection) throw new DOMException('The Octatrack connection changed.', 'AbortError') }
   private ready(notice?: LinkState['notice'], active = this.state.active) { this.set({ status: 'ready', identity: this.state.identity, active, notice }) }
 
   /** Listen for the unit coming and going, and reopen one this site was allowed before, without the picker.
    * The card and the install dialog share one link: each view starts it and calls the returned release. */
   start() {
     if (this.users++ === 0 && this.usb) {
+      const connection = this.connection
       this.usb.addEventListener('connect', this.onConnect)
       this.usb.addEventListener('disconnect', this.onDisconnect)
-      void this.usb.getDevices().then(([device]) => { if (device && this.state.status === 'idle') return this.open(device) }).catch(() => {})
+      void this.usb.getDevices().then(([device]) => { if (device && connection === this.connection && this.state.status === 'idle') return this.open(device) }).catch(() => {})
     }
     let stopped = false
     return () => { if (!stopped && (stopped = true) && --this.users === 0) this.stop() }
   }
   private stop() {
+    this.connection++
     this.usb?.removeEventListener('connect', this.onConnect)
     this.usb?.removeEventListener('disconnect', this.onDisconnect)
     this.stopKeepalive(); this.abort?.abort()
-    void this.release(true)
+    // Idle ends a trial's hold on the tab lock; the base undoes the trial once USB goes quiet.
+    if (this.usb) this.set({ status: 'idle' })
+    void this.serial(() => this.release(true))
   }
   /** Chrome's device picker; call from a click. */
   async connect() {
+    const connection = this.connection
     let device: LinkDevice
     try { device = await this.usb!.requestDevice({ filters: [{ vendorId: ELEKTRON_VENDOR_ID }] }) } catch { return } // picker closed
-    await this.open(device)
+    if (connection === this.connection) await this.open(device)
   }
   /** After another tab or app let go of the unit. */
   retry() { const device = this.device; return device ? this.open(device) : this.connect() }
@@ -195,6 +205,7 @@ export class OctatrackLink {
   }
   private readonly onDisconnect: DeviceListener = ({ device }) => {
     if (device !== this.device) return
+    this.connection++
     const { status, module } = this.state, between = this.kept.length > 0
     this.diagnostic('disconnected')
     this.stopKeepalive(); this.abort?.abort()
@@ -206,30 +217,41 @@ export class OctatrackLink {
       : undefined })
   }
 
-  private open(device: LinkDevice) { return this.serial(() => this.opening(device)) }
+  private open(device: LinkDevice) {
+    const connection = this.connection
+    return this.serial(async () => { if (connection === this.connection) await this.opening(device) })
+  }
   private async opening(device: LinkDevice) {
+    const connection = this.connection
     await this.release(true)
-    this.set({ status: 'connecting' })
+    if (connection !== this.connection) return
+    this.setFor(connection, { status: 'connecting' })
     this.device = device
     try {
       if (!device.opened) await device.open()
+      this.live(connection)
       if (!device.configuration) await device.selectConfiguration(1)
+      this.live(connection)
       const index = findVendorInterface(device.configuration)
-      if (index === undefined) { await device.close().catch(() => {}); return this.set({ status: 'stock' }) }
+      if (index === undefined) { await device.close().catch(() => {}); return this.setFor(connection, { status: 'stock' }) }
       this.index = index; this.transport = new UsbVendorTransport(device, index)
       if (!await this.claim()) return
       try {
         const identity = await this.transport.identify()
+        this.live(connection)
         const capabilities = await this.transport.capabilities()
+        this.live(connection)
         if (capabilities) identity.capabilities = capabilities
         // HELLO is read-only; a base that cannot answer it still counts as ready.
         const active = identity.canSubmit ? await this.connectSession(this.transport, identity.base).then(s => s.status.active, () => undefined) : undefined
+        this.live(connection)
         this.set({ status: 'ready', identity, active })
         this.diagnostic('connected')
       }
-      catch { this.set({ status: 'ready', identity: undefined }) } // a Modwerk base this page does not speak
+      catch { this.setFor(connection, { status: 'ready', identity: undefined }) } // a Modwerk base this page does not speak
       finally { await this.release() }
     } catch (error) {
+      if (connection !== this.connection) { if (device.opened) await device.close().catch(() => {}); return }
       console.error(error)
       this.device = undefined
       this.set({ status: 'idle', notice: { tone: 'error', text: 'Chrome couldn’t open the Octatrack. Unplug it, plug it back in and try again.' } })
@@ -237,8 +259,14 @@ export class OctatrackLink {
   }
   /** Claimed only while talking, so other tabs and `npm run device` can use the unit in between. */
   private async claim() {
-    try { await this.device!.claimInterface(this.index!); return true } catch {
-      this.set({ status: 'busy', identity: this.state.identity })
+    const connection = this.connection, device = this.device, index = this.index
+    if (!device || index === undefined) return false
+    try {
+      await device.claimInterface(index)
+      if (connection !== this.connection) { await device.releaseInterface(index).catch(() => {}); return false }
+      return true
+    } catch {
+      this.setFor(connection, { status: 'busy', identity: this.state.identity })
       return false
     }
   }
@@ -253,9 +281,9 @@ export class OctatrackLink {
    * time, so each change before the last is kept as soon as it is in; undoing the load (Undo, a failed stress test,
    * a refusal part way) rolls back the trial, then sends those changes' undo packages, newest first. */
   update(module: string, changes: readonly SetChange[], stressTest?: () => Promise<string | null>) {
-    const planned = this.state.active // what the changes were prepared against
+    const planned = this.state.active, connection = this.connection // what the changes were prepared against
     // Resolves once the trial runs (or the load failed); the lock stays held until it is kept or undone.
-    return new Promise<void>(loaded => { void this.serial(async () => { try { await this.load(module, changes, stressTest, planned) } finally { loaded() } await this.settled() }) })
+    return new Promise<void>(loaded => { void this.serial(async () => { try { if (connection === this.connection) await this.load(module, changes, stressTest, planned) } finally { loaded() } await this.settled() }) })
   }
   /** Resolves once a load is over (kept, undone, failed or unplugged): until then its tab keeps the lock, so other tabs wait. */
   private settled() {
@@ -266,7 +294,7 @@ export class OctatrackLink {
     })
   }
   private async load(module: string, changes: readonly SetChange[], stressTest?: () => Promise<string | null>, planned?: string | null) {
-    const base = this.state.identity?.base
+    const base = this.state.identity?.base, connection = this.connection
     if (!changes.length || this.state.status !== 'ready' || !this.state.identity?.canSubmit || !base || !await this.claim()) return
     const abort = this.abort = new AbortController(), total = changes.reduce((sum, change) => sum + change.data.length, 0)
     this.kept = []
@@ -275,33 +303,44 @@ export class OctatrackLink {
     let session: LinkSession | undefined, sent = 0
     try {
       session = this.session = await this.connectSession(this.transport!, base)
+      this.live(connection); abort.signal.throwIfAborted()
       // Another tab loaded while this one waited for the unit: these changes were planned for what was on it before.
       if (planned && session.status.active && session.status.active !== planned) throw new StaleLoadError()
       for (const [i, change] of changes.entries()) {
         this.current = changes.length > 1 ? change.module : undefined
         await this.install(session, change.data, abort.signal, received => this.set({ ...this.state, progress: (sent + received) / total }))
+        this.live(connection)
         sent += change.data.length
-        if (i < changes.length - 1) { await session.accept(); this.kept.push(change) }
+        if (i < changes.length - 1) { await session.accept(); this.live(connection); this.kept.push(change) }
       }
       this.current = undefined
       await session.startTrial()
+      this.live(connection)
       this.startKeepalive()
       if (stressTest) {
         this.set({ status: 'testing', identity: this.state.identity, active: session.status.active, module })
         const failure = await stressTest()
+        this.live(connection)
         if (failure) throw new StressTestFailure(failure)
       }
       this.set({ status: 'trial', identity: this.state.identity, active: session.status.active, module, tested: !!stressTest })
     } catch (error) {
-      await this.failed(error, session)
+      if (connection === this.connection) await this.failed(error, session)
     }
   }
   /** Stage and publish one package. shortcut: module files do not name their base yet (as in scripts/device.mjs), so
    * the connected base's loader validates the file; bind the package to its base once module files carry one. */
   private async install(session: LinkSession, data: Uint8Array, signal?: AbortSignal, progress?: (received: number) => void) {
+    const connection = this.connection
     if (data.length > session.status.capacity) throw new UploadDeviceError({ ...session.status, result: 'limit' })
-    await this.whenStopped(() => session.stage({ base: session.status.base, data, sha256: sha(data) }, { signal, progress }))
-    await session.activate()
+    // A publication the loader refused as busy (a resident controller quiescing before it can leave) drops the staged
+    // package: stage it again. One refused as playing keeps it: publish it again.
+    await this.whenStopped(async () => {
+      if (session.status.phase !== 'verified') await session.stage({ base: session.status.base, data, sha256: sha(data) }, { signal, progress })
+      signal?.throwIfAborted() // cancelled, unplugged or left while the last chunk's reply was on its way
+      await session.activate()
+    })
+    this.live(connection); signal?.throwIfAborted()
   }
   /** Put back what the load's kept changes did, newest first, each kept at once; the modules it had no package for. */
   private async revert(session: LinkSession) {
@@ -343,31 +382,36 @@ export class OctatrackLink {
     return this.locks.request(LOCK, { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(READ_WAIT_MS)]) : AbortSignal.timeout(READ_WAIT_MS) }, async () => {
       permitted()
       if (!this.transport || this.state.status !== 'ready') throw busy('it isn’t idle (' + this.state.status + ')')
+      const connection = this.connection
       if (!await this.claim()) throw busy('another app holds it', 'claim failed')
-      try { permitted(); return await request(this.transport) } catch (error) { throw busy('the transfer failed', error) } finally { await this.release() }
+      try { permitted(); const result = await request(this.transport); this.live(connection); return result } catch (error) { throw busy('the transfer failed', error) } finally { await this.release() }
     }).catch(error => { throw error instanceof LinkBusyError ? error : busy('another tab of the site or a load is using it') })
   }
   keep() { return this.finish(true) }
   undo() { return this.finish(false) }
 
   private async finish(keep: boolean) {
-    const session = this.session, module = this.state.module
+    const session = this.session, module = this.state.module, connection = this.connection
     if (this.state.status !== 'trial' || !session) return
     this.stopKeepalive()
     this.set({ ...this.state, status: 'finishing', notice: undefined })
     try {
       await this.whenStopped(() => session.holdTrial())
       let lost: string[] = []
-      if (keep) { await session.accept(); this.kept = [] } else { await this.whenStopped(() => session.rollback()); lost = await this.revert(session) }
+      if (keep) { await session.accept(); this.live(connection); this.kept = [] } else { await this.whenStopped(() => session.rollback()); lost = await this.revert(session) }
       const unsaved = keep && this.transport && !await waitUntilSaved(this.transport).catch(() => false)
+      this.live(connection)
       await session.leaveUploadMode()
+      this.live(connection)
       await this.release()
+      this.live(connection) // a reply that arrived after the unit went away confirms nothing
       this.ready(unsaved ? { tone: 'error', text: `Kept, but the Octatrack couldn’t save ${module} to the card. It runs until you switch off; load it again to save it.` }
         : lost.length ? { tone: 'error', text: 'Undone, except: ' + notPutBack(lost) }
         : { tone: 'success', text: keep ? `Kept. ${module} stays on your Octatrack, also after a restart.` : 'Undone. Your Octatrack is back to how it was.' },
         session.status.active)
       this.diagnostic(keep && !unsaved ? 'kept' : !keep && !lost.length ? 'undone' : 'sync_failed', {...(unsaved ? {error:'save' as const} : lost.length ? {error:'rollback' as const} : {})})
     } catch (error) {
+      if (connection !== this.connection) return
       // Playing blocks the stop that keep and undo need; the trial carries on until the user stops.
       if (unsafe(error) && session.connectionTrusted && session.status.phase === 'trial') {
         this.startKeepalive()
@@ -381,6 +425,7 @@ export class OctatrackLink {
    * connection), a fresh session reads where the base stands and undoes it from there; only when that fails
    * too does the user get the unplug advice. */
   private async failed(error: unknown, session?: LinkSession) {
+    const connection = this.connection
     if (!(error instanceof UploadDeviceError) && !(error instanceof DOMException) && !(error instanceof StressTestFailure) && !(error instanceof StaleLoadError)) console.error(error)
     this.stopKeepalive()
     let clean = !session, settled = session?.connectionTrusted ? session : undefined, recovered = false
@@ -390,14 +435,17 @@ export class OctatrackLink {
     if (settled) {
       try { clean = await this.cleanUp(settled) } catch { clean = false }
     }
-    const why = error instanceof UploadDeviceError && error.status.result === 'rejected' ?
+    if (connection !== this.connection) return
+    const why = error instanceof UploadDeviceError && ['rejected', 'backend'].includes(error.status.result) ?
       (await this.transport?.selftest(false).catch(() => undefined))?.refusal : undefined
+    if (connection !== this.connection) return
     this.diagnostic('sync_failed', {error: error instanceof UploadDeviceError ? 'device' : error instanceof StressTestFailure ? 'selftest' : error instanceof UploadUnconfirmedError ? 'transport' : error instanceof StaleLoadError ? 'stale' : error instanceof DOMException && error.name === 'AbortError' ? 'cancelled' : 'unknown', ...(error instanceof UploadDeviceError ? {result:error.status.result} : {}), ...(why !== undefined ? {refusal:why} : {})})
     // A set's changes kept before the failure are undone too, once the base is back to normal.
     let lost: string[] = [], between = false
     if (this.kept.length) {
       try { if (!clean || !settled) throw new Error('unsettled'); lost = await this.revert(settled); await settled.leaveUploadMode() } catch { between = true }
     }
+    if (connection !== this.connection) return
     const failing = this.current
     this.session = this.current = undefined
     this.kept = []
@@ -405,7 +453,7 @@ export class OctatrackLink {
     // An untrusted connection that could not be read again leaves the running set unknown.
     const text = (failing ? failing + ': ' : '') + (recovered && clean ? RECOVERED : (REJECTED[why ?? 0] ?? explainLinkError(error)) + (clean ? '' : ' ' + UNPLUG)) +
       (between ? ' ' + BETWEEN : lost.length ? ' ' + notPutBack(lost) : '')
-    if (this.device) this.ready({ tone: 'error', text }, session ? settled?.status.active : this.state.active)
+    if (this.device && connection === this.connection) this.ready({ tone: 'error', text }, session ? settled?.status.active : this.state.active)
   }
   /** Cancel, roll back or leave upload mode from whatever phase `session` reports; true once back to normal. */
   private async cleanUp(session: LinkSession) {
@@ -420,15 +468,17 @@ export class OctatrackLink {
    * effect's code still being published just after it went in, emulator 12 October 2026) leaves the controller in
    * recovery, from where it rolls back again. */
   private async whenStopped<T>(step: () => Promise<T>): Promise<T> {
+    const connection = this.connection
     for (const start = Date.now(); ; await wait(STOP_RETRY_MS)) {
-      try { return await step() } catch (error) {
+      this.live(connection)
+      try { const result = await step(); this.live(connection); return result } catch (error) {
         const recovery = error instanceof UploadDeviceError && error.status.result === 'needs-recovery'
         if (Date.now() - start >= this.stopWaitMs || !(unsafe(error) || recovery || await this.loaderBusy(error))) throw error
       }
     }
   }
   private async loaderBusy(error: unknown) {
-    return error instanceof UploadDeviceError && error.status.result === 'rejected' &&
+    return error instanceof UploadDeviceError && ['rejected', 'backend'].includes(error.status.result) &&
       (await this.transport?.selftest(false).catch(() => undefined))?.refusal === 5
   }
   private startKeepalive() {

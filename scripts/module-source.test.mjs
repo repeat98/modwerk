@@ -21,11 +21,11 @@ describe('release package scope and reviewed source inventory', () => {
     const versions = await compiledModuleVersions(root, catalog), paths = await moduleSourcePaths(root)
     expect(Object.keys(versions)).toEqual(['spectrum', 'modulation', 'character', 'miniverb', 'tapeecho', 'euclid', 'repitch', 'tapehead', 'airwindows-chorus', 'everb', ...requested.filter(id => id !== 'vector'),'previewvol','cc-map','sidechain-compressor','vector','playmodes','mute-modes','recorder-loop-fix','poly8','output-matrix'])
     for (const id of ['playmodes', 'mute-modes', 'recorder-loop-fix', 'output-matrix']) {
-      expect(versions[id]).toBe(id === 'playmodes' ? '0.1.1-experimental' : '0.1.0-experimental')
+      expect(versions[id]).toBe(id === 'playmodes' ? '0.1.1-experimental' : id === 'mute-modes' ? '0.2.1-experimental' : '0.1.0-experimental')
       expect(paths).toContain('modules/' + id + '/manifest.py')
     }
     expect(versions['midi-scenes']).toBe('0.2.5-experimental')
-    expect(versions.miniverb).toBe('0.2.1-experimental')
+    expect(versions.miniverb).toBe('0.2.2-experimental')
     for (const id of verifiedRequested) {
       expect(versions[id]).toBe(id === 'analog-bassdrum' ? '0.1.5-experimental' : id === 'vector' ? '0.2.4-experimental' : id === 'quantizer' ? '0.1.3-experimental' : id === 'synth' ? '0.1.5-experimental' : id === 'usb-audio-out-tracks-main-cue' ? '0.2.0-experimental' : '0.1.2-experimental')
       expect(paths).toContain('modules/' + id + '/manifest.py')

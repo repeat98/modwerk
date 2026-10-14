@@ -17,6 +17,7 @@ A new machine must be a first-class entry wherever the instrument lists machines
 - [ ] **SRC SETUP.** The same machine is selectable there, with its row highlighted, and every commit path admits it (`ab_src_names`, `ab_setup_open`, `ab_setup_row`, `ab_src_commit`, `ab_src_commit2`, `ab_setup_edit6`, `ab_setup_draw6`).
 - [ ] **Its name everywhere the stock machine names appear,** including the main page (`ab_machine_name`, `ab_name_a`, `ab_name_b`).
 - [ ] **Closing a window does not clear its retained callbacks.** Snapshot the exact original handler, label and destination roots; fence current and paused consumers, then restore those roots before retiring the outgoing image. A null window handle alone is not a lifetime proof.
+- [ ] **Analog BD lifetime gate.** Its Part, whole-image and UI foreign-root closure is an independent gate before a generation may be retired. A bounded root observer never reports semantic completeness: scan completion or zero matches is insufficient, and unknown, partial or overflow results retain both owners. The same coherent snapshot and entry context must stay valid across chunks (rereading endpoints cannot exclude ABA). On Undo or removal the owner-approved path converts every AB track in the source-known Part copies back to FLEX (12-byte restore, marker last) and fails closed on any unverified copy; copies outside that set are a named residual risk ([analog-bd-parts](../../sdk/machines/octatrack/module-adapters/analog-bd-parts/README.md)). Native instruction counts are not physical interrupt timing.
 - [ ] **A model list** if you have several engines, drawn in the stock pool layout (`ab_pool_open`, `ab_list_draw`, `ab_pool_title`).
 - [ ] **Its parameter pages are published through the descriptor,** so the page the panel draws is the page the DSP reads (`ab_tick_hook`).
 - [ ] **Other tracks are untouched.** Analog BD resolves its page "without changing other FLEX tracks" (`ab_resolve_pb`). Prove that a neighbouring Flex track plays and edits as stock.
@@ -42,7 +43,7 @@ Test in layers, as Analog BD does: the DSP engine, the ColdFire glue, the port (
 ## Integrate
 
 - [ ] `sdk/catalog.json` entry, thumbnail, `resources.impact`, README sections, tutorial and screenshots as in [Add or port a module](../ADD_A_MODULE.md).
-- [ ] Conflicts are declared. Analog BD runs with stock effects only and is refused beside every module with an effect ID. A machine that brings its own DSP engine needs the same, in `compatibility.conflicts` and in the ledger.
+- [ ] Conflicts are declared with actual ownership and placement reasons, in `compatibility.conflicts` and in the ledger. Analog BD supports reviewed custom DSP companions (`analogBdCompanions`), subject to space; inspect both cores rather than inheriting a blanket effect exclusion. A machine that brings its own DSP engine needs the same review. Follow the [base/USB lifecycle requirements](../ADD_A_MODULE.md#octatrack-base-and-usb-lifecycle), including shared machine registration, missing-module behaviour and Keep/Undo. Unavoidable limits require owner review.
 - [ ] `npm run module:verify -- <id> --os <your 1.40C>` and `npm run module:doctor -- <id>` are green.
 
 ## Digitakt and Digitone
