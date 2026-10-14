@@ -8,7 +8,7 @@
     "tools/build/ab_image.py": "c4573d4e0715961f7081dc1d5a0639d42ac63313ccc9e50a0737ac0685e2fc14",
     "tools/remix/loader.S": "32e09fd813ddc65511390faaebc3b86d963b2700f304b35cdb1ec48f90449287"
   },
-  "moduleSourceTreeSha256": "a76e761403175ddfeaea690219d8c2c20000370c884e2143067129ef6fd3cbea",
+  "moduleSourceTreeSha256": "11f22eb0c55849462b8bb5b91fc5eb16210d8b07c6630d160fb3aec6e837f9f4",
   "packing": null,
   "proofs": [
     {
