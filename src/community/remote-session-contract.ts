@@ -5,7 +5,7 @@
 // both apply the same allowlist below, and the browser is the one that holds the device. See docs/FRONTEND_MCP.md.
 
 /** The text the member agrees to; a new purpose or scope needs a new version and a new text. */
-export const REMOTE_SESSION_CONSENT_VERSION = '2026-10-20.1'
+export const REMOTE_SESSION_CONSENT_VERSION = '2026-10-20.2'
 export const REMOTE_SESSION_MINUTES = { least: 5, most: 60, default: 30 } as const
 /** An unanswered request lapses after this long. */
 export const REMOTE_REQUEST_MINUTES = 10
@@ -19,7 +19,7 @@ export const REMOTE_SCOPES: readonly RemoteScope[] = ['read']
 
 /** The vendor requests a read-only session may make, each answered without changing the unit (upload-usb.ts). */
 export const REMOTE_READ_REQUESTS: Readonly<Record<number, string>> = {
-  2: 'result', 3: 'identify', 14: 'missing modules', 21: 'self-test record', 27: 'inventory', 29: 'capabilities', 30: 'live load', 37: 'device log',
+  2: 'result', 3: 'identify', 14: 'missing modules', 21: 'self-test record', 27: 'inventory', 29: 'capabilities', 30: 'live load', 37: 'device log', 38: 'DSP space and the effect on each track',
 }
 const SUBMIT = 1, SELFTEST = 21
 /** HELLO is the one read-only frame (upload-wire.ts encodeUploadRequest): the 48-byte header with "MWUP", version 1 and

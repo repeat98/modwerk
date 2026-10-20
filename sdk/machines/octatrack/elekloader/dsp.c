@@ -488,9 +488,15 @@ int modwerk_dsp_budget(unsigned slot, struct modwerk_dsp_budget *out)
     return 1;
 }
 
+/* Core c's charge as admission counts it and its allowance, chip cycles a sample (status.c: LOAD and SPACE). */
+uint32_t modwerk_dsp_charge(unsigned core, uint32_t *allowance)
+{
+    *allowance = core ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0;
+    return slot_charge(core & 1u) + modwerk_dsp_source_charge(core);
+}
 uint32_t modwerk_dsp_booked(unsigned core)
 {
-    uint32_t allowance = core ? MODWERK_DSP_ALLOWANCE1 : MODWERK_DSP_ALLOWANCE0, charge = slot_charge(core & 1u) + modwerk_dsp_source_charge(core);
+    uint32_t allowance, charge = modwerk_dsp_charge(core, &allowance);
     return charge >= allowance ? 1000u : charge * 1000u / allowance;
 }
 

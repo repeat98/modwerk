@@ -18,6 +18,7 @@
 #include "selftest.h"
 #include "fxids.h"
 #include "diag.h"
+#include "load_wire.h"
 #endif
 #include "vendor.h"
 #include "usb_base.h"
@@ -345,6 +346,14 @@ uint32_t modwerk_ep0_dispatch(void)
         unsigned modwerk_status_load(uint8_t *);
         modwerk_ep0_reply = out;
         return modwerk_status_load(out);
+    }
+    /* SPACE (0xC1, bRequest 38, wValue 0, wLength 240): MWDS v1 (load_wire.h), each core's DSP space and what each
+     * slot runs, as LOAD and MODULE LOAD show them; one cached snapshot, release bases too. Read-only. */
+    if (r.action == MV_STALL && SETUP[0] == MV_RESULT_TYPE && SETUP[1] == 38 && !SETUP[2] && !SETUP[3] &&
+        SETUP[4] == MODWERK_VENDOR_INTERFACE && !SETUP[5] && SETUP[6] == MODWERK_SPACE_BYTES && !SETUP[7]) {
+        unsigned modwerk_status_space(uint8_t *);
+        modwerk_ep0_reply = out;
+        return modwerk_status_space(out);
     }
     /* LOG (0xC1, bRequest 37, wValue the page, wLength 244): diag.c's diagnostics log, a page at a time, from
      * battery RAM; the site uploads it only with the member's consent. Read-only. */

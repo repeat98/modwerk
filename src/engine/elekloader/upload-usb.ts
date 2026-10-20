@@ -3,7 +3,7 @@
 // The interface has no endpoints, so EP3 OUT stays free for USB Audio In.
 import { UPLOAD_HEADER, UPLOAD_MAX_FRAME, UPLOAD_RESPONSE, UPLOAD_VERSION } from './upload-wire.ts'
 import type { UploadTransport } from './upload-session.ts'
-import { LOAD_BYTES, parseLoadReading, type LoadReading, SAVED_SET_METADATA_BYTES, SAVED_SET_CHUNK_BYTES,
+import { LOAD_BYTES, parseLoadReading, type LoadReading, SPACE_BYTES, parseSpaceReading, type SpaceReading, SAVED_SET_METADATA_BYTES, SAVED_SET_CHUNK_BYTES,
   SAVED_SET_CHUNK_DATA, parseSavedSetMetadata, parseSavedSetChunk, ZERO_DIGEST, type SavedSetMetadata, type SavedSetSnapshot } from './upload-wire.ts'
 import { sha, toHex } from '../../../vendor/elekloader/kit/src/bytes.ts'
 import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, parseDeviceLog, type DeviceLog } from './device-log.ts'
@@ -182,6 +182,15 @@ export class UsbVendorTransport implements UploadTransport {
     if (reply.status === 'stall') return undefined
     if (reply.status !== 'ok' || !reply.data) throw new VendorTransportError('The Octatrack did not answer the load request.')
     return parseLoadReading(reply.data)
+  }
+  /** Cached, read-only DSP space and what each FX slot runs (MWDS). Older bases stall this request. */
+  async space(signal?: AbortSignal): Promise<SpaceReading | undefined> {
+    signal?.throwIfAborted()
+    const reply = await this.device.controlTransferIn(this.setup(38, 0), SPACE_BYTES)
+    signal?.throwIfAborted()
+    if (reply.status === 'stall') return undefined
+    if (reply.status !== 'ok' || !reply.data) throw new VendorTransportError('The Octatrack did not answer the DSP space request.')
+    return parseSpaceReading(reply.data)
   }
   /** Two fixed saved files, read while a single caller holds the frontend link lock.
    * An unreadable file is an error record, never proof that the file is absent. */

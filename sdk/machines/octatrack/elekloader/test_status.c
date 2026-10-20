@@ -45,6 +45,7 @@ volatile uint32_t dl_selection_completed, modwerk_boot_accepted;
 const fx_set modwerk_fx_modules = {{1u << 27 | 1u << 29}};
 int modwerk_dsp_budget(unsigned slot, struct modwerk_dsp_budget *out) { (void)slot, (void)out; return 0; } /* draws only */
 uint32_t modwerk_dsp_booked(unsigned core) { return core; } /* draws only */
+uint32_t modwerk_dsp_charge(unsigned core, uint32_t *allowance) { *allowance = core ? 3565u : 3120u; return core ? 2736u : 70000u; }
 /* dsp.c's MODULE LOAD list: `installed` modules. */
 static unsigned installed;
 unsigned modwerk_dsp_module_loads(struct modwerk_module_load *out)
@@ -68,6 +69,29 @@ int main(void)
     modwerk_status[0] = 1000u; load_at[0] = 120u;
     modwerk_status_load(load_out); CHECK(load_out[31] == 123u && load_out[19] == 118u);
     publish_load(); modwerk_status_load(load_out); CHECK(load_out[30] == 3u && load_out[31] == 232u && load_out[19] == 120u);
+    /* SPACE: MWDS before its first publication (flags 0), then each core's numbers, the slots and the module list,
+     * cut short past 32 modules; 240 bytes, never a whole number of 64-byte packets. */
+    uint8_t space_out[MODWERK_SPACE_BYTES];
+    CHECK(MODWERK_SPACE_BYTES == 240u && MODWERK_SPACE_BYTES % 64u);
+    CHECK(modwerk_status_space(space_out) == 240u && space_out[0] == 'M' && space_out[3] == 'S' && space_out[4] == 1u &&
+          !space_out[5] && space_out[6] == 0u && space_out[7] == 240u);
+    dl_residency_words[0] = 1500u; dl_residency_words[1] = 441u; modwerk_status[ARENA] = 3645u | 4546u << 16;
+    modwerk_test_live_fx[2] = 27u; modwerk_test_live_fx[13] = 29u; installed = 2u;
+    publish_space(); modwerk_status_space(space_out);
+    CHECK(space_out[5] == 1u && space_out[11] == 120u);
+    CHECK(space_out[12] == 0xffu && space_out[13] == 0xffu && space_out[14] == 3120u >> 8 && space_out[15] == (3120u & 0xff)); /* clamped */
+    CHECK(space_out[16] == 1500u >> 8 && space_out[17] == (1500u & 0xff) && space_out[18] == 3645u >> 8 && space_out[19] == (3645u & 0xff));
+    CHECK(space_out[20] == 2736u >> 8 && space_out[21] == (2736u & 0xff) && space_out[22] == 3565u >> 8 && space_out[25] == (441u & 0xff));
+    CHECK(space_out[26] == 4546u >> 8 && space_out[27] == (4546u & 0xff) && space_out[30] == 27u && space_out[41] == 29u);
+    CHECK(space_out[44] == 2u && space_out[48] == 20u && !space_out[49] && !space_out[50] && space_out[51] == 1u &&
+          space_out[52] == 400u >> 8 && space_out[53] == (400u & 0xff) && space_out[54] == 21u && !space_out[60]);
+#if MODWERK_FX_IDS > 32 /* dsp.c lists at most MODWERK_FX_IDS: more than 32 modules only at 128 ids */
+    installed = 40u; publish_space(); modwerk_status_space(space_out);
+    CHECK(space_out[5] == 3u && space_out[44] == 32u && space_out[48 + 6 * 31] == 51u);
+#endif
+    installed = 0u; publish_space(); modwerk_status_space(space_out);
+    CHECK(space_out[5] == 1u && !space_out[44] && !space_out[48] && !space_out[239]);
+    dl_residency_words[0] = dl_residency_words[1] = 0; modwerk_status[ARENA] = 0; modwerk_test_live_fx[2] = modwerk_test_live_fx[13] = 0;
     CHECK(!modwerk_status_key(0, 1) && !modwerk_status_key(0, 0)); /* TRIG 1, dialog closed */
     CHECK(!modwerk_status_key(CUE, 1));
     CHECK(modwerk_status_key(PROJ, 1) && modwerk_status_key(PROJ, 0)); /* CUE + PROJ: open, its release taken */

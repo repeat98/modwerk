@@ -86,6 +86,7 @@ static unsigned waited;
 static uint32_t cpu_recent[8];
 static void missing_check(void);
 static void memory_tick(void);
+static void publish_space(void);
 static void status_tick(void);
 void modwerk_status_tick(void)
 {
@@ -125,6 +126,7 @@ static void status_tick(void)
     modwerk_status[MODULES] = modwerk_runtime_active();
     modwerk_status[ARENA] = modwerk_dsp_arena[0] | (uint32_t)modwerk_dsp_arena[1] << 16;
     publish_load();
+    publish_space();
 }
 
 /* The dialogs: while one shows it takes every key and encoder, so nothing changes under it; NO closes it and the
@@ -248,6 +250,45 @@ static void memory_tick(void)
  * slots running it: a hardware figure, or 7/4 of an emulator claim (~). */
 static struct modwerk_module_load modules[MODWERK_FX_IDS];
 static unsigned modules_count(void) { return modwerk_dsp_module_loads(modules); }
+/* SPACE (ep0.c, bRequest 38; owner, 20 October 2026: release bases must show why a core is full): LOAD's DSP SPACE
+ * USED and MODULE LOAD as numbers, and what each slot runs, in load_wire.h's MWDS v1. Published with the load; the
+ * USB IRQ only copies the other bank. Its own module list: the pages refill theirs from the draw and key paths. */
+static struct modwerk_module_load space_modules[MODWERK_FX_IDS];
+static volatile uint8_t space_cache[2][MODWERK_SPACE_BYTES];
+static volatile uint32_t space_bank;
+static void put16(volatile uint8_t *p, uint32_t v) { v = v > 0xffffu ? 0xffffu : v; p[0] = (uint8_t)(v >> 8), p[1] = (uint8_t)v; }
+static void publish_space(void)
+{
+    unsigned next = space_bank ^ 1u, n = modwerk_dsp_module_loads(space_modules);
+    unsigned k = n < MODWERK_SPACE_MODULES ? n : MODWERK_SPACE_MODULES;
+    volatile uint8_t *s = space_cache[next];
+    for (unsigned b = 0; b < 4u; ++b) s[8u + b] = (uint8_t)(modwerk_runtime_ticks >> (24u - 8u * b));
+    for (unsigned c = 0; c < 2u; ++c) {
+        uint32_t allowance, charge = modwerk_dsp_charge(c, &allowance);
+        volatile uint8_t *p = s + 12u + 8u * c;
+        put16(p, charge), put16(p + 2, allowance), put16(p + 4, dl_residency_words[c]);
+        put16(p + 6, modwerk_status[ARENA] >> 16u * c & 0xffffu); /* the arena as status_tick read it (on demand: lowered) */
+    }
+    for (unsigned i = 0; i < 16u; ++i) s[28u + i] = LIVE[i];
+    s[44] = (uint8_t)k;
+    for (unsigned i = 0; i < k; ++i) {
+        volatile uint8_t *e = s + 48u + 6u * i;
+        const struct modwerk_module_load *m = &space_modules[i];
+        e[0] = m->id, e[1] = m->measured, e[2] = m->slots[0], e[3] = m->slots[1], put16(e + 4, m->cycles);
+    }
+    for (unsigned i = 48u + 6u * k; i < MODWERK_SPACE_BYTES; ++i) s[i] = 0;
+    s[5] = (uint8_t)(1u | (n > k ? 2u : 0u));
+    __asm__ __volatile__("" ::: "memory");
+    space_bank = next;
+}
+unsigned modwerk_status_space(uint8_t *out)
+{
+    const volatile uint8_t *s = space_cache[space_bank];
+    for (unsigned i = 0; i < MODWERK_SPACE_BYTES; ++i) out[i] = s[i];
+    out[0] = 'M', out[1] = 'W', out[2] = 'D', out[3] = 'S', out[4] = 1;
+    out[6] = (uint8_t)(MODWERK_SPACE_BYTES >> 8), out[7] = (uint8_t)MODWERK_SPACE_BYTES;
+    return MODWERK_SPACE_BYTES;
+}
 volatile uint32_t modwerk_status_key_at; /* modwerk_runtime_ticks at the last key or knob: dsp.c's compaction waits for quiet */
 /* The pages never hold the Octatrack's controls (owner, 15 October 2026: the page ate PLAY and STOP): PLAY, STOP and
  * REC always reach stock and the page stays, so the load can be watched while playing. NO (and YES on the read-only

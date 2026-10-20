@@ -18,5 +18,7 @@ struct modwerk_dsp_budget { uint32_t charge, allowance, effect_cycles, words, ar
 int modwerk_dsp_budget(unsigned slot, struct modwerk_dsp_budget *out); /* dsp.c: 0 unless a module runs on the slot */
 /* dsp.c: core c's DSP budget booked as admission counts it, per mille of its allowance; a pick past 1000 is DSP FULL. */
 uint32_t modwerk_dsp_booked(unsigned core);
+uint32_t modwerk_dsp_charge(unsigned core, uint32_t *allowance); /* dsp.c: the same sum in chip cycles, and its allowance */
 unsigned modwerk_status_load(uint8_t *out); /* cached MWLD v1, no work scheduled by the read */
+unsigned modwerk_status_space(uint8_t *out); /* cached MWDS v1 (load_wire.h), no work scheduled by the read */
 #endif

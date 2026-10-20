@@ -41,6 +41,35 @@ export function parseLoadReading(view: DataView): LoadReading {
     tracks1to4: core1 ? values[3] : null, peak1to4: core1 ? values[4] : null }
 }
 
+/** Public MWDS v1, request 38 (load_wire.h): each core's DSP space as LOAD's DSP SPACE USED and MODULE LOAD show it,
+ * and the effect id each FX slot runs. Charge and allowance are chip cycles a sample; words and arena, code words. */
+export const SPACE_BYTES = 240
+export interface DspCoreSpace { charge: number; allowance: number; words: number; arena: number; booked: number; code: number; used: number }
+export interface DspModuleSpace { handle: number; measured: boolean; slots1to4: number; slots5to8: number; cycles: number }
+export interface SpaceReading {
+  ticks: number; published: boolean; truncated: boolean
+  tracks1to4: DspCoreSpace; tracks5to8: DspCoreSpace
+  fx1: number[]; fx2: number[]; modules: DspModuleSpace[]
+}
+export function parseSpaceReading(view: DataView): SpaceReading {
+  if (view.byteLength !== SPACE_BYTES || view.getUint32(0) !== 0x4d574453 || view.getUint8(4) !== 1 || view.getUint8(5) & ~3 ||
+    view.getUint16(6) !== SPACE_BYTES || view.getUint8(44) > 32) throw new Error('The Octatrack DSP space record is unsupported or incomplete.')
+  // Per mille as status.c draws them: booked (admission's ledger), code (memory) and the fuller one, DSP SPACE USED.
+  const share = (part: number, whole: number) => whole ? part >= whole ? 1000 : Math.floor(part * 1000 / whole) : 0
+  const core = (at: number): DspCoreSpace => {
+    const charge = view.getUint16(at), allowance = view.getUint16(at + 2), words = view.getUint16(at + 4), arena = view.getUint16(at + 6)
+    const booked = share(charge, allowance), code = share(words, arena)
+    return { charge, allowance, words, arena, booked, code, used: Math.max(booked, code) }
+  }
+  const ids = (at: number) => Array.from({ length: 8 }, (_, i) => view.getUint8(at + i))
+  return { ticks: view.getUint32(8), published: !!(view.getUint8(5) & 1), truncated: !!(view.getUint8(5) & 2),
+    tracks5to8: core(12), tracks1to4: core(20), fx1: ids(28), fx2: ids(36),
+    modules: Array.from({ length: view.getUint8(44) }, (_, i) => {
+      const at = 48 + 6 * i
+      return { handle: view.getUint8(at), measured: view.getUint8(at + 1) === 1, slots5to8: view.getUint8(at + 2), slots1to4: view.getUint8(at + 3), cycles: view.getUint16(at + 4) }
+    }) }
+}
+
 /** Private beta saved-file export. Only the two fixed MODWERK slots, never arbitrary memory or paths. */
 export const SAVED_SET_CAPACITY = 786432 + 4096
 export const SAVED_SET_METADATA_BYTES = 80

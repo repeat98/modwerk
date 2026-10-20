@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LOAD_BYTES, parseLoadReading } from './upload-wire'
+import { LOAD_BYTES, parseLoadReading, SPACE_BYTES, parseSpaceReading } from './upload-wire'
 import { UsbVendorTransport, type ControlDevice } from './upload-usb'
 
 function wire() {
@@ -36,5 +36,41 @@ describe('read-only hardware load wire', () => {
     expect(await transport.load()).toBeUndefined()
     reply = { status: 'ok', data: wire() }; expect((await transport.load())?.cpu).toBe(123)
     reply = { status: 'ok' }; await expect(transport.load()).rejects.toThrow('answer')
+  })
+})
+
+/** MWDS as status.c publishes it (load_wire.h): core 0 (T5-T8) at 12, core 1 (T1-T4) at 20, slots at 28, modules at 48. */
+function space() {
+  const view = new DataView(new ArrayBuffer(SPACE_BYTES))
+  view.setUint32(0, 0x4d574453); view.setUint8(4, 1); view.setUint8(5, 1); view.setUint16(6, SPACE_BYTES); view.setUint32(8, 500)
+  ;[[12, 2736], [14, 3120], [16, 1500], [18, 3645], [20, 3462], [22, 3565], [24, 441], [26, 4546]].forEach(([at, value]) => view.setUint16(at, value))
+  view.setUint8(30, 27); view.setUint8(41, 29); view.setUint8(44, 2)
+  ;[[48, 27], [49, 0], [50, 0], [51, 1], [54, 29], [55, 1], [56, 1], [57, 0]].forEach(([at, value]) => view.setUint8(at, value))
+  view.setUint16(52, 720); view.setUint16(58, 240)
+  return view
+}
+describe('read-only DSP space wire', () => {
+  it('maps each core to its tracks, with the LOAD page\'s booked, code and used shares', () => {
+    const reading = parseSpaceReading(space())
+    expect(reading).toMatchObject({ ticks: 500, published: true, truncated: false, fx1: [0, 0, 27, 0, 0, 0, 0, 0], fx2: [0, 0, 0, 0, 0, 29, 0, 0] })
+    expect(reading.tracks5to8).toEqual({ charge: 2736, allowance: 3120, words: 1500, arena: 3645, booked: 876, code: 411, used: 876 })
+    expect(reading.tracks1to4).toMatchObject({ booked: 971, code: 97, used: 971 })
+    expect(reading.modules).toEqual([{ handle: 27, measured: false, slots5to8: 0, slots1to4: 1, cycles: 720 }, { handle: 29, measured: true, slots5to8: 1, slots1to4: 0, cycles: 240 }])
+    const full = space(); full.setUint16(12, 0xffff); expect(parseSpaceReading(full).tracks5to8).toMatchObject({ booked: 1000, used: 1000 })
+  })
+  it('refuses truncation, wrong framing, unknown flags and a module list past 32', () => {
+    for (let n = 0; n < SPACE_BYTES; n += 7) expect(() => parseSpaceReading(new DataView(space().buffer, 0, n))).toThrow()
+    for (const [offset, value] of [[0, 0], [4, 2], [5, 4], [7, 241], [44, 33]]) {
+      const view = space(); view.setUint8(offset, value); expect(() => parseSpaceReading(view)).toThrow()
+    }
+  })
+  it('sends only one readonly request and treats a stall as an older base', async () => {
+    let reply: Awaited<ReturnType<ControlDevice['controlTransferIn']>> = { status: 'stall' }
+    const transport = new UsbVendorTransport({ async controlTransferOut() { throw new Error('Space must never write') }, async controlTransferIn(setup, length) {
+      expect(setup).toEqual({ requestType: 'vendor', recipient: 'interface', request: 38, value: 0, index: 1 }); expect(length).toBe(240); return reply
+    } }, 1)
+    expect(await transport.space()).toBeUndefined()
+    reply = { status: 'ok', data: space() }; expect((await transport.space())?.fx1[2]).toBe(27)
+    reply = { status: 'ok' }; await expect(transport.space()).rejects.toThrow('answer')
   })
 })

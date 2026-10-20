@@ -107,6 +107,11 @@ the device.
 
 `device_load` reads one cached live CPU/DSP snapshot without starting a
 self-test or meter job. Bases without MWLD request 30 return `supported: false`.
+Its `space` is the unit's LOAD and MODULE LOAD pages as numbers (MWDS, request 38,
+release bases too): each core's booked cycles and allowance, code words and arena,
+the shares the LOAD page draws, the effect id on every FX slot, and each module
+effect's slots on tracks 1-4 and 5-8 by handle (`device_status`'s inventory names
+them); `null` from a base without it.
 Unavailable or stale meter windows return null rather than zero load. The hub
 keeps at most 150 readings, samples every two seconds, and pauses outside the
 visible load panel or during USB sync. The beta hub now places this panel on

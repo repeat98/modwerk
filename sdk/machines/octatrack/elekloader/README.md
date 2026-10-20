@@ -75,6 +75,11 @@ When the change moves the base's write-lease entries, recapture Analog BD's revi
 (`module-adapters/machine-recipes.json` imageSha256) against the new base's symbols first, then rebuild the
 module packages (`npm run octatrack:module-packages`) so every base-bound package's `requiredBase` follows
 ([beta test plan](../../../../docs/OCTATRACK_BETA_TEST_PLAN.md), finding 17).
+On 20 October 2026 that run stops at Tape Echo on `main` itself: the standalone ports' recipes (Tape Echo, Euclid,
+Play Modes) name inputs that have changed since, and CC Map's and Mute Modes' recipes name the files of Elekloader
+`3295dd86`, older than the 0.6.0 kit `main` pins. A base change needs only the five base-bound packages: call
+`module_packages.build()` for the entries with `base` and pass an Elekloader checkout at `3295dd86` as the upstream.
+That reproduces `main`'s five byte for byte; check it on `main` before using it on a change.
 
 Without `--write` it checks the committed files are what this source builds. Both runs check the package is
 stock-free, that the browser's path builds a `.bin` identical to `build_core.py`'s `NOT_FLASH_CANDIDATE.bin`,
@@ -196,7 +201,7 @@ input layer and the last 16 keys. Layout in `diag.h`; a new layout needs a new `
 wValue the page, 244 bytes) reads it; the site uploads it only with diagnostics consent
 (`src/engine/elekloader/device-log.ts`). On development bases `npm run device -- diaglog` prints it and
 `freezetest:N` holds the UI tick N seconds (1-10) to try a freeze. Vendor request numbers 31-36 are taken (saved-set
-export 31-33, volatile journal 34-36, which refuses anything else there): pick a new one above 37 and check `ep0.c`.
+export 31-33, volatile journal 34-36, which refuses anything else there): pick a new one above 38 and check `ep0.c`.
 
 ### Status page
 
@@ -206,7 +211,9 @@ each core's code arena, the delay-buffer blocks and the module pool. CUE + PROJ 
 and so does PROJ > MODWERK > LOAD: MODWERK STATUS in two sections, WORKING NOW (CPU, then each DSP chip by its tracks,
 measured, with the recent peak; tracks 1-4 run on core 1, tracks 5-8 on core 0) and DSP SPACE USED (per chip, the fuller
 of what admission books and its code memory: what says DSP MEMORY FULL first); `npm run device -- stats` prints it from the loader report on development
-bases. PROJ > MODWERK is a fifth root category (Octabam's MAINMENU.md: the root window is five rows tall, stock fills
+bases. SPACE (0xC1, bRequest 38, 240 bytes, MWDS v1 in `load_wire.h`) gives any base, release ones too, the same numbers
+read-only: each core's booked cycles, allowance, code words and arena, the effect id each FX slot runs and each module's
+slots per core, cached twice a second (the `space` step, the MCP's `device_load`, remote sessions). PROJ > MODWERK is a fifth root category (Octabam's MAINMENU.md: the root window is five rows tall, stock fills
 four; `build_core.py` copies the four stock rows and appends it, with its icon and list): LOAD, MODULE LOAD (each
 installed module's share of each core's frame from its own cycle figure, `~` when that is 7/4 of an emulator claim:
 the meters see only each core's sum), MISSING and SELF TEST. SYSTEM stays stock. A DSP core's load is its idle passes times their calibrated cycles (20.0 on core 0, 14.5 on core 1)

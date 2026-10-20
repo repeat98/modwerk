@@ -50,6 +50,7 @@ class FakeLink {
     return this.diagnostics && structuredClone(this.diagnostics)
   }
   liveLoad = async () => ({ ticks: 120, frames: 1000, cpu: 123, tracks1to4: 234, tracks5to8: 345, peak1to4: 456, peak5to8: 567 })
+  dspSpace = async () => ({ ticks: 120, published: true, truncated: false, fx1: [27, 0, 0, 0, 0, 0, 0, 0], modules: [{ handle: 27, slots1to4: 1, slots5to8: 0 }] })
   savedBackup = async () => savedSnapshots()
   deviceLog = async () => ({ nonce: 77, boot: 3, seq: 9, loads: [{ seq: 9, boot: 3, minute: 5, cpu: [100, 200], dsp5to8: [1, 2], dsp1to4: [3, 4], samples: 300, playing: 1 }], incidents: [] })
   subscribeDiagnostics = listener => { this.listeners.add(listener); return () => this.listeners.delete(listener) }
@@ -179,11 +180,11 @@ describe('frontend MCP reviewed device transactions', () => {
     await service.close()
     service = await createFrontendTools({ dataDir: folder, deviceSocket: 'test-only' }, frontend, { openLink: async () => link })
     const result = await service.call('device_load')
-    expect(result).toMatchObject({ base, supported: true, reading: { cpu: 123, tracks1to4: 234, tracks5to8: 345 } })
+    expect(result).toMatchObject({ base, supported: true, reading: { cpu: 123, tracks1to4: 234, tracks5to8: 345 }, space: { fx1: [27, 0, 0, 0, 0, 0, 0, 0], modules: [{ handle: 27, slots1to4: 1 }] } })
     expect(service.tools.find(tool => tool.name === 'device_load').annotations.readOnlyHint).toBe(true)
     expect(link.updates).toHaveLength(0); expect(link.keeps).toBe(0); expect(link.undos).toBe(0)
-    link.liveLoad = async () => undefined
-    expect(await service.call('device_load')).toEqual({ base, supported: false, reading: null })
+    link.liveLoad = async () => undefined; link.dspSpace = async () => undefined
+    expect(await service.call('device_load')).toEqual({ base, supported: false, reading: null, space: null })
     link.liveLoad = async () => { link.state = { ...link.state, identity: { ...link.state.identity, base: 'd'.repeat(64) } }; return {} }
     await expect(service.call('device_load')).rejects.toThrow('changed during')
   })

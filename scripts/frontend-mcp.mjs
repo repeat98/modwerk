@@ -49,7 +49,7 @@ const TOOLS = [
   tool('api_request', 'Call a supported frontend community API route. Uses startup-selected normal member/developer credentials; server permissions still apply. Writes need --allow-api-writes and confirm=true.', { path: string, method: { enum: ['GET', 'POST', 'PATCH', 'DELETE'] }, body: { type: 'object' }, confirm: { type: 'boolean' } }, ['path'], true),
   tool('firmware_download', 'Build from exact deployed public inputs using local private stock, save files privately and return only a hash/identity receipt. Never sends firmware to MCP.', { request: { type: 'object' } }, ['request'], true),
   tool('device_status', 'Read the connected base identity, inventory, missing modules and bounded diagnostic status through the real site USB client.'),
-  tool('device_load', 'Read one cached CPU/DSP meter snapshot through the real frontend client. Read-only; never runs a self-test. Older bases report unsupported.'),
+  tool('device_load', 'Read one cached CPU/DSP meter snapshot and each DSP core\u2019s space (booked cycles, code words, the effect id on every FX slot, each module\u2019s slots per core) through the real frontend client. Read-only; never runs a self-test. Older bases report unsupported.'),
   tool('device_log', 'Read the unit’s own log (five-minute load records and incidents with what it was doing) through the real frontend client. Read-only; older bases report unsupported.'),
   { ...tool('device_saved_backup', 'Read only /MODWERK0.SET and /MODWERK1.SET through the frontend client, save verified bytes in the startup-selected private workspace and return only a metadata receipt. No card writes, memory access, arbitrary paths or recovery qualification. Older bases report unsupported.'),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true, idempotentHint: false } },
@@ -241,9 +241,9 @@ export async function createFrontendTools(options, injected, dependencies = {}) 
     device_load: async () => {
       const unit = await connected(), before = unit.getState()
       if (before.status !== 'ready' || !/^[0-9a-f]{64}$/.test(before.identity?.base ?? '')) throw new Error('The Octatrack must be idle with a verified base identity.')
-      const reading = await unit.liveLoad(), after = unit.getState()
+      const reading = await unit.liveLoad(), space = await unit.dspSpace(), after = unit.getState()
       if (after.status !== 'ready' || after.identity?.base !== before.identity.base || after.active !== before.active) throw new Error('The device changed during the load read.')
-      return { base: after.identity.base, supported: reading !== undefined, reading: reading ?? null }
+      return { base: after.identity.base, supported: reading !== undefined, reading: reading ?? null, space: space ?? null }
     },
     device_log: async () => {
       const unit = await connected(), before = unit.getState()

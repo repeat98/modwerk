@@ -8,7 +8,7 @@ const hello = encodeUploadRequest({ command: 'hello' })
 describe('the read-only remote session allowlist', () => {
   it('knows HELLO’s exact bytes', () => { expect(Array.from(REMOTE_HELLO)).toEqual(Array.from(hello)) })
   it('passes the link’s reads and HELLO on the Modwerk interface only', () => {
-    for (const request of [2, 3, 14, 21, 27, 29, 30, 37]) expect(remoteTransferRefusal('read', read(request), 5)).toBeNull()
+    for (const request of [2, 3, 14, 21, 27, 29, 30, 37, 38]) expect(remoteTransferRefusal('read', read(request), 5)).toBeNull()
     expect(remoteTransferRefusal('read', { direction: 'out', request: 1, value: 7, index: 5, data: hello }, 5)).toBeNull()
     expect(remoteTransferRefusal('read', read(3, 0, 64, 0), 5)).toMatch(/Modwerk interface/)
     expect(remoteTransferRefusal('read', read(3), null)).toMatch(/No Octatrack/)
