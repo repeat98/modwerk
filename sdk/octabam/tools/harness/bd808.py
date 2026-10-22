@@ -19,7 +19,8 @@ def render(labels,blocks,tag):
     a=array.array('i');a.frombytes(raw.read_bytes());assert a[::2]==a[1::2],'stereo mismatch'
     peak=max(map(int,meter.read_text().split()))
     # Measured code-growth guard, NOT a hardware timing budget (CPU.md).
-    assert peak<=3552,('808 instruction cost grew; re-benchmark full chains',peak)
+    # 0.1.6 worst gate block: SAT still slewing pays the desk's settled check, +2/sample (0.1.5: 4258 on this host)
+    assert peak<=4290,('808 instruction cost grew; re-benchmark full chains',peak)
     return [v/8388608 for v in a[::2]],peak
 def reference(blocks):
     v=dsp808.Voice();return [x for k,t in blocks for x in v.block(k,t)]

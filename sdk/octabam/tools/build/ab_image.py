@@ -78,7 +78,9 @@ def die(msg):
 
 
 def layout():
-    lay = dsp909.default_layout(TABLES)
+    # X:$2840 itself stays unused: on a Modwerk USB base core 1's load meter counts its wait for core 0 there every pass
+    # (sdk/machines/octatrack/elekloader/dsp_receiver.asm, c1wait), which turned PITCH 0's 909 step into that count.
+    lay = dsp909.default_layout(TABLES + 1)
     end = max(a + n for a, n in ((lay[k], len(v)) for k, v in
                                   list(dsp909.tables()[0].items()) + list(dsp909.tables()[2].items())))
     vbase = (end + 0x3F) & ~0x3F

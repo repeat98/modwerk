@@ -5,14 +5,17 @@
 ; and short Tune, retaining other controls and the shared desk. All tables:
 ; dsp909.py; candidate measurements and limitations: TESTING.md.
 ;   ENV5  pitch envelope ep, set at the trig, decays with TUNE
-;   VCO   linear triangle, f = fb(PITCH) + A(PITCH,TUNE,TDEP) * ep, held while
+;   VCO   linear phase, f = fb(PITCH) + A(PITCH,TUNE,TDEP) * ep, held while
 ;         the trigger holds the negative crest for 32 samples before release
-;   SHAPE complex-harmonic even/odd phase body fit to the supplied 909
+;   SHAPE a 128-point cycle table at the VCO phase: the recorded 909's
+;         steady cycle to H40, the earlier polynomial above it
 ;   VCA   ~60 ms hold with a slow droop, then the DECAY release (48-bit)
 ;   THUMP the VCA's control feedthrough: a slow negative DC (48-bit)
-;   PULSE negative exponential discharge, HP + resonant LP + output pole;
-;         subtle hit variation samples the existing free-running noise state
-;   NOISE free-running LCG, HP 230 Hz and two LP 2.37 kHz, gated by ENV2
+;   PULSE negative exponential discharge, HP + resonant LP + output pole,
+;         fired DCLK samples after the trig so the opening body leads it;
+;         subtle strength variation samples the free-running noise state
+;   NOISE free-running LCG, HP 230 Hz and two LP, gated by ENV2 from the click
+;   HITS  the sweep depth varies per hit from the same noise state
 ;   LPF   the service notes' output network (knob 8; 0 passes through)
 ;   DESK  SAT (knob 5), LOW (9), HIGH (10): a Mackie-desk stage after it,
 ;         airwindows MackEQ as the reference
@@ -88,8 +91,10 @@ zq01:
         move    y1,x:(r5+@DKD@)
         move    x:(r6+$7),a             ; ACCNT
         move    a1,n1
-        move    #>@T_VB@,r1
-        move    x:(r1+n1),y0            ; body level, velocity law
+        asl     #$10,a,a                ; ACCNT/128 as a fraction
+        move    a,x0
+        mpy     x0,x0,a
+        move    a,y0                    ; body level (ACCNT/128)^2; the tables carry the rest
         mpyr    x1,y0,a
         move    a,x:(r5+@GDC@)
         move    #>@K_BODY@,x0
@@ -113,8 +118,13 @@ zq01:
         move    #>@KGS@,x0
         mac     x0,y1,a
         move    a,x:(r5+@GS@)
-        move    #>@T_ATN@,r1
+; Noise follows Attack on T_ATP's line: atn = KN0 + KN1*atp.
+        move    #>@T_ATP@,r1
         move    x:(r1+n1),x0
+        move    #>@KN1@,y0
+        move    #>@KN0@,a
+        mac     y0,x0,a
+        move    a,x0
         mpyr    x0,y1,a
         move    a,x:(r5+@GN@)
         move    x:(r6+$8),a             ; LPF
@@ -131,6 +141,16 @@ zq01:
         move    x:(r5+@GDC@),x0
         move    x0,x:(r5+@SGDC@)
 zq09:
+; The body's shape scale above H1, lR/2 = L0/2 - LE/2*ep - LM/2*m, from the
+; pitch envelope and the VCA as the block starts.
+        move    x:(r5+@EP@),x0
+        move    #>@KLE@,y0
+        move    #>@KL0@,b
+        mac     y0,x0,b
+        move    x:(r5+@LMH@),y1
+        move    #>@KLM@,y0
+        mac     -y1,y0,b
+        move    b,x:(r5+@LR@)
 ;<desk-decode>
 ; Seed the fractional SAT position before decoding PAD for the first time.
         move    x:(r5+@PAD@),a
@@ -221,64 +241,54 @@ zq04:
         cmp     #>@NREL@,b
         tlt     y0,a                    ; before the release: u stays
         move    a1,x:(r5+@U@)           ; a1 is not limited: wraps mod 2
-; (3) triangle x = 1 - 2|u|
+; (3) the body: S/4 read from the 128-point cycle table at u, linear. The
+;     index is (u+1)*64: u/2 + 1/2 holds it in bits 16..22 and the fraction
+;     below (the desk's SAT interpolation, step 12, reads its tables the same way)
         move    a1,x0
         move    x0,a
-        abs     a                       #>$400000,y0
-        sub     y0,a
-        asl     a
-        neg     a
-        move    a,x0                    ; x0 = x (1.0 limits to $7fffff)
-; (4) The transient is a decaying trigger pulse, independent of VCO phase.
-; (5) S/16 = c0/16 + x*(c1/16 + x*( ... + x*c11/16)), Horner; the degree-11
-;     partial sums need the 1/16 (dsp909.horner_ok), two asl give S/4
-        move    #>@CPOLY@,r1
-        move    x:(r1)+,y0
-        move    x:(r1)+,a
-        mac     y0,x0,a         x:(r1)+,b
-        move    a,y0
-        mac     y0,x0,b         x:(r1)+,a
+        asr     a
+        add     #>$400000,a
+        move    a,b
+        asr     #$10,a,a
+        move    a1,n1
+        and     #>$ffff,b
+        asl     #$7,b,b
         move    b,y0
-        mac     y0,x0,a         x:(r1)+,b
-        move    a,y0
-        mac     y0,x0,b         x:(r1)+,a
-        move    b,y0
-        mac     y0,x0,a         x:(r1)+,b
-        move    a,y0
-        mac     y0,x0,b         x:(r1)+,a
-        move    b,y0
-        mac     y0,x0,a         x:(r1)+,b
-        move    a,y0
-        mac     y0,x0,b         x:(r1)+,a
-        move    b,y0
-        mac     y0,x0,a         x:(r1)+,b
-        move    a,y0
-        mac     y0,x0,b         x:(r1)+,a
-        move    b,y0
+        move    #>@CFUND@,r1            ; F(u): the cycle's fundamental alone
+        lua     (r1)+n1,r1
+        move    x:(r1)+,b
+        move    b,y1
+        move    x:(r1),a
+        sub     y1,a
+        move    a,x0
+        move    y1,a
         mac     y0,x0,a
- ; Quadrature Q(x)/16, then u*(1+x)*Q(x)/16. The endpoint factor gives
- ; continuous joins at the triangle's crests; no oscillator/history is added.
-        move    a,y1
-        move    #>@CQUAD@,r1
-        move    x:(r1)+,y0
-        move    x:(r1)+,a
-        mac     y0,x0,a         x:(r1)+,b
-        move    a,y0
-        mac     y0,x0,b         x:(r1)+,a
-        move    b,y0
-        mac     y0,x0,a         x:(r1)+,b
-        move    a,y0
-        mac     y0,x0,b
-        move    b,y0
-        move    x:(r5+@U@),x1
+        move    a,x:(r5+@ACC@)          ; F parked; step 8 writes ACC afterwards
+        move    #>@CBODY@,r1            ; T(u): the whole cycle
+        lua     (r1)+n1,r1
+        move    x:(r1)+,b
+        move    b,y1
+        move    x:(r1),a
+        sub     y1,a
+        move    a,x0
+        move    y1,a
+        mac     y0,x0,a
+        move    a,x1                    ; x1 = T
+; The recorded body is rounder while it sweeps and while loud: above H1 the
+; cycle scales by lR = L0 - LE*ep - LM*m (per block), H1 by lF = 1 + KF*ep
+        move    x:(r5+@EP@),x0
+        move    #>@KKF@,y1
+        move    #>$400000,a
+        mac     x0,y1,a
+        move    x:(r5+@LR@),y0          ; lR/2, once a block
+        sub     y0,a                    ; (lF - lR)/2
+        move    a,x0
         mpy     x1,y0,b
-        move    b,y0
-        move    b,a
-        mac     y0,x0,a
-        add     y1,a
-        asl     a
-        asl     a
-        move    a,y1                    ; y1 = S/4
+        move    x:(r5+@ACC@),y0
+        mac     y0,x0,b
+        asl     b
+        move    b,y1                    ; y1 = S/4 = lR*T + (lF - lR)*F
+; (4) The transient is a decaying trigger pulse, independent of VCO phase.
 ; (6) the VCA opens: o += ka*(1 - o)
         move    x:(r5+@O@),x0
         move    #>@KA@,y0
@@ -320,6 +330,24 @@ zq04:
         move    x:(r5+@SGDC@),y0
         mac     -y0,x0,a
         move    a,x:(r5+@ACC@)          ; the body
+ ; The click fires DCLK samples after the trig: pulse strength from the noise
+ ; state and the noise gate ENV2 to full. a and b are free here.
+        move    x:(r5+@C@),b
+        cmp     #>@DCLK@,b
+        bne     zq10
+        move    x:(r5+@LCG@),x0
+        move    #>@KPJIT@,y1
+        move    #>@KPBASE@,a
+        mac     x0,y1,a
+        move    a,x:(r5+@PULSE@)
+        move    a,x:(r5+@FAST@)
+        move    #>$7fffff,x0
+        move    x0,x:(r5+@E2@)
+        move    x0,x:(r5+@E3@)
+zq10:
+; The click and the noise rest, LCG included, NEND samples after the trig.
+        cmp     #>@NEND@,b              ; b still holds the count
+        bge     zq14
  ; (9) Two Attack-controlled negative discharges.
 ; The sample-domain envelope follows the native trigger offset; no extra clock.
         move    x:(r5+@PULSE@),x0
@@ -379,18 +407,9 @@ zq04:
         move    x:(r5+@LPU@),y0
         move    #>@KU16@,x1
         mac     x1,y0,b
-; The pulse's own output pole. R8 is reused; it is filter history now and
-; survives triggers, like the HP/biquad/LP histories. No state words are added.
-        move    b,x1
-        move    x:(r5+@R8@),x0
-        move    x0,b
-        move    #>@KPLP@,y0
-        mac     x1,y0,b
-        mac     -y0,x0,b
-        move    b,x:(r5+@R8@)
         move    b,x:(r5+@PT@)           ; the pulse term / 16
 ; (10) noise: 24-bit LCG, HP, two LP, times ENV2 = e2 - e3. The chain runs
-;      at half scale (BNH carries the 1/2): the HP swings w - prev, up to 2
+;      at half scale (BNH carries the 1/2): the HP swings w - prev, up to 2.
         move    x:(r5+@LCG@),x0
         move    #>@LCGK@,y0
         mpy     y0,x0,b                 #0,x1 ; b0 = x*(M-1) mod 2^24
@@ -440,6 +459,11 @@ zq04:
         mpy     y0,x0,b                 ; the noise term / 16
         move    x:(r5+@PT@),x0
         add     x0,b
+        bra     zq16
+zq14:
+        clr     a
+        move    a,b
+zq16:
         asl     b                       ; x16: single-bit shifts only (the
         asl     b                       ; multi-bit asl has no stock site)
         asl     b
@@ -467,6 +491,8 @@ zq04:
         move    x:(r5+@SSAT@),x0
         sub     x0,a
         asr     #$6,a,a
+        tst     a
+        beq     zd04                    ; settled: keep the block's decoded values
         add     x0,a
         move    a,x:(r5+@SSAT@)
         move    a,b
@@ -505,6 +531,7 @@ zq04:
         move    y1,a
         mac     y0,x0,a
         move    a,x:(r5+@KHP@)
+zd04:
         move    x1,a
         move    a,x0                    ; the desk's input coupling, 48-bit (a
         move    x:(r5+@HPH@),b          ; 24-bit state stalls short of the input
@@ -617,23 +644,19 @@ zq05:
         rts
 
 ; ---- zq06: the trig ---------------------------------------------------------
-; ep, the pulse flag and ENV2 to full; the count to 0; the VCA to 1.0 (48-bit)
-; u starts at the negative body crest. Pulse filter histories survive triggers.
-; The thump, the filters and the noise keep running (a retrig does not reset
-; the output coupling or the noise circuit).
+; ep from the noise state; the count to 0; the VCA to 1.0 (48-bit). u starts
+; at the negative body crest. The click (pulse, ENV2) fires DCLK samples later
+; in the sample loop. Pulse filter histories survive triggers. The thump, the
+; filters and the noise keep running (a retrig does not reset the output
+; coupling or the noise circuit).
 zq06:
-        move    #>$7fffff,x0
-        move    x0,x:(r5+@EP@)
-        move    x0,x:(r5+@E2@)
-        move    x0,x:(r5+@E3@)
-; Sample the existing free-running noise state once per hit. Only pulse
-; strength moves (+/- 6.4%); pitch, trigger timing and the body stay fixed.
+; Sample the free-running noise state once per hit: the sweep depth moves
+; by +/- KEJIT, as between the recorded hits. Timing and the body stay fixed.
         move    x:(r5+@LCG@),x0
-        move    #>@KPJIT@,y1
-        move    #>@KPBASE@,a
+        move    #>@KEJIT@,y1
+        move    #>@KEBASE@,a
         mac     x0,y1,a
-        move    a,x:(r5+@PULSE@)
-        move    a,x:(r5+@FAST@)
+        move    a,x:(r5+@EP@)
         clr     a
         move    a,x:(r5+@C@)
         move    a,x:(r5+@O@)            ; restore the short VCA rise

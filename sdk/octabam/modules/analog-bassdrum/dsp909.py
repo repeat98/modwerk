@@ -16,6 +16,7 @@ No plugin state, recording or Elektron byte is used or written.
 """
 from __future__ import annotations
 
+import functools
 import json
 import math
 import pathlib
@@ -29,7 +30,7 @@ FIT = json.loads((HERE / 'fit909.json').read_text())
 RATE = 44100
 OUT = 0.4                     # output scale: Drumazon's init peak 0.98 -> 0.39
 OUTPUT_GAIN = 4                # +12.04 dB after the desk, before stock AMP
-VBS = 1.62                    # T_VB = vb/VBS <= 1 at ACCNT 127
+VLAW = (128 / 100) ** 2        # body level (ACCNT/100)^2 = (ACCNT/128)^2 * VLAW
 VAS = 1.92                    # T_VA = va/VAS
 SHIFT = 16                    # the attack path's final x16 (four asl)
 NODES = FIT['nodes']
@@ -40,7 +41,7 @@ MK = FIT['mackie']
 
 # State block: X words at r5+k. The 48-bit states are hi/lo pairs (LMH/LML the
 # VCA, THH/THL the thump, HPH/HPL the desk's coupling): X only, no Y.
-STATE = ['EP', 'U', 'O', 'C', 'PULSE', 'R8', 'UPPREV', 'HP', 'BX1', 'BX2',
+STATE = ['EP', 'U', 'O', 'C', 'PULSE', 'LR', 'UPPREV', 'HP', 'BX1', 'BX2',
          'BY1', 'BY2', 'LPU', 'LCG', 'NPREV', 'NH', 'N1', 'N2', 'E2', 'E3',
          'YL', 'ACC', 'PT', 'SEG', 'INCB', 'INCA', 'DKP', 'DKD', 'GBODY',
          'GDC', 'GP', 'GN', 'KLPF', 'LMH', 'LML', 'THH', 'THL',
@@ -86,7 +87,35 @@ GT = _pchip(NODES, _LOG([a / A_REF for a in FIT['tune']['A_hz']]))
 TAUP = _pchip(NODES, _LOG(FIT['tune']['tau_s']))
 _GD = _pchip(NODES, _LOG([a / A_REF for a in FIT['depth']['A_hz']]))
 TAUD = _pchip(NODES, _LOG(FIT['decay']['tau_s']))
+PK, DK = FIT['pitch']['knob'], FIT['decay']['knob']
+
+
+def fb_hz(i):
+    """PITCH i: one octave, exponential, 64 on the recorded 909."""
+    lo, hi = (PK['min_hz'], i / 64) if i <= 64 else (PK['max_hz'], (127 - i) / 63)
+    return lo * (PK['ref_hz'] / lo) ** hi
+
+
+def a_hz(i):
+    """PITCH i's sweep excursion: the nodes' A at the knob position with the same settled pitch."""
+    target, lo, hi = math.log(fb_hz(i)), 0.0, 1.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if FB(mid) < target else (lo, mid)
+    return math.exp(AP(lo))
+
+
+def tau_decay(i):
+    """DECAY i: log-linear through min_s, ref_s at ref_knob, max_s."""
+    r = DK['ref_knob']
+    lo, hi = (DK['min_s'], i / r) if i <= r else (DK['max_s'], (127 - i) / (127 - r))
+    return lo * (DK['ref_s'] / lo) ** hi
 VA = _pchip(FIT['velocity']['attack_v'], FIT['velocity']['attack_gain'])
+# The click (pulse and noise gate) fires DCLK samples after the trig, so the
+# opening body leads it as in the recordings; the sweep depth varies per hit.
+DCLK = FIT['pulse']['delay_samples']
+KEJIT = FIT['pitch']['sweep_jitter']
+KEBASE = 1 - KEJIT - 2 ** -22
 
 
 def GD(u):
@@ -172,28 +201,28 @@ def mk_sat(v):
 
 def tables():
     """Every table and constant, as floats. q24() quantises for the DSP."""
-    ap = [math.exp(AP(u_of(i))) for i in range(128)]
-    gt = [math.exp(GT(u_of(i))) for i in range(128)]
+    ap = [a_hz(i) for i in range(128)]
+    # The body releases DCLK samples later while ep already decays: scale the
+    # excursion by exp(DCLK/tau) so the released sweep is unchanged.
+    gt = [math.exp(GT(u_of(i)) + DCLK / (math.exp(TAUP(u_of(i))) * RATE)) for i in range(128)]
     gd = [GD(u_of(i)) for i in range(128)]
     # a hair above each maximum: a 24-bit fraction cannot hold 1.0
     ap_max, gt_max, gd_max = (max(v) * (1 + 2 ** -20) for v in (ap, gt, gd))
     a_max = ap_max * gt_max * gd_max
-    k_inc = 2 * a_max / RATE
+    k_inc = 2 * a_max / RATE / KEBASE   # ep starts at KEBASE on average
     assert k_inc < 1
     t = dict(
-        T_INCB=[2 * math.exp(FB(u_of(i))) / RATE for i in range(128)],
+        T_INCB=[2 * fb_hz(i) / RATE for i in range(128)],
         T_AP=[a / ap_max for a in ap],
         T_GT=[g / gt_max for g in gt],
         T_GD=[g / gd_max for g in gd],
         T_DKP=[1 - k_exp(math.exp(TAUP(u_of(i)))) for i in range(128)],
-        T_DKD=[1 - k_exp(math.exp(TAUD(u_of(i)))) for i in range(128)],
+        T_DKD=[1 - k_exp(tau_decay(i)) for i in range(128)],
         # thump level by sweep size: index = floor(q*128), A = mid-bin
-        T_THS=[OUT * B['k_dc'] * thump((i + .5) / 128 * a_max) * VBS for i in range(128)],
-        T_VB=[(max(i, 1) / 100) ** 2 / VBS for i in range(128)],
+        # level tables carry (128/100)^2: the block's body level is (ACCNT/128)^2
+        T_THS=[OUT * B['k_dc'] * thump((i + .5) / 128 * a_max) * VLAW for i in range(128)],
         T_VA=[VA(max(i, 1)) / VAS for i in range(128)],
         T_ATP=[OUT * (B['k0'] + u_of(i)) * VAS / PU['gain_scale'] for i in range(128)],
-        # the noise chain runs at half scale: its HP swings (w - prev), up to 2
-        T_ATN=[2 * OUT * (NZ['attack_floor'] + (1-NZ['attack_floor'])*u_of(i)) * NZ['g'] / NOISE_RMS * VAS / SHIFT for i in range(128)],
         T_LPF=[1 - 2 ** -23] + [1 - k_pole(f) for f in LPF_HZ[1:]],
         # SAT: drive / stage / 32 (five asl) and the make-up / 2 (one asl)
         T_TIN=[mk_drive(i) / MK['stage'] / 32 for i in range(128)],
@@ -204,52 +233,104 @@ def tables():
         T_GB=[min(u_of(i) ** 2, 1 - 2 ** -23) for i in range(128)],
         T_OB=[math.sqrt(2 * u_of(i)) * MK['stage'] / 16 for i in range(128)],
     )
+    # Noise gain follows Attack on the same line as T_ATP, so it is decoded as
+    # KN0 + KN1 * T_ATP. The noise chain runs at half scale: its HP swings
+    # (w - prev), up to 2.
+    p0, p1 = OUT * B['k0'] * VAS / PU['gain_scale'], OUT * VAS / PU['gain_scale']
+    n0, n1 = (2 * OUT * w * NZ['g'] / NOISE_RMS * VAS / SHIFT
+              for w in (NZ['attack_floor'], 1 - NZ['attack_floor']))
+    kn1 = n1 / p1
+    kn0 = n0 - kn1 * p0
+    assert all(0 < kn0 + kn1 * v < 1 for v in t['T_ATP'])
     tfb=2*FIT['tune']['base_delta_hz']/RATE/(t['T_GT'][-1]-t['T_GT'][0])
     b0, b1, b2, a1, a2 = biquad_lp(PU['f0'], PU['q'])
     ahp, anh = k_pole(PU['f_hp']), k_pole(NZ['f_hp'])
     c = dict(
         KTFB=tfb,KTFB0=-tfb*t['T_GT'][0],
-        KA_INC=k_inc, K_BODY=4 * OUT * B['G'] * VBS,
-        NREL=math.ceil(B['t_r'] * RATE), FRAC=B.get('release_fraction', 1 - (math.ceil(B['t_r'] * RATE) - B['t_r'] * RATE)),
+        KA_INC=k_inc, K_BODY=4 * OUT * B['G'] * VLAW,
+        NREL=math.ceil(B['t_r'] * RATE) + DCLK, DCLK=DCLK,
+        # the click and the noise rest once below -90 dB, 100 ms after the trig
+        NEND=round(0.1 * RATE), KEBASE=KEBASE, KEJIT=KEJIT, FRAC=B.get('release_fraction', 1 - (math.ceil(B['t_r'] * RATE) - B['t_r'] * RATE)),
         U0=B.get('phase_reset', -0.5 + B['x_r'] / 2), THETA=FIT['theta'], NHOLD=round(B['t_h'] * RATE),
         KA=1 - k_exp(B['tau_a']), DKDROOP=1 - k_exp(B['tau_droop']), KTH=1 - k_exp(B['tau_dc']),
-        KPR=k_exp(PU['tau_decay']), KPLP=1-k_pole(PU['f_output']),
+        KPR=k_exp(PU['tau_decay']),
         KPBASE=PU['jitter_base'], KPJIT=PU['jitter_depth'],
         KFAST=k_exp(PU['fast_tau']), KGS=PU['fast_gain']*OUT*VAS/PU['gain_scale'], KFDR=PU['fast_depth']/4,
         AHP=ahp, BHP=(1 + ahp) / 2, KU=1 - k_pole(PU['f_u']),
         KW16=PU['k_w'] / 128, KU16=PU['k_u'] / 128,
+        KN0=kn0, KN1=kn1,
+        # the shape scales, halved: lR/2 = KL0 + KLE*ep - KLM*m, (lF - lR)/2 = 1/2 + KKF*ep - lR/2
+        KL0=SS['L0'] / 2, KLE=-SS['LE'] / 2, KLM=SS['LM'] / 2, KKF=SS['KF'] / 2,
         ANH=anh, BNH=(1 + anh) / 4, KL1=1 - k_pole(NZ['f_lp1']), KL2=1 - k_pole(NZ['f_lp2']),
         K2=k_exp(NZ['t2']), K3=k_exp(NZ['t2']) * k_exp(NZ['t1']),
         LCGK=LCG_K, LCGC=LCG_C, SEED=SEED,
         KSAT=MK['k_sat'], KB=MK['kb'], KM=MK['km'], KMS=2 * MK['stage'] / 16,
     )
-    # S/16 in Horner order; the two asl bring the result back to S/4.
-    # Check every partial sum after refitting, not only the final output.
-    cpoly = [x / 16 for x in list(B['c'])[::-1]] + [B['c0'] / 16]
-    cquad=[x/16 for x in B['quadrature'][::-1]]
-    assert horner_ok(cpoly) < 1 and horner_ok(cquad)<1, 'Horner partial sum overflows'
+    cbody, cfund = body_table(), body_fundamental()
     cbiq = [b0, b1, b2, -a1 / 2, -a2]
-    for name, v in list(t.items()) + [('CPOLY', cpoly), ('CQUAD',cquad), ('CBIQ', cbiq)]:
+    for name, v in list(t.items()) + [('CBODY', cbody), ('CFUND', cfund), ('CBIQ', cbiq)]:
         assert all(-1 <= x < 1 for x in v), name
-    return t, c, dict(CPOLY=cpoly, CQUAD=cquad, CBIQ=cbiq), dict(a_max=a_max, k_inc=k_inc)
+    assert 0 < c['K_BODY'] < 1
+    for ep in (0, 1):
+        for m in (0, 1):
+            lr = c['KL0'] + c['KLE'] * ep - c['KLM'] * m
+            assert 0 < lr < 1 and -1 < 0.5 + c['KKF'] * ep - lr < 1, 'shape scales leave the fraction range'
+    return t, c, dict(CBODY=cbody, CFUND=cfund, CBIQ=cbiq), dict(a_max=a_max, k_inc=k_inc)
+
+
+BODY_N = FIT['body']['table_points']
+SS = FIT['body']['shape_scale']
+assert BODY_N == 128, 'bd909.asm indexes the body table as (u + 1) * 64'
+
+
+@functools.lru_cache(maxsize=None)
+def body_table():
+    """S/4 over one cycle, u = -1 + 2k/BODY_N, and k = 0 again for interpolation.
+
+    The polynomial wave (c0, c, quadrature) keeps its own harmonics above the
+    measured ones; its H1..len(cycle) are replaced by the recorded cycle's
+    (relative to H1, H1 a pure cosine), so the DC and fundamental, and with
+    them the fitted body gain and thump, are unchanged. Each harmonic is
+    raised against linear interpolation's sinc^2 droop; none above BODY_N/2."""
+    m, n, cyc = 2048, BODY_N, B['cycle']
+    us = [2 * j / m - 1 for j in range(m)]
+
+    def wave(u):
+        x = 1 - 2 * abs(u)
+        return (sum(cf * x ** k for k, cf in enumerate([B['c0']] + B['c'])) +
+                u * (1 + x) * sum(cf * x ** k for k, cf in enumerate(B['quadrature'])))
+    ys = [wave(u) for u in us]
+    harm = [(sum(ys) / m, 0.0)]
+    for h in range(1, n // 2):
+        harm.append((2 / m * sum(y * math.cos(h * math.pi * u) for y, u in zip(ys, us)),
+                     2 / m * sum(y * math.sin(h * math.pi * u) for y, u in zip(ys, us))))
+    fund = harm[1][0]
+    for h, (sym, asym) in enumerate(zip(cyc['sym'], cyc['asym']), 1):
+        harm[h] = (fund * sym, fund * asym)
+    table = []
+    for k in range(n):
+        ph = math.pi * (2 * k / n - 1)
+        table.append((harm[0][0] + sum((a * math.cos(h * ph) + b * math.sin(h * ph)) /
+                                       (math.sin(math.pi * h / n) / (math.pi * h / n)) ** 2
+                                       for h, (a, b) in enumerate(harm[1:], 1))) / 4)
+    return tuple(table + table[:1])
+
+
+@functools.lru_cache(maxsize=None)
+def body_fundamental():
+    """The body table's own H1 alone, at the same points: the part the sweep scales separately."""
+    table, n = body_table(), BODY_N
+    phases = [math.pi * (2 * k / n - 1) for k in range(n)]
+    a = 2 / n * sum(v * math.cos(p) for v, p in zip(table, phases))
+    b = 2 / n * sum(v * math.sin(p) for v, p in zip(table, phases))
+    out = [a * math.cos(p) + b * math.sin(p) for p in phases]
+    return tuple(out + out[:1])
 
 
 def q24(x):
     """A fraction as a 24-bit word (clamped, rounded)."""
     v = max(-1 << 23, min((1 << 23) - 1, round(x * (1 << 23))))
     return v & 0xffffff
-
-
-def horner_ok(cpoly):
-    """Every Horner partial sum stays inside the 24-bit register it moves to."""
-    worst = 0.0
-    for k in range(-1000, 1001):
-        x = k / 1000
-        h = cpoly[0]
-        for cf in cpoly[1:]:
-            h = cf + h * x
-            worst = max(worst, abs(h))
-    return worst
 
 
 def source(layout, *, output_gain=True, shared_desk=False, include_desk=True):
@@ -286,7 +367,7 @@ def source(layout, *, output_gain=True, shared_desk=False, include_desk=True):
     for name in list(tab) + list(lists):
         subs[name] = f"${layout[name]:x}"
     for name, v in con.items():
-        if name in ('NREL', 'NHOLD'):
+        if name in ('NREL', 'NHOLD', 'DCLK', 'NEND'):
             subs[name] = f'${int(v):x}'
         elif name in ('LCGK', 'LCGC', 'SEED'):
             subs[name] = f'${int(v) & 0xffffff:06x}'
@@ -419,7 +500,7 @@ class Voice:
             f = lambda v: ((q24(v) ^ 0x800000) - 0x800000) / 8388608
             self.t = {k: [f(v) for v in vals] for k, vals in self.t.items()}
             self.lists = {k: [f(v) for v in vals] for k, vals in self.lists.items()}
-            self.c = {k: (v if k in ('NREL', 'NHOLD', 'LCGK', 'LCGC', 'SEED') else f(v))
+            self.c = {k: (v if k in ('NREL', 'NHOLD', 'DCLK', 'NEND', 'LCGK', 'LCGC', 'SEED') else f(v))
                       for k, v in self.c.items()}
         self.ep = self.u = self.o = self.m = self.th = 0.0
         self.cnt = (1 << 23) - 1
@@ -439,27 +520,27 @@ class Voice:
         q = rnd24(rnd24(t['T_AP'][k[0]] * t['T_GT'][k[2]]) * t['T_GD'][k[4]])
         inc_a = rnd24(q * c['KA_INC'])
         dkp, dkd = t['T_DKP'][k[2]], t['T_DKD'][k[1]]
-        vb = t['T_VB'][k[7]]
+        vb = fl24((k[7] / 128) ** 2)
         gdc = vb * t['T_THS'][min(127, int(q * 128))]
         gbody = vb * c['K_BODY']
         va = t['T_VA'][k[7]]
         gp = va * t['T_ATP'][k[3]]
         gs = va * c['KGS'] + 4*gp*c['KFDR']
-        gn = va * t['T_ATN'][k[3]]
+        gn = va * fl24(c['KN0'] + c['KN1'] * t['T_ATP'][k[3]])
         klpf = t['T_LPF'][k[8]]
         targets = (inc_a, rnd24(gdc))
         if self.depth_values is None:
             self.depth_values = targets
         self.desk_knobs(k)
         b0, b1, b2, na1h, na2 = self.lists['CBIQ']
-        cp = self.lists['CPOLY']; cq=self.lists['CQUAD']
+        cb, cf = self.lists['CBODY'], self.lists['CFUND']
+        # the shape scale above H1 follows the pitch envelope and the VCA, once a block
+        lr = fl24(c['KL0'] + c['KLE'] * self.ep - c['KLM'] * self.m)
         out = []
         for i in range(frames):
             if trig is not None and i == trig:
-                self.ep = self.e2 = self.e3 = 1 - 2 ** -23
                 white = (self.lcg - (1 << 24) if self.lcg & 0x800000 else self.lcg) / 8388608
-                self.pulse = rnd24(c['KPBASE'] + c['KPJIT'] * white)
-                self.fast = self.pulse
+                self.ep = fl24(c['KEBASE'] + c['KEJIT'] * white)
                 self.o = 0.0
                 self.cnt = 0
                 self.m = 1.0
@@ -472,39 +553,44 @@ class Voice:
                 self.u += inc
                 if self.u >= 1:
                     self.u -= 2
-            x = 1 - 2 * abs(self.u)
-            x = min(x, 1 - 2 ** -23)
-            h = cp[0]
-            for cf in cp[1:]:
-                h = cf + h * x
-            qh=cq[0]
-            for cf in cq[1:]: qh=cf+qh*x
-            s4=4*(h+self.u*(1+x)*qh)
+            pos = (self.u + 1) * BODY_N / 2      # the body tables, linear
+            j = int(pos)
+            fr = pos - j
+            whole = cb[j] + fr * (cb[j + 1] - cb[j])
+            fund = cf[j] + fr * (cf[j + 1] - cf[j])
+            lf = fl24(0.5 + c['KKF'] * self.ep - lr)
+            s4 = 2 * (whole * lr + fund * lf)
             self.o += c['KA'] * (1 - self.o)
             self.m -= self.m * (c['DKDROOP'] if self.cnt < c['NHOLD'] else dkd)
             g = self.o * self.m
             body = gbody * g * s4
             self.th += c['KTH'] * (g - self.th)
             body -= gdc * self.th
-            up8 = -(self.pulse * gp + self.fast * gs) / 4
-            self.fast = fl24(self.fast * c['KFAST'])
-            self.pulse = fl24(self.pulse * c['KPR'])
-            self.lpu += c['KU'] * (up8 - self.lpu)
-            self.hp = c['AHP'] * self.hp + c['BHP'] * (up8 - self.upp)
-            self.upp = up8
-            w8 = b0 * self.hp + b1 * self.bx1 + b2 * self.bx2 + 2 * na1h * self.by1 + na2 * self.by2
-            self.bx2, self.bx1, self.by2, self.by1 = self.bx1, self.hp, self.by1, w8
-            pulse_term = c['KW16'] * w8 + c['KU16'] * self.lpu
-            self.r += c['KPLP'] * (pulse_term - self.r)
-            pt = self.r
-            self.lcg = (self.lcg * LCG_M + LCG_C) & 0xffffff
-            wn = (self.lcg - (1 << 24) if self.lcg & 0x800000 else self.lcg) / 8388608
-            self.nh = c['ANH'] * self.nh + c['BNH'] * (wn - self.nprev)
-            self.nprev = wn
-            self.n1 += c['KL1'] * (self.nh - self.n1)
-            self.n2 += c['KL2'] * (self.n1 - self.n2)
-            self.e2 *= c['K2']; self.e3 *= c['K3']
-            nt = gn * (self.e2 - self.e3) * self.n2
+            if self.cnt == c['DCLK']:
+                white = (self.lcg - (1 << 24) if self.lcg & 0x800000 else self.lcg) / 8388608
+                self.pulse = rnd24(c['KPBASE'] + c['KPJIT'] * white)
+                self.fast = self.pulse
+                self.e2 = self.e3 = 1 - 2 ** -23
+            pt = nt = 0.0                     # both sections rest once inaudible
+            if self.cnt < c['NEND']:
+                up8 = -(self.pulse * gp + self.fast * gs) / 4
+                self.fast = fl24(self.fast * c['KFAST'])
+                self.pulse = fl24(self.pulse * c['KPR'])
+                self.lpu += c['KU'] * (up8 - self.lpu)
+                self.hp = c['AHP'] * self.hp + c['BHP'] * (up8 - self.upp)
+                self.upp = up8
+                w8 = b0 * self.hp + b1 * self.bx1 + b2 * self.bx2 + 2 * na1h * self.by1 + na2 * self.by2
+                self.bx2, self.bx1, self.by2, self.by1 = self.bx1, self.hp, self.by1, w8
+                pt = c['KW16'] * w8 + c['KU16'] * self.lpu
+            if self.cnt < c['NEND']:
+                self.lcg = (self.lcg * LCG_M + LCG_C) & 0xffffff
+                wn = (self.lcg - (1 << 24) if self.lcg & 0x800000 else self.lcg) / 8388608
+                self.nh = c['ANH'] * self.nh + c['BNH'] * (wn - self.nprev)
+                self.nprev = wn
+                self.n1 += c['KL1'] * (self.nh - self.n1)
+                self.n2 += c['KL2'] * (self.n1 - self.n2)
+                self.e2 *= c['K2']; self.e3 *= c['K3']
+                nt = gn * (self.e2 - self.e3) * self.n2
             y = body + SHIFT * (pt + nt)
             y = max(-1.0, min(1 - 2 ** -23, y))
             self.yl += klpf * (y - self.yl)
@@ -517,20 +603,24 @@ class Voice:
         self.sat_target = k[5] << 16
         if self.sat_position is None:
             self.sat_position = self.sat_target
+        self.sat_values = (t['T_TIN'][k[5]], t['T_PAD'][k[5]], t['T_KHP'][k[5]])
         self.dk = (t['T_TIN'][k[5]], t['T_PAD'][k[5]], t['T_KHP'][k[5]],
                    t['T_GB'][k[9]], t['T_OB'][k[9]], t['T_GB'][k[10]], t['T_OB'][k[10]])
 
     def desk(self, y):
         """The Mackie stage, one sample; the scalings are bd909.asm step 12's."""
         c = self.c
-        self.sat_position += (self.sat_target - self.sat_position) >> 6
-        index, fraction = self.sat_position >> 16, (self.sat_position & 65535) / 65536
-        values = []
-        for table in ('T_TIN', 'T_PAD', 'T_KHP'):
-            lo = self.t[table][index]
-            hi = self.t[table][min(127, index + 1)]
-            values.append(fl24(lo + fraction * (hi - lo)))
-        tin, pad, khp = values
+        step = (self.sat_target - self.sat_position) >> 6
+        if step:                          # settled SAT keeps the block's decoded values
+            self.sat_position += step
+            index, fraction = self.sat_position >> 16, (self.sat_position & 65535) / 65536
+            values = []
+            for table in ('T_TIN', 'T_PAD', 'T_KHP'):
+                lo = self.t[table][index]
+                hi = self.t[table][min(127, index + 1)]
+                values.append(fl24(lo + fraction * (hi - lo)))
+            self.sat_values = tuple(values)
+        tin, pad, khp = self.sat_values
         gb, ob, gh, oh = self.dk[3:]
         clip = lambda v: max(-1.0, min(1 - 2 ** -23, v))
         sat = lambda v: clip(v) - c['KSAT'] * clip(v) ** 5
@@ -548,6 +638,6 @@ class Voice:
 if __name__ == '__main__':
     t, c, lists, meta = tables()
     print(f"A max {meta['a_max']:.1f} Hz, K_A {meta['k_inc']:.4f}, noise rms {NOISE_RMS:.4f}, "
-          f"Horner worst |h| {horner_ok(lists['CPOLY']):.3f}")
+          f"body table peak {max(map(abs, lists['CBODY'])):.3f}")
     for k in ('K_BODY', 'NREL', 'FRAC', 'U0', 'NHOLD', 'KW16', 'KU16'):
         print(k, c[k])

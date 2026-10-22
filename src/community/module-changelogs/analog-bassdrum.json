@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.1.6-experimental",
+    "date": "2026-10-21",
+    "changes": [
+      "909 attack: the click now follows the body's opening by 16 samples (0.36 ms), as on the recorded TR-909, so each hit leads in softly before its steepest edge; the click's ring is refitted (5.4 kHz).",
+      "909 noise: the attack noise is about 10 dB louder and lasts about three times as long (decay 7.9 ms instead of 4.3 ms), matching the recording within about 2 dB per band over its first 30 ms.",
+      "909 body: the body is read from the recorded 909's measured cycle (up to the 40th harmonic) in a 128-point table instead of a polynomial, so its 400 Hz and 800 Hz mids, 5 to 9 dB low before, now match within about 1 dB through the decay.",
+      "909 hit-to-hit variation: each hit's pitch-sweep depth varies by up to ±1.45%, as measured between same-setting hits of the recording (0.84% spread); click-strength variation is reduced to ±0.7%. Timing is never randomised.",
+      "808 sound, saved controls, assignment defaults and the shared desk are unchanged. The 909 runs about 7% fewer DSP instructions than 0.1.5 and its DSP code and X memory shrink slightly (emulator counts, not chip timing).",
+      "Measured against the private recordings with the float reference and on the owner's MKII over USB, where the hardware's 909 lands within about 1.3–2.5 dB of the recording in noise and body bands. Part/project/power-cycle persistence, several instances, maximum FX load, chip timing and memory bounds were not retested for this version. Over USB, it needs the matching Modwerk base update."
+    ]
+  },
+  {
     "version": "0.1.5-experimental",
     "date": "2026-10-09",
     "changes": [

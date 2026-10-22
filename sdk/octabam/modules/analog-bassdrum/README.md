@@ -1,12 +1,14 @@
 # Analog BD
 
-Version `0.1.5-experimental` restores valid stock playback and SETUP defaults when leaving Analog BD, preventing the working bank from being rejected on the next power-up. The owner reports FLEX persists on exact private build AB015FIX01 and directed publication with the remaining qualification limits recorded in TESTING.md. The 808/909 DSP sound is unchanged from 0.1.4.
+Version `0.1.6-experimental` brings the 909 closer to Skee Mask's recorded TR-909: a softer lead-in to the click, the recording's longer and louder attack noise, the recorded body cycle and small hit-to-hit differences in the pitch sweep. The 808, saved controls and the shared desk are unchanged. 0.1.5's FLEX restore on leaving Analog BD is retained.
 
 ## Overview
 
 Analog BD synthesizes 808 and 909 bassdrums inside the Octatrack DSP. The 909 update fits harmonic phase/asymmetry as well as magnitude, and refines the complete hit's envelope/DC response. Minimum and maximum Attack are fitted together with both fast onset and longer discharge following the knob. Tune uses the final recorded hits for its high endpoint, including a small settled-pitch difference; the sweep is not treated as evenly spaced knob positions.
 
-Pulse strength and shaped noise vary subtly between consecutive hits. Timing and pitch receive no random variation. The model's transient shapes remain more consistent than the recording, so individual-hit reproduction is approximate. The reference instrument has a decay modification and was recorded with decay a little above halfway; its full modified decay range is not reproduced.
+In 0.1.6 the click fires 16 samples (0.36 ms) after the trig, so the body has already begun opening, as on the recording; the attack noise is about 10 dB louder and fades over about 25 ms; and the body is read from the recording's measured cycle up to its 40th harmonic, which restores the body's mids around 400 Hz and 800 Hz.
+
+Between hits with the same settings, the recorded 909 mostly varies its pitch-sweep depth (0.84% spread), not its level or decay. Each hit's sweep depth now varies by up to ±1.45%, its click strength by ±0.7%, and the free-running noise differs every hit. Timing is never randomised. The reference instrument has a decay modification and was recorded with decay a little above halfway; its full modified decay range is not reproduced.
 
 Existing 0.1.3 smoothing is retained: 909 TDEP excursion/thump and both models' SAT position slew by 1/64 of the remaining difference per sample, about 1.44 ms at 44.1 kHz. SAT drive, makeup and coupling interpolate along that common position. First use seeds the patch directly and retriggers retain smoothing history. No new saved parameter is added.
 
@@ -56,6 +58,8 @@ The supplied 909 recordings cover one modified instrument and one decay setting.
 
 ## Tests and measurements
 
+For 0.1.6, [TESTING.md](TESTING.md) records the measurements against the private recordings and the DSP emulator gates: noise within about 2 dB per band over its first 30 ms, sweep variation 0.82% (recording 0.84%), third-octave body levels within about 1.5 dB from 200 Hz to 2.5 kHz through the decay, and every gate patch within −66 dB of the float reference. The 909 runs about 7% fewer DSP instructions than 0.1.5. Recorded from the owner's MKII over USB, the hardware's 909 lands within about 1.3–2.5 dB of the recording in noise and body bands; persistence, several instances and maximum load were not retested. The paragraphs below describe 0.1.5.
+
 [TESTING.md](TESTING.md) binds the native/emulator results and owner exception to this source. The 512 compiled assignment cases and actual-panel emulator cold boots reproduce 0.1.4 rejection and pass 0.1.5 restore; the owner reports physical FLEX persistence. The unchanged 0.1.4 DSP source passed all 128 values of ten audible controls, trigger splits, both-core code placements and four distinct interleaved voices/core pass focused native gates. Actual complete-image source/stock AMP/main-output checks pass at the three reference endpoints; the saved private update round-trips to the tested MAIN OS. These are software checks.
 
 Matched 909 executed instruction cost rises 6.22% on average and 6.27% in the most increased matched block versus 0.1.3. 808 output/counts remain unchanged. Combined code is 997 P words/core plus the separate 35-word helper, within the existing reservation; X upload, voice blocks, Y and state allocations remain unchanged; ColdFire runtime grows by 36 bytes for machine-switch restoration. These counts are not chip wall-clock timing or maximum-load headroom. See [CPU.md](CPU.md).
@@ -86,4 +90,4 @@ Choose 808 in the same browser to compare its retained engine. E is labelled SWE
 
 ![808 SRC main page with PITCH, DECAY, TONE, ATK, SWEEP and SAT labels.](media/ot-808.png)
 
-**Audio preview.** [Listen](media/audio-preview.mp3). At 128 BPM: default 808 (0 s), 909 TUNE 0 (3.75 s) and 127 (5.625 s), slow TUNE 0→127 (7.5 s), built-in Mackie SAT 0→95 (15 s). Tune Depth stays at default 64, PITCH at 49 and 909 ATK at 0; only TUNE and SAT sweep. 22.5 s, no added gaps, one common gain. Offline render through Analog BD 0.1.5's own DSP, not a physical Octatrack recording. Exact engine identity, trigger timing and automation are in [audio-preview.json](media/audio-preview.json); [media rights](media/LICENSE.md) covers the generated audio.
+**Audio preview.** Recorded with 0.1.5; the 909 sounds closer to the recording in 0.1.6. [Listen](media/audio-preview.mp3). At 128 BPM: default 808 (0 s), 909 TUNE 0 (3.75 s) and 127 (5.625 s), slow TUNE 0→127 (7.5 s), built-in Mackie SAT 0→95 (15 s). Tune Depth stays at default 64, PITCH at 49 and 909 ATK at 0; only TUNE and SAT sweep. 22.5 s, no added gaps, one common gain. Offline render through Analog BD 0.1.5's own DSP, not a physical Octatrack recording. Exact engine identity, trigger timing and automation are in [audio-preview.json](media/audio-preview.json); [media rights](media/LICENSE.md) covers the generated audio.

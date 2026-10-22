@@ -1,3 +1,7 @@
+# Analog BD 0.1.6 load measurements
+
+On the eleven 909 gate patches of `tools/harness/bd909.py` (every control endpoint, moving controls and retriggers), the worst 16-sample block falls from 6523 executed instructions with 0.1.5 to 6058 with 0.1.6 (407.7 to 378.6 per sample, −7.1%), both measured with the same vendored emulator. The body table lookup replaces the triangle, the degree-11 polynomial and its quadrature; the click check adds three instructions per sample. Combined DSP code is 982 P words/core (0.1.5: 997). The 909 tables shrink by 16 words; the X upload stays 3776 words/core with the same four 64-word voices. The 808 is unchanged. These are executed instructions, not chip cycles or full-chain headroom.
+
 # 0.1.5 assignment-only correction
 
 The 0.1.5 fix changes ColdFire machine assignment by restoring twelve borrowed bytes in both Part copies before clearing AB/1. Runtime code grows by 36 bytes; no DSP code or DSP uploads change. The copy does not execute per sample. Chip timing and complete memory/stack bounds remain unmeasured under the new exact-version owner approval. The measurements below apply to the unchanged 0.1.4 DSP source, not a new 0.1.5 hardware benchmark.

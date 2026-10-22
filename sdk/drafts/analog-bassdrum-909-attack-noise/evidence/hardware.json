@@ -1,0 +1,75 @@
+{
+ "schema": 1,
+ "moduleVersion": "0.1.6-experimental",
+ "date": "2026-10-21",
+ "unit": "owner's Octatrack MKII, OS 1.40C",
+ "sourceCommit": "310ce9b0",
+ "bases": {
+  "beta": {
+   "identity": "d5b25782fa3e6b1ae0700ea7fc9b41cae591df1b9ed07b2a6344f63ed657ea33",
+   "binSha256": "c909277046b4dfb7c1a41022fc02f2440430a2ed7a7e7524456b0d7145bbb9fe",
+   "result": "RAM boot from a development base; Analog BD 0.1.6 USB package (371a126d\u2026) installed as a trial and running. This base answers no development requests, so the sound was measured on its twin."
+  },
+  "devTwin": {
+   "identity": "a29843f7b54eae2ca76a46b4ce1197097ee8a2af15d2057b282c3b8bd5d41130",
+   "binSha256": "7c3c1f22746e0e81285c7625fc05e80b46ac28f9b14b1690911e7188a583db04",
+   "build": "the same flags plus --dev, its own trust rows and a private Analog BD stock recipe for the dev symbols; same resident 909 engine source",
+   "package": "7faf4f5c8a3a3cb3c08bfbf96d136330d134ed05ca8c8f6ce497e93c4afd825a"
+  }
+ },
+ "patch": "T1 Analog BD 909, PITCH 49, DECAY 100, TDEP 64, SAT 0, ACCNT 72, LPF 0, LOW/HIGH 64, FX1/FX2 NONE, AMP HOLD/REL max, two trigs a bar at 120 BPM (1 s apart); ten hits per setting",
+ "capture": "USB audio input of the unit (20 channels, 44.1 kHz), track 1 pair; one level factor per setting from the body tail (about x4: the track tap is 12 dB below the recording)",
+ "settings": {
+  "atk0.npy": {
+   "hwVsModelDb": {
+    "0-2ms": -41.0,
+    "2-60ms": -40.4,
+    "60-800ms": -35.7
+   },
+   "hwVsRecordingOnsetRms": {
+    "-1..2ms": 0.0106,
+    "2..10ms": 0.0199
+   },
+   "bodyThirdsMaxAbsDb_200_2500Hz_20_800ms": 1.76,
+   "noiseMeanAbsDb": 1.3,
+   "sweepSdPct": 0.94,
+   "levelScale": 4.033
+  },
+  "atk127.npy": {
+   "hwVsModelDb": {
+    "0-2ms": -38.5,
+    "2-60ms": -30.0,
+    "60-800ms": -28.9
+   },
+   "hwVsRecordingOnsetRms": {
+    "-1..2ms": 0.012,
+    "2..10ms": 0.0209
+   },
+   "bodyThirdsMaxAbsDb_200_2500Hz_20_800ms": 2.45,
+   "noiseMeanAbsDb": 1.57,
+   "sweepSdPct": 1.17,
+   "levelScale": 4.028
+  },
+  "tune127.npy": {
+   "hwVsModelDb": {
+    "0-2ms": -26.4,
+    "2-60ms": -21.5,
+    "60-800ms": -17.3
+   },
+   "hwVsRecordingOnsetRms": {
+    "-1..2ms": 0.0146,
+    "2..10ms": 0.0319
+   },
+   "bodyThirdsMaxAbsDb_200_2500Hz_20_800ms": 2.19,
+   "noiseMeanAbsDb": 1.27,
+   "sweepSdPct": 0.83,
+   "levelScale": 4.063
+  }
+ },
+ "selftest": "passed; modules 1/1 intact; longest frame 371 us",
+ "dspLoad": "STATUS stats while playing: T1-4 core 469-470/479 per mille (mean/peak), T5-8 438/440-446; idle before install 328/336 and 419/420",
+ "notes": [
+  "hwVsModelDb compares the mean of ten hardware hits with one noise-free model hit; averaging over per-hit sweep variation dominates the later windows, most at Tune 127.",
+  "Software takes and the dev twin are not persistence, multiple-instance or maximum-load tests."
+ ]
+}

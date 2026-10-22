@@ -1,3 +1,69 @@
+# Analog BD 0.1.6 — 909 attack, noise, body cycle and hit variation
+
+Date: 21 October 2026. Requested and auditioned by the owner, repeat98 (Jannik Aßfalg).
+
+## What was measured
+
+Against Skee Mask's private 70 BPM TR-909 direct-out recordings, with
+[measure.py](../../../drafts/analog-bassdrum-909-attack-noise/measure.py) and the module's float reference
+(`dsp909.Voice`); the run is [measure.json](../../../drafts/analog-bassdrum-909-attack-noise/evidence/measure.json).
+The patch is PITCH 49, DECAY 100, TUNE 0, TDEP 64, ACCNT 72, LPF 0, SAT 0, LOW/HIGH 64, ATK 0 (hits 2–9) or 127
+(hits 41–48). One level factor per endpoint comes from the body tail, never from the attack peak.
+
+| | 0.1.5 | 0.1.6 |
+|---|---|---|
+| noise band power, mean error over 1–36 ms, 1–20 kHz (low / high Attack) | 7.5 / 8.8 dB | 1.4 / 1.8 dB |
+| per-hit sweep-depth spread (recording 0.84%) | 0.16% | 0.82% |
+| edge-aligned onset error, first 2 ms (low / high) | 0.026 / 0.029 | 0.010 / 0.012 |
+| third-octave body level 400 Hz / 800 Hz, 200–800 ms (low Attack) | −5.5 / −8.8 dB | −0.1 / −0.2 dB |
+
+From 20 ms on, every third octave from 200 Hz to 2.5 kHz is within about 1.5 dB. Above about 3 kHz after 60 ms
+the recording is at its background floor, which the model does not reproduce. The owner listened to offline renders
+of the float reference beside the recording (0.1.5, then 0.1.6, then the 909, at Attack 0, Attack 127 and Tune 127)
+and said the attack "sounds quite good now", then of the body-table version "wow, great. let's update". Those were
+offline renders, not hardware audio.
+
+## DSP gates
+
+`python3 tools/harness/bd909.py`: all eleven gate patches (every control endpoint, moving controls, retriggers) and
+four desk cases hold the DSP to the float reference at −66.4 dB or better (gate −60 dB). The worst block is 6058
+executed instructions against 6523 for 0.1.5 with the same vendored emulator (CPU.md). Every instruction form the
+change adds already occurs in this engine. Combined code is 982 P words/core (0.1.5: 997); the X upload stays 3776
+words/core.
+
+## Packages and base
+
+The card packages were rebuilt in the pinned toolchain from commit 310ce9b0 and imported. The beta base was rebuilt
+with the same flags that reproduce the committed base byte for byte at origin/main, now with the 0.1.6 resident
+engine: its stock-free and flash-safety checks pass, and the browser-built .bin equals build_core.py's. Analog BD's
+USB package bytes are unchanged (its DSP engine lives in the base); its row and every base-bound package's
+`requiredBase` move to the new base, and `npm run octatrack:module-packages -- --check` reports every package
+identical. The declared resident DSP price stays 411 instructions per voice, a retained upper bound from 0.1.5's
+measured chains.
+
+## On the owner's MKII
+
+21 October 2026, over USB, nothing flashed ([hardware.json](../../../drafts/analog-bassdrum-909-attack-noise/evidence/hardware.json)).
+The new beta base (`d5b25782…`) RAM-booted and took Analog BD 0.1.6's USB package as a running trial. That base
+answers no development requests, so the sound was measured on its `--dev` twin (same flags and resident engine,
+its own trust rows): Analog BD on T1 with the comparison patch, FX off, ten hits per setting recorded from the
+unit's USB audio output and measured against the recording like the model:
+
+| | Attack 0 | Attack 127 | Tune 127 |
+|---|---|---|---|
+| noise band power, mean error | 1.3 dB | 1.6 dB | 1.3 dB |
+| body third octaves 200 Hz–2.5 kHz, 20–800 ms, worst | 1.8 dB | 2.5 dB | 2.2 dB |
+| sweep-depth spread (recording 0.84%) | 0.94% | 1.17% | 0.83% |
+| onset error, first 2 ms | 0.011 | 0.012 | 0.015 |
+
+The base's self-test passed with the module installed. With the 909 playing, the T1–4 core read 469/479 per mille
+(mean/peak) in STATUS, against 328/336 before the install.
+
+## Not tested
+
+Part/project/power-cycle persistence, several Analog BD instances, maximum FX load, chip timing and complete
+memory bounds, for this version.
+
 # Analog BD 0.1.5 — FLEX restore regression
 
 Date: 9 October 2026. Tester and approving owner: repeat98 (Jannik Aßfalg).

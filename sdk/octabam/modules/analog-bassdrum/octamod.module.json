@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "version": "0.1.5-experimental",
+  "version": "0.1.6-experimental",
   "nativeManifest": "manifest.py",
   "media": [
     {
@@ -203,23 +203,23 @@
     ]
   },
   "resources": {
-    "recorded": "9 Oct 2026 (native/emulator regression; owner reports FLEX reboot persistence)",
+    "recorded": "21 Oct 2026 (emulator gates; 909 audio from the owner's MKII over USB)",
     "storage": {
       "label": "DSP code",
-      "display": "997 P words",
-      "value": 997,
+      "display": "982 P words",
+      "value": 982,
       "unit": "P words",
       "method": "static",
-      "conditions": "Combined 808/909 glue and engines use 997 P words plus the separate 35-word stock helper. Existing X upload remains 3776 words/core with four 64-word voices; Y/ColdFire allocation unchanged. Complete stack/lifetime bounds remain unmeasured.",
+      "conditions": "Combined 808/909 glue and engines use 982 P words plus the separate 35-word stock helper. The 909 body table replaces the polynomial and the Attack noise table; X upload remains 3776 words/core with four 64-word voices; Y/ColdFire allocation unchanged. Complete stack/lifetime bounds remain unmeasured.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP execution",
-      "display": "808: 268.38 · 909: 410.19",
+      "display": "808: 268.38 · 909: 378.63",
       "value": null,
       "unit": "instructions/sample",
       "method": "emulator",
-      "conditions": "Peak 4294/6563 executed instructions per 16-sample block in matched moving-control/min/max/trigger-split tests. 909 mean cost is 6.22% higher than 0.1.3, maximum matched-block increase 6.27%; not chip cycles or full-chain utilization.",
+      "conditions": "909: worst 6058 executed instructions per 16-sample block over the eleven gate patches of tools/harness/bd909.py (0.1.5: 6523 with the same emulator, −7.1%). 808 unchanged at its 0.1.4 peak 4294. Not chip cycles or full-chain utilization.",
       "source": "TESTING.md"
     },
     "impact": {
@@ -233,20 +233,20 @@
       "dsp": {
         "level": "high",
         "basis": "measured-comparison",
-        "rationale": "Matched native 909 mean instruction cost rises 6.22% versus 0.1.3, maximum matched block 6.27%, peak 410.1875 instructions/sample. 808 remains bit-identical with unchanged peak 268.375. These are executed instructions, not chip timing.",
+        "rationale": "The 909 body table and refitted click/noise execute 7.1% fewer instructions than 0.1.5 on the matched gate harness (worst 378.6/sample); the base keeps its 411/voice price as an upper bound. 808 unchanged. Executed instructions, not chip timing.",
         "source": "CPU.md"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "DSP code and uploads are byte-identical to 0.1.4. ColdFire runtime grows by 36 bytes to 14052; no new state allocation. Complete memory/stack bounds remain unmeasured.",
+        "rationale": "DSP code shrinks to 982 P words/core; 909 tables shrink by 16 words inside the unchanged 3776-word X upload. ColdFire runtime unchanged from 0.1.5. Complete memory/stack bounds remain unmeasured.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Restore twelve borrowed SRC bytes before removing AB/1 in both Part copies. 512 compiled assignment cases, reselection/destination checks and actual-panel CS1-only fresh emulator restarts pass; 0.1.4 rejects the bank. Owner reports FLEX persists on AB015FIX01 and instructs merge/publication. Both DSP cores are byte-identical to 0.1.4. Broader hardware/maximum-load, chip timing and memory limits remain under a new exact-source owner approval; Output Matrix halt is unverified.",
+    "summary": "0.1.6 brings the 909 closer to the recorded TR-909: click delay, refitted noise, per-hit sweep variation and a recorded-cycle body table. Measured against the recordings on the float reference and on actual MKII hardware output (USB audio from a development twin of the new beta base): noise within about 1.3-1.6 dB per band, body third octaves within about 2.5 dB, sweep spread 0.8-1.2% (recording 0.84%). Native gates hold the DSP to the reference at -66.4 dB. Persistence, multiple instances, maximum load, chip timing and memory bounds are not retested for this version.",
     "hardwareStatus": "reported",
     "evidenceRevision": "e7fe4fb745e610a63ab9fe390f330334369995c2",
     "gates": [
@@ -257,7 +257,9 @@
       "sdk/drafts/analog-bassdrum-909-reference/qualification/port.py",
       "sdk/drafts/analog-bassdrum-909-reference/qualification/reference.py",
       "sdk/drafts/analog-bassdrum-flex-restore/verify.py",
-      "sdk/drafts/analog-bassdrum-flex-restore/reboot.py"
+      "sdk/drafts/analog-bassdrum-flex-restore/reboot.py",
+      "sdk/drafts/analog-bassdrum-909-attack-noise/measure.py",
+      "sdk/octabam/tools/harness/bd909.py"
     ],
     "documentation": {
       "tutorial": {

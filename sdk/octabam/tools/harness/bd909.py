@@ -82,8 +82,9 @@ def render(labels, blocks, tag):
                         '-out', str(raw), '-meter', str(meter)], capture_output=True, text=True, check=True)
     a = array.array('i'); a.frombytes(raw.read_bytes())
     counts = [int(x) for x in meter.read_text().split()]
-    # Measured code-growth guard, NOT a hardware timing budget (CPU.md).
-    assert max(counts) <= 5168, ('909 instruction cost grew; re-benchmark full chains', max(counts))
+    # Measured code-growth guard, NOT a hardware timing budget (CPU.md): the
+    # 0.1.6 worst gate block (moving SAT on a fresh hit; 0.1.5: 6523).
+    assert max(counts) <= 6387, ('909 instruction cost grew; re-benchmark full chains', max(counts))
     return [a[i] / 8388608 for i in range(0, len(a), 2)], counts, r.stdout.strip()
 
 
