@@ -119,6 +119,10 @@ static struct decided *decide(uintptr_t entry,uint32_t feature,uintptr_t pc,stru
 static int begin_impl(uintptr_t entry,uint32_t feature,struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp)
     __attribute__((used,noinline));
 extern volatile uint32_t mw_render_cost[8];
+/* PROFILE: begin [0] decide, [1] slot_write_allowed, [2] owner_held, [3] owns_image + record; end [4] stack, [5]
+ * owner_held in still_allowed, [6] slot_write_allowed in still_allowed, [7] opaque words; [8] SR level seen at begin. */
+volatile uint32_t mw_lease_cost[12];
+#define LNOW() (*(volatile uint32_t *)0xfc07c00cu)
 static int begin_inner(uintptr_t entry,uint32_t feature,struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp);
 static int begin_impl(uintptr_t entry,uint32_t feature,struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp) {
     uint32_t t0=*(volatile uint32_t *)0xfc07c00cu; int r=begin_inner(entry,feature,lease,pc,sp);
@@ -134,11 +138,17 @@ static int begin_inner(uintptr_t entry,uint32_t feature,struct mw_controller_wri
     struct decided local;
     int shared=!deciding;
     deciding=1;__asm__ __volatile__("" ::: "memory");
+    uint32_t q0=LNOW();
     struct decided *d=decide(entry,feature,pc,&local,shared);
     const struct mw_controller_binding *b=&r->slots[d->slot].binding;
-    /* The slot's state first: a controller not yet (or no longer) writing costs no owner check. */
-    ok=d->kind==DECIDED_RESOLVED && mw_controller_slot_write_allowed(r,d->slot)==1 &&
-        modwerk_runtime_owner_held(&d->owner,&d->hint)==1 && (d->owned || r->backend->owns_image(r->context,b)==1);
+    uint32_t q1=LNOW();
+    int a1=d->kind==DECIDED_RESOLVED && mw_controller_slot_write_allowed(r,d->slot)==1;
+    uint32_t q2=LNOW();
+    int a2=a1 && modwerk_runtime_owner_held(&d->owner,&d->hint)==1;
+    uint32_t q3=LNOW();
+    ok=a2 && (d->owned || r->backend->owns_image(r->context,b)==1);
+    mw_lease_cost[0]+=q1-q0; mw_lease_cost[1]+=q2-q1; mw_lease_cost[2]+=q3-q2; mw_lease_cost[3]+=LNOW()-q3;
+    mw_lease_cost[8]=irq;
     if(ok) {
         d->owned=1;
         writing=(struct write_record){.owner=d->owner,.binding=*b,.storage=(uintptr_t)lease,.cached_image=d->image,.exec_image=d->exec,
@@ -157,10 +167,13 @@ out:
 static int still_allowed(void) {
     struct mw_controller_registry *r=&modwerk_controller_registry;
     const struct mw_controller_slot *s=&r->slots[writing.slot];
-    if(modwerk_runtime_owner_held(&writing.owner,&writing.hint)!=1) return 0;
+    uint32_t q0=LNOW(); int h=modwerk_runtime_owner_held(&writing.owner,&writing.hint); mw_lease_cost[5]+=LNOW()-q0;
+    if(h!=1) return 0;
     if(!(writing.epoch&1u) && writing.epoch==modwerk_runtime_owner_epoch() && writing.bound==r->last_generation &&
-        s->state!=MW_CTL_EMPTY && s->binding.generation==writing.binding.generation)
-        return mw_controller_slot_write_allowed(r,writing.slot)==1;
+        s->state!=MW_CTL_EMPTY && s->binding.generation==writing.binding.generation) {
+        uint32_t q1=LNOW(); int w=mw_controller_slot_write_allowed(r,writing.slot); mw_lease_cost[6]+=LNOW()-q1;
+        return w==1;
+    }
     return mw_controller_control_write_allowed(r,&writing.binding)==1;
 }
 static int end_impl(struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp)
@@ -175,10 +188,14 @@ static int end_inner(struct mw_controller_write_lease *lease,uintptr_t pc,uintpt
     /* Recover this record's original IRQ state even if caller storage, PC,
      * generation or opaque words are corrupt. Never dereference unproved RAM. */
     uint32_t irq=writing.original_irq;
+    uint32_t q0=LNOW();
     int ok=lease && (uintptr_t)lease==writing.storage &&
-        modwerk_controller_write_stack(sp,(uintptr_t)lease,8u)==1 &&
-        pc==writing.exec_image+modwerk_controller_write_policies[writing.policy].end_return && still_allowed();
+        modwerk_controller_write_stack(sp,(uintptr_t)lease,8u)==1;
+    mw_lease_cost[4]+=LNOW()-q0;
+    ok=ok && pc==writing.exec_image+modwerk_controller_write_policies[writing.policy].end_return && still_allowed();
+    uint32_t q1=LNOW();
     for(unsigned k=0;ok && k<8u;++k) ok=lease->opaque[k]==word(k);
+    mw_lease_cost[7]+=LNOW()-q1;
     if(!ok) (void)mw_controller_cancel(&modwerk_controller_registry,&writing.binding); /* quarantines predecessor too */
     writing.active=0;writing.storage=0;
     modwerk_machine_unlock(irq);return ok;
