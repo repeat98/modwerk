@@ -118,7 +118,13 @@ static struct decided *decide(uintptr_t entry,uint32_t feature,uintptr_t pc,stru
  * are not module imports; native fixtures substitute captured facts only. */
 static int begin_impl(uintptr_t entry,uint32_t feature,struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp)
     __attribute__((used,noinline));
+extern volatile uint32_t mw_render_cost[8];
+static int begin_inner(uintptr_t entry,uint32_t feature,struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp);
 static int begin_impl(uintptr_t entry,uint32_t feature,struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp) {
+    uint32_t t0=*(volatile uint32_t *)0xfc07c00cu; int r=begin_inner(entry,feature,lease,pc,sp);
+    mw_render_cost[4]+=*(volatile uint32_t *)0xfc07c00cu-t0; ++mw_render_cost[5]; return r;
+}
+static int begin_inner(uintptr_t entry,uint32_t feature,struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp) {
     uint32_t irq=modwerk_machine_lock();
     int ok=0;
     if(writing.active || !lease || last_write_ticket==UINT32_MAX || !modwerk_controller_write_policy_count ||
@@ -159,7 +165,12 @@ static int still_allowed(void) {
 }
 static int end_impl(struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp)
     __attribute__((used,noinline));
+static int end_inner(struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp);
 static int end_impl(struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp) {
+    uint32_t t0=*(volatile uint32_t *)0xfc07c00cu; int r=end_inner(lease,pc,sp);
+    mw_render_cost[6]+=*(volatile uint32_t *)0xfc07c00cu-t0; ++mw_render_cost[7]; return r;
+}
+static int end_inner(struct mw_controller_write_lease *lease,uintptr_t pc,uintptr_t sp) {
     if(!writing.active) return 0;
     /* Recover this record's original IRQ state even if caller storage, PC,
      * generation or opaque words are corrupt. Never dereference unproved RAM. */

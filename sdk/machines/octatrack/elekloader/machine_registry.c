@@ -420,7 +420,17 @@ unsigned mw_row_has_pool(unsigned row)
 }
 /* The FLEX renderer, in the audio render: no mask. The row is read once, a word at a time; a module that left
  * stays in memory while the render holds it (the paused-task scan). */
+/* PROFILE (private twin only): [0] time in a machine's render, [1] its calls, [2] time in this whole function, [3] calls,
+ * [4]/[5] lease begin time/calls, [6]/[7] lease end time/calls; DTCN3 ticks (132 MHz). */
+volatile uint32_t mw_render_cost[8];
+#define PNOW() (*(volatile uint32_t *)0xfc07c00cu)
+static int mw_source_render_inner(unsigned track, unsigned ping, unsigned start, unsigned end);
 int mw_source_render_impl(unsigned track, unsigned ping, unsigned start, unsigned end)
+{
+    uint32_t t0 = PNOW(); int r = mw_source_render_inner(track, ping, start, end);
+    mw_render_cost[2] += PNOW() - t0; ++mw_render_cost[3]; return r;
+}
+static int mw_source_render_inner(unsigned track, unsigned ping, unsigned start, unsigned end)
 {
     const Machine *m[ROWS - 5u], *who = 0; unsigned n = 0;
     for (uintptr_t volatile *row = modwerk_runtime_event_row[MACHINES]; n < ROWS - 5u; ++row) {
@@ -430,7 +440,7 @@ int mw_source_render_impl(unsigned track, unsigned ping, unsigned start, unsigne
     if (valid_bank() && owner(m, n, current_part(), track, &who)) {
         if (who->source_kind && charged[track] != who) /* uncharged: stock's silent source, never an unpaid voice */
             return STOCK(int (*)(unsigned, unsigned, unsigned, unsigned), 0x400047f0u)(track, ping, start, end);
-        if (who->render) return who->render(track, ping, start, end);
+        if (who->render) { uint32_t t1 = PNOW(); int r = who->render(track, ping, start, end); mw_render_cost[0] += PNOW() - t1; ++mw_render_cost[1]; return r; }
     } else if (valid_bank() && orphan(current_part(), track)) /* its bytes are the absent machine's, not FLEX's */
         return STOCK(int (*)(unsigned, unsigned, unsigned, unsigned), 0x400047f0u)(track, ping, start, end);
     else
