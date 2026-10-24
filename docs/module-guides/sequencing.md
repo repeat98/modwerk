@@ -8,6 +8,8 @@ Applies to every module that does something in time: rhythms, gates, envelopes, 
 
 ## What to follow
 
+The sequencer's tick handler runs in its own interrupt at level 3 (OS 1.40C; its ICR read 3 under ot_emu, 24 October 2026), below the level-5 DSP frame interrupt. Code hooked there delays the next tick, not the frame interrupt; keep it short all the same, since it runs on every clock tick.
+
 | Instrument timing | What your module must do |
 | --- | --- |
 | Transport (PLAY, STOP, restart) | Both PLAY paths call one reset routine. PLAY resets phase. STOP returns every modulated value to its base. Anything captured survives a restart if the README says it does, and is said to be runtime state, not project data. |
