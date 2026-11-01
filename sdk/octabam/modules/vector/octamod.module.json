@@ -3,7 +3,7 @@
   "id": "vector",
   "key": "VECTOR",
   "name": "VECTOR",
-  "version": "0.2.5-experimental",
+  "version": "0.2.6-experimental",
   "category": "machines",
   "author": {
     "github": "repeat98",
@@ -223,7 +223,7 @@
     ],
     "evidenceRevision": "645d73da3872ce9111f3e3172114fb33a3660b9f",
     "qualification": {
-      "moduleVersion": "0.2.5-experimental",
+      "moduleVersion": "0.2.6-experimental",
       "sourceSha256": "1255e99133cbd8d6d2587c95f93462ea80fccbd169462a2acb02aedbd346cbd3",
       "imageSha256": "a753ddf67b0fe64e3742b4c89ecf141071eb30757b170173215e92b1b4794d24",
       "cycles": [
