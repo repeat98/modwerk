@@ -10,19 +10,19 @@
 ; 
 ; Ring: the first 15870 words of the 16K Y allocator buffer, one head r5 (m5 = 15869):
 ;   dly   writes at r5 +0
-;   iL0   writes at r5 -5309
-;   iL1   writes at r5 -5399
-;   iL2   writes at r5 -5579
-;   iR0   writes at r5 -5831
-;   iR1   writes at r5 -5963
-;   iR2   writes at r5 -6175
-;   apa   writes at r5 -6469
-;   apb   writes at r5 -6796
-;   d1    writes at r5 -7222
-;   d2    writes at r5 -9082
-;   d3    writes at r5 -10636
-;   d4    writes at r5 -12397
-;   13719 of 15870 words.
+;   iL0   writes at r5 -5315
+;   iL1   writes at r5 -5405
+;   iL2   writes at r5 -5585
+;   iR0   writes at r5 -5837
+;   iR1   writes at r5 -5969
+;   iR2   writes at r5 -6181
+;   apa   writes at r5 -6475
+;   apb   writes at r5 -6934
+;   d1    writes at r5 -7492
+;   d2    writes at r5 -9806
+;   d3    writes at r5 -11742
+;   d4    writes at r5 -13948
+;   15608 of 15870 words.
 ; 
 init:
         move    #>$ffffff,m4
@@ -87,10 +87,13 @@ eh_ready:
         move    x:(r6+$1),x0
         mpyi    #>$75c28f,x0,a
         move    a,x:(r7+$b)
-; SIZE (slot 2): every line from 0.35 to 1 of its length
+; SIZE (slot 2): the tank delays from 0.06 + 0.94 u^2 of their length; the wet taps stay put, a whole-tick jump is a step
         move    x:(r6+$2),x0
-        mpyi    #>$533333,x0,a
-        add     #>$2ccccd,a
+        move    x0,y1
+        mpy     x0,y1,a
+        move    a,x0
+        mpyi    #>$7851ec,x0,a
+        add     #>$07ae14,a
         move    a,x:(r7+$a)
 ; DCY (slot 3): g = 0.45 + 0.53 (1 - (1 - u)^2), at most 0.98
         move    x:(r6+$3),a
@@ -105,10 +108,13 @@ eh_ready:
         mpyi    #>$2d3a07,x0,a
         add     #>$266666,a                     ; v_g holds 2g/3; gain_a restores g
         move    a,x:(r7+$c)
-; DRFT (slot 4): depth u^2
+; DRFT (slot 4): depth 0.25 + 0.75 u^2
         move    x:(r6+$4),x0
         move    x0,y1
         mpy     x0,y1,a
+        move    a,x0
+        mpyi    #>$600000,x0,a
+        add     #>$200000,a
         move    a,x:(r7+$13)
 ; MIX (slot 5): equal power, wg = sin(pi m/2), dg = cos(pi m/2); 0 is the exact dry
         move    x:(r6+$5),x0
@@ -175,14 +181,14 @@ eh_ready:
         asl     #$8,a,a
         move    a1,x0
         move    x0,x:(r7+$11)
-; LCUT (slot 10): hall input high-pass c = 0.003 + 0.2 u^2, about 10 Hz to 780 Hz
+; LCUT (slot 10): high-pass before the delay and the hall, c = 0.003 + 0.22 u^2, about 10 Hz to 860 Hz
         move    x:(r6+$e),a
         and     #>$ff0000,a
         move    a1,x0
         move    x0,y1
         mpy     x0,y1,a
         move    a,x0
-        mpyi    #>$19999a,x0,a
+        mpyi    #>$1c28f6,x0,a
         add     #>$00624e,a
         move    a,x:(r7+$12)
 ; The first ready call lands every ramp, so nothing glides up from zero.
@@ -354,10 +360,10 @@ eh_nornd:
         sub     b,a
         asr     #$3,a,a
         move    a,x:(r7+$23)
-; DAMP breathes with the second cosine, up to 12% either way at full DRFT.
+; DAMP breathes with the second cosine, 11% either way at DRFT 0, 45% at 127.
         move    x:(r7+$1a),x0
         mpy     x0,y1,a
-        asr     #$3,a,a
+        asr     a
         move    a,x0
         move    x:(r7+$d),y1
         mpy     x0,y1,a
@@ -412,7 +418,7 @@ eh_loop:
         move    x:(r7+$a),a
         move    x:(r7+$25),b
         sub     b,a
-        asr     #$b,a,a
+        asr     #$c,a,a
         add     b,a
         move    a,x:(r7+$25)
         move    x:(r7+$b),a
@@ -448,31 +454,31 @@ eh_loop:
 ; the input diffusers, on what the last odd frame left
         move    x:(r7+$3f),a
         move    #>$59999a,y1
-        move    #>$ffeaea,n5
+        move    #>$ffeae4,n5
         move    y:(r5+n5),b
         move    b,x0
         mac     -x0,y1,a
-        move    #>$ffeb43,n5
+        move    #>$ffeb3d,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
         move    #>$59999a,y1
-        move    #>$ffea36,n5
+        move    #>$ffea30,n5
         move    y:(r5+n5),b
         move    b,x0
         mac     -x0,y1,a
-        move    #>$ffeae9,n5
+        move    #>$ffeae3,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
         move    #>$500000,y1
-        move    #>$ffe93a,n5
+        move    #>$ffe934,n5
         move    y:(r5+n5),b
         move    b,x0
         mac     -x0,y1,a
-        move    #>$ffea35,n5
+        move    #>$ffea2f,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
@@ -480,31 +486,31 @@ eh_loop:
         move    a,x:(r7+$3f)
         move    x:(r6+$0),a
         move    #>$59999a,y1
-        move    #>$ffe8b6,n5
+        move    #>$ffe8b0,n5
         move    y:(r5+n5),b
         move    b,x0
         mac     -x0,y1,a
-        move    #>$ffe939,n5
+        move    #>$ffe933,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
         move    #>$59999a,y1
-        move    #>$ffe7e2,n5
+        move    #>$ffe7dc,n5
         move    y:(r5+n5),b
         move    b,x0
         mac     -x0,y1,a
-        move    #>$ffe8b5,n5
+        move    #>$ffe8af,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
         move    #>$500000,y1
-        move    #>$ffe6bc,n5
+        move    #>$ffe6b6,n5
         move    y:(r5+n5),b
         move    b,x0
         mac     -x0,y1,a
-        move    #>$ffe7e1,n5
+        move    #>$ffe7db,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
@@ -515,9 +521,9 @@ eh_loop:
         add     x0,a
         move    a,x1
         move    x:(r7+$1e),x0
-        move    #>$00002c,y1
+        move    #>$0000b0,y1
         mpy     x0,y1,b
-        add     #>$ffe5a3,b
+        add     #>$ffe59d,b
         move    b1,n5                           ; read apa
         clr     a
         move    b0,a1                           ; the fraction, into a clean accumulator
@@ -531,17 +537,17 @@ eh_loop:
         move    b,x0
         move    #>$59999a,y1
         mac     -x0,y1,a
-        move    #>$ffe6bb,n5
+        move    #>$ffe6b5,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
-        move    #>$ffe3ca,n5
+        move    #>$ffe2bc,n5
         move    a,y:(r5+n5)
         move    x:(r7+$25),x0
-        move    #>$fff8bf,y1
+        move    #>$fff6f9,y1
         mpy     x0,y1,a
-        add     #>$ffe3ca,a
+        add     #>$ffe2bc,a
         move    a1,n5                           ; read d1
         clr     b
         move    a0,b1                           ; the fraction, into a clean accumulator
@@ -563,12 +569,12 @@ eh_loop:
         move    a,x1
         asr     a
         add     x1,a
-        move    #>$ffdc86,n5
+        move    #>$ffd9b2,n5
         move    a,y:(r5+n5)
         move    x:(r7+$25),x0
-        move    #>$fff9f1,y1
+        move    #>$fff873,y1
         mpy     x0,y1,a
-        add     #>$ffdc86,a
+        add     #>$ffd9b2,a
         move    a1,n5                           ; read d2
         clr     b
         move    a0,b1                           ; the fraction, into a clean accumulator
@@ -631,6 +637,14 @@ eh_armb:
         move    x:(r7+$39),x0
         add     x0,a
         asr     #$2,a,a                         ; the tick, at half scale for headroom in the delay
+; LCUT, before the delay and the hall
+        move    x:(r7+$33),b
+        sub     b,a
+        move    a,x0
+        tfr     x0,a
+        move    x:(r7+$2b),y1
+        mac     x0,y1,b
+        move    b,x:(r7+$33)
         move    a,x:(r7+$39)
         move    x:(r0+n0),a
         move    a,x1
@@ -646,6 +660,14 @@ eh_armb:
         move    x:(r7+$3e),x0
         add     x0,a
         asr     #$2,a,a                         ; the tick, at half scale for headroom in the delay
+; LCUT, before the delay and the hall
+        move    x:(r7+$34),b
+        sub     b,a
+        move    a,x0
+        tfr     x0,a
+        move    x:(r7+$2b),y1
+        mac     x0,y1,b
+        move    b,x:(r7+$34)
         move    a,x:(r7+$3e)
         move    x:(r7+$e),a
         move    x:(r7+$29),b
@@ -694,7 +716,7 @@ eh_armb:
         move    #>$fff079,y1
         mpy     x0,y1,a
         move    x:(r7+$22),x0
-        move    #>$ffffe8,y1
+        move    #>$ffffa0,y1
         mac     x0,y1,a
         move    a1,n5                           ; read eR
         clr     b
@@ -710,7 +732,7 @@ eh_armb:
         move    #>$ffeb4c,y1
         mpy     x0,y1,a
         move    x:(r7+$22),x0
-        move    #>$000018,y1
+        move    #>$000060,y1
         mac     x0,y1,a
         move    a1,n5                           ; read eL
         clr     b
@@ -741,7 +763,7 @@ eh_armb:
         asr     a
         add     x1,a
         move    a,y:(r5)                        ; the delay write
-; hall inputs: each channel crossfaded into its echo by BLND, LCUT, then a quarter level
+; hall inputs: each channel crossfaded into its echo by BLND, then a quarter level
         move    x:(r7+$39),a
         move    x:(r6+$8),x0
         sub     x0,a
@@ -750,13 +772,6 @@ eh_armb:
         mac     -x0,y1,a                        ; (1 - b)(direct - echo)
         move    x:(r6+$8),x0
         add     x0,a
-        move    x:(r7+$33),b
-        sub     b,a
-        move    a,x0
-        tfr     x0,a
-        move    x:(r7+$2b),y1
-        mac     x0,y1,b
-        move    b,x:(r7+$33)
         asr     #$2,a,a
         move    a,x:(r7+$3f)
         move    x:(r7+$3e),a
@@ -767,13 +782,6 @@ eh_armb:
         mac     -x0,y1,a                        ; (1 - b)(direct - echo)
         move    x:(r6+$9),x0
         add     x0,a
-        move    x:(r7+$34),b
-        sub     b,a
-        move    a,x0
-        tfr     x0,a
-        move    x:(r7+$2b),y1
-        mac     x0,y1,b
-        move    b,x:(r7+$34)
         asr     #$2,a,a
         move    a,x:(r6+$0)
         move    x:(r6+$0),a
@@ -781,9 +789,9 @@ eh_armb:
         add     x0,a
         move    a,x1
         move    x:(r7+$1f),x0
-        move    #>$00002c,y1
+        move    #>$0000b0,y1
         mpy     x0,y1,b
-        add     #>$ffe3f9,b
+        add     #>$ffe36f,b
         move    b1,n5                           ; read apb
         clr     a
         move    b0,a1                           ; the fraction, into a clean accumulator
@@ -797,17 +805,17 @@ eh_armb:
         move    b,x0
         move    #>$59999a,y1
         mac     -x0,y1,a
-        move    #>$ffe574,n5
+        move    #>$ffe4ea,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
-        move    #>$ffd674,n5
+        move    #>$ffd222,n5
         move    a,y:(r5+n5)
         move    x:(r7+$25),x0
-        move    #>$fff922,y1
+        move    #>$fff765,y1
         mpy     x0,y1,a
-        add     #>$ffd674,a
+        add     #>$ffd222,a
         move    a1,n5                           ; read d3
         clr     b
         move    a0,b1                           ; the fraction, into a clean accumulator
@@ -829,12 +837,12 @@ eh_armb:
         move    a,x1
         asr     a
         add     x1,a
-        move    #>$ffcf93,n5
+        move    #>$ffc984,n5
         move    a,y:(r5+n5)
         move    x:(r7+$25),x0
-        move    #>$fffad9,y1
+        move    #>$fff987,y1
         mpy     x0,y1,a
-        add     #>$ffcf93,a
+        add     #>$ffc984,a
         move    a1,n5                           ; read d4
         clr     b
         move    a0,b1                           ; the fraction, into a clean accumulator
@@ -853,25 +861,25 @@ eh_armb:
         move    a,x:(r6+$6)
 ; wet: seven taps per side across the whole tank, crossfaded with the echoes
         clr     a
-        move    #>$ffd605,n5
+        move    #>$ffd1b3,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         add     b,a
-        move    #>$ffd19c,n5
+        move    #>$ffcd4a,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         add     b,a
-        move    #>$ffd356,n5
+        move    #>$ffcf04,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         sub     b,a
-        move    #>$ffcc53,n5
+        move    #>$ffc644,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         add     b,a
-        move    #>$ffe08c,n5
+        move    #>$ffdf7e,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         sub     b,a
-        move    #>$ffe37c,n5
+        move    #>$ffe26e,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         sub     b,a
-        move    #>$ffdac9,n5
+        move    #>$ffd7f5,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         sub     b,a
         move    a,x0
@@ -894,25 +902,25 @@ eh_armb:
         move    b0,x:(r6+$2)
         move    b,x:(r6+$1)
         clr     a
-        move    #>$ffe337,n5
+        move    #>$ffe229,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         add     b,a
-        move    #>$ffdde2,n5
+        move    #>$ffdcd4,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         add     b,a
-        move    #>$ffe1ca,n5
+        move    #>$ffe0bc,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         sub     b,a
-        move    #>$ffd82b,n5
+        move    #>$ffd557,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         add     b,a
-        move    #>$ffd304,n5
+        move    #>$ffceb2,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         sub     b,a
-        move    #>$ffd5e8,n5
+        move    #>$ffd196,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         sub     b,a
-        move    #>$ffcf61,n5
+        move    #>$ffc952,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         sub     b,a
         move    a,x0

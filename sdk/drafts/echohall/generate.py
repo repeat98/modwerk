@@ -19,11 +19,14 @@ DELAY_MAX = 5300            # ticks at 22.05 kHz: 240 ms. The hall takes the res
 DELAY_R = 0.75              # the right tap, as a share of TIME
 INPUT_AP_L = ((89, 0.70), (179, 0.70), (251, 0.625))        # each input channel has its own diffusers
 INPUT_AP_R = ((131, 0.70), (211, 0.70), (293, 0.625))
-AP_MOD_TICKS = 44           # the allpass offset at full DRFT: this is most of what you hear as movement
-ECHO_WOW_TICKS = 24         # the delay tap's scale; its drift is an eighth of the second oscillator
+AP_MOD_TICKS = 176           # the allpass offset at full DRFT: this is most of what you hear as movement
+ECHO_WOW_TICKS = 96         # the delay tap's scale; its drift is an eighth of the second oscillator
 WET_GAIN = 0.5
+# The wet taps, after Dattorro's output table (delay, ticks, sign).
+TAPS_L = [('d3', 111, 1), ('d3', 1240, 1), ('d3', 798, -1), ('d4', 832, 1), ('d1', 830, -1), ('d1', 78, -1), ('d2', 445, -1)]
+TAPS_R = [('d1', 147, 1), ('d1', 1512, 1), ('d1', 512, -1), ('d2', 1115, 1), ('d3', 880, -1), ('d3', 140, -1), ('d4', 50, -1)]
 AP_MARGIN = AP_MOD_TICKS + 2
-ECHO_MARGIN = 8
+ECHO_MARGIN = 14
 FS_TICK = 22050.0
 FS_BLOCK = 44100.0 / 16
 
@@ -76,7 +79,7 @@ for i, (n, _) in enumerate(INPUT_AP_L):
     segment(f'iL{i}', n)
 for i, (n, _) in enumerate(INPUT_AP_R):
     segment(f'iR{i}', n)
-TANK = dict(apa=280, d1=1857, d2=1551, apb=379, d3=1758, d4=1319)
+TANK = dict(apa=280, d1=2311, d2=1933, apb=379, d3=2203, d4=1657)
 for name in ('apa', 'apb'):
     segment(name, TANK[name] + AP_MARGIN)
 for name in ('d1', 'd2', 'd3', 'd4'):
@@ -341,10 +344,12 @@ def build():
     e('move    x:(r6+$1),x0')
     e(f'mpyi    #>${q23(0.92):06x},x0,a')
     store('a', 't_fb')
-    note('SIZE (slot 2): every line from 0.35 to 1 of its length')
+    note('SIZE (slot 2): the tank delays from 0.06 + 0.94 u^2 of their length; the wet taps stay put, a whole-tick jump is a step')
     e('move    x:(r6+$2),x0')
-    e(f'mpyi    #>${q23(0.65):06x},x0,a')
-    e(f'add     #>${q23(0.35):06x},a')
+    square_to_a()
+    e('move    a,x0')
+    e(f'mpyi    #>${q23(0.94):06x},x0,a')
+    e(f'add     #>${q23(0.06):06x},a')
     store('a', 't_size')
     note('DCY (slot 3): g = 0.45 + 0.53 (1 - (1 - u)^2), at most 0.98')
     e('move    x:(r6+$3),a')
@@ -358,9 +363,12 @@ def build():
     e(f'mpyi    #>${q23(0.53 * 2 / 3):06x},x0,a')
     e(f'add     #>${q23(0.45 * 2 / 3):06x},a', 'v_g holds 2g/3; gain_a restores g')
     store('a', 't_g')
-    note('DRFT (slot 4): depth u^2')
+    note('DRFT (slot 4): depth 0.25 + 0.75 u^2')
     e('move    x:(r6+$4),x0')
     square_to_a()
+    e('move    a,x0')
+    e(f'mpyi    #>${q23(0.75):06x},x0,a')
+    e(f'add     #>${q23(0.25):06x},a')
     store('a', 't_depth')
     note('MIX (slot 5): equal power, wg = sin(pi m/2), dg = cos(pi m/2); 0 is the exact dry')
     e('move    x:(r6+$5),x0')
@@ -417,11 +425,11 @@ def build():
     note('WIDE (slot 9): the side signal, 0 to 1')
     knob_mid(0xd)
     store('x0', 't_wide')
-    note('LCUT (slot 10): hall input high-pass c = 0.003 + 0.2 u^2, about 10 Hz to 780 Hz')
+    note('LCUT (slot 10): high-pass before the delay and the hall, c = 0.003 + 0.22 u^2, about 10 Hz to 860 Hz')
     knob_hi(0xe)
     square_to_a()
     e('move    a,x0')
-    e(f'mpyi    #>${q23(0.2):06x},x0,a')
+    e(f'mpyi    #>${q23(0.22):06x},x0,a')
     e(f'add     #>${q23(0.003):06x},a')
     store('a', 't_hp')
     note('The first ready call lands every ramp, so nothing glides up from zero.')
@@ -530,10 +538,10 @@ def build():
     e('sub     b,a')
     e('asr     #$3,a,a')
     store('a', 'dwow')
-    note('DAMP breathes with the second cosine, up to 12% either way at full DRFT.')
+    note('DAMP breathes with the second cosine, 11% either way at DRFT 0, 45% at 127.')
     load('c2', 'x0')
     e('mpy     x0,y1,a')
-    e('asr     #$3,a,a')
+    e('asr     a')
     e('move    a,x0')
     load('t_clp', 'y1')
     e('mpy     x0,y1,a')
@@ -563,7 +571,7 @@ def build():
     halfband_path(C1, 'd1xR', 'd1yR')
     store('a', 'decR')
     ramp('t_time', 'v_time', 9)
-    ramp('t_size', 'v_size', 11)
+    ramp('t_size', 'v_size', 12)
     ramp('t_fb', 'v_fb', 6)
     ramp('t_g', 'v_g', 6)
     ramp('t_clp', 'v_clp', 6)
@@ -603,6 +611,15 @@ def build():
         load(d, 'x0')
         e('add     x0,a')
         e('asr     #$2,a,a', 'the tick, at half scale for headroom in the delay')
+        note('LCUT, before the delay and the hall')
+        hp = 'hpL' if d == 'decL' else 'hpR'
+        load(hp, 'b')
+        e('sub     b,a')
+        e('move    a,x0')
+        e('tfr     x0,a')
+        load('v_hp', 'y1')
+        e('mac     x0,y1,b')
+        store('b', hp)
         store('a', d)
     ramp('t_blnd', 'v_blnd', 6)
     ramp('t_be', 'v_be', 5)
@@ -640,8 +657,8 @@ def build():
     e('asr     a')
     e('add     x1,a')
     e('move    a,y:(r5)', 'the delay write')
-    note('hall inputs: each channel crossfaded into its echo by BLND, LCUT, then a quarter level')
-    for dec, tap, hp, inp in (('decL', 'eL', 'hpL', 'inL'), ('decR', 'eR', 'hpR', 'inR')):
+    note('hall inputs: each channel crossfaded into its echo by BLND, then a quarter level')
+    for dec, tap, inp in (('decL', 'eL', 'inL'), ('decR', 'eR', 'inR')):
         load(dec, 'a')
         load(tap, 'x0')
         e('sub     x0,a')
@@ -650,18 +667,11 @@ def build():
         e('mac     -x0,y1,a', '(1 - b)(direct - echo)')
         load(tap, 'x0')
         e('add     x0,a')
-        load(hp, 'b')
-        e('sub     b,a')
-        e('move    a,x0')
-        e('tfr     x0,a')
-        load('v_hp', 'y1')
-        e('mac     x0,y1,b')
-        store('b', hp)
         e('asr     #$2,a,a')
         store('a', inp)
     branch('inR', 'f0', 'f1', 'apb', 'm1', 'd3', 'lp1', 'd4')
     note('wet: seven taps per side across the whole tank, crossfaded with the echoes')
-    for side, taps, tap, dc in (('wL', [('d3', 111, 1), ('d3', 1240, 1), ('d3', 798, -1), ('d4', 832, 1), ('d1', 830, -1), ('d1', 78, -1), ('d2', 445, -1)], 'eL', 'dcL'), ('wR', [('d1', 147, 1), ('d1', 1512, 1), ('d1', 512, -1), ('d2', 1115, 1), ('d3', 880, -1), ('d3', 140, -1), ('d4', 50, -1)], 'eR', 'dcR')):
+    for side, taps, tap, dc in (('wL', TAPS_L, 'eL', 'dcL'), ('wR', TAPS_R, 'eR', 'dcR')):
         e('clr     a')
         for name, ticks, sign in taps:
             e(f'move    #>${word(SEG[name] - ticks):06x},n5')
