@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 2,
+  "id": "echohall",
+  "key": "ECHOHALL",
+  "name": "Echo Hall",
+  "version": "0.1.0",
+  "category": "effects",
+  "author": {
+    "github": "GnocchiBalboa",
+    "credits": [
+      "GnocchiBalboa",
+      "octabam builder: Sam Banks; additional source attribution in SDK THIRD_PARTY.md"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "DRIFTING SPACE",
+    "family": "Reverb",
+    "summary": "A delay running into a deep four-line hall that drifts slowly, so its tail keeps changing.",
+    "overview": "The input runs through a delay with feedback and into a figure-of-eight allpass reverb at 22.05 kHz, with its own input diffusers per channel and damping. Two slow oscillators and a random wander move the hall, the delay tap and the damping a little, so the tail does not repeat. The dry signal is never processed.",
+    "highlights": [
+      "Echoes that run into the hall, with one knob that crossfades from only hall to only echoes",
+      "Slow drift on every line, the delay and the damping, with its own depth and speed",
+      "A hall from a short room to tens of seconds",
+      "MIX 0 is the exact dry signal"
+    ],
+    "usage": [
+      "Choose Echo Hall in FX2 SETUP: hold FUNC, press FX2, turn LEVEL to the end of the list and press YES.",
+      "On the main page, TIME and FDBK set the echoes, SIZE and DCY the hall, DRFT how far it all moves and MIX the balance.",
+      "On the SETUP page, BLND crossfades from only hall at 0 to only echoes at 127, DAMP darkens both, RATE sets the drift speed, WIDE the stereo width and LCUT removes lows from what enters the hall."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TIME",
+      "default": 70,
+      "count": 128,
+      "doc": "Delay time in free time, from about 7 ms to 237 ms. It does not follow the tempo. Moving it glides the pitch of the repeats.",
+      "labels": null
+    },
+    {
+      "name": "FDBK",
+      "default": 56,
+      "count": 128,
+      "doc": "How much of each repeat goes round again, up to 0.92, so the repeats always decay.",
+      "labels": null
+    },
+    {
+      "name": "SIZE",
+      "default": 90,
+      "count": 128,
+      "doc": "Scales the delays in the hall from 0.35 to 1 of their length. Moving it glides the pitch of the tail.",
+      "labels": null
+    },
+    {
+      "name": "DCY",
+      "default": 96,
+      "count": 128,
+      "doc": "Hall decay, from a short room at 0 to tens of seconds at 127.",
+      "labels": null
+    },
+    {
+      "name": "DRFT",
+      "default": 100,
+      "count": 128,
+      "doc": "How far the hall, the delay and the damping drift. 0 holds them still.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 51,
+      "count": 128,
+      "doc": "Equal-power dry/wet. 0 is exactly the dry input; 127 is all effect.",
+      "labels": null
+    },
+    {
+      "name": "BLND",
+      "default": 64,
+      "count": 128,
+      "doc": "0 is only the hall, 127 only the echoes, 64 both equally loud. Also moves what feeds the hall, from the input to the echoes.",
+      "labels": null
+    },
+    {
+      "name": "DAMP",
+      "default": 12,
+      "count": 128,
+      "doc": "How quickly the hall and the repeats lose their highs.",
+      "labels": null
+    },
+    {
+      "name": "RATE",
+      "default": 100,
+      "count": 128,
+      "doc": "Drift speed, from about 0.03 Hz to 3 Hz. Free running, not tied to the tempo.",
+      "labels": null
+    },
+    {
+      "name": "WIDE",
+      "default": 96,
+      "count": 128,
+      "doc": "Stereo width of the wet signal, from mono at 0 to full at 127.",
+      "labels": null
+    },
+    {
+      "name": "LCUT",
+      "default": 24,
+      "count": 128,
+      "doc": "Removes lows from what enters the hall, from about 10 Hz to 780 Hz. The dry signal and the echoes keep them.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "In development: audio behaviour and hardware operation have not been tested.",
+      "FX2 only: it needs the 16K-word delay buffer the OS gives FX2 instances.",
+      "The delay is short, at most about 237 ms, because it shares that buffer with the hall.",
+      "No tempo sync: delay time and drift run free."
+    ],
+    "effectId": 7
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original implementation by GnocchiBalboa from published techniques: a two-path allpass halfband (de Soras), the figure-of-eight allpass tank (Dattorro, JAES 1997), Schroeder allpasses. No Elektron firmware, routines or tables are included."
+  },
+  "media": [],
+  "access": {
+    "location": "FX2 SETUP of an audio track, at the end of the effect list.",
+    "steps": [
+      "Select an audio track, hold FUNC and press FX2.",
+      "Turn LEVEL to Echo Hall at the end of the list and press YES.",
+      "Press FX2 for the main page; hold FUNC and press FX2 for the SETUP page."
+    ],
+    "screenshots": []
+  }
+}
