@@ -665,8 +665,8 @@ def build():
         e('clr     a')
         for name, ticks, sign in taps:
             e(f'move    #>${word(SEG[name] - ticks):06x},n5')
-            e('move    y:(r5+n5),x0')
-            e('add     x0,a' if sign > 0 else 'sub     x0,a')
+            e('move    y:(r5+n5),b', 'the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0')
+            e('add     b,a' if sign > 0 else 'sub     b,a')
         e('move    a,x0')
         e(f'mpyi    #>${q23(WET_GAIN):06x},x0,a')
         e('asl     a')

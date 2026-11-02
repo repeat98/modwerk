@@ -854,26 +854,26 @@ eh_armb:
 ; wet: seven taps per side across the whole tank, crossfaded with the echoes
         clr     a
         move    #>$ffd605,n5
-        move    y:(r5+n5),x0
-        add     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        add     b,a
         move    #>$ffd19c,n5
-        move    y:(r5+n5),x0
-        add     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        add     b,a
         move    #>$ffd356,n5
-        move    y:(r5+n5),x0
-        sub     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
         move    #>$ffcc53,n5
-        move    y:(r5+n5),x0
-        add     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        add     b,a
         move    #>$ffe08c,n5
-        move    y:(r5+n5),x0
-        sub     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
         move    #>$ffe37c,n5
-        move    y:(r5+n5),x0
-        sub     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
         move    #>$ffdac9,n5
-        move    y:(r5+n5),x0
-        sub     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
         move    a,x0
         mpyi    #>$400000,x0,a
         asl     a
@@ -895,26 +895,26 @@ eh_armb:
         move    b,x:(r6+$1)
         clr     a
         move    #>$ffe337,n5
-        move    y:(r5+n5),x0
-        add     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        add     b,a
         move    #>$ffdde2,n5
-        move    y:(r5+n5),x0
-        add     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        add     b,a
         move    #>$ffe1ca,n5
-        move    y:(r5+n5),x0
-        sub     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
         move    #>$ffd82b,n5
-        move    y:(r5+n5),x0
-        add     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        add     b,a
         move    #>$ffd304,n5
-        move    y:(r5+n5),x0
-        sub     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
         move    #>$ffd5e8,n5
-        move    y:(r5+n5),x0
-        sub     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
         move    #>$ffcf61,n5
-        move    y:(r5+n5),x0
-        sub     x0,a
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
         move    a,x0
         mpyi    #>$400000,x0,a
         asl     a
