@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 3,
+  "id": "euclid-notes",
+  "name": "Euclid Notes",
+  "version": "0.1.0-experimental",
+  "machine": "analog-four-mkii",
+  "category": "midi-usb",
+  "exclusive": false,
+  "author": {
+    "github": "dylthom",
+    "credits": [
+      "dylthom"
+    ]
+  },
+  "maintainers": [
+    "dylthom"
+  ],
+  "presentation": {
+    "label": "EUCLID NOTES",
+    "family": "Euclidean note generator",
+    "summary": "Development draft: scale-constrained Euclidean notes with independent pitch and velocity variation.",
+    "overview": "The portable engine and two-page interface are implemented. Internal synth-track sequencing, core page registration and native project persistence remain unimplemented; no installable firmware is available.",
+    "highlights": [
+      "Exact hit count across up to 64 steps.",
+      "Independent pitch and velocity loop modes and change percentages.",
+      "Manual rerolls and separate lower/upper octave limits."
+    ],
+    "usage": [
+      "Develop and test the portable engine locally.",
+      "Review the EUCLID and VARY host-rendered interface; device integration is pending."
+    ]
+  },
+  "access": {
+    "location": "Planned: synth track NOTE page cycle; not yet registered on the unit.",
+    "steps": [
+      "Select synth track T1\u2013T4 (planned).",
+      "Cycle NOTE to EUCLID, then VARY (planned; adapter pending)."
+    ],
+    "screenshots": []
+  },
+  "controls": [
+    {
+      "name": "ON",
+      "default": 0,
+      "doc": "Enable note generation; defaults OFF.",
+      "labels": null
+    },
+    {
+      "name": "STEPS",
+      "default": 16,
+      "doc": "1\u201364 steps.",
+      "labels": null
+    },
+    {
+      "name": "HITS",
+      "default": 4,
+      "doc": "0\u2013STEPS Euclidean pulses.",
+      "labels": null
+    },
+    {
+      "name": "ROT",
+      "default": 0,
+      "doc": "Rotate 0\u2013STEPS minus one.",
+      "labels": null
+    },
+    {
+      "name": "LEN",
+      "default": 8,
+      "doc": "1\u2013128 sixteenths of a track step; stock encoding unverified.",
+      "labels": null
+    },
+    {
+      "name": "ROOT",
+      "default": 0,
+      "doc": "C\u2013B scale root.",
+      "labels": null
+    },
+    {
+      "name": "SCALE",
+      "default": 1,
+      "doc": "Chromatic or nine musical scales.",
+      "labels": null
+    },
+    {
+      "name": "O-LO",
+      "default": 0,
+      "doc": "Lower octave offset, -5 to upper bound; zero starts at MIDI 60.",
+      "labels": null
+    },
+    {
+      "name": "O-HI",
+      "default": 0,
+      "doc": "Upper octave offset, lower bound to +5; zero ends at MIDI 71.",
+      "labels": null
+    },
+    {
+      "name": "VEL",
+      "default": 100,
+      "doc": "Fixed velocity 1\u2013127; inactive with random velocity enabled.",
+      "labels": null
+    },
+    {
+      "name": "P-LP",
+      "default": 0,
+      "doc": "HOLD or AUTO pitch reroll at loop boundaries.",
+      "labels": null
+    },
+    {
+      "name": "P-%",
+      "default": 100,
+      "doc": "0\u2013100 percent of active pitches to change on each reroll.",
+      "labels": null
+    },
+    {
+      "name": "V-RND",
+      "default": 0,
+      "doc": "Enable random velocity; OFF uses VEL.",
+      "labels": null
+    },
+    {
+      "name": "V-LP",
+      "default": 0,
+      "doc": "HOLD or AUTO velocity reroll at loop boundaries.",
+      "labels": null
+    },
+    {
+      "name": "V-%",
+      "default": 100,
+      "doc": "0\u2013100 percent of active velocities to change.",
+      "labels": null
+    },
+    {
+      "name": "V-LO",
+      "default": 80,
+      "doc": "Minimum random velocity 1\u2013V-HI.",
+      "labels": null
+    },
+    {
+      "name": "V-HI",
+      "default": 120,
+      "doc": "Maximum random velocity V-LO\u2013127.",
+      "labels": null
+    },
+    {
+      "name": "P-NEW",
+      "default": null,
+      "doc": "Positive turn rerolls pitches once.",
+      "labels": null
+    },
+    {
+      "name": "V-NEW",
+      "default": null,
+      "doc": "Positive turn rerolls velocities once when V-RND is on.",
+      "labels": null
+    },
+    {
+      "name": "ALL",
+      "default": null,
+      "doc": "Positive turn rerolls pitches and enabled random velocities once.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.56"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Native OS 1.56 adapter is not implemented; the firmware build is deliberately blocked.",
+      "Host tests do not establish device timing, project persistence, audible behavior or hardware safety.",
+      "No published core/package combination or real device UI captures."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.2",
+    "build": "build.json",
+    "events": [],
+    "claims": []
+  },
+  "resources": {
+    "memoryBytes": null,
+    "fastBytes": null,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [
+      "TESTING.md",
+      "INTEGRATION.md"
+    ],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Portable engine and UI pass host sanitizer tests and ColdFire object compilation. Native integration and hardware qualification are not done."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original engine, renderer, UI model and tests by dylthom, developed with Codex, under GPL-3.0-or-later."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Euclid Notes thumbnail",
+      "alt": "Twenty Euclidean hits across 64 steps with independent pitch and velocity variation",
+      "credit": "dylthom",
+      "license": "GPL-3.0-or-later",
+      "source": "Original signal diagram by dylthom with Codex; not a hardware screenshot."
+    }
+  ]
+}

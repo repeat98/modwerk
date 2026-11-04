@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c",
+    "src/engine.c",
+    "src/ui.c",
+    "src/display.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.56": {
+      "defsym": {},
+      "cflags": [],
+      "sites": []
+    }
+  }
+}

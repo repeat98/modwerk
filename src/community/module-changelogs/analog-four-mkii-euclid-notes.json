@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-11-04",
+    "changes": [
+      "Development draft of Euclidean notes with scale and octave limits; not yet installable on the A4.",
+      "Independent pitch and velocity HOLD/AUTO modes, manual rerolls and change percentages.",
+      "Two-page control layout with fixed or bounded random velocity."
+    ]
+  }
+]

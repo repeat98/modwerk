@@ -1,0 +1,52 @@
+{
+  "kind": "native-ui-only-probe",
+  "hardwareTested": false,
+  "sequencerImplemented": false,
+  "coreRevision": "f02be99b631f4869133dc014af5b290d372b8a4a",
+  "stockSha256": "5aea489db3e747547f71d5e08a2d20253149fe6258defad60306402d2fc23cb5",
+  "privateBuildSha256": "8bf94f0e24e4da88c74ee207455f14ec419e91f67960ce4d93edc9e9811d7669",
+  "sourceSha256": {
+    "src/stock_ui.c": "fcbc823caaff6c9beaec8a9cbdd14f4e4cfc61991bae8d29f2e36cbd6d55aab2",
+    "src/stock_a4.c": "f3a16e3e1801e39bc487271b86417c3634988e026581b278b6b21fc346c2d8e4",
+    "src/engine.c": "6685a9179fbbd09e7c6cb13eef3d1ef9d47568b11ceb590fa99751ea253d37cb",
+    "src/ui.c": "362d1259cbd1e24162688058eb2ca1bb5667c08d902a126f58d77ee6ce80b0d7",
+    "src/display.c": "69bd5f9c7a9e59d3210ba0a940b4caf0da9587f1b0ef88dce6c1fdd0143e5ee3",
+    "src/settings_codec.c": "ff7eabec16821b4279e53d10a8668ac524cd9f4e04253e17c5392a9cf88bfe36",
+    "src/store_a4.c": "f82c96e2ea0a8305a0cfe0040675199c52db0e7e72e0cf4ed68207c7d64d61be",
+    "src/stock_ui.h": "080ab615903ae8d80b587a5c66c15346383a6ef9bfa3af064e2d9b4d26243454",
+    "src/stock_a4.h": "2788726bf1fb14056f1601e673351aa766b1208d8c68967a89bdfd2fa6509b37",
+    "src/engine.h": "13b19de00c9908d2c3b3fafaf112ed4fb0aeaba10153839613700991cc6b216f",
+    "src/ui.h": "f3acf445e07f95ce805d2c204bba165edb28b6cc7adb23a2b805ee75ec5dcb93",
+    "src/display.h": "66f944acbc8d6e172dad17f18de7fbf122bc6c527f8e3a76cd5943b5c85782b1",
+    "src/store_a4.h": "61024f891cf06fe934811af4178ccf931e08d262e33a7480a36879e2d369c865",
+    "src/settings_codec.h": "f70f3cc1108752f8e65c70d84fc22f4a00b69ebfb067738ced24402f1843998d",
+    "tests/native_ui.c": "429a0fc229ee49f7b0928c731fc1ede811522310146d3d27150c3bd8e0c1fca6",
+    "tests/probe_ui.py": "23be6ed0602b2d8c6908b19cc3f1c9ae4d2f5c7696733fcb27b191444338314b"
+  },
+  "assertions": [
+    "default settings",
+    "encoder mapping including octave bounds",
+    "pitch/velocity loop options",
+    "independent track settings",
+    "FX selection preserves synth settings",
+    "core storage write/read round trip on two tracks"
+  ],
+  "visualReviewRequired": [
+    "euclid",
+    "vary",
+    "global-menu",
+    "track-two",
+    "fx-note",
+    "return-track-one"
+  ],
+  "buildLog": "BUILT /private/tmp/modwerk-a4-research/ui-current/package/out/euclid-ui-probe-0.1.elemod\n  euclid-ui-probe 0.1: .run 8605, .fast 0, .bss 944 bytes; 0 sites, 148 relocations; imports core_store_get, core_store_set, en_a4_preferences, en_a4_variation_t1, en_a4_variation_t2, en_a4_variation_t3, en_a4_variation_t4",
+  "linkLog": "stock: Analog Four MKII OS 1.56 (5aea489db3e747547f71d5e08a2d20253149fe6258defad60306402d2fc23cb5)\nmod core 0.2                 47 sites  (file sha256 0c3ff4279bdf6a6e)\nmod euclid-ui-probe 0.1      0 sites  (file sha256 4c5bce8abf36c3d5)\nthe mods combine: no overlaps, stock bytes as expected, code sites whole instructions\nlinked core 0.2, euclid-ui-probe 0.1: RAM 0x47be0000-0x47be48ec (112404 bytes spare), .fast to 0x00000000 (0 spare), blob 17620 bytes\nstorage: a new lockfile, layout ID 0xa3fa62a6: projects and sounds saved by builds with other layouts load their mod data at defaults\nstorage: the tagged store now keeps 2 B per pattern track and 15 B per pattern\nstorage: pattern storage repacked (generation 2): older projects and sounds load it at defaults\nstorage: project storage repacked (generation 2): older projects and sounds load it at defaults\nstorage: euclid-ui-probe en_a4_preferences: 16 bits of track storage at bit 0\nstorage: euclid-ui-probe en_a4_variation_t1: 30 bits of pattern storage at bit 0\nstorage: euclid-ui-probe en_a4_variation_t2: 30 bits of pattern storage at bit 30\nstorage: euclid-ui-probe en_a4_variation_t3: 30 bits of pattern storage at bit 60\nstorage: euclid-ui-probe en_a4_variation_t4: 30 bits of pattern storage at bit 90\npacked the main OS: 2519038 -> 980432 bytes (4.6 s)\nverified: sections 1, 2, 5, 8, byte for byte; the main OS depacks to the patched image in place (min gap 557513 bytes); flash ends 0x191000 (1503232 bytes spare)\nWROTE /private/tmp/modwerk-a4-research/ui-current/ui-only.syx\nWROTE /private/tmp/modwerk-a4-research/ui-current/analog-four-mk2.lock.json (keep it for your next build)\n  sha256 8bf94f0e24e4da88c74ee207455f14ec419e91f67960ce4d93edc9e9811d7669, version EU01, 1417248 bytes",
+  "visualReview": {
+    "reviewed": true,
+    "observations": [
+      "Two rows of five controls and rhythm strip fit; stock footer preserved",
+      "GLOBAL menu and stock FX NOTE page remain accessible",
+      "Track-one settings restored on return; stock sound-name overlay can temporarily replace EUCLID title"
+    ]
+  }
+}
