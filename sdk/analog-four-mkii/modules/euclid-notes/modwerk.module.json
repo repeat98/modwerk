@@ -18,12 +18,12 @@
   "presentation": {
     "label": "EUCLID NOTES",
     "family": "Euclidean note generator",
-    "summary": "Development draft: scale-constrained Euclidean notes with independent pitch and velocity variation.",
-    "overview": "The portable engine and two-page interface are implemented. Internal synth-track sequencing, core page registration and native project persistence remain unimplemented; no installable firmware is available.",
+    "summary": "Manual scale-constrained Euclidean pattern generation on an empty, stopped synth track.",
+    "overview": "Minimal native package compiles; integrated emulator and hardware qualification pending.",
     "highlights": [
-      "Exact hit count across up to 64 steps.",
-      "Independent pitch and velocity loop modes and change percentages.",
-      "Manual rerolls and separate lower/upper octave limits."
+      "Euclidean hits on the existing stock track length.",
+      "Scale and independent octave bounds.",
+      "One Generate action with optional randomized velocity."
     ],
     "usage": [
       "Develop and test the portable engine locally.",
@@ -40,15 +40,9 @@
   },
   "controls": [
     {
-      "name": "ON",
-      "default": 0,
-      "doc": "Enable note generation; defaults OFF.",
-      "labels": null
-    },
-    {
       "name": "STEPS",
       "default": 16,
-      "doc": "1\u201364 steps.",
+      "doc": "Read-only: uses the existing stock track length.",
       "labels": null
     },
     {
@@ -61,12 +55,6 @@
       "name": "ROT",
       "default": 0,
       "doc": "Rotate 0\u2013STEPS minus one.",
-      "labels": null
-    },
-    {
-      "name": "LEN",
-      "default": 8,
-      "doc": "1\u2013128 sixteenths of a track step; stock encoding unverified.",
       "labels": null
     },
     {
@@ -100,33 +88,9 @@
       "labels": null
     },
     {
-      "name": "P-LP",
-      "default": 0,
-      "doc": "HOLD or AUTO pitch reroll at loop boundaries.",
-      "labels": null
-    },
-    {
-      "name": "P-%",
-      "default": 100,
-      "doc": "0\u2013100 percent of active pitches to change on each reroll.",
-      "labels": null
-    },
-    {
       "name": "V-RND",
       "default": 0,
       "doc": "Enable random velocity; OFF uses VEL.",
-      "labels": null
-    },
-    {
-      "name": "V-LP",
-      "default": 0,
-      "doc": "HOLD or AUTO velocity reroll at loop boundaries.",
-      "labels": null
-    },
-    {
-      "name": "V-%",
-      "default": 100,
-      "doc": "0\u2013100 percent of active velocities to change.",
       "labels": null
     },
     {
@@ -142,21 +106,9 @@
       "labels": null
     },
     {
-      "name": "P-NEW",
+      "name": "GENERATE",
       "default": null,
-      "doc": "Positive turn rerolls pitches once.",
-      "labels": null
-    },
-    {
-      "name": "V-NEW",
-      "default": null,
-      "doc": "Positive turn rerolls velocities once when V-RND is on.",
-      "labels": null
-    },
-    {
-      "name": "ALL",
-      "default": null,
-      "doc": "Positive turn rerolls pitches and enabled random velocities once.",
+      "doc": "Turn clockwise once while stopped on an empty synth track.",
       "labels": null
     }
   ],
@@ -167,16 +119,18 @@
     "requires": [],
     "conflicts": [],
     "limitations": [
-      "Native OS 1.56 adapter is not implemented; the firmware build is deliberately blocked.",
-      "Host tests do not establish device timing, project persistence, audible behavior or hardware safety.",
-      "No published core/package combination or real device UI captures."
+      "Development build; integrated emulator and hardware qualification pending.",
+      "Requires stopped transport and an empty synth track.",
+      "Generator settings are session-only; save generated notes through stock pattern saving."
     ]
   },
   "platform": {
     "kind": "elemod",
     "core": "0.2",
     "build": "build.json",
-    "events": [],
+    "events": [
+      "ev_tick"
+    ],
     "claims": []
   },
   "resources": {

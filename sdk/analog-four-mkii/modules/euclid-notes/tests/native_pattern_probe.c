@@ -2,6 +2,7 @@
 /* UI-context generation probe, never linked into a release. */
 #include "stock_a4.h"
 #include "engine.h"
+#include "apply_a4.h"
 __attribute__((section(".probe_entry")))
 void en_native_pattern_probe(void *track, int step, int note)
 {
@@ -21,13 +22,9 @@ void en_native_pattern_probe(void *track, int step, int note)
     settings.octave_low=-3;settings.octave_high=2;
     settings.velocity_random=1;settings.velocity_min=80;settings.velocity_max=120;
     en_configure(&generated,settings);
+    if(!en_a4_apply(&s,&generated))return;
     for(unsigned i=0;i<64;++i) {
         notes[i]=generated.notes[i];velocities[i]=generated.velocities[i];
-        if(!en_a4_set_trig(&s,i,(unsigned)en_hit(&generated.settings,i)))return;
-        if(!en_hit(&generated.settings,i))continue;
-        if(!en_a4_set_note(&s,i,generated.notes[i]) ||
-           !en_a4_set_velocity(&s,i,generated.velocities[i]) ||
-           !en_a4_set_length_code(&s,i,en_length_code(settings.length)))return;
     }
     if(en_a4_set_trig(&s,64,1) || en_a4_set_trig(&s,0,2) ||
        en_a4_set_length_code(&s,0,127) || en_a4_set_length_code(&s,64,0))return;

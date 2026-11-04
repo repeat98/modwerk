@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "ui.h"
 static const char *const labels[2][10] = {
-    {"ON", "STEPS", "HITS", "ROT", "LEN", "ROOT", "SCALE", "O-LO", "O-HI", "VEL"},
-    {"P-LP", "P-%", "V-RND", "V-LP", "V-%", "V-LO", "V-HI", "P-NEW", "V-NEW", "ALL"}
+    {"", "STEPS", "HITS", "ROT", "", "ROOT", "SCALE", "O-LO", "O-HI", "VEL"},
+    {"", "", "V-RND", "", "", "V-LO", "V-HI", "", "", "GENERATE"}
 };
 static const char *const roots[12] = {"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
 static void text(char *out, const char *in) {
@@ -16,12 +16,17 @@ static void number(char *out, int value, int sign, const char *suffix) {
     while(*suffix && i<EN_TEXT-1) out[i++]=*suffix++;
     out[i]=0;
 }
-const char *en_page_title(unsigned page) {return page==0 ? "EUCLID" : page==1 ? "VARY" : "";}
+static const char *status;
+void en_status(const char *message) {status=message;}
+const char *en_page_title(unsigned page) {return status ? status : page==0 ? "EUCLID" : page==1 ? "GENERATE" : "";}
 const char *en_knob_label(unsigned page,unsigned knob) {
     return page<2 && knob<10 ? labels[page][knob] : "";
 }
 int en_knob_active(const en_pattern *p,unsigned page,unsigned knob) {
     if(page>=2 || knob>=10) return 0;
+    if(page==0 && (knob==0 || knob==4))return 0;
+    if(page==1 && knob!=2 && knob!=5 && knob!=6 && knob!=9)return 0;
+    if((page==0 && knob==1) || (page==1 && (knob==0 || knob==3)))return 0;
     if(page==0 && knob==9) return !p->settings.velocity_random;
     if(page==1 && (knob==3 || knob==4 || knob==5 || knob==6 || knob==8))
         return p->settings.velocity_random;
@@ -30,6 +35,10 @@ int en_knob_active(const en_pattern *p,unsigned page,unsigned knob) {
 void en_knob_text(const en_pattern *p,unsigned page,unsigned knob,char out[EN_TEXT]) {
     const en_settings *s=&p->settings;
     if(page>=2 || knob>=10) {out[0]=0;return;}
+    if(page==0 && (knob==0 || knob==4)) {out[0]=0;return;}
+    if(page==1 && knob!=2 && knob!=5 && knob!=6 && knob!=9) {out[0]=0;return;}
+    if(page==0 && knob==1) {number(out,s->steps,0,"");return;}
+    if(page==1 && (knob==0 || knob==3)) {out[0]=0;return;}
     if(!en_knob_active(p,page,knob)) {text(out,"--");return;}
     if(page==0) switch(knob) {
         case 0:text(out,s->enabled?"ON":"OFF");return;
@@ -62,6 +71,7 @@ static int edit(int value,int delta,int lo,int hi) {
 }
 int en_turn(en_pattern *p,unsigned page,unsigned knob,int d) {
     if(!d || !en_knob_active(p,page,knob)) return 0;
+    en_status(0);
     en_settings s=p->settings;
     if(page==1 && knob>=7) {
         if(d<0) return 0;

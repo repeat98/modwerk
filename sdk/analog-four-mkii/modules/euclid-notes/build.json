@@ -4,13 +4,78 @@
     "src/main.c",
     "src/engine.c",
     "src/ui.c",
-    "src/display.c"
+    "src/display.c",
+    "src/stock_a4.c",
+    "src/stock_ui.c",
+    "src/apply_a4.c"
   ],
   "defsym": {},
-  "cflags": [],
+  "cflags": [
+    "-Os",
+    "-mcpu=54418"
+  ],
   "weak": [],
-  "subscribe": [],
-  "contribute": [],
+  "subscribe": [
+    {
+      "event": "ev_tick",
+      "fn": "en_tick",
+      "order": 60
+    }
+  ],
+  "contribute": [
+    {
+      "to": "core_pages",
+      "order": 60,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:en_euclid_page",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_pages",
+      "order": 61,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:en_vary_page",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_view_pages",
+      "order": 62,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:en_euclid_view",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_view_pages",
+      "order": 63,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:en_vary_view",
+          0
+        ]
+      ]
+    }
+  ],
   "collections": {},
   "copied": [],
   "regions": [],

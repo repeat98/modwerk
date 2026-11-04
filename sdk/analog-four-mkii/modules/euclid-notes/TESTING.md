@@ -99,3 +99,33 @@ python3 sdk/analog-four-mkii/modules/euclid-notes/tests/probe_ui.py \
 ```
 
 The host tests additionally pass every lossless preference encoding, invalid-record rejection, all 63 representable length values, and full LEN control traversal. Native track-length setter rejects NORMAL scale mode rather than changing the other tracks; mode conversion is not implemented.
+
+## Stock transport observation
+
+`tests/probe_transport.py` ran stock PLAY at 3.1G, STOP at 7G and PLAY at 8G through a 15G final emulator clock. The candidate dispatch produced 292 calls each for tracks 1/3/4/FX/CV and 147 for track 2. Ordinary wraps were 63→0; restart instead jumped 40→0 on the normal-speed tracks and 52→0 on track 2. The observer delegates to the original function through a trampoline derived locally from the supplied firmware. No stock instruction bytes are stored in the repository.
+
+This confirms that treating every step-zero event as a completed loop is incorrect. It does not yet qualify transport edge detection: restart exactly at the last step, continue, pattern changes, other lengths and swing remain open. The probe records bounded call arguments and performs no note writes in the sequencer task.
+
+## Minimal manual implementation
+
+The reduced native package compiles successfully against pinned core-a4 0.2: 8,111 B run code/constants, 948 B BSS, no imports. The production entry now binds the core-managed views and reads existing stock length. Only GENERATE calls the pattern writer, guarded by stopped transport and all 128 flag bytes being zero. No compact storage fields or sequencing hooks are requested. Prior UI/automatic-mode tests describe the earlier prototype and require replacement for this reduced interface. This package has not yet been run as an integrated emulator image or on hardware.
+
+## Integrated minimal emulator test — 4 November 2026
+
+`tests/probe_minimal.py` built production sources with pinned core-a4 0.2 and ran the linked image. The first run found fixed velocity incorrectly taking the random buffer; apply_a4.c now explicitly selects VEL when V-RND is off. The corrected build passed: four hits at steps 0/16/32/48 of the stock 64-step track, C major notes in MIDI 60–71, velocity 100, half-step gates, and all five other raw tracks unchanged. Occupied-track, repeated-generation and running-transport attempts preserved pattern data. Confirmation/refusal screenshots were visually reviewed.
+
+The empty-track setup zeroed flag bytes in emulator RAM; stock track-clearing UI was not tested. Native saving, random-velocity mode in the integrated build, audible analog output and hardware remain untested. Evidence is in evidence/minimal.json. Module code/constants 8,123 B, BSS 948 B; linked core plus module/alignment 18,188 B of 131,072 B (13.88%).
+
+## Expanded minimal tests
+
+The expanded integrated emulator run passed on all four synth tracks: eleven hits, rotation three, C major within −3/+2 octaves, random velocities within 80–120, and five other raw tracks unchanged per test. The eleven-hit control input uses seven detents from the default four; oversized emulator encoder events are not used as a control-accuracy assertion. The earlier fixed-velocity and occupied/running guards also passed in the same run. Source/image hashes and per-track results are in evidence/minimal-expanded.json.
+
+Host sanitizer, scale/rhythm, snapshot/codec and reduced-interface checks passed. Module doctor completes: manifest and module rules pass, browser builder fails for missing pinned A4 package, board lookup is unavailable in the restricted network run. Native save/reload and power-cycle persistence remain unverified; the stock shortcut experiment did not establish saving. A hardware test checklist is in HARDWARE-TEST.md; no unit was used. Browser packaging requires the owner-reviewed A4 package/catalog support described in vendor/elekloader/README.md, separately from this module release.
+
+## Stock quick-save/reload
+
+`tests/probe_reload.py` passed against the integrated minimal build: YES+PTN saved the generated pattern, a deliberate raw note mutation changed it, and NO+PTN restored all six raw tracks byte-for-byte. This is stock pattern quick-save/reload, not project reload or power-cycle evidence. The earlier FUNC+YES attempt used the wrong shortcut for this instrument. The shortcut was checked against Elektron's Analog Four MKII OS 1.55 manual; behavior was tested on local OS 1.56.
+
+Stock Clear Track (grid recording, FUNC+PLAY) leaves default accent flags on cleared steps. The empty-track guard was corrected to reject note/lock trig bits rather than any flag byte. The integrated regression now includes stock clear and regeneration. That new exact build's test result must be recorded separately before hardware testing.
+
+The corrected empty-track guard passed the expanded integrated suite, including stock clear/regeneration, on the image recorded in evidence/minimal-expanded.json. Stock-regenerated confirmation screenshot was visually reviewed. No hardware installation has occurred.

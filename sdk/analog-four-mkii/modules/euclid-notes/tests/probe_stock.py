@@ -148,7 +148,7 @@ def main():
                         '-fno-builtin', '-fno-common', '-nostdlib', '-Wall', '-Wextra',
                         '-Werror', '-I'+str(module/'src'), '-Wl,-T,'+str(linker),
                         str(module/'tests/native_pattern_probe.c'), str(module/'src/stock_a4.c'),
-                        str(module/'src/engine.c'), '-o', str(a.out/'pattern-probe.elf')], check=True)
+                        str(module/'src/engine.c'), str(module/'src/apply_a4.c'), '-o', str(a.out/'pattern-probe.elf')], check=True)
         subprocess.run([a.cross+'objcopy', '-O', 'binary', str(a.out/'pattern-probe.elf'),
                         str(a.out/'pattern-probe.bin')], check=True)
         code = (a.out/'pattern-probe.bin').read_bytes()

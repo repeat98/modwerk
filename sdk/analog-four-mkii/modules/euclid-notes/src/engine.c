@@ -143,8 +143,6 @@ int en_observe(en_pattern *p, en_cursor *c, en_position pos, en_note *out) {
     if (pos.step >= p->settings.steps) return 0;
     if (pos.restart) en_reset_cursor(c);
     if (c->valid && c->loop == pos.loop && c->step == pos.step) return 0;
-    if (c->valid && c->loop != pos.loop)
-        en_reroll(p, p->settings.pitch_auto, p->settings.velocity_auto);
     c->loop = pos.loop; c->step = pos.step; c->valid = 1;
     if (!en_hit(&p->settings, pos.step)) return 0;
     *out = (en_note){1, p->notes[pos.step], p->settings.velocity_random ?

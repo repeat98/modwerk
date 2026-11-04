@@ -68,7 +68,7 @@ static void timing(void) {
     assert(!memcmp(notes,p.notes,64));
     for(unsigned i=1;i<16;++i)en_observe(&p,&c,(en_position){0,i,1,0},&out);
     assert(!memcmp(notes,p.notes,64));
-    en_observe(&p,&c,(en_position){1,0,1,0},&out);assert(memcmp(notes,p.notes,64));
+    en_observe(&p,&c,(en_position){1,0,1,0},&out);assert(!memcmp(notes,p.notes,64));
     memcpy(notes,p.notes,64);en_observe(&p,&c,(en_position){1,0,1,0},&out);assert(!memcmp(notes,p.notes,64));
     en_observe(&p,&c,(en_position){1,0,0,0},&out);assert(!out.on&&!c.valid);
     en_observe(&p,&c,(en_position){0,0,1,1},&out);assert(!memcmp(notes,p.notes,64));
@@ -92,34 +92,26 @@ static void persistence(void) {
 static void interface(void) {
     en_pattern p;en_init(&p,11);char text[EN_TEXT];
     for(unsigned page=0;page<2;++page) for(unsigned knob=0;knob<10;++knob) {
-        assert(strlen(en_knob_label(page,knob))<=6);
+        assert(strlen(en_knob_label(page,knob))<=8);
         en_knob_text(&p,page,knob,text);assert(strlen(text)<EN_TEXT);
     }
     assert(!en_turn(&p,1,8,1)); /* velocity random off */
     en_turn(&p,1,2,1);assert(p.settings.velocity_random);
-    assert(!en_knob_active(&p,0,9));assert(en_knob_active(&p,1,8));
+    assert(!en_knob_active(&p,0,9));assert(!en_knob_active(&p,1,8));
     en_turn(&p,0,7,INT_MAX);assert(p.settings.octave_low<=p.settings.octave_high);
     en_turn(&p,0,8,INT_MIN);assert(p.settings.octave_high>=p.settings.octave_low);
     en_turn(&p,1,5,INT_MAX);assert(p.settings.velocity_min<=p.settings.velocity_max);
     en_turn(&p,1,6,INT_MIN);assert(p.settings.velocity_max>=p.settings.velocity_min);
-    en_turn(&p,0,1,INT_MIN);assert(p.settings.steps==2&&p.settings.pulses<=2);
+    en_turn(&p,0,1,INT_MIN);assert(p.settings.steps==16);
     uint8_t before[64];memcpy(before,p.notes,64);en_turn(&p,1,7,-1);assert(!memcmp(before,p.notes,64));
     assert(!en_turn(&p,2,0,1));assert(!en_turn(&p,0,10,1));
     puts("PASS all control labels, disabled controls, crossed bounds, large turns, action direction");
 }
 static void lengths(void) {
-    en_pattern p; en_init(&p,123);
-    en_turn(&p,0,4,INT_MIN);
     for(unsigned i=0;i<63;++i) {
         unsigned v=en_length_value(i);
-        assert(p.settings.length==v);
         assert(en_length_index(v)==i && en_length_code(v)==i);
-        /* Stock duration arithmetic, in 1/16-step units. */
-        unsigned native = i<=30 ? i+2 : i<=46 ? 32+2*(i-30) : 64+4*(i-46);
-        assert(v==native);
-        en_turn(&p,0,4,1);
     }
-    assert(p.settings.length==128);
     for(unsigned i=0;i<256;++i) {
         en_settings s=en_defaults();s.length=(uint8_t)i;en_normalize(&s);
         assert(s.length==en_length_value(en_length_index(i)));

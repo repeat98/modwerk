@@ -5,6 +5,7 @@
 #define EN_PAGES 2
 #define EN_KNOBS 10
 #define EN_TEXT 12
+void en_status(const char *message);
 const char *en_page_title(unsigned page);
 const char *en_knob_label(unsigned page, unsigned knob);
 void en_knob_text(const en_pattern *p, unsigned page, unsigned knob, char out[EN_TEXT]);

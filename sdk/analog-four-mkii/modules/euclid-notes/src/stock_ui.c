@@ -53,7 +53,7 @@ static int encoder(void *view,const int32_t *event)
     int detents=total/4;
     fractions[s.index][page][knob]=(int8_t)(total-detents*4);
     if(detents && en_turn(&patterns[s.index],page,knob,detents)) {
-        if(on_change)on_change(s.index);
+        if(on_change && page==1 && knob==9)on_change(s.index);
         INVALIDATE(view);
     }
     return 1;
