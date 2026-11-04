@@ -1,8 +1,8 @@
 """ECHO HALL -- a delay running into a slowly drifting figure-of-eight reverb, for FX2.
 
 One effect: the echoes feed the hall, and BLND crossfades what is heard between the two.
-Main page: TIME, FDBK, SIZE / DCY, DRFT, MIX, all lockable. SETUP: BLND, DAMP, RATE /
-WIDE, LCUT. Two oscillators with a random wander move every line, the delay tap and
+Main page: DCY, FDBK, BLND / DIFF, TIME, MIX, all lockable. SETUP: SIZE, DAMP, DRFT /
+WIDE, LCUT, RATE. Two oscillators with a random wander move every line, the delay tap and
 the damping a little, so the tail does not repeat. The tank runs at 22.05 kHz; the dry
 frames pass untouched. generate.py writes echohall.asm.
 """
@@ -25,18 +25,18 @@ MODULE = Module(
     menu=MenuEntry(fx2_id=0x07, donor_desc=0x400d58b8,   # DARK REV's descriptor, every field written
                    abbr=b"ECHL", fullname=b"Echo Hall", build_tag=False),
     params=(
-        Param(b"TIME", 70, 128, True, doc="delay 7..237 ms in free time; moving it glides the pitch of the repeats", **K),
-        Param(b"FDBK", 56, 128, True, doc="repeats: up to 0.92 of each repeat goes round again, so they always decay", **K),
-        Param(b"SIZE", 100, 128, True, doc="space: the hall from a small box to its full length; glides as it moves", **K),
         Param(b"DCY", 96, 128, True, doc="hall decay: a short room at 0, tens of seconds at 127", **K),
-        Param(b"DRFT", 32, 128, True, doc="how far the hall, the delay and the damping drift; a gentle drift at 0, extreme at 127", **K),
-        Param(b"MIX", 51, 128, True, doc="equal-power dry/wet; 0 is exactly the dry signal", **K),
+        Param(b"FDBK", 56, 128, True, doc="repeats: up to 0.92 of each repeat goes round again, so they always decay", **K),
         Param(b"BLND", 64, 128, True, doc="0 is only the hall, 127 only the echoes, 64 both equally loud", **K),
+        Param(b"DIFF", 100, 128, True, doc="how dense the hall is: separate reflections at 0, a dense wash at 127", **K),
+        Param(b"TIME", 70, 128, True, doc="each side repeats every 18..1286 ms in free time, the sides alternate half of that apart; above 96 the repeats darken like a tape slowing down; moving it glides the pitch", **K),
+        Param(b"MIX", 51, 128, True, doc="equal-power dry/wet; 0 is exactly the dry signal", **K),
+        Param(b"SIZE", 100, 128, True, doc="space: the hall from a small box to its full length; glides as it moves", **K),
         Param(b"DAMP", 12, 128, True, doc="how quickly the hall and the repeats lose their highs", **K),
-        Param(b"RATE", 100, 128, True, doc="drift speed, 0.03 to 3 Hz", **K),
-        Param(b"WIDE", 96, 128, True, doc="stereo width of the wet signal, from mono to full", **K),
-        Param(b"LCUT", 24, 128, True, doc="removes lows from what enters the delay and the hall, 10 to 860 Hz", **K),
-        Param(),
+        Param(b"DRFT", 32, 128, True, doc="how far the hall, the delay and the damping drift; none at 0, extreme at 127", **K),
+        Param(b"WIDE", 96, 128, True, doc="stereo width of the hall and the echoes, from mono to full", **K),
+        Param(b"LCUT", 20, 128, True, doc="removes lows from what enters the delay and the hall, 30 Hz to 3 kHz", **K),
+        Param(b"RATE", 100, 128, True, doc="drift speed, 0.03 to 1.8 Hz up to 100, then to about 100 Hz", **K),
     ),
     dsp=DspSection(asm="modules/echohall/echohall.asm", priority=18,
                    bus_role=BusRole.NONE, ybase=YBase.NEVER,
@@ -46,8 +46,7 @@ MODULE = Module(
     claims=Claims(stock_instance_buffer=True, buffer_words=15870),
     harness=Harness(layout_char=None, is_server=False),
     gates=(Gate("modules/echohall/verify.py", remix_arg=False),),
-    # The loop has no knob-gated work: every setting costs the same, so these are the
-    # settings the pressure render and fx:audit exercise hardest, not a costlier path.
-    dear={"TIME": 127, "FDBK": 127, "SIZE": 127, "DCY": 127, "DRFT": 127, "MIX": 127,
-          "BLND": 64, "DAMP": 0, "RATE": 127, "WIDE": 127, "LCUT": 0},
+    # Only TIME gates work: just above 96 the tape still writes nearly every tick and the filter is in, the dearest path.
+    dear={"TIME": 97, "FDBK": 127, "SIZE": 127, "DCY": 127, "DRFT": 127, "MIX": 127,
+          "BLND": 64, "DAMP": 0, "RATE": 127, "WIDE": 127, "LCUT": 0, "DIFF": 127},
 )

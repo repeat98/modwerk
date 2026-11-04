@@ -239,18 +239,52 @@ def impulse(host, work, seconds=3.0, **kw):
     return out[0::2][WARM * FR:], out[1::2][WARM * FR:]
 
 
+def time_law(v):
+    u = v / 128
+    return 0.03 + 0.955 * (u / 0.75) ** 2 if v < 96 else 0.985 / (1 - 0.5333333333333334 * (v - 96) / 31)
+
+
 def gate_echo(g, host, work):
     rows, ok = [], True
-    for time in (20, 70, 127):
-        L, R = impulse(host, work, 1.0, TIME=time, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127)
-        want = (0.03 + 0.97 * (time / 128) ** 2) * 5300 * 2         # frames, TIME's law
-        # the hall's first taps answer the other channel's echo earlier and quieter: find the echo itself
-        tl = next((i for i, v in enumerate(L) if abs(v) > max(map(abs, L)) * 0.5), -1)
-        tr = next((i for i, v in enumerate(R) if abs(v) > max(map(abs, R)) * 0.5), -1)
-        here = abs(tl - want) < 80 and abs(tr - want * 0.75) < 80
+    for time in (20, 70, 96, 112, 127):
+        L, R = impulse(host, work, 1.5, TIME=time, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127)
+        want = time_law(time) * 13430 * 2         # frames, TIME's law
+        share = 0.5
+        # the hall's first taps answer the other channel's echo earlier and quieter
+        tl = next((i for i in range(200, len(L)) if abs(L[i]) > max(map(abs, L[200:])) * 0.5), -1)
+        tr = next((i for i in range(200, len(R)) if abs(R[i]) > max(map(abs, R[200:])) * 0.5), -1)
+        here = abs(tl - want) < 80 and abs(tr - want * share) < 80
         ok &= here
-        rows.append(f'TIME {time}: left {tl / 44.1:.1f} ms (want {want / 44.1:.1f}), right {tr / 44.1:.1f} ms (want {0.75 * want / 44.1:.1f})')
-    g.check('echo: the repeats land where TIME says', ok, '; '.join(rows))
+        rows.append(f'TIME {time}: left {tl / 44.1:.1f} ms (want {want / 44.1:.1f}), right {tr / 44.1:.1f} ms (want {share * want / 44.1:.1f})')
+    g.check('echo: the repeats land where TIME says, side to side', ok, '; '.join(rows))
+    a, b = (impulse(host, work, 1.0, TIME=96, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=w)[1] for w in (0, 127))
+    half = time_law(96) * 13430
+    at = [max(range(int(half) - 200, int(half) + 200), key=lambda i: abs(x[i])) for x in (a, b)]
+    g.check('echo: WIDE leaves the timing alone', abs(at[0] - at[1]) <= 2, f'the right repeat at frame {at[0]} with WIDE 0, {at[1]} with WIDE 127')
+    # and what a slow tape cannot hold must not fold down at full level
+    blocks = WARM + int(2.0 * 44100 / FR)
+    high = write_raw(work / 'high.raw', [(0.25 * math.sin(2 * math.pi * 8000 * i / 44100),) * 2 for i in range(blocks * FR)])
+    _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(TIME=127, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127, MIX=127))], blocks, [high])
+    x = o[1::2][-17640:]
+    db = rms_db(x, 0, len(x)) - rms_db([0.25 * FS * math.sin(2 * math.pi * 8000 * i / 44100) for i in range(17640)], 0, 17640)
+    g.check('echo: an 8 kHz tone at TIME 127 comes out at least 12 dB down', db < -12, f'{db:.1f} dB')
+    # a slowing tape must keep a held tone a tone: a 440 Hz at the speeds between full and half
+    blocks = WARM + int(2.2 * 44100 / FR)
+    tone = write_raw(work / 'tape.raw', [(0.25 * math.sin(2 * math.pi * 440 * i / 44100),) * 2 for i in range(blocks * FR)])
+    w, rows, clean = 2 * math.pi * 440 / 44100, [], True
+    for time in (96, 100, 110, 120, 127):
+        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(TIME=time, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127, MIX=127))], blocks, [tone])
+        x = o[1::2][-26460:]
+        s_, c_ = (2 * sum(a * f(w * i) for i, a in enumerate(x)) / len(x) for f in (math.sin, math.cos))
+        left = sum((a - s_ * math.sin(w * i) - c_ * math.cos(w * i)) ** 2 for i, a in enumerate(x))
+        db = 10 * math.log10(max(left, 1e-9) / sum(a * a for a in x))
+        clean &= db < -35
+        rows.append(f'TIME {time}: {db:.0f} dB')
+    g.check('echo: the slowing tape keeps a held 440 Hz clean', clean, ', '.join(rows))
+    L, R = impulse(host, work, 3.0, TIME=96, FDBK=80, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127)
+    peaks = [max(map(abs, (R if k % 2 else L)[int(k * half) - 60:int(k * half) + 60])) for k in range(1, 7)]
+    g.check('echo: each repeat is quieter than the one before, side to side',
+            all(a > b for a, b in zip(peaks, peaks[1:])) and peaks[-1] > 0, ' '.join(f'{20 * math.log10(max(a, 1) / FS):.1f}' for a in peaks) + ' dBFS')
 
 
 def t_to(L, R, drop):
@@ -316,6 +350,9 @@ def gate_blnd(g, host, work):
 
 
 def gate_drift(g, host, work):
+    still = [impulse(host, work, 2.0, DRFT=0, BLND=64, DCY=110, RATE=r)[0] for r in (0, 127)]
+    moved = max(abs(x - y) for x, y in zip(*still))
+    g.check('drift: DRFT 0 stands still whatever RATE says', moved == 0, f'largest difference {moved}')
     L0, _ = impulse(host, work, 2.0, DRFT=0, BLND=0, DCY=110)
     L1, _ = impulse(host, work, 2.0, DRFT=127, BLND=0, DCY=110)
     diff = [a - b for a, b in zip(L0, L1)]

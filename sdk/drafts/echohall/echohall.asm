@@ -8,27 +8,26 @@
 ; the second branch and the wet taps. The two arms are a MODEFORK, so cycle_count.py prices
 ; each frame at the dearer arm.
 ; 
-; Ring: the first 15870 words of the 16K Y allocator buffer, one head r5 (m5 = 15869):
-;   dly   writes at r5 +0
-;   iL0   writes at r5 -5315
-;   iL1   writes at r5 -5405
-;   iL2   writes at r5 -5585
-;   iR0   writes at r5 -5837
-;   iR1   writes at r5 -5969
-;   iR2   writes at r5 -6181
-;   apa   writes at r5 -6475
-;   apb   writes at r5 -6934
-;   d1    writes at r5 -7492
-;   d2    writes at r5 -9806
-;   d3    writes at r5 -11742
-;   d4    writes at r5 -13948
-;   15608 of 15870 words.
+; The first 15870 words of the 16K Y allocator buffer: the hall ring, one head r5 (m5 = 9118):
+;   iL0   writes at r5 +0
+;   iL1   writes at r5 -90
+;   iL2   writes at r5 -270
+;   iR0   writes at r5 -522
+;   iR1   writes at r5 -654
+;   iR2   writes at r5 -866
+;   apa   writes at r5 -1160
+;   apb   writes at r5 -1619
+;   d1    writes at r5 -2177
+;   d2    writes at r5 -4156
+;   d3    writes at r5 -5812
+;   d4    writes at r5 -7699
+;   9119 words, then the delay: 6736 words of two 12-bit samples each.
 ; 
 init:
         move    #>$ffffff,m4
         move    r7,r4
         clr     a
-        do      #$58,>eh_izro
+        do      #$6f,>eh_izro
         move    a,x:(r4)+
 eh_izro:
         nop
@@ -36,15 +35,17 @@ eh_izro:
         move    x:(r4),a
         move    a,x:(r7+$0)
         move    a,x:(r7+$1)
+        add     #>$00239f,a
+        move    a,x:(r7+$4)
         move    #>$000080,a                     ; 128 dry calls, the last 124 clear 128 words each
         move    a,x:(r7+$2)
         move    #>$000001,a                     ; the first ready call lands every value on its knob
         move    a,x:(r7+$3)
         move    #>$5ac3e7,a                     ; the wander generator seed
-        move    a,x:(r7+$6)
+        move    a,x:(r7+$9)
         move    #>$733333,a                     ; the oscillators start at this amplitude
-        move    a,x:(r7+$17)
-        move    a,x:(r7+$1a)
+        move    a,x:(r7+$1b)
+        move    a,x:(r7+$1e)
         rts
 proc:
         move    a1,y0                           ; the dispatcher's flag: nonzero for a block's main call, 0 for a split sub-call
@@ -75,28 +76,56 @@ eh_ready:
         add     x0,a
         tst     a
         beq     eh_loop                         ; a split sub-call only continues the ramps
-; TIME (slot 0): 0.03 + 0.97 u^2 of the longest delay, about 7 ms to 237 ms
-        move    x:(r6),x0
+; TIME (slot 4): up to 96 the tape runs at full speed and the heads move apart, 18 to 600 ms a round;
+; above it the heads stay put and the tape slows, like a tape machine, to 1286 ms at 127: three beats at 140 BPM.
+; The speed is held at half scale: 1/2 is a sample every tick
+        move    x:(r6+$4),x0
+        tfr     x0,a
+        cmp     #>$600000,a
+        bge     eh_tmh
+        mpyi    #>$555555,x0,a
+        asl     a
+        move    a,x0                            ; u / 0.75
         move    x0,y1
         mpy     x0,y1,a
         move    a,x0
-        mpyi    #>$7c28f6,x0,a
+        mpyi    #>$7a3d71,x0,a
         add     #>$03d70a,a
-        move    a,x:(r7+$9)
+        move    a,x:(r7+$c)
+        move    #>$400000,a
+        bra     eh_tmd
+eh_tmh:
+        sub     #>$600000,a
+        move    a,x0
+        mpyi    #>$421084,x0,a
+        asl     #$3,a,a
+        move    a,x0                            ; x, 0 to 1 from TIME 96 to 127
+        mpyi    #>$222222,x0,a
+        neg     a
+        add     #>$400000,a
+        move    a,x0
+        move    #>$7e147b,a
+        move    a,x:(r7+$c)
+        tfr     x0,a
+eh_tmd:
+        move    a,x:(r7+$d)
 ; FDBK (slot 1): up to 0.92, so the repeats always decay
         move    x:(r6+$1),x0
         mpyi    #>$75c28f,x0,a
-        move    a,x:(r7+$b)
-; SIZE (slot 2): the tank delays from 0.06 + 0.94 u^2 of their length; the wet taps stay put, a whole-tick jump is a step
-        move    x:(r6+$2),x0
+        move    a,x:(r7+$f)
+; SIZE (slot 6): the tank delays from 0.06 + 0.94 u^2 of their length; the wet taps stay put, a whole-tick jump is a step
+        move    x:(r6+$c),a
+        and     #>$ff0000,a
+        move    a1,x0
         move    x0,y1
         mpy     x0,y1,a
         move    a,x0
         mpyi    #>$7851ec,x0,a
         add     #>$07ae14,a
-        move    a,x:(r7+$a)
-; DCY (slot 3): g = 0.45 + 0.53 (1 - (1 - u)^2), at most 0.98
-        move    x:(r6+$3),a
+        move    a,x:(r7+$e)
+; DCY (slot 0): g = 0.45 + 0.53 (1 - (1 - u)^2), at most 0.98
+        move    x:(r6),x0
+        tfr     x0,a
         neg     a
         add     #>$7fffff,a
         move    a,x0
@@ -107,49 +136,58 @@ eh_ready:
         move    a,x0
         mpyi    #>$2d3a07,x0,a
         add     #>$266666,a                     ; v_g holds 2g/3; gain_a restores g
-        move    a,x:(r7+$c)
-; DRFT (slot 4): depth 0.25 + 0.75 u^2
-        move    x:(r6+$4),x0
+        move    a,x:(r7+$10)
+; DRFT (slot 8): depth 0.25 + 0.75 u^2, with the 0.25 fading in over the first ten steps, so 0 stands still
+        move    x:(r6+$d),a
+        and     #>$ff0000,a
+        move    a1,x0
         move    x0,y1
         mpy     x0,y1,a
         move    a,x0
         mpyi    #>$600000,x0,a
-        add     #>$200000,a
-        move    a,x:(r7+$13)
+        move    a,x:(r7+$17)
+        move    x:(r6+$d),a
+        and     #>$ff0000,a
+        move    a1,x0
+        mpyi    #>$666666,x0,a
+        asl     #$4,a,a
+        move    a,x0                            ; limits at 1
+        mpyi    #>$200000,x0,a
+        move    x:(r7+$17),x0
+        add     x0,a
+        move    a,x:(r7+$17)
 ; MIX (slot 5): equal power, wg = sin(pi m/2), dg = cos(pi m/2); 0 is the exact dry
         move    x:(r6+$5),x0
         mpyi    #>$408102,x0,a
         asl     a                               ; v/127
-        move    a,x:(r7+$10)
+        move    a,x:(r7+$14)
         bsr     eh_sin
         move    a,x0                            ; limits at 1
-        move    x0,x:(r7+$f)
-        move    x:(r7+$10),b
+        move    x0,x:(r7+$13)
+        move    x:(r7+$14),b
         move    #>$7fffff,a
         sub     b,a                             ; 1 - m
         bsr     eh_sin
         move    a,x0                            ; limits at 1, so m = 0 gives exactly dg - 1 = 0
         tfr     x0,a
         sub     #>$7fffff,a
-        move    a,x:(r7+$10)
-; BLND (slot 6): echoes against the direct signal in the hall, and the echoes heard
-        move    x:(r6+$c),a
-        and     #>$ff0000,a
-        move    a1,x0
-        move    x0,x:(r7+$e)
+        move    a,x:(r7+$14)
+; BLND (slot 2): echoes against the direct signal in the hall, and the echoes heard
+        move    x:(r6+$2),x0
+        move    x0,x:(r7+$12)
 ; and the balance heard, equal power: 0 is only the hall, 127 only the echoes
         mpyi    #>$408102,x0,a
         asl     a                               ; v/127
-        move    a,x:(r7+$2d)
+        move    a,x:(r7+$39)
         bsr     eh_sin
         move    a,x0                            ; limits at 1
-        move    x0,x:(r7+$2c)
-        move    x:(r7+$2d),b
+        move    x0,x:(r7+$38)
+        move    x:(r7+$39),b
         move    #>$7fffff,a
         sub     b,a                             ; 1 - m
         bsr     eh_sin
         move    a,x0                            ; limits at 1
-        move    x0,x:(r7+$2d)
+        move    x0,x:(r7+$39)
 ; DAMP (slot 7): line low-pass c = 0.08 + 0.90 (1 - u)^2
         move    x:(r6+$c),a
         and     #>$00ff00,a
@@ -164,115 +202,279 @@ eh_ready:
         move    a,x0
         mpyi    #>$733333,x0,a
         add     #>$0a3d71,a
-        move    a,x:(r7+$d)
-; RATE (slot 8): the first oscillator, 0.03 Hz to 3 Hz on a u^2 law
-        move    x:(r6+$d),a
-        and     #>$ff0000,a
+        move    a,x:(r7+$11)
+; RATE (slot 11): the first oscillator: to 100 as ever, a slow drift of 0.03 Hz to 1.8 Hz on a u^2 law;
+; above it climbs to about 100 Hz, where the movement is heard as colour and no longer as movement
+        move    x:(r6+$e),a
+        and     #>$00ff00,a
+        asl     #$8,a,a
         move    a1,x0
+        tfr     x0,a
+        cmp     #>$640000,a
+        bge     eh_rth
         move    x0,y1
         mpy     x0,y1,a
         move    a,x0
         mpyi    #>$00dddb,x0,a
         add     #>$00023e,a
-        move    a,x:(r7+$1b)
+        bra     eh_rtd
+eh_rth:
+        sub     #>$640000,a
+        move    a,x0
+        mpyi    #>$4bda13,x0,a
+        asl     #$3,a,a                         ; x, 0 to 1 from RATE 100 to 127
+        move    a,x0
+        move    x0,y1
+        mpy     x0,y1,a
+        move    a,x0
+        mpyi    #>$1ca430,x0,a
+        add     #>$0089a6,a
+eh_rtd:
+        move    a,x:(r7+$1f)
 ; WIDE (slot 9): the side signal, 0 to 1
         move    x:(r6+$d),a
         and     #>$00ff00,a
         asl     #$8,a,a
         move    a1,x0
-        move    x0,x:(r7+$11)
-; LCUT (slot 10): high-pass before the delay and the hall, c = 0.003 + 0.22 u^2, about 10 Hz to 860 Hz
+        move    x0,x:(r7+$15)
+; LCUT (slot 10): high-pass before the delay and the hall, 30 Hz to 3 kHz on a u^3 law
         move    x:(r6+$e),a
         and     #>$ff0000,a
         move    a1,x0
         move    x0,y1
         mpy     x0,y1,a
         move    a,x0
-        mpyi    #>$1c28f6,x0,a
-        add     #>$00624e,a
-        move    a,x:(r7+$12)
+        mpy     x0,y1,a                         ; u^3: y1 still holds u
+        move    a,x0
+        mpyi    #>$4a310e,x0,a
+        add     #>$0116ec,a
+        move    a,x:(r7+$16)
+; DIFF (slot 3): every allpass in the hall, gain 0 to 0.67, above which it rings like metal: from separate reflections to a dense wash
+        move    x:(r6+$3),x0
+        mpyi    #>$55c28f,x0,a
+        move    a,x:(r7+$3c)
+; and below about 40 the wet thins out to two taps per side: separate reflections
+        mpyi    #>$666666,x0,a
+        asl     #$2,a,a
+        move    a,x0                            ; limits at 1
+        move    x0,x:(r7+$3e)
 ; The first ready call lands every ramp, so nothing glides up from zero.
         move    x:(r7+$3),a
         tst     a
         beq     eh_live
         clr     a
         move    a,x:(r7+$3)
-        move    x:(r7+$9),a
-        move    a,x:(r7+$24)
-        move    x:(r7+$a),a
-        move    a,x:(r7+$25)
-        move    x:(r7+$b),a
-        move    a,x:(r7+$26)
         move    x:(r7+$c),a
         move    a,x:(r7+$27)
         move    x:(r7+$d),a
         move    a,x:(r7+$28)
         move    x:(r7+$e),a
-        move    a,x:(r7+$29)
-        move    x:(r7+$11),a
-        move    a,x:(r7+$2a)
-        move    x:(r7+$12),a
-        move    a,x:(r7+$2b)
+        move    a,x:(r7+$31)
         move    x:(r7+$f),a
-        move    a,x:(r7+$15)
+        move    a,x:(r7+$32)
         move    x:(r7+$10),a
-        move    a,x:(r7+$16)
+        move    a,x:(r7+$33)
+        move    x:(r7+$11),a
+        move    a,x:(r7+$34)
+        move    x:(r7+$12),a
+        move    a,x:(r7+$35)
+        move    x:(r7+$15),a
+        move    a,x:(r7+$36)
+        move    x:(r7+$16),a
+        move    a,x:(r7+$37)
         move    x:(r7+$13),a
-        move    a,x:(r7+$14)
-        move    x:(r7+$2c),a
-        move    a,x:(r7+$2e)
-        move    x:(r7+$2d),a
-        move    a,x:(r7+$2f)
+        move    a,x:(r7+$19)
+        move    x:(r7+$14),a
+        move    a,x:(r7+$1a)
+        move    x:(r7+$17),a
+        move    a,x:(r7+$18)
+        move    x:(r7+$38),a
+        move    a,x:(r7+$3a)
+        move    x:(r7+$39),a
+        move    a,x:(r7+$3b)
+        move    x:(r7+$3c),a
+        move    a,x:(r7+$3d)
+        move    x:(r7+$3e),a
+        move    a,x:(r7+$3f)
 eh_live:
+; The tape speed glides once a block, as slowly as TIME, and lands exactly: at full speed it writes every tick.
+        move    x:(r7+$d),a
+        move    x:(r7+$28),b
+        sub     b,a
+        asr     #$6,a,a
+        tst     a
+        bne     eh_rtg
+        move    x:(r7+$d),b
+eh_rtg:
+        add     b,a
+        move    a,x:(r7+$28)
+; The left repeat comes half a round after the right one: a level between theirs, (1 + f) / 2, once a block.
+        move    x:(r7+$32),x0
+        move    #>$400000,y1
+        mpy     x0,y1,a
+        add     #>$400000,a
+        move    a,x:(r7+$29)
+; A slower tape holds lower tones: what it cannot hold is taken out before it, by a steep filter that follows its speed
+; (fourth order, 9 kHz at full speed, 4.2 kHz at its slowest); left in, it folds down to tones the input never had.
+; Its coefficients, halved, are quadratics in u = 2 (speed - mid), fitted to the exact ones.
+        move    x:(r7+$28),a
+        sub     #>$2eeeef,a
+        asl     #$2,a,a
+        move    a,x0
+; one section a block, in turn: the speed glides far slower than that
+        move    x:(r7+$8),x1
+        btst    #0,x1
+        bcs     eh_cf1
+        move    #>$09d393,y1
+        mpy     x0,y1,a
+        add     #>$1a6739,a
+        move    a,y1
+        mpy     x0,y1,a
+        add     #>$1632de,a
+        move    a,x:(r7+$2b)
+        move    #>$082878,y1
+        mpy     x0,y1,a
+        add     #>$5a63b0,a
+        move    a,y1
+        mpy     x0,y1,a
+        add     #>$14b678,a
+        move    a,x:(r7+$2c)
+        move    #>$1f25d2,y1
+        mpy     x0,y1,a
+        add     #>$0f3935,a
+        move    a,y1
+        mpy     x0,y1,a
+        add     #>$0414fe,a
+        move    a,x:(r7+$2d)
+        bra     eh_cfd
+eh_cf1:
+; not in the block that draws a new wander target: the dearest block would be both
+        tfr     x1,a
+        cmp     #>$0000ff,a
+        beq     eh_cfd
+        move    #>$044392,y1
+        mpy     x0,y1,a
+        add     #>$1f9022,a
+        move    a,y1
+        mpy     x0,y1,a
+        add     #>$1e95ed,a
+        move    a,x:(r7+$2e)
+        move    #>$fad674,y1
+        mpy     x0,y1,a
+        add     #>$737d45,a
+        move    a,y1
+        mpy     x0,y1,a
+        add     #>$1c89cf,a
+        move    a,x:(r7+$2f)
+        move    #>$1637d2,y1
+        mpy     x0,y1,a
+        add     #>$0ac344,a
+        move    a,y1
+        mpy     x0,y1,a
+        add     #>$1dcde5,a
+        move    a,x:(r7+$30)
+eh_cfd:
+; It is in as soon as the tape slows, so nothing changes at full speed.
+        move    x:(r7+$28),a
+        neg     a
+        add     #>$400000,a
+        move    a,x:(r7+$2a)
 ; MIX and the balance land exactly once close, outside the frame loop: their ends must be exact.
-        move    x:(r7+$f),a
-        move    x:(r7+$15),b
+        move    x:(r7+$13),a
+        move    x:(r7+$19),b
         sub     b,a
         abs     a
         cmp     #>$000400,a
         bge     eh_wgl
-        move    x:(r7+$f),a
-        move    a,x:(r7+$15)
+        move    x:(r7+$13),a
+        move    a,x:(r7+$19)
 eh_wgl:
-        move    x:(r7+$10),a
-        move    x:(r7+$16),b
+        move    x:(r7+$14),a
+        move    x:(r7+$1a),b
         sub     b,a
         abs     a
         cmp     #>$000400,a
         bge     eh_dgl
-        move    x:(r7+$10),a
-        move    a,x:(r7+$16)
+        move    x:(r7+$14),a
+        move    a,x:(r7+$1a)
 eh_dgl:
-        move    x:(r7+$2c),a
-        move    x:(r7+$2e),b
+        move    x:(r7+$38),a
+        move    x:(r7+$3a),b
         sub     b,a
         abs     a
         cmp     #>$000400,a
         bge     eh_bel
-        move    x:(r7+$2c),a
-        move    a,x:(r7+$2e)
+        move    x:(r7+$38),a
+        move    a,x:(r7+$3a)
 eh_bel:
-        move    x:(r7+$2d),a
-        move    x:(r7+$2f),b
+        move    x:(r7+$39),a
+        move    x:(r7+$3b),b
         sub     b,a
         abs     a
         cmp     #>$000400,a
         bge     eh_bhl
-        move    x:(r7+$2d),a
-        move    a,x:(r7+$2f)
+        move    x:(r7+$39),a
+        move    a,x:(r7+$3b)
 eh_bhl:
+; Ducking: the echoes level, about 15 ms up and 200 ms down, pulls the hall down by up to half while echoes are heard.
+        move    x:(r7+$6),a
+        clr     b
+        move    b,x:(r7+$6)
+        move    x:(r7+$5),b
+        sub     b,a
+        move    a,x0
+        move    #>$03126f,y1
+        tst     a
+        bge     eh_dku
+        move    #>$003afb,y1
+eh_dku:
+        mac     x0,y1,b
+        move    b,x:(r7+$5)
+        move    b,a
+        asl     #$5,a,a
+        move    a,x0                            ; limits at 1
+        move    x:(r7+$3a),y1
+        mpy     x0,y1,a                         ; only as far as the echoes are heard
+        asr     a
+        neg     a
+        add     #>$7fffff,a
+        move    a,x0
+        move    x:(r7+$3b),y1
+        mpy     x0,y1,a
+        move    x:(r7+$7),b
+        sub     b,a
+        asr     #$2,a,a
+        add     b,a
+        move    a,x:(r7+$7)
+; SIZE and MIX glide every tick, in a straight line to where this block should end (TIME not: its steps show in the pitch):
+; their targets are done with, so each word now holds the step.
+        move    x:(r7+$e),a
+        move    x:(r7+$31),b
+        sub     b,a
+        asr     #$c,a,a
+        move    a,x:(r7+$e)
+        move    x:(r7+$13),a
+        move    x:(r7+$19),b
+        sub     b,a
+        asr     #$5,a,a
+        move    a,x:(r7+$13)
+        move    x:(r7+$14),a
+        move    x:(r7+$1a),b
+        sub     b,a
+        asr     #$5,a,a
+        move    a,x:(r7+$14)
 ; Slow wander: a new random target every 256 blocks (93 ms), followed for about as long,
 ; moves the two oscillators apart and together, so the pattern never comes round again.
-        move    x:(r7+$5),a
+        move    x:(r7+$8),a
         add     #>$000001,a
         and     #>$0000ff,a
-        move    a1,x:(r7+$5)
+        move    a1,x:(r7+$8)
         move    a1,x0
         tfr     x0,a
         tst     a
         bne     eh_nornd
 ; xorshift 5/9/11 (Marsaglia; full period on 24 bits)
-        move    x:(r7+$6),a
+        move    x:(r7+$9),a
         move    a1,x0
         asl     #$5,a,a
         eor     x0,a
@@ -282,248 +484,284 @@ eh_bhl:
         move    a1,x0
         asl     #$b,a,a
         eor     x0,a
-        move    a1,x:(r7+$6)
-        move    a1,x:(r7+$8)
+        move    a1,x:(r7+$9)
+        move    a1,x:(r7+$b)
 eh_nornd:
-        move    x:(r7+$8),a
-        move    x:(r7+$7),b
+        move    x:(r7+$b),a
+        move    x:(r7+$a),b
         sub     b,a
         asr     #$8,a,a
         add     b,a
-        move    a,x:(r7+$7)
+        move    a,x:(r7+$a)
 ; k1 = ku (1 + w/4), k2 = 0.618 ku (1 - w/4)
         move    a,x0
-        move    x:(r7+$1b),y1
+        move    x:(r7+$1f),y1
         mpy     x0,y1,a
         asr     #$2,a,a
         move    a,x1
         add     y1,a
-        move    a,x:(r7+$1c)
+        move    a,x:(r7+$d)
         move    y1,a
         sub     x1,a
         move    a,x0
         mpyi    #>$4f1bbd,x0,a
-        move    a,x:(r7+$1d)
+        move    a,x:(r7+$20)
 ; Two coupled-form oscillators, once a block.
-        move    x:(r7+$1c),y1
-        move    x:(r7+$17),a
-        move    x:(r7+$18),x0
+        move    x:(r7+$d),y1
+        move    x:(r7+$1b),a
+        move    x:(r7+$1c),x0
         mac     -x0,y1,a
-        move    a,x:(r7+$17)
+        move    a,x:(r7+$1b)
         move    a,x0
-        move    x:(r7+$18),a
+        move    x:(r7+$1c),a
         mac     x0,y1,a
-        move    a,x:(r7+$18)
-        move    x:(r7+$1d),y1
-        move    x:(r7+$19),a
-        move    x:(r7+$1a),x0
+        move    a,x:(r7+$1c)
+        move    x:(r7+$20),y1
+        move    x:(r7+$1d),a
+        move    x:(r7+$1e),x0
         mac     -x0,y1,a
-        move    a,x:(r7+$19)
+        move    a,x:(r7+$1d)
         move    a,x0
-        move    x:(r7+$1a),a
+        move    x:(r7+$1e),a
         mac     x0,y1,a
-        move    a,x:(r7+$1a)
+        move    a,x:(r7+$1e)
 ; DRFT glides per block; every line follows its own sum of the oscillators, ramped over
 ; the eight ticks of a block.
-        move    x:(r7+$13),a
-        move    x:(r7+$14),b
+        move    x:(r7+$17),a
+        move    x:(r7+$18),b
         sub     b,a
         asr     #$4,a,a
         add     b,a
-        move    a,x:(r7+$14)
-        move    x:(r7+$14),y1
-        move    x:(r7+$17),a
-        move    x:(r7+$19),x0
+        move    a,x:(r7+$18)
+        move    x:(r7+$18),y1
+        move    x:(r7+$1b),a
+        move    x:(r7+$1d),x0
         add     x0,a
         asr     a
         move    a,x0
         mpy     x0,y1,a
-        move    x:(r7+$1e),b
+        move    x:(r7+$21),b
         sub     b,a
         asr     #$3,a,a
-        move    a,x:(r7+$20)
-        move    x:(r7+$18),a
-        move    x:(r7+$19),x0
+        move    a,x:(r7+$23)
+        move    x:(r7+$1c),a
+        move    x:(r7+$1d),x0
         sub     x0,a
         asr     a
         move    a,x0
         mpy     x0,y1,a
-        move    x:(r7+$1f),b
-        sub     b,a
-        asr     #$3,a,a
-        move    a,x:(r7+$21)
-; The delay tap wanders much less: an eighth of the second oscillator.
-        move    x:(r7+$19),x0
-        mpy     x0,y1,a
-        asr     #$3,a,a
         move    x:(r7+$22),b
         sub     b,a
         asr     #$3,a,a
-        move    a,x:(r7+$23)
-; DAMP breathes with the second cosine, 11% either way at DRFT 0, 45% at 127.
-        move    x:(r7+$1a),x0
+        move    a,x:(r7+$24)
+; The delay tap wanders much less: an eighth of the second oscillator.
+        move    x:(r7+$1d),x0
+        mpy     x0,y1,a
+        asr     #$3,a,a
+        move    x:(r7+$25),b
+        sub     b,a
+        asr     #$3,a,a
+        move    a,x:(r7+$26)
+; DAMP breathes with the second cosine, not at all at DRFT 0, 45% either way at 127.
+        move    x:(r7+$1e),x0
         mpy     x0,y1,a
         asr     a
         move    a,x0
-        move    x:(r7+$d),y1
+        move    x:(r7+$11),y1
         mpy     x0,y1,a
         add     y1,a
         move    a,y1                            ; limits at 1
-        move    y1,x:(r7+$d)
+        move    y1,x:(r7+$11)
+; Every knob but TIME, SIZE and MIX glides once a block: small steps, and most of the cost of gliding every tick is gone.
+        move    x:(r7+$11),a
+        move    x:(r7+$34),b
+        sub     b,a
+        asr     #$3,a,a
+        add     b,a
+        move    a,x:(r7+$34)
+        move    x:(r7+$16),a
+        move    x:(r7+$37),b
+        sub     b,a
+        asr     #$3,a,a
+        add     b,a
+        move    a,x:(r7+$37)
+        move    x:(r7+$f),a
+        move    x:(r7+$32),b
+        sub     b,a
+        asr     #$4,a,a
+        add     b,a
+        move    a,x:(r7+$32)
+        move    x:(r7+$10),a
+        move    x:(r7+$33),b
+        sub     b,a
+        asr     #$4,a,a
+        add     b,a
+        move    a,x:(r7+$33)
+        move    x:(r7+$3c),a
+        move    x:(r7+$3d),b
+        sub     b,a
+        asr     #$4,a,a
+        add     b,a
+        move    a,x:(r7+$3d)
+        move    x:(r7+$12),a
+        move    x:(r7+$35),b
+        sub     b,a
+        asr     #$4,a,a
+        add     b,a
+        move    a,x:(r7+$35)
+        move    x:(r7+$38),a
+        move    x:(r7+$3a),b
+        sub     b,a
+        asr     #$4,a,a
+        add     b,a
+        move    a,x:(r7+$3a)
+        move    x:(r7+$3e),a
+        move    x:(r7+$3f),b
+        sub     b,a
+        asr     #$4,a,a
+        add     b,a
+        move    a,x:(r7+$3f)
+        move    x:(r7+$39),a
+        move    x:(r7+$3b),b
+        sub     b,a
+        asr     #$4,a,a
+        add     b,a
+        move    a,x:(r7+$3b)
+        move    x:(r7+$15),a
+        move    x:(r7+$36),b
+        sub     b,a
+        asr     #$4,a,a
+        add     b,a
+        move    a,x:(r7+$36)
 eh_loop:
         move    x:(r7+$1),r5
         move    #>$ffffff,m6
-        move    #>$003dfd,m5
-        move    #>$003dfd,m4
+        move    #>$00239e,m5
+        move    #>$00239e,m4
         move    #>$1,n0
         move    r7,r6
         move    #>$40,n6
         move    (r6)+n6                         ; r6 = r7 + 64: one-word access to the upper half
         do      n7,>eh_end
 ; MODEFORK_BEGIN -- even frames read the lines (A), odd frames write them (B)
-        move    x:(r7+$4),b
+        move    x:(r6+$1d),b
         tst     b
         bne     eh_armb
 ; MODEFORK_MID -- A: decimator path 1, control ramps, input diffusers, first tank branch
         move    x:(r0),a
         move    a,x1
-        move    x:(r7+$38),x0
+        move    x:(r6+$8),x0
         sub     x0,a
         move    a,x0
         move    #>$5b761e,y1
         mpy     x0,y1,a
-        move    x:(r7+$37),x0
+        move    x:(r6+$7),x0
         add     x0,a
-        move    a,x:(r7+$38)
-        move    x1,x:(r7+$37)
-        move    a,x:(r7+$39)
+        move    a,x:(r6+$8)
+        move    x1,x:(r6+$7)
+        move    a,x:(r6+$9)
         move    x:(r0+n0),a
         move    a,x1
-        move    x:(r7+$3d),x0
+        move    x:(r6+$d),x0
         sub     x0,a
         move    a,x0
         move    #>$5b761e,y1
         mpy     x0,y1,a
-        move    x:(r7+$3c),x0
+        move    x:(r6+$c),x0
         add     x0,a
-        move    a,x:(r7+$3d)
-        move    x1,x:(r7+$3c)
-        move    a,x:(r7+$3e)
-        move    x:(r7+$9),a
-        move    x:(r7+$24),b
-        sub     b,a
-        asr     #$9,a,a
-        add     b,a
-        move    a,x:(r7+$24)
-        move    x:(r7+$a),a
-        move    x:(r7+$25),b
-        sub     b,a
-        asr     #$c,a,a
-        add     b,a
-        move    a,x:(r7+$25)
-        move    x:(r7+$b),a
-        move    x:(r7+$26),b
-        sub     b,a
-        asr     #$6,a,a
-        add     b,a
-        move    a,x:(r7+$26)
+        move    a,x:(r6+$d)
+        move    x1,x:(r6+$c)
+        move    a,x:(r6+$e)
         move    x:(r7+$c),a
         move    x:(r7+$27),b
         sub     b,a
-        asr     #$6,a,a
+        asr     #$9,a,a
         add     b,a
         move    a,x:(r7+$27)
-        move    x:(r7+$d),a
-        move    x:(r7+$28),b
-        sub     b,a
-        asr     #$6,a,a
-        add     b,a
-        move    a,x:(r7+$28)
-        move    x:(r7+$1e),a
-        move    x:(r7+$20),x0
+        move    x:(r7+$31),a
+        move    x:(r7+$e),x0
         add     x0,a
-        move    a,x:(r7+$1e)
-        move    x:(r7+$1f),a
-        move    x:(r7+$21),x0
-        add     x0,a
-        move    a,x:(r7+$1f)
-        move    x:(r7+$22),a
+        move    a,x:(r7+$31)
+        move    x:(r7+$21),a
         move    x:(r7+$23),x0
         add     x0,a
+        move    a,x:(r7+$21)
+        move    x:(r7+$22),a
+        move    x:(r7+$24),x0
+        add     x0,a
         move    a,x:(r7+$22)
+        move    x:(r7+$25),a
+        move    x:(r7+$26),x0
+        add     x0,a
+        move    a,x:(r7+$25)
 ; the input diffusers, on what the last odd frame left
-        move    x:(r7+$3f),a
-        move    #>$59999a,y1
-        move    #>$ffeae4,n5
+        move    x:(r7+$3d),y1
+        move    x:(r6+$f),a
+        move    #>$ffffa7,n5
         move    y:(r5+n5),b
         move    b,x0
         mac     -x0,y1,a
-        move    #>$ffeb3d,n5
+        move    #>$000000,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
-        move    #>$59999a,y1
-        move    #>$ffea30,n5
+        move    #>$fffef3,n5
         move    y:(r5+n5),b
         move    b,x0
         mac     -x0,y1,a
-        move    #>$ffeae3,n5
+        move    #>$ffffa6,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
-        move    #>$500000,y1
-        move    #>$ffe934,n5
+        move    #>$fffdf7,n5
         move    y:(r5+n5),b
         move    b,x0
         mac     -x0,y1,a
-        move    #>$ffea2f,n5
+        move    #>$fffef2,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
-        move    a,x:(r7+$3f)
-        move    x:(r6+$0),a
-        move    #>$59999a,y1
-        move    #>$ffe8b0,n5
+        move    a,x:(r6+$f)
+        move    x:(r6+$10),a
+        move    #>$fffd73,n5
         move    y:(r5+n5),b
         move    b,x0
         mac     -x0,y1,a
-        move    #>$ffe933,n5
+        move    #>$fffdf6,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
-        move    #>$59999a,y1
-        move    #>$ffe7dc,n5
+        move    #>$fffc9f,n5
         move    y:(r5+n5),b
         move    b,x0
         mac     -x0,y1,a
-        move    #>$ffe8af,n5
+        move    #>$fffd72,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
-        move    #>$500000,y1
-        move    #>$ffe6b6,n5
+        move    #>$fffb79,n5
         move    y:(r5+n5),b
         move    b,x0
         mac     -x0,y1,a
-        move    #>$ffe7db,n5
+        move    #>$fffc9e,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
-        move    a,x:(r6+$0)
-        move    x:(r7+$3f),a
-        move    x:(r6+$6),x0
+        move    a,x:(r6+$10)
+        move    x:(r6+$f),a
+        move    x:(r6+$12),x0
         add     x0,a
         move    a,x1
-        move    x:(r7+$1e),x0
+        move    x:(r7+$21),x0
         move    #>$0000b0,y1
         mpy     x0,y1,b
-        add     #>$ffe59d,b
+        add     #>$fffa60,b
         move    b1,n5                           ; read apa
         clr     a
         move    b0,a1                           ; the fraction, into a clean accumulator
@@ -535,19 +773,19 @@ eh_loop:
         add     y1,b                            ; s0 + psi (s1 - s0)
         tfr     x1,a
         move    b,x0
-        move    #>$59999a,y1
+        move    x:(r7+$3d),y1
         mac     -x0,y1,a
-        move    #>$ffe6b5,n5
+        move    #>$fffb78,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
-        move    #>$ffe2bc,n5
+        move    #>$fff77f,n5
         move    a,y:(r5+n5)
-        move    x:(r7+$25),x0
-        move    #>$fff6f9,y1
+        move    x:(r7+$31),x0
+        move    #>$fff848,y1
         mpy     x0,y1,a
-        add     #>$ffe2bc,a
+        add     #>$fff77f,a
         move    a1,n5                           ; read d1
         clr     b
         move    a0,b1                           ; the fraction, into a clean accumulator
@@ -557,24 +795,24 @@ eh_loop:
         mpy     y0,x0,a
         mac     -x0,y1,a
         add     y1,a                            ; s0 + psi (s1 - s0)
-        move    x:(r7+$30),b
+        move    x:(r6+$0),b
         sub     b,a
         move    a,x0
-        move    x:(r7+$28),y1
+        move    x:(r7+$34),y1
         mac     x0,y1,b
-        move    b,x:(r7+$30)
+        move    b,x:(r6+$0)
         move    b,x0
-        move    x:(r7+$27),y1
+        move    x:(r7+$33),y1
         mpy     x0,y1,a
         move    a,x1
         asr     a
         add     x1,a
-        move    #>$ffd9b2,n5
+        move    #>$ffefc4,n5
         move    a,y:(r5+n5)
-        move    x:(r7+$25),x0
-        move    #>$fff873,y1
+        move    x:(r7+$31),x0
+        move    #>$fff98b,y1
         mpy     x0,y1,a
-        add     #>$ffd9b2,a
+        add     #>$ffefc4,a
         move    a1,n5                           ; read d2
         clr     b
         move    a0,b1                           ; the fraction, into a clean accumulator
@@ -585,213 +823,357 @@ eh_loop:
         mac     -x0,y1,a
         add     y1,a                            ; s0 + psi (s1 - s0)
         move    a,x0
-        move    x:(r7+$27),y1
+        move    x:(r7+$33),y1
         mpy     x0,y1,a
         move    a,x1
         asr     a
         add     x1,a
-        move    a,x:(r6+$5)
+        move    a,x:(r6+$11)
 ; interpolator path 1 on the last tick's wet: the odd frame's output
-        move    x:(r6+$a),a
+        move    x:(r6+$16),a
         move    a,x1
-        move    x:(r6+$f),x0
+        move    x:(r6+$26),x0
         sub     x0,a
         move    a,x0
         move    #>$5b761e,y1
         mpy     x0,y1,a
-        move    x:(r6+$e),x0
+        move    x:(r6+$25),x0
         add     x0,a
-        move    a,x:(r6+$f)
-        move    x1,x:(r6+$e)
-        move    a,x:(r6+$16)
-        move    x:(r6+$b),a
+        move    a,x:(r6+$26)
+        move    x1,x:(r6+$25)
+        move    a,x:(r6+$2d)
+        move    x:(r6+$17),a
         move    a,x1
-        move    x:(r6+$13),x0
+        move    x:(r6+$2a),x0
         sub     x0,a
         move    a,x0
         move    #>$5b761e,y1
         mpy     x0,y1,a
-        move    x:(r6+$12),x0
+        move    x:(r6+$29),x0
         add     x0,a
-        move    a,x:(r6+$13)
-        move    x1,x:(r6+$12)
-        move    a,x:(r6+$17)
+        move    a,x:(r6+$2a)
+        move    x1,x:(r6+$29)
+        move    a,x:(r6+$2e)
         move    #>$1,a
-        move    a,x:(r7+$4)
-        move    x:(r6+$14),x1
-        move    x:(r6+$15),y0
+        move    a,x:(r6+$1d)
+        move    x:(r6+$2b),x1
+        move    x:(r6+$2c),y0
         bra     eh_join
 ; MODEFORK_MID -- B: decimator path 0, delay, second tank branch, wet taps; interpolator path 0
 eh_armb:
         move    x:(r0),a
         move    a,x1
-        move    x:(r7+$36),x0
+        move    x:(r6+$6),x0
         sub     x0,a
         move    a,x0
         move    #>$1e44af,y1
         mpy     x0,y1,a
-        move    x:(r7+$35),x0
+        move    x:(r6+$5),x0
         add     x0,a
-        move    a,x:(r7+$36)
-        move    x1,x:(r7+$35)
-        move    x:(r7+$39),x0
+        move    a,x:(r6+$6)
+        move    x1,x:(r6+$5)
+        move    x:(r6+$9),x0
         add     x0,a
         asr     #$2,a,a                         ; the tick, at half scale for headroom in the delay
 ; LCUT, before the delay and the hall
-        move    x:(r7+$33),b
+        move    x:(r6+$3),b
         sub     b,a
         move    a,x0
         tfr     x0,a
-        move    x:(r7+$2b),y1
+        move    x:(r7+$37),y1
         mac     x0,y1,b
-        move    b,x:(r7+$33)
-        move    a,x:(r7+$39)
+        move    b,x:(r6+$3)
+        move    a,x:(r6+$9)
         move    x:(r0+n0),a
         move    a,x1
-        move    x:(r7+$3b),x0
+        move    x:(r6+$b),x0
         sub     x0,a
         move    a,x0
         move    #>$1e44af,y1
         mpy     x0,y1,a
-        move    x:(r7+$3a),x0
+        move    x:(r6+$a),x0
         add     x0,a
-        move    a,x:(r7+$3b)
-        move    x1,x:(r7+$3a)
-        move    x:(r7+$3e),x0
+        move    a,x:(r6+$b)
+        move    x1,x:(r6+$a)
+        move    x:(r6+$e),x0
         add     x0,a
         asr     #$2,a,a                         ; the tick, at half scale for headroom in the delay
 ; LCUT, before the delay and the hall
-        move    x:(r7+$34),b
+        move    x:(r6+$4),b
         sub     b,a
         move    a,x0
         tfr     x0,a
-        move    x:(r7+$2b),y1
+        move    x:(r7+$37),y1
         mac     x0,y1,b
-        move    b,x:(r7+$34)
-        move    a,x:(r7+$3e)
-        move    x:(r7+$e),a
-        move    x:(r7+$29),b
-        sub     b,a
-        asr     #$6,a,a
-        add     b,a
-        move    a,x:(r7+$29)
-        move    x:(r7+$2c),a
-        move    x:(r7+$2e),b
-        sub     b,a
-        asr     #$5,a,a
-        add     b,a
-        move    a,x:(r7+$2e)
-        move    x:(r7+$2d),a
-        move    x:(r7+$2f),b
-        sub     b,a
-        asr     #$5,a,a
-        add     b,a
-        move    a,x:(r7+$2f)
-        move    x:(r7+$11),a
-        move    x:(r7+$2a),b
-        sub     b,a
-        asr     #$6,a,a
-        add     b,a
-        move    a,x:(r7+$2a)
-        move    x:(r7+$12),a
-        move    x:(r7+$2b),b
-        sub     b,a
-        asr     #$6,a,a
-        add     b,a
-        move    a,x:(r7+$2b)
-        move    x:(r7+$f),a
-        move    x:(r7+$15),b
-        sub     b,a
-        asr     #$5,a,a
-        add     b,a
-        move    a,x:(r7+$15)
-        move    x:(r7+$10),a
-        move    x:(r7+$16),b
-        sub     b,a
-        asr     #$5,a,a
-        add     b,a
-        move    a,x:(r7+$16)
-; the delay: two taps on one line; the left tap feeds back
-        move    x:(r7+$24),x0
-        move    #>$fff079,y1
+        move    b,x:(r6+$4)
+        move    a,x:(r6+$e)
+        move    x:(r7+$19),a
+        move    x:(r7+$13),x0
+        add     x0,a
+        move    a,x:(r7+$19)
+        move    x:(r7+$1a),a
+        move    x:(r7+$14),x0
+        add     x0,a
+        move    a,x:(r7+$1a)
+; the delay: two taps on one line; the left tap feeds back. The right tap sits halfway round the line,
+; so the repeats alternate side to side
+        move    #>$ffffff,m4                    ; the delay area is linear; the hall ring modulus comes back after the write
+        move    x:(r7+$27),x0
+        move    #>$ffe5c5,y1
         mpy     x0,y1,a
-        move    x:(r7+$22),x0
+        move    x:(r7+$25),x0
         move    #>$ffffa0,y1
         mac     x0,y1,a
-        move    a1,n5                           ; read eR
+        move    x:(r6+$1b),x0
+        move    #>$000002,y1
+        mac     x0,y1,a                         ; the tape between two samples, so the reads move evenly
+        move    x:(r6+$18),x0
+        add     x0,a                            ; write index - delay; its fraction in a0
+        tst     a
+        bge     eh_rweR
+        add     #>$00349e,a
+eh_rweR:
         clr     b
-        move    a0,b1                           ; the fraction, into a clean accumulator
-        lua     (r5+n5),r4
-        lsr     b         y:(r4)+,y1            ; psi ; s0
-        move    b,x0      y:(r4),y0             ; psi ; s1
+        move    a0,b1
+        lsr     b               y:(r4)+,y1      ; the form the hall reads run; the word it fetches is not used
+        move    b,x:(r6+$1a)
+        move    a1,x0                           ; the sample index
+        tfr     x0,a
+        asr     a                               ; its word
+        move    x:(r7+$4),x1
+        add     x1,a
+        move    a,r4
+        btst    #0,x0
+        bcs     eh_rdeR
+; an even index: the two samples are the top and bottom of one word
+        move    y:(r4),a
+        and     #>$fff000,a
+        move    a1,y1                           ; s0
+        move    y:(r4),a
+        asl     #$c,a,a
+        move    a1,y0                           ; s1
+        bra     eh_rjeR
+; an odd index: the bottom of this word and the top of the next
+eh_rdeR:
+        move    y:(r4),a
+        asl     #$c,a,a
+        move    a1,y1                           ; s0
+        move    (r4)+
+        move    y:(r4),a
+        and     #>$fff000,a
+        move    a1,y0                           ; s1
+eh_rjeR:
+        move    x:(r6+$1a),x0
         mpy     y0,x0,a
         mac     -x0,y1,a
         add     y1,a                            ; s0 + psi (s1 - s0)
-        move    a,x:(r6+$9)
-        move    x:(r7+$24),x0
-        move    #>$ffeb4c,y1
+        move    a,x:(r6+$15)
+        move    x:(r7+$27),x0
+        move    #>$ffcb8a,y1
         mpy     x0,y1,a
-        move    x:(r7+$22),x0
+        move    x:(r7+$25),x0
         move    #>$000060,y1
         mac     x0,y1,a
-        move    a1,n5                           ; read eL
+        move    x:(r6+$1b),x0
+        move    #>$000002,y1
+        mac     x0,y1,a                         ; the tape between two samples, so the reads move evenly
+        move    x:(r6+$18),x0
+        add     x0,a                            ; write index - delay; its fraction in a0
+        tst     a
+        bge     eh_rweL
+        add     #>$00349e,a
+eh_rweL:
         clr     b
-        move    a0,b1                           ; the fraction, into a clean accumulator
-        lua     (r5+n5),r4
-        lsr     b         y:(r4)+,y1            ; psi ; s0
-        move    b,x0      y:(r4),y0             ; psi ; s1
+        move    a0,b1
+        lsr     b               y:(r4)+,y1      ; the form the hall reads run; the word it fetches is not used
+        move    b,x:(r6+$1a)
+        move    a1,x0                           ; the sample index
+        tfr     x0,a
+        asr     a                               ; its word
+        move    x:(r7+$4),x1
+        add     x1,a
+        move    a,r4
+        btst    #0,x0
+        bcs     eh_rdeL
+; an even index: the two samples are the top and bottom of one word
+        move    y:(r4),a
+        and     #>$fff000,a
+        move    a1,y1                           ; s0
+        move    y:(r4),a
+        asl     #$c,a,a
+        move    a1,y0                           ; s1
+        bra     eh_rjeL
+; an odd index: the bottom of this word and the top of the next
+eh_rdeL:
+        move    y:(r4),a
+        asl     #$c,a,a
+        move    a1,y1                           ; s0
+        move    (r4)+
+        move    y:(r4),a
+        and     #>$fff000,a
+        move    a1,y0                           ; s1
+eh_rjeL:
+        move    x:(r6+$1a),x0
         mpy     y0,x0,a
         mac     -x0,y1,a
         add     y1,a                            ; s0 + psi (s1 - s0)
-        move    a,x:(r6+$8)
-; the repeat loses highs and goes round again below 1; an allpass here rang like metal over many passes
-        move    x:(r7+$32),b
-        sub     b,a
+        move    a,x:(r6+$14)
+; the repeat goes round again below 1; DAMP filters all that enters the line, so even the first repeat
         move    a,x0
-        move    x:(r7+$28),y1
-        mac     x0,y1,b
-        move    b,x:(r7+$32)
-        move    b,a
-        move    a,x0
-        move    x:(r7+$26),y1
+        move    x:(r7+$32),y1
         mpy     x0,y1,a
         move    a,x1
 ; the delay takes both channels
-        move    x:(r7+$39),a
-        move    x:(r7+$3e),x0
+        move    x:(r6+$9),a
+        move    x:(r6+$e),x0
         add     x0,a
         asr     a
         add     x1,a
-        move    a,y:(r5)                        ; the delay write
-; hall inputs: each channel crossfaded into its echo by BLND, then a quarter level
-        move    x:(r7+$39),a
-        move    x:(r6+$8),x0
+        move    x:(r6+$2),b
+        sub     b,a
+        move    a,x0
+        move    x:(r7+$34),y1
+        mac     x0,y1,b
+        move    b,x:(r6+$2)
+        move    b,a
+        move    x:(r7+$2a),b
+        tst     b
+        beq     eh_fbp
+        move    a,x0
+        move    x:(r7+$2b),y1
+        mpy     x0,y1,a
+        move    a,x:(r6+$1e)
+        move    x:(r6+$1f),b
+        add     b,a
+        asl     a
+        move    a,x0                            ; limits at 1
+        move    x:(r6+$1e),b
+        asl     b
+        move    x:(r6+$20),a
+        add     a,b
+        move    x:(r7+$2c),y1
+        mac     -x0,y1,b
+        move    b,x:(r6+$1f)
+        move    x:(r6+$1e),b
+        move    x:(r7+$2d),y1
+        mac     -x0,y1,b
+        move    b,x:(r6+$20)
+        tfr     x0,a
+        move    a,x0
+        move    x:(r7+$2e),y1
+        mpy     x0,y1,a
+        move    a,x:(r6+$1e)
+        move    x:(r6+$21),b
+        add     b,a
+        asl     a
+        move    a,x0                            ; limits at 1
+        move    x:(r6+$1e),b
+        asl     b
+        move    x:(r6+$22),a
+        add     a,b
+        move    x:(r7+$2f),y1
+        mac     -x0,y1,b
+        move    b,x:(r6+$21)
+        move    x:(r6+$1e),b
+        move    x:(r7+$30),y1
+        mac     -x0,y1,b
+        move    b,x:(r6+$22)
+        tfr     x0,a
+eh_fbp:
+; the tape: a sample falls between two ticks as it slows, so it is read off the line between them;
+; taken at the nearer tick it comes early or late, and the tone turns rough
+        move    x:(r6+$1c),x1
+        move    a,x:(r6+$1c)
+        move    x:(r6+$1b),a
+        move    x:(r7+$28),x0
+        add     x0,a
+        cmp     #>$400000,a
+        bge     eh_dwr
+        move    a,x:(r6+$1b)
+        bra     eh_dnw
+eh_dwr:
+        sub     #>$400000,a
+        move    a,x:(r6+$1b)
+; how far back: what is over, over the speed; 1 / speed by 6 - 8 speed, no division
+        move    a,y1
+        move    #>$600000,a
         sub     x0,a
         move    a,x0
-        move    x:(r7+$29),y1
-        mac     -x0,y1,a                        ; (1 - b)(direct - echo)
-        move    x:(r6+$8),x0
-        add     x0,a
-        asr     #$2,a,a
-        move    a,x:(r7+$3f)
-        move    x:(r7+$3e),a
-        move    x:(r6+$9),x0
-        sub     x0,a
+        mpy     x0,y1,a
+        asl     #$3,a,a
+        move    a,y1                            ; limits at 1
+        move    x:(r6+$1c),a
+        sub     x1,a
         move    a,x0
+        move    x:(r6+$1c),a
+        mac     -x0,y1,a
+; the delay write: 12 bits, rounded; every second sample the pair becomes one word
+        add     #>$000800,a
+        move    a,x0                            ; limits
+        tfr     x0,a
+        and     #>$fff000,a
+        move    a1,x0
+        move    x:(r6+$18),x1
+        btst    #0,x1
+        bcs     eh_dwo
+        move    x0,x:(r6+$19)
+        bra     eh_dwk
+eh_dwo:
+        tfr     x0,a
+        lsr     #$c,a
+        move    a1,x0
+        move    x:(r6+$19),a
+        or      x0,a
+        move    a1,x0
+        tfr     x1,a
+        asr     a                               ; its word
+        tst     a
+        move    a1,x1
+        move    x:(r7+$4),y0
+        tfr     y0,a
+        add     x1,a
+        move    a,r4
+        tfr     x0,a
+        move    a,y:(r4)+
+        tfr     x1,b
+        tst     b
+        bne     eh_dwk
+        move    #>$001a4f,n4
+        tfr     y0,a
+        move    a,r4
+        lua     (r4+n4),r4
+        tfr     x0,a
+        move    a,y:(r4)+                       ; the mirror of the first word
+eh_dwk:
+        move    x:(r6+$18),a
+        add     #>$000001,a
+        cmp     #>$00349e,a
+        blt     eh_dwj
+        clr     a
+eh_dwj:
+        move    a,x:(r6+$18)
+eh_dnw:
         move    x:(r7+$29),y1
-        mac     -x0,y1,a                        ; (1 - b)(direct - echo)
-        move    x:(r6+$9),x0
+        move    x:(r6+$14),x0
+        mpy     x0,y1,a
+        move    a,x:(r6+$14)
+; both echoes add up to what ducks the hall: they fall at different times
+        move    x:(r6+$15),x0
         add     x0,a
-        asr     #$2,a,a
-        move    a,x:(r6+$0)
-        move    x:(r6+$0),a
-        move    x:(r6+$5),x0
+        abs     a
+        asr     #$3,a,a
+        move    x:(r7+$6),x0
+        add     x0,a
+        move    a,x:(r7+$6)
+        move    #>$00239e,m4
+        move    x:(r6+$10),a
+        move    x:(r6+$11),x0
         add     x0,a
         move    a,x1
-        move    x:(r7+$1f),x0
+        move    x:(r7+$22),x0
         move    #>$0000b0,y1
         mpy     x0,y1,b
-        add     #>$ffe36f,b
+        add     #>$fff832,b
         move    b1,n5                           ; read apb
         clr     a
         move    b0,a1                           ; the fraction, into a clean accumulator
@@ -803,19 +1185,19 @@ eh_armb:
         add     y1,b                            ; s0 + psi (s1 - s0)
         tfr     x1,a
         move    b,x0
-        move    #>$59999a,y1
+        move    x:(r7+$3d),y1
         mac     -x0,y1,a
-        move    #>$ffe4ea,n5
+        move    #>$fff9ad,n5
         move    a,y:(r5+n5)
         move    a,x0
         move    b,a
         mac     x0,y1,a
-        move    #>$ffd222,n5
+        move    #>$ffe94c,n5
         move    a,y:(r5+n5)
-        move    x:(r7+$25),x0
-        move    #>$fff765,y1
+        move    x:(r7+$31),x0
+        move    #>$fff8a4,y1
         mpy     x0,y1,a
-        add     #>$ffd222,a
+        add     #>$ffe94c,a
         move    a1,n5                           ; read d3
         clr     b
         move    a0,b1                           ; the fraction, into a clean accumulator
@@ -825,24 +1207,24 @@ eh_armb:
         mpy     y0,x0,a
         mac     -x0,y1,a
         add     y1,a                            ; s0 + psi (s1 - s0)
-        move    x:(r7+$31),b
+        move    x:(r6+$1),b
         sub     b,a
         move    a,x0
-        move    x:(r7+$28),y1
+        move    x:(r7+$34),y1
         mac     x0,y1,b
-        move    b,x:(r7+$31)
+        move    b,x:(r6+$1)
         move    b,x0
-        move    x:(r7+$27),y1
+        move    x:(r7+$33),y1
         mpy     x0,y1,a
         move    a,x1
         asr     a
         add     x1,a
-        move    #>$ffc984,n5
+        move    #>$ffe1ed,n5
         move    a,y:(r5+n5)
-        move    x:(r7+$25),x0
-        move    #>$fff987,y1
+        move    x:(r7+$31),x0
+        move    #>$fffa77,y1
         mpy     x0,y1,a
-        add     #>$ffc984,a
+        add     #>$ffe1ed,a
         move    a1,n5                           ; read d4
         clr     b
         move    a0,b1                           ; the fraction, into a clean accumulator
@@ -853,160 +1235,171 @@ eh_armb:
         mac     -x0,y1,a
         add     y1,a                            ; s0 + psi (s1 - s0)
         move    a,x0
-        move    x:(r7+$27),y1
+        move    x:(r7+$33),y1
         mpy     x0,y1,a
         move    a,x1
         asr     a
         add     x1,a
-        move    a,x:(r6+$6)
+        move    a,x:(r6+$12)
 ; wet: seven taps per side across the whole tank, crossfaded with the echoes
         clr     a
-        move    #>$ffd1b3,n5
+        move    #>$ffe8ea,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         add     b,a
-        move    #>$ffcd4a,n5
+        move    #>$ffe68b,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
+        move    #>$fff4a2,n5
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
+        move    #>$fff73a,n5
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
+        move    #>$ffee3b,n5
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
+        move    a,x0
+        move    x:(r7+$3f),y1
+        mpy     x0,y1,a                         ; the taps DIFF thins out
+        move    #>$ffe505,n5
+        move    y:(r5+n5),b                     ; the two taps that always stay
         add     b,a
-        move    #>$ffcf04,n5
-        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
-        sub     b,a
-        move    #>$ffc644,n5
-        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        move    #>$ffdf0e,n5
+        move    y:(r5+n5),b                     ; the two taps that always stay
         add     b,a
-        move    #>$ffdf7e,n5
-        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
-        sub     b,a
-        move    #>$ffe26e,n5
-        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
-        sub     b,a
-        move    #>$ffd7f5,n5
-        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
-        sub     b,a
         move    a,x0
         mpyi    #>$400000,x0,a
         asl     a
         move    a,x0
-        move    x:(r7+$2f),y1
-        mpy     x0,y1,a                         ; the hall, at its share of BLND
-        move    x:(r6+$8),x0
-        move    x:(r7+$2e),y1
+        move    x:(r7+$7),y1
+        mpy     x0,y1,a                         ; the hall, at its share of BLND, ducked
+        move    x:(r6+$14),x0
+        move    x:(r7+$3a),y1
         mac     x0,y1,a                         ; the echoes, at theirs
         asl     a
-        move    a,x:(r6+$a)
-        move    x:(r6+$1),b
-        move    x:(r6+$2),b0
-        sub     b,a
-        move    a,x:(r6+$a)
-        move    a,x0
-        maci    #>$003127,x0,b                  ; about 5 Hz
-        move    b0,x:(r6+$2)
-        move    b,x:(r6+$1)
+        move    a,x:(r6+$16)
         clr     a
-        move    #>$ffe229,n5
+        move    #>$fff6fd,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
         add     b,a
-        move    #>$ffdcd4,n5
+        move    #>$fff5bb,n5
         move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
+        move    #>$ffe643,n5
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
+        move    #>$ffe8d0,n5
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
+        move    #>$ffe1c1,n5
+        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        sub     b,a
+        move    a,x0
+        move    x:(r7+$3f),y1
+        mpy     x0,y1,a                         ; the taps DIFF thins out
+        move    #>$fff248,n5
+        move    y:(r5+n5),b                     ; the two taps that always stay
         add     b,a
-        move    #>$ffe0bc,n5
-        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
-        sub     b,a
-        move    #>$ffd557,n5
-        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
+        move    #>$ffebeb,n5
+        move    y:(r5+n5),b                     ; the two taps that always stay
         add     b,a
-        move    #>$ffceb2,n5
-        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
-        sub     b,a
-        move    #>$ffd196,n5
-        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
-        sub     b,a
-        move    #>$ffc952,n5
-        move    y:(r5+n5),b                     ; the form Mini Verb runs: no module or unit has run y:(r5+n5) into x0
-        sub     b,a
         move    a,x0
         mpyi    #>$400000,x0,a
         asl     a
         move    a,x0
-        move    x:(r7+$2f),y1
-        mpy     x0,y1,a                         ; the hall, at its share of BLND
-        move    x:(r6+$9),x0
-        move    x:(r7+$2e),y1
+        move    x:(r7+$7),y1
+        mpy     x0,y1,a                         ; the hall, at its share of BLND, ducked
+        move    x:(r6+$15),x0
+        move    x:(r7+$3a),y1
         mac     x0,y1,a                         ; the echoes, at theirs
         asl     a
-        move    a,x:(r6+$b)
-        move    x:(r6+$3),b
-        move    x:(r6+$4),b0
-        sub     b,a
-        move    a,x:(r6+$b)
-        move    a,x0
-        maci    #>$003127,x0,b                  ; about 5 Hz
-        move    b0,x:(r6+$4)
-        move    b,x:(r6+$3)
-        move    x:(r6+$a),a
-        move    x:(r6+$b),x0
+        move    a,x:(r6+$17)
+        move    x:(r6+$16),a
+        move    x:(r6+$17),x0
         sub     x0,a
         asr     a
         move    a,x0
-        move    x:(r7+$2a),y1
+        move    x:(r7+$36),y1
         mpy     x0,y1,b                         ; side
-        move    x:(r6+$a),a
-        move    x:(r6+$b),x0
+        move    x:(r6+$16),a
+        move    x:(r6+$17),x0
         add     x0,a
         asr     a
         move    a,x1                            ; mid
         add     b,a
-        move    a,x:(r6+$a)
+        move    a,x:(r6+$16)
         tfr     x1,a
         sub     b,a
-        move    a,x:(r6+$b)
+        move    a,x:(r6+$17)
 ; interpolator path 0: the next even frame's output
-        move    x:(r6+$a),a
+        move    x:(r6+$16),a
         move    a,x1
-        move    x:(r6+$d),x0
+        move    x:(r6+$24),x0
         sub     x0,a
         move    a,x0
         move    #>$1e44af,y1
         mpy     x0,y1,a
-        move    x:(r6+$c),x0
+        move    x:(r6+$23),x0
         add     x0,a
-        move    a,x:(r6+$d)
-        move    x1,x:(r6+$c)
-        move    a,x:(r6+$14)
-        move    x:(r6+$b),a
+        move    a,x:(r6+$24)
+        move    x1,x:(r6+$23)
+        move    a,x:(r6+$2b)
+        move    x:(r6+$17),a
         move    a,x1
-        move    x:(r6+$11),x0
+        move    x:(r6+$28),x0
         sub     x0,a
         move    a,x0
         move    #>$1e44af,y1
         mpy     x0,y1,a
-        move    x:(r6+$10),x0
+        move    x:(r6+$27),x0
         add     x0,a
-        move    a,x:(r6+$11)
-        move    x1,x:(r6+$10)
-        move    a,x:(r6+$15)
+        move    a,x:(r6+$28)
+        move    x1,x:(r6+$27)
+        move    a,x:(r6+$2c)
+; hall inputs: each channel crossfaded into its echo by BLND, then a quarter level
+        move    x:(r6+$9),a
+        move    x:(r6+$14),x0
+        sub     x0,a
+        move    a,x0
+        move    x:(r7+$35),y1
+        mac     -x0,y1,a                        ; (1 - b)(direct - echo)
+        move    x:(r6+$14),x0
+        add     x0,a
+        asr     #$2,a,a
+        move    a,x:(r6+$f)
+        move    x:(r6+$e),a
+        move    x:(r6+$15),x0
+        sub     x0,a
+        move    a,x0
+        move    x:(r7+$35),y1
+        mac     -x0,y1,a                        ; (1 - b)(direct - echo)
+        move    x:(r6+$15),x0
+        add     x0,a
+        asr     #$2,a,a
+        move    a,x:(r6+$10)
         move    (r5)+                           ; the ring head moves one tick
         clr     a
-        move    a,x:(r7+$4)
-        move    x:(r6+$16),x1
-        move    x:(r6+$17),y0
+        move    a,x:(r6+$1d)
+        move    x:(r6+$2d),x1
+        move    x:(r6+$2e),y0
 ; MODEFORK_END
 eh_join:
 ; out = dry (1 + dgm1) + wet wg
-        move    y0,x:(r6+$7)                    ; the right wet: the mix needs y0 free
+        move    y0,x:(r6+$13)                   ; the right wet: the mix needs y0 free
         move    x:(r0),x0
         tfr     x0,a
-        move    x:(r7+$16),y1
+        move    x:(r7+$1a),y1
         mac     x0,y1,a
         move    x1,x0
-        move    x:(r7+$15),y1
+        move    x:(r7+$19),y1
         mac     x0,y1,a
         move    a,x:(r0)+
         move    x:(r0),x0
         tfr     x0,a
-        move    x:(r7+$16),y1
+        move    x:(r7+$1a),y1
         mac     x0,y1,a
-        move    x:(r6+$7),x0
-        move    x:(r7+$15),y1
+        move    x:(r6+$13),x0
+        move    x:(r7+$19),y1
         mac     x0,y1,a
         move    a,x:(r0)+
 eh_end:
