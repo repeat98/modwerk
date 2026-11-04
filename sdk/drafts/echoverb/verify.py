@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""ECHO HALL's render gates, through the native builder and dsp_host. Not hardware.
+"""ECHOVERB's render gates, through the native builder and dsp_host. Not hardware.
 
-    python3 modules/echohall/verify.py                  # from sdk/octabam; make check runs it as this module's gate
-    python3 modules/echohall/verify.py wav <dir>        # also writes the listening renders
+    python3 modules/echoverb/verify.py                  # from sdk/octabam; make check runs it as this module's gate
+    python3 modules/echoverb/verify.py wav <dir>        # also writes the listening renders
 
 Needs your own OS 1.40C extraction at out/raw/section_3_MAIN_OS.bin and the patched DSP56300 tools
 (vendor/dsp56300). It builds a private image in a temporary folder, with the module in the space of
@@ -12,7 +12,7 @@ The harness's shape (the private image, Host, the zipper census) follows E-Verb'
 @user1303836), copied because a module's gate never imports another module.
 
 Gates:
-  source     echohall.asm is generate.py's output; init leaves r1/n1/m1 alone; cycle_count.py prices the
+  source     echoverb.asm is generate.py's output; init leaves r1/n1/m1 alone; cycle_count.py prices the
              loop, and four instances fit a core's usable cycles
   dry        MIX 0 is the input sample for sample, static and with every other knob moving and trig splits
   echo       an impulse at BLND 127, FDBK 0: the first repeats land where TIME says, left and right
@@ -51,7 +51,7 @@ STOCK = ROOT / 'out/raw/section_3_MAIN_OS.bin'
 HOST = ROOT / 'vendor/dsp56300/build/source/dsp_host/dsp_host'
 for need, how in ((STOCK, 'your own OS 1.40C MAIN OS'), (HOST, 'the patched DSP56300 tools')):
     if not need.is_file():
-        sys.exit(f'[FAIL] echohall: missing {need} ({how})')
+        sys.exit(f'[FAIL] echoverb: missing {need} ({how})')
 sys.path[:0] = [str(ROOT / 'tools/build'), str(ROOT / 'tools/harness'), str(ROOT / 'tools/verify'), str(ROOT / 'tools')]
 os.environ.update(XBUS='1', SPEC='1', DEV='0', NOROUNDTRIP='0', OCTABAM_STATIC_STOCK='1', OCTABAM_NO_CACHE='1')
 os.environ.setdefault('BUILD', '79')
@@ -62,7 +62,7 @@ from remix.schema import Remix  # noqa: E402
 
 dsp_modmap.IMG = STOCK
 KNOWN = registry.modules()
-MOD = KNOWN['ECHOHALL']
+MOD = KNOWN['ECHOVERB']
 NAMES = [p.name.decode() if p.name else '' for p in MOD.params]
 DONORS = ('SPRING REV', 'DARK REV')
 FR = 16
@@ -75,8 +75,8 @@ def remix_for(donors):
     ids = {m.menu.fx2_id: m.key for m in KNOWN.values() if m.is_stock and m.menu is not None}
     fx1 = [ids[i] for i in stock.fx1_order() if i]
     fx2 = [ids[i] for i in stock._chooser_order(stock.FX2_CHOOSER) if i]
-    return registry.with_platform(Remix(name='echohall-verify', doc='Private gate image; never flashed.',
-                                        modules=tuple(k for k in fx2 if k not in donors) + ('ECHOHALL',),
+    return registry.with_platform(Remix(name='echoverb-verify', doc='Private gate image; never flashed.',
+                                        modules=tuple(k for k in fx2 if k not in donors) + ('ECHOVERB',),
                                         fx1=tuple(fx1), fallback='NONE'), KNOWN)
 
 
@@ -95,14 +95,14 @@ def build_image(work, donors=DONORS):
         sys.modules.pop('build_bus', None)
         build = importlib.import_module('build_bus')
         build.IMG = STOCK
-        build.OUT = work / 'echohall.bin'
+        build.OUT = work / 'echoverb.bin'
         with contextlib.redirect_stdout(log):
             build.main()
     finally:
         if 'build' in locals() and build._SCRATCH is not None:
             shutil.rmtree(build._SCRATCH, ignore_errors=True)
         os.chdir(cwd)
-    return work / 'echohall.bin', log.getvalue()
+    return work / 'echoverb.bin', log.getvalue()
 
 
 class Gates:
@@ -200,15 +200,15 @@ def rms_db(x, a, b):
 
 def gate_source(g):
     r = subprocess.run([sys.executable, str(FOLDER / 'generate.py'), '--check'], capture_output=True, text=True)
-    g.check("source: echohall.asm is generate.py's output", r.returncode == 0, (r.stdout + r.stderr).strip())
+    g.check("source: echoverb.asm is generate.py's output", r.returncode == 0, (r.stdout + r.stderr).strip())
     import verify_initregs
-    block = verify_initregs.init_block((FOLDER / 'echohall.asm').read_text())
+    block = verify_initregs.init_block((FOLDER / 'echoverb.asm').read_text())
     g.check('source: init leaves r1/n1/m1 alone', bool(block) and not verify_initregs.WRITE.search(block))
-    remix = Remix(name='echohall-verify', doc='cycle count', modules=('ECHOHALL',), fallback='NONE')
+    remix = Remix(name='echoverb-verify', doc='cycle count', modules=('ECHOVERB',), fallback='NONE')
     registry.remix = lambda _: remix
     import cycle_count
-    row = cycle_count.measure('echohall')
-    same = cycle_count.verify('echohall', row)
+    row = cycle_count.measure('echoverb')
+    same = cycle_count.verify('echoverb', row)
     per = row['cycles']
     g.check('source: static cycles', same and 4 * per <= cycle_count.USABLE,
             f'{per} cycles/sample per instance (dearer arm), 4 per core = {4 * per} of {cycle_count.USABLE}; marker no-op {same}')
@@ -535,9 +535,9 @@ def render_wavs(host, work, out):
 def main():
     import send_probe
     g = Gates()
-    print('== echohall: render gates (dsp_host, private image; not hardware)')
+    print('== echoverb: render gates (dsp_host, private image; not hardware)')
     gate_source(g)
-    with tempfile.TemporaryDirectory(prefix='echohall-verify.') as tmp:
+    with tempfile.TemporaryDirectory(prefix='echoverb-verify.') as tmp:
         work = pathlib.Path(tmp)
         try:
             image, log = build_image(work)
@@ -545,7 +545,7 @@ def main():
             g.check('placement: the image builds', False, str(error))
             return 1
         for line in log.splitlines():
-            if 'ECHOHALL' in line:
+            if 'ECHOVERB' in line:
                 print('   ', line.strip()[:150])
         mems = {c: send_probe.dump_mem(image, work / f'mem_{t}.mem', t) for c, t in ((0, 'A'), (1, 'B'))}
         host = Host(mems, work)
@@ -555,7 +555,7 @@ def main():
         for gate in (gate_dry, gate_echo, gate_hall, gate_feedback, gate_blnd, gate_drift, gate_idle, gate_isolation, gate_garbage,
                      gate_zipper, gate_splits, gate_window):
             gate(g, host, work)
-    print(f"== echohall: {'all gates pass' if not g.failed else str(len(g.failed)) + ' failed: ' + ', '.join(g.failed)}")
+    print(f"== echoverb: {'all gates pass' if not g.failed else str(len(g.failed)) + ' failed: ' + ', '.join(g.failed)}")
     return 1 if g.failed else 0
 
 

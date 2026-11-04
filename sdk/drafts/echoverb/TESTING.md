@@ -1,4 +1,4 @@
-# Echohall testing
+# Echoverb testing
 
 ## Commands and exact revision
 
