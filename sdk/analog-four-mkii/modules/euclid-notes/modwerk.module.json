@@ -19,7 +19,7 @@
     "label": "EUCLID NOTES",
     "family": "Euclidean note generator",
     "summary": "Manual scale-constrained Euclidean pattern generation on an empty, stopped synth track.",
-    "overview": "Minimal native package compiles; integrated emulator and hardware qualification pending.",
+    "overview": "Minimal manual generator with native emulator verification. Hardware qualification and published browser packaging remain pending.",
     "highlights": [
       "Euclidean hits on the existing stock track length.",
       "Scale and independent octave bounds.",
@@ -119,7 +119,7 @@
     "requires": [],
     "conflicts": [],
     "limitations": [
-      "Development build; integrated emulator and hardware qualification pending.",
+      "Integrated emulator generation, stock clear, pattern/project reload and cold recovery tested; hardware qualification pending.",
       "Requires stopped transport and an empty synth track.",
       "Generator settings are session-only; save generated notes through stock pattern saving."
     ]
@@ -155,7 +155,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Portable engine and UI pass host sanitizer tests and ColdFire object compilation. Native integration and hardware qualification are not done."
+    "summary": "Host tests and integrated emulator generation, stock clear/regeneration, pattern quick-save/reload, project save/load and cold-state recovery passed. Hardware testing pending."
   },
   "license": {
     "spdx": "GPL-3.0-or-later",

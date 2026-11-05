@@ -1,6 +1,6 @@
 # A4 OS 1.56 integration record
 
-Status on 4 November 2026: **portable implementation tested; first native UI-task bridge tested in the emulator**. This is not an installable module. `main.c` still refuses a complete module build until loop timing and persistence are verified.
+Current status: **minimal manual generator compiled, emulator-tested and undergoing user-reported hardware qualification**. The installed test is EU01, module 0.1.0-experimental. main.c now binds native pages and generates through stock UI-task setters. Automatic looping and compact preference persistence were removed from the delivered scope. Historical research below describes the earlier draft; TESTING.md records the current exact-build results.
 
 ## Native bridge progress
 

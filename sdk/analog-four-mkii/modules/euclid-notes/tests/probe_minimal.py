@@ -46,7 +46,7 @@ def main():
     shutil.copyfile(MODULE/'src/main.c', package/'native_ui.c')
     tables = [('core_pages', 'en_euclid_page'), ('core_pages', 'en_vary_page'),
               ('core_view_pages', 'en_euclid_view'), ('core_view_pages', 'en_vary_view')]
-    declaration = {'id': 'euclid-ui-probe', 'version': '0.1', 'title': 'Euclid UI probe',
+    declaration = {'id': 'euclid-notes', 'version': '0.1.0-experimental', 'title': 'Euclid UI probe',
                    'category': 'Tests', 'license': 'GPL-3.0-or-later',
                    'device': 'analog-four-mk2', 'os': '1.56',
                    'sources': sources+['native_ui.c'],
@@ -74,7 +74,7 @@ def main():
     image = a.out/'ui-only.syx'
     link_log = run([sys.executable, '-m', 'elekloader.patch', '--stock', a.stock,
                    '--mod', core/'out/core-0.2.elemod', '--mod',
-                   package/'out/euclid-ui-probe-0.1.elemod', '--out', image,
+                   package/'out/euclid-notes-0.1.0-experimental.elemod', '--out', image,
                    '--version', 'EU01'], 'link-ui')
     # analog-emu recognizes the exact stock A4 hash, but not modified A4 images.
     # Keep its verified stock profile and replace the linked main image in RAM

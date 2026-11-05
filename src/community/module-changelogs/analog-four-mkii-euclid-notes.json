@@ -3,9 +3,10 @@
     "version": "0.1.0-experimental",
     "date": "2026-11-04",
     "changes": [
-      "Development draft of Euclidean notes with scale and octave limits; not yet installable on the A4.",
-      "Independent pitch and velocity HOLD/AUTO modes, manual rerolls and change percentages.",
-      "Two-page control layout with fixed or bounded random velocity."
+      "Development build: manually generate Euclidean notes on an empty, stopped synth track.",
+      "Choose hits, rotation, scale and lower/upper octave bounds using the stock track length.",
+      "Use fixed velocity or random velocities within adjustable bounds.",
+      "Save generated notes through normal A4 pattern/project workflows; hardware qualification pending."
     ]
   }
 ]

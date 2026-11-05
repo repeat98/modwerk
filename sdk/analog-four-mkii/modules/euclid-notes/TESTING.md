@@ -129,3 +129,43 @@ Host sanitizer, scale/rhythm, snapshot/codec and reduced-interface checks passed
 Stock Clear Track (grid recording, FUNC+PLAY) leaves default accent flags on cleared steps. The empty-track guard was corrected to reject note/lock trig bits rather than any flag byte. The integrated regression now includes stock clear and regeneration. That new exact build's test result must be recorded separately before hardware testing.
 
 The corrected empty-track guard passed the expanded integrated suite, including stock clear/regeneration, on the image recorded in evidence/minimal-expanded.json. Stock-regenerated confirmation screenshot was visually reviewed. No hardware installation has occurred.
+
+## Emulator cold boot persistence
+
+The exact corrected minimal image in evidence/power-cycle.json was powered off through the emulator power-fail input. The OS handler finished after 13M instructions, wrote 4,032 sectors and produced valid state slot 0x7a000. A fresh machine attached that saved private card, loaded the same linked main image before instruction zero, and cold-booted for 3.5G instructions. All six raw tracks matched the generated pre-shutdown state byte-for-byte (zero changed bytes). Initial parameter placeholders were observed after cold boot; pressing OSC1 and running another 2G instructions displayed normal oscillator controls, visually reviewed. This establishes emulator working-state recovery; explicit project-file save/load and real hardware power-cycle behavior remain distinct, untested paths. No firmware, card or snapshots are committed.
+
+## Explicit project save/load
+
+`tests/probe_project.py` passed on the corrected integrated build: GLOBAL > PROJECT > SAVE PROJECT AS saved to empty private emulator slot 003. After deliberately changing a generated pitch, LOAD PROJECT of that slot restored all six raw tracks byte-for-byte. This is project-file save/load evidence, distinct from quick-save and power-fail recovery. No personal project or hardware storage was accessed. The input generated snapshot and linked image are the same corrected build used by the expanded suite.
+
+## Stock UI compatibility
+
+The corrected minimal build passed tests/probe_compatibility.py. FX and CV NOTE cycling plus encoder turns preserved all four synth tracks. GLOBAL-menu encoder turns preserved all six tracks. A held-trig encoder event on the custom generator page preserved pattern data; cycling back to native NOTE allowed ordinary held-trig pitch editing, changing only the first pitch byte. FX, CV, GLOBAL and native held-trig screens were visually reviewed. These are emulator results, not hardware qualification.
+
+The full integrated minimal suite passed again under the real package id euclid-notes and version 0.1.0-experimental. The exact linked image and source hashes are recorded in evidence/minimal-final-package.json. The source is unchanged from the earlier stock save/reload, project and compatibility checks; package identity differs. No hardware installation has occurred.
+
+## Initial developer hardware report
+
+The developer approved installation of EU01 / Euclid Notes 0.1.0-experimental, SHA-256 d01c04da4d07f998c4235f8e2b95308dd183d29d1e430888eb03494b97112e7e, reported transferring it to their Analog Four MKII (previously stock 1.56), then reported “It worked so far” after receiving usage instructions. This is an initial user report only: exact boot/page/generation/audio observations have not yet been separately confirmed. Full hardware qualification, persistence and recovery remain open. No testing-complete approval or push authorization is inferred.
+
+The developer then explicitly confirmed hearing four notes and matching trig positions 1/5/9/13 for a requested 16-step test with HITS 4, ROT 0, C major, octave bounds 0/0, fixed velocity 100 and V-RND off. This is user-reported hardware behavior on the approved EU01 build; individual pitch/velocity values were not independently read from the unit.
+
+The developer confirmed the second hardware test: 20 trigs across 64 steps with wider pitches and varying velocities after requesting C major, octave bounds −3/+2, V-RND on and bounds 80–120. Exact per-note scale membership, octave endpoints and velocity numbers remain unmeasured on hardware; this confirms the described visible/audible result, not exhaustive field validation.
+
+The developer confirmed hardware protection/reload checks: generating again on the occupied stopped track showed TRACK USED without changing notes; after YES+PTN save and stock clear, attempting generation during playback showed STOP FIRST without adding notes; stopping and NO+PTN restored the saved 20-note pattern. These are user-reported results on EU01. Project reload after restart, other-track isolation and stock recovery/removal are not yet hardware-confirmed.
+
+The developer confirmed hardware project/restart persistence: saved the disposable test project through SAVE PROJECT AS, powered off/on, recovered the 20-note pattern with correct playback, and could still reach EUCLID through NOTE. Generator settings are session-only and their restoration was not requested. This is user-reported hardware evidence; no direct device dump or capture was obtained.
+
+The developer confirmed hardware track isolation: retained the first synth track's 20-note pattern, generated a separate four-note/16-step pattern on another empty synth track, then returned and found the first pattern unchanged. This is a user-reported two-track isolation result, not exhaustive verification of every track pair.
+
+### Correction: hardware track-isolation report is unresolved
+
+The developer corrected the prior confirmation: the original pattern was on T4, the second generation on T3. Returning to T4 showed missing note-trig indicators and default EUCLID settings, although the pattern continued playing. The earlier two-track isolation pass is superseded and must not be used as qualification. It is not yet established whether native trig data changed or the custom page/stock LED presentation is misleading. Generator settings resetting after a power cycle is expected, but the time of the reported reset relative to restart is not yet known. Do not push/release or mark hardware qualification complete until reproduced and resolved.
+
+## Track-switch defect investigation — 5 November 2026
+
+The developer clarified that trigs also do not appear on stock NOTE/grid pages and there was no intervening power cycle during the reported switch. A sequential emulator reproduction started from a generated T4, selected/generated on T3, and returned to T4: zero T4 raw-track bytes changed at either stage, and the original eleven trigs remained at steps 4/10/16/22/28/34/39/45/51/57/63. T4 random-velocity and octave-related session state remained visible on return. This does not resolve the hardware report. A current test-project SysEx dump is needed to distinguish persisted track data from presentation or edit/playback-context mismatch. No release or hardware pass is inferred.
+
+### Hardware report withdrawn by developer
+
+The developer subsequently clarified: “Nevermind. I was looking at the wrong track. Move on”. The apparent missing-trig/settings-loss defect is withdrawn as a track-identification mistake, not a firmware defect. The earlier unresolved designation is closed by that clarification; no code fix was made or claimed. Previously confirmed generation, protection, pattern/project persistence and two-track isolation observations remain user-reported hardware evidence. Stock FX/CV/menu compatibility is emulator-confirmed; no exhaustive hardware compatibility or removal/recovery test is claimed.
