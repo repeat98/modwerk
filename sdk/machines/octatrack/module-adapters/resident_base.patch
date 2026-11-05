@@ -136,7 +136,7 @@
 @@ -1437,7 +1550,7 @@
      }
      if ((dl_phase || dl_c1_phase) && EDMA_ES >> 31 && !(EDMA_ES >> 8 & 0xfu)) recover(2); /* eDMA refused our transfer: at once */
-     else if (modwerk_dsp_stalled(dl_frames, dl_phase || !dl_job_status(0) || !dl_job_status(1))) recover(1);
+     else switch (modwerk_dsp_stalled(dl_frames, dl_phase || !dl_job_status(0) || !dl_job_status(1))) { case 1: recover(1); break; case 2: modwerk_dsp_stall_record(3); break; case 3: recover(0); }
 -    int following = rebind_tick();
 +    int following = !hook_busy && rebind_tick();
      static char text[24];

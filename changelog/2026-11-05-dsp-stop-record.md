@@ -1,0 +1,1 @@
+Octatrack base (beta): when the DSPs stop while nothing is being sent over USB, for example during play with the site closed, the unit now writes its stall record within 3 seconds (reason 3), so diagnostics show when the stop happened instead of when the site next connected. The unit still needs a power cycle after such a stop. Checked in code tests only, not yet on a unit.

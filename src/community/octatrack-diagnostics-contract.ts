@@ -26,7 +26,7 @@ export const DEVICE_INCIDENTS = ['start', 'hot', 'freeze', 'crash', 'stall', 'se
 export interface DeviceLoad { seq: number; boot: number; minute: number; cpu: [number, number]; dsp1to4: [number, number]; dsp5to8: [number, number]; samples: number; playing: number; frameGap?: number; tickGap?: number }
 /** crash.c's record: the last error exception, with the eight longs at its PC read cached and uncached (log version 2). */
 export interface DeviceCrash { count: number; vector: number; pc: number; sr: number; sp: number; d: number[]; a: number[]; stack: number[]; code: number[]; memory: number[] }
-/** dsp.c's record of the last DSP stall: why (1 frames stopped, 2 eDMA refused, 0 a test), the tick, the loader's report words. */
+/** dsp.c's record of the last DSP stall: why (1 frames stopped, 2 eDMA refused, 3 frames stopped with nothing in flight, 0 a test), the tick, the loader's report words. */
 export interface DeviceStall { count: number; reason: number; ticks: number; report: number[] }
 export interface DeviceIncident {
   seq: number; boot: number; second: number; kind: typeof DEVICE_INCIDENTS[number]; a: number

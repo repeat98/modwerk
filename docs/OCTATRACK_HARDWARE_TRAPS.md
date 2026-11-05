@@ -316,9 +316,10 @@ Now only the writes are masked, a word at a time, and the checks run under the l
 measure, read `modwerk_masked_max` with `mem` on a development base (the outermost masked span since boot, in
 132 MHz counts); recording `__builtin_return_address(0)` in `modwerk_machine_unmask` beside it names the caller.
 
-**The DSP watchdog only sees stopped frames while a loader job waits.** `modwerk_dsp_stalled` counts only while a
-transfer or a job (a meter PEEK, a pick) is in flight, so the record is taken at the next such job, not when the
-frames stopped.
+**The DSP watchdog recovers only while a loader job waits.** `modwerk_dsp_stalled` recovers (DSP STOPPED, the loader
+off) after frames stand still for half a second with a transfer or a job (a meter PEEK, a pick) in flight. With nothing
+in flight it only records: frames still for 3 s write stall reason 3 when they stop, and a job after that recovers
+without overwriting it, so the record keeps the moment, not the next job's. Nothing on screen says so until a job comes.
 
 **A RAM boot does not rescue a stalled DSP; it hangs at the logo.** The soft reset parks both DSP cores first, and a
 hung core does not park. After a DSP stall only a power cycle helps.

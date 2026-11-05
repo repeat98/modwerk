@@ -327,7 +327,24 @@ int main(void)
     /* A base write under OS UPGRADE's quiesce stops the frames on purpose (flash.c): never a stall, its recovery stays out. */
     modwerk_flash_quiesced = 1;
     for (unsigned t = 0; t < 100; ++t) CHECK(!modwerk_dsp_stalled(42900u, 1));
+    for (unsigned t = 0; t < 400; ++t) CHECK(!modwerk_dsp_stalled(42900u, 0));       /* nor with nothing in flight */
     modwerk_flash_quiesced = 0;
+    /* Still 3 s with nothing in flight: recorded once when it stops (2), and a job after it recovers without a new record (3). */
+    CHECK(!modwerk_dsp_stalled(43000u, 0));
+    for (unsigned t = 1; t < 180; ++t) CHECK(!modwerk_dsp_stalled(43000u, 0));
+    CHECK(modwerk_dsp_stalled(43000u, 0) == 2);                                       /* the 180th still tick */
+    for (unsigned t = 0; t < 400; ++t) CHECK(!modwerk_dsp_stalled(43000u, 0));       /* once */
+    for (unsigned t = 1; t < 30; ++t) CHECK(!modwerk_dsp_stalled(43000u, 1));
+    CHECK(modwerk_dsp_stalled(43000u, 1) == 3);
+    /* A hang recorded first keeps its record: no idle one after it. Frames moving re-arm; 0 frames (not started) never. */
+    CHECK(!modwerk_dsp_stalled(43001u, 1));
+    for (unsigned t = 1; t < 30; ++t) CHECK(!modwerk_dsp_stalled(43001u, 1));
+    CHECK(modwerk_dsp_stalled(43001u, 1) == 1);
+    for (unsigned t = 0; t < 400; ++t) CHECK(!modwerk_dsp_stalled(43001u, 0));
+    for (unsigned t = 0; t < 400; ++t) CHECK(!modwerk_dsp_stalled(0u, 0));
+    CHECK(!modwerk_dsp_stalled(43002u, 0));
+    for (unsigned t = 1; t < 180; ++t) CHECK(!modwerk_dsp_stalled(43002u, 0));
+    CHECK(modwerk_dsp_stalled(43002u, 0) == 2);
     /* The project's map (fxmap.c): '#MODWERK_FX=' lines in, only module handles, a failed load changes nothing. */
     for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) release(k);
     for (unsigned i = 0; i < 16u; ++i) modwerk_test_live_fx[i] = 0;

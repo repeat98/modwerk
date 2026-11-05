@@ -691,15 +691,15 @@ unsigned modwerk_dsp_flags(unsigned core)
 }
 #endif
 
-/* Frames stop only when a DSP stops, so the sys task watches them, outside the
- * frame path: frames still for half a second while the loader has a transfer
- * in flight is a hang (counted, and the loader shut off until a reboot). */
+/* Frames stop only when a DSP stops, so the sys task watches them, outside the frame path. Still for half a second while the loader has a transfer in flight
+ * is a hang (1: recorded, the loader shut off until a reboot); still 3 s with nothing in flight is recorded at once (2: reason 3), and a job after it recovers, keeping that record (3). */
 #define STALL_TICKS 30u
-static uint32_t seen_frames, still;
+static uint32_t seen_frames, still, quiet, told; /* told: this stop's record, 1 a hang's, 2 one with nothing in flight */
 int modwerk_dsp_stalled(uint32_t frames, int busy)
-{   /* not under a base write's OS UPGRADE quiesce, which stops the frames on purpose (flash.c) */
-    extern volatile uint32_t modwerk_flash_quiesced; if (frames != seen_frames || !busy || modwerk_flash_quiesced) { seen_frames = frames; still = 0; return 0; }
-    return ++still == STALL_TICKS;
+{   /* not under a base write's OS UPGRADE quiesce, which stops the frames on purpose (flash.c); 0 frames: not started yet */
+    extern volatile uint32_t modwerk_flash_quiesced; if (frames != seen_frames || modwerk_flash_quiesced) { seen_frames = frames; still = quiet = told = 0; return 0; }
+    if (!busy) return still = 0, !frames || told || ++quiet != 6u * STALL_TICKS ? 0 : (int)(told = 2);
+    return ++still != STALL_TICKS ? 0 : told == 2 ? 3 : (int)(told = 1);
 }
 volatile uint32_t modwerk_dsp_stalls, modwerk_dsp_drained; /* hangs seen; words taken back from the DSPs */
 volatile uint32_t modwerk_dsp_edma_errors, modwerk_dsp_edma_es; /* our transfers that eDMA refused; its last ES */
@@ -709,7 +709,7 @@ extern volatile uint32_t dl_c1_phase, dl_c1_sent; /* dsp_core1.s: core 1's packe
 int dl_job_status(unsigned core);
 void dl_abort(void);
 /* The last stall, in battery RAM after crash.c's record, so it survives the power cycle a stopped DSP needs: why
- * (1 frames stopped, 2 eDMA refused a transfer, 0 a test), the tick, the loader's report as it stood (dsp.c and
+ * (1 frames stopped, 2 eDMA refused a transfer, 3 frames stopped with nothing in flight, 0 a test), the tick, the loader's report as it stood (dsp.c and
  * status.c, report_words of them), each core's last packet header (magic, sequence, opcode, core, count or id,
  * offset or init, checksum, proc), what each track ran, and the host port's status: the selected core's ISR now
  * (RXDF bit 0 set: the core holds a word the ColdFire never took, so it waits at P:$97 for ever) and core 1's
@@ -737,7 +737,7 @@ void modwerk_dsp_stall_record(unsigned reason)
  * forget the transfer and let the next frame interrupt in, as stock state 7 does. */
 static void recover(unsigned reason)
 {
-    modwerk_dsp_stall_record(reason); /* before anything below changes the loader's state */
+    if (reason) modwerk_dsp_stall_record(reason); /* before anything below changes the loader's state; 0: this stop has its record */
     uint32_t sr = modwerk_machine_mask();
     if ((dl_phase || dl_c1_phase) && EDMA_ES >> 31) {
         /* eDMA refused our transfer, so the core's DMA still waits for the words its host command
@@ -1436,7 +1436,7 @@ void modwerk_dsp_tick(void)
         probing = -1;
     }
     if ((dl_phase || dl_c1_phase) && EDMA_ES >> 31 && !(EDMA_ES >> 8 & 0xfu)) recover(2); /* eDMA refused our transfer: at once */
-    else if (modwerk_dsp_stalled(dl_frames, dl_phase || !dl_job_status(0) || !dl_job_status(1))) recover(1);
+    else switch (modwerk_dsp_stalled(dl_frames, dl_phase || !dl_job_status(0) || !dl_job_status(1))) { case 1: recover(1); break; case 2: modwerk_dsp_stall_record(3); break; case 3: recover(0); }
     int following = rebind_tick();
     static char text[24];
     if (modwerk_dsp_missing_tick(following, *(volatile uint8_t *)0x80000000u, text)) { /* the current track */
