@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-four-mkii",
+  "moduleId": "euclid-notes",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.56",
+  "capturedAt": "2026-11-04T20:23:39.286370+00:00",
+  "imageSha256": "d01c04da4d07f998c4235f8e2b95308dd183d29d1e430888eb03494b97112e7e",
+  "build": "Pinned core-a4 0.2 plus euclid-notes 0.1.0-experimental, firmware EU01",
+  "emulator": {
+    "name": "analog-emu",
+    "repository": "https://github.com/Iced-Cream/analog-emu",
+    "binary": "dtboot",
+    "settings": "Revision 4177ad4; tests/probe_minimal.py; private snapshots"
+  },
+  "conditions": "Exact final package test suite. Emulator evidence only.",
+  "captures": [
+    {
+      "path": "media/final-euclid.png",
+      "frame": "euclid.png",
+      "plan": "tests/probe_minimal.py: euclid stage; original DTBOOT_END_PNG output",
+      "sha256": "73cbb14f5621e2a8df9e8b57603e256180ba17c03efd6301630ff71d503f4f07"
+    },
+    {
+      "path": "media/final-generated.png",
+      "frame": "generated.png",
+      "plan": "tests/probe_minimal.py: generated stage; original DTBOOT_END_PNG output",
+      "sha256": "e517118faef9094e4c1ce24f0a2a13affc648d6c5ebaa8ea770f96e7216141d8"
+    },
+    {
+      "path": "media/final-running-blocked.png",
+      "frame": "running-blocked.png",
+      "plan": "tests/probe_minimal.py: running-blocked stage; original DTBOOT_END_PNG output",
+      "sha256": "d02a20a86e48ef62b8a2591db6169455233e0599ef1ea853df58cb9a5f6a5963"
+    }
+  ]
+}

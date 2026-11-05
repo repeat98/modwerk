@@ -169,3 +169,9 @@ The developer clarified that trigs also do not appear on stock NOTE/grid pages a
 ### Hardware report withdrawn by developer
 
 The developer subsequently clarified: “Nevermind. I was looking at the wrong track. Move on”. The apparent missing-trig/settings-loss defect is withdrawn as a track-identification mistake, not a firmware defect. The earlier unresolved designation is closed by that clarification; no code fix was made or claimed. Previously confirmed generation, protection, pattern/project persistence and two-track isolation observations remain user-reported hardware evidence. Stock FX/CV/menu compatibility is emulator-confirmed; no exhaustive hardware compatibility or removal/recovery test is claimed.
+
+## Additional developer hardware compatibility confirmation — 5 November 2026
+
+The developer explicitly reported being able to edit individual generated notes using stock controls, and confirmed that the generator pages do not appear on FX or CV. These are user-reported hardware passes on the approved EU01 build. OSC1/GLOBAL operation and stock removal/recovery have not yet been separately hardware-confirmed. No new firmware was installed for these checks.
+
+The developer also explicitly confirmed that OSC1 and GLOBAL open and work normally on EU01. The planned functional hardware checks are therefore developer-reported passes: basic and wide-range generation, random velocity variation, protections, stock clear/pattern reload, saved project/restart, track isolation, native individual note editing, FX/CV exclusion and stock OSC1/GLOBAL access. The mistaken track-loss report was withdrawn. This does not establish measured timing/stack headroom, exhaustive compatibility, or hardware stock removal/recovery.

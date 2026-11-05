@@ -26,17 +26,24 @@
       "One Generate action with optional randomized velocity."
     ],
     "usage": [
-      "Develop and test the portable engine locally.",
-      "Review the EUCLID and VARY host-rendered interface; device integration is pending."
+      "Stop playback and select an empty synth track. Set its stock length.",
+      "Cycle NOTE to EUCLID. Choose HITS, ROT, ROOT, SCALE and octave bounds.",
+      "Cycle NOTE to GENERATE. Choose fixed or bounded random velocity.",
+      "Turn knob J clockwise once, then play. Clear the track before generating again.",
+      "Save the generated pattern/project through stock controls; generator settings are session-only."
     ]
   },
   "access": {
-    "location": "Planned: synth track NOTE page cycle; not yet registered on the unit.",
+    "location": "Synth track NOTE page cycle; EUCLID and GENERATE after both stock pages.",
     "steps": [
-      "Select synth track T1\u2013T4 (planned).",
-      "Cycle NOTE to EUCLID, then VARY (planned; adapter pending)."
+      "Select synth track T1\u2013T4 while stopped.",
+      "Cycle NOTE past the two stock pages to EUCLID, then GENERATE."
     ],
-    "screenshots": []
+    "screenshots": [
+      "media/final-euclid.png",
+      "media/final-generated.png",
+      "media/final-running-blocked.png"
+    ]
   },
   "controls": [
     {
@@ -155,7 +162,25 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host tests and integrated emulator generation, stock clear/regeneration, pattern quick-save/reload, project save/load and cold-state recovery passed. Hardware testing pending."
+    "summary": "Host tests and integrated emulator generation, stock clear/regeneration, pattern quick-save/reload, project save/load and cold-state recovery passed. Hardware testing pending.",
+    "documentation": {
+      "tutorial": {
+        "title": "Generate a test pattern",
+        "steps": [
+          "Stop playback and select an empty synth track. Set its stock length.",
+          "Cycle NOTE to EUCLID. Choose HITS, ROT, ROOT, SCALE and octave bounds.",
+          "Cycle NOTE to GENERATE. Choose fixed or bounded random velocity.",
+          "Turn knob J clockwise once, then play. Clear the track before generating again.",
+          "Save the generated pattern/project through stock controls; generator settings are session-only."
+        ]
+      },
+      "screenshots": [
+        "media/final-euclid.png",
+        "media/final-generated.png",
+        "media/final-running-blocked.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
   },
   "license": {
     "spdx": "GPL-3.0-or-later",
@@ -171,6 +196,54 @@
       "credit": "dylthom",
       "license": "GPL-3.0-or-later",
       "source": "Original signal diagram by dylthom with Codex; not a hardware screenshot."
+    },
+    {
+      "path": "media/final-euclid.png",
+      "kind": "screenshot",
+      "caption": "Rhythm, scale and octave controls.",
+      "alt": "Analog Four MKII Euclid Notes euclid screen",
+      "credit": "dylthom emulator documentation capture; Elektron interface",
+      "license": "LicenseRef-Elektron-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.56",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "d01c04da4d07f998c4235f8e2b95308dd183d29d1e430888eb03494b97112e7e",
+        "setup": "analog-emu dtboot revision 4177ad4; pinned core-a4 0.2 plus production Euclid Notes sources; stock profile with linked main image installed before instruction zero. Original 128x64 firmware-rendered output, unmodified."
+      }
+    },
+    {
+      "path": "media/final-generated.png",
+      "kind": "screenshot",
+      "caption": "Generation confirmed on an empty stopped track.",
+      "alt": "Analog Four MKII Euclid Notes generated screen",
+      "credit": "dylthom emulator documentation capture; Elektron interface",
+      "license": "LicenseRef-Elektron-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.56",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "d01c04da4d07f998c4235f8e2b95308dd183d29d1e430888eb03494b97112e7e",
+        "setup": "analog-emu dtboot revision 4177ad4; pinned core-a4 0.2 plus production Euclid Notes sources; stock profile with linked main image installed before instruction zero. Original 128x64 firmware-rendered output, unmodified."
+      }
+    },
+    {
+      "path": "media/final-running-blocked.png",
+      "kind": "screenshot",
+      "caption": "Generation refused while transport runs.",
+      "alt": "Analog Four MKII Euclid Notes running-blocked screen",
+      "credit": "dylthom emulator documentation capture; Elektron interface",
+      "license": "LicenseRef-Elektron-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.56",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "d01c04da4d07f998c4235f8e2b95308dd183d29d1e430888eb03494b97112e7e",
+        "setup": "analog-emu dtboot revision 4177ad4; pinned core-a4 0.2 plus production Euclid Notes sources; stock profile with linked main image installed before instruction zero. Original 128x64 firmware-rendered output, unmodified."
+      }
     }
   ]
 }

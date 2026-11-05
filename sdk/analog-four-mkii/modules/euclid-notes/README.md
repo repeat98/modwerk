@@ -1,15 +1,43 @@
-# Euclid Notes — minimal manual generator
+# Euclid Notes
 
-Development build for Analog Four MKII OS 1.56, by dylthom. Native package compilation passes. Integrated emulator generation, clear/regeneration, save/reload and compatibility checks pass. Initial user-reported hardware generation, protection, saving/restart and track-isolation checks passed; full qualification and publication remain pending.
+## Overview
 
-Select an empty synth track T1–T4 and stop playback. Cycle NOTE past its two stock pages to EUCLID, then GENERATE. The first page provides the existing track length (read-only), HITS, ROT, ROOT, SCALE, lower and upper octave limits, and fixed VEL. The second provides V-RND, V-LO, V-HI and GENERATE (knob J, turn clockwise).
+Minimal manual Euclidean pattern generator for Analog Four MKII OS 1.56, by dylthom. It creates ordinary native notes on an empty stopped synth track, using the existing track length. Installed hardware test: EU01, version 0.1.0-experimental. Initial user-reported hardware checks passed; publication and full qualification remain pending.
 
-Set the controls, then turn GENERATE clockwise once. `STOP FIRST` means transport is running; `TRACK USED` means the track contains note or lock trigs. `GENERATED` confirms the write. Clear the track through stock controls before generating another pattern. The generator uses the existing track length and a fixed half-step gate. Both octave bounds at zero keep pitches in MIDI 60–71; −3/+2 spans MIDI 24–95, restricted to the selected scale.
+## Controls
 
-Generated notes and velocities are ordinary stock pattern data; use normal A4 saving. Generator controls are session-only. Automatic reroll, variation percentages, separate reroll actions, generator-setting persistence and exact random-stream restoration are excluded.
+EUCLID shows read-only STEPS, HITS, ROT, ROOT, SCALE, O-LO, O-HI and fixed VEL. GENERATE provides V-RND, V-LO, V-HI and knob J GENERATE (clockwise once). HITS runs from zero to the stock track length. ROT shifts positions within that length. Lower and upper octave limits stop at each other. Both zero constrain pitches to MIDI 60–71; −3/+2 spans MIDI 24–95 within the selected scale. Velocity is fixed 1–127 or randomized between the selected bounds. Gate length is fixed at half a step.
 
-No render hook or private sequencer clock is used. Stock playback owns timing and note lifetimes. Source build uses pinned core-a4 0.2. The standalone module package measures 8,135 B code/constants plus 948 B BSS (9,083 B before alignment, core and stack). The exact EU01 image uses 18,200 B including core/alignment, 13.89% of the shared 131,072 B. Stack headroom remains unmeasured.
+## Usage
 
-Historical research evidence and tests in TESTING.md predate the reduced interface; they do not qualify this integrated build. GPL-3.0-or-later; original code by dylthom with Codex.
+Select synth track T1–T4. Cycle NOTE past the two stock pages to EUCLID, then GENERATE. Stop playback and clear the track using stock controls before generating. TRACK USED refuses note or lock trigs; STOP FIRST refuses running transport. GENERATED confirms the write. Use stock NOTE for ordinary held-trig editing. Save the notes through normal A4 pattern/project saving; generator controls are session-only.
 
-For ordinary held-trig editing, cycle back to the stock NOTE page. Generator pages do not provide native trig-parameter editing.
+## Generate a test pattern
+
+1. Stop playback and select an empty synth track. Set its stock length.
+2. Cycle NOTE to EUCLID. Choose HITS, ROT, ROOT, SCALE and octave bounds.
+3. Cycle NOTE to GENERATE. Choose fixed or bounded random velocity.
+4. Turn knob J clockwise once, then play. Clear the track before generating again.
+5. Save the generated pattern/project through stock controls; generator settings are session-only.
+
+## Compatibility and limitations
+
+A4 MKII OS 1.56 with pinned core-a4 0.2 only. No other module dependency, private tempo or sequencing hook. Requires an empty stopped synth track. Generated note data persists through stock saving; generator settings and random-stream continuation do not. No automatic rerolls, variation percentages or separate reroll actions. FX/CV pages and stock menus are emulator-tested. Removal/recovery and exhaustive hardware combinations remain untested. Current browser builder lacks pinned A4 package support.
+
+## Tests and measurements
+
+Host sanitizer and native emulator checks cover generation, velocity modes, scales and octave bounds, other-track isolation, guards, stock clear/regeneration, pattern quick-save, project save/load, cold recovery, FX/CV and stock held-trig editing. Hardware results are explicitly labelled developer-reported in TESTING.md. An apparent track-loss report was withdrawn when the developer identified the wrong track; no firmware fix was claimed.
+
+EU01 package: 8,135 B code/constants, 948 B BSS. Linked core plus module/alignment: 18,200 of 131,072 B (13.89%). Stack headroom and worst-case runtime cost remain unmeasured. See TESTING.md and evidence/ for exact hashes and limitations. Firmware, snapshots and built images remain local and uncommitted.
+
+## Authorship and licences
+
+Original generator, UI and tests by dylthom with Codex, GPL-3.0-or-later (LICENSE). Stock UI screenshots are unmodified emulator documentation captures of Elektron's interface; they do not claim ownership of Elektron artwork or hardware qualification.
+
+## Screens and audio
+
+No hardware screen captures or audio recordings are supplied. These are original black-and-white firmware-rendered emulator captures of the exact final test package:
+
+![Rhythm, scale and octave controls.](media/final-euclid.png)
+![Generation confirmed on an empty stopped track.](media/final-generated.png)
+![Generation refused while transport runs.](media/final-running-blocked.png)
