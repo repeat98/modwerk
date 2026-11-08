@@ -1,4 +1,4 @@
-# Echoverb
+# Echo Hall
 
 Version: 0.1.0 · author: @GnocchiBalboa
 

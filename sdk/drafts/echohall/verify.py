@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""ECHOVERB's render gates, through the native builder and dsp_host. Not hardware.
+"""ECHO HALL's render gates, through the native builder and dsp_host. Not hardware.
 
-    python3 modules/echoverb/verify.py                  # from sdk/octabam; make check runs it as this module's gate
-    python3 modules/echoverb/verify.py wav <dir>        # also writes the listening renders
+    python3 modules/echohall/verify.py                  # from sdk/octabam; make check runs it as this module's gate
+    python3 modules/echohall/verify.py wav <dir>        # also writes the listening renders
 
 Needs your own OS 1.40C extraction at out/raw/section_3_MAIN_OS.bin and the patched DSP56300 tools
 (vendor/dsp56300). It builds a private image in a temporary folder, with the module in the space of
@@ -12,13 +12,13 @@ The harness's shape (the private image, Host, the zipper census) follows E-Verb'
 @user1303836), copied because a module's gate never imports another module.
 
 Gates:
-  source     echoverb.asm is generate.py's output; init leaves r1/n1/m1 alone; cycle_count.py prices the
+  source     echohall.asm is generate.py's output; init leaves r1/n1/m1 alone; cycle_count.py prices the
              loop, and four instances fit a core's usable cycles
   dry        MIX 0 is the input sample for sample, static and with every other knob moving and trig splits
   echo       an impulse at BLND 127, FDBK 0: the first repeats land where TIME says, left and right
   hall       an impulse: decays faster at lower DCY and smaller SIZE; the two channels are decorrelated
   blnd       BLND 0 is only the hall and 127 only the echoes, exactly
-  feedback   FDBK 127 and DCY 127 still decay once the input stops; no sample on the limit from a -12 dB burst
+  feedback   FDBK 110 and DCY 127 still decay; FDBK 127 rings on but never grows; once the input stops; no sample on the limit from a -12 dB burst
   drift      DRFT 0 and DRFT 127 differ, and the tail's spectrum keeps changing over time
   idle       after a noise burst at the defaults the output settles
   isolation  eight instances, four per core, under -guard -dirty: no stray write, no clobber, each alone identical
@@ -51,7 +51,7 @@ STOCK = ROOT / 'out/raw/section_3_MAIN_OS.bin'
 HOST = ROOT / 'vendor/dsp56300/build/source/dsp_host/dsp_host'
 for need, how in ((STOCK, 'your own OS 1.40C MAIN OS'), (HOST, 'the patched DSP56300 tools')):
     if not need.is_file():
-        sys.exit(f'[FAIL] echoverb: missing {need} ({how})')
+        sys.exit(f'[FAIL] echohall: missing {need} ({how})')
 sys.path[:0] = [str(ROOT / 'tools/build'), str(ROOT / 'tools/harness'), str(ROOT / 'tools/verify'), str(ROOT / 'tools')]
 os.environ.update(XBUS='1', SPEC='1', DEV='0', NOROUNDTRIP='0', OCTABAM_STATIC_STOCK='1', OCTABAM_NO_CACHE='1')
 os.environ.setdefault('BUILD', '79')
@@ -62,7 +62,7 @@ from remix.schema import Remix  # noqa: E402
 
 dsp_modmap.IMG = STOCK
 KNOWN = registry.modules()
-MOD = KNOWN['ECHOVERB']
+MOD = KNOWN['ECHOHALL']
 NAMES = [p.name.decode() if p.name else '' for p in MOD.params]
 DONORS = ('SPRING REV', 'DARK REV')
 FR = 16
@@ -75,8 +75,8 @@ def remix_for(donors):
     ids = {m.menu.fx2_id: m.key for m in KNOWN.values() if m.is_stock and m.menu is not None}
     fx1 = [ids[i] for i in stock.fx1_order() if i]
     fx2 = [ids[i] for i in stock._chooser_order(stock.FX2_CHOOSER) if i]
-    return registry.with_platform(Remix(name='echoverb-verify', doc='Private gate image; never flashed.',
-                                        modules=tuple(k for k in fx2 if k not in donors) + ('ECHOVERB',),
+    return registry.with_platform(Remix(name='echohall-verify', doc='Private gate image; never flashed.',
+                                        modules=tuple(k for k in fx2 if k not in donors) + ('ECHOHALL',),
                                         fx1=tuple(fx1), fallback='NONE'), KNOWN)
 
 
@@ -95,14 +95,14 @@ def build_image(work, donors=DONORS):
         sys.modules.pop('build_bus', None)
         build = importlib.import_module('build_bus')
         build.IMG = STOCK
-        build.OUT = work / 'echoverb.bin'
+        build.OUT = work / 'echohall.bin'
         with contextlib.redirect_stdout(log):
             build.main()
     finally:
         if 'build' in locals() and build._SCRATCH is not None:
             shutil.rmtree(build._SCRATCH, ignore_errors=True)
         os.chdir(cwd)
-    return work / 'echoverb.bin', log.getvalue()
+    return work / 'echohall.bin', log.getvalue()
 
 
 class Gates:
@@ -200,15 +200,15 @@ def rms_db(x, a, b):
 
 def gate_source(g):
     r = subprocess.run([sys.executable, str(FOLDER / 'generate.py'), '--check'], capture_output=True, text=True)
-    g.check("source: echoverb.asm is generate.py's output", r.returncode == 0, (r.stdout + r.stderr).strip())
+    g.check("source: echohall.asm is generate.py's output", r.returncode == 0, (r.stdout + r.stderr).strip())
     import verify_initregs
-    block = verify_initregs.init_block((FOLDER / 'echoverb.asm').read_text())
+    block = verify_initregs.init_block((FOLDER / 'echohall.asm').read_text())
     g.check('source: init leaves r1/n1/m1 alone', bool(block) and not verify_initregs.WRITE.search(block))
-    remix = Remix(name='echoverb-verify', doc='cycle count', modules=('ECHOVERB',), fallback='NONE')
+    remix = Remix(name='echohall-verify', doc='cycle count', modules=('ECHOHALL',), fallback='NONE')
     registry.remix = lambda _: remix
     import cycle_count
-    row = cycle_count.measure('echoverb')
-    same = cycle_count.verify('echoverb', row)
+    row = cycle_count.measure('echohall')
+    same = cycle_count.verify('echohall', row)
     per = row['cycles']
     g.check('source: static cycles', same and 4 * per <= cycle_count.USABLE,
             f'{per} cycles/sample per instance (dearer arm), 4 per core = {4 * per} of {cycle_count.USABLE}; marker no-op {same}')
@@ -305,7 +305,7 @@ def gate_hall(g, host, work):
         t[label + ' peak'] = peak
     g.check('hall: higher DCY rings longer, smaller SIZE shorter', t['short'] < t['long'] and t['small'] < t['long'],
             f"-30 dB after: DCY 30 {t['short']:.2f} s, DCY 110 {t['long']:.2f} s, DCY 110 SIZE 0 {t['small']:.2f} s; peak {t['long peak']:.1f} dBFS")
-    L, R = impulse(host, work, 2.0, **base, DCY=110)
+    L, R = impulse(host, work, 2.0, **base, DCY=110, WIDE=127)  # the tank itself, at full width
     a, b = 4410, 44100
     dot = sum(x * y for x, y in zip(L[a:b], R[a:b]))
     nl = math.sqrt(sum(x * x for x in L[a:b]) * sum(y * y for y in R[a:b])) or 1
@@ -320,9 +320,9 @@ def gate_feedback(g, host, work):
     sig = [(rnd.uniform(-level, level), rnd.uniform(-level, level)) if WARM * FR <= i < WARM * FR + burst else (0.0, 0.0)
            for i in range(blocks * FR)]
     inp = write_raw(work / 'fb.raw', sig)
-    for label, kw in (('the echoes alone: FDBK 127, DAMP 0', dict(FDBK=127, DAMP=0, DRFT=0, MIX=127, BLND=127, TIME=127)),
+    for label, kw in (('the echoes alone: FDBK 110, DAMP 0', dict(FDBK=110, DAMP=0, DRFT=0, MIX=127, BLND=127, TIME=127)),
                       ('the hall alone: DCY 127, DAMP 0', dict(DCY=127, DAMP=0, DRFT=0, MIX=127, BLND=0)),
-                      ('and full drift', dict(FDBK=127, DCY=127, DAMP=0, DRFT=127, RATE=127, MIX=127, BLND=64, TIME=20, SIZE=0))):
+                      ('and full drift', dict(FDBK=110, DCY=127, DAMP=0, DRFT=127, RATE=127, MIX=127, BLND=64, TIME=20, SIZE=0))):
         _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(**kw))], blocks, [inp])
         o = o[(WARM * FR + burst) * 2:]
         n = len(o)
@@ -330,6 +330,17 @@ def gate_feedback(g, host, work):
         late = rms_db(o, n - 88200, n)
         limited = sum(1 for v in o if abs(v) >= FS)
         g.check(f'feedback: {label} decays', late < early - 20 and limited == 0,
+                f'{early:.1f} dBFS after the burst, {late:.1f} dBFS at the end of 29 s, {limited} samples on the limit')
+    # above 110, on purpose, the repeats ring on for minutes: they must never grow or reach the limit
+    for label, kw in (('FDBK 127, DAMP 0', dict(FDBK=127, DAMP=0, DRFT=0, MIX=127, BLND=127, TIME=127)),
+                      ('FDBK 127 at full drift and DCY 127', dict(FDBK=127, DCY=127, DAMP=0, DRFT=127, RATE=127, MIX=127, BLND=64, TIME=20, SIZE=0))):
+        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(**kw))], blocks, [inp])
+        o = o[(WARM * FR + burst) * 2:]
+        n = len(o)
+        early = rms_db(o, 0, 44100)
+        late = rms_db(o, n - 88200, n)
+        limited = sum(1 for v in o if abs(v) >= FS)
+        g.check(f'feedback: {label} rings on, never grows', late <= early + 1 and limited == 0,
                 f'{early:.1f} dBFS after the burst, {late:.1f} dBFS at the end of 29 s, {limited} samples on the limit')
 
 
@@ -535,9 +546,9 @@ def render_wavs(host, work, out):
 def main():
     import send_probe
     g = Gates()
-    print('== echoverb: render gates (dsp_host, private image; not hardware)')
+    print('== echohall: render gates (dsp_host, private image; not hardware)')
     gate_source(g)
-    with tempfile.TemporaryDirectory(prefix='echoverb-verify.') as tmp:
+    with tempfile.TemporaryDirectory(prefix='echohall-verify.') as tmp:
         work = pathlib.Path(tmp)
         try:
             image, log = build_image(work)
@@ -545,7 +556,7 @@ def main():
             g.check('placement: the image builds', False, str(error))
             return 1
         for line in log.splitlines():
-            if 'ECHOVERB' in line:
+            if 'ECHOHALL' in line:
                 print('   ', line.strip()[:150])
         mems = {c: send_probe.dump_mem(image, work / f'mem_{t}.mem', t) for c, t in ((0, 'A'), (1, 'B'))}
         host = Host(mems, work)
@@ -555,7 +566,7 @@ def main():
         for gate in (gate_dry, gate_echo, gate_hall, gate_feedback, gate_blnd, gate_drift, gate_idle, gate_isolation, gate_garbage,
                      gate_zipper, gate_splits, gate_window):
             gate(g, host, work)
-    print(f"== echoverb: {'all gates pass' if not g.failed else str(len(g.failed)) + ' failed: ' + ', '.join(g.failed)}")
+    print(f"== echohall: {'all gates pass' if not g.failed else str(len(g.failed)) + ' failed: ' + ', '.join(g.failed)}")
     return 1 if g.failed else 0
 
 
