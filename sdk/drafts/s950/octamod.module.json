@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 2,
+  "id": "s950",
+  "key": "S950",
+  "name": "S950",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "Jannik Aßfalg: design, ColdFire code and host tests (MIT).",
+      "Zac Kyoti: built a 12-bit sampler playback mode for the Octatrack first, in his own firmware; this machine is a separate implementation and shares no code with it."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "12-bit sampler",
+    "family": "Sample track machine",
+    "summary": "Plays a Flex sample at 4 to 16 bits and a lower storage rate, so the grit moves with the pitch.",
+    "overview": "S950 is a track machine modelled on how early 12-bit samplers store sound. It plays the track's Flex sample through the stock reader and reduces its word length and storage rate before the Octatrack repitches it. Pitching a sample down drags the aliasing down with it, as on a variable-rate sampler. The track's filter, AMP, LFOs and effects follow as for any sample.",
+    "highlights": [
+      "BITS from 4 to 16, 12 by default.",
+      "SRR lowers the stored sample rate down to about a ninth.",
+      "SRR and BITS take parameter locks, LFOs and scenes like any SRC knob.",
+      "PTCH, STRT, LEN, RATE, slices and loops work as on FLEX."
+    ],
+    "usage": [
+      "Double-tap a track key, choose S950 in the machine list and press YES, then pick a Flex sample.",
+      "On SRC, turn BITS (knob F) down from 12 and SRR (knob E) up, then play the track.",
+      "Turn PTCH down: the grain and aliasing drop with the pitch."
+    ]
+  },
+  "controls": [
+    {
+      "name": "SRR",
+      "default": 0,
+      "count": 128,
+      "doc": "Storage rate: 0 keeps every sample, 127 stores about one in nine. SRC knob E.",
+      "labels": null
+    },
+    {
+      "name": "BITS",
+      "default": 8,
+      "count": 13,
+      "doc": "Word length from 4 to 16 bits; the saved value is bits minus 4. SRC knob F.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Track machine",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Draft: the engine passes its host gate; the machine has not run in the emulator or on a unit.",
+      "RTRG and RTIM are not available on an S950 track: SRR and BITS take their knobs.",
+      "A project opened without the module plays S950 tracks as FLEX and reads SRR and BITS as RTRG and RTIM.",
+      "Leaving S950 for another machine puts the track's SRC settings back to FLEX defaults.",
+      "No time-stretch of its own."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host gate on the engine (verify.py). Not run in the emulator or on a unit.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by Jannik Aßfalg under MIT. No firmware, extracted stock routines or tables, samples or third-party code. S950 names the discontinued sampler whose storage this models; the module is not affiliated with or endorsed by its maker."
+  },
+  "media": [],
+  "access": {
+    "location": "The track's machine list (double-tap TRACK, or SRC SETUP)",
+    "steps": [
+      "Double-tap a track key, choose S950 in the machine list and press YES, then pick a Flex sample.",
+      "On SRC, turn BITS (knob F) down from 12 and SRR (knob E) up, then play the track.",
+      "Turn PTCH down: the grain and aliasing drop with the pitch."
+    ],
+    "screenshots": []
+  }
+}
