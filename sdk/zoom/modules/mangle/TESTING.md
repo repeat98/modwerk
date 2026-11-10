@@ -17,10 +17,12 @@ Leemuzhko's runtime in place of the LineSel/AIR handlers and NoiseGate's `Dll_`,
 | `build/check_no_stock.py` against the stock blobs | no stock code |
 | Ziddle `effect check` | PASS |
 | Ziddle `effect render`, a 220 Hz test tone | renders |
+| Hardware, 10 November 2026: MS-70CDR, MIDISTOMP V2.0.1 (Zoom's 2.10 underneath), this file installed over USB through the site's link and read back identical (effect list read back: its own ID) | reported by the tester: after a power cycle the pedal boots with the effect installed; one run, no measurements |
 
 The emulator results are not hardware evidence.
 
 ## Not tested
 
-- On a pedal (hardware run pending).
+- Its sound and its knobs on a pedal (the hardware report covers the boot and the install).
+- Zoom's 2.10 without MIDISTOMP.
 - The init path on (`ZDL_MATERIALIZE_INIT=1`) with this runtime.
