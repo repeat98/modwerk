@@ -42,11 +42,32 @@ static const uint16_t cutoff[127] = {
 /* 1/Q of a sixth-order Butterworth's three sections, Q13, the damped one first (headroom). */
 static const int32_t damping[3] = {15826, 11585, 4240};
 
-/* x * c / 8192 for a 26-bit x and a Q13 c, in two 32-bit products (no 64-bit multiply here). */
-#define RS(x, n) (((x) + (1 << ((n) - 1))) >> (n)) /* a rounded shift: a floored one leaves a DC offset */
-static inline int32_t scale(int32_t x, int32_t c) { return RS((x >> 8) * c, 5) + RS((x & 255) * c, 13); }
+/* x * c for a Q31 c. The ColdFire has no 64-bit product in C, and two 32-bit ones a multiply made the
+ * filter cost 39 CPU points a track (MKII, 10 November 2026), so the target uses its multiply-accumulate
+ * unit: fractional mode, as stock leaves it, the product's top bits read and cleared in one move. */
+#ifdef S950_HOST
+static inline int32_t scale(int32_t x, int32_t c) { return (int32_t)(((int64_t)x * c) >> 31); }
+#define MAC_ENTER() 0
+#define MAC_LEAVE(saved) ((void)(saved))
+#else
+static inline int32_t scale(int32_t x, int32_t c)
+{
+    __asm__("mac.l %1,%0,%%acc0\n\tmovclr.l %%acc0,%0" : "+d"(x) : "d"(c));
+    return x;
+}
+/* Fractional, unsaturated, truncating; accumulator 0 empty. Stock's own render leaves it empty too. */
+static inline uint32_t mac_enter(void)
+{
+    uint32_t saved, mode = 0x20, drop;
+    __asm__("move.l %%macsr,%0\n\tmove.l %2,%%macsr\n\tmovclr.l %%acc0,%1" : "=&d"(saved), "=&d"(drop) : "d"(mode));
+    (void)drop;
+    return saved;
+}
+#define MAC_ENTER() mac_enter()
+#define MAC_LEAVE(saved) __asm__("move.l %0,%%macsr" : : "d"(saved))
+#endif
 /* One two-pole lowpass section (a trapezoidal state-variable filter: stable at every cutoff).
- * in is 15 bits; everything inside keeps 8 more, or a low cutoff would gate quiet sound. */
+ * The signal is 15 bits and 8 more below the point, or a low cutoff would gate quiet sound. */
 static inline int32_t section(int32_t *ic, int32_t in, int32_t g, int32_t a1)
 {
     int32_t v1 = scale(ic[0] + scale(in - ic[1], g), a1);
@@ -54,6 +75,7 @@ static inline int32_t section(int32_t *ic, int32_t in, int32_t g, int32_t a1)
     ic[0] = 2 * v1 - ic[0]; ic[1] = 2 * v2 - ic[1];
     return v2;
 }
+#define RS(x, n) (((x) + (1 << ((n) - 1))) >> (n))
 
 /* n stereo frames, L then R longs, the sample in the high bits, in the order of the machine it models:
  * the input is averaged over each stored sample (the input filter), stored at a lower rate (srr 0-127:
@@ -69,13 +91,15 @@ void s950_crunch(S950Voice *v, int32_t *a, unsigned n, unsigned srr, unsigned bi
     int32_t g = 0, a1[3] = {0, 0, 0};
     if (filt < FILT_OPEN) {
         g = cutoff[filt];
-        for (unsigned s = 0; s < 3; ++s) a1[s] = (1 << 26) / (8192 + ((g * (g + damping[s])) >> 13));
+        for (unsigned s = 0; s < 3; ++s) a1[s] = ((1 << 26) / (8192 + ((g * (g + damping[s])) >> 13))) << 18; /* Q31 */
+        g <<= 18;
     }
+    uint32_t mac = filt < FILT_OPEN ? MAC_ENTER() : 0;
     if (v->phase > 2u * ONE || v->count > 16u) v->phase = ONE, v->count = 0, v->al = v->ar = 0; /* a state nobody set */
     int same = v->l == v->r; /* a mono sample pays for one channel of filter */
     for (unsigned i = 0; same && i < n; ++i) same = a[2 * i] == a[2 * i + 1];
     for (; n; --n, a += 2) {
-        v->al += a[0] >> 4; v->ar += a[1] >> 4; ++v->count;
+        if (srr) v->al += a[0] >> 4, v->ar += a[1] >> 4, ++v->count;
         if (v->phase >= ONE) {
             v->phase -= ONE;
             int32_t l = a[0], r = a[1];
@@ -102,6 +126,7 @@ void s950_crunch(S950Voice *v, int32_t *a, unsigned n, unsigned srr, unsigned bi
         }
         a[0] = l; a[1] = r;
     }
+    if (filt < FILT_OPEN) MAC_LEAVE(mac);
 }
 
 #ifndef S950_HOST
@@ -151,6 +176,7 @@ int s950_render(unsigned track, unsigned ping, unsigned start, unsigned end)
     U32(fp + 8u) = STOCK_RTRG; U8(fp + TSNS) = U8(0x400d320cu + 11u);
     int result = FLEX_RENDER(track, ping, start, end);
     U32(fp + 8u) = ours; U8(fp + TSNS) = (uint8_t)bits;
+    if (!U8(0x800049d8u + track * 168u)) return result; /* no voice sounding: nothing to rework */
     if (!srr && bits >= 12 && filt >= FILT_OPEN) return result;
 
     /* Stock's packet: a header long (low byte the source frames, then up to three output

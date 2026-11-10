@@ -21,7 +21,7 @@ MODULE = Module(
     proof_note="Host gate on the engine only; not run in the emulator or on a unit.",
     doc="Track machine: a Flex sample at 4 to 16 bits and a lower storage rate, before the repitch.",
     linked=(
-        Linked("s950", "modules/s950/s950_core.s"),
+        Linked("s950", "modules/s950/s950_core.s", cpu="5475", dram=True),  # the filter uses the EMAC
     ),
     gates=(Gate("modules/s950/verify.py", remix_arg=False),),
 )
