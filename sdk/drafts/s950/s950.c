@@ -11,8 +11,8 @@
  *
  * SRR and FILT sit on SRC slots 4 and 5, where FLEX has RTRG and RTIM, so
  * stock must never read them as retrigs: START and render show stock RTRG 0
- * for the call and put the bytes back. BITS is SRC SETUP's sixth byte (TSNS),
- * shown to stock as its default the same way (the base's NATIVE_FLEX contract,
+ * for the call and put the bytes back. BITS and STRH are SRC SETUP's fifth and
+ * sixth bytes (TSTR, TSNS), shown to stock as timestretch off the same way (the base's NATIVE_FLEX contract,
  * sdk/machines/octatrack/HOOKS.md ot_machines / ot_machine_starts).
  *
  * No stock code is patched and no stock bytes are stored: the page is cloned
@@ -129,6 +129,61 @@ void s950_crunch(S950Voice *v, int32_t *a, unsigned n, unsigned srr, unsigned bi
     if (filt < FILT_OPEN) MAC_LEAVE(mac);
 }
 
+/* The cyclic time-stretch. Stock reads the sample at `speed` times the pitch (s950_increment), so a note
+ * lasts 1/speed as long; this turns the m frames stock fetched into the n frames the DSP needs at the pitch
+ * alone, by repeating (speed below 1) or skipping (above 1) one cycle of CYCLE frames at a time with a short
+ * crossfade, as early samplers' time-stretch does. It works on what stock fetched, so STRT, LEN, slices,
+ * loops and the note's end stay stock's, on FLEX and STATIC alike. */
+#define STRETCH_FRAMES 2048u /* a power of two; the cycle and its crossfade must fit well inside */
+#define CYCLE 512u           /* 11.6 ms at 44.1 kHz */
+#define FADE 32u
+typedef struct {
+    uint32_t write, read, other, total; /* frame counters; `other` is where the crossfade lands */
+    uint32_t fade;                      /* frames of crossfade left, 0 none */
+    int16_t last[2], buf[STRETCH_FRAMES][2];
+} S950Stretch;
+#define AT_FRAME(x, i) ((x)->buf[(i) & (STRETCH_FRAMES - 1u)])
+
+void s950_stretch_reset(S950Stretch *x) { x->write = x->read = x->other = x->total = x->fade = 0; x->last[0] = x->last[1] = 0; }
+/* in: m frames (L, R longs). out: n frames. They may be the same memory when n <= m is not required:
+ * the input is copied into the ring first. */
+void s950_stretch(S950Stretch *x, const int32_t *in, unsigned m, int32_t *out, unsigned n)
+{
+    for (unsigned i = 0; i < m; ++i, ++x->write) {
+        AT_FRAME(x, x->write)[0] = (int16_t)(in[2 * i] >> 16); AT_FRAME(x, x->write)[1] = (int16_t)(in[2 * i + 1] >> 16);
+    }
+    x->total += m;
+    if (x->total > STRETCH_FRAMES - 64u) x->total = STRETCH_FRAMES - 64u; /* what the ring still holds */
+    for (; n; --n, out += 2) {
+        uint32_t ahead = x->write - x->read, behind = x->total > ahead ? x->total - ahead : 0;
+        if (!x->fade) {
+            if (ahead >= CYCLE + FADE + 34u) x->other = x->read + CYCLE, x->fade = FADE;          /* too far behind: skip a cycle */
+            else if (ahead == FADE && behind > FADE) x->other = x->read - (behind < CYCLE ? behind : CYCLE), x->fade = FADE; /* running out: repeat one */
+            else if (!ahead && behind) x->read -= behind < CYCLE ? behind : CYCLE;              /* a note's first frames: no room to fade */
+        }
+        if (x->write != x->read) {
+            const int16_t *a = AT_FRAME(x, x->read);
+            int32_t l = a[0], r = a[1];
+            if (x->fade) {
+                const int16_t *b = AT_FRAME(x, x->other);
+                l = (l * (int32_t)x->fade + b[0] * (int32_t)(FADE - x->fade)) >> 5;
+                r = (r * (int32_t)x->fade + b[1] * (int32_t)(FADE - x->fade)) >> 5;
+                ++x->other;
+                if (!--x->fade) x->read = x->other - 1u;
+            }
+            ++x->read;
+            x->last[0] = (int16_t)l; x->last[1] = (int16_t)r;
+        }
+        out[0] = (int32_t)x->last[0] * 65536; out[1] = (int32_t)x->last[1] * 65536; /* nothing fetched yet: hold */
+    }
+}
+/* STRH 0-127 as the speed stock reads at, Q12: 64 off, 0 half speed (twice as long), 127 double. */
+unsigned s950_speed(unsigned strh)
+{
+    if (strh > 127) strh = 127;
+    return strh < 64 ? 2048u + strh * 32u : 4096u + (strh - 64u) * 65u;
+}
+
 #ifndef S950_HOST
 #include "modwerk_events.h"
 
@@ -139,10 +194,15 @@ void s950_crunch(S950Voice *v, int32_t *a, unsigned n, unsigned srr, unsigned bi
 #define FP_PTR 0x800062a8u     /* the track's live parameter lane this frame */
 #define CURSOR 0x80001c80u     /* the frame packer's write position */
 #define STOCK_RTRG 0x00004000u /* SRC words 4 and 5 as stock sees them: RTRG 0, RTIM centre */
-#define TSNS 29u               /* SRC SETUP's sixth byte in the lane: ours is BITS, stock reads its timestretch sensitivity */
+#define SETUP_E 28u            /* SRC SETUP's fifth and sixth bytes in the lane: ours are BITS and STRH, */
+#define STOCK_SETUP 0x0040u    /* stock reads TSTR and TSNS there: off, and its default sensitivity */
 
+static const uint8_t word_bits[4] = {12, 8, 6, 4}; /* BITS 16, 12, 10, 8 as s950_crunch counts them */
 static S950Voice voices[8] = {{.phase = ONE}, {.phase = ONE}, {.phase = ONE}, {.phase = ONE},
                               {.phase = ONE}, {.phase = ONE}, {.phase = ONE}, {.phase = ONE}};
+static S950Stretch stretches[8];
+/* What s950_increment last gave stock for the track, and what the DSP plays at instead. */
+static struct { uint32_t pitch, fetch, speed, ring, phase; uint8_t strh, strh_ours, seeded; } rates[8];
 
 /* The lane of this track in either ping, or 0: never write through anything else. */
 static uintptr_t lane(unsigned track)
@@ -150,19 +210,47 @@ static uintptr_t lane(unsigned track)
     uintptr_t at = 0x80000510u + track * 48u, fp = U32(FP_PTR);
     return track < 8 && (fp == at || fp == at + 384u) ? fp : 0;
 }
+/* Our bytes as stock must see them for one call: RTRG 0, TSTR off and its cached copy with it. */
+typedef struct { uint32_t src; uint16_t setup; } View;
+static View stock_view(uintptr_t fp, unsigned track)
+{
+    View ours = {U32(fp + 8u), *(volatile uint16_t *)(fp + SETUP_E)};
+    U32(fp + 8u) = STOCK_RTRG; *(volatile uint16_t *)(fp + SETUP_E) = STOCK_SETUP;
+    U8(0x800049d8u + track * 168u + 24u) = 0;
+    return ours;
+}
+static void our_view(uintptr_t fp, unsigned track, View ours)
+{
+    U32(fp + 8u) = ours.src; *(volatile uint16_t *)(fp + SETUP_E) = ours.setup;
+    U8(0x800049d8u + track * 168u + 24u) = 0; /* stock's START fills it again */
+}
 
 int s950_start(unsigned track, unsigned sample, unsigned flags)
 {
     uintptr_t fp = lane(track);
     if (!fp) return 0;
-    uint32_t ours = U32(fp + 8u);
-    uint8_t bits = U8(fp + TSNS);
-    U32(fp + 8u) = STOCK_RTRG; U8(fp + TSNS) = U8(0x400d320cu + 11u);
+    View ours = stock_view(fp, track);
+    rates[track].strh = (uint8_t)ours.setup;
     int result = FLEX_START(track, sample, flags);
-    U32(fp + 8u) = ours; U8(fp + TSNS) = bits;
+    our_view(fp, track, ours);
     S950Voice *v = &voices[track];
     v->phase = ONE; v->count = 0; v->al = v->ar = 0; /* a new note takes its first sample at once */
+    rates[track].seeded = 0;
     return result;
+}
+
+/* ev_play_increment, after the tempo modules: an S950 track with STRH off 64 is read at pitch x speed. The
+ * render gives the DSP the pitch alone. Only when stock recomputes the increment, so STRH waits for that. */
+int s950_increment(uint32_t *increment, unsigned track)
+{
+    if (track >= 8) return 0;
+    uint32_t pitch = *increment, speed = s950_speed(rates[track].strh);
+    uint32_t fetch = (pitch >> 12) * speed + (((pitch & 0xfffu) * speed) >> 12);
+    rates[track].speed = 4096;
+    if (speed == 4096 || !pitch || fetch > 0x08000000u || !rates[track].strh_ours) return 0; /* stock reads at 2x at most */
+    rates[track].pitch = pitch; rates[track].fetch = fetch; rates[track].speed = speed;
+    *increment = fetch;
+    return 0;
 }
 
 /* Frame interrupt, twice a frame for each owned track: at most 16 output frames a call. */
@@ -170,18 +258,21 @@ int s950_render(unsigned track, unsigned ping, unsigned start, unsigned end)
 {
     uintptr_t fp = lane(track);
     if (!fp || start > end || end > 16) return 0;
-    uint32_t ours = U32(fp + 8u);
-    unsigned srr = ours >> 24, filt = ours >> 8 & 255u, bits = U8(fp + TSNS); /* locks, LFOs and scenes applied */
+    View ours = stock_view(fp, track);
+    unsigned srr = ours.src >> 24, filt = ours.src >> 8 & 255u; /* locks, LFOs and scenes applied */
+    unsigned bits = word_bits[ours.setup >> 8 & 3u];
+    rates[track].strh = (uint8_t)ours.setup; rates[track].strh_ours = 1;
     uintptr_t before = U32(CURSOR);
-    U32(fp + 8u) = STOCK_RTRG; U8(fp + TSNS) = U8(0x400d320cu + 11u);
     int result = FLEX_RENDER(track, ping, start, end);
-    U32(fp + 8u) = ours; U8(fp + TSNS) = (uint8_t)bits;
-    if (!U8(0x800049d8u + track * 168u)) return result; /* no voice sounding: nothing to rework */
-    if (!srr && bits >= 12 && filt >= FILT_OPEN) return result;
+    rates[track].strh_ours = 0;
+    our_view(fp, track, ours);
+    if (!U8(0x800049d8u + track * 168u)) { rates[track].seeded = 0; return result; } /* no voice sounding: nothing to rework */
+    int stretching = rates[track].speed != 4096;
+    if (!stretching && !srr && bits >= 12 && filt >= FILT_OPEN) return result;
 
     /* Stock's packet: a header long (low byte the source frames, then up to three output
      * segment counts), ring, rate and phase longs, the source PCM, and one phase long per
-     * further segment. Touch the PCM only when the whole record is exactly that shape and
+     * further segment. Touch it only when the whole record is exactly that shape and
      * inside this track's 336-byte frame record. */
     uintptr_t after = U32(CURSOR), record = 0x80001c90u + (fp - (0x80000510u + track * 48u)) / 384u * 0xa80u + track * 336u;
     if (before < record || before - record > 320u || after < before + 16u || after > record + 336u) return result;
@@ -190,12 +281,33 @@ int s950_render(unsigned track, unsigned ping, unsigned start, unsigned end)
     for (uint32_t h = header >> 8; h; h >>= 8, ++segments)
         if (!(h & 255u)) return result;
     if (!segments || after - before != 16u + 4u * (segments - 1u) + 8u * sources) return result;
-    s950_crunch(&voices[track], (int32_t *)(before + 16u), sources, srr, bits, filt);
+    int32_t *pcm = (int32_t *)(before + 16u);
+    if (stretching && U32(before + 8u) == rates[track].fetch && end > start) {
+        /* The DSP reads its 64-frame ring at the pitch from `phase` (Q26 frames): it needs every frame up to
+         * the one after its last read (measured on stock's own packets, MKII, 10 November 2026). */
+        if (!rates[track].seeded) {
+            rates[track].ring = U32(before + 4u) & 63u; rates[track].phase = U32(before + 12u); rates[track].seeded = 1;
+            s950_stretch_reset(&stretches[track]);
+        }
+        unsigned outs = end - start;
+        uint32_t pitch = rates[track].pitch, last = rates[track].phase + pitch * (outs - 1u);
+        unsigned n = ((last >> 26) + 2u - rates[track].ring) & 63u;
+        if (before + 16u + 8u * n > record + 336u) { rates[track].seeded = 0; return result; } /* no room: stock's packet stays */
+        s950_stretch(&stretches[track], pcm, sources, pcm, n);
+        U32(before) = n | outs << 8; U32(before + 4u) = rates[track].ring; U32(before + 8u) = pitch; U32(before + 12u) = rates[track].phase;
+        U32(CURSOR) = before + 16u + 8u * n;
+        rates[track].ring = (rates[track].ring + n) & 63u; rates[track].phase += pitch * outs;
+        sources = n;
+    } else rates[track].seeded = 0;
+    s950_crunch(&voices[track], pcm, sources, srr, bits, filt);
     return result;
 }
 
-static const struct { uint8_t slot, start, count; char name[6]; } knobs[3] = {
-    {4, 0, 128, "SRR"}, {5, 110, 128, "FILT"}, {11, 8, 13, "BITS"}}; /* SRC E and F, SRC SETUP F */
+/* SRC E and F, SRC SETUP E and F. Each sits in a stock byte of the same range (RTRG, RTIM, TSTR, TSNS), so
+ * stock's Part validator, which runs at boot before any module is back, never has to fix one. */
+#define KNOBS 4u
+static const struct { uint8_t slot, start, count; char name[6]; } knobs[KNOBS] = {
+    {4, 0, 128, "SRR"}, {5, 110, 128, "FILT"}, {10, 1, 4, "BITS"}, {11, 64, 128, "STRH"}};
 static uint8_t defaults[12];
 static uint8_t page[0x1ca] __attribute__((aligned(4)));
 static uint32_t page_built;
@@ -205,12 +317,15 @@ static void put32(unsigned at, uint32_t v)
 {
     for (unsigned i = 0; i < 4; ++i) page[at + i] = (uint8_t)(v >> (24 - 8 * i));
 }
-static void bits_text(char *out, int value)
+static void number(char *out, unsigned n)
 {
-    unsigned n = 4u + (unsigned)(value < 0 ? 0 : value > 12 ? 12 : value);
-    if (n >= 10) *out++ = '1';
+    if (n >= 100) *out++ = (char)('0' + n / 100u);
+    if (n >= 10) *out++ = (char)('0' + n / 10u % 10u);
     *out++ = (char)('0' + n % 10u); *out = 0;
 }
+static void bits_text(char *out, int value) { number(out, 4u + word_bits[value & 3]); }
+/* The note's length in percent: 200 at STRH 0, 100 at 64, 50 at 127. */
+static void strh_text(char *out, int value) { number(out, 409600u / s950_speed((unsigned)(value < 0 ? 0 : value))); }
 static uint32_t s950_page(const volatile uint8_t *slot)
 {
     (void)slot;
@@ -219,13 +334,13 @@ static uint32_t s950_page(const volatile uint8_t *slot)
         for (unsigned i = 0; i < sizeof page; ++i) page[i] = U8(0x400d3176u + i); /* stock's FLEX page */
         for (unsigned i = 0; i < 5; ++i) page[0x3c + i] = (uint8_t)title[i];
         for (unsigned i = 0; i < 13; ++i) page[0x41 + i] = (uint8_t)kind[i];
-        for (unsigned k = 0; k < 3; ++k) {
+        for (unsigned k = 0; k < KNOBS; ++k) {
             unsigned s = knobs[k].slot;
             for (unsigned i = 0; i < 6; ++i) page[0x4e + 6 * s + i] = (uint8_t)knobs[k].name[i];
             page[0x96 + s] = knobs[k].start;
             put32(0xa2 + 4 * s, 0);
             put32(0xd2 + 4 * s, knobs[k].count);
-            put32(0x102 + 4 * s, s == 11 ? (uint32_t)(uintptr_t)bits_text : 0);
+            put32(0x102 + 4 * s, s == 10 ? (uint32_t)(uintptr_t)bits_text : s == 11 ? (uint32_t)(uintptr_t)strh_text : 0);
             put32(0x132 + 4 * s, 0); /* stock's ordinary knob */
             put32(0x162 + 4 * s, 0); /* and bounded editor */
         }
@@ -240,7 +355,7 @@ static unsigned s950_admit(const volatile uint8_t *part, unsigned track)
 {
     (void)part; (void)track;
     for (unsigned k = 0; k < 12; ++k) defaults[k] = U8(0x400d320cu + k);
-    for (unsigned k = 0; k < 3; ++k) defaults[knobs[k].slot] = knobs[k].start;
+    for (unsigned k = 0; k < KNOBS; ++k) defaults[knobs[k].slot] = knobs[k].start;
     return 1;
 }
 
@@ -372,7 +487,7 @@ static void put12(volatile uint8_t *part, volatile uint8_t *mirror, unsigned t, 
         for (unsigned k = 0; k < 12; ++k) {
             unsigned at = (k < 6 ? MAIN(type, t) : SETUP(type, t)) + k % 6u;
             uint8_t v = U8(STOCK_DEFAULTS(type) + k);
-            for (unsigned o = 0; with_ours && o < 3; ++o) if (knobs[o].slot == k) v = knobs[o].start;
+            for (unsigned o = 0; with_ours && o < KNOBS; ++o) if (knobs[o].slot == k) v = knobs[o].start;
             part[at] = mirror[at] = v;
         }
 }
@@ -393,7 +508,7 @@ static unsigned s950_assign(volatile uint8_t *part, unsigned t, unsigned on)
     if ((on || keep) && !was) put12(part, mirror, t, 1);
     if (!on && !keep) put12(part, mirror, t, 0); /* a stock machine: its own defaults */
     if (keep && pool_from != pool_browse) { /* the other pool: SRR, FILT and BITS come along */
-        for (unsigned o = 0; o < 3; ++o) {
+        for (unsigned o = 0; o < KNOBS; ++o) {
             unsigned k = knobs[o].slot, from = (k < 6 ? MAIN(pool_from, t) : SETUP(pool_from, t)) + k % 6u,
                 to = (k < 6 ? MAIN(pool_browse, t) : SETUP(pool_browse, t)) + k % 6u;
             part[to] = mirror[to] = part[from];

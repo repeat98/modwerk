@@ -92,6 +92,41 @@ with tempfile.TemporaryDirectory() as tmp:
     silence = crunch([0] * 8192, 0, 12, 0)
     check('silence stays silent through the filter', max(map(abs, silence)) == 0, str(max(map(abs, silence))))
 
+    # The cyclic stretch: m frames in, n out, a call at a time as the render does.
+    class Stretch(ctypes.Structure):
+        _fields_ = [('write', ctypes.c_uint32), ('read', ctypes.c_uint32), ('other', ctypes.c_uint32), ('total', ctypes.c_uint32),
+                    ('fade', ctypes.c_uint32), ('last', ctypes.c_int16 * 2), ('buf', ctypes.c_int16 * 4096)]
+    lib.s950_speed.restype = ctypes.c_uint
+    check('STRH 64 is off, 0 half speed, 127 just under double', (lib.s950_speed(64), lib.s950_speed(0), lib.s950_speed(127)) == (4096, 2048, 8191))
+
+    def stretch(speed, seconds=0.5, hz=441.0):
+        x = Stretch(); lib.s950_stretch_reset(ctypes.byref(x))
+        out, fed, t = [], 0.0, 0
+        for _ in range(int(seconds * 44100 / 16)):
+            fed += 16 * speed; m = int(fed); fed -= m
+            src = [int(0.5 * 0x7fffffff * math.sin(2 * math.pi * hz * ((t + i // 2) / 44100))) for i in range(2 * m)]
+            t += m
+            buf = (ctypes.c_int32 * 80)(*src)
+            lib.s950_stretch(ctypes.byref(x), buf, m, buf, 16)
+            out += list(buf[:32:2])
+        return out
+
+    def pitch_of(x):  # zero crossings a second
+        ups = sum(1 for i in range(1, len(x)) if x[i - 1] < 0 <= x[i])
+        return ups * 44100 / len(x)
+
+    for speed in (0.5, 0.75, 1.5, 2.0):
+        out = stretch(speed)[4410:]
+        check(f'speed {speed}: the pitch stays (441 Hz in, the same out)', abs(pitch_of(out) - 441) < 12, f'{pitch_of(out):.1f} Hz')
+        check(f'speed {speed}: full level, no dropouts', max(out) > 0.45 * 0x7fffffff and
+              all(max(map(abs, out[i:i + 110])) > 0.3 * 0x7fffffff for i in range(0, len(out) - 110, 110)))
+        check(f'speed {speed}: no click at a splice (a step no bigger than twice the tone\'s own)',
+              max(abs(out[i] - out[i - 1]) for i in range(1, len(out))) < 2.2 * 0.5 * 0x7fffffff * 2 * math.pi * 441 / 44100 + 0x20000)
+    same = stretch(1.0)
+    check('speed 1 passes the sound through', pitch_of(same[4410:]) and max(abs(a - b) for a, b in zip(same[64:6000], [int(0.5 * 0x7fffffff * math.sin(2 * math.pi * 441 * i / 44100)) for i in range(64, 6000)])) < 0x20000)
+    start = stretch(0.5, seconds=0.05)
+    check('a note\'s first frames sound at once when slowed', max(map(abs, start[:64])) > 0)
+
 if shutil.which('m68k-elf-gcc'):
     r = subprocess.run([sys.executable, '-B', str(HERE / 'generate.py'), '--check'], capture_output=True, text=True)
     check('s950_core.s matches s950.c', r.returncode == 0, (r.stdout + r.stderr).strip()[-300:])
