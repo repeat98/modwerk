@@ -16,13 +16,13 @@
   "presentation": {
     "label": "12-bit sampler",
     "family": "Sample track machine",
-    "summary": "Plays a Flex sample at 4 to 16 bits and a lower storage rate, so the grit moves with the pitch.",
+    "summary": "A Static or Flex sample at 8 to 16 bits and a lower storage rate, through a steep lowpass, with a cyclic time-stretch.",
     "overview": "S950 is a track machine modelled on how early 12-bit samplers store sound. It plays the track's Flex sample through the stock reader and reduces its word length and storage rate before the Octatrack repitches it. Pitching a sample down drags the aliasing down with it, as on a variable-rate sampler. The track's filter, AMP, LFOs and effects follow as for any sample.",
     "highlights": [
-      "BITS from 4 to 16, 12 by default.",
-      "SRR lowers the stored sample rate down to about a ninth.",
-      "SRR and BITS take parameter locks, LFOs and scenes like any SRC knob.",
-      "PTCH, STRT, LEN, RATE, slices and loops work as on FLEX."
+      "SRR and BITS store the sample coarser; the grit moves with the pitch.",
+      "FILT: a 36 dB/octave lowpass without resonance.",
+      "STRH: 50 to 200 % length at the same pitch, the cyclic way.",
+      "PTCH, STRT, LEN, RATE, slices and loops stay stock."
     ],
     "usage": [
       "Double-tap a track key, choose S950 in the machine list and press YES, then pick a Flex sample.",
@@ -35,14 +35,33 @@
       "name": "SRR",
       "default": 0,
       "count": 128,
-      "doc": "Storage rate: 0 keeps every sample, 127 stores about one in nine. SRC knob E.",
+      "doc": "Storage rate: 0 keeps every sample, 127 stores about one in nine, averaged first. SRC knob E.",
+      "labels": null
+    },
+    {
+      "name": "FILT",
+      "default": 110,
+      "count": 128,
+      "doc": "36 dB/octave lowpass, 150 Hz to 11 kHz, 127 open. SRC knob F.",
       "labels": null
     },
     {
       "name": "BITS",
-      "default": 8,
-      "count": 13,
-      "doc": "Word length from 4 to 16 bits; the saved value is bits minus 4. SRC knob F.",
+      "default": 1,
+      "count": 4,
+      "doc": "Word length: 16, 12, 10 or 8 bits. SRC SETUP knob E.",
+      "labels": [
+        "16",
+        "12",
+        "10",
+        "8"
+      ]
+    },
+    {
+      "name": "STRH",
+      "default": 64,
+      "count": 128,
+      "doc": "Cyclic time-stretch: the note is 200 % to 50 % as long at the same pitch; 64 is off. SRC SETUP knob F.",
       "labels": null
     }
   ],
@@ -52,11 +71,11 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Draft: the engine passes its host gate; the machine has not run in the emulator or on a unit.",
-      "RTRG and RTIM are not available on an S950 track: SRR and BITS take their knobs.",
-      "A project opened without the module plays S950 tracks as FLEX and reads SRR and BITS as RTRG and RTIM.",
-      "Leaving S950 for another machine puts the track's SRC settings back to FLEX defaults.",
-      "No time-stretch of its own."
+      "Parked draft: ran as a RAM trial on one MKII; nothing else is qualified.",
+      "No RTRG, RTIM or stock timestretch on an S950 track.",
+      "A STATIC pool needs a base with the STATIC renderer entry, which is not merged.",
+      "A project opened without the module reads the four controls as RTRG, RTIM, TSTR and TSNS.",
+      "Leaving S950 puts the track's SRC settings back to stock defaults."
     ],
     "effectId": null
   },
@@ -83,7 +102,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host gate on the engine (verify.py). Not run in the emulator or on a unit.",
+    "summary": "Host gate on the engine (47 checks). RAM trials on one MKII on 10 November 2026: machine list, pages, both pools, filter and stretch. No Keep, power cycle, save or stress.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [

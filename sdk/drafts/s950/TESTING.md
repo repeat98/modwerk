@@ -2,11 +2,11 @@
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
-## Host (10 November 2026, source of this commit)
+Parked as a draft on 10 November 2026. Everything below is from that day.
 
-`python3 -B verify.py`: 11 checks pass. They cover `s950_crunch` only: bypass at SRR 0 / BITS 16, the word mask and rounding, full scale, the hold at SRR 16 and 127, the same output when a buffer is split across calls, a garbage state, clamped controls, and that `s950_core.s` is what `s950.c` generates.
+## Host
 
-`npm run module:dev -- s950 --build-only` builds the runtime package (1,420 bytes of code and data, 476 of bss, 2 table records, no stock-code site).
+`python3 -B verify.py`: 47 checks pass. The engine only: word length and rounding, the hold and its input averaging, the filter's response (flat an octave below, about -3 dB at the cutoff, about -36 dB an octave above, no DC offset, quiet sound kept), and the stretch at speeds 0.5, 0.75, 1.5 and 2 (pitch kept, no dropouts, no clicks at a splice). The filter's arithmetic on the host is a 64-bit product; on the unit it is the EMAC, checked there against four known products.
 
 ## Emulator
 
@@ -14,17 +14,25 @@ Not tested.
 
 ## On the unit
 
-Not tested. Open, in this order:
+One Octatrack MKII, development twins loaded to RAM, the module as a trial that was undone each time. No Keep, no power cycle, no saved project.
 
-- the machine list shows S950, YES assigns it, and the Flex pool opens from its row;
-- SRC shows SRR and BITS on E and F, with BITS reading 4–16;
-- SRR and BITS change the sound, and SRR 0 / BITS 16 plays as FLEX at the same level (`npm run fx:audit -- compare`);
-- a neighbouring Flex track with RTRG still retrigs;
-- locks, LFOs and scenes on SRR and BITS;
-- slices, loops and stock TSTR on an S950 track (the render leaves a packet it does not recognise untouched, so the fallback is the clean sample);
-- S950 to FLEX and back while playing; save and reload; the project without the module;
-- Keep, Undo and removal;
-- `npm run device -- guard` in a busy pattern with S950 on all eight tracks.
+Twin `5b4d38af` (main at 077ebcd21, with E-Verb, TapeHead and Euclid kept):
+
+- S950 is row 6 of the machine list; YES assigns it; SRC shows SRR and FILT on E and F, footer "12 BIT > S950".
+- The Flex slot list opens from an S950 track; YES on a slot keeps the track S950.
+- SRR 127: the recorded output is a staircase, each sample held for nine.
+- FILT 37 against open, on one stereo sample: centroid 315 Hz against 664 Hz, about 62 % of the level.
+- Frame interrupt share, single `guard` readings, one S950 track on a stereo sample: 28.9 % silent, 36.1 % playing with FILT open, 46.1 % playing with FILT 37. The same filter in plain C read 69 %.
+
+Twin `9fb63bca` (branch improvement/static-machine-render, b90260b52: the base's STATIC renderer entry), no other module:
+
+- The STATIC / FLEX choice opens from an S950 track; YES opens that pool's slot list; a STATIC slot's sample plays through the filter.
+- SRC SETUP shows BITS (12) on E and STRH on F.
+- STRH on a 1.96 s loop on a STATIC slot: 3.96 s at 200, 0.98 s at 50, 1.94 s back at 100; centroid 97 to 111 Hz in all.
+
+Not tested: BITS and the input averaging by ear or measurement on the unit; the stretch on a FLEX track, with slices, loops or locks; changing pool or machine on a stretched track; parameter locks, LFOs and scenes on any control; save and reload; a project without the module; Keep, Undo and removal as a kept module; a power cycle; eight tracks at once; FM Synth and VECTOR on STATIC tracks on the new base.
+
+Seen and not explained: the frame guard's worst frame read 91 to 98 % on both twins over long windows. The unit's crash record (12) and stall record (41) were there before the first trial was read, so they are not shown to be older than it.
 
 ## Stock flows
 
@@ -32,4 +40,4 @@ Not tested.
 
 ## Performance
 
-Not measured. The render adds one pass over at most a frame's source samples per call, and one division when SRR is above 0.
+Only the readings above. No evidence/performance.json.
