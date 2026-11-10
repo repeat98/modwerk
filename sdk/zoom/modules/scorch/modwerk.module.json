@@ -97,8 +97,8 @@
       {
         "machine": "zoom-ms-70cdr",
         "firmware": "2.10",
-        "status": "untested",
-        "report": null
+        "status": "confirmed",
+        "report": "TESTING.md"
       }
     ]
   },
