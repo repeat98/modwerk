@@ -26,7 +26,21 @@ Unmeasured: publication is blocked. Record worst-case cycles for every processor
 
 ## Hardware
 
-Untested. Never infer hardware safety from assembly or a green metadata check.
+Not yet qualified. Never infer hardware safety from assembly or a green metadata check.
+
+Install and power cycle, 8 November 2026, a second Octatrack MKI (OS 1.40C) flashed by the author with the
+Modwerk base `9680e9ac` (image SHA-256 `9ae4d63a…`). Package `7983ae08…` from commit `52163fef`, installed
+over USB with Mini Verb 0.2.3, E-Verb 0.1.2 and Mute Modes 0.2.1 (`try --seconds 5 --accept` each, run by
+the author). All four were accepted. After the author power-cycled the unit, INVENTORY listed the same
+four modules and the card set read "4 modules saved, 4 live". Audio, instances and Part/project
+save and reload were not tested on this unit yet.
+
+Card image, 9 November 2026, reported by the author: a native card build from commit `52163fef` with Mini Verb
+and Mute Modes (update file SHA-256 `3128cf84…`, version ECHOHALL1) ran Echo Hall on all four FX2 slots of
+T1-4 "problemlos" (without problems). Settings, FX1 effects, duration and T5-8 were not reported. On the USB
+base the same four were refused (admission, and FX2 block 2 closed to modules).
+
+Earlier listening trials on the author's first MKI (same base) are development history, on earlier builds.
 
 ## OT UI capture evidence
 
