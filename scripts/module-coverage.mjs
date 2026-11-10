@@ -1,6 +1,7 @@
 // The selections a module is compared on with native octabam (owner decision, 5 October 2026): a coverage set instead
 // of every combination, so the comparison grows with the number of modules rather than doubling with each one.
 // Shared by scripts/module-verify.mjs, which runs it, and the catalog test, which requires it for new modules.
+import { moduleCardless } from '../src/catalog/usb-only.ts'
 
 
 // Compared with native octabam by the earlier every-combination suites (docs/VERIFICATION.md), at exactly this code. A change to a
@@ -20,9 +21,10 @@ export const COMPARED_BEFORE_RECORDS = {
 // Modules that do not compose with others (MIDI Scenes builds on its own) have no coverage comparison.
 export const NOT_COMPOSED = ['midi-scenes']
 
-/** The modules a new module is compared beside: every offered module except MIDI Scenes, which only builds alone. */
+/** The modules a new module is compared beside: every offered module except MIDI Scenes, which only builds alone, and the
+ *  card-less ones (a C runtime or a usbOnly package: src/catalog/usb-only.ts), which have no card build to compare. */
 export function comparisonPool(availableIds) {
-  return availableIds.filter(id => id !== 'midi-scenes')
+  return availableIds.filter(id => id !== 'midi-scenes' && !moduleCardless(id))
 }
 
 // A small deterministic generator, so the same module and pool always give the same sample.

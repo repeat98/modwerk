@@ -1,0 +1,1 @@
+Module comparisons with native octabam (`npm run module:verify`) no longer pair a module with card-less modules, such as Track Solo, which have no card build to compare: they reported two mismatches beside every module.

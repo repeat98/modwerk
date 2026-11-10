@@ -43,4 +43,10 @@ describe('coverage sets', () => {
     expect(coverageSelections('a', pool)).toEqual(coverageSelections('a', pool))
     expect(() => coverageSelections('z', pool)).toThrow('not in the comparison pool')
   })
+
+  it('leave out MIDI Scenes and the card-less modules, which have no card build to compare', () => {
+    const cardless = AVAILABLE_MODULES.map(module => module.id).filter(id => moduleCardless(id))
+    expect(cardless.length).toBeGreaterThan(0)
+    expect(comparisonPool(['miniverb', 'midi-scenes', ...cardless])).toEqual(['miniverb'])
+  })
 })
