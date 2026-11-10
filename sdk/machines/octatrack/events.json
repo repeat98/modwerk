@@ -1465,6 +1465,14 @@
      "what": "the FLEX renderer: a machine track's render, unowned tracks to RENDER_FLEX machines"
     },
     {
+     "site": "0x400d6434",
+     "length": 4,
+     "guard": "97f0e8a3a010d3298daa5af020a86806f3390bf4b5843ef4db6c3e02da79bfa8",
+     "op": "ptr",
+     "target": "mw_source_render",
+     "what": "the STATIC renderer, stock's same routine: a machine's render on a STATIC-backed track, unowned tracks to RENDER_FLEX machines"
+    },
+    {
      "site": "0x400788c4",
      "length": 12,
      "guard": "2880ce77efc3e2a24682d51444fa9206a903380dc075dfd7e506c4a3a6573507",

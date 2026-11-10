@@ -263,4 +263,5 @@ The base patches these for its table readers; no package may patch them: contrib
 | 0x400cf6fa | 4 | `ot_machines` | ptr mw_pool_left | `34a9c46c59fd21b2521e3cdb179f2388808d2f49e6aaa0d368fbe6961da0d179` | LEFT from a machine's samples |
 | 0x400cf702 | 4 | `ot_machines` | ptr mw_pool_left | `34a9c46c59fd21b2521e3cdb179f2388808d2f49e6aaa0d368fbe6961da0d179` | repeated LEFT |
 | 0x400cf714 | 4 | `ot_machines` | ptr mw_pool_right | `6e883be7dc9df41d93523a4cec3b965133de531510ed56e23aa54a73414ee97b` | RIGHT on a machine row opens its pool |
+| 0x400d6434 | 4 | `ot_machines` | ptr mw_source_render | `97f0e8a3a010d3298daa5af020a86806f3390bf4b5843ef4db6c3e02da79bfa8` | the STATIC renderer, stock's same routine: a machine's render on a STATIC-backed track, unowned tracks to RENDER_FLEX machines |
 | 0x400d6438 | 4 | `ot_machines` | ptr mw_source_render | `97f0e8a3a010d3298daa5af020a86806f3390bf4b5843ef4db6c3e02da79bfa8` | the FLEX renderer: a machine track's render, unowned tracks to RENDER_FLEX machines |
