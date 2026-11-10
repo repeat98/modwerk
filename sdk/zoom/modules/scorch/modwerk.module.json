@@ -112,18 +112,30 @@
     }
   },
   "evidence": {
-    "tier": "emulator",
+    "tier": "owner-verified",
     "moduleVersion": "2.0.0",
     "sourceSha256": "da68b74d1e01486d1deb175ef10705d4f2991fb8df0acc31eec37f6a656a7353",
     "reports": [
       "TESTING.md"
     ],
-    "hardware": null,
-    "verifiedBy": null
+    "hardware": {
+      "model": "Zoom MS-70CDR",
+      "release": "2.10+MIDISTOMP 2.0.1",
+      "testedOn": "2026-11-10",
+      "tester": "Jannik Aßfalg",
+      "durationMinutes": null,
+      "summary": "The release file was on the pedal (read back over USB with the same SHA-256): the pedal booted, the effect showed its screen and did its job.",
+      "limitations": [
+        "One run, reported by the tester as working; nothing measured.",
+        "Built with the init path off: the sound takes saved knob values only once a knob is touched.",
+        "MIDISTOMP V2.0.1 on Zoom's 2.10, not Zoom's 2.10 alone."
+      ]
+    },
+    "verifiedBy": "repeat98"
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "The release file has no code from Zoom's effects (check_no_stock.py), passes Ziddle's loader check and renders in Ziddle; not yet run on a pedal.",
+    "summary": "The release file has no code from Zoom's effects (check_no_stock.py), passes Ziddle's loader check, renders in Ziddle, and ran on an MS-70CDR.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
