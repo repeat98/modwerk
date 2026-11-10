@@ -1,6 +1,6 @@
 # Microloom testing
 
-The listed file: `Microlm.ZDL`, 6,058 bytes, SHA-256 `fd6235f686cf548573f09b081ce9a3cbbbdc0c18a6d8994d7b7fdb053f272d13`, effect ID 8/450, header version 2.00; to be released as `microlm-2.00`.
+The listed file, Microloom 2.0.0: `Microlm.ZDL`, 6,058 bytes, SHA-256 `fd6235f686cf548573f09b081ce9a3cbbbdc0c18a6d8994d7b7fdb053f272d13`, effect ID 8/450, header version 2.00; from the release [microlm-2.00](https://github.com/repeat98/ZoomMultistompZDL/releases/tag/microlm-2.00).
 
 ## Build
 

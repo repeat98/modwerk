@@ -1,6 +1,6 @@
 # Scope testing
 
-The listed file: `Scope.ZDL`, 10,114 bytes, SHA-256 `90470754e1933e8f5c6819197c3054b75a6ffa92a11d70b93278c80c5c282c34`, effect ID 8/414, header version 0.03; to be released as `scope-0.03`.
+The listed file, Scope 0.3.0: `Scope.ZDL`, 10,114 bytes, SHA-256 `90470754e1933e8f5c6819197c3054b75a6ffa92a11d70b93278c80c5c282c34`, effect ID 8/414, header version 0.03; from the release [scope-0.03](https://github.com/repeat98/ZoomMultistompZDL/releases/tag/scope-0.03).
 
 ## Build
 

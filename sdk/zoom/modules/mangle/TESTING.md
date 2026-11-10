@@ -1,6 +1,6 @@
 # Mangle testing
 
-The listed file: `Mangle.ZDL`, 7,022 bytes, SHA-256 `2838303ac0ac2714ed1fffef1890e05dd8b7e86db1cc179b77cf6273781aec59`, effect ID 8/470, header version 9.00; to be released as `mangle-9.00`.
+The listed file, Mangle 9.0.0: `Mangle.ZDL`, 7,022 bytes, SHA-256 `2838303ac0ac2714ed1fffef1890e05dd8b7e86db1cc179b77cf6273781aec59`, effect ID 8/470, header version 9.00; from the release [mangle-9.00](https://github.com/repeat98/ZoomMultistompZDL/releases/tag/mangle-9.00).
 
 ## Build
 

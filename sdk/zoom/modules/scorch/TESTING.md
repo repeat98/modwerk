@@ -1,6 +1,6 @@
 # Scorch testing
 
-The listed file: `Scorch.ZDL`, 5,214 bytes, SHA-256 `da68b74d1e01486d1deb175ef10705d4f2991fb8df0acc31eec37f6a656a7353`, effect ID 8/457, header version 2.00; to be released as `scorch-2.00`.
+The listed file, Scorch 2.0.0: `Scorch.ZDL`, 5,214 bytes, SHA-256 `da68b74d1e01486d1deb175ef10705d4f2991fb8df0acc31eec37f6a656a7353`, effect ID 8/457, header version 2.00; from the release [scorch-2.00](https://github.com/repeat98/ZoomMultistompZDL/releases/tag/scorch-2.00).
 
 ## Build
 

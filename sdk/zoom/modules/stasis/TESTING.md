@@ -1,6 +1,6 @@
 # Stasis testing
 
-The listed file: `Stasis.ZDL`, 8,214 bytes, SHA-256 `e4f1d9c8ea2a710c4ab653932b87528b91993158365d5f6af0823e8e02664ad7`, effect ID 8/440, header version 1.02; to be released as `stasis-1.02`.
+The listed file, Stasis 1.2.0: `Stasis.ZDL`, 8,214 bytes, SHA-256 `e4f1d9c8ea2a710c4ab653932b87528b91993158365d5f6af0823e8e02664ad7`, effect ID 8/440, header version 1.02; from the release [stasis-1.02](https://github.com/repeat98/ZoomMultistompZDL/releases/tag/stasis-1.02).
 
 ## Build
 
