@@ -244,41 +244,142 @@ static unsigned s950_admit(const volatile uint8_t *part, unsigned track)
     return 1;
 }
 
-/* The sample pool: stock's own Flex slot list, opened on an S950 track. Only the browser sees the track
- * as FLEX (chooser_type) and its YES keeps the track ours (assign); the machine list still shows S950.
- * After FRACT's sample_pool.h and POLY8's browser convention (MIT, ex1010, Sam Banks / repeat98). */
+/* The sample pool, as VECTOR's (MIT, repeat98 / Sam Banks' seams): RIGHT or a double tap on an S950 track
+ * opens a two-row choice, STATIC or FLEX, in stock's list window, and YES or RIGHT there opens stock's own slot
+ * list of that pool. Only that browser sees the track as STATIC or FLEX (chooser_type), and its YES commits
+ * the pool and the sample while the track stays ours (assign); the machine list still shows S950. */
 #define BANK 0x46c82456u
-#define POOL_WINDOW 0x460e70e0u
+#define POOL_WINDOW 0x460e70e0u   /* stock's machine and slot list */
+#define CHOICE_WINDOW 0x460e5e30u /* stock's modal list, ours while its labels are choice_rows */
+#define CHOICE_ROWS 0x460e5e2cu
 static uint32_t pool_bank, publish_bank;
-static uint8_t pool_part, pool_track, pool_direct, publish_part, publish_tracks;
+static uint8_t pool_part, pool_track, pool_direct, pool_browse, pool_from, publish_part, publish_tracks;
+static const char *const choice_rows[2] = {"001 STATIC", "002 FLEX"};
 
-/* Stock's pool open past the base's site at 0x400791e4, entered as VECTOR's st_stock_pool_open does. */
-__asm__(".text\n\t.even\ns950_stock_pool:\n\tmove.l %a2,-(%sp)\n\ttst.l 0x460e70e0\n\tjmp 0x400791ec\n");
-extern void s950_stock_pool(void);
+/* Stock's pool open past the base's site at 0x400791e4, and stock's list drawer past the base's at 0x4006d784
+ * unless the window is our choice: both entered as VECTOR's st_stock_pool_open and st_list_draw are. */
+unsigned s950_choice_draw(void);
+__asm__(".text\n\t.even\ns950_stock_pool:\n\tmove.l %a2,-(%sp)\n\ttst.l 0x460e70e0\n\tjmp 0x400791ec\n"
+        "\t.even\n\t.type s950_list_draw,@function\ns950_list_draw:\n\tlea -16(%sp),%sp\n\tmovem.l %d0-%d1/%a0-%a1,(%sp)\n"
+        "\tjsr s950_choice_draw\n\ttst.l %d0\n\tbeq.s 1f\n\tmovem.l (%sp),%d0-%d1/%a0-%a1\n\tlea 16(%sp),%sp\n\trts\n"
+        "1:\tmovem.l (%sp),%d0-%d1/%a0-%a1\n\tlea 16(%sp),%sp\n\tlea -24(%sp),%sp\n\tmovem.l %d2-%d3/%a2-%a5,(%sp)\n"
+        "\tjmp 0x4006d78c\n\t.size s950_list_draw,.-s950_list_draw\n");
+extern void s950_stock_pool(void), s950_list_draw(void);
 
+static unsigned backing(const volatile uint8_t *part, unsigned t) { return part[0x22u + t] < 2 ? part[0x22u + t] : 1; }
 static int bank_ok(void) { uint32_t b = U32(BANK); return b >= 0x40000000u && b < 0x47f00000u; }
 static volatile uint8_t *part_at(unsigned i) { return (volatile uint8_t *)(uintptr_t)(U32(BANK) + 0x8ed80u + i * 6322u); }
 static int ours(const volatile uint8_t *p, unsigned t)
 {
     const volatile uint8_t *s = p + 60u + 30u * t;
-    return t < 8 && p[0x22u + t] == 1 && s[0] == 'S' && s[1] == '9' && s[2] == 1;
+    return t < 8 && p[0x22u + t] < 2 && s[0] == 'S' && s[1] == '9' && s[2] == 1;
 }
-/* The pool is still the one we opened: same bank, Part and track, still ours. */
-static int pool_ours(void)
+/* The current track is the one the choice or the pool was opened on, and still ours. */
+static int pool_context(void)
 {
-    return pool_direct && bank_ok() && U32(BANK) == pool_bank && (U8(0x100b14cfu) & 3u) == pool_part &&
+    return bank_ok() && U32(BANK) == pool_bank && (U8(0x100b14cfu) & 3u) == pool_part &&
         U8(0x100b14ccu) == pool_track && !U8(0x80000015u) && ours(part_at(pool_part), pool_track);
 }
+static int pool_ours(void) { return pool_direct && pool_context(); }
+static int choice_open(void) { return U32(CHOICE_WINDOW) && U32(CHOICE_ROWS) == (uint32_t)(uintptr_t)choice_rows; }
+static void redraw(void) { ((void (*)(int))(uintptr_t)0x4004d948u)(-1); U32(0x46c7c72cu) = 1; }
 static unsigned s950_chooser(unsigned type, const volatile uint8_t *slot)
 {
-    return pool_ours() && slot == part_at(pool_part) + 0x22u + pool_track ? type : 5;
+    (void)type;
+    return pool_ours() && slot == part_at(pool_part) + 0x22u + pool_track ? pool_browse : 5;
 }
-static void put12(volatile uint8_t *part, volatile uint8_t *mirror, unsigned t, const volatile uint8_t *from)
+unsigned s950_choice_draw(void)
 {
-    for (unsigned k = 0; k < 12; ++k) {
-        unsigned at = (k < 6 ? 0x30u : 0x1e0u) + 30u * t + k % 6u;
-        part[at] = mirror[at] = from[k];
+    if (!choice_open()) return 0;
+    uint32_t window = U32(CHOICE_WINDOW);
+    void *surface = (void *)(uintptr_t)(window + 0x24);
+    ((void (*)(void *))(uintptr_t)0x4003567cu)(surface);
+    int height = (int)U32(window + 0x28);
+    for (unsigned row = 0; row < 2; ++row) {
+        int y = height - 23 - 7 * (int)row;
+        ((void (*)(uint32_t, void *, int, int, int, const char *))(uintptr_t)0x40012bd8u)(0x400ba876u, surface, 5, y, -1, choice_rows[row]);
+        if (row == U32(0x460e5e40u))
+            ((void (*)(void *, int, int, int, int, int))(uintptr_t)0x40012254u)(surface, 3, y - 1, (int)U32(window + 0x24) - 5, y + 5, -1);
     }
+    U32(0x46c7c72cu) = 1;
+    return 1;
+}
+/* Browsing changes nothing in the Part: the slot list's YES commits the pool and the sample together. */
+static void browse(unsigned pool)
+{
+    if (pool > 1 || !pool_context()) return;
+    pool_browse = (uint8_t)pool; pool_from = (uint8_t)backing(part_at(pool_part), pool_track); pool_direct = 1;
+    s950_stock_pool();
+    if (!U32(POOL_WINDOW)) pool_direct = 0;
+    redraw();
+}
+static void browse_static(void) { browse(0); }
+static void browse_flex(void) { browse(1); }
+static void s950_pool_open(void)
+{
+    static void (*const handlers[2])(void) = {browse_static, browse_flex};
+    if (!bank_ok() || U8(0x80000015u) || U32(CHOICE_WINDOW) || U32(POOL_WINDOW)) return;
+    unsigned part = U8(0x100b14cfu) & 3u, t = U8(0x100b14ccu);
+    if (!ours(part_at(part), t)) return;
+    pool_bank = U32(BANK); pool_part = (uint8_t)part; pool_track = (uint8_t)t; pool_direct = 0;
+    ((void (*)(uint32_t, unsigned, unsigned))(uintptr_t)0x4007ec60u)(0x460e5e38u, 6, 2);
+    ((void (*)(uint32_t, unsigned))(uintptr_t)0x4007edb0u)(0x460e5e38u, part_at(part)[0x22u + t]);
+    U32(0x460e5e28u) = (uint32_t)(uintptr_t)handlers;
+    U32(CHOICE_ROWS) = (uint32_t)(uintptr_t)choice_rows;
+    U32(0x460e5e34u) = 0;
+    uint32_t window = ((uint32_t (*)(int, int, int, int, int, uint32_t))(uintptr_t)0x4005829cu)(110, 64, -1, 0, 1, 0x4006d754u);
+    U32(CHOICE_WINDOW) = window;
+    if (!window) return;
+    ((void (*)(uint32_t, const char *, unsigned))(uintptr_t)0x400570b8u)(window, "\xab MACHINE:S950 \xbb", 0);
+    ((void (*)(uint32_t))(uintptr_t)0x40031494u)(0x400ce0c4u);
+    s950_choice_draw();
+}
+/* LEFT in the choice: back to the machine list. */
+static void s950_choice_left(unsigned key, unsigned edge)
+{
+    (void)key; (void)edge;
+    if (!choice_open()) return;
+    ((void (*)(void))(uintptr_t)0x4006d754u)();
+    pool_direct = 0;
+    s950_stock_pool();
+    ((void (*)(void))(uintptr_t)0x4007893cu)();
+}
+/* LEFT in a slot list we opened: back to the choice, on the pool it showed. */
+static void s950_pool_left(unsigned key, unsigned edge)
+{
+    if (!U32(POOL_WINDOW)) return; /* a held LEFT may repeat after the list closed */
+    if (pool_ours()) {
+        unsigned pool = pool_browse;
+        ((void (*)(void))(uintptr_t)0x400789e4u)();
+        pool_direct = 0;
+        s950_pool_open();
+        if (choice_open()) {
+            ((void (*)(uint32_t, unsigned))(uintptr_t)0x4007edb0u)(0x460e5e38u, pool);
+            s950_choice_draw();
+        }
+        return;
+    }
+    ((void (*)(unsigned, unsigned))(uintptr_t)0x4007893cu)(key, edge);
+}
+/* A track keeps six SRC and six SETUP bytes for each stock machine: STATIC's first, FLEX's after them. Ours
+ * live in the ones of the pool the track plays from, so both get them. */
+#define MAIN(type, t) (0x2au + 6u * (type) + 30u * (t))
+#define SETUP(type, t) (0x1dau + 6u * (type) + 30u * (t))
+#define STOCK_DEFAULTS(type) ((type) ? 0x400d320cu : 0x400d307au)
+static void put12(volatile uint8_t *part, volatile uint8_t *mirror, unsigned t, int with_ours)
+{
+    for (unsigned type = 0; type < 2; ++type)
+        for (unsigned k = 0; k < 12; ++k) {
+            unsigned at = (k < 6 ? MAIN(type, t) : SETUP(type, t)) + k % 6u;
+            uint8_t v = U8(STOCK_DEFAULTS(type) + k);
+            for (unsigned o = 0; with_ours && o < 3; ++o) if (knobs[o].slot == k) v = knobs[o].start;
+            part[at] = mirror[at] = v;
+        }
+}
+static void publish(unsigned index, unsigned t)
+{
+    if (publish_bank != U32(BANK) || publish_part != index) publish_tracks = 0;
+    publish_bank = U32(BANK); publish_part = (uint8_t)index; publish_tracks |= (uint8_t)(1u << t);
 }
 static unsigned s950_assign(volatile uint8_t *part, unsigned t, unsigned on)
 {
@@ -288,33 +389,24 @@ static unsigned s950_assign(volatile uint8_t *part, unsigned t, unsigned on)
     if (index == 4) return (unsigned)-1;
     volatile uint8_t *mirror = (volatile uint8_t *)(uintptr_t)(0x100a4eceu + index * 6322u), *sig = part + 60u + 30u * t;
     int was = ours(part, t), keep = pool_ours() && part == part_at(pool_part) && t == pool_track; /* the browser's YES */
-    if (!on && !keep && !was) return 1;
-    if ((on || keep) && !was) put12(part, mirror, t, defaults);
-    if (!on && !keep) put12(part, mirror, t, (const volatile uint8_t *)(uintptr_t)0x400d320cu); /* a stock machine: FLEX's defaults */
+    if (!on && !keep && !was) return backing(part, t);
+    if ((on || keep) && !was) put12(part, mirror, t, 1);
+    if (!on && !keep) put12(part, mirror, t, 0); /* a stock machine: its own defaults */
+    if (keep && pool_from != pool_browse) { /* the other pool: SRR, FILT and BITS come along */
+        for (unsigned o = 0; o < 3; ++o) {
+            unsigned k = knobs[o].slot, from = (k < 6 ? MAIN(pool_from, t) : SETUP(pool_from, t)) + k % 6u,
+                to = (k < 6 ? MAIN(pool_browse, t) : SETUP(pool_browse, t)) + k % 6u;
+            part[to] = mirror[to] = part[from];
+        }
+        pool_from = pool_browse;
+        publish(index, t);
+    }
     for (unsigned k = 0; k < 3; ++k) {
         uint8_t v = on || keep ? (uint8_t)"S9\1"[k] : 0;
         sig[k] = v; mirror[60u + 30u * t + k] = v;
     }
-    if (!was || (!on && !keep)) { /* the 12 bytes changed: the live lanes follow at the next tick */
-        if (publish_bank != U32(BANK) || publish_part != index) publish_tracks = 0;
-        publish_bank = U32(BANK); publish_part = (uint8_t)index; publish_tracks |= (uint8_t)(1u << t);
-    }
-    return 1;
-}
-static void s950_pool_open(void)
-{
-    if (!bank_ok() || U8(0x80000015u) || U32(0x460e5e30u) || U32(POOL_WINDOW)) return;
-    unsigned part = U8(0x100b14cfu) & 3u, t = U8(0x100b14ccu);
-    if (!ours(part_at(part), t)) return;
-    pool_bank = U32(BANK); pool_part = (uint8_t)part; pool_track = (uint8_t)t; pool_direct = 1;
-    s950_stock_pool();
-    if (!U32(POOL_WINDOW)) pool_direct = 0;
-    ((void (*)(int))(uintptr_t)0x4004d948u)(-1); /* redraw */
-}
-static void s950_pool_left(unsigned key, unsigned edge)
-{
-    pool_direct = 0;
-    ((void (*)(unsigned, unsigned))(uintptr_t)0x4007893cu)(key, edge);
+    if (!was || (!on && !keep)) publish(index, t); /* the bytes changed: the live lanes follow at the next tick */
+    return keep ? pool_browse : backing(part, t); /* the backing pool is the track's stock type */
 }
 static void s950_ui_tick(void)
 {
@@ -325,9 +417,9 @@ static void s950_ui_tick(void)
     volatile uint8_t *part = part_at(publish_part);
     for (unsigned t = 0; t < 8; ++t)
         if (tracks >> t & 1u)
-            for (unsigned k = 0; k < 6; ++k) {
-                ((int (*)(unsigned, unsigned, unsigned))(uintptr_t)0x40054cd8u)(t, k, part[0x30u + 30u * t + k]); /* stock's SRC writer */
-                U8(0x80000830u + 72u * t + k) = part[0x1e0u + 30u * t + k]; /* SRC SETUP's live bytes */
+            for (unsigned k = 0, type = backing(part, t); k < 6; ++k) {
+                ((int (*)(unsigned, unsigned, unsigned))(uintptr_t)0x40054cd8u)(t, k, part[MAIN(type, t) + k]); /* stock's SRC writer */
+                U8(0x80000830u + 72u * t + k) = part[SETUP(type, t) + k]; /* SRC SETUP's live bytes */
             }
 }
 
@@ -337,6 +429,7 @@ const struct modwerk_machine_setup s950_machine = {.machine = {
         MODWERK_MACHINE_SETUP_ALL | MODWERK_MACHINE_SETUP_PAGE,
     .defaults = defaults, .admit_track = s950_admit, .assign = s950_assign, .chooser_type = s950_chooser,
     .track_page = s950_page, .ui_tick = s950_ui_tick, .pool_open = s950_pool_open, .pool_left = s950_pool_left,
+    .choice_left = s950_choice_left, .list_draw = s950_list_draw,
     .render = s950_render,
 }, .page = s950_setup_page};
 const struct modwerk_machine_start s950_machine_start = {
