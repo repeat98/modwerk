@@ -144,9 +144,9 @@
     "memoryBytes": 9083,
     "fastBytes": 0,
     "load": {
-      "display": "Not measured yet",
-      "method": "unmeasured",
-      "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting."
+      "display": "No audio-render work; UI task only",
+      "method": "static",
+      "conditions": "Static source-path assessment: ev_tick runs at about 20 Hz and reads the selected stock track length; drawing and encoder handling occur in the UI path, and a manual Generate action writes at most 64 trigs. No DSP or audio-render callback is used. CPU cycles and whole-device utilization were not measured."
     }
   },
   "evidence": {
@@ -169,14 +169,14 @@
         "Results are developer-reported; no direct device capture was collected.",
         "Exact pitch, scale, octave endpoint and velocity values were not read back for every generated note.",
         "Test duration and exhaustive track combinations were not recorded.",
-        "Stock removal/recovery and measured CPU load were not tested."
+        "Stock removal/recovery and measured CPU cycles were not tested."
       ]
     },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host and integrated emulator checks passed. The developer reported functional generation, safety, persistence and stock UI checks on EU01; CPU load remains unmeasured.",
+    "summary": "Host and integrated emulator checks passed. The developer reported functional generation, safety, persistence and stock UI checks on EU01; static review found no audio-render work, while CPU cycles remain unmeasured.",
     "documentation": {
       "tutorial": {
         "title": "Generate a test pattern",

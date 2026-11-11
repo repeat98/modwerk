@@ -28,7 +28,7 @@ A4 MKII OS 1.56 with pinned core-a4 0.2 only. No other module dependency, privat
 
 Host sanitizer and native emulator checks cover generation, velocity modes, scales and octave bounds, other-track isolation, guards, stock clear/regeneration, pattern quick-save, project save/load, cold recovery, FX/CV and stock held-trig editing. Hardware results are explicitly labelled developer-reported in TESTING.md. An apparent track-loss report was withdrawn when the developer identified the wrong track; no firmware fix was claimed.
 
-The module uses 9,083 bytes of shared mod memory: 8,135 bytes of run code/constants, no fast SRAM, and 948 bytes of BSS. The core plus module uses 18,200 bytes including alignment out of 131,072 bytes (13.89%), leaving 112,872 bytes. CPU load has not been measured; the module does not process the audio render path. See TESTING.md and evidence/ for exact hashes and limitations. Firmware, snapshots and built images remain local and uncommitted.
+The module uses 9,083 bytes of shared mod memory: 8,135 bytes of run code/constants, no fast SRAM, and 948 bytes of BSS. The core plus module uses 18,200 bytes including alignment out of 131,072 bytes (13.89%), leaving 112,872 bytes. Static review found no audio-render work; CPU cycles and whole-device utilization have not been measured. See TESTING.md and evidence/ for exact hashes and limitations. Firmware, snapshots and built images remain local and uncommitted.
 
 ## Authorship and licences
 
