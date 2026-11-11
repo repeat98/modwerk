@@ -141,8 +141,8 @@
     "claims": []
   },
   "resources": {
-    "memoryBytes": null,
-    "fastBytes": null,
+    "memoryBytes": 9083,
+    "fastBytes": 0,
     "load": {
       "display": "Not measured yet",
       "method": "unmeasured",
@@ -150,19 +150,33 @@
     }
   },
   "evidence": {
-    "tier": "none",
+    "tier": "author-hardware",
     "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": null,
+    "sourceSha256": "02e89684ad77cec1872c1a8cf40474777f2f904ac1285995af49796c9bde7812",
     "reports": [
       "TESTING.md",
-      "INTEGRATION.md"
+      "HARDWARE-TEST.md",
+      "evidence/minimal-final-package.json"
     ],
-    "hardware": null,
+    "hardware": {
+      "model": "Analog Four MKII",
+      "release": "1.56",
+      "testedOn": "2026-11-05",
+      "tester": "dylthom",
+      "durationMinutes": null,
+      "summary": "The developer reported that EU01 generated four notes at the requested 16-step positions and a wider 20/64 pattern with varying velocities. They also reported the occupied-track and running-transport guards, stock pattern/project recovery after restart, two-track isolation, stock note editing, FX/CV exclusion, and normal OSC1/GLOBAL access.",
+      "limitations": [
+        "Results are developer-reported; no direct device capture was collected.",
+        "Exact pitch, scale, octave endpoint and velocity values were not read back for every generated note.",
+        "Test duration and exhaustive track combinations were not recorded.",
+        "Stock removal/recovery and measured CPU load were not tested."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host tests and integrated emulator generation, stock clear/regeneration, pattern quick-save/reload, project save/load and cold-state recovery passed. Hardware testing pending.",
+    "summary": "Host and integrated emulator checks passed. The developer reported functional generation, safety, persistence and stock UI checks on EU01; CPU load remains unmeasured.",
     "documentation": {
       "tutorial": {
         "title": "Generate a test pattern",

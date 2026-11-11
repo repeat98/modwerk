@@ -2,7 +2,7 @@
 
 ## Overview
 
-Minimal manual Euclidean pattern generator for Analog Four MKII OS 1.56, by dylthom. It creates ordinary native notes on an empty stopped synth track, using the existing track length. Installed hardware test: EU01, version 0.1.0-experimental. Initial user-reported hardware checks passed; publication and full qualification remain pending.
+Minimal manual Euclidean pattern generator for Analog Four MKII OS 1.56, by dylthom. It creates ordinary native notes on an empty stopped synth track, using the existing track length. The developer reports functional tests on EU01, version 0.1.0-experimental. CPU load and full release qualification remain pending.
 
 ## Controls
 
@@ -28,7 +28,7 @@ A4 MKII OS 1.56 with pinned core-a4 0.2 only. No other module dependency, privat
 
 Host sanitizer and native emulator checks cover generation, velocity modes, scales and octave bounds, other-track isolation, guards, stock clear/regeneration, pattern quick-save, project save/load, cold recovery, FX/CV and stock held-trig editing. Hardware results are explicitly labelled developer-reported in TESTING.md. An apparent track-loss report was withdrawn when the developer identified the wrong track; no firmware fix was claimed.
 
-EU01 package: 8,135 B code/constants, 948 B BSS. Linked core plus module/alignment: 18,200 of 131,072 B (13.89%). Stack headroom and worst-case runtime cost remain unmeasured. See TESTING.md and evidence/ for exact hashes and limitations. Firmware, snapshots and built images remain local and uncommitted.
+The module uses 9,083 bytes of shared mod memory: 8,135 bytes of run code/constants, no fast SRAM, and 948 bytes of BSS. The core plus module uses 18,200 bytes including alignment out of 131,072 bytes (13.89%), leaving 112,872 bytes. CPU load has not been measured; the module does not process the audio render path. See TESTING.md and evidence/ for exact hashes and limitations. Firmware, snapshots and built images remain local and uncommitted.
 
 ## Authorship and licences
 
