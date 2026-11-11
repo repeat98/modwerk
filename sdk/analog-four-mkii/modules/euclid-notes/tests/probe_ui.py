@@ -28,6 +28,9 @@ def main():
     a = p.parse_args()
     for name in ('stock', 'elekloader', 'emulator', 'out'):
         setattr(a, name, getattr(a, name).resolve())
+    sys.path.insert(0, str(REPO/'sdk'))
+    import firmware_codec
+    firmware_codec.use_elekloader(a.elekloader)
     if a.out == REPO or REPO in a.out.parents:
         p.error('--out must be outside the repository')
     if hashlib.sha256(a.stock.read_bytes()).hexdigest() != STOCK_SHA:
@@ -61,8 +64,7 @@ def main():
                               [{'sym': 'en_a4_variation_t'+str(i), 'scope': 'pattern', 'bits': 30}
                                for i in range(1, 5)]}
     (package/'mod.json').write_text(json.dumps(declaration, indent=2)+'\n')
-    env = dict(os.environ, ELEKLOADER_CROSS=a.cross, PYTHONPATH=str(a.elekloader),
-               DTEMU_FW=str(a.stock))
+    env = dict(os.environ, ELEKLOADER_CROSS=a.cross, DTEMU_FW=str(a.stock))
 
     def run(args, name, **kwargs):
         with (a.out/(name+'.log')).open('w') as log:
@@ -70,19 +72,21 @@ def main():
                            stderr=subprocess.STDOUT, env=env, timeout=120, **kwargs)
         return (a.out/(name+'.log')).read_text()
 
+    def elekloader_command(module, *args):
+        return [sys.executable, MODULE/'tests/elekloader_cli.py', a.elekloader, module, *args]
+
     core = a.elekloader/'mods/core-a4'
-    run([sys.executable, '-m', 'elekloader.sdk.build', core, '--stock', a.stock], 'build-core')
-    build_log = run([sys.executable, '-m', 'elekloader.sdk.build', package,
-                    '--stock', a.stock], 'build-ui')
+    run(elekloader_command('elekloader.sdk.build', core, '--stock', a.stock), 'build-core')
+    build_log = run(elekloader_command('elekloader.sdk.build', package,
+                    '--stock', a.stock), 'build-ui')
     image = a.out/'ui-only.syx'
-    link_log = run([sys.executable, '-m', 'elekloader.patch', '--stock', a.stock,
+    link_log = run(elekloader_command('elekloader.patch', '--stock', a.stock,
                    '--mod', core/'out/core-0.2.elemod', '--mod',
                    package/'out/euclid-ui-probe-0.1.elemod', '--out', image,
-                   '--version', 'EU01'], 'link-ui')
+                   '--version', 'EU01'), 'link-ui')
     # analog-emu recognizes the exact stock A4 hash, but not modified A4 images.
     # Keep its verified stock profile and replace the linked main image in RAM
     # before the first instruction. No emulator source/profile check is changed.
-    sys.path.insert(0, str(a.elekloader))
     from elekloader import formats
     parsed, dev, _ = formats.load(a.stock)
     before = formats.main_image(parsed, dev)

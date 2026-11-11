@@ -23,10 +23,12 @@ for name in ('stock','snapshot','emulator','elekloader','out'):
 module=Path(__file__).resolve().parents[1]
 repo=module.parents[3]
 if a.out==repo or repo in a.out.parents:p.error('Keep private output outside the checkout')
+sys.path.insert(0,str(repo/'sdk'))
+import firmware_codec
+firmware_codec.use_elekloader(a.elekloader)
 if hashlib.sha256(a.stock.read_bytes()).hexdigest()!='5aea489db3e747547f71d5e08a2d20253149fe6258defad60306402d2fc23cb5':
     p.error('Requires inspected A4 MKII OS 1.56')
 a.out.mkdir(parents=True,exist_ok=True)
-sys.path.insert(0,str(a.elekloader))
 from elekloader import formats
 parsed,dev,_=formats.load(a.stock)
 main=formats.main_image(parsed,dev)
