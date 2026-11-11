@@ -24,6 +24,13 @@ def lag_guard(builder, check):
     that left its USB package behind. Kept here, not in the builder, whose source
     the base pins."""
     manifest = json.loads(builder.MANIFEST.read_text())
+    rows = {}
+    for entry in manifest['packages']:
+        rows.setdefault(entry['id'], []).append(entry['version'])
+    twice = {name: found for name, found in rows.items() if len(found) > 1}
+    if twice:  # a merge that keeps both sides' rows; the builder would stop later on a reused work folder
+        sys.exit('octatrack-module-packages.json lists a module more than once (%s): keep only the current version\'s row.'
+                 % '; '.join('%s %s' % (name, ', '.join(found)) for name, found in sorted(twice.items())))
     versions = {m['id']: m['version'] for m in json.loads((APP / 'sdk/catalog.json').read_text())['modules']}
     held, failed = {}, 0
     for at, entry in enumerate(manifest['packages']):
@@ -172,6 +179,16 @@ def main():
     def c_build(entry, out, *args, **kwargs):
         if not entry.get('sources'):
             return sourced(entry, out, *args, **kwargs)
+        if entry.get('sourceRecipe'):
+            spec = importlib.util.spec_from_file_location('octatrack_source_runtime', APP / 'scripts/source-runtime-package.py')
+            source_runtime = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(source_runtime)
+            recipe = source_runtime.path_in(APP, entry['sourceRecipe'])
+            doc, _, units, _, _, _, _ = source_runtime.declaration(APP, recipe)
+            if doc['id'] != entry['id'] or entry['sources'] != [str(p.relative_to(APP)) for p, _ in units]:
+                raise ValueError('Source recipe and package row must name the same module and complete source list')
+            data, _ = source_runtime.build(APP, recipe, out, stock_at=kwargs.get('stock_at'))
+            return data
         named = out.parent / (entry['id'] + '.mwrm')
         subprocess.run([sys.executable, '-B', str(builder.BUILD), *entry['sources'],
                         *[arg for hook in entry.get('subscribe', []) for arg in ('--subscribe', hook)],
@@ -182,6 +199,24 @@ def main():
     if sourced and tools:
         builder.build = c_build
         builder.tools = lambda entry, upstream: bool(shutil.which('m68k-elf-gcc')) if entry.get('sources') else tools(entry, upstream)
+    # A package that carries an engine (hook_engines.PACKAGES, built through base_bound) also needs the native DSP
+    # assembler, found as base_bound finds it. Without one, --check skips it as it skips the rest, and says why.
+    gated = getattr(builder, 'tools', None)
+    def engine_tools(entry, upstream):
+        if not entry.get('base'):
+            return gated(entry, upstream)
+        adapters = str(APP / 'sdk/machines/octatrack/module-adapters')
+        if adapters not in sys.path:
+            sys.path.append(adapters)
+        import base_bound
+        import hook_engines
+        if entry['id'] in hook_engines.PACKAGES and not (
+                os.environ.get('ELEKLOADER_DSP_ASM') or shutil.which('dsp_asm') or base_bound.DSP_ASM.is_file()):
+            print('%-18s needs dsp_asm: ELEKLOADER_DSP_ASM, PATH, or `npm run upstream:tools` with octabam built' % entry['id'])
+            return False
+        return gated(entry, upstream)
+    if gated:
+        builder.tools = engine_tools
     # An SDK-owned recipe preserves an ordinary CF runtime's exact tested
     # image while shipping guarded stock copies. This host layer keeps the
     # base's pinned builder and existing standalone declarations unchanged;

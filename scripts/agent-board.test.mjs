@@ -62,6 +62,15 @@ describe('the board client', () => {
     expect([compared.mine, compared.others, compared.free].map(list => list.map(item => item.key))).toEqual([['0084'], ['octatrack/37'], ['octatrack/tape-echo']])
     expect((await board.compareClaims(needed, null, { fetch })).unknown).toHaveLength(2)
   })
+  it('fails an unclaimed item only in a pull request run, and someone else\'s claim always', () => {
+    const free = { mine: [], others: [], unknown: [], free: [{ kind: 'module', key: 'octatrack/drummap', why: 'new module' }] }
+    expect(board.branchVerdict(free).ok).toBe(true)
+    const required = board.branchVerdict(free, { requireClaims: true })
+    expect(required.ok).toBe(false)
+    expect(required.lines[0]).toMatch(/^✗ module octatrack\/drummap .*unclaimed.*npm run pr:ready/)
+    expect(board.branchVerdict({ ...free, free: [], mine: free.free }, { requireClaims: true }).ok).toBe(true)
+    expect(board.branchVerdict({ ...free, free: [], others: [{ ...free.free[0], claim: claimRow('module', 'octatrack/drummap', 'bo') }] }).ok).toBe(false)
+  })
   it('treats an undeployed or failing board as unavailable, and a refusal as an answer', async () => {
     await expect(board.listClaims({}, { fetch: answer(404, { error: 'API route not found.' }) })).rejects.toBeInstanceOf(board.BoardUnavailable)
     await expect(board.listClaims({}, { fetch: answer(503, { error: 'down' }) })).rejects.toBeInstanceOf(board.BoardUnavailable)
@@ -125,6 +134,18 @@ describe('questions and findings in the commands', () => {
     const lines = board.describeThread(thread({ replies: [{ id: '12345678-0000-0000-0000-000000000000', author: 'ada', body: 'Yes, take it.', createdAt: '2026-10-30T01:00:00.000Z' }] }))
     expect(lines.slice(1)).toEqual(['    «Room for a chorus?»', '    12345678 @ada: «Yes, take it.»'])
     expect(lines[0]).toMatch(/question +module octatrack\/tape-echo +@bo → @ada {2}open until 2026-11-29$/)
+    // A wanted task names who took it and the pull request that ends it, and its text is quoted like any other.
+    const wanted = board.describeThread(thread({ kind: 'wanted', topic: { kind: 'site', key: 'forum' }, to: 'cy', body: 'Show the module version on forum threads.', pullRequest: 1500 }))
+    expect(wanted).toEqual([expect.stringMatching(/wanted +site forum +@bo taken by @cy {2}open until 2026-11-29 {2}ends with #1500$/), '    «Show the module version on forum threads.»'])
+  })
+  it('sends take, link and a reply\'s pull request to the routes that hold them', async () => {
+    const sent = [], fetch = async (url, init) => { sent.push([url.replace(/^.*\/api/, ''), init.method, JSON.parse(init.body ?? 'null')]); return Response.json({ message: {} }) }
+    const id = crypto.randomUUID(), options = { token: 'a'.repeat(64), api: 'https://api.example.test/api', fetch }
+    await board.messageAction(id, 'take', { pullRequest: 1500 }, options)
+    await board.messageAction(id, 'link', { pullRequest: 1501 }, options)
+    await board.messageAction(id, 'reply', { body: 'Sent as #1502.', pullRequest: 1502 }, options)
+    expect(sent).toEqual([['/agent-board/messages/' + id + '/take', 'POST', { pullRequest: 1500 }], ['/agent-board/messages/' + id + '/fold', 'POST', { pullRequest: 1501 }], ['/agent-board/messages/' + id + '/replies', 'POST', { body: 'Sent as #1502.', pullRequest: 1502 }]])
+    expect(board.MESSAGE_KINDS).toContain('wanted'); expect(board.TOPICS).toContain('site')
   })
 })
 
