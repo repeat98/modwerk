@@ -1,6 +1,6 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; The DSP side of the runtime loader (dsp_loader.py places it on both cores):
-; Octabam's receiver (sdk/octabam/platform/dsp-dynload-transport/receiver_runtime.asm),
+; Octabam's receiver (sdk/octatrack/platform/dsp-dynload-transport/receiver_runtime.asm),
 ; answering through the host flags instead of a read-back.
 ;
 ; Why: on the owner's MKII (10 October 2026) the first packet stopped core 0

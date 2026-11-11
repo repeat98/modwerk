@@ -88,4 +88,4 @@ ported it; these optimizations retain the same attribution and [MIT licence](LIC
 
 ## Promoted to beta
 
-On 9 October 2026 the owner authorized this candidate as Air Chorus 0.1.1 for the beta tester class, waiving current hardware evidence for the exact published source. The release module is now `sdk/octabam/modules/airwindows-chorus`; this draft retains the original investigation evidence. The T3/T4 hardware symptom remains unconfirmed.
+On 9 October 2026 the owner authorized this candidate as Air Chorus 0.1.1 for the beta tester class, waiving current hardware evidence for the exact published source. The release module is now `sdk/octatrack/modules/airwindows-chorus`; this draft retains the original investigation evidence. The T3/T4 hardware symptom remains unconfirmed.

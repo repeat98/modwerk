@@ -178,7 +178,7 @@ DSP_PARK = {
 # --dsp-loader: Octabam's DSP dynamic loading (dsp_loader.py, dsp.c), unchanged
 # but for the seams named in DSP_EDITS, and its ColdFire hooks (address, stock
 # SHA-256 as Octabam guards them, label in its hooks.s).
-DYNLOAD = APP / 'sdk/octabam/platform/dsp-dynload-transport'
+DYNLOAD = APP / 'sdk/octatrack/platform/dsp-dynload-transport'
 DYNLOAD_SOURCES = ('transfer.c', 'transfer.h', 'allocator.c', 'allocator.h', 'manager.c', 'selection.c', 'selection.h',
                    'buffers.c', 'buffers.h', 'publication.h')
 DYNLOAD_HOOKS = (
@@ -236,7 +236,7 @@ def catalogue_overlaps(sites):
     from elekloader.sdk import octabam as port
     spec = importlib.util.spec_from_file_location('modwerk_machine_ports_base', APP / 'sdk/machines/octatrack/module-adapters/machine_ports.py')
     machine_ports = importlib.util.module_from_spec(spec); spec.loader.exec_module(machine_ports)
-    ob = port.Octabam(str(APP / 'sdk/octabam'))
+    ob = port.Octabam(str(APP / 'sdk/octatrack'))
     base = [(int(s['addr'], 16), len(bytes.fromhex(s['stock']))) for s in sites]
     found = []
     for name, m in sorted(ob.modules.items()):
@@ -1694,7 +1694,7 @@ def main():
         import resident_boot as resident_boot_helper
         import dsp_packages
         from elekloader.sdk.octabam import Octabam
-        resident_ob = Octabam(str(APP / 'sdk/octabam'))
+        resident_ob = Octabam(str(APP / 'sdk/octatrack'))
         resident_bundles = {}  # each core's placed block, its on-demand engine units included
 
         def resident_factory(tag, hi):
@@ -1907,7 +1907,7 @@ def main():
         for name in ('resident_dsp.py', 'resident_boot.py', 'resident_driver.py', 'resident_source.py', 'resident_placement.py', 'resident_journal.py', 'resident_base.patch', 'resident_base_sources.json'):
             p = APP / 'sdk/machines/octatrack/module-adapters' / name
             inputs[str(p.relative_to(APP))] = sha(p.read_bytes())
-        inputs.update({'sdk/octabam/' + p: h for p, h in resident_dsp.verify_sources(resident_ob.root).items()})
+        inputs.update({'sdk/octatrack/' + p: h for p, h in resident_dsp.verify_sources(resident_ob.root).items()})
         for name in ('dsp-sites.json', 'dsp_sites.py'):  # the ledger dsp_ledger.h is generated from
             inputs['sdk/machines/octatrack/' + name] = sha((APP / 'sdk/machines/octatrack' / name).read_bytes())
         for name in ('stock_hooks.c', 'stock_hooks.h', 'stock_hook_driver.c', 'stock_hook_driver.h', 'stock_hook_resources.c', 'stock_hook_resources.h', 'dsp_ledger.h', 'cue_cfg.s'):

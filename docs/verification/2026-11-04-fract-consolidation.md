@@ -69,7 +69,7 @@ The normal firmware-free gate compiles 10 C units and one assembler unit,
 links synthetic base imports at two origins and rejects obsolete FX/SPACE
 symbols. It reports 30,368 image bytes, 640 BSS bytes and 225 relocations.
 Normal, CPU-profile and detailed-profile checks pass. The same gate also
-passes from the temporary `sdk/octabam/modules/` location used by draft doctor.
+passes from the temporary `sdk/octatrack/modules/` location used by draft doctor.
 These are synthetic compile/link results, not installed memory/cycle budgets.
 
 The source-check filename and verifier/documentation now agree. The zero-span

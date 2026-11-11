@@ -4,7 +4,7 @@ import { createStaticColdFireRuntime } from './coldfire-runtime'
 import { joiningUnits } from './coldfire-package'
 import { LOGGER_RESERVE_BYTES } from './core-logger'
 import { MODULES } from '../catalog/modules'
-const modules = new URL('../../sdk/octabam/modules/', import.meta.url)
+const modules = new URL('../../sdk/octatrack/modules/', import.meta.url)
 const rules = readdirSync(modules).filter(id => existsSync(new URL(id + '/placement.json', modules)))
   .map(id => ({ id, rule: JSON.parse(readFileSync(new URL(id + '/placement.json', modules), 'utf8')) as { schema: number; moduleId: string; joinRuntime: string[] } }))
 describe('units that join the DRAM runtime', () => {

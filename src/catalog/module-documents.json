@@ -6209,7 +6209,7 @@
       "source": {
         "repository": "https://github.com/repeat98/modwerk",
         "revision": "16c04ae4d713376bd6bb119951899c33fa2e0ae9",
-        "path": "sdk/octabam/modules/vector"
+        "path": "sdk/octatrack/modules/vector"
       },
       "access": {
         "location": "Audio track machine chooser: VECTOR, then the native-sized Static/Flex backing-pool modal. SRC main holds live phrase controls; SRC SETUP holds secondary controls. Double-tap TRACK reopens pool choice; push LEVEL toggles ordinary sample editing.",

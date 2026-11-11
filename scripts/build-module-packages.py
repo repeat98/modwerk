@@ -265,7 +265,7 @@ def main():
         if run(['git', 'ls-files', '--others', '--exclude-standard', '--', 'sdk', 'src', 'scripts'], APP).strip():
             parser.error('Untracked source is not allowed in a release build')
     if args.include_requested and args.source_commit: parser.error('Pending modules may be compiled only for local development verification')
-    sdk = APP / 'sdk/octabam'
+    sdk = APP / 'sdk/octatrack'
     # Source runtimes and explicit USB-only packages have no card form.
     usb_only = cardless_modules(json_file(APP / 'src/engine/assets/octatrack-module-packages.json'))
     sources = source_hashes(sdk, usb_only)

@@ -13,7 +13,7 @@ Draft. Host gate, an emulator comparison against stock and a reported hardware s
 
 ## Package
 
-Built through the Octabam manifest: `sdk/runtime/loader/build.py --octabam butter-fingers --stock <OS 1.40C>`, with the draft linked into `sdk/octabam/modules` for the build.
+Built through the Octabam manifest: `sdk/runtime/loader/build.py --octabam butter-fingers --stock <OS 1.40C>`, with the draft linked into `sdk/octatrack/modules` for the build.
 - **Size:** module `5cf69df3`, 544 bytes of code and data, 44 bytes of state, 4 relocations, 3 hooks (`module_key`, `module_enc`, `module_tick`), no stock-code sites.
 - **Stock-free scans:** both strict scans pass. A first build addressed every state field absolutely, and its relocation list (small ascending offsets) matched a 19-byte run of the stock OS. The state is now reached through one pointer word, which gives one relocation per function.
 

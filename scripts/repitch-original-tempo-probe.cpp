@@ -1,6 +1,6 @@
 // Firmware regression for live ORIGINAL TEMPO changes on two Repitch tracks.
 // Uses the octabam probe approach, Copyright (c) 2026 Sam Banks, MIT.
-// The complete retained notice is in sdk/octabam/LICENSE.
+// The complete retained notice is in sdk/octatrack/LICENSE.
 // Compile/run only in the reviewed isolated native toolchain, with a private
 // Repitch MAIN OS image. No firmware, cards or memory dumps enter the repository.
 #include <algorithm>

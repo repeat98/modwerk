@@ -3,7 +3,7 @@
   "repository": "https://github.com/sambanks/octabam",
   "revision": "b725fb1a20e77bea37930be4f934a13ba53abc23",
   "moduleVersion": "0.1.0-experimental",
-  "root": "sdk/octabam/modules/direct-jump-kyoti",
+  "root": "sdk/octatrack/modules/direct-jump-kyoti",
   "modules": [
     "direct-jump-kyoti"
   ],

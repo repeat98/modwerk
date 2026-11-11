@@ -1,7 +1,7 @@
 # LO-FI AMF Fix staging status
 
 This is an unlisted `0.1.0-experimental` import, not a downloadable release.
-On 9 October 2026 it moved from `sdk/octabam/modules/lofi-amf-fix` to this
+On 9 October 2026 it moved from `sdk/octatrack/modules/lofi-amf-fix` to this
 draft directory so its pending qualification no longer blocks unrelated
 frontend deployments. Its original module files, screenshots, licences,
 reported hardware results and stock benchmark were preserved byte-for-byte.

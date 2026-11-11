@@ -26,7 +26,7 @@ Octamod becomes **Modwerk** (modwerk.app): custom firmware for every Elektron ma
    - The octamod.app handoff (below).
    - Then open forum registration on modwerk.app.
 3. **Devices in the UI** (prototype in progress). A device registry, a machine picker home, device pages, empty pages, a machine switcher, and configurations and stored firmware scoped to each device.
-4. **Repo and SDK restructure.** `sdk/devices/<id>.json` profiles; `sdk/octatrack/` (today's `sdk/octabam/`); `sdk/digitakt/` and `sdk/digitone/` each with `core/`, `modules/` and `templates/`. `octamod.module.json` becomes `modwerk.module.json` with `device` and `maintainers`.
+4. **Repo and SDK restructure.** `sdk/devices/<id>.json` profiles; `sdk/octatrack/` (today's `sdk/octatrack/`); `sdk/digitakt/` and `sdk/digitone/` each with `core/`, `modules/` and `templates/`. `octamod.module.json` becomes `modwerk.module.json` with `device` and `maintainers`.
 5. **Digi engine.** Build Digitakt/Digitone firmware in the browser with `.elemod` interoperability. The engine choice and licence are open (below).
 6. **Maintainer self-service** (below).
 7. **More machines** as research lands. A PR that adds a device profile or a first mod changes the machine's page automatically.

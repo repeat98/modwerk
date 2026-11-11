@@ -9,8 +9,8 @@ all 13 effects. Emulator instructions: build_core.py's DSP_RESERVE takes chip cy
 
     DSP_HOST=/path/to/dsp_host python3 -B sdk/machines/octatrack/elekloader/stock_dsp_worst.py
 
-Needs the verified original MAIN at sdk/octabam/out/raw (npm run upstream:tools
-explains it) and writes sdk/octabam/out/stock_splits (ignored). Emulator
+Needs the verified original MAIN at sdk/octatrack/out/raw (npm run upstream:tools
+explains it) and writes sdk/octatrack/out/stock_splits (ignored). Emulator
 instruction counts, not hardware timing.
 """
 import hashlib

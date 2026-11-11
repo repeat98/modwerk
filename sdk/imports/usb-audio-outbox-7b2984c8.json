@@ -5,7 +5,7 @@
   "repository": "https://github.com/sambanks/octabam",
   "revision": "7b2984c859732ae6c797ae49c7d61d250b1b6519",
   "license": "MIT",
-  "destination": "sdk/octabam/modules/usb-audio-out-tracks-main-cue/layouts",
+  "destination": "sdk/octatrack/modules/usb-audio-out-tracks-main-cue/layouts",
   "sources": {
     "UPSTREAM-AUDIO.md": "5e334a2570d8a29888b5b0d20e6b97d1565822f34820d7d56363fa9b15d9ef20",
     "UPSTREAM-POST.md": "6a8a794213f98e86fe901458f49d8fbb396c946672e90282dde148b5aaf9ab98",

@@ -6,7 +6,7 @@
   "revision": "4f9a89453fdcdd39a3cd57f010ffa489cac721cd",
   "path": "tools/midisc/release20.json",
   "upstreamSha256": "a2dbe20d82de8bd3a4f010c1e94c4b2ebf080ca3f7203521053f747b52dc24a1",
-  "destination": "sdk/octabam/modules/midi-scenes",
+  "destination": "sdk/octatrack/modules/midi-scenes",
   "transformation": "Author sparse release converted to original changed data and hashed local-stock references; unchanged destination gaps and matching stock spans are recovered from verified local 1.40C. No raw upstream patch or firmware imported.",
   "files": {
     "evidence/build-approval.json": "8674708e2a96205e75335352add5af4c46abff3b1e8cc3b9bbaef4d6b80cfdd1",

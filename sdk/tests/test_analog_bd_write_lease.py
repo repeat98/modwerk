@@ -11,7 +11,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 ADAPTER = ROOT / 'sdk/machines/octatrack/module-adapters'
-SDK = ROOT / 'sdk/octabam'
+SDK = ROOT / 'sdk/octatrack'
 sys.path.append(str(ADAPTER))
 import analog_bd_write_lease as lease
 

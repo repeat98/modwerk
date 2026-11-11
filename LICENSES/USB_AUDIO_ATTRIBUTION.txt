@@ -2,7 +2,7 @@ USB audio and MIDI contributions (USB Audio 0.2)
 
 Source: sambanks/octabam at 7b2984c859732ae6c797ae49c7d61d250b1b6519.
 The applicable full MIT copyright and licence notices for Octabam and
-octemu are retained in sdk/octabam/licenses/ and the third-party notice bundle.
+octemu are retained in sdk/octatrack/licenses/ and the third-party notice bundle.
 
 Mark Roberts (@markandrus / octemu): original USB audio and MIDI
 implementations, descriptors, audio producer, packet builder and rate control.
@@ -29,4 +29,4 @@ https://github.com/sambanks/octabam/pull/597
 
 Upstream hardware reports describe their original builds. Local qualification
 evidence and limits are recorded in
-sdk/octabam/modules/usb-audio-out-tracks-main-cue/TESTING.md.
+sdk/octatrack/modules/usb-audio-out-tracks-main-cue/TESTING.md.

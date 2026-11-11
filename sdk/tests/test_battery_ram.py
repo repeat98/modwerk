@@ -26,7 +26,7 @@ def owner_of(path):
     parts = path.split('/')
     if parts[:4] == ['sdk', 'machines', 'octatrack', 'elekloader'] or parts[:2] == ['sdk', 'runtime']:
         return 'base'
-    if parts[:3] == ['sdk', 'octabam', 'modules'] and len(parts) > 4:
+    if parts[:3] == ['sdk', 'octatrack', 'modules'] and len(parts) > 4:
         return parts[3]
     if parts[:2] == ['sdk', 'drafts'] and len(parts) > 3:
         return parts[2]
@@ -71,7 +71,7 @@ class BatteryRam(unittest.TestCase):
 
     def test_every_named_address_lies_in_a_range_its_owner_holds(self):
         free, ranges = ledger()
-        listed = subprocess.run(['git', 'ls-files', 'sdk/machines/octatrack/elekloader', 'sdk/runtime', 'sdk/octabam/modules',
+        listed = subprocess.run(['git', 'ls-files', 'sdk/machines/octatrack/elekloader', 'sdk/runtime', 'sdk/octatrack/modules',
                                  'sdk/drafts'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
         files = [(p, (ROOT / p).read_text(errors='replace')) for p in listed if Path(p).suffix in CODE]
         found = misplaced(files, free, ranges)
@@ -84,11 +84,11 @@ class BatteryRam(unittest.TestCase):
                                                   dict(owner='mymod', what='y', lo=0x100f9000, hi=0x100f9100)]
         c = '/* 0x100f9200 in a comment */\nint a = 0x100f9000u;\nint b = 0x100fc010u; // 0x100f9300\nint c = 0x100f9200u;\n'
         s = '        move.l %d0,(0x100fc004).l | 0x100f9300 in a comment\n'
-        self.assertEqual(misplaced([('sdk/octabam/modules/mymod/x.c', c), ('sdk/drafts/other/y.s', s),
+        self.assertEqual(misplaced([('sdk/octatrack/modules/mymod/x.c', c), ('sdk/drafts/other/y.s', s),
                                     ('sdk/drafts/other/test_y.c', 'int z = 0x100f9000u;'),
                                     ('sdk/machines/octatrack/elekloader/z.c', 'int w = 0x100f9000u;')], free, ranges),
-                         [('sdk/octabam/modules/mymod/x.c', 3, '0x100fc010', "in base's range"),
-                          ('sdk/octabam/modules/mymod/x.c', 4, '0x100f9200', 'in no range'),
+                         [('sdk/octatrack/modules/mymod/x.c', 3, '0x100fc010', "in base's range"),
+                          ('sdk/octatrack/modules/mymod/x.c', 4, '0x100f9200', 'in no range'),
                           ('sdk/drafts/other/y.s', 1, '0x100fc004', "in base's range")])
 
 

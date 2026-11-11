@@ -95,7 +95,7 @@
         "cc-map"
       ],
       "internalDependencies": [],
-      "root": "octabam/modules/cc-map",
+      "root": "octatrack/modules/cc-map",
       "status": "0.1.2-experimental software-verified release; owner waiver for physical stress/chip timing; exact source/version pin"
     },
     {
@@ -117,7 +117,7 @@
         "previewvol"
       ],
       "internalDependencies": [],
-      "root": "octabam/modules/previewvol",
+      "root": "octatrack/modules/previewvol",
       "status": "0.1.2-experimental software-verified release; owner waiver for physical stress/chip timing; exact source/version pin"
     },
     {
@@ -128,7 +128,7 @@
         "sidechain-compressor"
       ],
       "internalDependencies": [],
-      "root": "octabam/modules/sidechain-compressor",
+      "root": "octatrack/modules/sidechain-compressor",
       "status": "0.1.1-experimental; built by the shared firmware builder, compared with native octabam on every selection of the visible modules that contains it; conditional software cycle bounds and exact memory verified; fresh hardware evidence explicitly owner-waived."
     },
     {

@@ -33,12 +33,12 @@
   },
   "sdk": {
     "platform": "octabam",
-    "modules": "sdk/octabam/modules",
+    "modules": "sdk/octatrack/modules",
     "catalog": "sdk/catalog.json",
     "guide": "sdk/machines/octatrack/README.md",
     "core": {
       "version": "octabam",
-      "path": "sdk/octabam/platform"
+      "path": "sdk/octatrack/platform"
     },
     "toolchain": "GNU binutils 2.47 (m68k-elf) and the dsp56300 assembler, run in the pinned build container (sdk/build/Dockerfile).",
     "budgets": [

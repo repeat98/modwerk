@@ -2678,7 +2678,7 @@ That's all there is to it!
 octabam project and octamax tooling
 SPDX: MIT
 Used in: modules/*; platform/*; tools/*
-Notice source: sdk/octabam/LICENSE
+Notice source: sdk/octatrack/LICENSE
 
 MIT License
 
@@ -2800,8 +2800,8 @@ targets.
 octatrick Scale Quantizer and FM Synth
 SPDX: MIT
 Used in: modules/quantizer/upstream; modules/synth/upstream
-Notice source: sdk/octabam/modules/quantizer/upstream/LICENSE
-Notice source: sdk/octabam/modules/synth/upstream/LICENSE
+Notice source: sdk/octatrack/modules/quantizer/upstream/LICENSE
+Notice source: sdk/octatrack/modules/synth/upstream/LICENSE
 
 MIT License
 
@@ -2845,7 +2845,7 @@ hardware this project targets.
 TapeHead DSP56300 port
 SPDX: MIT
 Used in: modules/tapehead
-Notice source: sdk/octabam/modules/tapehead/LICENSE
+Notice source: sdk/octatrack/modules/tapehead/LICENSE
 
 MIT License
 
@@ -2903,7 +2903,7 @@ SOFTWARE.
 Zac Kyoti Sidechain Compressor
 SPDX: MIT
 Used in: modules/sidechain-compressor
-Notice source: sdk/octabam/modules/sidechain-compressor/upstream/LICENSE
+Notice source: sdk/octatrack/modules/sidechain-compressor/upstream/LICENSE
 
 MIT License
 
@@ -2993,7 +2993,7 @@ SOFTWARE.
 LOFI2 (Bryan T, in octabam)
 SPDX: MIT
 Used in: modules/lofi2
-Notice source: sdk/octabam/modules/lofi2/upstream/LICENSE
+Notice source: sdk/octatrack/modules/lofi2/upstream/LICENSE
 
 MIT License
 
@@ -3043,7 +3043,7 @@ targets.
 Zac Kyoti Quantize Live Rec Toggle
 SPDX: MIT
 Used in: modules/quantize-live-rec-toggle
-Notice source: sdk/octabam/modules/quantize-live-rec-toggle/LICENSE
+Notice source: sdk/octatrack/modules/quantize-live-rec-toggle/LICENSE
 
 MIT License
 
@@ -3133,7 +3133,7 @@ SOFTWARE.
 Zac Kyoti Direct Jump
 SPDX: MIT
 Used in: modules/direct-jump-kyoti
-Notice source: sdk/octabam/modules/direct-jump-kyoti/LICENSE
+Notice source: sdk/octatrack/modules/direct-jump-kyoti/LICENSE
 
 MIT License
 
@@ -3223,7 +3223,7 @@ SOFTWARE.
 Jan Kolkmeier Deja Vu
 SPDX: MIT
 Used in: modules/dejavu
-Notice source: sdk/octabam/modules/dejavu/LICENSE
+Notice source: sdk/octatrack/modules/dejavu/LICENSE
 
 MIT License
 
@@ -3313,7 +3313,7 @@ hardware this project targets.
 The FM SYNTH machine-list chooser -- synth/machine.s and the chooser's parts of
 synth/poly.s, synth/page.s and quantizer/quantizer.s -- is adapted from
 Modwerk's FM Synth module (https://github.com/repeat98/modwerk,
-sdk/octabam/modules/synth, commit 1c1d938), whose chooser is derived from
+sdk/octatrack/modules/synth, commit 1c1d938), whose chooser is derived from
 Modwerk's Analog BD chooser hooks. Since 2.13 the quantizer's CHROMATIC drawer
 hook at the drawer's common push (quantizer/quantizer.s qz_octnum at 0x400449be,
 Modwerk #264) takes the form of the quantizer that module bundles. Their
@@ -3432,7 +3432,7 @@ Facts about the Octatrack come from sambanks/octabam
 (https://github.com/sambanks/octabam, MIT, (c) 2026 Sam Banks), and are
 marked "octabam" where they are used (elekloader/devices/octatrack.py).
 mods/core-ot makes the same 27 arena writes as octabam's platform, for the
-same reservation. elekloader/sdk/octabam.py reads octabam's module manifests
+same reservation. elekloader/sdk/octatrack.py reads octabam's module manifests
 from a checkout the user supplies, and copies their sources into the mod
 folders it writes, with octabam's licence beside them. No octabam code is
 included here.
@@ -4671,7 +4671,7 @@ USB audio and MIDI contributions (USB Audio 0.2)
 
 Source: sambanks/octabam at 7b2984c859732ae6c797ae49c7d61d250b1b6519.
 The applicable full MIT copyright and licence notices for Octabam and
-octemu are retained in sdk/octabam/licenses/ and the third-party notice bundle.
+octemu are retained in sdk/octatrack/licenses/ and the third-party notice bundle.
 
 Mark Roberts (@markandrus / octemu): original USB audio and MIDI
 implementations, descriptors, audio producer, packet builder and rate control.
@@ -4698,7 +4698,7 @@ https://github.com/sambanks/octabam/pull/597
 
 Upstream hardware reports describe their original builds. Local qualification
 evidence and limits are recorded in
-sdk/octabam/modules/usb-audio-out-tracks-main-cue/TESTING.md.
+sdk/octatrack/modules/usb-audio-out-tracks-main-cue/TESTING.md.
 
 ========================================================================
 

@@ -110,7 +110,7 @@ The measured image ID is `3a5861370c0f`; assembler, disassembler and DSP host
 come from `/opt/toolchain/vendor/dsp56300`.
 
 ```sh
-mod=/source/sdk/octabam/modules/airwindows-chorus
+mod=/source/sdk/octatrack/modules/airwindows-chorus
 python3 -B "$mod/verify_optimization.py" --baseline /source/air-chorus-baseline --output /output/optimization-parity.json
 CHORUS_RESULTS=/output/software.json python3 -B "$mod/verify.py"
 CHORUS_CONTROL_RESULTS=/output/controls.json python3 -B "$mod/verify_controls.py"
@@ -121,7 +121,7 @@ python3 -B "$mod/benchmark.py" --native-sdk /private-native-sdk --module-image /
 python3 -B "$mod/verify_stress.py" "$mod" /output/stress
 ```
 
-The benchmark staging SDK is a copy of the prepared tree's `sdk/octabam`,
+The benchmark staging SDK is a copy of the prepared tree's `sdk/octatrack`,
 with toolchain `vendor` linked and the original MAIN at `out/raw`. Use
 `--shm-size 256m` for both two-core benchmarks and eight-instance testing.
 Never put private inputs, raw

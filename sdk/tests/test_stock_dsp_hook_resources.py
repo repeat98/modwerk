@@ -18,7 +18,7 @@ loader = resident_source.load_loader()
 class HookResources(unittest.TestCase):
     def test_core_one_counter_is_outside_real_analog_banks_and_dispatch(self):
         # The native AB record spans TABLES .. VOICES808 + four 64-word voices.
-        native = (ROOT / 'sdk/octabam/tools/build/ab_image.py').read_text()
+        native = (ROOT / 'sdk/octatrack/tools/build/ab_image.py').read_text()
         values = {key: int(re.search(r'^' + key + r'\s*=\s*(0x[0-9a-fA-F]+)', native, re.M)[1], 16)
                   for key in ('TABLES', 'VOICES808', 'VOICE_STRIDE')}
         low, high = values['TABLES'], values['VOICES808'] + 4 * values['VOICE_STRIDE']

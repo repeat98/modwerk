@@ -95,8 +95,8 @@
       "sdk/machines/octatrack/elekloader/usb_base.py",
       "sdk/machines/octatrack/elekloader/usbmidi_rx.s",
       "sdk/machines/octatrack/module-adapters/base_usb_functions.py",
-      "sdk/octabam/platform/usb-midi/usbmidi.s",
-      "sdk/octabam/modules/usb-audio-out-tracks-main-cue/usbaudio.s"
+      "sdk/octatrack/platform/usb-midi/usbmidi.s",
+      "sdk/octatrack/modules/usb-audio-out-tracks-main-cue/usbaudio.s"
     ]
   },
   "limits": [

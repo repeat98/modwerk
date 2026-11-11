@@ -868,7 +868,7 @@ def octabam_tables(args):
     upstream = args.upstream.expanduser().resolve()
     firmware_codec.use_elekloader(upstream)
     from elekloader.sdk import octabam as port
-    sdk = root / 'sdk/octabam'
+    sdk = root / 'sdk/octatrack'
     module = port.Octabam(str(sdk)).modules[args.octabam_tables]
     sources = candidate_packages.inputs(root, upstream, args.octabam_tables)
     recipe = candidate_packages.declaration(root, args.octabam_tables, sources)

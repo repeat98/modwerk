@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-TOOLS = ROOT / 'sdk/octabam/tools/build'
+TOOLS = ROOT / 'sdk/octatrack/tools/build'
 sys.path.insert(0, str(TOOLS))
 import nolabelprefix  # noqa: E402
 import norep  # noqa: E402

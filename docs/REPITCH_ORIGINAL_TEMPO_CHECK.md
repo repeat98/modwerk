@@ -111,7 +111,7 @@ SIGBUS during DSP initialization. Raising the container limit resolved that
 startup failure; no firmware/emulator source change was needed.
 
 The authored probe uses octabam's native probe approach; Sam Banks' MIT notice is
-retained in [the SDK licence](../sdk/octabam/LICENSE). The test contains no extracted
+retained in [the SDK licence](../sdk/octatrack/LICENSE). The test contains no extracted
 firmware instructions or sample content.
 
 ## Limits and remaining issue

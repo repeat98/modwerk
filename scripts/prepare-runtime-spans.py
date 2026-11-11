@@ -49,7 +49,7 @@ private_directory, save = private_paths.private_directory, private_paths.save
 
 
 def source_hashes(root, upstream):
-    paths = subprocess.check_output(['git', '-C', str(root), 'ls-files', 'sdk/octabam', 'sdk/runtime/loader',
+    paths = subprocess.check_output(['git', '-C', str(root), 'ls-files', 'sdk/octatrack', 'sdk/runtime/loader',
                                     'sdk/machines/octatrack/module-adapters', 'sdk/machines/octatrack/elekloader',
                                     'src/engine', 'src/catalog', 'src/config/inventory.ts',
                                     'scripts/octatrack-module-page.mjs'], text=True).splitlines()
@@ -191,7 +191,7 @@ def main():
     commit = subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip()
     if commit != args.builder_commit or len(commit) != 40:
         parser.error('The explicitly trusted builder checkout changed commit.')
-    protected = ('sdk/octabam', 'sdk/runtime/loader', 'sdk/machines/octatrack/module-adapters',
+    protected = ('sdk/octatrack', 'sdk/runtime/loader', 'sdk/machines/octatrack/module-adapters',
                  'sdk/machines/octatrack/elekloader', 'src/engine', 'src/catalog', 'src/config/inventory.ts',
                  'scripts/octatrack-module-page.mjs')
     if subprocess.run(['git', '-C', str(root), 'diff', '--quiet', 'HEAD', '--', *protected]).returncode:

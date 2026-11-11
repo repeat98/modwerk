@@ -113,7 +113,7 @@
     "isolation": "macOS sandbox-exec; network denied; clean environment; reads limited to temporary source snapshot/toolchain/verified base; writes limited to private task workspace",
     "authorization": "Owner requested module thumbnail, documentation and actual UI screenshots on 2 October 2026",
     "command": "env -i PATH=<local-toolchain> PYTHONDONTWRITEBYTECODE=1 TMPDIR=<private-work> REMIX=octakit-ui XBUS=1 SPEC=1 DEV=0 NOROUNDTRIP=0 OCTABAM_STATIC_STOCK=1 OCTABAM_NO_CACHE=1 BUILD=79 python3 -B <private-work>/build-capture.py",
-    "profileRecipe": "Copy sdk/octabam/tools and dsp plus the pinned draft into a private native tree as modules/octakit; retain only stock effects and OCTAKIT. Set registry.PLATFORM_NAMES=(); select all registered stock effects plus OCTAKIT, stock FX1 FILTER/EQUALIZER/DJ EQ/PHASER/FLANGER/CHORUS/SPATIALIZER/COMB FILTER/COMPRESSOR/LO-FI, fallback NO_FALLBACK, static_stock=True. Call tools/build/build_bus.py:main. Temporary images/runtime stock content remain local only.",
+    "profileRecipe": "Copy sdk/octatrack/tools and dsp plus the pinned draft into a private native tree as modules/octakit; retain only stock effects and OCTAKIT. Set registry.PLATFORM_NAMES=(); select all registered stock effects plus OCTAKIT, stock FX1 FILTER/EQUALIZER/DJ EQ/PHASER/FLANGER/CHORUS/SPATIALIZER/COMB FILTER/COMPRESSOR/LO-FI, fallback NO_FALLBACK, static_stock=True. Call tools/build/build_bus.py:main. Temporary images/runtime stock content remain local only.",
     "nativeRuntimeIdentity": "Builder verified raw runtime, packed runtime and author append against every pinned recipe identity; this is not browser/native composition parity.",
     "m68kElfGcc": "16.2.0 (recipe pins 16.1.0)",
     "python": "3.14.6",

@@ -36,8 +36,8 @@ describe('module guides', () => {
         const word = token.split(/\s+/)[0]
         if (/[<*]|\.\.\./.test(word) || word.endsWith(':')) continue
         if (/^(sdk|docs|scripts|src|vendor)\//.test(word)) expect(existsSync(resolve(root, word)), guide + ' names ' + word).toBe(true)
-        else if (/^tools\//.test(word)) expect(existsSync(resolve(root, 'sdk/octabam', word)), guide + ' names ' + word).toBe(true)
-        else if (/^[a-z_0-9]+\.py$/.test(word)) expect(find(resolve(root, 'sdk/octabam/tools'), word), guide + ' names ' + word).toBe(true)
+        else if (/^tools\//.test(word)) expect(existsSync(resolve(root, 'sdk/octatrack', word)), guide + ' names ' + word).toBe(true)
+        else if (/^[a-z_0-9]+\.py$/.test(word)) expect(find(resolve(root, 'sdk/octatrack/tools'), word), guide + ' names ' + word).toBe(true)
       }
     }
   })

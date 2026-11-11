@@ -3,7 +3,7 @@
   "repository": "https://github.com/sambanks/octabam",
   "revision": "6e4aeb76695cbb612e4b424c55fd2207facf73ef",
   "moduleVersion": "0.1.0-experimental",
-  "root": "sdk/octabam/modules/quantize-live-rec-toggle",
+  "root": "sdk/octatrack/modules/quantize-live-rec-toggle",
   "modules": [
     "quantize-live-rec-toggle"
   ],

@@ -13,7 +13,7 @@ import unittest
 from fm_runtime import port, source_variant
 
 APP = Path(__file__).resolve().parents[4]
-SDK = APP / 'sdk/octabam'
+SDK = APP / 'sdk/octatrack'
 sys.path.append(str(APP / 'sdk'))  # firmware_codec
 import firmware_codec  # noqa: E402
 UPSTREAM = Path(os.environ.get('ELEKLOADER_UPSTREAM', Path.home() / '.cache/modwerk-upstream/elekloader'))
@@ -56,7 +56,7 @@ class SourceTests(unittest.TestCase):
                 port(module, SDK, work, composition=True)
 
 
-@unittest.skipUnless(shutil.which('m68k-elf-as') and (UPSTREAM / 'elekloader/sdk/octabam.py').is_file(),
+@unittest.skipUnless(shutil.which('m68k-elf-as') and (UPSTREAM / 'elekloader/sdk/octatrack.py').is_file(),
                      'native binutils and pinned Elekloader checkout required')
 class LinkTests(unittest.TestCase):
     def test_complete_engine_links_and_relocates_without_pinned_units(self):

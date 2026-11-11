@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'sdk/octabam/modules/usb-audio-out-tracks-main-cue/layouts'
+SOURCE = ROOT / 'sdk/octatrack/modules/usb-audio-out-tracks-main-cue/layouts'
 OUTPUT = ROOT / 'src/engine/assets/usb-audio-packages.json'
 REVISION = '7b2984c859732ae6c797ae49c7d61d250b1b6519'
 VERSION = '0.2.0-experimental'

@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 DRAFT = Path(__file__).resolve().parent
-# The draft doctor temporarily copies this folder under sdk/octabam/modules/.
+# The draft doctor temporarily copies this folder under sdk/octatrack/modules/.
 ROOT = next(parent for parent in DRAFT.parents
             if (parent / 'sdk/runtime/loader/build.py').is_file())
 MODULE = DRAFT / 'support'

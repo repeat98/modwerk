@@ -125,7 +125,7 @@ remain unqualified, and this image has no module-update transport.
 Use Node 24, GNU `m68k-elf` tools and a clean Elekloader checkout at the kit's
 exact commit; `npm run upstream:tools` keeps one in
 `~/.cache/modwerk-upstream/elekloader`. Supply your own original firmware. Convert selected source with
-upstream `python3 -B -m elekloader.sdk.octabam --octabam /path/to/modwerk/sdk/octabam
+upstream `python3 -B -m elekloader.sdk.octabam --octabam /path/to/modwerk/sdk/octatrack
 --stock /private/stock-1.40C.syx --module NAME --out /private/source-ports`.
 The converter also emits core 0.3. Read its check results: a file emitted before
 a failed check is not a successfully qualified port.
@@ -298,7 +298,7 @@ These are chip capabilities, not qualified free pools on the OT. Do not change
 the memory map until boot clearing, stock buffers and recorder/audio operation
 have been checked on both cores and hardware.
 
-The retained `sdk/octabam/platform/dsp-dynload-transport` experiment is a useful
+The retained `sdk/octatrack/platform/dsp-dynload-transport` experiment is a useful
 reference for P residency, staged uploads, acknowledgement/retirement and Y
 buffer planning. It is outside the shipping path. Its host planner's 12 tests
 pass on the inspected source; separate strict C checks passed for buffers,
@@ -864,7 +864,7 @@ change only flips dispatch at a frame boundary; placement by track (tracks
 | `verify_static.py` | this branch | Proof that a package placed at an address equals Elekloader's static link there. Kept for every package. |
 | core-ot 0.3's reserve | Elekloader | The base's `.bss`, and so the module pool, lives in arena pages taken from sample memory at boot. |
 | dspbus-ot | Elekloader | The chooser lists rebuilt (0x400d6b20, 0x400d7bbc, six `lea`s), the id-to-row tables, the per-effect dispatch words on payload A (init X:0x215+id, process X:0x235+id; unused ids at the null stubs P:0x7c8/0x7c9). |
-| DSP dynamic loading | `sdk/octabam/platform/dsp-dynload*`, `tools/experimental/dsp_dynload` | A frame-head receiver on both cores (A P:0x8e, B P:0x76) fed by the frame DMA (64-halfword packets, at most 24 words per write, read-back sums), a first-fit P allocator that shares code per core, prepare / per-core acknowledgement / commit / retire, BIND, UNBIND and BYPASS at the frame head, publication guards on the FX choosers, manual and queued Part changes, LOAD PROJECT and PASTE/RELOAD/RESET, and every stock effect loaded on demand. Emulator evidence only; gaps below. |
+| DSP dynamic loading | `sdk/octatrack/platform/dsp-dynload*`, `tools/experimental/dsp_dynload` | A frame-head receiver on both cores (A P:0x8e, B P:0x76) fed by the frame DMA (64-halfword packets, at most 24 words per write, read-back sums), a first-fit P allocator that shares code per core, prepare / per-core acknowledgement / commit / retire, BIND, UNBIND and BYPASS at the frame head, publication guards on the FX choosers, manual and queued Part changes, LOAD PROJECT and PASTE/RELOAD/RESET, and every stock effect loaded on demand. Emulator evidence only; gaps below. |
 | REMIX SWITCH | Octabam PR #655 | Listing files on the card while saving and restoring the stock browser's name pool. |
 | Runtime loader | `sdk/runtime/loader` | Relocation and placement on the device, stock-code sites behind a paused-task scan, the upload transaction. |
 
@@ -1800,8 +1800,8 @@ The plan it follows:
 The base already builds on the Elekloader core. The site and CI do not: `scripts/build-module-packages.py`
 (run by `pages.yml` and `module-pr.yml`) compiles every module through Octabam's remix registry,
 `tools/build` and `platform/*`, and the browser composer (`src/engine/compose-os.ts`) builds a whole OS image
-from that output. One source hash covers `sdk/octabam/{modules,platform,tools,dsp,licenses}`, and about 30
-Octabam files are byte-pinned by tests. So nothing under `sdk/octabam/` can go until the site no longer
+from that output. One source hash covers `sdk/octatrack/{modules,platform,tools,dsp,licenses}`, and about 30
+Octabam files are byte-pinned by tests. So nothing under `sdk/octatrack/` can go until the site no longer
 needs it. The order (owner: yes to all three):
 
 1. **Packages from source, without firmware, on the Elekloader path.**
@@ -1837,7 +1837,7 @@ needs it. The order (owner: yes to all three):
      - the useful hardware and capture tools (`usb_probe.py`, `rec.swift`, `ot_project.py`, `emu_card.py`,
        `lcd_view.py`, `usb_host.py`);
      - the DSP loader (`platform/dsp-dynload-transport`), `platform/usb-midi`, the module sources, the
-       licences, and `sdk/octabam/AGENTS.md`.
+       licences, and `sdk/octatrack/AGENTS.md`.
    - The emulator itself is built from the upstream checkout (`npm run upstream:tools -- --update`, then
      `make setup && make emu-cf` there).
 4. **Qualification and release.** The owner's hardware runs, then the public switch.
@@ -2227,13 +2227,13 @@ unit:
   [Exact source-linked experiment scope](../sdk/machines/octatrack/evidence/usb-profile-base-prototype-20261021.json)
   records the image identities and remaining gates.
 - The emulator models EP0–EP3, transfers up to 8 KiB and no packet timing.
-  Its source here cannot build as is: the CPU cores under `sdk/octabam/vendor/`
+  Its source here cannot build as is: the CPU cores under `sdk/octatrack/vendor/`
   and `remixes/` are absent, and the 27 USB checks used a private adapter.
   Emulator control-transfer results are protocol evidence only.
 
 ## Reusing Octabam's hardware tools
 
-The imported `sdk/octabam/tools/hw/` already contains the tools Sam described.
+The imported `sdk/octatrack/tools/hw/` already contains the tools Sam described.
 Use them as developer-side test inputs to the loader work; they do not require
 keeping the Octabam firmware composer. The shared user-facing builder remains
 browser-native TypeScript.
@@ -2287,7 +2287,7 @@ first. Upstream's own `make setup` and `make emu-cf` build its emulator and
 DSP assembler inside that checkout. The same command keeps Elekloader's full
 tree at the vendored kit's commit. Nothing in either checkout enters a
 Modwerk build or the release fingerprint. Vendoring the tools into
-`sdk/octabam/` would change that fingerprint and need its own reviewed
+`sdk/octatrack/` would change that fingerprint and need its own reviewed
 import.
 
 Consume the structured probe verdict rather than its process exit code: the
@@ -2323,7 +2323,7 @@ return. Failed calls remain intact for diagnosis. Its stock-free 128-call
 regression fails on the original and passes with the fix, alongside the five
 existing EMAC, peripheral and ColdFire gates. The receipt binds the patch,
 regression and built executable. The shared checkout, its cached binaries and
-`sdk/octabam/` stay unchanged; its two hardware-tool repairs still apply as
+`sdk/octatrack/` stay unchanged; its two hardware-tool repairs still apply as
 above. These gates do not qualify a project, DSP pairing or hardware. Keep
 Unix socket paths short when adding nested private probe directories.
 

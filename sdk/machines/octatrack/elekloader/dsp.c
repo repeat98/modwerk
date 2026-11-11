@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * DSP effects from runtime modules (build_core.py --dsp-loader). Octabam's
- * DSP dynamic loading (sdk/octabam/platform/dsp-dynload-transport, built
+ * DSP dynamic loading (sdk/octatrack/platform/dsp-dynload-transport, built
  * into this base) loads an effect's code into a DSP when a track picks it,
  * shares it per core and frees it when nothing uses it; its allocator admits
  * each target against both cores' arenas and cycle allowances before
@@ -669,7 +669,7 @@ unsigned modwerk_dsp_missing_list(uint8_t *out, unsigned first, unsigned most)
     out[0] = 'M', out[1] = 'W', out[2] = 'M', out[3] = (uint8_t)n;
     return 4u + 24u * n;
 }
-/* The host side of each core's HI08 (sdk/octabam/tools/emu/ot_emu/dsp.h): the
+/* The host side of each core's HI08 (sdk/octatrack/tools/emu/ot_emu/dsp.h): the
  * window at 0x20000000 shows the core the GPIO byte selects, one byte register
  * per 4-byte stride in the low byte of a 16-bit access. */
 #define DSP_SELECT (*(volatile uint8_t *)0xfc0a400cu)

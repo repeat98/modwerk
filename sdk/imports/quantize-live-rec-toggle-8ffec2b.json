@@ -3,7 +3,7 @@
   "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
   "revision": "8ffec2b60bf0c309d9f3f2bf8384c8c224141be2",
   "moduleVersion": "0.1.1-experimental",
-  "root": "sdk/octabam/modules/quantize-live-rec-toggle",
+  "root": "sdk/octatrack/modules/quantize-live-rec-toggle",
   "modules": [
     "quantize-live-rec-toggle"
   ],

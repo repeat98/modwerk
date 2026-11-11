@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CPU = '54455'
-OCTATRACK = ('sdk/octabam/modules', 'sdk/octabam/platform', 'sdk/machines/octatrack', 'sdk/runtime')
+OCTATRACK = ('sdk/octatrack/modules', 'sdk/octatrack/platform', 'sdk/machines/octatrack', 'sdk/runtime')
 # What the assembler says when the CPU, not the build context, is the reason.
 _ISA = re.compile(r'invalid instruction for this architecture|invalid on this architecture|invalid index size')
 _MESSAGE = re.compile(r'^(?:.*?):(\d+): Error: (.*?)(?: -- statement `(.*)\' ignored)?$')

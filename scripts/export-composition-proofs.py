@@ -22,7 +22,7 @@ def main():
         # Run only in the private isolated container, after source review. Fingerprint
         # every executable source against the reviewed checkout before importing it.
         for directory in ['modules','platform','tools','dsp','licenses']:
-            expected={str(path.relative_to(app/'sdk/octabam')):sha(path.read_bytes()) for path in (app/'sdk/octabam'/directory).rglob('*') if path.is_file() and '__pycache__' not in path.parts and path.suffix!='.pyc'}
+            expected={str(path.relative_to(app/'sdk/octatrack')):sha(path.read_bytes()) for path in (app/'sdk/octatrack'/directory).rglob('*') if path.is_file() and '__pycache__' not in path.parts and path.suffix!='.pyc'}
             actual={str(path.relative_to(root)):sha(path.read_bytes()) for path in (root/directory).rglob('*') if path.is_file() and '__pycache__' not in path.parts and path.suffix!='.pyc'}
             if actual!=expected:p.error('Private SDK differs from reviewed source: '+directory)
     else:

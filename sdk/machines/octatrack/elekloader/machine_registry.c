@@ -3,7 +3,7 @@
  * machine chooser, SRC SETUP, the page resolver, the Part validator, the UI tick, pool
  * navigation and the FLEX renderer ask the contributed machines (struct modwerk_machine),
  * in row order: chooser rows 5 on (SRC SETUP's own rows for a SETUP_PAGE machine). Adapted from POLY8's shared machine controller
- * (sdk/octabam/modules/poly8/shared-machine.c, MIT, Sam Banks / repeat98), whose fixed
+ * (sdk/octatrack/modules/poly8/shared-machine.c, MIT, Sam Banks / repeat98), whose fixed
  * POLY/AB/VECTOR/FM participants become contributions; each machine keeps its own signed
  * FLEX state, defaults, pages and engine. Also the reader of ot_sequencer_rows. */
 #include <stdint.h>

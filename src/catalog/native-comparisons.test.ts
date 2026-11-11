@@ -17,7 +17,7 @@ describe('native comparison records', () => {
       if (NOT_COMPOSED.includes(module.id)) continue   // builds only on its own; its standalone parity is checked separately
       if (moduleCardless(module.id)) continue   // no card form to compare; octatrack:module-packages --check rebuilds its USB package
       const document = MODULE_DOCUMENTS_BY_ID[module.id]
-      const code = await moduleNativeSourceSha256(fileURLToPath(new URL('../../sdk/octabam/modules/' + module.id, import.meta.url)), document)
+      const code = await moduleNativeSourceSha256(fileURLToPath(new URL('../../sdk/octatrack/modules/' + module.id, import.meta.url)), document)
       const path = fileURLToPath(new URL('../../sdk/native-comparisons/' + module.id + '.json', import.meta.url))
       const hint = module.id + ': run npm run module:verify -- ' + module.id + ' --os <your OCTATRACK_OS1.40C.bin> (docs/ADD_A_MODULE.md, step 5)'
       if (!existsSync(path)) { expect(COMPARED_BEFORE_RECORDS[module.id], hint).toBe(code); continue }

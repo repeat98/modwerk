@@ -20,7 +20,7 @@ import sys
 from runtime_private_paths import private_directory, save
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'sdk/octabam/tools/harness'))
+sys.path.insert(0, str(ROOT / 'sdk/octatrack/tools/harness'))
 from usb_host import Bench, enumerate_device  # noqa: E402
 
 CODE, SNAP, INPUT, BEFORE, AFTER, OUTER = (

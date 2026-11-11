@@ -3,7 +3,7 @@
   "repository": "https://github.com/sambanks/octabam",
   "revision": "f80ecfeabc187a33403588678e707443161afc96",
   "moduleVersion": "0.1.1-experimental",
-  "root": "sdk/octabam/modules/sidechain-compressor",
+  "root": "sdk/octatrack/modules/sidechain-compressor",
   "modules": [
     "sidechain-compressor"
   ],

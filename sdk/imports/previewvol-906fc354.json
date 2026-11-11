@@ -3,7 +3,7 @@
   "repository": "https://github.com/repeat98/octamad",
   "revision": "906fc354536d9a1d6ccd90a87fcf3c1f6edb6488",
   "sourcePath": "modules/previewvol",
-  "destination": "sdk/octabam/modules/previewvol",
+  "destination": "sdk/octatrack/modules/previewvol",
   "moduleVersion": "0.1.2-experimental",
   "status": "source draft with original thumbnail, documentation and actual MKII UI captures; hardware/resource qualification, authorship/rights review and browser integration pending",
   "notes": [

@@ -20,7 +20,7 @@ import time
 from runtime_private_paths import private_directory, save
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'sdk/octabam/tools/harness'))
+sys.path.insert(0, str(ROOT / 'sdk/octatrack/tools/harness'))
 from usb_host import Bench, descriptors, enumerate_device, msc_test  # noqa: E402
 
 PROFILES = ('midi-only', 'tracks-main-cue', 'tracks', 'master', 'main-cue', 'main', 'tracks-post')

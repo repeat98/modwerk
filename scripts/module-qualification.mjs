@@ -150,12 +150,12 @@ export async function requireFolderQualification(folder, document, baseline, wai
 export function evidenceOnBaseProblem({ root, base }) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 32 * 1024 * 1024 })
   const succeeds = (...args) => { try { git(...args); return true } catch { return false } }
-  const specs = [':(glob)sdk/drafts/*/octamod.module.json', ':(glob)sdk/octabam/modules/*/octamod.module.json']
+  const specs = [':(glob)sdk/drafts/*/octamod.module.json', ':(glob)sdk/octatrack/modules/*/octamod.module.json']
   const changed = (git('diff', '--name-only', '--diff-filter=AM', base, '--', ...specs) + git('ls-files', '--others', '--exclude-standard', '--', ...specs)).split('\n').filter(Boolean)
   for (const path of new Set(changed)) {
     const id = path.split('/').at(-2), rev = JSON.parse(readFileSync(resolve(root, path), 'utf8')).tests?.evidenceRevision
     if (!/^[a-f0-9]{40}$/.test(rev ?? '')) continue
-    const listedOnBase = ['sdk/drafts/' + id, 'sdk/octabam/modules/' + id].some(folder => succeeds('cat-file', '-e', base + ':' + folder + '/octamod.module.json'))
+    const listedOnBase = ['sdk/drafts/' + id, 'sdk/octatrack/modules/' + id].some(folder => succeeds('cat-file', '-e', base + ':' + folder + '/octamod.module.json'))
     if (!listedOnBase && succeeds('merge-base', '--is-ancestor', rev, base)) return path + ': tests.evidenceRevision names ' + rev.slice(0, 8) + ', a commit already on main, which has no ' + id + '. Name the commit your tests ran on: one of this branch\'s, or your own repository\'s (docs/MODULE_QUALIFICATION.md).'
   }
   return null
@@ -165,7 +165,7 @@ export function evidenceOnBaseProblem({ root, base }) {
  * name their current version there, and a report left at the old one reads as evidence for the new. Every machine's manifests and drafts. */
 export function testingVersionProblem({ root, base }) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 32 * 1024 * 1024 })
-  const specs = [':(glob)sdk/drafts/*/octamod.module.json', ':(glob)sdk/octabam/modules/*/octamod.module.json', ':(glob)sdk/*/modules/*/modwerk.module.json']
+  const specs = [':(glob)sdk/drafts/*/octamod.module.json', ':(glob)sdk/octatrack/modules/*/octamod.module.json', ':(glob)sdk/*/modules/*/modwerk.module.json']
   const changed = (git('diff', '--name-only', '--diff-filter=AM', base, '--', ...specs) + git('ls-files', '--others', '--exclude-standard', '--', ...specs)).split('\n').filter(Boolean)
   for (const path of new Set(changed)) {
     const version = JSON.parse(readFileSync(resolve(root, path), 'utf8')).version

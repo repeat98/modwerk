@@ -24,8 +24,8 @@ def load(name, relative):
 
 
 base = load('composed_base_usb', 'sdk/machines/octatrack/elekloader/usb_base.py')
-descriptors = load('authored_usb_functions', 'sdk/octabam/platform/usb-midi/descriptors.py')
-post_descriptors = load('authored_post_usb_functions', 'sdk/octabam/modules/usb-audio-out-tracks-main-cue/layouts/descriptors.py')
+descriptors = load('authored_usb_functions', 'sdk/octatrack/platform/usb-midi/descriptors.py')
+post_descriptors = load('authored_post_usb_functions', 'sdk/octatrack/modules/usb-audio-out-tracks-main-cue/layouts/descriptors.py')
 post = load('base_post_recipe', 'sdk/machines/octatrack/elekloader/usb_post.py')
 
 
@@ -86,7 +86,7 @@ class BaseUsbFunctions(unittest.TestCase):
             functions.audio_source(original.replace('.set UAC2_AS_IFACE,  4 ', '.set UAC2_AS_IFACE,  6 '))
 
     def test_midi_changes_only_the_single_isr_tail_and_refuses_drift(self):
-        original = (ROOT / 'sdk/octabam/platform/usb-midi/usbmidi.s').read_text()
+        original = (ROOT / 'sdk/octatrack/platform/usb-midi/usbmidi.s').read_text()
         made = functions.midi_source(original)
         self.assertEqual(made.replace('    jmp     modwerk_ep0_poll_shim', '    jmp     0x4001e60c'), original)
         for broken in (original.replace('    jmp     0x4001e60c', ''), original + '\n    jmp     0x4001e60c'):
@@ -226,7 +226,7 @@ class BaseUsbFunctions(unittest.TestCase):
             stubs = assemble('authored_fixture_stubs', '.text\n' + ''.join('.global %s\n%s:\nrts\n' % (name, name)
                 for name in ('modwerk_ep0_dispatch', 'modwerk_ep0_poll', 'modwerk_ep0_bus_reset', 'modwerk_engine_idle',
                              'olog_idle_hook', 'modwerk_ep0_reply')))
-            midi = assemble('usbmidi', functions.midi_source((ROOT / 'sdk/octabam/platform/usb-midi/usbmidi.s').read_text()))
+            midi = assemble('usbmidi', functions.midi_source((ROOT / 'sdk/octatrack/platform/usb-midi/usbmidi.s').read_text()))
             receive = assemble('usbmidi_rx', functions.receiver_source((ROOT / 'sdk/machines/octatrack/elekloader/usbmidi_rx.s').read_text()))
             def link(objects, origin):
                 script, elf, raw = root / 'usb.ld', root / 'usb.elf', root / 'usb.bin'

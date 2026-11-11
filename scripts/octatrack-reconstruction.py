@@ -42,7 +42,7 @@ def module_folder(root, entry):
             or any(key in entry for key in ('base', 'machine', 'tables', 'sources', 'slots', 'standalone',
                                             'requiresFeatures', 'dspClaims', 'buffer', 'pinned'))):
         raise ValueError('Reconstruction needs an ordinary octabam ColdFire entry, without alternate build modes.')
-    parent = root / 'sdk/octabam/modules'
+    parent = root / 'sdk/octatrack/modules'
     folder = parent / entry['id']
     if folder.is_symlink() or not folder.is_dir() or folder.resolve().parent != parent.resolve():
         raise ValueError('Reconstruction needs the module\'s own source folder.')

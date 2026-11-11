@@ -1,0 +1,1 @@
+Developers: the Octatrack modules and their tools moved from `sdk/octabam/` to `sdk/octatrack/`, beside the other machines' folders. Nothing changes for musicians; an open module branch picks the move up when it merges `main`.

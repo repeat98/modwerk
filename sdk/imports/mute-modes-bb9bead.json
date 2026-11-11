@@ -3,7 +3,7 @@
   "repository": "https://github.com/sambanks/octabam",
   "revision": "08bffd529c0f301708bcb2d48759e54e11f59858",
   "moduleVersion": "0.2.2-experimental",
-  "root": "sdk/octabam/modules/mute-modes",
+  "root": "sdk/octatrack/modules/mute-modes",
   "modules": [
     "mute-modes"
   ],

@@ -95,7 +95,7 @@ docker run --rm --network none --read-only --cap-drop ALL \
   --tmpfs /tmp -e PYTHONDONTWRITEBYTECODE=1 \
   octamod-tapehead-qualification-tools:local \
   python3 /source/sdk/drafts/analog-bassdrum-909-reference/run.py \
-  --sdk /source/sdk/octabam --output /work/new-native-run
+  --sdk /source/sdk/octatrack --output /work/new-native-run
 ```
 
 Using that staged SDK, run `qualification/ranges.py --sdk <staged-sdk> --output <fresh-output>` and `qualification/costs.py --sdk <staged-sdk> --baseline <approved-module-copy> --output <fresh-output>` in the same isolation. Complete-image checks additionally require the native ColdFire toolchain on PATH, a locally prepared image/runtime symbols, an owned project fixture and `/opt/toolchain/emu-build`. Mount the fixture read-only, then run `qualification/port.py --sdk <staged-sdk> --project <fixture> --output <fresh-output> --attack <0-or-127> --tune <0-or-127> --lpf 0 [--reverse]`. High-Attack neighboring-hit runs use `--frames 20000`. No sample playback supplies generated audio.

@@ -49,7 +49,7 @@ class MuteModesRuntime(unittest.TestCase):
         import runtime_units
         firmware_codec.use_elekloader(upstream)
         from elekloader.sdk import octabam
-        port = octabam.Octabam(str(ROOT / 'sdk/octabam')).modules['mute-modes']
+        port = octabam.Octabam(str(ROOT / 'sdk/octatrack')).modules['mute-modes']
         tables = json.loads((ADAPTERS / 'candidate-recipes.json').read_text())['ports']['mute-modes']['tables']
         with tempfile.TemporaryDirectory() as temp:
             work, files = Path(temp), {}
@@ -78,7 +78,7 @@ class MuteModesRuntime(unittest.TestCase):
                 subprocess.run(['m68k-elf-objcopy', '-O', 'binary', str(elf), str(work / (name + '.bin'))], check=True)
 
             def mute_modes(name, selected, events):
-                result = runtime_units.compile_linked(port, ROOT / 'sdk/octabam', build, work / name, 'm68k-elf-', selected, tables,
+                result = runtime_units.compile_linked(port, ROOT / 'sdk/octatrack', build, work / name, 'm68k-elf-', selected, tables,
                                                       stock_at, events=events)
                 data = build.package(result['image'], result['bss'], result['hooks'], result['offsets'], result['sites'], name='mute-modes',
                                      hashed=True, title='Mute Modes', layout=1, copies=result['copies'], abi=8)

@@ -16,12 +16,12 @@
   "sdk/machines/octatrack/module-adapters/probe_analog_bd.py": "29be7d71d0b512df7d39a4a97caa3189359ef5886a7218a4fc7015e6d25dc5e7",
   "sdk/machines/octatrack/module-adapters/analog_bd_write_lease_probe.cpp": "852e79a4df10b9f7cfadc7014f47a8057924c92aeabc4a3f550890e123223249",
   "sdk/machines/octatrack/module-adapters/analog_bd_ui_fixture.cpp": "fd3881f4dd5579ea358ebcbbd370a0b08de69f479514eed5ac6fddee1168abd8",
-  "sdk/octabam/modules/analog-bassdrum/manifest.py": "20fa1f744630354b3986a3ad82ac6a41744345796dc783891a4c9f0bd81c787e",
-  "sdk/octabam/modules/analog-bassdrum/control.c": "56e96e79f7f279d17b1919ea2f50af0a3d8c4a052df919fc20ecd05f094cfb38",
-  "sdk/octabam/modules/analog-bassdrum/control.s": "463dacf528e4996c7f21e97533391583329a2e3aabda95c87b7cd020dee7adb6",
-  "sdk/octabam/modules/analog-bassdrum/engine.h": "61bc45ef955db23b8f25eb5b0c6bd3dd01d9f71df7933d466845bb30e7c67a2b",
-  "sdk/octabam/modules/analog-bassdrum/engine.s": "a6ff5f2fe90dbe5570512bbe54dede4c8c8f86c4ef4656fce4c57a9b600c4805",
-  "sdk/octabam/modules/analog-bassdrum/machine.s": "a33e4d36da6a14e7e856c7c7088be2820a40c7fb7014917983c729931eed55a3"
+  "sdk/octatrack/modules/analog-bassdrum/manifest.py": "20fa1f744630354b3986a3ad82ac6a41744345796dc783891a4c9f0bd81c787e",
+  "sdk/octatrack/modules/analog-bassdrum/control.c": "56e96e79f7f279d17b1919ea2f50af0a3d8c4a052df919fc20ecd05f094cfb38",
+  "sdk/octatrack/modules/analog-bassdrum/control.s": "463dacf528e4996c7f21e97533391583329a2e3aabda95c87b7cd020dee7adb6",
+  "sdk/octatrack/modules/analog-bassdrum/engine.h": "61bc45ef955db23b8f25eb5b0c6bd3dd01d9f71df7933d466845bb30e7c67a2b",
+  "sdk/octatrack/modules/analog-bassdrum/engine.s": "a6ff5f2fe90dbe5570512bbe54dede4c8c8f86c4ef4656fce4c57a9b600c4805",
+  "sdk/octatrack/modules/analog-bassdrum/machine.s": "a33e4d36da6a14e7e856c7c7088be2820a40c7fb7014917983c729931eed55a3"
  },
  "hardware": false,
  "admission": false,

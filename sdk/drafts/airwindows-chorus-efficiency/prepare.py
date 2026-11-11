@@ -16,7 +16,7 @@ import tarfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-MODULE = pathlib.Path('sdk/octabam/modules/airwindows-chorus')
+MODULE = pathlib.Path('sdk/octatrack/modules/airwindows-chorus')
 VERSION = '0.1.1-experimental'
 BASELINE = 'fa200e6d4d74b5b372b390a208c05195a516afc914eec9f796e8baee480c265b'
 OVERLAYS = ('chorus.asm', 'verify_bounds.py', 'verify_optimization.py', 'benchmark.py')

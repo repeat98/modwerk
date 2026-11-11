@@ -37,9 +37,9 @@ describe('release package scope and reviewed source inventory', () => {
   it('refuses stale and duplicate catalog pins for requested imports', async () => {
     const temporary = await mkdtemp(resolve(tmpdir(), 'octamod-scope-test.'))
     try {
-      const id = requested[0], folder = resolve(temporary, 'sdk/octabam/modules', id)
+      const id = requested[0], folder = resolve(temporary, 'sdk/octatrack/modules', id)
       await mkdir(folder, { recursive: true })
-      await writeFile(resolve(folder, 'octamod.module.json'), await readFile(resolve(root, 'sdk/octabam/modules', id, 'octamod.module.json')))
+      await writeFile(resolve(folder, 'octamod.module.json'), await readFile(resolve(root, 'sdk/octatrack/modules', id, 'octamod.module.json')))
       const entry = catalog.modules.find(module => module.id === id)
       await expect(compiledModuleVersions(temporary, { modules: [{ ...entry, version: '0.1.0-experimental' }] })).rejects.toThrow('Stale catalog module version')
       await expect(compiledModuleVersions(temporary, { modules: [entry, entry] })).rejects.toThrow('Invalid catalog module id')
@@ -53,7 +53,7 @@ describe('the code fingerprint', () => {
   const files = (overrides = {}) => ({ 'modules/demo/manifest.py': 'NAME = "demo"\n', 'modules/demo/demo.asm': ' nop\n', 'modules/demo/octamod.module.json': JSON.stringify(manifest), 'modules/demo/README.md': 'Words.\n', 'modules/demo/TESTING.md': 'Results.\n', 'modules/demo/LICENSE': 'MIT\n', 'modules/demo/media/a.png': 'png', 'modules/demo/presentation/thumbnail.svg': '<svg/>', 'modules/demo/evidence/report.json': '{}', 'modules/demo/upstream/NOTES.md': 'notes', 'platform/p.s': ' nop\n', 'tools/t.py': 'x=1\n', 'dsp/d.asm': ' nop\n', 'licenses/l.txt': 'MIT\n', ...overrides })
   async function tree(overrides) {
     const dir = await mkdtemp(resolve(tmpdir(), 'octamod-fingerprint-'))
-    for (const [path, text] of Object.entries(files(overrides))) { const target = resolve(dir, 'sdk/octabam', path); await mkdir(resolve(target, '..'), { recursive: true }); await writeFile(target, text) }
+    for (const [path, text] of Object.entries(files(overrides))) { const target = resolve(dir, 'sdk/octatrack', path); await mkdir(resolve(target, '..'), { recursive: true }); await writeFile(target, text) }
     return dir
   }
   const edit = (change) => JSON.stringify({ ...manifest, ...change })
@@ -87,7 +87,7 @@ describe('the code fingerprint', () => {
 import importlib.util, json, sys
 from pathlib import Path
 spec = importlib.util.spec_from_file_location('compiler', sys.argv[1]); module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-print(json.dumps(module.source_hashes(Path(sys.argv[2]) / 'sdk/octabam')))`, resolve(root, 'scripts/build-module-packages.py'), dir], { encoding: 'utf8' }))
+print(json.dumps(module.source_hashes(Path(sys.argv[2]) / 'sdk/octatrack')))`, resolve(root, 'scripts/build-module-packages.py'), dir], { encoding: 'utf8' }))
       const node = {}
       for (const path of await moduleSourcePaths(dir)) node[path] = await sourceEntryHash(dir, path)
       expect(python).toEqual(node)
@@ -108,7 +108,7 @@ import importlib.util, json, sys
 from pathlib import Path
 spec = importlib.util.spec_from_file_location('compiler', sys.argv[1]); module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
 root = Path(sys.argv[2]); manifest = json.loads((root / 'src/engine/assets/octatrack-module-packages.json').read_text())
-print(json.dumps(module.source_hashes(root / 'sdk/octabam', module.cardless_modules(manifest))))`, resolve(root, 'scripts/build-module-packages.py'), dir], { encoding: 'utf8' }))
+print(json.dumps(module.source_hashes(root / 'sdk/octatrack', module.cardless_modules(manifest))))`, resolve(root, 'scripts/build-module-packages.py'), dir], { encoding: 'utf8' }))
         const node = {}
         for (const path of paths) node[path] = await sourceEntryHash(dir, path)
         expect(python).toEqual(node)

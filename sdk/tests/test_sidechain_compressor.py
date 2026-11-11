@@ -126,11 +126,11 @@ class SidechainCompressor(unittest.TestCase):
         for phrase in ('Frozen WIP', 'select no companion', 'refuses all fourteen', 'No Core Logger is appended'):
             self.assertNotIn(phrase, text)
         self.assertEqual(document['compatibility']['conflicts'], ['midi-scenes', 'analog-bassdrum'])
-        for path in ['sdk/octabam/modules/sidechain-compressor/README.md']:
+        for path in ['sdk/octatrack/modules/sidechain-compressor/README.md']:
             self.assertTrue((APP / path).exists())
 
     def test_release_has_reported_hardware_and_a_clean_folder(self):
-        self.assertEqual(RECORD['root'], 'sdk/octabam/modules/sidechain-compressor')
+        self.assertEqual(RECORD['root'], 'sdk/octatrack/modules/sidechain-compressor')
         for path in ['sdk/catalog.json', 'src/catalog/module-documents.json']:
             entries = json.loads((APP / path).read_text())['modules']
             self.assertIn('sidechain-compressor', {entry['id'] for entry in entries})

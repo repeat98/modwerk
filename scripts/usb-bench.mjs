@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The USB bench's line protocol (sdk/octabam/tools/emu/ot_emu/usb.h), spoken by
+// The USB bench's line protocol (sdk/octatrack/tools/emu/ot_emu/usb.h), spoken by
 // ot_emu and by scripts/octatrack-usb-bridge.py for a real unit,
 // plus the WebUSB calls UsbVendorTransport makes, carried over it.
 import { createConnection, createServer } from 'node:net'

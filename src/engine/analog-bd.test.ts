@@ -24,7 +24,7 @@ describe('Analog BD shared DSP placement', () => {
   it('records both menu profiles for every DSP subset and the utility interaction matrix', () => {
     expect(proofs.moduleSourceTreeSha256).toBe(build.sourceTreeSha256)
     for (const [file, fingerprint] of Object.entries(proofs.builderSources)) {
-      expect(createHash('sha256').update(readFileSync(new URL('../../sdk/octabam/' + file, import.meta.url))).digest('hex')).toBe(fingerprint)
+      expect(createHash('sha256').update(readFileSync(new URL('../../sdk/octatrack/' + file, import.meta.url))).digest('hex')).toBe(fingerprint)
     }
     expect(proofs.proofs).toHaveLength(212)
     expect(proofs.proofs.filter(proof => !('error' in proof))).toHaveLength(146)

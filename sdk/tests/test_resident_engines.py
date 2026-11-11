@@ -153,7 +153,7 @@ class ResidentEngines(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.packages = read('resident_engines_packages', ELEK / 'dsp_packages.py')
-        cls.ob = cls.packages.Octabam(str(ROOT / 'sdk/octabam'))
+        cls.ob = cls.packages.Octabam(str(ROOT / 'sdk/octatrack'))
         cls.work = tempfile.TemporaryDirectory(prefix='modwerk-resident-engines.')
         cls.units = {}
         cls.ab = hook_engines.analog_engine(cls.ob.root, cls.work.name, cls.packages.assemble)
@@ -676,7 +676,7 @@ def sc_reviewed(entries):
 def sc_variants():
     """The engine texts compared: the resident change, upstream as pinned, and a reader of the writer's counter."""
     pinned, _, _, _ = resident_dsp.REVIEWED['sidechain-compressor']
-    text = (ROOT / 'sdk/octabam' / next(p for p in resident_dsp.SOURCES if p.endswith('patch_sc_dsp3.asm'))).read_text()
+    text = (ROOT / 'sdk/octatrack' / next(p for p in resident_dsp.SOURCES if p.endswith('patch_sc_dsp3.asm'))).read_text()
     reader = text.replace(*SC_READ)
     return {'resident': resident_dsp.REVIEWED, 'upstream': {},
             'reader': {'sidechain-compressor': (pinned, (SC_READ,), hashlib.sha256(reader.encode()).hexdigest(),

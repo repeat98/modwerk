@@ -48,7 +48,7 @@ class ImportedDraft(unittest.TestCase):
 
     def test_draft_snapshot_keeps_its_original_evidence_beside_the_live_release(self):
         self.assertEqual(RECORD["root"], "sdk/drafts/" + ID)
-        live = APP / "sdk/octabam/modules" / ID
+        live = APP / "sdk/octatrack/modules" / ID
         self.assertTrue(live.is_dir())
         for path in ["sdk/catalog.json", "src/catalog/module-documents.json"]:
             entries = json.loads((APP / path).read_text())["modules"]

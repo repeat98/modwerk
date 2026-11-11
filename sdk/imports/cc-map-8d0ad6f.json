@@ -6,7 +6,7 @@
     "cc-map"
   ],
   "moduleVersion": "0.1.2-experimental",
-  "root": "sdk/octabam/modules/cc-map",
+  "root": "sdk/octatrack/modules/cc-map",
   "status": "draft; qualification, owner review and native/browser integration pending; actual MKII LCD captures included",
   "files": [
     {

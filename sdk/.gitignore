@@ -1,5 +1,5 @@
 octabam/vendor/
 octabam/.venv/
-octabam/out/
+octatrack/out/
 __pycache__/
 *.pyc

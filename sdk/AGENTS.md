@@ -1,6 +1,6 @@
 # Working in sdk/
 
-You are about to write or change a module: an Octatrack module under `octabam/modules/`, a Digitakt or Digitone mod under `digitakt/modules/` or `digitone/modules/`, or a draft under `drafts/`. Read the rules first.
+You are about to write or change a module: an Octatrack module under `octatrack/modules/`, a Digitakt or Digitone mod under `digitakt/modules/` or `digitone/modules/`, or a draft under `drafts/`. Read the rules first.
 
 @../docs/module-guides/README.md
 
@@ -11,7 +11,7 @@ You are about to write or change a module: an Octatrack module under `octabam/mo
 5. A new Octatrack module delivers the base/USB lifecycle alongside the card build (install, Keep, Undo, removal and persistence through the Modwerk base), so a beta module set never falls back to a card-only build ([USB lifecycle](../docs/ADD_A_MODULE.md#octatrack-base-and-usb-lifecycle)). Do not tie a module to the base firmware: its DSP engine, tables and controller code belong in its own package, and a module update must not need a base rebuild ([plan](../docs/OCTATRACK_PACKAGE_DSP_HOOKS.md#owner-decision-and-plan-22-october-2026)). Until that lands, Analog BD, Sidechain Compressor and Output Matrix are base inputs: say so before starting an update that touches their DSP or controller code.
 6. Keep module thumbnails in the shared signal-art style: quiet dark grid, module/category accent, thin signal diagrams and small monospace labels. Reuse `ModulePreview.tsx` / `DigiModPreview.tsx` and keep saved SVG thumbnails consistent with their displayed artwork ([thumbnail style](../docs/ADD_A_MODULE.md#module-thumbnail-style)).
 7. Run `npm run module:doctor -- <id>` (a draft: `-- --draft <id>`) until every line is green, then `npm run pr:ready` (an author update: `-- --author <login>`) until it says Ready, before every push. Documentation-only edits run the lightweight validation path; native compilation is reserved for firmware source/build changes. `pr:ready` also asks what the guides lacked or got wrong while you worked: answer it in the pull request, and fix the guide where a reader would look. "Nothing" is a fine answer; a lesson left in the session is not.
-8. Octatrack DSP or ColdFire code: read `octabam/AGENTS.md` (the assembler and hardware traps) before writing it.
+8. Octatrack DSP or ColdFire code: read `octatrack/AGENTS.md` (the assembler and hardware traps) before writing it.
 9. Keep a module PR to the module. A finding for every developer goes in the matching guide, and a bug fix or improvement to the SDK, tools or site goes in its own small PR titled `Fix: …`, `Improvement: …` or `Docs: …`; inside a module release it would end automatic publication ([Fixes and improvements](../docs/DEVELOPER_WORKFLOW.md#fixes-and-improvements)).
 10. For reported module bugs, a registered author follows [docs/MODULE_AUTHOR_UPDATES.md](../docs/MODULE_AUTHOR_UPDATES.md): diagnose and fix the report, bump the version and release notes, give the author concrete hardware steps for the exact private build and record only their actual results. The owner's complete release flow, from the fix to live download verification, issue closure and follower notification, is in [docs/OWNER_OPERATIONS.md](../docs/OWNER_OPERATIONS.md#finish-the-issue-fix-flow).
 

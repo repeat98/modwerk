@@ -39,7 +39,7 @@ export const USB_AUDIO_MIDI_CREDITS: readonly Credit[] = [
   },
 ]
 
-// Attribution follows sdk/octabam/THIRD_PARTY.md, the retained licence manifest,
+// Attribution follows sdk/octatrack/THIRD_PARTY.md, the retained licence manifest,
 // sdk/imports/, vendor/elekloader/kit/NOTICE and each module's author/source record.
 // Describe the retained contribution, rather than implying every linked project
 // is bundled with the website. Source revisions remain in those provenance files.

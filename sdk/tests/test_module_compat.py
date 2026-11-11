@@ -7,7 +7,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('module_compat', ROOT / 'scripts/module-compat.py')
 gate = importlib.util.module_from_spec(spec); spec.loader.exec_module(gate)
-from remix.schema import Detour, Kind, MenuEntry, Module  # noqa: E402  (the gate put sdk/octabam/tools on the path)
+from remix.schema import Detour, Kind, MenuEntry, Module  # noqa: E402  (the gate put sdk/octatrack/tools on the path)
 
 SITE, EVENT = 0x40002318, dict(event='ev_test', site='0x40004100', length=8)
 

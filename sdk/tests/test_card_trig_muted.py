@@ -24,7 +24,7 @@ FIXTURE = ROOT / 'src/engine/test-fixtures/card-trig-muted.json'
 BASE = 0x40a955e0  # remix/arena.py BASE: where every card build's platform runtime starts
 ANSWER = 'modwerk_card_ev_trig_muted'
 TOOLS = ('as', 'ld', 'nm', 'objcopy')
-sys.path.insert(0, str(ROOT / 'sdk/octabam/tools'))
+sys.path.insert(0, str(ROOT / 'sdk/octatrack/tools'))
 
 # Each fixture takes the SDK file through its remix.inc, as a module's Linked.include gives it.
 SOURCES = {
@@ -62,7 +62,7 @@ def link(units, work):
         linked.append(('FIXTURE', Linked('%s_%d' % (name.split('#')[0], i), str(source), cpu='5475', dram=True)))
     includes = {u.label: INC.read_text() for _, u in linked}
     cache = os.environ.get('OCTABAM_NO_CACHE')
-    os.environ['OCTABAM_NO_CACHE'] = '1'  # no cache writes into sdk/octabam/out
+    os.environ['OCTABAM_NO_CACHE'] = '1'  # no cache writes into sdk/octatrack/out
     try:
         return platform_build.link_runtime(linked, work, {}, BASE, includes=includes)
     finally:

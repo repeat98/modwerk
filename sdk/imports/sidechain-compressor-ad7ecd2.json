@@ -3,7 +3,7 @@
   "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
   "revision": "ad7ecd2e85fc9622007601b56a7d18b6c031d7c2",
   "moduleVersion": "0.2.2-experimental",
-  "root": "sdk/octabam/modules/sidechain-compressor",
+  "root": "sdk/octatrack/modules/sidechain-compressor",
   "modules": [
     "sidechain-compressor"
   ],

@@ -4,7 +4,7 @@
 
   python3 -B scripts/module-dev-package.py ID -o OUT.mwrm [--slots both] [--cycles 600] [--cycles-kind modeled] [--state 132]
 
-The module must sit under sdk/octabam/modules/ID while this runs; module:dev stages a draft there and removes it after.
+The module must sit under sdk/octatrack/modules/ID while this runs; module:dev stages a draft there and removes it after.
 No firmware, no Docker, no catalogue entry. It runs the same package builder the site's packages come from
 (sdk/runtime/loader/build.py), unchanged:
 - a DSP effect: its DSP package from its source, as dsp_packages.py builds the catalogue's (ELEKLOADER_DSP_ASM), and
@@ -18,7 +18,7 @@ import argparse, importlib.util, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
-SDK = APP / 'sdk/octabam'
+SDK = APP / 'sdk/octatrack'
 BUILD = APP / 'sdk/runtime/loader/build.py'
 PAGE = APP / 'scripts/octatrack-module-page.mjs'
 DSP_PACKAGES = APP / 'sdk/machines/octatrack/elekloader/dsp_packages.py'
@@ -147,7 +147,7 @@ def main():
         return
     folder = SDK / 'modules' / a.id
     if not (folder / 'manifest.py').exists():
-        sys.exit('No module %s under sdk/octabam/modules (npm run module:dev stages a draft there for you).' % a.id)
+        sys.exit('No module %s under sdk/octatrack/modules (npm run module:dev stages a draft there for you).' % a.id)
     document = json.loads((folder / 'octamod.module.json').read_text())
     dsp_packages = load('modwerk_dsp_packages', DSP_PACKAGES)  # also points Python at Elekloader's Octabam reader
     ob = dsp_packages.Octabam(str(SDK))

@@ -407,17 +407,17 @@
      "fn": "poly_play_increment",
      "order": 20,
      "does": "a POLY track's increment becomes its voices' tuning (poly_track_inc) and the DSP runs it at unity; it takes the track",
-     "evidence": "sdk/octabam/modules/poly8/polyphony.s poly_increment_shift; shared-machine-hooks.s mr_rate_hook sends POLY tracks there before any other module's rate_hook"
+     "evidence": "sdk/octatrack/modules/poly8/polyphony.s poly_increment_shift; shared-machine-hooks.s mr_rate_hook sends POLY tracks there before any other module's rate_hook"
     },
     {
      "module": "repitch",
      "fn": "repitch_play_increment",
      "order": 50,
      "does": "scales the increment by project tempo over the sample's tempo when REPITCH is on the track, clamped to 2x; d3 holds the sample tempo its rate_gate (0x4000406a) found in the same builder",
-     "evidence": "sdk/octabam/modules/repitch/repitch.s rate_hook and rate_gate"
+     "evidence": "sdk/octatrack/modules/repitch/repitch.s rate_hook and rate_gate"
     }
    ],
-   "orderEvidence": "sdk/octabam/modules/poly8/composition.json replaces Repitch's 0x40004100 detour with POLY8's mr_rate_hook, which takes POLY tracks first and passes the others to rate_hook. POLY8 also forces a POLY track's live TSTR off (poly_config_tstr), so REPITCH never acts on one."
+   "orderEvidence": "sdk/octatrack/modules/poly8/composition.json replaces Repitch's 0x40004100 detour with POLY8's mr_rate_hook, which takes POLY tracks first and passes the others to rate_hook. POLY8 also forces a POLY track's live TSTR off (poly_config_tstr), so REPITCH never acts on one."
   },
   {
    "event": "ev_voice_bind",
@@ -443,14 +443,14 @@
      "fn": "poly_voice_bind",
      "order": 20,
      "does": "while POLY8 renders an extension voice, the reset stops that voice only (1); while it renders a primary voice, stock's reset runs at once (2)",
-     "evidence": "sdk/octabam/modules/poly8/shared-machine-hooks.s mr_stop_voice; polyphony.s poly_stop_voice, whose .psv_replay goes to stock without fresh_bind while rendering"
+     "evidence": "sdk/octatrack/modules/poly8/shared-machine-hooks.s mr_stop_voice; polyphony.s poly_stop_voice, whose .psv_replay goes to stock without fresh_bind while rendering"
     },
     {
      "module": "mute-modes",
      "fn": "mm_voice_bind",
      "order": 50,
      "does": "in OTFX-T and DT-T a single muted or soloed-out track's reset is dropped, so no new voice starts (a SIDE-CHAIN key track keeps it)",
-     "evidence": "sdk/octabam/modules/mute-modes/patch_softmute.s fresh_bind (hook 10)"
+     "evidence": "sdk/octatrack/modules/mute-modes/patch_softmute.s fresh_bind (hook 10)"
     }
    ],
    "orderEvidence": "POLY8's mr_stop_voice checks its renderer state before anything else, then Mute Modes' gate (its mr_mute_suppressed, a copy of fresh_bind's test, when fresh_bind is linked), and only then discards the track's extension voices (ev_voice_bind_run)."
@@ -475,7 +475,7 @@
      "fn": "poly_voice_bind_run",
      "order": 50,
      "does": "discards the track's extension voices, held keys and queued presses, interrupts masked",
-     "evidence": "sdk/octabam/modules/poly8/polyphony.s poly_stop_voice .psv_stock (pm_clear_extensions)"
+     "evidence": "sdk/octatrack/modules/poly8/polyphony.s poly_stop_voice .psv_stock (pm_clear_extensions)"
     }
    ],
    "orderEvidence": "In POLY8 + Mute Modes the extension voices are discarded only when the reset is not dropped (mr_mute_suppressed returns first)."
@@ -497,7 +497,7 @@
      "module": "mute-modes",
      "fn": "p1_key",
      "does": "in OTFX, OTFX-T and DT-T, takes the answer's tracks out of the silenced set and gives them stock's own mute bit back (OT's post-FX cut); its trig, rebind, fresh-bind and trig-flag hooks let their trigs through (KEYMASK)",
-     "evidence": "sdk/octabam/modules/mute-modes/patch_softmute.s p1_key (Session 116); natively the SC_KEY build reads SIDECHAIN_COMPRESSOR's KEY slots itself"
+     "evidence": "sdk/octatrack/modules/mute-modes/patch_softmute.s p1_key (Session 116); natively the SC_KEY build reads SIDECHAIN_COMPRESSOR's KEY slots itself"
     }
    ],
    "orderEvidence": "The answer is an OR: no handler can take or hide another's tracks. Natively the only provider is SIDECHAIN_COMPRESSOR's KEY (COMPRESSOR, FX id 0x18, page-2 slot 8: OFF or T1-T8), which the SC_KEY build of Mute Modes scans itself; here the module that owns the key answers for it."
@@ -521,14 +521,14 @@
      "fn": "mw_take_midi_note_on",
      "order": 20,
      "does": "a POLY track's note presses a POLY key (queued, owned); claims only POLY tracks (poly_is_track)",
-     "evidence": "sdk/octabam/modules/poly8/polyphony.s poly_midi_note_on; shared-machine-hooks.s mr_note_on"
+     "evidence": "sdk/octatrack/modules/poly8/polyphony.s poly_midi_note_on; shared-machine-hooks.s mr_note_on"
     },
     {
      "module": "synth",
      "fn": "mw_take_midi_note_on",
      "order": 40,
      "does": "a synth track's PTCH raw is note - 20, stored before the START, and the note is posted to the engine; other tracks replay stock",
-     "evidence": "sdk/octabam/modules/synth/upstream/synth/poly.s po_mon"
+     "evidence": "sdk/octatrack/modules/synth/upstream/synth/poly.s po_mon"
     }
    ],
    "orderEvidence": "POLY8 claims only its own tracks (poly_is_track), first, as its shared hooks' MR_TRACK did before MR_NEXT."
@@ -552,14 +552,14 @@
      "fn": "mw_take_midi_note_off",
      "order": 20,
      "does": "stops the voices the note owns on a POLY track; claims only POLY tracks",
-     "evidence": "sdk/octabam/modules/poly8/polyphony.s poly_midi_note_off; shared-machine-hooks.s mr_note_off"
+     "evidence": "sdk/octatrack/modules/poly8/polyphony.s poly_midi_note_off; shared-machine-hooks.s mr_note_off"
     },
     {
      "module": "synth",
      "fn": "mw_take_midi_note_off",
      "order": 40,
      "does": "a paraphonic synth track releases that note's voice alone; other tracks replay stock",
-     "evidence": "sdk/octabam/modules/synth/upstream/synth/poly.s po_moff"
+     "evidence": "sdk/octatrack/modules/synth/upstream/synth/poly.s po_moff"
     }
    ],
    "orderEvidence": "POLY8 claims only its own tracks (poly_is_track), first, as its shared hooks' MR_TRACK did before MR_NEXT."
@@ -583,21 +583,21 @@
      "fn": "mw_take_octave_key",
      "order": 20,
      "does": "a POLY track walks its own octave -6..+3; claims POLY tracks outside MIDI mode",
-     "evidence": "sdk/octabam/modules/poly8/polyphony.s poly_octave_button; shared-machine-hooks.s mr_octkey"
+     "evidence": "sdk/octatrack/modules/poly8/polyphony.s poly_octave_button; shared-machine-hooks.s mr_octkey"
     },
     {
      "module": "synth",
      "fn": "mw_take_octave_key",
      "order": 40,
      "does": "FM Synth's bundled quantizer: a synth track's octave steps -4..+4 (qz_oct), stock's word stays 0",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_octkey"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_octkey"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_octave_key",
      "order": 50,
      "does": "a synth track's octave steps -4..+4 (qz_oct), stock's word stays 0",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_octkey"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_octkey"
     }
    ],
    "orderEvidence": "POLY8 claims its own tracks outside MIDI mode first (mr_octkey/mr_octnum's MR_TRACK); then FM's bundled quantizer (40) before standalone Scale Quantizer (50), as for every quantizer seam."
@@ -621,21 +621,21 @@
      "fn": "mw_take_octave_number",
      "order": 20,
      "does": "a POLY track keeps the octave POLY8's own 0x400449b8 detour loaded (entry 0: stock prints it); claims POLY tracks outside MIDI mode",
-     "evidence": "sdk/octabam/modules/poly8/polyphony.s poly_oct_number; shared-machine-hooks.s mr_octnum"
+     "evidence": "sdk/octatrack/modules/poly8/polyphony.s poly_oct_number; shared-machine-hooks.s mr_octnum"
     },
     {
      "module": "synth",
      "fn": "mw_take_octave_number",
      "order": 40,
      "does": "FM Synth's bundled quantizer: prints qz_oct on a synth track and the keyboard position on a sample track, with ROOT's name when a scale is on",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_octnum"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_octnum"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_octave_number",
      "order": 50,
      "does": "prints qz_oct on a synth track and the keyboard position on a sample track, with ROOT's name when a scale is on",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_octnum"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_octnum"
     }
    ],
    "orderEvidence": "POLY8 claims its own tracks outside MIDI mode first (mr_octkey/mr_octnum's MR_TRACK); then FM's bundled quantizer (40) before standalone Scale Quantizer (50), as for every quantizer seam."
@@ -659,14 +659,14 @@
      "fn": "mw_take_settings_sanitise",
      "order": 40,
      "does": "FM Synth's bundled quantizer: clamps SCALE/GLIDE/ROOT (0x100b14ec..ee) to OFF / C when out of range",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_boot"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_boot"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_settings_sanitise",
      "order": 50,
      "does": "clamps SCALE/GLIDE/ROOT (0x100b14ec..ee) to OFF / C when out of range",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_boot"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_boot"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -690,14 +690,14 @@
      "fn": "mw_take_project_defaults",
      "order": 40,
      "does": "FM Synth's bundled quantizer: SCALE/GLIDE := OFF, ROOT := C",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_defaults"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_defaults"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_project_defaults",
      "order": 50,
      "does": "SCALE/GLIDE := OFF, ROOT := C",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_defaults"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_defaults"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -721,14 +721,14 @@
      "fn": "mw_take_keyboard_draw",
      "order": 40,
      "does": "FM Synth's bundled quantizer: a synth track draws the keyboard at stock octave 0",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_octdraw"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_octdraw"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_keyboard_draw",
      "order": 50,
      "does": "a synth track draws the keyboard at stock octave 0",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_octdraw"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_octdraw"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -752,14 +752,14 @@
      "fn": "mw_take_chromatic_release",
      "order": 40,
      "does": "FM Synth's bundled quantizer: on a paraphonic synth track the held-key mask decides the note-off",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_leg0"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_leg0"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_chromatic_release",
      "order": 50,
      "does": "on a paraphonic synth track the held-key mask decides the note-off",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_leg0"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_leg0"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -783,14 +783,14 @@
      "fn": "mw_take_chromatic_held",
      "order": 40,
      "does": "FM Synth's bundled quantizer: the LEG gate (mono legato keeps the held key, paraphonic ends nothing)",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_leg1"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_leg1"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_chromatic_held",
      "order": 50,
      "does": "the LEG gate (mono legato keeps the held key, paraphonic ends nothing)",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_leg1"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_leg1"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -814,14 +814,14 @@
      "fn": "mw_take_chromatic_pitch",
      "order": 40,
      "does": "FM Synth's bundled quantizer: transposes the key by ROOT and snaps it to the scale",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_chrom"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_chrom"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_chromatic_pitch",
      "order": 50,
      "does": "transposes the key by ROOT and snaps it to the scale",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_chrom"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_chrom"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -845,14 +845,14 @@
      "fn": "mw_take_chromatic_trig",
      "order": 40,
      "does": "FM Synth's bundled quantizer: mono legato is the trigless trig; paraphonic is a fresh voice posted for the engine",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_leg2"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_leg2"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_chromatic_trig",
      "order": 50,
      "does": "mono legato is the trigless trig; paraphonic is a fresh voice posted for the engine",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_leg2"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_leg2"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -876,14 +876,14 @@
      "fn": "mw_take_chromatic_record",
      "order": 40,
      "does": "FM Synth's bundled quantizer: a legato press records a trigless trig",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_leg3"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_leg3"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_chromatic_record",
      "order": 50,
      "does": "a legato press records a trigless trig",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_leg3"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_leg3"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -907,14 +907,14 @@
      "fn": "mw_take_chromatic_recorded",
      "order": 40,
      "does": "FM Synth's bundled quantizer: notes the step and time; the release writes the note length as HOLD",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_leg4"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_leg4"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_chromatic_recorded",
      "order": 50,
      "does": "notes the step and time; the release writes the note length as HOLD",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_leg4"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_leg4"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -938,14 +938,14 @@
      "fn": "mw_take_chromatic_locked",
      "order": 40,
      "does": "FM Synth's bundled quantizer: the synth engine recognises a fingered chord",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_leg5"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_leg5"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_chromatic_locked",
      "order": 50,
      "does": "the synth engine recognises a fingered chord",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_leg5"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_leg5"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -969,14 +969,14 @@
      "fn": "mw_take_chromatic_index",
      "order": 40,
      "does": "FM Synth's bundled quantizer: a synth track's index is the key itself",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_keyidx"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_keyidx"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_chromatic_index",
      "order": 50,
      "does": "a synth track's index is the key itself",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_keyidx"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_keyidx"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -1000,14 +1000,14 @@
      "fn": "mw_take_plock_store",
      "order": 40,
      "does": "FM Synth's bundled quantizer: PTCH steps by scale degree",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_plock"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_plock"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_plock_store",
      "order": 50,
      "does": "PTCH steps by scale degree",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_plock"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_plock"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -1031,14 +1031,14 @@
      "fn": "mw_take_knob_store",
      "order": 40,
      "does": "FM Synth's bundled quantizer: PTCH steps by scale degree",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_knob"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_knob"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_knob_store",
      "order": 50,
      "does": "PTCH steps by scale degree",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_knob"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_knob"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -1062,14 +1062,14 @@
      "fn": "mw_take_project_load",
      "order": 40,
      "does": "FM Synth's bundled quantizer: a storing load starts from SCALE = OFF, ROOT = C, GLIDE = OFF",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_ld_entry"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_ld_entry"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_project_load",
      "order": 50,
      "does": "a storing load starts from SCALE = OFF, ROOT = C, GLIDE = OFF",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_ld_entry"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_ld_entry"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -1093,14 +1093,14 @@
      "fn": "mw_take_project_line",
      "order": 40,
      "does": "FM Synth's bundled quantizer: reads #SEQUENCER_SCALE=n / #SEQUENCER_ROOT=n / #SYNTH_GLIDE=n",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_ld_line"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_ld_line"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_project_line",
      "order": 50,
      "does": "reads #SEQUENCER_SCALE=n / #SEQUENCER_ROOT=n / #SYNTH_GLIDE=n",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_ld_line"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_ld_line"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -1124,14 +1124,14 @@
      "fn": "mw_take_project_write",
      "order": 40,
      "does": "FM Synth's bundled quantizer: writes #SEQUENCER_SCALE=n, #SEQUENCER_ROOT=n, #SYNTH_GLIDE=n",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_wr"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_wr"
     },
     {
      "module": "quantizer",
      "fn": "mw_take_project_write",
      "order": 50,
      "does": "writes #SEQUENCER_SCALE=n, #SEQUENCER_ROOT=n, #SYNTH_GLIDE=n",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_wr"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_wr"
     }
    ],
    "orderEvidence": "FM Synth bundles Tim Hastie's quantizer; FM's engine reads its own copy's mailbox, so FM's copy (40) serves before standalone Scale Quantizer (50). Both keep SCALE/GLIDE/ROOT in the same battery-RAM bytes (0x100b14ec..ee), so either alone, or FM's with both, is the one quantizer the user sees."
@@ -1156,31 +1156,31 @@
      "fn": "mw_machine",
      "order": 10,
      "does": "POLY8: PL/1, its own assign, chooser type, ui tick, extensions cleared on leave, pool choice, list drawer",
-     "evidence": "sdk/octabam/modules/poly8/registration.s pm_*"
+     "evidence": "sdk/octatrack/modules/poly8/registration.s pm_*"
     },
     {
      "module": "analog-bassdrum",
      "fn": "mw_machine",
      "order": 20,
      "does": "ANALOG BD: AB/1, admit, defaults, its page, ui tick, engine list, render; PROTECT",
-     "evidence": "sdk/octabam/modules/analog-bassdrum/control.s ab_*"
+     "evidence": "sdk/octatrack/modules/analog-bassdrum/control.s ab_*"
     },
     {
      "module": "vector",
      "fn": "mw_machine",
      "order": 30,
      "does": "VECTOR: S2/1-2, its own assign, chooser type, ui tick, pool choice, list drawer, Part validator wrapper; BACKING",
-     "evidence": "sdk/octabam/modules/vector/control.s st_*"
+     "evidence": "sdk/octatrack/modules/vector/control.s st_*"
     },
     {
      "module": "synth",
      "fn": "mw_machine",
      "order": 40,
      "does": "FM SYNTH: FM/1, admit, defaults, its page, ui tick, render (also unowned FLEX tracks); PROTECT",
-     "evidence": "sdk/octabam/modules/synth/registration.s fm_*, upstream/synth/poly.s sy_render"
+     "evidence": "sdk/octatrack/modules/synth/registration.s fm_*, upstream/synth/poly.s sy_render"
     }
    ],
-   "orderEvidence": "sdk/octabam/modules/poly8/shared-machine.c (MIT, Sam Banks / repeat98) dispatched POLY, AB, VECTOR, FM in this order; the base registry (elekloader/machine_registry.c) is that controller reading this table.",
+   "orderEvidence": "sdk/octatrack/modules/poly8/shared-machine.c (MIT, Sam Banks / repeat98) dispatched POLY, AB, VECTOR, FM in this order; the base registry (elekloader/machine_registry.c) is that controller reading this table.",
    "sites": [
     {
      "site": "0x40002318",
@@ -1564,14 +1564,14 @@
      "fn": "mw_sequencer_rows",
      "order": 40,
      "does": "SCALE, ROOT, GLIDE rows of FM's bundled quantizer",
-     "evidence": "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_lbl_*, qz_get*, qz_set*"
+     "evidence": "sdk/octatrack/modules/synth/upstream/quantizer/quantizer.s (FM's bundled copy, fm_ units) qz_lbl_*, qz_get*, qz_set*"
     },
     {
      "module": "quantizer",
      "fn": "mw_sequencer_rows",
      "order": 50,
      "does": "SCALE, ROOT, GLIDE rows",
-     "evidence": "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s qz_lbl_*, qz_get*, qz_set*"
+     "evidence": "sdk/octatrack/modules/quantizer/upstream/quantizer/quantizer.s qz_lbl_*, qz_get*, qz_set*"
     }
    ],
    "orderEvidence": "Both quantizers name the same rows and keep them in the same bytes, so the keyed table shows one set: FM's with FM installed, Scale Quantizer's otherwise.",
@@ -1662,7 +1662,7 @@
      "fn": "bbd_tail_kill",
      "order": 50,
      "does": "while the kill holds a track whose FX2 is BBD (id 0x0e), zeroes its slot 11 (+53): BBD plays the input exactly and clears its line until the track's next trig",
-     "evidence": "sdk/octabam/modules/bbd/stopkill.s bbd_kill_hook (the card build's detour at the same site); on the owner's MKII 15 Oct 2026 (dev twin e429b787): slot 11 0 while held, 127 after T1's next trig, the tail cut to -132 dBFS"
+     "evidence": "sdk/octatrack/modules/bbd/stopkill.s bbd_kill_hook (the card build's detour at the same site); on the owner's MKII 15 Oct 2026 (dev twin e429b787): slot 11 0 while held, 127 after T1's next trig, the tail cut to -132 dBFS"
     }
    ],
    "orderEvidence": "Every handler acts only on a track whose FX2 runs its own effect id, so no order is needed between them."

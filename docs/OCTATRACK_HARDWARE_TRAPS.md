@@ -5,7 +5,7 @@ MKII (OS 1.40C), found while bringing up the Modwerk base, its USB link and
 the DSP loader on the owner's unit in October 2026. Read this before
 changing the base (`sdk/machines/octatrack/elekloader/`), the upload
 transport (`sdk/runtime/upload/`) or the DSP loader. Octabam's own traps are
-in [sdk/octabam/AGENTS.md](../sdk/octabam/AGENTS.md); the long record with
+in [sdk/octatrack/AGENTS.md](../sdk/octatrack/AGENTS.md); the long record with
 every run is [OCTATRACK_ELEKLOADER_MIGRATION.md](OCTATRACK_ELEKLOADER_MIGRATION.md).
 
 Each entry: what you see, why, the rule, and the build it was observed on.
@@ -496,7 +496,7 @@ the end of RAM and the unit freezes on PURGE SAMPLES. Reported from a
 tester's MKII, 16 October 2026, and reproduced on the ColdFire emulator.
 Anything that moves the arena base leaves that operand (`0x400254fa`)
 stock. Elekloader's core-ot does from 0.3.1, and the card builder
-(`sdk/octabam/tools/remix/arena.py`, `src/engine/assets/platform-writes.json`)
+(`sdk/octatrack/tools/remix/arena.py`, `src/engine/assets/platform-writes.json`)
 from 22 October 2026, after card builds froze on PURGE SAMPLES (#707); check
 any new list of arena writes the same way.
 
@@ -507,7 +507,7 @@ whatever lies above it, and the restore reads it back. The ColdFire has no
 predecrement `movem`, so reserve first: `lea -N(%sp),%sp`, `movem.l
 …,(%sp)`, and the reverse on the way out, as `hooks.s` and `rom_gate.s` do.
 GCC's own output always reserves; hand-written saves are the risk. N is 4 a
-register: 28 for eight returned into data ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-cf-frame)).
+register: 28 for eight returned into data ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-cf-frame)).
 The port does not catch a missing reserve. Reported from a USB module's control-transfer
 handler, 19 October 2026.
 
@@ -533,7 +533,7 @@ at that exact instruction. MCF54455 rejects scale-eight and word-sized indexes w
 errors ([reference manual, 3.3.4.2](https://www.nxp.com/docs/en/reference-manual/MCF54455RM.pdf)).
 The emulator accepted it. Keep the SDK's target flags; `npm run coldfire:isa` holds
 hand-written assembly to that CPU. Probe history is
-in [Beat Slicer's testing record](../sdk/octabam/modules/beat-slicer/TESTING.md).
+in [Beat Slicer's testing record](../sdk/octatrack/modules/beat-slicer/TESTING.md).
 
 **GCC 16.2 at -O2 can store one byte late.** Its late-combine pass turned
 the controller board's byte copy into `move.b (%a0)+,(0,%a0,%d0.l)`. The
@@ -716,27 +716,27 @@ ask what an interrupt handler reads while the producer is mid-update.
 
 ## Octabam's register
 
-Octabam's register is vendored unchanged: [sdk/octabam/AGENTS.md](../sdk/octabam/AGENTS.md) (to 30 September 2026), then [sdk/octabam/docs/TRAPS.md](../sdk/octabam/docs/TRAPS.md) (to 11 November 2026, with anchors), [FAILURE_MODES.md](../sdk/octabam/docs/FAILURE_MODES.md), [HARDWARE_MATRIX.md](../sdk/octabam/docs/HARDWARE_MATRIX.md) (a one-cable USB test, stock per-slot DSP costs) and [MIDI_TRACKS.md](../sdk/octabam/docs/MIDI_TRACKS.md); `sdk/imports/octabam-docs-*.json` pins each. Entries that reach Modwerk (`brclr`, descriptor names, label prefixes and `rep` are above or in the effects guide):
+Octabam's register is vendored unchanged: [sdk/octatrack/AGENTS.md](../sdk/octatrack/AGENTS.md) (to 30 September 2026), then [sdk/octatrack/docs/TRAPS.md](../sdk/octatrack/docs/TRAPS.md) (to 11 November 2026, with anchors), [FAILURE_MODES.md](../sdk/octatrack/docs/FAILURE_MODES.md), [HARDWARE_MATRIX.md](../sdk/octatrack/docs/HARDWARE_MATRIX.md) (a one-cable USB test, stock per-slot DSP costs) and [MIDI_TRACKS.md](../sdk/octatrack/docs/MIDI_TRACKS.md); `sdk/imports/octabam-docs-*.json` pins each. Entries that reach Modwerk (`brclr`, descriptor names, label prefixes and `rep` are above or in the effects guide):
 
 - **A DSP counter past $7fffff saturates in `move a,nN`** (TRAPS.md, "A frame count past $7fffff"): A2 keeps its sign through `and`, so a frame-counter index stopped the frame engine after 50.7 minutes. Mask the count to 23 bits.
-- **A zero CS1 with a valid settings tail boots stock's settings as zeros** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-cs1-zero)): a base variant reading run-time settings from the CS1 early block treats an all-zero block as none.
+- **A zero CS1 with a valid settings tail boots stock's settings as zeros** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-cs1-zero)): a base variant reading run-time settings from the CS1 early block treats an all-zero block as none.
 - **Same-named labels across DRAM units bind by nm table order**: keep local labels unique across one runtime's units.
 - **A card-write completion that runs before its bookkeeping** is the race above; ATA WRITE GUARD keeps the first sector and its pointer update atomic.
 - **A persistent slot that init does not clear holds the previous effect's words**: init zeroes every slot the sample loop reads. `dsp_host -dirty` reproduces it, `-pword` a knob under an LFO (bits 8-15 set).
-- **Window code costs 2x and is zeroed at boot** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-window-zero), [record](OCTATRACK_DSP_WINDOW.md)): the base copies the receiver's packet operations to `P:0x37e00`/`0x3fe00` at the first frame; FX2 block 3 takes no buffer past `0x3e00`.
-- **A host write at the frame interrupt's entry is lost every other frame** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-host-mask); under the port, open on a unit): payload B rewrites the host handlers' masks each frame. Stream to core B on ping-0 frames, or check every word arrived.
-- **`dsp_asm` does not assemble a backward `bra`, or a `jmp` to a window address** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-bra-back)): put a trampoline before the code it enters, or `jmp (rN)`; dispatch entries keep `init < proc <= init + 256`.
-- **A module's id is the remix's, not the manifest's** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-module-id)): a tool reading the preferred `fx2_id`, a literal id or `0x400d5fdc` is right only for the stock layout, which [more than 32 effect ids](OCTATRACK_MORE_EFFECT_IDS.md) change.
-- **Payload B's frame routine writes `x:$3f7f..$3fbf` every frame** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-stock-x-scratch)): state there is overwritten; read what stock writes before keeping state in X.
-- **A stock effect as the fallback stalls the sequencer** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-stock-fallback)): id 0 is also FX1 NONE, so it runs on every empty FX1 slot. Every Modwerk build passes `fallback='NONE'`.
-- **The Part validator clamps stored FX ids to 31, and the machine list's key handlers clamp its cursor to 5** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-id-clamp), [machine list](../sdk/octabam/docs/TRAPS.md#trap-machine-clamp)): load a newly legal id or row from a project, never poke it. The base rewrites the four id clamps (`VALIDATOR_CLAMPS`, `build_core.py`) and `machine_registry.c` the ten cursor clamps.
-- **A floating cave rounded past the clone window** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-cave-round)): test where a cave ends, as `floating_cave_at` does.
-- **Audio and MIDI keep separate playing-Part latches** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-part-engine-context)): a MIDI-side module reads the MIDI engine's; test with the engines on different Parts.
-- **A byte zero in every project can still be the OS's** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-unused-bytes)): before keeping state there, write a marker, save, reload and diff.
+- **Window code costs 2x and is zeroed at boot** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-window-zero), [record](OCTATRACK_DSP_WINDOW.md)): the base copies the receiver's packet operations to `P:0x37e00`/`0x3fe00` at the first frame; FX2 block 3 takes no buffer past `0x3e00`.
+- **A host write at the frame interrupt's entry is lost every other frame** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-host-mask); under the port, open on a unit): payload B rewrites the host handlers' masks each frame. Stream to core B on ping-0 frames, or check every word arrived.
+- **`dsp_asm` does not assemble a backward `bra`, or a `jmp` to a window address** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-bra-back)): put a trampoline before the code it enters, or `jmp (rN)`; dispatch entries keep `init < proc <= init + 256`.
+- **A module's id is the remix's, not the manifest's** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-module-id)): a tool reading the preferred `fx2_id`, a literal id or `0x400d5fdc` is right only for the stock layout, which [more than 32 effect ids](OCTATRACK_MORE_EFFECT_IDS.md) change.
+- **Payload B's frame routine writes `x:$3f7f..$3fbf` every frame** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-stock-x-scratch)): state there is overwritten; read what stock writes before keeping state in X.
+- **A stock effect as the fallback stalls the sequencer** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-stock-fallback)): id 0 is also FX1 NONE, so it runs on every empty FX1 slot. Every Modwerk build passes `fallback='NONE'`.
+- **The Part validator clamps stored FX ids to 31, and the machine list's key handlers clamp its cursor to 5** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-id-clamp), [machine list](../sdk/octatrack/docs/TRAPS.md#trap-machine-clamp)): load a newly legal id or row from a project, never poke it. The base rewrites the four id clamps (`VALIDATOR_CLAMPS`, `build_core.py`) and `machine_registry.c` the ten cursor clamps.
+- **A floating cave rounded past the clone window** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-cave-round)): test where a cave ends, as `floating_cave_at` does.
+- **Audio and MIDI keep separate playing-Part latches** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-part-engine-context)): a MIDI-side module reads the MIDI engine's; test with the engines on different Parts.
+- **A byte zero in every project can still be the OS's** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-unused-bytes)): before keeping state there, write a marker, save, reload and diff.
 - **The stock DELAY reads its table across the whole run `0x400d24d0..0x400d2ce0`** (FAILURE_MODES.md, "A cave at 0x400d24d0 changes the stock DELAY"): default settings read its first word, boot its last; code there changes the sound. Card builds still put overflow code there.
-- **The page plane `0x46c7e0ea` is not the screen** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-page-plane)): it lacks windows and popups. UI captures add them (`lcd_view.py`); a bare `peek` does not.
-- **A file open through the stock layer owns your buffer** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-file-buffer)) until it is closed.
-- **A `jsr` into stock returns with a0, a1, d0 and d1 changed** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-stock-scratch-regs)); **a held scene key takes every encoder** from the open page ([scenes guide](module-guides/scenes.md#test)); **in the icon blit, bit 31 is the bottom row** ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-icon-bit31)).
+- **The page plane `0x46c7e0ea` is not the screen** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-page-plane)): it lacks windows and popups. UI captures add them (`lcd_view.py`); a bare `peek` does not.
+- **A file open through the stock layer owns your buffer** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-file-buffer)) until it is closed.
+- **A `jsr` into stock returns with a0, a1, d0 and d1 changed** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-stock-scratch-regs)); **a held scene key takes every encoder** from the open page ([scenes guide](module-guides/scenes.md#test)); **in the icon blit, bit 31 is the bottom row** ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-icon-bit31)).
 - **Generated test projects** (FAILURE_MODES.md, "A generated test project plays a sample wrongly"): a FLEX slot needs its `markers.work` trim record; the EMPTY template has MIDI transport receive off.
 
 ## The emulator and the tools
@@ -750,7 +750,7 @@ What `ot_emu` does not show:
 - `--dsp` dies with a bus error in Docker unless `--shm-size=128m`;
   `--frame` is needed for the audio producer (USB audio) to run.
 - It honours one `--watch-mem`: given several, it reports only the last;
-  upstream's `--scenario` child logs none ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-scenario-watch)).
+  upstream's `--scenario` child logs none ([TRAPS.md](../sdk/octatrack/docs/TRAPS.md#trap-scenario-watch)).
 - It boots as an MKI unless given `--mkii`, and the MKI panel has no PROJ,
   PART, AED or ARR key: remote PROJ does nothing. Card writes stay in memory
   unless given `--card-rw`. Hold remote keys for unit ticks, not wall time:

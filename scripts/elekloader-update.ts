@@ -277,7 +277,7 @@ async function main(root: string, argv: string[]) {
     // error must not leave a new kit beside an old lock, or a partially regenerated set of licence notices.
     const folders = [...(zip ? ['vendor/elekloader/kit'] : []), 'vendor/elekloader/catalog']
     const files = ['vendor/elekloader/elekloader.lock.json', UPSTREAM_CATALOG, 'vendor/licenses/manifest.json', 'vendor/licenses/elekloader.txt',
-      'sdk/octabam/licenses/THIRD_PARTY_NOTICES.txt', 'public/licenses/THIRD_PARTY_NOTICES.txt', 'public/licenses/THIRD_PARTY_NOTICES.html']
+      'sdk/octatrack/licenses/THIRD_PARTY_NOTICES.txt', 'public/licenses/THIRD_PARTY_NOTICES.txt', 'public/licenses/THIRD_PARTY_NOTICES.html']
     const originals = new Map(files.map(path => [path, existsSync(resolve(root, path)) ? readFileSync(resolve(root, path)) : undefined]))
     for (const path of folders) cpSync(resolve(root, path), join(scratch, 'original', path), { recursive: true })
     for (const [path, data] of originals) if (data !== undefined) {

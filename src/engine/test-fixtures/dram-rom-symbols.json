@@ -1,5 +1,5 @@
 {
-  "description": "A DRAM unit naming a ROM unit's global symbol: objects assembled by GNU m68k-elf-as (CPU 54455), the ROM unit linked at its cave address, the rule in sdk/octabam/tools/build/dram_rom_refs.py and the GNU DRAM link (remix.platform_build.link_runtime). Written by sdk/tests/test_dram_rom_symbols.py --write.",
+  "description": "A DRAM unit naming a ROM unit's global symbol: objects assembled by GNU m68k-elf-as (CPU 54455), the ROM unit linked at its cave address, the rule in sdk/octatrack/tools/build/dram_rom_refs.py and the GNU DRAM link (remix.platform_build.link_runtime). Written by sdk/tests/test_dram_rom_symbols.py --write.",
   "base": 1084839392,
   "region": 1085276160,
   "rom": {

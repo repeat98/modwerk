@@ -478,9 +478,9 @@
     {
       "id": "beat-slicer",
       "sources": [
-        "sdk/octabam/modules/beat-slicer/device_module.c",
-        "sdk/octabam/modules/beat-slicer/device_font.c",
-        "sdk/octabam/modules/beat-slicer/grid_preview.c"
+        "sdk/octatrack/modules/beat-slicer/device_module.c",
+        "sdk/octatrack/modules/beat-slicer/device_font.c",
+        "sdk/octatrack/modules/beat-slicer/grid_preview.c"
       ],
       "subscribe": [
         "ot_sample_editor_actions:bs_sample_action:50"
@@ -530,7 +530,7 @@
     {
       "id": "tiempos",
       "sources": [
-        "sdk/octabam/modules/tiempos/tiempos.c"
+        "sdk/octatrack/modules/tiempos/tiempos.c"
       ],
       "version": "0.1.0-experimental",
       "path": "octatrack-modules/tiempos/0.1.0-experimental.mwrm",

@@ -15,7 +15,7 @@ sys.path.insert(0, str(ADAPTERS))
 import stock_hook_controllers as controllers
 spec = importlib.util.spec_from_file_location('stock_hook_controller_builder', ROOT / 'sdk/runtime/loader/build.py')
 builder = importlib.util.module_from_spec(spec); spec.loader.exec_module(builder)
-SDK = ROOT / 'sdk/octabam'
+SDK = ROOT / 'sdk/octatrack'
 UPSTREAM = Path.home() / '.cache/modwerk-upstream/elekloader'
 
 
@@ -94,7 +94,7 @@ class StockHookControllers(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'exact bounded strong'):
                     controllers.compile_original('output-matrix', SDK, builder, Path(tmp), fixture_imports=imports)
 
-    @unittest.skipUnless(shutil.which('m68k-elf-as') and (UPSTREAM / 'elekloader/sdk/octabam.py').is_file(),
+    @unittest.skipUnless(shutil.which('m68k-elf-as') and (UPSTREAM / 'elekloader/sdk/octatrack.py').is_file(),
                          'ColdFire assembler or Elekloader checkout unavailable')
     def test_encoded_packages_are_base_bound_and_deterministic(self):
         base = {'modwerk_controller_write_begin': 0x41234560, 'modwerk_controller_write_end': 0x41234600,

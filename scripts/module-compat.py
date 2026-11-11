@@ -5,7 +5,7 @@
     npm run modules:compat                 # every active module, every pair and the whole set
     npm run modules:compat -- <id>         # only what involves <id>
     npm run modules:compat -- --json       # the same, machine-readable (module:doctor reads it)
-    npm run modules:compat -- --with <id>  # also a folder under sdk/octabam/modules/ the catalogue does not list (module:doctor passes it)
+    npm run modules:compat -- --with <id>  # also a folder under sdk/octatrack/modules/ the catalogue does not list (module:doctor passes it)
 
 Reads declarations only, through octabam's claim model (manifests, the loader integration's port recipes
 when present, the committed base package): no firmware, no emulator. Shared behaviour goes through hooks,
@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(APP / 'sdk/octabam/tools'))
+sys.path.insert(0, str(APP / 'sdk/octatrack/tools'))
 GUIDE = 'docs/module-guides/README.md#cross-compatibility'
 RELATIONS = 'sdk/machines/octatrack/compatibility.json'
 EVENTS = 'sdk/machines/octatrack/events.json'
@@ -342,7 +342,7 @@ def ported(modules):
 
 def repository_inputs(extra=()):
     """Everything check() needs, read from this checkout. Problems loading a manifest are returned, not raised.
-    `extra` names folders under sdk/octabam/modules/ to compare as if listed: an unlisted module, or the draft copy
+    `extra` names folders under sdk/octatrack/modules/ to compare as if listed: an unlisted module, or the draft copy
     module:doctor --draft makes, so a clash shows before the catalogue entry exists (Track Mutes found its 23 in CI, #931)."""
     from remix import registry
     ids, load = active_ids(), []
@@ -358,7 +358,7 @@ def repository_inputs(extra=()):
     for i in ids:
         if i not in by_name:
             load.append(dict(modules=[i], text=(f'{i} has' if i in extra else f'{i} is in the catalogue but has')
-                             + f' no sdk/octabam/modules/{i}/manifest.py', route='other'))
+                             + f' no sdk/octatrack/modules/{i}/manifest.py', route='other'))
     base = json.loads((APP / 'src/engine/assets/octatrack-base.elemod').read_text(encoding='utf-8'))
     copies = {}
     for path in RECIPES:  # the loader integration's runtime ports; absent on branches without them
@@ -373,7 +373,7 @@ def repository_inputs(extra=()):
                 if isinstance(node, ast.Assign) and any(getattr(t, 'id', '') == 'BASE_OWNS' for t in node.targets))
     subscriptions, hooks = {}, {}
     for i in ids:
-        path = APP / 'sdk/octabam/modules' / i / 'runtime.json'
+        path = APP / 'sdk/octatrack/modules' / i / 'runtime.json'
         if path.is_file():
             runtime = json.loads(path.read_text(encoding='utf-8'))
             subscriptions[i] = runtime.get('subscribe', [])
@@ -387,7 +387,7 @@ def repository_inputs(extra=()):
                   copies=copies, relations=json.loads((APP / RELATIONS).read_text(encoding='utf-8'))['relations'],
                   base_owns=ast.literal_eval(owns), platform=platform,
                   manifests={i: {'uiClaims': LISTED_UI_CLAIMS.get(i, []), **json.loads(p.read_text(encoding='utf-8'))['compatibility']}
-                             for i in ids if (p := APP / 'sdk/octabam/modules' / i / 'octamod.module.json').is_file()})
+                             for i in ids if (p := APP / 'sdk/octatrack/modules' / i / 'octamod.module.json').is_file()})
     natives = [by_name[i] for i in ids if i in by_name]
     modules, mismatched = ported(natives)
     inputs['natives'] = {m.name: m for m in natives}

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "root": "sdk/octabam/modules/synth",
+  "root": "sdk/octatrack/modules/synth",
   "moduleVersion": "0.1.1-experimental",
   "status": "owner-approved-experimental-release",
   "repository": "https://github.com/sambanks/octabam",
@@ -224,7 +224,7 @@
   "localBase": {
     "repository": "https://github.com/repeat98/modwerk",
     "revision": "cb1f0a16a41902fe874b8f307dd3d9065daf6eff",
-    "path": "sdk/octabam/modules/analog-bassdrum/machine.s",
+    "path": "sdk/octatrack/modules/analog-bassdrum/machine.s",
     "purpose": "Adapted chooser/Part registration hooks; no Analog BD DSP engine included."
   },
   "registrationCompiler": {

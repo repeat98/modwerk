@@ -7,7 +7,7 @@ import subprocess
 import unittest
 
 APP = Path(__file__).resolve().parents[2]
-SDK = APP / 'sdk/octabam'
+SDK = APP / 'sdk/octatrack'
 def imported_path(rel):
     return APP / 'sdk/archive/midi-scenes-8.2' / rel if rel.startswith('modules/midi-scenes/') else SDK / rel
 REPORT = json.loads((APP / 'sdk/imports/octabam-363861e.json').read_text())

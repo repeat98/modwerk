@@ -43,7 +43,7 @@ All of this stays on the developer's computer; the original 1.40C never enters t
 
 ## What cannot be rendered yet
 
-- **Other machines** (Poly8, Vector) and the sample-playback and sequencer modules (Repitch, Play Modes) need the full instrument. Their audio has not been verified by this capture workflow. In `ot_emu` as of 10 October 2026 the main output stays at digital zero for every fixture tried (an FM Synth with AMP HOLD, REL and VOL raised, and a tone fed through a THRU track), which matches the known TX0 limit in `sdk/octabam/docs/remixer/EMU.md`. Their previews need an emulator or a recording whose output is known to carry audio.
+- **Other machines** (Poly8, Vector) and the sample-playback and sequencer modules (Repitch, Play Modes) need the full instrument. Their audio has not been verified by this capture workflow. In `ot_emu` as of 10 October 2026 the main output stays at digital zero for every fixture tried (an FM Synth with AMP HOLD, REL and VOL raised, and a tone fed through a THRU track), which matches the known TX0 limit in `sdk/octatrack/docs/remixer/EMU.md`. Their previews need an emulator or a recording whose output is known to carry audio.
 - **Sidechain Compressor** needs the firmware's track-level bus for its key.
 - **Digitakt and Digitone modules** have no audio-capable emulator in the SDK.
 - Modules that act only on MIDI, scenes or settings have no sound of their own.

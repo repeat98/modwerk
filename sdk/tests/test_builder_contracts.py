@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,sys,unittest
 from unittest.mock import patch
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'octabam/tools'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'octatrack/tools'))
 import toolpath
 from remix.schema import Module,Kind,Poke,Detour,CavePatch,Keep,DramRegion,Linked,Formatter
 from remix import ledger,keep,detour_guard,platform_build,registry

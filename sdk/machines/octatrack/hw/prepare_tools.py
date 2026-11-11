@@ -4,7 +4,7 @@
 
 Developer tooling only. No firmware, device access or audio I/O.
 
-The approved sdk/octabam tree stays byte-identical: the release source
+The approved sdk/octatrack tree stays byte-identical: the release source
 inventory fingerprints all of tools/, including these host tools. Each
 repair is bound to the exact imported source hash, every edit must match
 exactly once, and the result must reproduce the reviewed output hash.
@@ -18,7 +18,7 @@ import subprocess
 
 HERE = Path(__file__).resolve().parent
 APP = HERE.parents[3]
-HW = APP / 'sdk/octabam/tools/hw'
+HW = APP / 'sdk/octatrack/tools/hw'
 VERSION = 1
 
 TOOLS = {
@@ -111,7 +111,7 @@ def prepare(output, hw=HW):
         (output / name).write_bytes(data)
     manifest = {
         'adapter': VERSION,
-        'importedFrom': 'sdk/octabam/tools/hw',
+        'importedFrom': 'sdk/octatrack/tools/hw',
         'tools': {name: {'sourceSha256': spec['source'], 'outputSha256': spec['output'],
                          'reason': spec['reason']} for name, spec in TOOLS.items()},
         'limits': 'Host-tool repairs only. Not device, module or hardware qualification.',

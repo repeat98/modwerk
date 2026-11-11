@@ -14,7 +14,7 @@ import sys
 import wave
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / 'sdk/octabam/tools'))
+sys.path.insert(0, str(ROOT / 'sdk/octatrack/tools'))
 import toolpath  # noqa: E402,F401
 import ot_project as otp  # noqa: E402
 import ot_bank as bank  # noqa: E402

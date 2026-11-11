@@ -3,7 +3,7 @@
   "repository": "https://github.com/sambanks/octabam",
   "revision": "7795adf0dff8c650968ff53ab5ab47babaf00ffe",
   "moduleVersion": "0.1.1-experimental",
-  "root": "sdk/octabam/modules/lofi2",
+  "root": "sdk/octatrack/modules/lofi2",
   "modules": [
     "lofi2"
   ],
@@ -134,7 +134,7 @@
       "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
       "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
       "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
-      "note": "Imported unchanged; octabam's MIT licence, identical to sdk/octabam/LICENSE"
+      "note": "Imported unchanged; octabam's MIT licence, identical to sdk/octatrack/LICENSE"
     }
   ],
   "local": [

@@ -2,7 +2,7 @@
 | The project's map of module effect handles in project.work (fxmap.c; build_core.py --dsp-loader):
 | stock's loader skips every line that starts with '#', so the map rides as '#MODWERK_FX=' lines.
 | PLAY MODES and SCALE QUANTIZER patch the loader's head, its comment check and the writer
-| (sdk/octabam/modules/playmodes/INVESTIGATION.md, "The project file"), so these detours sit beside
+| (sdk/octatrack/modules/playmodes/INVESTIGATION.md, "The project file"), so these detours sit beside
 | theirs and both modules still install over stock bytes; the end of the engine's project load is the
 | one Octabam's publication hooks use (dl_project_end); fxmap.c owns it.
         .text

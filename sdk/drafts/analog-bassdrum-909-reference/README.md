@@ -27,7 +27,7 @@ Separate listening clips use actual firmware-emulator track output: two original
 
 The original AB014REF04 comparison patch used LPF 48 (~3.4 kHz). The machine assignment default remains 127 (18 kHz); 0 bypasses LPF. The owner confirms the reference was recorded from the 909 direct out, without its main-out LPF. Bypass is therefore the current reference condition. [LPF evidence](evidence/lpf.json) preserves the historical filter investigation and corrects an analysis window that cut partway into the recorded attack. [Direct-out fit](evidence/direct-out-fit.json) and [neighbor measurements](evidence/neighbors.json) document the current pulse adjustment and its remaining limits. This follow-up adds no DSP instructions or memory.
 
-The new exact-source exception is [the 0.1.4 owner approval](../../analog-bassdrum-build-approval.json). It does not turn missing physical results into passes. The public [testing record](../../octabam/modules/analog-bassdrum/TESTING.md) records promotion and release checks. For reproducing the original native gates, use commit `d96ae7f` with its approved 0.1.3 SDK snapshot: `apply.py` deliberately pins that base, which has since been replaced in the public module folder.
+The new exact-source exception is [the 0.1.4 owner approval](../../analog-bassdrum-build-approval.json). It does not turn missing physical results into passes. The public [testing record](../../octatrack/modules/analog-bassdrum/TESTING.md) records promotion and release checks. For reproducing the original native gates, use commit `d96ae7f` with its approved 0.1.3 SDK snapshot: `apply.py` deliberately pins that base, which has since been replaced in the public module folder.
 
 ## Authorship and licence
 

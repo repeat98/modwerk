@@ -41,8 +41,8 @@ def sources(root, upstream, module):
     root, upstream = Path(root).resolve(), Path(upstream).resolve()
     if module not in PORTS:
         raise ValueError('No reviewed standalone runtime declaration for ' + module)
-    paths = list((root / ('sdk/octabam/modules/' + module)).rglob('*'))
-    paths += list((root / 'sdk/octabam/tools/remix').rglob('*.py'))
+    paths = list((root / ('sdk/octatrack/modules/' + module)).rglob('*'))
+    paths += list((root / 'sdk/octatrack/tools/remix').rglob('*.py'))
     paths += [root / path for path in (
         'sdk/runtime/loader/build.py',
         'sdk/machines/octatrack/module-adapters/standalone_runtime.py',

@@ -68,9 +68,9 @@ def slot_tail_meetings(selected):
 
 def ledger_check():
     """octabam's ledger as a function of module ids, run as the native builds run it."""
-    os.chdir(APP / 'sdk/octabam')
+    os.chdir(APP / 'sdk/octatrack')
     os.environ['XBUS'] = '1'  # every Modwerk native build relocates a bus client's scratch into the shared window
-    sys.path[:0] = [str(APP / 'sdk/octabam/tools')]
+    sys.path[:0] = [str(APP / 'sdk/octatrack/tools')]
     import toolpath  # noqa: F401
     from remix import ledger, registry, machine_composition
     from remix.schema import Remix
@@ -134,7 +134,7 @@ def build(check, known, supplied_by):
     modules = sorted(row['id'] for row in catalog['modules'] if row['id'] not in standalone)
     missing = [i for i in modules if i not in known]
     if missing:
-        raise SystemExit('No sdk/octabam/modules/<id>/manifest.py for ' + ', '.join(missing))
+        raise SystemExit('No sdk/octatrack/modules/<id>/manifest.py for ' + ', '.join(missing))
     contexts = contexts_for(supplied_by)
     clashes, cache = {}, {}
 
@@ -179,7 +179,7 @@ def flags(table):
     """Pairs the ledger refuses in some context that neither module names in compatibility.conflicts."""
     declared = set()
     for i in table['modules']:
-        document = json.loads((APP / 'sdk/octabam/modules' / i / 'octamod.module.json').read_text(encoding='utf-8'))
+        document = json.loads((APP / 'sdk/octatrack/modules' / i / 'octamod.module.json').read_text(encoding='utf-8'))
         declared |= {frozenset((i, other)) for other in document['compatibility'].get('conflicts', [])}
     out = []
     for context, found in table['clashes'].items():

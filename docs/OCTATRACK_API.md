@@ -14,7 +14,7 @@ A module is one runtime package (`.mwrm`) that the Modwerk base loads over USB, 
 | ColdFire code | GNU-as units (`Linked`); C compiled into a checked-in unit, as Butter Fingers does | The base's hooks (below), declared in `runtime.json`; a site no hook covers yet, through a detour or poke the manifest declares |
 | Both | The two above in one manifest | Both, as Tape Echo and Euclid do |
 
-`npm run module:new -- my-filter --kind dsp` (or `--kind coldfire`) writes a draft with a starting manifest. [The templates](../sdk/templates/) explain every manifest field, and [octabam's AGENTS.md](../sdk/octabam/AGENTS.md) lists the assembler and hardware traps to read before any DSP or ColdFire code.
+`npm run module:new -- my-filter --kind dsp` (or `--kind coldfire`) writes a draft with a starting manifest. [The templates](../sdk/templates/) explain every manifest field, and [octabam's AGENTS.md](../sdk/octatrack/AGENTS.md) lists the assembler and hardware traps to read before any DSP or ColdFire code.
 
 ## Core entry points
 

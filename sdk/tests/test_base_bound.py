@@ -14,7 +14,7 @@ import base_bound  # noqa: E402
 import stock_hook_controllers  # noqa: E402
 
 UPSTREAM = Path.home() / '.cache/modwerk-upstream/elekloader'
-TOOLS = bool(shutil.which('m68k-elf-as')) and (UPSTREAM / 'elekloader/sdk/octabam.py').is_file() and \
+TOOLS = bool(shutil.which('m68k-elf-as')) and (UPSTREAM / 'elekloader/sdk/octatrack.py').is_file() and \
     bool(os.environ.get('ELEKLOADER_DSP_ASM') or shutil.which('dsp_asm') or base_bound.DSP_ASM.is_file())  # Analog BD's engine
 MANIFEST = json.loads((ROOT / 'src/engine/assets/octatrack-module-packages.json').read_text())
 

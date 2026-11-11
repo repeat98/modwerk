@@ -53,7 +53,7 @@ export function CreditsPage() {
       <p>These acknowledgements describe the work we build on. Full copyright notices and licence terms accompany the retained components; exact source revisions and import records live in the SDK.</p>
       <div className="credit-links">
         <a href={assetUrl('licenses/THIRD_PARTY_NOTICES.html')} target="_blank" rel="noreferrer">Full third-party notices <span aria-hidden="true">↗</span></a>
-        <a href={repository + '/blob/main/sdk/octabam/THIRD_PARTY.md'} target="_blank" rel="noreferrer">SDK component credits <span aria-hidden="true">↗</span></a>
+        <a href={repository + '/blob/main/sdk/octatrack/THIRD_PARTY.md'} target="_blank" rel="noreferrer">SDK component credits <span aria-hidden="true">↗</span></a>
         <a href={repository + '/blob/main/sdk/UPSTREAM.json'} target="_blank" rel="noreferrer">Pinned source history <span aria-hidden="true">↗</span></a>
       </div>
     </footer>

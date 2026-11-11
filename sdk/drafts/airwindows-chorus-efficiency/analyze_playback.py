@@ -15,7 +15,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / 'sdk/octabam/tools'))
+sys.path.insert(0, str(ROOT / 'sdk/octatrack/tools'))
 import toolpath  # noqa: E402,F401
 import blockdump  # noqa: E402
 import recloop  # noqa: E402

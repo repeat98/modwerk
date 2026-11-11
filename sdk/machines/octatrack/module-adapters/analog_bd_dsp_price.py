@@ -17,7 +17,7 @@ SOURCES = ('ab_glue.asm', 'bd909.asm', 'bd808.asm', 'dsp909.py', 'dsp808.py', 'f
 BUILD = ('tools/build/ab_image.py', 'tools/build/ab_records.py')
 # Engine-only per-voice peak, 0.1.4 DSP (0.1.5 is byte-identical): 6563 executed
 # instructions per 16-sample block, evidence/909-reference-costs.json.
-ENGINE_PEAK = ('sdk/octabam/modules/analog-bassdrum/evidence/909-reference-costs.json', 6563)
+ENGINE_PEAK = ('sdk/octatrack/modules/analog-bassdrum/evidence/909-reference-costs.json', 6563)
 VOICE = 411       # ceil(6563 / 16): the dearer model; MODEL is a knob, so one price
 FEATURE = 3       # per core while the engine is on: measured seam path + resident stub
 PAIRS = (('dark-909pair', 'dark-stock', 2), ('dark-909eight-core1', 'dark-stock', 4),
@@ -54,8 +54,8 @@ def declaration(ab_chains, stock_chains):
         replaces='the stock source stage of its own track (measured above THRU and above FLEX); FX1/FX2 of that track stay ordinary slots',
         voicesPerCore=4,
         measuredIncrements=increments, measuredSeam=seam,
-        sourcePins={**{'sdk/octabam/modules/analog-bassdrum/' + n: sha(ROOT / 'sdk/octabam/modules/analog-bassdrum' / n) for n in SOURCES},
-                    **{'sdk/octabam/' + n: sha(ROOT / 'sdk/octabam' / n) for n in BUILD},
+        sourcePins={**{'sdk/octatrack/modules/analog-bassdrum/' + n: sha(ROOT / 'sdk/octatrack/modules/analog-bassdrum' / n) for n in SOURCES},
+                    **{'sdk/octatrack/' + n: sha(ROOT / 'sdk/octatrack' / n) for n in BUILD},
                     ENGINE_PEAK[0]: sha(ROOT / ENGINE_PEAK[0])},
         chains={'analogBd': [dict(sha256=sha(path), imageSha256=json.loads(Path(path).read_text())['rows'][0]['image_sha256']) for path in ab_chains],
                 'original': dict(sha256=sha(stock_chains), imageSha256=next(iter(stock.values()))['image_sha256'])},

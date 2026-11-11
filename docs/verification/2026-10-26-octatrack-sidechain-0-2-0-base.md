@@ -1,6 +1,6 @@
 # Octatrack beta base and SDK for Sidechain Compressor 0.2.0 — 26 October 2026
 
-Owner review. The module's own results are in `sdk/octabam/modules/sidechain-compressor/TESTING.md`.
+Owner review. The module's own results are in `sdk/octatrack/modules/sidechain-compressor/TESTING.md`.
 
 **What changes.**
 - **`DspSection.ptable2`** in the vendored octabam schema and builder (`tools/remix/schema.py`, `tools/build/build_bus.py`), the resident DSP engine (`resident_dsp.py`) and the hooked DSP packages (`scripts/build-module-packages.py`).

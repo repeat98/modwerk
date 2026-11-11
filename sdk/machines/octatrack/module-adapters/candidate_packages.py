@@ -38,8 +38,8 @@ def load(name, path):
 
 def inputs(root, upstream, module):
     """Concrete native inputs; the declaration itself is separately pinned."""
-    paths = list((root / ('sdk/octabam/modules/' + module)).rglob('*'))
-    paths += list((root / 'sdk/octabam/tools/remix').rglob('*.py'))
+    paths = list((root / ('sdk/octatrack/modules/' + module)).rglob('*'))
+    paths += list((root / 'sdk/octatrack/tools/remix').rglob('*.py'))
     paths += [root / ('sdk/machines/octatrack/module-adapters/' + name) for name in
               ('candidate_packages.py', 'runtime_candidate.py', 'cave_runtime.py',
                'runtime_units.py', 'runtime_tables.py', 'stock_recipe.py', 'standalone_runtime.py')]
@@ -122,7 +122,7 @@ def recorder_source_oracle(module, sdk, builder, work, cross, image, bss, offset
 def authored(root, upstream, module, builder, binding, stock_at, work, cross):
     firmware_codec.use_elekloader(upstream)
     from elekloader.sdk import octabam
-    sdk = root / 'sdk/octabam'
+    sdk = root / 'sdk/octatrack'
     port = octabam.Octabam(str(sdk)).modules[module]
     source_hashes = inputs(root, upstream, module)
     hooks = []

@@ -1,7 +1,7 @@
 """Two source gates over every DSP56300 source in the repository, before anything is assembled.
 
-Both come from octabam (sdk/octabam/tools/build/norep.py and nolabelprefix.py, pinned in
-sdk/imports/octabam-infrastructure-5c71bc8c.json; the traps are in sdk/octabam/docs/TRAPS.md):
+Both come from octabam (sdk/octatrack/tools/build/norep.py and nolabelprefix.py, pinned in
+sdk/imports/octabam-infrastructure-5c71bc8c.json; the traps are in sdk/octatrack/docs/TRAPS.md):
 
 - `rep`: a `rep` cannot be interrupted, so a payload's host-command vectors that arm the
   ColdFire's DMA answer late. Two units showed crackle on core B and then silent tracks.
@@ -26,13 +26,13 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'sdk/octabam/tools/build'))
+sys.path.insert(0, str(ROOT / 'sdk/octatrack/tools/build'))
 from nolabelprefix import label_prefix_clashes  # noqa: E402
 from norep import REP  # noqa: E402
 
 REP_REFUSED_FROM = '2026-10-23'
-MODULES = ROOT / 'sdk/octabam/modules'
-SHARED = (ROOT / 'sdk/octabam/platform', ROOT / 'sdk/machines/octatrack')
+MODULES = ROOT / 'sdk/octatrack/modules'
+SHARED = (ROOT / 'sdk/octatrack/platform', ROOT / 'sdk/machines/octatrack')
 SKIPPED_PARTS = {'upstream', 'evidence', '__pycache__'}
 
 
@@ -100,7 +100,7 @@ def main(argv):
     if '--json' in argv:
         module_id = argv[argv.index('--json') + 1]
         if not (MODULES / module_id).is_dir():
-            sys.exit(f'no module folder sdk/octabam/modules/{module_id}')
+            sys.exit(f'no module folder sdk/octatrack/modules/{module_id}')
         print(json.dumps(module_findings(module_id, added)))
         return 0
     base = argv[argv.index('--base') + 1] if '--base' in argv else None

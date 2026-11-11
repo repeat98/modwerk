@@ -32,7 +32,7 @@ def sha(data):
 def empty_card(directory):
     # Reuse only the existing pure FAT16 builder. Its module-level emulator
     # imports require Unicorn; the builder itself has no emulator dependency.
-    source = ROOT / 'sdk/octabam/tools/emu/emu_card.py'
+    source = ROOT / 'sdk/octatrack/tools/emu/emu_card.py'
     names = {'_short_name', '_lfn_checksum', '_lfn_entries', '_dir_entry', '_Fat16', 'build_image'}
     nodes = [node for node in ast.parse(source.read_text()).body
              if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name in names]

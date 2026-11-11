@@ -164,7 +164,7 @@ describe('the elekloader update', () => {
 })
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
-const noticePaths = ['vendor/elekloader', 'vendor/licenses', 'sdk/octabam/licenses', 'public/licenses']
+const noticePaths = ['vendor/elekloader', 'vendor/licenses', 'sdk/octatrack/licenses', 'public/licenses']
 
 function fileBytes(folder: string, at = ''): Record<string, Uint8Array> {
   return Object.fromEntries(readdirSync(join(folder, at), { withFileTypes: true }).flatMap(entry => {
@@ -183,9 +183,9 @@ function fixture() {
   for (const path of [...noticePaths, 'LICENSE', 'LICENSES', 'scripts/elekloader-update.ts', 'scripts/elekloader-vendor.ts', 'scripts/licenses.mjs', 'scripts/license-notices.mjs', 'src/engine/elektron/codec']) copy(path)
   // The module records that add Modwerk-built pins to the upstream catalog.
   for (const name of readdirSync(join(ROOT, 'sdk/imports')).filter(name => /^elekloader-.*\.json$/.test(name))) copy('sdk/imports/' + name)
-  const manifest = JSON.parse(readFileSync(join(root, 'sdk/octabam/licenses/manifest.json'), 'utf8')) as { moduleComponents: Record<string, string[]> }
+  const manifest = JSON.parse(readFileSync(join(root, 'sdk/octatrack/licenses/manifest.json'), 'utf8')) as { moduleComponents: Record<string, string[]> }
   for (const id of Object.keys(manifest.moduleComponents)) {
-    const folder = `sdk/octabam/modules/${id}`
+    const folder = `sdk/octatrack/modules/${id}`
     copy(folder + '/octamod.module.json')
     const document = JSON.parse(readFileSync(join(root, folder, 'octamod.module.json'), 'utf8')) as { license: { file: string } }
     copy(folder + '/' + document.license.file)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The browser's USB transport and session client against the private base in
-// the emulator, through ot_emu's USB bench socket (sdk/octabam/tools/emu/ot_emu/usb.h).
+// the emulator, through ot_emu's USB bench socket (sdk/octatrack/tools/emu/ot_emu/usb.h).
 //
 //   ot_emu --image MAIN.raw --usb-host /tmp/ot-usb.sock --ms 300000 &
 //   node scripts/verify-octatrack-vendor-client.mjs /tmp/ot-usb.sock NEW-core-output/proofs.json

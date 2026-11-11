@@ -41,7 +41,7 @@ def main():
     if sha(original)!=STOCK_SHA:parser.error('Original, unmodified 1.40C MAIN OS required')
     if out.is_relative_to(APP):parser.error('Output must stay outside the repository')
     out.mkdir(parents=True,exist_ok=False)
-    source=out/'source';shutil.copytree(APP/'sdk/octabam/tools',source/'tools')
+    source=out/'source';shutil.copytree(APP/'sdk/octatrack/tools',source/'tools')
     (source/'out/raw').mkdir(parents=True);(source/'out/raw/section_3_MAIN_OS.bin').write_bytes(original)
     sys.path.insert(0,str(source/'tools'))
     from remix import stock,arena,platform_build

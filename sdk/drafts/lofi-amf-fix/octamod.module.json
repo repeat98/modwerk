@@ -154,7 +154,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "175989699c705de1434e03b23cf0615329da9af7db85a8c57ea2aea0a667cbbe",
-        "setup": "Headless ot_emu built from this checkout's sdk/octabam/tools/emu/ot_emu (mc68k 4a6d0d1, dsp56300 8ccdd843); MKII panel; stopped transport; empty scratch card, date prompt dismissed; 128x64 LCD at integer scale 6. Image: original 1.40C MAIN OS with only this module's two guarded pokes applied (local standalone composition, not shared-builder output). Stock screens, unchanged by the module."
+        "setup": "Headless ot_emu built from this checkout's sdk/octatrack/tools/emu/ot_emu (mc68k 4a6d0d1, dsp56300 8ccdd843); MKII panel; stopped transport; empty scratch card, date prompt dismissed; 128x64 LCD at integer scale 6. Image: original 1.40C MAIN OS with only this module's two guarded pokes applied (local standalone composition, not shared-builder output). Stock screens, unchanged by the module."
       }
     },
     {
@@ -171,7 +171,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "175989699c705de1434e03b23cf0615329da9af7db85a8c57ea2aea0a667cbbe",
-        "setup": "Headless ot_emu built from this checkout's sdk/octabam/tools/emu/ot_emu (mc68k 4a6d0d1, dsp56300 8ccdd843); MKII panel; stopped transport; empty scratch card, date prompt dismissed; 128x64 LCD at integer scale 6. Image: original 1.40C MAIN OS with only this module's two guarded pokes applied (local standalone composition, not shared-builder output). Stock screens, unchanged by the module."
+        "setup": "Headless ot_emu built from this checkout's sdk/octatrack/tools/emu/ot_emu (mc68k 4a6d0d1, dsp56300 8ccdd843); MKII panel; stopped transport; empty scratch card, date prompt dismissed; 128x64 LCD at integer scale 6. Image: original 1.40C MAIN OS with only this module's two guarded pokes applied (local standalone composition, not shared-builder output). Stock screens, unchanged by the module."
       }
     }
   ]

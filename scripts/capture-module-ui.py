@@ -122,7 +122,7 @@ def main():
         check_dsp_shared_memory()
     except ValueError as error:
         parser.error(str(error))
-    lcd = load('octamod_lcd', ROOT / 'sdk/octabam/tools/emu/lcd_view.py')
+    lcd = load('octamod_lcd', ROOT / 'sdk/octatrack/tools/emu/lcd_view.py')
     # Render the actual bitplane in the required monochrome documentation style.
     # Preserve every LCD pixel; this changes only the two display colors.
     lcd.ON, lcd.OFF = (240, 240, 240), (24, 24, 24)
@@ -141,7 +141,7 @@ def main():
         work = Path(directory)
         card = args.card.resolve() if args.card else work / 'card.img'
         if not args.card:
-            codec = load('octamod_card', ROOT / 'sdk/octabam/tools/emu/emu_card.py')
+            codec = load('octamod_card', ROOT / 'sdk/octatrack/tools/emu/emu_card.py')
             (work / 'card-tree').mkdir()
             card.write_bytes(codec.build_image(str(work / 'card-tree'), 32))
         plane = work / 'lcd.bin'

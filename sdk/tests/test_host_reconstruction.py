@@ -24,7 +24,7 @@ class HostReconstructionTests(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
         shutil.copytree(ROOT / 'sdk/firmware_codec', self.root / 'sdk/firmware_codec', ignore=shutil.ignore_patterns('__pycache__'))
-        self.folder = self.root / 'sdk/octabam/modules/probe-module'
+        self.folder = self.root / 'sdk/octatrack/modules/probe-module'
         self.folder.mkdir(parents=True)
         (self.folder / 'manifest.py').write_text('# Synthetic authored module declaration\n')
         (self.folder / 'unit.s').write_text('# Synthetic authored source provenance\n')
@@ -146,7 +146,7 @@ class CommittedReconstructionInputsTests(unittest.TestCase):
                                  {name: host.HASH((ROOT / name).read_bytes()) for name in host.SHARED})
                 # Pending recipes may describe a draft, without admitting it
                 # through the production module_folder/package route.
-                folder = ROOT / 'sdk/octabam/modules' / module
+                folder = ROOT / 'sdk/octatrack/modules' / module
                 if not folder.is_dir():
                     folder = ROOT / 'sdk/drafts' / module
                 self.assertEqual(host.native_inputs(folder, recipe['moduleSources']), recipe['moduleSources'])

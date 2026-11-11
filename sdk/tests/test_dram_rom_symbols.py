@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""A DRAM unit that names a ROM unit's global symbol: the native rule (sdk/octabam/tools/build/dram_rom_refs.py, which
+"""A DRAM unit that names a ROM unit's global symbol: the native rule (sdk/octatrack/tools/build/dram_rom_refs.py, which
 build_bus.py applies to its DRAM link) and the native DRAM link (remix.platform_build.link_runtime). Needs ColdFire
 binutils (skipped without them); no firmware.
 
@@ -24,7 +24,7 @@ BASE = 0x40a955e0  # remix/arena.py BASE: where every card build's platform runt
 ROM_AT = 0x400d7000  # a cave address for the ROM unit
 REGION = 0x40b00000  # a declared name (a DRAM region here) that keeps its own value
 TOOLS = ('as', 'ld', 'nm', 'objcopy')
-sys.path[:0] = [str(ROOT / 'sdk/octabam/tools'), str(ROOT / 'sdk/octabam/tools/build')]
+sys.path[:0] = [str(ROOT / 'sdk/octatrack/tools'), str(ROOT / 'sdk/octatrack/tools/build')]
 
 ROM = ('        .text\n        .global KEYMASK, fx_hook, shared_name, region_buf\n'
        'KEYMASK: .byte 0x0f\n        .even\nfx_hook: rts\nshared_name: rts\nregion_buf: rts\n')
@@ -71,7 +71,7 @@ def native(work):
     extra = rom_externals(list(objs.values()), exports, {'region_buf'})
     units = [('FIXTURE', Linked(name, str(work / 'objects' / (name + '.s')), cpu='5475', dram=True)) for name in DRAM]
     cache = os.environ.get('OCTABAM_NO_CACHE')
-    os.environ['OCTABAM_NO_CACHE'] = '1'  # no cache writes into sdk/octabam/out
+    os.environ['OCTABAM_NO_CACHE'] = '1'  # no cache writes into sdk/octatrack/out
     try:
         image, symbols = platform_build.link_runtime(units, work / 'link', {'region_buf': REGION, **extra}, BASE)
     finally:
@@ -89,7 +89,7 @@ def fixture():
         exports, objs, extra, image, symbols = native(work)
         return dict(description='A DRAM unit naming a ROM unit\'s global symbol: objects assembled by GNU m68k-elf-as '
                                 '(CPU 54455), the ROM unit linked at its cave address, the rule in '
-                                'sdk/octabam/tools/build/dram_rom_refs.py and the GNU DRAM link '
+                                'sdk/octatrack/tools/build/dram_rom_refs.py and the GNU DRAM link '
                                 '(remix.platform_build.link_runtime). Written by sdk/tests/test_dram_rom_symbols.py --write.',
                     base=BASE, region=REGION, rom=exports, resolved=extra, sources=dict(DRAM, rom=ROM),
                     objects={k: v.read_bytes().hex() for k, v in objs.items()}, units=list(DRAM),

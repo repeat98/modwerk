@@ -65,7 +65,7 @@ def check_sources(name, entry, root=APP):
 
 def declaration(name, folder=None, path=PORTS):
     """{subscribe, contribute}: the module's own runtime.json first, then its port's, or None for neither."""
-    own = _builder().runtime_declaration(folder or APP / 'sdk/octabam/modules' / name)
+    own = _builder().runtime_declaration(folder or APP / 'sdk/octatrack/modules' / name)
     entry = port(name, path)
     if not own and not entry:
         return None

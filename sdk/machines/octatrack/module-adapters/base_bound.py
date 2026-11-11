@@ -96,7 +96,7 @@ def machine(module, symbols, upstream, work, lease=False):
     data = out.read_bytes()
     if module in hook_engines.PACKAGES:
         (work / 'engine').mkdir(exist_ok=True)
-        data = hook_engines.PACKAGES[module](data, APP / 'sdk/octabam', work / 'engine', _assemble())
+        data = hook_engines.PACKAGES[module](data, APP / 'sdk/octatrack', work / 'engine', _assemble())
     return data, json.loads((work / 'lease.json').read_text()) if lease else None
 
 
@@ -136,7 +136,7 @@ def build(module, upstream, work, stock_at=None, binding=None):
     binding, work = load(binding), Path(work)
     builder = _builder()
     if module in stock_hook_controllers.UNITS:
-        data = stock_hook_controllers.encode(module, APP / 'sdk/octabam', builder, work, binding['symbols'], upstream)['package']
+        data = stock_hook_controllers.encode(module, APP / 'sdk/octatrack', builder, work, binding['symbols'], upstream)['package']
     elif module in MACHINES:
         data, _ = machine(module, binding['symbols'], upstream, work)
     elif module in cave_runtime.PORTS:

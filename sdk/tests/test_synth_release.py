@@ -56,7 +56,7 @@ class SynthRelease(unittest.TestCase):
         self.assertNotIn('build', doc)
         self.assertEqual(doc['tests']['hardwareStatus'], 'untested')
         self.assertNotIn('qualification', doc['tests'])
-        self.assertTrue((APP/'sdk/octabam/modules/synth').exists())
+        self.assertTrue((APP/'sdk/octatrack/modules/synth').exists())
         for name in ['sdk/catalog.json','src/catalog/module-documents.json']:
             self.assertIn('synth', {item['id'] for item in json.loads((APP/name).read_text())['modules']})
         self.assertNotIn('synth', {item['id'] for item in json.loads((APP/'sdk/approvals/module-qualification-baseline.json').read_text())['modules']})

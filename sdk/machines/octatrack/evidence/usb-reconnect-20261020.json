@@ -9,9 +9,9 @@
   "usbSourceHashes": {
     "sdk/machines/octatrack/elekloader/usb_base.py": "e53d621d30db629ef0be15d0db5aa1a08c1f7c31de5f3a04d2e6a79fa464c602",
     "sdk/machines/octatrack/module-adapters/base_usb_functions.py": "436e82f8b307582a171c505b6a7379aeb1232b371e00f6642cff65f08ea73507",
-    "sdk/octabam/modules/usb-audio-out-tracks-main-cue/usbaudio.s": "ac92cdca02ab3c66a3f931b30cf3ac8b8429bfe7463182398fe9beaac080e4e0",
-    "sdk/octabam/platform/usb-midi/usbmidi.s": "97c7e161711e2a515b97558367e9226d019810ca3c1709e7e75d81289fe3dd6b",
-    "sdk/octabam/platform/usb-midi/usbmidi_rx.s": "609b7dba1bb08677acc90501805001216a0d1aa6e927a3f24ce3a67eac35b11e"
+    "sdk/octatrack/modules/usb-audio-out-tracks-main-cue/usbaudio.s": "ac92cdca02ab3c66a3f931b30cf3ac8b8429bfe7463182398fe9beaac080e4e0",
+    "sdk/octatrack/platform/usb-midi/usbmidi.s": "97c7e161711e2a515b97558367e9226d019810ca3c1709e7e75d81289fe3dd6b",
+    "sdk/octatrack/platform/usb-midi/usbmidi_rx.s": "609b7dba1bb08677acc90501805001216a0d1aa6e927a3f24ce3a67eac35b11e"
   },
   "software": {
     "oldBaseNegativeControl": "Stale MIDI clocks precede a new note after reconnect, and EP2 IN is primed before reconfiguration.",

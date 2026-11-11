@@ -163,7 +163,7 @@ class ResidentPlacement(unittest.TestCase):
     def test_actual_imported_full_ring_init_overwrites_stock_head_and_shadow_preserves_it(self):
         # This is a negative baseline for the placement fix, not a claim about
         # the physical instrument's scheduling, timing or saved state.
-        here=ROOT/'sdk/octabam/modules/airwindows-chorus'
+        here=ROOT/'sdk/octatrack/modules/airwindows-chorus'
         previous=sys.modules.get('verify'); old_path=list(sys.path)
         try:
             sys.path.insert(0,str(here)); verify=load('head_verify_fixture',here/'verify.py')
@@ -177,7 +177,7 @@ class ResidentPlacement(unittest.TestCase):
                     if name=='airwindows-chorus': memory,symbols,_,_=verify.assemble(work)
                     else:
                         blob,sym=work/'code.bin',work/'code.sym'
-                        result=subprocess.run([str(verify.ASM),'-in',str(ROOT/'sdk/octabam/modules'/name/file),
+                        result=subprocess.run([str(verify.ASM),'-in',str(ROOT/'sdk/octatrack/modules'/name/file),
                             '-org','2000','-out',str(blob),'-sym',str(sym)],capture_output=True,text=True)
                         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
                         symbols={k:int(v,16) for k,v in (line.split() for line in sym.read_text().splitlines() if line.strip())}

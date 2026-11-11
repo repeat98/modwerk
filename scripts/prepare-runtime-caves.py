@@ -96,7 +96,7 @@ def main():
     arena, origins = base_binding(mapping, base)
     firmware_codec.use_elekloader(args.upstream.expanduser().resolve())
     from elekloader.sdk import octabam
-    sdk = root / 'sdk/octabam'
+    sdk = root / 'sdk/octatrack'
     builder = load('runtime_cave_builder', root / 'sdk/runtime/loader/build.py')
     recipe_builder = load('runtime_cave_stock_recipe', root / 'sdk/machines/octatrack/module-adapters/stock_recipe.py')
     scanner = load('runtime_cave_scanner', root / 'sdk/machines/octatrack/elekloader/module_packages.py')
@@ -108,11 +108,11 @@ def main():
         sdk / ('modules/' + args.module + '/octamod.module.json'), sdk / 'tools/remix/schema.py')}
     concrete.update({'adapter/' + str(path.relative_to(ROOT)): path for path in (
         ROOT / 'scripts/prepare-runtime-caves.py', ROOT / 'sdk/machines/octatrack/module-adapters/cave_runtime.py')})
-    for path in (args.upstream / 'elekloader/sdk/octabam.py', args.upstream / 'elekloader/formats.py'):
+    for path in (args.upstream / 'elekloader/sdk/octatrack.py', args.upstream / 'elekloader/formats.py'):
         concrete['upstream/' + path.relative_to(args.upstream).as_posix()] = path
     for cave in module.cf_patches:
         for path in adapter.source_files(sdk, cave.source):
-            concrete['sdk/octabam/' + path.relative_to(sdk).as_posix()] = path
+            concrete['sdk/octatrack/' + path.relative_to(sdk).as_posix()] = path
     concrete.update({'private/base-image': args.base_image, 'private/base-symbols': args.base_symbols, 'private/stock-main': args.stock_main})
     before = {name: sha(path.read_bytes()) for name, path in concrete.items()}
     image, bss, offsets, sites, copies, sources, proof = adapter.prepare_caves(module, sdk, builder, out / 'compile', args.cross, arena, pool_origins=origins)

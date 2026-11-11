@@ -29,7 +29,7 @@ resident = read('resident_stock_dsp_fixture', ADAPTER / 'resident_dsp.py')
 
 class ResidentStockDsp(unittest.TestCase):
     def test_source_and_contiguous_buffer_ownership(self):
-        resident.verify_sources(ROOT / 'sdk/octabam')
+        resident.verify_sources(ROOT / 'sdk/octatrack')
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / next(iter(resident.SOURCES))
             path.parent.mkdir(parents=True)
@@ -59,7 +59,7 @@ class ResidentStockDsp(unittest.TestCase):
     def test_reviewed_resident_changes_fail_closed(self):
         # The Sidechain key phase change (resident_dsp.REVIEWED): exact old text once, the exact reviewed result.
         name, asm = 'sidechain-compressor', 'modules/sidechain-compressor/patch_sc_dsp3.asm'
-        text = (ROOT / 'sdk/octabam' / asm).read_text()
+        text = (ROOT / 'sdk/octatrack' / asm).read_text()
         pinned, changes, result, markers = resident.REVIEWED[name]
         self.assertEqual(pinned, resident.SOURCES[asm])
         for tag, values in markers.items():
@@ -94,7 +94,7 @@ class ResidentStockDsp(unittest.TestCase):
     def test_real_author_sources_and_fixed_receiver_at_two_origins(self):
         packages = read('resident_dsp_packages_fixture', ELEK / 'dsp_packages.py')
         loader = resident_source.load_loader()
-        ob = packages.Octabam(str(ROOT / 'sdk/octabam'))
+        ob = packages.Octabam(str(ROOT / 'sdk/octatrack'))
         with tempfile.TemporaryDirectory() as work:
             for tag in ('A', 'B'):
                 # Analog BD's engine is its package's, always on demand; the rest stay in the block, as they were.

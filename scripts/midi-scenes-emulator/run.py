@@ -50,7 +50,7 @@ def worker(args):
         with (w/(name+'.private.json')).open('w') as out: invoke([binary,w/'mainos.bin'],stdout=out,stderr=(w/(name+'-stderr.private.txt')).open('w'),env=env)
     focused=json.loads((w/'probe.private.json').read_text());assert focused['failures']==0
     assert (w/'probe.private.json').read_bytes()==(w/'probe_instrumented.private.json').read_bytes()
-    invoke([sys.executable,'-B',HERE/'project.py',w,ROOT/'sdk/octabam',args.project])
+    invoke([sys.executable,'-B',HERE/'project.py',w,ROOT/'sdk/octatrack',args.project])
     for name,extra in [('panel',[]),('eight-track',['--stress'])]:
         for mode,disabled in [('measured',[]),('reference',['--no-instrumentation'])]:
             invoke([sys.executable,'-B',HERE/'panel.py','--work',w,'--emulator',w/'ot_emu_measure','--name',name+'-'+mode,*extra,*disabled])

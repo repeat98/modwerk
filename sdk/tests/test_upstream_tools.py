@@ -14,7 +14,7 @@ APP = pathlib.Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("upstream_tools", APP / "scripts/upstream-tools.py")
 tools = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tools)
-IMPORTED = APP / "sdk/octabam/tools/hw"
+IMPORTED = APP / "sdk/octatrack/tools/hw"
 
 
 def git(root, *args):

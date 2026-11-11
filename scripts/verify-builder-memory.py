@@ -3,7 +3,7 @@ import json,pathlib,sys,tempfile
 from unittest.mock import patch
 if not pathlib.Path('/.dockerenv').exists():
     raise SystemExit('Run this verification in the isolated SDK toolchain container.')
-sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/'sdk/octabam/tools'))
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/'sdk/octatrack/tools'))
 import toolpath
 from remix import platform_build
 from remix.schema import Linked

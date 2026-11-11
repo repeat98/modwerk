@@ -64,7 +64,7 @@ contention or a compatible real-time deadline. Never copy these maxima into
 `tests.qualification.worstCase` without establishing those missing bounds.
 
 Original Octamod harness additions: GPL-3.0-or-later, linking the native
-emulator interfaces; see the retained [DSP emulator licence](../../sdk/octabam/licenses/dsp56300.txt).
+emulator interfaces; see the retained [DSP emulator licence](../../sdk/octatrack/licenses/dsp56300.txt).
 Native octamad machine/CLI interfaces and fixture helpers retain Sam Banks'
 and upstream contributors' notices. No native/vendor source or binary is
 redistributed by this directory. The author MIDI Scenes patch retains its

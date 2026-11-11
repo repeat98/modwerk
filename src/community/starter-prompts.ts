@@ -26,7 +26,7 @@ const OCTATRACK: Starter[] = [
   { id: 'effect', title: 'An effect', summary: 'A new FX1 or FX2 effect on the DSP, such as a filter, delay or distortion.', guides: ['effects.md'], example: 'Mini Verb, Tape Echo, Character',
     task: 'Build a new FX1/FX2 effect: {idea}\nStart it as an insert effect (`--kind dsp`) unless it genuinely needs the shared bus, and explain why if it does.' },
   { id: 'machine', title: 'A track machine', summary: 'A new sound engine in the track machine list.', guides: ['machines.md'], example: 'Analog BD, FM Synth',
-    task: 'Build a new track machine that appears in the machine chooser and SRC SETUP: {idea}\nAnalog BD (sdk/octabam/modules/analog-bassdrum/) is the worked example.' },
+    task: 'Build a new track machine that appears in the machine chooser and SRC SETUP: {idea}\nAnalog BD (sdk/octatrack/modules/analog-bassdrum/) is the worked example.' },
   { id: 'sequencer', title: 'A sequencer tool', summary: 'Generative steps, ratchets, quantizing: anything that acts in time.', guides: ['machines.md', 'sequencing.md'], example: 'Euclid, Scale Quantizer',
     task: 'Build a module that acts on the sequencer: {idea}\nFollow the instrument\'s own transport, tempo, track speed, scale, length and swing, as Euclid does. Never keep a clock of your own.' },
   { id: 'midi-fx', title: 'A MIDI generator or MIDI effect', summary: 'An arpeggiator, chord or Euclidean note generator, or a MIDI effect such as transpose, scale mapping, humanise or echo.', guides: ['midi-usb.md', 'sequencing.md'], example: 'none yet',
@@ -134,7 +134,7 @@ const ZD2_READING = ['docs/ZOOM_ZD2.md']
 export function starterReading(machine: StarterMachine, starter: Starter) {
   const files = [...GENERAL_READING, ...starter.guides.map(guide => 'docs/module-guides/' + guide)]
   const zdl = DEVICES_BY_ID[machine]?.family === 'zoom' && !isZd2Pedal(DEVICES_BY_ID[machine])
-  return machine === 'octatrack' ? [...files, 'sdk/octabam/AGENTS.md'] : DEVICES_BY_ID[machine]?.sdk
+  return machine === 'octatrack' ? [...files, 'sdk/octatrack/AGENTS.md'] : DEVICES_BY_ID[machine]?.sdk
     ? [...files, ...(zdl ? ZOOM_READING : []), DEVICES_BY_ID[machine].sdk!]
     : [...files, 'docs/ADD_A_MACHINE.md', 'sdk/machines/README.md', ...(DEVICES_BY_ID[machine]?.family === 'zoom' ? isZd2Pedal(DEVICES_BY_ID[machine]) ? ZD2_READING : ZOOM_READING : []), 'sdk/machines/' + machine + '/machine.json']
 }
@@ -175,7 +175,7 @@ export function starterPrompt(machine: StarterMachine, starter: Starter, idea = 
   const author = login.trim().replace(/^@/, '') || '<your-github-login>'
   const description = idea.trim() || (starter.port ? PORT_PLACEHOLDER : IDEA_PLACEHOLDER)
   // The skill reads the shared guides; the prompt adds this starter's category guides and, on a machine still getting the Octatrack's stack, its guide's stack section, which says what the base will own (docs/MACHINE_RECIPE.md).
-  const reading = starterReading(machine, starter).filter(file => !GENERAL_READING.includes(file)).map(file => '- ' + file + (file === 'sdk/octabam/AGENTS.md' ? ' (the DSP and ColdFire traps)' : file === DEVICES_BY_ID[machine]?.sdk ? ' (its Modwerk stack section first)' : ''))
+  const reading = starterReading(machine, starter).filter(file => !GENERAL_READING.includes(file)).map(file => '- ' + file + (file === 'sdk/octatrack/AGENTS.md' ? ' (the DSP and ColdFire traps)' : file === DEVICES_BY_ID[machine]?.sdk ? ' (its Modwerk stack section first)' : ''))
   const scaffold = machine === 'octatrack' ? 'npm run module:new -- <id> --kind dsp|coldfire --author ' + author : 'npm run module:new -- <id> --machine ' + machine + ' --author ' + author
   const create = starter.port ? 'Create the module folder as the guide describes for a port.' : 'When you scaffold it, use `' + scaffold + '`.'
   const zoom = DEVICES_BY_ID[machine]?.family === 'zoom'

@@ -5,7 +5,7 @@
     ot_emu --image MAIN.raw --usb-host /tmp/ot-usb.sock --ms 120000 &
     python3 -B verify_vendor_usb.py /tmp/ot-usb.sock --proofs NEW-core-output/proofs.json
 
-Drives Octabam's USB bench (sdk/octabam/tools/harness/usb_host.py) against a
+Drives Octabam's USB bench (sdk/octatrack/tools/harness/usb_host.py) against a
 running ot_emu: enumeration at both speeds, the other-speed descriptor,
 IDENTIFY's exact bytes against the built base's configuration identity, its
 refusals, a HELLO through SUBMIT's data stage, the engine task and RESULT,
@@ -24,7 +24,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 APP = HERE.parents[3]
-_spec = importlib.util.spec_from_file_location('usb_bench', APP / 'sdk/octabam/tools/harness/usb_host.py')
+_spec = importlib.util.spec_from_file_location('usb_bench', APP / 'sdk/octatrack/tools/harness/usb_host.py')
 bench = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bench)
 _spec = importlib.util.spec_from_file_location('modwerk_usb_base', HERE / 'usb_base.py')
@@ -33,7 +33,7 @@ _spec.loader.exec_module(usb)
 _spec = importlib.util.spec_from_file_location('modwerk_usb_functions', APP / 'sdk/machines/octatrack/module-adapters/base_usb_functions.py')
 functions = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(functions)
-_spec = importlib.util.spec_from_file_location('authored_usb_descriptors', APP / 'sdk/octabam/platform/usb-midi/descriptors.py')
+_spec = importlib.util.spec_from_file_location('authored_usb_descriptors', APP / 'sdk/octatrack/platform/usb-midi/descriptors.py')
 descriptors = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(descriptors)
 _spec = importlib.util.spec_from_file_location('post_usb_descriptors', usb.POST_AUDIO_DESCRIPTORS)

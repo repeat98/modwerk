@@ -51,7 +51,7 @@ def main():
     for name in controllers.UNITS:
         for guarded in (False, True):
             work = out / (name + ('-scoped' if guarded else '-original'))
-            result = controllers.compile_original(name, ROOT / 'sdk/octabam', builder, work,
+            result = controllers.compile_original(name, ROOT / 'sdk/octatrack', builder, work,
                 pool_origins=ORIGINS, fixture_imports=IMPORTS if guarded else None)
             symbols = work / 'symbols.txt'
             controllers._private.save(symbols, ''.join(f'{key} {value}\n' for key, value in result['symbols'].items()).encode())

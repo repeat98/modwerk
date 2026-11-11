@@ -115,7 +115,7 @@ def pulse_fit(low,high):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--reference-dir',type=Path,required=True)
-    p.add_argument('--sdk',type=Path,default=Path(__file__).resolve().parent.parent.parent/'octabam')
+    p.add_argument('--sdk',type=Path,default=Path(__file__).resolve().parent.parent.parent/'octatrack')
     p.add_argument('--output',type=Path,required=True)
     args=p.parse_args()
     if args.output.exists():

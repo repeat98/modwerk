@@ -3,7 +3,7 @@
   "repository": "https://github.com/pgstath/Octaplay",
   "revision": "73d5f89e4857411e27e2a5a396ebe681bb9f706c",
   "moduleVersion": "0.2.0-experimental",
-  "root": "sdk/octabam/modules/playmodes",
+  "root": "sdk/octatrack/modules/playmodes",
   "modules": [
     "playmodes"
   ],

@@ -17,7 +17,7 @@ const site = await renderPlatformNotices(root) + '\n' + '='.repeat(72) + '\n\n' 
   + '\n' + '='.repeat(72) + '\n\n' + usbCredits
   + '\n' + '='.repeat(72) + '\n\n' + audioCredits
 for (const [relativePath, content] of [
-  ['sdk/octabam/licenses/' + NOTICE_NAME, notices],
+  ['sdk/octatrack/licenses/' + NOTICE_NAME, notices],
   ['public/licenses/' + NOTICE_NAME, site],
   ['public/licenses/' + NOTICE_PAGE, renderLicensePage(site)],
 ]) {

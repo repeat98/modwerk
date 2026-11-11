@@ -84,7 +84,7 @@ def main():
     core = elemod.load_any(str(args.core))
     if core.doc['elemod'] != 2 or core.id != 'core' or core.dev.key != device.key or core.rel.version != release.version:
         parser.error('Supply a linkable format-2 Octatrack 1.40C core.')
-    root = APP / 'sdk/octabam'
+    root = APP / 'sdk/octatrack'
     before = source_inputs(root)
     ob = port.Octabam(str(root))
     with port._in(ob.root):

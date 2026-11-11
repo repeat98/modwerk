@@ -29,13 +29,13 @@ artifacts/
 # Generated PR-reviewed media; originals remain in module folders.
 public/module-media/
 # Original/licensed module previews may be committed; firmware is still excluded.
-!sdk/octabam/modules/*/media/**/*.wav
+!sdk/octatrack/modules/*/media/**/*.wav
 
 # SDK toolchains and local firmware-containing native output.
 **/__pycache__/
 *.pyc
-sdk/octabam/vendor/
-sdk/octabam/out/
+sdk/octatrack/vendor/
+sdk/octatrack/out/
 
 # Local agent state and internal session notes stay off the public repository.
 # AGENTS.md, CLAUDE.md and the project skills are public contributor guidance and are tracked.

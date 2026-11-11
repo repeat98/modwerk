@@ -25,7 +25,7 @@ class PairTests(unittest.TestCase):
     def test_an_fx2_buffer_meets_a_range_declared_in_its_slot_tail(self):
         import sys
         from types import SimpleNamespace as Mod
-        sys.path.insert(0, str(ROOT / 'sdk/octabam/tools'))
+        sys.path.insert(0, str(ROOT / 'sdk/octatrack/tools'))
         from remix.schema import Claims, DspRange
         # Sidechain Compressor's key window: the last 514 words of the bank-track-3 FX2 slot on each core.
         holder = Mod(name='holder', dsp=None, claims=Claims(dsp_ranges=(DspRange('y', 0x3dfe, 0x202, 'key window', half_relative=True),)))

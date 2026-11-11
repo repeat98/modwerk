@@ -10,7 +10,7 @@
 // rerun after a native fix builds only what changed. The result is written to sdk/native-comparisons/<id>.json: fingerprints
 // only, never firmware bytes.
 //
-// The native work directory (default ~/.cache/modwerk-native, or MODWERK_NATIVE_HOME) holds a copy of sdk/octabam, the
+// The native work directory (default ~/.cache/modwerk-native, or MODWERK_NATIVE_HOME) holds a copy of sdk/octatrack, the
 // original MAIN OS extracted from your file and the cache. It stays on your computer; `--clean` deletes it.
 import { createHash } from 'node:crypto'
 import { spawn, execFileSync } from 'node:child_process'
@@ -96,7 +96,7 @@ if (check) {
   if (!json(join(root, 'sdk/catalog.json')).modules.some(module => module.id === id)) throw new Error(id + ' is not in sdk/catalog.json. List it there first (docs/ADD_A_MODULE.md, step 4).')
   // Fingerprint the current source manifest: generated documents can still carry
   // the previous release's evidence paths while a new record is being prepared.
-  const document = parseModuleDocument(json(join(root, 'sdk/octabam/modules', id, 'octamod.module.json')))
+  const document = parseModuleDocument(json(join(root, 'sdk/octatrack/modules', id, 'octamod.module.json')))
   if (!AVAILABLE_MODULES.some(module => module.id === id)) throw new Error(id + ' is paused; it is not offered, so it is not compared.')
   const image = option('--image') ?? 'modwerk-source-tools'
   let imageId
@@ -112,7 +112,7 @@ if (check) {
   const octabam = join(home, 'octabam')
   for (const group of ['modules', 'platform', 'tools', 'dsp', 'licenses']) {
     rmSync(join(octabam, group), { recursive: true, force: true })
-    cpSync(join(root, 'sdk/octabam', group), join(octabam, group), { recursive: true, filter: path => !/(__pycache__|\.pyc$|\.DS_Store$)/.test(path) })
+    cpSync(join(root, 'sdk/octatrack', group), join(octabam, group), { recursive: true, filter: path => !/(__pycache__|\.pyc$|\.DS_Store$)/.test(path) })
   }
   // Resolves inside the container, where the image keeps the built DSP56300 tools.
   if (!lstatSync(join(octabam, 'vendor'), { throwIfNoEntry: false })) symlinkSync('/opt/toolchain/vendor', join(octabam, 'vendor'))
@@ -177,7 +177,7 @@ if (check) {
   else {
     mkdirSync(recordsFolder, { recursive: true })
     writeFileSync(recordPath(id), JSON.stringify({
-      schemaVersion: 1, moduleId: id, moduleVersion: document.version, moduleSourceSha256: await moduleNativeSourceSha256(join(root, 'sdk/octabam/modules', id), document),
+      schemaVersion: 1, moduleId: id, moduleVersion: document.version, moduleSourceSha256: await moduleNativeSourceSha256(join(root, 'sdk/octatrack/modules', id), document),
       revision: CATALOG_SOURCE.revision, originalOsSha256: originalSha, pool,
       summary: { selections: rows.length, built: counts.identical + counts.masked, identicalOutright: counts.identical, identicalOutsidePlatformWrites: counts.masked, refused: counts.refused, ...(counts.browserPlatformRefused ? { browserPlatformRefused: counts.browserPlatformRefused } : {}), mismatches: 0 },
       selections: rows,

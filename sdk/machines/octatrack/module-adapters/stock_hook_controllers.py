@@ -575,7 +575,7 @@ def controller_sites(name, upstream, symbols, builder):
     """
     firmware_codec.use_elekloader(Path(upstream).expanduser().resolve())
     from elekloader.sdk import octabam as port
-    m = port.Octabam(str(_ROOT / 'sdk/octabam')).modules[name]
+    m = port.Octabam(str(_ROOT / 'sdk/octatrack')).modules[name]
     extra = [what for what, there in (('requires', m.requires), ('tables', m.tables), ('keeps', m.keeps),
                                       ('DRAM regions', m.dram_regions), ('overrides', m.overrides),
                                       ('caves', m.cf_patches)) if there]
@@ -721,7 +721,7 @@ def main(argv=None):
         raise ValueError('Use a new empty private output directory.')
     rows, receipt = [], dict(schema=1, baseSymbolsSha256=sha(args.base_symbols.read_bytes()), packages={})
     for name in UNITS:
-        encoded = encode(name, _ROOT / 'sdk/octabam', builder, out / (name + '-work'), symbols, args.upstream)
+        encoded = encode(name, _ROOT / 'sdk/octatrack', builder, out / (name + '-work'), symbols, args.upstream)
         _private.save(out / (name + '.mwrm'), encoded['package'])
         rows += policy_rows(name, encoded)
         receipt['packages'][name] = {k: v for k, v in encoded.items() if k != 'package'}

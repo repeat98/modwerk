@@ -33,7 +33,7 @@ def compile_packages(app, output=None, provenance=None):
     with tempfile.TemporaryDirectory(prefix='octamod-utility-source.') as temporary:
         work = Path(temporary)
         for module_id, (assembly, record_name) in SPECS.items():
-            folder = app / 'sdk/octabam/modules' / module_id
+            folder = app / 'sdk/octatrack/modules' / module_id
             document = json.loads((folder / 'octamod.module.json').read_text())
             record = json.loads((app / 'sdk/imports' / record_name).read_text())
             sources = {}

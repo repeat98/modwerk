@@ -2,7 +2,7 @@ import { installStartup, BETA_STARTUP_IDENTITY, MIDI_SCENES_STARTUP_ROM_ADDRESS 
 // Keep the pinned standalone MIDI Scenes code and its 12-page reservation intact.
 // The core logger takes the top 16 pages, separated from the sample arena by
 // one guard page. All MIDI Scenes base pointers stay intact.
-import recipe from '../../sdk/octabam/modules/midi-scenes/recipe.json' with { type: 'json' }
+import recipe from '../../sdk/octatrack/modules/midi-scenes/recipe.json' with { type: 'json' }
 import arena from './assets/platform-writes.json' with { type: 'json' }
 import { reconstructMidiScenes, type MidiScenesPatch } from './midi-scenes-patch.ts'
 import { defaultChoosers } from './choosers.ts'

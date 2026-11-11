@@ -54,8 +54,8 @@ class CcMapDraft(unittest.TestCase):
         self.assertEqual(doc['resources']['processing']['method'], 'unmeasured')
 
     def test_draft_stays_outside_discovery_catalog_baseline_and_binary_inputs(self):
-        self.assertEqual(RECORD['root'], 'sdk/octabam/modules/cc-map')
-        self.assertTrue((APP / 'sdk/octabam/modules/cc-map').exists())
+        self.assertEqual(RECORD['root'], 'sdk/octatrack/modules/cc-map')
+        self.assertTrue((APP / 'sdk/octatrack/modules/cc-map').exists())
         for rel in ['sdk/approvals/module-qualification-baseline.json']:
             self.assertNotIn('cc-map', {item['id'] for item in json.loads((APP / rel).read_text(encoding='utf-8'))['modules']})
         doc = json.loads((DRAFT / 'octamod.module.json').read_text(encoding='utf-8'))

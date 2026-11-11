@@ -25,7 +25,7 @@ class RecipeBoundaries(unittest.TestCase):
             # Assert the policy reason so a nonexistent fixture cannot hide a bypass.
             cases = (('../source.c', 'confined relative source path'),
                      ('/tmp/source.c', 'confined relative source path'),
-                     ('@/sdk/octabam/modules/other/source.c', 'Shared paths must belong'),
+                     ('@/sdk/octatrack/modules/other/source.c', 'Shared paths must belong'),
                      ('alias.c', 'symlinked source path'))
             for value, reason in cases:
                 with self.subTest(value=value), self.assertRaisesRegex(ValueError, reason):

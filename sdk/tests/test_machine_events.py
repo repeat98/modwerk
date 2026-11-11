@@ -15,7 +15,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 OT = ROOT / 'sdk/machines/octatrack'
 ADAPTERS = OT / 'module-adapters'
-sys.path.insert(0, str(ROOT / 'sdk/octabam/tools'))
+sys.path.insert(0, str(ROOT / 'sdk/octatrack/tools'))
 sys.path.insert(0, str(ADAPTERS))
 import machine_ports  # noqa: E402
 from host_flags import SANITIZE  # noqa: E402
@@ -136,7 +136,7 @@ class MachineEventTests(unittest.TestCase):
             ported = machine_ports.ported(modules[name])
             for unit in ported.linked:
                 path = Path(unit.source)
-                path = path if path.is_absolute() else (ROOT / 'sdk/octabam' / path if (ROOT / 'sdk/octabam' / path).exists() else ROOT / path)
+                path = path if path.is_absolute() else (ROOT / 'sdk/octatrack' / path if (ROOT / 'sdk/octatrack' / path).exists() else ROOT / path)
                 for target in re.findall(r'\bj(?:mp|sr)\s+\(?(?:0x([0-9a-fA-F]+)|(\d{9,10}))', path.read_text()):
                     at = int(target[0], 16) if target[0] else int(target[1])
                     inside = [hex(a) for a, n in spans if a < at < a + n]

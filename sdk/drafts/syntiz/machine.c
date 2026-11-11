@@ -191,7 +191,7 @@ int wave_render_track(unsigned track, unsigned ping, unsigned start, unsigned en
 /* ---- the model list ----------------------------------------------------------------------------------- */
 /* RIGHT or a double tap of the track key on SYNTIZ's row opens the models in stock's sample-pool list
  * window, driven by stock's list controller (arrows, LEVEL, YES, NO); LEFT goes back to the machine column. Adapted from Analog BD's engine browser
- * (sdk/octabam/modules/analog-bassdrum/control.c, MIT, repeat98): the same stock window, list and redraw calls,
+ * (sdk/octatrack/modules/analog-bassdrum/control.c, MIT, repeat98): the same stock window, list and redraw calls,
  * and the same dirty flags and bank notification as stock's SRC SETUP editor. */
 #define TRACK_NOW 0x100b14ccu           /* the current track */
 #define SRAM_PART 0x100a4eceu           /* the battery-backed Part copies, PART_STRIDE apart */
@@ -284,7 +284,7 @@ void wave_pool_open(void)
     wave_models_draw();
 }
 /* LEFT in the model list (the base's choice_left): back to the machine column, as VECTOR's pool choice does
- * (sdk/octabam/modules/vector/native.c and hooks.s, MIT, repeat98): close the list, open stock's track window on
+ * (sdk/octatrack/modules/vector/native.c and hooks.s, MIT, repeat98): close the list, open stock's track window on
  * its pool (the two instructions the base displaced at 0x400791e4, then the rest), then stock's LEFT from the pool.
  * The base then puts the cursor back on SYNTIZ's row. */
 void wave_stock_pool_open(void);

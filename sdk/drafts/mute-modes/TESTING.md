@@ -15,7 +15,7 @@ python3 /repo/sdk/drafts/mute-modes/qualification/run.py \
   --emulator-build /native --vendor /vendor --output /results/mute-modes
 ```
 
-The CMake build uses this checkout's `sdk/octabam/tools/emu/ot_emu`, with mc68k revision `4a6d0d17a1f2b30077ab726c27fe9bb770fa0456`. GNU source checks read manifest literals with AST and never import the declaration. The runner compiles `qualification/probe.cpp`, loads only authored instructions and deletes all binaries automatically. It writes sanitized `source-identity.json` and `probes.json`. Exit 0 is a behavioral pass; exit 2 preserves a measured qualification failure. A nonzero exit must not be hidden by a shell pipeline. No firmware is needed for these probes.
+The CMake build uses this checkout's `sdk/octatrack/tools/emu/ot_emu`, with mc68k revision `4a6d0d17a1f2b30077ab726c27fe9bb770fa0456`. GNU source checks read manifest literals with AST and never import the declaration. The runner compiles `qualification/probe.cpp`, loads only authored instructions and deletes all binaries automatically. It writes sanitized `source-identity.json` and `probes.json`. Exit 0 is a behavioral pass; exit 2 preserves a measured qualification failure. A nonzero exit must not be hidden by a shell pipeline. No firmware is needed for these probes.
 
 Before measuring, four port regressions passed: `emac`, `periph`, `mc68kColdFireTimingTest`, `mc68kColdFireDivideTest` (4/4 via CTest).
 
@@ -70,6 +70,6 @@ Native source and firmware execution ran in a disposable Docker container, with 
 
 - `python3 -B -m unittest discover -s sdk/tests -p test_mute_modes_draft.py -v`: passed both import/evidence integrity tests; native manifests are not evaluated.
 - `npm run check`: initial run passed all 991 tests plus licence/SDK checks, lint, types and build. Later full runs hit the existing 5-second FM Synth module-page timeout (latest 990/991 passed); a single-worker diagnostic additionally hit the doctor timeout. Both existing test files pass in isolation. Assertions and repository timeouts were not changed. The two new read-only SDK integrity tests pass independently. Final-tree CI is still required.
-- `npm run module:doctor -- mute-modes`: exit 2, expected while the source is in `sdk/drafts/` rather than `sdk/octabam/modules/`. This is an integration gap, not a green doctor result.
+- `npm run module:doctor -- mute-modes`: exit 2, expected while the source is in `sdk/drafts/` rather than `sdk/octatrack/modules/`. This is an integration gap, not a green doctor result.
 - Strict manifest parsing and qualification publication refusal: passed; no qualification or owner waiver is added.
 - All retained LCD PNGs were viewed and their 768×384 grayscale pixels and capture SHA-256 values checked; both original thumbnails were rendered and viewed.

@@ -5,7 +5,7 @@
   "status": "released",
   "basedOn": "3238863f2635f8db840b4d42ab9f0d3bea48c006",
   "originalImport": "synth-949f3be.json",
-  "folder": "sdk/octabam/modules/synth",
+  "folder": "sdk/octatrack/modules/synth",
   "issues": [
     273,
     264

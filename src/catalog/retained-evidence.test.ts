@@ -17,10 +17,10 @@ const save = () => writeFileSync(resolve(folder,'octamod.module.json'),JSON.stri
 
 beforeEach(async () => {
   root=mkdtempSync(resolve(tmpdir(),'octamod-retained-test.'))
-  folder=resolve(root,'sdk/octabam/modules',example.id)
+  folder=resolve(root,'sdk/octatrack/modules',example.id)
   document=parseModuleDocument({...structuredClone(example),media:[qualificationMedia],access:{...example.access,screenshots:[qualificationMedia.path]},resources:{...example.resources,impact:resourceImpactFixture()},tests:{...example.tests,hardwareStatus:'verified',qualification:qualificationFixture()}})
-  for(const [path,bytes] of Object.entries({'manifest.py':'raise AssertionError("module source must never execute")\n','README.md':qualificationReadme,'TESTING.md':'Synthetic, firmware-free qualification fixture\n','LICENSE':'MIT fixture attribution\n'})) put('sdk/octabam/modules/'+example.id+'/'+path,bytes)
-  put('sdk/octabam/modules/'+example.id+'/media/ui.png',qualificationPng)
+  for(const [path,bytes] of Object.entries({'manifest.py':'raise AssertionError("module source must never execute")\n','README.md':qualificationReadme,'TESTING.md':'Synthetic, firmware-free qualification fixture\n','LICENSE':'MIT fixture attribution\n'})) put('sdk/octatrack/modules/'+example.id+'/'+path,bytes)
+  put('sdk/octatrack/modules/'+example.id+'/media/ui.png',qualificationPng)
   put('src/engine/compose-os.ts','// synthetic runtime dependency\n')
   put('src/engine/assets/dsp-packages.json',JSON.stringify({sourceCommit:null,moduleVersions:{[document.id]:document.version},packages:[{id:document.id,version:document.version,code:'synthetic bytes',address:4096}]}))
   put('src/engine/assets/module-build.json',JSON.stringify({schemaVersion:1,kind:'source-packages',sourceCommit:null,sourceTreeSha256:'a'.repeat(64),compilerSha256:'c'.repeat(64),moduleVersions:{[document.id]:document.version},files:{},approval:null,qualification:'assembly only; no new hardware qualification'}))
@@ -40,7 +40,7 @@ describe('risk-based retained module evidence',()=>{
     document.presentation.summary='Clearer description of the same behavior.'
     document.controls[0].doc='Clearer explanation of the unchanged control.'
     document.tests.summary='Clarify the original test observations.'
-    put('sdk/octabam/modules/'+example.id+'/README.md',qualificationReadme+'\nEditorial clarification.\n')
+    put('sdk/octatrack/modules/'+example.id+'/README.md',qualificationReadme+'\nEditorial clarification.\n')
     save()
     expect(await check()).toBe('retained-evidence')
     expect(document.tests.qualification!.moduleVersion).toBe(example.version)
@@ -59,7 +59,7 @@ describe('risk-based retained module evidence',()=>{
     git('add','.');git('-c','user.name=Evidence test','-c','user.email=fixture@example.invalid','commit','--quiet','-m','Synthetic README resource reference')
     commit=git('rev-parse','HEAD');git('update-ref','refs/remotes/origin/main',commit)
     document={...original,version:'0.1.1',tests:{...original.tests,retainedEvidence:{commit,moduleVersion:original.version,documentation:structuredClone(original.tests.qualification!.documentation)}}}
-    put('sdk/octabam/modules/'+example.id+'/README.md',qualificationReadme+'\nTrack swing documentation.\n')
+    put('sdk/octatrack/modules/'+example.id+'/README.md',qualificationReadme+'\nTrack swing documentation.\n')
     save()
     if(method==='unmeasured') {
       expect(await check()).toBe('retained-evidence')
@@ -67,7 +67,7 @@ describe('risk-based retained module evidence',()=>{
       await expect(check()).rejects.toThrow('full qualification')
     } else {
       expect(await check()).toBe('retained-evidence')
-      put('sdk/octabam/modules/'+example.id+'/README.md',qualificationReadme.replace('Overview','Changed historical overview')+'\nTrack swing documentation.\n')
+      put('sdk/octatrack/modules/'+example.id+'/README.md',qualificationReadme.replace('Overview','Changed historical overview')+'\nTrack swing documentation.\n')
       await expect(check()).rejects.toThrow('README.md; full qualification')
     }
   })
@@ -76,9 +76,9 @@ describe('risk-based retained module evidence',()=>{
     docs.tutorial.title='A clearer tutorial'
     // The fixture heading is taken from the actual declaration, not assumed.
     const old=document.tests.qualification!.documentation.tutorial.title
-    put('sdk/octabam/modules/'+example.id+'/README.md',qualificationReadme.replace(old,docs.tutorial.title))
+    put('sdk/octatrack/modules/'+example.id+'/README.md',qualificationReadme.replace(old,docs.tutorial.title))
     save();expect(await check()).toBe('retained-evidence')
-    put('sdk/octabam/modules/'+example.id+'/media/ui.png',Buffer.from('invalid PNG'))
+    put('sdk/octatrack/modules/'+example.id+'/media/ui.png',Buffer.from('invalid PNG'))
     await expect(check()).rejects.toThrow('black-and-white PNG')
   })
   it.each([
@@ -88,7 +88,7 @@ describe('risk-based retained module evidence',()=>{
     ['media/hidden.py','print("executable hidden in media")'],
     ['TESTING.md','rewritten qualification evidence'],
   ])('requires full qualification for changed source/data/evidence: %s',async(path,bytes)=>{
-    put('sdk/octabam/modules/'+example.id+'/'+path,bytes)
+    put('sdk/octatrack/modules/'+example.id+'/'+path,bytes)
     await expect(check()).rejects.toThrow('full qualification')
   })
   it.each([
@@ -103,7 +103,7 @@ describe('risk-based retained module evidence',()=>{
   ])('requires full qualification for changed %s',async(label,mutate)=>{
     expect(label).toBeTruthy();mutate(document);await expect(check()).rejects.toThrow('full qualification')
   })
-  it.each(['src/engine/compose-os.ts','sdk/octabam/dsp/shared.asm','sdk/octabam/platform/shared/manifest.py','sdk/octabam/tools/build/build_bus.py','sdk/octabam/tools/remix/platform_build.py','scripts/build-module-packages.py'])('keeps reuse after a shared runtime/build change, which the app tests cover: %s',async path=>{
+  it.each(['src/engine/compose-os.ts','sdk/octatrack/dsp/shared.asm','sdk/octatrack/platform/shared/manifest.py','sdk/octatrack/tools/build/build_bus.py','sdk/octatrack/tools/remix/platform_build.py','scripts/build-module-packages.py'])('keeps reuse after a shared runtime/build change, which the app tests cover: %s',async path=>{
     put(path,'changed runtime dependency\n');expect(await check()).toBe('retained-evidence')
   })
   it('sets aside only a USB package row the owner waived for this exact version and SHA-256',async()=>{

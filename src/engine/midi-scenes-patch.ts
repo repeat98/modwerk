@@ -49,7 +49,7 @@ export const MIDI_SCENES_RELEASE_SHA256 = 'ed7ccf4f9a383caaf3210f526b69fded2384a
 // branches now reach stubs that load 0xff. Scene-held edits still read the
 // real assignment, as stock does. Helpers and stubs occupy 114 of 116 and 26
 // of 140 bytes of two unreferenced 0xff runs inside the author's main cave.
-// Mirrors SCENE_MUTE in sdk/octabam/modules/midi-scenes/patch.py.
+// Mirrors SCENE_MUTE in sdk/octatrack/modules/midi-scenes/patch.py.
 export const MIDI_SCENES_SCENE_MUTE = [
   { address: 0x400d2928, author: '779073a80001', bytes: '4eb9400d738c', note: 'crossfader mix: jsr ab_d1' },
   { address: 0x400d2984, author: '6700000c', bytes: '67004a64', note: 'mix, no Scene A pointer: beq null_a' },

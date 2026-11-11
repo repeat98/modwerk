@@ -31,7 +31,7 @@
     }
   ],
   "localAdaptations": [
-    "None to the content: the four files are upstream byte for byte. MIDI_TRACKS.md sits beside TRAPS.md rather than under docs/firmware/, which the repository ignores to keep firmware out of Git. Their relative links name upstream's own tree. sdk/octabam/docs/remixer/FAILURE_MODES.md stays Modwerk's own register (it carries Modwerk entries since 8 October 2026) and points to this copy."
+    "None to the content: the four files are upstream byte for byte. MIDI_TRACKS.md sits beside TRAPS.md rather than under docs/firmware/, which the repository ignores to keep firmware out of Git. Their relative links name upstream's own tree. sdk/octatrack/docs/remixer/FAILURE_MODES.md stays Modwerk's own register (it carries Modwerk entries since 8 October 2026) and points to this copy."
   ],
   "review": [
     "Stock-free scan against the original 1.40C MAIN OS (local, nothing written): no hex string of 8 bytes or more in any of the four files occurs in stock; three 4-byte matches in FAILURE_MODES.md are an address, the value 1 and an exception-screen PC.",

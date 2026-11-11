@@ -15,7 +15,7 @@ import argparse, hashlib, json, os, subprocess, sys, tempfile
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[4]
-SDK = APP / 'sdk/octabam'
+SDK = APP / 'sdk/octatrack'
 sys.path.append(str(APP / 'sdk'))  # firmware_codec
 import firmware_codec  # noqa: E402
 firmware_codec.use_elekloader(os.environ.get('ELEKLOADER_UPSTREAM', str(Path.home() / '.cache/modwerk-upstream/elekloader')))

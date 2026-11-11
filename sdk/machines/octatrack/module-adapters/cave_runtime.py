@@ -124,7 +124,7 @@ def prepare_caves(module, sdk_root, builder, work, cross, arena_base, entry_guar
     objects, sources, definitions, oracle_proofs = [], {}, [], []
     for index, (cave, entry) in enumerate(zip(module.cf_patches, entries)):
         for path in source_files(sdk_root, cave.source):
-            sources['sdk/octabam/' + path.relative_to(sdk_root).as_posix()] = sha(path.read_bytes())
+            sources['sdk/octatrack/' + path.relative_to(sdk_root).as_posix()] = sha(path.read_bytes())
         obj = work / ('cave%d.o' % index)
         run([cross + 'as', '-mcpu=' + cave.cpu, sdk_root / cave.source, '-o', obj], cwd=sdk_root)
         # First prove the untouched source against its own native oracle.

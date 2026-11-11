@@ -14,7 +14,7 @@ from unittest.mock import patch
 import machine_composition as adapter
 
 APP = Path(__file__).resolve().parents[4]
-SDK = APP / 'sdk/octabam'
+SDK = APP / 'sdk/octatrack'
 sys.path.insert(0, str(SDK / 'tools'))
 from remix import registry
 

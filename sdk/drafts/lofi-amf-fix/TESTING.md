@@ -37,7 +37,7 @@ Applying both pokes changes exactly two bytes of MAIN OS (one per payload); the 
 
 ## OT UI captures
 
-8 October 2026, Bryan Tysinger's Mac (Apple silicon). `ot_emu` built from this checkout's `sdk/octabam/tools/emu/ot_emu` (`bash scripts/vendor.sh mc68k dsp56300`, mc68k `4a6d0d1`, dsp56300 `8ccdd843`; `cmake -S tools/emu/ot_emu -B out/emu -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64`), emulator SHA-256 `1955bc62…37938d718`. Image: the original MAIN OS with only this module's two guarded pokes applied by a local script (`175989699c70…a667cbbe`); a standalone composition, not shared-builder output. `scripts/capture-module-ui.py` with the plan recorded in `media/capture.json`, MKII panel, empty scratch card. Both PNGs were reviewed (FX1 SETUP with LO-FI highlighted; LO-FI's page with AMF at 8) and their hashes match `media/capture.json`. They are stock screens and show nothing about the fix itself.
+8 October 2026, Bryan Tysinger's Mac (Apple silicon). `ot_emu` built from this checkout's `sdk/octatrack/tools/emu/ot_emu` (`bash scripts/vendor.sh mc68k dsp56300`, mc68k `4a6d0d1`, dsp56300 `8ccdd843`; `cmake -S tools/emu/ot_emu -B out/emu -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64`), emulator SHA-256 `1955bc62…37938d718`. Image: the original MAIN OS with only this module's two guarded pokes applied by a local script (`175989699c70…a667cbbe`); a standalone composition, not shared-builder output. `scripts/capture-module-ui.py` with the plan recorded in `media/capture.json`, MKII panel, empty scratch card. Both PNGs were reviewed (FX1 SETUP with LO-FI highlighted; LO-FI's page with AMF at 8) and their hashes match `media/capture.json`. They are stock screens and show nothing about the fix itself.
 
 ## Native comparison and packages
 
@@ -57,7 +57,7 @@ Not tested. The module changes the ring-modulator frequency only; aliasing, clip
 
 ## Performance
 
-8 October 2026, Bryan Tysinger's Mac. `sdk/octabam/tools/harness/benchmark_stock_dsp.py`, unmodified, default 4,096 blocks, one independent instance per DSP core, fixed and moving knobs, audio at X:0; `dsp_host` built from this checkout (`cmake --build sdk/octabam/vendor/dsp56300/build --target dsp_host`), SHA-256 `0f357c16bfa5db472ef0e40b3c37777bc2c5a74b0649b9d50891ab32d42aa499`. Run twice in the same tree, the only difference being the MAIN OS placed in `out/raw` (removed afterwards): the original 1.40C (`164f3122…af0a84e`) and the image with this module's two pokes (`175989699c70…a667cbbe`). Units are executed instructions per sample in the emulator, null stub subtracted, **not hardware cycles**.
+8 October 2026, Bryan Tysinger's Mac. `sdk/octatrack/tools/harness/benchmark_stock_dsp.py`, unmodified, default 4,096 blocks, one independent instance per DSP core, fixed and moving knobs, audio at X:0; `dsp_host` built from this checkout (`cmake --build sdk/octatrack/vendor/dsp56300/build --target dsp_host`), SHA-256 `0f357c16bfa5db472ef0e40b3c37777bc2c5a74b0649b9d50891ab32d42aa499`. Run twice in the same tree, the only difference being the MAIN OS placed in `out/raw` (removed afterwards): the original 1.40C (`164f3122…af0a84e`) and the image with this module's two pokes (`175989699c70…a667cbbe`). Units are executed instructions per sample in the emulator, null stub subtracted, **not hardware cycles**.
 
 | LO-FI | Stock image | Patched image |
 | --- | ---: | ---: |

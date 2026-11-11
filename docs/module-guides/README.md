@@ -21,7 +21,7 @@ A module's category is the `category` field of its manifest (`octamod.module.jso
 
 ## The workflow, in order
 
-1. Read the category guide, then [octabam's trap list](../../sdk/octabam/AGENTS.md) and its later [register](../../sdk/octabam/docs/TRAPS.md) before any DSP or ColdFire code.
+1. Read the category guide, then [octabam's trap list](../../sdk/octatrack/AGENTS.md) and its later [register](../../sdk/octatrack/docs/TRAPS.md) before any DSP or ColdFire code.
 2. Follow [Add or port a module](../ADD_A_MODULE.md) for the folder, the manifest, the packages and the comparison with native octabam.
 3. Walk the guide's checklists: **Behave like the instrument** and **Integrate**, and for an effect **Sound quality** (aliasing, clipping, DC, idle behaviour). Tick an item only when you did it.
 4. Measure the [performance](#performance) and write `evidence/performance.json`: worst-case cycles, a benchmark against stock and a stress run. `npm run perf:audit -- check <that file>` must pass.
@@ -31,7 +31,7 @@ A module's category is the `category` field of its manifest (`octamod.module.jso
 
 ## Rules for every module
 
-**Integrate with what exists.** A module is built by the shared builder beside other modules, listed from `sdk/catalog.json`, compared with native octabam and released by the same pipeline as every other. Do not write module-specific builder, library or CI code. If your module has a shape no earlier module had, change the shared code once (`src/engine/`, `sdk/octabam/tools/build/build_bus.py`) and let `module:verify` prove it.
+**Integrate with what exists.** A module is built by the shared builder beside other modules, listed from `sdk/catalog.json`, compared with native octabam and released by the same pipeline as every other. Do not write module-specific builder, library or CI code. If your module has a shape no earlier module had, change the shared code once (`src/engine/`, `sdk/octatrack/tools/build/build_bus.py`) and let `module:verify` prove it.
 
 - *Build beside others.* `npm run module:verify` builds your module alone, beside every other offered module, in the fullest selections and in a fixed sample, with and without the stock FX2 effects. A refusal is fine when it is the right one; it must match native octabam's.
 - *Declare conflicts; never hope.* Put what you cannot share in `compatibility.conflicts` and in the resource claims (FX2 ids, caves, hook sites, DSP data ranges). The ledger refuses collisions by name. A declared conflict never makes an overlap with another module acceptable: the [cross-compatibility gate](#cross-compatibility) refuses it anyway. Analog BD admits only its reviewed DSP companions (`analogBdCompanions`), subject to actual placement; an effect that builds beside the stock FX2 effects is named in `FITS_BESIDE_STOCK_FX2` (`src/catalog/selection-conflicts.ts`). The library reads the same conflicts to flag a module on its card, and offer a swap, before anyone adds it (`src/catalog/add-blocks.ts`), so a declared conflict needs no extra interface work.
@@ -56,13 +56,13 @@ A **minor change to a stock flow** is allowed when the module cannot do its job 
 
 | Need | Tool |
 | --- | --- |
-| Build a test project: tracks, machines, FX, knobs by name, trigs, parameter locks on every page, with `clear` | `sdk/octabam/tools/hw/ot_spec.py` (`apply`, `report`, `diff`) |
-| Count and strip parameter locks | `sdk/octabam/tools/hw/ot_bank.py` (`report`, `strip --pages fx1,fx2`) |
-| Rewrite stored defaults after a layout change | `sdk/octabam/tools/hw/ot_project.py stamp-defaults <project> <remix>` |
-| Eight Flex tracks, three active LFOs per track, 15 locked slots per step | `sdk/octabam/tools/harness/stress_project.py` |
-| A real project on the built image under the ColdFire port | `sdk/octabam/tools/verify/verify_set.py` |
-| Drive any knob of a DSP module offline | `sdk/octabam/tools/harness/send_probe.py --set NAME=VALUE` |
-| Zipper noise on every continuous knob while it moves | `sdk/octabam/tools/verify/verify_knob_clicks.py` |
+| Build a test project: tracks, machines, FX, knobs by name, trigs, parameter locks on every page, with `clear` | `sdk/octatrack/tools/hw/ot_spec.py` (`apply`, `report`, `diff`) |
+| Count and strip parameter locks | `sdk/octatrack/tools/hw/ot_bank.py` (`report`, `strip --pages fx1,fx2`) |
+| Rewrite stored defaults after a layout change | `sdk/octatrack/tools/hw/ot_project.py stamp-defaults <project> <remix>` |
+| Eight Flex tracks, three active LFOs per track, 15 locked slots per step | `sdk/octatrack/tools/harness/stress_project.py` |
+| A real project on the built image under the ColdFire port | `sdk/octatrack/tools/verify/verify_set.py` |
+| Drive any knob of a DSP module offline | `sdk/octatrack/tools/harness/send_probe.py --set NAME=VALUE` |
+| Zipper noise on every continuous knob while it moves | `sdk/octatrack/tools/verify/verify_knob_clicks.py` |
 | Worst-case cycles, a benchmark against stock and a stress run | `npm run perf:audit` ([Performance](#performance)); `module:doctor` enforces it for new modules |
 | Aliasing, clipping, DC and idle behaviour of an effect, from renders you make with the harness | `npm run fx:audit` ([effects.md](effects.md#sound-quality)); not a CI gate |
 | Mode words, chooser tables, hidden engines, stock ids | `verify_labels.py`, `verify_menu.py`, `verify_hidden.py`, `verify_replaces.py` |

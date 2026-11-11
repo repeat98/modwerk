@@ -150,7 +150,7 @@ class M68kCodegen(unittest.TestCase):
             jobs.append((ROOT / 'sdk/runtime/startup/boot_anim.c', logger, [work]))
             sys.path.insert(0, str(ROOT / 'sdk/machines/octatrack/module-adapters'))
             import machine_composition, analog_bd_runtime, analog_bd_write_lease
-            sdk, bd = ROOT / 'sdk/octabam', ROOT / 'sdk/octabam/modules/analog-bassdrum'
+            sdk, bd = ROOT / 'sdk/octatrack', ROOT / 'sdk/octatrack/modules/analog-bassdrum'
             for name, text, includes in (
                     ('vector-fm-controller.c', machine_composition.controller_source(sdk), []),
                     ('shared-runtime-controller.c', machine_composition.controller_source(sdk, include_poly=True), []),

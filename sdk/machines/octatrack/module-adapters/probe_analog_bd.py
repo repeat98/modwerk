@@ -23,7 +23,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[4]
 ADAPTER = Path(__file__).resolve().parent
-SDK = ROOT / 'sdk/octabam'
+SDK = ROOT / 'sdk/octatrack'
 sys.path.insert(0, str(ADAPTER))
 import machine_composition  # noqa: E402
 
@@ -209,7 +209,7 @@ def main():
     if args.summary:
         # Hashes and counts only: no stock bytes, images or private paths.
         pins = {'sdk/machines/octatrack/module-adapters/' + name: digest for name, digest in inputs.items()}
-        pins.update({'sdk/octabam/modules/analog-bassdrum/' + name: digest for name, digest in receipt['sources'].items()})
+        pins.update({'sdk/octatrack/modules/analog-bassdrum/' + name: digest for name, digest in receipt['sources'].items()})
         summary = dict(schema='modwerk-private-ab-native-observations-v1', mainSha256=MAIN_SHA256,
                        receiptSha256=sha((out / 'receipt.json').read_bytes()), sourcePins=pins,
                        hardware=False, admission=False, productionLease=False, encodedPackage=False,

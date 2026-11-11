@@ -545,7 +545,7 @@
       "localReleaseUpdate": {
         "moduleVersion": "0.1.3-experimental",
         "previousVendoredSha256": "e19df9692d4febc6fa63a0e9d3d1fb40c3de866b84a97697b2e6aa5fcc30a913",
-        "record": "octabam/modules/quantizer/TESTING.md",
+        "record": "octatrack/modules/quantizer/TESTING.md",
         "reason": "Repair standalone MIDI trig-mode drawer stack corruption (#181), synchronize current-version tutorial and exact software evidence. Original author/source fingerprints and prior adaptations are preserved."
       }
     },
@@ -559,7 +559,7 @@
       "localReleaseUpdate": {
         "moduleVersion": "0.1.4-experimental",
         "previousVendoredSha256": "0cb4a79f7cd68e1881cd1076a0f6ba2e132b1c199da3a2d4923906b443797602",
-        "record": "octabam/modules/quantizer/TESTING.md",
+        "record": "octatrack/modules/quantizer/TESTING.md",
         "reason": "Re-export the author's manifest (8f6f564: 2.21 + TRACK / FOLLOW) byte for byte; declare every detour and poke guard in Modwerk's stock_guard(address, length, sha256) form, matched to his declaration by site (stockGuards below): 28 detours (2.21 adds qz_panel_stage and qz_panel_commit) and the row-count poke. The wrapper also assembles quantizer.s as a selection without FM Synth (his 2.21 panel transaction is for FM's engine; FM Synth bundles its own copy and conflicts with this module)."
       }
     },

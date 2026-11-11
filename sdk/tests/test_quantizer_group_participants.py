@@ -60,12 +60,12 @@ class ParticipantTests(unittest.TestCase):
             declarations.generate([self.entry(1), self.entry(1, True)])
 
     def test_original_quantizer_sources_are_pinned_and_only_mailboxes_move(self):
-        sys.path.insert(0, str(ROOT / 'sdk/octabam/tools'))
+        sys.path.insert(0, str(ROOT / 'sdk/octatrack/tools'))
         from remix import registry
         # Each unit's own include, as the module declares it (2.19: quantizer.s's remix.inc).
-        module = registry._load_one(ROOT / 'sdk/octabam/modules/quantizer/manifest.py')
+        module = registry._load_one(ROOT / 'sdk/octatrack/modules/quantizer/manifest.py')
         includes = {Path(unit.source).name: unit.include for unit in module.linked}
-        sdk = ROOT / 'sdk/octabam/modules/quantizer/upstream/quantizer'
+        sdk = ROOT / 'sdk/octatrack/modules/quantizer/upstream/quantizer'
         for name in quantizer.PINS:
             original = (sdk / name).read_text()
             changed = quantizer.source_variant(name, original, includes[name])

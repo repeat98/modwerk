@@ -225,12 +225,12 @@ class SiteEventTests(unittest.TestCase):
 
     def test_registry_guards_are_the_ones_modules_name(self):
         """Every catalogue detour on an event's site sits exactly on it with the registry's length and stock hash."""
-        sys.path.insert(0, str(ROOT / 'sdk/octabam/tools'))
+        sys.path.insert(0, str(ROOT / 'sdk/octatrack/tools'))
         from remix import registry
         sys.path.insert(0, str(EVENTS_DIR / 'module-adapters'))
         import machine_ports
         reg, met = events.load(), set()
-        for manifest in sorted((ROOT / 'sdk/octabam/modules').glob('*/manifest.py')):
+        for manifest in sorted((ROOT / 'sdk/octatrack/modules').glob('*/manifest.py')):
             module = registry._load_one(manifest)
             retarget = (machine_ports.port(module.name) or {}).get('retarget', {})
             for d in module.detours:

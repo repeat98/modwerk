@@ -3,7 +3,7 @@
   "repository": "https://github.com/timhastie/octatrick-modules",
   "revision": "fd18f5530989be348e6aa4c6e38f93beba555e6d",
   "moduleVersion": "0.1.0-experimental",
-  "root": "sdk/octabam/modules/tuner",
+  "root": "sdk/octatrack/modules/tuner",
   "modules": [
     "tuner"
   ],

@@ -239,7 +239,7 @@ int main(void)
                 args = ['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', '-pedantic', '-g',
                         *SANITIZE, '-fno-sanitize-recover=all', '-DMODWERK_HOST',
                         '-DMODWERK_DSP_ALLOWANCE0=3120', '-DMODWERK_DSP_ALLOWANCE1=3565', '-DMODWERK_DSP_RESERVE=342',
-                        *defines, '-I', ELEK, '-I', ROOT / 'sdk/octabam/platform/dsp-dynload-transport',
+                        *defines, '-I', ELEK, '-I', ROOT / 'sdk/octatrack/platform/dsp-dynload-transport',
                         '-I', ROOT / 'sdk/runtime/upload', '-I', LOADER, ELEK / 'test_journal_board.c',
                         '-o', Path(temp) / 'board']
                 compiled = subprocess.run(args, capture_output=True, text=True)

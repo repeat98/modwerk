@@ -44,7 +44,7 @@ try {
   assert.equal(facts.moduleSourceTreeSha256, JSON.parse(fs.readFileSync(path.join(root, 'src/engine/assets/module-build.json'))).sourceTreeSha256)
   const builderFiles = ['tools/build/build_bus.py', 'tools/build/ab_image.py', 'tools/remix/loader.S']
   assert.deepEqual(Object.keys(facts.builderSources).sort(), builderFiles.sort())
-  for (const file of builderFiles) assert.equal(sha(fs.readFileSync(path.join(root, 'sdk/octabam', file))), facts.builderSources[file], file + ': native evidence is stale')
+  for (const file of builderFiles) assert.equal(sha(fs.readFileSync(path.join(root, 'sdk/octatrack', file))), facts.builderSources[file], file + ': native evidence is stale')
   for (const proof of facts.proofs) {
     const label = key(proof.moduleIds, proof.keepStockFx2)
     assert.ok(expected.has(label), label)
@@ -93,7 +93,7 @@ try {
     }
     fs.writeFileSync(path.join(temporary, 'table.inc'), include(payloads.slice(0, 1), 'blob'))
     fs.writeFileSync(path.join(temporary, 'pretable.inc'), include(payloads.slice(1), 'preblob'))
-    execFileSync('m68k-elf-as', ['-mcpu=5475', '-I', temporary, '--defsym', 'PREBOOT=1', '-o', 'loader.o', path.join(root, 'sdk/octabam/tools/remix/loader.S')], { cwd: temporary, stdio: 'pipe' })
+    execFileSync('m68k-elf-as', ['-mcpu=5475', '-I', temporary, '--defsym', 'PREBOOT=1', '-o', 'loader.o', path.join(root, 'sdk/octatrack/tools/remix/loader.S')], { cwd: temporary, stdio: 'pipe' })
     execFileSync('m68k-elf-ld', [`-Ttext=0x${BOOTSTRAP_ADDRESS.toString(16)}`, '-o', 'loader.elf', 'loader.o'], { cwd: temporary, stdio: 'pipe' })
     execFileSync('m68k-elf-objcopy', ['-O', 'binary', 'loader.elf', 'append.bin'], { cwd: temporary, stdio: 'pipe' })
     const nativeAppend = fs.readFileSync(path.join(temporary, 'append.bin'))

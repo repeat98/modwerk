@@ -11,7 +11,7 @@ small preparatory PRs.
 ## Resumed 10 October 2026
 
 The source-inventory failure is resolved. The two host-tool fixes had changed
-`sdk/octabam/tools/hw/`, which the release source inventory fingerprints, so
+`sdk/octatrack/tools/hw/`, which the release source inventory fingerprints, so
 three app tests rejected the approved package identity. Those files are back
 to their approved bytes. The fixes now live in the
 [hardware-tool adapter](../sdk/machines/octatrack/hw/README.md), which writes

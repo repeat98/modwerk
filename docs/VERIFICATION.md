@@ -220,7 +220,7 @@ Native panel encoder regressions pass on OS 1.53 and 1.54. Exported packages mat
 
 ## Sidechain Compressor 0.1.2 — 10 October 2026
 
-0.1.2 adds `sc_norm` (ColdFire unit 134 → 338 B) and two guarded `jsr` detours over the page-2 copiers' first instruction, so a COMPRESSOR saved on stock firmware (page-2 slots `0x7f/0/0/0`) comes up with KEY OFF, KFLT and KGN centred and MON OFF. DSP source and tables are unchanged. Source: octabam `9228782`, author pin `329b801`. [TESTING.md](../sdk/octabam/modules/sidechain-compressor/TESTING.md) has the details.
+0.1.2 adds `sc_norm` (ColdFire unit 134 → 338 B) and two guarded `jsr` detours over the page-2 copiers' first instruction, so a COMPRESSOR saved on stock firmware (page-2 slots `0x7f/0/0/0`) comes up with KEY OFF, KFLT and KGN centred and MON OFF. DSP source and tables are unchanged. Source: octabam `9228782`, author pin `329b801`. [TESTING.md](../sdk/octatrack/modules/sidechain-compressor/TESTING.md) has the details.
 
 **Native and browser.** `npm run module:verify -- sidechain-compressor` built all 122 coverage selections natively and compared the composer against them. The two native suites were regenerated with `export-composition-proofs.py`: the original eight modules build 200 of 512 and the nine visible modules 786 of 1,024. 16 original-suite selections built in the 0.1.1 record now refuse for core A DSP space; all hold Spectrum or Character, and unchanged `main` refuses the same 16 with the same word counts. 12 visible-suite selections that `main` builds are refused by 0.1.2's larger unit, for ColdFire cave space; every selection of one or two other modules still builds. The Analog BD suite (22 refusals, stock effects only) is unchanged and was not regenerated.
 
@@ -234,7 +234,7 @@ Output Matrix is the first module whose DSP code is reached only through stock-c
 
 - **Other modules unchanged.** Every compiled package is byte-identical outside provenance labels; the only additions are Output Matrix's DSP package, ColdFire object and patch group. `npm run module:verify -- --all --check` gives the same results for every other module on this branch as on untouched main.
 - **Native comparison.** 126 selections: 44 builds match native outside the platform writes, 82 refusals match, 0 mismatches. The first run differed in seven stock pointers to the module's constant AUDIO page tables, which were in `.data`, where the browser runtime's logger moves them; the tables moved into `.text`.
-- **Gate and hardware.** The module's `verify.py` passes 117 checks on the native image of the final source, which the author also ran on an MKII (OUTMTX13; [TESTING.md](../sdk/octabam/modules/output-matrix/TESTING.md)). `dsp_host -guard -dirty` runs dispatched effects, not the mixdown these hooks are in, so the stress run is the whole image under `ot_emu` with the stress project playing A01–A04 for 32.65 s: no hang, no late DSP read-back. `perf-audit` accepts such a run (`stress.harness: "ot_emu"`, `guard`/`dirty` null) only for code reached through stock hooks, and `module:doctor` only for a module without an effect id.
+- **Gate and hardware.** The module's `verify.py` passes 117 checks on the native image of the final source, which the author also ran on an MKII (OUTMTX13; [TESTING.md](../sdk/octatrack/modules/output-matrix/TESTING.md)). `dsp_host -guard -dirty` runs dispatched effects, not the mixdown these hooks are in, so the stress run is the whole image under `ot_emu` with the stress project playing A01–A04 for 32.65 s: no hang, no late DSP read-back. `perf-audit` accepts such a run (`stress.harness: "ot_emu"`, `guard`/`dirty` null) only for code reached through stock hooks, and `module:doctor` only for a module without an effect id.
 
 ## elekloader kit 0.5.0 — 9 October 2026
 
@@ -243,7 +243,7 @@ The vendored kit moved from 0.4.0 (`a1be3ce`) to 0.5.0 (`3acac10`), elekloader's
 - **What changed:** 10 of 32 vendored files: `README.md`, `kit.json`, the engine's `devices.ts`, `elemod.ts`, `link.ts`, `model.ts` and `version.ts`, the new `dsp.ts`, `kit/catalog.ts` and `tools/kit.ts`. The kit's worker, client, `prepare`, build steps, build log and protocol (1) are unchanged, so `digi-build.ts` is too. The engine gained the Octatrack's DSP linking, its sized RAM reserve and the Digitone's `bulk` area, which no module of the library uses. `planBuild` now takes the newest core of the oldest major line a selection allows; with this catalog's cores that is the core it took before, for every OS. The lock, the elekloader licence entry and both notices name `3acac10`. The kit's worker bundle grows from 84.1 kB to 92.0 kB.
 - **Builds:** every selection of the library, each module alone and every pair, on Digitakt 1.53 and 1.54 and Digitone 1.43 and 1.44 (116), planned and built by the 0.4.0 kit and by the 0.5.0 kit on this catalog: for all 116 the same core and mods, and the same file or the same refusal, byte for byte.
 - **Browser:** Digitakt 1.53, digihealth + NEIGHBOR + DIGISLICER built `5031993c…eebe6b`, the identity recorded for 0.4.0, and the file identity names elekloader `3acac10`. Adding SOPHIE is still refused for its conflicts with NEIGHBOR and DIGISLICER.
-- **Checks (Node 24, Windows 11):** `elekloader:check`, `licenses:check`, `modules:check`, `machines:check`, `lint`, `typecheck` and the production build pass. Vitest: 1,490 pass, and the same 7 fail as on main `335f38d` on this PC (the forum, module and site page generators, the module-source fingerprint, publication and scaffold tests). `sdk:check` fails on main too: `test_requested_imports` for `sdk/octabam/modules/analog-bassdrum/README.md`, which #367 changed without its import record. Not run: no firmware, DSP or hardware test. Stock files and builds stayed local and temporary.
+- **Checks (Node 24, Windows 11):** `elekloader:check`, `licenses:check`, `modules:check`, `machines:check`, `lint`, `typecheck` and the production build pass. Vitest: 1,490 pass, and the same 7 fail as on main `335f38d` on this PC (the forum, module and site page generators, the module-source fingerprint, publication and scaffold tests). `sdk:check` fails on main too: `test_requested_imports` for `sdk/octatrack/modules/analog-bassdrum/README.md`, which #367 changed without its import record. Not run: no firmware, DSP or hardware test. Stock files and builds stayed local and temporary.
 - **The catalog stays at `a1be3ce`.** elekloader's 0.5.0 catalog brings DIGISLICER 2.2 and core-dn1 2.3: taking it changes 20 Digitakt selections (DIGISLICER) and the three buildable Digitone 1.43 ones (the Mod Menu becomes a grid), and DIGISLICER's module (its imported 2.1 source, captures and memory) has to be updated first. That is a change of its own. It must not land before this kit: the 0.4.0 kit's core rule would take core 3.0, which that catalog lists, for every Digitakt build.
 
 ## Analog BD 0.1.4 — 9 October 2026
@@ -266,7 +266,7 @@ captures were opened and reviewed. The required Node 24 check passes 1,402
 app tests in 200 files and 86 SDK tests, catalogue/licences, lint, types and the
 production bundle. Firmware and reference audio remain private.
 See [the exact-source approval](../sdk/approvals/analog-bassdrum-build-approval.json) and
-[the testing record](../sdk/octabam/modules/analog-bassdrum/TESTING.md).
+[the testing record](../sdk/octatrack/modules/analog-bassdrum/TESTING.md).
 
 ## Digitakt II browser-builder preview — 10 October 2026
 
@@ -403,7 +403,7 @@ combined-ISR checks, immutable stock and full packaging round trips. Public
 composition matched each case; the public worker inspected the original and
 produced complete packaged firmware for all six standalone layouts. Altered
 stock was refused. Only hashes/linked-section data are committed in
-[sanitized layout evidence](../sdk/octabam/modules/usb-audio-out-tracks-main-cue/evidence/layouts.json).
+[sanitized layout evidence](../sdk/octatrack/modules/usb-audio-out-tracks-main-cue/evidence/layouts.json).
 
 Configurations without USB settings retain the classic source path. Its
 current native comparison covers 110 selections: 50 builds matching outside
@@ -418,7 +418,7 @@ outputs from USB source pairs, explains estimated CPU tiers and requires an
 explicit setup before adding USB Audio. Source integrity, backup/share
 persistence, configure-first navigation, routing feedback and compact
 responsive layout were checked. See the module's
-[testing record](../sdk/octabam/modules/usb-audio-out-tracks-main-cue/TESTING.md)
+[testing record](../sdk/octatrack/modules/usb-audio-out-tracks-main-cue/TESTING.md)
 for scope and the preserved historical evidence.
 
 The required full check passed 1,169 tests in 177 files, 49 SDK tests,
@@ -456,7 +456,7 @@ relabelled as passing or refreshed as part of this USB release.
 
 ## Sidechain Compressor on the shared builder — 5 October 2026
 
-Sidechain Compressor 0.1.1-experimental takes stock COMPRESSOR's row on both effect menus, keeps its dispatch and carries its code in three guarded hooks per core. It is built by the same composer as every other module. The owner waived fresh hardware evidence only; software, composition and documentation gates are unchanged. [Its testing report](../sdk/octabam/modules/sidechain-compressor/TESTING.md) and [evidence record](../sdk/octabam/modules/sidechain-compressor/evidence/common-builder.json) carry the details.
+Sidechain Compressor 0.1.1-experimental takes stock COMPRESSOR's row on both effect menus, keeps its dispatch and carries its code in three guarded hooks per core. It is built by the same composer as every other module. The owner waived fresh hardware evidence only; software, composition and documentation gates are unchanged. [Its testing report](../sdk/octatrack/modules/sidechain-compressor/TESTING.md) and [evidence record](../sdk/octatrack/modules/sidechain-compressor/evidence/common-builder.json) carry the details.
 
 **Composition against native octabam.** Native octabam (the pinned SDK) and the browser composer built every selection containing the module: the eight original modules (512 selections), the nine visible modules other than Analog BD (1,024) and Analog BD alone, beside each other module and beside all of them (22), each with and without the stock FX2 effects. Native built 1,014 and refused 544. The composer refused all 544 for the same class of reason, and for all 1,014 its module-owned writes (chooser, descriptors, ROM units, DSP payloads) equal native's image byte for byte outside the platform writes, 124 of them identical outright. The platform writes (arena sizes, the boot call and Tape Echo/Euclid detours) differ because the browser always links the core logger, which native cannot, so they are compared with their spans reset to the original bytes; none overlaps a byte a module owns. `node scripts/verify-sidechain-native.mjs` repeats this against the owner's own 1.40C file, and the committed fingerprints hold hashes only.
 
@@ -539,7 +539,7 @@ Guest comment posting and the ownership-only Remove control were exercised in th
 
 ## Trimmed SDK composition — 1 October 2026
 
-The public SDK registry contains exactly the seven frontend modules. Two stock-loader declarations are isolated under `sdk/octabam/platform/`, with their controller dependencies outside the catalog. The stock null routine is absent from the source tree: the assembler reserves its nine-word tail and fills it from locally fingerprinted original firmware, with the loop end relocated. Stock detour/DSP-hook expectations likewise use guarded local reads.
+The public SDK registry contains exactly the seven frontend modules. Two stock-loader declarations are isolated under `sdk/octatrack/platform/`, with their controller dependencies outside the catalog. The stock null routine is absent from the source tree: the assembler reserves its nine-word tail and fills it from locally fingerprinted original firmware, with the loop end relocated. Stock detour/DSP-hook expectations likewise use guarded local reads.
 
 In a disposable SDK copy using the same patched assembler/linker, Mini Verb + Tape Echo + Euclid + Repitch with stock FX2 produced 1,245,104 bytes, SHA-256 `1dbef0e5646ae3814224b88ca6ebda7fb911840a8ca2aa2af810ed5ef5e0cdac`. All seven modules with the compact FX2 chooser produced 1,250,126 bytes, SHA-256 `5162680d8bc342deb623cef00307f2a343f539a90f0bfcef59b59ceb4c60bb83`. Both complete native-image identities equal the unchanged upstream-source oracle. All seven with stock FX2 rejected with the same `wide dial hook (116 B) does not fit` error. Raw composed image sizes differ from the compressed downloadable upgrade sizes recorded above.
 
@@ -815,7 +815,7 @@ authored package artifacts; only source-commit provenance differs.
 
 ## TapeHead 0.1.2 release integration — 5 October 2026
 
-TapeHead 0.1.2-experimental, the input-level update merged as a draft in PR #53, moves into `sdk/octabam/modules/tapehead/`. Only `tapehead.asm` changes at runtime (`JSFX(4x)/4`, 422 words, 295 cycles/sample); the manifest, descriptor, ID and chooser rows are unchanged. The source-only compiler rebuilt the TapeHead DSP package (`c54070fc…`, matching native fresh assembly at four origins); every other package recompiled byte for byte or was carried over unchanged with new version pins. With the owner's local 1.40C fingerprint, the browser composer's TapeHead selection matched the native `tapehead-spring` build's complete DSP payloads on both cores word for word, and the 16 native TapeHead profiles buildable without the m68k-elf toolchain built or refused as with 0.1.1. The committed full-image proof files remain the 0.1.1, pre-logger record; see `sdk/octabam/modules/tapehead/evidence/parity.md`. Hardware: the author's MKII, about three minutes on seven tracks with parameter locks and scene changes, reported working; not a stress run.
+TapeHead 0.1.2-experimental, the input-level update merged as a draft in PR #53, moves into `sdk/octatrack/modules/tapehead/`. Only `tapehead.asm` changes at runtime (`JSFX(4x)/4`, 422 words, 295 cycles/sample); the manifest, descriptor, ID and chooser rows are unchanged. The source-only compiler rebuilt the TapeHead DSP package (`c54070fc…`, matching native fresh assembly at four origins); every other package recompiled byte for byte or was carried over unchanged with new version pins. With the owner's local 1.40C fingerprint, the browser composer's TapeHead selection matched the native `tapehead-spring` build's complete DSP payloads on both cores word for word, and the 16 native TapeHead profiles buildable without the m68k-elf toolchain built or refused as with 0.1.1. The committed full-image proof files remain the 0.1.1, pre-logger record; see `sdk/octatrack/modules/tapehead/evidence/parity.md`. Hardware: the author's MKII, about three minutes on seven tracks with parameter locks and scene changes, reported working; not a stress run.
 
 ## TapeHead release integration — 2 October 2026
 
@@ -1199,7 +1199,7 @@ On Node 24, `npm run check` passed: 716 Vitest tests, licence, machine, module a
 
 ## FM Synth experimental release — 6 October 2026
 
-FM Synth 0.1.1-experimental is now prepared under sdk/octabam/modules/synth for the ordinary source compiler and common firmware worker, with a dedicated FM SYNTH chooser entry. The owner explicitly approved missing current hardware evidence, chip worst-case timing and complete stack/memory bounds for this exact release; hardware remains untested, and both unknown measurements remain null. sdk/synth-build-approval.json and the source-native SHA-256 bind that exception. No frozen baseline or earlier exception is expanded.
+FM Synth 0.1.1-experimental is now prepared under sdk/octatrack/modules/synth for the ordinary source compiler and common firmware worker, with a dedicated FM SYNTH chooser entry. The owner explicitly approved missing current hardware evidence, chip worst-case timing and complete stack/memory bounds for this exact release; hardware remains untested, and both unknown measurements remain null. sdk/synth-build-approval.json and the source-native SHA-256 bind that exception. No frozen baseline or earlier exception is expanded.
 
 The native/browser coverage set passes all 94 cases: 37 builds matching outside existing platform/logger writes, 57 matching refusals and zero mismatches. Native declarations record 512 clean selections containing FM and refuse 1,536 overlapping sets. The common worker’s MAIN image c1fbc0b2eaf284e72692b7048d1dfd3693f3e3e90c71229159a619d585b52c95 and update 831e7cd878398ee8d1e268e9fc2bcfd902f48e785965e8e510bff58abc1405a6 pass full container round-trip, stock boot/seed preservation, conflict refusal and changed-base/session invalidation. That MAIN passes sample-free Octemu playback (169-frame carrier period, about 261 Hz) and double-STOP silence. Native panel/storage checks and seven real LCD captures retain the separately reproduced byte-identical standalone native image. Full condition and source records are in the module’s TESTING.md and evidence/software.json.
 
@@ -1393,7 +1393,7 @@ track assignments and passes a separate two-track Part/control isolation
 readback. Native moving-control checks pass all six cases/eighteen windows;
 a guarded eight-instance replay passes for 31 seconds. Conservative modeled
 cycles, executed instruction counts and unmeasured hardware deadlines are
-reported separately. See [Air Chorus testing](../sdk/octabam/modules/airwindows-chorus/TESTING.md).
+reported separately. See [Air Chorus testing](../sdk/octatrack/modules/airwindows-chorus/TESTING.md).
 
 The owner’s successful 50-minute MKII report covers the earlier candidate,
 several instances and full knob sweeps. Fresh physical testing of bounded
@@ -1418,7 +1418,7 @@ sequencer after one step on an Octatrack MKII. It used static stock DSP and gave
 three reverbs, LO-FI and DJ EQ. Because DJ EQ was given up, XTABLE had moved Sidechain's
 48-word table into the stock curve bank at X:0x4840. The identical image with the table
 left in P memory runs on the same unit. Each image was flashed once. The cause is
-open; `sdk/octabam/docs/remixer/FAILURE_MODES.md` records what was ruled out.
+open; `sdk/octatrack/docs/remixer/FAILURE_MODES.md` records what was ruled out.
 
 `build_bus.py` now keeps a `stock_dsp` module's table in P memory. Such a module is
 reached only through hooks, and Sidechain Compressor is the only one with a table. The
@@ -1445,9 +1445,9 @@ The 110-profile VECTOR matrix has 46 matching builds and 64 matching refusals. A
 
 ## POLY8 0.2.5 approved candidate — 8 October 2026
 
-POLY8 0.2.5-experimental uses the standard loader-free Modwerk builder, eight shared voices, one machine per Part, fixed 1/8 per-voice headroom and LOOP OFF on new assignments. The native/browser comparison records 114 selections (30 matching builds, 84 matching refusals, zero mismatches). The supported declaration matrix adds 8,192 clean combinations. The owner checked the standard-builder image in Octemu and reported “it worked”; the exact image and test limitations are in [the release evidence](../sdk/octabam/modules/poly8/evidence/release.md).
+POLY8 0.2.5-experimental uses the standard loader-free Modwerk builder, eight shared voices, one machine per Part, fixed 1/8 per-voice headroom and LOOP OFF on new assignments. The native/browser comparison records 114 selections (30 matching builds, 84 matching refusals, zero mismatches). The supported declaration matrix adds 8,192 clean combinations. The owner checked the standard-builder image in Octemu and reported “it worked”; the exact image and test limitations are in [the release evidence](../sdk/octatrack/modules/poly8/evidence/release.md).
 
-The owner approved the exact experimental version with current physical hardware, chip worst-case cycles and complete memory-bound qualification waived. The historical approval retained in [the owner release record](../sdk/octabam/modules/poly8/evidence/owner-release-t10.md#historical-025-approval) binds that candidate’s native-source hash; unknown measurements remain null. Both original stock DSP uploads are unchanged. T06 results and earlier MKII failures retain their original image identities; no emulator observation is presented as a hardware or power-cycle result.
+The owner approved the exact experimental version with current physical hardware, chip worst-case cycles and complete memory-bound qualification waived. The historical approval retained in [the owner release record](../sdk/octatrack/modules/poly8/evidence/owner-release-t10.md#historical-025-approval) binds that candidate’s native-source hash; unknown measurements remain null. Both original stock DSP uploads are unchanged. T06 results and earlier MKII failures retain their original image identities; no emulator observation is presented as a hardware or power-cycle result.
 
 
 ## POLY8 0.2.6 release qualification — 9 October 2026
@@ -1458,7 +1458,7 @@ The fresh 240-profile native/browser matrix has 186 matching builds, 54 matching
 
 Production catalog compositions reproduce the exact tested solo T10 MAIN `0271c801ad8b77cd5890d112f72e4a14438520138dc3b587624e703f1950248e` and full eight-module MAIN `280361c83057c82a092a2d051e2468f2672e95cb1b3f90d611980a160076bc4e`. Seven current-main emulator replays pass: solo/full selection flow, LOOP/cancellation, solo/full dirty-memory retained-SRAM boot without CF, chord recording/playback/STOP/128 rapid keys, and four-machine audio/modal/128 rapid keys. Stock FLEX/STATIC controls and the earlier T09 selection-flow negative control retain their original identities. Compiled gates check 121 local PC-relative addresses, loaded startup state and all 256 mixed AB/FM/VECTOR signatures under ASAN/UBSAN. Both original stock DSP uploads remain unchanged; the dynamic DSP loader is disabled.
 
-The owner reports exact T10 “works like a charm” on MKII and approves the exact 0.2.6 source exception. Separately reported Part/project/reboot and hardware load cases, chip worst-case timing and complete memory bounds remain unverified. See [the actual owner report and exception](../sdk/octabam/modules/poly8/evidence/owner-release-t10.md) and [the sanitized exact-image software evidence](../sdk/octabam/modules/poly8/evidence/selection-flow-t10.md). The earlier 0.2.5 candidate is historical and was not publicly listed; publication and saved live-worker output are verified after the owner merge.
+The owner reports exact T10 “works like a charm” on MKII and approves the exact 0.2.6 source exception. Separately reported Part/project/reboot and hardware load cases, chip worst-case timing and complete memory bounds remain unverified. See [the actual owner report and exception](../sdk/octatrack/modules/poly8/evidence/owner-release-t10.md) and [the sanitized exact-image software evidence](../sdk/octatrack/modules/poly8/evidence/selection-flow-t10.md). The earlier 0.2.5 candidate is historical and was not publicly listed; publication and saved live-worker output are verified after the owner merge.
 
 The complete release check on main `6545261` passes 1,564 application tests in 214 files and 87 SDK checks, plus lint, TypeScript, module/catalog/licence/source checks and the production bundle. The exact owner exception and compiled source remain unchanged after that rebase.
 
@@ -1501,9 +1501,9 @@ instances on T1/T5 with distinct settings, Part/project save and reload, and a
 physical reboot. These are attributed reported passes, not agent-observed
 hardware results. Duration, eight-instance hardware load, full modulation/MIDI/
 USB coverage, recovery and chip timing remain unreported. See
-[the exact-image hardware report](../sdk/octabam/modules/everb/evidence/owner-hardware.md).
+[the exact-image hardware report](../sdk/octatrack/modules/everb/evidence/owner-hardware.md).
 
-[The release bounds](../sdk/octabam/modules/everb/evidence/release-bounds.md)
+[The release bounds](../sdk/octatrack/modules/everb/evidence/release-bounds.md)
 supplement the author's loop-only cost with a conservative full-call assembled
 word model: 11,920 cycles per instance per 16-frame block, 47,680 per core with
 four instances and trigger splits, within the SDK's 49,920 module allowance.
@@ -1700,4 +1700,4 @@ Apply Scene is a ColdFire-only scenes module: one detour at the entry of stock's
 
 - **Placement.** The unit is a DRAM unit (`Linked(cpu="5475", dram=True)`, Play Modes' path). As an image-linked ROM unit it took the image's free run before Preview Vol natively, while the browser builder places Preview Vol's fixed-origin ROM unit first: 10 of 130 selections differed. As a DRAM unit `npm run module:verify -- apply-scene` records 58 matching images, 72 matching refusals and 0 mismatches. `module:verify -- --all --check` on this branch shows no mismatch in any selection with Apply Scene; the other modules' recorded mismatches occur only in selections without it (not compared against an untouched main checkout).
 - **Packages.** `build-module-packages.py` lists it as a requested ColdFire module. Its USB package (`--octabam`, ABI 7, one hashed site, no relocations) is byte-identical whether the card build links the unit in the image or in DRAM; it shares no 12-byte run with the stock OS and no 16-byte run (`check_stock_free.py`), and the adapted ot_emu's `sites` scenario installed and removed it on the beta base.
-- **Gate and hardware.** `verify.py` passes 179 checks on the native image of the final source (the applied bytes equal stock's morph model, mutes, key orders, a worst case with every scene byte locked, Part and project save and reload, an emulated power cycle). The contributor ran the USB package of the previous source revision, with the same code, on an MKII over the beta base: all three modes, NOTHING TO APPLY, Keep, Undo, removal and a power cycle ([TESTING.md](../sdk/octabam/modules/apply-scene/TESTING.md)). `evidence/performance.json` leaves the MIDI-flood load and stress rows empty: the module has no frame-interrupt or MIDI work.
+- **Gate and hardware.** `verify.py` passes 179 checks on the native image of the final source (the applied bytes equal stock's morph model, mutes, key orders, a worst case with every scene byte locked, Part and project save and reload, an emulated power cycle). The contributor ran the USB package of the previous source revision, with the same code, on an MKII over the beta base: all three modes, NOTHING TO APPLY, Keep, Undo, removal and a power cycle ([TESTING.md](../sdk/octatrack/modules/apply-scene/TESTING.md)). `evidence/performance.json` leaves the MIDI-flood load and stress rows empty: the module has no frame-interrupt or MIDI work.
