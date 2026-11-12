@@ -1,0 +1,1 @@
+FM Synth is paused in the library for now. On an Octatrack it made the instrument sluggish in a busy project while installed, even on no track; the same set without it ran normally. A set that still names it asks you to remove it. It comes back once that is fixed.

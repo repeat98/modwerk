@@ -19,8 +19,8 @@ describe('paging through catalog results', () => {
   })
 
   it('continues between machine groups and uses the canonical Octatrack slug', () => {
-    const mixed = { ...browse, route: 'all', ids: ['synth', 'digitakt-digihealth', 'digitone-digihealth'] }
-    expect(catalogNeighbors(mixed, 'digitakt-digihealth')?.previous?.href).toMatch(/module\/fm-synth\/$/)
+    const mixed = { ...browse, route: 'all', ids: ['miniverb', 'digitakt-digihealth', 'digitone-digihealth'] } // FM Synth, the one id with its own slug, is paused (routing.test.ts covers it)
+    expect(catalogNeighbors(mixed, 'digitakt-digihealth')?.previous?.href).toMatch(/module\/miniverb\/$/)
     expect(catalogNeighbors(mixed, 'digitakt-digihealth')?.next?.href).toBe('/digitone/module/digihealth/')
     expect(catalogNeighbors({ ...mixed, ids: [...mixed.ids].reverse() }, 'digitakt-digihealth')?.previous?.href).toBe('/digitone/module/digihealth/')
   })
