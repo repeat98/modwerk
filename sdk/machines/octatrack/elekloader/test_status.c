@@ -284,15 +284,19 @@ int main(void)
     CHECK(open == CLOSED);
     /* An effect pick on a busy unit: a module's effect is refused with the box on its slot ("T4 FX2"), counted; a
      * stock effect and NONE pass, and so does everything under the line. */
-    int modwerk_status_effect_busy(unsigned slot, unsigned id);
+    int modwerk_status_effect_busy(unsigned slot, unsigned id, unsigned before);
     { uint32_t before = mw_cpu_refusals;
-      CHECK(modwerk_status_effect_busy(11, 27) == 1 && open == REFUSED && refused[0] == 5 && refused[1] == 11 && !refused_machine && refused_booked == 870);
+      CHECK(modwerk_status_effect_busy(11, 27, 0) == 1 && open == REFUSED && refused[0] == 5 && refused[1] == 11 && !refused_machine && refused_booked == 870);
       CHECK(mw_cpu_refusals == before + 1 && mw_cpu_refusal_tracks & 1u << 3);
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       CHECK(open == CLOSED);
-      CHECK(!modwerk_status_effect_busy(11, 8) && !modwerk_status_effect_busy(11, 0) && !modwerk_status_effect_busy(16, 27) && open == CLOSED && mw_cpu_refusals == before + 1);
+      CHECK(!modwerk_status_effect_busy(11, 8, 0) && !modwerk_status_effect_busy(11, 0, 0) && !modwerk_status_effect_busy(16, 27, 0) && open == CLOSED && mw_cpu_refusals == before + 1);
+      CHECK(!modwerk_status_effect_busy(11, 27, 29) && open == CLOSED && mw_cpu_refusals == before + 1); /* a swap of module effects passes */
+      CHECK(modwerk_status_effect_busy(11, 27, 8) == 1 && open == REFUSED);                              /* from a stock effect it is one more */
+      for (unsigned i = 0; i < 180u; ++i) memory_tick();
+      ++before;
       cpu_recent[0] = 0;                                                 /* mean 770: under the line */
-      CHECK(modwerk_status_cpu_recent() < mw_cpu_hot && !modwerk_status_effect_busy(11, 27) && open == CLOSED); }
+      CHECK(modwerk_status_cpu_recent() < mw_cpu_hot && !modwerk_status_effect_busy(11, 27, 0) && open == CLOSED); }
     for (unsigned i = 0; i < 8u; ++i) cpu_recent[i] = 0;
     /* Stopped, a pick is judged by what the meter read while the unit last played: kept from eight readings in a row
      * playing, used only while stopped and only when it is more than the meter now; the box is told whose figure it shows. */
@@ -312,20 +316,20 @@ int main(void)
       CHECK(modwerk_status_cpu_load() == 620u);                          /* still playing by the transport: the meter now */
       transport_stopped = 1;
       CHECK(modwerk_status_cpu_recent() == 620u && modwerk_status_cpu_load() == 900u);
-      CHECK(modwerk_status_effect_busy(11, 27) == 1 && open == REFUSED && refused[0] == 5 && refused_booked == 900 && refused_played);
+      CHECK(modwerk_status_effect_busy(11, 27, 0) == 1 && open == REFUSED && refused[0] == 5 && refused_booked == 900 && refused_played);
       CHECK(mw_cpu_refusals == before + 1);
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
-      CHECK(!modwerk_status_effect_busy(11, 8) && !modwerk_status_effect_busy(11, 0) && open == CLOSED); /* stock and NONE pass */
+      CHECK(!modwerk_status_effect_busy(11, 8, 0) && !modwerk_status_effect_busy(11, 0, 0) && open == CLOSED); /* stock and NONE pass */
       modwerk_status_cpu_hot(5, "Amiga", modwerk_status_cpu_load());
       CHECK(open == REFUSED && refused_machine && refused_played);
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       for (unsigned i = 0; i < 8u; ++i) cpu_recent[i] = 870u;            /* busy now: the meter's own figure and words */
       CHECK(modwerk_status_cpu_load() == 900u);
       cpu_played = 700u;                                                 /* a lighter last play: the meter now counts */
-      CHECK(modwerk_status_cpu_load() == 870u && modwerk_status_effect_busy(11, 27) == 1 && !refused_played);
+      CHECK(modwerk_status_cpu_load() == 870u && modwerk_status_effect_busy(11, 27, 0) == 1 && !refused_played);
       for (unsigned i = 0; i < 180u; ++i) memory_tick();
       for (unsigned i = 0; i < 8u; ++i) cpu_recent[i] = 620u;
-      CHECK(!modwerk_status_effect_busy(11, 27) && open == CLOSED);      /* 70 % playing, 62 % now: passes */
+      CHECK(!modwerk_status_effect_busy(11, 27, 0) && open == CLOSED);      /* 70 % playing, 62 % now: passes */
       cpu_played = 0, play_readings = 0;
       for (unsigned i = 0; i < 8u; ++i) cpu_recent[i] = 0; }
     modwerk_load_menu(0); modwerk_status_cpu_refused(2, "Poly8", 800, 266);

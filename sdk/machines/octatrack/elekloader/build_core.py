@@ -1104,8 +1104,8 @@ REFUSAL_EDITS = {
     'selection.c': (
         ('    if(++serial==0) ++serial;\n    token=serial;',
          '    if(slot<2) {\n'
-         '        extern int modwerk_status_effect_busy(unsigned slot,unsigned id); /* status.c: 1, and its CPU FULL box */\n'
-         '        if(modwerk_status_effect_busy(slot*8+request.track,request.target[slot*8+request.track])) { ++dl_selection_refused; return 0; }\n'
+         '        extern int modwerk_status_effect_busy(unsigned slot,unsigned id,unsigned before); /* status.c: 1, and its CPU FULL box */\n'
+         '        if(modwerk_status_effect_busy(slot*8+request.track,request.target[slot*8+request.track],request.before[slot*8+request.track])) { ++dl_selection_refused; return 0; }\n'
          '    }\n'
          '    if(++serial==0) ++serial;\n    token=serial;'),),
     'transfer.c': (
