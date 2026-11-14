@@ -30,8 +30,7 @@ describe('diagnostics from a visitor without an account',()=>{
     expect((await as('/octatrack/diagnostics','POST',{version,data:data()})).status).toBe(403) // an ID alone is no consent
     expect(await(await as('/octatrack/diagnostics/consent','PUT',{enabled:true,version})).json()).toMatchObject({accountId:'guest',enabled:true,version})
     expect((await as('/octatrack/diagnostics','POST',{version,data:{id:'x',event:'made-up'}})).status).toBe(400) // the same strict fields
-    expect(await(await as('/octatrack/diagnostics','POST',{version,data:data()},guest,{'Sec-GPC':'1'})).json()).toEqual({ok:true,stored:false})
-    expect(await(await as('/octatrack/diagnostics','POST',{version,data:data()})).json()).toEqual({ok:true,stored:true})
+    expect(await(await as('/octatrack/diagnostics','POST',{version,data:data()},guest,{'Sec-GPC':'1'})).json()).toEqual({ok:true,stored:true}) // the choice to share outranks the browser's signal
     expect(db.prepare('SELECT guest_id FROM octatrack_guest_diagnostic_events').all()).toEqual([{guest_id:await digest(guest)}]) // never the ID itself
     expect(db.prepare('SELECT count(*) AS n FROM octatrack_diagnostic_events').get()).toEqual({n:0})
     const listed=await(await call('/admin/octatrack/diagnostics','GET',undefined,'',admin)).json()
@@ -294,7 +293,7 @@ describe('private consented Octatrack diagnostics',()=>{
     expect(db.prepare('SELECT count(*) AS n FROM usage_visitors').get()).toEqual({n:0})
     await consent()
     const response=await handleCommunity(new Request('https://api.example.test/api/octatrack/diagnostics',{method:'POST',headers:{Origin:'https://octamod.test',Authorization:'Bearer '+'a'.repeat(64),'Content-Type':'application/json',DNT:'1'},body:JSON.stringify({version,data:data()})}),env)
-    expect(response.status).toBe(200);expect(await response.json()).toEqual({ok:true,stored:false})
-    expect(db.prepare('SELECT count(*) AS n FROM octatrack_diagnostic_events').get()).toEqual({n:0})
+    expect(response.status).toBe(200);expect(await response.json()).toEqual({ok:true,stored:true}) // consented: Do Not Track does not drop it
+    expect(db.prepare('SELECT count(*) AS n FROM octatrack_diagnostic_events').get()).toEqual({n:1})
   })
 })

@@ -132,7 +132,6 @@ async function guestRoutes(request: Request, db: Database, token: string, path: 
   }
   if (request.method !== 'POST') throw new HttpError(405, 'Use POST.')
   if (!(await consent(db,id,now,true)).enabled) throw new HttpError(403, 'Current diagnostics consent is required.')
-  if (request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1') return response({ok:true,stored:false})
   const body = await bodyOf(request)
   if (!object(body) || Object.keys(body).sort().join(',') !== 'data,version' || body.version !== OCTATRACK_DIAGNOSTICS_VERSION) throw new HttpError(400, 'Invalid diagnostics version.')
   const data = validateDiagnostic(body.data)
@@ -183,7 +182,6 @@ export async function octatrackDiagnosticRoutes(request: Request, db: Database, 
   }
   if (request.method !== 'POST') throw new HttpError(405, 'Use GET or POST.')
   if (!(await consent(db,member.id,now)).enabled) throw new HttpError(403, 'Current diagnostics consent is required.')
-  if (request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1') return response({ok:true,stored:false})
   const body = await bodyOf(request)
   if (!object(body) || Object.keys(body).sort().join(',') !== 'data,version' || body.version !== OCTATRACK_DIAGNOSTICS_VERSION) throw new HttpError(400, 'Invalid diagnostics version.')
   const data = validateDiagnostic(body.data)

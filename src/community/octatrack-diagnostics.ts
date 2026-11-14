@@ -3,7 +3,7 @@ import { MODULES } from '../catalog/modules'
 import type { Inventory } from '../config/inventory'
 import type { OctatrackLink, LinkDiagnostic } from '../engine/elekloader/octatrack-link'
 import type { LoadReading } from '../engine/elekloader/upload-wire'
-import { browserRequestsPrivacy, countOctatrackAction } from './usage'
+import { countOctatrackAction } from './usage'
 import { diagnosticClient } from './diagnostic-client'
 import { OCTATRACK_DIAGNOSTICS_VERSION, DIAGNOSTICS_GUEST, DIAGNOSTIC_USB_EVENTS, type PreLinkFailure, DEVICE_LOG_INCIDENTS, DEVICE_LOG_LOADS, type SiteDiagnosticEvent, type DiagnosticConsent, type DiagnosticLive, type OctatrackDiagnostic } from './octatrack-diagnostics-contract'
 import { subscribeSiteDiagnosticEvents, collectBrowserDiagnosticEvents } from './site-diagnostic-events'
@@ -38,7 +38,7 @@ const publish = (value: Partial<DiagnosticPreference>) => { snapshot = {...snaps
 export const diagnosticPreference = () => snapshot
 export const subscribeDiagnosticPreference = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 export async function changeDiagnosticSharing(enabled: boolean) {
-  if (!owner || !accountApi?.current() || !snapshot.ready || snapshot.busy || enabled && browserRequestsPrivacy()) return false
+  if (!owner || !accountApi?.current() || !snapshot.ready || snapshot.busy) return false
   const member = owner, client = accountApi, currentGeneration = generation, revision = ++preferenceRevision
   const current = () => owner === member && generation === currentGeneration && preferenceRevision === revision && client.current()
   if (!enabled) { locallyStopped.add(member); blocked = true; transfer?.abort(); healthRead?.abort(); publish({enabled:false}) }
@@ -80,7 +80,8 @@ export function collectOctatrackDiagnostics(memberId: string, link: OctatrackLin
   owner = memberId; blocked = locallyStopped.has(memberId); expires = 0
   publish({accountId:memberId,available:false,enabled:false,ready:false,busy,error:'',notice:'',hasChoice:false,saved:false,lastSent:null})
   const current = () => !stopped && generation === currentGeneration && owner === memberId && client.current()
-  const allowed = () => current() && snapshot.enabled && !blocked && expires > Date.now() && !browserRequestsPrivacy()
+  // A browser privacy signal (Do Not Track, Global Privacy Control) stops the site asking, never a choice the person made.
+  const allowed = () => current() && snapshot.enabled && !blocked && expires > Date.now()
   let siteCleanup: (() => void) | undefined
   const syncSiteCollection = () => {
     if (!allowed()) { siteCleanup?.(); siteCleanup=undefined; return }

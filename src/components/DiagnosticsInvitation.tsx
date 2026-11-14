@@ -36,7 +36,7 @@ export function useInvitationCounts(placement: DiagnosticInvitationPlacement | u
 export function DiagnosticsInvitation({onClose,preview=false,placement,reason}: {onClose:(shared?:boolean)=>void;preview?:boolean;placement?:DiagnosticInvitationPlacement;reason?:string}) {
   const state = useSyncExternalStore(subscribeDiagnosticPreference,diagnosticPreference,diagnosticPreference)
   const dialog = useRef<HTMLDialogElement>(null), live = useRef(true)
-  const privacy = browserRequestsPrivacy(), guest = state.accountId === DIAGNOSTICS_GUEST
+  const guest = state.accountId === DIAGNOSTICS_GUEST
   const count = useInvitationCounts(preview ? undefined : placement, true)
   useEffect(()=>{
     live.current=true
@@ -62,9 +62,8 @@ export function DiagnosticsInvitation({onClose,preview=false,placement,reason}: 
     <p className="diagnostics-connected">Using your Octatrack over USB? Keep this page open and your Octatrack connected so we can receive a report if something fails.</p>
     <DiagnosticDetails/>
     <p className="diagnostics-choice">Optional. Sharing applies to {guest ? 'this browser' : 'your signed-in sessions'} for 90 days. You can turn it off and delete reports under Diagnostics in Your Octatrack anytime. Builds and syncing work either way.</p>
-    {privacy && <p className="diagnostics-choice" role="status">Your browser requests privacy, so automatic diagnostics stay off here.</p>}
     {!preview && state.error && <p className="file-error" role="alert">{state.error}</p>}
-    <footer className="diagnostics-actions"><button type="button" className="button button-quiet" onClick={notNow}>Not now</button><button type="button" className="button button-primary" disabled={privacy || !preview && (!state.ready || state.busy)} onClick={()=>void share()}>{state.busy && !preview ? 'Saving…' : 'Share diagnostics'}</button></footer>
+    <footer className="diagnostics-actions"><button type="button" className="button button-quiet" onClick={notNow}>Not now</button><button type="button" className="button button-primary" disabled={!preview && (!state.ready || state.busy)} onClick={()=>void share()}>{state.busy && !preview ? 'Saving…' : 'Share diagnostics'}</button></footer>
   </dialog>
 }
 

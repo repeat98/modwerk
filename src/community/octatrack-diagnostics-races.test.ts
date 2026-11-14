@@ -93,19 +93,10 @@ describe('regular-member collector consent and account boundaries', () => {
     finish({ stored: true }); await flush()
     expect(store.diagnosticPreference()).toMatchObject({ enabled: false, lastSent: null })
   })
-  it('never starts or keeps collection when the browser privacy preference is active', async () => {
-    mocked.privacy = true; await collect()
-    expect(events.captureSiteDiagnosticContext()).toBeUndefined()
-    expect(await store.changeDiagnosticSharing(true)).toBe(false)
-    window.dispatchEvent(new ErrorEvent('error', { message: 'PRIVATE' })); emit(); await flush()
-    expect(mocked.fetch).not.toHaveBeenCalled()
-  })
-  it('does not collect a build started while privacy was active even if privacy changes before the next poll', async () => {
-    await collect(); mocked.privacy = true
-    let reject!: (error: Error) => void
-    const original = new Error('PRIVATE'), pending = events.observeSiteDiagnosticOperation(() => new Promise<never>((_, fail) => { reject = fail }), failure)
-    const result = expect(pending).rejects.toBe(original)
-    mocked.privacy = false; reject(original); await result; await flush()
-    expect(mocked.fetch).not.toHaveBeenCalled()
+  it('shares for a person who chose to, although the browser sends a privacy signal', async () => {
+    mocked.privacy = true; enabled = false; await collect()
+    expect(await store.changeDiagnosticSharing(true)).toBe(true)
+    emit(); await flush()
+    expect(mocked.fetch).toHaveBeenCalled()
   })
 })

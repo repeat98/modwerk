@@ -32,12 +32,12 @@ export function OctatrackDiagnosticsSettings({username}: {username?: string | nu
     <DiagnosticDetails/>
     {offer && <>
       <p className="diagnostics-choice">Optional. Sharing applies to {state.accountId === DIAGNOSTICS_GUEST ? 'this browser' : 'your signed-in sessions'} for 90 days. Builds and syncing work either way.</p>
-      <button type="button" className="button button-primary" disabled={privacy || !state.ready || state.busy} onClick={()=>void share()}>{state.busy ? 'Saving…' : 'Share diagnostics'}</button>
+      <button type="button" className="button button-primary" disabled={!state.ready || state.busy} onClick={()=>void share()}>{state.busy ? 'Saving…' : 'Share diagnostics'}</button>
     </>}
     {state.ready && (state.saved || state.error) && <button className="text-button" disabled={state.busy} onClick={()=>{if(state.accountId)rememberInvitationAnswer(state.accountId);void changeDiagnosticSharing(false)}}>Stop sharing and delete</button>}
     {state.notice && <p className="link-hint" role="status">{state.notice}</p>}
     {state.lastSent && <p className="link-hint" role="status">Last diagnostic received: {new Date(state.lastSent).toLocaleTimeString()}</p>}
-    {privacy && <p className="link-hint">Your browser requests privacy, so automatic diagnostics stay off here.</p>}
+    {privacy && offer && <p className="link-hint">Your browser requests privacy, so the site never asks by itself. Sharing starts only when you choose it here.</p>}
     {state.error && <p className="file-error" role="alert">{state.error}</p>}
   </section>
 }
