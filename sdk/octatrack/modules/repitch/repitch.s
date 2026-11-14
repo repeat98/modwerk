@@ -212,6 +212,24 @@ repitch_play_increment:
         move.l  %d0,(%a0)
 9:      moveq   #0,%d0
         rts
+
+| ev_in_use, unsigned f(void), asked from the base's UI tick (a task): nonzero
+| while REPITCH is in force on a track, by rp_source's test, the one rate_gate
+| makes for each frame's increment. While it answers 0 the base leaves
+| repitch_play_increment out of the frame interrupt. Nothing to start afresh
+| on waking: d3 is rate_gate's, set again in every builder, and the increment
+| is recomputed every frame. rp_source keeps d1, d2 and a0.
+        .global repitch_in_use
+repitch_in_use:
+        moveq   #7,%d1
+.iu_track:
+        bsr     rp_source
+        tst.l   %d0
+        bne.s   .iu_out
+        subq.l  #1,%d1
+        bpl.s   .iu_track
+.iu_out:
+        rts
         .endif
 
 | 0x40007d96, in the voice renderer: d1 is the track's TSTR just resolved
