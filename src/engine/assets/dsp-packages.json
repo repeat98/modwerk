@@ -2,12 +2,16 @@
   "schema": 1,
   "revision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
   "license": "/licenses/octabam.txt",
+<<<<<<< HEAD
   "sourceCommit": "3f1b4643b9c5b7344f7bf2ade6a0a5911a901ae0",
+=======
+  "sourceCommit": "d2a2545c04b507ca67a1e03f95f4ab277551ca46",
+>>>>>>> module/repitch-idle-cost
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.6-experimental",
     "euclid": "0.1.4-experimental",
-    "repitch": "0.2.0-experimental",
+    "repitch": "0.2.1-experimental",
     "tapehead": "0.1.2-experimental",
     "airwindows-chorus": "0.1.2-experimental",
     "everb": "0.1.2-experimental",

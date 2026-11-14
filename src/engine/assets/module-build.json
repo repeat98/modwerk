@@ -1,15 +1,21 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
+<<<<<<< HEAD
   "sourceCommit": "3f1b4643b9c5b7344f7bf2ade6a0a5911a901ae0",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
   "sourceTreeSha256": "69376c583a40ccb6f4cc7b81ec8b2c61f1f4dedbb6fed8d50963de0b0b74f64e",
+=======
+  "sourceCommit": "d2a2545c04b507ca67a1e03f95f4ab277551ca46",
+  "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+  "sourceTreeSha256": "5e89c0f41ec1a9b1689d38caa2d2379255e0bf67f931ccbff208d4c24aecc47c",
+>>>>>>> module/repitch-idle-cost
   "compilerSha256": "6e9c24522c3326dece280045b5e4313524a249f1d19dc6b4eaea5768d75554c9",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.6-experimental",
     "euclid": "0.1.4-experimental",
-    "repitch": "0.2.0-experimental",
+    "repitch": "0.2.1-experimental",
     "tapehead": "0.1.2-experimental",
     "airwindows-chorus": "0.1.2-experimental",
     "everb": "0.1.2-experimental",
@@ -43,6 +49,7 @@
   "files": {
     "dsp-packages.json": {
       "bytes": 71427,
+<<<<<<< HEAD
       "sha256": "fd3718bc93f32962abc11f989a32b7a0f50443e037ba69af47c09b608c0ff194"
     },
     "resident-dsp.json": {
@@ -84,6 +91,49 @@
     "usb-audio-packages.json": {
       "bytes": 737791,
       "sha256": "de76f7cfca6fb7edb10cfade8fd99bab2a0f8651d86386998c9e5fcd47209242"
+=======
+      "sha256": "76a6a00c34ec69e03d46e97e5c666fb47ab2b44dc66866e7c46b268d9eada0c7"
+    },
+    "resident-dsp.json": {
+      "bytes": 8395,
+      "sha256": "cfb1bded967759503544f36393c00e48ea4d0a09a2d01941d6f69b7ec0c80715"
+    },
+    "coldfire-packages.json": {
+      "bytes": 363634,
+      "sha256": "ae1cfb1ebfca949af6bf9ccbb594c66f45ee150f257d11242f24945de11ee8ad"
+    },
+    "rom-packages.json": {
+      "bytes": 29914,
+      "sha256": "a653707da04913b9769dabc97603c753c805a41027140a388f4b882928298db0"
+    },
+    "bootstrap-package.json": {
+      "bytes": 4021,
+      "sha256": "b5fc517b4b115d9a5a162073fc38e05220c96d6baa35919b6a33d046e3d2daaf"
+    },
+    "menu-recipes.json": {
+      "bytes": 25416,
+      "sha256": "e562bbc870cfdab95a93bd266039cb8862f4cf5e16383b934bd4edad1d9bfca4"
+    },
+    "descriptor-recipes.json": {
+      "bytes": 64439,
+      "sha256": "106fcc4da6f675089cefccd68278b793fa64c12d4f271dd32f0a438cc66ec152"
+    },
+    "platform-writes.json": {
+      "bytes": 16999,
+      "sha256": "fffab1b2b5dbd8bce326baf062b888c5881b6a1b3b21ca6cad8874d59c81e830"
+    },
+    "requested-packages.json": {
+      "bytes": 1324262,
+      "sha256": "6aaad1226826babe9872b4880c9c2639a07a4d18099b8f10603d3cc3cd1715f4"
+    },
+    "utility-packages.json": {
+      "bytes": 13149,
+      "sha256": "df52e81a556cf45b2359d42b44d00e0ddab4395645329f68661d3d5772e3e534"
+    },
+    "usb-audio-packages.json": {
+      "bytes": 737791,
+      "sha256": "4e80d3b010f42fce79d654a1a63f46caba953cddb4d3cba62888228ed4046f29"
+>>>>>>> module/repitch-idle-cost
     }
   },
   "approval": null,

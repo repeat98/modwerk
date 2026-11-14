@@ -246,12 +246,16 @@
       "sha256": "d4b22d2975297e76f90654f25ca6eee4d28a288f727f4b3482fe73616b051378"
     }
   ],
+<<<<<<< HEAD
   "sourceCommit": "3f1b4643b9c5b7344f7bf2ade6a0a5911a901ae0",
+=======
+  "sourceCommit": "d2a2545c04b507ca67a1e03f95f4ab277551ca46",
+>>>>>>> module/repitch-idle-cost
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.6-experimental",
     "euclid": "0.1.4-experimental",
-    "repitch": "0.2.0-experimental",
+    "repitch": "0.2.1-experimental",
     "tapehead": "0.1.2-experimental",
     "airwindows-chorus": "0.1.2-experimental",
     "everb": "0.1.2-experimental",
