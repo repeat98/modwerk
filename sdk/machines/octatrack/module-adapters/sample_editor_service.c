@@ -44,6 +44,8 @@ static int binding(const struct mw_sample_editor *e)
 {
     return e && e->initialized && e->backend && !e->poisoned;
 }
+static void peak_clear(struct mw_sample_editor *e)
+{e->peak.armed=e->peak.ready=0;}
 static void owner_copy(struct runtime_owner *to,const struct runtime_owner *from)
 {
     to->generation=from->generation;to->module=from->module;
@@ -95,7 +97,7 @@ int mw_sample_editor_init(struct mw_sample_editor *e,const struct mw_sample_back
 void mw_sample_editor_changed_locked(struct mw_sample_editor *e)
 {
     if(!e || !e->initialized)return;
-    e->state=MW_SAMPLE_CLOSED;
+    e->state=MW_SAMPLE_CLOSED;peak_clear(e);
     e->completion=MODWERK_SAMPLE_STALE;
     if(e->revision==UINT32_MAX)e->poisoned=1;
     else ++e->revision;
@@ -103,7 +105,7 @@ void mw_sample_editor_changed_locked(struct mw_sample_editor *e)
 void mw_sample_editor_retire_locked(struct mw_sample_editor *e,const struct runtime_owner *owner)
 {
     if(binding(e) && owner && e->state!=MW_SAMPLE_CLOSED &&
-       owner_equal(&e->owner,owner)){e->state=MW_SAMPLE_CLOSED;e->completion=MODWERK_SAMPLE_STALE;}
+       owner_equal(&e->owner,owner)){e->state=MW_SAMPLE_CLOSED;peak_clear(e);e->completion=MODWERK_SAMPLE_STALE;}
 }
 static unsigned current(struct mw_sample_editor *e,uint32_t token)
 {
@@ -125,7 +127,7 @@ unsigned mw_sample_editor_begin(struct mw_sample_editor *e,const struct runtime_
     uint32_t saved=b->lock(b->context);
     /* Beginning another action retires every older token, even if admission
      * then refuses. No observed/retired activation can revive on USB Undo. */
-    e->state=MW_SAMPLE_CLOSED;
+    e->state=MW_SAMPLE_CLOSED;peak_clear(e);
     unsigned why=MODWERK_SAMPLE_BUSY;
     if(e->poisoned || e->serial==UINT32_MAX){e->poisoned=1;why=MODWERK_SAMPLE_UNSUPPORTED;}
     else if(!b->owner(b->context,owner))why=MODWERK_SAMPLE_STALE;
@@ -147,7 +149,7 @@ unsigned mw_sample_editor_copy(struct mw_sample_editor *e,uint32_t token,struct 
     const struct mw_sample_backend *b=e->backend;uint32_t saved=b->lock(b->context);
     unsigned why=current(e,token);
     if(why==MODWERK_SAMPLE_OK)view_copy(out,&e->before.view);
-    else if(token==e->serial && why!=MODWERK_SAMPLE_BUSY)e->state=MW_SAMPLE_CLOSED;
+    else if(token==e->serial && why!=MODWERK_SAMPLE_BUSY){e->state=MW_SAMPLE_CLOSED;peak_clear(e);}
     b->unlock(b->context,saved);return why;
 }
 static unsigned prepare(struct mw_sample_editor *e,const struct modwerk_sample_grid *g,unsigned replacing)
@@ -202,8 +204,8 @@ static unsigned confirm(struct mw_sample_editor *e,uint32_t token,const struct m
            mw_snap_init(&e->snap,g->starts,g->count,e->before.view.trim_end,e->before.view.frames,
                         e->before.channels,e->before.controls[0]&1u)!=MW_SNAP_WORKING)
             why=MODWERK_SAMPLE_INVALID;
-        if(why==MODWERK_SAMPLE_OK){e->options=options;e->replacing=replacing;e->state=MW_SAMPLE_PROMPT;why=MODWERK_SAMPLE_CONFIRMING;}
-    } else if(token==e->serial && why!=MODWERK_SAMPLE_BUSY)e->state=MW_SAMPLE_CLOSED;
+        if(why==MODWERK_SAMPLE_OK){e->options=options;e->replacing=replacing;peak_clear(e);e->state=MW_SAMPLE_PROMPT;why=MODWERK_SAMPLE_CONFIRMING;}
+    } else if(token==e->serial && why!=MODWERK_SAMPLE_BUSY){e->state=MW_SAMPLE_CLOSED;peak_clear(e);}
     b->unlock(b->context,saved);return why;
 }
 unsigned mw_sample_editor_confirm(struct mw_sample_editor *e,uint32_t token,const struct modwerk_sample_grid *g)
@@ -249,7 +251,7 @@ void mw_sample_editor_cancel(struct mw_sample_editor *e,uint32_t token)
 {
     if(!binding(e))return;
     const struct mw_sample_backend *b=e->backend;uint32_t saved=b->lock(b->context);
-    if(token && token==e->serial && e->state!=MW_SAMPLE_CLOSED){e->state=MW_SAMPLE_CLOSED;e->completion=MODWERK_SAMPLE_NO_CHANGE;}
+    if(token && token==e->serial && e->state!=MW_SAMPLE_CLOSED){e->state=MW_SAMPLE_CLOSED;peak_clear(e);e->completion=MODWERK_SAMPLE_NO_CHANGE;}
     b->unlock(b->context,saved);
 }
 static int read_pair(void *context,uint32_t position,int32_t *left,int32_t *right)
@@ -280,8 +282,75 @@ unsigned mw_sample_editor_analyze_step(struct mw_sample_editor *e)
             }
         }
         if(why!=MODWERK_SAMPLE_BUSY && why!=MODWERK_SAMPLE_ANALYZING) {
-            e->state=MW_SAMPLE_CLOSED;e->completion=why;
+            e->state=MW_SAMPLE_CLOSED;peak_clear(e);e->completion=why;
         }
     }
+    b->unlock(b->context,saved);return why;
+}
+static int32_t absolute_peak(int32_t value)
+{
+    if(value>=0)return value;
+    return value==INT32_MIN?INT32_MAX:(int32_t)-value;
+}
+static int32_t louder(uint32_t channel,int32_t left,int32_t right)
+{
+    int32_t l=absolute_peak(left),r=absolute_peak(right);
+    if(channel==1u)return l;
+    if(channel==2u)return r;
+    return l>r?l:r;
+}
+static int peak_same(const struct mw_sample_editor *e,uint32_t token,uint32_t frame,uint32_t count,uint32_t channel)
+{
+    const struct mw_sample_peak *p=&e->peak;
+    return p->token==token && p->frame==frame && p->count==count && p->channel==channel;
+}
+unsigned mw_sample_editor_read(struct mw_sample_editor *e,uint32_t token,uint32_t frame,
+    uint32_t count,uint32_t channel,int32_t *peaks,uint32_t cap,uint32_t *got)
+{
+    if(!binding(e) || !peaks || !got || channel>2u || !count ||
+       count>MODWERK_SAMPLE_READ_FRAMES || count>cap)return MODWERK_SAMPLE_INVALID;
+    const struct mw_sample_backend *b=e->backend;uint32_t saved=b->lock(b->context);
+    unsigned why=current(e,token);
+    if(why==MODWERK_SAMPLE_OK && e->state!=MW_SAMPLE_OPEN)why=MODWERK_SAMPLE_BUSY;
+    if(why==MODWERK_SAMPLE_OK && !b->read_pair)why=MODWERK_SAMPLE_UNSUPPORTED;
+    if(why==MODWERK_SAMPLE_OK) {
+        const struct modwerk_sample_view *v=&e->before.view;
+        if(frame<v->trim_start || frame>=v->trim_end || count>v->trim_end-frame)why=MODWERK_SAMPLE_INVALID;
+        else if(e->peak.ready && peak_same(e,token,frame,count,channel)) {
+            for(uint32_t i=0;i<e->peak.got;++i)peaks[i]=e->peak.values[i];
+            *got=e->peak.got;why=e->peak.status;e->peak.ready=0;
+        } else if(e->peak.armed && peak_same(e,token,frame,count,channel))why=MODWERK_SAMPLE_BUSY;
+        else {
+            e->peak.token=token;e->peak.frame=frame;e->peak.count=count;e->peak.channel=channel;
+            e->peak.ready=0;e->peak.armed=1;why=MODWERK_SAMPLE_BUSY;
+        }
+    } else if(token==e->serial && why!=MODWERK_SAMPLE_BUSY){e->state=MW_SAMPLE_CLOSED;peak_clear(e);}
+    b->unlock(b->context,saved);return why;
+}
+unsigned mw_sample_editor_peak_step(struct mw_sample_editor *e)
+{
+    if(!binding(e))return MODWERK_SAMPLE_UNSUPPORTED;
+    const struct mw_sample_backend *b=e->backend;uint32_t saved=b->lock(b->context);
+    unsigned why=MODWERK_SAMPLE_STALE;
+    if(e->peak.armed && e->state==MW_SAMPLE_OPEN && b->read_pair) {
+        why=current(e,e->peak.token);
+        if(why==MODWERK_SAMPLE_OK) {
+            const struct modwerk_sample_view *v=&e->before.view;
+            uint32_t wrote=0,frame=e->peak.frame,count=e->peak.count,channel=e->peak.channel;
+            while(wrote<count) {
+                uint32_t pos=frame+wrote;int32_t left[2],right[2];
+                if(pos+1u>=v->frames || !read_pair(e,pos,left,right))break;
+                e->peak.values[wrote++]=louder(channel,left[0],right[0]);
+                if(wrote<count)e->peak.values[wrote++]=louder(channel,left[1],right[1]);
+            }
+            why=current(e,e->peak.token); /* a recorder can preempt the pair reads */
+            if(why==MODWERK_SAMPLE_OK) {
+                e->peak.got=wrote;
+                e->peak.status=wrote?MODWERK_SAMPLE_OK:MODWERK_SAMPLE_READ_FAILED;
+                e->peak.ready=1;e->peak.armed=0;why=e->peak.status;
+            }
+        }
+        if(why!=MODWERK_SAMPLE_OK && why!=MODWERK_SAMPLE_BUSY && why!=MODWERK_SAMPLE_READ_FAILED)peak_clear(e);
+    } else if(e->peak.armed){peak_clear(e);why=MODWERK_SAMPLE_STALE;}
     b->unlock(b->context,saved);return why;
 }

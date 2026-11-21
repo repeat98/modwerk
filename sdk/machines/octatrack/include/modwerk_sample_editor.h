@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MIT
  * Proposed shared Octatrack sample-editor interface. Not released capability.
  * The base owns source access, confirmation and publication; packages own their
- * algorithms and controls. No PCM or instrument pointer crosses this API.
+ * algorithms and controls. No sample pointer crosses this API. A later tail
+ * can copy absolute peaks.
  */
 #ifndef MODWERK_SAMPLE_EDITOR_H
 #define MODWERK_SAMPLE_EDITOR_H
@@ -17,7 +18,8 @@ enum modwerk_sample_reply {
     MODWERK_SAMPLE_UNSUPPORTED, MODWERK_SAMPLE_INVALID,
     MODWERK_SAMPLE_PRESERVATION, MODWERK_SAMPLE_CONFIRMING,
     MODWERK_SAMPLE_APPLIED, MODWERK_SAMPLE_NO_CHANGE, MODWERK_SAMPLE_FAULT,
-    MODWERK_SAMPLE_ANALYZING, MODWERK_SAMPLE_ANALYSIS_FAILED, MODWERK_SAMPLE_ANALYSIS_LIMIT
+    MODWERK_SAMPLE_ANALYZING, MODWERK_SAMPLE_ANALYSIS_FAILED, MODWERK_SAMPLE_ANALYSIS_LIMIT,
+    MODWERK_SAMPLE_READ_FAILED
 };
 struct modwerk_slice_record { uint32_t start, end, loop; };
 struct modwerk_sample_view {
@@ -63,6 +65,22 @@ struct modwerk_sample_editor_options_api {
      * No additional alignment question, implicit save or user Undo is added. */
     unsigned (*replace_options)(uint32_t token,const struct modwerk_sample_grid *,uint32_t options);
 } __attribute__((aligned(4)));
+/* Optional tail after replace_options. bytes covers read only when the base
+ * copies peaks. An options-sized client still sees replace_options, and an
+ * ABI-1 client still sees only the prefix. read copies absolute peaks for
+ * frames inside the captured trim: channel 0 is the louder of the pair, 1 is
+ * left, 2 is right. count is at most MODWERK_SAMPLE_READ_FRAMES. The first
+ * call arms engine work and returns BUSY; the same request later copies the
+ * result. Static and recorder reads use the engine task, as SNAP does.
+ * No sample pointer is returned. */
+#define MODWERK_SAMPLE_READ_FRAMES 32u
+struct modwerk_sample_editor_read_api {
+    struct modwerk_sample_editor_options_api options;
+    unsigned (*read)(uint32_t token,uint32_t frame,uint32_t count,uint32_t channel,
+                     int32_t *peaks,uint32_t cap,uint32_t *got);
+} __attribute__((aligned(4)));
+typedef char modwerk_sample_read_follows_options[
+    offsetof(struct modwerk_sample_editor_read_api,read)==sizeof(struct modwerk_sample_editor_options_api)?1:-1];
 #define MODWERK_SAMPLE_EDITOR_V1_BYTES sizeof(struct modwerk_sample_editor_api)
 #define MODWERK_SAMPLE_SNAP_ZERO 1u
 #define MODWERK_SAMPLE_EDITOR_HAS_OPTIONS 1
