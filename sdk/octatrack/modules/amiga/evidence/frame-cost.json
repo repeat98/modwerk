@@ -1,0 +1,30 @@
+{
+  "module": "amiga",
+  "version": "0.3.1-experimental",
+  "base": "dce1d30e (0.8 development twin)",
+  "scene": "Dev17 C04 at 126 BPM, trigs on steps 1/5/9/13 of T1-T4, T6, T7 (T2 and T4 play samples; stock alone 79.4 %), picks on empty C02; owner's MKII",
+  "seconds": 8,
+  "measuredAt": "2026-11-22T11:53:49.405Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6"
+  ],
+  "first": 22.1,
+  "each": 3.7,
+  "points": [
+    82.5,
+    103.3,
+    108.3,
+    112
+  ],
+  "adds": [
+    20.8,
+    25.8,
+    29.5
+  ],
+  "notes": [
+    "T7: refused",
+    "package sha256 9cbb74810f20494550534ee3365fe8752481d601f611fd073e8bac13d85d3170"
+  ]
+}
