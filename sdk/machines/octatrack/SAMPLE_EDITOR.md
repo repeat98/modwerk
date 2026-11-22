@@ -193,10 +193,11 @@ the old marker table intact. No module PCM pointer or callback crosses the API.
 when this base provides it. An options-sized client still sees `replace_options`,
 and an ABI-1 client still sees only the prefix. The UI call arms one request of
 at most 32 frames inside the captured trim and returns BUSY. The engine task,
-on the same queue as SNAP, copies absolute peaks into the base. The same request
-later copies them into the module. Channel 0 is the louder of the pair, 1 is
-left and 2 is right. A stale source or a failed read publishes nothing. Not
-tested on a unit.
+on the same queue as SNAP, copies absolute peaks into the base. If the source
+is not ready, that job stops and the next UI call posts it again, as a SNAP
+analysis does. The same request later copies them into the module. Channel 0 is
+the louder of the pair, 1 is left and 2 is right. A stale source or a failed read
+publishes nothing. Not tested on a unit.
 
 From stock SLICE GRID, FUNC+AED selects the first registered action. Further
 FUNC+AED presses advance through actions in registration order; from the last

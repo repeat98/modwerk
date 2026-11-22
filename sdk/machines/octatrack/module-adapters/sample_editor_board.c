@@ -361,7 +361,9 @@ void mw_sample_engine_job(const void *message)
     if(ours) {
         unsigned why=mw_sample_editor.state==MW_SAMPLE_ANALYZE?
             mw_sample_editor_analyze_step(&mw_sample_editor):mw_sample_editor_peak_step(&mw_sample_editor);
-        scan_more=why==MODWERK_SAMPLE_ANALYZING || (why==MODWERK_SAMPLE_BUSY && mw_sample_editor.peak.armed);
+        /* BUSY leaves the peak armed. Reposting here spins no-op jobs while
+         * USB or storage holds the source. The next UI read posts once. */
+        scan_more=why==MODWERK_SAMPLE_ANALYZING;
         scan_running=0;
     }
 }

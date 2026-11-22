@@ -580,6 +580,30 @@ int main(void)
         CHECK(peaks[0]==0 && peaks[1]==0 && peaks[2]==0 && peaks[3]==0);
         CHECK(!masked && !locked);
     }
+    /* Storage took the source after the UI armed a read. One engine job
+     * stops. The next UI read posts the same request once. */
+    {
+        const struct modwerk_sample_editor_read_api *reader=(const void *)mw_sample_editor_public_api();
+        int32_t *peaks=(int32_t *)((uint8_t *)extent+4096);
+        uint32_t *got=(uint32_t *)((uint8_t *)extent+4096+128);
+        setup(1,0);
+        CHECK(mw_sample_editor_begin(&mw_sample_editor,&owner,&token)==MODWERK_SAMPLE_OK);
+        CHECK(reader->read(token,0,4,0,peaks,4,got)==MODWERK_SAMPLE_BUSY && scan_posted && !scan_reads);
+        storage=0;
+        {
+            const void *message=scan_posted;scan_posted=0;put(0x460d17d2u,0);
+            mw_sample_engine_job(message);mw_sample_engine_idle();
+        }
+        CHECK(!scan_posted && !scan_reads && mw_sample_editor.peak.armed && !bad && !masked && !locked);
+        storage=1;
+        CHECK(reader->read(token,0,4,0,peaks,4,got)==MODWERK_SAMPLE_BUSY && scan_posted && !scan_reads);
+        {
+            const void *message=scan_posted;scan_posted=0;put(0x460d17d2u,0);
+            mw_sample_engine_job(message);mw_sample_engine_idle();
+        }
+        CHECK(!scan_posted && scan_reads==2 && !bad);
+        CHECK(reader->read(token,0,4,0,peaks,4,got)==MODWERK_SAMPLE_OK && *got==4 && !scan_posted);
+    }
     setup(0,0);CHECK(mw_sample_editor_begin(&mw_sample_editor,&owner,&token)==MODWERK_SAMPLE_OK);
     struct runtime_dsp from={0};from.present=1;from.module=owner.module;
     from.image=(const uint8_t *)(owner.owned_extent+owner.image_offset);
