@@ -765,10 +765,10 @@
   "usbAudio": {
     "configurable": {
       "name": "USB Audio",
-      "version": "0.4.0-experimental",
-      "path": "octatrack-modules/usb-audio-out-tracks-main-cue/0.4.0-experimental.mwrm",
-      "bytes": 19948,
-      "sha256": "7c144b24ffebfd651db2eefc7dbd364ac7e1750ad5d90358460ca01c543f13f9",
+      "version": "0.4.1-experimental",
+      "path": "octatrack-modules/usb-audio-out-tracks-main-cue/0.4.1-experimental.mwrm",
+      "bytes": 19996,
+      "sha256": "45f1f469941f9741d36aab26cecc43f1cd9bf5d93a709ba9f40498496974efb8",
       "abi": 8,
       "features": 131,
       "sites": 3,

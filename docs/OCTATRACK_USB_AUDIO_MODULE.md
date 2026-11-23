@@ -151,12 +151,18 @@ routing and underruns on a unit.
 
 The pinned [OctaBam optimization](https://github.com/sambanks/octabam/commit/4b0cd42a10a01d8b63f29b11bf9d17d6706a6481)
 uses SRAM staging and a single load per USB input sample. This candidate
-uses that receiver and the optimized DSP loop. OctaBam also queues the
-high-speed output transfer directly from a ring in USB channel order.
-Modwerk's configurable producer still copies to packet buffers to supply
-the selected output routing. Bryan timed the combined OctaBam changes at
-about 34 to 24 µs per frame on his MKII with ABCD and Main/Cue. That is
-upstream timing. Modwerk needs its own loaded-project and DMA overlap runs.
+uses that receiver and the optimized DSP loop. Bryan timed the combined
+changes at about 34 to 24 µs per frame on his MKII with ABCD and Main/Cue.
+
+The output side follows the same idea in Modwerk's own adapter
+(`usb_audio_configurable.py`). Each block writes only the pairs the setting
+routes, in the stream's channel order, through the uncached alias into the
+ring the high-speed packets are sent from; nothing is copied. A packet past
+the ring's end continues in twelve spill frames. EP3 IN's dTDs are in on-chip
+SRAM at `0x800079c0`. Full speed keeps its 8-byte ring and copy.
+`sdk/tests/test_usb_audio_producer.py` runs the producer under Unicorn and
+checks every packet against the routes and MAIN/CUE lags. Its counts are
+instructions, not time: the frame interrupt's share on a unit is the measure.
 
 ### Candidate checks
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "version": "0.4.0-experimental",
+  "version": "0.4.1-experimental",
   "nativeManifest": "manifest.py",
   "media": [
     {
@@ -118,14 +118,14 @@
     ]
   },
   "resources": {
-    "recorded": "23 November 2026, configurable release package with USB input",
+    "recorded": "23 November 2026, configurable release package with USB input and the direct output ring",
     "storage": {
       "label": "Runtime memory",
       "display": "Full bound unmeasured",
       "value": null,
       "unit": "bytes",
       "method": "unmeasured",
-      "conditions": "USB Audio 0.4 allocates 17,852 bytes of code and data and 110,552 zero-initialized bytes for every layout. The complete bound including stack and DMA remains unmeasured.",
+      "conditions": "USB Audio 0.4.1 allocates 17,876 bytes of code and data and 111,392 zero-initialized bytes for every layout. The complete bound including stack and DMA remains unmeasured.",
       "source": "README.md"
     },
     "processing": {

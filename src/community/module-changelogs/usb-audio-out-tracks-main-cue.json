@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.1-experimental",
+    "date": "2026-11-23",
+    "changes": [
+      "USB Audio uses less of the Octatrack's processor time per audio frame, most in the MAIN, MAIN + CUE and TRACK 8 layouts.",
+      "The USB channels carry the same audio as in 0.4.0. When you change a USB AUDIO setting while recording, a moment of silence replaces the older audio that could slip into the switch before."
+    ]
+  },
+  {
     "version": "0.4.0-experimental",
     "date": "2026-11-23",
     "changes": [
