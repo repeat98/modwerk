@@ -148,7 +148,7 @@ const volatile struct modwerk_setting mwua_setting = {MODWERK_SETTING_PRESET_ABI
     (const char *const *)(const void *)&pages, audio_apply, 0};
 
 uint8_t mwua_post, mwua_off, mwua_fs_sum = 1, mwua_fs_pair = SUM, mwua_pairs = 10, mwua_direct;
-static uint8_t route[10];
+uint8_t mwua_routes[10]; /* each USB pair's source, read by the producer (usb_audio_configurable.py) */
 static uint32_t last;
 void mwua_begin_frame(void)
 {
@@ -163,22 +163,23 @@ void mwua_begin_frame(void)
     for (unsigned i = 0; i < mwua_pairs; ++i) {
         unsigned pick = outbox(w) ? assignment(w,i) : i+1;
         unsigned source = pick && pick <= counts[l] ? first[l]+pick-1 : SILENCE;
-        route[i] = mode == 2u && source < 8u ? SILENCE : source;
+        mwua_routes[i] = mode == 2u && source < 8u ? SILENCE : source;
     }
-    mwua_fs_pair = outbox(w) || l >= MAIN_CUE ? route[0] : SUM;
+    mwua_fs_pair = outbox(w) || l >= MAIN_CUE ? mwua_routes[0] : SUM;
     mwua_fs_sum = mwua_fs_pair == SUM;
     mwua_direct = profile == USB20 && mode == 0;
 }
-/* Source words already have the UAC2 byte order. The assembly reader splits
- * a wrapped ring into two straight runs and calls this for each. */
+#ifndef __mcoldfire__
+/* The routes as a copy, for test_usb_audio_settings.c on the host: the package's producer reads mwua_routes. */
 void mwua_copy(uint32_t *dst, const uint32_t *src, unsigned frames, unsigned full_speed)
 {
     unsigned pairs = full_speed ? 1u : mwua_pairs;
     for (unsigned frame=0; frame<frames; ++frame, src+=20) {
         for (unsigned i=0; i<pairs; ++i) {
-            unsigned p = full_speed ? mwua_fs_pair : route[i];
+            unsigned p = full_speed ? mwua_fs_pair : mwua_routes[i];
             *dst++ = p < SILENCE ? src[2*p] : 0;
             *dst++ = p < SILENCE ? src[2*p+1] : 0;
         }
     }
 }
+#endif
