@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 3,
+  "id": "control-all-config",
+  "name": "Control All Config",
+  "version": "0.1.0-experimental",
+  "machine": "model-cycles",
+  "category": "system",
+  "exclusive": false,
+  "author": {
+    "github": "durchgemacht",
+    "credits": [
+      "durchgemacht"
+    ]
+  },
+  "maintainers": [
+    "durchgemacht"
+  ],
+  "presentation": {
+    "label": "CONTROL ALL CONFIG",
+    "family": "Performance",
+    "summary": "Choose which tracks Control All reaches: hold TRACK and press TRIG 1-6 to take a track out or put it back.",
+    "overview": "Holding TRACK and turning a knob changes that parameter on all six tracks. With Control All Config, hold TRACK and press TRIG 1-6 to leave single tracks out; while TRACK is held, TRIG 1-6 light for the tracks that follow. Knob turns, LFO settings, TRACK + PUNCH/GATE and the machine choice then skip the tracks you took out. The active track always follows, so the knob never seems dead. The choice lasts until the unit is switched off.",
+    "highlights": [
+      "TRACK + TRIG 1-6 takes a track out of Control All or puts it back",
+      "TRIG 1-6 show which tracks follow while TRACK is held",
+      "Covers knob turns, LFO settings, TRACK + PUNCH/GATE and the machine choice",
+      "No page and no menu: stock until you press TRACK + TRIG"
+    ],
+    "usage": [
+      "Hold TRACK and press TRIG 5 and TRIG 6 to keep tracks 5 and 6 out.",
+      "Still holding TRACK, turn DECAY: tracks 1-4 change, 5 and 6 keep theirs.",
+      "Press TRACK + TRIG 5 again to put track 5 back."
+    ]
+  },
+  "access": {
+    "location": "Any screen where TRACK opens the track selection (TRACK held without FUNC and PATTERN)",
+    "steps": [
+      "Hold TRACK. TRIG 1-6 light for the tracks that follow Control All (all six at first).",
+      "Press TRIG 1-6 while holding TRACK to take that track out (its TRIG goes dark) or put it back (it lights).",
+      "Turn a knob with TRACK held: only the lit tracks and the active track change."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.13"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Built for OS 1.13 only, on Modwerk's Model:Cycles base (core-mc 0.3 with ev_key_leds).",
+      "The choice is kept in RAM only: after a power cycle every track follows Control All again.",
+      "The active track always follows, even when its TRIG is dark.",
+      "TRACK + LEVEL/DATA (volume and pan on every track) are not covered, as in the standalone Control All Config 1.0."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.3",
+    "build": "build.json",
+    "events": [
+      "ev_key",
+      "ev_key_leds",
+      "ev_tick"
+    ],
+    "claims": [
+      "key:TRACK+TRIG1",
+      "key:TRACK+TRIG2",
+      "key:TRACK+TRIG3",
+      "key:TRACK+TRIG4",
+      "key:TRACK+TRIG5",
+      "key:TRACK+TRIG6"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 532,
+    "fastBytes": 0,
+    "load": {
+      "display": "None in the audio path: key handling, one LED pass while TRACK is held and a skip test in the Control All loops",
+      "method": "static",
+      "conditions": "Static: the five sites run only when Control All applies a change; ev_key and ev_tick do a few compares; ev_key_leds sets six LEDs only while TRACK is held. Not a measurement."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "On the submitter's Model:Cycles (image 86c5f5cf…, OS 1.13, base 2e5243e6…): TRACK + TRIG 5 and 6 leave tracks 5 and 6 out of a DECAY turn, and a power cycle brings every track back. Further checks in digiemu; the other four Control All loops are unchanged from Control All Config 1.0 and not run on this build."
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original work by durchgemacht and Claude, under the MIT licence as the standalone Control All Config. It names OS 1.13 routines by address only; each site is an address, a length and a SHA-256."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Control All Config: four tracks follow a Control All turn, two are left out",
+      "alt": "Six track bars: four rise together under a dashed arrow, the last two stay low, labelled OUT",
+      "credit": "durchgemacht",
+      "license": "MIT",
+      "source": "Original conceptual illustration in the shared signal-art style."
+    }
+  ]
+}
