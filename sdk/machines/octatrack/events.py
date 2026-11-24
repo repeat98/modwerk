@@ -27,12 +27,14 @@ that answers ev_in_use 0 (the loader's RUNTIME_SITE_EVENT_RESTS, loader.c rest_p
 A table marked "judged" (one at most) names the modules the base answers ev_in_use for: a contributor that does not
 subscribe ev_in_use rests when the base says no track uses it (RUNTIME_SITE_EVENT_JUDGED, modwerk_machine_in_use).
 
-Three kinds of hook (HOOKS.md): a `call` hook (the default) runs C handlers at
+Four kinds of hook (HOOKS.md): a `call` hook (the default) runs C handlers at
 its site; a `take` hook gives its site to one subscriber, whose detour-ABI entry
 runs with the site's registers (modules whose handlers replay stock themselves);
 a `table` has no site: modules contribute records (Elekloader's `contribute`) and
 base code reads them, in (order, module id) order. A table may own stock sites the
 base patches for its reader (the machine registry's chooser seams).
+An `accessor` has no site or subscribers: its raise slot points at one base-owned
+C provider, preserving its arguments and result rather than OR-ing handlers.
 
 The registry and this file keep their names (events.json, events.py, runtime_events.*,
 modwerk_events.h) until the next base build: the base's build_core.py and the loader's
@@ -48,7 +50,7 @@ HERE = Path(__file__).resolve().parent
 REGISTRY = HERE / 'events.json'
 FIRST = 4  # loader.h: RUNTIME_TICK, RUNTIME_DRAW, RUNTIME_KEY, RUNTIME_ENC come first
 SAVED = 20  # d0-d1/a0-a2 the dispatch keeps for the stock continuation
-KINDS = ('call', 'take', 'table')
+KINDS = ('call', 'take', 'table', 'accessor')
 REGISTERS = {'d0': 0, 'd1': 4, 'a0': 8, 'a1': 12, 'a2': 16}  # in the dispatch's saved frame
 ROOM = 16  # a take hook's or table's subscribers, unless it says (call hooks: every module)
 OUTPUTS = {'elekloader/runtime_events.s': 'asm', 'elekloader/runtime_events.h': 'loader',
@@ -80,13 +82,27 @@ def load(path=REGISTRY):
         name = e.get('event', '')
         if kind not in KINDS or e.get('index') != FIRST + i:
             raise ValueError('events.json: %s needs a kind (%s) and the next hook index' % (name, ', '.join(KINDS)))
-        room = e.get('room', ROOM if kind != 'call' else None)
+        room = e.get('room', 1 if kind == 'accessor' else ROOM if kind != 'call' else None)
         if room is not None and (type(room) is not int or not 1 <= room <= 128):
             raise ValueError('events.json: %s room is 1-128 subscribers' % name)
         if type(e.get('rests', False)) is not bool or (e.get('rests') and (kind != 'call' or e.get('site') is None)):
             raise ValueError('events.json: %s rests (true or false) only as a call event at a site' % name)
         if type(e.get('judged', False)) is not bool or (e.get('judged') and kind != 'table'):
             raise ValueError('events.json: %s judged (true or false) only as a table' % name)
+        if kind == 'accessor':
+            # A single base-owned C function. No subscriber may supply or replace it.
+            # One empty row lets the existing loader admit any number of callers:
+            # their raise slots are resolved and removed before the live row is built.
+            if (e.get('site') is not None or e.get('length') or e.get('room') is not None or e.get('args')
+                    or e.get('after') or e.get('subscribers') or e.get('results') != 'direct'
+                    or not re.fullmatch('ev_[a-z0-9_]+', name)
+                    or not re.fullmatch('modwerk_[a-z0-9_]+', e.get('provider', ''))
+                    or not re.fullmatch(r'(?:int|unsigned) f\((?:void|(?:int|unsigned) [a-z_][a-z0-9_]*(?:, (?:int|unsigned) [a-z_][a-z0-9_]*)*)\)',
+                                        e.get('prototype', ''))):
+                raise ValueError('events.json: accessor %s needs one base provider, a C integer prototype, direct result '
+                                 'and no site, arguments, room or subscribers' % name)
+            events.append(dict(e, kind=kind, site=None, length=0, room=1))
+            continue
         if kind == 'call' and e.get('site') is None:  # raised by a module through modwerk_raise_<event>, or asked by the base ("each")
             if e.get('length') or e['args'] or e['results'] not in ('or', 'each') or not re.fullmatch('ev_[a-z0-9_]+', name) or room is not None:
                 raise ValueError('events.json: raised event %s needs the next hook index, no length, room or arguments, '
@@ -160,7 +176,7 @@ def raised(registry=None):
 def by_modules(e):
     """A raised hook a module may raise: not one the base raises itself (after a stock routine returns, or on its own),
     and not one the base asks each module (results "each", ev_in_use)."""
-    return _raised(e) and not e.get('after') and not e.get('raisedByBase')
+    return e['kind'] == 'accessor' or (_raised(e) and not e.get('after') and not e.get('raisedByBase'))
 
 
 def _raised(e):
@@ -298,6 +314,11 @@ def asm(reg):
                    'modwerk_after_row:\n        lea     -16(%sp),%sp\n        movem.l %d0-%d1/%a0-%a1,(%sp)\n'
                    '        movea.l 16(%sp),%a0\n        bsr.w   modwerk_raise_row\n'
                    '        movem.l (%sp),%d0-%d1/%a0-%a1\n        lea     20(%sp),%sp\n        rts\n')
+    for e in reg['events']:
+        if e['kind'] == 'accessor':
+            out.append('\n| ---- base accessor: %s; tail-call preserves every C argument and the result\n'
+                       '        .globl  modwerk_raise_%s\nmodwerk_raise_%s:\n        jmp     %s:l\n'
+                       % (e['event'], e['event'], e['event'], e['provider']))
     out.append('modwerk_events_code_end:\n')
     slots = ['modwerk_return_%08x' % e['after'] for e in reg['events'] if e.get('after')]
     if slots:  # the callers' return addresses, one per wrapped routine
@@ -323,6 +344,9 @@ def loader(reg):
     asked = [e['index'] - FIRST for e in reg['events'] if e.get('results') == 'each']
     judged = [e['index'] - FIRST for e in reg['events'] if e.get('judged')]
     owned = reg['owned']
+    accessors = ('#define RUNTIME_SITE_EVENT_ACCESSORS { %s }\n' %
+                 ', '.join('1' if e['kind'] == 'accessor' else '0' for e in reg['events'])
+                 if any(e['kind'] == 'accessor' for e in reg['events']) else '')
     return ('/* SPDX-License-Identifier: GPL-3.0-or-later\n'
             ' * Generated by sdk/machines/octatrack/events.py from events.json: do not edit.\n'
             ' * The Octatrack\'s events at base-owned stock sites and its tables, as hook\n'
@@ -340,7 +364,7 @@ def loader(reg):
             '#define RUNTIME_OWNED_SPANS { %s }\n'
             '%s'
             '#endif\n') % (names, len(reg['events']), spans, room, tables, rests,
-                           ''.join('/* the event the base asks each module from the UI tick (loader.c rest_poll) */\n'
+                           accessors + ''.join('/* the event the base asks each module from the UI tick (loader.c rest_poll) */\n'
                                    '#define RUNTIME_SITE_EVENT_IN_USE %du\n' % k for k in asked) +
                            ''.join('/* the table whose contributors the base answers ev_in_use for (loader.c judged) */\n'
                                    '#define RUNTIME_SITE_EVENT_JUDGED %du\n' % k for k in judged), calls, words, ', '.join(rows), len(owned),
@@ -369,6 +393,14 @@ def sdk(reg):
                    ' * entry returns with rts); 0: stock runs at once and no later record is asked. */\n'
                    'struct modwerk_take { int (*claims)(unsigned arg); const void *entry; };\n')
     for e in reg['events']:
+        if e['kind'] == 'accessor':
+            out.append('\n/* %s (base-owned accessor): %s. %s. %s */\n#define MODWERK_%s %d\ntypedef %s;\n'
+                       '/* Define `modwerk_%s *raise_%s` as a zero word in initialized data and list "%s" under '
+                       '"raise" in runtime.json. Call through it; subscriptions are refused. */\n' % (
+                           e['event'], e['when'], e['context'], e['contract'], e['event'].upper(), e['index'],
+                           re.sub(r'^([\w ]+) f\(', r'\1 modwerk_%s(' % e['event'], e['prototype']),
+                           e['event'], e['event'], e['event']))
+            continue
         if e['kind'] == 'table':
             out.append('\n/* %s (table, contribute {"to": "%s", "order", "data"}): %s. %s. %s */\n#define MODWERK_%s %d\n%s\n' % (
                 e['event'], e['event'], e['when'], e['context'][0].upper() + e['context'][1:], e['contract'],
@@ -429,7 +461,7 @@ def markdown(reg):
                 'none: the base raises it' if e.get('raisedByBase') else
                 'none: the base asks each module from the UI tick' if e['results'] == 'each' else
                 'none: a module calls the base\'s `modwerk_raise_%s` through a word the loader fills' % e['event']) if e['site'] is None else '%#010x' % e['site']
-        proto = e['prototype'] if e['kind'] == 'call' else ('struct modwerk_take, %s entry, claims(%s)' % (e['entry'], e.get('arg') or 'nothing')
+        proto = e['prototype'] if e['kind'] in ('call', 'accessor') else ('struct modwerk_take, %s entry, claims(%s)' % (e['entry'], e.get('arg') or 'nothing')
                                                             if e['kind'] == 'take' else '%d-byte record' % e['record'])
         out.append('| `%s` | %s | %s | %s | `%s` | %s | %s | %s |\n' % (
             e['event'], e['kind'] + (', rests' if e.get('rests') else ''), site, e['when'], proto, e['contract'], e['order'], e['context']))
@@ -458,11 +490,12 @@ def markdown(reg):
 def browser(reg):
     """What the site checks of a package's hook words before it stages one (src/engine/elekloader/module-set.ts):
     each word's kind by hook index, a take hook's or table's room, a table's record size. No sites or guards."""
-    kinds = {'call': lambda e: 'raise' if _raised(e) else 'call', 'take': lambda e: 'take', 'table': lambda e: 'table'}
+    kinds = {'call': lambda e: 'raise' if _raised(e) else 'call', 'take': lambda e: 'take', 'table': lambda e: 'table',
+             'accessor': lambda e: 'accessor'}
     rows = []
     for e in reg['events']:
         row = dict(index=e['index'], event=e['event'], kind=kinds[e['kind']](e))
-        if e['room'] is not None:
+        if e['room'] is not None and e['kind'] != 'accessor':
             row['room'] = e['room']
         if e['kind'] == 'table':
             row['record'] = e['record']

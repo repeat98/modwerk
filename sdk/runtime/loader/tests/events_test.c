@@ -30,6 +30,7 @@ static uintptr_t row_copy[RUNTIME_SITE_EVENTS][4];
 /* The base's dispatch, as far as the loader knows it: an address range. */
 const uint8_t modwerk_events_code[64] = {0}, modwerk_events_code_end[1] = {0};
 const unsigned char modwerk_raise_test[4] = {0}; /* the base's entry for the raised event */
+const unsigned char modwerk_accessor_test[4] = {0}; /* one base-owned accessor, never a subscription */
 static void snapshot(void) { for (unsigned e = 0; e < RUNTIME_SITE_EVENTS; ++e) for (unsigned k = 0; k < WORDS(e); ++k) row_copy[e][k] = modwerk_runtime_event_row[e][k]; }
 static int rows_same(void)
 {
@@ -343,6 +344,19 @@ int main(void)
     pkg(91, raise, RUNTIME_HOOKS, 0, 0); memset(p + n - 2, 0, 2); CHECK(!b->prepare(0, p, n) && modwerk_runtime_refusal() == RUNTIME_MALFORMED);
     subscriber(92, RUNTIME_EVENTS + 5, 50, 4); CHECK(install() && row_is(5, (const uint32_t[]){92}, 1));
     CHECK(removal(90) && removal(92) && row_is(5, 0, 0));
+    /* A base accessor accepts many callers but refuses a subscriber. It never
+     * enters a dispatch row and removing one caller cannot remove its provider. */
+    memcpy(raise, none, sizeof raise);
+    raise[RUNTIME_EVENTS + 7] = RUNTIME_RAISE << 24 | 8u;
+    for (unsigned id = 90; id <= 91; ++id) {
+        pkg(id, raise, RUNTIME_HOOKS, 0, 0); memset(p + n - 64 + 8, 0, 4); CHECK(install());
+        CHECK(be32(live_id(id)->dsp.image + 8) == (uint32_t)(uintptr_t)modwerk_accessor_test);
+        CHECK(!live_id(id)->hook[RUNTIME_EVENTS + 7] && row_is(7, 0, 0));
+    }
+    subscriber(92, RUNTIME_EVENTS + 7, 50, 4);
+    CHECK(!b->prepare(0, p, n) && modwerk_runtime_refusal() == RUNTIME_MALFORMED && !live_id(92));
+    CHECK(removal(90) && be32(live_id(91)->dsp.image + 8) == (uint32_t)(uintptr_t)modwerk_accessor_test);
+    CHECK(removal(91) && row_is(7, 0, 0));
     /* Removing every subscriber empties every row and frees the pool. */
     for (const uint32_t *id = (const uint32_t[]){0xdb769930u, 20, 30, 50, 60, 70, 0}; *id; ++id) CHECK(removal(*id));
     CHECK(row_is(0, 0, 0) && row_is(1, 0, 0) && row_is(2, 0, 0) && !modwerk_runtime_active() && modwerk_runtime_free(0) == RUNTIME_POOL_BYTES);

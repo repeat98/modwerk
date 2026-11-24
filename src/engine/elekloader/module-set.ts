@@ -184,8 +184,8 @@ function checkPackage(entry: RuntimePackage, data: Uint8Array, id: string, varia
     // As the loader: a raise asks for the base's entry in a zero 4-byte slot of the image, only on a raised event; a
     // take event's word points at a whole {claims, entry} record, a table's at a whole record of the table's size.
     const { kind, record } = SITE_KINDS[i - 4] ?? fail(), at = header + 4 * hooks + handler
-    if (hook >>> 24 === RAISE ? kind !== 'raise' || handler + 4 > image || data.subarray(at, at + 4).some(byte => byte !== 0) :
-      handler + (kind === 'take' ? TAKE_RECORD : kind === 'table' ? record : 0) > image) fail()
+    if (hook >>> 24 === RAISE ? (kind !== 'raise' && kind !== 'accessor') || handler + 4 > image || data.subarray(at, at + 4).some(byte => byte !== 0) :
+      kind === 'accessor' || handler + (kind === 'take' ? TAKE_RECORD : kind === 'table' ? record : 0) > image) fail()
   }
   if (subscribed !== subscriber) fail() // the manifest names the base feature its subscriptions need
   for (let i = 0; i < relocations; i++) {

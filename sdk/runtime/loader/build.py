@@ -421,7 +421,7 @@ def subscribe(hooks, entries, symbols, registry=None, raises=()):
     words = list(hooks) + [NONE] * (len(HANDLERS) + len(events) - len(hooks))
     for name in raises:
         e, slot = events.get(name), 'raise_' + name
-        if (not e or e['kind'] != 'call' or e['site'] is not None or slot not in symbols or symbols[slot] & 1
+        if (not e or e['kind'] not in ('call', 'accessor') or e['site'] is not None or slot not in symbols or symbols[slot] & 1
                 or words[e['index']] != NONE):
             raise ValueError('A raise names an event of sdk/machines/octatrack/events.json with no site, once, and the '
                              'module defines its zero word %s: %r' % (slot, name))
@@ -433,7 +433,7 @@ def subscribe(hooks, entries, symbols, registry=None, raises=()):
             words[HANDLERS.index(entry['event'])] = symbols[entry['fn']]
             continue
         e = events.get(entry['event'])
-        if (not e or entry['fn'] not in symbols or type(entry['order']) is not int or not 0 <= entry['order'] < RAISE
+        if (not e or e['kind'] == 'accessor' or entry['fn'] not in symbols or type(entry['order']) is not int or not 0 <= entry['order'] < RAISE
                 or words[e['index']] != NONE or not 0 <= symbols[entry['fn']] < 0x1000000 or symbols[entry['fn']] & 1):
             raise ValueError('A subscription names an event or table of sdk/machines/octatrack/events.json, one of the '
                              'module\'s own even symbols and an order 0-254, one per event: %r' % (entry,))

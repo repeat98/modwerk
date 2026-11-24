@@ -285,6 +285,10 @@ static int subscribes(const struct runtime_module *m)
 #define RUNTIME_SITE_EVENT_RAISES { 0 }
 #endif
 static const uintptr_t raise_entry[RUNTIME_SITE_EVENTS] = RUNTIME_SITE_EVENT_RAISES;
+#ifndef RUNTIME_SITE_EVENT_ACCESSORS
+#define RUNTIME_SITE_EVENT_ACCESSORS { 0 }
+#endif
+static const uint8_t accessor_event[RUNTIME_SITE_EVENTS] = RUNTIME_SITE_EVENT_ACCESSORS;
 static uintptr_t raise_of(uint32_t hook) { return hook >= RUNTIME_EVENTS && hook < RUNTIME_HOOKS && !event_span[hook - RUNTIME_EVENTS][1] ? raise_entry[hook - RUNTIME_EVENTS] : 0; }
 static int in_dispatch(uint32_t v)
 {
@@ -1010,6 +1014,10 @@ static int __attribute__((used)) prepare_context(void *u, const uint8_t *data, u
         hook[i] = i < hooks ? be32(data + header + 4u * i) : RUNTIME_NONE;
         if (i >= RUNTIME_EVENTS && hook[i] != RUNTIME_NONE) order[i] = (uint8_t)(hook[i] >> 24), hook[i] &= 0xffffffu;
         if (hook[i] != RUNTIME_NONE && (hook[i] >= image || hook[i] & 1u)) return refuse(RUNTIME_MALFORMED);
+#if RUNTIME_SITE_EVENTS
+        if (i >= RUNTIME_EVENTS && hook[i] != RUNTIME_NONE && accessor_event[i - RUNTIME_EVENTS] &&
+            (order[i] != RUNTIME_RAISE || !raise_of(i))) return refuse(RUNTIME_MALFORMED);
+#endif
         /* RUNTIME_RAISE on a raised event: a zero slot of 4 bytes for the base's entry, never a handler. */
         if (hook[i] != RUNTIME_NONE && order[i] == RUNTIME_RAISE && raise_of(i) &&
             (image < 4u || hook[i] > image - 4u || be32(from + hook[i]))) return refuse(RUNTIME_MALFORMED);
