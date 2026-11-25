@@ -50,6 +50,8 @@
       "../modwerk/machine-knobs.c",
       "../modwerk/machine-frame.c",
       "../modwerk/machines-entry.s",
+      "../modwerk/filters.c",
+      "../modwerk/filters-entry.s",
       "../modwerk/voices.c",
       "../modwerk/voices-entry.s",
       "../modwerk/fw-bindings.s"
@@ -330,6 +332,41 @@
         "stockSha256": "0166e13a30fefeb32317b7893a65d1b7f86a9432659ec84c3b1b1982262375f3",
         "op": "jmp",
         "target": "core_machine_slot_entry_1844c"
+      },
+      {
+        "addr": "0x400c89c6",
+        "len": 6,
+        "stockSha256": "ee3af96091c4b93c7521b8497449ed07268395479720ba1a8e05987f14d25a60",
+        "op": "jmp",
+        "target": "core_filter_descriptor_entry"
+      },
+      {
+        "addr": "0x40052c98",
+        "len": 8,
+        "stockSha256": "7c6d66d691f9f6af7a3a8f3f31d35c8bdaf38f4ed587f0908c1e95894640ffd6",
+        "op": "jmp",
+        "target": "core_filter_list_entry"
+      },
+      {
+        "addr": "0x400db492",
+        "len": 16,
+        "stockSha256": "3f7c0914e158f38eeed2b22d145a76b742f97bf1cbed7f18de2fcc310a1a6c2a",
+        "op": "jmp",
+        "target": "core_filter_kit_type_entry"
+      },
+      {
+        "addr": "0x400da71e",
+        "len": 6,
+        "stockSha256": "ee3af96091c4b93c7521b8497449ed07268395479720ba1a8e05987f14d25a60",
+        "op": "jmp",
+        "target": "core_filter_name_entry"
+      },
+      {
+        "addr": "0x400da744",
+        "len": 6,
+        "stockSha256": "ee3af96091c4b93c7521b8497449ed07268395479720ba1a8e05987f14d25a60",
+        "op": "jmp",
+        "target": "core_filter_short_entry"
       }
     ],
     "collections": {
@@ -339,15 +376,30 @@
       "core_mixer_pages": 4,
       "ev_audio_frame": 4,
       "core_project_archive": 4,
-      "core_machines": 4
+      "core_machines": 4,
+      "core_filters": 4
     }
   },
   "dev": {
-    "about": "A development base adds one test machine (type 7) that stands for SAMPLE, to check the machine hooks in the emulator. Never released.",
+    "about": "A development base adds one test machine (type 7) that stands for SAMPLE and one test filter (type 7) that stands for Multi-Mode, to check the machine and filter hooks in the emulator. Never released.",
     "sources": [
-      "../base/machines-fixture.c"
+      "../base/machines-fixture.c",
+      "../base/filters-fixture.c"
     ],
     "contribute": [
+      {
+        "to": "core_filters",
+        "order": 50,
+        "data": "00000000",
+        "relocs": [
+          [
+            0,
+            "abs32",
+            "sym:dt2_test_filter",
+            0
+          ]
+        ]
+      },
       {
         "to": "core_machines",
         "order": 50,
