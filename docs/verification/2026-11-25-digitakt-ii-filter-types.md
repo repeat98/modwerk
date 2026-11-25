@@ -97,9 +97,16 @@ Different site (effects: pre-send `0x1c18a6`; filters: per-voice dispatch `0x1c6
 
 No module on the Digitakt II. On the Digitakt I, draadpiraat's Filters (#1445, draft) adds two types to the FLTR page by its own patch; that machine's base has no filter hook either, and nothing is shared between the two.
 
+## Built so far (25 November 2026, development base, emulator only)
+
+- **ColdFire** (`filters.c`, `filters-entry.s`, `mk2/filters.h`): `core_filters` (room 4), and five guarded sites: the filter descriptor lookup `0x400c89c6`, the filter-type list getter `0x40052c98` (the menu that FUNC+SRC opens on the FLTR page), the name and short-name lookups `0x400da71e` and `0x400da744` (12-byte records at `0x4020ef30`), and the kit-load check `0x400db492`. The parameter-code lookup `0x400da3a2`, which the base already takes for machines, reads the filter type as its third argument for slots 35-37 (bound 5); its entry answers an added filter as its stand-in. The FLTR page's knob names follow the type on E, F and G.
+- **Sound chip** (`planDt2FilterTable`): the lookup at `0x1c26df` points at a 127-word table at L2 `0x200c4000`, with a registered type's field set to its stand-in's. Builder tests with the owner's OS check the six stock words (1, 3, 2, 4, 5, 6), the stand-ins' words, none for every other number, and that a set with filters and no machine changes only this site.
+- **Panel probe** (development base `a444e01d`, a test filter standing for Multi-Mode): the list shows TEST FILTER after EQUALIZER; choosing it sets track 1's filter byte to 7; the FLTR page shows TFRQ, TRES and TMOR; no fault. The filter picture above FREQ and RESO is not drawn for the added type (a per-type view switch, still to find).
+- **Coupled run** (development base `85ccfb78`, the test filter standing for Lowpass 4, image `ea693607`): choosing TEST FILTER runs per-voice field 3 (Lowpass 4) on track 1, and the PCM since the ready point is identical to choosing Lowpass 4 (`82c37eb7`). So an added type reaches the sound chip as itself and plays as its stand-in.
+
 ## Still to confirm before code
 
-1. In a coupled run: that `DM(0x255990 + track)` follows the FLTR type the musician picks, and the field each stock type gives. A first scripted run (25 November, FUNC+FLTR, DOWN, YES twice, then a trig) left every voice's field at 1, the default type's, so that key sequence did not change the type; the next run picks it by the path the OS's list really uses.
+1. Done for track 1 (above). Still to check on other tracks: the machine work found the sound chip's own per-track machine words held the added type for track 1 only, so a run with the filter on track 9 decides whether the filter types need the same treatment.
 2. Where the stand-in's cooked cutoff and second value live per voice: inside each filter's own per-voice state (`R4` at its case). Whether that state is updated for a voice on another type decides whether a module filter reads it there or the base computes it.
 3. Registers: the stock cases call their routine as a compiled function, so the module routine's contract is the same (keep the compiler's preserved registers, `R15` saved by the caller); `R0` holds the comparison from `0x1c6c10` when the branch is taken.
 4. The ColdFire list, names and parameter-code sites.
