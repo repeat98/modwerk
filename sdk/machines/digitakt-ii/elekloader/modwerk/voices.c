@@ -19,6 +19,10 @@
  * +0x2c the pattern track. Stock keeps, per track, the source and pitch of the note it holds (0x47db4310 and
  * 0x47db4560); a note-off ends the note only where both match, so the base sends it to that track.
  *
+ * The lead's track level (LEVEL, the mixer) is the group's too: each frame the voices' levels (0x80003340, one int16 a
+ * track, which the stock smoother follows like the targets) are set to the lead's, and a track that leaves the group
+ * gets its own from the kit again.
+ *
  * Knob turns on the lead reach its voices: once a frame, before the transfer, the base compares the lead's 71
  * parameter targets (int16 from 0x80003362, 142 bytes a track, which the stock smoother at 0x400d9406 follows) with
  * the last frame's and copies the values that changed to each voice track. A frame in which a sequencer note started
@@ -58,8 +62,13 @@ enum {
 #define MUTES_OVERRIDE (*(const volatile uint32_t *)0x80004680u) /* nonzero: the inverse of the mutes in force */
 /* The sound each track last loaded in full (vector-191 handler, 0x4002e53e); 0 makes its next note load its own. */
 #define LOADED_SOUND ((volatile uint32_t *)0x8000470cu)
-/* The kit's track sounds: track t's at this + 0x34 + 0x450 * t (what a note naming none loads, 0x4002e522). */
+/* The kit's track sounds: track t's at this + 0x34 + 0x450 * t (what a note naming none loads, 0x4002e522). Its
+ * track levels (the LEVEL knob, the mixer) are int16 at this + 0x14 + 2 t. */
 #define TRACK_SOUNDS (*(const volatile uint32_t *)0x80004704u)
+/* Each track's level as the sound chip gets it, int16 (just before the parameter targets; emulator: the LEVEL knob on
+ * tracks 1 and 4 changed 0x80003340 and 0x80003346 with the kit's +0x14 and +0x1a). */
+#define LEVELS ((volatile int16_t *)0x80003340u)
+#define KIT_LEVELS ((const volatile int16_t *)(TRACK_SOUNDS + 0x14u))
 #define SOUND_STRIDE 0x450u
 
 static uint8_t voices[TRACKS];      /* the project's setting, 0 or 1 for a track that plays only its own notes */
@@ -119,6 +128,7 @@ static void regroup(void)
         } else if (lead != NONE && lead != t) {
             former_of[t] = (uint8_t)lead;
             formers = 1;
+            LEVELS[t] = KIT_LEVELS[t]; /* its own level again (core_voice_frame gave it the lead's) */
         }
     }
     leads = found;
@@ -293,6 +303,13 @@ void core_voice_frame(void)
         unsigned int end = lead + 1;
         while (end < TRACKS && lead_of[end] == lead) {
             ++end;
+        }
+        /* The lead's level (its LEVEL knob, the mixer) is the group's: not one of the 71 targets, so copied here. */
+        const int16_t level = LEVELS[lead];
+        for (unsigned int t = lead + 1; t < end; ++t) {
+            if (LEVELS[t] != level) {
+                LEVELS[t] = level;
+            }
         }
         unsigned int v = sync_next[lead];
         if (v <= lead || v >= end) {
