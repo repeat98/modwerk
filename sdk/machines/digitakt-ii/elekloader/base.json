@@ -381,7 +381,7 @@
     }
   },
   "dev": {
-    "about": "A development base adds one test machine (type 7) that stands for SAMPLE and one test filter (type 7) that stands for Multi-Mode, to check the machine and filter hooks in the emulator. Never released.",
+    "about": "A development base adds one test machine (type 7) that stands for SAMPLE and one test filter (type 7) that stands for Lowpass 4, to check the machine and filter hooks in the emulator. Never released.",
     "sources": [
       "../base/machines-fixture.c",
       "../base/filters-fixture.c"
