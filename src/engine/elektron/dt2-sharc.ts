@@ -222,6 +222,46 @@ export async function planDt2MachineSelectors(stock: Uint8Array, tableAddress: n
   return { sites: [{ address: SELECTOR_SITE, guard: SELECTOR_GUARD, instruction: instruction(0x0f00 | I3, tableAddress / 4) }], allocations }
 }
 
+// Added filter types: 7 and up, each a fixed number a module claims (kits save it); 127 is past the last.
+export const DT2_FIRST_ADDED_FILTER = 7, DT2_FILTER_END = 127
+const STOCK_FILTERS = 6
+
+// The filter-type lookup (in the track setup, short-word PC 0x1c26df) loads the base of the OS's six-word table that
+// maps a track's filter type (0-5) to the per-voice filter field the voice loop dispatches on (0x1c6c10; 0: none, 1-6
+// a stock filter routine). Nothing bounds the index, so a higher type reads past it. The base points the lookup at a
+// table of DT2_FILTER_END words in its own L2: the six stock words, read from the owner's verified stock section when a
+// build is composed, then for each registered added type the field of the stock type it stands for, and 0 (no filter)
+// for every other number. Only the stock table's address, length and SHA-256 are kept here.
+const FILTER_TABLE_SITE = 0x28000000 + 2 * 0x1c26df
+const FILTER_TABLE_SITE_GUARD = '3a695e102cc6d47f610f4884407ddf01bff13903ab77f02a5d9635cc127ef12d'
+const FILTER_TABLE = 0x28000000 + 0x2567a0 // the stock table's loader byte address (normal word 0x2567a0)
+const FILTER_TABLE_GUARD = '9380757de997ed5969421c960384a2d271ea79101e90ae53823c6ddf99243ce7' // its 24 bytes
+const I4 = 0x14
+
+/** An added filter type and the stock type (0-5) it stands for. */
+export type Dt2FilterType = { type: number; standsFor: number }
+
+/** A plan fragment giving each registered added filter type its stand-in's per-voice filter field, placed at
+ * `tableAddress` in free L2, with the lookup pointed at it. */
+export async function planDt2FilterTable(stock: Uint8Array, tableAddress: number, filters: readonly Dt2FilterType[]): Promise<Dt2RenderPlan> {
+  if (await sha256Hex(stock) !== STOCK_SECTION) throw new Error('Unsupported Digitakt II SHARC image')
+  if (new Set(filters.map(f => f.type)).size !== filters.length || filters.some(f =>
+    !Number.isInteger(f.type) || f.type < DT2_FIRST_ADDED_FILTER || f.type >= DT2_FILTER_END ||
+    !Number.isInteger(f.standsFor) || f.standsFor < 0 || f.standsFor >= STOCK_FILTERS)) {
+    throw new Error('Invalid filter type')
+  }
+  if (await sha256Hex(readStored(stock, FILTER_TABLE_SITE, 6)) !== FILTER_TABLE_SITE_GUARD) throw new Error('SHARC filter table site guard mismatch')
+  const stored = readStored(stock, FILTER_TABLE, 4 * STOCK_FILTERS)
+  if (await sha256Hex(stored) !== FILTER_TABLE_GUARD) throw new Error('SHARC filter table guard mismatch')
+  const table = new Uint8Array(4 * DT2_FILTER_END)
+  table.set(stored)
+  for (const { type, standsFor } of filters) table.set(stored.subarray(4 * standsFor, 4 * standsFor + 4), 4 * type)
+  const allocations = [{ address: tableAddress, bytes: table }]
+  checkAllocations(allocations)
+  // Type 17a, I4 = the table's normal-word address (L2 byte address / 4).
+  return { sites: [{ address: FILTER_TABLE_SITE, guard: FILTER_TABLE_SITE_GUARD, instruction: instruction(0x0f00 | I4, tableAddress / 4) }], allocations }
+}
+
 // A registry slot is one 48-bit instruction at a fixed L2 address the base owns: the whole-image builder writes it
 // today, and a runtime loader can write or clear it later, without changing the base's code around it.
 const SLOT_BYTES = 6

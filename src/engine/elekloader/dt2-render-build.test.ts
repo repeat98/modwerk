@@ -4,7 +4,7 @@ import { buildDt2RenderSection, unpackDt2SharcSection, type Dt2RenderPlan } from
 import { readEle3Syx } from '../elektron/ele3'
 import type { ParsedMod } from '../elektron/elemod'
 import { sharcProgramCounter } from '../elektron/sharc-asm'
-import { DT2_BASE_SHARC, dt2RegisteredMachines, planDt2MachineParts, readDt2SharcPart, type Dt2SharcPart } from './dt2-render-build'
+import { DT2_BASE_SHARC, dt2RegisteredFilters, dt2RegisteredMachines, planDt2MachineParts, readDt2SharcPart, type Dt2SharcPart } from './dt2-render-build'
 
 const code8 = btoa('\x01\x02\x03\x04\x05\x06\x07\x08')
 const part = (extra: Record<string, unknown> = {}) => ({ build: { dt2_sharc: { version: 2, allocations: [{ address: 0x200d0000, data: code8, code: true }], players: [{ type: 7, entry: 0xbe8000 }], ...extra } } })
@@ -76,6 +76,22 @@ describe('the base\'s sound-chip parts for a set', () => {
     await expect(planDt2MachineParts(sharc, [{ module: 'a', type: 7, standsFor: 7 }], [])).rejects.toThrow('not a stock type')
     await expect(planDt2MachineParts(sharc, [{ module: 'a', type: 11, standsFor: 0 }], [])).rejects.toThrow('not one of 7-10')
   })
+
+  it('refuses a filter type registered twice, a stock or out-of-range number and a bad stand-in', async () => {
+    await expect(planDt2MachineParts(sharc, [], [], [], [{ module: 'a', type: 7, standsFor: 0 }, { module: 'b', type: 7, standsFor: 1 }])).rejects.toThrow('same filter type')
+    await expect(planDt2MachineParts(sharc, [], [], [], [{ module: 'a', type: 5, standsFor: 0 }])).rejects.toThrow('not one of 7-126')
+    await expect(planDt2MachineParts(sharc, [], [], [], [{ module: 'a', type: 127, standsFor: 0 }])).rejects.toThrow('not one of 7-126')
+    await expect(planDt2MachineParts(sharc, [], [], [], [{ module: 'a', type: 8, standsFor: 6 }])).rejects.toThrow('not a stock filter type')
+  })
+})
+
+describe('the filter types a module registers', () => {
+  it('reads each core_filters record\'s type and stand-in', () => {
+    const mod = machineMod([[7, 0], [11, 2]])
+    mod.contribute.forEach(entry => { entry.to = 'core_filters' })
+    expect(dt2RegisteredFilters('two', mod)).toEqual([{ module: 'two', type: 7, standsFor: 0 }, { module: 'two', type: 11, standsFor: 2 }])
+    expect(dt2RegisteredMachines('two', mod)).toEqual([])
+  })
 })
 
 // With the owner's OS 1.17 file (never in the repository): MODWERK_DT2_STOCK=<path to Digitakt_II_OS1.17.syx>.
@@ -121,6 +137,25 @@ describe.runIf(STOCK)('the base\'s sound-chip parts with the owner\'s OS', () =>
     const plan = (await planDt2MachineParts(stock, [], [], [0x200d0000]))!
     expect(slot(plan, DT2_BASE_SHARC.frameSlots, 0)).toEqual(jump(sharcProgramCounter(0x200d0000)))
     for (let k = 1; k < 4; k++) expect(slot(plan, DT2_BASE_SHARC.frameSlots, k)).toEqual(RTS)
+  })
+
+  it('gives a registered filter type its stand-in\'s field and every other added number none, through one site', async () => {
+    const stock = sharc()
+    const plan = (await planDt2MachineParts(stock, [], [], [], [{ module: 'vowel', type: 7, standsFor: 1 }, { module: 'notch', type: 11, standsFor: 2 }]))!
+    const table = block(plan, DT2_BASE_SHARC.filterTable)
+    expect(table.length).toBe(4 * 127)
+    const word = (k: number) => new DataView(table.buffer, table.byteOffset + 4 * k, 4).getUint32(0, true)
+    // Stock: Multi-Mode 1, Lowpass 4 3, Equalizer 2, Comb- 4, Legacy 5, Comb+ 6.
+    expect([0, 1, 2, 3, 4, 5].map(word)).toEqual([1, 3, 2, 4, 5, 6])
+    expect(word(7)).toBe(3)
+    expect(word(11)).toBe(2)
+    for (const k of [6, 8, 9, 10, 12, 126]) expect(word(k)).toBe(0)
+    expect(plan.sites).toHaveLength(1)
+    // No machine: the machine parts stay out, so only the filter table and its site change.
+    expect(plan.allocations).toHaveLength(1)
+    await buildDt2RenderSection(stock, plan)
+    const other = (await planDt2MachineParts(stock, [], [], [], [{ module: 'vowel', type: 9, standsFor: 0 }]))!
+    expect(other.sites).toEqual(plan.sites)
   })
 
   it('refuses a set whose stock section is not the pinned one', async () => {
