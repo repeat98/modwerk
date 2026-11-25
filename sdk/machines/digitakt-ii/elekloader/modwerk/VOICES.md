@@ -8,6 +8,7 @@ SETTINGS shows a row named after the track you are on, `T1 VOICES` to `T16 VOICE
 
 - The voice tracks belong to the lead while linked: they play the lead's sound with its machine, with each trig's own locks, and follow knob turns made on the lead. Their own trigs are silent while linked (the base sends their notes to no track), so their own machine never sounds between or after the lead's notes. Their own sounds, trigs and pages are not changed: back at 1 they play as before.
 - A muted lead's notes are dropped where they reach the base (on a unit a muted lead still sounds from the keys: see Open). A muted voice track is skipped.
+- The lead's track level (LEVEL, the mixer) is the group's: the voices take it each frame (`0x80003340 + 2 t`, the level the sound chip gets; the kit keeps each track's own at `+0x14 + 2 t`), and a track that leaves the group gets its own back. Emulator (Morpha, VOICES 3, track 1's LEVEL at 0, a three-key chord): silent, where the build without it still played tracks 2 and 3; the same chord with LEVEL untouched plays both voices.
 - A track that is already a voice of an earlier lead leads nothing, and a group ends at track 16.
 - Lowering VOICES while notes ring: a track that leaves the group keeps the lead's machine, and the note it holds ends there with the lead's sound, until it plays a note of its own, which loads its own sound.
 - The setting is the project's: saved with it (project archive tag `VOC1`), reset to 1 everywhere by a project saved without it.
