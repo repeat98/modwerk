@@ -3,8 +3,8 @@ import { DIGITAKT_MK2 } from '../../../vendor/elekloader/kit/src/devices.ts'
 import { Syx, packMain, verify, write } from '../../../vendor/elekloader/kit/src/syx.ts'
 import {
   buildDt2RenderSection, combineDt2Plans, DT2_ADDED_TYPES, DT2_FILTER_END, DT2_FIRST_ADDED_FILTER, DT2_FIRST_ADDED_TYPE, DT2_MACHINE_KNOBS_AT,
-  DT2_MACHINE_TYPES_AT, planDt2FilterTable, planDt2FrameReceive, planDt2MachinePlayers, planDt2MachineSelectors, unpackDt2SharcSection,
-  type Dt2MachinePlayer, type Dt2RenderPlan,
+  DT2_FILTER_SLOTS, DT2_MACHINE_TYPES_AT, planDt2FilterDispatch, planDt2FilterTable, planDt2FrameReceive, planDt2MachinePlayers,
+  planDt2MachineSelectors, unpackDt2SharcSection, type Dt2FilterRoutine, type Dt2MachinePlayer, type Dt2RenderPlan,
 } from '../elektron/dt2-sharc.ts'
 import { ELE3_DEVICES } from '../elektron/ele3.ts'
 import { parseElemod, type ParsedMod } from '../elektron/elemod.ts'
@@ -50,6 +50,8 @@ export type Dt2SharcPart = {
   module: string
   allocations: { address: number; bytes: Uint8Array; code: boolean }[]
   players: Dt2MachinePlayer[]
+  /** Filter routines (`filters`: {type, entry}), each for a filter type the module registers in core_filters. */
+  filters?: Dt2FilterRoutine[]
 }
 
 /** A machine a module registers in the base's core_machines table: its type (7-10) and the stock type it stands for. */
@@ -68,7 +70,7 @@ export const DT2_BASE_SHARC = {
   trackKnobs: 0x200c2c00 + 4 * DT2_MACHINE_KNOBS_AT,
   end: 0x200c3000,
   // The effect slot's range (0x200c3000-0x200c4000, proposal #2146) lies between; then the filter types' parts.
-  filterTable: 0x200c4000, filterEnd: 0x200c4800,
+  filterTable: 0x200c4000, filterSlots: 0x200c4200, filterDispatcher: 0x200c4300, filterEnd: 0x200c4800,
 }
 
 const base64 = (text: string) => Uint8Array.from(atob(text), c => c.charCodeAt(0))
@@ -96,16 +98,18 @@ export function readDt2SharcPart(name: string, document: unknown): Dt2SharcPart 
     }
     return { address: address as number, bytes, code }
   })
-  const players = part.players.map(entry => {
+  const entries = (list: unknown[], what: string) => list.map(entry => {
     const { type, entry: pc } = entry as { type?: unknown; entry?: unknown }
-    if (!Number.isInteger(type) || !Number.isInteger(pc)) throw new Error(name + ': malformed machine player')
+    if (!Number.isInteger(type) || !Number.isInteger(pc)) throw new Error(name + ': malformed ' + what)
     const at = byteAddress(pc as number)
     if (!allocations.some(block => block.code && at >= block.address && at + 6 <= block.address + block.bytes.length)) {
-      throw new Error(name + ': the player for type ' + String(type) + ' does not start in its own sound-chip code')
+      throw new Error(name + ': the ' + what + ' for type ' + String(type) + ' does not start in its own sound-chip code')
     }
     return { type: type as number, entry: pc as number }
   })
-  return { module: name, allocations, players }
+  const filters = (part as { filters?: unknown }).filters
+  if (filters !== undefined && !Array.isArray(filters)) throw new Error(name + ': malformed filter routine')
+  return { module: name, allocations, players: entries(part.players, 'machine player'), filters: entries(filters ?? [], 'filter routine') }
 }
 
 /** The bytes of `section` in a mod, from its own hex parts (a record never copies stock bytes). */
@@ -161,8 +165,23 @@ export async function planDt2MachineParts(
       throw new Error(filter.module + ': filter type ' + filter.type + ' stands for ' + filter.standsFor + ', not a stock filter type')
     }
   }
-  const filterPlan = filters.length ? await planDt2FilterTable(sharc, DT2_BASE_SHARC.filterTable, filters) : null
-  if (!machines.length && !parts.length && !frameReceivers.length) return filterPlan
+  const routines = parts.flatMap(part => (part.filters ?? []).map(routine => {
+    if (!filters.some(filter => filter.module === part.module && filter.type === routine.type)) {
+      throw new Error(part.module + ': a filter routine for type ' + routine.type + ', which it does not register in core_filters')
+    }
+    return routine
+  })).sort((a, b) => a.type - b.type)
+  if (routines.length > DT2_FILTER_SLOTS) throw new Error('More than ' + DT2_FILTER_SLOTS + ' filter routines in one set')
+  const stockFields = [1, 3, 2, 4, 5, 6] // the stock filter table's words (checked by hash in planDt2FilterTable)
+  const filterPlan = filters.length ? combineDt2Plans(
+    await planDt2FilterTable(sharc, DT2_BASE_SHARC.filterTable, filters, routines.map(r => r.type)),
+    routines.length ? await planDt2FilterDispatch(sharc, DT2_BASE_SHARC.filterDispatcher, DT2_BASE_SHARC.filterSlots, routines,
+      routines.map(r => stockFields[filters.find(f => f.type === r.type)!.standsFor])) : null,
+  ) : null
+  const machineParts = parts.filter(part => part.players.length || (part.allocations.length && !part.filters?.length))
+  if (!machines.length && !machineParts.length && !frameReceivers.length) {
+    return combineDt2Plans(filterPlan, ...parts.map(part => ({ allocations: part.allocations.map(({ address, bytes }) => ({ address, bytes })) })))
+  }
   for (const machine of machines) {
     if (!Number.isInteger(machine.type) || machine.type < DT2_FIRST_ADDED_TYPE || machine.type >= DT2_FIRST_ADDED_TYPE + DT2_ADDED_TYPES) {
       throw new Error(machine.module + ': machine type ' + machine.type + ' is not one of 7-10')

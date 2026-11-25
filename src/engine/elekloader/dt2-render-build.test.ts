@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { buildDt2RenderSection, unpackDt2SharcSection, type Dt2RenderPlan } from '../elektron/dt2-sharc'
+import { buildDt2RenderSection, dt2FilterSiteEncoding, unpackDt2SharcSection, type Dt2RenderPlan } from '../elektron/dt2-sharc'
 import { readEle3Syx } from '../elektron/ele3'
 import type { ParsedMod } from '../elektron/elemod'
 import { sharcProgramCounter } from '../elektron/sharc-asm'
@@ -15,8 +15,11 @@ describe('Digitakt II machine sound-chip parts', () => {
       module: 'mikrotakt',
       allocations: [{ address: 0x200d0000, bytes: Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8), code: true }],
       players: [{ type: 7, entry: 0xbe8000 }],
+      filters: [],
     })
     expect(readDt2SharcPart('plain', { build: {} })).toBeNull()
+    expect(readDt2SharcPart('vowel', part({ players: [], filters: [{ type: 7, entry: 0xbe8000 }] }))!.filters).toEqual([{ type: 7, entry: 0xbe8000 }])
+    expect(() => readDt2SharcPart('vowel', part({ filters: [{ type: 7, entry: 0xbe9000 }] }))).toThrow('filter routine for type 7 does not start')
   })
 
   it('leaves the sidechain work\'s render-hook format (version 1) to its own path', () => {
@@ -156,6 +159,31 @@ describe.runIf(STOCK)('the base\'s sound-chip parts with the owner\'s OS', () =>
     await buildDt2RenderSection(stock, plan)
     const other = (await planDt2MachineParts(stock, [], [], [], [{ module: 'vowel', type: 9, standsFor: 0 }]))!
     expect(other.sites).toEqual(plan.sites)
+  })
+
+  it('replaces the filter site\'s relative jump with an absolute one under the same condition', () => {
+    // Stock 0x1c6c13 is `IF GE JUMP (PC, 0x2a4)` (type 8b: 0x07 in the top byte). The base's code is too far for a
+    // relative jump, so the site becomes the absolute form (type 8a: 0x06) with the same condition bits.
+    const stockSite = Uint8Array.of(0x22, 0x07, 0x00, 0x00, 0xa4, 0x02) // as the guard covers it
+    const ours = dt2FilterSiteEncoding(0xbe2180)
+    expect(ours[1]).toBe(0x06)
+    expect(ours[0]).toBe(stockSite[0]) // condition GE and the low bits of the top parcel
+    expect([ours[2], ours[3], ours[4], ours[5]]).toEqual([0xbe, 0x00, 0x80, 0x21])
+    expect(sharc().length).toBeGreaterThan(0)
+  })
+
+  it('sends a routed filter type to its slot and calls the module\'s routine there', async () => {
+    const stock = sharc()
+    const vowel: Dt2SharcPart = { module: 'vowel', allocations: [{ address: 0x200d0000, bytes: new Uint8Array(8), code: true }], players: [], filters: [{ type: 9, entry: 0xbe8000 }] }
+    const plan = (await planDt2MachineParts(stock, [], [vowel], [], [{ module: 'vowel', type: 9, standsFor: 0 }, { module: 'notch', type: 11, standsFor: 2 }]))!
+    const table = block(plan, DT2_BASE_SHARC.filterTable)
+    const word = (k: number) => new DataView(table.buffer, table.byteOffset + 4 * k, 4).getUint32(0, true)
+    expect(word(9)).toBe(7)  // slot 0
+    expect(word(11)).toBe(2) // no routine: its stand-in, Equalizer
+    expect(slot(plan, DT2_BASE_SHARC.filterSlots, 0)).toEqual(jump(0xbe8000))
+    expect(plan.sites).toHaveLength(2)
+    await buildDt2RenderSection(stock, plan)
+    await expect(planDt2MachineParts(stock, [], [vowel], [], [{ module: 'other', type: 9, standsFor: 0 }])).rejects.toThrow('does not register in core_filters')
   })
 
   it('refuses a set whose stock section is not the pinned one', async () => {
