@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 2,
+  "id": "shred",
+  "key": "SHRED",
+  "name": "Shred",
+  "version": "0.1.0",
+  "category": "effects",
+  "author": {
+    "github": "GnocchiBalboa",
+    "credits": [
+      "GnocchiBalboa"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "KICK SHAPER",
+    "family": "Distortion",
+    "summary": "Three EQ bells into a drive and a resonant high-cut that each kick opens: plain bass drums into hard techno and hardcore kicks.",
+    "overview": "SHRED folds the stock EQUALIZER and FILTER chain into one effect with fewer knobs. Two low bells boost and cut around the kick fundamental, a third adds bite higher up, the drive squares it off, and a resonant high-cut, opened by each kick, shapes the result. Its frequencies, widths and gains were measured from the stock effects.",
+    "highlights": [
+      "EQ, drive and filter in one slot",
+      "Measured to match the stock EQ and FILTER",
+      "Filter envelope started by each kick",
+      "No delay buffer: any slot, FX1 or FX2"
+    ],
+    "usage": [
+      "Put SHRED on FX1 of a kick track, keep the defaults, and turn DIST and CUT to taste."
+    ]
+  },
+  "controls": [
+    {
+      "name": "FRQ1",
+      "default": 44,
+      "count": 128,
+      "doc": "Bell 1, +24 dB: 20 to 260 Hz, as the stock EQ's FRQ 20 to 60. 44 is the stock 34, about 48 Hz.",
+      "labels": null
+    },
+    {
+      "name": "FRQ2",
+      "default": 60,
+      "count": 128,
+      "doc": "Bell 2, -24 dB: 20 to 260 Hz. 60 is the stock 39, about 66 Hz.",
+      "labels": null
+    },
+    {
+      "name": "FRQ3",
+      "default": 64,
+      "count": 128,
+      "doc": "Bell 3, +24 dB: 260 Hz to 6.8 kHz, as the stock EQ's FRQ 60 to 110.",
+      "labels": null
+    },
+    {
+      "name": "DIST",
+      "default": 85,
+      "count": 128,
+      "doc": "Drive into the soft clip, 1x to 32x, after the EQ and before the high-cut.",
+      "labels": null
+    },
+    {
+      "name": "CUT",
+      "default": 59,
+      "count": 128,
+      "doc": "High-cut frequency, as the stock FILTER's WIDTH with BASE 0; 59 is about 240 Hz.",
+      "labels": null
+    },
+    {
+      "name": "ENV",
+      "default": 41,
+      "count": 128,
+      "doc": "How fast the filter envelope that each kick starts falls, 2 ms to 2 s.",
+      "labels": null
+    },
+    {
+      "name": "Q1",
+      "default": 85,
+      "count": 128,
+      "doc": "SETUP A: bell 1's width, as the stock EQ's Q1.",
+      "labels": null
+    },
+    {
+      "name": "Q2",
+      "default": 127,
+      "count": 128,
+      "doc": "SETUP B: bell 2's width, as the stock EQ's Q2.",
+      "labels": null
+    },
+    {
+      "name": "Q3",
+      "default": 85,
+      "count": 128,
+      "doc": "SETUP C: bell 3's width.",
+      "labels": null
+    },
+    {
+      "name": "Q",
+      "default": 0,
+      "count": 128,
+      "doc": "SETUP E: the high-cut's resonance, as the stock FILTER's Q.",
+      "labels": null
+    },
+    {
+      "name": "DPTH",
+      "default": 91,
+      "count": 128,
+      "doc": "SETUP F: how far each kick opens (+) or closes (-) the high-cut, up to 64 steps; 64 is none.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Not yet tested on a unit."
+    ],
+    "effectId": 14
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "FX1 or FX2 effect list",
+    "steps": [
+      "Select the kick's track and press FX1.",
+      "Hold FUNC and press FX1 for the effect list, choose SHRED and press YES.",
+      "Main page: FRQ1 FRQ2 FRQ3 DIST CUT ENV; FUNC + FX1 for SETUP: Q1 Q2 Q3, Q and DPTH."
+    ],
+    "screenshots": []
+  }
+}

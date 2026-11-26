@@ -1,0 +1,373 @@
+; CYCLES_FORWARD_BRANCHES
+; SHRED: three EQ bells into a drive and a resonant high-cut whose cutoff a kick opens. An insert, no buffer.
+; GnocchiBalboa, MIT. Every law (frequency, Q, gain) was measured from the stock EQUALIZER and FILTER on a unit
+; (shred_ref.py); none of their code or tables is used. Labels are sNN, all one length (dsp_asm resolves by prefix).
+;
+; Per channel, per sample (in place on x:(r0), interleaved L, R):
+;   x/256 -> bell 1 (+24 dB) -> bell 2 (-24 dB) -> bell 3 (+24 dB) -> x256, limited (the FX boundary's clip)
+;   -> drive (DIST, 1x..32x) -> limited -> (3u - u^3)/2 -> /32 -> 2-pole low-pass (CUT, Q) -> x32 -> out
+; Each filter is a zero-delay-feedback state-variable filter (g = tan(pi f/fs), k = 1/Q), stable at any setting:
+;   hp = (x - (k + g) s1 - s2) / (1 + g (g + k)), bp = s1 + g hp, s1 = bp + g hp, lp = s2 + g bp, s2 = lp + g bp;
+;   a bell is x + k (A - 1) bp, the low-pass lp. Its two integrators are 48-bit (S = s/4, hi and lo words): a 24-bit
+;   one stalls at low cutoffs, where g hp is under one LSB, and lets the highs through.
+; Coefficients are worked out once a call from the knobs and the P table, never per sample.
+; The envelope: each call, the left input's peak against a slow follower; a rise past twice the follower (and past
+; -40 dBFS) restarts it at full; it falls by ENV's factor a call. It moves the cutoff by DPTH (bipolar, +-64 steps).
+;
+; Knobs: FRQ1 r6+0, FRQ2 r6+1, FRQ3 r6+2, DIST r6+3, CUT r6+4, ENV r6+5 (knob words, k << 16);
+;   setup A Q1 r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, E Q r6+$e bits 16-23,
+;   F DPTH r6+$e bits 8-15.
+; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
+;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 follower, $12 table base,
+;   $13 g/4, $14 k/8, $15 scratch, $16-$1a the knob words the bells were worked out for, $1b set once they were; $20-$2f left state (bells 1..3, low-pass: S1 hi lo, S2 hi lo), $30-$3f right.
+; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
+
+init:
+        move    r7,r4
+        clr     a
+        do      #$40,>s01
+        move    a,x:(r4)+
+s01:
+        nop
+        rts
+
+proc:
+        move    #>$ffffff,m4
+        move    #>$ffffff,m5
+        move    #>$ffffff,m2
+        move    #>$fab1e0,r5            ; the P table's base, placed by the build
+        move    r5,x:(r7+$12)
+; ---- the block's peak on the left input ----------------------------------------------------------
+        move    r0,r1
+        clr     b
+        do      n7,>s02
+        move    x:(r1)+,a
+        move    (r1)+
+        abs     a
+        move    a,x0
+        cmp     x0,b
+        tlt     x0,b
+s02:
+        nop
+; ---- the envelope: fall, then a transient restarts it ------------------------------------------
+        move    b,x:(r7+$15)            ; the peak
+        move    x:(r6+$5),a             ; ENV
+        move    x:(r7+$12),r5
+        move    #>165,n5
+        bsr     s20                     ; a = the fall a call
+        move    a,y1
+        move    x:(r7+$10),x0
+        mpy     x0,y1,a
+        move    a,x:(r7+$10)
+        move    x:(r7+$15),b            ; the peak
+        move    #>$0147ae,x0            ; -40 dBFS
+        cmp     x0,b
+        ble     s03
+        move    b,a
+        asr     #$1,a,a                 ; half the peak
+        move    x:(r7+$11),x0
+        cmp     x0,a
+        ble     s03
+        move    #>$7fffff,a
+        move    a,x:(r7+$10)            ; a kick: full
+s03:
+        move    x:(r7+$11),a            ; the follower: an eighth of the way to the peak a call
+        sub     a,b
+        asr     #$3,b,b
+        add     b,a
+        move    a,x:(r7+$11)
+; ---- the low-pass: cutoff = CUT + (DPTH - 1/2) env, then its coefficients --------------------
+        move    x:(r6+$e),a
+        and     #>$007f00,a
+        asl     #$8,a,a                 ; DPTH as a knob word
+        sub     #>$400000,a
+        move    a,x0
+        move    x:(r7+$10),y1
+        mpy     x0,y1,a
+        move    x:(r6+$4),x0            ; CUT
+        add     x0,a
+        move    #>0,x0
+        tst     a
+        tlt     x0,a                    ; under 0: 0
+        move    #>$7fff00,x0
+        cmp     x0,a
+        tgt     x0,a                    ; over the top: the top
+        move    x:(r7+$12),r5
+        move    #>0,n5
+        bsr     s20                     ; g/4
+        move    a,x:(r7+$13)
+        move    x:(r6+$e),a
+        and     #>$7f0000,a             ; Q
+        move    x:(r7+$12),r5
+        move    #>99,n5
+        bsr     s20                     ; k/8
+        move    a,x:(r7+$14)
+        lua     (r7+$0c),r2
+        bsr     s21
+; ---- the bells' coefficients: only when FRQ1-3 or Q1-3 moved (or after init) -------------------------
+        move    x:(r7+$1b),a            ; worked out once since init?
+        tst     a
+        beq     s04
+        move    x:(r6+$0),a
+        move    x:(r7+$16),x0
+        cmp     x0,a
+        bne     s04
+        move    x:(r6+$1),a
+        move    x:(r7+$17),x0
+        cmp     x0,a
+        bne     s04
+        move    x:(r6+$2),a
+        move    x:(r7+$18),x0
+        cmp     x0,a
+        bne     s04
+        move    x:(r6+$c),a
+        move    x:(r7+$19),x0
+        cmp     x0,a
+        bne     s04
+        move    x:(r6+$d),a
+        move    x:(r7+$1a),x0
+        cmp     x0,a
+        beq     s05
+s04:
+        move    x:(r6+$0),x0
+        move    x0,x:(r7+$16)
+        move    x:(r6+$1),x0
+        move    x0,x:(r7+$17)
+        move    x:(r6+$2),x0
+        move    x0,x:(r7+$18)
+        move    x:(r6+$c),x0
+        move    x0,x:(r7+$19)
+        move    x:(r6+$d),x0
+        move    x0,x:(r7+$1a)
+        move    #>1,x0
+        move    x0,x:(r7+$1b)
+; ---- bell 1: FRQ1 over stock 20..60, Q1, +24 dB ---------------------------------------------
+        move    x:(r6+$0),x0
+        move    #>$2850a1,y1            ; 40/127
+        mpy     x0,y1,a
+        add     #>$140000,a             ; + 20/128
+        move    x:(r7+$12),r5
+        move    #>0,n5
+        bsr     s20
+        move    a,x:(r7+$13)
+        move    x:(r6+$c),a
+        and     #>$7f0000,a             ; Q1
+        move    x:(r7+$12),r5
+        move    #>33,n5
+        bsr     s20
+        move    a,x:(r7+$14)
+        lua     (r7+$00),r2
+        bsr     s21
+        move    x:(r7+$14),x0
+        move    #>$76ca9d,y1            ; (A - 1) / 16, +24 dB
+        mpy     x0,y1,a
+        asl     #$4,a,a
+        move    a,x:(r7+$03)
+; ---- bell 2: FRQ2 over stock 20..60, Q2, -24 dB ---------------------------------------------
+        move    x:(r6+$1),x0
+        move    #>$2850a1,y1
+        mpy     x0,y1,a
+        add     #>$140000,a
+        move    x:(r7+$12),r5
+        move    #>0,n5
+        bsr     s20
+        move    a,x:(r7+$13)
+        move    x:(r6+$c),a
+        and     #>$007f00,a
+        asl     #$8,a,a                 ; Q2
+        move    x:(r7+$12),r5
+        move    #>66,n5
+        bsr     s20
+        move    a,x:(r7+$14)
+        lua     (r7+$04),r2
+        bsr     s21
+        move    x:(r7+$14),x0
+        move    #>$881385,y1            ; A - 1, -24 dB (negative)
+        mpy     x0,y1,a
+        move    a,x:(r7+$07)
+; ---- bell 3: FRQ3 over stock 60..110, Q3, +24 dB --------------------------------------------
+        move    x:(r6+$2),x0
+        move    #>$3264ca,y1            ; 50/127
+        mpy     x0,y1,a
+        add     #>$3c0000,a             ; + 60/128
+        move    x:(r7+$12),r5
+        move    #>0,n5
+        bsr     s20
+        move    a,x:(r7+$13)
+        move    x:(r6+$d),a
+        and     #>$7f0000,a             ; Q3
+        move    x:(r7+$12),r5
+        move    #>33,n5
+        bsr     s20
+        move    a,x:(r7+$14)
+        lua     (r7+$08),r2
+        bsr     s21
+        move    x:(r7+$14),x0
+        move    #>$76ca9d,y1
+        mpy     x0,y1,a
+        asl     #$4,a,a
+        move    a,x:(r7+$0b)
+s05:
+; ---- the drive ----------------------------------------------------------------------------------
+        move    x:(r6+$3),a             ; DIST
+        move    x:(r7+$12),r5
+        move    #>132,n5
+        bsr     s20
+        move    a,x:(r7+$0f)
+; ---- the samples ---------------------------------------------------------------------------------
+; The bells run in the accumulator b at x/256, the low-pass at x/32; every integrator is 48-bit (S = s/4, hi and lo):
+; at low frequencies g hp falls under one LSB, and a 24-bit one stalls (the highs leak, quiet bells lose their gain).
+        move    #>2,n4
+        do      n7,>s09
+        lua     (r7+$20),r4             ; the left state
+        do      #2,>s08
+        move    x:(r0),b
+        asr     #$8,b,b                 ; x / 256
+        lua     (r7+$00),r5             ; bell 1's coefficients
+        do      #3,>s07
+        move    x:(r4),y1               ; S1 hi
+        move    x:(r5)+,x0              ; (k + g) / 8
+        mpy     x0,y1,a
+        move    x:(r4+n4),x0            ; S2 hi
+        asl     #$3,a,a
+        add     x0,a                    ; e = ((k + g) s1 + s2) / 4
+        move    a,x0
+        move    b,a
+        sub     x0,a            x:(r5)+,y0      ; y0 = c2
+        move    a,x0
+        mpy     y0,x0,a         x:(r5)+,y0      ; y0 = g / 4
+        asl     #$2,a,a
+        move    a,x0                    ; hp
+        move    x:(r4)+,a
+        move    x:(r4)-,a0              ; S1, 48-bit
+        mac     y0,x0,a
+        move    a,y1                    ; bp / 4
+        mac     y0,x0,a
+        move    a,x:(r4)+
+        move    a0,x:(r4)+
+        move    y1,a
+        asl     #$2,a,a
+        move    a,x0                    ; bp
+        move    x:(r4)+,a
+        move    x:(r4)-,a0              ; S2, 48-bit
+        mac     y0,x0,a
+        mac     y0,x0,a
+        move    a,x:(r4)+
+        move    a0,x:(r4)+
+        move    x:(r5)+,y1              ; k (A - 1) / 8
+        mpy     x0,y1,a
+        asl     #$1,a,a
+        add     a,b                     ; the bell
+s07:
+        nop
+; ---- the drive and the soft clip -------------------------------------------------------------
+        asl     #$8,b,b
+        move    b,x0                    ; limited, as between two stock effects
+        move    x:(r7+$0f),y1
+        mpy     x0,y1,a
+        asl     #$5,a,a
+        move    a,x0                    ; driven, limited
+        mpy     x0,x0,a
+        move    a,y0                    ; u^2
+        mpy     y0,x0,a                 ; u^3
+        move    x0,b
+        asl     #$1,b,b
+        add     x0,b
+        sub     a,b
+        asr     #$1,b,b                 ; (3u - u^3) / 2
+        asr     #$5,b,b                 ; / 32 for the resonant low-pass
+; ---- the low-pass, 48-bit integrators ----------------------------------------------------------
+        lua     (r7+$0c),r5
+        move    x:(r4),y1               ; S1 hi
+        move    x:(r5)+,x0              ; (k + g) / 8
+        mpy     x0,y1,a
+        move    x:(r4+n4),x0            ; S2 hi
+        asl     #$3,a,a
+        add     x0,a
+        move    a,x0
+        move    b,a
+        asr     #$2,a,a
+        sub     x0,a            x:(r5)+,y0      ; y0 = c2
+        move    a,x0
+        mpy     y0,x0,a         x:(r5)+,y0      ; y0 = g / 4
+        asl     #$2,a,a
+        move    a,x0                    ; hp
+        move    x:(r4)+,a
+        move    x:(r4)-,a0              ; S1, 48-bit
+        mac     y0,x0,a
+        move    a,y1                    ; bp / 4
+        mac     y0,x0,a
+        move    a,x:(r4)+
+        move    a0,x:(r4)+
+        move    y1,a
+        asl     #$2,a,a
+        move    a,x0                    ; bp
+        move    x:(r4)+,a
+        move    x:(r4)-,a0              ; S2, 48-bit
+        mac     y0,x0,a
+        move    a,b                     ; lp / 4
+        mac     y0,x0,a
+        move    a,x:(r4)+
+        move    a0,x:(r4)+
+        asl     #$7,b,b                 ; x4 x32
+        move    b,x:(r0)+               ; out, limited
+s08:
+        nop
+s09:
+        nop
+        rts
+
+; ---------------------------------------------------------------------------------------------------
+; s20: a = a knob word (0..$7fffff), r5 + n5 -> a 33-word law of the P table -> a = T[i] + f (T[i+1] - T[i]),
+; i = bits 22-18, f = bits 17-8. Uses x0 x1 y0 y1 b n5; r5 moves.
+; ---------------------------------------------------------------------------------------------------
+s20:
+        move    (r5)+n5
+        and     #>$7fff00,a
+        move    a1,x1
+        move    x1,a
+        asr     #$12,a,a
+        move    a1,n5
+        move    x1,a
+        and     #>$03ff00,a
+        asl     #$5,a,a
+        move    a1,x0
+        move    (r5)+n5
+        move    p:(r5)+,y0
+        move    p:(r5),b
+        move    y0,a
+        sub     a,b
+        move    b,y1
+        mpy     x0,y1,a
+        add     y0,a
+        rts
+
+; ---------------------------------------------------------------------------------------------------
+; s21: g/4 at r7+$13, k/8 at r7+$14 -> (k+g)/8, c2 = 1/(1 + g (g + k)), g/4 at x:(r2)+.
+; D/64 = 1/64 + (g/4)^2/4 + (g/4)(k/8)/2, c2 = (1/64) / (D/64). Uses a b x0 x1 y0 y1.
+; ---------------------------------------------------------------------------------------------------
+s21:
+        move    x:(r7+$13),x0
+        mpy     x0,x0,a
+        asr     #$2,a,a
+        move    x:(r7+$14),y1
+        mpy     x0,y1,b
+        asr     #$1,b,b
+        add     b,a
+        add     #>$020000,a
+        move    a,x0                    ; D / 64
+        move    #>$020000,a
+        andi    #$fe,ccr
+        do      #$18,>s22               ; do, not rep: stock never holds interrupts off
+        div     x0,a
+s22:
+        move    a0,y0                   ; c2
+        move    x:(r7+$13),a
+        asr     #$1,a,a
+        move    x:(r7+$14),x1
+        add     x1,a
+        move    a,x:(r2)+               ; (k + g) / 8
+        move    y0,x:(r2)+              ; c2
+        move    x:(r7+$13),x0
+        move    x0,x:(r2)+              ; g / 4
+        rts
