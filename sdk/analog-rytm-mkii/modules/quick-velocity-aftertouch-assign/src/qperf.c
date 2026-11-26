@@ -1562,40 +1562,55 @@ QPERF_UI static int copy_condition(int condition, int k, int c)
     return 28 + mm * (mm - 1) / 2 + m0 + 1;
 }
 
-// Whether a track can take the quick perf rec's length exactly: with a master length up
-// to 64 every track restarts with it, so repeating a track's steps out to it
-// plays the same. Without one (INF) or past 64, only a length that divides 64
-// repeats the same way.
+// The length a shorter track takes for the write. With a master length up to 64 every
+// track restarts with it, so repeating a track's steps out to the take's length plays the
+// same. Under INF the track runs on its own: it takes whole loops of itself, as many as
+// 64 steps hold (12 becomes 60), and the take as far as that goes. A master past 64
+// restarts it too, so there it only takes a length whose loops fill the master's: any
+// other would shift the passes its conditions count. A track that stays as long as it
+// was is written at its own length.
 QPERF_UI static int lengthen_to(word_t pattern, int length, int steps)
 {
-    int master = (short)U16(pattern + PATTERN_LENGTH);
+    int master = (short)U16(pattern + PATTERN_LENGTH), to;
     if (master > 1 && master <= STEPS)
-        return steps;                   // the master length restarts the track with the take
-    return STEPS / length * length;     // on its own: whole loops of it, as many as 64 steps hold
+        return steps;
+    to = STEPS / length * length;
+    return master > STEPS && master % to ? length : to;
 }
-
 
 // A track lengthened while it plays is on a step of its old length. Put it where it would
 // be had it always been this long: on the pattern's step within the new length, with the
 // loops it has played counted in new ones, so its copies and their conditions play on
 // from here with no wait for the loop to come round. The step already built for it is
 // the copy of the one it leaves. Stock's pulse interrupt moves all of this, so it is held
-// off for the writes, as in stock's own writers on the task side.
-QPERF_UI static void track_follow(int index, int was, int length, int k)
+// off for the writes, as in stock's own writers on the task side. Left alone: a track
+// that is stopped or paused (a start places every track itself), one of a pattern that
+// is not the one playing, and one that plays a list of pages (its counter is not a step).
+// (Under INF the pattern's step runs to 65536 before it wraps: a track of a length that
+// does not divide that is a step of its old length off for one pass in two and a half hours.)
+#define TRACK_PAGES 852                 // a track's page list: how many, 0 for none
+QPERF_UI static void track_follow(void *trk, int was, int length, int k)
 {
+    int index = *(int *)((char *)trk + TRACK_INDEX), step, at;
+    unsigned char *d = (unsigned char *)track_data(trk);
     unsigned short sr;
-    int step;
     unsigned long loops;
-    if (index < 0 || index > FX_TRACK || U32(TRACK_RUN_AT + 4 * index) != 1)
-        return;                         // stopped or paused: a start places every track itself
-    __asm__ volatile("move.w %%sr,%0\n\tmove.w #0x2700,%%sr" : "=d"(sr));
-    step = U16(SEQ_STEP_AT) % length;
-    loops = U32(TRACK_LOOPS_AT + 4 * index);
-    *(volatile unsigned char *)(TRACK_STEP_AT + index) = (unsigned char)step;
-    *(volatile unsigned char *)(TRACK_PASS_AT + index) = (unsigned char)step;
-    *(volatile unsigned char *)(TRACK_PLAYS_AT + index) = (unsigned char)(U16(SEQ_PLAYS_AT) % length);
-    U32(TRACK_LOOPS_AT + 4 * index) = loops > (unsigned long)(step / was) ? (loops - step / was) / k : 0;
-    __asm__ volatile("move.w %0,%%sr" : : "d"(sr));
+    if (index < 0 || index > FX_TRACK || !d || (signed char)d[TRACK_PAGES] > 0
+        || (word_t)d != live_pattern_data() + (word_t)TRACK_BYTES * index)
+        return;
+    __asm__ volatile("move.w %%sr,%0\n\tmove.w #0x2700,%%sr" : "=d"(sr) : : "memory", "cc");
+    if (U32(TRACK_RUN_AT + 4 * index) == 1) {
+        step = U16(SEQ_STEP_AT) % length;
+        at = *(volatile unsigned char *)(TRACK_STEP_AT + index);
+        // (a step boundary since the length was set took the track past its old length
+        // with no loop counted: at / was is that loop)
+        loops = U32(TRACK_LOOPS_AT + 4 * index) + (unsigned)(at / was);
+        *(volatile unsigned char *)(TRACK_STEP_AT + index) = (unsigned char)step;
+        *(volatile unsigned char *)(TRACK_PASS_AT + index) = (unsigned char)step;
+        *(volatile unsigned char *)(TRACK_PLAYS_AT + index) = (unsigned char)(U16(SEQ_PLAYS_AT) % length);
+        U32(TRACK_LOOPS_AT + 4 * index) = loops > (unsigned long)(step / was) ? (loops - step / was) / k : 0;
+    }
+    __asm__ volatile("move.w %0,%%sr" : : "d"(sr) : "memory", "cc");
 }
 
 // Repeat a track's steps out to the quick perf rec's length and rewrite its conditions
@@ -1603,8 +1618,8 @@ QPERF_UI static void track_follow(int index, int was, int length, int k)
 QPERF_UI static void lengthen(void *trk, char *locks, int length, int steps)
 {
     unsigned char *d;
-    int k = (steps + length - 1) / length, j;   // its loops in the new one: a part loop counts,
-    TRACK_LENGTH_SET(trk, steps);               // as stock counts it where the master restarts it
+    int k = steps / length, j;          // its whole loops in the new one: stock counts no loop
+    TRACK_LENGTH_SET(trk, steps);       // for the part the master length cuts off
     EUCLID_REFRESH(trk, 1);
     for (j = length; j < steps; j++)
         copy_step(trk, locks, j % length, j);
@@ -1622,7 +1637,7 @@ QPERF_UI static void lengthen(void *trk, char *locks, int length, int steps)
         else if (now != was)
             STEP_COND_SET(trk, j, now);
     }
-    track_follow(*(int *)((char *)trk + TRACK_INDEX), length, steps, k);
+    track_follow(trk, length, steps, k);
     notice(*(void **)((char *)trk + PATTERN_LOCKS));
     notice(trk);
 }
