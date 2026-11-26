@@ -1371,6 +1371,7 @@ QPERF_UI static unsigned lane_scenes(void)
 // a row for its notice, and lock trigs and lengthened tracks count against the budget.
 QPERF_UI static void undo_track(void *trk, int index, int len_before);
 QPERF_UI static unsigned char *undo_room(int bytes);
+QPERF_UI static void *track_data(void *trk);
 #define APPLY_BUDGET 1000
 #define LOCK_TRIG_COST 9                // STEP_MAKE_LOCK_TRIG: nine STEP_FLAG_SET calls
 #define LENGTHEN_COST 258               // lengthen's worst for a track: clears, flags, conditions
@@ -1457,7 +1458,18 @@ QPERF_UI static int apply_target(void *kit, const unsigned char *table, word_t p
             }
         }
         if (!STEP_AUDIBLE(trk, at) && !STEP_LOCK_TRIG(trk, at)) {
+            // Stock's new trig takes default values in the step's byte rows. A step without
+            // a trig holds those already, as stock leaves it; if this one did not, the undo
+            // could not put them back, and the write has none.
+            const unsigned char *rows = (const unsigned char *)track_data(trk);
+            unsigned char held[8];
+            for (i = 0; rows && i < 8; i++)
+                held[i] = rows[undo_rows[i] + at];
             STEP_MAKE_LOCK_TRIG(trk, at, 1);
+            rows = (const unsigned char *)track_data(trk);
+            for (i = 0; i < 8; i++)
+                if (!rows || rows[undo_rows[i] + at] != held[i])
+                    take_undo.overflow = 1;
             apply_cost += LOCK_TRIG_COST;
         }
         if (last_at >= 0) {             // the step before: its word, and stock's recount of it
@@ -1591,6 +1603,8 @@ QPERF_UI static void lengthen(void *trk, char *locks, int length, int steps)
         if (now == COND_NEVER) {
             if (undo_off)               // stock resets the step with its trig: the undo takes it
                 undo_off[j >> 3] |= (unsigned char)(1 << (j & 7));  // back from a copy that kept it
+            else
+                take_undo.overflow = 1; // no record to mark it in: no undo for this write
             STEP_FLAG_SET(trk, j, TRIG_ON, 0);
             STEP_COND_SET(trk, j, COND_NONE);   // a lock trig placed here later plays every pass
         }
@@ -1662,8 +1676,13 @@ QPERF_UI static void undo_track(void *trk, int index, int len_before)
     unsigned char *r, *d;
     int j, k;
     undo_off = 0;
-    if (index < 0 || index > FX_TRACK || (take_undo.tracks >> index & 1))
+    if (index < 0 || index > FX_TRACK)
         return;
+    if (take_undo.tracks >> index & 1) {
+        if (len_before)
+            take_undo.overflow = 1;     // lengthened a second time in one write: the record tells one
+        return;
+    }
     take_undo.tracks |= 1u << index;
     r = undo_room(UNDO_TRACK_BYTES);
     d = (unsigned char *)track_data(trk);
@@ -1732,6 +1751,8 @@ QPERF_UI static unsigned undo_sum(void)
                 sum = sum * 31u + d[j];
             for (j = 0; j < STEPS; j++)
                 sum = sum * 31u + d[COND_ROW + j];
+            for (j = 0; j < 8 * STEPS; j++)     // the steps' other byte rows: a restore copies them
+                sum = sum * 31u + d[undo_rows[j / STEPS] + j % STEPS];
             mx += MATRIX_TRACK * index; // every lock of the track, and its rows' fine flags
             for (j = 0; j < MATRIX_FINE + WORDS; j++)
                 sum = sum * 31u + mx[j];
@@ -1874,9 +1895,9 @@ QPERF_UI static void apply_job_end(void)
             take_undo.scene = active;
         }
     }
-    if (!apply_job.aborted && !apply_job.wrote) {
+    if (!apply_job.aborted && !apply_job.wrote && !take_undo.used) {
         // nothing could be written (no track that takes locks): the take stays and plays on
-    } else if (!apply_job.aborted && apply_job.wrote && !take_undo.overflow && take_undo.used) {
+    } else if (!apply_job.aborted && !take_undo.overflow && take_undo.used) {
         take_undo.pattern = apply_job.pattern;
         take_undo.steps_pattern = apply_job.steps_pattern;
         take_undo.sum = undo_sum();
