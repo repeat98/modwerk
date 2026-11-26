@@ -985,13 +985,15 @@ static void record(int p, int pos, unsigned amount)
 
 // What a RECORD + YES overwrote, so a second RECORD + YES puts it back (UNDO APPLY), in a
 // pool of records: a track's step flags and conditions and its length before (a TRACK
-// record, 194 bytes, once for each track the write touches), and for each parameter row
+// record, 210 bytes, once for each track the write touches), and for each parameter row
 // the steps it wrote, which of them held a lock and those values, and the row's fine flag
 // (a ROW record, 20 bytes and 2 a lock that was there). A take whose records do not fit
 // has no undo. The take itself stays, hidden as after RECORD + NO, until a new take, a
 // pattern, project or kit change, or an undo that finds the pattern edited since.
 #define UNDO_POOL 4096
-#define UNDO_TRACK_BYTES 194
+#define UNDO_TRACK_BYTES 210            // marker, length before, 64 flag words, 64 conditions, off mask, 8 rows
+#define UNDO_OFF 194                    // in a TRACK record: steps whose trig the lengthening switched off
+#define UNDO_REST 202                   // and what the steps past the old length held in their eight byte rows
 #define UNDO_ROW_BYTES 20
 static struct {
     int valid, overflow, used;
@@ -1001,6 +1003,8 @@ static struct {
     unsigned sum, tracks;               // what the write left, as a fingerprint; tracks with a record
     unsigned char pool[UNDO_POOL];
 } take_undo = { .scene = -1 };
+static unsigned char *undo_off;         // the TRACK record's off mask while its track is lengthened
+static const short undo_rows[8] = { 128, 192, 256, 320, 384, 448, 512, 640 };  // a step's byte rows but its condition
 
 static void wipe(void)
 {
@@ -1585,13 +1589,24 @@ QPERF_UI static void lengthen(void *trk, char *locks, int length, int steps)
         if (!(((unsigned short *)d)[j] & TRIG_ON))
             continue;
         if (now == COND_NEVER) {
-            take_undo.overflow = 1;     // stock resets the step with its trig: no undo for this write
+            if (undo_off)               // stock resets the step with its trig: the undo takes it
+                undo_off[j >> 3] |= (unsigned char)(1 << (j & 7));  // back from a copy that kept it
             STEP_FLAG_SET(trk, j, TRIG_ON, 0);
             STEP_COND_SET(trk, j, COND_NONE);   // a lock trig placed here later plays every pass
         }
         else if (now != was)
             STEP_COND_SET(trk, j, now);
     }
+    for (j = 0; undo_off && j < length; j++) {
+        int c, kept = 0;
+        if (!(undo_off[j >> 3] >> (j & 7) & 1))
+            continue;
+        for (c = 1; !kept && j + c * length < steps; c++)
+            kept = !(undo_off[(j + c * length) >> 3] >> ((j + c * length) & 7) & 1);
+        if (!kept)
+            take_undo.overflow = 1;     // no copy holds what the step had: no undo for this write
+    }
+    undo_off = 0;
     notice(*(void **)((char *)trk + PATTERN_LOCKS));
     notice(trk);
 }
@@ -1645,7 +1660,8 @@ QPERF_UI static unsigned char *undo_room(int bytes)
 QPERF_UI static void undo_track(void *trk, int index, int len_before)
 {
     unsigned char *r, *d;
-    int j;
+    int j, k;
+    undo_off = 0;
     if (index < 0 || index > FX_TRACK || (take_undo.tracks >> index & 1))
         return;
     take_undo.tracks |= 1u << index;
@@ -1655,23 +1671,35 @@ QPERF_UI static void undo_track(void *trk, int index, int len_before)
         take_undo.overflow = 1;
         return;
     }
-    if (len_before) {
-        void *lk = *(void **)((char *)trk + PATTERN_LOCKS);
-        const char *mx = lk ? (const char *)(*(word_t (**)(void *))(*(word_t *)lk + LOCKS_DATA))(lk) : 0;
-        take_undo.lengthened = 1;
-        // The copies go over the steps past the old length: an undo clears them again, so
-        // they must hold nothing now (no trig, no lock), or the write has no undo.
-        for (j = len_before; j < STEPS; j++)
-            if (!mx || (((unsigned short *)d)[j] & TRIG_ON)
-                || *(const int *)(mx + MATRIX_TRACK * index + MATRIX_STEP * j + 84))
-                take_undo.overflow = 1;
-    }
     r[0] = (unsigned char)(0x80 | index);
     r[1] = (unsigned char)len_before;
     for (j = 0; j < 2 * STEPS; j++)
         r[2 + j] = d[j];                // the steps' flag words
     for (j = 0; j < STEPS; j++)
         r[2 + 2 * STEPS + j] = d[COND_ROW + j];
+    for (j = 0; j < 8; j++)
+        r[UNDO_OFF + j] = 0, r[UNDO_REST + j] = 0;
+    if (len_before && len_before < STEPS) {
+        void *lk = *(void **)((char *)trk + PATTERN_LOCKS);
+        const unsigned char *mx = lk ? (const unsigned char *)(*(word_t (**)(void *))(*(word_t *)lk + LOCKS_DATA))(lk) : 0;
+        take_undo.lengthened = 1;
+        undo_off = r + UNDO_OFF;
+        // The copies go over the steps past the old length, and an undo empties those again:
+        // so they must be empty now, all alike (no trig, no lock, one set of row bytes), or
+        // the write has no undo.
+        for (k = 0; k < 8; k++)
+            r[UNDO_REST + k] = d[undo_rows[k] + len_before];
+        for (j = len_before; j < STEPS; j++) {
+            if (!mx || (((unsigned short *)d)[j] & TRIG_ON))
+                take_undo.overflow = 1;
+            for (k = 0; mx && k < WORDS; k++)
+                if (*(const unsigned short *)(mx + MATRIX_TRACK * index + MATRIX_STEP * j + 2 * k) != 0xffff)
+                    take_undo.overflow = 1;
+            for (k = 0; k < 8; k++)
+                if (d[undo_rows[k] + j] != r[UNDO_REST + k])
+                    take_undo.overflow = 1;
+        }
+    }
 }
 
 QPERF_UI static char *undo_matrix(word_t pattern, int index, void **locks)
@@ -1687,7 +1715,8 @@ QPERF_UI static char *undo_matrix(word_t pattern, int index, void **locks)
 // tracks' flags, conditions and lengths. An undo runs only while this is unchanged.
 QPERF_UI static unsigned undo_sum(void)
 {
-    unsigned sum = 0;
+    // The pattern's scale too: stock's writers reach a step only inside the length it gives.
+    unsigned sum = (unsigned)per_track(take_undo.steps_pattern) * 31u + U16(take_undo.steps_pattern + PATTERN_LENGTH);
     int p = 0, j;
     while (p < take_undo.used) {
         const unsigned char *r = take_undo.pool + p;
@@ -1698,6 +1727,7 @@ QPERF_UI static unsigned undo_sum(void)
             if (!d || !mx)
                 return ~take_undo.sum;
             sum = sum * 31u + d[TRACK_LENGTH];
+            sum = sum * 31u + (unsigned)EUCLID_MODE((void *)PATTERN_TRACK(take_undo.pattern, index));
             for (j = 0; j < 2 * STEPS; j++)
                 sum = sum * 31u + d[j];
             for (j = 0; j < STEPS; j++)
@@ -1757,12 +1787,28 @@ QPERF_UI static void undo_take(void)
             unsigned char *d = (unsigned char *)track_data(trk);
             char *mx = undo_matrix(take_undo.pattern, index, &lk);
             if (d && len && mx) {
-                int now = d[TRACK_LENGTH];
-                // The copies past the old length go as stock removes a trig (its rows and
-                // locks with it), while the track is still long enough to reach them.
-                for (j = len; j < now && j < STEPS; j++)
-                    if (((unsigned short *)d)[j] & TRIG_ON)
-                        STEP_FLAG_SET(trk, j, TRIG_ON, 0);
+                int now = d[TRACK_LENGTH], c, k;
+                // A step whose trig the lengthening switched off takes its rows and locks
+                // back from a copy that kept its trig; then the steps past the old length
+                // are emptied as they were, by hand: stock's trig-off is ten notices a step.
+                for (j = 0; j < len; j++) {
+                    if (!(r[UNDO_OFF + (j >> 3)] >> (j & 7) & 1))
+                        continue;
+                    for (c = 1; j + c * len < now && j + c * len < STEPS; c++)
+                        if (!(r[UNDO_OFF + ((j + c * len) >> 3)] >> ((j + c * len) & 7) & 1)) {
+                            copy_step(trk, mx, j + c * len, j);
+                            break;
+                        }
+                }
+                d = (unsigned char *)track_data(trk);
+                for (j = len; j < STEPS; j++) {
+                    char *step = mx + MATRIX_TRACK * index + MATRIX_STEP * j;
+                    for (k = 0; k < WORDS; k++)
+                        *(unsigned short *)(step + 2 * k) = 0xffff;
+                    LOCKS_RECOUNT(lk, index, j);
+                    for (k = 0; k < 8; k++)
+                        d[undo_rows[k] + j] = r[UNDO_REST + k];
+                }
                 TRACK_LENGTH_SET(trk, len);
                 EUCLID_REFRESH(trk, 1);
                 d = (unsigned char *)track_data(trk);
@@ -1770,7 +1816,7 @@ QPERF_UI static void undo_take(void)
             if (d) {
                 for (j = 0; j < 2 * STEPS; j++)
                     d[j] = r[2 + j];
-                for (j = 0; len && j < STEPS; j++)
+                for (j = 0; j < STEPS; j++)
                     d[COND_ROW + j] = r[2 + 2 * STEPS + j];
                 notice(trk);
             }
@@ -1828,7 +1874,9 @@ QPERF_UI static void apply_job_end(void)
             take_undo.scene = active;
         }
     }
-    if (!apply_job.aborted && apply_job.wrote && !take_undo.overflow && take_undo.used) {
+    if (!apply_job.aborted && !apply_job.wrote) {
+        // nothing could be written (no track that takes locks): the take stays and plays on
+    } else if (!apply_job.aborted && apply_job.wrote && !take_undo.overflow && take_undo.used) {
         take_undo.pattern = apply_job.pattern;
         take_undo.steps_pattern = apply_job.steps_pattern;
         take_undo.sum = undo_sum();
@@ -2053,7 +2101,12 @@ static void perf_rec_action(int key)
 {
     if (apply_job.active || (apply_job.pending && key == KEY_YES))
         return;                         // a RECORD + YES is still writing, or waits for the loop
-    apply_job.pending = apply_job.pending_undo = 0; // RECORD + NO calls a waiting write off
+    if (apply_job.pending_undo) {       // RECORD + NO calls a waiting undo off, and says so
+        apply_job.pending = apply_job.pending_undo = 0;
+        show("UNDO CALLED OFF");
+        return;
+    }
+    apply_job.pending = 0;              // RECORD + NO calls a waiting write off
     scene_lane_sync();                  // a wipe the tick has not seen yet
     hot.perf_rec_busy = 1;
     if (key == KEY_YES)
