@@ -331,6 +331,11 @@
       "id": "micro-timing",
       "version": "0.1.1-experimental",
       "addedAt": "2026-11-25T20:30:00Z"
+    },
+    {
+      "id": "seq-pos",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-26T16:40:00Z"
     }
   ]
 }
