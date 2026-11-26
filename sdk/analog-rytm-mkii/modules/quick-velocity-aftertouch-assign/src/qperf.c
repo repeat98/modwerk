@@ -296,6 +296,8 @@ static int knob_armed;                  // points left of the knob's take, to th
 static int knob_armed_pos;              // where the take had got to last block
 static int knob_was;                    // the knob was turning last block
 #define KNOB_BLOCKS 75                  // 0.05 s of audio blocks: a knob turn holds this long
+#define HAND_BLOCKS 90                  // 0.06 s: how far ahead of its step a hand-over is made
+static unsigned long hand_clock;        // the music clock a block ago, 0 at a hand-over's start
 #define POT_DEAD 2                      // steps a turn must pass to start: a resting pot wobbles
 
 // Stock's message for one pot: this replaces the 6-byte lea at its start.
@@ -949,7 +951,7 @@ static int perf_rec_steps(word_t pattern)
 // have gone into it, timed between pulses on the music clock.
 static int position(void)
 {
-    int pps = *(const signed char *)(PULSES_TABLE_AT + U8(SEQ_SPEED_AT));
+    int pps = (int)U32(PULSES_TABLE_AT + 4 * U8(SEQ_SPEED_AT));    // a long a speed
     int pulse = U8(SEQ_PULSE_AT), step = U16(SEQ_STEP_AT) % perf_rec_steps(live_pattern_data()), pos;
     long elapsed = PULSE_UNITS - (long)(U32(NEXT_PULSE_AT) - U32(MUSIC_CLOCK_AT));
     if (pps <= 0)
@@ -1152,6 +1154,11 @@ static void render_all(void)
     }
     if (pos < 0) {
         release_driven();
+        if (hot.hand == 2) {            // stopped: a start builds every step afresh, so the
+            hot.perf_rec_hidden = 1;    // hand-over is now
+            hot.hand = 3;
+        } else if (hot.hand == 4)
+            hot.hand = 0;
         hot.last_pos = -1;
         passes = 0;
         for (p = 0; p < PERFS; p++)
@@ -1172,18 +1179,30 @@ static void render_all(void)
             perf_rec_period = steps;
     }
     hot.last_pos = pos;
+    if (hot.hand)
+        knob_armed = 0;                 // a knob take still running ends with the write
     if (hot.hand == 2 || hot.hand == 4) {   // a write or an undo: the steps built before it
         unsigned short plays = U16(SEQ_PLAYS_AT);   // sound first, as they were
+        unsigned long clock = U32(MUSIC_CLOCK_AT), a_block = hand_clock ? clock - hand_clock : 0;
+        // What is left of this step on the music clock, and what the clock moves a block.
+        long left = (long)((int)U32(PULSES_TABLE_AT + 4 * U8(SEQ_SPEED_AT)) - 1 - U8(SEQ_PULSE_AT)) * PULSE_UNITS
+            + (long)(U32(NEXT_PULSE_AT) - clock);
+        hand_clock = clock;
         if (plays != hot.hand_seen) {
             hot.hand_seen = plays;
-            if (!--hot.hand_left) {
-                if (hot.hand == 2) {
-                    release_driven();
-                    hot.perf_rec_hidden = 1;    // the UI's tick ends the write from here
-                    hot.hand = 3;
-                } else
-                    hot.hand = 0;
-            }
+            hot.hand_left--;
+        }
+        // The hand-over a little before the first changed step (0.06 s: stock eases an
+        // amount to its new value over about that): that step's trig takes its values as
+        // it starts, and must find the take's gone (after a write) or back (after an undo).
+        if (hot.hand_left <= 0
+            || (hot.hand_left == 1 && a_block && left <= (long)(HAND_BLOCKS * a_block))) {
+            if (hot.hand == 2) {
+                release_driven();
+                hot.perf_rec_hidden = 1;    // the UI's tick ends the write from here
+                hot.hand = 3;
+            } else
+                hot.hand = 0;
         }
     }
     for (p = 0; p < PERFS; p++) {
@@ -1638,8 +1657,8 @@ QPERF_UI static void track_follow(void *trk, int was, int length, const unsigned
     int live;
     if (index < 0 || index > FX_TRACK || !d)
         return;
-    live = (signed char)d[TRACK_PAGES] <= 0 && (word_t)d == live_pattern_data() + (word_t)TRACK_BYTES * index;
     IRQ_OFF(sr);
+    live = (signed char)d[TRACK_PAGES] <= 0 && (word_t)d == live_pattern_data() + (word_t)TRACK_BYTES * index;
     if (r) {                            // the undo's way back: the length and the steps it leaves
         d[TRACK_LENGTH] = (unsigned char)length;    // as they were, in one piece for the sequencer
         for (j = 0; j < length; j++) {
@@ -1863,6 +1882,7 @@ QPERF_UI static void hand_mark(void)
     IRQ_OFF(sr);
     hot.hand_seen = U16(SEQ_PLAYS_AT);
     hot.hand_left = U8(SEQ_PULSE_AT) ? 2 : 1;
+    hand_clock = 0;
     IRQ_ON(sr);
 }
 
@@ -1960,20 +1980,25 @@ QPERF_UI static void undo_take(void)
     take_undo.valid = 0;
     // The take is back, as after RECORD + NO's undo. Its scene at once: the scene's values
     // are the locks' that still sound. Its moves when those locks have sounded (the block).
-    if (playing()) {
-        int sc = scene_used ? step_scene(position() / POINTS) : -1;
-        if (sc >= 0)
-            take_undo.scene = sc;
-        hand_mark();
-        hand_ticks = 0;
-        hot.hand = 4;
-    }
-    hot.perf_rec_hidden = 0;
-    passes = 0;
-    if (take_undo.scene >= 0 && take_undo.scene != ((int (*)(void *))ACTIVE_SCENE_AT)(kit)) {
-        ((void (*)(void *, int, int))SCENE_ENGAGE_AT)(kit, take_undo.scene, 1);
-        scene_engaged_by_us = take_undo.scene;
-        scene_engaged_ticks = 3;
+    {
+        int want = take_undo.scene, here = 0;
+        if (playing()) {
+            int pos = position();
+            if (scene_used && (scene_rec_has[pos / POINTS] >> (pos % POINTS) & 1)) {
+                want = scene_rec[pos] - 1;      // what the take holds here, none included
+                here = 1;
+            }
+            hand_mark();
+            hand_ticks = 0;
+            hot.hand = 4;
+        }
+        hot.perf_rec_hidden = 0;
+        passes = 0;
+        if ((want >= 0 || here) && want != ((int (*)(void *))ACTIVE_SCENE_AT)(kit)) {
+            ((void (*)(void *, int, int))SCENE_ENGAGE_AT)(kit, want, 1);
+            scene_engaged_by_us = want;
+            scene_engaged_ticks = 3;
+        }
     }
     show("UNDO APPLY");
 }
@@ -1998,7 +2023,7 @@ QPERF_UI static void apply_job_end(void)
     apply_job.active = apply_job.handing = 0;
     hot.hand = 0;
     release_driven();
-    if (scenes && !apply_job.kit_abort) {   // the steps now hold the take's scenes: one still engaged
+    if (scenes && apply_job.wrote && !apply_job.kit_abort) {   // the steps now hold the take's scenes: one still engaged
         int active = ((int (*)(void *))ACTIVE_SCENE_AT)(kit);   // would lock every step over them
         if (active >= 0 && (scenes >> active & 1)) {
             ((void (*)(void *, int, int))SCENE_ENGAGE_AT)(kit, -1, 1);
@@ -2009,7 +2034,7 @@ QPERF_UI static void apply_job_end(void)
     }
     if (!apply_job.aborted && !apply_job.wrote && !take_undo.used) {
         // nothing could be written (no track that takes locks): the take stays and plays on
-    } else if (!apply_job.aborted && !take_undo.overflow && take_undo.used) {
+    } else if (!apply_job.aborted && !apply_job.kit_abort && !take_undo.overflow && take_undo.used) {
         take_undo.sum = apply_job.undo_sum; // as the write left them: an edit since spends the undo
         hot.perf_rec_hidden = 1;        // the take stays for the undo, silent
         passes = 0;
@@ -2230,6 +2255,7 @@ QPERF_UI static void apply_perf_rec(void)
     apply_job.active = 1;
     apply_job.values = apply_job.handing = apply_job.said = 0;
     hot.hand = 1;                       // the take plays on until the written steps sound
+    scene_armed = 0;                    // (and a scene change still being recorded ends here)
     apply_job_step();                   // all of it now, unless the budget stops it for the tick
 }
 
@@ -2255,8 +2281,8 @@ QPERF_UI static void clear_perf_rec(void)
 
 static void perf_rec_action(int key)
 {
-    if (apply_job.active)
-        return;                         // a RECORD + YES is still writing, or handing over
+    if (apply_job.active || hot.hand)
+        return;                         // a RECORD + YES or its undo is still writing, or handing over
     scene_lane_sync();                  // a wipe the tick has not seen yet
     hot.perf_rec_busy = 1;
     if (key == KEY_YES)
