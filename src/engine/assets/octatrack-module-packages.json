@@ -895,6 +895,22 @@
       "module": "e7e04dd9",
       "bytes": 63748,
       "sha256": "d554753cf04faaf5dd3921a1b2c6ec34ed8d75521ae55a78148736ff560bd8f9"
+    },
+    {
+      "id": "tempo-lfo",
+      "octabam": true,
+      "abi": 7,
+      "features": 1,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "version": "0.1.0-experimental",
+      "name": "TEMPO LFO",
+      "module": "038b0514",
+      "bytes": 852,
+      "sha256": "654530b1accbaa058768f36cc17f1e541680d31d0187d4f46191de2eb8751c96",
+      "path": "octatrack-modules/tempo-lfo/0.1.0-experimental.mwrm",
+      "usbOnly": true
     }
   ],
   "usbAudio": {
