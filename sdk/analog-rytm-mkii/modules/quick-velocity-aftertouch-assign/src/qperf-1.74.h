@@ -59,6 +59,7 @@
 #define TRACK_PLAYS_AT 0x405c8cea       // the step that plays, as the UI shows it
 #define TRACK_PASS_AT 0x405c8de0        // steps into its loop: stock sets it with the step
 #define TRACK_LOOPS_AT 0x4193c024       // u32 a track: loops played, what 1ST and A:B count
+#define CLOCK_RATE_AT 0x40287ffc        // u32: the audio block adds twice this to the music clock (0x401215c8)
 #define MUSIC_CLOCK_AT 0x8000fe54       // u32, 900000 a pulse
 #define LIVE_PATTERN_AT 0x405c8d04      // s8, the pattern playing
 #define REC_UI_AT 0x419f28d8            // the record state's object, + 361 LIVE REC

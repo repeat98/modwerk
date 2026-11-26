@@ -297,7 +297,6 @@ static int knob_armed_pos;              // where the take had got to last block
 static int knob_was;                    // the knob was turning last block
 #define KNOB_BLOCKS 75                  // 0.05 s of audio blocks: a knob turn holds this long
 #define HAND_BLOCKS 90                  // 0.06 s: how far ahead of its step a hand-over is made
-static unsigned long hand_clock;        // the music clock a block ago, 0 at a hand-over's start
 #define POT_DEAD 2                      // steps a turn must pass to start: a resting pot wobbles
 
 // Stock's message for one pot: this replaces the 6-byte lea at its start.
@@ -947,11 +946,18 @@ static int perf_rec_steps(word_t pattern)
     return steps <= 1 || steps > STEPS ? STEPS : steps;
 }
 
+// The pulses a step takes at the pattern's speed: stock's table, a long a speed.
+static int step_pulses(void)
+{
+    unsigned speed = (unsigned char)U8(SEQ_SPEED_AT);
+    return speed > 6 ? 6 : (int)U32(PULSES_TABLE_AT + 4 * speed);
+}
+
 // The pattern's place in points: its step and how far the sequencer's pulses
 // have gone into it, timed between pulses on the music clock.
 static int position(void)
 {
-    int pps = (int)U32(PULSES_TABLE_AT + 4 * U8(SEQ_SPEED_AT));    // a long a speed
+    int pps = step_pulses();
     int pulse = U8(SEQ_PULSE_AT), step = U16(SEQ_STEP_AT) % perf_rec_steps(live_pattern_data()), pos;
     long elapsed = PULSE_UNITS - (long)(U32(NEXT_PULSE_AT) - U32(MUSIC_CLOCK_AT));
     if (pps <= 0)
@@ -1183,11 +1189,9 @@ static void render_all(void)
         knob_armed = 0;                 // a knob take still running ends with the write
     if (hot.hand == 2 || hot.hand == 4) {   // a write or an undo: the steps built before it
         unsigned short plays = U16(SEQ_PLAYS_AT);   // sound first, as they were
-        unsigned long clock = U32(MUSIC_CLOCK_AT), a_block = hand_clock ? clock - hand_clock : 0;
-        // What is left of this step on the music clock, and what the clock moves a block.
-        long left = (long)((int)U32(PULSES_TABLE_AT + 4 * U8(SEQ_SPEED_AT)) - 1 - U8(SEQ_PULSE_AT)) * PULSE_UNITS
-            + (long)(U32(NEXT_PULSE_AT) - clock);
-        hand_clock = clock;
+        unsigned long clock = U32(MUSIC_CLOCK_AT), a_block = 2 * U32(CLOCK_RATE_AT);
+        // What is left of this step on the music clock, and what stock moves the clock a block.
+        long left = (long)(step_pulses() - 1 - U8(SEQ_PULSE_AT)) * PULSE_UNITS + (long)(U32(NEXT_PULSE_AT) - clock);
         if (plays != hot.hand_seen) {
             hot.hand_seen = plays;
             hot.hand_left--;
@@ -1196,7 +1200,7 @@ static void render_all(void)
         // amount to its new value over about that): that step's trig takes its values as
         // it starts, and must find the take's gone (after a write) or back (after an undo).
         if (hot.hand_left <= 0
-            || (hot.hand_left == 1 && a_block && left <= (long)(HAND_BLOCKS * a_block))) {
+            || (hot.hand_left == 1 && left <= (long)(HAND_BLOCKS * a_block))) {
             if (hot.hand == 2) {
                 release_driven();
                 hot.perf_rec_hidden = 1;    // the UI's tick ends the write from here
@@ -1882,7 +1886,6 @@ QPERF_UI static void hand_mark(void)
     IRQ_OFF(sr);
     hot.hand_seen = U16(SEQ_PLAYS_AT);
     hot.hand_left = U8(SEQ_PULSE_AT) ? 2 : 1;
-    hand_clock = 0;
     IRQ_ON(sr);
 }
 
