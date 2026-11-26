@@ -1309,14 +1309,19 @@ QPERF_UI static int scene_rec_target(const unsigned char *table, const unsigned 
 }
 
 // Each (track, word) a performance in the quick perf rec locks, once.
+// The performances and scenes a RECORD + YES writes: the take's. A track that cannot take
+// locks (another speed, and the like) is left as it is and the tracks that fit are written;
+// the take then stops as a whole, and a second RECORD + YES brings all of it back.
+static unsigned apply_perfs, apply_scenes;
+
 QPERF_UI static int perf_rec_target(const unsigned char *table, int i)
 {
     const unsigned char *t = table + SLOT_BYTES * i, *u = table;
     int j;
-    if (t[2] > TRACK_NONE || t[4] >= PERFS || !(hot.perf_rec_used >> t[4] & 1) || t[3] >= WORDS)
+    if (t[2] > TRACK_NONE || t[4] >= PERFS || !(apply_perfs >> t[4] & 1) || t[3] >= WORDS)
         return 0;
     for (j = 0; j < i; j++, u += SLOT_BYTES)
-        if (u[2] == t[2] && u[3] == t[3] && u[4] < PERFS && (hot.perf_rec_used >> u[4] & 1))
+        if (u[2] == t[2] && u[3] == t[3] && u[4] < PERFS && (apply_perfs >> u[4] & 1))
             return 0;
     return 1;
 }
@@ -1389,7 +1394,7 @@ QPERF_UI static int apply_target(void *kit, const unsigned char *table, word_t p
             scene_lock[(signed char)st[4]] = (short)(st[0] << 8 | st[1]);
     for (i = 0; i < SLOTS && count < PERFS; i++) {
         const unsigned char *t = table + SLOT_BYTES * i;
-        if (t[2] == track && t[3] == word && t[4] < PERFS && (hot.perf_rec_used >> t[4] & 1)) {
+        if (t[2] == track && t[3] == word && t[4] < PERFS && (apply_perfs >> t[4] & 1)) {
             locks[count] = (short)(t[0] << 8 | t[1]);
             perfs[count++] = t[4];
         }
@@ -1416,7 +1421,7 @@ QPERF_UI static int apply_target(void *kit, const unsigned char *table, word_t p
     // plays, so step at's lock comes from the quick perf rec one step on.
     for (at = 0; at < length; at++) {
         int step = (at + 1) % steps, offset = 0, lock, value, sc = step_scene(step), base;
-        int scened = sc >= 0 && scene_lock[sc] >= 0, active;
+        int scened = sc >= 0 && (apply_scenes >> sc & 1) && scene_lock[sc] >= 0, active;
         for (i = 0; i < count; i++) {
             int amount = step_amount(perfs[i], step);
             if (amount >= 0)
@@ -1580,6 +1585,7 @@ QPERF_UI static void lengthen(void *trk, char *locks, int length, int steps)
         if (!(((unsigned short *)d)[j] & TRIG_ON))
             continue;
         if (now == COND_NEVER) {
+            take_undo.overflow = 1;     // stock resets the step with its trig: no undo for this write
             STEP_FLAG_SET(trk, j, TRIG_ON, 0);
             STEP_COND_SET(trk, j, COND_NONE);   // a lock trig placed here later plays every pass
         }
@@ -1599,10 +1605,11 @@ static struct {
     int active, i, wrote, steps;
     int pending, pending_pos, at_wrap;  // waiting for the loop's start; the try made there
     int late;                           // it has waited a loop already: no second wait
+    int pending_undo;                   // what waits is an undo: gone with its take, it is not a write
     int aborted, kit_was;               // ended early; a kit change already pending at the start
     int kit_abort;                      // ended early by another kit: its scenes are not ours to touch
     unsigned sum;                       // the lock tables as the write began
-    unsigned tracks, skipped, scenes, longer;
+    unsigned tracks, scenes, longer;
     int length[FX_TRACK + 1], from[FX_TRACK + 1];   // each track's steps for the write, and before it
     char *data;                         // the pattern's lock matrix
     word_t pattern, steps_pattern;
@@ -1648,8 +1655,17 @@ QPERF_UI static void undo_track(void *trk, int index, int len_before)
         take_undo.overflow = 1;
         return;
     }
-    if (len_before)
+    if (len_before) {
+        void *lk = *(void **)((char *)trk + PATTERN_LOCKS);
+        const char *mx = lk ? (const char *)(*(word_t (**)(void *))(*(word_t *)lk + LOCKS_DATA))(lk) : 0;
         take_undo.lengthened = 1;
+        // The copies go over the steps past the old length: an undo clears them again, so
+        // they must hold nothing now (no trig, no lock), or the write has no undo.
+        for (j = len_before; j < STEPS; j++)
+            if (!mx || (((unsigned short *)d)[j] & TRIG_ON)
+                || *(const int *)(mx + MATRIX_TRACK * index + MATRIX_STEP * j + 84))
+                take_undo.overflow = 1;
+    }
     r[0] = (unsigned char)(0x80 | index);
     r[1] = (unsigned char)len_before;
     for (j = 0; j < 2 * STEPS; j++)
@@ -1676,25 +1692,22 @@ QPERF_UI static unsigned undo_sum(void)
     while (p < take_undo.used) {
         const unsigned char *r = take_undo.pool + p;
         if (r[0] & 0x80) {
-            const unsigned char *d = (const unsigned char *)track_data((void *)PATTERN_TRACK(take_undo.pattern, r[0] & 0x7f));
-            if (!d)
+            int index = r[0] & 0x7f;
+            const unsigned char *d = (const unsigned char *)track_data((void *)PATTERN_TRACK(take_undo.pattern, index));
+            const unsigned char *mx = (const unsigned char *)undo_matrix(take_undo.pattern, index, 0);
+            if (!d || !mx)
                 return ~take_undo.sum;
             sum = sum * 31u + d[TRACK_LENGTH];
             for (j = 0; j < 2 * STEPS; j++)
                 sum = sum * 31u + d[j];
             for (j = 0; j < STEPS; j++)
                 sum = sum * 31u + d[COND_ROW + j];
+            mx += MATRIX_TRACK * index; // every lock of the track, and its rows' fine flags
+            for (j = 0; j < MATRIX_FINE + WORDS; j++)
+                sum = sum * 31u + mx[j];
             p += UNDO_TRACK_BYTES;
-        } else {
-            const char *mx = undo_matrix(take_undo.pattern, r[0], 0);
-            if (!mx)
-                return ~take_undo.sum;
-            for (j = 0; j < STEPS; j++)
-                if (r[4 + (j >> 3)] >> (j & 7) & 1)
-                    sum = sum * 31u + *(const unsigned short *)(mx + MATRIX_TRACK * r[0] + MATRIX_STEP * j + 2 * r[1]);
-            sum = sum * 31u + (unsigned char)mx[MATRIX_TRACK * r[0] + MATRIX_FINE + r[1]];
+        } else
             p += UNDO_ROW_BYTES + 2 * r[3];
-        }
     }
     return sum;
 }
@@ -1739,30 +1752,25 @@ QPERF_UI static void undo_take(void)
             continue;
         }
         {
-            int index = r[0] & 0x7f, len = r[1], upto = len ? len : STEPS;
+            int index = r[0] & 0x7f, len = r[1];
             void *trk = (void *)PATTERN_TRACK(take_undo.pattern, index);
             unsigned char *d = (unsigned char *)track_data(trk);
             char *mx = undo_matrix(take_undo.pattern, index, &lk);
             if (d && len && mx) {
-                int now = d[TRACK_LENGTH], c;
-                for (j = 0; j < len; j++) {
-                    if (!(r[3 + 2 * j] & TRIG_ON) || (((unsigned short *)d)[j] & TRIG_ON))
-                        continue;       // no trig before, or still on: its locks are its own
-                    for (c = 1; j + c * len < now && j + c * len < STEPS; c++)
-                        if (((unsigned short *)d)[j + c * len] & TRIG_ON) {
-                            MEMCPY(mx + MATRIX_TRACK * index + MATRIX_STEP * j,
-                                   mx + MATRIX_TRACK * index + MATRIX_STEP * (j + c * len), MATRIX_STEP);
-                            break;
-                        }
-                }
+                int now = d[TRACK_LENGTH];
+                // The copies past the old length go as stock removes a trig (its rows and
+                // locks with it), while the track is still long enough to reach them.
+                for (j = len; j < now && j < STEPS; j++)
+                    if (((unsigned short *)d)[j] & TRIG_ON)
+                        STEP_FLAG_SET(trk, j, TRIG_ON, 0);
                 TRACK_LENGTH_SET(trk, len);
                 EUCLID_REFRESH(trk, 1);
                 d = (unsigned char *)track_data(trk);
             }
             if (d) {
-                for (j = 0; j < 2 * upto; j++)
+                for (j = 0; j < 2 * STEPS; j++)
                     d[j] = r[2 + j];
-                for (j = 0; len && j < len; j++)
+                for (j = 0; len && j < STEPS; j++)
                     d[COND_ROW + j] = r[2 + 2 * STEPS + j];
                 notice(trk);
             }
@@ -1796,6 +1804,7 @@ QPERF_UI static void undo_start(void)
     if (take_undo.lengthened && playing() && !apply_job.at_wrap) {
         apply_job.late = 0;
         apply_job.pending = 1;
+        apply_job.pending_undo = 1;
         apply_job.pending_pos = position();
         show("UNDO AT LOOP START");
         return;
@@ -1806,8 +1815,7 @@ QPERF_UI static void undo_start(void)
 QPERF_UI static void apply_job_end(void)
 {
     void *kit = active_kit();
-    unsigned skipped = apply_job.skipped, scenes = apply_job.scenes;
-    int track;
+    unsigned scenes = apply_job.scenes;
     apply_job.active = 0;
     apply_job.late = 0;
     release_driven();
@@ -1830,25 +1838,12 @@ QPERF_UI static void apply_job_end(void)
     } else
         wipe();
     hot.perf_rec_busy = 0;
-    if (apply_job.aborted) {            // another kit or pattern, or a lock edited meanwhile
+    if (apply_job.aborted)              // another kit or pattern, or a lock edited meanwhile
         show("APPLY CUT SHORT");
-    } else if (skipped) {
-        // Moves written where they fit: say how many tracks could not take them.
-        const char *tail;
-        char *out = message;
-        int n = 0;
-        for (track = 0; track <= FX_TRACK; track++)
-            n += skipped >> track & 1;
-        if (n > 9)
-            *out++ = (char)('0' + n / 10);
-        *out++ = (char)('0' + n % 10);
-        for (tail = n == 1 ? " TRACK LEFT OUT" : " TRACKS LEFT OUT"; *tail; )
-            *out++ = *tail++;
-        *out = 0;
-        show(message);
-    } else {
-        show(apply_job.wrote ? "APPLY PERF/SCENE REC" : "NOTHING TO APPLY");
-    }
+    else if (apply_job.wrote)
+        show("APPLY PERF/SCENE REC");
+    else
+        show("NOTHING TO APPLY");
 }
 
 // One row of the write, from the UI tick. Another kit, pattern or project ends it where it is.
@@ -1934,6 +1929,8 @@ QPERF_UI static void apply_perf_rec(void)
     // Which tracks the moves reach, and how many steps each takes them on: a
     // track shorter than the quick perf rec takes its length first if it can, and one
     // that can't, or runs at its own speed, is left out.
+    apply_perfs = hot.perf_rec_used;
+    apply_scenes = scenes;
     for (i = 0; i < SLOTS; i++)
         if (perf_rec_target(table, i))
             tracks |= 1u << table[SLOT_BYTES * i + 2];
@@ -1954,6 +1951,7 @@ QPERF_UI static void apply_perf_rec(void)
         }
     }
     tracks &= ~skipped;
+    apply_scenes = scenes;
     // A dry run at the length each track will have: only tracks a move
     // reaches are lengthened, and like stock's own lock writes, a new row
     // needs room in the 71 stock keeps, all of them or none.
@@ -1995,6 +1993,7 @@ QPERF_UI static void apply_perf_rec(void)
     // come round (the tick); the take keeps playing until then.
     if (longer && playing() && !apply_job.at_wrap) {
         apply_job.late = 0;
+        apply_job.pending_undo = 0;
         apply_job.pending = 1;
         apply_job.pending_pos = position();
         show("APPLY AT LOOP START");
@@ -2011,7 +2010,6 @@ QPERF_UI static void apply_perf_rec(void)
     apply_job.wrote = 0;
     apply_job.steps = steps;
     apply_job.tracks = tracks;
-    apply_job.skipped = skipped;
     apply_job.scenes = scenes;
     apply_job.pattern = pattern;
     apply_job.steps_pattern = steps_pattern;
@@ -2055,7 +2053,7 @@ static void perf_rec_action(int key)
 {
     if (apply_job.active || (apply_job.pending && key == KEY_YES))
         return;                         // a RECORD + YES is still writing, or waits for the loop
-    apply_job.pending = 0;              // RECORD + NO calls a waiting write off
+    apply_job.pending = apply_job.pending_undo = 0; // RECORD + NO calls a waiting write off
     scene_lane_sync();                  // a wipe the tick has not seen yet
     hot.perf_rec_busy = 1;
     if (key == KEY_YES)
@@ -2423,14 +2421,17 @@ QPERF_UI void qperf_tick(void *ctrl)
             // Stopped, or the loop came round: a whole step back at least, since the tick's
             // read of the position can be cut and come out up to a step ahead.
             if (!playing() || apply_job.pending_pos - pos >= POINTS) {
-                apply_job.pending = 0;
-                apply_job.at_wrap = 1;
-                scene_lane_sync();
-                hot.perf_rec_busy = 1;
-                apply_perf_rec();
-                if (!apply_job.active)
-                    hot.perf_rec_busy = 0;
-                apply_job.at_wrap = 0;
+                int undo = apply_job.pending_undo;
+                apply_job.pending = apply_job.pending_undo = 0;
+                if (!undo || (take_undo.valid && hot.perf_rec_hidden)) {    // an undo whose take is gone is nothing
+                    apply_job.at_wrap = 1;
+                    scene_lane_sync();
+                    hot.perf_rec_busy = 1;
+                    apply_perf_rec();
+                    if (!apply_job.active)
+                        hot.perf_rec_busy = 0;
+                    apply_job.at_wrap = 0;
+                }
             } else if (pos > apply_job.pending_pos)
                 apply_job.pending_pos = pos;
         }
