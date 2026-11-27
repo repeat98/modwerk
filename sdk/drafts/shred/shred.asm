@@ -19,7 +19,7 @@
 ;   setup A Q1 r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, E Q r6+$e bits 16-23,
 ;   F DPTH r6+$e bits 8-15.
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
-;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 the count of the trig that last started the envelope, $12 table base,
+;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 the count of the trig that last started the envelope, $15 attack calls left, $12 table base,
 ;   $13 g/4, $14 k/8, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init);
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
@@ -67,8 +67,21 @@ proc:
 ; bit 15) is set in the frame of each trig and clear the next: found under the ColdFire port on stock 1.40C (a FLEX
 ; track trigged every 4 steps at 140 BPM set it at frames 2, 1183 and 2364), heard on an MKI with base 0.8.3
 ; through r6 (27 November 2026); read through x:$208 + $1e it never arrived on the unit. Its count (word bits
-; 10-11) steps once a trig: the envelope starts only for a count it has not started for, so the two calls of a
-; split frame, and the dispatcher's three records a track in turn, start it once a trig.
+; 10-11) steps once a trig and stays while the note is held (gate, word bit 14): the envelope starts for a count it
+; has not started for, seen with the trig or the gate bit. On the unit the trig frame's record arrived after the
+; effect ran now and then, and a start on the trig bit alone was missed (the user's 4-step loop, 27 November
+; 2026); the gate carries the new count into the next frames, so a start is late by a frame at worst.
+        move    x:(r7+$15),a            ; attack calls left
+        tst     a
+        beq     s13
+        sub     #>1,a                   ; rising: a third of the way each call, about 1 ms to the top, so the
+        move    a,x:(r7+$15)            ; filter opens without a click
+        move    x:(r7+$10),a
+        add     #>$2aaaab,a
+        move    a,x0                    ; limited at the top
+        move    x0,x:(r7+$10)
+        bra     s14
+s13:
         move    x:(r6+$5),a             ; ENV
         move    x:(r7+$12),r5
         move    #>165,n5
@@ -77,12 +90,13 @@ proc:
         move    x:(r7+$10),x0
         mpy     x0,y1,a
         move    a,x:(r7+$10)
+s14:
         move    r6,r1
         move    x:(r7+$1f),n1           ; $18 on FX1, $12 on FX2 (init)
         nop
         move    x:(r1+n1),b             ; the trig word
         move    b,a
-        and     #>$008000,a             ; a trig in this frame?
+        and     #>$00c000,a             ; a trig, or its note still held (the gate)?
         beq     s03
         move    b,a
         and     #>$000c00,a             ; its count (word bits 10-11, one step a trig)
@@ -91,8 +105,8 @@ proc:
         cmp     x0,a
         beq     s03                     ; that one: a record the dispatcher reuses still carries it
         move    y0,x:(r7+$11)
-        move    #>$7fffff,x0
-        move    x0,x:(r7+$10)           ; the envelope at full
+        move    #>3,x0
+        move    x0,x:(r7+$15)           ; the envelope rises to full over the next three calls
 s03:
 ; ---- the low-pass: cutoff = CUT + (DPTH / 127) env (top - CUT): DPTH 127 opens it fully at the trig -------
         move    x:(r6+$e),a
