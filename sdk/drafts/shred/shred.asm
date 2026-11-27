@@ -5,7 +5,8 @@
 ;
 ; Mono, per sample (in place on x:(r0), interleaved L, R; the sum of both, the result written to both):
 ;   x/256 -> bell 1 (+24 dB) -> bell 2 (-24 dB) -> bell 3 (+24 dB) -> x256, limited (the FX boundary's clip)
-;   -> drive (DIST, 1x..32x) -> limited -> (3u - u^3)/2 -> /32 -> 2-pole low-pass (CUT, Q) -> low cut 30 Hz 12 dB/oct -> x32 -> both sides
+;   -> limited at 0.8 (the stock EQ's clip) -> gain (DIST: 0 dB to 32, +0.37 dB a step above) -> hard clip at
+;   -2 dB under a track's full scale (none at DIST 0), as the stock FILTER's DIST measured -> /32 -> 2-pole low-pass (CUT, Q) -> low cut 30 Hz 12 dB/oct -> x32 -> both sides
 ; Each filter is a zero-delay-feedback state-variable filter (g = tan(pi f/fs), k = 1/Q), stable at any setting:
 ;   hp = (x - (k + g) s1 - s2) / (1 + g (g + k)), bp = s1 + g hp, s1 = bp + g hp, lp = s2 + g bp, s2 = lp + g bp;
 ;   a bell is x + k (A - 1) bp, the low-pass lp. Its two integrators are 48-bit (S = s/4, hi and lo words): a 24-bit
@@ -19,7 +20,7 @@
 ;   F DPTH r6+$e bits 8-15.
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 follower, $12 table base,
-;   $13 g/4, $14 k/8, $15 scratch, $16-$1a the knob words the bells were worked out for, $1b set once they were;
+;   $13 g/4, $14 k/8, $15 scratch, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1c hold-off calls left, $1d the drive's ceiling / 32;
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
 
@@ -61,6 +62,13 @@ s02:
         mpy     x0,y1,a
         move    a,x:(r7+$10)
         move    x:(r7+$15),b            ; the peak
+        move    x:(r7+$1c),a            ; a trigger holds off the next for 30 ms (83 calls): a kick with
+        tst     a                       ; several peaks close together starts the envelope once
+        beq     s06
+        sub     #>1,a
+        move    a,x:(r7+$1c)
+        bra     s03
+s06:
         move    #>$0147ae,x0            ; -40 dBFS
         cmp     x0,b
         ble     s03
@@ -71,6 +79,8 @@ s02:
         ble     s03
         move    #>$7fffff,a
         move    a,x:(r7+$10)            ; a kick: full
+        move    #>83,x0
+        move    x0,x:(r7+$1c)
 s03:
         move    x:(r7+$11),a            ; the follower: an eighth of the way to the peak a call
         sub     a,b
@@ -215,6 +225,11 @@ s05:
         move    #>132,n5
         bsr     s20
         move    a,x:(r7+$0f)
+        move    x:(r6+$3),a
+        move    x:(r7+$12),r5
+        move    #>198,n5
+        bsr     s20
+        move    a,x:(r7+$1d)
 ; ---- the samples ---------------------------------------------------------------------------------
 ; The bells run in the accumulator b at x/256, the low-pass at x/32; every integrator is 48-bit (S = s/4, hi and lo):
 ; at low frequencies g hp falls under one LSB, and a 24-bit one stalls (the highs leak, quiet bells lose their gain).
@@ -262,22 +277,19 @@ s05:
         add     a,b                     ; the bell
 s07:
         nop
-; ---- the drive and the soft clip -------------------------------------------------------------
-        asl     #$8,b,b
-        move    b,x0                    ; limited, as between two stock effects
-        move    x:(r7+$0f),y1
+; ---- the EQ's clip, the drive and its hard clip, as the stock EQ and FILTER do (shred_ref.py) ------------
+        move    b,x0                    ; x / 256
+        move    #>$500000,y1            ; 0.625
         mpy     x0,y1,a
-        asl     #$5,a,a
-        move    a,x0                    ; driven, limited
-        mpy     x0,x0,a
-        move    a,y0                    ; u^2
-        mpy     y0,x0,a                 ; u^3
-        move    x0,b
-        asl     #$1,b,b
-        add     x0,b
-        sub     a,b
-        asr     #$1,b,b                 ; (3u - u^3) / 2
-        asr     #$5,b,b                 ; / 32 for the resonant low-pass
+        asl     #$9,a,a                 ; 1.25 x
+        move    a,x0                    ; limited: the EQ's clip at 0.8 of a word
+        move    x:(r7+$0f),y1           ; gain / ceiling / 640
+        mpy     x0,y1,a
+        asl     #$9,a,a
+        move    a,x0                    ; limited: the hard clip (none at DIST 0)
+        move    x:(r7+$1d),y1           ; the ceiling / 32
+        mpy     x0,y1,a
+        move    a,b                     ; / 32 for the resonant low-pass
 ; ---- the low-pass, 48-bit integrators ----------------------------------------------------------
         lua     (r7+$0c),r5
         move    x:(r4),y1               ; S1 hi

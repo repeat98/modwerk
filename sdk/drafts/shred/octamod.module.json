@@ -53,7 +53,7 @@
       "name": "DIST",
       "default": 85,
       "count": 128,
-      "doc": "Drive into the soft clip, 1x to 32x, after the EQ and before the high-cut.",
+      "doc": "Drive into a hard clip, after the EQ and before the high-cut, as the stock FILTER's DIST: no gain up to 32, then +0.37 dB a step (+35 dB at 127); 0 does not clip at all.",
       "labels": null
     },
     {

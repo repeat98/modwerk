@@ -31,7 +31,7 @@ MODULE = Module(
         Param(b"FRQ3", 64, 128, active=True, formatter=_PLAIN,
               doc="bell 3, +24 dB: 260 Hz to 6.8 kHz (the stock EQ's FRQ 60 to 110)"),
         Param(b"DIST", 85, 128, active=True, formatter=_PLAIN,
-              doc="drive into the soft clip, 1x to 32x, after the EQ and before the filter"),
+              doc="drive into a hard clip, after the EQ and before the filter, as the stock FILTER's DIST: 0 dB up to 32, +0.37 dB a step above (+35 dB at 127)"),
         Param(b"CUT", 59, 128, active=True, formatter=_PLAIN,
               doc="high-cut frequency, as the stock FILTER's WIDTH with BASE 0 (59 is about 240 Hz)"),
         Param(b"ENV", 41, 128, active=True, formatter=_PLAIN,
