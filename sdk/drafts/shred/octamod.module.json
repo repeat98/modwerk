@@ -67,7 +67,7 @@
       "name": "ENV",
       "default": 41,
       "count": 128,
-      "doc": "How fast the filter envelope that each kick starts falls, 2 ms to 2 s.",
+      "doc": "How fast the filter envelope that each trig starts falls, 2 ms to 2 s.",
       "labels": null
     },
     {
@@ -100,9 +100,9 @@
     },
     {
       "name": "DPTH",
-      "default": 91,
+      "default": 50,
       "count": 128,
-      "doc": "SETUP F: how far each kick opens (+) or closes (-) the high-cut, up to 64 steps; 64 is none.",
+      "doc": "SETUP F: how far each trig opens the high-cut: 0 not at all, 127 all the way, wherever CUT stands.",
       "labels": null
     }
   ],

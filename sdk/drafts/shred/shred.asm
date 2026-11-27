@@ -13,13 +13,13 @@
 ;   one stalls at low cutoffs, where g hp is under one LSB, and lets the highs through.
 ; Coefficients are worked out once a call from the knobs and the P table, never per sample.
 ; The envelope: the track's trig restarts it at full (the trig bit of its frame record); it falls by ENV's factor a
-; call. It moves the cutoff by DPTH (bipolar, +-64 steps).
+; call. DPTH sets how far it opens the high-cut: 127 all the way at the trig.
 ;
 ; Knobs: FRQ1 r6+0, FRQ2 r6+1, FRQ3 r6+2, DIST r6+3, CUT r6+4, ENV r6+5 (knob words, k << 16);
 ;   setup A Q1 r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, E Q r6+$e bits 16-23,
 ;   F DPTH r6+$e bits 8-15.
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
-;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 the trig word last call, $12 table base,
+;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 the count of the trig that last started the envelope, $12 table base,
 ;   $13 g/4, $14 k/8, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init);
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
@@ -51,6 +51,8 @@ s10:
         move    #>$12,x0                ; FX2
 s12:
         move    x0,x:(r7+$1f)
+        move    #>$ffffff,x0
+        move    x0,x:(r7+$11)           ; no trig count seen yet
         rts
 
 proc:
@@ -64,8 +66,9 @@ proc:
 ; (the record holds FX1's knobs at +6, FX2's at +12, their ids at +$1b/+$1c, the tempo at +$1f). Its bit 7 (word
 ; bit 15) is set in the frame of each trig and clear the next: found under the ColdFire port on stock 1.40C (a FLEX
 ; track trigged every 4 steps at 140 BPM set it at frames 2, 1183 and 2364), heard on an MKI with base 0.8.3
-; through r6 (27 November 2026). Read through x:$208 + $1e it never arrived on the unit. The word is compared
-; with the last call's, so the two calls of a split frame start the envelope once.
+; through r6 (27 November 2026); read through x:$208 + $1e it never arrived on the unit. Its count (word bits
+; 10-11) steps once a trig: the envelope starts only for a count it has not started for, so the two calls of a
+; split frame, and the dispatcher's three records a track in turn, start it once a trig.
         move    x:(r6+$5),a             ; ENV
         move    x:(r7+$12),r5
         move    #>165,n5
@@ -77,39 +80,42 @@ proc:
         move    r6,r1
         move    x:(r7+$1f),n1           ; $18 on FX1, $12 on FX2 (init)
         nop
-        move    x:(r1+n1),a             ; the trig word
-        move    x:(r7+$11),x0           ; last call's
-        cmp     x0,a
-        beq     s03
-        move    a,x:(r7+$11)
+        move    x:(r1+n1),b             ; the trig word
+        move    b,a
         and     #>$008000,a             ; a trig in this frame?
         beq     s03
+        move    b,a
+        and     #>$000c00,a             ; its count (word bits 10-11, one step a trig)
+        move    x:(r7+$11),x0           ; the count of the trig that last started it
+        move    a1,y0
+        cmp     x0,a
+        beq     s03                     ; that one: a record the dispatcher reuses still carries it
+        move    y0,x:(r7+$11)
         move    #>$7fffff,x0
         move    x0,x:(r7+$10)           ; the envelope at full
 s03:
-; ---- the low-pass: cutoff = CUT + (DPTH - 1/2) env, then its coefficients --------------------
+; ---- the low-pass: cutoff = CUT + (DPTH / 127) env (top - CUT): DPTH 127 opens it fully at the trig -------
         move    x:(r6+$e),a
         and     #>$007f00,a
-        asl     #$8,a,a                 ; DPTH as a knob word
-        sub     #>$400000,a
+        asl     #$8,a,a                 ; DPTH as a knob word, 0 .. 127/128
         move    a,x0
-        move    x:(r7+$10),y1
+        move    x:(r7+$10),y1           ; the envelope
         mpy     x0,y1,a
+        move    a,b
+        asr     #$7,b,b
+        add     b,a                     ; x 128/127: 127 is the whole way
+        move    a,y1                    ; the share of the way up, limited to 1
+        move    #>$7fff00,a
         move    x:(r6+$4),x0            ; CUT
-        add     x0,a
-        move    #>0,x0
-        tst     a
-        tlt     x0,a                    ; under 0: 0
-        move    #>$7fff00,x0
-        cmp     x0,a
-        tgt     x0,a                    ; over the top: the top
-; a slew: the cutoff moves at most 2 steps a call (an octave in about 2 ms), so a short ENV or a lock on it
-; sweeps the filter instead of snapping it, which clicked
+        sub     x0,a                    ; the way up to the top
+        move    a,x0
+        mpy     x0,y1,a
+        move    x:(r6+$4),x0
+        add     x0,a                    ; the cutoff it wants
+; the cutoff opens at once and closes at most 2 steps a call (an octave in about 2 ms): a short ENV, or a lock on
+; it, no longer snaps the filter shut, which clicked
         move    x:(r7+$1e),b            ; last call's cutoff
-        sub     b,a                     ; the move it wants
-        move    #>$020000,x0
-        cmp     x0,a
-        tgt     x0,a
+        sub     b,a
         move    #>$fe0000,x0
         cmp     x0,a
         tlt     x0,a
