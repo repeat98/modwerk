@@ -279,10 +279,12 @@ static struct qperf_hot {
     int pot_still;                      // where the knob rests (pot_last once pot_rest is set),
                                         // 0 while it has no rest: then only 0 changes nothing
     volatile int hand;                  // a RECORD + YES: 1 writing (no point is recorded), 2 written
-                                        // (the take plays until those steps sound), 3 they sound;
-                                        // 4 undone (the take's moves wait until the locks have sounded)
+                                        // (the take plays on), 3 its moves have stopped (its scene
+                                        // is held until the first written step has started);
+                                        // 4 undone (the take's moves wait for the locks to end)
     unsigned short hand_seen;           // the step that played when the block last looked
-    short hand_left;                    // steps still to come that were built before the change
+    short hand_left;                    // steps still to start before the first changed one is
+                                        // heard; below 0 once that one has passed
 } hot __attribute__((aligned(16))) = { .perf_rec_pattern = -1, .last_pos = -1, .stirring = 1 };
 static unsigned short rest[PERFS];      // each driven amount before we drove it
 static unsigned short touched[PERFS];   // audio blocks left of the last move
@@ -1159,8 +1161,9 @@ static void render_all(void)
     }
     if (pos < 0) {
         release_driven();
-        if (hot.hand == 2) {            // stopped: a start builds every step afresh, so the
-            hot.perf_rec_hidden = 1;    // hand-over is now
+        if (hot.hand == 2 || hot.hand == 3) {   // stopped: a start builds every step afresh,
+            hot.perf_rec_hidden = 1;    // so the hand-over is now, all of it
+            hot.hand_left = -1;
             hot.hand = 3;
         } else if (hot.hand == 4)
             hot.hand = 0;
@@ -1192,11 +1195,11 @@ static void render_all(void)
             hot.hand_seen = plays;
             hot.hand_left--;
         }
-        // The hand-over on the last pulse before the first changed step: that step's trig
-        // takes its values as it starts, and the step before it has mostly sounded by then
-        // (handed over earlier, a muted hit's body was heard: the unit, 27 Nov 2026).
+        // The hand-over in the step before the first changed one, a third into it, once
+        // its own trig has sounded: of the rules tried on the unit (27 Nov 2026) this left
+        // the least to hear, one short transient on the step where the change arrives.
         if (hot.hand != 3 && (hot.hand_left <= 0
-            || (hot.hand_left == 1 && U8(SEQ_PULSE_AT) + 1 >= step_pulses()))) {
+            || (hot.hand_left == 1 && 3 * U8(SEQ_PULSE_AT) >= step_pulses()))) {
             if (hot.hand == 2) {
                 release_driven();
                 hot.perf_rec_hidden = 1;    // the UI's tick ends the write from here
@@ -1873,11 +1876,14 @@ QPERF_UI static unsigned undo_sum(void)
     return sum;
 }
 
-// Stock builds a step one step before it plays, so what a write or an undo changes in the
-// pattern sounds from the first step built after it. Until then the sound is still the
-// take's (after a write) or the locks' (after an undo), and the take's moves hand over on
-// that step: the audio block counts the steps that come first, two, or one if this
-// step's pulse has not built the next one yet.
+// What a write or an undo changes in the pattern is not heard at once: the steps stock has
+// already built sound first, as they were. Until then the sound is still the take's (after
+// a write) or the locks' (after an undo), and the take's moves hand over just before the
+// first changed step. How many steps come first was measured on the unit (27 Nov 2026,
+// readouts of the step and pulse at the change against recordings): written locks are
+// heard from the third step after the write, and an undone write's locks end with the
+// second; one fewer where the step's first pulse had not run yet (carried over, not
+// measured). rytm-emu hears a write a step sooner.
 QPERF_UI static void hand_mark(int built)
 {
     unsigned short sr;
@@ -2069,11 +2075,11 @@ QPERF_UI static void apply_job_step(void)
     if (apply_job.handing) {            // written: the take plays until those steps sound.
         if (changed)                    // (another kit or pattern now ends the wait, not the write)
             apply_job.kit_abort = kit_changed && !apply_job.kit_was;
-        // The take's moves stop a little before the first written step; its scene only
-        // once that step has started: a scene let go just before a step leaves that step
-        // without its locks (the unit, 26 Nov 2026), and until then it holds their values.
+        // The take's moves stop before the first written step; its scene only once that
+        // step is well under way (two thirds, which a swung trig has passed too): let go
+        // just before a step, the scene left that step without modulation (the unit).
         if (changed || hand_due() || (hot.hand == 3 && (hot.hand_left < 0
-            || (hot.hand_left == 0 && U8(SEQ_PULSE_AT) >= 2))))
+            || (hot.hand_left == 0 && 3 * U8(SEQ_PULSE_AT) >= 2 * step_pulses()))))
             apply_job_end();
         else
             hot.perf_rec_busy = 0;
@@ -2124,10 +2130,8 @@ QPERF_UI static void apply_job_step(void)
         }
         apply_job.values = 1;
     }
-    // Stock takes a change up once it has worked through the notices of the calls before
-    // it: after a lengthened track or new lock trigs, the values wait a few ticks for that,
-    // in a go of their own, so they sound from a step that can be counted (the unit,
-    // 26 Nov 2026: written in the same go, they sounded a step later than counted).
+    // After a lengthened track or new lock trigs the values wait a few ticks and go in in
+    // a go of their own, away from those stock calls and their notices.
     if (!apply_job.aborted) {
         if (apply_cost) {
             apply_job.heavy = 1;
