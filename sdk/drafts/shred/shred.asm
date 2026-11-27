@@ -20,7 +20,7 @@
 ;   F DPTH r6+$e bits 8-15.
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 the trig word last call, $12 table base,
-;   $13 g/4, $14 k/8, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff;
+;   $13 g/4, $14 k/8, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init);
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
 
@@ -31,6 +31,26 @@ init:
         move    a,x:(r4)+
 s01:
         nop
+; Which slot: the dispatcher hands state blocks out three a track, $6100 + $100 (3 pos + slot), FX1 first, FX2
+; second. The trig word is r6 + $18 on FX1 and r6 + $12 on FX2 (both halfword 30 of the track's record).
+        move    r7,a
+        sub     #>$6100,a
+        asr     #$8,a,a                 ; 3 pos + slot
+        move    #>3,x0
+        do      #4,>s10
+        cmp     x0,a
+        blt     s11
+        sub     x0,a
+s11:
+        nop
+s10:
+        nop
+        move    #>$18,x0                ; FX1
+        cmp     #>1,a
+        bne     s12
+        move    #>$12,x0                ; FX2
+s12:
+        move    x0,x:(r7+$1f)
         rts
 
 proc:
@@ -40,11 +60,12 @@ proc:
         move    #>$fab1e0,r5            ; the P table's base, placed by the build
         move    r5,x:(r7+$12)
 ; ---- the envelope: it falls by ENV's factor a call, and the track's trig restarts it ---------------
-; The trig: halfword 30 of the track's frame record, x:(x:$208 + $1e) here (the record the dispatcher hands the
-; effects: FX1 at +6, FX2 at +12, their ids at +$1b/+$1c, the tempo at +$1f). Its bit 7 (word bit 15) is set in
-; the frame of each trig and clear the next (found under the ColdFire port on stock 1.40C, 27 November 2026:
-; a FLEX track trigged every 4 steps at 140 BPM set it at frames 2, 1183 and 2364). The word is compared with the
-; last call's, so the two calls of a split frame start the envelope once.
+; The trig: halfword 30 of the track's frame record, which the effect sees at r6 + $18 on FX1 and r6 + $12 on FX2
+; (the record holds FX1's knobs at +6, FX2's at +12, their ids at +$1b/+$1c, the tempo at +$1f). Its bit 7 (word
+; bit 15) is set in the frame of each trig and clear the next: found under the ColdFire port on stock 1.40C (a FLEX
+; track trigged every 4 steps at 140 BPM set it at frames 2, 1183 and 2364), heard on an MKI with base 0.8.3
+; through r6 (27 November 2026). Read through x:$208 + $1e it never arrived on the unit. The word is compared
+; with the last call's, so the two calls of a split frame start the envelope once.
         move    x:(r6+$5),a             ; ENV
         move    x:(r7+$12),r5
         move    #>165,n5
@@ -53,8 +74,10 @@ proc:
         move    x:(r7+$10),x0
         mpy     x0,y1,a
         move    a,x:(r7+$10)
-        move    x:>$208,r1              ; the track's frame record
-        move    x:(r1+$1e),a            ; its trig word
+        move    r6,r1
+        move    x:(r7+$1f),n1           ; $18 on FX1, $12 on FX2 (init)
+        nop
+        move    x:(r1+n1),a             ; the trig word
         move    x:(r7+$11),x0           ; last call's
         cmp     x0,a
         beq     s03
