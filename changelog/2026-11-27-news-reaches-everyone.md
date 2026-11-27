@@ -1,0 +1,1 @@
+News mail: a queued campaign now goes out to every opted-in member the same day instead of 500 a day. The news cap is 10,000 a day and 24,000 a month; activity digests keep 12,000 a month, twice what they use, so the total stays within the mail plan.
