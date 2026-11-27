@@ -296,7 +296,6 @@ static int knob_armed;                  // points left of the knob's take, to th
 static int knob_armed_pos;              // where the take had got to last block
 static int knob_was;                    // the knob was turning last block
 #define KNOB_BLOCKS 75                  // 0.05 s of audio blocks: a knob turn holds this long
-#define HAND_BLOCKS 90                  // 0.06 s: how far ahead of its step a hand-over is made
 #define POT_DEAD 2                      // steps a turn must pass to start: a resting pot wobbles
 
 // Stock's message for one pot: this replaces the 6-byte lea at its start.
@@ -1187,20 +1186,17 @@ static void render_all(void)
     hot.last_pos = pos;
     if (hot.hand)
         knob_armed = 0;                 // a knob take still running ends with the write
-    if (hot.hand == 2 || hot.hand == 4) {   // a write or an undo: the steps built before it
+    if (hot.hand >= 2) {                // a write or an undo: the steps built before it
         unsigned short plays = U16(SEQ_PLAYS_AT);   // sound first, as they were
-        unsigned long clock = U32(MUSIC_CLOCK_AT), a_block = 2 * U32(CLOCK_RATE_AT);
-        // What is left of this step on the music clock, and what stock moves the clock a block.
-        long left = (long)(step_pulses() - 1 - U8(SEQ_PULSE_AT)) * PULSE_UNITS + (long)(U32(NEXT_PULSE_AT) - clock);
         if (plays != hot.hand_seen) {
             hot.hand_seen = plays;
             hot.hand_left--;
         }
-        // The hand-over a little before the first changed step (0.06 s: stock eases an
-        // amount to its new value over about that): that step's trig takes its values as
-        // it starts, and must find the take's gone (after a write) or back (after an undo).
-        if (hot.hand_left <= 0
-            || (hot.hand_left == 1 && left <= (long)(HAND_BLOCKS * a_block))) {
+        // The hand-over on the last pulse before the first changed step: that step's trig
+        // takes its values as it starts, and the step before it has mostly sounded by then
+        // (handed over earlier, a muted hit's body was heard: the unit, 27 Nov 2026).
+        if (hot.hand != 3 && (hot.hand_left <= 0
+            || (hot.hand_left == 1 && U8(SEQ_PULSE_AT) + 1 >= step_pulses()))) {
             if (hot.hand == 2) {
                 release_driven();
                 hot.perf_rec_hidden = 1;    // the UI's tick ends the write from here
@@ -1416,6 +1412,7 @@ QPERF_UI static void undo_track(void *trk, int index, int len_before);
 QPERF_UI static unsigned char *undo_room(int bytes);
 QPERF_UI static void *track_data(void *trk);
 #define APPLY_BUDGET 1000
+#define SETTLE_TICKS 3                  // ticks the values wait after the last stock call of a write
 #define LOCK_TRIG_COST 9                // STEP_MAKE_LOCK_TRIG: nine STEP_FLAG_SET calls
 #define LENGTHEN_COST 258               // lengthen's worst for a track: clears, flags, conditions
 #define LOCKS_RECOUNT ((void (*)(void *, int, int))LOCKS_RECOUNT_AT)
@@ -1746,6 +1743,7 @@ QPERF_UI static void lengthen(void *trk, char *locks, int length, int steps)
 static struct {
     int active, i, wrote, steps;
     int values;                         // the lock trigs are made: the values go in next
+    int heavy, settle;                  // stock calls were made; ticks since the last of them
     int handing;                        // written: waiting for the first written step to sound
     unsigned undo_sum;                  // the tracks as the write left them
     int said;                           // its message is up
@@ -1880,12 +1878,12 @@ QPERF_UI static unsigned undo_sum(void)
 // take's (after a write) or the locks' (after an undo), and the take's moves hand over on
 // that step: the audio block counts the steps that come first, two, or one if this
 // step's pulse has not built the next one yet.
-QPERF_UI static void hand_mark(void)
+QPERF_UI static void hand_mark(int built)
 {
     unsigned short sr;
     IRQ_OFF(sr);
     hot.hand_seen = U16(SEQ_PLAYS_AT);
-    hot.hand_left = U8(SEQ_PULSE_AT) ? 2 : 1;
+    hot.hand_left = (short)(U8(SEQ_PULSE_AT) ? built : built - 1);
     IRQ_ON(sr);
 }
 
@@ -1991,7 +1989,7 @@ QPERF_UI static void undo_take(void)
                 want = scene_rec[pos] - 1;      // what the take holds here, none included
                 here = 1;
             }
-            hand_mark();
+            hand_mark(2);
             hand_ticks = 0;
             hot.hand = 4;
         }
@@ -2071,7 +2069,11 @@ QPERF_UI static void apply_job_step(void)
     if (apply_job.handing) {            // written: the take plays until those steps sound.
         if (changed)                    // (another kit or pattern now ends the wait, not the write)
             apply_job.kit_abort = kit_changed && !apply_job.kit_was;
-        if (hot.hand == 3 || changed || hand_due())
+        // The take's moves stop a little before the first written step; its scene only
+        // once that step has started: a scene let go just before a step leaves that step
+        // without its locks (the unit, 26 Nov 2026), and until then it holds their values.
+        if (changed || hand_due() || (hot.hand == 3 && (hot.hand_left < 0
+            || (hot.hand_left == 0 && U8(SEQ_PULSE_AT) >= 2))))
             apply_job_end();
         else
             hot.perf_rec_busy = 0;
@@ -2100,6 +2102,8 @@ QPERF_UI static void apply_job_step(void)
         apply_cost += LENGTHEN_COST;
     }
     if (apply_job.longer) {
+        apply_job.heavy = 1;
+        apply_job.settle = 0;
         hot.perf_rec_busy = 0;
         return;
     }
@@ -2114,11 +2118,22 @@ QPERF_UI static void apply_job_step(void)
     }
     if (!apply_job.aborted && !apply_job.values) {
         if (apply_job.i < SLOTS + SCENE_SLOTS) {
+            apply_job.heavy = 1;
             hot.perf_rec_busy = 0;
             return;
         }
         apply_job.values = 1;
-        if (apply_cost >= APPLY_BUDGET) {   // a go of their own for the values
+    }
+    // Stock takes a change up once it has worked through the notices of the calls before
+    // it: after a lengthened track or new lock trigs, the values wait a few ticks for that,
+    // in a go of their own, so they sound from a step that can be counted (the unit,
+    // 26 Nov 2026: written in the same go, they sounded a step later than counted).
+    if (!apply_job.aborted) {
+        if (apply_cost) {
+            apply_job.heavy = 1;
+            apply_job.settle = 0;
+        }
+        if (apply_job.heavy && apply_job.settle++ < SETTLE_TICKS) {
             hot.perf_rec_busy = 0;
             return;
         }
@@ -2137,7 +2152,7 @@ QPERF_UI static void apply_job_step(void)
     if (!apply_job.aborted && apply_job.wrote && playing()) {
         show("APPLY PERF/SCENE REC");
         apply_job.said = 1;
-        hand_mark();
+        hand_mark(3);                   // (written locks: heard from the third step on the unit)
         hand_ticks = 0;
         apply_job.handing = 1;
         hot.hand = 2;
@@ -2257,6 +2272,7 @@ QPERF_UI static void apply_perf_rec(void)
     apply_job.aborted = apply_job.kit_abort = 0;
     apply_job.active = 1;
     apply_job.values = apply_job.handing = apply_job.said = 0;
+    apply_job.heavy = apply_job.settle = 0;
     hot.hand = 1;                       // the take plays on until the written steps sound
     scene_armed = 0;                    // (and a scene change still being recorded ends here)
     apply_job_step();                   // all of it now, unless the budget stops it for the tick
