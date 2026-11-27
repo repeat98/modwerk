@@ -20,7 +20,7 @@
 ;   F DPTH r6+$e bits 8-15.
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 follower, $12 table base,
-;   $13 g/4, $14 k/8, $15 scratch, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1c hold-off calls left, $1d the drive's ceiling / 32;
+;   $13 g/4, $14 k/8, $15 scratch, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1c hold-off calls left, $1d the drive's ceiling / 32, $1e the slewed cutoff;
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
 
@@ -103,6 +103,18 @@ s03:
         move    #>$7fff00,x0
         cmp     x0,a
         tgt     x0,a                    ; over the top: the top
+; a slew: the cutoff moves at most 2 steps a call (an octave in about 2 ms), so a short ENV or a lock on it
+; sweeps the filter instead of snapping it, which clicked
+        move    x:(r7+$1e),b            ; last call's cutoff
+        sub     b,a                     ; the move it wants
+        move    #>$020000,x0
+        cmp     x0,a
+        tgt     x0,a
+        move    #>$fe0000,x0
+        cmp     x0,a
+        tlt     x0,a
+        add     b,a
+        move    a,x:(r7+$1e)
         move    x:(r7+$12),r5
         move    #>0,n5
         bsr     s20                     ; g/4
