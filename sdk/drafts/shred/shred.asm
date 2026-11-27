@@ -100,8 +100,8 @@ s16:
         move    x:(r1+n1),a             ; the trig word
         and     #>$008000,a             ; a trig in this frame?
         beq     >s03
-        move    #>16,x0
-        move    x0,x:(r7+$15)           ; the envelope rises to full over the next 16 steps (about 6 ms)
+        move    #>4,x0
+        move    x0,x:(r7+$15)           ; the envelope rises to full over the next 4 steps (about 1.5 ms)
         move    #>64,a                  ; and holds off the next start for 64 samples
 s03:
         move    n7,x0
@@ -128,18 +128,16 @@ s03:
         mpy     x0,y1,a
         move    x:(r6+$4),x0
         add     x0,a                    ; the cutoff it wants
-; the cutoff follows the envelope up (its 6 ms rise) and closes at most 1 step in 16 samples (an octave in about
-; 4 ms): a short ENV, or a lock on it, no longer snaps the filter shut, which clicked
+; the cutoff follows the envelope half the way every 16 samples (a time constant of about 0.5 ms): no jump the
+; filter's coefficients could click on, and still as fast as ENV 0. A step limit of 1 a 16 samples (27 November)
+; let every trig ring open for 46 ms whatever ENV said
         move    x:(r7+$1e),b            ; last call's cutoff
         sub     b,a
-        move    a,x1                    ; the move it wants
+        move    a,x0                    ; the move it wants
         move    n7,a
-        asl     #$c,a,a                 ; 1 step in 16 samples: n7 x $1000
-        neg     a
-        move    a,x0
-        move    x1,a
-        cmp     x0,a
-        tlt     x0,a
+        asl     #$12,a,a                ; n7 / 32: half the way in 16 samples
+        move    a,y1
+        mpy     x0,y1,a
         add     b,a
         move    a,x:(r7+$1e)
         move    x:(r7+$12),r5
@@ -403,7 +401,7 @@ s09:
         rts
 
 ; ---------------------------------------------------------------------------------------------------
-; s24: one envelope step (16 samples): rising a sixteenth while attack steps are left, else falling by y1.
+; s24: one envelope step (16 samples): rising a quarter while attack steps are left, else falling by y1.
 ; Uses a x0; keeps y1.
 ; ---------------------------------------------------------------------------------------------------
 s24:
@@ -413,7 +411,7 @@ s24:
         sub     #>1,a
         move    a,x:(r7+$15)
         move    x:(r7+$10),a
-        add     #>$080000,a
+        add     #>$200000,a
         move    a,x0                    ; limited at the top
         move    x0,x:(r7+$10)
         rts
