@@ -19,7 +19,7 @@
 ;   setup A Q1 r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, E Q r6+$e bits 16-23,
 ;   F DPTH r6+$e bits 8-15.
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
-;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 the count of the trig that last started the envelope, $15 attack steps left, $1c samples since the envelope's last step, $12 table base,
+;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 samples the last start still holds off, $15 attack steps left, $1c samples since the envelope's last step, $12 table base,
 ;   $13 g/4, $14 k/8, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init);
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
@@ -51,8 +51,6 @@ s10:
         move    #>$12,x0                ; FX2
 s12:
         move    x0,x:(r7+$1f)
-        move    #>$ffffff,x0
-        move    x0,x:(r7+$11)           ; no trig count seen yet
         rts
 
 proc:
@@ -66,14 +64,9 @@ proc:
 ; (the record holds FX1's knobs at +6, FX2's at +12, their ids at +$1b/+$1c, the tempo at +$1f). Its bit 7 (word
 ; bit 15) is set in the frame of each trig and clear the next: found under the ColdFire port on stock 1.40C (a FLEX
 ; track trigged every 4 steps at 140 BPM set it at frames 2, 1183 and 2364), heard on an MKI with base 0.8.3
-; through r6 (27 November 2026); read through x:$208 + $1e it never arrived on the unit. Its count (word bits
-; 10-11) steps once a trig and stays while the note is held (gate, word bit 14): the envelope starts for a count it
-; has not started for, seen with the trig or the gate bit. On the unit the trig frame's record arrived after the
-; effect ran now and then, and a start on the trig bit alone was missed (the user's 4-step loop, 27 November
-; 2026); the gate carries the new count into the next frames, so a start is late by a frame at worst.
-; It steps by time, once every 16 samples, never once a call: after a trig every frame of the track is split at the
-; trig's place until the next one (and a trig at a frame's start splits none), so a step a call ran the envelope
-; twice as fast on some trigs as on others, in a pattern over bars (the user's 4-step loop, 27 November 2026).
+; through r6 (27 November 2026); read through x:$208 + $1e it never arrived on the unit. Its low nibble is the trig's
+; place in the frame, not a count. A start holds the next off for 64 samples: the trig shows in a frame's record and
+; in the record of the frame's split first call that follows, and no two trigs come that close.
         move    x:(r6+$5),a             ; ENV
         move    x:(r7+$12),r5
         move    #>165,n5
@@ -101,20 +94,22 @@ s16:
         move    r6,r1
         move    x:(r7+$1f),n1           ; $18 on FX1, $12 on FX2 (init)
         nop
-        move    x:(r1+n1),b             ; the trig word
-        move    b,a
-        and     #>$00c000,a             ; a trig, or its note still held (the gate)?
-        beq     s03
-        move    b,a
-        and     #>$000c00,a             ; its count (word bits 10-11, one step a trig)
-        move    x:(r7+$11),x0           ; the count of the trig that last started it
-        move    a1,y0
-        cmp     x0,a
-        beq     s03                     ; that one: a record the dispatcher reuses still carries it
-        move    y0,x:(r7+$11)
-        move    #>8,x0
-        move    x0,x:(r7+$15)           ; the envelope rises to full over the next 8 steps (about 3 ms)
+        move    x:(r7+$11),a            ; samples the last start still holds off
+        tst     a
+        bgt     >s03
+        move    x:(r1+n1),a             ; the trig word
+        and     #>$008000,a             ; a trig in this frame?
+        beq     >s03
+        move    #>16,x0
+        move    x0,x:(r7+$15)           ; the envelope rises to full over the next 16 steps (about 6 ms)
+        move    #>64,a                  ; and holds off the next start for 64 samples
 s03:
+        move    n7,x0
+        sub     x0,a
+        move    #>0,x0
+        tst     a
+        tlt     x0,a
+        move    a,x:(r7+$11)
 ; ---- the low-pass: cutoff = CUT + (DPTH / 127) env (top - CUT): DPTH 127 opens it fully at the trig -------
         move    x:(r6+$e),a
         and     #>$007f00,a
@@ -133,13 +128,13 @@ s03:
         mpy     x0,y1,a
         move    x:(r6+$4),x0
         add     x0,a                    ; the cutoff it wants
-; the cutoff follows the envelope up (its 3 ms rise) and closes at most 2 steps in 16 samples (an octave in about
-; 2 ms): a short ENV, or a lock on it, no longer snaps the filter shut, which clicked
+; the cutoff follows the envelope up (its 6 ms rise) and closes at most 1 step in 16 samples (an octave in about
+; 4 ms): a short ENV, or a lock on it, no longer snaps the filter shut, which clicked
         move    x:(r7+$1e),b            ; last call's cutoff
         sub     b,a
         move    a,x1                    ; the move it wants
         move    n7,a
-        asl     #$d,a,a                 ; 2 steps in 16 samples: n7 x $2000
+        asl     #$c,a,a                 ; 1 step in 16 samples: n7 x $1000
         neg     a
         move    a,x0
         move    x1,a
@@ -408,7 +403,7 @@ s09:
         rts
 
 ; ---------------------------------------------------------------------------------------------------
-; s24: one envelope step (16 samples): rising an eighth while attack steps are left, else falling by y1.
+; s24: one envelope step (16 samples): rising a sixteenth while attack steps are left, else falling by y1.
 ; Uses a x0; keeps y1.
 ; ---------------------------------------------------------------------------------------------------
 s24:
@@ -418,7 +413,7 @@ s24:
         sub     #>1,a
         move    a,x:(r7+$15)
         move    x:(r7+$10),a
-        add     #>$100000,a
+        add     #>$080000,a
         move    a,x0                    ; limited at the top
         move    x0,x:(r7+$10)
         rts
