@@ -3,9 +3,9 @@
 ; GnocchiBalboa, MIT. Every law (frequency, Q, gain) was measured from the stock EQUALIZER and FILTER on a unit
 ; (shred_ref.py); none of their code or tables is used. Labels are sNN, all one length (dsp_asm resolves by prefix).
 ;
-; Per channel, per sample (in place on x:(r0), interleaved L, R):
+; Mono, per sample (in place on x:(r0), interleaved L, R; the sum of both, the result written to both):
 ;   x/256 -> bell 1 (+24 dB) -> bell 2 (-24 dB) -> bell 3 (+24 dB) -> x256, limited (the FX boundary's clip)
-;   -> drive (DIST, 1x..32x) -> limited -> (3u - u^3)/2 -> /32 -> 2-pole low-pass (CUT, Q) -> x32 -> out
+;   -> drive (DIST, 1x..32x) -> limited -> (3u - u^3)/2 -> /32 -> 2-pole low-pass (CUT, Q) -> low cut 30 Hz 12 dB/oct -> x32 -> both sides
 ; Each filter is a zero-delay-feedback state-variable filter (g = tan(pi f/fs), k = 1/Q), stable at any setting:
 ;   hp = (x - (k + g) s1 - s2) / (1 + g (g + k)), bp = s1 + g hp, s1 = bp + g hp, lp = s2 + g bp, s2 = lp + g bp;
 ;   a bell is x + k (A - 1) bp, the low-pass lp. Its two integrators are 48-bit (S = s/4, hi and lo words): a 24-bit
@@ -19,7 +19,8 @@
 ;   F DPTH r6+$e bits 8-15.
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 follower, $12 table base,
-;   $13 g/4, $14 k/8, $15 scratch, $16-$1a the knob words the bells were worked out for, $1b set once they were; $20-$2f left state (bells 1..3, low-pass: S1 hi lo, S2 hi lo), $30-$3f right.
+;   $13 g/4, $14 k/8, $15 scratch, $16-$1a the knob words the bells were worked out for, $1b set once they were;
+;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
 
 init:
@@ -219,10 +220,11 @@ s05:
 ; at low frequencies g hp falls under one LSB, and a 24-bit one stalls (the highs leak, quiet bells lose their gain).
         move    #>2,n4
         do      n7,>s09
-        lua     (r7+$20),r4             ; the left state
-        do      #2,>s08
-        move    x:(r0),b
-        asr     #$8,b,b                 ; x / 256
+        lua     (r7+$20),r4             ; the state
+        move    x:(r0)+,b               ; mono: (L + R) / 2, worked once and written to both sides
+        move    x:(r0)-,x0
+        add     x0,b
+        asr     #$9,b,b                 ; (L + R) / 2 / 256
         lua     (r7+$00),r5             ; bell 1's coefficients
         do      #3,>s07
         move    x:(r4),y1               ; S1 hi
@@ -309,10 +311,42 @@ s07:
         mac     y0,x0,a
         move    a,x:(r4)+
         move    a0,x:(r4)+
-        asl     #$7,b,b                 ; x4 x32
-        move    b,x:(r0)+               ; out, limited
-s08:
-        nop
+; ---- the low cut: 30 Hz, 12 dB an octave (Butterworth, Q 0.707), fixed; 48-bit integrators ------------
+        move    x:(r4),y1               ; S1 hi
+        move    #>$16a95f,x0            ; (k + g) / 8
+        mpy     x0,y1,a
+        move    x:(r4+n4),x0            ; S2 hi
+        asl     #$3,a,a
+        add     x0,a
+        move    a,x0
+        move    b,a                     ; lp / 4: already the filter's x / 4
+        sub     x0,a
+        move    a,x0
+        move    #>$7f9d1d,y0            ; c2
+        mpy     y0,x0,a
+        asl     #$2,a,a
+        move    a,x0                    ; hp: the output
+        move    a,b
+        move    #>$001182,y0            ; g / 4
+        move    x:(r4)+,a
+        move    x:(r4)-,a0
+        mac     y0,x0,a
+        move    a,y1
+        mac     y0,x0,a
+        move    a,x:(r4)+
+        move    a0,x:(r4)+
+        move    y1,a
+        asl     #$2,a,a
+        move    a,x0                    ; bp
+        move    x:(r4)+,a
+        move    x:(r4)-,a0
+        mac     y0,x0,a
+        mac     y0,x0,a
+        move    a,x:(r4)+
+        move    a0,x:(r4)+
+        asl     #$5,b,b                 ; x32
+        move    b,x:(r0)+               ; out, limited, to both sides
+        move    b,x:(r0)+
 s09:
         nop
         rts
