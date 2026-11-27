@@ -12,15 +12,15 @@
 ;   a bell is x + k (A - 1) bp, the low-pass lp. Its two integrators are 48-bit (S = s/4, hi and lo words): a 24-bit
 ;   one stalls at low cutoffs, where g hp is under one LSB, and lets the highs through.
 ; Coefficients are worked out once a call from the knobs and the P table, never per sample.
-; The envelope: each call, the left input's peak against a slow follower; a rise past twice the follower (and past
-; -40 dBFS) restarts it at full; it falls by ENV's factor a call. It moves the cutoff by DPTH (bipolar, +-64 steps).
+; The envelope: the track's trig restarts it at full (the trig bit of its frame record); it falls by ENV's factor a
+; call. It moves the cutoff by DPTH (bipolar, +-64 steps).
 ;
 ; Knobs: FRQ1 r6+0, FRQ2 r6+1, FRQ3 r6+2, DIST r6+3, CUT r6+4, ENV r6+5 (knob words, k << 16);
 ;   setup A Q1 r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, E Q r6+$e bits 16-23,
 ;   F DPTH r6+$e bits 8-15.
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
-;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 follower, $12 table base,
-;   $13 g/4, $14 k/8, $15 scratch, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1c hold-off calls left, $1d the drive's ceiling / 32, $1e the slewed cutoff;
+;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 the trig word last call, $12 table base,
+;   $13 g/4, $14 k/8, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff;
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
 
@@ -39,20 +39,12 @@ proc:
         move    #>$ffffff,m2
         move    #>$fab1e0,r5            ; the P table's base, placed by the build
         move    r5,x:(r7+$12)
-; ---- the block's peak on the left input ----------------------------------------------------------
-        move    r0,r1
-        clr     b
-        do      n7,>s02
-        move    x:(r1)+,a
-        move    (r1)+
-        abs     a
-        move    a,x0
-        cmp     x0,b
-        tlt     x0,b
-s02:
-        nop
-; ---- the envelope: fall, then a transient restarts it ------------------------------------------
-        move    b,x:(r7+$15)            ; the peak
+; ---- the envelope: it falls by ENV's factor a call, and the track's trig restarts it ---------------
+; The trig: halfword 30 of the track's frame record, x:(x:$208 + $1e) here (the record the dispatcher hands the
+; effects: FX1 at +6, FX2 at +12, their ids at +$1b/+$1c, the tempo at +$1f). Its bit 7 (word bit 15) is set in
+; the frame of each trig and clear the next (found under the ColdFire port on stock 1.40C, 27 November 2026:
+; a FLEX track trigged every 4 steps at 140 BPM set it at frames 2, 1183 and 2364). The word is compared with the
+; last call's, so the two calls of a split frame start the envelope once.
         move    x:(r6+$5),a             ; ENV
         move    x:(r7+$12),r5
         move    #>165,n5
@@ -61,32 +53,17 @@ s02:
         move    x:(r7+$10),x0
         mpy     x0,y1,a
         move    a,x:(r7+$10)
-        move    x:(r7+$15),b            ; the peak
-        move    x:(r7+$1c),a            ; a trigger holds off the next for 30 ms (83 calls): a kick with
-        tst     a                       ; several peaks close together starts the envelope once
-        beq     s06
-        sub     #>1,a
-        move    a,x:(r7+$1c)
-        bra     s03
-s06:
-        move    #>$0147ae,x0            ; -40 dBFS
-        cmp     x0,b
-        ble     s03
-        move    b,a
-        asr     #$1,a,a                 ; half the peak
-        move    x:(r7+$11),x0
+        move    x:>$208,r1              ; the track's frame record
+        move    x:(r1+$1e),a            ; its trig word
+        move    x:(r7+$11),x0           ; last call's
         cmp     x0,a
-        ble     s03
-        move    #>$7fffff,a
-        move    a,x:(r7+$10)            ; a kick: full
-        move    #>83,x0
-        move    x0,x:(r7+$1c)
-s03:
-        move    x:(r7+$11),a            ; the follower: an eighth of the way to the peak a call
-        sub     a,b
-        asr     #$3,b,b
-        add     b,a
+        beq     s03
         move    a,x:(r7+$11)
+        and     #>$008000,a             ; a trig in this frame?
+        beq     s03
+        move    #>$7fffff,x0
+        move    x0,x:(r7+$10)           ; the envelope at full
+s03:
 ; ---- the low-pass: cutoff = CUT + (DPTH - 1/2) env, then its coefficients --------------------
         move    x:(r6+$e),a
         and     #>$007f00,a
