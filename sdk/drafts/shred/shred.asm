@@ -19,7 +19,7 @@
 ;   setup A Q1 r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, E Q r6+$e bits 16-23,
 ;   F DPTH r6+$e bits 8-15.
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
-;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 the count of the trig that last started the envelope, $15 attack calls left, $12 table base,
+;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 the count of the trig that last started the envelope, $15 attack steps left, $1c samples since the envelope's last step, $12 table base,
 ;   $13 g/4, $14 k/8, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init);
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
@@ -71,26 +71,33 @@ proc:
 ; has not started for, seen with the trig or the gate bit. On the unit the trig frame's record arrived after the
 ; effect ran now and then, and a start on the trig bit alone was missed (the user's 4-step loop, 27 November
 ; 2026); the gate carries the new count into the next frames, so a start is late by a frame at worst.
-        move    x:(r7+$15),a            ; attack calls left
-        tst     a
-        beq     s13
-        sub     #>1,a                   ; rising: a third of the way each call, about 1 ms to the top, so the
-        move    a,x:(r7+$15)            ; filter opens without a click
-        move    x:(r7+$10),a
-        add     #>$2aaaab,a
-        move    a,x0                    ; limited at the top
-        move    x0,x:(r7+$10)
-        bra     s14
-s13:
+; It steps by time, once every 16 samples, never once a call: after a trig every frame of the track is split at the
+; trig's place until the next one (and a trig at a frame's start splits none), so a step a call ran the envelope
+; twice as fast on some trigs as on others, in a pattern over bars (the user's 4-step loop, 27 November 2026).
         move    x:(r6+$5),a             ; ENV
         move    x:(r7+$12),r5
         move    #>165,n5
-        bsr     s20                     ; a = the fall a call
+        bsr     s20                     ; a = the fall in 16 samples
         move    a,y1
-        move    x:(r7+$10),x0
-        mpy     x0,y1,a
-        move    a,x:(r7+$10)
-s14:
+        move    x:(r7+$1c),a            ; samples since the last step
+        move    n7,x0
+        add     x0,a
+        move    #>16,x0                 ; at most two steps a call: the count stays under 16 and n7 is at most 16
+        cmp     x0,a
+        blt     >s16
+        sub     x0,a
+        move    a,x:(r7+$1c)
+        bsr     >s24                    ; one step
+        move    x:(r7+$1c),a
+        move    #>16,x0
+        cmp     x0,a
+        blt     >s16
+        sub     x0,a
+        move    a,x:(r7+$1c)
+        bsr     >s24                    ; another
+        move    x:(r7+$1c),a
+s16:
+        move    a,x:(r7+$1c)
         move    r6,r1
         move    x:(r7+$1f),n1           ; $18 on FX1, $12 on FX2 (init)
         nop
@@ -105,8 +112,8 @@ s14:
         cmp     x0,a
         beq     s03                     ; that one: a record the dispatcher reuses still carries it
         move    y0,x:(r7+$11)
-        move    #>3,x0
-        move    x0,x:(r7+$15)           ; the envelope rises to full over the next three calls
+        move    #>8,x0
+        move    x0,x:(r7+$15)           ; the envelope rises to full over the next 8 steps (about 3 ms)
 s03:
 ; ---- the low-pass: cutoff = CUT + (DPTH / 127) env (top - CUT): DPTH 127 opens it fully at the trig -------
         move    x:(r6+$e),a
@@ -126,11 +133,16 @@ s03:
         mpy     x0,y1,a
         move    x:(r6+$4),x0
         add     x0,a                    ; the cutoff it wants
-; the cutoff opens at once and closes at most 2 steps a call (an octave in about 2 ms): a short ENV, or a lock on
-; it, no longer snaps the filter shut, which clicked
+; the cutoff follows the envelope up (its 3 ms rise) and closes at most 2 steps in 16 samples (an octave in about
+; 2 ms): a short ENV, or a lock on it, no longer snaps the filter shut, which clicked
         move    x:(r7+$1e),b            ; last call's cutoff
         sub     b,a
-        move    #>$fe0000,x0
+        move    a,x1                    ; the move it wants
+        move    n7,a
+        asl     #$d,a,a                 ; 2 steps in 16 samples: n7 x $2000
+        neg     a
+        move    a,x0
+        move    x1,a
         cmp     x0,a
         tlt     x0,a
         add     b,a
@@ -393,6 +405,27 @@ s07:
         move    b,x:(r0)+
 s09:
         nop
+        rts
+
+; ---------------------------------------------------------------------------------------------------
+; s24: one envelope step (16 samples): rising an eighth while attack steps are left, else falling by y1.
+; Uses a x0; keeps y1.
+; ---------------------------------------------------------------------------------------------------
+s24:
+        move    x:(r7+$15),a
+        tst     a
+        beq     s25
+        sub     #>1,a
+        move    a,x:(r7+$15)
+        move    x:(r7+$10),a
+        add     #>$100000,a
+        move    a,x0                    ; limited at the top
+        move    x0,x:(r7+$10)
+        rts
+s25:
+        move    x:(r7+$10),x0
+        mpy     x0,y1,a
+        move    a,x:(r7+$10)
         rts
 
 ; ---------------------------------------------------------------------------------------------------
