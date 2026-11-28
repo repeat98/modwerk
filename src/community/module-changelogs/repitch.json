@@ -1,11 +1,17 @@
 [
   {
+    "version": "0.2.1-experimental",
+    "date": "2026-11-14",
+    "changes": [
+      "Costs the Octatrack less processing time on tracks that do not use REPITCH, so more is left for other modules."
+    ]
+  },
+  {
     "version": "0.2.0-experimental",
     "date": "2026-10-14",
     "changes": [
       "Installs over USB on the Modwerk beta base beside POLY8 and other modules that change playback speed. The sound is unchanged.",
-      "Needs a Modwerk base with module events; older bases refuse this version and keep 0.1.2-experimental.",
-      "Known issue: this version has not yet run on a unit."
+      "Needs a Modwerk base with module events; older bases refuse this version and keep 0.1.2-experimental."
     ]
   },
   {

@@ -12,6 +12,16 @@
 volatile uint32_t modwerk_flash_refusal, modwerk_flash_quiesced; /* flash.c, not linked here */
 static int usb_disk; int modwerk_machine_usb_disk(void) { return usb_disk; } /* runtime.c, not linked here */
 #include "dsp.c"
+int modwerk_modset_is_off(uint32_t module) { (void)module; return 0; } /* modset.c: nothing switched off */
+/* machine_registry.c's machine map: none here. */
+int modwerk_machine_absent(unsigned k, uint32_t *module, char *name) { (void)k, (void)module, (void)name; return 0; }
+int modwerk_machine_track_absent(unsigned t, uint32_t *module, char *name) { (void)t, (void)module, (void)name; return 0; }
+void modwerk_machine_map_begin(void) {}
+void modwerk_machine_map_stage(const uint8_t *sig, unsigned lo, unsigned hi, uint32_t module, const char *name)
+{ (void)sig, (void)lo, (void)hi, (void)module, (void)name; }
+void modwerk_machine_map_loaded(int ok) { (void)ok; }
+int modwerk_machine_map_line(unsigned k, uint8_t *sig, unsigned *lo, unsigned *hi, uint32_t *module, char *name)
+{ (void)k, (void)sig, (void)lo, (void)hi, (void)module, (void)name; return 0; }
 int modwerk_runtime_restoring(void) { return 0; } /* loader.c's: no restore here */
 volatile uint32_t dl_residency_words[2]; /* manager.c: each core's resident code words (dsp.c's budget box) */
 #include "fxmap.c"
@@ -29,6 +39,9 @@ const uint16_t modwerk_dsp_arena[2] = {2320, 2300};
 int dl_publication_idle(void) { return 1; }
 uint32_t dl_slot_cycles(unsigned i) { (void)i; return 0; } /* manager.c; the source stage is test_dsp.c's */
 uint8_t modwerk_test_memory[0x40000] __attribute__((aligned(16)));
+/* fxpage.c's knob-name hooks (modwerk_fxpage_names, #2228): these tests load no project and draw no names. */
+const volatile uint8_t *modwerk_test_part_store(unsigned part) { (void)part; return 0; }
+void modwerk_test_format(uint32_t code, char *line, uint32_t value) { (void)code; (void)value; line[0] = 0; }
 uint32_t modwerk_fx1_list[MODWERK_LIST_ROWS] = {0x1000}, modwerk_fx2_list[MODWERK_LIST_ROWS] = {0x1000};
 const uint32_t modwerk_fx_rows[2] = {1, 1};
 void modwerk_machine_invalidate_code(void) {}

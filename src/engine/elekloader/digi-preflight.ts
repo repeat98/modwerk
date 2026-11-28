@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Preflight: a second, independent check of a built OS file before the page offers it, with Modwerk's own reader and
 // stock-write checker rather than the builder that made it. It re-reads the owner's stock file and the build and refuses
-// unless every section but the main OS is byte for byte stock, the container fits the flash, and every changed byte of
+// unless non-main sections are byte for byte stock or match a guarded SHARC plan, the container fits the flash, and every changed byte of
 // the main OS lies inside a site that one of the build's own mod files declares and guards, with only the mods' code
-// and data appended. It reads the two files and the mod files; nothing runs and nothing is sent anywhere. The builder's
-// own verification (framing, checksums, the seal, the in-place depack) still runs first; this adds what it does not.
+// and data appended, and no mod file refers to the raw block write to the +Drive. It reads the two files and the mod
+// files; nothing runs and nothing is sent anywhere. The builder's own verification (framing, checksums, the seal, the
+// in-place depack) still runs first; this adds what it does not.
 import { ELE3_DEVICES, mainImage, readEle3Syx, type Ele3Device, type ElemodMachine } from '../elektron/ele3.ts'
 import { LINK_DEVICES, parseElemod, type ParsedMod } from '../elektron/elemod.ts'
+import { unpackDt2SharcSection, verifyDt2RenderSection, type Dt2RenderPlan } from '../elektron/dt2-sharc.ts'
 import { sha256Hex } from '../elektron/hash.ts'
 import { StockWriteError, checkStockWrites, type DeclaredSite, type StockMap } from '../elektron/stock-writes.ts'
 import { TRAILER } from '../../../vendor/elekloader/kit/src/store.ts'
 import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
 import type { Catalog } from '../../../vendor/elekloader/kit/src/kit/catalog.ts'
 import { BUILDER_CATALOG } from './machine-build.ts'
-
 /** Machines whose builds pass the preflight before the page offers them. */
 export const PREFLIGHT_MACHINES: readonly ElemodMachine[] = ['digitakt-ii']
 
@@ -45,6 +46,27 @@ export function declaredSites(mods: readonly ParsedMod[]): DeclaredSite[] {
   return mods.flatMap(mod => mod.sites.map(site => ({ addr: site.addr, length: site.length, kind: site.kind, stockSha256: site.stockSha256, owner: mod.id + ' ' + mod.version })))
 }
 
+/** The +Drive's raw block write (Digitakt II OS 1.17), which the base's source exports to mods as fw_card_write. It writes
+ * under the mounted file system, so one wrong block costs a musician projects and samples: no mod of a build may refer to it. */
+export const RAW_CARD_WRITE: Partial<Record<ElemodMachine, { symbol: string; address: number }>> = { 'digitakt-ii': { symbol: 'fw_card_write', address: 0x4012e39c } }
+
+/** How `mod` reaches its machine's raw card write, or null: by the name the core exports, by a relocation that resolves to
+ * its address, or by the address among the mod's own bytes. Defining the name, as the core does, is not a reference. */
+export function rawCardWrite(mod: ParsedMod): string | null {
+  const routine = RAW_CARD_WRITE[mod.device.machine]
+  if (!routine) return null
+  const { symbol, address } = routine
+  const relocs = [...mod.relocs, ...mod.sites.flatMap(site => site.relocs), ...mod.contribute.flatMap(entry => entry.relocs)]
+  if (!mod.symbols.has(symbol) && (mod.imports.includes(symbol) || relocs.some(reloc => reloc.target === 'sym:' + symbol))) return 'refers to ' + symbol
+  const resolved = relocs.some(reloc => {
+    const at = reloc.target === 'abs' ? 0 : reloc.target.startsWith('sym:') && mod.symbols.get(reloc.target.slice(4))?.[0] === 'abs' ? mod.symbols.get(reloc.target.slice(4))![1] : null
+    return at !== null && ((at + reloc.addend) >>> 0) === address
+  })
+  const own = [...Object.values(mod.sections).flatMap(section => 'parts' in section ? section.parts.flatMap(part => part.kind === 'hex' ? [part.bytes] : []) : []), ...mod.sites.map(site => site.bytes), ...mod.contribute.map(entry => entry.data)]
+  const named = own.some(bytes => bytes.some((_, i) => i + 4 <= bytes.length && ((bytes[i] << 24 | bytes[i + 1] << 16 | bytes[i + 2] << 8 | bytes[i + 3]) >>> 0) === address))
+  return resolved || named ? 'names ' + hex32(address) : null
+}
+
 /** Bytes after the stock main OS the linked mods may account for: the core's boot code (16-aligned), the RAM image of
  * the device's run area, and the mod-storage lockfile the build carries at its end. */
 export function appendLimit(mods: readonly ParsedMod[], builtMain: Uint8Array, stockLength: number): number {
@@ -74,8 +96,27 @@ export async function preflightBuiltFile(machine: ElemodMachine, stock: Blob, en
   const built = files.find(file => /\.syx$/i.test(file.name))
   if (!built) throw new PreflightError(['the build has no .syx file to check'])
   const names = enabled.map(path => path.split('/').pop()!)
-  const mods = parseBuildMods(await Promise.all(names.map(async name => ({ name, bytes: await load(name) }))))
-  return preflightBuild(machine, new Uint8Array(await stock.arrayBuffer()), new Uint8Array(built.data), mods)
+  const modFiles = await Promise.all(names.map(async name => ({ name, bytes: await load(name) })))
+  const mods = parseBuildMods(modFiles)
+  const original = new Uint8Array(await stock.arrayBuffer())
+  const output = new Uint8Array(built.data)
+  if (machine === 'digitakt-ii') {
+    // Machine modules carry sound-chip parts the kit does not build: add them with the base's, checked against that plan.
+    const { composeDt2MachineBuild } = await import('./dt2-render-build.ts')
+    const documents = modFiles.map(file => ({ name: file.name, document: JSON.parse(new TextDecoder().decode(file.bytes)) as unknown }))
+    let composed: Awaited<ReturnType<typeof composeDt2MachineBuild>>
+    try {
+      composed = await composeDt2MachineBuild(original, output, mods, documents)
+    } catch (error) {
+      if (error instanceof PreflightError) throw error
+      throw new PreflightError([error instanceof Error ? error.message : String(error)])
+    }
+    if (composed) {
+      built.data = composed.output.slice().buffer
+      return composed.facts
+    }
+  }
+  return preflightBuild(machine, original, output, mods)
 }
 
 /** Parses the build's mod files (JSON .elemod documents) with Modwerk's own parser. */
@@ -84,16 +125,25 @@ export function parseBuildMods(files: readonly { name: string; bytes: Uint8Array
 }
 
 /** Refuses (PreflightError) unless `builtSyx` is `stockSyx` changed only where `mods` say; returns the facts to show. */
-export async function preflightBuild(machine: ElemodMachine, stockSyx: Uint8Array, builtSyx: Uint8Array, mods: readonly ParsedMod[], device: Ele3Device = ELE3_DEVICES[machine]): Promise<PreflightFacts> {
+export async function preflightBuild(machine: ElemodMachine, stockSyx: Uint8Array, builtSyx: Uint8Array, mods: readonly ParsedMod[], device: Ele3Device = ELE3_DEVICES[machine], renderPlan?: Dt2RenderPlan): Promise<PreflightFacts> {
   const problems: string[] = []
   const stock = readEle3Syx(stockSyx), built = readEle3Syx(builtSyx)
   if (built.deviceId !== stock.deviceId || stock.deviceId !== device.sysexId) problems.push('the files are not both for this machine')
   if (built.table.map(s => s.id + ':' + s.destination).join() !== stock.table.map(s => s.id + ':' + s.destination).join()) problems.push('the sections or their destinations differ from stock')
   for (let i = 0; i < HEADER; i++) if (built.header[i] !== stock.header[i] && !(i >= VERSION_FIELD[0] && i < VERSION_FIELD[1])) { problems.push('the container header differs from stock outside the version field'); break }
+  if (renderPlan && machine !== 'digitakt-ii') problems.push('this machine does not support the SHARC render plan')
+  if (renderPlan && (!stock.stored.has(7) || !built.stored.has(7))) problems.push('the build has no SHARC section')
   const unchangedSections: number[] = []
   for (const [id, bytes] of stock.stored) {
     if (id === device.mainSection) continue
-    if (built.stored.has(id) && equal(built.stored.get(id)!, bytes)) unchangedSections.push(id)
+    const output = built.stored.get(id)
+    if (id === 7 && renderPlan && machine === 'digitakt-ii') {
+      try {
+        await verifyDt2RenderSection(unpackDt2SharcSection(bytes), unpackDt2SharcSection(output), renderPlan)
+      } catch (error) {
+        problems.push(error instanceof Error ? error.message : String(error))
+      }
+    } else if (output && equal(output, bytes)) unchangedSections.push(id)
     else problems.push('section ' + id + ' is not byte for byte stock')
   }
   const flashEnd = device.flashAt + built.total
@@ -102,6 +152,8 @@ export async function preflightBuild(machine: ElemodMachine, stockSyx: Uint8Arra
   for (const mod of mods) {
     if (mod.device.machine !== machine) problems.push(mod.id + ' ' + mod.version + ' is not for this machine')
     if (mod.format !== 2) problems.push(mod.id + ' ' + mod.version + ' is a whole build, which the preflight does not check')
+    const reach = rawCardWrite(mod)
+    if (reach) problems.push(mod.id + ' ' + mod.version + ' ' + reach + ', the raw block write to the +Drive, which no mod may use: keep a mod\'s data in the project and its kits (core_projdata, core_kitdata)')
   }
   const stockMain = mainImage(stock, device), builtMain = mainImage(built, device)
   const sites = declaredSites(mods)

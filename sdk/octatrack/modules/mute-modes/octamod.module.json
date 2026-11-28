@@ -1,0 +1,252 @@
+{
+  "schemaVersion": 2,
+  "id": "mute-modes",
+  "key": "MUTE_MODES",
+  "name": "Mute Modes",
+  "version": "0.2.4-experimental",
+  "category": "system",
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "08bffd529c0f301708bcb2d48759e54e11f59858",
+    "path": "modules/mute-modes"
+  },
+  "author": {
+    "github": "Zac-Kyoti",
+    "name": "Zac Kyoti",
+    "credits": [
+      "Zac Kyoti: mute runtime, PERSONALIZE menu and author byte references. Sam Banks: octabam integration.",
+      "Modwerk contributors: source import, original qualification probes, documentation and SVG thumbnail."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "Four mute modes",
+    "family": "Track mute behavior",
+    "summary": "Choose a stock cut, FX tails, trig suppression or amp-envelope completion for muted and soloed-out audio tracks.",
+    "overview": "Choose a stock cut, FX tails, trig suppression or amp-envelope completion for muted and soloed-out audio tracks.",
+    "highlights": [
+      "OT is the default. The global PERSONALIZE setting is stored in battery SRAM; it is not a Part or project setting.",
+      "An OS upgrade resets PERSONALIZE. Saving or switching Parts/projects does not make the mode project-specific.",
+      "SIDECHAIN_COMPRESSOR requires its SC_KEY assembly variant so a muted key continues feeding the compressor."
+    ],
+    "usage": [
+      "Open PROJECT > SYSTEM > PERSONALIZE and select MUTE MODE.",
+      "Choose OTFX to cut the dry signal while delay and reverb tails continue; trigs keep firing underneath.",
+      "Mute and unmute an audio track with a long delay or reverb tail, then try OTFX-T to suppress new trigs.",
+      "Choose DT-T to let the current voice finish its amp envelope, or OT to restore the stock cut."
+    ]
+  },
+  "access": {
+    "location": "PROJECT > SYSTEM > PERSONALIZE > MUTE MODE",
+    "steps": [
+      "Open PROJECT > SYSTEM > PERSONALIZE and select MUTE MODE.",
+      "Choose OTFX to cut the dry signal while delay and reverb tails continue; trigs keep firing underneath.",
+      "Mute and unmute an audio track with a long delay or reverb tail, then try OTFX-T to suppress new trigs.",
+      "Choose DT-T to let the current voice finish its amp envelope, or OT to restore the stock cut."
+    ],
+    "screenshots": [
+      "media/ot-system.png",
+      "media/ot-mute-ot.png",
+      "media/ot-mute-otfx.png",
+      "media/ot-mute-otfx-t.png",
+      "media/ot-mute-dt-t.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "MUTE MODE",
+      "default": 0,
+      "count": 4,
+      "doc": "Global PERSONALIZE selection; YES wraps, LEFT/RIGHT clamp.",
+      "labels": [
+        "OT",
+        "OTFX",
+        "OTFX-T",
+        "DT-T"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Audio tracks",
+    "conflicts": [],
+    "limitations": [
+      "OT is the default. The global PERSONALIZE setting is stored in battery SRAM; it is not a Part or project setting.",
+      "An OS upgrade resets PERSONALIZE. Saving or switching Parts/projects does not make the mode project-specific.",
+      "SIDECHAIN_COMPRESSOR requires its SC_KEY assembly variant so a muted key continues feeding the compressor.",
+      "No effect slot is consumed. Audio tracks and solo exclusions are affected; MIDI track mute behavior is unchanged."
+    ]
+  },
+  "resources": {
+    "recorded": "3 November 2026; authored-source assembly and isolated native-code probes of 0.2.2",
+    "storage": {
+      "label": "Authored code and relocated menu tables",
+      "display": "1408 bytes before placement padding",
+      "value": 1408,
+      "unit": "bytes",
+      "method": "static",
+      "conditions": "Program bytes 1204 (mm_softmute 996, mm_menu 208; mm_softmute is 1106 beside Sidechain Compressor), tables 204. UNHELD, SHADOW and KEYMASK live inside mm_softmute. This is a standalone source footprint, not a complete common-builder or stock memory inventory. Actual probe stack peaks and model timing are recorded separately.",
+      "source": "evidence/source-identity.json"
+    },
+    "processing": {
+      "label": "ColdFire native paths",
+      "display": "Measured model cycles; chip wall-clock pending",
+      "value": 390,
+      "unit": "model cycles/event",
+      "method": "emulator",
+      "conditions": "MCF5206E core-cycle model, cache-hit zero-wait; not MCF54455 chip timing. Synthetic stock callbacks exclude their actual work. Conservative V4 code-cycle path bounds exclude cache, bus and interrupt contention; see TESTING.md.",
+      "source": "evidence/probes.json"
+    },
+    "impact": {
+      "conditions": "Source estimate for eight audio tracks; no added DSP program. Complete timing and placement remain pending.",
+      "cpu": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "Finite ColdFire hook paths with bounded eight-track loops; native paths and stack peaks were measured.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "No new DSP program; existing voice and FX dispatch is retained.",
+        "source": "manifest.py"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "Small authored ROM patches and reused stock state; no new audio buffer allocation.",
+        "source": "TESTING.md"
+      }
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price",
+      "date": "2026-11-25",
+      "conditions": "Octatrack MKII, OS 1.40C, the owner's project as the twin booted it, pattern C04 playing, MUTE MODE OT (the installed default); package 7542f10c on a rolled-back trial; base 493c9cc5dbcb6351 (development twin of base 0.8.1 eb667962 with --dev, admitting Mute Modes 0.2.2, 0.2.3 and this package 7542f10c as table owners); 3 readings of 8 s a state. Frame interrupt 32.2 % before, 32.2 % installed and used nowhere; CPU meter 51.6 % before, 51.8 % at rest.",
+      "source": "evidence/cpu-price.json"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "0.2.4 rests while MUTE MODE is OT, the default: it answers ev_in_use, and the base puts stock's bytes back under five of its detours. The native units are unchanged (plain 996 B, SC_KEY 1106 B). On the owner's MKII (25 November 2026, a development twin of base 0.8.1 admitting package 7542f10c as table owner, rolled-back trials) it added +0.0 points of the frame interrupt at rest (0.2.3: +0.9), and every MUTE MODE switch to OTFX, OTFX-T or DT-T woke it with a muted track still muted in the mute word, and it rested again on OT; on a development twin of base 0.8.2 it added 1.8 us of UI tick. Not run: a listen that a muted track stays silent right after a mode change, the test procedure on the release package with released base 0.8.2, and an MKI. 0.2.3's hardware reports (the author's MKI) are in TESTING.md. Released as an owner-approved update (sdk/approvals/mute-modes-build-approval.json).",
+    "hardwareStatus": "historical",
+    "evidenceRevision": "9f9af4f90be06d3fa42681a1fd57b931757ce741",
+    "gates": [
+      "qualification/probe.cpp"
+    ],
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial: keep FX tails when muting",
+        "steps": [
+          "Open PROJECT > SYSTEM > PERSONALIZE and select MUTE MODE.",
+          "Choose OTFX to cut the dry signal while delay and reverb tails continue; trigs keep firing underneath.",
+          "Mute and unmute an audio track with a long delay or reverb tail, then try OTFX-T to suppress new trigs.",
+          "Choose DT-T to let the current voice finish its amp envelope, or OT to restore the stock cut."
+        ]
+      },
+      "screenshots": [
+        "media/ot-system.png",
+        "media/ot-mute-ot.png",
+        "media/ot-mute-otfx.png",
+        "media/ot-mute-otfx-t.png",
+        "media/ot-mute-dt-t.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original authored sources and upstream licence notices are retained with exact source pins. Only authored source, address/length/hash stock guards and sanitized evidence are included. No firmware, extracted stock routine/table, runtime image, card or RAM/LCD dump is included. Modwerk qualification probes are GPL-3.0-or-later; thumbnail and documentation are original Modwerk work. LCD captures, when present, retain underlying Elektron rights as declared in media/LICENSE.md."
+  },
+  "media": [
+    {
+      "path": "media/ot-system.png",
+      "captureType": "hardware",
+      "caption": "PROJECT > SYSTEM with PERSONALIZE selected: MUTE MODE is in PERSONALIZE.",
+      "alt": "The Octatrack PROJECT menu on SYSTEM: USB DISK MODE, OS UPGRADE, DATE/TIME, PERSONALIZE (selected), CARD TOOLS, STATUS.",
+      "credit": "Zac Kyoti; underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "PROJECT / SYSTEM",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.2.3-experimental",
+        "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+      }
+    },
+    {
+      "path": "media/ot-mute-ot.png",
+      "captureType": "hardware",
+      "caption": "MUTE MODE: OT, the stock cut.",
+      "alt": "PERSONAL SETTINGS with the MUTE MODE row selected, set to OT.",
+      "credit": "Zac Kyoti; underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "PERSONALIZE",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.2.3-experimental",
+        "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+      }
+    },
+    {
+      "path": "media/ot-mute-otfx.png",
+      "captureType": "hardware",
+      "caption": "MUTE MODE: OTFX. The dry sound cuts; FX tails ring out.",
+      "alt": "PERSONAL SETTINGS with the MUTE MODE row selected, set to OTFX.",
+      "credit": "Zac Kyoti; underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "PERSONALIZE",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.2.3-experimental",
+        "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+      }
+    },
+    {
+      "path": "media/ot-mute-otfx-t.png",
+      "captureType": "hardware",
+      "caption": "MUTE MODE: OTFX-T. Like OTFX, and new trigs are dropped.",
+      "alt": "PERSONAL SETTINGS with the MUTE MODE row selected, set to OTFX-T.",
+      "credit": "Zac Kyoti; underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "PERSONALIZE",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.2.3-experimental",
+        "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+      }
+    },
+    {
+      "path": "media/ot-mute-dt-t.png",
+      "captureType": "hardware",
+      "caption": "MUTE MODE: DT-T. A sounding note plays out its amp envelope; new trigs are dropped.",
+      "alt": "PERSONAL SETTINGS with the MUTE MODE row selected, set to DT-T.",
+      "credit": "Zac Kyoti; underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "PERSONALIZE",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.2.3-experimental",
+        "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+      }
+    }
+  ]
+}

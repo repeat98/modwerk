@@ -11,19 +11,19 @@ import './diagnostics.css'
 
 export function DiagnosticDetails() {
   return <details className="diagnostics-details"><summary>What gets shared</summary>
-    <p>Browser failures are recorded as the type of error and the part of the site that was open. Build failures include the type of build and the stage that failed. No error messages, stack traces, file names or page addresses are sent.</p>
+    <p>Browser failures are recorded as the type of error and the part of the site that was open. Build failures include the type of build (for a Digitakt, Digitone or Rytm build, which machine it was for) and the stage that failed. No error messages, stack traces, file names or page addresses are sent.</p>
     <p>When you use Octatrack USB sync, reports can also include base and running-set hashes, package hashes and sizes, module IDs with this site’s catalogue versions, connection and sync events, self-test results, load readings and refusal codes. An older installed module may have a different version. While your Octatrack is connected, its CPU and DSP load are read every 30 seconds and sent every 5 minutes, before and after a sync, when it disconnects or you close the page, at once when the CPU goes above 90 %, and when the Octatrack stops answering.</p>
     <p>If connecting to your Octatrack fails, the report says why, as one of a few fixed reasons: this browser has no WebUSB, no Octatrack was chosen, access was denied, it couldn’t be opened, or another app was using it.</p>
-    <p>The Octatrack also keeps a small log of its own, also while this site is closed: its load and whether it was playing, overloads, freezes and crashes, and at such a moment each track’s machine type and effects, playing or stopped, the tempo, the screen that was open and the last 16 keys pressed. The site sends that log the next time you connect.</p>
+    <p>The Octatrack also keeps a small log of its own, also while this site is closed: its load and whether it was playing, overloads, freezes and crashes, a module it couldn’t load at start with the check that refused it and how much module memory was in use, and at such a moment each track’s machine type and effects, playing or stopped, the tempo, the screen that was open and the last 16 keys pressed. The site sends that log the next time you connect.</p>
     <p>Every report except that log also names your browser with its main version and your operating system, such as Chrome 131 on Windows, never the full browser identification.</p>
-    <p>No firmware, samples, audio, project, sample or set names, device serial numbers, raw memory or crash dumps. Reports use Modwerk’s Cloudflare service and aren’t posted to GitHub or shared with module authors. I may have an AI assistant (Anthropic’s Claude) help me read them; for that, they are sent to Anthropic.</p>
-    <p>Consent is optional under GDPR Article 6(1)(a). You can stop sharing and delete reports under Setup in Your Octatrack. Signed in, your account data download includes them; without an account they are kept under a random ID stored in this browser. Reports are hidden after 30 days and deleted by hourly cleanup, with at most 1,000 entries per account or browser. <a href="#privacy" target="_blank" rel="noreferrer">Privacy and your rights</a>.</p>
+    <p>No firmware, samples, audio, project, sample or set names, device serial numbers, raw memory or crash dumps. Reports use Modwerk’s Cloudflare service and aren’t posted to GitHub or shared with module authors. I may have an AI assistant (Anthropic’s Claude) help me read them; for that, they are sent to Anthropic. If your reports show a problem, I may email you about it, and again when it’s fixed; each email has a link to stop them.</p>
+    <p>Consent is optional under GDPR Article 6(1)(a). You can stop sharing and delete reports under Diagnostics in Your Octatrack. Signed in, your account data download includes them; without an account they are kept under a random ID stored in this browser. Reports are hidden after 30 days and deleted by hourly cleanup, with at most 1,000 entries per account or browser. <a href="#privacy" target="_blank" rel="noreferrer">Privacy and your rights</a>.</p>
     <p>Separate daily counts of sync actions, base install steps and answers to this invitation contain no account, device, module or session identifier. They last 30 days and follow your usage-count preference and browser privacy signals.</p>
   </details>
 }
 
 /** Counts each answer once, by placement, through the identifier-free path; previews count nothing. */
-function useInvitationCounts(placement: DiagnosticInvitationPlacement | undefined, visible: boolean) {
+export function useInvitationCounts(placement: DiagnosticInvitationPlacement | undefined, visible: boolean) {
   const counted = useRef(new Set<DiagnosticInvitationOutcome>())
   const count = (outcome: DiagnosticInvitationOutcome) => { if (placement && !counted.current.has(outcome)) { counted.current.add(outcome); countDiagnosticsInvitation(outcome, placement) } }
   useEffect(() => { if (visible) count('shown') }) // every render; the set counts it once
@@ -51,7 +51,6 @@ export function DiagnosticsInvitation({onClose,preview=false,placement,reason}: 
   function notNow() { if(!preview){count('not-now');declineForThisVisit(state.accountId)} onClose(false) }
   return <dialog ref={dialog} className="diagnostics-invitation" aria-labelledby="diagnostics-title" aria-describedby="diagnostics-intro" onCancel={event=>{event.preventDefault();notNow()}}>
     <button type="button" className="icon-button diagnostics-close" aria-label="Close diagnostics invitation" onClick={notNow}><Icon name="close"/></button>
-    <div className="diagnostics-heading-icon" aria-hidden="true"><Icon name="wave" size={24}/></div>
     <h2 id="diagnostics-title" tabIndex={-1}>Help us find bugs</h2>
     {preview && <p className="diagnostics-preview">Preview · no data is shared</p>}
     <p id="diagnostics-intro" className="diagnostics-intro">{reason ?? 'If a build or sync fails, a technical report helps us see where it went wrong and fix the problem.'}</p>
@@ -61,7 +60,7 @@ export function DiagnosticsInvitation({onClose,preview=false,placement,reason}: 
     </ul>
     <p className="diagnostics-connected">Using your Octatrack over USB? Keep this page open and your Octatrack connected so we can receive a report if something fails.</p>
     <DiagnosticDetails/>
-    <p className="diagnostics-choice">Optional. Sharing applies to {guest ? 'this browser' : 'your signed-in sessions'} for 90 days. You can turn it off and delete reports under Setup in Your Octatrack anytime. Builds and syncing work either way.</p>
+    <p className="diagnostics-choice">Optional. Sharing applies to {guest ? 'this browser' : 'your signed-in sessions'} for 90 days. You can turn it off and delete reports under Diagnostics in Your Octatrack anytime. Builds and syncing work either way.</p>
     {privacy && <p className="diagnostics-choice" role="status">Your browser requests privacy, so automatic diagnostics stay off here.</p>}
     {!preview && state.error && <p className="file-error" role="alert">{state.error}</p>}
     <footer className="diagnostics-actions"><button type="button" className="button button-quiet" onClick={notNow}>Not now</button><button type="button" className="button button-primary" disabled={privacy || !preview && (!state.ready || state.busy)} onClick={()=>void share()}>{state.busy && !preview ? 'Saving…' : 'Share diagnostics'}</button></footer>
@@ -84,16 +83,15 @@ export function DiagnosticsGuideStep({onDone}: {onDone?: (shared: boolean) => vo
   }
   // Not now here answers the first-connection invitation too, so it doesn't follow the guide.
   function notNow() { count('not-now'); declineForThisVisit(state.accountId); if (state.accountId) rememberInvitationAnswer(state.accountId); setAnswer('not-now'); onDone?.(false) }
-  if (answer) return <section className="diagnostics-step" aria-label="Diagnostics"><p role="status">{answer === 'shared' ? 'Thanks. Diagnostics sharing is on.' : 'Nothing is shared. You can turn diagnostics on any time under Setup in Your Octatrack.'}</p></section>
+  if (answer) return <section className="diagnostics-step" aria-label="Diagnostics"><p role="status">{answer === 'shared' ? 'Thanks. Diagnostics sharing is on.' : 'Nothing is shared. You can turn diagnostics on any time under Diagnostics in Your Octatrack.'}</p></section>
   if (!offer) return null
   return <section className="diagnostics-step" aria-labelledby="diagnostics-step-title">
-    <div className="diagnostics-heading-icon" aria-hidden="true"><Icon name="wave" size={24}/></div>
     <h3 id="diagnostics-step-title">Help make this work on every Octatrack</h3>
     <p className="diagnostics-step-lead">Modules over USB are new, and every Octatrack setup is different. If something goes wrong on yours, a diagnostics report shows us what happened, so it gets fixed for you and for everyone else.</p>
     <ul className="diagnostics-facts">
       <li><Icon name="search" size={19}/><div><strong>Technical readings only</strong><p>Sync results, CPU and DSP load, freezes and crashes with what your Octatrack was doing at that moment, your browser and system.</p></div></li>
       <li><Icon name="lock" size={19}/><div><strong>Never your music</strong><p>No samples, audio, projects or their names, no firmware and no serial number. Reports are private and hidden after 30 days.</p></div></li>
-      <li><Icon name="check" size={19}/><div><strong>Yours to switch off</strong><p>Stop sharing and delete your reports any time under Setup in Your Octatrack. Everything works either way.</p></div></li>
+      <li><Icon name="check" size={19}/><div><strong>Yours to switch off</strong><p>Stop sharing and delete your reports any time under Diagnostics in Your Octatrack. Everything works either way.</p></div></li>
     </ul>
     <DiagnosticDetails/>
     <p className="diagnostics-choice">Optional. Sharing applies to {state.accountId === DIAGNOSTICS_GUEST ? 'this browser, under a random ID kept here instead of an account,' : 'your signed-in sessions'} for 90 days.</p>

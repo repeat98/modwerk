@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { publishedUsbAudioPackage } from './config/published-usb-audio.fixture'
 import 'fake-indexeddb/auto'
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -7,17 +8,15 @@ import App from './App'
 import { CommunityContext } from './community/context'
 import type { Session } from './community/api'
 import { fakeUnit } from './dev/octatrack-link-fake'
-import { OCTATRACK_WELCOME_KEY } from './hooks/useOctatrackWelcome'
 import { waitForBaseInstall } from './config/octatrack-progress'
 import { OCTATRACK_DIAGNOSTICS_VERSION } from './community/octatrack-diagnostics-contract'
-import baseBinding from '../sdk/machines/octatrack/base-binding.json' with { type: 'json' }
+import { publishedBinding as baseBinding } from './engine/elekloader/published-octatrack.fixture'
 import { newConfiguration } from './config/workspace'
 import { deviceStore, openDeviceDatabase } from './storage/device'
 import { USB_AUDIO_MODULE, usbAudioPreset } from './config/usb-audio'
 
 // A production build with the Octatrack base path released, for a member who is not a beta tester, on a computer whose
-// browser has WebUSB and an Octatrack on the original OS plugged in. They answered the welcome to modules over USB
-// already (App.octatrack-welcome.test.ts), so Your Octatrack opens the guide.
+// browser has WebUSB and an Octatrack on the original OS plugged in.
 const release = vi.hoisted(() => {
   window.matchMedia = (query: string) => ({ matches: false, media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => true }) as unknown as MediaQueryList
   return { on: true }
@@ -29,9 +28,9 @@ const member: Session = { available: true, admin: false, user: { id: 'plain', di
 const visitor: Session = { available: true, admin: false, user: null }
 let root: Root, container: HTMLDivElement
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('isSecureContext', true)
-  localStorage.setItem(OCTATRACK_WELCOME_KEY, 'seen')
   Object.defineProperty(navigator, 'usb', { value: fakeUnit('stock').usb, configurable: true })
   vi.stubGlobal('fetch', vi.fn(async (url: string) => String(url).includes('base-install-prompt') ? Response.json({ show: true }) : new Response('{}', { status: 404 })))
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
@@ -44,6 +43,7 @@ beforeEach(() => {
 })
 afterEach(async () => {
   await act(() => root.unmount()); container.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals()
+  vi.useRealTimers()
   delete (navigator as { usb?: unknown }).usb; sessionStorage.clear(); localStorage.clear()
 })
 
@@ -51,10 +51,11 @@ async function open(hash: string, session = member) {
   window.location.hash = hash
   const value = { session, loading: false, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {} }
   await act(async () => root.render(createElement(CommunityContext.Provider, { value }, createElement(App))))
+  await act(() => vi.dynamicImportSettled())
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)) })
 }
 const guide = () => document.querySelector<HTMLDialogElement>('dialog.base-install-dialog[open]')
-const wait = (ms: number) => act(async () => { await new Promise(resolve => setTimeout(resolve, ms)) })
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
 describe('the Octatrack base path for a member who is not a beta tester', () => {
   it('walks them through the base install from Your Octatrack, not from other pages', async () => {
@@ -65,24 +66,27 @@ describe('the Octatrack base path for a member who is not a beta tester', () => 
     expect(guide()).toBeNull()
     await act(async () => root.unmount()); root = createRoot(container)
     await open('octatrack')
-    await vi.waitFor(() => expect(guide()).not.toBeNull(), { timeout: 5000 })
-    expect(guide()!.querySelector('h2')?.textContent).toBe('Install the Modwerk base')
+    await wait(2500)
+    expect(guide()).toBeNull()
+    await vi.waitFor(() => expect(container.querySelector('.instrument-action')?.getAttribute('title')).toBe('Original OS detected. Install once from the card.'))
+    await act(async () => container.querySelector<HTMLButtonElement>('.instrument-action')!.click())
+    await vi.waitFor(() => expect(guide()?.querySelector('h2')?.textContent).toBe('Modules now load over USB, for everyone'))
+    await act(async () => [...guide()!.querySelectorAll('button')].find(button => button.textContent === 'Set up my Octatrack')!.click())
+    await vi.waitFor(() => expect(guide()?.querySelector('#base-stage-title')?.textContent).toBe('Download the base'))
     expect(guide()!.textContent).not.toMatch(/beta/i)
-    expect(guide()!.textContent).toContain('goes through the card')
     // Each run of the guide is counted without any identifier: here, that it opened.
     const counts = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/usage/count')).map(([, options]) => JSON.parse(String(options?.body)))
     expect(counts).toContainEqual({ event: 'base_guide_opened' })
   }, 15000)
-  it('shows Your Octatrack and its Setup without beta framing, with the card build as a labelled, folded fallback', async () => {
+  it('shows Your Octatrack and its Setup without beta framing, with the module file for the card and no card build', async () => {
     await open('octatrack/setup')
     await vi.waitFor(() => expect(document.title).toContain('Your Octatrack'))
     expect(container.querySelector('h1')?.textContent).toBe('Your Octatrack')
     expect(container.querySelector('.page-heading .module-beta-badge')).toBeNull()
     expect(container.querySelector('.brand-beta-badge')).toBeNull()
-    const card = container.querySelector<HTMLDetailsElement>('details.card-install')!
-    expect(card.querySelector('summary')?.textContent).toBe('Card firmware without the base Fallback')
-    expect(card.open).toBe(false) // this browser can use USB
-    expect(card.textContent).toContain('For browsers without USB (Firefox, Safari, iPad and phones) and for modules that have no USB version yet (')
+    expect(container.querySelector('details.card-install')).toBeNull()
+    await vi.waitFor(() => expect(container.querySelector('#card-set-title')?.textContent).toBe('Load from the card'))
+    expect(container.textContent).not.toMatch(/card firmware/i)
     expect(container.textContent).not.toContain('#beta-testers')
   })
   it('ends a first install with the diagnostics question for a member who doesn’t share, and keeps the answer in view', async () => {
@@ -133,21 +137,30 @@ describe('the Octatrack base path for a member who is not a beta tester', () => 
     await vi.waitFor(() => expect(guide()?.textContent).toContain('Thanks. Diagnostics sharing is on.'))
     expect(guests[0]).toMatch(/^[a-f0-9]{64}$/); expect(localStorage.getItem('modwerk.diagnostics.guest')).toBe(guests[0])
   }, 15000)
-  it('updates a unit on the previous base in the layout of the member’s set with the USB Audio module, in one update', async () => {
+  // A newer base opens no dialog by itself: the sync asks for it, since nothing syncs to an older base.
+  it('updates a unit on the previous base from the sync, in the layout of the member’s set with the USB Audio module, in one update', async () => {
     const unit = fakeUnit('base'); unit.base = '500cdb6fd81bfc9c2b18737e7487f3ec2264c1c00c5ebef833e7f751e325d1b7'
     Object.defineProperty(navigator, 'usb', { value: unit.usb, configurable: true })
     const database = await openDeviceDatabase(), store = deviceStore(database)
     const live = newConfiguration('Live', ['everb', USB_AUDIO_MODULE], undefined, undefined, undefined, { ...usbAudioPreset('computer'), layout: 'main', outboxPairs: [1, 0, 0, 0] })
     await store.saveConfiguration(live); await store.setActiveConfiguration(live.id); database.close()
     await open('library')
+    await wait(3500)
+    expect(guide()).toBeNull()
+    await open('octatrack')
+    const install = () => [...document.querySelectorAll<HTMLButtonElement>('.hub-view-set button')].find(button => /Install (latest base|base with this layout)/.test(button.textContent ?? '') && !button.disabled)
+    await vi.waitFor(() => expect(install()).toBeDefined(), { timeout: 5000 })
+    await act(async () => install()!.click())
     await vi.waitFor(() => expect(guide()?.querySelector('h2')?.textContent).toBe('Update the Modwerk base'), { timeout: 5000 })
-    expect(guide()!.textContent).toContain('It takes a minute or two, with USB Audio · Main.')
+    expect(guide()!.textContent).toContain(publishedUsbAudioPackage ? 'Load your module set after the base update to restore USB Audio.' : 'Updating takes a minute or two over USB, with USB Audio · Main.')
     expect(guide()!.textContent).not.toContain('USB Audio is off in this base')
-  }, 15000)
+  }, 20000)
   it('leads a signed-out visitor on Your Octatrack to sign in', async () => {
     await open('octatrack', visitor)
-    await vi.waitFor(() => expect(container.querySelector('.hub-account-note')).not.toBeNull())
-    expect(container.querySelector('.hub-account-note a')?.getAttribute('href')).toBe('#account/login?next=octatrack')
-    expect(container.querySelector('.hub-account-note')?.textContent).toContain('Your module sets stay in this browser.')
+    const accountLinks = () => container.querySelector('nav[aria-label="Workspace account"]')
+    await vi.waitFor(() => expect(accountLinks()).not.toBeNull())
+    expect(accountLinks()?.querySelector('a')?.getAttribute('href')).toBe('#account/login?next=octatrack')
+    expect(accountLinks()?.querySelector('a:last-child')?.getAttribute('href')).toBe('#account/register?next=octatrack')
+    expect(container.querySelector('.hub-page-heading p')?.textContent).toBe('Your module sets stay in this browser.')
   })
 })

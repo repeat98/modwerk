@@ -21,6 +21,15 @@
     "load": "done",
     "mods": "done"
   },
+  "stack": {
+    "base": "started",
+    "link": "done",
+    "flash": "done",
+    "loader": "started",
+    "status": "done",
+    "diagnostics": "started",
+    "tools": "started"
+  },
   "sdk": {
     "platform": "zdl",
     "modules": "sdk/zoom/modules",

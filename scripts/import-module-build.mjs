@@ -34,7 +34,7 @@ if (!development) {
 const versions = await compiledModuleVersions(root, catalog)
 if (JSON.stringify(Object.keys(report.moduleVersions).sort()) !== JSON.stringify(Object.keys(versions).sort())) throw new Error('Compiled module scope differs from the catalog')
 for (const [id,version] of Object.entries(versions)) {
-  const doc = parseModuleDocument(await json(resolve(root,'sdk/octabam/modules',id,'octamod.module.json')))
+  const doc = parseModuleDocument(await json(resolve(root,'sdk/octatrack/modules',id,'octamod.module.json')))
   if (doc.version !== version || report.moduleVersions[id] !== version) throw new Error('Stale compiled module version: ' + id)
 }
 if (JSON.stringify(Object.keys(report.files).sort()) !== JSON.stringify([...expected].sort()) || !report.sources || typeof report.sources !== 'object' || !Object.keys(report.sources).length) throw new Error('Invalid compiled artifact inventory')
@@ -43,7 +43,8 @@ const actual=await moduleSourcePaths(root)
 if(JSON.stringify(actual.sort())!==JSON.stringify(Object.keys(report.sources).sort()))throw new Error('Compiled source inventory is incomplete or stale.')
 for (const [path, fingerprint] of Object.entries(report.sources)) {
   if (!/^(modules|platform|tools|dsp|licenses)\/[A-Za-z0-9._/-]+$/.test(path) || path.split('/').some(part => part === '..' || part === '.') || !hash(fingerprint) || /\.(bin|syx|exe|dll|dylib|zip)$/i.test(path)) throw new Error('Invalid source inventory path: ' + path)
-  const source = resolve(native,path); await regular(source,native)
+  // octabam's modules/ is sdk/octatrack/modules here; sdk/octabam/modules is only its untracked mirror (mirror-octatrack-modules.mjs).
+  const home = path.startsWith('modules/') ? resolve(root,'sdk/octatrack') : native, source = resolve(home,path); await regular(source,home)
   if (await sourceEntryHash(root,path) !== fingerprint) throw new Error('Compiled source is stale: ' + path)
 }
 if (sha(JSON.stringify(Object.fromEntries(Object.entries(report.sources).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0)))) !== report.sourceTreeSha256) throw new Error('Source tree fingerprint differs')
@@ -56,7 +57,8 @@ for (const name of expected) {
   const file = resolve(folder,name); await regular(file,folder); const bytes = await readFile(file), entry = report.files[name]
   if (!entry || entry.bytes !== bytes.length || entry.sha256 !== sha(bytes)) throw new Error('Corrupt compiled artifact: ' + name)
   const doc = JSON.parse(bytes)
-  if (doc.schema !== 1 || doc.revision !== catalog.sourceRevision || doc.sourceCommit !== report.sourceCommit || JSON.stringify(doc.moduleVersions) !== JSON.stringify(report.moduleVersions)) throw new Error('Compiled artifact provenance differs: ' + name)
+  // Build provenance lives only in module-build.json, bound to each file by its hash above, so releases of different modules never touch the same lines.
+  if (doc.schema !== 1 || doc.revision !== catalog.sourceRevision || 'sourceCommit' in doc || 'moduleVersions' in doc) throw new Error('Compiled artifact provenance differs: ' + name)
   packages.set(name,doc)
 }
 for (const variant of packages.get('resident-dsp.json').variants) {
@@ -126,10 +128,9 @@ for(const pkg of utility.packages) {
   for(const [path,fingerprint] of Object.entries(pkg.sources)) if(report.sources['modules/'+pkg.id+'/'+path]!==fingerprint) throw new Error('Utility source provenance differs from the complete source inventory')
 }
 // Release automation never sees firmware, so it cannot prove native parity. Publish only packages that
-// reproduce the committed, locally parity-verified ones; provenance is the only permitted difference.
+// reproduce the committed, locally parity-verified ones exactly.
 if (!development || verifyExisting) for (const [name, doc] of packages) {
-  const withoutProvenance = doc => ({ ...doc, sourceCommit: null })
-  if (!isDeepStrictEqual(withoutProvenance(doc), withoutProvenance(await json(resolve(root,'src/engine/assets',name))))) throw new Error('Compiled ' + name + ' does not reproduce the committed, parity-verified package. Rebuild locally, verify native parity and commit the result.')
+  if (!isDeepStrictEqual(doc, await json(resolve(root,'src/engine/assets',name)))) throw new Error('Compiled ' + name + ' does not reproduce the committed, parity-verified package. Rebuild locally, verify native parity and commit the result.')
 }
 if(checkOnly){console.log('All source-package artifacts, complete source inventory and version pins validated ('+(development?'development':'owner-approved')+').');process.exit(0)}
 // Validate the complete artifact before touching any frontend file.

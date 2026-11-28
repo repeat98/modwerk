@@ -15,10 +15,12 @@ describe('device registry', () => {
   it('gives each family its own road, matching the contract', () => {
     for (const device of DEVICES) expect(deviceSteps(device).map(step => step.id)).toEqual(FAMILY_STEP_IDS[device.family])
     const zoom = DEVICES.filter(device => device.family === 'zoom')
-    expect(zoom.map(device => device.id)).toEqual(['zoom-ms-70cdr', 'zoom-ms-50g', 'zoom-ms-60b', 'zoom-g1on', 'zoom-g1-four'])
+    expect(zoom.map(device => device.id)).toEqual(['zoom-ms-70cdr', 'zoom-ms-50g', 'zoom-ms-60b', 'zoom-g1on', 'zoom-g1-four', 'zoom-ms-200d-plus', 'zoom-g5n'])
     // The ZD2 pedals are Zoom pedals of their own kind: no ZDL pedal page.
-    expect(zoom.filter(isZd2Pedal).map(device => device.id)).toEqual(['zoom-g1-four'])
+    expect(zoom.filter(isZd2Pedal).map(device => device.id)).toEqual(['zoom-g1-four', 'zoom-ms-200d-plus', 'zoom-g5n'])
     expect(parseZoomHubRoute('zoom-g1-four/pedal')).toBeUndefined()
+    expect(parseZoomHubRoute('zoom-ms-200d-plus/pedal')).toBeUndefined()
+    expect(parseZoomHubRoute('zoom-g5n/pedal')).toBeUndefined()
     expect(parseZoomHubRoute('zoom-g1on/pedal')?.device.id).toBe('zoom-g1on')
     for (const device of zoom) {
       expect(device.steps.core).toBeUndefined()
@@ -40,7 +42,7 @@ describe('device registry', () => {
       if (!hasMods) expect(device.steps.mods).toBe('open')
     }
     expect(DEVICES_BY_ID['digitakt-ii'].firmware?.releases).toEqual(['1.17'])
-    expect(DEVICES_BY_ID['digitakt-ii'].status).toBe('research')
+    expect(DEVICES_BY_ID['digitakt-ii'].status).toBe('preview')
   })
 
   it('lists digi mods only for digi machines in the registry', () => {
@@ -49,10 +51,15 @@ describe('device registry', () => {
 })
 
 describe('digi combination estimate', () => {
+  it('names the chosen modules with no CPU cost measured on a unit, and only those', () => {
+    expect(estimateCombination('analog-rytm-mkii', ['chorus', 'flanger', 'ctrl-all', 'analog-bd']).unmeasured).toEqual(['Chorus', 'Flanger'])
+    expect(estimateCombination('analog-rytm-mkii', ['ctrl-all', 'analog-bd']).unmeasured).toEqual([])
+  })
   it('fits small sets and rejects sets over the shared area', () => {
     expect(estimateCombination('digitakt', ['digineighbor', 'digisophie', 'digihealth']).fits).toBe(true)
     expect(estimateCombination('digitakt', ['digislicer', 'digineighbor']).fits).toBe(true)
-    expect(estimateCombination('digitakt', ['digislicer', 'digineighbor', 'digisophie', 'digihealth']).fits).toBe(false)
+    expect(estimateCombination('digitakt', ['digislicer', 'digineighbor', 'digisophie', 'digihealth']).fits).toBe(true)
+    expect(estimateCombination('digitakt', ['digislicer', 'cc-names', 'midi-expression', 'euclidean', 'digineighbor', 'digistring']).fits).toBe(false)
   })
 
   it('keeps machine slots apart between slicer and neighbor', () => {
