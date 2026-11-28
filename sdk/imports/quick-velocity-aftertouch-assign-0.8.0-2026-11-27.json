@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/quick-velocity-aftertouch-assign",
+  "version": "0.8.0-experimental",
+  "date": "2026-11-27",
+  "changes": [
+    "RECORD + YES again undoes the write: the locks go, a lengthened track gets its length back and the take plays again.",
+    "RECORD + YES writes at once while the pattern plays; a track that must be lengthened is lengthened on the spot and stays in time.",
+    "The take plays until the first written trig fires, so applying or undoing leaves no gap and no doubled step.",
+    "Under an INF master a short track takes whole loops of itself up to 64 steps (12 becomes 60); a track's trig probability no longer leaves it out.",
+    "Sub-step points follow pattern speeds other than 1X."
+  ],
+  "runtimeSourceSha256": "55ddfbc9ca87d96774be3104c43692f0d88fd2690a3b5b6330de369d6f860b48",
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/quick-velocity-aftertouch-assign/quick-velocity-aftertouch-assign-0.8.0-experimental-os1.74.elemod",
+      "sha256": "330bdce28070af54a5c9a3ed2b1ce2c7138e984ba37ffa41dff5b0fb95c223a4"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/quick-velocity-aftertouch-assign/TESTING.md",
+  "requires": []
+}
