@@ -193,6 +193,8 @@ Every change also runs the edge cases it creates. The steps above test what ever
 
    The result is `pass`, `fail: what happened` or `not run: why`. A case not run stays in the table.
 
+   A fix may add a **Control** column before Result: `seen failing on <build from before the fix>`, `no control: <why>` or `not shown`. A check that never failed on the broken build proves nothing about the fix, because it may not reach the fault at all; the control shows it does. The column is optional, and the four-column table stays valid.
+
 When the change cannot behave differently on an instrument (a package rebuilt to the same bytes, say), write `Edge cases: none, because …` instead.
 
 ## Where the record goes
