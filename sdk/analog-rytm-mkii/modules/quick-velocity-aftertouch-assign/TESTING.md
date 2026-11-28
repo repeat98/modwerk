@@ -2,6 +2,28 @@
 
 The module was called Quick Mod Assign up to 0.3.1 and Improved Mod Assign in 0.4.0; since 0.5.0 it holds QPER Live Rec (`qperf`), whose own records follow at the end. The records keep the names they were written with.
 
+## 0.8.0: RECORD + YES undo, lengthening at once, the hand-over at the trig (26 and 27 Nov 2026)
+
+RECORD + YES again undoes a write (UNDO APPLY): the lock words and fine flags go back, each written track's step flags and conditions, and a lengthened track's length. A write while playing lengthens a short track at once and sets its own step to the pattern's (no more APPLY AT LOOP START). Under an INF master a short track takes whole loops of itself up to 64 steps; the byte read as a track-wide condition was the track's trig probability and no longer leaves a track out. The take plays until the first trig built after the write fires: in that audio block, at its entry (`ev_render_in`, before stock fires the trig), each performance's amount is set as stock sets a lock (target, glide state and word), so that trig has the lock alone after a write and the take alone after an undo. The sub-step position now reads the pulses table as longs.
+
+How it was found: on the unit a performance holding an overdrive lock left a faint hit (about 20 dB under a normal one, on a muted drum) on the trig where the written lock took over, after the write and after the undo. Clearing that performance and rebuilding it with LEV only, LEV + SWT or LEV + OVR located it on OVR. Stock sets a lock at once when a trig fires but glides a performance amount over about 22 ms (0x40120cfa), so a hand-over at a step boundary left that trig with both or neither.
+
+By ear, automated (the rig's `audio` windows, every step of BD hit, a take that changes BD's level twice; RECORD + YES at pass 3 step 20, the undo at pass 5 step 20; each hit's peak compared with the take's first playback pass, more than 3 dB counted as a difference; the first hit after each change is judged by the take's own 50 ms tick and reported apart):
+
+| Case | rytm-emu (R831) | The author's unit (R831, 27 Nov 2026) |
+| --- | --- | --- |
+| Scene take, BD lengthened 16 to 64 under INF on the write | pass | pass: 0 hits, 62 dB between the take's levels |
+| Performance take, LEV -128 + OVR +68, BD already 64 steps | pass | pass: 0 hits, 64 dB |
+| The same with BD lengthened 16 to 64 | pass | pass: 0 hits, 64 dB |
+| Performance take, LEV -20 only (R824, before the change) | | 1.2 dB on the trig after the write |
+| LEV + OVR on R824 (hand-over at a step) | | a hit at -45 dBFS after the write and after the undo (the take's silent hits about -84) |
+
+Rig cases on the unit, R831: u1 (stopped: APPLY PERF/SCENE REC, UNDO APPLY, APPLY, NOTHING TO CLEAR, UNDO APPLY, CLEAR), u2 (the same while playing), u3 (BD 12 steps under INF: 60/64 after RECORD + YES while playing, 12/16 after the undo), u5 (12 to 60 to 12 with nothing past the old length), and 0.7.0's ten cases: 14 of 14. rytm-emu: 45 of 46 rig cases on R831 (the private case for the old SAMPLER hold fails as before).
+
+Code reviews: thirteen independent rounds, nine over the undo, the lengthening and the per-track counters (0x405c8cd0 step, 0x405c8de0 pass, 0x4193c024 loop count, set with interrupts masked), four over the hand-over at the trig; every finding that could change a sound or a pattern is fixed.
+
+Not tested: two performances on different tracks whose first written trigs come a step apart (reviewed only); positive micro timing on the first trig after an undo (the take's value may come from the step after); a take heavy enough to run its lock trigs over several ticks on the unit; external MIDI clock.
+
 ## 0.7.0: several QPER links, FIX, CHRO and LFO + PLAY, quantized scene changes (25 and 26 Nov 2026)
 
 QPER + a pad links and unlinks again (any number), and the PERF hold acts on every linked performance: a knob locks all, PLAY clears all, STOP pastes onto all, YES applies their sum, each with one undo. FIX + PLAY and CHRO + PLAY set the sound's velocity or aftertouch links to 0, PLAY again undoes. LFO + RECORD, STOP, PLAY held from another page copy, paste and clear the LFO page with stock's page routines. Scene changes recorded in LIVE RECORDING follow its quantize switch.
