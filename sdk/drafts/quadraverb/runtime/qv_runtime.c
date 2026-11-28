@@ -8,8 +8,17 @@
  * Out-block (DSP to here): the tag 0x5100 | index, K (the DSP's frame since the program started, modulo 0x8000;
  * 0xffff while it waits), then each streamed line's 16 head words newest first, then each moving window's published U.
  * In-block (here to DSP): each window's run, as qvs.ColdFire.compose, then the knob words (qvs.knob_values: the
- * marker 0x4b00 | index, LEN's coefficients << 4, the sweep's rate, depth and centre), zeros past the program's words.
+ * marker 0x4b00 | index, LEN's coefficients << 4, the sweep's rate, depth and centre); nothing past the program's
+ * words, and zeros for every word while the program is not known yet.
  * Knobs B-E (LEN, TIME, SPD, DEP) are read from the frame record; 64 is the factory program (engine/qvk.py).
+ *
+ * Zero-copy (the base's record ABI 2): no stream word passes through here. A ring keeps sample t at (~t) & mask, so a
+ * window's run, newest first, and a frame's 16 head words are both rising addresses: fill names each run as a piece
+ * of the ring (two where it wraps), zeros as a piece of qv_zero, the knob words as one of the slot's kw row, and names
+ * where the next out-block lands: once the slot files every frame, its tag and K in the slot's blk row, each line's
+ * 16 words straight into its ring, the rest after them; otherwise all of it in blk, which take files as before (the
+ * first block, a resync, a program change, a lost frame). The eDMA reads and writes all of these: this file reaches
+ * them through the uncached alias only (UNC), never the cached one, so no cache line of them is ever dirty.
  *
  * qv_page and qv_name serve runtime/qv_entry.s, which names the program in stock's message box when PROG turns. */
 #include "qv_runtime.h"
@@ -40,9 +49,18 @@ uint8_t qv_host_mem[0x800] __attribute__((aligned(4)));
 
 #ifdef __m68k__
 #define SEEN __attribute__((section(".data"))) /* in the image, as Midiverb's state, so MEM reaches it */
+#define UNC(p) ((volatile uint16_t *)((uintptr_t)(p) | 0x08000000u)) /* the uncached alias: either placement */
 #else
 #define SEEN
+#define UNC(p) ((volatile uint16_t *)(p))
 #endif
+#define QV_BLOCK ((QV_STREAM_OUT + 1u) & ~1u) /* the out-block's halfwords as read: longwords */
+#define QV_ROW ((QV_BLOCK + 7u) & ~7u)        /* a slot's blk row: whole 16-byte lines */
+#define NONE 0xffffffffu
+_Static_assert(4u * (QV_STREAM_IN / 16u) + 1u <= MODWERK_DSP_STREAM_PIECES_IN, "a window takes 16 or more words, 4 pieces at most");
+_Static_assert(QV_STREAM_OUT / 16u + 2u <= MODWERK_DSP_STREAM_PIECES_OUT, "the out-pieces: blk's head, a line each, the rest");
+
+struct qv_now { int len[2], ms[2], s, d, rate, depth, centre; };
 
 struct slot {
     uint8_t prog;         /* the index + 1; 0 none */
@@ -53,11 +71,20 @@ struct slot {
     uint32_t seen;        /* the last fill's frame */
     uint32_t pubk[8];     /* the frame of each published entry */
     uint16_t pub[8][QV_MOVING_MAX];
+    uint32_t armk[4];     /* by frame & 3: the K out-block frame lands for in the rings, NONE: all of it in blk */
+    uint8_t armp[4];      /* ... and the program whose rings */
+    uint16_t kwv[8];      /* what the kw row holds */
+    uint8_t kb[4], kprog; /* knobs B-E and the program knv was worked out for */
+    struct qv_now knv;
 };
 
 static struct slot slots[16] SEEN;
-static uint16_t pool[QV_POOL_HALFWORDS]; /* never assumed zero: a slot reads only what it filed since it started */
-volatile uint32_t qv_resyncs SEEN, qv_no_room SEEN, qv_missing SEEN, qv_gaps SEEN, qv_bad_tags SEEN;
+/* What the eDMA reads and writes, each on 16-byte lines of its own, never through the cached alias. */
+static uint16_t pool[QV_POOL_HALFWORDS] __attribute__((aligned(16))); /* never assumed zero: a slot reads only what it filed since it started */
+static uint16_t qv_blk[8][QV_ROW] __attribute__((aligned(16)));          /* FX2 slots' out-blocks: tag, K, (heads), the rest */
+static uint16_t qv_kw[8][8] __attribute__((aligned(16)));                /* their knob words */
+static const uint16_t qv_zero[(QV_STREAM_IN + 7u) & ~7u] __attribute__((aligned(16))); /* the zeros sent */
+volatile uint32_t qv_resyncs SEEN, qv_no_room SEEN, qv_missing SEEN, qv_gaps SEEN, qv_bad_tags SEEN, qv_copies SEEN;
 
 /* ---- the live knobs (engine/qvk.py: the same arithmetic) ---- */
 
@@ -70,8 +97,6 @@ static int knob_value(int k, int f, int lo, int hi)
     x = (k - 64) * m;
     return f + (x >= 0 ? x >> 7 : -((-x + 127) >> 7));
 }
-
-struct qv_now { int len[2], ms[2], s, d, rate, depth, centre; };
 
 static void knobs_now(const struct qv_knob *K, const volatile uint8_t *kb, struct qv_now *n)
 {
@@ -213,11 +238,39 @@ static void start(struct slot *s, uint32_t k)
     for (unsigned i = 0; i < 8u; ++i) s->pubk[i] = k - 1u;
 }
 
-void qv_take(unsigned slot, uint32_t f, const volatile uint16_t *out)
+/* Out-block f arrived in blk with its heads in the rings (fill named it so for K): put the heads back in blk, where the
+ * copy path reads them. */
+static void gather(const struct slot *s, unsigned prog, uint32_t K, volatile uint16_t *blk)
 {
-    if (slot >= 16u) return;
+    const struct qv_prog *p = &qv_progs[prog - 1];
+    for (unsigned l = 0; l < p->lines; ++l) {
+        const struct qv_line *L = &qv_lines[p->line0 + l];
+        const volatile uint16_t *r = UNC(pool + s->at + L->at) + ((0u - 16u * (K + 1u)) & L->mask);
+        for (unsigned i = 0; i < 16u; ++i) blk[2u + 16u * l + i] = r[i];
+    }
+}
+
+void qv_take(unsigned slot, uint32_t f)
+{
+    if (slot < 8u || slot >= 16u) return;
     struct slot *s = &slots[slot];
-    unsigned tag = out[0], K = out[1];
+    volatile uint16_t *out = UNC(qv_blk[slot - 8u]);
+    unsigned tag = out[0], K = out[1], ap = s->armp[f & 3u];
+    uint32_t ak = s->armk[f & 3u];
+    s->armk[f & 3u] = NONE;
+    if (ak != NONE) {
+        if (s->known && !s->unsynced && ap == s->prog && tag == (0x5100u | (ap - 1u)) && ak == f - s->base &&
+            K == (ak & 0x7fffu)) { /* the heads are filed: the rest is bookkeeping */
+            const struct qv_prog *p = &qv_progs[ap - 1];
+            const volatile uint16_t *o = out + 2u + 16u * p->lines;
+            if (ak != s->kn + 1u) qv_gaps = qv_gaps + 1u;
+            for (unsigned j = 0; j < p->moving; ++j) s->pub[ak & 7u][j] = o[j];
+            s->pubk[ak & 7u] = ak, s->kn = ak;
+            if (s->have < 0x40000000u) s->have += 16u;
+            return;
+        }
+        if (ap) gather(s, ap, ak, out);
+    }
     if ((tag >> 8) != 0x51u || (tag & 0xffu) >= QV_PROGRAMS) { s->unsynced = 1, qv_bad_tags = qv_bad_tags + 1u; return; }
     s->unsynced = 0;
     if (s->prog != (tag & 0xffu) + 1u) s->prog = (uint8_t)((tag & 0xffu) + 1u), s->room = s->known = 0;
@@ -232,60 +285,149 @@ void qv_take(unsigned slot, uint32_t f, const volatile uint16_t *out)
     else if (((f - s->base) & 0x7fffu) != K) s->base = f - K, start(s, K), qv_resyncs = qv_resyncs + 1u;
     uint32_t k = f - s->base;
     if (k != s->kn + 1u) qv_gaps = qv_gaps + 1u;
+    qv_copies = qv_copies + 1u;
     const volatile uint16_t *o = out + 2;
     for (unsigned l = 0; l < p->lines; ++l, o += 16) {
         const struct qv_line *L = &qv_lines[p->line0 + l];
-        uint16_t *r = pool + s->at + L->at;
-        uint32_t n = 16u * k + 15u, mask = L->mask; /* locals: the volatile reads would reload them every word */
-        for (unsigned i = 0; i < 16u; ++i) r[(n - i) & mask] = o[i];
+        volatile uint16_t *r = UNC(pool + s->at + L->at) + ((0u - 16u * (k + 1u)) & L->mask); /* sample 16k + 15 - i */
+        for (unsigned i = 0; i < 16u; ++i) r[i] = o[i];
     }
     for (unsigned j = 0; j < p->moving; ++j) s->pub[k & 7u][j] = o[j];
     s->pubk[k & 7u] = k, s->kn = k;
     if (s->have < 0x40000000u) s->have += 16u;
 }
 
-void qv_fill(unsigned slot, uint32_t f, volatile uint16_t *in)
+/* A window whose run is not all filed (the stream's start, a missed out-block): zeros where qv_take has nothing, as
+ * the copy did word by word: word i is sample n0 - i, age0 + i behind the newest filed; 0 (counted) while that is
+ * ahead of it, the ring while it was filed since the stream started (age < have), else 0. Zeros run on in the piece
+ * before when it is zeros too (qv_zero holds a whole in-block's). At most 4 pieces. */
+static struct modwerk_stream_piece *zeros(struct modwerk_stream_piece *q, const struct modwerk_stream_piece *in, uint32_t n)
 {
-    unsigned d = 0;
-    if (slot < 16u) {
+    if (!n) return q;
+    if (q > in && q[-1].at == (uintptr_t)UNC(qv_zero)) q[-1].n += n;
+    else q->at = (uintptr_t)UNC(qv_zero), q->n = n, ++q;
+    return q;
+}
+static struct modwerk_stream_piece *__attribute__((noinline)) partly(struct modwerk_stream_piece *q, const struct modwerk_stream_piece *in,
+    const volatile uint16_t *r, uint32_t mask, uint32_t nb, int32_t B, int32_t age0, uint32_t w, uint32_t have)
+{
+    uint32_t a = 0, b, lim;
+    if (age0 < 0) a = 0u - (uint32_t)age0 < w ? 0u - (uint32_t)age0 : w, qv_missing = qv_missing + a;
+    if (age0 >= 0 && (uint32_t)age0 >= have) b = 0;
+    else lim = have - (uint32_t)age0, b = lim < w ? (lim < a ? a : lim) : w;
+    q = zeros(q, in, a);
+    if (b > a) {
+        uint32_t at = ((uint32_t)B + a + nb) & mask, len = b - a, room = mask + 1u - at;
+        q->at = (uintptr_t)(r + at), q->n = len, ++q;
+        if (len > room) q[-1].n = room, q->at = (uintptr_t)r, q->n = len - room, ++q; /* the ring wraps */
+    }
+    return zeros(q, in, w - b);
+}
+
+/* Every window's run filed whole and none moving (the stream's steady state): each a piece of its ring, two where the
+ * ring wraps. shift: TIME's move of each group's windows (42 a ms off the factory time). */
+static struct modwerk_stream_piece *steady(struct modwerk_stream_piece *q, const struct qv_window *w, const struct qv_window *end,
+                                           const volatile uint16_t *ring, uint32_t nb, const int32_t *shift)
+{
+    for (; w < end; ++w) {
+        const struct qv_line *L = &qv_lines[w->line];
+        int32_t B = w->b;
+        if (w->kg >= 0) {
+            B += shift[w->kg];
+            if (B < (int32_t)(16u * LAT)) B = (int32_t)(16u * LAT);
+        }
+        uint32_t mask = L->mask, at = ((uint32_t)B + nb) & mask, room = mask + 1u - at, len = w->w;
+        const volatile uint16_t *r = ring + L->at;
+        q->at = (uintptr_t)(r + at);
+        if (len <= room) q->n = len, ++q;
+        else q->n = room, q[1].at = (uintptr_t)r, q[1].n = len - room, q += 2;
+    }
+    return q;
+}
+
+/* In-block f's pieces and where out-block f - 2 lands (fill(f) runs at chain f - 2's end, the next chain reads it). */
+void qv_fill(unsigned slot, uint32_t f, struct modwerk_stream_piece *in, struct modwerk_stream_piece *out)
+{
+    out[0].n = 0;
+    if (slot >= 8u && slot < 16u) {
         struct slot *s = &slots[slot];
+        volatile uint16_t *blk = UNC(qv_blk[slot - 8u]);
+        uint32_t fo = f - 2u, ko = fo - s->base;
+        unsigned no = 0;
         s->seen = f;
+        s->armk[fo & 3u] = NONE;
+        if (s->known && !s->unsynced && s->room && s->kn + 1u == ko) { /* filed up to the frame before: the rings */
+            const struct qv_prog *p = &qv_progs[s->prog - 1];
+            out[no].at = (uintptr_t)blk, out[no++].n = 2;
+            for (unsigned l = 0; l < p->lines; ++l) {
+                const struct qv_line *L = &qv_lines[p->line0 + l];
+                out[no].at = (uintptr_t)(UNC(pool + s->at + L->at) + ((0u - 16u * (ko + 1u)) & L->mask)), out[no++].n = 16;
+            }
+            if (QV_BLOCK > 2u + 16u * p->lines) out[no].at = (uintptr_t)(blk + 2u + 16u * p->lines), out[no++].n = QV_BLOCK - 2u - 16u * p->lines;
+            s->armk[fo & 3u] = ko, s->armp[fo & 3u] = s->prog;
+        } else out[no].at = (uintptr_t)blk, out[no++].n = QV_BLOCK;
+        out[no].n = 0;
         if (s->known && !s->unsynced) {
             const struct qv_prog *p = &qv_progs[s->prog - 1];
             const struct qv_knob *K = &qv_knobs[s->prog - 1];
             uint32_t bank = *(volatile uint32_t *)AT(0x800000e0u) & 1u;
             const volatile uint8_t *kb = AT(0x80000110u + bank * 512u + (slot - 8u) * 64u + 25u); /* FX2 knobs B-E */
-            struct qv_now kn;
-            knobs_now(K, kb, &kn);
-            uint32_t k = f - s->base, u = (k - LAT) & 7u, have = s->have;
-            for (unsigned x = p->win0; x < p->win0 + p->windows; ++x) {
-                const struct qv_window *w = &qv_windows[x];
-                const uint16_t *r = pool + s->at + qv_lines[w->line].at;
-                uint32_t mask = qv_lines[w->line].mask;
+            uint8_t b0 = kb[0], b1 = kb[1], b2 = kb[2], b3 = kb[3];
+            if (b0 != s->kb[0] || b1 != s->kb[1] || b2 != s->kb[2] || b3 != s->kb[3] || s->kprog != s->prog) {
+                uint8_t now[4] = {b0, b1, b2, b3};
+                knobs_now(K, now, &s->knv);
+                s->kb[0] = b0, s->kb[1] = b1, s->kb[2] = b2, s->kb[3] = b3, s->kprog = s->prog;
+            }
+            const struct qv_now *kn = &s->knv;
+            uint32_t k = f - s->base, u = (k - LAT) & 7u, have = s->have, nb = ~(16u * k + 15u);
+            int32_t lag = (int32_t)(16u * (s->kn - k));
+            const volatile uint16_t *ring = UNC(pool + s->at);
+            const struct qv_window *w = &qv_windows[p->win0], *end = w + p->windows;
+            struct modwerk_stream_piece *q = in;
+            /* Every age is B - 48 + i past the newest filed, and B >= 48 (TIME clamps it, the static windows start
+             * further back), so once the rings hold as much as all of them every run is filed whole. */
+            if (lag == -(int32_t)(16u * LAT) && have >= p->ring && !p->moving) {
+                int32_t shift[2] = {0, 0};
+                for (unsigned g = 0; g < K->time_n; ++g) shift[g] = 42 * (kn->ms[g] - (int32_t)K->tf[g]);
+                q = steady(q, w, end, ring, nb, shift), w = end;
+            }
+            for (; w < end; ++w) {
+                const struct qv_line *L = &qv_lines[w->line];
+                const volatile uint16_t *r = ring + L->at;
+                uint32_t mask = L->mask, len = w->w;
                 int32_t B = w->b;
                 if (w->mv >= 0) B += s->pubk[u] == k - LAT ? s->pub[u][w->mv] : w->u0;
                 if (w->kg >= 0) {      /* TIME: under the latency the DSP takes the run from the line's head */
-                    B += 42 * (kn.ms[w->kg] - (int32_t)K->tf[w->kg]);
+                    B += 42 * (kn->ms[w->kg] - (int32_t)K->tf[w->kg]);
                     if (B < (int32_t)(16u * LAT)) B = (int32_t)(16u * LAT);
                 }
-                uint32_t n = 16u * k + 15u - (uint32_t)B;           /* the run's newest sample */
-                int32_t age = (int32_t)(16u * (s->kn - k)) + B;      /* how far it is behind the newest filed */
-                for (unsigned i = 0; i < w->w; ++i, --n, ++age) {
-                    if (age < 0) { in[d++] = 0, qv_missing = qv_missing + 1u; continue; }
-                    in[d++] = (uint32_t)age < have ? r[n & mask] : 0;
+                /* Word i is sample 16k + 15 - B - i, at ring index (B + i + nb) & mask: rising. */
+                int32_t age0 = lag + B;
+                if (age0 >= 0 && (uint32_t)age0 + len <= have) { /* filed whole: one piece, two where the ring wraps */
+                    uint32_t at = ((uint32_t)B + nb) & mask, room = mask + 1u - at;
+                    q->at = (uintptr_t)(r + at);
+                    if (len <= room) q->n = len, ++q;
+                    else q->n = room, q[1].at = (uintptr_t)r, q[1].n = len - room, q += 2;
+                    continue;
                 }
+                q = partly(q, in, r, mask, nb, B, age0, len, have);
             }
             if (K->kw) {
-                in[d++] = (uint16_t)(0x4b00u | (s->prog - 1u));
-                for (unsigned j = 0; j + 1u < K->kw; ++j) {
-                    unsigned kd = K->kind[j];
-                    in[d++] = (uint16_t)(kd <= 2u ? knob_coef(K, kn.len[kd - 1u]) << 4
-                                         : kd == 3u ? (unsigned)kn.rate : kd == 4u ? (unsigned)kn.depth : (unsigned)kn.centre);
+                volatile uint16_t *kw = UNC(qv_kw[slot - 8u]);
+                for (unsigned j = 0; j < K->kw; ++j) {
+                    unsigned kd = j ? K->kind[j - 1u] : 0u;
+                    uint16_t v = (uint16_t)(!j ? 0x4b00u | (s->prog - 1u)
+                                          : kd <= 2u ? knob_coef(K, kn->len[kd - 1u]) << 4
+                                          : kd == 3u ? (unsigned)kn->rate : kd == 4u ? (unsigned)kn->depth : (unsigned)kn->centre);
+                    if (s->kwv[j] != v) kw[j] = s->kwv[j] = v; /* the eDMA reads it next chain: write what changed */
                 }
+                q->at = (uintptr_t)kw, q->n = K->kw, ++q;
             }
+            if (q < in + MODWERK_DSP_STREAM_PIECES_IN) q->n = 0;
+            return;
         }
     }
-    while (d < QV_STREAM_IN) in[d++] = 0;
+    in[0].at = (uintptr_t)UNC(qv_zero), in[0].n = QV_STREAM_IN, in[1].n = 0;
 }
 
 const struct modwerk_dsp_effect qv_effect = {

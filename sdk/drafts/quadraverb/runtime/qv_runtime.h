@@ -6,19 +6,25 @@
 #define QV_RUNTIME_H
 #include <stdint.h>
 
-/* Copied from the base's sdk/machines/octatrack/include/modwerk_events.h (base 0.8.3 draft, branch base-083-qv-work
- * at 59774b0d0, ot_dsp_effects): keep it identical. */
+/* Copied from the base's sdk/machines/octatrack/include/modwerk_events.h (base 0.8.4 fold with the zero-copy stream,
+ * branch work/stream-zero-copy at 28ef764d5, ot_dsp_effects ABI 2): keep it identical. */
+struct modwerk_stream_piece {          /* n halfwords the eDMA moves from (in) or to (out) SDRAM at at; n 0 ends a list */
+    uintptr_t at;                       /* in: 2-byte aligned; out: 4-byte aligned, n even */
+    uint32_t n;
+};
+#define MODWERK_DSP_STREAM_PIECES_IN 96u  /* the most in-pieces fill may name */
+#define MODWERK_DSP_STREAM_PIECES_OUT 24u /* the most out-pieces */
 struct modwerk_dsp_effect {
     uint32_t abi;                       /* MODWERK_DSP_EFFECT_ABI */
     uint32_t program_words;             /* the P words of each of its program areas, 1-2048: the most one program's code takes; 0 none */
     int32_t (*program)(unsigned slot);  /* the program slot runs from now: 0-0x7fffff, or -1 none yet */
     uint32_t (*code)(unsigned slot, int32_t program, uint32_t at, uint32_t *out); /* that program's words for P address at */
     uint16_t stream_in, stream_out;     /* the stream: halfwords a frame to the slot's DSP code and from it; 0 none */
-    void (*fill)(unsigned slot, uint32_t frame, volatile uint16_t *in);         /* the in-block the DSP reads in that frame */
-    void (*take)(unsigned slot, uint32_t frame, const volatile uint16_t *out);  /* the out-block the DSP wrote in that frame */
+    void (*fill)(unsigned slot, uint32_t frame, struct modwerk_stream_piece *in, struct modwerk_stream_piece *out); /* in-block frame's pieces; where out-block frame - 2 goes */
+    void (*take)(unsigned slot, uint32_t frame);  /* the out-block the DSP wrote in that frame is where fill named */
     uint32_t reserved;                  /* 0 */
 };
-#define MODWERK_DSP_EFFECT_ABI 1u
+#define MODWERK_DSP_EFFECT_ABI 2u
 
 /* One program's stream plan (qvs.Plan, as qvs.ColdFire reads it) and its area (engine/qvarea.py). */
 struct qv_line { uint32_t at, mask; };   /* a streamed line's ring: its offset in the slot's rings, its length - 1 */
@@ -51,13 +57,13 @@ struct qv_prog {
 extern const struct modwerk_dsp_effect qv_effect;
 int32_t qv_program(unsigned slot);
 uint32_t qv_code(unsigned slot, int32_t program, uint32_t at, uint32_t *out);
-void qv_fill(unsigned slot, uint32_t frame, volatile uint16_t *in);
-void qv_take(unsigned slot, uint32_t frame, const volatile uint16_t *out);
+void qv_fill(unsigned slot, uint32_t frame, struct modwerk_stream_piece *in, struct modwerk_stream_piece *out);
+void qv_take(unsigned slot, uint32_t frame);
 const char *qv_name(unsigned value);  /* PROG's message box line */
 const char *qv_label(unsigned slot, unsigned value, const volatile uint8_t *part); /* runtime/qv_entry.s: knob A-E's */
 uint32_t qv_page(void);               /* runtime/qv_entry.s: our installed FX2 page, or 0 */
 
 /* Diagnostics, never an ABI: resyncs, takes with no room in the pool, samples asked before they arrived, out-blocks
- * missed, blocks with a tag that is not ours. */
-extern volatile uint32_t qv_resyncs, qv_no_room, qv_missing, qv_gaps, qv_bad_tags;
+ * missed, blocks with a tag that is not ours, out-blocks filed by copying (not straight into the rings). */
+extern volatile uint32_t qv_resyncs, qv_no_room, qv_missing, qv_gaps, qv_bad_tags, qv_copies;
 #endif

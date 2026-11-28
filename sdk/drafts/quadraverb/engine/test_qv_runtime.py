@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """runtime/qv_runtime.c against the models: built with the host cc (-DQV_HOST) and driven through ctypes in the base's
 call order (stream_channel.c, mw_stream_check: at chain c's end, lane by lane, take(c - 1) then fill(c + 2)), every
-in-block it fills checked against qvs.ColdFire fed the same out-blocks, with qvs.SplitEngine as the DSP. Also its
-m68k-elf-gcc build, warnings as errors. Needs the ROM-derived inputs outside Git; skips without them.
+in-block it names checked against qvs.ColdFire fed the same out-blocks, with qvs.SplitEngine as the DSP. The base's
+eDMA is modelled as stream_channel.c runs it (zero-copy, record ABI 2): an in-block is the halfwords of fill's
+in-pieces in order, read where they lie; an out-block lands in the out-pieces the fill two frames before named. Also
+its m68k-elf-gcc build, warnings as errors. Needs the ROM-derived inputs outside Git; skips without them.
 
   python3 -B engine/test_qv_runtime.py [-v]
 """
@@ -38,6 +40,13 @@ def areas(n):
             for i in range(n)}
 
 
+class Piece(ctypes.Structure):  # struct modwerk_stream_piece
+    _fields_ = [("at", ctypes.c_size_t), ("n", ctypes.c_uint32)]
+
+
+PIECES_IN, PIECES_OUT = 96, 24  # MODWERK_DSP_STREAM_PIECES_IN, _OUT
+
+
 class Effect(ctypes.Structure):  # struct modwerk_dsp_effect
     _fields_ = [("abi", ctypes.c_uint32), ("program_words", ctypes.c_uint32), ("program", ctypes.c_void_p),
                 ("code", ctypes.c_void_p), ("stream_in", ctypes.c_uint16), ("stream_out", ctypes.c_uint16),
@@ -51,7 +60,9 @@ class Runtime:
         path = so.with_name(f"copy{next(_copies)}{so.suffix}")
         shutil.copy(so, path)
         self.lib = lib = ctypes.CDLL(str(path))
-        lib.qv_fill.argtypes = lib.qv_take.argtypes = [ctypes.c_uint, ctypes.c_uint32, U16P]
+        lib.qv_fill.argtypes = [ctypes.c_uint, ctypes.c_uint32, ctypes.POINTER(Piece), ctypes.POINTER(Piece)]
+        lib.qv_take.argtypes = [ctypes.c_uint, ctypes.c_uint32]
+        self.armed = {}  # (slot, frame) -> the out-pieces that out-block lands in
         lib.qv_program.argtypes, lib.qv_program.restype = [ctypes.c_uint], ctypes.c_int32
         lib.qv_code.argtypes = [ctypes.c_uint, ctypes.c_int32, ctypes.c_uint32, U32P]
         lib.qv_code.restype = ctypes.c_uint32
@@ -72,15 +83,39 @@ class Runtime:
     def count(self, name):
         return ctypes.c_uint32.in_dll(self.lib, name).value
 
+    @staticmethod
+    def pieces(array, most):
+        out = []
+        for i in range(most):
+            if not array[i].n:
+                break
+            out.append((array[i].at, array[i].n))
+        return out
+
     def take(self, slot, f, block):
-        buf = (ctypes.c_uint16 * self.effect.stream_out)(*([0x5A5A] * self.effect.stream_out))  # junk past the block
-        buf[:len(block)] = block
-        self.lib.qv_take(slot, f, buf)
+        """The eDMA's read: out-block f into the pieces fill(f + 2) named, the lane's stream_out words (junk past the
+        block), then take."""
+        pieces = self.armed.pop((slot, f))
+        words = list(block) + [0x5A5A] * (sum(n for _, n in pieces) - len(block))
+        for at, n in pieces:
+            assert at % 4 == 0 and n % 2 == 0, "an out-piece the eDMA cannot take"
+            (ctypes.c_uint16 * n).from_address(at)[:] = words[:n]
+            words = words[n:]
+        self.lib.qv_take(slot, f)
 
     def fill(self, slot, f):
-        buf = (ctypes.c_uint16 * self.effect.stream_in)(*([0xA5A5] * self.effect.stream_in))
-        self.lib.qv_fill(slot, f, buf)
-        return list(buf)
+        """fill(f): its in-pieces' halfwords in order (the eDMA's send), and where out-block f - 2 will land."""
+        ins, outs = (Piece * PIECES_IN)(), (Piece * PIECES_OUT)()
+        for i in range(PIECES_IN):
+            ins[i].n = 0xDEAD  # a list must end itself
+        self.lib.qv_fill(slot, f, ins, outs)
+        words = []
+        for at, n in self.pieces(ins, PIECES_IN):
+            assert at % 2 == 0 and 0 < n, "an in-piece the eDMA cannot take"
+            words += list((ctypes.c_uint16 * n).from_address(at))
+        self.armed[slot, f - 2] = self.pieces(outs, PIECES_OUT)
+        assert sum(n for _, n in self.armed[slot, f - 2]) <= self.effect.stream_out + 1
+        return words
 
 
 class Dsp:
@@ -114,8 +149,9 @@ class Dsp:
         k, self.k = self.k, self.k + 1
         want = self.ref.compose(k, self.kk(c))
         if k >= self.skip:
-            self.t.assertEqual(inb[:len(want)], want, f"index {self.idx}, frame {k}")
-            self.t.assertEqual(inb[len(want):], zero[len(want):], f"index {self.idx}, frame {k}: past its words")
+            if len(inb) != len(want):  # before the runtime knows the program: a whole in-block of zeros
+                self.t.assertEqual((inb, want), (zero, [0] * len(want)), f"index {self.idx}, frame {k}: not known yet")
+            self.t.assertEqual(inb[:len(want)], want, f"index {self.idx}, frame {k}: its words, nothing past them once known")
             self.checked += 1
         elif self.joining:
             self.t.assertEqual(inb, zero, f"index {self.idx}, frame {k}: no room, so silent")
@@ -204,7 +240,7 @@ class TestRuntime(unittest.TestCase):
         rt = Runtime(self.so)
         e, addr = rt.effect, lambda fn: ctypes.cast(fn, ctypes.c_void_p).value
         self.assertEqual((e.abi, e.program_words, e.stream_in, e.stream_out, e.reserved),
-                         (1, max(len(a["words"]) for a in self.areas.values()), 352, 146, 0))
+                         (2, max(len(a["words"]) for a in self.areas.values()), 352, 146, 0))
         self.assertEqual((e.program, e.code, e.fill, e.take),
                          tuple(addr(f) for f in (rt.lib.qv_program, rt.lib.qv_code, rt.lib.qv_fill, rt.lib.qv_take)))
 
@@ -216,6 +252,7 @@ class TestRuntime(unittest.TestCase):
             run(rt, {slot: d}, frames_for(pl) + wait)
             self.assertGreaterEqual(d.checked, 600)
             self.assertQuiet(rt)
+            self.assertEqual(rt.count("qv_copies"), 1, f"index {idx}: only the first out-block is copied, the rest land in the rings")
             total += d.checked
         print(f"\n{len(self.plans)} programs, {total} frames bit-exact against qvs.ColdFire", file=sys.stderr)
 
@@ -352,6 +389,7 @@ class TestRuntime(unittest.TestCase):
         """A block that is not ours unsyncs the slot (zeros) until the next one that is."""
         rt, pl = Runtime(self.so), self.plans[12]
         out = [0x1234] * pl.out_words
+        rt.fill(8, 2)                                                # the base fills from the lane's open
         for f in range(1000):
             rt.take(8, f, [0x5100 | 12, f & 0x7FFF] + out)
             blk = rt.fill(8, f + 3)
@@ -368,6 +406,7 @@ class TestRuntime(unittest.TestCase):
         """K counts modulo 0x8000: its wrap is neither a gap nor a resync, and the stream goes on."""
         rt, pl = Runtime(self.so), self.plans[12]
         out = [0x1234] * pl.out_words
+        rt.fill(8, 7)
         for f in range(5, 0x8000 + 2000):                # base 5, so f = 5 + K
             rt.take(8, f, [0x5100 | 12, (f - 5) & 0x7FFF] + out)
             blk = rt.fill(8, f + 3)
