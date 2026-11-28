@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { listedModuleTests, moduleTestFiles, runModuleTests } from './module-tests.mjs'
+import { listedModuleTests, moduleTestFiles, runModuleTests, stateSeedsLine } from './module-tests.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 
@@ -35,5 +35,11 @@ describe('module host tests', () => {
       expect(fail.ok).toBe(false)
       expect(fail.detail).toBe('AssertionError: 1 != 2')
     } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('says whether a DSP module\'s gates render with the state from two seeds, never as a failure', () => {
+    expect(stateSeedsLine([['verify.py', 'gate.two_seeds("x", asm, [inst])']])).toEqual({ state: 'ok', detail: 'verify.py renders with the state filled from two seeds' })
+    expect(stateSeedsLine([['verify.py', 'gate = G.Gates("m", two_seeds_waiver="init clears all 32 words")']])).toEqual({ state: 'info', detail: 'two-seed state check waived: init clears all 32 words' })
+    expect(stateSeedsLine([['verify.py', 'gate.same(...)']]).state).toBe('info')
   })
 })

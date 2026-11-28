@@ -49,3 +49,14 @@ export function runModuleTests(root, files, timeout = 120_000) {
     return { file, ok: run.status === 0, detail: run.status === 0 ? '' : why.trim().slice(0, 200) }
   })
 }
+
+/** module:doctor's line on a DSP module's gates and uninitialised state (sdk/octatrack/tools/dsp_gate.py, two seeds): does a gate
+ * render with the state filled from two seeds, or say in its Gates(two_seeds_waiver=...) why not. `sources`: [name, text] of its .py
+ * files. Informational: modules listed before the check need not have it. */
+export function stateSeedsLine(sources) {
+  const ran = sources.filter(([, text]) => /\.two_seeds\(/.test(text)).map(([name]) => name)
+  const waived = sources.map(([, text]) => /two_seeds_waiver\s*=\s*(['"])(.+?)\1/.exec(text)?.[2]).find(Boolean)
+  if (ran.length) return { state: 'ok', detail: ran.join(', ') + ' renders with the state filled from two seeds' }
+  if (waived) return { state: 'info', detail: 'two-seed state check waived: ' + waived }
+  return { state: 'info', detail: 'no gate renders with the state filled from two seeds, so a word read before it is written goes unseen: gate.two_seeds(...) in verify.py (sdk/templates/dsp-port/verify.py), or Gates(..., two_seeds_waiver="why")' }
+}
