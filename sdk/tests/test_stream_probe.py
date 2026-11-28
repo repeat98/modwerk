@@ -395,6 +395,98 @@ int main(void) {{
         self.assertEqual(lines[3].split()[7], '40', "the bad block's difference")
         self.assertEqual(expected[-1], dict(blocks=9, good=6, bad=2, missing=1, jumps=2, stale=2, last=0x206))
 
+    def test_channel_descriptors_on_the_host(self):
+        """stream_channel.c's zero-copy chains, compiled on the host and run on its eDMA model (the chip's rules: sizes,
+        alignment, one minor loop, E_SG to 32-byte aligned descriptors that start themselves, only the last
+        interrupting with stock's CSR, CDNE first): four lanes on core 0 naming one halfword a piece spill past the
+        descriptors a chain has and still send every word in order up to the spill and the right count; a piece the eDMA
+        cannot take ends its lane's list; the recovery's words owed; a lane whose module goes sends nothing until the
+        check gives its place to the zero."""
+        compiler = shutil.which('cc') or shutil.which('gcc')
+        if not compiler:
+            self.skipTest('a host C compiler is required')
+        driver = r"""#include <stdio.h>
+#include <stdlib.h>
+#include "stream_channel.h"
+#include "modwerk_events.h"
+#define CHECK(c) do { if (!(c)) { printf("line %d: %s\n", __LINE__, #c); exit(1); } } while (0)
+uint32_t modwerk_machine_mask(void) { return 0; }
+void modwerk_machine_unmask(uint32_t x) { (void)x; }
+static int gone = -1;
+static uint16_t words[16][400] __attribute__((aligned(16))), outs[16][64] __attribute__((aligned(16)));
+static unsigned mode;
+static void fill(unsigned slot, uint32_t f, struct modwerk_stream_piece *in, struct modwerk_stream_piece *out)
+{
+    unsigned n = 88;
+    for (unsigned i = 0; i < n; ++i) words[slot][i] = (uint16_t)(slot << 12 | (f & 15u) << 8 | i);
+    for (unsigned i = 0; i < n && i < MODWERK_DSP_STREAM_PIECES_IN; ++i) in[i].at = (uintptr_t)&words[slot][i], in[i].n = 1;
+    if (mode == 1 && slot == 13) in[5].at += 1; /* misaligned: the list ends there */
+    out[0].at = (uintptr_t)outs[slot], out[0].n = mode == 1 && slot == 13 ? 3 : 8, out[1].n = 0; /* 3: odd, refused */
+}
+static const struct modwerk_dsp_effect row = {MODWERK_DSP_EFFECT_ABI, 0, 0, 0, 88, 8, fill, 0, 0};
+int mw_stream_test_contributed(const void *r) { (void)r; return gone < 0; }
+int main(void)
+{
+    static uint16_t bank[0x400], back[0x400];
+    for (unsigned s = 12; s < 16; ++s) CHECK(mw_stream_open(s, &row, 88, 8) >= 0); /* T5-T8 FX2: core 0, 352 words */
+    mw_stream_test_stock();
+    for (mode = 0; mode < 3; ++mode) {
+        for (unsigned k = 0; k < 4; ++k) { /* the first chain sees stock, the second builds, then each sends */
+            unsigned sent = mw_stream_block();
+            if (sent) {
+                if (k == 3) CHECK(mw_stream_left(0) == sent - 1u); /* channel 0 holds descriptor 0: one halfword */
+                CHECK(mw_stream_test_edma(0, bank) == (int)sent);
+                mw_stream_complete();
+                CHECK(mw_stream_test_restored(0));
+            }
+            mw_stream_account();
+            if (mw_stream_read() == 1u) {
+                for (unsigned i = 0; i < 0x400; ++i) back[i] = (uint16_t)(k << 12 | mode << 10 | i);
+                CHECK(mw_stream_test_edma(1, back) == mw_stream_read_count + 1);
+                CHECK(mw_stream_read() == 2u && mw_stream_test_restored(1));
+            }
+            mw_stream_check();
+            if (k < 2 || !sent) continue;
+            uint32_t f = mw_stream_frame(); /* this send: fill(f) at the check before, whose frame was f - 2 */
+            if (mode == 0) { /* 4 x 88 one-halfword pieces: 111 descriptors move them, the last one the rest (zeros) */
+                CHECK(sent == 352u);
+                for (unsigned i = 0; i < 111; ++i) CHECK(bank[i] == (uint16_t)((12 + i / 88) << 12 | (f & 15u) << 8 | i % 88));
+                for (unsigned i = 111; i < 352; ++i) CHECK(bank[i] == 0);
+                for (unsigned s = 12; s < 16; ++s) for (unsigned i = 0; i < 8; ++i) CHECK(outs[s][i] == (k << 12 | (8u * (s - 12) + i)));
+            } else if (mode == 1) { /* T6's list ends at its misaligned piece: zeros fill its place up to T7's */
+                CHECK(sent == 352u);
+                for (unsigned i = 0; i < 88; ++i) CHECK(bank[i] == (uint16_t)(12 << 12 | (f & 15u) << 8 | i));
+                for (unsigned i = 88; i < 93; ++i) CHECK(bank[i] == (uint16_t)(13 << 12 | (f & 15u) << 8 | (i - 88)));
+                for (unsigned i = 93; i < 176; ++i) CHECK(bank[i] == 0);
+                /* descriptors: 88 T5, 5 T6, 1 the gap, 17 T7, then the spill: the counts stay right */
+                for (unsigned i = 176; i < 193; ++i) CHECK(bank[i] == (uint16_t)(14 << 12 | (f & 15u) << 8 | (i - 176)));
+                for (unsigned i = 193; i < 352; ++i) CHECK(bank[i] == 0);
+                CHECK(outs[12][0] == (k << 12 | 1u << 10) && outs[13][0] != (k << 12 | 1u << 10 | 8u)); /* T6's odd piece: the sink's */
+            }
+        }
+        if (mode == 1) { /* the module goes: nothing is sent or read until a check names the zero and the sink */
+            gone = 1;
+            CHECK(!mw_stream_block() && !mw_stream_read());
+            mw_stream_account(), mw_stream_check();
+            CHECK(!mw_stream_block() && !mw_stream_read()); /* every lane's module went: the chains are empty */
+            mw_stream_account(), mw_stream_check();
+            gone = -1;
+        }
+    }
+    puts("ok");
+    return 0;
+}
+"""
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            (work / 'driver.c').write_text(driver)
+            build = subprocess.run([compiler, '-std=c11', '-Wall', '-Wextra', '-Werror', '-DMW_STREAM_TEST',
+                                    '-I' + str(SDK / 'module-adapters'), '-I' + str(SDK / 'include'), '-o', work / 'driver',
+                                    work / 'driver.c', SDK / 'module-adapters/stream_channel.c'], capture_output=True, text=True)
+            self.assertEqual(build.returncode, 0, build.stderr)
+            run = subprocess.run([work / 'driver'], capture_output=True, text=True)
+            self.assertEqual((run.returncode, run.stdout.strip()), (0, 'ok'), run.stdout)
+
     def test_lengths_regions_and_proofs(self):
         self.assertEqual(stream_probe.WORDS, (32, 64, 96, 128, 160))
         self.assertEqual((stream_probe.WIDE_WORDS[0], stream_probe.WIDE_WORDS[-1]), (192, 928))
@@ -503,22 +595,27 @@ int main(void) {{
 
 
     def test_channel_scheduler(self):
-        """--stream-channel: A's send at the wide in-region with the lanes' minor loops, B's read at the out-region with
-        stream_channel.c's count and minor loops, no frame-head code, both recoveries."""
+        """--stream-channel: A's send at the wide in-region with the chain's halfwords, B's read at the out-region with
+        stream_channel.c's count; zero-copy, so neither writes a TCD field (stream_channel.c loaded the chains); no
+        frame-head code, both recoveries, the chain's words owed and ended in dsp.c's."""
         core = stream_probe.build_core_module()
         args = SimpleNamespace(stream_probe=0, stream_read=0, stream_channel=True, resident_on_demand=True)
         stream_probe.check_args(args)
         hooks = stream_probe.scheduler(self.hooks(core), args)
         send = hooks[hooks.index('dl_send_stream:'):hooks.index('dl_write:')]
-        for line in ('move.w #0x7be0,%d1', 'move.l #mw_stream_tx+UNCACHED,%d1', 'moveq #64,%d1', 'lsl.l #5,%d1'):
-            self.assertIn(line, send)
+        order = ['move.l %d2,dl_phase', 'clr.b 0xfc0a400c', 'move.w %d1,0x20000000', 'move.w #0x7be0,%d1',
+                 'move.l %d0,%d1', 'subq.l #1,%d1', 'move.w #0x88,%d1', 'clr.b 0xfc04401e', 'bra dl_return']
+        at = [send.index(line) for line in order]
+        self.assertEqual(at, sorted(at), 'address, count - 1 of the halfwords, command, then the start')
+        self.assertNotRegex(send, r'0xfc0450[01]', 'no TCD0 field: the chain is loaded')
+        self.assertNotIn('lsl.l', send)
         read = hooks[hooks.index('mw_stream_state0:'):hooks.index('mw_stream_stock0:')]
         order = ['jsr mw_stream_read', 'move.b %d1,0xfc04401c', 'clr.b 0xfc0a400c', 'move.w %d1,0x20000000',
-                 'move.w %d1,0xfc04503e', 'move.w #0x7840,%d1', 'move.w mw_stream_read_count,%d1', 'move.w #0x89,%d1',
-                 'move.l %d1,0xfc045030', 'moveq #32,%d1', 'move.l %d1,0xfc045028', 'move.w mw_stream_read_iter,%d1',
-                 'move.w %d1,0xfc045034', 'move.w %d1,0xfc04503c', 'move.b %d1,0xfc04401e', 'jmp DONE']
+                 'move.w #0x7840,%d1', 'move.w mw_stream_read_count,%d1', 'move.w #0x89,%d1',
+                 'move.b %d1,0xfc04401e', 'jmp DONE']
         at = [read.index(line) for line in order]
         self.assertEqual(at, sorted(at))
+        self.assertNotRegex(read, r'0xfc0450[23]', 'no TCD1 field, its CSR above all: the chain is loaded')
         self.assertEqual(hooks.count('mw_stream_state0:'), 1)
         complete = hooks[hooks.index('dl_complete:'):]
         self.assertLess(complete.index('move.b %d1,0xfc04801d'), complete.index('jsr mw_stream_check'))
@@ -526,6 +623,9 @@ int main(void) {{
         self.assertIn('mw_stream_read_failed();', dsp)
         self.assertIn('mw_stream_dma_failed', dsp)
         self.assertNotIn('mw_stream_dsp_wanted', dsp)  # probe A's snapshot reads are not the channel's
+        recover = dsp[dsp.index('static void recover'):]
+        self.assertLess(recover.index('left += mw_stream_left(dl_c1_phase == 2u);'), recover.index('HOST_TXL = from[i];'))
+        self.assertLess(recover.index('&= (uint16_t)~0x10u;'), recover.index('|= 1u << 17;'))  # E_SG off, then the cancel
         self.assertIs(stream_probe.place_receiver(args, lambda end: end, None, 'A', 0x1234, None), 0x1234)
         self.assertEqual(stream_probe.cflags(args), ['-DMODWERK_STREAM_CHANNEL'])
         with self.assertRaises(ValueError):
@@ -541,22 +641,23 @@ int main(void) {{
         flow = text[text.index('dl_state3:'):text.index('mw_stream_state1:')]
         # the packet first; its completion (phase 1) and an idle frame with none waiting go on to the block
         order = ['bne 2f', 'beq 4f', 'jmp DONE', '2:      move.l dl_c1_phase,%d0', 'beq 5f', 'clr.w (%a0)', '4:',
-                 'bne 3f', 'jsr mw_stream_block1', 'beq 3f', 'move.b %d1,0xfc0a400c', 'move.l #mw_stream_tx1+UNCACHED,%d1',
-                 'move.w #0x7be0,%d1', 'lsl.l #5,%d1', 'move.w #0x88,%d1', 'moveq #2,%d0', 'move.l %d0,dl_c1_phase',
+                 'bne 3f', 'jsr mw_stream_block1', 'beq 3f', 'move.b %d1,0xfc0a400c',
+                 'move.w #0x7be0,%d1', 'subq.l #1,%d1', 'move.w #0x88,%d1', 'moveq #2,%d0', 'move.l %d0,dl_c1_phase',
                  'clr.b 0xfc04401e', 'jmp DONE', '5:      clr.l dl_c1_phase', 'jsr mw_stream_complete1', '3:', 'jmp STATE3']
         at, start = [], 0
         for line in order:
             start = flow.index(line, start)
             at.append(start)
         self.assertNotIn('0xfc04801d', flow)  # never the frame interrupt's mask
+        send1 = flow[flow.index('jsr mw_stream_block1'):flow.index('5:      clr.l dl_c1_phase')]
+        self.assertNotRegex(send1, r'0xfc0450[01]', 'no TCD0 field: the chain is loaded')
         read = text[text.index('mw_stream_state1:'):text.index('mw_stream_stock1:')]
         order = ['jsr mw_stream_read1', 'move.b %d1,0xfc04401c', 'move.b %d1,0xfc0a400c', 'move.w %d1,0x20000000',
-                 'move.w %d1,0xfc04503e', 'move.w #0x7840,%d1', 'move.w mw_stream_read_count1,%d1', 'move.w #0x89,%d1',
-                 'move.l #mw_stream_rx1+UNCACHED,%d1', 'move.l %d1,0xfc045030', 'moveq #32,%d1', 'move.l %d1,0xfc045028',
-                 'move.w mw_stream_read_iter1,%d1', 'move.w %d1,0xfc045034', 'move.w %d1,0xfc04503c',
+                 'move.w #0x7840,%d1', 'move.w mw_stream_read_count1,%d1', 'move.w #0x89,%d1',
                  'move.b %d1,0xfc04401e', 'jmp DONE']
         at = [read.index(line) for line in order]
         self.assertEqual(at, sorted(at))
+        self.assertNotRegex(read, r'0xfc0450[23]', 'no TCD1 field: the chain is loaded')
         self.assertNotIn('clr.b 0xfc0a400c', read)  # core 1 stays selected
         stock1 = text[text.index('mw_stream_stock1:'):]
         self.assertEqual([line.split('|')[0].strip() for line in stock1.splitlines()[1:4]],
@@ -578,15 +679,16 @@ int main(void) {{
         self.assertEqual(hashlib.sha256(bytes.fromhex('700113c0fc04401c')).hexdigest(), stream_probe.STATE1_GUARD)
         header = (SDK / 'module-adapters/stream_channel.h').read_text()
         self.assertIn('#define MW_STREAM_IN1_WORDS %#xu' % stream_probe.CORE1_IN_CAPACITY, header)
-        mapping = {name: 0x40a00000 for name in ('mw_stream_tx', 'mw_stream_rx', 'mw_stream_tx1', 'mw_stream_rx1')}
+        mapping = {name: 0x40a00000 for name in ('mw_stream_sent_tcds', 'mw_stream_read_tcds')}
         stream_probe.check_link(mapping, args)
-        mapping['mw_stream_rx1'] += 8
+        mapping['mw_stream_read_tcds'] += 16  # E_SG names 32-byte aligned descriptors only
         with self.assertRaises(ValueError):
             stream_probe.check_link(mapping, args)
 
-    def chain(self, text, usb_loops, stream_loops, packet):
+    def chain(self, text, usb_loops, stream_words, packet):
         """One frame's state-7 chain run on State7, a visit per transfer's completion: -> (transfers in order as (host
-        address, count - 1, source, CITER), the C calls in order, instructions of the longest visit, visits)."""
+        address, count - 1, source, CITER), the C calls in order, instructions of the longest visit, visits). A transfer
+        whose visit writes no TCD0 field (the channel's: stream_channel.c loaded its chain) has None for both."""
         events, model = [], None
 
         def call(name, result=0):
@@ -598,7 +700,7 @@ int main(void) {{
             return run
         calls = {name: call(name) for name in ('mw_stream_complete', 'mw_stream_account', 'mw_stream_check')}
         calls.update(dl_frame=call('dl_frame', packet), modwerk_usb_input_block=call('modwerk_usb_input_block', usb_loops),
-                     mw_stream_block=call('mw_stream_block', stream_loops))
+                     mw_stream_block=call('mw_stream_block', stream_words))
         model = State7(text, calls)
         longest, visits, transfers = 0, 0, []
         while not any(at == 0xfc04801d for at, _, _ in model.writes):  # until the frame interrupt is unmasked
@@ -608,8 +710,8 @@ int main(void) {{
             new = model.writes[start:]
             if (0xfc04401e, 1, 0) in new:  # channel 0's start
                 host = [v for at, _, v in new if at == 0x2000001c]
-                saddr = [v for at, _, v in new if at == 0xfc045000][-1]
-                citer = [v for at, _, v in new if at == 0xfc045014][-1]
+                saddr = ([v for at, _, v in new if at == 0xfc045000] or [None])[-1]
+                citer = ([v for at, _, v in new if at == 0xfc045014] or [None])[-1]
                 transfers.append((host[0], host[1], saddr, citer))
                 events.append('started')
         self.assertTrue(all(v == 0 for at, _, v in model.writes if at == 0xfc0a400c), 'state 7 selects core 0 only')
@@ -622,9 +724,10 @@ int main(void) {{
     def test_channel_beside_usb_input(self):
         """The release base: USB AUDIO IN's scheduler, then the channel's (usb). In one frame USB AUDIO IN's block goes
         first, then the channel's, then the loader's packet, each from the completion of the one before; mw_stream_block
-        is asked once a frame, mw_stream_complete follows the channel's block alone, TCD0 goes back right before the
-        unmask and the lanes' check runs after it; d2-d7/a2-a6 and sp are kept on every visit. With no lane open the
-        hardware sees exactly what it sees without the channel."""
+        is asked once a frame, mw_stream_complete follows the channel's chain alone (its fields back before the packet),
+        TCD0's four go back right before the unmask and the lanes' check runs after it; d2-d7/a2-a6 and sp are kept on
+        every visit. The channel's start writes no TCD0 field and asks the core for the chain's halfwords. With no lane
+        open the hardware sees exactly what it sees without the channel."""
         import usb_audio_input
         core = stream_probe.build_core_module()
         args = SimpleNamespace(stream_channel=True, resident_on_demand=True)
@@ -632,23 +735,22 @@ int main(void) {{
         usb = usb_audio_input.scheduler(self.hooks(core))
         both = stream_probe.scheduler(usb, args, usb=True)
         self.assertEqual(both.count('mw_stream_state0:'), 1)
-        tx = State7(both, {}).address('mw_stream_tx') + 0x08000000
         usb_block = lambda loops: (0x6360, 32 * loops - 1, usb_audio_input.STAGE, 0x8000 | loops)
-        lane = lambda loops: (0x7be0, 32 * loops - 1, tx, 0x8000 | loops)
+        lane = lambda words: (0x7be0, words - 1, None, None)
         loader = (0x6320, 63, None, 0x8002)
         for usb_loops in (0, 3, 5):
-            for stream_loops in (0, 1, 11, 29):  # 11: a plate's 352 halfwords; 29: the in-region's 928
+            for stream_words in (0, 1, 114, 352, 928):  # 114: SMALL ROOM's, 352: a plate's, 928: the in-region's
                 for packet in (0, 1):
-                    with self.subTest(usb=usb_loops, stream=stream_loops, packet=packet):
-                        transfers, events, longest, visits = self.chain(both, usb_loops, stream_loops, packet)
-                        want = [usb_block(usb_loops)] * bool(usb_loops) + [lane(stream_loops)] * bool(stream_loops) + [loader] * packet
+                    with self.subTest(usb=usb_loops, stream=stream_words, packet=packet):
+                        transfers, events, longest, visits = self.chain(both, usb_loops, stream_words, packet)
+                        want = [usb_block(usb_loops)] * bool(usb_loops) + [lane(stream_words)] * bool(stream_words) + [loader] * packet
                         self.assertEqual([t[:2] + t[3:] for t in transfers], [w[:2] + w[3:] for w in want])
                         self.assertEqual([t[2] for t in transfers][:len(want) - packet], [w[2] for w in want][:len(want) - packet])
                         self.assertEqual(visits, len(want) + 1)
                         self.assertEqual(events.count('mw_stream_block'), 1)
                         self.assertEqual(events.count('modwerk_usb_input_block'), 1)
                         self.assertLess(events.index('modwerk_usb_input_block'), events.index('mw_stream_block'))
-                        if stream_loops:  # its completion right after its own transfer, before the next starts
+                        if stream_words:  # its completion right after its own transfer, before the next starts
                             sent = [i for i, e in enumerate(events) if e == 'started'][bool(usb_loops)]
                             self.assertEqual(events[sent + 1], 'mw_stream_complete')
                         else:

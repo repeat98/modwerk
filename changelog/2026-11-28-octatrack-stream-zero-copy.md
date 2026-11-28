@@ -1,0 +1,1 @@
+SDK: the Octatrack stream channel moves a streaming effect's words with no copy (record ABI 2): a module names where its words lie, the base turns them into chains of eDMA descriptors, and only the words a program reads are sent. Built for Quadraverb's ColdFire cost; host-tested only, not yet run on a unit.

@@ -103,7 +103,7 @@ static unsigned rows(const struct modwerk_dsp_effect **row, uint8_t *id)
         struct runtime_owner o;
         int handle;
         if (e->abi != MODWERK_DSP_EFFECT_ABI || e->program_words > MOST || (e->program_words && (!e->program || !e->code)) ||
-            (e->stream_in && !e->fill) || (e->stream_out && !e->take) ||
+            ((e->stream_in || e->stream_out) && !e->fill) || (e->stream_out && !e->take) ||
             modwerk_runtime_owner_at((uintptr_t)e, &o) != 1 || (handle = modwerk_dsp_catalogue_handle(o.module)) < 0)
             continue;
         row[k] = e, id[k++] = (uint8_t)handle;

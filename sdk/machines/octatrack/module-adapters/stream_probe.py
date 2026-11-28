@@ -475,9 +475,37 @@ def widths(args):
     return (A_WIDE_CAPACITY, READ_CAPACITY) if getattr(args, 'stream_channel', False) else (args.stream_probe, args.stream_read)
 
 
-def send_stream(words, phase):
+def send_stream(words, phase, channel=False):
     """State 7's send of A's block (d0 its minor loops) from dl_send_stream, phase `phase` or one more with the loader's
-    packet waiting (d7), or from dl_stream_phase with d2 set."""
+    packet waiting (d7), or from dl_stream_phase with d2 set. The channel's (zero-copy): mw_stream_block has loaded
+    TCD0 with the chain's first descriptor and d0 is the chain's halfwords, so this writes the host's address, count and
+    command and starts channel 0, no TCD field."""
+    if channel:
+        return f'''dl_send_stream:
+        moveq #{phase},%d2
+        tst.l %d7
+        beq dl_stream_phase
+        addq.l #1,%d2
+dl_stream_phase:
+        move.l %d2,dl_phase
+        clr.b 0xfc0a400c
+        move.w #0x81,%d1
+        move.w %d1,0x20000000
+        move.w #{0x6000 | region_a(words)[0]:#x},%d1
+        move.w %d1,0x2000001c
+        move.l %d0,%d1
+        subq.l #1,%d1
+        move.w %d1,0x2000001c
+        move.w #0x88,%d1
+        move.w %d1,0x20000004
+        clr.b 0xfc04401e
+        move.l 0xfc07c00c,%d1
+        move.l %d1,mw_stream_started
+        move.b 0xfc094005,%d1
+        move.b %d1,mw_stream_pin_start
+        bra dl_return
+
+'''
     return f'''dl_send_stream:
         moveq #{phase},%d2
         tst.l %d7
@@ -568,7 +596,7 @@ dl_next_usb:
 dl_next_loader:
 ''')
     if words:
-        text = replace(text, 'dl_write:\n', send_stream(words, 5 if usb else 3) + 'dl_write:\n')
+        text = replace(text, 'dl_write:\n', send_stream(words, 5 if usb else 3, getattr(args, 'stream_channel', False)) + 'dl_write:\n')
     text = replace(text, 'dl_complete:\n', 'dl_complete:\n        jsr mw_stream_account   | TCD0 back, the times kept\n')
     if not read_words:
         return text
@@ -631,14 +659,15 @@ mw_stream_stock0:
 '''
 
 
-# The channel's read at stock's state 0: probe B's, its count and minor loops (32 bytes) from stream_channel.c.
+# The channel's read at stock's state 0: probe B's path, its count from stream_channel.c, which has loaded TCD1 with the
+# read chain's first descriptor (zero-copy: the out-blocks go where the modules named).
 CHANNEL_STATE0 = f'''
         .text
         .global mw_stream_state0
 | The stream channel's read (stream_channel.c), probe B's path: stock's state 0 jumps here at channel 7's completion (core
 | 0 still selected) and again at the read's own; the second visit, and a frame with no lane reading, go on to stock's.
 mw_stream_state0:
-        jsr mw_stream_read      | 1: read the out-region now (TCD1 saved); else go on to stock's state 0
+        jsr mw_stream_read      | 1: read the out-region now (TCD1 saved, the chain loaded); else go on to stock's state 0
         subq.l #1,%d0
         bne mw_stream_stock0
         moveq #7,%d1
@@ -646,21 +675,12 @@ mw_stream_state0:
         clr.b 0xfc0a400c        | core 0, selected since the frame's entry
         move.w #0x81,%d1
         move.w %d1,0x20000000
-        moveq #2,%d1
-        move.w %d1,0xfc04503e   | TCD1 CSR: an interrupt at the end, no link, as stock's state 0 writes it
         move.w #{0x6000 | READ_REGION:#x},%d1
         move.w %d1,0x2000001c
         move.w mw_stream_read_count,%d1
         move.w %d1,0x2000001c
         move.w #0x89,%d1
         move.w %d1,0x20000004
-        move.l #mw_stream_rx+UNCACHED,%d1
-        move.l %d1,0xfc045030   | DADDR
-        moveq #32,%d1
-        move.l %d1,0xfc045028   | NBYTES: 32-byte minor loops
-        move.w mw_stream_read_iter,%d1
-        move.w %d1,0xfc045034   | CITER, BITER: each minor loop links to the next, as stock's
-        move.w %d1,0xfc04503c
         moveq #1,%d1
         move.b %d1,0xfc04401e   | SSRT: channel 1
         move.l 0xfc07c00c,%d1
@@ -678,28 +698,20 @@ CORE1_SEND = f'''4:      move.w 0xfc04501e,%d0           | TCD0 CSR idle, as for
         andi.l #0xc1,%d0
         cmpi.l #0x80,%d0
         bne 3f
-        jsr mw_stream_block1            | stream_channel.c: core 1's in-region's minor loops, 0 none
+        jsr mw_stream_block1            | stream_channel.c: core 1's send chain loaded, its halfwords; 0 none
         tst.l %d0
         beq 3f
         moveq #1,%d1
         move.b %d1,0xfc0a400c           | core 1, as state 2 left it
-        move.l #mw_stream_tx1+UNCACHED,%d1
-        move.l %d1,0xfc045000
-        moveq #64,%d1
-        move.l %d1,0xfc045008
         move.w #0x81,%d1
         move.w %d1,0x20000000
         move.w #{0x6000 | A_WIDE:#x},%d1
         move.w %d1,0x2000001c
         move.l %d0,%d1
-        lsl.l #5,%d1
         subq.l #1,%d1
         move.w %d1,0x2000001c
         move.w #0x88,%d1
         move.w %d1,0x20000004
-        ori.l #0x8000,%d0
-        move.w %d0,0xfc045014
-        move.w %d0,0xfc04501c
         moveq #2,%d0
         move.l %d0,dl_c1_phase          | 2: the stream's block is on its way
         clr.b 0xfc04401e
@@ -715,7 +727,7 @@ CORE1_STATE1 = f'''
 | stock's pull from core 1, core 1 still selected; again at the read's own. The second visit, and a frame with no
 | core-1 lane reading, go on to stock's state 1.
 mw_stream_state1:
-        jsr mw_stream_read1     | 1: read core 1's out-region now (TCD1 saved); else go on to stock's state 1
+        jsr mw_stream_read1     | 1: read core 1's out-region now (TCD1 saved, the chain loaded); else go on to stock's state 1
         subq.l #1,%d0
         bne mw_stream_stock1
         moveq #1,%d1
@@ -724,21 +736,12 @@ mw_stream_state1:
         move.b %d1,0xfc0a400c   | core 1, selected since state 0
         move.w #0x81,%d1
         move.w %d1,0x20000000
-        moveq #2,%d1
-        move.w %d1,0xfc04503e   | TCD1 CSR: an interrupt at the end, no link, as stock's state 0 writes it
         move.w #{0x6000 | READ_REGION:#x},%d1
         move.w %d1,0x2000001c
         move.w mw_stream_read_count1,%d1
         move.w %d1,0x2000001c
         move.w #0x89,%d1
         move.w %d1,0x20000004
-        move.l #mw_stream_rx1+UNCACHED,%d1
-        move.l %d1,0xfc045030   | DADDR
-        moveq #32,%d1
-        move.l %d1,0xfc045028   | NBYTES: 32-byte minor loops
-        move.w mw_stream_read_iter1,%d1
-        move.w %d1,0xfc045034   | CITER, BITER
-        move.w %d1,0xfc04503c
         moveq #1,%d1
         move.b %d1,0xfc04401e   | SSRT: channel 1
         jmp DONE
@@ -822,6 +825,16 @@ def dsp_c(text, args, usb=False):
             }}
         }}
         if (peeking < 0 && meter_wanted >= 0 && probing < 0''')
+    if channel:  # zero-copy: the chain owes the core its later descriptors' words too, and a cancel must end it
+        streaming = 'dl_phase >= 5u || dl_c1_phase == 2u' if usb else 'dl_phase >= 3u || dl_c1_phase == 2u'
+        left = '        uint32_t nbytes = *(volatile uint32_t *)0xfc045008u, left = (*(volatile uint16_t *)0xfc045014u & 0x1ffu) * nbytes / 2u;\n'
+        text = replace(text, left, left + f'''        if ({streaming}) {{ /* the stream's chain: the words of its descriptors still to come */
+            extern uint32_t mw_stream_left(unsigned core);
+            left += mw_stream_left(dl_c1_phase == 2u);
+        }}
+''')
+        cancel = '        *(volatile uint32_t *)0xfc044000u |= 1u << 17; /* eDMA CR: cancel the running transfer */\n'
+        text = replace(text, cancel, f'        if ({streaming}) *(volatile uint16_t *)0xfc04501eu &= (uint16_t)~0x10u; /* no E_SG: the cancel ends the chain */\n' + cancel)
     if read_words or channel:
         text = replace(text, '    dl_abort();\n    dl_residency_enabled = 0;\n', '''    { extern void mw_stream_read_failed(void); mw_stream_read_failed(); } /* stream probe B: read no more */
     dl_abort();
@@ -923,9 +936,13 @@ def cflags(args):
 
 
 def check_link(mapping, args):
-    a, b = (1, 1) if getattr(args, 'stream_channel', False) else (args.stream_probe, args.stream_read)
-    names = ('mw_stream_tx',) * bool(a) + ('mw_stream_rx',) * bool(b)
-    for name in names + (('mw_stream_tx1', 'mw_stream_rx1') if getattr(args, 'stream_channel', False) else ()):
+    if getattr(args, 'stream_channel', False):  # zero-copy: E_SG names each next descriptor, 32-byte aligned
+        for name in ('mw_stream_sent_tcds', 'mw_stream_read_tcds'):
+            if mapping[name] % 32:
+                raise ValueError('The stream channel descriptors %s must be 32-byte aligned for scatter-gather.' % name)
+        return
+    names = ('mw_stream_tx',) * bool(args.stream_probe) + ('mw_stream_rx',) * bool(args.stream_read)
+    for name in names:
         if mapping[name] % 16:
             raise ValueError('The stream probe buffer %s must be 16-byte aligned for its eDMA channel (16-byte bursts).' % name)
 

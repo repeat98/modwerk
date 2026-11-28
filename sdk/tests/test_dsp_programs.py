@@ -110,21 +110,47 @@ static uint32_t test_code(unsigned slot, int32_t p, uint32_t at, uint32_t *out)
     return n;
 }
 static const struct modwerk_dsp_effect effect = {MODWERK_DSP_EFFECT_ABI, WORDS, test_program, test_code, 0, 0, 0, 0, 0};
-/* The stream's effect: fill writes (slot << 12) ^ 7f ^ i, the DSP checks it in frame f and writes (slot << 12) ^ 5f ^ i
- * ^ $8000, which take checks: in order, every frame from the first, nothing torn. */
+/* The stream's effect: fill names (slot << 12) ^ 7f ^ i, the DSP checks it in frame f and writes (slot << 12) ^ 5f ^ i
+ * ^ $8000, which take checks: in order, every frame from the first, nothing torn. Zero-copy (ABI 2): the words lie in
+ * the slot's buffers, named as pieces of every alignment the eDMA cares for (a halfword off a longword, longwords,
+ * 16-byte runs, one past CHUNK), and the out-block lands in two pieces of its own. */
 static uint16_t in_word(unsigned slot, uint32_t f, unsigned i) { return (uint16_t)(slot << 12 ^ f * 7u ^ i); }
 static uint16_t out_word(unsigned slot, uint32_t f, unsigned i) { return (uint16_t)(slot << 12 ^ f * 5u ^ i ^ 0x8000u); }
 static int32_t last_taken[16];
 static unsigned takes[16], fills, outs_checked[16], ins_checked[16];
-static void test_fill(unsigned slot, uint32_t f, volatile uint16_t *in) { ++fills; for (unsigned i = 0; i < SIN; ++i) in[i] = in_word(slot, f, i); }
-static void test_take(unsigned slot, uint32_t f, const volatile uint16_t *out)
+static uint16_t in_buf[16][MW_STREAM_IN_MOST + 16] __attribute__((aligned(16)));
+static uint16_t out_buf[16][SOUT + 8] __attribute__((aligned(16)));
+static int32_t armed[16] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}; /* the out-block out_buf awaits */
+static void test_fill_n(unsigned slot, uint32_t f, struct modwerk_stream_piece *in, struct modwerk_stream_piece *out, unsigned n)
+{
+    static const unsigned cut[] = {1, 3, 4, 8}; /* halfwords, halfwords, longwords, a burst, then bursts (CHUNK splits a plate's) */
+    uint16_t *b = in_buf[slot];
+    unsigned p = 0, at = 0;
+    ++fills;
+    for (unsigned i = 0; i < n; ++i) b[i] = in_word(slot, f, i);
+    for (unsigned k = 0; k < 5u && at < n; ++k, ++p) {
+        unsigned m = k < 4u ? cut[k] : n - at;
+        if (at + m > n) m = n - at;
+        in[p].at = (uintptr_t)(b + at), in[p].n = m, at += m;
+    }
+    if (p < MODWERK_DSP_STREAM_PIECES_IN) in[p].n = 0;
+    out[0].at = (uintptr_t)out_buf[slot], out[0].n = 2u;                  /* longwords */
+    out[1].at = (uintptr_t)(out_buf[slot] + 8), out[1].n = 16u;           /* bursts, past a hole */
+    out[2].at = (uintptr_t)(out_buf[slot] + 24), out[2].n = SOUT - 18u;   /* longwords again */
+    out[3].n = 0;
+    armed[slot] = (int32_t)(f - 2u);
+}
+static void test_fill(unsigned slot, uint32_t f, struct modwerk_stream_piece *in, struct modwerk_stream_piece *out) { test_fill_n(slot, f, in, out, SIN); }
+static void plate_fill(unsigned slot, uint32_t f, struct modwerk_stream_piece *in, struct modwerk_stream_piece *out) { test_fill_n(slot, f, in, out, MW_STREAM_IN_MOST); }
+static void test_take(unsigned slot, uint32_t f)
 {
     CHECK(last_taken[slot] < 0 || (uint32_t)last_taken[slot] + 1u == f);
-    for (unsigned i = 0; i < SOUT; ++i) CHECK(out[i] == out_word(slot, f, i));
+    CHECK(armed[slot] == (int32_t)f); /* the out-block arrived where the last fill named it */
+    for (unsigned i = 0; i < SOUT; ++i) CHECK(out_buf[slot][i < 2u ? i : i + 6u] == out_word(slot, f, i));
     last_taken[slot] = (int32_t)f, ++takes[slot];
 }
 static const struct modwerk_dsp_effect streamed = {MODWERK_DSP_EFFECT_ABI, WORDS, test_program, test_code, SIN, SOUT, test_fill, test_take, 0};
-static const struct modwerk_dsp_effect plate = {MODWERK_DSP_EFFECT_ABI, WORDS, test_program, test_code, MW_STREAM_IN_MOST, SOUT, test_fill, test_take, 0};
+static const struct modwerk_dsp_effect plate = {MODWERK_DSP_EFFECT_ABI, WORDS, test_program, test_code, MW_STREAM_IN_MOST, SOUT, plate_fill, test_take, 0};
 static int streamed_listed = 1;
 int mw_stream_test_contributed(const void *r) { return (r == &streamed || r == &plate) && streamed_listed; }
 /* status.c's STREAM FULL box: each call, in order. */
@@ -222,25 +248,31 @@ static uint32_t k_now;
 static int chain_down; /* dsp.c's recovery gave the chain up */
 static void chain(void)
 {
-    extern volatile uint16_t mw_stream_read_count, mw_stream_read_count1;
     uint32_t k = mw_stream_frame();
     CHECK(k == k_now);
-    if (mw_stream_read() == 1u) {
-        for (unsigned i = 0; i <= mw_stream_read_count; ++i) mw_stream_rx[i] = bank[0][(k - 1u) & 1u][MW_STREAM_OUT_REGION + i];
-        CHECK(mw_stream_read() == 2u);
+    if (!k) mw_stream_test_stock();
+    if (mw_stream_read() == 1u) { /* the eDMA runs the read chain: the out-blocks land where the fills named */
+        CHECK(mw_stream_test_edma(1, &bank[0][(k - 1u) & 1u][MW_STREAM_OUT_REGION]) == mw_stream_read_count + 1);
+        CHECK(mw_stream_read() == 2u && mw_stream_test_restored(1));
     }
     if (mw_stream_read1() == 1u) {
-        for (unsigned i = 0; i <= mw_stream_read_count1; ++i) mw_stream_rx1[i] = bank[1][(k - 1u) & 1u][MW_STREAM_OUT_REGION + i];
-        CHECK(mw_stream_read1() == 2u);
+        CHECK(mw_stream_test_edma(1, &bank[1][(k - 1u) & 1u][MW_STREAM_OUT_REGION]) == mw_stream_read_count1 + 1);
+        CHECK(mw_stream_read1() == 2u && mw_stream_test_restored(1));
     }
-    unsigned loops = mw_stream_block1();
-    CHECK(32u * loops <= MW_STREAM_IN1_WORDS);
-    for (unsigned i = 0; i < 32u * loops; ++i) bank[1][(k + 1u) & 1u][MW_STREAM_IN_REGION + i] = mw_stream_tx1[i];
-    if (loops) mw_stream_complete1();
-    loops = mw_stream_block();
-    CHECK(32u * loops <= MW_STREAM_IN_WORDS);
-    for (unsigned i = 0; i < 32u * loops; ++i) bank[0][(k + 1u) & 1u][MW_STREAM_IN_REGION + i] = mw_stream_tx[i];
-    if (loops) mw_stream_complete();
+    unsigned words = mw_stream_block1();
+    CHECK(words <= MW_STREAM_IN1_WORDS);
+    if (words) {
+        CHECK(mw_stream_test_edma(0, &bank[1][(k + 1u) & 1u][MW_STREAM_IN_REGION]) == (int)words);
+        mw_stream_complete1();
+        CHECK(mw_stream_test_restored(0));
+    }
+    words = mw_stream_block();
+    CHECK(words <= MW_STREAM_IN_WORDS);
+    if (words) {
+        CHECK(mw_stream_test_edma(0, &bank[0][(k + 1u) & 1u][MW_STREAM_IN_REGION]) == (int)words);
+        mw_stream_complete();
+        CHECK(mw_stream_test_restored(0));
+    }
     mw_stream_account();
     mw_stream_check();
 }
