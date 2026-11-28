@@ -102,6 +102,7 @@
       "ev_tick",
       "ev_draw",
       "ev_project",
+      "ev_render_in",
       "ev_render_out"
     ],
     "claims": [
