@@ -689,7 +689,7 @@ struct portcheck {
     uint32_t used[2], words[2];     /* the selected core's send [0] and read [1] chain */
     struct link d[2][32];           /* their descriptors: the SDRAM side and NBYTES (bit 31: the base's own) */
 };
-volatile struct portcheck mw_stream_portcheck SEEN = {0x50434b31u};
+volatile struct portcheck mw_stream_portcheck SEEN = {.magic = 0x50434b31u};
 extern volatile uint32_t dl_phase, dl_c1_phase;
 void mw_stream_port(unsigned hook)
 {
