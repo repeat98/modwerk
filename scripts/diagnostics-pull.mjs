@@ -222,12 +222,14 @@ export function shedLines(found, costs = {}, sigs = new Map(), owner = OWNER) {
     for (const records of Map.groupBy([...member.incidents?.values() ?? []], r => r.epoch + '/' + r.boot).values()) {
       const sheds = records.filter(r => r.kind === 'shed')
       if (!sheds.length) continue
-      const skipped = Math.max(...sheds.map(r => r.a & 0xffffff)), shed = sheds.reduce((mask, r) => mask | r.a >>> 24, 0), most = new Map()
-      for (const r of records) {
+      const skipped = Math.max(...sheds.map(r => r.a & 0xffffff)), most = new Map()
+      // Each shed record's own tracks and machines only: the base's mask accumulates since boot, and another record of the
+      // boot may show a Part whose machine never ran on a shed track (VECTOR credited for others' sheds, 28 November 2026).
+      for (const r of sheds) {
         const count = new Map()
         for (let t = 0; t < 8; t++) {
           const m = r.machines ?? [], sig = m[3 * t] <= 1 && m[3 * t + 1] ? String.fromCharCode(m[3 * t + 1], m[3 * t + 2]) : ''
-          if (sig && shed >> t & 1) count.set(sig, (count.get(sig) ?? 0) + 1)
+          if (sig && (r.a >>> 24) >> t & 1) count.set(sig, (count.get(sig) ?? 0) + 1)
         }
         for (const [sig, n] of count) most.set(sig, Math.max(n, most.get(sig) ?? 0))
       }
