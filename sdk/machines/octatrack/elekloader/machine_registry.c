@@ -194,6 +194,13 @@ volatile uint32_t mw_wake_mille = 30u;
 volatile uint32_t mw_cpu_allowance = 45u, mw_cpu_booked; /* percent of a frame; development bases may change the allowance */
 volatile uint8_t mw_cpu_refused;    /* the current Part's tracks past the allowance: the frame interrupt reads it whole */
 static uint8_t cpu_warned;          /* ... whose box already showed, as `warned` */
+/* Tracks whose machine has no render of its own and adds no work inside stock's (VECTOR writes stock trigs and locks):
+ * stock's sample playback there is a stock track's, unguarded like a FLEX track nobody owns. The guard timed it as the
+ * machine's own render against a price of about nothing and silenced it whenever a frame ran short (members' logs,
+ * 28 November 2026: VECTOR tracks shed on 13 units). POLY8, whose voices render inside stock's, measures far above
+ * STOCK_ONLY and stays guarded, as does a machine with no measured cost (CPU_DEFAULT). Set by the UI tick (charge). */
+#define STOCK_ONLY 10u /* per mille of a frame: a machine measured at most this adds nothing worth guarding */
+static volatile uint8_t stock_only;
 /* A machine's price: what the site measured one playing track of it to take (frame-costs.json's `price`, the mean
  * share of the frame interrupt, sent as a cost entry under its module id with PRICE_BIT set), else its descriptor's
  * (owner, 26 November 2026: FM Synth 0.1.5 named 4 and took 16.5 on a medium pattern, so a loaded Part carried eight).
@@ -748,6 +755,10 @@ static void charge(const Machine *const *m, unsigned n)
             break;
         }
     mw_cpu_refused = (uint8_t)((cpu_warned = over) | pasted), mw_cpu_booked = booked;
+    uint8_t plain = 0;
+    for (unsigned t = 0; t < 8; ++t)
+        if (owners[t] && !owners[t]->render && !owners[t]->source_kind && frame_cost(owners[t], 1, 0) <= STOCK_ONLY) plain |= (uint8_t)(1u << t);
+    stock_only = plain;
 }
 /* Stock loads a track's live parameters from its Part (0x40001f18: bank, Part, track) where a commit changes the
  * stored type. A module machine is FLEX underneath, so FLEX <-> machine keeps the type and the live copy would stay on
@@ -1449,6 +1460,7 @@ int mw_source_render_impl(unsigned track, unsigned ping, unsigned start, unsigne
             if (native_flex) stop_stock(track);
             return STOCK(Render *, 0x400047f0u)(track, ping, start, end);
         }
+        if (!who->render && stock_only >> track & 1u) return STOCK(Render *, 0x40004008u)(track, ping, start, end);
         Render *f = who->render ? who->render : STOCK(Render *, 0x40004008u); /* POLY8's voices render inside stock's */
         return who->source_kind ? guarded_as(f, STOCK(Render *, 0x400047f0u), track, ping, start, end, 0) : guarded(f, STOCK(Render *, 0x400047f0u), track, ping, start, end);
     } else if (kind == ORPHAN || kind == ASLEEP) { /* its bytes are the absent machine's, not FLEX's */

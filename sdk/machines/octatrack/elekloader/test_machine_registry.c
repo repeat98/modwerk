@@ -187,14 +187,16 @@ int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label,
 }
 /* The site's measured costs: module 'L' (LIGHT) one track 2 % of a frame, 1 % to wake, while costs_listed. */
 static int costs_listed;
+static int vector_listed; /* and VECTOR (signature S2, module 'S') measured at 0.2 % of a frame */
 static int prices_listed; /* and CHEAP's measured price, 17 % (frame-costs.json `price`, under PRICE_BIT) */
 int modwerk_status_module_cost(uint32_t module, uint32_t *use, uint32_t *wake)
 {
     if (prices_listed && module == ('C' ^ 0x80000000u)) { *use = 170u, *wake = 0; return 1; }
+    if (vector_listed && module == 'S') { *use = 2u, *wake = 0; return 1; } /* VECTOR's 0.2 % */
     if (!costs_listed || module != 'L') return 0; *use = 20u, *wake = 10u; return 1;
 }
 uint32_t modwerk_status_module_rest(uint32_t module) { return costs_listed && module == 'L' ? 15u : 0u; } /* 1.5 % at rest */
-uint32_t modwerk_status_costs_key(void) { return (costs_listed ? 2u : 1u) + (prices_listed ? 4u : 0u); } /* status.c's: another table, another key */
+uint32_t modwerk_status_costs_key(void) { return (costs_listed ? 2u : 1u) + (prices_listed ? 4u : 0u) + (vector_listed ? 8u : 0u); } /* status.c's: another table, another key */
 static uint32_t test_hush; /* status.c's predicted brake */
 uint32_t modwerk_status_hush(fx_set fx[2], uint16_t id[2])
 { fx[0] = fx[1] = (fx_set){{0}}; id[0] = (uint16_t)(test_hush >> 24), id[1] = 0xffffu; return test_hush; }
@@ -795,6 +797,30 @@ static void check_brake(void)
       frame(2, FRAME / 4u, 0), frame(2, FRAME / 4u, 0);
       CHECK(a_renders > a0); }
     CHECK(mw_assign(part0(), 2, 1) == 1);
+}
+/* A machine with no render of its own that adds no work inside stock's (VECTOR) leaves its track stock's sample
+ * playback, unguarded: a frame past the ceiling sheds nothing there. One measured dearer, or not measured, stays
+ * guarded (members' logs, 28 November 2026: VECTOR tracks shed on 13 units). */
+static void check_stock_only(void)
+{
+    const void *one[] = {&V};
+    clear_sigs(); misc[0x0f] = 0; misc[0x0e] = 0; part0()[0x22 + 2] = 1;
+    fresh(); cpu_now = 0; mw_cpu_allowance = 45; mw_cpu_refused = 0; vector_listed = 1;
+    rows(one, 1, 0, 0); mw_ui_tick();
+    CHECK(mw_assign(part0(), 2, 5) == 1);
+    mw_ui_tick();
+    CHECK(stock_only == 1u << 2);
+    for (unsigned k = 0; k < 4u; ++k) frame(0, 0, 0);
+    uint32_t sheds = mw_frame_sheds; int renders = stock_renders, silent = silent_renders;
+    CHECK(frame(2, FRAME_CEILING + 1u, 0) == -7);                      /* stock's render, past the ceiling too */
+    CHECK(mw_frame_sheds == sheds && stock_renders == renders + 1 && silent_renders == silent);
+    vector_listed = 0; mw_ui_tick();                                    /* no measured cost: CPU_DEFAULT, guarded */
+    CHECK(!stock_only);
+    for (unsigned k = 0; k < 4u; ++k) frame(0, 0, 0);
+    frame(2, 0, 0); sheds = mw_frame_sheds;                             /* timed once */
+    CHECK(frame(2, FRAME_CEILING + 1u, 0) == -9 && mw_frame_sheds == sheds + 1u);
+    CHECK(mw_assign(part0(), 2, 1) == 1); mw_ui_tick(); CHECK(!stock_only);
+    fresh(); /* the guard's figures for T3 are this test's */
 }
 static void check_resting_machines(void)
 {
@@ -1564,6 +1590,7 @@ int main(void)
     check_brake();
     check_resting_machines();
     check_late_entry();
+    check_stock_only(); /* last: it leaves VECTOR's rows */
     if (failures) { fprintf(stderr, "%u registry checks failed\n", failures); return 1; }
     puts("Machine registry: rows by table order, admission before mutation, signatures and defaults in both copies, absent "
          "machines as stock, the validator's protection and wrapper chain, render routing, keyed SEQUENCER rows, chooser "
