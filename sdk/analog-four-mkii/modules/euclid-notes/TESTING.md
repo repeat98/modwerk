@@ -2,7 +2,7 @@
 
 ## SL16 · 0.2.4-experimental
 
-Image SHA-256 `6a9173aaee865610b34e1b6168d8138684433b1cd08d760a04563176dfa8be7f`. Package SHA-256 `a2c83c9286ee94f80ac8dd1ac2ea26146d5a0fbd426d130b635fd8a6fe941ba0`. Source SHA-256 `7b85bffe8357e554d590b7d1ec0a183cb471f07730596a84a6560419ed9d897b`. The module uses 15,285 bytes of shared mod memory and 48 bytes of project storage.
+Image SHA-256 `6a9173aaee865610b34e1b6168d8138684433b1cd08d760a04563176dfa8be7f`. Package SHA-256 `a2c83c9286ee94f80ac8dd1ac2ea26146d5a0fbd426d130b635fd8a6fe941ba0`. Source SHA-256 `0e5f4a94457ddc5931845c72bc3d78ee9df59dca6c3ac60153cea669f6d68d05`. The module uses 15,285 bytes of shared mod memory and 48 bytes of project storage.
 
 The host suite verified SCALE-only pitch reroll, preservation of the velocity random stream and HOLD/JUMP behavior. On exact SL16, a second clockwise J turn rewrote only the native pitch bytes for the generated hits. Trig positions, velocities, gates, rests and all other track bytes were preserved. Reroll also respected HOLD 2 and JUMP 4 with the last-to-first interval, while keeping the original rhythm after HITS was changed.
 
@@ -11,6 +11,8 @@ Clockwise J refused to reroll during play or recording, in FIXED mode, after a s
 On November 28 the developer reported that Generate/reroll and Undo appeared to work on their A4 MKII. After a stock manual length edit to the first trig, turning J displayed CLEAR NOTES or NO UNDO. The developer also reported difficulty using Reset. The exact SL16 emulator reproduced both J messages after changing only the first native gate. Clockwise D on VARY displayed RESET and changed the generator LEN from 3/4 to 1/2 without changing any native trigs, including the edited gate. After stock Clear Track, Generate wrote four new half-step gates. Knob D behavior on physical hardware remains unconfirmed.
 
 On November 28, module author dylthom reported successful project save and reload on their Analog Four MKII running SL16 after the requested two-track check of generated notes and per-track settings. This is author-reported hardware evidence. The report did not list the exact control values or separately describe the reboot step.
+
+The release recipe uses the SDK’s standard ColdFire target. The source-only module export SHA-256 is `36ecb6bd5fb25daa63a1dbffd059be0815d8b1d1f128c0288a5c7bcdc54c173d`. The SDK export and the private package both linked to a byte-identical SL16 image; the build flags and source fingerprint changed while the hardware-tested firmware image stayed identical.
 
 ## SL15 · 0.2.3-experimental
 

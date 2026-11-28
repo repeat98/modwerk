@@ -199,7 +199,7 @@
     "requires": [],
     "conflicts": [],
     "limitations": [
-      "Integrated emulator generation, stock clear, pattern/project reload and cold recovery tested; hardware qualification pending.",
+      "The author reported SL16 project save and reload on an Analog Four MKII. Cold recovery was checked in the emulator.",
       "Requires stopped transport and an empty synth track.",
       "Use stock project saving to retain generator settings and notes."
     ]
@@ -224,18 +224,29 @@
     }
   },
   "evidence": {
-    "tier": "emulator",
+    "tier": "author-hardware",
     "moduleVersion": "0.2.4-experimental",
-    "sourceSha256": "7b85bffe8357e554d590b7d1ec0a183cb471f07730596a84a6560419ed9d897b",
+    "sourceSha256": "0e5f4a94457ddc5931845c72bc3d78ee9df59dca6c3ac60153cea669f6d68d05",
     "reports": [
       "TESTING.md"
     ],
-    "hardware": null,
+    "hardware": {
+      "model": "Analog Four MKII",
+      "release": "1.56",
+      "testedOn": "2026-11-28",
+      "tester": "dylthom",
+      "durationMinutes": null,
+      "summary": "On SL16, the author reported successful project save and reload after the requested two-track check. Generate/reroll and Undo appeared to work. A stock gate-length edit blocked further reroll and Undo.",
+      "limitations": [
+        "Author-reported results. Session duration and a separate reboot observation were not provided.",
+        "RESET, stock parameter-lock protection, and exact note and settings comparisons were verified in the emulator."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "SL16 host and emulator tests cover pitch-only reroll, loop JUMP and holding pitches across hits, plus the native edit and transport guards.",
+    "summary": "Host and emulator checks cover pitch reroll, undo and protection of edited notes. The author reported SL16 project save and reload on hardware.",
     "documentation": {
       "tutorial": {
         "title": "Generate a test pattern",

@@ -13,7 +13,6 @@
   "defsym": {},
   "cflags": [
     "-Os",
-    "-mcpu=54418",
     "-DEN_A4_PROJECT=1"
   ],
   "weak": [],
