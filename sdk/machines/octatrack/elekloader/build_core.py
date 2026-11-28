@@ -1613,10 +1613,11 @@ def main():
                         help="The stream channel (module-adapters/stream_channel.c): an FX effect's ColdFire half and its DSP "
                              'code exchange blocks every frame (events.json ot_dsp_effects stream_in, stream_out), beside '
                              'USB AUDIO IN; needs --resident-on-demand (the slot records) and --site-events.')
-    parser.add_argument('--stream-variant', choices=('copy-in', 'copy-out', 'step'),
+    parser.add_argument('--stream-variant', choices=('copy-in', 'copy-out', 'step', 'portcheck'),
                         help='Development twins only, a bisect of the zero-copy channel (stream_channel.c): copy-in sends the '
                              'in-blocks the copy way (one transfer from a buffer the ColdFire fills), copy-out reads the '
-                             'out-blocks so, step starts each descriptor from its own completion (no scatter-gather).')
+                             'out-blocks so, step starts each descriptor from its own completion (no scatter-gather); portcheck '
+                             'keeps the first dirty host port a state hook finds (stream_channel.c mw_stream_port) and stops the channel.')
     parser.add_argument('--dsp-hook', choices=tuple(DSP_HOOK_EDITS), default='guard',
                         help="with --dsp-loader: the state-7 entry, guard (default); usbin, pretend, noflags, long: hardware bisect variants")
     parser.add_argument('--dsp-probe', choices=('A', 'B', 'S', 'W', 'M', 'X'),

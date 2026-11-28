@@ -128,9 +128,11 @@ static uint8_t seen;
 static uint32_t edge[2][PARK / 2u] __attribute__((aligned(32))); /* [0] the zero gaps send, [1] the sink: lines of their own */
 #ifdef MW_STREAM_COPY_IN
 static volatile uint16_t copy_tx[2][MW_STREAM_IN_WORDS] __attribute__((aligned(16)));
+#define TX(c) ((volatile uint16_t *)UNCACHED(copy_tx[c])) /* the CPU's side too: the eDMA reads SDRAM, not the cache */
 #endif
 #ifdef MW_STREAM_COPY_OUT
 static volatile uint16_t copy_rx[2][MW_STREAM_OUT_WORDS] __attribute__((aligned(16)));
+#define RX(c) ((volatile uint16_t *)UNCACHED(copy_rx[c]))
 #endif
 #ifdef MW_STREAM_STEP
 static unsigned step[2][2]; /* [send, read][core]: the descriptor running */
@@ -591,7 +593,7 @@ static COLD void check(unsigned c, uint32_t k0, uint32_t read)
         const struct mw_stream_lane *l = &lanes[k];
         const struct modwerk_dsp_effect *e = (const struct modwerk_dsp_effect *)l->row;
 #ifdef MW_STREAM_COPY_OUT /* the out-block read into the buffer goes where the fill before named, before take() */
-        if (read && l->out_n && contributed(e)) copy(copy_rx[c] + l->out_at, l->out_n, pieces_out[k], MODWERK_DSP_STREAM_PIECES_OUT, 0);
+        if (read && l->out_n && contributed(e)) copy(RX(c) + l->out_at, l->out_n, pieces_out[k], MODWERK_DSP_STREAM_PIECES_OUT, 0);
 #endif
         pieces_in[0].n = pieces_out[k][0].n = 0;
         if (!contributed(e)) { mw_stream_skipped = mw_stream_skipped + 1u; continue; } /* its words: the zero, the sink */
@@ -599,15 +601,15 @@ static COLD void check(unsigned c, uint32_t k0, uint32_t read)
         if (e->fill) e->fill(l->slot, k0 + 2u, pieces_in, pieces_out[k]);
 #ifdef MW_STREAM_COPY_IN
         if (l->in_n) {
-            if (b.words < l->in_at) for (unsigned i = b.words; i < l->in_at; ++i) copy_tx[c][i] = 0;
-            copy(copy_tx[c] + l->in_at, l->in_n, pieces_in, MODWERK_DSP_STREAM_PIECES_IN, 1), b.words = l->in_at + l->in_n;
+            if (b.words < l->in_at) for (unsigned i = b.words; i < l->in_at; ++i) TX(c)[i] = 0;
+            copy(TX(c) + l->in_at, l->in_n, pieces_in, MODWERK_DSP_STREAM_PIECES_IN, 1), b.words = l->in_at + l->in_n;
         }
 #else
         if (l->in_n) lane(&b, l->in_at, l->in_n, pieces_in, MODWERK_DSP_STREAM_PIECES_IN);
 #endif
     }
 #ifdef MW_STREAM_COPY_IN /* whole minor loops of 32 halfwords, as the copy path sent */
-    for (uint32_t end = b.words, i = b.words = (end + 31u) & ~31u; i > end; --i) copy_tx[c][i - 1u] = 0;
+    for (uint32_t end = b.words, i = b.words = (end + 31u) & ~31u; i > end; --i) TX(c)[i - 1u] = 0;
     chains[0][c].used = b.words ? 1u : 0u, chains[0][c].words = (uint16_t)b.words;
 #else
     finish(&b);
@@ -670,6 +672,51 @@ COLD void mw_stream_read_failed(void)
         rphase[c] = rflight[c] = 0;
     }
 }
+
+#if defined(MW_STREAM_PORTCHECK) && !defined(MW_STREAM_TEST)
+/* The port check (build_core.py --stream-variant portcheck, a development twin): each state hook's entry (state 0, 1,
+ * 3, 7: stream_probe.py port_check), with no host-port transfer running, finds the selected core's host port clean:
+ * TRDY (it took every word sent) and no RXDF (no word left for the ColdFire). The first dirty port is kept here, in
+ * initialized data inside the development MEM window, with what ran last and the selected core's chains; then no chain
+ * starts (failed), so the frames may go on and USB stays up. ~/.cache/modwerk-local/quadraverb/zero-copy/portcheck.py
+ * decodes it (these offsets). */
+struct portcheck {
+    uint32_t magic, checks, dirty;  /* 'PCK1'; boundaries checked; dirty ports seen (the first kept) */
+    uint32_t hook, isr, select, state, elapsed, frame; /* the hook, its ISR, the DSP select, stock's state, DTCN3 since the frame */
+    uint32_t phase, c1_phase, rphase[2], flight[2], rflight[2]; /* dl_phase, dl_c1_phase and the channel's, per core */
+    uint32_t chains, sent, reads, refused, lost;
+    uint32_t tcd[2][8];             /* TCD0, TCD1 as found */
+    uint32_t used[2], words[2];     /* the selected core's send [0] and read [1] chain */
+    struct link d[2][32];           /* their descriptors: the SDRAM side and NBYTES (bit 31: the base's own) */
+};
+volatile struct portcheck mw_stream_portcheck SEEN = {0x50434b31u};
+extern volatile uint32_t dl_phase, dl_c1_phase;
+void mw_stream_port(unsigned hook)
+{
+    volatile struct portcheck *r = &mw_stream_portcheck;
+    if ((CHANNEL(0)->csr | CHANNEL(1)->csr) & (ACTIVE | START)) return; /* a transfer runs: not between two */
+    uint32_t isr = 0, elapsed = *(volatile uint32_t *)0xfc07c00cu - mw_frame_t0;
+    r->checks = r->checks + 1u;
+    for (unsigned i = 0; i < 64u; ++i) /* a few us for the DSP to take a send's last word */
+        if (((isr = *(volatile uint16_t *)0x20000008u & 0xffu) & 5u) == 4u) return;
+    if (hook == 7u && (isr & 5u) == 5u && elapsed > 300u * 132u) return; /* core 0's next frame word: a late chain */
+    r->dirty = r->dirty + 1u;
+    if (r->dirty > 1u) return;
+    unsigned c = *(volatile uint8_t *)0xfc0a400cu & 1u;
+    r->hook = hook, r->isr = isr, r->select = *(volatile uint8_t *)0xfc0a400cu, r->state = *(volatile uint32_t *)0x46104d3eu;
+    r->elapsed = elapsed, r->frame = frame, r->phase = dl_phase, r->c1_phase = dl_c1_phase;
+    r->chains = mw_stream_chains, r->sent = mw_stream_sent, r->reads = mw_stream_reads, r->refused = mw_stream_refused;
+    r->lost = mw_stream_lost;
+    for (unsigned k = 0; k < 2u; ++k) {
+        const struct chain *ch = &chains[k][c];
+        r->rphase[k] = rphase[k], r->flight[k] = flight[k], r->rflight[k] = rflight[k];
+        for (unsigned i = 0; i < 8u; ++i) r->tcd[k][i] = ((volatile uint32_t *)CHANNEL(k))[i];
+        r->used[k] = ch->used, r->words[k] = ch->words;
+        for (unsigned j = 0; j < 32u && j < ch->used; ++j) r->d[k][j].at = ch->d[j].at, r->d[k][j].nbytes = ch->d[j].nbytes;
+    }
+    failed = 1u; /* no chain starts now; one open ends as it would (complete, account, the read's completion) */
+}
+#endif
 
 #ifdef MW_STREAM_TEST
 static const uint16_t final_in = 0x4002u; /* the test's stock CSR: a bandwidth setting and its interrupt */

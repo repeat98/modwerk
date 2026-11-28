@@ -842,6 +842,21 @@ int main(void)
             self.assertEqual(stream_probe.cflags(args)[1:], [stream_probe.VARIANTS[variant]] if variant else [])
             self.assertEqual('stream-channel:variant' in stream_probe.inputs(args), bool(variant))
 
+    def test_channel_portcheck_variant(self):
+        """--stream-variant portcheck (a development twin): each state hook the channel owns (state 0, 1, 3, 7) calls the
+        port check with its state first, before anything of its own; no other build calls it."""
+        import usb_audio_input
+        core = stream_probe.build_core_module()
+        for variant in (None, 'copy-in', 'step', 'portcheck'):
+            args = SimpleNamespace(stream_channel=True, stream_variant=variant, resident_on_demand=True)
+            text = (stream_probe.scheduler(usb_audio_input.scheduler(self.hooks(core)), args, usb=True) +
+                    stream_probe.core1((SDK / 'elekloader/dsp_core1.s').read_text(), args))
+            calls = re.findall(r'\n(\w+):\n        moveq #(\d),%d0\n        move.l %d0,-\(%sp\)\n        jsr mw_stream_port', text)
+            self.assertEqual(sorted(calls), sorted([('dl_state3', '3'), ('dl_state7', '7'), ('mw_stream_state0', '0'),
+                                                    ('mw_stream_state1', '1')]) if variant == 'portcheck' else [])
+            self.assertEqual(text.count('jsr mw_stream_port'), len(calls))
+        self.assertIn('-DMW_STREAM_PORTCHECK', stream_probe.cflags(args))
+
     def test_channel_recovery_beside_usb_input(self):
         """dsp.c's recovery in the release base: USB AUDIO IN gives up for its phases (3, 4), the channel for its own (5,
         6) and core 1's (dl_c1_phase 2); state 7 selects core 0 once; B's read gives up too."""

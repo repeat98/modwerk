@@ -544,8 +544,22 @@ dl_stream_phase:
 '''
 
 
-VARIANTS = {'copy-in': '-DMW_STREAM_COPY_IN', 'copy-out': '-DMW_STREAM_COPY_OUT', 'step': '-DMW_STREAM_STEP'}
+VARIANTS = {'copy-in': '-DMW_STREAM_COPY_IN', 'copy-out': '-DMW_STREAM_COPY_OUT', 'step': '-DMW_STREAM_STEP',
+            'portcheck': '-DMW_STREAM_PORTCHECK'}
 STEP_COMPLETE = "        jsr mw_stream_complete  | 5, 6: the channel's block is done (C keeps d2)\n"
+
+
+def port_check(text, args, label, hook):
+    """--stream-variant portcheck: state `hook`'s hook at `label` checks the selected core's host port first
+    (stream_channel.c mw_stream_port; d0-d1/a0-a1 are the interrupt's to use, C keeps the rest)."""
+    if getattr(args, 'stream_variant', None) != 'portcheck':
+        return text
+    return replace(text, f'{label}:\n', f'''{label}:
+        moveq #{hook},%d0
+        move.l %d0,-(%sp)
+        jsr mw_stream_port      | (portcheck) the selected core's host port, before this state's own
+        addq.l #4,%sp
+''')
 
 
 def step_reads(text, args):
@@ -638,7 +652,8 @@ dl_next_loader:
         jmp DONE
 ''')
     if getattr(args, 'stream_channel', False):
-        return text + step_reads(CHANNEL_STATE0, args)
+        text = port_check(text, args, 'dl_state7', 7)
+        return text + port_check(step_reads(CHANNEL_STATE0, args), args, 'mw_stream_state0', 0)
     loop = read_loop_bytes(read_words)
     return text + f'''
         .text
@@ -796,6 +811,7 @@ def core1(text, args):
     """dsp_core1.s with the channel: phase 2 is core 1's in-block, after the packet (or none waiting); state 1's read."""
     if not getattr(args, 'stream_channel', False):
         return text
+    text = port_check(text, args, 'dl_state3', 3)
     text = replace(text, '''        bne 2f                          | our packet's completion
 ''', '''        bne 2f                          | our packet's completion, or the stream's block's
 ''')
@@ -818,7 +834,7 @@ def core1(text, args):
     text = replace(text, '''        .data
         .balign 4
 dl_c1_phase: .long 0                    | 1 while our transfer runs
-''', step_reads(CORE1_STATE1, args) + '''
+''', port_check(step_reads(CORE1_STATE1, args), args, 'mw_stream_state1', 1) + '''
         .data
         .balign 4
 dl_c1_phase: .long 0                    | 1 while our packet runs, 2 the stream's block
