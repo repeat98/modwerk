@@ -44,6 +44,7 @@ __attribute__((weak)) int mw_stream_ready(int lane, uint32_t *in_offset, uint32_
 { (void)lane; (void)in_offset; (void)out_offset; return 0; }
 __attribute__((weak)) void mw_stream_live(int lane, int on) { (void)lane; (void)on; }
 __attribute__((weak)) void mw_stream_close(int lane) { (void)lane; }
+__attribute__((weak)) int mw_stream_use(int lane, uint32_t u) { (void)lane; (void)u; return 0; }
 __attribute__((weak)) unsigned mw_stream_room(unsigned *in, unsigned *out) { *in = *out = 0; return 0; }
 /* status.c: the STREAM FULL box for slot's effect `id` (`holder`: a slot that holds or was let in for a lane, 16 none;
  * `pick` 1 a pick, which is not made, 0 a Part's slot, which stays dry). */
@@ -208,6 +209,14 @@ static int record(unsigned s, unsigned word, uint32_t v)
     return dl_command_start(core_of(s), 12u, record_of(s) + word, v & 0xffffu, v >> 16 & 0xffu);
 }
 
+/* Slot s's lane carries what record e (this tick's) answers it needs, when its stream serves e (srow: a lane is open). 1
+ * when that is more than before: the slot's write or switch waits a tick, for a send that carries it. Out of line: the
+ * tick's loop stays small. */
+static __attribute__((noinline)) int sized(unsigned s, const struct modwerk_dsp_effect *e)
+{
+    return e && e == slots[s].srow && e->stream_use && mw_stream_use(slots[s].lane, e->stream_use(s));
+}
+
 /* Start the job slot s's areas need on its core's channel: 1 started. */
 static int step(unsigned s)
 {
@@ -311,7 +320,7 @@ void mw_programs_tick(void)
                            t->step = IDLE, t->active = 2u, t->held[0] = t->held[1] = -1;
             }
         }
-        if (owner_of[c] >= 0 || !dl_publication_idle() || dl_job_status(c) != -2) continue;
+        if (sized(s, want) || owner_of[c] >= 0 || !dl_publication_idle() || dl_job_status(c) != -2) continue;
         if (step(s)) owner_of[c] = (int8_t)s, stream_job[c] = 0;
         else if (stream_step(s)) owner_of[c] = (int8_t)s, stream_job[c] = 1;
     }

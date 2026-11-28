@@ -42,6 +42,7 @@ FIXTURE = r'''
 #define STREAMED 41u  /* the stream's effect: programs and a stream, as the Quadraverb's */
 #define PLATE 42u     /* ... one whose in-block takes every halfword the channel carries, as the Quadraverb's plates */
 #define DEFERRED 43u  /* ... STREAMED's stream as a deferred record (fill and take at the frame interrupt's exit) */
+#define SIZED 44u     /* ... DEFERRED's whose blocks carry only what each program takes (stream_use) */
 #define SIN 40u
 #define SOUT 24u
 #define WORDS 64u
@@ -115,6 +116,20 @@ static const struct modwerk_dsp_effect effect = {MODWERK_DSP_EFFECT_ABI, WORDS, 
  * ^ $8000, which take checks: in order, every frame from the first, nothing torn. */
 static uint16_t in_word(unsigned slot, uint32_t f, unsigned i) { return (uint16_t)(slot << 12 ^ f * 7u ^ i); }
 static uint16_t out_word(unsigned slot, uint32_t f, unsigned i) { return (uint16_t)(slot << 12 ^ f * 5u ^ i ^ 0x8000u); }
+/* SIZED's programs: p's in-block takes 8 + p % 33 halfwords (to 40), its out-block 2 + p % 23 (to 24). Its stream_use
+ * answers the most of the program its takes last saw run and the one it asks for, as a module learns the first from
+ * its out-blocks (the whole block before it saw one). */
+static uint32_t use_in(int32_t p) { return 8u + (uint32_t)p % 33u; }
+static uint32_t use_out(int32_t p) { return 2u + (uint32_t)p % 23u; }
+static int32_t ran[16][64], seen[16]; /* the program each slot's DSP ran in frame k, at k & 63; the one its takes saw */
+static int over; /* stream_use answers more than the lane opened with */
+static uint32_t test_use(unsigned slot)
+{
+    if (over) return 0xffffffffu;
+    if (seen[slot] < 0) return SIN | SOUT << 16;
+    int32_t a = seen[slot], b = want[slot] < 0 ? a : want[slot];
+    return (use_in(a) > use_in(b) ? use_in(a) : use_in(b)) | (use_out(a) > use_out(b) ? use_out(a) : use_out(b)) << 16;
+}
 static int32_t last_taken[16];
 static unsigned takes[16], fills, outs_checked[16], ins_checked[16];
 static int tolerant; /* frames the harness held the frame interrupt's exit off: their blocks are not checked */
@@ -122,20 +137,22 @@ static void test_fill(unsigned slot, uint32_t f, volatile uint16_t *in) { ++fill
 static void test_take(unsigned slot, uint32_t f, const volatile uint16_t *out)
 {
     CHECK(tolerant || last_taken[slot] < 0 || (uint32_t)last_taken[slot] + 1u == f);
-    for (unsigned i = 0; i < SOUT; ++i) CHECK(out[i] == out_word(slot, f, i));
+    unsigned n = mw_programs_test_live[slot] == SIZED ? use_out(seen[slot] = ran[slot][f & 63u]) : SOUT;
+    for (unsigned i = 0; i < n; ++i) CHECK(out[i] == out_word(slot, f, i));
     last_taken[slot] = (int32_t)f, ++takes[slot];
 }
 static const struct modwerk_dsp_effect streamed = {MODWERK_DSP_EFFECT_ABI, WORDS, test_program, test_code, SIN, SOUT, test_fill, test_take, 0};
 static const struct modwerk_dsp_effect plate = {MODWERK_DSP_EFFECT_ABI, WORDS, test_program, test_code, MW_STREAM_IN_MOST, SOUT, test_fill, test_take, 0};
 static const struct modwerk_dsp_effect deferred = {MODWERK_DSP_EFFECT_ABI_DEFERRED, WORDS, test_program, test_code, SIN, SOUT, test_fill, test_take, 0};
+static const struct modwerk_dsp_effect sized = {MODWERK_DSP_EFFECT_ABI_DEFERRED, WORDS, test_program, test_code, SIN, SOUT, test_fill, test_take, test_use};
 static int streamed_listed = 1;
-int mw_stream_test_contributed(const void *r) { return (r == &streamed || r == &plate || r == &deferred) && streamed_listed; }
+int mw_stream_test_contributed(const void *r) { return (r == &streamed || r == &plate || r == &deferred || r == &sized) && streamed_listed; }
 /* status.c's STREAM FULL box: each call, in order. */
 static unsigned boxes, box_slot[8], box_holder[8];
 static int box_pick[8];
 void modwerk_status_stream_refused(unsigned slot, unsigned id, unsigned holder, int pick)
 {
-    CHECK(id == STREAMED || id == PLATE || id == DEFERRED);
+    CHECK(id == STREAMED || id == PLATE || id == DEFERRED || id == SIZED);
     if (boxes < 8u) box_slot[boxes] = slot, box_holder[boxes] = holder, box_pick[boxes] = pick;
     ++boxes;
 }
@@ -144,15 +161,16 @@ static uintptr_t volatile row[9];
 uintptr_t volatile *const modwerk_runtime_event_row[RUNTIME_SITE_EVENTS] = {[MODWERK_OT_DSP_EFFECTS - RUNTIME_EVENTS] = row};
 int modwerk_runtime_owner_at(uintptr_t at, struct runtime_owner *o)
 {
-    if (at != (uintptr_t)&effect && at != (uintptr_t)&streamed && at != (uintptr_t)&plate && at != (uintptr_t)&deferred) return 0;
+    if (at != (uintptr_t)&effect && at != (uintptr_t)&streamed && at != (uintptr_t)&plate && at != (uintptr_t)&deferred &&
+        at != (uintptr_t)&sized) return 0;
     memset(o, 0, sizeof *o), o->module = at == (uintptr_t)&effect ? 0x51564b31u : at == (uintptr_t)&streamed ? 0x51564b32u
-                                         : at == (uintptr_t)&plate ? 0x51564b33u : 0x51564b34u;
+                                         : at == (uintptr_t)&plate ? 0x51564b33u : at == (uintptr_t)&deferred ? 0x51564b34u : 0x51564b35u;
     return 1;
 }
 int modwerk_dsp_catalogue_handle(uint32_t module)
 {
     return module == 0x51564b31u ? (int)EFFECT : module == 0x51564b32u ? (int)STREAMED : module == 0x51564b33u ? (int)PLATE
-         : module == 0x51564b34u ? (int)DEFERRED : -1;
+         : module == 0x51564b34u ? (int)DEFERRED : module == 0x51564b35u ? (int)SIZED : -1;
 }
 
 /* The loader's channel: one job a core; a WRITE lands 24 words a frame, op 12 in one. */
@@ -209,7 +227,7 @@ static void frame(void)
         uint32_t at = X[c][record_of(s)];
         runs[s] = -1;
         if (!at || (mw_programs_test_live[s] != EFFECT && mw_programs_test_live[s] != STREAMED && mw_programs_test_live[s] != PLATE &&
-                    mw_programs_test_live[s] != DEFERRED)) continue;
+                    mw_programs_test_live[s] != DEFERRED && mw_programs_test_live[s] != SIZED)) continue;
         int32_t found = -1;
         for (int32_t p = 0; p < 64 && found < 0; ++p) {
             int whole = 1;
@@ -226,6 +244,7 @@ static void frame(void)
 static uint16_t bank[2][2][0x2000];
 static uint32_t k_now;
 static int chain_down; /* dsp.c's recovery gave the chain up */
+static unsigned sent_loops[2]; /* each core's last send, 64-byte minor loops */
 static void chain(void)
 {
     extern volatile uint16_t mw_stream_read_count, mw_stream_read_count1;
@@ -244,10 +263,12 @@ static void chain(void)
         CHECK(mw_stream_read1() == 2u);
     }
     unsigned loops = mw_stream_block1();
+    sent_loops[1] = loops;
     CHECK(32u * loops <= MW_STREAM_IN1_WORDS);
     for (unsigned i = 0; i < 32u * loops; ++i) bank[1][(k + 1u) & 1u][MW_STREAM_IN_REGION + i] = mw_stream_tx1[odd][i];
     if (loops) mw_stream_complete1();
     loops = mw_stream_block();
+    sent_loops[0] = loops;
     CHECK(32u * loops <= MW_STREAM_IN_WORDS);
     for (unsigned i = 0; i < 32u * loops; ++i) bank[0][(k + 1u) & 1u][MW_STREAM_IN_REGION + i] = mw_stream_tx[odd][i];
     if (loops) mw_stream_complete();
@@ -262,7 +283,9 @@ static void dsp_stream(uint32_t k)
     for (unsigned s = 0; s < 16u; ++s) {
         unsigned c = core_of(s);
         uint32_t in = X[c][record_of(s) + 1u], out = X[c][record_of(s) + 2u];
-        if ((mw_programs_test_live[s] != STREAMED && mw_programs_test_live[s] != PLATE && mw_programs_test_live[s] != DEFERRED) ||
+        int sz = mw_programs_test_live[s] == SIZED;
+        ran[s][k & 63u] = runs[s];
+        if ((mw_programs_test_live[s] != STREAMED && mw_programs_test_live[s] != PLATE && mw_programs_test_live[s] != DEFERRED && !sz) ||
             !(in | out)) continue;
         /* named out first, in last; cleared in first. The out-block is written once it is named: take() runs from then
          * on, before the in-block is named, so a DSP that starts with both named has its first frame taken. */
@@ -273,7 +296,8 @@ static void dsp_stream(uint32_t k)
         if (!in) continue;
         CHECK(in >= MW_STREAM_IN_REGION && in + SIN <= MW_STREAM_IN_REGION + (c ? MW_STREAM_IN1_WORDS : MW_STREAM_IN_WORDS));
         if (chain_down || tolerant) continue;
-        for (unsigned i = 0; i < SIN; ++i) CHECK(bank[c][k & 1u][in + i] == in_word(s, k, i)); /* named only once filled */
+        /* named only once filled; a SIZED program's own words every frame it runs */
+        for (unsigned i = 0; i < (sz ? use_in(runs[s]) : SIN); ++i) CHECK(bank[c][k & 1u][in + i] == in_word(s, k, i));
         ++ins_checked[s];
     }
 }
@@ -301,7 +325,7 @@ int main(int argc, char **argv)
 {
     mode = argc > 1 ? atoi(argv[1]) : 0;
     row[0] = (uintptr_t)&effect, row[1] = (uintptr_t)&streamed, row[2] = (uintptr_t)&plate, row[3] = (uintptr_t)&deferred;
-    for (unsigned s = 0; s < 16u; ++s) want[s] = -1, last_taken[s] = -1;
+    for (unsigned s = 0; s < 16u; ++s) want[s] = -1, last_taken[s] = -1, seen[s] = -1;
     unsigned t5 = 12u, t6 = 13u, t7 = 14u, t1 = 8u, t2 = 9u; /* FX2 of T5, T6, T7 (core 0), T1, T2 (core 1) */
     uint32_t t5_in = 0;
     switch (mode) {
@@ -490,13 +514,41 @@ int main(int argc, char **argv)
         t5_in = mw_stream_jobs, run_streamed(1, 46);
         CHECK(mw_stream_jobs == t5_in); /* no deferred lane: no job */
         break;
+    case 15: /* a record with stream_use on T5 (core 0) alone: the sends and reads carry what it answers (in rounded to
+              * 64-byte minor loops, out to 16 halfwords), and a write or switch waits a tick when that grew; every frame
+              * the DSP reads its program's whole in-block and every take its whole out-block: 3, 25 and 21 written, 25
+              * named again from its area (no write), then 3. A slot whose record has none carries its whole lane (T6,
+              * STREAMED, beside it). */
+        row[4] = (uintptr_t)&sized;
+        extern volatile uint16_t mw_stream_read_count;
+        pick(t5, SIZED, 3), run_streamed(10, 46);
+        CHECK(runs[t5] == 3 && takes[t5] > 200 && ins_checked[t5] > 200 && sent_loops[0] == 1u && mw_stream_read_count == 15u);
+        {
+            const int32_t seq[4] = {25, 21, 25, 3};
+            const unsigned loops[4] = {2u, 1u, 2u, 1u}, reads[4] = {16u, 32u, 16u, 16u};
+            for (unsigned j = 0; j < 4u; ++j) {
+                t5_in = ins_checked[t5], want[t5] = seq[j], run_streamed(8, 46);
+                CHECK(runs[t5] == seq[j] && ins_checked[t5] > t5_in + 300u && sent_loops[0] == loops[j] &&
+                      mw_stream_read_count + 1u == reads[j]);
+            }
+        }
+        CHECK(writes == 4 && switches == 5 && !mw_stream_late && !mw_stream_behind);
+        over = 1, run_streamed(2, 46);                                 /* an answer past the lane: held to it */
+        CHECK(runs[t5] == 3 && sent_loops[0] == 2u && mw_stream_read_count + 1u == 32u);
+        over = 0, run_streamed(2, 46);
+        CHECK(sent_loops[0] == 1u && mw_stream_read_count == 15u);
+        pick(t6, STREAMED, 4), run_streamed(10, 46);
+        CHECK(runs[t6] == 4 && takes[t6] > 200 && sent_loops[0] == 3u); /* T6 sits past T5's 40 and carries its whole 40 */
+        pick(t6, 0, -1), pick(t5, 0, -1), run_streamed(6, 46);
+        CHECK(!X[0][record_of(t5) + 1u] && !X[0][record_of(t5) + 2u]);
+        break;
     default: return 2;
     }
     return 0;
 }
 '''
 
-MODES = 15
+MODES = 16
 
 
 def build(work):

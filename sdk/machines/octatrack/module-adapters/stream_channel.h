@@ -20,6 +20,7 @@ struct mw_stream_lane {
     const void *row;                        /* the ot_dsp_effects record whose fill and take serve it */
     uint32_t since, live_from;              /* the frame it opened; take() runs for frames from live_from on */
     uint16_t in_at, in_n, out_at, out_n;    /* its blocks in the regions, words */
+    uint32_t use;                           /* what its transfers carry now (mw_stream_use), in | out << 16, at most in_n, out_n */
     uint8_t slot, open, deferred, pad; /* deferred: its record's fill and take run in mw_stream_work */
 };
 /* UI task. A lane for slot (FX1 0-7, FX2 8-15; T1-T4 on core 1, T5-T8 on core 0) of in_n and out_n halfwords: its
@@ -29,6 +30,9 @@ int mw_stream_open(unsigned slot, const void *row, unsigned in_n, unsigned out_n
 int mw_stream_ready(int lane, uint32_t *in_offset, uint32_t *out_offset);
 void mw_stream_live(int lane, int on); /* the record names its blocks now (1), or is about to name them no more (0) */
 void mw_stream_close(int lane);  /* only once the record names them no more */
+/* UI task, for an open lane: from the next transfers on it carries u's halfwords (in | out << 16, the record's
+ * stream_use; extents() holds each to what it opened with, which it carries until then); 1 when that is more. */
+int mw_stream_use(int lane, uint32_t u);
 /* UI task: the lanes and the halfwords a frame each way all lanes of both cores may take (dsp_programs.c's admission); 0
  * lanes once the frame chain is given up. */
 unsigned mw_stream_room(unsigned *in, unsigned *out);

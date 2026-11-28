@@ -104,8 +104,11 @@ static void extents(void)
     for (unsigned k = 0; k < MW_STREAM_LANES; ++k) {
         unsigned c = core_of(lanes[k].slot);
         if (!lanes[k].open) continue;
-        if (lanes[k].in_at + lanes[k].in_n > in[c]) in[c] = lanes[k].in_at + lanes[k].in_n;
-        if (lanes[k].out_at + lanes[k].out_n > out[c]) out[c] = lanes[k].out_at + lanes[k].out_n;
+        unsigned i = lanes[k].use & 0xffffu, o = lanes[k].use >> 16;
+        if (i > lanes[k].in_n) i = lanes[k].in_n;
+        if (o > lanes[k].out_n) o = lanes[k].out_n;
+        if (i && lanes[k].in_at + i > in[c]) in[c] = lanes[k].in_at + i;
+        if (o && lanes[k].out_at + o > out[c]) out[c] = lanes[k].out_at + o;
     }
     for (unsigned c = 0; c < 2u; ++c) {
         in_loops[c] = (in[c] + 31u) / 32u;        /* A: 64-byte minor loops */
@@ -146,6 +149,7 @@ int mw_stream_open(unsigned slot, const void *row, unsigned in_n, unsigned out_n
     uint32_t sr = modwerk_machine_mask();
     lanes[k].row = row, lanes[k].slot = (uint8_t)slot, lanes[k].in_at = (uint16_t)in, lanes[k].in_n = (uint16_t)in_n;
     lanes[k].out_at = (uint16_t)out, lanes[k].out_n = (uint16_t)out_n, lanes[k].since = frame, lanes[k].open = 1;
+    lanes[k].use = in_n | out_n << 16;
     lanes[k].deferred = ((const struct modwerk_dsp_effect *)row)->abi == MODWERK_DSP_EFFECT_ABI_DEFERRED;
     if (lanes[k].deferred && !deferred++) job_done = job_due = frame; /* the first: its jobs start at the next chain */
     mw_stream_live((int)k, 0);
@@ -159,6 +163,17 @@ int mw_stream_open(unsigned slot, const void *row, unsigned in_n, unsigned out_n
 void mw_stream_live(int k, int on)
 {
     if (k >= 0 && k < (int)MW_STREAM_LANES) lanes[k].live_from = frame + (on ? 1u : 0x40000000u);
+}
+
+int mw_stream_use(int k, uint32_t u)
+{
+    uint32_t was = lanes[k].use;
+    if (u == was) return 0;
+    uint32_t sr = modwerk_machine_mask();
+    lanes[k].use = u;
+    extents();
+    modwerk_machine_unmask(sr);
+    return (u & 0xffffu) > (was & 0xffffu) || u >> 16 > was >> 16;
 }
 
 unsigned mw_stream_room(unsigned *in, unsigned *out)
