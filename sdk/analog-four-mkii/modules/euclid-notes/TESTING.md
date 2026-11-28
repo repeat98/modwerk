@@ -33,7 +33,7 @@ The same stock-free Scale Loom export built and passed the full native emulator 
 - **Core 0.5, SL18.** Elekloader and current Modwerk both linked the unmodified published core. Their decoded main firmware matched byte for byte (SHA-256 `c192fad95de52e1621cff18a9f357035be836fca078684dbe8b0ea8e78cea7d2`). The Elekloader image used for the emulator tests has SHA-256 `002d2a2e9d37b2e624cd6ec0a32e032968ae495e2cf1704b37224ac4fa502470`. The separately packed Modwerk image has SHA-256 `4aecbc81522e84b97ddda780974e22e6f52451116e2bc141bff705013eec3062`. Core 0.5 package SHA-256 `f2473c7fb8de3c16a9113a371cf6e3e50bf87f34792effd0d344d94dda615235`.
 - **Core 0.9, SL17.** Elekloader linked an emulator-tested image, SHA-256 `c6faf5646de34ba8dfb48b9a3a33ddccdcf8e713bf32e799999929b31ce7d451`. Current Modwerk rejected the released core package's `std` field, so 0.9 requires a separate linker update for Modwerk.
 
-SL18 is the candidate for an A4 package pin using current Modwerk. These are emulator and local linker results. The author's previous unit results apply to SL16. Neither new core combination has been tested on a physical unit.
+SL18 is the candidate for an A4 package pin using current Modwerk. The author, dylthom, subsequently reported that the SL18 candidate worked on their Analog Four MKII. This is an author-reported hardware result. The report did not enumerate the checks run on SL18. The earlier per-feature hardware observations apply to SL16, and SL17 was tested in the emulator.
 
 ## SL15 · 0.2.3-experimental
 
