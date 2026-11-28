@@ -401,7 +401,7 @@ int main(void) {{
         interrupting with stock's CSR, CDNE first; the park leaves the channel in stock's fields): four lanes on core 0
         naming one halfword a piece spill past the descriptors a chain has and still send every word in order up to the
         spill and the right count; a piece the eDMA cannot take ends its lane's list; the recovery's words owed; a lane
-        whose module goes sends nothing until the check gives its place to the zero."""
+        whose module goes runs once more on the chains built before, then the check gives its place to the zero."""
         compiler = shutil.which('cc') or shutil.which('gcc')
         if not compiler:
             self.skipTest('a host C compiler is required')
@@ -428,10 +428,10 @@ int mw_stream_test_contributed(const void *r) { (void)r; return gone < 0; }
 int main(void)
 {
     static uint16_t bank[0x400], back[0x400];
+    mw_stream_test_stock(); /* before the first open, which keeps stock's own fields */
     for (unsigned s = 12; s < 16; ++s) CHECK(mw_stream_open(s, &row, 88, 8) >= 0); /* T5-T8 FX2: core 0, 352 words */
-    mw_stream_test_stock();
     for (mode = 0; mode < 3; ++mode) {
-        for (unsigned k = 0; k < 4; ++k) { /* the first chain sees stock, the second builds, then each sends */
+        for (unsigned k = 0; k < 4; ++k) { /* the first check builds, then each chain sends */
             unsigned sent = mw_stream_block();
             if (sent) {
                 if (k == 3) CHECK(mw_stream_left(0) == sent - 1u); /* channel 0 holds descriptor 0: one halfword */
@@ -464,9 +464,9 @@ int main(void)
                 CHECK(outs[12][0] == (k << 12 | 1u << 10) && outs[13][0] != (k << 12 | 1u << 10 | 8u)); /* T6's odd piece: the sink's */
             }
         }
-        if (mode == 1) { /* the module goes: nothing is sent or read until a check names the zero and the sink */
+        if (mode == 1) { /* the module goes: the chains built before it went run once more, then the check empties them */
             gone = 1;
-            CHECK(!mw_stream_block() && !mw_stream_read());
+            if (mw_stream_block()) { CHECK(mw_stream_test_edma(0, bank) > 0); mw_stream_complete(); }
             mw_stream_account(), mw_stream_check();
             CHECK(!mw_stream_block() && !mw_stream_read()); /* every lane's module went: the chains are empty */
             mw_stream_account(), mw_stream_check();

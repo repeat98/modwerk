@@ -250,7 +250,6 @@ static void chain(void)
 {
     uint32_t k = mw_stream_frame();
     CHECK(k == k_now);
-    if (!k) mw_stream_test_stock();
     if (mw_stream_read() == 1u) { /* the eDMA runs the read chain: the out-blocks land where the fills named */
         CHECK(mw_stream_test_edma(1, &bank[0][(k - 1u) & 1u][MW_STREAM_OUT_REGION]) == mw_stream_read_count + 1);
         CHECK(mw_stream_read() == 2u && mw_stream_test_restored(1));
@@ -314,6 +313,7 @@ static void pick(unsigned s, unsigned id, int32_t p) { mw_programs_test_live[s] 
 int main(int argc, char **argv)
 {
     mode = argc > 1 ? atoi(argv[1]) : 0;
+    mw_stream_test_stock(); /* the eDMA channels as stock leaves them */
     row[0] = (uintptr_t)&effect, row[1] = (uintptr_t)&streamed, row[2] = (uintptr_t)&plate;
     for (unsigned s = 0; s < 16u; ++s) want[s] = -1, last_taken[s] = -1;
     unsigned t5 = 12u, t6 = 13u, t7 = 14u, t1 = 8u, t2 = 9u; /* FX2 of T5, T6, T7 (core 0), T1, T2 (core 1) */
