@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 3,
+  "id": "hh-alloy",
+  "name": "HH Alloy",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "chevyone",
+    "credits": [
+      "chevyone"
+    ]
+  },
+  "maintainers": [
+    "chevyone"
+  ],
+  "presentation": {
+    "label": "HH ALLOY",
+    "family": "Machine",
+    "summary": "HH ALLOY: a digital hi-hat played from a small 6-bit sample ROM of the author's own hit, at 32 kHz, through an envelope, a strike and a colour tilt, then the Rytm's own analog filter and AMP.",
+    "overview": "One open hat, chevyone's own sound, kept at 6 bits and read at 32 kHz on the Rytm's ColdFire, the depth and fixed hat clock of the early-80s drum machines' hat ROMs; the quantisation and the reading's images give it their grain. DEC closes it from the whole 500 ms ring to a closed hat, taken at each hit so closed and open hats alternate on one track with locks. STK pushes or softens the strike, COL tilts it darker or brighter, TUN reads it faster or slower. The voice then goes through the track's own analog filter, AMP and OVR. About 2.3 % of the audio block while it rings, measured on a MKII.",
+    "highlights": [
+      "A 6-bit, 32 kHz hat ROM of an original hit.",
+      "DEC from a closed hat to the whole ring, kept for each hit.",
+      "Strike, colour and tune.",
+      "About 2.3 % of the audio block while it rings."
+    ],
+    "usage": [
+      "Select the CH track, press FUNC + SRC, choose HH ALLOY and press YES.",
+      "Lock DEC on single steps to mix closed and open hats on one track.",
+      "Turn STK and COL to shape the hit."
+    ]
+  },
+  "access": {
+    "location": "The machine list of the CH or OH track: HH ALLOY, in the HH section. Its SYNTH page.",
+    "steps": [
+      "Select the CH or OH track and press FUNC + SRC.",
+      "Choose HH ALLOY and press YES.",
+      "On the SYNTH page: TUN, DEC, STK, COL and LEV."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Built for OS 1.74 only, on the Modwerk base's digital voices.",
+      "The CH/OH voice only.",
+      "E, F and G have no parameter; the page still draws their dials, unlabelled."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "machine:41",
+      "ui:SYNTH page of the HH ALLOY machine"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 18728,
+    "fastBytes": null,
+    "load": {
+      "display": "About 2.3 % of the audio block while it rings, 3.1 % at worst",
+      "method": "hardware",
+      "conditions": "The base's mw_voice_meter on one MKII, OS 1.74, build HA21 (the same voice as HA22) RAM-booted, the developer's pattern on the OH track, 10 s: 2.27 % mean over 9,429 blocks, dearest block since boot 3.06 % (28 November 2026)."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host: 21 checks of the voice (tools/rom_test.c) and the synth engine's kept for reference. rytm-emu: HA22 boots, plays and shows its page. Unit: the CPU on HA21 and the end of the hit by ear on HA22; the six cases for the new page not yet run."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by chevyone: the hit in src/ha_rom_table.h is chevyone's own sound, made from a synth patch with no factory sample or recording, released under the module's licence. No code, samples or tables from any instrument."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "HH ALLOY",
+      "alt": "A hi-hat's hit read from a coarse sample table.",
+      "credit": "chevyone",
+      "license": "GPL-3.0-or-later",
+      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+    }
+  ]
+}
