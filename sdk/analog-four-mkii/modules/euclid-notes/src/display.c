@@ -30,24 +30,50 @@ static void label(en_rect rect,void *ctx,int x,int y,const char *s,int white) {
    if(bits&(1u<<(14-row*3-col)))rect(ctx,x+col,y+row,1,1,white);
  }
 }
-void en_draw(const en_pattern *p,unsigned page,unsigned track,en_rect rect,void *ctx) {
- if(page>=2||track>=4||!rect)return;
+static void control_label(en_rect rect,void *ctx,int x,int y,const char *text) {
+ int w=(int)width(text);
+ int left=x+(23-w)/2;
+ if(left<0)left=0;
+ if(left+w>128)left=128-w;
+ label(rect,ctx,left,y,text,1);
+}
+void en_draw(const en_pattern *p, unsigned page, unsigned track, unsigned steps,
+             const char *feedback, en_rect rect, void *ctx) {
+ if(page>=EN_PAGES||track>=4||!rect)return;
  rect(ctx,0,0,128,64,0);rect(ctx,0,0,128,9,1);
  label(rect,ctx,3,2,en_page_title(page),0);
  char title[]="T1 1/2";title[1]=(char)('1'+track);title[3]=(char)('1'+page);
  label(rect,ctx,102-(int)width(title)+23,2,title,0);
+ en_settings rhythm = p->settings;
+ if (page == 0) {
+  en_fit_rhythm(&rhythm, steps);
+  char heading[] = "STEPS 00";
+  unsigned count = rhythm.steps;
+  heading[6] = (char)('0' + count / 10);
+  heading[7] = (char)('0' + count % 10);
+  if (count < 10) { heading[6] = heading[7]; heading[7] = 0; }
+  label(rect, ctx, 48, 2, heading, 0);
+ }
  for(unsigned k=0;k<10;++k) {
   int x=(int)(k%5)*25+2,y=k<5?13:31;char value[EN_TEXT];
-  const char *name=en_knob_label(page,k);en_knob_text(p,page,k,value);
-  label(rect,ctx,x+(23-(int)width(name))/2,y,name,1);
-  label(rect,ctx,x+(23-(int)width(value))/2,y+8,value,1);
+  if (page == 1 && k == 8) x -= 3; /* Give knob I a clear gap before GENERATE. */
+  const char *name=en_knob_label(p,page,k);
+  if (page == 0 && k == 2) en_rhythm_text(p->settings.pulses, rhythm.pulses, value);
+  else if (page == 0 && k == 3) en_rhythm_text(p->settings.rotation, rhythm.rotation, value);
+  else en_knob_text(p, page, k, value);
+  control_label(rect,ctx,x,y,name);
+  control_label(rect,ctx,x,y+8,value);
  }
  /* Leave rows 54..63 for the native main view's pattern/status footer. */
  rect(ctx,0,46,128,1,1);
- label(rect,ctx,2,48,p->settings.enabled?"ON":"OFF",1);
- /* Rhythm overview: 64 columns, active cycle centered, pulses bright; no
-  * fabricated playhead. The adapter can add one only from observed stock time. */
- for(unsigned i=0;i<p->settings.steps;++i)
-  rect(ctx,28+(int)i,48+(en_hit(&p->settings,i)?0:3),1,en_hit(&p->settings,i)?4:1,1);
- label(rect,ctx,100,48,page==0?"NOTE >":"< NOTE",1);
+ if (page == 0) {
+  for(unsigned i=0;i<rhythm.steps;++i) {
+   int hit = en_hit(&rhythm,i);
+   rect(ctx,2+(int)i,hit?48:51,1,hit?4:1,1);
+   if (i % 16 == 0) rect(ctx,2+(int)i,52,1,2,1);
+  }
+ } else if (page == 1 && feedback) {
+  label(rect,ctx,2,48,feedback,1);
+ }
+ label(rect,ctx,100,48,"NOTE >",1);
 }

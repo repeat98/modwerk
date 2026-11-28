@@ -41,11 +41,14 @@ unsigned en_length_index(unsigned value) {
 unsigned en_length_code(unsigned value) {
     return en_length_index(value);
 }
-void en_normalize(en_settings *s) {
-    s->enabled = !!s->enabled;
-    s->steps = (uint8_t)bound(s->steps, 2, 64);
+void en_fit_rhythm(en_settings *s, unsigned steps) {
+    s->steps = (uint8_t)bound(steps, 2, EN_STEPS);
     s->pulses = (uint8_t)bound(s->pulses, 0, s->steps);
     s->rotation = (uint8_t)(s->rotation % s->steps);
+}
+void en_normalize(en_settings *s) {
+    s->enabled = !!s->enabled;
+    en_fit_rhythm(s, s->steps);
     s->length = (uint8_t)en_length_value(en_length_index(s->length)); /* sixteenths of a step */
     s->root = (uint8_t)bound(s->root, 0, 11);
     s->scale = (uint8_t)bound(s->scale, 0, EN_SCALES - 1);
@@ -98,11 +101,11 @@ static uint8_t vel_pick(en_pattern *p, uint8_t old) {
     if (exclude && k >= old) ++k;
     return (uint8_t)k;
 }
-static void roll(en_pattern *p, int pitch, unsigned amount) {
+static void roll(en_pattern *p, const en_settings *rhythm, int pitch, unsigned amount) {
     uint8_t indices[64], notes[128]; unsigned count = 0, n = 0;
     if (!amount) return;
-    for (unsigned i = 0; i < p->settings.steps; ++i)
-        if (en_hit(&p->settings, i)) indices[count++] = (uint8_t)i;
+    for (unsigned i = 0; i < rhythm->steps; ++i)
+        if (en_hit(rhythm, i)) indices[count++] = (uint8_t)i;
     /* Nearest whole hit; minimum one for a nonzero amount and nonempty rhythm. */
     unsigned changes = (count * amount + 50) / 100;
     if (count && !changes) changes = 1;
@@ -115,9 +118,12 @@ static void roll(en_pattern *p, int pitch, unsigned amount) {
         else p->velocities[index] = vel_pick(p, p->velocities[index]);
     }
 }
+void en_reroll_for(en_pattern *p, const en_settings *rhythm, int pitch, int velocity) {
+    if (pitch && !p->pitch_fixed) roll(p, rhythm, 1, p->settings.pitch_amount);
+    if (velocity && p->settings.velocity_random) roll(p, rhythm, 0, p->settings.velocity_amount);
+}
 void en_reroll(en_pattern *p, int pitch, int velocity) {
-    if (pitch) roll(p, 1, p->settings.pitch_amount);
-    if (velocity && p->settings.velocity_random) roll(p, 0, p->settings.velocity_amount);
+    en_reroll_for(p, &p->settings, pitch, velocity);
 }
 void en_configure(en_pattern *p, en_settings s) {
     en_normalize(&s); p->settings = s;
@@ -130,11 +136,92 @@ void en_configure(en_pattern *p, en_settings s) {
     }
 }
 void en_init(en_pattern *p, uint32_t seed) {
+    p->pitch_fixed = 0;
+    p->fixed_note = 60;
+    p->accent_every = 0;
+    p->pitch_hold = 1;
+    p->accent_strength = 24;
+    p->pitch_jump = 0;
     p->pitch_rng = seed ? seed : 0x41a4c001u;
     p->velocity_rng = p->pitch_rng ^ 0x9e3779b9u;
     if (!p->velocity_rng) p->velocity_rng = 0x1234567u;
     for (unsigned i = 0; i < 64; ++i) p->notes[i] = p->velocities[i] = 255;
     en_configure(p, en_defaults());
+}
+void en_copy_settings(en_pattern *destination, const en_pattern *source) {
+    en_settings settings = source->settings;
+    settings.steps = destination->settings.steps;
+    settings.enabled = destination->settings.enabled;
+    en_configure(destination, settings);
+    destination->pitch_fixed = source->pitch_fixed;
+    destination->fixed_note = source->fixed_note;
+    destination->accent_every = source->accent_every;
+    destination->pitch_hold = source->pitch_hold;
+    destination->accent_strength = source->accent_strength;
+    destination->pitch_jump = source->pitch_jump;
+}
+void en_reset_settings(en_pattern *p) {
+    en_settings settings = en_defaults();
+    settings.steps = p->settings.steps;
+    settings.enabled = p->settings.enabled;
+    en_configure(p, settings);
+    p->pitch_fixed = 0;
+    p->fixed_note = 60;
+    p->accent_every = 0;
+    p->pitch_hold = 1;
+    p->accent_strength = 24;
+    p->pitch_jump = 0;
+}
+unsigned en_step_pitch(const en_pattern *p, unsigned step) {
+    return p->pitch_fixed ? p->fixed_note : p->notes[step];
+}
+static unsigned pick_neighbor(en_pattern *p, unsigned previous, unsigned low, unsigned high) {
+    uint8_t candidates[2 * EN_MAX_PITCH_JUMP];
+    unsigned count = 0;
+    for (unsigned note = low; note <= high; ++note) {
+        if (note != previous && en_note_allowed(&p->settings, note))
+            candidates[count++] = (uint8_t)note;
+    }
+    return count ? candidates[pick(&p->pitch_rng, count)] : previous;
+}
+void en_loop_pitches(en_pattern *p, unsigned first, unsigned count, uint8_t pitches[EN_STEPS]) {
+    struct { uint8_t low, high; } reachable[EN_STEPS];
+    unsigned limit = bound(p->pitch_jump, 0, EN_MAX_PITCH_JUMP);
+    reachable[0].low = reachable[0].high = (uint8_t)first;
+    /* Inside each interval every scale note can return to first in at most
+     * that many jumps. Expand from the lowest and highest reachable notes. */
+    for (unsigned i = 1; i < count; ++i) {
+        unsigned low = reachable[i - 1].low, high = reachable[i - 1].high;
+        unsigned next_low = low > limit ? low - limit : 0;
+        unsigned next_high = bound(high + limit, 0, 127);
+        while (!en_note_allowed(&p->settings, next_low)) ++next_low;
+        while (!en_note_allowed(&p->settings, next_high)) --next_high;
+        reachable[i].low = (uint8_t)next_low;
+        reachable[i].high = (uint8_t)next_high;
+    }
+    pitches[0] = (uint8_t)first;
+    for (unsigned i = 1; i < count; ++i) {
+        unsigned previous = pitches[i - 1];
+        unsigned low = reachable[count - i].low, high = reachable[count - i].high;
+        if (previous > low + limit) low = previous - limit;
+        if (high > previous + limit) high = previous + limit;
+        pitches[i] = (uint8_t)pick_neighbor(p, previous, low, high);
+    }
+}
+void en_reroll_melody(en_pattern *p, uint8_t pitches[EN_STEPS], unsigned count) {
+    unsigned hold = p->pitch_hold;
+    if (!count || count > EN_STEPS || !hold || hold > EN_MAX_PITCH_HOLD || p->pitch_fixed) return;
+    unsigned groups = (count + hold - 1) / hold;
+    uint8_t candidates[128], melody[EN_STEPS];
+    unsigned choices = pool(&p->settings, candidates);
+    if (p->pitch_jump) {
+        unsigned first = note_pick(p, candidates, choices, pitches[0]);
+        en_loop_pitches(p, first, groups, melody);
+    } else {
+        for (unsigned i = 0; i < groups; ++i)
+            melody[i] = note_pick(p, candidates, choices, pitches[i * hold]);
+    }
+    for (unsigned i = 0; i < count; ++i) pitches[i] = melody[i / hold];
 }
 void en_reset_cursor(en_cursor *c) { c->loop = 0; c->step = 0; c->valid = 0; }
 int en_observe(en_pattern *p, en_cursor *c, en_position pos, en_note *out) {
@@ -145,7 +232,7 @@ int en_observe(en_pattern *p, en_cursor *c, en_position pos, en_note *out) {
     if (c->valid && c->loop == pos.loop && c->step == pos.step) return 0;
     c->loop = pos.loop; c->step = pos.step; c->valid = 1;
     if (!en_hit(&p->settings, pos.step)) return 0;
-    *out = (en_note){1, p->notes[pos.step], p->settings.velocity_random ?
+    *out = (en_note){1, en_step_pitch(p, pos.step), p->settings.velocity_random ?
         p->velocities[pos.step] : p->settings.velocity, p->settings.length};
     return 1;
 }
@@ -172,18 +259,27 @@ static en_settings settings_read(const uint8_t *b) {
     return s;
 }
 void en_save(const en_pattern *p, uint8_t out[EN_SNAPSHOT_BYTES]) {
-    out[0]='E'; out[1]='N'; out[2]=1; out[3]=0;
+    out[0]='E'; out[1]='N'; out[2]=3; out[3]=p->pitch_hold;
     settings_write(&p->settings, out+4);
-    out[21]=out[22]=out[23]=0;
+    out[21]=p->pitch_fixed; out[22]=p->fixed_note; out[23]=p->accent_every;
     put32(out+24,p->pitch_rng); put32(out+28,p->velocity_rng);
     for (unsigned i=0;i<64;++i) {out[32+i]=p->notes[i];out[96+i]=p->velocities[i];}
     put32(out+160,checksum(out,160));
 }
 int en_load(en_pattern *p, const uint8_t *b, unsigned size) {
-    if (size != EN_SNAPSHOT_BYTES || b[0]!='E' || b[1]!='N' || b[2]!=1 || b[3] ||
-        b[21] || b[22] || b[23] || get32(b+160)!=checksum(b,160)) return 0;
-    if (b[11]>100 || b[14]>100 || b[7]>10 || b[8]>10) return 0;
+    if (size != EN_SNAPSHOT_BYTES || b[0]!='E' || b[1]!='N' || b[2]<1 || b[2]>3 ||
+        get32(b+160)!=checksum(b,160)) return 0;
+    if (b[2] < 3 ? (b[3] || b[23]) : (!b[3] || b[3]>EN_MAX_PITCH_HOLD || b[23]==1 || b[23]>4)) return 0;
+    if (b[2] == 1 ? (b[21] || b[22]) : (b[21] > 1 || b[22] > 127)) return 0;
+    if (b[15]>100 || b[18]>100 || b[11]>10 || b[12]>10) return 0;
     en_pattern t; t.settings=settings_read(b+4);
+    t.pitch_fixed = b[21];
+    t.fixed_note = b[2] == 1 ? 60 : b[22];
+    t.accent_every = b[23];
+    t.pitch_hold = b[2] < 3 ? 1 : b[3];
+    /* The portable snapshot predates accent strength and pitch jumps. Project preferences store these separately. */
+    t.accent_strength = 24;
+    t.pitch_jump = 0;
     en_settings normalized=t.settings; en_normalize(&normalized);
     uint8_t checked[17]; settings_write(&normalized,checked);
     for (unsigned i=0;i<17;++i) if (checked[i]!=b[i+4]) return 0;

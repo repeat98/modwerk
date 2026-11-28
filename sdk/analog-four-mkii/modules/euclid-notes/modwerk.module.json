@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
   "id": "euclid-notes",
-  "name": "Euclid Notes",
-  "version": "0.1.0-experimental",
+  "name": "Scale Loom",
+  "version": "0.2.4-experimental",
   "machine": "analog-four-mkii",
   "category": "midi-usb",
   "exclusive": false,
@@ -16,28 +16,28 @@
     "dylthom"
   ],
   "presentation": {
-    "label": "EUCLID NOTES",
+    "label": "SCALE LOOM",
     "family": "Euclidean note generator",
     "summary": "Manual scale-constrained Euclidean pattern generation on an empty, stopped synth track.",
-    "overview": "Minimal manual generator with native emulator verification. Hardware qualification and published browser packaging remain pending.",
+    "overview": "Manual generator with adjustable accents, pitch intervals and gate length, with per-track settings saved in the project.",
     "highlights": [
       "Euclidean hits on the existing stock track length.",
       "Scale and independent octave bounds.",
-      "One Generate action with optional randomized velocity."
+      "One Generate action with optional randomized velocity and a result on VARY."
     ],
     "usage": [
-      "Stop playback and select an empty synth track. Set its stock length.",
-      "Cycle NOTE to EUCLID. Choose HITS, ROT, ROOT, SCALE and octave bounds.",
-      "Cycle NOTE to GENERATE. Choose fixed or bounded random velocity.",
-      "Turn knob J clockwise once, then play. Clear the track before generating again.",
-      "Save the generated pattern/project through stock controls; generator settings are session-only."
+      "Stop playback, exit recording and select an empty synth track. Set its stock length.",
+      "Cycle NOTE to LOOM. Choose HITS, ROT, ROOT, SCALE and octave bounds.",
+      "Cycle NOTE to VARY. Set PITCH, LEN and velocity.",
+      "Turn knob J clockwise to generate. Stop after auditioning, then turn J clockwise to reroll pitches or counterclockwise to undo.",
+      "Save the project through the stock controls to recall the notes and generator settings."
     ]
   },
   "access": {
-    "location": "Synth track NOTE page cycle; EUCLID and GENERATE after both stock pages.",
+    "location": "Synth track NOTE page cycle. LOOM and VARY follow the two stock pages.",
     "steps": [
       "Select synth track T1\u2013T4 while stopped.",
-      "Cycle NOTE past the two stock pages to EUCLID, then GENERATE."
+      "Cycle NOTE past the two stock pages to LOOM and VARY."
     ],
     "screenshots": [
       "media/final-euclid.png",
@@ -47,21 +47,38 @@
   },
   "controls": [
     {
+      "name": "ACC",
+      "default": 0,
+      "doc": "Knob A on LOOM. Accent every second, third or fourth hit in step order.",
+      "labels": [
+        "OFF",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "name": "HOLD",
+      "default": 1,
+      "doc": "Knob E on LOOM. Number of consecutive hits sharing one pitch in SCALE mode, from 1 to 8.",
+      "labels": null
+    },
+    {
       "name": "STEPS",
       "default": 16,
-      "doc": "Read-only: uses the existing stock track length.",
+      "doc": "Read-only stock track length shown in the LOOM header.",
       "labels": null
     },
     {
       "name": "HITS",
       "default": 4,
-      "doc": "0\u2013STEPS Euclidean pulses.",
+      "doc": "Preferred count, 0\u201364. The preview and Generate use no more than the current track length.",
       "labels": null
     },
     {
       "name": "ROT",
       "default": 0,
-      "doc": "Rotate 0\u2013STEPS minus one.",
+      "doc": "Preferred rotation, 0\u201363. The preview and Generate wrap it to the current track length.",
       "labels": null
     },
     {
@@ -113,9 +130,65 @@
       "labels": null
     },
     {
+      "name": "LEN",
+      "default": 8,
+      "doc": "Knob H on VARY. Gate length in sixteenths of a track step. Choose native durations from 1/8 to 8 steps.",
+      "labels": null
+    },
+    {
+      "name": "PITCH",
+      "default": 0,
+      "doc": "Knob E on VARY. Select scale-randomized or fixed pitch.",
+      "labels": [
+        "SCALE",
+        "FIXED"
+      ]
+    },
+    {
+      "name": "NOTE",
+      "default": 60,
+      "doc": "Knob I on VARY. Fixed MIDI note from 0 through 127, available in FIXED mode.",
+      "labels": null
+    },
+    {
+      "name": "FROM",
+      "default": 1,
+      "doc": "Knob A on VARY. Select the synth track to copy settings from.",
+      "labels": [
+        "T1",
+        "T2",
+        "T3",
+        "T4"
+      ]
+    },
+    {
+      "name": "COPY",
+      "default": null,
+      "doc": "Turn knob B clockwise to copy FROM settings to the current track. Existing trigs are preserved.",
+      "labels": null
+    },
+    {
+      "name": "RESET",
+      "default": null,
+      "doc": "Turn knob D clockwise on VARY to reset the current track\u2019s generator settings. Its length and trigs are preserved.",
+      "labels": null
+    },
+    {
       "name": "GENERATE",
       "default": null,
-      "doc": "Turn clockwise once while stopped on an empty synth track.",
+      "doc": "Turn knob J clockwise to generate on an empty synth track. In SCALE mode, another clockwise turn rerolls the untouched generation\u2019s pitches. Turn J counterclockwise to undo when available.",
+      "labels": null
+    },
+    {
+      "name": "STR",
+      "default": 24,
+      "doc": "Knob B on LOOM. Amount added to accented hits, capped at the active velocity ceiling. Single detents move one point. Fast turns cover more of the range.",
+      "labels": null
+    },
+    {
+      "name": "JUMP",
+      "default": 0,
+      "doc": "Knob I on VARY in SCALE mode. Maximum pitch jump in semitones, from 1 to 24, or OFF. Draws from reachable scale pitches and avoids consecutive repeats between groups when possible. The limit covers the last-to-first jump.",
       "labels": null
     }
   ],
@@ -128,7 +201,7 @@
     "limitations": [
       "Integrated emulator generation, stock clear, pattern/project reload and cold recovery tested; hardware qualification pending.",
       "Requires stopped transport and an empty synth track.",
-      "Generator settings are session-only; save generated notes through stock pattern saving."
+      "Use stock project saving to retain generator settings and notes."
     ]
   },
   "platform": {
@@ -136,56 +209,42 @@
     "core": "0.2",
     "build": "build.json",
     "events": [
-      "ev_tick"
+      "ev_tick",
+      "ev_project"
     ],
     "claims": []
   },
   "resources": {
-    "memoryBytes": 9083,
+    "memoryBytes": 15285,
     "fastBytes": 0,
     "load": {
       "display": "No audio-render work; UI task only",
       "method": "static",
-      "conditions": "Static source-path assessment: ev_tick runs at about 20 Hz and reads the selected stock track length; drawing and encoder handling occur in the UI path, and a manual Generate action writes at most 64 trigs. No DSP or audio-render callback is used. CPU cycles and whole-device utilization were not measured."
+      "conditions": "Static source-path assessment: ev_tick runs at about 20 Hz, reads the selected stock track length and checks the saved track record and lock counts while Undo is available. Generation, Reroll and Undo write at most 64 trigs in the UI task. CPU cycles and whole-device utilization were not measured."
     }
   },
   "evidence": {
-    "tier": "author-hardware",
-    "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": "c835449e8153776998eefc3822db17370c09952c7bb89bae51d8898da6a96633",
+    "tier": "emulator",
+    "moduleVersion": "0.2.4-experimental",
+    "sourceSha256": "7b85bffe8357e554d590b7d1ec0a183cb471f07730596a84a6560419ed9d897b",
     "reports": [
-      "TESTING.md",
-      "HARDWARE-TEST.md",
-      "evidence/minimal-final-package.json"
+      "TESTING.md"
     ],
-    "hardware": {
-      "model": "Analog Four MKII",
-      "release": "1.56",
-      "testedOn": "2026-11-05",
-      "tester": "dylthom",
-      "durationMinutes": null,
-      "summary": "The developer reported that EU01 generated four notes at the requested 16-step positions and a wider 20/64 pattern with varying velocities. They also reported the occupied-track and running-transport guards, stock pattern/project recovery after restart, two-track isolation, stock note editing, FX/CV exclusion, and normal OSC1/GLOBAL access.",
-      "limitations": [
-        "Results are developer-reported; no direct device capture was collected.",
-        "Exact pitch, scale, octave endpoint and velocity values were not read back for every generated note.",
-        "Test duration and exhaustive track combinations were not recorded.",
-        "Stock removal/recovery and measured CPU cycles were not tested."
-      ]
-    },
+    "hardware": null,
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host and integrated emulator checks passed. The developer reported functional generation, safety, persistence and stock UI checks on EU01; static review found no audio-render work, while CPU cycles remain unmeasured.",
+    "summary": "SL16 host and emulator tests cover pitch-only reroll, loop JUMP and holding pitches across hits, plus the native edit and transport guards.",
     "documentation": {
       "tutorial": {
         "title": "Generate a test pattern",
         "steps": [
-          "Stop playback and select an empty synth track. Set its stock length.",
-          "Cycle NOTE to EUCLID. Choose HITS, ROT, ROOT, SCALE and octave bounds.",
-          "Cycle NOTE to GENERATE. Choose fixed or bounded random velocity.",
-          "Turn knob J clockwise once, then play. Clear the track before generating again.",
-          "Save the generated pattern/project through stock controls; generator settings are session-only."
+          "Stop playback, exit recording and select an empty synth track. Set its stock length.",
+          "Cycle NOTE to LOOM. Choose HITS, ROT, ROOT, SCALE and octave bounds.",
+          "Cycle NOTE to VARY. Set PITCH, LEN and velocity.",
+          "Turn knob J clockwise to generate. Stop after auditioning, then turn J clockwise to reroll pitches or counterclockwise to undo.",
+          "Save the project through the stock controls to recall the notes and generator settings."
         ]
       },
       "screenshots": [
@@ -205,7 +264,7 @@
     {
       "path": "media/thumbnail.svg",
       "kind": "thumbnail",
-      "caption": "Euclid Notes thumbnail",
+      "caption": "Scale Loom thumbnail",
       "alt": "Twenty Euclidean hits across 64 steps with independent pitch and velocity variation",
       "credit": "dylthom",
       "license": "GPL-3.0-or-later",
@@ -214,49 +273,49 @@
     {
       "path": "media/final-euclid.png",
       "kind": "screenshot",
-      "caption": "Rhythm, scale and octave controls.",
-      "alt": "Analog Four MKII Euclid Notes euclid screen",
+      "caption": "LOOM shows the track length in its header, with ACC and STR side by side.",
+      "alt": "Analog Four MKII Scale Loom LOOM page",
       "credit": "dylthom emulator documentation capture; Elektron interface",
       "license": "LicenseRef-Elektron-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.56",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "d01c04da4d07f998c4235f8e2b95308dd183d29d1e430888eb03494b97112e7e",
-        "setup": "analog-emu dtboot revision 4177ad4; pinned core-a4 0.2 plus production Euclid Notes sources; stock profile with linked main image installed before instruction zero. Original 128x64 firmware-rendered output, unmodified."
+        "moduleVersion": "0.2.4-experimental",
+        "imageSha256": "6a9173aaee865610b34e1b6168d8138684433b1cd08d760a04563176dfa8be7f",
+        "setup": "Exact SL16 linked image in analog-emu dtboot revision 4177ad4. Firmware-rendered capture at 3\u00d7 native resolution."
       }
     },
     {
       "path": "media/final-generated.png",
       "kind": "screenshot",
-      "caption": "Generation confirmed on an empty stopped track.",
-      "alt": "Analog Four MKII Euclid Notes generated screen",
+      "caption": "VARY shows REROLLED with the pitch reroll and Undo prompts.",
+      "alt": "Analog Four MKII Scale Loom confirmation on VARY",
       "credit": "dylthom emulator documentation capture; Elektron interface",
       "license": "LicenseRef-Elektron-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.56",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "d01c04da4d07f998c4235f8e2b95308dd183d29d1e430888eb03494b97112e7e",
-        "setup": "analog-emu dtboot revision 4177ad4; pinned core-a4 0.2 plus production Euclid Notes sources; stock profile with linked main image installed before instruction zero. Original 128x64 firmware-rendered output, unmodified."
+        "moduleVersion": "0.2.4-experimental",
+        "imageSha256": "6a9173aaee865610b34e1b6168d8138684433b1cd08d760a04563176dfa8be7f",
+        "setup": "Exact SL16 linked image in analog-emu dtboot revision 4177ad4. Firmware-rendered capture at 3\u00d7 native resolution."
       }
     },
     {
       "path": "media/final-running-blocked.png",
       "kind": "screenshot",
-      "caption": "Generation refused while transport runs.",
-      "alt": "Analog Four MKII Euclid Notes running-blocked screen",
+      "caption": "VARY shows STOP FIRST when playback is running.",
+      "alt": "Analog Four MKII Scale Loom playback guard on VARY",
       "credit": "dylthom emulator documentation capture; Elektron interface",
       "license": "LicenseRef-Elektron-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.56",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "d01c04da4d07f998c4235f8e2b95308dd183d29d1e430888eb03494b97112e7e",
-        "setup": "analog-emu dtboot revision 4177ad4; pinned core-a4 0.2 plus production Euclid Notes sources; stock profile with linked main image installed before instruction zero. Original 128x64 firmware-rendered output, unmodified."
+        "moduleVersion": "0.2.4-experimental",
+        "imageSha256": "6a9173aaee865610b34e1b6168d8138684433b1cd08d760a04563176dfa8be7f",
+        "setup": "Exact SL16 linked image in analog-emu dtboot revision 4177ad4. Firmware-rendered capture at 3\u00d7 native resolution."
       }
     }
   ]

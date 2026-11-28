@@ -14,6 +14,18 @@
 #define SET_TRIG ((void (*)(void *, int, int, int))0x400b71aau)
 #define SET_NOTE ((void (*)(void *, int, int))0x400b540eu)
 #define SET_VELOCITY ((void (*)(void *, int, int))0x400b549eu)
+#define NOTE_TRIG 1u
+#define LOCK_TRIG 2u
+#define LOCK_BANK_BYTES 0x3970
+#define LOCK_STEP_BYTES 0xe4
+#define LOCK_STEP_COUNT 0xe0
+#define NOTE_ARRAY 0x80
+
+void *en_a4_current_pattern(void)
+{
+    void *app = *APP_POINTER;
+    return app ? CURRENT_PATTERN(app) : 0;
+}
 
 int en_a4_selected(en_a4_selection *out)
 {
@@ -28,6 +40,124 @@ int en_a4_selected(en_a4_selection *out)
     out->pattern = pattern;
     out->track = obj;
     out->index = (unsigned)track;
+    return 1;
+}
+
+int en_a4_playing(void)
+{
+    return *(volatile const uint32_t *)0x80006a88u != 0;
+}
+
+int en_a4_recording(void)
+{
+    return *(volatile const uint32_t *)0x4188a49cu != 0;
+}
+
+int en_a4_track_length(const en_a4_selection *selection)
+{
+    return TRACK_LENGTH(selection->track);
+}
+
+static const uint8_t *raw_track(const en_a4_selection *selection)
+{
+    return *(const uint8_t **)((uint8_t *)selection->track + 0x10);
+}
+
+/* The per-track lock banks follow the six live track records. The stock
+ * pattern serializer treats a step with a positive lock count as occupied. */
+static int track_has_parameter_locks(const en_a4_selection *selection)
+{
+    const uint8_t *pattern = *(const uint8_t **)((uint8_t *)selection->pattern + 0x10);
+    if (!pattern) return 1;
+    const uint8_t *count = pattern + 6 * EN_A4_TRACK_BYTES +
+        selection->index * LOCK_BANK_BYTES + LOCK_STEP_COUNT;
+    for (unsigned step = 0; step < 64; ++step, count += LOCK_STEP_BYTES) {
+        if (!(count[0] & 0x80u) && (count[0] | count[1] | count[2] | count[3])) return 1;
+    }
+    return 0;
+}
+
+enum en_a4_content en_a4_track_content(const en_a4_selection *selection)
+{
+    const uint8_t *raw = raw_track(selection);
+    if (!raw) return EN_A4_UNKNOWN;
+    unsigned flags = 0;
+    for (unsigned step = 0; step < 64; ++step) flags |= raw[step * 2 + 1];
+    if (flags & NOTE_TRIG) return EN_A4_NOTES;
+    if ((flags & LOCK_TRIG) || track_has_parameter_locks(selection)) return EN_A4_LOCKS;
+    return EN_A4_EMPTY;
+}
+
+void en_a4_capture_undo(en_a4_undo *undo, const en_a4_selection *selection, unsigned steps)
+{
+    undo->steps = 0;
+    const uint8_t *raw = raw_track(selection);
+    if (!raw || track_has_parameter_locks(selection)) return;
+    for (unsigned i = 0; i < EN_A4_TRACK_BYTES; ++i) undo->track[i] = raw[i];
+    undo->target = *selection;
+    undo->steps = steps;
+}
+
+int en_a4_undo_intact(const en_a4_undo *undo)
+{
+    if (!undo->steps || en_a4_current_pattern() != undo->target.pattern ||
+        TRACK_LENGTH(undo->target.track) != (int)undo->steps) return 0;
+    const uint8_t *raw = raw_track(&undo->target);
+    if (!raw) return 0;
+    for (unsigned i = 0; i < EN_A4_TRACK_BYTES; ++i)
+        if (raw[i] != undo->track[i]) return 0;
+    return !track_has_parameter_locks(&undo->target);
+}
+
+static int undo_target_selected(const en_a4_undo *undo, en_a4_selection *selected)
+{
+    return !en_a4_playing() && !en_a4_recording() && en_a4_selected(selected) &&
+        selected->pattern == undo->target.pattern && selected->track == undo->target.track &&
+        selected->index == undo->target.index && en_a4_undo_intact(undo);
+}
+
+int en_a4_remove_generated(const en_a4_undo *undo)
+{
+    en_a4_selection selected;
+    if (!undo_target_selected(undo, &selected)) return 0;
+    for (unsigned step = 0; step < undo->steps; ++step) {
+        if ((undo->track[step * 2 + 1] & NOTE_TRIG) && !en_a4_set_trig(&selected, step, 0)) return 0;
+    }
+    return 1;
+}
+
+unsigned en_a4_undo_pitches(const en_a4_undo *undo, uint8_t pitches[64])
+{
+    unsigned count = 0;
+    for (unsigned step = 0; step < undo->steps; ++step) {
+        if (undo->track[step * 2 + 1] & NOTE_TRIG)
+            pitches[count++] = undo->track[NOTE_ARRAY + step];
+    }
+    return count;
+}
+
+int en_a4_replace_generated_pitches(en_a4_undo *undo, const uint8_t pitches[64], unsigned count)
+{
+    en_a4_selection selected;
+    if (!count || !undo_target_selected(undo, &selected)) return 0;
+    unsigned index = 0;
+    for (unsigned step = 0; step < undo->steps; ++step) {
+        if (undo->track[step * 2 + 1] & NOTE_TRIG) {
+            if (index >= count || pitches[index] > 127) return 0;
+            ++index;
+        }
+    }
+    if (index != count) return 0;
+    index = 0;
+    for (unsigned step = 0; step < undo->steps; ++step) {
+        if (!(undo->track[step * 2 + 1] & NOTE_TRIG)) continue;
+        unsigned note = pitches[index++];
+        if (note != undo->track[NOTE_ARRAY + step] && !en_a4_set_note(&selected, step, note)) {
+            undo->steps = 0;
+            return 0;
+        }
+    }
+    en_a4_capture_undo(undo, &selected, undo->steps);
     return 1;
 }
 

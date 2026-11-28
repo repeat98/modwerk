@@ -1,5 +1,110 @@
 [
   {
+    "version": "0.2.4-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "Turn J clockwise again in SCALE mode to reroll pitches and keep the existing rhythm, accents, velocities and gates."
+    ]
+  },
+  {
+    "version": "0.2.3-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "Turn J counterclockwise on VARY to undo the last untouched generation.",
+      "JUMP now limits the interval from the last note back to the first.",
+      "VARY distinguishes note trigs from lock trigs and parameter locks."
+    ]
+  },
+  {
+    "version": "0.2.2-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "JUMP picks from nearby scale notes and avoids repeats when another pitch is within reach.",
+      "HITS and ROT remember their preferred values when the track length changes.",
+      "STR moves one point per fine detent and covers more ground on fast turns."
+    ]
+  },
+  {
+    "version": "0.2.1-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "Scale Loom now uses two pages. STR is on LOOM, and knob I on VARY selects JUMP or NOTE according to the pitch mode."
+    ]
+  },
+  {
+    "version": "0.2.0-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "Use SHAPE to set accent strength and limit pitch jumps.",
+      "Scale Loom remembers each synth track\u2019s settings when you save the project."
+    ]
+  },
+  {
+    "version": "0.1.9-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "ACC adds patterned velocity accents, HOLD repeats pitches across hits, and the LOOM strip marks each 16-step section."
+    ]
+  },
+  {
+    "version": "0.1.8-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "Turn RESET on VARY clockwise to restore the selected track\u2019s generator defaults without changing its trigs."
+    ]
+  },
+  {
+    "version": "0.1.7-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "On VARY, select FROM and turn COPY clockwise to copy settings to the current synth track while preserving its trigs."
+    ]
+  },
+  {
+    "version": "0.1.6-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "Choose FIXED under PITCH on VARY to generate the rhythm at one MIDI note."
+    ]
+  },
+  {
+    "version": "0.1.5-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "HITS and ROT move one step on a single detent and sweep faster on larger turns."
+    ]
+  },
+  {
+    "version": "0.1.4-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "Use LEN on knob H of VARY to set the gate length for the notes you generate next."
+    ]
+  },
+  {
+    "version": "0.1.3-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "VARY shows when the selected track is ready, including after a stock Clear Track."
+    ]
+  },
+  {
+    "version": "0.1.2-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "See generation results on VARY, scoped to the synth track you used.",
+      "Generate checks playback, recording, existing trigs and zero hits before drawing new notes."
+    ]
+  },
+  {
+    "version": "0.1.1-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "Euclid Notes is now Scale Loom. Look for LOOM in the synth track NOTE page cycle.",
+      "Keep the full GENERATE label inside the display."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-11-04",
     "changes": [

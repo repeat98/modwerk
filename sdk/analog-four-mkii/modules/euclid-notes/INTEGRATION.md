@@ -1,6 +1,6 @@
 # A4 OS 1.56 integration record
 
-Current status: **minimal manual generator compiled, emulator-tested and undergoing user-reported hardware qualification**. The installed test is EU01, module 0.1.0-experimental. main.c now binds native pages and generates through stock UI-task setters. Automatic looping and compact preference persistence were removed from the delivered scope. Historical research below describes the earlier draft; TESTING.md records the current exact-build results.
+Scale Loom 0.1.2-experimental was built as SL03 and the SL04 RAM trial. The developer's hardware reports apply to EU01, the earlier Euclid Notes build. The module binds native pages and generates through stock UI-task setters. Creating a stock trig initializes its note fields, so generate each hit by creating the trig before setting pitch, velocity and gate length. Leave rest steps out of the write loop. Since 0.2.0-experimental, generator preferences use three core project-scoped words per synth track. Stock continues to own track length and note data. See TESTING.md for exact-build results and the earlier draft research below.
 
 ## Native bridge progress
 
@@ -49,6 +49,8 @@ save/reload qualification is inferred from these probes.
 The two pages run through the pinned core view registry, with provisional ids 50/51. The runtime copies only their own view vtables and overrides drawing/encoder dispatch; no stock table is shipped. The encoder interface requires its own adjusted-this dispatch. Stock bitmap Y coordinates run upward, so the renderer converts them at the boundary and preserves rows 54–63 for the stock footer. Native screenshots and per-track encoder assertions passed; held-trig/modal coverage remains incomplete.
 
 Lossless `settings_codec.c` uses 46 bits per track: root, scale, ordered octave bounds and enabled in 16 bits; loop modes, percentages and ordered velocity bounds in 30 bits. `store_a4.c` allocates core track and pattern fields, totaling 3,493 B of the shared 4,352-B store with existing core overhead. Direct core write/read passed on two tracks. This does not prove project save/reload or PRNG continuation.
+
+Undo keeps a session-only copy of the generated track record and checks the active pattern identity, the track length, and stock per-step parameter-lock counts before removal. The OS 1.56 lock bank follows the six live track records. Adding a parameter lock to an existing note can leave its track record byte-identical, so the raw track comparison alone cannot protect the edit. Removal uses the stock trig setter and only visits generated steps.
 
 The extended native probe verified trig setter `0x400b71aa(track,step,1,on)` and advanced-mode track length setter `0x400b56e8(track,length)` on all four synth tracks. Stock lengths are 2–64. NORMAL conversion is intentionally refused. Each probe generated 20/64 notes inside C major and −3/+2 octaves, velocities 80–120 and a half-step gate, while the other five tracks remained byte-for-byte unchanged. Existing chord notes, trig conditions and live-edit behavior still require qualification.
 

@@ -4,8 +4,17 @@
 #include "stock_a4.h"
 #include "store_a4.h"
 #include "settings_codec.h"
+#include "ui.h"
 static en_pattern patterns[4];
 static int initialized;
+const char *en_a4_feedback(const en_a4_selection *selection)
+{
+    return en_status_text(&patterns[selection->index]);
+}
+int en_a4_turn(const en_a4_selection *selection, unsigned page, unsigned knob, int detents)
+{
+    return en_turn(&patterns[selection->index], page, knob, detents);
+}
 static void changed(unsigned track)
 {
     en_a4_selection selection;

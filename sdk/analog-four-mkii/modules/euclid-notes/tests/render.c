@@ -13,7 +13,13 @@ int main(int argc,char **argv) {
  p.settings.octave_low=-3;p.settings.octave_high=2;p.settings.pitch_auto=1;
  p.settings.velocity_random=1;p.settings.velocity_auto=1;p.settings.pitch_amount=25;p.settings.velocity_amount=50;
  unsigned page=argc>1?(unsigned)atoi(argv[1]):0;
- en_draw(&p,page,0,rect,0);
+ en_draw(&p,page,0,p.settings.steps,"READY",rect,0);
+ if (page == 0) {
+  for (unsigned step=0;step<64;++step) {
+   assert(pixels[52][2+step] == (step%16==0));
+   assert(pixels[53][2+step] == (step%16==0));
+  }
+ }
  puts("P1\n128 64");
  for(int y=0;y<64;++y){for(int x=0;x<128;++x)printf("%u ",!pixels[y][x]);puts("");}
  return 0;

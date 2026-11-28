@@ -22,7 +22,7 @@ void en_native_pattern_probe(void *track, int step, int note)
     settings.octave_low=-3;settings.octave_high=2;
     settings.velocity_random=1;settings.velocity_min=80;settings.velocity_max=120;
     en_configure(&generated,settings);
-    if(!en_a4_apply(&s,&generated))return;
+    if(!en_a4_apply(&s,&generated,&generated.settings))return;
     for(unsigned i=0;i<64;++i) {
         notes[i]=generated.notes[i];velocities[i]=generated.velocities[i];
     }

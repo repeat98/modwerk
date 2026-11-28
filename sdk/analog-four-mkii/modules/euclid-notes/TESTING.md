@@ -1,4 +1,116 @@
-# Euclid Notes testing
+# Scale Loom testing
+
+## SL16 · 0.2.4-experimental
+
+Image SHA-256 `6a9173aaee865610b34e1b6168d8138684433b1cd08d760a04563176dfa8be7f`. Package SHA-256 `a2c83c9286ee94f80ac8dd1ac2ea26146d5a0fbd426d130b635fd8a6fe941ba0`. Source SHA-256 `7b85bffe8357e554d590b7d1ec0a183cb471f07730596a84a6560419ed9d897b`. The module uses 15,285 bytes of shared mod memory and 48 bytes of project storage.
+
+The host suite verified SCALE-only pitch reroll, preservation of the velocity random stream and HOLD/JUMP behavior. On exact SL16, a second clockwise J turn rewrote only the native pitch bytes for the generated hits. Trig positions, velocities, gates, rests and all other track bytes were preserved. Reroll also respected HOLD 2 and JUMP 4 with the last-to-first interval, while keeping the original rhythm after HITS was changed.
+
+Clockwise J refused to reroll during play or recording, in FIXED mode, after a stock note edit, after adding a stock parameter lock, and after a pattern change. Counterclockwise J still removed the rerolled generation. The existing generation and Undo suite passed. Cold boot restored all four track settings from a copy of the previous emulator card.
+
+On November 28 the developer reported that Generate/reroll and Undo appeared to work on their A4 MKII. After a stock manual length edit to the first trig, turning J displayed CLEAR NOTES or NO UNDO. The developer also reported difficulty using Reset. The exact SL16 emulator reproduced both J messages after changing only the first native gate. Clockwise D on VARY displayed RESET and changed the generator LEN from 3/4 to 1/2 without changing any native trigs, including the edited gate. After stock Clear Track, Generate wrote four new half-step gates. Knob D behavior on physical hardware remains unconfirmed.
+
+On November 28, module author dylthom reported successful project save and reload on their Analog Four MKII running SL16 after the requested two-track check of generated notes and per-track settings. This is author-reported hardware evidence. The report did not list the exact control values or separately describe the reboot step.
+
+## SL15 · 0.2.3-experimental
+
+Image SHA-256 `1c8663406db51a199f180d1e9cb00ce8f74add91547d49d97ae39e314437f35f`. Package SHA-256 `75afb6bec70e6257d9dad3d1915ca40b3b1f0e1408cd56c41ae89384aed92ee8`. Source SHA-256 `7a7d199277f4934c747cdadcab828fa200f62c010df9e3a9938c8a514b6163e0`. The module uses 14,485 bytes of shared mod memory and 48 bytes of project storage.
+
+Host tests checked every supported scale and JUMP limit across one to 64 pitch groups, including the last-to-first interval. On exact SL15, JUMP 4 kept the four generated C-major pitches within four semitones, including the wrap. Existing generation, rhythm fitting, accents, gates, copy/reset, and track guards passed.
+
+VARY showed J- UNDO after Generate. Turning J counterclockwise removed the four generated trigs and preserved all other steps and tracks. Undo refused during playback or recording and worked after stopping. It refused after a stock held-trig note edit, after adding a real parameter lock without changing the raw track record, and after switching A01 to A02 and back. A lock-only trig created through the stock panel produced CLEAR LOCKS with no writes when Generate was attempted. An edited note track showed CLEAR NOTES. Cold boot from the previous emulator project restored the four saved generator settings. Physical testing is pending.
+
+## SL14 · 0.2.2-experimental
+
+Image SHA-256 `f33524c5b82eb5ca422647e61c5276f25d2a51bf2eb85fc646e180f27c03221f`. Package SHA-256 `f54b1e9da357d37ea5296e63c40d3e0c5b25e64ea46b80f84064267b082693f8`. Source SHA-256 `c5b2a0c87327c703511aba9493018f6d63f8ae6648ddb1e56bea859d80d62e98`. The module uses 12,411 bytes of shared mod memory and 48 bytes of project storage.
+
+The host tests verified that JUMP can draw all valid neighbors, skips the previous pitch when possible, and repeats when no other pitch is reachable. STR moved one point per single detent and two points per detent on batched turns. On exact SL14, the accelerated STR turns produced native velocities 100, 108, 100 and 108, and JUMP 4 produced distinct successive notes in C major within four semitones.
+
+In the exact emulator build, stock Scale Setup shortened T1 to eight steps with HITS 20 and ROT 31 selected. LOOM showed `20>8` and `31>7`. Native generation wrote eight trigs. After restoring 64 steps with the stock menu, generation wrote 20 hits at rotation 31. The other five tracks matched their respective pre-generation records. A cold boot with a copy of the previous emulator project restored the same controls on all four synth tracks. Physical testing is pending.
+
+## SL13 · 0.2.1-experimental
+
+Image SHA-256 `5a2a878575f7803457db175ef32d71284819ca7f71e85cc4db69dc6b67cef3b0`. Package SHA-256 `5e641a996aa92ac33c673800298caf51a66dbb05a3ac58f9ffb877fc307639a5`. Source SHA-256 `423cee2b64bc065d561947b41732eb51d95e1d8645df909dee0f57c63782eb88`. The module uses 12,097 bytes of shared mod memory and 48 bytes of project storage.
+
+The host suite and exact SL13 generation probe passed. LOOM shows STEPS in the header and STR under knob B. VARY shows JUMP under knob I in SCALE mode and NOTE in FIXED mode. The host test confirmed that switching pitch modes preserves both values. The emulator wrote eight-point accents, constrained scale pitches to one-semitone jumps, and wrote MIDI 61 in FIXED mode. The stock NOTE page appeared on a single NOTE press from VARY, and two more presses brought LOOM back. Existing native generation and write guard regressions passed.
+
+SL13 reused SL12's byte-identical storage layout. A cold boot on a copy of the disposable card saved in SL12 restored all four synth-track preference records, including STR 17 and JUMP 3 on T1 and MIDI note 61 and 3/4-step gates on T2. Physical testing is pending.
+
+## SL12 · 0.2.0-experimental
+
+Image SHA-256 `3504a0734ddc153c10da73a7818d21fd9679cb60fa720457663647e2f8ab0ab6`. Package SHA-256 `df2dfc8dda938759e5dfb3c4d0d95224879ad3437186b674f4d2ca3273556b52`. Source SHA-256 `597b4577522a3444a2cd1efadfcb78c20ca510016e76a6cf42d62b8b18baa323`. The static module uses 12,211 bytes of shared mod memory and 48 bytes of core project storage.
+
+The host suite and exact SL12 generation probe passed. On SHAPE, STR 8 and ACC 2 produced native velocities 100, 108, 100 and 108. With JUMP 1, successive pitches stayed within one semitone and in the selected scale. The generation probe also checked the native hit layout, other-track isolation, velocity bounds, copy/reset and the write guards.
+
+On a disposable emulator card, stock Save Project As wrote project 003. T1 had HITS 5, ACC 2, STR 17 and JUMP 3. T2 used FIXED MIDI 61 and 3/4-step gates. After resetting T2 without saving, stock Load Project with confirmation restored both tracks' distinct preferences. The emulated power-off handler wrote 4,032 sectors and a valid state slot. A fresh cold boot from that card restored the same controls for all four synth tracks, with defaults on T3 and T4. Physical testing is pending.
+
+## SL11 · 0.1.9-experimental
+
+Image SHA-256 `803ac22397396cbfeb2438defda44158f5adfc58250bce5c97d940ccbc897101`. Package SHA-256 `7d441a1870f26855e2a579060afcc121002f75b076c338aff8f0efe4c79c2593`. Source SHA-256 `2cba5f302c02e89347cd98386c483c2838d089ce06b0f11cec9423b33b190963`. The static module uses 10,857 bytes of shared mod memory.
+
+With ACC and HOLD both set to 2, exact SL11 generated pitch pairs from the chosen scale and velocities 100, 124, 100 and 124. Random velocity stayed within 80–120, with the accents at 120. The other tracks matched their baseline. The renderer test verified marks at steps 1, 17, 33 and 49. The host suite verified copying, resetting and round-tripping the settings and caught an older validation bug that read rotation and length as octave fields. The RAM package compiled and passed the instruction check. Physical testing is pending.
+
+## SL10 · 0.1.8-experimental
+
+Image SHA-256 `e2bd5c4befcdd3bd65f8fbffbc0c5e741fdd3f1b94129f8caedf4af90490965b`. Package SHA-256 `43414901f5972d10fc234f98358a9104489801add0d95a634efa5fcd316ca44a`. Source SHA-256 `48c7b2f6d0bd8aa0514fc5f413cbe9b581fc263f4fc8b55e64c89ed6c33649b2`. The static module uses 10,416 bytes of shared mod memory.
+
+Host checks verified reset defaults while preserving an eight-step destination and keeping the source settings intact. On exact SL10, turning RESET on VARY immediately after generating on T2 preserved all six native track records. After stock Clear Track on T2, Generate produced four unrotated hits with pitches in C major, velocity 100 and half-step gates. The other five tracks were unchanged. Copy, LEN, fixed pitch, HITS/ROT, stock clear and guard regressions passed. The RAM package compiled and passed the instruction check. Physical testing is pending.
+
+## SL09 · 0.1.7-experimental
+
+Image SHA-256 `69ae3e7a5be7213eb5159ec0797d96d0fe2a2b62bdf6fb9c76022de44151b21f`. Package SHA-256 `aa51b46628da30e11fc03d23f9430b40cf95325f06a44f71f09925544f261ab5`. Source SHA-256 `1cb90ead3328e4f956717a2002fd4f7fcab7c4734e1ef40e08fd6eba07d3ba93`. The static module uses 10,302 bytes of shared mod memory.
+
+Host checks verified the destination length clamp and rotation wrap, transfer of fixed pitch and gate length, and separate random streams. On exact SL09, FROM T1 and COPY on VARY showed COPIED on T2 and all six native track records matched their pre-copy values. After clearing T2 through the stock panel, Generate produced five hits rotated by one with MIDI note 61 and 3/4 gates. The other tracks matched their original records. LEN, fixed pitch, HITS/ROT, stock clear and guard regressions also passed. Physical testing is pending.
+
+## SL08 · 0.1.6-experimental
+
+Image SHA-256 `d008ca525ef24b50086a806daef371e76a8e17bada0cbb77703bbe77616f86ed`. Package SHA-256 `07f0deb4fd0b57c04a160bb2d355817e9f5599d6e1d89ae717c8a9ce2b1d231a`. Source SHA-256 `7915bcfec72001f5e2586a3411f176fefe26ea362df962ad1921fc60d9fd2e50`. The static module uses 10,204 bytes of shared mod memory.
+
+Host checks covered fixed mode, returning to scale mode, retained pitch random state, and reading earlier snapshots. On exact SL08, VARY's E and I encoders selected FIXED and MIDI 61. Generate wrote MIDI 61 to all four native hits, even with C major selected on LOOM. Hit positions, velocity and gates matched the scale-mode reference, and rests and the other tracks stayed intact. LEN, HITS/ROT, stock clear and guard regressions also passed. Physical testing is pending.
+
+## SL07 · 0.1.5-experimental
+
+Image SHA-256 `0acac8cc8ea80033e2d5bec963c037d7b269135c08772ac103538ed3e440fa45`. Package SHA-256 `0ceeeec21bdc654adc6c61ff63bdfa74fd60701d5c146e794e47839e461d6e6e`. Source SHA-256 `3d6a3da62b79f2e7ef7f3f197cc61504e1ad38c717f3483e55b1d6e8046f88d7`. The static module uses 9,899 bytes of shared mod memory.
+
+The host tests verified signed single and multi-detent adjustments and saturation. The SL07 emulator sent one detent each to HITS and ROT, then a batched two-detent turn to each. The track remained untouched during adjustment. Generate wrote nine trigs at rotation five on the 64-step T1 and preserved the other five track records. LEN, normal generation, stock clear and refusal regressions also passed. The physical encoder feel remains untested.
+
+## SL06 · 0.1.4-experimental
+
+Image SHA-256 `04ff1ba8411bbef3806e8e9f3344c9b8d329360b967a674e1296c405965eba65`. Package SHA-256 `402beb572ed7ded8dba4bb6bcaa37d969c66e3663607b8a7db2536895779d737`. Source SHA-256 `f2809df8e423451051514f879d359eac2bdb1fde76952c3d66f1cc5adc5e02b0`. The static module uses 9,835 bytes of shared mod memory.
+
+The host suite checked native gate lengths, the half-step default, the 1/8-step and 8-step limits, and the effect of LEN edits on random state. In the exact SL06 emulator, knob H changed LEN to 3/4 without writing to the track. Generate wrote the same four trig positions, pitches and velocities as the half-step case and used the native three-quarter-step gate code on each hit. The check also verified the rest steps and other track records. The standard generation guards and stock clear cases passed. Physical verification is pending.
+
+## SL05 · 0.1.3-experimental
+
+Image SHA-256 `6b8b32161a7cfecec26d74311e48d53c182b80942006aa35b1b1a91e37f65d75`. Package SHA-256 `9d34b3f298303153219cd4f82854f9367b413254faa1d88d5fa60e037a896e6e`. Source SHA-256 `69c621f29ec38a10c57967a16ce314a5ac85c384d1a05607528a4cdc6f024d0e`. The static module uses 9,624 bytes of shared mod memory.
+
+The host suite and the native `tests/probe_generation.py` passed. The exact SL05 emulator showed GENERATED after writing four trigs. Then stock Clear Track and exiting grid recording produced READY on VARY. The track was empty and the other five records matched their pre-clear values. The playback, recording, lock trig, used track and zero-hit guards passed again. Physical verification is pending.
+
+## SL03 and SL04 · 0.1.2-experimental
+
+SL03 static image SHA-256 `5fe172093f60b7f09fbfc58145dd998ac72dc6ae7b30711dd734e74d647cc635`. Package SHA-256 `896c076de93598dc442bf016cb107ad855cbe59f7466cdfb055ecb1de58f03f7`. Source SHA-256 `25373162fc2653d77325a2c365db91d9e8997c86c641df4dd8eb0d9092204543`, using the source listing method below. The module uses 9,390 bytes and occupies 18,508 bytes with the core and alignment.
+
+Host sanitizer tests covered the controls and confirmed that turning Generate leaves the random state alone until the module validates the action. The native test in `tests/probe_generation.py` ran SL03 on the A4 emulator. Generation on T1 produced four in-scale trigs with the expected lengths and velocities. Rest steps and all five other track records stayed byte-identical. Playback, armed grid recording, a note trig, a lock trig and zero hits all refused generation. Exiting grid recording and retrying produced the same pattern as the first successful attempt on a fresh module.
+
+The firmware-rendered VARY page displayed **GENERATED**, **STOP FIRST**, **EXIT REC**, **TRACK USED**, and **NO HITS**. After switching to T2, T1’s generation message was absent from view. The stock trig setter initializes its note fields when creating the trig. The test caught a pitch regression when fields were written first, so the SL03 and SL04 builds create each hit before setting its fields.
+
+SL04 RAM-trial image SHA-256 `8fe0d457f531a27823a3d86ac988ccc9195bc8ee6fcfc5c655d9291657de9519`. Runtime package SHA-256 `53755fa931381a00fbbe73ce9458846d3abb6dc3829fe7c915130ce8af40bdec`. A rebuild matched both. The package uses 8,856 bytes of code, data and BSS before alignment. The saved-page startup regression passed with two dirty RAM seeds. Upload and Undo preserved the notes. The 20-hit, rotated D natural minor pattern and bounded random velocity passed independently on T1–T4. Physical testing for SL03 and SL04 is pending.
+
+SL04 also passed save and restart after clearing the track through the stock panel, exiting grid recording and generating again. Both SL04 and stock OS 1.56 reopened the same four trigs with matching pitch, velocity and length. The SL04 restart reported the built-in set and no pending trial. A raw emulator memory clear is adequate for isolating trig writes and leaves stock save bookkeeping stale. The persistence test uses stock Clear Track for that reason.
+
+## 27 November 2026
+
+SL01 is Scale Loom 0.1.1-experimental linked with core-a4 0.2 and Analog Four MKII OS 1.56. Image SHA-256 `3215ed4d9ce5ba03ae4c176987f235da9138060edb7feef25087cec927fd0f18`. Module package SHA-256 `8d87e0dc0cc49d49915a22c83fe953df1017fb604483bc4e4ff5f82aa5445371`. Source SHA-256 `a15f0bf34bb5a4a986138c1e49da480ad6c3ffa4642f87f1c3e7934203e58b50`, the hash of the SHA-256 listing for `build.json` followed by files in `src/` in name order, with module-relative paths. The module uses 9,127 bytes of shared mod memory. The core and module together occupy 18,244 bytes including alignment.
+
+The host sanitizer suite (`tests/run.py`) passed. The existing display bounds assertion caught the rightmost pixel of the GENERATE control label outside the screen. The control renderer now keeps the full label inside the display. Both page renders passed the bounds check after the fix.
+
+In analog-emu, three NOTE presses on T1 reached the LOOM page. Its title and the full GENERATE control on the second page are visible in the SL01 captures. On an empty stopped 64-step T1, generation wrote steps 1, 17, 33 and 49 with C major pitches in MIDI 60–71, velocity 100 and half-step gates. The other five track records were byte-identical. The generation attempt during playback left the cleared T1 empty. Current-build hardware testing and CPU timing are pending. The results below apply to earlier builds.
+
+### SL02 private USB trial
+
+SL02 is the RAM-loaded Scale Loom trial. Image SHA-256 `2ab8de7e1c13eabda968aedeaa9b385d70d66027af8975cd58f2aa25dddd5f1e`. Package SHA-256 `ee46bedf17501e678c7da734ee07e40321ac226f2387766827cc274409d46e01`. A clean local rebuild matched both hashes. The RAM module contains 7,888 bytes of code and data and 712 bytes of BSS. This is separate from the static SL01 measurement above.
+
+The emulator booted the saved-project fixture that reproduced the older EE01 startup fault, with two different dirty-RAM seeds. The active trial displayed LOOM and passed generation, the playback and recording guards for Undo, and a 20-hit D natural minor pattern on each of T1–T4. Reconnect and Undo kept the generated notes. An emulated power-off preserved the new trigs, pitches, velocities and gate lengths under both SL02 and stock OS 1.56. The SL02 restart returned to its built-in set. Physical testing is pending.
 
 ## 4 November 2026 — portable implementation
 

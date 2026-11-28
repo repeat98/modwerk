@@ -14,7 +14,7 @@ static uintptr_t view_methods[54];
 static uintptr_t encoder_methods[5];
 static en_pattern *patterns;
 static void (*on_change)(unsigned);
-static int8_t fractions[4][2][10];
+static int8_t fractions[4][EN_PAGES][EN_KNOBS];
 
 void en_a4_ui_bind(en_pattern states[4], void (*changed)(unsigned))
 {
@@ -36,14 +36,18 @@ static void draw(void *view,void *bmp)
 {
     en_a4_selection s;
     unsigned page=page_of(view);
-    if(patterns && page<2 && en_a4_selected(&s))
-        en_draw(&patterns[s.index],page,s.index,rectangle,bmp);
+    if (patterns && page < EN_PAGES && en_a4_selected(&s)) {
+        int length = en_a4_track_length(&s);
+        if (length < 2 || length > EN_STEPS) length = patterns[s.index].settings.steps;
+        en_draw(&patterns[s.index], page, s.index, (unsigned)length,
+                page == 1 ? en_a4_feedback(&s) : 0, rectangle, bmp);
+    }
 }
 static int encoder(void *view,const int32_t *event)
 {
     en_a4_selection s;
     unsigned page=page_of(view),knob=(unsigned)event[3];
-    if(!patterns || page>=2 || knob>=10 || !en_a4_selected(&s))return 0;
+    if(!patterns || page>=EN_PAGES || knob>=EN_KNOBS || !en_a4_selected(&s))return 0;
     /* A4 MKII panel encoder counts: four counts per ordinary value detent.
      * Keep partial counts; do not derive control values from event frequency. */
     int count=event[4];
@@ -52,8 +56,8 @@ static int encoder(void *view,const int32_t *event)
     int total=fractions[s.index][page][knob]+count;
     int detents=total/4;
     fractions[s.index][page][knob]=(int8_t)(total-detents*4);
-    if(detents && en_turn(&patterns[s.index],page,knob,detents)) {
-        if(on_change && page==1 && knob==9)on_change(s.index);
+    if(detents && en_a4_turn(&s,page,knob,detents)) {
+        if(on_change && page==1 && knob==9 && detents>0)on_change(s.index);
         INVALIDATE(view);
     }
     return 1;
@@ -81,7 +85,7 @@ static int32_t shown(void *view)
     *(uintptr_t **)((uint8_t *)view+4)=&encoder_methods[2];
     return 1;
 }
-const struct core_page en_euclid_page={PAGE_FIRST,"EUCLID",{0}};
+const struct core_page en_euclid_page={PAGE_FIRST,EN_RHYTHM_PAGE_TITLE,{0}};
 const struct core_page en_vary_page={PAGE_FIRST+1,"VARY",{0}};
 /* NOTE belongs to the shared list; shown limits these entries to synth tracks. */
 const struct core_view_page en_euclid_view={CORE_TRACK_ALL,CORE_KEY_NOTE,PAGE_FIRST,shown};

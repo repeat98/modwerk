@@ -4,6 +4,7 @@
 #include <assert.h>
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static void rhythms(void) {
@@ -87,25 +88,192 @@ static void persistence(void) {
         uint8_t after[EN_SNAPSHOT_BYTES];en_save(&b,after);assert(!memcmp(copy,after,sizeof after));
     }
     for(unsigned n=0;n<sizeof data;++n) assert(!en_load(&b,data,n));
+    en_save(&a,data);
+    data[2]=1; data[3]=0; data[21]=0; data[22]=0;
+    uint32_t legacy_checksum=2166136261u;
+    for(unsigned i=0;i<160;++i) legacy_checksum=(legacy_checksum^data[i])*16777619u;
+    for(unsigned i=0;i<4;++i) data[160+i]=(uint8_t)(legacy_checksum>>(24-8*i));
+    assert(en_load(&b,data,sizeof data));
+    assert(!b.pitch_fixed && b.fixed_note==60);
+    assert(!b.accent_every && b.pitch_hold==1);
     puts("PASS endian-stable save/load, continued random stream, truncated/corrupt record rejection");
 }
 static void interface(void) {
     en_pattern p;en_init(&p,11);char text[EN_TEXT];
-    for(unsigned page=0;page<2;++page) for(unsigned knob=0;knob<10;++knob) {
-        assert(strlen(en_knob_label(page,knob))<=8);
+    for(unsigned page=0;page<EN_PAGES;++page) for(unsigned knob=0;knob<10;++knob) {
+        assert(strlen(en_knob_label(&p,page,knob))<=8);
         en_knob_text(&p,page,knob,text);assert(strlen(text)<EN_TEXT);
     }
-    assert(!en_turn(&p,1,8,1)); /* velocity random off */
+    assert(!strcmp(en_knob_label(&p,1,8), "JUMP"));
+    en_knob_text(&p,1,8,text); assert(!strcmp(text,"OFF"));
+    assert(en_turn(&p,1,8,1) && p.pitch_jump==1 && p.fixed_note==60);
+    assert(en_turn(&p,1,4,1) && p.pitch_fixed);
+    assert(!strcmp(en_knob_label(&p,1,8), "NOTE"));
+    assert(en_turn(&p,1,8,1) && p.fixed_note==61);
+    uint32_t previous_rng=p.pitch_rng;
+    en_reroll(&p,1,1);
+    assert(p.pitch_rng==previous_rng && en_step_pitch(&p,0)==61);
+    uint8_t fixed_snapshot[EN_SNAPSHOT_BYTES];
+    en_save(&p,fixed_snapshot);
+    en_pattern restored;
+    assert(en_load(&restored,fixed_snapshot,sizeof fixed_snapshot));
+    assert(restored.pitch_fixed && restored.fixed_note==61);
+    assert(en_turn(&p,1,4,-1) && !p.pitch_fixed);
+    en_knob_text(&p,1,8,text); assert(!strcmp(text,"1"));
+    assert(p.fixed_note==61 && p.pitch_jump==1);
     en_turn(&p,1,2,1);assert(p.settings.velocity_random);
-    assert(!en_knob_active(&p,0,9));assert(!en_knob_active(&p,1,8));
+    assert(!en_knob_active(&p,0,9));assert(en_knob_active(&p,1,8));
     en_turn(&p,0,7,INT_MAX);assert(p.settings.octave_low<=p.settings.octave_high);
     en_turn(&p,0,8,INT_MIN);assert(p.settings.octave_high>=p.settings.octave_low);
     en_turn(&p,1,5,INT_MAX);assert(p.settings.velocity_min<=p.settings.velocity_max);
     en_turn(&p,1,6,INT_MIN);assert(p.settings.velocity_max>=p.settings.velocity_min);
     en_turn(&p,0,1,INT_MIN);assert(p.settings.steps==16);
-    uint8_t before[64];memcpy(before,p.notes,64);en_turn(&p,1,7,-1);assert(!memcmp(before,p.notes,64));
-    assert(!en_turn(&p,2,0,1));assert(!en_turn(&p,0,10,1));
+    uint32_t pitch_rng = p.pitch_rng, velocity_rng = p.velocity_rng;
+    assert(!strcmp(en_knob_label(&p,1,7), "LEN"));
+    en_knob_text(&p, 1, 7, text); assert(!strcmp(text, "1/2"));
+    assert(en_turn(&p, 1, 7, 4));
+    en_knob_text(&p, 1, 7, text); assert(!strcmp(text, "3/4"));
+    assert(en_turn(&p, 1, 7, INT_MIN));
+    en_knob_text(&p, 1, 7, text); assert(!strcmp(text, "1/8"));
+    assert(en_turn(&p, 1, 7, INT_MAX));
+    en_knob_text(&p, 1, 7, text); assert(!strcmp(text, "8"));
+    assert(p.pitch_rng == pitch_rng && p.velocity_rng == velocity_rng);
+    assert(!en_turn(&p,3,0,1));assert(!en_turn(&p,0,10,1));
+    uint8_t saved[EN_SNAPSHOT_BYTES], after[EN_SNAPSHOT_BYTES];
+    en_save(&p, saved);
+    assert(en_turn(&p, 1, 9, INT_MAX));
+    assert(en_turn(&p, 1, 9, -1));
+    en_save(&p, after);
+    assert(!memcmp(saved, after, sizeof saved));
+    en_pattern other;
+    en_init(&other, 12);
+    assert(en_turn(&other, 0, 2, 1) && other.settings.pulses == 5);
+    assert(en_turn(&other, 0, 2, 2) && other.settings.pulses == 9);
+    assert(en_turn(&other, 0, 2, -2) && other.settings.pulses == 5);
+    assert(en_turn(&other, 0, 2, -1) && other.settings.pulses == 4);
+    assert(en_turn(&other, 0, 3, 1) && other.settings.rotation == 1);
+    assert(en_turn(&other, 0, 3, 2) && other.settings.rotation == 5);
+    assert(en_turn(&other, 0, 3, INT_MIN) && other.settings.rotation == 0);
+    assert(en_turn(&other, 0, 3, INT_MAX) && other.settings.rotation == 15);
+    assert(en_turn(&other, 0, 2, INT_MAX) && other.settings.pulses == 16);
+    en_status(&p, "GENERATED");
+    assert(!strcmp(en_status_text(&p), "GENERATED"));
+    assert(!strcmp(en_page_title(1), "VARY"));
+    assert(!en_status_text(&other));
+    assert(en_turn(&other, 0, 2, 1));
+    assert(en_status_text(&p));
+    assert(en_turn(&p, 0, 2, 1));
+    assert(!en_status_text(&p));
+    other.settings.steps = 8;
+    p.settings.steps = 64; p.settings.pulses = 20; p.settings.rotation = 13;
+    p.pitch_fixed = 1; p.fixed_note = 61;
+    en_copy_settings(&other,&p);
+    assert(other.settings.steps==8 && other.settings.pulses==8 && other.settings.rotation==5);
+    assert(other.pitch_fixed && other.fixed_note==61 && other.settings.length==p.settings.length);
+    assert(p.settings.steps==64 && p.settings.pulses==20 && p.settings.rotation==13);
+    assert(other.pitch_rng!=p.pitch_rng && other.velocity_rng!=p.velocity_rng);
+    assert(en_turn(&p,0,0,INT_MAX) && p.accent_every==4);
+    assert(en_turn(&p,0,0,-1) && p.accent_every==3);
+    assert(en_turn(&p,0,4,1)==0); /* HOLD is inactive in FIXED. */
+    p.pitch_fixed=0;
+    assert(en_turn(&p,0,4,INT_MAX) && p.pitch_hold==8);
+    p.pitch_fixed=1;
+    en_copy_settings(&other,&p);
+    assert(other.accent_every==3 && other.pitch_hold==8);
+    en_save(&p,fixed_snapshot);
+    assert(en_load(&restored,fixed_snapshot,sizeof fixed_snapshot));
+    assert(restored.accent_every==3 && restored.pitch_hold==8);
+    assert(!en_turn(&other,1,3,-1) && en_turn(&other,1,3,1));
+    assert(other.pitch_fixed);
+    en_reset_settings(&other);
+    assert(other.settings.steps==8 && other.settings.pulses==4 && other.settings.rotation==0);
+    assert(other.settings.root==0 && other.settings.scale==1 && other.settings.length==8);
+    assert(!other.pitch_fixed && other.fixed_note==60 && !other.settings.velocity_random);
+    assert(!other.accent_every && other.pitch_hold==1);
+    assert(p.pitch_fixed && p.settings.rotation==13);
+    assert(en_turn(&other,0,1,1) && other.accent_strength==25);
+    assert(en_turn(&other,0,1,3) && other.accent_strength==31);
+    assert(en_turn(&other,0,1,-1) && other.accent_strength==30);
+    assert(en_turn(&other,0,1,-3) && other.accent_strength==24);
+    assert(en_turn(&other,0,1,INT_MAX) && other.accent_strength==127);
+    assert(en_turn(&other,0,1,INT_MIN) && other.accent_strength==0);
+    assert(en_turn(&other,1,8,INT_MAX) && other.pitch_jump==24);
     puts("PASS all control labels, disabled controls, crossed bounds, large turns, action direction");
+    puts("PASS Generate leaves random state alone before validation, and feedback stays with its track");
+}
+static void fitted_rhythm_and_neighbors(void) {
+    en_pattern p;
+    en_init(&p, 123);
+    en_settings configured = p.settings;
+    configured.steps = 64;
+    configured.pulses = 20;
+    configured.rotation = 31;
+    en_configure(&p, configured);
+    en_settings short_rhythm = p.settings;
+    en_fit_rhythm(&short_rhythm, 8);
+    assert(short_rhythm.steps == 8 && short_rhythm.pulses == 8 && short_rhythm.rotation == 7);
+    en_reroll_for(&p, &short_rhythm, 1, 1);
+    assert(p.settings.steps == 64 && p.settings.pulses == 20 && p.settings.rotation == 31);
+    char text[EN_TEXT];
+    en_rhythm_text(20, 8, text); assert(!strcmp(text, "20>8"));
+    en_rhythm_text(8, 8, text); assert(!strcmp(text, "8"));
+
+    p.pitch_jump = 4;
+    unsigned choices = 0;
+    uint8_t pitches[EN_STEPS];
+    for (unsigned i = 0; i < 256; ++i) {
+        en_loop_pitches(&p, 64, 2, pitches);
+        unsigned note = pitches[1];
+        assert(note != 64 && note >= 60 && note <= 68 && en_note_allowed(&p.settings, note));
+        choices |= 1u << (note - 60);
+    }
+    assert(choices == ((1u << 0) | (1u << 2) | (1u << 5) | (1u << 7)));
+    p.pitch_jump = 1;
+    en_loop_pitches(&p, 64, 4, pitches);
+    assert(pitches[0] == 64 && pitches[1] == 65 && pitches[2] == 64 && pitches[3] == 65);
+    en_loop_pitches(&p, 60, 5, pitches);
+    for (unsigned i = 0; i < 5; ++i) assert(pitches[i] == 60);
+    p.settings.octave_low = -5;
+    p.settings.octave_high = 5;
+    for (unsigned scale = 0; scale < EN_SCALES; ++scale) {
+        p.settings.scale = (uint8_t)scale;
+        for (unsigned limit = 1; limit <= EN_MAX_PITCH_JUMP; ++limit) {
+            p.pitch_jump = (uint8_t)limit;
+            for (unsigned count = 1; count <= EN_STEPS; ++count) {
+                en_loop_pitches(&p, 60, count, pitches);
+                for (unsigned i = 0; i < count; ++i) {
+                    assert(en_note_allowed(&p.settings, pitches[i]));
+                    assert(abs((int)pitches[i] - pitches[(i + 1) % count]) <= (int)limit);
+                }
+            }
+        }
+    }
+    puts("PASS fitted rhythm preserves settings and JUMP closes the loop across all scales and limits");
+}
+static void pitch_reroll(void) {
+    en_pattern p;
+    en_init(&p, 123);
+    p.pitch_hold = 2;
+    uint8_t notes[EN_STEPS] = {60, 60, 62, 62, 67};
+    uint32_t velocity_rng = p.velocity_rng;
+    en_reroll_melody(&p, notes, 5);
+    assert(notes[0] == notes[1] && notes[2] == notes[3]);
+    assert(notes[0] != 60 && notes[2] != 62 && notes[4] != 67);
+    p.pitch_jump = 2;
+    unsigned first = notes[0];
+    en_reroll_melody(&p, notes, 5);
+    assert(notes[0] != first && notes[0] == notes[1] && notes[2] == notes[3]);
+    for (unsigned i = 0; i < 5; ++i) {
+        assert(en_note_allowed(&p.settings, notes[i]));
+        assert(abs((int)notes[i] - notes[(i + 1) % 5]) <= 2);
+    }
+    assert(p.velocity_rng == velocity_rng);
+    p.pitch_fixed = 1;
+    uint8_t before[EN_STEPS];
+    memcpy(before, notes, sizeof before);
+    en_reroll_melody(&p, notes, 5);
+    assert(!memcmp(before, notes, sizeof before));
+    puts("PASS pitch-only reroll respects HOLD and loop JUMP without consuming velocity randomness");
 }
 static void lengths(void) {
     for(unsigned i=0;i<63;++i) {
@@ -121,5 +289,7 @@ static void lengths(void) {
 int main(void) {
     lengths();
     rhythms();pitch_ranges();variations();timing();persistence();interface();
+    fitted_rhythm_and_neighbors();
+    pitch_reroll();
     printf("State: %zu bytes/pattern; cursor: %zu bytes/track; snapshot: %d bytes\n",sizeof(en_pattern),sizeof(en_cursor),EN_SNAPSHOT_BYTES);
 }
