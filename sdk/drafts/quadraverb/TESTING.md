@@ -78,6 +78,35 @@ Not done: a unit run, and an emulator capture of the box (docs/MODULE_UI_CAPTURE
 knob handler. With Scale Quantizer or FM Synth installed the names do not show (they take the knob store first, as
 Midiverb's TESTING.md says).
 
+### After the frame interrupt (28 November 2026)
+
+The cheap copy on the owner's MKII (twin9 `c4c463db`, `8b3caec5`, T1 FX2 alone): CPU +13.1 in use (was +19.1), +11.7
+stopped for 10 SMALL ROOM and +13.8 for the plates; the longest frame 87.9 to **105.3 %** (was 112.3), no stall. The
+copy ran in the frame chain's state 7, at IPL 6, inside the frame the guard times. Now the record is the base's
+deferred one (`MODWERK_DSP_EFFECT_ABI_DEFERRED`, branch `work/stream-deferred` `2c0ba7050` on `817bc050b`): fill and take
+run at the frame interrupt's exit with the mask at IPL 4, one frame later, so the plans are made at LAT 4
+(`engine/qvcf.py`, `QV_LAT` in `gen/qv_tables.h`). Every window but TIME's reads 775 samples back or more; TIME's
+windows at 48-63 back now come from the line's head in the DSP, as those under 48 did, and only 63's ring grows
+(128 to 256). The channel alternates two blocks a lane, so fill keeps two blocks' extents. **Not run on a unit.**
+
+- `engine/test_qv_runtime.py`: 21 tests pass (all 74 programs bit-exact, 137,041 frames). Its harness runs the deferred order (take(c - 1), fill(c - 1 + LAT)) on
+  two blocks a slot, and checks a program's in-blocks from the frame the runtime can know it (the first LAT may carry
+  the stream before it, which the DSP's copy takes as zeros).
+- `engine/verify_area.py`: 34 gates pass on each of the 74 at LAT 4. DSP cycles not traced again: the head copy is the
+  one TIME at 1 ms already priced in the 370.
+- Model (`cheap-copy-cost.py`, recalibrated on the readings above: uncached read 20 cycles, store 2.3, line fill 33, a
+  fixed 6.1k cycles stopped): 11.7 points stopped for 10, 13.8 a plate, 10.0 the median, now all of it outside the frame
+  interrupt but about 0.1 (the post and the mask). The assembly longword loop would save 0.2, cached out-block reads 0.6.
+- Base twin `twin11-stream-deferred` in `~/.cache/modwerk-local/ot/programs/` (command in its `.cmd`: twin9's flags),
+  configuration `624dd37f…`, MAIN.raw `8d6843a2…`; host tests `test_dsp_programs.py` (mode 14) and `test_stream_probe.py`.
+- `quadraverb-0.1.0-deferred.mwrm` in `~/.cache/modwerk-local/quadraverb/pkg/`, 225,984 bytes, SHA-256
+  `a623ae9cf0b49afc2472fb0d24d1a8f6d7e313807d1b9d1c05cc2bf83079666e`, built as above in that base's worktree: for that
+  base only (an ABI 1 base ignores the deferred record, and stays dry).
+
+On the unit (twin11, the same reading as above): the longest frame back near the 87.9 baseline, CPU as before (+11.7
+stopped, +13.1 in use), `mw_stream_late` and `mw_stream_behind` 0 and `mw_stream_jobs` one a frame, the Quadraverb's
+counters 0, the sound as before.
+
 ### The cheap copy (28 November 2026)
 
 For the ColdFire's cost (+19.1 points of CPU on twin9 with `d0443fed`; the owner: "a usable ballpark at +6-8, but less

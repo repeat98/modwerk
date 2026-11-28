@@ -6,8 +6,8 @@
 #define QV_RUNTIME_H
 #include <stdint.h>
 
-/* Copied from the base's sdk/machines/octatrack/include/modwerk_events.h (base 0.8.3 draft, branch base-083-qv-work
- * at 59774b0d0, ot_dsp_effects): keep it identical. */
+/* Copied from the base's sdk/machines/octatrack/include/modwerk_events.h (ot_dsp_effects; the deferred record from
+ * branch work/stream-deferred): keep it identical. */
 struct modwerk_dsp_effect {
     uint32_t abi;                       /* MODWERK_DSP_EFFECT_ABI */
     uint32_t program_words;             /* the P words of each of its program areas, 1-2048: the most one program's code takes; 0 none */
@@ -19,6 +19,8 @@ struct modwerk_dsp_effect {
     uint32_t reserved;                  /* 0 */
 };
 #define MODWERK_DSP_EFFECT_ABI 1u
+#define MODWERK_DSP_EFFECT_ABI_DEFERRED 3u  /* fill and take run after the frame interrupt, one frame later */
+#define MODWERK_DSP_STREAM_LAG_DEFERRED 4u  /* such a record's fill(slot, f) has every out-block up to frame f - 4 */
 
 /* One program's stream plan (qvs.Plan, as qvs.ColdFire reads it) and its area (engine/qvarea.py). */
 struct qv_line { uint32_t at, mask; };   /* a streamed line's ring: its offset in the slot's rings, its length - 1 */

@@ -2,8 +2,9 @@
  * The Quadraverb's ColdFire half: its ot_dsp_effects record (runtime.json). program() reads PROG, code() gives a
  * program's area words for the base to write into P, and the stream (ENGINE.md, "The SDRAM stream") keeps each
  * streamed delay line in a ring here: take() files the head words the DSP wrote in a frame, fill() sends back the runs
- * its reads take, MODWERK_DSP_STREAM_LAG (3) frames later. This is qvs.ColdFire in C; engine/test_qv_runtime.py holds
- * it to that model. fill and take run in the frame interrupt, program and code in the UI task; they share no state.
+ * its reads take, MODWERK_DSP_STREAM_LAG_DEFERRED (4) frames later. This is qvs.ColdFire in C; engine/test_qv_runtime.py holds
+ * it to that model. fill and take run after the frame interrupt (the base's deferred stream, IPL 4: the frame interrupt
+ * and its transfers may come between), program and code in the UI task; they share no state.
  *
  * Out-block (DSP to here): the tag 0x5100 | index, K (the DSP's frame since the program started, modulo 0x8000;
  * 0xffff while it waits), then each streamed line's 16 head words newest first, then each moving window's published U.
@@ -11,7 +12,7 @@
  * marker 0x4b00 | index, LEN's coefficients << 4, the sweep's rate, depth and centre), zeros past the program's words.
  * Knobs B-E (LEN, TIME, SPD, DEP) are read from the frame record; 64 is the factory program (engine/qvk.py).
  *
- * Cost (the frame interrupt): the channel hands its blocks uncached, about 20 core cycles an access, so they are read
+ * Cost: the channel hands its blocks uncached, about 20 core cycles an access, so they are read
  * and written in longwords, as its probes A and B did on the unit. A ring keeps sample t at (~t) & mask, so a head block
  * and every run rise: each copies as longwords, a run split at most once at the ring's end. The words past the
  * program's are zeroed only when they may not be zero (the lane's block moved, a fill was missed, a longer program
@@ -32,7 +33,8 @@ _Static_assert(QV_NAMES_COUNT == QV_PROGRAMS, "gen/qv_names.h names another prog
 #ifndef QV_POOL_HALFWORDS
 #define QV_POOL_HALFWORDS QV_RING_MAX /* the dearest program alone; two chambers fit side by side */
 #endif
-#define LAT 3u                        /* MODWERK_DSP_STREAM_LAG */
+#define LAT ((uint32_t)QV_LAT)        /* the plans' (engine/qvcf.py), the deferred record's lag */
+_Static_assert(QV_LAT == MODWERK_DSP_STREAM_LAG_DEFERRED, "gen/qv_tables.h is planned for another lag than the record's");
 #define STALE 8                       /* frames with no fill: the slot has left the effect */
 #define NOFIT 0xffffffffu
 
@@ -59,8 +61,8 @@ struct __attribute__((aligned(4))) slot { /* on longwords: m68k's ABI aligns a u
     uint32_t seen;        /* the last fill's frame */
     uint32_t pubk[8];     /* the frame of each published entry */
     uint16_t pub[8][QV_MOVING_MAX];
-    volatile uint16_t *in; /* the last fill's block, and how many of its words from the start may not be zero */
-    uint32_t used;
+    struct { volatile uint16_t *in; uint32_t f, used; } blk[2]; /* the last two blocks filled (the channel alternates
+                                                                 * two), their frames and how many words may not be 0 */
     uint32_t kkey;        /* knobs B-E as kw and ms were worked out for, and the program (kprog: the index + 1) */
     uint8_t kprog;
     int32_t dt[2];        /* TIME's shift of B, each group */
@@ -371,11 +373,14 @@ void qv_fill(unsigned slot, uint32_t f, volatile uint16_t *in)
     struct piece pc[PIECES];
     unsigned npc = 0;
     uint32_t d = 0, used = QV_STREAM_IN;  /* the words written, and how many from the start may not be zero */
+    unsigned b = 0;
     if ((uintptr_t)in & 2u) w.o += 1, w.lead = (uint16_t *)in;
     if (slot < 16u) {
         struct slot *s = &slots[slot];
-        if (s->in == in && f == s->seen + 1u) used = s->used; /* the block as this slot left it a frame ago */
-        s->in = in, s->seen = f;
+        /* the block as this slot left it one or two frames ago (a missed fill, or the channel's other block between) */
+        b = s->blk[0].in == in ? 0u : s->blk[1].in == in ? 1u : (int32_t)(s->blk[0].f - s->blk[1].f) > 0 ? 1u : 0u;
+        if (s->blk[b].in == in && f - s->blk[b].f - 1u < 2u) used = s->blk[b].used;
+        s->blk[b].in = in, s->blk[b].f = f, s->seen = f;
         if (s->known && !s->unsynced) {
             const struct qv_prog *p = &qv_progs[s->prog - 1];
             const struct qv_knob *K = &qv_knobs[s->prog - 1];
@@ -428,7 +433,7 @@ void qv_fill(unsigned slot, uint32_t f, volatile uint16_t *in)
                 d += K->kw;
             }
         }
-        s->used = d;
+        s->blk[b].used = d;
     }
     if (used > d) PUT(zero, used - d);
     emit(&w, pc, npc);
@@ -436,5 +441,5 @@ void qv_fill(unsigned slot, uint32_t f, volatile uint16_t *in)
 }
 
 const struct modwerk_dsp_effect qv_effect = {
-    MODWERK_DSP_EFFECT_ABI, QV_PROGRAM_WORDS, qv_program, qv_code, QV_STREAM_IN, QV_STREAM_OUT, qv_fill, qv_take, 0,
+    MODWERK_DSP_EFFECT_ABI_DEFERRED, QV_PROGRAM_WORDS, qv_program, qv_code, QV_STREAM_IN, QV_STREAM_OUT, qv_fill, qv_take, 0,
 };

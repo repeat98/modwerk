@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """runtime/qv_runtime.c against the models: built with the host cc (-DQV_HOST) and driven through ctypes in the base's
-call order (stream_channel.c, mw_stream_check: at chain c's end, lane by lane, take(c - 1) then fill(c + 2)), every
+call order (stream_channel.c, the deferred record's: after chain c, lane by lane, take(c - 1) then fill(c - 1 + LAT)), every
 in-block it fills checked against qvs.ColdFire fed the same out-blocks, with qvs.SplitEngine as the DSP. Also its
 m68k-elf-gcc build, warnings as errors. Needs the ROM-derived inputs outside Git; skips without them.
 
@@ -31,6 +31,7 @@ U16P, U32P = ctypes.POINTER(ctypes.c_uint16), ctypes.POINTER(ctypes.c_uint32)
 COUNTERS = ("qv_resyncs", "qv_no_room", "qv_missing", "qv_gaps", "qv_bad_tags")
 _copies = itertools.count()
 CENTRE = (qvk.CENTRE,) * 4
+L = qvcf.LAT  # fill(f) has every out-block up to f - L
 
 
 def areas(n):
@@ -82,13 +83,13 @@ class Runtime:
         self.lib.qv_take(slot, f, ctypes.cast(ctypes.addressof(buf) + 2 * shift, U16P))
 
     def fill(self, slot, f, fresh=False, shift=0):
-        """The slot's in-block for frame f. As the channel keeps a lane's block, one buffer a slot holds what the fill
-        before left; fresh: the lane moved to a block of junk. shift as take's; the halfwords around the block must
-        stay as they were."""
+        """The slot's in-block for frame f. As the channel keeps a lane's blocks, two a slot, by f's parity, each holding
+        what the fill before into it left; fresh: the lane moved to blocks of junk. shift as take's; the halfwords
+        around the block must stay as they were."""
         n = self.effect.stream_in + 2
         if fresh or slot not in self.blocks:
-            self.blocks[slot] = (ctypes.c_uint16 * n)(*([0xA5A5] * n))
-        buf = self.blocks[slot]
+            self.blocks[slot] = [(ctypes.c_uint16 * n)(*([0xA5A5] * n)) for _ in range(2)]
+        buf = self.blocks[slot][f & 1]
         self.lib.qv_fill(slot, f, ctypes.cast(ctypes.addressof(buf) + 2 * shift, U16P))
         assert buf[:shift] == [0xA5A5] * shift and buf[shift + n - 2:] == [0xA5A5] * (2 - shift), "a write outside the block"
         return list(buf[shift:shift + n - 2])
@@ -97,8 +98,10 @@ class Runtime:
 class Dsp:
     """One slot's DSP code: waits `wait` frames ([tag, 0xffff]), then runs the plan on noise with K from 0. ref is
     qvs.ColdFire fed the same out-blocks; from frame `skip` of the program on, every in-block must equal its compose
-    and be zero past it. A waiting frame 3 or more after this program began must get only zeros. joining: the runtime
-    had no room; check zeros until join(K) names the out-block it first filed, then a ref that starts there."""
+    and be zero past it. The program's first L frames may carry the stream before it (the latency: the runtime learns
+    the program from its first out-block, L frames on), which the DSP's copy takes as zeros (qvs.stream_code, Q); a
+    waiting frame past them must get only zeros. joining: the runtime had no room; check zeros until join(K) names the
+    out-block it first filed, then a ref that starts there."""
 
     def __init__(self, test, idx, plan, wait, seed, skip=0, joining=False, kk=lambda c: CENTRE):
         self.t, self.idx, self.plan, self.skip, self.joining, self.kk = test, idx, plan, skip, joining, kk
@@ -112,19 +115,19 @@ class Dsp:
         self.ref.newest = N * K - 1
         for k in sorted(k for k in self.sent if k >= K):  # what the DSP sent since, too
             self.ref.receive(k, self.sent[k])
-        self.skip, self.joining = K + 3, False
+        self.skip, self.joining = K + L, False
 
     def frame(self, inb, c=0):
         tag, self.age = 0x5100 | self.idx, self.age + 1
         zero = [0] * self.t.stream_in
         if self.k < 0:
             self.k += 1
-            if self.age > 3:
+            if self.age > L:
                 self.t.assertEqual(inb, zero, f"index {self.idx}: a waiting frame's in-block")
             return [tag, 0xFFFF]
         k, self.k = self.k, self.k + 1
-        want = self.ref.compose(k, self.kk(c))
-        if k >= self.skip:
+        if k >= self.skip and self.age > L:
+            want = self.ref.compose(k, self.kk(c))
             self.t.assertEqual(inb[:len(want)], want, f"index {self.idx}, frame {k}")
             self.t.assertEqual(inb[len(want):], zero[len(want):], f"index {self.idx}, frame {k}: past its words")
             self.checked += 1
@@ -152,8 +155,8 @@ def run(rt, dsps, frames, events=None):
                 if dsps[slot].joining and block[1] != 0xFFFF and rt.count("qv_no_room") == before:
                     dsps[slot].join(block[1])
             if slot in dsps:
-                rt.knobs(slot, dsps[slot].kk(c + 2))
-            filled[slot, c + 2] = rt.fill(slot, c + 2)
+                rt.knobs(slot, dsps[slot].kk(c - 1 + L))
+            filled[slot, c - 1 + L] = rt.fill(slot, c - 1 + L)
 
 
 def frames_for(plan):
@@ -300,7 +303,7 @@ class TestRuntime(unittest.TestCase):
         rt = Runtime(self.so)
         e, addr = rt.effect, lambda fn: ctypes.cast(fn, ctypes.c_void_p).value
         self.assertEqual((e.abi, e.program_words, e.stream_in, e.stream_out, e.reserved),
-                         (1, max(len(a["words"]) for a in self.areas.values()), 352, 146, 0))
+                         (3, max(len(a["words"]) for a in self.areas.values()), 352, 146, 0))
         self.assertEqual((e.program, e.code, e.fill, e.take),
                          tuple(addr(f) for f in (rt.lib.qv_program, rt.lib.qv_code, rt.lib.qv_fill, rt.lib.qv_take)))
 
@@ -438,7 +441,7 @@ class TestRuntime(unittest.TestCase):
         rt, dsps = Runtime(self.so), {10: Dsp(self, i, self.plans[i], 3, seed=4)}
 
         def restart():
-            dsps[10] = Dsp(self, i, self.plans[i], 0, seed=5, skip=3)
+            dsps[10] = Dsp(self, i, self.plans[i], 0, seed=5, skip=L)
         run(rt, dsps, 1300, {500: restart})
         self.assertGreaterEqual(dsps[10].checked, 790)
         self.assertQuiet(rt, qv_resyncs=1)
@@ -463,14 +466,14 @@ class TestRuntime(unittest.TestCase):
         out = [0x1234] * pl.out_words
         for f in range(1000):
             rt.take(8, f, [0x5100 | 12, f & 0x7FFF] + out)
-            blk = rt.fill(8, f + 3)
+            blk = rt.fill(8, f + L)
         self.assertTrue(any(blk))
         rt.take(8, 1000, [0x0000, 0x1234])
-        self.assertEqual(rt.fill(8, 1003), [0] * self.stream_in)
+        self.assertEqual(rt.fill(8, 1000 + L), [0] * self.stream_in)
         rt.take(8, 1001, [0x5100 | len(qvcf.PROGRAMS), 1001])        # an index past the list
-        self.assertEqual(rt.fill(8, 1004), [0] * self.stream_in)
+        self.assertEqual(rt.fill(8, 1001 + L), [0] * self.stream_in)
         rt.take(8, 1002, [0x5100 | 12, 1002] + out)
-        self.assertTrue(any(rt.fill(8, 1005)))
+        self.assertTrue(any(rt.fill(8, 1002 + L)))
         self.assertQuiet(rt, qv_bad_tags=2, qv_gaps=1)
 
     def test_k_wraps(self):
@@ -479,17 +482,19 @@ class TestRuntime(unittest.TestCase):
         out = [0x1234] * pl.out_words
         for f in range(5, 0x8000 + 2000):                # base 5, so f = 5 + K
             rt.take(8, f, [0x5100 | 12, (f - 5) & 0x7FFF] + out)
-            blk = rt.fill(8, f + 3)
+            blk = rt.fill(8, f + L)
         self.assertTrue(any(blk))
         self.assertQuiet(rt)
 
     def test_copy_shapes(self):
-        """The longword copies against a halfword-at-a-time oracle on hand-made plans: 16 windows of 23 down to 8
-        halfwords on a 256-halfword ring start at every offset of it, the ring's end cutting them 1-18 halfwords in;
-        odd lengths and an odd total; the first blocks, gaps, a bad tag, a resync, waits, a switch to a shorter program
-        and back (the words past it zeroed), the lane's block moving, and blocks that start mid-longword, each way."""
-        a = FakePlan([("r", 48 + 7 * j, 23 - j) for j in range(16)] + [("s", 48, 41), ("s", 160, 37), ("s", 250, 25)])
-        b = FakePlan([("t", 50, 7), ("t", 90, 64)])
+        """The longword copies against a halfword-at-a-time oracle on hand-made plans: 16 windows on a 512-halfword
+        ring, one a residue of 16, start at every offset of it, the ring's end cutting them 1-16 halfwords in and leaving
+        1-4; odd lengths and an odd total; the first blocks, gaps, a bad tag, a resync, waits, a switch to a shorter
+        program and back (the words past it zeroed), the lane's blocks moving, and blocks that start mid-longword, each
+        way. Windows start 16 * LAT back or more, as every plan's (test_steady_bounds)."""
+        a = FakePlan([("r", N * L + 17 * j, (16 - j or 16) + 1 + j % 4) for j in range(16)] +
+                     [("s", N * L, 41), ("s", 176, 37), ("s", 266, 25)])
+        b = FakePlan([("t", N * L + 2, 7), ("t", 90, 64)])
         plans = [a, b] + list(self.plans[2:])
         header = self.dir / "shapes.h"
         header.write_text(qvcf.tables(plans, self.areas))
@@ -511,11 +516,12 @@ class TestRuntime(unittest.TestCase):
                 if c and not (300 <= c < 303 or rnd.random() < 0.01):   # takes the channel lost: gaps
                     rt.take(8, c - 1, wrote[c - 1], shift_out)
                     ref.take(c - 1, wrote[c - 1])
-                got = rt.fill(8, c + 2, fresh=c in (400, 1800), shift=shift_in)
-                self.assertEqual(got, ref.fill(c + 2), f"shift {shift_in}/{shift_out}, chain {c}")
+                got = rt.fill(8, c - 1 + L, fresh=c in (400, 1800), shift=shift_in)
+                self.assertEqual(got, ref.fill(c - 1 + L), f"shift {shift_in}/{shift_out}, chain {c}")
             self.assertEqual({n: rt.count(n) for n in COUNTERS}, ref.counts)
-            self.assertEqual(ref.starts[0, 0], set(range(256)), "a start at every offset of the small ring")
-            self.assertTrue({1, 2, 7, 18} <= {c[0] for c in ref.cuts} and {1, 3, 10, 19} <= {c[1] for c in ref.cuts}, sorted(ref.cuts))
+            self.assertEqual(ref.starts[0, 0], set(range(512)), "a start at every offset of the ring")
+            self.assertTrue(set(range(1, 17)) <= {c[0] for c in ref.cuts} and {1, 2, 3, 4} <= {c[1] for c in ref.cuts},
+                            sorted(ref.cuts))
             self.assertGreater(ref.counts["qv_missing"], 0)
             self.assertGreater(ref.counts["qv_gaps"], 10)
 
