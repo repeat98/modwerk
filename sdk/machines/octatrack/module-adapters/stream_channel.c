@@ -25,6 +25,7 @@
  * the DSP reads in frame k + 1, named at chain k - 1's end. So at chain k's end take(k - 1) runs, then fill(k + 2),
  * which names the in-block of frame k + 2 and where out-block k goes: fill(f) has every out-block up to f - 3
  * (MODWERK_DSP_STREAM_LAG). */
+#include <stddef.h>
 #include <stdint.h>
 #include "stream_channel.h"
 #include "modwerk_events.h"
@@ -62,6 +63,7 @@ __attribute__((aligned(32))) /* each one 32-byte aligned, as E_SG needs, with th
 #define INTMAJ 0x0002u /* stock state 0's TCD1 CSR, written before every read */
 #define CHUNK 160u     /* halfwords a descriptor moves at most: stock's longest minor loop is 336 bytes */
 #define PARK 16u       /* the park descriptor's halfwords: 32 bytes, whole transfers of any size stock uses */
+#define OWN 0x80000000u /* a shadow's NBYTES mark: the base's own descriptor (a gap, the park), never a piece's */
 #define TCDS_IN 112u   /* descriptors a chain may take: a lane's pieces, split, its gap, a full chain's spill */
 #define TCDS_OUT 32u
 
@@ -257,7 +259,7 @@ static volatile struct tcd *slot_of(const struct build *b, unsigned j)
 static uint16_t link_csr(unsigned dir) { return (uint16_t)((stock[dir].csr & BWC) | ESG); }
 static uint16_t final_csr(unsigned dir) { return dir ? INTMAJ : (uint16_t)(stock[0].csr & ~(DONE | ACTIVE | START | ESG)); }
 
-/* The next descriptor moves nbytes at SDRAM address at, with attr and its SDRAM-side offset. */
+/* The next descriptor moves nbytes (| OWN for the base's own) at SDRAM address at, with attr and its SDRAM-side offset. */
 static void put(struct build *b, mw_addr at, uint32_t nbytes, uint16_t attr, int16_t off)
 {
     struct chain *ch = b->ch;
@@ -265,7 +267,7 @@ static void put(struct build *b, mw_addr at, uint32_t nbytes, uint16_t attr, int
     struct link *d = &ch->d[j];
     if (!j) {
         struct tcd *f = &first[b->dir][b->c];
-        *(b->dir ? &f->daddr : &f->saddr) = at, f->nbytes = nbytes, f->attr = attr, *(b->dir ? &f->doff : &f->soff) = off;
+        *(b->dir ? &f->daddr : &f->saddr) = at, f->nbytes = nbytes & ~OWN, f->attr = attr, *(b->dir ? &f->doff : &f->soff) = off;
         d->at = at, d->nbytes = nbytes, d->attr = attr, d->off = off;
         return;
     }
@@ -284,7 +286,7 @@ static void put(struct build *b, mw_addr at, uint32_t nbytes, uint16_t attr, int
         else t->saddr = at;
         d->at = at;
     }
-    if (d->nbytes != nbytes) t->nbytes = d->nbytes = nbytes;
+    if (d->nbytes != nbytes) t->nbytes = nbytes & ~OWN, d->nbytes = nbytes;
     if (d->attr != attr || d->off != off) {
         t->attr = d->attr = attr;
         if (b->dir) t->doff = off;
@@ -295,7 +297,7 @@ static void put(struct build *b, mw_addr at, uint32_t nbytes, uint16_t attr, int
 
 /* n halfwords from the zero (send) or into the sink (read). A chain with one descriptor left spills the rest there:
  * the counts stay right, the words do not (a module naming more pieces than its room). */
-static void edge_put(struct build *b, uint32_t n) { put(b, UNCACHED(edge[b->dir]), 2u * n, b->dir ? 0x0202u : 0x0101u, 0); }
+static void edge_put(struct build *b, uint32_t n) { put(b, UNCACHED(edge[b->dir]), 2u * n | OWN, b->dir ? 0x0202u : 0x0101u, 0); }
 static void gap(struct build *b, uint32_t n)
 {
     for (b->words += n; n; ) {
@@ -323,29 +325,31 @@ static void run(struct build *b, mw_addr at, uint32_t n)
 
 /* A lane's pieces at word `at` of its core's region, at most `most` halfwords; a piece the eDMA cannot take ends them.
  * Steady state, first: a piece that lands on a descriptor of the frame before's shape (a run of its size whose address
- * has the same low four bits, so the same attributes) writes its address alone, if it moved. */
+ * has the same low four bits, so the same attributes; not a gap's or the park's, which are the base's own) writes its
+ * address alone, if it moved. */
 static void lane(struct build *b, unsigned at, unsigned most, const struct modwerk_stream_piece *p, unsigned np)
 {
     struct chain *ch = b->ch;
     if (b->words < at) gap(b, at - b->words);
-    for (unsigned i = 0; i < np && p[i].n && most; ++i) {
-        mw_addr a = (mw_addr)p[i].at;
-        uint32_t n = p[i].n > most ? most : p[i].n;
-        unsigned j = b->j;
+    const struct modwerk_stream_piece *end = p + np;
+    while (p < end && p->n && most) {
+        unsigned j = b->j, limit = ch->inited < b->most - 2u ? ch->inited : b->most - 2u; /* the steady run's room */
         struct link *d = &ch->d[j];
-        if (j - 1u < ch->inited - 1u && d->nbytes == 2u * n && !((d->at ^ a) & 15u) && d->at != UNCACHED(edge[b->dir]) &&
-            j + 2u < b->most && n <= CHUNK && RAM(a, 2u * n)) { /* not a gap's or the park's: theirs are the base's own */
-            if (d->at != a) {
-                if (b->dir) slot_of(b, j)->daddr = a;
-                else slot_of(b, j)->saddr = a;
-                d->at = a;
-            }
-            b->j = j + 1u, b->words += n, most -= n;
-            continue;
+        volatile mw_addr *ta = b->dir ? &slot_of(b, j)->daddr : &slot_of(b, j)->saddr;
+        uint32_t words = b->words, n = 0;
+        mw_addr a = 0;
+        for (; p < end && j && j < limit; ++p, ++j, ++d, ta += sizeof(struct tcd) / sizeof(mw_addr)) {
+            a = (mw_addr)p->at, n = p->n > most ? most : p->n;
+            if (d->nbytes != 2u * n || (d->at ^ a) & 15u || !RAM(a, 2u * n)) break; /* a run's: 0 < n <= CHUNK */
+            if (d->at != a) *ta = a, d->at = a;
+            words += n, most -= n;
         }
+        b->j = j, b->words = words;
+        if (p == end || !p->n || !most) break;
+        a = (mw_addr)p->at, n = p->n > most ? most : p->n;
         uint32_t bad = b->dir ? (uint32_t)(a & 3u) | (n & 1u) : (uint32_t)(a & 1u);
         if (bad || !n || !RAM(a, 2u * n)) break;
-        run(b, a, n), most -= n;
+        run(b, a, n), most -= n, ++p;
     }
 }
 
@@ -357,7 +361,11 @@ static void finish(struct build *b)
     struct tcd *f = &first[b->dir][b->c];
     const struct tcd *s = &stock[b->dir];
     if (b->spill) edge_put(b, b->spill), b->spill = 0; /* the descriptor run() and gap() kept back */
-    if (b->j) put(b, UNCACHED(edge[b->dir]), 2u * PARK, s->attr, b->dir ? s->doff : s->soff), b->words += PARK; /* the park */
+    if (b->j) { /* the park: where it was the frame before, it is as it was */
+        if (b->j == ch->last) ++b->j;
+        else put(b, UNCACHED(edge[b->dir]), 2u * PARK | OWN, s->attr, b->dir ? s->doff : s->soff);
+        b->words += PARK;
+    }
     unsigned n = b->j;
     if (n && n - 1u != ch->last) { /* the park moved: the one before links on again, the new one ends as stock's */
         if (ch->last) {
@@ -526,7 +534,7 @@ uint32_t mw_stream_left(unsigned core)
     unsigned j = ch->used;
     uint32_t n = 0;
     if (t->csr & ESG) j = (unsigned)((t->dlast - UNCACHED(&mw_stream_sent_tcds[core & 1u][0])) / sizeof(struct tcd));
-    for (; j < ch->used; ++j) n += ch->d[j].nbytes / 2u;
+    for (; j < ch->used; ++j) n += (ch->d[j].nbytes & ~OWN) / 2u;
     return n;
 }
 
