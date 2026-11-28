@@ -192,10 +192,10 @@ class State7:
                 s, d = self.load(ops[0], size)[0] & mask, self.load(ops[1], size)[0] & mask
                 setnz(d - s)
                 flags['c'] = int(d < s)
-            elif name in ('addq', 'subq', 'andi', 'ori', 'lsl'):
+            elif name in ('addq', 'subq', 'andi', 'ori', 'lsl', 'add'):
                 s = self.load(ops[0], size)[0]
                 d, store = self.load(ops[1], size)
-                v = {'addq': d + s, 'subq': d - s, 'andi': d & s, 'ori': d | s, 'lsl': d << s}[name]
+                v = {'addq': d + s, 'subq': d - s, 'andi': d & s, 'ori': d | s, 'lsl': d << s, 'add': d + s}[name]
                 store(v)
                 setnz(v)
                 if name in ('addq', 'subq'):
@@ -510,11 +510,13 @@ int main(void) {{
         stream_probe.check_args(args)
         hooks = stream_probe.scheduler(self.hooks(core), args)
         send = hooks[hooks.index('dl_send_stream:'):hooks.index('dl_write:')]
-        for line in ('move.w #0x7be0,%d1', 'move.l #mw_stream_tx+UNCACHED,%d1', 'moveq #64,%d1', 'lsl.l #5,%d1'):
+        for line in ('move.w #0x7be0,%d1', 'move.l #mw_stream_tx+UNCACHED,%d1', 'add.l mw_stream_tx_off,%d1', 'moveq #64,%d1',
+                     'lsl.l #5,%d1'):
             self.assertIn(line, send)
         read = hooks[hooks.index('mw_stream_state0:'):hooks.index('mw_stream_stock0:')]
         order = ['jsr mw_stream_read', 'move.b %d1,0xfc04401c', 'clr.b 0xfc0a400c', 'move.w %d1,0x20000000',
                  'move.w %d1,0xfc04503e', 'move.w #0x7840,%d1', 'move.w mw_stream_read_count,%d1', 'move.w #0x89,%d1',
+                 'move.l #mw_stream_rx+UNCACHED,%d1', 'add.l mw_stream_rx_off,%d1',
                  'move.l %d1,0xfc045030', 'moveq #32,%d1', 'move.l %d1,0xfc045028', 'move.w mw_stream_read_iter,%d1',
                  'move.w %d1,0xfc045034', 'move.w %d1,0xfc04503c', 'move.b %d1,0xfc04401e', 'jmp DONE']
         at = [read.index(line) for line in order]
@@ -542,7 +544,7 @@ int main(void) {{
         # the packet first; its completion (phase 1) and an idle frame with none waiting go on to the block
         order = ['bne 2f', 'beq 4f', 'jmp DONE', '2:      move.l dl_c1_phase,%d0', 'beq 5f', 'clr.w (%a0)', '4:',
                  'bne 3f', 'jsr mw_stream_block1', 'beq 3f', 'move.b %d1,0xfc0a400c', 'move.l #mw_stream_tx1+UNCACHED,%d1',
-                 'move.w #0x7be0,%d1', 'lsl.l #5,%d1', 'move.w #0x88,%d1', 'moveq #2,%d0', 'move.l %d0,dl_c1_phase',
+                 'add.l mw_stream_tx1_off,%d1', 'move.w #0x7be0,%d1', 'lsl.l #5,%d1', 'move.w #0x88,%d1', 'moveq #2,%d0', 'move.l %d0,dl_c1_phase',
                  'clr.b 0xfc04401e', 'jmp DONE', '5:      clr.l dl_c1_phase', 'jsr mw_stream_complete1', '3:', 'jmp STATE3']
         at, start = [], 0
         for line in order:
@@ -552,7 +554,8 @@ int main(void) {{
         read = text[text.index('mw_stream_state1:'):text.index('mw_stream_stock1:')]
         order = ['jsr mw_stream_read1', 'move.b %d1,0xfc04401c', 'move.b %d1,0xfc0a400c', 'move.w %d1,0x20000000',
                  'move.w %d1,0xfc04503e', 'move.w #0x7840,%d1', 'move.w mw_stream_read_count1,%d1', 'move.w #0x89,%d1',
-                 'move.l #mw_stream_rx1+UNCACHED,%d1', 'move.l %d1,0xfc045030', 'moveq #32,%d1', 'move.l %d1,0xfc045028',
+                 'move.l #mw_stream_rx1+UNCACHED,%d1', 'add.l mw_stream_rx1_off,%d1', 'move.l %d1,0xfc045030', 'moveq #32,%d1',
+                 'move.l %d1,0xfc045028',
                  'move.w mw_stream_read_iter1,%d1', 'move.w %d1,0xfc045034', 'move.w %d1,0xfc04503c',
                  'move.b %d1,0xfc04401e', 'jmp DONE']
         at = [read.index(line) for line in order]
@@ -584,9 +587,10 @@ int main(void) {{
         with self.assertRaises(ValueError):
             stream_probe.check_link(mapping, args)
 
-    def chain(self, text, usb_loops, stream_loops, packet):
+    def chain(self, text, usb_loops, stream_loops, packet, tx_off=0):
         """One frame's state-7 chain run on State7, a visit per transfer's completion: -> (transfers in order as (host
-        address, count - 1, source, CITER), the C calls in order, instructions of the longest visit, visits)."""
+        address, count - 1, source, CITER), the C calls in order, instructions of the longest visit, visits). tx_off:
+        stream_channel.c's mw_stream_tx_off, this chain's block of the two."""
         events, model = [], None
 
         def call(name, result=0):
@@ -600,6 +604,7 @@ int main(void) {{
         calls.update(dl_frame=call('dl_frame', packet), modwerk_usb_input_block=call('modwerk_usb_input_block', usb_loops),
                      mw_stream_block=call('mw_stream_block', stream_loops))
         model = State7(text, calls)
+        model.write(model.address('mw_stream_tx_off'), 4, tx_off)
         longest, visits, transfers = 0, 0, []
         while not any(at == 0xfc04801d for at, _, _ in model.writes):  # until the frame interrupt is unmasked
             start = len(model.writes)
@@ -655,6 +660,9 @@ int main(void) {{
                             self.assertNotIn('mw_stream_complete', events)
                         self.assertEqual(events[-2:], ['mw_stream_account', 'mw_stream_check'])
                         self.assertLess(longest, 80, 'instructions in one visit')
+        # An odd chain sends the second of the two blocks.
+        transfers = self.chain(both, 3, 11, 1, tx_off=2 * stream_probe.A_WIDE_CAPACITY)[0]
+        self.assertEqual(transfers[1][2], tx + 2 * stream_probe.A_WIDE_CAPACITY)
         # No lane open: the same writes, in the same order, as USB AUDIO IN's scheduler alone.
         for usb_loops in (0, 5):
             for packet in (0, 1):

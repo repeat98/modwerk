@@ -73,6 +73,7 @@ __attribute__((weak)) int modwerk_dsp_source_claim(unsigned track, uint32_t modu
 { (void)track; (void)module; (void)voice; (void)engine; (void)kind; return RUNTIME_CYCLES; }
 __attribute__((weak)) void modwerk_dsp_source_release(unsigned track) { (void)track; }
 __attribute__((weak)) void modwerk_status_machine_refused(unsigned track, const char *label) { (void)track; (void)label; }
+__attribute__((weak)) void mw_stream_work(void) {} /* stream_channel.c, when the base has the stream channel */
 __attribute__((weak)) void modwerk_dsp_source_engine_off(uint32_t module) { (void)module; }
 __attribute__((weak)) void modwerk_status_cpu_refused(unsigned track, const char *label, uint32_t booked, uint32_t add, uint32_t allowed)
 { (void)track; (void)label; (void)booked; (void)add; (void)allowed; }

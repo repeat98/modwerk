@@ -20,7 +20,7 @@ struct mw_stream_lane {
     const void *row;                        /* the ot_dsp_effects record whose fill and take serve it */
     uint32_t since, live_from;              /* the frame it opened; take() runs for frames from live_from on */
     uint16_t in_at, in_n, out_at, out_n;    /* its blocks in the regions, words */
-    uint8_t slot, open, pad[2];
+    uint8_t slot, open, deferred, pad; /* deferred: its record's fill and take run in mw_stream_work */
 };
 /* UI task. A lane for slot (FX1 0-7, FX2 8-15; T1-T4 on core 1, T5-T8 on core 0) of in_n and out_n halfwords: its
  * index, -1 no room. */
@@ -43,6 +43,8 @@ unsigned mw_stream_block1(void);
 void mw_stream_complete1(void);
 unsigned mw_stream_read1(void);
 void mw_stream_check(void);
+/* The frame interrupt's exit (machine_registry.s): the deferred lanes' posted jobs, at IPL 4. */
+void mw_stream_work(void);
 void mw_stream_dma_failed(void);
 void mw_stream_read_failed(void);
 uint32_t modwerk_machine_mask(void);
@@ -50,6 +52,9 @@ void modwerk_machine_unmask(uint32_t);
 #ifdef MW_STREAM_TEST
 int mw_stream_test_contributed(const void *row);
 #endif
-extern volatile uint16_t mw_stream_tx[], mw_stream_rx[], mw_stream_tx1[], mw_stream_rx1[];
+extern volatile uint16_t mw_stream_tx[2][MW_STREAM_IN_WORDS], mw_stream_rx[2][MW_STREAM_OUT_WORDS];
+extern volatile uint16_t mw_stream_tx1[2][MW_STREAM_IN1_WORDS], mw_stream_rx1[2][MW_STREAM_OUT_WORDS];
+extern volatile uint32_t mw_stream_tx_off, mw_stream_rx_off, mw_stream_tx1_off, mw_stream_rx1_off;
 extern volatile uint32_t mw_stream_chains, mw_stream_sent, mw_stream_reads, mw_stream_refused, mw_stream_lost, mw_stream_skipped;
+extern volatile uint32_t mw_stream_jobs, mw_stream_late, mw_stream_behind;
 #endif

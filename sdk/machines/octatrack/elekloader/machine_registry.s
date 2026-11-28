@@ -366,7 +366,8 @@ mw_render_call:
 1:      jmp (%a0)
 | The frame guard's clock (machine_registry.c): after stock's register save the frame interrupt's entry waits out a
 | late entry and stamps DTCN3 (mw_frame_enter: the save holds every data and address register, so C's d0-d1/a0-a1
-| are free, as at mw_frame_exit), and its exit times the frame before stock's restore and rte.
+| are free, as at mw_frame_exit), and its exit times the frame before stock's restore and rte. Past the clock, stock's
+| busy word cleared (0x4000d9a0), the stream channel's deferred jobs run (stream_channel.c mw_stream_work, at IPL 4).
         .global mw_frame_entry, mw_frame_leave
 mw_frame_entry:
         .globl modwerk_stock_4000aad0_8
@@ -376,6 +377,7 @@ modwerk_stock_4000aad0_8:
         jmp 0x4000aad8
 mw_frame_leave:
         jsr mw_frame_exit
+        jsr mw_stream_work
         .globl modwerk_stock_4000d9a6_10
 modwerk_stock_4000d9a6_10:
         .space 10

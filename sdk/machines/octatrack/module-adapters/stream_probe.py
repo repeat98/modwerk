@@ -475,9 +475,12 @@ def widths(args):
     return (A_WIDE_CAPACITY, READ_CAPACITY) if getattr(args, 'stream_channel', False) else (args.stream_probe, args.stream_read)
 
 
-def send_stream(words, phase):
+def send_stream(words, phase, channel=False):
     """State 7's send of A's block (d0 its minor loops) from dl_send_stream, phase `phase` or one more with the loader's
-    packet waiting (d7), or from dl_stream_phase with d2 set."""
+    packet waiting (d7), or from dl_stream_phase with d2 set. The channel's (`channel`) is this chain's block of its two
+    (stream_channel.c mw_stream_tx_off)."""
+    source = ('        move.l #mw_stream_tx+UNCACHED,%d1\n        add.l mw_stream_tx_off,%d1  | this chain\'s of the two\n'
+              if channel else '        move.l #mw_stream_tx+UNCACHED,%d1\n')
     return f'''dl_send_stream:
         moveq #{phase},%d2
         tst.l %d7
@@ -486,8 +489,7 @@ def send_stream(words, phase):
 dl_stream_phase:
         move.l %d2,dl_phase
         clr.b 0xfc0a400c
-        move.l #mw_stream_tx+UNCACHED,%d1
-        move.l %d1,0xfc045000
+{source}        move.l %d1,0xfc045000
         moveq #64,%d1
         move.l %d1,0xfc045008
         move.w #0x81,%d1
@@ -568,7 +570,7 @@ dl_next_usb:
 dl_next_loader:
 ''')
     if words:
-        text = replace(text, 'dl_write:\n', send_stream(words, 5 if usb else 3) + 'dl_write:\n')
+        text = replace(text, 'dl_write:\n', send_stream(words, 5 if usb else 3, getattr(args, 'stream_channel', False)) + 'dl_write:\n')
     text = replace(text, 'dl_complete:\n', 'dl_complete:\n        jsr mw_stream_account   | TCD0 back, the times kept\n')
     if not read_words:
         return text
@@ -655,6 +657,7 @@ mw_stream_state0:
         move.w #0x89,%d1
         move.w %d1,0x20000004
         move.l #mw_stream_rx+UNCACHED,%d1
+        add.l mw_stream_rx_off,%d1  | this chain's of the two
         move.l %d1,0xfc045030   | DADDR
         moveq #32,%d1
         move.l %d1,0xfc045028   | NBYTES: 32-byte minor loops
@@ -684,6 +687,7 @@ CORE1_SEND = f'''4:      move.w 0xfc04501e,%d0           | TCD0 CSR idle, as for
         moveq #1,%d1
         move.b %d1,0xfc0a400c           | core 1, as state 2 left it
         move.l #mw_stream_tx1+UNCACHED,%d1
+        add.l mw_stream_tx1_off,%d1     | this chain's of the two
         move.l %d1,0xfc045000
         moveq #64,%d1
         move.l %d1,0xfc045008
@@ -733,6 +737,7 @@ mw_stream_state1:
         move.w #0x89,%d1
         move.w %d1,0x20000004
         move.l #mw_stream_rx1+UNCACHED,%d1
+        add.l mw_stream_rx1_off,%d1 | this chain's of the two
         move.l %d1,0xfc045030   | DADDR
         moveq #32,%d1
         move.l %d1,0xfc045028   | NBYTES: 32-byte minor loops
