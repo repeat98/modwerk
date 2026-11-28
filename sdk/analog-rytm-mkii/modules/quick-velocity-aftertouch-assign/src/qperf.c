@@ -2132,15 +2132,17 @@ QPERF_UI static void undo_take(void)
             // track the write gave lock trigs, say): a performance that locks only such
             // tracks is handed over now, gliding as the take does.
             for (t = 0; t <= FX_TRACK; t++) {
-                const unsigned short *d = (hand_tracks >> t & 1)
-                    ? (const unsigned short *)track_data((void *)PATTERN_TRACK(take_undo.pattern, t)) : 0;
-                for (k = 0; d && k < STEPS && !(d[k] & TRIG_ON); k++)
+                void *trk = (void *)PATTERN_TRACK(take_undo.pattern, t);
+                if (!(hand_tracks >> t & 1))
+                    continue;
+                for (k = 0; k < STEPS && !STEP_AUDIBLE(trk, k) && !STEP_LOCK_TRIG(trk, k); k++)
                     ;
-                if (d && k == STEPS)
-                    silent |= 1u << t;
+                if (k == STEPS)
+                    silent |= 1u << t;  // (a trig or a lock trig: either builds an event)
             }
             for (p = 0; p < PERFS; p++)
-                if (hand_perf_tracks[p] && hand_perf_tracks[p] != 0xffff && !(hand_perf_tracks[p] & ~silent)) {
+                if (hand_perf_tracks[p] != 0xffff && (!(hand_tracks & ~silent)
+                    || (hand_perf_tracks[p] && !(hand_perf_tracks[p] & ~silent)))) {
                     hand_perf_tracks[p] = 0xffff;
                     hand_done |= 1u << p;
                 }
