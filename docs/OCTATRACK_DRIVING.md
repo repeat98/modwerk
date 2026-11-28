@@ -35,7 +35,7 @@ On Windows keep the default chunk size, so a transfer fits WinUSB. The `serve` l
   sequencer's step lights holding back (26 November 2026: interpolating whole USB packets made frames of 112-125 %).
 - Never power-cycle on your own; ask the owner. Never flash.
 - Leave the CF card in for a trial. A twin loads no set another base wrote (`do saved` reads card set 4, FOREIGN;
-  `do adopt` makes its next start load it, writing none) and a trial writes none: `device:test` fails if `saved` reads differently afterwards. `npm run device -- boot <flashed image>`
+  `do adopt` makes its next start load it but for the modules linked to the flashed base, writing none; a release base loads such a set by itself after a base update) and a trial writes none: `device:test` fails if `saved` reads differently afterwards. `npm run device -- boot <flashed image>`
   returns to the flashed base, which loads the owner's set from the card again. Ask for no card swap or power cycle.
 - A Keep on a RAM-booted base overwrites the owner's kept modules. The kept set lives in two card files,
   `/MODWERK0.SET` and `/MODWERK1.SET`, written alternately and stamped with the writing base's identity

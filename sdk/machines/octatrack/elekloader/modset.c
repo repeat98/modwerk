@@ -135,8 +135,10 @@ enum { RESTORED = 1, NONE_SAVED, SKIPPED, FOREIGN, DAMAGED, REFUSED, SAVED, SAVE
  * a crash or a stall recorded meanwhile, the package it was installing is left out at every start until the card's
  * set changes (LEFT_OUT); with none to name, or the second start in a row that never settled with nothing recorded
  * (a hang, or switched off early), nothing loads this once (HELD), and the next start tries the whole set again. */
-#define GUARD_OUT 4u
-struct guard { uint32_t magic, base, armed, loading, crashes, stalls, fails, generation, out[GUARD_OUT]; };
+#define GUARD_OUT 3u
+/* from: the base that ran on this unit before this one (the first word of its identity), 0 unknown. It names the card's
+ * set to restore after a base update (restore() below), and took the fourth `out` word. */
+struct guard { uint32_t magic, base, armed, loading, crashes, stalls, fails, generation, out[GUARD_OUT], from; };
 #define GUARD_MAGIC 0x4d574247u /* "MWBG" */
 #define GUARD_SETTLE 600u       /* ticks after the restore with frames moving and nothing recorded: settled */
 #define GUARD_NOTICE 480u       /* ticks from the start: after crash.c's CRASH RECOVERED, which would cover it */
@@ -529,13 +531,20 @@ static int bound(uint32_t id)
     for (unsigned i = 0; i < sizeof base_bound / sizeof *base_bound; ++i) if (base_bound[i] == id) return 1;
     return 0;
 }
+/* A development twin leaves the set of the flashed base alone, so a test starts from no modules and never meets the
+ * owner's, unless dev.c's ADOPT TEST asks for it (then read-only, as below). */
+#if defined MODWERK_DEV && !defined MODWERK_HOST
+#define FOREIGN_RESTORES() ADOPTING()
+#else
+#define FOREIGN_RESTORES() 1
+#endif
 /* A loaded slot that reads whole: 1 this base's, 2 another base's, else 0. */
 static int whole(int n)
 {
     uint8_t digest[MU_DIGEST_BYTES];
     int other = 0;
     if (n < (int)HEADER || (be32(set + 4) != 1u && !(be32(set + 4) == 2u && off_bytes)) || be32(set + 16) != (uint32_t)n) return 0;
-    for (unsigned i = 0; i < 32u; ++i) if (set[20 + i] != modwerk_base_digest[i] && !ADOPTING()) other = 1;
+    for (unsigned i = 0; i < 32u; ++i) if (set[20 + i] != modwerk_base_digest[i]) other = 1;
     mu_sha256(set + HEADER, (uint32_t)n - HEADER, digest);
     for (unsigned i = 0; i < MU_DIGEST_BYTES; ++i) if (digest[i] != set[52 + i]) return 0;
 #if defined MODWERK_DEV || defined MODWERK_HOST
@@ -565,6 +574,7 @@ static int guard_check(uint32_t newest)
     volatile struct guard *g = GUARD;
     uint32_t base = be32(modwerk_base_digest);
     if (g->magic != GUARD_MAGIC || g->base != base) { /* the first start, or another base's: nothing to go by */
+        g->from = g->magic == GUARD_MAGIC ? g->base : 0;
         g->armed = g->loading = g->fails = g->generation = 0;
         for (unsigned i = 0; i < GUARD_OUT; ++i) g->out[i] = 0;
         g->base = base, g->magic = GUARD_MAGIC;
@@ -675,13 +685,27 @@ static void restore(void)
     restored = 1, restore_count = 0;
     unsigned held = SKIP_HELD;
     int a = load(0), wa = whole(a);
-    uint32_t ga = wa ? be32(set + 8) : 0;
+    uint32_t ga = wa ? be32(set + 8) : 0, da = wa ? be32(set + 20) : 0;
     int b = load(1), wb = whole(b);
-    uint32_t gb = wb ? be32(set + 8) : 0;
+    uint32_t gb = wb ? be32(set + 8) : 0, db = wb ? be32(set + 20) : 0;
     /* Another base's set counts only while this base has saved none of its own: an older base's file stays in the other
      * slot after the first save here, with a higher generation. */
+    int unknown = 0;
     if (wa == 1 || wb == 1) { if (wa == 2) wa = 0, ga = 0; if (wb == 2) wb = 0, gb = 0; }
+    else if (wa == 2 && wb == 2 && da != db) {
+        /* The sets of two other bases: their generations say nothing (a base before 0.8.4 began at 1 again after every
+         * update, and a base's first save leaves its predecessor's file in the other slot). The set of the base that ran
+         * before this one is the musician's; knowing neither as that, none restores and a sync decides (owner's MKII,
+         * 28 November 2026: a twin's empty set of a higher generation won over the flashed base's three modules). */
+        volatile struct guard *g = GUARD;
+        uint32_t from = g->magic != GUARD_MAGIC ? 0 : g->base != be32(modwerk_base_digest) ? g->base : g->from;
+        if (da == from) wb = 0, gb = 0;
+        else if (db == from) wa = 0, ga = 0;
+        else unknown = 1;
+    }
     foreign = wa == 2 || wb == 2, bound_out = 0;
+    int ignored = unknown || (foreign && !FOREIGN_RESTORES());
+    if (ignored) wa = wb = 0, ga = gb = 0, foreign = 0;
     unread = (unsigned)(a == LOAD_UNREAD) | (unsigned)(b == LOAD_UNREAD) << 1;
     int hold = guard_check(ga > gb ? ga : gb);
     /* With no whole set the next save goes first to a file this start could not read: when only one could not be read,
@@ -702,7 +726,7 @@ static void restore(void)
         return;
     }
     if (!wa && !wb) { /* a file there that did not read whole, or could not be read, is DAMAGED: not "nothing saved" */
-        modwerk_modset_result = a || b ? DAMAGED : NONE_SAVED;
+        modwerk_modset_result = ignored ? FOREIGN : a || b ? DAMAGED : NONE_SAVED;
         off_bytes = 0, slot = first; /* no set of this base's: its shelf goes with it */
         for (unsigned i = 0; i < HEADER; ++i) set[i] = 0;
         modwerk_diag_set(); /* nothing restored: the log says so */

@@ -469,6 +469,20 @@ int main(void)
     put32(card[old] + 8, 99); boot(); modwerk_modset_service();
     CHECK(modwerk_modset_result == RESTORED && installed == 2);
 
+    /* The sets of two other bases on the card. The one of the base that ran before this one restores, though the other
+     * claims the higher generation, and again at the next start; knowing neither as that, none does. */
+    memset(card_bytes, 0, sizeof card_bytes); memset(card_shelf_bytes, 0, sizeof card_shelf_bytes);
+    boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == NONE_SAVED);
+    make(0, 0x801u, 0); make(1, 0x802u, 0);
+    accept(0, 48); modwerk_modset_service(); accept(1, 48); modwerk_modset_service();
+    CHECK(be32(card[1] + 12) == 1 && be32(card[0] + 12) == 2 && be32(card[0] + 8) > be32(card[1] + 8));
+    card[1][20] ^= 1; card[0][20] ^= 2;
+    modwerk_test_guard.magic = GUARD_MAGIC; modwerk_test_guard.base = be32(card[1] + 20);
+    boot(); modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 1 && ids[0] == 0x801u && modwerk_test_guard.from == be32(card[1] + 20));
+    boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == RESTORED && installed == 1 && ids[0] == 0x801u);
+    modwerk_test_guard.from = 0; boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == FOREIGN && !installed);
+
     /* A file the start could not read. Three saves: 0x501 (slot 1), 0x502 too (slot 0), 0x501 replaced (slot 1, newest). */
     memset(card_bytes, 0, sizeof card_bytes); memset(card_shelf_bytes, 0, sizeof card_shelf_bytes);
     memset(&modwerk_test_guard, 0, sizeof modwerk_test_guard); memset(set, 0, sizeof set); off_bytes = 0;
