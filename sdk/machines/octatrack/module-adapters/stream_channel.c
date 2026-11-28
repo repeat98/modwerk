@@ -63,6 +63,7 @@ __attribute__((aligned(32))) /* each one 32-byte aligned, as E_SG needs, with th
 #define INTMAJ 0x0002u /* stock state 0's TCD1 CSR, written before every read */
 #define CHUNK 160u     /* halfwords a descriptor moves at most: stock's longest minor loop is 336 bytes */
 #define PARK 16u       /* the park descriptor's halfwords: 32 bytes, whole transfers of any size stock uses */
+#define COLD __attribute__((cold, noinline)) /* off the frame's steady path: kept small */
 #define OWN 0x80000000u /* a shadow's NBYTES mark: the base's own descriptor (a gap, the park), never a piece's */
 #define TCDS_IN 112u   /* descriptors a chain may take: a lane's pieces, split, its gap, a full chain's spill */
 #define TCDS_OUT 32u
@@ -129,7 +130,7 @@ uint32_t mw_stream_frame(void) { return frame; }
 static unsigned core_of(unsigned slot) { return (slot & 7u) < 4u ? 1u : 0u; } /* T1-T4 core 1, T5-T8 core 0 */
 
 /* UI task, masked: each core's open lanes by where their blocks lie. */
-static void extents(void)
+COLD static void extents(void)
 {
     for (unsigned c = 0; c < 2u; ++c) {
         unsigned n = 0;
@@ -146,7 +147,7 @@ static void extents(void)
 }
 
 /* The first fit of n words in [0, room) past every open lane's span on core c in that region (in: 0, out: 1). */
-static int fit(unsigned c, unsigned which, unsigned n, unsigned room)
+COLD static int fit(unsigned c, unsigned which, unsigned n, unsigned room)
 {
     for (unsigned at = 0;;) {
         unsigned moved = 0;
@@ -163,7 +164,7 @@ static int fit(unsigned c, unsigned which, unsigned n, unsigned room)
 #ifndef MW_STREAM_TEST
 void modwerk_machine_flush_data(uint32_t address, uint32_t length); /* runtime.c */
 #endif
-int mw_stream_open(unsigned slot, const void *row, unsigned in_n, unsigned out_n)
+COLD int mw_stream_open(unsigned slot, const void *row, unsigned in_n, unsigned out_n)
 {
 #ifndef MW_STREAM_TEST
     static int pushed;
@@ -195,18 +196,18 @@ int mw_stream_open(unsigned slot, const void *row, unsigned in_n, unsigned out_n
 
 /* The slot's record names lane k's blocks now (its op 12 answered): out-blocks from the next frame on are its DSP's;
  * or (on 0) it is about to name them no more: take() stops at once, fill() runs on until the lane closes. */
-void mw_stream_live(int k, int on)
+COLD void mw_stream_live(int k, int on)
 {
     if (k >= 0 && k < (int)MW_STREAM_LANES) lanes[k].live_from = frame + (on ? 1u : 0x40000000u);
 }
 
-unsigned mw_stream_room(unsigned *in, unsigned *out)
+COLD unsigned mw_stream_room(unsigned *in, unsigned *out)
 {
     *in = MW_STREAM_IN_MOST, *out = MW_STREAM_OUT_MOST;
     return failed ? 0u : MW_STREAM_LANES;
 }
 
-void mw_stream_close(int k)
+COLD void mw_stream_close(int k)
 {
     if (k < 0 || k >= (int)MW_STREAM_LANES) return;
     uint32_t sr = modwerk_machine_mask();
@@ -217,7 +218,7 @@ void mw_stream_close(int k)
 
 /* Lane k's blocks' offsets in a host bank (0 for a direction it does not use), once its first fill has been sent: the
  * frame after the next chain's state 7. */
-int mw_stream_ready(int k, uint32_t *in_offset, uint32_t *out_offset)
+COLD int mw_stream_ready(int k, uint32_t *in_offset, uint32_t *out_offset)
 {
     if (k < 0 || k >= (int)MW_STREAM_LANES || !lanes[k].open || frame - lanes[k].since < 3u) return 0;
     *in_offset = lanes[k].in_n ? MW_STREAM_IN_REGION + lanes[k].in_at : 0u;
@@ -241,7 +242,7 @@ static int contributed(const void *row)
  * name the zero and the sink instead. shortcut: a transfer already running when a module goes ends within about
  * 50 us, and the loader frees module memory only at a later install's reclaim (ms on); make the loader wait for the
  * channel if a module's memory is ever reused sooner. */
-static int held(unsigned c)
+static __attribute__((noinline)) int held(unsigned c)
 {
     for (unsigned j = 0; j < held_n[c]; ++j)
         if (!contributed(lanes[by_in[c][j]].row)) return 0;
@@ -250,7 +251,7 @@ static int held(unsigned c)
 
 /* ---- the chains ---- */
 
-struct build { struct chain *ch; volatile struct tcd *mem; unsigned dir, c, most; uint32_t words, spill; unsigned j; };
+struct build { struct chain *ch; volatile struct tcd *mem; unsigned dir, c, most; uint32_t words, over; unsigned j; };
 
 static volatile struct tcd *slot_of(const struct build *b, unsigned j)
 {
@@ -259,15 +260,21 @@ static volatile struct tcd *slot_of(const struct build *b, unsigned j)
 static uint16_t link_csr(unsigned dir) { return (uint16_t)((stock[dir].csr & BWC) | ESG); }
 static uint16_t final_csr(unsigned dir) { return dir ? INTMAJ : (uint16_t)(stock[0].csr & ~(DONE | ACTIVE | START | ESG)); }
 
-/* The next descriptor moves nbytes (| OWN for the base's own) at SDRAM address at, with attr and its SDRAM-side offset. */
-static void put(struct build *b, mw_addr at, uint32_t nbytes, uint16_t attr, int16_t off)
+/* The next descriptor moves nbytes (| OWN for the base's own) at SDRAM address at, with attr and its SDRAM-side offset.
+ * Descriptor 0 is the channel's (first[], cached): its CSR links on, as every chain ends with the park; the start sets
+ * START. */
+static COLD void put(struct build *b, mw_addr at, uint32_t nbytes, uint16_t attr, int16_t off)
 {
     struct chain *ch = b->ch;
     unsigned j = b->j++;
     struct link *d = &ch->d[j];
     if (!j) {
         struct tcd *f = &first[b->dir][b->c];
-        *(b->dir ? &f->daddr : &f->saddr) = at, f->nbytes = nbytes & ~OWN, f->attr = attr, *(b->dir ? &f->doff : &f->soff) = off;
+        const struct tcd *s = &stock[b->dir];
+        if (b->dir) f->saddr = s->saddr, f->soff = 0, f->daddr = at, f->doff = off;
+        else f->daddr = s->daddr, f->doff = 0, f->saddr = at, f->soff = off;
+        f->nbytes = nbytes & ~OWN, f->attr = attr, f->slast = 0, f->citer = 1, f->biter = 1;
+        f->dlast = UNCACHED(&b->mem[1]), f->csr = link_csr(b->dir);
         d->at = at, d->nbytes = nbytes, d->attr = attr, d->off = off;
         return;
     }
@@ -295,26 +302,25 @@ static void put(struct build *b, mw_addr at, uint32_t nbytes, uint16_t attr, int
     }
 }
 
-/* n halfwords from the zero (send) or into the sink (read). A chain with one descriptor left spills the rest there:
- * the counts stay right, the words do not (a module naming more pieces than its room). */
-static void edge_put(struct build *b, uint32_t n) { put(b, UNCACHED(edge[b->dir]), 2u * n | OWN, b->dir ? 0x0202u : 0x0101u, 0); }
-static void gap(struct build *b, uint32_t n)
+/* n halfwords from the zero (send) or into the sink (read). A chain past its descriptors (a module naming more pieces
+ * than its room) is given up for the frame: nothing is sent or read. */
+static COLD void gap(struct build *b, uint32_t n)
 {
     for (b->words += n; n; ) {
         uint32_t m = n > CHUNK ? CHUNK : n;
-        if (b->j + 2u >= b->most) { b->spill += n; return; } /* the spill's, then the park's */
-        edge_put(b, m), n -= m;
+        if (b->j + 2u >= b->most) { b->over = 1; return; } /* the park needs the last */
+        put(b, UNCACHED(edge[b->dir]), 2u * m | OWN, b->dir ? 0x0202u : 0x0101u, 0), n -= m;
     }
 }
 
 /* A run of n halfwords at SDRAM address at, in descriptors of at most CHUNK; each moves 16-byte bursts where its address
  * and size allow, else longwords, else halfwords, and the port side longwords (two words, as stock's) where the size
  * allows. */
-static void run(struct build *b, mw_addr at, uint32_t n)
+static COLD void run(struct build *b, mw_addr at, uint32_t n)
 {
     for (b->words += n; n; ) {
         uint32_t m = n > CHUNK ? CHUNK : n, bytes = 2u * m;
-        if (b->j + 2u >= b->most) { b->spill += n; return; }
+        if (b->j + 2u >= b->most) { b->over = 1; return; }
         unsigned low = (unsigned)((at | bytes) & 15u), size = !low ? 4u : low & 3u ? 1u : 2u;
         int16_t step = (int16_t)(size == 4u ? 16 : 2 * (int)size);
         uint16_t attr = b->dir ? (uint16_t)(0x0200u | size) : (uint16_t)(size << 8 | (bytes & 3u ? 1u : 2u));
@@ -332,20 +338,23 @@ static void lane(struct build *b, unsigned at, unsigned most, const struct modwe
     struct chain *ch = b->ch;
     if (b->words < at) gap(b, at - b->words);
     const struct modwerk_stream_piece *end = p + np;
-    while (p < end && p->n && most) {
+    const unsigned field = b->dir ? offsetof(struct tcd, daddr) : offsetof(struct tcd, saddr); /* the SDRAM side's */
+    while (p < end && p->n && most && !b->over) {
         unsigned j = b->j, limit = ch->inited < b->most - 2u ? ch->inited : b->most - 2u; /* the steady run's room */
         struct link *d = &ch->d[j];
-        volatile mw_addr *ta = b->dir ? &slot_of(b, j)->daddr : &slot_of(b, j)->saddr;
+        volatile char *ta = (volatile char *)slot_of(b, j) + field;
         uint32_t words = b->words, n = 0;
         mw_addr a = 0;
-        for (; p < end && j && j < limit; ++p, ++j, ++d, ta += sizeof(struct tcd) / sizeof(mw_addr)) {
+        for (; p < end && j < limit; ++p, ++j, ++d, ta += sizeof(struct tcd)) {
             a = (mw_addr)p->at, n = p->n > most ? most : p->n;
             if (d->nbytes != 2u * n || (d->at ^ a) & 15u || !RAM(a, 2u * n)) break; /* a run's: 0 < n <= CHUNK */
-            if (d->at != a) *ta = a, d->at = a;
+            if (d->at != a) /* descriptor 0 lives in first[] */
+                *(volatile mw_addr *)(j ? ta : (volatile char *)&first[b->dir][b->c] + field) = a, d->at = a;
             words += n, most -= n;
         }
         b->j = j, b->words = words;
         if (p == end || !p->n || !most) break;
+
         a = (mw_addr)p->at, n = p->n > most ? most : p->n;
         uint32_t bad = b->dir ? (uint32_t)(a & 3u) | (n & 1u) : (uint32_t)(a & 1u);
         if (bad || !n || !RAM(a, 2u * n)) break;
@@ -353,40 +362,40 @@ static void lane(struct build *b, unsigned at, unsigned most, const struct modwe
     }
 }
 
-/* The chain is whole: its last descriptor interrupts, every other one inited links on, so only the one that last
- * interrupted and the new last can change. Descriptor 0 is the channel's: its CSR waits for the start (SSRT). */
+/* The park moves to descriptor j: the one before it links on again, the new one ends as stock's. */
+static COLD void park(struct build *b, unsigned j)
+{
+    struct chain *ch = b->ch;
+    const struct tcd *s = &stock[b->dir];
+    put(b, UNCACHED(edge[b->dir]), 2u * PARK | OWN, s->attr, b->dir ? s->doff : s->soff);
+    if (ch->last) {
+        volatile struct tcd *t = slot_of(b, ch->last);
+        t->slast = 0, t->dlast = UNCACHED(&b->mem[ch->last + 1u]), t->csr = (uint16_t)(link_csr(b->dir) | START);
+    }
+    volatile struct tcd *t = slot_of(b, j);
+    t->slast = s->slast, t->dlast = s->dlast, t->csr = (uint16_t)(final_csr(b->dir) | START);
+    ch->last = (uint16_t)j;
+}
+
+/* The chain is whole: the park ends it (where it was the frame before, it is as it was). Every descriptor inited but
+ * the park links on, so only the park's moves change a CSR. */
 static void finish(struct build *b)
 {
     struct chain *ch = b->ch;
-    struct tcd *f = &first[b->dir][b->c];
-    const struct tcd *s = &stock[b->dir];
     if (!b->j && !ch->used) return; /* a core with nothing to move, as the frame before */
-    if (b->spill) edge_put(b, b->spill), b->spill = 0; /* the descriptor run() and gap() kept back */
-    if (b->j) { /* the park: where it was the frame before, it is as it was */
+    if (b->over) b->j = 0, mw_stream_refused = mw_stream_refused + 1u; /* given up for the frame */
+    if (b->j) {
         if (b->j == ch->last) ++b->j;
-        else put(b, UNCACHED(edge[b->dir]), 2u * PARK | OWN, s->attr, b->dir ? s->doff : s->soff);
+        else park(b, b->j);
         b->words += PARK;
     }
     unsigned n = b->j;
-    if (n && n - 1u != ch->last) { /* the park moved: the one before links on again, the new one ends as stock's */
-        if (ch->last) {
-            volatile struct tcd *t = slot_of(b, ch->last);
-            t->slast = 0, t->dlast = UNCACHED(&b->mem[ch->last + 1u]), t->csr = (uint16_t)(link_csr(b->dir) | START);
-        }
-        volatile struct tcd *t = slot_of(b, n - 1u);
-        t->slast = s->slast, t->dlast = s->dlast, t->csr = (uint16_t)(final_csr(b->dir) | START);
-        ch->last = (uint16_t)(n - 1u);
-    }
-    if (b->dir) f->saddr = s->saddr, f->soff = 0;
-    else f->daddr = s->daddr, f->doff = 0;
-    f->slast = 0, f->citer = 1, f->biter = 1, f->dlast = UNCACHED(&b->mem[1]);
-    f->csr = n > 1u ? link_csr(b->dir) : final_csr(b->dir);
     ch->used = (uint16_t)n, ch->words = (uint16_t)b->words;
     if (b->dir) *(b->c ? &mw_stream_read_count1 : &mw_stream_read_count) = (uint16_t)(b->words - 1u);
 }
 
 /* The channel holds stock's own fields: keep the ones stock never rewrites (once). */
-static void see(unsigned ch)
+COLD static void see(unsigned ch)
 {
     volatile struct tcd *t = CHANNEL(ch);
     stock[ch].saddr = t->saddr, stock[ch].attr = t->attr, stock[ch].soff = t->soff, stock[ch].slast = t->slast;
@@ -395,7 +404,7 @@ static void see(unsigned ch)
 }
 /* A chain given up part way: the channel's own fields as stock left them (the four stock rewrites are account's and
  * the read's). A chain that ran to its end needs none of this: its park left them. */
-static void restore(unsigned ch)
+COLD static void restore(unsigned ch)
 {
     volatile struct tcd *t = CHANNEL(ch);
     const struct tcd *s = &stock[ch];
@@ -404,7 +413,7 @@ static void restore(unsigned ch)
     else t->daddr = s->daddr;
 }
 /* Descriptor 0 into the channel, CSR last (E_SG once DONE is clear); the start is the caller's. */
-static void load(unsigned ch, const struct tcd *d)
+static __attribute__((noinline)) void load(unsigned ch, const struct tcd *d)
 {
     volatile struct tcd *t = CHANNEL(ch);
     CDNE = (uint8_t)ch;
@@ -499,36 +508,40 @@ unsigned mw_stream_read1(void) { return read_on(1); }
 
 /* After state 7's unmask, every frame: each lane's take() on the out-block state 0 read, then its fill(), which names
  * the next pieces; each core's chains follow them; the count moves on. */
+/* Core c's lanes: take(), fill(), then its two chains. */
+static void __attribute__((noinline)) check(unsigned c, uint32_t k0, uint32_t read)
+{
+    struct build in = {&chains[0][c], mw_stream_sent_tcds[c], 0, c, TCDS_IN, 0, 0, 0};
+    struct build out = {&chains[1][c], mw_stream_read_tcds[c], 1, c, TCDS_OUT, 0, 0, 0};
+    for (unsigned j = 0; j < held_n[c]; ++j) {
+        unsigned k = by_in[c][j];
+        volatile struct mw_stream_lane *l = &lanes[k];
+        const struct modwerk_dsp_effect *e = (const struct modwerk_dsp_effect *)l->row;
+        pieces_in[0].n = pieces_out[k][0].n = 0;
+        if (!contributed(e)) { mw_stream_skipped = mw_stream_skipped + 1u; continue; } /* its words: the zero, the sink */
+        if (read && l->out_n && e->take && (int32_t)(k0 - 1u - l->live_from) >= 0) e->take(l->slot, k0 - 1u);
+        if (e->fill) e->fill(l->slot, k0 + 2u, pieces_in, pieces_out[k]);
+        if (l->in_n && seen[0]) lane(&in, l->in_at, l->in_n, pieces_in, MODWERK_DSP_STREAM_PIECES_IN);
+    }
+    for (unsigned j = 0; j < held_n[c] && seen[1]; ++j) {
+        unsigned k = by_out[c][j];
+        if (lanes[k].out_n) lane(&out, lanes[k].out_at, lanes[k].out_n, pieces_out[k], MODWERK_DSP_STREAM_PIECES_OUT);
+    }
+    finish(&in), finish(&out);
+}
 void mw_stream_check(void)
 {
-    uint32_t k0 = frame, read[2] = {rflight[0] & 4u, rflight[1] & 4u};
+    uint32_t k0 = frame, read0 = rflight[0] & 4u, read1 = rflight[1] & 4u;
     rflight[0] = rflight[1] = 0;
     mw_stream_chains = mw_stream_chains + 1u;
-    for (unsigned c = 0; c < 2u && !failed; ++c) {
-        struct build in = {&chains[0][c], mw_stream_sent_tcds[c], 0, c, TCDS_IN, 0, 0, 0};
-        struct build out = {&chains[1][c], mw_stream_read_tcds[c], 1, c, TCDS_OUT, 0, 0, 0};
-        for (unsigned j = 0; j < held_n[c]; ++j) {
-            unsigned k = by_in[c][j];
-            volatile struct mw_stream_lane *l = &lanes[k];
-            const struct modwerk_dsp_effect *e = (const struct modwerk_dsp_effect *)l->row;
-            pieces_in[0].n = pieces_out[k][0].n = 0;
-            if (!contributed(e)) { mw_stream_skipped = mw_stream_skipped + 1u; continue; } /* its words: the zero, the sink */
-            if (read[c] && l->out_n && e->take && (int32_t)(k0 - 1u - l->live_from) >= 0) e->take(l->slot, k0 - 1u);
-            if (e->fill) e->fill(l->slot, k0 + 2u, pieces_in, pieces_out[k]);
-            if (l->in_n && seen[0]) lane(&in, l->in_at, l->in_n, pieces_in, MODWERK_DSP_STREAM_PIECES_IN);
-        }
-        for (unsigned j = 0; j < held_n[c] && seen[1]; ++j) {
-            unsigned k = by_out[c][j];
-            if (lanes[k].out_n) lane(&out, lanes[k].out_at, lanes[k].out_n, pieces_out[k], MODWERK_DSP_STREAM_PIECES_OUT);
-        }
-        finish(&in), finish(&out);
-    }
+    if (!failed) check(0, k0, read0);
+    if (!failed) check(1, k0, read1);
     frame = k0 + 1u;
 }
 
 /* dsp.c's recovery after an eDMA error on core's send: the halfwords of the descriptors after the one channel 0 holds
  * (its own are the recovery's), which the core's host command promised too. */
-uint32_t mw_stream_left(unsigned core)
+COLD uint32_t mw_stream_left(unsigned core)
 {
     const struct chain *ch = &chains[0][core & 1u];
     volatile struct tcd *t = CHANNEL(0);
@@ -540,12 +553,12 @@ uint32_t mw_stream_left(unsigned core)
 }
 
 /* dsp.c's recovery gave the frame chain up: send and read no more. */
-void mw_stream_dma_failed(void)
+COLD void mw_stream_dma_failed(void)
 {
     failed = 1u, flight[0] = flight[1] = 0;
     if (seen[0]) restore(0);
 }
-void mw_stream_read_failed(void)
+COLD void mw_stream_read_failed(void)
 {
     failed = 1u;
     for (unsigned c = 0; c < 2u; ++c) {
