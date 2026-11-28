@@ -534,9 +534,9 @@ int main(void)
     records = set_records; HOLD(PROJ); boot(); modwerk_modset_service(); LET_GO();
     CHECK(modwerk_modset_result == SKIPPED && set_records == records + 1);
     /* The gate shut past ten seconds: logged once with what holds it, and after a pause the unit asks for STOP. */
-    modwerk_test_said = 0; refused_c = 0; boot(); modwerk_test_gate = 0; modwerk_test_paused = 1;
+    records = set_records; modwerk_test_said = 0; refused_c = 0; boot(); modwerk_test_gate = 0; modwerk_test_paused = 1;
     for (unsigned i = 0; i < RESTORE_WAITED + 10u; ++i) ++modwerk_test_ticks, modwerk_modset_service();
-    CHECK(!restored && refused_c == RESTORE_WAIT && refused_used == 6u && said("PRESS STOP TO LOAD MODULES"));
+    CHECK(!restored && refused_c == RESTORE_WAIT && refused_m == 6u && said("PRESS STOP TO LOAD MODULES") && set_records == records + 1);
     refused_c = 0; modwerk_test_ticks += 600u; modwerk_modset_service(); CHECK(!refused_c); /* once a start */
     modwerk_test_gate = 1; modwerk_test_paused = 0; modwerk_modset_service();
     CHECK(modwerk_modset_result == RESTORED && installed == 2);

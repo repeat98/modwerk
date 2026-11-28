@@ -914,10 +914,11 @@ void modwerk_modset_service(void)
     if (!restored && !waited && TICKS > 180u + RESTORE_WAITED && (VOLATILE_BLOCKED() || !GATE())) {
         /* The restore waits for the card gate, as long as it takes, and says nothing meanwhile: log once what holds it,
          * and ask for the STOP that a pause or a MIDI STOP never gives (the gate waits for a rewind). Bits: 1 a host's
-         * journal, 2 the gate, 4 stopped but not rewound. */
+         * journal, 2 the gate, 4 stopped but not rewound. A unit with no card never opens the gate: it says so once too. */
         unsigned stuck = (unsigned)!!VOLATILE_BLOCKED() | (unsigned)!GATE() << 1 | (unsigned)(STOPPED() && !REWOUND()) << 2;
         waited = 1;
-        modwerk_diag_refused(0, RESTORE_WAIT, stuck, 0, 0);
+        modwerk_diag_refused(stuck, RESTORE_WAIT, 0, 0, 0), modwerk_diag_set(); /* a set record of 0 modules carries it: the
+                                                                                    * record's module field holds the bits */
         if (stuck & 4u) SAY("PRESS STOP TO LOAD MODULES");
     }
     if (VOLATILE_BLOCKED() || !GATE()) return;
