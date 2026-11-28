@@ -564,11 +564,21 @@ halfwords in), so their areas carry three 128-word tables after their data and r
 dispatcher's page themselves (`qvs.knob_tables`). The tick reads rate, depth and centre from r7; every read a sweep
 can reach at any depth and centre is relocated on its line, and no swept read streams.
 
+**The glide (28 November 2026).** The owner heard LEN zipper and crackle while it turned (twin8, `94a3e39b`): each
+knob step wrote its coefficient at once. Now the knob words and tables set a target, and at every frame's first call
+each LEN group's coefficient word and the sweep's depth word move 1/8 of the way to it (a time constant of 8 frames,
+2.9 ms) and land exactly on it once within one coefficient step (or one depth unit): between two of the firmware's
+values the X word carries the finer bits, so a turn is continuous; at rest it is the firmware's value bit for bit
+(`qvs.glide_step`, `GLIDE_SHIFT`). The rate needs none (it moves the speed), and a flange's centre still steps with
+its depth. About 16 P words and 12 cycles a frame (under one a sample) a glide.
+
 **TIME** moves taps, not coefficients: each TIME tap reads a static window of its own, and the ColdFire starts that
 window's run at b + 42 (ms - factory ms). A delay under the stream's latency (1 ms, 42 samples) the area copies from
 the line's own head at the frame's first call while knob C is at or under the threshold where TIME reaches 1 ms, at
 24 bits; at the centre that is the factory program where its tap sat at 1 ms. A jump in a delay may click, as on the
-original.
+original: a crossfade between the old and the new tap would need a second window for each TIME window while it fades
+(+16 halfwords in a frame, which the plates' full 352 have no room for), a second read and a gain on each tap in the
+program (about 4-6 cycles a sample, past the 370 declared on 53) and a third word set per window; not done.
 
 **Checked** (on the developer's computer): `verify_area.py` holds every area to the models at the centre and with
 knobs B-E turned off it and back (the page and the in-blocks together); `test_qv_runtime.py` holds the C runtime's
