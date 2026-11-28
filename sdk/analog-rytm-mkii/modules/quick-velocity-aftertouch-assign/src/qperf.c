@@ -289,6 +289,7 @@ static struct qperf_hot {
 static unsigned short rest[PERFS];      // each driven amount before we drove it
 static unsigned short touched[PERFS];   // audio blocks left of the last move
 static unsigned hand_done;              // performances handed over in this write or undo
+static unsigned hand_hold_mask;         // the performances it holds
 static int hand_hold = -1;              // after an undo's hand-over: the step whose trig took the
                                         // take's next value; the moves wait until the step is past
 static unsigned driven;                 // performances the quick perf rec plays now
@@ -1165,6 +1166,7 @@ static void render_all(void)
     if (pos < 0) {
         release_driven();
         hand_hold = -1;
+        hand_hold_mask = 0;
         if (hot.hand == 2 || hot.hand == 3) {   // stopped: a start builds every step afresh,
             hot.perf_rec_hidden = 1;    // so the hand-over is now, all of it
             hot.hand_left = -1;
@@ -1211,8 +1213,10 @@ static void render_all(void)
                 hot.hand = 0;
         }
     }
-    if (hand_hold >= 0 && pos / POINTS != hand_hold)
+    if (hand_hold >= 0 && pos / POINTS != hand_hold) {
         hand_hold = -1;                 // the step the undo's hand-over set the value for is past
+        hand_hold_mask = 0;
+    }
     for (p = 0; p < PERFS; p++) {
         unsigned bit = 1u << p;
         if (touched[p]) {
@@ -1228,7 +1232,7 @@ static void render_all(void)
             continue;
         }
         rec_pos[p] = -1;
-        if ((hand_hold >= 0 && (driven & bit)) || (hot.hand == 2 && (hand_done & bit)))
+        if ((hand_hold_mask & bit) || (hot.hand == 2 && (hand_done & bit)))
             continue;                   // set for the step's trig, or handed over: left alone
         if (!hot.perf_rec_hidden && (hot.hand != 4 || (hand_done & bit))
             && (hot.perf_rec_used & bit) && has_point(p, pos)) {
@@ -1756,6 +1760,7 @@ static struct {
     int values;                         // the lock trigs are made: the values go in next
     int heavy, settle;                  // stock calls were made; ticks since the last of them
     int handing;                        // written: waiting for the first written step to sound
+    int play;                           // the sequencer ran when the queued trigs were noted
     unsigned undo_sum;                  // the tracks as the write left them
     int said;                           // its message is up
     int aborted, kit_was;               // ended early; a kit change already pending at the start
@@ -1987,7 +1992,10 @@ static void __attribute__((noinline)) hand_over(void)
                     driven |= bit;
                 }
                 amount_set(p, (unsigned short)v);
+                if (hand_hold != pos / POINTS)
+                    hand_hold_mask = 0;     // (another step's hold is over)
                 hand_hold = pos / POINTS;
+                hand_hold_mask |= bit;
             }
             hand_perf_tracks[p] = 0xffff;
         }
@@ -2029,10 +2037,10 @@ QPERF_UI static int hand_due(void)
 QPERF_UI static void undo_take(void)
 {
     void *kit = active_kit(), *lk = 0;
-    int p, j;
+    int p, j, play = playing();
     // The trigs queued until now still carry the write's locks: noted before the edits. A
     // sparse track's next trig can be a loop away, so the fallback waits a loop.
-    if (playing())
+    if (play)
         hand_mark(take_undo.tracks, perf_rec_steps(live_pattern_data()) + 1);
     for (p = 0; p < take_undo.used; ) {
         const unsigned char *r = take_undo.pool + p;
@@ -2117,14 +2125,33 @@ QPERF_UI static void undo_take(void)
     // are the locks' that still sound. Its moves when those locks have sounded (the block).
     {
         int want = take_undo.scene, here = 0;
-        if (playing()) {
-            int pos = position();
+        if (play) {
+            int pos = position(), t, k;
+            unsigned silent = 0;
+            // A track the undo left without a trig builds no event to hand over at (an FX
+            // track the write gave lock trigs, say): a performance that locks only such
+            // tracks is handed over now, gliding as the take does.
+            for (t = 0; t <= FX_TRACK; t++) {
+                const unsigned short *d = (hand_tracks >> t & 1)
+                    ? (const unsigned short *)track_data((void *)PATTERN_TRACK(take_undo.pattern, t)) : 0;
+                for (k = 0; d && k < STEPS && !(d[k] & TRIG_ON); k++)
+                    ;
+                if (d && k == STEPS)
+                    silent |= 1u << t;
+            }
+            for (p = 0; p < PERFS; p++)
+                if (hand_perf_tracks[p] && hand_perf_tracks[p] != 0xffff && !(hand_perf_tracks[p] & ~silent)) {
+                    hand_perf_tracks[p] = 0xffff;
+                    hand_done |= 1u << p;
+                }
+            for (p = 0; p < PERFS && !((hot.perf_rec_used >> p & 1) && hand_perf_tracks[p] != 0xffff); p++)
+                ;
             if (scene_used && (scene_rec_has[pos / POINTS] >> (pos % POINTS) & 1)) {
                 want = scene_rec[pos] - 1;      // what the take holds here, none included
                 here = 1;
             }
             hand_ticks = 0;
-            hot.hand = 4;
+            hot.hand = p < PERFS ? 4 : 0;   // (none left waiting: the take drives at once)
         }
         hot.perf_rec_hidden = 0;
         passes = 0;
@@ -2271,7 +2298,8 @@ QPERF_UI static void apply_job_step(void)
     }
     // The trigs queued until now carry none of the values: noted before they go in, so a
     // trig built while they do counts as built after (the fewer of either, the shorter it is).
-    if (!apply_job.aborted && playing())
+    apply_job.play = playing();
+    if (!apply_job.aborted && apply_job.play)
         hand_mark(take_undo.tracks, 3);
     for (i = 0; !apply_job.aborted && i < SLOTS + SCENE_SLOTS; i++) {
         const unsigned char *t = i < SLOTS ? table + SLOT_BYTES * i : st + SLOT_BYTES * (i - SLOTS);
@@ -2284,7 +2312,7 @@ QPERF_UI static void apply_job_step(void)
     take_undo.pattern = apply_job.pattern;
     take_undo.steps_pattern = apply_job.steps_pattern;
     apply_job.undo_sum = undo_sum();
-    if (!apply_job.aborted && apply_job.wrote && playing()) {
+    if (!apply_job.aborted && apply_job.wrote && apply_job.play) {
         show("APPLY PERF/SCENE REC");
         apply_job.said = 1;
         hand_ticks = 0;
