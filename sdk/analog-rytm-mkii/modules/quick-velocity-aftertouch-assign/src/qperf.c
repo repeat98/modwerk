@@ -288,6 +288,7 @@ static struct qperf_hot {
 } hot __attribute__((aligned(16))) = { .perf_rec_pattern = -1, .last_pos = -1, .stirring = 1 };
 static unsigned short rest[PERFS];      // each driven amount before we drove it
 static unsigned short touched[PERFS];   // audio blocks left of the last move
+static unsigned hand_done;              // performances handed over in this write or undo
 static int hand_hold = -1;              // after an undo's hand-over: the step whose trig took the
                                         // take's next value; the moves wait until the step is past
 static unsigned driven;                 // performances the quick perf rec plays now
@@ -1227,9 +1228,10 @@ static void render_all(void)
             continue;
         }
         rec_pos[p] = -1;
-        if (hand_hold >= 0 && (driven & bit))
-            continue;                   // set for the step's trig: kept to its end
-        if (!hot.perf_rec_hidden && hot.hand != 4 && (hot.perf_rec_used & bit) && has_point(p, pos)) {
+        if ((hand_hold >= 0 && (driven & bit)) || (hot.hand == 2 && (hand_done & bit)))
+            continue;                   // set for the step's trig, or handed over: left alone
+        if (!hot.perf_rec_hidden && (hot.hand != 4 || (hand_done & bit))
+            && (hot.perf_rec_used & bit) && has_point(p, pos)) {
             unsigned short amount = (unsigned short)(perf_rec[p][pos] << 7);
             if (!(driven & bit)) {
                 rest[p] = PERF_AMOUNT(p);
@@ -1299,7 +1301,7 @@ void qperf_render(void)
 
 // A step's value in one performance's quick perf rec: its first recorded point, so a
 // move shorter than a step still lands. -1 for none.
-QPERF_UI static int step_amount(int p, int step)
+static int step_amount(int p, int step)  // (the audio block's hand-over calls it too)
 {
     unsigned bits = perf_rec_has[p][step];
     int q = 0;
@@ -1901,7 +1903,7 @@ static unsigned short hand_perf_tracks[PERFS];      // of those, the ones each p
 static unsigned char hand_old[FX_TRACK + 1];        // their slots queued before it
 static unsigned long hand_old_time[3 * (FX_TRACK + 1)];
 
-QPERF_UI static void hand_mark(unsigned tracks)
+QPERF_UI static void hand_mark(unsigned tracks, int fallback)
 {
     const unsigned char *table = lock_table((void *)KIT_PERF(active_kit()));
     unsigned short sr;
@@ -1915,8 +1917,9 @@ QPERF_UI static void hand_mark(unsigned tracks)
     }
     IRQ_OFF(sr);
     hot.hand_seen = U16(SEQ_PLAYS_AT);
-    hot.hand_left = (short)(U8(SEQ_PULSE_AT) ? 3 : 2);
+    hot.hand_left = (short)(U8(SEQ_PULSE_AT) ? fallback : fallback - 1);
     hand_tracks = tracks;
+    hand_done = 0;
     for (t = 0; t <= FX_TRACK; t++) {
         hand_old[t] = 0;
         for (s = 0; s < 3; s++)
@@ -1970,6 +1973,7 @@ static void __attribute__((noinline)) hand_over(void)
         unsigned bit = 1u << p;
         if (hand_perf_tracks[p] == 0xffff || (hand_perf_tracks[p] && !(hand_perf_tracks[p] & fired)))
             continue;                   // handed over already, or its tracks' trigs are still to come
+        hand_done |= bit;
         if (hand == 2) {                // written: the locks alone from this trig on
             if (driven & bit)
                 amount_set(p, rest[p]);
@@ -1989,9 +1993,12 @@ static void __attribute__((noinline)) hand_over(void)
         }
     }
     for (p = 0; p < PERFS; p++)
-        if (hand_perf_tracks[p] != 0xffff && (hand == 2 ? (driven >> p & 1) : (hot.perf_rec_used >> p & 1)))
+        if (hand_perf_tracks[p] != 0xffff && (hot.perf_rec_used >> p & 1))
             return;                     // a performance still waits for its tracks
     if (hand == 2) {
+        for (p = 0; p < PERFS; p++)
+            if (driven >> p & 1)
+                amount_set(p, rest[p]);
         driven = 0;
         hot.perf_rec_hidden = 1;        // the UI's tick ends the write from here
         hot.hand = 3;
@@ -2023,6 +2030,10 @@ QPERF_UI static void undo_take(void)
 {
     void *kit = active_kit(), *lk = 0;
     int p, j;
+    // The trigs queued until now still carry the write's locks: noted before the edits. A
+    // sparse track's next trig can be a loop away, so the fallback waits a loop.
+    if (playing())
+        hand_mark(take_undo.tracks, perf_rec_steps(live_pattern_data()) + 1);
     for (p = 0; p < take_undo.used; ) {
         const unsigned char *r = take_undo.pool + p;
         if (r[0] & 0x80) {
@@ -2112,7 +2123,6 @@ QPERF_UI static void undo_take(void)
                 want = scene_rec[pos] - 1;      // what the take holds here, none included
                 here = 1;
             }
-            hand_mark(take_undo.tracks);
             hand_ticks = 0;
             hot.hand = 4;
         }
@@ -2259,6 +2269,10 @@ QPERF_UI static void apply_job_step(void)
             return;
         }
     }
+    // The trigs queued until now carry none of the values: noted before they go in, so a
+    // trig built while they do counts as built after (the fewer of either, the shorter it is).
+    if (!apply_job.aborted && playing())
+        hand_mark(take_undo.tracks, 3);
     for (i = 0; !apply_job.aborted && i < SLOTS + SCENE_SLOTS; i++) {
         const unsigned char *t = i < SLOTS ? table + SLOT_BYTES * i : st + SLOT_BYTES * (i - SLOTS);
         if (!(i < SLOTS ? perf_rec_target(table, i) : scene_rec_target(table, st, apply_job.scenes, i - SLOTS))
@@ -2273,7 +2287,6 @@ QPERF_UI static void apply_job_step(void)
     if (!apply_job.aborted && apply_job.wrote && playing()) {
         show("APPLY PERF/SCENE REC");
         apply_job.said = 1;
-        hand_mark(take_undo.tracks);
         hand_ticks = 0;
         apply_job.handing = 1;
         hot.hand = 2;
