@@ -123,9 +123,13 @@ static uint32_t use_in(int32_t p) { return 8u + (uint32_t)p % 33u; }
 static uint32_t use_out(int32_t p) { return 2u + (uint32_t)p % 23u; }
 static int32_t ran[16][64], seen[16]; /* the program each slot's DSP ran in frame k, at k & 63; the one its takes saw */
 static int over; /* stream_use answers more than the lane opened with */
+static unsigned zero_slot = 16u; /* ... and this slot's answers 0: its blocks carry nothing */
+static unsigned uses;            /* stream_use calls */
 static uint32_t test_use(unsigned slot)
 {
+    ++uses;
     if (over) return 0xffffffffu;
+    if (slot == zero_slot) return 0;
     if (seen[slot] < 0) return SIN | SOUT << 16;
     int32_t a = seen[slot], b = want[slot] < 0 ? a : want[slot];
     return (use_in(a) > use_in(b) ? use_in(a) : use_in(b)) | (use_out(a) > use_out(b) ? use_out(a) : use_out(b)) << 16;
@@ -138,6 +142,7 @@ static void test_take(unsigned slot, uint32_t f, const volatile uint16_t *out)
 {
     CHECK(tolerant || last_taken[slot] < 0 || (uint32_t)last_taken[slot] + 1u == f);
     unsigned n = mw_programs_test_live[slot] == SIZED ? use_out(seen[slot] = ran[slot][f & 63u]) : SOUT;
+    if (slot == zero_slot) n = 0;
     for (unsigned i = 0; i < n; ++i) CHECK(out[i] == out_word(slot, f, i));
     last_taken[slot] = (int32_t)f, ++takes[slot];
 }
@@ -297,7 +302,7 @@ static void dsp_stream(uint32_t k)
         CHECK(in >= MW_STREAM_IN_REGION && in + SIN <= MW_STREAM_IN_REGION + (c ? MW_STREAM_IN1_WORDS : MW_STREAM_IN_WORDS));
         if (chain_down || tolerant) continue;
         /* named only once filled; a SIZED program's own words every frame it runs */
-        for (unsigned i = 0; i < (sz ? use_in(runs[s]) : SIN); ++i) CHECK(bank[c][k & 1u][in + i] == in_word(s, k, i));
+        for (unsigned i = 0; i < (s == zero_slot ? 0u : sz ? use_in(runs[s]) : SIN); ++i) CHECK(bank[c][k & 1u][in + i] == in_word(s, k, i));
         ++ins_checked[s];
     }
 }
@@ -542,13 +547,33 @@ int main(int argc, char **argv)
         pick(t6, 0, -1), pick(t5, 0, -1), run_streamed(6, 46);
         CHECK(!X[0][record_of(t5) + 1u] && !X[0][record_of(t5) + 2u]);
         break;
+    case 16: /* boot order: no record at the first ticks, then SIZED on T5 and T6 (core 0) picked before any lane is open,
+              * with the slots not yet set up; T6's stream_use answers 0. Nothing waits on T6: its lane carries nothing (no
+              * send or read of its own), its programs still switch, and T5 streams whole from its first frames, then
+              * at its program's size; the record gone and back. No stream_use is asked while no lane serves it. */
+        row[4] = 0, zero_slot = t6;
+        pick(t5, SIZED, 3), pick(t6, SIZED, 4), run_streamed(3, 46);   /* no record yet: no lane, nothing asked */
+        CHECK(!uses && runs[t5] < 0 && runs[t6] < 0 && !sent_loops[0] && !takes[t5]);
+        row[4] = (uintptr_t)&sized, run_streamed(10, 46);
+        CHECK(runs[t5] == 3 && runs[t6] == 4 && uses && takes[t5] > 200 && ins_checked[t5] > 200 && takes[t6] > 100);
+        CHECK(sent_loops[0] == 1u && mw_stream_read_count == 15u);   /* T5's 11 and 5 alone: T6 (at 40 and 24) carries none */
+        want[t6] = 25, run_streamed(6, 46);
+        CHECK(runs[t6] == 25 && sent_loops[0] == 1u && !mw_stream_late && !mw_stream_behind);
+        row[4] = 0, streamed_listed = 0, mw_programs_test_live[t5] = mw_programs_test_live[t6] = 0, run_streamed(6, 46);
+        t5_in = uses, run_streamed(2, 46);
+        CHECK(uses == t5_in && !X[0][record_of(t5) + 1u] && !X[0][record_of(t6) + 2u]);
+        row[4] = (uintptr_t)&sized, streamed_listed = 1, zero_slot = 16u, seen[t5] = seen[t6] = -1;
+        last_taken[t5] = last_taken[t6] = -1, t5_in = takes[t5];
+        pick(t5, SIZED, 21), run_streamed(10, 46);
+        CHECK(runs[t5] == 21 && takes[t5] > t5_in + 200u && sent_loops[0] == 1u && mw_stream_read_count + 1u == 32u);
+        break;
     default: return 2;
     }
     return 0;
 }
 '''
 
-MODES = 16
+MODES = 17
 
 
 def build(work):
