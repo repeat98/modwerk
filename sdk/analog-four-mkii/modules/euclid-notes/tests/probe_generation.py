@@ -31,7 +31,11 @@ def main():
     parser.add_argument('--refined-controls', action='store_true')
     parser.add_argument('--audition-controls', action='store_true', help='requires the linked image map beside the image')
     parser.add_argument('--pitch-reroll', action='store_true')
+    parser.add_argument('--boot-delay', type=int, default=0, metavar='MILLIONS',
+                        help='extra startup instructions before the first panel event')
     args = parser.parse_args()
+    if args.boot_delay < 0:
+        parser.error('--boot-delay must be nonnegative')
     if args.reset_settings and not args.copy_settings:
         parser.error('--reset-settings requires --copy-settings')
     if args.pitch_reroll and not args.audition_controls:
@@ -52,8 +56,15 @@ def main():
     def drive(name, duration, snapshot, *events):
         output = args.out / f'{name}.snap'
         load = ['--load', snapshot] if snapshot else []
+        if args.boot_delay:
+            if not snapshot:
+                duration += args.boot_delay
+            events = [re.sub(r'@(\d+)M', lambda m: f'@{int(m[1]) + args.boot_delay}M', event)
+                      for event in events]
         with (args.out / f'{name}.log').open('w') as log:
-            subprocess.run([args.boot, args.image, '--instr', f'{duration}M', '--save', output, *load, *events],
+            # Periodic progress samples can step past a panel event on the same instruction boundary.
+            subprocess.run([args.boot, args.image, '--instr', f'{duration}M', '--every', f'{duration}M',
+                            '--save', output, *load, *events],
                            check=True, timeout=120, stdout=log, stderr=subprocess.STDOUT,
                            env=dict(env, DTBOOT_END_PNG=str(args.out / f'{name}.png')))
         return output
