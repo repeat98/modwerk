@@ -97,7 +97,10 @@ export function elfToElemod(input, document, build, target) {
   ]
   for (const entry of contribute) for (const [, , to] of entry.relocs) if (to.startsWith('sym:') && !Object.hasOwn(symbols, to.slice(4))) imports.add(to.slice(4))
   return {
-    elemod: 2, id: document.id, version: document.version, title: document.name, description: document.presentation.summary, category: document.category, author: document.author.github, license: document.license.spdx,
+    // legacy-elemod shortcut: committed release exports must reproduce byte-for-byte through reproducesExport, and
+    // they carry the old format key; the key flips to "modwerk" when the committed packages are next regenerated wholesale.
+    elemod: 2, // legacy-elemod (see the shortcut above)
+    id: document.id, version: document.version, title: document.name, description: document.presentation.summary, category: document.category, author: document.author.github, license: document.license.spdx,
     target, sections, symbols, exports: [...exports].sort(), imports: [...imports].filter(name => !Object.hasOwn(symbols, name)).sort(), weak: [...build.weak].sort(), relocs, sites: [],
     collections: Object.fromEntries(Object.entries(build.collections).map(([name, entry]) => [name, { entry }])), contribute,
     copied: build.copied, ...(build.storage?.length ? { storage: build.storage } : {}), resources: { regions: build.regions, names: build.claims, ...(document.id !== 'core' && document.platform?.core ? { core: document.platform.core } : {}) }, requires: [...new Set([...(document.id === 'core' ? [] : ['core']), ...build.requires, ...document.compatibility.requires])], conflicts: document.compatibility.conflicts, signature: null,

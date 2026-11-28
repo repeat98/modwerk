@@ -9,7 +9,7 @@ const other = { ...pin, id: 'digislicer', file: 'digislicer.elemod' }, updated =
 const catalog = { schema: 1, kind: 'elekloader-catalog', revision: 'a'.repeat(40), cores: [{ id: 'core', file: 'core.elemod' }], mods: [pin, other] }
 const served = (mods: unknown[]) => ({ ...catalog, revision: 'b'.repeat(40), mods })
 const lock = { schema: 1, kind: 'elekloader-kit-lock', kit: { files: { 'index.ts': 'fixed' } }, catalog: { revision: 'upstream', sha256: 'upstream', cores: 1, mods: 1 } }
-const artifact = { elemod: 2, id: 'digihealth', version: pin.version, license: 'MIT', author: 'irpina', target: { device: pin.device, os: pin.os, section3_sha256: 'stock' }, sections: { '.run': { parts: [['hex', 'old']] } } }
+const artifact = { elemod: 2, id: 'digihealth', version: pin.version, license: 'MIT', author: 'irpina', target: { device: pin.device, os: pin.os, section3_sha256: 'stock' }, sections: { '.run': { parts: [['hex', 'old']] } } } // legacy-elemod: already-published artifacts carry the old format key forever
 const vendor = { catalog, next: served([updated, other]), lock, artifacts: { 'digihealth.elemod': artifact } }
 const record = 'sdk/imports/elekloader-digihealth-2026-10-14.json', recordOf = (mods: unknown[]) => ({ schema: 1, kind: 'elekloader-catalog', revision: 'digihealth', cores: [], mods })
 const change = (path: string, before: unknown, after: unknown): AuthorChange => ({ path, before: before === null ? null : JSON.stringify(before), after: after === null ? null : JSON.stringify(after), regular: true })

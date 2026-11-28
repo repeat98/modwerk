@@ -8,7 +8,7 @@ import { devices } from './devices.ts'
 // Elektron firmware is involved.
 const machine: Machine = { mainLoad: 0x40000000, mainLength: 4096, areas: [[0x41000000, 0x41001000]] }
 type Doc = Parameters<typeof oddJumpsInElemod>[0]
-const doc = (run: unknown[], extra: Record<string, unknown> = {}) => ({ elemod: 2, id: 'mod', version: '1.0', sections: { '.run': { parts: run } }, ...extra }) as Doc
+const doc = (run: unknown[], extra: Record<string, unknown> = {}) => ({ modwerk: 2, id: 'mod', version: '1.0', sections: { '.run': { parts: run } }, ...extra }) as Doc
 const run = (hex: string, extra: Record<string, unknown> = {}) => oddJumpsInElemod(doc([['hex', hex]], extra), machine)
 // jsr 0 with its operand left to a relocation, rts, one byte of data, then a routine at the odd offset 9.
 const CALL = '4eb900000000' + '4e75' + '00' + '4e75'

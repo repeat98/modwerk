@@ -73,6 +73,7 @@ const root = resolve(import.meta.dirname, '..'), here = join(root, 'sdk/machines
 // octabam's tools read the untracked mirror of sdk/octatrack/modules; make it current first.
 mirrorOctatrackModules(root)
 const adapters = join(root, 'sdk/machines/octatrack/module-adapters')
+// legacy-elemod: the committed package keeps its .elemod name — the pinned loader (sdk/runtime/loader/build.py) reads it.
 const committed = { package: join(root, 'src/engine/assets/octatrack-base.elemod'), fills: join(root, 'src/engine/assets/octatrack-base-fills.json'),
   sources: join(root, 'src/engine/assets/octatrack-base-sources.json'), binding: join(root, 'sdk/machines/octatrack/base-binding.json'),
   variants: join(root, 'src/engine/assets/octatrack-base-variants.json'), versions: join(root, 'sdk/machines/octatrack/base-versions.json'),
@@ -110,7 +111,7 @@ if (args.controllers) {
   same(readFileSync(join(encoded, 'controller-policies.json')), committed.policies)
   build(core, '--controller-policies', committed.policies, '--controller-layout', join(empty, 'symbols.json'))
 } else build(core)
-for (const [key, file] of [['package', 'base.elemod'], ['fills', 'base-fills.json'], ['sources', 'base-sources.json']])
+for (const [key, file] of [['package', 'base.elemod'], ['fills', 'base-fills.json'], ['sources', 'base-sources.json']]) // legacy-elemod: the upstream kit names its output base.elemod
   same(readFileSync(join(core, file)), committed[key])
 // What the base-bound packages link against (module-adapters/base_bound.py): its identity, arena, pool and lease entries.
 const bind = (dir, out) => {
@@ -130,7 +131,7 @@ python('check_flash_safety.py', '--stock', args.stock, '--build', core, '--upstr
 // site the default leaves alone (stock copies are checked against the default's sites), and build in the browser
 // from the default package and its patch exactly as build_core.py builds it.
 if (args['usb-audio-variants']) {
-  const defaultText = readFileSync(join(core, 'base.elemod'), 'utf8'), defaultSites = new Set(JSON.parse(defaultText).sites.map(site => site.addr + '+' + site.len))
+  const defaultText = readFileSync(join(core, 'base.elemod'), 'utf8'), defaultSites = new Set(JSON.parse(defaultText).sites.map(site => site.addr + '+' + site.len)) // legacy-elemod: kit output name
   const variants = [], identities = { [defaultLayout]: binding.identity }
   for (const layout of [...USB_AUDIO_LAYOUTS.map(item => item.id), 'off'].filter(id => id !== defaultLayout)) {
     const key = USB_AUDIO_LAYOUTS.find(item => item.id === layout)?.key, dir = join(work, 'variant-' + layout)
@@ -142,9 +143,9 @@ if (args['usb-audio-variants']) {
     } else buildLayout(key, dir)
     const own = bind(dir, dir + '-binding.json')
     assert.deepEqual({ ...own, identity: '' }, { ...binding, identity: '' }, layout + ': the base-bound packages would link differently on this layout.')
-    const text = readFileSync(join(dir, 'base.elemod'), 'utf8'), extra = JSON.parse(text).sites.filter(site => !defaultSites.has(site.addr + '+' + site.len))
+    const text = readFileSync(join(dir, 'base.elemod'), 'utf8'), extra = JSON.parse(text).sites.filter(site => !defaultSites.has(site.addr + '+' + site.len)) // legacy-elemod: kit output name
     assert.equal(extra.length, 0, layout + ': patches stock sites the default layout leaves alone: ' + extra.map(site => site.addr).join(', '))
-    const patch = JSON.parse(execFileSync('python3', ['-B', join(root, 'scripts/octatrack-base-variant-patch.py'), join(core, 'base.elemod'), join(dir, 'base.elemod')], { maxBuffer: 1 << 28 }).toString())
+    const patch = JSON.parse(execFileSync('python3', ['-B', join(root, 'scripts/octatrack-base-variant-patch.py'), join(core, 'base.elemod'), join(dir, 'base.elemod')], { maxBuffer: 1 << 28 }).toString()) // legacy-elemod: kit output name
     const fills = JSON.parse(readFileSync(join(dir, 'base-fills.json'), 'utf8'))
     const built = await buildBase(stock, applyVariantPatch(defaultText, patch, sha(Buffer.from(text))), fills)
     assert.equal(built.sha256, sha(readFileSync(join(dir, 'NOT_FLASH_CANDIDATE.bin'))), layout + ': the browser-built .bin differs from build_core.py\'s.')

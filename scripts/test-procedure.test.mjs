@@ -18,7 +18,7 @@ function fakeDeps({ fail = [], inventories = [INVENTORY, INVENTORY], idents = ['
   return {
     ran, started, envs,
     now: () => (clock += 1000),
-    exists: path => path in files || /\.(mwrm|elemod|syx)$/.test(path),
+    exists: path => path in files || /\.(mwrm|modwerk|elemod|syx)$/.test(path), // legacy-elemod: the committed base keeps its old name
     read: path => files[path],
     sha256: () => 'ab'.repeat(32),
     exec: async (argv, log, env) => {

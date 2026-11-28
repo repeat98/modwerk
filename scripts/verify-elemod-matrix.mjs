@@ -21,7 +21,7 @@ await mkdir(out, { recursive: true })
 for (const os of ['1.53', '1.54']) {
   const stock = new Uint8Array(await readFile(resolve(reference, os, 'combinations/all/stock-main.bin')))
   const own = new Map(), expected = new Map()
-  for (const name of await readdir(resolve(reference, os, 'mods'))) if (name.endsWith('.elemod')) {
+  for (const name of await readdir(resolve(reference, os, 'mods'))) if (name.endsWith('.modwerk') || name.endsWith('.elemod')) { // legacy-elemod: reference folders hold previously built files
     const doc = await json(resolve(reference, os, 'mods', name)); expected.set(doc.id, doc)
   }
   for (const artifact of inventory.artifacts.filter(item => item.release === os && item.machine === 'digitakt')) {

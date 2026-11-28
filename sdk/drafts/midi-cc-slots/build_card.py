@@ -71,7 +71,7 @@ def card_document(data,target):
         if value==0xffffffff:continue
         require(value<len(image),'Invalid hook offset');name='midi_mode2_'+event;symbols[name]=['.run',value]
         contribute.append({'to':'ev_'+event,'order':60,'data':'00000000','relocs':[[0,'abs32','sym:'+name,0]],'claims':[]})
-    document={'elemod':2,'id':'midi-cc-slots','version':CARD_VERSION,'title':'Midi Mode 2 — standalone card test',
+    document={'elemod':2,'id':'midi-cc-slots','version':CARD_VERSION,'title':'Midi Mode 2 — standalone card test',  # legacy-elemod: the hash-locked upstream patch.build reads only this key
               'description':'Private card candidate; same implementation as the reviewed USB package. No saved runtime set required.',
               'author':'Cooper Scobey','license':'MIT','category':'MIDI & USB','target':target,
               'sections':{'.run':{'align':16,'len':len(image),'parts':parts}},'symbols':symbols,'exports':[],

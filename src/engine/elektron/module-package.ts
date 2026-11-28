@@ -13,10 +13,8 @@ import { AttributeError, PyFloat, TypeError_, ValueError, hex8, pyInt, pyType, r
 import { decodeUtf8, loads } from './pyjson.ts'
 
 export const FORMAT = 1
-// shortcut: the format key and names below are the hosted packages' current bytes (the catalogue pins them by hash);
-// they go when the packages move to Modwerk's own format.
 /** The package names the loader lists. */
-export const EXTS = ['.elemod', '.dtmod']
+export const EXTS = ['.modwerk', '.elemod', '.dtmod'] // legacy-elemod: packages musicians already downloaded keep their old names forever
 
 export class ModError extends Error {}
 
@@ -28,7 +26,8 @@ export const isDict = (v: unknown): v is Record<string, Loose> => typeof v === '
 /** The package's format number. */
 export function formatOf(doc: unknown): unknown {
   if (!isDict(doc)) return null
-  if ('elemod' in doc) return doc.elemod
+  if ('modwerk' in doc) return doc.modwerk
+  if ('elemod' in doc) return doc.elemod // legacy-elemod: already-published packages carry the old format key forever
   return 'dtmod' in doc ? doc.dtmod : null
 }
 
@@ -179,7 +178,7 @@ export function pickCore(versions: string[], need: string | null = null, fits: b
 }
 
 /** The fields every format allows. */
-export const COMMON = new Set(['elemod', 'dtmod', 'id', 'version', 'title', 'description', 'category', 'author',
+export const COMMON = new Set(['modwerk', 'elemod', 'dtmod', 'id', 'version', 'title', 'description', 'category', 'author', // legacy-elemod: old format keys stay readable
   'license', 'target', 'sites', 'resources', 'requires', 'conflicts', 'build', 'signature', 'notes'])
 
 /** What a format-1 and a format-2 module share. */

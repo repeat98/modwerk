@@ -60,7 +60,7 @@ export const SYNTAKT_BOOT_STUB = {
 export function syntaktBootProbe(version: SyntaktRelease): Record<string, unknown> {
   const release = stockMap.releases[version], site = probe.releases[version].boot
   return {
-    elemod: 2, id: 'core', version: probe.version, title: 'Modwerk Syntakt boot probe', category: 'system',
+    elemod: 2, id: 'core', version: probe.version, title: 'Modwerk Syntakt boot probe', category: 'system', // legacy-elemod: writers keep the old format key until the committed packages are regenerated wholesale
     target: { device: SYNTAKT_DEVICE.key, os: version, syx_sha256: release.syxSha256, section3_sha256: release.mainSha256 },
     sections: { '.boot': { align: 4, parts: [['hex', SYNTAKT_BOOT_STUB.hex]] } },
     symbols: { mw_boot: ['.boot', 0], mw_stock_resume: ['abs', hex(site.resume)] },

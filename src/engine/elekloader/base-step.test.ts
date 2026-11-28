@@ -9,12 +9,12 @@ const asset = (name: string) => readFileSync(new URL('../assets/octatrack-base-s
 
 describe('the step base', () => {
   it('is the frozen copy its pins name', () => {
-    expect(sha(asset('.elemod'))).toBe(STEP_ASSETS.package)
+    expect(sha(asset('.elemod'))).toBe(STEP_ASSETS.package) // legacy-elemod: the committed base keeps its old name
     expect(sha(asset('-fills.json'))).toBe(STEP_ASSETS.fills)
     expect(sha(asset('-variants.json'))).toBe(STEP_ASSETS.variants)
   })
   it('builds every layout from its own package and variants', () => {
-    const text = asset('.elemod').toString(), variants = JSON.parse(asset('-variants.json').toString()) as BaseVariants
+    const text = asset('.elemod').toString(), variants = JSON.parse(asset('-variants.json').toString()) as BaseVariants // legacy-elemod
     const base = { defaultLayout: STEP_DEFAULT_LAYOUT, identity: (layout: BaseLayout) => STEP_IDENTITIES[layout] }
     expect(variants.packageSha256).toBe(STEP_ASSETS.package)
     expect(variantPackage(text, variants, STEP_DEFAULT_LAYOUT, base)).toBeUndefined()

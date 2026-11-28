@@ -3,6 +3,8 @@ import { decodeFirmware } from './elek'
 import { recoverStockDsp } from './stock-dsp'
 import { buildPublishedBase } from './elekloader/published-base'
 // A file of its own, fetched when a base is built: the worker bundle inlines imports, and the package is 600 KB.
+// legacy-elemod: the committed base packages keep their .elemod names — the owner-reviewed, hash-pinned loader
+// (sdk/runtime/loader/build.py) reads octatrack-base.elemod; they rename with the next loader-pin refresh.
 import currentPackage from './assets/octatrack-base.elemod?url'
 import linkedPackage from './assets/linked-audio-0.7.11/octatrack-base.elemod?url'
 import { USB_AUDIO_PACKAGED } from '../config/usb-audio'

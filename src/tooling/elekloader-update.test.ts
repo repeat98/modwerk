@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { DEVICE } from '../engine/elekloader/digi-build'
 import { DEVICES, catalogChanges, describeChange, followUps, libraryCatalog, mergeCatalogOverlay, syncCatalog, verifyCatalogFolder } from '../../scripts/elekloader-update.ts'
 import { kitNotice } from '../../scripts/elekloader-vendor.ts'
+import { parseCatalog } from '../engine/elektron/builder-catalog.ts'
 
 const sha = (data: Uint8Array) => createHash('sha256').update(data).digest('hex')
 const text = (value: string) => new TextEncoder().encode(value)
@@ -20,7 +21,7 @@ describe('the elekloader update', () => {
   it('syncs a catalog\'s pins into a folder, fetching only what is missing, and refuses a file that is not the pinned one', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'modwerk-sync-'))
     try {
-      const data = text('{"elemod": 2}'), other = text('{"elemod": 2, "id": "x"}')
+      const data = text('{"modwerk": 2}'), other = text('{"modwerk": 2, "id": "x"}')
       const pin = { file: 'a.elemod', sha256: sha(data), id: 'a', version: '1', device: 'digitakt-mk1', os: '1.54', license: 'MIT', source: { repo: 'o/r', tag: 'v1' }, title: 'A', requires: [], conflicts: [] }
       const catalog = { schema: 1, kind: 'elekloader-catalog', revision: 'r', cores: [], mods: [pin, { ...pin, file: 'b.elemod', device: 'octatrack' }] }
       const fetched: string[] = []
@@ -33,6 +34,24 @@ describe('the elekloader update', () => {
       writeFileSync(join(folder, 'stray.elemod'), data)
       expect(() => verifyCatalogFolder(folder)).toThrow('not in the catalog: stray.elemod')
     } finally { rmSync(folder, { recursive: true, force: true }) }
+  })
+  it('falls back to the old release-asset name for a renamed external pin', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'modwerk-oldpin-'))
+    try {
+      const data = text('{"modwerk": 2}')
+      const pin = { file: 'core-9.9.modwerk', sha256: sha(data), id: 'core', version: '9.9', device: 'digitakt-mk1', os: '1.54', license: 'MIT', source: { repo: 'o/r', tag: 'v9' }, title: 'Core', requires: [], conflicts: [] }
+      const fetched: string[] = []
+      await syncCatalog({ schema: 1, kind: 'elekloader-catalog', revision: 'r', cores: [pin], mods: [] }, folder, ['digitakt-mk1'], async url => {
+        fetched.push(url)
+        if (url.endsWith('.modwerk')) throw new Error('404')
+        return data
+      })
+      expect(fetched[1]).toBe('https://github.com/o/r/releases/download/v9/core-9.9.elemod') // legacy-elemod: external releases keep their old asset names
+    } finally { rmSync(folder, { recursive: true, force: true }) }
+  })
+  it('refuses old-named pins and says how to rename them', () => {
+    const pin = { file: 'x.elemod', sha256: 'a'.repeat(64), id: 'x', version: '1', device: 'digitakt-mk1', os: '1.54', license: 'MIT', source: { repo: 'o/r', tag: 'v1' }, title: 'X', requires: [], conflicts: [] } // legacy-elemod: the gate names the fix
+    expect(() => parseCatalog({ schema: 1, kind: 'elekloader-catalog', revision: 'r', cores: [], mods: [pin] })).toThrow('npm run rename:modwerk')
   })
   it('lists what changed between two catalogs and what is left to do by hand', () => {
     const pin = (id: string, version: string, os = '1.53', device = 'digitakt-mk1') => ({ file: `${id}-${version}.elemod`, sha256: sha(text(id + version)), id, version, device, os })

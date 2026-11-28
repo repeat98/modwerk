@@ -76,7 +76,7 @@ describe('trusted Git object inspection', () => {
     const pin = { file: 'demo-1.0.0.elemod', sha256: '1'.repeat(64), id: 'demo', version: '1.0.0', device: 'digitakt-mk1', os: '1.54', license: 'MIT', author: author.login, title: 'Demo', requires: ['core'], conflicts: [], source }
     const other = { ...pin, file: 'other.elemod', id: 'other', title: 'Other', author: 'someone' }
     const record = mods => ({ schema: 1, kind: 'elekloader-catalog', revision: 'record', cores: [], mods })
-    const artifact = { elemod: 2, id: 'demo', version: '1.0.0', license: 'MIT', author: author.login, target: { device: 'digitakt-mk1', os: '1.54' } }
+    const artifact = { modwerk: 2, id: 'demo', version: '1.0.0', license: 'MIT', author: author.login, target: { device: 'digitakt-mk1', os: '1.54' } }
     write('.github/module-authors.json', { schemaVersion: 1, accounts: { [author.login]: author.id } })
     write('sdk/catalog.json', { schemaVersion: 1, sourceRevision: 'd'.repeat(40), modules: [] })
     write('sdk/digitakt/modules/demo/modwerk.module.json', doc)

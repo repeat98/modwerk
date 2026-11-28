@@ -39,11 +39,15 @@ export function publishedElemodRollback(root, baseCommit) {
       throw new Error(id + ': a rollback must restore the module files from the last successful production release')
 
     const device = LINK_DEVICES.find(item => item.machine === document.machine)?.key
-    const pins = catalog => catalog.mods.filter(pin => pin.id === document.id && pin.device === device)
+    // legacy-elemod: the live catalog serves old-named pins until one release after the rename; compare by the new name.
+    const served = pin => ({ ...pin, file: pin.file.replace(/\.elemod$/i, '.modwerk') }) // legacy-elemod
+    const pins = catalog => catalog.mods.filter(pin => pin.id === document.id && pin.device === device).map(served)
       .sort((a, b) => a.file.localeCompare(b.file))
     // A published module page and its downloadable package can have different versions.
     // Recover the package records served by the same deployment that supplied the source.
-    publishedCatalog ??= assembleCatalog(file => git('show', published + ':' + file),
+    // legacy-elemod: records published before the rename pin old file names; map only the "file" pins, never source.path.
+    const mapLegacyPins = text => text.replace(/("file":\s*")([^"]+)\.elemod(")/g, '$1$2.modwerk$3') // legacy-elemod
+    publishedCatalog ??= assembleCatalog(file => mapLegacyPins(git('show', published + ':' + file)),
       git('ls-tree', '--name-only', '-r', published, '--', 'sdk/imports').trimEnd().split('\n')).catalog
     const expected = pins(publishedCatalog)
     if (!device || !expected.length || !isDeepStrictEqual(pins(live), expected)

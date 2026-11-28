@@ -21,7 +21,7 @@ for (const input of values('--firmware')) {
   stock.set(machine + ':' + release.version, mainImage(readEle3Syx(raw), ELE3_DEVICES[machine]))
 }
 for (const entry of await readdir(oracle, { withFileTypes: true })) {
-  if (!entry.isFile() || !entry.name.endsWith('.elemod')) continue
+  if (!entry.isFile() || !/\.(modwerk|elemod)$/i.test(entry.name)) continue // legacy-elemod: oracle folders hold upstream-built .elemod references forever
   const bytes = await readFile(resolve(oracle, entry.name)), doc = JSON.parse(bytes.toString('utf8')), parsed = parseElemod(doc)
   if (parsed.format === 2) mods.push({ parsed, sha256: sha(bytes) })
 }

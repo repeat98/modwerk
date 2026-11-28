@@ -7,6 +7,7 @@ import A4_PROFILE from '../../../sdk/machines/analog-four-mkii/machine.json'
 import DN2_PROFILE from '../../../sdk/machines/digitone-ii/machine.json'
 import { readFileSync } from 'node:fs'
 import { fromImage } from './store.ts'
+import { EXTS, formatOf } from './module-package.ts'
 
 // A synthetic machine whose "stock" image is 4 KiB of NOPs: no Elektron firmware involved.
 const image = Uint8Array.from({ length: 4096 }, (_, i) => (i % 2 ? 0x71 : 0x4e))
@@ -18,9 +19,9 @@ const device: LinkDevice = {
 }
 const target = { device: 'test-machine', os: '1.0', syx_sha256: 'a'.repeat(64) }
 const nops = (n: number) => '4e71'.repeat(n / 2)
-const core = { elemod: 2, id: 'core', version: '1.0', target, sections: { '.boot': { parts: [['hex', nops(8)]] }, '.run': { parts: [['hex', '00000000']] } }, symbols: { core_zero: ['.run', 0] }, exports: ['core_zero'], collections: { ev_tick: { entry: 4 } } }
+const core = { modwerk: 2, id: 'core', version: '1.0', target, sections: { '.boot': { parts: [['hex', nops(8)]] }, '.run': { parts: [['hex', '00000000']] } }, symbols: { core_zero: ['.run', 0] }, exports: ['core_zero'], collections: { ev_tick: { entry: 4 } } }
 const mod = (id: string, addr: number, extra: Record<string, unknown> = {}) => ({
-  elemod: 2, id, version: '1.0', target, requires: ['core'],
+  modwerk: 2, id, version: '1.0', target, requires: ['core'],
   sections: { '.run': { parts: [['hex', '4e75']] }, '.bss': { size: 16 } }, symbols: { handler: ['.run', 0] },
   sites: [{ addr: '0x' + addr.toString(16), len: 6, new: '4eb900000000', kind: 'code', stock_sha256: sha(image.subarray(addr - 0x40000000, addr - 0x40000000 + 6)), relocs: [[2, 'abs32', 'sym:handler', 0]] }],
   contribute: [{ to: 'ev_tick', order: 50, data: '00000000', relocs: [[0, 'abs32', 'sym:handler', 0]] }],
@@ -91,7 +92,7 @@ describe('elemod linker', () => {
   })
 
   it('applies a single whole build and refuses two', async () => {
-    const whole = (id: string) => ({ elemod: 1, id, version: '1.0', target, sites: [], blob: { load: '0x40001000', len: 2, sha256: sha(Uint8Array.from([0x4e, 0x75])), parts: [['hex', '4e75']] } })
+    const whole = (id: string) => ({ modwerk: 1, id, version: '1.0', target, sites: [], blob: { load: '0x40001000', len: 2, sha256: sha(Uint8Array.from([0x4e, 0x75])), parts: [['hex', '4e75']] } })
     expect((await applyWholeBuilds([parse(whole('os'))], image)).length).toBe(image.length + 2)
     await expect(applyWholeBuilds([parse(whole('a')), parse(whole('b'))], image)).rejects.toThrow('more than one whole build')
     expect(() => parse({ ...whole('x'), surprise: 1 })).toThrow(ModError)
@@ -170,5 +171,17 @@ describe('Digitone II SHARC payloads', () => {
   it('takes a SHARC payload only on the Digitone II, and only with its ABI', () => {
     expect(() => parse({ ...core, sharc: bridge })).toThrow('only for the Digitone II')
     expect(() => parseDn2({ ...core, target: dn2Target, sharc: { segments: [] } })).toThrow('needs its abi')
+  })
+})
+
+describe('packages published under the old format name', () => {
+  it('reads the old format key', () => {
+    const { modwerk: fmt, ...rest } = core as Record<string, unknown>
+    expect(parse({ elemod: fmt, ...rest }).format).toBe(2) // legacy-elemod: musicians' downloaded packages carry the old key
+  })
+  it('keeps listing the old package extensions and keys', () => {
+    expect(EXTS).toEqual(['.modwerk', '.elemod', '.dtmod']) // legacy-elemod: user files keep their names
+    expect(formatOf({ elemod: 2 })).toBe(2) // legacy-elemod
+    expect(formatOf({ modwerk: 2 })).toBe(2)
   })
 })

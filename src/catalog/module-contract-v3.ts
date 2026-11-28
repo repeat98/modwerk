@@ -89,7 +89,7 @@ function sha256(value: unknown, path: string): string {
 export function modulePath(value: unknown, path: string): string {
   const item = text(value, path, 200)
   if (item.startsWith('/') || item.includes('\\') || item.split('/').some(part => !part || part === '.' || part === '..')) fail(path, 'expected a path inside the module folder')
-  if (/\.(bin|syx|elemod|exe|dll|so|dylib|zip|img|hex)$/i.test(item)) fail(path, 'firmware, build outputs and binaries are not accepted in module folders')
+  if (/\.(bin|syx|modwerk|elemod|exe|dll|so|dylib|zip|img|hex)$/i.test(item)) fail(path, 'firmware, build outputs and binaries are not accepted in module folders') // legacy-elemod: stray old-named packages stay banned
   return item
 }
 // Core versions are short release numbers such as 2.1 or 2.2a.
@@ -152,7 +152,7 @@ export function parseModwerkModule(value: unknown, machines: readonly MachinePro
   for (const release of releases) if (!supported.includes(release)) fail('module.compatibility.releases', release + ' is not a ' + machine.name + ' OS release in its machine profile')
   const compatibility = { releases, requires: texts(compatibilityValue.requires, 'module.compatibility.requires', 0, 20, 60), conflicts: texts(compatibilityValue.conflicts, 'module.compatibility.conflicts', 0, 20, 60), limitations: texts(compatibilityValue.limitations, 'module.compatibility.limitations', 0, 20, 400) }
 
-  if ((item.platform as { kind?: unknown } | null)?.kind !== machine.sdk.platform) fail('module.platform.kind', 'expected ' + machine.sdk.platform + ', the ' + machine.name + '’s platform')
+  if ((item.platform as { kind?: unknown } | null)?.kind !== machine.sdk.platform) fail('module.platform.kind', 'expected ' + machine.sdk.platform + ', the ' + machine.name + '’s platform' + (machine.sdk.platform === 'modwerk' ? ' (rename the package to .modwerk and set platform.kind to modwerk — npm run rename:modwerk does this)' : ''))
   const platform = machine.sdk.platform === 'zdl' ? parseZdl(item.platform, machine, machines) : (() => {
     const platformValue = object(item.platform, 'module.platform', ['kind', 'core', 'build', 'events', 'claims'])
     const core = coreVersion(platformValue.core, 'module.platform.core')

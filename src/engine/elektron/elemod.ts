@@ -118,7 +118,7 @@ export type ParsedMod = {
   sharc: string | null
 }
 
-const COMMON = ['elemod', 'dtmod', 'id', 'version', 'title', 'description', 'category', 'author', 'license', 'target', 'sites', 'resources', 'requires', 'conflicts', 'build', 'signature', 'notes']
+const COMMON = ['modwerk', 'elemod', 'dtmod', 'id', 'version', 'title', 'description', 'category', 'author', 'license', 'target', 'sites', 'resources', 'requires', 'conflicts', 'build', 'signature', 'notes'] // legacy-elemod: old format keys stay readable
 const SECTIONS: SectionName[] = ['.boot', '.run', '.fast', '.bss']
 const LINKER_SYMBOLS = new Set(['__run_load', '__run_start', '__run_words', '__bss_start', '__bss_end', '__bss_words'])
 const FAST_ENTRY = 16
@@ -194,7 +194,7 @@ function parseResources(doc: Record<string, unknown>, name: string, device: Link
 
 /** A .elemod document (JSON) -> a validated mod. */
 export function parseElemod(doc: Record<string, unknown>, name = '<mod>', devices: readonly LinkDevice[] = LINK_DEVICES): ParsedMod {
-  const format = (doc.elemod ?? doc.dtmod) as number
+  const format = (doc.modwerk ?? doc.elemod ?? doc.dtmod) as number // legacy-elemod: every published and downloaded package carries the old key
   if (format !== 1 && format !== 2) throw new ModError(name + ': not a .elemod file')
   const allowed = format === 1 ? [...COMMON, 'ele3_version', 'blob'] : [...COMMON, 'sections', 'symbols', 'exports', 'imports', 'weak', 'relocs', 'collections', 'contribute', 'copied', 'storage', 'sharc']
   const extra = Object.keys(doc).filter(key => !allowed.includes(key))

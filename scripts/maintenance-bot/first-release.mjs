@@ -83,7 +83,7 @@ export function inspectFirstRelease(root, base, head, author, reviewer) {
       requireScope(profile.sdk.platform === 'elemod' && record.cores?.length === 0 && record.mods?.length > 0, 'Expected a module package record')
       for (const pin of record.mods) {
         requireScope(pin.id === id && pin.device === deviceKey && [doc.version, doc.version.split('-')[0]].includes(pin.version) &&
-          /^[a-zA-Z0-9._-]+\.elemod$/.test(pin.file), 'Package belongs to another module, device or version')
+          /^[a-zA-Z0-9._-]+\.elemod$/.test(pin.file), 'Package belongs to another module, device or version (rename the package to .modwerk and set platform.kind to modwerk — npm run rename:modwerk does this)')
         const served = 'vendor/elekloader/catalog/' + pin.file
         requireScope(added.has(served), 'A first release must ship its own new package')
         const artifact = json(head, served)

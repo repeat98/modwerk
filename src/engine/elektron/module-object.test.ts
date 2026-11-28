@@ -14,7 +14,7 @@ function fixture() {
     releases: [{ version: '1.0', syxSha256: 'a'.repeat(64), mainSha256: sha(stock), mainLength: stock.length }],
     areas: { ddr: [0x41000000, 0x41001000], sram: [0x50000000, 0x50001000] }, ddr: [0x41000000, 0x41001000], sramCode: [0x50000000, 0x50001000], fastTable: '', protected: [] }
   const plan: CompiledElemodPlan = { schemaVersion: 1, machine: 'digitakt', id: 'proof', version: '1.0', release: '1.0',
-    module: { elemod: 2, id: 'proof', version: '1.0', target: { device: device.key, os: '1.0', syx_sha256: 'a'.repeat(64) },
+    module: { modwerk: 2, id: 'proof', version: '1.0', target: { device: device.key, os: '1.0', syx_sha256: 'a'.repeat(64) },
       sections: { '.run': { parts: [['hex', '4e754e754e754e75']] } }, symbols: { handler: ['.run', 0], r_40000100: ['.run', 2] }, sites: [], contribute: [] },
     sites: [{ addr: '0x40000200', len: 6, stockSha256: sha(stock.subarray(0x200, 0x206)), op: 'keep2', target: 'handler' }], derive: null }
   return { stock, device, plan }

@@ -105,7 +105,8 @@ export async function prepareLocalBuild(builder: Builder, input: { machine: Elek
     if (!/^[a-f0-9]{64}$/.test(mod.sha256) || sha(bytes) !== mod.sha256)
       return { ok: false, error: mod.file.name + ' does not match its private source-build pin.' }
     try {
-      if (JSON.parse(new TextDecoder().decode(bytes)).elemod !== 2)
+      const doc = JSON.parse(new TextDecoder().decode(bytes))
+      if ((doc.modwerk ?? doc.elemod) !== 2) // legacy-elemod: packages musicians already downloaded carry the old format key
         return { ok: false, error: 'Machine extensions require linkable format-2 .elemods, not a wrapped firmware composition.' }
     } catch { return { ok: false, error: mod.file.name + ' is not a readable .elemod.' } }
   }

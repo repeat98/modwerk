@@ -48,7 +48,7 @@ async function inventory(folder, prefix = '') {
     if (entry.name === '__pycache__' || entry.name === '.DS_Store') continue
     const path = prefix + entry.name
     if (entry.isSymbolicLink() || !entry.isFile() && !entry.isDirectory()) throw new Error('Only regular source files: ' + path)
-    if (/\.(bin|syx|elemod|exe|dll|so|dylib|zip|img|hex|o|elf)$/i.test(path)) throw new Error('Binary input is prohibited: ' + path)
+    if (/\.(bin|syx|modwerk|elemod|exe|dll|so|dylib|zip|img|hex|o|elf)$/i.test(path)) throw new Error('Binary input is prohibited: ' + path) // legacy-elemod: stray old-named packages stay banned
     if (entry.isDirectory()) Object.assign(sources, await inventory(resolve(folder, entry.name), path + '/'))
     else sources[path] = sha(await readFile(resolve(folder, entry.name)))
   }

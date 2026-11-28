@@ -94,7 +94,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (args.write) {
     if (!args.stock) throw new Error('Usage: node scripts/base-size.mjs --stock OCTATRACK_OS1.40C.bin --write')
     const { sizes, binding, versions } = committed(root)
-    const layouts = await measureBase({ stock: new Uint8Array(readFileSync(args.stock)), text: readFileSync(join(root, ASSETS + '.elemod'), 'utf8'),
+    const layouts = await measureBase({ stock: new Uint8Array(readFileSync(args.stock)), text: readFileSync(join(root, ASSETS + '.elemod'), 'utf8'), // legacy-elemod: named by the pinned loader; renames with the next loader-pin refresh
       fills: readJson(root, ASSETS + '-fills.json'), variants: readJson(root, ASSETS + '-variants.json'), binding })
     writeFileSync(join(root, SIZES), JSON.stringify(withRecord(sizes, { base: baseName(binding.identity, versions), identity: binding.identity, layouts }), null, 1) + '\n')
   }

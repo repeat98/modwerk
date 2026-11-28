@@ -80,7 +80,7 @@ function authorizeVendor(vendor: AuthorVendor | undefined, changes: readonly Aut
   }
   for (const row of rows.filter(row => ids.has(id(row)))) {
     const old = oldRows.find(item => same(identity(item), identity(row)))
-    if (!old || typeof row.file !== 'string' || typeof old.file !== 'string' || !/^[A-Za-z0-9_.-]+\.elemod$/.test(row.file) || !next.has(id(row))) throw new Error('Invalid author elekloader package identity.')
+    if (!old || typeof row.file !== 'string' || typeof old.file !== 'string' || !/^[A-Za-z0-9_.-]+\.elemod$/.test(row.file) || !next.has(id(row))) throw new Error('Invalid author elekloader package identity (rename the package to .modwerk and set platform.kind to modwerk — npm run rename:modwerk does this).')
     if (same(row, old)) throw new Error('Update every approved OS package for each released Digi module.')
     if (![next.get(id(row))?.version, String(next.get(id(row))?.version).split('-')[0]].includes(row.version as string)) throw new Error('The released elekloader package must match the updated module version.')
     const source = object(row.source), moduleSource = object(next.get(id(row))?.source)
@@ -88,7 +88,7 @@ function authorizeVendor(vendor: AuthorVendor | undefined, changes: readonly Aut
     const file = 'vendor/elekloader/catalog/' + row.file, packageEdit = paths.find(change => change.path === file)
     if (!packageEdit?.after || packageEdit.after === packageEdit.before) throw new Error('A native release must include its updated elekloader package.')
     const pkg = object(JSON.parse(packageEdit.after)), original = vendor.artifacts[old.file]
-    if (!original || pkg.elemod !== 2 || pkg.id !== row.id || pkg.version !== row.version || pkg.license !== row.license || pkg.author !== original.author || !same(pkg.target, original.target)) throw new Error('The authored package must retain its approved module, author, licence and stock target.')
+    if (!original || (pkg.modwerk ?? pkg.elemod) !== 2 || pkg.id !== row.id || pkg.version !== row.version || pkg.license !== row.license || pkg.author !== original.author || !same(pkg.target, original.target)) throw new Error('The authored package must retain its approved module, author, licence and stock target.') // legacy-elemod: the previously approved package carries the old format key
     permitted.add(file)
     if (old.file !== row.file) {
       const removed = paths.find(change => change.path === 'vendor/elekloader/catalog/' + old.file)

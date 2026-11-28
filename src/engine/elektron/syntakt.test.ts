@@ -75,7 +75,7 @@ describe('Syntakt profile', () => {
     expect(view.getUint16(0xb8)).toBe(0x4e71)
     expect(linked.image.length).toBe(image.length + 48)
     expect(view.getUint32(image.length + SYNTAKT_BOOT_STUB.resumeReloc)).toBe(0x400004ba)
-    const mod = { elemod: 2, id: 'needy', version: '1.0', target: doc.target, sections: { '.run': { parts: [['hex', '4e75']] } }, symbols: {} }
+    const mod = { elemod: 2, id: 'needy', version: '1.0', target: doc.target, sections: { '.run': { parts: [['hex', '4e75']] } }, symbols: {} } // legacy-elemod: matches the probe writer's key
     await expect(linkMods([parseElemod(doc, 'core', [device]), parseElemod(mod, 'needy', [device])], image)).rejects.toThrow('need RAM')
     const fast = { ...mod, id: 'fast', sections: { '.fast': { parts: [['hex', '4e75']] } } }
     await expect(linkMods([parseElemod(doc, 'core', [device]), parseElemod(fast, 'fast', [device])], image)).rejects.toThrow('.fast code')
