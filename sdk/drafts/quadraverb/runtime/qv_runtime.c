@@ -132,7 +132,7 @@ const char *qv_label(unsigned slot, unsigned value, const volatile uint8_t *part
     char *o = line;
     if (slot == 1u)
         o = K->len_kind == 1 ? num(put(o, "DECAY "), n.len[0]) : K->len_kind == 2 ? put(num(put(o, "FBK "), n.len[0]), " %")
-          : put(o, K->len_kind == 3 ? "NO DECAY ON REVERSE" : "NO DECAY HERE");
+          : put(o, K->len_kind == 3 ? "NO DECAY ON REVERSE" : K->len_kind == 4 ? "NO FEEDBACK HERE" : "NO DECAY HERE");
     else if (slot == 2u) {
         if (K->time_kind == 1) o = put(num(put(o, "PRE "), n.ms[0]), " MS");
         else if (K->time_kind == 2) {

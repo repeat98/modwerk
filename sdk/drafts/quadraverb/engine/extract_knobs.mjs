@@ -82,7 +82,7 @@ for (const p of progs) {
   const M = moving(), S0 = snap(), r = b.record(p), keep = r.slice(), cfg = b.ram[0x0392], type = b.ram[0x0332];
   const ir = cpu.iram, tgt = (ir[0x60] << 8) | ir[0x61];
   const row = { p, name: String.fromCharCode(...keep.subarray(0x6a, 0x78)).trim(), cfg, type, dtype: keep[0x27],
-    delayLevel: keep[0x49], reverbLevel: keep[0x4a], params: {} };
+    chorusLevel: keep[0x48], delayLevel: keep[0x49], reverbLevel: keep[0x4a], params: {} };
   if (SWEEPS.includes(tgt)) {
     const s = keep[0x1d], d = keep[0x1e], dep = ir[0x64], centre = (ir[0x62] << 8) | ir[0x63];
     const B = [1, 3].find((k) => depth[Math.min(s, 98)][Math.floor(Math.min(d, 98) / k)] === dep);

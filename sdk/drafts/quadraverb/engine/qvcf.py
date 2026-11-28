@@ -137,7 +137,7 @@ def knob_record(pl, i):
     kn = pl.knobs
     if kn is None:
         return f"{{0}}, /* {i} */"
-    lk = {None: 0, "decay": 1, "fb": 2}[kn.len_kind] or (3 if kn.reverse else 0)
+    lk = {None: 0, "decay": 1, "fb": 2}[kn.len_kind] or (3 if kn.reverse else 4 if kn.delay_led else 0)
     tk = {None: 0, "pre": 1, "delay": 2}[kn.time_kind] or (3 if kn.reverse else 0 if kn.delay_led else 4)
     assert all(g[2] == 0 for g in kn.len_) and all(g[2] == 1 for g in kn.time_), "LEN from 0, TIME from 1 ms"
     two = lambda gs, k: ", ".join(str(gs[j][k] if j < len(gs) else 0) for j in range(2))
