@@ -14,9 +14,23 @@ On November 28, module author dylthom reported successful project save and reloa
 
 The release recipe uses the SDK’s standard ColdFire target. The source-only module export SHA-256 is `36ecb6bd5fb25daa63a1dbffd059be0815d8b1d1f128c0288a5c7bcdc54c173d`. The SDK export and the private package both linked to a byte-identical SL16 image; the build flags and source fingerprint changed while the hardware-tested firmware image stayed identical.
 
-### Test procedure for SL16 on November 28
+### Test procedure for SL18 on November 28
 
-Ran `npm run test:procedure -- euclid-notes --no-unit --package <local SL16.syx>` against current Modwerk main. The command stopped at step 1. The module manifest, evidence tier and documentation passed, but the browser builder check still requires a pinned A4 package. Steps 2–12 did not run through this command. The exact-image emulator tests and the author's separate hardware observations are recorded above.
+Ran `npm run test:procedure -- euclid-notes --no-unit --package <local SL18.syx>` against the combined A4 site preview and Scale Loom package pins. SL18 SHA-256 `002d2a2e9d37b2e624cd6ec0a32e032968ae495e2cf1704b37224ac4fa502470`. The first run, on SL16 against main before the package pins, stopped at the browser builder check.
+
+| Procedure step | Result |
+| --- | --- |
+| 1. Software checks | Passed. The doctor confirmed the OS 1.56 site package pin. |
+| 2. Beside every other module | Not run by the procedure. Its cross-module check is Octatrack-only. The site builder linked Scale Loom with the published A4 core. |
+| 3. Name the build | Passed. The procedure recorded the exact SL18 image hash. |
+| 4. DSP cost model | Not run. The DSP cycle scan is Octatrack-only. |
+| 5. Emulator rehearsal | Not run by the procedure. The separate Analog Four emulator run passed the native generation and Undo suite and read the prior project. |
+| 6, 7, 10. Read, scripted test, restore | Not run by the procedure. It has no A4 USB adapter. |
+| 8, 9. Soak and CPU cost | Not run. The procedure has no A4 soak or on-unit CPU measurement. |
+| 11. Agent by hand | Not run on hardware in this procedure. UI captures and checks were made in the emulator. |
+| 12. Submitter's stage | The author reported that SL18 worked on their hardware. The author did not enumerate individual checks. |
+
+Modwerk's site builder loaded the two pinned packages using its shipped service and reproduced the SL18 decoded main image. The linked build reserves 59,448 of 131,072 shared bytes, including core 0.5. Scale Loom adds 15,312 bytes to the core-only footprint, including link overhead, and reserves 48 bytes of project storage.
 
 | Case | Why this change makes it a risk | How run | Result |
 | --- | --- | --- | --- |
