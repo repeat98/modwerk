@@ -14,6 +14,18 @@ On November 28, module author dylthom reported successful project save and reloa
 
 The release recipe uses the SDK’s standard ColdFire target. The source-only module export SHA-256 is `36ecb6bd5fb25daa63a1dbffd059be0815d8b1d1f128c0288a5c7bcdc54c173d`. The SDK export and the private package both linked to a byte-identical SL16 image; the build flags and source fingerprint changed while the hardware-tested firmware image stayed identical.
 
+### Test procedure for SL16 on November 28
+
+Ran `npm run test:procedure -- euclid-notes --no-unit --package <local SL16.syx>` against current Modwerk main. The command stopped at step 1. The module manifest, evidence tier and documentation passed, but the browser builder check still requires a pinned A4 package. Steps 2–12 did not run through this command. The exact-image emulator tests and the author's separate hardware observations are recorded above.
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| Edit a native gate | Reroll or Undo could discard the edit | Change the first trig's gate and turn J both ways | Passed in the emulator and as reported on the unit |
+| Add a native parameter lock | A stock lock can exist separately from the note record | Add a lock to a generated note and turn J both ways | Passed in the emulator. Not run on the unit |
+| Switch patterns or use J during playback | An audition action could modify a different or playing pattern | Turn J after pattern changes and during play or record | Passed in the emulator. Not run on the unit |
+| Reroll with HOLD and JUMP | A new melody could alter the rhythm or break the loop interval | Compare the native hit fields before and after reroll | Passed in the emulator |
+| Save and reload separate track settings | Notes or generator settings could be lost | Save and reload after giving T1 and T2 different settings | Passed as reported on the unit. Cold boot was verified in the emulator |
+
 ## SL15 · 0.2.3-experimental
 
 Image SHA-256 `1c8663406db51a199f180d1e9cb00ce8f74add91547d49d97ae39e314437f35f`. Package SHA-256 `75afb6bec70e6257d9dad3d1915ca40b3b1f0e1408cd56c41ae89384aed92ee8`. Source SHA-256 `7a7d199277f4934c747cdadcab828fa200f62c010df9e3a9938c8a514b6163e0`. The module uses 14,485 bytes of shared mod memory and 48 bytes of project storage.
