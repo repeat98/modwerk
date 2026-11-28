@@ -31,7 +31,7 @@ export function useInventory(link?: OctatrackLink | null, read?: () => Promise<I
   // The running set the shown modules were read under: the watcher below reads again whenever the unit's differs.
   const under = useRef<string>(undefined)
   // Unplugged: what was read is no longer the unit's, so a reconnect shows nothing until its own read lands.
-  useEffect(() => { if (!key) setInventory(undefined) }, [key])
+  if (!key && inventory) setInventory(undefined)
   useEffect(() => {
     if (!key || !read) return
     let live = true, again: ReturnType<typeof setTimeout> | undefined
