@@ -360,6 +360,7 @@ static void finish(struct build *b)
     struct chain *ch = b->ch;
     struct tcd *f = &first[b->dir][b->c];
     const struct tcd *s = &stock[b->dir];
+    if (!b->j && !ch->used) return; /* a core with nothing to move, as the frame before */
     if (b->spill) edge_put(b, b->spill), b->spill = 0; /* the descriptor run() and gap() kept back */
     if (b->j) { /* the park: where it was the frame before, it is as it was */
         if (b->j == ch->last) ++b->j;
