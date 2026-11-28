@@ -41,6 +41,7 @@ const uint8_t modwerk_base_digest[32] = {1, 2, 3};
 static uint8_t card[2][SET_BYTES], card_shelf[2][SET_BYTES];
 static int card_bytes[2], card_shelf_bytes[2];
 static int card_unread[2]; /* the file is there, but reading it fails */
+static unsigned slot0_reads, slot0_fail, slot0_fail_every; /* MODWERK0.SET's reads: fail the slot0_fail'th, or every second one */
 static int volatile_busy;
 static unsigned writes, write_fail;
 int modwerk_runtime_volatile_busy(void) { return volatile_busy; }
@@ -53,6 +54,7 @@ int modwerk_test_file(int op, const char *path, uint8_t *data, unsigned n)
     if (op == 1 && write_fail) { ++writes; memcpy(card[which], data, n / 2); card_bytes[which] = (int)n; return 0; } /* torn */
     if (op == 1) { ++writes;memcpy(card[which], data, n); card_bytes[which] = (int)n; return 1; }
     if (card_unread[which]) return -1;
+    if (!which && (slot0_fail || slot0_fail_every) && (++slot0_reads == slot0_fail || (slot0_fail_every && !(slot0_reads % 2u)))) return -1;
     if (!card_bytes[which]) return 0;
     memcpy(data, card[which], (size_t)card_bytes[which]);
     return card_bytes[which];
@@ -90,7 +92,7 @@ static void accept(unsigned k, uint32_t n) { modwerk_modset_candidate(package[k]
 static void cut(void) /* RAM gone, the card and battery RAM kept: a crash restart or a power cycle */
 {
     memset(set, 0, sizeof set); restored = 0; pending = 0; slot = 0; keep_bytes = 0; prepared = installed = entered = 0; restore_tries = 0;
-    restore_count = 0; adopted = 0; unread = 0;
+    restore_count = 0; adopted = 0; unread = 0; reread = waited = 0; reread_at = 0; slot0_reads = 0;
     modwerk_modset_result = 0; notice = 0; notice_after = 0; modwerk_test_ticks = 200;
     modwerk_modset_notice_tick(); /* the ticks before the restore */
 }
@@ -510,6 +512,34 @@ int main(void)
     card_unread[0] = card_unread[1] = 0; written = writes;
     accept(4, 48); modwerk_modset_service(); modwerk_modset_service(); CHECK(!pending && writes == written + 2);
     boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == RESTORED && installed == 1 && ids[0] == 0x502u);
+    /* No start goes without modules unlogged (a tester's start that loaded nothing and logged nothing, 28 November 2026).
+     * A second read of the newer file that disagrees with the first is tried again half a second later. */
+    memset(card_bytes, 0, sizeof card_bytes); memset(card_shelf_bytes, 0, sizeof card_shelf_bytes);
+    boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == NONE_SAVED);
+    make(0, 0x901u, 0); make(1, 0x902u, 0);
+    accept(0, 48); modwerk_modset_service(); accept(1, 48); modwerk_modset_service();
+    CHECK(be32(card[0] + 8) > be32(card[1] + 8)); /* slot 0 newer: the restore reads it again */
+    slot0_fail = 2; boot(); modwerk_modset_service();
+    CHECK(!restored && !installed && reread == 1);
+    modwerk_test_ticks += RESTORE_RETRY; modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 2);
+    slot0_fail = 0;
+    /* Every second read failing: three tries, then MODULES NOT LOADED, logged. */
+    slot0_fail_every = 1; modwerk_test_said = 0; boot();
+    for (unsigned i = 0; i < 4u; ++i) modwerk_modset_service(), modwerk_test_ticks += RESTORE_RETRY;
+    unsigned records = set_records;
+    CHECK(modwerk_modset_result == DAMAGED && !installed && said("MODULES NOT LOADED"));
+    slot0_fail_every = 0; boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == RESTORED && set_records == records + 1);
+    /* PROJ held: skipped, and logged. */
+    records = set_records; HOLD(PROJ); boot(); modwerk_modset_service(); LET_GO();
+    CHECK(modwerk_modset_result == SKIPPED && set_records == records + 1);
+    /* The gate shut past ten seconds: logged once with what holds it, and after a pause the unit asks for STOP. */
+    modwerk_test_said = 0; refused_c = 0; boot(); modwerk_test_gate = 0; modwerk_test_paused = 1;
+    for (unsigned i = 0; i < RESTORE_WAITED + 10u; ++i) ++modwerk_test_ticks, modwerk_modset_service();
+    CHECK(!restored && refused_c == RESTORE_WAIT && refused_used == 6u && said("PRESS STOP TO LOAD MODULES"));
+    refused_c = 0; modwerk_test_ticks += 600u; modwerk_modset_service(); CHECK(!refused_c); /* once a start */
+    modwerk_test_gate = 1; modwerk_test_paused = 0; modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 2);
     if (failures) { fprintf(stderr, "%u module set checks failed\n", failures); return 1; }
     puts("Octatrack module set: saved in turn, removals dropped, the newest whole set restored, damaged and foreign sets and a held PROJ or FUNC refused, "
          "a Keep joined only as the trial's identity and reported unsaved until saved, a start that crashed or stopped while restoring guarded, "

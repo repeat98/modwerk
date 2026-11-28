@@ -142,7 +142,7 @@ struct guard { uint32_t magic, base, armed, loading, crashes, stalls, fails, gen
 #define GUARD_MAGIC 0x4d574247u /* "MWBG" */
 #define GUARD_SETTLE 600u       /* ticks after the restore with frames moving and nothing recorded: settled */
 #define GUARD_NOTICE 480u       /* ticks from the start: after crash.c's CRASH RECOVERED, which would cover it */
-enum { GUARD_LEFT = 0x100u, GUARD_HELD = 0x101u, BOUND_LEFT = 0x102u }; /* diag.c's refusal for the guard's and for a
+enum { GUARD_LEFT = 0x100u, GUARD_HELD = 0x101u, BOUND_LEFT = 0x102u, RESTORE_WAIT = 0x103u }; /* diag.c's refusal for the guard's and for a
                                                                          * package linked to another base, past the loader's codes */
 #ifdef MODWERK_HOST
 struct guard modwerk_test_guard;
@@ -558,6 +558,10 @@ static int whole(int n)
  * the same way. ep0.c holds the host until the restore is done. */
 #define RESTORE_RETRY 30u
 #define RESTORE_TRIES 20u
+#define RESTORE_REREADS 3u
+#define RESTORE_WAITED 600u /* ticks past the restore's start with the card gate shut: logged once */
+static unsigned reread, waited;
+static uint32_t reread_at;
 /* Per package of set[], as ep0.c's RESTORE request reports it (status.h): its first byte 0 to try, 1 installed, 2 left
  * out. restore_count: the set's packages once the restore has run, else 0. */
 static uint8_t restore_entry[RUNTIME_MODULES][MODSET_RESTORE_ENTRY];
@@ -720,7 +724,7 @@ static void restore(void)
         if (foreign) off_bytes = 0;
         for (unsigned i = 0; i < HEADER; ++i) set[i] = 0;
         put32(set + 8, ga > gb ? ga : gb);
-        if (held) { modwerk_modset_result = SKIPPED; SAY("MODULES SKIPPED"); return; }
+        if (held) { modwerk_modset_result = SKIPPED; SAY("MODULES SKIPPED"); modwerk_diag_set(); return; }
         modwerk_modset_result = HELD, notice_at = TICKS, notice_after = GUARD_NOTICE, notice = "MODULES HELD";
         modwerk_diag_refused(0, GUARD_HELD, 0, 0, 0), modwerk_diag_set();
         return;
@@ -734,9 +738,13 @@ static void restore(void)
     }
     slot = wb && (!wa || gb > ga) ? 1u : 0u; /* the newer one; the next save goes to the other */
     if (!slot && (int)load(0) != a) { /* it read whole, then not: nothing runs, set[] holds none of it, the generation stays */
+        /* A card read that hiccups at power-on, read again half a second later, three times, before the start goes without
+         * modules; then it says so and logs it (a tester's start that loaded nothing and logged nothing, 28 November 2026). */
+        if (++reread < RESTORE_REREADS) { restored = 0, reread_at = TICKS + RESTORE_RETRY; return; }
         modwerk_modset_result = DAMAGED, off_bytes = 0;
         for (unsigned i = 0; i < HEADER; ++i) set[i] = 0;
         put32(set + 8, ga);
+        SAY("MODULES NOT LOADED"), modwerk_diag_set();
         return;
     }
     if (foreign) off_bytes = 0;
@@ -903,9 +911,18 @@ void modwerk_modset_service(void)
         modwerk_modset_switch_result = switch_now(switch_id, switch_on);
         switch_asked = 0;
     }
+    if (!restored && !waited && TICKS > 180u + RESTORE_WAITED && (VOLATILE_BLOCKED() || !GATE())) {
+        /* The restore waits for the card gate, as long as it takes, and says nothing meanwhile: log once what holds it,
+         * and ask for the STOP that a pause or a MIDI STOP never gives (the gate waits for a rewind). Bits: 1 a host's
+         * journal, 2 the gate, 4 stopped but not rewound. */
+        unsigned stuck = (unsigned)!!VOLATILE_BLOCKED() | (unsigned)!GATE() << 1 | (unsigned)(STOPPED() && !REWOUND()) << 2;
+        waited = 1;
+        modwerk_diag_refused(0, RESTORE_WAIT, stuck, 0, 0);
+        if (stuck & 4u) SAY("PRESS STOP TO LOAD MODULES");
+    }
     if (VOLATILE_BLOCKED() || !GATE()) return;
     if (!restored) { /* three seconds in: the project and the card are up; then the restore's retries */
-        if (!restore_tries) { if (TICKS > 180u) restore(); }
+        if (!restore_tries) { if (TICKS > 180u && TICKS >= reread_at) restore(); }
         else if (TICKS >= retry_at) restore_pass();
         return;
     }
