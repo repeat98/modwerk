@@ -6,6 +6,7 @@ m68k-elf-gcc build, warnings as errors. Needs the ROM-derived inputs outside Git
 
   python3 -B engine/test_qv_runtime.py [-v]
 """
+import collections
 import ctypes
 import itertools
 import json
@@ -60,6 +61,7 @@ class Runtime:
         lib.qv_label.argtypes, lib.qv_label.restype = [ctypes.c_uint, ctypes.c_uint, ctypes.c_void_p], ctypes.c_char_p
         self.effect = Effect.in_dll(lib, "qv_effect")
         self.mem = (ctypes.c_uint8 * 0x800).in_dll(lib, "qv_host_mem")
+        self.blocks = {}
         for slot in range(8, 16):
             self.knobs(slot, CENTRE)
 
@@ -72,15 +74,24 @@ class Runtime:
     def count(self, name):
         return ctypes.c_uint32.in_dll(self.lib, name).value
 
-    def take(self, slot, f, block):
-        buf = (ctypes.c_uint16 * self.effect.stream_out)(*([0x5A5A] * self.effect.stream_out))  # junk past the block
-        buf[:len(block)] = block
-        self.lib.qv_take(slot, f, buf)
+    def take(self, slot, f, block, shift=0):
+        """shift: the block starts that many halfwords into its buffer (another lane before it)."""
+        n = self.effect.stream_out + 2
+        buf = (ctypes.c_uint16 * n)(*([0x5A5A] * n))  # junk past the block
+        buf[shift:shift + len(block)] = block
+        self.lib.qv_take(slot, f, ctypes.cast(ctypes.addressof(buf) + 2 * shift, U16P))
 
-    def fill(self, slot, f):
-        buf = (ctypes.c_uint16 * self.effect.stream_in)(*([0xA5A5] * self.effect.stream_in))
-        self.lib.qv_fill(slot, f, buf)
-        return list(buf)
+    def fill(self, slot, f, fresh=False, shift=0):
+        """The slot's in-block for frame f. As the channel keeps a lane's block, one buffer a slot holds what the fill
+        before left; fresh: the lane moved to a block of junk. shift as take's; the halfwords around the block must
+        stay as they were."""
+        n = self.effect.stream_in + 2
+        if fresh or slot not in self.blocks:
+            self.blocks[slot] = (ctypes.c_uint16 * n)(*([0xA5A5] * n))
+        buf = self.blocks[slot]
+        self.lib.qv_fill(slot, f, ctypes.cast(ctypes.addressof(buf) + 2 * shift, U16P))
+        assert buf[:shift] == [0xA5A5] * shift and buf[shift + n - 2:] == [0xA5A5] * (2 - shift), "a write outside the block"
+        return list(buf[shift:shift + n - 2])
 
 
 class Dsp:
@@ -148,6 +159,91 @@ def run(rt, dsps, frames, events=None):
 def frames_for(plan):
     """At least 600 frames, and every ring filled once and wrapped."""
     return max(600, max((len(r) for r in qvs.ColdFire(plan).ring.values()), default=0) // N + 200)   # a program with nothing to stream has no ring
+
+
+class FakeWindow:
+    kind, knob = "static", None
+
+    def __init__(self, line, dmin, W):
+        self.line, self.dmin, self.W = line, dmin, W
+
+
+class FakePlan:
+    """A hand-made plan with no knobs, for the copy code's shapes: windows (line, start B, length W)."""
+
+    def __init__(self, wins):
+        self.lat, self.knobs, self.kwords = qvcf.LAT, None, []
+        self.windows = [FakeWindow(*w) for w in wins]
+        self.streamed = sorted({x.line for x in self.windows})
+        self.in_words, self.out_words = sum(x.W for x in self.windows), N * len(self.streamed)
+
+
+M32 = 0xFFFFFFFF
+
+
+class Oracle:
+    """qv_take and qv_fill on one slot, a halfword at a time (the runtime's rings: sample t at ~t & mask in each), for
+    plans with no knobs: what the copy code must send, edges included (a sample not yet received, or from before the
+    stream started), and zeros past the program's words."""
+
+    def __init__(self, plans, stream_in):
+        self.stream_in, self.progs = stream_in, []
+        for pl in plans:
+            ring, lines, at = qvs.ColdFire(pl).ring, [], 0
+            for w in pl.streamed:
+                lines.append((at, len(ring[w]) - 1))
+                at += len(ring[w])
+            self.progs.append((lines, [(pl.streamed.index(x.line), x.dmin, x.W) for x in pl.windows]))
+        self.pool, self.prog, self.known, self.unsynced = collections.defaultdict(int), 0, 0, 0
+        self.base = self.kn = self.have = 0
+        self.counts = dict.fromkeys(COUNTERS, 0)
+        self.starts = collections.defaultdict(set)    # (program, line) -> each window's first ring offset seen
+        self.cuts = set()                             # (first part, second part) of each run the ring's end cut
+
+    def take(self, f, block):
+        tag, K = block[0], block[1]
+        if tag >> 8 != 0x51 or (tag & 0xFF) >= len(self.progs):
+            self.unsynced = 1
+            self.counts["qv_bad_tags"] += 1
+            return
+        self.unsynced = 0
+        if self.prog != (tag & 0xFF) + 1:
+            self.prog, self.known = (tag & 0xFF) + 1, 0
+        if K == 0xFFFF:
+            return
+        if not self.known or ((f - self.base) & 0x7FFF) != K:
+            if self.known:
+                self.counts["qv_resyncs"] += 1
+            self.base, self.known, self.kn, self.have = (f - K) & M32, 1, (K - 1) & M32, 0
+        k = (f - self.base) & M32
+        if k != (self.kn + 1) & M32:
+            self.counts["qv_gaps"] += 1
+        for j, (at, mask) in enumerate(self.progs[self.prog - 1][0]):
+            for i in range(N):
+                self.pool[at + (~(N * k + N - 1 - i) & mask)] = block[2 + N * j + i]
+        self.kn = k
+        self.have = min(self.have + N, 0x40000000)
+
+    def fill(self, f):
+        out = []
+        if self.known and not self.unsynced:
+            k = (f - self.base) & M32
+            lines, wins = self.progs[self.prog - 1]
+            for line, B, W in wins:
+                at, mask = lines[line]
+                n, age = (N * k + N - 1 - B) & M32, ((N * (self.kn - k)) & M32) + B
+                age = age - (1 << 32) if age >= 1 << 31 else age
+                if 0 <= age and age + W <= self.have:
+                    self.starts[self.prog - 1, line].add(~n & mask)
+                    if (~n & mask) + W > mask + 1:
+                        self.cuts.add((mask + 1 - (~n & mask), (~n & mask) + W - mask - 1))
+                for i in range(W):
+                    if age + i < 0:
+                        out.append(0)
+                        self.counts["qv_missing"] += 1
+                    else:
+                        out.append(self.pool[at + (~(n - i) & mask)] if age + i < self.have else 0)
+        return out + [0] * (self.stream_in - len(out))
 
 
 @unittest.skipUnless(PROGRAMS.exists() and LFO.exists(), "no ROM-derived inputs in ~/.cache/modwerk-local")
@@ -218,6 +314,19 @@ class TestRuntime(unittest.TestCase):
             self.assertQuiet(rt)
             total += d.checked
         print(f"\n{len(self.plans)} programs, {total} frames bit-exact against qvs.ColdFire", file=sys.stderr)
+
+    def test_steady_bounds(self):
+        """fill's steady path (every out-block filed, the rings full) takes no window's age: each starts at least
+        16 * LAT back, at every TIME, ends inside its line's ring and is not empty, in every program."""
+        for idx, pl in enumerate(self.plans):
+            ring = qvs.ColdFire(pl).ring
+            for x in pl.windows:
+                if x.kind != "static":
+                    continue
+                Bs = [max(x.b_at(k), N * qvcf.LAT) for k in range(128)] if getattr(x, "knob", None) else [x.dmin]
+                self.assertGreaterEqual(min(Bs), N * qvcf.LAT, f"index {idx}")
+                self.assertGreaterEqual(x.W, 1, f"index {idx}")
+                self.assertLessEqual(max(Bs) - N * qvcf.LAT + x.W, len(ring[x.line]), f"index {idx}")
 
     def test_knobs_stream(self):
         """Every program with knobs turning (B-E through both ends, a step every 7 frames): the in-blocks (TIME's
@@ -373,6 +482,42 @@ class TestRuntime(unittest.TestCase):
             blk = rt.fill(8, f + 3)
         self.assertTrue(any(blk))
         self.assertQuiet(rt)
+
+    def test_copy_shapes(self):
+        """The longword copies against a halfword-at-a-time oracle on hand-made plans: 16 windows of 23 down to 8
+        halfwords on a 256-halfword ring start at every offset of it, the ring's end cutting them 1-18 halfwords in;
+        odd lengths and an odd total; the first blocks, gaps, a bad tag, a resync, waits, a switch to a shorter program
+        and back (the words past it zeroed), the lane's block moving, and blocks that start mid-longword, each way."""
+        a = FakePlan([("r", 48 + 7 * j, 23 - j) for j in range(16)] + [("s", 48, 41), ("s", 160, 37), ("s", 250, 25)])
+        b = FakePlan([("t", 50, 7), ("t", 90, 64)])
+        plans = [a, b] + list(self.plans[2:])
+        header = self.dir / "shapes.h"
+        header.write_text(qvcf.tables(plans, self.areas))
+        so = self.build(header, "shapes")
+        for shift_in, shift_out in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            rt, rnd = Runtime(so), random.Random(2 * shift_in + shift_out)
+            ref, idx, K, wait, wrote = Oracle(plans[:2], rt.effect.stream_in), 0, 0, 3, {}
+            for c in range(2400):
+                if c in (700, 1500):                       # the DSP picks the other program and waits
+                    idx, K, wait = 1 - idx, 0, 2 + c % 3
+                elif c == 1100:                            # starts it again at once: a resync
+                    K = 0
+                block = [0x5100 | idx, 0xFFFF if wait else K & 0x7FFF]
+                wait, K = (wait - 1, K) if wait else (0, K + 1)
+                block += [rnd.randrange(1 << 16) for _ in range(plans[idx].out_words)]
+                if c == 900:
+                    block[0] = 0x1234                      # not ours
+                wrote[c] = block
+                if c and not (300 <= c < 303 or rnd.random() < 0.01):   # takes the channel lost: gaps
+                    rt.take(8, c - 1, wrote[c - 1], shift_out)
+                    ref.take(c - 1, wrote[c - 1])
+                got = rt.fill(8, c + 2, fresh=c in (400, 1800), shift=shift_in)
+                self.assertEqual(got, ref.fill(c + 2), f"shift {shift_in}/{shift_out}, chain {c}")
+            self.assertEqual({n: rt.count(n) for n in COUNTERS}, ref.counts)
+            self.assertEqual(ref.starts[0, 0], set(range(256)), "a start at every offset of the small ring")
+            self.assertTrue({1, 2, 7, 18} <= {c[0] for c in ref.cuts} and {1, 3, 10, 19} <= {c[1] for c in ref.cuts}, sorted(ref.cuts))
+            self.assertGreater(ref.counts["qv_missing"], 0)
+            self.assertGreater(ref.counts["qv_gaps"], 10)
 
     def test_code(self):
         lib = Runtime(self.so).lib

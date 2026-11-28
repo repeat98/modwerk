@@ -78,6 +78,59 @@ Not done: a unit run, and an emulator capture of the box (docs/MODULE_UI_CAPTURE
 knob handler. With Scale Quantizer or FM Synth installed the names do not show (they take the knob store first, as
 Midiverb's TESTING.md says).
 
+### The cheap copy (28 November 2026)
+
+For the ColdFire's cost (+19.1 points of CPU on twin9 with `d0443fed`; the owner: "a usable ballpark at +6-8, but less
+would be great"), with the base's stream channel as it is: the same `ot_dsp_effects` ABI 1, the same 352-halfword lane,
+the same transfers. Only `runtime/qv_runtime.c` (and `gen/qv_runtime.s`, compiled from it) changed; the DSP side and
+`gen/qv_tables.h` are untouched. Built on the developer's computer and held to the models; **not run on a unit, not
+heard.**
+
+- **No zero padding.** The DSP copies only its program's words (`qvs.stream_code`), so `fill()` writes only those; the
+  words past them are zeroed once, when they may not be zero (the lane's block moved, a fill was missed, a longer
+  program ran before), as the channel keeps a lane's block from frame to frame.
+- **Run copies.** A ring keeps sample t at `(~t) & mask`, so a window's run and a head block rise; a run is cut at most
+  once by the ring's end. Once every out-block is filed and the rings are full, `steady()` skips the age checks; until
+  then a window splits into zeros, samples and zeros, as before.
+- **Longwords on the uncached blocks**, as the channel's probes A and B wrote and read them on the unit: the in-block
+  is stored in longwords (a halfword left over pairs with the next run's first), the out-block read in longwords; the
+  pool reads longs at 2-aligned addresses (cached; the base's `test_midi_generators.c` notes the unit does that).
+  Writing the in-block through the cached alias and pushing it would not pay (a line fill and a push a line), and the
+  module would have to assume the channel's alias, so the blocks stay uncached.
+- **Knobs:** the knob words and TIME's shift are worked out only when a knob or the program changes.
+
+Estimate (`~/.cache/modwerk-local/quadraverb/cheap-copy-cost.py`: `zero-copy-cost.py`'s model and its old path, which
+gives the unit's 19.1 as 18.6; the counts read from this build's m68k code; uncached access 20 cycles, line fill 40):
+
+| Program | Old (points) | Now (points) | Uncached accesses a frame |
+| --- | --- | --- | --- |
+| 10 SMALL ROOM, PROG's default | 18.6 | 8.2 | 466 to 171 |
+| a plate (79; 17-19, 52, 53, 66, 78 alike: 352 in) | 22.6 | 11.7 | 498 to 249 |
+| the median (67) | 15.5 | 5.3 | 450 to 106 |
+| all 74 | 10.4-22.6 | 1.8-11.7 (median 5.0) | |
+
+What is left for 10: the uncached blocks 43 %, the pool's line fills (the rings' reads and the head blocks' writes) 25 %,
+instructions 27 %, the channel's own work 5 %. Not done, each worth under a point by the model: the longword loop in
+assembly, the out-block read through the cached alias.
+
+- `engine/test_qv_runtime.py`: 21 tests pass (all 74 programs bit-exact against `qvs.ColdFire`, 137,056 frames). New: `test_copy_shapes` (hand-made plans against a halfword-at-a-time
+  oracle: a 256-halfword ring's 16 windows starting at every offset, cut 1-18 halfwords in, odd lengths and an odd total,
+  first blocks, gaps, a bad tag, a resync, waits, a switch to a shorter program and back, the lane's block moving, blocks
+  starting mid-longword either way; six mutations of the copy code each fail it) and `test_steady_bounds` (every
+  window starts 48 or more back at every TIME and ends inside its ring, so the steady path's skip is exact). Every
+  in-block now goes into one block a slot, kept between fills, as the channel keeps it.
+- `engine/verify_area.py`: 34 gates pass on each of the 74 (the DSP side is unchanged).
+- `quadraverb-0.1.0-cheap-copy.mwrm` in `~/.cache/modwerk-local/quadraverb/pkg/`, 225,580 bytes (224,576 of code and data, 180,256 of bss), SHA-256
+  `8b3caec560c177174f1b3d8272a02753e5b8938d076289d76c0b8bf6316fa61a`. Built as above in a
+  detached checkout of the cumulative base draft `817bc050b` (base/octatrack-next, 0.8.4) with this folder copied in,
+  `--cycles 370 --cycles-kind hardware`; hooks bind by index, so it is for that base.
+
+On the unit, the reading that gave +19.1 (Quadraverb alone on T5's FX2, transport stopped, knobs at the centre, against
+NONE on that track) should give about +8 for program 10 and about +12 for a plate; `qv_missing`, `qv_gaps`,
+`qv_resyncs` and `qv_bad_tags` stay 0 once it runs, the channel's `mw_stream_lost` and `mw_stream_refused` as with
+`ba7aff2a`, the DSP's cycles as before (the areas are the same) and the sound the same as `ba7aff2a` (the in-blocks are
+bit for bit the old ones).
+
 ### Timed on the unit, and declared 370 hardware (28 November 2026)
 
 The owner heard the knobs build (`94a3e39b`) on his MKII on twin8-release-stream (`c715700e`): "it's great, well

@@ -525,7 +525,11 @@ unit. ROM-derived parts are made into `gen/` (ignored by Git) from the owner's R
   `ot_dsp_effects` record. `program()` reads PROG from the track's frame record; `code()` relocates the area; `take()`
   learns the program and its frame base from the tag and K and keeps each streamed line's ring; `fill()` composes the
   in-block as `qvs.ColdFire` does. Rings come from a 160 KiB pool in bss (the dearest program's, 70): two chambers fit side
-  by side, 70 only alone; a slot with no room stays silent and is counted.
+  by side, 70 only alone; a slot with no room stays silent and is counted. The frame interrupt's cost (28 November 2026):
+  the channel's blocks are uncached, so both are read and written in longwords; a ring keeps sample t at `(~t) & mask`,
+  so a head block and every run rise and copy as longwords, a run cut at most once by the ring's end; only the program's
+  own words go out (the rest is zeroed only when it may not be zero); once every out-block is filed and the rings are
+  full, the windows skip their age checks; the knob words are worked out only when a knob or the program changes.
 - **The base:** take() runs from the frame after the out-block is named, before the in-block is (side branch
   `base/octatrack-program-areas` 5ecfbd2f4), so an area that waits for both words has every frame taken.
 
