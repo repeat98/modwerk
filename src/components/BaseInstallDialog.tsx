@@ -10,7 +10,9 @@ import { siteUpdated, unitForPrompt } from '../hooks/useBaseInstallPrompt'
 import { baseLayout, isPublishedBase, layoutName, MEMBER_LAYOUT, runningLayout, type BaseLayout } from '../engine/elekloader/base-variants'
 import { USB_AUDIO_PACKAGED } from '../config/usb-audio'
 import { setLayout } from '../engine/elekloader/module-set'
-import type { InventoryTarget } from '../config/inventory'
+import type { InventoryTarget, LastSeen } from '../config/inventory'
+import { modulesBeforeUpdate, putModulesBack, type PutBackKit, type PutBackResult, type PutBackStep } from '../config/base-update-put-back'
+import { MODULES } from '../catalog/modules'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
 import { accountHref } from '../community/member-access'
 import { LoginPromptDialog } from '../community/LoginPromptDialog'
@@ -69,6 +71,13 @@ const AUDIO_OFF_REST = <>It will use the layout and Outbox assignments saved in 
 /** Said before anything else in a browser without WebUSB (Safari, Firefox, any phone): the card is its way, not a failure. */
 const CARD_ROUTE = <><strong>Use the card to install the base and load modules.</strong> USB needs {USB_BROWSERS}.</>
 /** Folded away below the update: what to do when it goes wrong. */
+/** Putting the modules back after an update over USB (putModulesBack), while it runs. */
+const PUT_BACK_STEPS: Record<PutBackStep, string> = {
+  reading: 'Checking which of your modules the new base started with',
+  sending: 'Putting your modules back on your Octatrack',
+  saving: 'Saving your modules on your Octatrack',
+}
+const moduleNames = (ids: string[]) => new Intl.ListFormat('en').format(ids.map(id => MODULES.find(item => item.id === id)?.name ?? id))
 const USB_RECOVERY = 'If the Octatrack doesn’t start after the update, switch it off and on: after two starts that fail, it goes back to your current base by itself. A save cut off by a power cut or the cable leaves your current base in place. As a last resort, Elektron’s startup menu installs the original OS: hold FUNC while switching on, choose MIDI UPGRADE and send the original OS 1.40C .syx through a MIDI interface.'
 /** Which of the stages a step the link reports (updateBase) belongs to; 3 once done. */
 function stageOf(step: BaseUpdateStep): number {
@@ -125,8 +134,12 @@ function keepStage(stage: CardStage | null) {
  * holding up the install. `gate` is the firmware build gate (MemberGate.tsx useBuildGate) for whoever has not passed
  * it: Download base .bin and Update over USB then open the card build's sign-in prompt first, which a guest may skip.
  */
-export function BaseInstallDialog({ link, launch = false, layout, set, firmwareReady, hostedBase, firmwareError, onChooseFirmware, buildBase: ownBuild, returnSetId, account, gate, onAccount, diagnosticsStep, onStage, onStep, onClose, onReady }: {
+export function BaseInstallDialog({ link, launch = false, layout, set, firmwareReady, hostedBase, firmwareError, onChooseFirmware, buildBase: ownBuild, returnSetId, account, gate, onAccount, diagnosticsStep, onStage, onStep, onClose, onReady, modules, onPutBack }: {
   link: OctatrackLink
+  /** The link's inventory and sync (moduleSetKit): after an update over USB, the modules the unit ran before go back on. */
+  modules?: PutBackKit
+  /** Those that did not go back, to sync again through Sync to Octatrack (App's put-back). */
+  onPutBack?: (before: LastSeen) => void
   launch?: boolean
   firmwareReady: boolean
   /** Present while the base comes from Modwerk's hosted image (docs/HOSTED_BASES.md), not the musician's own OS file. */
@@ -182,7 +195,10 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
   if (found && !arrived) setArrived(true)
   const view = arrived && diagnosticsStep ? 'done' : chosenView
   const updating = !!usb && 'step' in usb && usb.step !== 'done'
-  const canClose = !updating
+  // After the update over USB: the modules it ran before, then where putting them back is, then how it ended.
+  const [putBack, setPutBack] = useState<{ before: LastSeen; step: PutBackStep } & Partial<PutBackResult>>()
+  const putting = !!putBack && !putBack.missing
+  const canClose = !updating && !putting
   // A unit already on an older Modwerk base is updated, not installed (the hub and the update prompt send it here).
   // The current base in another USB Audio layout: the same update over USB, to the variant the module set needs.
   // Both are read from the unit until an update over USB starts, then kept: mid-update the unit runs the new base,
@@ -247,8 +263,10 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
   const gated = (run: () => void) => () => { if (gate) setSignIn(true); else run() }
   async function updateOverUsb() {
     if (await siteUpdated()) return setOutdated(true)
-    setBegan(live); setUsb({ step: 'staging', overall: 0 }); step('usb-update-started')
+    setBegan(live); setUsb({ step: 'staging', overall: 0 }); setPutBack(undefined); step('usb-update-started')
     let at = 0, stepped = false, image: BaseImage
+    // Read before anything is sent: a base update can leave the unit without some or all of its modules.
+    const before = modules ? await modulesBeforeUpdate(live.from, modules.readInventory) : undefined
     try { image = await buildBase!(installLayout) }
     catch (error) {
       console.error(error); report('failed', hosted ? 'hosted-download-failed' : 'build-failed')
@@ -280,7 +298,12 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
       // A transport error's own text is for developers ("hello was not confirmed; …"): say it in the link's words.
       const transport = error instanceof UploadUnconfirmedError || error instanceof UploadDeviceError
       setUsb({ error: error instanceof BaseTooBigError ? TOO_OLD_FOR_USB : transport ? explainLinkError(error) : error instanceof Error ? error.message : 'The update did not finish.', at, stepped })
+      return
     }
+    if (!before || !modules) return
+    setPutBack({ before, step: 'reading' })
+    const result = await putModulesBack(link, modules, before, 'After the base update', step => setPutBack({ before, step }))
+    setPutBack(last => last && { ...last, ...result })
   }
   async function downloadBase() {
     if (await siteUpdated()) return setOutdated(true)
@@ -297,7 +320,7 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
   const skipHint = MODULE_SKIP_HINT ? ' ' + MODULE_SKIP_HINT : ''
 
   // Closing the page mid-update leaves a save that failed its check unrepeated, and the user unaware of it: `busy`.
-  return <><BaseDialogFrame intro={view === 'intro'} className={cardGuide ? 'is-card-guide' : undefined} canClose={canClose} busy={updating} focus={view + stage} finishedRef={finished} onClose={onClose} footer={footer()}>
+  return <><BaseDialogFrame intro={view === 'intro'} className={cardGuide ? 'is-card-guide' : undefined} canClose={canClose} busy={updating || putting} focus={view + stage} finishedRef={finished} onClose={onClose} footer={footer()}>
     {view === 'intro' ? <><BaseIntro hero={<LinkHero label="USB" />} title="Install the Modwerk base" promises={noUsb ? ALSO_NEW_CARD : ALSO_NEW} beta={false}
       intro={<>The original OS has no USB link for Modwerk, so this first install goes through the card. Later base updates go over USB.</>}
       needs={noUsb ? NEEDS_CARD : BASE_INSTALL_NEEDS}
@@ -334,6 +357,12 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
         {step && <div className="base-update-overall"><ProgressBar value={step.overall} label="Update progress" busy={updating} percent /></div>}
         {/* Mounted before the update starts so screen readers hear its first step; the bar carries the percentage. */}
         <p className={!step ? undefined : 'base-update-step' + (step.step === 'done' ? ' is-done' : '')} role="status">{step && <>{updating ? <span className="status-dot is-updating" /> : <Icon name="check" size={16}/>}<span>{notBack ? 'Waiting for your Octatrack to start' : USB_STEPS[step.step]}{step.step === 'done' ? '' : '…'}</span></>}</p>
+        {putBack && (putting ? <p className="base-update-step" role="status"><span className="status-dot is-updating" /><span>{PUT_BACK_STEPS[putBack.step]}…</span></p>
+          : putBack.missing?.length ? <div className="file-error base-update-error" role="alert">
+            <strong>{moduleNames(putBack.missing)} {putBack.missing.length === 1 ? 'is' : 'are'} not back on your Octatrack yet.</strong>
+            <p>{putBack.error} The base update is done, and nothing is lost: sync again to put {putBack.missing.length === 1 ? 'it' : 'them'} back.</p>
+          </div>
+          : <p className="base-update-step is-done" role="status"><Icon name="check" size={16}/><span>{putBack.step === 'saving' ? 'Your modules are back on your Octatrack.' : 'Your modules are all still on your Octatrack.'}</span></p>)}
         {failed && <div className="file-error base-update-error" role="alert">
           <strong>The update stopped.</strong>
           <p>{failed.error}{failed.stepped ? ' The first of the two updates is saved. Start the update again for the second.' : failed.at < save ? ' Nothing was saved: your Octatrack keeps its current base.' : ''}</p>
@@ -433,7 +462,10 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
       </> : <>
         <button type="button" className="button button-quiet" disabled={stageIndex === 0 && !canClose || download === 'building'} onClick={() => stageIndex ? setStage(stages[stageIndex - 1]) : finish()}>{stageIndex ? 'Back' : 'Close'}</button>
         {overUsb && usb && 'error' in usb && <button type="button" className="button button-quiet" onClick={() => { setUsb(null); setCard(true) }}>Update from the card</button>}
-        {overUsb && usb && 'step' in usb && usb.step === 'done' ? <button type="button" className="button button-primary" onClick={() => { finished.current = true; onReady() }}>Continue<Icon name="arrow" size={16}/></button>
+        {overUsb && usb && 'step' in usb && usb.step === 'done' ? <>
+          {!!putBack?.missing?.length && onPutBack && <button type="button" className="button button-primary" onClick={() => { finished.current = true; onPutBack(putBack.before) }}><Icon name="download" size={16}/>Sync again</button>}
+          <button type="button" className={'button ' + (putBack?.missing?.length && onPutBack ? 'button-quiet' : 'button-primary')} disabled={putting} onClick={() => { finished.current = true; onReady() }}>Continue<Icon name="arrow" size={16}/></button>
+        </>
         : overUsb && (firmwareReady ? <button type="button" className="button button-primary" disabled={!buildBase || !accepted || updating || state.status !== 'ready'} aria-haspopup={gate ? 'dialog' : undefined} onClick={gated(() => void updateOverUsb())}>{updating ? 'Updating…' : usb && 'error' in usb ? 'Try again' : 'Update over USB'}{!updating && <Icon name="arrow" size={16}/>}</button> : <button type="button" className="button button-primary" onClick={() => fileRef.current?.click()}><Icon name="file" size={16}/>Choose OS 1.40C file</button>)}
         {stage === 'download' && !overUsb && (firmwareReady ? <button type="button" className="button button-primary" disabled={!buildBase || !accepted || download === 'building'} aria-haspopup={gate ? 'dialog' : undefined} onClick={gated(() => void downloadBase())}><Icon name="download" size={16}/>{download === 'building' ? 'Building the base…' : 'Download base .bin'}</button> : <button type="button" className="button button-primary" onClick={() => fileRef.current?.click()}><Icon name="file" size={16}/>Choose OS 1.40C file</button>)}
         {stage === 'copy' && <button type="button" className="button button-primary" onClick={() => setStage('install')}>File copied<Icon name="arrow" size={16}/></button>}
