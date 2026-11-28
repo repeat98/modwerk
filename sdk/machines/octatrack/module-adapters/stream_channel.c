@@ -163,6 +163,12 @@ COLD static void extents(void)
 }
 
 COLD static void see(unsigned ch);
+#if defined(MW_STREAM_PORTCHECK) && !defined(MW_STREAM_TEST)
+static void mark(unsigned kind, unsigned arg); /* the port check's trace (below) */
+#define MARK(kind, arg) mark(kind, arg)
+#else
+#define MARK(kind, arg) ((void)0)
+#endif
 #ifdef MW_STREAM_STEP
 static __attribute__((noinline)) void load(unsigned ch, const struct tcd *d);
 #endif
@@ -481,6 +487,7 @@ COLD unsigned mw_stream_block(void)
     step[0][0] = 0;
 #endif
     flight[0] = 1u;
+    MARK(16u, chains[0][0].words);
     mw_stream_sent = mw_stream_sent + 1u;
     return chains[0][0].words;
 }
@@ -523,6 +530,7 @@ COLD unsigned mw_stream_block1(void)
     step[0][1] = 0;
 #endif
     flight[1] = 1u;
+    MARK(17u, chains[0][1].words);
     mw_stream_sent = mw_stream_sent + 1u;
     return chains[0][1].words;
 }
@@ -576,6 +584,7 @@ static COLD unsigned read_on(unsigned c)
     step[1][c] = 0;
 #endif
     rframe[c] = t0, rphase[c] = 1u, rflight[c] = 1u;
+    MARK(18u + c, chains[1][c].words);
     return 1u;
 }
 
@@ -688,12 +697,30 @@ struct portcheck {
     uint32_t tcd[2][8];             /* TCD0, TCD1 as found */
     uint32_t used[2], words[2];     /* the selected core's send [0] and read [1] chain */
     struct link d[2][32];           /* their descriptors: the SDRAM side and NBYTES (bit 31: the base's own) */
+    uint32_t next;                  /* the trace: every hook's entry and every start of the channel's, the last 64 */
+    struct { uint32_t t, what, csr, port; } ring[64]; /* DTCN3; kind << 24 | stock's state << 16 | arg; CSR0 << 16 | CSR1;
+                                                         ISR << 24 (0xff: a transfer ran) | select << 16 | eDMA INT */
 };
 volatile struct portcheck mw_stream_portcheck SEEN = {.magic = 0x50434b31u};
 extern volatile uint32_t dl_phase, dl_c1_phase;
+/* kind: the hook (0, 1, 3, 7; arg dl_phase << 12 | dl_c1_phase << 8 | the reads' phases << 4, << 0) or a start of the
+ * channel's (16 core 0's send, 17 core 1's, 18 + core a read; arg its halfwords). The frames stop with it, so its last
+ * entries are the stall's last events. */
+static void mark(unsigned kind, unsigned arg)
+{
+    volatile struct portcheck *r = &mw_stream_portcheck;
+    unsigned i = r->next & 63u, csr0 = CHANNEL(0)->csr, csr1 = CHANNEL(1)->csr;
+    unsigned isr = (csr0 | csr1) & (ACTIVE | START) ? 0xffu : *(volatile uint16_t *)0x20000008u & 0xffu;
+    r->ring[i].t = *(volatile uint32_t *)0xfc07c00cu;
+    r->ring[i].what = kind << 24 | (*(volatile uint32_t *)0x46104d3eu & 0xffu) << 16 | (arg & 0xffffu);
+    r->ring[i].csr = csr0 << 16 | csr1;
+    r->ring[i].port = isr << 24 | (unsigned)*(volatile uint8_t *)0xfc0a400cu << 16 | *(volatile uint16_t *)0xfc044026u;
+    r->next = r->next + 1u;
+}
 void mw_stream_port(unsigned hook)
 {
     volatile struct portcheck *r = &mw_stream_portcheck;
+    mark(hook, (dl_phase & 15u) << 12 | (dl_c1_phase & 15u) << 8 | (rphase[0] & 15u) << 4 | (rphase[1] & 15u));
     if ((CHANNEL(0)->csr | CHANNEL(1)->csr) & (ACTIVE | START)) return; /* a transfer runs: not between two */
     uint32_t isr = 0, elapsed = *(volatile uint32_t *)0xfc07c00cu - mw_frame_t0;
     r->checks = r->checks + 1u;
