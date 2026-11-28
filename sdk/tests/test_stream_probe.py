@@ -398,10 +398,10 @@ int main(void) {{
     def test_channel_descriptors_on_the_host(self):
         """stream_channel.c's zero-copy chains, compiled on the host and run on its eDMA model (the chip's rules: sizes,
         alignment, one minor loop, E_SG to 32-byte aligned descriptors that start themselves, only the last
-        interrupting with stock's CSR, CDNE first): four lanes on core 0 naming one halfword a piece spill past the
-        descriptors a chain has and still send every word in order up to the spill and the right count; a piece the eDMA
-        cannot take ends its lane's list; the recovery's words owed; a lane whose module goes sends nothing until the
-        check gives its place to the zero."""
+        interrupting with stock's CSR, CDNE first; the park leaves the channel in stock's fields): four lanes on core 0
+        naming one halfword a piece spill past the descriptors a chain has and still send every word in order up to the
+        spill and the right count; a piece the eDMA cannot take ends its lane's list; the recovery's words owed; a lane
+        whose module goes sends nothing until the check gives its place to the zero."""
         compiler = shutil.which('cc') or shutil.which('gcc')
         if not compiler:
             self.skipTest('a host C compiler is required')
@@ -448,19 +448,19 @@ int main(void)
             mw_stream_check();
             if (k < 2 || !sent) continue;
             uint32_t f = mw_stream_frame(); /* this send: fill(f) at the check before, whose frame was f - 2 */
-            if (mode == 0) { /* 4 x 88 one-halfword pieces: 111 descriptors move them, the last one the rest (zeros) */
-                CHECK(sent == 352u);
-                for (unsigned i = 0; i < 111; ++i) CHECK(bank[i] == (uint16_t)((12 + i / 88) << 12 | (f & 15u) << 8 | i % 88));
-                for (unsigned i = 111; i < 352; ++i) CHECK(bank[i] == 0);
+            if (mode == 0) { /* 4 x 88 one-halfword pieces: 110 descriptors move them, the spill the rest, then the park */
+                CHECK(sent == 352u + 16u);
+                for (unsigned i = 0; i < 110; ++i) CHECK(bank[i] == (uint16_t)((12 + i / 88) << 12 | (f & 15u) << 8 | i % 88));
+                for (unsigned i = 110; i < 368; ++i) CHECK(bank[i] == 0);
                 for (unsigned s = 12; s < 16; ++s) for (unsigned i = 0; i < 8; ++i) CHECK(outs[s][i] == (k << 12 | (8u * (s - 12) + i)));
             } else if (mode == 1) { /* T6's list ends at its misaligned piece: zeros fill its place up to T7's */
-                CHECK(sent == 352u);
+                CHECK(sent == 352u + 16u);
                 for (unsigned i = 0; i < 88; ++i) CHECK(bank[i] == (uint16_t)(12 << 12 | (f & 15u) << 8 | i));
                 for (unsigned i = 88; i < 93; ++i) CHECK(bank[i] == (uint16_t)(13 << 12 | (f & 15u) << 8 | (i - 88)));
                 for (unsigned i = 93; i < 176; ++i) CHECK(bank[i] == 0);
-                /* descriptors: 88 T5, 5 T6, 1 the gap, 17 T7, then the spill: the counts stay right */
-                for (unsigned i = 176; i < 193; ++i) CHECK(bank[i] == (uint16_t)(14 << 12 | (f & 15u) << 8 | (i - 176)));
-                for (unsigned i = 193; i < 352; ++i) CHECK(bank[i] == 0);
+                /* descriptors: 88 T5, 5 T6, 1 the gap, 16 T7, the spill, the park: the counts stay right */
+                for (unsigned i = 176; i < 192; ++i) CHECK(bank[i] == (uint16_t)(14 << 12 | (f & 15u) << 8 | (i - 176)));
+                for (unsigned i = 192; i < 368; ++i) CHECK(bank[i] == 0);
                 CHECK(outs[12][0] == (k << 12 | 1u << 10) && outs[13][0] != (k << 12 | 1u << 10 | 8u)); /* T6's odd piece: the sink's */
             }
         }
