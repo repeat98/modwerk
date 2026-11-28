@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "improved-fltr-0.1.0-experimental-os1.74.elemod",
+      "file": "improved-fltr-0.1.0-experimental-os1.74.modwerk",
       "sha256": "4166dea707e7af17ea49c415750840c02cd5f9f6b9880c1985624c570c78f655",
       "id": "improved-fltr",
       "version": "0.1.0-experimental",

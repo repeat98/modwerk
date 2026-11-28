@@ -26,7 +26,7 @@ function fixture(edits = {}, baseFiles = {}) {
     return git('rev-parse','HEAD')
   }
   git('init','-q'); git('config','user.name','Fixture'); git('config','user.email','test@example.com')
-  const base = commit({ [profile]: { id: 'digitakt', sdk: { modules: 'sdk/digitakt/modules', platform: 'elemod' }, deviceReviewers: [42] },
+  const base = commit({ [profile]: { id: 'digitakt', sdk: { modules: 'sdk/digitakt/modules', platform: 'modwerk' }, deviceReviewers: [42] },
     [registry]: { schemaVersion: 1, accounts: { owner: 99 } }, ...baseFiles })
   const head = commit({ [registry]: { schemaVersion: 1, accounts: { owner: 99, maker: 77 } }, [manifest]: draft,
     'src/community/module-changelogs/digitakt-example.json': [], ...edits })
@@ -40,7 +40,7 @@ describe('device-scoped first releases', () => {
     expect(fixture({}, { [registry]: { schemaVersion: 1, accounts: { owner: 99, maker: 77 } } }).inspect().registered).toBe(false)
   })
   it('accepts native package imports only for the new module and its device', () => {
-    const name = 'example-1.0.0.elemod', target = { device:'digitakt-mk1' }
+    const name = 'example-1.0.0.modwerk', target = { device:'digitakt-mk1' }
     const files = {
       'sdk/imports/elekloader-example.json': { cores:[],mods:[{ id:'example',device:target.device,version:'1.0.0',file:name }] },
       'sdk/imports/example.json': { module:'digitakt/example' },
@@ -62,7 +62,7 @@ describe('device-scoped first releases', () => {
     [{ [manifest]: { ...draft, author: { github: 'elsewhere' } } }, {}],
     [{ [manifest]: { ...draft, tests: { releaseWaiver: true } } }, {}],
     [{}, { [manifest]: { ...draft, version: '0.0.1' } }],
-    [{ 'sdk/imports/elekloader-example.json': { cores: [], mods: [{ id: 'example', file: 'other.elemod', device: 'digitone-mk1' }] } }, {}],
+    [{ 'sdk/imports/elekloader-example.json': { cores: [], mods: [{ id: 'example', file: 'other.modwerk', device: 'digitone-mk1' }] } }, {}],
   ])('rejects changes outside the assignment or registration', (changes, base) => {
     expect(fixture(changes,base).inspect).toThrow()
   })
@@ -83,7 +83,7 @@ describe('device-scoped first releases', () => {
       ['/actions/workflows/module-pr.yml/runs?event=pull_request&status=action_required&head_sha='+head+'&per_page=1']: { workflow_runs:[] },
       '/actions/workflows/module-pr.yml': { id: 51 }, ['/actions/workflows/51/runs?event=pull_request&head_sha='+head+'&per_page=1']: { workflow_runs: [
         { id: 98, head_sha: head, status: 'completed', conclusion: 'success', workflow_id: 51, repository: { full_name: repo }, path: '.github/workflows/module-pr.yml', event: 'pull_request' }] },
-      '/actions/runs/98/jobs?filter=latest&per_page=100&page=1': { jobs: ['scope / '+base+' / '+head,'module-contract','elemod-source','octatrack-source','module-pr-ok'].map(name => ({ name,status:'completed',conclusion:'success' })) },
+      '/actions/runs/98/jobs?filter=latest&per_page=100&page=1': { jobs: ['scope / '+base+' / '+head,'module-contract','modwerk-source','octatrack-source','module-pr-ok'].map(name => ({ name,status:'completed',conclusion:'success' })) },
       '/git/ref/heads/main': { object: { sha: base } },
     }
     const api = vi.fn(path => Promise.resolve(results[path])), bot = vi.fn(async path => path === '/state' ? { paused:false } : { sha: 'abc' })

@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "euclidean-1.1.6-os1.53.elemod",
+      "file": "euclidean-1.1.6-os1.53.modwerk",
       "sha256": "98888434af4c54c851758de61a775672e02dceca62e6b66f93c041df8effd8f1",
       "id": "euclidean",
       "version": "1.1.6",
@@ -32,7 +32,7 @@
       "on_unit": "The author tested 1.1.6 on a Digitakt 1, OS 1.53 and 1.54, with all six mods and alone, including project save/reload and a power cycle (2026-11-04): holding FUNC while turning D off no longer clicks the audio, and converts the rhythm to ordinary trigs."
     },
     {
-      "file": "euclidean-1.1.6-os1.54.elemod",
+      "file": "euclidean-1.1.6-os1.54.modwerk",
       "sha256": "78427e214f70528cdbaecb60d8860ec7c9a9559594b894f6c693968082744856",
       "id": "euclidean",
       "version": "1.1.6",

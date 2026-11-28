@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "input-prefader-0.2.0-experimental-os1.54.elemod",
+      "file": "input-prefader-0.2.0-experimental-os1.54.modwerk",
       "sha256": "3ac8c4f98a0dbbdf92de6f6c4578de994002acc187776ebd74e1d041fed82b26",
       "id": "input-prefader",
       "version": "0.2.0-experimental",

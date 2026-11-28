@@ -28,7 +28,7 @@ GPL-3.0-only with section 7 terms ([NOTICE.md](https://github.com/erica-synths/l
 | Modwerk concept | LXR-02 | Gap |
 | --- | --- | --- |
 | Machine profile | `family: "erica"`, steps `source`, `boot`, `core`, `mods` | Done in this change |
-| Platform (`octabam`, `elemod`) | A new `lxr` platform | Contract section in `module-contract-v3.ts`; owner decision |
+| Platform (`octabam`, `modwerk`) | A new `lxr` platform | Contract section in `module-contract-v3.ts`; owner decision |
 | Base | A Modwerk build of the source, marked on its start-up screen, with events (audio block, voice render, FX bus insert, sequencer step, MIDI in, keys, encoder, LCD pages) and budgets | Not started |
 | Module | C source against the base's SDK, GPL-3.0-compatible | Module contract |
 | Build | `arm-none-eabi-gcc` does not run in the browser | CI or a build service, see below |

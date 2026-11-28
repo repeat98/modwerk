@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "temp-save-0.1.0-experimental-os1.74.elemod",
+      "file": "temp-save-0.1.0-experimental-os1.74.modwerk",
       "sha256": "b7ce860c8b2350c6606f633a6a8aeab6ba9cb2822589e73deaa0253ce2367e86",
       "id": "temp-save",
       "version": "0.1.0-experimental",

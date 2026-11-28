@@ -5,7 +5,7 @@ import { MACHINE_DEVICE, planBuild, prepareBuild, prepareLocalBuild, type Builde
 const stock = new File([new Uint8Array(4)], 'OCTATRACK_OS1.40C.bin')
 const pin = (value: unknown) => {
   const bytes = new TextEncoder().encode(JSON.stringify(value))
-  return { file: new File([bytes], 'test.elemod'), sha256: sha(bytes) }
+  return { file: new File([bytes], 'test.modwerk'), sha256: sha(bytes) }
 }
 const client = () => ({ load: vi.fn(async () => ({ protocol: 1 })), setStock: vi.fn(), addMod: vi.fn(), tick: vi.fn(), check: vi.fn() })
 const localClient = () => {
@@ -55,7 +55,7 @@ describe('one Elekloader builder for machine extensions', () => {
   })
   it('refuses a dependency chosen from an earlier build without its local pin', async () => {
     const fake = localClient()
-    fake.tick.mockImplementation(async (enabled: string[]) => [...enabled, '/work/mods/stale-dependency.elemod'])
+    fake.tick.mockImplementation(async (enabled: string[]) => [...enabled, '/work/mods/stale-dependency.modwerk'])
     await expect(prepareLocalBuild(fake as unknown as Builder, { machine: 'octatrack', release: '1.40C', stock, mods: [pin({ modwerk: 2 })] })).resolves.toMatchObject({ ok: false, error: expect.stringContaining('outside the private build') })
     expect(fake.check).not.toHaveBeenCalled()
   })

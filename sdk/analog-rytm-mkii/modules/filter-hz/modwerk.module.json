@@ -10,7 +10,7 @@
     "github": "Iced-Cream",
     "credits": [
       "MrScruff — the original mod, 0008-filter-hz in rytm-mods, its design, code and frequency measurements; published in rytm-mods-src with permission.",
-      "Iced-Cream — the elemod port (rytm2_mods) and this Modwerk module.",
+      "Iced-Cream — the modwerk port (rytm2_mods) and this Modwerk module.",
       "irpina — Elekloader and core-ar2, the core it links with.",
       "Nathaniel Pavel (npp1993) — Modwerk's wider lock box (1.2.1) and the FX track's DELAY and REVERB frequencies (1.3.0)."
     ]
@@ -27,7 +27,7 @@
     "label": "FILTER HZ",
     "family": "Display",
     "summary": "The FILTER page's FRQ and the FX track's DELAY HPF/LPF and REVERB FRQ/HPF/LPF show their frequency in hertz instead of 0 to 127.",
-    "overview": "Filter Hz changes what the frequency knobs say. On the FILTER page FRQ shows the cutoff to three significant figures instead of the stock 0 to 127: 13.8Hz at 0, 440Hz at 60, 1.11kHz at 76 and 21.1kHz at 127, one semitone a step, from MrScruff's measurement of the self-oscillating filter. Since 1.3.0 the FX track does the same: DELAY and REVERB HPF and LPF and REVERB FRQ show the frequency the stock delay and reverb filters actually use, worked out on the unit from the coefficient the DSP reads. LPF follows HPF, as the stock filters do, and reads OPEN where the low-pass lets everything through. Only the display changes: the filters, their ranges, saved kits and every other parameter are untouched. A locked value's white box is 33 pixels instead of stock's 27, so kHz values fit. It is an elemod port of MrScruff's rytm-mods 0008-filter-hz, with his code unchanged; Modwerk adds the wider box (1.2.1) and the FX pages (1.3.0).",
+    "overview": "Filter Hz changes what the frequency knobs say. On the FILTER page FRQ shows the cutoff to three significant figures instead of the stock 0 to 127: 13.8Hz at 0, 440Hz at 60, 1.11kHz at 76 and 21.1kHz at 127, one semitone a step, from MrScruff's measurement of the self-oscillating filter. Since 1.3.0 the FX track does the same: DELAY and REVERB HPF and LPF and REVERB FRQ show the frequency the stock delay and reverb filters actually use, worked out on the unit from the coefficient the DSP reads. LPF follows HPF, as the stock filters do, and reads OPEN where the low-pass lets everything through. Only the display changes: the filters, their ranges, saved kits and every other parameter are untouched. A locked value's white box is 33 pixels instead of stock's 27, so kHz values fit. It is a modwerk port of MrScruff's rytm-mods 0008-filter-hz, with his code unchanged; Modwerk adds the wider box (1.2.1) and the FX pages (1.3.0).",
     "highlights": [
       "FILTER FRQ reads in Hz and kHz to three significant figures, 440Hz at the stock value 60.",
       "DELAY HPF/LPF and REVERB FRQ/HPF/LPF read the frequency the stock FX filters use.",
@@ -98,7 +98,7 @@
     ]
   },
   "platform": {
-    "kind": "elemod",
+    "kind": "modwerk",
     "core": "0.1",
     "build": "build.json",
     "events": [],
@@ -174,7 +174,7 @@
   "license": {
     "spdx": "GPL-2.0-only",
     "file": "LICENSE",
-    "declaration": "MrScruff's rytm-mods code and Iced-Cream's elemod port, under GPL-2.0-only as rytm-mods-src. include/ar2-1.74.inc names firmware routines by address only; the patch precondition is an address, a length and a SHA-256."
+    "declaration": "MrScruff's rytm-mods code and Iced-Cream's modwerk port, under GPL-2.0-only as rytm-mods-src. include/ar2-1.74.inc names firmware routines by address only; the patch precondition is an address, a length and a SHA-256."
   },
   "media": [
     {

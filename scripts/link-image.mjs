@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Build a flashable .syx from your own stock OS, a core and Modwerk modules, the way the site's browser builder does:
-// compile each --module with scripts/build-elemod-packages.mjs, materialize its recipe against your stock main OS,
-// link it with the core (and any prebuilt --elemod), and write the stock file again with the new main OS section.
+// compile each --module with scripts/build-modwerk-packages.mjs, materialize its recipe against your stock main OS,
+// link it with the core (and any prebuilt --modwerk), and write the stock file again with the new main OS section.
 //
 //   node scripts/link-image.mjs --stock Analog-Rytm_MKII_OS1.74.syx --version XX01 --out my-build.syx \
-//     --elemod vendor/elekloader/catalog/core-ar2-0.7.elemod --module analog-rytm-mkii:sample-rate
+//     --modwerk vendor/elekloader/catalog/core-ar2-0.7.modwerk --module analog-rytm-mkii:sample-rate
 //
 // A core with mod storage lays every module's saved fields out afresh unless you pass the lockfile of the build the unit
 // runs now (--lock-in): with it, every field stays where that build's projects keep it. --lock-out writes this build's
@@ -25,25 +25,25 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { materializeElemodRecipe } from '../src/catalog/elemod-recipe.ts'
+import { materializeModwerkRecipe } from '../src/catalog/modwerk-recipe.ts'
 import { linkDt2Image } from '../src/engine/elekloader/dt2-link.ts'
 import { ELE3_DEVICES, mainImage, packMain, readEle3Syx, verifyEle3Build, writeEle3Syx } from '../src/engine/elektron/ele3.ts'
-import { linkMods, parseElemod } from '../src/engine/elektron/elemod.ts'
+import { linkMods, parseModwerk } from '../src/engine/elektron/modwerk.ts'
 import { sendFxRoom } from '../src/engine/elekloader/rytm-fx-room.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const values = flag => args.flatMap((arg, i) => arg === flag ? [args[i + 1]] : [])
 const [stockPath] = values('--stock'), [out] = values('--out'), [version] = values('--version')
-const prebuilt = values('--elemod'), modules = values('--module'), [lockIn] = values('--lock-in'), [lockOut] = values('--lock-out')
+const prebuilt = values('--modwerk'), modules = values('--module'), [lockIn] = values('--lock-in'), [lockOut] = values('--lock-out')
 if (!stockPath || !out || !version || !prebuilt.length || modules.some(id => !/^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$/.test(id)))
-  throw new Error('Usage: link-image.mjs --stock STOCK.syx --version XX01 --out OUT.syx --elemod CORE.elemod [--elemod MORE.elemod] [--module machine:id ...] [--lock-in OLD.lock.json] [--lock-out NEW.lock.json]')
+  throw new Error('Usage: link-image.mjs --stock STOCK.syx --version XX01 --out OUT.syx --modwerk CORE.modwerk [--modwerk MORE.modwerk] [--module machine:id ...] [--lock-in OLD.lock.json] [--lock-out NEW.lock.json]')
 
 const json = async path => JSON.parse(await readFile(resolve(path), 'utf8'))
 const stockBytes = new Uint8Array(await readFile(resolve(stockPath)))
 const stock = readEle3Syx(stockBytes)
 const mods = [], documents = []
-for (const path of prebuilt) { const document = await json(path); documents.push({ name: basename(path), document }); mods.push(parseElemod(document, path)) }
+for (const path of prebuilt) { const document = await json(path); documents.push({ name: basename(path), document }); mods.push(parseModwerk(document, path)) }
 const machine = mods[0].device.machine
 const device = ELE3_DEVICES[machine]
 if (!device) throw new Error('No firmware container for ' + machine)
@@ -53,13 +53,13 @@ if (modules.length) {
   const tmp = await mkdtemp(resolve(tmpdir(), 'link-image-'))
   try {
     const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
-    execFileSync('node', [resolve(root, 'scripts/build-elemod-packages.mjs'), '--output', tmp, '--source-commit', commit, '--drafts', ...modules.flatMap(id => ['--module', id])], { cwd: root, stdio: 'inherit' })
+    execFileSync('node', [resolve(root, 'scripts/build-modwerk-packages.mjs'), '--output', tmp, '--source-commit', commit, '--drafts', ...modules.flatMap(id => ['--module', id])], { cwd: root, stdio: 'inherit' })
     for (const id of modules) {
       const [moduleMachine, name] = id.split(':')
       const plan = await json(resolve(tmp, moduleMachine, name, mods[0].release.version + '.json'))
-      const document = await materializeElemodRecipe({ ...plan.module, ...plan, sites: plan.sites }, image)
+      const document = await materializeModwerkRecipe({ ...plan.module, ...plan, sites: plan.sites }, image)
       documents.push({ name: id, document })
-      mods.push(parseElemod(document, id))
+      mods.push(parseModwerk(document, id))
     }
   } finally { await rm(tmp, { recursive: true, force: true }) }
 }
@@ -67,7 +67,7 @@ if (modules.length) {
 // The Digitakt II's OS file carries a seal only the kit's writer redoes: build it as the website does (the kit, then the
 // composition step that adds the base's and the modules' sound-chip parts), so both make the same image.
 if (machine === 'digitakt-ii') {
-  const files = await Promise.all(documents.map(async ({ name, document }, index) => ({ name: name.endsWith('.elemod') ? name : name.replace(':', '-') + '.elemod',
+  const files = await Promise.all(documents.map(async ({ name, document }, index) => ({ name: name.endsWith('.modwerk') ? name : name.replace(':', '-') + '.modwerk',
     bytes: index < prebuilt.length ? new Uint8Array(await readFile(resolve(prebuilt[index]))) : new TextEncoder().encode(JSON.stringify(document)) })))
   const result = await linkDt2Image(stockBytes, files, version, lockIn ? await json(lockIn) : null)
   if (lockOut && !result.store) throw new Error('--lock-out: this set has no mod storage, so there is no lockfile to write')

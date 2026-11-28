@@ -8,7 +8,7 @@ with its profile, core and linkable packages. Browser users need no Python,
 native compiler, local helper server or remote firmware build service.
 
 `build_core.py` is developer-side package preparation and an independent
-reference. It compiles original source into a format-2 `.elemod` with the
+reference. It compiles original source into a format-2 `.modwerk` with the
 kit-pinned upstream SDK. It uses Elekloader's native linker to produce a
 private comparison image; it never invokes the Octabam composer. The resulting
 package must also pass the shared TypeScript kit's private verifier.
@@ -47,7 +47,7 @@ python3 -B sdk/machines/octatrack/elekloader/build_core.py \
 npm run octatrack:elekloader:verify -- \
   /private/OCTATRACK_OS1.40C.bin /private/NEW-ts-proof \
   /private/pinned-elekloader \
-  /private/NEW-core-output/package/core-0.3.1-modwerk-dev.1.elemod
+  /private/NEW-core-output/package/core-0.3.1-modwerk-dev.1.modwerk
 ```
 
 ### The base in the browser
@@ -685,7 +685,7 @@ controller cannot yet execute them as runtime modules.
 python3 -B sdk/machines/octatrack/elekloader/build_ports.py \
   --stock /private/OCTATRACK_OS1.40C.bin \
   --upstream /private/pinned-elekloader \
-  --core /private/NEW-core-output/package/core-0.3.1-modwerk-dev.1.elemod \
+  --core /private/NEW-core-output/package/core-0.3.1-modwerk-dev.1.modwerk \
   --module usb-midi --module usb-audio-out-tracks-main-cue --module cc-map \
   --output /private/NEW-source-ports
 ```

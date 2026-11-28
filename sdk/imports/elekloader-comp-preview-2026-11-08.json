@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "comp-preview-1.1.0-os1.74.elemod",
+      "file": "comp-preview-1.1.0-os1.74.modwerk",
       "sha256": "cfc26a7dd919a00a30743cdeb6cb1dfff472ed6f070d4518c5c46617675ac925",
       "id": "comp-preview",
       "version": "1.1.0",

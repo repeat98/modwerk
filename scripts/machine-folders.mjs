@@ -12,7 +12,7 @@ const folderOf = profile => {
   return folder
 }
 
-/** The folders under sdk/ that hold modules, for one platform ('octabam', 'elemod', 'zdl') or for all. */
+/** The folders under sdk/ that hold modules, for one platform ('octabam', 'modwerk', 'zdl') or for all. */
 export const moduleFolders = platform => [...new Set(profiles.filter(profile => !platform || profile.sdk.platform === platform).map(folderOf))]
 
 /** The machine ids of one platform. */

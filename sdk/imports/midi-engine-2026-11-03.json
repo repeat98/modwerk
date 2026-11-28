@@ -11,7 +11,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/midi-engine/midi-engine-0.1.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/midi-engine/midi-engine-0.1.0-experimental-os1.74.modwerk",
       "sha256": "8797a97142e1457fbccd3df687e7068759a9aa476b0c759f0e6c4949d40f3911"
     }
   ],

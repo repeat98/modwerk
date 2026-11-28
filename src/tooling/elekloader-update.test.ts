@@ -22,17 +22,17 @@ describe('the elekloader update', () => {
     const folder = mkdtempSync(join(tmpdir(), 'modwerk-sync-'))
     try {
       const data = text('{"modwerk": 2}'), other = text('{"modwerk": 2, "id": "x"}')
-      const pin = { file: 'a.elemod', sha256: sha(data), id: 'a', version: '1', device: 'digitakt-mk1', os: '1.54', license: 'MIT', source: { repo: 'o/r', tag: 'v1' }, title: 'A', requires: [], conflicts: [] }
-      const catalog = { schema: 1, kind: 'elekloader-catalog', revision: 'r', cores: [], mods: [pin, { ...pin, file: 'b.elemod', device: 'octatrack' }] }
+      const pin = { file: 'a.modwerk', sha256: sha(data), id: 'a', version: '1', device: 'digitakt-mk1', os: '1.54', license: 'MIT', source: { repo: 'o/r', tag: 'v1' }, title: 'A', requires: [], conflicts: [] }
+      const catalog = { schema: 1, kind: 'elekloader-catalog', revision: 'r', cores: [], mods: [pin, { ...pin, file: 'b.modwerk', device: 'octatrack' }] }
       const fetched: string[] = []
       await syncCatalog(catalog, folder, ['digitakt-mk1'], async url => { fetched.push(url); return data })
-      expect(fetched).toEqual(['https://github.com/o/r/releases/download/v1/a.elemod'])
+      expect(fetched).toEqual(['https://github.com/o/r/releases/download/v1/a.modwerk'])
       verifyCatalogFolder(folder)
       await syncCatalog(catalog, folder, ['digitakt-mk1'], async () => { throw new Error('no second download') })
-      writeFileSync(join(folder, 'a.elemod'), other)
+      writeFileSync(join(folder, 'a.modwerk'), other)
       await expect(syncCatalog(catalog, folder, ['digitakt-mk1'], async () => other)).rejects.toThrow('is not the file the catalog pins')
-      writeFileSync(join(folder, 'stray.elemod'), data)
-      expect(() => verifyCatalogFolder(folder)).toThrow('not in the catalog: stray.elemod')
+      writeFileSync(join(folder, 'stray.modwerk'), data)
+      expect(() => verifyCatalogFolder(folder)).toThrow('not in the catalog: stray.modwerk')
     } finally { rmSync(folder, { recursive: true, force: true }) }
   })
   it('falls back to the old release-asset name for a renamed external pin', async () => {
@@ -54,28 +54,28 @@ describe('the elekloader update', () => {
     expect(() => parseCatalog({ schema: 1, kind: 'elekloader-catalog', revision: 'r', cores: [], mods: [pin] })).toThrow('npm run rename:modwerk')
   })
   it('lists what changed between two catalogs and what is left to do by hand', () => {
-    const pin = (id: string, version: string, os = '1.53', device = 'digitakt-mk1') => ({ file: `${id}-${version}.elemod`, sha256: sha(text(id + version)), id, version, device, os })
+    const pin = (id: string, version: string, os = '1.53', device = 'digitakt-mk1') => ({ file: `${id}-${version}.modwerk`, sha256: sha(text(id + version)), id, version, device, os })
     const before = { revision: 'a', cores: [pin('core', '2.1')], mods: [pin('digiperform', '2.1'), pin('digistring', '1.1.13')] }
     const after = { revision: 'b', cores: [pin('core', '2.1')], mods: [pin('digiperform', '2.2'), pin('digifresh', '0.1', '1.43', 'digitone-mk1')] }
     const changes = catalogChanges(before, after)
     expect(changes.map(describeChange)).toEqual([
-      'digifresh for digitone-mk1 OS 1.43: added 0.1 (digifresh-0.1.elemod)',
-      'digiperform for digitakt-mk1 OS 1.53: 2.1 (digiperform-2.1.elemod) -> 2.2 (digiperform-2.2.elemod)',
-      'digistring for digitakt-mk1 OS 1.53: 1.1.13 (digistring-1.1.13.elemod) removed',
+      'digifresh for digitone-mk1 OS 1.43: added 0.1 (digifresh-0.1.modwerk)',
+      'digiperform for digitakt-mk1 OS 1.53: 2.1 (digiperform-2.1.modwerk) -> 2.2 (digiperform-2.2.modwerk)',
+      'digistring for digitakt-mk1 OS 1.53: 1.1.13 (digistring-1.1.13.modwerk) removed',
     ])
     // a second core for one OS is added beside the first, not in its place
     const twoCores = catalogChanges(before, { ...before, cores: [...before.cores, pin('core', '2.2')] })
-    expect(twoCores.map(describeChange)).toEqual(['core for digitakt-mk1 OS 1.53: added 2.2 (core-2.2.elemod)'])
-    const manifest = { components: [{ id: 'digistring', usedIn: ['vendor/elekloader/catalog/digistring-1.1.12.elemod'] }, { id: 'digi-mods', usedIn: ['vendor/elekloader/catalog'] }] }
+    expect(twoCores.map(describeChange)).toEqual(['core for digitakt-mk1 OS 1.53: added 2.2 (core-2.2.modwerk)'])
+    const manifest = { components: [{ id: 'digistring', usedIn: ['vendor/elekloader/catalog/digistring-1.1.12.modwerk'] }, { id: 'digi-mods', usedIn: ['vendor/elekloader/catalog'] }] }
     expect(followUps(fileURLToPath(new URL('../..', import.meta.url)), changes, manifest)).toEqual([
       'sdk/digitakt/modules/digiperform/modwerk.module.json: bring its version, releases and memory in line with the catalog, then run npm run modules:generate.',
       'sdk/digitakt/modules/digistring/modwerk.module.json: digistring left the catalog for OS 1.53. Remove those releases, or the module, then run npm run modules:generate.',
       "digitone/digifresh is in the catalog but not in Modwerk's library: add sdk/digitone/modules/digifresh/ to offer it, or leave it out of the catalog (--library).",
-      'vendor/licenses/manifest.json: "digistring" names vendor/elekloader/catalog/digistring-1.1.12.elemod, which is gone.',
+      'vendor/licenses/manifest.json: "digistring" names vendor/elekloader/catalog/digistring-1.1.12.modwerk, which is gone.',
     ])
   })
   it('cuts a full catalog to the library, with what its mods require (--library)', () => {
-    const pin = (id: string, os: string, device = 'digitakt-mk1', requires: string[] = ['core']) => ({ file: `${id}-${os}-${device}.elemod`, sha256: sha(text(id + os + device)), id, version: '1', device, os, requires })
+    const pin = (id: string, os: string, device = 'digitakt-mk1', requires: string[] = ['core']) => ({ file: `${id}-${os}-${device}.modwerk`, sha256: sha(text(id + os + device)), id, version: '1', device, os, requires })
     const catalog = {
       schema: 1, kind: 'elekloader-catalog', revision: 'r', about: 'kept as it is',
       cores: [pin('core', '1.53'), pin('core', '1.40C', 'octatrack')],
@@ -83,7 +83,7 @@ describe('the elekloader update', () => {
     }
     const listed = (machine: string, id: string) => machine === 'digitakt' && ['digislicer', 'digimono'].includes(id)
     const cut = libraryCatalog(catalog, listed)
-    expect(cut.catalog.mods.map(m => m.file)).toEqual(['digislicer-1.53-digitakt-mk1.elemod', 'digimono-1.53-digitakt-mk1.elemod', 'digichain-1.53-digitakt-mk1.elemod'])
+    expect(cut.catalog.mods.map(m => m.file)).toEqual(['digislicer-1.53-digitakt-mk1.modwerk', 'digimono-1.53-digitakt-mk1.modwerk', 'digichain-1.53-digitakt-mk1.modwerk'])
     expect(cut.catalog.cores.map(c => c.device)).toEqual(['digitakt-mk1'])
     expect(cut.catalog).toMatchObject({ schema: 1, kind: 'elekloader-catalog', revision: 'r', about: 'kept as it is' })
     expect([...cut.required]).toEqual(['digitakt/digichain'])
@@ -91,13 +91,13 @@ describe('the elekloader update', () => {
     const root = fileURLToPath(new URL('../..', import.meta.url))
     const changes = catalogChanges({ revision: 'a', cores: [], mods: [] }, { revision: 'b', cores: [pin('core', '1.53')], mods: [pin('digichain', '1.53')] })
     expect(followUps(root, changes, { components: [] }, cut.required)).toEqual([
-      'Cores changed (core for digitakt-mk1 OS 1.53: added 1 (core-1.53-digitakt-mk1.elemod)): builds for those OS releases change. Build them and record the identities in docs/verification/<YYYY-MM-DD>-<topic>.md.',
+      'Cores changed (core for digitakt-mk1 OS 1.53: added 1 (core-1.53-digitakt-mk1.modwerk)): builds for those OS releases change. Build them and record the identities in docs/verification/<YYYY-MM-DD>-<topic>.md.',
       'digitakt/digichain comes with the catalog because a library mod requires it: it needs no library entry.',
     ])
   })
   it('retains Digitakt II packages only when the DTII machine library lists them', () => {
     const pin = (id: string, device: string) => ({
-      file: `${id}-1.0.elemod`, sha256: sha(text(id)), id, version: '1.0', device, os: '1.17',
+      file: `${id}-1.0.modwerk`, sha256: sha(text(id)), id, version: '1.0', device, os: '1.17',
       requires: ['core'],
     })
     const source = {
@@ -124,12 +124,12 @@ describe('the elekloader update', () => {
     })
     const base = {
       schema: 1, kind: 'elekloader-catalog', revision: 'upstream', about: 'upstream catalog',
-      cores: [pin('core', 'digitakt-mk1', 'core-2.1.elemod', 'a'.repeat(64))], mods: [],
+      cores: [pin('core', 'digitakt-mk1', 'core-2.1.modwerk', 'a'.repeat(64))], mods: [],
     }
     const overlay = {
       schema: 1, kind: 'elekloader-catalog', revision: 'site overlay',
-      cores: [pin('core', 'digitakt-mk2', 'core-1.0.elemod', 'b'.repeat(64))],
-      mods: [Object.assign(pin('perform-direct', 'digitakt-mk2', 'perform-direct-1.0.elemod', 'c'.repeat(64)), { title: 'Direct perform', requires: ['core'], conflicts: [] })],
+      cores: [pin('core', 'digitakt-mk2', 'core-1.0.modwerk', 'b'.repeat(64))],
+      mods: [Object.assign(pin('perform-direct', 'digitakt-mk2', 'perform-direct-1.0.modwerk', 'c'.repeat(64)), { title: 'Direct perform', requires: ['core'], conflicts: [] })],
     }
 
     const merged = mergeCatalogOverlay(base, overlay)
@@ -138,8 +138,8 @@ describe('the elekloader update', () => {
     expect(merged.mods.map(item => item.id)).toEqual(['perform-direct'])
     expect(merged.revision).toMatch(/^[a-f0-9]{64}$/)
     expect(mergeCatalogOverlay(merged, overlay)).toEqual(merged)
-    expect(() => mergeCatalogOverlay(base, { ...overlay, cores: [pin('core', 'digitakt-mk2', 'core-2.1.elemod', 'd'.repeat(64))] })).toThrow('changes the existing file')
-    const forked = { ...overlay.mods[0], source: { repo: 'someone/modwerk', commit: 'f'.repeat(40), path: 'sdk/imports/packages/perform-direct/perform-direct-1.0.elemod' } }
+    expect(() => mergeCatalogOverlay(base, { ...overlay, cores: [pin('core', 'digitakt-mk2', 'core-2.1.modwerk', 'd'.repeat(64))] })).toThrow('changes the existing file')
+    const forked = { ...overlay.mods[0], source: { repo: 'someone/modwerk', commit: 'f'.repeat(40), path: 'sdk/imports/packages/perform-direct/perform-direct-1.0.modwerk' } }
     expect(() => mergeCatalogOverlay(base, { ...overlay, mods: [forked] })).toThrow('so source.repo is repeat98/modwerk, not someone/modwerk')
     expect(mergeCatalogOverlay(base, { ...overlay, mods: [{ ...forked, source: { ...forked.source, repo: 'repeat98/modwerk' } }] }).mods).toHaveLength(1)
   })

@@ -309,7 +309,7 @@ class EveryScript(unittest.TestCase):
                              if not (name in NAMES_ONLY and why == 'names the checkout\'s codec or decoder files')]
         self.assertEqual(problems, [])
         self.assertIn('sdk/machines/octatrack/elekloader/build_core.py', users)  # the scan sees the builders
-        self.assertIn('scripts/verify-octatrack-elemods.mjs', users)  # and Python inside Node scripts
+        self.assertIn('scripts/verify-octatrack-modwerks.mjs', users)  # and Python inside Node scripts
         for name, receipt in RECEIPT_PINNED.items():
             self.assertIn(sha((ROOT / name).read_bytes()), (ROOT / receipt).read_text(), name + ' is no longer pinned there')
             self.assertNotIn('use_elekloader(', (ROOT / name).read_text(), name + ' uses the codec now: drop it here')

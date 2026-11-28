@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "flanger-0.1.0-experimental-os1.74.elemod",
+      "file": "flanger-0.1.0-experimental-os1.74.modwerk",
       "sha256": "42b96d1ec813ad2c6bf2e86b818418e18a3530047b8e3a5d2b4448c48a203923",
       "id": "flanger",
       "version": "0.1.0-experimental",

@@ -97,7 +97,7 @@ export async function prepareBuild(builder: Builder, input: { machine: Elekloade
   }
 }
 
-/** Private source-port qualification uses the same worker, with locally compiled, pinned .elemods.
+/** Private source-port qualification uses the same worker, with locally compiled, pinned .modwerks.
  * This does not add these files to the public catalogue or change publication/qualification gates. */
 export async function prepareLocalBuild(builder: Builder, input: { machine: ElekloaderMachine; release: string; stock: File; mods: readonly { file: File; sha256: string }[] }): Promise<PreparedBuild> {
   for (const mod of input.mods) {
@@ -107,8 +107,8 @@ export async function prepareLocalBuild(builder: Builder, input: { machine: Elek
     try {
       const doc = JSON.parse(new TextDecoder().decode(bytes))
       if ((doc.modwerk ?? doc.elemod) !== 2) // legacy-elemod: packages musicians already downloaded carry the old format key
-        return { ok: false, error: 'Machine extensions require linkable format-2 .elemods, not a wrapped firmware composition.' }
-    } catch { return { ok: false, error: mod.file.name + ' is not a readable .elemod.' } }
+        return { ok: false, error: 'Machine extensions require linkable format-2 .modwerks, not a wrapped firmware composition.' }
+    } catch { return { ok: false, error: mod.file.name + ' is not a readable .modwerk.' } }
   }
   const ready = await builder.load()
   if (ready.protocol !== PROTOCOL) return { ok: false, error: 'The builder uses a different protocol.' }

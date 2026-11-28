@@ -10,7 +10,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/mono-synth/mono-synth-0.1.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/mono-synth/mono-synth-0.1.0-experimental-os1.74.modwerk",
       "sha256": "64d9877cfa8bfe5e2aa00ab85b3aa7b513dbd7a2cd715c9744677b04af1b59c3"
     }
   ],

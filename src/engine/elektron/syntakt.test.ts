@@ -4,7 +4,7 @@ import probe from '../../../sdk/syntakt/core/probe.json'
 import stockMap from '../../../sdk/syntakt/core/stock-map.json'
 import { PCREL, decodeColdFire, readerAt } from './coldfire-isa'
 import { ELE3_DEVICES } from './ele3'
-import { linkMods, parseElemod, type LinkDevice } from './elemod'
+import { linkMods, parseModwerk, type LinkDevice } from './modwerk'
 import { SYNTAKT_BOOT_STUB, SYNTAKT_DEVICE, SYNTAKT_RELEASES, SYNTAKT_SRAM_TAIL, syntaktBootProbe, syntaktProbeSites, syntaktStockMap } from './syntakt'
 
 const hex = (text: string) => Uint8Array.from(text.match(/../g)!, pair => parseInt(pair, 16))
@@ -68,7 +68,7 @@ describe('Syntakt profile', () => {
     const doc = syntaktBootProbe('1.42') as Record<string, unknown> & { sites: { stock_sha256: string }[] }
     doc.target = { device: 'syntakt', os: '1.42', syx_sha256: 'a'.repeat(64), section3_sha256: sha(image) }
     doc.sites[0].stock_sha256 = sha(image.subarray(0xb2, 0xba))
-    const linked = await linkMods([parseElemod(doc, 'core', [device])], image)
+    const linked = await linkMods([parseModwerk(doc, 'core', [device])], image)
     const view = new DataView(linked.image.buffer)
     expect(view.getUint16(0xb2)).toBe(0x4ef9)
     expect(view.getUint32(0xb4)).toBe(0x40000400 + image.length)
@@ -76,14 +76,14 @@ describe('Syntakt profile', () => {
     expect(linked.image.length).toBe(image.length + 48)
     expect(view.getUint32(image.length + SYNTAKT_BOOT_STUB.resumeReloc)).toBe(0x400004ba)
     const mod = { elemod: 2, id: 'needy', version: '1.0', target: doc.target, sections: { '.run': { parts: [['hex', '4e75']] } }, symbols: {} } // legacy-elemod: matches the probe writer's key
-    await expect(linkMods([parseElemod(doc, 'core', [device]), parseElemod(mod, 'needy', [device])], image)).rejects.toThrow('need RAM')
+    await expect(linkMods([parseModwerk(doc, 'core', [device]), parseModwerk(mod, 'needy', [device])], image)).rejects.toThrow('need RAM')
     const fast = { ...mod, id: 'fast', sections: { '.fast': { parts: [['hex', '4e75']] } } }
-    await expect(linkMods([parseElemod(doc, 'core', [device]), parseElemod(fast, 'fast', [device])], image)).rejects.toThrow('.fast code')
+    await expect(linkMods([parseModwerk(doc, 'core', [device]), parseModwerk(fast, 'fast', [device])], image)).rejects.toThrow('.fast code')
   })
 
   it('refuses the probe for a file that is not a known release', () => {
     const doc = syntaktBootProbe('1.42') as Record<string, unknown>
     doc.target = { device: 'syntakt', os: '1.42', syx_sha256: 'b'.repeat(64), section3_sha256: 'c'.repeat(64) }
-    expect(() => parseElemod(doc, 'core', [SYNTAKT_DEVICE])).toThrow('firmware Modwerk does not know')
+    expect(() => parseModwerk(doc, 'core', [SYNTAKT_DEVICE])).toThrow('firmware Modwerk does not know')
   })
 })

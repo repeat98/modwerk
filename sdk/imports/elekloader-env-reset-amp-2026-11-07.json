@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "env-reset-amp-1.0.0-os1.74.elemod",
+      "file": "env-reset-amp-1.0.0-os1.74.modwerk",
       "sha256": "fadea586838ab574ee69a3f1d524cfc981404e3cee7745593ab02eda0e23e993",
       "id": "env-reset-amp",
       "version": "1.0.0",

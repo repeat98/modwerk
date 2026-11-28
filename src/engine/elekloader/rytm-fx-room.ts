@@ -2,7 +2,7 @@
 // every mod's .bss to the end of the area (sdk/machines/analog-rytm-mkii/elekloader/base/sendbus.c). A set whose
 // modules leave less than an effect's record asks for links, but the base does not list that effect; this reads a
 // linked set's records so a build can say so instead.
-import type { Linked } from '../elektron/elemod.ts'
+import type { Linked } from '../elektron/modwerk.ts'
 
 const WORK_OFFSET = 8   // struct mw_fx (include/modwerk/fx.h): abi, id (u16 each), slot, flags (u8 each), trim (u16), work (u32)
 

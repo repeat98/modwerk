@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "scene-mutes-0.1.0-experimental-os1.74.elemod",
+      "file": "scene-mutes-0.1.0-experimental-os1.74.modwerk",
       "sha256": "79828696a54066244b0e7e0ddf60123850895b70802ddbd2b4715cefc203af83",
       "id": "scene-mutes",
       "version": "0.1.0-experimental",

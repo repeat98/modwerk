@@ -12,7 +12,7 @@ if (!stockPath || !outputPath) {
   throw new Error('Usage: node scripts/dt2-render-probe.ts <private OS 1.17 .syx> <private probe output .syx>')
 }
 
-const coreName = 'core-1.0.elemod'
+const coreName = 'core-1.0.modwerk'
 const [stock, core] = await Promise.all([
   readFile(stockPath),
   readFile(new URL('../vendor/elekloader/catalog/' + coreName, import.meta.url)),

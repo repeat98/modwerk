@@ -53,7 +53,7 @@
     }
   ],
   "sdk": {
-    "platform": "elemod",
+    "platform": "modwerk",
     "modules": "sdk/analog-four-mkii/modules",
     "catalog": null,
     "guide": "sdk/machines/analog-four-mkii/README.md",

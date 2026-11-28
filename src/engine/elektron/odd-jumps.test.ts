@@ -1,15 +1,15 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { oddJumpsIn, oddJumpsInElemod, oddJumpsInFiles, type Machine } from './odd-jumps'
+import { oddJumpsIn, oddJumpsInModwerk, oddJumpsInFiles, type Machine } from './odd-jumps'
 import { devices } from './devices.ts'
 
 // A synthetic machine: its "stock" image is 0x40000000-0x40001000 and its module RAM 0x41000000-0x41001000. No
 // Elektron firmware is involved.
 const machine: Machine = { mainLoad: 0x40000000, mainLength: 4096, areas: [[0x41000000, 0x41001000]] }
-type Doc = Parameters<typeof oddJumpsInElemod>[0]
+type Doc = Parameters<typeof oddJumpsInModwerk>[0]
 const doc = (run: unknown[], extra: Record<string, unknown> = {}) => ({ modwerk: 2, id: 'mod', version: '1.0', sections: { '.run': { parts: run } }, ...extra }) as Doc
-const run = (hex: string, extra: Record<string, unknown> = {}) => oddJumpsInElemod(doc([['hex', hex]], extra), machine)
+const run = (hex: string, extra: Record<string, unknown> = {}) => oddJumpsInModwerk(doc([['hex', hex]], extra), machine)
 // jsr 0 with its operand left to a relocation, rts, one byte of data, then a routine at the odd offset 9.
 const CALL = '4eb900000000' + '4e75' + '00' + '4e75'
 
@@ -54,43 +54,43 @@ describe('jsr and jmp to an odd address', () => {
     // the "operand" is a pc-relative reference
     expect(run('4eb941000001', { relocs: [['.run', 2, 'pc32', 'sec:.run', 1]] })).toEqual([])
     // the operand is stock bytes the package does not hold
-    expect(oddJumpsInElemod(doc([['hex', '4eb9'], ['stock', '0x40000100', 4]]), machine)).toEqual([])
+    expect(oddJumpsInModwerk(doc([['hex', '4eb9'], ['stock', '0x40000100', 4]]), machine)).toEqual([])
     // a table entry is data: contributions are not read, and neither is a section of DSP words
     expect(run('4e75', { contribute: [{ to: 'ev_tick', data: '4ef94100000100000000', relocs: [] }] })).toEqual([])
-    expect(oddJumpsInElemod({ sections: { '.dsp': { parts: [['hex', '4ef941000001']] } } }, machine)).toEqual([])
+    expect(oddJumpsInModwerk({ sections: { '.dsp': { parts: [['hex', '4ef941000001']] } } }, machine)).toEqual([])
   })
 
   it('follows an import to the package that exports it, and leaves it alone where none does', () => {
     const core = (offset: number) => ({ ...doc([['hex', '4e714e754e75']], { symbols: { core_draw: ['.run', offset] }, exports: ['core_draw'] }), id: 'core', version: '2.1' })
     const mod = doc([['hex', '4eb900000000']], { imports: ['core_draw'], relocs: [['.run', 2, 'abs32', 'sym:core_draw', 0]] })
-    expect(oddJumpsInElemod(mod, machine)).toEqual([])
-    expect(oddJumpsInElemod(mod, machine, [core(2), mod])).toEqual([])
-    expect(oddJumpsInElemod(mod, machine, [core(2), core(3), mod])).toEqual(['.run+0x0: jsr to core 2.1 core_draw (.run+0x3), an odd address'])
+    expect(oddJumpsInModwerk(mod, machine)).toEqual([])
+    expect(oddJumpsInModwerk(mod, machine, [core(2), mod])).toEqual([])
+    expect(oddJumpsInModwerk(mod, machine, [core(2), core(3), mod])).toEqual(['.run+0x0: jsr to core 2.1 core_draw (.run+0x3), an odd address'])
   })
 
   it('takes .boot to start where the stock image ends', () => {
     const boot: Doc = { sections: { '.boot': { parts: [['hex', '4eb900000000']] } }, relocs: [['.boot', 2, 'abs32', 'sec:.boot', 4]] }
-    expect(oddJumpsInElemod(boot, machine)).toEqual([])
-    expect(oddJumpsInElemod(boot, { ...machine, mainLength: 4097 })).toEqual([])   // the opcode itself is at an odd address
-    expect(oddJumpsInElemod({ sections: { '.boot': { parts: [['hex', '004eb900000000']] } }, relocs: [['.boot', 3, 'abs32', 'sec:.boot', 4]] }, { ...machine, mainLength: 4097 })).toEqual(['.boot+0x1: jsr to .boot+0x4, an odd address'])
+    expect(oddJumpsInModwerk(boot, machine)).toEqual([])
+    expect(oddJumpsInModwerk(boot, { ...machine, mainLength: 4097 })).toEqual([])   // the opcode itself is at an odd address
+    expect(oddJumpsInModwerk({ sections: { '.boot': { parts: [['hex', '004eb900000000']] } }, relocs: [['.boot', 3, 'abs32', 'sec:.boot', 4]] }, { ...machine, mainLength: 4097 })).toEqual(['.boot+0x1: jsr to .boot+0x4, an odd address'])
   })
 
   it('names the file, reads imports across the files for one firmware only, and reports a file it cannot read', () => {
     const file = (name: string, value: unknown, firmware = 'test 1.0') => ({ name, bytes: new TextEncoder().encode(typeof value === 'string' ? value : JSON.stringify(value)), firmware, machine })
     const core = (offset: number) => ({ ...doc([['hex', '4e714e754e75']], { symbols: { core_draw: ['.run', offset] }, exports: ['core_draw'] }), id: 'core' })
     const mod = doc([['hex', '4eb900000000' + '4ef940000101']], { imports: ['core_draw'], relocs: [['.run', 2, 'abs32', 'sym:core_draw', 0]] })
-    expect(oddJumpsInFiles([file('core-os2.elemod', core(3), 'test 2.0'), file('core.elemod', core(2)), file('mod.elemod', mod)])).toEqual(['mod.elemod .run+0x6: jmp to 0x40000101, an odd address'])
-    expect(oddJumpsInFiles([file('core.elemod', core(3)), file('mod.elemod', mod), file('broken.elemod', '{'), file('wrong.elemod', { sites: [{ addr: 'here', new: '' }] })])).toEqual([
-      expect.stringMatching(/^broken\.elemod: not a package the odd-address check can read \(/),
-      'mod.elemod .run+0x0: jsr to core 1.0 core_draw (.run+0x3), an odd address', 'mod.elemod .run+0x6: jmp to 0x40000101, an odd address',
-      'wrong.elemod: not a package the odd-address check can read ("here" is not a number)',
+    expect(oddJumpsInFiles([file('core-os2.modwerk', core(3), 'test 2.0'), file('core.modwerk', core(2)), file('mod.modwerk', mod)])).toEqual(['mod.modwerk .run+0x6: jmp to 0x40000101, an odd address'])
+    expect(oddJumpsInFiles([file('core.modwerk', core(3)), file('mod.modwerk', mod), file('broken.modwerk', '{'), file('wrong.modwerk', { sites: [{ addr: 'here', new: '' }] })])).toEqual([
+      expect.stringMatching(/^broken\.modwerk: not a package the odd-address check can read \(/),
+      'mod.modwerk .run+0x0: jsr to core 1.0 core_draw (.run+0x3), an odd address', 'mod.modwerk .run+0x6: jmp to 0x40000101, an odd address',
+      'wrong.modwerk: not a package the odd-address check can read ("here" is not a number)',
     ])
   })
 
   it('finds none in the packages this repository holds', () => {
     const files = ['vendor/elekloader/catalog', 'sdk/imports/packages'].flatMap(folder => {
       const root = fileURLToPath(new URL('../../../' + folder + '/', import.meta.url))
-      return readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.elemod')).sort().map(name => {
+      return readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.modwerk')).sort().map(name => {
         const bytes = readFileSync(root + name), { target } = JSON.parse(bytes.toString()) as { target: { device: string; os: string } }
         const device = devices().find(device => device.key === target.device)!, release = device.releases.find(release => release.version === target.os)!
         return { name: folder + '/' + name.replaceAll('\\', '/'), bytes, firmware: target.device + ' ' + target.os, machine: { mainLoad: device.mainLoad, mainLength: release.mainLen, areas: [...Object.values(device.areas), device.ddr, device.sramCode] } }

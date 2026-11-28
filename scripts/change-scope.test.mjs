@@ -18,22 +18,22 @@ const repository = fileURLToPath(new URL('..', import.meta.url))
 
 describe('documentation and firmware scheduling', () => {
   it.each(['scripts/frontend-mcp.mjs', 'scripts/frontend-mcp-private-host.mjs', 'sdk/tests/test_frontend_mcp_host.py'])('checks actual native Windows MCP refusal for %s without firmware compilation', path => {
-    expect(scope(change(path))).toMatchObject({ documentation: false, windows: true, modules: false, elemod: false })
+    expect(scope(change(path))).toMatchObject({ documentation: false, windows: true, modules: false, modwerk: false })
   })
   it.each(['scripts/modules.mjs', 'scripts/module-cpu-price.mjs', 'scripts/machine-modules.mjs', 'scripts/module-qualification.mjs'])('runs the Windows module path check for %s, which modules:check runs', path => {
     expect(scope(change(path))).toMatchObject({ windows: true })
   })
   it.each(['scripts/prepare-runtime-spans.py', 'scripts/runtime_private_paths.py', 'sdk/tests/test_runtime_spans.py'])('runs native Windows privacy checks for %s without firmware compilation', path => {
-    expect(scope(change(path))).toMatchObject({ documentation: false, windows: true, modules: false, elemod: false })
+    expect(scope(change(path))).toMatchObject({ documentation: false, windows: true, modules: false, modwerk: false })
   })
   it.each(moduleFolders())('skips firmware and app checks for %s prose, screenshots and evidence', machine => {
     const actual = scope(...['README.md', 'media/control.png', 'media/capture.json', 'presentation/thumbnail.svg', 'evidence/report.json'].map(path => change(`sdk/${machine}/modules/demo/${path}`)))
-    expect(actual).toEqual({ documentation: true, modules: false, elemod: false, windows: false, worker: false, logger: false })
+    expect(actual).toEqual({ documentation: true, modules: false, modwerk: false, windows: false, worker: false, logger: false })
   })
   it('treats authored changelog data as documentation while retaining app checks for its renderer and validator', () => {
-    expect(scope(change('src/community/module-changelogs/euclid.json'))).toEqual({ documentation: true, modules: false, elemod: false, windows: false, worker: false, logger: false })
+    expect(scope(change('src/community/module-changelogs/euclid.json'))).toEqual({ documentation: true, modules: false, modwerk: false, windows: false, worker: false, logger: false })
     for (const path of ['src/community/ModuleChangelog.tsx', 'scripts/module-changelogs.mjs']) {
-      expect(scope(change(path))).toEqual({ documentation: false, modules: false, elemod: false, windows: false, worker: false, logger: false })
+      expect(scope(change(path))).toEqual({ documentation: false, modules: false, modwerk: false, windows: false, worker: false, logger: false })
     }
     // The Worker compiles the changelog loader for module release dates.
     expect(scope(change('src/community/module-changelogs.ts')).worker).toBe(true)
@@ -43,44 +43,44 @@ describe('documentation and firmware scheduling', () => {
     const actual = scope(change(modulePath, digi, updated))
     expect(actual.documentation).toBe(true)
     expect(actual.worker).toBe(false)
-    expect(actual.elemod).toBe(false)
+    expect(actual.modwerk).toBe(false)
   })
   it('keeps genuine Worker module fields current without compiling metadata labels', () => {
     const updated = { ...digi, version: '1.0.1', presentation: { summary: 'New summary' } }
     const actual = scope(change(modulePath, digi, updated))
     expect(actual.documentation).toBe(false)
     expect(actual.worker).toBe(true)
-    expect(actual.elemod).toBe(false)
+    expect(actual.modwerk).toBe(false)
     expect(actual.modules).toBe(false)
     expect(scope(change(modulePath, null, digi)).worker).toBe(true)
   })
   it.each(['src/demo.c', 'build.json', 'src/demo.s', 'media/native.c'])('compiles actual Digi firmware input %s', path => {
     const actual = scope(change('sdk/digitakt/modules/demo/' + path))
-    expect(actual.elemod).toBe(true)
+    expect(actual.modwerk).toBe(true)
     expect(actual.modules).toBe(false)
     expect(actual.documentation).toBe(false)
   })
   it('deploys the Worker for a Zoom module manifest, which its module list bundles, and compiles nothing', () => {
     const zoom = { ...digi, machine: 'zoom-ms-70cdr' }, path = 'sdk/zoom/modules/demo/modwerk.module.json'
-    expect(scope(change(path, zoom, { ...zoom, version: '1.0.1', presentation: { summary: 'New summary' } }))).toMatchObject({ worker: true, elemod: false, modules: false })
+    expect(scope(change(path, zoom, { ...zoom, version: '1.0.1', presentation: { summary: 'New summary' } }))).toMatchObject({ worker: true, modwerk: false, modules: false })
     expect(scope(change(path, null, zoom)).worker).toBe(true)
   })
-  it.each(moduleFolders('elemod').flatMap(machine => ['src/demo.s', 'build.json', 'include/demo.inc'].map(path => [machine, path])))('compiles %s firmware input %s', (machine, path) => {
+  it.each(moduleFolders('modwerk').flatMap(machine => ['src/demo.s', 'build.json', 'include/demo.inc'].map(path => [machine, path])))('compiles %s firmware input %s', (machine, path) => {
     const actual = scope(change(`sdk/${machine}/modules/demo/` + path))
-    expect(actual.elemod).toBe(true)
+    expect(actual.modwerk).toBe(true)
     expect(actual.modules).toBe(false)
     expect(actual.documentation).toBe(false)
   })
   it.each(['source', 'platform', 'claims', 'compatibility'])('retains compilation for Digi %s changes', key => {
     const actual = scope(change(modulePath, digi, { ...digi, [key]: { changed: true } }))
-    expect(actual.elemod).toBe(true)
+    expect(actual.modwerk).toBe(true)
     expect(actual.documentation).toBe(false)
   })
-  it.each(['vendor/elekloader/upstream-catalog.json', 'sdk/imports/elekloader-digihealth-2026-10-14.json', 'vendor/elekloader/catalog/digihealth.elemod', 'vendor/elekloader/elekloader.lock.json'])('compiles and checks downloaded native package input %s', path => {
-    expect(scope(change(path))).toMatchObject({ elemod: true, documentation: false })
+  it.each(['vendor/elekloader/upstream-catalog.json', 'sdk/imports/elekloader-digihealth-2026-10-14.json', 'vendor/elekloader/catalog/digihealth.modwerk', 'vendor/elekloader/elekloader.lock.json'])('compiles and checks downloaded native package input %s', path => {
+    expect(scope(change(path))).toMatchObject({ modwerk: true, documentation: false })
   })
   it('compiles new/removed modules and refuses invalid manifest JSON', () => {
-    for (const item of [change(modulePath, null, digi), change(modulePath, digi, null)]) expect(scope(item).elemod).toBe(true)
+    for (const item of [change(modulePath, null, digi), change(modulePath, digi, null)]) expect(scope(item).modwerk).toBe(true)
     expect(() => scope(change(modulePath, '{}', '{'))).toThrow()
   })
   it('preserves OT compiler identity and isolates app/backend edits from firmware compilation', () => {
@@ -90,7 +90,7 @@ describe('documentation and firmware scheduling', () => {
     for (const path of ['src/App.tsx', 'server/api.ts', 'AGENTS.md', 'scripts/change-scope.mjs']) {
       const actual = scope(change(path))
       expect(actual.modules).toBe(false)
-      expect(actual.elemod).toBe(false)
+      expect(actual.modwerk).toBe(false)
     }
     expect(scope(change('server/api.ts')).worker).toBe(true)
     expect(scope(change('src/community/usage-pages.ts')).worker).toBe(true)
@@ -124,10 +124,10 @@ describe('documentation and firmware scheduling', () => {
     expect(scope().documentation).toBe(false)
   })
   it('compares compiler job bodies while ignoring scheduling-only changes', () => {
-    const before = 'jobs:\n  elemod-source:\n    needs: old\n    if: old\n    steps:\n      - run: compile old\n  octatrack-source:\n    steps:\n      - run: compile OT\n'
+    const before = 'jobs:\n  modwerk-source:\n    needs: old\n    if: old\n    steps:\n      - run: compile old\n  octatrack-source:\n    steps:\n      - run: compile OT\n'
     const scheduling = before.replace('needs: old', 'needs: scope').replace('if: old', 'if: new')
-    expect(scope(change('.github/workflows/module-pr.yml', before, scheduling)).elemod).toBe(false)
-    expect(scope(change('.github/workflows/module-pr.yml', before, before.replace('compile old', 'compile new'))).elemod).toBe(true)
+    expect(scope(change('.github/workflows/module-pr.yml', before, scheduling)).modwerk).toBe(false)
+    expect(scope(change('.github/workflows/module-pr.yml', before, before.replace('compile old', 'compile new'))).modwerk).toBe(true)
     expect(scope(change('.github/workflows/module-pr.yml', before, before.replace('compile OT', 'compile changed'))).modules).toBe(true)
     for (const path of ['sdk/build/Dockerfile', 'scripts/build-module-packages.py']) expect(scope(change(path)).modules).toBe(true)
   })
@@ -152,14 +152,14 @@ describe('documentation and firmware scheduling', () => {
       mkdirSync(dirname(resolve(root, zoom)), { recursive: true })
       writeFileSync(resolve(root, zoom), JSON.stringify({ ...digi, machine: 'zoom-ms-70cdr' }))
       git('add', zoom); git('commit', '-m', 'Zoom release')
-      expect(readChangeScope({ root, base, head: 'HEAD' })).toMatchObject({ worker: true, modules: false, elemod: false })
+      expect(readChangeScope({ root, base, head: 'HEAD' })).toMatchObject({ worker: true, modules: false, modwerk: false })
       expect(readChangeScope({ root, base: 'HEAD', head: base }).worker).toBe(true)
       mkdirSync(resolve(root, 'sdk/digitakt/modules/demo/src'), { recursive: true })
       writeFileSync(resolve(root, 'sdk/digitakt/modules/demo/src/demo.c'), 'void demo(void) {}')
-      expect(readChangeScope({ root, base }).elemod).toBe(true)
+      expect(readChangeScope({ root, base }).modwerk).toBe(true)
       git('add', '.'); git('commit', '-m', 'code')
       const code = git('rev-parse', 'HEAD'); rmSync(resolve(root, 'sdk/digitakt/modules/demo/src/demo.c'))
-      expect(readChangeScope({ root, base: code }).elemod).toBe(true)
+      expect(readChangeScope({ root, base: code }).modwerk).toBe(true)
       expect(readChangeScope({ root, base: code }).base).toBe(false)
       mkdirSync(resolve(root, 'sdk/machines/octatrack'), { recursive: true }); writeFileSync(resolve(root, 'sdk/machines/octatrack/base-binding.json'), '{}')
       expect(readChangeScope({ root, base: code }).base).toBe(true)
@@ -236,7 +236,7 @@ describe('module version rule', () => {
 
 describe('release export reproduction', () => {
   it('schedules the compiler for the internal imports of its builder and release verifier', () => {
-    const files = new Set(), pending = ['scripts/build-elemod-packages.mjs', 'scripts/verify-elemod-release-exports.mjs']
+    const files = new Set(), pending = ['scripts/build-modwerk-packages.mjs', 'scripts/verify-modwerk-release-exports.mjs']
     while (pending.length) {
       const path = pending.pop()
       if (files.has(path)) continue
@@ -246,15 +246,15 @@ describe('release export reproduction', () => {
         pending.push(relative(repository, resolve(repository, dirname(path), spec)).replaceAll('\\', '/'))
       }
     }
-    expect(files.has('scripts/elemod-compiler-flags.mjs')).toBe(true)
-    expect([...files].filter(path => !scope(change(path)).elemod)).toEqual([])
+    expect(files.has('scripts/modwerk-compiler-flags.mjs')).toBe(true)
+    expect([...files].filter(path => !scope(change(path)).modwerk)).toEqual([])
   })
   it.each(['sdk/machines/octatrack/base-binding.json', 'sdk/machines/octatrack/module-adapters/base_bound.py',
     'public/octatrack-modules/cc-map/test.mwrm', 'sdk/tests/test_base_bound.py', 'vendor/elekloader/kit/kit.json'])(
     'runs the pinned Octatrack rebuild for %s', path => expect(scope(change(path)).modules).toBe(true))
-  it('reproduces a changed committed Elemod export', () => {
-    expect(scope(change('sdk/imports/packages/demo/demo-1.0.0-os1.54.elemod')).elemod).toBe(true)
+  it('reproduces a changed committed Modwerk export', () => {
+    expect(scope(change('sdk/imports/packages/demo/demo-1.0.0-os1.54.modwerk')).modwerk).toBe(true)
   })
-  it.each(['scripts/package-elemod-recipe.mjs', 'scripts/verify-elemod-release-exports.mjs'])('recompiles the elemod sources for %s', path =>
-    expect(scope(change(path)).elemod).toBe(true))
+  it.each(['scripts/package-modwerk-recipe.mjs', 'scripts/verify-modwerk-release-exports.mjs'])('recompiles the modwerk sources for %s', path =>
+    expect(scope(change(path)).modwerk).toBe(true))
 })

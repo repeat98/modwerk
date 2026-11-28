@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Local-only stock inspection. Only metadata leaves the browser worker.
-import { LINK_DEVICES, type LinkDevice } from './elemod.ts'
+import { LINK_DEVICES, type LinkDevice } from './modwerk.ts'
 import { ELE3_DEVICES, mainImage, readEle3Syx } from './ele3.ts'
 import { sha256Hex } from './hash.ts'
 import type { DigiMachine as Ele3Machine } from './ele3.ts'

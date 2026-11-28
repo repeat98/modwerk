@@ -10,7 +10,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/chromatic-aftertouch-fix/chromatic-aftertouch-fix-0.2.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/chromatic-aftertouch-fix/chromatic-aftertouch-fix-0.2.0-experimental-os1.74.modwerk",
       "sha256": "4c6c86c3a577c3b95a06b67c75cea20003b6ebe36cb8e2f72fa769227699e81b"
     }
   ],

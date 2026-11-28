@@ -17,7 +17,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/filter-hz/filter-hz-1.2.1-os1.74.elemod",
+      "path": "sdk/imports/packages/filter-hz/filter-hz-1.2.1-os1.74.modwerk",
       "sha256": "ce174e49023429ece5bcec9f29ab0c1b1f39d31d530c24828c69eb72d451fea6"
     }
   ],

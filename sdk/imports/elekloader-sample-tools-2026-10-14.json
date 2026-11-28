@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "sample-tools-0.2.2-os1.53.elemod",
+      "file": "sample-tools-0.2.2-os1.53.modwerk",
       "sha256": "dea6b2624b278bb2f469c166c792aa3b4f93cd585d62244bd4dc07c6264ceb73",
       "id": "sample-tools",
       "version": "0.2.2",
@@ -33,7 +33,7 @@
       "on_unit": "The author reports this build fully tested and working with all six mods on a Digitakt 1, OS 1.53 and 1.54, for about one to two hours including project save/reload and a power cycle (2026-10-14)."
     },
     {
-      "file": "sample-tools-0.2.2-os1.54.elemod",
+      "file": "sample-tools-0.2.2-os1.54.modwerk",
       "sha256": "7a8c98d1a839b2f48b58a4464f958465c4f238961abe5ca3aacdb39e7c341d2d",
       "id": "sample-tools",
       "version": "0.2.2",

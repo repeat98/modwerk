@@ -21,7 +21,7 @@ import { isDocumentationPath, moduleSourceFingerprint } from './module-source.mj
 import { ANALOG_BD_DSP_COMPANIONS } from '../src/engine/analog-bd-layout.ts'
 import { crlfModuleFiles, moduleEarlierPerformanceSourceSha256, moduleNativeSourceSha256, modulePerformanceSourceSha256 } from './module-qualification.mjs'
 import { judgeRecord, ownerWaivedPerformanceRow, priceLimits, approvalCoversSource, stampVerdict } from './perf-audit-analysis.mjs'
-import { LINK_DEVICES } from '../src/engine/elektron/elemod.ts'
+import { LINK_DEVICES } from '../src/engine/elektron/modwerk.ts'
 import { stageDraft } from './draft-stage.mjs'
 import { requireZdlBinary, zdlPath } from './zdl-binaries.mjs'
 import { moduleCardless } from '../src/catalog/usb-only.ts'
@@ -54,15 +54,15 @@ const exists = path => existsSync(resolve(root, path))
 if (draft) stageDraft(root, ids[0])
 // octabam's tools read the untracked mirror of sdk/octatrack/modules; make it current first.
 else mirrorOctatrackModules(root)
-// Every elemod machine's module folder, from the machine profiles, so a machine added there (the Digitakt II on 13 November 2026) is found.
-const ELEMOD_MACHINES = json('src/devices/machines.generated.json').filter(profile => profile.sdk?.platform === 'elemod').map(profile => ({ machine: profile.id, modules: profile.sdk.modules }))
-const catalog = json('sdk/catalog.json'), machineModules = ELEMOD_MACHINES.flatMap(({ machine, modules }) => exists(modules) ? readdirSync(resolve(root, modules), { withFileTypes: true }).filter(entry => entry.isDirectory() && !entry.name.startsWith('_')).map(entry => ({ id: entry.name, machine, folder: modules + '/' + entry.name })) : [])
+// Every modwerk machine's module folder, from the machine profiles, so a machine added there (the Digitakt II on 13 November 2026) is found.
+const MODWERK_MACHINES = json('src/devices/machines.generated.json').filter(profile => profile.sdk?.platform === 'modwerk').map(profile => ({ machine: profile.id, modules: profile.sdk.modules }))
+const catalog = json('sdk/catalog.json'), machineModules = MODWERK_MACHINES.flatMap(({ machine, modules }) => exists(modules) ? readdirSync(resolve(root, modules), { withFileTypes: true }).filter(entry => entry.isDirectory() && !entry.name.startsWith('_')).map(entry => ({ id: entry.name, machine, folder: modules + '/' + entry.name })) : [])
 // Zoom effects (zdl) share one folder for the pedal family; each names the pedal it is developed on.
 if (exists('sdk/zoom/modules')) for (const entry of readdirSync(resolve(root, 'sdk/zoom/modules'), { withFileTypes: true })) if (entry.isDirectory() && !entry.name.startsWith('_')) {
   const folder = 'sdk/zoom/modules/' + entry.name
   machineModules.push({ id: entry.name, machine: exists(folder + '/modwerk.module.json') ? json(folder + '/modwerk.module.json').machine : 'zoom-ms-70cdr', folder, zdl: true })
 }
-const MODULE_FOLDERS = ['sdk/octatrack/modules', ...ELEMOD_MACHINES.map(item => item.modules)].join(', ') + ' or sdk/zoom/modules'
+const MODULE_FOLDERS = ['sdk/octatrack/modules', ...MODWERK_MACHINES.map(item => item.modules)].join(', ') + ' or sdk/zoom/modules'
 
 // An unknown id is answered before any check runs: the rules below take seconds on a large catalogue.
 if (!all && !exists('sdk/octatrack/modules/' + ids[0]) && !machineModules.some(item => item.id === ids[0])) { console.error('No module named ' + ids[0] + ' under ' + MODULE_FOLDERS + '.'); process.exit(2) }
@@ -323,7 +323,7 @@ function machineModule({ id, machine, folder, zdl = false }) {
   const device = LINK_DEVICES.find(item => item.machine === machine)?.key
   const pins = json('vendor/elekloader/catalog/catalog.json').mods.filter(mod => mod.id === id && (device ? mod.device === device : mod.device.startsWith(machine)))
   if (pins.length) lines.push({ state: 'ok', name: 'browser builder', detail: 'pinned in the elekloader catalog for OS ' + pins.map(mod => mod.os).join(', ') })
-  else lines.push({ state: 'fail', name: 'browser builder', detail: 'no pinned .elemod file for ' + machine + ', so the browser cannot build it', fix: 'npm run elekloader:update -- ... (vendor/elekloader/README.md, Updating; docs/ADD_A_MODULE.md, Digitakt and Digitone)' })
+  else lines.push({ state: 'fail', name: 'browser builder', detail: 'no pinned .modwerk file for ' + machine + ', so the browser cannot build it', fix: 'npm run elekloader:update -- ... (vendor/elekloader/README.md, Updating; docs/ADD_A_MODULE.md, Digitakt and Digitone)' })
   if (rulesProblem) lines.push({ state: 'fail', name: 'module rules', detail: 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), fix: 'fix what it names' })
   else lines.push({ state: 'ok', name: 'module rules', detail: 'contract v3, evidence tier, documentation (npm run modules:check)' })
   return lines

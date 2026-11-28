@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "phaser-0.1.0-experimental-os1.74.elemod",
+      "file": "phaser-0.1.0-experimental-os1.74.modwerk",
       "sha256": "a2582fe34f1b3f24a39d27cad224457581653b706d31a76eff521048275d0c17",
       "id": "phaser",
       "version": "0.1.0-experimental",

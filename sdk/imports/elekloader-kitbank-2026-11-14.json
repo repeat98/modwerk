@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "kitbank-0.2.0-experimental-os1.44.elemod",
+      "file": "kitbank-0.2.0-experimental-os1.44.modwerk",
       "sha256": "2f1784acc1fc40d5cf4a1240a131150547c20dfbd5dad0a324a16f9bb69acd42",
       "id": "kitbank",
       "version": "0.2.0-experimental",

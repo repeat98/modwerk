@@ -28,7 +28,7 @@ function area(path) {
   if (/^scripts\/(?:maintenance-bot\/|agent-|discord|diagnostics-|lane\.|directory-lock\.|pr-triage\.|retest-queue\.)/.test(path)) return 'repository tools'
   if (/^scripts\/(?:module-pages|forum-pages|site-pages|page-html|seo(?:-content)?|retain-module-media)\./.test(path)) return 'site tooling'
   if (/^scripts\/(?:author-|release-|verify-merge-|sync-module-releases|auto-merge-author-)/.test(path)) return 'release'
-  if (/^scripts\/(?:module|machine|build-|verify-|import-|sdk-|base-|octatrack|elemod|elekloader|dsp-|package-|mirror-|prepare-|frontend-mcp|runtime|license|perf-|firmware-|stock-|zoom-)/.test(path)) return 'tooling'
+  if (/^scripts\/(?:module|machine|build-|verify-|import-|sdk-|base-|octatrack|modwerk|elekloader|dsp-|package-|mirror-|prepare-|frontend-mcp|runtime|license|perf-|firmware-|stock-|zoom-)/.test(path)) return 'tooling'
   if (asset.test(path) || /^(?:public\/(?:_headers|app-startup\.js|push-sw\.js|manifest\.webmanifest|robots\.txt|auth\/.*\.html)$|redirect\/|index\.html$)/.test(path)) return 'site assets'
   if (/^src\//.test(path) && code.test(path)) return 'frontend'
   return 'full'
@@ -45,7 +45,7 @@ export function planPrChecks(scope) {
   const docContracts = docs || files.some(file => area(file) !== 'release note' && isDocumentationPath(file))
   const lintFiles = files.filter(file => code.test(file) && !file.startsWith('vendor/'))
   const shared = files.some(file => /^src\/(?:engine|catalog|config|devices)\//.test(file) && !testFile.test(file) && !file.endsWith('.tsx'))
-  const native = !docs && (full || has('module', 'tooling') || shared || !!(scope?.modules || scope?.elemod || scope?.windows || scope?.base))
+  const native = !docs && (full || has('module', 'tooling') || shared || !!(scope?.modules || scope?.modwerk || scope?.windows || scope?.base))
   const metadata = native || docContracts
   // Native-only sources are compiled and qualified by their machine checks. Metadata
   // and published assets can also change what the website imports or serves.
@@ -67,7 +67,7 @@ export function planPrChecks(scope) {
 // Vite knows imports. These additional families cover discovery by directory, generated
 // data, subprocesses and public URLs, which an import graph cannot see.
 const fileConsumers = {
-  module: /^(?:src\/(?:catalog|config|devices|engine|release|tooling)\/|scripts\/(?:module|machine|octatrack|elemod|package-|frontend-mcp|base-|firmware-|fx-|mirror-|stock-|verify-|zdl-|zoom-|synth-|utility-|usb-|perf-|author-|sync-module|loader-))/,
+  module: /^(?:src\/(?:catalog|config|devices|engine|release|tooling)\/|scripts\/(?:module|machine|octatrack|modwerk|package-|frontend-mcp|base-|firmware-|fx-|mirror-|stock-|verify-|zdl-|zoom-|synth-|utility-|usb-|perf-|author-|sync-module|loader-))/,
   tooling: /^(?:scripts\/|src\/(?:tooling|release|catalog)\/|desktop\/src\/)/,
   documentation: /^(?:src\/catalog\/|scripts\/(?:docs|module-pages|site-pages)\.test)/,
   'repository tools': /^(?:scripts\/(?:agent-|discord|lane\.|maintenance-bot\/|pr-|diagnostics-|directory-lock\.)|src\/catalog\/agent-board-context\.)/,
@@ -126,5 +126,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const scope = scopeFromArgs(process.argv.slice(2), true)
   const { parts } = planPrChecks(scope)
   console.log('parts=' + JSON.stringify(parts))
-  for (const key of ['modules', 'windows', 'elemod', 'logger']) console.log(key + '=' + scope[key])
+  for (const key of ['modules', 'windows', 'modwerk', 'logger']) console.log(key + '=' + scope[key])
 }

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Syntakt (device 0x16) on the elemod platform: the linker profile, the stock map and the boot-probe core.
+// Syntakt (device 0x16) on the modwerk platform: the linker profile, the stock map and the boot-probe core.
 // Every address, length and guard comes from docs/SYNTAKT_OS_RESEARCH.md through the two JSON files under
 // sdk/syntakt/core/; the only code here is Modwerk's own boot stub. The profile is deliberately not registered in the
 // shared LINK_DEVICES table: builders and CI stay unchanged until the owner accepts it (the report's review items).
 import probe from '../../../sdk/syntakt/core/probe.json' with { type: 'json' }
 import stockMap from '../../../sdk/syntakt/core/stock-map.json' with { type: 'json' }
 import { ELE3_DEVICES, inplaceDepack, mainImage, packMain, readEle3Syx, verifyEle3Build, writeEle3Syx, type Ele3BuildFacts, type Ele3File } from './ele3.ts'
-import { linkMods, parseElemod, type Linked, type LinkDevice, type LinkRelease } from './elemod.ts'
+import { linkMods, parseModwerk, type Linked, type LinkDevice, type LinkRelease } from './modwerk.ts'
 import { checkStockWrites, type DeclaredSite, type StockMap, type StockWriteReport } from './stock-writes.ts'
 import { sha256Hex } from './hash.ts'
 
@@ -56,7 +56,7 @@ export const SYNTAKT_BOOT_STUB = {
   resumeReloc: 40, signature: STUB_SIGNATURE, version: STUB_VERSION,
 }
 
-/** The boot-probe core as a format-2 elemod document for one release, parseable with `parseElemod(doc, 'core', [SYNTAKT_DEVICE])`. */
+/** The boot-probe core as a format-2 modwerk document for one release, parseable with `parseModwerk(doc, 'core', [SYNTAKT_DEVICE])`. */
 export function syntaktBootProbe(version: SyntaktRelease): Record<string, unknown> {
   const release = stockMap.releases[version], site = probe.releases[version].boot
   return {
@@ -85,7 +85,7 @@ export async function buildSyntaktBootProbe(stockSyx: Uint8Array): Promise<Synta
   const image = mainImage(container, device), imageSha256 = await sha256Hex(image)
   const release = SYNTAKT_RELEASES.find(version => stockMap.releases[version].mainSha256 === imageSha256 && stockMap.releases[version].mainLength === image.length)
   if (!release) throw new Error('This Syntakt OS file is not a release the probe knows.')
-  const parsed = parseElemod(syntaktBootProbe(release), 'core', [SYNTAKT_DEVICE])
+  const parsed = parseModwerk(syntaktBootProbe(release), 'core', [SYNTAKT_DEVICE])
   const linked = await linkMods([parsed], image)
   const writes = await checkStockWrites(image, linked.image, syntaktStockMap(release), syntaktProbeSites(release))
   const stockMargin = inplaceDepack(container.stored.get(device.mainSection)!, device).gap

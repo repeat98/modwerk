@@ -10,7 +10,7 @@
     "github": "Iced-Cream",
     "credits": [
       "MrScruff — the original mod, 0006-comp-preview in rytm-mods, its design, calibration and code; published in rytm-mods-src with permission.",
-      "Iced-Cream — the elemod port (rytm2_mods) and this Modwerk module.",
+      "Iced-Cream — the modwerk port (rytm2_mods) and this Modwerk module.",
       "irpina — Elekloader and core-ar2, the core it links with."
     ]
   },
@@ -26,7 +26,7 @@
     "label": "COMP PREVIEW",
     "family": "Display",
     "summary": "One more compressor page with a scrolling estimate of the master compressor's gain reduction, reached by pressing the compressor page key again.",
-    "overview": "Compressor Preview adds a page behind the compressor page key on the FX track: a scrolling trace of the estimated gain reduction of the master compressor, so you can see what THR, ratio and attack do before you hear it. Pressing the key again returns to the stock page. FUNC + the page key switches the layout: level, threshold and gain reduction together, or gain reduction alone with 0 dB at the top; FUNC + LEFT/RIGHT sets the scroll speed and FUNC + UP/DOWN the vertical scale. The estimate is built from the voices, the PRE delay and reverb returns, the master distortion and each SEQ's sidechain, with a peak detector, a static curve that THR slides along and one attack/release pole. It is an estimate: the compressor has no gain-reduction readback. It is an elemod port of MrScruff's rytm-mods 0006-comp-preview with his code unchanged; the preview is listed in the compressor view through core-ar2's page lists (core_view_pages), so other modules' pages can sit beside it.",
+    "overview": "Compressor Preview adds a page behind the compressor page key on the FX track: a scrolling trace of the estimated gain reduction of the master compressor, so you can see what THR, ratio and attack do before you hear it. Pressing the key again returns to the stock page. FUNC + the page key switches the layout: level, threshold and gain reduction together, or gain reduction alone with 0 dB at the top; FUNC + LEFT/RIGHT sets the scroll speed and FUNC + UP/DOWN the vertical scale. The estimate is built from the voices, the PRE delay and reverb returns, the master distortion and each SEQ's sidechain, with a peak detector, a static curve that THR slides along and one attack/release pole. It is an estimate: the compressor has no gain-reduction readback. It is a modwerk port of MrScruff's rytm-mods 0006-comp-preview with his code unchanged; the preview is listed in the compressor view through core-ar2's page lists (core_view_pages), so other modules' pages can sit beside it.",
     "highlights": [
       "A scrolling estimate of the master compressor's gain reduction on its own page.",
       "Two layouts, scroll speed and vertical scale on FUNC combinations.",
@@ -91,7 +91,7 @@
     ]
   },
   "platform": {
-    "kind": "elemod",
+    "kind": "modwerk",
     "core": "0.7",
     "build": "build.json",
     "events": [],
@@ -158,7 +158,7 @@
   "license": {
     "spdx": "GPL-2.0-only",
     "file": "LICENSE",
-    "declaration": "MrScruff's rytm-mods code and Iced-Cream's elemod port, under GPL-2.0-only as rytm-mods-src. src/calib.inc holds calibration constants and tables of the model. The sources name firmware routines and RAM by address only; the patch preconditions are addresses, lengths and SHA-256s."
+    "declaration": "MrScruff's rytm-mods code and Iced-Cream's modwerk port, under GPL-2.0-only as rytm-mods-src. src/calib.inc holds calibration constants and tables of the model. The sources name firmware routines and RAM by address only; the patch preconditions are addresses, lengths and SHA-256s."
   },
   "media": [
     {

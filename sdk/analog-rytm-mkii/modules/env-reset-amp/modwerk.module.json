@@ -10,7 +10,7 @@
     "github": "Iced-Cream",
     "credits": [
       "MrScruff — the original mod, 0015-env-reset-amp in rytm-mods, its design and code; published in rytm-mods-src with permission.",
-      "Iced-Cream — the elemod port (rytm2_mods) and this Modwerk module.",
+      "Iced-Cream — the modwerk port (rytm2_mods) and this Modwerk module.",
       "irpina — Elekloader and core-ar2, the core it links with."
     ]
   },
@@ -26,12 +26,12 @@
     "label": "ENV RESET AMP",
     "family": "Sound",
     "summary": "SOUND SETTINGS ENV RESET gains AMP and AMP+FILT: the amp envelope restarts from silence on every trig, so AMP ATK is heard on every hit.",
-    "overview": "Env Reset Amp extends SOUND SETTINGS > ENV RESET from OFF and FILTER to OFF, AMP, FILTER and AMP+FILT. With AMP or AMP+FILT the amp envelope restarts from silence on every trig instead of continuing from its current level, so the AMP attack is heard on every hit. The setting belongs to the sound and is saved with it. It is an elemod port of MrScruff's rytm-mods 0015-env-reset-amp, with his shipping code unchanged.",
+    "overview": "Env Reset Amp extends SOUND SETTINGS > ENV RESET from OFF and FILTER to OFF, AMP, FILTER and AMP+FILT. With AMP or AMP+FILT the amp envelope restarts from silence on every trig instead of continuing from its current level, so the AMP attack is heard on every hit. The setting belongs to the sound and is saved with it. It is a modwerk port of MrScruff's rytm-mods 0015-env-reset-amp, with his shipping code unchanged.",
     "highlights": [
       "ENV RESET steps OFF, AMP, FILTER, AMP+FILT.",
       "With AMP set, AMP ATK is heard on every trig.",
       "Saved with the sound, like stock's FILTER setting.",
-      "MrScruff's rytm-mods code, unchanged, linked by the elemod core."
+      "MrScruff's rytm-mods code, unchanged, linked by the modwerk core."
     ],
     "usage": [
       "Use a build containing Env Reset Amp. Pick an analog BD sound and set AMP ATK to about 40 and DEC to 100 or more.",
@@ -71,7 +71,7 @@
     ]
   },
   "platform": {
-    "kind": "elemod",
+    "kind": "modwerk",
     "core": "0.3",
     "build": "build.json",
     "events": [],
@@ -135,7 +135,7 @@
   "license": {
     "spdx": "GPL-2.0-only",
     "file": "LICENSE",
-    "declaration": "MrScruff's rytm-mods code and Iced-Cream's elemod port, under GPL-2.0-only as rytm-mods-src. The source names firmware addresses only; the patch preconditions are addresses, lengths and SHA-256s."
+    "declaration": "MrScruff's rytm-mods code and Iced-Cream's modwerk port, under GPL-2.0-only as rytm-mods-src. The source names firmware addresses only; the patch preconditions are addresses, lengths and SHA-256s."
   },
   "media": [
     {

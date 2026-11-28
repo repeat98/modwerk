@@ -10,7 +10,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/live-rec-retrig-fix/live-rec-retrig-fix-0.2.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/live-rec-retrig-fix/live-rec-retrig-fix-0.2.0-experimental-os1.74.modwerk",
       "sha256": "3863f03c94704e1c03c4b2cfa1b9b785a4c2dc03d16164264153932be3b212be"
     }
   ],

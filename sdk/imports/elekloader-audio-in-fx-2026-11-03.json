@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "audio-in-fx-0.1.0-experimental-os1.74.elemod",
+      "file": "audio-in-fx-0.1.0-experimental-os1.74.modwerk",
       "sha256": "53d8e674042c2c84519c0ffc41c031b56ffb0556ffa01b1ed78c07fe2dbfcc83",
       "id": "audio-in-fx",
       "version": "0.1.0-experimental",

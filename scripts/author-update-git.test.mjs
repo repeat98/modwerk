@@ -36,7 +36,7 @@ describe('trusted Git object inspection', () => {
   it('reads the exact base and head while the checkout stays unchanged', () => {
     const f = fixture(); f.git('checkout', '-q', f.base)
     const result = inspectAuthorUpdate(f.root, f.base, f.head, author)
-    expect(result).toMatchObject({ modules: ['playmodes'], octatrack: true, elemodCompile: false })
+    expect(result).toMatchObject({ modules: ['playmodes'], octatrack: true, modwerkCompile: false })
     expect(f.git('rev-parse', 'HEAD')).toBe(f.base)
     expect(f.git('status', '--porcelain')).toBe('')
   })
@@ -72,26 +72,26 @@ describe('trusted Git object inspection', () => {
     const write = (path, data) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), JSON.stringify(data) + '\n') }
     git('init', '-q'); git('config', 'user.name', 'Modwerk test'); git('config', 'user.email', 'modwerk-test@example.test')
     const doc = { id: 'demo', machine: 'digitakt', version: '1.0.0', author: { github: author.login }, license: { spdx: 'MIT' }, source: { repository: 'https://github.com/' + author.login + '/demo', revision: 'c'.repeat(40) } }
-    const source = { repo: author.login + '/demo', commit: 'c'.repeat(40), path: 'demo.elemod' }
-    const pin = { file: 'demo-1.0.0.elemod', sha256: '1'.repeat(64), id: 'demo', version: '1.0.0', device: 'digitakt-mk1', os: '1.54', license: 'MIT', author: author.login, title: 'Demo', requires: ['core'], conflicts: [], source }
-    const other = { ...pin, file: 'other.elemod', id: 'other', title: 'Other', author: 'someone' }
+    const source = { repo: author.login + '/demo', commit: 'c'.repeat(40), path: 'demo.modwerk' }
+    const pin = { file: 'demo-1.0.0.modwerk', sha256: '1'.repeat(64), id: 'demo', version: '1.0.0', device: 'digitakt-mk1', os: '1.54', license: 'MIT', author: author.login, title: 'Demo', requires: ['core'], conflicts: [], source }
+    const other = { ...pin, file: 'other.modwerk', id: 'other', title: 'Other', author: 'someone' }
     const record = mods => ({ schema: 1, kind: 'elekloader-catalog', revision: 'record', cores: [], mods })
     const artifact = { modwerk: 2, id: 'demo', version: '1.0.0', license: 'MIT', author: author.login, target: { device: 'digitakt-mk1', os: '1.54' } }
     write('.github/module-authors.json', { schemaVersion: 1, accounts: { [author.login]: author.id } })
     write('sdk/catalog.json', { schemaVersion: 1, sourceRevision: 'd'.repeat(40), modules: [] })
     write('sdk/digitakt/modules/demo/modwerk.module.json', doc)
-    write('vendor/elekloader/upstream-catalog.json', { schema: 1, kind: 'elekloader-catalog', revision: 'upstream', cores: [{ file: 'core.elemod', sha256: '0'.repeat(64), id: 'core', version: '2.1', device: 'digitakt-mk1', os: '1.54', license: 'GPL-3.0', source: { repo: 'irpina/elekloader', tag: 'v1' } }], mods: [] })
+    write('vendor/elekloader/upstream-catalog.json', { schema: 1, kind: 'elekloader-catalog', revision: 'upstream', cores: [{ file: 'core.modwerk', sha256: '0'.repeat(64), id: 'core', version: '2.1', device: 'digitakt-mk1', os: '1.54', license: 'GPL-3.0', source: { repo: 'irpina/elekloader', tag: 'v1' } }], mods: [] })
     write('vendor/elekloader/elekloader.lock.json', { schema: 1, kind: 'elekloader-kit-lock', kit: { files: {} }, catalog: {} })
-    write('vendor/elekloader/catalog/demo-1.0.0.elemod', artifact)
+    write('vendor/elekloader/catalog/demo-1.0.0.modwerk', artifact)
     write('sdk/imports/elekloader-demo-2026-10-14.json', record([pin]))
     write('sdk/imports/elekloader-other-2026-10-14.json', record([other]))
     git('add', '.'); git('commit', '-qm', 'approved base'); const base = git('rev-parse', 'HEAD')
     const update = (extra = () => {}) => {
       git('checkout', '-q', '--detach', base)
       write('sdk/digitakt/modules/demo/modwerk.module.json', { ...doc, version: '1.0.1', source: { ...doc.source, revision: 'e'.repeat(40) } })
-      write('vendor/elekloader/catalog/demo-1.0.1.elemod', { ...artifact, version: '1.0.1' })
-      rmSync(join(root, 'vendor/elekloader/catalog/demo-1.0.0.elemod'))
-      write('sdk/imports/elekloader-demo-2026-10-14.json', record([{ ...pin, file: 'demo-1.0.1.elemod', sha256: '2'.repeat(64), version: '1.0.1', source: { ...source, commit: 'e'.repeat(40) } }]))
+      write('vendor/elekloader/catalog/demo-1.0.1.modwerk', { ...artifact, version: '1.0.1' })
+      rmSync(join(root, 'vendor/elekloader/catalog/demo-1.0.0.modwerk'))
+      write('sdk/imports/elekloader-demo-2026-10-14.json', record([{ ...pin, file: 'demo-1.0.1.modwerk', sha256: '2'.repeat(64), version: '1.0.1', source: { ...source, commit: 'e'.repeat(40) } }]))
       extra()
       git('add', '-A'); git('commit', '-qm', 'author update'); return git('rev-parse', 'HEAD')
     }

@@ -61,8 +61,8 @@ things:
 - **Against [base-binding.json](../base-binding.json):** the SHA-256 of the package.
 
 It builds every variant and records each identity in the binding's `variants`, the default's as `identity`. `--out
-NEW-DIR` (outside Git) keeps each `.elemod` under the name the site's catalogue serves it by,
-`modwerk-base-analog-rytm-mkii-<first 8 of its identity>.elemod`. `--write` records new identities: use it only for a
+NEW-DIR` (outside Git) keeps each `.modwerk` under the name the site's catalogue serves it by,
+`modwerk-base-analog-rytm-mkii-<first 8 of its identity>.modwerk`. `--write` records new identities: use it only for a
 deliberate change, and say why in the pull request. A new identity is published as the Filter Hz package is: the
 files in `sdk/imports/packages/modwerk-base-analog-rytm-mkii/` and `vendor/elekloader/catalog/`, and their record
 `sdk/imports/elekloader-modwerk-base-analog-rytm-mkii-<date>.json`.
@@ -82,7 +82,7 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 
 | Compiler | `.run` bytes | Relocations | Same as the release |
 |---|---|---|---|
-| irpina's release `core-ar2-0.7.elemod` | 10,692 | 103 | — |
+| irpina's release `core-ar2-0.7.modwerk` | 10,692 | 103 | — |
 | m68k-elf GCC 16.2.0, binutils 2.47 (reviewed; this base's plain variant, `1c14b6b0`) | 10,792 | 102 | sources, sites, interface |
 | Debian 12 m68k-linux-gnu GCC 12.2.0 | 10,248 | 94 | sources, sites, interface |
 | Ubuntu 24.04 m68k-linux-gnu GCC 13.3.0 | 10,320 | 94 | sources, sites, interface |

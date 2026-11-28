@@ -64,7 +64,7 @@ export async function mergeReviewed({ event, repository, api, bot, root = proces
     return
   }
   const changes = readChangeScope({ root, base, head })
-  const checkRun = await authorChecks(api, repository, head, base, { octatrack: changes.modules, elemodCompile: changes.elemod, requireAggregate: true })
+  const checkRun = await authorChecks(api, repository, head, base, { octatrack: changes.modules, modwerkCompile: changes.modwerk, requireAggregate: true })
   const review = currentApproval(await reviews(), actor.id, head)
   checkPull(await pull(), base)
   if ((await api('/git/ref/heads/main')).object.sha !== base) throw new Error('Main changed during review')

@@ -6,8 +6,8 @@
 // and data appended, and no mod file refers to the raw block write to the +Drive. It reads the two files and the mod
 // files; nothing runs and nothing is sent anywhere. The builder's own verification (framing, checksums, the seal, the
 // in-place depack) still runs first; this adds what it does not.
-import { ELE3_DEVICES, mainImage, readEle3Syx, type Ele3Device, type ElemodMachine } from '../elektron/ele3.ts'
-import { LINK_DEVICES, parseElemod, type ParsedMod } from '../elektron/elemod.ts'
+import { ELE3_DEVICES, mainImage, readEle3Syx, type Ele3Device, type ModwerkMachine } from '../elektron/ele3.ts'
+import { LINK_DEVICES, parseModwerk, type ParsedMod } from '../elektron/modwerk.ts'
 import { unpackDt2SharcSection, verifyDt2RenderSection, type Dt2RenderPlan } from '../elektron/dt2-sharc.ts'
 import { sha256Hex } from '../elektron/hash.ts'
 import { StockWriteError, checkStockWrites, type DeclaredSite, type StockMap } from '../elektron/stock-writes.ts'
@@ -16,7 +16,7 @@ import { sha } from '../elektron/bytes.ts'
 import type { Catalog } from '../elektron/builder-catalog.ts'
 import { BUILDER_CATALOG } from './machine-build.ts'
 /** Machines whose builds pass the preflight before the page offers them. */
-export const PREFLIGHT_MACHINES: readonly ElemodMachine[] = ['digitakt-ii']
+export const PREFLIGHT_MACHINES: readonly ModwerkMachine[] = ['digitakt-ii']
 
 export class PreflightError extends Error {
   readonly problems: string[]
@@ -48,7 +48,7 @@ export function declaredSites(mods: readonly ParsedMod[]): DeclaredSite[] {
 
 /** The +Drive's raw block write (Digitakt II OS 1.17), which the base's source exports to mods as fw_card_write. It writes
  * under the mounted file system, so one wrong block costs a musician projects and samples: no mod of a build may refer to it. */
-export const RAW_CARD_WRITE: Partial<Record<ElemodMachine, { symbol: string; address: number }>> = { 'digitakt-ii': { symbol: 'fw_card_write', address: 0x4012e39c } }
+export const RAW_CARD_WRITE: Partial<Record<ModwerkMachine, { symbol: string; address: number }>> = { 'digitakt-ii': { symbol: 'fw_card_write', address: 0x4012e39c } }
 
 /** How `mod` reaches its machine's raw card write, or null: by the name the core exports, by a relocation that resolves to
  * its address, or by the address among the mod's own bytes. Defining the name, as the core does, is not a reference. */
@@ -92,7 +92,7 @@ export async function loadCatalogFile(file: string, catalog: Catalog = BUILDER_C
 
 /** The preflight of a finished build on the page: the builder's mod paths (/work/core/<file>, /work/mods/<file>) name the
  * catalogue files it linked, which are loaded again here and parsed with Modwerk's own parser. */
-export async function preflightBuiltFile(machine: ElemodMachine, stock: Blob, enabled: readonly string[], files: readonly { name: string; data: ArrayBuffer }[], load: (file: string) => Promise<Uint8Array> = loadCatalogFile): Promise<PreflightFacts> {
+export async function preflightBuiltFile(machine: ModwerkMachine, stock: Blob, enabled: readonly string[], files: readonly { name: string; data: ArrayBuffer }[], load: (file: string) => Promise<Uint8Array> = loadCatalogFile): Promise<PreflightFacts> {
   const built = files.find(file => /\.syx$/i.test(file.name))
   if (!built) throw new PreflightError(['the build has no .syx file to check'])
   const names = enabled.map(path => path.split('/').pop()!)
@@ -119,13 +119,13 @@ export async function preflightBuiltFile(machine: ElemodMachine, stock: Blob, en
   return preflightBuild(machine, original, output, mods)
 }
 
-/** Parses the build's mod files (JSON .elemod documents) with Modwerk's own parser. */
+/** Parses the build's mod files (JSON .modwerk documents) with Modwerk's own parser. */
 export function parseBuildMods(files: readonly { name: string; bytes: Uint8Array }[]): ParsedMod[] {
-  return files.map(file => parseElemod(JSON.parse(new TextDecoder().decode(file.bytes)) as Record<string, unknown>, file.name, LINK_DEVICES))
+  return files.map(file => parseModwerk(JSON.parse(new TextDecoder().decode(file.bytes)) as Record<string, unknown>, file.name, LINK_DEVICES))
 }
 
 /** Refuses (PreflightError) unless `builtSyx` is `stockSyx` changed only where `mods` say; returns the facts to show. */
-export async function preflightBuild(machine: ElemodMachine, stockSyx: Uint8Array, builtSyx: Uint8Array, mods: readonly ParsedMod[], device: Ele3Device = ELE3_DEVICES[machine], renderPlan?: Dt2RenderPlan): Promise<PreflightFacts> {
+export async function preflightBuild(machine: ModwerkMachine, stockSyx: Uint8Array, builtSyx: Uint8Array, mods: readonly ParsedMod[], device: Ele3Device = ELE3_DEVICES[machine], renderPlan?: Dt2RenderPlan): Promise<PreflightFacts> {
   const problems: string[] = []
   const stock = readEle3Syx(stockSyx), built = readEle3Syx(builtSyx)
   if (built.deviceId !== stock.deviceId || stock.deviceId !== device.sysexId) problems.push('the files are not both for this machine')

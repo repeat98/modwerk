@@ -32,7 +32,7 @@ To add a machine, follow [Add a machine](ADD_A_MACHINE.md).
 | Platform | Machines | How mods combine | Guide |
 | --- | --- | --- | --- |
 | `octabam` | Octatrack MKI/MKII (OS 1.40C) | octabam's platform runtime and stock-loader hooks; DSP effects and ColdFire modules composed by Modwerk's browser engine | [Octatrack](../sdk/machines/octatrack/README.md) |
-| `elemod` | Digitakt mk1 (1.53, 1.54), Digitone mk1 and Keys (1.43, 1.44) | one core per machine with shared hooks (the hook bus), linked into one image; interoperable with the `.elemod` format | [Digitakt](../sdk/machines/digitakt/README.md), [Digitone](../sdk/machines/digitone/README.md) |
+| `modwerk` | Digitakt mk1 (1.53, 1.54), Digitone mk1 and Keys (1.43, 1.44) | one core per machine with shared hooks (the hook bus), linked into one image; interoperable with the `.modwerk` format | [Digitakt](../sdk/machines/digitakt/README.md), [Digitone](../sdk/machines/digitone/README.md) |
 
 Modwerk builds Digitakt, Digitone, Digitakt II, Analog Rytm MKII and Model:Cycles firmware with its own firmware builder ([`src/engine/elektron/builder.ts`](../src/engine/elektron/builder.ts): the worker, the linker, both OS file families and the catalog), run in the owner's browser on the catalog in [vendor/elekloader](../vendor/elekloader/README.md). Each core's contract is `sdk/<machine>/core/interface.json`: the hooks, tables and exports it provides. `npm run modules:check` rejects modules that use anything else, so mods written for an interface link unchanged. The Digitakt II preview builds on toonst's core-dt2 1.0 (`sdk/digitakt-ii/core-profile/interface.json`). On every machine a site the core does not expose is proposed as a hook rather than patched ([Octatrack](module-guides/README.md#propose-a-hook); [Digitakt, Digitone and Digitakt II](module-guides/README.md#propose-a-hook-on-the-digitakt-digitone-or-digitakt-ii)).
 
@@ -44,7 +44,7 @@ A module is a folder in its machine's module directory (`machine.sdk.modules`) w
 - `README.md` with every control, how to reach the mod on the unit and a short tutorial;
 - `TESTING.md` and any text reports under `evidence/`;
 - a licence file;
-- source under `src/` (elemod) or the octabam layout (Octatrack);
+- source under `src/` (modwerk) or the octabam layout (Octatrack);
 - `media/` with an original thumbnail and actual screenshots.
 
 Source may instead live at a pinned commit in the author's repository (`source.repository`, `source.revision`). Modwerk CI still compiles it from that exact reviewed commit.
@@ -52,7 +52,7 @@ Source may instead live at a pinned commit in the author's repository (`source.r
 Create a module with:
 
 ```sh
-npm run module:new -- my-mod --machine digitakt --author your-github-login   # elemod, contract v3
+npm run module:new -- my-mod --machine digitakt --author your-github-login   # modwerk, contract v3
 npm run module:new -- my-filter --kind dsp --author your-github-login        # Octatrack, contract v2
 ```
 
@@ -64,13 +64,13 @@ npm run module:new -- my-filter --kind dsp --author your-github-login        # O
 - people: `author` with credits, and `maintainers`, the GitHub logins who update and moderate the module (the author is always included);
 - presentation, access (location, exact steps, screenshots) and controls;
 - compatibility: the OS releases from the machine profile it supports, plus requirements, conflicts and limitations;
-- `platform`: the machine's own section, for example the elemod core release, build spec, subscribed hooks and claimed resources;
+- `platform`: the machine's own section, for example the modwerk core release, build spec, subscribed hooks and claimed resources;
 - resources measured against the machine's budgets: memory, fast memory and load;
 - evidence (below), tests, licence and media.
 
 Categories are shared by every machine, so the library keeps one shape: Effects, Playback, Machines, Scenes, MIDI & USB, System and **Standalone firmware**. Standalone firmware replaces the whole OS image: it is `exclusive`, links with no core and is always used on its own.
 
-The elemod build spec (`build.json`) is what Modwerk's toolchain compiles and links ([source-only compilation](ELEMOD_SOURCE_BUILDS.md)):
+The modwerk build spec (`build.json`) is what Modwerk's toolchain compiles and links ([source-only compilation](MODWERK_SOURCE_BUILDS.md)):
 
 - the C or assembly sources under `src/`, defines and flags;
 - each subscribed core hook with its handler and order;

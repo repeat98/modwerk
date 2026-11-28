@@ -10,7 +10,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/quick-velocity-aftertouch-assign/quick-velocity-aftertouch-assign-0.3.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/quick-velocity-aftertouch-assign/quick-velocity-aftertouch-assign-0.3.0-experimental-os1.74.modwerk",
       "sha256": "663eb45551069b0d9c220b145e6a45d738545ce37df4aa79e943c711a4df81ea"
     }
   ],

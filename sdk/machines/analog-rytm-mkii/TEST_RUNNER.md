@@ -17,7 +17,7 @@ this file is the reference.
   binary (`--emu` or `RYTM_EMU`).
 - A test image: a development base (`npm run machine:base -- analog-rytm-mkii --stock STOCK.syx --dev --out DIR`,
   the variant the site would pick for the set: send-bus with a send effect, voices with a voice machine, else plain), linked with your module and those it must be tested beside by
-  `node scripts/link-image.mjs --stock STOCK.syx --version XX01 --out IMAGE.syx --elemod DEV.elemod --module
+  `node scripts/link-image.mjs --stock STOCK.syx --version XX01 --out IMAGE.syx --modwerk DEV.modwerk --module
   analog-rytm-mkii:<id> --lock-in RUNNING.store-lock.json --lock-out XX01.store-lock.json`. A new four-character label
   for every build; `ramSpare` 68 B or more. Images, lockfiles, reports and recordings stay outside Git.
 - On the unit: a development base flashed once by hand (Transfer and YES, as any image). From then on test images

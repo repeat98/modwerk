@@ -7,7 +7,7 @@ import {
   type Dt2MachinePlayer, type Dt2RenderPlan,
 } from '../elektron/dt2-sharc.ts'
 import { ELE3_DEVICES } from '../elektron/ele3.ts'
-import { parseElemod, type ParsedMod } from '../elektron/elemod.ts'
+import { parseModwerk, type ParsedMod } from '../elektron/modwerk.ts'
 import { sharcProgramCounter } from '../elektron/sharc-asm.ts'
 import { preflightBuild } from './digi-preflight.ts'
 
@@ -164,7 +164,7 @@ export async function planDt2MachineParts(
 
 /** The selected packages' machines and sound-chip parts, read from their documents. */
 export function readDt2MachineSet(documents: readonly { name: string; document: unknown }[]) {
-  const machines = documents.flatMap(({ name, document }) => dt2RegisteredMachines(name, parseElemod(document as Record<string, unknown>, name)))
+  const machines = documents.flatMap(({ name, document }) => dt2RegisteredMachines(name, parseModwerk(document as Record<string, unknown>, name)))
   const parts = documents.map(({ name, document }) => readDt2SharcPart(name, document)).filter((part): part is Dt2SharcPart => part !== null)
   return { machines, parts }
 }

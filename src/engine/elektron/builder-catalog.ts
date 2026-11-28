@@ -21,7 +21,7 @@ export type Catalog = { schema: 1; kind: typeof KIND; revision: string; about?: 
 export class CatalogError extends Error {}
 
 const HEX64 = /^[0-9a-f]{64}$/, COMMIT = /^[0-9a-f]{40}$/
-const FILE = /^[\w.-]+\.(elemod|dtmod)$/, REPO = /^[\w.-]+\/[\w.-]+$/, PATH = /^[\w.-]+(\/[\w.-]+)*$/
+const FILE = /^[\w.-]+\.(modwerk|dtmod)$/, REPO = /^[\w.-]+\/[\w.-]+$/, PATH = /^[\w.-]+(\/[\w.-]+)*$/
 const nonEmpty = (v: unknown) => typeof v === 'string' && v !== ''
 
 /** Versions in order, numbers as numbers (2.10 after 2.9). */
@@ -30,7 +30,7 @@ export const cmpVersion = (a: string, b: string) => a.localeCompare(b, 'en', { n
 function pin(v: unknown, at: string): Pin {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw new CatalogError(`${at}: not an object`)
   const p = v as Record<string, unknown>
-  if (!nonEmpty(p.file) || !FILE.test(p.file as string)) throw new CatalogError(`${at}: "file" is a plain .elemod or .dtmod file name (rename the package to .modwerk and set platform.kind to modwerk — npm run rename:modwerk does this)`)
+  if (!nonEmpty(p.file) || !FILE.test(p.file as string)) throw new CatalogError(`${at}: "file" is a plain .modwerk or .dtmod file name (rename the package to .modwerk and set platform.kind to modwerk — npm run rename:modwerk does this)`)
   const where = `${at} (${p.file})`
   if (!nonEmpty(p.sha256) || !HEX64.test(p.sha256 as string)) throw new CatalogError(`${where}: "sha256" is 64 lowercase hex digits`)
   for (const k of ['id', 'version', 'device', 'os']) if (!nonEmpty(p[k])) throw new CatalogError(`${where}: no "${k}"`)

@@ -22,7 +22,7 @@ The entries are proposed in [core-profile/interface.json](../../../digitakt-ii/c
 ## Local base candidate
 
 [base.json](base.json) stages the imported sources and adds Modwerk's [sequencer and project hooks](modwerk/README.md).
-The recipe checks that the candidate retains the stock sites and interface entries of the released `core-1.0.elemod`.
+The recipe checks that the candidate retains the stock sites and interface entries of the released `core-1.0.modwerk`.
 It pins the same compiler and assembler as `sdk/build/Dockerfile`. To reproduce the local candidate, build with
 that toolchain, the kit-pinned Elekloader SDK and your local copy of the exact stock OS:
 

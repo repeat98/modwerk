@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Materialize CI-compiled, source-only recipes using the owner's own stock image.
 // FAST AUDIO planning follows irpina/digihealth build.py (GPL-2.0-or-later).
-import type { ElemodBuildSpec, ElemodSite } from '../../catalog/module-contract-v3.ts'
+import type { ModwerkBuildSpec, ModwerkSite } from '../../catalog/module-contract-v3.ts'
 import { FPU, ILLEGAL, LINEF, PCREL, decodeColdFire, readerAt, type Flow } from './coldfire-isa.ts'
-import { LINK_DEVICES, ModError, parseElemod, type LinkDevice } from './elemod.ts'
+import { LINK_DEVICES, ModError, parseModwerk, type LinkDevice } from './modwerk.ts'
 import { sha256Hex } from './hash.ts'
 
-export type CompiledElemodPlan = {
+export type CompiledModwerkPlan = {
   schemaVersion: 1; machine: string; id: string; version: string; release: string
-  module: Record<string, unknown>; sites: ElemodSite[]; derive: ElemodBuildSpec['derive']
+  module: Record<string, unknown>; sites: ModwerkSite[]; derive: ModwerkBuildSpec['derive']
   stockResumes?: { symbol: string; addr: string; len: number; stockSha256: string }[]
   stockRoutineBindings?: Record<string, { addr: string; len: number; stockSha256: string }>
 }
@@ -16,10 +16,10 @@ const hex = (bytes: Uint8Array) => Array.from(bytes, byte => byte.toString(16).p
 const words = (...values: number[]) => { const bytes = new Uint8Array(values.length * 4), view = new DataView(bytes.buffer); values.forEach((value, i) => view.setUint32(i * 4, value)); return hex(bytes) }
 const address = (text: string) => { if (!/^0x[0-9a-f]{8}$/i.test(text)) throw new ModError('Invalid recipe address'); return Number(text) }
 
-/** Returns an elemod document in local memory only; it must never enter an upload or CI. */
-export async function materializeModuleObject(plan: CompiledElemodPlan, stock: Uint8Array, devices: readonly LinkDevice[] = LINK_DEVICES): Promise<Record<string, unknown>> {
+/** Returns a modwerk document in local memory only; it must never enter an upload or CI. */
+export async function materializeModuleObject(plan: CompiledModwerkPlan, stock: Uint8Array, devices: readonly LinkDevice[] = LINK_DEVICES): Promise<Record<string, unknown>> {
   if (plan.schemaVersion !== 1) throw new ModError('Unsupported compiled recipe')
-  const parsed = parseElemod(plan.module, plan.id, devices)
+  const parsed = parseModwerk(plan.module, plan.id, devices)
   if (parsed.format !== 2 || parsed.id !== plan.id || parsed.version !== plan.version || parsed.release.version !== plan.release || parsed.device.machine !== plan.machine || parsed.sites.length) throw new ModError('Compiled recipe identity mismatch')
   if (stock.length !== parsed.release.mainLength || await sha256Hex(stock) !== parsed.release.mainSha256) throw new ModError('The stock main OS is not the known image')
   const base = parsed.device.mainLoad, view = new DataView(stock.buffer, stock.byteOffset, stock.byteLength)
@@ -38,7 +38,7 @@ export async function materializeModuleObject(plan: CompiledElemodPlan, stock: U
     }
   }
   const sites: Record<string, unknown>[] = []
-  const makeSite = async (site: ElemodSite) => {
+  const makeSite = async (site: ModwerkSite) => {
     const offset = await guarded(site), bytes = new Uint8Array(site.len), patch = new DataView(bytes.buffer)
     let operand = 2
     if (site.op === 'ptr') { if (site.len !== 4) throw new ModError('Pointer patch needs four bytes'); operand = 0 }
@@ -117,6 +117,6 @@ export async function materializeModuleObject(plan: CompiledElemodPlan, stock: U
     sections = { ...(plan.module.sections as Record<string, unknown>), '.run': { align: section.align, len: run.length, parts: [['hex', hex(run)]] } }
   }
   const module = { ...plan.module, sections, sites, contribute }
-  parseElemod(module, plan.id, devices)
+  parseModwerk(module, plan.id, devices)
   return module
 }

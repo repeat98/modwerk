@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildDt2RenderSection, unpackDt2SharcSection, type Dt2RenderPlan } from '../elektron/dt2-sharc'
 import { readEle3Syx } from '../elektron/ele3'
-import type { ParsedMod } from '../elektron/elemod'
+import type { ParsedMod } from '../elektron/modwerk'
 import { sharcProgramCounter } from '../elektron/sharc-asm'
 import { DT2_BASE_SHARC, dt2RegisteredMachines, planDt2MachineParts, readDt2SharcPart, type Dt2SharcPart } from './dt2-render-build'
 

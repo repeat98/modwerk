@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "silent-pad-trig-0.9.0-experimental-os1.74.elemod",
+      "file": "silent-pad-trig-0.9.0-experimental-os1.74.modwerk",
       "sha256": "5096026874ef49d258913384bdc307d838a07422ff834cf42f560db4529bb785",
       "id": "silent-pad-trig",
       "version": "0.9.0-experimental",

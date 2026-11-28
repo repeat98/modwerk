@@ -291,15 +291,15 @@ describe('the preflight', () => {
 
 describe('every machine', () => {
   const RYTM = 'sdk/machines/analog-rytm-mkii/tools/'
-  const rytm = (extra = {}) => moduleCtx({ id: 'improved-performance', machine: 'analog-rytm-mkii', machineName: 'Analog Rytm MKII', platform: 'elemod', manifest: { category: 'system', compatibility: { uiClaims: [] } },
-    stock: '/fw/AR.syx', elemod: '/dev/base.elemod', label: 'IP07', linkable: true, cases: ['/c/improved-performance'], emu: '/emu/dtboot', ...extra })
+  const rytm = (extra = {}) => moduleCtx({ id: 'improved-performance', machine: 'analog-rytm-mkii', machineName: 'Analog Rytm MKII', platform: 'modwerk', manifest: { category: 'system', compatibility: { uiClaims: [] } },
+    stock: '/fw/AR.syx', modwerk: '/dev/base.elemod', label: 'IP07', linkable: true, cases: ['/c/improved-performance'], emu: '/emu/dtboot', ...extra })
 
   it('runs the same steps on the Rytm with its own tools: the linked image, rytm-emu, the link\'s RAM boot and cases, the flash label put back', async () => {
     const deps = fakeDeps(), ctx = rytm()
     const steps = await runProcedure(ctx, deps)
     expect(deps.ran).toEqual([
       'npm run module:doctor -- improved-performance',
-      'node scripts/link-image.mjs --stock /fw/AR.syx --version IP07 --out /out/improved-performance.syx --elemod /dev/base.elemod --module analog-rytm-mkii:improved-performance',
+      'node scripts/link-image.mjs --stock /fw/AR.syx --version IP07 --out /out/improved-performance.syx --modwerk /dev/base.elemod --module analog-rytm-mkii:improved-performance',
       `python3 -B ${RYTM}rytm_test.py emu /out/improved-performance.syx /c/improved-performance --emu /emu/dtboot --out /out/emulator`,
       `python3 -B ${RYTM}rytm_link.py ident`,
       `python3 -B ${RYTM}rytm_link.py ramboot /out/improved-performance.syx --label IP07`,
@@ -332,9 +332,9 @@ describe('every machine', () => {
   })
 
   it('names what a machine still lacks for each step it has no tool for, and what to pass for the build', () => {
-    const ctx = moduleCtx({ id: 'track-names', machine: 'digitakt-ii', machineName: 'Digitakt II', platform: 'elemod', cases: [] })
+    const ctx = moduleCtx({ id: 'track-names', machine: 'digitakt-ii', machineName: 'Digitakt II', platform: 'modwerk', cases: [] })
     expect(plan(STEPS[0], ctx).commands).toEqual([['npm', 'run', 'module:doctor', '--', 'track-names']])
-    expect(plan(STEPS.find(step => step.id === 'build'), ctx).skip).toMatch(/--package IMAGE.syx, or --stock STOCK.syx --elemod BASE.elemod --label XX01/)
+    expect(plan(STEPS.find(step => step.id === 'build'), ctx).skip).toMatch(/--package IMAGE.syx, or --stock STOCK.syx --modwerk BASE.modwerk --label XX01/)
     for (const step of STEPS.filter(step => step.unit)) expect(plan(step, ctx).skip).toMatch(/Digitakt II/)
     expect(plan(STEPS.find(step => step.id === 'unit-pass'), ctx).skip).toMatch(/no USB link the procedure drives yet.*MACHINE_RECIPE/)
     expect(plan(STEPS.find(step => step.id === 'emulator'), ctx).skip).toMatch(/no scripted emulator rehearsal/)
@@ -344,12 +344,12 @@ describe('every machine', () => {
   it('reads another machine\'s base and modules from the checkout, and leaves the unit alone without --link', () => {
     const root = join(import.meta.dirname, '..'), out = mkdtempSync(join(tmpdir(), 'procedure-'))
     const base = context(root, { out, base: true }, ['analog-rytm-mkii'], {})
-    expect(base).toMatchObject({ kind: 'base', machine: 'analog-rytm-mkii', machineName: 'Analog Rytm MKII', platform: 'elemod', linkable: false, unit: { available: false } })
+    expect(base).toMatchObject({ kind: 'base', machine: 'analog-rytm-mkii', machineName: 'Analog Rytm MKII', platform: 'modwerk', linkable: false, unit: { available: false } })
     expect(base.pkg).toBeUndefined()
     expect(base.cases.length).toBeGreaterThan(0)
     expect(base.cases.every(path => path.endsWith('.case'))).toBe(true) // the link's own cases, not every module's folder
     expect(base.unit.reason).toMatch(/no --link/)
-    const module = context(root, { out, link: true, stock: '/fw/AR.syx', elemod: '/b.elemod', label: 'QV01' }, ['quick-velocity-aftertouch-assign'], { RYTM_EMU: '/e/dtboot' })
+    const module = context(root, { out, link: true, stock: '/fw/AR.syx', modwerk: '/b.modwerk', label: 'QV01' }, ['quick-velocity-aftertouch-assign'], { RYTM_EMU: '/e/dtboot' })
     expect(module).toMatchObject({ machine: 'analog-rytm-mkii', version: expect.any(String), linkable: true, emu: '/e/dtboot', unit: { available: true }, passOn: ['--link', '--label', 'QV01'] })
     expect(module.cases).toEqual([join(root, RYTM, 'cases/quick-velocity-aftertouch-assign')])
     // temp-save is an Octatrack module and a Rytm one: machine:id picks the Rytm's.

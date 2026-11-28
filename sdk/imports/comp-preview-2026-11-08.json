@@ -9,7 +9,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/comp-preview/comp-preview-1.1.0-os1.74.elemod",
+      "path": "sdk/imports/packages/comp-preview/comp-preview-1.1.0-os1.74.modwerk",
       "sha256": "cfc26a7dd919a00a30743cdeb6cb1dfff472ed6f070d4518c5c46617675ac925"
     }
   ],

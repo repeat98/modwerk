@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "chord-arp-0.1.0-experimental-os1.17.elemod",
+      "file": "chord-arp-0.1.0-experimental-os1.17.modwerk",
       "sha256": "376ef286e47c7c2ad4402321b235913d6ad8a08898a7b8ec2d2519857b4d9e81",
       "id": "chord-arp",
       "version": "0.1.0-experimental",

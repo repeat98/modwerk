@@ -10,7 +10,7 @@
     "github": "Iced-Cream",
     "credits": [
       "MrScruff — the original mod, 0003-velocity-humanise in rytm-mods, its design and code; published in rytm-mods-src with permission.",
-      "Iced-Cream — the elemod port (rytm2_mods) and this Modwerk module.",
+      "Iced-Cream — the modwerk port (rytm2_mods) and this Modwerk module.",
       "irpina — Elekloader and core-ar2, the core it links with."
     ]
   },
@@ -26,7 +26,7 @@
     "label": "VEL HUMANISE",
     "family": "Sequencer",
     "summary": "Per track, every trig's velocity gets a random offset of up to ±N, set with FUNC + VEL on the TRIG page.",
-    "overview": "Velocity Humanise gives each track a random velocity offset: every trig's velocity moves by a random amount up to ±N, clamped to 1..127. N is one of sixteen steps from 0 to 64, set by holding FUNC and turning VEL on the TRIG page, where the label reads RND and the knob becomes a sixteen-position selector. N is per pattern track, kept in core-ar2's mod storage and saved with the pattern. It is an elemod port of MrScruff's rytm-mods 0003-velocity-humanise, with his code unchanged apart from the storage port and FUNC + VEL's turn and text, which now go through core-ar2's parameter table (core_params) instead of two detours of his own.",
+    "overview": "Velocity Humanise gives each track a random velocity offset: every trig's velocity moves by a random amount up to ±N, clamped to 1..127. N is one of sixteen steps from 0 to 64, set by holding FUNC and turning VEL on the TRIG page, where the label reads RND and the knob becomes a sixteen-position selector. N is per pattern track, kept in core-ar2's mod storage and saved with the pattern. It is a modwerk port of MrScruff's rytm-mods 0003-velocity-humanise, with his code unchanged apart from the storage port and FUNC + VEL's turn and text, which now go through core-ar2's parameter table (core_params) instead of two detours of his own.",
     "highlights": [
       "FUNC + VEL sets a per-track random velocity range.",
       "Sixteen steps from 0 to 64; 0 is stock behaviour.",
@@ -74,7 +74,7 @@
     ]
   },
   "platform": {
-    "kind": "elemod",
+    "kind": "modwerk",
     "core": "0.7",
     "build": "build.json",
     "events": [],
@@ -140,7 +140,7 @@
   "license": {
     "spdx": "GPL-2.0-only",
     "file": "LICENSE",
-    "declaration": "MrScruff's rytm-mods code and Iced-Cream's elemod port, under GPL-2.0-only as rytm-mods-src. include/ar2-1.74.inc, shared/live-track.s and shared/shared.s name firmware routines and RAM by address only; the patch preconditions are addresses, lengths and SHA-256s."
+    "declaration": "MrScruff's rytm-mods code and Iced-Cream's modwerk port, under GPL-2.0-only as rytm-mods-src. include/ar2-1.74.inc, shared/live-track.s and shared/shared.s name firmware routines and RAM by address only; the patch preconditions are addresses, lengths and SHA-256s."
   },
   "media": [
     {

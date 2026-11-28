@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "midi-expression-0.13.0-experimental-os1.54.elemod",
+      "file": "midi-expression-0.13.0-experimental-os1.54.modwerk",
       "sha256": "62029347f2df196e3f266f125be2ccd15f6e8c0820236aeef57a7b2045d9d4f6",
       "id": "midi-expression",
       "version": "0.13.0-experimental",

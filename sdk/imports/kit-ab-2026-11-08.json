@@ -9,7 +9,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/kit-ab/kit-ab-1.0.0-os1.74.elemod",
+      "path": "sdk/imports/packages/kit-ab/kit-ab-1.0.0-os1.74.modwerk",
       "sha256": "90354e1df1b2af8870f92b6572fe7ed6bd39742e4817fd7e219d66fb5e2bc09c"
     }
   ],

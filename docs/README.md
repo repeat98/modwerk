@@ -40,7 +40,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 - [MODULE_RESOURCE_GAUGES.md](MODULE_RESOURCE_GAUGES.md): the CPU, DSP and memory gauges a release needs.
 - [MODULE_UI_CAPTURES.md](MODULE_UI_CAPTURES.md): screenshots and the capture tool.
 - [MODULE_AUDIO_PREVIEWS.md](MODULE_AUDIO_PREVIEWS.md): a module's audio clip.
-- [ELEMOD_SOURCE_BUILDS.md](ELEMOD_SOURCE_BUILDS.md): Digitakt and Digitone source builds in the pinned toolchain.
+- [MODWERK_SOURCE_BUILDS.md](MODWERK_SOURCE_BUILDS.md): Digitakt and Digitone source builds in the pinned toolchain.
 - [BUILDER_MEMORY.md](BUILDER_MEMORY.md): Octatrack DRAM regions and patch contracts.
 - [NATIVE_TEST_PERFORMANCE.md](NATIVE_TEST_PERFORMANCE.md): the native assembler cache.
 

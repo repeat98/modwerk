@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "euclidean-scale-0.2.0-experimental-os1.17.elemod",
+      "file": "euclidean-scale-0.2.0-experimental-os1.17.modwerk",
       "sha256": "8e220e314369873074e7e2c9d08f10a68a6b6cc9611557c69cd84b3b0dc921e5",
       "id": "euclidean-scale",
       "version": "0.2.0-experimental",

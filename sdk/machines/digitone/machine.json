@@ -48,7 +48,7 @@
     }
   ],
   "sdk": {
-    "platform": "elemod",
+    "platform": "modwerk",
     "modules": "sdk/digitone/modules",
     "catalog": null,
     "guide": "sdk/machines/digitone/README.md",
@@ -56,7 +56,7 @@
       "version": "5.4",
       "path": "sdk/digitone/core"
     },
-    "toolchain": "m68k-elf GCC and binutils for ColdFire, and Modwerk’s .elemod linker and OS writer (in development).",
+    "toolchain": "m68k-elf GCC and binutils for ColdFire, and Modwerk’s .modwerk linker and OS writer (in development).",
     "budgets": [
       {
         "name": "Shared mod memory",

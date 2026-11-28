@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Standalone validation/generation for the elemod source catalogue and the Zoom pedals' effect files (zdl). Publication
+// Standalone validation/generation for the modwerk source catalogue and the Zoom pedals' effect files (zdl). Publication
 // gates are unchanged.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { readFile, readdir, mkdir, writeFile, copyFile } from 'node:fs/promises'
@@ -8,11 +8,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { isVersionNeutralChange } from './change-scope.mjs'
-import { loadElemodDependencies, dependencyCollections } from './elemod-dependencies.mjs'
+import { loadModwerkDependencies, dependencyCollections } from './modwerk-dependencies.mjs'
 import { requireModwerkDocumentation } from './module-documentation.mjs'
 import { resolveModuleFile as file } from '../src/catalog/module-folder.ts'
 import { parseMachineProfile } from '../src/devices/machine-contract.ts'
-import { parseElemodBuild, parseModwerkModule, requireModwerkPublication } from '../src/catalog/module-contract-v3.ts'
+import { parseModwerkBuild, parseModwerkModule, requireModwerkPublication } from '../src/catalog/module-contract-v3.ts'
 import { compareModuleVersions } from '../src/catalog/versions.ts'
 import { requireFlaggedOverlaps, requireKnownConflicts } from './conflict-ids.mjs'
 import { RETIRED_DIGI_MODULE_IDS } from '../src/devices/retired-digi-modules.ts'
@@ -24,7 +24,7 @@ async function walk(folder){const paths=[];for(const entry of await readdir(fold
 export function requireNoSubmissions(root,baseCommit){
  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:4*1024*1024}),spec=':(glob)sdk/*/modules/_submissions/**'
  const paths=(git('diff','--name-only','--diff-filter=d',baseCommit,'--',spec)+git('ls-files','--others','--exclude-standard','--',spec)).trim().split('\n').filter(Boolean)
- if(paths.length)throw new Error(paths[0]+': _submissions/ takes no new modules or changes, because nothing there goes live. Put the module in modules/<id> with its pinned .elemod package and release notes, and it is live once merged (sdk/machines/analog-rytm-mkii/README.md#create-a-mod; npm run module:doctor -- <id> names what is missing).')
+ if(paths.length)throw new Error(paths[0]+': _submissions/ takes no new modules or changes, because nothing there goes live. Put the module in modules/<id> with its pinned .modwerk package and release notes, and it is live once merged (sdk/machines/analog-rytm-mkii/README.md#create-a-mod; npm run module:doctor -- <id> names what is missing).')
 }
 // The template's thumbnail is scaffolding, and the library card shows whatever the folder holds, so a library module must replace it.
 export const PLACEHOLDER_THUMBNAIL=/REPLACE THIS THUMBNAIL|Original placeholder from the Modwerk SDK template/
@@ -69,19 +69,19 @@ export async function machineModules({root,write=false,baseCommit=null,includeDr
 if(includeDrafts&&write)throw new Error('Draft validation cannot publish generated library metadata')
 if(baseCommit)requireNoSubmissions(root,baseCommit)
 const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:4*1024*1024})
-// Machines on module contract v3 (elemod): the same folder rules, checked against each machine profile.
+// Machines on module contract v3 (modwerk): the same folder rules, checked against each machine profile.
 const machineProfiles=[]
-// Repositories without machine profiles (such as minimal test fixtures) have no elemod machines.
+// Repositories without machine profiles (such as minimal test fixtures) have no modwerk machines.
 for(const entry of await readdir(resolve(root,'sdk/machines'),{withFileTypes:true}).catch(error=>{if(error.code==='ENOENT')return [];throw error}))if(entry.isDirectory())machineProfiles.push(parseMachineProfile(await json(resolve(root,'sdk/machines',entry.name,'machine.json'))))
 let machineModules=0
 const machineDocuments=[],machineDependencies=[]
 let verifyRollback
 const sectionSlots=new Map()
-for(const machine of machineProfiles.filter(profile=>profile.sdk?.platform==='elemod'||profile.sdk?.platform==='zdl')){
+for(const machine of machineProfiles.filter(profile=>profile.sdk?.platform==='modwerk'||profile.sdk?.platform==='zdl')){
  // A Zoom effect is a prebuilt file: no build.json, core interface, dependencies or patch sites.
  const zdl=machine.sdk.platform==='zdl'
  const folderRoot=resolve(root,machine.sdk.modules),published=machine.sdk.catalog?(await json(resolve(root,machine.sdk.catalog))).modules:[]
- const dependencies=zdl?new Map():await loadElemodDependencies(root,machine)
+ const dependencies=zdl?new Map():await loadModwerkDependencies(root,machine)
  // The configurator follows each module's requires through these, so a clash between what two modules build on is refused at the pick.
  for(const {document} of dependencies.values())machineDependencies.push({machine:machine.id,id:document.id,name:document.name,requires:document.compatibility.requires,conflicts:document.compatibility.conflicts})
  const roots=[folderRoot,...(includeDrafts?[resolve(folderRoot,'_submissions')]:[])]
@@ -92,7 +92,7 @@ for(const machine of machineProfiles.filter(profile=>profile.sdk?.platform==='el
   if(!entry.isDirectory()||entry.name.startsWith('_'))continue
   if(dependencies.has(entry.name))throw new Error('Module duplicates a dependency: '+entry.name)
   const folder=resolve(dir,entry.name),document=parseModwerkModule(await json(await file(folder,'modwerk.module.json')),machineProfiles)
-  dependencies.set(entry.name,{folder,document,build:zdl?null:parseElemodBuild(await json(await file(folder,document.platform.build)),document)})
+  dependencies.set(entry.name,{folder,document,build:zdl?null:parseModwerkBuild(await json(await file(folder,document.platform.build)),document)})
  }
  const core=machine.sdk.core?.path?await json(resolve(root,machine.sdk.core.path,'interface.json')):null
  for(const {entry,dir} of entries){
@@ -111,12 +111,12 @@ for(const machine of machineProfiles.filter(profile=>profile.sdk?.platform==='el
     const old=JSON.parse(baseText),order=compareModuleVersions(document.version,old.version)
     const codeChanged=changedPaths.some(path=>!isVersionNeutralChange({path,before:path===oldPath?baseText:'',after:path===oldPath?readFileSync(resolve(folder,'modwerk.module.json'),'utf8'):''}))
     if(order<0&&!zdl&&dir===folderRoot){
-     verifyRollback??=(await import('./published-elemod-rollback.mjs')).publishedElemodRollback(root,baseCommit)
+     verifyRollback??=(await import('./published-modwerk-rollback.mjs')).publishedModwerkRollback(root,baseCommit)
      await verifyRollback(document,prefix)
     }else if(codeChanged&&order<=0)throw new Error(label+': every code or behaviour update requires a greater module version than '+old.version+'; documentation, media and compatibility.conflicts edits do not')
    }
   }
-  const build=zdl?null:parseElemodBuild(await json(await file(folder,document.platform.build)),document)
+  const build=zdl?null:parseModwerkBuild(await json(await file(folder,document.platform.build)),document)
   // The pull-request check (--base) holds every Zoom effect to its vendored file; locally a newly scaffolded one passes npm ci's
   // prepare until its release is vendored, but a file that is there must match.
   if(zdl&&(baseCommit||existsSync(resolve(root,zdlPath(document)))))requireZdlBinary(root,label,document)
@@ -179,5 +179,5 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),args=process.argv.slice(2),i=args.indexOf('--base')
  if(i>=0&&!args[i+1])throw new Error('--base requires a ref')
  const baseCommit=i<0?null:execFileSync('git',['rev-parse','--verify',args[i+1]+'^{commit}'],{cwd:root,encoding:'utf8'}).trim()
- console.log('Validated '+await machineModules({root,write:args.includes('--write'),baseCommit,includeDrafts:args.includes('--drafts')})+' elemod and zdl module folders')
+ console.log('Validated '+await machineModules({root,write:args.includes('--write'),baseCommit,includeDrafts:args.includes('--drafts')})+' modwerk and zdl module folders')
 }

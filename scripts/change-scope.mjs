@@ -7,11 +7,11 @@ import { manifestBuildFields } from './module-source.mjs'
 import { alternation, moduleFolders } from './machine-folders.mjs'
 import { touchesBaseSize } from './base-size.mjs'
 
-// The machine registry names each machine's module folder: the Octatrack's, the elemod machines' (compiled firmware)
+// The machine registry names each machine's module folder: the Octatrack's, the modwerk machines' (compiled firmware)
 // and the Zoom pedals' (prebuilt effect files, no compile job).
-const ELEMOD = alternation(moduleFolders('elemod')), LISTED = alternation(moduleFolders().filter(folder => folder !== 'octatrack'))
+const MODWERK = alternation(moduleFolders('modwerk')), LISTED = alternation(moduleFolders().filter(folder => folder !== 'octatrack'))
 const moduleFolder = new RegExp(`^sdk\\/(${alternation(moduleFolders())})\\/modules\\/[^/]+\\/`)
-const manifest = new RegExp(`^sdk\\/(octatrack|${ELEMOD})\\/modules\\/[^/]+\\/(octamod|modwerk)\\.module\\.json$`)
+const manifest = new RegExp(`^sdk\\/(octatrack|${MODWERK})\\/modules\\/[^/]+\\/(octamod|modwerk)\\.module\\.json$`)
 const digiManifest = new RegExp(`^sdk\\/(${LISTED})\\/modules\\/[^/_][^/]*\\/modwerk\\.module\\.json$`)
 const catalogs = new Set(['src/catalog/module-documents.json'])
 const json = text => text === null ? null : JSON.parse(text)
@@ -87,16 +87,16 @@ function nativeChange(change, machine) {
   if (machine === 'octatrack') return common || /^sdk\/octatrack\/modules\//.test(path) || /^sdk\/octabam\/(platform|tools|dsp|licenses)\//.test(path)
     || /^sdk\/(?:machines\/octatrack|firmware_codec)\//.test(path) || /^public\/octatrack-modules\//.test(path)
     || ['sdk/tests/test_base_bound.py', 'vendor/elekloader/kit/kit.json', 'scripts/test-base-bound.sh', 'scripts/mirror-octatrack-modules.mjs'].includes(path)
-    || path === 'sdk/catalog.json' || /^src\/engine\/assets\/(?!elemod\/)/.test(path)
+    || path === 'sdk/catalog.json' || /^src\/engine\/assets\/(?!modwerk\/)/.test(path)
     || /^scripts\/(build-module-packages\.py|build-utility-packages\.py|build-usb-audio-packages\.py|build-modules-isolated\.sh|import-module-build\.mjs|module-source\.mjs)$/.test(path)
-  return common || new RegExp(`^sdk\\/(${ELEMOD}|elemod|machines)\\/`).test(path) || /^vendor\/elekloader\/(catalog\/|elekloader\.lock\.json$|upstream-catalog\.json$)/.test(path) || /^sdk\/imports\/elekloader-[^/]+\.json$/.test(path)
+  return common || new RegExp(`^sdk\\/(${MODWERK}|modwerk|machines)\\/`).test(path) || /^vendor\/elekloader\/(catalog\/|elekloader\.lock\.json$|upstream-catalog\.json$)/.test(path) || /^sdk\/imports\/elekloader-[^/]+\.json$/.test(path)
     || /^sdk\/octabam\/(scripts\/vendor\.sh|tools\/patches\/|tools\/harness\/dsp_host)/.test(path)
-    || /^scripts\/(build-elemod[^/]*|elemod-elf\.mjs|verify-elemod-source-parity\.mjs|package-elemod-recipe\.mjs|verify-elemod-release-exports\.mjs)$/.test(path)
-    || /^src\/engine\/(assets\/elemod|elektron)\//.test(path) || /^vendor\/elekloader\/kit\//.test(path)
-    || /^sdk\/imports\/packages\/.*\.elemod$/.test(path)
-    || /^src\/catalog\/(?:module-contract(?:-v3)?|module-folder|module-authors|versions|zoom-effect-ids|elemod-site-recipe)\.ts$/.test(path)
+    || /^scripts\/(build-modwerk[^/]*|modwerk-elf\.mjs|verify-modwerk-source-parity\.mjs|package-modwerk-recipe\.mjs|verify-modwerk-release-exports\.mjs)$/.test(path)
+    || /^src\/engine\/(assets\/modwerk|elektron)\//.test(path) || /^vendor\/elekloader\/kit\//.test(path)
+    || /^sdk\/imports\/packages\/.*\.modwerk$/.test(path)
+    || /^src\/catalog\/(?:module-contract(?:-v3)?|module-folder|module-authors|versions|zoom-effect-ids|modwerk-site-recipe)\.ts$/.test(path)
     || /^src\/devices\/(?:machine-contract\.ts|machines\.generated\.json)$/.test(path)
-    || /^scripts\/(?:elemod-audio-stack|elemod-compiler-flags|elemod-dependencies|machine-folders)\.mjs$/.test(path)
+    || /^scripts\/(?:modwerk-audio-stack|modwerk-compiler-flags|modwerk-dependencies|machine-folders)\.mjs$/.test(path)
 }
 function compilerJob(text, name) {
   const lines = text?.split('\n') ?? [], start = lines.indexOf('  ' + name + ':')
@@ -125,13 +125,13 @@ function workerChange({ path, before, after }) {
 }
 
 export function classifyChanges(changes) {
-  const scope = { documentation: changes.length > 0 && changes.every(isDocumentationChange), modules: false, elemod: false, windows: false, worker: false, logger: false }
+  const scope = { documentation: changes.length > 0 && changes.every(isDocumentationChange), modules: false, modwerk: false, windows: false, worker: false, logger: false }
   for (const change of changes) {
     scope.modules ||= nativeChange(change, 'octatrack')
-    scope.elemod ||= nativeChange(change, 'elemod')
+    scope.modwerk ||= nativeChange(change, 'modwerk')
     if (change.path === '.github/workflows/module-pr.yml') {
       scope.modules ||= compilerJob(change.before, 'octatrack-source') !== compilerJob(change.after, 'octatrack-source')
-      scope.elemod ||= compilerJob(change.before, 'elemod-source') !== compilerJob(change.after, 'elemod-source')
+      scope.modwerk ||= compilerJob(change.before, 'modwerk-source') !== compilerJob(change.after, 'modwerk-source')
     }
     if (change.path === '.github/workflows/pages.yml') scope.modules ||= compilerJob(change.before, 'source-packages') !== compilerJob(change.after, 'source-packages')
     scope.worker ||= workerChange(change)
@@ -140,7 +140,7 @@ export function classifyChanges(changes) {
       || /^scripts\/(prepare-runtime-spans|runtime_private_paths)\.py$|^sdk\/tests\/test_runtime_spans\.py$/.test(change.path)
       || /^scripts\/frontend-mcp(?:-private-host)?\.mjs$|^sdk\/tests\/test_frontend_mcp_host\.py$/.test(change.path)
   }
-  scope.windows ||= scope.modules || scope.elemod
+  scope.windows ||= scope.modules || scope.modwerk
   return scope
 }
 

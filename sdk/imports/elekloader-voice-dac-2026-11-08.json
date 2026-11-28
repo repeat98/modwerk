@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "voice-dac-1.4.0-os1.74.elemod",
+      "file": "voice-dac-1.4.0-os1.74.modwerk",
       "sha256": "f6b2b4591086595631f8d6b06f535d50d3bdb9ad935307d4ca55819a1782edb6",
       "id": "voice-dac",
       "version": "1.4.0",

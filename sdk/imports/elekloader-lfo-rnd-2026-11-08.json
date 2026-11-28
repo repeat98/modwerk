@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "lfo-rnd-1.2.0-os1.74.elemod",
+      "file": "lfo-rnd-1.2.0-os1.74.modwerk",
       "sha256": "9ff379de8b530281e1e95e85c4fca10c03eb5299d81d4fed640f17e9a4fe4db6",
       "id": "lfo-rnd",
       "version": "1.2.0",

@@ -5,7 +5,7 @@
   "about": "Modwerk site-owned packages imported from toonst/digitakt2-perform release v1.0.",
   "cores": [
     {
-      "file": "core-1.0.elemod",
+      "file": "core-1.0.modwerk",
       "sha256": "95303655a9358f581b485acb68b884b394a577f5d0b373f0a3e5957c8d0ca72c",
       "id": "core",
       "version": "1.0",
@@ -17,7 +17,7 @@
   ],
   "mods": [
     {
-      "file": "perform-direct-1.0.elemod",
+      "file": "perform-direct-1.0.modwerk",
       "sha256": "601b187f5af3025234c83e8c077b1e8f4ac755a8f1a8c929ab03aff331f30732",
       "id": "perform-direct",
       "version": "1.0",
@@ -35,7 +35,7 @@
       "on_unit": "The author reports the key swap working on Digitakt II OS 1.17 in an earlier version that also had a PERSONALIZE on/off row. The current pair with perform-levels is not reported tested together on a unit."
     },
     {
-      "file": "perform-levels-1.0.elemod",
+      "file": "perform-levels-1.0.modwerk",
       "sha256": "bb100389f2800401495ca3fa3a52d5974bb00434a8a70fd6f89978ec6b25d9e6",
       "id": "perform-levels",
       "version": "1.0",

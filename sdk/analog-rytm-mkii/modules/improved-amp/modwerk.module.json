@@ -12,7 +12,7 @@
     "credits": [
       "Nathaniel Pavel — Improved AMP: HOLD order and attack-aware hold, the ATK, DEC, REL and HLD curves, envelope times and HLD in steps on the knobs, OVR's fine low end, and ENV RESET AMP's pre-fade.",
       "MrScruff — the original ENV RESET AMP mod (rytm-mods 0015-env-reset-amp), its design and code, free to use.",
-      "Iced-Cream — Env Reset Amp, the elemod port of 0015 (rytm2_mods) whose ENV RESET values this module carries.",
+      "Iced-Cream — Env Reset Amp, the modwerk port of 0015 (rytm2_mods) whose ENV RESET values this module carries.",
       "irpina — Elekloader and core-ar2, the core it links with."
     ]
   },
@@ -117,7 +117,7 @@
     ]
   },
   "platform": {
-    "kind": "elemod",
+    "kind": "modwerk",
     "core": "0.7",
     "build": "build.json",
     "events": [

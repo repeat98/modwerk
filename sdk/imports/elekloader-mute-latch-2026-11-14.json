@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "mute-latch-0.1.0-experimental-os1.17.elemod",
+      "file": "mute-latch-0.1.0-experimental-os1.17.modwerk",
       "sha256": "2e47115e6821153430e5ae56479863fce411467cd640a69a93aa8d6f5c2bda08",
       "id": "mute-latch",
       "version": "0.1.0-experimental",

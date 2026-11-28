@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "track-names-0.1.3-experimental-os1.17.elemod",
+      "file": "track-names-0.1.3-experimental-os1.17.modwerk",
       "sha256": "51053686785d7f5b6a433ea0a43c6261f9e9044a2601c8a1692d926234c2226d",
       "id": "track-names",
       "version": "0.1.3-experimental",

@@ -16,17 +16,17 @@ export function inspectAuthorUpdate(root, base, head, author) {
   const text = (ref, path) => git('show', ref + ':' + path)
   const registry = parseAuthorRegistry(JSON.parse(text(base, '.github/module-authors.json')))
   const published = new Set(JSON.parse(text(base, 'sdk/catalog.json')).modules.map(row => 'octatrack/' + row.id))
-  // The generated elemod list (not committed) holds every module folder on main. Author updates cover the Octatrack
-  // and the elemod machines only; the Zoom pedals' modules stay with owner review.
-  const elemod = alternation(moduleFolders('elemod'))
-  for (const path of oldTree.keys()) { const folder = path.match(new RegExp(`^sdk\\/(${elemod})\\/modules\\/([^/_][^/]*)\\/modwerk\\.module\\.json$`)); if (folder) published.add(folder[1] + '/' + folder[2]) }
-  const modules = [...oldTree.keys()].filter(path => new RegExp(`^sdk\\/(octatrack|${elemod})\\/modules\\/[^/]+\\/(octamod|modwerk)\\.module\\.json$`).test(path)).map(path => {
+  // The generated modwerk list (not committed) holds every module folder on main. Author updates cover the Octatrack
+  // and the modwerk machines only; the Zoom pedals' modules stay with owner review.
+  const modwerk = alternation(moduleFolders('modwerk'))
+  for (const path of oldTree.keys()) { const folder = path.match(new RegExp(`^sdk\\/(${modwerk})\\/modules\\/([^/_][^/]*)\\/modwerk\\.module\\.json$`)); if (folder) published.add(folder[1] + '/' + folder[2]) }
+  const modules = [...oldTree.keys()].filter(path => new RegExp(`^sdk\\/(octatrack|${modwerk})\\/modules\\/[^/]+\\/(octamod|modwerk)\\.module\\.json$`).test(path)).map(path => {
     const parts = path.split('/'), document = JSON.parse(text(base, path))
     return { folder: parts.slice(0, -1).join('/'), document, published: published.has(parts[1] + '/' + document.id) }
   }).filter(module => module.published)
   const changes = git('diff', '--name-only', '--no-renames', '-z', base, head, '--').split('\0').filter(Boolean).map(path => {
     const old = oldTree.get(path), next = newTree.get(path)
-    const inspect = path.endsWith('.elemod') || path.endsWith('.json') && (!modules.some(module => path.startsWith(module.folder + '/')) || /\/(octamod|modwerk)\.module\.json$/.test(path))
+    const inspect = path.endsWith('.modwerk') || path.endsWith('.json') && (!modules.some(module => path.startsWith(module.folder + '/')) || /\/(octamod|modwerk)\.module\.json$/.test(path))
     return { path, before: old ? inspect ? text(base, path) : 'present' : null, after: next ? inspect ? text(head, path) : 'present' : null,
       regular: [old, next].every(entry => !entry || entry.type === 'blob' && ['100644', '100755'].includes(entry.mode)) }
   })
@@ -51,6 +51,6 @@ export function inspectAuthorUpdate(root, base, head, author) {
     if (added.length) throw new Error('New addresses in ' + module.folder + ' (' + added.slice(0, 5).join(', ') + '): reaching firmware or hardware the published version did not touch needs owner review.')
   }
   const scope = readChangeScope({ root, base, head })
-  if (scope.elemod && authorization.elemod && !authorization.vendorPackages) throw new Error('A Digitakt/Digitone runtime update needs matching authored elekloader packages; source or version changes alone cannot replace the downloaded code.')
-  return { ...authorization, elemodCompile: scope.elemod }
+  if (scope.modwerk && authorization.modwerk && !authorization.vendorPackages) throw new Error('A Digitakt/Digitone runtime update needs matching authored elekloader packages; source or version changes alone cannot replace the downloaded code.')
+  return { ...authorization, modwerkCompile: scope.modwerk }
 }

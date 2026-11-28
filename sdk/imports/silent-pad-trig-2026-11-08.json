@@ -10,7 +10,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/silent-pad-trig/silent-pad-trig-0.8.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/silent-pad-trig/silent-pad-trig-0.8.0-experimental-os1.74.modwerk",
       "sha256": "55b3458ff67361f840b9cc2cf74ffec6b1faa2bd67ce7b93bb57b19c26b64480"
     }
   ],

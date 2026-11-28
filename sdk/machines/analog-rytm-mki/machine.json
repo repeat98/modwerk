@@ -34,7 +34,7 @@
     "recovery": "Recovery mode is MIDI DIN ONLY: the startup menu does not take USB. Hold FUNC at power-on, TRIG 4 (OS UPGRADE), and send the owner's stock .syx over MIDI DIN from a USB-MIDI interface plugged straight into the Rytm's MIDI IN (Transfer cannot send in the startup menu; a paced sender works, docs/RYTM_MKI_OS_RESEARCH.md)."
   },
   "sdk": {
-    "platform": "elemod",
+    "platform": "modwerk",
     "modules": "sdk/analog-rytm-mki/modules",
     "catalog": null,
     "guide": "sdk/machines/analog-rytm-mki/README.md",

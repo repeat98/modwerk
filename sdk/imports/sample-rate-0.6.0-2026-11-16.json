@@ -10,7 +10,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/sample-rate/sample-rate-0.6.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/sample-rate/sample-rate-0.6.0-experimental-os1.74.modwerk",
       "sha256": "f749f2492a25ecb20a268e063b4a56c546b6ef713112744c70eba4bd84fad2c8"
     }
   ],

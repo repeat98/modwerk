@@ -48,7 +48,7 @@
     }
   ],
   "sdk": {
-    "platform": "elemod",
+    "platform": "modwerk",
     "modules": "sdk/digitakt-ii/modules",
     "catalog": null,
     "guide": "sdk/machines/digitakt-ii/README.md",

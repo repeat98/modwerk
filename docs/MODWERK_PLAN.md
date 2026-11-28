@@ -10,7 +10,7 @@ Octamod becomes **Modwerk** (modwerk.app): custom firmware for every Elektron ma
 - The UI is reorganized around the machine. The prototype is built on branch `modwerk/multi-device`, based on the forum branch (PR 64).
 - Contributions stay PR-based. The owner cannot review everything, so maintainers must be able to update and moderate their own mods.
 - 4 October 2026, SDK standard ([docs/SDK.md](SDK.md)):
-  - Modwerk builds Digitakt/Digitone firmware with its own TypeScript engine, interoperable with `.elemod`; elekloader is only a local byte-comparison reference.
+  - Modwerk builds Digitakt/Digitone firmware with its own TypeScript engine, interoperable with `.modwerk`; elekloader is only a local byte-comparison reference.
   - Module source lives in Modwerk module folders (or a pinned commit) and is compiled by Modwerk CI.
   - New machines use tiered evidence: author-hardware evidence to publish, and owner verification as a badge.
   - Modwerk's own code was GPL-3.0-or-later at this decision. The [9 October platform licensing decision](DECISIONS.md#independent-platform-backend-licensing--9-october-2026) supersedes this blanket statement: the independent backend uses ELv2, while the frontend and SDK/component licences remain as documented in [LICENSE](../LICENSE).
@@ -27,7 +27,7 @@ Octamod becomes **Modwerk** (modwerk.app): custom firmware for every Elektron ma
    - Then open forum registration on modwerk.app.
 3. **Devices in the UI** (prototype in progress). A device registry, a machine picker home, device pages, empty pages, a machine switcher, and configurations and stored firmware scoped to each device.
 4. **Repo and SDK restructure.** `sdk/devices/<id>.json` profiles; `sdk/octatrack/` (today's `sdk/octabam/`); `sdk/digitakt/` and `sdk/digitone/` each with `core/`, `modules/` and `templates/`. `octamod.module.json` becomes `modwerk.module.json` with `device` and `maintainers`.
-5. **Digi engine.** Build Digitakt/Digitone firmware in the browser with `.elemod` interoperability. The engine choice and licence are open (below).
+5. **Digi engine.** Build Digitakt/Digitone firmware in the browser with `.modwerk` interoperability. The engine choice and licence are open (below).
 6. **Maintainer self-service** (below).
 7. **More machines** as research lands. A PR that adds a device profile or a first mod changes the machine's page automatically.
 
