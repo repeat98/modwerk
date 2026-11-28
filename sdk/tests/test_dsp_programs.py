@@ -250,27 +250,21 @@ static void chain(void)
 {
     uint32_t k = mw_stream_frame();
     CHECK(k == k_now);
-    if (mw_stream_read() == 1u) { /* the eDMA runs the read chain: the out-blocks land where the fills named */
-        CHECK(mw_stream_test_edma(1, &bank[0][(k - 1u) & 1u][MW_STREAM_OUT_REGION]) == mw_stream_read_count + 1);
-        CHECK(mw_stream_read() == 2u && mw_stream_test_restored(1));
-    }
-    if (mw_stream_read1() == 1u) {
-        CHECK(mw_stream_test_edma(1, &bank[1][(k - 1u) & 1u][MW_STREAM_OUT_REGION]) == mw_stream_read_count1 + 1);
-        CHECK(mw_stream_read1() == 2u && mw_stream_test_restored(1));
-    }
-    unsigned words = mw_stream_block1();
-    CHECK(words <= MW_STREAM_IN1_WORDS);
-    if (words) {
-        CHECK(mw_stream_test_edma(0, &bank[1][(k + 1u) & 1u][MW_STREAM_IN_REGION]) == (int)words);
-        mw_stream_complete1();
-        CHECK(mw_stream_test_restored(0));
-    }
-    words = mw_stream_block();
-    CHECK(words <= MW_STREAM_IN_WORDS);
-    if (words) {
-        CHECK(mw_stream_test_edma(0, &bank[0][(k + 1u) & 1u][MW_STREAM_IN_REGION]) == (int)words);
-        mw_stream_complete();
-        CHECK(mw_stream_test_restored(0));
+    for (unsigned c = 0; c < 2u; ++c) /* the eDMA runs each read: the out-blocks land where the fills named */
+        if ((c ? mw_stream_read1() : mw_stream_read()) == 1u) {
+            int moved = 0, step, r;
+            do { CHECK((step = mw_stream_test_edma(1, &bank[c][(k - 1u) & 1u][MW_STREAM_OUT_REGION] + moved)) > 0); moved += step; }
+            while ((r = (int)(c ? mw_stream_read1() : mw_stream_read())) == 3); /* (step) the next descriptor started */
+            CHECK(r == 2 && moved == (c ? mw_stream_read_count1 : mw_stream_read_count) + 1 && mw_stream_test_restored(1));
+        }
+    for (unsigned c = 2; c-- > 0;) { /* core 1's send at state 3, core 0's at state 7 */
+        unsigned words = c ? mw_stream_block1() : mw_stream_block();
+        CHECK(words <= (c ? MW_STREAM_IN1_WORDS : MW_STREAM_IN_WORDS));
+        if (!words) continue;
+        int moved = 0, step;
+        do { CHECK((step = mw_stream_test_edma(0, &bank[c][(k + 1u) & 1u][MW_STREAM_IN_REGION] + moved)) > 0); moved += step; }
+        while (c ? mw_stream_complete1() : mw_stream_complete());
+        CHECK(moved == (int)words && mw_stream_test_restored(0));
     }
     mw_stream_account();
     mw_stream_check();
@@ -489,16 +483,19 @@ int main(int argc, char **argv)
 MODES = 14
 
 
-def build(work):
+VARIANTS = ('', 'MW_STREAM_COPY_IN', 'MW_STREAM_COPY_OUT', 'MW_STREAM_STEP')  # build_core.py --stream-variant
+
+
+def build(work, variant=''):
     transfer = (ROOT / 'sdk/octabam/platform/dsp-dynload-transport/transfer.h').read_text()
     (work / 'transfer.h').write_text(resident_driver.transport_header(transfer))
     (work / 'fixture.c').write_text(FIXTURE)
-    out = work / 'programs'
+    out = work / ('programs' + variant)
     flags = ['-std=c11', '-Wall', '-Wextra', '-Werror', *SANITIZE, '-DMW_ENGINES_TEST', '-DMW_PROGRAMS_TEST',
              '-DMODWERK_RUNTIME_EVENTS', '-DMODWERK_FX_IDS=64', '-DMW_STREAM_TEST', '-I' + str(work), '-I' + str(RUNTIME),
              '-I' + str(ADAPTER),
              '-I' + str(ROOT / 'sdk/machines/octatrack/elekloader'), '-I' + str(ROOT / 'sdk/machines/octatrack/include'),
-             '-I' + str(ROOT / 'sdk/runtime/loader'), '-I' + str(ROOT / 'sdk/runtime/upload')]
+             '-I' + str(ROOT / 'sdk/runtime/loader'), '-I' + str(ROOT / 'sdk/runtime/upload')] + (['-D' + variant] if variant else [])
     sources = [work / 'fixture.c', RUNTIME / 'dsp_programs.c', RUNTIME / 'resident_engines.c', ADAPTER / 'stream_channel.c']
     return out, subprocess.run(['cc', *flags, *map(str, sources), '-o', str(out)], capture_output=True, text=True)
 
@@ -506,13 +503,16 @@ def build(work):
 @unittest.skipUnless(shutil.which('cc'), 'host C compiler unavailable')
 class DspPrograms(unittest.TestCase):
     def test_modes(self):
+        """Every mode on the channel as built, and on each development bisect (the copy way in or out, one descriptor at
+        a time)."""
         with tempfile.TemporaryDirectory() as temp:
-            binary, result = build(Path(temp))
-            self.assertEqual(result.returncode, 0, result.stderr)
-            for mode in range(MODES):
-                with self.subTest(mode=mode):
-                    result = subprocess.run([str(binary), str(mode)], capture_output=True, text=True)
-                    self.assertEqual(result.returncode, 0, result.stderr)
+            for variant in VARIANTS:
+                binary, result = build(Path(temp), variant)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for mode in range(MODES):
+                    with self.subTest(variant=variant, mode=mode):
+                        result = subprocess.run([str(binary), str(mode)], capture_output=True, text=True)
+                        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 # The DSP side: a module's proc as the contract has it (events.json ot_dsp_effects): its record from r7, nothing when 0,

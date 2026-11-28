@@ -352,6 +352,9 @@ async function pick(track, slot, wanted) {
   console.log(`T${track + 1} FX${slot} ${wanted} (running ${took} ms after YES)`)
 }
 const named = w => REPORT_NAMES.map((name, i) => name + '=' + (REPORT_HEX.has(name) ? '0x' + w(i).toString(16) : ['job0', 'job1', 'missCore', 'meterCore'].includes(name) ? w(i) | 0 : w(i))).join(' ')
+/** A stall record's words that say where the frame chain stood (dsp.c modwerk_dsp_report): its phase, stock's state and
+ * busy flag, INTC0, the EPORT pins and DSP select, eDMA INT|ERR, TCD0|TCD1 CSR, ES. */
+const STALL_CHAIN_WORDS = ['phase', 'frameState', 'frameBusy', 'intcIprl', 'intcImrl', 'eportPinFlagSelect', 'edmaIntErr', 'csr0csr1', 'edmaEs', 'edmaErrors', 'edmaEsSeen']
 /** The loader's report words printed in hex (the names: octatrack-diagnostics-contract.ts DSP_REPORT_NAMES). */
 const REPORT_HEX = new Set(['buffers', 'arenas', 'hostFlags', 'manager', 'used', 'dry', 'intcIprl', 'intcImrl', 'eportPinFlagSelect', 'edmaIntErr', 'csr0csr1', 'edmaEs', 'edmaEsSeen', 'missCheck', 'miss0', 'miss1', 'miss2'])
 /** The report, at the length the base sends: 78 words, or 81 past 32 effect ids (version 12: the used and dry
@@ -585,6 +588,8 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
         if (log.sheds) console.log(`  live: ${log.sheds.count} renders skipped since the start (MWSK)${log.sheds.lateOver !== undefined ? `, ${log.sheds.lateOver} frame entries later than the late-entry wait can hold` : ''}`)
         if (log.crash) console.log(`  crash record ${log.crash.count}: vector ${log.crash.vector} PC 0x${log.crash.pc.toString(16)} code ${log.crash.code.map(w => w.toString(16).padStart(8, '0')).join(' ')} uncached ${log.crash.memory.map(w => w.toString(16).padStart(8, '0')).join(' ')}` + lined(crashNames(namesFor(identity.base), log.crash.pc, log.crash.stack)))
         if (log.stall) console.log(`  stall record ${log.stall.count}: reason ${log.stall.reason} tick ${log.stall.ticks}, ${log.stall.report.length} report words` + [describeStallFrames(log.stall.frames, log.stall)].filter(Boolean).map(line => '\n    ' + line).join(''))
+        if (log.stall?.report?.length) console.log('    the frame chain and eDMA then: ' + STALL_CHAIN_WORDS.map(name => [name, log.stall.report[REPORT_NAMES.indexOf(name)]])
+          .filter(([, v]) => v !== undefined).map(([name, v]) => name + '=0x' + (v >>> 0).toString(16)).join(' '))
       }
     }
     else if (step === 'crash') { // crash.c's record in battery RAM: what the last error exception was, and where

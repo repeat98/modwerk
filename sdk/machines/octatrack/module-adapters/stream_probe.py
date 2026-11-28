@@ -541,6 +541,24 @@ dl_stream_phase:
 '''
 
 
+VARIANTS = {'copy-in': '-DMW_STREAM_COPY_IN', 'copy-out': '-DMW_STREAM_COPY_OUT', 'step': '-DMW_STREAM_STEP'}
+STEP_COMPLETE = "        jsr mw_stream_complete  | 5, 6: the channel's block is done (C keeps d2)\n"
+
+
+def step_reads(text, args):
+    """--stream-variant step: a read's 3 (stream_channel.c started its next descriptor) leaves the state for its next
+    completion."""
+    if getattr(args, 'stream_variant', None) != 'step':
+        return text
+    for name, stock in (('mw_stream_read ', 'mw_stream_stock0'), ('mw_stream_read1', 'mw_stream_stock1')):
+        call = '        jsr %s' % name
+        if call in text:
+            at = text.index('\n', text.index(call)) + 1
+            text = text[:at] + '        cmpi.l #3,%d0\n        beq 9f                  | (step) its next descriptor runs\n' + text[at:]
+            text = text.replace(stock + ':\n', '9:      jmp DONE\n' + stock + ':\n', 1)
+    return text
+
+
 def scheduler(text, args, usb=False):
     """dsp_hooks.s. A: the block first, then the loader's packet (USB AUDIO IN's phases 3 and 4). B: stock's state 0
     comes to mw_stream_state0 (sites); the times are kept before the unmask, the block checked after it. With `usb`
@@ -595,6 +613,8 @@ dl_next_usb:
         bra dl_write
 dl_next_loader:
 ''')
+    if getattr(args, 'stream_variant', None) == 'step':  # complete()'s 1: its next descriptor runs, the phase stays
+        text = replace(text, STEP_COMPLETE, STEP_COMPLETE + '        tst.l %d0\n        bne dl_return\n')
     if words:
         text = replace(text, 'dl_write:\n', send_stream(words, 5 if usb else 3, getattr(args, 'stream_channel', False)) + 'dl_write:\n')
     text = replace(text, 'dl_complete:\n', 'dl_complete:\n        jsr mw_stream_account   | TCD0 back, the times kept\n')
@@ -615,7 +635,7 @@ dl_next_loader:
         jmp DONE
 ''')
     if getattr(args, 'stream_channel', False):
-        return text + CHANNEL_STATE0
+        return text + step_reads(CHANNEL_STATE0, args)
     loop = read_loop_bytes(read_words)
     return text + f'''
         .text
@@ -772,10 +792,13 @@ def core1(text, args):
 3:      clr.b %d0                       | the instructions the hook replaced
 ''', '''        clr.w (%a0)
 ''' + CORE1_SEND)
+    if getattr(args, 'stream_variant', None) == 'step':
+        text = replace(text, '5:      clr.l dl_c1_phase\n        jsr mw_stream_complete1\n',
+                       '5:      jsr mw_stream_complete1\n        tst.l %d0\n        beq 6f\n        jmp DONE                        | (step) its next descriptor runs: stay in phase 2\n6:      clr.l dl_c1_phase\n')
     text = replace(text, '''        .data
         .balign 4
 dl_c1_phase: .long 0                    | 1 while our transfer runs
-''', CORE1_STATE1 + '''
+''', step_reads(CORE1_STATE1, args) + '''
         .data
         .balign 4
 dl_c1_phase: .long 0                    | 1 while our packet runs, 2 the stream's block
@@ -913,6 +936,8 @@ def inputs(args):
     found = {p.relative_to(APP).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
              for p in (Path(__file__).resolve(),) + (CHANNEL if channel else (SOURCE,))}
     if channel:
+        if getattr(args, 'stream_variant', None):  # a development bisect: never the identity of the channel as built
+            found['stream-channel:variant'] = hashlib.sha256(args.stream_variant.encode()).hexdigest()
         return found
     found['stream-probe:words'] = hashlib.sha256(str(args.stream_probe).encode()).hexdigest()
     if args.stream_read:  # absent for an A-only build, so its identity is the one before probe B
@@ -922,7 +947,7 @@ def inputs(args):
 
 def cflags(args):
     if getattr(args, 'stream_channel', False):
-        return ['-DMODWERK_STREAM_CHANNEL']
+        return ['-DMODWERK_STREAM_CHANNEL'] + ([VARIANTS[args.stream_variant]] if getattr(args, 'stream_variant', None) else [])
     flags = []
     if args.stream_probe:
         if 'published' not in PLACED:

@@ -777,6 +777,38 @@ int main(void)
         with self.assertRaisesRegex(ValueError, 'USB AUDIO IN'):
             stream_probe.proof(a_words=160, transfers=stream_probe.TRANSFERS + (stream_probe.USB_INPUT,))
 
+    def test_channel_step_variant(self):
+        """--stream-variant step (a development bisect): complete()'s 1 keeps state 7 in the channel's phase without a
+        start of its own (stream_channel.c started the next descriptor), its 0 goes on as before; core 1's phase 2 and both
+        reads stay the same way on 1 and 3. The other variants and the channel as built emit none of it."""
+        import usb_audio_input
+        core = stream_probe.build_core_module()
+        step = SimpleNamespace(stream_channel=True, stream_variant='step', resident_on_demand=True)
+        text = stream_probe.scheduler(usb_audio_input.scheduler(self.hooks(core)), step, usb=True)
+        answers = iter([1, 1, 0])
+        events = []
+        model = State7(text, dict(dl_frame=lambda: 1, modwerk_usb_input_block=lambda: 0, mw_stream_block=lambda: 352,
+                                  mw_stream_complete=lambda: (events.append('complete'), next(answers))[1],
+                                  mw_stream_account=lambda: events.append('account'), mw_stream_check=lambda: events.append('check')))
+        model.write(model.address('dl_tx') + 0x08000000, 2, 0x4d57)  # the loader's packet waits
+        starts = visits = 0
+        while not any(at == 0xfc04801d for at, _, _ in model.writes):
+            before = len(model.writes)
+            model.visit()
+            visits += 1
+            starts += (0xfc04401e, 1, 0) in model.writes[before:]
+            self.assertLess(visits, 10)
+        self.assertEqual(events, ['complete'] * 3 + ['account', 'check'])
+        self.assertEqual((starts, visits), (2, 5), 'the channel and the packet start from state 7; two more visits stay')
+        for variant in (None, 'copy-in', 'copy-out', 'step'):
+            args = SimpleNamespace(stream_channel=True, stream_variant=variant, resident_on_demand=True)
+            core1 = stream_probe.core1((SDK / 'elekloader/dsp_core1.s').read_text(), args)
+            state0 = stream_probe.scheduler(usb_audio_input.scheduler(self.hooks(core)), args, usb=True)
+            self.assertEqual('jmp DONE                        | (step)' in core1, variant == 'step')
+            self.assertEqual(core1.count('9:      jmp DONE') + state0.count('9:      jmp DONE'), 2 if variant == 'step' else 0)
+            self.assertEqual(stream_probe.cflags(args)[1:], [stream_probe.VARIANTS[variant]] if variant else [])
+            self.assertEqual('stream-channel:variant' in stream_probe.inputs(args), bool(variant))
+
     def test_channel_recovery_beside_usb_input(self):
         """dsp.c's recovery in the release base: USB AUDIO IN gives up for its phases (3, 4), the channel for its own (5,
         6) and core 1's (dl_c1_phase 2); state 7 selects core 0 once; B's read gives up too."""

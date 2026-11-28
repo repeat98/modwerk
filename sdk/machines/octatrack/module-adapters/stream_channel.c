@@ -21,6 +21,12 @@
  * zero or into the sink, so the channel is left as stock's own transfers leave it and only the four stock rewrites
  * need putting back, as the copy path did (account(), the read's completion; stock's state 3 for core 1).
  *
+ * Development bisects (build_core.py --stream-variant, a twin only): MW_STREAM_COPY_IN sends the in-blocks the copy
+ * way (the ColdFire gathers the pieces into a buffer, one transfer as the copy path's: stock's attributes, 64-byte minor
+ * loops); MW_STREAM_COPY_OUT reads the out-blocks so (32-byte minor loops into a buffer the ColdFire scatters into the
+ * pieces before take()); MW_STREAM_STEP keeps the descriptors but no scatter-gather: each interrupts, and its
+ * completion starts the next (complete() and the reads answer that they did, and the scheduler stays in its phase).
+ *
  * Frames: the chain's count `frame` k. At chain k state 0 reads what the DSP wrote in frame k - 1; state 7 sends what
  * the DSP reads in frame k + 1, named at chain k - 1's end. So at chain k's end take(k - 1) runs, then fill(k + 2),
  * which names the in-block of frame k + 2 and where out-block k goes: fill(f) has every out-block up to f - 3
@@ -120,6 +126,15 @@ static struct tcd first[2][2];
 static struct tcd stock[2]; /* channel 0's and 1's own fields as stock leaves them, once seen */
 static uint8_t seen;
 static uint32_t edge[2][PARK / 2u] __attribute__((aligned(32))); /* [0] the zero gaps send, [1] the sink: lines of their own */
+#ifdef MW_STREAM_COPY_IN
+static volatile uint16_t copy_tx[2][MW_STREAM_IN_WORDS] __attribute__((aligned(16)));
+#endif
+#ifdef MW_STREAM_COPY_OUT
+static volatile uint16_t copy_rx[2][MW_STREAM_OUT_WORDS] __attribute__((aligned(16)));
+#endif
+#ifdef MW_STREAM_STEP
+static unsigned step[2][2]; /* [send, read][core]: the descriptor running */
+#endif
 /* What fill names: one lane's in-pieces at a time, each lane's out-pieces until the core's read chain is built. */
 static struct modwerk_stream_piece pieces_in[MODWERK_DSP_STREAM_PIECES_IN];
 static struct modwerk_stream_piece pieces_out[MW_STREAM_LANES][MODWERK_DSP_STREAM_PIECES_OUT];
@@ -146,6 +161,7 @@ COLD static void extents(void)
 }
 
 COLD static void see(unsigned ch);
+static __attribute__((noinline)) void load(unsigned ch, const struct tcd *d);
 
 /* The first fit of n words in [0, room) past every open lane's span on core c in that region (in: 0, out: 1). */
 COLD static int fit(unsigned c, unsigned which, unsigned n, unsigned room)
@@ -253,7 +269,9 @@ static volatile struct tcd *slot_of(const struct build *b, unsigned j)
 {
     return (volatile struct tcd *)UNCACHED(&b->mem[j]);
 }
+#ifndef MW_STREAM_STEP
 static uint16_t link_csr(unsigned dir) { return (uint16_t)((stock[dir].csr & BWC) | ESG); }
+#endif
 static uint16_t final_csr(unsigned dir) { return dir ? INTMAJ : (uint16_t)(stock[0].csr & ~(DONE | ACTIVE | START | ESG)); }
 
 /* The next descriptor, written whole: nbytes (| OWN for the base's own) at SDRAM address at, with attr and its
@@ -268,7 +286,12 @@ static COLD void put(struct build *b, mw_addr at, uint32_t nbytes, uint16_t attr
     *(b->dir ? &d.daddr : &d.saddr) = at, *(b->dir ? &d.doff : &d.soff) = off;
     if (!park) d.slast = 0, d.dlast = UNCACHED(&b->mem[j + 1u]);
     d.attr = attr, d.nbytes = nbytes & ~OWN, d.citer = d.biter = 1;
+#ifdef MW_STREAM_STEP
+    d.csr = final_csr(b->dir); /* each its own transfer: it interrupts, the next is started from there */
+    (void)park;
+#else
     d.csr = (uint16_t)(park ? final_csr(b->dir) | START : link_csr(b->dir) | START);
+#endif
     ch->d[j].at = at, ch->d[j].nbytes = nbytes;
     if (!j) d.csr = (uint16_t)(d.csr & ~START), first[b->dir][b->c] = d;
     else store(slot_of(b, j), &d);
@@ -345,6 +368,41 @@ static COLD void finish(struct build *b)
     if (b->dir) *(b->c ? &mw_stream_read_count1 : &mw_stream_read_count) = (uint16_t)(b->words - 1u);
 }
 
+#if defined(MW_STREAM_COPY_IN) || defined(MW_STREAM_COPY_OUT)
+/* The copy way: a lane's n halfwords between its pieces and a linear buffer (zeros past the pieces on the way in). */
+static COLD void copy(volatile uint16_t *buf, uint32_t n, const struct modwerk_stream_piece *p, unsigned np, int in)
+{
+    for (unsigned i = 0; i < np && p[i].n && n; ++i) {
+        uint32_t m = p[i].n > n ? n : p[i].n;
+        volatile uint16_t *at = (volatile uint16_t *)UNCACHED((uintptr_t)p[i].at);
+        if ((p[i].at & 1u) || !RAM((mw_addr)p[i].at, 2u * m)) break;
+        for (uint32_t j = 0; j < m; ++j)
+            if (in) *buf++ = at[j];
+            else at[j] = *buf++;
+        n -= m;
+    }
+    while (in && n--) *buf++ = 0;
+}
+#endif
+#ifdef MW_STREAM_STEP
+/* The next descriptor of a chain into its channel, from SDRAM, and its start: 1, or 0 when the chain is done. */
+static COLD unsigned step_on(unsigned dir, unsigned c)
+{
+    const struct chain *ch = &chains[dir][c];
+    if (++step[dir][c] >= ch->used) return 0;
+    struct tcd d;
+    const volatile struct tcd *from = (const volatile struct tcd *)UNCACHED(&(dir ? mw_stream_read_tcds[c] : mw_stream_sent_tcds[c])[step[dir][c]]);
+    d.saddr = from->saddr, d.attr = from->attr, d.soff = from->soff, d.nbytes = from->nbytes, d.slast = from->slast;
+    d.daddr = from->daddr, d.citer = from->citer, d.doff = from->doff, d.dlast = from->dlast, d.biter = from->biter;
+    d.csr = from->csr;
+    load(dir, &d);
+#ifndef MW_STREAM_TEST
+    *(volatile uint8_t *)0xfc04401eu = (uint8_t)dir; /* SSRT */
+#endif
+    return 1;
+}
+#endif
+
 /* The channel holds stock's own fields: keep the ones stock never rewrites (once). */
 COLD static void see(unsigned ch)
 {
@@ -381,14 +439,29 @@ COLD unsigned mw_stream_block(void)
     if (!chains[0][0].used || failed) return 0;
     if (flight[0]) { mw_stream_refused = mw_stream_refused + 1u; return 0; }
     saved_saddr = (uint32_t)t->saddr, saved_nbytes = t->nbytes, saved_citer = t->citer, saved_biter = t->biter;
+#ifdef MW_STREAM_COPY_IN /* the copy path's transfer: stock's attributes, 64-byte minor loops linked to themselves */
+    t->saddr = UNCACHED(copy_tx[0]), t->nbytes = 64u, t->citer = t->biter = (uint16_t)(0x8000u | chains[0][0].words / 32u);
+#else
     load(0, &first[0][0]);
+#endif
+#ifdef MW_STREAM_STEP
+    step[0][0] = 0;
+#endif
     flight[0] = 1u;
     mw_stream_sent = mw_stream_sent + 1u;
     return chains[0][0].words;
 }
 
-/* The chain is done, parked in stock's own fields: the loader's packet or dl_complete find channel 0 as stock left it. */
-void mw_stream_complete(void) { if (flight[0]) flight[0] = flight[0] | 4u; }
+/* The chain is done, parked in stock's own fields: the loader's packet or dl_complete find channel 0 as stock left it.
+ * 1: (step) its next descriptor started, the scheduler stays in its phase. */
+unsigned mw_stream_complete(void)
+{
+#ifdef MW_STREAM_STEP
+    if (flight[0] && step_on(0, 0)) return 1;
+#endif
+    if (flight[0]) flight[0] = flight[0] | 4u;
+    return 0;
+}
 
 /* dl_complete, every frame, right before the unmask: TCD0's four as they were before the chain (stock's, or USB AUDIO
  * IN's block's beside it; stock's state 1 rewrites all four before anything reads them). */
@@ -406,13 +479,28 @@ COLD unsigned mw_stream_block1(void)
 {
     if (!chains[0][1].used || failed) return 0;
     if (flight[1]) { mw_stream_refused = mw_stream_refused + 1u; return 0; }
+#ifdef MW_STREAM_COPY_IN
+    volatile struct tcd *t = CHANNEL(0);
+    t->saddr = UNCACHED(copy_tx[1]), t->nbytes = 64u, t->citer = t->biter = (uint16_t)(0x8000u | chains[0][1].words / 32u);
+#else
     load(0, &first[0][1]);
+#endif
+#ifdef MW_STREAM_STEP
+    step[0][1] = 0;
+#endif
     flight[1] = 1u;
     mw_stream_sent = mw_stream_sent + 1u;
     return chains[0][1].words;
 }
 
-void mw_stream_complete1(void) { flight[1] = 0; }
+unsigned mw_stream_complete1(void)
+{
+#ifdef MW_STREAM_STEP
+    if (flight[1] && step_on(0, 1)) return 1;
+#endif
+    flight[1] = 0;
+    return 0;
+}
 
 /* B's read on core c, each visit of its state (core 0: stock's state 0; core 1: state 1): 1 read the out-region now
  * (TCD1's four saved, the chain loaded), 2 the read's completion (TCD1 as stock left it), 0 go on. */
@@ -426,6 +514,9 @@ static COLD unsigned read_on(unsigned c)
     volatile struct tcd *t = CHANNEL(1);
     if (rphase[c]) {
         int lost = rframe[c] != t0; /* the frame began again with the read open: maybe not parked */
+#ifdef MW_STREAM_STEP
+        if (!lost && step_on(1, c)) { CINT = 1u; return 3u; } /* the next descriptor runs: stay in the state */
+#endif
         rphase[c] = 0;
         if (lost) t->csr = (uint16_t)(t->csr & ~ESG), restore(1);
         t->daddr = (mw_addr)rsaved_daddr[c], t->nbytes = rsaved_nbytes[c], t->citer = rsaved_citer[c], t->biter = rsaved_biter[c];
@@ -440,7 +531,15 @@ static COLD unsigned read_on(unsigned c)
     if (!chains[1][c].used || failed) return 0;
     if (rflight[c]) { mw_stream_refused = mw_stream_refused + 1u; return 0; }
     rsaved_daddr[c] = (uint32_t)t->daddr, rsaved_nbytes[c] = t->nbytes, rsaved_citer[c] = t->citer, rsaved_biter[c] = t->biter;
+#ifdef MW_STREAM_COPY_OUT /* the copy path's read: CSR as stock's state 0 writes it, 32-byte minor loops linked to themselves */
+    t->csr = INTMAJ, t->daddr = UNCACHED(copy_rx[c]), t->nbytes = 32u;
+    t->citer = t->biter = (uint16_t)(0x8200u | chains[1][c].words / 16u);
+#else
     load(1, &first[1][c]);
+#endif
+#ifdef MW_STREAM_STEP
+    step[1][c] = 0;
+#endif
     rframe[c] = t0, rphase[c] = 1u, rflight[c] = 1u;
     return 1u;
 }
@@ -458,19 +557,44 @@ static COLD void check(unsigned c, uint32_t k0, uint32_t read)
         unsigned k = by_in[c][j];
         const struct mw_stream_lane *l = &lanes[k];
         const struct modwerk_dsp_effect *e = (const struct modwerk_dsp_effect *)l->row;
+#ifdef MW_STREAM_COPY_OUT /* the out-block read into the buffer goes where the fill before named, before take() */
+        if (read && l->out_n && contributed(e)) copy(copy_rx[c] + l->out_at, l->out_n, pieces_out[k], MODWERK_DSP_STREAM_PIECES_OUT, 0);
+#endif
         pieces_in[0].n = pieces_out[k][0].n = 0;
         if (!contributed(e)) { mw_stream_skipped = mw_stream_skipped + 1u; continue; } /* its words: the zero, the sink */
         if (read && l->out_n && e->take && (int32_t)(k0 - 1u - l->live_from) >= 0) e->take(l->slot, k0 - 1u);
         if (e->fill) e->fill(l->slot, k0 + 2u, pieces_in, pieces_out[k]);
+#ifdef MW_STREAM_COPY_IN
+        if (l->in_n) {
+            if (b.words < l->in_at) for (unsigned i = b.words; i < l->in_at; ++i) copy_tx[c][i] = 0;
+            copy(copy_tx[c] + l->in_at, l->in_n, pieces_in, MODWERK_DSP_STREAM_PIECES_IN, 1), b.words = l->in_at + l->in_n;
+        }
+#else
         if (l->in_n) lane(&b, l->in_at, l->in_n, pieces_in, MODWERK_DSP_STREAM_PIECES_IN);
+#endif
     }
+#ifdef MW_STREAM_COPY_IN /* whole minor loops of 32 halfwords, as the copy path sent */
+    for (uint32_t end = b.words, i = b.words = (end + 31u) & ~31u; i > end; --i) copy_tx[c][i - 1u] = 0;
+    chains[0][c].used = b.words ? 1u : 0u, chains[0][c].words = (uint16_t)b.words;
+#else
     finish(&b);
+#endif
     b.ch = &chains[1][c], b.mem = mw_stream_read_tcds[c], b.dir = 1, b.most = TCDS_OUT, b.words = b.over = b.j = 0;
     for (unsigned j = 0; j < held_n[c]; ++j) {
         unsigned k = by_out[c][j];
+#ifdef MW_STREAM_COPY_OUT /* the whole out-region the lanes cover, in 16-halfword minor loops */
+        if (lanes[k].out_n && contributed(lanes[k].row) && lanes[k].out_at + lanes[k].out_n > b.words) b.words = lanes[k].out_at + lanes[k].out_n;
+#else
         if (lanes[k].out_n) lane(&b, lanes[k].out_at, lanes[k].out_n, pieces_out[k], MODWERK_DSP_STREAM_PIECES_OUT);
+#endif
     }
+#ifdef MW_STREAM_COPY_OUT
+    b.words = (b.words + 15u) & ~15u;
+    chains[1][c].used = b.words ? 1u : 0u, chains[1][c].words = (uint16_t)b.words;
+    *(c ? &mw_stream_read_count1 : &mw_stream_read_count) = (uint16_t)(b.words - 1u);
+#else
     finish(&b);
+#endif
 }
 void mw_stream_check(void)
 {
@@ -532,13 +656,14 @@ int mw_stream_test_restored(unsigned ch)
            t->dlast == 0 && (ch ? t->saddr : t->daddr) == 0x2000001cu;
 }
 /* The chip's rules, as the MCF5445x reference manual states them: sizes 2, 4 or 16 bytes; addresses and NBYTES whole
- * transfers of both; the port side fixed; one minor loop; E_SG names a 32-byte aligned descriptor, which starts itself;
- * only the last interrupts, with stock's CSR. CDNE must have cleared DONE before a CSR with E_SG was written. */
+ * transfers of both; the port side fixed; one minor loop, or (the copy way) minor loops linked to their own channel;
+ * E_SG names a 32-byte aligned descriptor, which starts itself; only the last interrupts, with stock's CSR. CDNE must
+ * have cleared DONE before a CSR with E_SG was written. Runs to the first descriptor that interrupts. */
 int mw_stream_test_edma(unsigned ch, uint16_t *region)
 {
     volatile struct tcd *t = &channel[ch];
     unsigned moved = 0, loaded = 0;
-    if (cdne != ch) return -1;
+    if ((t->csr & ESG) && cdne != ch) return -1;
     cdne = 0xff;
     for (;;) {
         unsigned s = 1u << (t->attr >> 8 & 7u), d = 1u << (t->attr & 7u);
@@ -546,17 +671,19 @@ int mw_stream_test_edma(unsigned ch, uint16_t *region)
         mw_addr mem = ch ? t->daddr : t->saddr, port = ch ? t->saddr : t->daddr;
         int16_t moff = ch ? t->doff : t->soff, poff = ch ? t->soff : t->doff;
         unsigned msize = ch ? d : s;
-        if (port != 0x2000001cu || poff || t->citer != 1u || t->biter != 1u || !t->nbytes || t->nbytes % s || t->nbytes % d ||
-            mem % msize || (moff && moff != (int16_t)msize) || (ch && s != 4u) || (loaded && !(t->csr & START)))
+        unsigned loops = t->citer & 0x8000u ? t->citer & 0x1ffu : t->citer; /* a minor-loop link only to itself */
+        if (port != 0x2000001cu || poff || t->citer != t->biter || !loops || ((t->citer & 0x8000u) && (t->citer >> 9 & 15u) != ch) ||
+            !t->nbytes || t->nbytes % s || t->nbytes % d || mem % msize || (moff && moff != (int16_t)msize) || (ch && s != 4u) ||
+            (loaded && !(t->csr & START)))
             return -1;
         uint16_t *m = (uint16_t *)mem;
-        for (unsigned i = 0; i < t->nbytes / 2u; ++i, ++moved) {
+        for (unsigned i = 0; i < loops * t->nbytes / 2u; ++i, ++moved) {
             unsigned at = moff ? i : i % (msize / 2u);
             if (ch) m[at] = region[moved];
             else region[moved] = m[at];
         }
         if (!(t->csr & ESG)) {
-            if ((t->csr & ~START) != (ch ? INTMAJ : final_in)) return -1;
+            if ((t->csr & ~(START | DONE)) != (ch ? INTMAJ : final_in)) return -1; /* a start clears DONE */
             t->csr = (uint16_t)((t->csr & ~START) | DONE);
             return (int)moved;
         }

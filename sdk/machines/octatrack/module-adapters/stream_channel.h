@@ -37,11 +37,11 @@ uint32_t mw_stream_frame(void);
  * 0's read, the check after the unmask; core 1's (dsp_core1.s): state 3's chain and its completion, state 1's read;
  * dsp.c's recovery: the halfwords core's in-chain owes past the descriptor channel 0 holds, and the give-ups. */
 unsigned mw_stream_block(void);
-void mw_stream_complete(void);
+unsigned mw_stream_complete(void); /* 1: (step) its next descriptor started */
 void mw_stream_account(void);
 unsigned mw_stream_read(void);
 unsigned mw_stream_block1(void);
-void mw_stream_complete1(void);
+unsigned mw_stream_complete1(void);
 unsigned mw_stream_read1(void);
 void mw_stream_check(void);
 uint32_t mw_stream_left(unsigned core);

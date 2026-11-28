@@ -1613,6 +1613,10 @@ def main():
                         help="The stream channel (module-adapters/stream_channel.c): an FX effect's ColdFire half and its DSP "
                              'code exchange blocks every frame (events.json ot_dsp_effects stream_in, stream_out), beside '
                              'USB AUDIO IN; needs --resident-on-demand (the slot records) and --site-events.')
+    parser.add_argument('--stream-variant', choices=('copy-in', 'copy-out', 'step'),
+                        help='Development twins only, a bisect of the zero-copy channel (stream_channel.c): copy-in sends the '
+                             'in-blocks the copy way (one transfer from a buffer the ColdFire fills), copy-out reads the '
+                             'out-blocks so, step starts each descriptor from its own completion (no scatter-gather).')
     parser.add_argument('--dsp-hook', choices=tuple(DSP_HOOK_EDITS), default='guard',
                         help="with --dsp-loader: the state-7 entry, guard (default); usbin, pretend, noflags, long: hardware bisect variants")
     parser.add_argument('--dsp-probe', choices=('A', 'B', 'S', 'W', 'M', 'X'),
@@ -1685,6 +1689,8 @@ def main():
                                 or args.dsp_hook != 'guard' or args.dsp_probe or args.dsp_burn):
         parser.error('--stream-channel needs --dsp-loader, --site-events, --resident-on-demand and the guarded transfer, '
                      'without a DSP probe or burn.')
+    if args.stream_variant and (not args.stream_channel or not args.dev):
+        parser.error('--stream-variant is for a development twin of the stream channel: it needs --stream-channel and --dev.')
     if args.resident_stock_hooks and not args.resident_on_demand:
         parser.error('--resident-stock-hooks needs --resident-on-demand: Analog BD\'s engine is its package\'s (ABI 10), placed on demand.')
     if bool(args.controller_policies) != bool(args.controller_layout) or (args.controller_policies and not args.resident_stock_hooks):
