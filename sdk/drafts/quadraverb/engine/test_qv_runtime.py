@@ -365,6 +365,31 @@ class TestRuntime(unittest.TestCase):
                 self.assertGreaterEqual(x.W, 1, f"index {idx}")
                 self.assertLessEqual(max(Bs) - N * qvcf.LAT + x.W, len(ring[x.line]), f"index {idx}")
 
+    def test_fast_path(self):
+        """Once a stream is steady (every ring full, nothing missed, no knob moving), every take and fill runs the fast
+        path: qv_slow counts none in the last 300 frames, every in-block still equal to qvs.ColdFire's. A small program,
+        a plate and the dearest ring. The fast fill writes each program's in_words: its windows' and knob words."""
+        for pl in self.plans:
+            self.assertEqual(pl.in_words, sum(x.W for x in pl.windows) + (1 + len(pl.kwords) if pl.kwords else 0))
+        picks = {min(range(len(self.plans)), key=lambda i: self.plans[i].in_words),
+                 max(range(len(self.plans)), key=lambda i: self.plans[i].in_words),
+                 max(range(len(self.plans)), key=lambda i: qvs.ColdFire(self.plans[i]).ring_words)}
+        timed = [i for i, pl in enumerate(self.plans) if pl.kwords and any(getattr(x, "knob", None) for x in pl.windows)]
+        knobbed = min(timed, key=lambda i: qvs.ColdFire(self.plans[i]).ring_words)   # knob words and TIME's windows
+        for idx in sorted(picks | {knobbed}):
+            pl, marks = self.plans[idx], []
+            n = qvs.ColdFire(pl).ring_words // N + 2 * L + 20  # the fast fill waits for all of its rings (p->ring)
+            # held off the centre, then LEN and TIME moved once: one slow fill learns them, the fast path writes them on
+            kk = (lambda f: (30, 90, 100, 20) if f < n + 160 else (31, 70, 100, 20)) if idx == knobbed else (lambda f: CENTRE)
+            rt, d = Runtime(self.so), Dsp(self, idx, pl, 3, seed=idx, kk=kk)
+            mark = lambda: marks.append(rt.count("qv_slow"))
+            run(rt, {8 + idx % 8: d}, n + 300, {n: mark, n + 150: mark})
+            self.assertEqual(marks[1], marks[0], f"index {idx}: a slow take or fill once steady")
+            self.assertLessEqual(rt.count("qv_slow") - marks[1], 1 if idx == knobbed else 0, f"index {idx}")
+            self.assertGreater(marks[0], 0)
+            self.assertGreaterEqual(d.checked, n)
+            self.assertQuiet(rt)
+
     def test_knobs_stream(self):
         """Every program with knobs turning (B-E through both ends, a step every 7 frames): the in-blocks (TIME's
         windows, the knob words) equal qvs.ColdFire's for the same knobs, and the DSP model runs on them."""

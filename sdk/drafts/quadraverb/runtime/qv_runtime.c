@@ -67,12 +67,13 @@ struct __attribute__((aligned(4))) slot { /* on longwords: m68k's ABI aligns a u
     uint8_t kprog;
     int32_t dt[2];        /* TIME's shift of B, each group */
     uint16_t kw[8];       /* the knob words: the marker, then K->kw - 1 values */
+    uint8_t kwn;          /* K->kw, with them */
 };
 
 static struct slot slots[16] SEEN;
 /* never assumed zero: a slot reads only what it filed since it started. Rings start at multiples of 16 halfwords. */
 static uint16_t pool[QV_POOL_HALFWORDS] __attribute__((aligned(16)));
-volatile uint32_t qv_resyncs SEEN, qv_no_room SEEN, qv_missing SEEN, qv_gaps SEEN, qv_bad_tags SEEN;
+volatile uint32_t qv_resyncs SEEN, qv_no_room SEEN, qv_missing SEEN, qv_gaps SEEN, qv_bad_tags SEEN, qv_slow SEEN;
 
 /* ---- the live knobs (engine/qvk.py: the same arithmetic) ---- */
 
@@ -88,7 +89,7 @@ static int knob_value(int k, int f, int lo, int hi)
 
 struct qv_now { int len[2], ms[2], s, d, rate, depth, centre; };
 
-static void knobs_now(const struct qv_knob *K, const volatile uint8_t *kb, struct qv_now *n)
+static __attribute__((cold)) void knobs_now(const struct qv_knob *K, const volatile uint8_t *kb, struct qv_now *n)
 {
     for (unsigned g = 0; g < K->len_n; ++g) n->len[g] = knob_value(kb[0], K->lf[g], 0, K->lhi[g]);
     if (K->time_n) {
@@ -225,7 +226,7 @@ uint32_t qv_code(unsigned slot, int32_t program, uint32_t at, uint32_t *out)
 }
 
 /* The first fit of n halfwords past every other slot's rings; a slot not filled for STALE frames gives its rings up. */
-static uint32_t fit(unsigned self, uint32_t n, uint32_t now)
+static __attribute__((cold)) uint32_t fit(unsigned self, uint32_t n, uint32_t now)
 {
     for (uint32_t at = 0;;) {
         unsigned moved = 0;
@@ -260,8 +261,10 @@ typedef uint32_t qv_long __attribute__((may_alias));
 #define SECOND(v) ((v) >> 16)
 #endif
 
-void qv_take(unsigned slot, uint32_t f, const volatile uint16_t *out)
+/* take() for every case the fast path below leaves: a program's first blocks, a change, a resync, a gap, a bad tag. */
+static __attribute__((cold, noinline)) void take_slow(unsigned slot, uint32_t f, const volatile uint16_t *out)
 {
+    qv_slow = qv_slow + 1u;
     if (slot >= 16u) return;
     struct slot *s = &slots[slot];
     /* whole: the block and the pool start on longwords (rings at multiples of 16 halfwords), so copy in longwords */
@@ -320,7 +323,7 @@ static const uint16_t zero[QV_STREAM_IN];
         if (n & 1u) pend = *(const uint16_t *)q, np = 1;                                                        \
     } while (0)
 
-static void emit(struct wr *w, const struct piece *p, unsigned count)
+static __attribute__((cold)) void emit(struct wr *w, const struct piece *p, unsigned count)
 {
     qv_long *o = w->o;
     uint16_t *lead = w->lead;
@@ -337,7 +340,7 @@ static void emit(struct wr *w, const struct piece *p, unsigned count)
  * starts at least 16 * LAT back (qvs.Plan; the test checks every program's) and ends inside its ring, so it is wholly
  * received: no age to check. Each is at least 1 halfword (16 and more: qvs.static_windows). c: ~(the frame's newest
  * sample). Its halfwords added to *d. */
-static __attribute__((noinline)) void steady(struct wr *w, const struct qv_window *x, const struct qv_window *end,
+static __attribute__((cold, noinline)) void steady(struct wr *w, const struct qv_window *x, const struct qv_window *end,
                                              const uint16_t *rings, uint32_t c, const int32_t *dt, uint32_t *d)
 {
     qv_long *o = w->o;
@@ -369,7 +372,7 @@ static __attribute__((noinline)) void steady(struct wr *w, const struct qv_windo
 
 /* The knob words and TIME's shift (42 a ms from the factory's) for knobs B-E (key: B in its low byte), kept until a
  * knob or the program changes. */
-static void knob_words(struct slot *s, const struct qv_knob *K, uint32_t key)
+static __attribute__((cold)) void knob_words(struct slot *s, const struct qv_knob *K, uint32_t key)
 {
     const uint8_t b[4] = {(uint8_t)key, (uint8_t)(key >> 8), (uint8_t)(key >> 16), (uint8_t)(key >> 24)};
     struct qv_now kn = {{0, 0}, {0, 0}, 0, 0, 0, 0, 0};
@@ -381,14 +384,17 @@ static void knob_words(struct slot *s, const struct qv_knob *K, uint32_t key)
         s->kw[j + 1u] = (uint16_t)(kd <= 2u ? knob_coef(K, kn.len[kd - 1u]) << 4
                                    : kd == 3u ? (unsigned)kn.rate : kd == 4u ? (unsigned)kn.depth : (unsigned)kn.centre);
     }
-    s->kprog = s->prog, s->kkey = key;
+    s->kprog = s->prog, s->kkey = key, s->kwn = K->kw;
 }
 
 #define PUT(src, len) \
     do { pc[npc].s = (src), pc[npc].n = (len); if (++npc == PIECES) emit(&w, pc, npc), npc = 0; } while (0)
 
-void qv_fill(unsigned slot, uint32_t f, volatile uint16_t *in)
+/* fill() for every case the fast path below leaves: the stream's start, a gap, a knob or program change, a block
+ * that moved or starts mid-longword, words to zero. */
+static __attribute__((cold, noinline)) void fill_slow(unsigned slot, uint32_t f, volatile uint16_t *in)
 {
+    qv_slow = qv_slow + 1u;
     struct wr w = {(qv_long *)((uintptr_t)in & ~(uintptr_t)3), 0, 0, 0};
     struct piece pc[PIECES];
     unsigned npc = 0;
@@ -458,6 +464,89 @@ void qv_fill(unsigned slot, uint32_t f, volatile uint16_t *in)
     if (used > d) PUT(zero, used - d);
     emit(&w, pc, npc);
     if (w.np) *(uint16_t *)w.o = (uint16_t)w.pend;
+}
+
+
+/* The frame's own work, kept small and together (the hot lines): every frame's take and fill, the ColdFire's
+ * instruction cache cold for them each time (16 KB beside stock's frame), so each instruction they never run costs
+ * its line. Each takes the fast path only where the slow one would do exactly the same, and leaves the rest to it. */
+
+/* take(): the block the stream expects (its program's tag, the next K, the next frame), on longwords. */
+void qv_take(unsigned slot, uint32_t f, const volatile uint16_t *out)
+{
+    struct slot *s = &slots[slot & 15u];
+    if (slot < 16u && s->known && !s->unsynced && !(((uintptr_t)out | (uintptr_t)pool) & 2u)) {
+        const struct qv_prog *p = &qv_progs[s->prog - 1];
+        uint32_t k = f - s->base;
+        if (*(const volatile qv_long *)out == PAIR(0x5100u | (s->prog - 1u), k & 0x7fffu) && k == s->kn + 1u &&
+            !p->moving) {
+            const volatile qv_long *q = (const volatile qv_long *)(out + 2);
+            const struct qv_line *L = &qv_lines[p->line0], *end = L + p->lines;
+            uint16_t *rings = pool + s->at;
+            uint32_t at = ~(16u * k + 15u);
+            for (; L < end; ++L, q += 8) {
+                qv_long *w = (qv_long *)(rings + L->at + (at & L->mask));
+                w[0] = q[0], w[1] = q[1], w[2] = q[2], w[3] = q[3], w[4] = q[4], w[5] = q[5], w[6] = q[6], w[7] = q[7];
+            }
+            s->pubk[k & 7u] = k, s->kn = k;
+            if (s->have < 0x40000000u) s->have += 16u;
+            return;
+        }
+    }
+    take_slow(slot, f, out);
+}
+
+/* fill(): steady (every out-block filed, the rings full, no knob moved) into the block this slot left two frames ago,
+ * on longwords: its program's words, as steady() and the knob words; no word past them to zero. */
+void qv_fill(unsigned slot, uint32_t f, volatile uint16_t *in)
+{
+    if (slot < 16u && !((uintptr_t)in & 2u)) {
+        struct slot *s = &slots[slot];
+        unsigned b = s->blk[0].in == in ? 0u : 1u;
+        if (s->blk[b].in == in && f - s->blk[b].f - 1u < 2u && s->known && !s->unsynced && s->kprog == s->prog) {
+            const struct qv_prog *p = &qv_progs[s->prog - 1];
+            uint32_t bank = *(volatile uint32_t *)AT(0x800000e0u) & 1u;
+            const volatile uint8_t *kb = AT(0x80000110u + bank * 512u + (slot - 8u) * 64u + 25u); /* FX2 knobs B-E */
+            uint32_t key = (uint32_t)kb[0] | (uint32_t)kb[1] << 8 | (uint32_t)kb[2] << 16 | (uint32_t)kb[3] << 24;
+            uint32_t k = f - s->base;
+            if (key == s->kkey && !p->moving && 16u * (s->kn - k) == 0u - 16u * LAT && s->have >= p->ring &&
+                s->blk[b].used <= p->in_words) {
+                qv_long *o = (qv_long *)(uintptr_t)in;
+                uint16_t *lead = 0;
+                uint32_t pend = 0, np = 0, c = ~(16u * k + 15u);
+                const uint16_t *rings = pool + s->at, *src;
+                uint32_t n;
+                for (const struct qv_window *x = &qv_windows[p->win0], *end = x + p->windows; x < end; ++x) {
+                    const struct qv_line *L = &qv_lines[x->line];
+                    const uint16_t *r = rings + L->at;
+                    uint32_t m = x->w, mask = L->mask;
+                    int32_t B = x->b;
+                    if (x->kg >= 0) {
+                        B += s->dt[x->kg];
+                        if (B < (int32_t)(16u * LAT)) B = (int32_t)(16u * LAT);
+                    }
+                    uint32_t at = ((uint32_t)B + c) & mask;
+                    src = r + at, n = mask + 1u - at;
+                    if (n >= m) n = m, m = 0;
+                    else m -= n;
+                    COPY(src, n);
+                    if (m) {
+                        src = r, n = m;
+                        COPY(src, n);
+                    }
+                }
+                if ((n = s->kwn)) {
+                    src = s->kw;
+                    COPY(src, n);
+                }
+                if (np) *(uint16_t *)o = (uint16_t)pend;
+                (void)lead;
+                s->blk[b].f = f, s->blk[b].used = p->in_words, s->seen = f;
+                return;
+            }
+        }
+    }
+    fill_slow(slot, f, in);
 }
 
 const struct modwerk_dsp_effect qv_effect = {

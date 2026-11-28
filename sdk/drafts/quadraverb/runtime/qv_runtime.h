@@ -63,4 +63,5 @@ uint32_t qv_page(void);               /* runtime/qv_entry.s: our installed FX2 p
 /* Diagnostics, never an ABI: resyncs, takes with no room in the pool, samples asked before they arrived, out-blocks
  * missed, blocks with a tag that is not ours. */
 extern volatile uint32_t qv_resyncs, qv_no_room, qv_missing, qv_gaps, qv_bad_tags;
+extern volatile uint32_t qv_slow; /* takes and fills that left the fast path (runtime/qv_runtime.c) */
 #endif
