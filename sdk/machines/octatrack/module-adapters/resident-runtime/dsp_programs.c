@@ -267,8 +267,14 @@ static void stream_tick(unsigned s, const struct modwerk_dsp_effect *want, unsig
         t->in_offset = (uint16_t)in, t->out_offset = (uint16_t)out, t->sstep = out ? S_NAME_OUT : S_NAME_IN;
 }
 
+#if defined(MW_STREAM_PORTCHECK) && !defined(MW_STREAM_TEST)
+void mw_stream_port_watch(void); /* stream_channel.c, a development twin: the channels once the frames stop */
+#endif
 void mw_programs_tick(void)
 {
+#if defined(MW_STREAM_PORTCHECK) && !defined(MW_STREAM_TEST)
+    mw_stream_port_watch();
+#endif
     uint32_t irq = modwerk_machine_lock();
     const struct modwerk_dsp_effect *row[ROWS];
     uint8_t id[ROWS];

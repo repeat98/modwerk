@@ -705,7 +705,7 @@ struct portcheck {
     uint32_t next;                  /* the trace: every hook's entry and every start of the channel's, the last 64 */
     struct { uint32_t t, what, csr, port; } ring[64]; /* DTCN3; kind << 24 | stock's state << 16 | arg; CSR0 << 16 | CSR1;
                                                          ISR << 24 (0xff: a transfer ran) | select << 16 | eDMA INT */
-    /* At the stall (dsp.c's stall record, before its recovery): which descriptor each channel holds and how far it got,
+    /* At the stall (three UI ticks without a hook, mw_stream_port_watch): which descriptor each channel holds and how far it got,
      * and the descriptors the chains would load next, as the eDMA reads them (SDRAM, the uncached alias). */
     uint32_t stalls, int_err, es, isr;    /* stalls seen; eDMA INT << 16 | ERR; ES; ISR << 8 | the DSP select */
     uint32_t tcd_at_stall[2][8];          /* TCD0, TCD1 */
@@ -755,7 +755,7 @@ void mw_stream_port(unsigned hook)
     }
     failed = 1u; /* no chain starts now; one open ends as it would (complete, account, the read's completion) */
 }
-void mw_stream_port_stall(void)
+static void stall(void)
 {
     volatile struct portcheck *r = &mw_stream_portcheck;
     r->stalls = r->stalls + 1u;
@@ -771,6 +771,14 @@ void mw_stream_port_stall(void)
             for (unsigned j = 0; j < 2u; ++j)
                 r->sent_mem[k][j][i] = ((volatile uint32_t *)UNCACHED(&mw_stream_sent_tcds[k][j + 1u]))[i];
         }
+}
+/* dsp_programs.c, every UI tick: no hook for three ticks is no frames; keep the channels once a stop. */
+void mw_stream_port_watch(void)
+{
+    static uint32_t seen, quiet;
+    uint32_t n = mw_stream_portcheck.next;
+    if (n != seen) seen = n, quiet = 0;
+    else if (++quiet == 3u) stall();
 }
 #endif
 
