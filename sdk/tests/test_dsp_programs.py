@@ -483,7 +483,7 @@ int main(int argc, char **argv)
 MODES = 14
 
 
-VARIANTS = ('', 'MW_STREAM_COPY_IN', 'MW_STREAM_COPY_OUT', 'MW_STREAM_STEP')  # build_core.py --stream-variant
+VARIANTS = ('', 'MW_STREAM_COPY_IN', 'MW_STREAM_COPY_OUT', 'MW_STREAM_STEP', 'MW_STREAM_PORTCHECK')  # build_core.py --stream-variant
 
 
 def build(work, variant=''):

@@ -280,7 +280,12 @@ static volatile struct tcd *slot_of(const struct build *b, unsigned j)
     return (volatile struct tcd *)UNCACHED(&b->mem[j]);
 }
 #ifndef MW_STREAM_STEP
+#ifdef MW_STREAM_PORTCHECK /* also its own major link (MAJORELINK, MAJORLINKCH = the channel): what follows the
+                              * scatter-gather load starts whether or not the chip honours a loaded TCD's START (twin13b) */
+static uint16_t link_csr(unsigned dir) { return (uint16_t)((stock[dir].csr & BWC) | ESG | 0x0020u | dir << 8); }
+#else
 static uint16_t link_csr(unsigned dir) { return (uint16_t)((stock[dir].csr & BWC) | ESG); }
+#endif
 #endif
 static uint16_t final_csr(unsigned dir) { return dir ? INTMAJ : (uint16_t)(stock[0].csr & ~(DONE | ACTIVE | START | ESG)); }
 
@@ -700,6 +705,13 @@ struct portcheck {
     uint32_t next;                  /* the trace: every hook's entry and every start of the channel's, the last 64 */
     struct { uint32_t t, what, csr, port; } ring[64]; /* DTCN3; kind << 24 | stock's state << 16 | arg; CSR0 << 16 | CSR1;
                                                          ISR << 24 (0xff: a transfer ran) | select << 16 | eDMA INT */
+    /* At the stall (dsp.c's stall record, before its recovery): which descriptor each channel holds and how far it got,
+     * and the descriptors the chains would load next, as the eDMA reads them (SDRAM, the uncached alias). */
+    uint32_t stalls, int_err, es, isr;    /* stalls seen; eDMA INT << 16 | ERR; ES; ISR << 8 | the DSP select */
+    uint32_t tcd_at_stall[2][8];          /* TCD0, TCD1 */
+    uint32_t first_read[2][8];            /* each core's read descriptor 0 (the CPU's, kicked into TCD1) */
+    uint32_t read_mem[2][3][8];           /* each core's read descriptors 1-3 in SDRAM */
+    uint32_t sent_mem[2][2][8];           /* each core's send descriptors 1-2 in SDRAM */
 };
 volatile struct portcheck mw_stream_portcheck SEEN = {.magic = 0x50434b31u};
 extern volatile uint32_t dl_phase, dl_c1_phase;
@@ -742,6 +754,23 @@ void mw_stream_port(unsigned hook)
         for (unsigned j = 0; j < 32u && j < ch->used; ++j) r->d[k][j].at = ch->d[j].at, r->d[k][j].nbytes = ch->d[j].nbytes;
     }
     failed = 1u; /* no chain starts now; one open ends as it would (complete, account, the read's completion) */
+}
+void mw_stream_port_stall(void)
+{
+    volatile struct portcheck *r = &mw_stream_portcheck;
+    r->stalls = r->stalls + 1u;
+    r->int_err = (uint32_t)*(volatile uint16_t *)0xfc044026u << 16 | *(volatile uint16_t *)0xfc04402eu;
+    r->es = *(volatile uint32_t *)0xfc044004u;
+    r->isr = (*(volatile uint16_t *)0x20000008u & 0xffu) << 8 | *(volatile uint8_t *)0xfc0a400cu;
+    for (unsigned k = 0; k < 2u; ++k)
+        for (unsigned i = 0; i < 8u; ++i) {
+            r->tcd_at_stall[k][i] = ((volatile uint32_t *)CHANNEL(k))[i];
+            r->first_read[k][i] = ((const uint32_t *)&first[1][k])[i];
+            for (unsigned j = 0; j < 3u; ++j)
+                r->read_mem[k][j][i] = ((volatile uint32_t *)UNCACHED(&mw_stream_read_tcds[k][j + 1u]))[i];
+            for (unsigned j = 0; j < 2u; ++j)
+                r->sent_mem[k][j][i] = ((volatile uint32_t *)UNCACHED(&mw_stream_sent_tcds[k][j + 1u]))[i];
+        }
 }
 #endif
 

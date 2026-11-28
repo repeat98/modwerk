@@ -802,9 +802,15 @@ typedef char stall_fits_battery_ram[0x100ff900u + sizeof(struct stall) <= 0x100f
 typedef char stall_holds_report[sizeof ((struct stall *)0)->report / 4u >= DSP_REPORT_WORDS ? 1 : -1]; /* 66 + status.c's 12, more past 32 ids */
 unsigned modwerk_dsp_report(uint32_t *out);
 extern volatile uint32_t modwerk_dsp_watch_ticks;
+#ifdef MW_STREAM_PORTCHECK
+void mw_stream_port_stall(void); /* stream_channel.c, a development twin: the channels as the stall found them */
+#endif
 void modwerk_dsp_stall_record(unsigned reason)
 {
     volatile struct stall *s = STALL;
+#ifdef MW_STREAM_PORTCHECK
+    mw_stream_port_stall();
+#endif
     uint32_t count = s->magic == 0x4d575354u ? s->count + 1 : 1; /* "MWST" */
     s->magic = 0;
     s->reason = reason, s->ticks = modwerk_dsp_watch_ticks;
