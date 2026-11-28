@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { rememberInventory, type Inventory } from '../config/inventory'
 import type { LinkState, OctatrackLink } from '../engine/elekloader/octatrack-link'
 import type { MissingModule } from '../engine/elekloader/upload-usb'
@@ -28,20 +28,26 @@ export function useInventory(link?: OctatrackLink | null, read?: () => Promise<I
   const key = useSyncExternalStore(link?.subscribe ?? noSubscription, unitKey, unitKey)
   const [inventory, setInventory] = useState<{ key: string; value: Inventory }>()
   const [attempt, setAttempt] = useState(0)
+  // The running set the shown modules were read under: the watcher below reads again whenever the unit's differs.
+  const under = useRef<string>(undefined)
+  // Unplugged: what was read is no longer the unit's, so a reconnect shows nothing until its own read lands.
+  useEffect(() => { if (!key) setInventory(undefined) }, [key])
   useEffect(() => {
     if (!key || !read) return
     let live = true, again: ReturnType<typeof setTimeout> | undefined
+    // The running set is asked first, so a set that changes (or becomes readable) before the first poll reads again.
     // A read that couldn't ask just now (another tab, a moment of USB trouble) tries again; any other failure is final.
-    read().then(value => { rememberInventory(key.split('|')[0], value); if (live) setInventory({ key, value }) },
-      error => { if ((error as { retry?: boolean })?.retry) again = setTimeout(() => { if (live) setAttempt(n => n + 1) }, 2000); else console.error(error) })
+    void (link?.liveSet() ?? Promise.resolve(undefined)).then(async set => ({ set, value: await read() })).then(({ set, value }) => {
+      rememberInventory(key.split('|')[0], value); if (live) { under.current = set; setInventory({ key, value }) }
+    }, error => { if ((error as { retry?: boolean })?.retry) again = setTimeout(() => { if (live) setAttempt(n => n + 1) }, 2000); else console.error(error) })
     return () => { live = false; clearTimeout(again) }
-  }, [key, read, attempt])
+  }, [key, link, read, attempt])
   // A module switched on or off on the unit itself (PROJECT > MODWERK > MODULES) changes what runs without a sync:
   // the identity of the running set is asked every 5 s while the unit is idle, and a change reads the modules again.
   useEffect(() => {
     if (!key || !link || !read) return
-    let live = true, seen: string | undefined
-    const timer = setInterval(() => { void link.liveSet().then(now => { if (!live || !now) return; if (seen && now !== seen) setAttempt(n => n + 1); seen = now }) }, 5000)
+    let live = true
+    const timer = setInterval(() => { void link.liveSet().then(now => { if (live && now && now !== under.current) { under.current = now; setAttempt(n => n + 1) } }) }, 5000)
     return () => { live = false; clearInterval(timer) }
   }, [key, link, read])
   return key && inventory?.key === key ? inventory.value : undefined
