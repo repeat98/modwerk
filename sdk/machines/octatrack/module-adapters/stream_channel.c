@@ -262,6 +262,10 @@ static int contributed(const void *row)
 
 struct build { struct chain *ch; volatile struct tcd *mem; unsigned dir, c, most; uint32_t words, over; unsigned j; };
 
+/* A descriptor as longwords: may_alias, or -O2 drops the member stores (d.csr) that only these reads see, and the
+ * descriptor keeps its template's CSR, DONE and no START: loaded, it never runs (twin13c, 28 November 2026). */
+typedef uint32_t __attribute__((may_alias)) tcd_word;
+
 /* A descriptor written whole, CSR last: 8 longwords on the chip. */
 static void store(volatile struct tcd *t, const struct tcd *d)
 {
@@ -269,8 +273,8 @@ static void store(volatile struct tcd *t, const struct tcd *d)
     t->saddr = d->saddr, t->attr = d->attr, t->soff = d->soff, t->nbytes = d->nbytes, t->slast = d->slast;
     t->daddr = d->daddr, t->citer = d->citer, t->doff = d->doff, t->dlast = d->dlast, t->biter = d->biter, t->csr = d->csr;
 #else
-    volatile uint32_t *to = (volatile uint32_t *)t;
-    const uint32_t *from = (const uint32_t *)d;
+    volatile tcd_word *to = (volatile tcd_word *)t;
+    const tcd_word *from = (const tcd_word *)d;
     for (unsigned i = 0; i < 8u; ++i) to[i] = from[i];
 #endif
 }
@@ -280,12 +284,7 @@ static volatile struct tcd *slot_of(const struct build *b, unsigned j)
     return (volatile struct tcd *)UNCACHED(&b->mem[j]);
 }
 #ifndef MW_STREAM_STEP
-#ifdef MW_STREAM_PORTCHECK /* also its own major link (MAJORELINK, MAJORLINKCH = the channel): what follows the
-                              * scatter-gather load starts whether or not the chip honours a loaded TCD's START (twin13b) */
-static uint16_t link_csr(unsigned dir) { return (uint16_t)((stock[dir].csr & BWC) | ESG | 0x0020u | dir << 8); }
-#else
 static uint16_t link_csr(unsigned dir) { return (uint16_t)((stock[dir].csr & BWC) | ESG); }
-#endif
 #endif
 static uint16_t final_csr(unsigned dir) { return dir ? INTMAJ : (uint16_t)(stock[0].csr & ~(DONE | ACTIVE | START | ESG)); }
 
@@ -427,7 +426,7 @@ COLD static void see(unsigned ch)
     stock[ch].saddr = t->saddr, stock[ch].attr = t->attr, stock[ch].soff = t->soff, stock[ch].slast = t->slast;
     stock[ch].daddr = t->daddr, stock[ch].doff = t->doff, stock[ch].dlast = t->dlast, stock[ch].csr = t->csr;
 #else
-    for (unsigned i = 0; i < 8u; ++i) ((uint32_t *)&stock[ch])[i] = ((volatile uint32_t *)t)[i];
+    for (unsigned i = 0; i < 8u; ++i) ((tcd_word *)&stock[ch])[i] = ((volatile tcd_word *)t)[i];
 #endif
 }
 /* A chain given up part way: the channel's own fields as stock left them (the four stock rewrites are account's and
@@ -765,7 +764,7 @@ static void stall(void)
     for (unsigned k = 0; k < 2u; ++k)
         for (unsigned i = 0; i < 8u; ++i) {
             r->tcd_at_stall[k][i] = ((volatile uint32_t *)CHANNEL(k))[i];
-            r->first_read[k][i] = ((const uint32_t *)&first[1][k])[i];
+            r->first_read[k][i] = ((const tcd_word *)&first[1][k])[i];
             for (unsigned j = 0; j < 3u; ++j)
                 r->read_mem[k][j][i] = ((volatile uint32_t *)UNCACHED(&mw_stream_read_tcds[k][j + 1u]))[i];
             for (unsigned j = 0; j < 2u; ++j)
