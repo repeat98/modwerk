@@ -523,9 +523,14 @@ unit. ROM-derived parts are made into `gen/` (ignored by Git) from the owner's R
   latency, 3 frames, with the area's 32 dry words reserved.
 - **The ColdFire half** (`runtime/qv_runtime.c`, `runtime.json`, tables from `engine/qvcf.py gen`): the
   `ot_dsp_effects` record. `program()` reads PROG from the track's frame record; `code()` relocates the area; `take()`
-  learns the program and its frame base from the tag and K and keeps each streamed line's ring; `fill()` composes the
-  in-block as `qvs.ColdFire` does. Rings come from a 160 KiB pool in bss (the dearest program's, 70): two chambers fit side
-  by side, 70 only alone; a slot with no room stays silent and is counted.
+  learns the program and its frame base from the tag and K and keeps each streamed line's ring; `fill()` names the
+  in-block `qvs.ColdFire` composes. Zero-copy (record ABI 2, 28 November 2026): a ring keeps sample t at `(~t) & mask`,
+  so every run and head block rises; fill names each window's run as a piece of its ring (a run the ring's end cuts goes
+  through a small row of the same alignment, so the piece list keeps its shape) and where the next out-block lands, its
+  heads straight in the rings once the slot files every frame. The eDMA moves the words; take only keeps the books, and
+  copies only the first block, a resync, a program change or a lost frame (`qv_copies`). Only the program's own words go
+  out. Rings come from a 160 KiB pool in bss (the dearest program's, 70): two chambers fit side by side, 70 only alone; a
+  slot with no room stays silent and is counted.
 - **The base:** take() runs from the frame after the out-block is named, before the in-block is (side branch
   `base/octatrack-program-areas` 5ecfbd2f4), so an area that waits for both words has every frame taken.
 

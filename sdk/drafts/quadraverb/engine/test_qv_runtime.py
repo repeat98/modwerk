@@ -245,7 +245,7 @@ class TestRuntime(unittest.TestCase):
                          tuple(addr(f) for f in (rt.lib.qv_program, rt.lib.qv_code, rt.lib.qv_fill, rt.lib.qv_take)))
 
     def test_every_program(self):
-        total = 0
+        total = wraps = 0
         for idx, pl in enumerate(self.plans):
             rt, slot, wait = Runtime(self.so), 8 + idx % 8, 3 + idx % 5
             d = Dsp(self, idx, pl, wait, seed=idx)
@@ -254,7 +254,9 @@ class TestRuntime(unittest.TestCase):
             self.assertQuiet(rt)
             self.assertEqual(rt.count("qv_copies"), 1, f"index {idx}: only the first out-block is copied, the rest land in the rings")
             total += d.checked
-        print(f"\n{len(self.plans)} programs, {total} frames bit-exact against qvs.ColdFire", file=sys.stderr)
+            wraps += rt.count("qv_wraps")
+        self.assertGreater(wraps, 0, "the steady state's wrap rows ran")
+        print(f"\n{len(self.plans)} programs, {total} frames bit-exact against qvs.ColdFire, {wraps} runs through a wrap row", file=sys.stderr)
 
     def test_knobs_stream(self):
         """Every program with knobs turning (B-E through both ends, a step every 7 frames): the in-blocks (TIME's

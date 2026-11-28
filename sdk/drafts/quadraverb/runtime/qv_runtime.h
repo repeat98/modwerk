@@ -64,6 +64,7 @@ const char *qv_label(unsigned slot, unsigned value, const volatile uint8_t *part
 uint32_t qv_page(void);               /* runtime/qv_entry.s: our installed FX2 page, or 0 */
 
 /* Diagnostics, never an ABI: resyncs, takes with no room in the pool, samples asked before they arrived, out-blocks
- * missed, blocks with a tag that is not ours, out-blocks filed by copying (not straight into the rings). */
-extern volatile uint32_t qv_resyncs, qv_no_room, qv_missing, qv_gaps, qv_bad_tags, qv_copies;
+ * missed, blocks with a tag that is not ours, out-blocks filed by copying (not straight into the rings), runs sent through
+ * a wrap row. */
+extern volatile uint32_t qv_resyncs, qv_no_room, qv_missing, qv_gaps, qv_bad_tags, qv_copies, qv_wraps;
 #endif

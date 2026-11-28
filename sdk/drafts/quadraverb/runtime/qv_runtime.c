@@ -74,8 +74,9 @@ struct slot {
     uint32_t armk[4];     /* by frame & 3: the K out-block frame lands for in the rings, NONE: all of it in blk */
     uint8_t armp[4];      /* ... and the program whose rings */
     uint16_t kwv[8];      /* what the kw row holds */
-    uint8_t kb[4], kprog; /* knobs B-E and the program knv was worked out for */
+    uint8_t kb[4], kprog; /* knobs B-E and the program knv and full were worked out for */
     struct qv_now knv;
+    uint32_t full;        /* the program's longest ring: with as many samples filed every run is filed whole */
 };
 
 static struct slot slots[16] SEEN;
@@ -83,8 +84,10 @@ static struct slot slots[16] SEEN;
 static uint16_t pool[QV_POOL_HALFWORDS] __attribute__((aligned(16))); /* never assumed zero: a slot reads only what it filed since it started */
 static uint16_t qv_blk[8][QV_ROW] __attribute__((aligned(16)));          /* FX2 slots' out-blocks: tag, K, (heads), the rest */
 static uint16_t qv_kw[8][8] __attribute__((aligned(16)));                /* their knob words */
+#define QV_WINDOWS_MOST (QV_STREAM_IN / 16u)                                /* a window takes 16 words or more */
+static uint16_t qv_wrap[8][QV_WINDOWS_MOST][32] __attribute__((aligned(16))); /* a window's run the ring's end cuts */
 static const uint16_t qv_zero[(QV_STREAM_IN + 7u) & ~7u] __attribute__((aligned(16))); /* the zeros sent */
-volatile uint32_t qv_resyncs SEEN, qv_no_room SEEN, qv_missing SEEN, qv_gaps SEEN, qv_bad_tags SEEN, qv_copies SEEN;
+volatile uint32_t qv_resyncs SEEN, qv_no_room SEEN, qv_missing SEEN, qv_gaps SEEN, qv_bad_tags SEEN, qv_copies SEEN, qv_wraps SEEN;
 
 /* ---- the live knobs (engine/qvk.py: the same arithmetic) ---- */
 
@@ -324,12 +327,15 @@ static struct modwerk_stream_piece *__attribute__((noinline)) partly(struct modw
     return zeros(q, in, w - b);
 }
 
-/* Every window's run filed whole and none moving (the stream's steady state): each a piece of its ring, two where the
- * ring wraps. shift: TIME's move of each group's windows (42 a ms off the factory time). */
+/* Every window's run filed whole and none moving (the stream's steady state): each a piece of its ring. A run the ring's
+ * end cuts goes through the window's wrap row, at the address bits the run would have had, so the pieces keep their
+ * shape frame to frame and the base's descriptors only change address. shift: TIME's move of each group's windows (42
+ * a ms off the factory time). */
 static struct modwerk_stream_piece *steady(struct modwerk_stream_piece *q, const struct qv_window *w, const struct qv_window *end,
-                                           const volatile uint16_t *ring, uint32_t nb, const int32_t *shift)
+                                           const volatile uint16_t *ring, uint32_t nb, const int32_t *shift,
+                                           uint16_t (*wrap)[32])
 {
-    for (; w < end; ++w) {
+    for (; w < end; ++w, ++wrap) {
         const struct qv_line *L = &qv_lines[w->line];
         int32_t B = w->b;
         if (w->kg >= 0) {
@@ -338,9 +344,13 @@ static struct modwerk_stream_piece *steady(struct modwerk_stream_piece *q, const
         }
         uint32_t mask = L->mask, at = ((uint32_t)B + nb) & mask, room = mask + 1u - at, len = w->w;
         const volatile uint16_t *r = ring + L->at;
-        q->at = (uintptr_t)(r + at);
-        if (len <= room) q->n = len, ++q;
-        else q->n = room, q[1].at = (uintptr_t)r, q[1].n = len - room, q += 2;
+        q->at = (uintptr_t)(r + at), q->n = len;
+        if (len > room) {
+            volatile uint16_t *row = UNC(*wrap) + ((q->at & 15u) >> 1);
+            for (uint32_t i = 0; i < len; ++i) row[i] = i < room ? r[at + i] : r[i - room];
+            q->at = (uintptr_t)row, qv_wraps = qv_wraps + 1u;
+        }
+        ++q;
     }
     return q;
 }
@@ -376,7 +386,9 @@ void qv_fill(unsigned slot, uint32_t f, struct modwerk_stream_piece *in, struct 
             if (b0 != s->kb[0] || b1 != s->kb[1] || b2 != s->kb[2] || b3 != s->kb[3] || s->kprog != s->prog) {
                 uint8_t now[4] = {b0, b1, b2, b3};
                 knobs_now(K, now, &s->knv);
-                s->kb[0] = b0, s->kb[1] = b1, s->kb[2] = b2, s->kb[3] = b3, s->kprog = s->prog;
+                s->kb[0] = b0, s->kb[1] = b1, s->kb[2] = b2, s->kb[3] = b3, s->kprog = s->prog, s->full = 0;
+                for (unsigned l = 0; l < p->lines; ++l)
+                    if (qv_lines[p->line0 + l].mask >= s->full) s->full = qv_lines[p->line0 + l].mask + 1u;
             }
             const struct qv_now *kn = &s->knv;
             uint32_t k = f - s->base, u = (k - LAT) & 7u, have = s->have, nb = ~(16u * k + 15u);
@@ -385,11 +397,12 @@ void qv_fill(unsigned slot, uint32_t f, struct modwerk_stream_piece *in, struct 
             const struct qv_window *w = &qv_windows[p->win0], *end = w + p->windows;
             struct modwerk_stream_piece *q = in;
             /* Every age is B - 48 + i past the newest filed, and B >= 48 (TIME clamps it, the static windows start
-             * further back), so once the rings hold as much as all of them every run is filed whole. */
-            if (lag == -(int32_t)(16u * LAT) && have >= p->ring && !p->moving) {
+             * further back), and each is shorter than its line's ring (the plan's), so once as many samples as the
+             * longest ring holds are filed every run is filed whole. */
+            if (lag == -(int32_t)(16u * LAT) && have >= s->full && !p->moving) {
                 int32_t shift[2] = {0, 0};
                 for (unsigned g = 0; g < K->time_n; ++g) shift[g] = 42 * (kn->ms[g] - (int32_t)K->tf[g]);
-                q = steady(q, w, end, ring, nb, shift), w = end;
+                q = steady(q, w, end, ring, nb, shift, qv_wrap[slot - 8u]), w = end;
             }
             for (; w < end; ++w) {
                 const struct qv_line *L = &qv_lines[w->line];

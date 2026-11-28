@@ -78,6 +78,24 @@ Not done: a unit run, and an emulator capture of the box (docs/MODULE_UI_CAPTURE
 knob handler. With Scale Quantizer or FM Synth installed the names do not show (they take the knob store first, as
 Midiverb's TESTING.md says).
 
+### Zero-copy stream (28 November 2026)
+
+For the ColdFire's cost (+19.1 points of CPU on twin9 with `d0443fed`, Midiverb about +2): no stream word passes through
+the ColdFire any more (ENGINE.md, "The release package"; the base's `ot_dsp_effects` ABI 2, branch
+`work/stream-zero-copy`). Built on the developer's computer and held to the models; **not run on a unit, not heard.**
+
+- `engine/test_qv_runtime.py`: 19 tests pass with the base's eDMA modelled on the pieces; all 74 programs bit-exact
+  (137,056 frames), each copying only its first out-block, 214 runs through a wrap row.
+- `engine/verify_area.py`: 34 gates on each of the 74 (the DSP side is unchanged).
+- Estimate from the compiled code (`~/.cache/modwerk-local/quadraverb/zero-copy-cost.py`, its counts read from the
+  m68k code; uncached access 20-30 cycles, calibrated on the old path's 18.6 points for 10 SMALL ROOM, PROG's default):
+  10 about 3.0-3.6 points (was 18.6-24.8), a plate 3.9-4.5 (22.6-29.6), the median 2.3-2.7 (15.5-21.1).
+- Base: `twin10-zero-copy` in `~/.cache/modwerk-local/ot/programs/` (command in its `.cmd`; twin9's flags less the private
+  `--sample-editor`, which would put this dev twin 448 bytes past a flash slot), MAIN.raw `61a688de…`.
+- `quadraverb-0.1.0-zero-copy.mwrm` in `~/.cache/modwerk-local/quadraverb/pkg/`, 226,168 bytes, SHA-256
+  `0c99a6c3b6fa0bffbdb2db3ad2e31b354cc026b4037fe6cc1c53775d6b0053ae`, built in a checkout of that base (`c3843aa57`) as
+  above; it needs the ABI 2 base (an ABI 1 base ignores its record, and this base ignores an ABI 1 package's).
+
 ### Timed on the unit, and declared 370 hardware (28 November 2026)
 
 The owner heard the knobs build (`94a3e39b`) on his MKII on twin8-release-stream (`c715700e`): "it's great, well
