@@ -137,22 +137,16 @@ def knob_list(plan):
     if not kn:
         return []
     out = [("len", g) for g in range(len(kn.len_))]
-    if plan.ksweep:
-        out += [("rate",), ("depth",)] + ([("centre",)] if kn.sweep["centreOf"] == "depth" else [])
+    if plan.ksweep:     # a flange's centre follows its gliding depth on the DSP (knob_code), so it needs no word
+        out += [("rate",), ("depth",)]
     return out
 
 
 def knob_words(plan):
     """The in-block's knob words after the windows (with the marker before them): per LEN group its coefficient, then
-    the sweep's rate, depth and, where the depth moves it, centre. None where they would pass the channel's 352: then
-    the DSP reads knobs B, D and E itself and looks them up in tables after the area's data (knob_tables)."""
-    kn = plan.knobs
-    if not kn or plan.kmode == "table":
-        return []
-    out = [("len", g) for g in range(len(kn.len_))]
-    if plan.ksweep:
-        out += [("rate",), ("depth",)] + ([("centre",)] if kn.sweep["centreOf"] == "depth" else [])
-    return out
+    the sweep's rate and depth (knob_list). None where they would pass the channel's 352: then the DSP reads knobs B,
+    D and E itself and looks them up in tables after the area's data (knob_tables)."""
+    return [] if not plan.knobs or plan.kmode == "table" else knob_list(plan)
 
 
 def knob_tables(plan):
@@ -605,6 +599,9 @@ def knob_code(plan, info, P, area, glide=(), K=None):
                 f"        blt     {S_}", f"        asr     #{GLIDE_SHIFT},b,b", "        add     x0,b", f"        bra     {T_}",
                 f"{S_}:", f"        move    x:(r7+${tgt:02x}),b", f"{T_}:", f"        move    b1,x:(r7+${cur:02x})"]
         out += [f"        move    b1,x:(r7+${d:02x})" for d in dst]
+        if k == ("depth",) and plan.knobs.sweep["centreOf"] == "depth":   # a flange: centre = c0 + the depth, as it glides
+            out += ["        move    b1,a", "        asr     #8,a,a", f"        add     {imm(plan.knobs.sweep['c0'])},a",
+                    f"        move    a1,x:(r7+${qvc.LFO_AT + 4:02x})"]
     if (plan.kwords or plan.ktables or glide) and K is not None:
         out += [f"{P}KNE:"]
     first4 = info["first"][4]
@@ -917,6 +914,8 @@ class SplitEngine:
                     self.m.steps[s] = dict(self.m.steps[s], xw=g[0])
             else:
                 self.mv.lfo.par = dict(self.mv.lfo.par, dw=g[0])
+                if pl.knobs.sweep["centreOf"] == "depth":
+                    self.mv.lfo.par["centre"] = pl.knobs.sweep["c0"] + (g[0] >> 8)
         pl = self.plan
         m, S = self.m, pl.size
         for x in pl.windows:
