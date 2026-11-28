@@ -33,7 +33,7 @@ struct qv_window {                       /* an in-block run of w halfwords from 
 /* One program's live knobs (engine/qvk.py, qvs.knob_words): B LEN, C TIME, D SPD, E DEP, each relative to the factory
  * value (64 is the factory program). */
 struct qv_knob {
-    uint8_t len_kind, time_kind;         /* LEN 0 none, 1 decay, 2 feedback, 3 none (reverse); TIME 0 none, 1 pre-delay, 2 delay, 3 none (reverse), 4 none (a reverb) */
+    uint8_t len_kind, time_kind;         /* LEN 0 none, 1 decay, 2 feedback, 3 none (reverse), 4 none (delay-led); TIME 0 none, 1 pre-delay, 2 delay, 3 none (reverse), 4 none (a reverb) */
     uint8_t len_n, time_n;               /* groups: LEN feedback L, R; TIME L, R (R keeps its factory ratio to L) */
     uint8_t lf[2], lhi[2];               /* LEN: factory value and top (bottom 0) */
     uint16_t tf[2], thi[2];              /* TIME: factory ms and top (bottom 1) */

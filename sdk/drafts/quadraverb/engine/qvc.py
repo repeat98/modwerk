@@ -75,8 +75,9 @@ def lim(acc, frac=23):
     return acc >> (frac + 1)
 
 
-def product(word, c, neg, frac=23):
-    p = (word * (c << (frac - 11))) << 1      # mpy: the Q46 product aligned to Q47 (at 23 fraction bits)
+def product(word, c, neg, frac=23, xw=None):
+    """xw: the coefficient's whole X word, where a glide (qvs.glide) has it between two of c << 12."""
+    p = (word * (c << (frac - 11) if xw is None else xw)) << 1      # mpy: the Q46 product aligned to Q47 (23 fraction bits)
     return -p if neg else p
 
 
@@ -121,7 +122,7 @@ class Machine:
                 if cell is not None:
                     self.mem[cell] = word
                 add = [0, 0 if o["latch"] else A, self.B << up, self.M << up][o["sel"]]
-                self.A = wrap56(product(aw, s["c"], o["neg"], f) + add, acc_bits)
+                self.A = wrap56(product(aw, s["c"], o["neg"], f, s.get("xw")) + add, acc_bits)
             else:
                 word = 0 if cell is None else self.mem[cell]
                 if i in self.narrow:
@@ -132,7 +133,7 @@ class Machine:
                     right = word
                 add = A if (o["sel"] == 1 or (o["latch"] and o["sel"])) else \
                     [0, A, self.B << up, self.M << up][o["sel"]]
-                self.A = wrap56(product(word, s["c"], o["neg"], f) + add, acc_bits)
+                self.A = wrap56(product(word, s["c"], o["neg"], f, s.get("xw")) + add, acc_bits)
             if o["latch"]:
                 if o["m"]:
                     self.M = word
@@ -267,7 +268,8 @@ class Lfo:
         st, par = self.st, self.par
         if self.kind == "sweep":
             tri8(st, par["rate"])
-            disp = displacement(shape(st["P"], par["parabolic"]), par["depth"])
+            X = shape(st["P"], par["parabolic"])     # dw: the depth's word (depth << 8, finer while DEP glides)
+            disp = (X * par["dw"] >> 16) & 0xFFFF if "dw" in par else displacement(X, par["depth"])
             sgn = -1 if st["H"] else 1
             for (lo, hi), centre, psign, near in self.pairs():
                 s = sgn * psign
@@ -425,9 +427,11 @@ class Moving:
         self.wait, self.acc = self.INT, 0
 
     def tick(self):
+        touched = set()
         for b, v in self.lfo.tick():
             self.img[b] = v
-        for i in range(96):
+            touched.add(b >> 2)
+        for i in sorted(touched & set(range(96))):    # only what the tick wrote: a knob's glide owns its own steps
             s = step_of(self.img, i)
             if s != self.m.steps[i]:
                 if s["a"] != self.m.steps[i]["a"]:

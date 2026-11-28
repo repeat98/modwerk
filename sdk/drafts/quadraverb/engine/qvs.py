@@ -137,22 +137,16 @@ def knob_list(plan):
     if not kn:
         return []
     out = [("len", g) for g in range(len(kn.len_))]
-    if plan.ksweep:
-        out += [("rate",), ("depth",)] + ([("centre",)] if kn.sweep["centreOf"] == "depth" else [])
+    if plan.ksweep:     # a flange's centre follows its gliding depth on the DSP (knob_code), so it needs no word
+        out += [("rate",), ("depth",)]
     return out
 
 
 def knob_words(plan):
     """The in-block's knob words after the windows (with the marker before them): per LEN group its coefficient, then
-    the sweep's rate, depth and, where the depth moves it, centre. None where they would pass the channel's 352: then
-    the DSP reads knobs B, D and E itself and looks them up in tables after the area's data (knob_tables)."""
-    kn = plan.knobs
-    if not kn or plan.kmode == "table":
-        return []
-    out = [("len", g) for g in range(len(kn.len_))]
-    if plan.ksweep:
-        out += [("rate",), ("depth",)] + ([("centre",)] if kn.sweep["centreOf"] == "depth" else [])
-    return out
+    the sweep's rate and depth (knob_list). None where they would pass the channel's 352: then the DSP reads knobs B,
+    D and E itself and looks them up in tables after the area's data (knob_tables)."""
+    return [] if not plan.knobs or plan.kmode == "table" else knob_list(plan)
 
 
 def knob_tables(plan):
@@ -519,11 +513,43 @@ def copy_out(modes):
     return out
 
 
-def knob_code(plan, info, P, area):
+GLIDE_SHIFT = 3      # a glide moves 1/8 of the way a frame (a time constant of 8 frames, 2.9 ms) ...
+SNAP_LEN, SNAP_DEPTH = 1 << 12, 1 << 8   # ... and lands exactly once within one step of the firmware's value
+
+
+def glide_list(plan):
+    """What glides toward its knob's value, a frame at a time (glide_step): each LEN group's coefficient word (the X
+    slots its steps read), and the sweep's depth word (the tick reads it at $74). (kind, words it needs, snap, the
+    slots it writes, the factory word). The rate moves the sweep's speed, so it needs none; a flange's centre steps."""
+    kn, out = plan.knobs, []
+    if not kn:
+        return out
+    for g, (st, f, lo, hi, kind) in enumerate(kn.len_):
+        xw0 = kn.coef(g, f) << 12
+        assert all(plan.steps[s]["c"] << 12 == xw0 for s in st), "a LEN group's steps start apart"
+        out.append((("len", g), ("cur", "tgt"), SNAP_LEN, lambda info, st=st: [info["coef_at"][s] for s in st], xw0))
+    if plan.ksweep:
+        out.append((("depth",), ("tgt",), SNAP_DEPTH, lambda info: [], plan.row["params"]["depth"] << 8))
+    return out
+
+
+def glide_step(cur, tgt, snap):
+    """One frame of a glide, as the area computes it: 1/8 of the way (floored), or the target once within snap."""
+    d = tgt - cur
+    return tgt if abs(d) < snap else cur + (d >> GLIDE_SHIFT)
+
+
+def knob_code(plan, info, P, area, glide=(), K=None):
     """The knobs at a frame's first call, after the windows' copy (r3 then points at the knob words, m5 = the ring):
-    the knob words into the coefficients and the sweep's words when the first is this program's marker; then each TIME
-    window that knob C (the dispatcher's page, x:(r6+2)) puts at 1 ms copied from its line's head (SplitEngine.knobs)."""
+    the knob words (when the first is this program's marker) or the area's tables set each glide's target and the
+    sweep's rate and centre; every glide takes its step (glide_step) into the words the program reads; then each TIME
+    window that knob C (the dispatcher's page, x:(r6+2)) puts at 1 ms copied from its line's head (SplitEngine.knobs).
+    All but the copy run on the program's even frames only (K, bit 0): half the cost, the glide's time constant 5.8 ms."""
     out = []
+    tg = {k: tgt for k, _, tgt, _, _, _ in glide}
+    if (plan.kwords or plan.ktables or glide) and K is not None:
+        out += ["; The knobs on even frames (qvs.knob_code).", f"        move    x:(r7+${K:02x}),a", "        btst    #0,a1",
+                f"        bcs     {P}KNE"]
     if plan.kwords:
         assert area, "the knob words come with an area's stream"
         lw = dict(rate=qvc.LFO_AT + 2, depth=qvc.LFO_AT + 3, centre=qvc.LFO_AT + 4)
@@ -532,10 +558,9 @@ def knob_code(plan, info, P, area):
                 f"        move    {imm(KNOB_MARK | (area['tag'] & 0xFF))},x0",
                 "        cmp     x0,a", f"        bne     {P}KNX", "        move    #>$000080,y1"]
         for w in plan.kwords:
-            if w[0] in ("len", "depth"):      # (h & $ffff) << 8: a coefficient c << 12, the depth << 8
-                dst = [info["coef_at"][s] for s in plan.knobs.len_[w[1]][0]] if w[0] == "len" else [lw["depth"]]
-                out += ["        move    x:(r3)+,x0", "        mpy     x0,y1,a", "        move    a0,x0"]
-                out += [f"        move    x0,x:(r7+${d:02x})" for d in dst]
+            if w[0] in ("len", "depth"):      # (h & $ffff) << 8: a coefficient c << 12, the depth << 8: a glide's target
+                out += ["        move    x:(r3)+,x0", "        mpy     x0,y1,a", "        move    a0,x0",
+                        f"        move    x0,x:(r7+${tg[w]:02x})"]
             else:                              # the rate and the centre as they are
                 out += ["        move    x:(r3)+,a", "        and     #>$00ffff,a", f"        move    a1,x:(r7+${lw[w[0]]:02x})"]
         out += [f"{P}KNX:"]
@@ -551,13 +576,26 @@ def knob_code(plan, info, P, area):
         for j, w in enumerate(plan.ktables):
             out += look(w, j)
             if w[0] == "len":
-                out += [f"        move    x0,x:(r7+${info['coef_at'][s]:02x})" for s in plan.knobs.len_[w[1]][0]]
+                out += [f"        move    x0,x:(r7+${tg[w]:02x})"]
             elif w[0] == "rate":     # x0 = rate | K << 8: the rate, and K << 8 kept in y1 for the depth
                 out += ["        move    x0,a", "        and     #>$0000ff,a", f"        move    a1,x:(r7+${lw['rate']:02x})",
                         "        move    x0,a", "        and     #>$00ff00,a", "        move    a1,y1"]
             else:                    # x0 = H << 15: (H << 15) (K << 8) as mpy takes them leaves H K in a1
                 assert plan.ktables.index(("rate",)) < j
-                out += ["        mpy     x0,y1,a", "        and     #>$00ff00,a", f"        move    a1,x:(r7+${lw['depth']:02x})"]
+                out += ["        mpy     x0,y1,a", "        and     #>$00ff00,a", f"        move    a1,x:(r7+${tg[w]:02x})"]
+    for j, (k, cur, tgt, snap, dst, _) in enumerate(glide):
+        S_, T_ = f"{P}KG{chr(65 + j)}S", f"{P}KG{chr(65 + j)}T"
+        out += [f"; The glide of {k[0]}: 1/8 of the way to its target a frame, exact once within {snap:#x}.",
+                f"        move    x:(r7+${tgt:02x}),b", f"        move    x:(r7+${cur:02x}),x0", "        sub     x0,b",
+                "        tfr     b,a", "        abs     a", f"        move    {imm(snap)},y0", "        cmp     y0,a",
+                f"        blt     {S_}", f"        asr     #{GLIDE_SHIFT},b,b", "        add     x0,b", f"        bra     {T_}",
+                f"{S_}:", f"        move    x:(r7+${tgt:02x}),b", f"{T_}:", f"        move    b1,x:(r7+${cur:02x})"]
+        out += [f"        move    b1,x:(r7+${d:02x})" for d in dst]
+        if k == ("depth",) and plan.knobs.sweep["centreOf"] == "depth":   # a flange: centre = c0 + the depth, as it glides
+            out += ["        move    b1,a", "        asr     #8,a,a", f"        add     {imm(plan.knobs.sweep['c0'])},a",
+                    f"        move    a1,x:(r7+${qvc.LFO_AT + 4:02x})"]
+    if (plan.kwords or plan.ktables or glide) and K is not None:
+        out += [f"{P}KNE:"]
     first4 = info["first"][4]
     for j, x in enumerate(w_ for w_ in plan.windows if getattr(w_, "knob", None) and w_.knob["thr"] >= 0):
         L1, L2 = f"{P}KL{chr(65 + j)}", f"{P}KM{chr(65 + j)}"
@@ -587,7 +625,14 @@ def stream_code(plan, info, P="qv", area=None):
     if area:
         assert not mw, "an area build streams static windows only so far"
     taken = (*qvc.USTATE.values(), *qvc.ASTATE.values()) if area else ()
-    words = r7_free(info, 4 + len(mw) * (L + 1) + (4 if area else 0), taken)
+    n = 4 + len(mw) * (L + 1) + (4 if area else 0)
+    gl = glide_list(plan)
+    words = r7_free(info, n + sum(len(g[1]) for g in gl), taken)
+    words, gw = words[:n], words[n:]
+    glide = []                                 # (kind, cur word, target word, snap, slots)
+    for kind, need, snap, dst, xw0 in gl:
+        cur = gw.pop(0) if "cur" in need else qvc.LFO_AT + 3
+        glide.append((kind, cur, gw.pop(0), snap, dst(info), xw0))
     FLAG, LAST, MBIN, MBOUT = words[:4]
     K, Q, FG, PV = words[-4:] if area else (None, None, None, None)
     Uw = [words[4 + j * (L + 1)] for j in range(len(mw))]
@@ -595,6 +640,9 @@ def stream_code(plan, info, P="qv", area=None):
     S, first4 = plan.size, info["first"][4]
     x7 = lambda k: f"x:(r7+${k:02x})"
     init = ["        clr     b", f"        move    b,{x7(FLAG)}", f"        move    b,{x7(LAST)}"]
+    for _, cur, tgt, _, _, xw0 in glide:      # the factory value, where each glide starts and rests
+        init += [f"        move    {imm(xw0)},x0", f"        move    x0,{x7(cur)}", f"        move    x0,{x7(tgt)}"]
+    init += ["        clr     b"]
     if area:
         init += [f"        move    b,{x7(k)}" for k in (MBIN, MBOUT, K, Q)]
     for j, x in enumerate(mw):
@@ -658,7 +706,7 @@ def stream_code(plan, info, P="qv", area=None):
                  "        lua     (r5)+n5,r5"]
         body = copy_in(n)
         head += as_loop(body, f"{P}KSTL", 4, (n - 3) // 2, 4) if n >= 7 else body
-    head += knob_code(plan, info, P, area)
+    head += knob_code(plan, info, P, area, glide, K)
     for j, x in enumerate(mw):
         head += [f"        move    {x7(Fw[j][0])},a"]
         for i in range(1, L):
@@ -822,6 +870,8 @@ class SplitEngine:
 
     def __init__(self, plan, timing=None, index=0):
         self.plan, self.index = plan, index
+        self.glide = {k: [xw0, xw0, snap] for k, _, snap, _, xw0 in glide_list(plan)}   # cur, target, snap
+        self.k = 0                                                                         # the program's frame
         if plan.row:
             self.mv = qvc.Moving(plan.row, plan.fade, plan.size, plan.addr, plan.off, timing or plan.timing)
             self.m = self.mv.m
@@ -830,28 +880,35 @@ class SplitEngine:
             self.m = qvc.Machine(plan.steps, plan.size, plan.addr)
         self.fifo = [[x.U0] * plan.lat for x in plan.windows if x.kind == "moving"]
 
-    def set_coef(self, s, c):
-        self.m.steps[s] = dict(self.m.steps[s], c=c)
-        if self.mv:     # its image too, or the next tick puts the old coefficient back
-            img = self.mv.img
-            img[4 * s + 2], img[4 * s + 3] = c >> 3, ((c & 7) << 5) | (img[4 * s + 3] & 0x1F)
-
     def knobs(self, block, pos, kC, p0, page=(KNOB_CENTRE,) * 4):
         """What the DSP does with the knobs at a frame's first call: the knob words (when the marker is its own),
         then each TIME window that knob C puts on the line's head copied from there."""
         pl = self.plan
-        if pl.ktables:       # the DSP's own lookups: the same values as the runtime's words
+        if self.k % 2:       # the knobs act on even frames only (knob_code)
+            pl = None
+        if pl and pl.ktables:       # the DSP's own lookups: the same values as the runtime's words
             kB, kD, kE = page[0], page[2], page[3]
             vals = knob_values(pl, self.index, (kB, kC, kD, kE), words=knob_list(pl))
             block, pos = [0] * pos + vals, pos
-        if (pl.kwords or pl.ktables) and (block[pos] & 0xFFFF) == KNOB_MARK | self.index:
+        if pl and (pl.kwords or pl.ktables) and (block[pos] & 0xFFFF) == KNOB_MARK | self.index:
             for w, h in zip(pl.kwords or pl.ktables, block[pos + 1:]):
                 h &= 0xFFFF
                 if w[0] == "len":
-                    for s in pl.knobs.len_[w[1]][0]:
-                        self.set_coef(s, h >> 4)
+                    self.glide[w][1] = (h >> 4) << 12
+                elif w[0] == "depth":
+                    self.glide[w][1] = h << 8
                 else:
                     self.mv.lfo.par = dict(self.mv.lfo.par, **{w[0]: h})
+        for k, g in self.glide.items() if pl else ():
+            g[0] = glide_step(*g)
+            if k[0] == "len":
+                for s in pl.knobs.len_[k[1]][0]:
+                    self.m.steps[s] = dict(self.m.steps[s], xw=g[0])
+            else:
+                self.mv.lfo.par = dict(self.mv.lfo.par, dw=g[0])
+                if pl.knobs.sweep["centreOf"] == "depth":
+                    self.mv.lfo.par["centre"] = pl.knobs.sweep["c0"] + (g[0] >> 8)
+        pl = self.plan
         m, S = self.m, pl.size
         for x in pl.windows:
             k = getattr(x, "knob", None)
@@ -880,6 +937,7 @@ class SplitEngine:
                 m.mem[(at + p0 + i) % S] = s16(block[pos + i]) << 8
             pos += x.W
         self.knobs(block, pos, page[1], p0, page)
+        self.k += 1
         outs = [(self.mv or m).sample(v) for v in xs]
         pe = m.p
         out = []

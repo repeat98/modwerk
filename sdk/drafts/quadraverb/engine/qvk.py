@@ -14,6 +14,10 @@ import math
 import pathlib
 
 KNOBS = pathlib.Path.home() / ".cache/modwerk-local/quadraverb/engine/knobs.json"
+# Knobs the rules allow but the program does not let anyone hear (its element mixed out, or cut off downstream):
+# knob_matrix.py --write measures them on the models (both ends under -60 dBFS against the centre); they stay inactive.
+UNHEARD = pathlib.Path(__file__).resolve().parent.parent / "gen" / "knobs_unheard.json"
+USE_UNHEARD = True
 CENTRE = 64
 SAMPLES_MS = 42          # the firmware's own conversion
 NAMES = {1: "LEN", 2: "TIME", 3: "SPD", 4: "DEP"}
@@ -50,7 +54,7 @@ class Program:
     """One program's knobs. len_: [(steps, f, lo, hi, formula)] (decay: one group; feedback: L, then R), time_:
     [(steps, f, lo, hi, side)] (side 'L' or 'R': R follows L at its factory ratio), sweep: dict or None."""
 
-    def __init__(self, row, tables, steps=None):
+    def __init__(self, row, tables, steps=None, unheard=()):
         self.row, self.p = row, row["p"]
         self.dhi = 98      # DEP's top: lower only where the stream has no room for a deeper sweep (qvcf.plans)
         P = {k: v for k, v in row["params"].items() if not v["bad"]}
@@ -75,6 +79,13 @@ class Program:
             self.time_kind = self.time_kind if self.time_ else None
         lfo = row.get("lfo")
         self.sweep = lfo if lfo and lfo["B"] and lfo["rateOk"] and lfo["centreOf"] in ("fixed", "depth") else None
+        if "B" in unheard:
+            self.len_, self.len_kind = [], None
+        if "C" in unheard:
+            self.time_, self.time_kind = [], None
+        if "D" in unheard and "E" in unheard:
+            self.sweep = None
+        self.unheard = set(unheard)
         if self.sweep:     # the firmware takes speed and depth up to 98
             self.sweep = dict(self.sweep, s=min(self.sweep["s"], 98), d=min(self.sweep["d"], 98))
         self.R, self.H, self.K = tables
@@ -131,7 +142,7 @@ class Program:
         """Stock's message box line (19 characters at most) when knob slot (1-4: B-E) turns to k on this program."""
         if slot == 1:
             if not self.len_:
-                return "NO DECAY ON REVERSE" if self.reverse else "NO DECAY HERE"
+                return "NO DECAY ON REVERSE" if self.reverse else "NO FEEDBACK HERE" if self.delay_led else "NO DECAY HERE"
             v = self.len_values(k)
             return f"DECAY {v[0]}" if self.len_kind == "decay" else f"FBK {v[0]} %"
         if slot == 2:
@@ -158,7 +169,9 @@ def load(path=KNOBS):
         tables = (data["rate"],) + fit_hk(data["depth"])
         progs = pathlib.Path(path).with_name("programs.json")
         steps = {r["p"]: r["steps"] for r in json.loads(progs.read_text())} if progs.exists() else {}
-        _cache[key] = ({r["p"]: Program(r, tables, steps.get(r["p"])) for r in data["programs"]}, tables)
+        un = json.loads(UNHEARD.read_text())["unheard"] if USE_UNHEARD and UNHEARD.exists() else {}
+        _cache[key] = ({r["p"]: Program(r, tables, steps.get(r["p"]), un.get(str(r["p"]), ()))
+                        for r in data["programs"]}, tables)
         for k in _cache[key][0].values():
             k.path = pathlib.Path(path)
     return _cache[key]

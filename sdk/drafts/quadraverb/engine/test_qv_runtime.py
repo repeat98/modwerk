@@ -409,6 +409,34 @@ class TestRuntime(unittest.TestCase):
                     self.assertEqual((rate, dep), (data["rate"][s], data["depth"][s][d // sw["B"]]), f"index {idx}")
                 self.assertEqual(kn.sweep_values(64, 64)[2:4], (sw["rate"], sw["depth"]), f"index {idx}: the centre")
 
+    def test_glide(self):
+        """LEN's coefficients and DEP's depth word glide: a knob jumping end to end moves the word the DSP reads by at most
+        1/8 of the way every other frame (so at most 1/256 of the full range a sample), never past its target, and lands
+        on the firmware's own value exactly, within 128 frames, and stays there (qvs.SplitEngine, which verify_area.py holds the
+        areas to)."""
+        turns = [(0, 64, 64, 0), (127, 64, 64, 127), (40, 64, 64, 90), (64,) * 4]
+        for idx, pl in enumerate(self.plans):
+            eng = qvs.SplitEngine(pl, index=idx)
+            if not eng.glide:
+                continue
+            pos = sum(x.W for x in pl.windows)
+            full = {k: (1 << 23 if k[0] == "len" else 255 << 8) for k in eng.glide}
+            for kn in turns:
+                vals = qvs.knob_values(pl, idx, kn, words=qvs.knob_list(pl))
+                for f in range(160):
+                    before = {k: g[0] for k, g in eng.glide.items()}
+                    eng.knobs([0] * pos + vals if pl.kwords else [0] * pos, pos, 64, 0, kn)
+                    eng.k += 1
+                    for k, g in eng.glide.items():
+                        cur, tgt, step = g[0], g[1], g[0] - before[k]
+                        self.assertLessEqual(abs(step), max(abs(tgt - before[k]) // 8 + 1, g[2]), f"index {idx} {k} frame {f}")
+                        self.assertLessEqual(abs(step), full[k] // 8, f"index {idx} {k}")
+                        self.assertLessEqual(abs(tgt - cur), abs(tgt - before[k]), f"index {idx} {k}: past its target")
+                        if f >= 128:
+                            want = (pl.knobs.coef(k[1], pl.knobs.len_values(kn[0])[k[1]]) << 12 if k[0] == "len"
+                                    else pl.knobs.sweep_values(kn[2], kn[3])[3] << 8)
+                            self.assertEqual(cur, want, f"index {idx} {k}: settles on the firmware's value")
+
     def test_labels(self):
         """qv_label: knobs B-E name what they set on the program PROG picks, as qvk.Program.text, in 19 characters."""
         rt = Runtime(self.so)
