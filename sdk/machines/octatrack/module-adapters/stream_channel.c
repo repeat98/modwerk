@@ -707,7 +707,7 @@ struct portcheck {
                                                          ISR << 24 (0xff: a transfer ran) | select << 16 | eDMA INT */
     /* At the stall (three UI ticks without a hook, mw_stream_port_watch): which descriptor each channel holds and how far it got,
      * and the descriptors the chains would load next, as the eDMA reads them (SDRAM, the uncached alias). */
-    uint32_t stalls, int_err, es, isr;    /* stalls seen; eDMA INT << 16 | ERR; ES; ISR << 8 | the DSP select */
+    uint32_t stalls, int_err, es, sisr;   /* stops seen; eDMA INT << 16 | ERR; ES; ISR << 8 | the DSP select */
     uint32_t tcd_at_stall[2][8];          /* TCD0, TCD1 */
     uint32_t first_read[2][8];            /* each core's read descriptor 0 (the CPU's, kicked into TCD1) */
     uint32_t read_mem[2][3][8];           /* each core's read descriptors 1-3 in SDRAM */
@@ -761,7 +761,7 @@ static void stall(void)
     r->stalls = r->stalls + 1u;
     r->int_err = (uint32_t)*(volatile uint16_t *)0xfc044026u << 16 | *(volatile uint16_t *)0xfc04402eu;
     r->es = *(volatile uint32_t *)0xfc044004u;
-    r->isr = (*(volatile uint16_t *)0x20000008u & 0xffu) << 8 | *(volatile uint8_t *)0xfc0a400cu;
+    r->sisr = (*(volatile uint16_t *)0x20000008u & 0xffu) << 8 | *(volatile uint8_t *)0xfc0a400cu;
     for (unsigned k = 0; k < 2u; ++k)
         for (unsigned i = 0; i < 8u; ++i) {
             r->tcd_at_stall[k][i] = ((volatile uint32_t *)CHANNEL(k))[i];
