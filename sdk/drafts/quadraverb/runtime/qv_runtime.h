@@ -59,6 +59,8 @@ void qv_take(unsigned slot, uint32_t frame, const volatile uint16_t *out);
 const char *qv_name(unsigned value);  /* PROG's message box line */
 const char *qv_label(unsigned slot, unsigned value, const volatile uint8_t *part); /* runtime/qv_entry.s: knob A-E's */
 uint32_t qv_page(void);               /* runtime/qv_entry.s: our installed FX2 page, or 0 */
+int qv_knob_heard(unsigned index, unsigned slot);     /* whether knob slot (1-4: B-E) does anything on that program */
+void qv_show(volatile uint8_t *page, unsigned index); /* the page's descriptor: B-E kept or gone for that program */
 
 /* Diagnostics, never an ABI: resyncs, takes with no room in the pool, samples asked before they arrived, out-blocks
  * missed, blocks with a tag that is not ours. */

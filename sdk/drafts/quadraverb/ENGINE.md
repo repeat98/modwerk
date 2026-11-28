@@ -587,8 +587,12 @@ costs 53 nothing on average (342.7 cycles a sample against 343.6), 3.4 more in t
 
 **Knobs nobody hears.** A program can mix the element a knob moves out (a chorus program's reverb at level 0) or cut
 it off downstream; the owner found "a lot of the parameters just do nothing". `engine/knob_matrix.py` turns every knob
-to both ends on the models; the ones under -60 dBFS at both are written to `gen/knobs_unheard.json` and stay inactive
-(the message box says NO ... HERE). `evidence/knob-matrix.md` lists what each knob does on each program.
+to both ends on the models; the ones under -60 dBFS at both are written to `gen/knobs_unheard.json` and stay inactive.
+`evidence/knob-matrix.md` lists what each knob does on each program. The owner's decision (28 Nov 2026): a knob that
+does nothing on a program disappears there. Each UI tick the runtime (`qv_show`, from `qv_program` for the shown track)
+blanks that slot's name in the module's own page descriptor and clears its enable bits, as a Param with active False,
+and puts both back on a program where it acts; no base code. Not seen yet whether stock then also leaves the encoder
+dead (an emulator capture or the unit can tell).
 
 **TIME** moves taps, not coefficients: each TIME tap reads a static window of its own, and the ColdFire starts that
 window's run at b + 42 (ms - factory ms). A delay under the stream's latency (1 ms, 42 samples) the area copies from

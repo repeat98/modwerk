@@ -112,11 +112,52 @@ static unsigned knob_coef(const struct qv_knob *K, int v) { return K->len_kind =
 /* PROG's value to its program's index: past the list, the last. */
 static unsigned qv_index(unsigned v) { return v < QV_PROGRAMS ? v : QV_PROGRAMS - 1u; }
 
+/* Knobs B-E that do nothing on a program disappear from Quadraverb's FX2 page (the owner, 28 Nov 2026): the shown
+ * track's program decides, each UI tick, whether each slot keeps its name and its enable bits in the page's descriptor
+ * (6-byte names from +0x16, four enable bits a slot from +0x18e: Param.active), as Midiverb writes its PROG count there
+ * (stream.c mv_frame). The page is the module's own, shared by every track that runs it, and the panel draws it for
+ * the shown track only. shortcut: a tick late after a track change; upgrade to the base's per-draw rename
+ * (fxpage.c modwerk_fxpage_names) once the builder lets a main-page select rename (schema STEPPED_ONLY). */
+static uint8_t shown_bits[4] SEEN;
+static const char knob_names[4][6] = {"LEN", "TIME", "SPD", "DEP"};
+
+int qv_knob_heard(unsigned index, unsigned slot)
+{
+    const struct qv_knob *K = &qv_knobs[qv_index(index)];
+    return slot == 1u ? K->len_kind == 1u || K->len_kind == 2u : slot == 2u ? K->time_kind == 1u || K->time_kind == 2u
+         : slot <= 4u ? K->sweep != 0u : 1;
+}
+
+void qv_show(volatile uint8_t *page, unsigned index)
+{
+    for (unsigned s = 1; s <= 4u; ++s) {
+        volatile uint8_t *name = page + 0x16u + 6u * s, *bits = page + 0x18eu + (3u - s / 2u);   /* big-endian word */
+        unsigned shift = (s & 1u) * 4u, nibble = (*bits >> shift) & 15u;
+        if (nibble && !shown_bits[s - 1u]) shown_bits[s - 1u] = (uint8_t)nibble;   /* the builder's, first seen */
+        int heard = qv_knob_heard(index, s);
+        for (unsigned c = 0; c < 6u; ++c) name[c] = heard ? (uint8_t)knob_names[s - 1u][c] : 0u;
+        *bits = (uint8_t)((*bits & ~(15u << shift)) | (heard ? shown_bits[s - 1u] : 0u) << shift);
+    }
+}
+
+#ifdef QV_HOST
+uint8_t qv_host_shown;                   /* the host test's shown track */
+#define SHOWN_TRACK qv_host_shown
+#else
+#define SHOWN_TRACK (*(const volatile uint8_t *)0x100b14ccu) /* the active track 0..7 (Midiverb's CUR_TRACK) */
+#endif
+
 int32_t qv_program(unsigned slot)
 {
     if (slot < 8u || slot >= 16u) return -1; /* FX1: never ours */
     uint32_t bank = *(volatile uint32_t *)AT(0x800000e0u) & 1u;
     unsigned v = *(volatile uint8_t *)AT(0x80000110u + bank * 512u + (slot - 8u) * 64u + 24u); /* FX2 knob A */
+#ifndef QV_HOST
+    if (slot - 8u == SHOWN_TRACK) {
+        uint32_t d = qv_page();
+        if (d) qv_show((volatile uint8_t *)d, qv_index(v));
+    }
+#endif
     return (int32_t)qv_index(v);
 }
 

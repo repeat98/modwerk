@@ -437,6 +437,25 @@ class TestRuntime(unittest.TestCase):
                                     else pl.knobs.sweep_values(kn[2], kn[3])[3] << 8)
                             self.assertEqual(cur, want, f"index {idx} {k}: settles on the firmware's value")
 
+    def test_show(self):
+        """qv_show: on every program, knobs B-E that do nothing there (qvk: no LEN, no TIME, no sweep, or nobody hears
+        it) lose their name and enable bits in the page's descriptor, the others keep the builder's; A and F stay."""
+        lib = Runtime(self.so).lib
+        lib.qv_show.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        page = (ctypes.c_uint8 * 0x200)()
+        names = [b"PROG", b"LEN", b"TIME", b"SPD", b"DEP", b"MIX"]
+        for i, n in enumerate(names):
+            page[0x16 + 6 * i:0x16 + 6 * i + len(n)] = list(n)
+        page[0x18e:0x192] = list((0x00111111).to_bytes(4, "big"))       # slots 0-5 drawn, as the builder sets them
+        for idx in [*range(len(self.plans)), 0]:
+            lib.qv_show(ctypes.addressof(page), idx)
+            pl = self.plans[idx]
+            bits = int.from_bytes(bytes(page[0x18e:0x192]), "big")
+            for s in range(6):
+                heard = {1: bool(pl.knobs.len_), 2: bool(pl.knobs.time_), 3: pl.ksweep, 4: pl.ksweep}.get(s, True)
+                name = bytes(page[0x16 + 6 * s:0x16 + 6 * s + 6]).split(b"\0")[0]
+                self.assertEqual((name, bits >> 4 * s & 15), (names[s], 1) if heard else (b"", 0), f"index {idx} slot {s}")
+
     def test_labels(self):
         """qv_label: knobs B-E name what they set on the program PROG picks, as qvk.Program.text, in 19 characters."""
         rt = Runtime(self.so)
