@@ -565,12 +565,18 @@ dispatcher's page themselves (`qvs.knob_tables`). The tick reads rate, depth and
 can reach at any depth and centre is relocated on its line, and no swept read streams.
 
 **The glide (28 November 2026).** The owner heard LEN zipper and crackle while it turned (twin8, `94a3e39b`): each
-knob step wrote its coefficient at once. Now the knob words and tables set a target, and at every frame's first call
-each LEN group's coefficient word and the sweep's depth word move 1/8 of the way to it (a time constant of 8 frames,
-2.9 ms) and land exactly on it once within one coefficient step (or one depth unit): between two of the firmware's
-values the X word carries the finer bits, so a turn is continuous; at rest it is the firmware's value bit for bit
-(`qvs.glide_step`, `GLIDE_SHIFT`). The rate needs none (it moves the speed), and a flange's centre still steps with
-its depth. About 16 P words and 12 cycles a frame (under one a sample) a glide.
+knob step wrote its coefficient at once. Now the knob words and tables set a target, and at the first call of every
+other frame (the program's even ones, K bit 0) each LEN group's coefficient word and the sweep's depth word move 1/8
+of the way to it (a time constant of 16 frames, 5.8 ms) and land exactly on it once within one coefficient step (or
+one depth unit): between two of the firmware's values the X word carries the finer bits, so a turn is continuous; at
+rest it is the firmware's value bit for bit (`qvs.glide_step`, `GLIDE_SHIFT`). The rate needs none (it moves the
+speed), and a flange's centre still steps with its depth. A glide is about 16 P words; the knob work every other frame
+costs 53 nothing on average (342.7 cycles a sample against 343.6), 3.4 more in the frames that do it.
+
+**Knobs nobody hears.** A program can mix the element a knob moves out (a chorus program's reverb at level 0) or cut
+it off downstream; the owner found "a lot of the parameters just do nothing". `engine/knob_matrix.py` turns every knob
+to both ends on the models; the ones under -60 dBFS at both are written to `gen/knobs_unheard.json` and stay inactive
+(the message box says NO ... HERE). `evidence/knob-matrix.md` lists what each knob does on each program.
 
 **TIME** moves taps, not coefficients: each TIME tap reads a static window of its own, and the ColdFire starts that
 window's run at b + 42 (ms - factory ms). A delay under the stream's latency (1 ms, 42 samples) the area copies from

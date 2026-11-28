@@ -78,6 +78,29 @@ Not done: a unit run, and an emulator capture of the box (docs/MODULE_UI_CAPTURE
 knob handler. With Scale Quantizer or FM Synth installed the names do not show (they take the knob store first, as
 Midiverb's TESTING.md says).
 
+### The glide, and the knobs nobody hears (28 November 2026)
+
+The owner on twin8 (`94a3e39b`): turning LEN "is introducing artifacts" (zipper or crackle while it turns, clean at
+rest, on several programs), and "a lot of the parameters just do nothing". Both on the developer's computer only:
+
+| Change | Check |
+| --- | --- |
+| LEN's coefficients and DEP's depth word glide: 1/8 of the way to the knob's value on every other frame (5.8 ms), exact once within one step (ENGINE.md, "Live knobs") | `test_qv_runtime.py` `test_glide`: every program, a knob jumping end to end and back, no step past 1/8 of the way (1/256 of the range a sample), never past the target, the firmware's own value exactly within 128 frames; `verify_area.py` on all 74 (34 gates each, the knobs turned off the centre and back, gliding) |
+| `engine/knob_matrix.py`: every knob at both ends against the centre on the models, 1 s of noise (2.2 times a delay-led program's delay more; 70 over 3 s, its reverb comes after 800 ms) | 33 knobs the rules allowed were not heard: 32 under -60 dBFS at both ends (the element mixed out, level 0: 04, 05, 07, 09, 30 and 33's reverb or delay, eight sweeps; the plates 17-19 and 52's pre-delay at -68 to -73) and 70's decay, which 3 s found (-35). Those 32 are in `gen/knobs_unheard.json` and stay inactive; `evidence/knob-matrix.md` is the matrix |
+
+TIME still jumps: a crossfade would need a second window a TIME window while it fades (+16 halfwords in a frame,
+which the plates' 352 have no room for) and a second read and gain a tap (about 4-6 cycles a sample on 53).
+
+Cycles (`--cycles --knobs`) on 53, the dearest: 342.7 on average at the centre (343.6 before), 346.9 gliding with TIME
+at 1 ms (347.6), 366.5 in its worst block while fading and gliding (365.8): the declared 370 hardware holds (352.6 on
+the unit, +0.7, plus the 15.6 of margins). Areas up to 1,910 words (59), so `program_words` 1,910, 3,820 words claimed
+at every pick.
+
+`quadraverb-0.1.0-glide.mwrm` in `~/.cache/modwerk-local/quadraverb/pkg/`, 223,892 bytes, SHA-256
+`38307f1ab80cb4395c8244044767d4ad0baf3f453dc668c9132b4b0bd9e2c74e`: built in a detached checkout of
+`origin/base/octatrack-next` (`817bc050b`) with this folder copied in, `--cycles 370 --cycles-kind hardware`; image
+222,984, bss 180,244 (pool extent 404,080). Not run on a unit, not heard.
+
 ### Timed on the unit, and declared 370 hardware (28 November 2026)
 
 The owner heard the knobs build (`94a3e39b`) on his MKII on twin8-release-stream (`c715700e`): "it's great, well
