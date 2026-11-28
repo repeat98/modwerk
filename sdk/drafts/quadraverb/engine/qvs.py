@@ -189,6 +189,20 @@ def knob_values(plan, index, knobs, words=None):
 
 # ---- the plan --------------------------------------------------------------------------------------------------
 
+# The ColdFire's cost of a split, cycles a frame x 2 (cheap-copy-cost.py, recalibrated on the owner's MKII, 28 November
+# 2026): the channel moves every halfword through the DSP's host port, about 14.5 cycles a halfword either way; fill
+# composes a window (45 instructions and 2.5 line fills, then 4 instructions and a buffered store a longword) and take
+# files a streamed line's head (22 instructions and 2 line fills, then an uncached longword read a pair of halfwords).
+CF_WINDOW, CF_IN, CF_LINE, CF_OUT = 272, 36, 182, 49
+
+
+def cf_cost(wins):
+    if not wins:
+        return 0
+    out = N + sum(1 for x in wins if x.kind == "moving")
+    return CF_LINE + CF_OUT * out + sum(CF_WINDOW + CF_IN * x.W for x in wins)
+
+
 class Window:
     def __init__(self, **kw):
         self.__dict__.update(kw)
@@ -319,7 +333,7 @@ class Plan:
             if not kw:
                 return self.length[w], [], self.length[w] + 1, 0
             local = max([N, need] + [it[3] for it in its])
-            return local, list(kw), local + 1 + sum(x.R for x in kw), 2 * sum(x.W for x in kw) + N
+            return local, list(kw), local + 1 + sum(x.R for x in kw), cf_cost(kw)
         floor = N * self.lat
         wins, statics = [], []
         for it in its[j:]:
@@ -339,55 +353,33 @@ class Plan:
             x.line = w
         local = max([N, need] + [it[3] for it in its[:j]])
         mem = local + 1 + sum(x.R for x in wins)
-        cost = 2 * sum(x.W for x in wins) + N + sum(1 for x in wins if x.kind == "moving")
-        return local, wins, mem, cost
+        return local, wins, mem, cf_cost(wins)
 
     def build(self):
+        """The split that costs the ColdFire least (cf_cost) with the ring and its tables in the budget and the windows
+        in the channel's 352: an exact multiple-choice knapsack over the lines, each line one option of how far from its
+        far end it streams (option). A line in force streams as far as it can. With no split that fits, the one with
+        the fewest ring words, and fits is False."""
         lines = [w for w in self.length if self.length[w] is not None]
-        cur = {w: len(self.items(w)) for w in lines}          # nothing streamed
-        opt = {w: self.option(w, cur[w]) for w in lines}
-        total = sum(o[2] for o in opt.values())
+        states = {(0, 0): (0, ())}          # (cost, window words) -> (ring words, the options picked)
         for w in lines:
-            if w in self.force:
-                best = next((j for j in range(len(self.items(w))) if self.option(w, j)), None)
-                if best is not None:
-                    total -= opt[w][2]
-                    cur[w], opt[w] = best, self.option(w, best)
-                    total += opt[w][2]
-        while total > self.budget:
-            pick = None
-            for w in lines:
-                for j in range(cur[w]):
-                    o = self.option(w, j)
-                    if o is None or o[2] >= opt[w][2]:
-                        continue
-                    gain, more = opt[w][2] - o[2], o[3] - opt[w][3]
-                    score = gain / max(more, 1e-9)
-                    if pick is None or score > pick[0]:
-                        pick = (score, w, j, o)
-            if pick is None:
-                break
-            _, w, j, o = pick
-            total += o[2] - opt[w][2]
-            cur[w], opt[w] = j, o
-        # then give back what the greedy took past the budget: the dearest streaming that can stay local
-        while total <= self.budget:
-            pick = None
-            for w in lines:
-                if w in self.force:
-                    continue
-                for j in range(cur[w] + 1, len(self.items(w)) + 1):
-                    o = self.option(w, j)
-                    if o is None or total + o[2] - opt[w][2] > self.budget or o[3] >= opt[w][3]:
-                        continue
-                    if pick is None or opt[w][3] - o[3] > pick[0]:
-                        pick = (opt[w][3] - o[3], w, j, o)
-            if pick is None:
-                break
-            _, w, j, o = pick
-            total += o[2] - opt[w][2]
-            cur[w], opt[w] = j, o
-        self.fits = total <= self.budget
+            n = len(self.items(w))
+            js = [next((j for j in range(n) if self.option(w, j)), n)] if w in self.force else range(n + 1)
+            opts = [(j, o) for j in js for o in [self.option(w, j)] if o]
+            nxt = {}
+            for (c0, i0), (m0, picks) in states.items():
+                for j, o in opts:
+                    key = (c0 + o[3], i0 + sum(x.W for x in o[1]))
+                    if key[1] <= STREAM_IN_MOST and (key not in nxt or m0 + o[2] < nxt[key][0]):
+                        nxt[key] = (m0 + o[2], picks + ((w, o),))
+            states = {}
+            for key in sorted(nxt):          # a state that costs, carries and takes no less than one kept goes
+                if all(not (k[1] <= key[1] and v[0] <= nxt[key][0]) for k, v in states.items()):
+                    states[key] = nxt[key]
+        fit = [k for k in states if states[k][0] <= self.budget]
+        key = min(fit) if fit else min(states, key=lambda k: (states[k][0], k))
+        self.fits = bool(fit)
+        opt = dict(states[key][1])
         self.local = {w: opt[w][0] for w in lines}
         self.streamed = sorted([w for w in lines if opt[w][1]], key=lambda w: (self.local[w], qvc.FRAME.index(w)))
         wins = [x for w in self.streamed for x in opt[w][1]]

@@ -341,11 +341,16 @@ engine, and the detector they need is hardware (FIRMWARE.md, "The gate"). Their 
 90 programs run bit-exact, 13 of them as their open form; 73 VERB SHIFTER is the one left (below).
 
 **The split** (`qvs.Plan`). A read at delay D (from `qvc.analyse`) can take its word from SDRAM when D is at least 16 ×
-LAT, the channel's round trip in samples. A greedy pass streams the reads that free the most ring words per transferred
-halfword (an in-word counts twice, as it costs two cycles), from the farthest end of each line, until the ring and its
-tables fit 15,870 words; a second pass then takes back any streaming the budget no longer needs. A streamed line keeps
-its head in the ring: 16 samples, or up to its longest read that stays. Reads of one line less than 16 apart share a
-window. Every factory program but the gated ones fits:
+LAT, the channel's round trip in samples. Each line streams its reads from its farthest end on, as far as one choice a
+line says; the plan takes the choices that cost the ColdFire least (`qvs.cf_cost`: every halfword through the DSP's host
+port, about 14.5 cycles either way, plus fill's work a window and take's a line) with the ring and its tables in 15,870
+words and the windows in the channel's 352: an exact knapsack over the lines (28 November 2026). The greedy before it
+(ring words freed a halfword, then a pass taking back what the budget no longer needed) was within one line head of it on
+all 74: the knapsack sends 16 halfwords less on 18. The cost is the number of windows and streamed lines (16 a frame
+each), not their length, and being exact it proves no further read stays local within the budget; no program can go
+without a stream, since TIME reaches 140 ms of pre-delay or 400-1,500 ms of delay. A
+streamed line keeps its head in the ring: 16 samples, or up to its longest read that stays. Reads of one line less than
+16 apart share a window. Every factory program but the gated ones fits:
 
 | | Halfwords a frame to the DSP | from the DSP | Ring (words) |
 | --- | --- | --- | --- |
@@ -530,6 +535,9 @@ unit. ROM-derived parts are made into `gen/` (ignored by Git) from the owner's R
   so a head block and every run rise and copy as longwords, a run cut at most once by the ring's end; only the program's
   own words go out (the rest is zeroed only when it may not be zero); once every out-block is filed and the rings are
   full, the windows skip their age checks; the knob words are worked out only when a knob or the program changes.
+  `stream_use()` answers what the slot's blocks must carry: the most of the program its out-blocks say runs and the
+  one PROG asks for (in, and out with the tag and K), so a base with the sized lane (branch `work/stream-use`) moves
+  only that through the host port, not the plates' 352 + 146 for every program.
 - **The base:** take() runs from the frame after the out-block is named, before the in-block is (side branch
   `base/octatrack-program-areas` 5ecfbd2f4), so an area that waits for both words has every frame taken.
 

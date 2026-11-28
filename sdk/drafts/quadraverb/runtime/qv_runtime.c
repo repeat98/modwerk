@@ -187,6 +187,26 @@ uint32_t qv_page(void)
     return d < 0x40000000u || d >= 0x48000000u ? 0 : d; /* 0: no page installed yet */
 }
 
+/* The halfwords a frame program i's blocks take: its in-block, and its out-block with the tag and K; all of both for
+ * no program of ours. */
+static uint32_t need(unsigned i)
+{
+    if (i >= QV_PROGRAMS) return QV_STREAM_IN | (uint32_t)QV_STREAM_OUT << 16;
+    const struct qv_prog *p = &qv_progs[i];
+    return p->in_words | (2u + 16u * p->lines + p->moving) << 16;
+}
+
+/* The base's stream_use, every UI tick: what slot's blocks must carry, the most of the program its DSP code runs (as
+ * its last out-block named it: all of both before one did) and the one PROG asks for. So the channel moves no more
+ * through the host port than the program streams, grows before the base writes or switches to a bigger one, and
+ * shrinks only once the DSP's out-blocks say it runs the smaller one. */
+uint32_t qv_use(unsigned slot)
+{
+    uint32_t a = need(slot < 16u && slots[slot].prog ? slots[slot].prog - 1u : QV_PROGRAMS);
+    uint32_t b = need((unsigned)qv_program(slot));
+    return ((a & 0xffffu) > (b & 0xffffu) ? a & 0xffffu : b & 0xffffu) | ((a >> 16) > (b >> 16) ? a : b) >> 16 << 16;
+}
+
 uint32_t qv_code(unsigned slot, int32_t program, uint32_t at, uint32_t *out)
 {
     (void)slot;
@@ -441,5 +461,5 @@ void qv_fill(unsigned slot, uint32_t f, volatile uint16_t *in)
 }
 
 const struct modwerk_dsp_effect qv_effect = {
-    MODWERK_DSP_EFFECT_ABI_DEFERRED, QV_PROGRAM_WORDS, qv_program, qv_code, QV_STREAM_IN, QV_STREAM_OUT, qv_fill, qv_take, 0,
+    MODWERK_DSP_EFFECT_ABI_DEFERRED, QV_PROGRAM_WORDS, qv_program, qv_code, QV_STREAM_IN, QV_STREAM_OUT, qv_fill, qv_take, qv_use,
 };

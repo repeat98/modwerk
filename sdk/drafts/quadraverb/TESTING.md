@@ -78,6 +78,34 @@ Not done: a unit run, and an emulator capture of the box (docs/MODULE_UI_CAPTURE
 knob handler. With Scale Quantizer or FM Synth installed the names do not show (they take the knob store first, as
 Midiverb's TESTING.md says).
 
+### Streaming less (28 November 2026)
+
+The ColdFire's cost hardly followed the copy (+13.1 in use for the cheap copy and for zero-copy, +15.2 deferred)
+because the base's lane moves the record's `stream_in` + `stream_out`, 352 + 146 halfwords (a plate's), through the
+DSP's host port in every frame, whatever the program: 40 needs 18 + 18. **Not run on a unit.**
+
+- **The plan** (`engine/qvs.py` `Plan.build`, `cf_cost`): an exact knapsack over the lines, the ColdFire's cost
+  against the ring and the channel's 352, replaces the greedy. 16 halfwords less on 18 programs, 0 on the rest
+  (ENGINE.md, "The split"); no program can go without a stream (TIME's reach). `gen/` regenerated for all 74 (at
+  `d0aef52d8` the same commands rebuild its `gen/` byte for byte).
+- **The lane** (`runtime/qv_runtime.c` `qv_use`, the record's last word): the most of what the program the
+  out-blocks say runs and the one PROG asks for take. The base on `work/stream-use` (`a87ba1a5b`, on
+  `work/stream-deferred`) sizes the lane's transfers to it every tick; a base without it reads the word as reserved.
+- Predicted, in use (`evidence/stream-cost.md`, the recalibrated model with its fixed part read as the port): today
+  11.0 / 13.1 / 17.3 points (min / median / max), the plan alone 11.0 / 13.0 / 17.3, the plan and the sized lane
+  4.3 / 8.7 / 17.3: 10 SMALL ROOM 15.2 to 13.3, 40 167 ms DELAY 11.0 to 4.3, the plates unchanged at 17.3.
+- `engine/verify_area.py`: 34 gates pass on each of the 74. `engine/test_qv_runtime.py`: 22 tests pass
+  (`test_stream_use` new). The base's `test_dsp_programs.py` mode 15 and `test_stream_probe.py` pass.
+- Twin `twin14-stream-use` in `~/.cache/modwerk-local/ot/programs/` (twin11's flags), configuration `45b1658a…`,
+  MAIN.raw `0225e329…`; its packed base is 16 bytes under a flash slot. `quadraverb-0.1.0-stream-use.mwrm` in
+  `~/.cache/modwerk-local/quadraverb/pkg/`, 225,068 bytes, SHA-256
+  `232dad75f890f362dd885f41a1f3a0768626621e2818431bb3442a3631a7793f`, built as above in that base's worktree.
+
+On the unit (twin14, read as the deferred package's +15.2 was: alone on T1 FX2, Dev17 C04): 40 about +4 to +5, 10 about +13, a plate
+about +17 (as today), each within about a point. If every program still reads about +15, the port is not the floor
+and the fixed part is elsewhere. `mw_stream_late`, `mw_stream_behind` and the Quadraverb's counters stay 0, a pick from
+40 to a plate and back plays clean, the sound is as `a623ae9c`'s.
+
 ### After the frame interrupt (28 November 2026)
 
 The cheap copy on the owner's MKII (twin9 `c4c463db`, `8b3caec5`, T1 FX2 alone): CPU +13.1 in use (was +19.1), +11.7

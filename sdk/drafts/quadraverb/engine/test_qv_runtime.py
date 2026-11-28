@@ -43,7 +43,7 @@ def areas(n):
 class Effect(ctypes.Structure):  # struct modwerk_dsp_effect
     _fields_ = [("abi", ctypes.c_uint32), ("program_words", ctypes.c_uint32), ("program", ctypes.c_void_p),
                 ("code", ctypes.c_void_p), ("stream_in", ctypes.c_uint16), ("stream_out", ctypes.c_uint16),
-                ("fill", ctypes.c_void_p), ("take", ctypes.c_void_p), ("reserved", ctypes.c_uint32)]
+                ("fill", ctypes.c_void_p), ("take", ctypes.c_void_p), ("stream_use", ctypes.c_void_p)]
 
 
 class Runtime:
@@ -302,10 +302,44 @@ class TestRuntime(unittest.TestCase):
     def test_record(self):
         rt = Runtime(self.so)
         e, addr = rt.effect, lambda fn: ctypes.cast(fn, ctypes.c_void_p).value
-        self.assertEqual((e.abi, e.program_words, e.stream_in, e.stream_out, e.reserved),
-                         (3, max(len(a["words"]) for a in self.areas.values()), 352, 146, 0))
-        self.assertEqual((e.program, e.code, e.fill, e.take),
-                         tuple(addr(f) for f in (rt.lib.qv_program, rt.lib.qv_code, rt.lib.qv_fill, rt.lib.qv_take)))
+        self.assertEqual((e.abi, e.program_words, e.stream_in, e.stream_out),
+                         (3, max(len(a["words"]) for a in self.areas.values()), 352, 146))
+        self.assertEqual((e.program, e.code, e.fill, e.take, e.stream_use),
+                         tuple(addr(f) for f in (rt.lib.qv_program, rt.lib.qv_code, rt.lib.qv_fill, rt.lib.qv_take, rt.lib.qv_use)))
+
+    def test_stream_use(self):
+        """stream_use: all of both blocks until an out-block names the program the DSP runs; then the most of that one's
+        and PROG's (its in-block, and its out-block with the tag and K), so a switch to a smaller one shrinks only once
+        its out-blocks arrive; FX1 and PROG past the list as the list's last."""
+        rt = Runtime(self.so)
+        use = lambda slot: rt.lib.qv_use(slot)
+        rt.lib.qv_use.argtypes, rt.lib.qv_use.restype = [ctypes.c_uint], ctypes.c_uint32
+        need = lambda i: (self.plans[i].in_words, self.plans[i].out_words + 2)
+        most = lambda *ps: max(need(i)[0] for i in ps) | max(need(i)[1] for i in ps) << 16
+        rt.lib.qv_take.argtypes = [ctypes.c_uint, ctypes.c_uint32, U16P]
+        ix = {p: qvcf.PROGRAMS.index(p) for p in (10, 40, 53)}
+        whole = rt.effect.stream_in | rt.effect.stream_out << 16
+        self.assertEqual(use(8), whole)
+        self.assertEqual(use(3), whole)                                   # FX1: never ours
+        self.set_prog(rt, 8, ix[40])
+        self.assertEqual(use(8), whole)                                   # no out-block yet
+        rt.take(8, 0, [0x5100 | ix[40], 0xFFFF])                          # the area waits: it runs 40
+        self.assertEqual(use(8), most(ix[40]))
+        self.set_prog(rt, 8, ix[53])                                      # PROG turns to a plate: grows before the switch
+        self.assertEqual(use(8), most(ix[40], ix[53]))
+        rt.take(8, 1, [0x5100 | ix[53], 0xFFFF])                          # the DSP runs it
+        self.assertEqual(use(8), most(ix[53]))
+        self.set_prog(rt, 8, ix[10])                                      # back to a smaller one: no shrink yet
+        self.assertEqual(use(8), most(ix[10], ix[53]))
+        rt.take(8, 2, [0x5100 | ix[10], 0xFFFF])
+        self.assertEqual(use(8), most(ix[10]))
+        self.set_prog(rt, 8, 200)                                         # past the list: its last
+        self.assertEqual(use(8), most(ix[10], len(self.plans) - 1))
+
+    def set_prog(self, rt, slot, v):
+        """PROG (FX2 knob A) of slot's frame record, both banks."""
+        for bank in (0, 1):
+            rt.mem[0x110 + bank * 512 + (slot - 8) * 64 + 24] = v
 
     def test_every_program(self):
         total = 0

@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 /* Copied from the base's sdk/machines/octatrack/include/modwerk_events.h (ot_dsp_effects; the deferred record from
- * branch work/stream-deferred): keep it identical. */
+ * branch work/stream-deferred, stream_use from work/stream-use): keep it identical. */
 struct modwerk_dsp_effect {
     uint32_t abi;                       /* MODWERK_DSP_EFFECT_ABI */
     uint32_t program_words;             /* the P words of each of its program areas, 1-2048: the most one program's code takes; 0 none */
@@ -16,7 +16,7 @@ struct modwerk_dsp_effect {
     uint16_t stream_in, stream_out;     /* the stream: halfwords a frame to the slot's DSP code and from it; 0 none */
     void (*fill)(unsigned slot, uint32_t frame, volatile uint16_t *in);         /* the in-block the DSP reads in that frame */
     void (*take)(unsigned slot, uint32_t frame, const volatile uint16_t *out);  /* the out-block the DSP wrote in that frame */
-    uint32_t reserved;                  /* 0 */
+    uint32_t (*stream_use)(unsigned slot); /* 0, or the halfwords a frame slot's blocks must carry now: in | out << 16, at most stream_in, stream_out (bases before the sized stream read it as reserved) */
 };
 #define MODWERK_DSP_EFFECT_ABI 1u
 #define MODWERK_DSP_EFFECT_ABI_DEFERRED 3u  /* fill and take run after the frame interrupt, one frame later */
@@ -53,6 +53,7 @@ struct qv_prog {
 extern const struct modwerk_dsp_effect qv_effect;
 int32_t qv_program(unsigned slot);
 uint32_t qv_code(unsigned slot, int32_t program, uint32_t at, uint32_t *out);
+uint32_t qv_use(unsigned slot);
 void qv_fill(unsigned slot, uint32_t frame, volatile uint16_t *in);
 void qv_take(unsigned slot, uint32_t frame, const volatile uint16_t *out);
 const char *qv_name(unsigned value);  /* PROG's message box line */
