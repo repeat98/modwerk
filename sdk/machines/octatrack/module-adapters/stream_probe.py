@@ -498,6 +498,9 @@ dl_stream_phase:
         move.w %d1,0x2000001c
         move.w #0x88,%d1
         move.w %d1,0x20000004
+        move.w mw_stream_go_citer,%d1
+        move.w %d1,0xfc045014   | CITER, BITER after the command, as USB AUDIO IN's and stock's (stream_channel.c kick)
+        move.w %d1,0xfc04501c
         clr.b 0xfc04401e
         move.l 0xfc07c00c,%d1
         move.l %d1,mw_stream_started
@@ -701,6 +704,13 @@ mw_stream_state0:
         move.w %d1,0x2000001c
         move.w #0x89,%d1
         move.w %d1,0x20000004
+        move.l mw_stream_go_daddr,%d1
+        move.l %d1,0xfc045030   | DADDR, NBYTES, CITER, BITER after the command, as stock's state 0: the core arms
+        move.l mw_stream_go_nbytes,%d1
+        move.l %d1,0xfc045028   | its DMA meanwhile (an early read ends before its words and it waits at P:$97)
+        move.w mw_stream_go_iter,%d1
+        move.w %d1,0xfc045034
+        move.w %d1,0xfc04503c
         moveq #1,%d1
         move.b %d1,0xfc04401e   | SSRT: channel 1
         move.l 0xfc07c00c,%d1
@@ -732,6 +742,9 @@ CORE1_SEND = f'''4:      move.w 0xfc04501e,%d0           | TCD0 CSR idle, as for
         move.w %d1,0x2000001c
         move.w #0x88,%d1
         move.w %d1,0x20000004
+        move.w mw_stream_go_citer,%d1
+        move.w %d1,0xfc045014           | CITER, BITER after the command, as stock's (stream_channel.c kick)
+        move.w %d1,0xfc04501c
         moveq #2,%d0
         move.l %d0,dl_c1_phase          | 2: the stream's block is on its way
         clr.b 0xfc04401e
@@ -762,6 +775,13 @@ mw_stream_state1:
         move.w %d1,0x2000001c
         move.w #0x89,%d1
         move.w %d1,0x20000004
+        move.l mw_stream_go_daddr,%d1
+        move.l %d1,0xfc045030   | DADDR, NBYTES, CITER, BITER after the command, as stock's state 0: the core arms
+        move.l mw_stream_go_nbytes,%d1
+        move.l %d1,0xfc045028   | its DMA meanwhile (an early read ends before its words and it waits at P:$97)
+        move.w mw_stream_go_iter,%d1
+        move.w %d1,0xfc045034
+        move.w %d1,0xfc04503c
         moveq #1,%d1
         move.b %d1,0xfc04401e   | SSRT: channel 1
         jmp DONE

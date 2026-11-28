@@ -161,7 +161,9 @@ COLD static void extents(void)
 }
 
 COLD static void see(unsigned ch);
+#ifdef MW_STREAM_STEP
 static __attribute__((noinline)) void load(unsigned ch, const struct tcd *d);
+#endif
 
 /* The first fit of n words in [0, room) past every open lane's span on core c in that region (in: 0, out: 1). */
 COLD static int fit(unsigned c, unsigned which, unsigned n, unsigned room)
@@ -304,15 +306,16 @@ static COLD void put(struct build *b, mw_addr at, uint32_t nbytes, uint16_t attr
  * given up for the frame: nothing is sent or read. */
 static COLD void slow(struct build *b, mw_addr at, uint32_t n)
 {
-    unsigned size = b->dir || !((at & 3u) | (n & 1u)) ? 2u : 1u; /* 2: longwords, 1: halfwords */
+    unsigned low = (unsigned)((at | 2u * n) & 15u), size = !low ? 4u : low & 3u ? 1u : 2u; /* 16-byte bursts, longwords, halfwords */
+    uint16_t attr = b->dir ? (uint16_t)(0x0200u | size) : (uint16_t)(size << 8 | (n & 1u ? 1u : 2u)); /* the port: longwords */
     b->words += n;
     if (b->j + 2u >= b->most) b->over = 1; /* the park needs the last */
     else if (!at) put(b, UNCACHED(edge[b->dir]), 2u * n | OWN, b->dir ? 0x0202u : 0x0101u, 0, 0);
-    else put(b, at, 2u * n, (uint16_t)(size << 8 | size), (int16_t)(2u * size), 0);
+    else put(b, at, 2u * n, attr, (int16_t)(size == 4u ? 16 : 2 * (int)size), 0);
 }
 
 /* Steady state: pieces that land on descriptors of the frame before's shape (a run of their size whose address has the
- * same low two bits, so the same transfers; not a gap's or the park's, whose NBYTES carry OWN) write their addresses
+ * same low four bits, so the same transfers; not a gap's or the park's, whose NBYTES carry OWN) write their addresses
  * alone, if they moved. -> the first piece that does not. */
 static const struct modwerk_stream_piece *fast(struct build *b, const struct modwerk_stream_piece *p,
                                                 const struct modwerk_stream_piece *end, uint32_t *most)
@@ -326,7 +329,7 @@ static const struct modwerk_stream_piece *fast(struct build *b, const struct mod
     for (; p < end && j < limit; ++p, ++j, ++d, ta += sizeof(struct tcd)) {
         mw_addr a = (mw_addr)p->at;
         uint32_t n = p->n > left ? left : p->n;
-        if (d->nbytes != 2u * n || (d->at ^ a) & 3u || !RAM(a, 2u * n)) break;
+        if (d->nbytes != 2u * n || (d->at ^ a) & 15u || !RAM(a, 2u * n)) break;
         if (d->at != a) /* descriptor 0 lives in first[] */
             *(volatile mw_addr *)(j ? ta : (volatile char *)&first[b->dir][b->c] + field) = a, d->at = a;
         words += n, left -= n;
@@ -424,11 +427,38 @@ COLD static void restore(unsigned ch)
     if (ch) t->saddr = s->saddr;
     else t->daddr = s->daddr;
 }
-/* Descriptor 0 into the channel, CSR last (E_SG once DONE is clear); the start is the caller's. */
+#ifdef MW_STREAM_STEP
+/* A descriptor whole into the channel, CSR last (E_SG once DONE is clear): step's next ones. */
 static __attribute__((noinline)) void load(unsigned ch, const struct tcd *d)
 {
     CDNE = (uint8_t)ch;
     store(CHANNEL(ch), d);
+}
+#endif
+
+/* A transfer's start, as stock orders it around the host command: all but the fields stock itself writes after the
+ * command go in now, CSR last; those (a read's DADDR, NBYTES, CITER, BITER, a send's CITER and BITER) the scheduler
+ * writes after the command, so the core has armed its DMA before the eDMA reads. A read that starts at once ends,
+ * auto-acknowledged, before the core's words come; they stay in its host port and it waits at P:$97 for ever (stall
+ * record 57, 28 November 2026; OCTATRACK_ELEKLOADER_MIGRATION.md). */
+volatile mw_addr mw_stream_go_daddr;    /* dsp_hooks.s, dsp_core1.s: a read's, after the command (long words) */
+volatile uint32_t mw_stream_go_nbytes;
+volatile uint16_t mw_stream_go_iter, mw_stream_go_citer;   /* ... its CITER and BITER; a send's */
+#ifdef MW_STREAM_TEST
+static uint8_t go[2]; /* the host test's scheduler: the fields still to write after the command */
+#define GO(ch) (go[ch] = 1)
+#else
+#define GO(ch) ((void)0)
+#endif
+static __attribute__((noinline)) void kick(unsigned ch, const struct tcd *d)
+{
+    volatile struct tcd *t = CHANNEL(ch);
+    CDNE = (uint8_t)ch;
+    t->attr = d->attr, t->soff = d->soff, t->slast = d->slast, t->doff = d->doff, t->dlast = d->dlast;
+    if (ch) t->saddr = d->saddr, mw_stream_go_daddr = d->daddr, mw_stream_go_nbytes = d->nbytes, mw_stream_go_iter = d->citer;
+    else t->daddr = d->daddr, t->saddr = d->saddr, t->nbytes = d->nbytes, mw_stream_go_citer = d->citer;
+    t->csr = d->csr;
+    GO(ch);
 }
 
 /* State 7's first visit, or USB AUDIO IN's block's completion: core 0's send chain, started but for the SSRT; its
@@ -440,9 +470,10 @@ COLD unsigned mw_stream_block(void)
     if (flight[0]) { mw_stream_refused = mw_stream_refused + 1u; return 0; }
     saved_saddr = (uint32_t)t->saddr, saved_nbytes = t->nbytes, saved_citer = t->citer, saved_biter = t->biter;
 #ifdef MW_STREAM_COPY_IN /* the copy path's transfer: stock's attributes, 64-byte minor loops linked to themselves */
-    t->saddr = UNCACHED(copy_tx[0]), t->nbytes = 64u, t->citer = t->biter = (uint16_t)(0x8000u | chains[0][0].words / 32u);
+    t->saddr = UNCACHED(copy_tx[0]), t->nbytes = 64u, mw_stream_go_citer = (uint16_t)(0x8000u | chains[0][0].words / 32u);
+    GO(0);
 #else
-    load(0, &first[0][0]);
+    kick(0, &first[0][0]);
 #endif
 #ifdef MW_STREAM_STEP
     step[0][0] = 0;
@@ -481,9 +512,10 @@ COLD unsigned mw_stream_block1(void)
     if (flight[1]) { mw_stream_refused = mw_stream_refused + 1u; return 0; }
 #ifdef MW_STREAM_COPY_IN
     volatile struct tcd *t = CHANNEL(0);
-    t->saddr = UNCACHED(copy_tx[1]), t->nbytes = 64u, t->citer = t->biter = (uint16_t)(0x8000u | chains[0][1].words / 32u);
+    t->saddr = UNCACHED(copy_tx[1]), t->nbytes = 64u, mw_stream_go_citer = (uint16_t)(0x8000u | chains[0][1].words / 32u);
+    GO(0);
 #else
-    load(0, &first[0][1]);
+    kick(0, &first[0][1]);
 #endif
 #ifdef MW_STREAM_STEP
     step[0][1] = 0;
@@ -532,10 +564,11 @@ static COLD unsigned read_on(unsigned c)
     if (rflight[c]) { mw_stream_refused = mw_stream_refused + 1u; return 0; }
     rsaved_daddr[c] = (uint32_t)t->daddr, rsaved_nbytes[c] = t->nbytes, rsaved_citer[c] = t->citer, rsaved_biter[c] = t->biter;
 #ifdef MW_STREAM_COPY_OUT /* the copy path's read: CSR as stock's state 0 writes it, 32-byte minor loops linked to themselves */
-    t->csr = INTMAJ, t->daddr = UNCACHED(copy_rx[c]), t->nbytes = 32u;
-    t->citer = t->biter = (uint16_t)(0x8200u | chains[1][c].words / 16u);
+    t->csr = INTMAJ, mw_stream_go_daddr = UNCACHED(copy_rx[c]), mw_stream_go_nbytes = 32u;
+    mw_stream_go_iter = (uint16_t)(0x8200u | chains[1][c].words / 16u);
+    GO(1);
 #else
-    load(1, &first[1][c]);
+    kick(1, &first[1][c]);
 #endif
 #ifdef MW_STREAM_STEP
     step[1][c] = 0;
@@ -663,6 +696,11 @@ int mw_stream_test_edma(unsigned ch, uint16_t *region)
 {
     volatile struct tcd *t = &channel[ch];
     unsigned moved = 0, loaded = 0;
+    if (go[ch]) { /* the scheduler's writes after the host command (stream_probe.py) */
+        if (ch) t->daddr = mw_stream_go_daddr, t->nbytes = mw_stream_go_nbytes, t->citer = t->biter = mw_stream_go_iter;
+        else t->citer = t->biter = mw_stream_go_citer;
+        go[ch] = 0;
+    }
     if ((t->csr & ESG) && cdne != ch) return -1;
     cdne = 0xff;
     for (;;) {

@@ -604,18 +604,20 @@ int main(void)
         hooks = stream_probe.scheduler(self.hooks(core), args)
         send = hooks[hooks.index('dl_send_stream:'):hooks.index('dl_write:')]
         order = ['move.l %d2,dl_phase', 'clr.b 0xfc0a400c', 'move.w %d1,0x20000000', 'move.w #0x7be0,%d1',
-                 'move.l %d0,%d1', 'subq.l #1,%d1', 'move.w #0x88,%d1', 'clr.b 0xfc04401e', 'bra dl_return']
+                 'move.l %d0,%d1', 'subq.l #1,%d1', 'move.w #0x88,%d1', 'move.w mw_stream_go_citer,%d1',
+                 'move.w %d1,0xfc045014', 'move.w %d1,0xfc04501c', 'clr.b 0xfc04401e', 'bra dl_return']
         at = [send.index(line) for line in order]
-        self.assertEqual(at, sorted(at), 'address, count - 1 of the halfwords, command, then the start')
-        self.assertNotRegex(send, r'0xfc0450[01]', 'no TCD0 field: the chain is loaded')
+        self.assertEqual(at, sorted(at), "address, count - 1 of the halfwords, command, CITER and BITER, then the start: USB AUDIO IN's order")
+        self.assertNotRegex(send, r'0xfc04500|0xfc045010|0xfc04501e', 'the rest of TCD0 is the start\'s, before the command (stream_channel.c kick)')
         self.assertNotIn('lsl.l', send)
         read = hooks[hooks.index('mw_stream_state0:'):hooks.index('mw_stream_stock0:')]
         order = ['jsr mw_stream_read', 'move.b %d1,0xfc04401c', 'clr.b 0xfc0a400c', 'move.w %d1,0x20000000',
                  'move.w #0x7840,%d1', 'move.w mw_stream_read_count,%d1', 'move.w #0x89,%d1',
+                 'move.l %d1,0xfc045030', 'move.l %d1,0xfc045028', 'move.w %d1,0xfc045034', 'move.w %d1,0xfc04503c',
                  'move.b %d1,0xfc04401e', 'jmp DONE']
         at = [read.index(line) for line in order]
-        self.assertEqual(at, sorted(at))
-        self.assertNotRegex(read, r'0xfc0450[23]', 'no TCD1 field, its CSR above all: the chain is loaded')
+        self.assertEqual(at, sorted(at), "stock state 0's order: address, count, command, DADDR, NBYTES, CITER, BITER, start")
+        self.assertNotIn('0xfc04503e', read, 'its CSR is the start\'s, before the command')
         self.assertEqual(hooks.count('mw_stream_state0:'), 1)
         complete = hooks[hooks.index('dl_complete:'):]
         self.assertLess(complete.index('move.b %d1,0xfc04801d'), complete.index('jsr mw_stream_check'))
@@ -642,7 +644,8 @@ int main(void)
         # the packet first; its completion (phase 1) and an idle frame with none waiting go on to the block
         order = ['bne 2f', 'beq 4f', 'jmp DONE', '2:      move.l dl_c1_phase,%d0', 'beq 5f', 'clr.w (%a0)', '4:',
                  'bne 3f', 'jsr mw_stream_block1', 'beq 3f', 'move.b %d1,0xfc0a400c',
-                 'move.w #0x7be0,%d1', 'subq.l #1,%d1', 'move.w #0x88,%d1', 'moveq #2,%d0', 'move.l %d0,dl_c1_phase',
+                 'move.w #0x7be0,%d1', 'subq.l #1,%d1', 'move.w #0x88,%d1', 'move.w mw_stream_go_citer,%d1',
+                 'move.w %d1,0xfc045014', 'move.w %d1,0xfc04501c', 'moveq #2,%d0', 'move.l %d0,dl_c1_phase',
                  'clr.b 0xfc04401e', 'jmp DONE', '5:      clr.l dl_c1_phase', 'jsr mw_stream_complete1', '3:', 'jmp STATE3']
         at, start = [], 0
         for line in order:
@@ -650,14 +653,15 @@ int main(void)
             at.append(start)
         self.assertNotIn('0xfc04801d', flow)  # never the frame interrupt's mask
         send1 = flow[flow.index('jsr mw_stream_block1'):flow.index('5:      clr.l dl_c1_phase')]
-        self.assertNotRegex(send1, r'0xfc0450[01]', 'no TCD0 field: the chain is loaded')
+        self.assertNotRegex(send1, r'0xfc04500|0xfc045010|0xfc04501e', "the rest of TCD0 is the start's")
         read = text[text.index('mw_stream_state1:'):text.index('mw_stream_stock1:')]
         order = ['jsr mw_stream_read1', 'move.b %d1,0xfc04401c', 'move.b %d1,0xfc0a400c', 'move.w %d1,0x20000000',
                  'move.w #0x7840,%d1', 'move.w mw_stream_read_count1,%d1', 'move.w #0x89,%d1',
+                 'move.l %d1,0xfc045030', 'move.l %d1,0xfc045028', 'move.w %d1,0xfc045034', 'move.w %d1,0xfc04503c',
                  'move.b %d1,0xfc04401e', 'jmp DONE']
         at = [read.index(line) for line in order]
-        self.assertEqual(at, sorted(at))
-        self.assertNotRegex(read, r'0xfc0450[23]', 'no TCD1 field: the chain is loaded')
+        self.assertEqual(at, sorted(at), "stock's order: the four after the command")
+        self.assertNotIn('0xfc04503e', read)
         self.assertNotIn('clr.b 0xfc0a400c', read)  # core 1 stays selected
         stock1 = text[text.index('mw_stream_stock1:'):]
         self.assertEqual([line.split('|')[0].strip() for line in stock1.splitlines()[1:4]],
@@ -736,7 +740,7 @@ int main(void)
         both = stream_probe.scheduler(usb, args, usb=True)
         self.assertEqual(both.count('mw_stream_state0:'), 1)
         usb_block = lambda loops: (0x6360, 32 * loops - 1, usb_audio_input.STAGE, 0x8000 | loops)
-        lane = lambda words: (0x7be0, words - 1, None, None)
+        lane = lambda words: (0x7be0, words - 1, None, 0)  # CITER from stream_channel.c (0 in the model)
         loader = (0x6320, 63, None, 0x8002)
         for usb_loops in (0, 3, 5):
             for stream_words in (0, 1, 114, 352, 928):  # 114: SMALL ROOM's, 352: a plate's, 928: the in-region's
@@ -776,6 +780,35 @@ int main(void)
         self.assertEqual(stream_probe.USB_INPUT[:2], (usb_audio_input.DESTINATION & 0xfff, 160))
         with self.assertRaisesRegex(ValueError, 'USB AUDIO IN'):
             stream_probe.proof(a_words=160, transfers=stream_probe.TRANSFERS + (stream_probe.USB_INPUT,))
+
+    def test_reads_give_the_core_time(self):
+        """Stall record 57 (twin10, 28 November 2026): an MKII's host bus acknowledges a read at once, so a read the eDMA
+        starts right after its $89 command ends before the core has armed its DMA; the core's words then stay in its host
+        port and it waits at P:$97 for ever, the frame chain stopped in state 1 with both channels DONE. Stock's state 0
+        writes DADDR, NBYTES, CITER and BITER between the command and the start, and the core arms meanwhile. The model:
+        the core takes ARMS bus writes after the command to arm; every read before that is a word left in its port. Each
+        read the channel builds leaves none, on every variant; the zero-copy start before this fix (every TCD1 field
+        before the command) left four."""
+        import usb_audio_input
+        ARMS = 4  # the copy path's and stock's writes between the command and the start
+        core = stream_probe.build_core_module()
+
+        def left(read):
+            lines = [line.split('|')[0].strip() for line in read.splitlines()]
+            command = lines.index('move.w %d1,0x20000004')
+            start = next(i for i in range(command, len(lines)) if lines[i] == 'move.b %d1,0xfc04401e')
+            writes = sum(1 for line in lines[command + 1:start] if re.search(r',0x(fc04|2000)[0-9a-f]{4}$', line))
+            return max(0, ARMS - writes)
+        for variant in (None, 'copy-in', 'copy-out', 'step'):
+            args = SimpleNamespace(stream_channel=True, stream_variant=variant, resident_on_demand=True)
+            hooks = stream_probe.scheduler(usb_audio_input.scheduler(self.hooks(core)), args, usb=True)
+            core1 = stream_probe.core1((SDK / 'elekloader/dsp_core1.s').read_text(), args)
+            for read in (hooks[hooks.index('mw_stream_state0:'):hooks.index('mw_stream_stock0:')],
+                         core1[core1.index('mw_stream_state1:'):core1.index('mw_stream_stock1:')]):
+                with self.subTest(variant=variant):
+                    self.assertEqual(left(read), 0, 'words the core still holds')
+        before = stream_probe.CHANNEL_STATE0.split('        move.l mw_stream_go_daddr,%d1')[0] + '        moveq #1,%d1\n        move.b %d1,0xfc04401e\n'
+        self.assertEqual(left(before[before.index('mw_stream_state0:'):]), ARMS, "the stall's start: four words left")
 
     def test_channel_step_variant(self):
         """--stream-variant step (a development bisect): complete()'s 1 keeps state 7 in the channel's phase without a
