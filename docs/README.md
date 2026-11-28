@@ -53,6 +53,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 - [FRONTEND_MCP.md](FRONTEND_MCP.md): the developer MCP for the site and a connected unit.
 - [OCTATRACK_MODULE_EDGE_CASES.md](OCTATRACK_MODULE_EDGE_CASES.md): what can go wrong across projects, Parts and power cycles.
 - [OCTATRACK_MORE_EFFECT_IDS.md](OCTATRACK_MORE_EFFECT_IDS.md): more than 32 effect ids.
+- [OCTATRACK_FX_TABLE_HOOK.md](OCTATRACK_FX_TABLE_HOOK.md): design: the FX lists as a base table, effect ids handed out by the base.
 - [OCTATRACK_PACKAGE_DSP_HOOKS.md](OCTATRACK_PACKAGE_DSP_HOOKS.md): design: stock-DSP hooks and DSP memory claims that packages carry.
 - [OCTATRACK_USB_AUDIO_MODULE.md](OCTATRACK_USB_AUDIO_MODULE.md): design: USB Audio as a module package instead of a base variant per layout.
 - [OCTATRACK_RECONSTRUCTION.md](OCTATRACK_RECONSTRUCTION.md): source-bound USB packaging and explicit USB-only distribution.
