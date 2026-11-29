@@ -5,8 +5,8 @@
 #include <string.h>
 
 unsigned sr_reload(unsigned part);
-void sr_tick(void *api);
-static unsigned diag(void) { struct { volatile uint32_t value; } api = {0}; sr_tick((void *)&api); return api.value; }
+unsigned sr_last(void);
+static unsigned diag(void) { return sr_last(); }
 
 #define N 4096
 static uint32_t keys[N];

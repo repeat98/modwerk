@@ -895,6 +895,12 @@
       "module": "e7e04dd9",
       "bytes": 63748,
       "sha256": "d554753cf04faaf5dd3921a1b2c6ec34ed8d75521ae55a78148736ff560bd8f9"
+    },
+    {
+      "id": "smart-reload",
+      "octabam": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/smart-reload/0.1.0-experimental.mwrm"
     }
   ],
   "usbAudio": {
