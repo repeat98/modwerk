@@ -294,6 +294,10 @@ release base 24e480c4 answers no development requests); nothing kept, flashed or
 the draft source as merged in #2000, unchanged by the move to `sdk/octatrack/modules`. Edge cases: the table in
 [Edge cases (0.2.0)](#edge-cases-020) above, run on the 0.2.0 builds it names.
 
-Left for the developer at the unit: every control by the README's steps on this package, beside the other modules on
-the unit, Part reload, project save and reload, a Keep and a power cycle. No audio path, so listening, recording and two
-instances do not apply.
+### The developer's stage on this package (29 November 2026), as the developer reported it
+
+Package 46e75872 kept over USB, first on the twin 46c30886 (generation 39), then on the flashed base 0.8.2 24e480c4
+(generation 1, Arr Rows the only module in the set); each Keep's trial logged no crash, stall, freeze or skipped track.
+On the flashed base the developer ran every control by the README's steps (select, copy, clear, replace, insert, move
+with CUE + LEFT/RIGHT, undo), a Part reload, a project save and reload, and a power cycle: "everything works".
+Not tested beside other modules on this package. No audio path, so listening, recording and two instances do not apply.
