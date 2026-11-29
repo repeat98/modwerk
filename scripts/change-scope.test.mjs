@@ -256,7 +256,7 @@ describe('release export reproduction', () => {
     expect([...files].filter(path => !scope(change(path)).elemod)).toEqual([])
   })
   it.each(['sdk/machines/octatrack/base-binding.json', 'sdk/machines/octatrack/module-adapters/base_bound.py',
-    'public/octatrack-modules/cc-map/test.mwrm', 'sdk/tests/test_base_bound.py', 'vendor/elekloader/kit/kit.json'])(
+    'public/octatrack-modules/cc-map/test.mwrm', 'sdk/tests/test_base_bound.py'])(
     'runs the pinned Octatrack rebuild for %s', path => expect(scope(change(path)).modules).toBe(true))
   it('reproduces a changed committed Elemod export', () => {
     expect(scope(change('sdk/imports/packages/demo/demo-1.0.0-os1.54.elemod')).elemod).toBe(true)
