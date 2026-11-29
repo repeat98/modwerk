@@ -75,7 +75,7 @@ export function SupportDialog({ url, onClose }: { url: string; onClose: () => vo
       <li><a href="#forum" onClick={onClose}>Share a test or bug report in the forum.</a> Include the machine, OS version and what you heard or saw.</li>
       <li><a href="#submit" onClick={onClose}>Contribute code.</a> The guide covers building a module and submitting your changes for review.</li>
     </ul>
-    <p>I pay for the hosting and the tokens Modwerk is built with. If you’d like to help with those costs, Ko-fi tips are welcome. Modwerk is free to use.</p>
+    <p>I run this site in my free time and put a lot of work into the base firmware and into reviewing code submissions. If you want to support me and the project, Ko-fi tips are welcome. Modwerk is free to use.</p>
     <SupportCosts coverage={coverage} />
     <div className="dialog-actions">
       <button type="button" className="button button-quiet" autoFocus onClick={onClose}>Close</button>
