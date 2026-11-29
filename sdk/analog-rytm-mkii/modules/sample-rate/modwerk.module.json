@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "sample-rate",
   "name": "Improved SMPL",
-  "version": "0.6.3-experimental",
+  "version": "0.7.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -20,7 +20,7 @@
     "label": "IMPROVED SMPL",
     "family": "Sample playback",
     "summary": "The SAMPLE page, improved: TUN in cents, FIN's knob as RATE (to a stop and into reverse), LOP PIPO for ping-pong loops, FUNC + STA or END to zero crossings, and SMPL always shows the waveform under one row of values.",
-    "overview": "Improved SMPL improves the Rytm's SAMPLE page. TUN turns 1 cent a step, faster as you spin it; press and turn for whole semitones, which keep the cents. The value reads with two places, as LFO depth does: +3.07, +3.00. The cents are kept in TUN itself, so a saved sound plays the same pitch on stock OS, which only shows the whole number. FIN's knob is RATE on every sound, a pure speed control: +63 plays at normal speed, 0 stops, -64 plays backward at normal speed, in a straight line between them, as the Octatrack's RATE with its setting on PTCH. Stock's pitch stops at a quarter of the speed. A trig below 0 starts from END. RATE starts at +63 on a new or cleared sound; a sound saved with FIN at +0 (stock's default, and every sound saved before 0.3.0) loads stopped: turn RATE up to +63. The SMPL key always opens the waveform view (SMPL WAVEFORM); the knob-only view is gone. Its idle screen shows values, not names: TUN, RATE, BR, LOOP (OFF, ON or PIPO) and LEV in one row over a taller waveform. STA and END show as their lines, and turning D opens stock's sample list; the header names whichever knob turns. LOP gets a third value, PIPO, after OFF and ON: the loop between STA and END plays forward, then backward, then forward again, for as long as the note lasts, with each turn exactly on STA or END and no jump. PIPO is an ordinary LOP value: it saves with the sound and kit, takes parameter and scene locks, and plays as ON on an OS without the mod. FUNC + turn on STA or END moves that point to the next zero crossing of the sample the way you turn, stepping as LOP steps; plain turns stay stock. On the waveform a boxed S marks STA's line and a boxed E END's. PIPO and the zero snap came from Ping Pong Loop, which now lives here.",
+    "overview": "Improved SMPL improves the Rytm's SAMPLE page. TUN turns 1 cent a step, faster as you spin it; press and turn for whole semitones, which keep the cents. The value reads with two places, as LFO depth does: +3.07, +3.00. The cents are kept in TUN itself, so a saved sound plays the same pitch on stock OS, which only shows the whole number. FIN's knob is RATE on every sound, a pure speed control: +63 plays at normal speed, 0 stops, -64 plays backward at normal speed, in a straight line between them, as the Octatrack's RATE with its setting on PTCH. Stock's pitch stops at a quarter of the speed. A trig below 0 starts from END. RATE starts at +63 on a new or cleared sound; a sound saved with FIN at +0 (stock's default, and every sound saved before 0.3.0) loads stopped: turn RATE up to +63. The SMPL key always opens the waveform view (SMPL WAVEFORM); the knob-only view is gone. Its idle screen shows values, not names: TUN, RATE, BR, LOOP (OFF, ON or PIPO) and LEV in one row over a taller waveform. STA and END show as their lines, and turning D opens stock's sample list; the header names whichever knob turns. In that list FUNC + UP and FUNC + DOWN jump six slots, a page, as in stock's menus; UP and DOWN alone still move one. LOP gets a third value, PIPO, after OFF and ON: the loop between STA and END plays forward, then backward, then forward again, for as long as the note lasts, with each turn exactly on STA or END and no jump. PIPO is an ordinary LOP value: it saves with the sound and kit, takes parameter and scene locks, and plays as ON on an OS without the mod. FUNC + turn on STA or END moves that point to the next zero crossing of the sample the way you turn, stepping as LOP steps; plain turns stay stock. On the waveform a boxed S marks STA's line and a boxed E END's. PIPO and the zero snap came from Ping Pong Loop, which now lives here.",
     "highlights": [
       "Tune a sample in cents: turn TUN, press and turn for semitones; it saves in the sound and plays the same on stock OS.",
       "Slow a sample to a dead stop and run it backward from FIN's knob, now RATE on every sound.",
@@ -28,7 +28,8 @@
       "SMPL always shows the waveform, taller, under one row of values: TUN, RATE, BR, LOOP, LEV.",
       "Ping-pong loops from LOP's third value, PIPO: lock it on a step or put it in a scene; no jump at the turns.",
       "FUNC + STA or END steps through the sample's zero crossings, for click-free start and loop points.",
-      "Ping Pong Loop now lives here: one module for how a sample plays from the SAMPLE page."
+      "Ping Pong Loop now lives here: one module for how a sample plays from the SAMPLE page.",
+      "FUNC + UP or DOWN in the sample list jumps a page of six slots, as in stock's menus."
     ],
     "usage": [
       "Press SMPL and turn TUN slowly: it moves 1 cent a step and reads +0.01, +0.02. Spin it faster to cover more ground.",
@@ -36,17 +37,19 @@
       "Put a long sample on a track, with LOP ON, and set RATE (FIN's knob) to +63. Play the pad and turn RATE down: the sample slows like a stopping turntable and rests at 0.",
       "Keep turning below 0: it runs backward, smoothly through the stop. A new trig now starts from END.",
       "Turn LOP (knob G) past ON to PIPO and play the sound: the loop between STA and END goes back and forth. Set them around a sustained part (a pad, a vowel) for a seamless drone.",
-      "Hold FUNC and turn STA (or END): the point steps from zero crossing to zero crossing, so the loop starts and ends where the waveform crosses zero."
+      "Hold FUNC and turn STA (or END): the point steps from zero crossing to zero crossing, so the loop starts and ends where the waveform crosses zero.",
+      "Turn D to open the sample list and hold FUNC while pressing DOWN: the outline jumps six slots at a time."
     ]
   },
   "access": {
-    "location": "SAMPLE page (SMPL key, always the waveform view): TUN (A) in cents, RATE (B, FIN's knob), LOP (G) OFF, ON or PIPO, FUNC + STA (E) or END (F) to zero crossings.",
+    "location": "SAMPLE page (SMPL key, waveform view): TUN (A) in cents, RATE (B), LOP (G) OFF/ON/PIPO, FUNC + STA (E) or END (F) to zero crossings; FUNC + UP/DOWN in the sample list (D) jumps six.",
     "steps": [
       "Select a track whose sound plays a sample, and press SMPL: the waveform view opens.",
       "Turn encoder A (TUN) for cents; press and turn it for semitones.",
       "Turn encoder B (RATE): +63 is normal speed, 0 stops, below 0 plays backward.",
       "Turn encoder G (LOP) clockwise past ON: the value reads PIPO.",
-      "Hold FUNC and turn encoder E (STA) or F (END): the point steps from zero crossing to zero crossing."
+      "Hold FUNC and turn encoder E (STA) or F (END): the point steps from zero crossing to zero crossing.",
+      "Turn encoder D to open the sample list, hold FUNC and press UP or DOWN: six slots at a time."
     ],
     "screenshots": [
       "media/knob-fine-tun.png",
@@ -85,6 +88,12 @@
       "labels": null
     },
     {
+      "name": "FUNC + UP / DOWN",
+      "default": null,
+      "doc": "The sample list (turn D on the SAMPLE page), FUNC held, UP or DOWN: six slots up or down, the rows the list shows, as FUNC + UP and DOWN page through stock's menus; held, it repeats. It stops at OFF and 127. The sample it lands on loads, as with an arrow; with a trig held it sets that trig's lock. UP and DOWN alone move one slot, as stock.",
+      "labels": null
+    },
+    {
       "name": "SMPL key",
       "default": null,
       "doc": "Opens the SAMPLE page in its waveform view (SMPL WAVEFORM) every time; a second press stays there. One row of values over a taller waveform: TUN, RATE, BR, LOOP (OFF, ON or PIPO) and LEV, where knobs A, B, C, G and H turn them. STA and END (E, F) show as their lines and D opens the sample list, as stock. While a knob turns, the header names it.",
@@ -99,7 +108,7 @@
     "conflicts": [],
     "limitations": [
       "Built for OS 1.74 only, with core-ar2 0.7.",
-      "Since 0.6.0 Improved SMPL 0.5.1 and Ping Pong Loop 0.1.2 are one module, code unchanged; Ping Pong Loop has left the library. Run on a unit as MSU1 (rig and author). Not run on a unit: several voices in PIPO, a scene lock of PIPO, MIDI CC 30 by ear, samples over 0.64 s, RATE on two voices, scene and performance locks on RATE, a sound browser load. TESTING.md has the rest.",
+      "Since 0.6.0 Improved SMPL 0.5.1 and Ping Pong Loop 0.1.2 are one module, code unchanged; Ping Pong Loop has left the library. Run on a unit as MSU1 (rig and author). Not run on a unit: several voices in PIPO, a scene lock of PIPO, MIDI CC 30 by ear, samples over 0.64 s, RATE on two voices, sound, scene and performance locks on RATE, a sound browser load. TESTING.md has the rest.",
       "The waveform view shows no text for STA, END and SMP: STA and END show as their lines, D's sample list as on stock. With a trig held, a lock on STA, END or SMP gets no box; locks on the row's five are boxed there.",
       "The SAMPLE page's knob-only view is not shown. If another module adds a page behind the SMPL key, the knob view stays in the cycle.",
       "A sound saved with FIN at +0 (stock's default, and every sound saved before 0.3.0 without SMP RATE) loads with RATE 0: the sample does not play until RATE is turned up. On stock OS a sound saved with RATE +63 plays about a semitone sharp (FIN as a detune).",
@@ -108,7 +117,6 @@
       "RATE never goes above 1x by itself (TUN does, to stock's ceiling of about 4x). With LOP OFF, once the sample has played out, changing RATE does not bring it back: trig again.",
       "A change of direction on a looping voice waits until it is 32 frames clear of STA and END; a trig does not wait.",
       "A sample previewed with FUNC + YES in a sample list plays at 1x, as on stock, whatever the track's RATE or an LFO on it: stock plays a preview from its own slot 129, and the module plays any voice on a slot of 128 or above at 1x, forward.",
-      "Sound locks, scene locks and performance locks on RATE have not been run.",
       "Zero snap is exact only on samples up to 30,720 frames (0.64 s at 48 kHz): STA and END are steps of 1/30,720 of the sample, so on longer samples the point lands on the nearest step, up to frames / 61,440 frames from the crossing (1 frame at 1 s, about 8 at 10 s, 47 at 60 s).",
       "MIDI CC 30 (LOP) writes its value unchanged, as on stock: CC value 2 now gives PIPO, every other nonzero value ON. Other OFF/ON parameters still read ON for 2.",
       "On stock OS, or a build without this mod, PIPO plays as ON; LOP reads ERROR for it until the knob is turned, which steps between OFF and ON.",
@@ -117,7 +125,8 @@
       "With END on the sample's very last frame, a turn can land up to 7 frames off (rytm-emu: the first turn after a hit); set END a little before the end for exact turns.",
       "Exact turns depend on DMA reading frames the module writes (every cache way is pushed first); rytm-emu does not model the cache; PIPO played on the author's unit, and a dedicated click check of the turns on a unit is still open.",
       "While a FUNC turn settles (stock glides STA and END over a fraction of a second), a loop wrap or PIPO turn can click; settled points are clean.",
-      "On SMPL WAVEFORM a STA or END line can sit one column left of its crossing (stock spaces the lines over 123 columns and the waveform over 124); the frame played is the crossing."
+      "On SMPL WAVEFORM a STA or END line can sit one column left of its crossing (stock spaces the lines over 123 columns and the waveform over 124); the frame played is the crossing.",
+      "FUNC + UP and DOWN in the sample list move six slots instead of stock's one; use UP or DOWN alone for single steps. Other lists (the machine list, the sound browser, menus) are unchanged."
     ]
   },
   "platform": {
@@ -126,7 +135,8 @@
     "build": "build.json",
     "events": [
       "ev_tick",
-      "ev_enc"
+      "ev_enc",
+      "ev_key"
     ],
     "claims": [
       "param:FIN (id 40) is RATE: its names read RATE and its default is +63",
@@ -138,11 +148,12 @@
       "ui:FUNC + SAMPLE STA turn",
       "ui:FUNC + SAMPLE END turn",
       "ui:FUNC + SAMPLE STA/END turn with a trig held",
-      "ui:SMPL WAVEFORM S and E labels on the STA and END lines"
+      "ui:SMPL WAVEFORM S and E labels on the STA and END lines",
+      "ui:FUNC + UP and FUNC + DOWN in the sample list"
     ]
   },
   "resources": {
-    "memoryBytes": 9812,
+    "memoryBytes": 10068,
     "fastBytes": 0,
     "load": {
       "display": "Near nothing for RATE while no track's RATE is below 0; PIPO about as Ping Pong Loop 0.1.2 (measured with it)",
@@ -185,7 +196,8 @@
           "Put a long sample on a track, with LOP ON, and set RATE (FIN's knob) to +63. Play the pad and turn RATE down: the sample slows like a stopping turntable and rests at 0.",
           "Keep turning below 0: it runs backward, smoothly through the stop. A new trig now starts from END.",
           "Turn LOP (knob G) past ON to PIPO and play the sound: the loop between STA and END goes back and forth. Set them around a sustained part (a pad, a vowel) for a seamless drone.",
-          "Hold FUNC and turn STA (or END): the point steps from zero crossing to zero crossing, so the loop starts and ends where the waveform crosses zero."
+          "Hold FUNC and turn STA (or END): the point steps from zero crossing to zero crossing, so the loop starts and ends where the waveform crosses zero.",
+          "Turn D to open the sample list and hold FUNC while pressing DOWN: the outline jumps six slots at a time."
         ]
       },
       "screenshots": [

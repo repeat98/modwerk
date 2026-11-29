@@ -29,6 +29,17 @@ Everything below was observed in rytm-emu on the named build. Nothing has run on
 - A core-only image, same stock and core, for comparison.
 - Emulator: rytm-emu `c5732f0`, headless `dtboot`, JIT on. One generated sample, RAMP, 23,777 frames (odd, so STA and END fall on no round multiple), on BD with LOP ON. Audio is dtboot's `--wav`. Voice words are read with `DTBOOT_PEEK`: step at rec + 12, position at rec + 4, effective FIN at 0x8000f7cc. A click means a sample-to-sample step over 40, or six times the median, on a ramp whose normal step is below 2; each run also flags the trig's own attack, which is not counted.
 
+## 0.7.0: FUNC + UP and DOWN jump a page in the sample list (2026-11-29)
+
+`src/jump.c` subscribes to `ev_key`. While stock's sample list (SampleListView, opened by turning D on the SAMPLE page) is the top view, past any popups, FUNC + UP or DOWN (and their repeats) call the list's own step once with six slots instead of one, and take the key. Everything else passes to stock.
+
+- **Read in OS 1.74's code:** stock's menus (VerticalMenuView's key routine, 0x40077ae4) move by the Menu's visible rows (Menu + 28, read through its slot + 64) on FUNC + UP or DOWN and by one without FUNC; the Menu's move (0x40072024) clamps at both ends. The sample list's key routine (0x400e449e) ignores FUNC: UP and DOWN call the std::function at view + 196 with -256 or +256, one slot, on every press and repeat (key flag bit 0), and the view also takes the release. The SAMPLE page sets that function when it builds the list (0x400d28aa; invoker 0x400d29e8), and it changes SMP by its argument through the page's parameter change (0x400378a6); with a trig held it changed that trig's lock (rytm-emu, below). The list's Menu (view + 76) is built with 6 rows (0x400e4150).
+- Build (rytm-emu only): FJ01 (vendored core-ar2 0.7 + this source) `.syx` `78734a22…6488`, `ramSpare` 108876: 256 bytes more than SX63, 10,068 in all (`resources.memoryBytes`).
+- **rytm-emu c5732f0**, card with sample slots 1-127 (empty past the project's samples), BD on the SAMPLE page, the list opened by turning D; a screen after every key release. Emulator, not hardware.
+  - FJ01: UP and DOWN move one slot. FUNC + DOWN moves 2 to 8 to 14, FUNC + UP 14 to 8; from OFF, 23 FUNC + DOWN presses go 6, 12 ... 120, 126, then 127 three times; 23 FUNC + UP presses go back 121, 115 ... 1, then OFF. FUNC + DOWN held repeats from 1 to 127. The header reads CONFIRM? Y/N after each jump, as after an arrow (the sample loads).
+  - Stock OS 1.74, the same presses: FUNC + DOWN moves one slot each time (0 to 22 over 23 presses), FUNC + UP one back, as UP and DOWN alone.
+  - GRID RECORDING, trig 1 held, D turned to open the list: DOWN, FUNC + DOWN twice, FUNC + UP. Trig 1 held again and D turned: the list opens on 7 with FJ01, on 2 with stock, so the jump wrote the trig's SMP lock as the arrows do.
+
 ## 0.6.3: the loop follower also rests with forward loops (2026-11-21)
 
 0.6.2's rest of `pipo_loop_audio` (`src/pipo.c`) needed LOP OFF on every voice. 0.6.3 rests whenever the last pass found no voice's track in PIPO: LOP ON (stock's forward loop) and OFF both rest, and the next block only looks at the 8 voices' effective LOP and returns while none is PIPO.
