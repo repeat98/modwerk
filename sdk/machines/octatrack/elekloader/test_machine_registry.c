@@ -193,7 +193,9 @@ int modwerk_status_module_cost(uint32_t module, uint32_t *use, uint32_t *wake)
 {
     if (prices_listed && module == ('C' ^ 0x80000000u)) { *use = 170u, *wake = 0; return 1; }
     if (vector_listed && module == 'S') { *use = 2u, *wake = 0; return 1; } /* VECTOR's 0.2 % */
-    if (!costs_listed || module != 'L') return 0; *use = 20u, *wake = 10u; return 1;
+    if (!costs_listed || module != 'L') return 0;
+    *use = 20u, *wake = 10u;
+    return 1;
 }
 uint32_t modwerk_status_module_rest(uint32_t module) { return costs_listed && module == 'L' ? 15u : 0u; } /* 1.5 % at rest */
 uint32_t modwerk_status_costs_key(void) { return (costs_listed ? 2u : 1u) + (prices_listed ? 4u : 0u) + (vector_listed ? 8u : 0u); } /* status.c's: another table, another key */

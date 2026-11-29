@@ -105,7 +105,7 @@
   "sdk/machines/octatrack/elekloader/test_journal_board.c": "0a0b89a2a55b970dd5b3f6120f6fd03c948e95996495746e5d903edb8c65f802",
   "sdk/machines/octatrack/elekloader/test_journal_dsp.c": "cd273262b1eac271c52abc0b90b226cda27dff1ea9bf1a9071e6aa87be312c6d",
   "sdk/machines/octatrack/elekloader/test_lfo_pmtr_dest.c": "09f90ed33333953a5f3fd21fa6a3d5f45ef635859f7e6ff1bb4d000656d1c8ca",
-  "sdk/machines/octatrack/elekloader/test_machine_registry.c": "ca7269a346c12418e219578e65586b3988fc7326b446492b9c47797d48950910",
+  "sdk/machines/octatrack/elekloader/test_machine_registry.c": "3dd323d13cf21b7d371b44398e0be3a0f555ae30239f9a085862729b9895ae06",
   "sdk/machines/octatrack/elekloader/test_midi_generators.c": "b298932667c21e1ecaf7c8387f7e4e4fc353c4b7e57dc9eac8b5c6ccead8ebb0",
   "sdk/machines/octatrack/elekloader/test_modset.c": "ab7b67ff950e0bbac89342e0ab09e72227bc9f3730273c81ed3892323b10ef40",
   "sdk/machines/octatrack/elekloader/test_modset_card.c": "21d7bfb9421b5dbb7159d203cf3a1151b7501a98d52486dbed364e436be16534",

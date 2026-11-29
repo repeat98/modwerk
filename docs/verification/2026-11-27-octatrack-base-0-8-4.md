@@ -136,6 +136,10 @@ The owner played and listened on the flashed base with Midiverb: it sounds right
 
 Not run on `d60d0f3a`: a larger set's restore after a power cycle, and the 30-min soak.
 
+### The released identity, 29 November 2026
+
+Released as base 0.8.4 `34fe3dd966ef8c417fb4e1820fa76a384096fa4df097f86f258ba538fa8e75b8`. CI's GCC refused one line of the host test `test_machine_registry.c` (an `if` and its following statements on one line, `-Wmisleading-indentation`). The base's identity hashes every source file in its folder, test files included, so splitting the line moved it from `d60d0f3a` to `34fe3dd9`. Both images unpacked (the packed .run decoded with `run_pack.decode`): the part before the .run is identical, and the 410,828-byte .run differs only in the identity records `olog_source`, `olog_configuration`, `olog_build` and `modwerk_base_digest` (170 bytes); the symbol tables are identical. Every unit result above for `d60d0f3a` applies to `34fe3dd9`'s code. Packed: 848,452 of 851,712 container bytes, 3,260 free.
+
 ### Before
 
 Not tested on a unit. The update name (MW 0.8.4 for the base, MODWERK for a set) needs a look at the bootloader screen during a flash; the other changes need the base test procedure on this exact build, the 2 MiB pool and program areas included (neither has run on a unit).
