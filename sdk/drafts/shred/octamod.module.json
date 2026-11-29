@@ -46,7 +46,7 @@
       "name": "FRQ3",
       "default": 64,
       "count": 128,
-      "doc": "Bell 3, +24 dB: 260 Hz to 6.8 kHz, as the stock EQ's FRQ 60 to 110; the kick's bite.",
+      "doc": "Bell 3, up to +24 dB (GN3): 260 Hz to 6.8 kHz, as the stock EQ's FRQ 60 to 110; the kick's bite.",
       "labels": null
     },
     {
@@ -104,6 +104,13 @@
       "count": 128,
       "doc": "SETUP E: How fast the high-cut closes again after each trig, 2 ms to 2 s.",
       "labels": null
+    },
+    {
+      "name": "GN3",
+      "default": 127,
+      "count": 128,
+      "doc": "SETUP F: bell 3's boost: 0 none, so bell 3 leaves the sound alone; 127 +24 dB; even in dB between.",
+      "labels": null
     }
   ],
   "compatibility": {
@@ -159,7 +166,7 @@
     "steps": [
       "Select the kick's track and press FX1.",
       "Hold FUNC and press FX1 for the effect list, choose SHRED and press YES.",
-      "Main page: FRQ1 FRQ2 FRQ3 CUT ENV HDCR; FUNC + FX1 for SETUP: Q1 Q2 Q3 DIST DCY."
+      "Main page: FRQ1 FRQ2 FRQ3 CUT ENV HDCR; FUNC + FX1 for SETUP: Q1 Q2 Q3 DIST DCY GN3."
     ],
     "screenshots": []
   }

@@ -17,10 +17,10 @@
 ;
 ; Knobs: FRQ1 r6+0, FRQ2 r6+1, FRQ3 r6+2, CUT r6+3, ENV r6+4, HDCR r6+5 (knob words, k << 16); setup A Q1
 ;   r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, D DIST r6+$d bits 8-15, E DCY r6+$e bits
-;   16-23, F unused. The high-cut's Q is fixed at the stock FILTER's Q 0, HDCR's low cut at 312 Hz (the old TFRQ 40).
+;   16-23, F GN3 r6+$e bits 8-15. The high-cut's Q is fixed at the stock FILTER's Q 0, HDCR's low cut at 312 Hz (the old TFRQ 40).
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 samples the last start still holds off, $15 attack steps left, $1c samples since the envelope's last step, $12 table base,
-;   $13 g/4 (CUT's knob word before), $14 k/8 (DIST's knob word after), $16-$19 and $3e the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
+;   $13 g/4 (CUT's knob word before), $14 k/8 (DIST's knob word after), $16-$19, $3e and $3f the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
 ;   much of the lows it takes out, $3c its steps left, $3d nonzero while it runs;
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
@@ -181,6 +181,11 @@ s03:
         and     #>$7f0000,a             ; Q3 alone: DIST shares the word
         move    x:(r7+$3e),x0
         cmp     x0,a
+        bne     s04
+        move    x:(r6+$e),a
+        and     #>$007f00,a             ; GN3 alone: DCY shares the word
+        move    x:(r7+$3f),x0
+        cmp     x0,a
         beq     s05
 s04:
         move    x:(r6+$0),x0
@@ -194,6 +199,9 @@ s04:
         move    x:(r6+$d),a
         and     #>$7f0000,a
         move    a,x:(r7+$3e)
+        move    x:(r6+$e),a
+        and     #>$007f00,a
+        move    a,x:(r7+$3f)
         move    #>1,x0
         move    x0,x:(r7+$1b)
 ; ---- bell 1: FRQ1 over stock 20..60, Q1, +24 dB ---------------------------------------------
@@ -240,7 +248,7 @@ s04:
         move    #>$881385,y1            ; A - 1, -24 dB (negative)
         mpy     x0,y1,a
         move    a,x:(r7+$07)
-; ---- bell 3: FRQ3 over stock 60..110, Q3 (SETUP C), +24 dB ----------------------------------------
+; ---- bell 3: FRQ3 over stock 60..110, Q3 (SETUP C), 0 to +24 dB (GN3, SETUP F) ----------------------------------------
         move    x:(r6+$2),x0            ; FRQ3
         move    #>$3264ca,y1            ; 50/127
         mpy     x0,y1,a
@@ -257,8 +265,14 @@ s04:
         move    a,x:(r7+$14)
         lua     (r7+$08),r2
         bsr     s21
+        move    x:(r6+$e),a
+        and     #>$007f00,a
+        asl     #$8,a,a                 ; GN3
+        move    x:(r7+$12),r5
+        move    #>99,n5
+        bsr     s20                     ; (A - 1) / 16: 0 dB at 0, +24 dB at 127
+        move    a,y1
         move    x:(r7+$14),x0
-        move    #>$76ca9d,y1
         mpy     x0,y1,a
         asl     #$4,a,a
         move    a,x:(r7+$0b)

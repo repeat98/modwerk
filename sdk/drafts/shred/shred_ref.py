@@ -109,14 +109,20 @@ def word(v):
 GW = tuple(word(g_of(k) / G_MAX) for k in KS)                                   # g / 4
 KB = tuple(word(k_for_halfgain(eq_q(k), BOOST_DB) / 8.0) for k in KS)          # k / 8, boosting bells
 KC = tuple(word(k_for_halfgain(eq_q(k), CUT_DB) / 8.0) for k in KS)            # k / 8, the cutting bell
-KL = tuple(word((1.0 / lp_q(k)) / 8.0) for k in KS)                             # k / 8, the filter
+# GN3: bell 3's boost, 0 dB at 0 to +24 dB at 127, even in dB; the table holds (A - 1) / 16. Its last point (128)
+# lies on the line through 124 and 127, so the interpolation hits +24 dB at 127 exactly.
+def a3(k):
+    return (10 ** (BOOST_DB * k / 127.0 / 20) - 1) / 16
+
+
+A3 = tuple(word(a3(k)) for k in KS[:-1]) + (word(a3(124) + (a3(127) - a3(124)) * 4 / 3),)
 # the drive's multiplier on the EQ's limited output (1.25 x the signal, so 1.0 is the EQ's clip): gain / ceiling / 640
 DRV = tuple(word(10 ** (dist_gain_db(k) / 20) / dist_ceiling(k) / 640.0) for k in KS)
 DRVC = tuple(word(dist_ceiling(k) / 32.0) for k in KS)                              # the ceiling / 32
 ENV = tuple(word(math.exp(-16.0 / (env_tau_s(k) * FS))) for k in KS)            # fall a block
 
-TABLE = GW + KB + KC + KL + DRV + ENV + DRVC  # the manifest's ptable, in this order: 7 x 33 words
-OFF_G, OFF_KB, OFF_KC, OFF_KL, OFF_DRV, OFF_ENV, OFF_DRVC = 0, 33, 66, 99, 132, 165, 198
+TABLE = GW + KB + KC + A3 + DRV + ENV + DRVC  # the manifest's ptable, in this order: 7 x 33 words
+OFF_G, OFF_KB, OFF_KC, OFF_A3, OFF_DRV, OFF_ENV, OFF_DRVC = 0, 33, 66, 99, 132, 165, 198
 
 if __name__ == '__main__':
     import pathlib
@@ -126,8 +132,8 @@ if __name__ == '__main__':
         lines.append('    ' + ', '.join('0x%06x' % w for w in TABLE[i:i + 11]) + ',')
     lines.append(')')
     pathlib.Path(__file__).with_name('shred_table.py').write_text('\n'.join(lines) + '\n', newline='\n')
-    for name, t in (('G', GW), ('KB', KB), ('KC', KC), ('KL', KL), ('DRV', DRV), ('ENV', ENV), ('DRVC', DRVC)):
+    for name, t in (('G', GW), ('KB', KB), ('KC', KC), ('A3', A3), ('DRV', DRV), ('ENV', ENV), ('DRVC', DRVC)):
         print(name, ' '.join('%06x' % w for w in t))
     for v in (20, 34, 39, 60, 85, 110, 127):
-        print('v %3d  %8.1f Hz  eqQ %.2f  kB %.3f  kC %.3f  lpQ %.2f' % (
-            v, freq_hz(v), eq_q(v), k_for_halfgain(eq_q(v), BOOST_DB), k_for_halfgain(eq_q(v), CUT_DB), lp_q(v)))
+        print('v %3d  %8.1f Hz  eqQ %.2f  kB %.3f  kC %.3f' % (
+            v, freq_hz(v), eq_q(v), k_for_halfgain(eq_q(v), BOOST_DB), k_for_halfgain(eq_q(v), CUT_DB)))
