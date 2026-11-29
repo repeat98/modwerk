@@ -162,18 +162,31 @@
     }
   },
   "evidence": {
-    "tier": "emulator",
+    "tier": "author-hardware",
     "moduleVersion": "0.7.0-experimental",
-    "sourceSha256": "57ce8f4fffeb50ba3e09e3410868841b6217061ca6dbbff22c7898961390de38",
+    "sourceSha256": "6503f3111829bf0ef1c9b47d6fdd272eed0b14dbf4c8890bc0baa2c9aece4e0c",
     "reports": [
       "TESTING.md"
     ],
-    "hardware": null,
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-11-29",
+      "tester": "npp1993",
+      "durationMinutes": null,
+      "summary": "0.7.0 ran on npp1993's Analog Rytm MKII, OS 1.74, as FJU1 (the author's combo set RC46 with this version of the module, layout unchanged), booted from RAM over the flashed RC46 in a scratch project: the rig's case sample-rate-list-jump passed all 11 checks. In the sample list FUNC + DOWN moved BD's SMP from OFF to 6 and 12, a plain DOWN to 13, FUNC + UP to 7, 1 and OFF (held there), 22 FUNC + DOWN presses to 127 (held there) and FUNC + UP to 121; the unit's screens show the list on 6, 7 and 127. The same case fails on RC46 in rytm-emu (one slot a press). 0.6.3 ran as SU63 (the rig's rest case, 30 checks); 0.6.0 as MSU1 (the rig's twelve cases; by hand, as the author reports, PIPO, the zero snap and labels, RATE through 0, TUN, a PIPO lock).",
+      "limitations": [
+        "0.7.0 ran on the unit under the rig only: the jump was not pressed by hand, and a held trig's lock jump ran in rytm-emu only.",
+        "Hand results for 0.6.0 are reported by the author from playing; the rig's cases are its own checks.",
+        "The images hold the author's development bases (with the link), not the published base.",
+        "Not run on a unit: several voices in PIPO at once, a scene lock of PIPO, MIDI CC 30 by ear, samples over 0.64 s, a power cycle with PIPO saved, sound browser load, scene and performance locks on RATE."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Unit (0.6.3, SU63, and 0.6.2, SU62, from RAM): the rig's rest cases, 30 checks passed each. Unit (0.6.0, MSU1 from RAM): the rig's 12 cases with no failed check; by hand, as the author reports, PIPO, zero snap and labels, RATE through 0 with ON and PIPO, TUN, a PIPO lock. rytm-emu: 0.6.3 against 0.6.2 and 0.6.2 against 0.6.1, identical state and audio over 146,802 and 144,552 blocks; (MS01) every documented capture of Ping Pong Loop and Improved SMPL replays byte-identical to the two side by side (126 frames). Earlier versions and Ping Pong Loop's history: TESTING.md.",
+    "summary": "Unit (0.7.0, FJU1 from RAM in the author's combo set): the rig's list-jump case, 11 checks passed (FUNC + UP and DOWN jump six slots, plain arrows one, held at OFF and 127). Unit (0.6.3 SU63, 0.6.2 SU62): the rig's rest cases, 30 checks each. Unit (0.6.0, MSU1): the rig's 12 cases; by hand, as the author reports, PIPO, zero snap, RATE, TUN, a PIPO lock. rytm-emu: 0.7.0 against stock and with a held trig's lock; 0.6.3 against 0.6.2, identical state and audio. Details: TESTING.md.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
