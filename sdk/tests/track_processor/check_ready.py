@@ -68,6 +68,18 @@ unsigned ms_test_ready(void){++ms_ready_calls;return 0;}
     modwerk_modset_service();CHECK(ms_ready_calls==ready_before+1 && writes==writes_before);
     volatile_busy=1;ms_owner_epoch+=2;modwerk_modset_service();CHECK(ms_ready_calls==ready_before+1 && writes==writes_before);
     volatile_busy=0;ms_set_settled=0;modwerk_modset_service();CHECK(ms_ready_calls==ready_before+1 && writes==writes_before);
+    /* A fully published RAM trial cannot bypass a still-unrestored card set.
+       Keep the upstream restore-wait record while retaining the ready-event gate. */
+    restored=0;pending=0;waited=0;ms_set_busy=1;ms_set_settled=1;volatile_busy=0;
+    modwerk_test_ticks=181u+RESTORE_WAITED;ms_owner_epoch+=2;
+    ready_before=ms_ready_calls;unsigned reads_before=slot0_reads;
+    modwerk_modset_service();
+    CHECK(!restored && waited && refused_c==RESTORE_WAIT && slot0_reads==reads_before);
+    CHECK(ms_ready_calls==ready_before && writes==writes_before);
+    /* Even a settled trial must respect a closed card gate. */
+    restored=1;modwerk_test_gate=0;modwerk_modset_service();
+    CHECK(ms_ready_calls==ready_before && writes==writes_before);
+
 '''
     fixture=fixture.replace('    if (failures) {',cases+'    if (failures) {',1)
     (work/'test.c').write_text(fixture)

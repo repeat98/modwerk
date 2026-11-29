@@ -471,11 +471,11 @@
   },
   {
    "base": "0.8.4",
-   "identity": "e875ac1b6c71133b3219c3e3a94a93d5f4999a5da42d240f3aff3af052fed625",
+   "identity": "6e4f11e28ca2eb0541e2353a901d2b3d265bf794f30ca041f387f1558dab65e6",
    "layouts": {
     "off": {
-     "main": 1363156,
-     "container": 849452
+     "main": 1362817,
+     "container": 848052
     }
    }
   }

@@ -58,7 +58,7 @@ const line = ({ createdAt, username, data }) => [when(createdAt), '@' + username
 function percent(permille) { return (permille / 10).toFixed(1) + '%' }
 /** The loader's refusals (loader.h runtime_refusal), as a restore's set record names its first refused package's (modset.c). */
 const REFUSALS = Object.assign(['no refusal', 'malformed', 'module memory', 'conflict', 'no free handle', 'busy', 'DSP time', 'in use', 'stock bytes differ', 'a base event', 'a base feature down', 'window open', 'meets a buffer'],
-  { 0x100: 'the last start crashed or froze loading it' }) // modset.c's boot guard, past the loader's codes
+  { 0x100: 'the last start crashed or froze loading it', 0x102: 'linked to the base that saved the set', 0x103: 'the restore still waiting for the card ten seconds on (its module field: 1 a host journal, 2 the card gate, 4 paused or MIDI-stopped)' }) // modset.c's boot guard and base update, past the loader's codes
 /** An incident from the unit's own log (diag.c): when in its session, what, and what the unit was doing. */
 const ids = r => [...r.machines, ...r.fx, ...r.keys].slice(0, 4 * r.a).map((b, i, all) => i % 4 ? '' : all.slice(i, i + 4).map(x => x.toString(16).padStart(2, '0')).join('')).filter(Boolean)
 const STATELESS = ['crash', 'stall', 'set', 'base', 'freeze_pc', 'usb_gone', 'detail'] // records that carry no cpu, keys or screen
@@ -222,12 +222,14 @@ export function shedLines(found, costs = {}, sigs = new Map(), owner = OWNER) {
     for (const records of Map.groupBy([...member.incidents?.values() ?? []], r => r.epoch + '/' + r.boot).values()) {
       const sheds = records.filter(r => r.kind === 'shed')
       if (!sheds.length) continue
-      const skipped = Math.max(...sheds.map(r => r.a & 0xffffff)), shed = sheds.reduce((mask, r) => mask | r.a >>> 24, 0), most = new Map()
-      for (const r of records) {
+      const skipped = Math.max(...sheds.map(r => r.a & 0xffffff)), most = new Map()
+      // Each shed record's own tracks and machines only: the base's mask accumulates since boot, and another record of the
+      // boot may show a Part whose machine never ran on a shed track (VECTOR credited for others' sheds, 28 November 2026).
+      for (const r of sheds) {
         const count = new Map()
         for (let t = 0; t < 8; t++) {
           const m = r.machines ?? [], sig = m[3 * t] <= 1 && m[3 * t + 1] ? String.fromCharCode(m[3 * t + 1], m[3 * t + 2]) : ''
-          if (sig && shed >> t & 1) count.set(sig, (count.get(sig) ?? 0) + 1)
+          if (sig && (r.a >>> 24) >> t & 1) count.set(sig, (count.get(sig) ?? 0) + 1)
         }
         for (const [sig, n] of count) most.set(sig, Math.max(n, most.get(sig) ?? 0))
       }
