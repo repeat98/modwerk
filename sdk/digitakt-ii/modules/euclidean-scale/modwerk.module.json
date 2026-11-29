@@ -111,18 +111,26 @@
     }
   },
   "evidence": {
-    "tier": "none",
+    "tier": "author-hardware",
     "moduleVersion": "0.2.1-experimental",
-    "sourceSha256": null,
+    "sourceSha256": "2e835a11d10fe41b193081ccf19204d135938065f6cf26f91f676bd5d7d4b166",
     "reports": [
       "TESTING.md"
     ],
-    "hardware": null,
+    "hardware": {
+      "model": "Elektron Digitakt II",
+      "release": "1.17",
+      "testedOn": "2026-11-30",
+      "tester": "Claptom-music",
+      "durationMinutes": null,
+      "summary": "Author reported that the ES1 hardware trial passed: a pre-0.2.1 project kept its melodies, a pasted pattern played the original's melody, RNN in the copy gave it its own melody, both survived SAVE PROJECT and a power cycle, and Chord Arp still worked beside it.",
+      "limitations": ["Functional trial. Physical timing and maximum-track load were outside the test."]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Repeat pinned builds, 44,392 ColdFire pitch checks, Digikit save and reload, and the author's O117 hardware trial.",
+    "summary": "Repeat pinned builds, 44,392 ColdFire pitch checks, Digikit save and reload, the author's O117 hardware trial and the 0.2.1 ES1 copy-and-paste trial.",
     "documentation": {
       "tutorial": {
         "title": "Usage",
@@ -161,12 +169,12 @@
       "alt": "Stock Euclidean controls and the first of two page dots",
       "credit": "Claptom-music",
       "license": "GPL-3.0-or-later",
-      "source": "Pinned O117 panel output captured in digikit d6de4d0. Stock UI elements belong to Elektron.",
+      "source": "Pinned ES1 panel output captured in digikit d6de4d0. Stock UI elements belong to Elektron.",
       "capture": {
         "type": "emulator",
         "release": "1.17",
-        "moduleVersion": "0.2.0-experimental",
-        "imageSha256": "cd26330c181016d9ef8caf5c3162d457b0c2f974de692aae6109f06bbf3bb7ae",
+        "moduleVersion": "0.2.1-experimental",
+        "imageSha256": "27cbb0e4cb38a924d105a6466f621901f4c88f9843345150d8a2d0d8dc6a7a14",
         "setup": "Boot to the parameter view, dismiss popups, then press FUNC + AMP once to reach stock Euclidean."
       }
     },
@@ -177,13 +185,13 @@
       "alt": "Second page with SCF, RNN, LO set to minus one, HI set to plus two, and four disabled slots",
       "credit": "Claptom-music",
       "license": "GPL-3.0-or-later",
-      "source": "Pinned O117 panel output captured in digikit d6de4d0. Stock UI elements belong to Elektron.",
+      "source": "Pinned ES1 panel output captured in digikit d6de4d0. Stock UI elements belong to Elektron.",
       "capture": {
         "type": "emulator",
         "release": "1.17",
-        "moduleVersion": "0.2.0-experimental",
-        "imageSha256": "cd26330c181016d9ef8caf5c3162d457b0c2f974de692aae6109f06bbf3bb7ae",
-        "setup": "Press FUNC + AMP again to open the Scale page. Turn C one detent left and D two detents right, then press B."
+        "moduleVersion": "0.2.1-experimental",
+        "imageSha256": "27cbb0e4cb38a924d105a6466f621901f4c88f9843345150d8a2d0d8dc6a7a14",
+        "setup": "Press FUNC + AMP again to open the Scale page. Turn C one detent left and D two detents right, then press B. Press NO, press FLTR, then press FUNC + AMP twice to reopen the Scale page."
       }
     }
   ]

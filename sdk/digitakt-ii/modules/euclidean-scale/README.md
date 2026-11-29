@@ -31,7 +31,7 @@ Saving a project saves SCF, the last reroll and both octave bounds per pattern a
 
 ## Tests and measurements
 
-Claptom-music reported that the O117 octave-range trial passed on their Digitakt II. See [TESTING.md](TESTING.md) for the O117 results and the earlier K117 checks.
+Claptom-music reported that the O117 octave-range trial and the ES1 copy-and-paste trial passed on their Digitakt II. See [TESTING.md](TESTING.md) for those results and the earlier K117 checks.
 
 ## Authorship and licences
 

@@ -110,3 +110,13 @@ Two isolated GCC 16.2.0 and binutils 2.47 builds reproduced the base SHA-256 `c4
 - The module adds 21,400 bytes of linked ColdFire DDR and zero fast SRAM compared with the pinned base alone. O117 passed the content checksum, HMAC, framing and all 17,125 packet checksums. All non-MAIN OS sections matched stock byte for byte.
 
 On 2026-11-08, Claptom-music reported that the O117 hardware trial passed on their Digitakt II. The requested trial covered booting O117, checking that LO and HI at zero restricted RNN to the root, then saving and reloading the bounds and melody with LO at `−1` and HI at `+2`. Physical timing and maximum-track load were outside this trial.
+
+## Pasted patterns keep their melody, 0.2.1-experimental
+
+A reroll's melody used the pattern slot as part of its seed, so a pasted pattern played a different melody. Each track state now records the pattern that rolled it (bits 13–20, the pattern plus one); the reroll count keeps bits 0–12 and wraps after 8,191 presses. A state saved before 0.2.1 has no origin: loading it records its own pattern, so its melody is unchanged and a later paste keeps it. The EUS2 layout and its size stay the same.
+
+The ES1 image (SHA-256 `27cbb0e4cb38a924d105a6466f621901f4c88f9843345150d8a2d0d8dc6a7a14`) links the pinned base `d7ec4d3c` with Euclidean Scale (package `6562edd139a22213b134772d4d9b04bd4c26318756a7718e209e7598a004f6dc`), Chord Arp and Track Names on stock OS 1.17, built with GCC 16.2.0 and binutils 2.47. The linker found no overlaps and verified sections 2, 4, 5, 7 and 8 byte for byte.
+
+- In digikit `d6de4d0`, the stock Euclidean entry and the Scale page with SCF, RNN, LO `−1` and HI `+2` matched the 0.2.0 captures pixel for pixel. Both captures were retaken on ES1.
+
+On 2026-11-30, Claptom-music reported that the ES1 hardware trial passed on their Digitakt II: a project saved before 0.2.1 kept its melodies; a pasted pattern played the original's melody; RNN in the copy gave the copy a new melody and left the original unchanged; a fresh RNN melody also survived a paste; both kept their melodies through SAVE PROJECT and a power cycle; and Chord Arp still worked beside it. Physical timing and maximum-track load were outside this trial.
