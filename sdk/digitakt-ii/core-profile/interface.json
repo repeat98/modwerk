@@ -80,7 +80,7 @@
       "handler": "void f(unsigned int data_bytes, const void *data, unsigned int frame_bytes, const void *reply)",
       "order": "lower subscription order first; linker breaks ties by module ID and contribution order",
       "room": 4,
-      "purpose": "The arguments are the original stock transfer arguments and are borrowed for this call. A subscriber may update its own preallocated state and its explicitly reserved DSP frame-tail data words only. Preserve stock data, command words and reply storage. Do not allocate, block or retain the pointers."
+      "purpose": "The arguments are the original stock transfer arguments and are borrowed for this call. A subscriber may read them and update its own preallocated state only: it writes no word of the transfer, whose tail is the base's (machine wire and effect mailbox). A module sends data to the sound chip through core_fx_set; the preflight refuses a module that names the transfer's queue pointer (0x400cd48c). Do not allocate, block or retain the pointers."
     }
   ],
   "tables": [
@@ -163,6 +163,13 @@
       "entry": 4,
       "room": 4,
       "purpose": "Null-terminated pointers to struct dt2_machine records (mk2/machines.h): track machines added after the seven stock types, each with its own machine type 7-10 (claimed as machine:<type>, saved with kits), the stock type it stands for, its names and its five knob names on the stand-in's parameters. The base lists them in the machine menu, keeps them through kit load, shows their knob names while a page shows that machine and, when the module's package carries a build.sharc player, sends their voices to it on the sound chip through that type's registry slot; without one they play as the stock type they stand for."
+    },
+    {
+      "name": "core_fx",
+      "since": "1.1",
+      "entry": 4,
+      "room": 8,
+      "purpose": "Null-terminated pointers to struct dt2_fx records (mk2/fx.h): the effects on the sound chip, one per module, in the order band of their kind (10-39 tone and drive, 40-69 time, 70-99 dynamics). An entry's place in the table is its slot. At the pre-send render site, before the stock sends, the base calls each slot's listen routine, then each process routine, of the module's package build.sharc.fx, with I4 at the slot's sixteen settings words (0-14 the effect's, 15 its track mask), and skips a slot whose mask is 0. The base's FX page in the Mixer, after COMP, lists every effect without DT2_FX_OWN_PAGE: the TRIG keys light its tracks and knobs A-H set its values. The base saves the values and tracks with the project, by tag. The builder refuses a ninth effect and a set whose declared costs pass 60,000 instructions a block."
     }
   ],
   "exports": [
@@ -212,6 +219,24 @@
       "since": "1.1",
       "prototype": "volatile uint32_t core_machine_sample_views (mk2/machines.h)",
       "purpose": "Counts the SRC page's sample view as it draws: it changes in every frame composed while the second page shows and in no other, so an ev_draw handler that sees it changed since its last call may draw over the sample view of the current track. Read-only."
+    },
+    {
+      "name": "core_fx_slot",
+      "since": "1.1",
+      "prototype": "int core_fx_slot(const struct dt2_fx *fx) (mk2/fx.h)",
+      "purpose": "The slot of an effect's own record in core_fx, or -1 when it is not there."
+    },
+    {
+      "name": "core_fx_set",
+      "since": "1.1",
+      "prototype": "void core_fx_set(unsigned int slot, unsigned int index, uint32_t value) (mk2/fx.h)",
+      "purpose": "Sets settings word index (0-14, or DT2_FX_TRACKS for the track mask) of the module's own slot on the sound chip, from the UI task. The base sends changes first, then every word in turn in the transfer's tail, so the sound chip catches up after a load. The FX page sets the values and the mask of the effects it shows; an effect with DT2_FX_OWN_PAGE sets its own."
+    },
+    {
+      "name": "core_fx_get",
+      "since": "1.1",
+      "prototype": "uint32_t core_fx_get(unsigned int slot, unsigned int index) (mk2/fx.h)",
+      "purpose": "The value core_fx_set last set for that word (0 before any). Read-only."
     },
     {
       "name": "core_store_conflicts",
