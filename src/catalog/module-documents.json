@@ -16844,7 +16844,7 @@
           "dsp": {
             "level": "minimal",
             "basis": "source-estimate",
-            "rationale": "No DSP code.",
+            "rationale": "No DSP code: the module only edits the working arrangement on key presses, on the ColdFire.",
             "source": "manifest.py"
           },
           "memory": {
