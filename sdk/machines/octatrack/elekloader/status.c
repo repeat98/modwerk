@@ -141,6 +141,7 @@ static unsigned reading_pattern = 0xffffu; /* the pattern the readings in a row 
  * seconds are the pattern before's, so the frames a pick is judged by are this pattern's only, and until it has one the
  * reserve decides (field, 0.8.x, November 2026: picks refused on a light pattern just after a heavy one, then admitted). */
 static uint32_t switch_readings;
+static uint32_t across_run; /* readings in a row each across a switch: a chain faster than one reading */
 /* The longest reading played on that pattern since the last pick or exit: the picks so far as they play, before four
  * seconds make them the kept figure (modwerk-bd, twin 30: after Amiga's pick C03 read 104.2 while the kept figure, the
  * reading before it with Amiga's table cost on top, said 102.9). */
@@ -166,8 +167,8 @@ static void cpu_note_played(void)
     } else {
         unsigned now = modwerk_machine_pattern();
         unsigned across = now != reading_pattern; /* this reading holds the pattern before's frames too */
-        if (across) play_readings = 0, reading_pattern = now, played_since = 0, switch_readings = 0; /* four seconds of this pattern first */
-        else if (switch_readings < 8u) ++switch_readings;
+        if (across) play_readings = 0, reading_pattern = now, played_since = 0, switch_readings = 0, ++across_run; /* four seconds of this pattern first */
+        else { across_run = 0; if (switch_readings < 8u) ++switch_readings; }
         uint32_t g = stream_factor();
         if (!across && frame_newest * 1000u / g > played_since) played_since = frame_newest * 1000u / g;
         if (++adjust_readings >= 8u) frame_adjust = 0;
@@ -204,6 +205,10 @@ static uint32_t frame_longest(void) /* the longest of the last four seconds */
 }
 static uint32_t frame_since_switch(void) /* ... of the pattern that plays, since its switch */
 {
+    /* a chain switching faster than one reading has nothing cleaner than its own frames; else a switch since the last
+     * reading has none of its own yet; 8: settled */
+    if (across_run >= 2u) return frame_longest();
+    if (reading_pattern != modwerk_machine_pattern()) return 0;
     if (switch_readings >= 8u) return frame_longest();
     uint32_t most = 0, at = (ticks / 30u) % 8u; /* the newest reading's place */
     for (uint32_t k = 0; k < switch_readings; ++k) { uint32_t v = frame_recent[(at + 8u - k) % 8u]; most = v > most ? v : most; }
@@ -1711,7 +1716,7 @@ int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label,
     mw_cpu_line_refusals = mw_cpu_line_refusals + 1u, mw_cpu_pick_label = modwerk_label4(label), mw_cpu_pick_why = (machine ? 1u << 16 : 0u) | (slot & 0xffu) << 8 | why;
     mw_cpu_pick_fig[0] = most16(measured) << 16 | most16(stock), mw_cpu_pick_fig[1] = most16(stretched) << 16 | most16(line);
     mw_cpu_pick_fig[2] = (uint32_t)!!modwerk_machine_stopped() | (uint32_t)(stock >= measured) << 1 | (uint32_t)reserve_measured << 2 |
-                         (uint32_t)(g > 1000u) << 3 | (uint32_t)(!modwerk_machine_stopped() && switch_readings < 8u) << 4;
+                         (uint32_t)(g > 1000u) << 3 | (uint32_t)(!modwerk_machine_stopped() && (switch_readings < 8u || reading_pattern != modwerk_machine_pattern())) << 4;
     cpu_refusal_box(slot, machine, label, before, stretched, line, why, dsp);
     return 1;
 }

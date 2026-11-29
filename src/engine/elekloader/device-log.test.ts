@@ -80,6 +80,14 @@ describe('the unit’s diagnostics log', () => {
       "both with the pick's 32.8 %, against 110.0 %; the reserve (the ladder) decided. ")
     expect(describeBrake(parsed.incidents[1])).toBe('module machines silenced on a pattern predicted past the frame ceiling (3 since boot); the last T2,T6 (judged by the ladder)')
     expect(describeBrake({ ...parsed.incidents[1], a: 1 << 23 | 40 })).toBe('module machines silenced on a pattern predicted past the frame ceiling (40 since boot)') // 0.8.4
+    // the Part budget's refusal: 36 % booked, the pick's 12 %, over the 45 % allowance, stopped, at 61 s
+    const budget = parseDeviceLog(log(view => {
+      const i = INCIDENTS
+      view.setUint32(i, 9); view.setUint32(i + 4, 12); view.setUint32(i + 8, 70); view.setUint32(i + 12, 1 << 16); view.setUint16(i + 16, 16)
+      ;[0, 0, 0x01, 0x68, 0, 0, 0, 0x78, 0x01, 0xc2, 0b100001, 0, 0, 61].forEach((b, j) => view.setUint8(i + 24 + j, b))
+      view.setUint32(i + 80, 0x414d4947); view.setUint32(i + 84, 1 << 16 | 3 << 8 | 4)
+    }))!
+    expect(describeDetail(budget.incidents[0])).toContain('It judged the Part budget at 61 s, stopped: 36.0 % booked + 12.0 % for the pick over 45.0 %. ')
   })
   it('reads which side gave up when the host’s USB frames stopped (USB_GONE, #2290)', () => {
     const parsed = parseDeviceLog(log(view => {

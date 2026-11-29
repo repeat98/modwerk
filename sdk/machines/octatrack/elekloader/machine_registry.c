@@ -354,6 +354,7 @@ unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], uint
         if (j == k) seen[k] = who, tracks[k] = 0, cost[k] = 0, silent[k] = 0, label[k] = who->label, ++k;
         uint32_t c = frame_cost(who, !tracks[j], 0);
         c = tracks[j] ? c : c > net ? c - net : 0u;
+        if (mw_cpu_refused >> t & 1u) c = paused_cost(who, c); /* past the Part budget: silent already, nothing to save */
         cost[j] += c, silent[j] += paused_cost(who, c), tracks[j] = (uint8_t)(tracks[j] | 1u << t);
     }
     return k;
@@ -1230,11 +1231,12 @@ static int braked(unsigned track)
     uint32_t h = mw_hush, id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u);
     return mw_frame_brake || (h >> 24 == id && h >> 16 >> track & 1u) || ((h >> 8 & 0xffu) == id && h >> track & 1u);
 }
-/* status.c: the tracks braked() silences now (bit t), bit 8 while the brake holds them all. */
+/* status.c: the tracks that render silence now (bit t): braked() and past the Part budget (mw_cpu_refused), both
+ * stock's silent render; bit 8 while the brake holds them all. */
 unsigned modwerk_machine_silent_tracks(void)
 {
     if (mw_frame_brake) return 0x1ffu;
-    unsigned silent = 0;
+    unsigned silent = mw_cpu_refused;
     for (unsigned t = 0; t < 8u; ++t) if (braked(t)) silent |= 1u << t;
     return silent;
 }

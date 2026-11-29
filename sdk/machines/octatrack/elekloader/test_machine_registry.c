@@ -541,6 +541,18 @@ static void check_cpu_budget(void)
       paused_listed = 1;
       CHECK(modwerk_machine_frame_booked_but(1u << 6, 0) == 32u && modwerk_machine_frame_booked_but(1u << 7, 0) == 42u); /* 12 for the silent one */
       CHECK(modwerk_machine_frame_booked_but(0, 0) == 50u && modwerk_machine_frame_booked(8, 0) == 50u);
+      /* ... and the predicted brake's list: what each machine would still cost silent (both LIGHTs: 12 + 12); a track
+       * past the Part budget is silent already, booked and saved at that (30 becomes 12). */
+      unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net);
+      { uint8_t mt[8]; uint32_t mc[8], ms[8]; const char *ml[8];
+        CHECK(modwerk_machine_part_machines(mt, mc, ms, ml, 0) == 1u && mt[0] == (3u << 6) && mc[0] == 50u && ms[0] == 24u);
+        mw_cpu_refused = 1u << 6;
+        CHECK(modwerk_machine_part_machines(mt, mc, ms, ml, 0) == 1u && mc[0] == 32u && ms[0] == 24u);
+        unsigned modwerk_machine_silent_tracks(void);
+        CHECK(modwerk_machine_silent_tracks() == 1u << 6);                    /* past the budget: silent, as a hush */
+        mw_frame_brake = 1;
+        CHECK(modwerk_machine_silent_tracks() == 0x1ffu);                     /* braked: all, and bit 8 */
+        mw_frame_brake = 0, mw_cpu_refused = 0; }
       paused_listed = 0;
       CHECK(mw_assign(part0(), 6, 1) == 1 && cpu_out == 20u);                   /* one of two leaves: each */
       cpu_now = hot_line - 89u;
@@ -554,6 +566,7 @@ static void check_cpu_budget(void)
     CHECK(mw_assign(part0(), 3, 5) == (unsigned)-1 && part0()[60 + 90] == 0);  /* a fourth at 12: 48 of 45, nothing written */
     CHECK(cpu_boxes == boxes + 1 && cpu_box_track == 3 && cpu_box_booked == 360 && cpu_box_add == 120 && cpu_box_allowed == 450); /* per mille of a frame */
     CHECK(mw_cpu_pick_why == (1u << 16 | 3u << 8 | 4u) && mw_cpu_pick_label >> 24 && !mw_cpu_line_refusals); /* diag.c's DETAIL: the Part budget, a machine on T4, by name */
+    CHECK(mw_cpu_pick_fig[0] == 360u << 16 && mw_cpu_pick_fig[1] == (120u << 16 | 450u) && mw_cpu_pick_fig[2] >> 5 & 1u); /* ... and its figures: 36 booked, 12 more, 45 */
     CHECK(mw_assign(part0(), 3, 6) == (unsigned)-1);                           /* nor the dear one */
     CHECK(mw_assign(part0(), 2, 5) == 1 && cpu_boxes == boxes + 2);            /* the same machine again asks nothing */
     CHECK(mw_assign(part0(), 2, 6) == (unsigned)-1);                           /* its own 12 back, 30 more: 54 */
