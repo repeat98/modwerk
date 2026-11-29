@@ -5,7 +5,7 @@ import { packSection } from '../aplib'
 import { ELE3_DEVICES } from '../elektron/ele3'
 import { LINK_DEVICES, type ParsedMod } from '../elektron/elemod'
 import { contentChecksum, encodeSyx } from '../elektron/sysex'
-import { PreflightError, appendLimit, parseBuildMods, preflightBuild, rawCardWrite } from './digi-preflight'
+import { PreflightError, appendLimit, dspTransferQueue, parseBuildMods, preflightBuild, rawCardWrite } from './digi-preflight'
 import { BUILDER_CATALOG } from './machine-build'
 
 // A synthetic Digitakt II container: invented sections, a main OS of NOPs and a 32-byte tail where a sealed file keeps
@@ -127,6 +127,24 @@ describe('Digitakt II build preflight', () => {
     expect(await refused({ sites: [{ ...site(0x40000600, 6), bytes: Uint8Array.from([0x4e, 0xf9, 0x40, 0x12, 0xe3, 0x9c]) }] })).toEqual(refusal('names 0x4012e39c'))
     expect(await refused({ imports: ['fw_card_read'], relocs: reloc('sym:fw_card_read') })).toEqual([])
     expect(rawCardWrite(saver({ device: LINK_DEVICES.find(device => device.machine === 'digitakt')!, sections: run([0x40, 0x12, 0xe3, 0x9c]) }))).toBeNull()
+  })
+
+  it('refuses a mod that names the transfer to the sound chip, whose tail is the base\'s, and passes the base', async () => {
+    const built = syx(main([[0x40000500, JMP]], 96)), QUEUE = 0x400cd48c
+    const run = (bytes: number[]) => ({ '.run': { align: 2, parts: [{ kind: 'hex' as const, bytes: Uint8Array.from(bytes) }], length: bytes.length } })
+    const reloc = (target: string, addend = 0) => [{ section: '.run' as const, offset: 2, type: 'abs32' as const, target, addend }]
+    const writer = (extra: Partial<ParsedMod>) => mod({ id: 'writer', version: '0.1', sites: [], sections: run([0x20, 0x79, 0, 0, 0, 0, 0x4e, 0x75]), ...extra })
+    const refusal = ['writer 0.1 names 0x400cd48c, the transfer to the sound chip, whose tail is the base\'s: send settings through core_fx_set']
+    expect(await problems(preflightBuild('digitakt-ii', stock, built, [mod(), writer({ relocs: reloc('abs', QUEUE) })]))).toEqual(refusal)
+    expect(await problems(preflightBuild('digitakt-ii', stock, built, [mod(), writer({ sections: run([0x20, 0x79, 0x40, 0x0c, 0xd4, 0x8c, 0x4e, 0x75]) })]))).toEqual(refusal)
+    expect(dspTransferQueue(mod({ sections: run([0x20, 0x79, 0x40, 0x0c, 0xd4, 0x8c, 0x4e, 0x75]) }))).toBeNull()
+    expect(await problems(preflightBuild('digitakt-ii', stock, built, [mod(), writer({})]))).toEqual([])
+  })
+
+  it('finds no Digitakt II module in the builder catalogue that names the transfer to the sound chip', () => {
+    const files = BUILDER_CATALOG.mods.filter(pin => pin.device === DT2.key).map(pin => pin.file)
+    const mods = parseBuildMods(files.map(name => ({ name, bytes: readFileSync(new URL('../../../vendor/elekloader/catalog/' + name, import.meta.url)) })))
+    expect(mods.filter(dspTransferQueue).map(found => found.id + ' ' + found.version)).toEqual([])
   })
 
   it('finds no Digitakt II package in the builder catalogue that reaches the raw card write', () => {

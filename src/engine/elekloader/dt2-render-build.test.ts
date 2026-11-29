@@ -4,7 +4,9 @@ import { buildDt2RenderSection, unpackDt2SharcSection, type Dt2RenderPlan } from
 import { readEle3Syx } from '../elektron/ele3'
 import type { ParsedMod } from '../elektron/elemod'
 import { sharcProgramCounter } from '../elektron/sharc-asm'
-import { DT2_BASE_SHARC, dt2RegisteredMachines, planDt2MachineParts, readDt2SharcPart, type Dt2SharcPart } from './dt2-render-build'
+import {
+  DT2_ADDED_BUDGET, DT2_BASE_SHARC, dt2EffectSlots, dt2RegisteredMachines, planDt2MachineParts, readDt2SharcPart, type Dt2Effect, type Dt2SharcPart,
+} from './dt2-render-build'
 
 const code8 = btoa('\x01\x02\x03\x04\x05\x06\x07\x08')
 const part = (extra: Record<string, unknown> = {}) => ({ build: { dt2_sharc: { version: 2, allocations: [{ address: 0x200d0000, data: code8, code: true }], players: [{ type: 7, entry: 0xbe8000 }], ...extra } } })
@@ -35,6 +37,32 @@ describe('Digitakt II machine sound-chip parts', () => {
     expect(() => readDt2SharcPart('m', part({ allocations: [{ address: 0x200d0000, data: code8, code: false }] })))
       .toThrow('does not start in its own sound-chip code')
     expect(() => readDt2SharcPart('m', part({ players: [{ type: 7, entry: 0xbe9000 }] }))).toThrow('does not start in its own sound-chip code')
+  })
+})
+
+describe('Digitakt II effect sound-chip parts', () => {
+  const effect = (fx: Record<string, unknown>) => part({ players: [], fx })
+  it('reads an effect\'s routines and cost', () => {
+    expect(readDt2SharcPart('delay', effect({ process: 0xbe8000, cost: 4000 }))).toEqual({
+      module: 'delay', allocations: [{ address: 0x200d0000, bytes: Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8), code: true }], players: [],
+      fx: { process: 0xbe8000, cost: 4000 },
+    })
+  })
+
+  it('refuses an effect with no routine, a routine outside its code, a cost out of range and a part with nothing', () => {
+    expect(() => readDt2SharcPart('m', effect({ cost: 10 }))).toThrow('neither a listen nor a process routine')
+    expect(() => readDt2SharcPart('m', effect({ listen: 0xbe9000, cost: 10 }))).toThrow('listen routine does not start in its own sound-chip code')
+    expect(() => readDt2SharcPart('m', effect({ process: 0xbe8000, cost: 0 }))).toThrow('declares its worst case')
+    expect(() => readDt2SharcPart('m', effect({ process: 0xbe8000, cost: DT2_ADDED_BUDGET + 1 }))).toThrow('declares its worst case')
+    expect(() => readDt2SharcPart('m', part({ players: [] }))).toThrow('neither a machine player nor an effect')
+  })
+
+  it('orders effects as the linker orders core_fx: order, then module id, then the module\'s own order', () => {
+    const effects: Dt2Effect[] = [
+      { module: 'verb', order: 50, id: 'verb', index: 0 }, { module: 'drive', order: 20, id: 'drive', index: 0 },
+      { module: 'delay', order: 50, id: 'delay', index: 0 }, { module: 'duck', order: 80, id: 'duck', index: 0 },
+    ]
+    expect(dt2EffectSlots(effects).map(item => item.module)).toEqual(['drive', 'delay', 'verb', 'duck'])
   })
 })
 
@@ -75,6 +103,20 @@ describe('the base\'s sound-chip parts for a set', () => {
     await expect(planDt2MachineParts(sharc, [{ module: 'a', type: 7, standsFor: 0 }, { module: 'b', type: 7, standsFor: 0 }], [])).rejects.toThrow('same machine type')
     await expect(planDt2MachineParts(sharc, [{ module: 'a', type: 7, standsFor: 7 }], [])).rejects.toThrow('not a stock type')
     await expect(planDt2MachineParts(sharc, [{ module: 'a', type: 11, standsFor: 0 }], [])).rejects.toThrow('not one of 7-10')
+  })
+})
+
+describe('the base\'s effect slot for a set', () => {
+  const sharc = new Uint8Array(64) // not the stock section: these cases are refused before it is read
+  const fx = (module: string, cost = 1000): Dt2SharcPart => ({ module, allocations: [], players: [], fx: { process: 0xbe8000, cost } })
+  const record = (module: string, order = 50): Dt2Effect => ({ module, order, id: module, index: 0 })
+  it('refuses a ninth effect, a record without routines, routines without a record and a set over the budget', async () => {
+    const nine = Array.from({ length: 9 }, (_, k) => 'fx' + k)
+    await expect(planDt2MachineParts(sharc, [], nine.map(name => fx(name)), [], nine.map(name => record(name)))).rejects.toThrow('More than 8 effects')
+    await expect(planDt2MachineParts(sharc, [], [], [], [record('delay')])).rejects.toThrow('carries no effect routine')
+    await expect(planDt2MachineParts(sharc, [], [fx('delay')], [], [])).rejects.toThrow('without a core_fx record')
+    await expect(planDt2MachineParts(sharc, [], [fx('a', 40_000), fx('b', 30_000)], [], [record('a'), record('b')])).rejects.toThrow('over the 60000 the base allows')
+    await expect(planDt2MachineParts(sharc, [], [fx('a')], [], [record('a'), { ...record('a'), index: 1 }])).rejects.toThrow('more than one effect')
   })
 })
 
@@ -121,6 +163,30 @@ describe.runIf(STOCK)('the base\'s sound-chip parts with the owner\'s OS', () =>
     const plan = (await planDt2MachineParts(stock, [], [], [0x200d0000]))!
     expect(slot(plan, DT2_BASE_SHARC.frameSlots, 0)).toEqual(jump(sharcProgramCounter(0x200d0000)))
     for (let k = 1; k < 4; k++) expect(slot(plan, DT2_BASE_SHARC.frameSlots, k)).toEqual(RTS)
+  })
+
+  it('places the effect slot at the render site with the same base code for every set, and leaves a machine-only set without it', async () => {
+    const stock = sharc()
+    const effect = (module: string, process: number): Dt2SharcPart => ({
+      module, allocations: [{ address: 0x200b0000 + (process - 0xbd8000) * 2, bytes: new Uint8Array(8), code: true }], players: [], fx: { process, cost: 4000 },
+    })
+    const record = (module: string, order: number): Dt2Effect => ({ module, order, id: module, index: 0 })
+    const one = (await planDt2MachineParts(stock, [], [effect('drive', 0xbd8000)], [], [record('drive', 20)]))!
+    const two = (await planDt2MachineParts(stock, [], [effect('verb', 0xbd8100), effect('drive', 0xbd8000)], [], [record('verb', 50), record('drive', 20)]))!
+    expect(one.renderInstruction).toBeDefined()
+    expect(two.renderInstruction).toEqual(one.renderInstruction)
+    for (const address of [DT2_BASE_SHARC.fxCode, DT2_BASE_SHARC.wire]) expect(block(two, address)).toEqual(block(one, address))
+    // Listen slots 0-7 then process slots 0-7: drive (order 20) is slot 0 and verb (order 50) slot 1.
+    for (let k = 0; k < 8; k++) expect(slot(two, DT2_BASE_SHARC.fxSlots, k)).toEqual(RTS)
+    expect(slot(two, DT2_BASE_SHARC.fxSlots, 8)).toEqual(jump(0xbd8000))
+    expect(slot(two, DT2_BASE_SHARC.fxSlots, 9)).toEqual(jump(0xbd8100))
+    for (let k = 10; k < 16; k++) expect(slot(two, DT2_BASE_SHARC.fxSlots, k)).toEqual(RTS)
+    await buildDt2RenderSection(stock, two)
+    // Machines alone: no render site and the frame receiver without the mailbox call, as before the slot.
+    const machines = (await planDt2MachineParts(stock, [{ module: 'synth', type: 8, standsFor: 2 }], []))!
+    expect(machines.renderInstruction).toBeUndefined()
+    expect(block(machines, DT2_BASE_SHARC.wire).length).toBeLessThan(block(one, DT2_BASE_SHARC.wire).length)
+    expect(machines.allocations.some(item => item.address === DT2_BASE_SHARC.fxCode)).toBe(false)
   })
 
   it('refuses a set whose stock section is not the pinned one', async () => {
