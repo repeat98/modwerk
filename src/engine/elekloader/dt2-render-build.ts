@@ -52,6 +52,32 @@ export type Dt2SharcPart = {
   players: Dt2MachinePlayer[]
   /** Filter routines (`filters`: {type, entry}), each for a filter type the module registers in core_filters. */
   filters?: Dt2FilterRoutine[]
+  /** `cost`: the part's worst case in sound-chip instructions per 32-sample block, every voice it can run busy
+   * (a machine or a filter on all 32 voices, an effect on all 16 tracks). Required for a part with filter routines. */
+  cost?: number
+}
+
+/** One figure for everything modules add to the sound chip in a block: machine players, filter routines and effects
+ * count against it together (owner, 25 November 2026: the effect slot's cap; set again after a unit cycle count). */
+export const DT2_SHARC_BUDGET = 60_000
+
+/** The set's declared sound-chip cost, refused past DT2_SHARC_BUDGET. A part with filter routines must declare its
+ * cost; a machine part released before the budget existed and declaring none is listed as uncounted. */
+export function dt2SharcCost(parts: readonly Dt2SharcPart[]): { total: number; uncounted: string[] } {
+  let total = 0
+  const uncounted: string[] = []
+  for (const part of parts) {
+    if (part.cost === undefined) {
+      if (part.filters?.length) throw new Error(part.module + ': its filter routine declares no sound-chip cost (build.dt2_sharc cost)')
+      uncounted.push(part.module)
+      continue
+    }
+    total += part.cost
+  }
+  if (total > DT2_SHARC_BUDGET) {
+    throw new Error('The chosen modules need ' + total + ' sound-chip instructions a block, past the ' + DT2_SHARC_BUDGET + ' they share')
+  }
+  return { total, uncounted }
 }
 
 /** A machine a module registers in the base's core_machines table: its type (7-10) and the stock type it stands for. */
@@ -109,7 +135,12 @@ export function readDt2SharcPart(name: string, document: unknown): Dt2SharcPart 
   })
   const filters = (part as { filters?: unknown }).filters
   if (filters !== undefined && !Array.isArray(filters)) throw new Error(name + ': malformed filter routine')
-  return { module: name, allocations, players: entries(part.players, 'machine player'), filters: entries(filters ?? [], 'filter routine') }
+  const cost = (part as { cost?: unknown }).cost
+  if (cost !== undefined && (!Number.isInteger(cost) || (cost as number) < 0)) throw new Error(name + ': malformed sound-chip cost')
+  return {
+    module: name, allocations, players: entries(part.players, 'machine player'), filters: entries(filters ?? [], 'filter routine'),
+    ...(cost === undefined ? {} : { cost: cost as number }),
+  }
 }
 
 /** The bytes of `section` in a mod, from its own hex parts (a record never copies stock bytes). */
@@ -155,6 +186,7 @@ export async function planDt2MachineParts(
   sharc: Uint8Array, machines: readonly Dt2Machine[], parts: readonly Dt2SharcPart[], frameReceivers: readonly number[] = [],
   filters: readonly Dt2Machine[] = [],
 ): Promise<Dt2RenderPlan | null> {
+  dt2SharcCost(parts)
   const filterTypes = filters.map(filter => filter.type)
   if (new Set(filterTypes).size !== filterTypes.length) throw new Error('Two modules register the same filter type')
   for (const filter of filters) {

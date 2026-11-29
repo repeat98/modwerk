@@ -4,7 +4,7 @@ import { buildDt2RenderSection, dt2FilterSiteEncoding, unpackDt2SharcSection, ty
 import { readEle3Syx } from '../elektron/ele3'
 import type { ParsedMod } from '../elektron/elemod'
 import { sharcProgramCounter } from '../elektron/sharc-asm'
-import { DT2_BASE_SHARC, dt2RegisteredFilters, dt2RegisteredMachines, planDt2MachineParts, readDt2SharcPart, type Dt2SharcPart } from './dt2-render-build'
+import { DT2_BASE_SHARC, dt2RegisteredFilters, dt2SharcCost, dt2RegisteredMachines, planDt2MachineParts, readDt2SharcPart, type Dt2SharcPart } from './dt2-render-build'
 
 const code8 = btoa('\x01\x02\x03\x04\x05\x06\x07\x08')
 const part = (extra: Record<string, unknown> = {}) => ({ build: { dt2_sharc: { version: 2, allocations: [{ address: 0x200d0000, data: code8, code: true }], players: [{ type: 7, entry: 0xbe8000 }], ...extra } } })
@@ -20,6 +20,16 @@ describe('Digitakt II machine sound-chip parts', () => {
     expect(readDt2SharcPart('plain', { build: {} })).toBeNull()
     expect(readDt2SharcPart('vowel', part({ players: [], filters: [{ type: 7, entry: 0xbe8000 }] }))!.filters).toEqual([{ type: 7, entry: 0xbe8000 }])
     expect(() => readDt2SharcPart('vowel', part({ filters: [{ type: 7, entry: 0xbe9000 }] }))).toThrow('filter routine for type 7 does not start')
+    expect(readDt2SharcPart('vowel', part({ cost: 9000 }))!.cost).toBe(9000)
+    expect(() => readDt2SharcPart('vowel', part({ cost: -1 }))).toThrow('malformed sound-chip cost')
+  })
+
+  it('counts machines, filters and effects against one budget', () => {
+    const p = (module: string, cost?: number, filters = false): Dt2SharcPart =>
+      ({ module, allocations: [], players: [], filters: filters ? [{ type: 7, entry: 0xbe8000 }] : [], ...(cost === undefined ? {} : { cost }) })
+    expect(dt2SharcCost([p('vowel', 20000, true), p('notch', 15000, true), p('grains')])).toEqual({ total: 35000, uncounted: ['grains'] })
+    expect(() => dt2SharcCost([p('vowel', 40000, true), p('morph', 30000)])).toThrow('past the 60000 they share')
+    expect(() => dt2SharcCost([p('vowel', undefined, true)])).toThrow('declares no sound-chip cost')
   })
 
   it('leaves the sidechain work\'s render-hook format (version 1) to its own path', () => {
@@ -174,7 +184,7 @@ describe.runIf(STOCK)('the base\'s sound-chip parts with the owner\'s OS', () =>
 
   it('sends a routed filter type to its slot and calls the module\'s routine there', async () => {
     const stock = sharc()
-    const vowel: Dt2SharcPart = { module: 'vowel', allocations: [{ address: 0x200d0000, bytes: new Uint8Array(8), code: true }], players: [], filters: [{ type: 9, entry: 0xbe8000 }] }
+    const vowel: Dt2SharcPart = { module: 'vowel', allocations: [{ address: 0x200d0000, bytes: new Uint8Array(8), code: true }], players: [], filters: [{ type: 9, entry: 0xbe8000 }], cost: 1000 }
     const plan = (await planDt2MachineParts(stock, [], [vowel], [], [{ module: 'vowel', type: 9, standsFor: 0 }, { module: 'notch', type: 11, standsFor: 2 }]))!
     const table = block(plan, DT2_BASE_SHARC.filterTable)
     const word = (k: number) => new DataView(table.buffer, table.byteOffset + 4 * k, 4).getUint32(0, true)
