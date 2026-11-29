@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeDetail, describeUsbGone, freezeSamples, parseDeviceLog, parseShedsPage, usbGone } from './device-log'
+import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeDetail, describeUsbGone, freezeSamples, parseDeviceLog, parseShedsPage, restartSeen, usbGone } from './device-log'
 import { DSP_REPORT_NAMES, describeStallFrames, describeStallPacket, describeStallPackets, stallLateness } from '../../community/octatrack-diagnostics-contract'
 import { validateDiagnostic } from '../../../server/octatrack-diagnostics'
 
@@ -237,4 +237,16 @@ describe('the unit’s diagnostics log, version 2', () => {
     const parsed = parseDeviceLog(log2(() => {}))!
     expect(parsed.crash).toBeUndefined(); expect(parsed.stall).toBeUndefined(); expect(parsed.loads).toEqual([])
   })
+
+  it('tells a restart from a USB drop of the same unit by the boot number, and falls back without a log', () => {
+    const at = (boot: number, nonce = 0x1234) => ({ ...parseDeviceLog(log(() => undefined))!, boot, nonce })
+    expect(restartSeen(at(3), at(4))).toBe('restarted')
+    expect(restartSeen(at(3), at(3))).toBe('same') // the link went away, the unit ran on
+    expect(restartSeen(at(7), at(1))).toBe('restarted') // another base's own count, same nonce
+    expect(restartSeen(at(9), at(1, 0x9999))).toBe('restarted') // a new base started a new log
+    expect(restartSeen(null, at(1))).toBe('restarted')
+    expect(restartSeen(undefined, at(4))).toBe('unknown')
+    expect(restartSeen(at(3), undefined)).toBe('unknown')
+  })
 })
+

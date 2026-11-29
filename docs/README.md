@@ -48,6 +48,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 
 - [OCTATRACK_HARDWARE_TRAPS.md](OCTATRACK_HARDWARE_TRAPS.md): what fails on a real unit: the base, the USB link, RAM boot, the DSP loader.
 - [OCTATRACK_LFO_PMTR_EXTENSION.md](OCTATRACK_LFO_PMTR_EXTENSION.md): base-owned audio LFO SETUP destinations past stock 0–29 (`ot_lfo_pmtr_dest`).
+- [OCTATRACK_CARD_WRITES.md](OCTATRACK_CARD_WRITES.md): cold starts, card-write interrupts and every path that writes the card.
 - [OCTATRACK_TWO_SLOT_BASE.md](OCTATRACK_TWO_SLOT_BASE.md): base updates a power cut can't brick: two slots, a boot stub, the update on the unit's screen.
 - [OCTATRACK_DRIVING.md](OCTATRACK_DRIVING.md): working a unit over USB from an agent.
 - [UNIT_QUEUE.md](UNIT_QUEUE.md): how sessions on one computer take turns on its unit (`npm run unit`): waiting, holding, keeping the turn between runs, priority.
@@ -67,7 +68,9 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 
 ## Other machines and research
 
+- [DT2_DN2_SHARED_LINK_RUNTIME.md](DT2_DN2_SHARED_LINK_RUNTIME.md): joint-review design for the shared Digitakt II / Digitone II link, runtime, unit page and device tools, with proposed responsibilities and native qualification gates.
 - [SYNTAKT_OS_RESEARCH.md](SYNTAKT_OS_RESEARCH.md), [TONVERK_OS_RESEARCH.md](TONVERK_OS_RESEARCH.md), [DIGITONE_II_OS_RESEARCH.md](DIGITONE_II_OS_RESEARCH.md), [RYTM_MKI_OS_RESEARCH.md](RYTM_MKI_OS_RESEARCH.md): what each stock OS has shown so far.
+- [Syntakt CPU2 boot staging and private DDR](verification/2026-11-28-syntakt-cpu2-boot-staging.md): OS 1.42 MAX guards, retained canaries and CPU1/CPU2 ownership distinction.
 - [LXR_02.md](LXR_02.md): the Erica Synths LXR-02, in research.
 - [ZOOM_MULTISTOMP.md](ZOOM_MULTISTOMP.md) and [ZDL_MODULE_CONTRACT.md](ZDL_MODULE_CONTRACT.md): proposals for Zoom MultiStomp pedals and their effect files.
 - [ZOOM_ZD2.md](ZOOM_ZD2.md): the Zoom G1 FOUR and its ZD2 effects, in research.
@@ -102,6 +105,10 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 
 History, not current instructions.
 
+- [What hurts Octatrack musicians](verification/2026-11-27-octatrack-ux-findings.md): refusals, dropped renders, late frames, sync failures and stalls on bases 0.8 to 0.8.2, recounted from shared diagnostics, Discord and the issues, 27 November 2026.
+- [Syntakt native sequencer contracts](verification/2026-11-27-syntakt-sequencer.md): native step, queued request and accepted-trigger layers, ownership and bounded test evidence for a shared provider; [OS 1.42 guard ledger](verification/2026-11-27-syntakt-sequencer-guards.json).
+- [Syntakt Project file and A/B LOAD boundaries](verification/2026-11-28-syntakt-project-lifecycle.md): full-buffer controls and native slot-128 readback after success or post-activation write failure; static, emulator and hardware limits.
+- [Syntakt static findings ledger](verification/2026-11-27-syntakt-static-findings-ledger.md): the original findings retained when the sequencer update made room in the main report.
 - The Analog BD Undo recording and BBD Delay buffer check are in the [Octatrack 0.7.10 test record](verification/2026-11-19-octatrack-0710-checks.md).
 - [Unused module cost](verification/2026-11-20-octatrack-unused-module-cost.md): what 24 installed, unused modules cost the frame interrupt, module by module, and resting machines, 20 November 2026.
 - The DSP stall on a project load with modules restored from the card, and its 0.7.11 fix, are in the [project-load record](verification/2026-11-19-octatrack-project-load-dsp.md).

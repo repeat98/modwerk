@@ -720,6 +720,22 @@
       "path": "octatrack-modules/tuner/0.1.0-experimental.mwrm"
     },
     {
+      "id": "scope",
+      "octabam": true,
+      "unitName": "Scope",
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/scope/0.2.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Scope",
+      "module": "5f161c91",
+      "bytes": 38812,
+      "sha256": "f8a1ffeb984ea5e62aa2ce37f0eebdac3fbeda9fe9f3a4a7a9699326092e0273"
+    },
+    {
       "id": "vibrato",
       "slots": "both",
       "cycles": 249,
@@ -826,6 +842,24 @@
       "module": "2c224021",
       "bytes": 30424,
       "sha256": "07b6e497b3513a7d9b1d32c278e26c0385d068e5d4a5dc2e1d96be04d916d865"
+    },
+    {
+      "id": "seq",
+      "octabam": true,
+      "usbOnly": true,
+      "unitName": "SEQ",
+      "version": "0.1.0-experimental",
+      "requiresCapabilities": 1024,
+      "abi": 8,
+      "features": 129,
+      "sites": 3,
+      "copies": 0,
+      "fills": 0,
+      "name": "SEQ",
+      "module": "4f5260d7",
+      "bytes": 42390,
+      "sha256": "5c88a76b8748de8e656351884e2249805061c2d803ca387820fd2c74a565d771",
+      "path": "octatrack-modules/seq/0.1.0-experimental.mwrm"
     },
     {
       "id": "songbook",
