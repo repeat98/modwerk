@@ -901,7 +901,6 @@
       "octabam": true,
       "version": "0.1.0-experimental",
       "path": "octatrack-modules/smart-reload/0.1.0-experimental.mwrm",
-      "unitName": "Smart Reload",
       "abi": 7,
       "features": 1,
       "sites": 1,

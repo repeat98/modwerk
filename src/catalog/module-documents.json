@@ -16784,28 +16784,28 @@
         "limitations": [
           "Only the Part in use is given the row's scenes: RELOAD from the Part menu for another Part is stock's.",
           "Stopped, the row is the one PLAY continues from; nothing changes when there is none.",
-          "Tested on one MKI only; not with other modules installed."
+          "Tested on one MKI only (OS 1.40C); not on an MKII."
         ]
       },
       "resources": {
-        "recorded": "Not measured",
+        "recorded": "2026-11-29",
         "storage": {
-          "label": "Storage",
-          "display": "Not measured",
+          "label": "ColdFire code",
+          "display": "900 bytes",
           "value": null,
-          "unit": "unknown",
-          "method": "unmeasured",
-          "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+          "unit": "see display",
+          "method": "static",
+          "conditions": "The USB package f6236768: 900 bytes of ColdFire code and data, no bss, no battery RAM, no files.",
           "source": "TESTING.md"
         },
         "processing": {
-          "label": "CPU / DSP load",
-          "display": "Not measured",
+          "label": "ColdFire worst event",
+          "display": "19950000 cycles/event",
           "value": null,
-          "unit": "unknown",
-          "method": "unmeasured",
-          "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
-          "source": "TESTING.md"
+          "unit": "see display",
+          "method": "hardware",
+          "conditions": "The dearest FUNC + CUE timed on the developer's MKI: at most 75 ms for the whole press, USB round trip included, of a 100 ms target (evidence/performance.json); nothing runs between presses.",
+          "source": "evidence/performance.json"
         },
         "impact": {
           "conditions": "One RELOAD PART (FUNC + CUE) in arranger mode at its dearest: stock's reload, then a scan of the current row and the rows above it (up to 256 rows, both sides) and two scene writes with their sound update. Nothing runs between reloads: no tick, frame or event hook.",
@@ -16834,18 +16834,18 @@
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
           "date": "2026-11-29",
-          "conditions": "MKI (OS 1.40C), the developer's test project with its pattern playing in pattern mode; installed as a trial and used by no key press; base development twin 46c30886 of base 0.8.2 (release 24e480c4 flashed), MKI, OS 1.40C; 8 readings of 16 s a state. Frame interrupt 56.4 % before, 56.3 % installed and used nowhere; CPU meter 65.4 % before, 65.2 % at rest.",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 46c30886 of base 0.8.2 (release 24e480c4 flashed), MKI, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 57 % before, 56.8 % installed and used nowhere; CPU meter 65.4 % before, 65.4 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Host gate (verify.py, 21 checks). On the developer's MKI (OS 1.40C, base eb667962), build 0008101dc beside Arr Rows and Songbook: RELOAD PART in arranger mode keeps and plays the current row's scenes, a -- side the scene the rows above left, the Part menu's RELOAD and pattern mode as expected, as the developer reported it.",
+        "summary": "Host gate (verify.py, 21 checks). On the developer's MKI (OS 1.40C, development twin 46c30886 of base 0.8.2), package f6236768: test:procedure steps 1-10 passed, 20 presses while playing without a hang, cost at rest 0 % of a frame; RELOAD PART in arranger mode keeps and plays the current row's scenes, pattern mode stays stock's, as the developer reported it.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+        "evidenceRevision": "2b2175d2489f4bbf96b59bdcfbddd820e90214a4",
         "gates": [
           "Host gate: verify.py (smart_reload_host.c and the generated unit)",
-          "Hardware: RELOAD PART in arranger mode on the developer's MKI (to do)"
+          "Hardware: test:procedure steps 1-10 and the developer's RELOAD PART check on package f6236768"
         ],
         "qualification": {
           "documentation": {
@@ -16862,22 +16862,22 @@
           },
           "moduleVersion": "0.1.0-experimental",
           "sourceSha256": "053e45b82ec45075ee33c12089026c4b719e3c28daa19cbc47eda0edda88e4a7",
-          "imageSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "imageSha256": "f6236768e4bab6d6d0a47eb764966b6df4a6835f4096e927d6a2710a6b48e718",
           "cycles": [
             {
               "processor": "coldfire",
-              "worstCase": 1,
-              "maxConfiguration": 1,
+              "worstCase": 19950000,
+              "maxConfiguration": 19950000,
               "maxInstances": 1,
               "budget": 26600000,
               "unit": "cycles/event",
-              "method": "static",
+              "method": "hardware",
               "conditions": {
-                "parameterExtremes": "[provisional] replaced by module:qualify after the test procedure.",
-                "parameterModulation": "[provisional] replaced by module:qualify after the test procedure.",
-                "modeSwitching": "[provisional] replaced by module:qualify after the test procedure.",
-                "maxLoad": "[provisional] replaced by module:qualify after the test procedure.",
-                "inputConditions": "[provisional] replaced by module:qualify after the test procedure."
+                "parameterExtremes": "No parameters. The dearest press: FUNC + CUE in arranger mode, stock's reload, the module's scan of the current row and the rows above (at most 256 rows of 22 bytes, both sides) and two scene writes; timed on the unit as at most 75 ms for the whole press, USB round trip included (evidence/performance.json).",
+                "parameterModulation": "Not applicable: no knobs, locks or LFO destinations; the module acts once per RELOAD PART.",
+                "modeSwitching": "Pattern mode and arranger mode; 20 presses while playing with STOP and a Part change through the MKI's Part window between them, no hang.",
+                "maxLoad": "One instance; it runs on the UI task inside stock's reload, never in the frame interrupt; at rest 0 % of a frame (8 readings of 16 s).",
+                "inputConditions": "Not applicable: no audio path."
               },
               "report": "TESTING.md"
             }
@@ -16887,30 +16887,33 @@
               {
                 "name": "ColdFire code and data (one linked unit)",
                 "space": "sdram",
-                "words": 1,
+                "words": 900,
                 "wordBits": 8,
-                "bytes": 1,
+                "bytes": 900,
                 "scope": "shared"
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 1,
+            "sharedBytes": 900,
             "maxInstances": 1,
-            "totalBytes": 1,
-            "conditions": "[provisional]",
+            "totalBytes": 900,
+            "conditions": "The USB package f6236768 as its header shows it: 900 bytes of ColdFire code and data, no bss. No battery RAM, no files, no stock tables relocated.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKI",
-            "testedOn": "2026-11-24",
+            "testedOn": "2026-11-29",
             "tester": "Andrey-Sidorkin",
-            "sourceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-            "imageSha256": "0000000000000000000000000000000000000000000000000000000000000000",
-            "summary": "[provisional]",
+            "sourceRevision": "2b2175d2489f4bbf96b59bdcfbddd820e90214a4",
+            "imageSha256": "f6236768e4bab6d6d0a47eb764966b6df4a6835f4096e927d6a2710a6b48e718",
+            "summary": "On the developer's MKI (OS 1.40C, development twin 46c30886 of base 0.8.2), package f6236768: npm run test:procedure steps 1-10 passed (scripted unit pass, a 120 s soak, cost at rest, put back); 20 FUNC + CUE presses while playing with STOP and a Part change between, no hang; in a trial, RELOAD PART in arranger mode kept the row's scenes A and B and pattern mode stayed stock's, as the developer reported it. Earlier builds of the same logic (0008101dc) beside Arr Rows and Songbook, as reported.",
             "limitations": [
-              "[provisional]"
+              "Tested on one MKI only; not on an MKII.",
+              "This exact package not tested beside Arr Rows and Songbook, nor kept through a power cycle (a 120 s trial only); build 0008101dc of the same logic was, beside both, as reported.",
+              "Only the Part in use takes the row's scenes: RELOAD of another Part from the Part menu is stock's.",
+              "The message stays stock's PART n RELOADED."
             ],
             "report": "TESTING.md"
           }
