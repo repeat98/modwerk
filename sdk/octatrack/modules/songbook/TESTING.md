@@ -1,9 +1,9 @@
 # Songbook testing
 
 Version 0.2.0-experimental (setlists; section "Setlists (0.2.0)" below) on 0.1.0-experimental (books), called Arr
-Setlists until 22 November 2026. Host gate, emulator runs and the developer's own tests on their MKI (flashed base
-`6c189889…`), each on the named build below; the last build tested on the unit is package `37f7e94f…` (source
-`b976e98ff`), on base 0.7.13, 23 November 2026 (the test procedure below); the book 1 fix after it is host-tested only.
+Setlists until 22 November 2026. Host gate, emulator runs and the developer's own tests on their MKI, each on the named
+build below; the release build is package `8f9c50a6…` (source `1e23308d`), tested on the unit on 29 November 2026 on base
+0.8.2 (section "Qualification and test procedure (0.2.0-experimental, package `8f9c50a6`)").
 
 ## Host gate
 
@@ -244,6 +244,56 @@ shows the setlist while it is due to come back, and since `331dd4536` one job of
 `331dd4536` (package `346fd848`), as the developer reported it: A back in its setlist on song 2 and PLAY going on to song
 3; the module's event log showed one job of its own after stock's load; about as many jobs on the screen as loading a
 project the module brings nothing back for (B on book 1), one more.
+
+## Qualification and test procedure (0.2.0-experimental, package `8f9c50a6`)
+
+Package `0.2.0-experimental.mwrm` SHA-256 `8f9c50a6970dafe6…`, built from `1e23308d` in the pinned toolchain, the same
+bytes as the build the developer kept and checked by hand. Andrey Sidorkin's MKI, OS 1.40C, flashed base 0.8.2
+(`24e480c4`); the agent's steps on the development twin `46c30886` of it, RAM-booted over USB.
+
+`npm run test:procedure -- songbook --package public/octatrack-modules/songbook/0.2.0-experimental.mwrm --soak-seconds 90
+--emulator <ot_emu> --twin <0.8.2 twin>`, 29 November 2026, 368 s:
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks (`module:doctor`) | passed |
+| 2 | Beside every other module (`modules:compat`) | passed |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | passed (ot_emu on the twin; not hardware evidence) |
+| 6 | Read the unit | passed (Part 1 on D02, working = saved) |
+| 7 | Scripted unit pass (`device:test`) | passed |
+| 8 | Soak, 90 s | passed (no crash or stall records) |
+| 9 | Cost on the unit (`device:price`) | passed: at rest frame +0, CPU +0.2 points, so 0 |
+| 10 | Put back | passed |
+| 11 | Agent by hand | the cases below |
+| 12 | Developer's own stage | done, the cases below |
+
+Earlier the same day the same build ran steps 7-10 by hand: step 7 first stopped on an unsaved Part, then on arranger
+mode on (both set right by the developer, then passed); one soak stopped at operation 1556 on a refused MEM read outside
+the soak's own addresses (another session on the shared socket; the unit stayed well), the rerun passed.
+
+- **ColdFire cost of the dearest event, under ot_emu** (the 0.8.2 twin, this package over the emulated USB): the PC
+  watch on stock's arrangement writer's entry (0x400915ac) and return (0x40091a76) during RIGHT in ARR > BOOKS. Book 1
+  to 2: 13,941,677 instructions; book 2 to 1: 7,939,138. Budget 26,600,000 (100 ms at 266 MHz). Stress: 20 cycles of
+  PLAY, a refused switch, STOP and a switch, alternately right and left: the writer ran 40 times, no hang
+  (evidence/performance.json).
+- **Memory:** 25,816 bytes of code and data and 100,756 of bss (90,432 of it the setlist's 16 song blocks), and the
+  20-byte battery RAM record; no DSP memory.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Power cycle in a setlist (book 1 and other books) | the slots hold setlist copies when stock loads | developer, base 0.8.1 and 0.8.2 | back in the setlist on the song it was on, at its first row (was END OF ARR, fixed) |
+| LOAD and RELOAD in a setlist | stock reloads the slots | developer | back in the setlist |
+| Empty songs in a setlist, one or several in a row | an empty arrangement stopped playback | developer, at the start and inside the chain | passed over |
+| Trig keys in BOOKS and SETLSTS, two pressed together | a held trig is stock's too | developer | the trig picks the book or setlist, two together ignored |
+| Trig lights, the list closed with NO | the module writes stock's LED bytes | developer | stock's lights back |
+| CUE + YES quick menu | it could pick the song that plays | developer | the playing song never offered |
+| Stock messages (DISARM ALL) and pattern mode | the setlist box drew over them | developer | box hidden |
+| Main-screen name, 12 and 16 letters | the counter's room and stock's 11-letter limit | developer (12), ot_emu on both bases (16) | whole name, no counter |
+| Beside Arr Rows and Smart Reload, kept | one package alone replaces the set | developer, the three kept together | all three run |
+| Recorder buffers while a setlist changes song | the stop check read one buffer | host gate | passed |
+| Setlist copies in book 2's slots 7-8 (reported once) | the copies live in slots 7-8 | not reproduced | open |
 
 ## Qualification (0.1.0-experimental, package `84a8ba8a`)
 
