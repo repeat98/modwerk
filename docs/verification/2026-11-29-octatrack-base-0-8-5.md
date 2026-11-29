@@ -8,7 +8,12 @@ Source: `base/octatrack-next` after base 0.8.4, from the stability review of the
 
 ## Builds
 
-Regenerated with `npm run octatrack:base -- --stock OCTATRACK_OS1.40C.bin --beta --write`; the identities follow in the regeneration commit.
+Regenerated with `npm run octatrack:base -- --stock OCTATRACK_OS1.40C.bin --beta --write`, 29 November 2026:
+
+- base 0.8.5 `73282df1ee9b48014a50b8a06ebc88f0a2b6f2364c820db8af09dcb14bef3e55`; package `a5535f79…`, fills `3455c5b1…`.
+- browser `.bin` = `build_core.py` `.bin`: `ca6786648b5042b191ca46a00d448703590042a6957decc1c37617859e7e50da` (849,256 bytes).
+- 849,240 of 851,712 container bytes, 2,472 free (+788 since 0.8.4); MAIN 1,363,946 of 1,572,864. The container is now the limit to watch: the next base change needs room made first.
+- Relinked to it (same bytes, new `requiredBase`): Sidechain 0.2.2, Output Matrix 0.1.1, CC Map 0.1.2, Recorder Loop fix, Analog BD; USB Audio 0.4.2 unchanged (`c2597a32…`).
 
 ## Tests
 
