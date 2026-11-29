@@ -47,6 +47,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 ## Octatrack
 
 - [OCTATRACK_HARDWARE_TRAPS.md](OCTATRACK_HARDWARE_TRAPS.md): what fails on a real unit: the base, the USB link, RAM boot, the DSP loader.
+- [OCTATRACK_CARD_WRITES.md](OCTATRACK_CARD_WRITES.md): cold starts, card-write interrupts and every path that writes the card.
 - [OCTATRACK_TWO_SLOT_BASE.md](OCTATRACK_TWO_SLOT_BASE.md): base updates a power cut can't brick: two slots, a boot stub, the update on the unit's screen.
 - [OCTATRACK_DRIVING.md](OCTATRACK_DRIVING.md): working a unit over USB from an agent.
 - [UNIT_QUEUE.md](UNIT_QUEUE.md): how sessions on one computer take turns on its unit (`npm run unit`): waiting, holding, keeping the turn between runs, priority.
@@ -66,6 +67,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 
 ## Other machines and research
 
+- [DT2_DN2_SHARED_LINK_RUNTIME.md](DT2_DN2_SHARED_LINK_RUNTIME.md): joint-review design for the shared Digitakt II / Digitone II link, runtime, unit page and device tools, with proposed responsibilities and native qualification gates.
 - [SYNTAKT_OS_RESEARCH.md](SYNTAKT_OS_RESEARCH.md), [TONVERK_OS_RESEARCH.md](TONVERK_OS_RESEARCH.md), [DIGITONE_II_OS_RESEARCH.md](DIGITONE_II_OS_RESEARCH.md), [RYTM_MKI_OS_RESEARCH.md](RYTM_MKI_OS_RESEARCH.md): what each stock OS has shown so far.
 - [Syntakt CPU2 boot staging and private DDR](verification/2026-11-28-syntakt-cpu2-boot-staging.md): OS 1.42 MAX guards, retained canaries and CPU1/CPU2 ownership distinction.
 - [LXR_02.md](LXR_02.md): the Erica Synths LXR-02, in research.
