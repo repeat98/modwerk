@@ -80,6 +80,15 @@
         "rationale": "1,464 bytes of ColdFire code and data in one linked unit (the builder's report), 4 bytes of state; no battery RAM, no files.",
         "source": "TESTING.md"
       }
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-11-29",
+      "conditions": "MKI (OS 1.40C), the developer's test project with its pattern playing in pattern mode; installed as a trial and used by no key press; base development twin 46c30886 of base 0.8.2 (release 24e480c4 flashed), MKI, OS 1.40C; 8 readings of 16 s a state. Frame interrupt 56.4 % before, 56.3 % installed and used nowhere; CPU meter 65.4 % before, 65.2 % at rest.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {

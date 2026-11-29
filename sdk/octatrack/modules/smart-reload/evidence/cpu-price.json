@@ -1,0 +1,68 @@
+{
+  "module": "smart-reload",
+  "version": "0.1.0-experimental",
+  "base": "development twin 46c30886 of base 0.8.2 (release 24e480c4 flashed), MKI, OS 1.40C",
+  "scene": "MKI (OS 1.40C), the developer's test project with its pattern playing in pattern mode; installed as a trial and used by no key press",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 16,
+  "readings": 8,
+  "measuredAt": "2026-11-29T14:42:32.975Z",
+  "result": {
+    "id": "smart-reload",
+    "version": "0.1.0-experimental",
+    "packageSha256": "f6236768e4bab6d6d0a47eb764966b6df4a6835f4096e927d6a2710a6b48e718",
+    "before": {
+      "frame": 56.4,
+      "frameMax": 99.4,
+      "frames": 357448,
+      "skipped": 0,
+      "cpu": 65.4,
+      "dsp1to4": 48,
+      "dsp5to8": 47.7,
+      "dsp1to4Peak": 50.2,
+      "dsp5to8Peak": 50.1,
+      "readings": 8,
+      "spread": {
+        "frame": 1.6,
+        "cpu": 1.4,
+        "dsp1to4": 2.5,
+        "dsp5to8": 0.5,
+        "frameMax": 7.8,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 1.7
+      }
+    },
+    "atRest": {
+      "frame": 56.3,
+      "frameMax": 103.9,
+      "frames": 357443,
+      "skipped": 0,
+      "cpu": 65.2,
+      "dsp1to4": 48.2,
+      "dsp5to8": 47.6,
+      "dsp1to4Peak": 50.2,
+      "dsp5to8Peak": 50.2,
+      "readings": 8,
+      "spread": {
+        "frame": 1.1,
+        "cpu": 1.1,
+        "dsp1to4": 4.8,
+        "dsp5to8": 0.6,
+        "frameMax": 12.4,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 1.8
+      }
+    },
+    "atRestAdds": {
+      "frame": -0.1,
+      "cpu": -0.2,
+      "dsp1to4": 0.2,
+      "dsp5to8": -0.1,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": 0.1
+    },
+    "rolledBack": true
+  }
+}
