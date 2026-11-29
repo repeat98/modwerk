@@ -661,6 +661,38 @@ static void count_follow(const struct as_state *s)
     int hide = s->sl_active && rd32(ARR_MODE);
     for (unsigned i = 0; i < sizeof stock; ++i) as_count_fmt[i] = hide ? 0 : stock[i];
 }
+/* The arranger's name bar on the main screen (0x4003ced4): stock fills x 45-88 and fits the name into 37 px, the position
+ * taking 90-116. While a setlist plays the position is left out, and the name runs to the bar's end (the developer, 29
+ * November 2026). These stand in for stock's fill 0x40012254 and fit 0x40012f88 at their calls (manifest.py). */
+typedef int (*fill6)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+typedef int (*fit3)(uint32_t, uint32_t, uint32_t);
+int as_pos_fill(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
+{
+    if (!as_count_fmt[0]) return 0;
+#ifdef AS_HOST
+    (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return 0;
+#else
+    return ((fill6)0x40012254u)(a, b, c, d, e, f);
+#endif
+}
+int as_head_fill(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
+{
+    if (!as_count_fmt[0] && d == 0x58u) d = 0x74u;
+#ifdef AS_HOST
+    (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return 0;
+#else
+    return ((fill6)0x40012254u)(a, b, c, d, e, f);
+#endif
+}
+int as_head_fit(uint32_t font, uint32_t width, uint32_t text)
+{
+    if (!as_count_fmt[0] && width == 0x25u) width = 0x74u - 0x34u;
+#ifdef AS_HOST
+    (void)font; (void)text; return (int)width;
+#else
+    return ((fit3)0x40012f88u)(font, width, text);
+#endif
+}
 
 /* The Arranger menu's title (stock: "ARR %d:%s" of its index + 1 and the name, 0x40057f1c): manifest.py's SymbolRefs
  * point its index byte and its format here. A single arrangement: "ARR B2:3:NAME" (book, arrangement, name). A setlist:
