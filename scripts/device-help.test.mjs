@@ -9,5 +9,6 @@ it.each(['--help', '-h'])('prints device help for %s without connecting to a bri
   expect(result.status).toBe(0)
   expect(result.stdout).toContain('serve [--share')
   expect(result.stdout).toContain('stats')
+  expect(result.stdout).toContain('boot --stock OS.bin')
   expect(result.stderr).toBe('')
 })

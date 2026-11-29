@@ -80,6 +80,7 @@ const { values, positionals: [command, file] } = parseArgs({ allowPositionals: t
   share: { type: 'string' }, // serve: a second bench socket for the frontend MCP (shareBench)
   chunk: { type: 'string' }, // boot: bytes a frame (4096 for the flashed usbtest9 on macOS; docs/OCTATRACK_HARDWARE_TRAPS.md)
   'spend-tries': { type: 'boolean', default: false }, // boot: even over a base update not yet confirmed (bootOverPendingUpdate)
+  stock: { type: 'boolean', default: false }, // boot: FILE is the user's own official OS file; RAM-boot its MAIN (dual boot, docs/OCTATRACK_TWO_SLOT_BASE.md)
 } })
 const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
 
@@ -89,6 +90,7 @@ const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
   try MODULE.mwrm | set FILE,-FILE,… | remove [MODULE.mwrm]  [--seconds 1-3600] [--accept]
   recover | lifecycle
   boot BUILD_DIR [--chunk 1-4096] [--spend-tries] | flash BUILD_DIR
+  boot --stock OS.bin   RAM-boot the official OS until the next power cycle (no flash write)
   key NAME[+NAME] | enc A+3 | fader 0-255 | do SEQUENCE
   mem ADDR LENGTH | probe 0|1 | meter 0|1
 
@@ -100,6 +102,7 @@ if (values.help) {
 let seconds = Number(values.seconds)
 if (!['serve', 'status', 'stats', 'usb', 'try', 'set', 'recover', 'remove', 'lifecycle', 'boot', 'flash', 'key', 'screen', 'state', 'enc', 'fader', 'loader', 'report', 'probe', 'meter', 'missing', 'ui', 'do', 'mem'].includes(command) || (['try', 'set', 'boot', 'flash', 'key', 'enc', 'fader', 'probe', 'meter', 'do', 'mem'].includes(command) && !file) ||
   (['serve', 'status', 'stats', 'usb', 'recover', 'lifecycle', 'screen', 'state', 'loader', 'report', 'missing', 'ui'].includes(command) && file) ||
+  (values.stock && command !== 'boot') ||
   !Number.isInteger(seconds) || seconds < 1 || seconds > 3600 || (values.chunk && !(Number(values.chunk) >= 1 && Number(values.chunk) <= 4096 && Number.isInteger(Number(values.chunk))))) {
   console.error(usage)
   process.exit(2)
@@ -901,10 +904,15 @@ if (command === 'serve') {
     }
   }
   if (command === 'boot') {
-    try { mkdirSync(join(homedir(), '.cache/modwerk-octatrack'), { recursive: true }); writeFileSync(LAST_BOOT, resolve(file)) } catch { /* profile then asks */ }
-    try { keepSymbols(file) } catch { /* a crash record then prints without names */ }
-    const image = new Uint8Array(readFileSync(join(file, 'MAIN.raw')))
-    const expected = JSON.parse(readFileSync(join(file, 'proofs.json'), 'utf8')).configurationHash
+    // --stock: only an official release, known by its digest (formats.load); no symbols or LAST_BOOT, since no base runs then.
+    const stock = values.stock ? await formats.load(new Uint8Array(readFileSync(file))) : undefined
+    if (stock && stock[1] !== OCTATRACK) throw new Error(file + ' is not an Octatrack OS file.')
+    if (!stock) {
+      try { mkdirSync(join(homedir(), '.cache/modwerk-octatrack'), { recursive: true }); writeFileSync(LAST_BOOT, resolve(file)) } catch { /* profile then asks */ }
+      try { keepSymbols(file) } catch { /* a crash record then prints without names */ }
+    }
+    const image = stock ? formats.mainImage(stock[0], stock[1]) : new Uint8Array(readFileSync(join(file, 'MAIN.raw')))
+    const expected = stock ? 'stock OS ' + stock[2].version : JSON.parse(readFileSync(join(file, 'proofs.json'), 'utf8')).configurationHash
     if (image.length < 4 || new DataView(image.buffer, image.byteOffset).getUint32(0) !== 0x4fefffe4)
       throw new Error(join(file, 'MAIN.raw') + ' is not an OS image.')
     // A base update flashed and not yet confirmed loses one of its starts to each restart, a RAM boot's too (20 November 2026)
@@ -917,7 +925,7 @@ if (command === 'serve') {
     if (pending?.refusal) throw new Error(pending.refusal)
     if (pending?.warning) console.log(pending.warning)
     const arm = async (s, base, flashed = false) => {
-      const tooBig = stageRefusal(join(file, 'MAIN.raw'), image.length, s.status.capacity, flashed)
+      const tooBig = stageRefusal(stock ? file : join(file, 'MAIN.raw'), image.length, s.status.capacity, flashed)
       if (tooBig) throw new Error(tooBig)
       let shown = 0
       await s.stage({ base, data: image, sha256: sha(image) }, { signal: interrupt.signal, chunk: values.chunk ? Number(values.chunk) : undefined, progress: (done, total) => {
@@ -929,7 +937,13 @@ if (command === 'serve') {
     const logBefore = values.emulator ? undefined : await readLog().catch(() => undefined) // its boot number: rebooted() waits for a larger one
     await arm(session, identity.base)
     if (values.emulator) await wait(3000) // ot_emu stops when the client hangs up; let the reset run first
-    else {
+    else if (stock) {
+      // Stock offers no Modwerk interface: a Modwerk base answering again means the gate did not start stock.
+      bench.socket.end()
+      const back = await rebooted(logBefore).catch(() => undefined)
+      if (back) throw new Error(`The unit came back on Modwerk base ${back.base.slice(0, 16)}…, not stock: arm from the flashed base (a RAM-booted one falls back to it), and npm run device -- do diaglog says why.`)
+      console.log('no Modwerk link within 60 s, as expected if stock started: check the screen (stock logo, project, SYSTEM version); a power cycle returns to the flashed base')
+    } else {
       bench.socket.end()
       let back = await rebooted(logBefore)
       // Only the flashed base's gate reads the mailbox, at its own address: armed from a RAM-booted base,

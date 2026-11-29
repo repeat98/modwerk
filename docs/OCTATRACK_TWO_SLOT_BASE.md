@@ -160,47 +160,120 @@ and the write (`flash.c`):
 - A restart hangs at the logo when a DSP stalled before it in that run (the soft reset cannot park a hung core);
   a power cycle starts the newest whole slot.
 
-## Dual boot: stock in one slot (proposed, not built)
+## Dual boot: a STOCK OS choice at startup (planned, not built)
 
-**Status: a design for the owner to decide (29 November 2026). Nothing below is built or tested.** The aim: a
-musician can start the stock OS for one session and be back on Modwerk after the next power cycle, with Elektron's
-bootloader still never written.
+**Status (29 November 2026).** The owner chose a chooser drawn by the base. No chooser or stock slot is built yet,
+and nothing has run on a unit. `npm run device -- boot --stock OS.bin` exists for the first hardware stage. A
+read-only host check of the user's 1.40C file passes the RAM-boot gate's rules: first long `OS_FIRST`, a MAIN of
+1,112,560 bytes (under every stage), the bootstrap version matching the image's own bootloader copy, and a
+container of 469,836 bytes (fits a slot).
 
-**First, without touching flash.** The base already starts a whole OS image from RAM (`boot.c`, the trial path):
-it accepts an OS entry of bounded length carrying NOR's bootstrap version, and a power cycle returns to the
-flashed base. If a stock image passes that gate, the site can offer "Start stock until the next power cycle" from
-the user's own OS file with no flash write at all. It needs a computer each time. Check this first: a host test
-that the gate accepts the user's stock image, then one RAM boot of stock on a unit.
+**What the musician sees.** The unit is powered on. A screen of plain text reads MODWERK / STOCK OS, with MODWERK
+preselected. The arrows move the pick and YES starts it; after 2 s untouched, Modwerk starts. STOCK restarts once,
+from RAM, into the official OS written from the musician's own file. The next power cycle returns to the chooser.
+No Elektron artwork appears: stock shows its own logo once it runs. The chooser shows only on units where the
+musician turned stock on from the site.
 
-**Then the slots.** Slot A holds the base, slot B the user's stock container, written by the base from the user's
-file as the site writes a base today. Needed:
+### Projects: backwards compatible, but stock needs its own project
 
-1. **A stock slot counts without confirming.** Stock never confirms a slot, so the stub would leave it after two
-   starts. Its record says *stock* (a kind word next to the identity, inside the record check) and counts as
-   confirmed from the moment it is written. The base takes a stock container only once the same checks pass that
-   keep Elektron's bootloader safe (an OS entry, NOR's bootstrap version, the bootloader copy byte for byte).
-2. **Updates keep stock.** `slot_keep` keeps the stock slot and a base update overwrites the base slot. A base
-   update then has no previous base to go back to: a base that fails its two starts falls back to stock, and the
-   site sends the base again. A power cut during that write still leaves a unit that starts.
-3. **The choice is a one-shot flag.** FUNC at power-on is Elektron's startup menu, and reading other keys in the
-   stub, before the OS has the panel up, is unknown ground; we don't. Instead a flag sector at `0x6000` (unused
-   today) holds a log of 16-bit words: the base clears one bit to ask for stock once (a menu row or the site,
-   then one restart), the stub clears the matching bit when it starts stock. A request is pending while more
-   bits are asked than used; a full log is erased by the base, and an erased or cut log means no request, so
-   Modwerk starts. Stock cannot clear anything, so there is no lasting stock mode: the next power cycle starts
-   Modwerk.
-4. **A stub of version 2.** The choice lives in the stub, so units on two slots get their stub sector rewritten
-   once. That is the same window as a first conversion: under a second in which a power cut costs a startup-menu
-   recovery. The base writes a stock slot only under a stub of version 2.
-5. **Stock's own updates.** A card or MIDI OS update from stock writes `0x4000` and removes the stub: the unit is
-   plain stock on one slot, safe, no longer dual boot. The site converts it again on the next base install.
+- **Never picking STOCK changes nothing.** The chooser times out into today's base. Projects, Parts, the card's set
+  files and battery RAM are handled as now. Stock projects open on a base as on stock: emulator only,
+  `old_projects.py` and [the migration notes](OCTATRACK_ELEKLOADER_MIGRATION.md).
+- **Picking STOCK with a module project is not safe.** Stock reads no project file at start. It restores the bank
+  Modwerk last had open from battery RAM and runs its own Part check over it ([traps](OCTATRACK_HARDWARE_TRAPS.md)).
+  - One value stock must fix (Analog BD, FM Synth, VECTOR, a keyed Sidechain) makes it refuse the whole restore:
+    every Part STATIC and silent (#2201, beta findings 24 and 47, #1533).
+  - Stock's next background save then writes that empty bank over the bank's working file on the card, with no SAVE.
+  - Effect ids 32 and up clamp to 31, which plays TapeHead back on Modwerk. This was seen with a 32-id base's
+    validator on 12 October; for stock itself it is inferred.
+  - Every other bank stock opens is checked and fixed the same way, then saved in the background.
+  - A stock SAVE very likely drops the `#MODWERK_FX`, `#MODWERK_MC` and module lines (inferred from stock's writer).
+  - An effect-only project with ids 27-31 is mostly fine: stock keeps the byte and plays it dry.
+- **So stock gets a project of its own.** The base allows STOCK only while the open project carries no module bytes
+  in any bank. It checks this on RAM copies with stock's own rules: the validators fix in place, and the base's
+  copy is patched for 128 ids. Otherwise the STOCK row reads PROJECT USES MODULES and does nothing. The site and
+  the chooser say: save on Modwerk, open a stock-only project (or a copy), then power-cycle. No hook is known that
+  makes stock open a different project by itself.
 
-Open before building: what stock shows on SYSTEM when the header at `0x4004` is the stub's; whether stock reads
-any flash in `0x4000`-`0x1fffff` besides that header (a read trace in the emulator); whether a slot holding stock
-changes the site's step-base route (a stock container is smaller than a base, so it should not). Tests to add:
-`test_flash.c` with a stock slot and the flag log under a power cut after every operation, `check_stub.py` with the
-stock states, then on the owner's MKII: start stock once, power cycle back, a base update with stock kept, a
-failing base falling back to stock, a power cut during the flag write and during the stub rewrite.
+### Build steps, in order
+
+1. **Done: `boot --stock`.** `device.mjs` takes only an official Octatrack OS file, known by its digest. It sends
+   that file's MAIN, writes no symbols or last-boot record, and treats a missing Modwerk link as the expected
+   result. It is a boot path only: `--stock` is refused for every other command, so stock cannot reach `flash` by
+   mistake.
+2. **Chooser (`chooser.c`, about 150 lines), behind a `--dual-boot` development flag.**
+   - It is called at the top of `modwerk_boot_run`. The startup loop holds the key-repeat task, so the project
+     loads after it.
+   - It polls the held-key rows at `0x46100b18` as `modset.c` does, and acts on rising edges of the arrows and YES.
+     It times out on DTCN3.
+   - It swallows each press and its release on `ev_key`, as `status.c` does. FUNC and PROJ are left to the
+     module-skip gestures.
+   - It fails open: any unexpected state starts Modwerk.
+   - MKII only until an MKI is tested.
+3. **The STOCK path.**
+   - Unpack slot B into the stage with `modwerk_flash_depack`, then run `boot.c`'s gate checks.
+   - Arm the mailbox and let the engine task's existing `modwerk_boot_service` quiesce and reset. Quiesce never
+     runs from the startup loop.
+   - Refused while the base slot is unconfirmed, since each restart spends a try.
+4. **Project check (`diag.c`), as above.** Host cases: a clean stock bank allowed, an id of 40, Analog BD and keyed
+   Sidechain bytes refused, an id of 27 allowed.
+5. **Stock slot.**
+   - The record's identity field (inside `REC_CHECK`) tags stock, and the slot is written at generation 0,
+     confirmed.
+   - `slot_keep` never picks it. `same_base` takes stock only after its existing refusals (OS entry, bootstrap
+     version, bootloader digest), and ordinary `flash` refuses stock.
+   - Add a SLOTS byte, a refusal 109 and a `test_flash.c` power-cut sweep of the stock write and of a base update
+     with stock kept.
+   - The stub stays at version 1. `check_stub.py` already shows that it starts a whole confirmed container from a
+     slot and falls back to it after two failed starts, so the stub's sector is never rewritten.
+6. **Site.**
+   - An opt-in "Stock OS at startup", written from the stored OS file only. Hosted-base members must give theirs.
+   - The SLOTS parse, and the dialog's states for a unit on stock: no Modwerk link, recovery by card only.
+   - Offering the stock write again after a step-base update overwrote it.
+   - FAQ: this is not a return to the official OS for support; that is still the card's OS UPGRADE.
+7. Everything lands on the cumulative base draft (`base/octatrack-next`).
+
+### Hardware test, in stages
+
+Owner at the unit for each stage, the DIN interface and `OCTATRACK_OS1.40C.syx` at hand, and the scrap project open.
+Never SAVE. Stock may blank the open bank's working file, which is acceptable only on the scrap project.
+
+- **Stage 0, host.** `python3 -B sdk/machines/octatrack/elekloader/test_recipe.py -v`, then `check_stub.py` with the
+  stock file. Optional: stock in `ot_emu` with a read and write trace of flash.
+- **Stage 1, stock from RAM (no flash; needs the owner's go-ahead, since it is not a twin).**
+  1. `npm run unit -- hold --note "dual boot stage 1" --for 30m`, then `npm run device -- status`: no unconfirmed
+     slot, no open trial.
+  2. Record `do inventory`, `do saved` and `do mem:` of the open Part.
+  3. Run `npm run device -- boot --stock ~/Downloads/OCTATRACK_OS1.40C_dist/OCTATRACK_OS1.40C.bin`, from the
+     flashed base, not a RAM-booted twin.
+  4. Watch: one restart, the stock logo, the project, a pattern playing, and what SYSTEM shows with the stub's
+     header at `0x4004`.
+  5. Owner power-cycles.
+  - **Pass:** stock starts and plays, and after the cycle the flashed base is back with the same SLOTS, inventory,
+    saved set and Part bytes.
+  - **Fail:** "came back on Modwerk base" (the gate did not start stock; `do diaglog`), a hang at the logo or a
+    loop. A power cycle recovers; DIN MIDI UPGRADE if not.
+  - **1b (owner's call):** a bank with a module machine on stock, then compare its working file in USB disk mode.
+    This settles the project rule on the unit.
+- **Stage 2, chooser twin RAM-booted (no flash).** The `--dual-boot` twin runs through `npm run device -- boot DIR`.
+  - Check: idle starts Modwerk in 2 s, the arrows and YES pick, no key leaks to stock's first screen, USB comes back
+    within boot's 60 s, and PROJ held still skips modules.
+  - STOCK with slot B still holding a base restarts once into that base; this tests the unpack and arm, not stock.
+- **Stage 3, flash.** Write the stock slot, then:
+  - power cycles through both picks;
+  - a base update that keeps stock;
+  - a failing base that falls back to stock after two starts;
+  - power pulled during the stock write.
+
+### Open for the owner
+
+- **The fallback.** With stock in slot B, a failed or cut base update starts stock, which has no Modwerk link:
+  Modwerk then comes back only from the card. The alternative is to keep the previous base in slot B and offer
+  STOCK only as a RAM boot sent by the site (`boot --stock`), with no chooser at power-on.
+- PROJECT USES MODULES as a hard refusal, or a warning with a second YES.
+- The chooser before the docking animation, or over its last MODWERK hold; on cold starts only, or after RAM boots too.
+- Id 31: keep TapeHead (stock-clamped slots come back as TapeHead), or make it dry.
+- MKII only until someone runs it on an MKI.
 
 ## Tests before any unit
 
