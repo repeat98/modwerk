@@ -93,7 +93,7 @@
     ]
   },
   "platform": {
-    "kind": "elemod",
+    "kind": "modwerk",
     "core": "0.3",
     "build": "build.json",
     "events": [
@@ -130,7 +130,7 @@
       "testedOn": "2026-10-26",
       "tester": "stigmagit",
       "durationMinutes": null,
-      "summary": "Test build MD07 on the author's unit: this source (loop-sync elemod 81cf9a96) with a core-ar2 0.7 draft, Send FX and Retrig Grid. Its sheet asked him to load his project at about 175 BPM with a loop in AUTO, lower the tempo to about 110 and back, and check SMP-locked loops; he reported: \"c'est parfait ça marche très bien\". On LS31 (0.3.1) the same loop had jumped up below 129 BPM.",
+      "summary": "Test build MD07 on the author's unit: this source (loop-sync modwerk 81cf9a96) with a core-ar2 0.7 draft, Send FX and Retrig Grid. Its sheet asked him to load his project at about 175 BPM with a loop in AUTO, lower the tempo to about 110 and back, and check SMP-locked loops; he reported: \"c'est parfait ça marche très bien\". On LS31 (0.3.1) the same loop had jumped up below 129 BPM.",
       "limitations": [
         "Informal report; which of the sheet's steps he ran was not detailed, and no timing or CPU was measured on the unit.",
         "MD07 runs a core-ar2 0.7 draft beside Send FX and Retrig Grid, not core-ar2 0.3 alone."

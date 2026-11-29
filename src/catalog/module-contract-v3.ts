@@ -5,7 +5,7 @@ import { CLASHING_EFFECT_IDS, LOCAL_IDS } from './zoom-effect-ids.ts'
 
 // Module contract v3 (modwerk.module.json): one shared core for every machine, plus the machine's platform section.
 // Octatrack modules keep contract v2 (octamod.module.json) until their next version; this file adds the shared core and
-// the elemod platform used by the Digitakt and Digitone, and the zdl platform of the Zoom MultiStomp pedals' effect files
+// the modwerk platform used by the Digitakt and Digitone, and the zdl platform of the Zoom MultiStomp pedals' effect files
 // (docs/ZDL_MODULE_CONTRACT.md). No source is executed and no firmware is read.
 
 export const MODULE_V3_CATEGORIES = ['effects', 'playback', 'machines', 'scenes', 'midi-usb', 'system', 'standalone'] as const
@@ -14,7 +14,7 @@ export const EVIDENCE_METHODS = ['unmeasured', 'static', 'emulator', 'hardware']
 export type EvidenceTier = typeof EVIDENCE_TIERS[number]
 export type EvidenceMethod = typeof EVIDENCE_METHODS[number]
 
-export type ElemodPlatform = { kind: 'elemod'; core: string; build: string; events: string[]; claims: string[] }
+export type ModwerkPlatform = { kind: 'modwerk'; core: string; build: string; events: string[]; claims: string[] }
 export const ZDL_SCREENS = ['static', 'live'] as const
 export const ZDL_PEDAL_STATUSES = ['confirmed', 'reported', 'untested'] as const
 /** A Zoom effect file: its name and effect ID on the pedal, the author's release file it comes from (pinned), and how
@@ -37,7 +37,7 @@ export type ModwerkModule = {
   access: { location: string; steps: string[]; screenshots: string[] } | { noUiReason: string }
   controls: { name: string; default: number | null; doc: string; labels: string[] | null }[]
   compatibility: { releases: string[]; requires: string[]; conflicts: string[]; limitations: string[] }
-  platform: ElemodPlatform | ZdlPlatform
+  platform: ModwerkPlatform | ZdlPlatform
   resources: { memoryBytes: number | null; fastBytes: number | null; load: { display: string; method: EvidenceMethod; conditions: string } }
   evidence: {
     tier: EvidenceTier; moduleVersion: string; sourceSha256: string | null; reports: string[]
@@ -89,7 +89,7 @@ function sha256(value: unknown, path: string): string {
 export function modulePath(value: unknown, path: string): string {
   const item = text(value, path, 200)
   if (item.startsWith('/') || item.includes('\\') || item.split('/').some(part => !part || part === '.' || part === '..')) fail(path, 'expected a path inside the module folder')
-  if (/\.(bin|syx|elemod|exe|dll|so|dylib|zip|img|hex)$/i.test(item)) fail(path, 'firmware, build outputs and binaries are not accepted in module folders')
+  if (/\.(bin|syx|modwerk|elemod|exe|dll|so|dylib|zip|img|hex)$/i.test(item)) fail(path, 'firmware, build outputs and binaries are not accepted in module folders') // legacy-elemod: stray old-named packages stay banned
   return item
 }
 // Core versions are short release numbers such as 2.1 or 2.2a.
@@ -117,7 +117,7 @@ export function parseModwerkModule(value: unknown, machines: readonly MachinePro
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) fail('module.id', 'expected lowercase kebab-case')
   const machine = machines.find(profile => profile.id === item.machine)
   if (!machine) fail('module.machine', 'expected a machine from sdk/machines')
-  if (machine.sdk?.platform !== 'elemod' && machine.sdk?.platform !== 'zdl') fail('module.machine', machine.name + ' modules use its own platform contract (' + (machine.sdk?.platform ?? 'no SDK yet') + ')')
+  if (machine.sdk?.platform !== 'modwerk' && machine.sdk?.platform !== 'zdl') fail('module.machine', machine.name + ' modules use its own platform contract (' + (machine.sdk?.platform ?? 'no SDK yet') + ')')
   const moduleVersion = version(item.version, 'module.version')
 
   const authorValue = object(item.author, 'module.author', ['github', 'credits'], ['name', 'contributors'])
@@ -152,14 +152,14 @@ export function parseModwerkModule(value: unknown, machines: readonly MachinePro
   for (const release of releases) if (!supported.includes(release)) fail('module.compatibility.releases', release + ' is not a ' + machine.name + ' OS release in its machine profile')
   const compatibility = { releases, requires: texts(compatibilityValue.requires, 'module.compatibility.requires', 0, 20, 60), conflicts: texts(compatibilityValue.conflicts, 'module.compatibility.conflicts', 0, 20, 60), limitations: texts(compatibilityValue.limitations, 'module.compatibility.limitations', 0, 20, 400) }
 
-  if ((item.platform as { kind?: unknown } | null)?.kind !== machine.sdk.platform) fail('module.platform.kind', 'expected ' + machine.sdk.platform + ', the ' + machine.name + '’s platform')
+  if ((item.platform as { kind?: unknown } | null)?.kind !== machine.sdk.platform) fail('module.platform.kind', 'expected ' + machine.sdk.platform + ', the ' + machine.name + '’s platform' + (machine.sdk.platform === 'modwerk' ? ' (rename the package to .modwerk and set platform.kind to modwerk — npm run rename:modwerk does this)' : ''))
   const platform = machine.sdk.platform === 'zdl' ? parseZdl(item.platform, machine, machines) : (() => {
     const platformValue = object(item.platform, 'module.platform', ['kind', 'core', 'build', 'events', 'claims'])
     const core = coreVersion(platformValue.core, 'module.platform.core')
     if (machine.sdk.core && /^\d/.test(machine.sdk.core.version) && compareCoreVersions(core, machine.sdk.core.version) > 0) fail('module.platform.core', 'needs core ' + core + ', newer than the machine’s core ' + machine.sdk.core.version)
-    const elemod: ElemodPlatform = { kind: 'elemod', core, build: modulePath(platformValue.build, 'module.platform.build'), events: texts(platformValue.events, 'module.platform.events', 0, 16, 40), claims: texts(platformValue.claims, 'module.platform.claims', 0, 32, 80) }
-    for (const event of elemod.events) if (!/^ev_[a-z_]+$/.test(event)) fail('module.platform.events', 'expected core event names such as ev_draw')
-    return elemod
+    const modwerk: ModwerkPlatform = { kind: 'modwerk', core, build: modulePath(platformValue.build, 'module.platform.build'), events: texts(platformValue.events, 'module.platform.events', 0, 16, 40), claims: texts(platformValue.claims, 'module.platform.claims', 0, 32, 80) }
+    for (const event of modwerk.events) if (!/^ev_[a-z_]+$/.test(event)) fail('module.platform.events', 'expected core event names such as ev_draw')
+    return modwerk
   })()
 
   const resourcesValue = object(item.resources, 'module.resources', ['memoryBytes', 'fastBytes', 'load'])
@@ -215,7 +215,7 @@ export function parseModwerkModule(value: unknown, machines: readonly MachinePro
   }
   if (typeof item.exclusive !== 'boolean') fail('module.exclusive', 'expected true or false')
   if (item.exclusive !== (document.category === 'standalone')) fail('module.exclusive', 'standalone firmware, and only standalone firmware, is exclusive')
-  if (document.exclusive && (platform.kind !== 'elemod' || platform.events.length || platform.claims.length)) fail('module.platform', 'standalone firmware does not link with the core: leave events and claims empty')
+  if (document.exclusive && (platform.kind !== 'modwerk' || platform.events.length || platform.claims.length)) fail('module.platform', 'standalone firmware does not link with the core: leave events and claims empty')
   if (item.source !== undefined) {
     const source = object(item.source, 'module.source', ['repository', 'revision', 'path'])
     const repository = text(source.repository, 'module.source.repository', 200), revision = text(source.revision, 'module.source.revision', 40)
@@ -321,19 +321,19 @@ export function requireModwerkPublication(document: ModwerkModule, zoomApprovals
   if (!waived && document.platform.kind === 'zdl' && !document.platform.pedals.some(pedal => pedal.machine === document.machine && pedal.status === 'confirmed')) fail(document.id + '.platform.pedals', 'publication needs a confirmed hardware report on ' + document.machine)
 }
 
-// The elemod build spec (build.json): what Modwerk's toolchain compiles and links. Stock bytes never appear here:
+// The modwerk build spec (build.json): what Modwerk's toolchain compiles and links. Stock bytes never appear here:
 // each patch site names its address, length and the SHA-256 of the stock bytes it expects in the owner's own file.
-export const ELEMOD_SITE_OPS = ['jmp', 'jsr', 'keep2', 'ptr', 'lea', 'bytes'] as const
-type ElemodSiteGuard = { addr: string; len: number; stockSha256: string }
-export type ElemodSite = ElemodSiteGuard & (
+export const MODWERK_SITE_OPS = ['jmp', 'jsr', 'keep2', 'ptr', 'lea', 'bytes'] as const
+type ModwerkSiteGuard = { addr: string; len: number; stockSha256: string }
+export type ModwerkSite = ModwerkSiteGuard & (
   { op: 'jmp' | 'jsr' | 'keep2' | 'ptr'; target: string } |
   { op: 'lea'; target: string; register: number } |
-  { op: 'bytes'; new: string; kind: 'code' | 'data'; relocs?: ElemodSiteReloc[]; target?: never }
+  { op: 'bytes'; new: string; kind: 'code' | 'data'; relocs?: ModwerkSiteReloc[]; target?: never }
 )
 /** An absolute 32-bit address of a module symbol, written at byte `at` of a `bytes` site. */
-export type ElemodSiteReloc = { at: number; target: string }
-export type ElemodRelease = { defsym: Record<string, string>; cflags: string[]; sites: ElemodSite[] }
-export type ElemodBuildSpec = {
+export type ModwerkSiteReloc = { at: number; target: string }
+export type ModwerkRelease = { defsym: Record<string, string>; cflags: string[]; sites: ModwerkSite[] }
+export type ModwerkBuildSpec = {
   strings: Record<string, string>
   schemaVersion: 1; sources: string[]; defsym: Record<string, string>; cflags: string[]; weak: string[]
   subscribe: { event: string; fn: string; order: number }[]
@@ -346,7 +346,7 @@ export type ElemodBuildSpec = {
   sharc?: { source: string; players: { type: number; entry: string }[] }
   // Steps that need the stock OS run only during the owner's local build, never in CI.
   derive: { kind: string; note: string; release: string; releases: string[]; block: [string, string]; sram: [string, string]; callSites: { addr: string; len: number; stockSha256: string; target: string }[] } | null
-  releases: Record<string, ElemodRelease>
+  releases: Record<string, ModwerkRelease>
 }
 const symbol = (value: unknown, path: string) => { const item = text(value, path, 80); if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(item)) fail(path, 'expected a C symbol'); return item }
 const address = (value: unknown, path: string) => { const item = text(value, path, 10); if (!/^0x[0-9a-f]{8}$/.test(item)) fail(path, 'expected a 32-bit address such as 0x4000a770'); return item }
@@ -356,9 +356,9 @@ function defines(value: unknown, path: string): Record<string, string> {
   return Object.fromEntries(Object.entries(item).map(([key, entry]) => [symbol(key, path + '.' + key), text(String(entry), path + '.' + key, 40)]))
 }
 /** Also validate compiled recipes at their consumption boundary, not just build.json. */
-export function parseElemodSite(value: unknown, path = 'site'): ElemodSite {
+export function parseModwerkSite(value: unknown, path = 'site'): ModwerkSite {
   const entry = object(value, path, ['addr', 'len', 'stockSha256', 'op'], ['target', 'register', 'new', 'kind', 'relocs'])
-  const op = choice(entry.op, path + '.op', ELEMOD_SITE_OPS)
+  const op = choice(entry.op, path + '.op', MODWERK_SITE_OPS)
   const required = op === 'bytes' ? ['new', 'kind'] : op === 'lea' ? ['target', 'register'] : ['target']
   const site = object(value, path, ['addr', 'len', 'stockSha256', 'op', ...required], op === 'bytes' ? ['relocs'] : [])
   const len = count(site.len, path + '.len')
@@ -389,8 +389,8 @@ export function parseElemodSite(value: unknown, path = 'site'): ElemodSite {
   }
   return { ...guard, op, target }
 }
-function sites(value: unknown, path: string): ElemodSite[] {
-  return list(value, path, 0, 256).map((entry, index) => parseElemodSite(entry, path + '[' + index + ']'))
+function sites(value: unknown, path: string): ModwerkSite[] {
+  return list(value, path, 0, 256).map((entry, index) => parseModwerkSite(entry, path + '[' + index + ']'))
 }
 function range(value: unknown, path: string): [string, string] {
   const pair = list(value, path, 2, 2), lo = address(pair[0], path + '[0]'), hi = address(pair[1], path + '[1]')
@@ -398,9 +398,9 @@ function range(value: unknown, path: string): [string, string] {
   return [lo, hi]
 }
 
-export function parseElemodBuild(value: unknown, document: Pick<ModwerkModule, 'platform' | 'compatibility'>): ElemodBuildSpec {
+export function parseModwerkBuild(value: unknown, document: Pick<ModwerkModule, 'platform' | 'compatibility'>): ModwerkBuildSpec {
   const platform = document.platform
-  if (platform.kind !== 'elemod') fail('build', 'only elemod modules have a build.json')
+  if (platform.kind !== 'modwerk') fail('build', 'only modwerk modules have a build.json')
   const keys = ['schemaVersion', 'sources', 'defsym', 'cflags', 'weak', 'subscribe', 'contribute', 'collections', 'copied', 'regions', 'claims', 'requires', 'derive', 'releases'] as const
   const item = object(value, 'build', keys, ['strings', 'storage', 'sharc'])
   if (item.schemaVersion !== 1) fail('build.schemaVersion', 'expected 1')
@@ -440,7 +440,7 @@ export function parseElemodBuild(value: unknown, document: Pick<ModwerkModule, '
   if ([...events].sort().join('\n') !== [...platform.events].sort().join('\n')) fail('build.subscribe', 'the events the build subscribes to must match module.platform.events')
   const requires = texts(item.requires, 'build.requires', 0, 16, 60)
   for (const id of requires) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) fail('build.requires', 'expected module ids')
-  let derive: ElemodBuildSpec['derive'] = null
+  let derive: ModwerkBuildSpec['derive'] = null
   if (item.derive !== null) {
     const value = object(item.derive, 'build.derive', ['kind', 'note', 'release', 'block', 'sram', 'callSites'], ['releases'])
     derive = {
@@ -459,7 +459,7 @@ export function parseElemodBuild(value: unknown, document: Pick<ModwerkModule, '
   if (derive && (derive.releases.some(release => !document.compatibility.releases.includes(release)) || !derive.releases.includes(derive.release))) fail('build.derive.releases', 'expected supported releases including the base release')
   const stringsValue = object(item.strings ?? {}, 'build.strings', Object.keys((item.strings ?? {}) as object))
   const strings = Object.fromEntries(Object.entries(stringsValue).map(([name, value]) => [symbol(name, 'build.strings.' + name), text(value, 'build.strings.' + name, 120)]))
-  let sharc: ElemodBuildSpec['sharc']
+  let sharc: ModwerkBuildSpec['sharc']
   if (item.sharc !== undefined) {
     const value = object(item.sharc, 'build.sharc', ['source', 'players'])
     const source = modulePath(value.source, 'build.sharc.source')
@@ -478,7 +478,7 @@ export function parseElemodBuild(value: unknown, document: Pick<ModwerkModule, '
 }
 
 // Framework sources are compiled and resolved, but are not library/UI modules.
-export function parseElemodDependency(value: unknown, machine: MachineProfile) {
+export function parseModwerkDependency(value: unknown, machine: MachineProfile) {
   const item = object(value, 'dependency', ['schemaVersion', 'document'])
   if (item.schemaVersion !== 1) fail('dependency.schemaVersion', 'expected 1')
   const d = object(item.document, 'dependency.document', ['id', 'version', 'name', 'machine', 'presentation', 'category', 'author', 'license', 'compatibility', 'platform'])
@@ -497,6 +497,6 @@ export function parseElemodDependency(value: unknown, machine: MachineProfile) {
     author: { github: login(object(d.author, 'dependency.author', ['github']).github, 'dependency.author.github') },
     license: { spdx: text(object(d.license, 'dependency.license', ['spdx']).spdx, 'dependency.license.spdx', 120) },
     compatibility: { releases, requires: ids(c.requires, 'dependency.requires'), conflicts: ids(c.conflicts, 'dependency.conflicts'), limitations: [] },
-    platform: { kind: 'elemod' as const, core: platform.core === undefined ? machine.sdk?.core?.version ?? '1.0' : coreVersion(platform.core, 'dependency.platform.core'), build: modulePath(platform.build, 'dependency.build'), events: texts(platform.events, 'dependency.events', 0, 32, 40), claims: texts(platform.claims, 'dependency.claims', 0, 32, 80) },
+    platform: { kind: 'modwerk' as const, core: platform.core === undefined ? machine.sdk?.core?.version ?? '1.0' : coreVersion(platform.core, 'dependency.platform.core'), build: modulePath(platform.build, 'dependency.build'), events: texts(platform.events, 'dependency.events', 0, 32, 40), claims: texts(platform.claims, 'dependency.claims', 0, 32, 80) },
   }
 }

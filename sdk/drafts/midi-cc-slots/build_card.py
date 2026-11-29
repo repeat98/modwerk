@@ -71,7 +71,7 @@ def card_document(data,target):
         if value==0xffffffff:continue
         require(value<len(image),'Invalid hook offset');name='midi_mode2_'+event;symbols[name]=['.run',value]
         contribute.append({'to':'ev_'+event,'order':60,'data':'00000000','relocs':[[0,'abs32','sym:'+name,0]],'claims':[]})
-    document={'elemod':2,'id':'midi-cc-slots','version':CARD_VERSION,'title':'Midi Mode 2 — standalone card test',
+    document={'elemod':2,'id':'midi-cc-slots','version':CARD_VERSION,'title':'Midi Mode 2 — standalone card test',  # legacy-elemod: the hash-locked upstream patch.build reads only this key
               'description':'Private card candidate; same implementation as the reviewed USB package. No saved runtime set required.',
               'author':'Cooper Scobey','license':'MIT','category':'MIDI & USB','target':target,
               'sections':{'.run':{'align':16,'len':len(image),'parts':parts}},'symbols':symbols,'exports':[],
@@ -102,7 +102,7 @@ def main():
     document,copies=card_document(data,devices.target_of(device,release))
     for _,address,n,digest in copies:
         if sha(original[address-device.main_load:address-device.main_load+n])!=digest:raise ValueError('Stock-copy guard failed')
-    module=out/f'midi-mode2-{CARD_VERSION}.elemod';module.write_text(json.dumps(document,indent=1)+'\n')
+    module=out/f'midi-mode2-{CARD_VERSION}.modwerk';module.write_text(json.dumps(document,indent=1)+'\n')
     os.environ['ELEKLOADER_CROSS']='m68k-elf-'
     core,_=sdk.build(str(upstream/'mods/core-ot'),str(args.stock),str(out/'core'))
     # Shared card-platform branding, independent of the MIDI implementation.
@@ -114,7 +114,7 @@ def main():
         if sha(original[at:at+len(authored)])!=guard['sha256']:raise ValueError('Startup artwork guard failed')
         core_doc['sites'].append({'addr':hex(guard['address']),'len':len(authored),'stock_sha256':guard['sha256'],'new':authored.hex(),'kind':'data'})
     core_doc.update(version='0.3.1-modwerk-card.1',title='Modwerk standalone card platform',license='GPL-3.0-or-later',author='irpina; Modwerk contributors (startup artwork)')
-    core=out/'core-modwerk.elemod';core.write_text(json.dumps(core_doc,indent=1)+'\n')
+    core=out/'core-modwerk.modwerk';core.write_text(json.dumps(core_doc,indent=1)+'\n')
     outputs,manifest=patch.build(str(args.stock),[str(core),str(module)],version='MIDI2-C14')
     written=patch.save(outputs,manifest,str(out/'Midi-Mode-2-card-test.syx'))
     # A raw MAIN for emulator boot, decoded from the actual packaged card file.

@@ -41,10 +41,10 @@ class RytmLink(unittest.TestCase):
         self.assertEqual(rytm_link.get32(rytm_link.u32(0xffffffff), 0), 0xffffffff)
 
     def test_the_gates_diagnostics_lie_outside_every_mod_area_and_ident_names_them(self):
-        """link.c's DIAG (15 words) and MARK (2) must not sit in RAM the linker gives the mods (elemod.ts's ddr and
+        """link.c's DIAG (15 words) and MARK (2) must not sit in RAM the linker gives the mods (modwerk.ts's ddr and
         ddrMore for the Rytm MKII), and the tool reads them where ident says, or at the old place for an older base."""
         diag, mark = (int(re.search(r"#define %s \(\(volatile uint32_t \*\)(0x[0-9a-f]+)\)" % n, LINK_C).group(1), 0) for n in ("DIAG", "MARK"))
-        profile = re.search(r"key: 'analog-rytm-mk2'.*?\n  \},", (APP / "src/engine/elektron/elemod.ts").read_text(), re.S).group(0)
+        profile = re.search(r"key: 'analog-rytm-mk2'.*?\n  \},", (APP / "src/engine/elektron/modwerk.ts").read_text(), re.S).group(0)
         areas = [(int(a, 0), int(b, 0)) for a, b in re.findall(r"\[(0x[0-9a-f]+), (0x[0-9a-f]+)\]", profile)]
         self.assertGreaterEqual(len(areas), 3)
         top = max(hi for _, hi in areas)

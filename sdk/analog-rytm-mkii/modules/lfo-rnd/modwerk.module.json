@@ -10,7 +10,7 @@
     "github": "Iced-Cream",
     "credits": [
       "MrScruff — the original mod, 0004-lfo-rnd in rytm-mods, its design and code; published in rytm-mods-src with permission.",
-      "Iced-Cream — the elemod port (rytm2_mods), its move to core-ar2 storage and pages, and this Modwerk module.",
+      "Iced-Cream — the modwerk port (rytm2_mods), its move to core-ar2 storage and pages, and this Modwerk module.",
       "irpina — Elekloader and core-ar2, the core it links with."
     ]
   },
@@ -26,7 +26,7 @@
     "label": "LFO RND",
     "family": "Modulation",
     "summary": "A second LFO page: two random modifiers per sound, each offsetting a chosen parameter by a new random amount on every note.",
-    "overview": "LFO RND adds a page behind the LFO page key: press LFO again to reach it. It holds two random modifiers per sound. Each has a destination (DS1, DS2), one of sixteen parameters taken from stock's LFO destination list (the eight machine parameters, FIN, STA, FRQ, RES, DEC, PAN, DEL and REV), and a depth (DP1, DP2), 0 to 64 in sixteen steps. On every note trig each modifier draws a random offset between -depth and +depth for its destination, clamped to the parameter's range and held until the next note, on top of p-locks, slides and LFO 1. The settings are kept in the sound through core-ar2's mod storage. It is rytm2_mods' elemod port of MrScruff's rytm-mods 0004-lfo-rnd; from 1.2 its page and knobs go through core-ar2's page tables (core_pages, core_params, core_view_pages) instead of detours of its own.",
+    "overview": "LFO RND adds a page behind the LFO page key: press LFO again to reach it. It holds two random modifiers per sound. Each has a destination (DS1, DS2), one of sixteen parameters taken from stock's LFO destination list (the eight machine parameters, FIN, STA, FRQ, RES, DEC, PAN, DEL and REV), and a depth (DP1, DP2), 0 to 64 in sixteen steps. On every note trig each modifier draws a random offset between -depth and +depth for its destination, clamped to the parameter's range and held until the next note, on top of p-locks, slides and LFO 1. The settings are kept in the sound through core-ar2's mod storage. It is rytm2_mods' modwerk port of MrScruff's rytm-mods 0004-lfo-rnd; from 1.2 its page and knobs go through core-ar2's page tables (core_pages, core_params, core_view_pages) instead of detours of its own.",
     "highlights": [
       "Two random modifiers per sound, each with its own destination and depth.",
       "Sixteen destinations from stock's LFO list; depth 0 is stock behaviour.",
@@ -93,7 +93,7 @@
     ]
   },
   "platform": {
-    "kind": "elemod",
+    "kind": "modwerk",
     "core": "0.7",
     "build": "build.json",
     "events": [],
@@ -162,7 +162,7 @@
   "license": {
     "spdx": "GPL-2.0-only",
     "file": "LICENSE",
-    "declaration": "MrScruff's rytm-mods code and Iced-Cream's elemod port, under GPL-2.0-only as rytm-mods-src. include/ar2-1.74.inc and shared/shared.s name firmware routines and RAM by address only; the patch preconditions are addresses, lengths and SHA-256s."
+    "declaration": "MrScruff's rytm-mods code and Iced-Cream's modwerk port, under GPL-2.0-only as rytm-mods-src. include/ar2-1.74.inc and shared/shared.s name firmware routines and RAM by address only; the patch preconditions are addresses, lengths and SHA-256s."
   },
   "media": [
     {

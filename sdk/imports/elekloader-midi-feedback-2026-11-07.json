@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "midi-feedback-0.1.0-experimental-os1.74.elemod",
+      "file": "midi-feedback-0.1.0-experimental-os1.74.modwerk",
       "sha256": "590803e11e7cef3bb981cae26fd50e4c20dd7ac9b11ca5c77bdf6222d4c3980d",
       "id": "midi-feedback",
       "version": "0.1.0-experimental",

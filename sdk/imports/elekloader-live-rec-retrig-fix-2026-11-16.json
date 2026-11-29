@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "live-rec-retrig-fix-0.2.2-experimental-os1.74.elemod",
+      "file": "live-rec-retrig-fix-0.2.2-experimental-os1.74.modwerk",
       "sha256": "6db99decbb02225ebabc0bc261471cc06f4b1b413c2fc3c2a893af24d657e7b9",
       "id": "live-rec-retrig-fix",
       "version": "0.2.2-experimental",

@@ -7,7 +7,7 @@ import VOICE_MODULES from '../../../sdk/machines/analog-rytm-mkii/voice-modules.
 import { sha } from '../elektron/bytes.ts'
 import type { Catalog } from '../elektron/builder-catalog.ts'
 import { createService } from '../elektron/builder-service.ts'
-import { exportText, packageRecipe } from '../../../scripts/package-elemod-recipe.mjs'
+import { exportText, packageRecipe } from '../../../scripts/package-modwerk-recipe.mjs'
 import { baseVariant, buildWithLock, builtLock, prepareBuild, type Builder } from './machine-build.ts'
 
 // The site builds an Analog Rytm MKII set on Modwerk's own base (sdk/machines/analog-rytm-mkii/base-binding.json): the
@@ -88,7 +88,7 @@ describe('the Rytm sets\' Modwerk base', () => {
 
 // A whole build through the site's own builder path (prepareBuild, buildWithLock) and the kit's worker logic, with the
 // owner's stock OS, which never enters Git: MODWERK_RYTM_STOCK names Analog-Rytm_MKII_OS1.74.syx, MODWERK_RYTM_FX the
-// output folder of scripts/build-elemod-packages.mjs --drafts for the send effects whose packages have not joined the
+// output folder of scripts/build-modwerk-packages.mjs --drafts for the send effects whose packages have not joined the
 // library yet (each one in the catalogue is built from its pinned package). Run locally; CI has no stock file.
 const STOCK = process.env.MODWERK_RYTM_STOCK, FX = process.env.MODWERK_RYTM_FX
 describe.runIf(STOCK && FX)('a Rytm set built on the Modwerk base with the owner\'s OS', () => {
@@ -96,7 +96,7 @@ describe.runIf(STOCK && FX)('a Rytm set built on the Modwerk base with the owner
   const unpinned = ['chorus', 'flanger', 'phaser', 'wavefolder'].filter(id => existsSync(FX + '/analog-rytm-mkii/' + id + '/1.74.json') && !(CATALOG as Catalog).mods.some(mod => mod.id === id))
   const exported = new Map(unpinned.map(id => {
     const plan = JSON.parse(readFileSync(FX + '/analog-rytm-mkii/' + id + '/1.74.json', 'utf8'))
-    return [`${id}-${plan.version}-os1.74.elemod`, { id, version: plan.version as string, data: new TextEncoder().encode(exportText(packageRecipe(plan))) }]
+    return [`${id}-${plan.version}-os1.74.modwerk`, { id, version: plan.version as string, data: new TextEncoder().encode(exportText(packageRecipe(plan))) }]
   }))
   const catalog: Catalog = { ...(CATALOG as Catalog), mods: [...(CATALOG as Catalog).mods, ...[...exported].map(([file, mod]) => ({
     file, sha256: sha(mod.data), id: mod.id, version: mod.version, device: 'analog-rytm-mk2', os: '1.74', license: 'GPL-3.0-or-later',

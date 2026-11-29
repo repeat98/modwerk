@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "quick-velocity-aftertouch-assign-0.3.1-experimental-os1.74.elemod",
+      "file": "quick-velocity-aftertouch-assign-0.3.1-experimental-os1.74.modwerk",
       "sha256": "fc2ceed9ac50a333d1a1db08924a879393d14d3c395be374ad4e1cb331e0b711",
       "id": "quick-velocity-aftertouch-assign",
       "version": "0.3.1-experimental",

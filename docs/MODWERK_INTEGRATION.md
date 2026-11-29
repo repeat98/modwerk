@@ -13,7 +13,7 @@ Per the owner's instruction on 4 October 2026, all further Modwerk release fixes
 | [#69](https://github.com/repeat98/octamod/pull/69) | `modwerk/import-digi-mods` | `bba6ff232f7c` | Modwerk 2/4: import the existing Digitakt and Digitone mods |
 | [#70](https://github.com/repeat98/octamod/pull/70) | `modwerk/machines-ui` | `f3e96c2c68ad` | Modwerk 3/4: every Elektron machine in the app |
 | [#71](https://github.com/repeat98/octamod/pull/71) | `modwerk/forum-machines` | `4cf209c272e9` | Modwerk 4/4: machine sections in the forum |
-| [#72](https://github.com/repeat98/octamod/pull/72) | `modwerk/elemod-engine` | `503c7db2fb73` | Modwerk: local Digitakt and Digitone build engine |
+| [#72](https://github.com/repeat98/octamod/pull/72) | `modwerk/modwerk-engine` | `503c7db2fb73` | Modwerk: local Digitakt and Digitone build engine |
 | [#73](https://github.com/repeat98/octamod/pull/73) | `codex/modwerk-social-preview` | `4278600506fc` | Add custom Three.js Modwerk sharing artwork |
 | [#74](https://github.com/repeat98/octamod/pull/74) | `codex/modwerk-source-builds` | `a2b2e05e9734` | Modwerk: isolated source compilation and local module recipes |
 | [#75](https://github.com/repeat98/octamod/pull/75) | `codex/modwerk-core-foundation` | `150fa7d40cdb` | Modwerk: original boot copier and core ABI foundation |

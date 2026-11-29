@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "control-in-actions-0.1.2-experimental-os1.74.elemod",
+      "file": "control-in-actions-0.1.2-experimental-os1.74.modwerk",
       "sha256": "9c63f6c7be94b83063a139644504352be50e4e80a4faaf15f6ede9857d03277d",
       "id": "control-in-actions",
       "version": "0.1.2-experimental",

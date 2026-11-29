@@ -24,7 +24,7 @@ export const MACHINE_STACK = [
   { id: 'diagnostics', title: 'Diagnostics', description: 'Load meters, self-test results and the unit’s log, shared only with consent.' },
   { id: 'tools', title: 'Device tools', description: 'A coding agent drives the connected unit through the developer MCP’s device tools.' },
 ] as const
-export const MACHINE_PLATFORMS = ['octabam', 'elemod', 'zdl'] as const
+export const MACHINE_PLATFORMS = ['octabam', 'modwerk', 'zdl'] as const
 export const MACHINE_BODIES = ['compact', 'wide', 'keys', 'box', 'model', 'pedal', 'floor'] as const
 
 export type MachineFamily = typeof MACHINE_FAMILIES[number]

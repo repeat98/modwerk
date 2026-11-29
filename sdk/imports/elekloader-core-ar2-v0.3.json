@@ -5,7 +5,7 @@
   "about": "Modwerk site-owned package imported from irpina/elekloader pre-release core-ar2-v0.3: the Analog Rytm MKII core for OS 1.74, as kit 0.7.0's web catalog pins it.",
   "cores": [
     {
-      "file": "core-ar2-0.3.elemod",
+      "file": "core-ar2-0.3.modwerk",
       "sha256": "6b97dfb3d65ca7d9d292e4ed61dd845e43b2d4f6dc71e7e7d235f27abc4b3e58",
       "id": "core",
       "version": "0.3",

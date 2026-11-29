@@ -10,7 +10,7 @@
     "github": "Iced-Cream",
     "credits": [
       "MrScruff — the original mod, 0013-voice-dac in rytm-mods, its design and code; published in rytm-mods-src with permission.",
-      "a contributor — the elemod port (rytm2_mods) and this Modwerk module.",
+      "a contributor — the modwerk port (rytm2_mods) and this Modwerk module.",
       "irpina — Elekloader and core-ar2, the core it links with."
     ]
   },
@@ -26,7 +26,7 @@
     "label": "VOICE DAC",
     "family": "Sound",
     "summary": "Routes the eight voices to the main mix through the DAC and adds a per-voice filter, transient shaper and polarity on a second FILTER page.",
-    "overview": "Voice DAC lets the eight voices leave the analog main bus and reach it again through the DAC, where each voice is processed after its analog filter and amp. With GLOBAL > AUDIO ROUTING > DAC SUM on, FILTER pressed twice opens DAC FILTER: a digital filter per voice (FRQ, RES, TYP OFF, LP2, LP1, BP, HP1, HP2, BS or PK, and DEP, the depth of the effect), a transient shaper (ATK and SUS) and polarity (POL). The values are kept with the sound and DAC SUM with the project's global slot. From 1.4 the page shows only the knobs the selected sound's TYP uses. It is an elemod port of MrScruff's rytm-mods 0013-voice-dac at his update 3a98e23, with his code unchanged apart from the storage port and the page entries, which now go through core-ar2's page tables.",
+    "overview": "Voice DAC lets the eight voices leave the analog main bus and reach it again through the DAC, where each voice is processed after its analog filter and amp. With GLOBAL > AUDIO ROUTING > DAC SUM on, FILTER pressed twice opens DAC FILTER: a digital filter per voice (FRQ, RES, TYP OFF, LP2, LP1, BP, HP1, HP2, BS or PK, and DEP, the depth of the effect), a transient shaper (ATK and SUS) and polarity (POL). The values are kept with the sound and DAC SUM with the project's global slot. From 1.4 the page shows only the knobs the selected sound's TYP uses. It is a modwerk port of MrScruff's rytm-mods 0013-voice-dac at his update 3a98e23, with his code unchanged apart from the storage port and the page entries, which now go through core-ar2's page tables.",
     "highlights": [
       "DAC SUM routes every voice to the main mix through the DAC; OFF is stock routing.",
       "A second FILTER page, DAC FILTER, with eight filter types, DEP, ATK, SUS and POL per voice.",
@@ -133,7 +133,7 @@
     ]
   },
   "platform": {
-    "kind": "elemod",
+    "kind": "modwerk",
     "core": "0.7",
     "build": "build.json",
     "events": [
@@ -204,7 +204,7 @@
   "license": {
     "spdx": "GPL-2.0-only",
     "file": "LICENSE",
-    "declaration": "MrScruff's rytm-mods code and a contributor's elemod port, under GPL-2.0-only as rytm-mods-src. include/ar2-1.74.inc and shared/shared.s name firmware routines and RAM by address only; the patch preconditions are addresses, lengths and SHA-256s."
+    "declaration": "MrScruff's rytm-mods code and a contributor's modwerk port, under GPL-2.0-only as rytm-mods-src. include/ar2-1.74.inc and shared/shared.s name firmware routines and RAM by address only; the patch preconditions are addresses, lengths and SHA-256s."
   },
   "media": [
     {

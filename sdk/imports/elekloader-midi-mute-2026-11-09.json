@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "midi-mute-0.1.0-experimental-os1.74.elemod",
+      "file": "midi-mute-0.1.0-experimental-os1.74.modwerk",
       "sha256": "f83da7acba1869d70b6ebc1e53f004112db2dfe60ae948f0f9e36841bd640a5c",
       "id": "midi-mute",
       "version": "0.1.0-experimental",

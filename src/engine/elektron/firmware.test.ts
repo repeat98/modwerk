@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { packSection } from '../aplib'
 import { contentChecksum, encodeSyx } from './sysex'
 import { inspectDigiFirmware, MAX_DIGI_FIRMWARE_BYTES, type DigiMachine } from './firmware'
-import { LINK_DEVICES, type LinkDevice } from './elemod'
+import { LINK_DEVICES, type LinkDevice } from './modwerk'
 import { ELE3_DEVICES } from './ele3'
 import { sha256Hex } from './hash'
 

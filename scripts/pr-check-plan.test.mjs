@@ -115,6 +115,6 @@ it('starts the workflow’s scope command as a fresh Node process', () => {
   expect(workflow.match(/--base "\$\(git rev-parse HEAD\^1\)"/g)).toHaveLength(3)
   const output = execFileSync(process.execPath, [command[1], '--base', 'HEAD', '--head', 'HEAD'], { cwd: root, encoding: 'utf8' })
   expect(output.trim().split('\n')).toEqual([
-    'parts=["test:1/2","test:2/2","sdk"]', 'modules=false', 'windows=false', 'elemod=false', 'logger=false',
+    'parts=["test:1/2","test:2/2","sdk"]', 'modules=false', 'windows=false', 'modwerk=false', 'logger=false',
   ])
 })

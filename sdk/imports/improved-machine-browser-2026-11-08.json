@@ -10,7 +10,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/improved-machine-browser/improved-machine-browser-0.1.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/improved-machine-browser/improved-machine-browser-0.1.0-experimental-os1.74.modwerk",
       "sha256": "03ce01cf8f87bd5b59b657d18495bd27228bbdf7cbd42023148f3f7a3bc5dfe2"
     }
   ],

@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "ctrl-all-1.2.0-os1.74.elemod",
+      "file": "ctrl-all-1.2.0-os1.74.modwerk",
       "sha256": "1d0c2141922e6c466d2ba4f249af3ad83f66e7fdac18d47dc5f94edce301973c",
       "id": "ctrl-all",
       "version": "1.2.0",

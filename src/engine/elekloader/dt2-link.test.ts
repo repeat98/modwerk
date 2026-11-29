@@ -10,15 +10,15 @@ import { linkDt2Image } from './dt2-link.ts'
 import { buildWithLock, prepareBuild, type Builder } from './machine-build.ts'
 
 // With the owner's OS 1.17 file (never in the repository): MODWERK_DT2_STOCK=<Digitakt_II_OS1.17.syx>, and optionally
-// MODWERK_DT2_MACHINE=<a machine module's .elemod> for a set whose sound chip is composed.
+// MODWERK_DT2_MACHINE=<a machine module's .modwerk> for a set whose sound chip is composed.
 const STOCK = process.env.MODWERK_DT2_STOCK, MACHINE = process.env.MODWERK_DT2_MACHINE
 describe.runIf(STOCK)('a Digitakt II image built off the page and on it', () => {
   const BASE = 'https://modwerk.test/elekloader/'
-  const baseFile = 'modwerk-base-digitakt-ii-' + DT2_BASE.identity.slice(0, 8) + '.elemod'
+  const baseFile = 'modwerk-base-digitakt-ii-' + DT2_BASE.identity.slice(0, 8) + '.modwerk'
   const baseBytes = new Uint8Array(readFileSync(new URL('../../../sdk/imports/packages/modwerk-base-digitakt-ii/' + baseFile, import.meta.url)))
   const machineBytes = MACHINE ? new Uint8Array(readFileSync(MACHINE)) : null
   const machine = machineBytes ? JSON.parse(new TextDecoder().decode(machineBytes)) as { id: string; version: string } : null
-  const machineFile = machine ? `${machine.id}-${machine.version}-os1.17.elemod` : ''
+  const machineFile = machine ? `${machine.id}-${machine.version}-os1.17.modwerk` : ''
   const files = new Map<string, Uint8Array>([[baseFile, baseBytes], ...(machineBytes ? [[machineFile, machineBytes] as [string, Uint8Array]] : [])])
   const template = (CATALOG as Catalog).cores.find(core => core.device === 'digitakt-mk2' && core.version === '1.1')!
   const catalog: Catalog = {

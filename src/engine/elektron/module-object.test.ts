@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
-import { materializeModuleObject, type CompiledElemodPlan } from './module-object'
-import type { LinkDevice } from './elemod'
+import { materializeModuleObject, type CompiledModwerkPlan } from './module-object'
+import type { LinkDevice } from './modwerk'
 
 const sha = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
 const base = 0x40000000
@@ -13,13 +13,13 @@ function fixture() {
   const device: LinkDevice = { key: 'test-machine', machine: 'digitakt', name: 'Synthetic', sysexId: 0x0a, mainLoad: base,
     releases: [{ version: '1.0', syxSha256: 'a'.repeat(64), mainSha256: sha(stock), mainLength: stock.length }],
     areas: { ddr: [0x41000000, 0x41001000], sram: [0x50000000, 0x50001000] }, ddr: [0x41000000, 0x41001000], sramCode: [0x50000000, 0x50001000], fastTable: '', protected: [] }
-  const plan: CompiledElemodPlan = { schemaVersion: 1, machine: 'digitakt', id: 'proof', version: '1.0', release: '1.0',
-    module: { elemod: 2, id: 'proof', version: '1.0', target: { device: device.key, os: '1.0', syx_sha256: 'a'.repeat(64) },
+  const plan: CompiledModwerkPlan = { schemaVersion: 1, machine: 'digitakt', id: 'proof', version: '1.0', release: '1.0',
+    module: { modwerk: 2, id: 'proof', version: '1.0', target: { device: device.key, os: '1.0', syx_sha256: 'a'.repeat(64) },
       sections: { '.run': { parts: [['hex', '4e754e754e754e75']] } }, symbols: { handler: ['.run', 0], r_40000100: ['.run', 2] }, sites: [], contribute: [] },
     sites: [{ addr: '0x40000200', len: 6, stockSha256: sha(stock.subarray(0x200, 0x206)), op: 'keep2', target: 'handler' }], derive: null }
   return { stock, device, plan }
 }
-function fastPlan(plan: CompiledElemodPlan) {
+function fastPlan(plan: CompiledModwerkPlan) {
   plan.sites = []
   plan.derive = { kind: 'fast_audio', note: 'Synthetic', release: '1.0', releases: ['1.0'], block: ['0x40000100', '0x40000108'], sram: ['0x50000000', '0x50001000'], callSites: [{ addr: '0x40000200', len: 6, stockSha256: fixture().plan.sites[0].stockSha256, target: '0x40000100' }] }
   return plan

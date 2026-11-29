@@ -58,7 +58,7 @@
       "With core 2.1's 128 KiB of mod memory, digidice fits beside any two of digihealth, DIGISLICER and NEIGHBOR, but not all three."
     ]
   },
-  "platform": { "kind": "elemod", "core": "2.1", "build": "build.json", "events": ["ev_draw", "ev_enc", "ev_key", "ev_tick"], "claims": ["ui:double TRIG"] },
+  "platform": { "kind": "modwerk", "core": "2.1", "build": "build.json", "events": ["ev_draw", "ev_enc", "ev_key", "ev_tick"], "claims": ["ui:double TRIG"] },
   "resources": {
     "memoryBytes": 6611,
     "fastBytes": 0,

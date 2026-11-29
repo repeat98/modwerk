@@ -181,18 +181,18 @@ class LoaderTests(unittest.TestCase):
                'sites': [{'addr': '0x40001000', 'len': 6, 'kind': 'code', 'new': '4ef900000000',
                           'stock_sha256': hashlib.sha256(stock[0x40001000]).hexdigest(),
                           'relocs': [[2, 'abs32', 'sym:entry', 0]]}]}
-        image, offsets, sites = build.link_elemod(doc, lambda a, n: stock[a][:n], {})
+        image, offsets, sites = build.link_elemod(doc, lambda a, n: stock[a][:n], {})  # legacy-elemod: the loader keeps its reviewed, hash-pinned spelling
         self.assertEqual(image, bytes.fromhex('114000000040') + stock[0x40002000] + bytes.fromhex('0000000440003000'))
         self.assertEqual(offsets, [10])  # the section reference; the constant VOL is written as it is
         self.assertEqual(sites, [(0x40001000, stock[0x40001000], bytes.fromhex('4ef900000006'), [2])])
         doc['sites'][0]['stock_sha256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'Stock bytes'):
-            build.link_elemod(doc, lambda a, n: stock[a][:n], {})
+            build.link_elemod(doc, lambda a, n: stock[a][:n], {})  # legacy-elemod
         for key, value in (('contribute', [{'to': 'ev_midi'}]), ('sites', [{'addr': '0x40001000', 'len': 6, 'kind': 'data'}])):
             with self.subTest(key), self.assertRaises(ValueError):
-                build.link_elemod({**doc, key: value}, lambda a, n: stock[a][:n], {})
+                build.link_elemod({**doc, key: value}, lambda a, n: stock[a][:n], {})  # legacy-elemod
         with self.assertRaisesRegex(ValueError, 'Unresolved'):
-            build.link_elemod({**doc, 'relocs': [['.run', 10, 'abs32', 'sym:arena_base', 0]]}, lambda a, n: stock[a][:n], {})
+            build.link_elemod({**doc, 'relocs': [['.run', 10, 'abs32', 'sym:arena_base', 0]]}, lambda a, n: stock[a][:n], {})  # legacy-elemod
 
     def test_builds_the_octatrack_example(self):
         if not shutil.which('m68k-elf-gcc'):

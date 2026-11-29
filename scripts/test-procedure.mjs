@@ -5,10 +5,10 @@
 // developer. Nothing is kept, flashed or power-cycled: those stay the developer's (docs/OCTATRACK_DRIVING.md).
 //
 //   npm run test:procedure -- <module id> [--package FILE.mwrm | --published]   # a module: built from source unless given
-//   npm run test:procedure -- --base [--package FILE.elemod]                     # a base, with the large set of every package
+//   npm run test:procedure -- --base [--package FILE.modwerk]                     # a base, with the large set of every package
 //   npm run test:procedure -- --base analog-rytm-mkii | <machine>:<module id>    # every machine runs the same steps: its own tool
 //                                                       # where it has one (MACHINE_STEPS), else the step is recorded not run, with why
-//   npm run test:procedure -- … --stock STOCK.syx --elemod BASE.elemod --label XX01   # an elemod machine: link the test image (read
+//   npm run test:procedure -- … --stock STOCK.syx --modwerk BASE.modwerk --label XX01   # a modwerk machine: link the test image (read
 //                                                       # where it lies, never copied), or name one with --package IMAGE.syx
 //   npm run test:procedure -- … --link --cases DIR --emu DTBOOT   # the Rytm: drive the unit over its development link (a RAM boot
 //                                                       # restarts it: with its owner's OK), its rytm_test.py cases, rytm-emu
@@ -113,7 +113,7 @@ const npmRun = (script, ...args) => ['npm', 'run', script, ...(args.length ? ['-
 const node = (...args) => ['node', ...args]
 
 /** Where the build step writes a package built from source. */
-export const builtPackage = ctx => join(ctx.out, (ctx.id ?? 'base') + (other(ctx) ? '.syx' : ctx.kind === 'module' ? '.mwrm' : '.elemod'))
+export const builtPackage = ctx => join(ctx.out, (ctx.id ?? 'base') + (other(ctx) ? '.syx' : ctx.kind === 'module' ? '.mwrm' : '.modwerk'))
 const other = ctx => !!ctx.machine && ctx.machine !== 'octatrack'
 /** The layer of the test pyramid a step stands on (docs/TEST_PROCEDURE.md): a claim is proven on the lowest layer that can prove it. */
 export const LAYER = { software: 'host', compat: 'contract', build: 'host', 'cost-model': 'contract', emulator: 'emulator', 'unit-read': 'target',
@@ -171,8 +171,8 @@ function machinePlan(step, ctx) {
   const name = ctx.machineName ?? ctx.machine, image = ctx.pkg ?? (ctx.linkable ? builtPackage(ctx) : undefined)
   if (step.id === 'build') {
     if (ctx.pkg) return { commands: [] }
-    if (ctx.linkable) return { commands: [node('scripts/link-image.mjs', '--stock', ctx.stock, '--version', ctx.label, '--out', image, '--elemod', ctx.elemod, ...(ctx.kind === 'module' ? ['--module', ctx.machine + ':' + ctx.id] : []))] }
-    return { skip: ctx.platform === 'elemod' ? 'no test image: pass --package IMAGE.syx, or --stock STOCK.syx --elemod BASE.elemod --label XX01 to link one (scripts/link-image.mjs; a development base: npm run machine:base -- ' + ctx.machine + ' --stock STOCK.syx --dev --out DIR)' : 'name the build with --package FILE (its revision and SHA-256)' }
+    if (ctx.linkable) return { commands: [node('scripts/link-image.mjs', '--stock', ctx.stock, '--version', ctx.label, '--out', image, '--modwerk', ctx.modwerk, ...(ctx.kind === 'module' ? ['--module', ctx.machine + ':' + ctx.id] : []))] }
+    return { skip: ctx.platform === 'modwerk' ? 'no test image: pass --package IMAGE.syx, or --stock STOCK.syx --modwerk BASE.modwerk --label XX01 to link one (scripts/link-image.mjs; a development base: npm run machine:base -- ' + ctx.machine + ' --stock STOCK.syx --dev --out DIR)' : 'name the build with --package FILE (its revision and SHA-256)' }
   }
   const own = MACHINE_STEPS[ctx.machine]?.[step.id]
   if (own) return own(ctx, image)
@@ -553,9 +553,9 @@ export function context(root, values, positionals, env = process.env) {
     if (target === 'emulator') throw new Error('--target emulator drives an Octatrack emulator session; on ' + ctx.machine + ' the emulator is step 5 (--emu for the Rytm)')
     if (values.label && !/^[\x21-\x7e]{4}$/.test(values.label)) throw new Error('--label is the build\'s four-character label, new for every build (XX01)')
     Object.assign(ctx, { machineName: profile ? profile.name + (profile.variants?.length === 1 ? ' ' + profile.variants[0] : '') : ctx.machine, platform: profile?.sdk?.platform, label: values.label, emu: values.emu ?? env.RYTM_EMU,
-      stock: values.stock && resolve(values.stock), elemod: values.elemod && resolve(values.elemod),
+      stock: values.stock && resolve(values.stock), modwerk: values.modwerk && resolve(values.modwerk),
       passOn: [...(values.link ? ['--link'] : []), ...(values.label ? ['--label', values.label] : []), ...(values.cases ? ['--cases', values.cases] : [])] })
-    ctx.linkable = profile?.sdk?.platform === 'elemod' && !!(ctx.stock && ctx.elemod && ctx.label)
+    ctx.linkable = profile?.sdk?.platform === 'modwerk' && !!(ctx.stock && ctx.modwerk && ctx.label)
     const cases = join(root, RYTM, 'cases')
     // The Rytm's cases: a module's folder of them, or for a base the link's own (the top-level files; a folder runs every module's too).
     ctx.cases = values.cases ? [resolve(values.cases)] : ctx.machine !== 'analog-rytm-mkii' ? []
@@ -663,7 +663,7 @@ const OPTIONS = { base: { type: 'boolean' }, package: { type: 'string' }, publis
   share: { type: 'string' }, 'no-unit': { type: 'boolean' }, 'emulator-socket': { type: 'string' }, 'soak-seconds': { type: 'string' }, 'soak-programs': { type: 'string' },
   'soak-pc-channel': { type: 'string' }, 'soak-auto-channel': { type: 'string' }, scene: { type: 'string' }, 'pick-pattern': { type: 'string' }, 'measure-pattern': { type: 'string' },
   'price-modules': { type: 'string' }, 'price-base': { type: 'string' }, target: { type: 'string' }, 'dev-socket': { type: 'string' }, 'unit-phase': { type: 'string' }, help: { type: 'boolean', short: 'h' },
-  stock: { type: 'string' }, elemod: { type: 'string' }, label: { type: 'string' }, link: { type: 'boolean' }, cases: { type: 'string' }, emu: { type: 'string' },
+  stock: { type: 'string' }, modwerk: { type: 'string' }, label: { type: 'string' }, link: { type: 'boolean' }, cases: { type: 'string' }, emu: { type: 'string' },
   emulator: { type: 'string' }, twin: { type: 'string' }, 'no-emulator': { type: 'boolean' } }
 
 async function main() {
@@ -671,7 +671,7 @@ async function main() {
   if (values.help || (!values.base && !positionals.length)) {
     console.log('Usage: npm run test:procedure -- <module id> | FILE.mwrm | --base [machine]  [--plan] [--package FILE] [--published] [--share SOCKET] [--no-unit]\n' +
       '         [--emulator OT_EMU --twin DIR | --no-emulator | --emulator-socket SOCK] [--target unit|emulator] [--dev-socket SOCK] [--out DIR] [--soak-seconds 120] [--soak-programs 0-3] [--soak-pc-channel 1] [--soak-auto-channel 1] [--scene TEXT] [--pick-pattern 2] [--measure-pattern 1] [--price-modules a,b] [--price-base TEXT]\n' +
-      '         another machine: [--stock STOCK.syx --elemod BASE.elemod --label XX01] [--link] [--cases DIR] [--emu DTBOOT]   (docs/TEST_PROCEDURE.md)')
+      '         another machine: [--stock STOCK.syx --modwerk BASE.modwerk --label XX01] [--link] [--cases DIR] [--emu DTBOOT]   (docs/TEST_PROCEDURE.md)')
     process.exit(values.help ? 0 : 2)
   }
   let ctx

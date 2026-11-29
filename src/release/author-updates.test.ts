@@ -73,8 +73,8 @@ describe('module author release authority', () => {
 })
 
 const run = { repository: { full_name: 'repeat98/modwerk' }, workflow_id: 12, path: '.github/workflows/module-pr.yml', event: 'pull_request', head_sha: head, status: 'completed', conclusion: 'success' }
-const jobs = ['scope / ' + base + ' / ' + head, 'module-contract', 'octatrack-source', 'elemod-source'].map(name => ({ name, status: 'completed', conclusion: 'success' }))
-const scope = { octatrack: true, packages: false, elemodCompile: true }
+const jobs = ['scope / ' + base + ' / ' + head, 'module-contract', 'octatrack-source', 'modwerk-source'].map(name => ({ name, status: 'completed', conclusion: 'success' }))
+const scope = { octatrack: true, packages: false, modwerkCompile: true }
 describe('exact author release checks', () => {
   it('accepts matching successful jobs without relying on fork PR associations', () => expect(() => requireAuthorChecks(run, jobs, 'repeat98/modwerk', head, base, 12, scope)).not.toThrow())
   it('rejects old base/head, alternate workflows/repositories, incomplete or failed runs', () => {
@@ -82,9 +82,9 @@ describe('exact author release checks', () => {
     expect(() => requireAuthorChecks(run, jobs, 'repeat98/modwerk', head, 'c'.repeat(40), 12, scope)).toThrow('scope')
   })
   it('requires each compilation job once and successful, never skipped', () => {
-    for (const name of ['module-contract', 'octatrack-source', 'elemod-source']) for (const conclusion of ['skipped', 'cancelled', 'failure']) expect(() => requireAuthorChecks(run, jobs.map(job => job.name === name ? { ...job, conclusion } : job), 'repeat98/modwerk', head, base, 12, scope)).toThrow(name)
+    for (const name of ['module-contract', 'octatrack-source', 'modwerk-source']) for (const conclusion of ['skipped', 'cancelled', 'failure']) expect(() => requireAuthorChecks(run, jobs.map(job => job.name === name ? { ...job, conclusion } : job), 'repeat98/modwerk', head, base, 12, scope)).toThrow(name)
     expect(() => requireAuthorChecks(run, [...jobs, jobs[1]], 'repeat98/modwerk', head, base, 12, scope)).toThrow('module-contract')
-    expect(() => requireAuthorChecks(run, jobs.filter(job => job.name !== 'elemod-source'), 'repeat98/modwerk', head, base, 12, { ...scope, elemodCompile: false })).not.toThrow()
+    expect(() => requireAuthorChecks(run, jobs.filter(job => job.name !== 'modwerk-source'), 'repeat98/modwerk', head, base, 12, { ...scope, modwerkCompile: false })).not.toThrow()
   })
 })
 

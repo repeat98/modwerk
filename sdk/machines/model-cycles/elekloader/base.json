@@ -10,7 +10,7 @@
     "binutils": "2.47"
   },
   "reference": {
-    "file": "vendor/elekloader/catalog/core-mc-0.3.elemod",
+    "file": "vendor/elekloader/catalog/core-mc-0.3.modwerk",
     "sha256": "e214e171a8bfd13f67ceaac66ff3ce3b899372722fdc582274c43a6db74065c0",
     "keeps": [
       "id",

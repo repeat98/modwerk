@@ -92,7 +92,7 @@ review, and any required permissions from the relevant rights holders.
 
 `pipelineFiles` extends ELv2 to 23 files outside the backend folders: the six
 GitHub workflows (module checks, author releases, pull request flags and triage,
-site and Worker deployment), the isolated module and Elemod build scripts, the
+site and Worker deployment), the isolated module and Modwerk build scripts, the
 USB Audio base-variant patch, release sync, device and diagnostics tools, and
 service operations (administrator key, backups, push keys, domain check, forum
 preview seed). The audit used `main` at `7c725e98` on 25 October 2026.

@@ -10,7 +10,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/control-in-actions/control-in-actions-0.1.3-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/control-in-actions/control-in-actions-0.1.3-experimental-os1.74.modwerk",
       "sha256": "d8923e1d274d06968a8956fc320e7f3e24d2e422916c3ea17a5d3b8589253c0a"
     }
   ],

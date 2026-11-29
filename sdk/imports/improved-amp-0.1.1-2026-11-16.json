@@ -10,7 +10,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/improved-amp/improved-amp-0.1.1-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/improved-amp/improved-amp-0.1.1-experimental-os1.74.modwerk",
       "sha256": "d5cff060ade6014cdcb63b7aae01f1c625cb3eed5b57aec908649642b0b86c4d"
     }
   ],

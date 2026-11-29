@@ -9,7 +9,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/main-rms/main-rms-1.0.0-os1.74.elemod",
+      "path": "sdk/imports/packages/main-rms/main-rms-1.0.0-os1.74.modwerk",
       "sha256": "fe24c98b433da9c3d3cfd52965ee6696d22d5affcac14452bde53ac69c2b6f4a"
     }
   ],

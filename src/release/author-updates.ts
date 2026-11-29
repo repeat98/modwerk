@@ -81,7 +81,7 @@ function authorizeVendor(vendor: AuthorVendor | undefined, changes: readonly Aut
   }
   for (const row of rows.filter(row => ids.has(id(row)))) {
     const old = oldRows.find(item => same(identity(item), identity(row)))
-    if (!old || typeof row.file !== 'string' || typeof old.file !== 'string' || !/^[A-Za-z0-9_.-]+\.elemod$/.test(row.file) || !next.has(id(row))) throw new Error('Invalid author elekloader package identity.')
+    if (!old || typeof row.file !== 'string' || typeof old.file !== 'string' || !/^[A-Za-z0-9_.-]+\.modwerk$/.test(row.file) || !next.has(id(row))) throw new Error('Invalid author elekloader package identity (rename the package to .modwerk and set platform.kind to modwerk — npm run rename:modwerk does this).')
     if (same(row, old)) throw new Error('Update every approved OS package for each released Digi module.')
     if (![next.get(id(row))?.version, String(next.get(id(row))?.version).split('-')[0]].includes(row.version as string)) throw new Error('The released elekloader package must match the updated module version.')
     const source = object(row.source), moduleSource = object(next.get(id(row))?.source)
@@ -89,7 +89,7 @@ function authorizeVendor(vendor: AuthorVendor | undefined, changes: readonly Aut
     const file = 'vendor/elekloader/catalog/' + row.file, packageEdit = paths.find(change => change.path === file)
     if (!packageEdit?.after || packageEdit.after === packageEdit.before) throw new Error('A native release must include its updated elekloader package.')
     const pkg = object(JSON.parse(packageEdit.after)), original = vendor.artifacts[old.file]
-    if (!original || pkg.elemod !== 2 || pkg.id !== row.id || pkg.version !== row.version || pkg.license !== row.license || pkg.author !== original.author || !same(pkg.target, original.target)) throw new Error('The authored package must retain its approved module, author, licence and stock target.')
+    if (!original || (pkg.modwerk ?? pkg.elemod) !== 2 || pkg.id !== row.id || pkg.version !== row.version || pkg.license !== row.license || pkg.author !== original.author || !same(pkg.target, original.target)) throw new Error('The authored package must retain its approved module, author, licence and stock target.') // legacy-elemod: the previously approved package carries the old format key
     permitted.add(file)
     if (old.file !== row.file) {
       const removed = paths.find(change => change.path === 'vendor/elekloader/catalog/' + old.file)
@@ -99,7 +99,7 @@ function authorizeVendor(vendor: AuthorVendor | undefined, changes: readonly Aut
   }
   if (paths.some(change => !permitted.has(change.path))) throw new Error('Elekloader changes outside the author packages require owner review.')
   for (const moduleId of ids) if (/^(digitakt|digitone)-/.test(moduleId) && !rows.some(row => id(row) === moduleId)) throw new Error('Every released Digi module needs matching approved native packages.')
-  if (![...permitted].some(path => path.endsWith('.elemod'))) throw new Error('An author package update must change a pinned native package.')
+  if (![...permitted].some(path => path.endsWith('.modwerk'))) throw new Error('An author package update must change a pinned native package.')
   return permitted
 }
 
@@ -190,16 +190,16 @@ export function authorizeAuthorUpdate(registry: AuthorRegistry, author: unknown,
     }
     throw new Error('Owner review required for ' + change.path + '.')
   }
-  return { modules: [...ids].sort(), octatrack, packages, elemod: touched.some(module => !module.folder.startsWith('sdk/octatrack/')), vendorPackages: vendorPaths.size > 0 }
+  return { modules: [...ids].sort(), octatrack, packages, modwerk: touched.some(module => !module.folder.startsWith('sdk/octatrack/')), vendorPackages: vendorPaths.size > 0 }
 }
 
 /** Job names bind CI to the event's base and head, including fork PRs with no API PR association. */
-export function requireAuthorChecks(run: unknown, jobs: readonly unknown[], repository: string, head: string, base: string, workflowId: number, scope: { octatrack: boolean; packages: boolean; elemodCompile: boolean; requireAggregate?: boolean }) {
+export function requireAuthorChecks(run: unknown, jobs: readonly unknown[], repository: string, head: string, base: string, workflowId: number, scope: { octatrack: boolean; packages: boolean; modwerkCompile: boolean; requireAggregate?: boolean }) {
   const value = object(run)
   if (object(value.repository).full_name !== repository || value.workflow_id !== workflowId || value.path !== '.github/workflows/module-pr.yml' || value.event !== 'pull_request' || value.head_sha !== head || value.status !== 'completed' || value.conclusion !== 'success') throw new Error('Author release requires successful current Module PR checks.')
   const rows = jobs.map(object), required = ['scope / ' + base + ' / ' + head, 'module-contract']
   if (scope.requireAggregate) required.push('module-pr-ok')
   if (scope.octatrack || scope.packages) required.push('octatrack-source')
-  if (scope.elemodCompile) required.push('elemod-source')
+  if (scope.modwerkCompile) required.push('modwerk-source')
   for (const name of required) if (rows.filter(job => job.name === name && job.status === 'completed' && job.conclusion === 'success').length !== 1) throw new Error('Missing successful author release check: ' + name)
 }

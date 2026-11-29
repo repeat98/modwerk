@@ -10,7 +10,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/chorus/chorus-0.1.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/chorus/chorus-0.1.0-experimental-os1.74.modwerk",
       "sha256": "70be8884028e84dea2d55371a78684a7e7c43028d0c9c238bdc6a0b508d5b0ab"
     }
   ],

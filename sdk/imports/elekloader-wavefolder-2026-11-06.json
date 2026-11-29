@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "wavefolder-0.1.0-experimental-os1.74.elemod",
+      "file": "wavefolder-0.1.0-experimental-os1.74.modwerk",
       "sha256": "3b5621c0ed3608c0931d2d1bd41998e9832560fbdafaa07dc1c3e0ae4ff90795",
       "id": "wavefolder",
       "version": "0.1.0-experimental",

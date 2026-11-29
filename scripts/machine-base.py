@@ -368,7 +368,7 @@ def build(machine, stock, upstream, out, dev=False):
                 m68k_codegen.check(objects, config['toolchain']['cross'] + 'objdump')
             except ValueError as error:
                 raise ValueError('The base (%s): %s' % (name, error))
-            packages = sorted((root / 'out').glob('*.elemod'))
+            packages = sorted([*(root / 'out').glob('*.elemod'), *(root / 'out').glob('*.modwerk')])  # legacy-elemod: the upstream kit writes *.elemod
             if len(packages) != 1:
                 raise ValueError('The SDK wrote %d packages, not one.' % len(packages))
             data = packages[0].read_bytes()

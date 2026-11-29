@@ -129,6 +129,9 @@ export async function readVendoredElekloader(root: string): Promise<{ lock: Lock
     else if (sha(data) !== pin.sha256) bad.push('not the pinned file: ' + pin.file)
     else {
       assets.push([ELEKLOADER_SITE + pin.file, data])
+      // legacy-elemod: one release window — a tab opened before this release still fetches the old names; remove after one release.
+      const legacyName = pin.file.replace(/\.modwerk$/, '.elemod') // legacy-elemod
+      if (legacyName !== pin.file) assets.push([ELEKLOADER_SITE + legacyName, data]) // legacy-elemod
       // Where the pin's machine runs code, from the kit's own profile of that firmware.
       const device = devices().find(device => device.key === pin.device), release = device?.releases.find(release => release.version === pin.os)
       if (device && release) packages.push({ name: pin.file, bytes: data, firmware: pin.device + ' ' + pin.os, machine: { mainLoad: device.mainLoad, mainLength: release.mainLen, areas: [...Object.values(device.areas), device.ddr, device.sramCode] } })
@@ -142,7 +145,7 @@ export async function readVendoredElekloader(root: string): Promise<{ lock: Lock
   return { lock, catalog, assets }
 }
 
-const TYPES: Record<string, string> = { json: 'application/json', elemod: 'application/json' }
+const TYPES: Record<string, string> = { json: 'application/json', modwerk: 'application/json', elemod: 'application/json' } // legacy-elemod: the one-release legacy window above serves each package under its old name too
 
 /** Serves the verified catalog in development and emits it beside the app in builds. */
 export function elekloaderSite(root: string): Plugin {

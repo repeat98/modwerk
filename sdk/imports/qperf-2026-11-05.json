@@ -10,7 +10,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/qperf/qperf-0.2.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/qperf/qperf-0.2.0-experimental-os1.74.modwerk",
       "sha256": "37ea0357a38af507a272e31de142c6adbf46f1fb1a2a966d7e731fec2f30df11"
     }
   ],

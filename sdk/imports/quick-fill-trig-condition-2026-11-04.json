@@ -10,7 +10,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/quick-fill-trig-condition/quick-fill-trig-condition-0.2.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/quick-fill-trig-condition/quick-fill-trig-condition-0.2.0-experimental-os1.74.modwerk",
       "sha256": "0480e613140879da6d728c63b990113f080f98d0c12a543f0d03e22049ec1772"
     }
   ],

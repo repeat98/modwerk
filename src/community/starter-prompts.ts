@@ -53,7 +53,7 @@ const DIGI: Starter[] = [
     task: 'Build a MIDI module: {idea}\nSay exactly which messages it consumes, passes through, maps or sends, and claim any SysEx id it uses.' },
   { id: 'workflow', title: 'A workflow tweak', summary: 'Playback, screens, keys and SETTINGS rows that make the unit nicer to use.', guides: ['playback.md', 'system.md'], example: 'Digitakt: Sample Snap and Crossfade, Input Pre-Fader Sends',
     task: 'Build a workflow module using the key, encoder, draw or SETTINGS events: {idea}\nPick the category (playback or system) whose guide fits best and tell me which. Only take the key or encoder events it needs and leave everything else to the OS.' },
-  { id: 'port', title: 'Port an elekloader mod', summary: 'Bring a released .elemod mod to Modwerk with its author\'s credit.', guides: [], port: true, example: '',
+  { id: 'port', title: 'Port an elekloader mod', summary: 'Bring a released .modwerk mod to Modwerk with its author\'s credit.', guides: [], port: true, example: '',
     task: 'Port this elekloader mod to Modwerk: {idea}\nImport it with `npm run elekloader:update`, pin `source` to the author\'s commit, keep their credit, licence and README under upstream/, and record the import in sdk/imports/.' },
 ]
 

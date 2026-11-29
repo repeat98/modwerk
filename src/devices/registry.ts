@@ -97,7 +97,7 @@ export const DEVICES_BY_ID: Record<string, DeviceProfile> = Object.fromEntries(D
 
 // The build generates standalone pages for the library's Elekloader modules.
 const deviceModulePages = new Set((MACHINES as MachineProfile[])
-  .filter(machine => machine.sdk?.platform === 'elemod' && (machine.status === 'available' || machine.status === 'preview'))
+  .filter(machine => machine.sdk?.platform === 'modwerk' && (machine.status === 'available' || machine.status === 'preview'))
   .map(machine => machine.id))
 export const hasDeviceModulePages = (id: string) => deviceModulePages.has(id)
 

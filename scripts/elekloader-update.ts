@@ -40,7 +40,11 @@ export async function syncCatalog(catalog: CatalogFile, folder: string, devices:
     const at = join(folder, pin.file)
     if (existsSync(at) && sha(readFileSync(at)) === pin.sha256) continue
     const url = sourceUrl(pin as Parameters<typeof sourceUrl>[0])
-    const data = await fetchFile(url)
+    // legacy-elemod: external GitHub release assets keep their old .elemod names forever; retry a renamed pin there.
+    const data = await fetchFile(url).catch(error => {
+      if (pin.source && 'tag' in pin.source && pin.file.endsWith('.modwerk')) return fetchFile(sourceUrl({ ...pin, file: pin.file.slice(0, -'.modwerk'.length) + '.elemod' } as Parameters<typeof sourceUrl>[0])) // legacy-elemod
+      throw error
+    })
     if (sha(data) !== pin.sha256) throw new Error(`${pin.file}: ${url} is not the file the catalog pins (sha256 ${sha(data)}, not ${pin.sha256})`)
     writeFileSync(at, data)
   }
@@ -200,8 +204,11 @@ async function main(root: string, argv: string[]) {
     cpSync(catalogDir, catalogNext, { recursive: true })
     if (from) {
       // A full catalog can hold module-record pins too; they stay in their records.
+      // legacy-elemod: the upstream catalog names its files .elemod forever; Modwerk serves them under its own name
+      // (syncCatalog falls back to the old release-asset name when downloading).
+      const renamed = <T extends Pin>(pins: T[]) => pins.map(pin => ({ ...pin, file: pin.file.replace(/\.elemod$/, '.modwerk') })) // legacy-elemod
       const source = JSON.parse(readFileSync(resolve(from), 'utf8')) as CatalogFile
-      let next: CatalogFile = { ...source, cores: notRecord(source.cores), mods: notRecord(source.mods) }
+      let next: CatalogFile = { ...source, cores: notRecord(renamed(source.cores)), mods: notRecord(renamed(source.mods)) }
       if (library) {
         // only what Modwerk's library lists, what that requires, and what the module records require
         const owned = new Set(recordPins.map(m => `${DEVICES[m.device]}/${m.id}`))

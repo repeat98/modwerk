@@ -55,7 +55,7 @@
     "limitations": []
   },
   "platform": {
-    "kind": "elemod",
+    "kind": "modwerk",
     "core": "1.1",
     "build": "build.json",
     "events": [

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { packSection } from '../aplib'
 import { ELE3_DEVICES } from '../elektron/ele3'
-import { LINK_DEVICES, type ParsedMod } from '../elektron/elemod'
+import { LINK_DEVICES, type ParsedMod } from '../elektron/modwerk'
 import { contentChecksum, encodeSyx } from '../elektron/sysex'
 import { PreflightError, appendLimit, parseBuildMods, preflightBuild, rawCardWrite } from './digi-preflight'
 import { BUILDER_CATALOG } from './machine-build'
@@ -143,7 +143,7 @@ describe('Digitakt II build preflight', () => {
   })
 
   it('reads the sites of a real catalogue core', () => {
-    const file = 'core-1.0.elemod'
+    const file = 'core-1.0.modwerk'
     const [core] = parseBuildMods([{ name: file, bytes: readFileSync(new URL('../../../vendor/elekloader/catalog/' + file, import.meta.url)) }])
     expect(core.device.machine).toBe('digitakt-ii')
     expect(core.sites.length).toBeGreaterThan(0)

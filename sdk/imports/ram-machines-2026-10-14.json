@@ -20,12 +20,12 @@
   "packages": [
     {
       "os": "1.53",
-      "path": "sdk/imports/packages/ram-machines/ram-machines-1.3.1-os1.53.elemod",
+      "path": "sdk/imports/packages/ram-machines/ram-machines-1.3.1-os1.53.modwerk",
       "sha256": "75cad6c7148709ea1e9188def89ebae200497ad78b295d9762a4af83dca15a6d"
     },
     {
       "os": "1.54",
-      "path": "sdk/imports/packages/ram-machines/ram-machines-1.3.1-os1.54.elemod",
+      "path": "sdk/imports/packages/ram-machines/ram-machines-1.3.1-os1.54.modwerk",
       "sha256": "0e6d4ca589b84da505b29e3b245b326635c1148730a86d87a93c8ff0dad221eb"
     }
   ],

@@ -4,7 +4,7 @@
   "revision": "modwerk-base-model-cycles-2026-11-24",
   "cores": [
     {
-      "file": "modwerk-base-model-cycles-646706ff.elemod",
+      "file": "modwerk-base-model-cycles-646706ff.modwerk",
       "sha256": "646706ff3374ad4deaf2f8a1a4200efcf9a1612f5cd84bc4cb1f55b236b44323",
       "id": "core",
       "version": "0.3",

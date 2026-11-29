@@ -5,7 +5,7 @@
 // stock file is at hand. It reads no firmware and nothing but the package's own fields, so a field it does not know
 // never stops it.
 //
-// A .elemod section holds code, tables and strings together, and nothing in the format tells them apart, so the same
+// A .modwerk section holds code, tables and strings together, and nothing in the format tells them apart, so the same
 // two bytes also turn up as a number in code or data. What the format does carry decides which are jumps:
 // - an operand with a 32-bit absolute relocation is an address by the package's own word, and its parity follows from
 //   the symbol's offset, because the linkers start .run, .fast and .bss on a multiple of four and .boot where the
@@ -43,7 +43,7 @@ export function oddJumpsIn(bytes: Uint8Array, origin: number, fields: readonly F
   return out
 }
 
-// The fields of a .elemod document (JSON) this reads. Numbers are numbers or "0x…" strings.
+// The fields of a .modwerk document (JSON) this reads. Numbers are numbers or "0x…" strings.
 type Num = number | string
 type Reloc = [offset: Num, type: string, target: string, addend: Num]
 type Doc = {
@@ -58,10 +58,10 @@ function num(value: Num): number {
 }
 const unhex = (text: string) => Uint8Array.from(text.match(/../g) ?? [], pair => parseInt(pair, 16))
 
-/** The jsr and jmp abs.l to an odd address in what a .elemod document adds: its sections' own bytes and its sites'
+/** The jsr and jmp abs.l to an odd address in what a .modwerk document adds: its sections' own bytes and its sites'
  * new bytes. `set` holds the documents it may be linked with, whose exports stand for its imports; an import none of
  * them exports is left alone. */
-export function oddJumpsInElemod(doc: Doc, machine: Machine, set: readonly Doc[] = []): string[] {
+export function oddJumpsInModwerk(doc: Doc, machine: Machine, set: readonly Doc[] = []): string[] {
   const end = machine.mainLoad + machine.mainLength
   const runs = (address: number) => [[machine.mainLoad, end], ...machine.areas].some(([lo, hi]) => lo <= address && address < hi)
   const base = (section: string) => section === '.boot' ? end : 0
@@ -112,7 +112,7 @@ export function oddJumpsInFiles(files: readonly PackageFile[]): string[] {
   }
   for (const [file, doc] of docs) {
     const set = [...docs].filter(([other]) => other.firmware === file.firmware).map(([, other]) => other)
-    try { for (const problem of oddJumpsInElemod(doc, file.machine, set)) problems.push(file.name + ' ' + problem) } catch (error) { unreadable(file, error) }
+    try { for (const problem of oddJumpsInModwerk(doc, file.machine, set)) problems.push(file.name + ' ' + problem) } catch (error) { unreadable(file, error) }
   }
   return problems
 }

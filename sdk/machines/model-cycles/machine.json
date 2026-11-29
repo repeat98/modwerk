@@ -64,7 +64,7 @@
     }
   ],
   "sdk": {
-    "platform": "elemod",
+    "platform": "modwerk",
     "modules": "sdk/model-cycles/modules",
     "catalog": null,
     "guide": "sdk/machines/model-cycles/README.md",

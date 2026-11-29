@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "crossfader-0.1.0-experimental-os1.54.elemod",
+      "file": "crossfader-0.1.0-experimental-os1.54.modwerk",
       "sha256": "ee5249a93c8374e255583c7af670239942265f8ea01a19dda2f17ab472efbb72",
       "id": "crossfader",
       "version": "0.1.0-experimental",

@@ -131,7 +131,7 @@ class M68kCodegen(unittest.TestCase):
 
     @unittest.skipUnless(VERSION.startswith('16.'), 'the reviewed GCC 16 ColdFire compiler is unavailable')
     def test_other_shipping_c_builds_have_no_stepped_register_reuse(self):
-        """The C the startup, logger, upload, machine-composition and elemod builders compile, with their own flags
+        """The C the startup, logger, upload, machine-composition and modwerk builders compile, with their own flags
         (none of them adds the base's flag: it would change released bytes and none of them needs it)."""
         jobs = []
         upload = ROOT / 'sdk/runtime/upload'
@@ -159,17 +159,17 @@ class M68kCodegen(unittest.TestCase):
                      [bd, analog_bd_write_lease.HEADER.parent])):
                 (work / name).write_text(text)
                 jobs.append((work / name, list(machine_composition.FLAGS), includes))
-            elemod = ['-mcpu=54455', '-O2', '-ffreestanding', '-fno-builtin', '-nostdlib', '-fno-pic', '-fno-pie',
-                      '-fomit-frame-pointer', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables']  # build-elemod-packages.mjs
+            modwerk = ['-mcpu=54455', '-O2', '-ffreestanding', '-fno-builtin', '-nostdlib', '-fno-pic', '-fno-pie',
+                      '-fomit-frame-pointer', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables']  # build-modwerk-packages.mjs
             for machine in sorted((ROOT / 'sdk/machines').glob('*/machine.json')):
                 sdk_dir = (json.loads(machine.read_text()).get('sdk') or {})
-                if sdk_dir.get('platform') != 'elemod':
+                if sdk_dir.get('platform') != 'modwerk':
                     continue
                 for document in sorted((ROOT / sdk_dir['modules']).glob('*/modwerk.module.json')):
                     build = json.loads((document.parent / json.loads(document.read_text())['platform']['build']).read_text())
                     for release in build.get('releases', {}).values():
                         extra = build.get('cflags', []) + release.get('cflags', [])
-                        jobs += [(document.parent / s, elemod + extra, [document.parent / 'src', machine.parent / 'include'])
+                        jobs += [(document.parent / s, modwerk + extra, [document.parent / 'src', machine.parent / 'include'])
                                  for s in build['sources'] if s.endswith('.c')]
             self.assertGreater(len(jobs), 20)
             objects = [compile_c(source, flags, work, includes) for source, flags, includes in jobs]

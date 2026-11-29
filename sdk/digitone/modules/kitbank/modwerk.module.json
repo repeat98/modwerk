@@ -81,7 +81,7 @@
     ]
   },
   "platform": {
-    "kind": "elemod",
+    "kind": "modwerk",
     "core": "2.0a",
     "build": "build.json",
     "events": [

@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "quick-fill-trig-condition-0.2.0-experimental-os1.74.elemod",
+      "file": "quick-fill-trig-condition-0.2.0-experimental-os1.74.modwerk",
       "sha256": "0480e613140879da6d728c63b990113f080f98d0c12a543f0d03e22049ec1772",
       "id": "quick-fill-trig-condition",
       "version": "0.2.0-experimental",

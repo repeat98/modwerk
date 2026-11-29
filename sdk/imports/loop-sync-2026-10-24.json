@@ -11,7 +11,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/loop-sync/loop-sync-0.2.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/loop-sync/loop-sync-0.2.0-experimental-os1.74.modwerk",
       "sha256": "2dd3d6718c76b89930a64e43e6a71509bdf425d9b17285b7eb6eea443ecbc196"
     }
   ],

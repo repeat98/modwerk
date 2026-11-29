@@ -110,7 +110,7 @@ describe('local firmware release verification', () => {
   it('refuses altered packages and deployments changing mid-build', async () => {
     const f = await fixture()
     const original = f.fetch.getMockImplementation()
-    f.fetch.mockImplementation(async (url, options) => new URL(url).pathname.endsWith('.elemod') ? new Response('changed package') : original(url, options))
+    f.fetch.mockImplementation(async (url, options) => new URL(url).pathname.endsWith('.modwerk') ? new Response('changed package') : original(url, options))
     await expect(buildAndSave(request, f.options)).rejects.toThrow('SHA-256 mismatch')
     f.fetch.mockImplementation(async (url, options) => {
       if (new URL(url).pathname === '/firmware-builder.json' && f.reads() > 1) return new Response(JSON.stringify({ ...f.manifest, inputsSha256: 'f'.repeat(64) }))

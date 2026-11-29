@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "velocity-humanise-1.2.0-os1.74.elemod",
+      "file": "velocity-humanise-1.2.0-os1.74.modwerk",
       "sha256": "dd85e892f1eb9f2ed882d20ac89a6e5b8e0d85f339cdac3e9b6ee204d5d14e9b",
       "id": "velocity-humanise",
       "version": "1.2.0",

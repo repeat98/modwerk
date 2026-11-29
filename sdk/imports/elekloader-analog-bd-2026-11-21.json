@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "analog-bd-0.2.2-experimental-os1.74.elemod",
+      "file": "analog-bd-0.2.2-experimental-os1.74.modwerk",
       "sha256": "d268d58368dd07227ac26c8bab6139d0289f511bd99a858d17300e88e1b86f11",
       "id": "analog-bd",
       "version": "0.2.2-experimental",

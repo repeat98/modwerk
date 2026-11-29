@@ -5,11 +5,11 @@ To add, port or update a module, follow [Add or port a module](../docs/ADD_A_MOD
 | Machine | Platform | Guide |
 | --- | --- | --- |
 | Octatrack MKI/MKII | octabam | [machines/octatrack](machines/octatrack/README.md) |
-| Digitakt mk1 | elemod (preview) | [machines/digitakt](machines/digitakt/README.md) |
-| Digitone mk1 and Keys | elemod (preview) | [machines/digitone](machines/digitone/README.md) |
-| Analog Rytm MKII | elemod (preview) | [machines/analog-rytm-mkii](machines/analog-rytm-mkii/README.md) |
-| Analog Four MKII | elemod (research) | [machines/analog-four-mkii](machines/analog-four-mkii/README.md) |
-| Digitakt II | elemod (research) | [machines/digitakt-ii](machines/digitakt-ii/README.md) |
+| Digitakt mk1 | modwerk (preview) | [machines/digitakt](machines/digitakt/README.md) |
+| Digitone mk1 and Keys | modwerk (preview) | [machines/digitone](machines/digitone/README.md) |
+| Analog Rytm MKII | modwerk (preview) | [machines/analog-rytm-mkii](machines/analog-rytm-mkii/README.md) |
+| Analog Four MKII | modwerk (research) | [machines/analog-four-mkii](machines/analog-four-mkii/README.md) |
+| Digitakt II | modwerk (research) | [machines/digitakt-ii](machines/digitakt-ii/README.md) |
 | Every other machine | — | [Add a machine](../docs/ADD_A_MACHINE.md) |
 
 ## Layout
@@ -19,7 +19,7 @@ To add, port or update a module, follow [Add or port a module](../docs/ADD_A_MOD
 | `octabam/` | octabam's builder, tools and platform runtime, from [octabam](https://github.com/sambanks/octabam) (MIT; credits in `octabam/LICENSE` and `octabam/THIRD_PARTY.md`), pinned in [UPSTREAM.json](UPSTREAM.json) |
 | `octatrack/modules/<id>/` | Octatrack modules: source, `manifest.py`, `octamod.module.json`, docs, media. A checkout also holds them as `octabam/modules`, an untracked mirror that `npm run prepare` and the build commands refresh: octabam's tools, the reviewed recipes and the import records name them by that path. Edit the real folder only |
 | `octabam/platform/` | internal stock-loader and USB MIDI infrastructure, not public modules |
-| `digitakt/`, `digitone/`, `elemod/` | Digitakt and Digitone cores and modules |
+| `digitakt/`, `digitone/`, `modwerk/` | Digitakt and Digitone cores and modules |
 | `drafts/<id>/` | modules staged outside the catalog until they qualify |
 | `catalog.json` | the Octatrack modules the site offers, each at an exact version |
 | `imports/` | ported source history: repository, commit and file hashes; code and preserved upstream files stay exact, while local module README, TESTING and CPU guides can be edited without checksum updates |

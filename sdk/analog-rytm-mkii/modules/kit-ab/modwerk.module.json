@@ -10,7 +10,7 @@
     "github": "Iced-Cream",
     "credits": [
       "MrScruff — the original mod, 0010-kit-ab in rytm-mods, its design and code; published in rytm-mods-src with permission.",
-      "Iced-Cream — the elemod port (rytm2_mods) and this Modwerk module.",
+      "Iced-Cream — the modwerk port (rytm2_mods) and this Modwerk module.",
       "irpina — Elekloader and core-ar2, the core it links with."
     ]
   },
@@ -26,12 +26,12 @@
     "label": "KIT A/B",
     "family": "Workflow",
     "summary": "NO + PLAY MODE becomes an A/B between the kit as edited and as saved.",
-    "overview": "Kit A/B changes the single-kit reload. The first NO + PLAY MODE (or RELOAD in the KIT menu) keeps your edits in a stash and loads the saved kit, with stock's popup KIT 1 RELOADED!. The next press puts the edits back and shows EDITS RESTORED!. Editing while the original plays ends the A/B: the next press keeps those edits instead, drops the stashed ones and reloads as a first press does. The same happens after a change of kit or any other reload. A press on a kit with no edits is a plain reload and arms nothing. Reloading every kit stays stock. It is an elemod port of MrScruff's rytm-mods 0010-kit-ab, with his code unchanged.",
+    "overview": "Kit A/B changes the single-kit reload. The first NO + PLAY MODE (or RELOAD in the KIT menu) keeps your edits in a stash and loads the saved kit, with stock's popup KIT 1 RELOADED!. The next press puts the edits back and shows EDITS RESTORED!. Editing while the original plays ends the A/B: the next press keeps those edits instead, drops the stashed ones and reloads as a first press does. The same happens after a change of kit or any other reload. A press on a kit with no edits is a plain reload and arms nothing. Reloading every kit stays stock. It is a modwerk port of MrScruff's rytm-mods 0010-kit-ab, with his code unchanged.",
     "highlights": [
       "Compare the kit as edited with the kit as saved with one key.",
       "Edits are stashed, not lost: the next press restores them.",
       "Noticed by a checksum of the working kit, so a change of kit or an edit during the A/B ends it cleanly.",
-      "MrScruff's rytm-mods code, unchanged, linked by the elemod core."
+      "MrScruff's rytm-mods code, unchanged, linked by the modwerk core."
     ],
     "usage": [
       "Use a build containing Kit A/B. Edit a sound on the loaded kit, for example BD DEC.",
@@ -74,7 +74,7 @@
     ]
   },
   "platform": {
-    "kind": "elemod",
+    "kind": "modwerk",
     "core": "0.7",
     "build": "build.json",
     "events": [],
@@ -142,7 +142,7 @@
   "license": {
     "spdx": "GPL-2.0-only",
     "file": "LICENSE",
-    "declaration": "MrScruff's rytm-mods code and Iced-Cream's elemod port, under GPL-2.0-only as rytm-mods-src. include/ar2-1.74.inc names firmware routines by address only; the patch precondition is an address, a length and a SHA-256."
+    "declaration": "MrScruff's rytm-mods code and Iced-Cream's modwerk port, under GPL-2.0-only as rytm-mods-src. include/ar2-1.74.inc names firmware routines by address only; the patch precondition is an address, a length and a SHA-256."
   },
   "media": [
     {

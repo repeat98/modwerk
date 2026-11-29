@@ -10,7 +10,7 @@
     "github": "Iced-Cream",
     "credits": [
       "MrScruff — the original mod, 0018-scene-mutes in rytm-mods, its design and code; published in rytm-mods-src with permission.",
-      "Iced-Cream — this Modwerk module, the elemod port moved to OS 1.74.",
+      "Iced-Cream — this Modwerk module, the modwerk port moved to OS 1.74.",
       "irpina — Elekloader and core-ar2, the core it links with."
     ]
   },
@@ -76,7 +76,7 @@
     ]
   },
   "platform": {
-    "kind": "elemod",
+    "kind": "modwerk",
     "core": "0.7",
     "build": "build.json",
     "events": [],

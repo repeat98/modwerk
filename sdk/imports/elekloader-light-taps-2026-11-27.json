@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "light-taps-0.1.0-experimental-os1.74.elemod",
+      "file": "light-taps-0.1.0-experimental-os1.74.modwerk",
       "sha256": "16a0d98169d80180197ff158334b543ce06a78407cd55c97ec63535d21602215",
       "id": "light-taps",
       "version": "0.1.0-experimental",

@@ -9,7 +9,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/analog-bd/analog-bd-0.2.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/analog-bd/analog-bd-0.2.0-experimental-os1.74.modwerk",
       "sha256": "85d42e7752c747aa730fc2377e2969c156b4008fa08feb82f62b7e4bbd4a403a"
     }
   ],

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "identity": "3ece243b6267198c6c300ae248e32a8c815d437b8a35659c5e474cea95560452",
-  "package": "core-0.7.elemod",
+  "package": "core-0.7.modwerk",
   "sections": {
     ".boot": 94,
     ".run": 33006,

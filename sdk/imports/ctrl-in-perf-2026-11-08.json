@@ -9,7 +9,7 @@
   "packages": [
     {
       "os": "1.74",
-      "path": "sdk/imports/packages/ctrl-in-perf/ctrl-in-perf-0.1.0-experimental-os1.74.elemod",
+      "path": "sdk/imports/packages/ctrl-in-perf/ctrl-in-perf-0.1.0-experimental-os1.74.modwerk",
       "sha256": "6b6fdb7de3852f0bd7a72e1e55a1074fbccb73214a88fe56a2b9b5f6ed77cb05"
     }
   ],

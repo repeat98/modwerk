@@ -71,7 +71,7 @@ What the Tonverk research turned up applies to every machine that ships a Linux-
 
 When steps 1–4 are done:
 
-1. **Choose the platform.** Reuse `elemod` when the machine's OS can host a core with shared hooks and linked mods. Plan the core as the machine's Modwerk base ([recipe](MACHINE_RECIPE.md)). A new platform needs an owner decision, a contract section in `module-contract-v3.ts` and its own build tooling.
+1. **Choose the platform.** Reuse `modwerk` when the machine's OS can host a core with shared hooks and linked mods. Plan the core as the machine's Modwerk base ([recipe](MACHINE_RECIPE.md)). A new platform needs an owner decision, a contract section in `module-contract-v3.ts` and its own build tooling.
 2. **Fill in the profile.**
    - `firmware`: every supported OS release with its stock file names and SHA-256.
    - `flash` and `recovery` text users can follow.

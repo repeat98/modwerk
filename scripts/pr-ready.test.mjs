@@ -222,10 +222,10 @@ describe('pr:ready verdict', () => {
     expect(moduleScopeProblems(['sdk/drafts/threshold-slices/README.md'], contributor)).toEqual([])
   })
   it('says which packages CI rebuilds and how to reproduce them before the push', () => {
-    expect(readiness({ compiled: { octatrack: true, elemod: false } }).notes.some(note => note.includes('build-modules-isolated.sh'))).toBe(true)
-    expect(readiness({ compiled: { octatrack: false, elemod: true } }).notes.some(note => note.includes('verify-elemod-release-exports.mjs'))).toBe(true)
-    expect(readiness({ compiled: { octatrack: false, elemod: false } }).notes.some(note => note.includes('isolated'))).toBe(false)
-    expect(readiness({ compiled: { octatrack: true, elemod: true } }).ok).toBe(true)
+    expect(readiness({ compiled: { octatrack: true, modwerk: false } }).notes.some(note => note.includes('build-modules-isolated.sh'))).toBe(true)
+    expect(readiness({ compiled: { octatrack: false, modwerk: true } }).notes.some(note => note.includes('verify-modwerk-release-exports.mjs'))).toBe(true)
+    expect(readiness({ compiled: { octatrack: false, modwerk: false } }).notes.some(note => note.includes('isolated'))).toBe(false)
+    expect(readiness({ compiled: { octatrack: true, modwerk: true } }).ok).toBe(true)
   })
   it('refreshes a narrow clone’s main tracking ref so the suggested merge uses current main', () => {
     const directory = realpathSync(mkdtempSync(join(tmpdir(), 'modwerk-ready-fetch-')))

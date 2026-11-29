@@ -10,7 +10,7 @@
     "github": "Iced-Cream",
     "credits": [
       "MrScruff — the original mod, 0012-slice-loop in rytm-mods, its design and code; published in rytm-mods-src with permission.",
-      "Iced-Cream — the elemod port (rytm2_mods) and this Modwerk module.",
+      "Iced-Cream — the modwerk port (rytm2_mods) and this Modwerk module.",
       "irpina — Elekloader and core-ar2, the core it links with."
     ]
   },
@@ -26,12 +26,12 @@
     "label": "SLICE LOOP",
     "family": "Sequencer",
     "summary": "SLICE LOOP in the track menu fills an empty sound track with sixteen trigs, each locked to the next sixteenth of the sample.",
-    "overview": "Slice Loop adds SLICE LOOP after SAVE TRACK in the track menu (FUNC + CHRO). On an empty sound track of 16 steps or more it sets the TRIG defaults to SYN off and SMP on, places trigs on steps 1 to 16, locks trig n's sample STA to 6(n-1) and END to 6n, then shows LOOP SLICED. It is meant for a one-bar loop padded so the bar fills 96/120 of the sample. On a track with any trig, a shorter track or the FX track it refuses and changes nothing. It is an elemod port of MrScruff's rytm-mods 0012-slice-loop, with his code unchanged.",
+    "overview": "Slice Loop adds SLICE LOOP after SAVE TRACK in the track menu (FUNC + CHRO). On an empty sound track of 16 steps or more it sets the TRIG defaults to SYN off and SMP on, places trigs on steps 1 to 16, locks trig n's sample STA to 6(n-1) and END to 6n, then shows LOOP SLICED. It is meant for a one-bar loop padded so the bar fills 96/120 of the sample. On a track with any trig, a shorter track or the FX track it refuses and changes nothing. It is a modwerk port of MrScruff's rytm-mods 0012-slice-loop, with his code unchanged.",
     "highlights": [
       "One menu item slices a loop across sixteen steps.",
       "Every write goes through stock's own setters.",
       "Refuses, changing nothing, on a track that is not empty.",
-      "MrScruff's rytm-mods code, unchanged, linked by the elemod core."
+      "MrScruff's rytm-mods code, unchanged, linked by the modwerk core."
     ],
     "usage": [
       "Use a build containing Slice Loop. Select an empty sound track and press FUNC + CHRO: SLICE LOOP is the last item.",
@@ -71,7 +71,7 @@
     ]
   },
   "platform": {
-    "kind": "elemod",
+    "kind": "modwerk",
     "core": "0.3",
     "build": "build.json",
     "events": [],
@@ -136,7 +136,7 @@
   "license": {
     "spdx": "GPL-2.0-only",
     "file": "LICENSE",
-    "declaration": "MrScruff's rytm-mods code and Iced-Cream's elemod port, under GPL-2.0-only as rytm-mods-src. include/ar2-1.74.inc names firmware routines by address only; the patch precondition is an address, a length and a SHA-256."
+    "declaration": "MrScruff's rytm-mods code and Iced-Cream's modwerk port, under GPL-2.0-only as rytm-mods-src. include/ar2-1.74.inc names firmware routines by address only; the patch precondition is an address, a length and a SHA-256."
   },
   "media": [
     {

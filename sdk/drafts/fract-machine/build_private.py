@@ -188,7 +188,7 @@ def build(args):
     scanner = load('fract_scan_diagnostic', base / 'sdk/machines/octatrack/elekloader/check_stock_free.py')
     recipe_api = load('fract_stock_recipe', base / 'sdk/machines/octatrack/module-adapters/stock_recipe.py')
     events = load('fract_base_events', base / 'sdk/machines/octatrack/events.py').load()
-    base_packages = [args.base_package.resolve()] if args.base_package else list((paired / 'package').glob('*.elemod'))
+    base_packages = [args.base_package.resolve()] if args.base_package else [*(paired / 'package').glob('*.modwerk'), *(paired / 'package').glob('*.elemod')]  # legacy-elemod: the upstream kit writes *.elemod
     if len(base_packages) != 1 or sha(base_packages[0]) != proofs['packageSha256']:
         raise ValueError('Paired base package differs from its build proof')
     base_package = json.loads(base_packages[0].read_text())

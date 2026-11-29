@@ -27,7 +27,7 @@ request`). Build one with
 npm run machine:base -- model-cycles --stock STOCK.syx --dev --out NEW-DIR
 ```
 
-which writes `modwerk-base-model-cycles-dev-<sha>.elemod`, checked against no binding: a development base is never
+which writes `modwerk-base-model-cycles-dev-<sha>.modwerk`, checked against no binding: a development base is never
 recorded or released (dev base `3cbee647`: 42258 bytes `.run`, 116596 `.bss`, 9 sites).
 
 ## Arm

@@ -41,7 +41,7 @@ class MachineBases(unittest.TestCase):
         for item in record["files"]:
             self.assertEqual(sha(APP / item["to"]), item["sha256"], item["to"])
         # The ten sources the release was built from, by its own build record.
-        release = json.loads((APP / "vendor/elekloader/catalog/core-ar2-0.7.elemod").read_text())
+        release = json.loads((APP / "vendor/elekloader/catalog/core-ar2-0.7.modwerk").read_text())
         imported = {pathlib.Path(item["from"]).name: item["sha256"] for item in record["files"]}
         self.assertEqual({name: imported[name] for name in release["build"]["sources"]}, release["build"]["sources"])
 
@@ -70,7 +70,7 @@ class MachineBases(unittest.TestCase):
             self.assertIn((folder / source).resolve().relative_to(APP).as_posix(), imported, source)
         self.assertIn("sdk/machines/model-cycles/include/model-cycles/core.h", imported)
         # The three sources the release was built from, by its own build record.
-        release = json.loads((APP / "vendor/elekloader/catalog/core-mc-0.3.elemod").read_text())
+        release = json.loads((APP / "vendor/elekloader/catalog/core-mc-0.3.modwerk").read_text())
         hashes = {pathlib.Path(item["from"]).name: item["sha256"] for item in record["files"]}
         self.assertEqual({name: hashes[name] for name in release["build"]["sources"]}, release["build"]["sources"])
 

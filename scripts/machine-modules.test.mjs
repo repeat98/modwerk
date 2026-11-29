@@ -28,7 +28,7 @@ it('refuses a new or changed submission and lets one move into the library', () 
 })
 
 it('refuses the SDK template\'s placeholder thumbnail in a library module', () => {
-  const template = new URL('../sdk/templates/elemod/', import.meta.url)
+  const template = new URL('../sdk/templates/modwerk/', import.meta.url)
   const svg = readFileSync(new URL('media/thumbnail.svg', template), 'utf8')
   const item = JSON.parse(readFileSync(new URL('modwerk.module.json', template), 'utf8')).media.find(entry => entry.kind === 'thumbnail')
   const original = { ...item, source: 'Original conceptual illustration in the shared signal-art style; not a device screenshot.' }

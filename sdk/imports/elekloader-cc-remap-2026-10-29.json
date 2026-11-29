@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "cc-remap-0.1.0-experimental-os1.54.elemod",
+      "file": "cc-remap-0.1.0-experimental-os1.54.modwerk",
       "sha256": "32e1e805e8c075fe800b7ac9f6b66a784c6cc74b3ae3dd9464b540431574be6c",
       "id": "cc-remap",
       "version": "0.1.0-experimental",

@@ -6,7 +6,7 @@
   "cores": [],
   "mods": [
     {
-      "file": "rave-stab-0.1.0-experimental-os1.74.elemod",
+      "file": "rave-stab-0.1.0-experimental-os1.74.modwerk",
       "sha256": "4cb65b06bf41343f22d8950479c8184df7865df9ca93497c6e73c5c079e4c111",
       "id": "rave-stab",
       "version": "0.1.0-experimental",

@@ -62,7 +62,7 @@
     {
       "label": "rytm-mods-boot-report: core",
       "url": "https://github.com/Iced-Cream/rytm-mods-boot-report/blob/main/CORE_REPORT.md",
-      "note": "Hardware report for the core: builds HM01 (core + hello-marker) and HC01 (core + hooks-check) on OS 1.73, every event observed, plus the DDR-area canary and render-site probes from rytm-mods-src's elemod branch. Hashes and photos only."
+      "note": "Hardware report for the core: builds HM01 (core + hello-marker) and HC01 (core + hooks-check) on OS 1.73, every event observed, plus the DDR-area canary and render-site probes from rytm-mods-src's modwerk branch. Hashes and photos only."
     },
     {
       "label": "rytm-emu",
@@ -72,11 +72,11 @@
     {
       "label": "rytm2_mods",
       "url": "https://github.com/Iced-Cream/rytm2_mods",
-      "note": "All eleven of rytm-mods-src's OS 1.73 mods ported to elemod for core-ar2, MrScruff's code unchanged and checked label by label against his build; each confirmed on a unit. Release v1.0. No firmware hosted."
+      "note": "All eleven of rytm-mods-src's OS 1.73 mods ported to modwerk for core-ar2, MrScruff's code unchanged and checked label by label against his build; each confirmed on a unit. Release v1.0. No firmware hosted."
     }
   ],
   "sdk": {
-    "platform": "elemod",
+    "platform": "modwerk",
     "modules": "sdk/analog-rytm-mkii/modules",
     "catalog": null,
     "guide": "sdk/machines/analog-rytm-mkii/README.md",

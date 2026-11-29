@@ -17,7 +17,7 @@ function fixture(options = {}) {
     if (path === '/issues/9/comments') { if (options.commentFails) throw new Error('HTTP 502'); return {} }
     throw new Error('Unexpected API path ' + path)
   }
-  return { api, calls, execute: expectedRunId => mergeAuthorPull(api, repository, 9, head, base, { octatrack: true, packages: false, elemodCompile: false, modules: ['tapehead'] }, expectedRunId) }
+  return { api, calls, execute: expectedRunId => mergeAuthorPull(api, repository, 9, head, base, { octatrack: true, packages: false, modwerkCompile: false, modules: ['tapehead'] }, expectedRunId) }
 }
 describe('author merge and publication transaction', () => {
   it('merges the expected head and dispatches both deployments after verifying merge parents', async () => {

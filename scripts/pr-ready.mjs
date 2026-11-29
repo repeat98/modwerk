@@ -133,7 +133,7 @@ export function readiness({ python = null, dirty = [], behind = false, remote = 
   } else if (!baseDraft) notes.push('For a first release, ask a device reviewer or repository maintainer to review and merge once CI is green. Shared changes go to a maintainer.')
   // pr:ready has no toolchain, so it can only say which packages CI rebuilds in Docker and how to reproduce them first (DEVELOPER_WORKFLOW.md, "Compiled packages").
   if (compiled?.octatrack) notes.push('CI rebuilds the Octatrack packages (octatrack-source) and requires the committed ones to match. pr:ready cannot run that: before you push, reproduce them with bash scripts/build-modules-isolated.sh <clean checkout> <new dir> <image id> from a clean, committed tree ("Compiled packages" in docs/DEVELOPER_WORKFLOW.md).')
-  if (compiled?.elemod) notes.push('CI rebuilds the Digitakt, Digitone, Rytm and Four packages (elemod-source) and requires the committed ones to match. pr:ready cannot run that: before you push, run bash scripts/build-elemod-isolated.sh and node scripts/verify-elemod-release-exports.mjs <dir> from a clean, committed tree ("Compiled packages" in docs/DEVELOPER_WORKFLOW.md).')
+  if (compiled?.modwerk) notes.push('CI rebuilds the Digitakt, Digitone, Rytm and Four packages (modwerk-source) and requires the committed ones to match. pr:ready cannot run that: before you push, run bash scripts/build-modwerk-isolated.sh and node scripts/verify-modwerk-release-exports.mjs <dir> from a clean, committed tree ("Compiled packages" in docs/DEVELOPER_WORKFLOW.md).')
   // The guides are the context every later agent reads, so each PR says what they lacked or got wrong (AGENTS.md, "Fold what you learn back").
   notes.push('What did the guides lack or get wrong while you did this? ' + (guideEdits.length
     ? 'Guide edits on this branch: ' + guideEdits.join(', ') + '. Say in the PR what they fix. If a developer working now could hit it before this merges, post it on the agent board yourself: npm run board -- finding <topic> <key> "…" --pr <n>.'
@@ -283,7 +283,7 @@ async function main(argv) {
   if (!dirty.length && !behind) {
     const { readChangeScope } = await import('./change-scope.mjs')
     const changes = readChangeScope({ root, base, head })
-    compiled = { octatrack: changes.modules, elemod: changes.elemod }
+    compiled = { octatrack: changes.modules, modwerk: changes.modwerk }
   }
   // The agent board: claim what the branch adds, and say what waits in the developer's board inbox.
   const boardModule = !dirty.length && !behind ? await import('./agent-board.mjs') : null

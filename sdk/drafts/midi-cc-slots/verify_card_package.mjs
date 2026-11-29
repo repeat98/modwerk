@@ -14,7 +14,7 @@ const dir=resolve(directory), file=path=>({path,data:new Uint8Array(readFileSync
 const digest=data=>createHash('sha256').update(data).digest('hex')
 const input=file(resolve(original)), before=digest(input.data)
 const receipt=JSON.parse(readFileSync(join(dir,'card-build.json'),'utf8'))
-const mods=[file(join(dir,'core-modwerk.elemod')),file(join(dir,`midi-mode2-${receipt.cardVersion}.elemod`))]
+const mods=[file(join(dir,'core-modwerk.modwerk')),file(join(dir,`midi-mode2-${receipt.cardVersion}.modwerk`))]
 const [outputs]=await build(input,mods,'MIDI2-C14')
 assert(outputs)
 for (const kind of ['bin','syx']) assert.deepEqual(outputs[kind],new Uint8Array(readFileSync(join(dir,'Midi-Mode-2-card-test.'+kind))),`Browser/Python ${kind} parity`)

@@ -1,6 +1,6 @@
 # Analog Rytm MKI SDK
 
-**Platform:** elemod · **OS:** 1.74 · **Core:** Modwerk's MKI base, from elekloader core-ar2 0.7's source at the MKI's addresses · **Modules:** [`sdk/analog-rytm-mki/modules/`](../../analog-rytm-mki/modules/) · **Status:** research
+**Platform:** modwerk · **OS:** 1.74 · **Core:** Modwerk's MKI base, from elekloader core-ar2 0.7's source at the MKI's addresses · **Modules:** [`sdk/analog-rytm-mki/modules/`](../../analog-rytm-mki/modules/) · **Status:** research
 
 The Analog Rytm MKI runs the MKII's code base on the same ColdFire family: its OS is the MKII's C++ compiled separately, so routines sit at other addresses, often at a constant distance over long runs, and its data structures are mostly the same. Its base is the MKII base's plain variant ([elekloader/](elekloader/README.md)): core-ar2 0.7's source with the MKI's sites and addresses, and MKI copies of four core-ar2 files. So the [MKII guide](../analog-rytm-mkii/README.md)'s core hooks, parameter pages, mod machines and mod storage apply here as written, at the MKI's addresses; the core's contract is [core-profile/interface.json](../../analog-rytm-mki/core-profile/interface.json). The research, the evidence for every address and the unit runs are in [the MKI research report](../../../docs/RYTM_MKI_OS_RESEARCH.md).
 
