@@ -4,7 +4,7 @@
 ; (shred_ref.py); none of their code or tables is used. Labels are sNN, all one length (dsp_asm resolves by prefix).
 ;
 ; Mono, per sample (in place on x:(r0), interleaved L, R; the sum of both, the result written to both):
-;   x/256 -> bell 1 (+24 dB) -> bell 2 (-24 dB) -> bell 3 (+24 dB) -> x256, limited (the FX boundary's clip)
+;   x/256 -> bell 1 (+24 dB) -> bell 2 (-24 dB) -> bell 3 (+24 dB) -> the tick's low cut -> x256, limited (the FX boundary's clip)
 ;   -> limited at 0.8 (the stock EQ's clip) -> gain (DIST: 0 dB to 32, +0.37 dB a step above) -> hard clip at
 ;   -2 dB under a track's full scale (none at DIST 0), as the stock FILTER's DIST measured -> /32 -> 2-pole low-pass (CUT, Q) -> low cut 30 Hz 12 dB/oct -> x32 -> both sides
 ; Each filter is a zero-delay-feedback state-variable filter (g = tan(pi f/fs), k = 1/Q), stable at any setting:
@@ -15,12 +15,13 @@
 ; The envelope: the track's trig restarts it at full (the trig bit of its frame record); it falls by ENV's factor a
 ; call. DPTH sets how far it opens the high-cut: 127 all the way at the trig.
 ;
-; Knobs: FRQ1 r6+0, FRQ2 r6+1, FRQ3 r6+2, DIST r6+3, CUT r6+4, ENV r6+5 (knob words, k << 16);
-;   setup A Q1 r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, E Q r6+$e bits 16-23,
-;   F DPTH r6+$e bits 8-15.
+; Knobs: FRQ1 r6+0, FRQ2 r6+1, DIST r6+3, CUT r6+4, ENV r6+5 (knob words, k << 16);
+;   TICK r6+2; setup A Q1 r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C TFRQ r6+$d bits 16-23, D FRQ3 r6+$d
+;   bits 8-15, E Q3 r6+$e bits 16-23, F DPTH r6+$e bits 8-15. The high-cut's Q is fixed at the stock FILTER's Q 0.
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 samples the last start still holds off, $15 attack steps left, $1c samples since the envelope's last step, $12 table base,
-;   $13 g/4, $14 k/8, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init);
+;   $13 g/4, $14 k/8, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
+;   much of the lows it takes out, $3c its steps left, $3d nonzero while it runs;
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
 
@@ -102,6 +103,14 @@ s16:
         beq     >s03
         move    #>4,x0
         move    x0,x:(r7+$15)           ; the envelope rises to full over the next 4 steps (about 1.5 ms)
+        move    x:(r6+$2),a             ; TICK
+        asr     #$f,a,a                 ; x 2: steps of 16 samples, up to 254 (about 92 ms)
+        move    a,x:(r7+$3c)            ; the lows stay cut that long
+        clr     a
+        move    a,x:(r7+$34)            ; the tick filter starts from rest (it has slept since the last one)
+        move    a,x:(r7+$35)
+        move    a,x:(r7+$36)
+        move    a,x:(r7+$37)
         move    #>64,a                  ; and holds off the next start for 64 samples
 s03:
         move    n7,x0
@@ -144,15 +153,11 @@ s03:
         move    #>0,n5
         bsr     s20                     ; g/4
         move    a,x:(r7+$13)
-        move    x:(r6+$e),a
-        and     #>$7f0000,a             ; Q
-        move    x:(r7+$12),r5
-        move    #>99,n5
-        bsr     s20                     ; k/8
+        move    #>$1ec4ec,a             ; k/8 of the stock FILTER's Q 0 (no Q knob)
         move    a,x:(r7+$14)
         lua     (r7+$0c),r2
         bsr     s21
-; ---- the bells' coefficients: only when FRQ1-3 or Q1-3 moved (or after init) -------------------------
+; ---- the bells' and the tick filter's coefficients: only when their knobs moved (or after init) -------------------------
         move    x:(r7+$1b),a            ; worked out once since init?
         tst     a
         beq     s04
@@ -164,7 +169,7 @@ s03:
         move    x:(r7+$17),x0
         cmp     x0,a
         bne     s04
-        move    x:(r6+$2),a
+        move    x:(r6+$e),a
         move    x:(r7+$18),x0
         cmp     x0,a
         bne     s04
@@ -181,7 +186,7 @@ s04:
         move    x0,x:(r7+$16)
         move    x:(r6+$1),x0
         move    x0,x:(r7+$17)
-        move    x:(r6+$2),x0
+        move    x:(r6+$e),x0
         move    x0,x:(r7+$18)
         move    x:(r6+$c),x0
         move    x0,x:(r7+$19)
@@ -233,8 +238,11 @@ s04:
         move    #>$881385,y1            ; A - 1, -24 dB (negative)
         mpy     x0,y1,a
         move    a,x:(r7+$07)
-; ---- bell 3: FRQ3 over stock 60..110, Q3, +24 dB --------------------------------------------
-        move    x:(r6+$2),x0
+; ---- bell 3: FRQ3 (SETUP D) over stock 60..110, Q3 (SETUP E), +24 dB -----------------------------
+        move    x:(r6+$d),a
+        and     #>$007f00,a
+        asl     #$8,a,a                 ; FRQ3
+        move    a,x0
         move    #>$3264ca,y1            ; 50/127
         mpy     x0,y1,a
         add     #>$3c0000,a             ; + 60/128
@@ -242,7 +250,7 @@ s04:
         move    #>0,n5
         bsr     s20
         move    a,x:(r7+$13)
-        move    x:(r6+$d),a
+        move    x:(r6+$e),a
         and     #>$7f0000,a             ; Q3
         move    x:(r7+$12),r5
         move    #>33,n5
@@ -255,6 +263,21 @@ s04:
         mpy     x0,y1,a
         asl     #$4,a,a
         move    a,x:(r7+$0b)
+; ---- the tick's low cut: TFRQ (SETUP C) over 200..800 Hz, Q 0.707 ------------------------------------
+        move    x:(r6+$d),a
+        and     #>$7f0000,a
+        move    a,x0
+        move    #>$157293,y1            ; (77.25 - 55.97) / 127 of the stock frequency law
+        mpy     x0,y1,a
+        add     #>$37f8d1,a             ; + 55.97 / 128: 200 Hz
+        move    x:(r7+$12),r5
+        move    #>0,n5
+        bsr     s20
+        move    a,x:(r7+$13)
+        move    #>$16a09e,a             ; k/8, Q 0.707
+        move    a,x:(r7+$14)
+        lua     (r7+$38),r2
+        bsr     s21
 s05:
 ; ---- the drive ----------------------------------------------------------------------------------
         move    x:(r6+$3),a             ; DIST
@@ -267,10 +290,16 @@ s05:
         move    #>198,n5
         bsr     s20
         move    a,x:(r7+$1d)
+; ---- the tick runs this call only while a tick lasts or its cut is still letting go: free between kicks -----
+        move    x:(r7+$3c),a
+        move    x:(r7+$3b),x0
+        add     x0,a
+        move    a,x:(r7+$3d)
 ; ---- the samples ---------------------------------------------------------------------------------
 ; The bells run in the accumulator b at x/256, the low-pass at x/32; every integrator is 48-bit (S = s/4, hi and lo):
 ; at low frequencies g hp falls under one LSB, and a 24-bit one stalls (the highs leak, quiet bells lose their gain).
         move    #>2,n4
+        move    #>2,n2
         do      n7,>s09
         lua     (r7+$20),r4             ; the state
         move    x:(r0)+,b               ; mono: (L + R) / 2, worked once and written to both sides
@@ -314,6 +343,52 @@ s05:
         add     a,b                     ; the bell
 s07:
         nop
+; ---- the tick: after a trig, the lows under TFRQ are taken out before the drive for TICK's length, so the
+; sample's mids alone drive it, as hardtekk kicks are made (EQ the mids before the distortion, the lows out); then
+; they come back over about 1.5 ms. m (r7+$3b) is how much is taken out.
+        move    x:(r7+$3d),a
+        tst     a
+        beq     >s29
+        lua     (r7+$38),r5
+        lua     (r7+$34),r2
+        move    x:(r2),y1               ; S1 hi
+        move    x:(r5)+,x0              ; (k + g) / 8
+        mpy     x0,y1,a
+        move    x:(r2+n2),x0            ; S2 hi
+        asl     #$3,a,a
+        add     x0,a
+        move    a,x0
+        move    b,a
+        sub     x0,a            x:(r5)+,y0      ; y0 = c2
+        move    a,x0
+        mpy     y0,x0,a         x:(r5)+,y0      ; y0 = g / 4
+        asl     #$2,a,a
+        move    a,x0                    ; hp
+        move    a,x1                    ; kept: the cut signal
+        move    x:(r2)+,a
+        move    x:(r2)-,a0              ; S1, 48-bit
+        mac     y0,x0,a
+        move    a,y1                    ; bp / 4
+        mac     y0,x0,a
+        move    a,x:(r2)+
+        move    a0,x:(r2)+
+        move    y1,a
+        asl     #$2,a,a
+        move    a,x0                    ; bp
+        move    x:(r2)+,a
+        move    x:(r2)-,a0              ; S2, 48-bit
+        mac     y0,x0,a
+        mac     y0,x0,a
+        move    a,x:(r2)+
+        move    a0,x:(r2)+
+        move    x1,a
+        asr     #$2,a,a                 ; hp in b's scale
+        sub     b,a
+        move    a,x0                    ; hp - x
+        move    x:(r7+$3b),y1           ; m
+        mpy     x0,y1,a
+        add     a,b                     ; x + m (hp - x): the lows out, 12 dB an octave
+s29:
 ; ---- the EQ's clip, the drive and its hard clip, as the stock EQ and FILTER do (shred_ref.py) ------------
         move    b,x0                    ; x / 256
         move    #>$500000,y1            ; 0.625
@@ -405,6 +480,25 @@ s09:
 ; Uses a x0; keeps y1.
 ; ---------------------------------------------------------------------------------------------------
 s24:
+        move    x:(r7+$3c),a            ; tick steps left
+        tst     a
+        beq     >s26
+        sub     #>1,a
+        move    a,x:(r7+$3c)
+        move    #>$7fffff,a             ; the lows out
+        bra     >s27
+s26:
+        clr     a                       ; the lows back
+s27:
+        move    x:(r7+$3b),x0
+        sub     x0,a
+        asr     #$2,a,a
+        add     x0,a                    ; a quarter of the way a step (about 1.5 ms)
+        cmp     #>$001000,a
+        bge     >s28
+        clr     a                       ; let go: the tick filter rests
+s28:
+        move    a,x:(r7+$3b)
         move    x:(r7+$15),a
         tst     a
         beq     s25

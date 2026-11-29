@@ -43,10 +43,10 @@
       "labels": null
     },
     {
-      "name": "FRQ3",
-      "default": 64,
+      "name": "TICK",
+      "default": 0,
       "count": 128,
-      "doc": "Bell 3, +24 dB: 260 Hz to 6.8 kHz, as the stock EQ's FRQ 60 to 110.",
+      "doc": "The hardtekk tick: for this long after each trig (0 off, up to 92 ms) the lows under TFRQ stay out of the drive, so the sample's mids alone drive it.",
       "labels": null
     },
     {
@@ -85,17 +85,24 @@
       "labels": null
     },
     {
-      "name": "Q3",
-      "default": 85,
+      "name": "TFRQ",
+      "default": 64,
       "count": 128,
-      "doc": "SETUP C: bell 3's width.",
+      "doc": "SETUP C: where the tick cuts the lows, 200 to 800 Hz; higher is a thinner, harder tick.",
       "labels": null
     },
     {
-      "name": "Q",
-      "default": 0,
+      "name": "FRQ3",
+      "default": 64,
       "count": 128,
-      "doc": "SETUP E: the high-cut's resonance, as the stock FILTER's Q.",
+      "doc": "SETUP D: bell 3, +24 dB: 260 Hz to 6.8 kHz, as the stock EQ's FRQ 60 to 110; the tick's colour.",
+      "labels": null
+    },
+    {
+      "name": "Q3",
+      "default": 85,
+      "count": 128,
+      "doc": "SETUP E: bell 3's width.",
       "labels": null
     },
     {
@@ -159,7 +166,7 @@
     "steps": [
       "Select the kick's track and press FX1.",
       "Hold FUNC and press FX1 for the effect list, choose SHRED and press YES.",
-      "Main page: FRQ1 FRQ2 FRQ3 DIST CUT ENV; FUNC + FX1 for SETUP: Q1 Q2 Q3, Q and DPTH."
+      "Main page: FRQ1 FRQ2 TICK DIST CUT ENV; FUNC + FX1 for SETUP: Q1 Q2 TFRQ FRQ3 Q3 DPTH."
     ],
     "screenshots": []
   }
