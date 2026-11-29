@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {
+      "event": "module_key",
+      "fn": "sp_module_key"
+    },
+    {
+      "event": "module_enc",
+      "fn": "sp_module_enc"
+    }
+  ],
+  "contribute": [
+    {
+      "to": "ot_lfo_pmtr_dest",
+      "data": "sp_lfo_pmtr",
+      "order": 80
+    }
+  ]
+}

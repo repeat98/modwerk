@@ -895,6 +895,22 @@
       "module": "e7e04dd9",
       "bytes": 63748,
       "sha256": "d554753cf04faaf5dd3921a1b2c6ec34ed8d75521ae55a78148736ff560bd8f9"
+    },
+    {
+      "id": "seq-pos",
+      "octabam": true,
+      "usbOnly": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/seq-pos/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Seq Pos",
+      "module": "f7bb3258",
+      "bytes": 1348,
+      "sha256": "e2ba22e6bee00f4ff6673e721ab786316fbbe1bc323d2f1335ba88db1d0176fc"
     }
   ],
   "usbAudio": {
