@@ -1130,7 +1130,8 @@ for _name, _edits in ON_DEMAND_EDITS.items():
 # new Part's knobs, scenes and crossfader reach the running effect at once, so a trigless track ran the old effect on the new
 # one's values (DARK REV's settings heard as bitcrush, Discord 29 November 2026). manager.c's reinit() gives every slot the
 # new Part's id the tick the change is seen; its own loop then parks an id whose code is not bound, so init still runs first.
-# Machines keep stock's rule. dl_part_follow counts the slots it changed. Every --dsp-loader base.
+# A change made while stopped is judged when playback starts: a stopped bank change leaves trigless tracks on the old bank's
+# effects too. Machines keep stock's rule. dl_part_follow counts the slots it changed. Every --dsp-loader base.
 PART_FOLLOW_EDITS = {
     'manager.c': (
         ('static void reinit(void) {\n    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n    if(!dl_reinit_enabled) return;\n',
@@ -1142,8 +1143,9 @@ PART_FOLLOW_EDITS = {
          '    unsigned part=*(volatile uint8_t *)0x80000003u;\n'
          '    if(!bank || part>3 || (bank==seen_bank && part==seen_part)) return;\n'
          '    unsigned first=seen_part==255;\n'
+         '    if(!first && *(volatile uint32_t *)0x800065b8u!=1u) return; /* stopped: judged when it plays (a stopped bank change leaves trigless tracks too) */\n'
          '    seen_bank=bank; seen_part=(uint8_t)part;\n'
-         '    if(first || *(volatile uint32_t *)0x800065b8u!=1u) return; /* stopped: stock applies the Part itself */\n'
+         '    if(first) return;\n'
          '    for(unsigned i=0;i<16;++i) {\n'
          '        unsigned bit=1u<<i,want=intended(i);\n'
          '        if(want>=DL_PACKAGES) continue;\n'
