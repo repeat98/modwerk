@@ -17,7 +17,7 @@
 ;
 ; Knobs: FRQ1 r6+0, FRQ2 r6+1, FRQ3 r6+2, CUT r6+3, ENV r6+4, HDCR r6+5 (knob words, k << 16); setup A Q1
 ;   r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, D DIST r6+$d bits 8-15, E DCY r6+$e bits
-;   16-23, F unused. HDCR above 100 raises bell 3's boost. The high-cut's Q is fixed at the stock FILTER's Q 0, HDCR's low cut at 312 Hz (the old TFRQ 40).
+;   16-23, F unused. HDCR also raises bell 3's boost. The high-cut's Q is fixed at the stock FILTER's Q 0, HDCR's low cut at 312 Hz (the old TFRQ 40).
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 samples the last start still holds off, $15 attack steps left, $1c samples since the envelope's last step, $12 table base,
 ;   $13 g/4 (CUT's knob word before), $14 k/8 (DIST's knob word after), $16-$19, $3e and $3f the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
@@ -105,10 +105,10 @@ s16:
         move    #>4,x0
         move    x0,x:(r7+$15)           ; the envelope rises to full over the next 4 steps (about 1.5 ms)
         move    x:(r6+$5),a             ; HDCR
-        asr     #$f,a,a                 ; x 2: steps of 16 samples
-        move    #>200,x0
-        cmp     x0,a
-        tgt     x0,a                    ; at most HDCR 100's 200 (about 73 ms): above, HDCR raises bell 3
+        asr     #$f,a,a                 ; x 2
+        move    a,x0
+        move    #>$64c997,y1            ; x 200 / 254: steps of 16 samples, 0 .. 200 (about 73 ms)
+        mpy     x0,y1,a
         move    a,x:(r7+$3c)            ; the lows stay cut that long
         clr     a
         move    a,x:(r7+$34)            ; the tick filter starts from rest (it has slept since the last one)
@@ -185,7 +185,7 @@ s03:
         move    x:(r7+$3e),x0
         cmp     x0,a
         bne     s04
-        move    x:(r6+$5),a             ; HDCR: bell 3's boost above 100
+        move    x:(r6+$5),a             ; HDCR: bell 3's boost
         move    x:(r7+$3f),x0
         cmp     x0,a
         beq     s05
@@ -250,7 +250,7 @@ s04:
         mpy     x0,y1,a
         asr     #$1,a,a                 ; k (A - 1) / 16
         move    a,x:(r7+$07)
-; ---- bell 3: FRQ3 over stock 60..110, Q3 (SETUP C), +18.9 dB, up to +28 dB from HDCR 100 to 127 ----------------------------------------
+; ---- bell 3: FRQ3 over stock 60..110, Q3 (SETUP C), +18.9 dB at HDCR 0 to +24 dB at 127 ----------------------------------------
         move    x:(r6+$2),x0            ; FRQ3
         move    #>$3264ca,y1            ; 50/127
         mpy     x0,y1,a
@@ -270,7 +270,7 @@ s04:
         move    x:(r6+$5),a             ; HDCR
         move    x:(r7+$12),r5
         move    #>99,n5
-        bsr     s20                     ; (A - 1) / 32: +18.9 dB up to HDCR 100, then up to +28 dB at 127
+        bsr     s20                     ; (A - 1) / 32: +18.9 dB at HDCR 0 to +24 dB at 127, even in dB
         move    a,y1
         move    x:(r7+$14),x0
         mpy     x0,y1,a
