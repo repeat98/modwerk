@@ -14,7 +14,8 @@ Gates:
      form, and the state inside X:(r7+$00..$1f).
   2. Bit for bit the model: stereo noise at the defaults, a loud tone at the dearest setting, knob automation
      over every knob's range, a 5-frame trig split every block, a knob word carrying an LFO's fraction bits,
-     garbage in the state block before init, and two instances with their own knobs.
+     garbage in the state block before init, and two instances with their own knobs. The same output with the
+     state filled from two seeds: a word read before it is written differs between them.
   3. Silence in is exact silence out at the defaults, the dearest setting and every knob at 0; a burst's tail
      ends in exact silence.
   4. The cycle meter, printed for TESTING.md and evidence/performance.json (perf.py measures the rest).
@@ -97,6 +98,8 @@ def main():
         same("2 a knob word with an LFO's fraction bits", G.Instance(nl, nr, knobs=R.DEFAULTS),
              pwords=[(0, 0, word)], model_pwords={0: 0xb700})
         same("2 garbage state before init", G.Instance(nl, nr, rows=rows), dirty=0x5a5a5a)
+        gate.two_seeds("2 the same output from state filled with two seeds: nothing read before it is written",
+                       asm, [G.Instance(nl, nr, rows=rows), G.Instance(t, nl, knobs=R.DEAREST)])
         a, b = G.run(asm, [G.Instance(nl, nr, knobs=R.DEFAULTS), G.Instance(t, t, knobs=R.DEAREST)]).outputs
         gate.same("2 two instances: the first", a, R.render(nl, nr, {0: R.DEFAULTS})[:2])
         gate.same("2 two instances: the second", b, R.render(t, t, {0: R.DEAREST})[:2])

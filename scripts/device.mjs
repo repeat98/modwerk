@@ -53,7 +53,7 @@ import * as formats from '../src/engine/elektron/firmware-formats.ts'
 import { OCTATRACK } from '../src/engine/elektron/devices.ts'
 import { UploadSession } from '../src/engine/elekloader/upload-session.ts'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport } from '../src/engine/elekloader/upload-usb.ts'
-import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, describeUsbGone, freezeSamples, parseDeviceLog } from '../src/engine/elekloader/device-log.ts'
+import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, describeUsbGone, freezeSamples, parseDeviceLog, restartSeen } from '../src/engine/elekloader/device-log.ts'
 import { DSP_REPORT_NAMES as REPORT_NAMES, describeStallFrames, describeStallPackets } from '../src/community/octatrack-diagnostics-contract.ts'
 import { encodeModuleSet, frameCostTable } from '../src/engine/elekloader/set-package.ts'
 import { diagnostics, removal, runLifecycle, runtimePackage, ENTRY } from '../src/dev/octatrack-usb-lifecycle.ts'
@@ -132,10 +132,10 @@ const identity = await transport.identify()
 // DIAG is the Octatrack base's own request; other bases may not answer it.
 const diag = () => diagnostics(unit, index).catch(() => undefined)
 /** diag.c's log over LOG (any base with it): the parsed log, null before the unit wrote one; throws on a base without LOG. */
-async function readLog() {
+async function readLog(on = unit, at = index) {
   const data = new Uint8Array(DEVICE_LOG_PAGE * DEVICE_LOG_PAGES)
   for (let page = 0; page < DEVICE_LOG_PAGES; ++page) {
-    const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: DEVICE_LOG_REQUEST, value: page, index }, DEVICE_LOG_PAGE)
+    const reply = await on.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: DEVICE_LOG_REQUEST, value: page, index: at }, DEVICE_LOG_PAGE)
     if (reply.status !== 'ok' || reply.data?.byteLength !== DEVICE_LOG_PAGE) throw new Error(`This base does not answer LOG (diag.c): page ${page} ${reply.status} ${reply.data?.byteLength}`)
     data.set(new Uint8Array(reply.data.buffer, reply.data.byteOffset, DEVICE_LOG_PAGE), page * DEVICE_LOG_PAGE)
   }
@@ -668,17 +668,27 @@ async function trial(session, pkg) {
   return status
 }
 
-/** After a RAM boot: wait until the unit has gone away and come back far enough to answer HELLO. */
+/** After a RAM boot or flash: wait until the unit has gone away and come back far enough to answer HELLO, and has started again.
+ * `before` is the log read before arming (readLog): the unit is back only on a larger boot number, so a USB drop of the same
+ * running base is not taken for a restart. A base that answered no LOG falls back to "went away and came back", said so. */
 let backBench
-async function rebooted() {
-  let gone = false
+async function rebooted(before) {
+  let gone = false, dropped = false
   for (const start = Date.now(); Date.now() - start < 60000; await wait(500)) {
     const again = backBench = new Bench(values.socket)
     try {
       await again.ready()
       const d = device(again), i = findVendorInterface(await enumerate(again, true))
       const t = new UsbVendorTransport(d, i, { pollMs: 5 }), base = (await t.identify()).base
-      if (gone) return { base, session: await UploadSession.connect(t, base, { timeoutMs: 60000 }) } // the engine refuses until it runs
+      if (gone) {
+        const log = await readLog(d, i).catch(() => undefined), seen = restartSeen(before, log)
+        if (seen === 'same') {
+          if (!dropped) console.log(`the link dropped but the unit did not restart (still boot ${log.boot}): waiting for the restart`)
+          dropped = true; gone = false; again.socket.end(); continue
+        }
+        if (seen === 'unknown') console.log('note: the base did not answer LOG ' + (before === undefined ? 'before arming' : 'once back') + ', so a restart is taken from the link going away and coming back')
+        return { base, log, session: await UploadSession.connect(t, base, { timeoutMs: 60000 }) } // the engine refuses until it runs
+      }
       again.socket.end()
     } catch { gone = true; again.socket.end() }
   }
@@ -875,6 +885,7 @@ if (command === 'serve') {
       if (Math.floor(10 * done / total) > shown) console.log(`  staged ${10 * (shown = Math.floor(10 * done / total))}%`)
     } })
     console.log('writing NOR (the base erases, programs and verifies; the unit shows the update on its screen)…')
+    const logBefore = await readLog().catch(() => undefined) // its boot number: rebooted() waits for a larger one
     await session.activate()
     // A base that answers SLOTS (flash.c's two slots) writes itself while it runs on; one before it restarts on NOR.
     const twoSlots = await transport.slots().catch(() => undefined) !== undefined
@@ -883,7 +894,7 @@ if (command === 'serve') {
     if (twoSlots) console.log('SLOTS', JSON.stringify(await transport.slots().catch(() => undefined)))
     else {
       bench.socket.end()
-      const back = await rebooted()
+      const back = await rebooted(logBefore)
       if (back.base !== expected) throw new Error(`The unit came back on base ${back.base.slice(0, 16)}…, not the one written.`)
       console.log(`flashed over USB: base ${expected.slice(0, 16)}… (power cycles boot it now)`)
     }
@@ -914,18 +925,19 @@ if (command === 'serve') {
       await s.activate() // the base arms the boot and resets half a second later
       console.log(`armed: the unit restarts into ${expected.slice(0, 16)}… from RAM; a power cycle returns to the flashed base`)
     }
+    const logBefore = values.emulator ? undefined : await readLog().catch(() => undefined) // its boot number: rebooted() waits for a larger one
     await arm(session, identity.base)
     if (values.emulator) await wait(3000) // ot_emu stops when the client hangs up; let the reset run first
     else {
       bench.socket.end()
-      let back = await rebooted()
+      let back = await rebooted(logBefore)
       // Only the flashed base's gate reads the mailbox, at its own address: armed from a RAM-booted base,
       // the boot falls back to the flashed one, which can then arm it properly.
       if (back.base !== expected && back.base !== identity.base) {
         console.log(`came back on the flashed base ${back.base.slice(0, 16)}…: arming again from it`)
         await arm(back.session, back.base, true)
         backBench.socket.end()
-        back = await rebooted()
+        back = await rebooted(back.log)
       }
       if (back.base !== expected) throw new Error(`The unit came back on base ${back.base.slice(0, 16)}…, not the one sent; a power cycle boots the flashed base.`)
       console.log(`booted: base ${expected.slice(0, 16)}…`)
