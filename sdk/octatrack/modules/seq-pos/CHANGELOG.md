@@ -1,5 +1,14 @@
 # Seq Pos changelog
 
+## 0.1.0-experimental — docs note 2026-11-29 (MOP-275 / #2269 CI)
+
+- Catalog listing on post-#2333 main: drop the invalid `ev_audio_step`
+  `replaces` subscribe and the `0x400a2d6a` Detour so `modules:compat`
+  no longer clashes with Play Modes while main keeps `ot_reserved_64` for
+  #2271 (folded then reverted from base 0.8.4). `unit.s` still carries
+  `sp_ev_audio_step` for the follow-up subscribe. `compatibility.conflicts`
+  still lists `playmodes`. PR body gains Edge cases + Guides. No USB /
+  Accept / merge this tip.
 ## 0.1.0-experimental — docs note 2026-11-26 (MOP-275)
 
 - Docs/evidence tip: honest peer LFO ratchet tip-gate matrix while dens
