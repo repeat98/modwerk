@@ -1,5 +1,20 @@
 # Seq Pos testing
 
+## Test procedure record (0.1.0-experimental, draft)
+
+Command: `npm run test:procedure -- seq-pos`  
+Package: `public/octatrack-modules/seq-pos/0.1.0-experimental.mwrm` SHA-256 `9bb78c6395635cf7bf1531cdf587b381ac62e3081f7f1342dedfee1b21e8f7e2` (`9bb78c63…`).  
+Date: 29 November 2026 (Europe/London). Digs paused — no USB / unit this turn.
+
+| # | Step | Result |
+| --- | --- | --- |
+| 1 | module:doctor | passed locally on tip `24c7bf4f4` (cross-compat green; no Detour / no `ev_audio_step` replaces) |
+| 2 | modules:compat | passed: 0 problems involving seq-pos (`PYTHONUTF8=1`) |
+| 3 | name the build | `9bb78c63` |
+| 4–12 | emulator / unit / soak / price / by hand | not run: digs paused; no USB. Prior tip Keep/reboot on `97de37e6…` (mop245/247) and Undo-only `device:price` 0 on `9bb78c63…` remain cited in octamod / evidence — not a fresh procedure on post-#2333 main |
+
+Edge cases for this draft: see pull request #2269 body (compat beside Play Modes; hook reserved as `ot_reserved_64`; jump-colour waived; fresh unit procedure not run).
+
 ### MOP-275 peer LFO ratchet tip gates (pointer)
 
 Tip-docs only while dens USB parked (mop271; unit may be off). Honest
