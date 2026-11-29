@@ -1,6 +1,6 @@
 # Proposal: module filter types on the Digitakt II's FLTR page
 
-Status: design approved by the owner on 25 November 2026 (types in the stock list, one type per module, stock movement, the per-voice site at `0x1c6c13`, `tables/7`), with four points folded in below: the official OS must open these kits, the fallback is the stock default, one budget per block, and how a fifth filter gets its number. No base code yet; the open points below come first.
+Status: design approved by the owner on 25 November 2026 (types in the stock list, one type per module, stock movement, the per-voice site at `0x1c6c13`, `tables/7`), with four points folded in below: the official OS must open these kits, the fallback is the stock default, one budget per block, and how a fifth filter gets its number. Built in the base on this branch, checked in the emulator and on one unit (below).
 
 ## Why
 
@@ -104,7 +104,19 @@ No module on the Digitakt II. On the Digitakt I, draadpiraat's Filters (#1445, d
 - **Panel probe** (development base `a444e01d`, a test filter standing for Multi-Mode): the list shows TEST FILTER after EQUALIZER; choosing it sets track 1's filter byte to 7; the FLTR page shows TFRQ, TRES and TMOR; no fault. The filter picture above FREQ and RESO is not drawn for the added type (a per-type view switch, still to find).
 - **Coupled run** (development base `85ccfb78`, the test filter standing for Lowpass 4, image `ea693607`): choosing TEST FILTER runs per-voice field 3 (Lowpass 4) on track 1, and the PCM since the ready point is identical to choosing Lowpass 4 (`82c37eb7`). So an added type reaches the sound chip as itself and plays as its stand-in.
 
-## Still to confirm before code
+## Later checks (29-30 November 2026)
+
+- **Track 9** (emulator, image `f3dev`): with the test filter on track 9 and track 1 on a stock type, the routine ran for voices 16 and 17 only, so filter types reach the sound chip per track (the machine words' track-1-only trap does not apply).
+- **The official OS opens these kits** (emulator, stock OS 1.17 image, a persistence card): track 1's filter byte set to 7, SAVE PROJECT, the byte set to 5, LOAD PROJECT. The load routine read the stored 7 (`d0` at `0x400db492`), stored 0, and the FLTR page drew Multi-Mode; no fault. On the development base the same round trip keeps 7.
+- **The FLTR page's picture** (`0x40074580`, a switch on types 0-5) now answers an added type as its stand-in.
+- **One budget**: packages declare `build.dt2_sharc` `cost`; the builder sums machines, filters and effects against `DT2_SHARC_BUDGET`.
+- **Unit**, Digitakt II, OS 1.17, image `443ff13134c316e4e40df919cdc63b859b1a4af0b2d51396ac8de1c03b4fdf58` (development base `6273bc6b` with a test routine for filter 7 that halves the voice, standing for Lowpass 4), run by Claptom-music on 30 November 2026, reported as all steps passed: the type list showed the six stock types and TEST FILTER last; the stock types sounded as before; TEST FILTER played the track at about half level without clicks and showed Lowpass 4's box with TFRQ and TRES; back on Lowpass 4 the level returned; with TEST FILTER on track 9 and a stock type on track 1 only track 9 was quieter; SAVE PROJECT, another project and back kept TEST FILTER; a busy pattern with it on several tracks ran for a minute without freezes or clicks; the saved project loaded on the official OS 1.17 with Multi-Mode and no freeze.
+
+## Open (as of 30 November 2026)
+
+Items 1, 3 and 4 below are done; item 2, where each stand-in keeps its cooked cutoff, is open in [FILTERS.md](../../sdk/machines/digitakt-ii/elekloader/modwerk/FILTERS.md), and a unit cycle count sets the budget again.
+
+## Confirmed before code
 
 1. Done for track 1 (above). Still to check on other tracks: the machine work found the sound chip's own per-track machine words held the added type for track 1 only, so a run with the filter on track 9 decides whether the filter types need the same treatment.
 2. Where the stand-in's cooked cutoff and second value live per voice: inside each filter's own per-voice state (`R4` at its case). Whether that state is updated for a voice on another type decides whether a module filter reads it there or the base computes it.
