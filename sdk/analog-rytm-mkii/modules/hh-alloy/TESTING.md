@@ -28,6 +28,7 @@ One MKII on OS 1.74, its flash holding the development base SC02; every build RA
 
 - `HA21`, the base's `mw_voice_meter` for slot 41, the developer's pattern on pad 10 (OH), 10 s: 2.27 % of the audio block mean over 9,429 blocks (the voice rang 63 % of the time), the dearest block since boot 3.06 %. By ear, the developer: "the best hat I've ever heard"; with DEC at 127 the end of the hit clicked.
 - `HA22`, by ear, the developer: no click at the end with DEC at 127.
+- `HA23` (29 Nov 2026): HA22's voice with E, F and G marked as having no parameter (`MW_VOICE_NONE`, names 0), linked on a voices development base built from the base change in repeat98/modwerk#2402 (`7a0920789`, dev base `3168fcf2`), sha256 `00342a00c3e18cf3ff96550fdac9b10de85309b67c134a5652311fc6f6ef89a3`. The developer, on the unit: HH ALLOY opens on pads 9 and 10, and E, F and G show stock's dithered boxes, as on CY CLASSIC. In rytm-emu the same image passed that base's `knob-none` case (CCs, turns and a lock on E, F and G change nothing; TUN takes all three). This version keeps the unlabelled dials until that base is in `main`.
 
 The design before this one, the synth engine (twelve sine partials and three noise bands, HA06 to HA20 on the same unit and day), measured 8.8 to 10.6 % mean and 13 to 15 % at the dearest block, and the whole unit at 81.2 % mean against 68.5 % with stock's OH CLASSIC on the same pattern (`core_audio_load`, HA17); that cost is why the hit became a ROM.
 
