@@ -5,7 +5,7 @@ Version `0.1.0-experimental`. Recorded 29 November 2026.
 ## Gate (`verify.py`)
 
 From the vendored octabam root (`sdk/octabam`), with `section_3_MAIN_OS.bin`
-present and the draft staged as `modules/persistent-buffers`:
+present and the module mirrored as `modules/persistent-buffers`:
 
 ```sh
 python3 modules/persistent-buffers/verify.py
