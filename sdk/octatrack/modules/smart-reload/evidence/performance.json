@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "module": "smart-reload",
+  "version": "0.1.0-experimental",
+  "kind": "coldfire",
+  "trigger": "key",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": null,
+    "measured": 19950000,
+    "budget": 26600000,
+    "method": "Timed on the developer's MKI (OS 1.40C, development twin 46c30886 of base 0.8.2), package f6236768 in a 115 s trial over USB, arranger mode, stopped, 29 November 2026: five `npm run device -- do 'FUNC+CUE screen'` calls took 366-377 ms, five `do 'NO screen'` calls in between 302-310 ms; each FUNC+CUE screen already showed PART 1 RELOADED. The press, stock's reload, the module's row scan and stock's redraw together therefore took at most 75 ms (377 less 302), here counted as 75 ms x 266 MHz = 19,950,000 cycles: an upper bound that includes the USB link's jitter, not an instruction count. The row taken was row 0 (the developer's arrangement); the module's own scan for a row further down reads at most 256 rows of 22 bytes per side, a few thousand instructions. ot_emu did not reach the reload from FUNC+CUE (a watch on 0x4004aab4 saw no hit), so no emulator count."
+  },
+  "stress": {
+    "events": 20,
+    "playing": true,
+    "hangs": 0,
+    "method": "The developer's MKI, the same trial, arranger mode: 20 cycles of `do 'PLAY w600 FUNC+CUE w250 gap STOP w150 FUNC+MIDI w250 RIGHT YES w300 NO w100'` (FUNC+CUE while playing, STOP, a Part change through the MKI's Part window between presses). Every cycle answered; the longest gap between audio frames read after each press was 395-402 us (a frame is 362.8 us); `health` afterwards: errors 0, crash records 0, stall records 3 (not read before the run), ticks advancing. Over half the deadline only because the bound counts the whole USB round trip's difference; the press itself showed no delay on the screen. The trial rolled back by itself; the unit was put back to Part 1 in pattern mode."
+  }
+}
