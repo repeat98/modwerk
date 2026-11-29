@@ -111,21 +111,13 @@
     }
   },
   "evidence": {
-    "tier": "author-hardware",
-    "moduleVersion": "0.2.0-experimental",
-    "sourceSha256": "48245150d089c9f178e34874becb0473e2cd71c9f6359efcefd50d7c6ce6641a",
+    "tier": "none",
+    "moduleVersion": "0.2.1-experimental",
+    "sourceSha256": null,
     "reports": [
       "TESTING.md"
     ],
-    "hardware": {
-      "model": "Elektron Digitakt II",
-      "release": "1.17",
-      "testedOn": "2026-11-08",
-      "tester": "Claptom-music",
-      "durationMinutes": null,
-      "summary": "Author reported the O117 hardware trial passed. The requested trial covered boot, a root-only reroll at LO and HI zero, and save and reload with LO minus one and HI plus two.",
-      "limitations": ["Functional trial. Physical timing and maximum-track load were outside the test."]
-    },
+    "hardware": null,
     "verifiedBy": null
   },
   "tests": {
