@@ -1953,9 +1953,29 @@ static void draw_mark(struct as_state *s, unsigned char *frame, unsigned list, u
     text(frame, 42 - 4 * (int)(t - line), 50, line);
 }
 
+/* The trig LEDs as banks show them: in ARR > BOOKS the book in use, on the SETLSTS page the setlist open, lit. Stock's
+ * LED bitmap (0x460ba98c, one bit an id; trig n's "current" LED is id 2n: led_on 0x400131a0) gets ids 0-31 redrawn
+ * by stock's running-light pass each frame, so they are set again here, after it. */
+#define LED_BITS 0x460ba98cu
+static uint8_t leds_shown, leds_kept[4];   /* stock's trig LEDs as they were before the module lit its own */
+static void trig_leds(unsigned n)
+{
+    if (!leds_shown) for (unsigned b = 0; b < 4; ++b) leds_kept[b] = (uint8_t)rd8(LED_BITS + b);
+    leds_shown = 1;
+    for (unsigned b = 0; b < 4; ++b) wr8(LED_BITS + b, 0);
+    unsigned id = 2u * n;
+    wr8(LED_BITS + (id >> 3), (uint8_t)(1u << (id & 7u)));
+}
+
 void as_draw(unsigned char *frame)
 {
     struct as_state *s = ready();
+    if (s->page && !s->lists_unread) trig_leds(s->lists.open);
+    else if (!s->page && !s->peek && rd32(CHANGE_WINDOW)) trig_leds(s->book);
+    else if (leds_shown) {                                /* closed (NO left one lit: the developer's MKI) */
+        leds_shown = 0;
+        for (unsigned b = 0; b < 4; ++b) wr8(LED_BITS + b, leds_kept[b]);
+    }
     if (s->peek) { draw_peek(s, frame); return; }
     /* Not over a stock message (NO's DISARM ALL), and only in arranger mode (it stayed in pattern mode): the developer's
      * MKI, 25 November 2026. */
