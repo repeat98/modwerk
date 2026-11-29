@@ -56,7 +56,9 @@ export function isVersionNeutralChange(change) {
   const strip = text => {
     const document = withoutDocumentation(json(text))
     return { ...document, name: null, author: { ...document.author, name: null, credits: null },
-      license: document.license && { ...document.license, declaration: null }, compatibility: { ...document.compatibility, conflicts: null } }
+      license: document.license && { ...document.license, declaration: null }, compatibility: { ...document.compatibility, conflicts: null },
+      // 'elemod' is the format's former name: a manifest that only adopts the current spelling links nothing new.
+      platform: document.platform && { ...document.platform, kind: document.platform.kind === 'elemod' ? 'modwerk' : document.platform.kind } }
   }
   return canonical(strip(before)) === canonical(strip(after))
 }

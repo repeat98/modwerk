@@ -29,7 +29,7 @@ import { controlProblems, widgetProblems } from './module-controls.mjs'
 import { mirrorOctatrackModules } from './mirror-octatrack-modules.mjs'
 import { BASES, PACKAGES, formatRetestQueue, packageHistory, retestQueue } from './retest-queue.mjs'
 import { RELEASE_COST_FROM, atRestStatus, cpuPriceStatus, frameCostStatus, readCpuPricePending, releaseDate } from './module-cpu-price.mjs'
-import { moduleTestFiles, runModuleTests, stateSeedsLine } from './module-tests.mjs'
+import { moduleTestFiles, passedTestsLine, runModuleTests, stateSeedsLine } from './module-tests.mjs'
 import { qualifyProblems } from './module-qualify.mjs'
 
 // Modules first listed on or after this day carry a measured performance record (docs/MODULE_PERFORMANCE.md); earlier ones keep their qualification evidence.
@@ -126,10 +126,14 @@ function octatrack(id) {
   const tests = moduleTestFiles(root, folder)
   if (tests.length && all) info('host tests', tests.length + ' test_*.py file' + (tests.length === 1 ? '' : 's') + ': npm run sdk:check runs them, npm run module:doctor -- ' + id + ' too')
   else if (tests.length) {
-    const failed = runModuleTests(root, tests).filter(result => !result.ok)
+    const results = runModuleTests(root, tests), failed = results.filter(result => !result.ok)
     if (failed.length) fail('host tests', failed.length + ' of ' + tests.length + ' fail: ' + failed.slice(0, 2).map(result => result.file.slice(folder.length + 1) + ' (' + result.detail + ')').join('; ') + (failed.length > 2 ? '; and ' + (failed.length - 2) + ' more' : ''),
       'python3 -B ' + (draft ? 'sdk/drafts/' + id + failed[0].file.slice(folder.length) : failed[0].file) + ', and fix what it reports. A test_*.py runs with no arguments and no firmware, unit or emulator; rename a script that needs one (docs/ADD_A_MODULE.md, Host tests)')
-    else ok('host tests', tests.length + ' test_*.py file' + (tests.length === 1 ? '' : 's') + ' pass (a test skips what this computer lacks a tool for)')
+    else {
+      // A skip is not a pass: one for a missing compiler is fine here, any other (firmware, emulator, a checkout) is a line to read.
+      const { state, detail } = passedTestsLine(results)
+      lines.push({ state, name: 'host tests', detail })
+    }
   } else info('host tests', 'none: a test_*.py in the module folder runs here and in npm run sdk:check')
   // Its own scripts under npm run lint's rules, here and not first at pr:ready: an edit made after the evidence was stamped moves
   // the source hashes it names, and the packages' fingerprint with them (25 November 2026: a two-line lint fix cost a rebuild).

@@ -322,6 +322,9 @@ To compare a Part's working and saved copies: `mem:` both addresses with length 
 - If the screen does not change for a minute, the run is stuck: kill it, restart the session, read `ui`.
 - Audio: `~/.cache/modwerk-octatrack/tools/rec SECONDS OUT.wav Octatrack` records MAIN and CUE over USB
   (4 channels, 44.1 kHz, 32-bit). A sustained sound (a looped sample) shows clicks; a clap does not.
+  On macOS the terminal running it needs microphone access (System Settings, Privacy & Security, Microphone): without
+  it the USB input still enumerates but delivers zeros, which `scripts/octatrack-clicks.py` refuses (`--expect SECONDS`
+  also refuses a take cut short).
   Recording costs the ColdFire about 15 CPU points while it runs (20 October 2026, base `908f0107`: playing 61-64 %,
   recording 77-78 %), so read CPU without it. A dropout shows as a run of exact zeros or a block of 16-64 samples
   played twice inside sound; the `gap` step (longest time between frames, normally 380-420 us) is the DSP-side check.
