@@ -16,6 +16,7 @@ import resident_boot as boot
 import resident_dsp as dsp
 import resident_driver as driver
 import resident_source
+from resident_ledger_expectations import UNKNOWN_FEATURE
 
 
 class ResidentDriver(unittest.TestCase):
@@ -66,6 +67,7 @@ class ResidentDriver(unittest.TestCase):
             compiled = subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-pedantic', '-DDL_NATIVE_TEST',
                             '-DMODWERK_FX_IDS=64', '-DMODWERK_DSP_TABLE0=4096', '-DMODWERK_DSP_TABLE1=4096',
                             '-DMODWERK_DSP_WORDS0=2000', '-DMODWERK_DSP_WORDS1=2000', '-I' + str(work),
+                            '-DTEST_UNKNOWN_FEATURE=%du' % UNKNOWN_FEATURE,
                             str(work / 'transfer.c'), str(RUNTIME / 'test_resident_transport.c'), '-o', str(executable)],
                            capture_output=True, text=True)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
