@@ -367,8 +367,12 @@ def main():
         for id in sorted(ORDER):
             module = byid[id]
             if not module.dsp: continue
-            text = native._loadable_text(module)
-            if text is None: raise ValueError(id + ': changed native placement needs a supported browser recipe')
+            if module.dsp.subst:
+                text = module.dsp.source_for('A', (root / module.dsp.asm).read_text())
+                validate_source(text)
+            else:
+                text = native._loadable_text(module)
+                if text is None: raise ValueError(id + ': changed native placement needs a supported browser recipe')
             packages.append(package(module, text))
 
         for id in hooked_ids:
