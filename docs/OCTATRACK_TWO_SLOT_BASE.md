@@ -162,8 +162,8 @@ and the write (`flash.c`):
 
 ## Dual boot: a STOCK OS choice at startup (planned, not built)
 
-**Status (29 November 2026).** The owner chose a chooser drawn by the base. No chooser or stock slot is built yet,
-and nothing has run on a unit. `npm run device -- boot --stock OS.bin` exists for the first hardware stage. A
+**Status (29 November 2026).** The owner chose a chooser drawn by the base. No chooser or stock slot is built yet. Stage 1 ran: the official OS started from RAM and a power cycle brought the base back unchanged ([record](verification/2026-11-29-octatrack-stock-ram-boot.md)),
+and `npm run device -- boot --stock OS.bin` drives it. A
 read-only host check of the user's 1.40C file passes the RAM-boot gate's rules: first long `OS_FIRST`, a MAIN of
 1,112,560 bytes (under every stage), the bootstrap version matching the image's own bootloader copy, and a
 container of 469,836 bytes (fits a slot).
