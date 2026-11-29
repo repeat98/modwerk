@@ -2860,7 +2860,7 @@ as_head_fit:
 	move.l (%sp)+,%d2
 	jmp 1073819528
 .L475:
-	moveq #64,%d0
+	moveq #74,%d0
 	move.l %a0,16(%sp)
 	move.l %d0,12(%sp)
 	move.l %d1,8(%sp)

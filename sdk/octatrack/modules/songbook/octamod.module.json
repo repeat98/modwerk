@@ -50,8 +50,8 @@
       "screen:MAIN PART BOX",
       "screen:ARR MENU TITLE",
       "screen:ARR ROWS CHAIN LINE",
-      "key:TRIG 1-16@ARR CHANGE",
-      "key:TRIG 1-16@SETLSTS"
+      "key:TRIG@ARR CHANGE",
+      "key:TRIG@SETLSTS"
     ],
     "limitations": [
       "OS 1.40C, tested on an MKI (the developer's own checks: books on build b976e98ff, setlists on build 7a53e26af, base 0.7.13); not tested on an MKII.",
@@ -126,8 +126,8 @@
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
     ],
     "qualification": {
-      "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "688b91a1b0fb9361b1adf43b92942dada8c88e56b27ff1c9fe049ff4096fca49",
+      "moduleVersion": "0.2.0-experimental",
+      "sourceSha256": "eb6b11aa8b0e25e4e2f9a2fb36a25abe502e6739b979d5ace900f3cef43be315",
       "imageSha256": "84a8ba8ac39f74aaa8cd842f3179a1f8b0d38a24ffb32b56765daeb417c4ac47",
       "cycles": [
         {
@@ -202,15 +202,15 @@
         "tutorial": {
           "title": "Quick tutorial",
           "steps": [
-            "In ARR > CHANGE, press RIGHT: BOOK 2, with 8 empty arrangements.",
+            "In ARR > BOOKS, press RIGHT: BOOK 2, with 8 empty arrangements.",
             "Choose arrangement 1, open the editor and add a few rows.",
-            "Back in ARR > CHANGE, press LEFT: BOOK 1, your original arrangements.",
+            "Back in ARR > BOOKS, press LEFT: BOOK 1, your original arrangements.",
             "Press RIGHT again: book 2's rows are back.",
             "Press LEFT to return to book 1 before you finish."
           ]
         },
         "screenshots": [
-          "media/ot-change-book.png"
+          "media/ot-books-list.png"
         ],
         "screenshotStyle": "black-and-white"
       }

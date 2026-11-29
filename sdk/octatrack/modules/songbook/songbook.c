@@ -686,7 +686,7 @@ int as_head_fill(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uin
 }
 int as_head_fit(uint32_t font, uint32_t width, uint32_t text)
 {
-    if (!as_count_fmt[0] && width == 0x25u) width = 0x74u - 0x34u;
+    if (!as_count_fmt[0] && width == 0x25u) width = 0x4au;   /* stock's measure runs wider than the letters it draws: 12 of them, to x 116 */
 #ifdef AS_HOST
     (void)font; (void)text; return (int)width;
 #else
