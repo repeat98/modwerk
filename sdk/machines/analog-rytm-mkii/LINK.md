@@ -166,7 +166,9 @@ so the loader's level-4 lock leaves it running; sites only in stock code below i
 never over the base's own: `machine:base` writes the core's and base.json's sites beside the glue (`held-sites.h`),
 and `patchable` refuses a module site that touches one (`sdk/tests/test_machine_base.py` checks the ranges against
 the pinned packages). A switch with sites needs every task's stack and saved registers (`modwerk_machine_paused`,
-2 x 16 spans, at most `RUNTIME_PAUSED`).
+2 x 16 spans, at most `RUNTIME_PAUSED`). `elekloader/examples/sited.c` is a module with one stock-code site
+([record](../../../docs/verification/2026-11-28-rytm-loader-sites.md), 28 November 2026: trial, Undo, Keep, removal and
+five trials in a row on a unit).
 
 **Cost.** About 32 KB of `.run` and 108 KB of the shared mod area in every base, 96 KB of it the pool and the upload
 staging. Nothing in the audio interrupt; the four UI hooks return after one test while no module is live, and the
