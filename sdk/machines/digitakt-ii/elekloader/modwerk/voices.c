@@ -72,9 +72,19 @@ enum {
 #define NOTE_PITCH ((const volatile int32_t *)0x47db4560u)   /* its pitch, -1 none */
 #define MUTES (*(const volatile uint32_t *)0x8000467cu)
 #define MUTES_OVERRIDE (*(const volatile uint32_t *)0x80004680u) /* nonzero: the inverse of the mutes in force */
+/* The sound each track last loaded in full (vector-191 handler, 0x4002e53e); 0 makes its next note load it again. */
+#define LOADED_SOUND ((volatile uint32_t *)0x8000470cu)
 
 static uint8_t voices[TRACKS];      /* the project's setting, 0 or 1 for a track that plays only its own notes */
-static uint8_t lead_of[TRACKS];     /* each track's lead, NONE outside a group */
+static uint8_t lead_of[TRACKS] = { [0 ... TRACKS - 1] = NONE }; /* each track's lead, NONE outside a group */
+
+/* A voice track's own sound and pattern settings from before it joined its group, put back when it leaves: its
+ * machine, sample, filter and the rest, so VOICES back at 1 gives back the track it was. Kept in memory only, with the
+ * kit (core_kit_on) and pattern they came from; a project load or another kit drops them. */
+static uint32_t own_sound[TRACKS][SOUND_WORDS];
+static uint8_t own_settings[TRACKS][TRACK_SETTINGS_BYTES];
+static int16_t own_kit[TRACKS] = { [0 ... TRACKS - 1] = -1 }; /* -1: nothing kept */
+static uint32_t own_pattern[TRACKS];
 static uint8_t next_voice[TRACKS];  /* per lead: where the search for a free voice starts */
 static uint8_t sync_next[TRACKS];   /* per lead: the voice track the idle copy looks at next */
 static uint8_t sync_slice[TRACKS];  /* per lead: the part of the sound the idle copy compares */
@@ -163,13 +173,66 @@ static int has_steps(unsigned int track)
     return 0;
 }
 
+/* Words of a track's sound copied between the kit and its kept copy. Its own function, indexed (see copy_sound). */
+static __attribute__((noinline)) void move_words(volatile uint32_t *to, const volatile uint32_t *from, unsigned int n)
+{
+    for (unsigned int k = 0; k < n; ++k) {
+        to[k] = from[k];
+    }
+}
+
+static __attribute__((noinline)) void move_bytes(volatile uint8_t *to, const volatile uint8_t *from, unsigned int n)
+{
+    for (unsigned int k = 0; k < n; ++k) {
+        to[k] = from[k];
+    }
+}
+
+/* Keep a track's own sound and settings as it joins a group (once: a kept copy stays until it is put back). */
+static void keep_own(unsigned int track, int kit)
+{
+    if (own_kit[track] == kit) {
+        return;
+    }
+    move_words(own_sound[track], (const volatile uint32_t *)(KIT_SOUNDS + SOUND_STRIDE * track), SOUND_WORDS);
+    const uint32_t pattern = CURRENT_PATTERN;
+    own_pattern[track] = pattern;
+    if (pattern) {
+        move_bytes(own_settings[track], (const volatile uint8_t *)(pattern + TRACK_STRIDE * track + TRACK_SETTINGS),
+                   TRACK_SETTINGS_BYTES);
+    }
+    own_kit[track] = (int16_t)kit;
+}
+
+/* Put back a track's own sound and settings as it leaves its group, if they came from the kit (and pattern) on now;
+ * its next note then loads that sound in full. */
+static void restore_own(unsigned int track, int kit)
+{
+    if (own_kit[track] < 0) {
+        return;
+    }
+    if (own_kit[track] == kit) {
+        move_words((volatile uint32_t *)(KIT_SOUNDS + SOUND_STRIDE * track), own_sound[track], SOUND_WORDS);
+        const uint32_t pattern = CURRENT_PATTERN;
+        if (pattern && pattern == own_pattern[track]) {
+            move_bytes((volatile uint8_t *)(pattern + TRACK_STRIDE * track + TRACK_SETTINGS), own_settings[track],
+                       TRACK_SETTINGS_BYTES);
+        }
+        LOADED_SOUND[track] = 0;
+    }
+    own_kit[track] = -1;
+}
+
 static void regroup(void)
 {
     uint16_t found = 0;
+    uint8_t was[TRACKS];
+    const int kit = core_kit_on();
     /* The frame interrupt reads the groups: route nothing while they change (the menu and a project load run in
      * tasks), and publish the leads last. */
     leads = 0;
     for (unsigned int t = 0; t < TRACKS; ++t) {
+        was[t] = lead_of[t];
         lead_of[t] = NONE;
     }
     /* A track that is already another lead's voice leads nothing; a group ends at track 16. */
@@ -192,6 +255,9 @@ static void regroup(void)
          * parameter, its sample slot included), so each note of a chord sounds alike whichever track plays it; later
          * turns on the lead follow in core_voice_frame. */
         for (unsigned int v = lead + 1; v < t; ++v) {
+            if (kit >= 0) {
+                keep_own(v, kit);
+            }
             copy_sound(v, lead, 0, SOUND_WORDS);
             copy_track_settings(v, lead);
         }
@@ -201,6 +267,12 @@ static void regroup(void)
             for (unsigned int v = lead + 1; v < t; ++v) {
                 TARGETS[VALUES * v + j] = value;
             }
+        }
+    }
+    /* A voice track back on its own (or now a lead) gets its own sound and settings back. */
+    for (unsigned int t = 0; t < TRACKS; ++t) {
+        if (was[t] != NONE && was[t] != t && (lead_of[t] == NONE || lead_of[t] == t)) {
+            restore_own(t, kit);
         }
     }
     leads = found;
@@ -550,6 +622,12 @@ static void load_voices(const void *data)
 #ifdef MODWERK_VOICES_TEST
     voices[0] = MODWERK_VOICES_TEST; /* emulator test images only: track 1 leads from the first load */
 #endif
+    /* Another project: the groups start anew and nothing kept from the last one is put back into this one's kit. */
+    leads = 0;
+    for (unsigned int t = 0; t < TRACKS; ++t) {
+        lead_of[t] = NONE;
+        own_kit[t] = -1;
+    }
     regroup();
 }
 
