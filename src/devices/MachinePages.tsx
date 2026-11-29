@@ -23,9 +23,11 @@ import { LibraryResultsBar } from '../components/LibraryResultsBar'
 import { compareModules, downloadCoverage, downloadPeriod, periodCoverage, type ModuleStatistics } from '../community/module-statistics'
 import { DownloadPeriodContext } from '../community/download-period'
 import { DeviceImage, PhotoCredit } from './DeviceImage'
-import { ALL_MACHINES, DEVICES, DEVICES_BY_ID, STATUS_LABELS, deviceHref, deviceSteps, deviceTitle, readyForMods, stepsDone, type DeviceProfile } from './registry'
+import { ALL_MACHINES, DEVICES, DEVICES_BY_ID, MC_UNIT_ROUTE, STATUS_LABELS, deviceHref, deviceSteps, deviceTitle, readyForMods, stepsDone, type DeviceProfile } from './registry'
 import { MACHINE_STACK } from './machine-contract'
-import { isCoreBuildPreview } from '../engine/elekloader/protocol'
+import { coreBuildPreviewOpen } from '../engine/elekloader/protocol'
+import { useCommunity } from '../community/context'
+import { hasBetaUi } from '../community/beta-access'
 import { DIGI_CORES, DIGI_DEVICES, DIGI_MODS, estimateCombination, type DigiMod } from './digi-mods'
 import { ZOOM_EFFECTS, isZoomSetDevice, matchesZoomEffect, zoomEffectAuthor, zoomEffectReleasedAt } from './zoom-effects'
 import { zoomHubHref } from './zoom-hub-route'
@@ -34,7 +36,6 @@ import { MemberGate } from '../community/MemberGate'
 import { useDigiFirmware } from '../hooks/useDigiFirmware'
 import { DigiFirmwarePanel } from '../components/DigiFirmwarePanel'
 import { DigiBuildPanel } from '../components/DigiBuildPanel'
-import { BUILDER_SOURCE } from '../engine/elekloader/machine-build'
 import { ConfigurationHeader } from '../components/ConfigurationLayout'
 import { ModuleAuthors } from '../components/ModuleAuthors'
 import { digiMatchesQuery, octatrackMatchesQuery } from '../catalog/module-search'
@@ -256,6 +257,7 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
               <small>{estimate.fits ? 'Estimated from each mod’s code and data sizes; the build’s own check decides.' : 'Over the shared area: this set will not link. Remove a mod.'}</small>
             </div>
             {estimate.clashes.map((clash, index) => <p key={clash.claim + index} className="file-error" role="alert">{clash.mods.join(' and ')} cannot be used together: {clash.claim}.</p>)}
+            {estimate.unmeasured.length > 0 && <p className="service-note">{estimate.unmeasured.length === 1 ? estimate.unmeasured[0] + ' has' : estimate.unmeasured.length + ' of these modules have'} no CPU cost measured on a unit{estimate.unmeasured.length > 1 ? ' (' + estimate.unmeasured.join(', ') + ')' : ''}. Large sets are untested; start with a few.</p>}
           </section>
           {!mobile && <section className="configuration-section" aria-labelledby="digi-firmware-title"><div className="section-title"><h2 id="digi-firmware-title">Base firmware</h2><span className="subtle">Read locally</span></div>
             <DigiFirmwarePanel name={device.name} releases={device.firmware?.releases ?? []} firmware={firmware} />
@@ -265,7 +267,6 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
         <div className="configuration-checkout">
           <section className={'compatibility-panel compatibility-' + (estimate.fits && !estimate.clashes.length ? 'clear' : 'conflict')} aria-live="polite" aria-labelledby="digi-compatibility-title"><div className="compatibility-heading"><span className="compatibility-icon"><Icon name={estimate.fits && !estimate.clashes.length ? 'shield' : 'sliders'} size={20}/></span><div><h2 id="digi-compatibility-title">{!estimate.fits || estimate.clashes.length ? 'Your selection needs a change' : selection.length ? 'No declared conflicts' : 'Choose your modules'}</h2><p>{!estimate.fits || estimate.clashes.length ? 'Review the resources below and choose a compatible set.' : selection.length ? mobile ? 'Module claims were checked. Placement checks happen on a computer with your base firmware.' : 'Choose your base firmware for placement checks.' : 'Add a module from the library, or build the core alone. Compatibility updates as you make changes.'}</p></div></div></section>
           <div className="checkout-card">{mobile ? <ConfigurationHandoff onExport={() => { if (configuration) { downloadDigiSelection(configuration, device.id); setExported(exportKey) } }} exported={exported === exportKey} canExport={!!configuration} /> : <MemberGate action="build firmware" next={device.id+'/configuration'}><DigiBuildPanel key={configuration?.id} device={device} firmware={firmware} moduleIds={ids} storage={configuration && { lock: configuration.storageLock, save: lock => onStorageLock(configuration.id, lock) }} onExport={() => { if (configuration) { downloadDigiSelection(configuration, device.id); setExported(exportKey) } }} exported={exported===exportKey} canExport={!!configuration} results={buildResults}/></MemberGate>}</div>
-          <p className="builder-credit">Powered by <a href={BUILDER_SOURCE.repository} target="_blank" rel="noreferrer">elekloader ↗</a></p>
         </div>
       </div>
     </div>
@@ -290,20 +291,25 @@ function Hero({ device, children, embedded = false }: { device: DeviceProfile; c
 
 // Where a machine stands on the way to the Octatrack's stack (docs/MACHINE_RECIPE.md): the road after the first mod.
 function StackLadder({ device }: { device: DeviceProfile }) {
-  return <section className="configuration-section" aria-labelledby="stack-title">
-    <div className="section-title"><h2 id="stack-title">Road to the Octatrack’s stack</h2><span className="subtle">{MACHINE_STACK.filter(piece => device.stack[piece.id] === 'done').length} of {MACHINE_STACK.length} done · <a href={issueRepository() + '/blob/main/docs/MACHINE_RECIPE.md'} target="_blank" rel="noreferrer">the recipe</a></span></div>
+  const zoom = device.id === 'zoom-ms-70cdr'
+  const guide = zoom ? 'ZOOM_MULTISTOMP.md#ms-70cdr-stack-progress' : 'MACHINE_RECIPE.md'
+  return <details className="configuration-section device-stack">
+    <summary>Road to the Octatrack’s stack <span className="subtle">{MACHINE_STACK.filter(piece => device.stack[piece.id] === 'done').length} of {MACHINE_STACK.length} done</span></summary>
     <ol className="device-ladder">{MACHINE_STACK.map((piece, index) => { const state = device.stack[piece.id]; return <li key={piece.id} className={'is-' + state}><span className="device-ladder-marker">{state === 'done' ? <Icon name="check" size={14} /> : index + 1}</span><span><strong>{piece.title}</strong><small>{piece.description}</small></span><span className={'device-step-state is-' + state}>{STEP_LABELS[state]}</span></li> })}</ol>
-  </section>
+    <p className="device-start-links"><a href={issueRepository() + '/blob/main/docs/' + guide} target="_blank" rel="noreferrer">{zoom ? 'Read the roadmap' : 'Read the recipe'} ↗</a></p>
+  </details>
 }
 
 // Machines without mods: the library page becomes an invitation to open the first one.
 export function EmptyMachine({ device, machinePicker, embedded = false }: { device: DeviceProfile; machinePicker?: ReactNode; embedded?: boolean }) {
-  const repository = issueRepository(), mobile = useMobileWorkspace()
+  // hasBetaUi, not useBetaUi: that context is the Octatrack base path's, open to everyone since its release.
+  const repository = issueRepository(), mobile = useMobileWorkspace(), betaUi = hasBetaUi(useCommunity().session)
   const page = FAMILY_PAGE[device.family], ready = readyForMods(device), steps = deviceSteps(device)
+  const preview = coreBuildPreviewOpen(device.id, betaUi) && !!device.sdk
   return (
     <div className="device-page">
       {machinePicker && <div className="discovery-tools">{machinePicker}</div>}
-      <Hero device={device} embedded={embedded}><div className="device-hero-actions">{isCoreBuildPreview(device.id) && device.sdk && <a className="button button-primary" href={deviceHref(device.id, 'configuration')}><Icon name="sliders" size={16} />{mobile ? 'Open configuration' : 'Open local build preview'}</a>}<a className={'button ' + (isCoreBuildPreview(device.id) && device.sdk ? 'button-quiet' : 'button-primary')} href={developHref(device.id)}><Icon name="plus" size={16} />{ready ? 'Build the first mod' : 'Help unlock'}</a><a className="button button-quiet" href={repository + '/blob/main/docs/ADD_A_MACHINE.md'} target="_blank" rel="noreferrer"><Icon name="plus" size={16} />Open a device PR</a><a className="button button-quiet" href="#forum"><Icon name="message" size={16} />Discuss in the forum</a></div></Hero>
+      <Hero device={device} embedded={embedded}><div className="device-hero-actions">{preview && <a className="button button-primary" href={deviceHref(device.id, 'configuration')}><Icon name="sliders" size={16} />{mobile ? 'Open configuration' : 'Open local build preview'}</a>}{betaUi && device.id === 'model-cycles' && <a className="button button-quiet" href={'#' + MC_UNIT_ROUTE}><Icon name="grid" size={16} />Your {device.name}</a>}<a className={'button ' + (preview ? 'button-quiet' : 'button-primary')} href={developHref(device.id)}><Icon name="plus" size={16} />{ready ? 'Build the first mod' : 'Help unlock'}</a></div></Hero>
       <section className="device-invite"><h2>Be the first to mod the {device.name}</h2><p>{page.invite} {ready ? DEVELOP_PITCH : page.unlock}</p></section>
       <section className="configuration-section" aria-labelledby="ladder-title">
         <div className="section-title"><h2 id="ladder-title">Road to the first mod</h2><span className="subtle">{stepsDone(device)} of {steps.length} done</span></div>
@@ -315,6 +321,7 @@ export function EmptyMachine({ device, machinePicker, embedded = false }: { devi
         <ol className="device-start">
           {page.start(device.id).map(([title, text]) => <li key={title}><strong>{title}</strong><p>{text}</p></li>)}
         </ol>
+        <p className="device-start-links"><a href={repository + '/blob/main/docs/ADD_A_MACHINE.md'} target="_blank" rel="noreferrer">Open a device PR ↗</a> · <a href="#forum">Discuss in the forum</a></p>
       </section>
       <aside className="risk-note"><strong>{page.risk[0]}</strong><p>{page.risk[1]}</p></aside>
     </div>

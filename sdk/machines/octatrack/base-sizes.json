@@ -451,11 +451,31 @@
   },
   {
    "base": "0.8.2",
-   "identity": "c5791ec973ba6e760b7244cb5b5bf47b3edab26cca50c8ea34c15babdafe7f2b",
+   "identity": "24e480c435a41324872a259d4ed335c972ba868a917ad3499de359acdc849ac5",
    "layouts": {
     "off": {
-     "main": 1348058,
-     "container": 831468
+     "main": 1350956,
+     "container": 834692
+    }
+   }
+  },
+  {
+   "base": "0.8.3",
+   "identity": "5af431bd3e42d93ce766747f4ed77505df88ce3b49e26ff7ce4dc32af7795829",
+   "layouts": {
+    "off": {
+     "main": 1353795,
+     "container": 837892
+    }
+   }
+  },
+  {
+   "base": "0.8.4",
+   "identity": "6e4f11e28ca2eb0541e2353a901d2b3d265bf794f30ca041f387f1558dab65e6",
+   "layouts": {
+    "off": {
+     "main": 1362817,
+     "container": 848052
     }
    }
   }

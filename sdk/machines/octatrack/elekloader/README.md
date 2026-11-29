@@ -47,7 +47,7 @@ python3 -B sdk/machines/octatrack/elekloader/build_core.py \
 npm run octatrack:elekloader:verify -- \
   /private/OCTATRACK_OS1.40C.bin /private/NEW-ts-proof \
   /private/pinned-elekloader \
-  /private/NEW-core-output/package/core-0.3.1-modwerk-dev.1.elemod
+  /private/NEW-core-output/package/core-1.0.0-modwerk-dev.1.elemod
 ```
 
 ### The base in the browser
@@ -300,6 +300,12 @@ with nothing recorded, that start installs nothing (result 11, MODULES HELD, 0x1
 Another base ignores the record. On development bases `npm run device -- guardtest` (or `guardtest:0`) arms it as a
 crash in the restore would, blaming the set's first module (or none), so a RAM boot shows what a tester's next start would.
 
+A saved-set file the restore cannot open, or any of whose reads fails, is unreadable, not absent (stock's open gives -12
+for a missing file and -10 for an empty one; any other failure counts as unreadable). The start reports DAMAGED (5), and
+the next save writes every such file before it counts as saved, so what it held never comes back over a newer Keep. A
+header that is not whole is never trusted for its generation: a write cut short inside it mixes new bytes with old.
+`test_modset_card.c` cuts the power before every stock file call of a save and fails reads.
+
 ### The base's version
 
 A base has a version for people, `major.minor` or `major.minor.patch`, in [`base-version.json`](base-version.json)
@@ -324,11 +330,11 @@ The set therefore still names exactly what runs, and every identity a host check
 baseline) holds without a rule for modules that are off. The shelf is saved in the same file, after the set's sectors:
 a set with a shelf is version 2 and is whole only with a whole shelf of its own generation behind it, so a write cut
 short falls back to the other file's older set and shelf (`sdk/tests/runtime_card_shelf.c` cuts the power before every
-sector). The shelf takes its room from the set's, and it goes with the set when another base starts (FOREIGN). A host
+sector). The shelf takes its room from the set's. After a base update the set the last base saved restores but for the modules linked to that base (`base_bound[]`, modset.c: the unit says `SYNC FOR ALL MODULES`, and a sync installs the ones built for this base); its shelf is dropped, since it may hold one of them. A host
 that installs a module that is off switches it on; one that removes it takes it off the shelf. PROJ held at power-on
 skips the set and keeps the shelf. A start that did not load the card's whole set refuses a switch (saving its smaller
 set would lose the rest): `RESTART FIRST` after a skipped or held start, or one the boot guard left a module out of;
-`SYNC ON THE SITE FIRST` after another base's set, a damaged file or a module that failed to load. A module that is off
+`SYNC ON THE SITE FIRST` after a base update that left a module out, a damaged file or a module that failed to load. A module that is off
 is not missing: MISSING marks it (OFF) and YES switches every one on; it opens for one only after a project load, not
 right after the player switched it off, and its track says `<NAME> IS OFF`. Switching off a module another Part names
 says where (`USED IN C SAVED PART 2 T5`).
@@ -387,7 +393,12 @@ it is named first: the current bank, then the others, a working Part before a sa
 its slots show NONE's page renamed MISSING, `MISS` in the footer; since 0.7.3 also each machine the project uses that
 no installed machine serves, from `machine_registry.c`'s machine map: a Part names a machine only by its signature, so
 the map keeps each one's module and name, in battery RAM at `0x100ffd40` and in project.work as `#MODWERK_MC=` lines
-beside the effects' `#MODWERK_FX=`; its track then says `MISSING POLY8` or `POLY8 IS OFF`) and SELF TEST. SYSTEM stays stock. A DSP core's load is its idle passes times their calibrated cycles (20.0 on core 0, 14.5 on core 1)
+beside the effects' `#MODWERK_FX=`; its track then says `MISSING POLY8` or `POLY8 IS OFF`) and SELF TEST. SYSTEM stays stock.
+Each page is a level of the menu, as stock's are (base 0.8.2; before, a row closed the menu and NO left it): the menu
+stays open under the page, so NO, and LEFT or RIGHT (on STATUS, which has no list, any arrow), close the page back to
+the MODWERK list with the cursor on the row that opened it. YES on a page that closes closes the menu with it, as before.
+Any other key or knob closes the page and goes on to the menu as to stock's, so PROJ closes the menu. SELF TEST still
+closes the menu as it starts (it plays the pattern), and its NO stops the test. A DSP core's load is its idle passes times their calibrated cycles (20.0 on core 0, 14.5 on core 1)
 of a 72,520-cycle frame; recalibrate with `build_core.py --dsp-burn 1000` (core 0) or `-1000` (core 1).
 
 
@@ -523,7 +534,7 @@ in the USB ISR and its controller on the engine task:
   data, bss, relocations, tick, draw, key and encoder hooks, and patches to
   stock code, with its safety rules). This
   folder's [`runtime.c`](runtime.c) is the Octatrack's glue: trampolines
-  from core-ot's `ev_tick`, `ev_draw`, `ev_key` and `ev_enc`; ENTER and
+  from the core's `ev_tick`, `ev_draw`, `ev_key` and `ev_enc`; ENTER and
   activation only while nothing plays or records (the logger's own check);
   module code and data on the uncached alias; instruction and branch cache
   invalidation with the OS's own CACR value (guarded); the patchable range
@@ -674,7 +685,7 @@ controller cannot yet execute them as runtime modules.
 python3 -B sdk/machines/octatrack/elekloader/build_ports.py \
   --stock /private/OCTATRACK_OS1.40C.bin \
   --upstream /private/pinned-elekloader \
-  --core /private/NEW-core-output/package/core-0.3.1-modwerk-dev.1.elemod \
+  --core /private/NEW-core-output/package/core-1.0.0-modwerk-dev.1.elemod \
   --module usb-midi --module usb-audio-out-tracks-main-cue --module cc-map \
   --output /private/NEW-source-ports
 ```

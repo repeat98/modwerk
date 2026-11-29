@@ -5,8 +5,8 @@ import { UPLOAD_HEADER, UPLOAD_MAX_FRAME, UPLOAD_RESPONSE, UPLOAD_VERSION } from
 import type { UploadTransport } from './upload-session.ts'
 import { LOAD_BYTES, parseLoadReading, type LoadReading, SAVED_SET_METADATA_BYTES, SAVED_SET_CHUNK_BYTES,
   SAVED_SET_CHUNK_DATA, parseSavedSetMetadata, parseSavedSetChunk, ZERO_DIGEST, type SavedSetMetadata, type SavedSetSnapshot } from './upload-wire.ts'
-import { sha, toHex } from '../../../vendor/elekloader/kit/src/bytes.ts'
-import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, parseDeviceLog, type DeviceLog } from './device-log.ts'
+import { sha, toHex } from '../elektron/bytes.ts'
+import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, DEVICE_LOG_SHEDS_PAGE, parseDeviceLog, parseShedsPage, type DeviceLog } from './device-log.ts'
 import { parseSetIdentity } from './set-package.ts'
 
 export const VENDOR_CLASS = 0xff
@@ -44,6 +44,9 @@ export const RESTORE_BYTES = 8 + 32 * RESTORE_PAGE
 /** A RESTORE entry's refusal when the boot guard left the module out (the last start crashed or froze loading it), past
  * the loader's own codes (sdk/runtime/loader-refusals.json). */
 export const RESTORE_GUARD = 0x100
+/** A RESTORE entry's refusal when the set was saved by another base and this module is linked to that base (modset.c
+ * BOUND_LEFT): after a base update, every other module loads by itself. */
+export const RESTORE_BOUND = 0x102
 export const SLOTS_BYTES = 24
 /** Where the base lives in the unit's flash (docs/OCTATRACK_TWO_SLOT_BASE.md). `fellBack`: the newest slot's base did
  * not start three times, so the boot stub started the previous one. Null before the base's first look after a start. */
@@ -97,7 +100,9 @@ export class VendorTransportError extends Error {
   }
 }
 export interface VendorResult { status: VendorStatusName; sequence: number; response?: Uint8Array }
-export interface Ep0Diagnostics { counts: number[]; supportsRemaining: boolean; remainingBytes?: number }
+/** `token`: the status byte of the last completed data stage's descriptor (ep0.c `last_token`: 0x40 halted, 0x20 data
+ * buffer error, 0x08 transaction error). Not a count, so it is never diffed. */
+export interface Ep0Diagnostics { counts: number[]; token: number; supportsRemaining: boolean; remainingBytes?: number }
 
 export interface VendorIdentity {
   canSubmit: boolean; base: string; model: string
@@ -117,13 +122,21 @@ export interface SelftestRecord { state: number; failed: number; modules: number
   /** The module behind the first failure: its runtime id (0 none) and its name as the chooser shows it ('' none). */
   culprit: number; culpritName: string
   /** The loader's last refusal (sdk/runtime/loader/loader.h runtime_refusal), why a "rejected" was rejected. */
-  refusal: number }
+  refusal: number
+  /** With refusal 7 (in use), the effect slot that runs the module (selftest.h): 1-8 FX1 of T1-T8, 9-16 FX2, 0 unknown
+   * (bases before 0.8.2 too). */
+  inUseSlot?: number
+  /** Now: why a change may not begin, the reason an `unsafe` names (runtime.h MACHINE_BUSY_*: 1 a track's recorder
+   * records, 2 its other recorder row is pending or unknown, 3 the transport runs, 4 a track runs, 5 the loader's journal
+   * is busy), the track (0-15) in the high nibble; 0 none, and on bases before 0.8.2. */
+  busy?: number }
 export function parseSelftest(view: DataView): SelftestRecord {
   if (view.byteLength !== SELFTEST_BYTES) throw new VendorTransportError('The self-test record has the wrong length.')
   const u = (i: number) => view.getUint32(4 * i)
   return { state: u(0), failed: u(2), modules: u(3), dsp: u(4), intact: u(5), ran: u(6),
     peaks: { tracks1to4: u(7), tracks5to8: u(8), cpu: u(9) }, done: u(10), total: u(11), frameGap: u(14), saved: u(15), savedCount: u(16), live: u(17),
-    culprit: u(18), culpritName: String.fromCharCode(...new Uint8Array(view.buffer, view.byteOffset + 76, 16)).replace(/\0.*$/s, '').trim(), refusal: u(23) }
+    culprit: u(18), culpritName: String.fromCharCode(...new Uint8Array(view.buffer, view.byteOffset + 76, 16)).replace(/\0.*$/s, '').trim(), refusal: u(23) & 0xffff, inUseSlot: u(23) >>> 16 & 0xff,
+    busy: u(23) >>> 24 }
 }
 /** A module the unit's project names that is not installed: its effect handle, parameter layout, module id (the
  * first four bytes of the SHA-256 of its catalogue id, hex) and name. */
@@ -408,7 +421,7 @@ export class UsbVendorTransport implements UploadTransport {
     const counts = [3, 4, 5, 6, 7, 14].map(word => view.getUint32(8 + 4 * word))
     const supportsRemaining = !!(view.getUint8(5) & 1)
     const remaining = length === 70 && supportsRemaining ? view.getUint16(68) : undefined
-    return { counts, supportsRemaining, remainingBytes: remaining !== undefined && remaining <= UPLOAD_MAX_FRAME ? remaining : undefined }
+    return { counts, token: view.getUint32(8 + 4 * 9) & 0xff, supportsRemaining, remainingBytes: remaining !== undefined && remaining <= UPLOAD_MAX_FRAME ? remaining : undefined }
   }
   async result(signal?: AbortSignal): Promise<VendorResult> {
     signal?.throwIfAborted()
@@ -429,6 +442,14 @@ export class UsbVendorTransport implements UploadTransport {
       data.set(new Uint8Array(reply.data.buffer, reply.data.byteOffset, DEVICE_LOG_PAGE), page * DEVICE_LOG_PAGE)
     }
     return parseDeviceLog(data)
+  }
+  /** The frame guard's live counts (LOG's last page alone); undefined from a base that stalls LOG or doesn't page them. */
+  async sheds(signal?: AbortSignal) {
+    signal?.throwIfAborted()
+    const reply = await this.device.controlTransferIn(this.setup(DEVICE_LOG_REQUEST, DEVICE_LOG_SHEDS_PAGE), DEVICE_LOG_PAGE)
+    if (reply.status === 'stall') return undefined
+    if (reply.status !== 'ok' || reply.data?.byteLength !== DEVICE_LOG_PAGE) throw new VendorTransportError('The Octatrack did not answer the diagnostics log request.')
+    return parseShedsPage(new Uint8Array(reply.data.buffer, reply.data.byteOffset, DEVICE_LOG_PAGE))
   }
   /** The unit's self-test: start it (`start`), or read where it stands. Answered by the USB interrupt; undefined
    * when the base stalls the request (one built before the self-test). */

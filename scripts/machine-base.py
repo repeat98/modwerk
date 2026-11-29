@@ -24,7 +24,9 @@ target, a subscription's fn, a contribution's symbols, a storage field's sym, a 
 remains keeps add's order, so the variant with all of add is built as before. base.json's common holds what every
 variant carries (the same keys as add), merged before add; with neither, a variant is the imported recipe alone.
 Each variant is built and checked the same way, and the binding records every variant's identity under variants, the default's as identity.
-base.json's dev holds what only development bases carry (the same keys as add, and its own about), such as a USB
+common, add and dev may each hold shared: sdk/runtime/ sources copied into a staged folder beside the machine's own,
+such as the runtime loader, staged whenever that part is (the Model:Cycles' add stages the loader in every base).
+base.json's dev holds what only development bases carry (the same keys as add, its own about), such as a USB
 link any host may drive with no hand on the unit: --dev builds every variant with dev merged after add, writes them
 as modwerk-base-<id>-dev-<sha>.elemod and checks them against no binding, so they can never be recorded or released.
 A machine whose OS shares another's base names that machine in source: its elekloader folder is staged instead,
@@ -81,18 +83,11 @@ def stock_sha(machine, os_version):
     raise ValueError('machine.json lists no stock file for OS %s.' % os_version)
 
 
-def check_upstream(path):
-    """The kit-pinned Elekloader checkout, at the kit's commit and with no edits of its own."""
-    commit = json.loads((APP / 'vendor/elekloader/kit/kit.json').read_text())['commit']
-    # In the toolchain image the mounted checkout belongs to another user, which Git otherwise refuses to read.
-    git = ['git', '-c', 'safe.directory=' + str(path), '-C', str(path)]
-    head = run(git + ['rev-parse', 'HEAD'])
-    if head.returncode or head.stdout.strip() != commit:
-        raise ValueError('%s is not the Elekloader checkout at the kit commit %s: run npm run upstream:tools.'
-                         % (path, commit[:7]))
-    if run(git + ['status', '--porcelain', '--untracked-files=no']).stdout.strip():
-        raise ValueError('%s has local edits; keep your own work out of this checkout.' % path)
-    return commit
+def builder_version():
+    """The version of Modwerk's firmware builder (sdk/firmware_builder) a base is built with."""
+    sys.path.insert(0, str(APP / 'sdk'))
+    import firmware_builder
+    return firmware_builder.__version__
 
 
 def carried_devices():
@@ -141,7 +136,7 @@ def check_toolchain(toolchain):
 
 
 LISTS = ('sources', 'cflags', 'sites', 'subscribe', 'contribute', 'storage', 'weak', 'copied', 'requires', 'conflicts')
-DICTS = ('defsym', 'collections')
+DICTS = ('defsym', 'collections', 'shared')
 
 
 def merge(mod, add, sites):
@@ -284,6 +279,13 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
     for item in (APP / config['include']).iterdir():
         shutil.copytree(item, core / item.name)
     add = parts(config, add, dev, leave)
+    for folder, files in add.pop('shared', {}).items():
+        # Modwerk's machine-neutral sources (the runtime loader, the upload controller) beside the machine's own, so
+        # their headers resolve as in their home folder; never a file of another machine's base.
+        if not all(f.startswith('sdk/runtime/') for f in files) or not (mods / folder).is_dir():
+            raise ValueError('base.json shared: %s takes files of sdk/runtime/ into a staged folder.' % folder)
+        for f in files:
+            shutil.copyfile(APP / f, mods / folder / Path(f).name)
     if sites is None:
         add.pop('sites', None)
     recipe = dict(config.get('recipe', {}))
@@ -327,7 +329,7 @@ def build(machine, stock, upstream, out, dev=False):
         raise ValueError('base.json of %s has no dev: this machine has no development base yet.' % machine)
     if sha(stock.read_bytes()) != stock_sha(machine, config['os']):
         raise ValueError('%s is not the original OS %s file machine.json names.' % (stock, config['os']))
-    kit = check_upstream(upstream)
+    builder = builder_version()
     check_toolchain(config['toolchain'])
     reference = config['reference']
     reference_bytes = (APP / reference['file']).read_bytes()
@@ -339,7 +341,7 @@ def build(machine, stock, upstream, out, dev=False):
     device = config.get('recipe', {}).get('device')
     if device and not any(d.key == device for d in devices.devices()):
         if not carry_device(devices, device):
-            raise ValueError('The pinned Elekloader kit has no %s device yet, so this base cannot be built with it.' % device)
+            raise ValueError('The builder has no %s device yet, so this base cannot be built with it.' % device)
     os.environ['ELEKLOADER_CROSS'] = config['toolchain']['cross']
     built = []
     if out:
@@ -379,7 +381,7 @@ def build(machine, stock, upstream, out, dev=False):
         'package': file,
         'sections': sizes(package),
         'sites': len(package['sites']),
-        'built': {'kit': kit, 'toolchain': config['toolchain'], 'stock': stock_sha(machine, config['os'])},
+        'built': {'builder': builder, 'toolchain': config['toolchain'], 'stock': stock_sha(machine, config['os'])},
     }
     if 'variants' in config:
         binding['variants'] = {name: identity for name, identity, _, _ in built}

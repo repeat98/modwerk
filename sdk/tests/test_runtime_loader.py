@@ -24,6 +24,9 @@ spec.loader.exec_module(build)
 spec = importlib.util.spec_from_file_location('runtime_loader_verify', LOADER / 'verify_static.py')
 verify_static = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verify_static)
+spec = importlib.util.spec_from_file_location('model_cycles_build_sites', ROOT / 'sdk/machines/model-cycles/tools/build_sites.py')
+SITES = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(SITES)
 
 
 class LoaderTests(unittest.TestCase):
@@ -31,7 +34,7 @@ class LoaderTests(unittest.TestCase):
         cc = shutil.which('cc')
         if not cc:
             self.skipTest('no host C compiler')
-        octatrack = ('-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=786432u')
+        octatrack = ('-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=2097152u', '-DRUNTIME_IMAGE_BYTES=262144u', '-DRUNTIME_MODULE_BYTES=524288u')
         # Force the 32-bit stock/pool address collision in one cached build, where both kinds of flush run.
         cached_overlap = ('-DMODWERK_CACHED_MODULES', '-DMODWERK_HOST_OVERLAP_STOCK')
         for defines in ((), octatrack, cached_overlap, octatrack + ('-DMODWERK_CACHED_MODULES',),
@@ -64,6 +67,21 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual(verify_static.unpack(data), (b'\x4e\x75\0\0', (0,), [(0x40094296, site[1], site[2], (2,))]))
         with self.assertRaisesRegex(ValueError, 'bounds'):
             build.package(b'', 0, [], [], [(0x40000400, b'\0' * 34, b'\0' * 34, [])])
+
+    def test_c_sources_patch_declared_sites_with_hashes_only(self):
+        # the Model:Cycles' build_sites.py: a jsr or jmp to the module's function, NOPs after it, its target word a relocation; the package holds
+        # the stock bytes' SHA-256 and no stock byte (ABI 7)
+        digest = hashlib.sha256(b'stock!').digest()
+        declared = [dict(addr='0x40007678', len=8, stockSha256=digest.hex(), op='jsr', target='frames_end')]
+        sites = SITES.c_sites(declared, {'frames_end': 0x20})
+        self.assertEqual(sites, [(0x40007678, digest, bytes.fromhex('4eb9000000204e71'), [2], 0, 8)])
+        data = build.package(b'\x4e\x75' * 32, 0, [build.NONE] * 4, [], sites, name='frames', hashed=True, title='frames')
+        self.assertEqual(struct.unpack('>H', data[4:6])[0], 7)
+        self.assertIn(digest, data)
+        self.assertNotIn(b'stock!', data)
+        for bad in (dict(op='bra'), dict(target='nowhere'), dict(len=4), dict(len=7)):
+            with self.assertRaises(ValueError):
+                SITES.c_sites([dict(declared[0], **bad)], {'frames_end': 0x20})
 
     def test_abi8_constant_initializers_are_explicit_and_bounded(self):
         image = bytes(544)
@@ -111,6 +129,12 @@ class LoaderTests(unittest.TestCase):
             build.dsp_section(pkg, 'fx2', 382, 'executed', 133, 16384, 'E-Verb')
         with self.assertRaisesRegex(ValueError, 'display name'):
             build.dsp_section(pkg, 'fx2', 382, 'executed', 132, 16384, 'A' * 16)
+        self.assertEqual(build.FX_IDS, 128)  # elekloader/fx-ids.json, which build_core.py builds the base with
+        for fx_id in (32, 127):  # past stock's 32 ids
+            self.assertEqual(build.dsp_section({**pkg, 'fxId': fx_id}, 'fx2', 382, 'executed', 132, 16384, 'E-Verb')['effect'], fx_id)
+        for fx_id in (0, 128):
+            with self.subTest(fx_id=fx_id), self.assertRaisesRegex(ValueError, 'an id of 1-127'):
+                build.dsp_section({**pkg, 'fxId': fx_id}, 'fx2', 382, 'executed', 132, 16384, 'E-Verb')
 
     def test_abi9_base_features_claims_and_hook_entries(self):
         pkg = next(p for p in json.loads((ROOT / 'src/engine/assets/dsp-packages.json').read_text())['packages'] if p['id'] == 'everb')
@@ -310,7 +334,7 @@ class SiteEventTests(unittest.TestCase):
         cc = shutil.which('cc')
         if not cc:
             self.skipTest('no host C compiler')
-        for defines in (('-DRUNTIME_MODULES=32u',), ('-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=786432u')):
+        for defines in (('-DRUNTIME_MODULES=32u',), ('-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=2097152u', '-DRUNTIME_IMAGE_BYTES=262144u', '-DRUNTIME_MODULE_BYTES=524288u')):
             with self.subTest(defines), tempfile.TemporaryDirectory() as temp:
                 subprocess.run([cc, '-std=c99', '-Wall', '-Wextra', '-Werror', '-pedantic', '-g', *SANITIZE,
                                 '-fno-sanitize-recover=all', *defines, '-I', LOADER / 'tests/events', '-I', LOADER,
@@ -681,7 +705,7 @@ start_record = {1,16,machine,TARGET};
                     obj = work / (build_name + '-' + source.stem + '.o')
                     subprocess.run(['m68k-elf-gcc', '-mcpu=5475', '-msoft-float', '-O2', '-ffreestanding', '-fno-builtin', '-fno-jump-tables',
                                     '-fno-asynchronous-unwind-tables', '-fomit-frame-pointer', '-ffunction-sections', '-fdata-sections',
-                                    '-Wall', '-Wextra', '-Werror', *defines, '-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=786432u',
+                                    '-Wall', '-Wextra', '-Werror', *defines, '-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=2097152u', '-DRUNTIME_IMAGE_BYTES=262144u', '-DRUNTIME_MODULE_BYTES=524288u',
                                     '-I' + str(glue), '-I' + str(adapters), '-I' + str(LOADER), '-I' + str(ROOT / 'sdk/runtime/upload'),
                                     '-c', str(source), '-o', str(obj)], check=True, capture_output=True)
                     objects.append(obj)

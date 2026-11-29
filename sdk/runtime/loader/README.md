@@ -58,6 +58,11 @@ bytes: keep it private, like a firmware image. `verify_static.py` then links
 the same module statically with Elekloader and requires the package, placed
 at the same address, to match it byte for byte.
 
+A C module for the Model:Cycles patches stock code through
+[`build_sites.py`](../../machines/model-cycles/tools/build_sites.py) `--sites SITES.json`, which wraps this
+`build.py`: each site, in a machine base's `base.json` format (`addr`, `len`, `stockSha256`, `op` `jsr` or `jmp`,
+`target` a function of the module), becomes an ABI 7 site that carries the stock bytes' SHA-256 instead of the bytes.
+
 ```sh
 python3 -B sdk/runtime/loader/build.py MODULE.c -o MODULE.mwrm
 npm run device -- try MODULE.mwrm --seconds 10   # scripts/device.mjs
@@ -122,8 +127,10 @@ explicit `.fill` array. Every copy/fill destination must be a bounded
 zero placeholder, disjoint from other destinations and relocation words.
 The base reconstructs copies and fills without changing the stock-overlap
 scanner or exempting encoded payloads from it. A module's image is at most
-128 KiB, its image and bss together at most 288 KiB (`RUNTIME_MODULE_BYTES`,
-MIDI Scenes' 256 KiB of locks), and it has at most 2,048 relocations.
+128 KiB (`RUNTIME_IMAGE_BYTES`), its image and bss together at most 288 KiB
+(`RUNTIME_MODULE_BYTES`, MIDI Scenes' 256 KiB of locks); the Octatrack base
+raises them to 256 and 512 KiB (`build_core.py`, the Quadraverb's 48
+programs). A module has at most 2,048 relocations.
 
 Package flags remain u16 at 6, module ID u32 at 28 and layout u16 at 66.
 The Octatrack's read-only vendor request 29 (`C1`, value 0, vendor-interface
@@ -297,7 +304,7 @@ torn writes. Exact-build hardware, audio and reboot persistence remain open.
 - **Admission before anything changes.** A package is refused, with the
   live set untouched, when another live module patches any byte of its
   sites (Elekloader's own rule: one owner per byte), when `RUNTIME_MODULES`
-  are live (32 by default; the Octatrack base builds with 128 in a 768 KiB
+  are live (32 by default; the Octatrack base builds with 128 in a 2 MiB
   pool), or when the pool has no free run large enough. The refusal reason
   (`modwerk_runtime_refusal()`: malformed, memory, conflict, full, busy)
   is kept for diagnostics and the unit's own message.
@@ -379,9 +386,16 @@ A machine provides, next to its base:
 - Trampolines subscribed to its core's `ev_tick`, `ev_draw`, `ev_key` and
   `ev_enc`. Each reads every position (`modwerk_runtime_module(i)`) once
   and calls its hook.
+- `memcpy` and `memset`: GCC calls them for struct copies and clears, and a
+  base has no C library.
+
+A machine with only USB MIDI carries the upload controller's wire frames in
+SysEx parts over its link (the Model:Cycles:
+[`modules.c`](../../machines/model-cycles/elekloader/base/modules.c)).
 
 The Octatrack's glue is
-[`sdk/machines/octatrack/elekloader/runtime.c`](../../machines/octatrack/elekloader/runtime.c).
+[`sdk/machines/octatrack/elekloader/runtime.c`](../../machines/octatrack/elekloader/runtime.c), the Model:Cycles'
+[`sdk/machines/model-cycles/elekloader/base/runtime.c`](../../machines/model-cycles/elekloader/base/runtime.c).
 Key codes, encoder numbers, the frame layout and stock code addresses are the
 machine's own, so a module is built for one machine and OS.
 
