@@ -427,7 +427,8 @@ def render_fx_audit(asm, plan_dir, renders, knobs, *, image=None, frames=FRAMES,
     `npm run fx:audit -- check <plan_dir> <renders>`. Returns the files written. Keep renders out of Git."""
     plan_dir, renders = pathlib.Path(plan_dir), pathlib.Path(renders)
     plan = json.loads((plan_dir / "plan.json").read_text())
-    names = [t["file"] for t in plan["tones"]] + [plan["idle"]["file"], plan["noise"]["file"]]
+    names = ([t["file"] for t in plan["tones"]] + [plan["idle"]["file"], plan["noise"]["file"]]
+             + [d["file"] for d in plan.get("dc", [])])
     renders.mkdir(parents=True, exist_ok=True)
     written = []
     for name in names:

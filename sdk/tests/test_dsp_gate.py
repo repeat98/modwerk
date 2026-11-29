@@ -148,13 +148,13 @@ class Renders(unittest.TestCase):
     def test_fx_audit_render(self):
         plan = self.work / "plan"
         plan.mkdir()
-        names = {"tone": [1, -2, 3] * 20, "idle": [5] * 30 + [0] * 30, "noise": [0, 7] * 25}
+        names = {"tone": [1, -2, 3] * 20, "idle": [5] * 30 + [0] * 30, "noise": [0, 7] * 25, "dc": [9] * 40}
         for name, samples in names.items():
             (plan / f"{name}.raw").write_bytes(struct.pack(f"<{len(samples)}i", *samples))
         (plan / "plan.json").write_text(json.dumps({"tones": [{"file": "tone"}], "idle": {"file": "idle"},
-                                                    "noise": {"file": "noise"}}))
+                                                    "noise": {"file": "noise"}, "dc": [{"file": "dc"}]}))
         written = G.render_fx_audit(self.asm, plan, self.work / "renders", (64,))
-        self.assertEqual([p.name for p in written], ["tone.raw", "idle.raw", "noise.raw"])
+        self.assertEqual([p.name for p in written], ["tone.raw", "idle.raw", "noise.raw", "dc.raw"])
         out = struct.unpack("<120i", written[0].read_bytes())
         self.assertEqual(list(out[0::2]), names["tone"])
         self.assertEqual(list(out[1::2]), names["tone"])
