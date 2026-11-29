@@ -59,6 +59,27 @@
       "method": "unmeasured",
       "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
       "source": "TESTING.md"
+    },
+    "impact": {
+      "conditions": "One RELOAD PART (FUNC + CUE) in arranger mode at its dearest: stock's reload, then a scan of the current row and the rows above it (up to 256 rows, both sides) and two scene writes with their sound update. Nothing runs between reloads: no tick, frame or event hook.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "Runs only inside stock's RELOAD PART, on the UI task, once per press: a loop over at most 256 rows of 22 bytes per side, then stock's own scene calls. No work in the frame interrupt or on any tick.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "No DSP code: the module only selects scenes through stock's own routines.",
+        "source": "TESTING.md"
+      },
+      "memory": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "1,464 bytes of ColdFire code and data in one linked unit (the builder's report), 4 bytes of state; no battery RAM, no files.",
+        "source": "TESTING.md"
+      }
     }
   },
   "tests": {
@@ -69,7 +90,75 @@
     "gates": [
       "Host gate: verify.py (smart_reload_host.c and the generated unit)",
       "Hardware: RELOAD PART in arranger mode on the developer's MKI (to do)"
-    ]
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "a3cbeefe10d3da2f117e998e43fa958039e5ce843fdfec25c8f755b0c612a9bc",
+      "imageSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 1,
+          "maxConfiguration": 1,
+          "maxInstances": 1,
+          "budget": 26600000,
+          "unit": "cycles/event",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "[provisional] replaced by module:qualify after the test procedure.",
+            "parameterModulation": "[provisional] replaced by module:qualify after the test procedure.",
+            "modeSwitching": "[provisional] replaced by module:qualify after the test procedure.",
+            "maxLoad": "[provisional] replaced by module:qualify after the test procedure.",
+            "inputConditions": "[provisional] replaced by module:qualify after the test procedure."
+          },
+          "report": "TESTING.md"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data (one linked unit)",
+            "space": "sdram",
+            "words": 1,
+            "wordBits": 8,
+            "bytes": 1,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 1,
+        "maxInstances": 1,
+        "totalBytes": 1,
+        "conditions": "[provisional]",
+        "report": "TESTING.md"
+      },
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKI",
+        "testedOn": "2026-11-24",
+        "tester": "Andrey-Sidorkin",
+        "sourceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+        "imageSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "summary": "[provisional]",
+        "limitations": [
+          "[provisional]"
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "In the arrangement editor, give row 0 scenes 2 and 3 (the Part's own are 1 and 9, say), and save the Part.",
+            "PLAY from row 0: scenes 2 and 3 are selected. Turn a few knobs.",
+            "Press FUNC + CUE: PART 1 RELOADED, the knobs are back where the Part was saved, and scenes 2 and 3 stay selected and heard; the crossfader still morphs between them."
+          ]
+        },
+        "screenshots": [],
+        "screenshotStyle": "black-and-white"
+      }
+    }
   },
   "license": {
     "spdx": "MIT",
@@ -84,6 +173,7 @@
       "Save the Part (Part menu, SAVE), then play the arrangement.",
       "Press FUNC + CUE: the Part reloads and the row's scenes A and B stay selected."
     ],
-    "screenshots": []
+    "screenshots": [],
+    "noUiReason": "It draws nothing of its own: in arranger mode stock's RELOAD PART (FUNC + CUE) selects the current arrangement row's scenes A and B after the reload, shown and heard through stock's own scene display."
   }
 }

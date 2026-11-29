@@ -31,8 +31,7 @@ The current row is the row playing, or, stopped, the row PLAY continues from.
 
 1. In the arrangement editor, give row 0 scenes 2 and 3 (the Part's own are 1 and 9, say), and save the Part.
 2. PLAY from row 0: scenes 2 and 3 are selected. Turn a few knobs.
-3. Press FUNC + CUE: PART 1 RELOADED, the knobs are back where the Part was saved, and scenes 2 and 3 stay selected
-   and heard; the crossfader still morphs between them.
+3. Press FUNC + CUE: PART 1 RELOADED, the knobs are back where the Part was saved, and scenes 2 and 3 stay selected and heard; the crossfader still morphs between them.
 
 ## Compatibility and limitations
 
