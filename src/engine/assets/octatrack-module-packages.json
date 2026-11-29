@@ -909,8 +909,8 @@
       "fills": 0,
       "name": "Seq Pos",
       "module": "f7bb3258",
-      "bytes": 1224,
-      "sha256": "9bb78c6395635cf7bf1531cdf587b381ac62e3081f7f1342dedfee1b21e8f7e2"
+      "bytes": 1348,
+      "sha256": "e2ba22e6bee00f4ff6673e721ab786316fbbe1bc323d2f1335ba88db1d0176fc"
     }
   ],
   "usbAudio": {
