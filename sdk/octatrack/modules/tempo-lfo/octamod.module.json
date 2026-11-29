@@ -98,7 +98,7 @@
       "dsp": {
         "level": "minimal",
         "basis": "source-estimate",
-        "rationale": "No DSP code.",
+        "rationale": "ColdFire-only contribute package: no DSP words, no FX slot, no DSP pool use.",
         "source": "manifest.py"
       },
       "memory": {
