@@ -45,6 +45,7 @@
       "../modwerk/project-archive.c",
       "../modwerk/project-kitdata.c",
       "../modwerk/mixer.c",
+      "../modwerk/fx-page.c",
       "../modwerk/mixer-entry.s",
       "../modwerk/machines.c",
       "../modwerk/machine-knobs.c",
