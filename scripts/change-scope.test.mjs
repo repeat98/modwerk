@@ -218,6 +218,12 @@ describe('module version rule', () => {
   it('still needs one for any other compatibility or code change', () => {
     expect(isVersionNeutralChange(change(modulePath, flagged, { ...flagged, compatibility: { ...flagged.compatibility, releases: ['1.53', '1.54'] } }))).toBe(false)
     expect(isVersionNeutralChange(change(modulePath, flagged, { ...flagged, platform: { build: 'other.json' } }))).toBe(false)
+  })
+  it('needs no new version when the manifest only adopts the platform kind spelling "modwerk"', () => {
+    const named = kind => ({ ...digi, platform: { kind, build: 'build.json' } })
+    expect(isVersionNeutralChange(change(modulePath, named('elemod'), named('modwerk')))).toBe(true)
+    expect(isVersionNeutralChange(change(modulePath, named('modwerk'), named('elemod')))).toBe(true)
+    expect(isVersionNeutralChange(change(modulePath, named('elemod'), named('other')))).toBe(false)
     expect(isVersionNeutralChange(change('sdk/digitakt/modules/demo/src/demo.c'))).toBe(false)
   })
   it('needs no new version for a new display name or author credit', () => {
