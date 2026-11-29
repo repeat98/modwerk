@@ -394,6 +394,7 @@ describe('the record', () => {
 
   it('suggests edge cases from what the change touches', () => {
     expect(suggestEdgeCases({ kind: 'module', manifest: { category: 'system', compatibility: { effectId: null, uiClaims: ['key:FUNC+YES'] } } }).map(s => s.touches)).toEqual(['a key gesture', 'persistence'])
+    expect(suggestEdgeCases({ kind: 'module', manifest: { compatibility: { uiClaims: ['key:FUNC+YES'] } } })[0].ask).toMatch(/FUNC, SCENE A, SCENE B, a held trig\) held before the window opens/)
     expect(suggestEdgeCases({ kind: 'base', files: ['sdk/runtime/loader/loader.c', 'sdk/machines/octatrack/status.c'] }).map(s => s.touches)).toEqual(['the loader', 'load and admission', 'every installed module'])
   })
 
