@@ -35,7 +35,7 @@ export function MobileMenu({ route, online, selectedCount, configurationHref, ad
       { href: '#overview', label: 'Overview', icon: 'home', current: route === 'overview' },
       ...(highlightDevelop ? [develop] : []),
       { href: '#all', label: 'All modules', icon: 'grid', current: route === 'all' },
-      ...(configurationHref ? [{ href: configurationHref, label: w.Set, icon: 'sliders' as const, current: route === 'configuration' || route.endsWith('/configuration'), count: selectedCount }] : []),
+      ...(configurationHref ? [{ href: configurationHref, label: w.Set, icon: 'sliders' as const, current: '#' + route === configurationHref, count: selectedCount }] : []),
     ],
     [
       { href: '#forum', label: 'Forum', icon: 'message', current: route.startsWith('forum'), online },

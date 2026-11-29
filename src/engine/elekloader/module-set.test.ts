@@ -232,7 +232,7 @@ describe('ABI 9 packages: base features and DSP claims', () => {
     const bare = abi9(published, BASE_DSP_FEATURES, [])
     await expect(reader(bare, { claims: 0 }).catalogue.prepare(target, empty, async () => bare, keybus, at)).resolves.toBeDefined()
   })
-  it('offers a reader only to a base known to have the key bus, with the guided update saying why', async () => {
+  it('offers a reader only to a base known to have the key bus, with the guided update', async () => {
     const { catalogue, data } = reader(), fetched = vi.fn(async () => data)
     const variants = Object.values((baseBinding as { variants?: Record<string, string> }).variants ?? {})
     expect(new Set(KEY_BUS_BASES)).toEqual(new Set([baseBinding.identity, ...variants])) // every USB Audio layout of it
@@ -243,7 +243,7 @@ describe('ABI 9 packages: base features and DSP claims', () => {
       const problem = catalogue.review(target, empty, keybus, base).problem
       expect(problem).toBeInstanceOf(KeyBusBaseRequired)
       expect(problem).toBeInstanceOf(BaseUpdateRequired)
-      expect(problem?.message).toContain('E-Verb needs a Modwerk base with the key bus')
+      expect(problem?.message).toContain('E-Verb needs the latest Modwerk base')
       await expect(catalogue.prepare(target, empty, fetched, keybus, base)).rejects.toBeInstanceOf(KeyBusBaseRequired)
       // Its Undo too: removing a reader from such a base would retain a package it can't take back.
       await expect(catalogue.prepare({ name: 'Empty', moduleIds: [] }, { ...empty, moduleIds: ['everb'] }, fetched, keybus, base)).rejects.toBeInstanceOf(KeyBusBaseRequired)
