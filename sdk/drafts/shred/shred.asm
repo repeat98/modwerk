@@ -15,12 +15,12 @@
 ; The envelope: the track's trig restarts it at full (the trig bit of its frame record); it falls by DCY's factor
 ; every 16 samples. ENV sets how far it opens the high-cut: 127 all the way at the trig.
 ;
-; Knobs: FRQ1 r6+0, FRQ2 r6+1, FRQ3 r6+2, Q1 r6+3, Q2 r6+4, HDCR r6+5 (knob words, k << 16); setup A DIST
-;   r6+$c bits 16-23, B CUT r6+$c bits 8-15, C Q3 r6+$d bits 16-23, D ENV r6+$d bits 8-15, E DCY r6+$e bits
+; Knobs: FRQ1 r6+0, FRQ2 r6+1, FRQ3 r6+2, CUT r6+3, ENV r6+4, HDCR r6+5 (knob words, k << 16); setup A Q1
+;   r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, D DIST r6+$d bits 8-15, E DCY r6+$e bits
 ;   16-23, F unused. The high-cut's Q is fixed at the stock FILTER's Q 0, HDCR's low cut at 312 Hz (the old TFRQ 40).
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 samples the last start still holds off, $15 attack steps left, $1c samples since the envelope's last step, $12 table base,
-;   $13 g/4 (CUT's knob word before), $14 k/8, $16-$1a and $3e the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
+;   $13 g/4 (CUT's knob word before), $14 k/8 (DIST's knob word after), $16-$19 and $3e the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
 ;   much of the lows it takes out, $3c its steps left, $3d nonzero while it runs;
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
@@ -121,14 +121,9 @@ s03:
         tlt     x0,a
         move    a,x:(r7+$11)
 ; ---- the low-pass: cutoff = CUT + (ENV / 127) env (top - CUT): ENV 127 opens it fully at the trig -------
-        move    x:(r6+$c),a
-        and     #>$007f00,a
-        asl     #$8,a,a                 ; CUT as a knob word
+        move    x:(r6+$3),a             ; CUT
         move    a,x:(r7+$13)
-        move    x:(r6+$d),a
-        and     #>$007f00,a
-        asl     #$8,a,a                 ; ENV as a knob word, 0 .. 127/128
-        move    a,x0
+        move    x:(r6+$4),x0            ; ENV, 0 .. 127/128
         move    x:(r7+$10),y1           ; the envelope
         mpy     x0,y1,a
         move    a,b
@@ -178,16 +173,12 @@ s03:
         move    x:(r7+$18),x0
         cmp     x0,a
         bne     s04
-        move    x:(r6+$3),a
+        move    x:(r6+$c),a             ; Q1 and Q2
         move    x:(r7+$19),x0
         cmp     x0,a
         bne     s04
-        move    x:(r6+$4),a
-        move    x:(r7+$1a),x0
-        cmp     x0,a
-        bne     s04
         move    x:(r6+$d),a
-        and     #>$7f0000,a             ; Q3 alone: ENV shares the word
+        and     #>$7f0000,a             ; Q3 alone: DIST shares the word
         move    x:(r7+$3e),x0
         cmp     x0,a
         beq     s05
@@ -198,10 +189,8 @@ s04:
         move    x0,x:(r7+$17)
         move    x:(r6+$2),x0
         move    x0,x:(r7+$18)
-        move    x:(r6+$3),x0
+        move    x:(r6+$c),x0
         move    x0,x:(r7+$19)
-        move    x:(r6+$4),x0
-        move    x0,x:(r7+$1a)
         move    x:(r6+$d),a
         and     #>$7f0000,a
         move    a,x:(r7+$3e)
@@ -216,7 +205,8 @@ s04:
         move    #>0,n5
         bsr     s20
         move    a,x:(r7+$13)
-        move    x:(r6+$3),a             ; Q1
+        move    x:(r6+$c),a
+        and     #>$7f0000,a             ; Q1
         move    x:(r7+$12),r5
         move    #>33,n5
         bsr     s20
@@ -237,7 +227,9 @@ s04:
         move    #>0,n5
         bsr     s20
         move    a,x:(r7+$13)
-        move    x:(r6+$4),a             ; Q2
+        move    x:(r6+$c),a
+        and     #>$007f00,a
+        asl     #$8,a,a                 ; Q2
         move    x:(r7+$12),r5
         move    #>66,n5
         bsr     s20
@@ -285,8 +277,9 @@ s04:
         bsr     s21
 s05:
 ; ---- the drive ----------------------------------------------------------------------------------
-        move    x:(r6+$c),a
-        and     #>$7f0000,a             ; DIST
+        move    x:(r6+$d),a
+        and     #>$007f00,a
+        asl     #$8,a,a                 ; DIST
         move    a,x:(r7+$14)
         move    x:(r7+$12),r5
         move    #>132,n5

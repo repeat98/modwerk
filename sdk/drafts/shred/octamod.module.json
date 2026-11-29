@@ -50,17 +50,17 @@
       "labels": null
     },
     {
-      "name": "Q1",
-      "default": 85,
+      "name": "CUT",
+      "default": 59,
       "count": 128,
-      "doc": "Bell 1's width, as the stock EQ's Q1.",
+      "doc": "High-cut frequency, as the stock FILTER's WIDTH with BASE 0; 59 is about 240 Hz.",
       "labels": null
     },
     {
-      "name": "Q2",
-      "default": 127,
+      "name": "ENV",
+      "default": 108,
       "count": 128,
-      "doc": "Bell 2's width, as the stock EQ's Q2.",
+      "doc": "How far each trig opens the high-cut: 0 not at all, 127 all the way, wherever CUT stands.",
       "labels": null
     },
     {
@@ -71,38 +71,38 @@
       "labels": null
     },
     {
-      "name": "DIST",
+      "name": "Q1",
       "default": 85,
       "count": 128,
-      "doc": "SETUP A: drive into a hard clip, after the EQ and before the high-cut, as the stock FILTER's DIST: no gain up to 32, then +0.37 dB a step (+35 dB at 127); 0 does not clip at all.",
+      "doc": "SETUP A: Bell 1's width, as the stock EQ's Q1.",
       "labels": null
     },
     {
-      "name": "CUT",
-      "default": 59,
+      "name": "Q2",
+      "default": 127,
       "count": 128,
-      "doc": "SETUP B: high-cut frequency, as the stock FILTER's WIDTH with BASE 0; 59 is about 240 Hz.",
+      "doc": "SETUP B: Bell 2's width, as the stock EQ's Q2.",
       "labels": null
     },
     {
       "name": "Q3",
       "default": 85,
       "count": 128,
-      "doc": "SETUP C: bell 3's width.",
+      "doc": "SETUP C: Bell 3's width.",
       "labels": null
     },
     {
-      "name": "ENV",
-      "default": 108,
+      "name": "DIST",
+      "default": 85,
       "count": 128,
-      "doc": "SETUP D: how far each trig opens the high-cut: 0 not at all, 127 all the way, wherever CUT stands.",
+      "doc": "SETUP D: Drive into a hard clip, after the EQ and before the high-cut, as the stock FILTER's DIST: no gain up to 32, then +0.37 dB a step (+35 dB at 127); 0 does not clip at all.",
       "labels": null
     },
     {
       "name": "DCY",
       "default": 60,
       "count": 128,
-      "doc": "SETUP E: how fast the high-cut closes again after each trig, 2 ms to 2 s.",
+      "doc": "SETUP E: How fast the high-cut closes again after each trig, 2 ms to 2 s.",
       "labels": null
     }
   ],
@@ -159,7 +159,7 @@
     "steps": [
       "Select the kick's track and press FX1.",
       "Hold FUNC and press FX1 for the effect list, choose SHRED and press YES.",
-      "Main page: FRQ1 FRQ2 FRQ3 Q1 Q2 HDCR; FUNC + FX1 for SETUP: DIST CUT Q3 ENV DCY."
+      "Main page: FRQ1 FRQ2 FRQ3 CUT ENV HDCR; FUNC + FX1 for SETUP: Q1 Q2 Q3 DIST DCY."
     ],
     "screenshots": []
   }
