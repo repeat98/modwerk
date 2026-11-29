@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "quick-velocity-aftertouch-assign",
   "name": "Improved Modulation",
-  "version": "0.7.0-experimental",
+  "version": "0.8.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "system",
   "exclusive": false,
@@ -19,8 +19,8 @@
   "presentation": {
     "label": "IMPROVED MODULATION",
     "family": "Performance",
-    "summary": "Hold FIX, CHRO or LFO and turn a knob to link it to velocity, aftertouch or the LFO; hold SCENE or PERF and turn to lock it in a scene or performance; record performance moves and scene changes.",
-    "overview": "Hold FIX and turn any knob on a sound page: that parameter is linked to velocity, and the turn sets how much. Hold CHRO and turn to link it to aftertouch instead. While FIX, CHRO or LFO is held, every linked knob shows its amount the way stock shows a performance or scene lock. It fills stock's own four velocity and four aftertouch slots of the selected sound, so the links save with the kit, show in SOUND SETTINGS as usual and keep playing on a unit without the mod. Hold SCENE and turn a knob: the parameter is locked in the active scene, as scene edit does with the scene's pad held, without leaving the page. QPER + a pad links a performance or unlinks it; any number can be linked. Hold PERF and turn a knob: it edits that parameter's offset in every linked performance, and the knob inverts and shows it as it does for a held performance pad. PERF + PLAY clears them and PLAY again undoes that. PERF + RECORD and STOP copy and paste. PERF + YES writes what you hear into the kit and removes those locks; SCENE + YES does the same for a scene. FIX or CHRO + PLAY sets all the sound's velocity or aftertouch links to 0, and LFO + PLAY, RECORD or STOP clears, copies or pastes the LFO page from any page. In LIVE RECORDING the pads, the QPER knob, MIDI performance moves and scene changes are kept in a take that loops with the pattern; RECORD + YES writes it into the pattern as locks, RECORD + NO clears it. Scene changes follow LIVE RECORDING's quantize switch. (QPER Live Rec, a module of its own up to 0.3.0, is part of it since 0.5.0.)",
+    "summary": "Hold FIX, CHRO or LFO and turn a knob to link it to velocity, aftertouch or the LFO; hold SCENE or PERF and turn to lock it in a scene or performance; record performance moves.",
+    "overview": "Hold FIX and turn any knob on a sound page: that parameter is linked to velocity, and the turn sets how much. Hold CHRO and turn to link it to aftertouch instead. While FIX, CHRO or LFO is held, every linked knob shows its amount the way stock shows a performance or scene lock. It fills stock's own four velocity and four aftertouch slots of the selected sound, so the links save with the kit, show in SOUND SETTINGS as usual and keep playing on a unit without the mod. Hold SCENE and turn a knob: the parameter is locked in the active scene, as scene edit does with the scene's pad held, without leaving the page. QPER + a pad links a performance or unlinks it; any number can be linked. Hold PERF and turn a knob: it edits that parameter's offset in every linked performance, and the knob inverts and shows it as it does for a held performance pad. PERF + PLAY clears them and PLAY again undoes that. PERF + RECORD and STOP copy and paste. PERF + YES writes what you hear into the kit and removes those locks; SCENE + YES does the same for a scene. FIX or CHRO + PLAY sets all the sound's velocity or aftertouch links to 0, and LFO + PLAY, RECORD or STOP clears, copies or pastes the LFO page from any page. In LIVE RECORDING the pads, the QPER knob and MIDI performance moves are kept in a take that loops with the pattern; RECORD + YES writes it into the pattern as locks, RECORD + NO clears it. (QPER Live Rec, a module of its own up to 0.3.0, is part of it since 0.5.0.)",
     "highlights": [
       "Velocity, aftertouch or the LFO to any parameter in one gesture",
       "Stays on the page you are playing",
@@ -29,7 +29,7 @@
       "Sets a lock in every linked performance with one turn",
       "FIX, CHRO, LFO, SCENE and PERF + PLAY clear, each with an undo or stock's own",
       "PERF + YES moves them into the kit (SCENE + YES a scene)",
-      "Records pad, QPER knob and scene moves in LIVE RECORDING and plays them back, 8 points a step"
+      "Records pad, QPER knob and MIDI performance moves in LIVE RECORDING and plays them back, 8 points a step"
     ],
     "usage": [
       "Select a sound track and press FLTR. Hold FIX and turn FRQ to the right: its box counts up and FRQ itself does not move. Play soft and hard hits: harder ones open the filter.",
@@ -38,8 +38,8 @@
       "Hold SCENE: the active scene's locks show as boxes. Turn SWT: it becomes a lock in that scene, and the page stays. Still holding SCENE, press REC to copy the scene.",
       "Hold QPER and press pad 1 to link its performance (more pads link more; a linked one unlinks). Then hold PERF, turn FLTR's cutoff up and let go.",
       "Sweep the QPER knob: the cutoff comes in. When a position sounds right, hold PERF and press YES to keep it in the kit.",
-      "Press PERF, hold RECORD and press PLAY. While the pattern plays, press and squeeze pads 1 and 2, or engage a scene. Let go and listen to the next pass.",
-      "Hold RECORD and press YES to write the moves into the pattern."
+      "Press PERF, hold RECORD and press PLAY. While the pattern plays, press and squeeze pads 1 and 2. Let go and listen to the next pass.",
+      "Hold RECORD and press YES to write the moves into the pattern. RECORD + YES again undoes it."
     ]
   },
   "access": {
@@ -54,7 +54,7 @@
       "Hold PERF and turn a knob to set its offset.",
       "PERF + PLAY clears the linked performance; press PLAY again to undo. PERF + RECORD copies it, PERF + STOP pastes.",
       "PERF + YES moves them into the kit; SCENE + YES does the same for a scene.",
-      "In PERF mode, hold RECORD and press PLAY, then play the pads: the moves loop. RECORD + YES writes them into the pattern; RECORD + NO empties them, NO again undoes."
+      "In PERF mode, hold RECORD and press PLAY, then play the pads: the moves loop. RECORD + YES writes them into the pattern, and again undoes that; RECORD + NO empties them, NO again undoes."
     ],
     "screenshots": [
       "media/fix-filter.png",
@@ -83,12 +83,13 @@
       "With several performances linked, PERF + knob, PLAY, STOP and YES act on all of them (RECORD copies the lowest); to edit one alone, unlink the others or use performance edit.",
       "FIX + PLAY and CHRO + PLAY set the amounts to 0 and keep the destinations, as a knob's press does. With FIX, CHRO or LFO held the transport keys the module takes do not start, stop or record.",
       "LFO + RECORD, STOP and PLAY use stock's page routines; a second press pasted or cleared again in rytm-emu and on the author's unit, where stock's manual promises an undo.",
-      "Recorded scene changes follow LIVE RECORDING's quantize switch, which a new project has on: the nearest step. Performance moves are never quantized.",
       "The gestures work on the sound pages and in PERF, SCNE, MUTE and CHRO, not in menus.",
       "Until the QPER knob moves after power on, PERF + YES uses the amounts stock holds.",
+      "Scene changes are not recorded in the quick perf rec (0.6.0 and 0.7.0 recorded them); a scene engaged during a take stays the musician's.",
+      "A pad or MIDI CC still holding a performance once RECORD + YES has written starts a new take, which replaces the written one's undo.",
       "With SCENE or PERF held, PLAY, RECORD, STOP and YES act at once and the transport does nothing: SCENE or PERF rolled into PLAY clears the scene or performance (PLAY again undoes). QPER + PLAY is stock's again.",
       "Recorded performance moves live in RAM until RECORD + YES writes them: a pattern change, project load or power off drops them.",
-      "RECORD + YES has no undo (reload the pattern), writes when the loop next starts if it has to lengthen a track while playing, and only shapes sequenced trigs: notes played by hand over the pattern do not take the locks.",
+      "RECORD + YES only shapes sequenced trigs: notes played by hand over the pattern do not take the locks. Its undo lasts until the pattern or kit changes, a new take starts or a written track is edited; a lengthened track that held trigs past its length stays long.",
       "The move lane holds 64 steps; a track at its own speed gets no locks from it."
     ]
   },
@@ -102,6 +103,7 @@
       "ev_tick",
       "ev_draw",
       "ev_project",
+      "ev_render_in",
       "ev_render_out"
     ],
     "claims": [
@@ -139,23 +141,22 @@
   },
   "evidence": {
     "tier": "author-hardware",
-    "moduleVersion": "0.7.0-experimental",
-    "sourceSha256": "3a3bc8a2bed712ce02c860f413a1238faa28b93a16332803ce1e1eb821e0f663",
+    "moduleVersion": "0.8.0-experimental",
+    "sourceSha256": "752e7f8fab129438da98c42a1d8cf5aea92e5282e1a5f1e736bfe9a33b4491c5",
     "reports": [
       "TESTING.md"
     ],
     "hardware": {
       "model": "Analog Rytm MKII",
       "release": "1.74",
-      "testedOn": "2026-11-25",
+      "testedOn": "2026-11-28",
       "tester": "npp1993",
       "durationMinutes": null,
-      "summary": "On the author's Analog Rytm MKII with OS 1.74, 25 Nov 2026: private development images of this version's source, RAM-booted over the flashed OS, scratch project. R707, by the test rig after two code reviews, 13 cases: FIX + PLAY and CHRO + PLAY cleared and PLAY undid (the aftertouch slots seen full again); LFO + PLAY, RECORD, STOP from the SYNTH page cleared, copied and pasted the LFO page; a PERF + knob lock landed in both of two linked performances; PERF + PLAY and YES on several, each with its undo; a quantized scene take written by RECORD + YES. The author tested R707 by hand: several links by ear, PERF + YES and its undo, FIX + PLAY, LFO + PLAY, and heard RECORD + YES change the sound. R712, with RECORD + YES rewritten: the rig looped a scene take, pressed RECORD + YES while playing and saw APPLY PERF/SCENE REC at once with the unit responsive, and ran ten of the cases again; the author tested it by hand and reported all good.",
+      "summary": "On the author's Analog Rytm MKII with OS 1.74, 26 to 28 Nov 2026: development images of this version's source, RAM-booted over the flashed OS, scratch projects, by the test rig after code review; by ear, BD hit on every step under a take that changes its level, RECORD + YES mid-loop and its undo two passes later, each hit compared with the take's first playback (more than 3 dB counts). R831: scene and performance takes with BD lengthened 16 to 64 under INF, overdrive included: no differing hit; 14 rig cases. R833: two performances on two tracks a step apart, with and without micro timing: no differing hit. R838 (the final source, scene changes no longer recorded): the undo stopped and playing, lengthening and its undo, 1 TRACK LEFT OUT and STILL APPLYING by rig screens; a heavy performance take over six tracks and the overdrive take by ear: no differing hit. On R824 the rig found the overdrive hit that led to the hand-over at the trig.",
       "limitations": [
-        "This package's own image and Q713's last review fixes ran in rytm-emu only (R712 ran on the unit).",
-        "The stall of RECORD + YES was seen in rytm-emu only: the unit's scenes had few locks, and neither a take heavy enough to run over several ticks nor the wait for the loop's start was reached there.",
-        "Where a quantized scene change lands, paste onto several performances and a full lock table were checked in rytm-emu and by code review only.",
-        "A second LFO + PLAY or STOP cleared or pasted again instead of undoing, on the unit as in rytm-emu.",
+        "This package's own image ran in rytm-emu only (R838, the same source, ran on the unit).",
+        "External MIDI clock is not tested: the test rig sends no clock.",
+        "That a heavy take makes its lock trigs over several ticks is seen in rytm-emu only; the unit ran the heavy take by ear.",
         "Duration not recorded."
       ]
     },
@@ -163,7 +164,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.7.0 in rytm-emu (several links and their undos; FIX, CHRO and LFO + PLAY; quantized scene changes; RECORD + YES after a loop, by ear with sequenced trigs) and 43 rig cases; on the author's unit the rig ran R707 and R712 and the author tested both by hand. Five independent code reviews and an audit; see TESTING.md. Earlier versions as recorded there.",
+    "summary": "0.8.0 in rytm-emu (RECORD + YES and its undo, stopped and playing; lengthening at once; by ear with sequenced trigs, overdrive included) and 46 rig cases; on the author's unit the rig ran R824, R831, R833 and R838, by ear and rig cases. Fifteen independent code review rounds.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
@@ -174,8 +175,8 @@
           "Hold SCENE: the active scene's locks show as boxes. Turn SWT: it becomes a lock in that scene, and the page stays. Still holding SCENE, press REC to copy the scene.",
           "Hold QPER and press pad 1 to link its performance (more pads link more; a linked one unlinks). Then hold PERF, turn FLTR's cutoff up and let go.",
           "Sweep the QPER knob: the cutoff comes in. When a position sounds right, hold PERF and press YES to keep it in the kit.",
-          "Press PERF, hold RECORD and press PLAY. While the pattern plays, press and squeeze pads 1 and 2, or engage a scene. Let go and listen to the next pass.",
-          "Hold RECORD and press YES to write the moves into the pattern."
+          "Press PERF, hold RECORD and press PLAY. While the pattern plays, press and squeeze pads 1 and 2. Let go and listen to the next pass.",
+          "Hold RECORD and press YES to write the moves into the pattern. RECORD + YES again undoes it."
         ]
       },
       "screenshots": [
@@ -221,9 +222,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
-        "imageSha256": "11413f661c5afc3372b76ba6d971370b6777517c6259cd495940ae5f2825fc45",
-        "setup": "Headless rytm-emu (dtboot) running Q713: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.7.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.8.0-experimental",
+        "imageSha256": "a641a8af14201c6f300dd455f30f47ee74c73c52056da45348300fa5eb219e16",
+        "setup": "Headless rytm-emu (dtboot) running Q838: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.8.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -237,9 +238,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
-        "imageSha256": "11413f661c5afc3372b76ba6d971370b6777517c6259cd495940ae5f2825fc45",
-        "setup": "Headless rytm-emu (dtboot) running Q713: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.7.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.8.0-experimental",
+        "imageSha256": "a641a8af14201c6f300dd455f30f47ee74c73c52056da45348300fa5eb219e16",
+        "setup": "Headless rytm-emu (dtboot) running Q838: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.8.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -253,9 +254,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
-        "imageSha256": "11413f661c5afc3372b76ba6d971370b6777517c6259cd495940ae5f2825fc45",
-        "setup": "Headless rytm-emu (dtboot) running Q713: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.7.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.8.0-experimental",
+        "imageSha256": "a641a8af14201c6f300dd455f30f47ee74c73c52056da45348300fa5eb219e16",
+        "setup": "Headless rytm-emu (dtboot) running Q838: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.8.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -269,9 +270,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
-        "imageSha256": "11413f661c5afc3372b76ba6d971370b6777517c6259cd495940ae5f2825fc45",
-        "setup": "Headless rytm-emu (dtboot) running Q713: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.7.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.8.0-experimental",
+        "imageSha256": "a641a8af14201c6f300dd455f30f47ee74c73c52056da45348300fa5eb219e16",
+        "setup": "Headless rytm-emu (dtboot) running Q838: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.8.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -285,9 +286,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
-        "imageSha256": "11413f661c5afc3372b76ba6d971370b6777517c6259cd495940ae5f2825fc45",
-        "setup": "Headless rytm-emu (dtboot) running Q713: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.7.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.8.0-experimental",
+        "imageSha256": "a641a8af14201c6f300dd455f30f47ee74c73c52056da45348300fa5eb219e16",
+        "setup": "Headless rytm-emu (dtboot) running Q838: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.8.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -301,9 +302,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
-        "imageSha256": "11413f661c5afc3372b76ba6d971370b6777517c6259cd495940ae5f2825fc45",
-        "setup": "Headless rytm-emu (dtboot) running Q713: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.7.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.8.0-experimental",
+        "imageSha256": "a641a8af14201c6f300dd455f30f47ee74c73c52056da45348300fa5eb219e16",
+        "setup": "Headless rytm-emu (dtboot) running Q838: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.8.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -317,9 +318,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
-        "imageSha256": "11413f661c5afc3372b76ba6d971370b6777517c6259cd495940ae5f2825fc45",
-        "setup": "Headless rytm-emu (dtboot) running Q713: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.7.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.8.0-experimental",
+        "imageSha256": "a641a8af14201c6f300dd455f30f47ee74c73c52056da45348300fa5eb219e16",
+        "setup": "Headless rytm-emu (dtboot) running Q838: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.8.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -333,9 +334,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
-        "imageSha256": "11413f661c5afc3372b76ba6d971370b6777517c6259cd495940ae5f2825fc45",
-        "setup": "Headless rytm-emu (dtboot) running Q713: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.7.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.8.0-experimental",
+        "imageSha256": "a641a8af14201c6f300dd455f30f47ee74c73c52056da45348300fa5eb219e16",
+        "setup": "Headless rytm-emu (dtboot) running Q838: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.8.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -349,9 +350,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
-        "imageSha256": "11413f661c5afc3372b76ba6d971370b6777517c6259cd495940ae5f2825fc45",
-        "setup": "Headless rytm-emu (dtboot) running Q713: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.7.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.8.0-experimental",
+        "imageSha256": "a641a8af14201c6f300dd455f30f47ee74c73c52056da45348300fa5eb219e16",
+        "setup": "Headless rytm-emu (dtboot) running Q838: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.8.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -365,41 +366,57 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
-        "imageSha256": "11413f661c5afc3372b76ba6d971370b6777517c6259cd495940ae5f2825fc45",
-        "setup": "Headless rytm-emu (dtboot) running Q713: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.7.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.8.0-experimental",
+        "imageSha256": "a641a8af14201c6f300dd455f30f47ee74c73c52056da45348300fa5eb219e16",
+        "setup": "Headless rytm-emu (dtboot) running Q838: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.8.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
       "path": "media/apply-quick-perf-rec.png",
       "kind": "screenshot",
-      "caption": "RECORD + YES while the pattern plays and a track has to be lengthened: APPLY AT LOOP START; the take is written when the loop starts.",
-      "alt": "SYNTH page with the sequencer playing and recording; an APPLY AT LOOP START message over the knobs.",
+      "caption": "RECORD + YES while the pattern plays: APPLY QUICK PERF REC; the take is written at once and plays until its first written trig.",
+      "alt": "SYNTH page with the sequencer playing and recording; an APPLY QUICK PERF REC message over the knobs.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
-        "imageSha256": "11413f661c5afc3372b76ba6d971370b6777517c6259cd495940ae5f2825fc45",
-        "setup": "Headless rytm-emu (dtboot) running Q713: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.7.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.8.0-experimental",
+        "imageSha256": "a641a8af14201c6f300dd455f30f47ee74c73c52056da45348300fa5eb219e16",
+        "setup": "Headless rytm-emu (dtboot) running Q838: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.8.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/undo-quick-perf-rec.png",
+      "kind": "screenshot",
+      "caption": "RECORD + YES a second time: UNDO APPLY; the locks go and the take plays again.",
+      "alt": "SYNTH page with the sequencer playing; an UNDO APPLY message over the knobs.",
+      "credit": "Nathaniel Pavel documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.74",
+        "moduleVersion": "0.8.0-experimental",
+        "imageSha256": "a641a8af14201c6f300dd455f30f47ee74c73c52056da45348300fa5eb219e16",
+        "setup": "Headless rytm-emu (dtboot) running Q838: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.8.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
       "path": "media/clear-quick-perf-rec.png",
       "kind": "screenshot",
-      "caption": "Main screen after RECORD + NO: the CLEAR PERF/SCENE REC message.",
-      "alt": "Main screen of kit K001 RYTMLINJE with a CLEAR PERF/SCENE REC message box over the parameter page.",
+      "caption": "Main screen after RECORD + NO: the CLEAR QUICK PERF REC message.",
+      "alt": "Main screen of kit K001 RYTMLINJE with a CLEAR QUICK PERF REC message box over the parameter page.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
-        "imageSha256": "11413f661c5afc3372b76ba6d971370b6777517c6259cd495940ae5f2825fc45",
-        "setup": "Headless rytm-emu (dtboot) running Q713: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.7.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.8.0-experimental",
+        "imageSha256": "a641a8af14201c6f300dd455f30f47ee74c73c52056da45348300fa5eb219e16",
+        "setup": "Headless rytm-emu (dtboot) running Q838: the Modwerk base (plain, 1c14b6b0) for core-ar2 0.7 and this folder's Improved Modulation 0.8.0-experimental, linked by Modwerk on stock OS 1.74, the default kit. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     }
   ]
