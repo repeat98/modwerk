@@ -40,8 +40,8 @@ export function routeFromUrl(url: URL, appUrl: URL, fallback = 'library'): strin
   if (path && path !== 'index.html' && !known) return undefined
   const route = currentLibraryRoute(url.hash.slice(1) || known || fallback)
   const nativeRoute = route.replace(/^module\/([a-z0-9-]+)(?=\?|$)/, (_match, slug: string) => 'module/' + moduleIdFromSlug(slug))
-  // The forum's account page replaced the separate activity page; old #activity links open it.
-  return route === 'faq/audio-previews' ? AUDIO_PREVIEW_GUIDE_ROUTE : route === 'remixes' ? 'module-sets' : route === 'activity' ? 'account' : route.startsWith('remix/') ? 'module-set/' + route.slice(6) : nativeRoute
+  // Old links keep working: #activity opens the account page, #configuration the Octatrack's open set.
+  return route === 'faq/audio-previews' ? AUDIO_PREVIEW_GUIDE_ROUTE : route === 'remixes' ? 'module-sets' : route === 'activity' ? 'account' : route === 'configuration' ? 'octatrack/set' : route === 'your-octatrack' ? 'octatrack' : route.startsWith('remix/') ? 'module-set/' + route.slice(6) : nativeRoute
 }
 
 export function canonicalRouteUrl(url: URL, appUrl: URL, moduleIds: readonly string[]): URL {

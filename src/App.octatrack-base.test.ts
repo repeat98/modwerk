@@ -125,7 +125,7 @@ describe('releasing the Octatrack base path to a member who is not a beta tester
     expect(container.querySelector('a.configuration-button')?.getAttribute('aria-label')).toMatch(/^Open module set,/)
     await open('configuration')
     expect(container.querySelector('a.configuration-button')).toBeNull()
-    await vi.waitFor(() => expect(container.querySelector('.sidebar-workspace a[href="#configuration"]')).not.toBeNull())
+    await vi.waitFor(() => expect(container.querySelector('.sidebar-workspace a[href="#octatrack/set"]')).not.toBeNull())
     await act(async () => root.unmount()); root = createRoot(container)
     await open(betaPedal.id + '/pedal')
     await vi.waitFor(() => expect(window.location.hash).toBe('#' + betaPedal.id))
