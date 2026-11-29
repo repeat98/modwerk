@@ -100,8 +100,8 @@ struct runtime_dsp {
     const struct runtime_dsp_claim *claims;
     /* ABI 10: an engine instead of an effect (the package's slots 0): DSP words for the base's hook sites, at base 0,
      * each relocation an index (| 0x8000: the word holds a fixed P address, value - base; else an offset, value +
-     * base); count 0 here, so nothing takes it for an effect. Kept in its pool extent, as the claims are. Its `cycles`
-     * and `kind` are its price per voice (never 0, executed or hardware), outside the controller digest. */
+     * base). Its count is 0, so no effect takes it; it stays in its pool extent as the claims do. Its `cycles` and
+     * `kind` are its price per voice (never 0, kind executed or hardware), outside the controller digest. */
     uint32_t engine_count, init_count;  /* init_count: every init claim's words, in claim order (`initial`) */
     uint16_t engine_relocation_count;
     uint8_t entry_count, pad;
@@ -266,9 +266,10 @@ enum runtime_metadata_operation { RUNTIME_METADATA_PREPARE=1, RUNTIME_METADATA_S
  * declaration and current/paused consumer checks. */
 int modwerk_machine_metadata_admit(const struct runtime_dsp *from, struct runtime_dsp *to,
     const struct runtime_context *,enum runtime_metadata_operation);
-/* Read-only format check of the reconstructed image, after relocations/copies/fills and before it receives an
- * owner identity or can be published. Locked; no roots, retirement, DSP commands or admission side effects.
- * image/page name reconstructed bytes; other arrays are still temporary. Default accepts. A runtime_refusal. */
+/* Locked, read only: does the reconstructed image's format hold? Runs after relocations, copies and fills, before
+ * the image has an owner identity or can be published. Takes no roots, retires nothing, sends no DSP command and
+ * changes no admission state. `image` and `page` name the reconstructed bytes; the descriptor's other arrays are
+ * still temporary. A runtime_refusal, 0 accepts; the weak default accepts every image. */
 int modwerk_machine_image_validate(const struct runtime_dsp *);
 int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp *to); /* may set to->id */
 /* 1 while a restore switches (an Undo, or the rollback after a failed self-test): it puts a position back as it was

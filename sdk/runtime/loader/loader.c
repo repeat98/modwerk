@@ -120,8 +120,8 @@ __attribute__((weak)) int modwerk_machine_metadata_admit(const struct runtime_ds
 #endif
 
 #ifndef MODWERK_RUNTIME_IMAGE_EXTERNAL
-__attribute__((weak)) int modwerk_machine_image_validate(const struct runtime_dsp *d)
-{ (void)d;return RUNTIME_OK; }
+/* A base without an image check of its own takes every image. */
+__attribute__((weak)) int modwerk_machine_image_validate(const struct runtime_dsp *d) { (void)d; return RUNTIME_OK; }
 #endif
 
 const struct runtime_module *modwerk_runtime_module(unsigned i) { return i < RUNTIME_MODULES ? live[i] : 0; }
@@ -1221,8 +1221,9 @@ static int __attribute__((used)) prepare_context(void *u, const uint8_t *data, u
             }
             p += site_bytes(abi, n, r);
         }
+        /* The image is whole: the base may read it before it has an owner or can be published. */
         dsp.image = to;
-        if (be16(data + 6) & 1u) dsp.page = to, dsp.page_bytes = image; /* a page recipe heads the image */
+        if (be16(data + 6) & 1u) dsp.page = to, dsp.page_bytes = image; /* flag 1: a page recipe heads the image */
         admission_lock = modwerk_machine_lock();
         why = modwerk_machine_image_validate(&dsp);
         modwerk_machine_unlock(admission_lock);
