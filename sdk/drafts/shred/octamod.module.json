@@ -30,16 +30,16 @@
   "controls": [
     {
       "name": "FRQ1",
-      "default": 34,
+      "default": 36,
       "count": 128,
-      "doc": "Bell 1, +24 dB: 20 to 260 Hz, as the stock EQ's FRQ 20 to 60. 34 is about 39 Hz.",
+      "doc": "Bell 1, +24 dB: 29 to 81 Hz, as the stock EQ's FRQ 26 to 42. 36 is about 39 Hz.",
       "labels": null
     },
     {
       "name": "FRQ2",
-      "default": 34,
+      "default": 36,
       "count": 128,
-      "doc": "Bell 2, -24 dB: 20 to 260 Hz. 34 is about 39 Hz.",
+      "doc": "Bell 2, -24 dB: 29 to 81 Hz. 36 is about 39 Hz.",
       "labels": null
     },
     {

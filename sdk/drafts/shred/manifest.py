@@ -25,10 +25,10 @@ MODULE = Module(
     menu=MenuEntry(fx2_id=0x0e, donor_desc=0x400d58b8, abbr=b"SHRD", fullname=b"SHRED", build_tag=False),
     params=(
         # ---- page 1: the EQ's frequencies, the high-cut and HDCR ------------------------------------
-        Param(b"FRQ1", 34, 128, active=True, formatter=_PLAIN,
-              doc="bell 1, +24 dB: 20 to 260 Hz (the stock EQ's FRQ 20 to 60); 34 is the stock 30.7, about 39 Hz"),
-        Param(b"FRQ2", 34, 128, active=True, formatter=_PLAIN,
-              doc="bell 2, -24 dB: 20 to 260 Hz; 34 is the stock 30.7, about 39 Hz"),
+        Param(b"FRQ1", 36, 128, active=True, formatter=_PLAIN,
+              doc="bell 1, +24 dB: 29 to 81 Hz (the stock EQ's FRQ 26 to 42); 36 is about 39 Hz"),
+        Param(b"FRQ2", 36, 128, active=True, formatter=_PLAIN,
+              doc="bell 2, -24 dB: 29 to 81 Hz; 36 is about 39 Hz"),
         Param(b"FRQ3", 64, 128, active=True, formatter=_PLAIN,
               doc="bell 3, +19 to +24 dB (with HDCR): 260 Hz to 6.8 kHz (the stock EQ's FRQ 60 to 110), the kick's bite"),
         Param(b"CUT", 59, 128, active=True, formatter=_PLAIN,

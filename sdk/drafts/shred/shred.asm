@@ -205,11 +205,11 @@ s04:
         move    x0,x:(r7+$3f)
         move    #>1,x0
         move    x0,x:(r7+$1b)
-; ---- bell 1: FRQ1 over stock 20..60, Q1, +24 dB ---------------------------------------------
+; ---- bell 1: FRQ1 over stock 26.3..42.0, Q1, +24 dB ---------------------------------------------
         move    x:(r6+$0),x0
-        move    #>$2850a1,y1            ; 40/127
+        move    #>$0fdf3d,y1            ; (40/127)(50/127): the old knob's 20..70
         mpy     x0,y1,a
-        add     #>$140000,a             ; + 20/128
+        add     #>$1a4c99,a             ; + the stock 26.3/128
         move    x:(r7+$12),r5
         move    #>0,n5
         bsr     s20
@@ -227,11 +227,11 @@ s04:
         mpy     x0,y1,a
         asl     #$3,a,a                 ; k (A - 1) / 16
         move    a,x:(r7+$03)
-; ---- bell 2: FRQ2 over stock 20..60, Q2, -24 dB ---------------------------------------------
+; ---- bell 2: FRQ2 over stock 26.3..42.0, Q2, -24 dB ---------------------------------------------
         move    x:(r6+$1),x0
-        move    #>$2850a1,y1
+        move    #>$0fdf3d,y1            ; (40/127)(50/127): the old knob's 20..70
         mpy     x0,y1,a
-        add     #>$140000,a
+        add     #>$1a4c99,a             ; + the stock 26.3/128
         move    x:(r7+$12),r5
         move    #>0,n5
         bsr     s20
