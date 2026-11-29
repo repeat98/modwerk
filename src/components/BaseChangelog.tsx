@@ -15,7 +15,7 @@ const releases: Record<'octatrack' | 'rytm' | 'zoom', [BaseRelease, ...BaseRelea
       version: '0.8.5', title: 'The same CPU answer right after a pattern change', note: '2026-11-29-octatrack-pick-after-pattern-switch',
       changes: [
         { area: 'CPU', detail: 'Right after you change patterns, a module pick is judged by the new pattern, not by the last few seconds of the one before. A pick no longer says CPU FULL and then goes through a minute later.' },
-        { area: 'CPU', detail: 'While PATTERN IS BUSY has a module machine paused, the base no longer misreads how busy the pattern is, so the pause no longer lifts and comes back every few seconds.' },
+        { area: 'CPU', detail: 'While PATTERN IS BUSY has a module machine paused, the base no longer misreads how busy the pattern is, so the pause no longer lifts and comes back every few seconds. It pauses the machine whose pause frees the most first.' },
         { area: 'Reports', detail: 'Diagnostics say what a refused pick was judged by (the load, the room and the line), and which tracks a PATTERN IS BUSY pause silenced and why.' },
       ],
     },

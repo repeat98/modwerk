@@ -125,7 +125,7 @@ static uint32_t adjust_readings;
  * no pick made goes back on (another Part chosen and then this one again). After a pick the sum is only noted, once it
  * moved: a reading between the guard's booking and the pick landing would see the fall a second time. */
 uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net); /* machine_registry.c */
-uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net); /* ... but the tracks (bit t) that played silent */
+uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net); /* ... the tracks (bit t) that played silent at their paused cost */
 unsigned modwerk_machine_silent_tracks(void); /* machine_registry.c: the module machine tracks hushed now (bit t), bit 8 braked */
 static uint32_t effects_booked(unsigned skip);
 static uint32_t booked_seen;
@@ -664,9 +664,9 @@ static void note_stock(void)
 {
     uint8_t most[2] = {0, 0}, tracks[2] = {0, 0}; uint16_t id[2];
     unsigned n = modwerk_machine_pattern_trigs(most, tracks, id);
-    /* A hushed machine played silence: its cost is not in the frames, so not off them either (field, 0.8.x: a pattern
-     * hushed for FM Synth read its stock 30 points low, the hush lifted, and came back four seconds later).
-     * shortcut: an effect bypassing dry (ev_frame_deadline's rest) still nets its whole cost; only Tape Echo 0.1.9 can. */
+    /* A hushed machine played silence: only what it costs silent is in the frames, so only that comes off
+     * (machine_registry.c's paused_cost). shortcut: an effect bypassing dry (ev_frame_deadline's rest) still nets its
+     * whole cost; only Tape Echo 0.1.9 can. */
     uint32_t modules = modwerk_machine_frame_booked_but(modwerk_machine_silent_tracks(), MEASURED_SAMPLE) + effects_booked(16u) + modwerk_machine_rest_booked();
     played_stock = frame_played > modules ? frame_played - modules : 0u;
     played_shape = n && id[0] == played_pattern ? (uint32_t)most[0] << 4 | tracks[0] : 0xffffffffu;
@@ -732,7 +732,7 @@ static uint32_t reserved(unsigned machine_skip, unsigned effect_skip, uint32_t *
  * held it at 127 % (twin 27). */
 #define HUSH_CEILING 1220u /* machine_registry.c's FRAME_CEILING, per mille */
 /* machine_registry.c: the current Part's module machines, their tracks, what they book and their labels */
-unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], const char *label[8], uint32_t net);
+unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net);
 volatile uint32_t mw_frame_hushes; /* for diagnostics: each pattern that began with modules gone (diag.c's `brake`, flagged) */
 fx_set modwerk_machine_deadline_effects(void); /* machine_registry.c: effects that can bypass dry (ev_frame_deadline's rest) */
 void modwerk_fxmap_name(unsigned id, char *out); /* fxmap.c: 16 bytes */
@@ -756,10 +756,12 @@ static void hush_name(unsigned n, const char *name)
  * and in *fx the effects; `named` 1 writes the notice's names and count. */
 static unsigned hush_pick(unsigned p, unsigned most, unsigned tracks, unsigned id, fx_set *fx, int named)
 {
-    uint8_t mt[8]; uint32_t mc[8]; const char *ml[8]; int measured;
+    uint8_t mt[8]; uint32_t mc[8], ms[8]; const char *ml[8]; int measured;
     uint32_t fc[16], load = pattern_stock(p, most, tracks, id, &measured) + modwerk_machine_rest_booked();
-    unsigned nm = modwerk_machine_part_machines(mt, mc, ml, measured ? MEASURED_SAMPLE : tuned(TRACK_STOCK_ID, mw_track_stock)), fid[16], nf = 0;
-    for (unsigned k = 0; k < nm; ++k) load += mc[k];
+    unsigned nm = modwerk_machine_part_machines(mt, mc, ms, ml, measured ? MEASURED_SAMPLE : tuned(TRACK_STOCK_ID, mw_track_stock)), fid[16], nf = 0;
+    /* A hushed machine still costs what it costs silent (ms): silencing it saves the rest, so the biggest saving goes
+     * first (FM Synth 0.1.5 saves 12.8 of its 32.8, Amiga 21.2 of 26.6) and one that saves nothing stays. */
+    for (unsigned k = 0; k < nm; ++k) load += mc[k], mc[k] -= ms[k] < mc[k] ? ms[k] : mc[k];
     fx_set dry = modwerk_machine_deadline_effects();
     for (unsigned k = 0; k < 16u; ++k) { /* the live effects by module, each with its first and each */
         unsigned id = LIVE[k], j = 0;

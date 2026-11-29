@@ -189,9 +189,11 @@ int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label,
 static int costs_listed;
 static int vector_listed; /* and VECTOR (signature S2, module 'S') measured at 0.2 % of a frame */
 static int prices_listed; /* and CHEAP's measured price, 17 % (frame-costs.json `price`, under PRICE_BIT) */
+static int paused_listed; /* and what LIGHT costs playing silent, 1.2 % (frame-costs.json `paused`, under PAUSED_BIT) */
 int modwerk_status_module_cost(uint32_t module, uint32_t *use, uint32_t *wake)
 {
     if (prices_listed && module == ('C' ^ 0x80000000u)) { *use = 170u, *wake = 0; return 1; }
+    if (paused_listed && module == ('L' ^ 0x40000000u)) { *use = 12u, *wake = 0; return 1; }
     if (vector_listed && module == 'S') { *use = 2u, *wake = 0; return 1; } /* VECTOR's 0.2 % */
     if (!costs_listed || module != 'L') return 0;
     *use = 20u, *wake = 10u;
@@ -533,6 +535,13 @@ static void check_cpu_budget(void)
       uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net);
       CHECK(modwerk_machine_frame_booked(8, 0) == 50u && modwerk_machine_frame_booked(7, 0) == 30u && modwerk_machine_frame_booked(6, 0) == 30u);
       CHECK(modwerk_machine_frame_booked(8, 25u) == 25u);                        /* the first less a sample's share, a further one whole */
+      /* A track playing silent (hushed) is booked at what it costs silent where the site measured it, else whole. */
+      uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net);
+      CHECK(modwerk_machine_frame_booked_but(1u << 6, 0) == 50u);                 /* not measured: whole, as before 0.8.5 */
+      paused_listed = 1;
+      CHECK(modwerk_machine_frame_booked_but(1u << 6, 0) == 32u && modwerk_machine_frame_booked_but(1u << 7, 0) == 42u); /* 12 for the silent one */
+      CHECK(modwerk_machine_frame_booked_but(0, 0) == 50u && modwerk_machine_frame_booked(8, 0) == 50u);
+      paused_listed = 0;
       CHECK(mw_assign(part0(), 6, 1) == 1 && cpu_out == 20u);                   /* one of two leaves: each */
       cpu_now = hot_line - 89u;
       CHECK(mw_assign(part0(), 7, 5) == (unsigned)-1 && hot_box_gone == 30u);  /* the last LIGHT out, unpriced A in: 120 */

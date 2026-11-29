@@ -303,30 +303,46 @@ unsigned modwerk_machine_pattern_trigs(uint8_t most[2], uint8_t tracks[2], uint1
  * `each` and the first of a machine by its `first` too, the first less `net` (the sample its track would otherwise
  * play), never below 0. A further one is charged whole: on a trigging track its trig starts cost about what the sample's
  * did (modwerk-bd, twins 27 and 29: a second Amiga on C03 added 4.3 and 7.4 against its each of 4). */
-uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net);
-uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net)
+/* What a machine's track still costs the frame while it plays silence (hushed, braked or past the Part budget): its
+ * hooks, note starts and frame work run on, only its render is stock's. The site measured it for the heavy machines
+ * (frame-costs-base.json's `paused`, under the module id with PAUSED_BIT set): on the owner's MKII (29 November 2026,
+ * a medium-heavy pattern, longest frame against STATIC on the same trigging track) FM Synth 0.1.5 20.0, POLY8 0.3.3
+ * 10.2, Amiga 5.4, Grain 4.7, UNGEMACH 4.6, SYNTIZ 2.2 of a frame in percent. A machine the table does not list keeps
+ * its whole `cost`, as bases before 0.8.5 netted it. */
+#define PAUSED_BIT 0x40000000u
+static uint32_t paused_cost(const Machine *who, uint32_t cost)
 {
-    return modwerk_machine_frame_booked_but(skip < 8u ? 1u << skip : 0u, net);
+    struct runtime_owner o; uint32_t use, unused;
+    if (modwerk_runtime_owner_at((uintptr_t)who, &o) == 1 && modwerk_status_module_cost(o.module ^ PAUSED_BIT, &use, &unused))
+        return use < cost ? use : cost;
+    return cost;
 }
-/* ... but every track in `silent` (bit t): status.c's measured stock, where a hushed track played silence. */
-uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net)
+static uint32_t booked(unsigned skip, unsigned silent, uint32_t net)
 {
     if (!valid_bank()) return 0;
     const Machine *m[ROWS - 5u], *who[8]; unsigned n = machines(m); uint32_t sum = 0;
     const Part *part = current_part();
     for (unsigned t = 0; t < 8u; ++t) {
         who[t] = 0;
-        if (silent >> t & 1u || !owner(m, n, part, t, &who[t])) { who[t] = 0; continue; }
+        if (t == skip || !owner(m, n, part, t, &who[t])) { who[t] = 0; continue; }
         int first = 1;
         for (unsigned u = 0; u < t; ++u) if (who[u] == who[t]) first = 0;
         uint32_t cost = frame_cost(who[t], first, 0);
-        sum += !first ? cost : cost > net ? cost - net : 0u;
+        cost = !first ? cost : cost > net ? cost - net : 0u;
+        sum += silent >> t & 1u ? paused_cost(who[t], cost) : cost;
     }
     return sum;
 }
+uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net) { return booked(skip, 0, net); }
+/* ... with every track in `silent` (bit t) at what it costs playing silence: status.c's measured stock. Netting a
+ * hushed machine's whole cost read a pattern's stock about 30 points low, and the hush lifted and came back; netting
+ * none kept FM Synth and Amiga silent on a pattern where both played at 109 % without a skipped render (owner's MKII,
+ * 29 November 2026). */
+uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net) { return booked(8u, silent, net); }
 /* status.c's predicted brake: the current Part's module machines, each once, with the tracks it owns (bit t), what it
- * books there (its first, then each, less `net` a track) and its label; how many. */
-unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], const char *label[8], uint32_t net)
+ * books there (its first, then each, less `net` a track), what those tracks would still cost silent, and its label; how
+ * many. */
+unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net)
 {
     if (!valid_bank()) return 0;
     const Machine *m[ROWS - 5u], *seen[8], *who = 0; unsigned n = machines(m), k = 0;
@@ -335,9 +351,10 @@ unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], cons
         if (!owner(m, n, part, t, &who) || !who) continue;
         unsigned j = 0;
         while (j < k && seen[j] != who) ++j;
-        if (j == k) seen[k] = who, tracks[k] = 0, cost[k] = 0, label[k] = who->label, ++k;
+        if (j == k) seen[k] = who, tracks[k] = 0, cost[k] = 0, silent[k] = 0, label[k] = who->label, ++k;
         uint32_t c = frame_cost(who, !tracks[j], 0);
-        cost[j] += tracks[j] ? c : c > net ? c - net : 0u, tracks[j] = (uint8_t)(tracks[j] | 1u << t);
+        c = tracks[j] ? c : c > net ? c - net : 0u;
+        cost[j] += c, silent[j] += paused_cost(who, c), tracks[j] = (uint8_t)(tracks[j] | 1u << t);
     }
     return k;
 }
