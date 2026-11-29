@@ -132,7 +132,9 @@ Then the release itself (owner, the same afternoon): `d60d0f3a` flashed. Its fir
 
 The bootloader's update screen showed MW 0.8.4 during the flash (owner).
 
-Not run on `d60d0f3a`: a larger set's restore, listening, and the 30-min soak.
+The owner played and listened on the flashed base with Midiverb: it sounds right.
+
+Not run on `d60d0f3a`: a larger set's restore after a power cycle, and the 30-min soak.
 
 ### Before
 
