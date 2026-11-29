@@ -113,7 +113,7 @@
   "evidence": {
     "tier": "author-hardware",
     "moduleVersion": "0.2.1-experimental",
-    "sourceSha256": "2e835a11d10fe41b193081ccf19204d135938065f6cf26f91f676bd5d7d4b166",
+    "sourceSha256": "dff89d2c18a58e93eb7a8ce24a85c8c244a2e8deaf4c9bd48d42584060971769",
     "reports": [
       "TESTING.md"
     ],
