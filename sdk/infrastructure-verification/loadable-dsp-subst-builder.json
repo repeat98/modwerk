@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "kind": "loadable-dsp-subst-builder-regression",
+  "baseCommit": "ba9615e019bdd3b5c3674bc2c39aa17217870b64",
+  "historicalRecord": "fx-ids-preferred-builder.json",
+  "originalOsSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
+  "builderAdaptations": {
+    "tools/build/build_bus.py": {
+      "before": "2788f1b854704fe80925776331abe65ff70d0d637ca451e6d5e0a28332c6a6cc",
+      "after": "e2989e34392c02d3f73d873e6e06fdcf777019b0ab3c635be7e2f242e7ca6d15"
+    }
+  },
+  "builderSourcesUnchanged": {
+    "tools/remix/schema.py": "7a073e736cb9aa0ff35b0dd2b0394db537df9b43a0336faa5f34735e6d08a48c",
+    "tools/remix/registry.py": "212054b60b82f6e3442f805777da927c7a3cd8490274a297b22f93d9ef254f19",
+    "tools/remix/ledger.py": "73407d159a965671da2255aef5864bd0c745dfa2a600575918f48c40fc170f83"
+  },
+  "scope": "_loadable_text now accepts a plain insert with dsp.subst: it still refuses non-insert placement, applies defines, substitutes each payload, and refuses when A and B differ, then returns the shared text. USB package and base loader stay on the same source path. No listed catalogue module was a loadable subst insert at comparison time, so the runtime-join record's 128 native images and refusals are unchanged; this record pins the builder identity only. Software checks only; no hardware result is inferred."
+}
