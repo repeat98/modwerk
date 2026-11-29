@@ -651,6 +651,16 @@ static void block_to_slot(unsigned slot, const uint8_t *from) { for (uint32_t i 
  * bytes fail, and every later install was refused as busy until a power cycle (the developer's MKI, 23 November 2026).
  * It is a format string, so a % in a name becomes a space; stock's own text and its shared "%d" stay untouched. */
 char as_chain_text[16];
+/* The arranger position drawn right of the name on the main screen (row:bar:beat, stock's "%d:%d:%d", 0x400b45a3, printed
+ * by 0x40045940; manifest.py's SymbolRef on its pea operand): none while a setlist plays in arranger mode, so the name has
+ * the room (the developer, 29 November 2026). */
+char as_count_fmt[10] = "%d:%d:%d";
+static void count_follow(const struct as_state *s)
+{
+    static const char stock[10] = "%d:%d:%d";
+    int hide = s->sl_active && rd32(ARR_MODE);
+    for (unsigned i = 0; i < sizeof stock; ++i) as_count_fmt[i] = hide ? 0 : stock[i];
+}
 
 /* The Arranger menu's title (stock: "ARR %d:%s" of its index + 1 and the name, 0x40057f1c): manifest.py's SymbolRefs
  * point its index byte and its format here. A single arrangement: "ARR B2:3:NAME" (book, arrangement, name). A setlist:
@@ -1516,6 +1526,7 @@ struct as_api { volatile uint32_t value; };
 void as_tick(void *api)
 {
     if (st_at->magic == MAGIC && st_at->trig_held < 0xffffu) ++st_at->trig_held;   /* frames since the last trig */
+    if (st_at->magic == MAGIC) count_follow(st_at);
     struct as_state *s = ready();
     if (api) ((struct as_api *)api)->value = (uint32_t)s->book  /* the book, then the last seven events, newest lowest */
         | (evlog & 0x0fffffffu) << 4;
