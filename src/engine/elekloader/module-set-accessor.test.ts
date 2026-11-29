@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
+import { sha } from '../elektron/bytes.ts'
 
 // Test-only indices: exercise the registry kind without allocating a production event.
 vi.mock('../../../sdk/machines/octatrack/site-events.json', () => ({ default: { events: [

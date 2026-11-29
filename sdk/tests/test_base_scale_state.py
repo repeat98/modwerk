@@ -22,7 +22,7 @@ class State(unittest.TestCase):
             table.write_text('#include <stdint.h>\nconst uint8_t modwerk_scale_from_quantizer[25] = {' +
                              ','.join(map(str, shared_translation())) + '};\n')
             exe = work / 'state'
-            built = subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2',
+            built = subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2', '-I', str(BASE.parent / 'include'),
                                     str(BASE / 'scale_state.c'), str(BASE / 'test_scale_state.c'), str(table),
                                     '-o', str(exe)], capture_output=True, text=True)
             self.assertEqual(built.returncode, 0, built.stderr)

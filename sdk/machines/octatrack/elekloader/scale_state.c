@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "scale_state.h"
-#include "../include/modwerk_scale.h"
+#include "modwerk_scale.h" /* ../include/: the build copies it beside this file */
 
 static uint32_t pack(unsigned id, unsigned root, unsigned audio, unsigned midi)
 {

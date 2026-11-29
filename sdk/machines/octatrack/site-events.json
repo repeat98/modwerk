@@ -532,6 +532,11 @@
    "kind": "table",
    "room": 1,
    "record": 4
+  },
+  {
+   "index": 91,
+   "event": "ev_scale_snap",
+   "kind": "accessor"
   }
  ]
 }

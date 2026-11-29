@@ -1715,7 +1715,7 @@
    "declaration": "struct modwerk_sequencer_row {\n    const char *label;                  /* one row per label: the first contribution's */\n    const void *get;                    /* as stock's rows: returns the value's string in d0 */\n    const void *set;                    /* as stock's rows: (delta, wrap) on the stack */\n};\nstruct modwerk_sequencer_rows { uint32_t count; struct modwerk_sequencer_row row[]; };",
    "when": "PROJECT > CONTROL > SEQUENCER lists stock's three rows, then one per contributed label",
    "context": "the UI task",
-   "contract": "Contribute one struct modwerk_sequencer_rows: its rows, in order. The window shows stock's three rows and up to eight more; a row with a label an earlier row has is not shown; the getter and setter follow stock's rows' convention (CHAIN AFTER's 0x400659ec).",
+   "contract": "Contribute one struct modwerk_sequencer_rows: its rows, in order. The window shows stock's three rows, the base's SCALE, ROOT, TRACK and FOLLOW (the project's shared scale, scale.c), and up to four more; a row with a label an earlier row has is not shown; the getter and setter follow stock's rows' convention (CHAIN AFTER's 0x400659ec).",
    "order": "lower first, then module id: the rows' order. 40 FM Synth's bundled quantizer, 50 Scale Quantizer.",
    "subscribers": [
     {
@@ -2100,9 +2100,10 @@
    "prototype": "void f(void)",
    "args": [],
    "results": "notify",
+   "base": "modwerk_scale_project_new",
    "when": "stock makes a new, empty project, before it initialises it",
    "context": "the task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task)",
-   "contract": "A notification: a module empties what it keeps per project, so nothing of the last project reaches the new one. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): PROJECT > CHANGE and RELOAD PROJECT both raise it after their own hooks, as part of the load, not only for a new project.",
+   "contract": "A notification: a module empties what it keeps per project, so nothing of the last project reaches the new one. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): PROJECT > CHANGE and RELOAD PROJECT both raise it after their own hooks, as part of the load, not only for a new project. Before any handler, the base sets the project's shared scale to SCALE OFF, ROOT C and every track following (scale.c); a load then puts the loaded project's in force when it succeeds.",
    "order": "lower first, then module id; every handler runs. 10-90.",
    "subscribers": [],
    "orderEvidence": "No subscriber yet: MIDI Scenes and Kits are the first planned ones, and each keeps its own file, so neither depends on the other's order."
@@ -2999,6 +3000,23 @@
    "order": "none: nothing contributes",
    "subscribers": [],
    "orderEvidence": "Index reservation, as ot_reserved_64: the registry ended at 65 on base/octatrack-next on 28 November 2026, 66-68 are kept for CLYPS and 69-90 are claimed by #2352."
+  },
+  {
+   "event": "ev_scale_snap",
+   "index": 91,
+   "kind": "accessor",
+   "site": null,
+   "provider": "modwerk_scale_snap_track",
+   "prototype": "int f(unsigned track, int pitch)",
+   "args": [],
+   "results": "direct",
+   "when": "a module asks for the note a pitch snaps to on a track under the project's SCALE, ROOT and FOLLOW (PROJECT > CONTROL > SEQUENCER), which the base keeps in the project and in battery RAM",
+   "context": "any: a task, a key or the frame interrupt. It reads one word and the shared scale table, writes nothing and returns at once",
+   "contract": "track 0-7 is an audio track and pitch a semitone raw value 0-127, 64 the untransposed note (C); track 8-15 is a MIDI track and pitch a MIDI note 0-127, C 0. One unit is one semitone: a sample track's PTCH byte (five units a semitone) is converted by its caller. The answer is the nearest pitch whose degree above ROOT is in SCALE, the lower one on a tie, within 0-127 (modwerk_scale_snap, include/modwerk_scale.h). pitch comes back unchanged when SCALE is OFF, the track's FOLLOW is OFF, the project's scale line could not be read (a newer base's or a damaged one, which a save keeps as it was), or track or pitch is out of range. Index 91 is the next free one on 28 November 2026; it follows merge order (owner, #1145, 24 November 2026)",
+   "order": "none: one base provider, no subscribers",
+   "subscribers": [],
+   "raisers": [],
+   "orderEvidence": "Owner request on #1145 (21 November 2026): the shared scale wired to the saved SCALE, ROOT and FOLLOW settings, plus ev_scale_snap; the index follows merge order (24 November 2026)."
   }
  ]
 }

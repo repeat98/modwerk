@@ -140,7 +140,7 @@ struct modwerk_machine_setup {
 #define MODWERK_MACHINE_START 256u       /* requires its separate versioned START record */
 #define MODWERK_MACHINE_NATIVE_FLEX 512u /* render consumes the native FLEX voice; requires START and its own translating render */
 
-/* ot_sequencer_rows (table, contribute {"to": "ot_sequencer_rows", "order", "data"}): PROJECT > CONTROL > SEQUENCER lists stock's three rows, then one per contributed label. The UI task. Contribute one struct modwerk_sequencer_rows: its rows, in order. The window shows stock's three rows and up to eight more; a row with a label an earlier row has is not shown; the getter and setter follow stock's rows' convention (CHAIN AFTER's 0x400659ec). */
+/* ot_sequencer_rows (table, contribute {"to": "ot_sequencer_rows", "order", "data"}): PROJECT > CONTROL > SEQUENCER lists stock's three rows, then one per contributed label. The UI task. Contribute one struct modwerk_sequencer_rows: its rows, in order. The window shows stock's three rows, the base's SCALE, ROOT, TRACK and FOLLOW (the project's shared scale, scale.c), and up to four more; a row with a label an earlier row has is not shown; the getter and setter follow stock's rows' convention (CHAIN AFTER's 0x400659ec). */
 #define MODWERK_OT_SEQUENCER_ROWS 29
 struct modwerk_sequencer_row {
     const char *label;                  /* one row per label: the first contribution's */
@@ -211,7 +211,7 @@ typedef void modwerk_ev_bank_load(unsigned mask, uint32_t caller);
 #define MODWERK_EV_BANK_LOADED 41
 typedef unsigned modwerk_ev_bank_loaded(void);
 
-/* ev_project_new (0x400909d8): stock makes a new, empty project, before it initialises it. The task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task). A notification: a module empties what it keeps per project, so nothing of the last project reaches the new one. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): PROJECT > CHANGE and RELOAD PROJECT both raise it after their own hooks, as part of the load, not only for a new project. */
+/* ev_project_new (0x400909d8): stock makes a new, empty project, before it initialises it. The task stock loads and saves projects in, where it uses the card: a handler may call stock's file routines, and must not draw or open a window (those belong to the UI task). A notification: a module empties what it keeps per project, so nothing of the last project reaches the new one. d2-d7/a2-a6 must be kept, as C keeps them. Seen on an MKI (OS 1.40C, 18 November 2026): PROJECT > CHANGE and RELOAD PROJECT both raise it after their own hooks, as part of the load, not only for a new project. Before any handler, the base sets the project's shared scale to SCALE OFF, ROOT C and every track following (scale.c); a load then puts the loaded project's in force when it succeeds. */
 #define MODWERK_EV_PROJECT_NEW 42
 typedef void modwerk_ev_project_new(void);
 
@@ -486,5 +486,10 @@ struct modwerk_dsp_effect {
 /* ot_reserved_90 (table, contribute {"to": "ot_reserved_90", "order", "data"}): never: index 90 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 90; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
 #define MODWERK_OT_RESERVED_90 90
 /* reserved for #2352: no record, no reader */
+
+/* ev_scale_snap (base-owned accessor): a module asks for the note a pitch snaps to on a track under the project's SCALE, ROOT and FOLLOW (PROJECT > CONTROL > SEQUENCER), which the base keeps in the project and in battery RAM. any: a task, a key or the frame interrupt. It reads one word and the shared scale table, writes nothing and returns at once. track 0-7 is an audio track and pitch a semitone raw value 0-127, 64 the untransposed note (C); track 8-15 is a MIDI track and pitch a MIDI note 0-127, C 0. One unit is one semitone: a sample track's PTCH byte (five units a semitone) is converted by its caller. The answer is the nearest pitch whose degree above ROOT is in SCALE, the lower one on a tie, within 0-127 (modwerk_scale_snap, include/modwerk_scale.h). pitch comes back unchanged when SCALE is OFF, the track's FOLLOW is OFF, the project's scale line could not be read (a newer base's or a damaged one, which a save keeps as it was), or track or pitch is out of range. Index 91 is the next free one on 28 November 2026; it follows merge order (owner, #1145, 24 November 2026) */
+#define MODWERK_EV_SCALE_SNAP 91
+typedef int modwerk_ev_scale_snap(unsigned track, int pitch);
+/* Define `modwerk_ev_scale_snap *raise_ev_scale_snap` as a zero word in initialized data and list "ev_scale_snap" under "raise" in runtime.json. Call through it; subscriptions are refused. */
 
 #endif

@@ -276,10 +276,10 @@ class SiteEventTests(unittest.TestCase):
                           made['include/modwerk_events.h'])
             self.assertIn('#define RUNTIME_SITE_EVENT_ACCESSORS', made['elekloader/runtime_events.h'])
             self.assertEqual(json.loads(made['site-events.json'])['events'][-1]['kind'], 'accessor')
+            # To the package builder it is a raised event: a module raises it as any other (its subscription is
+            # refused by the loader, events_test.c, and by the site, module-set-accessor.test.ts).
             hooks = build.subscribe([], [], {'raise_ev_test_accessor': 8}, registry=reg, raises=['ev_test_accessor'])
             self.assertEqual(hooks[index], build.RAISE << 24 | 8)
-            with self.assertRaises(ValueError):
-                build.subscribe([], [dict(event='ev_test_accessor', fn='handler', order=50)], {'handler': 4}, registry=reg)
             for change in (dict(room=1), dict(subscribers=[{}]), dict(results='or'),
                            dict(provider='bad; symbol'), dict(prototype='int f(void *)'), dict(args=['d0'])):
                 doc['events'][-1] = dict(item, **change)
@@ -417,7 +417,8 @@ class SiteEventTests(unittest.TestCase):
     def test_raised_events_have_a_base_entry_and_no_site(self):
         reg = events.load()
         raised = events.raised(reg)
-        self.assertEqual(raised, {'ev_mute_keep': 'modwerk_raise_ev_mute_keep', 'ev_trig_muted': 'modwerk_raise_ev_trig_muted'})
+        self.assertEqual(raised, {'ev_mute_keep': 'modwerk_raise_ev_mute_keep', 'ev_trig_muted': 'modwerk_raise_ev_trig_muted',
+                                  'ev_scale_snap': 'modwerk_raise_ev_scale_snap'})
         self.assertEqual(events.index('ev_trig_muted', reg), 35)  # released hook indices never move
         self.assertNotIn(None, reg['sites'])
         header = events.loader(reg)
@@ -425,7 +426,8 @@ class SiteEventTests(unittest.TestCase):
         words = re.search(r'#define RUNTIME_SITE_EVENT_RAISES \{ (.*) \}', header).group(1).split(', ')
         self.assertEqual(len(words), len(reg['events']))  # by hook index: the base's entry on a raised event, else 0
         self.assertEqual({i + 4: w for i, w in enumerate(words) if w != '0'},
-                         {7: '(uintptr_t)modwerk_raise_ev_mute_keep', 35: '(uintptr_t)modwerk_raise_ev_trig_muted'})
+                         {7: '(uintptr_t)modwerk_raise_ev_mute_keep', 35: '(uintptr_t)modwerk_raise_ev_trig_muted',
+                      91: '(uintptr_t)modwerk_raise_ev_scale_snap'})
         for name in raised:
             self.assertIn('modwerk_%s *raise_%s' % (name, name), events.sdk(reg))
         asm = shutil.which('m68k-elf-as')

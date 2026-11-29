@@ -68,6 +68,15 @@ int modwerk_machine_metadata_admit(const struct runtime_dsp *from,struct runtime
     __asm__ __volatile__("move.w %%sr,%0" : "=d"(sr) :: "memory");
     if((sr&0x0700u)<0x0400u) return RUNTIME_BUSY;
 #endif
+#if RUNTIME_SITE_EVENTS && defined(MODWERK_EV_SCALE_SNAP)
+    /* The base owns the project's scale (elekloader/scale.c, #1145). Scale Quantizer (SHA256("quantizer")[:4]) and FM
+     * Synth (SHA256("synth")[:4]) as published still keep their own 24-scale SCALE, ROOT and FOLLOW and write the
+     * project's '#SEQUENCER_SCALE' lines, so beside the base's rows they would play one scale while the rows show
+     * another. Until their updates read the base's state (owner, #1145, 24 November 2026: refusing them is fine in
+     * the draft), neither is installed, at PREPARE or SWITCH; removing one stays allowed. The base reads the
+     * projects they saved: their scale comes back on the base's rows. */
+    if(to && to->present && (to->module==0x7e9d5687u || to->module==0xe8c3e4fau)) return RUNTIME_CONFLICT;
+#endif
 #ifdef MODWERK_RESIDENT_STOCK_HOOKS
     /* Trusted resident controllers (controller_board.c): disabled before unpublishing. */
     {
