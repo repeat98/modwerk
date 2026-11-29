@@ -20,17 +20,17 @@
     "highlights": [
       "LFO SETUP: PMTR = SPOS (index 37) addresses the played step",
       "Per-track address mode; default off = stock playhead",
-      "FUNC + TRACK + LEVEL sets SPOS 0–127 and enables; FUNC + TRACK + NO restores stock",
+      "FUNC + TRACK + LEVEL sets SPOS 0\u2013127 and enables; FUNC + TRACK + NO restores stock",
       "ColdFire only: no DSP, no effect slot"
     ],
     "usage": [
-      "Hold FUNC + TRACK n and turn LEVEL to set that track’s addressed position (toast Tn SPOS nn).",
+      "Hold FUNC + TRACK n and turn LEVEL to set that track\u2019s addressed position (toast Tn SPOS nn).",
       "In LFO SETUP set PMTR to SPOS and raise DEP so the LFO sweeps which step plays.",
       "Hold FUNC + TRACK n and press NO to follow the stock playhead again."
     ]
   },
   "access": {
-    "location": "FUNC + TRACK + LEVEL for SPOS; LFO SETUP → PMTR = SPOS for modulation",
+    "location": "FUNC + TRACK + LEVEL for SPOS; LFO SETUP \u2192 PMTR = SPOS for modulation",
     "steps": [
       "Select an audio track with a pattern of distinct steps.",
       "Hold FUNC and the TRACK key, turn LEVEL to set SPOS and enable address mode.",
@@ -48,7 +48,7 @@
       "name": "SPOS",
       "default": 0,
       "count": 128,
-      "doc": "Per-track sequencer position address 0–127, scaled across the track length when address mode is on. Edited with FUNC+TRACK+LEVEL; LFO PMTR SPOS writes the live word.",
+      "doc": "Per-track sequencer position address 0\u2013127, scaled across the track length when address mode is on. Edited with FUNC+TRACK+LEVEL; LFO PMTR SPOS writes the live word.",
       "labels": null
     }
   ],
@@ -66,13 +66,13 @@
     "limitations": [
       "USB packages contribute ot_lfo_pmtr_dest (SPOS index 37) and drop base-owned count/formatter/beq/lea alone-sink sites (#21/#23/#25; MOP-61). Peer LFO drafts remain parked (not catalog co-selectables) until each is pinned; dest lea dropped (MOP-61; base owns 0x4000d042 after #25).",
       "Also UI-claim overlap with parked trig-prob / track-len on FUNC+TRACK+LEVEL (and track-len on FUNC+TRACK+NO); those drafts list seq-pos until they pin.",
-      "Catalog-listed under sdk/octatrack/modules/seq-pos/ (upstream first release; fork MOP-248 pin). Production SPOS=37 (pad_to=8). Jump-colour under address mode remains Unproven/waived (mop243; mop219 Open fixture retained) — not Proven.",
+      "Catalog-listed under sdk/octatrack/modules/seq-pos/ (upstream first release; fork MOP-248 pin). Production SPOS=37 (pad_to=8). Jump-colour under address mode remains Unproven/waived (mop243; mop219 Open fixture retained) \u2014 not Proven.",
       "Audio tracks only; MIDI step remap and MIDI LFOs unwired in 0.1.0.",
       "Conflicts with Play Modes (compatibility.conflicts) until ev_audio_step lands: this listing contributes SPOS only and claims no Detour at 0x400a2d6a (Play Modes 0.2.1 still owns that site; main reserves ot_reserved_64 for #2271).",
       "Length defaults to 16 and learns from the observed playhead; exact pattern-blob length read is not wired.",
-      "Look-ahead, rebuild, LED playhead and MIDI sites from Play Modes §4 are not remapped in 0.1.0.",
+      "Look-ahead, rebuild, LED playhead and MIDI sites from Play Modes \u00a74 are not remapped in 0.1.0.",
       "Enable / SPOS words are DRAM-only in 0.1.0 and do not survive reboot (known gap; mop247 proves inventory presence only).",
-      "Keep Accept + reboot persistence Proven on tip package 97de37e6… (mop245/247). Catalog conflicts list playmodes only; peer LFO drafts stay parked."
+      "Keep Accept + reboot persistence Proven on tip package 97de37e6\u2026 (mop245/247). Catalog conflicts list playmodes only; peer LFO drafts stay parked."
     ]
   },
   "resources": {
@@ -92,7 +92,7 @@
       "value": 752,
       "unit": "cycles/event",
       "method": "emulator",
-      "conditions": "mop179 ot_emu PC-watch worst 47 authored ×16 = 752 (SPOS 0/127 address-on); matches mop178 static. Load Δ ISR 0.0 µs vs stock under matched flood (address mode off). mop181 stress 62 s REACHED. Emulator ≠ chip. See evidence/performance.json.",
+      "conditions": "mop179 ot_emu PC-watch worst 47 authored \u00d716 = 752 (SPOS 0/127 address-on); matches mop178 static. Load \u0394 ISR 0.0 \u00b5s vs stock under matched flood (address mode off). mop181 stress 62 s REACHED. Emulator \u2260 chip. See evidence/performance.json.",
       "source": "TESTING.md"
     },
     "impact": {
@@ -100,13 +100,13 @@
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "Emulator worst event 752 cycles/event (budget 4790). Matched CF METER flood: stock/module longest 287.8/287.8 µs (Δ 0 with address mode off). No per-sample DSP work. Emulator figures, not the unit's time.",
+        "rationale": "Emulator worst event 752 cycles/event (budget 4790). Matched CF METER flood: stock/module longest 287.8/287.8 \u00b5s (\u0394 0 with address mode off). No per-sample DSP work. Emulator figures, not the unit's time.",
         "source": "TESTING.md"
       },
       "dsp": {
         "level": "minimal",
         "basis": "source-estimate",
-        "rationale": "No DSP code.",
+        "rationale": "ColdFire-only module: no DSP assembly and no DSP memory claim on either core.",
         "source": "manifest.py"
       },
       "memory": {
@@ -128,7 +128,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "First upstream catalog listing of Seq Pos 0.1.0-experimental under sdk/octatrack/modules/seq-pos/. Keep Accept inventory/card-save + physical reboot persistence Proven on tip package 97de37e6… (mop245/247). Jump-colour under address mode remains Unproven/waived (mop243; mop219 Open fixture retained) — not Proven. tests.qualification place mop197: 752 cycles/event, budget 4790, memory 944. Shipped USB package e2ba22e6… (1348 B, module f7bb3258, ABI 8, features 128, sites 0). No new Accept / device_keep in this PR. resources.cpuPrice 0 (% of frame) from Undo-only npm run device:price -- --write on 2026-11-26 against package e2ba22e6… (evidence/cpu-price.json; at rest frame +0, cpu +0). Honest zero.",
+    "summary": "First upstream catalog listing of Seq Pos 0.1.0-experimental under sdk/octatrack/modules/seq-pos/. Keep Accept inventory/card-save + physical reboot persistence Proven on tip package 97de37e6\u2026 (mop245/247). Jump-colour under address mode remains Unproven/waived (mop243; mop219 Open fixture retained) \u2014 not Proven. tests.qualification place mop197: 752 cycles/event, budget 4790, memory 944. Shipped USB package e2ba22e6\u2026 (1348 B, module f7bb3258, ABI 8, features 128, sites 0). No new Accept / device_keep in this PR. resources.cpuPrice 0 (% of frame) from Undo-only npm run device:price -- --write on 2026-11-26 against package e2ba22e6\u2026 (evidence/cpu-price.json; at rest frame +0, cpu +0). Honest zero.",
     "hardwareStatus": "reported",
     "evidenceRevision": "8816abca1ad4a42a47d8036a66a09885f51c9048",
     "gates": [
@@ -148,11 +148,11 @@
           "unit": "cycles/event",
           "method": "emulator",
           "conditions": {
-            "parameterExtremes": "SPOS 0/127 and mid (64); address mode on/off. mop179 ot_emu PC-watch: follow(en=0) 20→320; on_mid 33→528; on_0/on_127 47→752. mop178 static address-on sp_map 39 + sp_ev_audio_step 8 = 47×16 = 752.",
-            "parameterModulation": "LFO→SPOS + DEP extremes cited in recipe; simultaneous multi-LFO / scene / CC matrix not re-measured this tip — cite mop179 worst event only.",
+            "parameterExtremes": "SPOS 0/127 and mid (64); address mode on/off. mop179 ot_emu PC-watch: follow(en=0) 20\u2192320; on_mid 33\u2192528; on_0/on_127 47\u2192752. mop178 static address-on sp_map 39 + sp_ev_audio_step 8 = 47\u00d716 = 752.",
+            "parameterModulation": "LFO\u2192SPOS + DEP extremes cited in recipe; simultaneous multi-LFO / scene / CC matrix not re-measured this tip \u2014 cite mop179 worst event only.",
             "modeSwitching": "Address on/off paths covered in PC-watch cases; FUNC+TRACK+NO / Part / Undo not claimed as qualification stress.",
-            "maxLoad": "Emulator flood ~3000 three-byte/s + clock 240 BPM; mop181 stress 62.0 s REACHED (170887 frames; hangs 0; dropped 0; no Part callAsMain). mop179 Part path ILLEGAL — omitted.",
-            "inputConditions": "ot_emu card-backed project; address-on worst at SPOS 0/127. Emulator instruction counts ≠ chip wall-clock."
+            "maxLoad": "Emulator flood ~3000 three-byte/s + clock 240 BPM; mop181 stress 62.0 s REACHED (170887 frames; hangs 0; dropped 0; no Part callAsMain). mop179 Part path ILLEGAL \u2014 omitted.",
+            "inputConditions": "ot_emu card-backed project; address-on worst at SPOS 0/127. Emulator instruction counts \u2260 chip wall-clock."
           },
           "report": "TESTING.md"
         }
@@ -220,7 +220,7 @@
         "sharedBytes": 944,
         "maxInstances": 1,
         "totalBytes": 944,
-        "conditions": "MOP-202 tip sp_len .data init re-count after mop195. USB tip remapper package ABI 8: image 892 B + bss 52 B (sha256 97de37e698ac88a7f2ad921462e18b7adf6c3fe92b590656d1bfe32c907ce222; sites 0). sp_len[8] defaults live in image .data (eight bytes of 16) — not BSS. BSS: pos_w 16 + sink 2 + en 8 + toast 16 + held 4 + func 4 + ALIGN pad 2 = 52. Region sums 892+16+8+2+16+8+2=944. mop195 was 848+60=908; mop192 was 336+36=372.",
+        "conditions": "MOP-202 tip sp_len .data init re-count after mop195. USB tip remapper package ABI 8: image 892 B + bss 52 B (sha256 97de37e698ac88a7f2ad921462e18b7adf6c3fe92b590656d1bfe32c907ce222; sites 0). sp_len[8] defaults live in image .data (eight bytes of 16) \u2014 not BSS. BSS: pos_w 16 + sink 2 + en 8 + toast 16 + held 4 + func 4 + ALIGN pad 2 = 52. Region sums 892+16+8+2+16+8+2=944. mop195 was 848+60=908; mop192 was 336+36=372.",
         "report": "TESTING.md"
       },
       "hardware": {
@@ -231,13 +231,13 @@
         "tester": "jonathanwardle1992-beep",
         "sourceRevision": "8816abca1ad4a42a47d8036a66a09885f51c9048",
         "imageSha256": "34695b606eb00e1b4dded5fd0c4b66f3a460522a632e47d7416dbd220599e1ad",
-        "summary": "Owner-authorized tip placement (MOP-197 / Jon push) of landed Keep-safe Undo USB digs on tip-matched --dev twin lineage (configHash 775d9322…; remapper 4ef940ac7942; OS image 34695b60… from mop172 SETUP capture; tip wire #165 / 8816abca1). Audible address-mode coexist WAV Proven (mop157 / #130 — onset Δ −254; peaks near-null; Detour-on-twin honesty retained). Tip-matched remapper + dual-install inventory Proven (mop167). SETUP PMTR=SPOS monochrome Proven (mop172). Dual-install words-move Proven (mop184 — T1 unique 33). Play Modes 0.2.1 runtime.json dual-install Proven (mop188 tip + mop189 USB — dial/PMTR 37; words unique 25; afterStore 35664; Undo []). FUNC+TRACK toast USB Proven (mop196 / #166 — T1 SPOS 127 / T1 SPOS OFF; publication PNGs; tip wire mop195). Emulator cycles/stress Proven in performance.json (mop179/181 — 752 / 62 s REACHED). Memory tip-wired 892+52=944 sharedBytes (mop202; mop195 was 908; mop192 was 372). Keep Accept inventory/card-save + physical reboot persistence Proven (mop245/247 on tip24 eb667962…; package 97de37e6…). Catalog PINNED (MOP-248; cite Keep mop245/247 + jump-colour Unproven/waived mop243 + qual place mop197).",
+        "summary": "Owner-authorized tip placement (MOP-197 / Jon push) of landed Keep-safe Undo USB digs on tip-matched --dev twin lineage (configHash 775d9322\u2026; remapper 4ef940ac7942; OS image 34695b60\u2026 from mop172 SETUP capture; tip wire #165 / 8816abca1). Audible address-mode coexist WAV Proven (mop157 / #130 \u2014 onset \u0394 \u2212254; peaks near-null; Detour-on-twin honesty retained). Tip-matched remapper + dual-install inventory Proven (mop167). SETUP PMTR=SPOS monochrome Proven (mop172). Dual-install words-move Proven (mop184 \u2014 T1 unique 33). Play Modes 0.2.1 runtime.json dual-install Proven (mop188 tip + mop189 USB \u2014 dial/PMTR 37; words unique 25; afterStore 35664; Undo []). FUNC+TRACK toast USB Proven (mop196 / #166 \u2014 T1 SPOS 127 / T1 SPOS OFF; publication PNGs; tip wire mop195). Emulator cycles/stress Proven in performance.json (mop179/181 \u2014 752 / 62 s REACHED). Memory tip-wired 892+52=944 sharedBytes (mop202; mop195 was 908; mop192 was 372). Keep Accept inventory/card-save + physical reboot persistence Proven (mop245/247 on tip24 eb667962\u2026; package 97de37e6\u2026). Catalog PINNED (MOP-248; cite Keep mop245/247 + jump-colour Unproven/waived mop243 + qual place mop197).",
         "limitations": [
           "Memory integers tip-wired after MOP-202 sp_len .data init: linked image 892 + bss 52 = 944 sharedBytes (mop195 was 908; mop192 was 372). Detours omitted (sites 0; tip remapper unevented).",
-          "imageSha256 binds the mop172 SETUP capture OS image (1.40C / 34695b60…) on tip twin 775d9322… lineage. Tip subscribe package digest 97de37e6… (1348 B file; 892+52 payload) measured mop202; mop195 digest 5c1b28d9… was pre-sp_len-init; mop192 digest 2c56e500… was pre-toast-wire.",
-          "FUNC+TRACK toast USB Proven (mop196 / #166) after tip wire mop195 — T1 SPOS 127 / T1 SPOS OFF publication PNGs. TRACK page key compare remains AMP SETUP (mop185; not the recipe gesture).",
-          "Jump-colour / distinct-step colour under address mode Unproven/waived (mop243 owner waive — not Proven). mop219 Open fixture retained (SLICE/STRT S0≈S15; abort C/D); mop211 PTCH mute-isolation Open (S0≈S15); mop216 shared-Flex-attr-lock dead-end; mop223 protocol consumed; mop209 remapper-colour not reached; mop203 sp_len=16 + toast bound / C≈D cited; mop157 peaks near-null / timing-lag audible only. Cite mop227/mop242 decision path. Do not invent jump-colour Proven.",
-          "Keep Accept + reboot inventory Proven (mop245/247). Enable / SPOS DRAM words still do not survive reboot in 0.1.0 — mop247 proves module inventory presence only, not address-mode state survival.",
+          "imageSha256 binds the mop172 SETUP capture OS image (1.40C / 34695b60\u2026) on tip twin 775d9322\u2026 lineage. Tip subscribe package digest 97de37e6\u2026 (1348 B file; 892+52 payload) measured mop202; mop195 digest 5c1b28d9\u2026 was pre-sp_len-init; mop192 digest 2c56e500\u2026 was pre-toast-wire.",
+          "FUNC+TRACK toast USB Proven (mop196 / #166) after tip wire mop195 \u2014 T1 SPOS 127 / T1 SPOS OFF publication PNGs. TRACK page key compare remains AMP SETUP (mop185; not the recipe gesture).",
+          "Jump-colour / distinct-step colour under address mode Unproven/waived (mop243 owner waive \u2014 not Proven). mop219 Open fixture retained (SLICE/STRT S0\u2248S15; abort C/D); mop211 PTCH mute-isolation Open (S0\u2248S15); mop216 shared-Flex-attr-lock dead-end; mop223 protocol consumed; mop209 remapper-colour not reached; mop203 sp_len=16 + toast bound / C\u2248D cited; mop157 peaks near-null / timing-lag audible only. Cite mop227/mop242 decision path. Do not invent jump-colour Proven.",
+          "Keep Accept + reboot inventory Proven (mop245/247). Enable / SPOS DRAM words still do not survive reboot in 0.1.0 \u2014 mop247 proves module inventory presence only, not address-mode state survival.",
           "Emulator instruction counts and mop181 stress are not chip wall-clock timing.",
           "mop157 audible used a Detour-on-twin package (620 B); tip-matched remapper coexistence is from mop167/184/189/196, not that twin.",
           "Published Play Modes 0.1.1 .mwrm still Detours (lagsBehind 0.2.1); mop189 used the source-built 0.2.1 runtime package.",
@@ -251,7 +251,7 @@
           "title": "Quick tutorial",
           "steps": [
             "Include Seq Pos in a configuration (catalog-listed MOP-248). Put a pattern with distinct steps on an audio track (different locks or samples per step help).",
-            "Hold FUNC and the track’s TRACK key, turn LEVEL. The toast reads `Tn SPOS nn` and address mode turns on; you should hear the addressed step instead of the marching playhead.",
+            "Hold FUNC and the track\u2019s TRACK key, turn LEVEL. The toast reads `Tn SPOS nn` and address mode turns on; you should hear the addressed step instead of the marching playhead.",
             "Hold FUNC and press LFO. Set PMTR to SPOS, raise DEP, pick a WAVE. The LFO now sweeps which step plays. Hold FUNC + TRACK and press NO (`Tn SPOS OFF`) to follow the stock playhead again."
           ]
         },
@@ -284,7 +284,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "34695b606eb00e1b4dded5fd0c4b66f3a460522a632e47d7416dbd220599e1ad",
-        "setup": "Hardware USB --dev twin (configHash 775d9322…) tip-matched ev_audio_step; tip dual coexist MWMS under Undo; transport stopped; 128×64 LCD over development screen request, scale 2, monochrome. FUNC+TRACK toast pages Proven mop196."
+        "setup": "Hardware USB --dev twin (configHash 775d9322\u2026) tip-matched ev_audio_step; tip dual coexist MWMS under Undo; transport stopped; 128\u00d764 LCD over development screen request, scale 2, monochrome. FUNC+TRACK toast pages Proven mop196."
       }
     },
     {
@@ -301,7 +301,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "34695b606eb00e1b4dded5fd0c4b66f3a460522a632e47d7416dbd220599e1ad",
-        "setup": "Hardware USB tip twin 775d9322… tip dual; T1+FUNC+LEVEL; wired seq-pos 8816abca1; Undo []."
+        "setup": "Hardware USB tip twin 775d9322\u2026 tip dual; T1+FUNC+LEVEL; wired seq-pos 8816abca1; Undo []."
       }
     },
     {
@@ -318,7 +318,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "34695b606eb00e1b4dded5fd0c4b66f3a460522a632e47d7416dbd220599e1ad",
-        "setup": "Hardware USB tip twin 775d9322… tip dual; T1+FUNC+NO; wired seq-pos 8816abca1; Undo []."
+        "setup": "Hardware USB tip twin 775d9322\u2026 tip dual; T1+FUNC+NO; wired seq-pos 8816abca1; Undo []."
       }
     }
   ]

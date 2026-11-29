@@ -21186,7 +21186,7 @@
           "dsp": {
             "level": "minimal",
             "basis": "source-estimate",
-            "rationale": "No DSP code.",
+            "rationale": "ColdFire-only module: no DSP assembly and no DSP memory claim on either core.",
             "source": "manifest.py"
           },
           "memory": {
