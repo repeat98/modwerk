@@ -174,9 +174,8 @@ static const char sc_names[MODWERK_SCALE_COUNT][5] = {
     "BLUS", "BMAJ",
     "HIRA", "INSN", "IWAT", "KUMO", "PELG",
     "WHOL", "DWH", "DHW", "AUG", "CHRM"};
-static const char *const sc_roots[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-static const char *const sc_tracks[16] = {"AUDIO 1", "AUDIO 2", "AUDIO 3", "AUDIO 4", "AUDIO 5", "AUDIO 6", "AUDIO 7",
-    "AUDIO 8", "MIDI 1", "MIDI 2", "MIDI 3", "MIDI 4", "MIDI 5", "MIDI 6", "MIDI 7", "MIDI 8"};
+static const char sc_roots[12][3] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+static char sc_track_name[8]; /* the TRACK row's text: "AUDIO 1" .. "MIDI 8", drawn as soon as the getter returns */
 static int sc_step(int value, int delta, int wrap, int max)
 {
     value += delta;
@@ -207,7 +206,13 @@ void modwerk_scale_set_root(int delta, int wrap)
     sc_init();
     sc_edit(8, 255u, (unsigned)sc_step(sc_blocked ? 0 : (int)(sc_live >> 8 & 255u), delta, wrap, 11));
 }
-const char *modwerk_scale_get_track(void) { return sc_tracks[sc_track & 15u]; }
+const char *modwerk_scale_get_track(void)
+{
+    unsigned track = sc_track & 15u, n = 0;
+    for (const char *kind = track < 8u ? "AUDIO " : "MIDI "; *kind; ++kind) sc_track_name[n++] = *kind;
+    sc_track_name[n] = (char)('1' + (track & 7u)), sc_track_name[n + 1u] = 0;
+    return sc_track_name;
+}
 void modwerk_scale_set_track(int delta, int wrap) { sc_track = (uint8_t)sc_step(sc_track & 15u, delta, wrap, 15); }
 const char *modwerk_scale_get_follow(void)
 {
