@@ -160,6 +160,48 @@ and the write (`flash.c`):
 - A restart hangs at the logo when a DSP stalled before it in that run (the soft reset cannot park a hung core);
   a power cycle starts the newest whole slot.
 
+## Dual boot: stock in one slot (proposed, not built)
+
+**Status: a design for the owner to decide (29 November 2026). Nothing below is built or tested.** The aim: a
+musician can start the stock OS for one session and be back on Modwerk after the next power cycle, with Elektron's
+bootloader still never written.
+
+**First, without touching flash.** The base already starts a whole OS image from RAM (`boot.c`, the trial path):
+it accepts an OS entry of bounded length carrying NOR's bootstrap version, and a power cycle returns to the
+flashed base. If a stock image passes that gate, the site can offer "Start stock until the next power cycle" from
+the user's own OS file with no flash write at all. It needs a computer each time. Check this first: a host test
+that the gate accepts the user's stock image, then one RAM boot of stock on a unit.
+
+**Then the slots.** Slot A holds the base, slot B the user's stock container, written by the base from the user's
+file as the site writes a base today. Needed:
+
+1. **A stock slot counts without confirming.** Stock never confirms a slot, so the stub would leave it after two
+   starts. Its record says *stock* (a kind word next to the identity, inside the record check) and counts as
+   confirmed from the moment it is written. The base takes a stock container only once the same checks pass that
+   keep Elektron's bootloader safe (an OS entry, NOR's bootstrap version, the bootloader copy byte for byte).
+2. **Updates keep stock.** `slot_keep` keeps the stock slot and a base update overwrites the base slot. A base
+   update then has no previous base to go back to: a base that fails its two starts falls back to stock, and the
+   site sends the base again. A power cut during that write still leaves a unit that starts.
+3. **The choice is a one-shot flag.** FUNC at power-on is Elektron's startup menu, and reading other keys in the
+   stub, before the OS has the panel up, is unknown ground; we don't. Instead a flag sector at `0x6000` (unused
+   today) holds a log of 16-bit words: the base clears one bit to ask for stock once (a menu row or the site,
+   then one restart), the stub clears the matching bit when it starts stock. A request is pending while more
+   bits are asked than used; a full log is erased by the base, and an erased or cut log means no request, so
+   Modwerk starts. Stock cannot clear anything, so there is no lasting stock mode: the next power cycle starts
+   Modwerk.
+4. **A stub of version 2.** The choice lives in the stub, so units on two slots get their stub sector rewritten
+   once. That is the same window as a first conversion: under a second in which a power cut costs a startup-menu
+   recovery. The base writes a stock slot only under a stub of version 2.
+5. **Stock's own updates.** A card or MIDI OS update from stock writes `0x4000` and removes the stub: the unit is
+   plain stock on one slot, safe, no longer dual boot. The site converts it again on the next base install.
+
+Open before building: what stock shows on SYSTEM when the header at `0x4004` is the stub's; whether stock reads
+any flash in `0x4000`-`0x1fffff` besides that header (a read trace in the emulator); whether a slot holding stock
+changes the site's step-base route (a stock container is smaller than a base, so it should not). Tests to add:
+`test_flash.c` with a stock slot and the flag log under a power cut after every operation, `check_stub.py` with the
+stock states, then on the owner's MKII: start stock once, power cycle back, a base update with stock kept, a
+failing base falling back to stock, a power cut during the flag write and during the stub rewrite.
+
 ## Tests before any unit
 
 - `test_flash.c` (host, `npm run check`): conversion, update, repeat, one restart at most, confirm (with and
