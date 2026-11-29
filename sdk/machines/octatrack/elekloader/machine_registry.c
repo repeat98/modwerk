@@ -303,14 +303,20 @@ unsigned modwerk_machine_pattern_trigs(uint8_t most[2], uint8_t tracks[2], uint1
  * `each` and the first of a machine by its `first` too, the first less `net` (the sample its track would otherwise
  * play), never below 0. A further one is charged whole: on a trigging track its trig starts cost about what the sample's
  * did (modwerk-bd, twins 27 and 29: a second Amiga on C03 added 4.3 and 7.4 against its each of 4). */
+uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net);
 uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net)
+{
+    return modwerk_machine_frame_booked_but(skip < 8u ? 1u << skip : 0u, net);
+}
+/* ... but every track in `silent` (bit t): status.c's measured stock, where a hushed track played silence. */
+uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net)
 {
     if (!valid_bank()) return 0;
     const Machine *m[ROWS - 5u], *who[8]; unsigned n = machines(m); uint32_t sum = 0;
     const Part *part = current_part();
     for (unsigned t = 0; t < 8u; ++t) {
         who[t] = 0;
-        if (t == skip || !owner(m, n, part, t, &who[t])) { who[t] = 0; continue; }
+        if (silent >> t & 1u || !owner(m, n, part, t, &who[t])) { who[t] = 0; continue; }
         int first = 1;
         for (unsigned u = 0; u < t; ++u) if (who[u] == who[t]) first = 0;
         uint32_t cost = frame_cost(who[t], first, 0);
@@ -357,11 +363,19 @@ volatile uint8_t mw_cpu_track_refusals[8]; /* each track's refusals, wrapping: d
  * low byte (4: the Part budget), the track or slot in the next, bit 16 a machine. In the field (0.8.x, November 2026)
  * 274 refusals on 28 units could not be told apart by check or by module. */
 volatile uint32_t mw_cpu_line_refusals, mw_cpu_pick_label, mw_cpu_pick_why;
+/* ... and the figures the last refusal judged, per mille of a frame (diag.c's DETAIL): the measured load << 16 | the
+ * reserve, each with the pick on, the pick's add << 16 | the line, then flags: bit 0 stopped, 1 the reserve decided, 2 the reserve was the
+ * pattern's own measured stock (else the ladder), 3 a USB stream, 4 under four seconds of the pattern since its switch,
+ * 5 the Part budget (then the booked price, 0, the pick's price and the allowance). */
+volatile uint32_t mw_cpu_pick_fig[3];
+int modwerk_machine_stopped(void); /* runtime.c */
 static void cpu_refuse(unsigned track, const Machine *who, unsigned booked);
 static void cpu_refuse(unsigned track, const Machine *who, unsigned booked)
 {
     mw_cpu_refusals = mw_cpu_refusals + 1u, mw_cpu_refusal_tracks |= 1u << track, ++mw_cpu_track_refusals[track];
     mw_cpu_pick_label = modwerk_label4(who->label), mw_cpu_pick_why = 1u << 16 | track << 8 | 4u;
+    mw_cpu_pick_fig[0] = 10u * booked << 16, mw_cpu_pick_fig[1] = 10u * cpu_price(who) << 16 | 10u * mw_cpu_allowance;
+    mw_cpu_pick_fig[2] = 1u << 5 | (uint32_t)!!modwerk_machine_stopped();
     modwerk_status_cpu_refused(track, who->label, 10u * booked, 10u * cpu_price(who), 10u * mw_cpu_allowance);
 }
 /* The PROTECT machines this base knows by signature (module-adapters/machine-ports.json; sdk/tests checks the list).
@@ -1198,6 +1212,14 @@ static int braked(unsigned track)
 {
     uint32_t h = mw_hush, id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u);
     return mw_frame_brake || (h >> 24 == id && h >> 16 >> track & 1u) || ((h >> 8 & 0xffu) == id && h >> track & 1u);
+}
+/* status.c: the tracks braked() silences now (bit t), bit 8 while the brake holds them all. */
+unsigned modwerk_machine_silent_tracks(void)
+{
+    if (mw_frame_brake) return 0x1ffu;
+    unsigned silent = 0;
+    for (unsigned t = 0; t < 8u; ++t) if (braked(t)) silent |= 1u << t;
+    return silent;
 }
 volatile uint32_t mw_frame_cost_max[16]; /* each guarded render's longest time since the last read: what a machine's `cpu` is set from */
 static int32_t credit;
