@@ -90,7 +90,7 @@
     {
       "name": "FUNC + UP / DOWN",
       "default": null,
-      "doc": "The sample list (turn D on the SAMPLE page), FUNC held, UP or DOWN: six slots up or down, the rows the list shows, as FUNC + UP and DOWN page through stock's menus; held, it repeats. It stops at OFF and 127. The sample it lands on loads, as with an arrow; with a trig held it sets that trig's lock. UP and DOWN alone move one slot, as stock.",
+      "doc": "The sample list (turn D on the SAMPLE page), FUNC held, UP or DOWN: six slots up or down, the rows the list shows, as FUNC + UP and DOWN page through the +Drive browser and stock's menus; held, it repeats. It stops at OFF and 127. The sample it lands on loads, as with an arrow; with a trig held it sets that trig's lock. UP and DOWN alone move one slot, as stock.",
       "labels": null
     },
     {

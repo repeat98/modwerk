@@ -3,7 +3,7 @@
     "version": "0.7.0-experimental",
     "date": "2026-11-29",
     "changes": [
-      "In the sample list (turn D on the SAMPLE page), FUNC + UP and FUNC + DOWN now jump six slots at a time, as FUNC + UP and DOWN page through the Rytm's menus.",
+      "In the sample list (turn D on the SAMPLE page), FUNC + UP and FUNC + DOWN now jump six slots at a time, as FUNC + UP and DOWN page through the +Drive sample browser and the Rytm's menus.",
       "UP and DOWN alone still move one slot. The jump stops at OFF and at the last slot, and with a trig held it sets that trig's sample lock."
     ]
   },
