@@ -10,15 +10,15 @@ async function main() {
   const root = pathToFileURL(resolve(values['base-tree']) + '/')
   const { fillBase, baseIdentity } = await import(new URL('src/engine/elekloader/octatrack-base.ts', root))
   const { recoverStockDsp } = await import(new URL('src/engine/stock-dsp.ts', root))
-  const formats = await import(new URL('vendor/elekloader/kit/src/formats.ts', root))
-  const { build } = await import(new URL('vendor/elekloader/kit/src/patch.ts', root))
+  const formats = await import(new URL('../../../../src/engine/elektron/firmware-formats.ts', root))
+  const { build } = await import(new URL('../../../../src/engine/elektron/firmware-build.ts', root))
   const stock = new Uint8Array(readFileSync(values.stock))
   const [parsed, device] = await formats.load(stock)
   const cores = await recoverStockDsp(formats.mainImage(parsed, device))
   const text = fillBase(readFileSync(new URL('src/engine/assets/octatrack-base.elemod', root), 'utf8'),
     JSON.parse(readFileSync(new URL('src/engine/assets/octatrack-base-fills.json', root), 'utf8')), cores)
   const [, manifest] = await build({ path: values.stock, data: stock },
-    [{ path: '/octatrack-base.elemod', data: new TextEncoder().encode(text) }], 'ELEKLOADER')
+    [{ path: '/octatrack-base.elemod', data: new TextEncoder().encode(text) }], 'MODWERK')
   if (!manifest._map || !manifest.link) throw new Error('The base did not produce a linked layout')
   writeFileSync(values.output, JSON.stringify({ baseIdentity: baseIdentity(text), link: manifest.link,
     _map: Object.fromEntries(manifest._map) }, null, 2) + '\n', { flag: 'wx' })

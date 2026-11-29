@@ -39,10 +39,37 @@ function fakeDeps({ fail = [], inventories = [INVENTORY, INVENTORY], idents = ['
 const statuses = steps => Object.fromEntries(steps.map(step => [step.id, step.status]))
 const PREFLIGHT = 'python3 -B scripts/octatrack-preflight.py --pick-pattern 2'
 
+describe('a unit off USB for a moment', () => {
+  it('asks a reading again while the unit is away, never a step that presses keys', async () => {
+    const deps = fakeDeps(), exec = deps.exec
+    let away = 2, waited = 0
+    deps.wait = async () => { waited++ }
+    deps.exec = async (argv, log, env) => {
+      if (argv.join(' ').endsWith('do inventory --socket /tmp/share.sock') && away > 0) { away--; deps.ran.push(argv.join(' ')); return { code: 1, output: 'Error: Bench: err the unit is away' } }
+      return exec(argv, log, env)
+    }
+    const steps = await runProcedure(moduleCtx(), deps)
+    expect(waited).toBe(2)
+    expect(statuses(steps)['unit-read']).toBe('passed')
+    expect(deps.ran.filter(line => line.startsWith('npm run device:test')).length).toBe(1)
+  })
+})
+
 describe('the steps', () => {
   it('runs in the fixed order, the unit steps after the software, emulator and build steps', () => {
     expect(STEPS.map(step => step.id)).toEqual(['software', 'compat', 'build', 'cost-model', 'emulator', 'unit-read', 'unit-pass', 'soak', 'cost-unit', 'restore', 'by-hand', 'developer'])
     expect(STEPS.filter(step => step.unit).map(step => step.id)).toEqual(['unit-read', 'unit-pass', 'soak', 'cost-unit', 'restore'])
+  })
+
+  it('asks device:price for no curve when the package has no instances (USB Audio, a utility), and for one otherwise', async () => {
+    const price = async instances => {
+      const deps = { ...fakeDeps(), instances: () => instances }
+      await runProcedure(moduleCtx(), deps)
+      return deps.ran.find(line => line.startsWith('npm run device:price'))
+    }
+    expect(await price(false)).not.toContain('--curve')
+    expect(await price(false)).toMatch(/ \/out\/vibrato\.mwrm$/)
+    expect(await price(true)).toContain('--curve T1,T3,T6,T7')
   })
 
   it('calls the existing tools: module:doctor, modules:compat, module:dev, device:test, device:price', async () => {
@@ -78,16 +105,16 @@ describe('the steps', () => {
     expect(direct.ran.find(line => line.includes('device:price'))).toContain('--curve T1 /out/vibrato.mwrm')
     const queued = fakeDeps()
     await runProcedure(moduleCtx({ curveTracks: 'T1', tools: { unitQueue: true } }), queued)
-    expect(queued.ran.find(line => line.startsWith('npm run unit'))).toContain('--price-tracks T1 --unit-phase')
+    expect(queued.ran.find(line => line.startsWith('npm run unit'))).toContain('--price-tracks T1')
   })
 
-  it('keeps admission on a separate medium pattern when the curve needs more room', async () => {
+  it('forwards the empty pick and medium measure patterns to direct and queued pricing', async () => {
     const direct = fakeDeps()
-    await runProcedure(moduleCtx({ pickPattern: '16', measurePattern: '1', admissionPattern: '4' }), direct)
-    expect(direct.ran.find(line => line.includes('device:price'))).toContain('--pick-pattern 16 --measure-pattern 1 --admission-pattern 4 /out/vibrato.mwrm')
+    await runProcedure(moduleCtx({ pickPattern: '16', measurePattern: '1' }), direct)
+    expect(direct.ran.find(line => line.includes('device:price'))).toContain('--pick-pattern 16 --measure-pattern 1 /out/vibrato.mwrm')
     const queued = fakeDeps()
-    await runProcedure(moduleCtx({ pickPattern: '16', measurePattern: '1', admissionPattern: '4', tools: { unitQueue: true } }), queued)
-    expect(queued.ran.find(line => line.startsWith('npm run unit'))).toContain('--pick-pattern 16 --measure-pattern 1 --admission-pattern 4 --unit-phase')
+    await runProcedure(moduleCtx({ pickPattern: '16', measurePattern: '1', tools: { unitQueue: true } }), queued)
+    expect(queued.ran.find(line => line.startsWith('npm run unit'))).toContain('--pick-pattern 16 --measure-pattern 1')
   })
 
   it('stops at the first failure and records every later step as not run, with the step that stopped it', async () => {
@@ -224,9 +251,10 @@ describe('the steps', () => {
     const files = {}
     files.onQueue = () => { files['/out/unit-steps.json'] = JSON.stringify([{ id: 'unit-read', title: 'Read the unit', unit: true, status: 'passed', commands: [], seconds: 3 }]) }
     const deps = fakeDeps({ files })
-    const steps = await runProcedure(moduleCtx({ tools: { unitQueue: true }, soak: { programs: '32-35', pcChannel: '11', autoChannel: '11' } }), deps)
+    const steps = await runProcedure(moduleCtx({ tools: { unitQueue: true }, soak: { programs: '32-35', pcChannel: '11', autoChannel: '11' }, priceBase: 'base 0.8.3, MKII', priceModules: ['/p/a.mwrm', '/p/b.mwrm'] }), deps)
     const queued = deps.ran.find(line => line.startsWith('npm run unit'))
     expect(queued).toContain('--soak-seconds 120 --soak-programs 32-35 --soak-pc-channel 11 --soak-auto-channel 11')
+    expect(queued).toContain('--price-base base 0.8.3, MKII --price-modules /p/a.mwrm,/p/b.mwrm') // step 9 writes the price in there
     expect(queued).toMatch(/^npm run unit -- run --note test:procedure vibrato e84798eb --expect 15m -- node scripts\/test-procedure.mjs vibrato --package \/out\/vibrato.mwrm --share \/tmp\/share.sock --out \/out .*--unit-phase \/out\/unit-steps.json$/)
     expect(deps.ran.some(line => line.startsWith('npm run device:test'))).toBe(false) // the inner run does that
     expect(steps.find(step => step.id === 'unit-read').status).toBe('passed')
@@ -318,6 +346,13 @@ describe('every machine', () => {
     expect(recordMarkdown(record(noCases, read, { started: 0, finished: 1000, command: 'x' }))).toMatch(/^Not tested on a unit:/m)
   })
 
+  it('runs step 1 of a listed module update with --procedure, since this run writes its new qualification record', () => {
+    const manifest = (version, tested) => ({ version, tests: { qualification: { moduleVersion: tested } } })
+    expect(plan(STEPS[0], moduleCtx({ manifest: manifest('0.2.0', '0.1.0') })).commands).toEqual([['npm', 'run', 'module:doctor', '--', '--procedure', 'vibrato']])
+    expect(plan(STEPS[0], moduleCtx({ manifest: manifest('0.2.0', '0.2.0') })).commands).toEqual([['npm', 'run', 'module:doctor', '--', 'vibrato']])
+    expect(plan(STEPS[0], moduleCtx({ draft: true, manifest: manifest('0.2.0', '0.1.0') })).commands).toEqual([['npm', 'run', 'module:doctor', '--', '--draft', 'vibrato']])
+  })
+
   it('names what a machine still lacks for each step it has no tool for, and what to pass for the build', () => {
     const ctx = moduleCtx({ id: 'track-names', machine: 'digitakt-ii', machineName: 'Digitakt II', platform: 'elemod', cases: [] })
     expect(plan(STEPS[0], ctx).commands).toEqual([['npm', 'run', 'module:doctor', '--', 'track-names']])
@@ -381,6 +416,7 @@ describe('the record', () => {
 
   it('suggests edge cases from what the change touches', () => {
     expect(suggestEdgeCases({ kind: 'module', manifest: { category: 'system', compatibility: { effectId: null, uiClaims: ['key:FUNC+YES'] } } }).map(s => s.touches)).toEqual(['a key gesture', 'persistence'])
+    expect(suggestEdgeCases({ kind: 'module', manifest: { compatibility: { uiClaims: ['key:FUNC+YES'] } } })[0].ask).toMatch(/FUNC, SCENE A, SCENE B, a held trig\) held before the window opens/)
     expect(suggestEdgeCases({ kind: 'base', files: ['sdk/runtime/loader/loader.c', 'sdk/machines/octatrack/status.c'] }).map(s => s.touches)).toEqual(['the loader', 'load and admission', 'every installed module'])
   })
 
@@ -398,7 +434,6 @@ describe('the record', () => {
   it('reads the checkout: a module id, a draft, a base and the unit session', () => {
     const root = join(import.meta.dirname, '..'), out = mkdtempSync(join(tmpdir(), 'procedure-'))
     const listed = context(root, { out, share: '/nonexistent.sock' }, ['vibrato'], {})
-    expect(context(root, { out, 'admission-pattern': '4' }, ['vibrato'], {}).admissionPattern).toBe('4')
     expect(listed).toMatchObject({ kind: 'module', id: 'vibrato', source: true, draft: false, machine: 'octatrack', unit: { available: false } })
     expect(listed.unit.reason).toMatch(/no unit session on \/nonexistent.sock/)
     expect(listed.curveTracks).toBe('T1,T3,T6,T7')

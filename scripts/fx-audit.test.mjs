@@ -71,6 +71,14 @@ describe('fx audit', () => {
     expect(gain.status).toBe(0)
   })
 
+  it('fails an effect that leaves DC on the constant-DC signals and passes a clean gain', () => {
+    const pinned = run('dc-gain', x => 0.5 * x + 0.01) // DC at -40 dBFS out; the selftest proves the feedback loop itself
+    expect(pinned.stdout).toMatch(/^dc +.* FAIL$/m)
+    expect(pinned.stdout).toMatch(/^dc-tone +.* FAIL$/m)
+    const gain = run('dc-plain', x => 0.5 * x)
+    expect(gain.stdout).toMatch(/^dc +.* OK$/m)
+  })
+
   it('notes a stereo render whose sides cancel in mono, without failing it', () => {
     const flipped = run('flipped', x => 0.5 * x, x => -0.5 * x)
     expect(flipped.stdout).toMatch(/tone-5301hz-1db +.* note/)

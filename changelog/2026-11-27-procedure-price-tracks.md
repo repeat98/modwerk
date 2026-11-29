@@ -1,5 +1,2 @@
-The test procedure can name its curve tracks with --price-tracks, including
-one track for a machine that permits only one owner. The usual four-track
-curve remains the default; admission and render-drop checks are unchanged.
-
-The runner also forwards `--admission-pattern` so reading a curve on a lighter pattern can preserve the medium-pattern admission test. Both defaults and all overload checks are unchanged.
+The test procedure accepts `--price-tracks` to select the tracks in a CPU cost curve.
+Use `--price-tracks T1` for a single-owner machine. The default is `T1,T3,T6,T7`.
