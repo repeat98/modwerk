@@ -1,13 +1,13 @@
 [
   {
     "version": "0.2.0-experimental",
-    "date": "2026-11-24",
+    "date": "2026-11-29",
     "changes": [
-      "16 setlists of up to 16 songs from any book, played one after the other without a gap.",
-      "SETLSTS in the arranger menu: start, reorder, copy, paste and name setlists; CUE + YES in BOOKS adds a song.",
-      "While a setlist plays, the main screen shows it, and CUE + YES lets you pick the next song.",
-      "A project comes back into its setlist after LOAD, RELOAD or a power cycle.",
-      "The arranger menu's CHANGE reads BOOKS; its title shows the book and the arrangement."
+      "16 setlists of up to 16 songs from any book, played one after the other without a gap; empty songs are passed over.",
+      "SETLSTS in the arranger menu: start, reorder, copy, paste and name setlists; CUE + YES in BOOKS (was CHANGE) adds a song.",
+      "Trig keys pick the book in BOOKS and the setlist in SETLSTS, the lit trig showing the one in use.",
+      "While a setlist plays, the main screen shows it and the song's full name, and CUE + YES picks the next song.",
+      "A project comes back into its setlist, on the song it was on, after LOAD, RELOAD or a power cycle."
     ]
   },
   {
