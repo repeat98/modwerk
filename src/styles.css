@@ -1324,27 +1324,34 @@ h1 { font-size: var(--text-xl); }
 .starter-prompt { border: 1px solid var(--line); border-radius: var(--radius-md); background: #111115; overflow: hidden; }
 .starter-prompt pre { padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 440px; overflow-y: auto; }
 
-/* The corner the selection meter, the sync pill and the load widget share, stacked so none covers another. */
+/* The corner the selection meter and the sync pill share, stacked so neither covers the other. */
 .octatrack-float { position: fixed; right: 20px; bottom: 48px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
 .octatrack-float > * { pointer-events: auto; }
-.load-widget { display: flex; align-items: center; gap: 14px; padding: 8px 12px 8px 14px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-popover); color: var(--text); font-size: 12px; text-decoration: none; }
-.load-widget:hover { border-color: var(--line-hover); background: var(--surface-hover); }
+/* The live load in the status bar beside the connection: label, meter, value. The selection card on library pages shares the meters. */
+.load-widget { display: flex; align-items: center; gap: 12px; border-radius: var(--radius-sm); color: var(--muted); font-size: 12px; text-decoration: none; }
+.status-bar a.load-widget { gap: 12px; }
 .load-widget:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.load-widget > svg { color: var(--muted); }
-.load-widget-item { display: grid; grid-template-columns: auto 34px; grid-template-rows: auto 3px; column-gap: 6px; row-gap: 3px; align-items: baseline; }
+.load-widget-item { display: inline-flex; align-items: center; gap: 6px; }
 .load-widget-label { color: var(--muted); }
-.load-widget-item strong { grid-row: 1 / 3; grid-column: 2; align-self: center; text-align: right; font-variant-numeric: tabular-nums; }
-.load-widget-bar { grid-column: 1; height: 3px; overflow: hidden; border-radius: 2px; background: var(--line); }
-.load-widget-bar span { display: block; height: 100%; background: var(--accent); transition: width .3s ease-out; }
+.load-widget:hover .load-widget-label { color: var(--text-secondary); }
+.load-widget-item strong { min-width: 3.5ch; color: var(--text-secondary); font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.load-widget-bar { width: 28px; height: 6px; overflow: hidden; border-radius: 3px; background: var(--line); }
+.load-widget-bar span { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .3s ease-out; }
 .load-widget-item.is-near strong { color: var(--issue-confirmed); }
 .load-widget-item.is-near .load-widget-bar span { background: var(--issue-confirmed); }
-.load-widget.is-near { border-color: color-mix(in srgb, var(--issue-confirmed) 45%, var(--line)); }
-.load-widget.is-stopped { gap: 8px; border-color: var(--danger-line); }
-.load-widget.is-stopped > svg:first-child { color: var(--issue-confirmed); }
+.load-widget-item.is-over strong, .load-widget.is-stopped :is(span, svg) { color: var(--danger); }
+.load-widget-item.is-over .load-widget-bar span { background: var(--danger); }
+.status-bar a.load-widget.is-stopped { gap: 6px; }
+/* A laptop-width status bar keeps to one line: the numbers stay, the meters go. */
+@media (max-width: 1400px) { .status-bar .load-widget-bar { display: none; } }
+/* The selection card floats in the corner of library pages, so it alone keeps the card look. */
+.selection-widget { padding: 8px 12px 8px 14px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-popover); }
+.selection-widget:hover { border-color: var(--line-hover); background: var(--surface-hover); }
+.selection-widget.is-near { border-color: color-mix(in srgb, var(--issue-confirmed) 45%, var(--line)); }
+.selection-widget > svg { color: var(--muted); }
+.selection-widget .load-widget-bar { width: 56px; }
 @media (prefers-reduced-motion: reduce) { .load-widget-bar span { transition: none; } }
 @media (max-width: 600px) { .load-widget { display: none; } }
-/* The selection meter: the load widget layout, with a wider bar since it has one or two rows, not three. */
-.selection-widget .load-widget-item { grid-template-columns: minmax(84px, auto) 40px; }
 .library-selection { margin: 14px 0 6px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); font-size: .8125rem; line-height: 1.45; }
 .library-selection :is(h2, summary) { margin: 0; padding: 8px 10px; color: var(--text); font-size: .875rem; font-weight: 600; }
 .library-selection-list { max-height: min(32dvh, 280px); overflow-y: auto; scrollbar-width: thin; }
@@ -1486,7 +1493,6 @@ h1 { font-size: var(--text-xl); }
   .sidebar-nav[aria-label="Module library"] a svg, .sidebar-nav[aria-label="Module library"] a small { display: none; }
   .workspace-content { flex: 1 1 0; padding: 16px 16px 24px; }
   .status-bar { flex-shrink: 0; height: 40px; }
-  .status-bar a[href="#configuration"] { align-self: stretch; padding-left: 16px; font-weight: 550; color: var(--accent-hover); }
   .status-bar > span:first-of-type { display: block; flex: 1 1 0; min-width: 0; max-width: none; }
   .status-bar > span:first-of-type .status-dot { margin-right: 7px; vertical-align: middle; }
   .status-bar a { flex-shrink: 0; white-space: nowrap; }
@@ -1850,7 +1856,6 @@ h1 { font-size: var(--text-xl); }
 
   .status-bar { height: 44px; padding: 0 16px; }
   .status-bar .status-build { display: none; }
-  .status-bar a[href="#configuration"] { font-size: 12px; }
 
   .module-page-actions { margin-bottom: 16px; }
   .module-page-buttons .button { border-radius: var(--radius-sm); }

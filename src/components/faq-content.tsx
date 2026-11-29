@@ -212,10 +212,10 @@ const octatrack: FaqSection[] = [
       {
         id: 'module-sets',
         title: 'What is a module set?',
-        keywords: 'module set configuration list several new starting points import json export saved browser',
+        keywords: 'module set configuration list several new import json export saved browser',
         answer: <>
           <p>A module set is your list of modules for the Octatrack. A sync makes the Octatrack match it. You can keep several, for example one for the studio and one for playing live, and switch between them with a sync.</p>
-          <p>Sets are saved in this browser. <strong>New module set</strong> starts an empty one, <strong>Starting points</strong> offers ready-made ones, and a set’s <strong>⋯</strong> menu exports it as JSON for another computer.</p>
+          <p>Sets are saved in this browser. <strong>+</strong> starts an empty one, and a set’s <strong>⋯</strong> menu exports it as JSON for another computer.</p>
         </>,
       },
       {
