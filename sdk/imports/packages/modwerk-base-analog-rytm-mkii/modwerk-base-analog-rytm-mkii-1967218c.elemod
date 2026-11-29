@@ -28,7 +28,7 @@
   },
   ".run": {
    "align": 16,
-   "len": 74128,
+   "len": 74188,
    "parts": [
     [
      "hex",
@@ -1503,16 +1503,34 @@
     ],
     [
      "hex",
-     "720bb280651c41ea013420300c0072189081727fb280650a2f40000c4ef9400850f47000"
+     "720bb280651c41ea013420300c0072189081727fb280650a2f40000c4ef9400850f470004e7500004fef0014"
     ],
     [
      "stock",
-     "0x40016944",
-     10
+     "0x4004d998",
+     8
     ],
     [
      "hex",
-     "001c4ab9419f28a867604eb940002914"
+     "8580588f4ef9400cf8924fef0014"
+    ],
+    [
+     "stock",
+     "0x4004d998",
+     8
+    ],
+    [
+     "hex",
+     "8580588f4ef9400d1548"
+    ],
+    [
+     "stock",
+     "0x400019e4",
+     8
+    ],
+    [
+     "hex",
+     "4ab9419f28a867604eb940002914"
     ],
     [
      "stock",
@@ -5717,7 +5735,7 @@
     ],
     [
      "hex",
-     "08c0400008ce40005f2c40005f324000763c4000764440007a5c40007a64400081f6400081fe4000843a400084424000863e40008646400088d6400088de40008f9840008fa0400091464000914e400092164000921e4000937c400093844000940c400094144000cd2e4000cd36400118e8400118ee40011ab840011ac040011d3840011d40400122b6400122be4003391e4003392640034d8640034d8c4003500040035006400378a6400378ae400384624003846a4003ab864003ab9c40083dd840083de04009f4ec4009f4f6400a2c5a400a2c60400a2cc2400a2cc8400a4838400a483e400a4882400a4888400a4a32400a4a38400a56ee400a56f4400a575a400a5760400a864c400a8654400aacc4400aacca400ac2ce400ac2d4400ac2ec400ac2f2400b0870400b0876400bdc5e400bdc66400bde1c400bde24400bf818400bf81e400c51b4400c51bc400c52b2400c52bc400c5326400c532c400c542c400c5432400c6228400c622a400c628e400c6294400c755a400c755e400caf04400caf0e400caf7e400caf88400cafee400caff8400cb040400cb04a400cb096400cb0a0400cb0e8400cb0f2400cb144400cb14e400cb196400cb1a0400cb1ee400cb1f8400cb25a400cb264400cbd3e400cbd40400db8ea400db8f0400df664400df66a400e2924400e2926400ff5e0400ff5e640109c2440109c364010d5444010d54a4010d8424010d8484010db144010db1a4010e75e4010e7644010ea984010eaa04010ee664010ee6c4011cbba4011cbc04011cc084011cc104011cd304011cd364011cd464011cd4c4011cec64011cecc4011de2a4011de304011f6544011f65a4011f6a84011f6ae4011fb6e4011fb744011fc6c4011fc7240120d1c40120d2440120e5640120e5c40120fc040120fc6401213984012139e401214da401214e0401216c2401216c84018b8b84018b8be4018bc5c4018bc624018c2664018c26c4018c4884018c48e4018c9024018c9084018cb344018cb3a401c5324401c5328401c5358401c535c413d93d4413d942800001000413da6e8413da73c00000800413dfc20413dfc7400004000418f4c20418f4c7400008000418fd8dc418fd930000080004190a60441909604000010004191bb744191bbc800004000419209a041932e14000080004192092c41929e1400008000419208b841920e14000080004193c0584193cac40000400041943f004194477c00028000419b2324419b237800004000419ae2d0419ae32400004000419b6798419b67ec00004000413d2f48413d2f9c"
+     "08c0400008ce40005f2c40005f324000763c4000764440007a5c40007a64400081f6400081fe4000843a400084424000863e40008646400088d6400088de40008f9840008fa0400091464000914e400092164000921e4000937c400093844000940c400094144000cd2e4000cd36400118e8400118ee40011ab840011ac040011d3840011d40400122b6400122be4003391e4003392640034d8640034d8c4003500040035006400378a6400378ae400384624003846a4003ab864003ab9c40083dd840083de04009f4ec4009f4f6400a2c5a400a2c60400a2cc2400a2cc8400a4838400a483e400a4882400a4888400a4a32400a4a38400a56ee400a56f4400a575a400a5760400a864c400a8654400aacc4400aacca400ac2ce400ac2d4400ac2ec400ac2f2400b0870400b0876400bdc5e400bdc66400bde1c400bde24400bf818400bf81e400c51b4400c51bc400c52b2400c52bc400c5326400c532c400c542c400c5432400c6228400c622a400c628e400c6294400c755a400c755e400caf04400caf0e400caf7e400caf88400cafee400caff8400cb040400cb04a400cb096400cb0a0400cb0e8400cb0f2400cb144400cb14e400cb196400cb1a0400cb1ee400cb1f8400cb25a400cb264400cbd3e400cbd40400cf78e400cf796400d1484400d148c400db8ea400db8f0400df664400df66a400e2924400e2926400ff5e0400ff5e640109c2440109c364010d5444010d54a4010d8424010d8484010db144010db1a4010e75e4010e7644010ea984010eaa04010ee664010ee6c4011cbba4011cbc04011cc084011cc104011cd304011cd364011cd464011cd4c4011cec64011cecc4011de2a4011de304011f6544011f65a4011f6a84011f6ae4011fb6e4011fb744011fc6c4011fc7240120d1c40120d2440120e5640120e5c40120fc040120fc6401213984012139e401214da401214e0401216c2401216c84018b8b84018b8be4018bc5c4018bc624018c2664018c26c4018c4884018c48e4018c9024018c9084018cb344018cb3a401c5324401c5328401c5358401c535c413d93d4413d942800001000413da6e8413da73c00000800413dfc20413dfc7400004000418f4c20418f4c7400008000418fd8dc418fd930000080004190a60441909604000010004191bb744191bbc800004000419209a041932e14000080004192092c41929e1400008000419208b841920e14000080004193c0584193cac40000400041943f004194477c00028000419b2324419b237800004000419ae2d0419ae32400004000419b6798419b67ec00004000413d2f48413d2f9c"
     ],
     [
      "stock",
@@ -6554,7 +6572,7 @@
   ],
   "st_image": [
    ".run",
-   70228
+   70272
   ],
   "pattern_index": [
    ".run",
@@ -6642,7 +6660,7 @@
   ],
   "CSWTCH.1": [
    ".run",
-   73918
+   73978
   ],
   "STORES_DONE": [
    "abs",
@@ -6916,17 +6934,29 @@
    "abs",
    24
   ],
+  "MW_ER_INVALIDATE": [
+   "abs",
+   1074234752
+  ],
+  "MW_ER_PERF_EXIT": [
+   "abs",
+   1074591890
+  ],
+  "MW_ER_SCENE_EXIT": [
+   "abs",
+   1074599240
+  ],
   "get32": [
    ".run",
-   66634
+   66678
   ],
   "pack": [
    ".run",
-   66704
+   66748
   ],
   "write_held": [
    ".run",
-   14060
+   14104
   ],
   "reply_held": [
    ".bss",
@@ -6942,7 +6972,7 @@
   ],
   "act": [
    ".run",
-   66808
+   66852
   ],
   "ring_drops": [
    ".bss",
@@ -6970,7 +7000,7 @@
   ],
   "crc32.constprop.0": [
    ".run",
-   68404
+   68448
   ],
   "ring_head": [
    ".bss",
@@ -6990,7 +7020,7 @@
   ],
   "add": [
    ".run",
-   14864
+   14908
   ],
   "key_count": [
    ".bss",
@@ -7062,11 +7092,11 @@
   ],
   "tasks": [
    ".run",
-   71144
+   71204
   ],
   "mw_held_sites": [
    ".run",
-   70392
+   70436
   ],
   "was_live": [
    ".bss",
@@ -7106,27 +7136,27 @@
   ],
   "prepare_context": [
    ".run",
-   24286
+   24330
   ],
   "publish_context": [
    ".run",
-   35340
+   35384
   ],
   "restore_context": [
    ".run",
-   35524
+   35568
   ],
   "retire_context": [
    ".run",
-   35688
+   35732
   ],
   "claims_meet": [
    ".run",
-   18244
+   18288
   ],
   "forget": [
    ".run",
-   18390
+   18434
   ],
   "owners": [
    ".bss",
@@ -7146,7 +7176,7 @@
   ],
   "leave": [
    ".run",
-   18540
+   18584
   ],
   "journal": [
    ".bss",
@@ -7158,7 +7188,7 @@
   ],
   "stock_of": [
    ".run",
-   18562
+   18606
   ],
   "live": [
    ".bss",
@@ -7166,19 +7196,19 @@
   ],
   "safe": [
    ".run",
-   19006
+   19050
   ],
   "enter": [
    ".run",
-   19034
+   19078
   ],
   "same_digest": [
    ".run",
-   19066
+   19110
   ],
   "owner_intact": [
    ".run",
-   19160
+   19204
   ],
   "pool": [
    ".bss",
@@ -7190,11 +7220,11 @@
   ],
   "owner_is": [
    ".run",
-   19418
+   19462
   ],
   "discard": [
    ".run",
-   19600
+   19644
   ],
   "prepared": [
    ".bss",
@@ -7206,27 +7236,27 @@
   ],
   "modwerk_runtime_owner_snapshot.part.0": [
    ".run",
-   19654
+   19698
   ],
   "journal_view": [
    ".run",
-   19802
+   19846
   ],
   "no_dsp": [
    ".run",
-   71372
+   71432
   ],
   "holds.constprop.0": [
    ".run",
-   20086
+   20130
   ],
   "put": [
    ".run",
-   20382
+   20426
   ],
   "reclaim": [
    ".run",
-   20768
+   20812
   ],
   "previous": [
    ".bss",
@@ -7234,7 +7264,7 @@
   ],
   "switch_locked.part.0": [
    ".run",
-   21238
+   21282
   ],
   "ui_positions": [
    ".bss",
@@ -7254,7 +7284,7 @@
   ],
   "CSWTCH.226": [
    ".run",
-   73966
+   74026
   ],
   "slot": [
    ".bss",
@@ -7274,23 +7304,23 @@
   ],
   "block": [
    ".run",
-   46576
+   46620
   ],
   "k.0": [
    ".run",
-   71558
+   71618
   ],
   "drop": [
    ".run",
-   47756
+   47800
   ],
   "lane_for": [
    ".run",
-   47884
+   47928
   ],
   "save_word": [
    ".run",
-   48012
+   48056
   ],
   "keep.0": [
    ".bss",
@@ -7298,7 +7328,7 @@
   ],
   "place": [
    ".run",
-   48996
+   49040
   ],
   "asked": [
    ".bss",
@@ -7342,7 +7372,7 @@
   ],
   "build_list": [
    ".run",
-   49908
+   49952
   ],
   "work": [
    ".bss",
@@ -7354,35 +7384,35 @@
   ],
   "n_fx": [
    ".run",
-   70254
+   70298
   ],
   "index_of": [
    ".run",
-   50218
+   50262
   ],
   "top_of": [
    ".run",
-   50274
+   50318
   ],
   "cur": [
    ".run",
-   50314
+   50358
   ],
   "fx_type": [
    ".run",
-   70253
+   70297
   ],
   "missing": [
    ".run",
-   72412
+   72472
   ],
   "lfo": [
    ".run",
-   50348
+   50392
   ],
   "set_gains": [
    ".run",
-   68558
+   68602
   ],
   "g_voice": [
    ".bss",
@@ -7394,11 +7424,11 @@
   ],
   "active": [
    ".run",
-   68696
+   68740
   ],
   "play_values": [
    ".run",
-   68770
+   68814
   ],
   "knob": [
    ".bss",
@@ -7410,35 +7440,35 @@
   ],
   "accessor": [
    ".run",
-   50436
+   50480
   ],
   "live_sound": [
    ".run",
-   50462
+   50506
   ],
   "live_kit": [
    ".run",
-   50478
+   50522
   ],
   "fx_track_pattern": [
    ".run",
-   50504
+   50548
   ],
   "lock_word": [
    ".run",
-   50536
+   50580
   ],
   "lock_get": [
    ".run",
-   50592
+   50636
   ],
   "selected_track": [
    ".run",
-   50698
+   50742
   ],
   "shown_fx": [
    ".run",
-   50720
+   50764
   ],
   "page_view": [
    ".bss",
@@ -7446,19 +7476,19 @@
   ],
   "shown_send": [
    ".run",
-   50744
+   50788
   ],
   "page_up": [
    ".run",
-   50768
+   50812
   ],
   "mw_send_delta": [
    ".run",
-   50828
+   50872
   ],
   "mw_send_text": [
    ".run",
-   50832
+   50876
   ],
   "drawn": [
    ".bss",
@@ -7466,7 +7496,7 @@
   ],
   "px": [
    ".run",
-   50864
+   50908
   ],
   "g_w": [
    ".bss",
@@ -7486,7 +7516,7 @@
   ],
   "rect": [
    ".run",
-   50966
+   51010
   ],
   "g_bmp": [
    ".bss",
@@ -7494,71 +7524,71 @@
   ],
   "line_to": [
    ".run",
-   51012
+   51056
   ],
   "big_text": [
    ".run",
-   51184
+   51228
   ],
   "big_digits": [
    ".run",
-   72036
+   72096
   ],
   "big_font": [
    ".run",
-   72106
+   72166
   ],
   "font": [
    ".run",
-   51348
+   51392
   ],
   "label": [
    ".run",
-   51364
+   51408
   ],
   "label_value": [
    ".run",
-   51470
+   51514
   ],
   "dial": [
    ".run",
-   51528
+   51572
   ],
   "ring_dy": [
    ".run",
-   72976
+   73036
   ],
   "ring_dx": [
    ".run",
-   73027
+   73087
   ],
   "ptr_dy": [
    ".run",
-   72720
+   72780
   ],
   "ptr_dx": [
    ".run",
-   72848
+   72908
   ],
   "circle5": [
    ".run",
-   51650
+   51694
   ],
   "c5_dy": [
    ".run",
-   72650
+   72710
   ],
   "c5_dx": [
    ".run",
-   72685
+   72745
   ],
   "tri_wave": [
    ".run",
-   51728
+   51772
   ],
   "special": [
    ".run",
-   51946
+   51990
   ],
   "disp": [
    ".bss",
@@ -7566,7 +7596,7 @@
   ],
   "shown_state": [
    ".run",
-   51988
+   52032
   ],
   "page": [
    ".bss",
@@ -7574,11 +7604,11 @@
   ],
   "lev": [
    ".run",
-   70252
+   70296
   ],
   "shown_knob": [
    ".run",
-   70240
+   70284
   ],
   "title_ticks": [
    ".bss",
@@ -7598,19 +7628,19 @@
   ],
   "draw_send": [
    ".run",
-   52444
+   52488
   ],
   "track_names": [
    ".run",
-   71948
+   72008
   ],
   "draw_popups": [
    ".run",
-   52658
+   52702
   ],
   "save_kit": [
    ".run",
-   52778
+   52822
   ],
   "fx_id": [
    ".bss",
@@ -7618,31 +7648,31 @@
   ],
   "mw_send_get": [
    ".run",
-   52986
+   53030
   ],
   "sine_wave.constprop.0": [
    ".run",
-   53058
+   53102
   ],
   "rect.constprop.0": [
    ".run",
-   53208
+   53252
   ],
   "box": [
    ".run",
-   53254
+   53298
   ],
   "filter_curve": [
    ".run",
-   53358
+   53402
   ],
   "input_moving": [
    ".run",
-   68972
+   69016
   ],
   "reset_state.isra.0": [
    ".run",
-   69384
+   69428
   ],
   "clear_end": [
    ".bss",
@@ -7654,11 +7684,11 @@
   ],
   "unusual": [
    ".run",
-   69496
+   69540
   ],
   "run_type": [
    ".run",
-   70248
+   70292
   ],
   "idle": [
    ".bss",
@@ -7666,59 +7696,59 @@
   ],
   "input8": [
    ".run",
-   53628
+   53672
   ],
   "draw_fx": [
    ".run",
-   53876
+   53920
   ],
   "col.6": [
    ".run",
-   71944
+   72004
   ],
   "nz_y.5": [
    ".run",
-   71934
+   71994
   ],
   "nz_x.4": [
    ".run",
-   71924
+   71984
   ],
   "star_y.3": [
    ".run",
-   71918
+   71978
   ],
   "star_x.2": [
    ".run",
-   71912
+   71972
   ],
   "name128.0": [
    ".run",
-   71814
+   71874
   ],
   "n128.1": [
    ".run",
-   71898
+   71958
   ],
   "type8_name": [
    ".run",
-   71996
+   72056
   ],
   "div_name": [
    ".run",
-   72512
+   72572
   ],
   "fb_dy": [
    ".run",
-   72584
+   72644
   ],
   "fb_dx": [
    ".run",
-   72617
+   72677
   ],
   "lock_set": [
    ".run",
-   57878
+   57922
   ],
   "cpu_w0": [
    ".bss",
@@ -7734,7 +7764,7 @@
   ],
   "undo_type": [
    ".run",
-   70236
+   70280
   ],
   "show_ticks": [
    ".bss",
@@ -7742,7 +7772,7 @@
   ],
   "last_shown": [
    ".run",
-   70232
+   70276
   ],
   "undo_knob": [
    ".bss",
@@ -7754,7 +7784,7 @@
   ],
   "acc_enc": [
    ".run",
-   70244
+   70288
   ],
   "acc_func": [
    ".bss",
@@ -7834,31 +7864,31 @@
   ],
   "ratio_of": [
    ".run",
-   69828
+   69872
   ],
   "SEMI": [
    ".run",
-   73866
+   73926
   ],
   "sound_of": [
    ".run",
-   62432
+   62476
   ],
   "set_label": [
    ".run",
-   62506
+   62550
   ],
   "knob_text": [
    ".run",
-   62596
+   62640
   ],
   "plain_press": [
    ".run",
-   62868
+   62912
   ],
   "start_hit.constprop.0": [
    ".run",
-   69988
+   70032
   ],
   "type_of": [
    ".bss",
@@ -7870,7 +7900,7 @@
   ],
   "selected": [
    ".run",
-   63084
+   63128
   ],
   "win": [
    ".bss",
@@ -7890,7 +7920,7 @@
   ],
   "tap_ticks": [
    ".run",
-   70264
+   70308
   ],
   "redraw": [
    ".bss",
@@ -7902,7 +7932,7 @@
   ],
   "tap_enc": [
    ".run",
-   70260
+   70304
   ],
   "le_fxr_rev2": [
    ".run",
@@ -7910,11 +7940,11 @@
   ],
   "mw_send_out": [
    ".run",
-   61900
+   61944
   ],
   "mw_send_view_send": [
    ".run",
-   72308
+   72368
   ],
   "st_pat_init_body": [
    ".run",
@@ -7930,15 +7960,15 @@
   ],
   "mw_link_rx": [
    ".run",
-   14212
+   14256
   ],
   "mw_voice_key": [
    ".run",
-   65328
+   65372
   ],
   "modwerk_runtime_refused": [
    ".run",
-   22672
+   22716
   ],
   "st_sound_save_body": [
    ".run",
@@ -7950,7 +7980,7 @@
   ],
   "le_cpu_warning_draw": [
    ".run",
-   66334
+   66378
   ],
   "core_zero": [
    ".bss",
@@ -7958,15 +7988,15 @@
   ],
   "mw_runtime_enc": [
    ".run",
-   17312
+   17356
   ],
   "mu_commit": [
    ".run",
-   41076
+   41120
   ],
   "mw_voice_tick": [
    ".run",
-   64828
+   64872
   ],
   "st_vel_route": [
    ".run",
@@ -7974,7 +8004,7 @@
   ],
   "modwerk_machine_journal_admit": [
    ".run",
-   20346
+   20390
   ],
   "st_pattern_copy": [
    ".run",
@@ -7986,15 +8016,15 @@
   ],
   "mw_diag_window": [
    ".run",
-   15254
+   15298
   ],
   "le_cpu_warning_tick": [
    ".run",
-   65968
+   66012
   ],
   "mw_voice_applied": [
    ".run",
-   64412
+   64456
   ],
   "st_proj_init": [
    ".run",
@@ -8002,23 +8032,23 @@
   ],
   "modwerk_runtime_backend": [
    ".run",
-   71336
+   71396
   ],
   "modwerk_machine_tables_changed": [
    ".run",
-   20756
+   20800
   ],
   "mw_send_tick": [
    ".run",
-   58974
+   59018
   ],
   "mu_request": [
    ".run",
-   42640
+   42684
   ],
   "mu_abort": [
    ".run",
-   41822
+   41866
   ],
   "le_fxr_rev1": [
    ".run",
@@ -8026,19 +8056,19 @@
   ],
   "mw_send_view_fx": [
    ".run",
-   72320
+   72380
   ],
   "modwerk_runtime_restoring": [
    ".run",
-   24278
+   24322
   ],
   "modwerk_machine_dsp_switch": [
    ".run",
-   16836
+   16880
   ],
   "modwerk_machine_journal_begin_safe": [
    ".run",
-   20342
+   20386
   ],
   "mw_fx_map_load": [
    ".run",
@@ -8054,7 +8084,7 @@
   ],
   "modwerk_runtime_set_busy": [
    ".run",
-   20334
+   20378
   ],
   "le_dsk_interp": [
    ".run",
@@ -8062,7 +8092,7 @@
   ],
   "lk_save_all_body": [
    ".run",
-   48966
+   49010
   ],
   "st_song_copy": [
    ".run",
@@ -8074,11 +8104,11 @@
   ],
   "mw_boot_gate": [
    ".run",
-   68478
+   68522
   ],
   "mw_modules_tick": [
    ".run",
-   18010
+   18054
   ],
   "st_pat_load": [
    ".run",
@@ -8090,7 +8120,7 @@
   ],
   "mw_send_meter": [
    ".run",
-   69742
+   69786
   ],
   "core_store_get": [
    ".run",
@@ -8098,7 +8128,7 @@
   ],
   "mw_voice_project": [
    ".run",
-   65318
+   65362
   ],
   "le_ns_dirty": [
    ".run",
@@ -8106,11 +8136,11 @@
   ],
   "memcpy": [
    ".run",
-   16212
+   16256
   ],
   "modwerk_machine_frame_costs": [
    ".run",
-   22748
+   22792
   ],
   "mw_boot_site": [
    ".run",
@@ -8118,11 +8148,11 @@
   ],
   "mw_voice_applied_gate": [
    ".run",
-   65932
+   65976
   ],
   "modwerk_runtime_owner_held": [
    ".run",
-   23102
+   23146
   ],
   "st_track_init": [
    ".run",
@@ -8134,7 +8164,7 @@
   ],
   "modwerk_runtime_journal_begin": [
    ".run",
-   36190
+   36234
   ],
   "le_ns_gate": [
    ".run",
@@ -8146,7 +8176,7 @@
   ],
   "mw_send_draw": [
    ".run",
-   61220
+   61264
   ],
   "st_pat_init": [
    ".run",
@@ -8162,7 +8192,7 @@
   ],
   "modwerk_runtime_journal_step": [
    ".run",
-   37676
+   37720
   ],
   "modwerk_runtime_ticks": [
    ".bss",
@@ -8178,19 +8208,19 @@
   ],
   "mw_runtime_tick": [
    ".run",
-   16912
+   16956
   ],
   "core_lk_save_one": [
    ".run",
-   48324
+   48368
   ],
   "modwerk_runtime_site_view": [
    ".run",
-   23514
+   23558
   ],
   "modwerk_machine_stopped": [
    ".run",
-   16274
+   16318
   ],
   "st_kit_load": [
    ".run",
@@ -8202,11 +8232,11 @@
   ],
   "modwerk_machine_invalidate_code": [
    ".run",
-   16300
+   16344
   ],
   "mu_disconnect": [
    ".run",
-   42442
+   42486
   ],
   "core_audio_load": [
    ".bss",
@@ -8218,23 +8248,23 @@
   ],
   "modwerk_machine_uncached": [
    ".run",
-   16288
+   16332
   ],
   "modwerk_runtime_journal_accept": [
    ".run",
-   37314
+   37358
   ],
   "mw_send_in8": [
    ".run",
-   61674
+   61718
   ],
   "mu_verify": [
    ".run",
-   40596
+   40640
   ],
   "core_lk_save_all": [
    ".run",
-   48440
+   48484
   ],
   "st_pat_save": [
    ".run",
@@ -8242,7 +8272,7 @@
   ],
   "mw_clock_date": [
    ".run",
-   49700
+   49744
   ],
   "st_vel_set": [
    ".run",
@@ -8262,23 +8292,23 @@
   ],
   "modwerk_runtime_module": [
    ".run",
-   22490
+   22534
   ],
   "mw_load_tenths": [
    ".run",
-   14648
+   14692
   ],
   "modwerk_machine_journal_association": [
    ".run",
-   20372
+   20416
   ],
   "modwerk_runtime_refused_event": [
    ".run",
-   22772
+   22816
   ],
   "modwerk_machine_dsp_features": [
    ".run",
-   22750
+   22794
   ],
   "core_load_in": [
    ".run",
@@ -8290,7 +8320,7 @@
   ],
   "mw_fx_onepole": [
    ".run",
-   73078
+   73138
   ],
   "le_ms_slide": [
    ".run",
@@ -8298,19 +8328,19 @@
   ],
   "mw_send_params": [
    ".run",
-   72288
+   72348
   ],
   "mw_voice_draw": [
    ".run",
-   64528
+   64572
   ],
   "mw_modules_identity": [
    ".run",
-   17404
+   17448
   ],
   "mw_send_enc": [
    ".run",
-   60136
+   60180
   ],
   "st_sound_init_body": [
    ".run",
@@ -8318,11 +8348,11 @@
   ],
   "modwerk_runtime_calls": [
    ".run",
-   22706
+   22750
   ],
   "modwerk_machine_in_use": [
    ".run",
-   20758
+   20802
   ],
   "core_param_delta": [
    ".run",
@@ -8330,59 +8360,59 @@
   ],
   "modwerk_machine_journal_transition": [
    ".run",
-   20350
+   20394
   ],
   "modwerk_runtime_journal_prepare": [
    ".run",
-   36412
+   36456
   ],
   "modwerk_machine_image_validate": [
    ".run",
-   22486
+   22530
   ],
   "modwerk_runtime_owner_epoch": [
    ".run",
-   20326
+   20370
   ],
   "modwerk_machine_journal_trial": [
    ".run",
-   20376
+   20420
   ],
   "modwerk_machine_patchable": [
    ".run",
-   16838
+   16882
   ],
   "mw_voice_meter": [
    ".run",
-   70268
+   70312
   ],
   "modwerk_machine_journal_roots_clear": [
    ".run",
-   20362
+   20406
   ],
   "modwerk_runtime_active": [
    ".run",
-   22632
+   22676
   ],
   "mw_fx_clock": [
    ".run",
-   49770
+   49814
   ],
   "mw_voice_render_out": [
    ".run",
-   64318
+   64362
   ],
   "mw_clock_block": [
    ".run",
-   49148
+   49192
   ],
   "modwerk_backend_publish": [
    ".run",
-   18142
+   18186
   ],
   "modwerk_runtime_list": [
    ".run",
-   24064
+   24108
   ],
   "le_ms_matrix": [
    ".run",
@@ -8394,7 +8424,7 @@
   ],
   "modwerk_machine_flush_data": [
    ".run",
-   16326
+   16370
   ],
   "st_track_save": [
    ".run",
@@ -8402,7 +8432,7 @@
   ],
   "modwerk_machine_dsp_admit": [
    ".run",
-   16820
+   16864
   ],
   "st_lock_save": [
    ".run",
@@ -8414,11 +8444,11 @@
   ],
   "mu_init": [
    ".run",
-   39124
+   39168
   ],
   "mw_link_tick": [
    ".run",
-   14404
+   14448
   ],
   "st_sound_init": [
    ".run",
@@ -8426,15 +8456,15 @@
   ],
   "mu_leave": [
    ".run",
-   42330
+   42374
   ],
   "modwerk_machine_dsp_claims_admit": [
    ".run",
-   22754
+   22798
   ],
   "modwerk_machine_journal_enabled": [
    ".run",
-   20338
+   20382
   ],
   "st_proj_load": [
    ".run",
@@ -8446,11 +8476,11 @@
   ],
   "modwerk_runtime_journal_verify": [
    ".run",
-   37066
+   37110
   ],
   "modwerk_runtime_refusal": [
    ".run",
-   22664
+   22708
   ],
   "modwerk_runtime_api": [
    ".bss",
@@ -8470,11 +8500,11 @@
   ],
   "mu_enter": [
    ".run",
-   39498
+   39542
   ],
   "mw_load_look": [
    ".run",
-   14674
+   14718
   ],
   "core_store_globals": [
    ".bss",
@@ -8482,7 +8512,7 @@
   ],
   "modwerk_runtime_owner_valid": [
    ".run",
-   23224
+   23268
   ],
   "core_tick": [
    ".run",
@@ -8494,7 +8524,7 @@
   ],
   "modwerk_runtime_journal_abort": [
    ".run",
-   37290
+   37334
   ],
   "core_enc": [
    ".run",
@@ -8518,23 +8548,23 @@
   ],
   "modwerk_runtime_resting_at": [
    ".run",
-   22776
+   22820
   ],
   "modwerk_machine_mask": [
    ".run",
-   16386
+   16430
   ],
   "mw_send_inl": [
    ".run",
-   62186
+   62230
   ],
   "modwerk_runtime_value": [
    ".run",
-   22698
+   22742
   ],
   "modwerk_runtime_journal_digest": [
    ".run",
-   35720
+   35764
   ],
   "mw_clk": [
    ".bss",
@@ -8550,7 +8580,11 @@
   ],
   "mw_send_block": [
    ".run",
-   58164
+   58208
+  ],
+  "mw_scene_edit_arrow": [
+   ".run",
+   14082
   ],
   "mw_amp_record": [
    ".run",
@@ -8562,15 +8596,15 @@
   ],
   "mw_modules_part": [
    ".run",
-   17450
+   17494
   ],
   "mw_diag_tick": [
    ".run",
-   15942
+   15986
   ],
   "modwerk_runtime_intact": [
    ".run",
-   23832
+   23876
   ],
   "st_kit_save_body": [
    ".run",
@@ -8578,7 +8612,7 @@
   ],
   "modwerk_backend_prepare": [
    ".run",
-   18100
+   18144
   ],
   "core_settings": [
    ".run",
@@ -8594,15 +8628,15 @@
   ],
   "modwerk_runtime_refused_check": [
    ".run",
-   22690
+   22734
   ],
   "memset": [
    ".run",
-   16242
+   16286
   ],
   "mw_send_gate": [
    ".run",
-   61476
+   61520
   ],
   "le_ms_list": [
    ".run",
@@ -8622,11 +8656,11 @@
   ],
   "modwerk_runtime_owner_canonical": [
    ".run",
-   23402
+   23446
   ],
   "mw_fx_rate": [
    ".run",
-   73334
+   73394
   ],
   "le_fxr_mix": [
    ".run",
@@ -8638,7 +8672,7 @@
   ],
   "modwerk_machine_journal_idle": [
    ".run",
-   20370
+   20414
   ],
   "st_at_route": [
    ".run",
@@ -8646,11 +8680,11 @@
   ],
   "mw_voice_enc": [
    ".run",
-   65858
+   65902
   ],
   "modwerk_runtime_broken": [
    ".run",
-   23934
+   23978
   ],
   "st_kit_load_body": [
    ".run",
@@ -8658,19 +8692,19 @@
   ],
   "modwerk_runtime_restorable": [
    ".run",
-   23718
+   23762
   ],
   "modwerk_machine_reference": [
    ".run",
-   16184
+   16228
   ],
   "modwerk_runtime_next_hook": [
    ".run",
-   22516
+   22560
   ],
   "mw_send_project": [
    ".run",
-   61180
+   61224
   ],
   "st_vel_defaults": [
    ".run",
@@ -8682,15 +8716,15 @@
   ],
   "modwerk_machine_dsp_engine_admit": [
    ".run",
-   22768
+   22812
   ],
   "lk_save_one_body": [
    ".run",
-   48952
+   48996
   ],
   "mu_rollback": [
    ".run",
-   41970
+   42014
   ],
   "mw_masked_max": [
    ".bss",
@@ -8698,7 +8732,7 @@
   ],
   "mu_chunk": [
    ".run",
-   40280
+   40324
   ],
   "mw_load_windows": [
    ".bss",
@@ -8718,15 +8752,15 @@
   ],
   "modwerk_machine_code": [
    ".run",
-   16314
+   16358
   ],
   "mw_modules_list": [
    ".run",
-   17846
+   17890
   ],
   "modwerk_machine_journal_switch_safe": [
    ".run",
-   20354
+   20398
   ],
   "core_finish_drain": [
    ".run",
@@ -8734,11 +8768,11 @@
   ],
   "mu_accept": [
    ".run",
-   41666
+   41710
   ],
   "mw_runtime_key": [
    ".run",
-   17214
+   17258
   ],
   "le_sm_run": [
    ".run",
@@ -8750,7 +8784,7 @@
   ],
   "mw_send_page_send": [
    ".run",
-   72332
+   72392
   ],
   "mw_send_blk": [
    ".bss",
@@ -8770,7 +8804,7 @@
   ],
   "modwerk_backend_restore": [
    ".run",
-   18176
+   18220
   ],
   "mw_load_avg": [
    ".bss",
@@ -8778,7 +8812,7 @@
   ],
   "modwerk_machine_journal_committed": [
    ".run",
-   20358
+   20402
   ],
   "core_view_1": [
    ".run",
@@ -8786,15 +8820,15 @@
   ],
   "mw_fx_tempo": [
    ".run",
-   58132
+   58176
   ],
   "mw_modules_run": [
    ".run",
-   17594
+   17638
   ],
   "mw_runtime_draw": [
    ".run",
-   17138
+   17182
   ],
   "st_vel_get": [
    ".run",
@@ -8802,23 +8836,23 @@
   ],
   "modwerk_backend_retire": [
    ".run",
-   18210
+   18254
   ],
   "modwerk_machine_unlock": [
    ".run",
-   16518
+   16562
   ],
   "modwerk_runtime_owner_snapshot": [
    ".run",
-   23070
+   23114
   ],
   "mw_send_key": [
    ".run",
-   59592
+   59636
   ],
   "modwerk_runtime_owner_at": [
    ".run",
-   23252
+   23296
   ],
   "le_cw_memo": [
    ".run",
@@ -8830,7 +8864,7 @@
   ],
   "modwerk_machine_metadata_admit": [
    ".run",
-   21206
+   21250
   ],
   "st_glob_save_body": [
    ".run",
@@ -8850,15 +8884,15 @@
   ],
   "mw_voice_run": [
    ".run",
-   63194
+   63238
   ],
   "mw_voice_params": [
    ".run",
-   73846
+   73906
   ],
   "mw_diag_key": [
    ".run",
-   16132
+   16176
   ],
   "st_glob_load_body": [
    ".run",
@@ -8866,7 +8900,7 @@
   ],
   "mw_send_ret": [
    ".run",
-   62104
+   62148
   ],
   "mw_link_router": [
    ".run",
@@ -8874,7 +8908,7 @@
   ],
   "modwerk_machine_site_restored": [
    ".run",
-   20380
+   20424
   ],
   "core_view_7": [
    ".run",
@@ -8886,11 +8920,11 @@
   ],
   "modwerk_machine_paused": [
    ".run",
-   16526
+   16570
   ],
   "modwerk_runtime_volatile_busy": [
    ".run",
-   20742
+   20786
   ],
   "core_view_6": [
    ".run",
@@ -8898,15 +8932,15 @@
   ],
   "mu_sha256": [
    ".run",
-   47316
+   47360
   ],
   "mu_begin": [
    ".run",
-   39664
+   39708
   ],
   "modwerk_runtime_capabilities": [
    ".run",
-   22714
+   22758
   ],
   "le_cpu_warning_out": [
    ".run",
@@ -8914,15 +8948,19 @@
   ],
   "mw_diag_start": [
    ".run",
-   15098
+   15142
   ],
   "modwerk_runtime_free": [
    ".run",
-   22780
+   22824
+  ],
+  "mw_perf_edit_arrow": [
+   ".run",
+   14060
   ],
   "core_lk_load": [
    ".run",
-   48678
+   48722
   ],
   "le_dsf_b": [
    ".run",
@@ -8934,11 +8972,11 @@
   ],
   "modwerk_machine_unmask": [
    ".run",
-   16422
+   16466
   ],
   "lk_load_body": [
    ".run",
-   48980
+   49024
   ],
   "core_additem": [
    ".run",
@@ -8950,19 +8988,19 @@
   ],
   "modwerk_runtime_journal_snapshot": [
    ".run",
-   36136
+   36180
   ],
   "modwerk_machine_journal_accept": [
    ".run",
-   20366
+   20410
   ],
   "modwerk_machine_lock": [
    ".run",
-   16484
+   16528
   ],
   "mw_send_page_fx": [
    ".run",
-   72372
+   72432
   ],
   "mw_modules_frames": [
    ".bss",
@@ -8970,7 +9008,7 @@
   ],
   "modwerk_runtime_journal_activate": [
    ".run",
-   37262
+   37306
   ]
  },
  "exports": [
@@ -9165,11 +9203,13 @@
   "mw_modules_run",
   "mw_modules_tick",
   "mw_pad_pressure_out",
+  "mw_perf_edit_arrow",
   "mw_runtime_draw",
   "mw_runtime_enc",
   "mw_runtime_key",
   "mw_runtime_tick",
   "mw_runtime_ticks",
+  "mw_scene_edit_arrow",
   "mw_section_before",
   "mw_section_of",
   "mw_send_blk",
@@ -9424,14 +9464,14 @@
    604,
    "abs32",
    "sec:.run",
-   14212
+   14256
   ],
   [
    ".run",
    634,
    "abs32",
    "sec:.run",
-   68478
+   68522
   ],
   [
    ".run",
@@ -9466,7 +9506,7 @@
    1744,
    "abs32",
    "sec:.run",
-   70228
+   70272
   ],
   [
    ".run",
@@ -9571,7 +9611,7 @@
    4008,
    "abs32",
    "sec:.run",
-   70228
+   70272
   ],
   [
    ".run",
@@ -9620,7 +9660,7 @@
    4436,
    "abs32",
    "sec:.run",
-   70228
+   70272
   ],
   [
    ".run",
@@ -9662,7 +9702,7 @@
    4902,
    "abs32",
    "sec:.run",
-   70228
+   70272
   ],
   [
    ".run",
@@ -9739,7 +9779,7 @@
    5738,
    "abs32",
    "sec:.run",
-   70228
+   70272
   ],
   [
    ".run",
@@ -9774,42 +9814,42 @@
    6270,
    "abs32",
    "sec:.run",
-   70228
+   70272
   ],
   [
    ".run",
    6292,
    "abs32",
    "sec:.run",
-   70228
+   70272
   ],
   [
    ".run",
    6946,
    "abs32",
    "sec:.run",
-   70228
+   70272
   ],
   [
    ".run",
    6958,
    "abs32",
    "sec:.run",
-   70228
+   70272
   ],
   [
    ".run",
    6992,
    "abs32",
    "sec:.run",
-   70228
+   70272
   ],
   [
    ".run",
    7004,
    "abs32",
    "sec:.run",
-   70228
+   70272
   ],
   [
    ".run",
@@ -9977,14 +10017,14 @@
    10542,
    "abs32",
    "sec:.run",
-   73918
+   73978
   ],
   [
    ".run",
    10568,
    "abs32",
    "sec:.run",
-   73918
+   73978
   ],
   [
    ".run",
@@ -10310,714 +10350,672 @@
   ],
   [
    ".run",
-   14098,
+   14142,
    "abs32",
    "sec:.bss",
    1568
   ],
   [
    ".run",
-   14108,
+   14152,
    "abs32",
    "sec:.bss",
    1716
   ],
   [
    ".run",
-   14150,
+   14194,
    "abs32",
    "sec:.bss",
    1568
   ],
   [
    ".run",
-   14178,
+   14222,
    "abs32",
    "sec:.bss",
    1568
   ],
   [
    ".run",
-   14192,
+   14236,
    "abs32",
    "sec:.bss",
    1564
   ],
   [
    ".run",
-   14290,
+   14334,
    "abs32",
    "sec:.bss",
    1910
   ],
   [
    ".run",
-   14296,
+   14340,
    "abs32",
    "sec:.bss",
    1922
-  ],
-  [
-   ".run",
-   14306,
-   "abs32",
-   "sec:.bss",
-   1918
   ],
   [
    ".run",
    14350,
    "abs32",
    "sec:.bss",
+   1918
+  ],
+  [
+   ".run",
+   14394,
+   "abs32",
+   "sec:.bss",
    1934
   ],
   [
    ".run",
-   14366,
+   14410,
    "abs32",
    "sec:.bss",
    1926
-  ],
-  [
-   ".run",
-   14384,
-   "abs32",
-   "sec:.bss",
-   1922
-  ],
-  [
-   ".run",
-   14396,
-   "abs32",
-   "sec:.bss",
-   1914
-  ],
-  [
-   ".run",
-   14416,
-   "abs32",
-   "sec:.bss",
-   1568
   ],
   [
    ".run",
    14428,
    "abs32",
    "sec:.bss",
-   1906
-  ],
-  [
-   ".run",
-   14438,
-   "abs32",
-   "sec:.bss",
-   1564
-  ],
-  [
-   ".run",
-   14458,
-   "abs32",
-   "sec:.bss",
    1922
   ],
   [
    ".run",
-   14464,
+   14440,
    "abs32",
    "sec:.bss",
-   1918
+   1914
   ],
   [
    ".run",
-   14486,
+   14460,
    "abs32",
    "sec:.bss",
    1568
   ],
   [
    ".run",
-   14498,
+   14472,
    "abs32",
-   "sec:.run",
-   18010
+   "sec:.bss",
+   1906
   ],
   [
    ".run",
-   14506,
+   14482,
    "abs32",
    "sec:.bss",
    1564
   ],
   [
    ".run",
-   14518,
-   "abs32",
-   "sec:.run",
-   18010
-  ],
-  [
-   ".run",
-   14524,
+   14502,
    "abs32",
    "sec:.bss",
-   1564
+   1922
   ],
   [
    ".run",
-   14532,
-   "abs32",
-   "sec:.bss",
-   1564
-  ],
-  [
-   ".run",
-   14564,
+   14508,
    "abs32",
    "sec:.bss",
    1918
   ],
   [
    ".run",
-   14572,
+   14530,
+   "abs32",
+   "sec:.bss",
+   1568
+  ],
+  [
+   ".run",
+   14542,
+   "abs32",
+   "sec:.run",
+   18054
+  ],
+  [
+   ".run",
+   14550,
+   "abs32",
+   "sec:.bss",
+   1564
+  ],
+  [
+   ".run",
+   14562,
+   "abs32",
+   "sec:.run",
+   18054
+  ],
+  [
+   ".run",
+   14568,
+   "abs32",
+   "sec:.bss",
+   1564
+  ],
+  [
+   ".run",
+   14576,
+   "abs32",
+   "sec:.bss",
+   1564
+  ],
+  [
+   ".run",
+   14608,
+   "abs32",
+   "sec:.bss",
+   1918
+  ],
+  [
+   ".run",
+   14616,
    "abs32",
    "sec:.bss",
    1926
   ],
   [
    ".run",
-   14594,
+   14638,
    "abs32",
    "sec:.bss",
    1934
   ],
   [
    ".run",
-   14606,
+   14650,
    "abs32",
    "sec:.run",
-   66808
+   66852
   ],
   [
    ".run",
-   14624,
+   14668,
    "abs32",
    "sec:.bss",
    1918
   ],
   [
    ".run",
-   14642,
+   14686,
    "abs32",
    "sec:.run",
-   18010
+   18054
   ],
   [
    ".run",
-   14734,
+   14778,
    "abs32",
    "sec:.bss",
    2976
   ],
   [
    ".run",
-   14740,
+   14784,
    "abs32",
    "sec:.bss",
    2972
   ],
   [
    ".run",
-   14746,
+   14790,
    "abs32",
    "sec:.bss",
    2968
   ],
   [
    ".run",
-   14754,
+   14798,
    "abs32",
    "sec:.bss",
    2968
   ],
   [
    ".run",
-   14774,
+   14818,
    "abs32",
    "sec:.bss",
    2964
   ],
   [
    ".run",
-   14782,
+   14826,
    "abs32",
    "sec:.bss",
    2960
   ],
   [
    ".run",
-   14798,
+   14842,
    "abs32",
    "sec:.run",
-   15254
+   15298
   ],
   [
    ".run",
-   14858,
+   14902,
    "abs32",
    "sec:.run",
-   15254
+   15298
   ],
   [
    ".run",
-   14868,
+   14912,
    "abs32",
    "sec:.bss",
    3004
   ],
   [
    ".run",
-   14884,
+   14928,
    "abs32",
    "sec:.bss",
    9188
-  ],
-  [
-   ".run",
-   14900,
-   "abs32",
-   "sec:.bss",
-   6184
-  ],
-  [
-   ".run",
-   14908,
-   "abs32",
-   "sec:.bss",
-   6184
-  ],
-  [
-   ".run",
-   14932,
-   "abs32",
-   "sec:.bss",
-   2980
   ],
   [
    ".run",
    14944,
    "abs32",
    "sec:.bss",
+   6184
+  ],
+  [
+   ".run",
+   14952,
+   "abs32",
+   "sec:.bss",
+   6184
+  ],
+  [
+   ".run",
+   14976,
+   "abs32",
+   "sec:.bss",
+   2980
+  ],
+  [
+   ".run",
+   14988,
+   "abs32",
+   "sec:.bss",
    9178
   ],
   [
    ".run",
-   14956,
+   15000,
    "abs32",
    "sec:.bss",
    9192
   ],
   [
    ".run",
-   15010,
+   15054,
    "abs32",
    "sec:.bss",
    9184
-  ],
-  [
-   ".run",
-   15022,
-   "abs32",
-   "sec:.bss",
-   2992
-  ],
-  [
-   ".run",
-   15040,
-   "abs32",
-   "sec:.bss",
-   2996
-  ],
-  [
-   ".run",
-   15056,
-   "abs32",
-   "sec:.bss",
-   2996
   ],
   [
    ".run",
    15066,
    "abs32",
    "sec:.bss",
-   3004
-  ],
-  [
-   ".run",
-   15100,
-   "abs32",
-   "sec:.bss",
-   2980
-  ],
-  [
-   ".run",
-   15108,
-   "abs32",
-   "sec:.bss",
-   9128
-  ],
-  [
-   ".run",
-   15122,
-   "abs32",
-   "sec:.bss",
-   2988
-  ],
-  [
-   ".run",
-   15128,
-   "abs32",
-   "sec:.bss",
    2992
   ],
   [
    ".run",
-   15136,
-   "abs32",
-   "sec:.bss",
-   2984
-  ],
-  [
-   ".run",
-   15148,
-   "abs32",
-   "sec:.bss",
-   2980
-  ],
-  [
-   ".run",
-   15158,
-   "abs32",
-   "sec:.bss",
-   9128
-  ],
-  [
-   ".run",
-   15164,
-   "abs32",
-   "sec:.bss",
-   9176
-  ],
-  [
-   ".run",
-   15170,
-   "abs32",
-   "sec:.bss",
-   9180
-  ],
-  [
-   ".run",
-   15176,
-   "abs32",
-   "sec:.bss",
-   9132
-  ],
-  [
-   ".run",
-   15182,
-   "abs32",
-   "sec:.bss",
-   9184
-  ],
-  [
-   ".run",
-   15188,
-   "abs32",
-   "sec:.bss",
-   9188
-  ],
-  [
-   ".run",
-   15194,
-   "abs32",
-   "sec:.bss",
-   9148
-  ],
-  [
-   ".run",
-   15200,
-   "abs32",
-   "sec:.bss",
-   9152
-  ],
-  [
-   ".run",
-   15206,
-   "abs32",
-   "sec:.bss",
-   9156
-  ],
-  [
-   ".run",
-   15212,
-   "abs32",
-   "sec:.bss",
-   9160
-  ],
-  [
-   ".run",
-   15218,
-   "abs32",
-   "sec:.bss",
-   9164
-  ],
-  [
-   ".run",
-   15224,
-   "abs32",
-   "sec:.bss",
-   9168
-  ],
-  [
-   ".run",
-   15230,
-   "abs32",
-   "sec:.bss",
-   9172
-  ],
-  [
-   ".run",
-   15236,
-   "abs32",
-   "sec:.bss",
-   9136
-  ],
-  [
-   ".run",
-   15242,
-   "abs32",
-   "sec:.bss",
-   9140
-  ],
-  [
-   ".run",
-   15248,
-   "abs32",
-   "sec:.bss",
-   9144
-  ],
-  [
-   ".run",
-   15276,
-   "abs32",
-   "sec:.bss",
-   2980
-  ],
-  [
-   ".run",
-   15288,
-   "abs32",
-   "sec:.bss",
-   9144
-  ],
-  [
-   ".run",
-   15336,
-   "abs32",
-   "sec:.bss",
-   9136
-  ],
-  [
-   ".run",
-   15372,
-   "abs32",
-   "sec:.bss",
-   9136
-  ],
-  [
-   ".run",
-   15390,
-   "abs32",
-   "sec:.bss",
-   9144
-  ],
-  [
-   ".run",
-   15396,
-   "abs32",
-   "sec:.bss",
-   9172
-  ],
-  [
-   ".run",
-   15406,
-   "abs32",
-   "sec:.bss",
-   9180
-  ],
-  [
-   ".run",
-   15414,
-   "abs32",
-   "sec:.bss",
-   9180
-  ],
-  [
-   ".run",
-   15420,
-   "abs32",
-   "sec:.bss",
-   9184
-  ],
-  [
-   ".run",
-   15426,
-   "abs32",
-   "sec:.bss",
-   9176
-  ],
-  [
-   ".run",
-   15432,
-   "abs32",
-   "sec:.bss",
-   9172
-  ],
-  [
-   ".run",
-   15438,
-   "abs32",
-   "sec:.bss",
-   9168
-  ],
-  [
-   ".run",
-   15446,
-   "abs32",
-   "sec:.bss",
-   9168
-  ],
-  [
-   ".run",
-   15460,
-   "abs32",
-   "sec:.bss",
-   9160
-  ],
-  [
-   ".run",
-   15480,
-   "abs32",
-   "sec:.bss",
-   9152
-  ],
-  [
-   ".run",
-   15488,
-   "abs32",
-   "sec:.bss",
-   9152
-  ],
-  [
-   ".run",
-   15506,
-   "abs32",
-   "sec:.bss",
-   9148
-  ],
-  [
-   ".run",
-   15536,
-   "abs32",
-   "sec:.bss",
-   9164
-  ],
-  [
-   ".run",
-   15544,
-   "abs32",
-   "sec:.bss",
-   9164
-  ],
-  [
-   ".run",
-   15560,
-   "abs32",
-   "sec:.bss",
-   3000
-  ],
-  [
-   ".run",
-   15568,
-   "abs32",
-   "sec:.bss",
-   2992
-  ],
-  [
-   ".run",
-   15598,
-   "abs32",
-   "sec:.bss",
-   9168
-  ],
-  [
-   ".run",
-   15672,
-   "abs32",
-   "sec:.bss",
-   9162
-  ],
-  [
-   ".run",
-   15710,
-   "abs32",
-   "sec:.bss",
-   9156
-  ],
-  [
-   ".run",
-   15742,
+   15084,
    "abs32",
    "sec:.bss",
    2996
   ],
   [
    ".run",
-   15748,
+   15100,
+   "abs32",
+   "sec:.bss",
+   2996
+  ],
+  [
+   ".run",
+   15110,
+   "abs32",
+   "sec:.bss",
+   3004
+  ],
+  [
+   ".run",
+   15144,
+   "abs32",
+   "sec:.bss",
+   2980
+  ],
+  [
+   ".run",
+   15152,
+   "abs32",
+   "sec:.bss",
+   9128
+  ],
+  [
+   ".run",
+   15166,
+   "abs32",
+   "sec:.bss",
+   2988
+  ],
+  [
+   ".run",
+   15172,
+   "abs32",
+   "sec:.bss",
+   2992
+  ],
+  [
+   ".run",
+   15180,
+   "abs32",
+   "sec:.bss",
+   2984
+  ],
+  [
+   ".run",
+   15192,
+   "abs32",
+   "sec:.bss",
+   2980
+  ],
+  [
+   ".run",
+   15202,
+   "abs32",
+   "sec:.bss",
+   9128
+  ],
+  [
+   ".run",
+   15208,
+   "abs32",
+   "sec:.bss",
+   9176
+  ],
+  [
+   ".run",
+   15214,
+   "abs32",
+   "sec:.bss",
+   9180
+  ],
+  [
+   ".run",
+   15220,
+   "abs32",
+   "sec:.bss",
+   9132
+  ],
+  [
+   ".run",
+   15226,
+   "abs32",
+   "sec:.bss",
+   9184
+  ],
+  [
+   ".run",
+   15232,
+   "abs32",
+   "sec:.bss",
+   9188
+  ],
+  [
+   ".run",
+   15238,
+   "abs32",
+   "sec:.bss",
+   9148
+  ],
+  [
+   ".run",
+   15244,
+   "abs32",
+   "sec:.bss",
+   9152
+  ],
+  [
+   ".run",
+   15250,
    "abs32",
    "sec:.bss",
    9156
   ],
   [
    ".run",
-   15754,
+   15256,
    "abs32",
    "sec:.bss",
    9160
   ],
   [
    ".run",
-   15764,
+   15262,
    "abs32",
    "sec:.bss",
    9164
   ],
   [
    ".run",
-   15770,
+   15268,
    "abs32",
    "sec:.bss",
    9168
   ],
   [
    ".run",
-   15776,
+   15274,
    "abs32",
    "sec:.bss",
    9172
   ],
   [
    ".run",
-   15782,
+   15280,
+   "abs32",
+   "sec:.bss",
+   9136
+  ],
+  [
+   ".run",
+   15286,
+   "abs32",
+   "sec:.bss",
+   9140
+  ],
+  [
+   ".run",
+   15292,
+   "abs32",
+   "sec:.bss",
+   9144
+  ],
+  [
+   ".run",
+   15320,
+   "abs32",
+   "sec:.bss",
+   2980
+  ],
+  [
+   ".run",
+   15332,
+   "abs32",
+   "sec:.bss",
+   9144
+  ],
+  [
+   ".run",
+   15380,
+   "abs32",
+   "sec:.bss",
+   9136
+  ],
+  [
+   ".run",
+   15416,
+   "abs32",
+   "sec:.bss",
+   9136
+  ],
+  [
+   ".run",
+   15434,
+   "abs32",
+   "sec:.bss",
+   9144
+  ],
+  [
+   ".run",
+   15440,
+   "abs32",
+   "sec:.bss",
+   9172
+  ],
+  [
+   ".run",
+   15450,
+   "abs32",
+   "sec:.bss",
+   9180
+  ],
+  [
+   ".run",
+   15458,
+   "abs32",
+   "sec:.bss",
+   9180
+  ],
+  [
+   ".run",
+   15464,
+   "abs32",
+   "sec:.bss",
+   9184
+  ],
+  [
+   ".run",
+   15470,
+   "abs32",
+   "sec:.bss",
+   9176
+  ],
+  [
+   ".run",
+   15476,
+   "abs32",
+   "sec:.bss",
+   9172
+  ],
+  [
+   ".run",
+   15482,
+   "abs32",
+   "sec:.bss",
+   9168
+  ],
+  [
+   ".run",
+   15490,
+   "abs32",
+   "sec:.bss",
+   9168
+  ],
+  [
+   ".run",
+   15504,
+   "abs32",
+   "sec:.bss",
+   9160
+  ],
+  [
+   ".run",
+   15524,
+   "abs32",
+   "sec:.bss",
+   9152
+  ],
+  [
+   ".run",
+   15532,
+   "abs32",
+   "sec:.bss",
+   9152
+  ],
+  [
+   ".run",
+   15550,
+   "abs32",
+   "sec:.bss",
+   9148
+  ],
+  [
+   ".run",
+   15580,
+   "abs32",
+   "sec:.bss",
+   9164
+  ],
+  [
+   ".run",
+   15588,
+   "abs32",
+   "sec:.bss",
+   9164
+  ],
+  [
+   ".run",
+   15604,
+   "abs32",
+   "sec:.bss",
+   3000
+  ],
+  [
+   ".run",
+   15612,
+   "abs32",
+   "sec:.bss",
+   2992
+  ],
+  [
+   ".run",
+   15642,
+   "abs32",
+   "sec:.bss",
+   9168
+  ],
+  [
+   ".run",
+   15716,
+   "abs32",
+   "sec:.bss",
+   9162
+  ],
+  [
+   ".run",
+   15754,
+   "abs32",
+   "sec:.bss",
+   9156
+  ],
+  [
+   ".run",
+   15786,
    "abs32",
    "sec:.bss",
    2996
@@ -11027,2657 +11025,2678 @@
    15792,
    "abs32",
    "sec:.bss",
-   3000
+   9156
+  ],
+  [
+   ".run",
+   15798,
+   "abs32",
+   "sec:.bss",
+   9160
   ],
   [
    ".run",
    15808,
    "abs32",
    "sec:.bss",
-   9144
+   9164
   ],
   [
    ".run",
-   15828,
-   "abs32",
-   "sec:.bss",
-   9172
-  ],
-  [
-   ".run",
-   15842,
-   "abs32",
-   "sec:.bss",
-   9180
-  ],
-  [
-   ".run",
-   15850,
-   "abs32",
-   "sec:.bss",
-   9180
-  ],
-  [
-   ".run",
-   15856,
-   "abs32",
-   "sec:.bss",
-   9184
-  ],
-  [
-   ".run",
-   15862,
-   "abs32",
-   "sec:.bss",
-   9176
-  ],
-  [
-   ".run",
-   15868,
-   "abs32",
-   "sec:.bss",
-   9172
-  ],
-  [
-   ".run",
-   15874,
+   15814,
    "abs32",
    "sec:.bss",
    9168
   ],
   [
    ".run",
-   15888,
+   15820,
+   "abs32",
+   "sec:.bss",
+   9172
+  ],
+  [
+   ".run",
+   15826,
+   "abs32",
+   "sec:.bss",
+   2996
+  ],
+  [
+   ".run",
+   15836,
+   "abs32",
+   "sec:.bss",
+   3000
+  ],
+  [
+   ".run",
+   15852,
+   "abs32",
+   "sec:.bss",
+   9144
+  ],
+  [
+   ".run",
+   15872,
+   "abs32",
+   "sec:.bss",
+   9172
+  ],
+  [
+   ".run",
+   15886,
+   "abs32",
+   "sec:.bss",
+   9180
+  ],
+  [
+   ".run",
+   15894,
+   "abs32",
+   "sec:.bss",
+   9180
+  ],
+  [
+   ".run",
+   15900,
+   "abs32",
+   "sec:.bss",
+   9184
+  ],
+  [
+   ".run",
+   15906,
+   "abs32",
+   "sec:.bss",
+   9176
+  ],
+  [
+   ".run",
+   15912,
+   "abs32",
+   "sec:.bss",
+   9172
+  ],
+  [
+   ".run",
+   15918,
+   "abs32",
+   "sec:.bss",
+   9168
+  ],
+  [
+   ".run",
+   15932,
    "abs32",
    "sec:.bss",
    9152
   ],
   [
    ".run",
-   15916,
+   15960,
    "abs32",
    "sec:.bss",
    9148
   ],
   [
    ".run",
-   15962,
+   16006,
    "abs32",
    "sec:.bss",
    2980
   ],
   [
    ".run",
-   15970,
+   16014,
    "abs32",
    "sec:.bss",
    9128
   ],
   [
    ".run",
-   15978,
+   16022,
    "abs32",
    "sec:.bss",
    9136
   ],
   [
    ".run",
-   15992,
+   16036,
    "abs32",
    "sec:.bss",
    9140
   ],
   [
    ".run",
-   16002,
+   16046,
    "abs32",
    "sec:.bss",
    9156
   ],
   [
    ".run",
-   16010,
+   16054,
    "abs32",
    "sec:.bss",
    9156
-  ],
-  [
-   ".run",
-   16044,
-   "abs32",
-   "sec:.bss",
-   9140
   ],
   [
    ".run",
    16088,
    "abs32",
    "sec:.bss",
+   9140
+  ],
+  [
+   ".run",
+   16132,
+   "abs32",
+   "sec:.bss",
    9128
   ],
   [
    ".run",
-   16094,
+   16138,
    "abs32",
    "sec:.bss",
    2988
   ],
   [
    ".run",
-   16102,
+   16146,
    "abs32",
    "sec:.bss",
    9132
   ],
   [
    ".run",
-   16126,
+   16170,
    "abs32",
    "sec:.bss",
    9140
   ],
   [
    ".run",
-   16148,
+   16192,
    "abs32",
    "sec:.bss",
    9188
   ],
   [
    ".run",
-   16156,
+   16200,
    "abs32",
    "sec:.bss",
    9192
   ],
   [
    ".run",
-   16170,
+   16214,
    "abs32",
    "sec:.bss",
    9188
   ],
   [
    ".run",
-   16416,
+   16460,
    "abs32",
    "sec:.bss",
    9236
   ],
   [
    ".run",
-   16450,
+   16494,
    "abs32",
    "sec:.bss",
    9236
   ],
   [
    ".run",
-   16456,
+   16500,
    "abs32",
    "sec:.bss",
    9212
   ],
   [
    ".run",
-   16462,
+   16506,
    "abs32",
    "sec:.bss",
    9208
   ],
   [
    ".run",
-   16468,
+   16512,
    "abs32",
    "sec:.bss",
    9216
   ],
   [
    ".run",
-   16476,
+   16520,
    "abs32",
    "sec:.bss",
    9216
   ],
   [
    ".run",
-   16548,
+   16592,
    "abs32",
    "sec:.run",
-   71144
+   71204
   ],
   [
    ".run",
-   16566,
+   16610,
    "abs32",
    "sec:.run",
-   71336
+   71396
   ],
   [
    ".run",
-   16618,
+   16662,
    "abs32",
    "sec:.run",
-   71336
+   71396
   ],
   [
    ".run",
-   16778,
+   16822,
    "abs32",
    "sec:.run",
-   71336
+   71396
   ],
   [
    ".run",
-   16810,
+   16854,
    "abs32",
    "sec:.run",
-   71336
+   71396
   ],
   [
    ".run",
-   16880,
+   16924,
    "abs32",
    "sec:.run",
-   70392
+   70436
   ],
   [
    ".run",
-   16898,
+   16942,
    "abs32",
    "sec:.run",
-   71144
+   71204
   ],
   [
    ".run",
-   16926,
+   16970,
    "abs32",
    "sec:.run",
-   22632
+   22676
   ],
   [
    ".run",
-   16934,
+   16978,
    "abs32",
    "sec:.bss",
    9232
   ],
   [
    ".run",
-   16944,
+   16988,
    "abs32",
    "sec:.bss",
    9232
   ],
   [
    ".run",
-   16950,
+   16994,
    "abs32",
    "sec:.run",
-   20326
+   20370
   ],
   [
    ".run",
-   16960,
+   17004,
    "abs32",
    "sec:.bss",
    9228
   ],
   [
    ".run",
-   16980,
+   17024,
    "abs32",
    "sec:.run",
-   22490
+   22534
   ],
   [
    ".run",
-   17036,
+   17080,
    "abs32",
    "sec:.bss",
    9228
   ],
   [
    ".run",
-   17042,
+   17086,
    "abs32",
    "sec:.bss",
    9224
   ],
   [
    ".run",
-   17050,
+   17094,
    "abs32",
    "sec:.bss",
    9224
   ],
   [
    ".run",
-   17056,
+   17100,
    "abs32",
    "sec:.bss",
    46548
   ],
   [
    ".run",
-   17084,
+   17128,
    "abs32",
    "sec:.run",
-   22516
+   22560
   ],
   [
    ".run",
-   17098,
+   17142,
    "abs32",
    "sec:.bss",
    46548
   ],
   [
    ".run",
-   17124,
+   17168,
    "abs32",
    "sec:.bss",
    9220
   ],
   [
    ".run",
-   17154,
+   17198,
    "abs32",
    "sec:.bss",
    9232
   ],
   [
    ".run",
-   17170,
+   17214,
    "abs32",
    "sec:.run",
-   22516
+   22560
   ],
   [
    ".run",
-   17240,
+   17284,
    "abs32",
    "sec:.bss",
    9232
   ],
   [
    ".run",
-   17252,
+   17296,
    "abs32",
    "sec:.run",
-   22516
+   22560
   ],
   [
    ".run",
-   17338,
+   17382,
    "abs32",
    "sec:.bss",
    9232
   ],
   [
    ".run",
-   17346,
+   17390,
    "abs32",
    "sec:.run",
-   22516
+   22560
   ],
   [
    ".run",
-   17414,
+   17458,
    "abs32",
    "sec:.bss",
    9268
   ],
   [
    ".run",
-   17432,
+   17476,
    "abs32",
    "sec:.bss",
    9256
   ],
   [
    ".run",
-   17438,
+   17482,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   17470,
+   17514,
    "abs32",
    "sec:.bss",
    9260
   ],
   [
    ".run",
-   17504,
+   17548,
    "abs32",
    "sec:.bss",
    9300
   ],
   [
    ".run",
-   17610,
+   17654,
    "abs32",
    "sec:.bss",
    9260
   ],
   [
    ".run",
-   17630,
+   17674,
    "abs32",
    "sec:.bss",
    9264
   ],
   [
    ".run",
-   17676,
+   17720,
    "abs32",
    "sec:.bss",
    9256
   ],
   [
    ".run",
-   17690,
+   17734,
    "abs32",
    "sec:.bss",
    9268
   ],
   [
    ".run",
-   17702,
+   17746,
    "abs32",
    "sec:.bss",
    9300
   ],
   [
    ".run",
-   17722,
+   17766,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   17728,
+   17772,
    "abs32",
    "sec:.run",
-   71336
+   71396
   ],
   [
    ".run",
-   17736,
+   17780,
    "abs32",
    "sec:.bss",
    9268
   ],
   [
    ".run",
-   17752,
+   17796,
    "abs32",
    "sec:.bss",
    9268
   ],
   [
    ".run",
-   17764,
+   17808,
    "abs32",
    "sec:.bss",
    13776
   ],
   [
    ".run",
-   17770,
+   17814,
    "abs32",
    "sec:.bss",
    13448
   ],
   [
    ".run",
-   17782,
+   17826,
    "abs32",
    "sec:.run",
-   39124
+   39168
   ],
   [
    ".run",
-   17792,
+   17836,
    "abs32",
    "sec:.bss",
    9264
   ],
   [
    ".run",
-   17816,
+   17860,
    "abs32",
    "sec:.bss",
    9300
   ],
   [
    ".run",
-   17822,
+   17866,
    "abs32",
    "sec:.bss",
    13448
   ],
   [
    ".run",
-   17828,
+   17872,
    "abs32",
    "sec:.bss",
    9252
   ],
   [
    ".run",
-   17834,
+   17878,
    "abs32",
    "sec:.run",
-   42640
+   42684
   ],
   [
    ".run",
-   17860,
+   17904,
    "abs32",
    "sec:.run",
-   22780
+   22824
   ],
   [
    ".run",
-   17876,
+   17920,
    "abs32",
    "sec:.run",
-   22664
+   22708
   ],
   [
    ".run",
-   17886,
+   17930,
    "abs32",
    "sec:.run",
-   22632
+   22676
   ],
   [
    ".run",
-   17984,
+   18028,
    "abs32",
    "sec:.run",
-   24064
-  ],
-  [
-   ".run",
-   18012,
-   "abs32",
-   "sec:.bss",
-   9264
-  ],
-  [
-   ".run",
-   18020,
-   "abs32",
-   "sec:.bss",
-   13448
-  ],
-  [
-   ".run",
-   18026,
-   "abs32",
-   "sec:.bss",
-   13740
-  ],
-  [
-   ".run",
-   18034,
-   "abs32",
-   "sec:.bss",
-   9260
-  ],
-  [
-   ".run",
-   18050,
-   "abs32",
-   "sec:.bss",
-   9260
+   24108
   ],
   [
    ".run",
    18056,
    "abs32",
    "sec:.bss",
-   13764
+   9264
   ],
   [
    ".run",
-   18068,
+   18064,
    "abs32",
-   "sec:.run",
-   42442
+   "sec:.bss",
+   13448
   ],
   [
    ".run",
-   18080,
+   18070,
+   "abs32",
+   "sec:.bss",
+   13740
+  ],
+  [
+   ".run",
+   18078,
    "abs32",
    "sec:.bss",
    9260
   ],
   [
    ".run",
-   18086,
+   18094,
+   "abs32",
+   "sec:.bss",
+   9260
+  ],
+  [
+   ".run",
+   18100,
+   "abs32",
+   "sec:.bss",
+   13764
+  ],
+  [
+   ".run",
+   18112,
+   "abs32",
+   "sec:.run",
+   42486
+  ],
+  [
+   ".run",
+   18124,
+   "abs32",
+   "sec:.bss",
+   9260
+  ],
+  [
+   ".run",
+   18130,
    "abs32",
    "sec:.bss",
    9248
   ],
   [
    ".run",
-   18092,
+   18136,
    "abs32",
    "sec:.run",
-   42442
+   42486
   ],
   [
    ".run",
-   18396,
+   18440,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   18412,
+   18456,
    "abs32",
    "sec:.bss",
    51512
   ],
   [
    ".run",
-   18444,
+   18488,
    "abs32",
    "sec:.bss",
    48688
   ],
   [
    ".run",
-   18450,
+   18494,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   18478,
+   18522,
    "abs32",
    "sec:.bss",
    48696
-  ],
-  [
-   ".run",
-   18498,
-   "abs32",
-   "sec:.bss",
-   48684
-  ],
-  [
-   ".run",
-   18504,
-   "abs32",
-   "sec:.run",
-   16212
-  ],
-  [
-   ".run",
-   18518,
-   "abs32",
-   "sec:.run",
-   16242
-  ],
-  [
-   ".run",
-   18530,
-   "abs32",
-   "sec:.bss",
-   48688
   ],
   [
    ".run",
    18542,
    "abs32",
    "sec:.bss",
+   48684
+  ],
+  [
+   ".run",
+   18548,
+   "abs32",
+   "sec:.run",
+   16256
+  ],
+  [
+   ".run",
+   18562,
+   "abs32",
+   "sec:.run",
+   16286
+  ],
+  [
+   ".run",
+   18574,
+   "abs32",
+   "sec:.bss",
+   48688
+  ],
+  [
+   ".run",
+   18586,
+   "abs32",
+   "sec:.bss",
    48650
   ],
   [
    ".run",
-   18552,
+   18596,
    "abs32",
    "sec:.bss",
    48664
   ],
   [
    ".run",
-   18582,
+   18626,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   18606,
+   18650,
    "abs32",
    "sec:.run",
-   16484
+   16528
   ],
   [
    ".run",
-   18614,
+   18658,
    "abs32",
    "sec:.run",
-   16386
+   16430
   ],
   [
    ".run",
-   18624,
+   18668,
    "abs32",
    "sec:.run",
-   16314
+   16358
   ],
   [
    ".run",
-   18670,
+   18714,
    "abs32",
    "sec:.run",
-   16422
+   16466
   ],
   [
    ".run",
-   18678,
+   18722,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   18704,
+   18748,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   18894,
+   18938,
    "abs32",
    "sec:.run",
-   16422
+   16466
   ],
   [
    ".run",
-   18902,
+   18946,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   18944,
+   18988,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   18984,
+   19028,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   19008,
+   19052,
    "abs32",
    "sec:.bss",
    48664
   ],
   [
    ".run",
-   19020,
+   19064,
    "abs32",
    "sec:.run",
-   16274
+   16318
   ],
   [
    ".run",
-   19036,
+   19080,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   19048,
+   19092,
    "abs32",
    "sec:.run",
-   16274
+   16318
   ],
   [
    ".run",
-   19060,
+   19104,
    "abs32",
    "sec:.bss",
    48664
   ],
   [
    ".run",
-   19174,
+   19218,
    "abs32",
    "sec:.bss",
    51512
   ],
   [
    ".run",
-   19188,
+   19232,
    "abs32",
    "sec:.bss",
    51728
   ],
   [
    ".run",
-   19194,
+   19238,
    "abs32",
    "sec:.run",
-   16288
+   16332
   ],
   [
    ".run",
-   19210,
+   19254,
    "abs32",
    "sec:.bss",
    48696
   ],
   [
    ".run",
-   19226,
+   19270,
    "abs32",
    "sec:.bss",
    48692
   ],
   [
    ".run",
-   19384,
+   19428,
    "abs32",
    "sec:.bss",
    48720
   ],
   [
    ".run",
-   19430,
+   19474,
    "abs32",
    "sec:.bss",
    48696
   ],
   [
    ".run",
-   19520,
+   19564,
    "abs32",
    "sec:.bss",
    48720
-  ],
-  [
-   ".run",
-   19566,
-   "abs32",
-   "sec:.bss",
-   48752
-  ],
-  [
-   ".run",
-   19602,
-   "abs32",
-   "sec:.bss",
-   48650
   ],
   [
    ".run",
    19610,
    "abs32",
    "sec:.bss",
+   48752
+  ],
+  [
+   ".run",
+   19646,
+   "abs32",
+   "sec:.bss",
+   48650
+  ],
+  [
+   ".run",
+   19654,
+   "abs32",
+   "sec:.bss",
    48668
   ],
   [
    ".run",
-   19618,
+   19662,
    "abs32",
    "sec:.bss",
    48676
   ],
   [
    ".run",
-   19638,
+   19682,
    "abs32",
    "sec:.bss",
    48668
   ],
   [
    ".run",
-   19644,
+   19688,
    "abs32",
    "sec:.bss",
    48676
   ],
   [
    ".run",
-   19668,
+   19712,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   19676,
+   19720,
    "abs32",
    "sec:.bss",
    48704
   ],
   [
    ".run",
-   19684,
+   19728,
    "abs32",
    "sec:.bss",
    51512
   ],
   [
    ".run",
-   19706,
+   19750,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   19762,
+   19806,
    "abs32",
    "sec:.bss",
    48696
   ],
   [
    ".run",
-   19778,
+   19822,
    "abs32",
    "sec:.run",
-   16212
+   16256
   ],
   [
    ".run",
-   19828,
+   19872,
    "abs32",
    "sec:.run",
-   16242
+   16286
   ],
   [
    ".run",
-   20012,
+   20056,
    "abs32",
    "sec:.run",
-   16212
+   16256
   ],
   [
    ".run",
-   20046,
+   20090,
    "abs32",
    "sec:.run",
-   71372
+   71432
   ],
   [
    ".run",
-   20058,
+   20102,
    "abs32",
    "sec:.run",
-   71372
-  ],
-  [
-   ".run",
-   20074,
-   "abs32",
-   "sec:.run",
-   16212
+   71432
   ],
   [
    ".run",
    20118,
    "abs32",
    "sec:.run",
-   16314
+   16256
   ],
   [
    ".run",
-   20328,
+   20162,
+   "abs32",
+   "sec:.run",
+   16358
+  ],
+  [
+   ".run",
+   20372,
    "abs32",
    "sec:.bss",
    48688
   ],
   [
    ".run",
-   20428,
+   20472,
    "abs32",
    "sec:.run",
-   16314
+   16358
   ],
   [
    ".run",
-   20442,
+   20486,
    "abs32",
    "sec:.run",
-   16326
+   16370
   ],
   [
    ".run",
-   20628,
+   20672,
    "abs32",
    "sec:.run",
-   16314
+   16358
   ],
   [
    ".run",
-   20642,
+   20686,
    "abs32",
    "sec:.run",
-   16326
+   16370
   ],
   [
    ".run",
-   20694,
+   20738,
    "abs32",
    "sec:.run",
-   20380
+   20424
   ],
   [
    ".run",
-   20744,
+   20788,
    "abs32",
    "sec:.bss",
    48650
-  ],
-  [
-   ".run",
-   20778,
-   "abs32",
-   "sec:.run",
-   16484
-  ],
-  [
-   ".run",
-   20800,
-   "abs32",
-   "sec:.run",
-   16526
   ],
   [
    ".run",
    20822,
    "abs32",
    "sec:.run",
-   16518
+   16528
   ],
   [
    ".run",
-   20840,
+   20844,
    "abs32",
-   "sec:.bss",
-   48684
-  ],
-  [
-   ".run",
-   20850,
-   "abs32",
-   "sec:.bss",
-   51508
+   "sec:.run",
+   16570
   ],
   [
    ".run",
    20866,
    "abs32",
    "sec:.run",
-   16184
+   16562
   ],
   [
    ".run",
-   20876,
+   20884,
+   "abs32",
+   "sec:.bss",
+   48684
+  ],
+  [
+   ".run",
+   20894,
+   "abs32",
+   "sec:.bss",
+   51508
+  ],
+  [
+   ".run",
+   20910,
+   "abs32",
+   "sec:.run",
+   16228
+  ],
+  [
+   ".run",
+   20920,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   20898,
+   20942,
    "abs32",
    "sec:.bss",
    48646
   ],
   [
    ".run",
-   20908,
+   20952,
    "abs32",
    "sec:.bss",
    47714
   ],
   [
    ".run",
-   20940,
+   20984,
    "abs32",
    "sec:.bss",
    48676
   ],
   [
    ".run",
-   20950,
+   20994,
    "abs32",
    "sec:.bss",
    48672
   ],
   [
    ".run",
-   21252,
+   21296,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   21298,
+   21342,
    "abs32",
    "sec:.run",
-   16212
+   16256
   ],
   [
    ".run",
-   21380,
+   21424,
    "abs32",
    "sec:.run",
-   71372
+   71432
   ],
   [
    ".run",
-   21398,
+   21442,
    "abs32",
    "sec:.run",
-   21206
+   21250
   ],
   [
    ".run",
-   21568,
+   21612,
    "abs32",
    "sec:.run",
-   21206
+   21250
   ],
   [
    ".run",
-   21616,
+   21660,
    "abs32",
    "sec:.run",
-   16526
+   16570
   ],
   [
    ".run",
-   21640,
+   21684,
    "abs32",
    "sec:.run",
-   16184
+   16228
   ],
   [
    ".run",
-   21790,
+   21834,
    "abs32",
    "sec:.run",
-   71372
+   71432
   ],
   [
    ".run",
-   21924,
+   21968,
    "abs32",
    "sec:.run",
-   71372
+   71432
   ],
   [
    ".run",
-   22008,
+   22052,
    "abs32",
    "sec:.run",
-   16314
+   16358
   ],
   [
    ".run",
-   22138,
+   22182,
    "abs32",
    "sec:.run",
-   16386
+   16430
   ],
   [
    ".run",
-   22146,
+   22190,
    "abs32",
    "sec:.run",
-   20382
+   20426
   ],
   [
    ".run",
-   22156,
+   22200,
    "abs32",
    "sec:.run",
-   16300
+   16344
   ],
   [
    ".run",
-   22164,
+   22208,
    "abs32",
    "sec:.run",
-   16422
+   16466
   ],
   [
    ".run",
-   22266,
+   22310,
    "abs32",
    "sec:.run",
-   16820
+   16864
   ],
   [
    ".run",
-   22302,
+   22346,
    "abs32",
    "sec:.bss",
    48688
   ],
   [
    ".run",
-   22354,
+   22398,
    "abs32",
    "sec:.bss",
    51656
-  ],
-  [
-   ".run",
-   22366,
-   "abs32",
-   "sec:.bss",
-   51640
-  ],
-  [
-   ".run",
-   22390,
-   "abs32",
-   "sec:.bss",
-   48688
   ],
   [
    ".run",
    22410,
    "abs32",
-   "sec:.run",
-   16836
+   "sec:.bss",
+   51640
   ],
   [
    ".run",
    22434,
    "abs32",
    "sec:.bss",
+   48688
+  ],
+  [
+   ".run",
+   22454,
+   "abs32",
+   "sec:.run",
+   16880
+  ],
+  [
+   ".run",
+   22478,
+   "abs32",
+   "sec:.bss",
    51640
   ],
   [
    ".run",
-   22502,
+   22546,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   22552,
+   22596,
    "abs32",
    "sec:.bss",
    51640
   ],
   [
    ".run",
-   22560,
+   22604,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   22638,
+   22682,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   22666,
+   22710,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   22678,
+   22722,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   22684,
+   22728,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   22692,
+   22736,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   22700,
+   22744,
    "abs32",
    "sec:.bss",
    46548
   ],
   [
    ".run",
-   22708,
+   22752,
    "abs32",
    "sec:.bss",
    46544
   ],
   [
    ".run",
-   22790,
+   22834,
    "abs32",
    "sec:.bss",
    51728
   ],
   [
    ".run",
-   22796,
+   22840,
    "abs32",
    "sec:.run",
-   16288
+   16332
   ],
   [
    ".run",
-   22804,
+   22848,
    "abs32",
    "sec:.bss",
    51728
   ],
   [
    ".run",
-   22816,
+   22860,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   22836,
+   22880,
    "abs32",
    "sec:.bss",
    51512
   ],
   [
    ".run",
-   22866,
+   22910,
    "abs32",
    "sec:.bss",
    51512
   ],
   [
    ".run",
-   22884,
+   22928,
    "abs32",
    "sec:.bss",
    51728
   ],
   [
    ".run",
-   22894,
+   22938,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   22990,
+   23034,
    "abs32",
    "sec:.bss",
    51728
   ],
   [
    ".run",
-   22998,
+   23042,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   23134,
+   23178,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   23172,
+   23216,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   23206,
+   23250,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   23272,
+   23316,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   23280,
+   23324,
    "abs32",
    "sec:.bss",
    48704
   ],
   [
    ".run",
-   23318,
+   23362,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   23362,
+   23406,
    "abs32",
    "sec:.bss",
    48696
   ],
   [
    ".run",
-   23378,
+   23422,
    "abs32",
    "sec:.run",
-   16212
+   16256
   ],
   [
    ".run",
-   23408,
+   23452,
    "abs32",
    "sec:.bss",
    51728
   ],
   [
    ".run",
-   23414,
+   23458,
    "abs32",
    "sec:.run",
-   16288
+   16332
   ],
   [
    ".run",
-   23498,
+   23542,
    "abs32",
    "sec:.bss",
    51728
   ],
   [
    ".run",
-   23560,
+   23604,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   23728,
+   23772,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   23738,
+   23782,
    "abs32",
    "sec:.bss",
    48696
   ],
   [
    ".run",
-   23766,
+   23810,
    "abs32",
    "sec:.bss",
    51512
   ],
   [
    ".run",
-   23776,
+   23820,
    "abs32",
    "sec:.bss",
    48672
   ],
   [
    ".run",
-   23784,
+   23828,
    "abs32",
    "sec:.bss",
    48646
   ],
   [
    ".run",
-   23792,
+   23836,
    "abs32",
    "sec:.bss",
    47714
   ],
   [
    ".run",
-   23842,
+   23886,
    "abs32",
    "sec:.run",
-   16484
+   16528
   ],
   [
    ".run",
-   23852,
+   23896,
    "abs32",
    "sec:.run",
-   16386
+   16430
   ],
   [
    ".run",
-   23858,
+   23902,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   23868,
+   23912,
    "abs32",
    "sec:.run",
-   16422
+   16466
   ],
   [
    ".run",
-   23916,
+   23960,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   23944,
+   23988,
    "abs32",
    "sec:.run",
-   16484
+   16528
   ],
   [
    ".run",
-   23952,
+   23996,
    "abs32",
    "sec:.run",
-   16386
+   16430
   ],
   [
    ".run",
-   23958,
+   24002,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   23964,
+   24008,
    "abs32",
    "sec:.run",
-   16422
+   16466
   ],
   [
    ".run",
-   24030,
+   24074,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   24092,
+   24136,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   24280,
+   24324,
    "abs32",
    "sec:.bss",
    47712
   ],
   [
    ".run",
-   24296,
+   24340,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   24304,
+   24348,
    "abs32",
    "sec:.bss",
    48654
   ],
   [
    ".run",
-   24314,
+   24358,
    "abs32",
    "sec:.bss",
    48676
   ],
   [
    ".run",
-   24322,
+   24366,
    "abs32",
    "sec:.bss",
    48668
   ],
   [
    ".run",
-   24328,
+   24372,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   24334,
+   24378,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   24360,
+   24404,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   24534,
+   24578,
    "abs32",
    "sec:.run",
-   73966
+   74026
   ],
   [
    ".run",
-   24892,
+   24936,
    "abs32",
    "sec:.run",
-   71372
+   71432
   ],
   [
    ".run",
-   24904,
+   24948,
    "abs32",
    "sec:.run",
-   16212
+   16256
   ],
   [
    ".run",
-   25766,
+   25810,
    "abs32",
    "sec:.run",
-   16838
+   16882
   ],
   [
    ".run",
-   25842,
+   25886,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   25848,
+   25892,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   25864,
+   25908,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   25870,
+   25914,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   26106,
+   26150,
    "abs32",
    "sec:.run",
-   71372
+   71432
   ],
   [
    ".run",
-   26118,
+   26162,
    "abs32",
    "sec:.run",
-   16212
+   16256
   ],
   [
    ".run",
-   26660,
+   26704,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   26892,
+   26936,
    "abs32",
    "sec:.run",
-   71372
+   71432
   ],
   [
    ".run",
-   26904,
+   26948,
    "abs32",
    "sec:.run",
-   16212
+   16256
   ],
   [
    ".run",
-   27446,
+   27490,
    "abs32",
    "sec:.run",
-   16838
+   16882
   ],
   [
    ".run",
-   28312,
+   28356,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   28340,
+   28384,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   28358,
+   28402,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   28964,
+   29008,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   28970,
+   29014,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   29360,
+   29404,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   29366,
+   29410,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   29656,
+   29700,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   29662,
+   29706,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   29996,
+   30040,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   30002,
+   30046,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   30128,
+   30172,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   30134,
+   30178,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   30476,
+   30520,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   30482,
+   30526,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   30502,
+   30546,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   30508,
+   30552,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   30748,
+   30792,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   30766,
+   30810,
    "abs32",
    "sec:.run",
-   22750
+   22794
   ],
   [
    ".run",
-   30788,
+   30832,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   30794,
+   30838,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   30850,
+   30894,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   30868,
+   30912,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   30874,
+   30918,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   30882,
+   30926,
    "abs32",
    "sec:.bss",
    48646
   ],
   [
    ".run",
-   30908,
+   30952,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   30932,
+   30976,
    "abs32",
    "sec:.bss",
    47734
   ],
   [
    ".run",
-   30998,
+   31042,
    "abs32",
    "sec:.bss",
    48680
   ],
   [
    ".run",
-   31130,
+   31174,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   31160,
+   31204,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   31170,
+   31214,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   31256,
+   31300,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   31292,
+   31336,
    "abs32",
    "sec:.bss",
    48680
   ],
   [
    ".run",
-   31308,
+   31352,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   31314,
+   31358,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   31346,
+   31390,
    "abs32",
    "sec:.bss",
    46790
   ],
   [
    ".run",
-   31372,
+   31416,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   31564,
+   31608,
    "abs32",
    "sec:.bss",
    47718
   ],
   [
    ".run",
-   31696,
+   31740,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   31702,
+   31746,
    "abs32",
    "sec:.bss",
    48656
-  ],
-  [
-   ".run",
-   31738,
-   "abs32",
-   "sec:.run",
-   16484
-  ],
-  [
-   ".run",
-   31760,
-   "abs32",
-   "sec:.run",
-   22768
-  ],
-  [
-   ".run",
-   31776,
-   "abs32",
-   "sec:.bss",
-   48680
   ],
   [
    ".run",
    31782,
    "abs32",
-   "sec:.bss",
-   51656
+   "sec:.run",
+   16528
   ],
   [
    ".run",
-   31818,
+   31804,
    "abs32",
    "sec:.run",
-   21206
+   22812
   ],
   [
    ".run",
-   31836,
+   31820,
    "abs32",
    "sec:.bss",
    48680
   ],
   [
    ".run",
-   31842,
+   31826,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   31870,
+   31862,
    "abs32",
    "sec:.run",
-   16820
+   21250
   ],
   [
    ".run",
-   31884,
+   31880,
    "abs32",
-   "sec:.run",
-   16518
+   "sec:.bss",
+   48680
   ],
   [
    ".run",
-   31922,
+   31886,
+   "abs32",
+   "sec:.bss",
+   51656
+  ],
+  [
+   ".run",
+   31914,
+   "abs32",
+   "sec:.run",
+   16864
+  ],
+  [
+   ".run",
+   31928,
+   "abs32",
+   "sec:.run",
+   16562
+  ],
+  [
+   ".run",
+   31966,
    "abs32",
    "sec:.bss",
    48692
   ],
   [
    ".run",
-   32000,
+   32044,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   32148,
+   32192,
    "abs32",
    "sec:.bss",
    51512
   ],
   [
    ".run",
-   32186,
+   32230,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   32212,
+   32256,
    "abs32",
    "sec:.run",
-   22754
+   22798
   ],
   [
    ".run",
-   32228,
+   32272,
    "abs32",
    "sec:.run",
-   71372
+   71432
   ],
   [
    ".run",
-   32252,
+   32296,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   32264,
+   32308,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   32274,
+   32318,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   32332,
+   32376,
    "abs32",
    "sec:.run",
-   16484
+   16528
   ],
   [
    ".run",
-   32346,
+   32390,
    "abs32",
    "sec:.run",
-   22486
+   22530
   ],
   [
    ".run",
-   32360,
+   32404,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   32394,
+   32438,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   32400,
+   32444,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   32418,
+   32462,
    "abs32",
    "sec:.bss",
    51728
   ],
   [
    ".run",
-   32424,
+   32468,
    "abs32",
    "sec:.run",
-   16288
+   16332
   ],
   [
    ".run",
-   32502,
+   32546,
    "abs32",
    "sec:.bss",
    51728
   ],
   [
    ".run",
-   32508,
+   32552,
    "abs32",
    "sec:.run",
-   16288
+   16332
   ],
   [
    ".run",
-   32516,
+   32560,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   32522,
+   32566,
    "abs32",
    "sec:.bss",
    51512
   ],
   [
    ".run",
-   32590,
+   32634,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   32596,
+   32640,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   32824,
+   32868,
    "abs32",
    "sec:.bss",
    48692
   ],
   [
    ".run",
-   32832,
+   32876,
    "abs32",
    "sec:.bss",
    48692
   ],
   [
    ".run",
-   32842,
+   32886,
    "abs32",
    "sec:.run",
-   16242
+   16286
   ],
   [
    ".run",
-   32858,
+   32902,
    "abs32",
    "sec:.run",
-   16242
+   16286
   ],
   [
    ".run",
-   32908,
+   32952,
    "abs32",
    "sec:.bss",
    48688
   ],
   [
    ".run",
-   32914,
+   32958,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   32956,
+   33000,
    "abs32",
    "sec:.bss",
    48696
   ],
   [
    ".run",
-   33006,
+   33050,
    "abs32",
    "sec:.bss",
    51512
   ],
   [
    ".run",
-   33018,
+   33062,
    "abs32",
    "sec:.bss",
    48676
   ],
   [
    ".run",
-   33024,
+   33068,
    "abs32",
    "sec:.bss",
    48684
   ],
   [
    ".run",
-   33034,
+   33078,
    "abs32",
    "sec:.bss",
    48688
   ],
   [
    ".run",
-   33044,
+   33088,
    "abs32",
    "sec:.bss",
    48668
   ],
   [
    ".run",
-   33062,
+   33106,
    "abs32",
    "sec:.run",
-   71372
+   71432
   ],
   [
    ".run",
-   33086,
+   33130,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   33564,
+   33608,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   33570,
+   33614,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   33884,
+   33928,
    "abs32",
    "sec:.bss",
    48680
   ],
   [
    ".run",
-   33938,
+   33982,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   33944,
+   33988,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   34156,
+   34200,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   34162,
+   34206,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   34460,
+   34504,
    "abs32",
    "sec:.bss",
    48680
   ],
   [
    ".run",
-   34530,
+   34574,
    "abs32",
    "sec:.run",
-   16300
+   16344
   ],
   [
    ".run",
-   34954,
+   34998,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   34964,
+   35008,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   34986,
+   35030,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   34992,
+   35036,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   35020,
+   35064,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   35026,
+   35070,
    "abs32",
    "sec:.bss",
    48656
   ],
   [
    ".run",
-   35346,
+   35390,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   35356,
+   35400,
    "abs32",
    "sec:.bss",
    48668
   ],
   [
    ".run",
-   35364,
+   35408,
    "abs32",
    "sec:.bss",
    48680
   ],
   [
    ".run",
-   35370,
+   35414,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   35376,
+   35420,
    "abs32",
    "sec:.bss",
    48676
   ],
   [
    ".run",
-   35396,
+   35440,
    "abs32",
    "sec:.run",
-   16484
+   16528
   ],
   [
    ".run",
-   35406,
+   35450,
    "abs32",
    "sec:.run",
-   16274
+   16318
   ],
   [
    ".run",
-   35444,
+   35488,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   35464,
+   35508,
    "abs32",
    "sec:.bss",
    48676
   ],
   [
    ".run",
-   35470,
+   35514,
    "abs32",
    "sec:.bss",
    48668
   ],
   [
    ".run",
-   35476,
+   35520,
    "abs32",
    "sec:.bss",
    48672
   ],
   [
    ".run",
-   35502,
+   35546,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   35512,
+   35556,
    "abs32",
    "sec:.bss",
    48660
   ],
   [
    ".run",
-   35530,
+   35574,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   35548,
+   35592,
    "abs32",
    "sec:.bss",
    48672
   ],
   [
    ".run",
-   35558,
+   35602,
    "abs32",
    "sec:.bss",
    48680
   ],
   [
    ".run",
-   35568,
+   35612,
    "abs32",
    "sec:.bss",
    47712
   ],
   [
    ".run",
-   35574,
+   35618,
    "abs32",
    "sec:.run",
-   16484
+   16528
   ],
   [
    ".run",
-   35584,
+   35628,
    "abs32",
    "sec:.run",
-   16274
-  ],
-  [
-   ".run",
-   35622,
-   "abs32",
-   "sec:.run",
-   16518
-  ],
-  [
-   ".run",
-   35636,
-   "abs32",
-   "sec:.bss",
-   47712
-  ],
-  [
-   ".run",
-   35646,
-   "abs32",
-   "sec:.bss",
-   48672
+   16318
   ],
   [
    ".run",
    35666,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   35678,
+   35680,
    "abs32",
    "sec:.bss",
    47712
@@ -13687,550 +13706,550 @@
    35690,
    "abs32",
    "sec:.bss",
+   48672
+  ],
+  [
+   ".run",
+   35710,
+   "abs32",
+   "sec:.run",
+   16562
+  ],
+  [
+   ".run",
+   35722,
+   "abs32",
+   "sec:.bss",
+   47712
+  ],
+  [
+   ".run",
+   35734,
+   "abs32",
+   "sec:.bss",
    48650
   ],
   [
    ".run",
-   35706,
+   35750,
    "abs32",
    "sec:.bss",
    48672
   ],
   [
    ".run",
-   35742,
+   35786,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   35756,
+   35800,
    "abs32",
    "sec:.run",
-   16422
+   16466
   ],
   [
    ".run",
-   35788,
+   35832,
    "abs32",
    "sec:.bss",
    46552
   ],
   [
    ".run",
-   35794,
+   35838,
    "abs32",
    "sec:.bss",
    46558
   ],
   [
    ".run",
-   35802,
+   35846,
    "abs32",
    "sec:.bss",
    46556
   ],
   [
    ".run",
-   35814,
+   35858,
    "abs32",
    "sec:.bss",
    47648
   ],
   [
    ".run",
-   35830,
+   35874,
    "abs32",
    "sec:.bss",
    47168
   ],
   [
    ".run",
-   35912,
+   35956,
    "abs32",
    "sec:.run",
-   16386
+   16430
   ],
   [
    ".run",
-   35940,
+   35984,
    "abs32",
    "sec:.bss",
    47648
   ],
   [
    ".run",
-   35962,
+   36006,
    "abs32",
    "sec:.bss",
    47136
   ],
   [
    ".run",
-   36022,
+   36066,
    "abs32",
    "sec:.bss",
    46560
   ],
   [
    ".run",
-   36094,
+   36138,
    "abs32",
    "sec:.bss",
    46559
   ],
   [
    ".run",
-   36110,
+   36154,
    "abs32",
    "sec:.bss",
    46552
   ],
   [
    ".run",
-   36116,
+   36160,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   36150,
+   36194,
    "abs32",
    "sec:.run",
-   16484
+   16528
   ],
   [
    ".run",
-   36158,
+   36202,
    "abs32",
    "sec:.bss",
    48642
   ],
   [
    ".run",
-   36164,
+   36208,
    "abs32",
    "sec:.bss",
    48646
   ],
   [
    ".run",
-   36170,
+   36214,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   36182,
+   36226,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   36196,
+   36240,
    "abs32",
    "sec:.run",
-   16484
+   16528
   ],
   [
    ".run",
-   36204,
+   36248,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   36212,
+   36256,
    "abs32",
    "sec:.bss",
    48664
-  ],
-  [
-   ".run",
-   36220,
-   "abs32",
-   "sec:.bss",
-   48668
-  ],
-  [
-   ".run",
-   36228,
-   "abs32",
-   "sec:.bss",
-   48676
-  ],
-  [
-   ".run",
-   36238,
-   "abs32",
-   "sec:.run",
-   16518
-  ],
-  [
-   ".run",
-   36254,
-   "abs32",
-   "sec:.bss",
-   48672
   ],
   [
    ".run",
    36264,
    "abs32",
    "sec:.bss",
+   48668
+  ],
+  [
+   ".run",
+   36272,
+   "abs32",
+   "sec:.bss",
+   48676
+  ],
+  [
+   ".run",
+   36282,
+   "abs32",
+   "sec:.run",
+   16562
+  ],
+  [
+   ".run",
+   36298,
+   "abs32",
+   "sec:.bss",
+   48672
+  ],
+  [
+   ".run",
+   36308,
+   "abs32",
+   "sec:.bss",
    48642
   ],
   [
    ".run",
-   36276,
+   36320,
    "abs32",
    "sec:.run",
-   16274
-  ],
-  [
-   ".run",
-   36294,
-   "abs32",
-   "sec:.run",
-   20338
-  ],
-  [
-   ".run",
-   36314,
-   "abs32",
-   "sec:.run",
-   20342
+   16318
   ],
   [
    ".run",
    36338,
+   "abs32",
+   "sec:.run",
+   20382
+  ],
+  [
+   ".run",
+   36358,
+   "abs32",
+   "sec:.run",
+   20386
+  ],
+  [
+   ".run",
+   36382,
    "abs32",
    "sec:.bss",
    47714
   ],
   [
    ".run",
-   36348,
+   36392,
    "abs32",
    "sec:.bss",
    48642
   ],
   [
    ".run",
-   36360,
+   36404,
    "abs32",
    "sec:.run",
-   16242
+   16286
   ],
   [
    ".run",
-   36376,
+   36420,
    "abs32",
    "sec:.bss",
    48642
   ],
   [
    ".run",
-   36384,
+   36428,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   36390,
+   36434,
    "abs32",
    "sec:.bss",
    48664
   ],
   [
    ".run",
-   36396,
+   36440,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   36418,
+   36462,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   36436,
+   36480,
    "abs32",
    "sec:.bss",
    48646
   ],
   [
    ".run",
-   36544,
+   36588,
    "abs32",
    "sec:.bss",
    47730
   ],
   [
    ".run",
-   36590,
+   36634,
    "abs32",
    "sec:.bss",
    48654
   ],
   [
    ".run",
-   36606,
+   36650,
    "abs32",
    "sec:.bss",
    48654
   ],
   [
    ".run",
-   36618,
+   36662,
    "abs32",
    "sec:.bss",
    48680
   ],
   [
    ".run",
-   36624,
+   36668,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   36642,
+   36686,
    "abs32",
    "sec:.bss",
    48676
   ],
   [
    ".run",
-   36750,
+   36794,
    "abs32",
    "sec:.run",
-   16242
+   16286
   ],
   [
    ".run",
-   36756,
+   36800,
    "abs32",
    "sec:.run",
-   16484
+   16528
   ],
   [
    ".run",
-   36816,
+   36860,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   36822,
+   36866,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   36896,
+   36940,
    "abs32",
    "sec:.bss",
    48646
   ],
   [
    ".run",
-   36914,
+   36958,
    "abs32",
    "sec:.bss",
    48646
   ],
   [
    ".run",
-   36924,
+   36968,
    "abs32",
    "sec:.bss",
    47714
   ],
   [
    ".run",
-   36932,
+   36976,
    "abs32",
    "sec:.run",
-   16212
+   16256
   ],
   [
    ".run",
-   36942,
+   36986,
    "abs32",
    "sec:.bss",
    48676
   ],
   [
    ".run",
-   36948,
+   36992,
    "abs32",
    "sec:.bss",
    48668
   ],
   [
    ".run",
-   36954,
+   36998,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   36990,
+   37034,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   36996,
+   37040,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   37022,
+   37066,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   37048,
+   37092,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   37054,
+   37098,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   37068,
+   37112,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   37088,
+   37132,
    "abs32",
    "sec:.bss",
    48646
   ],
   [
    ".run",
-   37096,
+   37140,
    "abs32",
    "sec:.run",
-   16484
+   16528
   ],
   [
    ".run",
-   37106,
+   37150,
    "abs32",
    "sec:.bss",
    48646
   ],
   [
    ".run",
-   37126,
+   37170,
    "abs32",
    "sec:.bss",
    47714
   ],
   [
    ".run",
-   37144,
+   37188,
    "abs32",
    "sec:.bss",
    48646
   ],
   [
    ".run",
-   37176,
+   37220,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   37206,
+   37250,
    "abs32",
    "sec:.run",
-   20346
+   20390
   ],
   [
    ".run",
-   37226,
+   37270,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   37232,
+   37276,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   37264,
+   37308,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   37278,
+   37322,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   37292,
-   "abs32",
-   "sec:.bss",
-   48650
-  ],
-  [
-   ".run",
-   37302,
-   "abs32",
-   "sec:.bss",
-   48650
-  ],
-  [
-   ".run",
-   37324,
-   "abs32",
-   "sec:.run",
-   16484
-  ],
-  [
-   ".run",
-   37330,
+   37336,
    "abs32",
    "sec:.bss",
    48650
@@ -14239,1443 +14258,1450 @@
    ".run",
    37346,
    "abs32",
-   "sec:.run",
-   16518
+   "sec:.bss",
+   48650
   ],
   [
    ".run",
-   37366,
+   37368,
    "abs32",
-   "sec:.bss",
-   48676
+   "sec:.run",
+   16528
   ],
   [
    ".run",
    37374,
    "abs32",
    "sec:.bss",
-   48668
-  ],
-  [
-   ".run",
-   37382,
-   "abs32",
-   "sec:.bss",
-   48646
-  ],
-  [
-   ".run",
-   37400,
-   "abs32",
-   "sec:.bss",
-   47714
-  ],
-  [
-   ".run",
-   37436,
-   "abs32",
-   "sec:.bss",
-   51656
-  ],
-  [
-   ".run",
-   37508,
-   "abs32",
-   "sec:.run",
-   20366
-  ],
-  [
-   ".run",
-   37532,
-   "abs32",
-   "sec:.bss",
    48650
   ],
   [
    ".run",
-   37538,
+   37390,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   37570,
-   "abs32",
-   "sec:.run",
-   16518
-  ],
-  [
-   ".run",
-   37588,
-   "abs32",
-   "sec:.bss",
-   48642
-  ],
-  [
-   ".run",
-   37596,
-   "abs32",
-   "sec:.bss",
-   47714
-  ],
-  [
-   ".run",
-   37606,
-   "abs32",
-   "sec:.run",
-   16242
-  ],
-  [
-   ".run",
-   37612,
-   "abs32",
-   "sec:.bss",
-   48672
-  ],
-  [
-   ".run",
-   37618,
+   37410,
    "abs32",
    "sec:.bss",
    48676
   ],
   [
    ".run",
-   37624,
-   "abs32",
-   "sec:.bss",
-   48664
-  ],
-  [
-   ".run",
-   37634,
+   37418,
    "abs32",
    "sec:.bss",
    48668
   ],
   [
    ".run",
-   37642,
-   "abs32",
-   "sec:.bss",
-   48642
-  ],
-  [
-   ".run",
-   37648,
-   "abs32",
-   "sec:.run",
-   20370
-  ],
-  [
-   ".run",
-   37656,
-   "abs32",
-   "sec:.run",
-   16518
-  ],
-  [
-   ".run",
-   37682,
-   "abs32",
-   "sec:.bss",
-   48650
-  ],
-  [
-   ".run",
-   37712,
-   "abs32",
-   "sec:.run",
-   16484
-  ],
-  [
-   ".run",
-   37718,
+   37426,
    "abs32",
    "sec:.bss",
    48646
   ],
   [
    ".run",
-   37724,
+   37444,
    "abs32",
    "sec:.bss",
    47714
   ],
   [
    ".run",
-   37752,
+   37480,
+   "abs32",
+   "sec:.bss",
+   51656
+  ],
+  [
+   ".run",
+   37552,
+   "abs32",
+   "sec:.run",
+   20410
+  ],
+  [
+   ".run",
+   37576,
+   "abs32",
+   "sec:.bss",
+   48650
+  ],
+  [
+   ".run",
+   37582,
+   "abs32",
+   "sec:.run",
+   16562
+  ],
+  [
+   ".run",
+   37614,
+   "abs32",
+   "sec:.run",
+   16562
+  ],
+  [
+   ".run",
+   37632,
+   "abs32",
+   "sec:.bss",
+   48642
+  ],
+  [
+   ".run",
+   37640,
+   "abs32",
+   "sec:.bss",
+   47714
+  ],
+  [
+   ".run",
+   37650,
+   "abs32",
+   "sec:.run",
+   16286
+  ],
+  [
+   ".run",
+   37656,
+   "abs32",
+   "sec:.bss",
+   48672
+  ],
+  [
+   ".run",
+   37662,
+   "abs32",
+   "sec:.bss",
+   48676
+  ],
+  [
+   ".run",
+   37668,
+   "abs32",
+   "sec:.bss",
+   48664
+  ],
+  [
+   ".run",
+   37678,
+   "abs32",
+   "sec:.bss",
+   48668
+  ],
+  [
+   ".run",
+   37686,
+   "abs32",
+   "sec:.bss",
+   48642
+  ],
+  [
+   ".run",
+   37692,
+   "abs32",
+   "sec:.run",
+   20414
+  ],
+  [
+   ".run",
+   37700,
+   "abs32",
+   "sec:.run",
+   16562
+  ],
+  [
+   ".run",
+   37726,
+   "abs32",
+   "sec:.bss",
+   48650
+  ],
+  [
+   ".run",
+   37756,
+   "abs32",
+   "sec:.run",
+   16528
+  ],
+  [
+   ".run",
+   37762,
+   "abs32",
+   "sec:.bss",
+   48646
+  ],
+  [
+   ".run",
+   37768,
+   "abs32",
+   "sec:.bss",
+   47714
+  ],
+  [
+   ".run",
+   37796,
    "abs32",
    "sec:.bss",
    47678
   ],
   [
    ".run",
-   37796,
+   37840,
    "abs32",
    "sec:.run",
-   16484
+   16528
   ],
   [
    ".run",
-   37802,
+   37846,
    "abs32",
    "sec:.bss",
    48646
   ],
   [
    ".run",
-   37810,
+   37854,
    "abs32",
    "sec:.bss",
    48648
   ],
   [
    ".run",
-   37842,
+   37886,
    "abs32",
    "sec:.bss",
    47714
   ],
   [
    ".run",
-   37866,
+   37910,
    "abs32",
    "sec:.bss",
    47714
-  ],
-  [
-   ".run",
-   37872,
-   "abs32",
-   "sec:.bss",
-   51656
   ],
   [
    ".run",
    37916,
    "abs32",
    "sec:.bss",
+   51656
+  ],
+  [
+   ".run",
+   37960,
+   "abs32",
+   "sec:.bss",
    48650
   ],
   [
    ".run",
-   37922,
+   37966,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   38004,
+   38048,
    "abs32",
    "sec:.run",
-   20350
+   20394
   ],
   [
    ".run",
-   38110,
+   38154,
    "abs32",
    "sec:.bss",
    48652
   ],
   [
    ".run",
-   38132,
+   38176,
    "abs32",
    "sec:.bss",
    48651
   ],
   [
    ".run",
-   38140,
+   38184,
    "abs32",
    "sec:.bss",
    48653
   ],
   [
    ".run",
-   38166,
+   38210,
    "abs32",
    "sec:.bss",
    48652
   ],
   [
    ".run",
-   38244,
+   38288,
    "abs32",
    "sec:.run",
-   20354
+   20398
   ],
   [
    ".run",
-   38268,
+   38312,
    "abs32",
    "sec:.run",
-   16518
-  ],
-  [
-   ".run",
-   38324,
-   "abs32",
-   "sec:.bss",
-   48676
-  ],
-  [
-   ".run",
-   38336,
-   "abs32",
-   "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
    38368,
    "abs32",
    "sec:.bss",
+   48676
+  ],
+  [
+   ".run",
+   38380,
+   "abs32",
+   "sec:.run",
+   16562
+  ],
+  [
+   ".run",
+   38412,
+   "abs32",
+   "sec:.bss",
    48653
   ],
   [
    ".run",
-   38374,
+   38418,
    "abs32",
    "sec:.bss",
    48651
   ],
   [
    ".run",
-   38386,
+   38430,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   38396,
+   38440,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   38408,
+   38452,
    "abs32",
    "sec:.bss",
    48668
   ],
   [
    ".run",
-   38422,
+   38466,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   38428,
+   38472,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   38454,
+   38498,
    "abs32",
    "sec:.bss",
    48676
   ],
   [
    ".run",
-   38520,
+   38564,
    "abs32",
    "sec:.bss",
    51656
   ],
   [
    ".run",
-   38536,
+   38580,
    "abs32",
    "sec:.run",
-   20362
+   20406
   ],
   [
    ".run",
-   38558,
+   38602,
    "abs32",
    "sec:.bss",
    48646
   ],
   [
    ".run",
-   38590,
+   38634,
    "abs32",
    "sec:.bss",
    48642
   ],
   [
    ".run",
-   38598,
+   38642,
    "abs32",
    "sec:.run",
-   16242
+   16286
   ],
   [
    ".run",
-   38606,
+   38650,
    "abs32",
    "sec:.bss",
    48642
   ],
   [
    ".run",
-   38612,
+   38656,
    "abs32",
    "sec:.bss",
    48672
   ],
   [
    ".run",
-   38618,
+   38662,
    "abs32",
    "sec:.bss",
    48676
   ],
   [
    ".run",
-   38624,
+   38668,
    "abs32",
    "sec:.bss",
    48664
   ],
   [
    ".run",
-   38630,
+   38674,
    "abs32",
    "sec:.bss",
    48668
   ],
   [
    ".run",
-   38636,
+   38680,
    "abs32",
    "sec:.run",
-   20370
+   20414
   ],
   [
    ".run",
-   38646,
+   38690,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   38700,
+   38744,
    "abs32",
    "sec:.bss",
    47714
   ],
   [
    ".run",
-   38744,
+   38788,
    "abs32",
    "sec:.run",
-   20354
+   20398
   ],
   [
    ".run",
-   38794,
+   38838,
    "abs32",
    "sec:.run",
-   16274
+   16318
   ],
   [
    ".run",
-   38872,
+   38916,
    "abs32",
    "sec:.bss",
    48648
   ],
   [
    ".run",
-   38890,
+   38934,
    "abs32",
    "sec:.bss",
    48648
   ],
   [
    ".run",
-   38912,
+   38956,
    "abs32",
    "sec:.run",
-   20358
+   20402
   ],
   [
    ".run",
-   38942,
+   38986,
    "abs32",
    "sec:.bss",
    48650
   ],
   [
    ".run",
-   38948,
+   38992,
    "abs32",
    "sec:.bss",
    48653
   ],
   [
    ".run",
-   38954,
+   38998,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   38994,
+   39038,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   39016,
+   39060,
    "abs32",
    "sec:.bss",
    48668
   ],
   [
    ".run",
-   39070,
+   39114,
    "abs32",
    "sec:.bss",
    48653
   ],
   [
    ".run",
-   39076,
+   39120,
    "abs32",
    "sec:.bss",
    48651
   ],
   [
    ".run",
-   39086,
+   39130,
    "abs32",
    "sec:.run",
-   16518
+   16562
   ],
   [
    ".run",
-   39112,
+   39156,
    "abs32",
    "sec:.bss",
    48648
   ],
   [
    ".run",
-   40718,
+   40762,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   41434,
+   41478,
    "abs32",
    "sec:.run",
-   47316
+   47360
   ],
   [
    ".run",
-   42552,
+   42596,
    "abs32",
    "sec:.bss",
    117264
   ],
   [
    ".run",
-   42564,
+   42608,
    "abs32",
    "sec:.bss",
    117264
   ],
   [
    ".run",
-   44676,
+   44720,
    "abs32",
    "sec:.run",
-   40280
+   40324
   ],
   [
    ".run",
-   44978,
+   45022,
    "abs32",
    "sec:.run",
-   39664
+   39708
   ],
   [
    ".run",
-   45256,
+   45300,
    "abs32",
    "sec:.run",
-   41822
+   41866
   ],
   [
    ".run",
-   45462,
+   45506,
    "abs32",
    "sec:.run",
-   41970
+   42014
   ],
   [
    ".run",
-   45720,
+   45764,
    "abs32",
    "sec:.run",
-   41076
+   41120
   ],
   [
    ".run",
-   45780,
+   45824,
    "abs32",
    "sec:.run",
-   40596
+   40640
   ],
   [
    ".run",
-   45840,
+   45884,
    "abs32",
    "sec:.run",
-   41666
+   41710
   ],
   [
    ".run",
-   46084,
+   46128,
    "abs32",
    "sec:.run",
-   39498
+   39542
   ],
   [
    ".run",
-   46308,
+   46352,
    "abs32",
    "sec:.run",
-   42442
+   42486
   ],
   [
    ".run",
-   46364,
+   46408,
    "abs32",
    "sec:.run",
-   42330
+   42374
   ],
   [
    ".run",
-   46768,
+   46812,
    "abs32",
    "sec:.run",
-   71558
+   71618
   ],
   [
    ".run",
-   47040,
+   47084,
    "abs32",
    "sec:.run",
-   71814
+   71874
   ],
   [
    ".run",
-   47228,
+   47272,
    "abs32",
    "sec:.run",
-   71814
+   71874
   ],
   [
    ".run",
-   48412,
+   48456,
    "abs32",
    "sec:.run",
-   48952
+   48996
   ],
   [
    ".run",
-   48478,
+   48522,
    "abs32",
    "sec:.bss",
    117268
   ],
   [
    ".run",
-   48528,
+   48572,
    "abs32",
    "sec:.bss",
    117780
   ],
   [
    ".run",
-   48548,
+   48592,
    "abs32",
    "sec:.run",
-   48966
+   49010
   ],
   [
    ".run",
-   48598,
+   48642,
    "abs32",
    "sec:.bss",
    117780
   ],
   [
    ".run",
-   48674,
+   48718,
    "abs32",
    "sec:.run",
-   48966
+   49010
   ],
   [
    ".run",
-   48700,
+   48744,
    "abs32",
    "sec:.run",
-   48980
+   49024
   ],
   [
    ".run",
-   49006,
+   49050,
    "abs32",
    "sec:.bss",
    117796
   ],
   [
    ".run",
-   49024,
+   49068,
    "abs32",
    "sec:.bss",
    117800
   ],
   [
    ".run",
-   49098,
+   49142,
    "abs32",
    "sec:.bss",
    117808
   ],
   [
    ".run",
-   49104,
+   49148,
    "abs32",
    "sec:.bss",
    117792
   ],
   [
    ".run",
-   49122,
+   49166,
    "abs32",
    "sec:.bss",
    117812
   ],
   [
    ".run",
-   49132,
+   49176,
    "abs32",
    "sec:.bss",
    117804
   ],
   [
    ".run",
-   49138,
+   49182,
    "abs32",
    "sec:.bss",
    117816
   ],
   [
    ".run",
-   49222,
+   49266,
    "abs32",
    "sec:.bss",
    117823
   ],
   [
    ".run",
-   49230,
+   49274,
    "abs32",
    "sec:.bss",
    117822
   ],
   [
    ".run",
-   49236,
+   49280,
    "abs32",
    "sec:.bss",
    117823
   ],
   [
    ".run",
-   49338,
+   49382,
    "abs32",
    "sec:.bss",
    117796
   ],
   [
    ".run",
-   49344,
+   49388,
    "abs32",
    "sec:.bss",
    117800
   ],
   [
    ".run",
-   49350,
+   49394,
    "abs32",
    "sec:.run",
-   58132
+   58176
   ],
   [
    ".run",
-   49368,
+   49412,
    "abs32",
    "sec:.bss",
    117792
   ],
   [
    ".run",
-   49380,
+   49424,
    "abs32",
    "sec:.bss",
    117836
-  ],
-  [
-   ".run",
-   49390,
-   "abs32",
-   "sec:.bss",
-   117840
-  ],
-  [
-   ".run",
-   49418,
-   "abs32",
-   "sec:.bss",
-   117822
-  ],
-  [
-   ".run",
-   49426,
-   "abs32",
-   "sec:.bss",
-   117820
   ],
   [
    ".run",
    49434,
    "abs32",
    "sec:.bss",
-   117796
-  ],
-  [
-   ".run",
-   49440,
-   "abs32",
-   "sec:.bss",
-   117824
-  ],
-  [
-   ".run",
-   49458,
-   "abs32",
-   "sec:.bss",
-   117796
-  ],
-  [
-   ".run",
-   49496,
-   "abs32",
-   "sec:.bss",
-   117844
-  ],
-  [
-   ".run",
-   49506,
-   "abs32",
-   "sec:.bss",
-   117784
-  ],
-  [
-   ".run",
-   49518,
-   "abs32",
-   "sec:.bss",
-   117844
-  ],
-  [
-   ".run",
-   49534,
-   "abs32",
-   "sec:.bss",
-   117844
-  ],
-  [
-   ".run",
-   49542,
-   "abs32",
-   "sec:.bss",
-   117844
-  ],
-  [
-   ".run",
-   49548,
-   "abs32",
-   "sec:.bss",
    117840
   ],
   [
    ".run",
-   49554,
-   "abs32",
-   "sec:.bss",
-   117844
-  ],
-  [
-   ".run",
-   49610,
-   "abs32",
-   "sec:.bss",
-   117828
-  ],
-  [
-   ".run",
-   49624,
+   49462,
    "abs32",
    "sec:.bss",
    117822
   ],
   [
    ".run",
-   49630,
-   "abs32",
-   "sec:.bss",
-   117832
-  ],
-  [
-   ".run",
-   49636,
-   "abs32",
-   "sec:.bss",
-   117836
-  ],
-  [
-   ".run",
-   49642,
+   49470,
    "abs32",
    "sec:.bss",
    117820
   ],
   [
    ".run",
-   49650,
+   49478,
    "abs32",
    "sec:.bss",
    117796
   ],
   [
    ".run",
-   49656,
+   49484,
    "abs32",
    "sec:.bss",
    117824
   ],
   [
    ".run",
-   49680,
-   "abs32",
-   "sec:.bss",
-   117780
-  ],
-  [
-   ".run",
-   49690,
-   "abs32",
-   "sec:.bss",
-   117828
-  ],
-  [
-   ".run",
-   49702,
-   "abs32",
-   "sec:.bss",
-   117792
-  ],
-  [
-   ".run",
-   49712,
-   "abs32",
-   "sec:.bss",
-   117832
-  ],
-  [
-   ".run",
-   49732,
-   "abs32",
-   "sec:.bss",
-   117822
-  ],
-  [
-   ".run",
-   49740,
-   "abs32",
-   "sec:.bss",
-   117788
-  ],
-  [
-   ".run",
-   49748,
-   "abs32",
-   "sec:.bss",
-   117821
-  ],
-  [
-   ".run",
-   49754,
-   "abs32",
-   "sec:.bss",
-   117822
-  ],
-  [
-   ".run",
-   49776,
-   "abs32",
-   "sec:.bss",
-   117823
-  ],
-  [
-   ".run",
-   49782,
-   "abs32",
-   "sec:.bss",
-   117821
-  ],
-  [
-   ".run",
-   49868,
+   49502,
    "abs32",
    "sec:.bss",
    117796
   ],
   [
    ".run",
-   49874,
+   49540,
    "abs32",
    "sec:.bss",
-   117788
+   117844
   ],
   [
    ".run",
-   49880,
+   49550,
    "abs32",
    "sec:.bss",
-   117821
+   117784
   ],
   [
    ".run",
-   49886,
+   49562,
    "abs32",
    "sec:.bss",
-   117800
+   117844
   ],
   [
    ".run",
-   49900,
+   49578,
+   "abs32",
+   "sec:.bss",
+   117844
+  ],
+  [
+   ".run",
+   49586,
+   "abs32",
+   "sec:.bss",
+   117844
+  ],
+  [
+   ".run",
+   49592,
+   "abs32",
+   "sec:.bss",
+   117840
+  ],
+  [
+   ".run",
+   49598,
+   "abs32",
+   "sec:.bss",
+   117844
+  ],
+  [
+   ".run",
+   49654,
+   "abs32",
+   "sec:.bss",
+   117828
+  ],
+  [
+   ".run",
+   49668,
+   "abs32",
+   "sec:.bss",
+   117822
+  ],
+  [
+   ".run",
+   49674,
+   "abs32",
+   "sec:.bss",
+   117832
+  ],
+  [
+   ".run",
+   49680,
+   "abs32",
+   "sec:.bss",
+   117836
+  ],
+  [
+   ".run",
+   49686,
+   "abs32",
+   "sec:.bss",
+   117820
+  ],
+  [
+   ".run",
+   49694,
+   "abs32",
+   "sec:.bss",
+   117796
+  ],
+  [
+   ".run",
+   49700,
+   "abs32",
+   "sec:.bss",
+   117824
+  ],
+  [
+   ".run",
+   49724,
    "abs32",
    "sec:.bss",
    117780
   ],
   [
    ".run",
+   49734,
+   "abs32",
+   "sec:.bss",
+   117828
+  ],
+  [
+   ".run",
+   49746,
+   "abs32",
+   "sec:.bss",
+   117792
+  ],
+  [
+   ".run",
+   49756,
+   "abs32",
+   "sec:.bss",
+   117832
+  ],
+  [
+   ".run",
+   49776,
+   "abs32",
+   "sec:.bss",
+   117822
+  ],
+  [
+   ".run",
+   49784,
+   "abs32",
+   "sec:.bss",
+   117788
+  ],
+  [
+   ".run",
+   49792,
+   "abs32",
+   "sec:.bss",
+   117821
+  ],
+  [
+   ".run",
+   49798,
+   "abs32",
+   "sec:.bss",
+   117822
+  ],
+  [
+   ".run",
+   49820,
+   "abs32",
+   "sec:.bss",
+   117823
+  ],
+  [
+   ".run",
+   49826,
+   "abs32",
+   "sec:.bss",
+   117821
+  ],
+  [
+   ".run",
    49912,
+   "abs32",
+   "sec:.bss",
+   117796
+  ],
+  [
+   ".run",
+   49918,
+   "abs32",
+   "sec:.bss",
+   117788
+  ],
+  [
+   ".run",
+   49924,
+   "abs32",
+   "sec:.bss",
+   117821
+  ],
+  [
+   ".run",
+   49930,
+   "abs32",
+   "sec:.bss",
+   117800
+  ],
+  [
+   ".run",
+   49944,
+   "abs32",
+   "sec:.bss",
+   117780
+  ],
+  [
+   ".run",
+   49956,
    "abs32",
    "sym:__bss_end",
    15
   ],
   [
    ".run",
-   49926,
+   49970,
    "abs32",
    "sym:mw_fx",
    0
   ],
   [
    ".run",
-   49932,
+   49976,
    "abs32",
    "sec:.bss",
    118544
   ],
   [
    ".run",
-   49956,
+   50000,
    "abs32",
    "sym:mw_fx",
    4
   ],
   [
    ".run",
-   49962,
+   50006,
    "abs32",
    "sec:.bss",
    118548
   ],
   [
    ".run",
-   49988,
+   50032,
    "abs32",
    "sec:.bss",
    118548
   ],
   [
    ".run",
-   50038,
+   50082,
    "abs32",
    "sec:.bss",
    118548
   ],
   [
    ".run",
-   50074,
+   50118,
    "abs32",
    "sec:.run",
-   70254
+   70298
   ],
   [
    ".run",
-   50166,
+   50210,
    "abs32",
    "sec:.bss",
    118548
   ],
   [
    ".run",
-   50204,
+   50248,
    "abs32",
    "sec:.run",
-   70254
+   70298
   ],
   [
    ".run",
-   50224,
+   50268,
    "abs32",
    "sec:.run",
-   70254
+   70298
   ],
   [
    ".run",
-   50238,
+   50282,
    "abs32",
    "sec:.bss",
    118548
   ],
   [
    ".run",
-   50316,
+   50360,
    "abs32",
    "sec:.run",
-   70253
+   70297
   ],
   [
    ".run",
-   50322,
+   50366,
    "abs32",
    "sec:.run",
-   70254
+   70298
   ],
   [
    ".run",
-   50330,
+   50374,
    "abs32",
    "sec:.bss",
    118548
   ],
   [
    ".run",
-   50342,
+   50386,
    "abs32",
    "sec:.run",
-   72412
+   72472
   ],
   [
    ".run",
-   50722,
+   50766,
    "abs32",
    "sec:.run",
-   70254
+   70298
   ],
   [
    ".run",
-   50734,
+   50778,
    "abs32",
    "sec:.bss",
    118392
   ],
   [
    ".run",
-   50746,
+   50790,
    "abs32",
    "sec:.run",
-   70254
+   70298
   ],
   [
    ".run",
-   50758,
+   50802,
    "abs32",
    "sec:.bss",
    118396
   ],
   [
    ".run",
-   50776,
+   50820,
    "abs32",
    "sec:.bss",
    118388
   ],
   [
    ".run",
-   50856,
+   50900,
    "abs32",
    "sec:.bss",
    118456
   ],
   [
    ".run",
-   50882,
+   50926,
    "abs32",
    "sec:.bss",
    118376
   ],
   [
    ".run",
-   50900,
+   50944,
    "abs32",
    "sec:.bss",
    118372
   ],
   [
    ".run",
-   50908,
+   50952,
    "abs32",
    "sec:.bss",
    118368
   ],
   [
    ".run",
-   50922,
+   50966,
    "abs32",
    "sec:.bss",
    118380
   ],
   [
    ".run",
-   50996,
+   51040,
    "abs32",
    "sec:.bss",
    118384
   ],
   [
    ".run",
-   51250,
+   51294,
    "abs32",
    "sec:.run",
-   72036
+   72096
   ],
   [
    ".run",
-   51266,
+   51310,
    "abs32",
    "sec:.run",
-   72106
+   72166
   ],
   [
    ".run",
-   51402,
+   51446,
    "abs32",
    "sec:.run",
-   74004
+   74064
   ],
   [
    ".run",
-   51410,
+   51454,
    "abs32",
    "sec:.run",
-   73998
+   74058
   ],
   [
    ".run",
-   51422,
+   51466,
    "abs32",
    "sec:.run",
-   74009
+   74069
   ],
   [
    ".run",
-   51450,
+   51494,
    "abs32",
    "sec:.bss",
    118384
   ],
   [
    ".run",
-   51480,
+   51524,
    "abs32",
    "sec:.run",
-   74012
+   74072
   ],
   [
    ".run",
-   51486,
+   51530,
    "abs32",
    "sec:.run",
-   74004
+   74064
   ],
   [
    ".run",
-   51512,
+   51556,
    "abs32",
    "sec:.bss",
    118384
   ],
   [
    ".run",
-   51548,
+   51592,
    "abs32",
    "sec:.run",
-   72976
+   73036
   ],
   [
    ".run",
-   51554,
+   51598,
    "abs32",
    "sec:.run",
-   73027
+   73087
   ],
   [
    ".run",
-   51604,
+   51648,
    "abs32",
    "sec:.run",
-   72720
+   72780
   ],
   [
    ".run",
-   51614,
+   51658,
    "abs32",
    "sec:.run",
-   72848
+   72908
   ],
   [
    ".run",
-   51662,
+   51706,
    "abs32",
    "sec:.run",
-   72650
+   72710
   ],
   [
    ".run",
-   51668,
+   51712,
    "abs32",
    "sec:.run",
-   72685
+   72745
   ],
   [
    ".run",
-   51966,
+   52010,
    "abs32",
    "sec:.bss",
    118404
   ],
   [
    ".run",
-   51998,
+   52042,
    "abs32",
    "sec:.bss",
    118460
   ],
   [
    ".run",
-   52016,
+   52060,
    "abs32",
    "sec:.run",
-   70253
+   70297
   ],
   [
    ".run",
-   52028,
+   52072,
    "abs32",
    "sec:.run",
-   70252
+   70296
   ],
   [
    ".run",
-   52040,
+   52084,
    "abs32",
    "sec:.run",
-   70240
+   70284
   ],
   [
    ".run",
-   52054,
+   52098,
    "abs32",
    "sec:.bss",
    118440
   ],
   [
    ".run",
-   52070,
+   52114,
    "abs32",
    "sec:.bss",
    118436
   ],
   [
    ".run",
-   52094,
+   52138,
    "abs32",
    "sec:.bss",
    118460
   ],
   [
    ".run",
-   52164,
+   52208,
    "abs32",
    "sec:.bss",
    118536
   ],
   [
    ".run",
-   52170,
+   52214,
    "abs32",
    "sec:.bss",
    118540
   ],
   [
    ".run",
-   52176,
+   52220,
    "abs32",
    "sec:.bss",
    118400
-  ],
-  [
-   ".run",
-   52182,
-   "abs32",
-   "sec:.bss",
-   118404
-  ],
-  [
-   ".run",
-   52188,
-   "abs32",
-   "sec:.bss",
-   118408
   ],
   [
    ".run",
@@ -15686,1557 +15712,1557 @@
   ],
   [
    ".run",
-   52284,
+   52232,
    "abs32",
    "sec:.bss",
-   118400
+   118408
   ],
   [
    ".run",
-   52300,
+   52270,
    "abs32",
    "sec:.bss",
    118404
   ],
   [
    ".run",
-   52330,
-   "abs32",
-   "sec:.bss",
-   118512
-  ],
-  [
-   ".run",
-   52338,
+   52328,
    "abs32",
    "sec:.bss",
    118400
   ],
   [
    ".run",
-   52396,
+   52344,
+   "abs32",
+   "sec:.bss",
+   118404
+  ],
+  [
+   ".run",
+   52374,
+   "abs32",
+   "sec:.bss",
+   118512
+  ],
+  [
+   ".run",
+   52382,
+   "abs32",
+   "sec:.bss",
+   118400
+  ],
+  [
+   ".run",
+   52440,
    "abs32",
    "sec:.bss",
    118412
   ],
   [
    ".run",
-   52494,
+   52538,
    "abs32",
    "sec:.bss",
    118512
   ],
   [
    ".run",
-   52522,
+   52566,
    "abs32",
    "sec:.run",
-   70240
+   70284
   ],
   [
    ".run",
-   52546,
+   52590,
    "abs32",
    "sec:.run",
-   74015
+   74075
   ],
   [
    ".run",
-   52568,
+   52612,
    "abs32",
    "sec:.bss",
    118440
   ],
   [
    ".run",
-   52592,
+   52636,
    "abs32",
    "sec:.run",
-   71948
+   72008
   ],
   [
    ".run",
-   52608,
+   52652,
    "abs32",
    "sec:.run",
-   74019
+   74079
   ],
   [
    ".run",
-   52614,
+   52658,
    "abs32",
    "sec:.run",
-   74030
+   74090
   ],
   [
    ".run",
-   52634,
+   52678,
    "abs32",
    "sec:.bss",
    118384
   ],
   [
    ".run",
-   52780,
+   52824,
    "abs32",
    "sec:.run",
-   70253
+   70297
   ],
   [
    ".run",
-   52804,
+   52848,
    "abs32",
    "sec:.bss",
    118548
   ],
   [
    ".run",
-   52816,
+   52860,
    "abs32",
    "sec:.bss",
    118524
   ],
   [
    ".run",
-   52838,
+   52882,
    "abs32",
    "sec:.bss",
    118536
   ],
   [
    ".run",
-   52914,
+   52958,
    "abs32",
    "sec:.run",
    7778
   ],
   [
    ".run",
-   52926,
+   52970,
    "abs32",
    "sym:mw_send_a",
    0
   ],
   [
    ".run",
-   52944,
+   52988,
    "abs32",
    "sym:mw_send_b",
    0
   ],
   [
    ".run",
-   52966,
+   53010,
    "abs32",
    "sym:mw_send_c",
    0
   ],
   [
    ".run",
-   53002,
+   53046,
    "abs32",
    "sec:.bss",
    118456
   ],
   [
    ".run",
-   53008,
+   53052,
    "abs32",
    "sec:.bss",
    118536
   ],
   [
    ".run",
-   53018,
+   53062,
    "abs32",
    "sec:.bss",
    118456
   ],
   [
    ".run",
-   53034,
+   53078,
    "abs32",
    "sec:.bss",
    118512
   ],
   [
    ".run",
-   53238,
+   53282,
    "abs32",
    "sec:.bss",
    118384
   ],
   [
    ".run",
-   53634,
+   53678,
    "abs32",
    "sec:.bss",
    118304
   ],
   [
    ".run",
-   53682,
+   53726,
    "abs32",
    "sec:.bss",
    118240
   ],
   [
    ".run",
-   53716,
+   53760,
    "abs32",
    "sec:.bss",
    118112
   ],
   [
    ".run",
-   53732,
+   53776,
    "abs32",
    "sec:.run",
-   61674
+   61718
   ],
   [
    ".run",
-   53744,
+   53788,
    "abs32",
    "sec:.bss",
    118308
   ],
   [
    ".run",
-   53784,
+   53828,
    "abs32",
    "sec:.bss",
    118312
   ],
   [
    ".run",
-   53796,
+   53840,
    "abs32",
    "sec:.bss",
    118112
   ],
   [
    ".run",
-   53854,
+   53898,
    "abs32",
    "sec:.bss",
    118176
   ],
   [
    ".run",
-   53868,
+   53912,
    "abs32",
    "sec:.bss",
    118312
   ],
   [
    ".run",
-   53938,
+   53982,
    "abs32",
    "sec:.bss",
    118524
   ],
   [
    ".run",
-   54024,
+   54068,
    "abs32",
    "sec:.bss",
    118436
   ],
   [
    ".run",
-   54044,
+   54088,
    "abs32",
    "sec:.run",
-   74041
+   74101
   ],
   [
    ".run",
-   54100,
+   54144,
    "abs32",
    "sec:.bss",
    118412
   ],
   [
    ".run",
-   54126,
+   54170,
    "abs32",
    "sec:.run",
-   74055
+   74115
   ],
   [
    ".run",
-   54160,
+   54204,
    "abs32",
    "sec:.bss",
    118512
   ],
   [
    ".run",
-   54184,
+   54228,
    "abs32",
    "sec:.run",
-   74015
+   74075
   ],
   [
    ".run",
-   54302,
+   54346,
    "abs32",
    "sec:.run",
-   70252
+   70296
   ],
   [
    ".run",
-   54388,
+   54432,
    "abs32",
    "sec:.run",
-   70240
+   70284
   ],
   [
    ".run",
-   54396,
+   54440,
    "abs32",
    "sec:.run",
-   70252
+   70296
   ],
   [
    ".run",
-   54418,
+   54462,
    "abs32",
    "sec:.run",
-   74059
+   74119
   ],
   [
    ".run",
-   54442,
+   54486,
    "abs32",
    "sec:.bss",
    118404
   ],
   [
    ".run",
-   54464,
+   54508,
    "abs32",
    "sec:.run",
-   71944
+   72004
   ],
   [
    ".run",
-   54678,
+   54722,
    "abs32",
    "sec:.run",
-   71934
+   71994
   ],
   [
    ".run",
-   54684,
+   54728,
    "abs32",
    "sec:.run",
-   71924
+   71984
   ],
   [
    ".run",
-   54874,
+   54918,
    "abs32",
    "sec:.run",
-   72976
+   73036
   ],
   [
    ".run",
-   54880,
+   54924,
    "abs32",
    "sec:.run",
-   73027
+   73087
   ],
   [
    ".run",
-   54928,
+   54972,
    "abs32",
    "sec:.run",
-   72720
+   72780
   ],
   [
    ".run",
-   54938,
+   54982,
    "abs32",
    "sec:.run",
-   72848
+   72908
   ],
   [
    ".run",
-   54974,
+   55018,
    "abs32",
    "sec:.run",
-   71918
+   71978
   ],
   [
    ".run",
-   54980,
+   55024,
    "abs32",
    "sec:.run",
-   71912
+   71972
   ],
   [
    ".run",
-   55890,
+   55934,
    "abs32",
    "sec:.run",
-   71814
+   71874
   ],
   [
    ".run",
-   55900,
+   55944,
    "abs32",
    "sec:.run",
-   71898
+   71958
   ],
   [
    ".run",
-   56040,
+   56084,
    "abs32",
    "sec:.run",
-   74052
+   74112
   ],
   [
    ".run",
-   56066,
+   56110,
    "abs32",
    "sec:.run",
-   74048
+   74108
   ],
   [
    ".run",
-   56080,
+   56124,
    "abs32",
    "sec:.run",
-   74048
+   74108
   ],
   [
    ".run",
-   56100,
+   56144,
    "abs32",
    "sec:.bss",
    118384
   ],
   [
    ".run",
-   56362,
+   56406,
    "abs32",
    "sec:.run",
-   71996
+   72056
   ],
   [
    ".run",
-   56650,
+   56694,
    "abs32",
    "sec:.run",
-   72512
+   72572
   ],
   [
    ".run",
-   57104,
+   57148,
    "abs32",
    "sec:.run",
-   72584
+   72644
   ],
   [
    ".run",
-   57110,
+   57154,
    "abs32",
    "sec:.run",
-   72617
+   72677
   ],
   [
    ".run",
-   57644,
+   57688,
    "abs32",
    "sec:.run",
-   70240
+   70284
   ],
   [
    ".run",
-   57690,
+   57734,
    "abs32",
    "sec:.run",
-   70240
+   70284
   ],
   [
    ".run",
-   57808,
+   57852,
    "abs32",
    "sec:.bss",
    118400
   ],
   [
    ".run",
-   58174,
+   58218,
    "abs32",
    "sec:.run",
-   70253
+   70297
   ],
   [
    ".run",
-   58180,
+   58224,
    "abs32",
    "sec:.run",
-   49148
+   49192
   ],
   [
    ".run",
-   58186,
+   58230,
    "abs32",
    "sec:.run",
-   70254
+   70298
   ],
   [
    ".run",
-   58196,
+   58240,
    "abs32",
    "sec:.bss",
    118468
   ],
   [
    ".run",
-   58210,
+   58254,
    "abs32",
    "sec:.bss",
    118512
   ],
   [
    ".run",
-   58260,
+   58304,
    "abs32",
    "sec:.bss",
    118304
   ],
   [
    ".run",
-   58266,
+   58310,
    "abs32",
    "sec:.run",
-   70248
+   70292
   ],
   [
    ".run",
-   58278,
+   58322,
    "abs32",
    "sec:.bss",
    118464
   ],
   [
    ".run",
-   58290,
+   58334,
    "abs32",
    "sec:.bss",
    118500
   ],
   [
    ".run",
-   58296,
+   58340,
    "abs32",
    "sec:.bss",
    118504
   ],
   [
    ".run",
-   58316,
+   58360,
    "abs32",
    "sec:.bss",
    118364
   ],
   [
    ".run",
-   58344,
+   58388,
    "abs32",
    "sec:.run",
-   70252
+   70296
   ],
   [
    ".run",
-   58350,
+   58394,
    "abs32",
    "sec:.bss",
    118336
   ],
   [
    ".run",
-   58358,
+   58402,
    "abs32",
    "sec:.bss",
    118308
   ],
   [
    ".run",
-   58382,
+   58426,
    "abs32",
    "sec:.bss",
    118328
   ],
   [
    ".run",
-   58392,
+   58436,
    "abs32",
    "sec:.run",
-   49700
+   49744
   ],
   [
    ".run",
-   58402,
+   58446,
    "abs32",
    "sec:.bss",
    118548
   ],
   [
    ".run",
-   58416,
+   58460,
    "abs32",
    "sec:.bss",
    118304
   ],
   [
    ".run",
-   58458,
+   58502,
    "abs32",
    "sec:.bss",
    118544
   ],
   [
    ".run",
-   58464,
+   58508,
    "abs32",
    "sec:.bss",
    118528
   ],
   [
    ".run",
-   58470,
+   58514,
    "abs32",
    "sec:.bss",
    117988
   ],
   [
    ".run",
-   58478,
+   58522,
    "abs32",
    "sec:.bss",
    117860
   ],
   [
    ".run",
-   58490,
+   58534,
    "abs32",
    "sec:.bss",
    118112
   ],
   [
    ".run",
-   58504,
+   58548,
    "abs32",
    "sec:.bss",
    118328
   ],
   [
    ".run",
-   58510,
+   58554,
    "abs32",
    "sec:.bss",
    118324
   ],
   [
    ".run",
-   58530,
+   58574,
    "abs32",
    "sec:.bss",
    118464
   ],
   [
    ".run",
-   58546,
+   58590,
    "abs32",
    "sec:.bss",
    118464
   ],
   [
    ".run",
-   58570,
+   58614,
    "abs32",
    "sec:.run",
-   69496
+   69540
   ],
   [
    ".run",
-   58600,
+   58644,
    "abs32",
    "sec:.run",
-   70248
+   70292
   ],
   [
    ".run",
-   58606,
+   58650,
    "abs32",
    "sec:.bss",
    118328
   ],
   [
    ".run",
-   58622,
+   58666,
    "abs32",
    "sec:.bss",
    118544
   ],
   [
    ".run",
-   58628,
+   58672,
    "abs32",
    "sec:.bss",
    118528
   ],
   [
    ".run",
-   58634,
+   58678,
    "abs32",
    "sec:.bss",
    117984
   ],
   [
    ".run",
-   58642,
+   58686,
    "abs32",
    "sec:.bss",
    117856
   ],
   [
    ".run",
-   58654,
+   58698,
    "abs32",
    "sec:.bss",
    118112
   ],
   [
    ".run",
-   58668,
+   58712,
    "abs32",
    "sec:.bss",
    118328
   ],
   [
    ".run",
-   58674,
+   58718,
    "abs32",
    "sec:.bss",
    118324
-  ],
-  [
-   ".run",
-   58694,
-   "abs32",
-   "sec:.bss",
-   117856
-  ],
-  [
-   ".run",
-   58700,
-   "abs32",
-   "sec:.run",
-   62186
-  ],
-  [
-   ".run",
-   58716,
-   "abs32",
-   "sec:.run",
-   49700
   ],
   [
    ".run",
    58738,
    "abs32",
    "sec:.bss",
+   117856
+  ],
+  [
+   ".run",
+   58744,
+   "abs32",
+   "sec:.run",
+   62230
+  ],
+  [
+   ".run",
+   58760,
+   "abs32",
+   "sec:.run",
+   49744
+  ],
+  [
+   ".run",
+   58782,
+   "abs32",
+   "sec:.bss",
    118548
   ],
   [
    ".run",
-   58748,
+   58792,
    "abs32",
    "sec:.bss",
    118544
   ],
   [
    ".run",
-   58754,
+   58798,
    "abs32",
    "sec:.bss",
    118528
   ],
   [
    ".run",
-   58760,
+   58804,
    "abs32",
    "sec:.bss",
    117988
   ],
   [
    ".run",
-   58768,
+   58812,
    "abs32",
    "sec:.bss",
    117860
   ],
   [
    ".run",
-   58780,
+   58824,
    "abs32",
    "sec:.bss",
    118112
   ],
   [
    ".run",
-   58810,
+   58854,
    "abs32",
    "sec:.bss",
    117856
   ],
   [
    ".run",
-   58816,
+   58860,
    "abs32",
    "sec:.run",
-   62104
+   62148
   ],
   [
    ".run",
-   58830,
+   58874,
    "abs32",
    "sec:.bss",
    118548
   ],
   [
    ".run",
-   58840,
+   58884,
    "abs32",
    "sec:.bss",
    118544
   ],
   [
    ".run",
-   58846,
+   58890,
    "abs32",
    "sec:.bss",
    118528
   ],
   [
    ".run",
-   58852,
+   58896,
    "abs32",
    "sec:.bss",
    117984
   ],
   [
    ".run",
-   58860,
+   58904,
    "abs32",
    "sec:.bss",
    117856
   ],
   [
    ".run",
-   58872,
+   58916,
    "abs32",
    "sec:.bss",
    118112
   ],
   [
    ".run",
-   58902,
+   58946,
    "abs32",
    "sec:.bss",
    117856
   ],
   [
    ".run",
-   58908,
+   58952,
    "abs32",
    "sec:.run",
-   62104
+   62148
   ],
   [
    ".run",
-   58922,
+   58966,
    "abs32",
    "sec:.run",
-   68696
+   68740
   ],
   [
    ".run",
-   58928,
+   58972,
    "abs32",
    "sec:.run",
-   70248
+   70292
   ],
   [
    ".run",
-   58948,
+   58992,
    "abs32",
    "sec:.run",
-   68770
+   68814
   ],
   [
    ".run",
-   58964,
+   59008,
    "abs32",
    "sec:.run",
-   68972
+   69016
   ],
   [
    ".run",
-   58988,
+   59032,
    "abs32",
    "sec:.bss",
    118508
   ],
   [
    ".run",
-   58998,
+   59042,
    "abs32",
    "sec:.bss",
    118420
   ],
   [
    ".run",
-   59014,
+   59058,
    "abs32",
    "sec:.run",
    7522
   ],
   [
    ".run",
-   59020,
+   59064,
    "abs32",
    "sec:.bss",
    118512
   ],
   [
    ".run",
-   59044,
+   59088,
    "abs32",
    "sym:mw_send_send",
-   0
-  ],
-  [
-   ".run",
-   59084,
-   "abs32",
-   "sec:.run",
-   7522
-  ],
-  [
-   ".run",
-   59092,
-   "abs32",
-   "sym:mw_send_a",
-   0
-  ],
-  [
-   ".run",
-   59110,
-   "abs32",
-   "sym:mw_send_b",
    0
   ],
   [
    ".run",
    59128,
    "abs32",
+   "sec:.run",
+   7522
+  ],
+  [
+   ".run",
+   59136,
+   "abs32",
+   "sym:mw_send_a",
+   0
+  ],
+  [
+   ".run",
+   59154,
+   "abs32",
+   "sym:mw_send_b",
+   0
+  ],
+  [
+   ".run",
+   59172,
+   "abs32",
    "sym:mw_send_c",
    0
   ],
   [
    ".run",
-   59168,
+   59212,
    "abs32",
    "sec:.run",
-   70254
+   70298
   ],
   [
    ".run",
-   59176,
+   59220,
    "abs32",
    "sec:.bss",
    118548
   ],
   [
    ".run",
-   59196,
+   59240,
    "abs32",
    "sec:.run",
-   70253
+   70297
   ],
   [
    ".run",
-   59206,
+   59250,
    "abs32",
    "sec:.bss",
    118524
   ],
   [
    ".run",
-   59222,
+   59266,
    "abs32",
    "sec:.run",
-   70253
+   70297
   ],
   [
    ".run",
-   59228,
+   59272,
    "abs32",
    "sec:.bss",
    118524
   ],
   [
    ".run",
-   59238,
+   59282,
    "abs32",
    "sec:.bss",
    118548
   ],
   [
    ".run",
-   59248,
+   59292,
    "abs32",
    "sec:.bss",
    118536
   ],
   [
    ".run",
-   59374,
+   59418,
    "abs32",
    "sec:.bss",
    118364
   ],
   [
    ".run",
-   59380,
+   59424,
    "abs32",
    "sec:.run",
-   70236
+   70280
   ],
   [
    ".run",
-   59392,
+   59436,
    "abs32",
    "sym:mw_send_lev",
    0
   ],
   [
    ".run",
-   59410,
+   59454,
    "abs32",
    "sec:.run",
-   70252
+   70296
   ],
   [
    ".run",
-   59416,
+   59460,
    "abs32",
    "sec:.bss",
    118444
   ],
   [
    ".run",
-   59428,
+   59472,
    "abs32",
    "sec:.bss",
    118444
   ],
   [
    ".run",
-   59440,
+   59484,
    "abs32",
    "sec:.run",
-   70240
+   70284
   ],
   [
    ".run",
-   59446,
+   59490,
    "abs32",
    "sec:.bss",
    118440
   ],
   [
    ".run",
-   59458,
+   59502,
    "abs32",
    "sec:.bss",
    118440
   ],
   [
    ".run",
-   59464,
+   59508,
    "abs32",
    "sec:.bss",
    118436
   ],
   [
    ".run",
-   59476,
+   59520,
    "abs32",
    "sec:.bss",
    118436
   ],
   [
    ".run",
-   59482,
+   59526,
    "abs32",
    "sec:.bss",
    118460
   ],
   [
    ".run",
-   59494,
+   59538,
    "abs32",
    "sec:.bss",
    118460
   ],
   [
    ".run",
-   59528,
+   59572,
    "abs32",
    "sec:.bss",
    118460
   ],
   [
    ".run",
-   59550,
+   59594,
    "abs32",
    "sec:.bss",
    118460
   ],
   [
    ".run",
-   59570,
+   59614,
    "abs32",
    "sec:.run",
-   70232
+   70276
   ],
   [
    ".run",
-   59602,
+   59646,
    "abs32",
    "sec:.bss",
    118508
   ],
   [
    ".run",
-   59686,
+   59730,
    "abs32",
    "sec:.bss",
    118460
   ],
   [
    ".run",
-   59732,
+   59776,
    "abs32",
    "sec:.run",
-   70253
+   70297
   ],
   [
    ".run",
-   59748,
+   59792,
    "abs32",
    "sec:.run",
-   70236
+   70280
   ],
   [
    ".run",
-   59758,
+   59802,
    "abs32",
    "sec:.bss",
    118536
   ],
   [
    ".run",
-   59768,
+   59812,
    "abs32",
    "sec:.bss",
    118428
   ],
   [
    ".run",
-   59774,
+   59818,
    "abs32",
    "sec:.bss",
    118548
   ],
   [
    ".run",
-   59808,
+   59852,
    "abs32",
    "sec:.bss",
    118424
   ],
   [
    ".run",
-   59834,
+   59878,
    "abs32",
    "sec:.bss",
    118424
   ],
   [
    ".run",
-   59924,
+   59968,
    "abs32",
    "sec:.run",
-   70236
+   70280
   ],
   [
    ".run",
-   59930,
+   59974,
    "abs32",
    "sec:.bss",
    118436
   ],
   [
    ".run",
-   59938,
+   59982,
    "abs32",
    "sec:.bss",
    118364
   ],
   [
    ".run",
-   59948,
+   59992,
    "abs32",
    "sec:.bss",
    118420
   ],
   [
    ".run",
-   59970,
+   60014,
    "abs32",
    "sec:.bss",
    118460
   ],
   [
    ".run",
-   60112,
+   60156,
    "abs32",
    "sec:.bss",
    118460
-  ],
-  [
-   ".run",
-   60118,
-   "abs32",
-   "sec:.bss",
-   118456
-  ],
-  [
-   ".run",
-   60150,
-   "abs32",
-   "sec:.bss",
-   118508
   ],
   [
    ".run",
    60162,
    "abs32",
    "sec:.bss",
-   118460
+   118456
   ],
   [
    ".run",
-   60218,
-   "abs32",
-   "sec:.run",
-   70244
-  ],
-  [
-   ".run",
-   60226,
-   "abs32",
-   "sec:.bss",
-   118448
-  ],
-  [
-   ".run",
-   60238,
-   "abs32",
-   "sec:.bss",
-   118448
-  ],
-  [
-   ".run",
-   60244,
-   "abs32",
-   "sec:.bss",
-   118452
-  ],
-  [
-   ".run",
-   60250,
-   "abs32",
-   "sec:.run",
-   70244
-  ],
-  [
-   ".run",
-   60272,
-   "abs32",
-   "sec:.bss",
-   118460
-  ],
-  [
-   ".run",
-   60312,
-   "abs32",
-   "sec:.bss",
-   118452
-  ],
-  [
-   ".run",
-   60326,
-   "abs32",
-   "sec:.bss",
-   118452
-  ],
-  [
-   ".run",
-   60356,
-   "abs32",
-   "sec:.bss",
-   118420
-  ],
-  [
-   ".run",
-   60364,
-   "abs32",
-   "sec:.run",
-   70240
-  ],
-  [
-   ".run",
-   60370,
-   "abs32",
-   "sec:.bss",
-   118444
-  ],
-  [
-   ".run",
-   60394,
-   "abs32",
-   "sec:.bss",
-   118460
-  ],
-  [
-   ".run",
-   60418,
-   "abs32",
-   "sec:.run",
-   70253
-  ],
-  [
-   ".run",
-   60436,
-   "abs32",
-   "sec:.run",
-   70254
-  ],
-  [
-   ".run",
-   60480,
-   "abs32",
-   "sec:.run",
-   70254
-  ],
-  [
-   ".run",
-   60494,
-   "abs32",
-   "sec:.run",
-   70253
-  ],
-  [
-   ".run",
-   60500,
-   "abs32",
-   "sec:.bss",
-   118548
-  ],
-  [
-   ".run",
-   60510,
-   "abs32",
-   "sec:.bss",
-   118536
-  ],
-  [
-   ".run",
-   60528,
-   "abs32",
-   "sec:.bss",
-   118524
-  ],
-  [
-   ".run",
-   60546,
-   "abs32",
-   "sec:.bss",
-   118364
-  ],
-  [
-   ".run",
-   60566,
-   "abs32",
-   "sec:.run",
-   70252
-  ],
-  [
-   ".run",
-   60590,
-   "abs32",
-   "sec:.run",
-   70252
-  ],
-  [
-   ".run",
-   60608,
-   "abs32",
-   "sym:mw_send_lev",
-   0
-  ],
-  [
-   ".run",
-   60614,
-   "abs32",
-   "sec:.run",
-   7778
-  ],
-  [
-   ".run",
-   60690,
-   "abs32",
-   "sec:.bss",
-   118536
-  ],
-  [
-   ".run",
-   60930,
-   "abs32",
-   "sec:.bss",
-   118536
-  ],
-  [
-   ".run",
-   60976,
-   "abs32",
-   "sec:.bss",
-   118536
-  ],
-  [
-   ".run",
-   61030,
-   "abs32",
-   "sec:.bss",
-   118364
-  ],
-  [
-   ".run",
-   61080,
-   "abs32",
-   "sec:.bss",
-   118512
-  ],
-  [
-   ".run",
-   61118,
-   "abs32",
-   "sym:mw_send_send",
-   0
-  ],
-  [
-   ".run",
-   61124,
-   "abs32",
-   "sec:.run",
-   7778
-  ],
-  [
-   ".run",
-   61182,
-   "abs32",
-   "sec:.bss",
-   118460
-  ],
-  [
-   ".run",
-   61188,
-   "abs32",
-   "sec:.run",
-   70254
-  ],
-  [
-   ".run",
-   61206,
-   "abs32",
-   "sec:.bss",
-   118464
-  ],
-  [
-   ".run",
-   61214,
+   60194,
    "abs32",
    "sec:.bss",
    118508
   ],
   [
    ".run",
+   60206,
+   "abs32",
+   "sec:.bss",
+   118460
+  ],
+  [
+   ".run",
+   60262,
+   "abs32",
+   "sec:.run",
+   70288
+  ],
+  [
+   ".run",
+   60270,
+   "abs32",
+   "sec:.bss",
+   118448
+  ],
+  [
+   ".run",
+   60282,
+   "abs32",
+   "sec:.bss",
+   118448
+  ],
+  [
+   ".run",
+   60288,
+   "abs32",
+   "sec:.bss",
+   118452
+  ],
+  [
+   ".run",
+   60294,
+   "abs32",
+   "sec:.run",
+   70288
+  ],
+  [
+   ".run",
+   60316,
+   "abs32",
+   "sec:.bss",
+   118460
+  ],
+  [
+   ".run",
+   60356,
+   "abs32",
+   "sec:.bss",
+   118452
+  ],
+  [
+   ".run",
+   60370,
+   "abs32",
+   "sec:.bss",
+   118452
+  ],
+  [
+   ".run",
+   60400,
+   "abs32",
+   "sec:.bss",
+   118420
+  ],
+  [
+   ".run",
+   60408,
+   "abs32",
+   "sec:.run",
+   70284
+  ],
+  [
+   ".run",
+   60414,
+   "abs32",
+   "sec:.bss",
+   118444
+  ],
+  [
+   ".run",
+   60438,
+   "abs32",
+   "sec:.bss",
+   118460
+  ],
+  [
+   ".run",
+   60462,
+   "abs32",
+   "sec:.run",
+   70297
+  ],
+  [
+   ".run",
+   60480,
+   "abs32",
+   "sec:.run",
+   70298
+  ],
+  [
+   ".run",
+   60524,
+   "abs32",
+   "sec:.run",
+   70298
+  ],
+  [
+   ".run",
+   60538,
+   "abs32",
+   "sec:.run",
+   70297
+  ],
+  [
+   ".run",
+   60544,
+   "abs32",
+   "sec:.bss",
+   118548
+  ],
+  [
+   ".run",
+   60554,
+   "abs32",
+   "sec:.bss",
+   118536
+  ],
+  [
+   ".run",
+   60572,
+   "abs32",
+   "sec:.bss",
+   118524
+  ],
+  [
+   ".run",
+   60590,
+   "abs32",
+   "sec:.bss",
+   118364
+  ],
+  [
+   ".run",
+   60610,
+   "abs32",
+   "sec:.run",
+   70296
+  ],
+  [
+   ".run",
+   60634,
+   "abs32",
+   "sec:.run",
+   70296
+  ],
+  [
+   ".run",
+   60652,
+   "abs32",
+   "sym:mw_send_lev",
+   0
+  ],
+  [
+   ".run",
+   60658,
+   "abs32",
+   "sec:.run",
+   7778
+  ],
+  [
+   ".run",
+   60734,
+   "abs32",
+   "sec:.bss",
+   118536
+  ],
+  [
+   ".run",
+   60974,
+   "abs32",
+   "sec:.bss",
+   118536
+  ],
+  [
+   ".run",
+   61020,
+   "abs32",
+   "sec:.bss",
+   118536
+  ],
+  [
+   ".run",
+   61074,
+   "abs32",
+   "sec:.bss",
+   118364
+  ],
+  [
+   ".run",
+   61124,
+   "abs32",
+   "sec:.bss",
+   118512
+  ],
+  [
+   ".run",
+   61162,
+   "abs32",
+   "sym:mw_send_send",
+   0
+  ],
+  [
+   ".run",
+   61168,
+   "abs32",
+   "sec:.run",
+   7778
+  ],
+  [
+   ".run",
+   61226,
+   "abs32",
+   "sec:.bss",
+   118460
+  ],
+  [
+   ".run",
    61232,
    "abs32",
+   "sec:.run",
+   70298
+  ],
+  [
+   ".run",
+   61250,
+   "abs32",
+   "sec:.bss",
+   118464
+  ],
+  [
+   ".run",
+   61258,
+   "abs32",
+   "sec:.bss",
+   118508
+  ],
+  [
+   ".run",
+   61276,
+   "abs32",
    "sec:.bss",
    118460
   ],
   [
    ".run",
-   61242,
+   61286,
    "abs32",
    "sec:.bss",
    118456
   ],
   [
    ".run",
-   61256,
+   61300,
    "abs32",
    "sec:.bss",
    118456
-  ],
-  [
-   ".run",
-   61270,
-   "abs32",
-   "sec:.bss",
-   118460
-  ],
-  [
-   ".run",
-   61284,
-   "abs32",
-   "sec:.bss",
-   118460
-  ],
-  [
-   ".run",
-   61290,
-   "abs32",
-   "sec:.bss",
-   118460
   ],
   [
    ".run",
    61314,
    "abs32",
    "sec:.bss",
-   118388
+   118460
+  ],
+  [
+   ".run",
+   61328,
+   "abs32",
+   "sec:.bss",
+   118460
   ],
   [
    ".run",
@@ -17247,91 +17273,91 @@
   ],
   [
    ".run",
-   61352,
-   "abs32",
-   "sec:.run",
-   70244
-  ],
-  [
-   ".run",
    61358,
    "abs32",
-   "sec:.run",
-   70240
-  ],
-  [
-   ".run",
-   61364,
-   "abs32",
    "sec:.bss",
-   118440
+   118388
   ],
   [
    ".run",
-   61374,
-   "abs32",
-   "sec:.bss",
-   118384
-  ],
-  [
-   ".run",
-   61384,
-   "abs32",
-   "sec:.run",
-   70232
-  ],
-  [
-   ".run",
-   61392,
-   "abs32",
-   "sec:.bss",
-   118376
-  ],
-  [
-   ".run",
-   61402,
-   "abs32",
-   "sec:.bss",
-   118372
-  ],
-  [
-   ".run",
-   61412,
-   "abs32",
-   "sec:.bss",
-   118368
-  ],
-  [
-   ".run",
-   61422,
-   "abs32",
-   "sec:.bss",
-   118380
-  ],
-  [
-   ".run",
-   61428,
+   61378,
    "abs32",
    "sec:.bss",
    118460
   ],
   [
    ".run",
-   61504,
-   "abs32",
-   "sec:.bss",
-   117856
-  ],
-  [
-   ".run",
-   61600,
+   61396,
    "abs32",
    "sec:.run",
-   58164
+   70288
   ],
   [
    ".run",
-   61608,
+   61402,
+   "abs32",
+   "sec:.run",
+   70284
+  ],
+  [
+   ".run",
+   61408,
+   "abs32",
+   "sec:.bss",
+   118440
+  ],
+  [
+   ".run",
+   61418,
+   "abs32",
+   "sec:.bss",
+   118384
+  ],
+  [
+   ".run",
+   61428,
+   "abs32",
+   "sec:.run",
+   70276
+  ],
+  [
+   ".run",
+   61436,
+   "abs32",
+   "sec:.bss",
+   118376
+  ],
+  [
+   ".run",
+   61446,
+   "abs32",
+   "sec:.bss",
+   118372
+  ],
+  [
+   ".run",
+   61456,
+   "abs32",
+   "sec:.bss",
+   118368
+  ],
+  [
+   ".run",
+   61466,
+   "abs32",
+   "sec:.bss",
+   118380
+  ],
+  [
+   ".run",
+   61472,
+   "abs32",
+   "sec:.bss",
+   118460
+  ],
+  [
+   ".run",
+   61548,
    "abs32",
    "sec:.bss",
    117856
@@ -17341,613 +17367,592 @@
    61644,
    "abs32",
    "sec:.run",
-   69742
+   58208
   ],
   [
    ".run",
-   62598,
+   61652,
+   "abs32",
+   "sec:.bss",
+   117856
+  ],
+  [
+   ".run",
+   61688,
+   "abs32",
+   "sec:.run",
+   69786
+  ],
+  [
+   ".run",
+   62642,
    "abs32",
    "sym:mw_voices",
    0
   ],
   [
    ".run",
-   62634,
+   62678,
    "abs32",
    "sec:.bss",
    118632
   ],
   [
    ".run",
-   63122,
+   63166,
    "abs32",
    "sym:mw_voices",
    0
   ],
   [
    ".run",
-   63420,
+   63464,
    "abs32",
    "sec:.bss",
    118906
   ],
   [
    ".run",
-   63688,
+   63732,
    "abs32",
    "sec:.bss",
    118764
   ],
   [
    ".run",
-   63742,
+   63786,
    "abs32",
    "sec:.run",
-   70268
+   70312
   ],
   [
    ".run",
-   63836,
+   63880,
    "abs32",
    "sec:.bss",
    118764
   ],
   [
    ".run",
-   63870,
+   63914,
    "abs32",
    "sec:.bss",
    118924
   ],
   [
    ".run",
-   63878,
+   63922,
    "abs32",
    "sec:.bss",
    118764
   ],
   [
    ".run",
-   63884,
+   63928,
    "abs32",
    "sec:.bss",
    118636
   ],
   [
    ".run",
-   64040,
+   64084,
    "abs32",
    "sec:.bss",
    118892
   ],
   [
    ".run",
-   64046,
+   64090,
    "abs32",
    "sec:.bss",
    118924
   ],
   [
    ".run",
-   64058,
+   64102,
    "abs32",
    "sec:.bss",
    118764
   ],
   [
    ".run",
-   64076,
+   64120,
    "abs32",
    "sec:.bss",
    118892
   ],
   [
    ".run",
-   64086,
+   64130,
    "abs32",
    "sec:.bss",
    118892
   ],
   [
    ".run",
-   64264,
+   64308,
    "abs32",
    "sec:.run",
-   69828
+   69872
   ],
   [
    ".run",
-   64306,
+   64350,
    "abs32",
    "sec:.run",
-   69988
+   70032
   ],
   [
    ".run",
-   64320,
+   64364,
    "abs32",
    "sec:.bss",
    118892
   ],
   [
    ".run",
-   64404,
+   64448,
    "abs32",
    "sec:.bss",
    118892
   ],
   [
    ".run",
-   64430,
+   64474,
    "abs32",
    "sym:mw_voices",
    0
   ],
   [
    ".run",
-   64448,
+   64492,
    "abs32",
    "sym:ev_sound_applied",
    0
   ],
   [
    ".run",
-   64490,
+   64534,
    "abs32",
    "sym:mw_voice_type",
    0
   ],
   [
    ".run",
-   64496,
+   64540,
    "abs32",
    "sec:.run",
    7522
   ],
   [
    ".run",
-   64502,
+   64546,
    "abs32",
    "sym:ev_sound_applied",
    0
   ],
   [
    ".run",
-   64512,
+   64556,
    "abs32",
    "sec:.bss",
    118893
   ],
   [
    ".run",
-   64538,
+   64582,
    "abs32",
    "sym:mw_voices",
    0
   ],
   [
    ".run",
-   64548,
+   64592,
    "abs32",
    "sec:.bss",
    118632
   ],
   [
    ".run",
-   64560,
+   64604,
    "abs32",
    "sec:.bss",
    118628
   ],
   [
    ".run",
-   64566,
+   64610,
    "abs32",
    "sec:.bss",
    118632
   ],
   [
    ".run",
-   64702,
+   64746,
    "abs32",
    "sec:.bss",
    118893
   ],
   [
    ".run",
-   64752,
+   64796,
    "abs32",
    "sec:.run",
-   74120
+   74180
   ],
   [
    ".run",
-   64758,
+   64802,
    "abs32",
    "sec:.run",
-   74123
-  ],
-  [
-   ".run",
-   64808,
-   "abs32",
-   "sec:.bss",
-   118628
-  ],
-  [
-   ".run",
-   64834,
-   "abs32",
-   "sym:mw_voices",
-   0
+   74183
   ],
   [
    ".run",
    64852,
    "abs32",
    "sec:.bss",
-   118620
+   118628
   ],
   [
    ".run",
-   64862,
-   "abs32",
-   "sec:.bss",
-   118616
-  ],
-  [
-   ".run",
-   64890,
-   "abs32",
-   "sec:.bss",
-   118893
-  ],
-  [
-   ".run",
-   64922,
-   "abs32",
-   "sec:.run",
-   70264
-  ],
-  [
-   ".run",
-   64942,
-   "abs32",
-   "sec:.run",
-   70264
-  ],
-  [
-   ".run",
-   64948,
-   "abs32",
-   "sec:.bss",
-   118624
-  ],
-  [
-   ".run",
-   64962,
-   "abs32",
-   "sec:.bss",
-   118624
-  ],
-  [
-   ".run",
-   65008,
-   "abs32",
-   "sec:.bss",
-   118616
-  ],
-  [
-   ".run",
-   65024,
+   64878,
    "abs32",
    "sym:mw_voices",
    0
   ],
   [
    ".run",
-   65230,
+   64896,
    "abs32",
    "sec:.bss",
    118620
   ],
   [
    ".run",
-   65242,
+   64906,
+   "abs32",
+   "sec:.bss",
+   118616
+  ],
+  [
+   ".run",
+   64934,
    "abs32",
    "sec:.bss",
    118893
   ],
   [
    ".run",
-   65250,
+   64966,
+   "abs32",
+   "sec:.run",
+   70308
+  ],
+  [
+   ".run",
+   64986,
+   "abs32",
+   "sec:.run",
+   70308
+  ],
+  [
+   ".run",
+   64992,
+   "abs32",
+   "sec:.bss",
+   118624
+  ],
+  [
+   ".run",
+   65006,
+   "abs32",
+   "sec:.bss",
+   118624
+  ],
+  [
+   ".run",
+   65052,
+   "abs32",
+   "sec:.bss",
+   118616
+  ],
+  [
+   ".run",
+   65068,
+   "abs32",
+   "sym:mw_voices",
+   0
+  ],
+  [
+   ".run",
+   65274,
+   "abs32",
+   "sec:.bss",
+   118620
+  ],
+  [
+   ".run",
+   65286,
+   "abs32",
+   "sec:.bss",
+   118893
+  ],
+  [
+   ".run",
+   65294,
    "abs32",
    "sec:.run",
    7522
   ],
   [
    ".run",
-   65264,
+   65308,
    "abs32",
    "sym:mw_voice_type",
    0
   ],
   [
    ".run",
-   65322,
+   65366,
    "abs32",
    "sec:.bss",
    118620
   ],
   [
    ".run",
-   65342,
+   65386,
    "abs32",
    "sym:mw_voices",
    0
   ],
   [
    ".run",
-   65394,
+   65438,
    "abs32",
    "sec:.bss",
    118628
   ],
   [
    ".run",
-   65466,
+   65510,
    "abs32",
    "sec:.run",
-   70264
+   70308
   ],
   [
    ".run",
-   65476,
+   65520,
    "abs32",
    "sec:.run",
-   70264
+   70308
   ],
   [
    ".run",
-   65506,
+   65550,
    "abs32",
    "sec:.bss",
    118624
   ],
   [
    ".run",
-   65514,
+   65558,
    "abs32",
    "sec:.bss",
    118628
   ],
   [
    ".run",
-   65520,
+   65564,
    "abs32",
    "sec:.bss",
    118632
   ],
   [
    ".run",
-   65592,
+   65636,
    "abs32",
    "sym:mw_voice_type",
    0
   ],
   [
    ".run",
-   65602,
+   65646,
    "abs32",
    "sec:.run",
    7522
   ],
   [
    ".run",
-   65644,
+   65688,
    "abs32",
    "sym:mw_voice_type",
    0
   ],
   [
    ".run",
-   65654,
+   65698,
    "abs32",
    "sec:.run",
    7778
   ],
   [
    ".run",
-   65688,
+   65732,
    "abs32",
    "sec:.bss",
    118893
   ],
   [
    ".run",
-   65782,
+   65826,
    "abs32",
    "sec:.bss",
    118624
   ],
   [
    ".run",
-   65790,
+   65834,
    "abs32",
    "sec:.run",
-   70264
+   70308
   ],
   [
    ".run",
-   65814,
+   65858,
    "abs32",
    "sec:.bss",
    118612
   ],
   [
    ".run",
-   65840,
+   65884,
    "abs32",
    "sec:.run",
-   70260
+   70304
   ],
   [
    ".run",
-   65848,
+   65892,
    "abs32",
    "sec:.run",
-   70264
+   70308
   ],
   [
    ".run",
-   65860,
+   65904,
    "abs32",
    "sym:mw_voices",
    0
   ],
   [
    ".run",
-   65868,
+   65912,
    "abs32",
    "sec:.run",
-   70264
+   70308
   ],
   [
    ".run",
-   65876,
+   65920,
    "abs32",
    "sec:.run",
-   70260
+   70304
   ],
   [
    ".run",
-   65896,
+   65940,
    "abs32",
    "sec:.bss",
    118612
   ],
   [
    ".run",
-   65904,
+   65948,
    "abs32",
    "sec:.bss",
    118612
   ],
   [
    ".run",
-   65918,
+   65962,
    "abs32",
    "sec:.run",
-   70264
+   70308
   ],
   [
    ".run",
-   65946,
+   65990,
    "abs32",
    "sec:.run",
-   64412
+   64456
   ],
   [
    ".run",
-   65976,
+   66020,
    "abs32",
    "sec:.bss",
    1536
   ],
   [
    ".run",
-   65984,
+   66028,
    "abs32",
    "sec:.bss",
    1533
   ],
   [
    ".run",
-   66000,
+   66044,
    "abs32",
    "sec:.bss",
    1533
   ],
   [
    ".run",
-   66010,
+   66054,
    "abs32",
    "sec:.bss",
    1532
   ],
   [
    ".run",
-   66022,
+   66066,
    "abs32",
    "sec:.bss",
    1533
-  ],
-  [
-   ".run",
-   66036,
-   "abs32",
-   "sec:.bss",
-   1532
-  ],
-  [
-   ".run",
-   66042,
-   "abs32",
-   "sec:.bss",
-   1537
-  ],
-  [
-   ".run",
-   66058,
-   "abs32",
-   "sec:.bss",
-   1537
-  ],
-  [
-   ".run",
-   66068,
-   "abs32",
-   "sec:.bss",
-   1554
-  ],
-  [
-   ".run",
-   66074,
-   "abs32",
-   "sec:.bss",
-   1550
   ],
   [
    ".run",
    66080,
    "abs32",
    "sec:.bss",
-   1546
+   1532
   ],
   [
    ".run",
    66086,
    "abs32",
    "sec:.bss",
-   1542
+   1537
   ],
   [
    ".run",
    66102,
    "abs32",
    "sec:.bss",
-   1538
+   1537
   ],
   [
    ".run",
-   66108,
+   66112,
    "abs32",
    "sec:.bss",
    1554
   ],
   [
    ".run",
-   66114,
+   66118,
    "abs32",
    "sec:.bss",
    1550
@@ -17961,882 +17966,889 @@
   ],
   [
    ".run",
-   66132,
+   66130,
    "abs32",
    "sec:.bss",
    1542
   ],
   [
    ".run",
-   66138,
+   66146,
    "abs32",
    "sec:.bss",
    1538
   ],
   [
    ".run",
-   66144,
+   66152,
+   "abs32",
+   "sec:.bss",
+   1554
+  ],
+  [
+   ".run",
+   66158,
+   "abs32",
+   "sec:.bss",
+   1550
+  ],
+  [
+   ".run",
+   66168,
+   "abs32",
+   "sec:.bss",
+   1546
+  ],
+  [
+   ".run",
+   66176,
+   "abs32",
+   "sec:.bss",
+   1542
+  ],
+  [
+   ".run",
+   66182,
+   "abs32",
+   "sec:.bss",
+   1538
+  ],
+  [
+   ".run",
+   66188,
    "abs32",
    "sec:.bss",
    1537
   ],
   [
    ".run",
-   66150,
+   66194,
    "abs32",
    "sec:.run",
-   14674
+   14718
   ],
   [
    ".run",
-   66180,
+   66224,
    "abs32",
    "sec:.bss",
    1534
   ],
   [
    ".run",
-   66198,
+   66242,
    "abs32",
    "sec:.bss",
    1534
   ],
   [
    ".run",
-   66206,
+   66250,
    "abs32",
    "sec:.bss",
    1534
   ],
   [
    ".run",
-   66216,
+   66260,
    "abs32",
    "sec:.bss",
    1534
   ],
   [
    ".run",
-   66240,
+   66284,
    "abs32",
    "sec:.bss",
    1535
   ],
   [
    ".run",
-   66248,
+   66292,
    "abs32",
    "sec:.bss",
    1535
   ],
   [
    ".run",
-   66258,
+   66302,
    "abs32",
    "sec:.bss",
    1535
   ],
   [
    ".run",
-   66264,
+   66308,
    "abs32",
    "sec:.bss",
    1534
   ],
   [
    ".run",
-   66272,
+   66316,
    "abs32",
    "sec:.bss",
    1535
   ],
   [
    ".run",
-   66286,
+   66330,
    "abs32",
    "sec:.bss",
    1536
   ],
   [
    ".run",
-   66306,
+   66350,
    "abs32",
    "sec:.bss",
    1536
   ],
   [
    ".run",
-   66312,
+   66356,
    "abs32",
    "sec:.bss",
    1533
   ],
   [
    ".run",
-   66318,
+   66362,
    "abs32",
    "sec:.bss",
    1532
   ],
   [
    ".run",
-   66336,
+   66380,
    "abs32",
    "sec:.bss",
    1536
   ],
   [
    ".run",
-   66484,
+   66528,
    "abs32",
    "sec:.bss",
    1532
-  ],
-  [
-   ".run",
-   66496,
-   "abs32",
-   "sec:.run",
-   73954
-  ],
-  [
-   ".run",
-   66510,
-   "abs32",
-   "sec:.bss",
-   1532
-  ],
-  [
-   ".run",
-   66520,
-   "abs32",
-   "sec:.run",
-   73950
   ],
   [
    ".run",
    66540,
    "abs32",
    "sec:.run",
-   73958
+   74014
   ],
   [
    ".run",
-   66546,
+   66554,
+   "abs32",
+   "sec:.bss",
+   1532
+  ],
+  [
+   ".run",
+   66564,
    "abs32",
    "sec:.run",
-   73961
+   74010
   ],
   [
    ".run",
-   66618,
+   66584,
    "abs32",
    "sec:.run",
-   73950
+   74018
   ],
   [
    ".run",
-   66864,
+   66590,
+   "abs32",
+   "sec:.run",
+   74021
+  ],
+  [
+   ".run",
+   66662,
+   "abs32",
+   "sec:.run",
+   74010
+  ],
+  [
+   ".run",
+   66908,
    "abs32",
    "sec:.bss",
    1716
   ],
   [
    ".run",
-   66870,
+   66914,
    "abs32",
    "sec:.bss",
    1720
   ],
   [
    ".run",
-   66878,
+   66922,
    "abs32",
    "sec:.bss",
    1724
   ],
   [
    ".run",
-   66884,
+   66928,
    "abs32",
    "sec:.bss",
    1568
   ],
   [
    ".run",
-   66984,
+   67028,
    "abs32",
    "sec:.bss",
    1722
   ],
   [
    ".run",
-   66996,
+   67040,
    "abs32",
    "sec:.bss",
    1716
   ],
   [
    ".run",
-   67002,
+   67046,
    "abs32",
    "sec:.bss",
    1725
-  ],
-  [
-   ".run",
-   67008,
-   "abs32",
-   "sec:.bss",
-   1723
-  ],
-  [
-   ".run",
-   67014,
-   "abs32",
-   "sec:.bss",
-   1720
-  ],
-  [
-   ".run",
-   67026,
-   "abs32",
-   "sec:.bss",
-   1730
   ],
   [
    ".run",
    67052,
    "abs32",
    "sec:.bss",
-   1755
+   1723
   ],
   [
    ".run",
-   67060,
+   67058,
    "abs32",
    "sec:.bss",
-   1914
+   1720
   ],
   [
    ".run",
-   67074,
+   67070,
    "abs32",
    "sec:.bss",
-   1760
-  ],
-  [
-   ".run",
-   67082,
-   "abs32",
-   "sec:.bss",
-   1910
+   1730
   ],
   [
    ".run",
    67096,
    "abs32",
    "sec:.bss",
-   1765
+   1755
   ],
   [
    ".run",
    67104,
    "abs32",
    "sec:.bss",
-   1906
+   1914
   ],
   [
    ".run",
    67118,
    "abs32",
    "sec:.bss",
-   1770
+   1760
   ],
   [
    ".run",
    67126,
    "abs32",
    "sec:.bss",
-   1902
+   1910
   ],
   [
    ".run",
    67140,
    "abs32",
    "sec:.bss",
+   1765
+  ],
+  [
+   ".run",
+   67148,
+   "abs32",
+   "sec:.bss",
+   1906
+  ],
+  [
+   ".run",
+   67162,
+   "abs32",
+   "sec:.bss",
+   1770
+  ],
+  [
+   ".run",
+   67170,
+   "abs32",
+   "sec:.bss",
+   1902
+  ],
+  [
+   ".run",
+   67184,
+   "abs32",
+   "sec:.bss",
    1775
   ],
   [
    ".run",
-   67164,
+   67208,
    "abs32",
    "sec:.bss",
    1780
   ],
   [
    ".run",
-   67178,
+   67222,
    "abs32",
    "sec:.bss",
    -1076306389
   ],
   [
    ".run",
-   67210,
+   67254,
    "abs32",
    "sec:.bss",
    -1076306373
   ],
   [
    ".run",
-   67236,
+   67280,
    "abs32",
    "sec:.bss",
    1788
   ],
   [
    ".run",
-   67244,
+   67288,
    "abs32",
    "sec:.bss",
    1793
   ],
   [
    ".run",
-   67254,
+   67298,
    "abs32",
    "sec:.bss",
    1798
   ],
   [
    ".run",
-   67264,
+   67308,
    "abs32",
    "sec:.bss",
    1803
   ],
   [
    ".run",
-   67274,
+   67318,
    "abs32",
    "sec:.bss",
    1808
   ],
   [
    ".run",
-   67282,
+   67326,
    "abs32",
    "sec:.bss",
    1898
   ],
   [
    ".run",
-   67296,
+   67340,
    "abs32",
    "sec:.bss",
    1813
   ],
   [
    ".run",
-   67304,
+   67348,
    "abs32",
    "sec:.bss",
    1894
   ],
   [
    ".run",
-   67318,
+   67362,
    "abs32",
    "sec:.bss",
    1818
   ],
   [
    ".run",
-   67330,
+   67374,
    "abs32",
    "sec:.bss",
    1818
   ],
   [
    ".run",
-   67348,
+   67392,
    "abs32",
    "sec:.bss",
    1722
   ],
   [
    ".run",
-   67360,
+   67404,
    "abs32",
    "sec:.bss",
    1716
   ],
   [
    ".run",
-   67366,
+   67410,
    "abs32",
    "sec:.bss",
    2980
   ],
   [
    ".run",
-   67372,
+   67416,
    "abs32",
    "sec:.bss",
    1725
   ],
   [
    ".run",
-   67378,
+   67422,
    "abs32",
    "sec:.bss",
    1720
   ],
   [
    ".run",
-   67384,
+   67428,
    "abs32",
    "sec:.bss",
    1723
   ],
   [
    ".run",
-   67398,
+   67442,
    "abs32",
    "sec:.bss",
    1730
   ],
   [
    ".run",
-   67418,
+   67462,
    "abs32",
    "sec:.bss",
    1732
   ],
   [
    ".run",
-   67424,
+   67468,
    "abs32",
    "sec:.bss",
    1568
   ],
   [
    ".run",
-   67434,
+   67478,
    "abs32",
    "sec:.bss",
    1730
   ],
   [
    ".run",
-   67444,
+   67488,
    "abs32",
    "sec:.run",
-   14060
+   14104
   ],
   [
    ".run",
-   67458,
+   67502,
    "abs32",
    "sec:.bss",
    1722
   ],
   [
    ".run",
-   67470,
+   67514,
    "abs32",
    "sec:.bss",
    1716
   ],
   [
    ".run",
-   67476,
+   67520,
    "abs32",
    "sec:.bss",
    1725
   ],
   [
    ".run",
-   67482,
+   67526,
    "abs32",
    "sec:.bss",
    1723
   ],
   [
    ".run",
-   67488,
+   67532,
    "abs32",
    "sec:.bss",
    1720
   ],
   [
    ".run",
-   67494,
+   67538,
    "abs32",
    "sec:.bss",
    2976
   ],
   [
    ".run",
-   67508,
+   67552,
    "abs32",
    "sec:.bss",
    1730
   ],
   [
    ".run",
-   67516,
+   67560,
    "abs32",
    "sec:.bss",
    2972
   ],
   [
    ".run",
-   67522,
+   67566,
    "abs32",
    "sec:.run",
-   14648
+   14692
   ],
   [
    ".run",
-   67540,
+   67584,
    "abs32",
    "sec:.bss",
    1735
   ],
   [
    ".run",
-   67548,
+   67592,
    "abs32",
    "sec:.bss",
    2968
   ],
   [
    ".run",
-   67566,
+   67610,
    "abs32",
    "sec:.bss",
    1740
   ],
   [
    ".run",
-   67574,
+   67618,
    "abs32",
    "sec:.bss",
    2964
   ],
   [
    ".run",
-   67588,
+   67632,
    "abs32",
    "sec:.bss",
    1745
   ],
   [
    ".run",
-   67596,
+   67640,
    "abs32",
    "sec:.bss",
    2960
   ],
   [
    ".run",
-   67610,
+   67654,
    "abs32",
    "sec:.bss",
    1750
   ],
   [
    ".run",
-   67622,
+   67666,
    "abs32",
    "sec:.bss",
    1750
   ],
   [
    ".run",
-   67646,
+   67690,
    "abs32",
    "sec:.bss",
    1722
   ],
   [
    ".run",
-   67658,
+   67702,
    "abs32",
    "sec:.bss",
    1716
   ],
   [
    ".run",
-   67664,
+   67708,
    "abs32",
    "sec:.bss",
    1723
   ],
   [
    ".run",
-   67670,
+   67714,
    "abs32",
    "sec:.bss",
    1724
   ],
   [
    ".run",
-   67676,
+   67720,
    "abs32",
    "sec:.bss",
    1720
   ],
   [
    ".run",
-   67688,
+   67732,
    "abs32",
    "sec:.bss",
    1568
   ],
   [
    ".run",
-   67698,
+   67742,
    "abs32",
    "sec:.run",
-   14060
+   14104
   ],
   [
    ".run",
-   67758,
+   67802,
    "abs32",
    "sec:.bss",
    1722
   ],
   [
    ".run",
-   67768,
+   67812,
    "abs32",
    "sec:.bss",
    1720
   ],
   [
    ".run",
-   67774,
+   67818,
    "abs32",
    "sec:.bss",
    1723
   ],
   [
    ".run",
-   67792,
+   67836,
    "abs32",
    "sec:.bss",
    1722
   ],
   [
    ".run",
-   67804,
+   67848,
    "abs32",
    "sec:.bss",
    1716
   ],
   [
    ".run",
-   67810,
+   67854,
    "abs32",
    "sec:.bss",
    1725
   ],
   [
    ".run",
-   67816,
+   67860,
    "abs32",
    "sec:.bss",
    1720
-  ],
-  [
-   ".run",
-   67822,
-   "abs32",
-   "sec:.bss",
-   1723
-  ],
-  [
-   ".run",
-   67838,
-   "abs32",
-   "sec:.bss",
-   1730
-  ],
-  [
-   ".run",
-   67856,
-   "abs32",
-   "sec:.bss",
-   1735
   ],
   [
    ".run",
    67866,
    "abs32",
    "sec:.bss",
-   2980
-  ],
-  [
-   ".run",
-   67906,
-   "abs32",
-   "sec:.run",
-   17450
-  ],
-  [
-   ".run",
-   67926,
-   "abs32",
-   "sec:.bss",
-   1722
-  ],
-  [
-   ".run",
-   67934,
-   "abs32",
-   "sec:.bss",
-   1720
-  ],
-  [
-   ".run",
-   67942,
-   "abs32",
-   "sec:.bss",
    1723
   ],
   [
    ".run",
-   67948,
+   67882,
    "abs32",
    "sec:.bss",
-   1724
+   1730
   ],
   [
    ".run",
-   67962,
+   67900,
    "abs32",
    "sec:.bss",
-   1716
+   1735
   ],
   [
    ".run",
-   67968,
+   67910,
    "abs32",
    "sec:.bss",
-   1725
+   2980
+  ],
+  [
+   ".run",
+   67950,
+   "abs32",
+   "sec:.run",
+   17494
+  ],
+  [
+   ".run",
+   67970,
+   "abs32",
+   "sec:.bss",
+   1722
   ],
   [
    ".run",
    67978,
    "abs32",
    "sec:.bss",
-   1568
-  ],
-  [
-   ".run",
-   67988,
-   "abs32",
-   "sec:.run",
-   14060
-  ],
-  [
-   ".run",
-   68000,
-   "abs32",
-   "sec:.bss",
-   1722
-  ],
-  [
-   ".run",
-   68010,
-   "abs32",
-   "sec:.bss",
    1720
   ],
   [
    ".run",
-   68016,
+   67986,
    "abs32",
    "sec:.bss",
    1723
   ],
   [
    ".run",
-   68024,
-   "abs32",
-   "sec:.bss",
-   1568
-  ],
-  [
-   ".run",
-   68040,
+   67992,
    "abs32",
    "sec:.bss",
    1724
   ],
   [
    ".run",
-   68046,
+   68006,
    "abs32",
    "sec:.bss",
    1716
   ],
   [
    ".run",
-   68056,
-   "abs32",
-   "sec:.run",
-   14060
-  ],
-  [
-   ".run",
-   68076,
-   "abs32",
-   "sec:.bss",
-   1572
-  ],
-  [
-   ".run",
-   68084,
-   "abs32",
-   "sec:.run",
-   17594
-  ],
-  [
-   ".run",
-   68106,
-   "abs32",
-   "sec:.bss",
-   1722
-  ],
-  [
-   ".run",
-   68114,
-   "abs32",
-   "sec:.bss",
-   1720
-  ],
-  [
-   ".run",
-   68140,
-   "abs32",
-   "sec:.bss",
-   1572
-  ],
-  [
-   ".run",
-   68146,
+   68012,
    "abs32",
    "sec:.bss",
    1725
   ],
   [
    ".run",
-   68152,
+   68022,
+   "abs32",
+   "sec:.bss",
+   1568
+  ],
+  [
+   ".run",
+   68032,
+   "abs32",
+   "sec:.run",
+   14104
+  ],
+  [
+   ".run",
+   68044,
+   "abs32",
+   "sec:.bss",
+   1722
+  ],
+  [
+   ".run",
+   68054,
+   "abs32",
+   "sec:.bss",
+   1720
+  ],
+  [
+   ".run",
+   68060,
+   "abs32",
+   "sec:.bss",
+   1723
+  ],
+  [
+   ".run",
+   68068,
+   "abs32",
+   "sec:.bss",
+   1568
+  ],
+  [
+   ".run",
+   68084,
+   "abs32",
+   "sec:.bss",
+   1724
+  ],
+  [
+   ".run",
+   68090,
+   "abs32",
+   "sec:.bss",
+   1716
+  ],
+  [
+   ".run",
+   68100,
+   "abs32",
+   "sec:.run",
+   14104
+  ],
+  [
+   ".run",
+   68120,
+   "abs32",
+   "sec:.bss",
+   1572
+  ],
+  [
+   ".run",
+   68128,
+   "abs32",
+   "sec:.run",
+   17638
+  ],
+  [
+   ".run",
+   68150,
    "abs32",
    "sec:.bss",
    1722
@@ -18846,504 +18858,518 @@
    68158,
    "abs32",
    "sec:.bss",
-   1716
-  ],
-  [
-   ".run",
-   68164,
-   "abs32",
-   "sec:.bss",
    1720
   ],
   [
    ".run",
-   68170,
-   "abs32",
-   "sec:.bss",
-   1723
-  ],
-  [
-   ".run",
-   68192,
-   "abs32",
-   "sec:.bss",
-   1716
-  ],
-  [
-   ".run",
-   68198,
-   "abs32",
-   "sec:.bss",
-   1568
-  ],
-  [
-   ".run",
-   68208,
-   "abs32",
-   "sec:.run",
-   14060
-  ],
-  [
-   ".run",
-   68230,
+   68184,
    "abs32",
    "sec:.bss",
    1572
   ],
   [
    ".run",
-   68250,
-   "abs32",
-   "sec:.run",
-   17846
-  ],
-  [
-   ".run",
-   68264,
-   "abs32",
-   "sec:.bss",
-   1572
-  ],
-  [
-   ".run",
-   68270,
+   68190,
    "abs32",
    "sec:.bss",
    1725
   ],
   [
    ".run",
-   68276,
-   "abs32",
-   "sec:.bss",
-   1720
-  ],
-  [
-   ".run",
-   68282,
-   "abs32",
-   "sec:.bss",
-   1716
-  ],
-  [
-   ".run",
-   68288,
+   68196,
    "abs32",
    "sec:.bss",
    1722
   ],
   [
    ".run",
-   68294,
+   68202,
+   "abs32",
+   "sec:.bss",
+   1716
+  ],
+  [
+   ".run",
+   68208,
+   "abs32",
+   "sec:.bss",
+   1720
+  ],
+  [
+   ".run",
+   68214,
    "abs32",
    "sec:.bss",
    1723
   ],
   [
    ".run",
-   68316,
+   68236,
    "abs32",
    "sec:.bss",
    1716
   ],
   [
    ".run",
-   68322,
+   68242,
    "abs32",
    "sec:.bss",
    1568
   ],
   [
    ".run",
-   68332,
+   68252,
    "abs32",
    "sec:.run",
-   14060
+   14104
   ],
   [
    ".run",
-   68358,
+   68274,
    "abs32",
    "sec:.bss",
-   1716
+   1572
   ],
   [
    ".run",
-   68364,
+   68294,
+   "abs32",
+   "sec:.run",
+   17890
+  ],
+  [
+   ".run",
+   68308,
    "abs32",
    "sec:.bss",
-   1724
+   1572
   ],
   [
    ".run",
-   68370,
+   68314,
+   "abs32",
+   "sec:.bss",
+   1725
+  ],
+  [
+   ".run",
+   68320,
    "abs32",
    "sec:.bss",
    1720
   ],
   [
    ".run",
-   68378,
+   68326,
    "abs32",
    "sec:.bss",
-   1568
+   1716
   ],
   [
    ".run",
-   68386,
+   68332,
    "abs32",
    "sec:.bss",
    1722
   ],
   [
    ".run",
-   68400,
+   68338,
    "abs32",
-   "sec:.run",
-   14060
+   "sec:.bss",
+   1723
   ],
   [
    ".run",
-   68418,
+   68360,
+   "abs32",
+   "sec:.bss",
+   1716
+  ],
+  [
+   ".run",
+   68366,
+   "abs32",
+   "sec:.bss",
+   1568
+  ],
+  [
+   ".run",
+   68376,
+   "abs32",
+   "sec:.run",
+   14104
+  ],
+  [
+   ".run",
+   68402,
+   "abs32",
+   "sec:.bss",
+   1716
+  ],
+  [
+   ".run",
+   68408,
+   "abs32",
+   "sec:.bss",
+   1724
+  ],
+  [
+   ".run",
+   68414,
+   "abs32",
+   "sec:.bss",
+   1720
+  ],
+  [
+   ".run",
+   68422,
+   "abs32",
+   "sec:.bss",
+   1568
+  ],
+  [
+   ".run",
+   68430,
+   "abs32",
+   "sec:.bss",
+   1722
+  ],
+  [
+   ".run",
+   68444,
+   "abs32",
+   "sec:.run",
+   14104
+  ],
+  [
+   ".run",
+   68462,
    "abs32",
    "sym:__run_start",
    0
   ],
   [
    ".run",
-   68488,
+   68532,
    "abs32",
    "sec:.bss",
    1902
   ],
   [
    ".run",
-   68494,
+   68538,
    "abs32",
    "sym:__run_words",
    0
   ],
   [
    ".run",
-   68506,
+   68550,
    "abs32",
    "sec:.bss",
    1894
   ],
   [
    ".run",
-   68518,
+   68562,
    "abs32",
    "sec:.bss",
    1898
   ],
   [
    ".run",
-   68524,
+   68568,
    "abs32",
    "sec:.run",
-   17404
+   17448
   ],
   [
    ".run",
-   68530,
+   68574,
    "abs32",
    "sec:.bss",
    1898
   ],
   [
    ".run",
-   68548,
+   68592,
    "abs32",
    "sec:.run",
-   15098
+   15142
   ],
   [
    ".run",
-   68570,
+   68614,
    "abs32",
    "sec:.bss",
    118468
   ],
   [
    ".run",
-   68582,
+   68626,
    "abs32",
    "sec:.bss",
    118512
   ],
   [
    ".run",
-   68588,
+   68632,
    "abs32",
    "sec:.bss",
    117856
   ],
   [
    ".run",
-   68648,
+   68692,
    "abs32",
    "sec:.bss",
    118244
   ],
   [
    ".run",
-   68686,
+   68730,
    "abs32",
    "sec:.bss",
    118304
   ],
   [
    ".run",
-   68708,
+   68752,
    "abs32",
    "sec:.bss",
    118468
   ],
   [
    ".run",
-   68720,
+   68764,
    "abs32",
    "sec:.bss",
    118512
   ],
   [
    ".run",
-   68812,
+   68856,
    "abs32",
    "sec:.bss",
    118364
   ],
   [
    ".run",
-   68820,
+   68864,
    "abs32",
    "sec:.bss",
    118548
   ],
   [
    ".run",
-   68826,
+   68870,
    "abs32",
    "sec:.bss",
    118536
   ],
   [
    ".run",
-   68832,
+   68876,
    "abs32",
    "sec:.bss",
    118528
   ],
   [
    ".run",
-   68994,
+   69038,
    "abs32",
    "sec:.bss",
    118112
   ],
   [
    ".run",
-   69012,
+   69056,
    "abs32",
    "sec:.bss",
    118468
   ],
   [
    ".run",
-   69048,
+   69092,
    "abs32",
    "sec:.bss",
    118512
   ],
   [
    ".run",
-   69228,
+   69272,
    "abs32",
    "sec:.bss",
    118112
   ],
   [
    ".run",
-   69290,
+   69334,
    "abs32",
    "sec:.bss",
    118308
   ],
   [
    ".run",
-   69300,
+   69344,
    "abs32",
    "sec:.bss",
    118312
   ],
   [
    ".run",
-   69312,
+   69356,
    "abs32",
    "sec:.bss",
    118176
   ],
   [
    ".run",
-   69370,
+   69414,
    "abs32",
    "sec:.bss",
    118312
-  ],
-  [
-   ".run",
-   69386,
-   "abs32",
-   "sec:.bss",
-   118544
-  ],
-  [
-   ".run",
-   69396,
-   "abs32",
-   "sec:.bss",
-   118500
-  ],
-  [
-   ".run",
-   69406,
-   "abs32",
-   "sec:.bss",
-   118504
-  ],
-  [
-   ".run",
-   69416,
-   "abs32",
-   "sec:.bss",
-   118328
-  ],
-  [
-   ".run",
-   69422,
-   "abs32",
-   "sec:.bss",
-   118320
   ],
   [
    ".run",
    69430,
    "abs32",
    "sec:.bss",
-   118364
+   118544
   ],
   [
    ".run",
-   69436,
-   "abs32",
-   "sec:.run",
-   70252
-  ],
-  [
-   ".run",
-   69442,
-   "abs32",
-   "sec:.run",
-   70253
-  ],
-  [
-   ".run",
-   69448,
+   69440,
    "abs32",
    "sec:.bss",
-   118340
+   118500
+  ],
+  [
+   ".run",
+   69450,
+   "abs32",
+   "sec:.bss",
+   118504
   ],
   [
    ".run",
    69460,
    "abs32",
    "sec:.bss",
+   118328
+  ],
+  [
+   ".run",
+   69466,
+   "abs32",
+   "sec:.bss",
+   118320
+  ],
+  [
+   ".run",
+   69474,
+   "abs32",
+   "sec:.bss",
+   118364
+  ],
+  [
+   ".run",
+   69480,
+   "abs32",
+   "sec:.run",
+   70296
+  ],
+  [
+   ".run",
+   69486,
+   "abs32",
+   "sec:.run",
+   70297
+  ],
+  [
+   ".run",
+   69492,
+   "abs32",
+   "sec:.bss",
+   118340
+  ],
+  [
+   ".run",
+   69504,
+   "abs32",
+   "sec:.bss",
    118344
   ],
   [
    ".run",
-   69472,
+   69516,
    "abs32",
    "sec:.bss",
    118316
   ],
   [
    ".run",
-   69478,
+   69522,
    "abs32",
    "sec:.bss",
    118312
   ],
   [
    ".run",
-   69484,
+   69528,
    "abs32",
    "sec:.bss",
    118348
   ],
   [
    ".run",
-   69490,
+   69534,
    "abs32",
    "sec:.bss",
    118352
   ],
   [
    ".run",
-   69514,
+   69558,
    "abs32",
    "sec:.run",
-   70248
+   70292
   ],
   [
    ".run",
-   69522,
+   69566,
    "abs32",
    "sec:.bss",
    118548
-  ],
-  [
-   ".run",
-   69550,
-   "abs32",
-   "sec:.bss",
-   118332
-  ],
-  [
-   ".run",
-   69556,
-   "abs32",
-   "sec:.run",
-   70248
-  ],
-  [
-   ".run",
-   69562,
-   "abs32",
-   "sec:.bss",
-   118336
   ],
   [
    ".run",
    69594,
    "abs32",
    "sec:.bss",
-   118308
+   118332
   ],
   [
    ".run",
    69600,
    "abs32",
-   "sec:.bss",
-   118464
+   "sec:.run",
+   70292
   ],
   [
    ".run",
-   69622,
+   69606,
    "abs32",
    "sec:.bss",
-   118548
+   118336
+  ],
+  [
+   ".run",
+   69638,
+   "abs32",
+   "sec:.bss",
+   118308
   ],
   [
    ".run",
@@ -19354,304 +19380,318 @@
   ],
   [
    ".run",
-   69654,
+   69666,
+   "abs32",
+   "sec:.bss",
+   118548
+  ],
+  [
+   ".run",
+   69688,
+   "abs32",
+   "sec:.bss",
+   118464
+  ],
+  [
+   ".run",
+   69698,
    "abs32",
    "sec:.bss",
    118504
   ],
   [
    ".run",
-   69660,
+   69704,
    "abs32",
    "sec:.bss",
    118500
   ],
   [
    ".run",
-   69694,
+   69738,
    "abs32",
    "sec:.bss",
    118544
   ],
   [
    ".run",
-   69710,
+   69754,
    "abs32",
    "sec:.bss",
    118504
   ],
   [
    ".run",
-   69744,
+   69788,
    "abs32",
    "sec:.bss",
    118416
   ],
   [
    ".run",
-   69786,
+   69830,
    "abs32",
    "sec:.bss",
    118356
   ],
   [
    ".run",
-   69796,
+   69840,
    "abs32",
    "sec:.bss",
    118412
   ],
   [
    ".run",
-   69810,
+   69854,
    "abs32",
    "sec:.bss",
    118416
   ],
   [
    ".run",
-   69816,
+   69860,
    "abs32",
    "sec:.bss",
    118360
   ],
   [
    ".run",
-   69822,
+   69866,
    "abs32",
    "sec:.bss",
    118356
   ],
   [
    ".run",
-   69944,
+   69988,
    "abs32",
    "sec:.run",
-   73866
+   73926
   ],
   [
    ".run",
-   70040,
+   70084,
    "abs32",
    "sec:.bss",
    118893
   ],
   [
    ".run",
-   70088,
+   70132,
    "abs32",
    "sec:.bss",
    118906
   ],
   [
    ".run",
-   70106,
+   70150,
    "abs32",
    "sec:.bss",
    118924
   ],
   [
    ".run",
-   71340,
+   71400,
    "abs32",
    "sec:.run",
-   19034
+   19078
   ],
   [
    ".run",
-   71344,
+   71404,
    "abs32",
    "sec:.run",
-   19006
+   19050
   ],
   [
    ".run",
-   71348,
+   71408,
    "abs32",
    "sec:.run",
-   18540
+   18584
   ],
   [
    ".run",
-   71352,
+   71412,
    "abs32",
    "sec:.run",
-   18100
+   18144
   ],
   [
    ".run",
-   71356,
+   71416,
    "abs32",
    "sec:.run",
-   19600
+   19644
   ],
   [
    ".run",
-   71360,
+   71420,
    "abs32",
    "sec:.run",
-   18142
+   18186
   ],
   [
    ".run",
-   71364,
+   71424,
    "abs32",
    "sec:.run",
-   18176
+   18220
   ],
   [
    ".run",
-   71368,
+   71428,
    "abs32",
    "sec:.run",
-   18210
+   18254
   ],
   [
    ".run",
-   71948,
+   72008,
    "abs32",
    "sec:.run",
-   74063
+   74123
   ],
   [
    ".run",
-   71952,
+   72012,
    "abs32",
    "sec:.run",
-   74066
+   74126
   ],
   [
    ".run",
-   71956,
+   72016,
    "abs32",
    "sec:.run",
-   74069
+   74129
   ],
   [
    ".run",
-   71960,
+   72020,
    "abs32",
    "sec:.run",
-   74072
+   74132
   ],
   [
    ".run",
-   71964,
+   72024,
    "abs32",
    "sec:.run",
-   74075
+   74135
   ],
   [
    ".run",
-   71968,
+   72028,
    "abs32",
    "sec:.run",
-   74078
+   74138
   ],
   [
    ".run",
-   71972,
+   72032,
    "abs32",
    "sec:.run",
-   74081
+   74141
   ],
   [
    ".run",
-   71976,
+   72036,
    "abs32",
    "sec:.run",
-   74084
+   74144
   ],
   [
    ".run",
-   71980,
+   72040,
    "abs32",
    "sec:.run",
-   74087
+   74147
   ],
   [
    ".run",
-   71984,
+   72044,
    "abs32",
    "sec:.run",
-   74090
+   74150
   ],
   [
    ".run",
-   71988,
+   72048,
    "abs32",
    "sec:.run",
-   74093
+   74153
   ],
   [
    ".run",
-   71992,
+   72052,
    "abs32",
    "sec:.run",
-   74096
+   74156
   ],
   [
    ".run",
-   72296,
+   72356,
    "abs32",
    "sec:.run",
-   52986
+   53030
   ],
   [
    ".run",
-   72300,
+   72360,
    "abs32",
    "sec:.run",
-   50828
+   50872
   ],
   [
    ".run",
-   72304,
+   72364,
    "abs32",
    "sec:.run",
-   50832
-  ],
-  [
-   ".run",
-   72316,
-   "abs32",
-   "sec:.run",
-   50744
-  ],
-  [
-   ".run",
-   72328,
-   "abs32",
-   "sec:.run",
-   50720
-  ],
-  [
-   ".run",
-   72336,
-   "abs32",
-   "sec:.run",
-   74099
+   50876
   ],
   [
    ".run",
    72376,
    "abs32",
    "sec:.run",
-   74104
+   50788
   ],
   [
    ".run",
-   72424,
+   72388,
    "abs32",
    "sec:.run",
-   74112
+   50764
   ],
   [
    ".run",
-   73862,
+   72396,
    "abs32",
    "sec:.run",
-   62596
+   74159
+  ],
+  [
+   ".run",
+   72436,
+   "abs32",
+   "sec:.run",
+   74164
+  ],
+  [
+   ".run",
+   72484,
+   "abs32",
+   "sec:.run",
+   74172
+  ],
+  [
+   ".run",
+   73922,
+   "abs32",
+   "sec:.run",
+   62640
   ]
  ],
  "sites": [
@@ -20894,6 +20934,36 @@
    ]
   },
   {
+   "addr": "0x400cf78e",
+   "len": 8,
+   "stock_sha256": "884002987324042d07bee34ad06ca9f9199eec28954f9ea0e6402a54b21aff1a",
+   "new": "4ef9000000004e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:mw_perf_edit_arrow",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x400d1484",
+   "len": 8,
+   "stock_sha256": "a8adedbf9fbde6b0dabf5943a6347e7e68023baf24508bf595626a5da7e43c1c",
+   "new": "4ef9000000004e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:mw_scene_edit_arrow",
+     0
+    ]
+   ]
+  },
+  {
    "addr": "0x400e2924",
    "len": 2,
    "stock_sha256": "a8e774a529ecac8cd402f40263e3be8f3998c6a4fd734961cf0ad590e2926d6a",
@@ -21536,6 +21606,7 @@
    "perf-cpu-mark.c": "b8d28dcfbdeea7bfa8b3f6e6c25f965ee2aa3664790ed12b131526a3825cba21",
    "perf-screen-rate.c": "c9ed7d0ce83e2a1568f3a4645231c61d1e9115216369c8d2fd569c65f055d5ef",
    "pad-pressure.s": "6b1ec9f32b512fe7c0d3185b78344cd525ec0bdb4926e13f2fdad1b6d92885c4",
+   "edit-redraw.s": "f28385f08db5c4b9ae0e7196e44c2bed32b84836cfbee8e7ad819bf83c53645a",
    "link.c": "7e1b6e6a2535ae04cc9c21f3ee815972a9964328f069493c7ac365f429039d41",
    "link.s": "f4dcdbf3cd542b6eeb685cbab520f9c1f23702c724a5b4a48b08ff1075af1a92",
    "load.c": "589818dd49c30456986869319a1afd2800cc261f5c8b5ba79d25700ff613eb90",

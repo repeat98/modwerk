@@ -11,7 +11,7 @@ Modwerk's own sources sit beside them in `base/`, and `base.json`'s `common` and
 recipe when the build stages it, so the imported files stay exact. `common` goes into every variant: the machine list's
 sections (`sections.c`; [machine list sections](../README.md#machine-list-sections)), the amp envelope's record
 (`amp.s`; [amp envelope record](../README.md#amp-envelope-record)), the FX track's edit save (`fxguard.s`), the
-[lean engine](#lean-engine) (`perf-*`) and [pad pressure](#pad-pressure) (`pad-pressure.s`). `add` holds the FX track's lock
+[lean engine](#lean-engine) (`perf-*`), [pad pressure](#pad-pressure) (`pad-pressure.s`) and the [edit screens' redraw](#edit-screens-redraw) (`edit-redraw.s`). `add` holds the FX track's lock
 words (`locks.c`, `locks.s`) and the send bus (`sendbus.c`, `sendbus.s`, `fx-tables.h`;
 [send effects](../README.md#send-effects)). A site names the stock bytes it replaces by length and SHA-256 only; the
 build fills them from your OS. `common` holds the USB link's part every base carries (`link.c`, `link.s`, `load.c`, `diag.c`: identity, set
@@ -95,6 +95,16 @@ records the roll's velocity, which is written as on stock. The module's evidence
 PP01 and CA02) is kept in [its verification records](../../../../docs/verification/2026-11-06-rytm-pad-pressure-fix-0-2-0.md),
 the fold-in's emulator run in [its own](../../../../docs/verification/2026-11-22-rytm-base-pad-pressure.md).
 
+## Edit screens' redraw
+
+Every variant redraws performance edit and scene edit after LEFT and RIGHT (`common`, `edit-redraw.s`; Nathaniel Pavel). Stock's
+two key handlers (`0x400cf676`, `0x400d1378`) move the menu strip's cursor and return without asking for a redraw, so the new
+cursor showed only when something else redrew the screen, up to a second later; the GLOBAL menu asks right after its move
+(`0x40077b9c`). Two 8-byte jump sites at the end of that path (`0x400cf78e`, `0x400d1484`; key 68's path reaches them too) pop as
+stock does, call `0x40078580` on the handler's own view (read from its frame), and take stock's exit. On the author's unit
+(28 November 2026, ER02: this base with Improved Modulation, RAM-booted) the arrows answered at once; on stock 1.74 and on
+the base without the sites they lagged. Scene Mutes jumps into the scene edit handler and goes through the sites unchanged.
+
 ## Beside elekloader's core-ar2
 
 This base is Modwerk's, not elekloader's core-ar2, and its core work happens here
@@ -159,11 +169,11 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Ubuntu 24.04 m68k-linux-gnu GCC 13.3.0 | 10,320 | 94 | sources, sites, interface |
 | Debian 13 m68k-linux-gnu GCC 14.2.0 | 10,168 | 93 | sources, sites, interface |
 
-The send-bus variant (`c0c0eff6`) has 74,128 bytes of `.run` and 120,076 of `.bss` (about 33,700 and 108,860 of them the runtime loader and its glue, with the base's held sites, 3,875 and 192 since
-the lean engine, 44 of `.run` pad pressure, 3,396 and 6,848 the link's identity, load and diagnostics log, measured 25 November 2026), 62 of the kit's 64 storage bits and 3 bits of each sound (a voice machine's type): the rest of the
+The send-bus variant (`1967218c`) has 74,188 bytes of `.run` and 120,076 of `.bss` (about 33,700 and 108,860 of them the runtime loader and its glue, with the base's held sites, 3,875 and 192 since
+the lean engine, 44 of `.run` pad pressure, 60 the edit screens' redraw, 3,396 and 6,848 the link's identity, load and diagnostics log, measured 25 November 2026), 62 of the kit's 64 storage bits and 3 bits of each sound (a voice machine's type): the rest of the
 [mod area](../README.md#memory-and-budgets) stays for modules and the effect that runs, whose work area is the RAM they
-leave free (`sendbus.c`). The voices variant (`d670789c`) has 55,954 bytes of `.run` and 118,732 of `.bss`, and plain (`0b5b4ce1`) 51,794
-and 117,268, the lean engine, pad pressure, the link's part and the runtime loader included: with Analog BD 0.2.1 linked, the set took 19,520 B less of the mod area on voices (before the lean engine, which both variants carry)
+leave free (`sendbus.c`). The voices variant (`abe7e90f`) has 56,014 bytes of `.run` and 118,732 of `.bss`, and plain (`d2751bb5`) 51,854
+and 117,268, the lean engine, pad pressure, the edit screens' redraw, the link's part and the runtime loader included: with Analog BD 0.2.1 linked, the set took 19,520 B less of the mod area on voices (before the lean engine, which both variants carry)
 than on send-bus.
 
 The release records its sources but not its compiler, and none of these reproduces its compiled code byte for byte.

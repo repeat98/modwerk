@@ -45,6 +45,7 @@
       "../base/perf-cpu-mark.c",
       "../base/perf-screen-rate.c",
       "../base/pad-pressure.s",
+      "../base/edit-redraw.s",
       "../base/link.c",
       "../base/link.s",
       "../base/load.c",
@@ -238,6 +239,20 @@
         "stockSha256": "eb8c3b4455860d7a405903deb4a71d861baed698a9ab2fbb8c1166d596dffcd1",
         "op": "jsr",
         "target": "mw_pad_pressure_out"
+      },
+      {
+        "addr": "0x400cf78e",
+        "len": 8,
+        "stockSha256": "884002987324042d07bee34ad06ca9f9199eec28954f9ea0e6402a54b21aff1a",
+        "op": "jmp",
+        "target": "mw_perf_edit_arrow"
+      },
+      {
+        "addr": "0x400d1484",
+        "len": 8,
+        "stockSha256": "a8adedbf9fbde6b0dabf5943a6347e7e68023baf24508bf595626a5da7e43c1c",
+        "op": "jmp",
+        "target": "mw_scene_edit_arrow"
       },
       {
         "addr": "0x400e2924",
