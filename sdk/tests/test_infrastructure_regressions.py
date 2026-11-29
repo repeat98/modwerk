@@ -308,6 +308,10 @@ class SelectiveImport(unittest.TestCase):
             self.assert_extension_holds('loadable-dsp-subst-builder.json', path, change['after'])
         for path, digest in record['builderSourcesUnchanged'].items():
             self.assert_extension_holds('loadable-dsp-subst-builder.json', path, digest)
+        self.assertEqual(len(record['selections']), 128)
+        for row in record['selections']:
+            self.assertIsNotNone(row['after'])
+            self.assertEqual(row['before'], row['after'])
 
     def test_poly8_builder_preserves_current_main_without_poly8(self):
         import json
