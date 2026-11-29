@@ -83,7 +83,7 @@ export const CREDIT_SECTIONS: readonly CreditSection[] = [
       },
       {
         name: 'elekloader', author: 'irpina and contributors',
-        description: 'The earlier vendored TypeScript kit for Digitakt and Digitone browser builds, and the original shared cores and package format that Modwerk’s machine stack started from. Its public ABI and adaptation guides also informed Modwerk’s core research. Builds now run on Modwerk’s own builder, bases and cores.',
+        description: 'The earlier vendored TypeScript kit for Digitakt and Digitone browser builds, and the original shared cores and package format that Modwerk’s machine stack started from. Its public ABI and adaptation guides also informed Modwerk’s core research. Builds now run on Modwerk’s own builder, and each machine moves to Modwerk’s own base and core.',
         links: [repo('irpina/elekloader')],
       },
     ],
