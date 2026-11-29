@@ -128,8 +128,14 @@ This exact image has now RAM-booted on the submitter's MKII and completed an
 acknowledged30-minute trial/Undo. See the
 [29November exact-build record](../../../docs/verification/2026-11-29-returning-processors-mkii.md)
 for owner audio/XVOL/save-reload reports, cached load readings and the host-only
-USB Audio reconnect correction. Flash/cold boot/official-OS restoration and
-formal physical pricing remain unqualified. No Keep or flash occurred.
+USB Audio reconnect correction. The owner subsequently authorized native CF
+installation: exactaa448 started after the update and a power-off restart,
+with fresh USB identity/inventory verification. The owner reports normal
+official1.40C startup after restoration. A final originaleb667 reinstall
+restored the exact original ten-module set, independently verified; card
+cleanup and saved-file hashes passed. The standard CF install leaves one NOR
+image; the previous two-slot fallback layout was not reconstructed. No module
+Keep ran. Formal matched eight-track physical pricing remains unqualified.
 
 The independently reviewed host-fixture Fix2358 is on a3fa66680 with refreshed
 full local checks passing against currentmain. Base-specific fixed reset/Y/
@@ -154,8 +160,10 @@ directUSB run; a cable/hub cause remains unproven.
 
 The historical1562second persistentUndo cause remains unknown. Current-build
 liveFX/bothcores, normalset, load/persistence and longUndo observations are now
-recorded for aa4481c3; e875 remains separate older evidence. Keep the proposal
-a draft pending the new flash/recovery requirement and full qualification.
+recorded for aa4481c3, including native CF/cold startup, attributed official-OS
+restoration and exact original module restoration. e875 remains separate older
+evidence. Final readiness and maintainer review still apply; no universal
+recovery or formal lightweight performance claim is made.
 The submitter tests their contribution; the maintainer accepts/releases
 the cumulative Base, then M/S receives its separate module submission.
 

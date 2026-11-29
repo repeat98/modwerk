@@ -16,7 +16,9 @@ Compiled SDK268678af; generated size metadata/checks at4d88f56a9.
 M/S package remains byte-identical
 `cdcb3a5110ce045fa718b9ca55815da22a65e4b68e5b9ab34ea7f9781bfc3b69`;
 Apply Scene remains236231aaaf2914ed4a4932eda74c455f834d9e0791c0833addd5589b31d23869.
-No Keep, flash, adoption of a foreign card set or cost-table write was sent.
+No Keep, adoption of a foreign card set or cost-table write was sent. The
+subsequent owner-authorized native CF flash/restoration sequence is recorded
+below; the earlier RAM trials did not write firmware.
 
 ## Starting set and RAM boot
 
@@ -32,15 +34,17 @@ restore refusal258, as designed. This is not yesterday's empty-twin baseline.
 The exact current RAM baseline is
 `508a0071304b73ee8830dda8d8458f90d29d6736ba573833cdb216f207f7e4fd`.
 The card's original set is retained until a Keep by the restore implementation;
-no Keep was sent. A final original-Base/ten-module power-cycle verification is
-still pending and is not claimed by checking this nine-module RAM baseline.
+no Keep was sent. After the later official-OS/original-Base CF restorations,
+an independent read matched the original Base, whole-set digest and all ten
+original live IDs/layouts/names, including USB Audio layout8.
 
 The new compact encoder packs the internal.run stream. `build_core.py` builds
 MAIN.raw from that already packed stream; the uploaded hash above is that
-MAIN, so the observed RAM boot did exercise its.run unpacker. The outer NOR
-bootloader/container path and a cold NOR boot are separate, untested claims.
-Native/browser bytes, unchanged decoder format and bootloader-copy proofs
-remain structural evidence, not a flash/recovery guarantee.
+MAIN, so the observed RAM boot did exercise its.run unpacker. The same exact
+container subsequently started after a native CF flash and an owner-performed
+power-off restart. These are observations on this unit/build; native/browser
+parity and bootloader-copy proofs do not guarantee startup or recovery on
+other units or after every failure.
 
 ## Actual trials
 
@@ -100,6 +104,53 @@ case above is different: removal was verified, with no persistent M/S state.
 The agent did not listen or attest to the owner's sound judgment. Power-cycle
 durability and native M/S parameter locks/LFO/Part Copy/Reload are not claimed.
 
+## Native CF flash, cold startup and restoration
+
+After the owner explicitly authorized the normal CF procedure, the card's
+projects, samples and Modwerk files were backed up privately:36,513 files,
+12,475,513,025 bytes, every copied file size/SHA256 verified against its source.
+The source was read-only during copying. Two protected macOS housekeeping
+folders were included only in an additional full-device image: its embedded
+integrity checks passed, but macOS refused to mount it; the verified ordinary
+file backup is the usable project backup. No card contents are published here.
+
+One real OS image was staged in the card root at a time. The old0.7 update
+image was parked without changing its data. The two original MODWERK saved-set
+files were SHA256-matched to the backup at every stage; no module Keep ran.
+
+1. The exact candidate `.bin` SHA256 above was copied/read-back verified. The
+   owner ran native SYSTEM > OS UPGRADE, continued the same-version warning
+   and reported **“updated adnd rebooted.”** Fresh USB reads returned exact
+   Baseaa448, baseline508a0071 and all nine expected compatible modules. NOR
+   layout changed from the original two-slot installation to a standard
+   single-image CF installation.
+2. The owner was asked to stop, switch off, wait10seconds and switch on, and
+   reported **“restarted, starts normally and USB connected. continue.”** A new
+   USB connection independently verified exactaa448, the same whole-set digest
+   and live inventory. This covers the requested exact-image flash/power cycle.
+3. Unchanged official Elektron1.40C `.bin` SHA256
+   `34695b606eb00e1b4dded5fd0c4b66f3a460522a632e47d7416dbd220599e1ad`
+   was staged/read-back verified. The owner performed native CF OS UPGRADE and
+   rebooted. Asked whether OS1.40C started normally, they reported **“yes. it
+   does.”** This is an owner-reported official-OS restoration and startup;
+   the agent did not observe the stock screen. DIN emergency recovery was not run.
+4. The original Baseeb667 was reconstructed privately from its exact older
+   source/greedy codec; expected original release sizes and unchanged stock
+   bootloader copy were checked. Its prepared `.bin` SHA256 was
+   `0830b4babd29784b1de65e4c3794dcfcc720be3e49cf6ecd7539eeffb7e5fd0f`.
+   After native CF installation/reboot, the owner reported **“done, up.”** Fresh
+   USB reads matched exact original Baseeb667 and whole-set digesta60599b1
+   above, with all ten original live module IDs/layouts/names. The single-image
+   NOR layout remains: the former dual-slot fallback layout is not reconstructed.
+
+The runtime Base and exact saved/live module set are restored. Final card
+cleanup restored the old root image/name and original AppleDouble bytes with
+SHA256 verification, removed only this test's update image/holding folder,
+rechecked both saved module files against the backup and safely ejected the
+card. The owned USB bridge stopped and the shared unit queue was released.
+No broad hardware/recovery guarantee, native M/S locks or full performance
+qualification follows from these observations.
+
 ## Edge cases and remaining work
 
 | Case | Risk | How run | Result |
@@ -113,11 +164,13 @@ durability and native M/S parameter locks/LFO/Part Copy/Reload are not claimed.
 | Normal module names plus USB Audio | Descriptor teardown loses host reply |180s trial, then corrected20s reconnect/retirement check | corrected client acknowledged; independent baseline verified |
 | Wrong reconnect owner or stale state | Client falsely reports success |38 focused host tests, fixed protocol expectations | pass |
 | Full physical pricing | Unbounded CPU/DSP or frame share | Matched eight-track neutral/active prices | not run: this release Base has no development control/measurement interface |
-| Flash and cold boot | NOR/container startup differs from RAM | Reviewer requested exact-image flash/power cycle | not run: RAM-only authorization; backup/recovery preparation pending |
-| Official-OS restore | Failure prevents returning to stock | Official CF/DIN recovery procedure | not run: separate persistent-write approval and staged backups required |
-| Final original setup | Unit remains on temporary Base | Owner power cycle, original ten-module identity check | not run: awaiting owner action after RAM checks |
+| Flash and cold boot | NOR/container startup differs from RAM | Exact-image native CF update, owner power-off restart, fresh identity/inventory | pass on exactaa448 |
+| Official-OS restore | Failure prevents returning to stock | Unchanged1.40C native CF installation and owner reboot | owner reports normal1.40C startup; DIN emergency recovery not run |
+| Final original setup | Unit remains on test Base | Originaleb667 native CF install/reboot; exact whole-set/live inventory read | original Base and exact ten modules verified; former dual-slot NOR layout not reconstructed; cleanup verified |
 
-No emulator, OctaPanel or firmware-execution harness was built or run. No
-flash/recovery success, full procedure pass, original-setup restoration or
-module release is claimed. This proposal remains a draft for the remaining
-reviewed hardware requirements.
+No emulator, OctaPanel or firmware-execution harness was built or run. The
+exact-build native CF/cold-start result, attributed official-OS restoration
+and original runtime/module restoration above do not assert a full automated
+procedure pass, worst-case pricing, universal recovery or module release.
+No further unit operation is planned for this record. Computer readiness and
+maintainer review determine the submission handoff; this is not a module release.
