@@ -23,7 +23,7 @@
   "sdk/machines/octatrack/elekloader/boot.s": "32f0c9a612c7615d90aed0f4ec9be2b4b7949ab250b229b98415a0ab5f0e3463",
   "sdk/machines/octatrack/elekloader/boot_anim.c": "191960aa25ebd605ad7be5e77dd00c243f2bd8619e7caf34c657ef0feeb7e743",
   "sdk/machines/octatrack/elekloader/boot_anim.s": "c1abdf728b67ee9a1b5509b197edc6592c17baf35200634311765686e4ab839d",
-  "sdk/machines/octatrack/elekloader/build_core.py": "63653382f75fb380820b3d6e22278ec9e0ead5efdadee0aa7381caa0b772c597",
+  "sdk/machines/octatrack/elekloader/build_core.py": "89e7dfe55fdeb894627684c72c99c34983e2cac0462067abdd1cac376d810d65",
   "sdk/machines/octatrack/elekloader/build_ports.py": "0b219995fe2f0d88227426720c3d2202f0721fdbba17b8e12998cc962b9d1a10",
   "sdk/machines/octatrack/elekloader/build_stub.py": "0553f08787b1668084f55ebecad903de1304c83038abe4a3ed23be3a89339e9e",
   "sdk/machines/octatrack/elekloader/check_flash_safety.py": "1df7e66ba3af1476e9011355f3a5f2411db2efb3316ae32d3e6ef0e2653ad229",
