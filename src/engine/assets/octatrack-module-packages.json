@@ -899,7 +899,7 @@
     {
       "id": "tempo-lfo",
       "octabam": true,
-      "abi": 7,
+      "abi": 8,
       "features": 1,
       "sites": 0,
       "copies": 0,
