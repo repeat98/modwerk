@@ -26,7 +26,6 @@ MENU_HANDLER = 0x400be7a2  # the same entry's YES routine (stock's CHAIN list, 0
 MENU_ICON = 0x400be79e     # the same entry's icon (stock's CHAIN pictures, 0x400be5c2)
 MENU_TITLE_INDEX = 0x40057f48  # the Arranger menu title's `mvz.b 0x80000005` operand (stock's index)
 MENU_TITLE_FORMAT = 0x40057f54  # its `pea 0x400b47e6` operand ("ARR %d:%s")
-COUNTER = (0x40047eca, 0x40047efc)  # the operands of the main screen's two `pea 0x400b45d9` (" %d/%d ", the count right of the name)
 CHAIN_ROWS = (0x40048eb8, 0x400496e6)  # the operands of the arranger rows' `pea 0x400b4652` ("CHAIN ARR. %d", whose "%d" is shared)
 
 MODULE = Module(
@@ -59,9 +58,6 @@ MODULE = Module(
                            "the Arranger menu's title format: stock's ARR %d:%s, or SONG %d:%s in a setlist"),
                  *(SymbolRef(at, 0x400b4652, "songbook", "as_chain_text",
                              "the arranger rows' chain line reads the module's text (the next song's name), not CHAIN ARR. %d")
-                   for at in CHAIN_ROWS),
-                 *(SymbolRef(at, 0x400b45d9, "songbook", "as_count_fmt",
-                             "the count right of the name on the main screen reads the module's format: stock's, or none in a setlist")
-                   for at in COUNTER),),
+                   for at in CHAIN_ROWS),),
     gates=(Gate("modules/songbook/verify.py", remix_arg=False),),
 )
