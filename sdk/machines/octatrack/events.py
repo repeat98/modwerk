@@ -499,8 +499,7 @@ def markdown(reg):
 def browser(reg):
     """What the site checks of a package's hook words before it stages one (src/engine/elekloader/module-set.ts):
     each word's kind by hook index, a take hook's or table's room, a table's record size. No sites or guards."""
-    kinds = {'call': lambda e: 'raise' if _raised(e) else 'call', 'take': lambda e: 'take', 'table': lambda e: 'table',
-             }
+    kinds = {'call': lambda e: 'raise' if _raised(e) else 'call', 'take': lambda e: 'take', 'table': lambda e: 'table'}
     rows = []
     for e in reg['events']:
         row = dict(index=e['index'], event=e['event'], kind='accessor' if e.get('accessor') else kinds[e['kind']](e))

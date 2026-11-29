@@ -184,7 +184,7 @@ class ColdFire(unittest.TestCase):
             self.assertEqual(codegen.check_mcf54455(objects[:2]), 2)
 
     def objects(self, work, codegen):
-        flags = ['-mcpu=54455', '-msoft-float', '-O2', '-std=c99', '-ffreestanding', '-fno-builtin', '-fno-common',
+        flags = ['-mcpu=54455', '-msoft-float', '-Os', '-std=c99', '-ffreestanding', '-fno-builtin', '-fno-common',
                  *codegen.FLAGS, '-Wall', '-Wextra', '-Werror', '-I', BASE, '-I', OT / 'include']
         out = []
         for source in (BASE / 'scale.c', BASE / 'scale_state.c'):
