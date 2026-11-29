@@ -124,7 +124,12 @@ Browser/native firmware SHA2566723836ba3fb054268266c303e92dd5097961b96b9eec62fa8
 MAIN1364180/1572864 bytes; packedcontainer850656/851712 (1056spare).
 Browser/native bytes, declared sites and retained bootloader-copy proofs pass.
 These are computer structural checks, not a boot or recovery guarantee.
-This exact new image has NOT run on a unit; full readiness/qualification remain.
+This exact image has now RAM-booted on the submitter's MKII and completed an
+acknowledged30-minute trial/Undo. See the
+[29November exact-build record](../../../docs/verification/2026-11-29-returning-processors-mkii.md)
+for owner audio/XVOL/save-reload reports, cached load readings and the host-only
+USB Audio reconnect correction. Flash/cold boot/official-OS restoration and
+formal physical pricing remain unqualified. No Keep or flash occurred.
 
 The independently reviewed host-fixture Fix2358 is on a3fa66680 with refreshed
 full local checks passing against currentmain. Base-specific fixed reset/Y/
@@ -148,9 +153,10 @@ NoKeep/flash. Two precedingMacUSBpanics were not reproduced on the authorized
 directUSB run; a cable/hub cause remains unproven.
 
 The historical1562second persistentUndo cause remains unknown. Current-build
-liveFX/bothcores, normalset, load/persistence and longUndo require a new exact
-unit record; e875 observations do not qualify aa4481c3. Keep the Base proposal
-a draft. The submitter tests their contribution; the maintainer accepts/releases
+liveFX/bothcores, normalset, load/persistence and longUndo observations are now
+recorded for aa4481c3; e875 remains separate older evidence. Keep the proposal
+a draft pending the new flash/recovery requirement and full qualification.
+The submitter tests their contribution; the maintainer accepts/releases
 the cumulative Base, then M/S receives its separate module submission.
 
 Claims linked to2248: dsp-region octatrack/returning-processor-chain,
