@@ -332,10 +332,13 @@ void modwerk_cost_stamp(unsigned k)
         ++modwerk_cost[26]; modwerk_cost[27] += d;
     }
 }
-/* dev.c's FREEZE TEST: the UI tick stands still this many seconds (the timer runs at 132 MHz), audio and USB go on. */
+/* dev.c's FREEZE TEST: the UI tick stands still this many seconds (the timer runs at 132 MHz), audio and USB go on.
+ * From the second tick on, as when diag_tick ran it; called before diag_tick, since inlined there it grew the tick by
+ * about 500 bytes. */
 volatile uint32_t modwerk_diag_test_freeze;
 static void test_freeze(void)
 {
+    if (!started) return;
     uint32_t seconds = modwerk_diag_test_freeze, from = DTCN3;
     modwerk_diag_test_freeze = 0;
     while (seconds && DTCN3 - from < seconds * 132000000u) {}
@@ -363,7 +366,7 @@ static void keep_trace(uint32_t count)
 }
 void modwerk_diag_tick(void)
 {
-    MW_STAMP(8); diag_tick(); MW_STAMP(9);
+    MW_STAMP(8); test_freeze(); diag_tick(); MW_STAMP(9);
 }
 static void diag_tick(void)
 {
@@ -371,7 +374,6 @@ static void diag_tick(void)
     /* The late entries of stock's own start, before this first tick (tens to 172 on units), make no incident: logged at
      * second 0 they held back the session's first real one for HOT_GAP. The counts stay since boot. */
     if (!started) { start(l); stalls = stall_count(); frame_skips = start_skips = mw_frame_skips, late_overs = start_overs = mw_late_over; start_long = mw_late_after_long, start_low = mw_late_low; started = 1; return; }
-    test_freeze();
     ticks = ticks + 1u;
     uint32_t stalled = stall_count(); /* a stall record since the last tick: keep the frames before it */
     if (stalled != stalls) { if (stalled) keep_trace(stalled); stalls = stalled; }

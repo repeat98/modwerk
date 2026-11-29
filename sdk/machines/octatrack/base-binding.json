@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "identity": "f4529894d5a10d8a795b40eb3e9de102631c839c0b8d269389073c07c25483b8",
+ "identity": "d60d0f3a4884f89a292339f546c2d9d684c9c258c2b5aca930cbb5fdf1d7e93f",
  "arena": 1092457952,
  "pool": 1087945504,
  "symbols": {
@@ -15,6 +15,6 @@
   "analog-bassdrum": "4a78ab49a5392931198370fd59988e4e0983cab0aaf1c73d35e2b8d886020efb"
  },
  "variants": {
-  "off": "f4529894d5a10d8a795b40eb3e9de102631c839c0b8d269389073c07c25483b8"
+  "off": "d60d0f3a4884f89a292339f546c2d9d684c9c258c2b5aca930cbb5fdf1d7e93f"
  }
 }
