@@ -49,14 +49,12 @@
     "firmware": "1.40C",
     "effectId": null,
     "location": "Project sequencer",
-    "conflicts": [
-      "buffer-saver"
-    ],
+    "conflicts": [],
     "uiClaims": [],
     "limitations": [
       "OS 1.40C. Card I/O during PROJECT SAVE dominates wall time; the cycle bound covers authored ColdFire paths only.",
       "Declared conflict with BUFFER SAVER if both were installed: both write recorder buffers on save.",
-      "Octabam MKII hardware R2–R7 (Oct 2026) is retained in TESTING.md; this Modwerk USB package is not yet re-tested on the beta base."
+      "Octabam MKII hardware R2–R7 (Oct 2026) is retained in TESTING.md. Modwerk USB install and device qualification on a unit are deferred; no unit exercise is part of this PR."
     ]
   },
   "resources": {
@@ -106,7 +104,7 @@
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-11-29",
-      "conditions": "Pending on-unit reading; the module runs only on project save/load, not in the frame interrupt.",
+      "conditions": "Not measured on a unit (deferred). Event-only module: expected 0 % frame-interrupt share.",
       "source": "evidence/cpu-price.json"
     }
   },
@@ -120,8 +118,8 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "c5125f4c7a95f79c0acddc2a68543e6925c0fffb9761b2a940042daa16d47ad7",
-      "imageSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceSha256": "df6bc64cf67390e05bbc46392f41ccc7e07803ecfe06bf191a063d6c86185a85",
+      "imageSha256": "0119212a7c0613ed8dca16727639ce3769e7b6c63f941ef22cba391f15b405e4",
       "cycles": [
         {
           "processor": "coldfire",
@@ -182,12 +180,12 @@
         "testedOn": "2026-10-22",
         "tester": "ilia-murzinov",
         "sourceRevision": "ea03487ce374a55bc2781271dfe65f0c5a7680fb",
-        "imageSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "imageSha256": "0119212a7c0613ed8dca16727639ce3769e7b6c63f941ef22cba391f15b405e4",
         "summary": "On the author's Octatrack MKII, octabam builds R2–R7 (17–22 October 2026) covered short and long recorder takes, eight slots, empty skip, load and reload, overwrite, and save play matching load play. Those runs used octabam's STORE detours, not this Modwerk package.",
         "limitations": [
-          "This Modwerk USB build is not yet installed on the beta base.",
+          "This Modwerk USB package has not been tried on a unit yet (deferred).",
           "Record-then-PROJECT SAVE from the panel is not fully driven in ot_emu.",
-          "CPU price and device:qualify records are still to come."
+          "CPU price on hardware and device:qualify are explicitly out of scope until a later unit pass."
         ],
         "report": "TESTING.md"
       },

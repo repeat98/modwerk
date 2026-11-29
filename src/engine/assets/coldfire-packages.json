@@ -265,5 +265,2991 @@
       "size": 7168,
       "align": 512
     }
+  ],
+  "contracts": [
+    {
+      "moduleId": "airwindows-chorus",
+      "key": "AIR CHORUS",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "analog-bassdrum",
+      "key": "ANALOG BD",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074232156,
+          "bytes": 6,
+          "label": "show the stock right-chevron for the Analog BD engine pool"
+        },
+        {
+          "kind": "detour",
+          "address": 1074190212,
+          "bytes": 8,
+          "label": "draw the Analog BD engine browser in the stock pool layout"
+        },
+        {
+          "kind": "detour",
+          "address": 1074237924,
+          "bytes": 8,
+          "label": "track double-tap opens the Analog BD engine list"
+        },
+        {
+          "kind": "detour",
+          "address": 1073951960,
+          "bytes": 6,
+          "label": "format machine row 5 as ANALOG BD"
+        },
+        {
+          "kind": "detour",
+          "address": 1073989928,
+          "bytes": 6,
+          "label": "point SRC SETUP at six machine names"
+        },
+        {
+          "kind": "detour",
+          "address": 1073993496,
+          "bytes": 6,
+          "label": "main page name lookup for the signed AB track"
+        },
+        {
+          "kind": "detour",
+          "address": 1074053994,
+          "bytes": 6,
+          "label": "second main page name lookup for the signed AB track"
+        },
+        {
+          "kind": "detour",
+          "address": 1073990016,
+          "bytes": 6,
+          "label": "SRC SETUP row highlights AB on a signed FLEX track"
+        },
+        {
+          "kind": "detour",
+          "address": 1074235080,
+          "bytes": 6,
+          "label": "main chooser row highlights AB on a signed FLEX track"
+        },
+        {
+          "kind": "detour",
+          "address": 1074103772,
+          "bytes": 10,
+          "label": "SRC SETUP opens on ANALOG BD for the AB track"
+        },
+        {
+          "kind": "detour",
+          "address": 1074078238,
+          "bytes": 10,
+          "label": "publish the Analog BD SRC SETUP descriptor"
+        },
+        {
+          "kind": "detour",
+          "address": 1074235526,
+          "bytes": 10,
+          "label": "the track's machine list opens on ANALOG BD for the AB track"
+        },
+        {
+          "kind": "detour",
+          "address": 1073946228,
+          "bytes": 10,
+          "label": "resolve the signed track's AB page without changing other FLEX tracks"
+        },
+        {
+          "kind": "detour",
+          "address": 1074239516,
+          "bytes": 6,
+          "label": "admit Analog BD at main chooser commit"
+        },
+        {
+          "kind": "detour",
+          "address": 1074112022,
+          "bytes": 6,
+          "label": "admit Analog BD at SRC SETUP commit"
+        },
+        {
+          "kind": "detour",
+          "address": 1074112592,
+          "bytes": 6,
+          "label": "the same at SRC SETUP's second commit path"
+        },
+        {
+          "kind": "detour",
+          "address": 1073980718,
+          "bytes": 8,
+          "label": "SETUP's editor stores ANALOG BD's row in the track's FLEX slot"
+        },
+        {
+          "kind": "detour",
+          "address": 1073991064,
+          "bytes": 8,
+          "label": "SETUP's drawer reads ANALOG BD's row from the track's FLEX slot"
+        },
+        {
+          "kind": "detour",
+          "address": 1073750808,
+          "bytes": 8,
+          "label": "the Part validator reads an AB track's FLEX slots as the AB's"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074619448,
+          "bytes": 4,
+          "label": "abcontrol:ab_render (FLEX renderer: signed AB tracks synthesize source samples)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074585870,
+          "bytes": 4,
+          "label": "abcontrol:ab_engine_left (LEFT from Analog BD engine pool to machine chooser)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074591508,
+          "bytes": 4,
+          "label": "abcontrol:ab_engine_right (RIGHT on Analog BD enters its engine pool)"
+        },
+        {
+          "kind": "poke",
+          "address": 1074238024,
+          "bytes": 4,
+          "label": "machine chooser has six rows, ANALOG BD the last"
+        },
+        {
+          "kind": "poke",
+          "address": 1074103802,
+          "bytes": 4,
+          "label": "SRC SETUP selector has six rows"
+        },
+        {
+          "kind": "poke",
+          "address": 1073989968,
+          "bytes": 2,
+          "label": "SRC SETUP name lookup admits AB"
+        },
+        {
+          "kind": "poke",
+          "address": 1074235000,
+          "bytes": 2,
+          "label": "machine chooser draws AB"
+        },
+        {
+          "kind": "poke",
+          "address": 1074235086,
+          "bytes": 2,
+          "label": "machine chooser highlights AB"
+        },
+        {
+          "kind": "poke",
+          "address": 1074239748,
+          "bytes": 2,
+          "label": "machine chooser persists AB"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "apply-scene",
+      "key": "APPLY SCENE",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074128072,
+          "bytes": 8,
+          "label": "base-layer YES handler entry: a press with a scene key down applies that scene, or with both the blend"
+        },
+        {
+          "kind": "detour",
+          "address": 1074017420,
+          "bytes": 6,
+          "label": "SCENE A/B press entry: with trigs held in grid recording it starts a TRIG + SCENE chord"
+        },
+        {
+          "kind": "detour",
+          "address": 1074089124,
+          "bytes": 6,
+          "label": "SCENE A/B release entry: the chord's last scene key up writes its locks to the held steps"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "arp-key-locks",
+      "key": "ARP KEY LOCKS",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074395992,
+          "bytes": 6,
+          "label": "the MIDI note sender: a held lock's key on each note"
+        },
+        {
+          "kind": "detour",
+          "address": 1074242284,
+          "bytes": 8,
+          "label": "MIDI ARP SETUP's encoders: KEY with a trig held locks the steps"
+        },
+        {
+          "kind": "detour",
+          "address": 1074242028,
+          "bytes": 6,
+          "label": "MIDI ARP SETUP's KEY with a trig held: the step's lock instead of the track's KEY"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "bar-led",
+      "key": "BAR LED",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074097956,
+          "bytes": 6,
+          "label": "tempo LED beat flash (set_led(38, 3)): id 39, green, on the pattern's 1 while playing"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "bbd",
+      "key": "BBD",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073761548,
+          "bytes": 10,
+          "label": "STOP, STOP, STOP: zero BBD's slot 11, as stock does its reverbs'"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "cc-map",
+      "key": "CC MAP",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "dejavu",
+      "key": "DEJAVU",
+      "spans": [
+        {
+          "kind": "table ref",
+          "address": 1073987164,
+          "bytes": 4,
+          "label": "LFO WAVE labels + DJV"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074031084,
+          "bytes": 4,
+          "label": "LFO WAVE icons + DJV"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074031190,
+          "bytes": 4,
+          "label": "LFO WAVE icons + DJV"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074618972,
+          "bytes": 4,
+          "label": "unit:dv_wave (audio LFO waveform 19 (stock SAW padding) -> DJV)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074618976,
+          "bytes": 4,
+          "label": "unit:dq_wave (audio LFO waveform 20 (stock SAW padding) -> DJQ)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074618980,
+          "bytes": 4,
+          "label": "unit:dc_wave (audio LFO waveform 21 (stock SAW padding) -> DJC)"
+        },
+        {
+          "kind": "poke",
+          "address": 1074608300,
+          "bytes": 4,
+          "label": "audio LFO WAVE count 19 -> 22"
+        },
+        {
+          "kind": "poke",
+          "address": 1073987152,
+          "bytes": 2,
+          "label": "WAVE formatter clamp moveq #19 -> #22"
+        },
+        {
+          "kind": "poke",
+          "address": 1074030908,
+          "bytes": 2,
+          "label": "WAVE cell icon bound moveq #19 -> #21"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "direct-jump-kyoti",
+      "key": "DIRECT_JUMP_KYOTI",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074405234,
+          "bytes": 6,
+          "label": "phase-D countdown read: arm the stock re-landing"
+        },
+        {
+          "kind": "detour",
+          "address": 1074405916,
+          "bytes": 6,
+          "label": "no MIDI START (0xFA) on a jump"
+        },
+        {
+          "kind": "detour",
+          "address": 1074017304,
+          "bytes": 6,
+          "label": "[PTN] release: keep the chooser shut after [PTN]+[YES]"
+        },
+        {
+          "kind": "detour",
+          "address": 1073782462,
+          "bytes": 6,
+          "label": "light Part apply: per-track part deferred to each track's first trig"
+        },
+        {
+          "kind": "detour",
+          "address": 1074415696,
+          "bytes": 6,
+          "label": "stock pattern switch: the jump's clock restarts there"
+        },
+        {
+          "kind": "detour",
+          "address": 1074378482,
+          "bytes": 18,
+          "label": "MIDI Plays-Free fix: a MIDI track's PER TRACK scale read with the MIDI stride"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074524352,
+          "bytes": 4,
+          "label": "dj7:dj_toggle ([PTN]-layer YES press handler (NULL in stock))"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "euclid",
+      "key": "EUCLID",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073796450,
+          "bytes": 6,
+          "label": "Publish Euclid's cutoff after the final scene and LFO writes"
+        },
+        {
+          "kind": "detour",
+          "address": 1074381780,
+          "bytes": 6,
+          "label": "Reset Euclidean phase at the stock PLAY anchor"
+        },
+        {
+          "kind": "detour",
+          "address": 1074382036,
+          "bytes": 6,
+          "label": "Reset Euclidean phase on the second PLAY path"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "everb",
+      "key": "EVERB",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "lofi2",
+      "key": "LOFI2",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "mackity",
+      "key": "MACKITY",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "midiverb",
+      "key": "MIDIVERB",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073796456,
+          "bytes": 6,
+          "label": "Stream the picked program once the frame records are final"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "miniverb",
+      "key": "MINIVERB",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "mute-modes",
+      "key": "MUTE_MODES",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073761734,
+          "bytes": 6,
+          "label": "frame builder: per-frame silenced set, dry cut, release"
+        },
+        {
+          "kind": "detour",
+          "address": 1073768516,
+          "bytes": 6,
+          "label": "drop a new trig on a silenced track"
+        },
+        {
+          "kind": "detour",
+          "address": 1073804508,
+          "bytes": 8,
+          "label": "voice rebind on a silenced track"
+        },
+        {
+          "kind": "detour",
+          "address": 1073796248,
+          "bytes": 6,
+          "label": "trig dispatch (per-machine-type handler call)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073768480,
+          "bytes": 8,
+          "label": "fresh voice bind, gated at its single entry"
+        },
+        {
+          "kind": "detour",
+          "address": 1073761394,
+          "bytes": 6,
+          "label": "per-trig flag bits in the DSP frame word"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074171646,
+          "bytes": 4,
+          "label": "PERSONALIZE labels"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074171658,
+          "bytes": 4,
+          "label": "PERSONALIZE getters"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074171938,
+          "bytes": 4,
+          "label": "PERSONALIZE setters"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074171966,
+          "bytes": 4,
+          "label": "PERSONALIZE setters"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074171990,
+          "bytes": 4,
+          "label": "PERSONALIZE setters"
+        },
+        {
+          "kind": "poke",
+          "address": 1074171826,
+          "bytes": 2,
+          "label": "PERSONALIZE rows 15 -> 16 (MKI), 16 -> 17 (MKII): + MUTE MODE"
+        },
+        {
+          "kind": "poke",
+          "address": 1073869602,
+          "bytes": 4,
+          "label": "ANDY restore pea 0x64 -> 0x70: MUTE MODE (0x800000dc) survives power-off"
+        },
+        {
+          "kind": "poke",
+          "address": 1073869758,
+          "bytes": 4,
+          "label": "ANDY restore pea 0x64 -> 0x70: MUTE MODE (0x800000dc) survives power-off"
+        },
+        {
+          "kind": "poke",
+          "address": 1073871652,
+          "bytes": 4,
+          "label": "ANDY restore pea 0x64 -> 0x70: MUTE MODE (0x800000dc) survives power-off"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "output-matrix",
+      "key": "OUTPUT MATRIX",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074295594,
+          "bytes": 14,
+          "label": "project load: CUE_STUDIO_MODE clamps to 0..2, not 0..1"
+        },
+        {
+          "kind": "detour",
+          "address": 1074063756,
+          "bytes": 8,
+          "label": "CUE + LEVEL: in MATRIX, step the track's destination"
+        },
+        {
+          "kind": "detour",
+          "address": 1074060644,
+          "bytes": 6,
+          "label": "LEV box with CUE held: in MATRIX, labelled with the track's destination"
+        },
+        {
+          "kind": "detour",
+          "address": 1074060538,
+          "bytes": 6,
+          "label": "LEV box: in MATRIX, labelled with the track's destination instead of LEV"
+        },
+        {
+          "kind": "detour",
+          "address": 1074060724,
+          "bytes": 18,
+          "label": "LEV box with CUE held: in MATRIX, the destination's name"
+        },
+        {
+          "kind": "detour",
+          "address": 1074061196,
+          "bytes": 6,
+          "label": "LEV box bars: in MATRIX both show the level, solid on every track"
+        },
+        {
+          "kind": "detour",
+          "address": 1074250904,
+          "bytes": 6,
+          "label": "MIXER: in MATRIX, MIX is labelled PHN (the PHONES level)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074251018,
+          "bytes": 6,
+          "label": "MIXER: in MATRIX, the PHN slider's left end reads -"
+        },
+        {
+          "kind": "detour",
+          "address": 1074251052,
+          "bytes": 6,
+          "label": "MIXER: in MATRIX, the PHN slider's right end reads +"
+        },
+        {
+          "kind": "detour",
+          "address": 1073795562,
+          "bytes": 6,
+          "label": "level page: unity MAIN word, real levels and destinations in $37..$3b"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074156150,
+          "bytes": 4,
+          "label": "matrix:t8_labels (AUDIO: TRACK 8 labels, a third (blank) row)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074156156,
+          "bytes": 4,
+          "label": "matrix:t8_getters (AUDIO: TRACK 8 checkboxes)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074156332,
+          "bytes": 4,
+          "label": "matrix:str_outcfg (AUDIO: the CUE CFG box is titled OUT CFG)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074156380,
+          "bytes": 4,
+          "label": "matrix:cue_labels (AUDIO: CUE CFG labels + MATRIX)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074156392,
+          "bytes": 4,
+          "label": "matrix:cue_getters (AUDIO: CUE CFG checkboxes)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074156722,
+          "bytes": 4,
+          "label": "matrix:t8_actions (AUDIO: TRACK 8 YES actions)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074156736,
+          "bytes": 4,
+          "label": "matrix:cue_actions (AUDIO: CUE CFG YES actions)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074576852,
+          "bytes": 4,
+          "label": "matrix:audio_enter (AUDIO page: three rows)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074576864,
+          "bytes": 4,
+          "label": "matrix:audio_keys (AUDIO page: keep TRACK 8's cursor on its two rows)"
+        },
+        {
+          "kind": "poke",
+          "address": 1074156338,
+          "bytes": 2,
+          "label": "AUDIO: the CUE CFG box grows by one row (22 -> 29 px)"
+        },
+        {
+          "kind": "poke",
+          "address": 1074156346,
+          "bytes": 2,
+          "label": "AUDIO: ... downward: its bottom edge 11 -> 4, so the top stays put"
+        },
+        {
+          "kind": "poke",
+          "address": 1073807550,
+          "bytes": 2,
+          "label": "power-up CS1 check: CUE CFG up to 2 is valid (1 counted 2 as damage)"
+        },
+        {
+          "kind": "poke",
+          "address": 1073807556,
+          "bytes": 2,
+          "label": "... and above 2 clamps to 2"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "persistent-buffers",
+      "key": "PERSISTENT BUFFERS",
+      "spans": [],
+      "keeps": [],
+      "conflicts": [
+        {
+          "key": "BUFFER SAVER",
+          "reason": "both write recorder buffers at PROJECT SAVE"
+        }
+      ]
+    },
+    {
+      "moduleId": "playmodes",
+      "key": "PLAY MODES",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074408810,
+          "bytes": 6,
+          "label": "audio tick: play the mapped step"
+        },
+        {
+          "kind": "detour",
+          "address": 1074411958,
+          "bytes": 8,
+          "label": "MIDI tick: play the mapped step"
+        },
+        {
+          "kind": "detour",
+          "address": 1074388102,
+          "bytes": 6,
+          "label": "audio rebuild after an edit: the mapped step"
+        },
+        {
+          "kind": "detour",
+          "address": 1074389980,
+          "bytes": 6,
+          "label": "MIDI rebuild after an edit: the mapped step"
+        },
+        {
+          "kind": "detour",
+          "address": 1074377392,
+          "bytes": 6,
+          "label": "UI step(track): LEDs and live recording see the played step"
+        },
+        {
+          "kind": "detour",
+          "address": 1074381786,
+          "bytes": 6,
+          "label": "PLAY: every track starts again from step 1"
+        },
+        {
+          "kind": "detour",
+          "address": 1074405904,
+          "bytes": 6,
+          "label": "external start: the same"
+        },
+        {
+          "kind": "detour",
+          "address": 1074406614,
+          "bytes": 6,
+          "label": "external start: the same"
+        },
+        {
+          "kind": "detour",
+          "address": 1074407400,
+          "bytes": 6,
+          "label": "external start: the same"
+        },
+        {
+          "kind": "detour",
+          "address": 1074004560,
+          "bytes": 6,
+          "label": "remember which TRACK key is held"
+        },
+        {
+          "kind": "detour",
+          "address": 1074041248,
+          "bytes": 6,
+          "label": "TRACK held + UP/DOWN: change the play mode"
+        },
+        {
+          "kind": "detour",
+          "address": 1074138364,
+          "bytes": 6,
+          "label": "trig keys held while playing in REPEAT: repeat those steps"
+        },
+        {
+          "kind": "detour",
+          "address": 1074292436,
+          "bytes": 6,
+          "label": "project load: a storing pass starts from NORMAL"
+        },
+        {
+          "kind": "detour",
+          "address": 1074292650,
+          "bytes": 6,
+          "label": "project load: read the #PLAY_MODES= line"
+        },
+        {
+          "kind": "detour",
+          "address": 1074301106,
+          "bytes": 6,
+          "label": "project write: the #PLAY_MODES= lines"
+        },
+        {
+          "kind": "detour",
+          "address": 1073899496,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073899652,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073901262,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073901406,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073903460,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073903668,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073910348,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073910400,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073910550,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073910610,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073912192,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073911378,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073911694,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073918832,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073919022,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073919154,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073919634,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073920474,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073995284,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073995830,
+          "bytes": 6,
+          "label": "a memcpy site that moves patterns between the banks, the clipboard and the undo buffer (PLOCKS P2's list): the pattern's play modes go along"
+        },
+        {
+          "kind": "detour",
+          "address": 1073980316,
+          "bytes": 6,
+          "label": "clear pattern: its play modes back to NORMAL"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "poly8",
+      "key": "POLY8",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073946228,
+          "bytes": 10,
+          "label": "Resolve the signed machine parameter page"
+        },
+        {
+          "kind": "detour",
+          "address": 1073750808,
+          "bytes": 8,
+          "label": "Keep signed machine controls through Part validation"
+        },
+        {
+          "kind": "detour",
+          "address": 1073789710,
+          "bytes": 10,
+          "label": "Decode recorded POLY chords before stock pitch locks"
+        },
+        {
+          "kind": "detour",
+          "address": 1073800094,
+          "bytes": 6,
+          "label": "Extended chromatic notes only for exclusively POLY routing"
+        },
+        {
+          "kind": "detour",
+          "address": 1073798468,
+          "bytes": 6,
+          "label": "Extended chromatic notes only for exclusively POLY routing"
+        },
+        {
+          "kind": "detour",
+          "address": 1073758660,
+          "bytes": 8,
+          "label": "Render the shared eight-head test pool for POLY tracks"
+        },
+        {
+          "kind": "detour",
+          "address": 1073768480,
+          "bytes": 8,
+          "label": "stop the selected POLY extension without clearing the primary"
+        },
+        {
+          "kind": "detour",
+          "address": 1073772920,
+          "bytes": 6,
+          "label": "select the stock or POLY extension voice state"
+        },
+        {
+          "kind": "detour",
+          "address": 1073791190,
+          "bytes": 8,
+          "label": "alias POLY to FLEX while indexing machine configuration"
+        },
+        {
+          "kind": "detour",
+          "address": 1073758464,
+          "bytes": 8,
+          "label": "Separate track tuning from per-voice chromatic pitch"
+        },
+        {
+          "kind": "detour",
+          "address": 1073791296,
+          "bytes": 6,
+          "label": "POLY plays untimestretched: live TSTR forced OFF (the Part keeps its value)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073790952,
+          "bytes": 6,
+          "label": "publish stored POLY as FLEX in the per-ping live machine mirror"
+        },
+        {
+          "kind": "detour",
+          "address": 1073804368,
+          "bytes": 8,
+          "label": "preserve the active primary before the common sample retrigger"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068372,
+          "bytes": 8,
+          "label": "queue simultaneous chromatic presses; release by originating key"
+        },
+        {
+          "kind": "detour",
+          "address": 1073788860,
+          "bytes": 10,
+          "label": "drain one queued chromatic press per frame"
+        },
+        {
+          "kind": "detour",
+          "address": 1074026776,
+          "bytes": 8,
+          "label": "POLY walks ten octave positions without changing stock tracks"
+        },
+        {
+          "kind": "detour",
+          "address": 1073801030,
+          "bytes": 8,
+          "label": "a MIDI chromatic note-on presses a POLY key (queued, owned)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073799124,
+          "bytes": 8,
+          "label": "a MIDI chromatic note-off releases the voices its note owns"
+        },
+        {
+          "kind": "detour",
+          "address": 1074018230,
+          "bytes": 6,
+          "label": "a track or mode change releases every panel key held on POLY"
+        },
+        {
+          "kind": "detour",
+          "address": 1074022896,
+          "bytes": 6,
+          "label": "the chromatic keyboard boxes every key held on a POLY track"
+        },
+        {
+          "kind": "detour",
+          "address": 1074023260,
+          "bytes": 8,
+          "label": "the keyboard draw loop walks the POLY box list"
+        },
+        {
+          "kind": "detour",
+          "address": 1073761638,
+          "bytes": 8,
+          "label": "Independent preallocated envelopes; the stock track AMP stays open"
+        },
+        {
+          "kind": "detour",
+          "address": 1074022840,
+          "bytes": 8,
+          "label": "the chromatic keyboard prints a POLY track's own octave"
+        },
+        {
+          "kind": "detour",
+          "address": 1074058306,
+          "bytes": 6,
+          "label": "the octave lamps show a POLY track's own octave"
+        },
+        {
+          "kind": "detour",
+          "address": 1074232156,
+          "bytes": 6,
+          "label": "POLY machine title offers native menu navigation"
+        },
+        {
+          "kind": "detour",
+          "address": 1074190212,
+          "bytes": 8,
+          "label": "Stock list drawer passthrough"
+        },
+        {
+          "kind": "detour",
+          "address": 1074237924,
+          "bytes": 8,
+          "label": "Double-tap TRACK opens POLY FLEX samples"
+        },
+        {
+          "kind": "detour",
+          "address": 1073951960,
+          "bytes": 6,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1073989928,
+          "bytes": 6,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1073993496,
+          "bytes": 6,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074053994,
+          "bytes": 6,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1073990016,
+          "bytes": 6,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074235080,
+          "bytes": 6,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074103772,
+          "bytes": 10,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074078238,
+          "bytes": 10,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074235526,
+          "bytes": 10,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074239516,
+          "bytes": 6,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074112022,
+          "bytes": 6,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074112592,
+          "bytes": 6,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1073980718,
+          "bytes": 8,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1073991064,
+          "bytes": 8,
+          "label": "POLY native selection/editor access"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1073980710,
+          "bytes": 4,
+          "label": "machine_registry:mr_pb_table (Bounded shared machine descriptor table)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1073987572,
+          "bytes": 4,
+          "label": "machine_registry:mr_pb_table (Bounded shared machine descriptor table)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1073989836,
+          "bytes": 4,
+          "label": "machine_registry:mr_pb_table (Bounded shared machine descriptor table)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1073991990,
+          "bytes": 4,
+          "label": "machine_registry:mr_pb_table (Bounded shared machine descriptor table)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074103788,
+          "bytes": 4,
+          "label": "machine_registry:mr_pb_table (Bounded shared machine descriptor table)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074619448,
+          "bytes": 4,
+          "label": "machine_registry:mr_source_render (Dispatch each signed source engine without affecting other sample tracks)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074585870,
+          "bytes": 4,
+          "label": "machine_registry:mr_choice_left (Shared machine pool returns to its chooser row)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074591482,
+          "bytes": 4,
+          "label": "machine_registry:mr_pool_left (LEFT returns from POLY FLEX samples to the machine list)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074591490,
+          "bytes": 4,
+          "label": "machine_registry:mr_pool_left (Repeated LEFT uses the same menu navigation)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074591508,
+          "bytes": 4,
+          "label": "machine_registry:mr_pool_right (RIGHT on POLY opens its FLEX sample pool)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074234974,
+          "bytes": 4,
+          "label": "machine_registry:mr_chooser_name (Machine chooser names by the list's row: its scroll offset plus the row on screen)"
+        },
+        {
+          "kind": "poke",
+          "address": 1074238024,
+          "bytes": 4,
+          "label": "POLY is machine chooser row six"
+        },
+        {
+          "kind": "poke",
+          "address": 1074103802,
+          "bytes": 4,
+          "label": "POLY is machine chooser row six"
+        },
+        {
+          "kind": "poke",
+          "address": 1073989968,
+          "bytes": 2,
+          "label": "POLY is machine chooser row six"
+        },
+        {
+          "kind": "poke",
+          "address": 1074235000,
+          "bytes": 2,
+          "label": "POLY is machine chooser row six"
+        },
+        {
+          "kind": "poke",
+          "address": 1074235086,
+          "bytes": 2,
+          "label": "POLY is machine chooser row six"
+        },
+        {
+          "kind": "poke",
+          "address": 1074239748,
+          "bytes": 2,
+          "label": "POLY is machine chooser row six"
+        },
+        {
+          "kind": "poke",
+          "address": 1074236450,
+          "bytes": 2,
+          "label": "machine chooser cursor reaches the last row"
+        },
+        {
+          "kind": "poke",
+          "address": 1074236456,
+          "bytes": 2,
+          "label": "machine chooser cursor reaches the last row"
+        },
+        {
+          "kind": "poke",
+          "address": 1074236592,
+          "bytes": 2,
+          "label": "machine chooser cursor reaches the last row"
+        },
+        {
+          "kind": "poke",
+          "address": 1074236598,
+          "bytes": 2,
+          "label": "machine chooser cursor reaches the last row"
+        },
+        {
+          "kind": "poke",
+          "address": 1074236718,
+          "bytes": 2,
+          "label": "machine chooser cursor reaches the last row"
+        },
+        {
+          "kind": "poke",
+          "address": 1074236724,
+          "bytes": 2,
+          "label": "machine chooser cursor reaches the last row"
+        },
+        {
+          "kind": "poke",
+          "address": 1074236910,
+          "bytes": 2,
+          "label": "machine chooser cursor reaches the last row"
+        },
+        {
+          "kind": "poke",
+          "address": 1074236916,
+          "bytes": 2,
+          "label": "machine chooser cursor reaches the last row"
+        },
+        {
+          "kind": "poke",
+          "address": 1074237052,
+          "bytes": 2,
+          "label": "machine chooser cursor reaches the last row"
+        },
+        {
+          "kind": "poke",
+          "address": 1074237058,
+          "bytes": 2,
+          "label": "machine chooser cursor reaches the last row"
+        },
+        {
+          "kind": "poke",
+          "address": 1073751118,
+          "bytes": 2,
+          "label": "project loader accepts stored machine type 5"
+        },
+        {
+          "kind": "poke",
+          "address": 1073751124,
+          "bytes": 2,
+          "label": "project loader clamps machine values above POLY to 5"
+        },
+        {
+          "kind": "poke",
+          "address": 1074360766,
+          "bytes": 2,
+          "label": "operational resolver aliases stored POLY to FLEX"
+        },
+        {
+          "kind": "poke",
+          "address": 1074619464,
+          "bytes": 4,
+          "label": "POLY uses the STATIC/FLEX playback-increment builder"
+        },
+        {
+          "kind": "poke",
+          "address": 1074619496,
+          "bytes": 4,
+          "label": "POLY uses the STATIC/FLEX common voice initializer"
+        },
+        {
+          "kind": "poke",
+          "address": 1073791020,
+          "bytes": 2,
+          "label": "machine-change bookkeeping accepts raw POLY"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "previewvol",
+      "key": "PREVIEW VOL",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074348694,
+          "bytes": 6,
+          "label": "STATIC preview: queue AMP VOL 64 beside REL"
+        },
+        {
+          "kind": "detour",
+          "address": 1074359986,
+          "bytes": 6,
+          "label": "FLEX preview: queue AMP VOL 64 beside REL"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "quantize-live-rec-toggle",
+      "key": "QUANTIZE_LIVE_REC_TOGGLE",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074141048,
+          "bytes": 6,
+          "label": "[PLAY]: with [REC] held, show QUANTIZE LIVE REC, or invert it while the toast is up"
+        },
+        {
+          "kind": "detour",
+          "address": 1074038842,
+          "bytes": 6,
+          "label": "[REC] release: clear the held flag, close the toast"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "quantizer",
+      "key": "SCALE QUANTIZER",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074090352,
+          "bytes": 6,
+          "label": "knob handler 0x40055008: the store -- PTCH steps by scale degree"
+        },
+        {
+          "kind": "detour",
+          "address": 1074073184,
+          "bytes": 10,
+          "label": "p-lock editor (TRIG held): the lock store -- PTCH steps by scale degree"
+        },
+        {
+          "kind": "detour",
+          "address": 1074090882,
+          "bytes": 8,
+          "label": "knob handler, the MIDI tracks' branch: the clamp to the max just before the store 0x4005538a -- a MIDI track's NOTE steps by scale degree from ROOT (2.13; not with its MIDI n SCALE OFF, 2.15); the store stays stock, so MIDI SCENES' detour there composes"
+        },
+        {
+          "kind": "detour",
+          "address": 1074072472,
+          "bytes": 10,
+          "label": "MIDI p-lock editor (TRIG held): the lock store -- a NOTE lock steps by scale degree from ROOT (2.13; not with the track's MIDI n SCALE OFF, 2.15)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074017960,
+          "bytes": 10,
+          "label": "MIDI track CHROMATIC key press: the note + ROOT snapped to the nearest scale note (key 1 sounds the root); the note-on, the arp, the held note (so the note-off) and the recorder take it (2.13; not with the track's MIDI n SCALE OFF, 2.15)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074396032,
+          "bytes": 6,
+          "label": "the sequencer's MIDI note stage, after TRAN and ARP SETUP KEY, before the active-note test: a note of a following MIDI track snapped to the nearest scale note -- chords, TRAN, the arpeggiator; the note-on and its stored note-off carry it (2.15)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073792532,
+          "bytes": 6,
+          "label": "the frame builder's trig path, after a trig's locks are applied: with a scale on and the track's AUDIO n SCALE ON, a STATIC / FLEX track's PTCH as the trig resolved it (lock or Part) snapped to the nearest degree and applied as a lock of that value is (2.19)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074018774,
+          "bytes": 8,
+          "label": "GRID RECORDING, a held [TRIG] key's chord preview on a MIDI track: its four notes snapped, press and release alike (2.15)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068568,
+          "bytes": 10,
+          "label": "CHROMATIC trig key -> pitch: transpose the key index by ROOT (a sample track: within -12..+12 st, the other position an octave below for ROOT G..B) and snap it to the scale"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068446,
+          "bytes": 6,
+          "label": "CHROMATIC key release on a paraphonic synth track (VOIC 2..4): the held-key mask decides the note-off"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068478,
+          "bytes": 8,
+          "label": "CHROMATIC key held + a new key: the LEG gate (the engine's po_legmode) -- mono legato keeps the held key with no voice note-off, paraphonic ends nothing, LEG OFF ends the note as stock"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068628,
+          "bytes": 8,
+          "label": "CHROMATIC key: mono legato = the trigless trig, the new key becomes the held key; paraphonic = a fresh voice, the key posted for the engine; paraphonic legato (LEG POLY) = the key joins the held set, po_legkey, the trigless trig"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068704,
+          "bytes": 8,
+          "label": "CHROMATIC key -> the live recorder: a legato press records a trigless trig, as FUNC + key does"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068742,
+          "bytes": 6,
+          "label": "CHROMATIC key recorded: note the step and the time; the release writes the note length as the HOLD lock"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068768,
+          "bytes": 6,
+          "label": "CHROMATIC key recorded, after its PTCH lock: the synth engine's po_keyrec recognises a fingered chord (PTCH root, CHRD, VOIC locks on the first key's step)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074070100,
+          "bytes": 8,
+          "label": "CHROMATIC key -> index: a synth track's index is the key itself (the octave is qz_oct)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074026776,
+          "bytes": 8,
+          "label": "FUNC + LEFT/RIGHT in CHROMATIC mode: a synth track's octave steps -4..+4 (qz_oct), stock's word stays 0"
+        },
+        {
+          "kind": "detour",
+          "address": 1074022760,
+          "bytes": 8,
+          "label": "CHROMATIC drawer: a synth track draws the keyboard at stock octave 0 (the word is cleared)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074022846,
+          "bytes": 8,
+          "label": "CHROMATIC drawer, the common push of the octave number both branches reach (2.13, Modwerk #264: the MIDI branch jumps here, so the push is never skipped): a MIDI track keeps stock's number, a synth track prints qz_oct, a sample track the position 0 / 1 / -1, with ROOT's name before it when a scale is on"
+        },
+        {
+          "kind": "detour",
+          "address": 1074023100,
+          "bytes": 8,
+          "label": "CHROMATIC drawer, an audio track's held-key mark (the byte load and the octave word load): with a scale on the mark goes on the note the key sounds (qz_chrom's rule), not the physical key (2.18)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074158538,
+          "bytes": 6,
+          "label": "SEQUENCER window draw loop: index the row tables from the scroll offset"
+        },
+        {
+          "kind": "detour",
+          "address": 1074292428,
+          "bytes": 8,
+          "label": "project loader entry: a storing load starts from SCALE = OFF, ROOT = C, GLIDE = OFF, every MIDI track following (2.15)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074292642,
+          "bytes": 8,
+          "label": "project loader '#' line: read #SEQUENCER_SCALE=n / #SEQUENCER_ROOT=n / #SYNTH_GLIDE=n / #SEQUENCER_MIDI_SCALE_OFF=n (2.15)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074301098,
+          "bytes": 8,
+          "label": "project writer: #SEQUENCER_SCALE=n, #SEQUENCER_ROOT=n, #SYNTH_GLIDE=n, #SEQUENCER_MIDI_SCALE_OFF=n (2.15) after PATTERN_CHANGE_CHAIN_BEHAVIOR"
+        },
+        {
+          "kind": "detour",
+          "address": 1073807890,
+          "bytes": 6,
+          "label": "boot: stock's sanitiser of the battery-RAM settings block -- SCALE/GLIDE/ROOT out of range -> OFF / C (core.s, ROM)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073896130,
+          "bytes": 6,
+          "label": "project defaults (cold boot, no project, before a load, new project): SCALE/GLIDE := OFF, ROOT := C, every MIDI track following (core.s, ROM)"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074158552,
+          "bytes": 4,
+          "label": "SEQUENCER labels"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074158558,
+          "bytes": 4,
+          "label": "SEQUENCER getters"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074158788,
+          "bytes": 4,
+          "label": "SEQUENCER setters"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074158910,
+          "bytes": 4,
+          "label": "SEQUENCER setters"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074158936,
+          "bytes": 4,
+          "label": "SEQUENCER setters"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074158962,
+          "bytes": 4,
+          "label": "SEQUENCER setters"
+        },
+        {
+          "kind": "poke",
+          "address": 1074158716,
+          "bytes": 4,
+          "label": "SEQUENCER window: 3 -> 8 rows (SCALE, ROOT, GLIDE, TRACK, FOLLOW (2.22); 3 visible, scrolls)"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "recorder-loop-fix",
+      "key": "RECORDER LOOP FIX",
+      "spans": [
+        {
+          "kind": "hook",
+          "address": 1073805516,
+          "bytes": 6,
+          "label": "seek-bind cave"
+        },
+        {
+          "kind": "hook",
+          "address": 1073805364,
+          "bytes": 8,
+          "label": "seek-bind counter cave"
+        },
+        {
+          "kind": "hook",
+          "address": 1073769996,
+          "bytes": 6,
+          "label": "spacing cave"
+        },
+        {
+          "kind": "hook",
+          "address": 1073776322,
+          "bytes": 6,
+          "label": "hold cave (copy)"
+        },
+        {
+          "kind": "hook",
+          "address": 1073775934,
+          "bytes": 8,
+          "label": "hold cave (crossfade, +0x48)"
+        },
+        {
+          "kind": "hook",
+          "address": 1073775950,
+          "bytes": 8,
+          "label": "hold cave (crossfade, +0x4c)"
+        },
+        {
+          "kind": "hook",
+          "address": 1073776406,
+          "bytes": 6,
+          "label": "hold cave (copy guard)"
+        },
+        {
+          "kind": "hook",
+          "address": 1073776088,
+          "bytes": 6,
+          "label": "hold cave (crossfade guard)"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "repitch",
+      "key": "REPITCH",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073758314,
+          "bytes": 8,
+          "label": "resolve REPITCH for the track the increment is built for"
+        },
+        {
+          "kind": "detour",
+          "address": 1073758366,
+          "bytes": 8,
+          "label": "REPITCH: PTCH not applied"
+        },
+        {
+          "kind": "detour",
+          "address": 1073758464,
+          "bytes": 8,
+          "label": "scale the shared CPU/DSP playback increment"
+        },
+        {
+          "kind": "detour",
+          "address": 1073773974,
+          "bytes": 6,
+          "label": "the voice renderer resolves REPITCH to OFF: dry, forwards and back"
+        },
+        {
+          "kind": "detour",
+          "address": 1074194204,
+          "bytes": 10,
+          "label": "audio editor ATTR: TIMESTRETCH prints REPITCH"
+        },
+        {
+          "kind": "detour",
+          "address": 1074196054,
+          "bytes": 8,
+          "label": "audio editor ATTR: TIMESTRETCH up, BEAT -> REPITCH"
+        },
+        {
+          "kind": "detour",
+          "address": 1074196348,
+          "bytes": 8,
+          "label": "audio editor ATTR: TIMESTRETCH down, REPITCH -> BEAT"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074606350,
+          "bytes": 4,
+          "label": "repitch:tstr_fmt (STATIC TSTR formatter)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074606752,
+          "bytes": 4,
+          "label": "repitch:tstr_fmt (FLEX TSTR formatter)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074606358,
+          "bytes": 4,
+          "label": "repitch:ptch_widget (STATIC PTCH knob)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074606760,
+          "bytes": 4,
+          "label": "repitch:ptch_widget (FLEX PTCH knob)"
+        },
+        {
+          "kind": "poke",
+          "address": 1074606302,
+          "bytes": 4,
+          "label": "STATIC TSTR count 4 -> 5"
+        },
+        {
+          "kind": "poke",
+          "address": 1074606704,
+          "bytes": 4,
+          "label": "FLEX TSTR count 4 -> 5"
+        },
+        {
+          "kind": "poke",
+          "address": 1074606398,
+          "bytes": 4,
+          "label": "STATIC TSTR widget 4 -> 5 positions"
+        },
+        {
+          "kind": "poke",
+          "address": 1074606800,
+          "bytes": 4,
+          "label": "FLEX TSTR widget 4 -> 5 positions"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "resonator",
+      "key": "RESONATOR",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "ring-sc",
+      "key": "RING_SC",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "scope",
+      "key": "SCOPE",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "sidechain-compressor",
+      "key": "SIDECHAIN_COMPRESSOR",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073793768,
+          "bytes": 6,
+          "label": "frame builder's page-2 copier: a stale KEY (> 8) -> side-chain defaults"
+        },
+        {
+          "kind": "detour",
+          "address": 1073757468,
+          "bytes": 6,
+          "label": "the copier's twin: the same check"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "slow-lfo",
+      "key": "SLOW LFO",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073794992,
+          "bytes": 10,
+          "label": "audio LFO engine rate step: MULT 7-9 shift SPD x tempo right by 1-3"
+        },
+        {
+          "kind": "detour",
+          "address": 1073795030,
+          "bytes": 6,
+          "label": "audio LFO engine MULT load: 7-9 shift the wrap count by 0"
+        },
+        {
+          "kind": "detour",
+          "address": 1073757206,
+          "bytes": 10,
+          "label": "MIDI LFO engine rate step: as the audio engine's"
+        },
+        {
+          "kind": "detour",
+          "address": 1073757244,
+          "bytes": 6,
+          "label": "MIDI LFO engine MULT load: as the audio engine's"
+        },
+        {
+          "kind": "detour",
+          "address": 1073986980,
+          "bytes": 6,
+          "label": "MULT formatter (both LFO pages): 7-9 print 1/2X, 1/4X, 1/8X"
+        },
+        {
+          "kind": "poke",
+          "address": 1074608304,
+          "bytes": 4,
+          "label": "audio LFO page MULT count 7 -> 10"
+        },
+        {
+          "kind": "poke",
+          "address": 1074610716,
+          "bytes": 4,
+          "label": "MIDI LFO page MULT count 7 -> 10"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "songbook",
+      "key": "SONGBOOK",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074337196,
+          "bytes": 8,
+          "label": "stock's arrangement writer: on book 1 stock's own, on another book its arr files; a switch's load"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "stem-rec",
+      "key": "STEM REC",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073761042,
+          "bytes": 8,
+          "label": "per-frame tap: the enabled tracks into the ring, then the stock routine"
+        },
+        {
+          "kind": "detour",
+          "address": 1073827070,
+          "bytes": 6,
+          "label": "the PIO write's first sector, pointer and count advanced first"
+        },
+        {
+          "kind": "detour",
+          "address": 1074038644,
+          "bytes": 8,
+          "label": "REC press: UP held toggles STEMS; else stock grid recording"
+        },
+        {
+          "kind": "detour",
+          "address": 1074097276,
+          "bytes": 6,
+          "label": "the UI task's next message: redraw STEMS when its labels moved"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "synth",
+      "key": "SYNTH MACHINE",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073757348,
+          "bytes": 8,
+          "label": "LFO engine (the routine) depth read: LFO 3 reads depth 0 on a synth track"
+        },
+        {
+          "kind": "detour",
+          "address": 1073795134,
+          "bytes": 8,
+          "label": "LFO engine (the frame builder's inlined copy) depth read: the same; a jsr since Modwerk 0.1.3 (LFO 1 and 2 return within one line; track 0's LFO 3 also runs the clock and the frame's masks)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073946210,
+          "bytes": 8,
+          "label": "page resolver LFO descriptor: a synth track gets the VOIC/CHRD clone"
+        },
+        {
+          "kind": "detour",
+          "address": 1073801030,
+          "bytes": 6,
+          "label": "MIDI IN note-on (the STANDARD map's chromatic block): a synth track's PTCH raw is note - 20 (semitones, 84 = 0), stored before the START, and the note is posted to the engine as a key of its own"
+        },
+        {
+          "kind": "detour",
+          "address": 1073799124,
+          "bytes": 8,
+          "label": "MIDI IN note-off: a paraphonic synth track releases that note's voice alone; the last note's release posts the stock AMP release"
+        },
+        {
+          "kind": "detour",
+          "address": 1073788186,
+          "bytes": 8,
+          "label": "the frame builder's AMP-release consumer (mailbox 0x40, every note-off path): a synth voice takes the released flag -- plan B: the engine's own release starts (po_mono_env)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073787592,
+          "bytes": 6,
+          "label": "the frame builder's STOP / restart word consumer (after the DSP all-off): every engine voice releases (plan B: the DSP's envelope ends nothing, so no note may stick)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073792564,
+          "bytes": 8,
+          "label": "the frame builder's copy of the DSP command byte into the packer's nibble byte (every START form's funnel): a START posted on a synth track whose engine voice is on (S_ON) becomes the key's clean form 0x30 -- the CF START bit with sub-frame position 0 -- so the DSP does not crossfade its old voice under the engine's one continuous stream (BUILD 37: the +5.6 dB bump at a sequencer trig on a still-sounding note)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073768540,
+          "bytes": 6,
+          "label": "the stock VOICE KILL's CF voice-byte clear (STOP / pattern change 0x40043c50, the loaders, the sample preview, the frame builder's end mask): the engine's voices of the killed track end at that instant (S_GAIN / S_GPREV / S_HTIM / S_ON := 0, the paraphonic voices freed) -- the DSP voice is dead, the next START is cold (BUILD 33)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073800274,
+          "bytes": 8,
+          "label": "MIDI IN note gate: a note outside 72..96 addressed to a synth track plays it chromatically (20..127 = -64..+43 semitones)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073798672,
+          "bytes": 6,
+          "label": "MIDI IN note-off gate: a note outside 72..96 addressed to a synth track reaches the chromatic note-off (po_moff)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074144736,
+          "bytes": 10,
+          "label": "MIDI IN live recorder (the 0x41 event): a synth track's note records through po_keyrec (fingered chords; the PTCH lock in semitones)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074144810,
+          "bytes": 10,
+          "label": "MIDI IN with a trig held: a synth track's held trig gets its PTCH lock in semitones"
+        },
+        {
+          "kind": "detour",
+          "address": 1074077646,
+          "bytes": 6,
+          "label": "FUNC + UP/DOWN (the trig-mode selector): with a trig held on a synth track in GRID RECORDING, any trig mode, the held steps' PTCH lock moves an octave instead (no trig held, a sample track, GRID RECORDING off: the selector)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074109782,
+          "bytes": 6,
+          "label": "AMP SETUP window (FUNC + AMP) staging: an audio track stages the AMP clone whose sixth box is LEG (OFF / MONO / POLY on a synth track, OFF / MONO on a sample track; the master track stock)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073965146,
+          "bytes": 12,
+          "label": "AMP SETUP drawer: the page-2 names and formatters from the clone on an audio track"
+        },
+        {
+          "kind": "detour",
+          "address": 1073965228,
+          "bytes": 12,
+          "label": "AMP SETUP drawer: the enable nibbles from the clone (the widget pass)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073965382,
+          "bytes": 12,
+          "label": "AMP SETUP drawer: the enable nibbles from the clone (the name pass)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073983040,
+          "bytes": 12,
+          "label": "AMP page-2 editor: slot 11 of an audio track steps LEG 0..2 (synth) or 0..1 (sample) (po_legknob); the Part byte and its battery-RAM shadow as stock writes them"
+        },
+        {
+          "kind": "detour",
+          "address": 1073983242,
+          "bytes": 10,
+          "label": "AMP page-2 editor's live-lane write: a synth track's LEG never reaches the lane (the DSP's copy reads 0)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074238906,
+          "bytes": 8,
+          "label": "slot assigner (both windows): a track that becomes a synth track by this slot write -- FLEX with an FMSYNTH*/SYNTH* slot, not one before -- gets FINE 0c (RATE := 64 in the Part, its shadow and the live lane); a synth track already, or a sample track: untouched"
+        },
+        {
+          "kind": "detour",
+          "address": 1073882758,
+          "bytes": 6,
+          "label": "file browser select: the slot's path write (stock's sprintf, called from the stub) -- a FLEX slot's file going non-marker -> FMSYNTH*/SYNTH* makes every FLEX track holding that slot a synth track: FINE 0c for each (the new-project case: T1 = FLEX slot 1, the first marker loaded into slot 1, no machine or slot byte changes)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074090352,
+          "bytes": 6,
+          "label": "knob handler 0x40055008: the store -- PTCH steps by scale degree"
+        },
+        {
+          "kind": "detour",
+          "address": 1074073184,
+          "bytes": 10,
+          "label": "p-lock editor (TRIG held): the lock store -- PTCH steps by scale degree"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068568,
+          "bytes": 10,
+          "label": "CHROMATIC trig key -> pitch: transpose the key index by ROOT (a sample track: within -12..+12 st, the other position an octave below for ROOT G..B) and snap it to the scale"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068446,
+          "bytes": 6,
+          "label": "CHROMATIC key release on a paraphonic synth track (VOIC 2..4): the held-key mask decides the note-off"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068478,
+          "bytes": 8,
+          "label": "CHROMATIC key held + a new key: the LEG gate (the engine's po_legmode) -- mono legato keeps the held key with no voice note-off, paraphonic ends nothing, LEG OFF ends the note as stock"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068628,
+          "bytes": 8,
+          "label": "CHROMATIC key: mono legato = the trigless trig, the new key becomes the held key; paraphonic = a fresh voice, the key posted for the engine; paraphonic legato (LEG POLY) = the key joins the held set, po_legkey, the trigless trig"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068704,
+          "bytes": 8,
+          "label": "CHROMATIC key -> the live recorder: a legato press records a trigless trig, as FUNC + key does"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068742,
+          "bytes": 6,
+          "label": "CHROMATIC key recorded: note the step and the time; the release writes the note length as the HOLD lock"
+        },
+        {
+          "kind": "detour",
+          "address": 1074068768,
+          "bytes": 6,
+          "label": "CHROMATIC key recorded, after its PTCH lock: the synth engine's po_keyrec recognises a fingered chord (PTCH root, CHRD, VOIC locks on the first key's step)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074070100,
+          "bytes": 8,
+          "label": "CHROMATIC key -> index: a synth track's index is the key itself (the octave is qz_oct)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074026776,
+          "bytes": 8,
+          "label": "FUNC + LEFT/RIGHT in CHROMATIC mode: a synth track's octave steps -4..+4 (qz_oct), stock's word stays 0"
+        },
+        {
+          "kind": "detour",
+          "address": 1074022760,
+          "bytes": 8,
+          "label": "CHROMATIC drawer: a synth track draws the keyboard at stock octave 0 (the word is cleared)"
+        },
+        {
+          "kind": "detour",
+          "address": 1074022846,
+          "bytes": 8,
+          "label": "CHROMATIC drawer common argument push preserves MIDI stack; audio octave is qz_oct on a synth track, the position 0 / 1 / -1 on a sample track, with ROOT's name before it when a scale is on"
+        },
+        {
+          "kind": "detour",
+          "address": 1074158538,
+          "bytes": 6,
+          "label": "SEQUENCER window draw loop: index the row tables from the scroll offset"
+        },
+        {
+          "kind": "detour",
+          "address": 1074292428,
+          "bytes": 8,
+          "label": "project loader entry: a storing load starts from SCALE = OFF, ROOT = C, GLIDE = OFF"
+        },
+        {
+          "kind": "detour",
+          "address": 1074292642,
+          "bytes": 8,
+          "label": "project loader '#' line: read #SEQUENCER_SCALE=n / #SEQUENCER_ROOT=n / #SYNTH_GLIDE=n"
+        },
+        {
+          "kind": "detour",
+          "address": 1074301098,
+          "bytes": 8,
+          "label": "project writer: #SEQUENCER_SCALE=n, #SEQUENCER_ROOT=n, #SYNTH_GLIDE=n after PATTERN_CHANGE_CHAIN_BEHAVIOR"
+        },
+        {
+          "kind": "detour",
+          "address": 1073807890,
+          "bytes": 6,
+          "label": "boot: stock's sanitiser of the battery-RAM settings block -- SCALE/GLIDE/ROOT out of range -> OFF / C (core.s, ROM)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073896130,
+          "bytes": 6,
+          "label": "project defaults (cold boot, no project, before a load, new project): SCALE/GLIDE := OFF, ROOT := C (core.s, ROM)"
+        },
+        {
+          "kind": "detour",
+          "address": 1073951960,
+          "bytes": 6,
+          "label": "format machine row 5 as FM SYNTH"
+        },
+        {
+          "kind": "detour",
+          "address": 1073989928,
+          "bytes": 6,
+          "label": "point SRC SETUP at six machine names"
+        },
+        {
+          "kind": "detour",
+          "address": 1073993496,
+          "bytes": 6,
+          "label": "main page name lookup for the signed FM track"
+        },
+        {
+          "kind": "detour",
+          "address": 1074053994,
+          "bytes": 6,
+          "label": "second main page name lookup for the signed FM track"
+        },
+        {
+          "kind": "detour",
+          "address": 1073990016,
+          "bytes": 6,
+          "label": "SRC SETUP row highlights FM on a signed FLEX track"
+        },
+        {
+          "kind": "detour",
+          "address": 1074235080,
+          "bytes": 6,
+          "label": "main chooser row highlights FM on a signed FLEX track"
+        },
+        {
+          "kind": "detour",
+          "address": 1074103772,
+          "bytes": 10,
+          "label": "SRC SETUP opens on FM SYNTH for the FM track"
+        },
+        {
+          "kind": "detour",
+          "address": 1074078238,
+          "bytes": 10,
+          "label": "publish the FM Synth SRC SETUP descriptor"
+        },
+        {
+          "kind": "detour",
+          "address": 1074235526,
+          "bytes": 10,
+          "label": "the track's machine list opens on FM SYNTH for the FM track"
+        },
+        {
+          "kind": "detour",
+          "address": 1073946228,
+          "bytes": 10,
+          "label": "resolve the signed track's FM page without changing other FLEX tracks"
+        },
+        {
+          "kind": "detour",
+          "address": 1074239516,
+          "bytes": 6,
+          "label": "admit FM Synth at main chooser commit"
+        },
+        {
+          "kind": "detour",
+          "address": 1074112022,
+          "bytes": 6,
+          "label": "admit FM Synth at SRC SETUP commit"
+        },
+        {
+          "kind": "detour",
+          "address": 1074112592,
+          "bytes": 6,
+          "label": "the same at SRC SETUP's second commit path"
+        },
+        {
+          "kind": "detour",
+          "address": 1073980718,
+          "bytes": 8,
+          "label": "SETUP editor addresses FM SYNTH as FLEX"
+        },
+        {
+          "kind": "detour",
+          "address": 1073991064,
+          "bytes": 8,
+          "label": "SETUP drawer addresses FM SYNTH as FLEX"
+        },
+        {
+          "kind": "detour",
+          "address": 1073750808,
+          "bytes": 8,
+          "label": "the Part validator reads an FM track's controls without stock FLEX clamping"
+        },
+        {
+          "kind": "detour",
+          "address": 1073796372,
+          "bytes": 8,
+          "label": "fm_source_dispatch"
+        },
+        {
+          "kind": "detour",
+          "address": 1073946318,
+          "bytes": 6,
+          "label": "pg_resolve"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074158552,
+          "bytes": 4,
+          "label": "SEQUENCER labels"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074158558,
+          "bytes": 4,
+          "label": "SEQUENCER getters"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074158788,
+          "bytes": 4,
+          "label": "SEQUENCER setters"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074158910,
+          "bytes": 4,
+          "label": "SEQUENCER setters"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074158936,
+          "bytes": 4,
+          "label": "SEQUENCER setters"
+        },
+        {
+          "kind": "table ref",
+          "address": 1074158962,
+          "bytes": 4,
+          "label": "SEQUENCER setters"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074619448,
+          "bytes": 4,
+          "label": "poly:sy_render (kind table FLEX renderer -> the DRAM unit's sy_render (SYNTH*-named samples become the FM voice; a sample's PTCH slides with LEG MONO + GLIDE))"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074619444,
+          "bytes": 4,
+          "label": "poly:sy_render (kind table STATIC renderer -> sy_render too (2.8: a STATIC sample's PTCH slides with LEG MONO + GLIDE; no marker scan, the stock call otherwise))"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074619480,
+          "bytes": 4,
+          "label": "poly:fm_start (Signed FM starts without sample resources; ordinary FLEX keeps stock start)"
+        },
+        {
+          "kind": "poke",
+          "address": 1074158716,
+          "bytes": 4,
+          "label": "SEQUENCER window: 3 -> 6 rows (SCALE, ROOT, GLIDE; 3 visible, scrolls)"
+        },
+        {
+          "kind": "poke",
+          "address": 1074238024,
+          "bytes": 4,
+          "label": "machine chooser has six rows, FM SYNTH the last"
+        },
+        {
+          "kind": "poke",
+          "address": 1074103802,
+          "bytes": 4,
+          "label": "SRC SETUP selector has six rows"
+        },
+        {
+          "kind": "poke",
+          "address": 1073989968,
+          "bytes": 2,
+          "label": "SRC SETUP name lookup admits FM"
+        },
+        {
+          "kind": "poke",
+          "address": 1074235000,
+          "bytes": 2,
+          "label": "machine chooser draws FM"
+        },
+        {
+          "kind": "poke",
+          "address": 1074235086,
+          "bytes": 2,
+          "label": "machine chooser highlights FM"
+        },
+        {
+          "kind": "poke",
+          "address": 1074239748,
+          "bytes": 2,
+          "label": "machine chooser persists FM"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "tapeecho",
+      "key": "TAPE ECHO",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073753924,
+          "bytes": 8,
+          "label": "reset CPU Tape Echo with stock delay rings"
+        },
+        {
+          "kind": "detour",
+          "address": 1073755674,
+          "bytes": 10,
+          "label": "CPU Tape Echo in the stock track-delay path"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "tapehead",
+      "key": "TAPEHEAD",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "temp-save",
+      "key": "TEMP SAVE",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074127832,
+          "bytes": 8,
+          "label": "FUNCTION-layer YES handler entry: with no list open, FUNC + YES temp-saves the pattern and its Part"
+        },
+        {
+          "kind": "detour",
+          "address": 1074127356,
+          "bytes": 8,
+          "label": "FUNCTION-layer NO handler entry: with no list open, FUNC + NO reloads the temp save"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "tuner",
+      "key": "TUNER",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074110192,
+          "bytes": 6,
+          "label": "TEMPO opener: with UP held the tuner toggles instead of the stock TEMPO window"
+        },
+        {
+          "kind": "detour",
+          "address": 1073797530,
+          "bytes": 6,
+          "label": "frame_isr tail: the current track's 16 mono samples a block into the tuner's ring while its window is open"
+        },
+        {
+          "kind": "detour",
+          "address": 1074097266,
+          "bytes": 6,
+          "label": "UI task loop head: every 400 blocks with the window open, analyse the ring and redraw"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "usb-audio-out-tracks-main-cue",
+      "key": "USB AUDIO OUT TRACKS MAIN CUE",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073863940,
+          "bytes": 6,
+          "label": "SET_INTERFACE: interface 4 alt 1 brings the stream up, alt 0 down; others stock"
+        },
+        {
+          "kind": "detour",
+          "address": 1073862692,
+          "bytes": 6,
+          "label": "GET_INTERFACE: interface 4 reports the alt setting the host asked for"
+        },
+        {
+          "kind": "detour",
+          "address": 1073864292,
+          "bytes": 6,
+          "label": "class requests to the clock source (sample rate CUR/RANGE, validity); the rest STALL as stock"
+        },
+        {
+          "kind": "detour",
+          "address": 1073861810,
+          "bytes": 6,
+          "label": "usb_ep0_send fills the dTD's buffer page 1 too: a configuration straddling a 4 KB page transmitted truncated"
+        },
+        {
+          "kind": "detour",
+          "address": 1073797536,
+          "bytes": 6,
+          "label": "frame_isr's last instruction: the per-block producer (20 channels: tracks, MAIN, CUE; + the sum into the rings) and the packet builder"
+        },
+        {
+          "kind": "detour",
+          "address": 1073866246,
+          "bytes": 6,
+          "label": "usb_isr UI path: retire EP3 IN completions, then USB MIDI's receive shim and USB MIDI's shim"
+        },
+        {
+          "kind": "detour",
+          "address": 1073867036,
+          "bytes": 6,
+          "label": "USB bus reset: request alternate setting 0 before the frame ISR tears EP3 down"
+        },
+        {
+          "kind": "detour",
+          "address": 1073867090,
+          "bytes": 6,
+          "label": "USB session end: request alternate setting 0 before stock stops the controller"
+        },
+        {
+          "kind": "poke",
+          "address": 1074667524,
+          "bytes": 3,
+          "label": "device descriptor: class/subclass/protocol = interface-association composite"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "vector",
+      "key": "VECTOR",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073750808,
+          "bytes": 8,
+          "label": "Preserve signed VECTOR settings through stock Part validation"
+        },
+        {
+          "kind": "detour",
+          "address": 1074232156,
+          "bytes": 6,
+          "label": "VECTOR machine title offers native menu navigation"
+        },
+        {
+          "kind": "detour",
+          "address": 1074190212,
+          "bytes": 8,
+          "label": "VECTOR backing pools in the stock list window"
+        },
+        {
+          "kind": "detour",
+          "address": 1074237924,
+          "bytes": 8,
+          "label": "Double-tap TRACK opens VECTOR pool choice"
+        },
+        {
+          "kind": "detour",
+          "address": 1074062534,
+          "bytes": 10,
+          "label": "VECTOR controls in the native SRC drawer"
+        },
+        {
+          "kind": "detour",
+          "address": 1073951960,
+          "bytes": 6,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1073989928,
+          "bytes": 6,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1073993496,
+          "bytes": 6,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074053994,
+          "bytes": 6,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1073990016,
+          "bytes": 6,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074235080,
+          "bytes": 6,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074103772,
+          "bytes": 10,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074078238,
+          "bytes": 10,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074235526,
+          "bytes": 10,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074239516,
+          "bytes": 6,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074112022,
+          "bytes": 6,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1074112592,
+          "bytes": 6,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1073980718,
+          "bytes": 8,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "detour",
+          "address": 1073991064,
+          "bytes": 8,
+          "label": "VECTOR native selection/editor access"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074585896,
+          "bytes": 4,
+          "label": "vector:st_pool_choice_right (RIGHT browses the highlighted backing pool without committing it)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074585870,
+          "bytes": 4,
+          "label": "vector:st_pool_choice_left (LEFT returns from VECTOR pool choice to machines)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074591482,
+          "bytes": 4,
+          "label": "vector:st_pool_left (LEFT returns from VECTOR samples to pool choice)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074591490,
+          "bytes": 4,
+          "label": "vector:st_pool_left (Repeated LEFT uses the same menu navigation)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1074591508,
+          "bytes": 4,
+          "label": "vector:st_pool_right (RIGHT on VECTOR opens its pool-choice modal)"
+        },
+        {
+          "kind": "poke",
+          "address": 1074238024,
+          "bytes": 4,
+          "label": "VECTOR is machine chooser row six"
+        },
+        {
+          "kind": "poke",
+          "address": 1074103802,
+          "bytes": 4,
+          "label": "VECTOR is machine chooser row six"
+        },
+        {
+          "kind": "poke",
+          "address": 1073989968,
+          "bytes": 2,
+          "label": "VECTOR is machine chooser row six"
+        },
+        {
+          "kind": "poke",
+          "address": 1074235000,
+          "bytes": 2,
+          "label": "VECTOR is machine chooser row six"
+        },
+        {
+          "kind": "poke",
+          "address": 1074235086,
+          "bytes": 2,
+          "label": "VECTOR is machine chooser row six"
+        },
+        {
+          "kind": "poke",
+          "address": 1074239748,
+          "bytes": 2,
+          "label": "VECTOR is machine chooser row six"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "vibrato",
+      "key": "VIBRATO",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "dsp-dynload-stock",
+      "key": "DSP DYNLOAD STOCK",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1074047140,
+          "bytes": 6,
+          "label": "guard manual Part selection before pattern/shadow linkage writes"
+        },
+        {
+          "kind": "detour",
+          "address": 1074079460,
+          "bytes": 8,
+          "label": "guard FX1 selection before Part, shadow and live writes"
+        },
+        {
+          "kind": "detour",
+          "address": 1074078836,
+          "bytes": 8,
+          "label": "guard FX2 selection before Part, shadow and live writes"
+        },
+        {
+          "kind": "detour",
+          "address": 1073761216,
+          "bytes": 8,
+          "label": "append two-core packet writes and status reads"
+        },
+        {
+          "kind": "detour",
+          "address": 1074398576,
+          "bytes": 8,
+          "label": "prepare stopped pattern requests before immediate publication"
+        },
+        {
+          "kind": "detour",
+          "address": 1073888380,
+          "bytes": 6,
+          "label": "prepare project before posting its load command"
+        },
+        {
+          "kind": "detour",
+          "address": 1074287414,
+          "bytes": 8,
+          "label": "refuse unprepared project before any loader side effect"
+        },
+        {
+          "kind": "detour",
+          "address": 1074287630,
+          "bytes": 6,
+          "label": "acknowledge completed project publication"
+        },
+        {
+          "kind": "detour",
+          "address": 1074401722,
+          "bytes": 6,
+          "label": "admit a chain restart before STOP stores its first pattern"
+        },
+        {
+          "kind": "detour",
+          "address": 1073912396,
+          "bytes": 8,
+          "label": "prepare a pasted active Part before it is written and applied"
+        },
+        {
+          "kind": "detour",
+          "address": 1074047668,
+          "bytes": 8,
+          "label": "prepare a reloaded active Part before it is written and applied"
+        },
+        {
+          "kind": "detour",
+          "address": 1074047440,
+          "bytes": 8,
+          "label": "check a reset active Part before it is written and applied"
+        },
+        {
+          "kind": "detour",
+          "address": 1074413678,
+          "bytes": 6,
+          "label": "admit stop/next pattern before publication"
+        },
+        {
+          "kind": "detour",
+          "address": 1074414752,
+          "bytes": 6,
+          "label": "admit queued pattern before publication"
+        },
+        {
+          "kind": "detour",
+          "address": 1074078248,
+          "bytes": 6,
+          "label": "UI tick one stock call after ANALOG BD's hook: deferred messages, residency, guards"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "dsp-dynload-stock-b",
+      "key": "DSP DYNLOAD STOCK B",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "usb-midi",
+      "key": "USB MIDI",
+      "spans": [
+        {
+          "kind": "detour",
+          "address": 1073863114,
+          "bytes": 6,
+          "label": "SET_CONFIGURATION body: bring EP2 up, 512-byte packets at high speed"
+        },
+        {
+          "kind": "detour",
+          "address": 1073866246,
+          "bytes": 6,
+          "label": "usb_isr UI path: EP2 completions -> decode / re-prime / kick"
+        },
+        {
+          "kind": "detour",
+          "address": 1073810376,
+          "bytes": 8,
+          "label": "midi_send entry: queue the message for the USB encoder"
+        },
+        {
+          "kind": "detour",
+          "address": 1073809584,
+          "bytes": 6,
+          "label": "priority (realtime) byte sender: queue the byte for the USB encoder"
+        },
+        {
+          "kind": "detour",
+          "address": 1073863404,
+          "bytes": 6,
+          "label": "CLEAR_FEATURE(ENDPOINT_HALT): answer for EP2 instead of stalling"
+        },
+        {
+          "kind": "detour",
+          "address": 1073862744,
+          "bytes": 6,
+          "label": "config responder: clamp the reply to the grown configuration's length"
+        },
+        {
+          "kind": "detour",
+          "address": 1073862806,
+          "bytes": 6,
+          "label": "other-speed responder: the same clamp"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1073862786,
+          "bytes": 4,
+          "label": "usbmidi_cfg:cfg_fs (full-speed configuration)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1073862794,
+          "bytes": 4,
+          "label": "usbmidi_cfg:cfg_hs (high-speed configuration)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1073862848,
+          "bytes": 4,
+          "label": "usbmidi_cfg:cfg_os_hs (other-speed (type 7), 512-byte EPs)"
+        },
+        {
+          "kind": "symbol ref",
+          "address": 1073862856,
+          "bytes": 4,
+          "label": "usbmidi_cfg:cfg_os_fs (other-speed (type 7), 64-byte EPs)"
+        }
+      ],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "filter",
+      "key": "FILTER",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "equalizer",
+      "key": "EQUALIZER",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "djeq",
+      "key": "DJ EQ",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "phaser",
+      "key": "PHASER",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "flanger",
+      "key": "FLANGER",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "chorus",
+      "key": "CHORUS",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "spatializer",
+      "key": "SPATIALIZER",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "comb",
+      "key": "COMB FILTER",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "compressor",
+      "key": "COMPRESSOR",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "lofi",
+      "key": "LO-FI",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "delay",
+      "key": "DELAY",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "plate",
+      "key": "PLATE REV",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "spring",
+      "key": "SPRING REV",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    },
+    {
+      "moduleId": "dark",
+      "key": "DARK REV",
+      "spans": [],
+      "keeps": [],
+      "conflicts": []
+    }
   ]
 }

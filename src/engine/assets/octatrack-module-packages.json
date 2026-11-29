@@ -877,6 +877,21 @@
       "sha256": "84a8ba8ac39f74aaa8cd842f3179a1f8b0d38a24ffb32b56765daeb417c4ac47"
     },
     {
+      "id": "persistent-buffers",
+      "octabam": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/persistent-buffers/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 1,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Persistent Buffers",
+      "module": "c1e28095",
+      "bytes": 1228,
+      "sha256": "0119212a7c0613ed8dca16727639ce3769e7b6c63f941ef22cba391f15b405e4"
+    },
+    {
       "id": "midiverb",
       "slots": "fx2",
       "cycles": 632,

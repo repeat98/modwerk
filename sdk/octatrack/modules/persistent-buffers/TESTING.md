@@ -24,7 +24,7 @@ takes, eight slots, empty skip, load/reload, overwrite, save play matches load p
 
 ## Modwerk USB
 
-Not tested on the Modwerk beta base yet. Suggested on-unit check:
+No unit exercise in this release (deferred). When ready on a Modwerk beta base, suggested check:
 
 1. Record into REC1, **PROJECT > SAVE**, confirm `BUFFERS/REC1.wav` on the card.
 2. **PROJECT > LOAD**, confirm slot shows REC1 and plays.

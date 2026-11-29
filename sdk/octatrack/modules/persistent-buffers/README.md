@@ -1,6 +1,6 @@
 # Persistent Buffers
 
-Version 0.1.0-experimental · by @ilia-murzinov · draft, not listed in the library.
+Version 0.1.0-experimental · by @ilia-murzinov.
 
 ## Overview
 
@@ -24,15 +24,16 @@ None. The module hooks stock project save and load.
 
 ## Quick tutorial
 
-1. Install the module over USB (or include it in a build). Nothing on the panel changes until you save a project.
-2. Record a short take into a recorder buffer, then **PROJECT > SAVE**. Check the card: `BUFFERS/REC1.wav` (and others if used).
-3. Clear or change the project, then **PROJECT > LOAD**. The recorder slot should show `RECn` and play the take.
+1. Record into a Flex recorder buffer (slot 128 or higher).
+2. PROJECT > SAVE: check the project folder on the card for BUFFERS/RECn.wav files.
+3. Clear or switch project, then PROJECT > LOAD: the recorder slot shows RECn and plays the take.
+4. Leave empty buffers unused: they are not written on save.
 
 ## Compatibility and limitations
 
 - **OS 1.40C.** MKI and MKII use the same project paths; panel save timing not covered by the emulator gate.
 - **BUFFER SAVER** (if ever listed): both write recorder buffers on save. Do not install both.
-- **Octabam proof:** author MKII R2–R7, Oct 2026 (`ea03487c`). **Modwerk:** `verify.py` only; USB try pending.
+- **Octabam proof:** author MKII R2–R7, Oct 2026 (`ea03487c`). **Modwerk:** host `verify.py`; unit qualification deferred.
 
 ## Tests and measurements
 
@@ -52,5 +53,5 @@ No module-specific screens. Optional card file listing for reviewers only.
 
 ```sh
 npm run module:dev -- persistent-buffers
-npm run module:doctor -- --draft persistent-buffers
+npm run module:doctor -- persistent-buffers
 ```
