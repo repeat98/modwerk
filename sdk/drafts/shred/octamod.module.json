@@ -46,7 +46,7 @@
       "name": "FRQ3",
       "default": 64,
       "count": 128,
-      "doc": "Bell 3, up to +24 dB (GN3): 260 Hz to 6.8 kHz, as the stock EQ's FRQ 60 to 110; the kick's bite.",
+      "doc": "Bell 3, +19 dB (up to +28 with HDCR): 260 Hz to 6.8 kHz, as the stock EQ's FRQ 60 to 110; the kick's bite.",
       "labels": null
     },
     {
@@ -67,7 +67,7 @@
       "name": "HDCR",
       "default": 0,
       "count": 128,
-      "doc": "The hardtekk attack: for this long after each trig (0 off, up to 92 ms) the lows under 312 Hz stay out of the drive, so the sample's mids alone drive it.",
+      "doc": "The hardtekk attack. Up to 100: for this long after each trig (0 off, up to 73 ms) the lows under 312 Hz stay out of the drive, so the sample's mids alone drive it. From 100 to 127 the length stays and bell 3 rises from +19 to +28 dB.",
       "labels": null
     },
     {
@@ -103,13 +103,6 @@
       "default": 60,
       "count": 128,
       "doc": "SETUP E: How fast the high-cut closes again after each trig, 2 ms to 2 s.",
-      "labels": null
-    },
-    {
-      "name": "GN3",
-      "default": 127,
-      "count": 128,
-      "doc": "SETUP F: bell 3's boost: 0 none, so bell 3 leaves the sound alone; 127 +24 dB; even in dB between.",
       "labels": null
     }
   ],
@@ -166,7 +159,7 @@
     "steps": [
       "Select the kick's track and press FX1.",
       "Hold FUNC and press FX1 for the effect list, choose SHRED and press YES.",
-      "Main page: FRQ1 FRQ2 FRQ3 CUT ENV HDCR; FUNC + FX1 for SETUP: Q1 Q2 Q3 DIST DCY GN3."
+      "Main page: FRQ1 FRQ2 FRQ3 CUT ENV HDCR; FUNC + FX1 for SETUP: Q1 Q2 Q3 DIST DCY."
     ],
     "screenshots": []
   }
