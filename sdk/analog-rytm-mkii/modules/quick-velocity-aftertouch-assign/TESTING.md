@@ -22,7 +22,18 @@ Rig cases on the unit, R831: u1 (stopped: APPLY PERF/SCENE REC, UNDO APPLY, APPL
 
 Code reviews: thirteen independent rounds, nine over the undo, the lengthening and the per-track counters (0x405c8cd0 step, 0x405c8de0 pass, 0x4193c024 loop count, set with interrupts masked), four over the hand-over at the trig; every finding that could change a sound or a pattern is fixed.
 
-Not tested: two performances on different tracks whose first written trigs come a step apart (reviewed only); positive micro timing on the first trig after an undo (the take's value may come from the step after); a take heavy enough to run its lock trigs over several ticks on the unit; external MIDI clock.
+The cases above that had only been reviewed, on the author's unit, R833 (this version's final source, RAM-booted), 28 Nov 2026, kit reloaded first, master INF, by the same rule:
+
+| Case | The author's unit (R833) |
+| --- | --- |
+| Two performances on two tracks (performance 1 locks BD's LEV, 2 RS's; BD on odd steps, RS on even, so each track's first written trig comes a step apart), BD's hits judged | pass: 0 hits, 68 dB between the take's levels |
+| The same, RS's hits judged | pass: 0 hits, 77 dB |
+| The same with every trig nudged later (trig + RIGHT five times, positive micro timing), BD's and RS's hits | pass: 0 hits each, 78 and 77 dB |
+| A heavy scene take: BD and five emptied tracks (RS, BT, LT, MT, HT) each locked in the scene, BD lengthened 16 to 64 on the write, then undone | pass: 0 hits, 8 dB; APPLY PERF/SCENE REC and UNDO APPLY shown |
+
+Hits more than 30 dB under the take's loud level count as silence (analog bleed between -40 and -80 dBFS), not as hits. The first hit after each change differs by up to about 5 dB on the unit: the take catches the amount mid-glide, the written lock does not. A pad pressed during a SCENE hold selects its track only with AUTO TRK SWITCH on, as stock's pads do; the unit has it off, so the heavy case selects each track with TRK + pad outside scene mode.
+
+Not tested: external MIDI clock (the rig sends no clock); a take heavy enough to run its lock trigs over several ticks is shown only in rytm-emu (the unit run above writes six tracks but does not show its ticks).
 
 ## 0.7.0: several QPER links, FIX, CHRO and LFO + PLAY, quantized scene changes (25 and 26 Nov 2026)
 

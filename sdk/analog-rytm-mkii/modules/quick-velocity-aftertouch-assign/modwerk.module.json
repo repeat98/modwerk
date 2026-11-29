@@ -141,7 +141,7 @@
   "evidence": {
     "tier": "author-hardware",
     "moduleVersion": "0.8.0-experimental",
-    "sourceSha256": "3940235d8ede59c5e2ec1ddc38cbf0febe6d9579924892e56d72856bee64012b",
+    "sourceSha256": "86b9a288b6a22e25a6b5e6926aca642ecc9104c515c804926f090d5f3ac07525",
     "reports": [
       "TESTING.md"
     ],
@@ -151,10 +151,10 @@
       "testedOn": "2026-11-27",
       "tester": "npp1993",
       "durationMinutes": null,
-      "summary": "On the author's Analog Rytm MKII with OS 1.74, 26 and 27 Nov 2026: private development images of this version's source, RAM-booted over the flashed OS, scratch project, by the test rig after code review. R831: by ear, BD hit on every step under a take that changes its level, RECORD + YES mid-loop and its undo two passes later: a scene take with BD lengthened from 16 to 64 under an INF master, and a performance locking LEV and OVR with BD at 64 and lengthened from 16: no hit off the take by more than 3 dB on any pass (62 to 64 dB between the take's levels). Rig cases on R831: the undo stopped and playing, a 12-step track lengthened to 60 while playing and back to 12 by the undo, and 0.7.0's ten cases: 14 of 14. On R824 the same rig found the faint hit an overdrive lock left at the step-boundary hand-over, which led to the hand-over at the trig.",
+      "summary": "On the author's Analog Rytm MKII with OS 1.74, 26 and 27 Nov 2026: private development images of this version's source, RAM-booted over the flashed OS, scratch project, by the test rig after code review. R831: by ear, BD hit on every step under a take that changes its level, RECORD + YES mid-loop and its undo two passes later: a scene take with BD lengthened from 16 to 64 under an INF master, and a performance locking LEV and OVR with BD at 64 and lengthened from 16: no hit off the take by more than 3 dB on any pass (62 to 64 dB between the take's levels). Rig cases on R831: the undo stopped and playing, a 12-step track lengthened to 60 while playing and back to 12 by the undo, and 0.7.0's ten cases: 14 of 14. On R824 the same rig found the faint hit an overdrive lock left at the step-boundary hand-over, which led to the hand-over at the trig. On R833 (the final source), 28 Nov 2026, kit reloaded, by ear by the same rule: two performances on two tracks a step apart, the same with positive micro timing on every trig, and a heavy scene take over six tracks lengthened and undone: no differing hit.",
       "limitations": [
         "This package's own image ran in rytm-emu only (R831, the same source, ran on the unit).",
-        "Two performances on different tracks handed over a step apart, positive micro timing on the first trig after an undo, and external MIDI clock were checked by code review only.",
+        "External MIDI clock is not tested: the test rig sends no clock.",
         "A take heavy enough to make its lock trigs over several ticks was run in rytm-emu only.",
         "Duration not recorded."
       ]
@@ -163,7 +163,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.8.0 in rytm-emu (RECORD + YES and its undo, stopped and playing; lengthening at once; by ear with sequenced trigs, overdrive included) and 46 rig cases; on the author's unit the rig ran R824 and R831, by ear and 14 cases. Thirteen independent code review rounds.",
+    "summary": "0.8.0 in rytm-emu (RECORD + YES and its undo, stopped and playing; lengthening at once; by ear with sequenced trigs, overdrive included) and 46 rig cases; on the author's unit the rig ran R824, R831 and R833, by ear and 14 cases. Thirteen independent code review rounds.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",

@@ -10,7 +10,7 @@
     "Under an INF master a short track takes whole loops of itself up to 64 steps (12 becomes 60); a track's trig probability no longer leaves it out.",
     "Sub-step points follow pattern speeds other than 1X."
   ],
-  "runtimeSourceSha256": "55ddfbc9ca87d96774be3104c43692f0d88fd2690a3b5b6330de369d6f860b48",
+  "runtimeSourceSha256": "2123528652e486107a069b8b0e634546010e520560063e04af26e1f79ff0cca7",
   "packages": [
     {
       "os": "1.74",
