@@ -387,4 +387,104 @@ struct modwerk_dsp_effect {
 #define MODWERK_DSP_SLOT_RECORDS 0x7fb0u    /* X, on the slot's core: 4 words at + 4 * ((r7 >> 8) & 15); word 0 the P address of the area the slot runs, 0 none; word 1 its in-block's offset in the frame's host bank, word 2 its out-block's, 0 none */
 #define MODWERK_DSP_STREAM_LAG 3u          /* fill(slot, f) runs once take() has had every out-block up to frame f - 3 */
 
+/* ot_reserved_66 (table, contribute {"to": "ot_reserved_66", "order", "data"}): never: index 66 is kept for CLYPS (#1997): the owner keeps 66-68 for it (28 November 2026, on #2352). A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 66; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_66 66
+/* reserved for CLYPS (#1997): no record, no reader */
+
+/* ot_reserved_67 (table, contribute {"to": "ot_reserved_67", "order", "data"}): never: index 67 is kept for CLYPS (#1997): the owner keeps 66-68 for it (28 November 2026, on #2352). A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 67; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_67 67
+/* reserved for CLYPS (#1997): no record, no reader */
+
+/* ot_reserved_68 (table, contribute {"to": "ot_reserved_68", "order", "data"}): never: index 68 is kept for CLYPS (#1997): the owner keeps 66-68 for it (28 November 2026, on #2352). A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 68; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_68 68
+/* reserved for CLYPS (#1997): no record, no reader */
+
+/* ot_reserved_69 (table, contribute {"to": "ot_reserved_69", "order", "data"}): never: index 69 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 69; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_69 69
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_70 (table, contribute {"to": "ot_reserved_70", "order", "data"}): never: index 70 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 70; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_70 70
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_71 (table, contribute {"to": "ot_reserved_71", "order", "data"}): never: index 71 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 71; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_71 71
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_72 (table, contribute {"to": "ot_reserved_72", "order", "data"}): never: index 72 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 72; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_72 72
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_73 (table, contribute {"to": "ot_reserved_73", "order", "data"}): never: index 73 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 73; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_73 73
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_74 (table, contribute {"to": "ot_reserved_74", "order", "data"}): never: index 74 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 74; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_74 74
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_75 (table, contribute {"to": "ot_reserved_75", "order", "data"}): never: index 75 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 75; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_75 75
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_76 (table, contribute {"to": "ot_reserved_76", "order", "data"}): never: index 76 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 76; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_76 76
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_77 (table, contribute {"to": "ot_reserved_77", "order", "data"}): never: index 77 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 77; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_77 77
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_78 (table, contribute {"to": "ot_reserved_78", "order", "data"}): never: index 78 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 78; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_78 78
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_79 (table, contribute {"to": "ot_reserved_79", "order", "data"}): never: index 79 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 79; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_79 79
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_80 (table, contribute {"to": "ot_reserved_80", "order", "data"}): never: index 80 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 80; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_80 80
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_81 (table, contribute {"to": "ot_reserved_81", "order", "data"}): never: index 81 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 81; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_81 81
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_82 (table, contribute {"to": "ot_reserved_82", "order", "data"}): never: index 82 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 82; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_82 82
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_83 (table, contribute {"to": "ot_reserved_83", "order", "data"}): never: index 83 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 83; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_83 83
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_84 (table, contribute {"to": "ot_reserved_84", "order", "data"}): never: index 84 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 84; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_84 84
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_85 (table, contribute {"to": "ot_reserved_85", "order", "data"}): never: index 85 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 85; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_85 85
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_86 (table, contribute {"to": "ot_reserved_86", "order", "data"}): never: index 86 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 86; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_86 86
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_87 (table, contribute {"to": "ot_reserved_87", "order", "data"}): never: index 87 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 87; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_87 87
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_88 (table, contribute {"to": "ot_reserved_88", "order", "data"}): never: index 88 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 88; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_88 88
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_89 (table, contribute {"to": "ot_reserved_89", "order", "data"}): never: index 89 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 89; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_89 89
+/* reserved for #2352: no record, no reader */
+
+/* ot_reserved_90 (table, contribute {"to": "ot_reserved_90", "order", "data"}): never: index 90 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 90; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
+#define MODWERK_OT_RESERVED_90 90
+/* reserved for #2352: no record, no reader */
+
 #endif
