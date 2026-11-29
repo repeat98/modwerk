@@ -29,6 +29,28 @@ Everything below was observed in rytm-emu on the named build. Nothing has run on
 - A core-only image, same stock and core, for comparison.
 - Emulator: rytm-emu `c5732f0`, headless `dtboot`, JIT on. One generated sample, RAMP, 23,777 frames (odd, so STA and END fall on no round multiple), on BD with LOP ON. Audio is dtboot's `--wav`. Voice words are read with `DTBOOT_PEEK`: step at rec + 12, position at rec + 4, effective FIN at 0x8000f7cc. A click means a sample-to-sample step over 40, or six times the median, on a ramp whose normal step is below 2; each run also flags the trig's own attack, which is not counted.
 
+## 0.7.0: FUNC + UP and DOWN jump a page in the sample list (2026-11-29)
+
+`src/jump.c` subscribes to `ev_key`. While stock's sample list (SampleListView, opened by turning D on the SAMPLE page) is the top view, past any popups, FUNC + UP or DOWN (and their repeats) call the list's own step once with six slots instead of one, and take the key. Everything else passes to stock.
+
+- **Read in OS 1.74's code:** stock's menus (VerticalMenuView's key routine, 0x40077ae4) and the +Drive sample browser and sound browser (SampleManager and SoundBrowser pass the arrows through MenuWithPopoutSideBarsView, 0x40073634, to CompactVerticalMenuView's routine, 0x4006de6a, the same rule) move by the Menu's visible rows (Menu + 28, read through its slot + 64) on FUNC + UP or DOWN and by one without FUNC; the Menu's move (0x40072024) clamps at both ends. The sample list's key routine (0x400e449e) ignores FUNC: UP and DOWN call the std::function at view + 196 with -256 or +256, one slot, on every press and repeat (key flag bit 0), and the view also takes the release. The SAMPLE page sets that function when it builds the list (0x400d28aa; invoker 0x400d29e8), and it changes SMP by its argument through the page's parameter change (0x400378a6); with a trig held it changed that trig's lock (rytm-emu, below). The list's Menu (view + 76) is built with 6 rows (0x400e4150).
+- Build (rytm-emu only): FJ01 (vendored core-ar2 0.7 + this source) `.syx` `78734a22…6488`, `ramSpare` 108876: 256 bytes more than SX63, 10,068 in all (`resources.memoryBytes`).
+- **rytm-emu c5732f0**, card with sample slots 1-127 (empty past the project's samples), BD on the SAMPLE page, the list opened by turning D; a screen after every key release. Emulator, not hardware.
+  - FJ01: UP and DOWN move one slot. FUNC + DOWN moves 2 to 8 to 14, FUNC + UP 14 to 8; from OFF, 23 FUNC + DOWN presses go 6, 12 ... 120, 126, then 127 three times; 23 FUNC + UP presses go back 121, 115 ... 1, then OFF. FUNC + DOWN held repeats from 1 to 127. The header reads CONFIRM? Y/N after each jump, as after an arrow (the sample loads).
+  - Stock OS 1.74, the same presses: FUNC + DOWN moves one slot each time (0 to 22 over 23 presses), FUNC + UP one back, as UP and DOWN alone.
+  - GRID RECORDING, trig 1 held, D turned to open the list: DOWN, FUNC + DOWN twice, FUNC + UP. Trig 1 held again and D turned: the list opens on 7 with FJ01, on 2 with stock, so the jump wrote the trig's SMP lock as the arrows do.
+
+- Unit image FJU1 (the author's combo set RC46: development voices base `53548753` and its 20 modules, with this source in place of 0.6.3; linked against RC46's lockfile, layout `0xeea8845d` unchanged): `.syx` `b8785f94d30ff9eab959343249908e52d790cb6437ef7d21377a0644c9f12068`, set CRC `3748d4cc`, `ramSpare` 931848. RC46 rebuilt byte for byte from the same tree first (`6d8f872b`). In rytm-emu FJU1 gives the FJ01 results above. (With presses on rytm-emu c5732f0's `--every` boundaries the SMPL press was dropped on FJU1 and not on RC46, a known emulator trap that depends on code layout; off the boundaries both open the page.)
+- **The rig's case `sample-rate-list-jump`** (author's rig, not in this repository): BD's SMP word read after each key: OFF, FUNC + DOWN 6 and 12, DOWN 13, FUNC + UP 7, 1 and OFF, 22 FUNC + DOWN to 127, one more (stays 127), FUNC + UP 121; ends at OFF by CC 27. rytm-emu: FJU1 passes; RC46 (0.6.3) fails it, reading 1, 2, 3 ... (one slot a press).
+- An independent review (a subagent given the sources and the disassembly, not these conclusions) checked every address and offset against OS 1.74 and found no defect: stock's parameter change clamps SMP to 0..127 for any step, lock editing included, and nothing reads the list after the call. Its two notes are in the README (only popups are looked past) and here (the hardware run).
+
+### On the unit (29 Nov 2026)
+
+FJU1 (unpacked CRC `4a35e4d9`) RAM-booted on Nathaniel Pavel's Analog Rytm MKII, OS 1.74, over the flashed RC46, in a scratch project; the flash was not written. Run by the author's rig over the development link, not by a person.
+
+- **`sample-rate-list-jump`, all 11 checks passed:** OFF, 6, 12, 13, 7, 1, OFF, 127, 127, 121, and OFF at the end. The screens show the outline on 6 (bottom row) after the first jump, on 7 (top row) after FUNC + UP, and on 127.
+- Not run on the unit: the jump by hand, key repeat with FUNC + UP or DOWN held, a held trig's lock (rytm-emu only), the list over samples that take long to load.
+
 ## 0.6.3: the loop follower also rests with forward loops (2026-11-21)
 
 0.6.2's rest of `pipo_loop_audio` (`src/pipo.c`) needed LOP OFF on every voice. 0.6.3 rests whenever the last pass found no voice's track in PIPO: LOP ON (stock's forward loop) and OFF both rest, and the next block only looks at the 8 voices' effective LOP and returns while none is PIPO.
