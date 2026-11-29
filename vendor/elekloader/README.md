@@ -31,3 +31,8 @@ Update by pull request, owner reviewed:
 3. The update stages and verifies the new catalog and lock first, then installs them, regenerates the notices and runs
    the vendor check; any failure restores every file. Do what it prints, run `npm run check`, and record the update in
    `docs/verification/<YYYY-MM-DD>-<topic>.md`.
+
+## Replaced kit files
+
+Every kit file is Modwerk's own code under `src/engine/elektron` (the browser) and `sdk/firmware_builder` (the base
+tools); no kit file is left here.
