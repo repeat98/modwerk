@@ -4,7 +4,7 @@
 ; (shred_ref.py); none of their code or tables is used. Labels are sNN, all one length (dsp_asm resolves by prefix).
 ;
 ; Mono, per sample (in place on x:(r0), interleaved L, R; the sum of both, the result written to both):
-;   x/256 -> bell 1 (+24 dB) -> bell 2 (-24 dB) -> bell 3 (+24 dB) -> the tick's low cut -> x256, limited (the FX boundary's clip)
+;   x/256 -> bell 1 (+24 dB) -> bell 2 (-24 dB) -> bell 3 (+24 dB) -> HDCR's low cut -> x256, limited (the FX boundary's clip)
 ;   -> limited at 0.8 (the stock EQ's clip) -> gain (DIST: 0 dB to 32, +0.37 dB a step above) -> hard clip at
 ;   -2 dB under a track's full scale (none at DIST 0), as the stock FILTER's DIST measured -> /32 -> 2-pole low-pass (CUT, Q) -> low cut 30 Hz 12 dB/oct -> x32 -> both sides
 ; Each filter is a zero-delay-feedback state-variable filter (g = tan(pi f/fs), k = 1/Q), stable at any setting:
@@ -12,15 +12,15 @@
 ;   a bell is x + k (A - 1) bp, the low-pass lp. Its two integrators are 48-bit (S = s/4, hi and lo words): a 24-bit
 ;   one stalls at low cutoffs, where g hp is under one LSB, and lets the highs through.
 ; Coefficients are worked out once a call from the knobs and the P table, never per sample.
-; The envelope: the track's trig restarts it at full (the trig bit of its frame record); it falls by ENV's factor a
-; call. DPTH sets how far it opens the high-cut: 127 all the way at the trig.
+; The envelope: the track's trig restarts it at full (the trig bit of its frame record); it falls by DCY's factor
+; every 16 samples. ENV sets how far it opens the high-cut: 127 all the way at the trig.
 ;
-; Knobs: FRQ1 r6+0, FRQ2 r6+1, DIST r6+3, CUT r6+4, ENV r6+5 (knob words, k << 16);
-;   TICK r6+2; setup A Q1 r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C TFRQ r6+$d bits 16-23, D FRQ3 r6+$d
-;   bits 8-15, E Q3 r6+$e bits 16-23, F DPTH r6+$e bits 8-15. The high-cut's Q is fixed at the stock FILTER's Q 0.
+; Knobs: FRQ1 r6+0, FRQ2 r6+1, FRQ3 r6+2, Q1 r6+3, Q2 r6+4, HDCR r6+5 (knob words, k << 16); setup A DIST
+;   r6+$c bits 16-23, B CUT r6+$c bits 8-15, C Q3 r6+$d bits 16-23, D ENV r6+$d bits 8-15, E DCY r6+$e bits
+;   16-23, F unused. The high-cut's Q is fixed at the stock FILTER's Q 0, HDCR's low cut at 312 Hz (the old TFRQ 40).
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 samples the last start still holds off, $15 attack steps left, $1c samples since the envelope's last step, $12 table base,
-;   $13 g/4, $14 k/8, $16-$1a the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
+;   $13 g/4 (CUT's knob word before), $14 k/8, $16-$1a and $3e the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
 ;   much of the lows it takes out, $3c its steps left, $3d nonzero while it runs;
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
@@ -68,7 +68,8 @@ proc:
 ; through r6 (27 November 2026); read through x:$208 + $1e it never arrived on the unit. Its low nibble is the trig's
 ; place in the frame, not a count. A start holds the next off for 64 samples: the trig shows in a frame's record and
 ; in the record of the frame's split first call that follows, and no two trigs come that close.
-        move    x:(r6+$5),a             ; ENV
+        move    x:(r6+$e),a
+        and     #>$7f0000,a             ; DCY
         move    x:(r7+$12),r5
         move    #>165,n5
         bsr     s20                     ; a = the fall in 16 samples
@@ -103,7 +104,7 @@ s16:
         beq     >s03
         move    #>4,x0
         move    x0,x:(r7+$15)           ; the envelope rises to full over the next 4 steps (about 1.5 ms)
-        move    x:(r6+$2),a             ; TICK
+        move    x:(r6+$5),a             ; HDCR
         asr     #$f,a,a                 ; x 2: steps of 16 samples, up to 254 (about 92 ms)
         move    a,x:(r7+$3c)            ; the lows stay cut that long
         clr     a
@@ -119,10 +120,14 @@ s03:
         tst     a
         tlt     x0,a
         move    a,x:(r7+$11)
-; ---- the low-pass: cutoff = CUT + (DPTH / 127) env (top - CUT): DPTH 127 opens it fully at the trig -------
-        move    x:(r6+$e),a
+; ---- the low-pass: cutoff = CUT + (ENV / 127) env (top - CUT): ENV 127 opens it fully at the trig -------
+        move    x:(r6+$c),a
         and     #>$007f00,a
-        asl     #$8,a,a                 ; DPTH as a knob word, 0 .. 127/128
+        asl     #$8,a,a                 ; CUT as a knob word
+        move    a,x:(r7+$13)
+        move    x:(r6+$d),a
+        and     #>$007f00,a
+        asl     #$8,a,a                 ; ENV as a knob word, 0 .. 127/128
         move    a,x0
         move    x:(r7+$10),y1           ; the envelope
         mpy     x0,y1,a
@@ -131,11 +136,11 @@ s03:
         add     b,a                     ; x 128/127: 127 is the whole way
         move    a,y1                    ; the share of the way up, limited to 1
         move    #>$7fff00,a
-        move    x:(r6+$4),x0            ; CUT
+        move    x:(r7+$13),x0           ; CUT
         sub     x0,a                    ; the way up to the top
         move    a,x0
         mpy     x0,y1,a
-        move    x:(r6+$4),x0
+        move    x:(r7+$13),x0
         add     x0,a                    ; the cutoff it wants
 ; the cutoff follows the envelope half the way every 16 samples (a time constant of about 0.5 ms): no jump the
 ; filter's coefficients could click on, and still as fast as ENV 0. A step limit of 1 a 16 samples (27 November)
@@ -169,16 +174,21 @@ s03:
         move    x:(r7+$17),x0
         cmp     x0,a
         bne     s04
-        move    x:(r6+$e),a
+        move    x:(r6+$2),a
         move    x:(r7+$18),x0
         cmp     x0,a
         bne     s04
-        move    x:(r6+$c),a
+        move    x:(r6+$3),a
         move    x:(r7+$19),x0
         cmp     x0,a
         bne     s04
-        move    x:(r6+$d),a
+        move    x:(r6+$4),a
         move    x:(r7+$1a),x0
+        cmp     x0,a
+        bne     s04
+        move    x:(r6+$d),a
+        and     #>$7f0000,a             ; Q3 alone: ENV shares the word
+        move    x:(r7+$3e),x0
         cmp     x0,a
         beq     s05
 s04:
@@ -186,12 +196,15 @@ s04:
         move    x0,x:(r7+$16)
         move    x:(r6+$1),x0
         move    x0,x:(r7+$17)
-        move    x:(r6+$e),x0
+        move    x:(r6+$2),x0
         move    x0,x:(r7+$18)
-        move    x:(r6+$c),x0
+        move    x:(r6+$3),x0
         move    x0,x:(r7+$19)
-        move    x:(r6+$d),x0
+        move    x:(r6+$4),x0
         move    x0,x:(r7+$1a)
+        move    x:(r6+$d),a
+        and     #>$7f0000,a
+        move    a,x:(r7+$3e)
         move    #>1,x0
         move    x0,x:(r7+$1b)
 ; ---- bell 1: FRQ1 over stock 20..60, Q1, +24 dB ---------------------------------------------
@@ -203,8 +216,7 @@ s04:
         move    #>0,n5
         bsr     s20
         move    a,x:(r7+$13)
-        move    x:(r6+$c),a
-        and     #>$7f0000,a             ; Q1
+        move    x:(r6+$3),a             ; Q1
         move    x:(r7+$12),r5
         move    #>33,n5
         bsr     s20
@@ -225,9 +237,7 @@ s04:
         move    #>0,n5
         bsr     s20
         move    a,x:(r7+$13)
-        move    x:(r6+$c),a
-        and     #>$007f00,a
-        asl     #$8,a,a                 ; Q2
+        move    x:(r6+$4),a             ; Q2
         move    x:(r7+$12),r5
         move    #>66,n5
         bsr     s20
@@ -238,11 +248,8 @@ s04:
         move    #>$881385,y1            ; A - 1, -24 dB (negative)
         mpy     x0,y1,a
         move    a,x:(r7+$07)
-; ---- bell 3: FRQ3 (SETUP D) over stock 60..110, Q3 (SETUP E), +24 dB -----------------------------
-        move    x:(r6+$d),a
-        and     #>$007f00,a
-        asl     #$8,a,a                 ; FRQ3
-        move    a,x0
+; ---- bell 3: FRQ3 over stock 60..110, Q3 (SETUP C), +24 dB ----------------------------------------
+        move    x:(r6+$2),x0            ; FRQ3
         move    #>$3264ca,y1            ; 50/127
         mpy     x0,y1,a
         add     #>$3c0000,a             ; + 60/128
@@ -250,7 +257,7 @@ s04:
         move    #>0,n5
         bsr     s20
         move    a,x:(r7+$13)
-        move    x:(r6+$e),a
+        move    x:(r6+$d),a
         and     #>$7f0000,a             ; Q3
         move    x:(r7+$12),r5
         move    #>33,n5
@@ -263,10 +270,8 @@ s04:
         mpy     x0,y1,a
         asl     #$4,a,a
         move    a,x:(r7+$0b)
-; ---- the tick's low cut: TFRQ (SETUP C) over 200..800 Hz, Q 0.707 ------------------------------------
-        move    x:(r6+$d),a
-        and     #>$7f0000,a
-        move    a,x0
+; ---- HDCR's low cut: fixed at the old TFRQ 40 of the 200..800 Hz law (about 312 Hz), Q 0.707 -------------
+        move    #>$280000,x0            ; 40
         move    #>$157293,y1            ; (77.25 - 55.97) / 127 of the stock frequency law
         mpy     x0,y1,a
         add     #>$37f8d1,a             ; + 55.97 / 128: 200 Hz
@@ -280,12 +285,14 @@ s04:
         bsr     s21
 s05:
 ; ---- the drive ----------------------------------------------------------------------------------
-        move    x:(r6+$3),a             ; DIST
+        move    x:(r6+$c),a
+        and     #>$7f0000,a             ; DIST
+        move    a,x:(r7+$14)
         move    x:(r7+$12),r5
         move    #>132,n5
         bsr     s20
         move    a,x:(r7+$0f)
-        move    x:(r6+$3),a
+        move    x:(r7+$14),a
         move    x:(r7+$12),r5
         move    #>198,n5
         bsr     s20
@@ -343,7 +350,7 @@ s05:
         add     a,b                     ; the bell
 s07:
         nop
-; ---- the tick: after a trig, the lows under TFRQ are taken out before the drive for TICK's length, so the
+; ---- HDCR: after a trig, the lows under 312 Hz are taken out before the drive for HDCR's length, so the
 ; sample's mids alone drive it, as hardtekk kicks are made (EQ the mids before the distortion, the lows out); then
 ; they come back over about 1.5 ms. m (r7+$3b) is how much is taken out.
         move    x:(r7+$3d),a
