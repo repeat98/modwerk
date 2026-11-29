@@ -30,16 +30,16 @@
   "controls": [
     {
       "name": "FRQ1",
-      "default": 44,
+      "default": 34,
       "count": 128,
-      "doc": "Bell 1, +24 dB: 20 to 260 Hz, as the stock EQ's FRQ 20 to 60. 44 is the stock 34, about 48 Hz.",
+      "doc": "Bell 1, +24 dB: 20 to 260 Hz, as the stock EQ's FRQ 20 to 60. 34 is about 39 Hz.",
       "labels": null
     },
     {
       "name": "FRQ2",
-      "default": 60,
+      "default": 34,
       "count": 128,
-      "doc": "Bell 2, -24 dB: 20 to 260 Hz. 60 is the stock 39, about 66 Hz.",
+      "doc": "Bell 2, -24 dB: 20 to 260 Hz. 34 is about 39 Hz.",
       "labels": null
     },
     {
@@ -86,7 +86,7 @@
     },
     {
       "name": "TFRQ",
-      "default": 64,
+      "default": 40,
       "count": 128,
       "doc": "SETUP C: where the tick cuts the lows, 200 to 800 Hz; higher is a thinner, harder tick.",
       "labels": null
@@ -107,7 +107,7 @@
     },
     {
       "name": "DPTH",
-      "default": 50,
+      "default": 108,
       "count": 128,
       "doc": "SETUP F: how far each trig opens the high-cut: 0 not at all, 127 all the way, wherever CUT stands.",
       "labels": null
