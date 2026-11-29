@@ -1,10 +1,11 @@
 | SPDX-License-Identifier: MIT
 | The shared scale: the 52-ID scale catalogue and one pure snap, for the base and for card builds
 | (include/modwerk_scale.h; README "Shared scale"). GNU as, ColdFire ISA_A (assembles with -mcpu=5475
-| and -mcpu=54455). No state, no stock address and no absolute reference: the code reads its table
-| PC-relative (.rodata, which the linker places beside .text, within 32 KB of the lea), so the same file
-| links unchanged into the base, a runtime package or a card build's Linked unit. A source CavePatch keeps
-| only .text and would drop the table, so card builds must link it as a Linked unit.
+| and -mcpu=54455). No state, no stock address and no absolute reference: the code finds its table
+| (.rodata) through one 32-bit PC-relative offset word beside it, so the same file links unchanged into
+| the base (whose .rodata lies more than 32 KB from its .text, 28 November 2026), a runtime package or a
+| card build's Linked unit. A source CavePatch keeps only .text and would drop the table, so card builds
+| must link it as a Linked unit.
 |
 | The snap is Scale Quantizer's (sdk/octabam/modules/quantizer/upstream/quantizer: core.s qz_scale_mask
 | rotates the mask by ROOT, quantizer.s qz_msnap finds the nearest degree, the lower one first at each
@@ -43,7 +44,8 @@ modwerk_scale_snap:
         subq.l  #1,%d0
         cmpi.l  #MODWERK_SCALE_COUNT-1,%d0
         jbhi    ms_keep                 | ID 0 wraps past the count
-        lea     modwerk_scale_masks(%pc),%a0
+        lea     ms_table(%pc),%a0
+        adda.l  (%a0),%a0               | + the offset there: the table, wherever the link puts .rodata
         add.l   %d0,%d0
         moveq   #0,%d3
         move.w  (%a0,%d0.l),%d3         | the mask on the tonic
@@ -99,6 +101,9 @@ ms_found:
         movem.l (%sp),%d2-%d4
         lea     12(%sp),%sp
         rts
+        .balign 4
+ms_table:
+        .long   modwerk_scale_masks - ms_table  | R_68K_PC32: the table's distance from this word
 
         .pushsection .rodata
         .balign 2

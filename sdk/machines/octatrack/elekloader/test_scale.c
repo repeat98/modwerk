@@ -89,7 +89,7 @@ int main(void)
 
     /* A project saved by this base. Lines only count on a storing load, and only once it succeeded. */
     {
-        const char *lines[] = {"#MODWERK_FX=27:873d83cc:1:E-Verb", "#MODWERK_SCALE=1:41:11:3:240", "PATTERN_CHANGE_AUTO_SILENCE_TRACKS=0"};
+        const char *lines[] = {"#MODWERK_FX=27:873d83cc:1:E-Verb", "#MODWERK_SCALE=1:41:11:3:240", "A STOCK SETTINGS LINE"};
         modwerk_scale_project_read(lines[1]); /* no load running */
         CHECK(modwerk_scale_value() == pack(6, 0, 0, 0));
         load(lines, 3, 0); /* failed: the project still there keeps its scale */

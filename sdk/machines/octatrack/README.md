@@ -37,7 +37,7 @@ contributor.
 `modwerk_scale_snap(note, id, root)`: the nearest note in the scale, the lower one on a tie, the rule Scale
 Quantizer plays. It keeps no state, so the base and a card build each pass the scale and root they keep. C modules
 include [`include/modwerk_scale.h`](include/modwerk_scale.h); assembly modules push the three longs and `jsr`.
-Link the file into the build; it reads its table PC-relative and has no stock address. On card builds, link it as a Linked unit: a source CavePatch keeps only `.text` and would drop the table.
+Link the file into the build; it finds its table through a 32-bit PC-relative offset word and has no stock address. On card builds, link it as a Linked unit: a source CavePatch keeps only `.text` and would drop the table.
 
 - IDs are octabam's (`modules/scales`, vendored at `vendor/octabam-scales/`,
   `sdk/imports/octabam-scales-755a02ac.json`): an ID never changes meaning, and a new scale takes the next one.
