@@ -684,9 +684,19 @@ int as_head_fill(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uin
     return ((fill6)0x40012254u)(a, b, c, d, e, f);
 #endif
 }
+/* The name's text (stock 0x40012bd8: font, surface, x, y, at most so many letters, text): 16 letters, not 11. */
+int as_head_text(uint32_t font, uint32_t surface, uint32_t x, uint32_t y, uint32_t most, uint32_t text)
+{
+    if (!as_count_fmt[0] && most == 0xbu) most = 16u;
+#ifdef AS_HOST
+    (void)font; (void)surface; (void)x; (void)y; (void)most; (void)text; return 0;
+#else
+    return ((fill6)0x40012bd8u)(font, surface, x, y, most, text);
+#endif
+}
 int as_head_fit(uint32_t font, uint32_t width, uint32_t text)
 {
-    if (!as_count_fmt[0] && width == 0x25u) width = 0x4au;   /* stock's measure runs wider than the letters it draws: 12 of them, to x 116 */
+    if (!as_count_fmt[0] && width == 0x25u) width = 0x74u - 0x34u;
 #ifdef AS_HOST
     (void)font; (void)text; return (int)width;
 #else

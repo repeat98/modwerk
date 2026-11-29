@@ -26,10 +26,11 @@ MENU_HANDLER = 0x400be7a2  # the same entry's YES routine (stock's CHAIN list, 0
 MENU_ICON = 0x400be79e     # the same entry's icon (stock's CHAIN pictures, 0x400be5c2)
 MENU_TITLE_INDEX = 0x40057f48  # the Arranger menu title's `mvz.b 0x80000005` operand (stock's index)
 MENU_TITLE_FORMAT = 0x40057f54  # its `pea 0x400b47e6` operand ("ARR %d:%s")
-COUNTER = (0x40045978,)
+COUNTER = (0x40045978,)  # the operand of the main screen's `pea 0x400b45a3` ("%d:%d:%d", the arranger position right of the name)
 COUNTER_FILL = 0x400459d4  # the operand of the position routine's `lea 0x40012254,a2` (its box x 90-116 cleared and inverted)
 HEAD_FILL = (0x4003cf16, 0x4003d002)  # the name bar's two `jsr 0x40012254` operands (x 45-88 cleared, then inverted)
-HEAD_FIT = 0x4003cf48  # the name bar's `jsr 0x40012f88` operand (how much of the name fits 37 px)  # the operand of the main screen's `pea 0x400b45a3` ("%d:%d:%d", the arranger position right of the name)
+HEAD_FIT = 0x4003cf48  # the name bar's `jsr 0x40012f88` operand (how much of the name fits 37 px)
+HEAD_TEXT = 0x4003cf6e  # the name bar's `jsr 0x40012bd8` operand (the name drawn, at most 11 letters)
 CHAIN_ROWS = (0x40048eb8, 0x400496e6)  # the operands of the arranger rows' `pea 0x400b4652` ("CHAIN ARR. %d", whose "%d" is shared)
 
 MODULE = Module(
@@ -72,6 +73,8 @@ MODULE = Module(
                              "the name bar is filled through the module: to x 88 as stock, or to x 116 while a setlist plays")
                    for at in HEAD_FILL),
                  SymbolRef(HEAD_FIT, 0x40012f88, "songbook", "as_head_fit",
-                           "the name's width through the module: 37 px as stock, or to the right edge while a setlist plays"),),
+                           "the name's width through the module: 37 px as stock, or to the right edge while a setlist plays"),
+                 SymbolRef(HEAD_TEXT, 0x40012bd8, "songbook", "as_head_text",
+                           "the name drawn through the module: 11 letters as stock, or 16 while a setlist plays"),),
     gates=(Gate("modules/songbook/verify.py", remix_arg=False),),
 )
