@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 2,
+  "id": "persistent-buffers",
+  "key": "PERSISTENT BUFFERS",
+  "name": "Persistent Buffers",
+  "version": "0.1.0-experimental",
+  "category": "system",
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ea03487ce374a55bc2781271dfe65f0c5a7680fb",
+    "path": "modules/persistent-buffers"
+  },
+  "author": {
+    "github": "ilia-murzinov",
+    "credits": [
+      "ilia-murzinov: PERSISTENT BUFFERS for octabam; hooks.s detours for Modwerk."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "Recorder buffers in the project",
+    "family": "Project workflow",
+    "summary": "PROJECT SAVE writes non-empty recorder takes to BUFFERS/REC1.wav..REC8.wav; PROJECT LOAD puts them back in the same slots.",
+    "overview": "Recorder buffers (slots 128–135) normally stay in RAM until you save samples or lose them on project changes. Persistent Buffers adds fixed files under the project folder on every PROJECT SAVE, and loads them on PROJECT LOAD or RELOAD. Empty buffers are skipped. There is no panel page: stock PROJECT SAVE and LOAD run as usual.",
+    "highlights": [
+      "Eight slots map to REC1.wav..REC8.wav under BUFFERS/.",
+      "Save binds the UI without re-reading the WAV (no lag after a take).",
+      "Folder name BUFFERS has no ! prefix (stock rejects ! paths).",
+      "No effect slot and no knob."
+    ],
+    "usage": [
+      "Record into a Flex recorder buffer as usual.",
+      "PROJECT > SAVE writes non-empty buffers to BUFFERS/RECn.wav on the card.",
+      "PROJECT > LOAD or RELOAD restores any existing RECn.wav into the matching slot."
+    ]
+  },
+  "access": {
+    "location": "Automatic on PROJECT SAVE and LOAD",
+    "steps": [
+      "Record into a Flex recorder buffer (slots 128–135).",
+      "PROJECT > SAVE: non-empty buffers are written to BUFFERS/REC1.wav..REC8.wav.",
+      "PROJECT > LOAD or RELOAD: existing BUFFERS files load back into the recorder slots."
+    ],
+    "screenshots": [],
+    "noUiReason": "Hooks project save and load only. No chooser row, no effect slot, no menu."
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Project sequencer",
+    "conflicts": [
+      "buffer-saver"
+    ],
+    "uiClaims": [],
+    "limitations": [
+      "OS 1.40C. Record-then-PROJECT SAVE from the panel is not driven by the emulator gate.",
+      "Declared conflict with BUFFER SAVER if both were installed: both write recorder buffers on save.",
+      "Octabam hardware R2–R7 (Oct 2026); Modwerk USB/base not yet re-tested on this package."
+    ]
+  },
+  "resources": {
+    "recorded": "29 November 2026; source + link gate; emulator port optional",
+    "storage": {
+      "label": "Runtime DRAM",
+      "display": "Unmeasured",
+      "value": null,
+      "unit": "bytes",
+      "method": "unmeasured",
+      "conditions": "Two linked units: hooks plus pbuf (10 KiB I/O buffer in BSS). Four eight-byte detours.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "ColdFire on project save/load",
+      "display": "Unmeasured",
+      "value": null,
+      "unit": "instructions/event",
+      "method": "unmeasured",
+      "conditions": "Runs during stock project store and load, not per audio frame.",
+      "source": "TESTING.md"
+    },
+    "impact": {
+      "conditions": "PROJECT SAVE/LOAD only; up to eight WAV writes or loads per event.",
+      "cpu": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "Synchronous file I/O on project events; no per-sample or frame work.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "No DSP code or effect slot.",
+        "source": "TESTING.md"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "DRAM runtime with a 64 KiB scratch for file I/O during save/load.",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "verify.py links pbf_st_* and, when ot_emu is present, runs save-smoke and staged BUFFERS/REC1.wav load. Octabam MKII hardware R2–R7 documented upstream; Modwerk USB not yet re-tested.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "ea03487ce374a55bc2781271dfe65f0c5a7680fb",
+    "gates": [
+      "modules/persistent-buffers/verify.py"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Ilia Murzinov / octabam PERSISTENT BUFFERS; Modwerk hooks by the same author. No Elektron firmware in the repo."
+  },
+  "media": []
+}

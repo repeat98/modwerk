@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" class="signal-art" fill="none" role="img" aria-labelledby="title description">
+<title id="title">Persistent Buffers</title>
+<desc id="description">Conceptual diagram: project folder BUFFERS with eight REC wav files linked to recorder slots.</desc>
+<style>.signal-art{stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}.signal-grid{stroke:#fff;opacity:.035;stroke-width:.7}.signal-main{stroke:#7ec8e3;stroke-width:2.2}.signal-ghost{stroke:#7ec8e3;opacity:.25;stroke-width:1.2}.signal-art text{fill:#7ec8e3;opacity:.85;font:9px monospace;letter-spacing:.5px;stroke:none}</style>
+<rect width="320" height="192" fill="#1c1c22"/>
+<g class="signal-grid"><path d="M20 52H300"/><path d="M20 97H300"/><path d="M20 142H300"/><path d="M64 33V163"/><path d="M128 33V163"/><path d="M192 33V163"/><path d="M256 33V163"/></g>
+<text x="24" y="40">PROJECT</text>
+<rect x="24" y="56" width="120" height="72" rx="4" class="signal-ghost"/>
+<text x="32" y="76">BUFFERS/</text>
+<text x="32" y="92">REC1.wav</text>
+<text x="32" y="108">REC2.wav ...</text>
+<path class="signal-main" d="M150 92H200"/>
+<path class="signal-ghost" d="M200 92H248"/>
+<text x="206" y="88">128</text>
+<text x="206" y="104">129 ...</text>
+<text x="24" y="168">SAVE / LOAD</text>
+</svg>

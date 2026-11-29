@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {"event": "ev_project_store", "fn": "pbf_st_pstore_pre", "order": 50},
+    {"event": "ev_banks_loaded", "fn": "pbf_on_banks_loaded", "order": 50},
+    {"event": "ev_bank_loaded", "fn": "pbf_on_bank_loaded", "order": 50},
+    {"event": "ev_project_reloaded", "fn": "pbf_on_project_reloaded", "order": 50}
+  ]
+}
