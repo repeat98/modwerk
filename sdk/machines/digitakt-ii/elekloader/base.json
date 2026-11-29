@@ -367,6 +367,13 @@
         "stockSha256": "ee3af96091c4b93c7521b8497449ed07268395479720ba1a8e05987f14d25a60",
         "op": "jmp",
         "target": "core_filter_short_entry"
+      },
+      {
+        "addr": "0x40074580",
+        "len": 8,
+        "stockSha256": "64e7d850317c6f861939f2dde60a9f1f307547aca52162721f06f162b98dfe57",
+        "op": "jmp",
+        "target": "core_filter_view_entry"
       }
     ],
     "collections": {

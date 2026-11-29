@@ -72,6 +72,32 @@ core_filter_kit_type_entry:
         moveq   #4,%d2
         jmp     0x400db4a2
 
+/* The FLTR page's filter picture (0x40074580, 8 bytes): a switch on the filter type in d4 draws types 0-5 and
+ * nothing above. An added type draws as the stock type it stands for. Replays `moveq #5,%d0; cmp.l %d4,%d0;
+ * bcs.w 0x4007461a` and continues at the switch, 0x40074588. Keeps d1, a0 and a1. */
+        .globl  core_filter_view_entry
+core_filter_view_entry:
+        moveq   #7,%d0
+        cmp.l   %d0,%d4
+        bcs.s   1f
+        move.l  %d1,-(%sp)
+        move.l  %a0,-(%sp)
+        move.l  %a1,-(%sp)
+        move.l  %d4,-(%sp)
+        jsr     core_filter_stands_for
+        addq.l  #4,%sp
+        move.l  (%sp)+,%a1
+        move.l  (%sp)+,%a0
+        move.l  (%sp)+,%d1
+        tst.l   %d0
+        bmi.s   1f
+        move.l  %d0,%d4
+1:      moveq   #5,%d0
+        cmp.l   %d4,%d0
+        bcs.s   2f
+        jmp     0x40074588
+2:      jmp     0x4007461a
+
 /* The two filter-string lookups (type): name and short name. An added type answers from its record, others replay
  * `moveq #5,%d1; move.l 4(%sp),%d0` and continue in stock. */
         .macro  FILTER_STRING label, field, cont
