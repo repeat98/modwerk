@@ -7,6 +7,7 @@ import { fakeSession, fakeUnit } from '../dev/octatrack-link-fake'
 import { BaseTooBigError, OctatrackLink } from '../engine/elekloader/octatrack-link'
 import { UploadUnconfirmedError } from '../engine/elekloader/upload-session'
 import { BaseInstallDialog } from './BaseInstallDialog'
+import { ModuleSetError } from '../engine/elekloader/module-set'
 import { layoutIdentity } from '../engine/elekloader/base-variants'
 import { USB_AUDIO_MODULE } from '../config/usb-audio'
 import type { InventoryTarget } from '../config/inventory'
@@ -265,5 +266,39 @@ describe('the base dialog for another USB Audio layout', () => {
     click(container.querySelector('.risk-accept input')!); click(buttonNamed('Update over USB')!); await settle(); await settle()
     expect(buildBase).toHaveBeenCalledWith('main')
     expect(update.mock.calls[0][1]).toBe(expected)
+  })
+})
+
+describe('putting the modules back after an update over USB', () => {
+  const inventory = (moduleIds: string[]) => ({ moduleIds, removedStockFx: [] })
+  async function update(after: string[], prepareUpdate = vi.fn(async () => { throw new ModuleSetError('This set needs more module memory than the Octatrack has.') })) {
+    localStorage.clear()
+    const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit), 300)
+    unit.base = 'cc'.repeat(32); unit.updatesBase = true
+    link.start(); await vi.waitFor(() => expect(link.getState().status).toBe('ready'))
+    vi.spyOn(link, 'updateBase').mockImplementation(async (_bin, _base, report) => { report?.('done') })
+    const readInventory = vi.fn().mockResolvedValueOnce(inventory(['everb', 'poly8'])).mockResolvedValue(inventory(after))
+    const onPutBack = vi.fn(), onReady = vi.fn(), bin = new Uint8Array([1])
+    await act(() => root.render(createElement(BaseInstallDialog, { link, firmwareReady: true, onChooseFirmware: () => {}, buildBase: async () => ({ buffer: bin.buffer, sha256: 'x', base: 'ab'.repeat(32) }), onClose: () => {}, onReady, modules: { readInventory, prepareUpdate }, onPutBack })))
+    click(container.querySelector('.risk-accept input')!); click(buttonNamed('Update over USB')!)
+    await vi.waitFor(() => expect(container.querySelector('.base-update-error, .base-update-step.is-done + .base-update-step.is-done')).not.toBeNull())
+    return { prepareUpdate, onPutBack, onReady }
+  }
+  it('leaves the modules alone when the new base kept them all', async () => {
+    const { prepareUpdate, onReady } = await update(['everb', 'poly8'])
+    expect(container.textContent).toContain('Your modules are all still on your Octatrack.')
+    expect(prepareUpdate).not.toHaveBeenCalled()
+    expect(buttonNamed('Sync again')).toBeUndefined()
+    click(buttonNamed('Continue')!); expect(onReady).toHaveBeenCalled()
+  })
+  it('keeps the update done when the put-back fails, names what is not back and offers a sync', async () => {
+    const { prepareUpdate, onPutBack } = await update([])
+    expect(prepareUpdate).toHaveBeenCalledWith(expect.objectContaining({ moduleIds: ['everb', 'poly8'] }))
+    expect(container.textContent).toContain('Done. The new base is saved')
+    expect(container.textContent).toMatch(/E-?Verb and POLY8 are not back on your Octatrack yet\./i)
+    expect(container.textContent).toContain('more module memory')
+    expect(buttonNamed('Continue')!.disabled).toBe(false)
+    click(buttonNamed('Sync again')!)
+    expect(onPutBack).toHaveBeenCalledWith(expect.objectContaining({ base: 'cc'.repeat(32), moduleIds: ['everb', 'poly8'] }))
   })
 })
