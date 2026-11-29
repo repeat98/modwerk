@@ -1,6 +1,6 @@
 # Smart Reload
 
-Version 0.1.0-experimental · by @Andrey-Sidorkin · a draft, tested by its author on one MKI.
+Version 0.1.0-experimental · by @Andrey-Sidorkin · experimental, tested by its author on one MKI.
 
 ## Overview
 
@@ -70,5 +70,5 @@ None yet: the module draws nothing of its own (stock's PART n RELOADED and its s
 ## Develop
 
 - Hear it: `npm run module:dev -- smart-reload` builds it and tries it on your unit over USB; `--watch` does that again on every save.
-- Check it: `npm run module:doctor -- --draft smart-reload`, and `python3 -B sdk/drafts/smart-reload/verify.py` for the host gate.
+- Check it: `npm run module:doctor -- smart-reload`, and `python3 -B sdk/octatrack/modules/smart-reload/verify.py` for the host gate.
 - The logic is C (`smart_reload.c`); `generate.py` writes `smart_reload_core.s`, which the build links. Before you write ColdFire code: the traps in sdk/octabam/AGENTS.md.
