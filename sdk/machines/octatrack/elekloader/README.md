@@ -47,7 +47,7 @@ python3 -B sdk/machines/octatrack/elekloader/build_core.py \
 npm run octatrack:elekloader:verify -- \
   /private/OCTATRACK_OS1.40C.bin /private/NEW-ts-proof \
   /private/pinned-elekloader \
-  /private/NEW-core-output/package/core-0.3.1-modwerk-dev.1.elemod
+  /private/NEW-core-output/package/core-1.0.0-modwerk-dev.1.elemod
 ```
 
 ### The base in the browser
@@ -330,11 +330,11 @@ The set therefore still names exactly what runs, and every identity a host check
 baseline) holds without a rule for modules that are off. The shelf is saved in the same file, after the set's sectors:
 a set with a shelf is version 2 and is whole only with a whole shelf of its own generation behind it, so a write cut
 short falls back to the other file's older set and shelf (`sdk/tests/runtime_card_shelf.c` cuts the power before every
-sector). The shelf takes its room from the set's, and it goes with the set when another base starts (FOREIGN). A host
+sector). The shelf takes its room from the set's. After a base update the set the last base saved restores but for the modules linked to that base (`base_bound[]`, modset.c: the unit says `SYNC FOR ALL MODULES`, and a sync installs the ones built for this base); its shelf is dropped, since it may hold one of them. A host
 that installs a module that is off switches it on; one that removes it takes it off the shelf. PROJ held at power-on
 skips the set and keeps the shelf. A start that did not load the card's whole set refuses a switch (saving its smaller
 set would lose the rest): `RESTART FIRST` after a skipped or held start, or one the boot guard left a module out of;
-`SYNC ON THE SITE FIRST` after another base's set, a damaged file or a module that failed to load. A module that is off
+`SYNC ON THE SITE FIRST` after a base update that left a module out, a damaged file or a module that failed to load. A module that is off
 is not missing: MISSING marks it (OFF) and YES switches every one on; it opens for one only after a project load, not
 right after the player switched it off, and its track says `<NAME> IS OFF`. Switching off a module another Part names
 says where (`USED IN C SAVED PART 2 T5`).
@@ -426,10 +426,30 @@ shared MIDI receiver lives in [`usbmidi_rx.s`](usbmidi_rx.s), beside its upstrea
 Both reset/session-end paths retire its old session before continuing to the
 audio/stock handler, and SET_CONFIGURATION flushes EP2 before rewriting its
 queue heads. The file stays as imported: `receiver_source` in
-`base_usb_functions.py` adds, at two guarded seams, the one change the base
-makes to it: while DIN clock runs (the UART's last `0xF8` stamp is under the
-clock handler's 167 ms resync gap old), USB clock, transport and song position
-are dropped, so the two clocks never add up to double the tempo.
+`base_usb_functions.py` adds, at guarded seams, the base's three changes to it:
+
+- **DIN clock wins.** While DIN clock runs (the UART's last `0xF8` stamp is under the
+  clock handler's 167 ms resync gap old), USB clock, transport and song position
+  are dropped, so the two clocks never add up to double the tempo.
+- **A USB message keeps DIN's running status** (`DIN_STATE`). Both inputs feed one
+  stock FIFO and framer, which keeps one running status, one "second data byte
+  pending" flag and a half-received message at its buffer's write index. A USB
+  channel or system common event is framed on its own, DIN's state saved before
+  and put back after, so a DAW's USB program change between a DIN sender's
+  running-status notes no longer turns DIN's later data bytes into program
+  changes (pattern changes). A DIN SysEx the event cuts is dropped whole.
+  `sdk/tests/test_usb_midi_shared_framer.py` runs the built receiver against a
+  model of the framer's state.
+- **USB MIDI rests in DISK MODE** (`DISK_HOLD`, called from `ep0.c`'s tick). Stock's
+  dormant USB MIDI buffers (the encoder's packet at `0x4ecc8000`, the receive dTD
+  at `0x4ecc9000`) lie inside DISK MODE's read buffer at `0x4ecb8000`. While DISK MODE
+  is open the sender stays busy, EP2 is flushed and the receiver is not primed, and
+  what queued meanwhile is dropped at the end. `usbmidi_up` is left alone: the
+  attach watchdog reads it as "configured". `mw_usb_midi_disk_holds` counts holds.
+
+Not yet on a unit: whether Modwerk's base shows the torn blocks (a computer reading one large file
+several times in 1 MB uncached requests, playing with CLOCK SEND on, and comparing each 64 KB block
+across the reads), and the running-status case with a DAW on USB and a sender on DIN.
 The legacy card module retains its own earlier source until its
 separate, versioned update; a base fix does not update that card download.
 
@@ -534,7 +554,7 @@ in the USB ISR and its controller on the engine task:
   data, bss, relocations, tick, draw, key and encoder hooks, and patches to
   stock code, with its safety rules). This
   folder's [`runtime.c`](runtime.c) is the Octatrack's glue: trampolines
-  from core-ot's `ev_tick`, `ev_draw`, `ev_key` and `ev_enc`; ENTER and
+  from the core's `ev_tick`, `ev_draw`, `ev_key` and `ev_enc`; ENTER and
   activation only while nothing plays or records (the logger's own check);
   module code and data on the uncached alias; instruction and branch cache
   invalidation with the OS's own CACR value (guarded); the patchable range
@@ -608,6 +628,14 @@ and hash, and copies the image over `0x40000400`; anything else boots the
 flashed base. Ported from Octabam's REMIX SWITCH (PR #655 at `879cecb`,
 MIT); the DSP park is its source unchanged. Any host on the vendor interface
 can trigger it without a confirmation on the unit: development only.
+
+Before the soft reset the base stops the USB controller (USBCMD.RS = 0, about
+50 ms for the host to see an unplug), then resets it (USBCMD.RST, a bounded
+wait for it to clear). A soft reset leaves the controller configured from the
+old session; with RS alone about 5 of 16 RAM boots still came back with no USB
+(22 November 2026). The reset is not yet measured on a unit: compare
+`scripts/octatrack-bootsoak.mjs` runs on a twin with and without it, and count
+"no USB, unit running" apart from boots that hang.
 
 ### Updating the base over USB (flash.c)
 
@@ -685,7 +713,7 @@ controller cannot yet execute them as runtime modules.
 python3 -B sdk/machines/octatrack/elekloader/build_ports.py \
   --stock /private/OCTATRACK_OS1.40C.bin \
   --upstream /private/pinned-elekloader \
-  --core /private/NEW-core-output/package/core-0.3.1-modwerk-dev.1.elemod \
+  --core /private/NEW-core-output/package/core-1.0.0-modwerk-dev.1.elemod \
   --module usb-midi --module usb-audio-out-tracks-main-cue --module cc-map \
   --output /private/NEW-source-ports
 ```

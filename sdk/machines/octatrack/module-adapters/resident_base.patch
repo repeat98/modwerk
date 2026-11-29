@@ -1,6 +1,6 @@
 --- a/dsp.c
 +++ b/dsp.c
-@@ -1570,6 +1570,144 @@
+@@ -1571,6 +1571,144 @@
  /* Development (dev.c request 20): this many microseconds with interrupts masked on the next tick, timed by DTCN3
   * (132 MHz), to find how long the frame chain survives a held-off frame interrupt. Off the USB request path. */
  volatile uint32_t modwerk_dsp_mask_test;
@@ -145,7 +145,7 @@
  void modwerk_dsp_tick(void)
  {
      modwerk_dsp_watch_ticks = modwerk_dsp_watch_ticks + 1; /* the watchdog's heartbeat */
-@@ -1582,9 +1720,14 @@
+@@ -1583,9 +1721,14 @@
      }
      static int unpacked;
      if (!unpacked) unpacked = 1, modwerk_dsp_unpack();
@@ -163,10 +163,10 @@
      if (probing >= 0 && dl_job_status((unsigned)probing) != 0) {
          if (dl_job_status((unsigned)probing) > 0) modwerk_dsp_probes_ok = modwerk_dsp_probes_ok + 1;
          else modwerk_dsp_probes_failed = modwerk_dsp_probes_failed + 1;
-@@ -1593,7 +1736,7 @@
-     }
-     if ((dl_phase || dl_c1_phase) && EDMA_ES >> 31 && !(EDMA_ES >> 8 & 0xfu)) recover(2); /* eDMA refused our transfer: at once */
-     else if (modwerk_dsp_stalled(dl_frames, dl_phase || !dl_job_status(0) || !dl_job_status(1))) recover(1);
+@@ -1597,7 +1740,7 @@
+      * the watchdog again and overwrite the boot's first, telling record with a blind one (members' logs, 28 November
+      * 2026: a stall at 4 s rewritten at 665 s with the same frame count). */
+     else if (!stalled_once && modwerk_dsp_stalled(dl_frames, dl_phase || !dl_job_status(0) || !dl_job_status(1))) stalled_once = 1, recover(1);
 -    int following = rebind_tick();
 +    int following = !hook_busy && rebind_tick();
      static char text[24];
@@ -329,7 +329,7 @@
      return sites, layout
 --- a/dsp_receiver.asm
 +++ b/dsp_receiver.asm
-@@ -20,7 +20,11 @@
+@@ -20,7 +20,13 @@
  ; (two words per 24-bit word), 59-63 scratch. Opcodes: 1 PROBE, 3 WRITE, 4 BIND,
  ; 5 UNBIND, 6 BYPASS (an id onto stock's null stub), 7 BASE (X:$255 entry),
  ; 8 PEEK (one bit of a P word, answered in HF3), 9 SUM (HF3: the sum of 1-256 table words differs from the
@@ -339,9 +339,21 @@
 +; desired mask in word5. The build names every writable branch operand.
 +; 11 resident initialization: count word4, logical offset word5, feature word7.
 +; Fixed owned X/Y ranges only, dormant feature only; every word is read back.
++; 12 slot record word (dsp_programs.c): word4 its index 0-63 in X:$7fb0-$7fef, word5 the value's low 16 bits,
++; word7 its high 8. The first frame zeroes the 64 words before any effect reads them.
  ; The first refused packet of a boot leaves a record (missoffset, then two words):
  ;   $01rrrr: its halfwords sum to rrrr, not 0; the sequence that arrived; their
  ;            position-weighted sum (each halfword times 64 - its index), mod 2^24.
+@@ -71,4 +77,9 @@
+         move    x0,p:(r1)
++        move    #>$7fb0,r1              ; the slot records (op 12): zero before any effect reads one
++        move    #<0,x0
++        do      #<64,mwslotzero
++        move    x0,x:(r1)+
++mwslotzero:
+         move    #>tblready,r1
+         move    #>1,x0
+         move    x0,p:(r1)+
 @@ -75,7 +79,7 @@
  tblset:
  ; Load meter: core 0's main loop (P:$4b) counts its idle iterations in b until a frame is due, and
@@ -351,7 +363,7 @@
  ; Each window of 1024 frames is published after its serial: the least and most idle
  ; counts, their sum and the frames with none (missed). Core 1 keeps no such count. r1 names idlewin
  ; (frame); the frames left stay in x1 for the test at counted: stock writes x1 before it reads it after both frame heads.
-@@ -158,7 +162,15 @@
+@@ -158,7 +162,33 @@
          and     #>$ffff,a
          cmp     #<1,a
          beq     accepted
@@ -359,11 +371,29 @@
 +        beq     hookcontrol
 +        cmp     #<11,a
 +        beq     hookreset
++        cmp     #<12,a
++        beq     mwslotop
          bra     coldops
 +hookcontrol:
 +@HOOK_CONTROL@
 +hookreset:
 +@HOOK_RESET@
++mwslotop:
++        move    x:(r0+4),a              ; op 12: X:$7fb0 + word 4 (0-63) becomes word 7 << 16 | word 5
++        and     #>$ffff,a
++        cmp     #>63,a
++        bgt     badsaved
++        add     #>$7fb0,a
++        move    a1,r1
++        move    x:(r0+7),a
++        and     #>$ff,a
++        asl     #16,a,a
++        move    a1,x0
++        move    x:(r0+5),a
++        and     #>$ffff,a
++        or      x0,a
++        move    a1,x:(r1)
++        bra     accepted
  coldsum:
          move    #>@COLDSUM@,r1          ; a torn packet: its record is kept by the window's half (badsum)
          jmp     (r1)

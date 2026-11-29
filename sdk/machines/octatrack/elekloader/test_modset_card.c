@@ -110,6 +110,7 @@ static void power_on(void) /* RAM gone, the card kept */
 {
     memset(set, 0, sizeof set), memset(&modwerk_test_guard, 0, sizeof modwerk_test_guard);
     off_bytes = 0, restored = pending = slot = 0, restore_tries = 0, candidate = 0, switch_asked = 0, running_count = 0;
+    reread = waited = 0, reread_at = 0;
     modwerk_modset_result = 0, modwerk_test_ticks = 200, cut_at = 0;
     modwerk_modset_service();
 }
@@ -264,10 +265,10 @@ static void read_errors(void)
     CHECK(keep_then_restart(&kept) && writes_to[newer] > w0 && writes_to[newer ^ 1u] == w1);
     CHECK(modwerk_modset_result == RESTORED && state() == kept);
 
-    /* One file unreadable, the other another base's set: FOREIGN, the Keep goes into the unreadable one and wins. */
+    /* One file unreadable, the other another base's set: that one restores, the Keep goes into the unreadable one and wins. */
     two_sets(2, &newer);
     card[newer ^ 1u][20] ^= 1, open_error[newer] = -5; power_on();
-    CHECK(modwerk_modset_result == FOREIGN && !running_count);
+    CHECK(modwerk_modset_result == RESTORED && running_count);
     w1 = writes_to[newer ^ 1u];
     CHECK(keep_then_restart(&kept) && writes_to[newer ^ 1u] == w1 && modwerk_modset_result == RESTORED && state() == kept);
 
@@ -284,12 +285,16 @@ static void read_errors(void)
     CHECK(modwerk_modset_result == SKIPPED && !running_count);
     CHECK(keep_then_restart(&kept) && modwerk_modset_result == RESTORED && state() == kept);
 
-    /* The newer file reads whole, then fails when it is read again to restore: DAMAGED, nothing runs, and a Keep wins. */
+    /* The newer file reads whole, then fails when it is read again to restore: the start tries again half a second later,
+     * finds it unreadable, and restores the older file's set as for any unreadable newer file; the next save goes over
+     * the unreadable one first, so a Keep wins. */
     two_sets(3, &newer);
     if (newer) install(4), save(), power_on(), newer = slot;
     CHECK(!newer && modwerk_modset_result == RESTORED);
-    read_opens[0] = 0, fail_after[0] = 1; power_on(); fail_after[0] = 0;
-    CHECK(modwerk_modset_result == DAMAGED && !running_count && used() == HEADER);
+    read_opens[0] = 0, fail_after[0] = 1; power_on();
+    CHECK(!restored && reread == 1 && !running_count);
+    modwerk_test_ticks += RESTORE_RETRY; modwerk_modset_service(); fail_after[0] = 0;
+    CHECK(modwerk_modset_result == RESTORED && running_count && (unread & 1u));
     CHECK(keep_then_restart(&kept) && modwerk_modset_result == RESTORED && state() == kept);
 }
 
