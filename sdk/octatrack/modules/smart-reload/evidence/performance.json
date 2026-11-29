@@ -2,6 +2,7 @@
   "schema": 1,
   "module": "smart-reload",
   "version": "0.1.0-experimental",
+  "sourceSha256": "7115f75eec089a7ac06ce30630e1270d71378e7f388c45133765a02c885fad68",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {
