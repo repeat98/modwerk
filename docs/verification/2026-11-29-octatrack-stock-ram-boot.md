@@ -14,8 +14,8 @@ the panel. Nothing was saved or edited on stock, and nothing was written to flas
 **After the owner's power cycle.** The flashed base `34fe3dd9` was back. SLOTS were byte for byte the same as before,
 the inventory and the saved set were identical, MODULES LOADED showed on the same Part, and there were no refusals.
 
-**Observed, not explained.** At the restart the owner saw Elektron's own startup logo, so stock did run. The
-owner power-cycled once (as he recalls), yet the base's log shows two starts after the stock session, boots 1246
+**Observed, not explained.** The owner saw two startups: Elektron's own logo at the restart (stock ran), then
+Modwerk's after his power cycle, which he recalls as one. Yet the base's log shows two starts after the stock session, boots 1246
 and 1247. Only 1247 has a `brake` entry, as several earlier starts do; 1246 restored the set at +5 s. So the base
 started once more than the owner's cycle accounts for, and the log names no reason. Crash record 13 and stall
 record 64 are in the log, and this run does not show whether either is new. Stage 1b reads the boot number
