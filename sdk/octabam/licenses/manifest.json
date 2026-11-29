@@ -277,6 +277,20 @@
       ]
     },
     {
+      "id": "octabam-persistent-buffers",
+      "name": "Ilia Murzinov Persistent Buffers (octabam port)",
+      "spdx": "MIT",
+      "noticeFile": "octabam-persistent-buffers.txt",
+      "sources": [
+        {
+          "path": "sdk/octatrack/modules/persistent-buffers/LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/persistent-buffers"
+      ]
+    },
+    {
       "id": "tim-hastie-tuner",
       "name": "Tim Hastie Tuner",
       "spdx": "MIT",
