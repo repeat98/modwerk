@@ -343,7 +343,9 @@ export type ElemodBuildSpec = {
   claims: string[]; requires: string[]
   // A Digitakt II machine module's sound-chip player: its source, assembled into the package's build.dt2_sharc, and
   // the machine types (7-10, each claimed as machine:<type>) whose voices it plays from which entry label.
-  sharc?: { source: string; players: { type: number; entry: string }[] }
+  // An effect module's routines for the base's effect slot instead (one effect per module), each entry a label in the source,
+  // and its worst case in busy sound-chip instructions a block with all sixteen tracks lit.
+  sharc?: { source: string; players: { type: number; entry: string }[]; fx?: { listen?: string; process?: string; cost: number } }
   // Steps that need the stock OS run only during the owner's local build, never in CI.
   derive: { kind: string; note: string; release: string; releases: string[]; block: [string, string]; sram: [string, string]; callSites: { addr: string; len: number; stockSha256: string; target: string }[] } | null
   releases: Record<string, ElemodRelease>
@@ -461,10 +463,10 @@ export function parseElemodBuild(value: unknown, document: Pick<ModwerkModule, '
   const strings = Object.fromEntries(Object.entries(stringsValue).map(([name, value]) => [symbol(name, 'build.strings.' + name), text(value, 'build.strings.' + name, 120)]))
   let sharc: ElemodBuildSpec['sharc']
   if (item.sharc !== undefined) {
-    const value = object(item.sharc, 'build.sharc', ['source', 'players'])
+    const value = object(item.sharc, 'build.sharc', ['source'], ['players', 'fx'])
     const source = modulePath(value.source, 'build.sharc.source')
     if (!/^src\/.+\.sharc$/.test(source)) fail('build.sharc.source', 'expected a .sharc source under src/')
-    const players = list(value.players, 'build.sharc.players', 1, 4).map((entry, index) => {
+    const players = list(value.players ?? [], 'build.sharc.players', value.fx === undefined ? 1 : 0, 4).map((entry, index) => {
       const at = 'build.sharc.players[' + index + ']', player = object(entry, at, ['type', 'entry'])
       const type = count(player.type, at + '.type')
       if (type === null || type < 7 || type > 10) fail(at + '.type', 'expected an added machine type, 7 to 10')
@@ -472,7 +474,17 @@ export function parseElemodBuild(value: unknown, document: Pick<ModwerkModule, '
       return { type: type!, entry: symbol(player.entry, at + '.entry') }
     })
     if (new Set(players.map(player => player.type)).size !== players.length) fail('build.sharc.players', 'one player per machine type')
-    sharc = { source, players }
+    let fx: NonNullable<ElemodBuildSpec['sharc']>['fx']
+    if (value.fx !== undefined) {
+      const entry = object(value.fx, 'build.sharc.fx', ['cost'], ['listen', 'process'])
+      const cost = count(entry.cost, 'build.sharc.fx.cost')
+      if (cost === null || cost < 1 || cost > 60000) fail('build.sharc.fx.cost', 'expected the worst case in busy instructions a block, 1 to 60000')
+      if (entry.listen === undefined && entry.process === undefined) fail('build.sharc.fx', 'expected a listen or a process routine')
+      if (players.length) fail('build.sharc.fx', 'one effect per module, and an effect is not a machine')
+      fx = { ...(entry.listen === undefined ? {} : { listen: symbol(entry.listen, 'build.sharc.fx.listen') }),
+        ...(entry.process === undefined ? {} : { process: symbol(entry.process, 'build.sharc.fx.process') }), cost: cost! }
+    }
+    sharc = { source, players, ...(fx ? { fx } : {}) }
   }
   return { schemaVersion: 1, sources, strings, defsym: defines(item.defsym, 'build.defsym'), cflags: texts(item.cflags, 'build.cflags', 0, 16, 60), weak: list(item.weak, 'build.weak', 0, 64).map((name, index) => symbol(name, 'build.weak[' + index + ']')), subscribe, contribute, collections, copied, regions, storage, claims, requires, derive, releases, ...(sharc ? { sharc } : {}) }
 }

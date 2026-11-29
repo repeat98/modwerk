@@ -5,6 +5,10 @@
 #include <stdint.h>
 #include <mk2/core.h>
 #include <mk2/mixer.h>
+#include <mk2/fx.h>
+
+extern const struct dt2_fx *const core_fx[];
+unsigned int core_fx_count(void);
 
 #define MIXER_PAGE_FRAME 0x4006b0b0u /* draws the Mixer page's frame and track strip, as for the stock pages */
 
@@ -52,10 +56,13 @@ const struct dt2_mixer_extension *core_fx_page(void)
     return &fx_page;
 }
 #else
-uint8_t core_fx_page_shown; /* set once core_fx holds an effect without a page of its own */
-
 const struct dt2_mixer_extension *core_fx_page(void)
 {
-    return core_fx_page_shown ? &fx_page : 0;
+    for (unsigned int slot = 0, n = core_fx_count(); slot < n; ++slot) {
+        if (!(core_fx[slot]->flags & DT2_FX_OWN_PAGE)) {
+            return &fx_page;
+        }
+    }
+    return 0;
 }
 #endif

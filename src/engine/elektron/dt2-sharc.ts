@@ -377,9 +377,11 @@ export const DT2_FRAME_RECEIVERS = 4
  * - restores what it kept, replays the displaced instruction and resumes. */
 export async function planDt2FrameReceive(
   stock: Uint8Array, codeAddress: number, dataAddress: number, slotsAddress: number, receivers: readonly number[],
+  mailbox?: number,
 ): Promise<Dt2RenderPlan> {
   if (await sha256Hex(stock) !== STOCK_SECTION) throw new Error('Unsupported Digitakt II SHARC image')
-  if (receivers.length > DT2_FRAME_RECEIVERS || receivers.some(pc => !Number.isInteger(pc) || pc < L2_PROGRAM[0] || pc >= L2_PROGRAM[1])) {
+  if (receivers.length > DT2_FRAME_RECEIVERS || [...receivers, ...(mailbox === undefined ? [] : [mailbox])]
+    .some(pc => !Number.isInteger(pc) || pc < L2_PROGRAM[0] || pc >= L2_PROGRAM[1])) {
     throw new Error('Invalid SHARC frame receiver entry')
   }
   const displaced = await dt2DisplacedInstruction(stock, 'receive')
@@ -436,6 +438,7 @@ knobbed: DM(I1, M0) = R0
   DM(I0, M0) = R0
 viewed: DM(I2, M0) = R0
 absent:
+${mailbox === undefined ? '' : `  CALL ${mailbox}`}
 ${Array.from({ length: DT2_FRAME_RECEIVERS }, (_, k) => `  CALL ${slot(k)}`).join('\n')}
   I2 = DM(${save + VIEW_SAVE})
   L2 = DM(${save + VIEW_SAVE + 1})
@@ -548,4 +551,110 @@ export async function planDt2Render(
     allocations,
     ...(bridge ? { frameReceivers: [bridge.receiverAddress] } : {}),
   }
+}
+
+// The base's effect slot (docs/verification/2026-11-25-digitakt-ii-fx-slot.md): a fixed dispatcher at the pre-send render
+// site that calls up to eight listen and eight process routines through registry slots, and a mailbox routine the
+// frame receiver calls, which writes the ColdFire's settings pairs into each slot's settings block.
+export const DT2_FX_SLOTS = 8, DT2_FX_WORDS = 16, DT2_FX_TRACKS = 15
+export const DT2_FX_MAILBOX_MAGIC = 0x46584d31 // "FXM1", the transfer tail's word 0 (fx.c)
+const FX_MAILBOX_PAIRS = 7
+const I4 = 0x14
+const FX_REGISTERS = [...RENDER_REGISTERS, I4]
+
+/** An installed effect's sound-chip entries (short-word program counters), by slot (its place in core_fx). */
+export type Dt2FxEntries = { listen?: number; process?: number }
+
+/** A plan fragment for the effect slot: the registry slots at `slotsAddress` (listen 0-7, then process 0-7: a jump to
+ * the routine, or an RTS), the dispatcher and the mailbox routine at `codeAddress`, its register save area at
+ * `dataAddress` and the sixteen settings blocks at `settingsAddress` (sixteen words each: 0-14 the effect's, 15 its track
+ * mask). The dispatcher replaces the render site's instruction: it keeps the registers the stock path keeps and I4,
+ * calls each slot whose track mask is not 0 with I4 at its settings block, listen routines first, restores, replays the
+ * displaced instruction and resumes. `mailbox` is the routine's program counter, for planDt2FrameReceive. */
+export async function planDt2Fx(
+  stock: Uint8Array, slotsAddress: number, codeAddress: number, dataAddress: number, settingsAddress: number,
+  effects: readonly Dt2FxEntries[],
+): Promise<Dt2RenderPlan & { mailbox: number }> {
+  if (await sha256Hex(stock) !== STOCK_SECTION) throw new Error('Unsupported Digitakt II SHARC image')
+  if (effects.length > DT2_FX_SLOTS || effects.some(effect => [effect.listen, effect.process].some(pc => pc !== undefined &&
+    (!Number.isInteger(pc) || pc < L2_PROGRAM[0] || pc >= L2_PROGRAM[1])))) {
+    throw new Error('Invalid SHARC effect entry')
+  }
+  const displaced = await dt2DisplacedInstruction(stock, 'render')
+  const save = dataAddress / 4, settings = (slot: number) => settingsAddress + 4 * DT2_FX_WORDS * slot
+  const slot = (k: number) => programCounter(slotsAddress) + k * SLOT_BYTES / 2
+  const names = FX_REGISTERS.map(reg => reg < 0x10 ? 'R' + reg : ({ 0x10: 'I0', 0x11: 'I1', 0x12: 'I2', 0x14: 'I4', 0x24: 'M4', 0x25: 'M5',
+    0x26: 'M6', 0x30: 'L0', 0x31: 'L1', 0x32: 'L2', 0x78: 'STKYX', 0x76: 'ASTATX' } as Record<number, string>)[reg])
+  const calls = (phase: number) => Array.from({ length: DT2_FX_SLOTS }, (_, k) => `
+  I4 = ${settings(k)}
+  M4 = ${DT2_FX_TRACKS}
+  R0 = DM(M4, I4)
+  R0 = PASS R0
+  IF EQ JUMP skip${phase}_${k}
+  CALL ${slot(phase * DT2_FX_SLOTS + k)}
+skip${phase}_${k}:`).join('')
+  const pairs = Array.from({ length: FX_MAILBOX_PAIRS }, (_, k) => `
+  M0 = ${2 + 2 * k}
+  R0 = DM(M0, I0)
+  M0 = ${3 + 2 * k}
+  R1 = DM(M0, I0)
+  R2 = -1
+  COMP(R0, R2)
+  IF EQ JUMP next${k}
+  R2 = 15
+  R3 = R0 AND R2
+  R2 = -4
+  R0 = LSHIFT R0 BY R2
+  R2 = 0xf0
+  R0 = R0 AND R2
+  R0 = R0 OR R3
+  M0 = R0
+  I1 = ${settingsAddress}
+  DM(M0, I1) = R1
+next${k}:`).join('')
+  const { blocks: program, symbols } = assembleSharc(`
+.code ${codeAddress}
+dispatch:
+${names.map((name, index) => `  DM(${save + index}) = ${name}`).join('\n')}
+${calls(0)}
+${calls(1)}
+${names.map((name, index) => `  ${name} = DM(${save + index})`).join('\n')}
+displaced: NOP
+  JUMP ${RENDER_RESUME}
+mailbox:
+  DM(${save + 30}) = R2
+  DM(${save + 31}) = R3
+  R0 = I3
+  R1 = ${TAIL}
+  R0 = R0 + R1
+  I0 = R0
+  M0 = 0
+  R0 = DM(M0, I0)
+  R1 = ${DT2_FX_MAILBOX_MAGIC}
+  COMP(R0, R1)
+  IF NE JUMP done
+${pairs}
+done:
+  R2 = DM(${save + 30})
+  R3 = DM(${save + 31})
+  RTS
+`)
+  if (program.length !== 1) throw new Error('Unexpected SHARC effect dispatcher layout')
+  const code = program[0].bytes
+  code.set(displaced, (symbols.get('displaced')! - programCounter(codeAddress)) * 2)
+  const slots = new Uint8Array(SLOT_BYTES * 2 * DT2_FX_SLOTS)
+  for (let phase = 0; phase < 2; phase++) {
+    for (let k = 0; k < DT2_FX_SLOTS; k++) {
+      const entry = phase ? effects[k]?.process : effects[k]?.listen
+      slots.set(entry === undefined ? SLOT_RTS : slotJump(entry), SLOT_BYTES * (phase * DT2_FX_SLOTS + k))
+    }
+  }
+  const allocations = [
+    { address: slotsAddress, bytes: slots },
+    { address: codeAddress, bytes: code },
+    { address: dataAddress, bytes: new Uint8Array(4 * 32) },
+    { address: settingsAddress, bytes: new Uint8Array(4 * DT2_FX_WORDS * 16) },
+  ]
+  checkAllocations(allocations)
+  return { renderInstruction: instruction(0x063e, symbols.get('dispatch')!), allocations, mailbox: symbols.get('mailbox')! }
 }
