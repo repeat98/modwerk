@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "euclidean-scale",
   "name": "Euclidean Scale",
-  "version": "0.2.0-experimental",
+  "version": "0.2.1-experimental",
   "machine": "digitakt-ii",
   "category": "system",
   "exclusive": false,
