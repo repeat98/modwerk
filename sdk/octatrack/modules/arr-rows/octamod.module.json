@@ -76,24 +76,24 @@
     ]
   },
   "resources": {
-    "recorded": "17 November 2026",
+    "recorded": "2026-11-29",
     "storage": {
-      "label": "Runtime package",
-      "display": "3,864 B code and data + 11,320 B state",
-      "value": 3864,
-      "unit": "bytes",
+      "label": "ColdFire code",
+      "display": "17332 bytes",
+      "value": null,
+      "unit": "see display",
       "method": "static",
       "conditions": "npm run module:dev -- arr-rows --build-only: one ColdFire unit, three runtime hooks, 15 relocations, no stock-code sites, no DSP code. The state holds the clipboard and the undo copy, 256 rows of 22 bytes each.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "ColdFire, per key and UI tick",
-      "display": "Unmeasured",
+      "label": "ColdFire worst event",
+      "display": "131124 cycles/event",
       "value": null,
-      "unit": "instructions/event",
-      "method": "unmeasured",
+      "unit": "see display",
+      "method": "emulator",
       "conditions": "A few compares per key and tick; a copy, paste, clear or insert walks at most 256 rows once and sums them twice, only when pressed in the editor. Nothing per sample or frame.",
-      "source": "TESTING.md"
+      "source": "evidence/performance.json"
     },
     "impact": {
       "conditions": "UI task: key events, the 60 Hz tick and the composed frame while the editor is open.",
@@ -117,23 +117,109 @@
       }
     },
     "cpuPrice": {
-      "value": 0.0,
+      "value": 0.1,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
-      "tool": "npm run device:price",
-      "date": "2026-11-17",
-      "conditions": "The developer's Octatrack MKI, OS 1.40C, a development twin of the beta base (7db3251b, RAM-booted), the developer's scratch project, Part 2, the selected pattern playing 8 s per reading, the module installed and used nowhere (at rest; it works only on key presses in the arrangement editor). Two runs: the frame interrupt's share -0.1 and +0.2 points, the CPU meter -0.2 and -1.7; DSP 5-8 read +37.5 and +18.9, but the control module Tiempos (no DSP code either) read -9.7 in the same scene, so that meter is noise here.",
-      "source": "TESTING.md"
+      "tool": "npm run device:price -- --write",
+      "date": "2026-11-29",
+      "conditions": "D02, Part 1 (saved), pattern mode, stopped; base development twin 46c30886 of base 0.8.2 (release 24e480c4 flashed), RAM-booted; 3 readings of 8 s a state. Frame interrupt 56.6 % before, 56.7 % installed and used nowhere; CPU meter 64.9 % before, 65.2 % at rest.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host gate (verify.py, 98 checks); stock key routing measured under ot_emu (MKI panel). On the developer's MKI: selecting, copying, clearing, pasting, inserting and undo (0.1.0, base 0.7.5); FUNC + DOWN on a HALT row keeping both HALTs, FUNC + DOWN on other rows and FUNC + UP as stock, and moving rows up and down with the editor scrolling along and the row ahead in view (0.2.0, build 50bb1e6b2, base 0.7.13, beside USB AUDIO), as the developer reported them.",
+    "summary": "Host gate (verify.py, 98 checks); stock key routing measured under ot_emu (MKI panel). On the developer's MKI: selecting, copying, clearing, pasting, inserting and undo (0.1.0, base 0.7.5); FUNC + DOWN on a HALT row keeping both HALTs, FUNC + DOWN on other rows and FUNC + UP as stock, and moving rows up and down with the editor scrolling along and the row ahead in view (0.2.0, build 50bb1e6b2, base 0.7.13, beside USB AUDIO), as the developer reported them. Release run, 29 November 2026: npm run test:procedure on package 46e75872 (source 96870f9c), steps 1-10 passed on the MKI (development twin 46c30886 of base 0.8.2).",
     "hardwareStatus": "reported",
-    "evidenceRevision": "50bb1e6b2034bc911d0656451f7971972ae19a63",
+    "evidenceRevision": "96870f9c4e36c1fe5270e3300c214dcdf5029da3",
     "gates": [
       "modules/arr-rows/verify.py"
-    ]
+    ],
+    "qualification": {
+      "moduleVersion": "0.2.0-experimental",
+      "sourceSha256": "ac5339f0ecc4d0c6c24ec8e3d7b612e76fdd08f7503aed0b8527427287f980c2",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 131124,
+          "maxConfiguration": 131124,
+          "maxInstances": 1,
+          "budget": 26600000,
+          "unit": "cycles/event",
+          "method": "emulator",
+          "conditions": {
+            "parameterExtremes": "The dearest key press: CUE + FUNC + STOP inserting 56 copied rows at row 0 of a 200-row arrangement (256 after it: the largest undo copy, row move and target pass). Executed instructions between the base's key site 0x40061dc8 and its return 0x40061dce, read with ot_emu's watch/hits (octabam f7d72906, the adapted emulator, --dsp --dsp-rt, MKI panel), on the beta base 0.7.5 built from the developer's 1.40C, package a0e796c2 (source 80e94f2be), 17 November 2026: 131,124 instructions, the module's message box and editor redraw included; its undo 96,899. Instructions, not cycles: at a few cycles each still about two hundred times under the budget. Measured on 0.1.0-experimental; 0.2.0 adds the move (CUE + LEFT/RIGHT), a single pass over at most 256 rows, cheaper than this insert.",
+            "parameterModulation": "Not applicable: the module has no parameters, LFO destinations or MIDI CCs; it acts only on key presses in the arrangement editor.",
+            "modeSwitching": "A Part change (FUNC + MIDI, Part 3) between the stress run's two halves of 20 presses, the editor reopened after it; on the unit, 12 Part switches in device:test with the package installed.",
+            "maxLoad": "One instance only (a ColdFire key handler); the dearest press walks the largest arrangement, 256 rows, once, with the arrangement playing in the stress run.",
+            "inputConditions": "Not applicable: no audio input. The worst data is the largest arrangement (256 rows) and the largest clipboard (56 rows inserted at row 0)."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 5996,
+            "wordBits": 8,
+            "bytes": 5996,
+            "scope": "shared"
+          },
+          {
+            "name": "ColdFire bss of the USB package",
+            "space": "cpu-ram",
+            "words": 11336,
+            "wordBits": 8,
+            "bytes": 11336,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 17332,
+        "maxInstances": 1,
+        "totalBytes": 17332,
+        "conditions": "From the header of the USB package 46e75872 (ABI 8). The bss holds the clipboard and the undo copy (256 rows of 22 bytes each); no DSP memory, no stock blocks reused, the stack is the UI task's own.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "46e758728ef3d285805590c4df76396b5dd01d2d69728a3474c89b4078b4be19",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKI",
+        "testedOn": "2026-11-29",
+        "tester": "Andrey-Sidorkin",
+        "sourceRevision": "96870f9c4e36c1fe5270e3300c214dcdf5029da3",
+        "imageSha256": "46e758728ef3d285805590c4df76396b5dd01d2d69728a3474c89b4078b4be19",
+        "summary": "On the developer's Octatrack MKI (OS 1.40C), package 46e75872 built from 96870f9c: npm run test:procedure steps 1-10 passed on a development twin 46c30886 of base 0.8.2 (scripted pass with 12 Part switches, a 90 s soak of 1800 operations, cost at rest +0.1 % of a frame, rolled back, Part put back). Earlier on the same unit, as the developer reported them: selecting, copying, clearing, pasting, inserting and undo (0.1.0, base 0.7.5); moving rows up and down with the editor scrolling along, and FUNC + DOWN on a HALT row keeping both HALTs (0.2.0, build 50bb1e6b2, base 0.7.13, beside USB AUDIO).",
+        "limitations": [
+          "Not run: the emulator rehearsal (no emulator session in this run).",
+          "Not tested on an MKII.",
+          "The developer's own pass on this exact package (every control by the README's steps, beside the other modules on the unit, Part reload, project save and reload, a Keep and a power cycle) is still to do.",
+          "No audio path: listening, MAIN and CUE recording and two instances do not apply to a key-press module."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Open the arrangement editor (MKII: ARR, then EDIT; MKI: FUNC + PATTERN for arrangement mode, then FUNC + BANK and EDIT).",
+            "Put the cursor on the first row you want, hold CUE and press DOWN (or UP) until the rows are marked.",
+            "Press FUNC + REC to copy them, or FUNC + PLAY to clear them.",
+            "Move the cursor to where they should go and press FUNC + STOP to replace that row with them (or select rows first to replace those), or hold CUE and press FUNC + STOP to insert them.",
+            "Hold CUE and press LEFT or RIGHT to move the selected rows (or the cursor row) up or down one place; the marks and the cursor move with them.",
+            "Press the same keys again in the same place to undo the paste, clear or insert."
+          ]
+        },
+        "screenshots": [
+          "media/ot-select.png",
+          "media/ot-copy.png",
+          "media/ot-paste.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
   },
   "license": {
     "spdx": "MIT",
