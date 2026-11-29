@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "module": "persistent-buffers",
+  "version": "0.1.0-experimental",
+  "value": 0,
+  "unit": "percent-of-frame",
+  "measure": "frame-interrupt",
+  "readings": [],
+  "conditions": "Pending: npm run device:price on the Modwerk beta base with transport playing; the module adds no per-frame work (project save/load only)."
+}

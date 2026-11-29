@@ -22,8 +22,8 @@ MODULE = Module(
     author_url="https://github.com/ilia-murzinov",
     proof=Proof.HARDWARE,
     proof_note="octabam verify_persistent_buffers; author MKII R2–R7 (17–22 Oct 2026). "
-               "Modwerk: runtime.json hooks on project events (no detours). "
-               "Emulator gate in verify.py; USB/base not yet re-qualified.",
+               "Modwerk: runtime.json subscriptions to stock project events (no STORE detours). "
+               "Link gate in verify.py; Modwerk USB/package exercise pending on beta base.",
     doc="On project save, dump non-empty recorder buffers to BUFFERS/RECn.wav; on load, restore.",
     linked=(Linked("pbuf", os.path.join(_HERE, "pbuf.s"), dram=True),),
     conflicts=(

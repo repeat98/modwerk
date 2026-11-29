@@ -352,6 +352,9 @@
     ],
     "grain": [
       "model-tg"
+    ],
+    "persistent-buffers": [
+      "octabam-persistent-buffers"
     ]
   }
 }

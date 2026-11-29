@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "module": "persistent-buffers",
+  "version": "0.1.0-experimental",
+  "kind": "coldfire",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": 12000,
+    "measured": null,
+    "budget": 26600000,
+    "method": "Static bound on authored save/load paths (m68k-elf-as -mcpu=54455, 732 bytes text); stock file I/O dominates wall time and is excluded. Not chip timing."
+  },
+  "load": {
+    "frameUs": 362.8,
+    "stockLongestUs": null,
+    "moduleLongestUs": null,
+    "stockIdlePercent": null,
+    "moduleIdlePercent": null,
+    "method": "No frame-interrupt work; PROJECT events only. CPU price pending on unit."
+  },
+  "stress": {
+    "floodMessagesPerSecond": null,
+    "clockBpm": null,
+    "seconds": null,
+    "stuckNotes": null,
+    "hangs": null,
+    "dropped": null,
+    "droppedExplanation": "No flood or transport stress path; the module runs on project save/load hooks only."
+  },
+  "hardwareEvidence": {
+    "status": "historical",
+    "existingReport": "TESTING.md",
+    "note": "Octabam MKII hardware R2–R7 (Oct 2026). Modwerk USB package exercise on the beta base is still pending."
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ea03487ce374a55bc2781271dfe65f0c5a7680fb",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octatrack/modules/persistent-buffers",
+  "modules": [
+    "persistent-buffers"
+  ],
+  "files": [
+    {
+      "path": "pbuf.s",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ea03487ce374a55bc2781271dfe65f0c5a7680fb",
+      "sourcePath": "modules/persistent-buffers/pbuf.s",
+      "sourceBytes": 6358,
+      "sourceSha256": "5b7ffaf9426c76218cdb05c9b0d7deff3f7dc0628a394615165d76f3f8719525",
+      "vendoredSha256": "b4eea63a78aaca3d1382374bff055cd91b064afabcaf89d89cf4081f381b759f"
+    }
+  ],
+  "notes": "Modwerk changes: store_path → pbuf_path; runtime.json event subscribers replace octabam STORE detours."
+}

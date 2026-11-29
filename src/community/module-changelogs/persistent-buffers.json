@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-11-29",
+    "changes": [
+      "First Modwerk release: PROJECT SAVE writes non-empty recorder buffers to BUFFERS/REC1.wav..REC8.wav; PROJECT LOAD restores them into slots 128–135.",
+      "Subscribes to the beta base's project store and load events through runtime.json (no separate STORE module or stock detours).",
+      "Ports octabam PERSISTENT BUFFERS (commit ea03487c) with pbuf_path for Modwerk's project path helper.",
+      "Known issue: USB install and Keep/Undo on the Modwerk beta base are not yet re-qualified; octabam hardware evidence is retained in TESTING.md."
+    ]
+  }
+]
