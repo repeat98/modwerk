@@ -15,7 +15,7 @@
     {
       "os": "1.74",
       "path": "sdk/imports/packages/quick-velocity-aftertouch-assign/quick-velocity-aftertouch-assign-0.8.0-experimental-os1.74.elemod",
-      "sha256": "330bdce28070af54a5c9a3ed2b1ce2c7138e984ba37ffa41dff5b0fb95c223a4"
+      "sha256": "3d0416a60a63498696a53340dbb1cd6fdc8d064363ab8346c0a6391226e3f240"
     }
   ],
   "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",

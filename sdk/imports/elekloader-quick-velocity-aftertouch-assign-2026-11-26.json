@@ -7,7 +7,7 @@
   "mods": [
     {
       "file": "quick-velocity-aftertouch-assign-0.8.0-experimental-os1.74.elemod",
-      "sha256": "330bdce28070af54a5c9a3ed2b1ce2c7138e984ba37ffa41dff5b0fb95c223a4",
+      "sha256": "3d0416a60a63498696a53340dbb1cd6fdc8d064363ab8346c0a6391226e3f240",
       "id": "quick-velocity-aftertouch-assign",
       "version": "0.8.0-experimental",
       "device": "analog-rytm-mk2",
@@ -15,7 +15,7 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "29895be067ee916f7b79b778480c83d06989d24c",
+        "commit": "a0067d36b880eaacba79bf34d8b8f0225d91341a",
         "path": "sdk/imports/packages/quick-velocity-aftertouch-assign/quick-velocity-aftertouch-assign-0.8.0-experimental-os1.74.elemod"
       },
       "title": "Improved Modulation",
