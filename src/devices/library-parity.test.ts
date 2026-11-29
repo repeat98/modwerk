@@ -48,7 +48,7 @@ describe('machine switching layout', () => {
       expect(html).toContain('aria-disabled="true"')
       expect(html).not.toContain('href="#syntakt/configuration"')
       expect(html).toContain('Be the first to mod the')
-    } else expect(html).toContain('href="' + (id === 'octatrack' ? '#configuration' : '#' + id + '/configuration') + '"')
+    } else expect(html).toContain('href="' + (id === 'octatrack' ? '#octatrack/set' : '#' + id + '/configuration') + '"')
   })
 })
 
@@ -88,7 +88,7 @@ describe('All machines library parity', () => {
       expect(html).toContain(option)
       expect(tools).toContain(option)
     }
-    expect(html).toContain('href="#configuration"')
+    expect(html).toContain('href="#octatrack/set"')
     expect(html).toContain('Build firmware')
     expect(html).toMatch(/<h1[^>]*>All mods<\/h1>/)
     expect(html.slice(html.indexOf('class="discovery-tools"'), html.indexOf('id="machine-octatrack"'))).toContain('Build firmware')
@@ -212,7 +212,7 @@ describe('Digi library parity', () => {
       expect(html).toContain(toolbar)
       if (MODULE_COMPARE_ENABLED) expect(html).toContain('Compare<span class="sr-only">')
       else expect(html).not.toContain('type="checkbox"')
-      expect(html).not.toContain('href="#configuration"')
+      expect(html).not.toContain('href="#octatrack/set"')
     }
   })
 

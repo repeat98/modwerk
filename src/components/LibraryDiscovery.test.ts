@@ -129,7 +129,7 @@ describe('live library selection details', () => {
     const initialCount = publishedUsbAudioPackage ? 2 : 1
     expect(panel.textContent).toContain(`${initialCount} of ${SET_MODULE_LIMIT} modules`)
     expect(panel.textContent).toContain('All stock FX kept')
-    expect(panel.querySelector('a')?.getAttribute('href')).toBe('#configuration')
+    expect(panel.querySelector('a')?.getAttribute('href')).toBe('#octatrack/set')
     await render([...set.moduleIds, 'tapeecho'], ['SPRING REV'])
     expect(status.textContent).toContain(`${initialCount + 1} of ${SET_MODULE_LIMIT} modules`)
     expect(panel.textContent).toContain('Spring Reverb is marked off in the stock FX menus')

@@ -33,7 +33,7 @@ describe.each(['https://modwerk.app/', 'https://example.github.io/octamod/'])('m
       const legacyReport = new URL(`#${path}?report=1`, appUrl)
       expect(canonicalRouteUrl(legacyReport, appUrl, moduleIds).href).toBe(legacyReport.href)
     }
-    expect(canonicalRouteUrl(new URL('#configuration', new URL('digitakt/module/digihealth/?report=1', appUrl)), appUrl, moduleIds).href).toBe(root + '?report=1#configuration')
+    expect(canonicalRouteUrl(new URL('#configuration', new URL('digitakt/module/digihealth/?report=1', appUrl)), appUrl, moduleIds).href).toBe(root + '?report=1#octatrack/set')
   })
   it('can open every standalone Elekloader module page that the build generates', () => {
     for (const { device, id } of DIGI_MODS) {
@@ -68,7 +68,7 @@ describe.each(['https://modwerk.app/', 'https://example.github.io/octamod/'])('m
   it('supports switching modules and leaving a module via the existing hash routes', () => {
     const current = new URL('module/analog-bassdrum/', appUrl)
     expect(canonicalRouteUrl(new URL('#module/tapeecho', current), appUrl, moduleIds).href).toBe(root + 'module/tapeecho/')
-    expect(canonicalRouteUrl(new URL('#configuration', current), appUrl, moduleIds).href).toBe(root + '#configuration')
+    expect(canonicalRouteUrl(new URL('#configuration', current), appUrl, moduleIds).href).toBe(root + '#octatrack/set')
   })
   it('opens the remembered machine when the URL names no route', () => {
     expect(routeFromUrl(new URL('', appUrl), appUrl, 'digitakt')).toBe('digitakt')
@@ -79,6 +79,8 @@ describe.each(['https://modwerk.app/', 'https://example.github.io/octamod/'])('m
     expect(routeFromUrl(new URL('#account', appUrl), appUrl)).toBe('account')
     expect(routeFromUrl(new URL('#activity', appUrl), appUrl)).toBe('account')
     expect(routeFromUrl(new URL('#remixes', appUrl), appUrl)).toBe('module-sets')
+    expect(routeFromUrl(new URL('#configuration', appUrl), appUrl)).toBe('octatrack/set')
+    expect(routeFromUrl(new URL('#your-octatrack', appUrl), appUrl)).toBe('octatrack')
     expect(routeFromUrl(new URL('#remix/miniverb-solo', appUrl), appUrl)).toBe('module-set/miniverb-solo')
   })
   it('links to one FAQ answer on a hash, while the old audio preview answer still redirects', () => {

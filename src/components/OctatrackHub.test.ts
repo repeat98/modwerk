@@ -41,7 +41,7 @@ describe('the Octatrack page', () => {
     expect([...container.querySelectorAll('.hub-nav-item')].map(item => item.textContent)).toEqual(['Status', 'Backups', 'Setup', 'Screen', 'Diagnostics'])
     expect(container.querySelector('.hub-nav-item[aria-current="page"]')?.textContent).toBe('Status')
     expect(container.querySelectorAll('.hub-view:not([hidden])')).toHaveLength(1)
-    expect(container.querySelector('.hub-set.is-selected em')?.textContent).toBe('Editing · On your Octatrack')
+    expect(container.querySelector('.hub-set.is-selected em')?.textContent).toBe('On your Octatrack')
     // The compact picker opens a set; the list's rows do the same.
     const picker = container.querySelector<HTMLSelectElement>('.hub-set-picker')!
     await act(() => { picker.value = 'set:' + second.id; picker.dispatchEvent(new Event('change', { bubbles: true })) })
@@ -251,7 +251,8 @@ describe('the way to the base install guide', () => {
   it('points only a browser without USB at the card file to load a set', async () => {
     const set = newConfiguration('Live', ['miniverb'])
     await act(() => root.render(createElement(OctatrackHub, { ...callbacks(), view: 'set', link: unit({ status: 'idle' }), sets: [set], selectedId: set.id, header: null, grid: null, card: null })))
-    expect(open().querySelector('.hub-sync')?.textContent).toBe('Connect your Octatrack to sync this set.Sync to Octatrack')
+    expect(open().querySelector('.hub-sync')?.textContent).toBe('Connect to sync.')
+    expect(open().querySelector<HTMLButtonElement>('.hub-editor-actions .button')?.disabled).toBe(true)
     await act(() => root.render(createElement(OctatrackHub, { ...callbacks(), view: 'set', link: null, sets: [set], selectedId: set.id, header: null, grid: null, card: null })))
     expect(open().querySelector('.hub-sync')).toBeNull()
     expect(container.querySelector('.hub-hero button')?.textContent).toBe('Load from the card')
@@ -273,7 +274,7 @@ describe('the sidebar Octatrack step', () => {
 
 describe('the load widget', () => {
   const widget = () => container.querySelector<HTMLAnchorElement>('.load-widget')
-  it('shows the recorded load in the corner, marks CPU near its limit and opens Status', async () => {
+  it('shows the recorded load in the status bar, marks CPU near its limit and opens Status', async () => {
     const reading = { ticks: 1, frames: 1, cpu: 873, tracks1to4: 331, tracks5to8: null, peak1to4: 400, peak5to8: null }
     const link = { ...unit(), liveLoad: vi.fn(async () => reading) } as unknown as OctatrackLink
     const stop = recordLoad(link); await act(async () => {})
