@@ -130,7 +130,9 @@ By hand on the same twin:
 
 Then the release itself (owner, the same afternoon): `d60d0f3a` flashed. Its first start (boot 1241) restored nothing: the card's last kept set was `6e4f11e2`'s, neither the base before nor the base the guard remembered, whose name the twins of 28 November had lost before `960fe6e96` (expected on this unit only). A sync of Midiverb I/II from this branch's site (boot 1242, set record `a=1 [e7e04dd9]`), a power cycle, and the next start (boot 1243) restored it at +5 s, live; no crash, stall or LATE record on either start.
 
-Not run on `d60d0f3a`: the MW 0.8.4 name on the bootloader screen read back here (the owner saw the flash), a larger set's restore, listening, and the 30-min soak.
+The bootloader's update screen showed MW 0.8.4 during the flash (owner).
+
+Not run on `d60d0f3a`: a larger set's restore, listening, and the 30-min soak.
 
 ### Before
 
