@@ -121,6 +121,9 @@ adapter exposed this verifier error in the emulator on 13 October 2026. Capture
 and hash-check the original spans before install, then compare the installed
 copies and removal against those snapshots.
 
+**A dormant stock routine's buffer can sit inside a live one.** Before you use
+one, list every stock buffer near its pages and who uses them.
+
 ## RAM boot
 
 **Private resident DSP packing needs an execution oracle.** In preparation
@@ -435,6 +438,10 @@ a stale instruction cache, zeros or other bytes uncached mean the push did not h
 
 ## Patching stock code
 
+**A window must sit above a held modifier's layer.** At a press, a held key's
+input sub-maps go on top, and the last layer naming a key wins: a window opened
+below a held FUNC, SCENE or trig layer leaves those keys to stock.
+
 **Audio-track LFO waveforms** (OS 1.40C, measured in `ot_emu`, 24 October
 2026; background in upstream Octabam's `docs/firmware/LFO.md`):
 - Slots 19-31 of the audio waveform dispatch table `0x400d6210` are SAW
@@ -498,7 +505,7 @@ arena starts. Moved with the base, the walk runs past the banks, reads off
 the end of RAM and the unit freezes on PURGE SAMPLES. Reported from a
 tester's MKII, 16 October 2026, and reproduced on the ColdFire emulator.
 Anything that moves the arena base leaves that operand (`0x400254fa`)
-stock. Elekloader's core-ot does from 0.3.1, and the card builder
+stock. The Octatrack core does, and the card builder
 (`sdk/octabam/tools/remix/arena.py`, `src/engine/assets/platform-writes.json`)
 from 22 October 2026, after card builds froze on PURGE SAMPLES (#707); check
 any new list of arena writes the same way.
@@ -697,24 +704,7 @@ overload, not the peak (finding 59 in the beta test plan).
 
 ## Cold starts and card writes
 
-**A cold start can stall at the logo where a quick restart does not.** An
-early-startup change passed emulator boots and quick power cycles on a
-tester's MKII, then stalled at the logo after several minutes powered off
-(reported 18 October 2026). Moving the small activation helper into the
-resident OS image fixed repeated cold starts on that unit; the module itself
-still runs from RAM. Keep startup gates and activation
-helpers resident where you can, publish a callback only once its runtime is
-ready, and qualify a startup change after a sustained power-off as well as
-a quick restart. The emulator models neither cache, reset settling nor RAM
-retention.
-
-**A card-write completion interrupt can run before the bookkeeping it
-reads.** Stock's first-sector PIO write lowers the interrupt mask before it
-sends the 256 data words and advances the buffer pointer and sector count.
-Preempted after the last word, the completion interrupt sees the old count
-and spins for ever. Seen only as emulator hangs (15 October, 1-4 November
-2026); real card timing is not measured. When a hang follows card writes,
-ask what an interrupt handler reads while the producer is mid-update.
+Cold-start stalls, card-write interrupts and every path that writes the card: [OCTATRACK_CARD_WRITES.md](OCTATRACK_CARD_WRITES.md).
 
 ## Octabam's register
 
