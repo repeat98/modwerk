@@ -173,7 +173,7 @@ struct as_state {
     char msg[24];            /* the text of the module's last message box (stock may draw it again later) */
     uint8_t page;            /* the SETLSTS page is open (the Arranger menu's CHAIN item, replaced) */
     uint8_t page_cur, page_top;  /* its cursor (a song of the open setlist) and the first song shown */
-    uint16_t trig_held;      /* trig keys held down: a press while another is held does nothing */
+    uint16_t trig_held;      /* frames since the last trig key press */
     uint8_t trig_alone;      /* the trig just pressed was the only one held */
     uint8_t page_seen;       /* the song playing when the page last looked: the cursor follows a change */
     uint8_t page_play;       /* a FUNC + PLAY taken on the page: PLAY's release is ours too */
@@ -272,6 +272,7 @@ static struct as_state *ready(void)
     s->lists_unread = 1;                                 /* a project may be open already: its setlists not read */
     s->mode_pref = rd32(ARR_MODE) ? 1 : 0;
     s->since_hook = 4000;
+    s->trig_held = 0xffffu;
     title_follow(s);
     return s;
 }
@@ -1444,8 +1445,10 @@ int as_key(int code, int pressed)
     struct as_state *s = ready();
     if (code == K_FUNC) s->func_down = (uint8_t)!!pressed;
     if (code >= 0 && code < 16) {                             /* the trig keys: which are held */
-        if (pressed) { s->trig_alone = (uint8_t)(s->trig_held == 0); s->trig_held |= (uint16_t)(1u << code); }
-        else s->trig_held &= (uint16_t)~(1u << code);
+        /* Pressed together: a second trig within a few frames of the first does nothing. Not counted from the
+         * releases, which do not always reach the module (the developer's MKI, 29 November 2026: trigs took a book
+         * only now and then). */
+        if (pressed) { s->trig_alone = (uint8_t)(s->trig_held >= 6u); s->trig_held = 0; }
     }
     if (code == K_PATTERN && pressed && s->func_down) { s->mode_key = 1; s->mode_key_ticks = 0; }  /* stock's again */
     if (code == K_CUE) {
@@ -1512,6 +1515,7 @@ struct as_api { volatile uint32_t value; };
  * book a switch is loading (+1; 0 none), 9 failed, 10 backup of book 1 kept. */
 void as_tick(void *api)
 {
+    if (st_at->magic == MAGIC && st_at->trig_held < 0xffffu) ++st_at->trig_held;   /* frames since the last trig */
     struct as_state *s = ready();
     if (api) ((struct as_api *)api)->value = (uint32_t)s->book  /* the book, then the last seven events, newest lowest */
         | (evlog & 0x0fffffffu) << 4;

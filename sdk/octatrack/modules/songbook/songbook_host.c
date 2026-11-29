@@ -297,11 +297,13 @@ int main(void)
     tap(LEFT); job(); as_tick(0); tap(RIGHT); job(); as_tick(0);
     check("a clear the list did not mark changed stays cleared after leaving the book", book() == 1 && cs1[W(4) + 30] == 0 && cs1[W(3) + 30] != 0);
     /* trig keys choose the book, as banks are chosen: the lit one does nothing, two held together nothing */
+    for (int i = 0; i < 10; ++i) as_tick(0);
     tap(2); job(); as_tick(0);
     check("trig 3 in BOOKS: book 3", book() == 2);
-    { int pp = posted; tap(2); as_tick(0); check("the trig of the book in use does nothing", posted == pp && book() == 2); }
-    { int pp = posted; as_key(0, 1); as_key(2, 1); as_key(2, 0); as_key(0, 0); job(); as_tick(0);
+    { int pp = posted; for (int i = 0; i < 10; ++i) as_tick(0); tap(2); as_tick(0); check("the trig of the book in use does nothing", posted == pp && book() == 2); }
+    { int pp = posted; for (int i = 0; i < 10; ++i) as_tick(0); as_key(0, 1); as_key(2, 1); as_key(2, 0); as_key(0, 0); job(); as_tick(0);
       check("two trigs held together: only the first one's book", book() == 0 && posted == pp + 1); }
+    for (int i = 0; i < 10; ++i) as_tick(0);
     tap(1); job(); as_tick(0);
     last_message[0] = 0; misc[0x1e + 672] = 1;                          /* a recorder state left in a track's other buffer (an old project) */
     tap(LEFT); job(); as_tick(0); tap(RIGHT); job(); as_tick(0);
