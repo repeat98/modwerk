@@ -60,7 +60,7 @@ Guards are the same hashes as `sdk/octatrack/modules/synth` `stock_guard` entrie
 
 Regeneration: `python3 -B sdk/machines/octatrack/events.py --write` (already run on this branch).
 
-**FM Synth on hooks dev twin (29 Nov 2026):** RAM-boot `configurationHash` `2069ca4365b8b4247848fc15611091d71d3378f350bb3c6dc8bae7f6b450a311`. Package SHA-256 `d9c105d2687b59688b3c9860d821ddf57f4bed91cb19632b798745188b1d32d1` (0.1.6 subscribe build, not catalog 0.1.5). `device try`: refusals 0, inventory FM Synth. T1 machine via `FUNC+SRC UP*7 DOWN*5 YES` (Part sig `464d01`); steps 1–8 trigs (mask `00ff`); PLAY audible on MKII. Catalog 0.1.5 on this base: `RUNTIME_EVENT` refusal 9 (expected). 28 Nov `device:test` still reports performance over declared price (+7.7 vs 4 %).
+**FM Synth on hooks dev twin (29 Nov 2026):** RAM-boot `configurationHash` `2069ca4365b8b4247848fc15611091d71d3378f350bb3c6dc8bae7f6b450a311`. Package SHA-256 `d9c105d2687b59688b3c9860d821ddf57f4bed91cb19632b798745188b1d32d1` (0.1.6 subscribe build, not catalog 0.1.5). `device try`: refusals 0, inventory FM Synth. T1 machine via `FUNC+SRC UP*7 DOWN*5 YES` (Part sig `464d01`); steps 1–8 trigs (mask `00ff`); PLAY audible on MKII. Catalog 0.1.5 on this base: `RUNTIME_EVENT` refusal 9 (expected). `device:test` on 29 Nov: trial committed, self-test passed, T1/T5, all eight tracks, 12 Part switches, trial verdict clean; see log under `/tmp/pr2352-device-test-20261129.log` (not a Synth release price record).
 
 ## STOP and MIDI note gates (call, every engine)
 
