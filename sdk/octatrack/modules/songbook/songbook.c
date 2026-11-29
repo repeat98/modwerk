@@ -1662,6 +1662,9 @@ void as_tick(void *api)
      * refusals, stopped, the arranger is reset as stock resets it for a new project (the chain is set just below). */
     int go = 0;
     if (s->sl_go && s->pending < 0) {
+        /* Stopped, the song starts at its first row: after a power cycle the arranger kept the last position, and the
+         * list showed only END OF ARR (the developer's MKI, 26 November 2026). */
+        if (!s->go_tries && stopped()) arr_reset();
         go = select_arr(SL_A) >= 0;
         if (!go && ++s->go_tries >= 30 && stopped() && rd32(ARR_STATE)) {
             ev(0xbu);

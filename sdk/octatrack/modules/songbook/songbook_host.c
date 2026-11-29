@@ -987,7 +987,7 @@ int main(void)
       for (int i = 0; i < 400; ++i) as_tick(0);
       check("back in project A: its setlist started again, in the job that read its files", posted == pp + 1); }
     job(); for (int i = 0; i < 60; ++i) as_tick(0);
-    check("on song 2, A's own, the run state reset once", chosen == 6 && cs1[W(6) + 100] == s1 && resets == 1 && arr_state == 0);
+    check("on song 2, A's own, the run state reset (a stopped start begins at the first row)", chosen == 6 && cs1[W(6) + 100] == s1 && resets >= 1 && arr_state == 0);
     check("and song 3 chained after the reset", chain() == 7);
 
     /* a project left in a setlist comes back into it after a load, on the song it was on */
