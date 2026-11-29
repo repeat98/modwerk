@@ -173,6 +173,8 @@ struct as_state {
     char msg[24];            /* the text of the module's last message box (stock may draw it again later) */
     uint8_t page;            /* the SETLSTS page is open (the Arranger menu's CHAIN item, replaced) */
     uint8_t page_cur, page_top;  /* its cursor (a song of the open setlist) and the first song shown */
+    uint16_t trig_held;      /* trig keys held down: a press while another is held does nothing */
+    uint8_t trig_alone;      /* the trig just pressed was the only one held */
     uint8_t page_seen;       /* the song playing when the page last looked: the cursor follows a change */
     uint8_t page_play;       /* a FUNC + PLAY taken on the page: PLAY's release is ours too */
     uint8_t page_stop;       /* a FUNC + STOP taken on the page: STOP's release is ours too */
@@ -1362,6 +1364,15 @@ static int page_key_(struct as_state *s, int code, int pressed)
     if (!pressed) { if (code == K_PLAY) s->page_play = 0; return 1; }
     unsigned l = s->lists.open, n = s->lists.count[l];
     if (s->lists_unread && code != K_NO) return 1;            /* still reading them */
+    if (code < 16) {                                           /* a trig key: that setlist, as banks are chosen */
+        if (s->trig_alone && !s->cue_down && (unsigned)code != l) {
+            s->lists.open = (uint8_t)code;
+            s->lists_dirty = 1;
+            s->page_cur = 0;
+            s->page_top = 0;
+        }
+        return 1;
+    }
     switch (code) {
     case K_NO: s->page = 0; break;
     case K_UP: if (s->page_cur) --s->page_cur; break;
@@ -1421,6 +1432,7 @@ static void peek_choose(struct as_state *s)
 {
     unsigned next = s->sl_cur_slot == SL_A ? 1u : 0u, k = s->peek_cur;
     if (next_song(s, k) < s->sl_n) k = next_song(s, k);   /* an empty song chosen: the first after it with rows */
+    if (k == s->sl_cur) return;                           /* the song playing is not its own next */
     s->peek_next = (uint8_t)k;
     if (!s->sl_active || s->sl_end || k >= s->sl_n || s->song_at[next] == k) return;
     put_song(s, next, k);
@@ -1431,6 +1443,10 @@ int as_key(int code, int pressed)
 {
     struct as_state *s = ready();
     if (code == K_FUNC) s->func_down = (uint8_t)!!pressed;
+    if (code >= 0 && code < 16) {                             /* the trig keys: which are held */
+        if (pressed) { s->trig_alone = (uint8_t)(s->trig_held == 0); s->trig_held |= (uint16_t)(1u << code); }
+        else s->trig_held &= (uint16_t)~(1u << code);
+    }
     if (code == K_PATTERN && pressed && s->func_down) { s->mode_key = 1; s->mode_key_ticks = 0; }  /* stock's again */
     if (code == K_CUE) {
         s->cue_down = (uint8_t)!!pressed;
@@ -1473,13 +1489,15 @@ int as_key(int code, int pressed)
         if (lists_ready(s)) add_to_list(s);
         return 1;
     }
-    if (code != K_LEFT && code != K_RIGHT) return 0;
+    int trig = code < 16 && !s->func_down;
+    if (code != K_LEFT && code != K_RIGHT && !trig) return 0;
     if (!rd32(CHANGE_WINDOW)) return 0;                      /* only in ARR > BOOKS */
     if (!pressed) return 1;                                   /* its release is ours too */
+    if (trig && (!s->trig_alone || s->cue_down || (unsigned)code == s->book)) return 1;   /* held with another, or this book */
     if (s->pending >= 0) return 1;                            /* a switch is under way */
     if (s->cue_down) { move_arr(s, code == K_RIGHT ? 1 : -1); return 1; }
     if (!stopped()) { message("STOP TO CHANGE BOOK"); return 1; }
-    int to = (int)s->book + (code == K_RIGHT ? 1 : -1);
+    int to = trig ? code : (int)s->book + (code == K_RIGHT ? 1 : -1);
     if (to < 0 || to >= (int)BOOKS) return 1;
     s->pending = (int8_t)to;
     s->failed = 0;

@@ -49,7 +49,9 @@
       "key:CUE+YES@MAIN",
       "screen:MAIN PART BOX",
       "screen:ARR MENU TITLE",
-      "screen:ARR ROWS CHAIN LINE"
+      "screen:ARR ROWS CHAIN LINE",
+      "key:TRIG 1-16@ARR CHANGE",
+      "key:TRIG 1-16@SETLSTS"
     ],
     "limitations": [
       "OS 1.40C, tested on an MKI (the developer's own checks: books on build b976e98ff, setlists on build 7a53e26af, base 0.7.13); not tested on an MKII.",
