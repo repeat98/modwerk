@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import { describe, expect, it } from 'vitest'
-import { members, pullAll, reportsByMember, summary, unitLines, when } from './diagnostics-pull.mjs'
+import { hostLeft, members, pullAll, reportsByMember, shedLines, summary, unitLines, when } from './diagnostics-pull.mjs'
 
 const entry = (n, username = 'tester', data = { event: 'health', phase: 'ready' }) =>
   ({ eventId: 'e' + n, username, createdAt: new Date(Date.UTC(2026, 9, 15, 0, 0, n)).toISOString(), data })
@@ -87,6 +87,25 @@ describe('diagnostics pull', () => {
       `  ${when(entry(3).createdAt)} @tester health ready card=save failed`,
     ])
   })
+  it('keeps a lost claim out of the problems when the sync was kept within ten seconds', () => {
+    const lost = (second, user) => entry(second, user, { event: 'link_failed', phase: 'trial', failure: 'claim-failed' })
+    const text = summary({ events: [lost(0, 'tester'), entry(3, 'tester', { event: 'kept', phase: 'ready' }), lost(20, 'tester'), lost(1, 'other')], counts: [] })
+    expect(text).toContain('Problems (2, newest first')
+    expect(text.split('Problems (')[1]).toContain('@other link_failed trial')
+  })
+  it('tells a host that suspended the port from a port that is stuck', () => {
+    // A field record: settled, then four samples of a configured, suspended port with VBUS and the pull-up on.
+    const slept = { kind: 'usb_gone', a: 0x8200d00, screen: 0xa8000a85, tempo24: 0x80001, cpu: 0, dsp1to4: 0, dsp5to8: 0,
+      machines: [16, 0, 0, 0, 0, 0, 44, 147, 0, 0, 0, 0, 3, 0, 180, 180, 180, 0, 0, 0, 8, 32, 13, 0],
+      fx: [168, 0, 10, 133, 1, 0, 3, 0, 8, 32, 13, 0, 168, 0, 10, 133], keys: [1, 0, 3, 0, 8, 32, 13, 0, 168, 0, 10, 133, 1, 0, 3, 0] }
+    expect(hostLeft(slept)).toBe(true)
+    const unplugged = { ...slept, a: 0x8202100, screen: 0xac000004, tempo24: 0x80000, machines: slept.machines.map((v, i) => i < 20 ? v : 0), fx: slept.fx.map(() => 0), keys: slept.keys.map(() => 0) }
+    expect(hostLeft(unplugged)).toBe(true)
+    const reconnecting = { ...slept, machines: slept.machines.with(13, 2) } // off the bus when the frames stopped
+    expect(hostLeft(reconnecting)).toBe(false)
+    const attached = { ...slept, screen: 0xa8000a05 } // enabled and not suspended: the host is there and silent
+    expect(hostLeft(attached)).toBe(false)
+  })
   it('keeps the card build’s refused selections out of the problems', () => {
     const check = n => entry(n, 'tester', { event: 'build_failed', phase: 'preparing', buildKind: 'octatrack-firmware', error: 'selection' })
     const text = summary({ events: [check(1), check(2), entry(3, 'other', { event: 'build_failed', phase: 'building', buildKind: 'octatrack-base', error: 'build' })], counts: [] })
@@ -164,6 +183,9 @@ describe('diagnostics pull', () => {
       .toContain('refused SC Ringmod (module memory, by its DSP claims meeting a delay buffer, module memory 158 KiB used, largest free block 610.4 KiB)')
     expect(unitLines([{ ...set, tempo24: 2, dsp1to4: 1, cpu: 48640, dsp5to8: 96 }])[0])
       .toContain('refused SC Ringmod (module memory, by the module pool, module memory 760 KiB used, largest free block 1.5 KiB)')
+    // The 2 MiB pool: bits 16-19 of each in dsp1's top nibbles.
+    expect(unitLines([{ ...set, tempo24: 2, dsp1to4: 0x1101, cpu: 32714, dsp5to8: 3214 }])[0])
+      .toContain('refused SC Ringmod (module memory, by the module pool, module memory 1535 KiB used, largest free block 1074.2 KiB)')
   })
   it('names the USB Audio package in both the installed list and a refused restore', () => {
     const set = { seq: 1, boot: 1, second: 0, kind: 'set', a: 1,
@@ -230,6 +252,19 @@ describe('diagnostics pull', () => {
     expect(text).toContain("  restarts 3 (the unit's earlier log, from base aaaaaaaa, starts 1-4)\n  restarts 1 (the unit's log, from base bbbbbbbb, starts 1-2)")
     expect(text).toContain('  unit: #4 start 3 +4m0s hot (10 half-seconds at 90 %+), cpu 92.0%')
     expect(text).toContain('machines ' + Array(24).fill(0).join(' ') + ' (an earlier log, base aaaaaaaa)\n  unit: #2 start 1 +2m0s base bbbbbbbb\n')
+  })
+  it('puts each machine\'s skipped renders beside what admission books for it, most first', () => {
+    const machines = Array(24).fill(0); machines.splice(0, 3, 1, 0x46, 0x4d); machines.splice(6, 3, 1, 0x46, 0x4d); machines.splice(15, 3, 1, 0x55, 0x47) // T1, T3 FM, T6 UG
+    const at = (seq, boot, kind, a) => ({ seq, boot, second: seq, kind, a, cpu: 800, dsp1to4: 0, dsp5to8: 0, machines, fx: Array(16).fill(0), keys: Array(16).fill(255), screen: 0, tempo24: 2880, playing: true })
+    const member = (...records) => ({ incidents: new Map(records.map(r => ['0/' + r.seq, { ...r, epoch: 0 }])) })
+    const found = new Map([
+      ['a', member(at(1, 1, 'shed', (0b101 << 24 | 40) >>> 0), at(2, 1, 'shed', (0b101 << 24 | 900) >>> 0), at(3, 2, 'shed', 1 << 24 | 50))], // FM on T1 and T3 shed; a second start, T1 only
+      ['b', member(at(1, 1, 'shed', (1 << 29 | 7) >>> 0))], // only T6 (UG) shed
+      ['repeat98', member(at(1, 1, 'shed', (0b101 << 24 | 99999) >>> 0))]])
+    const lines = shedLines(found, { synth: { first: 31.3, each: 26.9 } }, new Map([['FM', 'synth'], ['UG', 'ungemach']]))
+    expect(lines).toEqual([
+      '  synth (FM): 1 unit, 2 starts, 950 renders skipped, 1 of those starts with two or more of its tracks; booked first 31.3, each 26.9',
+      '  ungemach (UG): 1 unit, 1 start, 7 renders skipped; not booked'])
   })
   it('names the machines a CPU record refused this time, and keeps an older base’s record as it was', () => {
     const machines = Array(24).fill(0); machines.splice(6, 3, 1, 0x46, 0x4d); machines.splice(15, 3, 0, 0x47, 0x52) // T3 FM, T6 GR

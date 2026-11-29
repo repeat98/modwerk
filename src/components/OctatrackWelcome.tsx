@@ -40,7 +40,7 @@ export function OctatrackWelcome({ link, usbBrowser, savedSets = false, onSetUp,
   </>}>
     <BaseIntro hero={<LinkHero label="USB" />} title="Modules now load over USB, for everyone" promises={NEW} beta={false}
       intro="Send modules to your Octatrack straight from this page. It takes one install of the Modwerk base."
-      needs="You need your original OS 1.40C file and a CompactFlash card for the first install."
+      needs="You need a CompactFlash card for the first install. Signed in with a verified account, Modwerk’s prebuilt base needs no OS file of yours."
       route={usb ? undefined : <>This browser can’t use USB, so modules go onto the card as a file. For USB sync, use {USB_BROWSERS}.</>} />
     <section className="base-install-stage" aria-labelledby="welcome-steps-title">
       <h3 id="welcome-steps-title">How it works</h3>

@@ -788,6 +788,7 @@ volatile uint32_t modwerk_dsp_edma_errors, modwerk_dsp_edma_es; /* our transfers
 #ifndef MODWERK_HOST
 extern volatile uint32_t dl_frames, dl_phase, dl_rx_nbytes, dl_residency_enabled;
 extern volatile uint32_t dl_c1_phase, dl_c1_sent; /* dsp_core1.s: core 1's packet after stock's state 2 */
+static unsigned stalled_once; /* this boot's stall has been recorded and the loader shut off */
 int dl_job_status(unsigned core);
 void dl_abort(void);
 /* The last stall, in battery RAM after crash.c's record, so it survives the power cycle a stopped DSP needs: why
@@ -1592,7 +1593,10 @@ void modwerk_dsp_tick(void)
         probing = -1;
     }
     if ((dl_phase || dl_c1_phase) && EDMA_ES >> 31 && !(EDMA_ES >> 8 & 0xfu)) recover(2); /* eDMA refused our transfer: at once */
-    else if (modwerk_dsp_stalled(dl_frames, dl_phase || !dl_job_status(0) || !dl_job_status(1))) recover(1);
+    /* Once: after recover() the loader is off and dl_frames stands still for good, so a queued meter PEEK would trip
+     * the watchdog again and overwrite the boot's first, telling record with a blind one (members' logs, 28 November
+     * 2026: a stall at 4 s rewritten at 665 s with the same frame count). */
+    else if (!stalled_once && modwerk_dsp_stalled(dl_frames, dl_phase || !dl_job_status(0) || !dl_job_status(1))) stalled_once = 1, recover(1);
     int following = rebind_tick();
     static char text[24];
     if (modwerk_dsp_missing_tick(following, *(volatile uint8_t *)0x80000000u, text)) { /* the current track */

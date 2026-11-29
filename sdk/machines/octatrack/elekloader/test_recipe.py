@@ -246,14 +246,14 @@ class RuntimeSlotTests(unittest.TestCase):
         self.host_test('test_boot.c', 'loader.c', 'runtime.c')
 
     def test_usb_base_update_on_the_host(self):
-        """flash.c (the base writing its own container to NOR) against an image the kit's own codec packed
-        (vendor/elekloader/kit codec/aplib.ts, run through Node): test_flash.c reads the fixture."""
+        """flash.c (the base writing its own container to NOR) against an image the browser builder's packer packed
+        (src/engine/elektron/codec/pack.ts, run through Node): test_flash.c reads the fixture."""
         import pathlib, random, shutil, struct, subprocess, tempfile
         node = shutil.which('node')
         if not node:
             self.skipTest('no node')
         here = pathlib.Path(__file__).resolve().parent
-        kit = here.parents[3] / 'vendor/elekloader/kit/src/codec/aplib.ts'
+        kit = here.parents[3] / 'src/engine/elektron/codec/pack.ts'
         rng = random.Random(7)
         os_first, os_veroff, run_off = 0x4fefffe4, 0xde648, 0xe2000
         bootloader = (0x400de1e0 - 0x40000400, 0x400e21e0 - 0x40000400)
@@ -301,14 +301,23 @@ class RuntimeSlotTests(unittest.TestCase):
     def test_module_set_on_the_host(self):
         self.host_test('test_modset.c')
 
+    def test_module_set_on_a_card_on_the_host(self):
+        # modset.c's own sector store and load: the power cut before every stock file call of a save, and failed reads.
+        self.host_test('test_modset_card.c', defines=('-DMODWERK_HOST_CARD',))
+
     def test_status_keys_on_the_host(self):
-        self.host_test('test_status.c')
+        for defines in ((), ('-DMODWERK_RESIDENT_ON_DEMAND',)):  # the second with program areas: STREAM FULL refuses a pick
+            with self.subTest(defines=defines):
+                self.host_test('test_status.c', defines=defines)
 
     def test_diagnostics_log_on_the_host(self):
         self.host_test('test_diag.c')
 
     def test_usb_attach_watchdog_on_the_host(self):
         self.host_test('test_usb_attach.c')
+
+    def test_usb_stock_sends_retired_at_a_reset_on_the_host(self):
+        self.host_test('test_usb_stock_sends.c')
 
     def test_the_base_at_128_effect_ids_on_the_host(self):
         # docs/OCTATRACK_MORE_EFFECT_IDS.md: the base behind MODWERK_FX_IDS works past 32 before the tables move.

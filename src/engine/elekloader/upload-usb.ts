@@ -5,8 +5,8 @@ import { UPLOAD_HEADER, UPLOAD_MAX_FRAME, UPLOAD_RESPONSE, UPLOAD_VERSION } from
 import type { UploadTransport } from './upload-session.ts'
 import { LOAD_BYTES, parseLoadReading, type LoadReading, SAVED_SET_METADATA_BYTES, SAVED_SET_CHUNK_BYTES,
   SAVED_SET_CHUNK_DATA, parseSavedSetMetadata, parseSavedSetChunk, ZERO_DIGEST, type SavedSetMetadata, type SavedSetSnapshot } from './upload-wire.ts'
-import { sha, toHex } from '../../../vendor/elekloader/kit/src/bytes.ts'
-import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, parseDeviceLog, type DeviceLog } from './device-log.ts'
+import { sha, toHex } from '../elektron/bytes.ts'
+import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, DEVICE_LOG_SHEDS_PAGE, parseDeviceLog, parseShedsPage, type DeviceLog } from './device-log.ts'
 import { parseSetIdentity } from './set-package.ts'
 
 export const VENDOR_CLASS = 0xff
@@ -44,6 +44,9 @@ export const RESTORE_BYTES = 8 + 32 * RESTORE_PAGE
 /** A RESTORE entry's refusal when the boot guard left the module out (the last start crashed or froze loading it), past
  * the loader's own codes (sdk/runtime/loader-refusals.json). */
 export const RESTORE_GUARD = 0x100
+/** A RESTORE entry's refusal when the set was saved by another base and this module is linked to that base (modset.c
+ * BOUND_LEFT): after a base update, every other module loads by itself. */
+export const RESTORE_BOUND = 0x102
 export const SLOTS_BYTES = 24
 /** Where the base lives in the unit's flash (docs/OCTATRACK_TWO_SLOT_BASE.md). `fellBack`: the newest slot's base did
  * not start three times, so the boot stub started the previous one. Null before the base's first look after a start. */
@@ -439,6 +442,14 @@ export class UsbVendorTransport implements UploadTransport {
       data.set(new Uint8Array(reply.data.buffer, reply.data.byteOffset, DEVICE_LOG_PAGE), page * DEVICE_LOG_PAGE)
     }
     return parseDeviceLog(data)
+  }
+  /** The frame guard's live counts (LOG's last page alone); undefined from a base that stalls LOG or doesn't page them. */
+  async sheds(signal?: AbortSignal) {
+    signal?.throwIfAborted()
+    const reply = await this.device.controlTransferIn(this.setup(DEVICE_LOG_REQUEST, DEVICE_LOG_SHEDS_PAGE), DEVICE_LOG_PAGE)
+    if (reply.status === 'stall') return undefined
+    if (reply.status !== 'ok' || reply.data?.byteLength !== DEVICE_LOG_PAGE) throw new VendorTransportError('The Octatrack did not answer the diagnostics log request.')
+    return parseShedsPage(new Uint8Array(reply.data.buffer, reply.data.byteOffset, DEVICE_LOG_PAGE))
   }
   /** The unit's self-test: start it (`start`), or read where it stands. Answered by the USB interrupt; undefined
    * when the base stalls the request (one built before the self-test). */
