@@ -1,5 +1,7 @@
 # Persistent Buffers testing
 
+Version `0.1.0-experimental`. Recorded 29 November 2026.
+
 ## Gate (`verify.py`)
 
 From the vendored octabam root (`sdk/octabam`), with `section_3_MAIN_OS.bin`
