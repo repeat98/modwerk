@@ -58,11 +58,46 @@ Rebuilt after the revert, a merge of `main` (#2346, Modwerk's own browser builde
 
 Rebuilt with the saved set surviving a base update (`ad0e855f2`, `modset.c` `base_bound[]`; host tests only, not run on a unit): base 0.8.4 `82a7114227f0047ae638a83682c68f2d261b8c1c4c29682b445944d59451e305`. Browser `.bin` = `build_core.py` `.bin`: `4d9fa6f49c683e1cf022f88bd24b15711a5a4439cc5eb9595782d24a929bac08` (847,392 bytes); the same three flash-safety proofs pass. 847,376 of 851,712 container bytes, 4,336 free (+9,484 since 0.8.3); MAIN 1,362,184. `modwerk_cue_cfg_clamp` and `modwerk_raise_ev_mute_keep` moved by 900 bytes and the write-lease entries did not; `octatrack:module-packages -- --base-only` changed no package byte, only `requiredBase`. `d4f4f8a1…` did not ship.
 
+Rebuilt with the restore and stall fixes of 28 November (`cc5eb64a9` to `960fe6e96`: the base before picks the set, a failed card read is retried, a start held back says why and logs it, VECTOR's tracks are not shed, the stall watchdog recovers once): base 0.8.4 `6e4f11e28ca2eb0541e2353a901d2b3d265bf794f30ca041f387f1558dab65e6`, 848,052 of 851,712 container bytes, 3,660 free (+10,160 since 0.8.3); MAIN 1,362,817. `1557c95f…`, `82a71142…` and those between did not ship.
+
 ## Modwerk's own core, merged 28 November 2026
 
 `ab3387d60` on `base/octatrack-next` replaces the vendored `elekloader/core-ot/` with Modwerk's own core, `elekloader/core/` (`core.s`, `bus.s`, `drawgate.s`, `mod.json`), whose MW_* switches `build_core.py` sets instead of patching its text; the build's `VERSION` is `1.0.0-modwerk-dev.1`. Merged into the fold, which keeps the stream channel, `fx-ids.json`, the 2 MiB pool and the MW 0.8.4 name. Analog BD's recipe is `ab3387d60`'s (`0b8421fe…`) and applies to the fold's base unchanged.
 
 ## Tests
+
+### On the owner's MKII, night of 28-29 November 2026
+
+Release candidate: base 0.8.4 `6e4f11e28ca2eb0541e2353a901d2b3d265bf794f30ca041f387f1558dab65e6` (source `960fe6e96`), its development twin `470342f3…`. Earlier the same night: base `1557c95f…` (source `ce1b937a2`, everything but the guard fix below) and its twin `be87dfeb…`. All RAM boots; nothing flashed; transport stopped, no sound judged.
+
+On twin `be87dfeb` (base `1557c95f`), `npm run test:procedure -- --base` without the emulator rehearsal (the emulator session has no card, so its restore never runs and the set is refused):
+
+| Step | Result |
+| --- | --- |
+| 1-4, 6 | passed |
+| 7, whole set | refused: Ring SC alone is refused RUNTIME_CONFLICT on a twin (no controller rows); run by hand with the other 41 |
+| 7 by hand, 41 packages | accepted in one trial (608,536 bytes, 43 frame costs), 30 s clean, rolled back to none installed; the refusal counter unchanged |
+| 8, soak | 120 s, 2,400 operations, passed; health p95 19 ms; Part reloaded, working = saved (with no module live) |
+| 9, price | all 41 priced at rest; Repitch +2.5, POLY8 +2.1, Euclid +1.9 points of the frame at rest, as before |
+| 10 | inventory none, Part as at the start |
+
+On release `1557c95f` after that twin, the card's set read as FOREIGN, unknown: every start wrote the base before it into the boot guard's `from`, a twin that owned no set included, so the flashed base's name was lost. `960fe6e96` fixes it (`from` names the base whose set the start picked; the pick tries the base before, then `from`), with a host case for a start between that owned neither set.
+
+On release `6e4f11e2`:
+
+| Case | Result |
+| --- | --- |
+| Boot over the card of this night | FOREIGN, nothing installed: the twins before the fix had already lost the flashed base's name (expected on this unit only) |
+| Keep 8: Tape Echo, Euclid, Air Chorus and the five base-linked ones (Sidechain Compressor, Output Matrix, CC Map, Recorder Loop, Analog BD) | accepted, generation 1, all 8 installed |
+| Twin `470342f3` over it, `adopt` (another base) | REFUSED: the three restored, the five linked left out with 0x102 (BOUND_LEFT), nothing written |
+| Release back | RESTORED, all 8 live |
+| Ring SC trial beside the 8 | clean, rolled back, the card set unchanged |
+| 30-min soak | not run: the release base answers no development requests, and the next RAM boot (release to twin) never came back on USB (#1985's pattern); the unit waits for a power cycle |
+| Flash | not done |
+
+Not run on `6e4f11e2`: the procedure's steps 6-10 (run on `1557c95f`, which differs only in the guard's pick), the soak, and the draft's own unit checks (pasting a module machine, STOP PLAYBACK FIRST, no LATE at second 0, the DETAIL record, a start held by a pause, VECTOR's tracks under a short frame). The development twin packs 4 bytes under a flash slot: the next base change needs room made first.
+
+### Before
 
 Not tested on a unit. The update name (MW 0.8.4 for the base, MODWERK for a set) needs a look at the bootloader screen during a flash; the other changes need the base test procedure on this exact build, the 2 MiB pool and program areas included (neither has run on a unit).
 
