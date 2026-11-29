@@ -1,9 +1,29 @@
 # Tempo LFO testing
 
 Version **0.1.0-experimental**. Upstream listing build: USB package
-`654530b1…` / 852 B (Base draft index 63); Undo-only `device:price` = 0 on
-that digest (2026-11-26). Keep/reboot/audible cites remain fork tip
-`643b46c3…` unless re-Accept on the shipped image.
+`654530b1accbaa058768f36cc17f1e541680d31d0187d4f46191de2eb8751c96`
+(`public/octatrack-modules/tempo-lfo/0.1.0-experimental.mwrm`, 852 B, Base
+index 63). Undo-only `device:price` = 0 on that digest (2026-11-26).
+Keep/reboot/audible cites remain fork tip `643b46c3…` unless re-Accept on
+the shipped image.
+
+## Test procedure record (0.1.0-experimental)
+
+`npm run test:procedure -- tempo-lfo` for package
+`654530b1accbaa058768f36cc17f1e541680d31d0187d4f46191de2eb8751c96` — **not
+run as a full procedure on the upstream image** (USB digs paused; unit
+parked for Jon). Prior evidence this draft cites instead:
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | not run: full `test:procedure` deferred; `module:doctor` / `modules:check` used on this tip |
+| 2–5 | Compat / name build / DSP / emulator | not run: no full procedure this turn |
+| 6–8 | Unit / soak | not run: USB/unit paused |
+| 9 | Cost on the unit (`device:price`) | pass (prior): Undo-only 2026-11-26 on this exact mwrm → `resources.cpuPrice` 0 |
+| 10–12 | Put back / agent / developer stage | not run: no Accept; Keep cites stay fork tip `643b46c3…` |
+
+Do not invent unit PASS for the upstream image. Re-run
+`npm run test:procedure -- tempo-lfo` (with unit) before ready-for-review.
 
 ### MOP-204 tip scaffold
 
