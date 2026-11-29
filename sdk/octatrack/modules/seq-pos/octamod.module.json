@@ -68,7 +68,7 @@
       "Also UI-claim overlap with parked trig-prob / track-len on FUNC+TRACK+LEVEL (and track-len on FUNC+TRACK+NO); those drafts list seq-pos until they pin.",
       "Catalog-listed under sdk/octatrack/modules/seq-pos/ (upstream first release; fork MOP-248 pin). Production SPOS=37 (pad_to=8). Jump-colour under address mode remains Unproven/waived (mop243; mop219 Open fixture retained) — not Proven.",
       "Audio tracks only; MIDI step remap and MIDI LFOs unwired in 0.1.0.",
-      "Conflicts with Play Modes on the tick audio step remap site until a shared step-map event exists.",
+      "Conflicts with Play Modes (compatibility.conflicts) until ev_audio_step lands: this listing contributes SPOS only and claims no Detour at 0x400a2d6a (Play Modes 0.2.1 still owns that site; main reserves ot_reserved_64 for #2271).",
       "Length defaults to 16 and learns from the observed playhead; exact pattern-blob length read is not wired.",
       "Look-ahead, rebuild, LED playhead and MIDI sites from Play Modes §4 are not remapped in 0.1.0.",
       "Enable / SPOS words are DRAM-only in 0.1.0 and do not survive reboot (known gap; mop247 proves inventory presence only).",
@@ -136,7 +136,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "c8fc3b8a4a042f45d56a83385f750700aafbb0c971f9046f1ada6e2ef761f3fe",
+      "sourceSha256": "4dd813dad557043d52bf2129195824e7bd247e75ab98d65d9d8269d841c4d384",
       "imageSha256": "34695b606eb00e1b4dded5fd0c4b66f3a460522a632e47d7416dbd220599e1ad",
       "cycles": [
         {
