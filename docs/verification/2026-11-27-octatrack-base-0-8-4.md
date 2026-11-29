@@ -128,7 +128,9 @@ By hand on the same twin:
 | RAM boot comes back on USB (`d3537985e`, the #1985 pattern) | About one RAM boot in three came back with no USB on 22 November | Twin to the same twin, twice | pass, 2 of 2 (17 s and 16 s, status at once, no re-offer incident). Two boots are not a rate |
 | USB DISK MODE while USB MIDI rests (`d3537985e`) | Stock's dormant USB MIDI buffers lie inside DISK MODE's read buffer | USB DISK MODE from the menu, the card mounted on the Mac, ejected after 20 s | pass: the development link stayed up throughout, stock left DISK MODE by itself after the eject, no stall or USB record; the disk-hold counter reads 1. Not run: MIDI over USB around it, a file read in DISK MODE, DISK MODE while playing |
 
-Not run on `d60d0f3a`: the release base itself (a flash, the MW 0.8.4 name on the bootloader screen), a Keep and the set's restore across a power cycle, listening, and the 30-min soak.
+Then the release itself (owner, the same afternoon): `d60d0f3a` flashed. Its first start (boot 1241) restored nothing: the card's last kept set was `6e4f11e2`'s, neither the base before nor the base the guard remembered, whose name the twins of 28 November had lost before `960fe6e96` (expected on this unit only). A sync of Midiverb I/II from this branch's site (boot 1242, set record `a=1 [e7e04dd9]`), a power cycle, and the next start (boot 1243) restored it at +5 s, live; no crash, stall or LATE record on either start.
+
+Not run on `d60d0f3a`: the MW 0.8.4 name on the bootloader screen read back here (the owner saw the flash), a larger set's restore, listening, and the 30-min soak.
 
 ### Before
 
