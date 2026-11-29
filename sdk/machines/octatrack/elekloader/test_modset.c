@@ -484,6 +484,12 @@ int main(void)
     CHECK(modwerk_modset_result == RESTORED && installed == 1 && ids[0] == 0x801u && modwerk_test_guard.from == be32(card[1] + 20));
     boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == RESTORED && installed == 1 && ids[0] == 0x801u);
     modwerk_test_guard.from = 0; boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == FOREIGN && !installed);
+    CHECK(modwerk_test_guard.from != be32(card[1] + 20) && modwerk_test_guard.from != be32(card[0] + 20));
+    /* A start between whose base saved neither (a RAM-booted test base) passes the name on, and the next restores it. */
+    modwerk_test_guard.base = be32(card[1] + 20); boot(); modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && modwerk_test_guard.from == be32(card[1] + 20));
+    modwerk_test_guard.base = 0x1234u; boot(); modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 1 && ids[0] == 0x801u && modwerk_test_guard.from == be32(card[1] + 20));
 
     /* A file the start could not read. Three saves: 0x501 (slot 1), 0x502 too (slot 0), 0x501 replaced (slot 1, newest). */
     memset(card_bytes, 0, sizeof card_bytes); memset(card_shelf_bytes, 0, sizeof card_shelf_bytes);

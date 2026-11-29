@@ -573,12 +573,13 @@ static uint32_t left_out, left_why, left_used, left_largest, left_check; /* the 
                                                               * loader's check that refused it, for the log */
 static char guard_text[24]; /* "<NAME> LEFT OUT": at most 20 characters, as long as a stock popup's line */
 /* At the restore, before anything installs: what the last start left in the guard. 1: hold every module this start. */
-static int guard_check(uint32_t newest)
+static int guard_check(uint32_t newest, uint32_t picked)
 {
     volatile struct guard *g = GUARD;
     uint32_t base = be32(modwerk_base_digest);
+    if (picked) g->from = picked; /* the base whose set the musician runs, for the next start */
     if (g->magic != GUARD_MAGIC || g->base != base) { /* the first start, or another base's: nothing to go by */
-        g->from = g->magic == GUARD_MAGIC ? g->base : 0;
+        if (!picked) g->from = g->magic == GUARD_MAGIC ? g->base : 0;
         g->armed = g->loading = g->fails = g->generation = 0;
         for (unsigned i = 0; i < GUARD_OUT; ++i) g->out[i] = 0;
         g->base = base, g->magic = GUARD_MAGIC;
@@ -701,17 +702,23 @@ static void restore(void)
          * update, and a base's first save leaves its predecessor's file in the other slot). The set of the base that ran
          * before this one is the musician's; knowing neither as that, none restores and a sync decides (owner's MKII,
          * 28 November 2026: a twin's empty set of a higher generation won over the flashed base's three modules). */
+        /* The base before this one, else the one whose set the guard last named: a start that owned neither (a RAM-booted
+         * test base) passes the name on (night of 28 November 2026: a twin's start made the release forget the flashed
+         * base's set). */
         volatile struct guard *g = GUARD;
-        uint32_t from = g->magic != GUARD_MAGIC ? 0 : g->base != be32(modwerk_base_digest) ? g->base : g->from;
-        if (da == from) wb = 0, gb = 0;
+        uint32_t last = g->magic == GUARD_MAGIC ? g->base : 0; /* never this base's: both sets are other bases' */
+        uint32_t from = da == last || db == last ? last : last ? g->from : 0;
+        if (!from) unknown = 1;
+        else if (da == from) wb = 0, gb = 0;
         else if (db == from) wa = 0, ga = 0;
         else unknown = 1;
     }
+    uint32_t picked = unknown ? 0 : wa == 2 ? da : wb == 2 ? db : 0; /* the other base whose set this start would restore */
     foreign = wa == 2 || wb == 2, bound_out = 0;
     int ignored = unknown || (foreign && !FOREIGN_RESTORES());
     if (ignored) wa = wb = 0, ga = gb = 0, foreign = 0;
     unread = (unsigned)(a == LOAD_UNREAD) | (unsigned)(b == LOAD_UNREAD) << 1;
-    int hold = guard_check(ga > gb ? ga : gb);
+    int hold = guard_check(ga > gb ? ga : gb, picked);
     /* With no whole set the next save goes first to a file this start could not read: when only one could not be read,
      * that one save puts what it held out of the way. */
     unsigned first = unread == 1u;
