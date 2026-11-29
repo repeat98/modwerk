@@ -1,38 +1,68 @@
 {
- "module": "songbook",
- "version": "0.1.0-experimental",
- "base": "development twin 4c7eb79b of the beta base (main 3043f8339), RAM-booted from the flashed eb667962",
- "scene": "MKI (OS 1.40C), the developer's test project in pattern mode, transport stopped, T1 selected; installed as a trial and used by no key press, menu or setting",
- "seconds": 8,
- "measuredAt": "2026-11-24T11:53:32.587Z",
- "result": {
-  "id": "songbook",
-  "version": "0.1.0-experimental",
-  "packageSha256": "84a8ba8ac39f74aaa8cd842f3179a1f8b0d38a24ffb32b56765daeb417c4ac47",
-  "before": {
-   "frame": 58.1,
-   "frameMax": 96.4,
-   "frames": 22259,
-   "skipped": 0,
-   "cpu": 68.3,
-   "dsp1to4": 48,
-   "dsp5to8": 48.3
+  "module": "songbook",
+  "version": "0.2.0-experimental",
+  "base": "development twin 46c30886 of base 0.8.2 (release 24e480c4 flashed), MKI, OS 1.40C",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped, arranger mode off (test:procedure steps by hand)",
+  "inputs": {
+    "transport": "playing"
   },
-  "atRest": {
-   "frame": 57.7,
-   "frameMax": 94.6,
-   "frames": 22257,
-   "skipped": 0,
-   "cpu": 66.9,
-   "dsp1to4": 47.9,
-   "dsp5to8": 48
-  },
-  "atRestAdds": {
-   "frame": -0.4,
-   "cpu": -1.4,
-   "dsp1to4": -0.1,
-   "dsp5to8": -0.3
-  },
-  "rolledBack": true
- }
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-11-29T15:45:42.349Z",
+  "result": {
+    "id": "songbook",
+    "version": "file",
+    "packageSha256": "8f9c50a6970dafe6f3484cc84eba470806e7aa06b09ada55f6035e6ddd2a0e2e",
+    "before": {
+      "frame": 36.9,
+      "frameMax": 74.4,
+      "frames": 67081,
+      "skipped": 0,
+      "cpu": 53.5,
+      "dsp1to4": 42.2,
+      "dsp5to8": 47.6,
+      "dsp1to4Peak": 43.2,
+      "dsp5to8Peak": 48.5,
+      "readings": 3,
+      "spread": {
+        "frame": 0.1,
+        "cpu": 0.5,
+        "dsp1to4": 0,
+        "dsp5to8": 0.4,
+        "frameMax": 0.6,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.2
+      }
+    },
+    "atRest": {
+      "frame": 36.9,
+      "frameMax": 75.3,
+      "frames": 67055,
+      "skipped": 0,
+      "cpu": 53.7,
+      "dsp1to4": 42.2,
+      "dsp5to8": 48.2,
+      "dsp1to4Peak": 43.2,
+      "dsp5to8Peak": 49.2,
+      "readings": 3,
+      "spread": {
+        "frame": 0.1,
+        "cpu": 0.2,
+        "dsp1to4": 0,
+        "dsp5to8": 1.3,
+        "frameMax": 1,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.8
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": 0.2,
+      "dsp1to4": 0,
+      "dsp5to8": 0.6,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": 0.7
+    },
+    "rolledBack": true
+  }
 }

@@ -109,9 +109,9 @@
       "value": 0,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
-      "tool": "npm run device:price",
-      "date": "2026-11-24",
-      "conditions": "MKI (OS 1.40C), the developer's test project in pattern mode, transport stopped, T1 selected; installed as a trial and used by no key press; development twin 4c7eb79b of the beta base (main 3043f8339); 8 s per reading. Frame interrupt 58.1 % before, 57.7 % installed; CPU meter 68.3 % before, 66.9 % at rest: within the reading's noise. On that twin the module's UI hooks were not seen to run (no BOOK label in ARR > CHANGE, RIGHT switched nothing): re-measure on a twin where they do.",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-11-29",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped, arranger mode off (test:procedure steps by hand); base development twin 46c30886 of base 0.8.2 (release 24e480c4 flashed), MKI, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 36.9 % before, 36.9 % installed and used nowhere; CPU meter 53.5 % before, 53.7 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },
