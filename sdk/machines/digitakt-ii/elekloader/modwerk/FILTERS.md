@@ -6,7 +6,7 @@ The base lets a module add a filter type after the six stock ones on the FLTR pa
 
 Contribute one pointer to a `const struct dt2_filter` (`mk2/filters.h`) to `core_filters`:
 
-- `type`: your filter type, 7 or more, claimed on the agent board as `filter-id digitakt-ii/N` and kept once released (kits save it).
+- `type`: your filter type, 7 or more, claimed on the agent board and kept once released (kits save it). Until the board has a `filter-id` kind, claim it as `machine-id digitakt-ii/filter-N`.
 - `stands_for`: the stock type (0-5) whose knob rows, ranges, picture and per-voice values you borrow. Knobs E, F and G are the stand-in's own parameters on sound slots 36, 37 and 35, so locks, LFO, MIDI and saving work as on the stand-in.
 - `strings`: the name and short name in the type list.
 - `knobs`: your names for E, F and G (a null name keeps the stand-in's).
@@ -15,7 +15,7 @@ Without the module, a kit that names your type loads with the stock default, Mul
 
 ## The routine
 
-Name it in your `build.json`'s sound-chip part: `build.dt2_sharc` `filters: [{ "type": 7, "entry": <program counter> }]`, with `cost` set to your worst case in instructions per 32-sample block with every voice on your type (32 voices). The base calls it for each voice whose track uses your type, once per block, in place of the stand-in's stock routine, exactly as the stock case calls a stock routine:
+Name it in your `build.json`'s sound-chip part: `build.dt2_sharc` `filters: [{ "type": 7, "entry": <program counter> }]`, with `cost` set to your worst case in instructions per 32-sample block over the stand-in's stock filter work it replaces, at the voices your type can really hold (32 when every voice uses it). The base calls it for each voice whose track uses your type, once per block, in place of the stand-in's stock routine, exactly as the stock case calls a stock routine:
 
 - `R8` and `R12`: the voice's 32 samples, 32-bit floats one word apart, filtered in place.
 - `R4`: the stand-in's per-voice state for this voice, where the stock filter keeps its coefficients and history.

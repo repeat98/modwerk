@@ -52,8 +52,9 @@ export type Dt2SharcPart = {
   players: Dt2MachinePlayer[]
   /** Filter routines (`filters`: {type, entry}), each for a filter type the module registers in core_filters. */
   filters?: Dt2FilterRoutine[]
-  /** `cost`: the part's worst case in sound-chip instructions per 32-sample block, every voice it can run busy
-   * (a machine or a filter on all 32 voices, an effect on all 16 tracks). Required for a part with filter routines. */
+  /** `cost`: the part's worst case in sound-chip instructions per 32-sample block over the stock work it replaces, at
+   * the voices it can really hold: a machine over a playing stock SAMPLE voice (about 3,600 a block), a filter over its
+   * stand-in's stock filter case, an effect all of its own. Required for a part with filter routines. */
   cost?: number
 }
 
