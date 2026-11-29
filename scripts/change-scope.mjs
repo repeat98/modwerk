@@ -56,7 +56,9 @@ export function isVersionNeutralChange(change) {
   const strip = text => {
     const document = withoutDocumentation(json(text))
     return { ...document, name: null, author: { ...document.author, name: null, credits: null },
-      license: document.license && { ...document.license, declaration: null }, compatibility: { ...document.compatibility, conflicts: null } }
+      license: document.license && { ...document.license, declaration: null }, compatibility: { ...document.compatibility, conflicts: null },
+      // 'elemod' is the format's former name: a manifest that only adopts the current spelling links nothing new.
+      platform: document.platform && { ...document.platform, kind: document.platform.kind === 'elemod' ? 'modwerk' : document.platform.kind } }
   }
   return canonical(strip(before)) === canonical(strip(after))
 }
@@ -86,7 +88,7 @@ function nativeChange(change, machine) {
   const common = /^sdk\/(build|runtime)\//.test(path)
   if (machine === 'octatrack') return common || /^sdk\/octatrack\/modules\//.test(path) || /^sdk\/octabam\/(platform|tools|dsp|licenses)\//.test(path)
     || /^sdk\/(?:machines\/octatrack|firmware_codec)\//.test(path) || /^public\/octatrack-modules\//.test(path)
-    || ['sdk/tests/test_base_bound.py', 'vendor/elekloader/kit/kit.json', 'scripts/test-base-bound.sh', 'scripts/mirror-octatrack-modules.mjs'].includes(path)
+    || ['sdk/tests/test_base_bound.py', 'scripts/test-base-bound.sh', 'scripts/mirror-octatrack-modules.mjs'].includes(path)
     || path === 'sdk/catalog.json' || /^src\/engine\/assets\/(?!elemod\/)/.test(path)
     || /^scripts\/(build-module-packages\.py|build-utility-packages\.py|build-usb-audio-packages\.py|build-modules-isolated\.sh|import-module-build\.mjs|module-source\.mjs)$/.test(path)
   return common || new RegExp(`^sdk\\/(${ELEMOD}|elemod|machines)\\/`).test(path) || /^vendor\/elekloader\/(catalog\/|elekloader\.lock\.json$|upstream-catalog\.json$)/.test(path) || /^sdk\/imports\/elekloader-[^/]+\.json$/.test(path)

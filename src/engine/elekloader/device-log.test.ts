@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, freezeSamples, parseDeviceLog } from './device-log'
+import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeDetail, describeUsbGone, freezeSamples, parseDeviceLog, parseShedsPage, restartSeen, usbGone } from './device-log'
 import { DSP_REPORT_NAMES, describeStallFrames, describeStallPacket, describeStallPackets, stallLateness } from '../../community/octatrack-diagnostics-contract'
 import { validateDiagnostic } from '../../../server/octatrack-diagnostics'
 
@@ -50,6 +50,39 @@ describe('the unit’s diagnostics log', () => {
     expect(freezeSamples(parsed.incidents[0])).toEqual([0x40a9fea6, 0x40a9feb4, 0x40a9feb4, 0x40a9feb4].map(pc =>
       ({ pc, sr: 0x2000, level: 0, tcb: 0x46c7bed8, task: 'UI task 0x40061a94, priority 1' })))
     expect(freezeSamples(parsed.incidents[1])).toEqual([{ pc: 0x40015526, sr: 0x2500, level: 5, tcb: 0x460ddde4, task: 'engine task 0x4008445c (card jobs), priority 1' }])
+  })
+  it('reads which check refused, what for, and what the held late entries were (DETAIL)', () => {
+    const parsed = parseDeviceLog(log(view => {
+      const i = INCIDENTS
+      view.setUint32(i, 9); view.setUint32(i + 4, 12); view.setUint32(i + 8, 600); view.setUint32(i + 12, 2 << 16 | 5) // 5 frame line, 2 Part budget
+      view.setUint16(i + 16, 16); view.setUint16(i + 18, 3); view.setUint16(i + 20, 40); view.setUint16(i + 22, 61) // after long, barely late, the start's
+      view.setUint8(i + 24, 0); view.setUint8(i + 25, 151)
+      view.setUint32(i + 80, 0x54415045); view.setUint32(i + 84, 13 << 8 | 1) // "TAPE", T6 FX2, the Part is busy
+    }))!
+    expect(parsed.incidents.map(r => r.kind)).toEqual(['detail'])
+    expect(describeDetail(parsed.incidents[0])).toBe('CPU refusals since the start: 5 by the frame line, 2 by the Part budget; the last for TAPE (effect on T6 FX2: the Part is busy). ' +
+      'Late entries held since the first tick: 3 after a frame of 450 µs or more, 40 less than 110 µs late; the start itself held 61 and had 151 later than the wait can hold')
+    expect(validateDiagnostic({ id: crypto.randomUUID(), event: 'device_log', phase: 'ready', log: { loads: [], incidents: parsed.incidents } })).toBeTruthy()
+  })
+  it('reads which side gave up when the host’s USB frames stopped (USB_GONE, #2290)', () => {
+    const parsed = parseDeviceLog(log(view => {
+      const i = INCIDENTS
+      view.setUint32(i, 4); view.setUint32(i + 4, 1145); view.setUint32(i + 8, 300); view.setUint32(i + 12, 0x00000f20) // OTGSC: VBUS on
+      view.setUint16(i + 16, 15); view.setUint16(i + 18, 1100)
+      // DEVICEADDR, FRINDEX, uf_state, off_ticks, uf_flags, tries, flags, stopped, ticks, ep0, uf, reconnects, 0, 0, then the 4 s sample
+      ;[8, 0, 0, 0, 0, 0, 0x12, 0x34, 2, 0, 1, 0, 0x12, 2, 179, 179, 0, 9, 0, 0, 0, 0, 0x0f, 0x20, 0x18, 0, 0x08, 0x85, 0, 2, 0x12, 0]
+        .forEach((b, j) => view.setUint8(i + 24 + j, b))
+      view.setUint32(i + 80, 0x18000885); view.setUint32(i + 84, 0x00080000) // PORTSC1, USBCMD: the pull-up off
+    }))!
+    const [r] = parsed.incidents
+    expect(r.kind).toBe('usb_gone')
+    const gone = usbGone(r)
+    expect(gone).toMatchObject({ stopped: 2, ticks: 179, ep0: 179, uf: 0, reconnects: 9 })
+    expect(gone.samples).toHaveLength(2)
+    expect(gone.samples[0]).toMatchObject({ otgsc: 0xf20, portsc: 0x18000885, usbcmd: 0x80000, deviceaddr: 0x08000000, frindex: 0x1234, ufState: 2, ufTimer: 1100, flags: 0x12 })
+    expect(gone.samples[1]).toEqual({ otgsc: 0xf20, portsc: 0x18000885, usbcmd: 0, ufState: 2, flags: 0x12, wdTries: 0 })
+    expect(describeUsbGone(r)).toContain('VBUS, pull-up off, suspended, off the bus, configured, reconnecting')
+    expect(describeUsbGone(r)).toContain('the reconnect tick 0 times')
   })
   it('refuses another magic or version and a short read', () => {
     expect(parseDeviceLog(log(view => view.setUint32(4, 3)))).toBeUndefined()
@@ -127,6 +160,11 @@ describe('the unit’s diagnostics log, version 2', () => {
     expect(paged(0x4d57534b).sheds).toEqual({ count: 33, tracks: 0xff, lateOver: 0 })
     expect(paged(0).sheds).toBeUndefined() // an older base: zeros there
     expect(DEVICE_LOG_PAGES * DEVICE_LOG_PAGE).toBe(V2_END + 180 + 456 + 520 + 16) // the last page, filled
+    // The last page alone gives the same counts, in one transfer.
+    const page = (magic: number) => { const data = new Uint8Array(DEVICE_LOG_PAGES * DEVICE_LOG_PAGE), view = new DataView(data.buffer), at = V2_END + 180 + 456 + 520
+      view.setUint32(at, magic); view.setUint32(at + 4, 33); view.setUint32(at + 8, 0x1ff); view.setUint32(at + 12, 2); return data.slice(DEVICE_LOG_SHEDS_PAGE * DEVICE_LOG_PAGE) }
+    expect(parseShedsPage(page(0x4d57534b))).toEqual({ count: 33, tracks: 0xff, lateOver: 2 })
+    expect(parseShedsPage(page(0))).toBeUndefined()
   })
 
   it('reads the frames kept with the stall record, in µs, and no other stall’s', () => {
@@ -199,4 +237,16 @@ describe('the unit’s diagnostics log, version 2', () => {
     const parsed = parseDeviceLog(log2(() => {}))!
     expect(parsed.crash).toBeUndefined(); expect(parsed.stall).toBeUndefined(); expect(parsed.loads).toEqual([])
   })
+
+  it('tells a restart from a USB drop of the same unit by the boot number, and falls back without a log', () => {
+    const at = (boot: number, nonce = 0x1234) => ({ ...parseDeviceLog(log(() => undefined))!, boot, nonce })
+    expect(restartSeen(at(3), at(4))).toBe('restarted')
+    expect(restartSeen(at(3), at(3))).toBe('same') // the link went away, the unit ran on
+    expect(restartSeen(at(7), at(1))).toBe('restarted') // another base's own count, same nonce
+    expect(restartSeen(at(9), at(1, 0x9999))).toBe('restarted') // a new base started a new log
+    expect(restartSeen(null, at(1))).toBe('restarted')
+    expect(restartSeen(undefined, at(4))).toBe('unknown')
+    expect(restartSeen(at(3), undefined)).toBe('unknown')
+  })
 })
+

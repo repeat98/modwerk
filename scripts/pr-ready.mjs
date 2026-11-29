@@ -15,6 +15,7 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { alternation, moduleFolders } from './machine-folders.mjs'
+import { tidy } from './lane.mjs'
 import { changedFiles as branchFiles, descriptionProblems, instrumentFiles, readDescription } from './pr-body.mjs'
 
 const GENERATORS = [['licenses:generate'], ['machines:generate'], ['modules:generate']]
@@ -22,7 +23,7 @@ const GENERATORS = [['licenses:generate'], ['machines:generate'], ['modules:gene
 // The checks that judge a module. A module pull request never edits them: a red check names the fix, and a wrong check is its own
 // Fix: pull request (AGENTS.md, "Setup and checks"). A module release still carries its builder list, assets, comparisons and test lists.
 const MODULE_FOLDER = new RegExp(`^sdk\\/(?:${alternation(moduleFolders())})\\/modules\\/[^/]+\\/|^sdk\\/drafts\\/[^/]+\\/`)
-const GATE = /^(?:\.github\/workflows\/|sdk\/machines\/octatrack\/compatibility\.json$|sdk\/tests\/test_(?:module_compat|module_pairs|dsp_source_gates|dsp_register_contract)\.py$|scripts\/(?:modules|module-doctor|module-cpu-price|module-qualification|module-changelogs|perf-audit(?:-analysis)?|check|pr-ready|pr-check-plan|change-scope|machine-folders|author-update-git|pr-triage)\.mjs$|scripts\/(?:module-compat|module-pairs|dsp-source-gates|dsp-register-contract)\.py$)/
+const GATE = /^(?:\.github\/workflows\/|sdk\/machines\/octatrack\/compatibility\.json$|sdk\/tests\/test_(?:module_compat|module_pairs|dsp_source_gates|dsp_register_contract)\.py$|scripts\/(?:modules|module-doctor|module-cpu-price|module-qualification|module-changelogs|perf-audit(?:-analysis)?|check|pr-ready|pr-check-plan|change-scope|machine-folders|author-update-git|pr-triage)\.mjs$|scripts\/(?:module-compat|module-pairs|dsp-source-gates|dsp-register-contract|octatrack-qualify)\.py$)/
 /** The gate files a change edits while it also adds or changes a module; [] when it changes no module. */
 export function gateEdits(files) {
   return files.some(file => MODULE_FOLDER.test(file)) ? files.filter(file => GATE.test(file)) : []
@@ -32,9 +33,13 @@ export function gateEdits(files) {
 // machine’s cumulative owner-reviewed draft, merged before a module uses it (docs/module-guides/README.md#propose-a-hook). The per-module recipe
 // files beside the adapters (*.json, *.py) are a module's own and stay in its pull request.
 const BASE = /^(?:sdk\/machines\/[^/]+\/(?:events\.json$|site-events\.json$|dsp-sites\.json$|base-binding\.json$|HOOKS\.md$|include\/|elekloader\/|module-adapters\/[^/]+\.(?:c|h|cpp|s)$)|src\/engine\/assets\/[a-z0-9-]+-base(?:[.-]|$))/
+// Adapter sources that one module's package builder compiles and no base build does: that module's own, as its recipe rows
+// are (usb_audio_settings.c: USB Audio's settings and routing, compiled into its package by usb_audio_package.py only).
+export const PACKAGE_ONLY = new Set(['sdk/machines/octatrack/module-adapters/usb_audio_settings.c'])
+const isBase = file => BASE.test(file) && !PACKAGE_ONLY.has(file)
 /** The base files a change edits while it also adds or changes a module; [] when it changes no module. */
 export function baseEdits(files) {
-  return files.some(file => MODULE_FOLDER.test(file)) ? files.filter(file => BASE.test(file)) : []
+  return files.some(file => MODULE_FOLDER.test(file)) ? files.filter(isBase) : []
 }
 
 // CI refuses both in contributors' module pull requests opened from this day; earlier ones and the owner's are judged in review.
@@ -49,6 +54,24 @@ export function moduleScopeProblems(files, { author = null, owner = null, opened
 }
 const gateProblem = files => 'This pull request changes a module and also ' + files.join(', ') + ': a check that judges modules. A red check names the fix; never change the check to pass it. If the check itself is wrong, send the correction as its own Fix: pull request for the owner to review, and let the module wait for it.'
 const baseProblem = files => 'This pull request changes a module and also the base: ' + files.join(', ') + '. Add the base commits directly to the machine’s base/<machine>-next branch and update its cumulative draft (docs/DEVELOPER_WORKFLOW.md#change-a-base). Resume the module on main once that draft has shipped.'
+
+/** Extra reminders on release/<module> branches (catalog first releases from a fork). */
+export function releaseBranchNotes(branch, changed) {
+  const match = /^release\/([^/]+)$/.exec(branch ?? '')
+  if (!match || !changed.some(file => MODULE_FOLDER.test(file))) return []
+  const id = match[1]
+  return [
+    `Release branch release/${id}: run npm run module:doctor -- --draft ${id} --release and module:qualify on the shipping base (docs/ADD_A_MODULE.md). A development twin alone is not the catalog record.`,
+    'Shared scripts (scripts/octatrack-qualify.py, checks, workflows) go in a separate Fix: or Workflow: PR; this branch should hold the module, catalog rows, evidence and packages only.',
+  ]
+}
+
+/** When the push remote is a fork, say where the upstream PR reads its commits from. */
+export function forkVisibilityNote(pushUrl) {
+  if (!pushUrl || /(^|:|\/)repeat98\/modwerk(\.git)?$/i.test(pushUrl)) return null
+  const short = pushUrl.replace(/^git@github.com:/, '').replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '')
+  return `Push remote ${short} is your fork: repeat98/modwerk updates only when this branch is pushed there (often git remote add fork … && git push -u fork HEAD). A local commit alone does not move the open upstream PR.`
+}
 
 /** Why the checks cannot run on this Python, or null. npm run check needs Python 3.12+: macOS's own 3.9 crashes inside
  * scripts/module-compat.py while it loads the Octatrack manifests, and 3.10 or 3.11 inside sdk:check, which parses Octatrack
@@ -91,8 +114,8 @@ export function mergeMain(git, ref) {
 }
 
 /** The verdict from what was found; every problem says what to do. */
-export function readiness({ python = null, dirty = [], behind = false, remote = 'upstream', target = 'main', regenerated = [], checkPassed = true, author = null, scope = null, guideEdits = [], gateEdits = [], baseEdits = [], instrument = [], baseDraft = instrument.some(file => BASE.test(file)), compiled = null, board = null, conflicts = [], draftOnly = false, description = null }) {
-  const problems = [...board?.problems ?? []], notes = [...board?.notes ?? []]
+export function readiness({ python = null, dirty = [], behind = false, remote = 'upstream', target = 'main', regenerated = [], checkPassed = true, author = null, scope = null, guideEdits = [], gateEdits = [], baseEdits = [], instrument = [], baseDraft = instrument.some(file => BASE.test(file)), compiled = null, board = null, conflicts = [], draftOnly = false, description = null, releaseNotes = [], forkNote = null }) {
+  const problems = [...board?.problems ?? []], notes = [...releaseNotes, forkNote, ...board?.notes ?? []].filter(Boolean)
   if (python) problems.push(python)
   if (gateEdits.length) problems.push(gateProblem(gateEdits))
   if (baseEdits.length) problems.push(baseProblem(baseEdits))
@@ -101,7 +124,7 @@ export function readiness({ python = null, dirty = [], behind = false, remote = 
     ? `Merging current ${target} conflicts in ${conflicts.join(', ')}. Run git merge ${remote}/${target}, resolve them, commit, then run this again.`
     : `Your branch does not contain current ${target}. Merge it (git merge ${remote}/${target}), resolve any conflict, then run this again.`)
   if (regenerated.length) problems.push('The generated files were stale. They are regenerated now; commit them: ' + regenerated.join(', '))
-  if (!checkPassed) problems.push('npm run check failed: fix every failure above; CI runs the same checks.')
+  if (!checkPassed) problems.push('npm run check failed: fix every failure above; CI runs the same checks. Between fixes, npm run check -- --base ' + remote + '/' + target + ' --rerun-failed skips what already passed (do not pipe check through tail; the shell may report tail\'s exit code).')
   // --body: the description, as CI's describe check reads it (scripts/pr-body.mjs); null when no description was given.
   for (const problem of description ?? []) problems.push('Description: ' + problem)
   if (author) {
@@ -203,6 +226,7 @@ async function main(argv) {
   const body = bodyFile ? readDescription(bodyFile) : null
   const npmCli = process.env.npm_execpath
   if (!npmCli) throw new Error('Run this through npm run pr:ready.')
+  tidy() // under 30 GB free, removes the other worktrees that are clean, pushed and idle for a day
   const npm = (...args) => spawnSync(process.execPath, [npmCli, 'run', ...args], { cwd: root, stdio: 'inherit' }).status === 0
   const changedFiles = () => git('status', '--porcelain', '--untracked-files=all').split('\n').filter(Boolean).map(line => line.slice(3))
 
@@ -265,10 +289,17 @@ async function main(argv) {
   const boardModule = !dirty.length && !behind ? await import('./agent-board.mjs') : null
   const claimed = boardModule && await boardClaims(root, base, boardModule), waiting = boardModule ? await boardModule.inboxNotes() : []
   const board = claimed || waiting.length ? { problems: claimed?.problems ?? [], notes: [...claimed?.notes ?? [], ...waiting] } : null
-  const baseDraft = changed.some(file => BASE.test(file)) || /^base\/[^/]+-next$/.test(git('branch', '--show-current'))
+  const baseDraft = changed.some(isBase) || /^base\/[^/]+-next$/.test(git('branch', '--show-current'))
   const draftOnly = process.env.MODWERK_EVIDENCE_PENDING === '1'
   const description = body === null ? null : descriptionProblems(body, { draft: argv.includes('--draft'), files: branchFiles(git, base) })
-  const verdict = readiness({ python, baseDraft, draftOnly, dirty, behind, conflicts, remote, target, regenerated, checkPassed, author, scope, guideEdits, gateEdits: gateEdits(changed), baseEdits: baseEdits(changed), instrument: instrumentFiles(changed), compiled, board, description })
+  const branch = git('branch', '--show-current')
+  let pushUrl = ''
+  try { pushUrl = git('remote', 'get-url', remote) } catch { /* no remote */ }
+  const verdict = readiness({
+    python, baseDraft, draftOnly, dirty, behind, conflicts, remote, target, regenerated, checkPassed, author, scope, guideEdits,
+    gateEdits: gateEdits(changed), baseEdits: baseEdits(changed), instrument: instrumentFiles(changed), compiled, board, description,
+    releaseNotes: releaseBranchNotes(branch, changed), forkNote: forkVisibilityNote(pushUrl),
+  })
   console.log('')
   for (const line of verdict.problems) console.log('✗ ' + line)
   // Once the work is ready, the agent reviews its session and asks whether to share it with the owner (docs/AGENT_SESSIONS.md), unless the developer said never.
@@ -276,7 +307,7 @@ async function main(argv) {
   for (const line of verdict.notes) console.log('· ' + line)
   console.log(!verdict.ok ? 'Not ready yet.' : draftOnly ? 'Ready as a draft: missing release evidence is listed above as a warning. Run pr:ready without --draft before you mark it ready for review.' : verdict.baseDraft ? 'Ready to update the cumulative base draft.' : verdict.instrument
     ? 'Ready: local checks passed. Once unit results for the exact build are recorded, mark the draft ready on GitHub and verify its status.'
-    : 'Ready: local checks passed. Push the checked commit, mark any draft ready on GitHub, and verify its status.')
+    : 'Ready: local checks passed. Push the checked commit; once its checks have started (gh pr checks <URL>), mark any draft ready on GitHub, and verify its status. A ready sent with the push can leave only the draft\'s run, which module-pr-ok then fails.')
   return verdict.ok ? 0 : 1
 }
 

@@ -14,8 +14,8 @@ import '../community/forum.css'
 import './reporting-preview.css'
 
 const build = { machine: 'Octatrack', os: '1.40C', modules: builtModules(['miniverb', 'tapehead']) }
-const digi = { machine: 'Digitakt', os: '1.54', modules: builtModules(['digitakt-digihealth']) }
-const digiReminder = { machine: 'Digitakt', os: '1.54', modules: builtModules(['digitakt-digieq', 'digitakt-digimono'], { digieq: '1.0.1-experimental', digimono: '0.13.2-experimental' }) }
+const digi = { machine: 'Digitakt', os: '1.54', modules: builtModules(['digitakt-digistring']) }
+const digiReminder = { machine: 'Digitakt', os: '1.54', modules: builtModules(['digitakt-euclidean', 'digitakt-digiperform'], { euclidean: '1.1.5', digiperform: '0.1.3-experimental' }) }
 
 export default function ReportingPreview({ modulePage = false }: { modulePage?: boolean }) {
   const reminder = new URLSearchParams(window.location.search).get('reminder')
@@ -38,7 +38,7 @@ function ReminderPreview({ machine = 'digitakt', pendingIds }: { machine?: strin
 function ReportingComparison() {
   const [reporting, setReporting] = useState(''), [revision, setRevision] = useState(0), [notice, setNotice] = useState('')
   return <main className="reporting-preview-page">
-    <header className="reporting-preview-heading"><div><p className="page-kicker">LOCAL DESIGN PREVIEW</p><h1>One reporting flow, everywhere.</h1><p>Same wording, colors and short forms. Try every action below — nothing is sent or saved.</p></div><div><button type="button" className="button button-quiet" onClick={() => { setRevision(value => value + 1); setNotice('') }}>Reset previews</button><a className="button button-primary" href="/?preview=firmware-feedback" onClick={event => { event.preventDefault(); window.location.assign(event.currentTarget.href) }}>Try the delayed modal<Icon name="arrow" size={15}/></a><a className="text-button" href="/?preview=reporting-module#module/fm-synth" onClick={event => { event.preventDefault(); window.location.assign(event.currentTarget.href) }}>Open full module page<Icon name="arrow" size={15}/></a></div></header>
+    <header className="reporting-preview-heading"><div><h1>One reporting flow, everywhere.</h1><p>Same wording, colors and short forms. Try every action below — nothing is sent or saved.</p></div><div><button type="button" className="button button-quiet" onClick={() => { setRevision(value => value + 1); setNotice('') }}>Reset previews</button><a className="button button-primary" href="/?preview=firmware-feedback" onClick={event => { event.preventDefault(); window.location.assign(event.currentTarget.href) }}>Try the delayed modal<Icon name="arrow" size={15}/></a><a className="text-button" href="/?preview=reporting-module#module/fm-synth" onClick={event => { event.preventDefault(); window.location.assign(event.currentTarget.href) }}>Open full module page<Icon name="arrow" size={15}/></a></div></header>
     {notice && <p className="reporting-preview-notice" role="status">{notice}</p>}
     <div className="reporting-preview-grid" key={revision}>
       <PreviewPanel number="01" title="Module page" description="One-click feedback beside the working count.">
@@ -57,7 +57,7 @@ function ReportingComparison() {
         <div className="module-issue-dialog reporting-preview-form"><div className="section-title"><h2>Report an issue · Mini Verb</h2></div><p className="service-note">Your downloaded modules and versions are already attached.</p><IssueReport id="miniverb" author="repeat98" embedded workspaceContext={downloadedReportContext(build)} preview/></div>
       </PreviewPanel>
       <PreviewPanel number="06" title="Digitakt / Digitone issue form" description="Same form, with the matching device and OS.">
-        <div className="module-issue-dialog reporting-preview-form"><div className="section-title"><h2>Report an issue · DigiHealth</h2></div><p className="service-note">Your downloaded modules and versions are already attached.</p><DigiIssueReport id="digitakt-digihealth" embedded workspaceContext={downloadedReportContext(digi)} baseOs={digi.os} preview/></div>
+        <div className="module-issue-dialog reporting-preview-form"><div className="section-title"><h2>Report an issue · STRING</h2></div><p className="service-note">Your downloaded modules and versions are already attached.</p><DigiIssueReport id="digitakt-digistring" embedded workspaceContext={downloadedReportContext(digi)} baseOs={digi.os} preview/></div>
       </PreviewPanel>
     </div>
     {reporting && <ModuleIssueDialog id={reporting} build={build} preview onClose={() => setReporting('')}/>}
