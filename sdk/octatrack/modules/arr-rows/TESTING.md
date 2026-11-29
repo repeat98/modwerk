@@ -266,3 +266,34 @@ screen with the row ahead in view, up and down, selected either way (passed).
 | Beside USB AUDIO (installed with base 0.7.13) | both kept in one set | the developer's MKI, 46e75872 | pass: kept together, no crash, stall or freeze |
 | A LOOP moved past its target | turns into a JUMP (the developer's choice) | the developer's MKI, 0.2.0 on base 0.7.5 | pass |
 | MKII | another panel and key layout | none | not run: no MKII |
+
+## Release: 0.2.0-experimental (29 November 2026)
+
+### Test procedure: arr-rows 0.2.0-experimental, 2026-11-29
+
+Build: revision `96870f9c4e36`, package `arr-rows.mwrm` SHA-256 `46e758728ef3d285805590c4df76396b5dd01d2d69728a3474c89b4078b4be19`. `npm run test:procedure -- arr-rows --share /tmp/modwerk-share.sock --no-emulator --soak-seconds 90 --scene 'D02, Part 1 (saved), pattern mode, stopped' --out <procedure dir>`, 273 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft arr-rows` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed | `npm run module:dev -- arr-rows --build-only --out <procedure dir>/arr-rows.mwrm` | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on D02: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out <procedure dir>/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry <procedure dir>/device-test.md <procedure dir>/arr-rows.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on D02: nothing to put back; working = saved | `node scripts/device.mjs try <procedure dir>/arr-rows.mwrm --seconds 390 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 90 --programs 48-51 --log <procedure dir>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <procedure dir>/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <procedure dir>/price.json --scene 'D02, Part 1 (saved), pattern mode, stopped' <procedure dir>/arr-rows.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on D02: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <procedure dir>/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | to do |  |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+
+Run on the developer's MKI (OS 1.40C) with a development twin 46c30886 of base 0.8.2 RAM-booted over USB (the flashed
+release base 24e480c4 answers no development requests); nothing kept, flashed or power-cycled by the agent. The build is
+the draft source as merged in #2000, unchanged by the move to `sdk/octatrack/modules`. Edge cases: the table in
+[Edge cases (0.2.0)](#edge-cases-020) above, run on the 0.2.0 builds it names.
+
+Left for the developer at the unit: every control by the README's steps on this package, beside the other modules on
+the unit, Part reload, project save and reload, a Keep and a power cycle. No audio path, so listening, recording and two
+instances do not apply.
