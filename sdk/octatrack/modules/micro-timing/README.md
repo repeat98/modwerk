@@ -44,7 +44,7 @@ Track Mutes use a different menu and can be chosen with this one.
 
 ## Compatibility and limitations
 
-- OS 1.40C. The LEVEL behaviour was reported on a private MICRO T9 card. This package's USB Keep and power-cycle footer are in TESTING.md. The pictures are this package on a development twin, and they are not a unit result.
+- OS 1.40C. Catalogue package LEVEL / Keep / power-cycle unit results are in TESTING.md. Emulator frames under `media/` are not those hardware shots.
 - One byte is kept per bank, the pattern on the screen, and track, in this module's unit. Audio and MIDI share it. A power cycle drops the unit, so the row starts on grid again. It is not battery RAM and it is not in the project file.
 - An individual trig edit does not update the row. The next LEVEL turn overwrites all 64 steps, including empty ones.
 - MKI opens the same menu with FUNCTION. That path is untested on this package.

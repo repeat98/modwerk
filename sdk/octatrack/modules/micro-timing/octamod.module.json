@@ -60,7 +60,7 @@
       "screen:TRACK TRIG EDIT"
     ],
     "limitations": [
-      "OS 1.40C. The LEVEL behaviour was reported on a private MICRO T9 card. This package's USB Keep and power-cycle footer are in TESTING.md. The pictures are this package on a development twin, and they are not a unit result.",
+      "OS 1.40C. Catalogue package 8958a66f\u2026 LEVEL audio+MIDI, LEVEL while playing, Keep+power-cycle ON GRID, and related rows are in TESTING.md (unit twin dce64a78\u2026). Emulator OT UI captures under media/ remain emulator frames, not the hardware edge-case shots in evidence/media/.",
       "One byte is kept per bank, the pattern on the screen, and track, in this module's unit. Audio and MIDI share it. A power cycle drops the unit, so the row starts on grid again. It is not battery RAM and it is not stored in the project. Rewritten trigs stay in the pattern.",
       "The next LEVEL turn sets all 64 steps, including empty ones. An individual trig edit does not move the row."
     ]
@@ -126,7 +126,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.1-experimental",
-      "sourceSha256": "f9c8ff0d645d16306d55d9b7fe7fe2a7c38e7dca5bf936f897ed54dce395cddc",
+      "sourceSha256": "ce839e92eba952faed2c5c8baab33218921f2731785e54fe60891ac22a5f6c3d",
       "imageSha256": "8958a66f2942e4e0c5692c0cf075bab3c07e4f3347d716ac57405b1792cb6c47",
       "cycles": [
         {
@@ -221,7 +221,7 @@
         "tester": "jonathanwardle1992-beep",
         "sourceRevision": "dbc0652b43bad05a8249364404d30bef0396511e",
         "imageSha256": "8958a66f2942e4e0c5692c0cf075bab3c07e4f3347d716ac57405b1792cb6c47",
-        "summary": "On a MKII, OS 1.40C, flashed base 931a91bd7e571216, package f5b9682175f295875dbecb66a18524c205ba526d88e9bd7dc9cdd7d270d01292 (title Micro Timing pe; ColdFire image identical to shipped 8958a66f2942e4e0c5692c0cf075bab3c07e4f3347d716ac57405b1792cb6c47) was kept with --accept beside 22 modules already on the card. After a power cycle the inventory still listed Micro Timing (module 36200ffc) and the person reported footer MT1:ON GRID. Removal while TRACK TRIG EDIT's key layer was open was refused (loader 11 RUNTIME_UI_OPEN); after a second power cycle with menus closed, remove --accept cleared it. Author also reported LEVEL behaviour on private MICRO T9 card (different image).",
+        "summary": "Catalogue package 8958a66f\u2026 on twin dce64a78\u2026 (29 November 2026): LEVEL audio+MIDI PASS, LEVEL while playing PASS, Keep+power-cycle footer MT1:ON GRID PASS. Accept-remove with TRACK TRIG EDIT open did not refuse RUNTIME_UI_OPEN (FAIL vs earlier 18 November refuse on title-differing Keep package f5b96821\u2026). Earlier 18 November Keep on flashed base 931a91bd\u2026 (f5b96821\u2026, ColdFire image identical) also reported ON GRID after PC; that day\u2019s Keep-remove with TRIG EDIT open was refused (loader 11). Author also reported LEVEL on private MICRO T9 (different image).",
         "limitations": [
           "Keep Accept used package f5b9682175f295875dbecb66a18524c205ba526d88e9bd7dc9cdd7d270d01292; the shipped catalogue package is 8958a66f2942e4e0c5692c0cf075bab3c07e4f3347d716ac57405b1792cb6c47. They differ only in the 16-byte title field; ColdFire image 08b92351ea2097a9b26578eeebe72968b22df25c650f2a60fbcdd816bc103fbc and module id 36200ffc match.",
           "LEVEL audio/MIDI separation on this package was not a hardware pass; the development-twin trial was Undo-only and is not a LEVEL pass.",

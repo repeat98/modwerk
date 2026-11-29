@@ -41,7 +41,7 @@ stayed on `dce64a781f8581b4`). No Accept / `device_keep`.
 | 8 soak 120 s | **PASS** |
 | 9 `device:price` | **PASS** on twin `dce64a781f8581b4` (`--dev` + guard): at rest frame **+0**, cpu **+0**; wrote `evidence/cpu-price.json`. Staged via step base `4e9a87ea…` (RAM) then guard twin (MAIN 1338730 > prior twin’s 1.25 MiB stage) |
 | 10 put-back | empty inventory after recover |
-| Emulator / Keep / power cycle | not this pass |
+| Emulator / Keep / power cycle | Keep+PC **PASS** 29 Nov 2026 (Europe/London): catalogue package re-Kept, LEVEL `+23/384`, Jon PC; post-PC `MT1:ON GRID` |
 
 Twin path for step 9: `npm run octatrack:base -- --stock OS.bin --step --out STEP` →
 `device boot STEP` → `device boot` `dev-twin-base63-guard-2026-11-26`
@@ -76,11 +76,11 @@ page (wrong open / timing). No source fix required.
 
 | Case | Why this change makes it a risk | How run | Result |
 |---|---|---|---|
-| LEVEL while playing | LEVEL rewrites every step through the stock writer while transport runs | Keep-safe trial; LEVEL with transport not required for owner row | **not run: transport playing not required for owner LEVEL row; at-rest LEVEL PASS** |
+| LEVEL while playing | LEVEL rewrites every step through the stock writer while transport runs | Keep-safe trial on `dce64a78…`; PLAY then LEVEL on TRACK MICRO T (MIDI practical too) | **PASS** — transport stayed playing; LCD moved (`evidence/media/hw-edge-playing-level-mop530.png`); no hang. MIDI while playing: page opened; LEVEL LCD delta small (not claimed) |
 | Part change | remembered row is module bss; Part change must not leave a stale row or hang | `device:test` Part switches inside step 7 | **PASS** (scripted; no hang) |
 | MIDI button | MIDI on/off selects which track LEVEL writes | Keep-safe trial; MIDI toggle between TRACK and MIDI TRIG EDIT | **PASS** (both pages show MICRO T; LEVEL moves shared footer) |
-| USB removal while TRACK TRIG EDIT open | earlier Keep remove was refused (RUNTIME_UI_OPEN) with that key layer up | not this pass | **not run: USB remove with TRIG EDIT open not exercised** |
-| Power cycle | remembered row must clear; trig offsets must stay | not this pass (no Accept) | **not run: no Accept / power cycle this pass** |
+| USB removal while TRACK TRIG EDIT open | earlier Keep remove was refused (RUNTIME_UI_OPEN) with that key layer up | Keep Accept of `8958a66f…`, open TRACK TRIG EDIT · MICRO T, Accept-remove | **FAIL** — remove Accept **succeeded** with TRIG EDIT open; no `RUNTIME_UI_OPEN` (11). Module cleared. (Trial-stage remove also started earlier without refuse.) |
+| Power cycle | remembered row must clear; trig offsets must stay | Keep Accept `8958a66f…`; LEVEL to `MT1:+23/384`; Jon PC; twin re-boot; open MICRO T | **PASS** — inventory still lists Micro Timing; footer `MT1:ON GRID` (`evidence/media/hw-edge-post-pc-micro-t-ongrid-mop530.png`). Trig offsets: LEVEL wrote stock trig words pre-PC; design keeps them in the pattern; stock MICRO TIMING page not OCR’d this pass |
 | Beside other TRACK TRIG EDIT / key-layer modules | shared gesture and screen claim | compat step 2 | **PASS** (0 conflicts); hardware beside others not run |
 | LEVEL audio track | owner-required: confirm LEVEL on audio with this package | Keep-safe trial on `dce64a78…`; TRACK TRIG EDIT · MICRO T; LEVEL | **PASS** — MICRO T present; footer `MT1:ON GRID` → `MT1:+23/384` |
 | LEVEL MIDI track | owner-required: confirm LEVEL on MIDI with this package | same trial; MIDI TRIG EDIT · MICRO T; LEVEL −23 | **PASS** — MICRO T present; footer returns `MT1:ON GRID` |
@@ -164,15 +164,19 @@ Development package of commit `dbc0652b4`, built 18 November 2026 with WSL `pyth
 
 ## Keep and power cycle
 
-18 November 2026, MKII, OCTATRACK 1.40C, flashed base `931a91bd7e571216`, the package above. `set` with `--accept` added it beside the 22 modules already on the card. The trial `12584fe66e3d7ba1` ran 5 seconds, tick word `0x10000`, slot running, refusals 0, verdict clean, and was kept. Generation 4, active `12584fe66e3d7ba1`.
+18 November 2026, MKII, OCTATRACK 1.40C, flashed base `931a91bd7e571216`, package `f5b9682175f295875dbecb66a18524c205ba526d88e9bd7dc9cdd7d270d01292` (title differs only). `set` with `--accept` added it beside the 22 modules already on the card. The trial `12584fe66e3d7ba1` ran 5 seconds, tick word `0x10000`, slot running, refusals 0, verdict clean, and was kept. Generation 4, active `12584fe66e3d7ba1`.
 
 The person set MICRO T off grid. The fraction they stopped on was not reported. They powered the unit off and on. The unit came back normal, generation 0, active `931a91bd7e571216`, ticks 6047, and the inventory still listed Micro Timing (`36200ffc`) with those 22 modules. They reported the footer `MT1:ON GRID`, as expected. A step's own MICRO TIMING page was not reported.
 
-Removing the module while TRACK TRIG EDIT's key layer was still up was refused, loader refusal 11 `RUNTIME_UI_OPEN`, including after the list had been left for the grid. A second power cycle with the menus left closed, then `remove` of this package with `--accept`: trial `3e59fbf8c133ef4f`, 5 seconds, tick word `0x10000`, refusals 0, verdict clean, kept. Generation 1, active `3e59fbf8c133ef4f`. The inventory was the same 22 modules and no Micro Timing.
+**29 November 2026 (Europe/London), catalogue package `8958a66f…`, twin `dce64a78…`:** Keep Accept (self-test PASS, savedOnCard true). LEVEL to `MT1:+23/384`. Jon power cycle. After twin RAM re-boot, inventory still listed Micro Timing; TRACK TRIG EDIT · MICRO T footer **`MT1:ON GRID`** (`evidence/media/hw-edge-post-pc-micro-t-ongrid-mop530.png`). Trig offsets: pre-PC LEVEL rewrote stock trig words; design keeps them across PC (bss row clears only); stock MICRO TIMING page not OCR’d this pass.
+
+**USB remove with TRACK TRIG EDIT open (same day):** Accept-remove of module `36200ffc` while MICRO T key layer was up **succeeded** — no loader `RUNTIME_UI_OPEN` (11). Inventory cleared. That contradicts the 18 November Keep-remove refuse on the title-differing package; recorded **FAIL** against the expected refuse. Re-Keep + second PC completed the power-cycle row above.
+
+Earlier 18 November note (title-differing Keep package): removing while TRACK TRIG EDIT's key layer was up was refused, loader refusal 11 `RUNTIME_UI_OPEN`, including after the list had been left for the grid. A second power cycle with the menus left closed, then `remove` of that package with `--accept`: trial `3e59fbf8c133ef4f`, 5 seconds, tick word `0x10000`, refusals 0, verdict clean, kept. Generation 1, active `3e59fbf8c133ef4f`. The inventory was the same 22 modules and no Micro Timing.
 
 ## Hardware
 
-Reported on the private MICRO T9 card, as above, and for this package the power-cycle footer in Keep and power cycle. The development-twin trial above is not a LEVEL pass. USB removal needs that key layer closed. The LCD captures below are emulator frames, not a hardware result.
+Reported on the private MICRO T9 card, as above. Catalogue package `8958a66f…` on twin `dce64a78…` (29 November 2026, Europe/London): LEVEL audio+MIDI **PASS**, LEVEL while playing **PASS**, Keep+power-cycle row `MT1:ON GRID` **PASS**. USB Accept-remove with TRACK TRIG EDIT open did **not** refuse `RUNTIME_UI_OPEN` (**FAIL** vs earlier Keep-remove report). Emulator frames under `media/` below are not those hardware shots; hardware edge captures are under `evidence/media/hw-edge-*-mop530.png`.
 
 ## OT UI capture evidence
 
