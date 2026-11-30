@@ -283,6 +283,10 @@ class RuntimeSlotTests(unittest.TestCase):
     def test_dsp_effect_glue_on_the_host(self):
         self.host_test('test_dsp.c')
 
+    def test_in_use_request_on_the_host(self):
+        """IN USE's wire and question box (in_use.h, ep0.c's bRequest 44)."""
+        self.host_test('test_in_use.c')
+
     def test_selftest_placement_on_the_host(self):
         self.host_test('test_selftest.c')
 
