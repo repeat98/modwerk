@@ -7,6 +7,7 @@ import { StabilityAdmin, StabilityReport } from './StabilityAdmin'
 import { api } from './api'
 
 vi.mock('./api', async original => ({ ...await original<typeof import('./api')>(), api: vi.fn() }))
+vi.mock('../../sdk/machines/octatrack/base-releases.json', async () => ({ default: (await import('./stability-releases.fixture')).STABILITY_TEST_RELEASES }))
 
 const bucket = (start: string, index: number): StabilityDay => ({ start, closed: index < STABILITY_DAYS - 1, shown: true, hours: 10, problems: { freeze: index, crash: 0, stall: 0 }, warnings: { hot: 1, shed: 0 }, cpuMean: 500, cpuP95: 600, dspMean: 550, dspP95: 700, dropoutShare: 0 })
 const day = (index: number) => new Date(Date.parse('2026-11-01T00:00:00Z') + index * 86400000).toISOString().slice(0, 10)

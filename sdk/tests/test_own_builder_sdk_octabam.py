@@ -120,7 +120,7 @@ class OctabamParity(unittest.TestCase):
         t, o = self.ob_t, self.ob_o
         self.assertEqual(list(t.modules), list(o.modules))
         self.assertEqual((t.root, t.broken, t.by_key, t.commit), (o.root, o.broken, o.by_key, o.commit))
-        self.assertEqual(len(self.names), 53)
+        self.assertEqual(len(self.names), 55)
         self.assertEqual(outcome(self.theirs.Octabam, str(ROOT)), outcome(self.ours.Octabam, str(ROOT)))
 
     def test_refusal_members_category(self):
