@@ -853,14 +853,14 @@
       "version": "0.2.0-experimental",
       "path": "octatrack-modules/grain/0.2.0-experimental.mwrm",
       "abi": 8,
-      "features": 128,
-      "sites": 0,
+      "features": 129,
+      "sites": 1,
       "copies": 0,
       "fills": 0,
       "name": "Grain",
       "module": "2c224021",
-      "bytes": 31524,
-      "sha256": "e8d7c794905a2ff05a1f44f4d5a221263a8668f4fbf1f1e407a9f849701ae6d1"
+      "bytes": 34254,
+      "sha256": "520215cb92fe3f6e5a0c3334c9e858b8211cb9b6601f4db4ee3925e536117455"
     },
     {
       "id": "seq",
