@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "imageSha256": "53a60634a7c3831961c7e99959f454882f07b94f185f45fe43364995462835ca",
+  "imageSha256": "e339f98b9aabf68f0de97485bb4e88f83a17d40d5ccaff85e527251cf4d3539d",
   "sources": {
-    "generatedAssembly": "5b10045507818c7ecfa8addf0db483351854510e7ed61d3242e378b7a8c46095",
-    "sdk/machines/octatrack/module-adapters/usb_audio_settings.c": "e893cec8f8054a39d53f96124667bd44639122e5c338d5f180d23ce9e0e97f89",
+    "generatedAssembly": "f6e9fbe4ffde33aeb4bc6d4e8d79e1c87cdfd16af75d5330ed9c5e084669c36a",
+    "sdk/machines/octatrack/module-adapters/usb_audio_settings.c": "dad422a31bb19b7d0e92c0849ef1709ccb07260bd9778d9560b2dcff8d8d020c",
     "sdk/machines/octatrack/include/modwerk_events.h": "d669041baeaa2d9bf3b0fb5dbf365ebf28f14903ff24377261c17f7c5eb41981"
   },
   "copies": [
@@ -15,14 +15,14 @@
       "purpose": "Authored audio_pkt_build + 556 in the USB Audio image"
     },
     {
-      "offset": 3368,
+      "offset": 3320,
       "length": 6,
       "address": 1073863924,
       "sha256": "868378f30d4ed1251a28851782180b919dbfbd18ea839b594142244f6e06fb8a",
       "purpose": "Authored uac2_set_done + 52 in the USB Audio image"
     },
     {
-      "offset": 3374,
+      "offset": 3326,
       "length": 10,
       "address": 1073864298,
       "sha256": "c1ed73406504f0066c561fa89bfd547fa1c6825d89a28c3442c7997413e0b84c",

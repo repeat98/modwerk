@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "version": "0.4.2-experimental",
+  "version": "0.4.3-experimental",
   "nativeManifest": "manifest.py",
   "media": [
     {
