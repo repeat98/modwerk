@@ -22,6 +22,8 @@
 #include "selftest.h"
 #include "fxids.h"
 #include "diag.h"
+#include "in_use.h"
+#include "context.h"
 #endif
 #include "vendor.h"
 #include "usb_base.h"
@@ -110,6 +112,10 @@ static uint16_t sample_sequence, remaining_plus_one;
 static uint8_t track_receive;
 static uint32_t waited; /* ticks the primed data stage has not completed */
 const uint8_t *modwerk_ep0_reply;
+#ifdef MODWERK_DSP_LOADER
+/* IN USE's question and answer (in_use.h): the ISR asks, the engine answers; both through the uncached alias. */
+static struct in_use_box in_use_box;
+#endif
 /* The engine ignores messages whose first byte is above 45 and returns to
  * its receive, where the idle hook runs: a wake-up and nothing else. */
 static const uint8_t wake_message[4] __attribute__((aligned(4))) = {0xff, 0, 0, 0};
@@ -328,6 +334,16 @@ static uint32_t windows(const uint8_t *s, uint8_t *out)
     return n;
 }
 
+#ifdef MODWERK_DSP_LOADER
+/* Out of line: `out` is the reply's uncached alias, which GCC would otherwise take for a write past `reply`. */
+static __attribute__((noinline, noclone)) unsigned in_use_isr(unsigned key, uint8_t *out)
+{
+    int ask;
+    unsigned n = in_use_ask(UNCACHED(&in_use_box), key, out, &ask);
+    if (ask) wake();
+    return n;
+}
+#endif
 /* Unknown-request tail. A length sends modwerk_ep0_reply; 0 leaves a request
  * that is not ours to the stock STALL; REFUSE stalls EP0 both ways; RECEIVING
  * returns with our data stage primed and no status yet. */
@@ -407,6 +423,9 @@ uint32_t modwerk_ep0_dispatch(void)
         unsigned n = modwerk_runtime_capabilities(out);
         out[6] |= 1u; /* feature bit 8: this base writes its own container to NOR over USB (flash.c) */
         out[6] |= 0x20u; /* feature bit 13: composed LCD over USB */
+#ifdef MODWERK_DSP_LOADER
+        out[6] |= 0x40u; /* feature bit 14: IN USE (in_use.h) */
+#endif
         return n;
     }
     /* Same fixed MWLC reply as the development reader. Stock's UI task swaps
@@ -525,6 +544,14 @@ uint32_t modwerk_ep0_dispatch(void)
         unsigned modwerk_dsp_missing_list(uint8_t *, unsigned, unsigned);
         modwerk_ep0_reply = out;
         return modwerk_dsp_missing_list(out, SETUP[2], MODWERK_MISSING_PAGE);
+    }
+    /* IN USE (0xC1, bRequest 44, wValue entry | how << 8, wLength 24): where the unit would refuse a change of that
+     * module as in use (in_use.h). Notes the question and wakes the engine, which answers it; read-only. */
+    if (r.action == MV_STALL && SETUP[1] == IN_USE_REQUEST) {
+        unsigned key = in_use_key(SETUP, MODWERK_VENDOR_INTERFACE, RUNTIME_MODULES);
+        if (!key) return MODWERK_EP0_REFUSE;
+        modwerk_ep0_reply = out;
+        return in_use_isr(key, out);
     }
     /* SELFTEST (0xC1, bRequest 21, wValue 1 start or 0 read, wLength 96): dsp.c's self-test (PROJ > MODWERK > SELF
      * TEST), which the site runs on a trial before it is kept; the record either way (selftest.h). */
@@ -821,6 +848,69 @@ int dl_publication_idle(void);
 #ifdef MODWERK_DEV
 volatile uint32_t modwerk_ep0_hold_until; /* dev.c's HOLD TEST: hold as after a boot until this tick */
 #endif
+static int settled(void);
+#ifdef MODWERK_DSP_LOADER
+uint32_t modwerk_dsp_in_use(const struct runtime_dsp *); /* dsp.c: the slots running its effect */
+/* machine_admission_runtime.c: the board's checks; its MACHINE_HELD_* bits are in_use.h's IN_USE_HELD_PARTS, _PAGE and
+ * _ELSEWHERE (test_machine_contributors.c checks they agree). */
+unsigned modwerk_machine_holds(const struct runtime_dsp *, int removed, const struct runtime_context *, uint8_t where[8],
+                                unsigned *refusal);
+/* The engine, with the context a prepare would have (the paused tasks a table owner's check reads), the stable lock
+ * held while it reads, as the loader holds it across its admission. The live module is found in here, below the
+ * captured stack, so the question's own frame never counts as a task holding it. */
+static unsigned __attribute__((used)) in_use_context(unsigned key, uint8_t *out, uint32_t unused,
+                                                    const struct runtime_context *context)
+{
+    (void)unused;
+    uint32_t lock = modwerk_machine_lock();
+    const struct runtime_module *m = 0;
+    for (unsigned i = 0, seen = 0; !m && i < RUNTIME_MODULES; ++i) {
+        const struct runtime_module *at = modwerk_runtime_module(i);
+        if (at && seen++ == (key & 0xffu)) m = at;
+    }
+    if (!m) { modwerk_machine_unlock(lock); in_use_head(out, IN_USE_NO_MODULE, key); return 0; }
+    uint8_t parts[8] = {0};
+    unsigned refusal = 0, board = modwerk_machine_holds(&m->dsp, key >> 8 == IN_USE_REMOVED, context, parts, &refusal);
+    uint32_t slots = modwerk_dsp_in_use(&m->dsp), module = m->id;
+    modwerk_machine_unlock(lock);
+    unsigned holds = (slots ? IN_USE_HELD_EFFECT : 0u) | (board & (IN_USE_HELD_PARTS | IN_USE_HELD_PAGE | IN_USE_HELD_ELSEWHERE));
+    /* The board's checks come first in a prepare (loader.c), the DSP's after them. */
+    in_use_encode(out, key, module, refusal ? refusal : slots ? (unsigned)RUNTIME_IN_USE : 0u, holds, slots, parts);
+    return 0;
+}
+#ifdef __m68k__
+unsigned modwerk_in_use_read(unsigned key, uint8_t *out, uint32_t unused);
+RUNTIME_CONTEXT_WRAPPER(modwerk_in_use_read, in_use_context, RUNTIME_CONTEXT_THREE, 80);
+#else
+static unsigned modwerk_in_use_read(unsigned key, uint8_t *out, uint32_t unused) { return in_use_context(key, out, unused, 0); }
+#endif
+/* Not while anything holds the loader: the host learns BUSY and sends as it would without asking. */
+static void in_use_service(void)
+{
+    struct in_use_box *b = UNCACHED(&in_use_box);
+    unsigned key;
+    uint32_t seq, lock = modwerk_machine_lock();
+    int due = in_use_due(b, &key, &seq);
+    modwerk_machine_unlock(lock);
+    if (!due) return;
+    int busy = !settled() || receiving || held || (controller_started && controller.phase != MU_NORMAL);
+#ifdef MODWERK_RUNTIME_VOLATILE_JOURNAL
+    busy = busy || modwerk_runtime_volatile_busy() || modwerk_volatile_busy(VOLATILE_SERVICE);
+#endif
+#ifdef MODWERK_SAVED_SET_EXPORT
+    busy = busy || modwerk_saved_set_busy();
+#endif
+    busy = busy || modwerk_runtime_set_busy();
+    /* Static, not on the stack: the machine checks scan the paused task's stack upward from here for pointers into a
+     * module, and stale bytes in an uninitialised local could read as a hold. Only the engine task runs this. */
+    static uint8_t answer[IN_USE_BYTES];
+    if (busy) in_use_head(answer, IN_USE_BUSY, key);
+    else (void)modwerk_in_use_read(key, answer, 0);
+    lock = modwerk_machine_lock();
+    in_use_store(b, key, seq, answer);
+    modwerk_machine_unlock(lock);
+}
+#endif
 static int settled(void)
 {
 #ifdef MODWERK_DEV
@@ -849,6 +939,9 @@ void modwerk_engine_idle(void)
 #endif
     if (!wake_posted) return;
     wake_posted = 0;
+#ifdef MODWERK_DSP_LOADER
+    in_use_service(); /* IN USE, before a frame this wake may carry is served */
+#endif
     if (!settled()) { held = 1; (void)mv_service_held(UNCACHED(&transport), &controller); return; }
     if (!controller_started) {
         /* A per-boot session nonce, not a secret: timer counts and the USB

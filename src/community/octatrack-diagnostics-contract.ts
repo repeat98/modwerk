@@ -324,8 +324,28 @@ export function describeDetail(r: DeviceIncident): string {
   const slot = r.tempo24 >>> 8 & 0xff, machine = r.tempo24 >>> 16 & 1
   const refused = r.a ? `CPU refusals since the start: ${r.a & 0xffff} by the frame line, ${r.a >>> 16} by the Part budget; the last for ${name || 'an unnamed pick'} ` +
     `(${machine ? 'machine' : 'effect'} on T${slot % 8 + 1}${machine ? '' : slot > 7 ? ' FX2' : ' FX1'}: ${CPU_WHY[r.tempo24 & 0xff] ?? 'why ' + (r.tempo24 & 0xff)}). ` : ''
-  return refused + `Late entries held since the first tick: ${r.cpu} after a frame of 450 µs or more, ${r.dsp5to8} less than 110 µs late; ` +
+  return refused + refusalFigures(r) + `Late entries held since the first tick: ${r.cpu} after a frame of 450 µs or more, ${r.dsp5to8} less than 110 µs late; ` +
     `the start itself held ${r.dsp1to4} and had ${r.machines[0] << 8 | r.machines[1]} later than the wait can hold`
+}
+/** What the last refusal judged (diag.h's DETAIL, bases from 0.8.5, with a CPU record): '' without its figures. */
+function refusalFigures(r: DeviceIncident): string {
+  const m = r.machines, word = (i: number) => m[i] << 8 | m[i + 1], pct = (v: number) => (v / 10).toFixed(1) + ' %'
+  const flags = m[10]
+  if (!flags && ![2, 4, 6, 8].some(i => word(i))) return ''
+  const at = ` at ${word(12)} s`
+  if (flags >> 5 & 1) return `It judged the Part budget${at}${flags & 1 ? ', stopped' : ''}: ${pct(word(2))} booked + ${pct(word(6))} for the pick over ${pct(word(8))}. `
+  const by = flags >> 1 & 1 ? `the reserve (${flags >> 2 & 1 ? "the pattern's measured stock" : 'the ladder'})` : 'the measured frames'
+  return `It judged${at} ${flags & 1 ? 'stopped' : 'playing'}${flags >> 4 & 1 ? ', under 4 s since a pattern switch' : ''}${flags >> 3 & 1 ? ', a USB stream open' : ''}: ` +
+    `measured ${pct(word(2))}, reserve ${pct(word(4))}, both with the pick's ${pct(word(6))}, against ${pct(word(8))}; ${by} decided. `
+}
+/** One line a person reads from a BRAKE record: a hush (bit 23; bases from 0.8.5 with its tracks and why) or the brake. */
+export function describeBrake(r: DeviceIncident): string {
+  const tracks = [...Array(8).keys()].filter(t => r.a >>> 24 >> t & 1).map(t => 'T' + (t + 1)).join(',')
+  if (!(r.a >>> 23 & 1)) return `module machines silenced (${r.a & 0xffffff} since boot), the frame fell behind${tracks ? `; tracks shed ${tracks}` : ''}`
+  const why = [r.a >>> 16 & 1 && 'judged by the ladder', r.a >>> 17 & 1 && 'only for a USB stream', r.a >>> 18 & 1 && 'effects bypassed too'].filter(Boolean)
+  // bases before 0.8.5 kept the count in 23 bits and the rest 0, so 16 bits read both
+  return `module machines silenced on a pattern predicted past the frame ceiling (${r.a & 0xffff} since boot)` +
+    (tracks ? `; the last ${tracks}` : '') + (why.length ? ` (${why.join(', ')})` : '')
 }
 /** One line a person reads: which side gave up (no VBUS: the host's port; SUSP: suspended; pull-up off: the unit). */
 export function describeUsbGone(r: DeviceIncident): string {

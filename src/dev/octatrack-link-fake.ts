@@ -108,6 +108,14 @@ export interface FakeUnit {
   stallAbove?: number
   /** Each staging's CHUNK payload size and the bytes it got through, in order. */
   stagings: { chunk: number; data: Uint8Array }[]
+  /** IN USE (request 44, capability feature bit 14, base 0.8.5 on, elekloader/in_use.h): what the base answers for each
+   * installed module (its runtime id, hex) after one PENDING; a module not listed is in use nowhere. Absent: a base
+   * before it (no capability bit, the request stalls). `held` is byte 13 (1 effect, 2 Parts, 4 page, 8 elsewhere). */
+  inUse?: Record<string, { refusal: number; held: number; slots?: number; parts?: number[] }>
+  /** IN USE reads fail in transfer, or BUSY: the sync goes ahead as without them. */
+  inUseFails?: 'transfer' | 'busy'
+  /** IN USE requests the unit received (wValue each), for tests. */
+  inUseAsked?: number[]
 }
 
 export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
@@ -128,7 +136,7 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
         if (setup.request === 3) return { status: 'ok', data: new DataView(identityBytes(unit.base).buffer) }
         if (setup.request === 29) { // CAPABILITIES, MWCP v1 as the published base answers (loader.c, ep0.c): ABI 10, its feature bits, 128 sites and copies
           const caps = new DataView(new ArrayBuffer(12)); caps.setUint32(0, 0x4d574350); caps.setUint8(4, 1); caps.setUint8(5, 10)
-          caps.setUint16(6, 7 | 128 | (unit.updatesBase ? 256 : 0) | (unit.moduleSets ? 512 : 0) | 1024 | 2048 | 4096 | (unit.screen ? 8192 : 0)); caps.setUint16(8, 128); caps.setUint16(10, 128)
+          caps.setUint16(6, 7 | 128 | (unit.updatesBase ? 256 : 0) | (unit.moduleSets ? 512 : 0) | 1024 | 2048 | 4096 | (unit.screen ? 8192 : 0) | (unit.inUse ? 16384 : 0)); caps.setUint16(8, 128); caps.setUint16(10, 128)
           return { status: 'ok', data: caps }
         }
         if (setup.request === 7 && unit.screen) return { status: 'ok', data: await unit.screen() }
@@ -160,6 +168,20 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
           ;[0x4d, 0x57, 0x49, page.length].forEach((byte, i) => list.setUint8(i, byte))
           page.forEach((id, i) => { list.setUint8(4 + 24 * i, 0xff); list.setUint32(8 + 24 * i, Number.parseInt(id, 16)) })
           return { status: 'ok', data: list }
+        }
+        if (setup.request === 44 && unit.inUse) { // IN USE: PENDING once, then the answer (in_use.h's MWIU reply)
+          if (unit.inUseFails === 'transfer') return { status: 'babble' }
+          const reply = new DataView(new ArrayBuffer(24)), entry = setup.value & 0xff, how = setup.value >> 8, id = unit.modules[entry]
+          ;(unit.inUseAsked ??= []).push(setup.value)
+          const first = unit.inUseAsked.filter(value => value === setup.value).length % 2 === 1
+          reply.setUint32(0, 0x4d574955); reply.setUint8(4, 1); reply.setUint8(6, how); reply.setUint8(7, entry)
+          reply.setUint8(5, unit.inUseFails === 'busy' ? 3 : first ? 0 : id === undefined ? 2 : 1)
+          if (!first && id !== undefined && unit.inUseFails !== 'busy') {
+            const held = unit.inUse[id] ?? { refusal: 0, held: 0 }
+            reply.setUint32(8, Number.parseInt(id, 16)); reply.setUint8(12, held.refusal); reply.setUint8(13, held.held)
+            reply.setUint16(14, held.slots ?? 0); (held.parts ?? []).forEach((byte, i) => reply.setUint8(16 + i, byte))
+          }
+          return { status: 'ok', data: reply }
         }
         if (setup.request === 30 && unit.status) { // MWLD v1: CPU, tracks 5-8 and its peak, tracks 1-4 and its peak, per mille
           const load = new DataView(new ArrayBuffer(48)), ticks = Math.floor(Date.now() / 20) >>> 0, wave = (phase: number) => Math.round(80 * Math.sin(Date.now() / 9000 + phase))

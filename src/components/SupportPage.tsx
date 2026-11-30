@@ -10,7 +10,7 @@ import { deviceMaintainers, deviceNames, money, type DeviceMaintainer, type Main
 import { DEVELOPMENT_DISCORD_URL } from '../config/development-discord'
 import { SUPPORT_COSTS, SUPPORT_OWNER, SUPPORT_URL } from '../config/support'
 import { DeviceImage, MachinePhotoCredits } from '../devices/DeviceImage'
-import { DEVICES, DEVICES_BY_ID, deviceHref, type DeviceProfile } from '../devices/registry'
+import { DEVICES, DEVICES_BY_ID, type DeviceProfile } from '../devices/registry'
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../support'
 import { apiUrl } from '../hosting'
 import './support-page.css'
@@ -70,8 +70,11 @@ function SiteSupport({ coverage }: { coverage: KofiCoverage | null }) {
 
 function MaintainerTile({ person, support, failed }: { person: DeviceMaintainer; support?: MaintainerSupport; failed: boolean }) {
   const name = personName(person.login), title = deviceNames(person.devices).join(' · ')
-  const device = DEVICES_BY_ID[person.devices[0].id], href = deviceHref(device.id)
+  const device = DEVICES_BY_ID[person.devices[0].id]
   const owner = isOwner(person.login)
+  // The photo and title open the maintainer's Ko-fi, the same place as the button; without a link they stay plain.
+  const kofi = owner ? SUPPORT_URL : support?.koFiUrl
+  const kofiLink = kofi ? { href: kofi, target: '_blank', rel: 'noopener noreferrer', onClick: owner ? siteKofi : undefined } : null
   const action = owner ? <KofiButton href={SUPPORT_URL} label={'Support ' + name + ' on Ko-fi'} onClick={siteKofi} />
     : support?.koFiUrl ? <KofiButton href={support.koFiUrl} label={'Support ' + name + ' on Ko-fi'} />
     : failed ? <p className="support-tile-note">The Ko-fi link could not be loaded. Try again later.</p>
@@ -79,9 +82,10 @@ function MaintainerTile({ person, support, failed }: { person: DeviceMaintainer;
     : <span className="support-tile-pending" aria-hidden="true" />
   return <article className="support-tile">
     {/* The photo repeats the title's link for the pointer; keyboard and screen readers use the title. */}
-    <a className="support-tile-art" href={href} tabIndex={-1} aria-hidden="true"><DeviceImage device={device} /></a>
+    {kofiLink ? <a className="support-tile-art" {...kofiLink} tabIndex={-1} aria-hidden="true"><DeviceImage device={device} /></a>
+      : <div className="support-tile-art" aria-hidden="true"><DeviceImage device={device} /></div>}
     <div className="support-tile-body">
-      <h3><a href={href}>{title}</a></h3>
+      <h3>{kofiLink ? <a {...kofiLink} aria-label={'Support ' + name + ' on Ko-fi for ' + title + ' (opens in a new tab)'}>{title}</a> : title}</h3>
       <p className="support-tile-by">Maintained by <a href={'https://github.com/' + person.login} target="_blank" rel="noreferrer">{name}</a></p>
       {owner ? <p className="support-tile-note">Tips go to the same Ko-fi as the site’s.</p> : support && <MaintainerGoal support={support} />}
       <div className="support-tile-action">{action}</div>
