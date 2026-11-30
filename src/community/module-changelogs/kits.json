@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.2-experimental",
+    "date": "2026-11-30",
+    "changes": [
+      "Fixes a repeated PTN+FUNC+TRIG paste or clear filling the pattern with another pattern's trigs and Part after a stock copy, paste or clear in between.",
+      "Repeating the same paste or clear right away still undoes it. After another edit in between, the repeat pastes or clears again.",
+      "A new pattern copy means the next paste pastes, as on a stock Octatrack."
+    ]
+  },
+  {
     "version": "0.1.1-experimental",
     "date": "2026-11-21",
     "changes": [

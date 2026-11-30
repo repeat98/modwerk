@@ -1097,6 +1097,7 @@ cpkit:  lea     %sp@(-8),%sp
 | ---- the pattern clipboard carries the pattern's Kit ----------------------
 | 0x40026eb0 (pattern): the pattern copy (FUNC+REC), current bank.
 kits_pcopy:
+        clrl    PUNDO_OP                | a new copy: the next paste pastes (as stock)
         lea     %sp@(-12),%sp
         movem.l %d0-%d1/%a0,%sp@
         tstl    READY
@@ -1358,7 +1359,9 @@ kits_ptrig:
         movel   %sp@(4),%d0
         movel   %d0,PTGT
         rts
-9:      movel   %a2,%sp@-               | displaced
+9:      moveq   #-1,%d0                 | a trig without FUNC: no target from an
+        movel   %d0,PTGT                | earlier PTN+FUNC+TRIG stays armed
+        movel   %a2,%sp@-               | displaced
         movel   %d2,%sp@-
         movel   %sp@(12),%d2
         jmp     0x40056b34
@@ -1394,9 +1397,18 @@ inactive_op:
         addql   #4,%sp
         lea     T_PCOPY,%a0
         bra.w   5f
-1:      cmpl    PUNDO_OP,%d3            | the same op on the same pattern: undo
+1:      cmpl    PUNDO_OP,%d3            | the same op on the same pattern of the same
+        bne.s   2f                      | bank, while stock's undo buffer still holds
+        moveq   #0,%d0                  | Kits' snapshot: undo. About two dozen stock
+        moveb   CUR_BANK,%d0            | routines refill that buffer, most not through
+        lsll    #4,%d0                  | 0x40026ef0, so its CRC is the check, not a
+        addl    %d2,%d0                 | hook on one of them
+        cmpl    PUNDO_T,%d0
         bne.s   2f
-        cmpl    PUNDO_T,%d2
+        lea     UNDOBUF,%a0
+        movel   #PSTRIDE,%d0
+        bsr.w   crc32
+        cmpl    PUNDO_SUM,%d0
         bne.s   2f
         movel   %d2,%sp@-
         pea     UNDOBUF
@@ -1404,18 +1416,26 @@ inactive_op:
         addql   #8,%sp
         clrl    PUNDO_OP
         lea     T_UNDONE,%a0
-        bra.s   5f
+        bra.w   5f
 2:      cmpil   #1,%d3
         bne.s   3f
         movel   0x460d0ffa,%d0          | paste: a pattern on the clipboard
         cmpil   #14,%d0
-        bne.s   4f
+        bne.w   4f
 3:      movel   %d2,%sp@-               | the target's undo snapshot
         pea     0x11
         jsr     0x40026ef0
         addql   #8,%sp
         movel   %d3,PUNDO_OP
-        movel   %d2,PUNDO_T
+        moveq   #0,%d0
+        moveb   CUR_BANK,%d0
+        lsll    #4,%d0
+        addl    %d2,%d0
+        movel   %d0,PUNDO_T             | bank * 16 + pattern
+        lea     UNDOBUF,%a0
+        movel   #PSTRIDE,%d0
+        bsr.w   crc32
+        movel   %d0,PUNDO_SUM
         cmpil   #1,%d3
         bne.s   10f
         movel   %d2,%sp@-
@@ -3822,7 +3842,8 @@ LASTPASTE: .long   -1              | bank*16 + pattern of the last pattern paste
 FRIGHT_BUSY: .long 0
 PTGT:      .long   -1              | PTN+FUNC+TRIG's target pattern
 PUNDO_OP:  .long   0
-PUNDO_T:   .long   -1
+PUNDO_T:   .long   -1              | bank * 16 + pattern
+PUNDO_SUM: .long   0               | CRC-32 of stock's undo buffer after the snapshot
 SAVEK:     .long   0
 V3MGEN:    .long   0
 V3MHAVE:   .long   0
