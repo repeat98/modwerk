@@ -20,7 +20,7 @@ The reference for this port is [Synfact core 2.4.0](https://github.com/GSM1980/s
 
 To check the first four Synfact UI hooks against your own official 1.42 file, add `--synfact` to the [probe build](#build). It verifies each stock SHA-256 and ColdFire instruction boundary and records the four sites in `boot-probes.json`. The output firmware runs the existing Modwerk boot probe. The tick, draw, key and encoder sites are candidates for the resident port.
 
-The [local Modwerk base](../../syntakt/core/README.md) follows Synfact's 64 KiB MAIN reservation and its fix for full stock sample memory. Hardware verification of the Modwerk build is pending.
+The [local Modwerk base](../../syntakt/core/README.md) follows Synfact's 64 KiB MAIN reservation and its fix for full stock sample memory. The [hardware record](../../../docs/verification/2026-11-30-syntakt-base-ram-on-unit.md) covers boot, playback, memory retention and recovery. Review authorship and licence file by file before importing any of GGSM’s source. Qualify +Drive persistence on a backed-up unit under storage pressure and after stock restore before enabling writes.
 
 ## Platform
 
