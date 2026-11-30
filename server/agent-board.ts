@@ -10,7 +10,7 @@ import { githubConfig } from './github'
 import zoomRelease from '../sdk/approvals/zoom-release-waivers.json'
 import authors from '../.github/module-authors.json'
 
-export const CLAIM_KINDS = ['module', 'hook', 'migration', 'dsp-region', 'machine-id', 'issue'] as const
+export const CLAIM_KINDS = ['module', 'hook', 'migration', 'dsp-region', 'machine-id', 'filter-id', 'issue'] as const
 export type ClaimKind = typeof CLAIM_KINDS[number]
 const NAME = '[a-z0-9]+(?:-[a-z0-9]+)*'
 /** What a key looks like for each kind: the machine first, except for D1 migrations, which are one sequence. */
@@ -22,6 +22,8 @@ export const CLAIM_KEYS: Record<ClaimKind, RegExp> = {
   'dsp-region': new RegExp(`^${NAME}/[a-z0-9_-]{1,64}$`),
   // A machine id a module's manifest takes (machine:<id> in platform.claims): kits store it, so it is never renumbered.
   'machine-id': new RegExp(`^${NAME}/\\d{1,3}$`),
+  // An added filter type a module's manifest takes (filter:<type>, the Digitakt II's core_filters): kits store it too.
+  'filter-id': new RegExp(`^${NAME}/\\d{1,3}$`),
   // A GitHub issue someone is fixing, by its number.
   issue: /^[1-9]\d{0,6}$/,
 }
@@ -74,7 +76,7 @@ export function hookSpan(key: string) {
   return { list, first: Number(first), last: Number(last ?? first) }
 }
 function claimKey(kind: ClaimKind, value: unknown): string {
-  if (typeof value !== 'string' || value.length > 120 || !CLAIM_KEYS[kind].test(value) || (kind === 'hook' && /-\d+$/.test(value) && hookSpan(value).last <= hookSpan(value).first)) throw new HttpError(400, `That is not a ${kind} key (for example ${{ module: 'octatrack/tape-echo', hook: 'octatrack/39', migration: '0085', 'dsp-region': 'octatrack/fx2-delay-line', 'machine-id': 'digitakt/10', issue: '1624' }[kind]}).`)
+  if (typeof value !== 'string' || value.length > 120 || !CLAIM_KEYS[kind].test(value) || (kind === 'hook' && /-\d+$/.test(value) && hookSpan(value).last <= hookSpan(value).first)) throw new HttpError(400, `That is not a ${kind} key (for example ${{ module: 'octatrack/tape-echo', hook: 'octatrack/39', migration: '0085', 'dsp-region': 'octatrack/fx2-delay-line', 'machine-id': 'digitakt/10', 'filter-id': 'digitakt-ii/7', issue: '1624' }[kind]}).`)
   return value
 }
 function topicOf(kind: unknown, key: unknown): { kind: TopicKind; key: string } {

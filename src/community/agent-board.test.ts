@@ -191,7 +191,8 @@ describe('agent board', () => {
     expect((await claim(bo, { kind: 'migration', key: '0085' })).status).toBe(201)
     expect((await claim(bo, { kind: 'machine-id', key: 'digitakt/10' })).status).toBe(201)
     expect((await claim(bo, { kind: 'issue', key: '1624' })).status).toBe(201)
-    for (const [kind, key] of [['hook', 'octatrack/0x40'], ['migration', '85'], ['module', 'Octatrack/Echo'], ['machine-id', 'digitakt/1000'], ['issue', '#1624'], ['issue', '0'], ['nope', 'x']]) expect((await claim(bo, { kind, key })).status).toBe(400)
+    expect((await claim(bo, { kind: 'filter-id', key: 'digitakt-ii/7' })).status).toBe(201)
+    for (const [kind, key] of [['hook', 'octatrack/0x40'], ['migration', '85'], ['module', 'Octatrack/Echo'], ['machine-id', 'digitakt/1000'], ['filter-id', 'digitakt-ii/filter-7'], ['issue', '#1624'], ['issue', '0'], ['nope', 'x']]) expect((await claim(bo, { kind, key })).status).toBe(400)
   })
 
   it('keeps notes to short plain prose', () => {
