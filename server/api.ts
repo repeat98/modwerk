@@ -21,6 +21,8 @@ import { recordAnonymousCount, recordUsage, recordModuleDownload, usageStatistic
 import { kofiCoverage, kofiWebhook } from './kofi'
 import { deviceSupportRoutes, maintainerSupportRoute } from './device-support'
 import { sharedModuleStatistics } from './module-statistics'
+import { readStability } from './stability'
+import { sharedStability, stabilityShareRoutes } from './stability-shares'
 import { worksReportCount } from './hardware-reports'
 import { workingReportRoute } from './working-reports'
 import { membersOnline, sitePresenceRoute } from './presence'
@@ -109,6 +111,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if(path==='/api/community/summary'&&request.method==='GET')return response(await sharedModuleStatistics(db,url.searchParams.get('fresh')==='1'&&await throttle(db,'summary-fresh:'+(request.headers.get('CF-Connecting-IP')??'local'),30).then(()=>true,()=>false))) // past the limit, the shared answer
     if(path==='/api/community/online'&&request.method==='GET')return response(await membersOnline(db))
     if (path === '/api/announcements' && request.method === 'GET') return response({ items: await publicAnnouncementItems(db) })
+    // A private Stability link (server/stability-shares.ts): its secret, not a session, opens it.
+    if (path === '/api/stability/shared' && request.method === 'GET') return await sharedStability(request,db)
     const developerAuth = await developerAuthentication(request,env,db)
     if(developerAuth)return developerAuth
     const user = await currentUser(request,db,env)
@@ -306,6 +310,10 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       if (diagnosticsMail) return diagnosticsMail
       if (path === '/api/admin/insights' && request.method === 'GET') return response(await adminInsights(db))
       if (path === '/api/admin/octatrack' && request.method === 'GET') return response(await adminOctatrack(db))
+      // The admin Stability view: the stored anonymous aggregates (server/stability.ts), never reports.
+      if (path === '/api/admin/stability' && request.method === 'GET') return response(JSON.parse(await readStability(db)))
+      const stabilityShares = path.startsWith('/api/admin/stability/shares') ? await stabilityShareRoutes(request,db,path,adminId!) : null
+      if (stabilityShares) return stabilityShares
       if (path === '/api/admin/unanswered-threads' && request.method === 'GET') return response(await unansweredThreads(db,new Date(),url.searchParams))
       if (path === '/api/admin/activity' && request.method === 'GET') return response(await adminActivity(db,new Date(),Number(url.searchParams.get('days') ?? 30)))
       if (path === '/api/admin/accounts' && request.method === 'GET') return response(await adminAccounts(db,new Date(),Number(url.searchParams.get('days') ?? 30)))
