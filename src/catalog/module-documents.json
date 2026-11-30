@@ -5082,9 +5082,9 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Standalone dsp_asm verify.py with LIM subst; USB package ce870d04 accepted at 400 modeled cycles; informal MKII pass 29 Nov 2026.",
+        "summary": "Standalone dsp_asm verify.py with LIM subst; USB package 8ee6b57e; test:procedure steps 1-10 on MKII 29 Nov 2026.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "311f70fd4bc8f38c8fe59b66f7f509557102633f",
+        "evidenceRevision": "74cdfd122630ad59fb191bfab727e19acc07f1d7",
         "gates": [
           "verify.py (standalone dsp_asm + peak_limiter_gate)",
           "peak_limiter_gate under dsp_host render",
@@ -5162,7 +5162,7 @@
             "model": "MKII",
             "testedOn": "2026-11-29",
             "tester": "ilia-murzinov",
-            "sourceRevision": "311f70fd4bc8f38c8fe59b66f7f509557102633f",
+            "sourceRevision": "74cdfd122630ad59fb191bfab727e19acc07f1d7",
             "imageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
             "summary": "MKII, dev twin 46a4d71d, 29 Nov 2026: test:procedure on package 8ee6b57e (steps 1 to 4, 6 to 10 passed; emulator out with --no-emulator). Soak 120 s passed. CPU price 0.1 % of a frame; curve rest 0, first 4.8, each 1.5 on bank A A01 medium pattern 1 after prep.",
             "limitations": [
@@ -5195,7 +5195,7 @@
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
-            "setup": "MKII LCD over USB (png step), dev twin 46a4d71d, package ce870d04 in trial, Part 1 T2 FX2, stopped transport, scale 2, 29 Nov 2026."
+            "setup": "MKII LCD over USB (png step), dev twin 46a4d71d, package 8ee6b57e, Part 1 T2 FX2, stopped transport, scale 2, 29 Nov 2026."
           }
         },
         {

@@ -7,9 +7,9 @@
   "capturedBy": "ilia-murzinov",
   "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
   "baseIdentity": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
-  "packageSha256": "ce870d044099feae1273a897fdf0c128b379fcd51b4c36fc1212fbcef1cb6748",
-  "sourceRevision": "267f9dd0a563f75560992ccfd8be0c660c4c01cd",
-  "setup": "Octatrack MKII, OS 1.40C, RAM-booted on development twin 46a4d71 (rezzonator-dev-083-20261129) after unit reboot. Package ce870d04… accepted in trial. LCD read over USB via the development session png step: 128x64 at integer scale 2 (256x128), two grey levels, not edited. Panel steps on Part 1, track 2, transport stopped (pick:T2:FX2:RINGBANK; FUNC+FX2 for chooser and SETUP; FX2 for the performance page).",
+  "packageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
+  "sourceRevision": "74cdfd122630ad59fb191bfab727e19acc07f1d7",
+  "setup": "Octatrack MKII, OS 1.40C, RAM-booted on development twin 46a4d71 (rezzonator-dev-083-20261129). LCD read over USB via the development session png step: 128x64 at integer scale 2 (256x128), two grey levels, not edited. Panel steps on Part 1, track 2, transport stopped (pick:T2:FX2:RINGBANK; FUNC+FX2 for chooser and SETUP; FX2 for the performance page). Catalog package at ship is 8ee6b57e… (FX2 id 0x20); panels match that build.",
   "palette": {
     "on": [24, 24, 24],
     "off": [255, 255, 255]

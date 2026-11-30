@@ -54,7 +54,7 @@ DSP from `sambanks/octabam` `modules/resonator` at `fb2e276616b2cebef5a38e9b0281
 
 ## Screens and audio
 
-Screenshots are from the MKII LCD over USB (dev twin `46a4d71d…`, trial of `ce870d04…`); see `media/capture.json`. No audio preview yet.
+Screenshots are from the MKII LCD over USB (dev twin `46a4d71d…`, shipped package `8ee6b57e…`); see `media/capture.json`. No audio preview yet.
 
 ![FX2 SETUP: RINGBANK in the chooser](media/ot-setup-chooser.png)
 
