@@ -530,6 +530,8 @@ export class ZoomLink {
   private checkProgram(program: number) {
     if (!Number.isInteger(program) || program < 0 || program >= PATCH_PROGRAMS) throw new Error('The MS-70CDR has patches 1 to ' + PATCH_PROGRAMS + '.')
   }
+  /** The page learned the pedal is on another patch than `program` says (one chosen on the pedal sends nothing over USB). */
+  readonly forgetProgram = () => { if (this.state.program !== undefined) this.set({ ...this.state, program: undefined }) }
   /** How many slots take a live knob message on this pedal (liveSlots). */
   readonly liveSlots = () => liveSlots(this.state.identity?.firmware)
   /**
@@ -580,11 +582,14 @@ export class ZoomLink {
     return (await this.readPatch()).patch
   })
   /** Store the edit buffer, as the pedal has it now, into `program` (a flash write: the pedal goes quiet for about two
-   * seconds), then go to that program and check it reads back the same from flash. */
-  readonly savePatch = (program: number) => this.exclusive('Saving patch ' + (program + 1), async () => {
+   * seconds), then go to that program and check it reads back the same from flash. With `expected` (the patch the page
+   * shows), nothing is stored when the pedal plays another one: a patch chosen on the pedal sends nothing over USB
+   * (an MS-70CDR on MIDISTOMP 2.0.4, 30 November 2026), so the page can't know it switched. */
+  readonly savePatch = (program: number, expected?: ZoomCurrentPatch) => this.exclusive('Saving patch ' + (program + 1), async () => {
     this.refusePatchWrites()
     this.checkProgram(program)
     const { patch, reply } = await this.readPatch()
+    if (expected && JSON.stringify(patch) !== JSON.stringify(expected)) throw new Error('The pedal is playing a different patch from the one shown here, so nothing was saved. Refresh the patch, then save.')
     if (this.state.program !== program) {
       this.goTo(program)
       await sleep(60)

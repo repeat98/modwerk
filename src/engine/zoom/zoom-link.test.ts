@@ -158,6 +158,15 @@ describe('the Zoom link', () => {
       expect(pedal.sent.slice(before)).toEqual([])
       expect(parseCurrentPatch(pedal.patch!)?.name).toBe('Edited')
     })
+    it('saves nothing when the pedal plays another patch than the one the page shows', async () => {
+      const pedal = fakeZoomPedal({ patches: fifty() }), link = await connected(pedal)
+      const shown = await link.openPatch(12)
+      pedal.patch!.splice(0, 146, ...fifty()[20])   // chosen on the pedal: no program change comes
+      await expect(link.savePatch(12, shown)).rejects.toThrow('nothing was saved')
+      expect(pedal.patches![12]).toEqual(fifty()[12])
+      expect(pedal.sent.some(m => m[4] === 0x32)).toBe(false)
+      expect((await link.savePatch(12, parseCurrentPatch(fifty()[20])!)).name).toBe('Patch 21')
+    })
     it('turns knobs live in the first three slots on Zoom’s firmware, in all six from MIDISTOMP 2.0.4', async () => {
       const zoom = fakeZoomPedal({ patches: fifty() }), link = await connected(zoom)
       expect([link.liveKnob(0, 0, 300), link.liveKnob(2, 8, 5), link.liveKnob(3, 0, 1)]).toEqual([true, true, false])

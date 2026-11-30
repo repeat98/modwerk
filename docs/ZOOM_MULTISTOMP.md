@@ -78,9 +78,14 @@ applied changes outlast choosing another patch; **Save** stores the patch into a
 program (`32`, read back from it) and asks first when that overwrites another
 patch. **Read all 50** sends a program change to each patch, so the pedal plays
 each one for a moment, then goes back and writes the edit buffer back, so changes
-not saved are kept; any listed patch then opens with one click. The page follows
-a patch chosen on the pedal itself, which says so only by a program change: until
-one has come, Save asks where. The Editor's first write on a connection asks for
+not saved are kept; any listed patch then opens with one click. The pedal never
+says which patch it is on: an MS-70CDR on MIDISTOMP 2.0.4 sent nothing over USB
+when a patch was chosen on it, and nothing when editor mode was switched on (30
+November 2026). So the page knows the number only for a patch it opened, saved
+or found by Read all, and drops it when a refresh shows another patch's name;
+until then it says "Patch number unknown" and Save asks where. Save also checks
+that the pedal still plays the patch shown, so a patch chosen on the pedal is
+never saved over the number the page knew. The Editor's first write on a connection asks for
 the model printed on the pedal, as installs do: another pedal running MIDISTOMP
 answers as an MS-70CDR. D004 supports set sync using the same file
 commands as the released base.
