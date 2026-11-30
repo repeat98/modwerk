@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="588" viewBox="0 0 320 196" role="img" aria-labelledby="title description">
+  <title id="title">RINGBANK — four Chamberlin bandpass rings</title>
+  <desc id="description">Original illustration: four bandpass peaks at different pitches, mixed with a short decay tail. Not an Octatrack screenshot.</desc>
+  <rect width="320" height="196" rx="14" fill="#202025"/>
+  <g fill="none" stroke="#36343f" stroke-width=".6">
+    <path d="M24 36H296M24 66H296M24 98H296M24 130H296M24 160H296"/>
+    <path d="M68 35V161M120 35V161M176 35V161M232 35V161M296 35V161"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#a5a2b4">
+    <text x="24" y="22" fill="#ece8f6" font-size="10" letter-spacing="1.2">RINGBANK</text>
+    <text x="236" y="22">FX1 / FX2</text>
+    <text x="24" y="178">PIT · DECY · MIX</text>
+    <text x="196" y="178">GN · SCAL · LIM</text>
+  </g>
+  <rect x="22" y="44" width="276" height="108" rx="6" fill="#26232f" stroke="#625773" stroke-width=".8"/>
+  <path d="M28 132 L52 118 L78 108 L104 88 L130 72 L156 56 L182 44 L208 52 L234 68 L260 84 L286 100" fill="none" stroke="#625773" stroke-width="1" stroke-linecap="round"/>
+  <path d="M36 132 Q58 118 80 104 Q102 92 124 80 Q146 68 168 58 Q190 48 212 56 Q234 66 256 82 Q278 98 296 110" fill="none" stroke="#bfb0f8" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M40 132 Q70 120 96 108 Q122 96 148 86 Q174 76 200 70 Q226 64 252 74 Q278 88 300 102" fill="none" stroke="#8f7fc8" stroke-width="1.2" stroke-linecap="round" opacity=".75"/>
+  <path d="M44 132 Q74 126 100 118 Q126 110 152 100 Q178 92 204 88 Q230 84 256 92 Q282 100 304 108" fill="none" stroke="#6f5fa8" stroke-width="1" stroke-linecap="round" opacity=".6"/>
+</svg>

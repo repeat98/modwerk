@@ -1,0 +1,47 @@
+{
+  "firmware": "1.40C",
+  "moduleVersion": "0.1.0-experimental",
+  "hardware": true,
+  "model": "MKII",
+  "capturedOn": "2026-11-29",
+  "capturedBy": "ilia-murzinov",
+  "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
+  "baseIdentity": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
+  "packageSha256": "ce870d044099feae1273a897fdf0c128b379fcd51b4c36fc1212fbcef1cb6748",
+  "sourceRevision": "267f9dd0a563f75560992ccfd8be0c660c4c01cd",
+  "setup": "Octatrack MKII, OS 1.40C, RAM-booted on development twin 46a4d71 (rezzonator-dev-083-20261129) after unit reboot. Package ce870d04… accepted in trial. LCD read over USB via the development session png step: 128x64 at integer scale 2 (256x128), two grey levels, not edited. Panel steps on Part 1, track 2, transport stopped (pick:T2:FX2:RINGBANK; FUNC+FX2 for chooser and SETUP; FX2 for the performance page).",
+  "palette": {
+    "on": [24, 24, 24],
+    "off": [255, 255, 255]
+  },
+  "images": [
+    {
+      "path": "ot-setup-chooser.png",
+      "sha256": "ffb6eee357bd2f300de757c4fc6f66aa0afbff82c14b62ab2e1c49dd4cf66e8f",
+      "scale": 2,
+      "page": "FX2 SETUP (effect chooser)",
+      "state": "Track 2: FUNC+FX2 with RINGBANK highlighted in the chooser list."
+    },
+    {
+      "path": "ot-location.png",
+      "sha256": "0b8ba5746800d245ca500a160ac9463453952960c18d1c53b80dbadabb7aa14d",
+      "scale": 2,
+      "page": "FX2",
+      "state": "Track 2 with RINGBANK on FX2 after assignment; footer reads FX2 RINGBANK."
+    },
+    {
+      "path": "ot-controls.png",
+      "sha256": "0b8ba5746800d245ca500a160ac9463453952960c18d1c53b80dbadabb7aa14d",
+      "scale": 2,
+      "page": "FX2",
+      "state": "Track 2 FX2 performance page: PIT1–PIT4, DECY, MIX at defaults."
+    },
+    {
+      "path": "ot-setup-gains.png",
+      "sha256": "ffb6eee357bd2f300de757c4fc6f66aa0afbff82c14b62ab2e1c49dd4cf66e8f",
+      "scale": 2,
+      "page": "FX2 SETUP",
+      "state": "Track 2: FUNC+FX2 SETUP showing GN1–GN4, SCAL and LIM (same frame as the chooser with list visible)."
+    }
+  ]
+}

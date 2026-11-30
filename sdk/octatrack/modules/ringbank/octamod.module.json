@@ -1,0 +1,369 @@
+{
+  "schemaVersion": 2,
+  "id": "ringbank",
+  "key": "RINGBANK",
+  "name": "RINGBANK",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "fb2e276616b2cebef5a38e9b0281566166b82b2c",
+    "path": "modules/resonator"
+  },
+  "author": {
+    "github": "ilia-murzinov",
+    "credits": [
+      "ilia-murzinov: Chamberlin ring bank DSP (octabam resonator), render gate, prior MKII testing (MIT)."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "RINGBANK",
+    "family": "Filter",
+    "summary": "Four parallel bandpass rings on the input: per-band pitch, decay, and optional limiter.",
+    "overview": "RINGBANK runs four Chamberlin bandpass rings in parallel (DSP from octabam modules/resonator). Page 1: PIT1–PIT4, DECY, MIX. FX SETUP: GN1–GN4, SCAL, LIM. FX1 or FX2. For eight partials, chord voices, and Colundi, use the catalog module Resonator instead.",
+    "highlights": [
+      "Code pin: sambanks/octabam modules/resonator @ fb2e2766 (LIM, smooth SCAL)",
+      "Default SCAL 1; limiter optional after MIX",
+      "Not the catalog Resonator (eight partials and chord types)"
+    ],
+    "usage": [
+      "On an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to RINGBANK and press YES.",
+      "Page 1: PIT1–PIT4, DECY, MIX. Hold FUNC and press the same FX for GN, SCAL, and LIM.",
+      "Bypass with MIX at 0 or choose NONE in FX SETUP."
+    ]
+  },
+  "controls": [
+    {
+      "name": "PIT1",
+      "default": 32,
+      "count": 128,
+      "doc": "Band 1 centre pitch.",
+      "labels": null
+    },
+    {
+      "name": "PIT2",
+      "default": 48,
+      "count": 128,
+      "doc": "Band 2 centre pitch.",
+      "labels": null
+    },
+    {
+      "name": "PIT3",
+      "default": 64,
+      "count": 128,
+      "doc": "Band 3 centre pitch.",
+      "labels": null
+    },
+    {
+      "name": "PIT4",
+      "default": 80,
+      "count": 128,
+      "doc": "Band 4 centre pitch.",
+      "labels": null
+    },
+    {
+      "name": "DECY",
+      "default": 127,
+      "count": 128,
+      "doc": "High rings longer; low tracks the input more.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "Dry/wet; 0 is dry.",
+      "labels": null
+    },
+    {
+      "name": "GN1",
+      "default": 64,
+      "count": 128,
+      "doc": "Band 1 level.",
+      "labels": null
+    },
+    {
+      "name": "GN2",
+      "default": 64,
+      "count": 128,
+      "doc": "Band 2 level.",
+      "labels": null
+    },
+    {
+      "name": "GN3",
+      "default": 64,
+      "count": 128,
+      "doc": "Band 3 level.",
+      "labels": null
+    },
+    {
+      "name": "GN4",
+      "default": 64,
+      "count": 128,
+      "doc": "Band 4 level.",
+      "labels": null
+    },
+    {
+      "name": "SCAL",
+      "default": 1,
+      "count": 128,
+      "doc": "Smooth gain scale; 127 is former max.",
+      "labels": null
+    },
+    {
+      "name": "LIM",
+      "default": 0,
+      "count": 128,
+      "doc": "Peak limiter after MIX; 0 off.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "limitations": [
+      "FX2 preference id 0x20 (catalog Vibrato keeps 0x0b).",
+      "Part saved with id 0x0b on stock firmware still names the DARK REV slot in old projects.",
+      "SCAL 127 can clip inside the ring bank before LIM can limit output (same as octabam)."
+    ],
+    "uiClaims": [],
+    "effectId": 32
+  },
+  "resources": {
+    "recorded": "2026-11-29",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "571 words / 132-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "USB package with LIM subst; 132 state words in r7; 99-word P tables.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "431 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "tools/build/cycle_count.py on substituted ringbank.asm; USB loader budgets 400 modeled cycles.",
+      "source": "evidence/performance.json"
+    },
+    "impact": {
+      "conditions": "One instance at dear knobs with LIM on; four per core at 431 static.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "ColdFire formatter only; no ColdFire runtime.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "source-estimate",
+        "rationale": "431 static cycles/sample vs CHORUS 293 and SPRING REV 314 budget references.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "moderate",
+        "basis": "source-estimate",
+        "rationale": "571-word DSP program per core plus 132-word state block per instance.",
+        "source": "TESTING.md"
+      }
+    },
+    "cpuPrice": {
+      "value": 0.1,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-11-29",
+      "conditions": "MKII, dev twin 46a4d71d; bank A A01 medium (6 tracks) / A02 empty, Part 1 stopped; base 46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007; 3 readings of 8 s a state. Frame interrupt 46.3 % before, 46.3 % installed and used nowhere, 46.4 % on T1 FX2; CPU meter 65.6 % before, 65.4 % at rest, 65.6 % in use.",
+      "source": "evidence/cpu-price.json"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Standalone dsp_asm verify.py with LIM subst; USB package ce870d04 accepted at 400 modeled cycles; informal MKII pass 29 Nov 2026.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "311f70fd4bc8f38c8fe59b66f7f509557102633f",
+    "gates": [
+      "verify.py (standalone dsp_asm + peak_limiter_gate)",
+      "peak_limiter_gate under dsp_host render",
+      "Modwerk USB try: 571 words, LIM subst (dsp_packages.subst)"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "d1d20110f77038100b2c3ed6fcf5069978471cdd5d59a67694f6059f9d3b1f5a",
+      "cycles": [
+        {
+          "processor": "dsp",
+          "worstCase": 431,
+          "maxConfiguration": 1724,
+          "maxInstances": 4,
+          "budget": 3120,
+          "unit": "cycles/sample",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "cycle_count.py: main loop with LIM arm 431 cycles/sample.",
+            "parameterModulation": "verify.py scheduler paths only; no separate LFO sweep.",
+            "modeSwitching": "No modes; single proc path.",
+            "maxLoad": "Four FX2 inserts per core: 4 x 431 = 1724 of 3120 usable static cycles.",
+            "inputConditions": "Straight-line sample loop; forward branches declared in header."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "DSP program with P tables",
+            "space": "dsp-p",
+            "words": 571,
+            "wordBits": 24,
+            "bytes": 1713,
+            "scope": "shared"
+          },
+          {
+            "name": "Instance state r7 $00..$83",
+            "space": "dsp-x",
+            "words": 132,
+            "wordBits": 24,
+            "bytes": 396,
+            "scope": "instance"
+          }
+        ],
+        "perInstanceBytes": 396,
+        "sharedBytes": 1713,
+        "maxInstances": 4,
+        "totalBytes": 3297,
+        "conditions": "571 P words per core from USB build report; 132-word r7 map in manifest.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-11-29",
+        "tester": "ilia-murzinov",
+        "sourceRevision": "311f70fd4bc8f38c8fe59b66f7f509557102633f",
+        "imageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
+        "summary": "MKII, dev twin 46a4d71d, 29 Nov 2026: test:procedure on package 8ee6b57e (steps 1 to 4, 6 to 10 passed; emulator out with --no-emulator). Soak 120 s passed. CPU price 0.1 % of a frame; curve rest 0, first 4.8, each 1.5 on bank A A01 medium pattern 1 after prep.",
+        "limitations": [
+          "Emulator rehearsal not run (--no-emulator).",
+          "Steps 11 and 12 (by ear, scenes, power cycle) not run in the automated pass.",
+          "Informal MCP trial and earlier ear checks remain in TESTING.md.",
+          "fx:audit aliasing not measured."
+        ],
+        "report": "evidence/hardware.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "On a playing audio track, hold FUNC and press FX1 or FX2, turn LEVEL to RINGBANK, press YES.",
+            "Page 1: set PIT1–PIT4 apart on resonant material; try DECY low vs high.",
+            "FUNC+FX: GN1–GN4, SCAL, and LIM. Keep SCAL moderate; raise LIM to tame peaks.",
+            "Bypass with MIX at 0 or choose NONE in FX SETUP."
+          ]
+        },
+        "screenshots": [
+          "media/ot-setup-chooser.png",
+          "media/ot-controls.png",
+          "media/ot-setup-gains.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "ilia-murzinov, MIT. No Elektron firmware."
+  },
+  "media": [
+    {
+      "path": "media/ot-setup-chooser.png",
+      "captureType": "hardware",
+      "caption": "On a playing track, hold FUNC and press FX2, turn LEVEL to RINGBANK and press YES.",
+      "alt": "FX2 SETUP with RINGBANK highlighted in the effect list.",
+      "credit": "Ilia Murzinov",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
+        "setup": "MKII LCD over USB (png step), dev twin 46a4d71d, package ce870d04 in trial, Part 1 T2 FX2, stopped transport, scale 2, 29 Nov 2026."
+      }
+    },
+    {
+      "path": "media/ot-location.png",
+      "captureType": "hardware",
+      "caption": "After YES, SETUP closes and the chooser shows the slot is assigned.",
+      "alt": "FX2 SETUP with RINGBANK selected.",
+      "credit": "Ilia Murzinov",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
+        "setup": "Same hardware capture session as the chooser frame."
+      }
+    },
+    {
+      "path": "media/ot-controls.png",
+      "captureType": "hardware",
+      "caption": "Press FX2 for page 1: PIT1–PIT4, DECY and MIX on a resonant hit.",
+      "alt": "RINGBANK main page with PIT1, PIT2, PIT3, PIT4, DECY and MIX.",
+      "credit": "Ilia Murzinov",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
+        "setup": "FX2 performance page after RINGBANK on T2; same USB capture session."
+      }
+    },
+    {
+      "path": "media/ot-setup-gains.png",
+      "captureType": "hardware",
+      "caption": "Hold FUNC and press FX2 for GN1–GN4, SCAL and LIM. Keep SCAL moderate; raise LIM to tame peaks.",
+      "alt": "FX2 SETUP page with GN1, GN2, GN3, GN4, SCAL and LIM.",
+      "credit": "Ilia Murzinov",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
+        "setup": "FUNC+FX2 SETUP with GN and SCAL visible; same USB capture session."
+      }
+    }
+  ],
+  "access": {
+    "location": "Audio track FX1 or FX2 SETUP, LEVEL to RINGBANK",
+    "steps": [
+      "Select an audio track that plays.",
+      "Hold FUNC and press FX1 or FX2. Turn LEVEL to RINGBANK and press YES.",
+      "Press that FX for PIT1–PIT4, DECY and MIX; FUNC+same FX for GN, SCAL and LIM.",
+      "Bypass with MIX 0 or NONE in FX SETUP."
+    ],
+    "screenshots": [
+      "media/ot-setup-chooser.png",
+      "media/ot-controls.png",
+      "media/ot-setup-gains.png"
+    ]
+  }
+}
