@@ -63,7 +63,7 @@ function InConstruction({ device }: { device: DeviceProfile }) {
   const title = deviceTitle(device)
   return <section className="configuration-section stability-construction" aria-labelledby="stability-construction-title">
     <div className="section-title"><h2 id="stability-construction-title">{title}</h2><span className="pill">In construction</span></div>
-    <p>Modwerk doesn’t receive diagnostics from the {title} yet: its base doesn’t send a unit log, so there are no stability figures for it. They appear here once it sends the same log as the Octatrack’s base.</p>
+    <p>Modwerk doesn’t receive diagnostics from the {title} yet, so there are no stability figures for it. They appear here once its mods send a unit log like the Octatrack’s base does.</p>
     <a className="text-button" href={deviceHref(device.id)}>Open the {title} page →</a>
   </section>
 }

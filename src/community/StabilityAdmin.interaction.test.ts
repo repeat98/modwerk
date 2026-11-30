@@ -94,6 +94,8 @@ it('shows a tab per machine, the Octatrack live, and an In construction panel fo
   expect(container.querySelector('[role="tabpanel"]')?.getAttribute('aria-labelledby')).toBe('stability-tab-digitakt')
   expect(container.querySelector('.stability-construction .pill')?.textContent).toBe('In construction')
   expect(container.querySelector('.stability-construction')?.textContent).toContain('no stability figures')
+  // True of every machine, also one with no Modwerk base (the Zoom effect pedals).
+  expect(container.querySelector('.stability-construction')?.textContent).not.toContain('its base')
   expect(container.querySelector('.stability-construction a')?.getAttribute('href')).toBe('#digitakt')
   expect(container.querySelector('.stability-chart')).toBeNull()
   expect(api).not.toHaveBeenCalled()
