@@ -53,7 +53,7 @@ class Constants(unittest.TestCase):
 
     def test_engine_carries_the_same_hex(self):
         text = (HERE / "engine.asm").read_text().lower()
-        words = {R.KD, R.SUST_G2, R.SUST_KH}
+        words = {R.KD, R.SUST_G2, R.SUST_KH, R.VOL_TOP}
         for table in R.MODES.values():
             words |= {w for w in table.values() if w}
         for w in words:

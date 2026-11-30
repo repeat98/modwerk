@@ -21,6 +21,7 @@ DEAREST = (127, 127, 127, 127, 0, 0, 0)
 MODE_NAMES = ("SUST", "VINT", "CLIP")
 
 KD = 0x002ea7       # the DC blocker, 10 Hz
+VOL_TOP = 0x71eb85  # VOL's scale, 0.89 (-1 dB): VOL 127 peaks just under full scale
 
 # Mode constants, as engine.asm's fzmode stores them (offset -> word).
 HPK, W, BIAS, SB, C0, C1, B0, B1, P0, P1, P2 = (0x31, 0x32, 0x33, 0x34, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e)
@@ -68,7 +69,7 @@ FORMULAS = {
     (2, B1): onepole(2500) - onepole(14000), (2, P0): _ct[0], (2, P1): _ct[1], (2, P2): _ct[2],
 }
 KD_FORMULA = onepole(10)
-SUST_FORMULAS = {SUST_G2: 10 / 256, SUST_KH: onepole(1600)}
+SUST_FORMULAS = {SUST_G2: 10 / 256, SUST_KH: onepole(1600), VOL_TOP: 0.89}
 
 
 # ---- the fixed-point model -------------------------------------------------
@@ -155,7 +156,7 @@ class Model:
         x[0x24] = lim(a)
         x[0x26] = t
         v = p[2] & 0x7fffff
-        x[0x28] = 0 if x[0x2c] else lim(mpy(v, v))
+        x[0x28] = 0 if x[0x2c] else lim(mpy(lim(mpy(v, v)), VOL_TOP))
         m = p[3] & 0x7fffff
         x[0x2a] = 0x7fffff if m >= 0x7f0000 else m
         if x[0x2e] == 0:

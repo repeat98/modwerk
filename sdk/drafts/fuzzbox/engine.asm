@@ -23,7 +23,8 @@
 ;   DIST  d = knob/128: G = C0 + C1 d^2, gain 256 G (x2 at half scale);
 ;         CLIP also narrows the band-limit, KB = B0 + B1 d.
 ;   TONE  t = knob/128: KT = P0 + P1 t + P2 t^2; SUST's blend M = t.
-;   VOL   (knob/128)^2 on the wet signal: 64 is about the dry level; 0
+;   VOL   0.89 (knob/128)^2 on the wet signal (127 peaks at -1 dBFS, 64 is
+;         about the dry level); 0
 ;         while a MODE change fades out.
 ;   MIX   knob/128, 127 and above exactly full wet: out = dry N + wet m.
 ;   MODE  slot 6, bits 16-23 of x:(r6+$c): 0 SUST, 1 VINT, 2 and up CLIP.
@@ -128,11 +129,14 @@ fzknobs:
         move    x:(r7+$3e),y1
         mac     x0,y1,a
         move    a,x:(r7+$24)
-; VOL: (knob/128)^2, zero while a MODE change fades out.
+; VOL: 0.89 (knob/128)^2, zero while a MODE change fades out.
         move    x:(r6+$2),a
         and     #>$7fffff,a
         move    a1,x0
         move    x0,y1
+        mpy     x0,y1,a
+        move    a,x0
+        move    #>$71eb85,y1
         mpy     x0,y1,a
         move    x:(r7+$2c),b
         tst     b
