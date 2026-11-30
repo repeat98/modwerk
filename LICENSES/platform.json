@@ -24,6 +24,7 @@
     "src/community/agent-sessions.ts",
     "src/community/configuration-report.ts",
     "src/community/creator-support.ts",
+    "src/community/device-support.ts",
     "src/community/digi-issue-context.ts",
     "src/community/forum-contract.ts",
     "src/community/forum-links.ts",

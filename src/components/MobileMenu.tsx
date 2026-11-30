@@ -12,7 +12,7 @@ type MenuLink = { href: string; label: string; icon: IconName; current: boolean;
 
 // Phone-width home for the destinations the desktop sidebar lists under Configurations (Module sets on the Octatrack base path), Community and Help.
 // It opens as a bottom sheet, within thumb reach, and renders outside the app bar so the bar's stacking never clips it.
-export function MobileMenu({ route, online, selectedCount, configurationHref, admin, developer, highlightDevelop = false, onSupport, onConfigurations }: { route: string; online?: number | null; selectedCount: number; configurationHref?: string; admin: boolean; developer?: boolean; highlightDevelop?: boolean; onSupport?: () => void; onConfigurations?: () => void }) {
+export function MobileMenu({ route, online, selectedCount, configurationHref, admin, developer, highlightDevelop = false, support = false, onConfigurations }: { route: string; online?: number | null; selectedCount: number; configurationHref?: string; admin: boolean; developer?: boolean; highlightDevelop?: boolean; support?: boolean; onConfigurations?: () => void }) {
   const w = useSetWords()
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -63,7 +63,7 @@ export function MobileMenu({ route, online, selectedCount, configurationHref, ad
           {groups.map((links, index) => <section key={index} aria-label={labels[index]}><h3 className="mobile-menu-label" aria-hidden="true">{labels[index]}</h3><div className="mobile-menu-group">{links.map(link => <a key={link.href} href={link.href} className={link.tag ? 'is-highlight' : undefined} aria-current={link.current ? 'page' : undefined} onClick={() => setOpen(false)}><Icon name={link.icon} size={18} /><span>{link.label}</span>{link.tag && <small>{link.tag}</small>}{link.isNew && <small className="menu-feature-new">New</small>}{link.count !== undefined && <small>{link.count}</small>}{link.online != null ? <small className="menu-online"><span className="online-dot" aria-hidden="true"/>{link.online} online</small> : null}</a>)}{index === 0 && onConfigurations && <button type="button" onClick={() => { setOpen(false); buttonRef.current?.focus(); onConfigurations() }}><Icon name="file" size={18} /><span>{'Saved ' + w.sets}</span></button>}</div></section>)}
           <nav className="mobile-menu-more" aria-label="More">{more.map(([href, label, id]) => <a key={href} href={href} aria-current={route === id ? 'page' : undefined} onClick={() => setOpen(false)}>{label}</a>)}</nav>
 
-          {onSupport && <div className="mobile-menu-support"><SupportButton onClick={() => { setOpen(false); buttonRef.current?.focus(); onSupport() }} /></div>}
+          {support && <div className="mobile-menu-support"><SupportButton current={route === 'support'} onClick={() => setOpen(false)} /></div>}
         </div>
       </>, document.body)}
     </div>
