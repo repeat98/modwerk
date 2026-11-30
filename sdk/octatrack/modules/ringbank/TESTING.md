@@ -88,7 +88,7 @@ Edge cases (catalog and informal USB where noted):
 | Beside **Vibrato** in one set | separate ids (`0x20` vs `0x0b`) | `npm run modules:compat -- ringbank` | pass |
 | Old stock projects | saved id `0x0b` may label DARK REV | load stock project on twin | not run: no stock-only 0x0b project on card |
 | Pool / admission at 85 % line | 571-word program + 400 modeled cycles | `device:price --curve T1,T3,T6,T7` on bank A medium pattern | pass: admitted, 0 dropped |
-| Persistence: Part save, reload, power cycle | new effect id in Parts | save Part with RINGBANK, reload, Part switch | pass (30 Nov 2026): reloads clear, no artifacts |
+| Persistence: Part save, reload, power cycle | new effect id in Parts | accept catalog set `8ee6b57e…`, STORE Part with RINGBANK, reload Part, Part switch, power off/on, reopen Part | pass (30 Nov 2026): RINGBANK and audio intact; no artifacts |
 
 ### On the unit checklist (FX1 or FX2)
 

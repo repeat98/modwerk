@@ -249,10 +249,10 @@
         "tester": "ilia-murzinov",
         "sourceRevision": "74cdfd122630ad59fb191bfab727e19acc07f1d7",
         "imageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
-        "summary": "MKII, dev twin 46a4d71d, 29 Nov 2026: test:procedure on package 8ee6b57e (steps 1 to 4, 6 to 10 passed; emulator out with --no-emulator). Soak 120 s passed. CPU price 0.1 % of a frame; curve rest 0, first 4.8, each 1.5 on bank A A01 medium pattern 1 after prep.",
+        "summary": "MKII, dev twin 46a4d71d: test:procedure steps 1–10 (29 Nov) and by-hand 11–12 on kept package 8ee6b57e (30 Nov), including Part store/reload and power cycle.",
         "limitations": [
           "Emulator rehearsal not run (--no-emulator).",
-          "Steps 11 and 12 (by ear, scenes, power cycle) not run in the automated pass.",
+          "Steps 11–12 ran by hand after the automated pass, not inside test:procedure.",
           "Informal MCP trial and earlier ear checks remain in TESTING.md.",
           "fx:audit aliasing not measured."
         ],

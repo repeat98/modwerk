@@ -13,8 +13,8 @@ Functional report by ear plus scripted procedure, 29–30 November 2026.
 | `device:test` on published `.mwrm` | Pass (procedure step 7) |
 | 120 s soak | Pass (procedure step 8) |
 | `device:price` curve T1,T3,T6,T7 | Rest 0, first 4.8, each 1.5; admission pass (`evidence/cpu-price.json`, `evidence/frame-cost.json`) |
-| Procedure steps 11–10 checklist (30 Nov) | Pass on FX1 and FX2, two instances, Part change |
-| Part STORE / reload | Pass: RINGBANK and sound intact; no artifacts |
+| Procedure steps 11–12 checklist (30 Nov) | Pass on FX1 and FX2, two instances, Part change |
+| Part STORE, reload, power cycle (kept set `8ee6b57e…`) | Pass: RINGBANK and sound intact after reload and after power off/on; no artifacts |
 | Submitter (step 12) | Sounds the same as octabam `resonator`; Part reloads clear |
 | Earlier 471-word build without `dsp_packages` subst | LIM did not act on hardware |
 
