@@ -15290,7 +15290,7 @@
       "id": "kits",
       "key": "KITS",
       "name": "Kits",
-      "version": "0.1.1-experimental",
+      "version": "0.1.2-experimental",
       "category": "scenes",
       "access": {
         "location": "PART (MKII) or FUNC+MIDI (MKI) from any page",
