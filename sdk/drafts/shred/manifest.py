@@ -36,7 +36,7 @@ MODULE = Module(
         Param(b"DCY", 60, 128, active=True, formatter=_PLAIN,
               doc="how fast the high-cut closes again after each trig, 2 ms to 2 s"),
         Param(b"HDCR", 0, 128, active=True, formatter=_PLAIN,
-              doc="the hardtekk attack: if not 0, the lows under 312 Hz stay out of the drive after each trig for as long as DCY holds the high-cut open; bell 3 rises with it from +16 to +23 dB, fast at first (+19.5 dB by 16)"),
+              doc="the hardtekk attack: how long after each trig the lows under 312 Hz stay out of the drive, 0 off to 73 ms; bell 3 rises with it from +16 to +23 dB, fast at first (+19.5 dB by 16)"),
         # ---- page 2: the widths and the high-cut (the drive is fixed at the stock DIST 85) ----------------
         Param(b"Q1", 85, 128, active=True, formatter=_PLAIN, doc="bell 1's width, as the stock EQ's Q1"),
         Param(b"Q2", 127, 128, active=True, formatter=_PLAIN, doc="bell 2's width, as the stock EQ's Q2"),

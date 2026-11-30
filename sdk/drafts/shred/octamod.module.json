@@ -67,7 +67,7 @@
       "name": "HDCR",
       "default": 0,
       "count": 128,
-      "doc": "The hardtekk attack. If not 0, the lows under 312 Hz stay out of the drive after each trig for as long as DCY holds the high-cut open, so the sample's mids alone drive it. Bell 3 rises with HDCR from +16 dB at 0 to +23 dB at 127, fast at first: +19.5 dB by 16, +21.3 by 32.",
+      "doc": "The hardtekk attack: for this long after each trig (0 off, up to 73 ms at 127) the lows under 312 Hz stay out of the drive, so the sample's mids alone drive it. Bell 3 rises with it from +16 dB at 0 to +23 dB at 127, fast at first: +19.5 dB by 16, +21.3 by 32.",
       "labels": null
     },
     {
