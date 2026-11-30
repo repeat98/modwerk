@@ -2,10 +2,17 @@
 
 ## This version on Modwerk's base
 
-Not tested. 0.4.1-experimental has not been built with Modwerk's toolchain or run on Modwerk's Digitone II base yet.
-Still to do, on a Digitone II with OS 1.12 and the base alone plus this module:
+Built with Modwerk's pinned toolchain (the isolated Docker build): `usb-multi-0.4.1-experimental-os1.12.elemod`,
+SHA-256 `af6d8fbc94f15171c9efd8ed4f33a2c382aee1a38554b9248a10a3fcc40dcebf`. Linked with Modwerk's Digitone II base
+(`base/digitone-ii-next` at `c69793f8e`) and stock OS 1.12, alone, into the test image MW41, SHA-256
+`af0671ed337595ca8b4900e0c3ff83c7aa10c3e62d6f18e1c3263b0891bd52f5`.
 
-- build it from this folder and record the package's and the image's SHA-256;
+| date | build | tester | as reported |
+| --- | --- | --- | --- |
+| 30 November 2026 | MW41 on a Digitone II, OS 1.12 | naturarum (the author) | "ok mw41 flashed and working". No per-test results were reported. |
+
+Not reported yet, on that build:
+
 - USB MULTI/MIDI chosen: the 42 inputs on a Mac and on an iPhone or iPad; a recording of busy patterns for at least
   an hour, checked for dropouts;
 - switching between all four USB CONFIG choices, with the computer connected;
@@ -23,7 +30,7 @@ Digiwerk's own elekloader core and its other mods. Tester: naturarum (the author
 0.4.1-experimental, the version here, is 0.4 with the fourth USB CONFIG item's callbacks rewritten for Modwerk: in
 0.4 they were assembly modelled instruction for instruction on USB AUDIO/MIDI's own callbacks. YES, the turn and the
 check box are now C in `um.c`, and the name is eight instructions of our own in `um_stubs.s`. Apart from that and
-the comments, the code is 0.4's. The rewrite has not run on a unit yet.
+the comments, the code is 0.4's. The rewrite ran on a unit on 30 November 2026, on Modwerk's base (above).
 
 | version | date | what was seen |
 | --- | --- | --- |
