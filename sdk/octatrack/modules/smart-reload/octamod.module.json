@@ -102,7 +102,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "053e45b82ec45075ee33c12089026c4b719e3c28daa19cbc47eda0edda88e4a7",
+      "sourceSha256": "722df41ebe5ed458e2c08d0f163fa91a18f5c8c024fa599df2f19669e339fc0b",
       "cycles": [
         {
           "processor": "coldfire",
