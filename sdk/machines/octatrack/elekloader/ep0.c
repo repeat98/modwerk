@@ -901,7 +901,9 @@ static void in_use_service(void)
     busy = busy || modwerk_saved_set_busy();
 #endif
     busy = busy || modwerk_runtime_set_busy();
-    uint8_t answer[IN_USE_BYTES];
+    /* Static, not on the stack: the machine checks scan the paused task's stack upward from here for pointers into a
+     * module, and stale bytes in an uninitialised local could read as a hold. Only the engine task runs this. */
+    static uint8_t answer[IN_USE_BYTES];
     if (busy) in_use_head(answer, IN_USE_BUSY, key);
     else (void)modwerk_in_use_read(key, answer, 0);
     lock = modwerk_machine_lock();

@@ -502,6 +502,9 @@ export class UsbVendorTransport implements UploadTransport {
       if (reply.status === 'stall') return undefined
       if (reply.status !== 'ok' || !reply.data) throw new VendorTransportError('The device did not answer the IN USE request.')
       const answer = parseInUse(reply.data, entry, how)
+      // A new question is always PENDING first, so an answer to the first request is a leftover: one a host asked for
+      // earlier and never read (it gave up, or was aborted), possibly from before a track changed. Ask again.
+      if (answer.status === 'answered' && attempt === 0) continue
       if (answer.status === 'answered') return answer.answer
       if (answer.status !== 'pending') return answer.status
       await wait(pollMs, signal ?? AbortSignal.timeout(2000))

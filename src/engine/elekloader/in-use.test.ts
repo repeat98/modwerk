@@ -109,3 +109,18 @@ describe('a sync asks the unit first', () => {
     expect(await link.whereInUse([{ module: 'New', data: install(NEW) }])).toEqual([])
   })
 })
+
+describe('a leftover IN USE answer', () => {
+  it('is never taken for the answer to a new question', async () => {
+    const { UsbVendorTransport } = await import('./upload-usb')
+    const reply = (status: number) => { const view = new DataView(new ArrayBuffer(24)); view.setUint32(0, 0x4d574955); view.setUint8(4, 1); view.setUint8(5, status); view.setUint8(6, 2); view.setUint8(7, 3); return view }
+    // The base answers a question nobody read (ANSWERED), then treats the read as new (PENDING), then answers it.
+    const statuses = [1, 0, 1], seen: number[] = []
+    const transport = new UsbVendorTransport({
+      async controlTransferOut() { throw new Error('IN USE must be read-only') },
+      async controlTransferIn() { const status = statuses.shift() ?? 1; seen.push(status); return { status: 'ok', data: reply(status) } },
+    }, 6)
+    expect(await transport.inUse(3, 2, undefined, { pollMs: 0 })).toBeTruthy()
+    expect(seen).toEqual([1, 0, 1])
+  })
+})
