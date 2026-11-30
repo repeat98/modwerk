@@ -197,6 +197,28 @@ def source(root, module, layout, functions, load, sine_curve, package_hooks, *, 
     text = configure_source(text)
     text = package_hooks(text)
     text = checked(text, '    jsr     audio_frame_shim', '    jsr mwua_begin_frame\n    jsr     audio_frame_shim')
+    # At rest the hook returns before it saves a register: no stream asked for, none to tear down, the idle
+    # bookkeeping done (aud_closed) and no POST gain history to follow. It cost 0.6 points of the frame interrupt
+    # every block with no computer streaming (owner's MKII, 30 November 2026). The first block a host asks for
+    # takes the whole path, mwua_begin_frame's snapshot first.
+    text = checked(text, '''mwua_frame:                         | ev_usb_frame: the producer, which uses every register
+    lea     %sp@(-44),%sp
+''', '''mwua_frame:                         | ev_usb_frame: the producer, which uses every register
+    tstb    usbaudio_alt
+    bnes    .Lmwua_frame_work
+    tstb    aud_running
+    bnes    .Lmwua_frame_work
+    tstb    mwua_post
+    bnes    .Lmwua_frame_work
+    tstb    aud_force
+    bnes    .Lmwua_frame_work
+    tstb    aud_closed
+    beqs    .Lmwua_frame_work
+    moveq   #0,%d0                  | at rest
+    rts
+.Lmwua_frame_work:
+    lea     %sp@(-44),%sp
+''')
     # Reuse the licensed fixed-clock SET_CUR handler as an ev_usb_control
     # callback. d2 is callee-saved and carries the verified request length.
     start = text.index('.Lctrl_set:\n')
