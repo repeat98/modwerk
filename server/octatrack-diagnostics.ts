@@ -2,6 +2,7 @@ import type { Database, User } from './platform'
 import { needMember, sameDigest, throttle } from './auth'
 import { boundedBody, digest, HttpError, response } from './security'
 import { MODULES } from '../src/catalog/modules'
+import { stabilityCleanup } from './stability'
 import { isStagingCommand, STAGING_SET_BYTES, STAGING_FRAME_BYTES, STAGING_RESTARTS } from '../src/community/octatrack-diagnostics-contract'
 import { DIAGNOSTICS_GUEST, DEVICE_INCIDENTS, DEVICE_LOG_INCIDENTS, DEVICE_LOG_LOADS, DIAGNOSTIC_CONSENT_DAYS, DIAGNOSTIC_BUILD_ERRORS, DIAGNOSTIC_BUILD_KINDS, DIAGNOSTIC_BUILD_PHASES, DIAGNOSTIC_ERROR_KINDS, DIAGNOSTIC_ERRORS, DIAGNOSTIC_EVENTS, DIAGNOSTIC_PHASES, DIAGNOSTIC_RESULTS, DIAGNOSTIC_RETENTION_DAYS, DIAGNOSTIC_SITE_AREAS, DIAGNOSTIC_SYNC_STEPS, DIAGNOSTIC_UNRESPONSIVE, DIAGNOSTIC_USB_ERRORS, DIAGNOSTIC_USB_PHASES, DIAGNOSTIC_BROWSERS, DIAGNOSTIC_SYSTEMS, PRE_LINK_FAILURES, TRIAL_RECONNECT_FAILURES, OCTATRACK_DIAGNOSTICS_VERSION, OCTATRACK_DIAGNOSTICS_ACCEPTED, type DiagnosticConsent, type OctatrackDiagnostic } from '../src/community/octatrack-diagnostics-contract'
 
@@ -132,6 +133,7 @@ export async function cleanupOctatrackDiagnostics(db: Database, now = new Date()
     db.prepare('DELETE FROM octatrack_guest_diagnostic_consent WHERE changed_at<=?').bind(since(now, DIAGNOSTIC_CONSENT_DAYS)), // its reports go with it (cascade)
     db.prepare('DELETE FROM octatrack_beta_daily WHERE day<=?').bind(since(now, DIAGNOSTIC_RETENTION_DAYS).slice(0,10)),
     db.prepare('DELETE FROM octatrack_count_daily WHERE day<=?').bind(since(now, DIAGNOSTIC_RETENTION_DAYS).slice(0,10)),
+    ...stabilityCleanup(db, now), // the Stability view's snapshots and digests (server/stability.ts)
   ])
 }
 /** The owner's agents read diagnostics with this key (`npm run diagnostics:pull`); it opens no other route. */

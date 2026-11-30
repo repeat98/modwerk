@@ -85,6 +85,7 @@ src/community/modules.ts
 src/community/notification-contract.ts
 src/community/notification-text.ts
 src/community/octatrack-diagnostics-contract.ts
+src/community/stability-contract.ts
 src/community/ot-log.ts
 src/community/profile-links.ts
 src/community/remote-session-contract.ts

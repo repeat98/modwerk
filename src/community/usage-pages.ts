@@ -15,6 +15,7 @@ const sections = {
   privacy: 'Privacy notice', impressum: 'Impressum', 'community-rules': 'Community rules', 'modding-guidelines': 'Modding guidelines',
   'report-content': 'Report content', 'page-not-found': 'Legacy unclassified / missing pages',
   'missing-page': 'Page not found', unclassified: 'Unclassified page',
+  'stability-view': 'Stability · shared link',
 }
 /** The same finite catalog validates incoming page keys and supplies readable administrator labels. */
 export const USAGE_PAGES: Readonly<Record<string, string>> = Object.freeze(Object.fromEntries([
@@ -29,6 +30,8 @@ export function usagePageLabel(page: string) { return USAGE_PAGES[page] ?? 'Prev
 /** Only these fixed labels leave the browser. Never return a route, query, username, token or arbitrary ID. */
 export function usagePage(route: string, missing = false): string | null {
   const path = route.split('?')[0], [section] = path.split('/')
+  // A share link's route holds its secret: only this fixed key ever leaves the browser.
+  if (section === 'stability-view') return 'stability-view'
   if (section === 'admin' || section === 'review' || section === 'device' || path === 'devices' || path === 'your-octatrack') return null
   // Only the renderer can distinguish a missing page from an incomplete analytics catalog.
   // Keep the old key separate: older clients counted valid pages there too.

@@ -56,6 +56,7 @@ OWN_CORE = {
     "sdk/machines/model-cycles/include/model-cycles/core.h",
     "sdk/machines/model-cycles/include/model-cycles/core.inc",
 }
+
 # Modwerk's own Rytm core (28 November 2026) took the place of the rest of core-ar2 and its four headers, at the
 # same paths; their import records stay as history. This changes the premise of the source test, which pinned them.
 RYTM_CORE = {"sdk/machines/analog-rytm-mkii/elekloader/core-ar2/" + name for name in (

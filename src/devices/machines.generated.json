@@ -362,7 +362,8 @@
           "note": "The Modwerk base allocates four hook entries per shared event collection."
         }
       ]
-    }
+    },
+    "deviceMaintainer": "btzz5w8w5d-star"
   },
   {
     "schemaVersion": 1,
@@ -1303,7 +1304,8 @@
           "note": "An effect's .text and .const together: the measured load boundary (Leemuzhko's findings)."
         }
       ]
-    }
+    },
+    "deviceMaintainer": "themanro"
   },
   {
     "schemaVersion": 1,
