@@ -20,7 +20,7 @@ The reference for this port is [Synfact core 2.4.0](https://github.com/GSM1980/s
 
 To check the first four Synfact UI hooks against your own official 1.42 file, add `--synfact` to the [probe build](#build). It verifies each stock SHA-256 and ColdFire instruction boundary and records the four sites in `boot-probes.json`. The output firmware runs the existing Modwerk boot probe. The tick, draw, key and encoder sites are candidates for the resident port.
 
-For the resident port, start with shared base hooks after [the whole-gap readback](https://github.com/repeat98/modwerk/pull/1411). Review authorship and licence file by file before importing any of GGSM’s source. The upstream core manifest declares GPL-2.0-or-later and also references shared Elekloader sources. Keep the Modwerk builder and codec. Port CPU2 engine services separately once their stock sites and fallback are verified. Qualify +Drive persistence on a backed-up unit under storage pressure and after stock restore before enabling writes. Optional machines and extended sample storage are outside this base port.
+The [local Modwerk base](../../syntakt/core/README.md) follows Synfact's 64 KiB MAIN reservation and its fix for full stock sample memory. Hardware verification of the Modwerk build is pending.
 
 ## Platform
 
@@ -38,7 +38,7 @@ Interface 0.1 ([sdk/syntakt/core/interface.json](../../syntakt/core/interface.js
 | --- | --- | --- | --- |
 | Fast SRAM tail | 0x8000733c–0x80008000 | 3,268 bytes | Proven free in both releases. Zeroed at every reset; the core writes its 16-byte signature at its start. |
 | Boot stub space | appended to the main OS, up to 16 KB | 2,256 bytes of image fill exist, but the stub lives in the appended tail | Inside the BSS-clear range: valid only until the clear, which the hook runs before. |
-| SDRAM for mods | none | 0 | Not proven. Candidates: 128 KB above a lowered initial stack (0x47fe0000–0x48000000, data patch at 0x400004f4) or the first 64 KB block of the OS heap. Either needs the owner's decision and a hardware stress run with every sample slot loaded. |
+| Resident MAIN base (1.42) | 0x46000000–0x46010000 | 64 KiB | Development build. Stock samples stream to AUDIO in bounded pages so the MAIN aggregate cannot overwrite this window. |
 | In-place depack margin | — | 16,679 bytes (1.42) and 84,063 bytes (1.40) on the probe builds; 96,357 and 160,989 on the stock files | The repository packer compresses section 3 better than Elektron's, which narrows the margin. Every build is checked exactly; a tail that compresses badly consumes it. |
 | Container | — | 2 MB | The in-OS upgrade receive buffer; it also keeps the flash end at 0x280000, below the unit's calibration record at 0x300000. 67,760 bytes of stored growth remain on 1.42, 204,864 on 1.40. |
 

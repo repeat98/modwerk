@@ -1,0 +1,23 @@
+{
+  "release": "1.42",
+  "version": "0.1.0-dev",
+  "ddr": ["0x46000000", "0x46010000"],
+  "sites": [
+    { "addr": "0x4008287a", "len": 10, "stockSha256": "6245289309dadd280eb1728e979d72b6bfcb699bfc635ab52604fa387bd18a7c", "target": "mw_samples_prepare", "op": "jsr" },
+    { "addr": "0x40082fb6", "len": 6, "stockSha256": "435b8c7f1acd62026f805693de55b1699a21f0e03cf13611b706a0cb6f3ef16e", "target": "mw_samples_length", "op": "jsr" },
+    { "addr": "0x40082fce", "len": 14, "stockSha256": "e5c38b2fed268c6d52174da9083855be0341b5d3d177d2d94695ba0bda60270d", "target": "mw_samples_get_page", "op": "jsr" },
+    { "addr": "0x40083026", "len": 8, "stockSha256": "707708613492c4790820a8301777376b7cb3a071c3f2738861678b492adde755", "target": "mw_samples_finish", "op": "jsr" }
+  ],
+  "bindings": {
+    "mw_stock_mmc_read": "0x4010f612",
+    "mw_stock_malloc": "0x401036d0",
+    "mw_stock_free": "0x401038d6",
+    "mw_stock_memcpy": "0x4011613c",
+    "mw_stock_memset": "0x40116184",
+    "mw_stock_start_sender": "0x40082e9c",
+    "mw_stock_sender_ordinal": "0x41bbf424",
+    "mw_stock_sender_state": "0x41bb32b0",
+    "mw_stock_sender_index": "0x1000000c",
+    "mw_stock_sender_blob": "0x4d84f2c5"
+  }
+}
