@@ -312,7 +312,7 @@ export async function readStability(db: Database, now = Date.now()): Promise<str
 }
 
 /** For the hourly diagnostics cleanup: snapshots keep the 30 shown days, the processed hours, the seen records and the
- * starts' bases 31 days. Working rows normally go when their day closes; any left of a day before the one being processed (a close that
+ * starts' bases 31 days, a share link 30 days past its expiry or withdrawal. Working rows normally go when their day closes; any left of a day before the one being processed (a close that
  * failed) go once they are two days old. The day being processed keeps its rows, also during a backfill. */
 export function stabilityCleanup(db: Database, now = new Date()): Statement[] {
   const ms = now.getTime(), shown = dayOf(ms - (STABILITY_DAYS - 1) * DAY), seen = dayOf(ms - (STABILITY_DAYS + 1) * DAY), stale = dayOf(ms - 2 * DAY)
@@ -322,5 +322,7 @@ export function stabilityCleanup(db: Database, now = new Date()): Statement[] {
     db.prepare('DELETE FROM stability_hours WHERE hour<?').bind(seen), db.prepare('DELETE FROM stability_seen WHERE day<?').bind(seen),
     db.prepare('DELETE FROM stability_boots WHERE day<?').bind(seen), db.prepare('DELETE FROM stability_attempts WHERE hour<?').bind(seen),
     db.prepare('DELETE FROM stability_work WHERE ' + left).bind(stale), db.prepare('DELETE FROM stability_work_bins WHERE ' + left).bind(stale),
+    // Share links (server/stability-shares.ts) 30 days after they expired or were withdrawn.
+    db.prepare('DELETE FROM stability_shares WHERE expires_at<? OR revoked_at<?').bind(iso(ms - 30 * DAY), iso(ms - 30 * DAY)),
   ]
 }

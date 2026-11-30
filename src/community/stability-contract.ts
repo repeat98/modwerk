@@ -93,3 +93,39 @@ export interface PublicStability {
   /** Newest published version first; only versions with a shown cell. */
   bases: StabilityBase[]
 }
+
+/** Private share links to the Stability view (POST /api/admin/stability/shares, GET /api/stability/shared,
+ * #stability-view/<secret>, docs/STATISTICS.md "Share links"). The secret is 32 random bytes as base64url; the server
+ * keeps only its SHA-256 and shows it once, when the link is made. It travels in this header, never in a URL the server
+ * sees: the page keeps it in the hash fragment. */
+export const STABILITY_SHARE_HEADER = 'X-Stability-Share'
+/** How long a new link stays valid, in days; 30 is offered first. */
+export const STABILITY_SHARE_DAYS = [7, 30, 90] as const
+export const STABILITY_SHARE_DEFAULT_DAYS = 30
+export const STABILITY_SHARE_LABEL_MAX = 80
+/** Links that may be active (not expired or withdrawn) at once. */
+export const STABILITY_SHARES_ACTIVE_MAX = 50
+/** The secret's form: 32 bytes as unpadded base64url. */
+export const STABILITY_SHARE_TOKEN = /^[A-Za-z0-9_-]{43}$/
+/** The viewer's answer for any link that does not open: unknown, expired and withdrawn alike. */
+export const STABILITY_SHARE_GONE = 'This link has expired or was withdrawn.'
+export type StabilityShareDays = typeof STABILITY_SHARE_DAYS[number]
+export type StabilityShareStatus = 'active' | 'expired' | 'revoked'
+/** A link in the admin list: never its secret. Times are ISO. */
+export interface StabilityShare {
+  id: string
+  label: string
+  createdAt: string
+  expiresAt: string
+  revokedAt: string | null
+  lastViewedAt: string | null
+  status: StabilityShareStatus
+}
+/** The answer to making a link: the only time its secret leaves the server. */
+export interface StabilityShareCreated {
+  id: string
+  label: string
+  createdAt: string
+  expiresAt: string
+  token: string
+}
