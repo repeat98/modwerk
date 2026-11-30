@@ -1,6 +1,6 @@
 # Digitakt II base 1c2c2016: linked-voices fixes, shared level, chord recording, restored sounds
 
-The Digitakt II Modwerk base (OS 1.17) as this pull request records it: **1c2c2016** (`modwerk-base-digitakt-ii-1c2c2016.elemod`, `sdk/machines/digitakt-ii/base-binding.json`). It is `base/digitakt-ii-next` with the hold-back of chord recording (`e18ca55eb`) reverted, plus #2204 and the restore of a voice track's own sound. Over `948be0c4` it adds:
+The Digitakt II Modwerk base (OS 1.17) this pull request's source builds: **1c2c2016**. The release step (the binding, the vendored package and the pin) is not part of it: it is done once, on the combined build of the next release (owner, 30 November 2026), so `base-binding.json` still names `948be0c4`. It is `base/digitakt-ii-next` with the hold-back of chord recording (`e18ca55eb`) reverted, plus #2204 and the restore of a voice track's own sound. Over `948be0c4` it adds:
 
 - the linked-voices fixes of #2204: the VOICES row's icon and a label that follows the track, voice tracks that always load the lead's sound, and former voices that keep the lead's machine until their own note (`VOICES.md`, Which sound a voice loads, Leaving a group);
 - the lead's track level shared with its voices (#2204);
@@ -26,6 +26,6 @@ Not checked on a unit: MIDI chords (sounded odd on `27dfadf8`, a recording is to
 
 `npm run test:procedure` was not run: the Digitakt II steps it would add (USB link, soak, price) do not exist yet, as for `948be0c4`.
 
-## Pin
+## Release
 
-After this merges, step 2 points the pin record `sdk/imports/elekloader-modwerk-base-digitakt-ii-2026-11-19.json` at this package with the merge commit, `npm run elekloader:update -- --overlay <record>` vendors it, and the `948be0c4` files leave the imports and the vendored catalog, as #2143 did for `948be0c4`.
+None here. Once #2204, this, #2445 and #2446 are on `base/digitakt-ii-next`, the combined base is recorded once by `machine:base -- digitakt-ii --write`, vendored and pinned, and its exact image runs one unit round.
