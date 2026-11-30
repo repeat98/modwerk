@@ -121,6 +121,8 @@ describe('public legal information',()=>{
   expect(privacy).toContain('off by default');expect(privacy).toContain(OPERATOR.complaintsUrl);expect(privacy).toContain('Deutsch');expect(privacy).not.toMatch(/type="checkbox"[^>]*checked/)
   // The stability working data kept under the keyed sharer hash: seen records, each start's base and the open day's sums (server/stability.ts).
   for(const kept of ['each record’s start and sequence number','the base version each start ran','the sharer’s sums for the day'])expect(privacy).toContain(kept)
+  // Share links show the same totals to people the site picks (server/stability-shares.ts).
+  for(const kept of ['private links to people Modwerk chooses','no account, name, report or count of sharers'])expect(privacy).toContain(kept)
  })
  it('renders the modding guidelines from the one repository file, with links that work on GitHub and the site',()=>{
   const source=readFileSync(new URL('../../MODDING_GUIDELINES.md',import.meta.url),'utf8'),page=renderToStaticMarkup(createElement(LegalPage,{route:'modding-guidelines'}))
