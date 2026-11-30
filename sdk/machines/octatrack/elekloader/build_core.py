@@ -2000,7 +2000,7 @@ def main():
         shutil.copyfile(HERE / 'dsp_core1.s', source / 'dsp_core1.s')
         if stream:
             (source / 'dsp_core1.s').write_text(stream.core1((source / 'dsp_core1.s').read_text(), args))
-        for name in ('dsp_journal.h', 'dsp_journal_manager.h', 'fxmap.h', 'fxpage.h', 'fxmap.c', 'fxmap.s', 'fxpage.c', 'fxpage.s', 'status.c', 'status.s', 'status.h', 'load_wire.h', 'selftest.h', 'diag.c', 'diag.h'):
+        for name in ('dsp_journal.h', 'dsp_journal_manager.h', 'fxmap.h', 'fxpage.h', 'fxmap.c', 'fxmap.s', 'fxpage.c', 'fxpage.s', 'status.c', 'status.s', 'status.h', 'load_wire.h', 'selftest.h', 'in_use.h', 'diag.c', 'diag.h'):
             shutil.copyfile(HERE / name, source / name)
         if args.resident_on_demand:
             (source / 'status.c').write_text(resident_engines.status((source / 'status.c').read_text()))
