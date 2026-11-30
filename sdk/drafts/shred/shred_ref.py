@@ -109,10 +109,10 @@ def word(v):
 GW = tuple(word(g_of(k) / G_MAX) for k in KS)                                   # g / 4
 KB = tuple(word(k_for_halfgain(eq_q(k), BOOST_DB) / 8.0) for k in KS)          # k / 8, boosting bells
 KC = tuple(word(k_for_halfgain(eq_q(k), CUT_DB) / 8.0) for k in KS)            # k / 8, the cutting bell
-# Bell 3's boost, read from HDCR: +16 dB at 0 to +24 dB at 127, rising fast at first (half the way, +20 dB, by HDCR
-# 16; +22 by 32, +23 by 48), so a short HDCR already bites; the table holds (A - 1) / 32. Its last point (128) lies on
-# the line through 124 and 127, so the interpolation hits +24 dB at 127 exactly.
-G3_BASE_DB, G3_TOP_DB, G3_HALF = 16.0, BOOST_DB, 16.0
+# Bell 3's boost, read from HDCR: +16 dB at 0 to +23 dB at 127, rising fast at first (half the way, +19.5 dB, by HDCR
+# 16; +21.3 by 32, +22.1 by 48), so a short HDCR already bites; the table holds (A - 1) / 32. Its last point (128)
+# lies on the line through 124 and 127, so the interpolation hits +23 dB at 127 exactly.
+G3_BASE_DB, G3_TOP_DB, G3_HALF = 16.0, 23.0, 16.0
 
 
 def g3_db(k):
