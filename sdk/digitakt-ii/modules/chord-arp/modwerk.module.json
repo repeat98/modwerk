@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "chord-arp",
   "name": "Chord Arp",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "machine": "digitakt-ii",
   "category": "playback",
   "exclusive": false,
