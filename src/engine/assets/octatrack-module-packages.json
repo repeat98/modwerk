@@ -897,19 +897,26 @@
       "sha256": "d554753cf04faaf5dd3921a1b2c6ec34ed8d75521ae55a78148736ff560bd8f9"
     },
     {
+      "id": "arr-rows",
+      "octabam": true,
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/arr-rows/0.2.0-experimental.mwrm",
+      "abi": 8,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Arr Rows",
+      "module": "591ac11d",
+      "bytes": 6152,
+      "sha256": "46e758728ef3d285805590c4df76396b5dd01d2d69728a3474c89b4078b4be19"
+    },
+    {
       "id": "smart-reload",
       "octabam": true,
       "version": "0.1.0-experimental",
       "path": "octatrack-modules/smart-reload/0.1.0-experimental.mwrm",
-      "abi": 7,
-      "features": 1,
-      "sites": 1,
-      "copies": 0,
-      "fills": 0,
-      "name": "Smart Reload",
-      "module": "35c9a4f1",
-      "bytes": 1062,
-      "sha256": "8645424339ed0b58c690da25eb630e549f2be2aecda8f26c9bdcba7f9ddf5def"
+      "unitName": "Smart Reload"
     }
   ],
   "usbAudio": {

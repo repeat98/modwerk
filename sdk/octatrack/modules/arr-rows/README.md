@@ -46,20 +46,26 @@ Stock changes, listed as the module guides ask:
 
 ## Usage
 
+1. Open the arrangement editor.
+2. Mark rows: hold CUE and press DOWN or UP from the first row you want.
+3. Copy, clear, replace, insert or move them with the keys in Controls.
+4. Press the same keys again in the same place to undo, before any other change.
+
 ### Quick tutorial
 
 1. Open the arrangement editor (MKII: ARR, then EDIT; MKI: FUNC + PATTERN for arrangement mode, then FUNC + BANK and EDIT).
 2. Put the cursor on the first row you want, hold CUE and press DOWN (or UP) until the rows are marked.
 3. Press FUNC + REC to copy them, or FUNC + PLAY to clear them.
 4. Move the cursor to where they should go and press FUNC + STOP to replace that row with them (or select rows first to replace those), or hold CUE and press FUNC + STOP to insert them.
-5. Press the same keys again in the same place to undo the paste, clear or insert.
+5. Hold CUE and press LEFT or RIGHT to move the selected rows (or the cursor row) up or down one place; the marks and the cursor move with them.
+6. Press the same keys again in the same place to undo the paste, clear or insert.
 
 To move a section to another arrangement: copy it, open ARR CHANGE (or the menu's CHANGE) and pick the other
 arrangement, open EDIT and paste or insert.
 
 ## Compatibility and limitations
 
-- OS 1.40C. Not yet tested on a unit.
+- OS 1.40C. Tested on an MKI; not yet tested on an MKII.
 - Takes nothing outside the arrangement editor. UI claims: CUE + UP, CUE + DOWN, CUE + LEFT, CUE + RIGHT, FUNC + REC,
   FUNC + PLAY, FUNC + STOP, CUE + FUNC + STOP and FUNC + DOWN (on a HALT row) in the editor, and the editor's screen
   (the inverted row numbers).
@@ -112,5 +118,7 @@ Emulator captures of the 1.40C editor with the module installed on the beta base
 ![FUNC + REC: COPY 6 ROWS](media/ot-copy.png)
 
 ![Rows 001-002 replaced with the six copied rows](media/ot-paste.png)
+
+![CUE + RIGHT twice: rows A04-A06 moved down two places](media/ot-move.png)
 
 The module makes no sound.
