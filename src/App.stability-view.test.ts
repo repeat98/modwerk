@@ -42,9 +42,9 @@ beforeEach(() => {
 })
 afterEach(async () => { await act(() => root.unmount()); container.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); window.location.hash = '' })
 
-async function open(hash: string) {
+async function open(hash: string, session = emptySession) {
   window.location.hash = hash
-  const value = { session: emptySession, loading: false, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {} }
+  const value = { session, loading: false, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {} }
   await act(async () => root.render(createElement(CommunityContext.Provider, { value }, createElement(App))))
   for (let index = 0; index < 5; index++) await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
 }
@@ -85,4 +85,20 @@ it('shows the expired page for a withdrawn link, and for an address that cannot 
   expect(container.querySelector('h1')?.textContent).toBe('This link has expired or was withdrawn')
   expect(sent.filter(request => request.url.endsWith('/stability/shared'))).toEqual([])
   expect(document.title).toBe(pageTitle('Stability'))
+})
+
+it('keeps the secret out of the sign-in links a signed-out viewer can open, and out of storage after following one', async () => {
+  await open('stability-view/' + TOKEN, { ...emptySession, available: true })
+  const bell = container.querySelector<HTMLButtonElement>('.notification-bell-button')
+  expect(bell).not.toBeNull()
+  await act(async () => bell!.click())
+  const links = [...container.querySelectorAll<HTMLAnchorElement>('a[href^="#account/"]')]
+  expect(links.length).toBeGreaterThan(0)
+  for (const link of links) expect(link.getAttribute('href')).not.toContain('stability-view')
+  expect(container.innerHTML).not.toContain(TOKEN)
+  // Following Create account remembers where to return after verification: the forum, not the link.
+  await open('account/register?next=' + encodeURIComponent('stability-view/' + TOKEN), { ...emptySession, available: true })
+  const stored = Object.keys(localStorage).map(key => localStorage.getItem(key) ?? '').join(' ')
+  expect(stored).not.toContain(TOKEN)
+  expect(container.innerHTML).not.toContain(TOKEN)
 })

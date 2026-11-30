@@ -95,8 +95,9 @@ export async function apiFetch(path: string, options: RequestInit = {}, expected
   const recovery=method==='GET'&&replayable?await readRecovery().begin(options.signal??undefined):undefined
   if(recovery===null)throw unreachable()
   let outcome: Exchange={}
-  // Administrator statistics can be slow by design; a second copy would only double their database work.
-  const hedge=method==='GET'&&replayable&&!path.startsWith('/admin/')
+  // Administrator statistics can be slow by design; a second copy would only double their database work. A shared
+  // Stability link reads the same answer (a rebuild when it is old) and its view polls again anyway.
+  const hedge=method==='GET'&&replayable&&!path.startsWith('/admin/')&&path.split('?')[0]!=='/stability/shared'
   try { outcome=await exchange(apiUrl(path),{...options,headers,credentials:'same-origin',redirect:'error'},attempts,hedge,options.signal??undefined) }
   finally { recovery?.finish(outcome.reachable) }
   const result=outcome.response
