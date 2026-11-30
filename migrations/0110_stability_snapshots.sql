@@ -1,4 +1,4 @@
--- The public Stability page (server/stability.ts, docs/STATISTICS.md): the five-minute cron processes each finished UTC
+-- The admin Stability view (server/stability.ts, docs/STATISTICS.md): the five-minute cron processes each finished UTC
 -- hour of shared Octatrack diagnostics once and keeps only what these tables hold. No table holds an account, guest ID,
 -- report or module list; the working tables key a sharer by an HMAC digest keyed with a server secret.
 
@@ -72,7 +72,7 @@ CREATE TABLE stability_work_bins (
   PRIMARY KEY(day,hour,sharer,metric,bin)
 ) WITHOUT ROWID;
 
--- One UTC day's public figures, aggregates only: the shown batches so far, frozen once `closed`. Load in per mille,
+-- One UTC day's published figures, aggregates only: the shown batches so far, frozen once `closed`. Load in per mille,
 -- `samples` in the logs' half-seconds. Hourly cleanup keeps 30 days.
 CREATE TABLE stability_days (
   day TEXT PRIMARY KEY,

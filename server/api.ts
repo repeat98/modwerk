@@ -107,8 +107,6 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if (path === '/api/catalog' && request.method === 'GET') return response((await db.prepare("SELECT s.module_id,s.title,s.repository_url,s.description,s.usage,s.resource_notes,s.test_report_url,s.reviewed_at,strftime('%Y-%m-%dT%H:%M:%SZ',s.reviewed_at) AS updated_at,(SELECT strftime('%Y-%m-%dT%H:%M:%SZ', MIN(first.reviewed_at)) FROM submissions first WHERE first.module_id=s.module_id AND first.status='approved') AS added_at,u.github_login AS author FROM module_publications p JOIN submissions s ON s.id=p.submission_id JOIN users u ON u.id=s.owner_id ORDER BY s.reviewed_at DESC").all()).results)
     if(path==='/api/community/summary'&&request.method==='GET')return response(await sharedModuleStatistics(db,url.searchParams.get('fresh')==='1'&&await throttle(db,'summary-fresh:'+(request.headers.get('CF-Connecting-IP')??'local'),30).then(()=>true,()=>false))) // past the limit, the shared answer
     if(path==='/api/community/online'&&request.method==='GET')return response(await membersOnline(db))
-    // Public and cacheable: anonymous aggregates only (server/stability.ts), the same for everyone, polled every 30 s.
-    if(path==='/api/stability'&&request.method==='GET')return new Response(await readStability(db),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=30','X-Content-Type-Options':'nosniff'}})
     if (path === '/api/announcements' && request.method === 'GET') return response({ items: await publicAnnouncementItems(db) })
     const developerAuth = await developerAuthentication(request,env,db)
     if(developerAuth)return developerAuth
@@ -305,6 +303,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       if (diagnosticsMail) return diagnosticsMail
       if (path === '/api/admin/insights' && request.method === 'GET') return response(await adminInsights(db))
       if (path === '/api/admin/octatrack' && request.method === 'GET') return response(await adminOctatrack(db))
+      // The admin Stability view: the stored anonymous aggregates (server/stability.ts), never reports.
+      if (path === '/api/admin/stability' && request.method === 'GET') return response(JSON.parse(await readStability(db)))
       if (path === '/api/admin/unanswered-threads' && request.method === 'GET') return response(await unansweredThreads(db,new Date(),url.searchParams))
       if (path === '/api/admin/activity' && request.method === 'GET') return response(await adminActivity(db,new Date(),Number(url.searchParams.get('days') ?? 30)))
       if (path === '/api/admin/accounts' && request.method === 'GET') return response(await adminAccounts(db,new Date(),Number(url.searchParams.get('days') ?? 30)))

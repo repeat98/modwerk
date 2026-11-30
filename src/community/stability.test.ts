@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { testDatabase, testServer } from './test-server'
 import worker from '../../worker'
 import { cleanupOctatrackDiagnostics } from '../../server/octatrack-diagnostics'
+import { digest } from '../../server/security'
 import { computeStability, readStability, runStability, shownCells, STABILITY_ATTEMPTS, STABILITY_HOURS_PER_RUN } from '../../server/stability'
 import { OCTATRACK_DIAGNOSTICS_VERSION as version } from './octatrack-diagnostics-contract'
 import { STABILITY_DAYS, STABILITY_MIN_SHARERS, type PublicStability, type StabilityDay } from './stability-contract'
@@ -63,7 +64,7 @@ const crowd = (make: Awaited<ReturnType<typeof fixture>>['sharer'], count: numbe
 const dayOf = (data: PublicStability, day: string) => data.daily.find(bucket => bucket.start === day)!
 const EMPTY = { shown: false, hours: null, problems: null, warnings: null, cpuMean: null, cpuP95: null, dspMean: null, dspP95: null, dropoutShare: null }
 
-describe('public Stability snapshots', () => {
+describe('Stability snapshots', () => {
   it('fills the 30 days a few finished hours a run, oldest first', async () => {
     const { env, count, db } = await fixture()
     expect(await runStability(env, NOW)).toBe(STABILITY_HOURS_PER_RUN)
@@ -339,7 +340,7 @@ describe('public Stability snapshots', () => {
     expect([count('stability_seen'), count('stability_boots')]).toEqual([0, 0])
   })
 
-  it('serves the stored answer to anyone without a session: cacheable, no identifiers, no hours, syncs or other bases', async () => {
+  it('serves the stored answer to administrators only: no public route, not cached, no identifiers, no hours, syncs or other bases', async () => {
     const now = Date.now(), server = await fixture(), hour = Math.floor(now / HOUR) * HOUR
     server.startAt(new Date(hour - 3 * HOUR).toISOString().slice(0, 13))
     const people = crowd(server.sharer, 5)
@@ -348,9 +349,15 @@ describe('public Stability snapshots', () => {
     const jobs: Promise<unknown>[] = []
     worker.scheduled({ cron: '*/5 * * * *' }, server.env, { waitUntil: job => { jobs.push(job) } })
     await Promise.all(jobs)
-    const response = await server.call('/stability')
+    expect((await server.call('/stability')).status).toBe(404) // no public route
+    expect((await server.call('/admin/stability')).status).toBe(403)
+    server.db.prepare("INSERT INTO users(id,display_name,username,email_verified) VALUES('member','member','member',1)").run()
+    server.db.prepare('INSERT INTO sessions(token_hash,user_id,expires) VALUES(?,?,?)').run(await digest('m'.repeat(64)), 'member', Math.floor(Date.now() / 1000) + 600)
+    expect((await server.call('/admin/stability', 'GET', undefined, 'm'.repeat(64))).status).toBe(403) // a member who is not an administrator
+    const admin = (await (await server.call('/auth/admin', 'POST', { key: 'e'.repeat(64) })).json()).token as string
+    const response = await server.call('/admin/stability', 'GET', undefined, '', admin)
     expect(response.status).toBe(200)
-    expect(response.headers.get('Cache-Control')).toBe('public, max-age=30')
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
     expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff')
     const text = await response.text(), data = JSON.parse(text) as PublicStability
     expect(data.daily).toHaveLength(STABILITY_DAYS)

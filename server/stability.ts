@@ -10,7 +10,7 @@ import {
   type PublicStability, type StabilityBase, type StabilityDay, type StabilityProblems, type StabilityWarnings,
 } from '../src/community/stability-contract'
 
-/* How the public Stability figures are made (docs/STATISTICS.md, "Public Stability page"):
+/* How the Stability figures are made (docs/STATISTICS.md, "Stability"), anonymous enough to be shown publicly later:
  *
  * 1. Every five minutes the cron processes the oldest finished UTC hour not yet processed, at most
  *    STABILITY_HOURS_PER_RUN of them, so a first run fills the 30 days gradually. Each reads only the shared reports
@@ -29,7 +29,7 @@ import {
  * 4. When the day's last hour is processed the day closes: its figures, and its base cells that pass the threshold
  *    and the complement rule, are frozen in `stability_days`/`stability_cells`, and its working rows are deleted.
  *    Unpublished sums left then are dropped. A closed day is never recomputed; hourly cleanup keeps 30 days.
- * 5. The public answer is built from those snapshot tables only and stored in shared_read_cache.
+ * 5. The answer (GET /api/admin/stability) is built from those snapshot tables only and stored in shared_read_cache.
  *
  * Records from unit starts on a base that is not a published version (development builds), or whose base is unknown,
  * and members who develop count nowhere. */
@@ -258,7 +258,7 @@ const add = <K extends string>(kinds: readonly K[], into: Record<K, number> | nu
 const total = (counts: Record<string, number>) => Object.values(counts).reduce((sum, value) => sum + value, 0)
 const per100h = (counts: Record<string, number> | null, samples: number) => counts && samples ? round(total(counts) / (samples / SAMPLES_PER_HOUR) * 100, 2) : null
 
-/** The public answer from the snapshot tables alone (at most 30 day rows and their cells); see the contract. */
+/** The answer from the snapshot tables alone (at most 30 day rows and their cells); see the contract. */
 export async function computeStability(db: Database, now = new Date()): Promise<PublicStability> {
   const ms = now.getTime(), from = dayOf(ms - (STABILITY_DAYS - 1) * DAY), to = dayOf(ms)
   const [days, cells, last] = await Promise.all([

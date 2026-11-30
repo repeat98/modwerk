@@ -128,7 +128,7 @@ export async function cleanupOctatrackDiagnostics(db: Database, now = new Date()
     db.prepare('DELETE FROM octatrack_guest_diagnostic_consent WHERE changed_at<=?').bind(since(now, DIAGNOSTIC_CONSENT_DAYS)), // its reports go with it (cascade)
     db.prepare('DELETE FROM octatrack_beta_daily WHERE day<=?').bind(since(now, DIAGNOSTIC_RETENTION_DAYS).slice(0,10)),
     db.prepare('DELETE FROM octatrack_count_daily WHERE day<=?').bind(since(now, DIAGNOSTIC_RETENTION_DAYS).slice(0,10)),
-    ...stabilityCleanup(db, now), // the public Stability page's snapshots and digests (server/stability.ts)
+    ...stabilityCleanup(db, now), // the Stability view's snapshots and digests (server/stability.ts)
   ])
 }
 /** The owner's agents read diagnostics with this key (`npm run diagnostics:pull`); it opens no other route. */

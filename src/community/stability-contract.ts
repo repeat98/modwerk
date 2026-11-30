@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 
-/** The public Stability page (#stability, GET /api/stability, server/stability.ts): how Modwerk Octatrack units run,
- * from the diagnostics members and guests chose to share. Anonymous aggregates only, published in batches:
+/** The admin Stability view (#admin/stability, GET /api/admin/stability, server/stability.ts): how Modwerk Octatrack
+ * units run, from the diagnostics members and guests chose to share. Anonymous aggregates only, published in batches,
+ * built to be safe to show publicly later (docs/STATISTICS.md):
  * - The cron processes each finished UTC hour once and adds it to its day only when the day's waiting hours come from
  *   at least STABILITY_MIN_SHARERS counting members (verified, not suspended, not developers, admins or module
  *   authors and maintainers) who logged time; guests' reports add data but never count towards the five. So two
@@ -13,7 +14,7 @@
  * - Reports from development builds (any base that is not a published version) and from developer accounts count
  *   nowhere. */
 export const STABILITY_MIN_SHARERS = 5
-/** diag.h's incident kinds that are real problems, in the order the page lists them. */
+/** diag.h's incident kinds that are real problems, in the order the view lists them. */
 export const STABILITY_PROBLEMS = ['freeze', 'crash', 'stall'] as const
 /** Incidents where the base's guards stepped in to protect the unit: load at 90 % or more, the frame guard skipping
  * tracks. Shown apart from problems. */
@@ -28,7 +29,7 @@ export const STABILITY_DROPOUT_GAP_US = 515
 export const STABILITY_DAYS = 30
 /** The width of the load histograms p95 is read from, per mille: a p95 is the upper edge of its bin (20 = 2 %). */
 export const STABILITY_LOAD_BIN = 20
-/** The page calls the figures paused when the last processed hour ended longer ago than this (normally about 1 h). */
+/** The view calls the figures paused when the last processed hour ended longer ago than this (normally about 1 h). */
 export const STABILITY_PAUSED_MINUTES = 120
 
 export type StabilityProblems = Record<StabilityProblem, number>
@@ -41,7 +42,7 @@ export interface StabilityDay {
   start: string
   /** The day is over and frozen; an open day (today, or yesterday until its last hour is processed) grows by batches. */
   closed: boolean
-  /** At least STABILITY_MIN_SHARERS counting members stand behind the day's shown batches. The page never publishes
+  /** At least STABILITY_MIN_SHARERS counting members stand behind the day's shown batches. The answer never says
    * how many people share: no sharer count leaves the server. */
   shown: boolean
   /** Unit hours the units' own logs cover (connected or not). One decimal. */
