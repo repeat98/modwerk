@@ -250,7 +250,7 @@ s04:
         mpy     x0,y1,a
         asr     #$1,a,a                 ; k (A - 1) / 16
         move    a,x:(r7+$07)
-; ---- bell 3: FRQ3 over stock 60..110, Q3 (SETUP C), +18.9 dB at HDCR 0 to +24 dB at 127 ----------------------------------------
+; ---- bell 3: FRQ3 over stock 60..110, Q3 (SETUP C), +16 dB at HDCR 0 to +24 dB at 127 ----------------------------------------
         move    x:(r6+$2),x0            ; FRQ3
         move    #>$3264ca,y1            ; 50/127
         mpy     x0,y1,a
@@ -270,7 +270,7 @@ s04:
         move    x:(r6+$5),a             ; HDCR
         move    x:(r7+$12),r5
         move    #>99,n5
-        bsr     s20                     ; (A - 1) / 32: +18.9 dB at HDCR 0 to +24 dB at 127, even in dB
+        bsr     s20                     ; (A - 1) / 32: +16 dB at HDCR 0 to +24 dB at 127, fast at first
         move    a,y1
         move    x:(r7+$14),x0
         mpy     x0,y1,a
