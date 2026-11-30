@@ -908,8 +908,8 @@
       "fills": 0,
       "name": "Smart Reload",
       "module": "35c9a4f1",
-      "bytes": 1022,
-      "sha256": "f6236768e4bab6d6d0a47eb764966b6df4a6835f4096e927d6a2710a6b48e718"
+      "bytes": 1062,
+      "sha256": "8645424339ed0b58c690da25eb630e549f2be2aecda8f26c9bdcba7f9ddf5def"
     }
   ],
   "usbAudio": {
