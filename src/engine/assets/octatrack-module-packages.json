@@ -934,6 +934,20 @@
   "usbAudio": {
     "configurable": {
       "name": "USB Audio",
+      "version": "0.4.3-experimental",
+      "path": "octatrack-modules/usb-audio-out-tracks-main-cue/0.4.3-experimental.mwrm",
+      "bytes": 22564,
+      "sha256": "3c3c996d2789f4aa96526628c5e794c4b52c056b19615499307b42092a87fb79",
+      "abi": 8,
+      "features": 131,
+      "sites": 3,
+      "copies": 4,
+      "fills": 0,
+      "installPresets": true,
+      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
+    },
+    "configurable-0.4.2": {
+      "name": "USB Audio",
       "version": "0.4.2-experimental",
       "path": "octatrack-modules/usb-audio-out-tracks-main-cue/0.4.2-experimental.mwrm",
       "bytes": 21964,
