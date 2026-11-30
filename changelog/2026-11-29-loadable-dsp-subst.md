@@ -1,0 +1,1 @@
+Loadable Octatrack USB packages now keep the same placement checks as the base build when a module declares `dsp.subst`: `_loadable_text` applies defines, then payload subst, and refuses when A and B differ. The browser packager no longer bypasses those checks.

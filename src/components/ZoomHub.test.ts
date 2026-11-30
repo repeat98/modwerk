@@ -488,7 +488,7 @@ describe('syncing the set to the pedal', () => {
     expect(open().querySelector('h2')?.textContent).toBe('Live')
     expect(container.querySelector('.hub-set-open strong')?.textContent).toBe('Live')
     for (let i = 0; i < 100 && !/Installs/.test(open().textContent ?? ''); i++) await settle()
-    expect(open().querySelector('.hub-sync p')?.textContent).toBe(orphan ? 'Installs 2 · Removes 1 · 391 KB free' : 'Installs 2 · Removes 1 · needs 1 KB of 391 KB free')
+    expect(open().querySelector('.hub-sync')?.textContent).toBe(orphan ? 'Installs 2 · Removes 1 · 391 KB free' : 'Installs 2 · Removes 1 · needs 1 KB of 391 KB free')
     expect([...open().querySelectorAll('.module-tile:not(.is-add)')].map(tile => tile.querySelector('strong')?.textContent + ' ' + tile.querySelector('.module-tile-state')?.textContent)).toEqual(['loop Adds', 'scope Adds', 'dirt Leaves'])
     await click(button('Sync to MS-70CDR'))
     for (let i = 0; i < 200 && !/has your set/.test(open().textContent ?? ''); i++) await settle()
@@ -501,7 +501,7 @@ describe('syncing the set to the pedal', () => {
     expect(button('Sync to MS-70CDR').disabled).toBe(true)
     expect([...open().querySelectorAll('.module-tile:not(.is-add) .module-tile-state')].map(chip => chip.textContent)).toEqual(['On it', 'On it'])
     expect(open().querySelector('a.module-tile-open')?.getAttribute('href')).toBe('#zoom-ms-70cdr/module/loop')
-    expect(container.querySelector('.hub-set-open em')?.textContent).toBe('Editing · On your MS-70CDR')
+    expect(container.querySelector('.hub-set-open em')?.textContent).toBe('On your MS-70CDR')
   })
   it('won’t start a sync that doesn’t fit in the pedal’s free space', async () => {
     const scope = fakeEffect('SCOPE.ZDL', 8, 468, '0.03', 900), fake = fakeZoomPedal({ files: [fakeEffectList({ 8: [] })], free: 5000 }), link = new ZoomLink(() => Promise.resolve(fake.access), 200)
@@ -510,7 +510,7 @@ describe('syncing the set to the pedal', () => {
     const effects = [await listed('scope', 'Scope.ZDL', 468, scope.data)]
     await act(() => root.render(createElement(ZoomHub, { device, view: 'set', link, sets: [live], selectedId: 'live', onSelect: () => {}, onNew: () => {}, onSetAction: () => {}, listed: effects })))
     for (let i = 0; i < 100 && !/Installs/.test(open().textContent ?? ''); i++) await settle()
-    expect(open().querySelector('.hub-sync p')?.textContent).toMatch(/needs 1 KB of 5 KB free.*Not enough space/)
+    expect(open().querySelector('.hub-sync')?.textContent).toMatch(/needs 1 KB of 5 KB free.*Not enough space/)
     expect(button('Sync to MS-70CDR').disabled).toBe(true)
   })
   it('stops at a failed step, says which and what was done, and offers the effect list from before the sync', async () => {
@@ -553,7 +553,7 @@ describe('syncing the set to the pedal', () => {
     await act(() => root.render(createElement(ZoomHub, { device, view: 'set', link, sets: [live], selectedId: 'live', onSelect: () => {}, onNew: () => {}, onSetAction: () => {}, listed: effects })))
     for (let i = 0; i < 100 && !/Installs/.test(open().textContent ?? ''); i++) await settle()
     expect(button('Sync to MS-70CDR').disabled).toBe(true)
-    expect(open().querySelector('.hub-sync p')?.textContent).toMatch(/Effect file changes require the MS-70CDR with Zoom 2\.10/)
+    expect(open().querySelector('.hub-sync')?.textContent).toMatch(/Effect file changes require the MS-70CDR with Zoom 2\.10/)
   })
 })
 

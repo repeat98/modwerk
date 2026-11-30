@@ -52,7 +52,8 @@ import { parseArgs } from 'node:util'
 import { sha } from '../src/engine/elektron/bytes.ts'
 import * as formats from '../src/engine/elektron/firmware-formats.ts'
 import { OCTATRACK } from '../src/engine/elektron/devices.ts'
-import { UploadSession } from '../src/engine/elekloader/upload-session.ts'
+import { UploadSession, UploadUnconfirmedError } from '../src/engine/elekloader/upload-session.ts'
+import { confirmUsbRollback } from './usb-rollback-confirmation.mjs'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport } from '../src/engine/elekloader/upload-usb.ts'
 import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, describeDetail, describeUsbGone, freezeSamples, parseDeviceLog, restartSeen } from '../src/engine/elekloader/device-log.ts'
 import { DSP_REPORT_NAMES as REPORT_NAMES, describeStallFrames, describeStallPackets } from '../src/community/octatrack-diagnostics-contract.ts'
@@ -676,6 +677,8 @@ async function retried(step) {
  * that logged a crash, a stall, a frozen UI or a skipped track is rolled back even with --accept, and the command exits 1. */
 async function trial(session, pkg) {
   const logged = () => readLog().catch(() => undefined), before = await logged()
+  const original = session.status
+  const baseline = ((await transport.capabilities())?.features ?? 0) & RuntimeFeature.moduleSets ? await transport.setIdentity() : undefined
   await stopping(() => session.stage(pkg, { signal: interrupt.signal })); await session.activate(); await session.startTrial()
   console.log(`trial: ${pkg.sha256.slice(0, 16)}… running`)
   for (let second = 1; second <= seconds && !interrupt.signal.aborted; second++) {
@@ -688,7 +691,31 @@ async function trial(session, pkg) {
   console.log('verdict: ' + verdict.lines.join('\n  '))
   if (verdict.failed && command !== 'serve') process.exitCode = 1
   if (values.accept && !interrupt.signal.aborted && !verdict.failed) { await session.accept(); console.log('accepted') }
-  else { await stopping(() => session.rollback()); console.log('rolled back' + (verdict.failed ? ': the trial logged a fault (above), so it is not kept' : values.accept ? '' : ' (pass --accept to keep it)')) }
+  else {
+    const mayReconnect = await transport.hasUsbFunctionChanges().catch(() => false)
+    try { await stopping(() => session.rollback()) }
+    catch (error) {
+      const last = session.status
+      if (!mayReconnect || !baseline || !(error instanceof UploadUnconfirmedError) || error.upload?.command !== 'rollback' ||
+          last.generation !== original.generation + 1 || !['pending', 'recovery'].includes(last.phase)) throw error
+      bench.socket.end() // The failed connection stays closed and untrusted.
+      const status = await confirmUsbRollback({ base: identity.base, capacity: original.capacity,
+        previous: original.active, baseline, generation: last.generation + 1,
+        transaction: last.currentTransaction, received: pkg.data.length }, async () => {
+        const next = new Bench(values.socket, { timeoutMs: 2500 })
+        try {
+          await next.ready()
+          const found = new UsbVendorTransport(device(next), findVendorInterface(await enumerate(next, true)), { pollMs: 5 })
+          if ((await found.identify()).base !== identity.base) throw Object.assign(new Error('A different Base reconnected.'), { definitive: true })
+          const fresh = await UploadSession.connect(found, identity.base)
+          return { session: fresh, setIdentity: () => found.setIdentity(), close: () => next.socket.end() }
+        } catch (openError) { next.socket.end(); throw openError }
+      })
+      console.log('rolled back: confirmed after USB reconnect by fresh HELLO, exact transaction/generation and original module-set digest')
+      return status
+    }
+    console.log('rolled back' + (verdict.failed ? ': the trial logged a fault (above), so it is not kept' : values.accept ? '' : ' (pass --accept to keep it)'))
+  }
   const left = Date.now(), status = await session.leaveUploadMode()
   console.log(`left upload mode in ${Date.now() - left} ms`) // the card-set save runs first, in the same task
   return status
