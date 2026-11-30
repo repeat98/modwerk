@@ -6,6 +6,7 @@ import { api } from './api'
 import type { AdminOctatrack, AdminOctatrackCount, AdminOctatrackDay } from './admin-octatrack-contract'
 import { baseLayout, baseVersion, layoutName, runningLayout } from '../engine/elekloader/base-variants'
 import { STABILITY_PROBLEM_LABELS } from './stability-contract'
+import { columnKeyDown } from '../components/chart-columns'
 
 const format = (value: number) => value.toLocaleString()
 const plural = (count: number, word: string) => format(count) + ' ' + word + (count === 1 ? '' : 's')
@@ -81,10 +82,7 @@ export function OctatrackAdminReport({ data, loading, error, refresh, metric, on
         {data.daily.map((row, index) => <button key={row.day} type="button" className={row.day === data.to ? 'is-today' : ''} title={dateLabel(row.day) + ': ' + describe(row)}
           aria-label={row.day + ': ' + describe(row)} aria-pressed={selected.day === row.day} tabIndex={selected.day === row.day ? 0 : -1}
           onClick={() => onSelectDay(row.day)} onMouseEnter={() => onSelectDay(row.day)}
-          onKeyDown={event => {
-            const next = event.key === 'ArrowRight' ? Math.min(index + 1, data.daily.length - 1) : event.key === 'ArrowLeft' ? Math.max(index - 1, 0) : event.key === 'Home' ? 0 : event.key === 'End' ? data.daily.length - 1 : null
-            if (next !== null) { event.preventDefault(); onSelectDay(data.daily[next].day); (event.currentTarget.parentElement?.children[next] as HTMLButtonElement)?.focus() }
-          }}><span style={{ height: Math.max(2, values[index] / max * 100) + '%' }}/></button>)}
+          onKeyDown={event => columnKeyDown(event, index, data.daily.length, next => onSelectDay(data.daily[next].day))}><span style={{ height: Math.max(2, values[index] / max * 100) + '%' }}/></button>)}
       </div>
       <div className="chart-dates"><span>{dateLabel(data.from)}</span><span>{dateLabel(data.to)} · partial</span></div>
       <p className="statistics-selected" aria-live="polite">{dateLabel(selected.day)} · {describe(selected)}{metric !== 'installs' && selected.started ? ' · ' + format(selected.kept) + ' kept, ' + format(selected.failed) + ' failed, ' + format(selected.undone) + ' undone of ' + format(selected.started) + ' started' : ''}</p>

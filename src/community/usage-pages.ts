@@ -11,7 +11,7 @@ const sections = {
   forum: 'Forum', 'forum-thread': 'Forum · discussions', 'forum-profile': 'Forum · profiles',
   'forum-messages': 'Private messages', 'forum-compose': 'New discussion', 'forum-shoutbox': 'Shoutbox archive',
   account: 'Account', developer: 'Creator settings', 'module-sets': 'Module sets', 'module-set': 'Module set details',
-  'community-module': 'Community module details', submit: 'Submit a module', faq: 'FAQ', credits: 'Credits', projects: 'Other projects',
+  'community-module': 'Community module details', submit: 'Submit a module', faq: 'FAQ', credits: 'Credits', stability: 'Stability', projects: 'Other projects',
   privacy: 'Privacy notice', impressum: 'Impressum', 'community-rules': 'Community rules', 'modding-guidelines': 'Modding guidelines',
   'report-content': 'Report content', 'page-not-found': 'Legacy unclassified / missing pages',
   'missing-page': 'Page not found', unclassified: 'Unclassified page',

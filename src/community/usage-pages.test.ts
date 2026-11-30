@@ -16,7 +16,7 @@ describe('closed page catalog', () => {
     ['device/digitakt', null], ['devices', null], ['your-octatrack', null], ['octatrack', 'octatrack-status'],
     ['overview', 'overview'], ['faq/installing', 'faq'], ['octatrack/backups', 'octatrack-backups'],
     ['octatrack/samples', 'octatrack-samples'], ['octatrack/setup', 'octatrack-setup'], ['octatrack/screen', 'octatrack-screen'], ['octatrack/diagnostics', 'octatrack-diagnostics'],
-    ['beta/join/private-campaign', 'account'], ['page-not-found', 'missing-page'],
+    ['beta/join/private-campaign', 'account'], ['page-not-found', 'missing-page'], ['stability', 'stability'],
   ])('maps %s without exposing arbitrary route content', (route, page) => {
     expect(usagePage(route)).toBe(page)
     if (page) expect(isUsagePage(page)).toBe(true)
