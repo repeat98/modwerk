@@ -2,8 +2,11 @@
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { STABILITY_DAYS, type PublicStability, type StabilityDay } from '../community/stability-contract'
-import { StabilityReport } from './StabilityPage'
+import { STABILITY_DAYS, type PublicStability, type StabilityDay } from './stability-contract'
+import { StabilityAdmin, StabilityReport } from './StabilityAdmin'
+import { api } from './api'
+
+vi.mock('./api', async original => ({ ...await original<typeof import('./api')>(), api: vi.fn() }))
 
 const bucket = (start: string, index: number): StabilityDay => ({ start, closed: index < STABILITY_DAYS - 1, shown: true, hours: 10, problems: { freeze: index, crash: 0, stall: 0 }, warnings: { hot: 1, shed: 0 }, cpuMean: 500, cpuP95: 600, dspMean: 550, dspP95: 700, dropoutShare: 0 })
 const day = (index: number) => new Date(Date.parse('2026-11-01T00:00:00Z') + index * 86400000).toISOString().slice(0, 10)
@@ -31,6 +34,9 @@ it('inspects columns with the keyboard and shows the same data as a table', asyn
   expect(chart('Load warnings per 100 hours').querySelector('.statistics-selected')?.textContent).toBe('Nov 30: 10.00 warnings per 100 hours (1 Load at 90% or more) over 10.0 hours, day so far')
   for (const title of ['CPU', 'DSP, busier core', 'Windows with a dropout']) expect(chart(title).querySelectorAll('.stability-columns button')).toHaveLength(STABILITY_DAYS)
   expect(container.querySelector('.statistics-resolution')).toBeNull()
+  // A release day says so when it is inspected.
+  await act(() => columns[25].click())
+  expect(problems.querySelector('.statistics-selected')?.textContent).toBe('Nov 26: 250.00 problems per 100 hours (25 UI froze) over 10.0 hours. Base 0.8.3 released')
 
   const table = [...problems.querySelectorAll<HTMLButtonElement>('.stability-chart-head button')].find(button => button.textContent === 'Table')!
   await act(() => table.click())
@@ -55,4 +61,49 @@ it('announces only the columns the reader picks, not the figures a poll brings i
   await render({ ...later, daily: later.daily.map((day, index) => index === 1 ? { ...day, hours: 20 } : day) })
   expect(chart('Problems per 100 hours').querySelector('.statistics-selected')?.textContent).toContain('over 20.0 hours')
   expect(live()[0].textContent).toContain('over 10.0 hours')
+})
+
+it('shows a tab per machine, the Octatrack live, and an In construction panel for the others, kept in the URL', async () => {
+  vi.mocked(api).mockResolvedValue(data)
+  const open = (machine?: string) => act(async () => root.render(createElement(StabilityAdmin, { machine })))
+  await open()
+  const tabs = () => [...container.querySelectorAll<HTMLButtonElement>('[role="tablist"] [role="tab"]')]
+  const names = tabs().map(tab => tab.textContent)
+  expect(names[0]).toBe('Octatrack MKI / MKII Live')
+  expect(names).toContain('Digitakt mk1'); expect(names).toContain('Analog Rytm MKII'); expect(new Set(names).size).toBe(names.length)
+  expect(container.querySelector('[role="tablist"]')?.getAttribute('aria-label')).toBe('Machine')
+  expect(tabs()[0].getAttribute('aria-selected')).toBe('true'); expect(tabs()[0].tabIndex).toBe(0); expect(tabs()[1].tabIndex).toBe(-1)
+  const panel = container.querySelector('[role="tabpanel"]')!
+  expect(panel.getAttribute('aria-labelledby')).toBe('stability-tab-octatrack'); expect(tabs()[0].getAttribute('aria-controls')).toBe(panel.id)
+  expect(panel.querySelector('h2')?.textContent).toBe('Octatrack units')
+  expect(api).toHaveBeenCalledWith('/admin/stability', expect.anything())
+  expect(container.textContent).not.toMatch(/Share diagnostics|Share your diagnostics/)
+
+  // Arrow keys move between tabs; Enter (a click) opens one through the URL.
+  tabs()[0].focus()
+  await act(() => { tabs()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })) })
+  expect(document.activeElement).toBe(tabs()[1])
+  await act(() => { tabs()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })) })
+  expect(document.activeElement).toBe(tabs().at(-1))
+  const digitakt = tabs().find(tab => tab.textContent === 'Digitakt mk1')!
+  await act(() => digitakt.click())
+  expect(window.location.hash).toBe('#admin/stability?machine=digitakt')
+  vi.mocked(api).mockClear()
+  await open('digitakt')
+  expect(tabs().find(tab => tab.getAttribute('aria-selected') === 'true')?.textContent).toBe('Digitakt mk1')
+  expect(container.querySelector('[role="tabpanel"]')?.getAttribute('aria-labelledby')).toBe('stability-tab-digitakt')
+  expect(container.querySelector('.stability-construction .pill')?.textContent).toBe('In construction')
+  expect(container.querySelector('.stability-construction')?.textContent).toContain('no stability figures')
+  expect(container.querySelector('.stability-construction a')?.getAttribute('href')).toBe('#digitakt')
+  expect(container.querySelector('.stability-chart')).toBeNull()
+  expect(api).not.toHaveBeenCalled()
+
+  await act(() => tabs()[0].click())
+  expect(window.location.hash).toBe('#admin/stability')
+  await open('octatrack')
+  expect(container.querySelector('.stability-construction')).toBeNull()
+  expect(container.querySelectorAll('.stability-chart')).toHaveLength(5)
+  // An unknown machine opens the Octatrack.
+  await open('no-such-machine')
+  expect(tabs()[0].getAttribute('aria-selected')).toBe('true')
 })

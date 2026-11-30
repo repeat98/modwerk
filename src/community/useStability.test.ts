@@ -28,7 +28,7 @@ const render = (enabled = true) => act(async () => root.render(createElement(Har
 
 it('reads every 30 seconds only while the tab is visible, and at once when it becomes visible or comes back online', async () => {
   await render()
-  expect(api).toHaveBeenCalledWith('/stability', expect.objectContaining({ referrerPolicy: 'no-referrer' }))
+  expect(api).toHaveBeenCalledWith('/admin/stability', expect.objectContaining({ referrerPolicy: 'no-referrer' }))
   expect(vi.mocked(api).mock.calls[0][1]).not.toHaveProperty('method')
   expect(current).toMatchObject({ data: answer, error: '', loading: false })
   await act(() => vi.advanceTimersByTimeAsync(STABILITY_POLL_MS))
@@ -70,7 +70,7 @@ it('never starts a second read while one is still running, and aborts it on unmo
   expect(api).toHaveBeenCalledTimes(1)
 })
 
-it('waits for the community service before reading', async () => {
+it('reads nothing while disabled', async () => {
   await render(false)
   await act(() => vi.advanceTimersByTimeAsync(STABILITY_POLL_MS * 2))
   expect(api).not.toHaveBeenCalled()

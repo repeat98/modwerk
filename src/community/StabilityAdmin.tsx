@@ -1,41 +1,71 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
-import { useId, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { useCommunity } from '../community/context'
-import { diagnosticPreference, subscribeDiagnosticPreference } from '../community/octatrack-diagnostics'
-import { DiagnosticsInvitation } from './DiagnosticsInvitation'
-import { useStability } from '../community/useStability'
+import { useId, useState, type ReactNode } from 'react'
+import { useStability } from './useStability'
 import {
   STABILITY_PAUSED_MINUTES, STABILITY_PROBLEMS, STABILITY_PROBLEM_LABELS, STABILITY_WARNINGS,
   type PublicStability, type StabilityDay, type StabilityProblem, type StabilityWarning,
-} from '../community/stability-contract'
+} from './stability-contract'
+import { adminHref } from './admin-navigation'
 import { percent } from '../config/octatrack-load'
-import { columnKeyDown, columnPath } from './chart-columns'
-import './stability-page.css'
+import { columnKeyDown, columnPath, nextColumn } from '../components/chart-columns'
+import { availableModules } from '../catalog/availability'
+import { machineOverview } from '../overview/overview'
+import { deviceHref, deviceTitle, type DeviceProfile } from '../devices/registry'
+import baseReleases from '../../sdk/machines/octatrack/base-releases.json' with { type: 'json' }
+import './stability-admin.css'
 
-/** #stability: how Modwerk Octatrack units run, from the diagnostics people chose to share (GET /api/stability). */
-export function StabilityPage() {
-  const { session, loading: sessionLoading } = useCommunity()
-  const { data, error, loading, now } = useStability(session.available)
-  const unavailable = !session.available && !sessionLoading ? 'Community services are unavailable right now, so the stability figures can’t be read. The page tries again when they return.' : ''
-  const sharing = useSyncExternalStore(subscribeDiagnosticPreference, diagnosticPreference, diagnosticPreference)
-  const [asking, setAsking] = useState(false)
-  return <>
-    <StabilityReport data={data} error={error || unavailable} loading={loading || !session.available && !!sessionLoading} now={now} polling={session.available}
-      invite={{ enabled: sharing.enabled, onShare: () => setAsking(true) }} />
-    {asking && <DiagnosticsInvitation placement="stability" onClose={() => setAsking(false)} />}
-  </>
+/** The machine whose base sends diagnostics; every other machine shows "In construction". */
+const LIVE = 'octatrack'
+/** The machines in the order and with the names of the site's machine overview (#overview). */
+const MACHINES: DeviceProfile[] = machineOverview(availableModules(false)).machines.map(machine => machine.device)
+const stabilityHref = (machine: string) => adminHref('stability') + (machine === LIVE ? '' : '?machine=' + encodeURIComponent(machine))
+
+/** The UTC day each published base version was released (sdk/machines/octatrack/base-releases.json), as versions by day. */
+const RELEASES = new Map<string, string[]>()
+for (const [version, day] of Object.entries((baseReleases as { releases: Record<string, string> }).releases)) RELEASES.set(day, [...RELEASES.get(day) ?? [], version])
+const releaseText = (versions: string[]) => versions.map(version => 'Base ' + version + ' released').join(', ')
+
+/** #admin/stability: how units run, from the diagnostics people chose to share (GET /api/admin/stability). `machine` is
+ * the route's ?machine=, the Octatrack when absent or unknown. */
+export function StabilityAdmin({ machine }: { machine?: string | null }) {
+  const selected = MACHINES.find(device => device.id === machine) ?? MACHINES.find(device => device.id === LIVE)!
+  const { data, error, loading, now } = useStability(selected.id === LIVE)
+  const panel = useId() + '-panel'
+  return <div className="stability-admin">
+    <MachineTabs selected={selected.id} panel={panel} />
+    <div role="tabpanel" id={panel} aria-labelledby={'stability-tab-' + selected.id}>
+      {selected.id === LIVE ? <StabilityReport data={data} error={error} loading={loading} now={now} /> : <InConstruction device={selected} />}
+    </div>
+  </div>
 }
 
-/** The call to share, at the top right beside the heading (under it on phones): the figures only grow with more
- * sharers. `enabled` thanks someone who already shares. */
-function ShareCall({ enabled, onShare }: { enabled: boolean; onShare: () => void }) {
-  return <aside className="stability-share" aria-labelledby="stability-share-title">
-    <h2 id="stability-share-title">{enabled ? 'Thank you for sharing' : 'Share your diagnostics'}</h2>
-    <p>{enabled ? 'Your reports help us find bugs, and members’ reports from published bases count towards these figures. You can stop at any time in Settings.'
-      : 'Every figure here comes from people who share. Your reports help us find and fix freezes and crashes. Private, deleted after 30 days, and you can stop at any time.'}</p>
-    {!enabled && <button type="button" className="button button-primary" onClick={onShare}>Share diagnostics</button>}
-  </aside>
+/** One tab per machine, named as on the machine overview (variants small). Arrow keys, Home and End move between them, Enter or Space opens one (its own URL). */
+function MachineTabs({ selected, panel }: { selected: string; panel: string }) {
+  return <div className="stability-machines" role="tablist" aria-label="Machine">
+    {MACHINES.map((device, index) => {
+      const chosen = device.id === selected
+      return <button key={device.id} type="button" role="tab" id={'stability-tab-' + device.id} aria-selected={chosen} aria-controls={panel} tabIndex={chosen ? 0 : -1}
+        onClick={() => { if (!chosen) window.location.hash = stabilityHref(device.id) }}
+        onKeyDown={event => {
+          const next = nextColumn(event.key, index, MACHINES.length)
+          if (next === null) return
+          event.preventDefault()
+          ;(event.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus()
+        }}>
+        {device.name}{!!device.variants?.length && <small> {device.variants.join(' / ')}</small>}{device.id === LIVE && <> <span className="stability-tab-live"><span className="stability-live-dot" aria-hidden="true" />Live</span></>}
+      </button>
+    })}
+  </div>
+}
+
+function InConstruction({ device }: { device: DeviceProfile }) {
+  const title = deviceTitle(device)
+  return <section className="configuration-section stability-construction" aria-labelledby="stability-construction-title">
+    <div className="section-title"><h2 id="stability-construction-title">{title}</h2><span className="pill">In construction</span></div>
+    <p>Modwerk doesn’t receive diagnostics from the {title} yet: its base doesn’t send a unit log, so there are no stability figures for it. They appear here once it sends the same log as the Octatrack’s base.</p>
+    <a className="text-button" href={deviceHref(device.id)}>Open the {title} page →</a>
+  </section>
 }
 
 const LOCALE = 'en-US'
@@ -61,33 +91,42 @@ const PROBLEM_WORDS: Record<StabilityProblem | StabilityWarning, string> = { fre
 const sum = (counts: Record<string, number>) => Object.values(counts).reduce((total, value) => total + value, 0)
 
 type Segment = { series: string; value: number }
-type Column = { key: string; label: string; partial: boolean; gap: string | null; segments: Segment[]; describe: string }
+/** `releases`: the base versions released that UTC day, drawn as a marker line. */
+type Column = { key: string; label: string; partial: boolean; gap: string | null; segments: Segment[]; describe: string; releases: string[] }
 type LegendItem = { series: string; label: string; line?: boolean }
 
-/** A row of columns, one button per day or hour: arrow keys, Home and End inspect them, and a gap (fewer sharers than
- * the threshold) is hatched and named, never drawn as zero. `overlay` draws lines over the columns instead of bars. */
+/** A row of columns, one button per day: arrow keys, Home and End inspect them, and a gap (fewer sharers than the
+ * threshold) is hatched and named, never drawn as zero. `overlay` draws lines over the columns instead of bars. A day a
+ * base version was released gets a dashed line, labelled with the version at the top, and says so in its readout, its
+ * label and the table. */
 function ColumnChart({ title, scale, columns, max, format, legend, overlay, table, empty, note, fewer }: {
   fewer: string; title: string; scale: string; columns: Column[]; max: number; format: (value: number) => string; legend?: LegendItem[]
   overlay?: ReactNode; table: { head: string[]; rows: string[][] }; empty?: string; note?: ReactNode
 }) {
   const id = useId(), [view, setView] = useState<'chart' | 'table'>('chart'), [selection, setSelection] = useState(''), [announced, setAnnounced] = useState('')
   const found = columns.findIndex(column => column.key === selection), chosen = found >= 0 ? found : columns.length - 1, selected = columns[chosen]
+  const said = (column: Column) => column.describe + (column.releases.length ? '. ' + releaseText(column.releases) : '')
   // Only what the reader picks is announced: the polling changes the readout every few minutes on its own.
-  const select = (column: Column) => { setSelection(column.key); setAnnounced(column.describe) }
+  const select = (column: Column) => { setSelection(column.key); setAnnounced(said(column)) }
   const gaps = columns.some(column => column.gap)
+  const marked = columns.flatMap((column, index) => column.releases.length ? [{ column, index }] : [])
+  const at = (index: number) => (index + .5) / columns.length * 100 + '%'
   return <section className="stability-chart" aria-labelledby={id + '-title'}>
     <div className="stability-chart-head"><h3 id={id + '-title'}>{title}</h3>
       {!empty && <button type="button" className="text-button" aria-pressed={view === 'table'} onClick={() => setView(value => value === 'table' ? 'chart' : 'table')}>Table</button>}</div>
     {empty || !selected ? <p className="stability-empty">{empty ?? 'Nothing to show yet.'}</p> : <>
       <div className="stability-chart-body" hidden={view === 'table'}>
         <p className="statistics-scale">{scale}</p>
+        {marked.length > 0 && <div className="stability-release-labels" aria-hidden="true">
+          {marked.map(({ column, index }) => <span key={column.key} style={{ left: at(index) }}>{column.releases.join(' · ')}</span>)}</div>}
         <div className="stability-plot">
           <div className="stability-y" aria-hidden="true"><span>{format(max)}</span><span>{format(max / 2)}</span><span>{format(0)}</span></div>
           <div className="stability-area">
-            <div className={'stability-columns' + (overlay ? ' is-line' : '')} role="group" aria-label={title + '. Use the arrow keys to inspect each column.'}>
+            <div className={'stability-columns' + (overlay ? ' is-line' : '')} role="group" aria-label={title + '. Use the arrow keys to inspect each column.'}
+              aria-describedby={marked.length ? id + '-releases' : undefined}>
               {columns.map((column, position) => <button key={column.key} type="button"
                 className={(column.gap ? 'is-gap' : '') + (column.partial ? ' is-partial' : '')} aria-pressed={position === chosen} tabIndex={position === chosen ? 0 : -1}
-                aria-label={column.describe} title={column.describe} onClick={() => select(column)} onMouseEnter={() => select(column)}
+                aria-label={said(column)} title={said(column)} onClick={() => select(column)} onMouseEnter={() => select(column)}
                 onKeyDown={event => columnKeyDown(event, position, columns.length, next => select(columns[next]))}>
                 {!overlay && !column.gap && (column.segments.some(segment => segment.value > 0)
                   ? column.segments.map(segment => <span key={segment.series} data-series={segment.series} style={{ height: Math.min(100, segment.value / max * 100) + '%' }} />)
@@ -95,31 +134,34 @@ function ColumnChart({ title, scale, columns, max, format, legend, overlay, tabl
               </button>)}
             </div>
             {overlay}
+            {marked.length > 0 && <div className="stability-release-lines" aria-hidden="true">{marked.map(({ column, index }) => <i key={column.key} style={{ left: at(index) }} />)}</div>}
           </div>
         </div>
+        {marked.length > 0 && <p className="sr-only" id={id + '-releases'}>{marked.map(({ column }) => column.label + ': ' + releaseText(column.releases)).join('; ')}.</p>}
         <div className="chart-dates"><span>{columns[0].label}</span><span>{columns.at(-1)!.label}{columns.at(-1)!.partial ? ' · so far' : ''}</span></div>
-        {(legend || gaps) && <ul className="stability-legend">{legend?.map(item => <li key={item.series} data-series={item.series} className={item.line ? 'is-line' : undefined}><i aria-hidden="true" />{item.label}</li>)}
-          {gaps && <li className="is-gap-key"><i aria-hidden="true" />Hatched: {fewer.toLowerCase()}</li>}</ul>}
-        <p className="statistics-selected" aria-hidden="true">{selected.describe}</p>
+        {(legend || gaps || marked.length > 0) && <ul className="stability-legend">{legend?.map(item => <li key={item.series} data-series={item.series} className={item.line ? 'is-line' : undefined}><i aria-hidden="true" />{item.label}</li>)}
+          {gaps && <li className="is-gap-key"><i aria-hidden="true" />Hatched: {fewer.toLowerCase()}</li>}
+          {marked.length > 0 && <li className="is-release-key"><i aria-hidden="true" />Base version released</li>}</ul>}
+        <p className="statistics-selected" aria-hidden="true">{said(selected)}</p>
         <p className="sr-only" aria-live="polite">{announced}</p>
       </div>
       <div className="stability-table" hidden={view === 'chart'}><table><caption className="sr-only">{title}</caption>
-        <thead><tr>{table.head.map(cell => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
-        <tbody>{table.rows.map((row, index) => <tr key={index}>{row.map((cell, position) => position ? <td key={position}>{cell}</td> : <th key={position} scope="row">{cell}</th>)}</tr>)}</tbody></table></div>
+        <thead><tr>{[...table.head, ...marked.length ? ['Base released'] : []].map(cell => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
+        <tbody>{table.rows.map((cells, index) => <tr key={index}>{[...cells, ...marked.length ? [releaseText(columns[index].releases)] : []].map((cell, position) => position ? <td key={position}>{cell}</td> : <th key={position} scope="row">{cell}</th>)}</tr>)}</tbody></table></div>
     </>}
     {note && <p className="stability-chart-note">{note}</p>}
   </section>
 }
 
 
-type Labelled = StabilityDay & { label: string; partial: boolean }
+type Labelled = StabilityDay & { label: string; partial: boolean; releases: string[] }
 const soFar = (day: Labelled) => day.partial ? ', day so far' : ''
 const dayCell = (day: Labelled) => day.label + (day.partial ? ' (so far)' : '')
 
 function LoadChart({ title, days, mean, p95, fewer }: { title: string; days: Labelled[]; mean: 'cpuMean' | 'dspMean'; p95: 'cpuP95' | 'dspP95'; fewer: string }) {
   const columns: Column[] = days.map(day => {
     const gap = day[mean] == null && day[p95] == null ? fewer : null
-    return { key: day.start, label: day.label, partial: day.partial, gap, segments: [],
+    return { key: day.start, label: day.label, partial: day.partial, gap, segments: [], releases: day.releases,
       describe: day.label + ': ' + (gap ?? 'average ' + percent(day[mean]) + ', busy ' + percent(day[p95])) + soFar(day) }
   })
   const empty = columns.every(column => column.gap) ? fewer + ' in these 30 days, so there is no load to show yet.' : undefined
@@ -143,7 +185,7 @@ function RateChart<K extends StabilityProblem | StabilityWarning>({ title, kinds
     const parts = rates[index], counts = pick(day), gap = parts ? null : day.hours === 0 && counts ? 'No hours logged' : fewer
     const total = parts?.reduce((all, part) => all + part.value, 0) ?? 0
     const found = counts ? kinds.filter(kind => counts[kind]).map(kind => whole(counts[kind]) + ' ' + STABILITY_PROBLEM_LABELS[kind]).join(', ') : ''
-    return { key: day.start, label: day.label, partial: day.partial, gap, segments: parts ?? [],
+    return { key: day.start, label: day.label, partial: day.partial, gap, segments: parts ?? [], releases: day.releases,
       describe: day.label + ': ' + (gap ?? rate(total) + ' ' + noun + ' per 100 hours' + (found ? ' (' + found + ')' : ', none logged') + ' over ' + hoursText(day.hours!) + ' hours') + soFar(day) }
   })
   return <ColumnChart fewer={fewer} title={title} scale={'Per UTC day · scale 0–' + rate(max)} columns={columns} max={max} format={rate}
@@ -156,42 +198,41 @@ function RateChart<K extends StabilityProblem | StabilityWarning>({ title, kinds
     note={note} />
 }
 
+const INTRO = 'How Modwerk Octatrack units are running, from the diagnostics members and visitors chose to share. These are anonymous totals only: no report, name or unit is shown. New figures are added once an hour, and only in batches that at least 5 members stand behind; administrators and developers are left out.'
+
 /** Pure rendering of one answer, kept apart from the polling so its markup can be tested without a backend. */
-export function StabilityReport({ data, error, loading, now, polling = true, invite }: { data: PublicStability | null; error: string; loading: boolean; now: number; polling?: boolean; invite?: { enabled: boolean; onShare: () => void } }) {
-  const heading = (badge?: ReactNode) => <header className="stability-heading">
-    <div className="stability-intro">
-      <div className="stability-title"><h1>Stability</h1>{badge}</div>
-      <p>How Modwerk Octatrack units are running, from the diagnostics members and visitors chose to share. These are anonymous totals only: no report, name or unit is ever shown. New figures are added once an hour, and only in batches that at least 5 members stand behind.</p>
-    </div>
-    {invite && <ShareCall {...invite}/>}
-  </header>
-  if (!data) return <div className="stability-page">{heading()}
-    {error ? <><p className="file-error" role="alert">{error}</p>{polling && <p className="service-note">The page tries again every 30 seconds.</p>}</> : <div className="loading-panel" role="status">Loading the stability figures…</div>}
-  </div>
+export function StabilityReport({ data, error, loading, now, polling = true }: { data: PublicStability | null; error: string; loading: boolean; now: number; polling?: boolean }) {
+  const summary = (status: ReactNode, badge: ReactNode, body: ReactNode) => <section className="configuration-section stability-summary" aria-labelledby="stability-units-title" aria-busy={loading}>
+    <div className="section-title"><div><h2 id="stability-units-title">Octatrack units</h2>{status}</div>{badge}</div>
+    <p className="stability-intro">{INTRO}</p>
+    {body}
+  </section>
+  if (!data) return summary(null, null,
+    error ? <><p className="file-error" role="alert">{error}</p>{polling && <p className="service-note">The view tries again every 30 seconds.</p>}</> : <p role="status">Loading the stability figures…</p>)
 
   const fewer = `Fewer than ${data.minSharers} members`
   const through = data.through ? Date.parse(data.through) : null, fresh = !error && through !== null && now - through <= STABILITY_PAUSED_MINUTES * 60000
-  const days: Labelled[] = data.daily.map(day => ({ ...day, label: dayLabel(day.start), partial: !day.closed }))
+  const days: Labelled[] = data.daily.map(day => ({ ...day, label: dayLabel(day.start), partial: !day.closed, releases: RELEASES.get(day.start) ?? [] }))
   const nobody = days.every(day => !day.shown)
   const hidden = <span className="stability-hidden">{fewer}</span>
   const { totals } = data
 
-  return <div className="stability-page" aria-busy={loading}>
-    {heading(<span className={'stability-live' + (fresh ? '' : ' is-paused')}><span className="stability-live-dot" aria-hidden="true" />{fresh ? 'Updated hourly' : 'Paused'}</span>)}
-    <p className="stability-status">
-      <span>{through === null ? 'No hour counted yet' : <>Counted up to {timeLabel(data.through!)} ({ago(now - through)})</>} · {dayLabel(data.from)} – {dayLabel(data.to)} UTC</span></p>
-    {error && <p className="file-error" role="alert">Couldn’t update: {error} Showing the figures counted up to {data.through ? timeLabel(data.through) : 'now'}.</p>}
-    {nobody && <p className="service-note stability-nobody">No day has {data.minSharers} sharing members behind it yet, so the figures below stay hidden until more people share.</p>}
+  return <>
+    {summary(<p className="service-note stability-status">{through === null ? 'No hour counted yet' : <>Counted up to {timeLabel(data.through!)} ({ago(now - through)})</>} · {dayLabel(data.from)} – {dayLabel(data.to)} UTC</p>,
+      <span className={'stability-live' + (fresh ? '' : ' is-paused')}><span className="stability-live-dot" aria-hidden="true" />{fresh ? 'Updated hourly' : 'Paused'}</span>,
+      <>
+        {error && <p className="file-error" role="alert">Couldn’t update: {error} Showing the figures counted up to {data.through ? timeLabel(data.through) : 'now'}.</p>}
+        {nobody && <p className="service-note stability-nobody">No day has {data.minSharers} sharing members behind it yet, so the figures below stay hidden until more people share.</p>}
+        <dl className="stability-tiles">
+          <div><dt>Hours logged</dt><dd>{totals.hours == null ? hidden : hoursText(totals.hours)}</dd><small>Time the units were on, from their own logs, on the days shown</small></div>
+          <div><dt>Problems per 100 hours</dt><dd>{totals.problemsPer100h == null ? hidden : rate(totals.problemsPer100h)}</dd>
+            <small>{totals.problems ? plural(sum(totals.problems), 'problem') + ': ' + STABILITY_PROBLEMS.map(kind => whole(totals.problems![kind]) + ' ' + PROBLEM_WORDS[kind]).join(', ') : 'UI freezes, crashes and DSP stalls'}</small></div>
+          <div><dt>Load warnings per 100 hours</dt><dd>{totals.warningsPer100h == null ? hidden : rate(totals.warningsPer100h)}</dd>
+            <small>{totals.warnings ? STABILITY_WARNINGS.map(kind => whole(totals.warnings![kind]) + ' ' + PROBLEM_WORDS[kind]).join(', ') : 'Times the guards stepped in to protect the unit'}</small></div>
+        </dl>
+      </>)}
 
-    <dl className="stability-tiles">
-      <div><dt>Hours logged</dt><dd>{totals.hours == null ? hidden : hoursText(totals.hours)}</dd><small>Time the units were on, from their own logs, on the days shown</small></div>
-      <div><dt>Problems per 100 hours</dt><dd>{totals.problemsPer100h == null ? hidden : rate(totals.problemsPer100h)}</dd>
-        <small>{totals.problems ? plural(sum(totals.problems), 'problem') + ': ' + STABILITY_PROBLEMS.map(kind => whole(totals.problems![kind]) + ' ' + PROBLEM_WORDS[kind]).join(', ') : 'UI freezes, crashes and DSP stalls'}</small></div>
-      <div><dt>Load warnings per 100 hours</dt><dd>{totals.warningsPer100h == null ? hidden : rate(totals.warningsPer100h)}</dd>
-        <small>{totals.warnings ? STABILITY_WARNINGS.map(kind => whole(totals.warnings![kind]) + ' ' + PROBLEM_WORDS[kind]).join(', ') : 'Times the guards stepped in to protect the unit'}</small></div>
-    </dl>
-
-    <section className="stability-section" aria-labelledby="stability-load-title">
+    <section className="configuration-section stability-section" aria-labelledby="stability-load-title">
       <h2 id="stability-load-title">Load</h2>
       <p className="stability-lead">The CPU runs the screen, the sequencer and the modules’ code; each DSP runs the sound of four tracks, and the busier of the two counts. Both come from the units’ own 5-minute logs, which also cover time they ran without a computer, so a shorter spike is smoothed out; busy is the level 95% of those averages stayed at or under.</p>
       <div className="stability-pair">
@@ -200,7 +241,7 @@ export function StabilityReport({ data, error, loading, now, polling = true, inv
       </div>
     </section>
 
-    <section className="stability-section" aria-labelledby="stability-problems-title">
+    <section className="configuration-section stability-section" aria-labelledby="stability-problems-title">
       <h2 id="stability-problems-title">Problems and load warnings</h2>
       <p className="stability-lead">Problems are what a musician notices: the screen freezing, a crash, or the sound stopping when a DSP stalls. Load warnings are the base’s guards at work: the load reached 90%, or the frame guard skipped a track’s effects for a moment so the sound kept running. A warning means the guards protected the unit, not that something broke.</p>
       <div className="stability-pair">
@@ -211,12 +252,12 @@ export function StabilityReport({ data, error, loading, now, polling = true, inv
       </div>
     </section>
 
-    <section className="stability-section" aria-labelledby="stability-dropouts-title">
+    <section className="configuration-section stability-section" aria-labelledby="stability-dropouts-title">
       <h2 id="stability-dropouts-title">Audio dropouts</h2>
       <DropoutChart days={days} fewer={fewer} />
     </section>
 
-    <section className="stability-section" aria-labelledby="stability-bases-title">
+    <section className="configuration-section stability-section" aria-labelledby="stability-bases-title">
       <h2 id="stability-bases-title">By base version</h2>
       {data.bases.length ? <div className="stability-table is-open"><table>
         <caption className="sr-only">Figures by base version, 30 days</caption>
@@ -226,23 +267,23 @@ export function StabilityReport({ data, error, loading, now, polling = true, inv
           <td>{base.problemsPer100h == null ? hidden : rate(base.problemsPer100h)}</td>
           <td>{base.warningsPer100h == null ? hidden : rate(base.warningsPer100h)}</td></tr>)}</tbody>
       </table></div> : <p className="stability-empty">No base version has had {data.minSharers} sharing members on one full day yet.</p>}
-      <p className="stability-chart-note">Every layout of a version counts together, from full UTC days only. A base shows for a day when at least {data.minSharers} members ran it; when fewer than {data.minSharers} would be left on the bases that don’t show, the smallest one is left out that day too.</p>
+      <p className="stability-chart-note">Every layout of a version counts together, from full UTC days only. A base shows for a day when at least {data.minSharers} members ran it; when fewer than {data.minSharers} would be left on the bases that don’t show, the smallest one is left out that day too. The dashed lines on the charts mark the UTC day each base version was released.</p>
     </section>
 
     <details className="statistics-definitions stability-definitions"><summary>How these figures are counted</summary>
-      <p>Everything comes from the diagnostics members and visitors chose to share, from people whose sharing is switched on. Once an hour the server adds up the reports it received in the previous hour and keeps only anonymous totals; this page never sees a report, account, guest ID or module list.</p>
+      <p>Everything comes from the diagnostics members and visitors chose to share, from people whose sharing is switched on. Once an hour the server adds up the reports it received in the previous hour and keeps only anonymous totals; this view never sees a report, account, guest ID or module list.</p>
       <p>Only members count towards the {data.minSharers}: verified, not suspended, and not developers, administrators, module authors or maintainers. Visitors without an account add their figures but never count towards the {data.minSharers}. A new hour is added to its day only once the hours still waiting come from at least {data.minSharers} such members who logged time, so two updates in a row always differ by {data.minSharers} people or more. Hours still waiting when a day ends, or from someone who stops sharing, are left out.</p>
       <p>Developer accounts and units on development builds (any base that is not a published version) are left out entirely, so the figures show what musicians get. Each start of a unit counts under the base it ran, also when its log reaches the site after an update.</p>
       <p>Each day is frozen once it is over: reports withdrawn or deleted later don’t change it, and days drop off after 30 days. The hours, load, problems and dropouts come from the small log the Octatrack keeps of its own, also while no computer is connected, which the site receives at the next connection; a log record counts once, in the hour the site first received it, however often it is sent again. Dropouts weigh every sharer the same, so one unit can’t make a spike; problem and warning rates add up everyone’s incidents over everyone’s hours.</p>
-      <p>This page measures the units and the base. It is not the per-module grades on library cards: <a href="#faq/mods-stability">Are the mods stable?</a> explains those. What a report contains is in <a href="#faq/diagnostics">What do diagnostics send?</a> and the <a href="#privacy">privacy notice</a>.</p>
+      <p>These figures measure the units and the base. They are not the per-module grades on library cards: <a href="#faq/mods-stability">Are the mods stable?</a> explains those. What a report contains is in <a href="#faq/diagnostics">What do diagnostics send?</a> and the <a href="#privacy">privacy notice</a>.</p>
     </details>
-  </div>
+  </>
 }
 
 function DropoutChart({ days, fewer }: { days: Labelled[]; fewer: string }) {
   const max = 1 // the whole of the time, so a day's bar shows its true share
   const why = (day: Labelled) => day.partial ? 'shown once the day is over' : fewer + ' with frame timing'
-  const columns: Column[] = days.map(day => ({ key: day.start, label: day.label, partial: day.partial, gap: day.dropoutShare == null ? why(day) : null,
+  const columns: Column[] = days.map(day => ({ key: day.start, label: day.label, partial: day.partial, gap: day.dropoutShare == null ? why(day) : null, releases: day.releases,
     segments: day.dropoutShare == null ? [] : [{ series: 'dropout', value: day.dropoutShare }],
     describe: day.label + ': ' + (day.dropoutShare == null ? why(day) : share(day.dropoutShare) + ' of 5-minute windows had a late audio frame, on average per sharer') }))
   return <ColumnChart fewer={fewer} title="Windows with a dropout" scale={'Share of 5-minute windows with a late audio frame, the mean over sharers, per full UTC day · scale 0–' + share(max)} columns={columns} max={max} format={share}

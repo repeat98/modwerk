@@ -47,7 +47,6 @@ export function MobileMenu({ route, online, selectedCount, configurationHref, ad
     ],
     [
       { href: '#base', label: 'Base firmware', icon: 'shield', current: route === 'base', isNew: true },
-      { href: '#stability', label: 'Stability', icon: 'wave', current: route === 'stability', isNew: true },
       { href: '#faq', label: 'Help & FAQ', icon: 'help', current: route === 'faq' },
     ],
   ]

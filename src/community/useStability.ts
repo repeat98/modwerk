@@ -6,9 +6,9 @@ import type { PublicStability } from './stability-contract'
 
 export const STABILITY_POLL_MS = 30000
 
-/** The public Stability figures (GET /api/stability), read again every 30 s while the tab is visible, at once when it
- * becomes visible or the connection returns. A failed read keeps the last figures and reports the error beside them.
- * `enabled` waits for the community service, as the site's other public reads do. */
+/** The admin Stability figures (GET /api/admin/stability), read again every 30 s while the tab is visible, at once when
+ * it becomes visible or the connection returns. A failed read keeps the last figures and reports the error beside them.
+ * `enabled` is false while another machine's tab is open; the last figures stay. */
 export function useStability(enabled = true) {
   const [data, setData] = useState<PublicStability | null>(null)
   const [error, setError] = useState('')
@@ -23,7 +23,7 @@ export function useStability(enabled = true) {
       if (pending) return
       pending = true
       try {
-        const value = await api<PublicStability>('/stability', { signal: controller.signal, referrerPolicy: 'no-referrer' })
+        const value = await api<PublicStability>('/admin/stability', { signal: controller.signal, referrerPolicy: 'no-referrer' })
         if (!cancelled) { setData(value); setError('') }
       } catch (reason) {
         if (!cancelled && !controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'The stability figures are unavailable.')

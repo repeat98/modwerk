@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react'
 
 /** The column a roving-focus bar chart moves to for this key (Arrow Left/Right, Home, End), or null for any other key.
- * Shared by the admin statistics charts and the Stability page. */
+ * Shared by the admin statistics charts and the Stability view. */
 export function nextColumn(key: string, index: number, count: number): number | null {
   return key === 'ArrowRight' ? Math.min(index + 1, count - 1) : key === 'ArrowLeft' ? Math.max(index - 1, 0)
     : key === 'Home' ? 0 : key === 'End' ? count - 1 : null

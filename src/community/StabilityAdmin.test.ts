@@ -1,9 +1,9 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { STABILITY_DAYS, STABILITY_MIN_SHARERS, type PublicStability, type StabilityDay } from '../community/stability-contract'
-import { StabilityReport } from './StabilityPage'
-import { columnPath } from './chart-columns'
+import { STABILITY_DAYS, STABILITY_MIN_SHARERS, type PublicStability, type StabilityDay } from './stability-contract'
+import { StabilityReport } from './StabilityAdmin'
+import { columnPath } from '../components/chart-columns'
 
 const NOW = Date.parse('2026-11-30T13:32:00.000Z')
 const day = (index: number) => new Date(Date.parse('2026-11-01T00:00:00Z') + index * 86400000).toISOString().slice(0, 10)
@@ -27,14 +27,15 @@ function data(kind: 'full' | 'hidden' | 'mixed'): PublicStability {
     ],
   }
 }
-const render = (value: PublicStability | null, error = '', loading = false, polling = true, invite?: { enabled: boolean; onShare: () => void }) =>
-  renderToStaticMarkup(createElement(StabilityReport, { data: value, error, loading, now: NOW, polling, invite }))
+const render = (value: PublicStability | null, error = '', loading = false, polling = true) =>
+  renderToStaticMarkup(createElement(StabilityReport, { data: value, error, loading, now: NOW, polling }))
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
 describe('Stability report', () => {
   it('shows the totals with problems and load warnings apart, a column per day in each chart, and the base table', () => {
     const html = render(data('full')), words = text(html)
-    expect(html).toContain('<h1>Stability</h1>')
+    expect(html).not.toContain('<h1') // the admin workspace's heading names the view
+    expect(html).toMatch(/<h2 id="stability-units-title">Octatrack units<\/h2>/)
     expect(words).toContain('Updated hourly'); expect(words).not.toContain('Live')
     expect(words).toContain('Counted up to Nov 30, 13:00 UTC (32 minutes ago)')
     expect(words).not.toMatch(/People sharing/)
@@ -54,16 +55,40 @@ describe('Stability report', () => {
     expect(html).not.toMatch(/NaN|undefined|Infinity|null/)
   })
 
-  it('puts the call to share beside the heading, before any figure', () => {
-    const asked = render(data('full'), '', false, true, { enabled: false, onShare: () => {} })
-    const header = asked.slice(asked.indexOf('<header'), asked.indexOf('</header>'))
-    expect(header).toContain('<h1>Stability</h1>'); expect(header).toContain('Updated hourly')
-    expect(header).toMatch(/<aside class="stability-share"[^>]*>.*Share your diagnostics.*Share diagnostics<\/button><\/aside>/)
-    expect(asked.indexOf('stability-share')).toBeLessThan(asked.indexOf('stability-tiles'))
-    const thanked = text(render(data('full'), '', false, true, { enabled: true, onShare: () => {} }))
-    expect(thanked).toContain('Thank you for sharing'); expect(thanked).not.toContain('Share diagnostics')
-    // Also before the figures load.
-    expect(render(null, '', true, true, { enabled: false, onShare: () => {} })).toContain('stability-share')
+  it('asks nobody to share: administrators are left out of the figures', () => {
+    for (const html of [render(data('full')), render(null, '', true), render(data('hidden'))]) {
+      expect(html).not.toMatch(/stability-share|Share diagnostics|Share your diagnostics|Thank you for sharing/)
+      expect(html).not.toContain('<button type="button" class="button')
+    }
+    expect(text(render(data('full')))).toContain('administrators and developers are left out')
+  })
+
+  it('marks each base release inside the 30 days on every day chart, with its version, and none outside', () => {
+    const html = render(data('full')), words = text(html)
+    // Nov 1-30: 0.7.7 and 0.7.8 on Nov 17, 0.7.9 and 0.7.10 on Nov 18, 0.7.11 and 0.7.12 on Nov 20, then one a day.
+    const labels = [...html.matchAll(/<div class="stability-release-labels" aria-hidden="true">(.*?)<\/div>/g)].map(match => [...match[1].matchAll(/<span[^>]*>([^<]*)<\/span>/g)].map(label => label[1]))
+    expect(labels).toHaveLength(5) // CPU, DSP, problems, load warnings, dropouts
+    for (const chart of labels) expect(chart).toEqual(['0.7.7 · 0.7.8', '0.7.9 · 0.7.10', '0.7.11 · 0.7.12', '0.7.13', '0.8', '0.8.1 · 0.8.2', '0.8.3', '0.8.4'])
+    expect(html.match(/<div class="stability-release-lines" aria-hidden="true">(<i [^>]*><\/i>)+<\/div>/g)).toHaveLength(5)
+    expect(html.match(/<i style="left:[^"]*"><\/i>/g)).toHaveLength(5 * 8) // two releases on one day: one line
+    // Nov 26 is the 26th of 30 columns: its line sits in the middle of that day.
+    expect(html).toContain('style="left:85%"')
+    // Named in each column's label and readout, the chart's description and its table.
+    expect(html).toContain('aria-label="Nov 26: average 54.5%, busy 64.0%. Base 0.8.3 released"')
+    expect(html).toContain('aria-label="Nov 17: 3.54 warnings per 100 hours (2 Load at 90% or more) over 56.5 hours. Base 0.7.7 released, Base 0.7.8 released"')
+    expect(words).toContain('Nov 26: Base 0.8.3 released; Nov 27: Base 0.8.4 released.')
+    expect(html).toContain('<th scope="col">Base released</th>')
+    expect(html).toMatch(/<th scope="row">Nov 22<\/th>(<td>[^<]*<\/td>)+<td>Base 0.8 released<\/td><\/tr>/)
+    expect(words).toContain('Base version released')
+    expect(html).not.toMatch(/Base 0\.7(\.[1-5])? released/) // undated versions draw nothing
+
+    const later = (index: number) => new Date(Date.parse('2026-11-23T00:00:00Z') + index * 86400000).toISOString().slice(0, 10)
+    const shifted = { ...data('full'), from: later(0), to: later(STABILITY_DAYS - 1), daily: data('full').daily.map((bucket, index) => ({ ...bucket, start: later(index) })) }
+    const moved = render(shifted)
+    expect([...moved.matchAll(/<div class="stability-release-labels" aria-hidden="true">(.*?)<\/div>/g)].map(match => text(match[1]).trim())).toEqual(Array(5).fill('0.8.1 · 0.8.2 0.8.3 0.8.4'))
+    expect(moved).not.toMatch(/0\.7\.\d+|Base 0\.8 released/)
+    const none = render({ ...data('full'), from: '2026-10-01', to: '2026-10-30', daily: data('full').daily.map((bucket, index) => ({ ...bucket, start: '2026-10-' + String(index + 1).padStart(2, '0') })) })
+    expect(none).not.toMatch(/stability-release|Base [0-9.]+ released|Base released/)
   })
 
   it('renders figures below the threshold as named gaps, never as zero', () => {
@@ -87,13 +112,13 @@ describe('Stability report', () => {
 
   it('shows loading, an error without figures, and keeps the last figures beside a later error', () => {
     expect(render(null, '', true)).toContain('Loading the stability figures')
-    expect(text(render(null, 'Couldn’t reach the Modwerk community service.'))).toContain('Couldn’t reach the Modwerk community service. The page tries again every 30 seconds.')
+    expect(text(render(null, 'Couldn’t reach the Modwerk community service.'))).toContain('Couldn’t reach the Modwerk community service. The view tries again every 30 seconds.')
     const kept = text(render(data('full'), 'Couldn’t reach the Modwerk community service.'))
     expect(kept).toContain('Couldn’t update: Couldn’t reach the Modwerk community service. Showing the figures counted up to Nov 30, 13:00 UTC.')
     expect(kept).toContain('Paused'); expect(kept).toMatch(/Hours logged 1,535/)
     // Without community services nothing polls, so the page promises no 30-second retry.
     const down = text(render(null, 'Community services are unavailable right now. The page tries again when they return.', false, false))
-    expect(down).toContain('tries again when they return'); expect(down).not.toContain('The page tries again every 30 seconds')
+    expect(down).toContain('tries again when they return'); expect(down).not.toContain('The view tries again every 30 seconds')
   })
 
   it('marks figures as paused when no hour was counted for more than two hours', () => {

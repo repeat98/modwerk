@@ -14,7 +14,7 @@ const dateLabel = (day: string) => new Date(day + 'T00:00:00Z').toLocaleDateStri
 const percent = (part: number, whole: number) => whole ? Math.round(part / whole * 100) + '%' : '—'
 type Metric = Exclude<keyof AdminOctatrackDay, 'day'>
 const METRICS: [Metric, string][] = [['installs', 'First base reports'], ['started', 'USB syncs started'], ['kept', 'Syncs kept'], ['failed', 'Syncs failed'], ['undone', 'Syncs undone']]
-/** diag.h's incident kinds: the ones that show a problem (the public Stability page's words), then the routine records
+/** diag.h's incident kinds: the ones that show a problem (the Stability view's words), then the routine records
  * every start and set change leaves. */
 const PROBLEMS: Record<string, string> = STABILITY_PROBLEM_LABELS
 const ROUTINE: Record<string, string> = { start: 'starts', set: 'set changes', base: 'base records' }
