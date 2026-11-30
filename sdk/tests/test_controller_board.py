@@ -297,6 +297,9 @@ static __attribute__((unused)) struct runtime_module *header_of(uint32_t module)
         return (struct runtime_module *)(uintptr_t)modwerk_runtime_module(i);
     return 0;
 }
+/* IN USE (ep0.c) asks the board whether the live module is held as its admission would refuse it (RUNTIME_IN_USE). */
+static __attribute__((unused)) int in_use_of(uint32_t module)
+{ struct runtime_module *m = header_of(module); return m && modwerk_controller_in_use(&m->dsp); }
 /* A ledger or position change: the epoch moved on and is even again; the next pair decides anew, the one after
  * checks only the owner's header in Begin and in End. */
 static __attribute__((unused)) void decided_anew(uint32_t *epoch)
@@ -428,6 +431,7 @@ int main(int argc, char **argv)
     assert(lease(SC, 1) && !lease(SC, 2));
     if (mode == 0) {
         /* Removal: refused until both cores ACKed the disable, then released. */
+        assert(!in_use_of(SC)); /* busy, not in use: IN USE says nothing */
         assert(install_refused(removal(SC), 32, &why) && why == RUNTIME_BUSY);
         assert(lease(SC, 1)); /* only a request until the tick starts the disable */
         run(1);
@@ -435,8 +439,10 @@ int main(int argc, char **argv)
         run(10);
         assert(slot_for(SC, MW_CTL_RETIRING) && dsp_mask[0] == 8 && dsp_mask[1] == 8); /* the bus stays while it is held */
         ui_clear = 0;
+        assert(in_use_of(SC));
         assert(install_refused(removal(SC), 32, &why) && why == RUNTIME_IN_USE);
         ui_clear = 1;
+        assert(!in_use_of(SC));
         assert(install(removal(SC), 32) == MU_APPLIED);
         run(4); /* released on the first tick, the key bus let go on the next, its disable ACKed on the third, the scrub
                  * (its one offset-0 chunk) started then and ACKed by the fourth */
@@ -471,13 +477,17 @@ int main(int argc, char **argv)
         run(40);
         assert(slot_for(MATRIX, MW_CTL_ACTIVE) && dsp_mask[0] == 11 && dsp_mask[1] == 9 && words[1][1] == 0);
         assert(lease(MATRIX, 2) && lease(SC, 1) && modwerk_controller_held() == 11);
+        assert(!in_use_of(MATRIX) && !in_use_of(SC));
         mode_live = 2;
+        assert(in_use_of(MATRIX) && !in_use_of(SC)); /* IN USE names MATRIX before anything is sent, and only it */
         assert(install_refused(removal(MATRIX), 32, &why) && why == RUNTIME_IN_USE);
         run(5);
         assert(slot_for(MATRIX, MW_CTL_ACTIVE)); /* nothing started */
         mode_live = 0; mode_cs1 = 2;
+        assert(in_use_of(MATRIX));
         assert(install_refused(removal(MATRIX), 32, &why) && why == RUNTIME_IN_USE);
         mode_cs1 = 1;
+        assert(!in_use_of(MATRIX));
         assert(install_refused(removal(MATRIX), 32, &why) && why == RUNTIME_BUSY);
         run(10);
         assert(install(removal(MATRIX), 32) == MU_APPLIED);

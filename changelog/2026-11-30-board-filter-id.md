@@ -1,0 +1,1 @@
+- Agent board: a `filter-id` claim kind for an added filter type's number (a manifest's `filter:<type>`, such as the Digitakt II's module filters from 7), which `npm run board -- check` and `pr:ready` now ask for like a machine id, since kits save it.

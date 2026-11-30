@@ -5,6 +5,7 @@
   "name": "Model:Cycles",
   "status": "research",
   "summary": "Six-track FM groovebox. Its OS file is rebuilt byte for byte and modified builds boot on units. Modwerk's own base, with a key-LED hook, runs on a unit; no modules yet.",
+  "deviceMaintainer": "durchgemacht",
   "firmware": {
     "releases": [
       {

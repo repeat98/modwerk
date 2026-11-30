@@ -70,12 +70,12 @@ write it again (`BASE_REVISION` 0x0101,
 [record](verification/2026-11-13-windows-usb-revision.md)).
 
 **WinUSB refuses a control transfer longer than 4,096 bytes** ("Invalid
-parameter", before anything reaches the wire); macOS and Linux take the
-protocol's 4,148-byte frames. Every frame must fit 4 KiB: the client sends
-chunks of `UPLOAD_CHUNK` (4,044 bytes, 4,043 after the 64-byte rule above),
-and the base accepts any chunk length. WebUSB on Windows uses WinUSB, so the
-site has the same limit. Seen as a RAM boot failing on its first chunk
-("chunk was not confirmed", no device refusal), S54, 12 October 2026.
+parameter", before the wire); macOS and Linux take the
+protocol's 4,148-byte frames. The client sends chunks of `UPLOAD_CHUNK`
+(4,044 bytes, 4,043 by the 64-byte rule); the base takes any chunk length.
+Seen as a RAM boot failing on its first chunk, S54, 12 October 2026.
+Some hosts stall even on 4 KiB: the site then resends in 1,024- and 256-byte
+pieces (`STAGE_CHUNKS`; force: `localStorage` `modwerk.octatrack.stageChunk`).
 
 **The flashed `usbtest9` (before S43) times out on 4,095-byte frames.** On the owner's MKII (12 October 2026) RAM
 boots in 4,043-byte chunks failed 5 of 5, and staged in 1.3 s with 4,148-byte frames (`device boot DIR --chunk 4096`;
@@ -120,6 +120,9 @@ replayed original bytes against the new detour. The CC Map private runtime
 adapter exposed this verifier error in the emulator on 13 October 2026. Capture
 and hash-check the original spans before install, then compare the installed
 copies and removal against those snapshots.
+
+**A dormant stock routine's buffer can sit inside a live one.** Before you use
+one, list every stock buffer near its pages and who uses them.
 
 ## RAM boot
 
@@ -435,6 +438,10 @@ a stale instruction cache, zeros or other bytes uncached mean the push did not h
 
 ## Patching stock code
 
+**A window must sit above a held modifier's layer.** At a press, a held key's
+input sub-maps go on top, and the last layer naming a key wins: a window opened
+below a held FUNC, SCENE or trig layer leaves those keys to stock.
+
 **Audio-track LFO waveforms** (OS 1.40C, measured in `ot_emu`, 24 October
 2026; background in upstream Octabam's `docs/firmware/LFO.md`):
 - Slots 19-31 of the audio waveform dispatch table `0x400d6210` are SAW
@@ -498,7 +505,7 @@ arena starts. Moved with the base, the walk runs past the banks, reads off
 the end of RAM and the unit freezes on PURGE SAMPLES. Reported from a
 tester's MKII, 16 October 2026, and reproduced on the ColdFire emulator.
 Anything that moves the arena base leaves that operand (`0x400254fa`)
-stock. Elekloader's core-ot does from 0.3.1, and the card builder
+stock. The Octatrack core does, and the card builder
 (`sdk/octabam/tools/remix/arena.py`, `src/engine/assets/platform-writes.json`)
 from 22 October 2026, after card builds froze on PURGE SAMPLES (#707); check
 any new list of arena writes the same way.
@@ -697,24 +704,7 @@ overload, not the peak (finding 59 in the beta test plan).
 
 ## Cold starts and card writes
 
-**A cold start can stall at the logo where a quick restart does not.** An
-early-startup change passed emulator boots and quick power cycles on a
-tester's MKII, then stalled at the logo after several minutes powered off
-(reported 18 October 2026). Moving the small activation helper into the
-resident OS image fixed repeated cold starts on that unit; the module itself
-still runs from RAM. Keep startup gates and activation
-helpers resident where you can, publish a callback only once its runtime is
-ready, and qualify a startup change after a sustained power-off as well as
-a quick restart. The emulator models neither cache, reset settling nor RAM
-retention.
-
-**A card-write completion interrupt can run before the bookkeeping it
-reads.** Stock's first-sector PIO write lowers the interrupt mask before it
-sends the 256 data words and advances the buffer pointer and sector count.
-Preempted after the last word, the completion interrupt sees the old count
-and spins for ever. Seen only as emulator hangs (15 October, 1-4 November
-2026); real card timing is not measured. When a hang follows card writes,
-ask what an interrupt handler reads while the producer is mid-update.
+Cold-start stalls, card-write interrupts and every path that writes the card: [OCTATRACK_CARD_WRITES.md](OCTATRACK_CARD_WRITES.md).
 
 ## Octabam's register
 
