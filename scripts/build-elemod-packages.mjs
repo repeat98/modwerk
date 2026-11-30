@@ -149,15 +149,18 @@ for (const machine of machines.filter(item => item.sdk?.platform === 'elemod')) 
       for (const target of sites.flatMap(site => 'target' in site ? [site.target] : (site.relocs ?? []).map(reloc => reloc.target))) if (!Object.hasOwn(module.symbols, target) && !module.imports.includes(target)) module.imports.push(target)
       module.imports.sort()
       if (build.sharc) {
-        // A Digitakt II machine module's sound-chip player, assembled from its source; the site composes it into section 7.
-        if (machine.id !== 'digitakt-ii') throw new Error('Only Digitakt II modules carry a sound-chip player: ' + document.id)
+        // A Digitakt II module's sound-chip code (machine players, filter routines), assembled from its source; the site
+        // composes it into section 7.
+        if (machine.id !== 'digitakt-ii') throw new Error('Only Digitakt II modules carry sound-chip code: ' + document.id)
         const program = assembleSharc(await readFile(await resolveModuleFile(folder, build.sharc.source), 'utf8'))
-        const players = build.sharc.players.map(player => {
-          const entry = program.symbols.get(player.entry)
-          if (entry === undefined) throw new Error(document.id + ': no label ' + player.entry + ' in ' + build.sharc.source)
-          return { type: player.type, entry }
+        const entries = list => (list ?? []).map(item => {
+          const entry = program.symbols.get(item.entry)
+          if (entry === undefined) throw new Error(document.id + ': no label ' + item.entry + ' in ' + build.sharc.source)
+          return { type: item.type, entry }
         })
-        module.build = { ...module.build, dt2_sharc: { version: 2, allocations: program.blocks.map(block => ({ address: block.address, data: Buffer.from(block.bytes).toString('base64'), code: block.code })), players } }
+        const players = entries(build.sharc.players), filters = entries(build.sharc.filters)
+        module.build = { ...module.build, dt2_sharc: { version: 2, allocations: program.blocks.map(block => ({ address: block.address, data: Buffer.from(block.bytes).toString('base64'), code: block.code })), players,
+          ...(filters.length ? { filters } : {}), ...(build.sharc.cost === undefined ? {} : { cost: build.sharc.cost }) } }
       }
       parseElemod(module)
       const plan = { schemaVersion: 1, machine: machine.id, id: document.id, version: document.version, release, module, sites, derive: build.derive,

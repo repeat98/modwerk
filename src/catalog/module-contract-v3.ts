@@ -342,8 +342,10 @@ export type ElemodBuildSpec = {
   storage: { sym: string; scope: 'sound' | 'kit' | 'global' | 'track' | 'pattern' | 'project'; bits: number }[]   // mod storage fields, for a core that keeps them
   claims: string[]; requires: string[]
   // A Digitakt II machine module's sound-chip player: its source, assembled into the package's build.dt2_sharc, and
-  // the machine types (7-10, each claimed as machine:<type>) whose voices it plays from which entry label.
-  sharc?: { source: string; players: { type: number; entry: string }[] }
+  // the machine types (7-10, each claimed as machine:<type>) whose voices it plays from which entry label, and the
+  // filter types (7-126, each claimed as filter:<type>) whose routine it runs per voice. `cost` is the part's worst
+  // case in sound-chip instructions per block over the stock work it replaces; a part with filters must declare it.
+  sharc?: { source: string; players: { type: number; entry: string }[]; filters?: { type: number; entry: string }[]; cost?: number }
   // Steps that need the stock OS run only during the owner's local build, never in CI.
   derive: { kind: string; note: string; release: string; releases: string[]; block: [string, string]; sram: [string, string]; callSites: { addr: string; len: number; stockSha256: string; target: string }[] } | null
   releases: Record<string, ElemodRelease>
@@ -461,10 +463,10 @@ export function parseElemodBuild(value: unknown, document: Pick<ModwerkModule, '
   const strings = Object.fromEntries(Object.entries(stringsValue).map(([name, value]) => [symbol(name, 'build.strings.' + name), text(value, 'build.strings.' + name, 120)]))
   let sharc: ElemodBuildSpec['sharc']
   if (item.sharc !== undefined) {
-    const value = object(item.sharc, 'build.sharc', ['source', 'players'])
+    const value = object(item.sharc, 'build.sharc', ['source'], ['players', 'filters', 'cost'])
     const source = modulePath(value.source, 'build.sharc.source')
     if (!/^src\/.+\.sharc$/.test(source)) fail('build.sharc.source', 'expected a .sharc source under src/')
-    const players = list(value.players, 'build.sharc.players', 1, 4).map((entry, index) => {
+    const players = list(value.players ?? [], 'build.sharc.players', 0, 4).map((entry, index) => {
       const at = 'build.sharc.players[' + index + ']', player = object(entry, at, ['type', 'entry'])
       const type = count(player.type, at + '.type')
       if (type === null || type < 7 || type > 10) fail(at + '.type', 'expected an added machine type, 7 to 10')
@@ -472,7 +474,19 @@ export function parseElemodBuild(value: unknown, document: Pick<ModwerkModule, '
       return { type: type!, entry: symbol(player.entry, at + '.entry') }
     })
     if (new Set(players.map(player => player.type)).size !== players.length) fail('build.sharc.players', 'one player per machine type')
-    sharc = { source, players }
+    const filters = list(value.filters ?? [], 'build.sharc.filters', 0, 4).map((entry, index) => {
+      const at = 'build.sharc.filters[' + index + ']', filter = object(entry, at, ['type', 'entry'])
+      const type = count(filter.type, at + '.type')
+      if (type === null || type < 7 || type > 126) fail(at + '.type', 'expected an added filter type, 7 to 126')
+      if (!claims.includes('filter:' + type)) fail(at + '.type', 'claim the filter type as filter:' + type)
+      return { type: type!, entry: symbol(filter.entry, at + '.entry') }
+    })
+    if (new Set(filters.map(filter => filter.type)).size !== filters.length) fail('build.sharc.filters', 'one routine per filter type')
+    if (!players.length && !filters.length) fail('build.sharc', 'expected a machine player or a filter routine')
+    const cost = value.cost === undefined ? undefined : count(value.cost, 'build.sharc.cost')
+    if (cost === null) fail('build.sharc.cost', 'expected a positive integer')
+    if (filters.length && !cost) fail('build.sharc.cost', 'a filter routine declares its worst case in sound-chip instructions a block, more than 0')
+    sharc = { source, players, ...(filters.length ? { filters } : {}), ...(cost === undefined ? {} : { cost }) }
   }
   return { schemaVersion: 1, sources, strings, defsym: defines(item.defsym, 'build.defsym'), cflags: texts(item.cflags, 'build.cflags', 0, 16, 60), weak: list(item.weak, 'build.weak', 0, 64).map((name, index) => symbol(name, 'build.weak[' + index + ']')), subscribe, contribute, collections, copied, regions, storage, claims, requires, derive, releases, ...(sharc ? { sharc } : {}) }
 }

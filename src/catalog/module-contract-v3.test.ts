@@ -123,6 +123,19 @@ describe('module contract v3', () => {
     expect(() => parseElemodBuild({ ...build, sharc: { ...sharc, players: [{ type: 3, entry: 'grain_player' }] } }, document)).toThrow('7 to 10')
     expect(() => parseElemodBuild({ ...build, sharc: { ...sharc, source: 'src/player.s' } }, document)).toThrow('.sharc source')
   })
+
+  it('takes a filter module\'s routine for the filter types it claims, with its cost', () => {
+    const base = parse(template())
+    const document = { ...base, platform: { ...base.platform, claims: ['filter:7'] } } as typeof base
+    const build = { ...JSON.parse(readFileSync(resolve('sdk/templates/elemod/build.json'), 'utf8').replace('__RELEASE__', '1.54')), claims: ['filter:7'] }
+    const sharc = { source: 'src/vowel.sharc', filters: [{ type: 7, entry: 'vowel_filter' }], cost: 4000 }
+    expect(parseElemodBuild({ ...build, sharc }, document).sharc).toEqual({ ...sharc, players: [] })
+    expect(() => parseElemodBuild({ ...build, sharc: { ...sharc, cost: undefined } }, document)).toThrow('more than 0')
+    expect(() => parseElemodBuild({ ...build, sharc: { ...sharc, cost: 0 } }, document)).toThrow('more than 0')
+    expect(() => parseElemodBuild({ ...build, sharc: { ...sharc, filters: [{ type: 8, entry: 'vowel_filter' }] } }, document)).toThrow('filter:8')
+    expect(() => parseElemodBuild({ ...build, sharc: { ...sharc, filters: [{ type: 5, entry: 'vowel_filter' }] } }, document)).toThrow('7 to 126')
+    expect(() => parseElemodBuild({ ...build, sharc: { source: 'src/vowel.sharc' } }, document)).toThrow('a machine player or a filter routine')
+  })
 })
 
 describe('module contract v3, zdl (Zoom effect files)', () => {

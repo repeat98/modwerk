@@ -30,6 +30,8 @@ describe('Digitakt II machine sound-chip parts', () => {
     expect(dt2SharcCost([p('vowel', 20000, true), p('notch', 15000, true), p('grains')])).toEqual({ total: 35000, uncounted: ['grains'] })
     expect(() => dt2SharcCost([p('vowel', 40000, true), p('morph', 30000)])).toThrow('past the 60000 they share')
     expect(() => dt2SharcCost([p('vowel', undefined, true)])).toThrow('declares no sound-chip cost')
+    expect(() => dt2SharcCost([p('vowel', 0, true)])).toThrow('declares no sound-chip cost above 0')
+    expect(dt2SharcCost([p('quiet', 0)])).toEqual({ total: 0, uncounted: [] })
   })
 
   it('leaves the sidechain work\'s render-hook format (version 1) to its own path', () => {
@@ -96,6 +98,19 @@ describe('the base\'s sound-chip parts for a set', () => {
     await expect(planDt2MachineParts(sharc, [], [], [], [{ module: 'a', type: 127, standsFor: 0 }])).rejects.toThrow('not one of 7-126')
     await expect(planDt2MachineParts(sharc, [], [], [], [{ module: 'a', type: 8, standsFor: 6 }])).rejects.toThrow('not a stock filter type')
   })
+
+  it('refuses more filter routines than the four slots', async () => {
+    const types = [7, 8, 9, 10, 11]
+    const parts: Dt2SharcPart[] = types.map(type => ({ module: 'f' + type, allocations: [], players: [], filters: [{ type, entry: 0xbe8000 }], cost: 100 }))
+    await expect(planDt2MachineParts(sharc, [], parts, [], types.map(type => ({ module: 'f' + type, type, standsFor: 0 })))).rejects.toThrow('More than 4 filter routines')
+  })
+
+  it('refuses module code over the base\'s filter parts', () => {
+    for (const address of [DT2_BASE_SHARC.filterTable, DT2_BASE_SHARC.filterSlots, DT2_BASE_SHARC.filterEnd - 4]) {
+      expect(() => readDt2SharcPart('m', part({ allocations: [{ address, data: code8, code: true }] }))).toThrow('overlaps the base\'s filter parts')
+    }
+    expect(readDt2SharcPart('m', part({ allocations: [{ address: DT2_BASE_SHARC.filterEnd, data: code8, code: true }], players: [] }))).not.toBeNull()
+  })
 })
 
 describe('the filter types a module registers', () => {
@@ -156,13 +171,15 @@ describe.runIf(STOCK)('the base\'s sound-chip parts with the owner\'s OS', () =>
     const stock = sharc()
     const plan = (await planDt2MachineParts(stock, [], [], [], [{ module: 'vowel', type: 7, standsFor: 1 }, { module: 'notch', type: 11, standsFor: 2 }]))!
     const table = block(plan, DT2_BASE_SHARC.filterTable)
-    expect(table.length).toBe(4 * 127)
-    const word = (k: number) => new DataView(table.buffer, table.byteOffset + 4 * k, 4).getUint32(0, true)
+    // Indices -128 to 255, so a stored 0xff or a negative word never reads outside the table.
+    expect(table.length).toBe(4 * 384)
+    expect(DT2_BASE_SHARC.filterTable + table.length).toBeLessThanOrEqual(DT2_BASE_SHARC.filterSlots)
+    const word = (k: number) => new DataView(table.buffer, table.byteOffset + 4 * (128 + k), 4).getUint32(0, true)
     // Stock: Multi-Mode 1, Lowpass 4 3, Equalizer 2, Comb- 4, Legacy 5, Comb+ 6.
     expect([0, 1, 2, 3, 4, 5].map(word)).toEqual([1, 3, 2, 4, 5, 6])
     expect(word(7)).toBe(3)
     expect(word(11)).toBe(2)
-    for (const k of [6, 8, 9, 10, 12, 126]) expect(word(k)).toBe(0)
+    for (const k of [-128, -1, 6, 8, 9, 10, 12, 126, 127, 128, 255]) expect(word(k)).toBe(0)
     expect(plan.sites).toHaveLength(1)
     // No machine: the machine parts stay out, so only the filter table and its site change.
     expect(plan.allocations).toHaveLength(1)
@@ -187,11 +204,16 @@ describe.runIf(STOCK)('the base\'s sound-chip parts with the owner\'s OS', () =>
     const vowel: Dt2SharcPart = { module: 'vowel', allocations: [{ address: 0x200d0000, bytes: new Uint8Array(8), code: true }], players: [], filters: [{ type: 9, entry: 0xbe8000 }], cost: 1000 }
     const plan = (await planDt2MachineParts(stock, [], [vowel], [], [{ module: 'vowel', type: 9, standsFor: 0 }, { module: 'notch', type: 11, standsFor: 2 }]))!
     const table = block(plan, DT2_BASE_SHARC.filterTable)
-    const word = (k: number) => new DataView(table.buffer, table.byteOffset + 4 * k, 4).getUint32(0, true)
+    const word = (k: number) => new DataView(table.buffer, table.byteOffset + 4 * (128 + k), 4).getUint32(0, true)
     expect(word(9)).toBe(7)  // slot 0
     expect(word(11)).toBe(2) // no routine: its stand-in, Equalizer
     expect(slot(plan, DT2_BASE_SHARC.filterSlots, 0)).toEqual(jump(0xbe8000))
     expect(plan.sites).toHaveLength(2)
+    // A filter-only set: the filter parts and the module's code, none of the machine parts.
+    expect(plan.allocations.map(item => item.address).sort()).toEqual(
+      [DT2_BASE_SHARC.filterTable, DT2_BASE_SHARC.filterSlots, DT2_BASE_SHARC.filterDispatcher, 0x200d0000].sort())
+    const dispatcher = block(plan, DT2_BASE_SHARC.filterDispatcher)
+    expect(DT2_BASE_SHARC.filterDispatcher + dispatcher.length).toBeLessThanOrEqual(DT2_BASE_SHARC.filterEnd)
     await buildDt2RenderSection(stock, plan)
     await expect(planDt2MachineParts(stock, [], [vowel], [], [{ module: 'other', type: 9, standsFor: 0 }])).rejects.toThrow('does not register in core_filters')
   })

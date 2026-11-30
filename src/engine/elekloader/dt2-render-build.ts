@@ -68,8 +68,9 @@ export function dt2SharcCost(parts: readonly Dt2SharcPart[]): { total: number; u
   let total = 0
   const uncounted: string[] = []
   for (const part of parts) {
-    if (part.cost === undefined) {
-      if (part.filters?.length) throw new Error(part.module + ': its filter routine declares no sound-chip cost (build.dt2_sharc cost)')
+    if (!part.cost) {
+      if (part.filters?.length) throw new Error(part.module + ': its filter routine declares no sound-chip cost above 0 (build.dt2_sharc cost)')
+      if (part.cost === 0) continue
       uncounted.push(part.module)
       continue
     }
@@ -97,7 +98,8 @@ export const DT2_BASE_SHARC = {
   trackKnobs: 0x200c2c00 + 4 * DT2_MACHINE_KNOBS_AT,
   end: 0x200c3000,
   // The effect slot's range (0x200c3000-0x200c4000, proposal #2146) lies between; then the filter types' parts.
-  filterTable: 0x200c4000, filterSlots: 0x200c4200, filterDispatcher: 0x200c4300, filterEnd: 0x200c4800,
+  // The table answers indices -128 to 255 (0x600 bytes), so the slots and dispatcher follow it.
+  filterTable: 0x200c4000, filterSlots: 0x200c4600, filterDispatcher: 0x200c4640, filterEnd: 0x200c4800,
 }
 
 const base64 = (text: string) => Uint8Array.from(atob(text), c => c.charCodeAt(0))
