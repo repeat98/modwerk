@@ -27,8 +27,8 @@ export function m68kToolchainProblem({ env = process.env, exists = existsSync, p
   if (!compiler) return null
   const missing = M68K_TOOLS.filter(tool => !find(tool)).map(tool => 'm68k-elf-' + tool)
   if (!missing.length) {
-    let found = ''
-    try { found = version(join(compiler, 'm68k-elf-gcc' + (platform === 'win32' && !exists(join(compiler, 'm68k-elf-gcc')) ? '.exe' : '')), env) } catch { found = 'unknown' }
+    const binary = join(compiler, 'm68k-elf-gcc' + (platform === 'win32' && !exists(join(compiler, 'm68k-elf-gcc')) ? '.exe' : ''))
+    const found = (() => { try { return version(binary, env) } catch { return 'unknown' } })()
     if (found.split('.')[0] === REVIEWED_GCC_MAJOR) return null
     return `m68k-elf-gcc on PATH (${compiler}) is GCC ${found}, not the reviewed GCC ${REVIEWED_GCC_MAJOR}, so every Octatrack package it rebuilds would differ from its reviewed recipe ` +
       `("does not match the exact source/image inputs"). Put the folder of the reviewed GCC ${REVIEWED_GCC_MAJOR} m68k-elf toolchain first on PATH and run this again; ` +
