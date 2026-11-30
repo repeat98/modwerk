@@ -103,12 +103,8 @@ s16:
         beq     >s03
         move    #>4,x0
         move    x0,x:(r7+$15)           ; the envelope rises to full over the next 4 steps (about 1.5 ms)
-        move    x:(r6+$5),a             ; HDCR
-        asr     #$f,a,a                 ; x 2
-        move    a,x0
-        move    #>$64c997,y1            ; x 200 / 254: steps of 16 samples, 0 .. 200 (about 73 ms)
-        mpy     x0,y1,a
-        move    a,x:(r7+$3c)            ; the lows stay cut that long
+        move    x:(r6+$5),a             ; HDCR: any but 0 arms the low cut
+        move    a,x:(r7+$3c)            ; the lows stay cut while the envelope is open (s24)
         clr     a
         move    a,x:(r7+$34)            ; the tick filter starts from rest (it has slept since the last one)
         move    a,x:(r7+$35)
@@ -354,7 +350,8 @@ s05:
         add     a,b                     ; the bell
 s07:
         nop
-; ---- HDCR: after a trig, the lows under 312 Hz are taken out before the drive for HDCR's length, so the
+; ---- HDCR: after a trig, the lows under 312 Hz are taken out before the drive for DCY's time (while the envelope
+; is above 1/e; HDCR 0 never), so the
 ; sample's mids alone drive it, as hardtekk kicks are made (EQ the mids before the distortion, the lows out); then
 ; they come back over about 1.5 ms. m (r7+$3b) is how much is taken out.
         move    x:(r7+$3d),a
@@ -491,11 +488,19 @@ s09:
 ; Uses a x0; keeps y1.
 ; ---------------------------------------------------------------------------------------------------
 s24:
-        move    x:(r7+$3c),a            ; tick steps left
+        move    x:(r7+$3c),a            ; armed by a trig while HDCR is not 0
         tst     a
         beq     >s26
-        sub     #>1,a
-        move    a,x:(r7+$3c)
+        move    x:(r7+$15),a            ; the envelope still rising
+        tst     a
+        bne     >s30
+        move    x:(r7+$10),a
+        cmp     #>$2f16ac,a             ; or still above 1/e: within DCY's time constant
+        bge     >s30
+        clr     a
+        move    a,x:(r7+$3c)            ; over: disarmed until the next trig
+        bra     >s27
+s30:
         move    #>$7fffff,a             ; the lows out
         bra     >s27
 s26:
