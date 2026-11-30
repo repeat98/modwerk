@@ -339,9 +339,9 @@
       "name": "SIDECHAIN COMP",
       "module": "95cff696",
       "bytes": 2636,
-      "sha256": "9222253a680ce5b4fe60c57576b5a967010e578c88c89f433828fba46db1904e",
+      "sha256": "d004461ea19504d3c2b7023aa14b54b4001e0ba232443ae0165061f4b7e0c3af",
       "path": "octatrack-modules/sidechain-compressor/0.2.2-experimental.mwrm",
-      "requiredBase": "a14144f5c0f3988bd4ecf2f6b3d6464b2e9e13e274871da7270bcccaffd90905"
+      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
     },
     {
       "id": "output-matrix",
@@ -355,9 +355,9 @@
       "name": "OUTPUT MATRIX",
       "module": "caf158b5",
       "bytes": 3740,
-      "sha256": "1121c8ca44a6507b39c677e1870608aad738715c28b6db9b2b4129c953f851d2",
+      "sha256": "8988d9209de36c7453aa2797449bf15a7ceb8cb7f568c4f07e87a9a8b727521c",
       "path": "octatrack-modules/output-matrix/0.1.1-experimental.mwrm",
-      "requiredBase": "a14144f5c0f3988bd4ecf2f6b3d6464b2e9e13e274871da7270bcccaffd90905"
+      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
     },
     {
       "id": "cc-map",
@@ -373,7 +373,7 @@
       "bytes": 966,
       "sha256": "c7cd39a5f645d69279d3a288c40b8366e6638acdc042cf0fe68dfb9964a68ea2",
       "path": "octatrack-modules/cc-map/0.1.2-experimental.mwrm",
-      "requiredBase": "a14144f5c0f3988bd4ecf2f6b3d6464b2e9e13e274871da7270bcccaffd90905"
+      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
     },
     {
       "id": "quantize-live-rec-toggle",
@@ -451,7 +451,7 @@
       "bytes": 1818,
       "sha256": "8c048f93108db1ebd1d80e271cc21a84011ea3448cdfb2a575c79c1ae47439e7",
       "path": "octatrack-modules/recorder-loop-fix/0.1.0-experimental.mwrm",
-      "requiredBase": "a14144f5c0f3988bd4ecf2f6b3d6464b2e9e13e274871da7270bcccaffd90905"
+      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
     },
     {
       "id": "analog-bassdrum",
@@ -465,9 +465,9 @@
       "name": "Analog BD",
       "module": "abdb1445",
       "bytes": 26172,
-      "sha256": "534a21b09f71be980567ab8fb708cdf62bf6d6f24d35aacf9487ba7d19691ee9",
+      "sha256": "0e65ba9544b85822f22a5acee7003f90c8d836c6cae026043865de8aaa739b01",
       "path": "octatrack-modules/analog-bassdrum/0.1.7-experimental.mwrm",
-      "requiredBase": "a14144f5c0f3988bd4ecf2f6b3d6464b2e9e13e274871da7270bcccaffd90905",
+      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49",
       "requires": 0,
       "claims": 1,
       "entries": 1
@@ -910,7 +910,7 @@
       "copies": 4,
       "fills": 0,
       "installPresets": true,
-      "requiredBase": "a14144f5c0f3988bd4ecf2f6b3d6464b2e9e13e274871da7270bcccaffd90905"
+      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
     },
     "configurable-0.4.1": {
       "name": "USB Audio",

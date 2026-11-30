@@ -14,10 +14,11 @@ Source: `base/octatrack-next` after base 0.8.4, from the stability review of the
 
 Regenerated with `npm run octatrack:base -- --stock OCTATRACK_OS1.40C.bin --beta --write`, 29 November 2026:
 
-- base 0.8.5 `a14144f5c0f3988bd4ecf2f6b3d6464b2e9e13e274871da7270bcccaffd90905`; package `da49ba6a…`, fills `c0fb9bf3…` (`5cc37ea5` before the paused cost and the review fixes, `73282df1` before the Part-switch fix).
-- browser `.bin` = `build_core.py` `.bin`: `95a835247caaf34882fad3ffba6a9bc73eddb52baadf5002dac05b4b7ca5602f` (850,048 bytes).
-- 850,032 of 851,712 container bytes, 1,680 free (+1,580 since 0.8.4); MAIN 1,364,563 of 1,572,864. Recorder Loop fix relinked (`8c048f93…`). The container is now the limit to watch: the next base change needs room made first. A `--dev` twin with `--stream-channel` no longer fits the flash slot (build_core.py refuses it); build test twins without it.
-- Relinked to it (same bytes, new `requiredBase`): Sidechain 0.2.2, Output Matrix 0.1.1, CC Map 0.1.2, Recorder Loop fix, Analog BD; USB Audio 0.4.2 unchanged (`c2597a32…`).
+- base 0.8.5 `ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49`; package `0d71a249…`, fills `bf58779b…` (`a14144f5` before IN USE, `5cc37ea5` before the paused cost and the review fixes, `73282df1` before the Part-switch fix).
+- browser `.bin` = `build_core.py` `.bin`: `161260565b00560a71a81b8d79e1770c516c82f360576313188473a138dd4398` (849,940 bytes).
+- 849,924 of 851,712 container bytes, 1,788 free (+1,472 since 0.8.4); MAIN 1,364,556 of 1,572,864. Recorder Loop fix relinked (`8c048f93…`). The container is now the limit to watch: the next base change needs room made first. A `--dev` twin with `--stream-channel` no longer fits the flash slot (build_core.py refuses it); build test twins without it.
+- IN USE added (`in_use.h`, vendor request 44; [changelog](../../changelog/2026-11-30-octatrack-base-in-use-query.md)): it packed to 851,872 bytes, 160 over the slot, so `part_menu.c` and `midi_generators.c` now build for size (`build_core.py` `SIZE_OPTIMIZED`: UI task only, their one masked stretch a table copy of at most 7 or 16 rows), 1,948 bytes less. The lease entries moved, so Analog BD's reviewed recipe is recaptured (`imageSha256` `0b8421fe…` to `48ba77e8…`, copies and source pins unchanged) and Sidechain, Output Matrix and Analog BD differ from `a14144f5`'s packages only in their words for the four base symbols (`d004461e…`, `8988d920…`, `0e65ba95…`; the active-load readings follow them).
+- Relinked to it (new `requiredBase`): CC Map 0.1.2 and Recorder Loop fix with the same bytes, Sidechain 0.2.2, Output Matrix 0.1.1 and Analog BD with the moved symbol words above; USB Audio 0.4.2 unchanged (`c2597a32…`).
 
 ## Tests
 
