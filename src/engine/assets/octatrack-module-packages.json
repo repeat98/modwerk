@@ -755,6 +755,25 @@
       "sha256": "f311dd620daf296dc6caff7f442533fe6e7262e2a1834bbfbc237fc4d3ff1631"
     },
     {
+      "id": "ringbank",
+      "slots": "both",
+      "cycles": 400,
+      "cyclesKind": "modeled",
+      "state": 132,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/ringbank/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "RINGBANK",
+      "module": "61f7a980",
+      "bytes": 3038,
+      "sha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68"
+    },
+    {
       "id": "resonator",
       "slots": "both",
       "cycles": 256,
