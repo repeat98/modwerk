@@ -27,3 +27,17 @@ Host tests: `test_status.c` (pick after a heavy-to-light switch and before its f
 Part-switch effects, on the owner's MKII, dev twin `92bc45bc` (0.8.4 source plus the same `follow` written into `manager.c` by hand): T1, T2 and T8 trigless, A01 on Part 1 (DELAY, DARK REV), A02 on Part 2 (LO-FI, SPRING REV), four switches while playing: the live ids (`0x80000ec4`) matched the new Part each time, `dl_part_follow` 3 per switch, no stall or loader error. On twin `a7612caa` (0.8.4 without it) they never followed, with or without Kits 0.1.1. Then on dev twin `7571a905` of this branch's source (the `PART_FOLLOW_EDITS` as committed): stopped A01 to C01 left T2 on A's DARK REV (stock), PLAY gave it C's DELAY; stopped back to A01 left DELAY, PLAY gave DARK REV; then playing A02 and A01 followed (LO-FI, SPRING REV; DELAY, DARK REV), `dl_part_follow` 8, no stall or loader error. Not heard.
 
 The stability changes are not tested on a unit yet. Needed on this exact build, about two minutes each: (1) play a heavy pattern, switch to a light one and pick a heavy machine within a second, ten times: admitted on the light one with no dropped renders, refused on a pattern that really is full; (2) a pattern that hushes FM Synth: one hush per pattern start, no flapping, sheds flat; (3) a diagnostics pull after a refusal shows the figures.
+
+### Release session on the owner's MKII, 30 November 2026 (base `ddb56b72`, with IN USE)
+
+Development twin `ad5835d6` (`--dev`, beta flags without controller rows or `--stream-channel`), then the release image `ddb56b72` from `npm run octatrack:base -- --beta --out`. All RAM boots; nothing flashed. Scrap project, transport stopped except the soak.
+
+| Step | Result |
+| --- | --- |
+| 1-4, 6 (`test:procedure -- --base --no-emulator`) | passed |
+| 7, whole set | refused: Ring SC on a twin without controller rows, as on 0.8.1-0.8.4 |
+| 7 by hand, the other 43 packages, twice | both accepted in one trial and rolled back to the starting set (Tape Echo, FM Synth). Run 1: the CPU at 100 % during the install burst, then one late frame entry held, under 110 µs late (one skipped DSP frame). Run 2: clean. Not attributed: no A/B against the twin without IN USE |
+| 8, soak | 120 s, 2,400 operations, passed; health median 12 ms, p95 17 ms |
+| 9, price | not run (owner: not needed for a base release) |
+| Release image `ddb56b72` | booted from RAM first time; card set restored (2 live); IN USE answers on the release build (both free); a Ring SC trial was clean and rolled back |
+| IN USE on the twin | effect on T3 FX2 and a machine on Part 2 T5 named, syncs stopped before sending; see #2463 |
