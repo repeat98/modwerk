@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "d98c48c0653ae5b13d599678903bde120ba0d729",
+  "sourceCommit": "4853b5d13423769e55f6bb2a983862c51b2e21de",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "543e57f9c1cc7dcf9975cecc05314bd5dda4130226169b7fc1521934cabff80f",
+  "sourceTreeSha256": "376751cf828ac8c4576dc9bc9a4d1c3cf0beb7dfa867957832de2211bb3444a5",
   "compilerSha256": "0d5ec1690380c1ad4e45371c91f676a07bdb5fd6ec6949f70ff2d460b50caa0a",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
@@ -19,7 +19,7 @@
     "vibrato": "0.1.0-experimental",
     "resonator": "0.1.0-experimental",
     "mackity": "0.1.0-experimental",
-    "midiverb": "0.2.0-experimental",
+    "midiverb": "0.2.1-experimental",
     "ringbank": "0.1.0-experimental",
     "analog-bassdrum": "0.1.7-experimental",
     "usb-audio-out-tracks-main-cue": "0.4.2-experimental",
@@ -50,8 +50,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 99911,
-      "sha256": "7a4341a415ad6936f54b3dc79edd4ae85c86fd3e8a9e4da08a4f297b226279a0"
+      "bytes": 100174,
+      "sha256": "1fe99cb4350a52a0be19fe27f2bc7b1635c8edca1508437bbd8eebffdc532a43"
     },
     "resident-dsp.json": {
       "bytes": 6981,

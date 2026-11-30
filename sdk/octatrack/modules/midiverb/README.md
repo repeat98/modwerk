@@ -1,6 +1,6 @@
 # Midiverb I/II
 
-Version 0.2.0-experimental · the Alesis Midiverb (Keith Barr), from Eric Brombaugh's and thement's reverse engineering · an FX2 effect for the Octatrack MKI and MKII on the Modwerk base.
+Version 0.2.1-experimental · the Alesis Midiverb (Keith Barr), from Eric Brombaugh's and thement's reverse engineering · an FX2 effect for the Octatrack MKI and MKII on the Modwerk base.
 
 ## Overview
 
@@ -36,7 +36,7 @@ The four controls are ordinary FX2 knobs, so parameter locks, LFOs and scenes re
 - FX2 only, on the Modwerk base 0.8.1 or later. Each instance takes 15,870 words of its track's 16K FX2 buffer, so it cannot share a core's FX2 memory with Analog BD.
 - It patches one stock site of its own, where the Octatrack finishes each frame's parameters (0x4000d568). Euclid's patch ends there and returns into it, so both install together.
 - It takes the knob's value store while the FX2 page shows, only to name the program or bank; every value is stored as stock stores it.
-- DSP time: at most 331 instructions a sample in the DSP emulator, about 1.05 times stock SPRING REV at its worst (314); the chorus and flange programs, with their LFOs, are the dearest.
+- DSP time: the chorus and flange programs, with their LFOs, are the dearest: about 543 chip cycles a sample in the cycle model (0.2.0: 595, 613 measured on an MKII), every program 8 to 30 % less than 0.2.0. The unit's figure for 0.2.1 is not measured yet.
 - Not like the original: it runs at 22.05 kHz instead of about 23.4 kHz, so reverb times and delays are about 6 % longer; the original's analog filters and noise are not modelled; some long delays are up to 4.5 % shorter to fit the memory; the input is the average of left and right. The Midiverb II's chorus and flange LFOs step once every 8 samples, a pace not read from the original, and its three triggered flanges (50, 53 and 57) sweep on their own, with no trigger.
 - With Scale Quantizer or FM Synth installed the program and bank names do not show, and on base 0.8.1 slow PROG and BANK turns right after a pick need an FX2 re-entry: those modules take the knob store first.
 - Known issue on base 0.8.1: after picking it in FX2 SETUP the first NO only closes the memory box; press FX2 for its page instead. Base 0.8.2 fixes it. (Otherwise PROG and BANK turn from the first detent on either base: Midiverb stages them itself.)

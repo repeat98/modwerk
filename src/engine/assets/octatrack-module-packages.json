@@ -898,12 +898,12 @@
     {
       "id": "midiverb",
       "slots": "fx2",
-      "cycles": 632,
+      "cycles": 585,
       "cyclesKind": "hardware",
       "state": 32,
       "buffer": 15870,
-      "version": "0.2.0-experimental",
-      "path": "octatrack-modules/midiverb/0.2.0-experimental.mwrm",
+      "version": "0.2.1-experimental",
+      "path": "octatrack-modules/midiverb/0.2.1-experimental.mwrm",
       "octabam": true,
       "abi": 8,
       "features": 129,
@@ -912,8 +912,8 @@
       "fills": 0,
       "name": "Midiverb I/II",
       "module": "e7e04dd9",
-      "bytes": 63748,
-      "sha256": "d554753cf04faaf5dd3921a1b2c6ec34ed8d75521ae55a78148736ff560bd8f9"
+      "bytes": 63890,
+      "sha256": "6a28b235cdbff07c07ac618eb3026fd1796473113fe18eb1407ea2d0015f2b1f"
     },
     {
       "id": "arr-rows",
