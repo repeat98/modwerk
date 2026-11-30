@@ -68,9 +68,9 @@ describe('Stability report', () => {
     // Nov 1-30: 0.7.7 and 0.7.8 on Nov 17, 0.7.9 and 0.7.10 on Nov 18, 0.7.11 and 0.7.12 on Nov 20, then one a day.
     const labels = [...html.matchAll(/<div class="stability-release-labels" aria-hidden="true">(.*?)<\/div>/g)].map(match => [...match[1].matchAll(/<span[^>]*>([^<]*)<\/span>/g)].map(label => label[1]))
     expect(labels).toHaveLength(5) // CPU, DSP, problems, load warnings, dropouts
-    for (const chart of labels) expect(chart).toEqual(['0.7.7 · 0.7.8', '0.7.9 · 0.7.10', '0.7.11 · 0.7.12', '0.7.13', '0.8', '0.8.1 · 0.8.2', '0.8.3', '0.8.4'])
+    for (const chart of labels) expect(chart).toEqual(['0.7.7 · 0.7.8', '0.7.9 · 0.7.10', '0.7.11 · 0.7.12', '0.7.13', '0.8', '0.8.1 · 0.8.2', '0.8.3', '0.8.4', '0.8.5'])
     expect(html.match(/<div class="stability-release-lines" aria-hidden="true">(<i [^>]*><\/i>)+<\/div>/g)).toHaveLength(5)
-    expect(html.match(/<i style="left:[^"]*"><\/i>/g)).toHaveLength(5 * 8) // two releases on one day: one line
+    expect(html.match(/<i style="left:[^"]*"><\/i>/g)).toHaveLength(5 * 9) // two releases on one day: one line
     // Nov 26 is the 26th of 30 columns: its line sits in the middle of that day.
     expect(html).toContain('style="left:85%"')
     // Named in each column's label and readout, the chart's description and its table.
