@@ -6,16 +6,17 @@
 #include <string.h>
 
 static uint8_t last_reply[512];
-static int last_len, sent_count;
+static int last_len, sent_count, sent_bytes, send_result;   // send_result: what stock's send returns (refused: -1)
 static int stub_sysex_send(const uint8_t *m, int n, const uint8_t *b, int s)
 {
     (void)b; (void)s;
+    sent_bytes += n;
     if (n > (int)sizeof last_reply)
         n = (int)sizeof last_reply;
     memcpy(last_reply, m, (size_t)n);
     last_len = n;
     sent_count++;
-    return 0;
+    return send_result;
 }
 static int queue_obj;
 static void *stub_ui_queue(void) { return &queue_obj; }
@@ -145,6 +146,58 @@ static void log_checks(void)
             CHECK(ask1(CMD_LOG, 1, bad[i]) == ST_RANGE && last_len == HEADER + 2);
     }
     CHECK(ask1(CMD_LOG, 0, 0) == ST_BAD && last_len == HEADER + 2);
+}
+
+// ---- a host that keeps asking and never reads: what the link sends stays bounded ----
+// The host's half of the TX contract: whatever a host sends, the link answers at most PER_TICK requests a tick,
+// queues no more than its ring, drops the rest, never retries a send stock refused, sends nothing while stock is
+// mid-SysEx on USB, and answers again once the host stops. Stock's own waits below sysex_send are not modelled here:
+// they need the unit (the shared design's bounded native send).
+static void backpressure_checks(void)
+{
+    static const uint8_t ident[] = { 0xF0, 0x7D, 'M', 'W', 'L', LINK_VERSION, 5, CMD_IDENT, 0xF7 };
+    uint8_t screen[HEADER + 6] = { 0xF0, 0x7D, 'M', 'W', 'L', LINK_VERSION, 6, CMD_SCREEN };
+    uint32_t drops0 = ring_drops, head0 = ring_head, tail0 = ring_tail, ticks0 = ticks;
+    int t, k, sends0 = sent_count, most = 0, most_bytes = 0, quiet = 0;
+    put32(screen + HEADER, 0)[0] = 0xF7;
+
+    for (t = 0; t < 300; t++) {                         // ten seconds of 30 requests a tick, never read
+        int s0 = sent_count, b0 = sent_bytes;
+        send_result = t & 1 ? -1 : 0;                   // every other tick stock refuses the send
+        for (k = 0; k < 30; k++) {
+            if (k & 1)
+                mw_link_rx(screen, sizeof screen, USB);
+            else
+                mw_link_rx(ident, sizeof ident, AUTO_USB);
+            CHECK(ring_head - ring_tail <= RING);
+        }
+        mw_link_tick();
+        if (sent_count - s0 > most)
+            most = sent_count - s0;
+        if (sent_bytes - b0 > most_bytes)
+            most_bytes = sent_bytes - b0;
+    }
+    send_result = 0;
+    CHECK(most == PER_TICK);
+    CHECK(most_bytes <= PER_TICK * (int)sizeof reply);
+    CHECK(sent_count - sends0 == (int)(ring_tail - tail0));    // one send per request taken: nothing retried
+    CHECK(ring_drops - drops0 == 300 * 30 - (ring_head - head0));
+    CHECK(ticks - ticks0 == 300);
+
+    usb_state = 0xF0;                                   // stock mid-SysEx on USB: the link waits, the ring holds
+    for (k = 0; k < 2 * RING; k++)
+        mw_link_rx(ident, sizeof ident, USB);
+    {
+        int s0 = sent_count;
+        for (t = 0; t < 30; t++)
+            mw_link_tick();
+        CHECK(sent_count == s0 && ring_head - ring_tail == RING);
+    }
+    usb_state = 0;
+    while (ring_head != ring_tail && quiet++ < RING)    // the host has stopped: the backlog drains in a few ticks
+        mw_link_tick();
+    CHECK(ring_head == ring_tail && quiet <= RING / PER_TICK);
+    CHECK(ask1(CMD_IDENT, 0, 0) == ST_OK);              // and the link answers as before
 }
 
 static void screen_checks(void)
@@ -316,6 +369,8 @@ int main(void)
     mw_link_tick();
     CHECK(request(CMD_FREEZE_TEST, 1500, 0) == ST_OK && mw_diag_test_freeze == 1500);
     CHECK(request(CMD_FREEZE_TEST, 15u * 1500u + 1, 0) == ST_BAD);
+
+    backpressure_checks();
 
     if (!failed)
         printf("ok\n");
