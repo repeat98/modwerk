@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "$comment": "The UTC day each published Octatrack base version (base-versions.json) was released, for the release markers on the admin Stability charts. Add the date in the pull request that publishes a version; a test refuses a version after 0.7.5 without one. 0.7 to 0.7.5 have no reliable date (base-versions.json was created on 16 November 2026 with them backfilled), so they are left out. The dates are each version's first appearance in base-versions.json on main.",
+ "releases": {
+  "0.7.7": "2026-11-17",
+  "0.7.8": "2026-11-17",
+  "0.7.9": "2026-11-18",
+  "0.7.10": "2026-11-18",
+  "0.7.11": "2026-11-20",
+  "0.7.12": "2026-11-20",
+  "0.7.13": "2026-11-21",
+  "0.8": "2026-11-22",
+  "0.8.1": "2026-11-23",
+  "0.8.2": "2026-11-23",
+  "0.8.3": "2026-11-26",
+  "0.8.4": "2026-11-27"
+ }
+}

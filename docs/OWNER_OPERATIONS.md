@@ -12,6 +12,8 @@ Running the live Modwerk site is the owner's work: the complete issue-fix and re
 
 When a machine's cumulative base draft (`base/<machine>-next`) is merged and live, publish its hosted images the same day, or the install guide asks everyone for their own OS file again until you do: from a checkout of the deployed `main`, `npm run base:publish -- --stock <your OS file>` uploads the new base and its step base ([hosted bases](HOSTED_BASES.md#publish)). The Octatrack's 0.8.4 (repeat98/modwerk#2333) is the first base this applies to.
 
+An Octatrack base version's pull request also adds its UTC release day to `sdk/machines/octatrack/base-releases.json`, which the admin Stability charts mark; a test refuses a version in `base-versions.json` without it.
+
 ## Email sendouts
 
 - For an email sendout, follow [Preparing an email sendout](COMMUNITY_OPERATIONS.md#preparing-an-email-sendout). Draft and preview revisions are operational work, without app checks or SDK builds; validate any notification-code repair separately.
