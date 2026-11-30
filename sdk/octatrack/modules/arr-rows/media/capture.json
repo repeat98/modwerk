@@ -1,14 +1,14 @@
 {
  "schemaVersion": 1,
- "captured": "2026-11-17",
+ "captured": "2026-11-29",
  "moduleId": "arr-rows",
- "moduleVersion": "0.1.0-experimental",
- "packageSha256": "a0e796c23ecc1fd15d3d5e5c4670683783ac06d485933c2ff748566f53a9c9cd",
- "sourceRevision": "80e94f2be",
+ "moduleVersion": "0.2.0-experimental",
+ "packageSha256": "46e758728ef3d285805590c4df76396b5dd01d2d69728a3474c89b4078b4be19",
+ "sourceRevision": "96870f9c4",
  "firmware": "1.40C",
- "imageSha256": "9c861d6f30aa6adeab6d536ae91b2a926405857495e16b422b5e74acd4d3cc24",
+ "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
  "emulatorSha256": "5d4323b7b29c20d9b1d6251df39a668923bf17788eacb1f60ac9b61c7f43d29c",
- "setup": "Headless ot_emu (octabam f7d72906, scripts/octatrack-emulator/build.py), MKI panel, --dsp --dsp-rt, stopped transport; the Modwerk beta base 0.7.5 built from the developer's own 1.40C with the package installed over the emulated USB; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6.",
+ "setup": "Headless ot_emu (the adapted emulator, octabam tools), MKI panel, --dsp --dsp-rt, stopped transport; the Modwerk beta base 0.7.13 built from the developer's own 1.40C with package 46e75872 installed over the emulated USB; eight rows set to A01-A08 by poking the working arrangement's pattern bytes; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6.",
  "palette": {
   "on": [
    240,
@@ -30,7 +30,99 @@
  "captureMethod": "A private ot_emu session (--interactive --usb-host): npm run device -- try <package> --accept --emulator, panel keys as key rows, the screen rebuilt from UART A's transmit bytes with octabam's tools/panel/panel_link.py (capture-module-ui.py reads stock's LCD plane, which misses module_draw).",
  "plan": [
   {
-   "wait": 2000
+   "wait": 2500
+  },
+  {
+   "press": [
+    "NO"
+   ]
+  },
+  {
+   "wait": 300
+  },
+  {
+   "press": [
+    "FUNC",
+    "TEMPO"
+   ]
+  },
+  {
+   "wait": 700
+  },
+  {
+   "press": [
+    "RIGHT"
+   ]
+  },
+  {
+   "wait": 300
+  },
+  {
+   "press": [
+    "YES"
+   ]
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "press": [
+    "YES"
+   ]
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "press": [
+    "YES"
+   ]
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "press": [
+    "YES"
+   ]
+  },
+  {
+   "wait": 3000
+  },
+  {
+   "press": [
+    "YES"
+   ]
+  },
+  {
+   "wait": 3000
+  },
+  {
+   "press": [
+    "YES"
+   ]
+  },
+  {
+   "wait": 4000
+  },
+  {
+   "shot": "s1-created.png"
+  },
+  {
+   "press": [
+    "NO"
+   ]
+  },
+  {
+   "press": [
+    "NO"
+   ]
+  },
+  {
+   "wait": 500
+  },
+  {
+   "shot": "s2.png"
   },
   {
    "press": [
@@ -43,19 +135,147 @@
   },
   {
    "press": [
-    "YES"
-   ]
-  },
-  {
-   "wait": 400
-  },
-  {
-   "press": [
     "FUNC",
     "BANK"
    ]
   },
   {
+   "wait": 600
+  },
+  {
+   "press": [
+    "YES"
+   ]
+  },
+  {
+   "wait": 600
+  },
+  {
+   "press": [
+    "FUNC",
+    "DOWN"
+   ]
+  },
+  {
+   "wait": 250
+  },
+  {
+   "press": [
+    "FUNC",
+    "DOWN"
+   ]
+  },
+  {
+   "wait": 250
+  },
+  {
+   "press": [
+    "FUNC",
+    "DOWN"
+   ]
+  },
+  {
+   "wait": 250
+  },
+  {
+   "press": [
+    "FUNC",
+    "DOWN"
+   ]
+  },
+  {
+   "wait": 250
+  },
+  {
+   "press": [
+    "FUNC",
+    "DOWN"
+   ]
+  },
+  {
+   "wait": 250
+  },
+  {
+   "press": [
+    "FUNC",
+    "DOWN"
+   ]
+  },
+  {
+   "wait": 250
+  },
+  {
+   "press": [
+    "FUNC",
+    "DOWN"
+   ]
+  },
+  {
+   "wait": 250
+  },
+  {
+   "press": [
+    "FUNC",
+    "DOWN"
+   ]
+  },
+  {
+   "wait": 250
+  },
+  {
+   "poke": [
+    268435481,
+    "00"
+   ]
+  },
+  {
+   "poke": [
+    268435503,
+    "01"
+   ]
+  },
+  {
+   "poke": [
+    268435525,
+    "02"
+   ]
+  },
+  {
+   "poke": [
+    268435547,
+    "03"
+   ]
+  },
+  {
+   "poke": [
+    268435569,
+    "04"
+   ]
+  },
+  {
+   "poke": [
+    268435591,
+    "05"
+   ]
+  },
+  {
+   "poke": [
+    268435613,
+    "06"
+   ]
+  },
+  {
+   "poke": [
+    268435635,
+    "07"
+   ]
+  },
+  {
+   "press": [
+    "NO"
+   ]
+  },
+  {
    "wait": 500
   },
   {
@@ -64,97 +284,10 @@
    ]
   },
   {
-   "wait": 500
+   "wait": 600
   },
   {
-   "press": [
-    "FUNC",
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 200
-  },
-  {
-   "press": [
-    "FUNC",
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 200
-  },
-  {
-   "press": [
-    "FUNC",
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 200
-  },
-  {
-   "press": [
-    "FUNC",
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 200
-  },
-  {
-   "press": [
-    "FUNC",
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 200
-  },
-  {
-   "press": [
-    "FUNC",
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 200
-  },
-  {
-   "press": [
-    "FUNC",
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 200
-  },
-  {
-   "press": [
-    "FUNC",
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 200
-  },
-  {
-   "press": [
-    "FUNC",
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 200
-  },
-  {
-   "press": [
-    "FUNC",
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 200
+   "shot": "e0.png"
   },
   {
    "press": [
@@ -162,16 +295,7 @@
    ]
   },
   {
-   "wait": 120
-  },
-  {
-   "knob": [
-    6,
-    1
-   ]
-  },
-  {
-   "wait": 120
+   "wait": 150
   },
   {
    "press": [
@@ -179,191 +303,7 @@
    ]
   },
   {
-   "wait": 120
-  },
-  {
-   "knob": [
-    6,
-    2
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "press": [
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "knob": [
-    6,
-    3
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "press": [
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "knob": [
-    6,
-    4
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "press": [
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "knob": [
-    6,
-    5
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "press": [
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "knob": [
-    6,
-    6
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "press": [
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "knob": [
-    6,
-    7
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "press": [
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "knob": [
-    6,
-    8
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "press": [
-    "DOWN"
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "knob": [
-    6,
-    9
-   ]
-  },
-  {
-   "wait": 120
-  },
-  {
-   "press": [
-    "UP"
-   ]
-  },
-  {
-   "wait": 100
-  },
-  {
-   "press": [
-    "UP"
-   ]
-  },
-  {
-   "wait": 100
-  },
-  {
-   "press": [
-    "UP"
-   ]
-  },
-  {
-   "wait": 100
-  },
-  {
-   "press": [
-    "UP"
-   ]
-  },
-  {
-   "wait": 100
-  },
-  {
-   "press": [
-    "UP"
-   ]
-  },
-  {
-   "wait": 100
-  },
-  {
-   "press": [
-    "UP"
-   ]
-  },
-  {
-   "wait": 100
-  },
-  {
-   "press": [
-    "UP"
-   ]
-  },
-  {
-   "wait": 100
+   "wait": 150
   },
   {
    "hold": [
@@ -376,7 +316,7 @@
    ]
   },
   {
-   "wait": 150
+   "wait": 200
   },
   {
    "press": [
@@ -384,7 +324,7 @@
    ]
   },
   {
-   "wait": 150
+   "wait": 200
   },
   {
    "press": [
@@ -392,7 +332,7 @@
    ]
   },
   {
-   "wait": 150
+   "wait": 200
   },
   {
    "press": [
@@ -400,7 +340,7 @@
    ]
   },
   {
-   "wait": 150
+   "wait": 200
   },
   {
    "press": [
@@ -408,50 +348,39 @@
    ]
   },
   {
-   "wait": 150
+   "wait": 200
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "ot-select.png"
   },
   {
    "release": [
     "CUE"
+   ]
+  },
+  {
+   "wait": 200
+  },
+  {
+   "press": [
+    "FUNC",
+    "REC"
    ]
   },
   {
    "wait": 400
   },
   {
-   "shot": "ot-select.png"
-  },
-  {
-   "hold": [
-    "FUNC"
-   ]
-  },
-  {
-   "press": [
-    "REC"
-   ]
-  },
-  {
-   "wait": 80
-  },
-  {
    "shot": "ot-copy.png"
   },
   {
-   "release": [
-    "FUNC"
-   ]
+   "wait": 2500
   },
   {
-   "wait": 1500
-  },
-  {
-   "press": [
-    "UP"
-   ]
-  },
-  {
-   "wait": 100
+   "shot": "e1.png"
   },
   {
    "press": [
@@ -459,7 +388,7 @@
    ]
   },
   {
-   "wait": 100
+   "wait": 150
   },
   {
    "press": [
@@ -467,7 +396,7 @@
    ]
   },
   {
-   "wait": 100
+   "wait": 150
   },
   {
    "press": [
@@ -475,7 +404,7 @@
    ]
   },
   {
-   "wait": 100
+   "wait": 150
   },
   {
    "press": [
@@ -483,7 +412,7 @@
    ]
   },
   {
-   "wait": 100
+   "wait": 150
   },
   {
    "press": [
@@ -491,7 +420,21 @@
    ]
   },
   {
-   "wait": 100
+   "wait": 150
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "wait": 150
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "e2.png"
   },
   {
    "hold": [
@@ -504,6 +447,9 @@
    ]
   },
   {
+   "wait": 200
+  },
+  {
    "release": [
     "CUE"
    ]
@@ -512,45 +458,80 @@
    "wait": 200
   },
   {
-   "hold": [
-    "FUNC"
-   ]
+   "shot": "e3.png"
   },
   {
    "press": [
+    "FUNC",
     "STOP"
    ]
   },
   {
-   "wait": 80
-  },
-  {
-   "wait": 150
-  },
-  {
-   "shot": "ot-paste-message.png"
-  },
-  {
-   "release": [
-    "FUNC"
-   ]
-  },
-  {
-   "wait": 1500
-  },
-  {
-   "wait": 500
+   "wait": 2500
   },
   {
    "shot": "ot-paste.png"
   },
   {
-   "rows": "final"
+   "hold": [
+    "CUE"
+   ]
+  },
+  {
+   "press": [
+    "DOWN"
+   ]
+  },
+  {
+   "wait": 200
+  },
+  {
+   "press": [
+    "DOWN"
+   ]
+  },
+  {
+   "wait": 200
+  },
+  {
+   "press": [
+    "RIGHT"
+   ]
+  },
+  {
+   "wait": 300
+  },
+  {
+   "press": [
+    "RIGHT"
+   ]
+  },
+  {
+   "wait": 400
+  },
+  {
+   "release": [
+    "CUE"
+   ]
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "ot-move.png"
+  },
+  {
+   "peek": [
+    268435460,
+    328,
+    "arr"
+   ]
   }
  ],
  "screenshots": {
   "ot-select.png": "5718e59c1bbe27a64695228e4eeadc1e863c8f710ed364835f453c4103cb0c85",
   "ot-copy.png": "fe31431dcc143058a04b21b304650baae748da1d00ca761db3efabaaed616977",
-  "ot-paste.png": "6566ae695a793e95eac89e1b79ffda1f654bcb760883c0f45886342b8af0e527"
+  "ot-paste.png": "6566ae695a793e95eac89e1b79ffda1f654bcb760883c0f45886342b8af0e527",
+  "ot-move.png": "baf8bbb7700fa4950979adcd359e83c759823094e51292c0635ee2c20dc220ff"
  }
 }
