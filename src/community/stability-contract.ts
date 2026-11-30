@@ -41,8 +41,9 @@ export interface StabilityDay {
   start: string
   /** The day is over and frozen; an open day (today, or yesterday until its last hour is processed) grows by batches. */
   closed: boolean
-  /** Distinct sharers behind the day's shown batches, guests included. */
-  sharers: number | null
+  /** At least STABILITY_MIN_SHARERS counting members stand behind the day's shown batches. The page never publishes
+   * how many people share: no sharer count leaves the server. */
+  shown: boolean
   /** Unit hours the units' own logs cover (connected or not). One decimal. */
   hours: number | null
   /** Incidents by kind, each log record counted once (by the hour the site first received it). */
@@ -65,8 +66,6 @@ export interface StabilityBase {
   version: string
   /** 'Base 0.8.3'. */
   label: string
-  /** Sharers on this base on the last closed day, when its cell shows there. */
-  sharers: number | null
   hours: number | null
   /** Per 100 logged unit hours, two decimals. */
   problemsPer100h: number | null
@@ -82,10 +81,9 @@ export interface PublicStability {
   /** The 30 UTC days covered, oldest and today. */
   from: string
   to: string
-  /** The shown days added up, so they equal the sums of `daily`. `sharers` is the last closed day's (`sharersDay`):
-   * no sharer is followed from one day to the next. */
+  /** The shown days added up, so they equal the sums of `daily`. No sharer count is published. */
   totals: {
-    sharers: number | null; sharersDay: string | null; hours: number | null
+    hours: number | null
     problems: StabilityProblems | null; problemsPer100h: number | null
     warnings: StabilityWarnings | null; warningsPer100h: number | null
   }

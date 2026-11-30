@@ -55,7 +55,7 @@ const at = (iso: string) => Date.parse(iso)
 const crowd = (make: Awaited<ReturnType<typeof fixture>>['sharer'], count: number, prefix = 'p', options?: Member) =>
   Array.from({ length: count }, (_, index) => make(prefix + index, options))
 const dayOf = (data: PublicStability, day: string) => data.daily.find(bucket => bucket.start === day)!
-const EMPTY = { sharers: null, hours: null, problems: null, warnings: null, cpuMean: null, cpuP95: null, dspMean: null, dspP95: null, dropoutShare: null }
+const EMPTY = { shown: false, hours: null, problems: null, warnings: null, cpuMean: null, cpuP95: null, dspMean: null, dspP95: null, dropoutShare: null }
 
 describe('public Stability snapshots', () => {
   it('fills the 30 days a few finished hours a run, oldest first', async () => {
@@ -73,7 +73,7 @@ describe('public Stability snapshots', () => {
     expect(await runStability(env, NOW)).toBe(2) // 10 and 11; 12 is not over
     expect(await runStability(env, NOW)).toBe(0)
     const once = await answer()
-    expect(dayOf(once, '2026-11-30')).toMatchObject({ sharers: 5, hours: 0.4, problems: { stall: 5 } })
+    expect(dayOf(once, '2026-11-30')).toMatchObject({ shown: true, hours: 0.4, problems: { stall: 5 } })
     // A second run on the same hour fails on its marker (the batch is one transaction); without the marker, the seen
     // records still keep it from counting twice.
     await expect(env.DB!.prepare('INSERT INTO stability_hours(hour,done_at) VALUES(?,?)').bind('2026-11-30T10', 'x').run()).rejects.toThrow()
@@ -91,21 +91,21 @@ describe('public Stability snapshots', () => {
     await catchUp()
     const held = await answer()
     expect(dayOf(held, '2026-11-30')).toEqual({ start: '2026-11-30', closed: false, ...EMPTY })
-    expect(held.totals).toMatchObject({ sharers: null, hours: null, problems: null })
+    expect(held.totals).toMatchObject({ hours: null, problems: null })
     // A fifth member in a later hour releases every waiting hour of the day as one batch.
     sharer('fifth').log(at('2026-11-30T12:10:00Z'), [window(1)])
     await catchUp(at('2026-11-30T13:30:00Z'))
     const shown = await answer(at('2026-11-30T13:30:00Z'))
-    expect(dayOf(shown, '2026-11-30')).toMatchObject({ closed: false, sharers: 8, hours: 0.7, problems: { freeze: 4, crash: 0, stall: 0 }, warnings: { hot: 0, shed: 0 }, cpuMean: 300, dspMean: 250, dropoutShare: null })
+    expect(dayOf(shown, '2026-11-30')).toMatchObject({ closed: false, shown: true, hours: 0.7, problems: { freeze: 4, crash: 0, stall: 0 }, warnings: { hot: 0, shed: 0 }, cpuMean: 300, dspMean: 250, dropoutShare: null })
     expect(shown.through).toBe('2026-11-30T13:00:00.000Z')
     // One more member alone waits: the next answer does not change by fewer than five people.
     sharer('sixth').log(at('2026-11-30T13:10:00Z'), [window(1)], [incident(2, 'crash')])
     await catchUp(at('2026-11-30T14:30:00Z'))
-    expect(dayOf(await answer(at('2026-11-30T14:30:00Z')), '2026-11-30')).toMatchObject({ sharers: 8, hours: 0.7, problems: { crash: 0 } })
+    expect(dayOf(await answer(at('2026-11-30T14:30:00Z')), '2026-11-30')).toMatchObject({ shown: true, hours: 0.7, problems: { crash: 0 } })
     // Guests alone, however many, never publish anything.
     crowd(sharer, 6, 'guest-flood').forEach(person => person.log(at('2026-11-30T14:10:00Z'), [window(1)], [incident(2, 'stall')]))
     await catchUp(at('2026-11-30T15:30:00Z'))
-    expect(dayOf(await answer(at('2026-11-30T15:30:00Z')), '2026-11-30')).toMatchObject({ sharers: 8, problems: { stall: 0 } })
+    expect(dayOf(await answer(at('2026-11-30T15:30:00Z')), '2026-11-30')).toMatchObject({ shown: true, problems: { stall: 0 } })
   })
 
   it('leaves out developers, administrators, module maintainers and authors, unconsented members and development builds', async () => {
@@ -121,11 +121,11 @@ describe('public Stability snapshots', () => {
     // A fifth member on a development build counts nowhere either, nor do their records on a published base later.
     sharer('dev-build').log(at('2026-11-30T10:30:00Z'), [window(1)], [incident(2, 'crash')], unknownBase)
     await catchUp()
-    expect(dayOf(await answer(), '2026-11-30').sharers).toBeNull()
+    expect(dayOf(await answer(), '2026-11-30').shown).toBe(false)
     expect(count('stability_work')).toBe(4)
     sharer('fifth').log(at('2026-11-30T12:20:00Z'), [window(1)])
     await catchUp(at('2026-11-30T13:30:00Z'))
-    expect(dayOf(await answer(), '2026-11-30')).toMatchObject({ sharers: 5, hours: 0.4, problems: { crash: 0 } })
+    expect(dayOf(await answer(), '2026-11-30')).toMatchObject({ shown: true, hours: 0.4, problems: { crash: 0 } })
   })
 
   it('counts a re-uploaded log record once, in the hour the site first received it', async () => {
@@ -139,8 +139,8 @@ describe('public Stability snapshots', () => {
     })
     await catchUp()
     const data = await answer()
-    expect(dayOf(data, '2026-11-29')).toMatchObject({ closed: true, sharers: 5, hours: 0.8, warnings: { hot: 5, shed: 0 } })
-    expect(dayOf(data, '2026-11-30')).toMatchObject({ closed: false, sharers: 5, hours: 0.4, warnings: { hot: 0, shed: 5 } })
+    expect(dayOf(data, '2026-11-29')).toMatchObject({ closed: true, shown: true, hours: 0.8, warnings: { hot: 5, shed: 0 } })
+    expect(dayOf(data, '2026-11-30')).toMatchObject({ closed: false, shown: true, hours: 0.4, warnings: { hot: 0, shed: 5 } })
     expect(data.totals).toMatchObject({ hours: 1.3, warnings: { hot: 5, shed: 5 }, problems: { freeze: 0, crash: 0, stall: 0 }, problemsPer100h: 0 })
     // 10 warnings in 15 windows of 600 half-seconds (1.25 hours).
     expect(data.totals.warningsPer100h).toBe(800)
@@ -153,7 +153,7 @@ describe('public Stability snapshots', () => {
     people.forEach((person, index) => person.log(at('2026-11-29T21:10:00Z'), [window(1, { frameGap: index ? 400 : 900 })], [incident(2, 'crash')]))
     await catchUp()
     const before = dayOf(await answer(), '2026-11-29')
-    expect(before).toMatchObject({ closed: true, sharers: 6, problems: { crash: 6 }, dropoutShare: 0.1667 })
+    expect(before).toMatchObject({ closed: true, shown: true, problems: { crash: 6 }, dropoutShare: 0.1667 })
     db.prepare('UPDATE octatrack_diagnostic_consent SET enabled=0').run()
     await cleanupOctatrackDiagnostics(env.DB!, new Date(NOW))
     expect((db.prepare('SELECT COUNT(*) AS n FROM octatrack_diagnostic_events').get() as { n: number }).n).toBe(0)
@@ -166,7 +166,7 @@ describe('public Stability snapshots', () => {
     crowd(sharer, 5).forEach(person => person.log(at('2026-11-29T21:10:00Z'), [window(1)]))
     crowd(sharer, 2, 'late').forEach(person => person.log(at('2026-11-29T23:10:00Z'), [window(1)], [incident(2, 'freeze')]))
     await catchUp()
-    expect(dayOf(await answer(), '2026-11-29')).toMatchObject({ closed: true, sharers: 5, hours: 0.4, problems: { freeze: 0 } })
+    expect(dayOf(await answer(), '2026-11-29')).toMatchObject({ closed: true, shown: true, hours: 0.4, problems: { freeze: 0 } })
     expect(count('stability_work') + count('stability_work_bins')).toBe(0)
     expect(count('stability_seen')).toBe(9) // five windows, and the late pair's window and freeze
   })
@@ -204,7 +204,7 @@ describe('public Stability snapshots', () => {
     await catchUp()
     let data = await answer()
     // The day shows 7 sharers, but the newest base alone would leave two people's figures as the difference.
-    expect(dayOf(data, '2026-11-29')).toMatchObject({ sharers: 7, problems: { freeze: 5, crash: 2 } })
+    expect(dayOf(data, '2026-11-29')).toMatchObject({ shown: true, problems: { freeze: 5, crash: 2 } })
     expect(data.bases).toEqual([])
     // The next day both bases have five: both show, and the day's base rows are its whole figures.
     old.forEach(person => person.log(at('2026-11-30T15:10:00Z'), [window(5)], [], older.identities[0]))
@@ -212,11 +212,11 @@ describe('public Stability snapshots', () => {
     crowd(sharer, 5, 'next').forEach(person => person.log(at('2026-11-30T15:10:00Z'), [window(1)], [incident(2, 'shed')]))
     await catchUp(at('2026-12-01T00:30:00Z'))
     data = await answer(at('2026-12-01T00:30:00Z'))
-    expect(dayOf(data, '2026-11-30')).toMatchObject({ closed: true, sharers: 10 })
-    expect(data.totals).toMatchObject({ sharers: 10, sharersDay: '2026-11-30' })
+    expect(dayOf(data, '2026-11-30')).toMatchObject({ closed: true, shown: true })
+    expect(JSON.stringify(data)).not.toMatch(/sharers/)
     expect(data.bases).toEqual([
-      { version: published.version, label: 'Base ' + published.version, sharers: 5, hours: 0.4, problemsPer100h: 0, warningsPer100h: 1200 },
-      { version: older.version, label: 'Base ' + older.version, sharers: 5, hours: 0.4, problemsPer100h: 0, warningsPer100h: 0 },
+      { version: published.version, label: 'Base ' + published.version, hours: 0.4, problemsPer100h: 0, warningsPer100h: 1200 },
+      { version: older.version, label: 'Base ' + older.version, hours: 0.4, problemsPer100h: 0, warningsPer100h: 0 },
     ])
     // Totals are the shown days added up, and the bases the shown cells: each difference is a whole day or empty.
     expect(data.totals.hours).toBe(Math.round(data.daily.reduce((sum, bucket) => sum + (bucket.hours ?? 0), 0) * 10) / 10)
@@ -276,7 +276,8 @@ describe('public Stability snapshots', () => {
     expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff')
     const text = await response.text(), data = JSON.parse(text) as PublicStability
     expect(data.daily).toHaveLength(STABILITY_DAYS)
-    expect(data.daily.reduce((sum, bucket) => sum + (bucket.sharers ?? 0), 0)).toBe(6)
+    expect(data.daily.filter(bucket => bucket.shown)).toHaveLength(1)
+    expect(text).not.toMatch(/sharers/)
     expect(Object.keys(data).sort()).toEqual(['bases', 'daily', 'from', 'generatedAt', 'minSharers', 'through', 'to', 'totals'])
     expect(Object.keys(data.daily[0]).sort()).toEqual(Object.keys({ start: 0, closed: 0, ...EMPTY } satisfies Record<keyof StabilityDay, unknown>).sort())
     const stored = server.db.prepare('SELECT body FROM shared_read_cache WHERE key=?').get('stability') as { body: string }

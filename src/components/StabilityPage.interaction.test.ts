@@ -5,11 +5,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { STABILITY_DAYS, type PublicStability, type StabilityDay } from '../community/stability-contract'
 import { StabilityReport } from './StabilityPage'
 
-const bucket = (start: string, index: number): StabilityDay => ({ start, closed: index < STABILITY_DAYS - 1, sharers: 6, hours: 10, problems: { freeze: index, crash: 0, stall: 0 }, warnings: { hot: 1, shed: 0 }, cpuMean: 500, cpuP95: 600, dspMean: 550, dspP95: 700, dropoutShare: 0 })
+const bucket = (start: string, index: number): StabilityDay => ({ start, closed: index < STABILITY_DAYS - 1, shown: true, hours: 10, problems: { freeze: index, crash: 0, stall: 0 }, warnings: { hot: 1, shed: 0 }, cpuMean: 500, cpuP95: 600, dspMean: 550, dspP95: 700, dropoutShare: 0 })
 const day = (index: number) => new Date(Date.parse('2026-11-01T00:00:00Z') + index * 86400000).toISOString().slice(0, 10)
 const data: PublicStability = {
   generatedAt: '2026-11-30T12:30:00.000Z', through: '2026-11-30T12:00:00.000Z', minSharers: 5, from: day(0), to: day(29),
-  totals: { sharers: 9, sharersDay: day(28), hours: 300, problems: null, problemsPer100h: null, warnings: null, warningsPer100h: null },
+  totals: { hours: 300, problems: null, problemsPer100h: null, warnings: null, warningsPer100h: null },
   daily: Array.from({ length: STABILITY_DAYS }, (_, index) => bucket(day(index), index)), bases: [],
 }
 let root: Root, container: HTMLDivElement
@@ -25,10 +25,10 @@ it('inspects columns with the keyboard and shows the same data as a table', asyn
   columns[29].focus()
   await act(() => { columns[29].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })) })
   expect(document.activeElement).toBe(columns[0])
-  expect(problems.querySelector('.statistics-selected')?.textContent).toBe('Nov 1: 0.00 problems per 100 hours, none logged over 10.0 hours from 6 sharers')
+  expect(problems.querySelector('.statistics-selected')?.textContent).toBe('Nov 1: 0.00 problems per 100 hours, none logged over 10.0 hours')
   await act(() => { columns[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })) })
   expect(problems.querySelector('.statistics-selected')?.textContent).toContain('Nov 2: 10.00 problems per 100 hours (1 UI froze)')
-  expect(chart('Load warnings per 100 hours').querySelector('.statistics-selected')?.textContent).toBe('Nov 30: 10.00 warnings per 100 hours (1 Load at 90% or more) over 10.0 hours from 6 sharers, day so far')
+  expect(chart('Load warnings per 100 hours').querySelector('.statistics-selected')?.textContent).toBe('Nov 30: 10.00 warnings per 100 hours (1 Load at 90% or more) over 10.0 hours, day so far')
   for (const title of ['CPU', 'DSP, busier core', 'Windows with a dropout']) expect(chart(title).querySelectorAll('.stability-columns button')).toHaveLength(STABILITY_DAYS)
   expect(container.querySelector('.statistics-resolution')).toBeNull()
 

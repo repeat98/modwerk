@@ -19,7 +19,7 @@
 @keyframes stability-pulse { 50% { box-shadow: 0 0 0 4px rgb(63 207 127 / 6%); } }
 .stability-nobody { max-width: 70ch; }
 
-.stability-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; margin: 1.25rem 0 1.75rem; }
+.stability-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; margin: 1.25rem 0 1.75rem; }
 .stability-tiles > div { min-width: 0; padding: 12px 0 0; border-top: 1px solid var(--line); }
 .stability-tiles dt { color: var(--muted); font-size: var(--text-sm); }
 .stability-tiles dd { margin: 6px 0 0; font-size: var(--text-lg); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent-hover); }

@@ -227,29 +227,27 @@ export async function computeStability(db: Database, now = new Date()): Promise<
   const byDay = new Map(days.results.filter(row => row.members >= MIN).map(row => [row.day, row]))
   const daily: StabilityDay[] = Array.from({ length: STABILITY_DAYS }, (_, index) => {
     const start = dayOf(ms - (STABILITY_DAYS - 1 - index) * DAY), row = byDay.get(start), closed = !!days.results.find(entry => entry.day === start)?.closed
-    if (!row) return { start, closed, sharers: null, hours: null, problems: null, warnings: null, cpuMean: null, cpuP95: null, dspMean: null, dspP95: null, dropoutShare: null }
-    return { start, closed, sharers: row.sharers, hours: round(row.samples / SAMPLES_PER_HOUR, 1), problems: pick(STABILITY_PROBLEMS, row), warnings: pick(STABILITY_WARNINGS, row),
+    if (!row) return { start, closed, shown: false, hours: null, problems: null, warnings: null, cpuMean: null, cpuP95: null, dspMean: null, dspP95: null, dropoutShare: null }
+    return { start, closed, shown: true, hours: round(row.samples / SAMPLES_PER_HOUR, 1), problems: pick(STABILITY_PROBLEMS, row), warnings: pick(STABILITY_WARNINGS, row),
       cpuMean: row.cpu_mean, cpuP95: row.cpu_p95, dspMean: row.dsp_mean, dspP95: row.dsp_p95, dropoutShare: row.closed ? row.dropout_share : null }
   })
   let samples = 0, problems: StabilityProblems | null = null, warnings: StabilityWarnings | null = null
   for (const row of byDay.values()) { samples += row.samples; problems = add(STABILITY_PROBLEMS, problems, row); warnings = add(STABILITY_WARNINGS, warnings, row) }
-  const latest = [...byDay.values()].filter(row => row.closed).sort((a, b) => b.day.localeCompare(a.day))[0]
-  const versions = new Map<string, { samples: number; problems: StabilityProblems | null; warnings: StabilityWarnings | null; sharers: number | null }>()
+  const versions = new Map<string, { samples: number; problems: StabilityProblems | null; warnings: StabilityWarnings | null }>()
   for (const cell of cells.results) {
     if (!byDay.has(cell.day)) continue
-    const entry = versions.get(cell.version) ?? { samples: 0, problems: null, warnings: null, sharers: null }
+    const entry = versions.get(cell.version) ?? { samples: 0, problems: null, warnings: null }
     entry.samples += cell.samples; entry.problems = add(STABILITY_PROBLEMS, entry.problems, cell); entry.warnings = add(STABILITY_WARNINGS, entry.warnings, cell)
-    if (cell.day === latest?.day) entry.sharers = cell.sharers
     versions.set(cell.version, entry)
   }
   const bases: StabilityBase[] = [...versions].map(([version, entry]) => ({
-    version, label: 'Base ' + version, sharers: entry.sharers, hours: round(entry.samples / SAMPLES_PER_HOUR, 1),
+    version, label: 'Base ' + version, hours: round(entry.samples / SAMPLES_PER_HOUR, 1),
     problemsPer100h: per100h(entry.problems, entry.samples), warningsPer100h: per100h(entry.warnings, entry.samples),
   })).sort((a, b) => VERSION_ORDER.indexOf(b.version) - VERSION_ORDER.indexOf(a.version))
   return {
     generatedAt: now.toISOString(), through: last?.hour ? iso(Date.parse(last.hour + ':00:00Z') + HOUR) : null, minSharers: MIN, from, to,
     totals: {
-      sharers: latest?.sharers ?? null, sharersDay: latest?.day ?? null, hours: byDay.size ? round(samples / SAMPLES_PER_HOUR, 1) : null,
+      hours: byDay.size ? round(samples / SAMPLES_PER_HOUR, 1) : null,
       problems, problemsPer100h: per100h(problems, samples), warnings, warningsPer100h: per100h(warnings, samples),
     },
     daily, bases,

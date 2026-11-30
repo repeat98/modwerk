@@ -7,8 +7,8 @@ import { columnPath } from './chart-columns'
 
 const NOW = Date.parse('2026-11-30T13:32:00.000Z')
 const day = (index: number) => new Date(Date.parse('2026-11-01T00:00:00Z') + index * 86400000).toISOString().slice(0, 10)
-const hidden = (start: string, closed = true): StabilityDay => ({ start, closed, sharers: null, hours: null, problems: null, warnings: null, cpuMean: null, cpuP95: null, dspMean: null, dspP95: null, dropoutShare: null })
-const full = (start: string, index: number, closed = true): StabilityDay => ({ start, closed, sharers: 6 + index % 3, hours: 40.5 + index, problems: { freeze: index % 2, crash: index % 5 === 0 ? 1 : 0, stall: 0 }, warnings: { hot: 2, shed: 0 },
+const hidden = (start: string, closed = true): StabilityDay => ({ start, closed, shown: false, hours: null, problems: null, warnings: null, cpuMean: null, cpuP95: null, dspMean: null, dspP95: null, dropoutShare: null })
+const full = (start: string, index: number, closed = true): StabilityDay => ({ start, closed, shown: true, hours: 40.5 + index, problems: { freeze: index % 2, crash: index % 5 === 0 ? 1 : 0, stall: 0 }, warnings: { hot: 2, shed: 0 },
   cpuMean: 520 + index, cpuP95: 640, dspMean: 610, dspP95: 760, dropoutShare: closed ? index % 4 ? 0.0125 : 0 : null })
 
 function data(kind: 'full' | 'hidden' | 'mixed'): PublicStability {
@@ -18,12 +18,12 @@ function data(kind: 'full' | 'hidden' | 'mixed'): PublicStability {
   }
   return {
     generatedAt: '2026-11-30T13:30:00.000Z', through: '2026-11-30T13:00:00.000Z', minSharers: STABILITY_MIN_SHARERS, from: day(0), to: day(STABILITY_DAYS - 1),
-    totals: kind === 'hidden' ? { sharers: null, sharersDay: null, hours: null, problems: null, problemsPer100h: null, warnings: null, warningsPer100h: null }
-      : { sharers: 12, sharersDay: day(STABILITY_DAYS - 2), hours: 1534.6, problems: { freeze: 3, crash: 1, stall: 0 }, problemsPer100h: 0.26, warnings: { hot: 9, shed: 2 }, warningsPer100h: 0.72 },
+    totals: kind === 'hidden' ? { hours: null, problems: null, problemsPer100h: null, warnings: null, warningsPer100h: null }
+      : { hours: 1534.6, problems: { freeze: 3, crash: 1, stall: 0 }, problemsPer100h: 0.26, warnings: { hot: 9, shed: 2 }, warningsPer100h: 0.72 },
     daily: Array.from({ length: STABILITY_DAYS }, (_, index) => pick(day(index), index)),
     bases: kind === 'hidden' ? [] : [
-      { version: '0.8.4', label: 'Base 0.8.4', sharers: 9, hours: 1200.2, problemsPer100h: 0.25, warningsPer100h: 0.5 },
-      { version: '0.8.3', label: 'Base 0.8.3', sharers: null, hours: 210, problemsPer100h: 0, warningsPer100h: 1.43 },
+      { version: '0.8.4', label: 'Base 0.8.4', hours: 1200.2, problemsPer100h: 0.25, warningsPer100h: 0.5 },
+      { version: '0.8.3', label: 'Base 0.8.3', hours: 210, problemsPer100h: 0, warningsPer100h: 1.43 },
     ],
   }
 }
@@ -37,7 +37,7 @@ describe('Stability report', () => {
     expect(html).toContain('<h1>Stability</h1>')
     expect(words).toContain('Updated hourly'); expect(words).not.toContain('Live')
     expect(words).toContain('Counted up to Nov 30, 13:00 UTC (32 minutes ago)')
-    expect(words).toMatch(/People sharing 12 On Nov 29, the last full UTC day/)
+    expect(words).not.toMatch(/People sharing/)
     expect(words).toContain('1,535')
     expect(words).toContain('Problems per 100 hours 0.26 4 problems: 3 UI freezes, 1 crashes, 0 DSP stalls')
     expect(words).toContain('Load warnings per 100 hours 0.72 9 times at 90% load or more, 2 times the frame guard skipped tracks')
@@ -45,8 +45,8 @@ describe('Stability report', () => {
     // CPU, DSP, problems, warnings and dropouts: thirty days each, and nothing by the hour or about syncs.
     expect(html.match(/tabindex="-?\d"/g)?.length).toBe(STABILITY_DAYS * 5)
     expect(html).not.toMatch(/48 hours|USB sync|Syncs|last hour|per hour, your time/i)
-    expect(words).toContain('Base 0.8.4'); expect(words).toContain('9 sharers'); expect(words).toContain('1,200')
-    expect(words).toContain('Base 0.8.3 Fewer than 5 members 210 0.00 1.43')
+    expect(words).toContain('Base 0.8.4'); expect(words).not.toMatch(/\d+ sharers?\b/); expect(words).toContain('1,200')
+    expect(words).toContain('Base 0.8.3 210 0.00 1.43')
     expect(words).not.toContain('Older or development')
     expect(html).toContain('href="#faq/mods-stability"'); expect(html).toContain('href="#faq/diagnostics"'); expect(html).toContain('href="#privacy"')
     expect(html).toContain('day so far'); expect(words).toContain('shown once the day is over')
@@ -77,7 +77,7 @@ describe('Stability report', () => {
   it('says why nothing shows while fewer than five members share', () => {
     const html = render(data('hidden')), words = text(html)
     expect(words).toContain('No day has 5 sharing members behind it yet')
-    expect(words).toMatch(/People sharing Fewer than 5 members/)
+    expect(words).toMatch(/Hours logged Fewer than 5 members/)
     expect(words).toContain('Problems per 100 hours Fewer than 5 members')
     expect(words).toContain('Load warnings per 100 hours Fewer than 5 members')
     expect(words).toContain('so there is no load to show yet')
@@ -90,7 +90,7 @@ describe('Stability report', () => {
     expect(text(render(null, 'Couldn’t reach the Modwerk community service.'))).toContain('Couldn’t reach the Modwerk community service. The page tries again every 30 seconds.')
     const kept = text(render(data('full'), 'Couldn’t reach the Modwerk community service.'))
     expect(kept).toContain('Couldn’t update: Couldn’t reach the Modwerk community service. Showing the figures counted up to Nov 30, 13:00 UTC.')
-    expect(kept).toContain('Paused'); expect(kept).toMatch(/People sharing 12 /)
+    expect(kept).toContain('Paused'); expect(kept).toMatch(/Hours logged 1,535/)
     // Without community services nothing polls, so the page promises no 30-second retry.
     const down = text(render(null, 'Community services are unavailable right now. The page tries again when they return.', false, false))
     expect(down).toContain('tries again when they return'); expect(down).not.toContain('The page tries again every 30 seconds')

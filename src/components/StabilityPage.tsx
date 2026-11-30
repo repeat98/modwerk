@@ -144,7 +144,7 @@ function RateChart<K extends StabilityProblem | StabilityWarning>({ title, kinds
     const total = parts?.reduce((all, part) => all + part.value, 0) ?? 0
     const found = counts ? kinds.filter(kind => counts[kind]).map(kind => whole(counts[kind]) + ' ' + STABILITY_PROBLEM_LABELS[kind]).join(', ') : ''
     return { key: day.start, label: day.label, partial: day.partial, gap, segments: parts ?? [],
-      describe: day.label + ': ' + (gap ?? rate(total) + ' ' + noun + ' per 100 hours' + (found ? ' (' + found + ')' : ', none logged') + ' over ' + hoursText(day.hours!) + ' hours' + (day.sharers != null ? ' from ' + plural(day.sharers, 'sharer') : '')) + soFar(day) }
+      describe: day.label + ': ' + (gap ?? rate(total) + ' ' + noun + ' per 100 hours' + (found ? ' (' + found + ')' : ', none logged') + ' over ' + hoursText(day.hours!) + ' hours') + soFar(day) }
   })
   return <ColumnChart fewer={fewer} title={title} scale={'Per UTC day · scale 0–' + rate(max)} columns={columns} max={max} format={rate}
     legend={kinds.map(kind => ({ series: kind, label: STABILITY_PROBLEM_LABELS[kind] }))}
@@ -172,7 +172,7 @@ export function StabilityReport({ data, error, loading, now, polling = true, inv
   const fewer = `Fewer than ${data.minSharers} members`
   const through = data.through ? Date.parse(data.through) : null, fresh = !error && through !== null && now - through <= STABILITY_PAUSED_MINUTES * 60000
   const days: Labelled[] = data.daily.map(day => ({ ...day, label: dayLabel(day.start), partial: !day.closed }))
-  const nobody = days.every(day => day.sharers === null)
+  const nobody = days.every(day => !day.shown)
   const hidden = <span className="stability-hidden">{fewer}</span>
   const { totals } = data
 
@@ -184,8 +184,6 @@ export function StabilityReport({ data, error, loading, now, polling = true, inv
     {nobody && <p className="service-note stability-nobody">No day has {data.minSharers} sharing members behind it yet, so the figures below stay hidden until more people share.</p>}
 
     <dl className="stability-tiles">
-      <div><dt>People sharing</dt><dd>{totals.sharers == null ? hidden : whole(totals.sharers)}</dd>
-        <small>{totals.sharersDay ? 'On ' + dayLabel(totals.sharersDay) + ', the last full UTC day, guests included' : 'On the last full UTC day, guests included'}</small></div>
       <div><dt>Hours logged</dt><dd>{totals.hours == null ? hidden : hoursText(totals.hours)}</dd><small>Time the units were on, from their own logs, on the days shown</small></div>
       <div><dt>Problems per 100 hours</dt><dd>{totals.problemsPer100h == null ? hidden : rate(totals.problemsPer100h)}</dd>
         <small>{totals.problems ? plural(sum(totals.problems), 'problem') + ': ' + STABILITY_PROBLEMS.map(kind => whole(totals.problems![kind]) + ' ' + PROBLEM_WORDS[kind]).join(', ') : 'UI freezes, crashes and DSP stalls'}</small></div>
@@ -222,9 +220,8 @@ export function StabilityReport({ data, error, loading, now, polling = true, inv
       <h2 id="stability-bases-title">By base version</h2>
       {data.bases.length ? <div className="stability-table is-open"><table>
         <caption className="sr-only">Figures by base version, 30 days</caption>
-        <thead><tr><th scope="col">Base</th><th scope="col">Sharers on the last full day</th><th scope="col">Hours logged</th><th scope="col">Problems per 100 hours</th><th scope="col">Load warnings per 100 hours</th></tr></thead>
+        <thead><tr><th scope="col">Base</th><th scope="col">Hours logged</th><th scope="col">Problems per 100 hours</th><th scope="col">Load warnings per 100 hours</th></tr></thead>
         <tbody>{data.bases.map(base => <tr key={base.version}><th scope="row">{base.label}</th>
-          <td>{base.sharers == null ? hidden : plural(base.sharers, 'sharer')}</td>
           <td>{base.hours == null ? hidden : hoursText(base.hours)}</td>
           <td>{base.problemsPer100h == null ? hidden : rate(base.problemsPer100h)}</td>
           <td>{base.warningsPer100h == null ? hidden : rate(base.warningsPer100h)}</td></tr>)}</tbody>
@@ -237,14 +234,13 @@ export function StabilityReport({ data, error, loading, now, polling = true, inv
       <p>Only members count towards the {data.minSharers}: verified, not suspended, and not developers, administrators, module authors or maintainers. Visitors without an account add their figures but never count towards the {data.minSharers}. A new hour is added to its day only once the hours still waiting come from at least {data.minSharers} such members who logged time, so two updates in a row always differ by {data.minSharers} people or more. Hours still waiting when a day ends are left out.</p>
       <p>Developer accounts and units on development builds (any base that is not a published version) are left out entirely, so the figures show what musicians get.</p>
       <p>Each day is frozen once it is over: reports withdrawn or deleted later don’t change it, and days drop off after 30 days. The hours, load, problems and dropouts come from the small log the Octatrack keeps of its own, also while no computer is connected, which the site receives at the next connection; a log record counts once, in the hour the site first received it, however often it is sent again. Dropouts weigh every sharer the same, so one unit can’t make a spike; problem and warning rates add up everyone’s incidents over everyone’s hours.</p>
-      <p>People sharing counts accounts and browsers on one day: someone who shares from two browsers, or signed in and out, counts twice, and one person with several units counts once.</p>
       <p>This page measures the units and the base. It is not the per-module grades on library cards: <a href="#faq/mods-stability">Are the mods stable?</a> explains those. What a report contains is in <a href="#faq/diagnostics">What do diagnostics send?</a> and the <a href="#privacy">privacy notice</a>.</p>
     </details>
   </div>
 }
 
 function DropoutChart({ days, fewer }: { days: Labelled[]; fewer: string }) {
-  const max = niceMax(Math.max(.01, ...days.map(day => day.dropoutShare ?? 0)))
+  const max = 1 // the whole of the time, so a day's bar shows its true share
   const why = (day: Labelled) => day.partial ? 'shown once the day is over' : fewer + ' with frame timing'
   const columns: Column[] = days.map(day => ({ key: day.start, label: day.label, partial: day.partial, gap: day.dropoutShare == null ? why(day) : null,
     segments: day.dropoutShare == null ? [] : [{ series: 'dropout', value: day.dropoutShare }],
