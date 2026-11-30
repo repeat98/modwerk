@@ -3,7 +3,8 @@
     "version": "0.4.3-experimental",
     "date": "2026-11-30",
     "changes": [
-      "Recording to a computer costs less CPU: MAIN about 60% less, the 16 track channels and TRACK 8 a little less.",
+      "Recording to a computer costs less CPU in lighter projects: MAIN about 60% less, the 16 track channels and TRACK 8 a little less.",
+      "In busy projects with INPUTS on, recording costs about as much as 0.4.2.",
       "With no computer streaming, USB Audio now costs almost nothing.",
       "Same audio and settings as 0.4.2. An Octatrack running 0.4.2 gets this version with its next sync.",
       "Known issue: rarely, after installing or removing a module, the Octatrack drops off USB until a power cycle."

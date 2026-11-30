@@ -12,15 +12,15 @@
   },
   "load": {
     "frameUs": 362.8,
-    "stockLongestUs": 232.9,
-    "moduleLongestUs": 258.7,
-    "stockIdlePercent": 52.0,
-    "moduleIdlePercent": 45.0,
-    "method": "The owner's Octatrack MKII, development twin 16c87945 of base 0.8.4 (ee2184ce3 with --dev), 30 November 2026, agent-run, rolled-back trials, nothing kept. Scene: the owner's project, bank A pattern 1 playing, Part 1, a trig on T8 step 1 (a 2 s sample loop), the other tracks silent on the twin; Windows 11 recording over WASAPI exclusive mode, 32-bit. Each figure is the base's guard and CPU meter, three 20 s readings a state, alternated with 0.4.2 built the same way. Stock: no module, the longest frame 64.0-64.2 % of a 362.8 us frame, the mean 30.8 %, the CPU meter 46-48 % (idle 52). Module: this release's code (plain build c7014e80; the release adds only its inventory kind and reconstruction), layout MAIN with INPUTS AB, recording: the longest frame 71.2-71.3 %, the mean 37.4 %, the CPU meter 53-55 % (idle 45); 0.4.2 the same way: 46.7 %, longest 76.2-76.3 %, CPU 59. Recording while Windows played a tone into INPUTS AB: 40.0 % (0.4.2: 50.7 %). Installed with no stream: 30.9 % (0.4.2: 31.3 %). TRACKS (16 channels) recording 50.3 % (0.4.2-equivalent copy 56.7 %), TRACK 8 44.6 % (46.7 %). No late entry, wait or skipped render in any reading.",
+    "stockLongestUs": 320.4,
+    "moduleLongestUs": 341.8,
+    "stockIdlePercent": 44.1,
+    "moduleIdlePercent": 37.5,
+    "method": "The owner's Octatrack MKII, OS 1.40C, 30 November 2026, agent-run, rolled-back trials, nothing kept. Two development twins of base 0.8.5 built from the same source (ceaddfa04, the beta flags without the sample editor and the stream channel, --dev): 5ac74d69 with the packaged USB Audio slot and input transfer, 8fb901eb with the built-in USB AUDIO OUT MAIN CUE linked. Scene on both: the owner's project, bank C pattern C02 playing (DELAY on every track), T7 a Thru machine with one trig, the other tracks muted; a Mac recording MAIN + CUE over 32 s takes. Each state three 22 s readings of the base's guard and CPU meter; the record keeps the highest longest frame and the lowest idle. Stock (twin 5ac74d69, no module, six readings before and after the trials): the longest frame 84.2-88.3 % of a 362.8 us frame, the mean 36.2-36.4 %, the CPU meter 54.4-55.9 % (idle 44.1). Module: the release 3c3c996d with INPUTS OFF, as the built-in has no inputs: installed with no stream 36.4 %; recording the longest frame 93.0-94.2 %, the mean 45.9 %, the CPU meter 61.4-62.5 % (idle 37.5). The built-in recording MAIN + CUE: the longest frame 90.2-91.1 %, the mean 41.2 %, the CPU meter 58.4-58.9 % (idle 41.1); at rest 36.4 %. With INPUTS AB (macOS runs the input path whenever it records) the release recording reads 50.5-50.8 % and its longest frame 94.6-103.8 %; 0.4.2 (c2597a32) the same way 51.0 % and 95.2-104.9 %, at rest 37.0 % against 0.4.3's 36.5 %; 0.4.3 on the 0.8.4 twin 16c87945 in the same scene 52.7 % against its base's 37.2 %. In a lighter scene the input path cost far less (0.8.4 twin, the Mac playing in while recording: 24.7 to 31.0 %; Windows, bank A pattern 1: 30.8 to 37.4 % recording MAIN, 40.0 % with Windows playing in, 0.4.2 46.7 and 50.7 %). No late entry wait or skipped render in any reading.",
     "builtIn": {
-      "name": "the built-in USB AUDIO OUT MAIN CUE linked into twin ae9154d4 of the same 0.8.3 source",
-      "longestUs": 219.1,
-      "idlePercent": 55.6
+      "name": "the built-in USB AUDIO OUT MAIN CUE linked into twin 8fb901eb of the same 0.8.5 source, the same scene",
+      "longestUs": 330.5,
+      "idlePercent": 41.1
     }
   },
   "stress": {
