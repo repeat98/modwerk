@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useCommunity } from '../community/context'
+import { diagnosticPreference, subscribeDiagnosticPreference } from '../community/octatrack-diagnostics'
+import { DiagnosticsInvitation } from './DiagnosticsInvitation'
 import { useStability } from '../community/useStability'
 import { STABILITY_PROBLEMS, STABILITY_PROBLEM_LABELS, STABILITY_STALE_MINUTES, type PublicStability, type StabilityBucket, type StabilityHour, type StabilityProblem } from '../community/stability-contract'
 import { percent } from '../config/octatrack-load'
@@ -13,7 +15,23 @@ export function StabilityPage() {
   const { session, loading: sessionLoading } = useCommunity()
   const { data, error, loading, now } = useStability(session.available)
   const unavailable = !session.available && !sessionLoading ? 'Community services are unavailable right now, so the stability figures can’t be read. The page tries again when they return.' : ''
-  return <StabilityReport data={data} error={error || unavailable} loading={loading || !session.available && !!sessionLoading} now={now} polling={session.available} />
+  const sharing = useSyncExternalStore(subscribeDiagnosticPreference, diagnosticPreference, diagnosticPreference)
+  const [asking, setAsking] = useState(false)
+  return <>
+    <StabilityReport data={data} error={error || unavailable} loading={loading || !session.available && !!sessionLoading} now={now} polling={session.available}
+      invite={{ enabled: sharing.enabled, onShare: () => setAsking(true) }} />
+    {asking && <DiagnosticsInvitation onClose={() => setAsking(false)} />}
+  </>
+}
+
+/** The call to share: the figures only grow with more sharers. `enabled` thanks someone who already shares. */
+function ShareCall({ enabled, onShare }: { enabled: boolean; onShare: () => void }) {
+  return <section className="stability-share" aria-labelledby="stability-share-title">
+    <div><h2 id="stability-share-title">{enabled ? 'Thank you for sharing your diagnostics' : 'Share your diagnostics'}</h2>
+      <p>{enabled ? 'Your reports count towards these figures and help us find bugs. You can stop at any time in Settings.'
+        : 'Every figure here comes from people who share. Your reports help us find and fix freezes, crashes and failed syncs, and they make this page more accurate for everyone. Private, deleted after 30 days, and you can stop at any time.'}</p></div>
+    {!enabled && <button type="button" className="button button-primary" onClick={onShare}>Share diagnostics</button>}
+  </section>
 }
 
 const LOCALE = 'en-US'
@@ -114,13 +132,13 @@ const PROBLEM_SERIES = STABILITY_PROBLEMS.map(kind => ({ series: kind, label: ST
 const SYNC_SERIES = [{ series: 'kept', label: 'Kept' }, { series: 'failed', label: 'Failed' }, { series: 'undone', label: 'Undone' }] as const
 
 /** Pure rendering of one answer, kept apart from the polling so its markup can be tested without a backend. */
-export function StabilityReport({ data, error, loading, now, polling = true }: { data: PublicStability | null; error: string; loading: boolean; now: number; polling?: boolean }) {
+export function StabilityReport({ data, error, loading, now, polling = true, invite }: { data: PublicStability | null; error: string; loading: boolean; now: number; polling?: boolean; invite?: { enabled: boolean; onShare: () => void } }) {
   const [resolution, setResolution] = useState<'hours' | 'days'>('hours')
-  const intro = <header className="stability-heading">
-    <h1>Stability</h1>
+  const intro = (badge?: ReactNode) => <header className="stability-heading">
+    <div className="stability-title"><h1>Stability</h1>{badge}</div>
     <p>How Modwerk Octatrack units are running, from the diagnostics members and visitors chose to share. These are anonymous totals only: no report, name or unit is ever shown, and a figure appears once at least 5 sharers stand behind it. The page updates every 30 seconds.</p>
   </header>
-  if (!data) return <div className="stability-page">{intro}
+  if (!data) return <div className="stability-page">{intro()}
     {error ? <><p className="file-error" role="alert">{error}</p>{polling && <p className="service-note">The page tries again every 30 seconds.</p>}</> : <div className="loading-panel" role="status">Loading the stability figures…</div>}
   </div>
 
@@ -162,8 +180,8 @@ export function StabilityReport({ data, error, loading, now, polling = true }: {
   const hidden = <span className="stability-hidden">{fewer}</span>
 
   return <div className="stability-page" aria-busy={loading}>
-    {intro}
-    <p className="stability-status"><span className={'stability-live' + (fresh ? '' : ' is-paused')}><span className="stability-live-dot" aria-hidden="true" />{fresh ? 'Live' : 'Paused'}</span>
+    {intro(<span className={'stability-live' + (fresh ? '' : ' is-paused')}><span className="stability-live-dot" aria-hidden="true" />{fresh ? 'Live' : 'Paused'}</span>)}
+    <p className="stability-status">
       <span>Updated {timeLabel(data.generatedAt)} ({ago(age)}) · computed every 5 minutes · {dayLabel(data.from)} – {dayLabel(data.to)} UTC</span></p>
     {error && <p className="file-error" role="alert">Couldn’t update: {error} Showing the figures from {timeLabel(data.generatedAt)}.</p>}
     {nobody && <p className="service-note stability-nobody">Fewer than {data.minSharers} people share diagnostics yet, so the figures below stay hidden until more do. USB sync counts come from everyone and show already.</p>}
@@ -228,6 +246,7 @@ export function StabilityReport({ data, error, loading, now, polling = true }: {
       <p className="stability-chart-note">Every layout of a version counts together. Running it now counts sharers whose latest report came from that base; the other columns count what was logged while it ran, so a base people have moved on from keeps its history.</p>
     </section>
 
+    {invite && <ShareCall {...invite}/>}
     <details className="statistics-definitions stability-definitions"><summary>How these figures are counted</summary>
       <p>Everything except the USB sync counts comes from the diagnostics members and visitors chose to share: reports from the last 30 days, from people whose sharing is switched on. Members count once they have confirmed their email. The server adds the reports up and sends this page only the totals; no report, account, guest ID, module list or development base leaves it.</p>
       <p>Each figure, and each day or hour of a chart, shows only when at least {data.minSharers} different sharers stand behind it. Below that it says “{fewer}” or leaves a hatched gap, never a zero. No figure can be worked out from the others either: the 30-day totals add up only the days that show, and a base’s figure stays hidden too when fewer than {data.minSharers} sharers would be left outside the bases that show.</p>

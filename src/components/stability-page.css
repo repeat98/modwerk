@@ -104,3 +104,8 @@
   .stability-chart .chart-dates { padding-left: calc(2rem + 8px); }
   .stability-table.is-open { overflow-x: auto; }
 }
+.stability-title { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .875rem; }
+.stability-share { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; margin-block: 1.5rem; padding: 1.25rem 1.5rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: var(--radius-md); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.stability-share > div { flex: 1 1 28rem; min-width: 0; }
+.stability-share h2 { margin: 0; font-size: var(--text-lg, 1.125rem); }
+.stability-share p { max-width: 68ch; margin: .5rem 0 0; color: var(--text-secondary); line-height: var(--reading-line-height); }
