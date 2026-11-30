@@ -10,7 +10,18 @@ RINGBANK is a ring **filter bank**, not a single resonator. Each hit feeds four 
 
 Think drum hits, plucks, noisy loops, and resonant tails: short material wakes four singing bands; long DECY lets them decay like struck metal or glass.
 
-On Modwerk this module is **RINGBANK** (`ringbank`). Catalog **Resonator** is a different effect: eight partials, chord types, and Colundi voices.
+## RINGBANK and catalog Resonator
+
+The DSP lineage is octabam `modules/resonator`, so the name overlaps with **[Resonator](https://modwerk.app/module/resonator/)** in the Modwerk catalog. That module is a different effect by a different author.
+
+| | **RINGBANK** (this module) | **Resonator** (catalog) |
+|---|---|---|
+| Engine | Four fixed bandpass peaks you detune | Eight partials shared by one to four voices |
+| Pitch | **PIT1–PIT4**: four independent band centres | **PTCH** root, **CHRD** chords, **SCALE** in a key |
+| Colour | High-Q rings on what you feed the track | **TYPE** bodies (string, bar, bell, drum, …), **TONE** filter |
+| Setup page | **GN1–GN4**, smooth **SCAL**, peak **LIM** | **COLUN** Colundi snap, **VOIC**, **TYPE**, **SCALE** |
+
+Use **RINGBANK** when you want four spectral peaks from hits, plucks, or noisy loops. Use **Resonator** when you want chord stacks, Colundi tuning, or body-shaped modes. Both can sit in the same module set on different FX slots.
 
 ## Controls
 

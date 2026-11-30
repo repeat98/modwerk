@@ -4917,12 +4917,13 @@
       "presentation": {
         "label": "RINGBANK",
         "family": "Filter",
-        "summary": "Experimental FX: four high-Q bandpass rings wake on every hit; tune pitch, decay, and mix, then shape the bank on SETUP.",
-        "overview": "RINGBANK is a ring filter bank for FX1 or FX2. Each transient excites four Chamberlin bandpass peaks in parallel (DSP from octabam modules/resonator). Spread PIT1–PIT4 to place the bands, use DECY for tail length, and MIX for dry/wet. On FX SETUP, GN1–GN4 balance the voices, SCAL opens gain smoothly, and LIM tames the mixed peak. Version 0.1.0-experimental: behaviour matched octabam resonator on MKII trials; treat loud SCAL and new FX2 id 0x20 as works-in-progress. For eight partials, chord types, and Colundi, use catalog Resonator instead.",
+        "summary": "Experimental FX: four high-Q bandpass rings on every hit. Not catalog Resonator: no chords or Colundi, just PIT1–PIT4, DECY, MIX, then GN/SCAL/LIM.",
+        "overview": "RINGBANK is a ring filter bank for FX1 or FX2. Each transient excites four Chamberlin bandpass peaks in parallel (DSP from octabam modules/resonator). Spread PIT1–PIT4 to place the bands, use DECY for tail length, and MIX for dry/wet. On FX SETUP, GN1–GN4 balance the bands, SCAL opens gain smoothly, and LIM tames the mixed peak. Modwerk catalog Resonator is separate: eight partials, VOIC, CHRD chords, TYPE bodies, TONE, and COLUN Colundi snap. RINGBANK is the simpler four-band exciter from the octabam port. Version 0.1.0-experimental: behaviour matched that port on MKII trials; treat loud SCAL and new FX2 id 0x20 as works-in-progress.",
         "highlights": [
           "0.1.0-experimental: first Modwerk listing of the octabam ring bank",
-          "Four parallel high-Q bands on one insert (not Resonator’s eight-voice engine)",
-          "Resonant hits, noise and loops become tuned tails; try DECY and LIM first"
+          "Four detunable bandpass peaks (PIT1–PIT4), not Resonator’s eight partials and chord engine",
+          "Resonant hits and noise become tuned tails; Resonator adds Colundi, TYPE and VOIC",
+          "Pick RINGBANK for filter-bank colour; pick Resonator for harmonic and Colundi ringing"
         ],
         "usage": [
           "On a playing audio track, hold FUNC and press FX1 or FX2, turn LEVEL to RINGBANK and press YES.",
