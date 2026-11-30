@@ -4,6 +4,7 @@
   "order": 40,
   "name": "Digitakt II",
   "status": "preview",
+  "deviceMaintainer": "btzz5w8w5d-star",
   "summary": "Experimental OS 1.17 support on the Modwerk Digitakt II base. Track Names is the first library module. Downloads stay disabled.",
   "firmware": {
     "releases": [

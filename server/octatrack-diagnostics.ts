@@ -2,7 +2,8 @@ import type { Database, User } from './platform'
 import { needMember, sameDigest, throttle } from './auth'
 import { boundedBody, digest, HttpError, response } from './security'
 import { MODULES } from '../src/catalog/modules'
-import { isStagingCommand, STAGING_SET_BYTES, STAGING_FRAME_BYTES } from '../src/community/octatrack-diagnostics-contract'
+import { stabilityCleanup } from './stability'
+import { isStagingCommand, STAGING_SET_BYTES, STAGING_FRAME_BYTES, STAGING_RESTARTS } from '../src/community/octatrack-diagnostics-contract'
 import { DIAGNOSTICS_GUEST, DEVICE_INCIDENTS, DEVICE_LOG_INCIDENTS, DEVICE_LOG_LOADS, DIAGNOSTIC_CONSENT_DAYS, DIAGNOSTIC_BUILD_ERRORS, DIAGNOSTIC_BUILD_KINDS, DIAGNOSTIC_BUILD_PHASES, DIAGNOSTIC_ERROR_KINDS, DIAGNOSTIC_ERRORS, DIAGNOSTIC_EVENTS, DIAGNOSTIC_PHASES, DIAGNOSTIC_RESULTS, DIAGNOSTIC_RETENTION_DAYS, DIAGNOSTIC_SITE_AREAS, DIAGNOSTIC_SYNC_STEPS, DIAGNOSTIC_UNRESPONSIVE, DIAGNOSTIC_USB_ERRORS, DIAGNOSTIC_USB_PHASES, DIAGNOSTIC_BROWSERS, DIAGNOSTIC_SYSTEMS, PRE_LINK_FAILURES, TRIAL_RECONNECT_FAILURES, OCTATRACK_DIAGNOSTICS_VERSION, OCTATRACK_DIAGNOSTICS_ACCEPTED, type DiagnosticConsent, type OctatrackDiagnostic } from '../src/community/octatrack-diagnostics-contract'
 
 const since = (now: Date, days: number) => new Date(now.getTime() - days * 86400000).toISOString()
@@ -23,6 +24,10 @@ function stagingUpload(v: unknown) {
   return object(v) && fields(v, ['command','chunkOffset','remainingBytes']) && isStagingCommand(v.command)
     && (v.command === 'chunk' ? upTo(v.chunkOffset, STAGING_SET_BYTES - 1) : !('chunkOffset' in v))
     && (!('remainingBytes' in v) || upTo(v.remainingBytes, STAGING_FRAME_BYTES))
+}
+/** The pieces a sync sent its set in, when smaller than the full frame: payload bytes per CHUNK and restarts. */
+function stagingFrames(v: unknown) {
+  return object(v) && exactly(v, 'chunk,restarts') && upTo(v.chunk, STAGING_FRAME_BYTES - 48 - 4) && (v.chunk as number) >= 1 && upTo(v.restarts, STAGING_RESTARTS)
 }
 function live(v: unknown) {
   return object(v) && fields(v, ['samples','cpu','dsp1to4','dsp5to8']) && upTo(v.samples, 10000) && ['cpu','dsp1to4','dsp5to8'].every(k => !(k in v) || pair(v[k], 1000))
@@ -74,7 +79,7 @@ const USB_EXTRAS: Record<string, { allowed: string[]; required: string[] }> = {
 }
 export function validateDiagnostic(value: unknown): OctatrackDiagnostic {
   const readingKeys = ['state','failed','modules','dsp','intact','ran','cpu','tracks1to4','tracks5to8','frameGap','saved','savedCount','live','culprit','refusal']
-  const valid = object(value) && fields(value, ['id','event','phase','base','active','error','result','refusal','busy','reading','restore','modules','packages','buildKind','live','reason','log','area','kind','step','usb','upload','client','failure','reconnect'])
+  const valid = object(value) && fields(value, ['id','event','phase','base','active','error','result','refusal','busy','reading','restore','modules','packages','buildKind','live','reason','log','area','kind','step','usb','upload','frames','client','failure','reconnect'])
     && (!('restore' in value) || value.event === 'health' && 'reading' in value && restoreList(value.restore))
     && (!('client' in value) || value.event !== 'device_log' && client(value.client)) && (!('failure' in value) || value.event === 'link_failed')
     && (value.error === 'disconnected'
@@ -107,6 +112,7 @@ export function validateDiagnostic(value: unknown): OctatrackDiagnostic {
         && (!('busy' in value) || value.event === 'sync_failed' && value.error === 'device' && value.result === 'unsafe' && upTo(value.busy, 0xff))
         && (!('usb' in value) || value.event === 'sync_failed' && value.error === 'transport' && Array.isArray(value.usb) && (value.usb.length === 6 || value.usb.length === 7 && value.usb[6] <= 0xff) && value.usb.every(uint))
         && (!('upload' in value) || value.event === 'sync_failed' && value.step === 'stage' && (value.error === 'transport' || value.error === 'device') && stagingUpload(value.upload))
+        && (!('frames' in value) || (value.event === 'sync_failed' || value.event === 'kept') && stagingFrames(value.frames))
         && (!('error' in value) || DIAGNOSTIC_USB_ERRORS.some(error => error === value.error))
         && ['live','reason','log'].every(key => !(key in value) || extras!.allowed.includes(key)) && extras!.required.every(key => key in value)
         && (value.event !== 'device_log' || !('modules' in value) && !('reading' in value) && !('packages' in value)))
@@ -127,6 +133,7 @@ export async function cleanupOctatrackDiagnostics(db: Database, now = new Date()
     db.prepare('DELETE FROM octatrack_guest_diagnostic_consent WHERE changed_at<=?').bind(since(now, DIAGNOSTIC_CONSENT_DAYS)), // its reports go with it (cascade)
     db.prepare('DELETE FROM octatrack_beta_daily WHERE day<=?').bind(since(now, DIAGNOSTIC_RETENTION_DAYS).slice(0,10)),
     db.prepare('DELETE FROM octatrack_count_daily WHERE day<=?').bind(since(now, DIAGNOSTIC_RETENTION_DAYS).slice(0,10)),
+    ...stabilityCleanup(db, now), // the Stability view's snapshots and digests (server/stability.ts)
   ])
 }
 /** The owner's agents read diagnostics with this key (`npm run diagnostics:pull`); it opens no other route. */

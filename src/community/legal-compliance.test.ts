@@ -119,6 +119,11 @@ describe('public legal information',()=>{
   for(const value of [OPERATOR.name,OPERATOR.street,OPERATOR.locality])expect(imprint).toContain(value)
   expect(report).toContain('No account required');expect(report).toContain('2011/93/EU');expect(CONTENT_REPORT_MAILTO).toContain('mailto:support@modwerk.app')
   expect(privacy).toContain('off by default');expect(privacy).toContain(OPERATOR.complaintsUrl);expect(privacy).toContain('Deutsch');expect(privacy).not.toMatch(/type="checkbox"[^>]*checked/)
+  // The stability working data kept under the keyed sharer hash: seen records, each start's base and the open day's sums (server/stability.ts).
+  for(const kept of ['each record’s start and sequence number','the base version each start ran','the sharer’s sums for the day'])expect(privacy).toContain(kept)
+  // Share links show the same totals to people the site picks (server/stability-shares.ts).
+  for(const kept of ['private links to people Modwerk chooses','no account, name, report or count of sharers'])expect(privacy).toContain(kept)
+  expect(privacy).toMatch(/Storage on your device<\/h2><p>[^<]*the piece size that worked until you clear the site data/) // octatrack-link STAGE_CHUNK_KEY
  })
  it('renders the modding guidelines from the one repository file, with links that work on GitHub and the site',()=>{
   const source=readFileSync(new URL('../../MODDING_GUIDELINES.md',import.meta.url),'utf8'),page=renderToStaticMarkup(createElement(LegalPage,{route:'modding-guidelines'}))

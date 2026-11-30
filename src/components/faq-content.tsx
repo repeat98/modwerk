@@ -212,10 +212,10 @@ const octatrack: FaqSection[] = [
       {
         id: 'module-sets',
         title: 'What is a module set?',
-        keywords: 'module set configuration list several new starting points import json export saved browser',
+        keywords: 'module set configuration list several new import json export saved browser',
         answer: <>
           <p>A module set is your list of modules for the Octatrack. A sync makes the Octatrack match it. You can keep several, for example one for the studio and one for playing live, and switch between them with a sync.</p>
-          <p>Sets are saved in this browser. <strong>New module set</strong> starts an empty one, <strong>Starting points</strong> offers ready-made ones, and a set’s <strong>⋯</strong> menu exports it as JSON for another computer.</p>
+          <p>Sets are saved in this browser. <strong>+</strong> starts an empty one, and a set’s <strong>⋯</strong> menu exports it as JSON for another computer.</p>
         </>,
       },
       {
@@ -321,7 +321,8 @@ const octatrack: FaqSection[] = [
           <ul>
             <li><strong>Skipped at startup:</strong> PROJ or FUNC was held while it started. The modules load at the next start.</li>
             <li><strong>Held at startup:</strong> the last start crashed or froze while loading your modules. They load at the next start.</li>
-            <li><strong>Saved by another base,</strong> or the saved modules couldn’t be read: this happens after a base change. Sync your modules again.</li>
+            <li><strong>Not all loaded at startup</strong> after a base update: a few modules are built for one exact base (Analog BD, Sidechain Compressor, Output Matrix, CC Map, Recorder Loop, USB Audio). The others load by themselves. Sync your modules to put those back.</li>
+            <li><strong>Saved by another base,</strong> or the saved modules couldn’t be read: on a base before 0.8.4 this happens after every base change. Sync your modules again.</li>
           </ul>
         </>,
       },

@@ -12,7 +12,7 @@
 #define DIAG_PAGE 244u        /* ep0.c's LOG reply: never a whole multiple of 64 bytes (OCTATRACK_HARDWARE_TRAPS.md) */
 #define DIAG_LOG_REQUEST 37u  /* bRequest of LOG (0xC1, wValue the page, wLength DIAG_PAGE); 31-36 are taken, 38 sets, 39 SLOTS (flash.h) */
 
-enum diag_kind { DIAG_START = 1, DIAG_HOT = 2, DIAG_FREEZE = 3, DIAG_CRASH = 4, DIAG_STALL = 5, DIAG_SET = 6, DIAG_BASE = 7, DIAG_SHED = 8, DIAG_CPU = 9, DIAG_BRAKE = 10, DIAG_USB = 11, DIAG_LATE = 12, DIAG_RESTORE = 13, DIAG_FREEZE_PC = 14, DIAG_USB_GONE = 15 };
+enum diag_kind { DIAG_START = 1, DIAG_HOT = 2, DIAG_FREEZE = 3, DIAG_CRASH = 4, DIAG_STALL = 5, DIAG_SET = 6, DIAG_BASE = 7, DIAG_SHED = 8, DIAG_CPU = 9, DIAG_BRAKE = 10, DIAG_USB = 11, DIAG_LATE = 12, DIAG_RESTORE = 13, DIAG_FREEZE_PC = 14, DIAG_USB_GONE = 15, DIAG_DETAIL = 16 };
 /* After the log: crash.c's record (struct crash, 0x100ff800) and dsp.c's stall record (struct stall, 0x100ff900),
  * byte for byte, so the site uploads what a crash or a DSP stall left; each starts with its magic ("MWCR", "MWST"). */
 #define DIAG_CRASH_BYTES 180u
@@ -86,13 +86,19 @@ struct diag_load {
  * offered itself again because the host never enumerated it (usb_attach.h: OTGSC in the high half, PORTSC1 in the low),
  * LATE how many late frame entries the base held since boot (machine_registry.c), each a DSP frame skipped, in the low
  * 24 bits, and in the top byte how many entries since boot came later than the wait can hold (190 µs or more, 255 at
- * most; 0 on bases before it was counted), BRAKE with
+ * most; 0 on bases before it was counted); both counts include the entries of stock's start, before the log's first
+ * tick, which make no incident after base 0.8.3 (it and earlier logged one at every start, second 0), BRAKE with
  * bit 23 set how many patterns began with module machines silenced as predicted past the frame ceiling (status.c),
+ * in the low 16 bits from base 0.8.5 (23 before), and of the last one: its tracks silenced in the top byte, bit 16 judged
+ * by the ladder (not the pattern's own measured stock), bit 17 only for a USB stream, bit 18 effects bypassed too
+ * (all 0 on 0.8.4 and earlier); from 0.8.5 the start's own brake makes no record,
  * SET how many modules are installed, their ids in
  * `machine`, `fx` and `keys` read as one run of 56 bytes (14 ids of 4, after a restore from the card and each Keep); after a
  * restore that refused a package, `screen` its module, `tempo24` the refusal, `cpu` and `dsp0` the module pool then (bytes
- * used and the largest free run, in 16-byte units) and `dsp1` the loader's check that refused it (runtime_check: 1 the
- * pool, 2 claims, 3 metadata, 4 the DSP's limits); all three 0 on bases before 0.7.10.
+ * used and the largest free run, in 16-byte units: their low 16 bits) and `dsp1` the loader's check that refused it in
+ * its low byte (runtime_check: 1 the pool, 2 claims, 3 metadata, 4 the DSP's limits), then bits 16-19 of the bytes used in
+ * bits 8-11 and of the largest free run in bits 12-15 (0 below 1 MiB, so on every base before the 2 MiB pool); all
+ * three 0 on bases before 0.7.10.
  * RESTORE (bases from 0.8.2, right after the START it belongs to) the values stock's checks had to fix in the
  * battery copy of the current bank at power-up (diag.c modwerk_boot_restore), with `cpu` those in the project's
  * settings and arrangements, `dsp0` in the bank's Parts, `dsp1` in its patterns, `screen` the first record that
@@ -108,6 +114,20 @@ struct diag_load {
  * 56 bytes, big-endian: DEVICEADDR and FRINDEX, then uf_state, uf_off_ticks, uf_flags, wd_tries, flags, `stopped`,
  * `ticks`, `ep0` and `uf` (255 at most), uf_reconnects and two zero bytes, then at 4, 5 and 6 s 12 bytes each: OTGSC,
  * PORTSC1, USBCMD's low byte, uf_state, flags, wd_tries (all 0 when the frames came back before that sample).
+ * DETAIL (bases from 0.8.4, right after the CPU or LATE record it belongs to, once for both in one tick, with no other
+ * context) what those two cannot say. Of CPU's refusals since the start: `a` the frame line's (status.c's pick check)
+ * in the low 16 bits and the Part budget's (machine_registry.c) in the high, 65,535 at most each; `screen` the last
+ * refused pick's name, its first four characters; `tempo24` why: status.c's WHY_* in the low byte (0 change one first,
+ * 1 the Part is busy, 2 unused modules, 3 a USB stream; 4 the Part budget), the track or slot in the next, bit 16 a
+ * machine; from base 0.8.5, with a CPU record, what that last refusal judged (machine_registry.c's mw_cpu_pick_fig,
+ * per mille of a frame, big-endian, 65,535 at most): `machine[2..3]` the measured load and `[4..5]` the reserve, each with
+ * the pick on, `[6..7]` the pick's add, `[8..9]` the line (the Part budget: the price booked, 0, the pick's price, the
+ * allowance), `[10]` flags (bit 0 stopped, 1 the reserve decided, 2 it was the pattern's measured stock, not the ladder,
+ * 3 a USB stream, 4 under four seconds since the pattern's switch, 5 the Part budget), `[12..13]` the second of that
+ * refusal since the start; all 0 without a CPU record. Of LATE's held entries since the log's first tick (so without stock's start): `cpu` the ones after a frame
+ * interrupt of 450 µs or more, `dsp0` the ones less than 110 µs late (65,535 at most each); and what the first tick
+ * found, which LATE's counts include: `dsp1` the entries held, `machine[0..1]` the ones later than the wait can hold
+ * (big-endian, 65,535 at most each).
  * `machine`: each track's type byte and machine signature
  * (machine_registry.c), `fx` what each slot runs (FX1 T1-T8, then FX2), `keys` the last 16 key codes pressed,
  * oldest first (0xff none), `screen` stock's top input layer, `tempo24` the tempo times 24. */
@@ -155,8 +175,9 @@ int32_t modwerk_boot_restore(void);                    /* status.s mw_boot_resto
 void modwerk_diag_refused(uint32_t module, uint32_t refusal, uint32_t used, uint32_t largest, uint32_t check); /* modset.c,
                                                        * before a restore's set record: its first refused package's module and the
                                                        * loader's refusal (screen, tempo24), the module pool when it was refused:
-                                                       * bytes used and the largest free run (cpu and dsp0, in 16-byte units), and
-                                                       * the loader's check that refused it (dsp1, loader.h runtime_check) */
+                                                       * bytes used and the largest free run (cpu and dsp0, in 16-byte units, their
+                                                       * bits 16-19 in dsp1's top nibbles), and the loader's check that refused it
+                                                       * (dsp1's low byte, loader.h runtime_check) */
 #ifdef MODWERK_DEV
 /* Development builds: what the base's own hooks cost, in DTIM3 counts (132 MHz), read over MEM. The tick chain is
  * stamped in its order (runtime_tick 1, ep0_tick 2 and its end 3, dl_ui 4, status_tick 5 and its end 6, crash_tick 7,
