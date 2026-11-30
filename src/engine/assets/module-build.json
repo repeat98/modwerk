@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "8ea9efec905638e1b99ae43ed60c68c43a76ded8",
+  "sourceCommit": "df370ef5782977c57476e4569ee1290dca583957",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "f71fe163e703a27ea58def7aee092ba6431542e82ce31a540d5278c98a768c48",
-  "compilerSha256": "0e551e6b74358839d17507b7d11165f655289b06afbf444d30874c63954f06cb",
+  "sourceTreeSha256": "9360708bd68278e77a2cf69835c6bb92aced0836810e9fb431933183ca7b2e0b",
+  "compilerSha256": "0d5ec1690380c1ad4e45371c91f676a07bdb5fd6ec6949f70ff2d460b50caa0a",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
@@ -22,7 +22,7 @@
     "midiverb": "0.2.0-experimental",
     "ringbank": "0.1.0-experimental",
     "analog-bassdrum": "0.1.7-experimental",
-    "usb-audio-out-tracks-main-cue": "0.4.2-experimental",
+    "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
     "synth": "0.1.5-experimental",
     "previewvol": "0.1.2-experimental",
@@ -46,8 +46,7 @@
     "bar-led": "0.1.0-experimental",
     "stem-rec": "0.1.0-experimental",
     "songbook": "0.1.0-experimental",
-    "arr-rows": "0.2.0-experimental",
-    "smart-reload": "0.1.0-experimental"
+    "arr-rows": "0.2.0-experimental"
   },
   "files": {
     "dsp-packages.json": {
@@ -83,8 +82,8 @@
       "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
     },
     "requested-packages.json": {
-      "bytes": 1475258,
-      "sha256": "e33e52b070daac28b5281f57296268a9577568084890f24afb36cc0ec2bdc367"
+      "bytes": 1470741,
+      "sha256": "fc81e72e99971cf7e67d46953c5823955877adb0fdac8a83cfede178594f8713"
     },
     "utility-packages.json": {
       "bytes": 11735,
@@ -92,7 +91,7 @@
     },
     "usb-audio-packages.json": {
       "bytes": 736377,
-      "sha256": "2d03830655d683e1b2af7ba76e1bd5e86c09291a0139abfa094f6225ae1895a3"
+      "sha256": "5146f554f9705b06d9f1e024c030016120ca47326ff91114d3820d5cd9ceb0d4"
     }
   },
   "approval": null,

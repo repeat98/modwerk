@@ -17,6 +17,7 @@ describe('closed page catalog', () => {
     ['overview', 'overview'], ['faq/installing', 'faq'], ['octatrack/backups', 'octatrack-backups'],
     ['octatrack/samples', 'octatrack-samples'], ['octatrack/setup', 'octatrack-setup'], ['octatrack/screen', 'octatrack-screen'], ['octatrack/diagnostics', 'octatrack-diagnostics'],
     ['beta/join/private-campaign', 'account'], ['page-not-found', 'missing-page'],
+    ['stability-view/' + 'Ab9_-'.repeat(8) + 'xyz', 'stability-view'], ['stability-view/expired?x=1', 'stability-view'], ['stability-view', 'stability-view'],
   ])('maps %s without exposing arbitrary route content', (route, page) => {
     expect(usagePage(route)).toBe(page)
     if (page) expect(isUsagePage(page)).toBe(true)
@@ -26,6 +27,7 @@ describe('closed page catalog', () => {
     expect(usagePage('new-page?private=secret', true)).toBe('missing-page')
     expect(usagePage('module/unknown', true)).toBe('missing-page')
     expect(usagePage('admin/private', true)).toBeNull()
+    expect(usagePage('stability-view/secret', true)).toBe('stability-view') // never the route, which holds a link's secret
     expect(isUsagePage('page-not-found')).toBe(true)
   })
   it('provides fixed library and configurator labels for the machine registry', () => {
