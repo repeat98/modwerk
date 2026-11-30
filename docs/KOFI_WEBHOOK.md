@@ -5,7 +5,7 @@ The support page (`#support`) shows one card per device maintainer. The owner's 
 ## How it works
 
 - Ko-fi posts each payment to `<community API>/kofi/webhook` as a form field `data` holding JSON with the account's verification token (`server/kofi.ts`). The token tells whose Ko-fi was paid: the site's own (`KOFI_VERIFICATION_TOKEN`) or a device maintainer's (matched by its SHA-256 in `device_support`, `server/device-support.ts`).
-- The Worker keeps Ko-fi's message ID (a repeated delivery counts once), the UTC month, the amount in cents, the currency, whether it counts and the recipient (`kofi_payments`, migrations 0105 and 0107; `recipient` NULL is the site's Ko-fi). The payer's name, email address, message and links are never stored.
+- The Worker keeps Ko-fi's message ID (a repeated delivery counts once), the UTC month, the amount in cents, the currency, whether it counts and the recipient (`kofi_payments`, migrations 0105 and 0108; `recipient` NULL is the site's Ko-fi). The payer's name, email address, message and links are never stored.
 - Donations and subscriptions count; shop orders and commissions do not. A payer at `example.com` is Ko-fi's **Send test** and never counts.
 - `GET <community API>/support/coverage` returns `{ month, euros }`: this UTC month's counted payments to the site's Ko-fi in euros, or `euros: null` while the token is not set. The page and the thank-you add `SUPPORT_COSTS.covered` when `SUPPORT_COSTS.month` (`YYYY-MM`) is the current month, for tips from before the webhook was set up.
 - `GET <community API>/support/maintainers` returns every other maintainer's Ko-fi link, goal, currency and this month's counted total in that currency (`total: null` until their webhook is connected).
