@@ -18,6 +18,7 @@ const releases: Record<'octatrack' | 'rytm' | 'zoom', [BaseRelease, ...BaseRelea
         { area: 'CPU', detail: 'While PATTERN IS BUSY has a module machine paused, the base no longer misreads how busy the pattern is, so the pause no longer lifts and comes back every few seconds. It pauses the machine whose pause frees the most first.' },
         { area: 'Reports', detail: 'Diagnostics say what a refused pick was judged by (the load, the room and the line), and which tracks a PATTERN IS BUSY pause silenced and why.' },
         { area: 'Effects', detail: 'A Part or Kit change while playing gives every track its new effects at once. Before, a track with no trig in the new pattern kept the old effect, played with the new Part’s knobs and scenes, so a reverb setting could come out as bitcrush.', note: '2026-11-29-octatrack-part-switch-effects' },
+        { area: 'Effects', detail: 'A reverb or delay that a Part or pattern change brings onto a track starts on its own echo memory. Before, it could share another track’s, smearing or ringing on both tracks.', note: '2026-11-30-octatrack-part-change-buffer' },
       ],
     },
     {

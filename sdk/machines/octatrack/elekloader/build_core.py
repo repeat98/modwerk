@@ -1157,6 +1157,41 @@ PART_FOLLOW_EDITS = {
          'static void reinit(void) {\n    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n    if(!dl_reinit_enabled) return;\n    follow(ids);\n'),
     ),
 }
+# An effect that keeps audio in a Y buffer reads its block's base once, in its init, from the slot's table entry. A Part
+# or pattern change (stock's apply, or follow() above) that brings such an effect into a slot while its code is already
+# bound on that core ran its init at once, on whatever the entry held: the block this slot had last, which the planner
+# may since have given another slot. Both effects then shared one block (#2274, found by reading the code). reinit() now
+# parks such a reader at NONE as it parks an unbound id, and gives the id back once the entry holds the block the plan
+# gives it there: after a retired plan named it in that slot (planned_ids), or once the open plan's entries are written
+# (phases 4-6). Stock readers on demand count as well as modules'. Applied after PART_FOLLOW_EDITS; every --dsp-loader base.
+BUFFER_PARK_EDITS = {
+    'manager.c': (
+        ('static void advance(void) {\n',
+         '/* What the last retired transaction planned per slot: the Y buffer table holds its blocks (#2274). */\n'
+         'static uint8_t planned_ids[16];\n'
+         'static void advance(void) {\n'),
+        ('    } else if(mode==6) { dl_allocator_retire(&allocator,current); dl_buffers_retire(&buffers); phase=0; counts(); }\n',
+         '    } else if(mode==6) { dl_allocator_retire(&allocator,current); dl_buffers_retire(&buffers); bytes(planned_ids,desired,16); phase=0; counts(); }\n'),
+        ('static void reinit(void) {\n',
+         'volatile uint32_t dl_buffer_parked=0;\n'
+         '/* Slot i\'s table entry holds the block planned for p there, or p reads no buffer. Phases 4-6 run after the open plan\n'
+         ' * wrote its entries (phase 8); 7-9 write or restore them; the rest leave the last retired plan\'s. */\n'
+         'static unsigned buffer_ready(unsigned i,unsigned p) {\n'
+         '    if(p>=DL_PACKAGES || !dl_catalog[p].buffer) return 1;\n'
+         '    if(phase>=4u && phase<=6u) return !cancelling && desired[i]==p;\n'
+         '    if(phase>=7u && phase<=9u) return 0;\n'
+         '    return planned_ids[i]==p;\n'
+         '}\n'
+         'static void reinit(void) {\n'),
+        ('                if(slot_bound(c,owed_id[i])) { ids[i]=owed_id[i];',
+         '                if(slot_bound(c,owed_id[i]) && buffer_ready(i,owed_id[i])) { ids[i]=owed_id[i];'),
+        ('            owed_id[i]=(uint8_t)p; ids[i]=0; parked|=bit; last[i]=0; ++dl_parked; continue;\n        }\n        last[i]=(uint8_t)p;\n',
+         '            owed_id[i]=(uint8_t)p; ids[i]=0; parked|=bit; last[i]=0; ++dl_parked; continue;\n        }\n'
+         '        if(p!=last[i] && p<DL_PACKAGES && !dl_catalog[p].resident && slot_bound(c,p) && !buffer_ready(i,p)) {\n'
+         '            owed_id[i]=(uint8_t)p; ids[i]=0; parked|=bit; last[i]=0; ++dl_parked; ++dl_buffer_parked; continue;\n        }\n'
+         '        last[i]=(uint8_t)p;\n'),
+    ),
+}
 REFUSAL_EDITS = {
     'manager.c': (
         ('static void report(int error) {',
@@ -1937,7 +1972,7 @@ def main():
                 text = saved_set_wiring.transfer(text, args.resident_stock_hooks)
             elif saved_set_wiring and name == 'selection.c':
                 text = saved_set_wiring.selection(text)
-            for old, new in REFUSAL_EDITS.get(name, ()) + PART_FOLLOW_EDITS.get(name, ()):
+            for old, new in REFUSAL_EDITS.get(name, ()) + PART_FOLLOW_EDITS.get(name, ()) + BUFFER_PARK_EDITS.get(name, ()):
                 if text.count(old) != 1:
                     raise ValueError('Octabam DSP loader refusal seam changed in %s; review the port.' % name)
                 text = text.replace(old, new)
