@@ -5,6 +5,7 @@
   "name": "Digitone II",
   "status": "research",
   "summary": "Shares the Digitakt II platform and its sealed OS file. OS 1.12 rebuilds byte for byte, and modified builds boot on units: core-dn2 0.3's six UI events ran on a unit, and stock 1.12 restores it.",
+  "deviceMaintainer": "prodbysmolec",
   "firmware": {
     "releases": [
       {
