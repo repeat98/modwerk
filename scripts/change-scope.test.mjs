@@ -218,6 +218,12 @@ describe('module version rule', () => {
   it('still needs one for any other compatibility or code change', () => {
     expect(isVersionNeutralChange(change(modulePath, flagged, { ...flagged, compatibility: { ...flagged.compatibility, releases: ['1.53', '1.54'] } }))).toBe(false)
     expect(isVersionNeutralChange(change(modulePath, flagged, { ...flagged, platform: { build: 'other.json' } }))).toBe(false)
+  })
+  it('needs no new version when the manifest only adopts the platform kind spelling "modwerk"', () => {
+    const named = kind => ({ ...digi, platform: { kind, build: 'build.json' } })
+    expect(isVersionNeutralChange(change(modulePath, named('elemod'), named('modwerk')))).toBe(true)
+    expect(isVersionNeutralChange(change(modulePath, named('modwerk'), named('elemod')))).toBe(true)
+    expect(isVersionNeutralChange(change(modulePath, named('elemod'), named('other')))).toBe(false)
     expect(isVersionNeutralChange(change('sdk/digitakt/modules/demo/src/demo.c'))).toBe(false)
   })
   it('needs no new version for a new display name or author credit', () => {
@@ -250,7 +256,7 @@ describe('release export reproduction', () => {
     expect([...files].filter(path => !scope(change(path)).elemod)).toEqual([])
   })
   it.each(['sdk/machines/octatrack/base-binding.json', 'sdk/machines/octatrack/module-adapters/base_bound.py',
-    'public/octatrack-modules/cc-map/test.mwrm', 'sdk/tests/test_base_bound.py', 'vendor/elekloader/kit/kit.json'])(
+    'public/octatrack-modules/cc-map/test.mwrm', 'sdk/tests/test_base_bound.py'])(
     'runs the pinned Octatrack rebuild for %s', path => expect(scope(change(path)).modules).toBe(true))
   it('reproduces a changed committed Elemod export', () => {
     expect(scope(change('sdk/imports/packages/demo/demo-1.0.0-os1.54.elemod')).elemod).toBe(true)

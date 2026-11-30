@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Host check of modset.c with a pretend card: accepted packages are saved to the two files in turn, a
  * removal drops its module, the newest whole set is installed after a boot, a damaged newer file leaves the
- * older one, and another base's set or a held PROJ or FUNC installs nothing. A Keep joins the set only as exactly the
+ * older one, and a held PROJ or FUNC installs nothing. Another base's set restores but for the modules linked to that
+ * base, and only while this base has saved none of its own. A Keep joins the set only as exactly the
  * trial's whole-set identity, and its save reports unsaved and failed until the card has it. A start that crashed,
  * stopped or hung while its restore ran leaves the package it was installing out, or holds the set once. A module
  * switched off on the unit is unloaded and waits on the shelf, across power cycles, until it is switched on or a host
@@ -40,6 +41,7 @@ const uint8_t modwerk_base_digest[32] = {1, 2, 3};
 static uint8_t card[2][SET_BYTES], card_shelf[2][SET_BYTES];
 static int card_bytes[2], card_shelf_bytes[2];
 static int card_unread[2]; /* the file is there, but reading it fails */
+static unsigned slot0_reads, slot0_fail, slot0_fail_every; /* MODWERK0.SET's reads: fail the slot0_fail'th, or every second one */
 static int volatile_busy;
 static unsigned writes, write_fail;
 int modwerk_runtime_volatile_busy(void) { return volatile_busy; }
@@ -52,6 +54,7 @@ int modwerk_test_file(int op, const char *path, uint8_t *data, unsigned n)
     if (op == 1 && write_fail) { ++writes; memcpy(card[which], data, n / 2); card_bytes[which] = (int)n; return 0; } /* torn */
     if (op == 1) { ++writes;memcpy(card[which], data, n); card_bytes[which] = (int)n; return 1; }
     if (card_unread[which]) return -1;
+    if (!which && (slot0_fail || slot0_fail_every) && (++slot0_reads == slot0_fail || (slot0_fail_every && !(slot0_reads % 2u)))) return -1;
     if (!card_bytes[which]) return 0;
     memcpy(data, card[which], (size_t)card_bytes[which]);
     return card_bytes[which];
@@ -89,7 +92,7 @@ static void accept(unsigned k, uint32_t n) { modwerk_modset_candidate(package[k]
 static void cut(void) /* RAM gone, the card and battery RAM kept: a crash restart or a power cycle */
 {
     memset(set, 0, sizeof set); restored = 0; pending = 0; slot = 0; keep_bytes = 0; prepared = installed = entered = 0; restore_tries = 0;
-    restore_count = 0; adopted = 0; unread = 0;
+    restore_count = 0; adopted = 0; unread = 0; reread = waited = 0; reread_at = 0; slot0_reads = 0;
     modwerk_modset_result = 0; notice = 0; notice_after = 0; modwerk_test_ticks = 200;
     modwerk_modset_notice_tick(); /* the ticks before the restore */
 }
@@ -170,16 +173,20 @@ int main(void)
     /* The newer file damaged: the older one, with both modules. */
     card[0][HEADER + 9] ^= 1; boot(); modwerk_modset_service();
     CHECK(modwerk_modset_result == RESTORED && installed == 2);
-    /* Nothing installed: FUNC held, PROJ held (from power-on, where FUNC opens the Startup Menu), or a set another
-     * base wrote. PART, beside PROJ in its row, installs as usual. */
+    /* Nothing installed: FUNC held or PROJ held (from power-on, where FUNC opens the Startup Menu). PART, beside PROJ
+     * in its row, installs as usual. */
     card[0][HEADER + 9] ^= 1; HOLD(FUNC); boot(); modwerk_modset_service();
     CHECK(modwerk_modset_result == SKIPPED && !installed);
     LET_GO(); HOLD(PROJ); modwerk_test_said = 0; boot(); modwerk_modset_service();
     CHECK(modwerk_modset_result == SKIPPED && !installed && modwerk_test_said && !strcmp(modwerk_test_said, "MODULES SKIPPED"));
     LET_GO(); HOLD(PART); boot(); modwerk_modset_service();
     CHECK(modwerk_modset_result == RESTORED && installed == 1);
+    /* Sets another base wrote: the newer one restores. With one of this base's own, that one, though it is older. */
     LET_GO(); card[0][20] ^= 1; card[1][20] ^= 1; boot(); modwerk_modset_service();
-    CHECK(modwerk_modset_result == FOREIGN && !installed);
+    CHECK(modwerk_modset_result == RESTORED && installed == 1 && !memcmp(set + 20, modwerk_base_digest, 32));
+    card[1][20] ^= 1; boot(); modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 2);
+    card[1][20] ^= 1;
     /* A closed gate waits: no restore, no save. */
     card[0][20] ^= 1; card[1][20] ^= 1; boot(); modwerk_test_gate = 0; modwerk_modset_service();
     CHECK(!restored && !installed);
@@ -347,6 +354,12 @@ int main(void)
     written = writes;
     modwerk_test_playing = 1; CHECK(modwerk_modset_switch(0x202u, 0)); modwerk_modset_service(); modwerk_test_playing = 0;
     CHECK(modwerk_modset_switch_result == MODSET_SWITCH_PLAYING);
+    /* Paused, or stopped by MIDI: stopped for the base, but the card gate waits for a panel STOP, so the page says so. */
+    modwerk_test_paused = 1, modwerk_test_gate = 0; CHECK(modwerk_modset_switch(0x202u, 0)); modwerk_modset_service();
+    modwerk_test_paused = 0, modwerk_test_gate = 1;
+    CHECK(modwerk_modset_switch_result == MODSET_SWITCH_PLAYING);
+    modwerk_test_gate = 0; CHECK(modwerk_modset_switch(0x202u, 0)); modwerk_modset_service(); modwerk_test_gate = 1;
+    CHECK(modwerk_modset_switch_result == MODSET_SWITCH_CARD); /* rewound, and still the card's gate: named apart */
     modwerk_test_host_busy = 1; CHECK(modwerk_modset_switch(0x202u, 0)); modwerk_modset_service(); modwerk_test_host_busy = 0;
     CHECK(modwerk_modset_switch_result == MODSET_SWITCH_BUSY);
     refuse_id = 0x202u; CHECK(modwerk_modset_switch(0x202u, 0)); modwerk_modset_service(); refuse_id = 0;
@@ -434,13 +447,49 @@ int main(void)
 
     /* ADOPT TEST (development bases): the card's set another base wrote restores, read-only: that start writes no set. */
     for (unsigned i = 0; i < 2; ++i) card[i][20] ^= 1;
-    boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == FOREIGN && !installed);
+    boot(); modwerk_modset_service(); CHECK(!adopted && modwerk_modset_result == RESTORED && installed == 1);
     modwerk_modset_adopt_test(1); modwerk_test_adopt[1] ^= 1; /* another base's request */
-    boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == FOREIGN && !installed);
+    boot(); modwerk_modset_service(); CHECK(!adopted && modwerk_modset_result == RESTORED && installed == 1);
     modwerk_modset_adopt_test(1); written = writes;
     boot(); modwerk_modset_service(); CHECK(adopted && modwerk_modset_result == RESTORED && installed == 1); /* the sync's set: 0x303 */
     accept(0, 48); modwerk_modset_service(); CHECK(modwerk_modset_result == SAVE_FAILED && pending && writes == written);
-    modwerk_modset_adopt_test(0); boot(); modwerk_modset_service(); CHECK(!adopted && modwerk_modset_result == FOREIGN && !installed);
+    modwerk_modset_adopt_test(0); boot(); modwerk_modset_service(); CHECK(!adopted && modwerk_modset_result == RESTORED && installed == 1);
+
+    /* A base update. The set the last base saved restores but for the modules linked to that base (Analog BD), with
+     * nothing written; the sync's Analog BD for this base joins it, and the next start restores this base's own set,
+     * whatever generation the old base's file in the other slot claims. */
+    memset(card_bytes, 0, sizeof card_bytes); memset(card_shelf_bytes, 0, sizeof card_shelf_bytes);
+    boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == NONE_SAVED);
+    make(0, 0x701u, 0); make(1, 0xabdb1445u, 0);
+    accept(0, 48); accept(1, 48); modwerk_modset_service(); CHECK(modwerk_modset_result == SAVED);
+    unsigned old = card_bytes[0] ? 0 : 1;
+    card[old][20] ^= 1; modwerk_test_said = 0; refused_m = refused_c = 0; written = writes; boot(); modwerk_modset_service();
+    CHECK(modwerk_modset_result == REFUSED && installed == 1 && prepared == 1 && ids[0] == 0x701u && writes == written);
+    CHECK(said("SYNC FOR ALL MODULES") && refused_m == 0xabdb1445u && refused_c == BOUND_LEFT);
+    CHECK(modwerk_modset_count == 1 && used() == HEADER + 56 && !memcmp(set + 20, modwerk_base_digest, 32));
+    accept(1, 48); modwerk_modset_service(); CHECK(modwerk_modset_result == SAVED && card_bytes[!old]);
+    put32(card[old] + 8, 99); boot(); modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 2);
+
+    /* The sets of two other bases on the card. The one of the base that ran before this one restores, though the other
+     * claims the higher generation, and again at the next start; knowing neither as that, none does. */
+    memset(card_bytes, 0, sizeof card_bytes); memset(card_shelf_bytes, 0, sizeof card_shelf_bytes);
+    boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == NONE_SAVED);
+    make(0, 0x801u, 0); make(1, 0x802u, 0);
+    accept(0, 48); modwerk_modset_service(); accept(1, 48); modwerk_modset_service();
+    CHECK(be32(card[1] + 12) == 1 && be32(card[0] + 12) == 2 && be32(card[0] + 8) > be32(card[1] + 8));
+    card[1][20] ^= 1; card[0][20] ^= 2;
+    modwerk_test_guard.magic = GUARD_MAGIC; modwerk_test_guard.base = be32(card[1] + 20);
+    boot(); modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 1 && ids[0] == 0x801u && modwerk_test_guard.from == be32(card[1] + 20));
+    boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == RESTORED && installed == 1 && ids[0] == 0x801u);
+    modwerk_test_guard.from = 0; boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == FOREIGN && !installed);
+    CHECK(modwerk_test_guard.from != be32(card[1] + 20) && modwerk_test_guard.from != be32(card[0] + 20));
+    /* A start between whose base saved neither (a RAM-booted test base) passes the name on, and the next restores it. */
+    modwerk_test_guard.base = be32(card[1] + 20); boot(); modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && modwerk_test_guard.from == be32(card[1] + 20));
+    modwerk_test_guard.base = 0x1234u; boot(); modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 1 && ids[0] == 0x801u && modwerk_test_guard.from == be32(card[1] + 20));
 
     /* A file the start could not read. Three saves: 0x501 (slot 1), 0x502 too (slot 0), 0x501 replaced (slot 1, newest). */
     memset(card_bytes, 0, sizeof card_bytes); memset(card_shelf_bytes, 0, sizeof card_shelf_bytes);
@@ -469,11 +518,39 @@ int main(void)
     card_unread[0] = card_unread[1] = 0; written = writes;
     accept(4, 48); modwerk_modset_service(); modwerk_modset_service(); CHECK(!pending && writes == written + 2);
     boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == RESTORED && installed == 1 && ids[0] == 0x502u);
+    /* No start goes without modules unlogged (a tester's start that loaded nothing and logged nothing, 28 November 2026).
+     * A second read of the newer file that disagrees with the first is tried again half a second later. */
+    memset(card_bytes, 0, sizeof card_bytes); memset(card_shelf_bytes, 0, sizeof card_shelf_bytes);
+    boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == NONE_SAVED);
+    make(0, 0x901u, 0); make(1, 0x902u, 0);
+    accept(0, 48); modwerk_modset_service(); accept(1, 48); modwerk_modset_service();
+    CHECK(be32(card[0] + 8) > be32(card[1] + 8)); /* slot 0 newer: the restore reads it again */
+    slot0_fail = 2; boot(); modwerk_modset_service();
+    CHECK(!restored && !installed && reread == 1);
+    modwerk_test_ticks += RESTORE_RETRY; modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 2);
+    slot0_fail = 0;
+    /* Every second read failing: three tries, then MODULES NOT LOADED, logged. */
+    slot0_fail_every = 1; modwerk_test_said = 0; boot();
+    for (unsigned i = 0; i < 4u; ++i) modwerk_modset_service(), modwerk_test_ticks += RESTORE_RETRY;
+    unsigned records = set_records;
+    CHECK(modwerk_modset_result == DAMAGED && !installed && said("MODULES NOT LOADED"));
+    slot0_fail_every = 0; boot(); modwerk_modset_service(); CHECK(modwerk_modset_result == RESTORED && set_records == records + 1);
+    /* PROJ held: skipped, and logged. */
+    records = set_records; HOLD(PROJ); boot(); modwerk_modset_service(); LET_GO();
+    CHECK(modwerk_modset_result == SKIPPED && set_records == records + 1);
+    /* The gate shut past ten seconds: logged once with what holds it, and after a pause the unit asks for STOP. */
+    records = set_records; modwerk_test_said = 0; refused_c = 0; boot(); modwerk_test_gate = 0; modwerk_test_paused = 1;
+    for (unsigned i = 0; i < RESTORE_WAITED + 10u; ++i) ++modwerk_test_ticks, modwerk_modset_service();
+    CHECK(!restored && refused_c == RESTORE_WAIT && refused_m == 6u && said("PRESS STOP TO LOAD MODULES") && set_records == records + 1);
+    refused_c = 0; modwerk_test_ticks += 600u; modwerk_modset_service(); CHECK(!refused_c); /* once a start */
+    modwerk_test_gate = 1; modwerk_test_paused = 0; modwerk_modset_service();
+    CHECK(modwerk_modset_result == RESTORED && installed == 2);
     if (failures) { fprintf(stderr, "%u module set checks failed\n", failures); return 1; }
     puts("Octatrack module set: saved in turn, removals dropped, the newest whole set restored, damaged and foreign sets and a held PROJ or FUNC refused, "
          "a Keep joined only as the trial's identity and reported unsaved until saved, a start that crashed or stopped while restoring guarded, "
          "modules switched off and on at once and kept off across power cycles, every package's restore outcome listed for a host, "
-         "another base's set restored read-only on a development request, "
+         "another base's set restored but for the modules linked to it, read-only on a development request, "
          "and a file a start could not read reported damaged and written before a save counted.");
     return 0;
 }

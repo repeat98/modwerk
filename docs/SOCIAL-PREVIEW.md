@@ -3,14 +3,14 @@
 ## Other projects directory
 
 `/projects/` has its own original Modwerk sharing artwork at
-`public/projects-social-preview-v1.jpg`: a 1200 × 630 JPEG showing “Other
+`public/projects-social-preview-v2.jpg`: a 1200 × 630 JPEG showing “Other
 projects”, “Beyond the builder” and four conceptual drawings for mods, tools,
 emulators and developer tools. It uses the existing Modwerk mark. These drawings are
 only the directory's promotional artwork; project cards use the projects' own
 GitHub repository previews and retain their authorship.
 
 The editable source is [social-preview/projects.svg](social-preview/projects.svg).
-Re-export under Node 24 with `node scripts/render-page-preview.mjs projects`.
+Re-export under Node 24 with `node scripts/render-page-preview.mjs projects --fonts <folder>` (the fonts below).
 The renderer inserts the current mark and uses the existing Sharp dependency.
 The static directory page sets both Open Graph and Twitter metadata to this
 image, with its own canonical URL and alt text. Client navigation uses the same
@@ -21,20 +21,33 @@ sharing-service caches.
 ## Start developing
 
 `/submit/` has its own artwork in the same layout at
-`public/submit-social-preview-v1.jpg`: “For developers”, “Make your own mod.” and
+`public/submit-social-preview-v2.jpg`: “For developers”, “Make your own mod.” and
 four numbered steps from the page (plan, build, test on your unit, release) drawn
 as a chat with a check, a ninth tile sliding into the module grid, a generic
 instrument on a USB cable and a merged pull request. They are original
 explanatory drawings, not interface captures or a picture of any maker's hardware.
 The editable source is [social-preview/submit.svg](social-preview/submit.svg);
-it is set in Archivo and JetBrains Mono like the homepage card. Download their
-OFL TTFs from [google/fonts](https://github.com/google/fonts) (`ofl/archivo`,
+it is set in Host Grotesk, the site's heading face, and JetBrains Mono. Download their
+OFL TTFs from [google/fonts](https://github.com/google/fonts) (`ofl/hostgrotesk`,
 `ofl/jetbrainsmono`) into a folder outside the repository and re-export with
 `node scripts/render-page-preview.mjs submit --fonts <folder>`; without the folder
 the system's fallback fonts show.
 Its image and alt text are `SUBMIT_PREVIEW_IMAGE` and `SUBMIT_PREVIEW_ALT` in
 `src/community/developer-guidance.ts`; bump the filename's version when the
 artwork changes.
+
+## Support Modwerk
+
+`/support/` has its own artwork in the same layout and fonts at
+`public/support-social-preview-v1.jpg`: “Free to use”, “Support Modwerk.” and four
+drawings for the page's parts: a cup with a heart (tips), two server units over a
+part-filled meter (hosting), a person at a generic instrument (maintainers) and a
+speech bubble, a bug and code brackets (helping out). They are original drawings,
+not a picture of any maker's hardware. The editable source is
+[social-preview/support.svg](social-preview/support.svg); re-export with
+`node scripts/render-page-preview.mjs support --fonts <folder>`. Its description,
+image and alt text are `SUPPORT_DESCRIPTION`, `SUPPORT_PREVIEW_IMAGE` and
+`SUPPORT_PREVIEW_ALT` in `src/config/support.ts`.
 
 ## Original Octamod artwork
 

@@ -22,7 +22,7 @@ function pathRoute(url: URL, appUrl: URL) {
   const module = /^module\/([a-z0-9-]+)\/(?:index\.html)?$/.exec(path), thread = threadPathRoute.exec(path), profile = profilePathRoute.exec(path)
   const deviceModule = deviceModulePath.exec(path)
   if (deviceModule && hasDeviceModulePages(deviceModule[2])) return deviceModule[1]
-  return /^projects\/(?:index\.html)?$/.test(path) ? 'projects' + url.search : /^submit\/(?:index\.html)?$/.test(path) ? 'submit' : module ? 'module/' + module[1] : thread ? 'forum/thread/' + threadIdFromSegment(thread[1]) + url.search : profile ? 'forum/profile/' + profile[1] + url.search : ''
+  return /^projects\/(?:index\.html)?$/.test(path) ? 'projects' + url.search : /^submit\/(?:index\.html)?$/.test(path) ? 'submit' : /^support\/(?:index\.html)?$/.test(path) ? 'support' : module ? 'module/' + module[1] : thread ? 'forum/thread/' + threadIdFromSegment(thread[1]) + url.search : profile ? 'forum/profile/' + profile[1] + url.search : ''
 }
 
 /** Keep bookmarks and saved browse sessions from the old Scenes category usable. */
@@ -40,8 +40,8 @@ export function routeFromUrl(url: URL, appUrl: URL, fallback = 'library'): strin
   if (path && path !== 'index.html' && !known) return undefined
   const route = currentLibraryRoute(url.hash.slice(1) || known || fallback)
   const nativeRoute = route.replace(/^module\/([a-z0-9-]+)(?=\?|$)/, (_match, slug: string) => 'module/' + moduleIdFromSlug(slug))
-  // The forum's account page replaced the separate activity page; old #activity links open it.
-  return route === 'faq/audio-previews' ? AUDIO_PREVIEW_GUIDE_ROUTE : route === 'remixes' ? 'module-sets' : route === 'activity' ? 'account' : route.startsWith('remix/') ? 'module-set/' + route.slice(6) : nativeRoute
+  // Old links keep working: #activity opens the account page, #configuration the Octatrack's open set.
+  return route === 'faq/audio-previews' ? AUDIO_PREVIEW_GUIDE_ROUTE : route === 'remixes' ? 'module-sets' : route === 'activity' ? 'account' : route === 'configuration' ? 'octatrack/set' : route === 'your-octatrack' ? 'octatrack' : route.startsWith('remix/') ? 'module-set/' + route.slice(6) : nativeRoute
 }
 
 export function canonicalRouteUrl(url: URL, appUrl: URL, moduleIds: readonly string[]): URL {
@@ -73,6 +73,7 @@ export function canonicalRouteUrl(url: URL, appUrl: URL, moduleIds: readonly str
     ? new URL(modulePath(module[1]), appUrl)
     : deviceModule && hasDeviceModulePages(deviceModule[1]) ? new URL(route + '/', appUrl)
     : routePath === 'submit' && !routeQuery && url.hash ? new URL('submit/', appUrl)
+    : routePath === 'support' && !routeQuery && url.hash ? new URL('support/', appUrl)
     : url.hash ? new URL('#' + publicRoute, appUrl) : url
   target.search = search
   return target

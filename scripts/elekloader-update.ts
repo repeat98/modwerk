@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseCatalog, sourceUrl } from '../src/engine/elektron/builder-catalog.ts'
-import { KIT_FILES, UPSTREAM_CATALOG, assembleCatalog, isCatalogRecord, type CatalogFile, type Lock } from './elekloader-vendor.ts'
+import { UPSTREAM_CATALOG, assembleCatalog, isCatalogRecord, type CatalogFile, type Lock } from './elekloader-vendor.ts'
 
 export { mergeCatalogOverlay } from './elekloader-vendor.ts'
 
@@ -67,9 +67,9 @@ export function verifyCatalogFolder(folder: string) {
   if (bad.length) throw new Error(folder + ' is not its catalog:\n' + bad.join('\n'))
 }
 
-/** The lock: the kept kit files and the upstream catalog's text, by sha256. */
-export function catalogLock(kitDir: string, upstreamText: string, revision: string, previous: Lock): Lock {
-  return { ...previous, kit: { ...previous.kit, files: Object.fromEntries([...KIT_FILES].sort().map(path => [path, sha(readFileSync(join(kitDir, path)))])) }, catalog: { revision, sha256: sha(new TextEncoder().encode(upstreamText)), cores: (JSON.parse(upstreamText) as CatalogFile).cores.length, mods: (JSON.parse(upstreamText) as CatalogFile).mods.length } }
+/** The lock: the upstream catalog's text, by sha256. */
+export function catalogLock(upstreamText: string, revision: string, previous: Lock): Lock {
+  return { ...previous, catalog: { revision, sha256: sha(new TextEncoder().encode(upstreamText)), cores: (JSON.parse(upstreamText) as CatalogFile).cores.length, mods: (JSON.parse(upstreamText) as CatalogFile).mods.length } }
 }
 
 /** A catalog cut to Modwerk's library: the mods `listed(machine, id)` names, with the mods they require on the same
@@ -179,7 +179,7 @@ async function main(root: string, argv: string[]) {
   }
   const from = paths.find(p => p.toLowerCase().endsWith('.json'))
   if ((!paths.length && !overlayPath) || paths.length !== (from ? 1 : 0) || (library && !from)) throw new Error(usage)
-  const vendor = resolve(root, 'vendor/elekloader'), kitDir = join(vendor, 'kit'), catalogDir = join(vendor, 'catalog')
+  const vendor = resolve(root, 'vendor/elekloader'), catalogDir = join(vendor, 'catalog')
   const scratch = mkdtempSync(join(tmpdir(), 'modwerk-elekloader-')), notes: string[] = []
   const catalogNext = join(scratch, 'catalog')
   let keepScratch = false
@@ -226,7 +226,7 @@ async function main(root: string, argv: string[]) {
     const named = new Set([...newCatalog.cores, ...newCatalog.mods].map(p => p.file))
     for (const name of readdirSync(catalogNext)) if (name !== 'catalog.json' && !named.has(name)) rmSync(join(catalogNext, name))
     verifyCatalogFolder(catalogNext)
-    const lock = JSON.stringify(catalogLock(kitDir, upstreamText, upstream.revision, lockBefore), null, 1) + '\n'
+    const lock = JSON.stringify(catalogLock(upstreamText, upstream.revision, lockBefore), null, 1) + '\n'
 
     // Keep every affected file, the regenerated distribution notices included: a later error must not leave a new
     // catalog beside an old lock, or a partly regenerated set of notices.
