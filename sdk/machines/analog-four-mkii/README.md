@@ -6,7 +6,7 @@ The Analog Four MKII runs on the Analog Rytm MKII's platform, a ColdFire MCF5441
 
 ## Modwerk stack
 
-The beta build preview uses the source-built Modwerk base for OS 1.56. It starts from Elekloader core-a4 0.5 and uses the same [base build process](../../../docs/MACHINE_RECIPE.md) as the Analog Rytm MKII. The SDK continues to expose the core 0.2 contract below. The preview checks the owner's stock file locally. Downloads remain disabled pending review.
+The beta build preview uses the source-built Modwerk base for OS 1.56. It starts from Elekloader core-a4 0.5 and uses the same [base build process](../../../docs/MACHINE_RECIPE.md) as the Analog Rytm MKII. The 0.2 SDK profile describes the module-facing contract below. The preview selects the source-built core-a4 0.5 implementation through the base binding. The preview checks the owner's stock file locally. Downloads remain disabled pending review.
 
 ## Create a mod
 
