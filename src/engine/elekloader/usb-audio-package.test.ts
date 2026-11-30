@@ -98,7 +98,7 @@ describe('USB Audio as a module package', () => {
   it('removes it with the installed layout’s package as the Undo', async () => {
     const { catalogue, fetched, on, data } = audioCatalogue(['tracks-main-cue', 'main'])
     const prepared = await catalogue.prepare(set(), on(1), fetched, capable)
-    expect(prepared.changes).toEqual([{ module: 'USB Audio', data: removalPackage(USB_AUDIO_MODULE), undo: data('tracks-main-cue'), replaces: true, reconnects: true }])
+    expect(prepared.changes).toEqual([{ module: 'USB Audio', data: removalPackage(USB_AUDIO_MODULE), undo: data('tracks-main-cue'), replaces: true, removes: true, reconnects: true }])
   })
   it('refuses to replace or remove a layout it has no package for, and a layout that is not published, before fetching', async () => {
     const { catalogue, fetched, on } = audioCatalogue(['tracks-main-cue'])

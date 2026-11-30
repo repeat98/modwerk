@@ -303,7 +303,21 @@ unsigned modwerk_machine_pattern_trigs(uint8_t most[2], uint8_t tracks[2], uint1
  * `each` and the first of a machine by its `first` too, the first less `net` (the sample its track would otherwise
  * play), never below 0. A further one is charged whole: on a trigging track its trig starts cost about what the sample's
  * did (modwerk-bd, twins 27 and 29: a second Amiga on C03 added 4.3 and 7.4 against its each of 4). */
-uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net)
+/* What a machine's track still costs the frame while it plays silence (hushed, braked or past the Part budget): its
+ * hooks, note starts and frame work run on, only its render is stock's. The site measured it for the heavy machines
+ * (frame-costs-base.json's `paused`, under the module id with PAUSED_BIT set): on the owner's MKII (29 November 2026,
+ * a medium-heavy pattern, longest frame against STATIC on the same trigging track) FM Synth 0.1.5 20.0, POLY8 0.3.3
+ * 10.2, Amiga 5.4, Grain 4.7, UNGEMACH 4.6, SYNTIZ 2.2 of a frame in percent. A machine the table does not list keeps
+ * its whole `cost`, as bases before 0.8.5 netted it. */
+#define PAUSED_BIT 0x40000000u
+static uint32_t paused_cost(const Machine *who, uint32_t cost)
+{
+    struct runtime_owner o; uint32_t use, unused;
+    if (modwerk_runtime_owner_at((uintptr_t)who, &o) == 1 && modwerk_status_module_cost(o.module ^ PAUSED_BIT, &use, &unused))
+        return use < cost ? use : cost;
+    return cost;
+}
+static uint32_t booked(unsigned skip, unsigned silent, uint32_t net)
 {
     if (!valid_bank()) return 0;
     const Machine *m[ROWS - 5u], *who[8]; unsigned n = machines(m); uint32_t sum = 0;
@@ -314,13 +328,21 @@ uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net)
         int first = 1;
         for (unsigned u = 0; u < t; ++u) if (who[u] == who[t]) first = 0;
         uint32_t cost = frame_cost(who[t], first, 0);
-        sum += !first ? cost : cost > net ? cost - net : 0u;
+        cost = !first ? cost : cost > net ? cost - net : 0u;
+        sum += silent >> t & 1u ? paused_cost(who[t], cost) : cost;
     }
     return sum;
 }
+uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net) { return booked(skip, 0, net); }
+/* ... with every track in `silent` (bit t) at what it costs playing silence: status.c's measured stock. Netting a
+ * hushed machine's whole cost read a pattern's stock about 30 points low, and the hush lifted and came back; netting
+ * none kept FM Synth and Amiga silent on a pattern where both played at 109 % without a skipped render (owner's MKII,
+ * 29 November 2026). */
+uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net) { return booked(8u, silent, net); }
 /* status.c's predicted brake: the current Part's module machines, each once, with the tracks it owns (bit t), what it
- * books there (its first, then each, less `net` a track) and its label; how many. */
-unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], const char *label[8], uint32_t net)
+ * books there (its first, then each, less `net` a track), what those tracks would still cost silent, and its label; how
+ * many. */
+unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net)
 {
     if (!valid_bank()) return 0;
     const Machine *m[ROWS - 5u], *seen[8], *who = 0; unsigned n = machines(m), k = 0;
@@ -329,9 +351,11 @@ unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], cons
         if (!owner(m, n, part, t, &who) || !who) continue;
         unsigned j = 0;
         while (j < k && seen[j] != who) ++j;
-        if (j == k) seen[k] = who, tracks[k] = 0, cost[k] = 0, label[k] = who->label, ++k;
+        if (j == k) seen[k] = who, tracks[k] = 0, cost[k] = 0, silent[k] = 0, label[k] = who->label, ++k;
         uint32_t c = frame_cost(who, !tracks[j], 0);
-        cost[j] += tracks[j] ? c : c > net ? c - net : 0u, tracks[j] = (uint8_t)(tracks[j] | 1u << t);
+        c = tracks[j] ? c : c > net ? c - net : 0u;
+        if (mw_cpu_refused >> t & 1u) c = paused_cost(who, c); /* past the Part budget: silent already, nothing to save */
+        cost[j] += c, silent[j] += paused_cost(who, c), tracks[j] = (uint8_t)(tracks[j] | 1u << t);
     }
     return k;
 }
@@ -357,11 +381,19 @@ volatile uint8_t mw_cpu_track_refusals[8]; /* each track's refusals, wrapping: d
  * low byte (4: the Part budget), the track or slot in the next, bit 16 a machine. In the field (0.8.x, November 2026)
  * 274 refusals on 28 units could not be told apart by check or by module. */
 volatile uint32_t mw_cpu_line_refusals, mw_cpu_pick_label, mw_cpu_pick_why;
+/* ... and the figures the last refusal judged, per mille of a frame (diag.c's DETAIL): the measured load << 16 | the
+ * reserve, each with the pick on, the pick's add << 16 | the line, then flags: bit 0 stopped, 1 the reserve decided, 2 the reserve was the
+ * pattern's own measured stock (else the ladder), 3 a USB stream, 4 under four seconds of the pattern since its switch,
+ * 5 the Part budget (then the booked price, 0, the pick's price and the allowance). */
+volatile uint32_t mw_cpu_pick_fig[3];
+int modwerk_machine_stopped(void); /* runtime.c */
 static void cpu_refuse(unsigned track, const Machine *who, unsigned booked);
 static void cpu_refuse(unsigned track, const Machine *who, unsigned booked)
 {
     mw_cpu_refusals = mw_cpu_refusals + 1u, mw_cpu_refusal_tracks |= 1u << track, ++mw_cpu_track_refusals[track];
     mw_cpu_pick_label = modwerk_label4(who->label), mw_cpu_pick_why = 1u << 16 | track << 8 | 4u;
+    mw_cpu_pick_fig[0] = 10u * booked << 16, mw_cpu_pick_fig[1] = 10u * cpu_price(who) << 16 | 10u * mw_cpu_allowance;
+    mw_cpu_pick_fig[2] = 1u << 5 | (uint32_t)!!modwerk_machine_stopped();
     modwerk_status_cpu_refused(track, who->label, 10u * booked, 10u * cpu_price(who), 10u * mw_cpu_allowance);
 }
 /* The PROTECT machines this base knows by signature (module-adapters/machine-ports.json; sdk/tests checks the list).
@@ -1198,6 +1230,15 @@ static int braked(unsigned track)
 {
     uint32_t h = mw_hush, id = (uint32_t)U8(PLAYING) * 16u + U8(PLAYING + 1u);
     return mw_frame_brake || (h >> 24 == id && h >> 16 >> track & 1u) || ((h >> 8 & 0xffu) == id && h >> track & 1u);
+}
+/* status.c: the tracks that render silence now (bit t): braked() and past the Part budget (mw_cpu_refused), both
+ * stock's silent render; bit 8 while the brake holds them all. */
+unsigned modwerk_machine_silent_tracks(void)
+{
+    if (mw_frame_brake) return 0x1ffu;
+    unsigned silent = mw_cpu_refused;
+    for (unsigned t = 0; t < 8u; ++t) if (braked(t)) silent |= 1u << t;
+    return silent;
 }
 volatile uint32_t mw_frame_cost_max[16]; /* each guarded render's longest time since the last read: what a machine's `cpu` is set from */
 static int32_t credit;
