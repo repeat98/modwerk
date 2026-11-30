@@ -118,7 +118,10 @@ describe('the support page', () => {
     expect(html).toContain('<h1>')
     expect(html).toContain('Device maintainers')
     for (const text of ['Octatrack', 'Analog Rytm', 'Model:Cycles', 'Digitone II', 'Jannik Aßfalg', 'https://github.com/npp1993', 'https://github.com/durchgemacht', 'https://github.com/prodbysmolec']) expect(html).toContain(text)
-    expect(html.match(/<h3><a[^>]*>Analog Rytm<\/a><\/h3>/g)).toHaveLength(1)
+    // A tile's photo and title open its maintainer's Ko-fi, never the library; until that link loads, the title is plain.
+    expect(html).toMatch(new RegExp('<h3><a href="' + SUPPORT_URL.replace(/[.?/]/g, '\\$&') + '"[^>]*>Octatrack</a></h3>'))
+    expect(html.match(/<h3>Analog Rytm<\/h3>/g)).toHaveLength(1)
+    expect(html).not.toMatch(/class="support-tile-art" href="#/)
     expect(html).toContain('href="' + SUPPORT_URL + '"')
     // Devices nobody maintains yet, one per name, each with a mail to apply.
     expect(html).toContain('Looking for maintainers')
