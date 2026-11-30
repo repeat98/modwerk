@@ -14,12 +14,14 @@ import pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 HANDLERS = ["run", "st", "stc", "stn", "stnc", "outR", "outRc", "outL", "outLc", "end", "tick", "sh"]
 SLOT, READS = 24, 7
-COST = {"run": 3, "st": 7, "stc": 7, "stn": 8, "stnc": 8, "outR": 6, "outRc": 6, "outL": 6, "outLc": 6, "end": 4,
-        "tick": 7, "sh": 4}
-FRAME_A, FRAME_B, MIX = 21, 33, 18
+# A unit's operation, its first add (the pending value) and the next unit's fetches included; each read pair is 2.
+COST = {"run": 3, "st": 9, "stc": 9, "stn": 10, "stnc": 10, "outR": 7, "outRc": 7, "outL": 7, "outLc": 7, "end": 3,
+        "tick": 8, "sh": 6}
+# Each frame's jump through r6 included: frame A 1 + 17, frame B 1 + 33; MIX 10, 17 while a fade runs.
+FRAME_A, FRAME_B, MIX = 18, 34, 17
 # The update's longest path, the tick's taken branch and the next unit's fetch included, for two triangles (mode 0)
-# or two sines (1, 2): the tick's due part 4, mvqLFOU 11, each LFO (53 a triangle, 104 a sine), the end 14.
-UPDATE = {0: 135, 1: 237, 2: 237}
+# or two sines (1, 2): the tick's due part 4, mvqLFOU 11, each LFO (53 a triangle, 104 a sine), the end 17.
+UPDATE = {0: 138, 1: 240, 2: 240}
 
 
 def units(words):

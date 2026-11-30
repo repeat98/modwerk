@@ -30,9 +30,13 @@
 ; 16 fade calls left  17 the wet's mix  18 its fall a sample  19 this build's
 ; signature ($4d5607: bump it with any change to this layout or the program's)  1a the tail kill holds
 ; 1b program samples to the next LFO update, in $100s (0: the program's first)  1c-1f the two LFOs' state
+; 20 the program's words, after its header, 21 r6 kept during the loop (both set every call before they are read,
+; so not part of the signature)
 ; Program words (generate.mjs encode): the input's ring offset, then units [handler word][k offsets][offset]: k reads
 ; added to the accumulator, then the handler's operation. The handlers sit SLOT (24) words apart from mvqJTAB in
 ; HANDLER's order, each with READS (7) read pairs before its operation; the handler word lands k pairs before it.
+; While the program runs, r5 and r2 both hold the ring pointer (m5 = m2 = the ring), so the reads take their offsets
+; from n5 and n2 in turn and each offset is fetched two reads before its use: no read waits on its address register.
 ; A Midiverb II chorus or flange program starts with a tick unit and moves the ring pointer with sh units: its
 ; LFOs (generate.mjs encodeLfo, lfoUpdate) rewrite four of its words each, once every 8 program samples.
 
@@ -333,34 +337,44 @@ mvqFADG:
         move    #>$3cf9,a               ; the program's words, after its header
         move    x:(r7+$00),x0
         add     x0,a
-        move    a,r2
+        move    a,x:(r7+$20)
         move    #>mvqJTAB,r1
 
         move    #>$3cf7,m5
+        move    #>$3cf7,m2
         move    x:(r7+$01),r5
         move    #>$1,n0
-        do      n7,>mvqSMPE
+; In the loop r6 holds the next frame's entry (frame A or B; 03 again after the loop), y1 the mix and y0 the wet's
+; mix (MIX's); r6 comes back after it.
+        move    r6,x:(r7+$21)
+        move    #>mvqFRMA,r6
         move    x:(r7+$03),a
         tst     a
-        bne     mvqFRMB
+        beq     mvqPHSA
+        move    #>mvqFRMB,r6
+mvqPHSA:
+        move    x:(r7+$0d),y1
+        move    x:(r7+$17),y0
+        do      n7,>mvqSMPE
+        jmp     (r6)
 ; Frame A: keep (L+R)/2; the output is halfway between the last two program samples
 ; (the previous one in 0b/0c, where frame B left it, the current one in 08/09).
+mvqFRMA:
         move    x:(r0),a
         move    x:(r0+n0),x0
         add     x0,a
         asr     a
+        move    x:(r7+$0b),b
         move    a,x:(r7+$05)
-        move    #>$1,a
-        move    a,x:(r7+$03)
-        move    x:(r7+$0b),a
         move    x:(r7+$08),x0
-        add     x0,a
-        asr     a
-        move    a,x:(r7+$0b)
+        add     x0,b
+        asr     b
         move    x:(r7+$0c),a
+        move    b,x:(r7+$0b)
         move    x:(r7+$09),x0
         add     x0,a
         asr     a
+        move    #>mvqFRMB,r6
         move    a,x:(r7+$0c)
         jmp     (r3)
 
@@ -368,13 +382,13 @@ mvqFADG:
 ; program writes the new ones to 08/09. Every program starts with the input's store and a load: the input is stored
 ; here and the accumulator cleared, so the load is the first unit's first read.
 mvqFRMB:
-        move    r2,r4
+        move    x:(r7+$20),r4
         move    x:(r7+$08),a
+        move    x:(r7+$09),b
         move    a,x:(r7+$0b)
-        move    x:(r7+$09),a
-        move    a,x:(r7+$0c)
+        move    b,x:(r7+$0c)
         move    y:(r4)+,n5              ; the input's word
-        move    #>$000100,y0            ; one 16-bit LSB, left-aligned
+        move    #>$000100,x1            ; one 16-bit LSB, left-aligned, in x1 while the program runs
         move    x:(r0),a
         move    x:(r0+n0),x0
         add     x0,a
@@ -382,46 +396,54 @@ mvqFRMB:
         move    x:(r7+$05),x0
         add     x0,a
         asr     a
-        move    a,x0                    ; the average of four
         move    x:(r7+$0e),y1
+        move    a,x0                    ; the average of four
         mpy     x0,y1,a                 ; times LEVL k/128
         asl     #$2,a,a                 ; times 4: k/32
-        move    a,x1                    ; the converter clips at full scale
-        move    x1,b
+        move    x:(r7+$0d),y1           ; MIX back in y1
+        move    a,x0                    ; the converter clips at full scale
+        move    x0,b
         asr     #$3,b,b
         and     #>$fffe00,b             ; 13 bits, the 12-bit converter's clear LSB
         asr     b
         move    #>$ffff00,x0            ; the halving's mask, in x0 while the program runs
         and     x0,b
-        add     y0,b            ifmi
+        add     x1,b            ifmi
+        move    r5,r2                   ; the second ring pointer, for the reads
         move    b,y:(r5+n5)             ; word = half(input)
         clr     a               y:(r4)+,n1
-        move    y:(r4)+,n5
+        move    y:(r4),n2
+        clr     b               y:(r4)+,n5      ; nothing pending for the first unit
         jmp     (r1+n1)
 
 ; The handlers, SLOT (24) words apart from mvqJTAB in generate.mjs HANDLER's order (verify.py checks the layout).
-; Each but END starts with READS (7) read pairs, acc += word, the last pair's fetch taking the operation's offset;
-; a unit's handler word lands k pairs before the operation. Each ends by fetching the next unit and jumping there.
-; A halving adds its 16-bit LSB to a negative word with `add y0,b ifmi` (the 56300's conditional ALU execution, on
+; Each but END and TICK starts with READS (7) read pairs; a unit's handler word lands k pairs before its operation.
+; A unit enters with the offset of its first access in both n5 and n2 and with b pending (the value the unit before
+; left to add, or 0). Each pair adds b and fetches the next offset into the register the read after it uses, then
+; reads into b, so a read's offset was written three cycles before it. Pair j (the last is 1) reads through r2/n2
+; when j is odd and r5/n5 when even; the last pair's fetch takes the operation's offset into n5. Each operation
+; fetches the next unit's handler word into n1 and its first offset into n2 and n5, and leaves b pending. The 16-bit
+; wrap and the halving are `asl #8` then `asr #9` (a2 shifted out, the sign taken from bit 47): no stall between.
+; A halving adds its 16-bit LSB to a negative word with `add x1,b ifmi` (x1 = $000100 while the program runs) (the 56300's conditional ALU execution, on
 ; the flags the mask's and leaves): no branch.
 mvqJTAB:
-; 0: reads only, then the next unit (a run longer than READS before an operation).
+; 0: reads only (a run longer than READS before an operation); the last pair fetches the next handler word.
+        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
+        add     b,a             y:(r4)+,n1
+        move    y:(r2+n2),b
 mvqRUN_:
-        move    n5,n1
+        move    y:(r4),n2
         move    y:(r4)+,n5
         jmp     (r1+n1)
         nop
@@ -431,217 +453,216 @@ mvqRUN_:
         nop
         nop
         nop
-; 1: word = half(acc), acc += word
+; 1: word = half(acc), acc += word (left pending in b)
+        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
 mvqST__:
-        move    a1,a                    ; acc wrapped to 16 bits
-        asr     #$1,a,b
-        and     x0,b            y:(r4)+,n1
-        add     y0,b            ifmi
+        add     b,a             y:(r4)+,n1
+        asl     #$8,a,a         ; a2 shifted out: 16-bit wrap
+        asr     #$9,a,b         ; half, sign from bit 47
+        and     x0,b            y:(r4),n2
+        add     x1,b            ifmi
+        asr     #$8,a,a         ; acc wrapped
         move    b,y:(r5+n5)
-        add     b,a             y:(r4)+,n5
+        move    y:(r4)+,n5         ; acc += word: the next unit's first add
         jmp     (r1+n1)
-        nop
-        nop
         nop
 ; 2: word = half(acc), then acc = 0 (the next step loads)
+        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
 mvqSTC_:
-        move    a1,a                    ; acc wrapped to 16 bits
-        asr     #$1,a,b
-        and     x0,b            y:(r4)+,n1
-        add     y0,b            ifmi
+        add     b,a             y:(r4)+,n1
+        asl     #$8,a,a         ; a2 shifted out: 16-bit wrap
+        asr     #$9,a,b         ; half, sign from bit 47
+        and     x0,b            y:(r4),n2
+        add     x1,b            ifmi
+        clr     a
         move    b,y:(r5+n5)
-        clr     a               y:(r4)+,n5
+        clr     b               y:(r4)+,n5
         jmp     (r1+n1)
-        nop
-        nop
         nop
 ; 3: word = half(~acc), acc = word. not a1 is ~acc with its low byte set, which the shift and the mask drop.
+        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
 mvqSTN_:
-        not     a               y:(r4)+,n1
-        move    a1,a                    ; ~acc wrapped to 16 bits
-        asr     a
+        add     b,a             y:(r4)+,n1
+        not     a               y:(r4),n2
+        asl     #$8,a,a         ; a2 shifted out: 16-bit wrap
+        asr     #$9,a,a
         and     x0,a
-        add     y0,a            ifmi
+        add     x1,a            ifmi
+        clr     b
         move    a,y:(r5+n5)
         move    y:(r4)+,n5
         jmp     (r1+n1)
-        nop
-        nop
 ; 4: word = half(~acc), then acc = 0 (the next step loads)
+        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
 mvqSNC_:
-        not     a               y:(r4)+,n1
-        move    a1,a                    ; ~acc wrapped to 16 bits
-        asr     a
+        add     b,a             y:(r4)+,n1
+        not     a               y:(r4),n2
+        asl     #$8,a,a         ; a2 shifted out: 16-bit wrap
+        asr     #$9,a,a
         and     x0,a
-        add     y0,a            ifmi
+        add     x1,a            ifmi
+        clr     b
         move    a,y:(r5+n5)
         clr     a               y:(r4)+,n5
         jmp     (r1+n1)
-        nop
-        nop
 ; 5-8: an output tap reads a whole word: twice the stored half, then 16-bit << 3 (right to 09, left to 08);
 ; 6 and 8 then clear acc (the next step loads).
+        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
 mvqOUTR:
+        add     b,a             y:(r4)+,n1
         move    y:(r5+n5),b
         asl     #$4,b,b
+        move    y:(r4),n2
         move    b,x:(r7+$09)
-        move    y:(r4)+,n1
-        move    y:(r4)+,n5
+        clr     b               y:(r4)+,n5
         jmp     (r1+n1)
         nop
         nop
         nop
-        nop
+        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
 mvqORC_:
+        add     b,a             y:(r4)+,n1
         move    y:(r5+n5),b
         asl     #$4,b,b
+        clr     a               y:(r4),n2
         move    b,x:(r7+$09)
-        clr     a               y:(r4)+,n1
-        move    y:(r4)+,n5
+        clr     b               y:(r4)+,n5
         jmp     (r1+n1)
         nop
         nop
         nop
-        nop
+        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
 mvqOUTL:
+        add     b,a             y:(r4)+,n1
         move    y:(r5+n5),b
         asl     #$4,b,b
+        move    y:(r4),n2
         move    b,x:(r7+$08)
-        move    y:(r4)+,n1
-        move    y:(r4)+,n5
+        clr     b               y:(r4)+,n5
         jmp     (r1+n1)
         nop
         nop
         nop
-        nop
+        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
 mvqOLC_:
+        add     b,a             y:(r4)+,n1
         move    y:(r5+n5),b
         asl     #$4,b,b
+        clr     a               y:(r4),n2
         move    b,x:(r7+$08)
-        clr     a               y:(r4)+,n1
-        move    y:(r4)+,n5
+        clr     b               y:(r4)+,n5
         jmp     (r1+n1)
         nop
         nop
         nop
-        nop
-; 9: the end of the sample (no reads: the accumulator does not carry).
+; 9: the end of the sample (no reads: the accumulator does not carry, so b pending is dropped).
 mvqEND_:
         move    (r5)+
-        clr     a
-        move    a,x:(r7+$03)
+        move    #>mvqFRMA,r6
         jmp     (r3)
         nop
         nop
@@ -663,15 +684,16 @@ mvqEND_:
         nop
         nop
         nop
-; 10: an LFO program's first unit (no reads; its word, in n5, the LFO block's place from r2): the update is due on
-; the program's first sample and every eighth after.
+; 10: an LFO program's first unit (no reads; its word, in n5, the LFO block's place from x:(r7+$20)): the
+; update is due on the program's first sample and every eighth after.
 mvqTICK:
         move    x:(r7+$1b),b
-        sub     y0,b                    ; y0 is $000100 here
+        sub     x1,b                    ; x1 is $000100 here
         move    b,x:(r7+$1b)
         ble     mvqLFOU
         move    y:(r4)+,n1
-        move    y:(r4)+,n5
+        move    y:(r4),n2
+        clr     b               y:(r4)+,n5
         jmp     (r1+n1)
         nop
         nop
@@ -688,37 +710,39 @@ mvqTICK:
         nop
         nop
         nop
-        nop
-; 11: the ring pointer moves by the word (modulo the ring): into an LFO's window by size - w, out of it by w.
+; 11: the ring pointer moves by the word (modulo the ring): into an LFO's window by size - w, out of it by w. r2
+; follows it; b stays pending.
+        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
+        add     b,a             y:(r4)+,n2
         move    y:(r5+n5),b
         add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
-        move    y:(r5+n5),b
-        add     b,a             y:(r4)+,n5
+        move    y:(r2+n2),b
 mvqSH__:
         move    (r5)+n5
         move    y:(r4)+,n1
+        move    r5,r2
+        move    y:(r4),n2
         move    y:(r4)+,n5
         jmp     (r1+n1)
 
 ; The LFO update (generate.mjs lfoUpdate), between two units of the program's first: each LFO's step, then its w
 ; and row written into the program (its two sh words and its window's two row reads). Every register the program
-; holds comes back: r4 (the next unit), r1 (mvqJTAB), r3 (MIX's entry), x0 and y0, and a = 0.
+; holds comes back: r4 (the next unit), r1 (mvqJTAB), r3 (MIX's entry), x0 and y0, a = b = 0; r2 and r5 untouched.
 mvqLFOU:
         move    #>$800,x1
         move    x1,x:(r7+$1b)           ; eight program samples to the next
         move    r4,x:(r7+$04)
         move    r3,x:(r7+$06)
-        move    r2,b
+        move    x:(r7+$20),b
         move    n5,x1
         add     x1,b
         move    b,r4                    ; the LFO block
@@ -735,10 +759,13 @@ mvqLFON:
         move    x:(r7+$04),r4
         move    #>mvqJTAB,r1
         move    #>$ffff00,x0
-        move    #>$000100,y0
+        move    #>$000100,x1
+        move    x:(r7+$17),y0
+        move    x:(r7+$0d),y1
         clr     a
         move    y:(r4)+,n1
-        move    y:(r4)+,n5
+        move    y:(r4),n2
+        clr     b               y:(r4)+,n5      ; nothing pending
         jmp     (r1+n1)
 
 ; A triangle: [rate] [ceiling] [unused]; state (position, rising).
@@ -871,7 +898,7 @@ mvqLFOP:
         bne     mvqLFW_
         clr     a                       ; w = 0: no move
 mvqLFW_:
-        move    r2,r1
+        move    x:(r7+$20),r1
         move    y:(r4)+,n1
         move    a,y:(r1+n1)             ; size - w
         move    y:(r4)+,n1
@@ -904,10 +931,9 @@ mvqMIXF:
         clr     a
 mvqFPOS:
         move    a,x:(r7+$17)
+        move    a,y0
 ; out = dry - MIX dry + WET wet: WET is MIX, falling to 0 while a program fades out.
 mvqMIX_:
-        move    x:(r7+$0d),y1
-        move    x:(r7+$17),y0
         move    x:(r0),x0
         mpy     x0,y1,b         x0,a
         sub     b,a
@@ -922,6 +948,16 @@ mvqMIX_:
 mvqSMPE:
         move    r5,x:(r7+$01)
         move    #>$ffffff,m5
+        move    #>$ffffff,m2
+        clr     b                       ; 03: 1 when frame B is next
+        move    r6,a
+        move    #>mvqFRMB,x0
+        cmp     x0,a
+        bne     mvqPHS0
+        move    #>$1,b
+mvqPHS0:
+        move    b,x:(r7+$03)
+        move    x:(r7+$21),r6
         rts
 
 ; No program plays (none yet, a fade ended, or one loading): the reverb is

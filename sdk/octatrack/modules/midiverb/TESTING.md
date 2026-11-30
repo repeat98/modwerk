@@ -4,6 +4,13 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## Emulator (dsp_host)
 
+- **0.2.1, the engine made cheaper in chip cycles (30 Nov 2026, emulator only, not yet run on a unit).** The stream, the program words and `stream.h` are 0.2.0's; only `engine.asm` and `static.py` changed. The reads take their offsets from `n5` and `n2` in turn (`r2` follows the ring pointer), each fetched two accesses before its use, so no read waits on its address register; an operation's last add moves into the next unit's first instruction; the 16-bit wrap and the halving are `asl #8` then `asr #9`; MIX keeps its two levels in `y1`/`y0` and the frame's entry is a register jump (`r6`, given back after the loop). Each claim ran from this source:
+  - *Bit-exact as before:* `python3 verify.py --all`: the five cases and all 225 programs, unsplit and split at frames 1 and 7, against the model; `python3 verify.py --lfo FILE` with a fresh `node generate.mjs --mv1 … --mv2 … --fex … --firmware 14000 --states FILE`: the 20 LFO programs' state equals the firmware's at every update.
+  - *Stress:* `python3 stress.py` passes as before (eight instances, 0 clobbers, 0 stray writes, each equal to itself alone); worst block per core 1,568.4 and 1,542.0 executed instructions a sample (0.2.0: 1,347.5 and 1,326.4): 0.2.1 executes more instructions and waits fewer cycles.
+  - *Cycles (sdk/cycle-scan's model, `verify.py --cycles`):* the dearest, Midiverb II #69, 542.9 chip cycles a sample (0.2.0: 595.0), stalls 6.8 (109.3); Midiverb II #10 512.6 (576.2); Midiverb #1 377.1 (438.8). Every program 8 to 30 % cheaper, the median of the 225 341.6 (397.2); 30 programs above 470 (77). `static.py`: 378.2 executed instructions a sample at most (#69), the trace counted 378.1.
+  - *Size:* DSP 962 words (929): one copy a core.
+  - *Not run:* the unit timing, price, curve and test procedure for 0.2.1 (the unit was not on USB on 30 Nov 2026).
+
 - **Program table against the original machine** (`node generate.mjs --mv1 … --mv2 … --fex …`, 25 Nov 2026): every Midiverb, Midiverb II and Midifex program that fits the ring unchanged (15,614 words then; 15,608 since the stream's program area) runs bit-identical to the original machine's model (Brombaugh's semantics), its state exactly; the two output taps read a halved word, so they differ by at most 2 in the 16-bit domain. 24 Midiverb, 5 Midifex and 10 Midiverb II programs have their longest delay line shortened to fit (up to about 4.5 %). Midiverb II's 20 chorus and flange programs are run without their LFO: not handled yet (since 26 Nov 2026 with it, below).
 - **Engine against the table** (`python3 verify.py`, the released source): bit-exact against a model of the table in the DSP's integer arithmetic in five cases: a program streamed from the start (Midiverb #12, LEVL 32, MIX 127), a switch to another program while it plays (to Midiverb II #25, the fade, the clear and the load; MIX 90), STOP's tail kill held for 40 calls mid-burst, no stream at all, and a broken checksum (both silent, the dry at its mix); and the handlers 16 words apart. MIX 0 is not among the cases: the engine then outputs dry − 0 · dry + 0 · wet, exactly dry outside a fade (by inspection). One instance per `dsp_host` run here; `stress.py` runs eight.
 
@@ -17,6 +24,21 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
   - *Cost:* dsp_host's worst block 330.4 executed instructions a sample (Midiverb II #69), static.py 325.1; sdk/cycle-scan's model 595.0 cycles a sample (Midiverb II #69; the chorus and flange programs 581.8-595.0, every other at most 576.2, the median of the 225 397.2), the cap 726. The LFO update takes 123 instructions (two triangles) to 221 (two sines) once every eighth program sample; the tick and the four pointer moves cost every program sample. Forms the released engine never ran on a unit: `move (r5)+n5` modulo the ring, `move (r4)+n4` and `jmp (r1)`.
 
 ## On the unit
+
+- **0.2.1 on the owner's MKII, 30 Nov 2026** (OS 1.40C, development twin `16c87945` built from `e5f8f6a44` with the beta base's flags plus `--dev`, no controller rows; Dev17 bank C, Part 2 with working = saved, transport stopped). Two RAM trials, both rolled back; neither logged a crash, stall, freeze or skipped track.
+  - *Timing,* package `689e9b04` (the 0.2.1 engine, declaring 632). Each figure is against a NONE baseline on the same slot (core 1 328/338, core 0 419/420 per mille, mean/peak). Per mille × 4.532 gives cycles a sample:
+
+    | Program | Core 1 (T1 FX2) | Core 0 (T5 FX2) | 0.2.0, core 1 / core 0 |
+    | --- | --- | --- | --- |
+    | MV2 #69 (PROG 102), the dearest | +128 (580), peak +129 (585) | +124 (562) | 613.3 / 593.0 |
+    | MV1 #1 | +88 (399) | not timed | 444.6 / 429.9 |
+
+    - Twenty readings of #69 on T1, a second apart, all read 456 mean, 466-467 peak.
+    - A sweep down from MV2 PROG 102 through the chorus and flange programs (two readings a step) never read above #69.
+    - Core 1 runs about 3 % above core 0, as in 0.2.0. The cycle model (542.9 for #69) reads 6.8 % under the unit.
+  - *Declared 585 hardware cycles,* the highest single peak, rounded up: `npm run module:dev -- midiverb --listed --build-only --slots fx2 --cycles 585 --cycles-kind hardware --state 32 --buffer 15870`, package `6a28b235`.
+  - *Four on T1-T4, package `6a28b235`,* FILTER in every FX1 of bank C, DELAY elsewhere in FX2: T1, T2 and T3 were admitted, T4 refused with NO ROOM, "FX2 ON T1-4 FULL". That box is the delay memory, not the cycles: core 1 read 604/614 per mille with three at MV1 #1, and 4 × 585 + 4 × 285 = 3,480 of its 3,565. The base gives FX2 block 2 (stock's staging or mailbox at its head) only to a buffer proven to leave that head alone, and only stock effects carry that proof today (`stock_hook_resources.c`), so a module effect with a delay buffer runs at most three to a core.
+  - Not run on 0.2.1 yet: `device:price`, the test procedure, PROG and BANK read back on every value.
 
 - **0.2.0 on the owner's MKII, 27 Nov 2026** (OS 1.40C, development twin `46c30886` of main's base 0.8.2, built from `48f4a9b9c`; Dev17 bank C, Part 1 as loaded after the RAM boot, C04, 126 BPM). Every trial was rolled back. None logged a crash, stall, freeze or skipped track.
   - *PROG stopped at 58 at first.* That is 0.1.0's last value, so 0.2.0's 43 new values could not be picked. For a listed module, `module:dev` takes the FX page recipe from the committed `src/engine/assets/descriptor-recipes.json`, and that still held 0.1.0's PROG: a count of 59, and 59 labels in `menu-recipes.json`. The packages below are built with the page derived from this manifest (PROG 102, BANK 3), with Midiverb's entry left out of that file for the build. The release regenerates both recipe files from source.
@@ -111,6 +133,15 @@ Four instances on one core take about half of it in the emulator (1,582 of 3,120
 | record | dsp record for midiverb@0.2.0-experimental |
 | cycles | 4 x 325.1 = 1300.4 of 3120 per sample per core (42%), measured 330.4 per instance |
 | stock benchmark | 330.4 vs DARK REV 242.38 (1.36x); the dearest stock effect is 330.94 |
+| stress | 4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang |
+
+### perf:audit, 0.2.1 (`npm run perf:audit -- check sdk/octatrack/modules/midiverb/evidence/performance.json`, 30 Nov 2026, emulator figures)
+
+| Check | Result |
+| --- | --- |
+| record | dsp record for midiverb@0.2.1-experimental |
+| cycles | 4 x 378.2 = 1512.8 of 3120 per sample per core (48%), measured 384.6 per instance |
+| stock benchmark | 384.6 vs DARK REV 242.38 (1.59x); the dearest stock effect 330.94; justified in the record (more instructions, fewer chip cycles) |
 | stress | 4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang |
 
 ## Stock flows

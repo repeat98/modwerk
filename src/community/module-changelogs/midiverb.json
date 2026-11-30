@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.1-experimental",
+    "date": "2026-11-30",
+    "changes": [
+      "Lighter on the DSP: every program costs 8 to 30 % less, the dearest (the Midiverb II's choruses and flanges) about 9 % less.",
+      "Sounds exactly as 0.2.0: same programs, same arithmetic, bit for bit."
+    ]
+  },
+  {
     "version": "0.2.0-experimental",
     "date": "2026-11-26",
     "changes": [
