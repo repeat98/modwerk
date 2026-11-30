@@ -76,7 +76,7 @@ describe('Stability report', () => {
     // Named in each column's label and readout, the chart's description and its table.
     expect(html).toContain('aria-label="Nov 26: average 54.5%, busy 64.0%. Base 0.8.3 released"')
     expect(html).toContain('aria-label="Nov 17: 3.54 warnings per 100 hours (2 Load at 90% or more) over 56.5 hours. Base 0.7.7 released, Base 0.7.8 released"')
-    expect(words).toContain('Nov 26: Base 0.8.3 released; Nov 27: Base 0.8.4 released.')
+    expect(words).toContain('Nov 26: Base 0.8.3 released; Nov 27: Base 0.8.4 released; Nov 30: Base 0.8.5 released.')
     expect(html).toContain('<th scope="col">Base released</th>')
     expect(html).toMatch(/<th scope="row">Nov 22<\/th>(<td>[^<]*<\/td>)+<td>Base 0.8 released<\/td><\/tr>/)
     expect(words).toContain('Base version released')
@@ -85,7 +85,7 @@ describe('Stability report', () => {
     const later = (index: number) => new Date(Date.parse('2026-11-23T00:00:00Z') + index * 86400000).toISOString().slice(0, 10)
     const shifted = { ...data('full'), from: later(0), to: later(STABILITY_DAYS - 1), daily: data('full').daily.map((bucket, index) => ({ ...bucket, start: later(index) })) }
     const moved = render(shifted)
-    expect([...moved.matchAll(/<div class="stability-release-labels" aria-hidden="true">(.*?)<\/div>/g)].map(match => text(match[1]).trim())).toEqual(Array(5).fill('0.8.1 · 0.8.2 0.8.3 0.8.4'))
+    expect([...moved.matchAll(/<div class="stability-release-labels" aria-hidden="true">(.*?)<\/div>/g)].map(match => text(match[1]).trim())).toEqual(Array(5).fill('0.8.1 · 0.8.2 0.8.3 0.8.4 0.8.5'))
     expect(moved).not.toMatch(/0\.7\.\d+|Base 0\.8 released/)
     const none = render({ ...data('full'), from: '2026-10-01', to: '2026-10-30', daily: data('full').daily.map((bucket, index) => ({ ...bucket, start: '2026-10-' + String(index + 1).padStart(2, '0') })) })
     expect(none).not.toMatch(/stability-release|Base [0-9.]+ released|Base released/)

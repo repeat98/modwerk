@@ -31,7 +31,7 @@ it('inspects columns with the keyboard and shows the same data as a table', asyn
   expect(problems.querySelector('.statistics-selected')?.textContent).toBe('Nov 1: 0.00 problems per 100 hours, none logged over 10.0 hours')
   await act(() => { columns[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })) })
   expect(problems.querySelector('.statistics-selected')?.textContent).toContain('Nov 2: 10.00 problems per 100 hours (1 UI froze)')
-  expect(chart('Load warnings per 100 hours').querySelector('.statistics-selected')?.textContent).toBe('Nov 30: 10.00 warnings per 100 hours (1 Load at 90% or more) over 10.0 hours, day so far')
+  expect(chart('Load warnings per 100 hours').querySelector('.statistics-selected')?.textContent).toBe('Nov 30: 10.00 warnings per 100 hours (1 Load at 90% or more) over 10.0 hours, day so far. Base 0.8.5 released')
   for (const title of ['CPU', 'DSP, busier core', 'Windows with a dropout']) expect(chart(title).querySelectorAll('.stability-columns button')).toHaveLength(STABILITY_DAYS)
   expect(container.querySelector('.statistics-resolution')).toBeNull()
   // A release day says so when it is inspected.
