@@ -3,6 +3,7 @@ import { moduleIdFromSlug, modulePath, moduleSlug } from './catalog/module-links
 import { profilePath, threadIdFromSegment, threadPath } from './community/forum-links'
 import { AUDIO_PREVIEW_GUIDE_ROUTE } from './components/audio-preview-guide'
 import { ALL_MACHINES, DEVICES_BY_ID, hasDeviceModulePages } from './devices/registry'
+import { STABILITY_SHARE_TOKEN } from './community/stability-contract'
 
 const moduleRoute = /^module\/([a-z0-9-]+)$/
 const deviceModuleRoute = /^([a-z0-9-]+)\/module\/[a-z0-9-]+$/
@@ -15,6 +16,19 @@ export function moduleHref(id: string) { return assetUrl(modulePath(id)) }
 /** Thread and profile links are paths, so they can be shared, crawled and prerendered; `query` is the `?page=…&post=…` part. */
 export function threadHref(id: string, title?: string | null, query = '') { return assetUrl(threadPath(id, title)) + query }
 export function profileHref(username: string) { return assetUrl(profilePath(username)) }
+
+/** A private Stability link: #stability-view/<secret> opens the read-only view (StabilityView.tsx). The secret stays in
+ * the hash fragment, which browsers never send to a server or in a Referer; nothing that leaves the page names the
+ * route with it (usage-pages.ts maps it to a fixed label, the page title is "Stability"). */
+export const STABILITY_VIEW_ROUTE = 'stability-view'
+export function isStabilityViewRoute(route: string) { const path = route.split('?')[0]; return path === STABILITY_VIEW_ROUTE || path.startsWith(STABILITY_VIEW_ROUTE + '/') }
+/** The link's secret, or null for a route that cannot hold one (it then shows the expired page without asking). */
+export function stabilityViewToken(route: string) {
+  const token = route.startsWith(STABILITY_VIEW_ROUTE + '/') ? route.slice(STABILITY_VIEW_ROUTE.length + 1) : ''
+  return STABILITY_SHARE_TOKEN.test(token) ? token : null
+}
+/** The full link an administrator sends: this page's address with the route in the fragment. */
+export function stabilityViewHref(token: string, location: Pick<Location, 'origin' | 'pathname'> = window.location) { return location.origin + location.pathname + '#' + STABILITY_VIEW_ROUTE + '/' + token }
 
 /** The app route named by a public path. A thread or profile path carries its query in the URL search. */
 function pathRoute(url: URL, appUrl: URL) {

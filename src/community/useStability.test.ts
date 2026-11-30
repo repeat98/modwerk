@@ -4,13 +4,14 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { api, onCommunityReconnect } from './api'
 import { STABILITY_POLL_MS, useStability } from './useStability'
+import { STABILITY_SHARE_GONE } from './stability-contract'
 
 vi.mock('./api', () => ({ api: vi.fn(), onCommunityReconnect: vi.fn() }))
 const answer = { generatedAt: '2026-11-30T12:00:00.000Z' }
 let root: Root, container: HTMLDivElement, current: ReturnType<typeof useStability>, visible: boolean
 const reconnectListeners = new Set<() => void>()
-function Harness({ enabled = true }: { enabled?: boolean }) {
-  const value = useStability(enabled)
+function Harness({ enabled = true, token }: { enabled?: boolean; token?: string }) {
+  const value = useStability(enabled, token)
   useEffect(() => { current = value }, [value])
   return null
 }
@@ -77,4 +78,23 @@ it('reads nothing while disabled', async () => {
   expect(current).toMatchObject({ data: null, loading: false })
   await render(true)
   expect(api).toHaveBeenCalledTimes(1)
+})
+
+it('reads a share link’s figures with its secret in a header only, and stops for good once the link is gone', async () => {
+  const token = 'A'.repeat(43)
+  await act(async () => root.render(createElement(Harness, { token })))
+  expect(api).toHaveBeenCalledWith('/stability/shared', expect.objectContaining({ referrerPolicy: 'no-referrer', cache: 'no-store', headers: { 'X-Stability-Share': token } }))
+  expect(String(vi.mocked(api).mock.calls[0][0])).not.toContain(token)
+  expect(current).toMatchObject({ data: answer, gone: false })
+  // A passing failure keeps the figures and tries again.
+  vi.mocked(api).mockRejectedValueOnce(new Error('Couldn’t reach the Modwerk community service.'))
+  await act(() => vi.advanceTimersByTimeAsync(STABILITY_POLL_MS))
+  expect(current).toMatchObject({ data: answer, gone: false })
+  vi.mocked(api).mockRejectedValueOnce(new Error(STABILITY_SHARE_GONE))
+  await act(() => vi.advanceTimersByTimeAsync(STABILITY_POLL_MS))
+  expect(current).toMatchObject({ data: null, error: '', gone: true, loading: false })
+  const calls = vi.mocked(api).mock.calls.length
+  await act(() => vi.advanceTimersByTimeAsync(STABILITY_POLL_MS * 4))
+  await act(() => window.dispatchEvent(new Event('online')))
+  expect(api).toHaveBeenCalledTimes(calls)
 })

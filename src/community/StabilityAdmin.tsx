@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import { useId, useState, type ReactNode } from 'react'
 import { useStability } from './useStability'
+import { StabilityLinks } from './StabilityLinks'
 import {
   STABILITY_PAUSED_MINUTES, STABILITY_PROBLEMS, STABILITY_PROBLEM_LABELS, STABILITY_WARNINGS,
   type PublicStability, type StabilityDay, type StabilityProblem, type StabilityWarning,
@@ -19,6 +20,8 @@ import './stability-admin.css'
 const LIVE = 'octatrack'
 /** The machines in the order and with the names of the site's machine overview (#overview). */
 const MACHINES: DeviceProfile[] = machineOverview(availableModules(false)).machines.map(machine => machine.device)
+/** The machine a route or tab names, the Octatrack when it names none. */
+const stabilityMachine = (machine?: string | null) => MACHINES.find(device => device.id === machine) ?? MACHINES.find(device => device.id === LIVE)!
 const stabilityHref = (machine: string) => adminHref('stability') + (machine === LIVE ? '' : '?machine=' + encodeURIComponent(machine))
 
 /** The UTC day each published base version was released (sdk/machines/octatrack/base-releases.json), as versions by day. */
@@ -27,26 +30,37 @@ for (const [version, day] of Object.entries((baseReleases as { releases: Record<
 const releaseText = (versions: string[]) => versions.map(version => 'Base ' + version + ' released').join(', ')
 
 /** #admin/stability: how units run, from the diagnostics people chose to share (GET /api/admin/stability). `machine` is
- * the route's ?machine=, the Octatrack when absent or unknown. */
+ * the route's ?machine=, the Octatrack when absent or unknown. Share makes a private read-only link (StabilityLinks). */
 export function StabilityAdmin({ machine }: { machine?: string | null }) {
-  const selected = MACHINES.find(device => device.id === machine) ?? MACHINES.find(device => device.id === LIVE)!
-  const { data, error, loading, now } = useStability(selected.id === LIVE)
-  const panel = useId() + '-panel'
+  const selected = stabilityMachine(machine)
+  const stability = useStability(selected.id === LIVE)
   return <div className="stability-admin">
-    <MachineTabs selected={selected.id} panel={panel} />
-    <div role="tabpanel" id={panel} aria-labelledby={'stability-tab-' + selected.id}>
-      {selected.id === LIVE ? <StabilityReport data={data} error={error} loading={loading} now={now} /> : <InConstruction device={selected} />}
-    </div>
+    <StabilityLinks />
+    <StabilityMachines selected={selected.id} stability={stability} onSelect={id => { window.location.hash = stabilityHref(id) }} />
   </div>
 }
 
-/** One tab per machine, named as on the machine overview (variants small). Arrow keys, Home and End move between them, Enter or Space opens one (its own URL). */
-function MachineTabs({ selected, panel }: { selected: string; panel: string }) {
+/** The machine tabs and the open machine's panel: the report for the Octatrack, In construction for the others. Shared
+ * by the admin view and a share link's read-only view (StabilityView.tsx); `onSelect` opens another machine. */
+export function StabilityMachines({ selected, stability, onSelect }: {
+  selected?: string | null; stability: { data: PublicStability | null; error: string; loading: boolean; now: number }; onSelect: (machine: string) => void
+}) {
+  const device = stabilityMachine(selected), panel = useId() + '-panel'
+  return <>
+    <MachineTabs selected={device.id} panel={panel} onSelect={onSelect} />
+    <div role="tabpanel" id={panel} aria-labelledby={'stability-tab-' + device.id}>
+      {device.id === LIVE ? <StabilityReport data={stability.data} error={stability.error} loading={stability.loading} now={stability.now} /> : <InConstruction device={device} />}
+    </div>
+  </>
+}
+
+/** One tab per machine, named as on the machine overview (variants small). Arrow keys, Home and End move between them, Enter or Space opens one. */
+function MachineTabs({ selected, panel, onSelect }: { selected: string; panel: string; onSelect: (machine: string) => void }) {
   return <div className="stability-machines" role="tablist" aria-label="Machine">
     {MACHINES.map((device, index) => {
       const chosen = device.id === selected
       return <button key={device.id} type="button" role="tab" id={'stability-tab-' + device.id} aria-selected={chosen} aria-controls={panel} tabIndex={chosen ? 0 : -1}
-        onClick={() => { if (!chosen) window.location.hash = stabilityHref(device.id) }}
+        onClick={() => { if (!chosen) onSelect(device.id) }}
         onKeyDown={event => {
           const next = nextColumn(event.key, index, MACHINES.length)
           if (next === null) return

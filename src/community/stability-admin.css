@@ -1,5 +1,5 @@
-/* The admin Stability view (#admin/stability): the machine tabs, stat tiles, column charts with hatched gaps and base
-   release markers, the load lines and the base table. */
+/* The admin Stability view (#admin/stability) and a share link's read-only view (#stability-view/…): the machine tabs,
+   stat tiles, column charts with hatched gaps and base release markers, the load lines and the base table. */
 .stability-admin {
   min-width: 0; container-type: inline-size;
   /* Categorical series, validated together on --surface (dataviz validate_palette, dark): problems, then load warnings. */
@@ -106,6 +106,31 @@
 .stability-definitions { max-width: 80ch; margin: 8px 0 32px; line-height: var(--reading-line-height); }
 .stability-definitions a { color: var(--accent); text-decoration: underline; text-underline-offset: .15em; }
 
+/* Share (admin only, StabilityLinks.tsx): the button above the tabs, the form, the link shown once and the list. */
+.stability-links-bar { display: flex; justify-content: flex-end; margin: 0 0 12px; }
+.stability-links-panel { margin-bottom: 18px; }
+.stability-links-panel > h2 { margin: 0 0 .5rem; font-size: var(--text-md); }
+.stability-links-panel .service-note { max-width: 80ch; margin: 0 0 16px; }
+.stability-links-form { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+.stability-links-form label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 16rem; min-width: 0; }
+.stability-links-form label:nth-of-type(2) { flex: 0 1 10rem; }
+.stability-links-created { padding: 14px 16px; border: 1px solid var(--line-hover); border-radius: var(--radius-sm); background: var(--field); }
+.stability-links-created p { margin: 0; line-height: 1.55; }
+.stability-links-copy { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.stability-links-copy input { flex: 1 1 20rem; min-width: 0; font-family: var(--mono); font-size: var(--text-sm); }
+.stability-links-copied { margin-top: 8px !important; color: var(--text-secondary); font-size: var(--text-sm); }
+.stability-links-heading { margin: 24px 0 8px; font-size: var(--text-base); font-weight: 600; }
+.stability-links-panel tr[data-status="expired"], .stability-links-panel tr[data-status="revoked"] { color: var(--muted); }
+
+/* A share link's read-only view (StabilityView.tsx). */
+.stability-view { max-width: 1200px; }
+.stability-view-head { margin: 0 0 18px; }
+.stability-view-head h1 { margin: 0 0 6px; font-size: var(--text-lg); }
+.stability-view-head p { max-width: 80ch; margin: 0; color: var(--text-secondary); line-height: var(--reading-line-height); }
+.stability-view-notice { margin: 0 0 32px; color: var(--muted); font-size: var(--text-sm); }
+.stability-gone h1 { margin: 0 0 8px; font-size: var(--text-lg); }
+.stability-gone p { max-width: 70ch; margin: 0 0 16px; color: var(--text-secondary); line-height: var(--reading-line-height); }
+
 @container (max-width: 860px) {
   .stability-pair { grid-template-columns: minmax(0, 1fr); }
   .stability-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -117,4 +142,5 @@
   .stability-y { min-width: 2rem; }
   .stability-chart .chart-dates, .stability-release-labels { padding-left: 0; margin-left: calc(2rem + 8px); }
   .stability-table.is-open { overflow-x: auto; }
+  .stability-links-form label:nth-of-type(2) { flex: 1 1 100%; }
 }

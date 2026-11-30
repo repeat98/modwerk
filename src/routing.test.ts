@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canonicalRouteUrl, moduleHref, profileHref, routeFromUrl, threadHref } from './routing'
+import { canonicalRouteUrl, isStabilityViewRoute, moduleHref, profileHref, routeFromUrl, stabilityViewHref, stabilityViewToken, threadHref } from './routing'
 import { deviceHref } from './devices/registry'
 import { DIGI_MODS } from './devices/digi-mods'
 
@@ -149,5 +149,26 @@ describe.each(['https://modwerk.app/', 'https://example.github.io/octamod/'])('m
     expect(threadHref(threadId, null, '?page=1')).toMatch(/forum\/thread\/0f3a1b2c-4d5e-4f60-8a9b-0c1d2e3f4a5b\/\?page=1$/)
     expect(threadHref('module-miniverb', 'Miniverb discussion')).toMatch(/forum\/thread\/module-miniverb\/$/)
     expect(profileHref('synth_fan')).toMatch(/forum\/profile\/synth_fan\/$/)
+  })
+})
+
+describe('private Stability links', () => {
+  const token = 'Ab9_-'.repeat(8) + 'xyz', appUrl = new URL('https://modwerk.app/')
+  it('keeps the link in the hash fragment, where the secret never reaches a server, and leaves it as it is', () => {
+    const href = stabilityViewHref(token, { origin: 'https://modwerk.app', pathname: '/' })
+    expect(href).toBe('https://modwerk.app/#stability-view/' + token)
+    const url = new URL(href)
+    expect(url.pathname + url.search).toBe('/')
+    expect(routeFromUrl(url, appUrl)).toBe('stability-view/' + token)
+    expect(canonicalRouteUrl(url, appUrl, moduleIds).href).toBe(href)
+    expect(isStabilityViewRoute('stability-view/' + token)).toBe(true)
+    expect(isStabilityViewRoute('stability-view')).toBe(true)
+    expect(isStabilityViewRoute('stability')).toBe(false)
+    expect(isStabilityViewRoute('admin/stability')).toBe(false)
+  })
+  it('reads only a well-formed secret from the route', () => {
+    expect(stabilityViewToken('stability-view/' + token)).toBe(token)
+    for (const route of ['stability-view', 'stability-view/', 'stability-view/short', 'stability-view/' + token + 'x', 'stability-view/' + token + '?a=1', 'stability-view/' + token.slice(0, 42) + '=', 'admin/stability-view/' + token])
+      expect(stabilityViewToken(route), route).toBeNull()
   })
 })
