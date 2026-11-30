@@ -130,14 +130,16 @@
   "compatibility": {
     "firmware": "1.40C",
     "location": "Track machine",
-    "conflicts": [],
+    "conflicts": [
+      "poly8"
+    ],
     "uiClaims": [],
     "limitations": [
       "Experimental. Earlier builds ran on an MKI and MKII. TESTING.md identifies the build and the remaining hardware checks.",
       "The base reserves 35 CPU points per Grain track. With dense 24-bit stereo, 20-channel USB capture and musical MIDI, six-voice Grain still skipped renders on both tested tracks. A busy Part can refuse the first Grain track.",
       "Up to six grains sound at once; with all six sounding, a grain that is due is not born.",
       "A sample the module cannot read, or one that is still loading, plays silence. Changing the sample while a note plays stops it, as on a Flex track.",
-      "POS locked on a trig takes whole numbers; the fine eighths are for turning the knob. A scene or an LFO moves POS smoothly between values.",
+      "POS locked on a trig keeps its eighths, in the spare lock byte stock uses for the sample slot's XVOL. A scene or an LFO moves POS smoothly between values.",
       "SRC page: a waveform view with the POS line and the grains replaces the six knob dials. Hold SCENE A or B for stock's knobs.",
       "A third press of PLAYBACK, from SRC SETUP, opens the full-screen page instead of going back to SRC; another press closes it. FUNC and PLAYBACK still open SRC SETUP.",
       "A project opened without the module plays Grain tracks as FLEX at stock's defaults.",

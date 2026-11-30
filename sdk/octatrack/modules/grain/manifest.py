@@ -7,8 +7,9 @@ packet with up to six windowed grains read from the Flex sample in stock's pages
 applies the pitch itself. A page with the waveform and the grains is drawn over SRC, and a full-screen page over the
 third press of PLAYBACK.
 
-No stock code is patched: the machine joins the base's machine list and START dispatch through runtime.json
-(ot_machines, ot_machine_starts) and draws through module_draw. Everything GRAIN keeps in a Part passes stock's own
+The machine joins the base's machine list and START dispatch through runtime.json (ot_machines, ot_machine_starts)
+and draws through module_draw. One stock site is patched (0x400041c4, also wrapped by POLY8, so the two conflict): while
+Grain renders its own voice, the FLEX reader's PCM copy is skipped. Everything GRAIN keeps in a Part passes stock's own
 power-on check. The connection to stock follows AMIGA (Jannik Assfalg, MIT).
 """
 
