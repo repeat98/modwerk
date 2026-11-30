@@ -33,6 +33,7 @@ static int card_exists[2], open_error[2]; /* open_error: what a read open of the
 static unsigned bad_sector[2];            /* 1 + the sector whose read fails, 0 none */
 static unsigned read_opens[2], fail_after[2]; /* read opens of each file; past fail_after of them (0: never) they fail */
 static int length_at_close;               /* a file's length lands only at its close, not with each sector */
+static uint32_t card_full;                /* a write that would grow a file past this many bytes fails (0: never) */
 static unsigned steps, cut_at, writes_to[2]; /* stock calls so far; the one the power cut stops (0: none) */
 static jmp_buf power;
 static void step(void) { if (++steps == cut_at) longjmp(power, 1); }
@@ -61,6 +62,7 @@ int olog_stock_write(struct file_object *f, const void *data, unsigned n)
     step();
     unsigned which = f->word[0];
     if (f->word[1] + n > CARD_BYTES) return 0;
+    if (card_full && f->word[1] + n > card_full) return -7;
     memcpy(card[which] + f->word[1], data, n), f->word[1] += n, ++writes_to[which];
     if (f->word[1] > f->word[4]) f->word[4] = f->word[1];
     if (!length_at_close && f->word[1] > card_length[which]) card_length[which] = f->word[1];
@@ -298,6 +300,23 @@ static void read_errors(void)
     CHECK(keep_then_restart(&kept) && modwerk_modset_result == RESTORED && state() == kept);
 }
 
+/* A card too full for the set (#2255): every try fails at the same sector write, which the unit's log gets once with
+ * stock's answer and the sizes; once there is room the save lands and the count starts again. */
+static void full_card(void)
+{
+    fresh_card();
+    install(0), save();
+    CHECK(!pending && modwerk_modset_result == SAVED && !save_fails && !save_logged);
+    card_full = 1024u;
+    install(1), save();
+    CHECK(pending && modwerk_modset_result == SAVE_FAILED && store_step == STORE_WRITE && store_sector == 2u);
+    CHECK(store_code == (uint32_t)-7 && store_bytes > card_full && save_fails == 4u && save_logged == (STORE_WRITE << 24 | 2u));
+    card_full = 0;
+    save();
+    CHECK(!pending && modwerk_modset_result == SAVED && !save_fails && !save_logged);
+    power_on(); CHECK(modwerk_modset_result == RESTORED && runs(id_of(0)) && runs(id_of(1)));
+}
+
 int main(void)
 {
     make_packages();
@@ -305,8 +324,9 @@ int main(void)
     for (length_at_close = 0; length_at_close < 2; ++length_at_close) cuts += power_cuts();
     length_at_close = 0;
     read_errors();
+    full_card();
     if (failures) { fprintf(stderr, "%u saved-set card checks failed\n", failures); return 1; }
     printf("Saved set on a card: %u power cuts, each start ran the previous whole set or the new one and the next save won; "
-           "unreadable files reported damaged and overwritten by the next save before it counted as saved.\n", cuts);
+           "unreadable files reported damaged and overwritten by the next save before it counted as saved; a full card's failed write named.\n", cuts);
     return 0;
 }

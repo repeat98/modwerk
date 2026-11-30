@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeBrake, describeDetail, describeUsbGone, freezeSamples, parseDeviceLog, parseShedsPage, restartSeen, usbGone } from './device-log'
+import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeBrake, describeDetail, describeSave, describeUsbGone, freezeSamples, parseDeviceLog, parseShedsPage, restartSeen, usbGone } from './device-log'
 import { DSP_REPORT_NAMES, describeStallFrames, describeStallPacket, describeStallPackets, stallLateness } from '../../community/octatrack-diagnostics-contract'
 import { validateDiagnostic } from '../../../server/octatrack-diagnostics'
 
@@ -62,6 +62,19 @@ describe('the unit’s diagnostics log', () => {
     expect(parsed.incidents.map(r => r.kind)).toEqual(['detail'])
     expect(describeDetail(parsed.incidents[0])).toBe('CPU refusals since the start: 5 by the frame line, 2 by the Part budget; the last for TAPE (effect on T6 FX2: the Part is busy). ' +
       'Late entries held since the first tick: 3 after a frame of 450 µs or more, 40 less than 110 µs late; the start itself held 61 and had 151 later than the wait can hold')
+    expect(validateDiagnostic({ id: crypto.randomUUID(), event: 'device_log', phase: 'ready', log: { loads: [], incidents: parsed.incidents } })).toBeTruthy()
+  })
+  it('reads which step of a card save failed (SAVE, bases from 0.8.5, #2255)', () => {
+    const parsed = parseDeviceLog(log(view => {
+      const i = INCIDENTS
+      view.setUint32(i, 9); view.setUint32(i + 4, 3); view.setUint32(i + 8, 70); view.setUint32(i + 12, 1 << 8 | 3) // MODWERK1.SET, a sector write
+      view.setUint16(i + 16, 17); view.setUint16(i + 18, 30); view.setUint16(i + 20, 194); view.setUint16(i + 22, 4)
+      for (let j = 0; j < 16; j++) view.setUint8(i + 64 + j, 0xff)
+      view.setUint32(i + 80, 333); view.setUint32(i + 84, 0xfffffffb) // sector 333, stock answered -5
+    }))!
+    expect(parsed.incidents.map(r => r.kind)).toEqual(['save'])
+    expect(describeSave(parsed.incidents[0])).toBe('the kept set did not save to MODWERK1.SET: a sector write failed at sector 333 (stock answered -5); ' +
+      'the file held 30 KiB, the save writes 194 KiB; 4 failed tries since the last save that landed')
     expect(validateDiagnostic({ id: crypto.randomUUID(), event: 'device_log', phase: 'ready', log: { loads: [], incidents: parsed.incidents } })).toBeTruthy()
   })
   it('reads what the last refusal judged and why a pattern was hushed (DETAIL and BRAKE, bases from 0.8.5)', () => {

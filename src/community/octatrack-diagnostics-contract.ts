@@ -91,7 +91,7 @@ export type DiagnosticErrorKind = typeof DIAGNOSTIC_ERROR_KINDS[number]
 export interface DiagnosticLive { samples: number; cpu?: [number, number]; dsp1to4?: [number, number]; dsp5to8?: [number, number] }
 export const DIAGNOSTIC_UNRESPONSIVE = ['usb', 'ui'] as const
 /** `device_log`: records from the unit's own log (diag.h), uploaded at the next connection. */
-export const DEVICE_INCIDENTS = ['start', 'hot', 'freeze', 'crash', 'stall', 'set', 'base', 'shed', 'cpu', 'brake', 'usb', 'late', 'restore', 'freeze_pc', 'usb_gone', 'detail'] as const
+export const DEVICE_INCIDENTS = ['start', 'hot', 'freeze', 'crash', 'stall', 'set', 'base', 'shed', 'cpu', 'brake', 'usb', 'late', 'restore', 'freeze_pc', 'usb_gone', 'detail', 'save'] as const
 /** `frameGap`: the window's longest time between two audio frames, µs (log version 2); `tickGap` its longest run of
  * frames without a UI tick. */
 export interface DeviceLoad { seq: number; boot: number; minute: number; cpu: [number, number]; dsp1to4: [number, number]; dsp5to8: [number, number]; samples: number; playing: number; frameGap?: number; tickGap?: number }
@@ -320,6 +320,14 @@ export function describeDetail(r: DeviceIncident): string {
     `(${machine ? 'machine' : 'effect'} on T${slot % 8 + 1}${machine ? '' : slot > 7 ? ' FX2' : ' FX1'}: ${CPU_WHY[r.tempo24 & 0xff] ?? 'why ' + (r.tempo24 & 0xff)}). ` : ''
   return refused + refusalFigures(r) + `Late entries held since the first tick: ${r.cpu} after a frame of 450 µs or more, ${r.dsp5to8} less than 110 µs late; ` +
     `the start itself held ${r.dsp1to4} and had ${r.machines[0] << 8 | r.machines[1]} later than the wait can hold`
+}
+const SAVE_STEPS = ['', 'the file did not open', 'the card gate closed during the write', 'a sector write failed', 'its close failed',
+  'it did not open again to read back', 'a read back failed', 'the read back differed', 'the read back\'s close failed', 'held before it began']
+/** One line a person reads from a SAVE record (diag.h, bases from 0.8.5): a kept set that did not save to the card, #2255. */
+export function describeSave(r: DeviceIncident): string {
+  const step = r.a & 0xff, code = r.tempo24 | 0
+  return `the kept set did not save to MODWERK${r.a >> 8 & 1}.SET: ${SAVE_STEPS[step] || 'step ' + step} at sector ${r.screen}` +
+    (code ? ` (stock answered ${code})` : '') + `; the file held ${r.cpu} KiB, the save writes ${r.dsp5to8} KiB; ${r.dsp1to4} failed tries since the last save that landed`
 }
 /** What the last refusal judged (diag.h's DETAIL, bases from 0.8.5, with a CPU record): '' without its figures. */
 function refusalFigures(r: DeviceIncident): string {

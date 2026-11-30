@@ -442,7 +442,14 @@ int main(void)
     tick();
     CHECK(LOG->incidents == before + 1u && last()->kind == DIAG_BRAKE);
 
+    /* A kept set's save failed: which step, slot and sector, stock's answer, and the sizes in KiB, with no context (#2255). */
+    before = LOG->incidents;
+    modwerk_diag_save(3u | 1u << 8, 333u, (uint32_t)-5, 30720u, 198000u, 70000u);
+    CHECK(LOG->incidents == before + 1u && last()->kind == DIAG_SAVE && last()->a == 0x103u && last()->screen == 333u);
+    CHECK(last()->tempo24 == 0xfffffffbu && last()->cpu == 30u && last()->dsp0 == 194u && last()->dsp1 == 0xffffu);
+    CHECK(last()->keys[0] == 0xffu && !last()->fx[0] && !last()->playing);
+
     if (failures) fprintf(stderr, "%u failure(s)\n", failures);
-    else puts("diag: start, crash and stall, load, HOT, freeze, restart, LOG pages, the frames before a stall, the power-up's restore and USB_GONE passed");
+    else puts("diag: start, crash and stall, load, HOT, freeze, restart, LOG pages, the frames before a stall, the power-up's restore, USB_GONE and SAVE passed");
     return failures != 0;
 }

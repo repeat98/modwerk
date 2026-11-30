@@ -473,6 +473,20 @@ void modwerk_diag_set(void)
     push(l, r);
 }
 
+/* modset.c, engine task: a kept set's save failed (diag.h SAVE). */
+static uint16_t clamp16(uint32_t v) { return v < 0xffffu ? (uint16_t)v : 0xffffu; }
+void modwerk_diag_save(uint32_t why, uint32_t sector, uint32_t code, uint32_t had, uint32_t bytes, uint32_t fails)
+{
+    if (!started) return;
+    volatile struct diag_log *l = LOG;
+    volatile struct diag_incident *r = slot(l);
+    bare(r, DIAG_SAVE);
+    r->boot = l->boot, r->second = ticks / 60u, r->a = why;
+    r->screen = sector, r->tempo24 = code;
+    r->cpu = clamp16((had + 1023u) / 1024u), r->dsp0 = clamp16((bytes + 1023u) / 1024u), r->dsp1 = clamp16(fails);
+    push(l, r);
+}
+
 int modwerk_diag_key(int code, int pressed)
 {
     if (pressed) keys[key_count % 16u] = (uint8_t)code, key_count = key_count + 1u;

@@ -42,6 +42,12 @@
 #define SET_BYTES (RUNTIME_POOL_BYTES + 0x1000u) /* the pool's worth of packages, and the header */
 extern const uint8_t modwerk_base_digest[32];
 void modwerk_diag_set(void); /* diag.c: the installed set, into the unit's log */
+void modwerk_diag_save(uint32_t why, uint32_t sector, uint32_t code, uint32_t had, uint32_t bytes, uint32_t fails); /* diag.c: a failed save */
+#ifdef MODWERK_HOST
+#define SAVE_LOG(why, sector, code, had, bytes, fails) ((void)(why), (void)(sector), (void)(code), (void)(had), (void)(bytes), (void)(fails)) /* the host tests read store_step and the rest */
+#else
+#define SAVE_LOG modwerk_diag_save
+#endif
 void modwerk_diag_refused(uint32_t module, uint32_t refusal, uint32_t used, uint32_t largest, uint32_t check); /* diag.c: ... and
                                                        * the restore's first refused package, with the module pool then and the
                                                        * loader's check that refused it */
@@ -118,6 +124,17 @@ static const uint8_t *candidate; /* the package the host staged, until it is acc
 static uint32_t candidate_bytes;
 static unsigned pending, restored, slot;
 static uint32_t retry_at;
+/* Why the last store() failed, for the unit's log (#2255: a set that never saved said only SAVE_FAILED): the step, the
+ * 512-byte sector it reached (the set's, then the shelf's), stock's answer, the file's length before and the bytes the
+ * save writes. */
+enum { STORE_OPEN = 1, STORE_GATE, STORE_WRITE, STORE_CLOSE, STORE_REOPEN, STORE_READ, STORE_DIFFERS, STORE_LAST_CLOSE, STORE_HELD };
+static uint32_t store_step, store_sector, store_code, store_had, store_bytes;
+static uint32_t save_fails, save_logged; /* failed tries since the last save that landed; the step and sector last logged, 0 none */
+static int store_failed(uint32_t step, uint32_t at, int code)
+{
+    store_step = step, store_sector = at / 512u, store_code = (uint32_t)code;
+    return 0;
+}
 /* "MODULES LOADED" waits until the trusted controllers the bank's tracks use run their engines (Analog BD's, placed,
  * reset and enabled), so PLAY on it sounds them (owner's MKII, 27 October 2026: Analog BD stayed silent). Half a second
  * at least, for the board to bind them and see them used; ten seconds at most; dropped if the host changes the set. */
@@ -445,8 +462,10 @@ static int load(unsigned which)
 static int store(unsigned which)
 {
     const char *path = which ? "/MODWERK1.SET" : "/MODWERK0.SET";
-    if (VOLATILE_BLOCKED() || adopted) return 0;
-    return modwerk_test_file(1, path, set, used()) && modwerk_test_file(3, path, OFF, off_bytes);
+    store_step = 0, store_bytes = used() + off_bytes;
+    if (VOLATILE_BLOCKED() || adopted) return store_failed(STORE_HELD, 0, 0);
+    if (!modwerk_test_file(1, path, set, used())) return store_failed(STORE_WRITE, 0, 0);
+    return modwerk_test_file(3, path, OFF, off_bytes) || store_failed(STORE_WRITE, used(), 0);
 }
 #else
 /* One slot into `set`: its bytes, 0 when it is absent, or LOAD_BAD or LOAD_UNREAD (above). Stock's open gives -12 for a
@@ -478,33 +497,39 @@ static int load(unsigned which)
     (void)olog_stock_close(&f);
     return !got ? LOAD_UNREAD : ok ? (int)n : LOAD_BAD;
 }
-/* The set into one slot, sector by sector while the gate holds, then read back whole. */
+/* The set into one slot, sector by sector while the gate holds, then read back whole. The set's sectors, then the
+ * shelf's: `at` counts both. */
 static int store(unsigned which)
 {
-    if (VOLATILE_BLOCKED() || adopted) return 0;
+    store_step = 0;
+    if (VOLATILE_BLOCKED() || adopted) return store_failed(STORE_HELD, 0, 0);
     static uint8_t verify[512];
     const char *path = which ? "/MODWERK1.SET" : "/MODWERK0.SET";
     struct file_object f;
-    uint32_t n = (used() + 511u) & ~511u;
-    if (olog_stock_open(&f, path, "w", octamod_log_io, 512) < 0) return 0;
+    uint32_t n = (used() + 511u) & ~511u, total = n + off_bytes;
+    store_bytes = total, store_had = 0;
+    int r = olog_stock_open(&f, path, "w", octamod_log_io, 512);
+    if (r < 0) return store_failed(STORE_OPEN, 0, r);
     int had = FILE_SIZE(&f), ok = 1;
-    for (uint32_t at = 0; ok && at < n; at += 512) ok = !VOLATILE_BLOCKED() && GATE() && olog_stock_write(&f, set + at, 512) == 1;
-    for (uint32_t at = 0; ok && at < off_bytes; at += 512) ok = !VOLATILE_BLOCKED() && GATE() && olog_stock_write(&f, OFF + at, 512) == 1; /* the shelf */
+    store_had = had > 0 ? (uint32_t)had : 0u;
+    for (uint32_t at = 0; ok && at < total; at += 512) {
+        if (VOLATILE_BLOCKED() || !GATE()) ok = store_failed(STORE_GATE, at, 0);
+        else if ((r = olog_stock_write(&f, at < n ? set + at : OFF + (at - n), 512)) != 1) ok = store_failed(STORE_WRITE, at, r);
+    }
     /* Stock's close takes the length from word 4, and shortening a file leaves its last cluster linked to the freed
      * tail (#1830). So the file keeps its length; the header says how much of it is the set, and a version 1 set
      * reads no shelf after it. */
-    if (had > 0 && (uint32_t)had > n + off_bytes) f.word[4] = (uint32_t)had;
-    ok = olog_stock_close(&f) >= 0 && ok;
-    if (!ok || olog_stock_open(&f, path, "r", octamod_log_io, 512) < 0) return 0;
-    for (uint32_t at = 0; ok && at < n; at += 512) {
-        ok = olog_stock_read(&f, verify, 512) == 1;
-        for (unsigned i = 0; ok && i < 512u; ++i) ok = verify[i] == set[at + i];
+    if (had > 0 && (uint32_t)had > total) f.word[4] = (uint32_t)had;
+    if ((r = olog_stock_close(&f)) < 0 && ok) ok = store_failed(STORE_CLOSE, total, r);
+    if (!ok) return 0;
+    if ((r = olog_stock_open(&f, path, "r", octamod_log_io, 512)) < 0) return store_failed(STORE_REOPEN, 0, r);
+    for (uint32_t at = 0; ok && at < total; at += 512) {
+        const uint8_t *want = at < n ? set + at : OFF + (at - n);
+        if ((r = olog_stock_read(&f, verify, 512)) != 1) ok = store_failed(STORE_READ, at, r);
+        for (unsigned i = 0; ok && i < 512u; ++i) if (verify[i] != want[i]) ok = store_failed(STORE_DIFFERS, at, 0);
     }
-    for (uint32_t at = 0; ok && at < off_bytes; at += 512) {
-        ok = olog_stock_read(&f, verify, 512) == 1;
-        for (unsigned i = 0; ok && i < 512u; ++i) ok = verify[i] == OFF[at + i];
-    }
-    return olog_stock_close(&f) >= 0 && ok;
+    if ((r = olog_stock_close(&f)) < 0 && ok) ok = store_failed(STORE_LAST_CLOSE, total, r);
+    return ok;
 }
 #endif
 
@@ -951,9 +976,15 @@ void modwerk_modset_service(void)
 #endif
     if (!pending || TICKS < retry_at) return;
     slot ^= 1u;
-    if (!store(slot)) slot ^= 1u, retry_at = TICKS + 600u, modwerk_modset_result = SAVE_FAILED; /* ten seconds, then again */
+    if (!store(slot)) {
+        slot ^= 1u, retry_at = TICKS + 600u, modwerk_modset_result = SAVE_FAILED; /* ten seconds, then again */
+        /* Into the unit's log the first failure and each that fails elsewhere, never every retry (the ring holds 32). */
+        uint32_t where = store_step << 24 | (store_sector & 0xffffffu);
+        ++save_fails;
+        if (where != save_logged) save_logged = where, SAVE_LOG(store_step | (uint32_t)(slot ^ 1u) << 8, store_sector, store_code, store_had, store_bytes, save_fails);
+    }
     /* A file this start could not read gets the set too, at once, before it counts as saved: what it held never comes
      * back over it. */
     else if ((unread &= ~(1u << slot)) != 0u) retry_at = 0;
-    else pending = 0, modwerk_modset_result = SAVED, modwerk_diag_set(); /* the set as the card holds it, in the unit's log */
+    else pending = 0, save_fails = save_logged = 0, modwerk_modset_result = SAVED, modwerk_diag_set(); /* the set as the card holds it, in the unit's log */
 }

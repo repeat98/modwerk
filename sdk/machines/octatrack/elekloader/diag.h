@@ -12,7 +12,7 @@
 #define DIAG_PAGE 244u        /* ep0.c's LOG reply: never a whole multiple of 64 bytes (OCTATRACK_HARDWARE_TRAPS.md) */
 #define DIAG_LOG_REQUEST 37u  /* bRequest of LOG (0xC1, wValue the page, wLength DIAG_PAGE); 31-36 are taken, 38 sets, 39 SLOTS (flash.h) */
 
-enum diag_kind { DIAG_START = 1, DIAG_HOT = 2, DIAG_FREEZE = 3, DIAG_CRASH = 4, DIAG_STALL = 5, DIAG_SET = 6, DIAG_BASE = 7, DIAG_SHED = 8, DIAG_CPU = 9, DIAG_BRAKE = 10, DIAG_USB = 11, DIAG_LATE = 12, DIAG_RESTORE = 13, DIAG_FREEZE_PC = 14, DIAG_USB_GONE = 15, DIAG_DETAIL = 16 };
+enum diag_kind { DIAG_START = 1, DIAG_HOT = 2, DIAG_FREEZE = 3, DIAG_CRASH = 4, DIAG_STALL = 5, DIAG_SET = 6, DIAG_BASE = 7, DIAG_SHED = 8, DIAG_CPU = 9, DIAG_BRAKE = 10, DIAG_USB = 11, DIAG_LATE = 12, DIAG_RESTORE = 13, DIAG_FREEZE_PC = 14, DIAG_USB_GONE = 15, DIAG_DETAIL = 16, DIAG_SAVE = 17 };
 /* After the log: crash.c's record (struct crash, 0x100ff800) and dsp.c's stall record (struct stall, 0x100ff900),
  * byte for byte, so the site uploads what a crash or a DSP stall left; each starts with its magic ("MWCR", "MWST"). */
 #define DIAG_CRASH_BYTES 180u
@@ -128,6 +128,13 @@ struct diag_load {
  * interrupt of 450 µs or more, `dsp0` the ones less than 110 µs late (65,535 at most each); and what the first tick
  * found, which LATE's counts include: `dsp1` the entries held, `machine[0..1]` the ones later than the wait can hold
  * (big-endian, 65,535 at most each).
+ * SAVE (bases from 0.8.5, no context) a kept set that did not save to the card (modset.c store(), #2255), at its first
+ * failed try and at each later one that fails at another step or sector: `a` the step in the low byte (1 the file did
+ * not open, 2 the card gate closed during the write, 3 a sector write failed, 4 its close failed, 5 it did not open
+ * again to read back, 6 a read back failed, 7 the read back differed, 8 that close failed, 9 held before it began) and
+ * the slot (MODWERK0.SET or MODWERK1.SET) in bit 8; `screen` the 512-byte sector it reached, the set's then the
+ * shelf's; `tempo24` stock's answer there (signed); `cpu` the file's length before, `dsp0` the bytes the save writes,
+ * both in KiB (65,535 at most); `dsp1` the failed tries since the last save that landed (65,535 at most).
  * `machine`: each track's type byte and machine signature
  * (machine_registry.c), `fx` what each slot runs (FX1 T1-T8, then FX2), `keys` the last 16 key codes pressed,
  * oldest first (0xff none), `screen` stock's top input layer, `tempo24` the tempo times 24. */
@@ -164,6 +171,7 @@ int modwerk_diag_key(int code, int pressed);           /* ev_key: remembers pres
 void modwerk_diag_frame(void);                         /* dl_frame, in the frame interrupt */
 unsigned modwerk_diag_read(uint8_t *out, unsigned page); /* ep0.c LOG: DIAG_PAGE bytes of the log, then the records */
 void modwerk_diag_set(void);                           /* modset.c: the installed set changed (restore, Keep) */
+void modwerk_diag_save(uint32_t why, uint32_t sector, uint32_t code, uint32_t had, uint32_t bytes, uint32_t fails); /* modset.c: a failed save */
 /* ep0.c, for the USB_GONE watch in the frame interrupt: reads only. */
 uint32_t modwerk_usb_frindex(void);
 int modwerk_usb_host_expected(void);
