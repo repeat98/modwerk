@@ -16,11 +16,11 @@
 ; every 16 samples. ENV sets how far it opens the high-cut: 127 all the way at the trig.
 ;
 ; Knobs: FRQ1 r6+0, FRQ2 r6+1, FRQ3 r6+2, CUT r6+3, ENV r6+4, HDCR r6+5 (knob words, k << 16); setup A Q1
-;   r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, D DIST r6+$d bits 8-15, E DCY r6+$e bits
+;   r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, D unused, E DCY r6+$e bits
 ;   16-23, F unused. HDCR also raises bell 3's boost. The high-cut's Q is fixed at the stock FILTER's Q 0, HDCR's low cut at 312 Hz (the old TFRQ 40).
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 samples the last start still holds off, $15 attack steps left, $1c samples since the envelope's last step, $12 table base,
-;   $13 g/4 (CUT's knob word before), $14 k/8 (DIST's knob word after), $16-$19, $3e and $3f the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
+;   $13 g/4 (CUT's knob word before), $14 k/8, $16-$19, $3e and $3f the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
 ;   much of the lows it takes out, $3c its steps left, $3d nonzero while it runs;
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
@@ -181,7 +181,7 @@ s03:
         cmp     x0,a
         bne     s04
         move    x:(r6+$d),a
-        and     #>$7f0000,a             ; Q3 alone: DIST shares the word
+        and     #>$7f0000,a             ; Q3 alone
         move    x:(r7+$3e),x0
         cmp     x0,a
         bne     s04
@@ -289,21 +289,18 @@ s04:
         move    a,x:(r7+$14)
         lua     (r7+$38),r2
         bsr     s21
-s05:
-; ---- the drive ----------------------------------------------------------------------------------
-        move    x:(r6+$d),a
-        and     #>$007f00,a
-        asl     #$8,a,a                 ; DIST
-        move    a,x:(r7+$14)
+; ---- the drive: fixed at the stock FILTER's DIST 85 (+19.6 dB), so worked out with the bells ----------------
+        move    #>$550000,a             ; DIST 85
         move    x:(r7+$12),r5
         move    #>132,n5
         bsr     s20
         move    a,x:(r7+$0f)
-        move    x:(r7+$14),a
+        move    #>$550000,a
         move    x:(r7+$12),r5
         move    #>198,n5
         bsr     s20
         move    a,x:(r7+$1d)
+s05:
 ; ---- the tick runs this call only while a tick lasts or its cut is still letting go: free between kicks -----
         move    x:(r7+$3c),a
         move    x:(r7+$3b),x0

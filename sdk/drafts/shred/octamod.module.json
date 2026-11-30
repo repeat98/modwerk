@@ -92,13 +92,6 @@
       "labels": null
     },
     {
-      "name": "DIST",
-      "default": 85,
-      "count": 128,
-      "doc": "SETUP D: Drive into a hard clip, after the EQ and before the high-cut, as the stock FILTER's DIST: no gain up to 32, then +0.37 dB a step (+35 dB at 127); 0 does not clip at all.",
-      "labels": null
-    },
-    {
       "name": "DCY",
       "default": 60,
       "count": 128,
@@ -159,7 +152,7 @@
     "steps": [
       "Select the kick's track and press FX1.",
       "Hold FUNC and press FX1 for the effect list, choose SHRED and press YES.",
-      "Main page: FRQ1 FRQ2 FRQ3 CUT ENV HDCR; FUNC + FX1 for SETUP: Q1 Q2 Q3 DIST DCY."
+      "Main page: FRQ1 FRQ2 FRQ3 CUT ENV HDCR; FUNC + FX1 for SETUP: Q1 Q2 Q3, (D empty), DCY."
     ],
     "screenshots": []
   }
