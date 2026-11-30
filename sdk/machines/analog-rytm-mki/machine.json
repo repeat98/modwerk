@@ -8,6 +8,7 @@
   ],
   "status": "research",
   "summary": "OS 1.74 rebuilt in the browser builder (ELE2); the Modwerk base passed on a unit and ten MKII modules ran on it; site builds wait for an Elekloader release with the MKI.",
+  "deviceMaintainer": "npp1993",
   "steps": {
     "format": "done",
     "rebuild": "done",

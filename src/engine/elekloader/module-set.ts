@@ -48,22 +48,22 @@ const USB_AUDIO_SETTING_KEY = 0x8c3a257f // settings.c st_key("USB AUDIO")
 const LAYOUT_BY_NUMBER = new Map<number, UsbAudioPackageKind>(USB_AUDIO_LAYOUTS.map(item => [item.define + 1, item.id]))
 for (const kind of ['configurable', 'configurable-0.4.1', 'configurable-0.4', 'configurable-0.3'] as const) LAYOUT_BY_NUMBER.set(usbAudioLayoutNumber(kind), kind)
 export class BaseUpdateRequired extends ModuleSetError {
-  constructor(message = 'Update to the latest Modwerk base to sync this module set. Your selected modules will stay here.') { super(message) }
+  constructor(message = 'Update to the latest Modwerk base to sync this set.') { super(message) }
 }
-/** A key bus reader on a base that may not have the key bus: the same guided update, saying why. */
+/** A key bus reader on a base that may not have the key bus: the same guided update. */
 export class KeyBusBaseRequired extends BaseUpdateRequired {
-  constructor(module: string) { super(`${module} needs a Modwerk base with the key bus. Update to the latest Modwerk base, then sync again. Your selected modules will stay here.`) }
+  constructor(module: string) { super(`${module} needs the latest Modwerk base.`) }
 }
 /** An effect whose program changes its DSP code, on a base that may not have program areas: the same guided update. */
 export class ProgramAreasBaseRequired extends BaseUpdateRequired {
-  constructor(module: string) { super(`${module} needs a newer Modwerk base. Update to the latest Modwerk base, then sync again. Your selected modules will stay here.`) }
+  constructor(module: string) { super(`${module} needs the latest Modwerk base.`) }
 }
 /** USB Audio is part of the base: its layout sets the USB descriptors, so another layout is another base, sent over
  * USB like any base update (base-variants.ts). The set's modules stay; nothing is synced until it runs. */
 export class BaseLayoutRequired extends BaseUpdateRequired {
   readonly layout: BaseLayout
   constructor(layout: BaseLayout) {
-    super(`${layoutName(layout)} comes with the Modwerk base. Install the base with this layout over USB first; your modules stay as they are.`)
+    super(`${layoutName(layout)} comes with the base. Install the base with this layout first.`)
     this.layout = layout
   }
 }
