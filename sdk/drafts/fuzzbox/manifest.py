@@ -40,7 +40,7 @@ MODULE = Module(
         Param(b"TONE", 64, 128, active=True, formatter=P,
               doc="dark to bright; in SUST the middle scoops the mids"),
         Param(b"VOL", 64, 128, active=True, formatter=P,
-              doc="fuzz output level, squared taper; 64 is about the dry level"),
+              doc="fuzz level: 64 about as loud as dry, 127 about 12 dB louder"),
         Param(b"MIX", 127, 128, active=True, formatter=P,
               doc="dry/fuzz blend; 127 is full fuzz"),
         Param(), Param(),

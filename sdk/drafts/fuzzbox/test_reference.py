@@ -101,12 +101,14 @@ class Behaviour(unittest.TestCase):
             self.assertGreater(thd_proxy(x[N // 2:], hi), 0.2, mode)
             self.assertGreater(thd_proxy(x[N // 2:], hi), thd_proxy(x[N // 2:], lo), mode)
 
-    def test_vol_64_is_about_the_dry_level(self):
+    def test_vol_is_a_fourth_power_taper(self):
+        # VOL 64 was matched to the dry level by ear on the author's unit (12 dB under the old square law);
+        # VOL 127 is (127/64)^4 above it, about +23.8 dB.
         x = tone(220, 0.25)
         for mode in range(3):
-            out = R.render(x, x, {0: knobs(mode, dist=64)})[0][N // 2:]
-            ratio = 20 * math.log10(rms(out) / rms(x[N // 2:]))
-            self.assertLess(abs(ratio), 9, (mode, ratio))
+            lo = rms(R.render(x, x, {0: knobs(mode, dist=64, vol=64)})[0][N // 2:])
+            hi = rms(R.render(x, x, {0: knobs(mode, dist=64, vol=127)})[0][N // 2:])
+            self.assertAlmostEqual(20 * math.log10(hi / lo), 80 * math.log10(127 / 64), delta=0.5)
 
     def test_mix_zero_is_nearly_dry(self):
         x = tone(220, 0.25)

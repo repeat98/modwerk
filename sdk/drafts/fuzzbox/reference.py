@@ -21,17 +21,17 @@ DEAREST = (127, 127, 127, 127, 0, 0, 0)
 MODE_NAMES = ("SUST", "VINT", "CLIP")
 
 KD = 0x002ea7       # the DC blocker, 10 Hz
-VOL_TOP = 0x71eb85  # VOL's scale, 0.89 (-1 dB): VOL 127 peaks just under full scale
+VOL_TOP = 0x71eb85  # VOL = 0.89 (knob/128)^4: 127 peaks just under full scale, 64 is the dry level by ear
 
 # Mode constants, as engine.asm's fzmode stores them (offset -> word).
 HPK, W, BIAS, SB, C0, C1, B0, B1, P0, P1, P2 = (0x31, 0x32, 0x33, 0x34, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e)
 MODES = {
     0: {HPK: 0x01a17f, W: 0x400000, BIAS: 0,
-        C0: 0x018000, C1: 0x308000, B0: 0x50c91c, B1: 0, P0: 0x0c265f, P1: 0, P2: 0},
-    1: {HPK: 0x00ba37, W: 0x400000, BIAS: 0x266666,
-        C0: 0x010000, C1: 0x180000, B0: 0x413817, B1: 0, P0: 0x13952f, P1: 0x2ac83e, P2: 0x244f28},
+        C0: 0x030000, C1: 0x390000, B0: 0x50c91c, B1: 0, P0: 0x0c265f, P1: 0, P2: 0},
+    1: {HPK: 0x01735f, W: 0x400000, BIAS: 0x266666,
+        C0: 0x020000, C1: 0x1e0000, B0: 0x413817, B1: 0, P0: 0x13952f, P1: 0x2ac83e, P2: 0x244f28},
     2: {HPK: 0x03988d, W: 0x133333, BIAS: 0,
-        C0: 0x020000, C1: 0x3a0000, B0: 0x6e9599, B1: 0xb7c5ab, P0: 0x09c31b, P1: 0x20011d, P2: 0x4906c5},
+        C0: 0x030000, C1: 0x390000, B0: 0x6e9599, B1: 0xb7c5ab, P0: 0x09c31b, P1: 0x20011d, P2: 0x4906c5},
 }
 SUST_G2 = 0x050000  # SUST's stage 2: x20 (10/256 x 512 at half scale), an immediate in fz_sust
 SUST_KH = 0x1a1798  # SUST's tone high-pass, 1.6 kHz, an immediate in fz_sust
@@ -62,10 +62,10 @@ def tone_fit(f0, f1, n=200):
 _vt, _ct = tone_fit(1200, 10000), tone_fit(600, 14000)
 FORMULAS = {
     (0, HPK): onepole(90), (0, W): 0.5,
-    (0, C0): 3 / 256, (0, C1): 97 / 256, (0, B0): onepole(7000), (0, P0): onepole(700),
-    (1, HPK): onepole(40), (1, W): 0.5, (1, BIAS): 0.3, (1, C0): 2 / 256, (1, C1): 48 / 256,
+    (0, C0): 6 / 256, (0, C1): 114 / 256, (0, B0): onepole(7000), (0, P0): onepole(700),
+    (1, HPK): onepole(80), (1, W): 0.5, (1, BIAS): 0.3, (1, C0): 4 / 256, (1, C1): 60 / 256,
     (1, B0): onepole(5000), (1, P0): _vt[0], (1, P1): _vt[1], (1, P2): _vt[2],
-    (2, HPK): onepole(200), (2, W): 0.15, (2, C0): 4 / 256, (2, C1): 116 / 256, (2, B0): onepole(14000),
+    (2, HPK): onepole(200), (2, W): 0.15, (2, C0): 6 / 256, (2, C1): 114 / 256, (2, B0): onepole(14000),
     (2, B1): onepole(2500) - onepole(14000), (2, P0): _ct[0], (2, P1): _ct[1], (2, P2): _ct[2],
 }
 KD_FORMULA = onepole(10)
@@ -148,7 +148,7 @@ class Model:
         else:
             x[0x2c] = 0
         d = p[0] & 0x7fffff
-        x[0x20] = lim(mpy(lim(mpy(d, d)), x[C1]) + ld(x[C0]))
+        x[0x20] = lim(mpy(d, x[C1]) + ld(x[C0]))
         x[0x22] = lim(mpy(d, x[B1]) + ld(x[B0]))
         t = p[1] & 0x7fffff
         a = mpy(t, x[P1]) + ld(x[P0])
@@ -156,7 +156,8 @@ class Model:
         x[0x24] = lim(a)
         x[0x26] = t
         v = p[2] & 0x7fffff
-        x[0x28] = 0 if x[0x2c] else lim(mpy(lim(mpy(v, v)), VOL_TOP))
+        v2 = lim(mpy(v, v))
+        x[0x28] = 0 if x[0x2c] else lim(mpy(lim(mpy(v2, v2)), VOL_TOP))
         m = p[3] & 0x7fffff
         x[0x2a] = 0x7fffff if m >= 0x7f0000 else m
         if x[0x2e] == 0:

@@ -20,11 +20,11 @@
 ; in exact silence.
 ;
 ; Knobs, value<<16 (page 1 at x:(r6+0..3)):
-;   DIST  d = knob/128: G = C0 + C1 d^2, gain 256 G (x2 at half scale);
+;   DIST  d = knob/128: G = C0 + C1 d, gain 256 G (x2 at half scale);
 ;         CLIP also narrows the band-limit, KB = B0 + B1 d.
 ;   TONE  t = knob/128: KT = P0 + P1 t + P2 t^2; SUST's blend M = t.
-;   VOL   0.89 (knob/128)^2 on the wet signal (127 peaks at -1 dBFS, 64 is
-;         about the dry level); 0
+;   VOL   0.89 (knob/128)^4 on the wet signal (127 peaks near -1 dBFS, 64
+;         is about as loud as the dry signal by ear); 0
 ;         while a MODE change fades out.
 ;   MIX   knob/128, 127 and above exactly full wet: out = dry N + wet m.
 ;   MODE  slot 6, bits 16-23 of x:(r6+$c): 0 SUST, 1 VINT, 2 and up CLIP.
@@ -92,14 +92,10 @@ fzfading:
         move    #>1,x0
         move    x0,x:(r7+$2c)
 fzknobs:
-; DIST: G = C0 + C1 d^2; KB = B0 + B1 d.
+; DIST: G = C0 + C1 d; KB = B0 + B1 d.
         move    x:(r6+$0),a
         and     #>$7fffff,a
         move    a1,x0
-        move    x0,y1
-        mpy     x0,y1,a
-        move    a,x1
-        move    x1,x0
         move    x:(r7+$39),y1
         mpy     x0,y1,a
         move    x:(r7+$38),y0
@@ -129,10 +125,13 @@ fzknobs:
         move    x:(r7+$3e),y1
         mac     x0,y1,a
         move    a,x:(r7+$24)
-; VOL: 0.89 (knob/128)^2, zero while a MODE change fades out.
+; VOL: 0.89 (knob/128)^4, zero while a MODE change fades out.
         move    x:(r6+$2),a
         and     #>$7fffff,a
         move    a1,x0
+        move    x0,y1
+        mpy     x0,y1,a
+        move    a,x0
         move    x0,y1
         mpy     x0,y1,a
         move    a,x0
@@ -230,9 +229,9 @@ fzmode:
         move    x0,x:(r7+$32)
         move    #>$000000,x0
         move    x0,x:(r7+$33)
-        move    #>$020000,x0
+        move    #>$030000,x0
         move    x0,x:(r7+$38)
-        move    #>$3a0000,x0
+        move    #>$390000,x0
         move    x0,x:(r7+$39)
         move    #>$6e9599,x0
         move    x0,x:(r7+$3a)
@@ -255,9 +254,9 @@ fzsust:
         move    x0,x:(r7+$3b)
         move    x0,x:(r7+$3d)
         move    x0,x:(r7+$3e)
-        move    #>$018000,x0
+        move    #>$030000,x0
         move    x0,x:(r7+$38)
-        move    #>$308000,x0
+        move    #>$390000,x0
         move    x0,x:(r7+$39)
         move    #>$50c91c,x0
         move    x0,x:(r7+$3a)
@@ -265,7 +264,7 @@ fzsust:
         move    x0,x:(r7+$3c)
         bra     fzcurve
 fzvint:
-        move    #>$00ba37,x0
+        move    #>$01735f,x0
         move    x0,x:(r7+$31)
         move    #>$400000,x0
         move    x0,x:(r7+$32)
@@ -273,9 +272,9 @@ fzvint:
         move    x0,x:(r7+$33)
         move    #>$000000,x0
         move    x0,x:(r7+$3b)
-        move    #>$010000,x0
+        move    #>$020000,x0
         move    x0,x:(r7+$38)
-        move    #>$180000,x0
+        move    #>$1e0000,x0
         move    x0,x:(r7+$39)
         move    #>$413817,x0
         move    x0,x:(r7+$3a)

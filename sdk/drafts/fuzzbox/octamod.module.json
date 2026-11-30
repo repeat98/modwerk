@@ -46,7 +46,7 @@
       "name": "VOL",
       "default": 64,
       "count": 128,
-      "doc": "The fuzz's output level, squared taper: 64 is about the dry level at the default AMP VOL, 127 is full scale, 0 is silent fuzz.",
+      "doc": "The fuzz's output level: 64 sounds about as loud as the dry track, 127 is about 12 dB louder and just under full scale, 0 is silent fuzz.",
       "labels": null
     },
     {

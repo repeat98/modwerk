@@ -18,9 +18,9 @@ Main page (press FX1 or FX2):
 
 | Knob | Name | Range | Default | What it does |
 |---|---|---|---|---|
-| A | DIST | 0-127 | 64 | Fuzz amount: how hard the signal hits the clipper. SUST from x3 to x100 into a fixed x20 second stage; VINT x2 to x50; CLIP x4 to x120, its bandwidth falling from 14 kHz to 2.5 kHz as DIST rises. |
+| A | DIST | 0-127 | 64 | Fuzz amount: how hard the signal hits the clipper, rising evenly with the knob. SUST from x6 to x120 into a fixed x20 second stage; VINT x4 to x64; CLIP x6 to x120, its bandwidth falling from 14 kHz to 2.5 kHz as DIST rises. |
 | B | TONE | 0-127 | 64 | Dark to bright. VINT: high-cut from 1.2 kHz to 10 kHz. CLIP: high-cut from 600 Hz to 14 kHz. SUST: a 700 Hz low-pass at 0, a 1.6 kHz high-pass at 127, scooped mids in between. |
-| C | VOL | 0-127 | 64 | The fuzz's level, squared taper. 64 is about the dry level at the default AMP VOL; 127 is full scale; 0 silences the fuzz. |
+| C | VOL | 0-127 | 64 | The fuzz's level. 64 sounds about as loud as the dry track; 127 is about 12 dB louder, just under full scale; 0 silences the fuzz. |
 | D | MIX | 0-127 | 127 | Dry/fuzz blend: 0 is the dry signal, 127 full fuzz. |
 
 Setup page (hold FUNC and press FX1 or FX2):
