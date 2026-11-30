@@ -4,7 +4,9 @@
 /** The public Stability page (#stability, GET /api/stability, server/stability.ts): how Modwerk Octatrack units run,
  * from the diagnostics members and guests chose to share. Anonymous aggregates only: no report, account, guest, module
  * list, incident detail or development base ever leaves the server, and every figure worked out from shared reports
- * is null unless at least STABILITY_MIN_SHARERS distinct sharers stand behind that exact figure. */
+ * is null unless at least STABILITY_MIN_SHARERS distinct sharers stand behind that exact figure, and no figure can be
+ * subtracted from another to recover a hidden one: the totals add up the shown days only, the hours carry only live
+ * load, and a base is hidden too when fewer than STABILITY_MIN_SHARERS sharers would make up the rest. */
 export const STABILITY_MIN_SHARERS = 5
 /** diag.h's incident kinds that show a problem, in the order the page lists them. */
 export const STABILITY_PROBLEMS = ['freeze', 'crash', 'stall', 'hot', 'shed'] as const
@@ -26,19 +28,26 @@ export const STABILITY_STALE_MINUTES = 15
 export type StabilityProblems = Record<StabilityProblem, number>
 
 /** Load in per mille (1000 = 100 %), each null below the threshold or without readings. DSP is the busier of the two
- * cores (tracks 1-4 and tracks 5-8) in each reading. Means are weighted by time; p95 is the load the readings stayed at
- * or under 95 % of the time, to STABILITY_LOAD_BIN. */
+ * cores (tracks 1-4 and tracks 5-8) in each reading. Both figures are read from 5-minute averages: a log window's mean,
+ * or the mean of a live report's ten 30-second readings, so a spike shorter than that is smoothed out. Means are
+ * weighted by time; p95 is the level 95 % of those 5-minute averages stayed at or under, to STABILITY_LOAD_BIN. */
 export interface StabilityLoad { cpuMean: number | null; cpuP95: number | null; dspMean: number | null; dspP95: number | null }
 
-/** One UTC day or hour. Every field but `start` is null below the threshold. */
-export interface StabilityBucket extends StabilityLoad {
+/** One UTC hour of live `load` readings. Every field but `start` is null below the threshold. It holds no log record,
+ * so no hour can be subtracted from a day: problems and dropouts are daily only. */
+export interface StabilityHour extends StabilityLoad {
   /** A day 'YYYY-MM-DD', or an hour 'YYYY-MM-DDTHH:00:00Z'. The last bucket is the current, partial one. */
   start: string
-  /** Distinct sharers behind any figure of this bucket. */
+  /** Distinct sharers behind any figure of this bucket: in an hour, those whose live readings it holds; in a day,
+   * those whose log windows or incidents it holds (the load and dropouts can have fewer, each gated on its own). */
   sharers: number | null
   /** Unit hours: in a daily bucket the time the units' own logs cover (connected or not); in an hourly bucket the
    * time the site watched connected units' meters (the live `load` readings). One decimal. */
   hours: number | null
+}
+
+/** One UTC day. Every field but `start` is null below the threshold. */
+export interface StabilityBucket extends StabilityHour {
   /** From the units' logs, placed at the time the site first received each record. */
   problems: StabilityProblems | null
   /** Share (0-1) of the logged 5-minute windows with an audio dropout (STABILITY_DROPOUT_GAP_US); null before log
@@ -51,7 +60,9 @@ export interface StabilityBucket extends StabilityLoad {
 export interface StabilitySyncDay { day: string; started: number; kept: number; failed: number; undone: number }
 
 /** One published base version, or `other`: older bases from before versions and development builds, pooled so no
- * build can single out a developer. Shown when at least one figure passes the threshold; the rest are null. */
+ * build can single out a developer. Hours and problems come from the shown days only, like the totals. When 1 to 4
+ * sharers fall outside every shown base for a figure, that figure of the smallest shown base is null too, so the totals
+ * minus the bases never single anyone out. Shown when at least one figure passes; the rest are null. */
 export interface StabilityBase {
   version: string | 'other'
   /** 'Base 0.8.3', or 'Older or development bases'. */
@@ -74,12 +85,13 @@ export interface PublicStability {
   to: string
   /** The last 60 minutes of live `load` readings. */
   live: { sharersLastHour: number | null; loadLastHour: StabilityLoad | null }
-  /** The 30 days together. problemsPer100h: logged problems per 100 logged unit hours. */
+  /** The shown days together (null days add nothing), so they equal the sums of `daily`; `sharers` counts each
+   * sharer of the 30 days once. problemsPer100h: logged problems per 100 logged unit hours. */
   totals: { sharers: number | null; hours: number | null; problems: StabilityProblems | null; problemsPer100h: number | null }
   /** STABILITY_DAYS buckets, oldest first, today last. Load and hours from the units' logs. */
   daily: StabilityBucket[]
   /** STABILITY_HOURS buckets, oldest first, the current hour last. Load and hours from the live readings. */
-  hourly: StabilityBucket[]
+  hourly: StabilityHour[]
   /** STABILITY_DAYS days, oldest first. */
   syncs: StabilitySyncDay[]
   /** Newest published version first, `other` last. */

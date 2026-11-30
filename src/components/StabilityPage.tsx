@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { useCommunity } from '../community/context'
 import { useStability } from '../community/useStability'
-import { STABILITY_PROBLEMS, STABILITY_PROBLEM_LABELS, STABILITY_STALE_MINUTES, type PublicStability, type StabilityBucket, type StabilityProblem } from '../community/stability-contract'
+import { STABILITY_PROBLEMS, STABILITY_PROBLEM_LABELS, STABILITY_STALE_MINUTES, type PublicStability, type StabilityBucket, type StabilityHour, type StabilityProblem } from '../community/stability-contract'
 import { percent } from '../config/octatrack-load'
 import { columnKeyDown, columnPath } from './chart-columns'
 import './stability-page.css'
@@ -13,7 +13,7 @@ export function StabilityPage() {
   const { session, loading: sessionLoading } = useCommunity()
   const { data, error, loading, now } = useStability(session.available)
   const unavailable = !session.available && !sessionLoading ? 'Community services are unavailable right now, so the stability figures can’t be read. The page tries again when they return.' : ''
-  return <StabilityReport data={data} error={error || unavailable} loading={loading || !session.available && !!sessionLoading} now={now} />
+  return <StabilityReport data={data} error={error || unavailable} loading={loading || !session.available && !!sessionLoading} now={now} polling={session.available} />
 }
 
 const LOCALE = 'en-US'
@@ -49,8 +49,10 @@ function ColumnChart({ title, scale, columns, max, format, legend, overlay, tabl
   fewer: string; title: string; scale: string; columns: Column[]; max: number; format: (value: number) => string; legend?: LegendItem[]
   overlay?: ReactNode; table: { head: string[]; rows: string[][] }; empty?: string; note?: ReactNode; tools?: ReactNode
 }) {
-  const id = useId(), [view, setView] = useState<'chart' | 'table'>('chart'), [selection, setSelection] = useState('')
+  const id = useId(), [view, setView] = useState<'chart' | 'table'>('chart'), [selection, setSelection] = useState(''), [announced, setAnnounced] = useState('')
   const found = columns.findIndex(column => column.key === selection), chosen = found >= 0 ? found : columns.length - 1, selected = columns[chosen]
+  // Only what the reader picks is announced: the polling changes the readout every few minutes on its own.
+  const select = (column: Column) => { setSelection(column.key); setAnnounced(column.describe) }
   const gaps = columns.some(column => column.gap)
   return <section className="stability-chart" aria-labelledby={id + '-title'}>
     <div className="stability-chart-head"><h3 id={id + '-title'}>{title}</h3>{tools}
@@ -64,8 +66,8 @@ function ColumnChart({ title, scale, columns, max, format, legend, overlay, tabl
             <div className={'stability-columns' + (overlay ? ' is-line' : '')} role="group" aria-label={title + '. Use the arrow keys to inspect each column.'}>
               {columns.map((column, position) => <button key={column.key} type="button"
                 className={(column.gap ? 'is-gap' : '') + (column.partial ? ' is-partial' : '')} aria-pressed={position === chosen} tabIndex={position === chosen ? 0 : -1}
-                aria-label={column.describe} title={column.describe} onClick={() => setSelection(column.key)} onMouseEnter={() => setSelection(column.key)}
-                onKeyDown={event => columnKeyDown(event, position, columns.length, next => setSelection(columns[next].key))}>
+                aria-label={column.describe} title={column.describe} onClick={() => select(column)} onMouseEnter={() => select(column)}
+                onKeyDown={event => columnKeyDown(event, position, columns.length, next => select(columns[next]))}>
                 {!overlay && !column.gap && (column.segments.some(segment => segment.value > 0)
                   ? column.segments.map(segment => <span key={segment.series} data-series={segment.series} style={{ height: Math.min(100, segment.value / max * 100) + '%' }} />)
                   : <span className="stability-zero" />)}
@@ -77,24 +79,26 @@ function ColumnChart({ title, scale, columns, max, format, legend, overlay, tabl
         <div className="chart-dates"><span>{columns[0].label}</span><span>{columns.at(-1)!.label}{columns.at(-1)!.partial ? ' · so far' : ''}</span></div>
         {(legend || gaps) && <ul className="stability-legend">{legend?.map(item => <li key={item.series} data-series={item.series} className={item.line ? 'is-line' : undefined}><i aria-hidden="true" />{item.label}</li>)}
           {gaps && <li className="is-gap-key"><i aria-hidden="true" />Hatched: {fewer.toLowerCase()}</li>}</ul>}
-        <p className="statistics-selected" aria-live="polite">{selected.describe}</p>
+        <p className="statistics-selected" aria-hidden="true">{selected.describe}</p>
+        <p className="sr-only" aria-live="polite">{announced}</p>
       </div>
       <div className="stability-table" hidden={view === 'chart'}><table><caption className="sr-only">{title}</caption>
         <thead><tr>{table.head.map(cell => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
-        <tbody>{table.rows.map(row => <tr key={row[0]}>{row.map((cell, position) => position ? <td key={position}>{cell}</td> : <th key={position} scope="row">{cell}</th>)}</tr>)}</tbody></table></div>
+        <tbody>{table.rows.map((row, index) => <tr key={index}>{row.map((cell, position) => position ? <td key={position}>{cell}</td> : <th key={position} scope="row">{cell}</th>)}</tr>)}</tbody></table></div>
     </>}
     {note && <p className="stability-chart-note">{note}</p>}
   </section>
 }
 
-type Bucketed = StabilityBucket & { label: string; partial: boolean }
+type Labelled = { label: string; partial: boolean }
+type Bucketed = StabilityBucket & Labelled
 const partialWord = (hourly: boolean) => hourly ? ', hour so far' : ', day so far'
 
-function LoadChart({ title, buckets, hourly, mean, p95, tools, fewer }: { title: string; buckets: Bucketed[]; hourly: boolean; mean: 'cpuMean' | 'dspMean'; p95: 'cpuP95' | 'dspP95'; tools?: ReactNode; fewer: string }) {
+function LoadChart({ title, buckets, hourly, mean, p95, tools, fewer }: { title: string; buckets: (StabilityHour & Labelled)[]; hourly: boolean; mean: 'cpuMean' | 'dspMean'; p95: 'cpuP95' | 'dspP95'; tools?: ReactNode; fewer: string }) {
   const columns: Column[] = buckets.map(bucket => {
     const gap = bucket[mean] == null && bucket[p95] == null ? fewer : null
     return { key: bucket.start, label: bucket.label, partial: bucket.partial, gap, segments: [],
-      describe: bucket.label + ': ' + (gap ?? 'average ' + percent(bucket[mean]) + ', busy ' + percent(bucket[p95]) + (bucket.sharers != null ? ' · ' + plural(bucket.sharers, 'sharer') : '')) + (bucket.partial ? partialWord(hourly) : '') }
+      describe: bucket.label + ': ' + (gap ?? 'average ' + percent(bucket[mean]) + ', busy ' + percent(bucket[p95])) + (bucket.partial ? partialWord(hourly) : '') }
   })
   const empty = columns.every(column => column.gap) ? fewer + ' in this period, so there is no load to show yet.' : undefined
   const overlay = <svg className="stability-lines" viewBox={`0 0 ${buckets.length} 100`} preserveAspectRatio="none" aria-hidden="true">
@@ -102,28 +106,28 @@ function LoadChart({ title, buckets, hourly, mean, p95, tools, fewer }: { title:
     <path className="stability-mean" d={columnPath(buckets.map(bucket => bucket[mean]), 1000)} fill="none" />
   </svg>
   return <ColumnChart fewer={fewer} title={title} scale={(hourly ? 'Per hour, your time' : 'Per UTC day') + ' · scale 0–100%'} columns={columns} max={1000} format={percent} overlay={overlay} tools={tools} empty={empty}
-    legend={[{ series: 'mean', label: 'Average', line: true }, { series: 'p95', label: 'Busy: 95% of the time at or below', line: true }]}
-    table={{ head: [hourly ? 'Hour' : 'Day', 'Average', 'Busy (95%)', 'Sharers'], rows: buckets.map(bucket => [bucket.label + (bucket.partial ? ' (so far)' : ''), bucket[mean] == null ? fewer : percent(bucket[mean]), bucket[p95] == null ? fewer : percent(bucket[p95]), bucket.sharers == null ? fewer : whole(bucket.sharers)]) }} />
+    legend={[{ series: 'mean', label: 'Average', line: true }, { series: 'p95', label: 'Busy: 95% of 5-minute averages at or below', line: true }]}
+    table={{ head: [hourly ? 'Hour' : 'Day', 'Average', 'Busy (95%)'], rows: buckets.map(bucket => [bucket.label + (bucket.partial ? ' (so far)' : ''), bucket[mean] == null ? fewer : percent(bucket[mean]), bucket[p95] == null ? fewer : percent(bucket[p95])]) }} />
 }
 
 const PROBLEM_SERIES = STABILITY_PROBLEMS.map(kind => ({ series: kind, label: STABILITY_PROBLEM_LABELS[kind] }))
 const SYNC_SERIES = [{ series: 'kept', label: 'Kept' }, { series: 'failed', label: 'Failed' }, { series: 'undone', label: 'Undone' }] as const
 
 /** Pure rendering of one answer, kept apart from the polling so its markup can be tested without a backend. */
-export function StabilityReport({ data, error, loading, now }: { data: PublicStability | null; error: string; loading: boolean; now: number }) {
+export function StabilityReport({ data, error, loading, now, polling = true }: { data: PublicStability | null; error: string; loading: boolean; now: number; polling?: boolean }) {
   const [resolution, setResolution] = useState<'hours' | 'days'>('hours')
   const intro = <header className="stability-heading">
     <h1>Stability</h1>
     <p>How Modwerk Octatrack units are running, from the diagnostics members and visitors chose to share. These are anonymous totals only: no report, name or unit is ever shown, and a figure appears once at least 5 sharers stand behind it. The page updates every 30 seconds.</p>
   </header>
   if (!data) return <div className="stability-page">{intro}
-    {error ? <><p className="file-error" role="alert">{error}</p><p className="service-note">The page tries again every 30 seconds.</p></> : <div className="loading-panel" role="status">Loading the stability figures…</div>}
+    {error ? <><p className="file-error" role="alert">{error}</p>{polling && <p className="service-note">The page tries again every 30 seconds.</p>}</> : <div className="loading-panel" role="status">Loading the stability figures…</div>}
   </div>
 
   const fewer = `Fewer than ${data.minSharers} sharers`
   const age = now - Date.parse(data.generatedAt), fresh = !error && age <= STABILITY_STALE_MINUTES * 60000
   const days: Bucketed[] = data.daily.map((bucket, index) => ({ ...bucket, label: dayLabel(bucket.start), partial: index === data.daily.length - 1 }))
-  const hours: Bucketed[] = data.hourly.map((bucket, index) => ({ ...bucket, label: hourLabel(bucket.start), partial: index === data.hourly.length - 1 }))
+  const hours: (StabilityHour & Labelled)[] = data.hourly.map((bucket, index) => ({ ...bucket, label: hourLabel(bucket.start), partial: index === data.hourly.length - 1 }))
   const nobody = data.totals.sharers === null && data.daily.every(bucket => bucket.sharers === null) && data.hourly.every(bucket => bucket.sharers === null)
 
   // Problems per 100 hours, each kind its own stacked part: both the problems and the hours need the threshold.
@@ -165,9 +169,9 @@ export function StabilityReport({ data, error, loading, now }: { data: PublicSta
     {nobody && <p className="service-note stability-nobody">Fewer than {data.minSharers} people share diagnostics yet, so the figures below stay hidden until more do. USB sync counts come from everyone and show already.</p>}
 
     <dl className="stability-tiles">
-      <div><dt>Units sharing</dt><dd>{data.totals.sharers == null ? hidden : whole(data.totals.sharers)}</dd>
-        <small>Last 30 days · {liveSharers == null ? 'fewer than ' + data.minSharers + ' connected in the last hour' : whole(liveSharers) + ' connected in the last hour'}</small></div>
-      <div><dt>Hours logged</dt><dd>{data.totals.hours == null ? hidden : hoursText(data.totals.hours)}</dd><small>Time the units were on, from their own logs, 30 days</small></div>
+      <div><dt>People sharing</dt><dd>{data.totals.sharers == null ? hidden : whole(data.totals.sharers)}</dd>
+        <small>Last 30 days · {liveSharers == null ? 'fewer than ' + data.minSharers + ' with a unit connected in the last hour' : whole(liveSharers) + ' with a unit connected in the last hour'}</small></div>
+      <div><dt>Hours logged</dt><dd>{data.totals.hours == null ? hidden : hoursText(data.totals.hours)}</dd><small>Time the units were on, from their own logs, on the days shown</small></div>
       <div><dt>Problems per 100 hours</dt><dd>{data.totals.problemsPer100h == null ? hidden : rate(data.totals.problemsPer100h)}</dd>
         <small>{data.totals.problems ? plural(sum(data.totals.problems), 'problem') + ' logged: ' + STABILITY_PROBLEMS.map(kind => whole(data.totals.problems![kind]) + ' ' + PROBLEM_WORDS[kind]).join(', ') : 'Freezes, crashes, DSP stalls, overloads and skipped tracks'}</small></div>
       <div><dt>USB syncs kept, 7 days</dt><dd>{started ? Math.round(kept / started * 100) + '%' : 'No syncs yet'}</dd>
@@ -177,9 +181,9 @@ export function StabilityReport({ data, error, loading, now }: { data: PublicSta
     <section className="stability-section" aria-labelledby="stability-load-title">
       <h2 id="stability-load-title">Load</h2>
       <p className="stability-lead">{live && liveSharers != null
-        ? <>Last hour, across {plural(liveSharers, 'connected unit')}: the CPU averages <strong>{percent(live.cpuMean)}</strong> and the busier DSP <strong>{percent(live.dspMean)}</strong>.</>
+        ? <>Last hour, across {plural(liveSharers, 'sharer')} with a unit connected: the CPU averages <strong>{percent(live.cpuMean)}</strong> and the busier DSP <strong>{percent(live.dspMean)}</strong>.</>
         : <>Live load shows once at least {data.minSharers} sharers have a unit connected in the same hour.</>}{' '}
-        The CPU runs the screen, the sequencer and the modules’ code; each DSP runs the sound of four tracks, and the busier of the two counts. Busy is the load the units stayed at or under 95% of the time.</p>
+        The CPU runs the screen, the sequencer and the modules’ code; each DSP runs the sound of four tracks, and the busier of the two counts. Both are read from 5-minute averages, so a shorter spike is smoothed out; busy is the level 95% of those averages stayed at or under.</p>
       <div className="stability-pair">
         <LoadChart title="CPU" buckets={loadBuckets} hourly={resolution === 'hours'} mean="cpuMean" p95="cpuP95" tools={resolutionControl} fewer={fewer} />
         <LoadChart title="DSP, busier core" buckets={loadBuckets} hourly={resolution === 'hours'} mean="dspMean" p95="dspP95" fewer={fewer} />
@@ -226,9 +230,9 @@ export function StabilityReport({ data, error, loading, now }: { data: PublicSta
 
     <details className="statistics-definitions stability-definitions"><summary>How these figures are counted</summary>
       <p>Everything except the USB sync counts comes from the diagnostics members and visitors chose to share: reports from the last 30 days, from people whose sharing is switched on. Members count once they have confirmed their email. The server adds the reports up and sends this page only the totals; no report, account, guest ID, module list or development base leaves it.</p>
-      <p>Each figure, and each day or hour of a chart, shows only when at least {data.minSharers} different sharers stand behind it. Below that it says “{fewer}” or leaves a hatched gap, never a zero.</p>
+      <p>Each figure, and each day or hour of a chart, shows only when at least {data.minSharers} different sharers stand behind it. Below that it says “{fewer}” or leaves a hatched gap, never a zero. No figure can be worked out from the others either: the 30-day totals add up only the days that show, and a base’s figure stays hidden too when fewer than {data.minSharers} sharers would be left outside the bases that show.</p>
       <p>Hours, daily load, problems and dropouts come from the small log the Octatrack keeps of its own, also while no computer is connected, which the site receives at the next connection. They are placed by the time the site received them, so they can arrive up to about 15 minutes late, or days late for a unit that ran on its own. The 48-hour load comes from units connected to the site at the time.</p>
-      <p>Units sharing is an upper bound: someone who shares from several browsers, or signed in and signed out, counts more than once. USB sync counts come from everyone who syncs, without any identifier.</p>
+      <p>People sharing counts accounts and browsers: someone who shares from several browsers, or signed in and signed out, counts more than once, and one person with several units counts once. USB sync counts come from everyone who syncs, without any identifier.</p>
       <p>This page measures the units and the base. It is not the per-module grades on library cards: <a href="#faq/mods-stability">Are the mods stable?</a> explains those. What a report contains is in <a href="#faq/diagnostics">What do diagnostics send?</a> and the <a href="#privacy">privacy notice</a>.</p>
     </details>
   </div>

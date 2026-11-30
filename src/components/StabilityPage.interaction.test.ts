@@ -44,3 +44,21 @@ it('inspects columns with the keyboard, switches the load period without losing 
   expect((problems.querySelector('.stability-chart-body') as HTMLElement).hidden).toBe(true)
   expect(problems.querySelectorAll('tbody tr')).toHaveLength(STABILITY_DAYS)
 })
+
+it('announces only the columns the reader picks, not the figures a poll brings in', async () => {
+  const render = (value: PublicStability) => act(() => root.render(createElement(StabilityReport, { data: value, error: '', loading: false, now: Date.parse('2026-11-30T12:31:00Z') })))
+  await render(data)
+  const live = () => [...chart('Problems per 100 hours').querySelectorAll('[aria-live]')]
+  expect(live()).toHaveLength(1)
+  expect(live()[0].textContent).toBe('')
+  const later = { ...data, generatedAt: '2026-11-30T12:35:00.000Z', daily: data.daily.map((day, index) => index === STABILITY_DAYS - 1 ? { ...day, hours: 12 } : day) }
+  await render(later)
+  expect(chart('Problems per 100 hours').querySelector('.statistics-selected')?.textContent).toContain('over 12.0 hours')
+  expect(live()[0].textContent).toBe('')
+  const columns = chart('Problems per 100 hours').querySelectorAll<HTMLButtonElement>('.stability-columns button')
+  await act(() => columns[1].click())
+  expect(live()[0].textContent).toContain('Nov 2: 10.00 problems per 100 hours')
+  await render({ ...later, daily: later.daily.map((day, index) => index === 1 ? { ...day, hours: 20 } : day) })
+  expect(chart('Problems per 100 hours').querySelector('.statistics-selected')?.textContent).toContain('over 20.0 hours')
+  expect(live()[0].textContent).toContain('over 10.0 hours')
+})

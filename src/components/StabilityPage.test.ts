@@ -29,7 +29,7 @@ function data(kind: 'full' | 'hidden' | 'mixed'): PublicStability {
     ],
   }
 }
-const render = (value: PublicStability | null, error = '', loading = false) => renderToStaticMarkup(createElement(StabilityReport, { data: value, error, loading, now: NOW }))
+const render = (value: PublicStability | null, error = '', loading = false, polling = true) => renderToStaticMarkup(createElement(StabilityReport, { data: value, error, loading, now: NOW, polling }))
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
 describe('Stability report', () => {
@@ -37,7 +37,8 @@ describe('Stability report', () => {
     const html = render(data('full')), words = text(html)
     expect(html).toContain('<h1>Stability</h1>')
     expect(words).toContain('Live'); expect(words).toContain('Updated'); expect(words).toContain('2 minutes ago'); expect(words).toContain('computed every 5 minutes')
-    expect(words).toMatch(/Units sharing 12 /); expect(words).toContain('7 connected in the last hour')
+    expect(words).toMatch(/People sharing 12 /); expect(words).toContain('7 with a unit connected in the last hour')
+    expect(words).toContain('Last hour, across 7 sharers with a unit connected')
     expect(words).toContain('1,535'); expect(words).toContain('0.98')
     // 7 days of 4 started and 3 kept
     expect(words).toContain('USB syncs kept, 7 days 75%'); expect(words).toContain('21 kept of 28 syncs started')
@@ -65,7 +66,7 @@ describe('Stability report', () => {
   it('says why nothing shows while fewer than five people share, and still shows the sync counts', () => {
     const html = render(data('hidden')), words = text(html)
     expect(words).toContain('Fewer than 5 people share diagnostics yet')
-    expect(words).toMatch(/Units sharing Fewer than 5 sharers/)
+    expect(words).toMatch(/People sharing Fewer than 5 sharers/)
     expect(words).toContain('Problems per 100 hours Fewer than 5 sharers')
     expect(words).toContain('No syncs yet')
     expect(words).toContain('so there is no load to show yet')
@@ -79,7 +80,17 @@ describe('Stability report', () => {
     expect(text(render(null, 'Couldn’t reach the Modwerk community service.'))).toContain('Couldn’t reach the Modwerk community service. The page tries again every 30 seconds.')
     const kept = text(render(data('full'), 'Couldn’t reach the Modwerk community service.'))
     expect(kept).toContain('Couldn’t update: Couldn’t reach the Modwerk community service. Showing the figures from')
-    expect(kept).toContain('Paused'); expect(kept).toMatch(/Units sharing 12 /)
+    expect(kept).toContain('Paused'); expect(kept).toMatch(/People sharing 12 /)
+    // Without community services nothing polls, so the page promises no 30-second retry.
+    const down = text(render(null, 'Community services are unavailable right now. The page tries again when they return.', false, false))
+    expect(down).toContain('tries again when they return'); expect(down).not.toContain('The page tries again every 30 seconds')
+  })
+
+  it('shows no sharer count beside the load, whose own count can differ', () => {
+    const html = render(data('full'))
+    expect(html).toContain('<th scope="col">Busy (95%)</th></tr>')
+    expect(html).not.toMatch(/busy [0-9.]+% · /)
+    expect(text(html)).toContain('Busy: 95% of 5-minute averages at or below')
   })
 
   it('marks an answer older than the stored one may be as paused', () => {
