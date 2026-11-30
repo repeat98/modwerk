@@ -97,6 +97,13 @@ or `jmp` to a function of the module, the stock bytes' SHA-256), and the base ch
 patches and puts the stock bytes back at an undo or a removal. [`examples/frames.c`](elekloader/examples/frames.c)
 detours the call that ends each composed frame and shows the frames counted; `frames2.c` is its next version.
 
+A machine module contributes its record to the base's table `mw_machines` instead (`build_sites.py --contribute
+mw_machines=RECORD:ORDER`, [`examples/sine.c`](elekloader/examples/sine.c); the guide's
+[Machines](README.md#machines)). The table is the loader's hook index 6, after core-mc's hooks 0-5, from
+[events.json](events.json) through `events.py`, which generates the loader's header (`elekloader/base/runtime_events.h`):
+the table's room is eight records, and its 112 stock sites are the base's, so the loader refuses a package that patches
+one. Hooks 4 and 5 take no runtime package yet. `ident` and `mods` answer as before.
+
 - `try` loads the package to RAM on trial and pings once a second; at the end it undoes the set, or keeps it with
   `--keep`. Ten seconds without a link request in any phase but the normal one put the previous set back, as an
   unplugged Octatrack does: Ctrl-C ends a trial that way.

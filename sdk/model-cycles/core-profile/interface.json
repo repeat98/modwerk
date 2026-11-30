@@ -37,7 +37,22 @@
       "since": "0.3"
     }
   ],
-  "tables": [],
+  "tables": [
+    {
+      "name": "mw_machines",
+      "record": 72,
+      "room": 8,
+      "runtime": true,
+      "purpose": "A machine module's struct mw_machine (mc/machine.h) from its runtime package: name, picture, four knobs' names and defaults, Amp Decay's default, update and render, in its slot 6-13 (claimed as machine:<slot>). The base reads the loader's row: the voice loop plays the slot's record, the MACHINES list, wheel and knobs show it; an empty slot reads ---- and stays silent."
+    },
+    {
+      "name": "mw_machine_switches",
+      "record": 8,
+      "room": 8,
+      "runtime": true,
+      "purpose": "A machine module's struct mw_machine_switch (mc/machine.h) next to its mw_machines record: the keys its switches take, PUNCH and GATE. MACHINES held + that key flips the switch in the sound's k 32 (bits 8, 9) instead of PUNCH or GATE on the tracks that play the machine; the LEDs show it while MACHINES is held; the base saves and loads it with the sound."
+    }
+  ],
   "exports": [
     {
       "name": "fw_project",

@@ -133,3 +133,48 @@ The unit asked UPGRADE OS NOW?; after YES it wrote the flash and booted normally
 also the first run of the base with no subscriber on `ev_key_leds`. Not run: the page's dialog in a browser (its
 button waits for the downloads approval), NO at UPGRADE OS NOW?.
 
+## The machine table and its switches on the own core (base 23a7a53a, 30 November 2026)
+
+The release base `23a7a53a…` (Modwerk's own core from #2394 with `mw_machines` and `mw_machine_switches`: 94 bytes
+`.boot`, 46512 `.run`, 125060 `.bss`, 126 sites), built from the stock `model-cycles_OS1.13.syx` (`44fe5862…`) with
+`--version PT01` (`3c01d911…`), flashed with Elektron Transfer on the submitter's Model:Cycles, which ran the release
+base `dda53ffd` before. `elekloader/examples/sine.c` with its PUNCH switch, built by `build_sites.py` (932 bytes, two
+records).
+
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | flash, `ident` | pass: boots, set CRC `0x7946f5e6`, 46576 bytes, armed 0 |
+| 2 | `try sine.mwrm --seconds 10 --keep`; empty pattern, track 1 on SINE after CHORD, PITCH 64, DECAY 60, one trig on step 1 | pass: kept, one live module; SINE after CHORD with TONE's picture; a short tone on C5 |
+| 3 | hold MACHINES, press PUNCH, let go; then MACHINES alone | pass: PUNCH's LED lit while MACHINES is held, the tone an octave lower (C4); the list does not open at the first release and opens at the second |
+| 4 | the switch on, the project saved, another project loaded, this one again | pass: still C4, PUNCH's LED lit while MACHINES is held |
+| 5 | PUNCH alone, track 1 (SINE) and track 2 (KICK) | pass: PUNCH's LED toggles on both as stock; SINE keeps its own envelope, so PUNCH is not heard on it |
+| 6 | MACHINES on track 2 (KICK) | pass: the list opens on the press, as stock |
+| 7 | a trig held on the main page, track 1 on SINE and on TONE | pass: NOTE, VEL and LEN on both. With the MACHINES list open, a held trig and LEVEL/DATA lock a machine, as stock |
+| 8 | `remove sine` while playing | refused: `unsafe (playing?)`, as the loader should |
+| 9 | stopped, `remove sine --seconds 5 --keep`, PLAY | pass: track 1 silent, the MACHINES page reads "----" |
+| 10 | stopped, `try sine.mwrm --seconds 10 --keep`, PLAY without choosing the machine again | pass: SINE plays again on C4: the sound kept its machine and its switch |
+
+Not run on this build: a power cycle with a kept module; GATE as a switch; a switch on a preview note; two machine
+modules; p-locks, LFOs and MIDI CC on an added machine's knobs; recovery with the stock `.syx` over MIDI IN.
+
+## The machine table (base 375717e1)
+
+The release base with the machine table `mw_machines` (`375717e1…`: 76 bytes `.boot`, 45008 `.run`, 124992 `.bss`,
+120 sites), on the submitter's Model:Cycles, 24 November 2026, without a flash of it: the unit ran a development base
+flashed as an OS update (dev base `0740bb23`, the image `520f99e7…` relabelled `MT0D`: `3babe481…`, the same main OS),
+sent by the site's own OS-upgrade sender; it booted normally. `mc_link.py ramboot` then uploaded `f36dccc3…` (stock
+1.13 and `375717e1`, labelled `MT01`, main OS CRC `0x569b5655`) in 4.0 s; the unit reset by itself, and `ident`
+reported `booted from RAM`, CRC `0x569b5655`, set CRC `0x42b4af2`, 45072 bytes.
+
+- **Without a machine module:** on track 1's MACHINES page, LEVEL/DATA turned right ends at CHORD and left at KICK,
+  with six marks under the card, as stock. A pattern with trigs on several tracks played as before.
+- **A machine on trial:** `elekloader/examples/sine.c` (816 bytes, slot 6), `try … --seconds 10 --keep`: SINE comes
+  after CHORD on the MACHINES page, with TONE's picture and seven marks. In an empty pattern, track 1 on SINE with PITCH
+  64 and DECAY 60, one trig on step 1 (C5): a short pure tone on C5 on each first step, gone after about a third of a
+  second. COLOR turned one step: the popup reads "Level" and 101.
+- **Taken out and put back:** `remove sine --seconds 5 --keep`, then PLAY: no sound; the MACHINES page reads "----"
+  with no picture. `try … --keep` again, then PLAY without choosing the machine again: the tone on C5 is back, and the
+  page reads SINE.
+- **Not run on this build:** the base flashed rather than RAM-booted, and a power cycle with it; p-locks, LFOs and MIDI
+  CC on the slot's knobs; SHAPE, SWEEP and CONTOUR's popups; two machine modules; a module's own pictures; the preset
+  dialogs' icons; a project saved with the machine and loaded again; recovery with the stock `.syx`.
