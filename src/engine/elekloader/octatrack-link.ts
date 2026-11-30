@@ -19,6 +19,7 @@ import { describeBase } from './base-variants.ts'
 import { LinkTrail, linkAttachment } from './link-trail.ts'
 import { diagnosticErrorKind } from '../../community/site-diagnostic-events'
 import loaderRefusals from '../../../sdk/runtime/loader-refusals.json' with { type: 'json' }
+import { IN_USE_REFUSAL, inUseBeforeSyncText, packageTarget, UI_OPEN_REFUSAL, type InUseFinding } from './in-use.ts'
 
 export type LinkDiagnostic = Omit<OctatrackDiagnostic, 'id' | 'modules'>
 /** Numeric status fields only; exclude the device's free-text culprit name. */
@@ -574,6 +575,15 @@ export class OctatrackLink {
   private async load(module: string, changes: readonly SetChange[], planned?: string | null) {
     const base = this.state.identity?.base, connection = this.connection
     if (!changes.length || this.state.status !== 'ready' || !this.state.identity?.canSubmit || !base || !await this.claim()) return
+    // Before anything is sent: a module this sync changes that a track, Part or open page still uses, as the base's own
+    // refusal check sees it (IN USE, base 0.8.5 on). Nothing found, or no answer, and the sync goes ahead as before.
+    const inUse = await this.inUseOn(this.transport!, changes).catch(() => undefined)
+    if (connection !== this.connection) return
+    if (inUse?.length) {
+      await this.release()
+      if (connection === this.connection) this.ready({ tone: 'error', text: inUseBeforeSyncText(inUse) })
+      return
+    }
     const abort = this.abort = new AbortController(), total = changes.reduce((sum, change) => sum + change.data.length, 0)
     this.rows = changes.length
     this.replaced = changes.filter(change => change.replaces).map(change => change.module)
@@ -669,6 +679,33 @@ export class OctatrackLink {
   /** The modules the unit's project names that are not installed, while it is idle ([] from a base without MISSING);
    * undefined when it couldn't ask this round, so a poll keeps what it had. */
   async missing(): Promise<MissingModule[] | undefined> { return this.read('missing modules', transport => transport.missing()).then(list => list ?? [], () => undefined) }
+  /** Where the unit would refuse these changes because a module they change or remove is in use (IN USE, capability
+   * feature bit 14, base 0.8.5 on), while it is idle: a finding per module in use, [] when none is, undefined when the
+   * base can't say (no capability, BUSY, a failed read). */
+  whereInUse(changes: readonly SetChange[], signal?: AbortSignal): Promise<InUseFinding[] | undefined> {
+    return this.read('modules in use', transport => this.inUseOn(transport, changes, signal), signal).catch(() => undefined)
+  }
+  private async inUseOn(transport: UsbVendorTransport, changes: readonly SetChange[], signal?: AbortSignal): Promise<InUseFinding[] | undefined> {
+    if (!((this.state.identity?.capabilities?.features ?? 0) & RuntimeFeature.inUse)) return undefined
+    // Only a change that removes or replaces a module on the unit can meet one in use; a new module is in use nowhere.
+    const targets = changes.flatMap(change => {
+      const target = change.replaces ? packageTarget(change.data) : undefined
+      return target ? [{ name: change.module, ...target }] : []
+    })
+    if (!targets.length) return []
+    const installed = await transport.inventory(signal)
+    if (!installed) return undefined
+    const findings: InUseFinding[] = []
+    for (const target of targets) {
+      const entry = installed.findIndex(item => item.module === target.module)
+      if (entry < 0) continue // not running (switched off, or gone): nothing on the unit holds it
+      const answer = await transport.inUse(entry, target.how, signal)
+      // Busy, unanswered or another module at that entry (the inventory moved): not known, so the unit decides as before.
+      if (typeof answer !== 'object' || answer.module !== target.module) continue
+      if (answer.refusal === IN_USE_REFUSAL || answer.refusal === UI_OPEN_REFUSAL) findings.push({ name: target.name, how: target.how, answer })
+    }
+    return findings
+  }
   /** The modules installed on the unit, while it is idle; undefined from a base before INVENTORY (it stalls the request).
    * Rejects with LinkBusyError when it couldn't ask just now. */
   settingPresets() { return this.read('setting presets', transport => transport.settingPresets()) }
