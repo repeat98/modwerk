@@ -158,12 +158,170 @@ def packet_readiness(text):
     return macro + packet + seam + cushion
 
 
+# One ENDPTCOMPLETE read per interrupt (#1284): usbmidi_rx_isr_shim reads it, clears both EP2 bits it saw and keeps
+# them in usbmidi_rx_seen; usbmidi_isr_shim takes its EP2 IN bit from there instead of reading the register again. A
+# second read could find an EP2 OUT completion that landed after the first, clear it and decode it down the 64-byte
+# path, with neither the receiver's room check nor its error check.
+MIDI_ONE_READ = (
+    '    movel   EPCOMPLETE,%d0\n'
+    '    andil   #0x00040004,%d0\n'
+    '    beqs    9f\n'
+    '    movel   %d0,EPCOMPLETE          | w1c the EP2 bits\n',
+    '    movel   usbmidi_rx_seen,%d0     | Modwerk: the EP2 bits usbmidi_rx_isr_shim read and cleared, #1284\n'
+    '    andil   #0x00040000,%d0         | only EP2 IN: the receiver took EP2 OUT\n'
+    '    beqs    9f\n')
+# The transmit queue keeps a burst (#1284): the 256-byte accumulator dropped every message past it while one transfer
+# was in flight, so the end of a SysEx dump or a dense run of notes never reached the host. Modwerk's own queue: a ring
+# of length-prefixed whole messages, of which each transfer encodes as many as fit in the 256 bytes it always encoded.
+MIDI_TX_OLD_START, MIDI_TX_OLD_END = '| ---- TX coalescing queue', '| ---- midi_send entry hook'
+MIDI_TX_OLD_SHA256 = '8fd21975732b10f2be245e73aea6ade71c1837670cbc7b044f825c093edc5360'  # the authored queue it replaces
+MIDI_TX = r"""| ---- TX queue (Modwerk, base_usb_functions.py; replaces the accumulator) --
+| Both senders append complete MIDI messages to a ring of TX_RING bytes, each
+| behind its length (two bytes, high first). A kick, whenever EP2 IN is free,
+| moves as many whole messages as fit in TX_CAP bytes into snd and encodes them
+| as one transfer, as before; the EP2 IN completion kicks again. So a burst
+| longer than one transfer waits in the ring instead of losing its end (#1284).
+| A message longer than TX_CAP, or one the ring has no room for, is dropped
+| whole and counted in usbmidi_tx_drops. usbmidi_tx_acc_len is the ring's bytes
+| in use, lengths included: clearing it empties the ring whatever the read
+| index holds (usbmidi_rx_bus_end clears it at usbmidi_up + 4).
+.set TX_CAP, 256                    | raw MIDI bytes one transfer encodes
+.set TX_RING, 4096                  | a power of two
+.set TX_MASK, TX_RING-1
+
+| usbmidi_tx_append(len=%d0, buf=%a0): queue one complete message, then
+| kick. Masks interrupts around the ring. Trashes %d0-%d3/%a0-%a1.
+usbmidi_tx_append:
+    tstl    %d0
+    bles    9f                      | nothing to queue
+    cmpil   #TX_CAP,%d0
+    bgts    7f                      | longer than one transfer: drop, count
+    movew   %sr,%d2
+    movew   #0x2700,%sr
+    mvzw    usbmidi_tx_acc_len,%d1  | bytes in use
+    movel   %d1,%d3
+    addl    %d0,%d3
+    addql   #2,%d3                  | in use with this message and its length
+    cmpil   #TX_RING,%d3
+    bgts    6f                      | no room: drop, count
+    movew   %d3,usbmidi_tx_acc_len
+    mvzw    usbmidi_tx_head,%d3
+    addl    %d3,%d1
+    andil   #TX_MASK,%d1            | the write index: head + in use
+    lea     usbmidi_tx_acc,%a1
+    movel   %d0,%d3
+    lsrl    #8,%d3
+    moveb   %d3,%a1@(0,%d1:l)       | the length, high byte
+    addql   #1,%d1
+    andil   #TX_MASK,%d1
+    moveb   %d0,%a1@(0,%d1:l)       | low byte
+5:  addql   #1,%d1
+    andil   #TX_MASK,%d1
+    moveb   %a0@+,%d3
+    moveb   %d3,%a1@(0,%d1:l)
+    subql   #1,%d0
+    bnes    5b
+    movew   %d2,%sr
+    bra     usbmidi_tx_kick
+6:  movew   %d2,%sr
+7:  addql   #1,usbmidi_tx_drops
+9:  rts
+
+| usbmidi_tx_kick: if EP2 IN is free and the ring holds a message, move whole
+| messages into snd, TX_CAP bytes at most, and encode snd as one transfer.
+| Masks only the move; the encode runs unmasked on the stable snd buffer
+| (tx_busy serialises kicks). Trashes %d0-%d2/%a0-%a1, as before.
+usbmidi_tx_kick:
+    lea     %sp@(-16),%sp
+    moveml  %d3-%d6,%sp@
+    movew   %sr,%d5
+    movew   #0x2700,%sr
+    tstb    usbmidi_tx_busy
+    bnew    8f
+    mvzw    usbmidi_tx_acc_len,%d0  | bytes in use
+    tstl    %d0
+    beqw    8f                      | nothing queued
+    mvzw    usbmidi_tx_head,%d1     | the read index
+    lea     usbmidi_tx_acc,%a0
+    lea     usbmidi_tx_snd,%a1
+    moveq   #0,%d2                  | bytes in snd
+1:  mvzb    %a0@(0,%d1:l),%d3
+    lsll    #8,%d3
+    movel   %d1,%d4
+    addql   #1,%d4
+    andil   #TX_MASK,%d4
+    moveb   %a0@(0,%d4:l),%d3       | d3 = the next message's length
+    movel   %d2,%d6
+    addl    %d3,%d6
+    cmpil   #TX_CAP,%d6
+    bgts    5f                      | it goes in the next transfer
+    movel   %d6,%d2
+    subl    %d3,%d0
+    subql   #2,%d0                  | in use without it
+2:  addql   #1,%d4
+    andil   #TX_MASK,%d4
+    moveb   %a0@(0,%d4:l),%d6
+    moveb   %d6,%a1@+
+    subql   #1,%d3
+    bnes    2b
+    addql   #1,%d4
+    andil   #TX_MASK,%d4
+    movel   %d4,%d1                 | the read index past it
+    tstl    %d0
+    bnes    1b                      | another message
+5:  movew   %d1,usbmidi_tx_head
+    movew   %d0,usbmidi_tx_acc_len
+    moveq   #1,%d6
+    moveb   %d6,usbmidi_tx_busy     | claim the transfer (reg -> abs)
+    movew   %d2,usbmidi_tx_snd_len  | remember length for the encode
+    movew   %d5,%sr                 | encode with interrupts restored
+    moveml  %sp@,%d3-%d6
+    lea     %sp@(16),%sp
+    mvzw    usbmidi_tx_snd_len,%d0
+    lea     usbmidi_tx_snd,%a0
+    movel   %a0,%sp@-               | buf
+    movel   %d0,%sp@-               | len
+    jsr     ENCODER
+    addql   #8,%sp
+    rts
+8:  movew   %d5,%sr
+    moveml  %sp@,%d3-%d6
+    lea     %sp@(16),%sp
+    rts
+
+"""
+MIDI_TX_DATA = (
+    'usbmidi_tx_drops:   .long 0\n'
+    'usbmidi_tx_acc:  .space TX_CAP\n'
+    'usbmidi_tx_snd:  .space TX_CAP\n'
+    '    .balign 2\n',
+    'usbmidi_tx_drops:   .long 0\n'
+    'usbmidi_tx_head:    .word 0         | Modwerk: the ring\'s read index\n'
+    '    .bss                            | the ring and snd hold nothing at a start: not in the image\n'
+    '    .balign 4\n'
+    'usbmidi_tx_acc:  .space TX_RING\n'
+    'usbmidi_tx_snd:  .space TX_CAP\n'
+    '    .text\n'
+    '    .balign 2\n')
+
+
 def midi_source(text):
-    """The MIDI ISR delegates its stock tail to the base's vendor poll owner."""
+    """The MIDI ISR delegates its stock tail to the base's vendor poll owner, takes the EP2 bits the receiver read, and
+    queues with Modwerk's transmit ring (#1284)."""
     before = '    jmp     0x4001e60c'
     if text.count(before) != 1:
         raise ValueError('The authored MIDI ISR continuation changed.')
-    return text.replace(before, '    jmp     modwerk_ep0_poll_shim')
+    text = text.replace(before, '    jmp     modwerk_ep0_poll_shim')
+    for old, new in (MIDI_ONE_READ, MIDI_TX_DATA):
+        if text.count(old) != 1:
+            raise ValueError('The authored MIDI ISR or transmit queue changed.')
+        text = text.replace(old, new)
+    if text.count(MIDI_TX_OLD_START) != 1 or text.count(MIDI_TX_OLD_END) != 1:
+        raise ValueError('The authored MIDI transmit queue changed.')
+    start, end = text.index(MIDI_TX_OLD_START), text.index(MIDI_TX_OLD_END)
+    if hashlib.sha256(text[start:end].encode()).hexdigest() != MIDI_TX_OLD_SHA256:
+        raise ValueError('The authored MIDI transmit queue changed.')
+    return text[:start] + MIDI_TX + text[end:]
 
 
 # The UART0 ISR (0x400106ec) stamps each DIN 0xF8 into CLK_T and the delta into CLK_DT, as the receiver stamps a USB
@@ -352,6 +510,30 @@ mw_usb_midi_disk_holds: .long 0     | how often DISK MODE held USB MIDI
 '''
 
 
+# One ENDPTCOMPLETE read per interrupt (#1284, MIDI_ONE_READ above): the receiver's ISR clears both EP2 bits it read, at
+# once, and keeps them for usbmidi_isr_shim; its own EP2 OUT clear goes.
+RECEIVER_ONE_READ = (
+    ('usbmidi_rx_isr_shim:\n    lea     %sp@(-36),%sp\n    moveml  %d1-%d5/%a0-%a3,%sp@\n',
+     'usbmidi_rx_isr_shim:\n    lea     %sp@(-36),%sp\n    moveml  %d1-%d5/%a0-%a3,%sp@\n'
+     '    clrl    usbmidi_rx_seen         | Modwerk: nothing read yet (#1284)\n'),
+    ('    movel   EPCOMPLETE,%d0\n    btst    #2,%d0\n',
+     '    movel   EPCOMPLETE,%d0\n'
+     '    andil   #EP2_BITS,%d0\n'
+     '    beqs    12f\n'
+     '    movel   %d0,usbmidi_rx_seen     | for usbmidi_isr_shim: it reads ENDPTCOMPLETE no more\n'
+     '    movel   %d0,EPCOMPLETE          | w1c the EP2 bits read, once\n'
+     '12: btst    #2,%d0\n'),
+    ('2:  moveq   #4,%d1\n    movel   %d1,EPCOMPLETE          | w1c EP2 OUT\n', '2:\n'),
+)
+RECEIVER_ONE_READ_SITES = tuple(old for old, _ in RECEIVER_ONE_READ)
+RECEIVER_SEEN = '''
+| ---- One ENDPTCOMPLETE read (Modwerk, base_usb_functions.py, #1284) --------
+    .global usbmidi_rx_seen
+    .balign 4
+usbmidi_rx_seen:  .long 0           | the EP2 bits this interrupt read and cleared
+'''
+
+
 def receiver_source(text):
     """The shared USB MIDI receiver, with USB clock and transport giving way while DIN clocks, a USB message keeping
     DIN's running status, and USB MIDI resting in DISK MODE. The import stays exact."""
@@ -360,8 +542,11 @@ def receiver_source(text):
     gate = '    tstb    usbmidi_up\n    beqw    9f\n'
     # The decoder's loop grows past a short branch's reach: its two loop branches become word branches.
     loop_in, loop_back = '    bles    8f\n    movew   %sr,%d5\n', '    bgts    3b\n8:  rts\n'
-    if any(text.count(line) != 1 for line in (stamp, fits, held, enqueued, gate, loop_in, loop_back)) or 'mw_usb_' in text:
+    if any(text.count(line) != 1 for line in (stamp, fits, held, enqueued, gate, loop_in, loop_back) + RECEIVER_ONE_READ_SITES) \
+            or 'mw_usb_' in text or 'usbmidi_rx_seen' in text:
         raise ValueError('The authored USB MIDI receiver changed; review the DIN clock guard, running status and disk hold.')
+    for old, new in RECEIVER_ONE_READ:
+        text = text.replace(old, new)
     text = text.replace(loop_in, '    blew    8f\n    movew   %sr,%d5\n').replace(loop_back, '    bgtw    3b\n8:  rts\n')
     text = text.replace(stamp, stamp + '    movel   %d1,mw_usb_clk_stamp\n')
     text = text.replace(held, '    beqs    5f\n    bsrw    mw_usb_din_hold\n4:  movew   #0x2700,%sr\n')
@@ -373,7 +558,7 @@ def receiver_source(text):
     movew   %d5,%sr                 | DIN is clocking: drop the event
     bras    5f
 10: moveq   #0,%d2
-''') + DIN_STATE + DISK_HOLD + CLOCK_GUARD
+''') + RECEIVER_SEEN + DIN_STATE + DISK_HOLD + CLOCK_GUARD
 
 
 def audio_include(key):

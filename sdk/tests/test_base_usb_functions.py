@@ -85,13 +85,139 @@ class BaseUsbFunctions(unittest.TestCase):
         with self.assertRaises(ValueError):
             functions.audio_source(original.replace('.set UAC2_AS_IFACE,  4 ', '.set UAC2_AS_IFACE,  6 '))
 
-    def test_midi_changes_only_the_single_isr_tail_and_refuses_drift(self):
+    def test_midi_changes_the_isr_tail_its_completion_read_and_the_transmit_queue_only_and_refuses_drift(self):
         original = (ROOT / 'sdk/octabam/platform/usb-midi/usbmidi.s').read_text()
         made = functions.midi_source(original)
-        self.assertEqual(made.replace('    jmp     modwerk_ep0_poll_shim', '    jmp     0x4001e60c'), original)
-        for broken in (original.replace('    jmp     0x4001e60c', ''), original + '\n    jmp     0x4001e60c'):
+        start, end = original.index(functions.MIDI_TX_OLD_START), original.index(functions.MIDI_TX_OLD_END)
+        back = made.replace('    jmp     modwerk_ep0_poll_shim', '    jmp     0x4001e60c')
+        for old, new in (functions.MIDI_ONE_READ, functions.MIDI_TX_DATA):
+            back = back.replace(new, old)
+        back = back.replace(functions.MIDI_TX, original[start:end])
+        self.assertEqual(back, original)  # #1284: nothing else of the authored file changes
+        self.assertNotIn('EPCOMPLETE,%d0', made)  # the receiver reads ENDPTCOMPLETE; this ISR takes its EP2 IN bit
+        for broken in (original.replace('    jmp     0x4001e60c', ''), original + '\n    jmp     0x4001e60c',
+                       original.replace('    andil   #0x00040004,%d0\n', ''), original.replace('.set TX_CAP, 256', '.set TX_CAP, 255'),
+                       original + functions.MIDI_TX_OLD_START):
             with self.assertRaises(ValueError):
                 functions.midi_source(broken)
+
+    @unittest.skipUnless(shutil.which('m68k-elf-as') and importlib.util.find_spec('unicorn'), 'ColdFire binutils or Unicorn unavailable')
+    def test_a_midi_burst_reaches_the_host_whole_and_the_isr_reads_completions_once(self):
+        """#1284 on the assembled units: a burst longer than one transfer, a full ring, a message too long to send,
+        the queue a bus reset empties, and an EP2 OUT completion that lands while the ISR runs."""
+        from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE, UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE
+        from unicorn import m68k_const as m
+        builder = load('usb_midi_queue_builder', 'sdk/runtime/loader/build.py')
+        ORIGIN, RET, POLL, ENCODER, COMPLETE = 0x10000, 0x7fff0, 0x7ffe0, 0x4001d204, 0xfc0b01bc
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            objects = []
+            for name, text in (('midi', functions.midi_source((ROOT / 'sdk/octabam/platform/usb-midi/usbmidi.s').read_text())),
+                               ('rx', functions.receiver_source((ROOT / 'sdk/machines/octatrack/elekloader/usbmidi_rx.s').read_text()))):
+                (root / (name + '.s')).write_text(text)
+                subprocess.run(['m68k-elf-as', '-mcpu=54455', '-o', str(root / (name + '.o')), str(root / (name + '.s'))], check=True)
+                objects.append(str(root / (name + '.o')))
+            (root / 'q.ld').write_text(builder.SCRIPT % ORIGIN)
+            subprocess.run(['m68k-elf-ld', '-T', str(root / 'q.ld'), '--defsym=modwerk_ep0_poll_shim=%#x' % POLL,
+                            '-o', str(root / 'q.elf'), *objects], check=True)
+            subprocess.run(['m68k-elf-objcopy', '-O', 'binary', '-j', '.image', str(root / 'q.elf'), str(root / 'q.bin')], check=True)
+            symbols = {line.split()[2]: int(line.split()[0], 16) for line in subprocess.check_output(
+                ['m68k-elf-nm', str(root / 'q.elf')], text=True).splitlines() if len(line.split()) == 3}
+            code = (root / 'q.bin').read_bytes()
+        uc = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
+        uc.ctl_set_cpu_model(m.UC_CPU_M68K_CFV4E)
+        uc.mem_map(ORIGIN, 0x10000)
+        for page in (0x7e000, 0x7f000, 0x4001d000, 0x40092000, 0x46100000, 0x46c83000, 0x46c8c000, 0x4ec94000, 0x4ec95000,
+                     0x4ecc9000, 0xfc070000, 0xfc0b0000):
+            uc.mem_map(page, 0x1000)
+        uc.mem_write(ORIGIN, code)
+        for stub in (ENCODER, 0x4001d184, 0x40092bbc):  # the encoder, the EP2 OUT prime, midi_rx_enqueue: return
+            uc.mem_write(stub, b'\x4e\x75')
+        sent, enqueued = [], []
+        sp = lambda: uc.reg_read(m.UC_M68K_REG_A7)
+        long = lambda at: struct.unpack('>I', uc.mem_read(at, 4))[0]
+        def encode(u, *_):
+            length, buf = long(sp() + 4), long(sp() + 8)
+            sent.append(bytes(u.mem_read(buf, length)))
+        uc.hook_add(UC_HOOK_CODE, encode, begin=ENCODER, end=ENCODER)
+        uc.hook_add(UC_HOOK_CODE, lambda u, *_: enqueued.append(u.mem_read(sp() + 7, 1)[0]), begin=0x40092bbc, end=0x40092bbc)
+        complete = {'bits': 0, 'reads': 0, 'later': 0}  # ENDPTCOMPLETE: write 1 to clear; `later` lands once EP2 OUT is primed
+        def read_complete(u, access, address, size, value, data):
+            u.mem_write(COMPLETE, struct.pack('>I', complete['bits']))
+            complete['reads'] += 1
+        def primed(u, *_):  # the host's next packet completes at once
+            complete['bits'] |= complete['later']
+            complete['later'] = 0
+        uc.hook_add(UC_HOOK_CODE, primed, begin=0x4001d184, end=0x4001d184)
+        def clear_complete(u, access, address, size, value, data):
+            complete['bits'] &= ~value
+        uc.hook_add(UC_HOOK_MEM_READ, read_complete, begin=COMPLETE, end=COMPLETE + 3)
+        uc.hook_add(UC_HOOK_MEM_WRITE, clear_complete, begin=COMPLETE, end=COMPLETE + 3)
+        def run(at, until=RET, **registers):
+            uc.reg_write(m.UC_M68K_REG_SR, 0x2000)
+            uc.reg_write(m.UC_M68K_REG_A7, 0x7ff00)
+            uc.mem_write(0x7ff00, struct.pack('>I', RET))
+            for name, value in registers.items():
+                uc.reg_write(getattr(m, 'UC_M68K_REG_' + name.upper()), value)
+            uc.emu_start(at, until, count=200000)
+            self.assertEqual(uc.reg_read(m.UC_M68K_REG_PC), until)
+            self.assertEqual(uc.reg_read(m.UC_M68K_REG_SR) & 0x700, 0)
+        def append(message):
+            uc.mem_write(0x7e000, message)
+            run(symbols['usbmidi_tx_append'], d0=len(message), a0=0x7e000)
+        busy = lambda value: uc.mem_write(symbols['usbmidi_tx_busy'], bytes((value,)))
+        drops = lambda: long(symbols['usbmidi_tx_drops'])
+        def drain():  # each EP2 IN completion frees the transfer and kicks the next
+            for _ in range(100):
+                count = len(sent)
+                busy(0), run(symbols['usbmidi_tx_kick'])
+                if len(sent) == count:
+                    return
+            self.fail('the queue never drained')
+        uc.mem_write(symbols['usbmidi_up'], b'\x01')
+        # A burst: 60 SysEx messages of 37 bytes and 50 notes, 2,370 bytes, all queued while the first is sent.
+        burst = [bytes([0xf0, *[(k + i) & 0x7f for i in range(35)], 0xf7]) for k in range(60)] + [bytes((0x90, k, 100)) for k in range(50)]
+        for message in burst:
+            append(message)
+        self.assertEqual((len(sent), drops()), (1, 0))
+        drain()
+        self.assertEqual(b''.join(sent), b''.join(burst))
+        self.assertTrue(all(len(chunk) <= 256 for chunk in sent))
+        ends, at = set(), 0
+        for message in burst:
+            at += len(message); ends.add(at)
+        at = 0
+        for chunk in sent:  # every transfer is whole messages
+            at += len(chunk); self.assertIn(at, ends)
+        self.assertEqual(long(symbols['usbmidi_tx_acc_len']) >> 16, 0)
+        # The ring full: what does not fit is dropped whole and counted, the rest arrives in order.
+        sent.clear(), busy(1)
+        flood = [bytes([0xf0, k & 0x7f, *bytes(60), 0xf7]) for k in range(80)]  # 63 bytes and their length each
+        for message in flood:
+            append(message)
+        kept = 4096 // (len(flood[0]) + 2)
+        self.assertEqual(drops(), len(flood) - kept)
+        drain()
+        self.assertEqual(b''.join(sent), b''.join(flood[:kept]))
+        # A message longer than one transfer: dropped, counted, nothing queued.
+        sent.clear(), busy(1), append(bytes([0xf0, *bytes(300), 0xf7]))
+        self.assertEqual((drops(), long(symbols['usbmidi_tx_acc_len']) >> 16), (len(flood) - kept + 1, 0))
+        # A bus reset clears the bytes in use (usbmidi_rx_bus_end, at usbmidi_up + 4): the ring is empty, and queues again.
+        append(bytes((0x90, 1, 1))), uc.mem_write(symbols['usbmidi_up'] + 4, b'\0\0')
+        drain()
+        self.assertEqual(sent, [])
+        busy(1), append(bytes((0x80, 1, 0))), drain()
+        self.assertEqual(sent, [bytes((0x80, 1, 0))])
+        # The ISR with EP2 IN and OUT done, and the host's next packet completing as soon as EP2 OUT is primed again:
+        # one read, both bits cleared and both taken, and the next packet's completion left for the next interrupt
+        # (a second read took it down the 64-byte path).
+        sent.clear(), busy(1), append(bytes((0x90, 2, 2)))
+        uc.mem_write(0x4ecc9000, bytes((9, 0x90, 64, 127)))
+        uc.mem_write(0x4ec953e4, struct.pack('>I', (64 - 4) << 16 | 0x80))
+        complete.update(bits=0x40004, reads=0, later=0x4)
+        run(symbols['usbmidi_rx_isr_shim'], until=POLL)
+        self.assertEqual((complete['reads'], complete['bits']), (1, 0x4))
+        self.assertEqual((sent, enqueued), ([bytes((0x90, 2, 2))], [0x90, 64, 127]))
 
     def test_receiver_clock_guard_is_two_insertions_and_refuses_drift(self):
         original = (ROOT / 'sdk/machines/octatrack/elekloader/usbmidi_rx.s').read_text()

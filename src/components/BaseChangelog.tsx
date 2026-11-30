@@ -19,6 +19,7 @@ const releases: Record<'octatrack' | 'rytm' | 'zoom', [BaseRelease, ...BaseRelea
         { area: 'Reports', detail: 'Diagnostics say what a refused pick was judged by (the load, the room and the line), and which tracks a PATTERN IS BUSY pause silenced and why.' },
         { area: 'Reports', detail: 'When your modules don’t save to the card, the diagnostics say which step failed and at which sector, so a full or damaged card can be told apart.', note: '2026-11-30-octatrack-save-failure-record' },
         { area: 'Effects', detail: 'A Part or Kit change while playing gives every track its new effects at once. Before, a track with no trig in the new pattern kept the old effect, played with the new Part’s knobs and scenes, so a reverb setting could come out as bitcrush.', note: '2026-11-29-octatrack-part-switch-effects' },
+        { area: 'USB MIDI', detail: 'A long burst to the computer, like a SysEx dump or a dense run of notes, arrives whole and in order instead of losing its end, and a packet from the computer that lands during the USB interrupt is read the normal way. Reported by Tim Hastie.', note: '2026-11-30-octatrack-usb-midi-burst' },
         { area: 'Effects', detail: 'A reverb or delay that a Part or pattern change brings onto a track starts on its own echo memory. Before, it could share another track’s, smearing or ringing on both tracks.', note: '2026-11-30-octatrack-part-change-buffer' },
       ],
     },
