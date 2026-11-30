@@ -7,8 +7,8 @@ import { sha } from '../engine/elektron/bytes.ts'
 import { depackSection } from '../engine/elektron/codec/depack.ts'
 import { ELEKTRON_VENDOR_ID, OCTATRACK_PRODUCT_ID, OctatrackLink, type LinkDevice, type LinkSession, type LinkUsb } from '../engine/elekloader/octatrack-link.ts'
 import { UPLOAD_TIMEOUT_MAX_MS, UploadDeviceError, UploadUnconfirmedError } from '../engine/elekloader/upload-session.ts'
-import { SELFTEST_BYTES, VENDOR_CLASS, VENDOR_PROTOCOL, VENDOR_SUBCLASS } from '../engine/elekloader/upload-usb.ts'
-import type { UploadPhaseName, UploadResultName, UploadStatus } from '../engine/elekloader/upload-wire.ts'
+import { SELFTEST_BYTES, VENDOR_CLASS, VENDOR_PROTOCOL, VENDOR_SUBCLASS, VendorTransportError } from '../engine/elekloader/upload-usb.ts'
+import { UPLOAD_CHUNK, type UploadPhaseName, type UploadResultName, type UploadStatus } from '../engine/elekloader/upload-wire.ts'
 import { publishedBinding as baseBinding } from '../engine/elekloader/octatrack-publication.ts'
 import { runtimeId } from '../engine/elekloader/module-set.ts'
 
@@ -103,6 +103,11 @@ export interface FakeUnit {
   kept: string[]
   /** DIAG version 3 (request 4): frames, refusals, resets, primes, completions and abandons; absent, it stalls. */
   ep0?: number[]
+  /** The computer or cable fails every CHUNK transfer carrying more payload bytes than this: the first CHUNK's data
+   * stage never arrives, the browser reports a transfer error and the transaction stays staged (`staged`). */
+  stallAbove?: number
+  /** Each staging's CHUNK payload size and the bytes it got through, in order. */
+  stagings: { chunk: number; data: Uint8Array }[]
   /** IN USE (request 44, capability feature bit 14, base 0.8.5 on, elekloader/in_use.h): what the base answers for each
    * installed module (its runtime id, hex) after one PENDING; a module not listed is in use nowhere. Absent: a base
    * before it (no capability bit, the request stalls). `held` is byte 13 (1 effect, 2 Parts, 4 page, 8 elsewhere). */
@@ -202,7 +207,7 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
   }
   let device: LinkDevice | undefined = kind === 'none' ? undefined : make(kind === 'base')
   const unit: FakeUnit = {
-    taken: false, playing: false, installed: { moduleIds: [], removedStockFx: [] }, active: FAKE_BASE, modules: [], kept: [],
+    taken: false, playing: false, installed: { moduleIds: [], removedStockFx: [] }, active: FAKE_BASE, modules: [], kept: [], stagings: [],
     base: FAKE_BASE, flashed: FAKE_BASE, updatesBase: true, moduleSets: false,
     usb: {
       async requestDevice() { if (!device) throw new DOMException('No device selected.', 'NotFoundError'); return device },
@@ -224,7 +229,7 @@ export function fakeSession(unit: FakeUnit, delay = 0) {
     let status: UploadStatus = { command: 'hello', transaction: 0, result: 'ok', phase: unit.staged ? 'receiving' : unit.orphan ? 'trial' : 'normal', activeKnown: true, generation: unit.orphan ? 1 : 0,
       lastTransaction: unit.orphan ? unit.orphanTransaction ?? 7 : 0, currentTransaction: unit.orphan ? unit.orphanTransaction ?? 7 : 0, received: 0, capacity: unit.capacity ?? 262144, base: unit.base, session: unit.bootSession ?? '00'.repeat(32),
       active: unit.orphan ?? unit.active }
-    let staged = unit.active, owned = false, data: Uint8Array | undefined
+    let staged = unit.active, owned = false, trusted = true, data: Uint8Array | undefined
     // The base a staged container holds: its section's image. A base before the two slots writes only itself.
     const written = () => unit.slots ? fakeBaseOf(depackSection(data!.subarray(0x12))) : unit.base
     const step = async (phase: UploadPhaseName, refuse?: UploadResultName) => {
@@ -235,17 +240,24 @@ export function fakeSession(unit: FakeUnit, delay = 0) {
     }
     await wait()
     return {
-      get status() { return status }, connectionTrusted: true,
-      async stage(pkg, { signal, progress } = {}) {
+      get status() { return status }, get connectionTrusted() { return trusted },
+      async stage(pkg, { signal, progress, chunk = UPLOAD_CHUNK } = {}) {
         if (unit.playing) return step('normal', 'unsafe')
         if (unit.refusal || unit.restoring || unit.saveFailed) return step('normal', 'rejected')
         if (unit.stageLosses && String.fromCharCode(...pkg.data.subarray(0, 4)) === 'ELEK' && unit.stageLosses-- > 0) { await wait(); throw new UploadUnconfirmedError('hello was not confirmed', status) }
+        if (unit.stallAbove !== undefined && chunk > unit.stallAbove) { // ENTER and BEGIN went through; the first CHUNK did not
+          await wait(); unit.staged = true; trusted = false
+          status = { ...status, phase: 'receiving', received: 0, currentTransaction: status.lastTransaction + 1, lastTransaction: status.lastTransaction + 1 }
+          throw new UploadUnconfirmedError('chunk was not confirmed; no further commands will be sent on this connection.', status,
+            new VendorTransportError('The submission failed without a device refusal.'), { command: 'chunk', chunkOffset: 0 })
+        }
         staged = pkg.sha256; data = pkg.data
         for (let sent = 0; sent < pkg.data.length;) {
           if (signal?.aborted) { status = { ...status, phase: 'normal' }; throw new DOMException('Module staging cancelled.', 'AbortError') }
           await wait()
-          sent = Math.min(pkg.data.length, sent + 4096); progress?.(sent, pkg.data.length)
+          sent = Math.min(pkg.data.length, sent + chunk); progress?.(sent, pkg.data.length)
         }
+        unit.stagings.push({ chunk, data: pkg.data.slice() })
         return step('verified')
       },
       activate: async () => {

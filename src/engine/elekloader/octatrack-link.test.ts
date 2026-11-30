@@ -4,7 +4,7 @@ import { FAKE_BASE, fakeBaseOf, fakeSession, fakeUnit } from '../../dev/octatrac
 import { packSection } from '../elektron/codec/pack.ts'
 import { encodeBin } from '../elektron/octatrack-container.ts'
 import { removalPackage } from './module-set'
-import { BaseTooBigError, LinkBusyError, OctatrackLink, POWER_CYCLE_MS, RECONNECT_WAIT_MS, StaleLoadError, inUseText, linkBusy, octatrackRank, openFailure, pickOctatrack, tabLocks, type LinkDevice, type LinkUsb } from './octatrack-link'
+import { BaseTooBigError, LinkBusyError, OctatrackLink, POWER_CYCLE_MS, STAGE_CHUNK_KEY, RECONNECT_WAIT_MS, StaleLoadError, inUseText, linkBusy, octatrackRank, openFailure, pickOctatrack, tabLocks, type LinkDevice, type LinkUsb } from './octatrack-link'
 import { UploadUnconfirmedError } from './upload-session'
 import { UsbVendorTransport, VendorTransportError, parseBaseSlots } from './upload-usb'
 
@@ -17,7 +17,9 @@ async function linked(kind: 'base' | 'stock' | 'none' = 'base', moduleSets = fal
   return { unit, link }
 }
 // Each link gets its own in-tab lock; Node's own navigator.locks would be shared by every test.
-beforeEach(() => { vi.stubGlobal('navigator', {}) })
+// Browser storage too: the piece size a link remembers (STAGE_CHUNK_KEY) must not carry over between tests.
+const memoryStorage = () => { const items = new Map<string, string>(); return { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => { items.set(key, String(value)) }, removeItem: (key: string) => { items.delete(key) } } }
+beforeEach(() => { vi.stubGlobal('navigator', {}); vi.stubGlobal('localStorage', memoryStorage()) })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
 describe('finding the unit', () => {
@@ -267,13 +269,14 @@ describe('sending a module', () => {
       let calls = 0
       const connect: typeof base = async (...args) => {
         const session = await base(...args)
-        if (++calls !== 2) return session
-        let trusted = true // the update's session: a chunk's reply goes missing mid-transfer
+        if (++calls < 2) return session
+        let trusted = true // the update's sessions: a chunk's reply goes missing mid-transfer, in smaller pieces too
         return Object.create(session, {
           connectionTrusted: { get: () => trusted },
           stage: { value: async () => {
             trusted = false; unit.staged = true
-            if (unit.ep0) unit.ep0 = [10, 6, 2, 50, 50, 0, 0x0fc00020] // eight submissions refused at their SETUP, across the wrap; a data buffer error
+            // Eight submissions refused at their SETUP each attempt, the first across the wrap; a data buffer error.
+            if (unit.ep0) unit.ep0 = [10, (unit.ep0[1] + 8) >>> 0, 2, 50, 50, 0, 0x0fc00020]
             throw new UploadUnconfirmedError('chunk was not confirmed', session.status, cause, {command: 'chunk', chunkOffset: 4043, sequence: 9})
           } },
         })
@@ -525,6 +528,88 @@ describe('sending a module', () => {
     drop = true; unit.refusal = undefined
     await link.update('PREVIEW VOL', one)
     expect(link.getState().notice?.card).toBeUndefined() // the count started again
+  })
+  describe('a stalled transfer', () => {
+    const watch = (link: OctatrackLink) => {
+      const events: { event: string; step?: string; error?: string; kind?: string; frames?: unknown; upload?: unknown }[] = []
+      link.subscribeDiagnostics(({ event, step, error, kind, frames, upload }) => {
+        if (['sync_failed', 'kept'].includes(event)) events.push({ event, ...step ? { step } : {}, ...error ? { error } : {}, ...kind ? { kind } : {}, ...frames ? { frames } : {}, ...upload ? { upload } : {} })
+      })
+      return events
+    }
+    it('sends the set again in smaller pieces, the same bytes, and starts there next time', async () => {
+      const unit = fakeUnit(), base = fakeSession(unit), connect = vi.fn(base)
+      unit.stallAbove = 1024 // this computer fails the full 4 KiB transfer
+      const link = new OctatrackLink(unit.usb, connect, 300), events = watch(link)
+      await link.connect(); await link.update('PREVIEW VOL', one)
+      expect(link.getState().status).toBe('trial')
+      expect(unit.staged).toBe(false) // the stalled transaction was undone before the set went again
+      expect(unit.stagings.map(item => item.chunk)).toEqual([1024])
+      expect(unit.stagings[0].data).toEqual(data)
+      expect(connect).toHaveBeenCalledTimes(3) // connect's hello, the sync's session, the restart's
+      await link.keep()
+      expect(events).toEqual([{ event: 'kept', frames: { chunk: 1024, restarts: 1 } }])
+      expect(localStorage.getItem(STAGE_CHUNK_KEY)).toBe('1024')
+      await link.update('PREVIEW VOL', one); await link.keep()
+      expect(unit.stagings.map(item => item.chunk)).toEqual([1024, 1024]) // no stall the second time
+      expect(events.at(-1)).toEqual({ event: 'kept', frames: { chunk: 1024, restarts: 0 } })
+      // A new page in the same browser starts small as well.
+      const again = new OctatrackLink(unit.usb, fakeSession(unit), 300)
+      await again.connect(); await again.update('PREVIEW VOL', one)
+      expect(unit.stagings.map(item => item.chunk)).toEqual([1024, 1024, 1024])
+    })
+    it('fails as before when the smallest pieces stall too, and offers the card file the second time', async () => {
+      const unit = fakeUnit(), base = fakeSession(unit), connect = vi.fn(base)
+      unit.stallAbove = 100
+      const link = new OctatrackLink(unit.usb, connect, 300), events = watch(link)
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        await link.connect(); await link.update('PREVIEW VOL', one)
+        expect(events).toEqual([{ event: 'sync_failed', step: 'stage', error: 'transport', kind: 'VendorTransportError',
+          frames: { chunk: 256, restarts: 2 }, upload: { command: 'chunk', chunkOffset: 0 } }])
+        expect(unit.stagings).toEqual([]); expect(unit.staged).toBe(false)
+        expect(link.getState()).toMatchObject({ status: 'ready', active: FAKE_BASE, notice: { tone: 'error', text: 'The Octatrack missed a reply, so nothing changed. Try again.' } })
+        expect(link.getState().notice?.card).toBeUndefined()
+        expect(localStorage.getItem(STAGE_CHUNK_KEY)).toBeNull() // nothing got through: nothing to remember
+        await link.update('PREVIEW VOL', one)
+        expect(link.getState().notice?.card).toBe(true)
+      } finally { log.mockRestore() }
+    })
+    it('does not send again after a refusal, a lost reply to another command or a cancelled sync', async () => {
+      const unit = fakeUnit(), base = fakeSession(unit)
+      let stages = 0, lose: 'begin' | 'chunk' | 'refused' | undefined
+      const connect: typeof base = async (...args) => {
+        const session = await base(...args)
+        return Object.create(session, { stage: { value: (...stage: Parameters<typeof session.stage>) => {
+          ++stages
+          if (lose === 'begin') throw new UploadUnconfirmedError('begin was not confirmed', session.status, new DOMException('fixture', 'NetworkError'), { command: 'begin' })
+          if (lose === 'chunk') throw new UploadUnconfirmedError('chunk was not confirmed', session.status, new DOMException('fixture', 'AbortError'), { command: 'chunk', chunkOffset: 0 })
+          if (lose === 'refused') throw new UploadUnconfirmedError('chunk was not confirmed', session.status, new VendorTransportError('The device kept refusing the submission.', true), { command: 'chunk', chunkOffset: 0 })
+          return session.stage(...stage)
+        } } })
+      }
+      const link = new OctatrackLink(unit.usb, connect, 100)
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        await link.connect()
+        unit.refusal = 7; await link.update('PREVIEW VOL', one)
+        expect(stages).toBe(1)
+        unit.refusal = undefined; lose = 'begin'; await link.update('PREVIEW VOL', one)
+        expect(stages).toBe(2)
+        lose = 'chunk'; await link.update('PREVIEW VOL', one)
+        expect(stages).toBe(3)
+        lose = 'refused'; await link.update('PREVIEW VOL', one) // the unit refused the SUBMIT: no piece size changes that
+        expect(stages).toBe(4)
+        expect(localStorage.getItem(STAGE_CHUNK_KEY)).toBeNull()
+      } finally { log.mockRestore() }
+    })
+    it.each([['256', 256], ['1024', 1024], ['999', 4044], ['', 4044]] as const)('starts in pieces of %s set by hand as %s bytes', async (stored, chunk) => {
+      localStorage.setItem(STAGE_CHUNK_KEY, stored)
+      const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit), 300), events = watch(link)
+      await link.connect(); await link.update('PREVIEW VOL', one); await link.keep()
+      expect(unit.stagings.map(item => item.chunk)).toEqual([chunk])
+      expect(events).toEqual([{ event: 'kept', ...chunk === 4044 ? {} : { frames: { chunk, restarts: 0 } } }])
+    })
   })
   it('says so when the device picker closes with no Octatrack chosen', async () => {
     const unit = fakeUnit()

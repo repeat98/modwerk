@@ -6,7 +6,7 @@
 import { runSelftest, waitUntilSaved } from './selftest.ts'
 import { sha } from '../elektron/bytes.ts'
 import { UploadDeviceError, UploadSession, UploadUnconfirmedError } from './upload-session.ts'
-import type { UploadResultName } from './upload-wire.ts'
+import { UPLOAD_CHUNK, type UploadResultName } from './upload-wire.ts'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport, VendorTransportError, type BaseSlots, type ControlDevice, type MissingModule, type OffModule, type RestoreReport, type SelftestRecord, type VendorIdentity } from './upload-usb.ts'
 import * as formats from '../elektron/firmware-formats.ts'
 import type { ElekFile } from '../elektron/octatrack-container.ts'
@@ -64,6 +64,28 @@ const setBudget = (rows: number) => Math.max(10000, 500 * rows)
 const BUSY_RETRY_MS = 3000
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 const errorName = (error: unknown) => error instanceof Error || error instanceof DOMException ? error.name : ''
+/** Payload bytes a CHUNK frame carries: the full 4 KiB control transfer, then the smaller pieces a sync starts again in
+ * after its transfer stalled. On some computers every sync stopped at its first CHUNK while ENTER and BEGIN (48 and 120
+ * bytes) went through: 121 syncs on 11 units, 31 October to 30 November 2026, macOS and Windows, every base; the base's
+ * counters showed the data stage primed and never arriving. Every published base takes a CHUNK of any length from 1 to
+ * 4,096 bytes at the next offset (sdk/runtime/upload/upload.c mu_chunk, wire.c, vendor.c mv_setup). */
+export const STAGE_CHUNKS = [UPLOAD_CHUNK, 1024, 256] as const
+/** This browser's piece size once a smaller one got a set through (or set by hand to test it: 1024 or 256). */
+export const STAGE_CHUNK_KEY = 'modwerk.octatrack.stageChunk'
+function rememberedChunk(): number {
+  try {
+    const stored = Number(globalThis.localStorage?.getItem(STAGE_CHUNK_KEY))
+    return STAGE_CHUNKS.slice(1).some(size => size === stored) ? stored : UPLOAD_CHUNK
+  } catch { return UPLOAD_CHUNK }
+}
+/** A CHUNK whose transfer the browser reported failed or that got no reply in time: no refusal from the unit (a
+ * SUBMIT it kept stalling at its SETUP or reported refused, which no piece size changes), no malformed reply, not
+ * cancelled or unplugged. */
+function stalledChunk(error: unknown) {
+  if (!(error instanceof UploadUnconfirmedError) || error.upload?.command !== 'chunk') return false
+  const cause = error.cause
+  return cause instanceof VendorTransportError ? !cause.notExecuted : ['NetworkError', 'TimeoutError'].includes(errorName(cause))
+}
 
 /** The base on the unit stages less than this image needs (its upload capacity). Nothing was sent. */
 export class BaseTooBigError extends Error {
@@ -624,6 +646,12 @@ export class OctatrackLink {
     this.diagnostic('sync_started', {packages: changes.map(change => ({sha256:sha(change.data),bytes:change.data.length}))})
     let usb: Ep0Diagnostics | undefined, session: LinkSession | undefined
     this.step = 'session'
+    this.frames = undefined
+    // A restart in smaller pieces runs on a fresh session; the counters then cover its attempt alone.
+    const restarted = async (fresh: LinkSession) => {
+      session = this.session = fresh
+      if (this.diagnosticListeners.size) usb = await this.syncUsbCounters(abort.signal).catch(() => undefined)
+    }
     try {
       const wholeSet = !!(this.state.identity?.capabilities?.features && this.state.identity.capabilities.features & RuntimeFeature.moduleSets)
       if (changes.length > 1 && !wholeSet) throw new WholeSetBaseRequired()
@@ -640,37 +668,68 @@ export class OctatrackLink {
         this.step = 'encode'
         const costs = (this.state.identity?.capabilities?.features ?? 0) & RuntimeFeature.frameCosts ? frameCostTable() : undefined
         const data = encodeModuleSet(base, baseline, changes.map(change => change.data), costs)
-        await this.install(session, data, abort.signal, received => this.set({ ...this.state, progress: received / data.length }), changes.length)
+        await this.install(session, data, abort.signal, received => this.set({ ...this.state, progress: received / data.length }), changes.length, restarted)
       } else {
-        await this.install(session, changes[0].data, abort.signal, received => this.set({ ...this.state, progress: received / total }))
+        await this.install(session, changes[0].data, abort.signal, received => this.set({ ...this.state, progress: received / total }), 1, restarted)
       }
       this.step = 'trial'
-      await session.startTrial()
+      await session!.startTrial()
       this.live(connection)
       this.step = undefined
       this.startKeepalive()
-      this.set({ status: 'trial', identity: this.state.identity, active: session.status.active, module })
+      this.set({ status: 'trial', identity: this.state.identity, active: session!.status.active, module })
     } catch (error) {
       if (connection === this.connection) await this.failed(error, session, usb)
       this.step = undefined
     }
   }
   /** Stage and publish one package. shortcut: module files do not name their base yet (as in scripts/device.mjs), so
-   * the connected base's loader validates the file; bind the package to its base once module files carry one. */
-  private async install(session: LinkSession, data: Uint8Array, signal?: AbortSignal, progress?: (received: number) => void, rows = 1) {
+   * the connected base's loader validates the file; bind the package to its base once module files carry one.
+   * `restarted`: the fresh session a restart in smaller pieces (STAGE_CHUNKS) continues on. */
+  private async install(session: LinkSession, data: Uint8Array, signal?: AbortSignal, progress?: (received: number) => void, rows = 1,
+    restarted?: (fresh: LinkSession) => Promise<void>) {
     const connection = this.connection
     this.step = 'stage'
     if (data.length > session.status.capacity) throw new UploadDeviceError({ ...session.status, result: 'limit' })
-    // A publication the loader refused as busy (a resident controller quiescing before it can leave) drops the staged
-    // package: stage it again. One refused as playing keeps it: publish it again.
-    await this.whenStopped(async () => {
-      this.step = 'stage'
-      if (!['verified', 'publishing'].includes(session.status.phase)) await session.stage({ base: session.status.base, data, sha256: sha(data) }, { signal, progress })
-      signal?.throwIfAborted() // cancelled, unplugged or left while the last chunk's reply was on its way
-      this.step = 'activate'
-      await session.activate(setBudget(rows))
-    })
+    for (let chunk = this.stageChunk, restarts = 0; ; ) {
+      if (chunk !== UPLOAD_CHUNK || restarts) this.frames = { chunk, restarts }
+      try {
+        // A publication the loader refused as busy (a resident controller quiescing before it can leave) drops the staged
+        // package: stage it again. One refused as playing keeps it: publish it again.
+        await this.whenStopped(async () => {
+          this.step = 'stage'
+          if (!['verified', 'publishing'].includes(session.status.phase)) {
+            await session.stage({ base: session.status.base, data, sha256: sha(data) }, { signal, progress, chunk })
+            if (chunk !== this.stageChunk) this.rememberChunk(chunk)
+          }
+          signal?.throwIfAborted() // cancelled, unplugged or left while the last chunk's reply was on its way
+          this.step = 'activate'
+          await session.activate(setBudget(rows))
+        })
+        break
+      } catch (error) {
+        // A stalled CHUNK: undo the half-staged transaction on a fresh session (staging never touched the running set)
+        // and send the set again from the start in smaller pieces. Anything else, or the smallest size, fails as before.
+        const smaller = STAGE_CHUNKS.find(size => size < chunk)
+        if (this.step !== 'stage' || !stalledChunk(error) || smaller === undefined || !restarted || !this.transport ||
+          connection !== this.connection || signal?.aborted) throw error
+        const fresh = await this.connectSession(this.transport, session.status.base).catch(() => undefined)
+        if (!fresh || connection !== this.connection) throw error
+        // Not back to normal: the failure path below reads the counters and undoes it on another session, as before.
+        if (!await this.cleanUp(fresh).catch(() => false) || connection !== this.connection) throw error
+        await restarted(session = fresh)
+        chunk = smaller; restarts++
+      }
+    }
     this.live(connection); signal?.throwIfAborted()
+  }
+  /** The piece size this browser stages in: the full frame until a smaller one got a set through. */
+  private stageChunk = rememberedChunk()
+  /** The last load's piece size and restarts, when not the full frame alone (the `frames` diagnostic). */
+  private frames?: { chunk: number; restarts: number }
+  private rememberChunk(chunk: number) {
+    this.stageChunk = chunk
+    try { globalThis.localStorage?.setItem(STAGE_CHUNK_KEY, String(chunk)) } catch { /* storage off: kept for this page */ }
   }
   cancel() { this.abort?.abort() }
   /** The base's self-test (test(), never an install): null when it passed, else why not; progress while it runs. */
@@ -925,7 +984,7 @@ export class OctatrackLink {
         const session = await this.connectSession(this.transport, base, { timeoutMs })
         this.live(connection)
         if (data.length > session.status.capacity) throw new BaseTooBigError(data.length, session.status.capacity)
-        await this.whenStopped(() => session.stage({ base, data, sha256: sha(data) }, { signal, progress: (done, total) => progress(done / total) }))
+        await this.whenStopped(() => session.stage({ base, data, sha256: sha(data) }, { signal, progress: (done, total) => progress(done / total), chunk: this.stageChunk }))
         await then(session)
         // A publication makes what it sent the unit's active digest (upload.c mu_publish), a base's container as well.
         // A base that saves itself runs on without the restart whose HELLO would read it again, so take it from this
@@ -976,7 +1035,7 @@ export class OctatrackLink {
         : saved === 'pending' ? { tone: 'success', text: `Synced. The Octatrack is still busy and saves ${module} to the card once it is stopped and idle. Leave it switched on until Status shows “Saved and checked”.` }
         : { tone: 'success', text: keep ? `Synced. ${module} stays on your Octatrack, also after a restart.` : 'Undone. Your Octatrack is back to how it was.' },
         session.status.active)
-      this.diagnostic(keep && !unsaved ? 'kept' : !keep ? 'undone' : 'sync_failed', unsaved ? {error:'save'} : {})
+      this.diagnostic(keep && !unsaved ? 'kept' : !keep ? 'undone' : 'sync_failed', {...(unsaved ? {error:'save'} : {}), ...(keep && this.frames ? {frames: this.frames} : {})})
     } catch (error) {
       if (connection !== this.connection) return
       // Playing blocks the stop that keep and undo need; the trial carries on until the user stops.
@@ -1030,7 +1089,8 @@ export class OctatrackLink {
     this.diagnostic('sync_failed', {error: label, ...(step ? {step} : {}), ...(label === 'unknown' || label === 'transport' ? {kind: diagnosticErrorKind(detail)} : {}), ...(error instanceof UploadDeviceError && error.status.result !== 'progress' ? {result:error.status.result} : {}), ...(why !== undefined ? {refusal:why} : {}),
       ...(busy !== undefined ? {busy} : {}), ...(counts ? {usb: counts} : {}),
       ...(failed && isStagingCommand(failed.command) ? {upload: { command: failed.command,
-        ...(failed.chunkOffset !== undefined ? {chunkOffset: failed.chunkOffset} : {}), ...(remaining !== undefined ? {remainingBytes: remaining} : {}) }} : {})})
+        ...(failed.chunkOffset !== undefined ? {chunkOffset: failed.chunkOffset} : {}), ...(remaining !== undefined ? {remainingBytes: remaining} : {}) }} : {}),
+      ...(this.frames ? {frames: this.frames} : {})})
     this.session = undefined
     await this.release()
     const card = label === 'transport' && step === 'stage' ? ++this.stageDrops > 1 : (this.stageDrops = 0, false)
