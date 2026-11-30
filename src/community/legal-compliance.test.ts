@@ -123,6 +123,7 @@ describe('public legal information',()=>{
   for(const kept of ['each record’s start and sequence number','the base version each start ran','the sharer’s sums for the day'])expect(privacy).toContain(kept)
   // Share links show the same totals to people the site picks (server/stability-shares.ts).
   for(const kept of ['private links to people Modwerk chooses','no account, name, report or count of sharers'])expect(privacy).toContain(kept)
+  expect(privacy).toMatch(/Storage on your device<\/h2><p>[^<]*the piece size that worked until you clear the site data/) // octatrack-link STAGE_CHUNK_KEY
  })
  it('renders the modding guidelines from the one repository file, with links that work on GitHub and the site',()=>{
   const source=readFileSync(new URL('../../MODDING_GUIDELINES.md',import.meta.url),'utf8'),page=renderToStaticMarkup(createElement(LegalPage,{route:'modding-guidelines'}))
