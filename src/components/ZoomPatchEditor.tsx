@@ -33,6 +33,8 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
 }) {
   const { program } = useZoomLink(link)
   const [request, setRequest] = useState(0)
+  // Bumped by Read effects again: the link has forgotten the headers and knobs it kept, so read them from the pedal.
+  const [effectsRequest, setEffectsRequest] = useState(0)
   const [result, setResult] = useState<PatchRead>()
   const [effects, setEffects] = useState<EffectRead>()
   const [changes, setChanges] = useState<Record<string, ZoomPatchChange>>({})
@@ -70,7 +72,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
       (failure: Error) => { if (active) setEffects({ key: effectKey, error: failure.message }) },
     )
     return () => { active = false }
-  }, [link, effectKey, files])
+  }, [link, effectKey, files, effectsRequest])
 
   const reset = () => { setChanges({}); setPicked({}); setChoosing(undefined) }
   // A patch chosen on the pedal itself: read it (edits not applied belonged to the other one). This page's own
@@ -270,6 +272,11 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
         setNotice(undefined)
         setRequest(n => n + 1)
       }} title={pending.length ? 'Discard unapplied edits and reread the patch' : undefined}>Refresh patch</button>
+      <button type="button" className="text-button" disabled={busy || !!working || !read || waiting} onClick={() => {
+        link.forgetEffects()
+        setEffects(undefined)
+        setEffectsRequest(n => n + 1)
+      }} title="The effects' names and knobs are kept in this browser after the first read. Read them from the pedal again if another tool replaced an effect file.">Read effects again</button>
     </div>
     {readError && <p role="alert" className="hub-error">{readError}</p>}
     {notice && <p role={notice.error ? 'alert' : 'status'} className={notice.error ? 'hub-error' : 'hub-empty'}>{notice.text}</p>}
