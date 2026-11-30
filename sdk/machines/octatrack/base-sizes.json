@@ -488,6 +488,16 @@
      "container": 849924
     }
    }
+  },
+  {
+   "base": "0.8.6",
+   "identity": "95a5895eaa02d294457dc7143714ac30b9c8c35690e89502202d9fd8a7a9b588",
+   "layouts": {
+    "off": {
+     "main": 1365034,
+     "container": 850512
+    }
+   }
   }
  ]
 }
