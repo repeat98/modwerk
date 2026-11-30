@@ -68,7 +68,14 @@ def check_case(main, audio, layout, name, frames, *, oversize=(), fail_pcm=(), f
     for shift in (0, ALIAS - DDR):
         sender.hook_add(UC_HOOK_MEM_WRITE, base_writes, begin=run_start + shift, end=end + shift - 1)
 
-    pcm = [struct.pack(">H", (slot + 1) * 257) * count for slot, count in enumerate(frames)]
+    def pcm_for(slot, count):
+        # An odd period spots duplicated or shifted pages and sector reads,
+        # even when adjacent spans come from the same sample.
+        period = 509
+        pattern = struct.pack(f">{period}H", *(((slot + 1) * 257 + frame * 73) & 0xFFFF for frame in range(period)))
+        return (pattern * ((count + period - 1) // period))[:2 * count]
+
+    pcm = [pcm_for(slot, count) for slot, count in enumerate(frames)]
     slots = [
         b"SAMP" + bytes(4) + struct.pack(">I", 240001 if slot in oversize else count) + bytes(52) + pcm[slot]
         if count or slot in oversize else b""
