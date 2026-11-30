@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "1d7519bb3bab734718b4e2e391b71fdae79122af",
+  "sourceCommit": "63ab0711f3a1c21f94e3b2b7cac1bc0fdf28679e",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "9c6c21fe8cc02902871ea8efadbff4daef07c582cf1c0a382416ceb3c61870cb",
-  "compilerSha256": "8af49c274be92a98fe2cf59b8a4c64c51ac0b9486b1ace0e42928cb279a576a5",
+  "sourceTreeSha256": "7f7079dd2d63a5ae2e77e7be12a5101ed7f3f96be1f2bca57de89c744f0e11b8",
+  "compilerSha256": "b541e272096ed991bba6cfed6de84fe004642385690d48610d90278544cf191c",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
@@ -44,7 +44,8 @@
     "slow-lfo": "0.1.0-experimental",
     "bar-led": "0.1.0-experimental",
     "stem-rec": "0.1.0-experimental",
-    "songbook": "0.2.0-experimental"
+    "songbook": "0.2.0-experimental",
+    "arr-rows": "0.2.0-experimental"
   },
   "files": {
     "dsp-packages.json": {
@@ -80,8 +81,8 @@
       "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
     },
     "requested-packages.json": {
-      "bytes": 1502787,
-      "sha256": "7070cc977ab1de5168d04de3a0e21d6d75a3102cb99e616c6b0b3bcf44d48ba6"
+      "bytes": 1518070,
+      "sha256": "beca15568d3da99d2b26408351ec8b32f22a0b8a21723c68717bea21cde29044"
     },
     "utility-packages.json": {
       "bytes": 11735,
