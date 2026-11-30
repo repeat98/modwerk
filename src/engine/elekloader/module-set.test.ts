@@ -404,15 +404,16 @@ describe('machine groups over USB', () => {
     const set = { name: 'Studio', moduleIds: ['synth', 'vector'] }
     expect(catalogue.review(set, inventory(14), capable)).toMatchObject({ needsSync: true, updates: ['synth', 'vector'], changes: { add: [], remove: [] }, problem: undefined })
     const prepared = await catalogue.prepare(set, inventory(14), fetched, capable)
-    // A track may play the old one: every member, since none leaves.
-    expect(prepared.changes).toEqual([{ module: 'Machines', data: next.data, undo: old.data, replaces: true, heldAs: 'machine', holds: ['VECTOR', 'FM Synth'] }])
+    // A track may play the old one. No member leaves, so no Part can hold the sync back (machine_admission.c `dropped`):
+    // every member is one it updates in place, refused only while one of its pages is open.
+    expect(prepared.changes).toEqual([{ module: 'Machines', data: next.data, undo: old.data, replaces: true, heldAs: 'machine', keeps: ['VECTOR', 'FM Synth'] }])
     expect(catalogue.review(set, inventory(29), capable)).toMatchObject({ needsSync: false, updates: [], problem: undefined })
   })
-  it('names only the members a machine package takes out as what a track may hold', async () => {
+  it('names only the members a machine package takes out as what a Part may hold, and the rest as updated', async () => {
     const old = groupPackage(['vector', 'synth'], 14, false), next = groupPackage(['synth'], 29)
     const { catalogue, fetched, inventory } = machineCatalogue([old, next])
     const prepared = await catalogue.prepare({ name: 'Studio', moduleIds: ['synth'] }, inventory(14), fetched, capable)
-    expect(prepared.changes).toEqual([{ module: 'Machines', data: next.data, undo: old.data, replaces: true, heldAs: 'machine', holds: ['VECTOR'] }])
+    expect(prepared.changes).toEqual([{ module: 'Machines', data: next.data, undo: old.data, replaces: true, heldAs: 'machine', holds: ['VECTOR'], keeps: ['FM Synth'] }])
   })
   it('does not substitute a larger combination when the selected subset is unpublished', async () => {
     const { catalogue, fetched } = machineCatalogue([groupPackage(allMachines, 12)])

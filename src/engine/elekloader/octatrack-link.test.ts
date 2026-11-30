@@ -462,6 +462,21 @@ describe('sending a module', () => {
       ' Look for Tape Echo as an effect on the tracks. Look for Output Matrix on the tracks.')
     expect(inUseText(17, [{ module: 'Tape Echo', heldAs: 'effect' }])).toBe(lead + ' Look for Tape Echo as an effect on the tracks.') // not a slot
   })
+  it('sends no one through the Parts for a machine the sync only updates: an open page of it is the cause', () => {
+    // machine_admission.c checks the Parts only for members that leave; one updated in place is refused only while its
+    // pages are open (machine_ui_lifetime).
+    expect(inUseText(0, [{ module: 'VECTOR', heldAs: 'machine', removes: false }, { module: 'FM Synth', heldAs: 'machine', removes: false }]))
+      .toBe('The Octatrack shows a page of VECTOR or FM Synth, which this sync updates, so it can’t change them now. Tracks can keep them: open another page on the Octatrack, then sync again.')
+    expect(inUseText(0, [{ module: 'FM Synth', heldAs: 'machine' }])).toBe('The Octatrack shows a page of FM Synth, which this sync updates, so it can’t change it now. Tracks can keep it: open another page on the Octatrack, then sync again.')
+    expect(inUseText(0, [{ module: 'FM Synth', heldAs: 'machine' }])).not.toMatch(/Parts/)
+    // A package that takes one member out and updates another: the Parts for the one leaving only.
+    const lead = 'A track is using a module this sync changes or removes, as its effect or its machine, so the Octatrack can’t change it now. Pick another effect or machine on that track (check the bank’s other Parts too), then try again.'
+    expect(inUseText(0, [{ module: 'VECTOR', heldAs: 'machine', removes: true }, { module: 'FM Synth', heldAs: 'machine', removes: false }])).toBe(lead +
+      ' Look for VECTOR as a track’s machine in all four Parts of this bank, and save each Part you change: the Octatrack checks the saved Parts too.' +
+      ' This sync updates FM Synth, so tracks can keep it, but no page of it may be open on the Octatrack.')
+    // A slot names an effect, never an updated machine.
+    expect(inUseText(3, [{ module: 'FM Synth', heldAs: 'machine' }, { module: 'Tape Echo', heldAs: 'effect' }])).toMatch(/^Track 3 runs Tape Echo as its FX1 effect, and this sync updates it/)
+  })
   it('says the saved modules are still loading when a sync comes before this start’s restore', async () => {
     const { unit, link } = await linked()
     unit.restoring = true // rejected with no loader refusal, the record's saved still 0
@@ -908,7 +923,7 @@ describe('loading a module set', () => {
   it('names the effect in the slot the base reports, and the Parts for a machine when it reports none', async () => {
     const { unit, link } = await linked('base', true); unit.modules = ['0000000a']
     unit.refusal = 7; unit.inUseSlot = 10 // T2's FX2
-    const changes = [{ ...set[0], module: 'Tape Echo', replaces: true, heldAs: 'effect' as const, removes: true }, { ...set[1], module: 'POLY8', replaces: true, heldAs: 'machine' as const }]
+    const changes = [{ ...set[0], module: 'Tape Echo', replaces: true, heldAs: 'effect' as const, removes: true }, { ...set[1], module: 'POLY8', replaces: true, heldAs: 'machine' as const, removes: true }]
     await link.update('Live', changes)
     expect(link.getState().notice?.text).toMatch(/^Track 2 runs Tape Echo as its FX2 effect, and this sync removes it, so the Octatrack can’t change it now\. Pick another effect for FX2 on Track 2/)
     expect(link.getState().notice?.text).not.toContain('POLY8')
@@ -916,6 +931,19 @@ describe('loading a module set', () => {
     unit.inUseSlot = 0 // a machine: the base checks the bank's Parts and names no slot
     await link.update('Live', changes)
     expect(link.getState().notice?.text).toMatch(/then try again\. Look for POLY8 as a track’s machine in all four Parts of this bank, and save each Part you change: the Octatrack checks the saved Parts too\. Look for Tape Echo as an effect on the tracks\./)
+  })
+  it('sends only the machines a package takes out through the Parts, and its updated ones to their pages', async () => {
+    const { unit, link } = await linked('base', true); unit.modules = ['0000000a']
+    unit.refusal = 7; unit.inUseSlot = 0
+    const group = { ...set[1], module: 'Machines', replaces: true, heldAs: 'machine' as const }
+    await link.update('Live', [{ ...group, holds: ['VECTOR'], keeps: ['FM Synth'] }])
+    const text = link.getState().notice?.text
+    expect(text).toContain('Look for VECTOR as a track’s machine in all four Parts of this bank')
+    expect(text).toContain('This sync updates FM Synth, so tracks can keep it, but no page of it may be open on the Octatrack.')
+    expect(text).not.toMatch(/Machines|FM Synth as a track’s machine/)
+    await link.update('Live', [{ ...group, keeps: ['VECTOR', 'FM Synth'] }]) // no member leaves: no Part can be the cause
+    expect(link.getState().notice?.text).toMatch(/^The Octatrack shows a page of VECTOR or FM Synth, which this sync updates/)
+    expect(link.getState().notice?.text).not.toContain('Parts')
   })
   it('trials the complete set without accepting any change before Keep', async () => {
     const { unit, link } = await loaded()

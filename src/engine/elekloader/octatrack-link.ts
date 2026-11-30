@@ -128,10 +128,10 @@ class NothingWritten extends Error {}
 /** `reconnects`: the change makes the base take the unit off USB and back once (a module's USB function coming, going or
  * changing: usb_function.c), and the sync stays open across it. */
 /** For refusal 7's text (inUseText), with `replaces`: `heldAs`, how a track can hold the module (its catalogue kind);
- * `removes`, the sync takes it out rather than updating it; `holds`, the modules a track may hold when the package is
- * not one (a machine package's members it takes out), else `module`. */
+ * `removes`, the sync takes it out rather than updating it. A machine package is no module of its own: `holds` names the
+ * members it takes out and `keeps` the ones it updates in place, in place of `module`. */
 export interface SetChange { readonly module: string; readonly data: Uint8Array; readonly undo?: Uint8Array; readonly replaces?: boolean; readonly reconnects?: boolean
-  readonly heldAs?: 'effect' | 'machine'; readonly removes?: boolean; readonly holds?: readonly string[] }
+  readonly heldAs?: 'effect' | 'machine'; readonly removes?: boolean; readonly holds?: readonly string[]; readonly keeps?: readonly string[] }
 
 export type LinkStatus = 'unsupported' | 'idle' | 'connecting' | 'stock' | 'busy' | 'ready' | 'sending' | 'testing' | 'trial' | 'finishing'
 export interface LinkState {
@@ -204,8 +204,9 @@ const either = (names: readonly string[]) => new Intl.ListFormat('en', { type: '
  * a release base tells the site beforehand what each track runs (LIVE_FX, the Parts' machines), so the sync goes and
  * the base refuses before anything changes. `slot`: what the record says after it (selftest.h `refusal` bits 16-23, from
  * base 0.8.2): 1-8 FX1 of T1-T8, 9-16 FX2, the first effect slot that runs one of them (dsp.c in_use); 0 unknown. The base
- * names a slot only for an effect the current Part's tracks run: a machine is refused while any of the bank's four Parts
- * names it, working or saved (machine_parts.c), and no slot comes with that. */
+ * names a slot only for an effect the current Part's tracks run. A machine the sync takes out is refused while any of the
+ * bank's four Parts names it, working or saved (machine_parts.c); one it updates in place only while one of its pages is
+ * open (machine_ui_lifetime), whatever the Parts hold. No slot comes with either. */
 export function inUseText(slot: number, replaced: readonly Replaced[]) {
   if (slot >= 1 && slot <= 16) {
     const track = (slot - 1) % 8 + 1, fx = `FX${slot > 8 ? 2 : 1}`
@@ -218,10 +219,16 @@ export function inUseText(slot: number, replaced: readonly Replaced[]) {
     return `${runs}, so the Octatrack can’t change it now. Pick another effect for ${fx} on Track ${track}, then sync again. ` +
       'If another track runs it too, the next sync names that one.'
   }
-  const machines = shownNames(replaced.filter(item => item.heldAs === 'machine')), effects = shownNames(replaced.filter(item => item.heldAs === 'effect'))
-  const others = shownNames(replaced.filter(item => !item.heldAs))
+  const machine = replaced.filter(item => item.heldAs === 'machine'), machines = shownNames(machine.filter(item => item.removes))
+  const updated = shownNames(machine.filter(item => !item.removes)), effects = shownNames(replaced.filter(item => item.heldAs === 'effect'))
+  const others = shownNames(replaced.filter(item => !item.heldAs)), them = updated.length === 1 ? 'it' : 'them'
+  // Only machines it updates in place: no Part or track is the cause, an open page of one is.
+  if (updated.length && !machines.length && !effects.length && !others.length)
+    return `The Octatrack shows a page of ${either(updated)}, which this sync updates, so it can’t change ${them} now. ` +
+      `Tracks can keep ${them}: open another page on the Octatrack, then sync again.`
   return REJECTED[RUNTIME_IN_USE]! +
     (machines.length ? ` Look for ${either(machines)} as a track’s machine in all four Parts of this bank, and save each Part you change: the Octatrack checks the saved Parts too.` : '') +
+    (updated.length ? ` This sync updates ${new Intl.ListFormat('en').format(updated)}, so tracks can keep ${them}, but no page of ${them} may be open on the Octatrack.` : '') +
     (effects.length ? ` Look for ${either(effects)} as an effect on the tracks.` : '') +
     (others.length ? ` Look for ${either(others)} on the tracks.` : '')
 }
@@ -600,7 +607,8 @@ export class OctatrackLink {
     if (!changes.length || this.state.status !== 'ready' || !this.state.identity?.canSubmit || !base || !await this.claim()) return
     const abort = this.abort = new AbortController(), total = changes.reduce((sum, change) => sum + change.data.length, 0)
     this.rows = changes.length
-    this.replaced = changes.filter(change => change.replaces).flatMap(({ module, heldAs, removes, holds }) => (holds ?? [module]).map(module => ({ module, heldAs, removes })))
+    this.replaced = changes.filter(change => change.replaces).flatMap(({ module, heldAs, removes, holds, keeps }) => holds || keeps ?
+      [...(holds ?? []).map(module => ({ module, heldAs, removes: true })), ...(keeps ?? []).map(module => ({ module, heldAs, removes: false }))] : [{ module, heldAs, removes }])
     this.audioTrial = this.expectReconnect = changes.some(change => change.reconnects)
     this.set({ status: 'sending', identity: this.state.identity, active: this.state.active, module, progress: 0 })
     this.diagnostic('sync_started', {packages: changes.map(change => ({sha256:sha(change.data),bytes:change.data.length}))})
