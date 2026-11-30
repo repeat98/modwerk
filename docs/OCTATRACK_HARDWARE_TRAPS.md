@@ -75,7 +75,9 @@ protocol's 4,148-byte frames. Every frame must fit 4 KiB: the client sends
 chunks of `UPLOAD_CHUNK` (4,044 bytes, 4,043 after the 64-byte rule above),
 and the base accepts any chunk length. WebUSB on Windows uses WinUSB, so the
 site has the same limit. Seen as a RAM boot failing on its first chunk
-("chunk was not confirmed", no device refusal), S54, 12 October 2026.
+("chunk was not confirmed", no device refusal), S54, 12 October 2026. Some computers stall even
+on 4 KiB (November 2026): the site then sends the set again in 1,024- and 256-byte
+pieces (`STAGE_CHUNKS`); to test those, set `localStorage` `modwerk.octatrack.stageChunk`.
 
 **The flashed `usbtest9` (before S43) times out on 4,095-byte frames.** On the owner's MKII (12 October 2026) RAM
 boots in 4,043-byte chunks failed 5 of 5, and staged in 1.3 s with 4,148-byte frames (`device boot DIR --chunk 4096`;
