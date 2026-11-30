@@ -1,0 +1,1 @@
+Fix: the maintenance bot no longer repeats its whole review after every push. It now reads its own earlier reviews of a pull request. When nothing is settled and nothing new is wrong, it stays quiet. Otherwise it names only what changed.
