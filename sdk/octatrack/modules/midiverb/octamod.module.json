@@ -191,23 +191,23 @@
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-11-27",
+    "recorded": "2026-11-30",
     "storage": {
       "label": "DSP program / state",
-      "display": "929 words / 32-word state",
+      "display": "962 words / 32-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "The USB package: 645 program words on each DSP core it runs on (one copy a core, however many of its tracks run it), 32 words of state per instance, the first 15,870 words of the track's own 16K FX2 buffer in Y memory (the last 514 stay Sidechain Compressor's key window on T3 and T7), and 49,188 bytes of ColdFire code and data holding the 174 programs, their names and the stream; no bss.",
+      "conditions": "The USB package: 962 program words on each DSP core it runs on (one copy a core, however many of its tracks run it), 32 words of state per instance, the first 15,870 words of the track's own 16K FX2 buffer in Y memory (the last 514 stay Sidechain Compressor's key window on T3 and T7), and 49,188 bytes of ColdFire code and data holding the 174 programs, their names and the stream; no bss.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "DSP instruction peak",
-      "display": "330 instructions/sample per instance",
+      "label": "DSP cycles a sample",
+      "display": "585 cycles/sample per instance",
       "value": null,
       "unit": "see display",
-      "method": "emulator",
-      "conditions": "perf:audit record: worst 397.1 executed instructions a sample (static floor 395.5), against DARK REV 242.38 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 17.8 points with it on T1 FX2.",
+      "method": "hardware",
+      "conditions": "On the owner's MKII (30 November 2026, development twin 16c87945) the dearest program, Midiverb II #69, read 580 chip cycles a sample on T1-T4 (peak 585) and 562 on T5-T8 against a NONE baseline; the package declares 585. 0.2.0 read 613 and 593. The cycle model (perf:audit) gives 542.9 for the same program.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -230,13 +230,13 @@
       "dsp": {
         "level": "high",
         "basis": "measured-comparison",
-        "rationale": "397.1 executed instructions a sample worst case, 1.64 times DARK REV (242.38) and 1.20 times the dearest stock effect (330.94); on the unit one instance took about 17.8 points of a DSP core.",
+        "rationale": "On the unit the dearest program costs 580 chip cycles a sample on T1-T4 and 562 on T5-T8, declared 585: about 16 % of core 1's 3,565 and 19 % of core 0's 3,120. Three instances fit a core; the fourth is refused for its delay buffer, not its cycles.",
         "source": "evidence/performance.json"
       },
       "memory": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "One instance takes its track's whole FX2 buffer (15,870 words), 32 state words, and 645 program words a core; the ColdFire half holds the programs (49,188 bytes).",
+        "rationale": "One instance takes its track's whole FX2 buffer (15,870 words), 32 state words, and 962 program words a core; the ColdFire half holds the programs (49,188 bytes).",
         "source": "TESTING.md"
       }
     }
