@@ -1304,7 +1304,8 @@
           "note": "An effect's .text and .const together: the measured load boundary (Leemuzhko's findings)."
         }
       ]
-    }
+    },
+    "deviceMaintainer": "themanro"
   },
   {
     "schemaVersion": 1,
