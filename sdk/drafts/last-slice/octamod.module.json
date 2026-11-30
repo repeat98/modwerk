@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 2,
+  "id": "last-slice",
+  "key": "LAST SLICE",
+  "name": "Last Slice",
+  "version": "0.1.0-experimental",
+  "category": "playback",
+  "author": {
+    "github": "yoric303",
+    "credits": [
+      "yoric303"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "LAST SLICE",
+    "family": "Sample playback",
+    "summary": "Silently choose and latch one of 64 sample slices as playback START.",
+    "overview": "Adds LAST SLICE to the trig-mode selector. On a 64-slice Flex or Static sample, trig keys change playback START without triggering audio; stock SLICES paging and indicators provide access to all 64 positions.",
+    "highlights": [
+      "A trig key sets START to its matching slice without sounding.",
+      "The stock PAGE key moves through pages A, B, C and D.",
+      "The selected slice stays active until another is chosen."
+    ],
+    "usage": [
+      "Load a sample with 64 slices on a Flex or Static track, open PLAYBACK, then choose LAST SLICE from FUNC+DOWN. PAGE advances through the four 16-slice pages.",
+      "Press a trig key on page A, B, C or D to set START silently. A normal sequencer trig plays the chosen slice."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Flex / Static",
+    "conflicts": [],
+    "uiClaims": [
+      "key:FUNC+DOWN",
+      "key:TRIG"
+    ],
+    "limitations": [
+      "Designed for 64-slice Flex and Static samples; other slice counts are not supported.",
+      "Selection is available on the PLAYBACK page with GRID REC off; stock grid editing remains active while GRID REC is on.",
+      "A START parameter lock on a sequencer trig remains authoritative for that trig.",
+      "Hardware behaviour, exact START mapping and compatibility with other installed modules have not been qualified."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "impact": {
+      "conditions": "One instance on an audio track. The key handler runs only for selector and trig-key events; the draw handler checks its state each UI frame and redraws only while LAST SLICE is selected in the trig-mode popup. Active selection uses stock SLICES paging and indicators. No DSP code, samples, buffers or per-track tables are added.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "The package has 1,392 bytes of code and data plus 12 bytes of BSS. It performs a few state reads and one stock-mode write on key events and draws a small popup row only while the selector is open; no audio-frame work is added.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "No DSP code or DSP-side state is added; all work runs in the ColdFire UI hooks.",
+        "source": "TESTING.md"
+      },
+      "memory": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "The development package reports 1,388 bytes of code and data and 12 bytes of BSS. No per-instance sample buffers or tables are allocated.",
+        "source": "TESTING.md"
+      }
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "ColdFire source and package build locally. On a 64-slice sample on track 7, the developer reports that the corrected mapping reaches the corresponding START, trig-key presses are silent, regular sequencer trigs play from the selected START, GRID REC edits the grid, and START locks take effect. A 300-second hands-off trial logged no crash, stall, freeze or skipped track; the package was kept on the developer's card and survived a power cycle. A separate freeze during rapid Octatrack controls while a Terminal test was active remains unexplained. Exact endpoint mapping, save and reload, coexistence and stability qualification remain open.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code and documentation by yoric303 under MIT. No Elektron firmware, extracted stock routines or tables are included."
+  },
+  "media": [],
+  "access": {
+    "location": "The trig-mode selector opened with FUNC+DOWN; LAST SLICE follows DELAY CTRL.",
+    "steps": [
+      "Use a Flex or Static track with a 64-slice sample and open the PLAYBACK page.",
+      "Press FUNC+DOWN to open the trig-mode selector, then DOWN from DELAY CTRL to LAST SLICE.",
+      "Press a trig key on the selected sequencer page to update START silently; press PAGE to choose another 16-slice page; press UP in the selector to leave LAST SLICE."
+    ],
+    "screenshots": []
+  }
+}

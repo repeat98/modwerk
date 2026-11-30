@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-11-21",
+    "changes": [
+      "Adds LAST SLICE: trig keys choose the playback start without triggering sound.",
+      "Pages A, B, C and D address slices 1–64 on Flex and Static tracks.",
+      "Experimental hardware testing reported on Octatrack MKI OS 1.40C; full hardware qualification remains open."
+    ]
+  }
+]

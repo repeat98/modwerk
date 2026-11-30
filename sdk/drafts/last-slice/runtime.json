@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "subscribe": [
+    { "event": "module_key", "fn": "ls_key" },
+    { "event": "module_draw", "fn": "ls_draw" }
+  ]
+}

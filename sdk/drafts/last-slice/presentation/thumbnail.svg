@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 192" fill="none" role="img" aria-label="Smiley and four groups of sample slices">
+  <rect width="320" height="192" fill="#161b20"/>
+  <g stroke="#344047" stroke-width="1" opacity=".55">
+    <path d="M20 52H300M20 97H300M20 142H300M64 20V172M128 20V172M192 20V172M256 20V172"/>
+  </g>
+  <g stroke="#84bbb9" stroke-width="2">
+    <circle cx="160" cy="88" r="31"/>
+    <path d="M149 86v1M171 86v1M147 98c6 10 20 10 26 0" stroke-linecap="round"/>
+    <path d="M160 120V136M160 136H66M160 136H254"/>
+    <path d="M66 136v11M129 136v11M191 136v11M254 136v11"/>
+  </g>
+  <g fill="#bacac5">
+    <circle cx="66" cy="147" r="3"/><circle cx="129" cy="147" r="3"/>
+    <circle cx="191" cy="147" r="3"/><circle cx="254" cy="147" r="3"/>
+  </g>
+  <g fill="#eff3ef" font-family="monospace" font-size="11" text-anchor="middle">
+    <text x="66" y="168">A · 1–16</text><text x="129" y="168">B · 17–32</text>
+    <text x="191" y="168">C · 33–48</text><text x="254" y="168">D · 49–64</text>
+  </g>
+</svg>
