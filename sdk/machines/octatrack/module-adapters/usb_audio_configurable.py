@@ -61,10 +61,10 @@ def configure_source(text):
     moveal  %sp@+,%a4
     bra     .Lstems_done
 .Lpre_words:
-    | No track word is sent (MAIN, MAIN + CUE, MAIN + CUE ONLY): the sixteen stores a frame are skipped.
-    | mwua_begin_frame decides it once a frame; a change that starts sending a track without a reconnect
-    | (ALL from MAIN + CUE ONLY, TRACK 8 from MAIN) keeps that track silent for one ring lap, so the packets
-    | never carry the ring's track words from before.
+    | No packet needs a track word (MAIN, MAIN + CUE): the sixteen stores a frame are skipped.
+    | mwua_begin_frame decides it once a frame; after a change that starts sending a track without a
+    | reconnect (TRACK 8 from MAIN), mwua_tracks_stale sends that track silent for one ring lap, so the
+    | packets never carry the ring's track words from before.
     tstb    mwua_no_tracks
     beqs    .Lstems_store
     lea     %a3@(64),%a3            | past the slot's track words, left as they were
@@ -136,6 +136,8 @@ mwua_packet_bytes:                 | d4 frames; d6 result, d1 scratch
     mulu.l %d1,%d6
 1:  rts
 mwua_route:                        | a0 dTD, a3 buffer, a5 wrap, a6 slot
+    tstb mwua_tracks_stale         | tracks stored again less than a lap ago: the copy that sends them silent
+    bnes 3f
     tstb aud_hs
     beqs 1f
     tstb mwua_direct
@@ -151,13 +153,24 @@ mwua_route:                        | a0 dTD, a3 buffer, a5 wrap, a6 slot
     movel %a2,%sp@-
     movel %a1,%sp@-
     bsr mwua_copy
-    moveal %sp@,%a1
+5:  moveal %sp@,%a1
     movel %sp@(8),%d4
     lea %sp@(16),%sp
     moveal %sp@+,%a0
     bsr mwua_packet_bytes
     addal %d6,%a1
     rts
+3:  moveq #0,%d1
+    tstb aud_hs
+    bnes 4f
+    moveq #1,%d1
+4:  movel %a0,%sp@-
+    movel %d1,%sp@-
+    movel %d0,%sp@-
+    movel %a2,%sp@-
+    movel %a1,%sp@-
+    bsr mwua_copy_fresh
+    bras 5b
 mwua_copy_run:                     | d0 frames from a2 to a1: mwua_run_words words of each slot from byte
     mvzb mwua_run_off,%d1          | mwua_run_off (clobbers d1-d4, as audio_copy16 does at the same call)
     addal %d1,%a2

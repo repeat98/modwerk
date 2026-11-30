@@ -35,12 +35,19 @@ class UsbAudioPackage(unittest.TestCase):
                             OT / 'elekloader/test_usb_audio_settings.c', '-o', exe], check=True)
             subprocess.run([exe], check=True)
 
+    def test_packet_runs_skipped_track_stores_and_the_silent_lap(self):
+        with tempfile.TemporaryDirectory() as temp:
+            exe = Path(temp) / 'runs'
+            subprocess.run(['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', '-I', OT / 'include',
+                            Path(__file__).with_name('usb_audio_runs_test.c'), '-o', exe], check=True)
+            subprocess.run([exe], check=True)
+
     @unittest.skipUnless(shutil.which('m68k-elf-gcc'), 'no ColdFire toolchain')
     def test_one_configurable_package_describes_every_output_width(self):
         data, facts = builder.build(None)
         self.assertEqual(struct.unpack_from('>H', data, 66)[0], 7)
-        # The duplex package is the published one: its own kind, so the site replaces 0.3.0, 0.4.0 and 0.4.1 with it.
-        self.assertEqual(struct.unpack_from('>H', builder.build(None, usb_input=True)[0], 66)[0], 10)
+        # The duplex package is the published one: its own kind, so the site replaces 0.3.0, 0.4.0, 0.4.1 and 0.4.2 with it.
+        self.assertEqual(struct.unpack_from('>H', builder.build(None, usb_input=True)[0], 66)[0], 11)
         self.assertLess(facts['image'] + facts['bss'], 128 * 1024)
         hook_count = struct.unpack_from('>I', data, 20)[0]
         hook_index = next(e['index'] for e in events.load()['events'] if e['event'] == 'ot_usb_functions')
@@ -108,6 +115,8 @@ class UsbAudioPackage(unittest.TestCase):
             self.assertIn(test, skip)
         route = text.split('mwua_route:', 1)[1].split('    bsr mwua_copy\n', 1)[0]
         self.assertLess(route.index('tstb aud_hs'), route.index('bne mwua_copy_run'))
+        self.assertLess(route.index('tstb mwua_tracks_stale'), route.index('tstb aud_hs'))
+        self.assertIn('bsr mwua_copy_fresh', text.split('mwua_route:', 1)[1].split('mwua_copy_run:', 1)[0])
         self.assertLess(route.index('bne audio_copy80'), route.index('bne mwua_copy_run'))
         # At rest the frame hook returns before its register save, and only then.
         frame = text.split('mwua_frame:', 1)[1].split('    moveml  %d2-%d7/%a2-%a6,%sp@\n', 1)[0]

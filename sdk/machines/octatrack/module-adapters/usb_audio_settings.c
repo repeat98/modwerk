@@ -154,20 +154,21 @@ uint32_t mwua_sent_words = 0xfffffu;
 /* mwua_no_tracks: no packet at either speed needs a track word, so the producer skips its sixteen track stores a
  * frame. mwua_run_words: a high-speed packet is one run of consecutive ring words (2: Main, track 8 or one pair;
  * 4: Main then Cue or two pairs; 16: the eight tracks), copied without the routes from byte mwua_run_off of
- * each slot. 0: the routed copy. */
-uint8_t mwua_no_tracks, mwua_run_words, mwua_run_off;
+ * each slot. 0: the routed copy. mwua_tracks_stale: the producer stores track words again after skipping them,
+ * and the ring still holds older ones for one lap: the packet copy then sends those tracks silent
+ * (mwua_copy_fresh), never words from before. */
+uint8_t mwua_no_tracks, mwua_run_words, mwua_run_off, mwua_tracks_stale;
 #define RING_BLOCKS 64u /* layouts/usbaudio.s AUD_FRAMES / 16: one lap of the ring */
-static uint8_t route[10], stale;
+static uint8_t route[10], fresh = RING_BLOCKS;
 static uint32_t last;
 void mwua_begin_frame(void)
 {
     unsigned profile = mwua_active;
     uint32_t w = configuration[profile];
-    /* After the producer starts storing track words again, the ring still holds older ones for one lap: those
-     * tracks stay silent until it has gone round. */
-    unsigned fresh = stale == 1u;
-    if (stale) --stale;
-    if (w == last && !fresh) return;
+    /* Blocks the producer has stored track words since it last skipped them (it follows mwua_no_tracks). */
+    if (mwua_no_tracks) fresh = 0; else if (fresh < RING_BLOCKS) ++fresh;
+    mwua_tracks_stale = !mwua_no_tracks && fresh < RING_BLOCKS;
+    if (w == last) return;
     last = w;
     unsigned l = layout(w), mode = w & 3u;
     mwua_pairs = widths[profile];
@@ -182,20 +183,12 @@ void mwua_begin_frame(void)
     }
     mwua_fs_pair = outbox(w) || l >= MAIN_CUE ? route[0] : SUM;
     mwua_fs_sum = mwua_fs_pair == SUM;
-    unsigned direct = profile == USB20 && mode == 0;
-    unsigned no_tracks = !direct && !mwua_post && !(sent & 0xffffu) && mwua_fs_pair >= 8u && !mwua_fs_sum;
-    if (mwua_no_tracks && !no_tracks) stale = RING_BLOCKS;
-    mwua_no_tracks = (uint8_t)no_tracks;
-    if (stale) {
-        for (unsigned i = 0; i < mwua_pairs; ++i) if (route[i] < 8u) route[i] = SILENCE;
-        if (mwua_fs_pair < 8u) mwua_fs_pair = SILENCE;
-        sent &= ~0xffffu;
-        direct = 0;
-    }
-    mwua_direct = (uint8_t)direct;
-    mwua_sent_words = direct ? 0xfffffu : sent;
+    mwua_direct = profile == USB20 && mode == 0;
+    mwua_sent_words = mwua_direct ? 0xfffffu : sent;
+    mwua_no_tracks = !mwua_direct && !mwua_post && !(sent & 0xffffu) && mwua_fs_pair >= 8u && !mwua_fs_sum;
+    mwua_tracks_stale = !mwua_no_tracks && fresh < RING_BLOCKS;
     unsigned run = 0, i = 1;
-    if (!direct && route[0] < SILENCE) {
+    if (!mwua_direct && route[0] < SILENCE) {
         while (i < mwua_pairs && route[i] == route[0] + i) ++i;
         if (i == mwua_pairs && (i == 1u || i == 2u || i == 8u)) run = 2u * i;
     }
@@ -204,14 +197,24 @@ void mwua_begin_frame(void)
 }
 /* Source words already have the UAC2 byte order. The assembly reader splits
  * a wrapped ring into two straight runs and calls this for each. */
-void mwua_copy(uint32_t *dst, const uint32_t *src, unsigned frames, unsigned full_speed)
+__attribute__((always_inline)) static inline void copy(uint32_t *dst, const uint32_t *src, unsigned frames, unsigned full_speed, unsigned fresh_only)
 {
     unsigned pairs = full_speed ? 1u : mwua_pairs;
     for (unsigned frame=0; frame<frames; ++frame, src+=20) {
         for (unsigned i=0; i<pairs; ++i) {
             unsigned p = full_speed ? mwua_fs_pair : route[i];
+            if (fresh_only && p < 8u) p = SILENCE;
             *dst++ = p < SILENCE ? src[2*p] : 0;
             *dst++ = p < SILENCE ? src[2*p+1] : 0;
         }
     }
+}
+void mwua_copy(uint32_t *dst, const uint32_t *src, unsigned frames, unsigned full_speed)
+{
+    copy(dst, src, frames, full_speed, 0);
+}
+/* While mwua_tracks_stale: the same packet with every track source silent. */
+void mwua_copy_fresh(uint32_t *dst, const uint32_t *src, unsigned frames, unsigned full_speed)
+{
+    copy(dst, src, frames, full_speed, 1);
 }
