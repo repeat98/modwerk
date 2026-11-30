@@ -48,7 +48,7 @@ describe('Ko-fi webhook', () => {
     await post(payment({ email: 'jo.example@example.com', amount: '3.00' })) // Ko-fi's Send test
     await post(payment({ currency: 'USD', amount: '7.00' }))
     expect(await coverage()).toEqual({ month: new Date().toISOString().slice(0, 7), euros: 8.5 })
-    expect((db.prepare('PRAGMA table_info(kofi_payments)').all() as { name: string }[]).map(column => column.name)).toEqual(['message_id', 'month', 'amount_cents', 'currency', 'counted', 'received_at'])
+    expect((db.prepare('PRAGMA table_info(kofi_payments)').all() as { name: string }[]).map(column => column.name)).toEqual(['message_id', 'month', 'amount_cents', 'currency', 'counted', 'received_at', 'recipient'])
     const stored = JSON.stringify(db.prepare('SELECT * FROM kofi_payments').all())
     for (const personal of ['Real Person', 'Thanks for Modwerk', 'person@mail.test', 'example.com', 'txid']) expect(stored).not.toContain(personal)
     expect(db.prepare('SELECT count(*) AS n FROM kofi_payments').get()).toEqual({ n: 5 })

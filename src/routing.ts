@@ -36,7 +36,7 @@ function pathRoute(url: URL, appUrl: URL) {
   const module = /^module\/([a-z0-9-]+)\/(?:index\.html)?$/.exec(path), thread = threadPathRoute.exec(path), profile = profilePathRoute.exec(path)
   const deviceModule = deviceModulePath.exec(path)
   if (deviceModule && hasDeviceModulePages(deviceModule[2])) return deviceModule[1]
-  return /^projects\/(?:index\.html)?$/.test(path) ? 'projects' + url.search : /^submit\/(?:index\.html)?$/.test(path) ? 'submit' : module ? 'module/' + module[1] : thread ? 'forum/thread/' + threadIdFromSegment(thread[1]) + url.search : profile ? 'forum/profile/' + profile[1] + url.search : ''
+  return /^projects\/(?:index\.html)?$/.test(path) ? 'projects' + url.search : /^submit\/(?:index\.html)?$/.test(path) ? 'submit' : /^support\/(?:index\.html)?$/.test(path) ? 'support' : module ? 'module/' + module[1] : thread ? 'forum/thread/' + threadIdFromSegment(thread[1]) + url.search : profile ? 'forum/profile/' + profile[1] + url.search : ''
 }
 
 /** Keep bookmarks and saved browse sessions from the old Scenes category usable. */
@@ -87,6 +87,7 @@ export function canonicalRouteUrl(url: URL, appUrl: URL, moduleIds: readonly str
     ? new URL(modulePath(module[1]), appUrl)
     : deviceModule && hasDeviceModulePages(deviceModule[1]) ? new URL(route + '/', appUrl)
     : routePath === 'submit' && !routeQuery && url.hash ? new URL('submit/', appUrl)
+    : routePath === 'support' && !routeQuery && url.hash ? new URL('support/', appUrl)
     : url.hash ? new URL('#' + publicRoute, appUrl) : url
   target.search = search
   return target
