@@ -151,13 +151,21 @@ uint8_t mwua_post, mwua_off, mwua_fs_sum = 1, mwua_fs_pair = SUM, mwua_pairs = 1
 /* The ring words a high-speed packet sends (bits 2p and 2p+1 for pair p): the recording's drift trim
  * (usb_audio_output_trim.c) interpolates only those. */
 uint32_t mwua_sent_words = 0xfffffu;
-static uint8_t route[10];
+/* mwua_no_tracks: no packet at either speed needs a track word, so the producer skips its sixteen track stores a
+ * frame. mwua_bus_words: a high-speed packet is Main (2) or Main then Cue (4), copied without the routes. */
+uint8_t mwua_no_tracks, mwua_bus_words;
+#define RING_BLOCKS 64u /* layouts/usbaudio.s AUD_FRAMES / 16: one lap of the ring */
+static uint8_t route[10], stale;
 static uint32_t last;
 void mwua_begin_frame(void)
 {
     unsigned profile = mwua_active;
     uint32_t w = configuration[profile];
-    if (w == last) return;
+    /* After the producer starts storing track words again, the ring still holds older ones for one lap: those
+     * tracks stay silent until it has gone round. */
+    unsigned fresh = stale == 1u;
+    if (stale) --stale;
+    if (w == last && !fresh) return;
     last = w;
     unsigned l = layout(w), mode = w & 3u;
     mwua_pairs = widths[profile];
@@ -172,8 +180,20 @@ void mwua_begin_frame(void)
     }
     mwua_fs_pair = outbox(w) || l >= MAIN_CUE ? route[0] : SUM;
     mwua_fs_sum = mwua_fs_pair == SUM;
-    mwua_direct = profile == USB20 && mode == 0;
-    mwua_sent_words = mwua_direct ? 0xfffffu : sent;
+    unsigned direct = profile == USB20 && mode == 0;
+    unsigned no_tracks = !direct && !mwua_post && !(sent & 0xffffu) && mwua_fs_pair >= 8u && !mwua_fs_sum;
+    if (mwua_no_tracks && !no_tracks) stale = RING_BLOCKS;
+    mwua_no_tracks = (uint8_t)no_tracks;
+    if (stale) {
+        for (unsigned i = 0; i < mwua_pairs; ++i) if (route[i] < 8u) route[i] = SILENCE;
+        if (mwua_fs_pair < 8u) mwua_fs_pair = SILENCE;
+        sent &= ~0xffffu;
+        direct = 0;
+    }
+    mwua_direct = (uint8_t)direct;
+    mwua_sent_words = direct ? 0xfffffu : sent;
+    mwua_bus_words = direct ? 0u : mwua_pairs == 1u && route[0] == 8u ? 2u
+                   : mwua_pairs == 2u && route[0] == 8u && route[1] == 9u ? 4u : 0u;
 }
 /* Source words already have the UAC2 byte order. The assembly reader splits
  * a wrapped ring into two straight runs and calls this for each. */

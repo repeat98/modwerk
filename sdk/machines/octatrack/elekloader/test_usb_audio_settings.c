@@ -31,6 +31,11 @@ static void apply(uint32_t w)
     mwua_active = mwua_requested;
     mwua_begin_frame();
 }
+/* One lap of the ring: a track the producer started storing again is routed only after it. */
+static void settle(void)
+{
+    for (unsigned i = 0; i < RING_BLOCKS; ++i) mwua_begin_frame();
+}
 int main(void)
 {
     for (unsigned i=0; i<60; ++i) input[i]=0x100+i*19;
@@ -44,7 +49,9 @@ int main(void)
     apply(w); assert(mwua_direct && mwua_fs_sum && !mwua_post);
     for (unsigned i=0; i<LAYOUTS; ++i) {
         w=select_option(w,"LAYOUT",layouts[i]);
-        apply(w); assert(mwua_active==profiles[i] && mwua_pairs==counts[i]);
+        apply(w); settle(); assert(mwua_active==profiles[i] && mwua_pairs==counts[i]);
+        assert(mwua_no_tracks == (i == MAIN_CUE || i == MAIN));
+        assert(mwua_bus_words == (i == MAIN_CUE ? 4u : i == MAIN ? 2u : 0u));
         unsigned expected[10];
         for (unsigned j=0; j<counts[i]; ++j) expected[j]=first[i]+j;
         verify_pairs(expected,counts[i],0);
@@ -55,24 +62,42 @@ int main(void)
             apply(w); assert(!mwua_post && mwua_fs_sum);
         } else verify_pairs(expected,1,1);
     }
+    /* MAIN to TRACK 8 shares a profile (no reconnect): the producer stores track words again, and the ring holds
+     * older ones for a lap, so track 8 is silent for RING_BLOCKS frames, then routed. */
+    w=select_option(w,"LAYOUT","MAIN"); apply(w); settle();
+    assert(mwua_no_tracks && mwua_bus_words == 2u && mwua_sent_words == 0x30000u);
+    w=select_option(w,"LAYOUT","TRACK 8/MASTER"); apply(w);
+    assert(!mwua_no_tracks && !mwua_bus_words && !mwua_sent_words && mwua_fs_pair == SILENCE);
+    verify_pairs((unsigned[]){SILENCE},1,0);
+    for (unsigned i = 1; i < RING_BLOCKS; ++i) mwua_begin_frame();
+    verify_pairs((unsigned[]){SILENCE},1,0);
+    mwua_begin_frame();
+    verify_pairs((unsigned[]){7},1,0); verify_pairs((unsigned[]){7},1,1);
+    assert(!mwua_no_tracks && mwua_sent_words == 0xc000u);
+    /* MAIN + CUE ONLY keeps storing the tracks (the full-speed sum reads them), so ALL CHANNELS copies at once. */
+    w=select_option(w,"LAYOUT",layouts[0]); apply(w); settle();
+    w=select_option(w,"OUTPUT MODE","MAIN + CUE ONLY"); apply(w); settle();
+    assert(!mwua_direct && !mwua_no_tracks); /* the full-speed sum still reads the tracks */
+    w=select_option(w,"OUTPUT MODE","ALL CHANNELS"); apply(w);
+    assert(mwua_direct);
     w=select_option(w,"LAYOUT",layouts[0]); apply(w);
     w=select_option(w,"SEND TO","OUTBOX 8");
     audio_apply(w); mwua_begin_frame();
     assert(mwua_requested==OUTBOX8 && mwua_active==USB20 && mwua_pairs==10);
     mwua_active=mwua_requested; mwua_begin_frame();
-    w=select_option(w,"ASSIGN IN ORDER","ASSIGN"); apply(w);
+    w=select_option(w,"ASSIGN IN ORDER","ASSIGN"); apply(w); settle();
     verify_pairs((unsigned[]){0,1,2,3},4,0);
     w=select_option(w,"OUT 1/2","CUE");
     w=select_option(w,"OUT 3/4","TRACK 8");
     w=select_option(w,"OUT 5/6","OFF");
-    w=select_option(w,"OUT 7/8","CUE"); apply(w);
+    w=select_option(w,"OUT 7/8","CUE"); apply(w); settle();
     verify_pairs((unsigned[]){9,7,10,9},4,0);
     verify_pairs((unsigned[]){9},1,1);
     w=select_option(w,"OUTPUT MODE","MAIN + CUE ONLY"); apply(w);
     verify_pairs((unsigned[]){9,10,10,9},4,0);
     w=select_option(w,"LAYOUT","MAIN"); apply(w);
     verify_pairs((unsigned[]){10,10,10,10},4,0);
-    w=select_option(w,"ASSIGN IN ORDER","ASSIGN"); apply(w);
+    w=select_option(w,"ASSIGN IN ORDER","ASSIGN"); apply(w); settle();
     verify_pairs((unsigned[]){8,10,10,10},4,0);
     return 0;
 }

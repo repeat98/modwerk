@@ -61,39 +61,20 @@ def configure_source(text):
     moveal  %sp@+,%a4
     bra     .Lstems_done
 .Lpre_words:
-    | MAIN + CUE sends no track word: its sixteen stores a frame are skipped. Only there: it is the one layout with
-    | a profile of its own (two pairs), so leaving it re-enumerates and the stream restarts on fresh slots. In a
-    | layout that can start sending a track without that (ALL from MAIN + CUE ONLY, TRACK 8 from MAIN), the packets
-    | would first carry the ring's words from before.
-    tstb    mwua_main_cue           | set once a frame, below the speed check
+    | No track word is sent (MAIN, MAIN + CUE, MAIN + CUE ONLY): the sixteen stores a frame are skipped.
+    | mwua_begin_frame decides it once a frame; a change that starts sending a track without a reconnect
+    | (ALL from MAIN + CUE ONLY, TRACK 8 from MAIN) keeps that track silent for one ring lap, so the packets
+    | never carry the ring's track words from before.
+    tstb    mwua_no_tracks
     beqs    .Lstems_store
     lea     %a3@(64),%a3            | past the slot's track words, left as they were
     bra     .Lstems_done
 .Lstems_store:
 ''' + loop + '.Lstems_done:\n' + text[end:]
-    # MAIN + CUE at high speed does the built-in's work (owner's MKII, 27 November 2026: recording cost 4 points of
-    # the frame interrupt more than the built-in's code, mostly the routed C copy). mwua_main_cue holds only when the
-    # copy's routes are Main then Cue: two pairs, words 16-19 sent and the first pair Main (mwua_fs_pair is route[0]).
-    text = checked(text, '''    seq     %d1                     | d1 = 0xff at high speed
-    moveal  %d1,%a1                 | a1 != 0: skip the sum this block
-''', '''    seq     %d1                     | d1 = 0xff at high speed
-    moveal  %d1,%a1                 | a1 != 0: skip the sum this block
-    moveq   #0,%d0                  | mwua_main_cue, for the producer and the packet copy
-    tstl    %d1
-    beqs    .Lmc_flag
-    mvzb    mwua_pairs,%d1
-    subql   #2,%d1
-    bnes    .Lmc_flag
-    movel   mwua_sent_words,%d1
-    cmpil   #0xf0000,%d1
-    bnes    .Lmc_flag
-    mvzb    mwua_fs_pair,%d1
-    subql   #8,%d1
-    bnes    .Lmc_flag
-    moveq   #1,%d0
-.Lmc_flag:
-    moveb   %d0,mwua_main_cue
-''')
+    # The bus-only layouts (MAIN, MAIN + CUE) at high speed do the built-in's work: mwua_begin_frame sets
+    # mwua_bus_words (2 or 4) when the routes are Main, or Main then Cue, and the packet copy moves those words
+    # alone (owner's MKII, 27 November 2026: MAIN + CUE's recording cost 4 points more through the routed C copy;
+    # 30 November 2026, Windows: MAIN, without the fast path, 17.9 points against 0.6 with no stream).
     text = checked(text, '    movel   %d4,aud_produced\n.endif\n', '''    movel   %d4,aud_produced
     tstb    mwua_post
     beqs    .Lpost_gate_done
@@ -158,8 +139,8 @@ mwua_route:                        | a0 dTD, a3 buffer, a5 wrap, a6 slot
     beqs 1f
     tstb mwua_direct
     bne audio_copy80
-    tstb mwua_main_cue
-    bne mwua_copy_main_cue
+    tstb mwua_bus_words
+    bne mwua_copy_bus
     moveq #0,%d1
     bras 2f
 1:  moveq #1,%d1
@@ -176,21 +157,30 @@ mwua_route:                        | a0 dTD, a3 buffer, a5 wrap, a6 slot
     bsr mwua_packet_bytes
     addal %d6,%a1
     rts
-mwua_copy_main_cue:                | d0 frames from a2 to a1: each slot's words 16-19, as the built-in copies them
-    lea %a2@(64),%a2               | (clobbers d1-d4, as audio_copy16 does at the same call)
+mwua_copy_bus:                     | d0 frames from a2 to a1: each slot's Main (words 16-17), or Main and Cue
+    lea %a2@(64),%a2               | (16-19), as the built-in copies them (clobbers d1-d4, as audio_copy16 does)
     tstl %d0
     beqs 2f
-1:  moveml %a2@,%d1-%d4
+    mvzb mwua_bus_words,%d1
+    subql #4,%d1
+    beqs 3f
+1:  moveml %a2@,%d1-%d2            | Main alone: 8 bytes a frame
+    moveml %d1-%d2,%a1@
+    lea %a2@(80),%a2
+    addql #8,%a1
+    subql #1,%d0
+    bnes 1b
+2:  rts
+3:  moveml %a2@,%d1-%d4            | Main and Cue: 16 bytes a frame
     moveml %d1-%d4,%a1@
     lea %a2@(80),%a2
     lea %a1@(16),%a1
     subql #1,%d0
-    bnes 1b
-2:  rts
+    bnes 3b
+    rts
     .bss
     .balign 4
 mwua_gain: .space 4
-mwua_main_cue: .space 1
 '''
     return text
 
