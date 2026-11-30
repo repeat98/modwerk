@@ -41,13 +41,16 @@ def update_name(identity):
 CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'controller_association.c', 'controller_association.h',
                              'controller_write_lease.c', 'controller_write_lease.h', 'controller_write_policy.c',
                              'controller_transport.c', 'controller_transport.h', 'controller_board.c', 'controller_board.h')
-# Built for size (RAM boot keeps MAIN under 1.25 MiB): engine-task and boot-only units, never reached from the USB
-# or frame interrupts or with interrupts masked. boot_anim.c is paced by DTIM3, not by instruction counts, so it
-# can only draw fewer frames in its 3.5 s. Units an interrupt reaches (ep0, vendor, transfer, manager, selection,
-# the saved-set session/export and modset export-idle seam) and units holding or called under a mask
-# (loader, dsp, stock hooks, metadata admission/lifetime/Part helpers and controller association/write leases)
-# stay at the kit's -O2.
-SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c')
+# Built for size (RAM boot keeps MAIN under 1.25 MiB, the packed base inside its flash slot): task and boot-only
+# units, never reached from the USB or frame interrupts or with interrupts masked. boot_anim.c is paced by DTIM3,
+# not by instruction counts, so it can only draw fewer frames in its 3.5 s. part_menu.c and midi_generators.c run
+# on the UI task only (their stock sites, ev_key/ev_enc/ev_tick/ev_draw, the UI tick's mw_ui_tick and their key
+# layers); their one masked stretch is a copy of a table of at most 7 or 16 rows (pm_entries, mg_generators), a
+# loop no longer at -Os than at -O2. Units an interrupt reaches (ep0, vendor, transfer, manager, selection,
+# settings, diag, the saved-set session/export and modset export-idle seam) and units holding or called under a
+# mask for longer (loader, dsp, stock hooks, metadata admission/lifetime/Part helpers, the sample editor, the
+# LFO PMTR table and controller association/write leases) stay at the kit's -O2.
+SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c')
 VOLATILE_SERVICE_SOURCES = ('volatile_service.c', 'volatile_service.h')
 # Fixed, default-empty private trust storage; no public admission flags.
 MACHINE_TRUST_SOURCES = ('machine_admission.c', 'machine_admission.h',
