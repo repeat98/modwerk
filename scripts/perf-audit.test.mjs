@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { judgeRecord, selfTest, templateRecord, ownerWaivedPerformanceRow, stampVerdict, priceLimits, approvalCoversSource } from './perf-audit-analysis.mjs'
-import { modulePerformanceSourceSha256 } from './module-qualification.mjs'
+import { moduleEarlierPerformanceSourceSha256, modulePerformanceSourceSha256 } from './module-qualification.mjs'
 import { parseModuleDocument } from '../src/catalog/module-contract.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -32,9 +32,17 @@ describe('performance stamp', () => {
       expect(record.sourceSha256).toBe(await modulePerformanceSourceSha256(folder, document))
       expect(audit('check', file, '--stamp').status).toBe(0)
       expect(JSON.parse(readFileSync(file, 'utf8')).sourceSha256).toBe(record.sourceSha256)
+      // New art for the library card is not new code: the numbers stand (Mackity, #2148, re-stamped for each thumbnail edit).
+      mkdirSync(join(folder, 'presentation'), { recursive: true })
+      writeFileSync(join(folder, 'presentation/thumbnail.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 192"><circle r="9"/></svg>\r\n')
+      expect(stampVerdict(record, await modulePerformanceSourceSha256(folder, document), true).state).toBe('ok')
+      // A stamp written before the art left the hash names the source with it, and holds while that source is unchanged.
+      const earlier = await moduleEarlierPerformanceSourceSha256(folder, document), stampedEarlier = { ...record, sourceSha256: earlier }
+      expect(stampVerdict(stampedEarlier, await modulePerformanceSourceSha256(folder, document), true, file, earlier)).toMatchObject({ state: 'ok', detail: expect.stringContaining('the next --stamp writes') })
       // A code change after the numbers were taken: the doctor's verdict fails until they are measured and stamped again.
       writeFileSync(join(folder, 'native.c'), readFileSync(join(folder, 'native.c'), 'utf8') + '\n/* changed */\n')
       expect(stampVerdict(record, await modulePerformanceSourceSha256(folder, document), false).state).toBe('fail')
+      expect(stampVerdict(stampedEarlier, await modulePerformanceSourceSha256(folder, document), false, file, await moduleEarlierPerformanceSourceSha256(folder, document)).state).toBe('fail')
       // A record for another version is never stamped.
       writeFileSync(file, JSON.stringify({ ...record, version: '9.9.9' }))
       expect(audit('check', file, '--stamp').stderr).toContain('Not stamped')
@@ -125,6 +133,17 @@ describe('track machines and exact-source approvals', () => {
     expect(benchmark(grain, priceLimits(machine(35))).detail).toContain('35% of a frame the base books')
     expect(benchmark(loaded(140, 16.5), priceLimits(machine(35))).state).toBe('fail')
     expect(benchmark(loaded(101.6, 36), priceLimits(machine(35))).state).toBe('fail')
+  })
+  it('judges a module that takes over a built-in function against that built-in under the same load', () => {
+    const usb = (builtIn) => { const r = loaded(51.5, 9.6); r.load.builtIn = builtIn; return r }
+    const builtIn = { name: 'the built-in USB AUDIO OUT MAIN CUE', longestUs: 280 + 76.9, idlePercent: 40 - 8.9 }
+    expect(benchmark(usb(undefined)).state).toBe('fail')            /* 14.2% over the stock image alone */
+    expect(benchmark(usb(builtIn))).toMatchObject({ state: 'ok' })   /* lighter than the built-in it replaces */
+    expect(benchmark(usb(builtIn)).detail).toContain('built-in USB AUDIO OUT MAIN CUE')
+    expect(benchmark(usb(builtIn)).detail).toContain('over the stock image alone it grows by 14.2%')
+    expect(benchmark(usb({ ...builtIn, longestUs: 280 })).state).toBe('fail') /* dearer than the built-in by as much */
+    expect(benchmark(usb({ name: 'x', longestUs: 999, idlePercent: 0 })).state).toBe('fail') /* an unnamed reference is ignored */
+    expect(benchmark(usb({ ...builtIn, idlePercent: undefined })).state).toBe('fail')
   })
   it('binds a record to an approval only at its exact owner, version and source', () => {
     const approval = { kind: 'owner-approved-update', approvedBy: 'repeat98', id: 'example', version: '0.1.0', sourceSha256: source }

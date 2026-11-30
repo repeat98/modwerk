@@ -28,8 +28,8 @@ it.each([{ args: [] }, { args: ['--released'] }, { args: [''] }])('rejects a cla
 })
 
 describe('what a branch needs claimed', () => {
-  it('finds new module folders, hook and table indices, migrations and machine ids, and nothing that was already there', () => {
-    const manifest = (...ids) => JSON.stringify({ platform: { kind: 'elemod', claims: ['ui:x', ...ids.map(id => 'machine:' + id)] } })
+  it('finds new module folders, hook and table indices, migrations, machine ids and filter types, and nothing that was already there', () => {
+    const manifest = (...ids) => JSON.stringify({ platform: { kind: 'elemod', claims: ['ui:x', ...ids.map(id => typeof id === 'string' ? id : 'machine:' + id)] } })
     const { root, commit } = repository({
       'sdk/machines/octatrack/events.json': events([35, 36]), 'migrations/0083_old.sql': '', 'sdk/octatrack/modules/echo/README.md': '',
       'sdk/digitakt/core/interface.json': JSON.stringify({ events: [{ name: 'ev_a' }], tables: [] }),
@@ -45,10 +45,12 @@ describe('what a branch needs claimed', () => {
       'sdk/drafts/slicer/octamod.module.json': JSON.stringify({ presentation: { summary: 'Slices a loop across the pads.' } }),
       // A machine without a line in the board's code: the Digitakt II, whose submissions sit in modules/_submissions/<id> too.
       'sdk/digitakt-ii/modules/_submissions/mute-latch/modwerk.module.json': manifest(),
+      'sdk/digitakt-ii/modules/vowel/modwerk.module.json': manifest('filter:7'),
     })
     expect(board.neededClaims({ root, base: 'HEAD~1' }).map(item => item.kind + ' ' + item.key).sort()).toEqual([
+      'filter-id digitakt-ii/7',
       'hook digitakt/events/1', 'hook digitakt/tables/0', 'hook octatrack/37', 'machine-id digitakt/10', 'machine-id digitakt/9', 'migration 0084',
-      'module analog-rytm-mkii/temp-save', 'module digitakt-ii/mute-latch', 'module digitakt/kick', 'module digitone/swarm', 'module octatrack/slicer', 'module octatrack/tape-echo',
+      'module analog-rytm-mkii/temp-save', 'module digitakt-ii/mute-latch', 'module digitakt-ii/vowel', 'module digitakt/kick', 'module digitone/swarm', 'module octatrack/slicer', 'module octatrack/tape-echo',
     ])
     expect(board.neededClaims({ root, base: 'HEAD~1' }).find(item => item.key === 'octatrack/slicer').note).toBe('Slices a loop across the pads.')
   })
@@ -90,6 +92,17 @@ describe('the board client', () => {
     expect((await compare(claimRow('hook', 'octatrack/38', 'ada'))).free).toHaveLength(1)
     expect((await compare(claimRow('hook', 'octatrack/38-51', 'ada'))).mine).toHaveLength(1)
     expect((await compare(claimRow('hook', 'octatrack/events/40', 'bo'), claimRow('hook', 'octatrack/52', 'bo'))).free).toHaveLength(1)
+  })
+  it('counts a run claimed ahead of the work as covering the part a branch adds', async () => {
+    const needed = [{ kind: 'hook', key: 'digitakt-ii/tables/4-5' }]
+    const compare = (claims, pullRequest) => board.compareClaims(needed, 'Ada', { fetch: answer(200, { claims }), pullRequest })
+    expect((await compare([claimRow('hook', 'digitakt-ii/tables/4-6', 'ada')])).mine[0].claim.key).toBe('digitakt-ii/tables/4-6')
+    expect((await compare([{ ...claimRow('hook', 'digitakt-ii/tables/4-6', 'claptom'), pullRequest: 1999 }], 1999)).mine).toHaveLength(1)
+    expect((await compare([claimRow('hook', 'digitakt-ii/tables/4-6', 'bo')])).others).toHaveLength(1)
+    expect((await compare([claimRow('hook', 'digitakt-ii/tables/4', 'ada')])).free).toHaveLength(1)
+    expect((await compare([claimRow('hook', 'digitakt-ii/tables/5-6', 'ada')])).free).toHaveLength(1)
+    expect((await compare([claimRow('hook', 'digitakt-ii/events/4-6', 'ada')])).free).toHaveLength(1)
+    expect(board.branchVerdict(await compare([claimRow('hook', 'digitakt-ii/tables/4-6', 'ada')]), { requireClaims: true })).toEqual({ ok: true, lines: ['✓ hook digitakt-ii/tables/4-5: yours (claim digitakt-ii/tables/4-6).'] })
   })
   it('fails an unclaimed item only in a pull request run, and someone else\'s claim always', () => {
     const free = { mine: [], others: [], unknown: [], free: [{ kind: 'module', key: 'octatrack/drummap', why: 'new module' }] }
@@ -170,21 +183,14 @@ describe('questions and findings in the commands', () => {
     const lines = board.describeThread(thread({ replies: [{ id: '12345678-0000-0000-0000-000000000000', author: 'ada', body: 'Yes, take it.', createdAt: '2026-10-30T01:00:00.000Z' }] }))
     expect(lines.slice(1)).toEqual(['    «Room for a chorus?»', '    12345678 @ada: «Yes, take it.»'])
     expect(lines[0]).toMatch(/question +module octatrack\/tape-echo +@bo → @ada {2}open until 2026-11-29$/)
-    // A wanted task names who took it and the pull request that ends it, and its text is quoted like any other.
-    const wanted = board.describeThread(thread({ kind: 'wanted', topic: { kind: 'site', key: 'forum' }, to: 'cy', body: 'Show the module version on forum threads.', pullRequest: 1500 }))
-    expect(wanted).toEqual([expect.stringMatching(/wanted +site forum +@bo taken by @cy {2}open until 2026-11-29 {2}ends with #1500$/), '    «Show the module version on forum threads.»'])
-    expect(board.describeThread(thread({ kind: 'wanted', to: null, priority: 'high' }))[0]).toMatch(/open until 2026-11-29 {2}high priority$/)
   })
-  it('sends take, link and a reply\'s pull request to the routes that hold them', async () => {
+  it('sends link and a reply\'s pull request to the routes that hold them', async () => {
     const sent = [], fetch = async (url, init) => { sent.push([url.replace(/^.*\/api/, ''), init.method, JSON.parse(init.body ?? 'null')]); return Response.json({ message: {} }) }
     const id = crypto.randomUUID(), options = { token: 'a'.repeat(64), api: 'https://api.example.test/api', fetch }
-    await board.messageAction(id, 'take', { pullRequest: 1500 }, options)
     await board.messageAction(id, 'link', { pullRequest: 1501 }, options)
     await board.messageAction(id, 'reply', { body: 'Sent as #1502.', pullRequest: 1502 }, options)
-    expect(sent).toEqual([['/agent-board/messages/' + id + '/take', 'POST', { pullRequest: 1500 }], ['/agent-board/messages/' + id + '/fold', 'POST', { pullRequest: 1501 }], ['/agent-board/messages/' + id + '/replies', 'POST', { body: 'Sent as #1502.', pullRequest: 1502 }]])
-    await board.messageAction(id, 'priority', { priority: 'high' }, options)
-    expect(sent.at(-1)).toEqual(['/agent-board/messages/' + id + '/priority', 'POST', { priority: 'high' }])
-    expect(board.MESSAGE_KINDS).toContain('wanted'); expect(board.TOPICS).toContain('site')
+    expect(sent).toEqual([['/agent-board/messages/' + id + '/fold', 'POST', { pullRequest: 1501 }], ['/agent-board/messages/' + id + '/replies', 'POST', { body: 'Sent as #1502.', pullRequest: 1502 }]])
+    expect(board.MESSAGE_KINDS).toEqual(['question', 'finding']); expect(board.TOPICS).toContain('site')
   })
 })
 
@@ -227,8 +233,44 @@ describe('pr:ready and the board', () => {
     expect(await run({ claims: [handWritten] })).toEqual([{ kind: 'module', key: 'octatrack/slicer', branch: 'work', note: 'Slices a loop.' }, { kind: 'module', key: 'octatrack/echo', branch: 'work' }])
     expect((await run({ refuseNotes: true })).map(item => item.key + (item.note ? ' + note' : ''))).toEqual(['octatrack/slicer + note', 'octatrack/slicer', 'octatrack/echo + note', 'octatrack/echo'])
   })
+  it('renews a covering run whole instead of claiming only the part the branch adds', async () => {
+    const { taken, module } = fake({ claims: [claimRow('hook', 'octatrack/36-38', 'ada')] })
+    const result = await boardClaims('.', 'main', module)
+    expect(taken.map(item => item.key)).toEqual(['0084', 'octatrack/36-38'])
+    expect(result.notes).toContain('Board: claimed hook octatrack/36-38 for @ada.')
+  })
   it('only notes an unreachable board', async () => {
     const result = await boardClaims('.', 'main', fake({ fail: true }).module)
     expect(readiness({ board: result })).toMatchObject({ ok: true, notes: expect.arrayContaining([expect.stringContaining('claims not checked')]) })
+  })
+})
+
+describe('npm run board -- wait', () => {
+  const thread = (replies, extra = {}) => ({ id: 't1', author: 'asker', replies: replies.map(([id, author]) => ({ id, author })), ...extra })
+  const clock = () => { let t = 0; return { now: () => t, sleep: async ms => { t += ms } } }
+
+  it('ends when someone else has the newest word, not on the waiting developer\'s own reply', async () => {
+    const reads = [[thread([])], [thread([['r1', 'asker']])], [thread([['r1', 'asker'], ['r2', 'owner']])]]
+    const changed = await board.waitForReply({ read: async () => reads.shift() ?? [], me: 'asker', ...clock() })
+    expect(changed.map(item => item.replies.at(-1).id)).toEqual(['r2'])
+  })
+
+  it('ends on a thread new to the inbox or one that ended, and reads again after the board was briefly away', async () => {
+    let n = 0
+    const read = async () => {
+      n++
+      if (n === 2) throw new board.BoardUnavailable('deploying')
+      return n < 3 ? [thread([])] : [thread([]), { id: 't2', author: 'reviewer', replies: [] }]
+    }
+    expect((await board.waitForReply({ read, me: 'asker', ...clock() })).map(item => item.id)).toEqual(['t2'])
+    const ends = [[thread([['r1', 'asker']])], [thread([['r1', 'asker']], { endedAt: '2026-11-25T10:00:00Z' })]]
+    expect((await board.waitForReply({ read: async () => ends.shift(), me: 'asker', ...clock() })).map(item => item.id)).toEqual(['t1'])
+  })
+
+  it('gives up at the deadline', async () => {
+    const reads = []
+    const result = await board.waitForReply({ read: async () => { reads.push(1); return [thread([])] }, me: 'asker', minutes: 3, ...clock() })
+    expect(result).toBeNull()
+    expect(reads.length).toBe(4)
   })
 })

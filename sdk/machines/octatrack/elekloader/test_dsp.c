@@ -265,9 +265,23 @@ int main(void)
     third.module = 72; CHECK(FULL_OR_40(third));
     third = other; third.id = 26; CHECK(modwerk_machine_dsp_admit(&other, &third) == RUNTIME_OK && third.id == 27);
     modwerk_machine_dsp_switch(&other, &none);
+    /* IN USE (ep0.c) before anything is sent: nothing runs it, so no slot, and the admission agrees. */
+    CHECK(!modwerk_dsp_in_use(&fx) && !modwerk_dsp_in_use(&none) && modwerk_machine_dsp_admit(&fx, &none) == RUNTIME_OK);
     /* A track running it, or the manager mid-transaction, keeps it: removal and replacement wait. */
     modwerk_test_live_fx[13] = 26;
     CHECK(modwerk_machine_dsp_admit(&fx, &none) == RUNTIME_IN_USE && modwerk_machine_dsp_admit(&fx, &fx) == RUNTIME_IN_USE);
+    CHECK(in_use_slot == 14u); /* T6's FX2 runs it: the record names that slot (selftest.h; test_selftest.c reads it) */
+    /* IN USE names every slot the admission refuses for: T6 FX2, then also T3 FX1 and T8 FX2; the record's slot stays
+     * the lowest. Another module's slots are not its. */
+    CHECK(modwerk_dsp_in_use(&fx) == 1u << 13);
+    modwerk_test_live_fx[2] = 26, modwerk_test_live_fx[15] = 26, modwerk_test_live_fx[7] = 27;
+    CHECK(modwerk_dsp_in_use(&fx) == (1u << 2 | 1u << 13 | 1u << 15));
+    CHECK(modwerk_machine_dsp_admit(&fx, &none) == RUNTIME_IN_USE && in_use_slot == 3u);
+    other.id = 27;
+    CHECK(!modwerk_dsp_in_use(&other)); /* 71 let go of 27 above: no handle, nothing it runs */
+    /* While a restore switches it is parked, not refused: IN USE says nothing either. */
+    restoring = 1; CHECK(!modwerk_dsp_in_use(&fx)); restoring = 0;
+    modwerk_test_live_fx[2] = modwerk_test_live_fx[15] = modwerk_test_live_fx[7] = 0;
     /* An Undo puts it back as it was (beta finding 66): the track goes dry (NONE) and the removal is admitted. */
     modwerk_test_live_fx[5] = 26, restoring = 1;
     CHECK(modwerk_machine_dsp_admit(&fx, &none) == RUNTIME_OK && !modwerk_test_live_fx[13] && !modwerk_test_live_fx[5]);

@@ -8,6 +8,7 @@ description: Review Modwerk's open pull requests, answer their authors where som
 **The goal is to finish pull requests.** A pass should leave as many as it can merged or declined. Each one still open should have one concrete next step and a named owner.
 
 **What to review:** the pull requests named. With none named, every open one not labelled `needs-work` or `one-at-a-time` that has changed since your last comment, or has gone quiet since your last request.
+- "Your" comments include the maintenance bot's: its comments and its PR reviews (`gh pr view N --json comments,reviews`), posted as `github-actions`. A bot answer still waiting in its window or for an Approve is not on the thread: it expires when a commit or comment lands, so never count it as said. To carry out the invoker's yes to one, post its text from their account (the bot's copy then expires); a session cannot approve it in the bot's ledger.
 - Contributors' drafts count. Many authors open a draft without knowing it and expect a review; the triage bot skips drafts, so nobody else sees them. Review a draft like any other, and when it is otherwise ready, offer to mark it ready (`gh pr ready`).
 - The invoker's own drafts are theirs to finish: skip them unless named.
 
@@ -19,7 +20,7 @@ description: Review Modwerk's open pull requests, answer their authors where som
    - claims that cut across pull requests, and the agent board's: a module, hook index or migration it adds that someone else holds, or that nobody claimed;
    - the test record, for a change to what runs on an instrument (`docs/TEST_PROCEDURE.md#who-runs-it`): the submitter tests, you read. Is it there, on the named build (revision and package SHA-256), did the fixed steps run or say why not, do the edge cases match what the diff touches? If not, ask the submitter for it in your one comment; never test it in their place;
    - red checks, and whose fault they are;
-   - runs waiting for approval (`action_required`): nothing else moves until they run;
+   - runs waiting for approval (`action_required`): nothing else moves until they run. Approve only those on the current head (`headSha`): an older one, once approved, cancels the head's checks (`module-pr.yml` keeps one run per pull request);
    - what the triage bot's next run would do.
 
    A device reviewer handles first releases for their assigned device and checks any new author registry entry against the submitting GitHub account. A repository maintainer can review across devices. Nobody merges their own first release, a maintainer included: for the invoker's own, ask another reviewer. When the invoker picks merge on a reviewed submission, get the head SHA they reviewed, submit an APPROVE review bound to it (`gh api repos/OWNER/REPO/pulls/N/reviews -f event=APPROVE -f commit_id=SHA`), then post `/modwerk merge SHA` as a new PR comment. Follow **Merge a reviewed submission** in GitHub Actions. If it starts held first-contributor checks, wait for green and repost the same command on the same head. Follow publication to completion (`docs/DEVELOPER_WORKFLOW.md#who-reviews-a-first-release`).

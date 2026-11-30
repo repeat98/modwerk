@@ -102,6 +102,16 @@ static uint32_t recent_mean(void)
  * played, kept until it plays four seconds again. Eight readings in a row playing, so none of them is a stopped one. */
 static uint32_t frame_recent[8], frame_played, frame_newest; /* as cpu_recent; the longest as it last stood playing; the newest */
 static uint32_t frame_longest(void);
+static uint32_t frame_since_switch(void);
+/* A USB stream (#2251): while a computer records from the unit or plays into it, the USB interrupt runs inside the
+ * frame interrupt's renders and stretches every frame (owner's MKII, a 0.8.3 twin, USB Audio 0.4.1, 26 November 2026:
+ * the frame interrupt's mean 24.5 to 43.1 % on an empty pattern with 16 channels, 37.6 to 61.9 % with UNGEMACH
+ * trigging on T1, whose render grew to 73.8 % of a frame and was dropped once in 6 s; 37.4 to 53.8 % with 2). A
+ * computer opens or closes its stream whenever it likes, so what the reserve predicts is stretched by the stream that
+ * runs now (stream_factor, per mille, 1000 with none), and the figures kept from a play are kept as they would be
+ * without the stream they were played with: a stream that has ended gives its room back at once. */
+static uint32_t stream_factor(void);
+static uint32_t scaled(uint32_t v, uint32_t g) { return v * g / 1000u; } /* per mille: no overflow below 4,000 % */
 /* Module picks and removals since the frame readings last held them (machine_registry.c, the effect check below), per
  * mille of a frame: a pick made stopped is judged with every one before it, and a machine swapped out and back stopped
  * by what it adds, once. Eight readings played after the last change, the share holds them all; until then the kept
@@ -115,6 +125,8 @@ static uint32_t adjust_readings;
  * no pick made goes back on (another Part chosen and then this one again). After a pick the sum is only noted, once it
  * moved: a reading between the guard's booking and the pick landing would see the fall a second time. */
 uint32_t modwerk_machine_frame_booked(unsigned skip, uint32_t net); /* machine_registry.c */
+uint32_t modwerk_machine_frame_booked_but(unsigned silent, uint32_t net); /* ... the tracks (bit t) that played silent at their paused cost */
+unsigned modwerk_machine_silent_tracks(void); /* machine_registry.c: the module machine tracks hushed now (bit t), bit 8 braked */
 static uint32_t effects_booked(unsigned skip);
 static uint32_t booked_seen;
 static int booked_moved; /* a pick or an exit since the last reading: the next one only notes the sum */
@@ -125,6 +137,11 @@ unsigned modwerk_machine_pattern(void); /* machine_registry.c */
 static unsigned played_pattern = 0xffffu;
 static void note_stock(void);
 static unsigned reading_pattern = 0xffffu; /* the pattern the readings in a row were played on */
+/* Readings of that pattern since the switch, without the one across it (8 at most): right after a switch the last four
+ * seconds are the pattern before's, so the frames a pick is judged by are this pattern's only, and until it has one the
+ * reserve decides (field, 0.8.x, November 2026: picks refused on a light pattern just after a heavy one, then admitted). */
+static uint32_t switch_readings;
+static uint32_t across_run; /* readings in a row each across a switch: a chain faster than one reading */
 /* The longest reading played on that pattern since the last pick or exit: the picks so far as they play, before four
  * seconds make them the kept figure (modwerk-bd, twin 30: after Amiga's pick C03 read 104.2 while the kept figure, the
  * reading before it with Amiga's table cost on top, said 102.9). */
@@ -149,10 +166,15 @@ static void cpu_note_played(void)
         if (!booked_moved && booked != booked_seen) frame_played = played > 0 ? (uint32_t)played : 0u;
     } else {
         unsigned now = modwerk_machine_pattern();
-        if (now != reading_pattern) play_readings = 0, reading_pattern = now, played_since = 0; /* four seconds of this pattern first */
-        if (frame_newest > played_since) played_since = frame_newest;
+        unsigned across = now != reading_pattern; /* this reading holds the pattern before's frames too */
+        if (across) play_readings = 0, reading_pattern = now, played_since = 0, switch_readings = 0, ++across_run; /* four seconds of this pattern first */
+        else { across_run = 0; if (switch_readings < 8u) ++switch_readings; }
+        uint32_t g = stream_factor();
+        if (!across && frame_newest * 1000u / g > played_since) played_since = frame_newest * 1000u / g;
         if (++adjust_readings >= 8u) frame_adjust = 0;
-        if (++play_readings >= 8u && !frame_adjust) frame_played = frame_longest(), played_pattern = now, note_stock();
+        /* braked, every module machine played silent and the frames say nothing of the Part: kept as they were */
+        if (++play_readings >= 8u && !frame_adjust && !(modwerk_machine_silent_tracks() >> 8))
+            frame_played = frame_since_switch() * 1000u / g, played_pattern = now, note_stock(); /* not the reading across */
     }
     if (booked != booked_seen) booked_moved = 0;
     booked_seen = booked;
@@ -181,6 +203,17 @@ static uint32_t frame_longest(void) /* the longest of the last four seconds */
     for (unsigned i = 0; i < 8u; ++i) most = frame_recent[i] > most ? frame_recent[i] : most;
     return most;
 }
+static uint32_t frame_since_switch(void) /* ... of the pattern that plays, since its switch */
+{
+    /* a chain switching faster than one reading has nothing cleaner than its own frames; else a switch since the last
+     * reading has none of its own yet; 8: settled */
+    if (across_run >= 2u) return frame_longest();
+    if (reading_pattern != modwerk_machine_pattern()) return 0;
+    if (switch_readings >= 8u) return frame_longest();
+    uint32_t most = 0, at = (ticks / 30u) % 8u; /* the newest reading's place */
+    for (uint32_t k = 0; k < switch_readings; ++k) { uint32_t v = frame_recent[(at + 8u - k) % 8u]; most = v > most ? v : most; }
+    return most;
+}
 static void frame_note(unsigned at)
 {
     uint32_t longest = mw_frame_window;
@@ -203,8 +236,10 @@ static uint32_t measured_load(uint32_t gone) /* `gone`: what a pick's predecesso
     int32_t adjust = frame_adjust - (int32_t)gone, kept = (int32_t)(elsewhere ? 0u : frame_played) + adjust, now;
     if (reading_pattern == modwerk_machine_pattern() && (int32_t)played_since - (int32_t)gone > kept)
         kept = (int32_t)played_since - (int32_t)gone;              /* played with the picks since: higher, so honest */
+    int32_t g = (int32_t)stream_factor();                          /* kept without a stream: stretched by the one now */
+    kept = kept * g / 1000, adjust = adjust * g / 1000, gone = gone * (uint32_t)g / 1000u;
     if (modwerk_machine_stopped()) now = (int32_t)frame_newest + (adjust > 0 ? adjust : 0);
-    else now = (int32_t)frame_longest() - (int32_t)gone; /* playing, the last four seconds hold what leaves */
+    else now = (int32_t)frame_since_switch() - (int32_t)gone; /* playing, the last four seconds hold what leaves */
     int32_t most = kept > now ? kept : now;
     return most > 0 ? (uint32_t)most : 0u;
 }
@@ -337,9 +372,11 @@ static int transfer_key(int code, int pressed)
     return 1;
 }
 #define YES 0x31
-/* Our rows close PROJ's menu on the next tick, as its NO does (stock's FUN_40064bc0, Octabam's MAINMENU.md; not from
- * the row's own dispatch): a menu left open under the dialog kept its input layer, and YES in an FX chooser then
- * reached our row again (owner, 11 October 2026). */
+/* A page opened from PROJ > MODWERK is a level of that menu: the menu stays open under it, so NO and the arrows go back
+ * to the menu with its cursor on the row that opened the page (a tester, 25 November 2026: NO closed the whole menu).
+ * YES on a page that closes, and SELF TEST as it starts, close PROJ's menu on the next tick, as its NO does (stock's
+ * FUN_40064bc0, Octabam's MAINMENU.md; not from the row's own dispatch). A YES in an FX chooser once reached our row
+ * with the menu closed (owner, 11 October 2026): the rows act only while it is open (menu_open below). */
 #ifdef MODWERK_HOST
 void modwerk_test_close_menu(void);
 #define CLOSE_MENU modwerk_test_close_menu
@@ -368,10 +405,10 @@ static unsigned missing_top, modules_top;
 static int missing_asked; /* MISSING opened from the menu: it stays open with nothing missing */
 /* Opened from the menu, the page says for two seconds how to open it in one gesture (owner, 15 October 2026). */
 static uint32_t tip_until;
-void modwerk_load_menu(int unused) { (void)unused; if (menu_open()) open = SHOWN, close_menu = 1, tip_until = ticks + 120u; }
-void modwerk_modules_menu(int unused) { (void)unused; if (menu_open()) open = MODULE_LOAD, modules_top = 0, close_menu = 1; }
+void modwerk_load_menu(int unused) { (void)unused; if (menu_open()) open = SHOWN, tip_until = ticks + 120u; }
+void modwerk_modules_menu(int unused) { (void)unused; if (menu_open()) open = MODULE_LOAD, modules_top = 0; }
 static void missing_locate(void);
-void modwerk_missing_menu(int unused) { (void)unused; if (menu_open()) open = MISSING, missing_top = 0, missing_asked = 1, close_menu = 1, missing_locate(); }
+void modwerk_missing_menu(int unused) { (void)unused; if (menu_open()) open = MISSING, missing_top = 0, missing_asked = 1, missing_locate(); }
 /* SELF TEST (dsp.c's self-test): its page shows at once, the test starting if it can. */
 static int test_started;
 void modwerk_test_menu(int unused)
@@ -386,12 +423,16 @@ void modwerk_test_menu(int unused)
  * module is missing). UP and DOWN scroll, YES or NO closes it; it closes itself once nothing is missing. */
 #define UP 0x33
 #define DOWN 0x20
+#define LEFT 0x34
+#define RIGHT 0x21
 #define ROWS 4u
 #define MISSING_ROWS 2u /* the missing page: two lines a module, its name and where the project names it */
-int modwerk_fxmap_where(unsigned id, unsigned *bank, unsigned *part, unsigned *track); /* fxmap.c */
-/* Where the project names a missing module, as `at` holds it (fxmap.c's first find: kind, bank, Part, track):
- * "BANK A PART 1 T2", with SAVED before PART when only a Part's saved copy names it (a RELOAD brings it back).
- * `brief` leaves out "BANK " for a line that would not fit. */
+int modwerk_fxmap_where(unsigned id, unsigned *bank, unsigned *part, unsigned *slot, unsigned *places); /* fxmap.c */
+static char *number(char *s, uint32_t v);
+/* Where the project names a missing module, as `at` holds it (fxmap.c's first find: kind, bank, Part, track, then an
+ * effect's slot, 1 FX1 or 2 FX2, and how many more places name it): "BANK A PART 1 T2 FX1 +2", with SAVED before
+ * PART when only a Part's saved copy names it (a RELOAD brings it back). `brief` leaves out "BANK " for a line that
+ * would not fit. */
 static void missing_where(char *out, const uint8_t *at, int brief)
 {
     char *s = out;
@@ -400,8 +441,19 @@ static void missing_where(char *out, const uint8_t *at, int brief)
         *s++ = (char)('A' + at[1]);
         for (const char *t = at[0] == 2 ? " SAVED PART " : " PART "; *t; ) *s++ = *t++;
         *s++ = (char)('1' + at[2]), *s++ = ' ', *s++ = 'T', *s++ = (char)('1' + at[3]);
+        if (at[4]) *s++ = ' ', *s++ = 'F', *s++ = 'X', *s++ = (char)('0' + at[4]);
+        if (at[5]) *s++ = ' ', *s++ = '+', s = number(s, at[5]);
     }
     *s = 0;
+}
+/* fxmap.c's find as missing_where reads it: the slot, and the places past the first (at most 255). */
+static uint8_t fx_where(unsigned id, uint8_t *at)
+{
+    unsigned bank = 0, part = 0, slot = 0, places = 0;
+    at[0] = (uint8_t)modwerk_fxmap_where(id, &bank, &part, &slot, &places);
+    at[1] = (uint8_t)bank, at[2] = (uint8_t)part, at[3] = (uint8_t)(slot & 7u), at[4] = (uint8_t)(at[0] ? 1u + slot / 8u : 0u);
+    at[5] = (uint8_t)(places > 256u ? 255u : places ? places - 1u : 0u);
+    return at[0];
 }
 unsigned modwerk_dsp_missing_list(uint8_t *out, unsigned first, unsigned most);
 int modwerk_fxmap_describe(unsigned id, uint32_t *module, uint16_t *layout, char *name); /* fxmap.c */
@@ -421,7 +473,7 @@ __attribute__((weak)) int modwerk_machine_where_module(uint32_t module, unsigned
 static uint8_t missing[4 + 24 * MODWERK_MISSING_MAX];
 /* Where each listed module is named, refreshed with the list while the page shows: a lookup reads every bank's Parts,
  * too slow for each drawing (the open page already costs about 0.8 ms a composition, OCTATRACK_HARDWARE_TRAPS.md). */
-static uint8_t missing_at[MODWERK_MISSING_MAX][4];
+static uint8_t missing_at[MODWERK_MISSING_MAX][6];
 static fx_set missing_told, missing_last; /* the handles the page told about; the list at the last check */
 static uint32_t machines_told, machines_last; /* the same for the machines, by their map entry */
 /* Listed modules switched off on MODULES (modset.c's shelf): named by the project, not gone. They never open the page
@@ -461,9 +513,10 @@ static void missing_locate(void)
 {
     for (unsigned i = 0; i < missing[3]; ++i) {
         unsigned bank = 0, part = 0, track = 0, k;
-        missing_at[i][0] = (uint8_t)(listed_machine(i, &k) ? modwerk_machine_where(k, &bank, &part, &track)
-                                                           : modwerk_fxmap_where(missing[4 + 24 * i], &bank, &part, &track));
+        if (!listed_machine(i, &k)) { fx_where(missing[4 + 24 * i], missing_at[i]); continue; }
+        missing_at[i][0] = (uint8_t)modwerk_machine_where(k, &bank, &part, &track);
         missing_at[i][1] = (uint8_t)bank, missing_at[i][2] = (uint8_t)part, missing_at[i][3] = (uint8_t)track;
+        missing_at[i][4] = missing_at[i][5] = 0; /* a machine sits on the track itself */
     }
 }
 static void missing_check(void)
@@ -558,6 +611,40 @@ static uint32_t tuned(uint32_t id, uint32_t compiled)
     uint32_t value, unused;
     return modwerk_status_module_cost(id, &value, &unused) ? value : compiled;
 }
+/* What an open stream adds to the frame interrupt's work, per mille of it: to a computer, and with the computer also
+ * playing into the unit (INPUTS). On the owner's MKII a 16-channel stream stretched a playing Part's frames 1.19 to 1.23
+ * times on one boot and 1.63 to 1.76 times on another (2 channels: 1.43); playing into the unit added nothing measurable
+ * on top. Both are the 1.65 a Part dropped renders at. The set's `stock` carries newer ones: one per width (up to 2, 4,
+ * 8, 16 and 20 channels, STREAM_WIDTH_ID + 0-4), read from the active profile's EP3 IN packet, else one for every stream.
+ * shortcut: a full-speed stream (one pair) takes its high-speed profile's width; measured live as the stream opens
+ * would follow the module's own cost too. */
+#define STREAM_ID 0xffffffe0u
+#define STREAM_DUPLEX_ID 0xffffffe1u
+#define STREAM_WIDTH_ID 0xffffffe2u
+#ifndef MW_STREAM
+#define MW_STREAM 650u
+#endif
+#ifndef MW_STREAM_DUPLEX
+#define MW_STREAM_DUPLEX 650u
+#endif
+#ifdef MODWERK_HOST
+unsigned modwerk_test_streams, modwerk_test_stream_bytes;
+static unsigned modwerk_usb_function_streams(void) { return modwerk_test_streams; }
+static unsigned modwerk_usb_function_stream_bytes(void) { return modwerk_test_stream_bytes; }
+#else
+__attribute__((weak)) unsigned modwerk_usb_function_streams(void) { return 0; } /* usb_function.c, when the base has it */
+__attribute__((weak)) unsigned modwerk_usb_function_stream_bytes(void) { return 0; }
+#endif
+static uint32_t stream_factor(void)
+{
+    unsigned streams = modwerk_usb_function_streams();
+    if (!streams) return 1000u;
+    uint32_t single = streams & 2u ? tuned(STREAM_DUPLEX_ID, MW_STREAM_DUPLEX) : tuned(STREAM_ID, MW_STREAM);
+    unsigned channels = modwerk_usb_function_stream_bytes() / 48u;  /* 4 bytes and 12 frames a high-speed packet */
+    if (!channels) return 1000u + single;
+    unsigned width = channels <= 2u ? 0u : channels <= 4u ? 1u : channels <= 8u ? 2u : channels <= 16u ? 3u : 4u;
+    return 1000u + tuned(STREAM_WIDTH_ID + width, single);
+}
 static uint32_t frame_line(void)
 {
     uint32_t line = tuned(FRAME_LINE_ID, 0u); /* a line of 0 would refuse every pick */
@@ -582,7 +669,10 @@ static void note_stock(void)
 {
     uint8_t most[2] = {0, 0}, tracks[2] = {0, 0}; uint16_t id[2];
     unsigned n = modwerk_machine_pattern_trigs(most, tracks, id);
-    uint32_t modules = modwerk_machine_frame_booked(8u, MEASURED_SAMPLE) + effects_booked(16u) + modwerk_machine_rest_booked();
+    /* A hushed machine played silence: only what it costs silent is in the frames, so only that comes off
+     * (machine_registry.c's paused_cost). shortcut: an effect bypassing dry (ev_frame_deadline's rest) still nets its
+     * whole cost; only Tape Echo 0.1.9 can. */
+    uint32_t modules = modwerk_machine_frame_booked_but(modwerk_machine_silent_tracks(), MEASURED_SAMPLE) + effects_booked(16u) + modwerk_machine_rest_booked();
     played_stock = frame_played > modules ? frame_played - modules : 0u;
     played_shape = n && id[0] == played_pattern ? (uint32_t)most[0] << 4 | tracks[0] : 0xffffffffu;
 }
@@ -601,6 +691,7 @@ static uint32_t pattern_stock(unsigned p, unsigned most, unsigned tracks, unsign
     *measured = 1;
     return m;
 }
+static int reserve_measured; /* the last reserve was a pattern's own measured stock, not the ladder (diag.c's DETAIL) */
 /* The stock reserve; in *net (when given) what a machine's first instance nets against it. */
 static uint32_t stock_reserve(uint32_t *net)
 {
@@ -612,6 +703,7 @@ static uint32_t stock_reserve(uint32_t *net)
         if (v > r || (!p && v == r)) r = v, from_measured = m;
     }
     if (net) *net = from_measured ? MEASURED_SAMPLE : tuned(TRACK_STOCK_ID, mw_track_stock);
+    reserve_measured = from_measured;
     return r;
 }
 static uint32_t effect_cost(unsigned id, int first, int waking);
@@ -645,11 +737,15 @@ static uint32_t reserved(unsigned machine_skip, unsigned effect_skip, uint32_t *
  * held it at 127 % (twin 27). */
 #define HUSH_CEILING 1220u /* machine_registry.c's FRAME_CEILING, per mille */
 /* machine_registry.c: the current Part's module machines, their tracks, what they book and their labels */
-unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], const char *label[8], uint32_t net);
+unsigned modwerk_machine_part_machines(uint8_t tracks[8], uint32_t cost[8], uint32_t silent[8], const char *label[8], uint32_t net);
 volatile uint32_t mw_frame_hushes; /* for diagnostics: each pattern that began with modules gone (diag.c's `brake`, flagged) */
 fx_set modwerk_machine_deadline_effects(void); /* machine_registry.c: effects that can bypass dry (ev_frame_deadline's rest) */
 void modwerk_fxmap_name(unsigned id, char *out); /* fxmap.c: 16 bytes */
-static unsigned hush_notice_left, hush_playing, hush_count;
+static unsigned hush_notice_left, hush_playing, hush_count, hush_usb; /* hush_usb: without the USB stream nothing would go */
+static int hush_measured; /* the pattern that plays was judged by its own measured stock, not the ladder */
+/* For diag.c's BRAKE record of a hush: the tracks silenced in the top byte, bit 16 judged by the ladder, 17 only for a
+ * USB stream, 18 effects bypassed too; as the pattern that plays began with them. */
+volatile uint32_t mw_hush_why;
 static char hush_names[2][17];
 static void hush_name(unsigned n, const char *name)
 {
@@ -665,10 +761,12 @@ static void hush_name(unsigned n, const char *name)
  * and in *fx the effects; `named` 1 writes the notice's names and count. */
 static unsigned hush_pick(unsigned p, unsigned most, unsigned tracks, unsigned id, fx_set *fx, int named)
 {
-    uint8_t mt[8]; uint32_t mc[8]; const char *ml[8]; int measured;
+    uint8_t mt[8]; uint32_t mc[8], ms[8]; const char *ml[8]; int measured;
     uint32_t fc[16], load = pattern_stock(p, most, tracks, id, &measured) + modwerk_machine_rest_booked();
-    unsigned nm = modwerk_machine_part_machines(mt, mc, ml, measured ? MEASURED_SAMPLE : tuned(TRACK_STOCK_ID, mw_track_stock)), fid[16], nf = 0;
-    for (unsigned k = 0; k < nm; ++k) load += mc[k];
+    unsigned nm = modwerk_machine_part_machines(mt, mc, ms, ml, measured ? MEASURED_SAMPLE : tuned(TRACK_STOCK_ID, mw_track_stock)), fid[16], nf = 0;
+    /* A hushed machine still costs what it costs silent (ms): silencing it saves the rest, so the biggest saving goes
+     * first (FM Synth 0.1.5 saves 12.8 of its 32.8, Amiga 21.2 of 26.6) and one that saves nothing stays. */
+    for (unsigned k = 0; k < nm; ++k) load += mc[k], mc[k] -= ms[k] < mc[k] ? ms[k] : mc[k];
     fx_set dry = modwerk_machine_deadline_effects();
     for (unsigned k = 0; k < 16u; ++k) { /* the live effects by module, each with its first and each */
         unsigned id = LIVE[k], j = 0;
@@ -681,8 +779,10 @@ static unsigned hush_pick(unsigned p, unsigned most, unsigned tracks, unsigned i
         fc[j] += c;
     }
     unsigned hushed = 0, count = 0;
+    uint32_t g = stream_factor();
+    if (named) hush_usb = g > 1000u && scaled(load, g) > HUSH_CEILING && load <= HUSH_CEILING, hush_measured = measured;
     for (unsigned i = 0; i < 8u; ++i) fx->w[i % MODWERK_FX_WORDS] = 0;
-    while (load > HUSH_CEILING) {
+    while (scaled(load, g) > HUSH_CEILING) {
         unsigned best = 16u, machine = 0; uint32_t most_cost = 0;
         for (unsigned k = 0; k < nm; ++k) if (mc[k] > most_cost) most_cost = mc[k], best = k, machine = 1;
         if (!machine) for (unsigned k = 0; k < nf; ++k) if (fc[k] > most_cost) most_cost = fc[k], best = k;
@@ -715,13 +815,16 @@ uint32_t modwerk_status_hush(fx_set fx[2], uint16_t id[2])
         if (t) hush |= ((uint32_t)id[p] << 8 | t) << (p ? 0u : 16u);
     }
     unsigned now = id[0] <= 255u && (hush >> 16 & 0xffu || fx_any(fx[0])) && !modwerk_machine_stopped();
-    if (now && !hush_playing) hush_notice_left = 180u, mw_frame_hushes = mw_frame_hushes + 1u;
+    if (now && !hush_playing) {
+        hush_notice_left = 180u, mw_frame_hushes = mw_frame_hushes + 1u;
+        mw_hush_why = (hush >> 16 & 0xffu) << 24 | (uint32_t)!hush_measured << 16 | (uint32_t)!!hush_usb << 17 | (uint32_t)fx_any(fx[0]) << 18;
+    }
     hush_playing = now;
     return hush;
 }
 uint32_t modwerk_status_frame_load(void)
 {
-    uint32_t measured = measured_load(0), stock = reserved(8u, 16u, 0);
+    uint32_t measured = measured_load(0), stock = scaled(reserved(8u, 16u, 0), stream_factor());
     return measured > stock ? measured : stock;
 }
 /* The memory after a module loads (owner, 11 October 2026): picked onto a track, or accepted over USB. A box with
@@ -736,6 +839,7 @@ static unsigned refused_left, refused_reason, refused_core, refused_machine, ref
 void modwerk_dsp_source_refusal(unsigned *core, uint32_t *add); /* dsp.c: the last machine voice refused for cycles */
 static uint32_t refused[8], refused_booked, refused_words, refused_arena;
 static uint32_t refused_allowed, refused_busy, refused_dsp, refused_dsp_add; /* CPU FULL: what fits, the Part's own load the cause, the pick's DSP core as booked and what it adds (per mille) */
+static unsigned refused_holder, refused_dry; /* STREAM FULL: a slot that holds a lane (16 none); a Part's slots left dry, 0 a pick */
 static char refused_name[17];
 static int budget_slot = -1; /* the slot the pick put a module on; -1: an accept over USB (memory only) */
 /* Each core's code words before the pick: what it took is the change, so a second instance on the core or a module
@@ -853,6 +957,7 @@ static const char *switch_why(uint32_t result)
     if (result == MODSET_SWITCH_PLAYING) return "STOP PLAYBACK FIRST";
     if (result == MODSET_SWITCH_PARTIAL) return "RESTART FIRST";
     if (result == MODSET_SWITCH_SYNC) return "SYNC ON THE SITE FIRST";
+    if (result == MODSET_SWITCH_CARD) return "CARD BUSY: TRY AGAIN";
     if (result == MODSET_SWITCH_FULL || result == MODSET_SWITCH_REFUSED + RUNTIME_FULL) return "NO ROOM FOR IT";
     if (result == MODSET_SWITCH_REFUSED + RUNTIME_IN_USE) return "IN USE ON A TRACK";
     if (result == MODSET_SWITCH_REFUSED + RUNTIME_MEMORY) return "NO MEMORY FOR IT";
@@ -901,11 +1006,9 @@ static const char *still_used(uint32_t id)
         uint32_t module = 0;
         uint16_t layout;
         char name[16];
-        unsigned bank = 0, part = 0, track = 0;
-        if (!fx_in(used, k) || !modwerk_fxmap_describe(k, &module, &layout, name) || module != id) continue;
-        uint8_t at[4] = {(uint8_t)modwerk_fxmap_where(k, &bank, &part, &track), 0, 0, 0};
-        if (!at[0]) continue;
-        at[1] = (uint8_t)bank, at[2] = (uint8_t)part, at[3] = (uint8_t)track;
+        uint8_t at[6];
+        if (!fx_in(used, k) || !modwerk_fxmap_describe(k, &module, &layout, name) || module != id || !fx_where(k, at)) continue;
+        at[4] = at[5] = 0; /* the line as it was: a longer one falls back to USED IN ANOTHER PART */
         char *s = text;
         for (const char *t = "USED IN "; *t; ) *s++ = *t++;
         missing_where(s, at, 1);
@@ -914,7 +1017,7 @@ static const char *still_used(uint32_t id)
     /* A machine: the project's machine map knows where (machine_registry.c); a Part of this bank naming it refuses the
      * switch, so this is another bank's. */
     unsigned bank = 0, part = 0, track = 0;
-    uint8_t at[4] = {(uint8_t)modwerk_machine_where_module(id, &bank, &part, &track), 0, 0, 0};
+    uint8_t at[6] = {(uint8_t)modwerk_machine_where_module(id, &bank, &part, &track), 0, 0, 0, 0, 0};
     if (!at[0]) return 0;
     at[1] = (uint8_t)bank, at[2] = (uint8_t)part, at[3] = (uint8_t)track;
     char *s = used_text;
@@ -962,7 +1065,6 @@ void modwerk_settings_menu(int unused)
     open = SETTINGS;
     setting_module = (struct settings_cursor){0, 0};
     choosing_setting = 0;
-    close_menu = 1;
 }
 static void settings_key(int code)
 {
@@ -978,7 +1080,9 @@ static void settings_key(int code)
         }
         struct settings_cursor *cursor = view.fields ? &setting_field : &setting_option;
         settings_move(cursor, view.count, code);
-        if (code == YES && view.fields) {
+        if (code == YES && view.fields == 2u) {
+            modwerk_settings_choose(setting_module.row, setting_epoch, MODWERK_SETTING_FIELDS, setting_field.row);
+        } else if (code == YES && view.fields) {
             if (modwerk_settings_field(setting_module.row, setting_field.row, &view) && view.epoch == setting_epoch) {
                 choosing_setting = SETTING_FIELD;
                 setting_option = (struct settings_cursor){view.active, 0};
@@ -1002,7 +1106,7 @@ void modwerk_switches_menu(int unused)
 {
     (void)unused;
     if (!menu_open()) return;
-    open = SWITCHES, switch_cursor = switch_top = 0, switch_said = 0, close_menu = 1;
+    open = SWITCHES, switch_cursor = switch_top = 0, switch_said = 0;
     switches_read();
 }
 volatile uint32_t modwerk_status_key_at; /* modwerk_runtime_ticks at the last key or knob: dsp.c's compaction waits for quiet */
@@ -1070,7 +1174,14 @@ int modwerk_status_key(int code, int pressed)
         taken = code;
         return 1;
     }
-    int closes = code == NO || code == YES; /* the popup after a pick: YES only closes it (owner, 14 October 2026) */
+    /* The popup after a pick: YES only closes it, NO goes on to stock as every other key (owner, 14 October 2026), so
+     * one NO leaves FX SETUP as after a stock effect's pick; taken, it left the knobs on SETUP (Midiverb, 25 Nov 2026). */
+    /* Over PROJ's menu (a page opened from MODWERK, or the status over it): NO and an arrow close the page back to the
+     * menu, the cursor on the row that opened it; YES closes the menu too, as before; any other key or knob closes the
+     * page and goes on to the menu as to stock's, so PROJ closes it (a tester and the owner, 25 November 2026). */
+    int menu = menu_open(), arrow = code == UP || code == DOWN || code == LEFT || code == RIGHT;
+    int closes = code == YES || (code == NO && open != MEMORY) || (arrow && menu);
+    if (code == YES && menu) close_menu = 1;
     open = CLOSED, on_said = 0; /* a refusal MISSING said is not said again when it next opens */
     if (!closes) return 0; /* any other key closes the page and goes on to stock */
     taken = code;
@@ -1276,9 +1387,11 @@ static void missing_page(unsigned char *frame)
             *s = 0;
             label(X0 + 6u, Y0 + 14u + 18u * i, marked);
         } else label(X0 + 6u, Y0 + 14u + 18u * i, name[0] ? name : "UNNAMED MODULE");
+        unsigned x = X0 + 10u;
         missing_where(where, missing_at[missing_top + i], 0);
-        if (TEXT_WIDTH(FONT, -1, where) > (int)(X1 - 14u - (X0 + 10u))) missing_where(where, missing_at[missing_top + i], 1);
-        label(X0 + 10u, Y0 + 22u + 18u * i, where);
+        if (TEXT_WIDTH(FONT, -1, where) > (int)(X1 - 14u - x)) missing_where(where, missing_at[missing_top + i], 1);
+        if (TEXT_WIDTH(FONT, -1, where) > (int)(X1 - 14u - x)) x = X0 + 6u; /* "B SAVED PART 4 T4 FX2 +1": the indent's room */
+        label(x, Y0 + 22u + 18u * i, where);
     }
     if (missing_top) arrow(frame, X1 - 10u, Y0 + 14u, 1);
     if (missing_top + MISSING_ROWS < n) arrow(frame, X1 - 10u, Y0 + 14u + 9u * (ROWS - 1u) + 3u, 0);
@@ -1459,7 +1572,7 @@ void modwerk_status_machine_refused(unsigned track, const char *label)
  * the DSP; a CPU row, solid what the unit takes now and shaded what the pick adds, both of what fits (`whole`), its
  * figure the now, never past 100 %; for a module only on the ColdFire, what makes room, or PART IS BUSY (`busy`) when
  * the Part's own sound is why. `used`, `add`, `whole` in the same unit; `dsp` the pick's DSP cycles, 0 none. */
-enum { WHY_CHANGE, WHY_PART, WHY_UNUSED }; /* CPU FULL's last line (`busy`) */
+enum { WHY_CHANGE, WHY_PART, WHY_UNUSED, WHY_USB }; /* CPU FULL's last line (`busy`) */
 static void cpu_refusal_box(unsigned slot, unsigned machine, const char *label, uint32_t used, uint32_t add, uint32_t whole, unsigned busy, uint32_t dsp)
 {
     if ((open != CLOSED && open != MEMORY) || slot >= (machine ? 8u : 16u)) return;
@@ -1481,6 +1594,9 @@ void modwerk_status_cpu_refused(unsigned track, const char *label, uint32_t book
 }
 uint32_t modwerk_status_cpu_recent(void) { return recent_mean(); }
 extern volatile uint32_t mw_cpu_refusals, mw_cpu_refusal_tracks, mw_wake_mille; /* machine_registry.c */
+extern volatile uint32_t mw_cpu_line_refusals, mw_cpu_pick_label, mw_cpu_pick_why; /* ... which check refused, and what */
+extern volatile uint32_t mw_cpu_pick_fig[3]; /* ... and the figures it judged (machine_registry.c) */
+extern volatile uint8_t mw_cpu_track_refusals[8]; /* machine_registry.c: each track's refusals, for diag.c's CPU record */
 /* MWMS v2's frame cost table (loader.c, set_package.h): what each measured module adds to the frame interrupt, per mille
  * of a frame, on each further track or slot it takes (its `each`) and on top for the first of the Part (its `first`
  * less `each`, in the wake field), as the site measured it
@@ -1550,6 +1666,12 @@ int modwerk_status_module_cost(uint32_t module, uint32_t *use, uint32_t *wake)
     *use = costs_copy.entry[i][1] >> 16, *wake = costs_copy.entry[i][1] & 0xffffu;
     return 1;
 }
+/* The cost table as last checked, for what is kept from it (machine_registry.c's rest booking): another table, or
+ * none, reads another key. */
+uint32_t modwerk_status_costs_key(void)
+{
+    return costs_valid() ? (costs_copy.sum ^ costs_copy.count * 2654435761u) | 1u : 0u;
+}
 /* What the module adds installed on no track or slot, per mille; 0 when the table does not list it. */
 uint32_t modwerk_status_module_rest(uint32_t module)
 {
@@ -1561,6 +1683,7 @@ uint32_t modwerk_status_module_rest(uint32_t module)
  * then not made and the box says so. Per mille of a frame. Stock's machines and effects and NONE are never judged, so a
  * busy unit can always be made lighter. The box gives both in percent of the line, as the pick box's CPU bar does. */
 #define NEAR_FREE 20u /* 2 %: Mini Verb's first 1.5, E-Verb's 0.7, Vibrato's 0 */
+static uint32_t most16(uint32_t v) { return v < 0xffffu ? v : 0xffffu; }
 unsigned modwerk_machine_trigging(void); /* machine_registry.c: the tracks that trig in the pattern that plays */
 int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label, uint32_t add, uint32_t gone, uint32_t dsp)
 {
@@ -1572,23 +1695,29 @@ int modwerk_status_pick_busy(unsigned slot, unsigned machine, const char *label,
     /* A further instance on a track that trigs brings its own trig starts: about 2.5 % over its each (a second Amiga on
      * C03 added 4.3, 5.7 and 7.4 against its each of 4, twins 27, 30 and 29). */
     if (machine && further && slot < 8u && modwerk_machine_trigging() >> slot & 1u) add += MEASURED_SAMPLE;
-    uint32_t measured = measured_load(gone) + add, line = frame_line();
+    uint32_t g = stream_factor(), stretched = scaled(add, g); /* what it takes beside a USB stream that runs now */
+    uint32_t measured = measured_load(gone) + stretched, line = frame_line();
     /* A machine's first instance on a track that plays a sample takes that render's place in the measured frame too:
      * 2.5 %, measured (twin 27, C03's T1: Amiga added 24.1 against its curve's 26.6 on an empty track), a further one
      * nothing (the second added 4.3 against its each of 4; a machine's own trig starts cost about the sample's). The
      * reserve's 7 % is the stacked ladder's, measured there. shortcut: one figure for every machine. */
-    if (machine && !further && !gone && slot < 8u && modwerk_machine_trigging() >> slot & 1u) measured = measured > MEASURED_SAMPLE ? measured - MEASURED_SAMPLE : 0u;
+    if (machine && !further && !gone && slot < 8u && modwerk_machine_trigging() >> slot & 1u) measured = measured > scaled(MEASURED_SAMPLE, g) ? measured - scaled(MEASURED_SAMPLE, g) : 0u;
     uint32_t sample, base = reserved(machine ? slot : 8u, machine ? 16u : slot, &sample);
     uint32_t net = !machine || further ? add : add > sample ? add - sample : 0u; /* a first machine in a sample's place */
-    uint32_t stock = base + net, load = measured > stock ? measured : stock;
+    uint32_t stock = scaled(base + net, g), load = measured > stock ? measured : stock;
     if (load < line) return 0;
-    uint32_t before = load > add ? load - add : 0u, rest = modwerk_machine_rest_booked();
-    mw_cpu_refusals = mw_cpu_refusals + 1u, mw_cpu_refusal_tracks |= 1u << (slot & 7u);
-    uint32_t reserve = stock_reserve(0), modules = stock - net - reserve; /* the Part's modules but this pick, and at rest */
-    /* Why, in the box: modules installed and used nowhere, when their cost at rest is more than the pick's and what
-     * leaves no room; the Part's own sound; else the Part's modules, one of which to change. */
-    unsigned why = rest > add && load - rest < line ? WHY_UNUSED : before > reserve + modules ? WHY_PART : WHY_CHANGE;
-    cpu_refusal_box(slot, machine, label, before, add, line, why, dsp);
+    uint32_t before = load > stretched ? load - stretched : 0u, rest = modwerk_machine_rest_booked();
+    mw_cpu_refusals = mw_cpu_refusals + 1u, mw_cpu_refusal_tracks |= 1u << (slot & 7u), ++mw_cpu_track_refusals[slot & 7u];
+    /* Why, in the box: a USB stream the pick would fit without; modules installed and used nowhere, when their cost at
+     * rest is more than the pick's and what leaves no room; the Part's own sound; else the Part's modules, one of which
+     * to change. */
+    unsigned why = g > 1000u && load * 1000u / g < line ? WHY_USB : rest > add && load - scaled(rest, g) < line ? WHY_UNUSED :
+                   before > scaled(base, g) ? WHY_PART : WHY_CHANGE;
+    mw_cpu_line_refusals = mw_cpu_line_refusals + 1u, mw_cpu_pick_label = modwerk_label4(label), mw_cpu_pick_why = (machine ? 1u << 16 : 0u) | (slot & 0xffu) << 8 | why;
+    mw_cpu_pick_fig[0] = most16(measured) << 16 | most16(stock), mw_cpu_pick_fig[1] = most16(stretched) << 16 | most16(line);
+    mw_cpu_pick_fig[2] = (uint32_t)!!modwerk_machine_stopped() | (uint32_t)(stock >= measured) << 1 | (uint32_t)reserve_measured << 2 |
+                         (uint32_t)(g > 1000u) << 3 | (uint32_t)(!modwerk_machine_stopped() && (switch_readings < 8u || reading_pattern != modwerk_machine_pattern())) << 4;
+    cpu_refusal_box(slot, machine, label, before, stretched, line, why, dsp);
     return 1;
 }
 /* selection.c's guard (build_core.py's edit), before stock writes an FX pick: 1 when the pick asks for a module's
@@ -1613,6 +1742,11 @@ static int runs_elsewhere(unsigned slot, unsigned id)
     for (unsigned k = 0; k < 16u; ++k) if (k != slot && LIVE[k] == id) return 1;
     return 0;
 }
+#ifdef MODWERK_RESIDENT_ON_DEMAND
+int mw_programs_stream_pick(unsigned slot, unsigned id); /* dsp_programs.c: 1, with the STREAM FULL box, when its lane does not fit */
+#else
+static int mw_programs_stream_pick(unsigned slot, unsigned id) { (void)slot, (void)id; return 0; } /* no program areas: no stream */
+#endif
 int modwerk_status_effect_busy(unsigned slot, unsigned id, unsigned old)
 {
     uint32_t gone = slot < 16u && old != id ? effect_cost(old, !runs_elsewhere(slot, old), 0) : 0u;
@@ -1625,12 +1759,28 @@ int modwerk_status_effect_busy(unsigned slot, unsigned id, unsigned old)
     modwerk_fxmap_name(id, name);
     extern struct dl_package dl_catalog[MODWERK_FX_IDS];
     if (modwerk_status_pick_busy(slot, 0u, name, add, gone, id < MODWERK_FX_IDS ? dl_catalog[id].cycles : 0u)) return 1;
+    if (mw_programs_stream_pick(slot, id)) return 1;
     if (waking) modwerk_machine_effect_wake(id);
     /* shortcut: counted when the guard passes the pick, before the DSP places it; a pick the DSP then refuses stays
      * counted until the unit has played four seconds. Count at the DSP's commit if that ever misleads a pick. */
     if (add) modwerk_status_cpu_entered(add);
     if (gone) modwerk_status_cpu_left(gone);
     return 0;
+}
+/* dsp_programs.c: slot's effect `id` asks for a stream lane the channel cannot give beside the lanes held (`holder`: the
+ * first slot that holds or was let in for one, 16 none). A pick (`pick` 1) is not made; a Part's slot stays dry until
+ * its effect changes, and a further one while the box shows is counted on it (a Part brings several at once). */
+void modwerk_status_stream_refused(unsigned slot, unsigned id, unsigned holder, int pick)
+{
+    if (open == REFUSED && refused_reason == 5u && refused_dry && !pick) { ++refused_dry; return; }
+    if ((open != CLOSED && open != MEMORY) || slot > 15u) return;
+    for (unsigned i = 0; i < 8u; ++i) refused[i] = 0;
+    refused[1] = slot, refused_holder = holder, refused_dry = pick ? 0u : 1u;
+    refused_machine = 0, refused_reason = 5u;
+    modwerk_fxmap_name(id, refused_name);
+    refused_name[16] = 0;
+    for (char *t = refused_name; *t; ++t) if (*t >= 'a' && *t <= 'z') *t = (char)(*t - 32);
+    open = REFUSED, refused_left = 180u;
 }
 static void refused_box(unsigned char *frame)
 {
@@ -1640,8 +1790,9 @@ static void refused_box(unsigned char *frame)
     unsigned slot = refused[1], c = refused_core;
     char where[8] = {'T', (char)('1' + (slot & 7u)), ' ', 'F', 'X', (char)(slot < 8u ? '1' : '2'), 0};
     if (refused_machine) where[3] = 'S', where[4] = 'R', where[5] = 'C'; /* a machine's voice, not an effect slot */
-    const char *title = refused[0] == 3u ? "NO ROOM" : refused_reason == 4u ? "CPU FULL" : refused_reason == 3u ? "DSP FULL" : "DSP MEMORY FULL";
-    if (TEXT_WIDTH(FONT, -1, title) + TEXT_WIDTH(FONT, -1, where) + 6 > 82) title += 4; /* "MEMORY FULL": clear of the slot */
+    const char *title = refused[0] == 3u ? "NO ROOM" : refused_reason == 5u ? "STREAM FULL" : refused_reason == 4u ? "CPU FULL" :
+                        refused_reason == 3u ? "DSP FULL" : "DSP MEMORY FULL";
+    if (refused_reason == 2u && TEXT_WIDTH(FONT, -1, title) + TEXT_WIDTH(FONT, -1, where) + 6 > 82) title += 4; /* "MEMORY FULL": clear of the slot */
     label(23u, 15u, title), label((unsigned)(105 - TEXT_WIDTH(FONT, -1, where)), 15u, where);
     fill(frame, 18u, 22u, 109u, 22u, 1);
     char need[32], *e = need;
@@ -1651,6 +1802,19 @@ static void refused_box(unsigned char *frame)
         label(23u, 26u, "A MODULE EFFECT");
         label(23u, 34u, "IS IN THE WAY:");
         label(23u, 42u, "REMOVE + RE-ADD");
+        return;
+    }
+    if (refused_reason == 5u) { /* a stream lane: the slot that holds the channel, and what becomes of this one */
+        char line[17] = "T1 FX1 HAS IT", dry[17] = "DRY, +";
+        *e = 0, label(23u, 26u, need);
+        line[1] = (char)('1' + (refused_holder & 7u)), line[5] = refused_holder < 8u ? '1' : '2';
+        label(23u, 34u, refused_holder < 16u ? line : "NO STREAM ROOM");
+        if (refused_dry > 1u) { /* at most 15 more: 16 slots */
+            e = number(dry + 6, refused_dry - 1u);
+            for (const char *t = " MORE"; *t; ) *e++ = *t++;
+            *e = 0;
+        }
+        label(23u, 42u, !refused_dry ? "CHANGE ONE FIRST" : refused_dry == 1u ? "PLAYS DRY" : dry);
         return;
     }
     if (refused[0] == 3u) { /* a Y buffer: the slot kind's blocks on the core that this effect may take, all taken */
@@ -1678,7 +1842,8 @@ static void refused_box(unsigned char *frame)
         if (refused_dsp_add) /* as DSP FULL draws its DSP row */
             label(23u, 34u, "DSP"), share_bar(frame, 45u, 34u, 40, 6, refused_dsp + refused_dsp_add, refused_dsp_add), percent(89u, 34u, refused_dsp + refused_dsp_add);
         label(23u, y, "CPU"), share_bar(frame, 45u, y, 40, 6, cpu + part, part), percent(89u, y, cpu);
-        if (!refused_dsp_add) label(23u, 42u, refused_busy == WHY_UNUSED ? "UNUSED MODULES" : refused_busy == WHY_PART ? "PART IS BUSY" : "CHANGE ONE FIRST");
+        if (!refused_dsp_add) label(23u, 42u, refused_busy == WHY_USB ? "USB AUDIO STREAM" : refused_busy == WHY_UNUSED ? "UNUSED MODULES" :
+                                              refused_busy == WHY_PART ? "PART IS BUSY" : "CHANGE ONE FIRST");
         return;
     }
     const int32_t add = (int32_t)refused[4];
@@ -1822,7 +1987,7 @@ static void settings_page(unsigned char *frame)
     if (cursor->top + SETTING_ROWS < count) arrow(frame, X1 - 9u, Y0 + 45u, 0);
     if (count) {
         button(frame, X0 + 4u, Y1 - 10u, "YES");
-        label(X0 + 30u, Y1 - 8u, choosing_setting && !view.fields ? "SELECT" : "OPEN");
+        label(X0 + 30u, Y1 - 8u, choosing_setting && view.fields == 2u ? "APPLY" : choosing_setting && !view.fields ? "SELECT" : "OPEN");
     }
     button(frame, X1 - 24u, Y1 - 10u, "NO");
 }
@@ -1852,7 +2017,7 @@ static void status_draw(unsigned char *frame)
         fill(frame, 13u, 18u, 114u, 45u, 0);
         outline(frame, 13u, 18u, 114u, 45u);
         static char more[17];
-        centred(23u, "PATTERN IS BUSY");
+        centred(23u, hush_usb ? "USB AUDIO STREAM" : "PATTERN IS BUSY");
         centred(34u, hush_names[0]);
         if (hush_count > 2u) {
             unsigned n = hush_count - 1u, i = 0;

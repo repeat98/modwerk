@@ -4,6 +4,7 @@
   "order": 40,
   "name": "Digitakt II",
   "status": "preview",
+  "deviceMaintainer": "btzz5w8w5d-star",
   "summary": "Experimental OS 1.17 support on the Modwerk Digitakt II base. Track Names is the first library module. Downloads stay disabled.",
   "firmware": {
     "releases": [
@@ -67,8 +68,8 @@
       {
         "name": "Core image",
         "unit": "bytes",
-        "value": 19880,
-        "note": "Pinned Modwerk base: 10,032 bytes .run plus 9,848 bytes .bss. The linker measures each selected set."
+        "value": 28302,
+        "note": "Pinned Modwerk base: 15,638 bytes .run plus 12,664 bytes .bss. The linker measures each selected set."
       },
       {
         "name": "Fast SRAM for code",

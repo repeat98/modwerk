@@ -8,11 +8,11 @@ import { parseModuleDocument, requireModuleUiForPublication } from '../src/catal
 import { compareModuleVersions } from '../src/catalog/versions.ts'
 import { isDocumentationPath, manifestBuildFields } from './module-source.mjs'
 import { resolveModuleFile as file } from '../src/catalog/module-folder.ts'
-import { BASELINE_PATH, WAIVERS_PATH, parseQualificationBaseline, parseReleaseWaivers, qualificationReports, requireFolderQualification, evidenceOnBaseProblem, testingVersionProblem } from './module-qualification.mjs'
+import { BASELINE_PATH, WAIVERS_PATH, parseQualificationBaseline, parseReleaseWaivers, qualificationReports, requireFolderQualification, evidenceOnBaseProblem, testingVersionProblem, procedureRecordProblem } from './module-qualification.mjs'
 import { parseRetainedResourceImpacts, requireModuleResourceImpact } from '../src/catalog/resource-impact.ts'
 import { USB_WAIVERS_PATH, parseUsbPackageWaivers } from './retained-evidence.mjs'
 import { requireKnownConflicts } from './conflict-ids.mjs'
-import { CPU_PRICE_PENDING_PATH, FRAME_COSTS_PATH, cpuPriceProblems, frameCostStatus, generateFrameCosts, parseCpuPricePending, readCpuPricePending } from './module-cpu-price.mjs'
+import { CPU_PRICE_PENDING_PATH, FRAME_COSTS_PATH, cpuPriceProblems, atRestStatus, frameCostStatus, generateFrameCosts, parseCpuPricePending, readCpuPricePending } from './module-cpu-price.mjs'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),modules=resolve(root,'sdk/octatrack/modules')
 const args=process.argv.slice(2),write=args.includes('--write'),baseIndex=args.indexOf('--base'),base=baseIndex<0?null:args[baseIndex+1]
 if(baseIndex>=0&&!base)throw new Error('--base requires a Git commit/ref')
@@ -80,8 +80,9 @@ if(priceProblems.length)throw new Error('CPU price ('+priceProblems.length+'): '
 const selected=[],seen=new Set()
 for(const item of catalog.modules){const document=documents.get(item.id);if(!document||item.version!==document.version||seen.has(item.id))throw new Error('Catalog must pin each included module exactly once at its declared version: '+item.id);if(typeof item.addedAt!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(item.addedAt)||!Number.isFinite(Date.parse(item.addedAt)))throw new Error('Catalog entry needs addedAt, the UTC time the module was first added (for example 2026-10-05T12:00:00Z): '+item.id);if(previouslyIncluded&&!previouslyIncluded.has(item.id))requireModuleUiForPublication(document);seen.add(item.id);selected.push(document)}
 // A release of an effect or a machine carries its instance curve for admission (scripts/module-cpu-price.mjs frameCostStatus).
-const curveProblems=[...documents.values()].map(document=>[document.id,frameCostStatus({root,document})]).filter(([,status])=>status.state==='fail').map(([id,status])=>id+': frame cost: '+status.detail+'. Fix: '+status.fix)
-if(curveProblems.length&&process.env.MODWERK_EVIDENCE_PENDING!=='1')throw new Error('Frame cost ('+curveProblems.length+'): '+curveProblems.join('\n'))
+// What it costs installed and used nowhere, in the frame interrupt and on the CPU meter (atRestStatus): the doctor's line, held here too.
+const curveProblems=[...documents.values()].flatMap(document=>[['frame cost',frameCostStatus({root,document})],['cost at rest',atRestStatus({root,document})]].map(([what,status])=>[document.id,what,status])).filter(([,,status])=>status.state==='fail').map(([id,what,status])=>id+': '+what+': '+status.detail+'. Fix: '+status.fix)
+if(curveProblems.length&&process.env.MODWERK_EVIDENCE_PENDING!=='1')throw new Error('Module cost ('+curveProblems.length+'): '+curveProblems.join('\n'))
 for(const problem of process.env.MODWERK_EVIDENCE_PENDING==='1'?curveProblems:[])console.warn((process.env.GITHUB_ACTIONS?'::warning title=Release evidence still to come::':'Release evidence still to come (draft): ')+problem)
 // The table admission charges, generated from the base's list and each module's measured curve (never edited by hand).
 const frameCosts=generateFrameCosts(root),frameCostsTarget=resolve(root,FRAME_COSTS_PATH)
@@ -91,5 +92,7 @@ if(write){await mkdir(dirname(target),{recursive:true});await writeFile(target,g
 const machineModules=await generateMachineModules({root,write,baseCommit})
 requireDistinctThumbnails(root)
 unlistedPackages(root)
-if(baseCommit){const problem=evidenceOnBaseProblem({root,base:baseCommit})??testingVersionProblem({root,base:baseCommit});if(problem)throw new Error(problem)}
+if(baseCommit){const problem=evidenceOnBaseProblem({root,base:baseCommit})??testingVersionProblem({root,base:baseCommit});if(problem)throw new Error(problem)
+  // A draft is still in test (docs/DEVELOPER_WORKFLOW.md): the procedure's record may come later, so it is a warning there.
+  const record=procedureRecordProblem({root,base:baseCommit});if(record&&process.env.MODWERK_EVIDENCE_PENDING!=='1')throw new Error(record);if(record)console.warn((process.env.GITHUB_ACTIONS?'::warning title=Release evidence still to come::':'Release evidence still to come (draft): ')+record)}
 console.log('Validated '+documents.size+' Octatrack module folders and '+machineModules+' elemod module folders; '+selected.length+' version-pinned catalog entries; all CPU/DSP/memory gauges populated; every CPU price named or pending; two exact owner-waived utility versions retain untested hardware/unmeasured timing; worst-case cycles, exact memory, hardware test evidence and complete documentation/tutorial/screenshots required for new modules and runtime/resource changes; editorial updates may retain evidence from approved, byte-identical runtime inputs'+(baseCommit?'; version bumps and OT UI publication evidence checked against '+baseCommit:'.'))

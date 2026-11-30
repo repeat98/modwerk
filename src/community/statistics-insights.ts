@@ -6,7 +6,7 @@ import { installActivityDays, installSeries } from './install-activity'
 export const usageMetrics = [
   ['visitors', 'Daily visitors'], ['page_views', 'Page views'], ['configurations', 'Configurations started'],
   ['builds', 'Successful builds'], ['builds_failed', 'Failed builds'], ['downloads', 'Firmware download requests'], ['exports', 'Configuration exports'],
-  ['support_opens', 'Support dialog opens'], ['support_clicks', 'Ko-fi clicks'],
+  ['support_opens', 'Support page opens'], ['support_clicks', 'Ko-fi clicks'],
 ] as const
 export type UsageMetric = typeof usageMetrics[number][0]
 /** Counted from the hourly totals' start (usage_meta 'hourly_started'); earlier days read as zero and cannot be compared. */

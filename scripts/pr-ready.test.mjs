@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { MODULE_SCOPE_REQUIRED_FROM, baseEdits, checkAndCommit, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness } from './pr-ready.mjs'
+import { MODULE_SCOPE_REQUIRED_FROM, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
 
 describe('pr:ready verdict', () => {
   it('merges a clean main itself and leaves a conflicting one untouched, naming its files', () => {
@@ -86,6 +86,17 @@ describe('pr:ready verdict', () => {
   it('says how to bring a stale branch up to date from the remote that holds main', () => {
     expect(readiness({ behind: true, remote: 'upstream' }).problems[0]).toContain('git merge upstream/main')
   })
+  it('compares with the branch the pull request targets when --base-branch names one, and with main otherwise', () => {
+    expect(targetBranch([])).toBe('main')
+    expect(targetBranch(['--author', 'someone', '--base-branch', 'base/analog-rytm-mkii-next'])).toBe('base/analog-rytm-mkii-next')
+    for (const argv of [['--base-branch'], ['--base-branch', '--draft'], ['--base-branch', 'a..b'], ['--base-branch', 'base/'], ['--base-branch', 'x y']]) {
+      expect(() => targetBranch(argv)).toThrow('--base-branch needs the branch the pull request targets')
+    }
+    const next = { remote: 'origin', target: 'base/analog-rytm-mkii-next' }
+    expect(readiness({ ...next, behind: true }).problems[0]).toContain('git merge origin/base/analog-rytm-mkii-next')
+    expect(readiness({ ...next, behind: true, conflicts: ['shared'] }).problems[0]).toMatch(/^Merging current base\/analog-rytm-mkii-next conflicts in shared/)
+    expect(readiness(next).notes.at(-1)).toContain('If base/analog-rytm-mkii-next moves before the merge')
+  })
   it('names the generated files to commit', () => {
     expect(readiness({ regenerated: ['src/catalog/module-documents.json'] }).problems[0]).toContain('src/catalog/module-documents.json')
   })
@@ -107,6 +118,15 @@ describe('pr:ready verdict', () => {
     expect(verdict.notes.find(note => note.startsWith('This changes what runs on an instrument'))).toContain('gh pr create --draft')
     expect(verdict.notes.at(-1)).toContain('If main moves before the merge, run this again')
     expect(readiness({}).instrument).toBe(false)
+  })
+  it('checks the description with --body as CI\'s describe check does, and otherwise says how to', () => {
+    const refused = readiness({ description: ['The edge-case table under "Edge cases" has a row still to finish: row "Undo": …'] })
+    expect(refused.ok).toBe(false)
+    expect(refused.problems).toEqual(['Description: The edge-case table under "Edge cases" has a row still to finish: row "Undo": …'])
+    const passed = readiness({ description: [] })
+    expect(passed.ok).toBe(true)
+    expect(passed.notes.join(' ')).toContain('with the description you checked')
+    expect(readiness({}).notes.join(' ')).toContain('npm run pr:body -- FILE.md')
   })
   it('routes a base build to the cumulative draft without prompting for a topic PR', () => {
     const verdict = readiness({ instrument: ['src/engine/assets/octatrack-base.elemod'] })
@@ -145,6 +165,7 @@ describe('pr:ready verdict', () => {
     expect(gateEdits(['sdk/digitakt-ii/modules/track-names/build.json', 'scripts/change-scope.mjs'])).toEqual(['scripts/change-scope.mjs'])
     // The CPU price check is a gate; its pending list is not, so a module that names its price deletes its own line there.
     expect(gateEdits(['sdk/octatrack/modules/poly8/octamod.module.json', 'scripts/module-cpu-price.mjs', 'sdk/module-cpu-prices-pending.json'])).toEqual(['scripts/module-cpu-price.mjs'])
+    expect(gateEdits(['sdk/octatrack/modules/seq/octamod.module.json', 'scripts/octatrack-qualify.py'])).toEqual(['scripts/octatrack-qualify.py'])
     // What a module release legitimately carries (ARP KEY LOCKS, #954): the package builder's list, assets, the native comparison, test lists.
     expect(gateEdits(['sdk/octatrack/modules/arp-key-locks/manifest.py', 'scripts/build-module-packages.py', 'src/engine/assets/module-build.json', 'sdk/native-comparisons/arp-key-locks.json', 'scripts/module-release-scope.test.mjs', 'sdk/tests/test_arp_key_locks.py'])).toEqual([])
     // A Fix: pull request to the gate itself changes no module.
@@ -153,6 +174,22 @@ describe('pr:ready verdict', () => {
     expect(verdict.ok).toBe(false)
     expect(verdict.problems[0]).toContain('scripts/module-compat.py')
     expect(verdict.problems[0]).toContain('never change the check to pass it')
+  })
+  it('reminds release branches to qualify on the shipping base and to split shared gate scripts out', () => {
+    expect(releaseBranchNotes('feature/seq', ['sdk/octatrack/modules/seq/manifest.py'])).toEqual([])
+    const notes = releaseBranchNotes('release/seq', ['sdk/octatrack/modules/seq/manifest.py'])
+    expect(notes).toHaveLength(2)
+    expect(notes[0]).toContain('module:doctor')
+    expect(notes[1]).toContain('octatrack-qualify.py')
+    expect(readiness({ releaseNotes: notes }).notes.slice(0, 2)).toEqual(notes)
+  })
+  it('says which git remote moves an upstream pull request when the checkout pushes to a fork', () => {
+    expect(forkVisibilityNote('git@github.com:repeat98/modwerk.git')).toBeNull()
+    expect(forkVisibilityNote('https://github.com/repeat98/modwerk')).toBeNull()
+    const fork = forkVisibilityNote('git@github.com:someone/modwerk.git')
+    expect(fork).toContain('someone/modwerk')
+    expect(fork).toContain('fork')
+    expect(readiness({ forkNote: fork }).notes[0]).toBe(fork)
   })
   it('refuses a module pull request that also changes the base, and leaves a module its own recipe rows', () => {
     // Threshold Slices (#1285) added a shared sample-editor service and a hook beside its draft.
@@ -166,6 +203,14 @@ describe('pr:ready verdict', () => {
     const verdict = readiness({ baseEdits: threshold.slice(1) })
     expect(verdict.ok).toBe(false)
     expect(verdict.problems[0]).toContain('directly to the machine’s base/<machine>-next branch')
+  })
+  it('leaves a module the adapter source only its own package compiles', () => {
+    const usb = ['sdk/octatrack/modules/usb-audio-out-tracks-main-cue/TESTING.md', 'sdk/machines/octatrack/module-adapters/usb_audio_settings.c']
+    expect(baseEdits(usb)).toEqual([])
+    expect(baseEdits([...usb, 'sdk/machines/octatrack/module-adapters/sample_editor_service.c'])).toEqual(['sdk/machines/octatrack/module-adapters/sample_editor_service.c'])
+    // The list stays true: no base build names a package-only source.
+    for (const builder of ['sdk/machines/octatrack/elekloader/build_core.py', 'sdk/machines/octatrack/elekloader/usb_base.py', 'sdk/machines/octatrack/module-adapters/base_usb_functions.py', 'scripts/octatrack-base.mjs'])
+      for (const file of PACKAGE_ONLY) expect(readFileSync(join(import.meta.dirname, '..', builder), 'utf8')).not.toContain(file.split('/').at(-1))
   })
   it('refuses both in CI for a contributor\'s module pull request opened from the start day, never the owner\'s', () => {
     const files = ['sdk/drafts/threshold-slices/README.md', 'sdk/machines/octatrack/events.json', 'scripts/modules.mjs']
@@ -209,18 +254,24 @@ describe('pr:ready verdict', () => {
       copyFileSync(new URL('./machine-folders.mjs', import.meta.url), join(checkout, 'scripts', 'machine-folders.mjs'))
       // What runs on an instrument is defined once, beside the description check that also asks about it.
       copyFileSync(new URL('./pr-body.mjs', import.meta.url), join(checkout, 'scripts', 'pr-body.mjs'))
+      for (const file of ['lane.mjs', 'machine-slots.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first
       mkdirSync(join(checkout, 'src', 'devices'), { recursive: true })
       copyFileSync(new URL('../src/devices/machines.generated.json', import.meta.url), join(checkout, 'src', 'devices', 'machines.generated.json'))
+      // --body checks the description against the template, as CI's describe check does.
+      mkdirSync(join(checkout, '.github'))
+      copyFileSync(new URL('../.github/pull_request_template.md', import.meta.url), join(checkout, '.github', 'pull_request_template.md'))
+      writeFileSync(join(directory, 'body.md'), 'Moves the README line and checks it with pr:ready on the topic branch.\n')
       // A stale branch must stop before any generator/check invocation.
-      const result = spawnSync(process.execPath, [script, '--remote', 'origin'], { cwd: checkout,
+      const result = spawnSync(process.execPath, [script, '--remote', 'origin', '--body', join(directory, 'body.md')], { cwd: checkout,
         env: { ...env, npm_execpath: join(directory, 'never-run-npm.mjs') }, encoding: 'utf8' })
       expect(result.status, result.stderr).toBe(1)
       expect(result.stdout).toContain('git merge origin/main')
+      expect(result.stdout).toContain('✗ Description: Say what the guides lacked')
       expect(result.stdout).toContain('Not ready yet.')
       expect(git(checkout, 'rev-parse', 'origin/main')).toBe(current)
       git(checkout, 'merge', '--ff-only', 'origin/main')
       expect(git(checkout, 'rev-parse', 'HEAD')).toBe(current)
-      git(checkout, 'add', 'scripts', 'src')
+      git(checkout, 'add', 'scripts', 'src', '.github')
       git(checkout, 'commit', '-m', 'Track the local check fixture')
       writeFileSync(join(checkout, 'new-helper.ts'), 'export const enabled = true\n')
       const dirty = spawnSync(process.execPath, [script], { cwd: checkout,
@@ -228,6 +279,53 @@ describe('pr:ready verdict', () => {
       expect(dirty.status, dirty.stderr).toBe(1)
       expect(dirty.stdout).toContain('new-helper.ts')
       expect(dirty.stdout).not.toContain('Your branch does not contain current main')
+    } finally { rmSync(directory, { recursive: true, force: true }) }
+  }, 20_000)
+
+  it('fetches and judges a branch cut from a next-base branch against that branch, leaving main out of it', () => {
+    const directory = realpathSync(mkdtempSync(join(tmpdir(), 'modwerk-ready-base-branch-')))
+    const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: join(directory, 'no-global-config') }
+    const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=Readiness test',
+      '-c', 'user.email=readiness@example.invalid', '-c', 'commit.gpgsign=false', ...args],
+    { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+    const next = 'base/analog-rytm-mkii-next'
+    try {
+      const remote = join(directory, 'remote.git'), seed = join(directory, 'seed'), checkout = join(directory, 'checkout')
+      git(directory, 'init', '--bare', '--initial-branch=main', remote)
+      git(directory, 'init', '--initial-branch=main', seed)
+      writeFileSync(join(seed, 'README'), 'baseline\n')
+      git(seed, 'add', 'README'); git(seed, 'commit', '-m', 'Baseline')
+      // The next base carries a base change main lacks; the topic is cut from it.
+      git(seed, 'switch', '-c', next)
+      writeFileSync(join(seed, 'BASE'), 'next base\n')
+      git(seed, 'add', 'BASE'); git(seed, 'commit', '-m', 'A base change')
+      git(seed, 'branch', 'topic'); git(seed, 'remote', 'add', 'origin', remote)
+      git(seed, 'push', 'origin', 'main', next, 'topic')
+      git(directory, 'clone', '--single-branch', '--branch', 'topic', remote, checkout)
+      // Both branches move on after the clone: only the next base's move leaves the topic behind its target.
+      writeFileSync(join(seed, 'BASE'), 'next base, moved\n')
+      git(seed, 'commit', '-am', 'Advance the next base'); git(seed, 'push', 'origin', next)
+      const current = git(seed, 'rev-parse', 'HEAD')
+      git(seed, 'switch', 'main')
+      writeFileSync(join(seed, 'README'), 'new main\n')
+      git(seed, 'commit', '-am', 'Advance main'); git(seed, 'push', 'origin', 'main')
+      mkdirSync(join(checkout, 'scripts'))
+      const script = join(checkout, 'scripts', 'pr-ready.mjs')
+      copyFileSync(new URL('./pr-ready.mjs', import.meta.url), script)
+      copyFileSync(new URL('./machine-folders.mjs', import.meta.url), join(checkout, 'scripts', 'machine-folders.mjs'))
+      copyFileSync(new URL('./pr-body.mjs', import.meta.url), join(checkout, 'scripts', 'pr-body.mjs'))
+      for (const file of ['lane.mjs', 'machine-slots.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first
+      mkdirSync(join(checkout, 'src', 'devices'), { recursive: true })
+      copyFileSync(new URL('../src/devices/machines.generated.json', import.meta.url), join(checkout, 'src', 'devices', 'machines.generated.json'))
+      // The fixture files leave the checkout uncommitted, so the run stops before any generator or check.
+      const result = spawnSync(process.execPath, [script, '--remote', 'origin', '--base-branch', next], { cwd: checkout,
+        env: { ...env, npm_execpath: join(directory, 'never-run-npm.mjs') }, encoding: 'utf8' })
+      expect(result.status, result.stderr).toBe(1)
+      expect(result.stdout).toContain('Fetching origin/' + next)
+      expect(result.stdout).toContain('git merge origin/' + next)
+      expect(result.stdout).not.toContain('origin/main')
+      expect(git(checkout, 'rev-parse', 'origin/' + next)).toBe(current)
+      expect(() => git(checkout, 'rev-parse', '--verify', 'origin/main')).toThrow()
     } finally { rmSync(directory, { recursive: true, force: true }) }
   }, 20_000)
 })
