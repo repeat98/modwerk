@@ -42,7 +42,7 @@ async function fixture(siteToken = SITE_TOKEN) {
 describe('device maintainers', () => {
   it('names one person per device and groups a person’s devices on one card', () => {
     const people = deviceMaintainers()
-    expect(people.map(person => person.login)).toEqual(['repeat98', 'prodbysmolec', 'npp1993', 'durchgemacht'])
+    expect(people.map(person => person.login)).toEqual(['repeat98', 'prodbysmolec', 'GSM1980', 'npp1993', 'durchgemacht'])
     expect(maintainedDevices('NPP1993').map(device => device.id)).toEqual(['analog-rytm-mkii', 'analog-rytm-mki'])
     expect(deviceNames(maintainedDevices('npp1993'))).toEqual(['Analog Rytm'])
     expect(maintainedDevices('someone-else')).toEqual([])
@@ -97,7 +97,7 @@ describe('device maintainer Ko-fi support', () => {
     expect((await pay('wrong-token-0000')).status).toBe(401)
     expect(await rytm()).toMatchObject({ koFiUrl: 'https://ko-fi.com/rytm', goal: 50, currency: 'USD', total: 7.5 })
     expect(await coverage()).toBe(4) // the site's own Ko-fi counts only its own tips
-    expect((await maintainers()).maintainers.map(item => item.login)).toEqual(['prodbysmolec', 'npp1993', 'durchgemacht'])
+    expect((await maintainers()).maintainers.map(item => item.login)).toEqual(['prodbysmolec', 'GSM1980', 'npp1993', 'durchgemacht'])
     const stored = JSON.stringify(db.prepare('SELECT * FROM kofi_payments').all())
     for (const personal of ['Real Person', 'person@mail.test', MAINTAINER_TOKEN]) expect(stored).not.toContain(personal)
   })
