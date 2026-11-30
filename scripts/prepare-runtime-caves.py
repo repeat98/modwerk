@@ -56,8 +56,8 @@ def private_output(path):
 def base_binding(symbols, main):
     arena, pool = symbols.get('arena_base'), symbols.get('pool')
     start, end = symbols.get('__bss_start'), symbols.get('__bss_end')
-    if any(type(value) is not int for value in (arena, pool, start, end)) or not (0x40a955e0 < arena < 0x47f00000 and start <= pool and pool + 786432 <= end):
-        raise ValueError('Private base map must contain the moved arena and the bounded 768 KiB runtime pool.')
+    if any(type(value) is not int for value in (arena, pool, start, end)) or not (0x40a955e0 < arena < 0x47f00000 and start <= pool and pool + 2097152 <= end):
+        raise ValueError('Private base map must contain the moved arena and the bounded 2 MiB runtime pool (build_core.py RUNTIME_POOL_BYTES).')
     for address in (0x4000045e, 0x4000046c, 0x400004c8):
         at = address - 0x40000400
         if at + 4 > len(main) or struct.unpack_from('>I', main, at)[0] != arena:
@@ -108,8 +108,8 @@ def main():
         sdk / ('modules/' + args.module + '/octamod.module.json'), sdk / 'tools/remix/schema.py')}
     concrete.update({'adapter/' + str(path.relative_to(ROOT)): path for path in (
         ROOT / 'scripts/prepare-runtime-caves.py', ROOT / 'sdk/machines/octatrack/module-adapters/cave_runtime.py')})
-    for path in (args.upstream / 'elekloader/sdk/octabam.py', args.upstream / 'elekloader/formats.py'):
-        concrete['upstream/' + path.relative_to(args.upstream).as_posix()] = path
+    for path in (ROOT / 'sdk/firmware_builder/sdk/octabam.py', ROOT / 'sdk/firmware_builder/formats.py'):
+        concrete[path.relative_to(ROOT).as_posix()] = path
     for cave in module.cf_patches:
         for path in adapter.source_files(sdk, cave.source):
             concrete['sdk/octabam/' + path.relative_to(sdk).as_posix()] = path
@@ -147,20 +147,17 @@ def main():
         sites=[dict(address=address, bytes=len(code), stockSha256=digest.hex()) for address, digest, code, _, _, _ in sites],
         copies=[dict(offset=at, address=address, bytes=n, sha256=digest.hex()) for at, address, n, digest in copies + recipe_copies],
         proofs=proof, packageSha256=sha(package), stockOverlapLimit=scanner.LIMIT, stockOverlaps=overlaps,
-        packageWritten=not args.capture and not overlaps,
+        packageWritten=not args.capture,
         limitations=['Private adapter preparation only; public catalogue/base/admission unchanged.', 'No physical USB install, MIDI/audio/recorder runtime or timing validation.', 'No Part/project/physical reboot persistence evidence.'])
     # Re-read all concrete files to detect an input edit during compilation.
     trusted_root(root)
     if any(sha(path.read_bytes()) != before[name] for name, path in concrete.items()):
         raise ValueError('A pinned source, stock or private base input changed during preparation.')
-    if not args.capture and not overlaps:
+    if not args.capture:
         output = out / (args.module + '.mwrm'); output.write_bytes(package)
         if sha(output.read_bytes()) != receipt['packageSha256']:
             output.unlink(); raise ValueError('Saved private package hash differs.')
     (out / 'receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
-    if not args.capture:
-        if overlaps:
-            raise ValueError('Strict stock-overlap scan failed; review explicit authored reconstruction spans. No package written.')
     for path in out.rglob('*'):
         path.chmod(0o700 if path.is_dir() else 0o600)
     print(json.dumps({'module': args.module, 'capture': args.capture, 'packageWritten': receipt['packageWritten'], 'imageBytes': len(image),

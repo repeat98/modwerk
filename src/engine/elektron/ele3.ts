@@ -9,9 +9,9 @@ import { CHUNK_SIZE, FIRST_COUNTER, contentChecksum, decodeDataMessages, encodeS
 const COUNT_OFFSET = 0x1c, TABLE_OFFSET = 0x20, ENTRY_SIZE = 16, VERSION_FIELD = [0x14, 0x18] as const
 const OFFSET_BIAS = 767, FAR_OFFSET = 3328
 
-export type DigiMachine = 'digitakt' | 'digitakt-ii' | 'digitone' | 'analog-rytm-mkii'
+export type DigiMachine = 'digitakt' | 'digitakt-ii' | 'digitone' | 'analog-rytm-mkii' | 'model-cycles'
 // Machines with a container and linker profile; the app's firmware flow covers DigiMachine only.
-export type ElemodMachine = DigiMachine | 'syntakt' | 'analog-four-mkii'
+export type ElemodMachine = DigiMachine | 'syntakt' | 'analog-four-mkii' | 'digitone-ii'
 export type Ele3Device = { mainSection: number; mainLoad: number; stage: number; flashAt: number; flashLimit: number; sysexId: number; seal?: 'hmac' }
 
 // Facts about each machine's container and loader, from public research (elekloader device profiles).
@@ -19,13 +19,18 @@ export const ELE3_DEVICES: Record<ElemodMachine, Ele3Device> = {
   digitakt: { mainSection: 3, mainLoad: 0x40000400, stage: 0x40200000, flashAt: 0x80000, flashLimit: 0x380000, sysexId: 0x0a },
   'digitakt-ii': { mainSection: 3, mainLoad: 0x40000400, stage: 0x40400000, flashAt: 0x80000, flashLimit: 0x380000, sysexId: 0x14, seal: 'hmac' },
   digitone: { mainSection: 3, mainLoad: 0x40000400, stage: 0x40200000, flashAt: 0x80000, flashLimit: 0x380000, sysexId: 0x0d },
+  // The Digitone II is the Digitakt II's platform (docs/DIGITONE_II_OS_RESEARCH.md): the same staging, flash window and
+  // seal, with its own SysEx id.
+  'digitone-ii': { mainSection: 3, mainLoad: 0x40000400, stage: 0x40400000, flashAt: 0x80000, flashLimit: 0x380000, sysexId: 0x15, seal: 'hmac' },
   // The Analog Rytm MKII's OS keeps its own store at 0x300000, so the main OS must end below it.
   'analog-rytm-mkii': { mainSection: 3, mainLoad: 0x40000400, stage: 0x40200000, flashAt: 0x80000, flashLimit: 0x300000, sysexId: 0x0c },
   // The Analog Four MKII is the Rytm's platform; its OS keeps the voice calibration record at 0x300000.
   'analog-four-mkii': { mainSection: 3, mainLoad: 0x40000400, stage: 0x40200000, flashAt: 0x80000, flashLimit: 0x300000, sysexId: 0x0b },
-  // Syntakt (docs/SYNTAKT_OS_RESEARCH.md): the container is read from host SPI flash at 0x80000; the limit is the 2 MB
-  // in-OS upgrade receive buffer, the only size bound seen (inferred), so a build never exceeds a stock-sized container by more.
+  // Syntakt (docs/SYNTAKT_OS_RESEARCH.md): the container is read from host SPI flash at 0x80000. The upgrade receiver
+  // checks no size, and the unit's own analog calibration record sits at 0x300000, so this bound is the only guard for it.
   syntakt: { mainSection: 3, mainLoad: 0x40000400, stage: 0x40200000, flashAt: 0x80000, flashLimit: 0x280000, sysexId: 0x16 },
+  // The Model:Cycles stages at 0x40200000 and flashes its main OS from 0x20000 up to 0x1e0000, sealed like the Digitakt II.
+  'model-cycles': { mainSection: 3, mainLoad: 0x40000400, stage: 0x40200000, flashAt: 0x20000, flashLimit: 0x1e0000, sysexId: 0x11, seal: 'hmac' },
 }
 
 export type Ele3Section = { id: number; offset: number; length: number; destination: number }
@@ -135,7 +140,7 @@ export function packMain(image: Uint8Array): Uint8Array { return packSection(ima
  * over it. Returns the image and the smallest distance between the writer and the next unread stream byte; a distance
  * above zero throughout means the in-place result equals an ordinary depack.
  */
-export function inplaceDepack(stored: Uint8Array, device: Ele3Device): { image: Uint8Array; gap: number } {
+export function inplaceDepack(stored: Uint8Array, device: Pick<Ele3Device, 'mainLoad' | 'stage'>): { image: Uint8Array; gap: number } {
   const stream = packedStream(stored), length = stream.length - 8, base = device.stage - device.mainLoad
   let position = 8, tag = 0, remaining = 0, lastOffset = 1, gap = Infinity
   const out: number[] = []

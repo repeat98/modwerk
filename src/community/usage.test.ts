@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { USAGE_CONSENT_VERSION } from '../legal/policy'
+import { PAUSED_MODULE_IDS, isBetaModule } from '../catalog/availability'
 let usage: typeof import('./usage')
 let values: Map<string,string>
 let request: ReturnType<typeof vi.fn>
@@ -68,7 +69,7 @@ describe('optional usage reporting',()=>{
  })
  it('reports a completed firmware request and each unique available module with independent event IDs',()=>{
   usage.setUsageAllowed(true)
-  usage.trackFirmwareDownload(['miniverb','tapeecho','miniverb','spectrum','unknown'],'octatrack')
+  usage.trackFirmwareDownload(['miniverb','tapeecho','miniverb',PAUSED_MODULE_IDS.find(id=>!isBetaModule(id))!,'unknown'],'octatrack')
   expect(request).toHaveBeenCalledTimes(3)
   const bodies=request.mock.calls.map(([url,options])=>({url,options,body:JSON.parse(options.body)}))
   expect(bodies[0].body).toMatchObject({event:'firmware_download_requested',device:'octatrack'})
@@ -88,12 +89,12 @@ describe('optional usage reporting',()=>{
  })
  it.each([false,true])('tracks each machine-specific module independently with opt-in set to %s',optedIn=>{
   if(optedIn)usage.setUsageAllowed(true)
-  usage.trackFirmwareDownload(['digitakt-digihealth','digitakt-digihealth','digitone-digihealth','digitakt-digislicer','digihealth','digitone-digislicer','unknown'],'digitakt')
+  usage.trackFirmwareDownload(['digitakt-digiperform','digitakt-digiperform','digitone-kitbank','digitakt-euclidean','digiperform','digitone-euclidean','unknown'],'digitakt')
   const bodies=request.mock.calls.map(([,options])=>JSON.parse(options.body))
   expect(bodies[0].event).toBe('firmware_download_requested')
-  expect(bodies.slice(1).map(body=>body.moduleId)).toEqual(['digitakt-digihealth','digitone-digihealth','digitakt-digislicer'])
+  expect(bodies.slice(1).map(body=>body.moduleId)).toEqual(['digitakt-digiperform','digitone-kitbank','digitakt-euclidean'])
   expect(request).toHaveBeenCalledTimes(4)
-  usage.trackFirmwareDownload(['digitakt-digihealth'],'digitakt')
+  usage.trackFirmwareDownload(['digitakt-digiperform'],'digitakt')
   expect(request).toHaveBeenCalledTimes(6)
   if(!optedIn)expect(values.size).toBe(0)
  })

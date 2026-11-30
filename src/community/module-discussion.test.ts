@@ -25,8 +25,8 @@ describe('one module discussion',()=>{
     const issue={device:'Octatrack MKII',version:communityModule('miniverb')!.version,steps:'Select Mini Verb.',expected:'Audio plays.',actual:'Audio stops.'}
     for(const payload of [
       {category:'issues',moduleId:'miniverb',issue},
-      {category:'issues',moduleId:'digitakt-digihealth',machine:'digitakt',issue},
-      {category:'issues',moduleId:'digitone-digihealth',machine:'digitone',issue},
+      {category:'issues',moduleId:'digitakt-digiperform',machine:'digitakt',issue},
+      {category:'issues',moduleId:'digitone-kitbank',machine:'digitone',issue},
       {category:'issues',machine:'syntakt'},
       {category:'general',moduleId:'miniverb',issue},
     ]){
@@ -195,7 +195,7 @@ describe('one module discussion',()=>{
     db.prepare("INSERT INTO forum_threads(id,user_id,title,category,module_id,machine,locked,hidden,created_at,updated_at) VALUES('module-miniverb','modwerk','Mini Verb discussion','modules','miniverb','octatrack',1,1,'2024-01-01','2024-01-01')").run()
     db.prepare("INSERT INTO forum_posts(id,thread_id,user_id,body,created_at) VALUES('module-miniverb','module-miniverb','modwerk','Original introduction','2024-01-01')").run()
     db.prepare("INSERT INTO forum_posts(id,thread_id,user_id,body,created_at) VALUES('existing-reply','module-miniverb',?,'Existing forum reply','2023-01-01')").run(id)
-    db.prepare("INSERT INTO comments(id,module_id,user_id,body,created_at) VALUES('legacy-one','miniverb','old-guest','Historical question','2020-01-01'),('legacy-two','spectrum',?,'Another question','2021-01-01')").run(id)
+    db.prepare("INSERT INTO comments(id,module_id,user_id,body,created_at) VALUES('legacy-one','miniverb','old-guest','Historical question','2020-01-01'),('legacy-two','recorder-loop-fix',?,'Another question','2021-01-01')").run(id)
     db.prepare("INSERT INTO notifications(id,user_id,kind,actor_id,module_id,comment_id,seen,emailed) VALUES('old-notification',?,'module_comment','old-guest','miniverb','legacy-one',1,1)").run(id)
     const migration=readFileSync(new URL('../../migrations/0028_unified_module_discussions.sql',import.meta.url),'utf8')
     db.exec(migration);db.exec(migration)
@@ -206,7 +206,7 @@ describe('one module discussion',()=>{
       {id:'existing-reply',body:'Existing forum reply',user_id:id,created_at:'2023-01-01'},
     ])
     expect(db.prepare("SELECT locked,hidden FROM forum_threads WHERE id='module-miniverb'").get()).toEqual({locked:1,hidden:1})
-    expect(db.prepare("SELECT title,machine FROM forum_threads WHERE id='module-spectrum'").get()).toEqual({title:communityModule('spectrum')!.name+' discussion',machine:'octatrack'})
+    expect(db.prepare("SELECT title,machine FROM forum_threads WHERE id='module-recorder-loop-fix'").get()).toEqual({title:communityModule('recorder-loop-fix')!.name+' discussion',machine:'octatrack'})
     expect(db.prepare("SELECT kind,thread_id,post_id,comment_id,seen,emailed FROM notifications WHERE id='old-notification'").get()).toEqual({kind:'reply',thread_id:'module-miniverb',post_id:'comment-legacy-one',comment_id:null,seen:1,emailed:1})
     const admin=await (await call('/auth/admin','POST',{key:'e'.repeat(64)})).json()
     const detail=await (await call('/forum/threads/module-miniverb','GET',undefined,'',admin.token)).json()
@@ -221,18 +221,18 @@ describe('shared configurations on module pages',()=>{
     const {call,db,token}=await fixture()
     const octatrack=(moduleIds:string[])=>({name:'Set',moduleIds,moduleVersions:Object.fromEntries(moduleIds.map(id=>[id,communityModule(id)!.version])),keepStockFx2:true})
     const share=async(configuration:unknown,title='Shared set')=>{const result=await call('/forum/threads','POST',{title,body:'Try this set.',category:'configs',configuration},token);expect(result.status).toBe(201);return (await result.json()).id as string}
-    const first=await share(octatrack(['miniverb','spectrum']),'Ambient set'),second=await share(octatrack(['miniverb']),'Verb only'),hidden=await share(octatrack(['miniverb']),'Hidden later')
-    await share(octatrack(['spectrum']),'No verb')
-    const digi=await share({name:'Digi',device:'digitakt',moduleIds:['digihealth'],moduleVersions:{digihealth:communityModule('digitakt-digihealth')!.version},keepStockFx2:false},'Digitakt set')
+    const first=await share(octatrack(['miniverb','recorder-loop-fix']),'Ambient set'),second=await share(octatrack(['miniverb']),'Verb only'),hidden=await share(octatrack(['miniverb']),'Hidden later')
+    await share(octatrack(['recorder-loop-fix']),'No verb')
+    const digi=await share({name:'Digi',device:'digitakt',moduleIds:['digiperform'],moduleVersions:{digiperform:communityModule('digitakt-digiperform')!.version},keepStockFx2:false},'Digitakt set')
     await call('/forum/threads','POST',{title:'A question',body:'Not a configuration.',category:'general',moduleId:'miniverb'},token)
     db.prepare('UPDATE forum_threads SET hidden=1 WHERE id=?').run(hidden)
     expect((await (await call('/modules/miniverb')).json()).sharedConfigurations).toBe(2)
-    expect((await (await call('/modules/spectrum')).json()).sharedConfigurations).toBe(2)
-    expect((await (await call('/modules/digitakt-digihealth')).json()).sharedConfigurations).toBe(1)
+    expect((await (await call('/modules/recorder-loop-fix')).json()).sharedConfigurations).toBe(2)
+    expect((await (await call('/modules/digitakt-digiperform')).json()).sharedConfigurations).toBe(1)
     expect((await (await call('/modules/remix-tapeecho')).json()).sharedConfigurations).toBe(0)
     const listed=async(query:string)=>((await (await call('/forum/threads?'+query)).json()).threads as {id:string}[]).map(thread=>thread.id).sort()
     expect(await listed('category=configs&module=miniverb')).toEqual([first,second].sort())
-    expect(await listed('category=configs&module=digitakt-digihealth')).toEqual([digi])
+    expect(await listed('category=configs&module=digitakt-digiperform')).toEqual([digi])
     expect((await listed('module=miniverb')).length).toBe(3)
     expect(await listed('category=general&module=miniverb')).toHaveLength(1)
   })

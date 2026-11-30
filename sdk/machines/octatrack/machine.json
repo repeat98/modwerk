@@ -9,6 +9,7 @@
   ],
   "status": "available",
   "summary": "Effects, machines, MIDI and USB modules built on octabam.",
+  "deviceMaintainer": "repeat98",
   "firmware": {
     "releases": [
       {
@@ -31,9 +32,18 @@
     "core": "done",
     "mods": "done"
   },
+  "stack": {
+    "base": "done",
+    "link": "done",
+    "flash": "done",
+    "loader": "done",
+    "status": "done",
+    "diagnostics": "done",
+    "tools": "done"
+  },
   "sdk": {
     "platform": "octabam",
-    "modules": "sdk/octabam/modules",
+    "modules": "sdk/octatrack/modules",
     "catalog": "sdk/catalog.json",
     "guide": "sdk/machines/octatrack/README.md",
     "core": {

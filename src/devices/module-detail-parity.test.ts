@@ -1,8 +1,10 @@
 import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import packageManifest from '../engine/assets/octatrack-module-packages.json'
 import { ModuleDetail } from '../components/ModuleDetail'
-import { AVAILABLE_MODULES } from '../catalog/availability'
+import { AVAILABLE_MODULES, listedModules } from '../catalog/availability'
+import { MODULE_DOCUMENTS_BY_ID } from '../catalog/documents'
 import { CommunityContext, emptySession } from '../community/context'
 import type { Session } from '../community/api'
 import { DigiModDetail } from './DigiModDetail'
@@ -51,22 +53,23 @@ describe('module detail parity across machines', () => {
       expect(html).toContain('Find it on your ' + DEVICES_BY_ID[mod.device].name)
       expect(html).toContain(document.version)
       expect(html).toContain('/sdk/' + mod.device + '/modules/' + mod.id + '/' + document.tests.report)
-      for (const control of document.controls) expect(html).toContain(control.doc.replaceAll('&', '&amp;'))
+      // Each control's text as React escapes it inside the page's <dd>: quotes and angle brackets too, not only &.
+      for (const control of document.controls) expect(html).toContain(renderToStaticMarkup(createElement('dd', null, control.doc)).slice(4, -5))
       expect(html).toContain('Added to configuration')
       expect(html).not.toContain('Find it on your Octatrack')
       expect(html).not.toContain('adjust on your Octatrack')
     }
   })
 
-  it('credits DigiSophie’s developer separately from its original algorithm author', () => {
-    const mod = DIGI_MODS.find(mod => mod.device === 'digitakt' && mod.id === 'digisophie')!
+  it('credits STRING’s developer separately from the author of the work it follows', () => {
+    const mod = DIGI_MODS.find(mod => mod.device === 'digitakt' && mod.id === 'digistring')!
     const html = render(digiPage(mod))
-    expect(html).toContain('by Sjoerd (Soejrd)')
-    expect(html).toContain('href="https://github.com/soejrd/digisophie"')
-    expect(html).toContain('Matt Estela (@mestela) — original Sophie for Schwung algorithm')
-    expect(html).toContain('For @soejrd')
-    expect(html).not.toContain('>by Matt Estela')
-    expect(html).not.toContain('For @mestela')
+    expect(html).toContain('by Alez22')
+    expect(html).toContain('href="https://github.com/Alez22/digistring"')
+    expect(html).toContain('soejrd — Sophie for Digitakt, whose RAM addresses and pitch lookup STRING follows.')
+    expect(html).toContain('For @Alez22')
+    expect(html).not.toContain('>by soejrd')
+    expect(html).not.toContain('For @soejrd')
   })
 
   it('keeps missing processor measurements distinct from zero load', () => {
@@ -79,9 +82,55 @@ describe('module detail parity across machines', () => {
     expect(html).not.toContain('aria-valuenow="0"')
   })
 
+  it('shows the Octatrack CPU price as a hardware measurement with a local evidence record', () => {
+    const module = AVAILABLE_MODULES.find(module => module.id === 'euclid')!
+    const price = MODULE_DOCUMENTS_BY_ID[module.id].resources.cpuPrice!
+    const html = render(createElement(ModuleDetail, { module, selected: false, onToggle: noop }))
+    expect(html).toContain('role="meter" aria-label="CPU price" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + price.value + '"')
+    expect(html).toContain('aria-valuetext="' + price.value + '% of an audio frame, measured on hardware"')
+    expect(html).toContain('>' + price.value + '%</strong>')
+    expect(html).toContain('Measured · of frame')
+    expect(html).toContain('Measured on ' + price.date)
+    expect(html).toContain('/blob/main/sdk/octatrack/modules/euclid/' + price.source + '"')
+  })
+
+  it.each([
+    ['poly8', 'heavy', 'Heavy CPU', 'one POLY8 track with repeated trigs'],
+    ['output-matrix', 'high', 'High CPU', '13.1 percentage points of audio-frame load added with ALL routes in MATRIX mode'],
+  ])('shows the %s CPU badge and workload on its module page', (id, tier, badge, workload) => {
+    const module = listedModules().find(module => module.id === id)! // POLY8 is paused but keeps its page
+    const html = render(createElement(ModuleDetail, { module, selected: false, onToggle: noop }))
+    const notice = html.match(/<p class="module-caution"[^>]*>[\s\S]+?<\/p>/)?.[0]
+    expect(notice).toContain('data-tier="' + tier + '"')
+    expect(notice).toContain('<strong>' + badge + '.</strong>')
+    expect(notice?.toLowerCase()).toContain(workload.toLowerCase())
+  })
+
+  it('renders all three Octatrack dials and uses an unscaled outline for kilobyte values', () => {
+    const module = AVAILABLE_MODULES.find(module => module.id === 'lofi2')!
+    const dsp = packageManifest.packages.find(entry => entry.id === module.id)!.cycles
+    const memory = MODULE_DOCUMENTS_BY_ID[module.id].tests.qualification!.memory
+    const html = render(createElement(ModuleDetail, { module, selected: false, onToggle: noop }))
+    expect(html).toContain('+10.3 percentage points of DSP core load')
+    expect(html).toContain('Measured · T1–4')
+    expect(html).toContain(dsp + ' cycles per sample per instance (cycles/sample · Hardware-based)')
+    expect(html).toContain('11.926 kilobytes at the supported instance limit')
+    expect(html).toContain('11.926 kB')
+    expect(html).toContain('Accounted total')
+    expect(html).toContain('/blob/main/src/engine/assets/octatrack-module-packages.json"')
+    expect(html).toContain('/blob/main/sdk/octatrack/modules/lofi2/' + memory.report + '"')
+    expect(html).toContain('role="meter" aria-label="DSP core load change" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10.3"')
+    const gauges = html.match(/<dl class="module-resource-gauges">([\s\S]+?)<\/dl>/)![1]
+    expect(gauges.match(/class="resource-gauge-track"/g)).toHaveLength(3)
+    expect(gauges.match(/role="meter"/g)).toHaveLength(2)
+    const memoryGauge = gauges.split('resource-gauge resource-gauge-memory')[1]
+    expect(memoryGauge).toContain('data-unscaled="true"')
+    expect(memoryGauge).not.toContain('class="resource-gauge-fill"')
+  })
+
   it('offers the report form on both Digi machines with public delivery, private configuration, and machine-specific fields', () => {
     for (const machine of ['digitakt', 'digitone'] as const) {
-      const mod = DIGI_MODS.find(mod => mod.device === machine && mod.id === 'digihealth')!
+      const mod = DIGI_MODS.find(mod => mod.device === machine && mod.id === { digitakt: 'digiperform', digitone: 'kitbank' }[machine])!
       const html = render(digiPage(mod), member)
       for (const name of ['title', 'model', 'flash', 'os', 'moduleVersion', 'steps', 'expected', 'actual']) {
         expect(html).toContain('name="' + name + '"')

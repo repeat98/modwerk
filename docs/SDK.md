@@ -34,7 +34,7 @@ To add a machine, follow [Add a machine](ADD_A_MACHINE.md).
 | `octabam` | Octatrack MKI/MKII (OS 1.40C) | octabam's platform runtime and stock-loader hooks; DSP effects and ColdFire modules composed by Modwerk's browser engine | [Octatrack](../sdk/machines/octatrack/README.md) |
 | `elemod` | Digitakt mk1 (1.53, 1.54), Digitone mk1 and Keys (1.43, 1.44) | one core per machine with shared hooks (the hook bus), linked into one image; interoperable with the `.elemod` format | [Digitakt](../sdk/machines/digitakt/README.md), [Digitone](../sdk/machines/digitone/README.md) |
 
-For the combined launch, Modwerk builds Digitakt and Digitone firmware with elekloader's kit: its TypeScript engine, builder worker and catalog, vendored unchanged with a lock file and run in the owner's browser ([vendor/elekloader](../vendor/elekloader/README.md)). Modwerk's own TypeScript linker, OS writer and core are frozen until work on them resumes; their target is a builder that matches elekloader's online builder. Each core's contract is `sdk/<machine>/core/interface.json`: the hooks, tables and exports it provides. `npm run modules:check` rejects modules that use anything else, so mods written for an interface link unchanged. The Digitakt II preview builds on toonst's core-dt2 1.0 (`sdk/digitakt-ii/core-profile/interface.json`). On every machine a site the core does not expose is proposed as a hook rather than patched ([Octatrack](module-guides/README.md#propose-a-hook); [Digitakt, Digitone and Digitakt II](module-guides/README.md#propose-a-hook-on-the-digitakt-digitone-or-digitakt-ii)).
+Modwerk builds Digitakt, Digitone, Digitakt II, Analog Rytm MKII and Model:Cycles firmware with its own firmware builder ([`src/engine/elektron/builder.ts`](../src/engine/elektron/builder.ts): the worker, the linker, both OS file families and the catalog), run in the owner's browser on the catalog in [vendor/elekloader](../vendor/elekloader/README.md). Each core's contract is `sdk/<machine>/core/interface.json`: the hooks, tables and exports it provides. `npm run modules:check` rejects modules that use anything else, so mods written for an interface link unchanged. The Digitakt II preview builds on toonst's core-dt2 1.0 (`sdk/digitakt-ii/core-profile/interface.json`). On every machine a site the core does not expose is proposed as a hook rather than patched ([Octatrack](module-guides/README.md#propose-a-hook); [Digitakt, Digitone and Digitakt II](module-guides/README.md#propose-a-hook-on-the-digitakt-digitone-or-digitakt-ii)).
 
 ## Modules
 
@@ -77,12 +77,12 @@ The elemod build spec (`build.json`) is what Modwerk's toolchain compiles and li
 - contributions to core tables;
 - reserved memory regions and copied blocks;
 - the claimed resources;
-- mod storage fields (`storage`: `sym`, `scope`, `bits`), for a core that keeps them (core-ar2 from 0.2): the linker places them from the build's lockfile as elekloader does ([Analog Rytm MKII](../sdk/machines/analog-rytm-mkii/README.md#mod-storage-core-03));
+- mod storage fields (`storage`: `sym`, `scope`, `bits`), for a core that keeps them (core-ar2 from 0.2, and Modwerk's Rytm core): the linker places them from the build's lockfile as elekloader does ([Analog Rytm MKII](../sdk/machines/analog-rytm-mkii/README.md#mod-storage-core-03));
 - for each supported OS release, the patch sites.
 
 A patch site names its address, its length and the SHA-256 of the stock bytes it expects in the owner's own file. Stock bytes never appear in the repository. Steps that need the stock OS itself (`derive`) run only during the owner's local build, never in CI. The spec must agree with the manifest.
 
-The existing Digitakt and Digitone mods (DIGISLICER, NEIGHBOR, SOPHIE, digihealth) are imported this way, with their authors' sources and licences, and pinned commits in [the import record](../sdk/imports/elemod-2026-10-04.json).
+Digitakt modules such as CC Assignment Names are imported this way, with their authors’ sources and licences, and pinned commits in [the import record](../sdk/imports/cc-names-2026-10-14.json).
 
 Octatrack modules move to contract v3 at their next version. Until then, contract v2 and its frozen eleven-module baseline stay exactly as they are.
 
@@ -97,20 +97,20 @@ Every version records one evidence tier, bound to that version and its tested so
 | `author-hardware` | The author ran it on a real unit | the hardware report: model, OS release, date, tester, duration, summary, limitations |
 | `owner-verified` | The owner checked the actual reports on hardware | as above, plus the verifying owner |
 
-To publish, a version needs at least `author-hardware`, measured memory and load, and actual screenshots of where the mod appears. `owner-verified` is a badge shown to users, not a gate.
+To publish, a version needs at least `author-hardware`, measured memory and load, and actual screenshots of where the mod appears. CI checks it for every new library version; versions published before 9 November 2026 keep their place until their next update. `owner-verified` is a badge shown to users, not a gate.
 
 The Octatrack keeps its stricter qualification contract ([MODULE_QUALIFICATION.md](MODULE_QUALIFICATION.md)) for contract v2 modules.
 
 ## Checks
 
-`npm run check` runs machine-profile validation, the module checks for every machine, licence notices, lint, tests, type checking and the production build. Checks read manifests and text only: they never execute submitted source or read firmware. Module folders reject firmware images, dumps, build outputs, binaries, symlinks and paths that leave the folder.
+`npm run check` runs machine-profile validation, the module checks for every machine, licence notices, lint, tests, type checking and the production build. Checks never read firmware, but they do run Python from module folders: the compatibility checks and the SDK suite load every `manifest.py`, so a release runs the SDK suite in a job apart from the one that builds the site. Module folders reject firmware images, dumps, build outputs, binaries, symlinks and paths that leave the folder.
 
 ## Contributions
 
 Every new module, update, document and media change is a pull request. Every change to a module's code needs a strictly greater semantic version; documentation and media edits do not. A merged pull request approves that exact version. See [CONTRIBUTING](../CONTRIBUTING.md).
 
-Maintainers listed in a module's manifest are its contacts for updates, reviews of changes to their folder and bug reports. The owner reviews and merges every pull request; there are no automatic merges for now.
+Maintainers listed in a module's manifest are its contacts for updates, reviews of changes to their folder and bug reports. A machine's maintainers or the owner review a module's first release, and registered authors release their own updates ([who reviews](DEVELOPER_WORKFLOW.md#who-reviews-a-first-release)).
 
 ## Licences
 
-The Modwerk browser frontend and original SDK/tooling code remain GPL-3.0-or-later unless a component declares another licence. The independent platform API/backend is source available under Elastic-2.0; its licence does not apply to firmware modules or vendored builders. See [licence scope](../LICENSE) and [platform licensing](PLATFORM_LICENSING.md). Vendored components keep their licences: octabam is MIT, and modules carry their authors' licences. elekloader is GPL-2.0-or-later and its TypeScript kit GPL-3.0-or-later; Modwerk ships the kit with its section codec, SysEx transport and ColdFire decoder replaced by Modwerk's own ([vendor/elekloader](../vendor/elekloader/README.md#replaced-kit-files)). Reuse must satisfy those licences, including attribution and applicable source/distribution obligations. Elektron product names identify the machines only; Modwerk is not affiliated with Elektron.
+The Modwerk browser frontend and original SDK/tooling code remain GPL-3.0-or-later unless a component declares another licence. The independent platform API/backend is source available under Elastic-2.0; its licence does not apply to firmware modules or vendored builders. See [licence scope](../LICENSE) and [platform licensing](PLATFORM_LICENSING.md). Vendored components keep their licences: octabam is MIT, and modules carry their authors' licences. The firmware builder (`src/engine/elektron`) is Modwerk's own, GPL-3.0-or-later, and implements the formats of the elekloader kit (GPL-3.0-or-later), whose notice ships with the site's licence notices; the catalog's cores and modules keep their authors' licences. Reuse must satisfy those licences, including attribution and applicable source/distribution obligations. Elektron product names identify the machines only; Modwerk is not affiliated with Elektron.

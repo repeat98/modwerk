@@ -6,8 +6,9 @@ import { socialProviders } from './social-config'
 import { socialRoutes } from './social'
 import { profileRoutes } from './profile'
 import { betaInvitationRoutes } from './beta-invitations'
-import { memberBetaAccess } from './beta-testers'
+import { memberBetaAccess, memberOctatrackBase } from './beta-testers'
 import { moduleAvailabilityError } from '../src/catalog/availability'
+import { overLimitMessage } from '../src/catalog/set-limit'
 import { DISCORD_INVITE_CAMPAIGN } from '../src/config/development-discord'
 import { discordInvitationClaim } from './discord-invitations'
 /** Fixed actor row for administrator history; the administrator is not a visitor account. */
@@ -41,6 +42,13 @@ export async function throttle(db:Database,key:string,maximum:number,seconds=360
  const now=Math.floor(Date.now()/1000),bucket=Math.floor(now/seconds)
  const result=await db.prepare('INSERT INTO rate_limits(key,count,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count').bind(await digest(key+':'+bucket),now+seconds).first<{count:number}>()
  if(!result||result.count>maximum)throw new HttpError(429,'Too many requests. Please try again later.')
+}
+/** Whether `key` has already reached `maximum` in this window (the same buckets as throttle), without counting this
+ * request: a read, so a route can refuse early and count only its failures. */
+export async function throttleReached(db:Database,key:string,maximum:number,seconds=3600){
+ const now=Math.floor(Date.now()/1000),bucket=Math.floor(now/seconds)
+ const result=await db.prepare('SELECT count FROM rate_limits WHERE key=? AND expires>?').bind(await digest(key+':'+bucket),now).first<{count:number}>()
+ return !!result&&result.count>=maximum
 }
 export function needMember(user:User|null):User{
  if(!user?.username)throw new HttpError(401,'Sign in to participate in the community.')
@@ -78,10 +86,11 @@ export async function authentication(request:Request,env:Env,path:string):Promis
  }
  // Due until the member's unit has reported any Modwerk base; the site records it then. Base updates are prompted from the
  // connected unit (src/hooks/useBaseInstallPrompt.ts), not from this record, so a new base needs no migration.
- // Due only to beta testers and verified administrators while USB loading is a beta (src/engine/protocol.ts USB_LINK).
+ // Due to beta testers and verified administrators, and to every verified member once the Octatrack base path is
+ // released (memberOctatrackBase, src/config/octatrack-base.ts).
  if(path==='/api/auth/base-install-prompt'){
   const member=needMember(await accountUser(request,env,db))
-  if(request.method==='GET')return response({show:(memberBetaAccess(member)||await isAdmin(request,env,db))&&!await db.prepare('SELECT 1 FROM member_base_install_prompts WHERE user_id=?').bind(member.id).first()})
+  if(request.method==='GET')return response({show:(memberOctatrackBase(member)||await isAdmin(request,env,db))&&!await db.prepare('SELECT 1 FROM member_base_install_prompts WHERE user_id=?').bind(member.id).first()})
   if(request.method!=='POST')throw new HttpError(405,'Use GET or POST for the base install prompt.')
   await db.prepare('INSERT OR IGNORE INTO member_base_install_prompts(user_id) VALUES(?)').bind(member.id).run()
   return response({ok:true})
@@ -103,6 +112,8 @@ export async function authentication(request:Request,env:Env,path:string):Promis
    let error:string
    try{error=moduleAvailabilityError(body.moduleIds,betaAccess)}catch{throw new HttpError(400,'Unknown module.')}
    if(error)throw new HttpError(403,error)
+   // A set over the module limit (src/catalog/set-limit.ts) is not built until trimmed, whichever page asks.
+   const limit=overLimitMessage(body.moduleIds,'build');if(limit)throw new HttpError(403,limit)
   }
   return response({ok:true})
  }

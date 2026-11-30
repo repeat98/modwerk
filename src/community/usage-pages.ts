@@ -7,7 +7,7 @@ import { COMMUNITY_MODULES, nativeModule } from './modules'
 const sections = {
   overview: 'Machine overview',
   'octatrack-status': 'Octatrack · status', 'octatrack-backups': 'Octatrack · backups',
-  'octatrack-samples': 'Octatrack · samples', 'octatrack-setup': 'Octatrack · setup',
+  'octatrack-samples': 'Octatrack · samples', 'octatrack-setup': 'Octatrack · setup', 'octatrack-screen': 'Octatrack · screen', 'octatrack-diagnostics': 'Octatrack · diagnostics',
   forum: 'Forum', 'forum-thread': 'Forum · discussions', 'forum-profile': 'Forum · profiles',
   'forum-messages': 'Private messages', 'forum-compose': 'New discussion', 'forum-shoutbox': 'Shoutbox archive',
   account: 'Account', developer: 'Creator settings', 'module-sets': 'Module sets', 'module-set': 'Module set details',
@@ -15,6 +15,7 @@ const sections = {
   privacy: 'Privacy notice', impressum: 'Impressum', 'community-rules': 'Community rules', 'modding-guidelines': 'Modding guidelines',
   'report-content': 'Report content', 'page-not-found': 'Legacy unclassified / missing pages',
   'missing-page': 'Page not found', unclassified: 'Unclassified page',
+  'stability-view': 'Stability · shared link',
 }
 /** The same finite catalog validates incoming page keys and supplies readable administrator labels. */
 export const USAGE_PAGES: Readonly<Record<string, string>> = Object.freeze(Object.fromEntries([
@@ -29,17 +30,19 @@ export function usagePageLabel(page: string) { return USAGE_PAGES[page] ?? 'Prev
 /** Only these fixed labels leave the browser. Never return a route, query, username, token or arbitrary ID. */
 export function usagePage(route: string, missing = false): string | null {
   const path = route.split('?')[0], [section] = path.split('/')
+  // A share link's route holds its secret: only this fixed key ever leaves the browser.
+  if (section === 'stability-view') return 'stability-view'
   if (section === 'admin' || section === 'review' || section === 'device' || path === 'devices' || path === 'your-octatrack') return null
   // Only the renderer can distinguish a missing page from an incomplete analytics catalog.
   // Keep the old key separate: older clients counted valid pages there too.
   if (missing || path === 'page-not-found') return 'missing-page'
   if (path === 'octatrack') return 'octatrack-status'
-  if (['backups', 'samples', 'setup'].some(view => path === 'octatrack/' + view)) return 'octatrack-' + path.split('/')[1]
+  if (['backups', 'samples', 'setup', 'screen', 'diagnostics'].some(view => path === 'octatrack/' + view)) return 'octatrack-' + path.split('/')[1]
   if (section === 'faq') return 'faq'
   if (path.startsWith('beta/join/')) return 'account'
   if (path === 'all' || path.startsWith('all/') && LIBRARY_CATEGORIES.some(category => path === 'all/' + category)) return 'library:all'
   if (path === 'library' || LIBRARY_CATEGORIES.some(category => path === category)) return 'library:octatrack'
-  if (path === 'configuration') return 'configuration:octatrack'
+  if (path === 'configuration' || path === 'octatrack/set') return 'configuration:octatrack'
   if (path.startsWith('module/')) { const page = 'module:' + path.slice(7); return isUsagePage(page) ? page : 'unclassified' }
   const device = DEVICES.some(device => device.id === section) ? parseDeviceRoute(path) : undefined
   if (device) {

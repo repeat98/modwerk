@@ -5,6 +5,7 @@
     npm run modules:compat                 # every active module, every pair and the whole set
     npm run modules:compat -- <id>         # only what involves <id>
     npm run modules:compat -- --json       # the same, machine-readable (module:doctor reads it)
+    npm run modules:compat -- --json --native-params  # include the native controls from the loaded manifests
     npm run modules:compat -- --with <id>  # also a folder under sdk/octabam/modules/ the catalogue does not list (module:doctor passes it)
 
 Reads declarations only, through octabam's claim model (manifests, the loader integration's port recipes
@@ -12,12 +13,14 @@ when present, the committed base package): no firmware, no emulator. Shared beha
 as in Elekloader (docs/ADAPTING.md, rule 4): the base owns each hook's stock site and modules subscribe
 to it. Two owners may meet on stock bytes only where sdk/machines/octatrack/compatibility.json names both
 modules and the address with a reason; the base's own exceptions are build_core.py's BASE_OWNS. Everything
-else octabam's ledger refuses (FX ids, DSP hooks, core-private Y, buffer regions, data ranges) is checked
+else octabam's ledger refuses (DSP hooks, core-private Y, buffer regions, data ranges; FX ids only for two
+replacements of one stock effect or a pinned id, since the base gives every effect its own) is checked
 for every pair and for the whole active set. Two modules may not claim the same key gesture or stock screen
 (compatibility.uiClaims in octamod.module.json) unless one lists the other in compatibility.conflicts, which the
 configurator enforces.
 """
 import ast
+import functools
 import importlib.util
 import itertools
 import json
@@ -57,7 +60,8 @@ ROUTES = {
               'relocating it again', '#propose-a-hook'),
     'copy': ('copy these stock bytes from an unpatched location (identical bytes elsewhere in stock)',
              '#cross-compatibility'),
-    'row': ('pick another chooser row (a free effect ID)', '#cross-compatibility'),
+    'row': ('only one module may replace a stock effect, and a pinned effect id (its ColdFire code names it) is that '
+            'module\'s: prefer another id', '#cross-compatibility'),
     'ui': ('change one so both work together; if the clash is deliberate, add the other module to compatibility.conflicts '
            'in your octamod.module.json, and the configurator never builds the two together', '#ui-claims'),
     'other': ('claim a resource nobody else uses, or request a base-owned region or hook for shared state',
@@ -74,6 +78,10 @@ SPAN_FINDINGS = ('ColdFire cave', 'hook site', 'poke site', 'kept bytes', 'grown
 LISTED_UI_CLAIMS = {'playmodes': ['key:TRACK+UP', 'key:TRACK+DOWN'], 'output-matrix': ['key:CUE+LEVEL']}
 HOOKS = ('detour', 'hook', 'base code')  # code sites: behaviour hooks
 NOT_WRITES = ('keep', 'copy')
+# The stock DELAY's coefficient table: 1,024 longwords it reads as 0x400d1ce0 + 4 * (x >> 6). Entries 508 and up (from
+# 0x400d24d0) are zero in stock and look like free space; it reads them at default settings and at boot
+# (sdk/octabam/docs/FAILURE_MODES.md, "A cave at 0x400d24d0 changes the stock DELAY"; docs/OCTATRACK_HARDWARE_TRAPS.md).
+DELAY_TABLE, DELAY_TABLE_BYTES = 0x400d1ce0, 4 * 1024
 
 
 def claims(m):
@@ -176,7 +184,18 @@ def ledger_findings(selected, platform):
         problems = ledger.check(modules)
     except (ValueError, SystemExit) as error:
         problems = [f'composition: {error}']
-    return [p for p in problems if p.split(':', 1)[0] not in SPAN_FINDINGS]
+    # The base gives each effect its own id at install (dsp.c choose), so a shared preferred id installs; a shared stock id
+    # (two replacements) or a pinned package's id does not. The ledger's 'fx2 id' finding ends with the id.
+    fixed = {m.menu.fx2_id for m in selected if m.menu and (m.menu.replaces or m.name in pinned_ids())}
+    return [p for p in problems if p.split(':', 1)[0] not in SPAN_FINDINGS
+            and not (p.startswith('fx2 id:') and int(p.rsplit('0x', 1)[1], 16) not in fixed)]
+
+
+@functools.cache
+def pinned_ids():
+    """Packages whose ColdFire code names their effect id (build.py --pinned): the base gives them that id or none."""
+    packages = json.loads((APP / 'src/engine/assets/octatrack-module-packages.json').read_text(encoding='utf-8'))['packages']
+    return {row['id'] for row in packages if row.get('pinned')}
 
 
 def room_problems(hooks, rooms):
@@ -272,6 +291,13 @@ def check(modules, base_sites=(), events=(), copies=None, relations=(), base_own
                        f'{len(users)} cannot install together', 'room')
     for a, x, b, y in ui_clashes(manifests or {}):
         problem((a, b), f'{a} ({x}) and {b} ({y}) take the same {"key gesture" if x.startswith("key:") else "screen"}', 'ui')
+    # What a module's package and the base write, as they install on the base; a native manifest's pins are not built.
+    for name, items in owners.items():
+        for c in items:
+            if c[0] not in NOT_WRITES and c[1] < DELAY_TABLE + DELAY_TABLE_BYTES and DELAY_TABLE < c[1] + c[2]:
+                problem((name,), f'{name} writes {span(c[1], c[2])} ({c[0]} {c[3]}), inside the coefficient table the stock '
+                                 f'DELAY reads ({span(DELAY_TABLE, DELAY_TABLE_BYTES)}): the zero run from 0x400d24d0 belongs '
+                                 f'to it and is not free space, and anything written there changes how DELAY sounds', 'cave')
     native = [(natives or {}).get(m.name, m) for m in modules]
     for a, b in itertools.combinations(native, 2):
         for text in ledger_findings([a, b], platform or {}):
@@ -394,6 +420,14 @@ def repository_inputs(extra=()):
     return ids, modules, inputs, load + mismatched
 
 
+def native_params(ids, modules):
+    return {module_id: [dict(slot=slot, name=p.name.decode('ascii', 'replace') if p.name is not None else None,
+                             default=p.default, count=p.count, formatter=p.formatter.value if p.formatter else None,
+                             labels=list(p.labels) if p.labels else None, mode=slot == getattr(module, 'mode_slot', None))
+                        for slot, p in enumerate(module.params) if p.active]
+            for module_id, module in zip(ids, modules)}
+
+
 def main(argv):
     started = time.perf_counter()
     sys.stdout.reconfigure(encoding='utf-8')  # the report prints '✗'; a Windows pipe defaults to the ANSI code page
@@ -415,7 +449,10 @@ def main(argv):
                    pending=[dict(modules=r['modules'], event=r['event'], until=r['until'])
                             for r in inputs.get('relations', []) if r.get('kind') == 'pending-migration'])
     if as_json:
-        print(json.dumps(dict(problems=problems, summary=summary)))
+        report = dict(problems=problems, summary=summary)
+        if '--native-params' in argv:
+            report['nativeParams'] = native_params(ids, modules)
+        print(json.dumps(report))
     else:
         for p in problems:
             print('✗ ' + p['text'])

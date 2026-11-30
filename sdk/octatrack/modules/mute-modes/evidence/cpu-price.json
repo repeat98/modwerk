@@ -1,0 +1,68 @@
+{
+  "module": "mute-modes",
+  "version": "0.2.4-experimental",
+  "base": "493c9cc5dbcb6351 (development twin of base 0.8.1 eb667962 with --dev, admitting Mute Modes 0.2.2, 0.2.3 and this package 7542f10c as table owners)",
+  "scene": "Octatrack MKII, OS 1.40C, the owner's project as the twin booted it, pattern C04 playing, MUTE MODE OT (the installed default); package 7542f10c on a rolled-back trial",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-11-25T12:03:11.462Z",
+  "result": {
+    "id": "mute-modes",
+    "version": "file",
+    "packageSha256": "7542f10c56b431761bdd9b4f44a7a3ccb6d4851f31e2c4bb519281dd5d0b6b8c",
+    "before": {
+      "frame": 32.2,
+      "frameMax": 82,
+      "frames": 67206,
+      "skipped": 0,
+      "cpu": 51.6,
+      "dsp1to4": 33.7,
+      "dsp5to8": 41.8,
+      "dsp1to4Peak": 35.7,
+      "dsp5to8Peak": 42.9,
+      "readings": 3,
+      "spread": {
+        "frame": 0.1,
+        "cpu": 0.8,
+        "dsp1to4": 1.2,
+        "dsp5to8": 0,
+        "frameMax": 0.8,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRest": {
+      "frame": 32.2,
+      "frameMax": 82.1,
+      "frames": 67432,
+      "skipped": 0,
+      "cpu": 51.8,
+      "dsp1to4": 33.3,
+      "dsp5to8": 41.8,
+      "dsp1to4Peak": 35.8,
+      "dsp5to8Peak": 42.9,
+      "readings": 3,
+      "spread": {
+        "frame": 0.1,
+        "cpu": 0.5,
+        "dsp1to4": 0.5,
+        "dsp5to8": 0,
+        "frameMax": 1,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": 0.2,
+      "dsp1to4": -0.4,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0.1,
+      "dsp5to8Peak": 0
+    },
+    "rolledBack": true
+  }
+}

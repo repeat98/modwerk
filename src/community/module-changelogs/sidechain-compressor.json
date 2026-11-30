@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.2.2-experimental",
+    "date": "2026-11-03",
+    "changes": [
+      "Fits beside more modules: when your set already runs code from DRAM, its menu code goes there too, leaving room for the stock FX2 effects.",
+      "Fixes sets with FM Synth and Mute Modes losing every stock FX2 effect (#1175).",
+      "On its own, or without other DRAM code, it builds as before and costs no sample memory. Sound and controls are unchanged."
+    ]
+  },
+  {
+    "version": "0.2.1-experimental",
+    "date": "2026-10-30",
+    "changes": [
+      "Moves its DSP memory so a DSP machine can run beside it: the key bus and the MON words now sit at other addresses. No change to how it sounds or works.",
+      "An FX2 effect on T1 or T5 that fills its whole delay buffer can no longer run there while Sidechain Compressor is installed. Every stock effect, Mini Verb, E-Verb and BBD Delay still fit."
+    ]
+  },
+  {
     "version": "0.2.0-experimental",
     "date": "2026-10-25",
     "changes": [
@@ -18,7 +35,7 @@
       "Twelve large selections that 0.1.1 built (Euclid with Scale Quantizer, or eight or more modules) no longer fit in the effect menu.",
       "Installs over USB on the beta base, also when the bank's effects fill a DSP core (#791). With Mute Modes, a muted key track still drives the compressor.",
       "On the beta base: a key from the other DSP core now always arrives with the same short delay, and removing the module no longer stops the sync with an error.",
-      "Known issue: a COMPRESSOR first picked while the unit plays has no KEY page until you stop the transport. The USB version is not yet tested across a power cycle."
+      "Known issue: a COMPRESSOR first picked while the unit plays has no KEY page until you stop the transport."
     ]
   },
   {
@@ -35,8 +52,7 @@
     "date": "2026-10-05",
     "changes": [
       "First Modwerk release as standalone firmware: COMPRESSOR gets a key source selection and side-chain monitoring.",
-      "Over USB on the fixed beta base, the KEY page now appears and opening COMPRESSOR's SETUP no longer crashes the unit.",
-      "Known issue: over USB, keying from the other DSP core, MON and a power cycle are not yet tested."
+      "Over USB on the fixed beta base, the KEY page now appears and opening COMPRESSOR's SETUP no longer crashes the unit."
     ],
     "sourceCommit": "8cce62689c269a5d6d70bfc8e087a843eb3a8caf"
   }

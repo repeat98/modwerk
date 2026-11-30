@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-rytm-mkii",
+  "moduleId": "silent-pad-trig",
+  "moduleVersion": "0.9.0-experimental",
+  "firmware": "1.74",
+  "capturedAt": "2026-11-22T23:30:00Z",
+  "imageSha256": "f4e3fb24adf893dddcc4b056964f5187005d786318418a4728dd4e327743cfc4",
+  "mainSha256": "dead3b084ef74f70b0281fcc823de0b09e0220e371e026901c443301902bb4eb",
+  "stockSha256": "cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123",
+  "build": "Modwerk's linker: the vendored core-ar2 0.7 (core-ar2-0.7.elemod f1e9cb2c) + this folder's compiled Improved Configs 0.9.0-experimental, materialised against the owner's stock OS 1.74, --version PF02",
+  "emulator": {
+    "name": "rytm-emu",
+    "repository": "https://github.com/trigcondition/rytm-emu",
+    "revision": "2ac0f1f",
+    "binary": "dtboot (cargo build --release --bin dtboot)",
+    "settings": "a card image with no calibration, JIT on"
+  },
+  "conditions": "Headless cold boot on a fresh card image; six NO presses clear the notices; GLOBAL, six DOWNs and YES open CONTROL; two DOWNs and YES open SEQUENCER CONFIG; six DOWNs reach PAD LEAVES FX, all four new rows unchecked; three UPs reach SILENT PAD+TRIG and YES checks it; three DOWNs and YES check PAD LEAVES FX; four NOs leave the menus; FX shows the FX track, then pad SD is pressed (silent) and its track's page comes up. Frames are dtboot's firmware-rendered 128x64 screen at 3x, unmodified.",
+  "captures": [
+    {
+      "path": "media/control-menu.png",
+      "sha256": "2db762a87400f764c69f8b2c3737f61aca19d855fa674771bf9b8ba1f2595b8e",
+      "frame": "step14_YES.png",
+      "plan": "DTBOOT_STEPS=1 DTBOOT_PNG_DIR=out dtboot PF02.syx --card CARD.img --instr 14800M --every 1000M --press NO@3200M --press NO@3500M --press NO@3800M --press NO@4100M --press NO@4400M --press NO@4700M --press GLOBAL@5000M --press DOWN@5300M --press DOWN@5600M --press DOWN@5900M --press DOWN@6200M --press DOWN@6500M --press DOWN@6800M --press YES@7100M --press DOWN@7400M --press DOWN@7700M --press YES@8000M --press DOWN@8300M --press DOWN@8600M --press DOWN@8900M --press DOWN@9200M --press DOWN@9500M --press DOWN@9800M --press UP@10100M --press UP@10400M --press UP@10700M --press YES@11000M --press DOWN@11300M --press DOWN@11600M --press DOWN@11900M --press YES@12200M --press NO@12500M --press NO@12800M --press NO@13100M --press NO@13400M --press FX@13700M --press SD@14000M:40M --press FUNC@14300M:400M"
+    },
+    {
+      "path": "media/seq-config.png",
+      "sha256": "d4710df172af27e8e43febe942009b5e3bec50bd3815002ed4fc3d48604b08cd",
+      "frame": "step23_DOWN.png",
+      "plan": "DTBOOT_STEPS=1 DTBOOT_PNG_DIR=out dtboot PF02.syx --card CARD.img --instr 14800M --every 1000M --press NO@3200M --press NO@3500M --press NO@3800M --press NO@4100M --press NO@4400M --press NO@4700M --press GLOBAL@5000M --press DOWN@5300M --press DOWN@5600M --press DOWN@5900M --press DOWN@6200M --press DOWN@6500M --press DOWN@6800M --press YES@7100M --press DOWN@7400M --press DOWN@7700M --press YES@8000M --press DOWN@8300M --press DOWN@8600M --press DOWN@8900M --press DOWN@9200M --press DOWN@9500M --press DOWN@9800M --press UP@10100M --press UP@10400M --press UP@10700M --press YES@11000M --press DOWN@11300M --press DOWN@11600M --press DOWN@11900M --press YES@12200M --press NO@12500M --press NO@12800M --press NO@13100M --press NO@13400M --press FX@13700M --press SD@14000M:40M --press FUNC@14300M:400M"
+    },
+    {
+      "path": "media/seq-config-checked.png",
+      "sha256": "54ade83eac2872c60aaec6c2d0cbe2047567129224bc6ae3d7ae6b95af9aefa9",
+      "frame": "step31_YES.png",
+      "plan": "DTBOOT_STEPS=1 DTBOOT_PNG_DIR=out dtboot PF02.syx --card CARD.img --instr 14800M --every 1000M --press NO@3200M --press NO@3500M --press NO@3800M --press NO@4100M --press NO@4400M --press NO@4700M --press GLOBAL@5000M --press DOWN@5300M --press DOWN@5600M --press DOWN@5900M --press DOWN@6200M --press DOWN@6500M --press DOWN@6800M --press YES@7100M --press DOWN@7400M --press DOWN@7700M --press YES@8000M --press DOWN@8300M --press DOWN@8600M --press DOWN@8900M --press DOWN@9200M --press DOWN@9500M --press DOWN@9800M --press UP@10100M --press UP@10400M --press UP@10700M --press YES@11000M --press DOWN@11300M --press DOWN@11600M --press DOWN@11900M --press YES@12200M --press NO@12500M --press NO@12800M --press NO@13100M --press NO@13400M --press FX@13700M --press SD@14000M:40M --press FUNC@14300M:400M"
+    },
+    {
+      "path": "media/fx-track.png",
+      "sha256": "46678d2af16be5a86662d56ef162a76938f922e2aa96f33dbc1698acbd076995",
+      "frame": "step36_FX.png",
+      "plan": "DTBOOT_STEPS=1 DTBOOT_PNG_DIR=out dtboot PF02.syx --card CARD.img --instr 14800M --every 1000M --press NO@3200M --press NO@3500M --press NO@3800M --press NO@4100M --press NO@4400M --press NO@4700M --press GLOBAL@5000M --press DOWN@5300M --press DOWN@5600M --press DOWN@5900M --press DOWN@6200M --press DOWN@6500M --press DOWN@6800M --press YES@7100M --press DOWN@7400M --press DOWN@7700M --press YES@8000M --press DOWN@8300M --press DOWN@8600M --press DOWN@8900M --press DOWN@9200M --press DOWN@9500M --press DOWN@9800M --press UP@10100M --press UP@10400M --press UP@10700M --press YES@11000M --press DOWN@11300M --press DOWN@11600M --press DOWN@11900M --press YES@12200M --press NO@12500M --press NO@12800M --press NO@13100M --press NO@13400M --press FX@13700M --press SD@14000M:40M --press FUNC@14300M:400M"
+    },
+    {
+      "path": "media/silent-press.png",
+      "sha256": "b5a2e7ca604f43e3351ea999e93cb1955991e36dc4ec0c17f0e369570f22daa4",
+      "frame": "step37_SD.png",
+      "plan": "DTBOOT_STEPS=1 DTBOOT_PNG_DIR=out dtboot PF02.syx --card CARD.img --instr 14800M --every 1000M --press NO@3200M --press NO@3500M --press NO@3800M --press NO@4100M --press NO@4400M --press NO@4700M --press GLOBAL@5000M --press DOWN@5300M --press DOWN@5600M --press DOWN@5900M --press DOWN@6200M --press DOWN@6500M --press DOWN@6800M --press YES@7100M --press DOWN@7400M --press DOWN@7700M --press YES@8000M --press DOWN@8300M --press DOWN@8600M --press DOWN@8900M --press DOWN@9200M --press DOWN@9500M --press DOWN@9800M --press UP@10100M --press UP@10400M --press UP@10700M --press YES@11000M --press DOWN@11300M --press DOWN@11600M --press DOWN@11900M --press YES@12200M --press NO@12500M --press NO@12800M --press NO@13100M --press NO@13400M --press FX@13700M --press SD@14000M:40M --press FUNC@14300M:400M"
+    }
+  ]
+}

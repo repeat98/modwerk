@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.68-experimental",
+    "date": "2026-11-20",
+    "changes": [
+      "New: encoder C turns SNAP OFF or ON. ON moves each slice boundary to the nearest zero crossing after you press YES; OFF keeps exact beats.",
+      "New: FUNC+AED opens stock CREATE SLICE GRID; press it again to switch to CREATE BEAT GRID.",
+      "The popup is drawn in the stock style and font, and costs less to draw.",
+      "NO, or a failed analysis, leaves your old slices as they were. SNAP starts OFF and is not saved.",
+      "Needs Modwerk base 0.8 over USB."
+    ]
+  },
+  {
     "version": "0.1.66-experimental",
     "date": "2026-10-27",
     "changes": [
@@ -7,7 +18,7 @@
       "Encoder A picks SAMPLE or PROJECT BPM, encoder B 1, 2, 4, 16, 32 or 64 beats a slice; up to 64 slices. YES opens the stock CREATE or REPLACE SLICES question. Works while the pattern plays.",
       "Needs the Modwerk base loaded over USB, which is in the beta. Card firmware cannot include it.",
       "Known issues: not offered with Recorder Loop Fix 0.1.0, which can make recorder slice 1 miss (sambanks/octabam#908); the open window's drawing takes about 6 % of the CPU.",
-      "Not yet tested: the MKI, and slices kept through a save and a power cycle. Nothing is saved for you, and clicks at slice boundaries are not smoothed."
+      "Known issue: nothing is saved for you, and clicks at slice boundaries are not smoothed."
     ]
   }
 ]

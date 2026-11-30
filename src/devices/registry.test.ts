@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DEVICES, DEVICES_BY_ID, deviceSteps, readyForMods } from './registry'
+import { DEVICES, DEVICES_BY_ID, deviceSteps, isZd2Pedal, readyForMods } from './registry'
+import { parseZoomHubRoute } from './zoom-hub-route'
 import { FAMILY_STEP_IDS } from './machine-contract'
 import { DIGI_MODS, estimateCombination } from './digi-mods'
 import { readFileSync } from 'node:fs'
@@ -14,12 +15,18 @@ describe('device registry', () => {
   it('gives each family its own road, matching the contract', () => {
     for (const device of DEVICES) expect(deviceSteps(device).map(step => step.id)).toEqual(FAMILY_STEP_IDS[device.family])
     const zoom = DEVICES.filter(device => device.family === 'zoom')
-    expect(zoom.map(device => device.id)).toEqual(['zoom-ms-70cdr', 'zoom-ms-50g', 'zoom-ms-60b', 'zoom-g1on'])
+    expect(zoom.map(device => device.id)).toEqual(['zoom-ms-70cdr', 'zoom-ms-50g', 'zoom-ms-60b', 'zoom-g1on', 'zoom-g1-four', 'zoom-ms-200d-plus', 'zoom-g5n'])
+    // The ZD2 pedals are Zoom pedals of their own kind: no ZDL pedal page.
+    expect(zoom.filter(isZd2Pedal).map(device => device.id)).toEqual(['zoom-g1-four', 'zoom-ms-200d-plus', 'zoom-g5n'])
+    expect(parseZoomHubRoute('zoom-g1-four/pedal')).toBeUndefined()
+    expect(parseZoomHubRoute('zoom-ms-200d-plus/pedal')).toBeUndefined()
+    expect(parseZoomHubRoute('zoom-g5n/pedal')).toBeUndefined()
+    expect(parseZoomHubRoute('zoom-g1on/pedal')?.device.id).toBe('zoom-g1on')
     for (const device of zoom) {
       expect(device.steps.core).toBeUndefined()
       expect(device.firmware?.file).toBeUndefined()
-      // No zdl module contract yet: the pedals stay locked even where an effect loads.
-      expect(readyForMods(device)).toBe(false)
+      // The zdl module contract opens the MS-70CDR for its first module; the others wait for their SDK even where an effect loads.
+      expect(readyForMods(device)).toBe(device.id === 'zoom-ms-70cdr')
     }
     // An Erica Synths machine needs its Modwerk base and a module contract (an SDK) before it takes mods.
     expect(readyForMods(DEVICES_BY_ID['lxr-02'])).toBe(false)
@@ -35,7 +42,7 @@ describe('device registry', () => {
       if (!hasMods) expect(device.steps.mods).toBe('open')
     }
     expect(DEVICES_BY_ID['digitakt-ii'].firmware?.releases).toEqual(['1.17'])
-    expect(DEVICES_BY_ID['digitakt-ii'].status).toBe('research')
+    expect(DEVICES_BY_ID['digitakt-ii'].status).toBe('preview')
   })
 
   it('lists digi mods only for digi machines in the registry', () => {
@@ -44,27 +51,79 @@ describe('device registry', () => {
 })
 
 describe('digi combination estimate', () => {
+  it('names the chosen modules with no CPU cost measured on a unit, and only those', () => {
+    expect(estimateCombination('analog-rytm-mkii', ['chorus', 'flanger', 'ctrl-all', 'analog-bd']).unmeasured).toEqual(['Chorus', 'Flanger'])
+    expect(estimateCombination('analog-rytm-mkii', ['ctrl-all', 'analog-bd']).unmeasured).toEqual([])
+  })
   it('fits small sets and rejects sets over the shared area', () => {
-    expect(estimateCombination('digitakt', ['digineighbor', 'digisophie', 'digihealth']).fits).toBe(true)
-    expect(estimateCombination('digitakt', ['digislicer', 'digineighbor']).fits).toBe(true)
-    expect(estimateCombination('digitakt', ['digislicer', 'digineighbor', 'digisophie', 'digihealth']).fits).toBe(false)
+    expect(estimateCombination('digitakt', ['digistring', 'digiperform', 'euclidean']).fits).toBe(true)
+    expect(estimateCombination('digitakt', ['digistring', 'ram-machines']).fits).toBe(true)
+    // Since the imported packages left (28 November 2026) every Digitakt module together fits the shared area,
+    // so a synthetic module fills it to the byte and one more module passes it.
+    expect(estimateCombination('digitakt', DIGI_MODS.filter(mod => mod.device === 'digitakt').map(mod => mod.id)).fits).toBe(true)
+    const original = DIGI_MODS.slice()
+    const { areaBytes, usedBytes: coreBytes } = estimateCombination('digitakt', [])
+    DIGI_MODS.push({ ...DIGI_MODS.find(mod => mod.device === 'digitakt' && mod.id === 'digistring')!, id: 'fills-area', title: 'Fills the area', claims: [], ramBytes: areaBytes - coreBytes })
+    try {
+      expect(estimateCombination('digitakt', ['fills-area']).fits).toBe(true)
+      expect(estimateCombination('digitakt', ['fills-area', 'midi-retrig']).fits).toBe(false)
+    } finally { DIGI_MODS.splice(0, DIGI_MODS.length, ...original) }
   })
 
-  it('keeps machine slots apart between slicer and neighbor', () => {
-    const estimate = estimateCombination('digitakt', ['digislicer', 'digineighbor'])
+  it('keeps machine slots apart between Live Looper and STRING', () => {
+    const estimate = estimateCombination('digitakt', ['live-looper', 'digistring'])
     expect(estimate.clashes).toEqual([])
-    expect(estimate.usedBytes).toBe(92190 + 26712 + 4096)
-    expect(estimate.compatibleReleases).toEqual(['1.53', '1.54'])
+    expect(estimate.usedBytes).toBe(15556 + 24293 + 4096)
+    expect(estimate.compatibleReleases).toEqual(['1.54'])
   })
 
-  it('refuses neighbor and sophie even though their memory and machine slots fit', () => {
-    const estimate = estimateCombination('digitakt', ['digineighbor', 'digisophie'])
-    expect(estimate.fits).toBe(true)
+  it('refuses STRING and Live Looper on a declared conflict even though their memory and machine slots fit', () => {
+    // No two remaining Digitakt modules conflict on a flag alone, so STRING declares one here.
+    const original = DIGI_MODS.slice(), index = DIGI_MODS.findIndex(mod => mod.device === 'digitakt' && mod.id === 'digistring')
+    DIGI_MODS[index] = { ...DIGI_MODS[index], conflicts: ['live-looper'] }
+    try {
+      const estimate = estimateCombination('digitakt', ['digistring', 'live-looper'])
+      expect(estimate.fits).toBe(true)
+      expect(estimate.compatibleReleases).toEqual([])
+      // Their own firmware changes do not overlap; the conflict STRING declares refuses them.
+      expect(estimate.clashes).toEqual([
+        { claim: 'marked as incompatible by their authors', mods: ['STRING', 'Live Looper'] },
+      ])
+    } finally { DIGI_MODS.splice(0, DIGI_MODS.length, ...original) }
+  })
+
+  it('refuses a pair whose dependencies conflict: one builds on a part that conflicts with machine pages, STRING on machine pages (#1306)', () => {
+    // No remaining Digitakt module builds on a part that conflicts with another's, so two synthetic ones stand in;
+    // they follow STRING in the library, so the estimate names STRING first.
+    const original = DIGI_MODS.slice()
+    const base = { ...DIGI_MODS.find(mod => mod.device === 'digitakt')!, claims: [], requires: [], conflicts: [], releases: ['1.53', '1.54'], patchSites: {} }
+    DIGI_MODS.push({ ...base, id: 'part-a', title: 'Part A', conflicts: ['machine-pages'] }, { ...base, id: 'user-a', title: 'User A', requires: ['part-a'] })
+    try {
+      const estimate = estimateCombination('digitakt', ['user-a', 'digistring'])
+      expect(estimate.fits).toBe(true)
+      expect(estimate.compatibleReleases).toEqual([])
+      expect(estimate.clashes).toEqual([
+        { claim: 'STRING builds on machine pages and User A builds on Part A, and machine pages and Part A are marked as incompatible by their authors', mods: ['STRING', 'User A'] },
+      ])
+      expect(estimateCombination('digitakt', ['part-a', 'digistring']).clashes).toEqual([
+        { claim: 'STRING builds on machine pages, and machine pages and Part A are marked as incompatible by their authors', mods: ['STRING', 'Part A'] },
+      ])
+    } finally { DIGI_MODS.splice(0, DIGI_MODS.length, ...original) }
+  })
+
+  it('combines mods whose dependencies do not conflict', () => {
+    // Both build on machine pages, and both on dt-support.
+    expect(estimateCombination('digitakt', ['digistring', 'ram-machines'])).toMatchObject({ clashes: [], compatibleReleases: ['1.53', '1.54'] })
+    expect(estimateCombination('digitakt', ['cc-names', 'euclidean'])).toMatchObject({ clashes: [], compatibleReleases: ['1.53', '1.54'] })
+  })
+
+  it('refuses two mods whose own firmware changes overlap', () => {
+    const estimate = estimateCombination('digitakt', ['live-looper', 'ram-machines'])
     expect(estimate.compatibleReleases).toEqual([])
     expect(estimate.clashes).toEqual([
-      { claim: 'marked as incompatible by their authors', mods: ['NEIGHBOR', 'SOPHIE'] },
-      { claim: 'overlapping firmware changes in OS 1.53', mods: ['NEIGHBOR', 'SOPHIE'] },
-      { claim: 'overlapping firmware changes in OS 1.54', mods: ['NEIGHBOR', 'SOPHIE'] },
+      { claim: 'sample:private:131', mods: ['Live Looper', 'RAM Record and Playback'] },
+      { claim: 'marked as incompatible by their authors', mods: ['Live Looper', 'RAM Record and Playback'] },
+      { claim: 'overlapping firmware changes in OS 1.54', mods: ['Live Looper', 'RAM Record and Playback'] },
     ])
   })
 
@@ -83,13 +142,14 @@ describe('digi combination estimate', () => {
     DIGI_MODS.push(
       { ...base, id: 'range-a', title: 'A', releases: ['1.53', '1.54'], patchSites: { '1.53': [{ addr: '0x40001000', len: 8 }], '1.54': [{ addr: '0x40001000', len: 8 }] } },
       { ...base, id: 'range-b', title: 'B', releases: ['1.53', '1.54'], patchSites: { '1.53': [{ addr: '0x40001006', len: 8 }], '1.54': [{ addr: '0x40001008', len: 8 }] } },
+      { ...base, device: 'digitone', id: 'range-a', title: 'A', ramBytes: 4500, releases: ['1.44'], patchSites: {} },
     )
     try {
       expect(estimateCombination('digitakt', ['range-a', 'range-b']).compatibleReleases).toEqual(['1.54'])
       expect(estimateCombination('digitakt', ['range-a', 'range-b'], '1.53').clashes).toHaveLength(1)
       expect(estimateCombination('digitakt', ['range-a', 'range-b'], '1.54').clashes).toEqual([])
-      expect(estimateCombination('digitakt', ['digihealth']).usedBytes).toBe(5672 + 4096)
-      expect(estimateCombination('digitone', ['digihealth']).usedBytes).toBe(4500 + 4096)
+      expect(estimateCombination('digitakt', ['range-a']).usedBytes).toBe(base.ramBytes + 4096)
+      expect(estimateCombination('digitone', ['range-a']).usedBytes).toBe(4500 + 4096)
       expect(estimateCombination('digitakt', ['range-a'], '1.44').clashes[0].claim).toBe('no shared supported OS release')
     } finally { DIGI_MODS.splice(0, DIGI_MODS.length, ...original) }
   })
@@ -115,7 +175,7 @@ describe('standalone firmware', () => {
     try {
       expect(estimateCombination('digitakt', ['whole-os']).clashes).toEqual([])
       expect(estimateCombination('digitakt', ['whole-os']).usedBytes).toBe(digitakt.ramBytes)
-      expect(estimateCombination('digitakt', ['whole-os', 'digisophie']).clashes[0].claim).toContain('standalone firmware')
+      expect(estimateCombination('digitakt', ['whole-os', 'digistring']).clashes[0].claim).toContain('standalone firmware')
     } finally { mods.splice(0, mods.length, ...original) }
   })
 })

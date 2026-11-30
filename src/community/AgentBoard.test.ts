@@ -5,16 +5,16 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AgentBoard, type BoardActivity, type BoardClaim, type BoardThread } from './AgentBoard'
 import { CommunityContext, emptySession } from './context'
 
-const calls = vi.hoisted(() => [] as { path: string; method?: string }[])
+const calls = vi.hoisted(() => [] as { path: string; method?: string; body?: unknown }[])
 const board = vi.hoisted(() => ({ claims: [] as unknown[], released: [] as unknown[], messages: [] as unknown[] | null, activity: null as unknown }))
 vi.mock('./api', () => {
   const answer = async (path: string, options: RequestInit = {}) => {
-    calls.push({ path, method: options.method })
+    calls.push({ path, method: options.method, body: options.body })
     if (path.startsWith('/agent-board/messages') && !options.method) { if (!board.messages) throw new Error('API route not found.'); return { messages: board.messages } }
     if (path === '/agent-board/activity') { if (!board.activity) throw new Error('API route not found.'); return board.activity }
     return { claims: board.claims, released: board.released }
   }
-  return { api: vi.fn(answer), post: vi.fn((path: string) => answer(path, { method: 'POST' })) }
+  return { api: vi.fn(answer), post: vi.fn((path: string, body: unknown) => answer(path, { method: 'POST', body: body as BodyInit })) }
 })
 let root: Root, container: HTMLDivElement
 const claim = (values: Partial<BoardClaim>): BoardClaim => ({ id: crypto.randomUUID(), kind: 'module', key: 'octatrack/tape-echo', holder: 'ada', branch: 'module/tape-echo', pullRequest: null, note: '', createdAt: '2026-10-29T10:00:00.000Z', expiresAt: '2026-11-12T10:00:00.000Z', ...values })
@@ -72,6 +72,13 @@ it('gives administrators Release, Close and Delete buttons that ask first', asyn
   expect(writes[0].path).toMatch(/^\/agent-board\/claims\/[0-9a-f-]{36}$/)
   expect(writes[1].path).toMatch(/^\/agent-board\/messages\/[0-9a-f-]{36}\/close$/)
   expect(writes[2].path).toMatch(/^\/agent-board\/messages\/[0-9a-f-]{36}$/)
+})
+
+it('points shared jobs at GitHub issues and links independent evidence', async () => {
+  board.messages = [thread({ kind: 'finding', replies: [{ id: 'result', author: 'cy', body: 'Only on reload.', createdAt: '', outcome: 'different-result', evidence: 345 }] })]
+  await render(false)
+  expect(container.querySelector('a[href$="label%3A%22help+wanted%22"]')?.textContent).toBe('help wanted ↗')
+  expect(container.querySelector('a[href$="/issues/345"]')?.textContent).toBe('Evidence #345')
 })
 
 it('says when nobody holds anything', async () => {

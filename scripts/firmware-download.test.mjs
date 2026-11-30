@@ -4,11 +4,11 @@ import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, stat } from 'node:fs/
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseBuildRequest, siteBase, verifyPublishedModules, buildAndSave } from './firmware-download.mjs'
+import { parseBuildRequest, siteBase, verifyPublishedModules, buildAndSave, libraryModuleIds } from './firmware-download.mjs'
 import { readFirmwareBuildManifest, sha256 } from './firmware-build-manifest.mjs'
 
 const image = new Uint8Array([1, 2, 3, 4])
-vi.mock('../vendor/elekloader/kit/src/bridge.ts', () => ({ Bridge: class {
+vi.mock('../src/engine/elektron/builder-bridge.ts', () => ({ Bridge: class {
   async setStock() { return { ok: true, dev: { key: 'digitakt-mk1' }, os: '1.54' } }
   addCore() { return {} }
   addMod() { return { ok: true } }
@@ -18,7 +18,7 @@ vi.mock('../vendor/elekloader/kit/src/bridge.ts', () => ({ Bridge: class {
 } }))
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const request = { machine: 'digitakt', os: '1.54', moduleIds: ['digimono', 'digieq'], version: 'D180', riskAccepted: true }
+const request = { machine: 'digitakt', os: '1.54', moduleIds: ['digistring', 'euclidean'], version: 'D180', riskAccepted: true }
 const cleanup = []
 afterEach(async () => { vi.unstubAllGlobals(); for (const path of cleanup.splice(0)) await rm(path, { recursive: true, force: true }) })
 
@@ -48,7 +48,7 @@ async function fixture() {
 describe('local firmware release verification', () => {
   it('rejects filesystem injection, paused machines and missing risk acceptance', () => {
     for (const override of [{ outputDir: '/tmp/elsewhere' }, { stockPath: '/etc/passwd' }, { machine: 'digitakt-ii' }, { riskAccepted: false }, { moduleIds: ['digimono', 'digimono'] }]) expect(() => parseBuildRequest({ ...request, ...override })).toThrow()
-    expect(() => parseBuildRequest({ machine: 'octatrack', os: '1.40C', moduleIds: ['quantizer'], riskAccepted: true })).not.toThrow()
+    expect(() => parseBuildRequest({ machine: 'octatrack', os: '1.40C', moduleIds: ['quantizer'], riskAccepted: true })).toThrow('Octatrack modules go through the Modwerk base')
     expect(() => parseBuildRequest({ ...request, expectedSha256: 'not a hash' })).toThrow()
     expect(() => siteBase('http://example.com')).toThrow()
     expect(() => siteBase('https://user:secret@example.com')).toThrow()
@@ -66,11 +66,14 @@ describe('local firmware release verification', () => {
     expect(() => verifyPublishedModules(inventory, local, 'digitakt', ['digimono'])).toThrow('unavailable')
   })
 
+  it('leaves dependency folders to their catalogue pins, not the release list', () => {
+    expect(libraryModuleIds(['machine-pages', 'digistring', 'dt-support', 'euclidean', 'digichain'], 'digitakt')).toEqual(['digistring', 'euclidean', 'digichain'])
+  })
+
   it('fingerprints input bytes, independent of filesystem enumeration order', async () => {
     const folder = await mkdtemp(join(tmpdir(), 'modwerk-manifest-test-')); cleanup.push(folder)
-    for (const dir of ['src/engine', 'src/catalog', 'src/config', 'vendor/elekloader/kit', 'vendor/elekloader/catalog', 'src/community', 'sdk']) await mkdir(join(folder, dir), { recursive: true })
+    for (const dir of ['src/engine', 'src/catalog', 'src/config', 'vendor/elekloader/catalog', 'src/community', 'sdk']) await mkdir(join(folder, dir), { recursive: true })
     for (const name of ['sdk/catalog.json', 'src/community/modules.ts', 'src/community/module-changelogs.json', 'package-lock.json', 'vendor/elekloader/catalog/catalog.json']) await writeFile(join(folder, name), '{}')
-    await writeFile(join(folder, 'vendor/elekloader/kit/kit.json'), JSON.stringify({ version: '1', commit: 'a', protocol: 1 }))
     await writeFile(join(folder, 'src/engine/a.ts'), 'one')
     const before = await readFirmwareBuildManifest(folder)
     await writeFile(join(folder, 'src/engine/ignored.test.ts'), 'test only')
@@ -81,12 +84,12 @@ describe('local firmware release verification', () => {
 
   it('saves and reads back bytes in private fresh folders, retaining implicit dependencies and pins', async () => {
     const f = await fixture()
-    const expectedVersion = f.inventory.modules.find(module => module.id === 'digitakt-digimono').version
-    const result = await buildAndSave({ ...request, expectedSha256: sha256(image), expectedVersions: { digimono: expectedVersion } }, f.options)
-    expect(result.moduleVersions.digimono).toBe(expectedVersion)
+    const expectedVersion = f.inventory.modules.find(module => module.id === 'digitakt-digistring').version
+    const result = await buildAndSave({ ...request, expectedSha256: sha256(image), expectedVersions: { digistring: expectedVersion } }, f.options)
+    expect(result.moduleVersions.digistring).toBe(expectedVersion)
     expect(result.files[0].sha256).toBe(sha256(await readFile(result.files[0].path)))
-    expect(result.moduleVersions.digichain).toBeTruthy()
-    expect(result.modules.find(pin => pin.id === 'digimono').source.commit).toMatch(/^[a-f0-9]{40}$/)
+    expect(result.modules.map(pin => pin.id)).toContain('machine-pages')
+    expect(result.modules.find(pin => pin.id === 'digistring').source.commit).toMatch(/^[a-f0-9]{40}$/)
     expect((await stat(result.files[0].path)).mode & 0o777).toBe(0o600)
     expect(JSON.parse(await readFile(result.receiptPath, 'utf8')).verification).toBe('saved-local-build-from-published-inputs')
     const second = await buildAndSave(request, f.options)

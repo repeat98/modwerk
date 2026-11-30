@@ -48,6 +48,49 @@
       "name": "ev_hold",
       "when": "a track key held on its own",
       "handler": "int f(brain, event, track); none taken opens the Mod Menu"
+    },
+    {
+      "name": "ev_midi_cc",
+      "when": "each MIDI CC the unit receives on a track's channel or the auto channel, before the stock applies it, at the CC router's track check (OS 1.43 0x400ed96e, 1.44 0x400edbe2); a task, not an interrupt; elekloader core 3.2 and newer",
+      "handler": "int f(track, cc, value, flags); nonzero takes the CC"
+    },
+    {
+      "name": "ev_note_queue",
+      "when": "each event a note source queues for the render (the sequencer's fires a step ahead, with the step's p-locks), with the time it plays, at the queue's entry (OS 1.43 0x400fff04, 1.44 0x40100178); elekloader core 4.1 and newer",
+      "handler": "void f(event, time)"
+    },
+    {
+      "name": "ev_key_leds",
+      "when": "the key-LED frame, before the stock views set theirs, at the frame's call to the views' LED update (0x40018332 in OS 1.43 and 1.44); the first setter of an LED wins; elekloader core 3.3 and newer",
+      "handler": "void f(mgr); mgr is the LedManager"
+    }
+  ],
+  "proposed": [
+    {
+      "name": "ev_note_locks",
+      "status": "proposed, not provided by any core; modules cannot subscribe until it moves to events",
+      "when": "the render takes a note event from its queue, after the voice is set up and before the event's parameter locks are applied, once per note event, for every source (sequencer, MIDI, arpeggiator); runs in the render on the main CPU",
+      "handler": "void f(int track, void *event); the event's p-lock list pointer (event+0x38) may be replaced, by a list the handler keeps for as long as the voice lives; event+0 and the event's flags say where it came from",
+      "order": "ascending order; every handler sees the pointer the one before left",
+      "sites": [
+        {
+          "os": "1.44",
+          "address": "0x4009eae0",
+          "instructions": 2,
+          "length": 8,
+          "sha256": "a70b8c710eea0ba845f9d4fb32e6237d18340205c30c54e4c237c61521991d6b",
+          "state": "candidate read from the OS 1.44 image (main image SHA-256 fce648a9…168e4, the one core-dn1-2.0a-os1.44 targets) and its disassembly; run in digiemu on the sequencer path only; not run on a unit"
+        },
+        {
+          "os": "1.43",
+          "state": "not located"
+        }
+      ],
+      "open": [
+        "What a MIDI note's event looks like here (its kind, flags and lock list pointer) is not observed: no MIDI note has been seen to reach the render queue in digiemu yet.",
+        "Whether a trigless trig reaches this site is not observed. If it does not, a second hook at the sequencer's producer of note events is needed, and is proposed on its own when known.",
+        "A MIDI note-on with no locks may skip the site: the stock code tests the list pointer after it. The hook sits before that test."
+      ]
     }
   ],
   "tables": [
@@ -70,6 +113,11 @@
       "name": "core_menu",
       "entry": 4,
       "purpose": "Mod Menu entries: a name and an open function each."
+    },
+    {
+      "name": "core_audio",
+      "entry": 4,
+      "purpose": "Exclusive or insert audio owners. Each block the core takes the first record whose on is set: the master stage stops (or, with CORE_AUDIO_INSERT, runs first) and the owner's render(out, in) writes the output; CORE_AUDIO_MUTE_VOICES also skips the voices' filter loop. Elekloader core 3.2 and newer; insert from 4.0."
     }
   ],
   "exports": [

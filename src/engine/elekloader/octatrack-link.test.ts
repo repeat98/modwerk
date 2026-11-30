@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
+import { sha } from '../elektron/bytes.ts'
 import { FAKE_BASE, fakeBaseOf, fakeSession, fakeUnit } from '../../dev/octatrack-link-fake'
 import { packSection } from '../elektron/codec/pack.ts'
-import { encodeBin } from '../../../vendor/elekloader/kit/src/elek.ts'
+import { encodeBin } from '../elektron/octatrack-container.ts'
 import { removalPackage } from './module-set'
-import { LinkBusyError, OctatrackLink, StaleLoadError, openFailure, tabLocks } from './octatrack-link'
+import { BaseTooBigError, LinkBusyError, OctatrackLink, POWER_CYCLE_MS, STAGE_CHUNK_KEY, RECONNECT_WAIT_MS, StaleLoadError, inUseText, linkBusy, octatrackRank, openFailure, pickOctatrack, tabLocks, type LinkDevice, type LinkUsb } from './octatrack-link'
 import { UploadUnconfirmedError } from './upload-session'
-import { UsbVendorTransport, parseBaseSlots } from './upload-usb'
+import { UsbVendorTransport, VendorTransportError, parseBaseSlots } from './upload-usb'
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 0))
 const deferred = () => { let resolve!: () => void; const promise = new Promise<void>(done => { resolve = done }); return { promise, resolve } }
@@ -17,7 +17,9 @@ async function linked(kind: 'base' | 'stock' | 'none' = 'base', moduleSets = fal
   return { unit, link }
 }
 // Each link gets its own in-tab lock; Node's own navigator.locks would be shared by every test.
-beforeEach(() => { vi.stubGlobal('navigator', {}) })
+// Browser storage too: the piece size a link remembers (STAGE_CHUNK_KEY) must not carry over between tests.
+const memoryStorage = () => { const items = new Map<string, string>(); return { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => { items.set(key, String(value)) }, removeItem: (key: string) => { items.delete(key) } } }
+beforeEach(() => { vi.stubGlobal('navigator', {}); vi.stubGlobal('localStorage', memoryStorage()) })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
 describe('finding the unit', () => {
@@ -56,6 +58,16 @@ describe('finding the unit', () => {
     expect(openFailure('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/141.0')).toBe('Chrome couldn’t open the Octatrack. Unplug it, plug it back in and try again.')
     expect(openFailure('Mozilla/5.0 (Linux; Android 15) Chrome/141.0')).toContain('Unplug it')
   })
+  it('names the computer, not only another tab, when Windows can’t claim the unit', () => {
+    expect(linkBusy('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/141.0')).toContain('install the latest base from the card once')
+    expect(linkBusy('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/141.0')).not.toContain('card')
+  })
+  it('names the Octatrack itself first when a claim fails: starting, or stuck after a save (#2212)', () => {
+    const mac = linkBusy('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/141.0')
+    expect(mac.startsWith('Your Octatrack isn’t answering this page.')).toBe(true)
+    expect(mac).toContain('wait until its screen responds')
+    expect(mac).toContain('another tab or browser')
+  })
   it('reports a browser without WebUSB instead of offering a dead button', () => {
     expect(new OctatrackLink(undefined).getState().status).toBe('unsupported')
   })
@@ -93,6 +105,16 @@ describe('finding the unit', () => {
     await vi.waitFor(() => expect(link.getState().status).toBe('busy'))
     unit.taken = false; await vi.advanceTimersByTimeAsync(3000)
     await vi.waitFor(() => expect(link.getState().status).toBe('ready'))
+  })
+  it('stays busy through a retry that finds the unit still held, so the sidebar card does not flicker', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit))
+    unit.taken = true; link.start()
+    await vi.waitFor(() => expect(link.getState().status).toBe('busy'))
+    const seen: string[] = []; link.subscribe(() => seen.push(link.getState().status))
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen.every(status => status === 'busy')).toBe(true)
   })
   it('stays connected while any view still uses it', async () => {
     const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit))
@@ -195,6 +217,18 @@ describe('sending a module', () => {
     unit.playing = true; await link.update('PREVIEW VOL', one)
     expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'error', text: 'Stop playback or finish recording on the Octatrack to continue.' } })
   })
+  it('says and records what kept an unsafe sync from beginning, as base 0.8.2 reports it (#2211)', async () => {
+    for (const [busy, text] of [[0x31, /^Track 4’s recorder is still recording\. Let it finish or press STOP/], [0x72, /^Track 8’s recorder/],
+      [3, /^Stop playback or finish recording/], [0x94, /^Stop playback or finish recording/], [5, /still finishing its last change/],
+      [0, /^Stop playback or finish recording/]] as const) {
+      const { unit, link } = await linked(), failures: unknown[] = []
+      link.subscribeDiagnostics(event => { if (event.event === 'sync_failed') failures.push({ result: event.result, busy: event.busy, refusal: event.refusal }) })
+      unit.playing = true; unit.busy = busy
+      await link.update('PREVIEW VOL', one)
+      expect(link.getState().notice).toMatchObject({ tone: 'error', text: expect.stringMatching(text) })
+      expect(failures).toEqual([{ result: 'unsafe', busy, refusal: undefined }])
+    }
+  })
   it('installs an update without running a self-test', async () => {
     const { link } = await linked(), seen: string[] = []
     link.subscribe(() => { seen.push(link.getState().status) })
@@ -217,17 +251,376 @@ describe('sending a module', () => {
     await link.update('PREVIEW VOL', one)
     expect(link.getState().notice?.text).toBe('Cancelled. Nothing changed on the Octatrack.')
   })
+  it('reports the step a sync failed at', async () => {
+    const { unit, link } = await linked()
+    const failures: unknown[] = []
+    link.subscribeDiagnostics(event => { if (event.event === 'sync_failed') failures.push({ error: event.error, step: event.step, refusal: event.refusal }) })
+    unit.refusal = 7 // the fake unit refuses the package as it is staged
+    await link.update('PREVIEW VOL', one)
+    expect(failures).toEqual([{ error: 'device', step: 'stage', refusal: 7 }])
+  })
+  it('reports what stopped a sync whose transfer was never confirmed, with the base’s EP0 counters over it', async () => {
+    const networkError = new DOMException('private text', 'NetworkError')
+    const causes = [networkError, Object.assign(new Error('private text'), { name: 'TimeoutError' }), undefined,
+      new VendorTransportError('unconfirmed OUT', false, networkError), new VendorTransportError('device refusal')], failures: unknown[] = []
+    for (const [i, cause] of causes.entries()) {
+      const unit = fakeUnit(), base = fakeSession(unit)
+      if (i) unit.ep0 = [10, 0xfffffffe, 2, 50, 50, 0] // the first base stalls DIAG
+      let calls = 0
+      const connect: typeof base = async (...args) => {
+        const session = await base(...args)
+        if (++calls < 2) return session
+        let trusted = true // the update's sessions: a chunk's reply goes missing mid-transfer, in smaller pieces too
+        return Object.create(session, {
+          connectionTrusted: { get: () => trusted },
+          stage: { value: async () => {
+            trusted = false; unit.staged = true
+            // Eight submissions refused at their SETUP each attempt, the first across the wrap; a data buffer error.
+            if (unit.ep0) unit.ep0 = [10, (unit.ep0[1] + 8) >>> 0, 2, 50, 50, 0, 0x0fc00020]
+            throw new UploadUnconfirmedError('chunk was not confirmed', session.status, cause, {command: 'chunk', chunkOffset: 4043, sequence: 9})
+          } },
+        })
+      }
+      const link = new OctatrackLink(unit.usb, connect, 300)
+      link.subscribeDiagnostics(event => { if (event.event === 'sync_failed') failures.push({ error: event.error, kind: event.kind, usb: event.usb, upload: event.upload }) })
+      link.start(); await settle(); await settle()
+      await link.update('PREVIEW VOL', one)
+    }
+    const upload = {command: 'chunk', chunkOffset: 4043}
+    expect(failures).toEqual([{ error: 'transport', kind: 'NetworkError', upload },
+      ...['TimeoutError', 'OtherError', 'NetworkError', 'VendorTransportError'].map(kind => ({ error: 'transport', kind, usb: [0, 8, 0, 0, 0, 0, 0x20], upload }))])
+  })
+  it.each([[56, 0, 1, 56], [0, 0, 1, 0], [65535, 0, 1, undefined], [56, 1, 1, undefined], [56, 0, 0, undefined]] as const)(
+    'matches an EP0 sample (%s bytes, %s resets, %s primes) to the failed attempt', async (residual, resets, primes, expected) => {
+      const unit = fakeUnit(), [device] = await unit.usb.getDevices(), base = fakeSession(unit)
+      const reads: number[][] = [], read = device.controlTransferIn.bind(device)
+      vi.spyOn(device, 'controlTransferIn').mockImplementation((setup, length) => {
+        if (setup.request !== 4) return read(setup, length)
+        reads.push([setup.value, length])
+        const data = new DataView(new ArrayBuffer(length))
+        data.setUint32(0, 0x4d575544); data.setUint8(4, 3); data.setUint8(5, 1)
+        if (length === 70) {
+          data.setUint32(28, resets); data.setUint32(32, primes)
+          data.setUint16(68, residual)
+        }
+        return Promise.resolve({ status: 'ok', data })
+      })
+      const connect: typeof base = async (...args) => {
+        const session = await base(...args)
+        return Object.create(session, { stage: { value: () => {
+          throw new UploadUnconfirmedError('fixture', session.status, undefined, {command: 'chunk', chunkOffset: 0, sequence: 32})
+        } } })
+      }
+      const link = new OctatrackLink(unit.usb, connect, 300), uploads: unknown[] = []
+      link.subscribeDiagnostics(event => { if (event.event === 'sync_failed') uploads.push(event.upload) })
+      await link.connect(); await link.update('PREVIEW VOL', one)
+      expect(reads).toEqual([[0, 68], [32, 70]])
+      expect(uploads).toEqual([{command: 'chunk', chunkOffset: 0, ...(expected !== undefined ? {remainingBytes: expected} : {})}])
+    })
+  it.each(['cancel', 'timeout'] as const)('closes a pending diagnostic read before continuing from %s', async outcome => {
+    const unit = fakeUnit(), [device] = await unit.usb.getDevices()
+    const connect = vi.fn(fakeSession(unit)), link = new OctatrackLink(unit.usb, connect, 300)
+    const failures: unknown[] = []
+    link.subscribeDiagnostics(event => { if (event.event === 'sync_failed') failures.push(event) })
+    await link.connect()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const close = vi.spyOn(device, 'close'), open = vi.spyOn(device, 'open'), claim = vi.spyOn(device, 'claimInterface')
+    const read = device.controlTransferIn.bind(device), pending = deferred()
+    vi.spyOn(device, 'controlTransferIn').mockImplementation((setup, length) => {
+      if (setup.request !== 4) return read(setup, length)
+      pending.resolve()
+      return new Promise<never>(() => {})
+    })
+
+    const update = link.update('PREVIEW VOL', one)
+    await pending.promise
+    if (outcome === 'cancel') link.cancel()
+    await vi.advanceTimersByTimeAsync(outcome === 'cancel' ? 0 : 1000)
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(claim).toHaveBeenCalledTimes(2)
+    expect(close.mock.invocationCallOrder[0]).toBeLessThan(open.mock.invocationCallOrder[0])
+    await vi.runAllTimersAsync()
+    await update
+
+    if (outcome === 'cancel') {
+      expect(connect).toHaveBeenCalledTimes(1)
+      expect(link.getState()).toMatchObject({ status: 'ready', active: FAKE_BASE,
+        notice: { text: 'Cancelled. Nothing changed on the Octatrack.' } })
+      expect(failures).toMatchObject([{ error: 'cancelled' }])
+    } else {
+      expect(connect).toHaveBeenCalledTimes(2)
+      expect(connect.mock.calls[1][0]).not.toBe(connect.mock.calls[0][0])
+      expect(claim.mock.invocationCallOrder[1]).toBeLessThan(connect.mock.invocationCallOrder[1])
+      expect(link.getState().status).toBe('trial')
+      expect(failures).toEqual([])
+      const undo = link.undo()
+      await vi.runAllTimersAsync()
+      await undo
+    }
+  })
+
+  it.each(['reopened', 'reopen failed'] as const)('settles a lost upload reply when the diagnostic read hangs and USB %s', async outcome => {
+    const unit = fakeUnit(), [device] = await unit.usb.getDevices()
+    unit.ep0 = [10, 0, 0, 10, 10, 0]
+    const base = fakeSession(unit)
+    let connections = 0
+    const connect = vi.fn<typeof base>(async (...args) => {
+      const session = await base(...args)
+      if (++connections !== 2) return session
+      return Object.create(session, {
+        connectionTrusted: { get: () => false },
+        stage: { value: async () => {
+          unit.staged = true
+          throw new UploadUnconfirmedError('chunk was not confirmed', session.status, new DOMException('fixture', 'NetworkError'))
+        } },
+      })
+    })
+    const link = new OctatrackLink(unit.usb, connect, 300), failures: unknown[] = []
+    link.subscribeDiagnostics(event => {
+      if (event.event === 'sync_failed') failures.push({ step: event.step, error: event.error, kind: event.kind, usb: event.usb })
+    })
+    await link.connect()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const close = vi.spyOn(device, 'close'), open = vi.spyOn(device, 'open')
+    if (outcome === 'reopen failed') open.mockRejectedValueOnce(new DOMException('fixture', 'NetworkError'))
+    const read = device.controlTransferIn.bind(device), pending = deferred()
+    let reads = 0
+    vi.spyOn(device, 'controlTransferIn').mockImplementation((setup, length) => {
+      if (setup.request !== 4 || ++reads === 1) return read(setup, length)
+      pending.resolve()
+      return new Promise<never>(() => {})
+    })
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    try {
+      const update = link.update('PREVIEW VOL', one)
+      await vi.advanceTimersByTimeAsync(0)
+      await pending.promise
+      expect(unit.staged).toBe(true)
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(close).toHaveBeenCalledTimes(1)
+      expect(open).toHaveBeenCalledTimes(1)
+      await vi.runAllTimersAsync()
+      await update
+
+      expect(failures).toEqual([{ step: 'stage', error: 'transport', kind: 'NetworkError', usb: undefined }])
+      if (outcome === 'reopened') {
+        expect(connect).toHaveBeenCalledTimes(3)
+        expect(connect.mock.calls[2][0]).not.toBe(connect.mock.calls[1][0])
+        expect(unit.staged).toBe(false)
+        expect(link.getState()).toMatchObject({ status: 'ready', active: FAKE_BASE,
+          notice: { text: 'The Octatrack missed a reply, so nothing changed. Try again.' } })
+      } else {
+        expect(connect).toHaveBeenCalledTimes(2)
+        expect(unit.staged).toBe(true)
+        expect(link.getState()).toMatchObject({ status: 'idle', notice: { text: expect.stringContaining('Unplug the USB cable') } })
+      }
+    } finally { log.mockRestore() }
+  })
+
   it('says why the Octatrack rejected a module, from the base’s record', async () => {
     const { unit, link } = await linked()
     unit.refusal = 7 // a track plays the effect it would replace
     await link.update('PREVIEW VOL', one)
-    expect(link.getState().notice?.text).toMatch(/A track is playing this module’s effect/)
+    expect(link.getState().notice?.text).toMatch(/A track is using a module this sync changes or removes, as its effect or its machine/)
+    expect(link.getState().notice?.text).not.toContain('Look for') // nothing in this change was marked as on the unit
     unit.refusal = 10 // RUNTIME_FEATURE: the key bus cannot come up this boot
     await link.update('PREVIEW VOL', one)
     expect(link.getState().notice?.text).toMatch(/can’t start the key bus this module needs until it restarts/)
+    unit.refusal = 8 // RUNTIME_STOCK: a site's stock bytes are not the ones the package names
+    await link.update('PREVIEW VOL', one)
+    expect(link.getState().notice?.text).toMatch(/doesn’t match what is running on your Octatrack, so nothing changed/)
     unit.refusal = 1 // malformed: the plain text
     await link.update('PREVIEW VOL', one)
     expect(link.getState().notice?.text).toBe('The Octatrack can’t run this module file.')
+  })
+  it('names the track and effect slot that runs a module in use, when the base says which', async () => {
+    const { unit, link } = await linked()
+    unit.refusal = 7
+    unit.inUseSlot = 14 // T6's FX2
+    await link.update('PREVIEW VOL', one)
+    // Nothing in this change was marked as on the unit: the slot alone.
+    expect(link.getState().notice?.text).toBe('Track 6 runs a module this sync changes or removes as its FX2 effect, so the Octatrack can’t change it now. ' +
+      'Pick another effect for FX2 on Track 6, then sync again. If another track runs it too, the next sync names that one.')
+    unit.inUseSlot = 3 // T3's FX1
+    await link.update('Tape Echo', [{ ...one[0], module: 'Tape Echo', replaces: true, heldAs: 'effect' }])
+    expect(link.getState().notice?.text).toMatch(/^Track 3 runs Tape Echo as its FX1 effect, and this sync updates it, so the Octatrack can’t change it now\. Pick another effect for FX1 on Track 3, then sync again\./)
+  })
+  it('says which effect a reported slot runs, and whether the sync updates or removes it', () => {
+    const tail = ', so the Octatrack can’t change it now. Pick another effect for FX2 on Track 3, then sync again. If another track runs it too, the next sync names that one.'
+    expect(inUseText(11, [{ module: 'Tape Echo', heldAs: 'effect', removes: true }, { module: 'Tape Echo', heldAs: 'effect', removes: true }]))
+      .toBe('Track 3 runs Tape Echo as its FX2 effect, and this sync removes it' + tail)
+    expect(inUseText(11, [{ module: 'Tape Echo', heldAs: 'effect' }, { module: 'BBD Delay', heldAs: 'effect', removes: true }, { module: 'POLY8', heldAs: 'machine' }]))
+      .toBe('Track 3 runs one of Tape Echo and BBD Delay as its FX2 effect, and this sync changes or removes them' + tail)
+    expect(inUseText(11, [{ module: 'Output Matrix' }])).toBe('Track 3 runs Output Matrix as its FX2 effect, and this sync updates it' + tail) // kind unknown: it may
+    expect(inUseText(8, [{ module: 'Tape Echo', heldAs: 'effect' }])).toMatch(/^Track 8 runs Tape Echo as its FX1 effect/)
+    expect(inUseText(16, [{ module: 'Tape Echo', heldAs: 'effect' }])).toMatch(/^Track 8 runs Tape Echo as its FX2 effect/)
+  })
+  it('without a slot, says where to look for each module by how a track holds it', () => {
+    const lead = 'A track is using a module this sync changes or removes, as its effect or its machine, so the Octatrack can’t change it now. Pick another effect or machine on that track (check the bank’s other Parts too), then try again.'
+    expect(inUseText(0, [])).toBe(lead)
+    expect(inUseText(0, [{ module: 'FM Synth', heldAs: 'machine', removes: true }, { module: 'Tape Echo', heldAs: 'effect' }, { module: 'Output Matrix' }])).toBe(lead +
+      ' Look for FM Synth as a track’s machine in all four Parts of this bank, and save each Part you change: the Octatrack checks the saved Parts too.' +
+      ' Look for Tape Echo as an effect on the tracks. Look for Output Matrix on the tracks.')
+    expect(inUseText(17, [{ module: 'Tape Echo', heldAs: 'effect' }])).toBe(lead + ' Look for Tape Echo as an effect on the tracks.') // not a slot
+  })
+  it('sends no one through the Parts for a machine the sync only updates: an open page of it is the cause', () => {
+    // machine_admission.c checks the Parts only for members that leave; one updated in place is refused only while its
+    // pages are open (machine_ui_lifetime).
+    expect(inUseText(0, [{ module: 'VECTOR', heldAs: 'machine', removes: false }, { module: 'FM Synth', heldAs: 'machine', removes: false }]))
+      .toBe('The Octatrack shows a page of VECTOR or FM Synth, which this sync updates, so it can’t change them now. Tracks can keep them: open another page on the Octatrack, then sync again.')
+    expect(inUseText(0, [{ module: 'FM Synth', heldAs: 'machine' }])).toBe('The Octatrack shows a page of FM Synth, which this sync updates, so it can’t change it now. Tracks can keep it: open another page on the Octatrack, then sync again.')
+    expect(inUseText(0, [{ module: 'FM Synth', heldAs: 'machine' }])).not.toMatch(/Parts/)
+    // A package that takes one member out and updates another: the Parts for the one leaving only.
+    const lead = 'A track is using a module this sync changes or removes, as its effect or its machine, so the Octatrack can’t change it now. Pick another effect or machine on that track (check the bank’s other Parts too), then try again.'
+    expect(inUseText(0, [{ module: 'VECTOR', heldAs: 'machine', removes: true }, { module: 'FM Synth', heldAs: 'machine', removes: false }])).toBe(lead +
+      ' Look for VECTOR as a track’s machine in all four Parts of this bank, and save each Part you change: the Octatrack checks the saved Parts too.' +
+      ' This sync updates FM Synth, so tracks can keep it, but no page of it may be open on the Octatrack.')
+    // A slot names an effect, never an updated machine.
+    expect(inUseText(3, [{ module: 'FM Synth', heldAs: 'machine' }, { module: 'Tape Echo', heldAs: 'effect' }])).toMatch(/^Track 3 runs Tape Echo as its FX1 effect, and this sync updates it/)
+  })
+  it('says the saved modules are still loading when a sync comes before this start’s restore', async () => {
+    const { unit, link } = await linked()
+    unit.restoring = true // rejected with no loader refusal, the record's saved still 0
+    await link.update('PREVIEW VOL', one)
+    expect(link.getState().notice?.text).toMatch(/hasn’t loaded its saved modules yet, so nothing changed/)
+  })
+  it('says the last change is not on the card yet when a sync comes while its save keeps failing', async () => {
+    const { unit, link } = await linked()
+    unit.saveFailed = true // rejected with no loader refusal, the record's saved 8
+    await link.update('PREVIEW VOL', one)
+    expect(link.getState().notice?.text).toMatch(/^The Octatrack couldn’t save your last change to its card yet, so nothing changed\./)
+  })
+  it('names the modules a track may be using, once each and at most five', () => {
+    const named = (...modules: string[]) => inUseText(0, modules.map(module => ({ module }))).replace(/^.*then try again\./, '')
+    expect(named()).toBe('')
+    expect(named('Tape Echo', 'Tape Echo')).toBe(' Look for Tape Echo on the tracks.')
+    expect(named('Tape Echo', 'BBD Delay', 'Deja Vu')).toBe(' Look for Tape Echo, BBD Delay, or Deja Vu on the tracks.')
+    expect(named('A', 'B', 'C', 'D', 'E')).toBe(' Look for A, B, C, D, or E on the tracks.')
+    expect(named('A', 'B', 'C', 'D', 'E', 'F')).toBe(' Look for A, B, C, D, or 2 more on the tracks.')
+  })
+  it('names the pending card save when the unit stays busy past the wait (refusal 5)', async () => {
+    const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit), 100)
+    await link.connect()
+    unit.refusal = 5 // the last Keep's save is still pending: minutes, not a moment
+    await link.update('PREVIEW VOL', one)
+    expect(link.getState().notice?.text).toMatch(/still saving your last change to its card.*Press STOP.*Saved and checked/)
+  })
+  it('offers the card file from the second sync in a row that stops while sending, until one is refused or kept', async () => {
+    const unit = fakeUnit(), base = fakeSession(unit)
+    let drop = true
+    const connect: typeof base = async (...args) => {
+      const session = await base(...args)
+      return Object.create(session, { stage: { value: (...stage: Parameters<typeof session.stage>) => {
+        if (drop) throw new UploadUnconfirmedError('fixture', session.status)
+        return session.stage(...stage)
+      } } })
+    }
+    const link = new OctatrackLink(unit.usb, connect, 100)
+    await link.connect(); await link.update('PREVIEW VOL', one)
+    expect(link.getState().notice).toMatchObject({ tone: 'error' }); expect(link.getState().notice?.card).toBeUndefined()
+    await link.update('PREVIEW VOL', one)
+    expect(link.getState().notice?.card).toBe(true); expect(link.getState().notice?.text).toMatch(/load this set from the card instead:$/)
+    drop = false; unit.refusal = 7
+    await link.update('PREVIEW VOL', one)
+    expect(link.getState().notice?.card).toBeUndefined()
+    drop = true; unit.refusal = undefined
+    await link.update('PREVIEW VOL', one)
+    expect(link.getState().notice?.card).toBeUndefined() // the count started again
+  })
+  describe('a stalled transfer', () => {
+    const watch = (link: OctatrackLink) => {
+      const events: { event: string; step?: string; error?: string; kind?: string; frames?: unknown; upload?: unknown }[] = []
+      link.subscribeDiagnostics(({ event, step, error, kind, frames, upload }) => {
+        if (['sync_failed', 'kept'].includes(event)) events.push({ event, ...step ? { step } : {}, ...error ? { error } : {}, ...kind ? { kind } : {}, ...frames ? { frames } : {}, ...upload ? { upload } : {} })
+      })
+      return events
+    }
+    it('sends the set again in smaller pieces, the same bytes, and starts there next time', async () => {
+      const unit = fakeUnit(), base = fakeSession(unit), connect = vi.fn(base)
+      unit.stallAbove = 1024 // this computer fails the full 4 KiB transfer
+      const link = new OctatrackLink(unit.usb, connect, 300), events = watch(link)
+      await link.connect(); await link.update('PREVIEW VOL', one)
+      expect(link.getState().status).toBe('trial')
+      expect(unit.staged).toBe(false) // the stalled transaction was undone before the set went again
+      expect(unit.stagings.map(item => item.chunk)).toEqual([1024])
+      expect(unit.stagings[0].data).toEqual(data)
+      expect(connect).toHaveBeenCalledTimes(3) // connect's hello, the sync's session, the restart's
+      await link.keep()
+      expect(events).toEqual([{ event: 'kept', frames: { chunk: 1024, restarts: 1 } }])
+      expect(localStorage.getItem(STAGE_CHUNK_KEY)).toBe('1024')
+      await link.update('PREVIEW VOL', one); await link.keep()
+      expect(unit.stagings.map(item => item.chunk)).toEqual([1024, 1024]) // no stall the second time
+      expect(events.at(-1)).toEqual({ event: 'kept', frames: { chunk: 1024, restarts: 0 } })
+      // A new page in the same browser starts small as well.
+      const again = new OctatrackLink(unit.usb, fakeSession(unit), 300)
+      await again.connect(); await again.update('PREVIEW VOL', one)
+      expect(unit.stagings.map(item => item.chunk)).toEqual([1024, 1024, 1024])
+    })
+    it('fails as before when the smallest pieces stall too, and offers the card file the second time', async () => {
+      const unit = fakeUnit(), base = fakeSession(unit), connect = vi.fn(base)
+      unit.stallAbove = 100
+      const link = new OctatrackLink(unit.usb, connect, 300), events = watch(link)
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        await link.connect(); await link.update('PREVIEW VOL', one)
+        expect(events).toEqual([{ event: 'sync_failed', step: 'stage', error: 'transport', kind: 'VendorTransportError',
+          frames: { chunk: 256, restarts: 2 }, upload: { command: 'chunk', chunkOffset: 0 } }])
+        expect(unit.stagings).toEqual([]); expect(unit.staged).toBe(false)
+        expect(link.getState()).toMatchObject({ status: 'ready', active: FAKE_BASE, notice: { tone: 'error', text: 'The Octatrack missed a reply, so nothing changed. Try again.' } })
+        expect(link.getState().notice?.card).toBeUndefined()
+        expect(localStorage.getItem(STAGE_CHUNK_KEY)).toBeNull() // nothing got through: nothing to remember
+        await link.update('PREVIEW VOL', one)
+        expect(link.getState().notice?.card).toBe(true)
+      } finally { log.mockRestore() }
+    })
+    it('does not send again after a refusal, a lost reply to another command or a cancelled sync', async () => {
+      const unit = fakeUnit(), base = fakeSession(unit)
+      let stages = 0, lose: 'begin' | 'chunk' | 'refused' | undefined
+      const connect: typeof base = async (...args) => {
+        const session = await base(...args)
+        return Object.create(session, { stage: { value: (...stage: Parameters<typeof session.stage>) => {
+          ++stages
+          if (lose === 'begin') throw new UploadUnconfirmedError('begin was not confirmed', session.status, new DOMException('fixture', 'NetworkError'), { command: 'begin' })
+          if (lose === 'chunk') throw new UploadUnconfirmedError('chunk was not confirmed', session.status, new DOMException('fixture', 'AbortError'), { command: 'chunk', chunkOffset: 0 })
+          if (lose === 'refused') throw new UploadUnconfirmedError('chunk was not confirmed', session.status, new VendorTransportError('The device kept refusing the submission.', true), { command: 'chunk', chunkOffset: 0 })
+          return session.stage(...stage)
+        } } })
+      }
+      const link = new OctatrackLink(unit.usb, connect, 100)
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        await link.connect()
+        unit.refusal = 7; await link.update('PREVIEW VOL', one)
+        expect(stages).toBe(1)
+        unit.refusal = undefined; lose = 'begin'; await link.update('PREVIEW VOL', one)
+        expect(stages).toBe(2)
+        lose = 'chunk'; await link.update('PREVIEW VOL', one)
+        expect(stages).toBe(3)
+        lose = 'refused'; await link.update('PREVIEW VOL', one) // the unit refused the SUBMIT: no piece size changes that
+        expect(stages).toBe(4)
+        expect(localStorage.getItem(STAGE_CHUNK_KEY)).toBeNull()
+      } finally { log.mockRestore() }
+    })
+    it.each([['256', 256], ['1024', 1024], ['999', 4044], ['', 4044]] as const)('starts in pieces of %s set by hand as %s bytes', async (stored, chunk) => {
+      localStorage.setItem(STAGE_CHUNK_KEY, stored)
+      const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit), 300), events = watch(link)
+      await link.connect(); await link.update('PREVIEW VOL', one); await link.keep()
+      expect(unit.stagings.map(item => item.chunk)).toEqual([chunk])
+      expect(events).toEqual([{ event: 'kept', ...chunk === 4044 ? {} : { frames: { chunk, restarts: 0 } } }])
+    })
+  })
+  it('says so when the device picker closes with no Octatrack chosen', async () => {
+    const unit = fakeUnit()
+    vi.spyOn(unit.usb, 'getDevices').mockResolvedValue([])
+    vi.spyOn(unit.usb, 'requestDevice').mockRejectedValueOnce(new DOMException('No device selected.', 'NotFoundError'))
+    const link = new OctatrackLink(unit.usb, fakeSession(unit)), stop = link.start()
+    await settle(); await link.connect()
+    expect(link.getState()).toMatchObject({ status: 'idle', noDevice: true })
+    await link.connect(); await settle()
+    expect(link.getState().noDevice).toBeUndefined() // gone once a unit is picked
+    stop()
   })
   it('stages again when the loader was busy for a moment', async () => {
     const { unit, link } = await linked()
@@ -245,7 +638,7 @@ describe('sending a module', () => {
     await link.undo()
     unit.publishRefusal = 7 // anything else stays a refusal, in words
     await link.update('PREVIEW VOL', one)
-    expect(link.getState().notice?.text).toMatch(/A track is playing this module’s effect/)
+    expect(link.getState().notice?.text).toMatch(/A track is using a module this sync changes or removes, as its effect or its machine/)
   })
   it('recovers from a missing reply without asking to unplug', async () => {
     const unit = fakeUnit(), base = fakeSession(unit)
@@ -428,6 +821,171 @@ describe('sending a module', () => {
   })
 })
 
+describe('a sync that changes the unit’s USB configuration', () => {
+  // USB Audio's package (SetChange.reconnects): the base takes the unit off USB and back once, with the trial open.
+  const audio = [{ module: 'USB Audio', data: new Uint8Array(4000), reconnects: true }]
+  async function reconnecting() {
+    const { unit, link } = await linked()
+    await link.update('USB Audio', audio)
+    expect(link.getState().status).toBe('trial')
+    unit.orphan = link.getState().active ?? 'trial' // what a fresh session finds: this page's trial, still open
+    unit.unplug()
+    expect(link.getState()).toMatchObject({ status: 'trial', reconnecting: true, notice: undefined })
+    return { unit, link }
+  }
+  it('waits for the unit, resumes the open trial and keeps Undo working', async () => {
+    const { unit, link } = await reconnecting()
+    await link.undo() // Keep and Undo wait while it reconnects
+    expect(link.getState()).toMatchObject({ status: 'trial', reconnecting: true })
+    unit.plug('base')
+    await vi.waitFor(() => expect(link.getState().reconnecting).toBeUndefined())
+    expect(link.getState()).toMatchObject({ status: 'trial', module: 'USB Audio' })
+    await link.undo()
+    expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success', text: 'Undone. Your Octatrack is back to how it was.' } })
+  })
+  it('leaves another client’s USB Audio trial running when the paired page opens', async () => {
+    const unit = fakeUnit(), candidate = '79'.repeat(32)
+    unit.orphan = candidate
+    const probe = vi.spyOn(UsbVendorTransport.prototype, 'hasUsbFunctionChanges').mockResolvedValue(true)
+    const link = new OctatrackLink(unit.usb, fakeSession(unit)), stop = link.start()
+    try {
+      await vi.waitFor(() => expect(link.getState().status).toBe('busy'))
+      expect(unit.orphan).toBe(candidate)
+      expect(probe).toHaveBeenCalledOnce()
+    } finally { stop(); probe.mockRestore() }
+  })
+  it('keeps its trial while the returning USB Audio interface is briefly busy', async () => {
+    const { unit, link } = await linked()
+    await link.update('USB Audio', audio)
+    const diagnostic = vi.fn()
+    link.subscribeDiagnostics(diagnostic)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    unit.orphan = link.getState().active!
+    unit.unplug()
+    const back = link.reconnected()
+    unit.taken = true
+    unit.plug('base')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(link.getState()).toMatchObject({ status: 'trial', reconnecting: true })
+    expect(diagnostic).toHaveBeenCalledWith(expect.objectContaining({ event: 'link_failed', phase: 'trial', failure: 'claim-failed' }))
+    unit.taken = false
+    await vi.advanceTimersByTimeAsync(3000)
+    await vi.waitFor(() => expect(link.getState().reconnecting).toBeUndefined())
+    expect(await back).toBe(true)
+    vi.useRealTimers()
+    await link.keep()
+    expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
+  })
+  it('stops retrying the returned interface at the original trial deadline', async () => {
+    const { unit, link } = await linked()
+    await link.update('USB Audio', audio)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    unit.orphan = link.getState().active!
+    unit.unplug()
+    const back = link.reconnected()
+    unit.taken = true
+    unit.plug('base')
+    const [device] = await unit.usb.getDevices()
+    const claim = vi.spyOn(device, 'claimInterface')
+    await vi.advanceTimersByTimeAsync(RECONNECT_WAIT_MS)
+    expect(await back).toBe(false)
+    expect(link.getState().status).toBe('idle')
+    const attempts = claim.mock.calls.length
+    expect(attempts).toBeGreaterThan(1)
+    unit.taken = false
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(claim).toHaveBeenCalledTimes(attempts)
+  })
+  it('releases a different trial that appeared while this page was waiting for its USB Audio trial', async () => {
+    const { unit, link } = await reconnecting()
+    unit.orphan = 'a8'.repeat(32)
+    unit.plug('base')
+    await vi.waitFor(() => expect(link.getState().status).toBe('busy'))
+    expect(unit.orphan).toBe('a8'.repeat(32))
+  })
+  it('leaves a newer trial of the same USB Audio package with its owner', async () => {
+    const { unit, link } = await reconnecting()
+    const candidate = unit.orphan
+    unit.orphanTransaction = 8
+    unit.plug('base')
+    await vi.waitFor(() => expect(link.getState().status).toBe('busy'))
+    expect(unit.orphan).toBe(candidate)
+  })
+  it('leaves a matching USB Audio trial from a different boot session with its owner', async () => {
+    const { unit, link } = await reconnecting()
+    const candidate = unit.orphan
+    unit.bootSession = '17'.repeat(32)
+    unit.plug('base')
+    await vi.waitFor(() => expect(link.getState().status).toBe('busy'))
+    expect(unit.orphan).toBe(candidate)
+  })
+  it('resumes the same USB Audio trial after a second format change from the panel', async () => {
+    const { unit, link } = await reconnecting()
+    for (let i=0; i<2; i++) {
+      unit.plug('base')
+      await vi.waitFor(() => expect(link.getState().reconnecting).toBeUndefined())
+      expect(link.getState().status).toBe('trial')
+      if (!i) unit.unplug()
+    }
+    await link.undo()
+    expect(link.getState().status).toBe('ready')
+  })
+  it('says so when the unit came back with the sync no longer open', async () => {
+    const { unit, link } = await reconnecting()
+    unit.orphan = undefined // the base undid it: the host did not reach it in time
+    unit.plug('base')
+    await vi.waitFor(() => expect(link.getState().status).toBe('ready'))
+    expect(link.getState()).toMatchObject({ notice: { tone: 'error', text: expect.stringMatching(/USB Audio was no longer open/) } })
+  })
+  it('gives up when the unit does not come back', async () => {
+    const { unit, link } = await linked()
+    await link.update('USB Audio', audio)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    unit.unplug()
+    expect(RECONNECT_WAIT_MS).toBeGreaterThan(20000) // the base waits 20 s for a host to come back
+    vi.advanceTimersByTime(RECONNECT_WAIT_MS - 1)
+    expect(link.getState()).toMatchObject({ status: 'trial', reconnecting: true })
+    vi.advanceTimersByTime(1)
+    expect(link.getState()).toMatchObject({ status: 'idle', notice: { tone: 'error', text: expect.stringMatching(/didn’t come back on USB.*undoes USB Audio by itself/) } })
+  })
+  it('lets the Load dialog keep only once the reconnect is over', async () => {
+    const { unit, link } = await linked()
+    await link.update('USB Audio', audio)
+    const back = link.reconnected()
+    let settled: boolean | undefined
+    void back.then(value => { settled = value })
+    await settle()
+    expect(settled).toBeUndefined() // the base has not reconnected yet
+    unit.orphan = link.getState().active ?? 'trial'
+    unit.unplug(); await settle()
+    expect(settled).toBeUndefined()
+    unit.plug('base')
+    expect(await back).toBe(true)
+    expect(link.getState()).toMatchObject({ status: 'trial' })
+    await link.keep()
+    expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
+  })
+  it('tells the Load dialog when the trial ended during the reconnect', async () => {
+    const { unit, link } = await linked()
+    await link.update('USB Audio', audio)
+    const back = link.reconnected()
+    unit.unplug(); await settle()
+    unit.plug('base') // no trial open any more: the base undid it
+    expect(await back).toBe(false)
+  })
+  it('does not wait when nothing in the sync reconnects', async () => {
+    const { link } = await linked()
+    await link.update('PREVIEW VOL', [{ module: 'PREVIEW VOL', data: new Uint8Array(4000) }])
+    expect(await link.reconnected()).toBe(true)
+  })
+  it('handles an unplug as before when the sync does not reconnect', async () => {
+    const { unit, link } = await linked()
+    await link.update('PREVIEW VOL', [{ module: 'PREVIEW VOL', data: new Uint8Array(4000) }])
+    unit.unplug()
+    expect(link.getState()).toMatchObject({ status: 'idle', notice: { text: expect.stringMatching(/undoes PREVIEW VOL by itself/) } })
+  })
+})
+
 describe('loading a module set', () => {
   // Runtime packages as the builder makes them: an install has an image, a removal none (sdk/runtime/loader/README.md).
   const install = (id: string) => { const data = new Uint8Array(36); data.set([0x4d, 0x57, 0x52, 0x4d, 0, 4]); const view = new DataView(data.buffer); view.setUint32(8, 4); view.setUint32(28, Number.parseInt(id, 16)); return data }
@@ -438,6 +996,40 @@ describe('loading a module set', () => {
     await result.link.update('Live', set)
     return result
   }
+  it('names what the sync removes or replaces when a track is using one of them', async () => {
+    const { unit, link } = await linked('base', true); unit.modules = ['0000000a']
+    unit.refusal = 7 // a track plays the effect the sync would remove
+    await link.update('Live', [{ ...set[0], module: 'Tape Echo', replaces: true }, { ...set[1], module: 'Deja Vu', replaces: false }])
+    const text = link.getState().notice?.text
+    expect(text).toMatch(/^A track is using a module this sync changes or removes/)
+    expect(text).toContain('then try again. Look for Tape Echo on the tracks.')
+    expect(text).not.toContain('Deja Vu') // added by this sync: no track can be using it yet
+  })
+  it('names the effect in the slot the base reports, and the Parts for a machine when it reports none', async () => {
+    const { unit, link } = await linked('base', true); unit.modules = ['0000000a']
+    unit.refusal = 7; unit.inUseSlot = 10 // T2's FX2
+    const changes = [{ ...set[0], module: 'Tape Echo', replaces: true, heldAs: 'effect' as const, removes: true }, { ...set[1], module: 'POLY8', replaces: true, heldAs: 'machine' as const, removes: true }]
+    await link.update('Live', changes)
+    expect(link.getState().notice?.text).toMatch(/^Track 2 runs Tape Echo as its FX2 effect, and this sync removes it, so the Octatrack can’t change it now\. Pick another effect for FX2 on Track 2/)
+    expect(link.getState().notice?.text).not.toContain('POLY8')
+    expect(unit.kept).toEqual([]) // refused: nothing changed
+    unit.inUseSlot = 0 // a machine: the base checks the bank's Parts and names no slot
+    await link.update('Live', changes)
+    expect(link.getState().notice?.text).toMatch(/then try again\. Look for POLY8 as a track’s machine in all four Parts of this bank, and save each Part you change: the Octatrack checks the saved Parts too\. Look for Tape Echo as an effect on the tracks\./)
+  })
+  it('sends only the machines a package takes out through the Parts, and its updated ones to their pages', async () => {
+    const { unit, link } = await linked('base', true); unit.modules = ['0000000a']
+    unit.refusal = 7; unit.inUseSlot = 0
+    const group = { ...set[1], module: 'Machines', replaces: true, heldAs: 'machine' as const }
+    await link.update('Live', [{ ...group, holds: ['VECTOR'], keeps: ['FM Synth'] }])
+    const text = link.getState().notice?.text
+    expect(text).toContain('Look for VECTOR as a track’s machine in all four Parts of this bank')
+    expect(text).toContain('This sync updates FM Synth, so tracks can keep it, but no page of it may be open on the Octatrack.')
+    expect(text).not.toMatch(/Machines|FM Synth as a track’s machine/)
+    await link.update('Live', [{ ...group, keeps: ['VECTOR', 'FM Synth'] }]) // no member leaves: no Part can be the cause
+    expect(link.getState().notice?.text).toMatch(/^The Octatrack shows a page of VECTOR or FM Synth, which this sync updates/)
+    expect(link.getState().notice?.text).not.toContain('Parts')
+  })
   it('trials the complete set without accepting any change before Keep', async () => {
     const { unit, link } = await loaded()
     expect(link.getState()).toMatchObject({ status: 'trial', module: 'Live' })
@@ -446,6 +1038,21 @@ describe('loading a module set', () => {
     expect(unit.kept).toEqual(['-0000000a', '+0000000b', '+0000000c'])
     expect(link.getState().notice).toMatchObject({ tone: 'success', text: 'Synced. Live stays on your Octatrack, also after a restart.' })
     expect((await link.inventory())!.map(item => item.module)).toEqual(['0000000b', '0000000c'])
+  })
+  it('says a kept set is still to be saved when the unit has not saved it in time, and that a save failed only when it did', async () => {
+    const reading = (saved: number) => ({ state: 0, failed: 0, modules: 0, dsp: 0, intact: 0, ran: 0, peaks: { cpu: 0, tracks1to4: 0, tracks5to8: 0 }, done: 0, total: 0, frameGap: 0, saved, savedCount: 0, live: 2, culprit: 0, culpritName: '', refusal: 0 })
+    for (const [saved, tone, text, event] of [[2, 'success', /^Synced\. The Octatrack is still busy and saves Live to the card once/, 'kept'], [8, 'error', /^Kept, but the Octatrack couldn’t save Live to the card yet\. It keeps trying/, 'sync_failed']] as const) {
+      const { link } = await loaded(), events: string[] = []
+      link.subscribeDiagnostics(diagnostic => events.push(diagnostic.event))
+      vi.spyOn(UsbVendorTransport.prototype, 'selftest').mockResolvedValue(reading(saved))
+      vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+      const keeping = link.keep()
+      await vi.advanceTimersByTimeAsync(21000)
+      vi.useRealTimers(); await keeping
+      expect(link.getState().notice).toMatchObject({ tone, text: expect.stringMatching(text) })
+      expect(events.filter(name => name === 'kept' || name === 'sync_failed')).toEqual([event])
+      vi.restoreAllMocks()
+    }
   })
   it('undoes the whole set on the device without sending inverse packages', async () => {
     const { unit, link } = await loaded()
@@ -496,7 +1103,7 @@ describe('loading a module set', () => {
     link.start(); await settle(); await settle(); unit.modules = ['0000000a']
     await link.update('Live', set)
     expect(stages).toBe(1); expect(unit.kept).toEqual([]); expect(unit.modules).toEqual(['0000000a'])
-    expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'error', text: 'There isn’t enough module memory left on the Octatrack. Remove a module, then try again.' } })
+    expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'error', text: 'There isn’t enough module memory left on the Octatrack in one piece: modules taken out since it started can leave gaps. Restart the Octatrack, then sync again. If it is refused again, remove a module.' } })
   })
   it('does not need the website to retain packages for Undo', async () => {
     const { unit, link } = await linked('base', true); unit.modules = ['0000000a']
@@ -599,7 +1206,7 @@ describe('updating the base over USB', () => {
     const { unit, link } = await linked(), { bin, expected } = fakeBin(), steps: string[] = [], shown = new Set<string>()
     link.subscribe(() => { const { status, baseUpdate } = link.getState(); shown.add(status + ':' + baseUpdate) })
     await link.updateBase(bin, expected, step => steps.push(step))
-    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'restarting', 'done'])
+    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'saving', 'restarting', 'done'])
     expect(unit.flashed).toBe(expected)
     expect(link.getState()).toMatchObject({ status: 'ready', identity: { base: expected }, active: expected, baseUpdate: undefined })
     // Every view shows the update, also while the unit restarts and the link is idle in between.
@@ -611,14 +1218,37 @@ describe('updating the base over USB', () => {
     link.start(); await vi.waitFor(() => expect(link.getState().status).toBe('ready'))
     const { bin, expected } = fakeBin(), steps: string[] = []
     await link.updateBase(bin, expected, step => steps.push(step))
-    expect(dedupe(steps)).toEqual(['staging', 'starting', 'staging', 'starting', 'started', 'writing', 'restarting', 'done'])
+    expect(dedupe(steps)).toEqual(['staging', 'starting', 'staging', 'starting', 'started', 'writing', 'saving', 'restarting', 'done'])
+    expect(unit.flashed).toBe(expected)
+  })
+  it('refuses a base larger than the unit’s base stages before anything is sent', async () => {
+    const { unit, link } = await linked(), { bin, image, expected } = fakeBin(), steps: string[] = []
+    unit.capacity = image.length - 1
+    const refused = await link.updateBase(bin, expected, step => steps.push(step)).catch(error => error)
+    expect(refused).toBeInstanceOf(BaseTooBigError)
+    expect(refused).toMatchObject({ bytes: image.length, capacity: image.length - 1 })
+    expect(dedupe(steps)).toEqual(['staging'])
+    expect(unit.base).toBe(FAKE_BASE); expect(unit.flashed).toBe(FAKE_BASE)
+    await vi.waitFor(() => expect(link.getState().status).toBe('ready'))
+    expect(link.getState().baseUpdate).toBeUndefined()
+  })
+  it('after the step base, arms once more when the unit restarts on the same base from flash', async () => {
+    // The step base saved itself and runs on out of RAM: its first arming only restarts it from NOR, on the same identity.
+    const { unit, link } = await linked(), { bin, expected } = fakeBin(), steps: string[] = []
+    unit.fromRam = true
+    await expect(link.updateBase(bin, expected)).rejects.toThrow('not the new one')
+    expect(unit.flashed).toBe(FAKE_BASE)
+    unit.fromRam = true
+    await vi.waitFor(() => expect(link.getState().status).toBe('ready'))
+    await link.updateBase(bin, expected, step => steps.push(step), undefined, true)
+    expect(dedupe(steps)).toEqual(['staging', 'starting', 'staging', 'starting', 'started', 'writing', 'saving', 'restarting', 'done'])
     expect(unit.flashed).toBe(expected)
   })
   it('skips the trial when the new base already runs, and refuses after the trial when the new base cannot write itself', async () => {
     const { unit, link } = await linked(), { bin, expected } = fakeBin(), steps: string[] = []
     unit.base = expected; unit.unplug(); unit.plug('base'); await vi.waitFor(() => expect(link.getState().identity?.base).toBe(expected))
     await link.updateBase(bin, expected, step => steps.push(step))
-    expect(dedupe(steps)).toEqual(['started', 'writing', 'restarting', 'done'])
+    expect(dedupe(steps)).toEqual(['started', 'writing', 'saving', 'restarting', 'done'])
     const older = fakeUnit(); older.updatesBase = false
     const old = new OctatrackLink(older.usb, fakeSession(older), 300)
     old.start(); await vi.waitFor(() => expect(old.getState().status).toBe('ready'))
@@ -632,7 +1262,7 @@ describe('updating the base over USB', () => {
     unit.writeRefusal = 5 // flash.h FLASH_PROTECTED: every write was refused this way before the boot snapshot
     await expect(link.updateBase(bin, expected, step => steps.push(step))).rejects.toThrow(
       'The new base refused to write itself (reason 105), so nothing was written. A power cycle returns the Octatrack to its current base and modules.')
-    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing'])
+    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'saving'])
     expect(unit.flashed).toBe(FAKE_BASE); expect(unit.base).toBe(expected)
     await vi.waitFor(() => expect(link.getState().status).toBe('ready'))
     expect(link.getState().baseUpdate).toBeUndefined()
@@ -649,16 +1279,33 @@ describe('updating the base over USB', () => {
     unit.writeDropouts = 1
     vi.useFakeTimers({ toFake: ['setTimeout'] })
     await run(link.updateBase(bin, expected, step => steps.push(step)))
-    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'reconnecting', 'writing', 'restarting', 'done'])
+    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'saving', 'reconnecting', 'writing', 'saving', 'restarting', 'done'])
     expect(unit.flashed).toBe(expected)
     expect(link.getState()).toMatchObject({ status: 'ready', identity: { base: expected }, baseUpdate: undefined })
+  })
+  // "The Octatrack stopped answering" at Save: a reply lost while the container was still being sent ended the update,
+  // though nothing was written (14 November 2026).
+  it('sends the container again when a reply is lost before the write began', async () => {
+    const { unit, link } = await linked(), { bin, expected } = fakeBin(), steps: string[] = []
+    unit.stageLosses = 2
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    await run(link.updateBase(bin, expected, step => steps.push(step)))
+    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'started', 'writing', 'started', 'writing', 'saving', 'restarting', 'done'])
+    expect(unit.flashed).toBe(expected)
+  })
+  it('ends with the lost reply once the container could not be sent in four tries, nothing written', async () => {
+    const { unit, link } = await linked(), { bin, expected } = fakeBin()
+    unit.stageLosses = 9
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    await expect(run(link.updateBase(bin, expected))).rejects.toThrow(UploadUnconfirmedError)
+    expect(unit.flashed).toBe(FAKE_BASE)
   })
   it('writes again after a failed verify, the unit staying up from RAM', async () => {
     const { unit, link } = await linked(), { bin, expected } = fakeBin(), steps: string[] = []
     unit.writeFails = 1
     vi.useFakeTimers({ toFake: ['setTimeout'] })
     await run(link.updateBase(bin, expected, step => steps.push(step)))
-    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'reconnecting', 'writing', 'restarting', 'done'])
+    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'saving', 'reconnecting', 'writing', 'saving', 'restarting', 'done'])
     expect(unit.flashed).toBe(expected)
   })
   it('asks to keep the unit on when the save is never confirmed', async () => {
@@ -685,23 +1332,77 @@ describe('updating the base over USB', () => {
     const unit = fakeUnit(), { link, restarts } = await counting(unit, 1), { bin, expected } = fakeBin(), steps: string[] = []
     expect(link.getState().slots).toMatchObject({ layout: 'two' })
     await link.updateBase(bin, expected, step => steps.push(step))
-    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'done'])
+    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'saving', 'done'])
     expect(unit.flashed).toBe(expected); expect(unit.base).toBe(expected); expect(restarts()).toBe(1)
   })
+  // A restart can lose USB until the power is cycled (reported, not yet measured on a Modwerk base): past POWER_CYCLE_MS
+  // the site asks for one instead of waiting out 90 s, and still takes a late return.
+  const noting = (steps: string[]) => (step: string, _fraction?: number, slow?: boolean) => { steps.push(slow ? step + ' slow' : step) }
   // A tester's unit saved the new base, then hung at the logo on the restart: the site said "reconnecting", wrote again
   // and ended on the text about MIDI recovery. A verified save is not written again; the restart's failure ends it.
   it('ends an update whose restart after the saved write never comes back, without writing again', async () => {
     const { unit, link } = await linked(), { bin, expected } = fakeBin(), steps: string[] = []
     unit.restartHangs = true
     vi.useFakeTimers({ toFake: ['setTimeout'] })
-    await expect(run(link.updateBase(bin, expected, step => steps.push(step)))).rejects.toThrow('Keep it switched on')
-    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'restarting'])
+    await expect(run(link.updateBase(bin, expected, noting(steps)))).rejects.toThrow('Switch it off and on: it starts on the new base.')
+    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'saving', 'restarting', 'restarting slow'])
     expect(unit.flashed).toBe(expected)
+  })
+  it('does not ask for a power cycle when the unit is back in time', async () => {
+    const { link } = await linked(), { bin, expected } = fakeBin(), steps: string[] = []
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    await run(link.updateBase(bin, expected, noting(steps)))
+    await vi.advanceTimersByTimeAsync(2 * POWER_CYCLE_MS)
+    expect(steps.filter(step => step.endsWith('slow'))).toEqual([])
+  })
+  it('asks for a power cycle when the trial’s restart is not back, then carries on from the base the unit starts', async () => {
+    const { unit, link } = await linked(), { bin, expected } = fakeBin(), steps: string[] = []
+    unit.bootHangs = 1
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    const update = link.updateBase(bin, expected, noting(steps))
+    await vi.advanceTimersByTimeAsync(POWER_CYCLE_MS - 1000)
+    expect(steps.at(-1)).toBe('starting')
+    await vi.advanceTimersByTimeAsync(2000) // the sends before the restart take a few fake timer turns too
+    expect(steps.at(-1)).toBe('starting slow')
+    unit.base = unit.active = unit.flashed; unit.plug('base') // switched off and on: the flashed base starts
+    await run(update)
+    expect(dedupe(steps)).toEqual(['staging', 'starting', 'starting slow', 'staging', 'starting', 'started', 'writing', 'saving', 'restarting', 'done'])
+    expect(unit.flashed).toBe(expected)
+  })
+  it('still takes the new base when it comes back late by itself after the ask', async () => {
+    const { unit, link } = await linked(), { bin, expected } = fakeBin(), steps: string[] = []
+    unit.bootHangs = 1
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    const update = link.updateBase(bin, expected, noting(steps))
+    await vi.advanceTimersByTimeAsync(POWER_CYCLE_MS + 15000)
+    unit.plug('base') // still on the new base from RAM
+    await run(update)
+    expect(dedupe(steps)).toEqual(['staging', 'starting', 'starting slow', 'started', 'writing', 'saving', 'restarting', 'done'])
+  })
+  it('ends with the power cycle when the trial’s restart never comes back, nothing saved', async () => {
+    const { unit, link } = await linked(), { bin, expected } = fakeBin()
+    unit.bootHangs = 1
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    await expect(run(link.updateBase(bin, expected))).rejects.toThrow('Switch it off and on, then start the update again.')
+    expect(unit.flashed).toBe(FAKE_BASE)
+  })
+  it('stops when the unit comes back on its current base twice after asking for the power cycle', async () => {
+    const { unit, link } = await linked(), { bin, expected } = fakeBin(), steps: string[] = []
+    unit.bootHangs = 2
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    const update = link.updateBase(bin, expected, noting(steps)), failed = expect(update).rejects.toThrow('not the new one')
+    for (let cycle = 0; cycle < 2; cycle++) {
+      await vi.advanceTimersByTimeAsync(POWER_CYCLE_MS + 2000)
+      unit.base = unit.active = unit.flashed; unit.plug('base')
+    }
+    await run(update.catch(() => {})); await failed
+    expect(dedupe(steps)).toEqual(['staging', 'starting', 'starting slow', 'staging', 'starting', 'starting slow'])
+    expect(unit.flashed).toBe(FAKE_BASE)
   })
   it('converts a unit with one copy with one restart: the trial, then the new base saves itself and runs on', async () => {
     const unit = fakeUnit(), { link, restarts } = await counting(unit, 0), { bin, expected } = fakeBin(), steps: string[] = []
     await link.updateBase(bin, expected, step => steps.push(step))
-    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'done'])
+    expect(dedupe(steps)).toEqual(['staging', 'starting', 'started', 'writing', 'saving', 'done'])
     expect(unit.flashed).toBe(expected); expect(unit.base).toBe(expected); expect(restarts()).toBe(1)
     expect(link.getState()).toMatchObject({ status: 'ready', baseUpdate: undefined, slots: { layout: 'two' } })
   })
@@ -791,4 +1492,71 @@ it('uploads a capable base’s complete set once and accepts nothing before the 
     expect(staged).toHaveLength(2); expect(accept).toHaveBeenCalledTimes(1)
     expect(identity).toHaveBeenCalledTimes(2)
   } finally { stop(); identity.mockRestore() }
+})
+
+describe('several Elektron devices allowed on the site', () => {
+  // A pretend Digitakt or Syntakt: any Elektron product but the Octatrack, without the base's interface.
+  const other = (productName = 'Digitakt'): LinkDevice & { open: ReturnType<typeof vi.fn> } => ({
+    vendorId: 0x1935, productId: 0x7f, productName, opened: false,
+    configuration: { interfaces: [{ interfaceNumber: 0, alternates: [{ interfaceClass: 1, interfaceSubclass: 1, interfaceProtocol: 0, endpoints: [] }] }] },
+    open: vi.fn(async () => {}), async close() {}, async selectConfiguration() {}, async claimInterface() {}, async releaseInterface() {},
+    async controlTransferOut() { return { status: 'stall', bytesWritten: 0 } }, async controlTransferIn() { return { status: 'stall' } },
+  })
+  /** The fake unit's USB, listing `extra` before the unit and letting a test plug in any device. */
+  function usbWith(unit: ReturnType<typeof fakeUnit>, extra: LinkDevice[]) {
+    const connect = new Set<(event: { device: LinkDevice }) => void>()
+    const usb: LinkUsb = { ...unit.usb, async getDevices() { return [...extra, ...await unit.usb.getDevices()] },
+      addEventListener(type, listener) { unit.usb.addEventListener(type, listener); if (type === 'connect') connect.add(listener) },
+      removeEventListener(type, listener) { unit.usb.removeEventListener(type, listener); connect.delete(listener) } }
+    return { usb, plug: (device: LinkDevice) => { for (const listener of connect) listener({ device }) } }
+  }
+  it('ranks the base’s interface first, then an Octatrack by product id or name, and nothing else', async () => {
+    const [base] = await fakeUnit('base').usb.getDevices(), [stock] = await fakeUnit('stock').usb.getDevices()
+    expect([base, stock, other(), other('OCTATRACK MKII')].map(octatrackRank)).toEqual([2, 1, 0, 1])
+    expect(pickOctatrack([other(), stock, base])).toBe(base)
+    expect(pickOctatrack([other(), stock])).toBe(stock)
+    expect(pickOctatrack([other()])).toBeUndefined()
+  })
+  it('opens the Octatrack on the base when a Digitakt is listed first', async () => {
+    const unit = fakeUnit(), digitakt = other(), { usb } = usbWith(unit, [digitakt])
+    const link = new OctatrackLink(usb, fakeSession(unit), 300), stop = link.start()
+    await vi.waitFor(() => expect(link.getState().status).toBe('ready'))
+    expect(digitakt.open).not.toHaveBeenCalled()
+    stop()
+  })
+  it('does not call another Elektron device an Octatrack on the original OS', async () => {
+    const unit = fakeUnit('none'), digitakt = other(), { usb, plug } = usbWith(unit, [digitakt])
+    const link = new OctatrackLink(usb, fakeSession(unit), 300), stop = link.start()
+    await settle(); await settle()
+    plug(other('Syntakt')); await settle(); await settle()
+    expect(link.getState().status).toBe('idle')
+    expect(digitakt.open).not.toHaveBeenCalled()
+    stop()
+  })
+  it('stays on the unit when another Elektron device is plugged in while it is busy or on the original OS', async () => {
+    const busyUnit = fakeUnit(), busy = usbWith(busyUnit, [])
+    busyUnit.taken = true
+    const held = new OctatrackLink(busy.usb, fakeSession(busyUnit), 300), stopHeld = held.start()
+    await vi.waitFor(() => expect(held.getState().status).toBe('busy'))
+    const digitakt = other(); busy.plug(digitakt); await settle(); await settle()
+    expect(held.getState().status).toBe('busy'); expect(digitakt.open).not.toHaveBeenCalled()
+    const [stockUnit] = await fakeUnit('stock').usb.getDevices(), opened = vi.spyOn(stockUnit, 'open')
+    busy.plug(stockUnit); await settle(); await settle()
+    expect(opened).not.toHaveBeenCalled() // a stock Octatrack does not take over from one on the base
+    stopHeld()
+
+    const unit = fakeUnit('stock'), stock = usbWith(unit, [])
+    const link = new OctatrackLink(stock.usb, fakeSession(unit), 300), stop = link.start()
+    await vi.waitFor(() => expect(link.getState().status).toBe('stock'))
+    const syntakt = other('Syntakt'); stock.plug(syntakt); await settle(); await settle()
+    expect(link.getState().status).toBe('stock'); expect(syntakt.open).not.toHaveBeenCalled()
+    unit.plug('base') // a unit with the base does take over
+    await vi.waitFor(() => expect(link.getState().status).toBe('ready'))
+    stop()
+  })
+  it('lists only Octatracks in Chrome’s picker', async () => {
+    const unit = fakeUnit(), request = vi.spyOn(unit.usb, 'requestDevice'), link = new OctatrackLink(unit.usb, fakeSession(unit), 300)
+    await link.connect()
+    expect(request).toHaveBeenCalledWith({ filters: [{ vendorId: 0x1935, productId: 0x0002 }] })
+  })
 })

@@ -6,6 +6,7 @@ import { ADMIN_ACTOR, needMember, throttle } from './auth'
 import { issueReplyStatements, issueStatusStatements } from './issue-notifications'
 import { ITEM_SQL, toItem, VISIBLE } from './notifications'
 import { HttpError, jsonBody, required, response } from './security'
+import { creatorLogin } from './developer-auth'
 import { COMMUNITY_MODULES, communityModule, developerModules, moduleThreadId } from '../src/community/modules'
 import { updateReportTriage } from './report-triage'
 import type { ReportMetadata } from '../src/community/report-closure'
@@ -45,7 +46,7 @@ export async function developerApi(request:Request,db:Database,user:User|null,ad
     return response({ok:true})
   }
   if (path.startsWith('/api/developer/')) {
-    if(!developer?.github_id||developer.suspended||!developerModules(developer.github_login).length)throw new HttpError(401,'Verify a GitHub account listed as a module author or maintainer to manage your modules.')
+    if(!developer?.github_id||developer.suspended||!creatorLogin(developer.github_login))throw new HttpError(401,'Verify a GitHub account listed as a module author or maintainer to manage your modules.')
     const member=developer,modules=await maintainedModules(db,member)
     const claim=path.match(/^\/api\/developer\/modules\/([a-z0-9-]+)\/claim$/)
     if(claim&&request.method==='POST'){
@@ -125,7 +126,8 @@ export async function developerApi(request:Request,db:Database,user:User|null,ad
       const content = required(body.body,'Reply',4000), replyId = crypto.randomUUID()
       await db.batch([
         db.prepare('INSERT INTO issue_replies(id,issue_id,user_id,body) VALUES(?,?,?,?)').bind(replyId,issue.id,member.id,content),
-        ...issueReplyStatements(db,issue,reported,replyId,member.id,content),
+        // A configuration report pings no author until it is narrowed down to one module (DECISIONS, 16 October 2026).
+        ...issueReplyStatements(db,issue,issue.scope==='configuration'?[]:reported,replyId,member.id,content),
       ])
       return response({ok:true},201)
     }

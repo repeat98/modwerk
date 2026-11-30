@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.1-experimental",
+    "date": "2026-10-30",
+    "changes": [
+      "Reads the key bus at its new address, which the next beta base moves so a DSP machine can run beside it.",
+      "While it is in use, an FX2 effect on T1 or T5 that fills its whole delay buffer cannot run there. Every stock effect, Mini Verb, E-Verb and BBD Delay still fit."
+    ]
+  },
+  {
     "version": "0.2.0-experimental",
     "date": "2026-10-21",
     "changes": [
@@ -7,7 +15,7 @@
       "DUCK turns the track down when the key track plays and holds through a kick's tail. DPTH sets how deep, KLPF filters the key, and ATK, HOLD and REL shape the ducking.",
       "RING multiplies the track with the key, a ring modulator. Its knobs become SLEW (tremolo following the key), S&H (stepped) and RECT (AM-like); set S&H and RECT to 0 for a plain ring.",
       "Works over USB only on the Modwerk beta base, and runs beside Sidechain Compressor. Card firmware cannot include it.",
-      "Known issue: not yet tested with parameter locks, LFOs, scenes or after a power cycle. DUCK buzzes at its very shortest ATK, HOLD and REL."
+      "Known issue: DUCK buzzes at its very shortest ATK, HOLD and REL."
     ]
   }
 ]

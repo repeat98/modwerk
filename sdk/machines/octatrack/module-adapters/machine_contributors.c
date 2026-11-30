@@ -60,6 +60,7 @@ int machine_contributor_validate(const struct runtime_dsp *d, unsigned operation
     uint32_t bytes = RECORD + ((flags & MODWERK_MACHINE_SETUP_PAGE) ? 8u : 0u);
     if (!machine_extent(d, m, bytes)) return RUNTIME_MALFORMED;
     int needs_start = !!(flags & MODWERK_MACHINE_START);
+    if ((flags & MODWERK_MACHINE_NATIVE_FLEX) && !needs_start) return RUNTIME_MALFORMED;
     if (!needs_start) return s == RUNTIME_NONE ? RUNTIME_OK : RUNTIME_MALFORMED;
     if (s == RUNTIME_NONE || !machine_extent(d, s, 16u) || (m < s + 16u && s < m + bytes))
         return RUNTIME_MALFORMED;
@@ -70,6 +71,12 @@ int machine_contributor_validate(const struct runtime_dsp *d, unsigned operation
      * missing/wrong relocation refuses before publication, even if PREPARE admitted the encoded offsets. */
     uint32_t base = operation == RUNTIME_METADATA_PREPARE ? 0u : MW_IMAGE_ADDRESS(d->image);
     if (operation != RUNTIME_METADATA_PREPARE && operation != RUNTIME_METADATA_SWITCH) return RUNTIME_MALFORMED;
+    if (flags & MODWERK_MACHINE_NATIVE_FLEX) {
+        uint32_t render = machine_word(record + 64);
+        /* Offset zero can be a function entry at PREPARE; at SWITCH only a
+         * relocated same-image callback qualifies, never a null stock fallback. */
+        if (render < base || (render & 1u) || render - base >= d->image_bytes) return RUNTIME_MALFORMED;
+    }
     uint32_t owner = machine_word(start + 8), call = machine_word(start + 12);
     if (m > UINT32_MAX - base || owner != base + m || call < base || (call & 1u) || call - base >= d->image_bytes)
         return RUNTIME_MALFORMED;
@@ -89,24 +96,34 @@ const struct machine_retirement *machine_retirement(const uint8_t *record)
 struct reader { machine_memory_read read; void *context; };
 static int part_read(void *opaque, uint32_t at, uint8_t *out, unsigned n)
 { struct reader *r = opaque; return r->read(r->context, at, out, n); }
-int machine_contributor_admission(const struct runtime_dsp *from, struct runtime_dsp *to, machine_memory_read read, void *context,
-                                  uint32_t bank, unsigned operation)
+unsigned machine_contributor_held(const uint8_t *old, const struct runtime_dsp *from, machine_memory_read read_ui,
+                                  machine_memory_read read_part, void *context, uint32_t bank, unsigned operation, uint8_t where[8])
+{
+    unsigned held = 0;
+    if (from->image_bytes && machine_ui_lifetime(read_ui, context, MW_IMAGE_ADDRESS(from->image),
+                                                 MW_IMAGE_ADDRESS(from->image) + from->image_bytes) != MACHINE_CLEAR) {
+        held |= MACHINE_HELD_PAGE;
+        if (!where) return held;
+    }
+    const struct machine_retirement *r = machine_retirement(old);
+    if (r) {
+        int result = operation == RUNTIME_METADATA_SWITCH ? r->retire() : r->check();
+        if (result != MACHINE_RETIRE_CLEAR && !(operation != RUNTIME_METADATA_SWITCH && result == MACHINE_RETIRE_PLANNED))
+            held |= MACHINE_HELD_UNPLACED;
+    } else {
+        struct reader reader = {read_part, context};
+        int result = machine_part_signature_where(part_read, &reader, bank, old + 4, old[6], old[7], where);
+        if (result == MACHINE_PART_RETAINED && where) held |= MACHINE_HELD_PARTS;
+        else if (result != MACHINE_PART_CLEAR) held |= MACHINE_HELD_UNPLACED;
+    }
+    return held;
+}
+int machine_contributor_admission(const struct runtime_dsp *from, struct runtime_dsp *to,
+                                  machine_memory_read read_ui, machine_memory_read read_part, void *context, uint32_t bank, unsigned operation)
 {
     const uint8_t *old = machine_contribution(from), *next = machine_contribution(to);
-    if (old && !same_machine(old, next)) {
-        if (from->image_bytes && machine_ui_lifetime(read, context, MW_IMAGE_ADDRESS(from->image),
-                                                     MW_IMAGE_ADDRESS(from->image) + from->image_bytes) != MACHINE_CLEAR)
-            return RUNTIME_IN_USE;
-        const struct machine_retirement *r = machine_retirement(old);
-        if (r) {
-            int result = operation == RUNTIME_METADATA_SWITCH ? r->retire() : r->check();
-            if (result != MACHINE_RETIRE_CLEAR && !(operation != RUNTIME_METADATA_SWITCH && result == MACHINE_RETIRE_PLANNED))
-                return RUNTIME_IN_USE;
-        } else {
-            struct reader reader = {read, context};
-            if (machine_part_signature(part_read, &reader, bank, old + 4, old[6], old[7]) != MACHINE_PART_CLEAR) return RUNTIME_IN_USE;
-        }
-    }
+    if (old && !same_machine(old, next) && machine_contributor_held(old, from, read_ui, read_part, context, bank, operation, 0))
+        return RUNTIME_IN_USE;
     /* Stock UI roots may name a contributed machine's code or data (its pages, drawers, browser handlers). */
     if (to && to->present && next) to->foreign_roots = 1;
     return RUNTIME_OK;
