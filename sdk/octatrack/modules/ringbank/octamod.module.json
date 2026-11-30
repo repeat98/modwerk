@@ -20,13 +20,13 @@
   "presentation": {
     "label": "RINGBANK",
     "family": "Filter",
-    "summary": "Experimental FX: four high-Q bandpass rings on every hit. Not catalog Resonator: no chords or Colundi, just PIT1–PIT4, DECY, MIX, then GN/SCAL/LIM.",
-    "overview": "RINGBANK is a ring filter bank for FX1 or FX2. Each transient excites four Chamberlin bandpass peaks in parallel (DSP from octabam modules/resonator). Spread PIT1–PIT4 to place the bands, use DECY for tail length, and MIX for dry/wet. On FX SETUP, GN1–GN4 balance the bands, SCAL opens gain smoothly, and LIM tames the mixed peak. Modwerk catalog Resonator is separate: eight partials, VOIC, CHRD chords, TYPE bodies, TONE, and COLUN Colundi snap. RINGBANK is the simpler four-band exciter from the octabam port. Version 0.1.0-experimental: behaviour matched that port on MKII trials; treat loud SCAL and new FX2 id 0x20 as works-in-progress.",
+    "summary": "Experimental FX: four high-Q bandpass rings on every hit; PIT1–PIT4, DECY, MIX, and on SETUP GN, SCAL, LIM.",
+    "overview": "RINGBANK is a ring filter bank for FX1 or FX2. Each transient excites four Chamberlin bandpass peaks in parallel (DSP from octabam modules/resonator). Spread PIT1–PIT4 to place the bands, use DECY for tail length, and MIX for dry/wet. On FX SETUP, GN1–GN4 balance the bands, SCAL opens gain smoothly, and LIM tames the mixed peak. Catalog Resonator runs eight partials with VOIC, CHRD chords, TYPE bodies, TONE, and COLUN Colundi snap; RINGBANK keeps four detunable bandpass peaks and per-band gain. Version 0.1.0-experimental: behaviour matched the octabam port on MKII trials; treat loud SCAL and new FX2 id 0x20 as works-in-progress.",
     "highlights": [
       "0.1.0-experimental: first Modwerk listing of the octabam ring bank",
-      "Four detunable bandpass peaks (PIT1–PIT4), not Resonator’s eight partials and chord engine",
-      "Resonant hits and noise become tuned tails; Resonator adds Colundi, TYPE and VOIC",
-      "Pick RINGBANK for filter-bank colour; pick Resonator for harmonic and Colundi ringing"
+      "Four detunable bandpass peaks (PIT1–PIT4); DECY and LIM shape the bank",
+      "Resonator: eight partials, chords, Colundi, TYPE bodies; RINGBANK: four peaks and GN/SCAL/LIM",
+      "Hits and noise become tuned tails; pair with Resonator on another FX for harmony elsewhere"
     ],
     "usage": [
       "On a playing audio track, hold FUNC and press FX1 or FX2, turn LEVEL to RINGBANK and press YES.",
