@@ -27,8 +27,9 @@ export type BaseInstallStage = typeof BASE_INSTALL_STAGES[number]
 export const BASE_INSTALL_FAILURES = ['no-webusb', 'site-outdated', 'build-failed', 'link-lost', 'update-refused', 'update-failed', 'wrong-base', 'hosted-download-failed', 'other'] as const
 export type BaseInstallFailure = typeof BASE_INSTALL_FAILURES[number]
 /** Where the diagnostics invitation was shown: the install guide's last step, after a failure, on the first connection
- * in the hub or workspace (DiagnosticsInvitationGate), or opened by the member from the Diagnostics settings. */
-export const DIAGNOSTIC_INVITATION_PLACEMENTS = ['guide', 'after-failure', 'hub', 'settings'] as const
+ * in the hub or workspace (DiagnosticsInvitationGate), opened by the member from the Diagnostics settings, or from the
+ * public Stability page's call to share. */
+export const DIAGNOSTIC_INVITATION_PLACEMENTS = ['guide', 'after-failure', 'hub', 'settings', 'stability'] as const
 export type DiagnosticInvitationPlacement = typeof DIAGNOSTIC_INVITATION_PLACEMENTS[number]
 export const DIAGNOSTIC_INVITATION_OUTCOMES = ['shown', 'shared', 'not-now'] as const
 export type DiagnosticInvitationOutcome = typeof DIAGNOSTIC_INVITATION_OUTCOMES[number]

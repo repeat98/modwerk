@@ -1,222 +1,285 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
-import type { Database } from './platform'
+import type { Database, Env, Statement } from './platform'
 import baseVersions from '../sdk/machines/octatrack/base-versions.json'
-import { DIAGNOSTIC_CONSENT_DAYS, DIAGNOSTIC_RETENTION_DAYS } from '../src/community/octatrack-diagnostics-contract'
+import authors from '../.github/module-authors.json'
+import { CONFIRMED } from './recognition'
+import { DIAGNOSTIC_CONSENT_DAYS } from '../src/community/octatrack-diagnostics-contract'
 import {
-  STABILITY_DAYS, STABILITY_DROPOUT_GAP_US, STABILITY_HOURS, STABILITY_LOAD_BIN, STABILITY_MIN_SHARERS, STABILITY_PROBLEMS, STABILITY_STALE_MINUTES,
-  type PublicStability, type StabilityBase, type StabilityBucket, type StabilityHour, type StabilityLoad, type StabilityProblems, type StabilitySyncDay,
+  STABILITY_DAYS, STABILITY_DROPOUT_GAP_US, STABILITY_LOAD_BIN, STABILITY_MIN_SHARERS, STABILITY_PROBLEMS, STABILITY_WARNINGS,
+  type PublicStability, type StabilityBase, type StabilityDay, type StabilityProblems, type StabilityWarnings,
 } from '../src/community/stability-contract'
 
+/* How the public Stability figures are made (docs/STATISTICS.md, "Public Stability page"):
+ *
+ * 1. Every five minutes the cron processes the oldest finished UTC hour not yet processed, at most
+ *    STABILITY_HOURS_PER_RUN of them, so a first run fills the 30 days gradually. Each reads only the shared reports
+ *    stored in that hour (created_at is the server's time at storage, an indexed range) and adds per-sharer sums of
+ *    their new log records to the hour's day in `stability_work`. Nothing ever reads 30 days of reports again.
+ * 2. Re-uploads: a unit's log is sent again at later connections until it fills, and a record is identified by its
+ *    sharer, boot and sequence number. `stability_seen` holds every counted record under an HMAC of the sharer keyed
+ *    with a server secret (never the account or guest ID) for 31 days, and an hour counts only records not in it. Hours
+ *    run in order, so a record counts in the hour the site first received it. Checking earlier uploads instead would
+ *    read each sharer's whole history every hour, which is what overloaded D1; the table costs one row per record.
+ * 3. Batches: the hour's sums stay unpublished until the day's unpublished sums come from at least five counting
+ *    members (verified, not suspended, not developers, admins or module authors and maintainers) who logged time.
+ *    Guests add data but never count towards the five. So two answers in a row always differ by five people or more.
+ * 4. When the day's last hour is processed the day closes: its figures, and its base cells that pass the threshold
+ *    and the complement rule, are frozen in `stability_days`/`stability_cells`, and its working rows are deleted.
+ *    Unpublished sums left then are dropped. A closed day is never recomputed; hourly cleanup keeps 30 days.
+ * 5. The public answer is built from those snapshot tables only and stored in shared_read_cache.
+ *
+ * Reports whose base is not a published version (development builds) and members who develop count nowhere. */
+
+const HOUR = 3600000, DAY = 86400000
+/** Finished hours one cron run processes at most: a run reads at most this many hours of reports. */
+export const STABILITY_HOURS_PER_RUN = 3
+/** A finished hour waits this long, so a report stored with a time just inside it has landed. */
+const SETTLE_MS = 2 * 60000
+/** The stored answer is rebuilt from the snapshots (a few dozen rows) when older than this, for a new UTC day. */
+const ANSWER_MINUTES = 30
 const BINS = Math.ceil(1000 / STABILITY_LOAD_BIN)
-/** A unit log window counts its meters twice a second; the site reads the live meters every 30 s. */
-const LOG_SAMPLES_PER_HOUR = 7200, LIVE_READINGS_PER_HOUR = 120
-/** Every published base identity and its version, as one bound parameter (D1 refuses more than 100), so SQL pools
- * identities before it counts distinct sharers: counting per identity and adding them up in JS could count one person
- * twice and pass the threshold with fewer than five. Any other identity is `other`. */
+/** A unit log window counts its meters twice a second. */
+const SAMPLES_PER_HOUR = 7200
+const MIN = STABILITY_MIN_SHARERS
+const KINDS = [...STABILITY_PROBLEMS, ...STABILITY_WARNINGS]
+/** Every published base identity and its version, one bound parameter (D1 refuses more than 100). Any other identity
+ * (a development build) counts nowhere. */
 const VERSIONS = JSON.stringify(baseVersions.bases.flatMap(base => base.identities.map(identity => [identity, base.version])))
 const VERSION_ORDER = baseVersions.bases.map(base => base.version)
-const PROBLEM_LIST = STABILITY_PROBLEMS.map(kind => `'${kind}'`).join(',')
-const SYNC_COLUMNS: Record<string, keyof Omit<StabilitySyncDay, 'day'>> = { usb_sync_started: 'started', usb_sync_kept: 'kept', usb_sync_undone: 'undone', usb_sync_failed: 'failed' }
+/** GitHub accounts of registered module authors (.github/module-authors.json), as text like users.github_id. */
+const AUTHORS = JSON.stringify(Object.values(authors.accounts).map(String))
 
-/** Shared reports under exactly the admin readers' conditions (admin-octatrack.ts, octatrack-diagnostics.ts): at most
- * 30 days old, consent on and given in the last 90 days, members verified and not suspended. `who` ('m:' or 'g:' and
- * the stored key) only tells sharers apart inside SQL; no statement here returns it. Six parameters. */
-const reports = (events = '') => `r AS (SELECT 'm:'||e.user_id AS who,e.created_at AS at,e.data_json AS d FROM octatrack_diagnostic_events e JOIN users u ON u.id=e.user_id JOIN octatrack_diagnostic_consent c ON c.user_id=e.user_id
-    WHERE e.created_at>=? AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=? AND u.suspended=0 AND u.email_verified=1${events}
+/** A member who develops: the owner or a developer by role, an administrator, the same through the GitHub developer
+ * identity they sign in with, a confirmed maintainer claim (server/member-roles.ts claimedDevelopers, which also earns
+ * the developer role), or a registered module author. Their reports count nowhere. One parameter: AUTHORS. */
+const DEVELOPS = `(u.role IN ('developer','owner') OR u.is_admin=1
+    OR EXISTS(SELECT 1 FROM users d JOIN auth_accounts g ON g.providerId='github' AND g.accountId=d.github_id WHERE g.userId=u.id AND (d.role IN ('developer','owner') OR d.is_admin=1))
+    OR EXISTS(SELECT 1 FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE ${CONFIRMED} AND (d.id=u.id OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=u.id AND g.providerId='github' AND g.accountId=d.github_id)))
+    OR EXISTS(SELECT 1 FROM json_each(?) a WHERE a.value=u.github_id OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=u.id AND g.providerId='github' AND g.accountId=a.value)))`
+
+/** One hour's unit logs under the admin readers' consent rules (consent on and given within 90 days, members verified
+ * and not suspended), without developers, on published bases only. `who` ('m:' or 'g:' and the stored key) never
+ * leaves SQL except to be digested (sharerKeys). Ten parameters: reportParams. */
+const REPORTS = `r AS (SELECT 'm:'||e.user_id AS who,e.created_at AS at,e.data_json AS d FROM octatrack_diagnostic_events e JOIN users u ON u.id=e.user_id JOIN octatrack_diagnostic_consent c ON c.user_id=e.user_id
+    WHERE e.created_at>=? AND e.created_at<? AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=? AND u.suspended=0 AND u.email_verified=1
+      AND json_extract(e.data_json,'$.event')='device_log' AND NOT ${DEVELOPS}
   UNION ALL SELECT 'g:'||e.guest_id,e.created_at,e.data_json FROM octatrack_guest_diagnostic_events e JOIN octatrack_guest_diagnostic_consent c ON c.guest_id=e.guest_id
-    WHERE e.created_at>=? AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=?${events})`
-const versions = `versions(identity,version) AS (SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]') FROM json_each(?))`
-/** A report's base as the page names it: its published version, `other`, or NULL when it named none. */
-const version = (base: string) => `CASE WHEN ${base} IS NULL THEN NULL ELSE COALESCE((SELECT version FROM versions WHERE identity=${base}),'other') END`
-const HOUR_FROM = '(SELECT hourFrom FROM p)', LAST_HOUR = '(SELECT lastHour FROM p)', FIRST_DAY = '(SELECT firstDay FROM p)'
-const MIN = STABILITY_MIN_SHARERS
+    WHERE e.created_at>=? AND e.created_at<? AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=? AND json_extract(e.data_json,'$.event')='device_log'),
+versions(identity,version) AS (SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]') FROM json_each(?)),
+x AS (SELECT r.who,r.at,v.version,r.d FROM r JOIN versions v ON v.identity=json_extract(r.d,'$.base'))`
 
-/** A load series of `source` grouped by `key`: one row with the sharers, the time (`n`, in samples or readings) and
- * the time-weighted sum (`a`) for the mean, then the histogram rows (`g#`, the bin in `sub`, its time in `n`) the
- * p95 is read from. */
-const series = (g: string, source: string, key: string, value: string, where = '1') => `
-  SELECT '${g}' AS g,${key} AS k,NULL AS sub,COUNT(DISTINCT who) AS s,SUM(w) AS n,SUM(${value}*w) AS a,NULL AS b FROM ${source} WHERE ${value} IS NOT NULL AND w>0 AND ${where} GROUP BY 2
-  UNION ALL SELECT '${g}#',${key},MIN(MAX(CAST(${value} AS INTEGER),0)/${STABILITY_LOAD_BIN},${BINS - 1}),NULL,SUM(w),NULL,NULL FROM ${source} WHERE ${value} IS NOT NULL AND w>0 AND ${where} GROUP BY 2,3`
-/** The distinct sharers behind a bucket, and with `time` the samples or readings they logged. */
-const sharers = (g: string, source: string, key: string, where = '1', time = false) => `
-  SELECT '${g}',${key},NULL,COUNT(DISTINCT who),${time ? 'SUM(w)' : 'NULL'},NULL,NULL FROM ${source} WHERE ${where} GROUP BY 2`
-const problems = (g: string, key: string, where = '1') => `
-  SELECT '${g}',${key},kind,NULL,COUNT(*),NULL,NULL FROM I WHERE kind IN (${PROBLEM_LIST}) AND ${where} GROUP BY 2,3`
-const dropouts = (g: string, key: string, where = '1') => `
-  SELECT '${g}',${key},NULL,COUNT(DISTINCT who),COUNT(*),SUM(gap>${STABILITY_DROPOUT_GAP_US}),NULL FROM L WHERE gap IS NOT NULL AND ${where} GROUP BY 2`
+/** The hour's log records new to the site, once each (`fresh`), with the sharer's digest from `ids` (one parameter, a
+ * JSON list of [who, digest]). Loads and incidents share a log's sequence numbers. */
+const RECORDS = `${REPORTS},
+recs AS (SELECT x.who,x.at,x.version,json_extract(l.value,'$.boot') AS boot,json_extract(l.value,'$.seq') AS seq,'load' AS kind,l.value AS v FROM x,json_each(x.d,'$.log.loads') l
+  UNION ALL SELECT x.who,x.at,x.version,json_extract(i.value,'$.boot'),json_extract(i.value,'$.seq'),json_extract(i.value,'$.kind'),NULL FROM x,json_each(x.d,'$.log.incidents') i
+    WHERE json_extract(i.value,'$.kind') IN (${KINDS.map(kind => `'${kind}'`).join(',')})),
+once AS (SELECT who,boot,seq,MIN(at) AS at,version,kind,v FROM recs WHERE boot IS NOT NULL AND seq IS NOT NULL GROUP BY who,boot,seq),
+ids(who,sharer) AS (SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]') FROM json_each(?)),
+fresh AS (SELECT i.sharer,substr(o.who,1,2)='m:' AS member,o.boot,o.seq,o.version,o.kind,
+    MAX(COALESCE(json_extract(o.v,'$.samples'),0),0) AS w,
+    MIN(MAX(CAST(COALESCE(json_extract(o.v,'$.cpu[0]'),0) AS INTEGER),0),1000) AS cpu,
+    MIN(MAX(CAST(COALESCE(json_extract(o.v,'$.dsp1to4[0]'),0) AS INTEGER),CAST(COALESCE(json_extract(o.v,'$.dsp5to8[0]'),0) AS INTEGER),0),1000) AS dsp,
+    json_extract(o.v,'$.frameGap') AS gap
+  FROM once o JOIN ids i ON i.who=o.who
+  WHERE NOT EXISTS(SELECT 1 FROM stability_seen s WHERE s.sharer=i.sharer AND s.boot=o.boot AND s.seq=o.seq))`
 
-/** Grouped rows only, never a report: g the figure, k its bucket (day, hour, 'last', 'all' or a version), sub a bin
- * or a problem kind, s the distinct sharers behind it, n/a/b its sums.
- *
- * Nothing published may be subtracted from another published figure to recover a hidden one. So the 30-day figures
- * (totals in JS, bases here) add up only the days whose daily bucket is shown (`hdays` for hours, `pdays` for
- * problems), the hourly buckets carry only the live readings no daily bucket holds, and `rh`/`rp` count the sharers
- * whose hours or problems no shown base holds, for the complementary suppression in computeStability. */
-const OBSERVED = `WITH ${reports(" AND json_extract(e.data_json,'$.event') IN ('device_log','load')")},
-${versions},
-p(hourFrom,lastHour,firstDay) AS (SELECT ?,?,?),
-/* A log is uploaded again at later connections until it fills: a unit's boot and sequence number identify a record,
-   and each is placed at the time the site first received it (the bare columns come from that MIN(at) row). */
-loads AS (SELECT r.who AS who,MIN(r.at) AS at,json_extract(r.d,'$.base') AS base,l.value AS v FROM r,json_each(r.d,'$.log.loads') l
-  WHERE json_extract(r.d,'$.event')='device_log' GROUP BY r.who,json_extract(l.value,'$.boot'),json_extract(l.value,'$.seq')),
-incidents AS (SELECT r.who AS who,MIN(r.at) AS at,json_extract(r.d,'$.base') AS base,json_extract(i.value,'$.kind') AS kind FROM r,json_each(r.d,'$.log.incidents') i
-  WHERE json_extract(r.d,'$.event')='device_log' GROUP BY r.who,json_extract(i.value,'$.boot'),json_extract(i.value,'$.seq')),
-/* Log windows: [mean, peak] per mille, weighted by their half-second samples. DSP is the busier core: the higher of
-   the two cores' window means (tracks 1-4 run on core 1, 5-8 on core 0). */
-L AS (SELECT who,at,substr(at,1,10) AS day,substr(at,1,13) AS hour,${version('base')} AS version,MAX(json_extract(v,'$.samples'),0) AS w,
-  MIN(json_extract(v,'$.cpu[0]'),1000) AS cpu,MIN(MAX(json_extract(v,'$.dsp1to4[0]'),json_extract(v,'$.dsp5to8[0]')),1000) AS dsp,json_extract(v,'$.frameGap') AS gap FROM loads
-  WHERE at>=${FIRST_DAY}),
-I AS (SELECT who,at,substr(at,1,10) AS day,substr(at,1,13) AS hour,${version('base')} AS version,kind FROM incidents WHERE at>=${FIRST_DAY}),
-/* Everyone whose log stands behind a bucket's problem count, problems or not. */
-A AS (SELECT who,at,day,hour,version FROM L UNION ALL SELECT who,at,day,hour,version FROM I),
-/* The days whose hours (the dc group) and problems (the dx group) are shown, and the records behind them. */
-hdays AS (SELECT day FROM L WHERE cpu IS NOT NULL AND w>0 GROUP BY day HAVING COUNT(DISTINCT who)>=${MIN}),
-pdays AS (SELECT day FROM A GROUP BY day HAVING COUNT(DISTINCT who)>=${MIN}),
-LH AS (SELECT who,version,w FROM L WHERE cpu IS NOT NULL AND w>0 AND day IN (SELECT day FROM hdays)),
-AP AS (SELECT who,version FROM A WHERE day IN (SELECT day FROM pdays)),
-/* The bases whose hours, and whose problems per 100 hours (which need the hours), pass the threshold. */
-vh AS (SELECT version FROM LH WHERE version IS NOT NULL GROUP BY version HAVING COUNT(DISTINCT who)>=${MIN}),
-vp AS (SELECT version FROM AP WHERE version IN (SELECT version FROM vh) GROUP BY version HAVING COUNT(DISTINCT who)>=${MIN}),
-/* Live readings (a 'load' report every ten 30-second readings), weighted by their readings; a core missing from one
-   leaves the other. */
-V AS (SELECT who,at,substr(at,1,13) AS hour,MAX(json_extract(d,'$.live.samples'),0) AS w,MIN(json_extract(d,'$.live.cpu[0]'),1000) AS cpu,
-  MIN(MAX(COALESCE(json_extract(d,'$.live.dsp1to4[0]'),json_extract(d,'$.live.dsp5to8[0]')),COALESCE(json_extract(d,'$.live.dsp5to8[0]'),json_extract(d,'$.live.dsp1to4[0]'))),1000) AS dsp
-  FROM r WHERE json_extract(d,'$.event')='load' AND at>=${HOUR_FROM})
-${[
-    series('dc', 'L', 'day', 'cpu'), series('dd', 'L', 'day', 'dsp'), dropouts('dg', 'day'), sharers('dx', 'A', 'day'), problems('dp', 'day'),
-    series('hc', 'V', 'hour', 'cpu'), series('hd', 'V', 'hour', 'dsp'), sharers('hh', 'V', 'hour', 'w>0', true),
-    series('lc', 'V', "'last'", 'cpu', `at>=${LAST_HOUR}`), series('ld', 'V', "'last'", 'dsp', `at>=${LAST_HOUR}`), sharers('ls', 'V', "'last'", `at>=${LAST_HOUR}`),
-    sharers('bh', 'LH', 'version', 'version IS NOT NULL', true), sharers('bx', 'AP', 'version', 'version IS NOT NULL'),
-    problems('bp', 'version', 'version IS NOT NULL AND day IN (SELECT day FROM pdays)'),
-    sharers('rh', 'LH', "'all'", 'version IS NULL OR version NOT IN (SELECT version FROM vh)'), sharers('rp', 'AP', "'all'", 'version IS NULL OR version NOT IN (SELECT version FROM vp)'),
-  ].map(part => part.trim()).join('\n  UNION ALL ')}`
-
-/** Who shared anything, each sharer's latest base (SQLite takes the bare `base` from the MAX(at) row), and sharers'
- * syncs by the base they ran. */
-const BASES = `WITH ${reports()},
-${versions},
-t AS (SELECT who,at,json_extract(d,'$.event') AS event,json_extract(d,'$.base') AS base FROM r WHERE at>=?),
-latest AS (SELECT who,base,MAX(at) AS at FROM t WHERE base IS NOT NULL GROUP BY who)
-SELECT 'ts' AS g,'all' AS k,NULL AS sub,COUNT(DISTINCT who) AS s,NULL AS n,NULL AS a,NULL AS b FROM t
-UNION ALL SELECT 'bn',${version('base')},NULL,COUNT(*),NULL,NULL,NULL FROM latest GROUP BY 2
-UNION ALL SELECT 'bs',${version('base')},NULL,COUNT(DISTINCT who),SUM(event='sync_started'),SUM(event='kept'),SUM(event='sync_failed') FROM t
-  WHERE base IS NOT NULL AND event IN ('sync_started','kept','sync_failed') GROUP BY 2`
-
-const PROBLEM_GROUPS = new Set(['dp', 'bp'])
-interface Row { g: string; k: string; sub: string | number | null; s: number | null; n: number | null; a: number | null; b: number | null }
-
-const shown = (row?: Row): row is Row & { s: number } => !!row && row.s !== null && row.s >= STABILITY_MIN_SHARERS
+const iso = (ms: number) => new Date(ms).toISOString()
+const dayOf = (ms: number) => iso(ms).slice(0, 10)
+const hourOf = (ms: number) => iso(ms).slice(0, 13)
 const round = (value: number, places: number) => Math.round(value * 10 ** places) / 10 ** places
+const reportParams = (start: number, now: number) => {
+  const window = [iso(start), iso(start + HOUR), iso(now - DIAGNOSTIC_CONSENT_DAYS * DAY), iso(now)]
+  return [...window, AUTHORS, ...window, VERSIONS]
+}
 
-/** Works the public aggregate out from the shared reports in three statements; see the contract for every field. */
-export async function computeStability(db: Database, now = new Date()): Promise<PublicStability> {
-  const iso = now.toISOString(), day = (days: number) => new Date(now.getTime() - days * 86400000).toISOString().slice(0, 10)
-  const kept = new Date(now.getTime() - DIAGNOSTIC_RETENTION_DAYS * 86400000).toISOString(), consented = new Date(now.getTime() - DIAGNOSTIC_CONSENT_DAYS * 86400000).toISOString()
-  const window = [kept, consented, iso, kept, consented, iso]
-  // Reports reach back 30 days, into a 31st partial day no bucket shows: every figure starts with the first shown day.
-  const firstDay = day(STABILITY_DAYS - 1)
-  const hourStart = Math.floor(now.getTime() / 3600000) * 3600000 - (STABILITY_HOURS - 1) * 3600000
-  const [observed, bases, syncDays] = await Promise.all([
-    db.prepare(OBSERVED).bind(...window, VERSIONS, new Date(hourStart).toISOString(), new Date(now.getTime() - 3600000).toISOString(), firstDay).all<Row>(),
-    db.prepare(BASES).bind(...window, VERSIONS, firstDay).all<Row>(),
-    db.prepare('SELECT day,event,count FROM octatrack_beta_daily WHERE day>=? AND day<=?').bind(day(STABILITY_DAYS - 1), day(0)).all<{ day: string; event: string; count: number }>(),
+/** The sharer keys an hour's records are stored under: HMAC-SHA-256 of `who`, keyed with the backend secret the usage
+ * counts use, cut to 128 bits. The same sharer gets the same key across hours, so a re-upload is recognised. */
+async function sharerKeys(secret: string, whos: string[]) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  return Promise.all(whos.map(async who => {
+    const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('modwerk-stability-v1:' + who)))
+    return [who, Array.from(mac.subarray(0, 16), byte => byte.toString(16).padStart(2, '0')).join('')]
+  }))
+}
+
+/** Processes one finished hour, all or nothing: the hour's marker goes first, so a second run on the same hour fails
+ * on it and changes nothing. Then publishes the day's waiting hours if they reach the threshold. */
+async function processHour(db: Database, secret: string, start: number, now: number) {
+  const params = reportParams(start, now), day = dayOf(start), hour = hourOf(start)
+  const whos = (await db.prepare(`WITH ${REPORTS} SELECT DISTINCT who FROM x`).bind(...params).all<{ who: string }>()).results.map(row => row.who)
+  const ids = JSON.stringify(await sharerKeys(secret, whos))
+  const statements: Statement[] = [db.prepare('INSERT INTO stability_hours(hour,done_at) VALUES(?,?)').bind(hour, iso(now))]
+  if (whos.length) statements.push(
+    db.prepare(`WITH ${RECORDS} INSERT INTO stability_work(day,hour,sharer,member,version,samples,cpu,dsp,timed,dropouts,freeze,crash,stall,hot,shed)
+      SELECT ?,?,sharer,MAX(member),version,SUM(CASE WHEN kind='load' THEN w ELSE 0 END),SUM(CASE WHEN kind='load' THEN cpu*w ELSE 0 END),SUM(CASE WHEN kind='load' THEN dsp*w ELSE 0 END),
+        SUM(kind='load' AND gap IS NOT NULL),SUM(kind='load' AND gap IS NOT NULL AND gap>${STABILITY_DROPOUT_GAP_US}),${KINDS.map(kind => `SUM(kind='${kind}')`).join(',')}
+      FROM fresh GROUP BY sharer,version`).bind(...params, ids, day, hour),
+    db.prepare(`WITH ${RECORDS} INSERT INTO stability_work_bins(day,hour,metric,bin,samples)
+      SELECT ?,?,'cpu',MIN(cpu/${STABILITY_LOAD_BIN},${BINS - 1}) AS bin,SUM(w) FROM fresh WHERE kind='load' AND w>0 GROUP BY bin
+      UNION ALL SELECT ?,?,'dsp',MIN(dsp/${STABILITY_LOAD_BIN},${BINS - 1}) AS bin,SUM(w) FROM fresh WHERE kind='load' AND w>0 GROUP BY bin`).bind(...params, ids, day, hour, day, hour),
+    db.prepare(`WITH ${RECORDS} INSERT OR IGNORE INTO stability_seen(sharer,boot,seq,day) SELECT sharer,boot,seq,? FROM fresh`).bind(...params, ids, day),
+  )
+  statements.push(
+    db.prepare(`UPDATE stability_work SET published=1 WHERE day=? AND published=0
+      AND (SELECT COUNT(DISTINCT sharer) FROM stability_work WHERE day=? AND published=0 AND member=1 AND samples>0)>=${MIN}`).bind(day, day),
+    db.prepare('UPDATE stability_work_bins SET published=1 WHERE day=? AND published=0 AND NOT EXISTS(SELECT 1 FROM stability_work WHERE day=? AND published=0)').bind(day, day),
+  )
+  await db.batch(statements)
+}
+
+type Sums = { sharers: number; members: number; samples: number; cpu: number; dsp: number } & StabilityProblems & StabilityWarnings
+const SUMS = `COUNT(DISTINCT sharer) AS sharers,COUNT(DISTINCT CASE WHEN member=1 AND samples>0 THEN sharer END) AS members,COALESCE(SUM(samples),0) AS samples,
+  COALESCE(SUM(cpu),0) AS cpu,COALESCE(SUM(dsp),0) AS dsp,${KINDS.map(kind => `COALESCE(SUM(${kind}),0) AS ${kind}`).join(',')}`
+
+/** The day's published batches as one snapshot row; on `close` also its dropouts and base cells, after which the day's
+ * working rows go. A closed row is never written again. */
+async function snapshotDay(db: Database, day: string, now: number, close: boolean) {
+  const [sums, bins, dropouts] = await Promise.all([
+    db.prepare(`SELECT ${SUMS} FROM stability_work WHERE day=? AND published=1`).bind(day).first<Sums>(),
+    db.prepare('SELECT metric,bin,SUM(samples) AS n FROM stability_work_bins WHERE day=? AND published=1 GROUP BY metric,bin').bind(day).all<{ metric: 'cpu' | 'dsp'; bin: number; n: number }>(),
+    // Each sharer's own share of windows with a dropout, then their mean: every sharer weighs the same.
+    close ? db.prepare('SELECT COALESCE(SUM(m),0) AS members,AVG(1.0*d/t) AS share FROM (SELECT MAX(member*(samples>0)) AS m,SUM(timed) AS t,SUM(dropouts) AS d FROM stability_work WHERE day=? AND published=1 GROUP BY sharer HAVING SUM(timed)>0)')
+      .bind(day).first<{ members: number; share: number | null }>() : null,
   ])
-  const rows = new Map<string, Row>(), bins = new Map<string, number[]>(), kinds = new Map<string, StabilityProblems>()
-  for (const row of [...observed.results, ...bases.results]) {
-    const at = row.g + '|' + row.k
-    if (row.g.endsWith('#')) { const list = bins.get(at) ?? Array<number>(BINS).fill(0); list[Number(row.sub)] += row.n ?? 0; bins.set(at, list) }
-    else if (PROBLEM_GROUPS.has(row.g)) { const counts = kinds.get(at) ?? Object.fromEntries(STABILITY_PROBLEMS.map(kind => [kind, 0])) as StabilityProblems; counts[row.sub as keyof StabilityProblems] = row.n ?? 0; kinds.set(at, counts) }
-    else rows.set(at, row)
-  }
-  const row = (g: string, k: string) => rows.get(g + '|' + k)
-  const mean = (g: string, k: string) => { const r = row(g, k); return shown(r) && r.n ? Math.round((r.a ?? 0) / r.n) : null }
-  const p95 = (g: string, k: string) => {
-    const list = bins.get(g + '#|' + k)
-    if (!shown(row(g, k)) || !list) return null
+  const s = sums!
+  if (!close && !s.sharers) return
+  const p95 = (metric: 'cpu' | 'dsp') => {
+    const list = Array<number>(BINS).fill(0)
+    for (const row of bins.results) if (row.metric === metric) list[row.bin] += row.n
     const total = list.reduce((sum, value) => sum + value, 0)
     let seen = 0
-    for (let bin = 0; bin < BINS; bin++) if ((seen += list[bin]) * 100 >= total * 95) return Math.min(1000, (bin + 1) * STABILITY_LOAD_BIN)
+    for (let bin = 0; bin < BINS && total; bin++) if ((seen += list[bin]) * 100 >= total * 95) return Math.min(1000, (bin + 1) * STABILITY_LOAD_BIN)
     return null
   }
-  const load = (cpu: string, dsp: string, k: string): StabilityLoad => ({ cpuMean: mean(cpu, k), cpuP95: p95(cpu, k), dspMean: mean(dsp, k), dspP95: p95(dsp, k) })
-  const count = (g: string, k: string) => { const r = row(g, k); return shown(r) ? r.s : null }
-  const hours = (g: string, k: string, perHour: number) => { const r = row(g, k); return shown(r) ? round((r.n ?? 0) / perHour, 1) : null }
-  const problems = (contributors: string, g: string, k: string) => shown(row(contributors, k)) ? kinds.get(g + '|' + k) ?? Object.fromEntries(STABILITY_PROBLEMS.map(kind => [kind, 0])) as StabilityProblems : null
-  const dropoutShare = (g: string, k: string) => { const r = row(g, k); return shown(r) && r.n ? round((r.a ?? 0) / r.n, 4) : null }
-  const per100h = (contributors: string, problemGroup: string, hoursGroup: string, k: string) => {
-    const found = problems(contributors, problemGroup, k), logged = row(hoursGroup, k)
-    if (!found || !shown(logged) || !logged.n) return null
-    return round(Object.values(found).reduce((sum, value) => sum + value, 0) / (logged.n / LOG_SAMPLES_PER_HOUR) * 100, 2)
+  const mean = (sum: number) => s.samples ? Math.round(sum / s.samples) : null
+  const share = dropouts && dropouts.members >= MIN && dropouts.share !== null ? round(dropouts.share, 4) : null
+  const statements = [db.prepare(`INSERT INTO stability_days(day,closed,sharers,members,samples,cpu_mean,cpu_p95,dsp_mean,dsp_p95,dropout_share,${KINDS.join(',')},updated_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,${KINDS.map(() => '?').join(',')},?)
+    ON CONFLICT(day) DO UPDATE SET closed=excluded.closed,sharers=excluded.sharers,members=excluded.members,samples=excluded.samples,cpu_mean=excluded.cpu_mean,cpu_p95=excluded.cpu_p95,
+      dsp_mean=excluded.dsp_mean,dsp_p95=excluded.dsp_p95,dropout_share=excluded.dropout_share,${KINDS.map(kind => `${kind}=excluded.${kind}`).join(',')},updated_at=excluded.updated_at
+    WHERE stability_days.closed=0`)
+    .bind(day, close ? 1 : 0, s.sharers, s.members, s.samples, mean(s.cpu), p95('cpu'), mean(s.dsp), p95('dsp'), share, ...KINDS.map(kind => s[kind]), iso(now))]
+  if (close) {
+    for (const cell of await shownCells(db, day)) statements.push(db.prepare(`INSERT OR IGNORE INTO stability_cells(day,version,sharers,samples,${KINDS.join(',')}) VALUES(?,?,?,?,${KINDS.map(() => '?').join(',')})`)
+      .bind(day, cell.version, cell.sharers, cell.samples, ...KINDS.map(kind => cell[kind])))
+    statements.push(db.prepare('DELETE FROM stability_work WHERE day=?').bind(day), db.prepare('DELETE FROM stability_work_bins WHERE day=?').bind(day))
   }
+  await db.batch(statements)
+}
 
-  const daily: StabilityBucket[] = Array.from({ length: STABILITY_DAYS }, (_, index) => {
-    const k = day(STABILITY_DAYS - 1 - index)
-    return { start: k, sharers: count('dx', k), hours: hours('dc', k, LOG_SAMPLES_PER_HOUR), problems: problems('dx', 'dp', k), ...load('dc', 'dd', k), dropoutShare: dropoutShare('dg', k) }
-  })
-  const hourly: StabilityHour[] = Array.from({ length: STABILITY_HOURS }, (_, index) => {
-    const k = new Date(hourStart + index * 3600000).toISOString().slice(0, 13)
-    return { start: k + ':00:00Z', sharers: count('hh', k), hours: hours('hh', k, LIVE_READINGS_PER_HOUR), ...load('hc', 'hd', k) }
-  })
-  // The totals add up the shown daily buckets and nothing else, so subtracting the days from them leaves nothing.
-  let samples = 0, logged = false, found: StabilityProblems | null = null
-  for (const bucket of daily) {
-    if (bucket.hours !== null) { samples += row('dc', bucket.start)?.n ?? 0; logged = true }
-    if (bucket.problems) { found ??= Object.fromEntries(STABILITY_PROBLEMS.map(kind => [kind, 0])) as StabilityProblems; for (const kind of STABILITY_PROBLEMS) found[kind] += bucket.problems[kind] }
-  }
-  const foundCount = found ? Object.values(found).reduce((total, value) => total + value, 0) : 0
-  const syncs: StabilitySyncDay[] = daily.map(bucket => ({ day: bucket.start, started: 0, kept: 0, failed: 0, undone: 0 }))
-  const byDay = new Map(syncs.map(entry => [entry.day, entry]))
-  for (const entry of syncDays.results) { const target = byDay.get(entry.day), column = SYNC_COLUMNS[entry.event]; if (target && column) target[column] = entry.count }
-
-  // Complementary suppression: what the totals hold beyond the shown bases is the rest (development builds, hidden
-  // bases, reports without a base). When 1 to 4 sharers make up that rest, the shown base with the fewest sharers
-  // behind the figure is hidden too; it brings at least five of its own into the rest, so one step is enough.
-  const named = new Set([...rows.values()].filter(entry => ['bn', 'bh', 'bx', 'bs'].includes(entry.g)).map(entry => entry.k))
-  const passing = (g: string, among: Iterable<string> = named) => new Set([...among].filter(k => shown(row(g, k))))
-  const complement = (kept: Set<string>, g: string, rest: number) => {
-    if (rest <= 0 || rest >= MIN || !kept.size) return undefined
-    const smallest = [...kept].sort((x, y) => (row(g, x)!.s ?? 0) - (row(g, y)!.s ?? 0) || (row(g, x)!.n ?? 0) - (row(g, y)!.n ?? 0) || x.localeCompare(y))[0]
-    kept.delete(smallest)
-    return smallest
-  }
-  const withHours = passing('bh'), hiddenHours = complement(withHours, 'bh', row('rh', 'all')?.s ?? 0)
-  // `rp` counted the rest before that step; a base whose hours it hid loses its rate as well and joins it with 5 or more.
-  const withRate = passing('bx', withHours)
-  if (!(hiddenHours && shown(row('bx', hiddenHours)))) complement(withRate, 'bx', row('rp', 'all')?.s ?? 0)
-  // Running it now: every sharer's latest base is one row, so the rest is the sharers minus the shown rows.
-  const withSharers = passing('bn'), everyone = row('ts', 'all')?.s ?? 0
-  complement(withSharers, 'bn', everyone - [...withSharers].reduce((total, k) => total + (row('bn', k)!.s ?? 0), 0))
-  const baseRows: StabilityBase[] = [...named].map(k => {
-    const synced = row('bs', k)
-    return {
-      version: k, label: k === 'other' ? 'Older or development bases' : 'Base ' + k,
-      sharers: withSharers.has(k) ? count('bn', k) : null, hours: withHours.has(k) ? hours('bh', k, LOG_SAMPLES_PER_HOUR) : null,
-      problemsPer100h: withRate.has(k) ? per100h('bx', 'bp', 'bh', k) : null,
-      syncs: shown(synced) ? { started: synced.n ?? 0, kept: synced.a ?? 0, failed: synced.b ?? 0 } : null,
-    }
-  }).filter(base => base.sharers !== null || base.hours !== null || base.problemsPer100h !== null || base.syncs !== null)
-    .sort((x, y) => (y.version === 'other' ? -1 : VERSION_ORDER.indexOf(y.version)) - (x.version === 'other' ? -1 : VERSION_ORDER.indexOf(x.version)))
-  return {
-    generatedAt: iso, minSharers: STABILITY_MIN_SHARERS, from: day(STABILITY_DAYS - 1), to: day(0),
-    live: { sharersLastHour: count('ls', 'last'), loadLastHour: shown(row('ls', 'last')) ? load('lc', 'ld', 'last') : null },
-    totals: { sharers: count('ts', 'all'), hours: logged ? round(samples / LOG_SAMPLES_PER_HOUR, 1) : null, problems: found,
-      problemsPer100h: found && samples ? round(foundCount / (samples / LOG_SAMPLES_PER_HOUR) * 100, 2) : null },
-    daily, hourly, syncs, bases: baseRows,
+/** A closed day's base cells that may show: at least five counting members each, and when anything published that day
+ * falls outside the shown cells with fewer than five counting members behind it, the smallest shown cell is hidden too
+ * (it brings five of its own into the rest), so the day minus its cells never singles anyone out. */
+export async function shownCells(db: Database, day: string) {
+  const cells = (await db.prepare(`SELECT version,${SUMS} FROM stability_work WHERE day=? AND published=1 GROUP BY version`).bind(day).all<Sums & { version: string }>()).results
+  const shown = cells.filter(cell => cell.members >= MIN)
+  for (;;) {
+    const rest = await db.prepare('SELECT COUNT(*) AS n,COUNT(DISTINCT CASE WHEN member=1 AND samples>0 THEN sharer END) AS members FROM stability_work WHERE day=? AND published=1 AND version NOT IN (SELECT value FROM json_each(?))')
+      .bind(day, JSON.stringify(shown.map(cell => cell.version))).first<{ n: number; members: number }>()
+    if (!shown.length || !rest!.n || rest!.members >= MIN) return shown
+    shown.sort((a, b) => a.members - b.members || a.samples - b.samples || a.version.localeCompare(b.version)).shift()
   }
 }
 
-/** Works the aggregate out and stores it for every reader (the five-minute cron, or a GET that found none fresh); a
- * slower computation that started earlier never overwrites a newer one. */
-export async function refreshStability(db: Database, now = Date.now()): Promise<string> {
+/** The cron's step (worker.ts, every five minutes): closes any day left open before the next hour, processes up to
+ * STABILITY_HOURS_PER_RUN finished hours in order, and rebuilds the stored answer when anything changed or it is old.
+ * Returns the hours processed. */
+export async function runStability(env: Env, now = Date.now()) {
+  const db = env.DB!, secret = env.ADMIN_KEY_SHA256?.trim().toLowerCase() ?? ''
+  if (!/^[a-f0-9]{64}$/.test(secret)) throw new Error('The stability figures need ADMIN_KEY_SHA256 for their sharer digests.')
+  const last = await db.prepare('SELECT MAX(hour) AS hour FROM stability_hours').first<{ hour: string | null }>()
+  const first = Date.parse(dayOf(now - (STABILITY_DAYS - 1) * DAY) + 'T00:00:00Z')
+  let next = Math.max(last?.hour ? Date.parse(last.hour + ':00:00Z') + HOUR : first, first), done = 0
+  for (; done < STABILITY_HOURS_PER_RUN && next + HOUR + SETTLE_MS <= now; done++, next += HOUR) {
+    // A day the cron skipped past (it was down) closes before a later hour is added.
+    const day = dayOf(next)
+    const open = await db.prepare('SELECT day FROM stability_work WHERE day<? UNION SELECT day FROM stability_days WHERE closed=0 AND day<?').bind(day, day).all<{ day: string }>()
+    for (const row of open.results) await snapshotDay(db, row.day, now, true)
+    await processHour(db, secret, next, now)
+    await snapshotDay(db, day, now, iso(next).slice(11, 13) === '23')
+  }
+  const stored = await db.prepare("SELECT computed_at FROM shared_read_cache WHERE key='stability'").first<{ computed_at: number }>()
+  if (done || !stored || stored.computed_at < now - ANSWER_MINUTES * 60000) await storeStability(db, now)
+  return done
+}
+
+type DayRow = { day: string; closed: number; sharers: number; members: number; samples: number; cpu_mean: number | null; cpu_p95: number | null; dsp_mean: number | null; dsp_p95: number | null; dropout_share: number | null } & StabilityProblems & StabilityWarnings
+type CellRow = { day: string; version: string; sharers: number; samples: number } & StabilityProblems & StabilityWarnings
+const pick = <K extends string>(kinds: readonly K[], row: Record<K, number>) => Object.fromEntries(kinds.map(kind => [kind, row[kind]])) as Record<K, number>
+const add = <K extends string>(kinds: readonly K[], into: Record<K, number> | null, row: Record<K, number>) => {
+  const sum = into ?? Object.fromEntries(kinds.map(kind => [kind, 0])) as Record<K, number>
+  for (const kind of kinds) sum[kind] += row[kind]
+  return sum
+}
+const total = (counts: Record<string, number>) => Object.values(counts).reduce((sum, value) => sum + value, 0)
+const per100h = (counts: Record<string, number> | null, samples: number) => counts && samples ? round(total(counts) / (samples / SAMPLES_PER_HOUR) * 100, 2) : null
+
+/** The public answer from the snapshot tables alone (at most 30 day rows and their cells); see the contract. */
+export async function computeStability(db: Database, now = new Date()): Promise<PublicStability> {
+  const ms = now.getTime(), from = dayOf(ms - (STABILITY_DAYS - 1) * DAY), to = dayOf(ms)
+  const [days, cells, last] = await Promise.all([
+    db.prepare('SELECT * FROM stability_days WHERE day>=? AND day<=?').bind(from, to).all<DayRow>(),
+    db.prepare('SELECT * FROM stability_cells WHERE day>=? AND day<=?').bind(from, to).all<CellRow>(),
+    db.prepare('SELECT MAX(hour) AS hour FROM stability_hours').first<{ hour: string | null }>(),
+  ])
+  const byDay = new Map(days.results.filter(row => row.members >= MIN).map(row => [row.day, row]))
+  const daily: StabilityDay[] = Array.from({ length: STABILITY_DAYS }, (_, index) => {
+    const start = dayOf(ms - (STABILITY_DAYS - 1 - index) * DAY), row = byDay.get(start), closed = !!days.results.find(entry => entry.day === start)?.closed
+    if (!row) return { start, closed, sharers: null, hours: null, problems: null, warnings: null, cpuMean: null, cpuP95: null, dspMean: null, dspP95: null, dropoutShare: null }
+    return { start, closed, sharers: row.sharers, hours: round(row.samples / SAMPLES_PER_HOUR, 1), problems: pick(STABILITY_PROBLEMS, row), warnings: pick(STABILITY_WARNINGS, row),
+      cpuMean: row.cpu_mean, cpuP95: row.cpu_p95, dspMean: row.dsp_mean, dspP95: row.dsp_p95, dropoutShare: row.closed ? row.dropout_share : null }
+  })
+  let samples = 0, problems: StabilityProblems | null = null, warnings: StabilityWarnings | null = null
+  for (const row of byDay.values()) { samples += row.samples; problems = add(STABILITY_PROBLEMS, problems, row); warnings = add(STABILITY_WARNINGS, warnings, row) }
+  const latest = [...byDay.values()].filter(row => row.closed).sort((a, b) => b.day.localeCompare(a.day))[0]
+  const versions = new Map<string, { samples: number; problems: StabilityProblems | null; warnings: StabilityWarnings | null; sharers: number | null }>()
+  for (const cell of cells.results) {
+    if (!byDay.has(cell.day)) continue
+    const entry = versions.get(cell.version) ?? { samples: 0, problems: null, warnings: null, sharers: null }
+    entry.samples += cell.samples; entry.problems = add(STABILITY_PROBLEMS, entry.problems, cell); entry.warnings = add(STABILITY_WARNINGS, entry.warnings, cell)
+    if (cell.day === latest?.day) entry.sharers = cell.sharers
+    versions.set(cell.version, entry)
+  }
+  const bases: StabilityBase[] = [...versions].map(([version, entry]) => ({
+    version, label: 'Base ' + version, sharers: entry.sharers, hours: round(entry.samples / SAMPLES_PER_HOUR, 1),
+    problemsPer100h: per100h(entry.problems, entry.samples), warningsPer100h: per100h(entry.warnings, entry.samples),
+  })).sort((a, b) => VERSION_ORDER.indexOf(b.version) - VERSION_ORDER.indexOf(a.version))
+  return {
+    generatedAt: now.toISOString(), through: last?.hour ? iso(Date.parse(last.hour + ':00:00Z') + HOUR) : null, minSharers: MIN, from, to,
+    totals: {
+      sharers: latest?.sharers ?? null, sharersDay: latest?.day ?? null, hours: byDay.size ? round(samples / SAMPLES_PER_HOUR, 1) : null,
+      problems, problemsPer100h: per100h(problems, samples), warnings, warningsPer100h: per100h(warnings, samples),
+    },
+    daily, bases,
+  }
+}
+
+/** Builds the answer from the snapshots and stores it for every reader; an older build that finishes last never
+ * overwrites a newer one. */
+export async function storeStability(db: Database, now = Date.now()): Promise<string> {
   const body = JSON.stringify(await computeStability(db, new Date(now)))
   await db.prepare("INSERT INTO shared_read_cache(key,body,computed_at) VALUES('stability',?,?) ON CONFLICT(key) DO UPDATE SET body=excluded.body,computed_at=excluded.computed_at WHERE excluded.computed_at>shared_read_cache.computed_at").bind(body, now).run()
   return body
 }
 
-/** The stored aggregate as JSON text; worked out here only when it is missing or older than STABILITY_STALE_MINUTES
- * (a fresh deploy, or a cron that failed). There is no way to ask for a fresh one. */
+/** The stored answer as JSON text, built here from the snapshots (never from reports) when missing or older than
+ * ANSWER_MINUTES. */
 export async function readStability(db: Database, now = Date.now()): Promise<string> {
-  const saved = await db.prepare("SELECT body FROM shared_read_cache WHERE key='stability' AND computed_at>?").bind(now - STABILITY_STALE_MINUTES * 60000).first<{ body: string }>()
-  return saved ? saved.body : refreshStability(db, now)
+  const saved = await db.prepare("SELECT body FROM shared_read_cache WHERE key='stability' AND computed_at>?").bind(now - ANSWER_MINUTES * 60000).first<{ body: string }>()
+  return saved ? saved.body : storeStability(db, now)
+}
+
+/** For the hourly diagnostics cleanup: snapshots keep the 30 shown days, the processed hours and the seen records 31
+ * days. Working rows normally go when their day closes; any left of a day before the one being processed (a close that
+ * failed) go once they are two days old. The day being processed keeps its rows, also during a backfill. */
+export function stabilityCleanup(db: Database, now = new Date()): Statement[] {
+  const ms = now.getTime(), shown = dayOf(ms - (STABILITY_DAYS - 1) * DAY), seen = dayOf(ms - (STABILITY_DAYS + 1) * DAY), stale = dayOf(ms - 2 * DAY)
+  const left = "day<? AND day<(SELECT substr(MAX(hour),1,10) FROM stability_hours)"
+  return [
+    db.prepare('DELETE FROM stability_days WHERE day<?').bind(shown), db.prepare('DELETE FROM stability_cells WHERE day<?').bind(shown),
+    db.prepare('DELETE FROM stability_hours WHERE hour<?').bind(seen), db.prepare('DELETE FROM stability_seen WHERE day<?').bind(seen),
+    db.prepare('DELETE FROM stability_work WHERE ' + left).bind(stale), db.prepare('DELETE FROM stability_work_bins WHERE ' + left).bind(stale),
+  ]
 }

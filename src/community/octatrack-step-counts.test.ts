@@ -105,7 +105,7 @@ describe('identifier-free install-guide and invitation counts on the server', ()
       { event: 'base_install_failed', detail: 'no-webusb', count: 1 }, { event: 'base_install_failed', detail: 'other', count: 3 }, { event: 'base_install_failed', detail: 'site-outdated', count: 1 },
       { event: 'base_install_failed', detail: 'update-failed', count: 1 }, { event: 'base_install_failed', detail: 'update-refused', count: 1 }, { event: 'base_install_failed', detail: 'wrong-base', count: 1 }])
     expect(rows.find(row => row.event === 'base_guide_opened')).toEqual({ event: 'base_guide_opened', detail: '', count: 1 })
-    expect(rows.filter(row => row.event.startsWith('diagnostics_invite_'))).toHaveLength(12)
+    expect(rows.filter(row => row.event.startsWith('diagnostics_invite_'))).toHaveLength(DIAGNOSTIC_INVITATION_PLACEMENTS.length * 3)
     expect(rows.filter(row => row.event === 'base_guide_step')).toHaveLength(BASE_GUIDE_STEPS.length)
     expect(rows.find(row => row.event === 'usb_sync_failed_reason' && row.detail === 'other')?.count).toBe(2)
   })

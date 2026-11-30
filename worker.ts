@@ -18,7 +18,7 @@ import { cleanupRemoteSessions } from './server/remote-sessions'
 import { syncAgentClaims } from './server/agent-board'
 import { cleanupAgentSessions } from './server/agent-sessions'
 import { dispatchMaintenance } from './server/maintenance-bot'
-import { refreshStability } from './server/stability'
+import { runStability } from './server/stability'
 import { handleCommunity } from './server/transport'
 import type { Env } from './server/platform'
 export { RemoteSessionRelay } from './server/remote-relay'
@@ -49,7 +49,7 @@ export default {
     if (event.cron === '*/5 * * * *') {
       context.waitUntil(sendMemberWelcomes(env, env.DB))
       context.waitUntil(dispatchMaintenance(env, env.DB).catch(error => console.error(`Maintenance bot dispatch failed: ${failureDetail(error)}`)))
-      context.waitUntil(refreshStability(env.DB).catch(error => console.error(`Stability aggregate failed; the page keeps the last one: ${failureDetail(error)}`)))
+      context.waitUntil(runStability(env).catch(error => console.error(`Stability hour failed; the next run retries it: ${failureDetail(error)}`))) // finished hours only, a few a run
       return
     }
     const db = env.DB

@@ -2,98 +2,95 @@
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 
 /** The public Stability page (#stability, GET /api/stability, server/stability.ts): how Modwerk Octatrack units run,
- * from the diagnostics members and guests chose to share. Anonymous aggregates only: no report, account, guest, module
- * list, incident detail or development base ever leaves the server, and every figure worked out from shared reports
- * is null unless at least STABILITY_MIN_SHARERS distinct sharers stand behind that exact figure, and no figure can be
- * subtracted from another to recover a hidden one: the totals add up the shown days only, the hours carry only live
- * load, and a base is hidden too when fewer than STABILITY_MIN_SHARERS sharers would make up the rest. */
+ * from the diagnostics members and guests chose to share. Anonymous aggregates only, published in batches:
+ * - The cron processes each finished UTC hour once and adds it to its day only when the day's waiting hours come from
+ *   at least STABILITY_MIN_SHARERS counting members (verified, not suspended, not developers, admins or module
+ *   authors and maintainers) who logged time; guests' reports add data but never count towards the five. So two
+ *   answers in a row never differ by fewer than five people.
+ * - A day is frozen once it closes and kept 30 days; withdrawn or expired reports do not change it afterwards.
+ * - Base versions show per closed day only with five counting members, and a day's smallest shown base is hidden when
+ *   fewer than five would be left outside the shown ones, so no figure can be subtracted from another.
+ * - Reports from development builds (any base that is not a published version) and from developer accounts count
+ *   nowhere. */
 export const STABILITY_MIN_SHARERS = 5
-/** diag.h's incident kinds that show a problem, in the order the page lists them. */
-export const STABILITY_PROBLEMS = ['freeze', 'crash', 'stall', 'hot', 'shed'] as const
+/** diag.h's incident kinds that are real problems, in the order the page lists them. */
+export const STABILITY_PROBLEMS = ['freeze', 'crash', 'stall'] as const
+/** Incidents where the base's guards stepped in to protect the unit: load at 90 % or more, the frame guard skipping
+ * tracks. Shown apart from problems. */
+export const STABILITY_WARNINGS = ['hot', 'shed'] as const
 export type StabilityProblem = typeof STABILITY_PROBLEMS[number]
+export type StabilityWarning = typeof STABILITY_WARNINGS[number]
 /** The same words as the admin Octatrack statistics (OctatrackAdmin.tsx imports them). */
-export const STABILITY_PROBLEM_LABELS: Record<StabilityProblem, string> = { freeze: 'UI froze', crash: 'Crash', stall: 'DSP stall', hot: 'Load at 90% or more', shed: 'Frame guard skipped tracks' }
+export const STABILITY_PROBLEM_LABELS: Record<StabilityProblem | StabilityWarning, string> = { freeze: 'UI froze', crash: 'Crash', stall: 'DSP stall', hot: 'Load at 90% or more', shed: 'Frame guard skipped tracks' }
 /** A unit log window whose longest gap between two audio frames is past this many µs had a dropout: a frame is 363 µs
  * and past about 515 µs the DSPs starve (sdk/machines/octatrack/elekloader/diag.h, struct diag_load). */
 export const STABILITY_DROPOUT_GAP_US = 515
 export const STABILITY_DAYS = 30
-export const STABILITY_HOURS = 48
 /** The width of the load histograms p95 is read from, per mille: a p95 is the upper edge of its bin (20 = 2 %). */
 export const STABILITY_LOAD_BIN = 20
-/** The client polls every 30 s while visible; the Worker works the answer out every 5 minutes (worker.ts cron) and the
- * GET works it out itself only when the stored one is older than this. */
-export const STABILITY_STALE_MINUTES = 15
+/** The page calls the figures paused when the last processed hour ended longer ago than this (normally about 1 h). */
+export const STABILITY_PAUSED_MINUTES = 120
 
-/** Incidents of each problem kind, deduplicated across a log's re-uploads. */
 export type StabilityProblems = Record<StabilityProblem, number>
+export type StabilityWarnings = Record<StabilityWarning, number>
 
-/** Load in per mille (1000 = 100 %), each null below the threshold or without readings. DSP is the busier of the two
- * cores (tracks 1-4 and tracks 5-8) in each reading. Both figures are read from 5-minute averages: a log window's mean,
- * or the mean of a live report's ten 30-second readings, so a spike shorter than that is smoothed out. Means are
- * weighted by time; p95 is the level 95 % of those 5-minute averages stayed at or under, to STABILITY_LOAD_BIN. */
-export interface StabilityLoad { cpuMean: number | null; cpuP95: number | null; dspMean: number | null; dspP95: number | null }
-
-/** One UTC hour of live `load` readings. Every field but `start` is null below the threshold. It holds no log record,
- * so no hour can be subtracted from a day: problems and dropouts are daily only. */
-export interface StabilityHour extends StabilityLoad {
-  /** A day 'YYYY-MM-DD', or an hour 'YYYY-MM-DDTHH:00:00Z'. The last bucket is the current, partial one. */
+/** One UTC day. Every field but `start` and `closed` is null until a batch of at least STABILITY_MIN_SHARERS counting
+ * members is published for it. */
+export interface StabilityDay {
+  /** 'YYYY-MM-DD'. */
   start: string
-  /** Distinct sharers behind any figure of this bucket: in an hour, those whose live readings it holds; in a day,
-   * those whose log windows or incidents it holds (the load and dropouts can have fewer, each gated on its own). */
+  /** The day is over and frozen; an open day (today, or yesterday until its last hour is processed) grows by batches. */
+  closed: boolean
+  /** Distinct sharers behind the day's shown batches, guests included. */
   sharers: number | null
-  /** Unit hours: in a daily bucket the time the units' own logs cover (connected or not); in an hourly bucket the
-   * time the site watched connected units' meters (the live `load` readings). One decimal. */
+  /** Unit hours the units' own logs cover (connected or not). One decimal. */
   hours: number | null
-}
-
-/** One UTC day. Every field but `start` is null below the threshold. */
-export interface StabilityBucket extends StabilityHour {
-  /** From the units' logs, placed at the time the site first received each record. */
+  /** Incidents by kind, each log record counted once (by the hour the site first received it). */
   problems: StabilityProblems | null
-  /** Share (0-1) of the logged 5-minute windows with an audio dropout (STABILITY_DROPOUT_GAP_US); null before log
-   * version 2 or below the threshold. By the time the site first received each window, like `problems`. */
+  warnings: StabilityWarnings | null
+  /** Load in per mille (1000 = 100 %) from the logs' 5-minute windows, weighted by time; p95 to STABILITY_LOAD_BIN.
+   * DSP is the busier of the two cores in each window. */
+  cpuMean: number | null
+  cpuP95: number | null
+  dspMean: number | null
+  dspP95: number | null
+  /** Closed days only: the mean over sharers of each one's share (0-1) of 5-minute windows with an audio dropout
+   * (STABILITY_DROPOUT_GAP_US), so one unit cannot make a spike; null with fewer than five counting members with frame
+   * timing (log version 2). */
   dropoutShare: number | null
 }
 
-/** Site-wide sync counts for one UTC day. They carry no identifier at all, so they are shown without the threshold
- * and count every sync, shared diagnostics or not. */
-export interface StabilitySyncDay { day: string; started: number; kept: number; failed: number; undone: number }
-
-/** One published base version, or `other`: older bases from before versions and development builds, pooled so no
- * build can single out a developer. Hours and problems come from the shown days only, like the totals. When 1 to 4
- * sharers fall outside every shown base for a figure, that figure of the smallest shown base is null too, so the totals
- * minus the bases never single anyone out. Shown when at least one figure passes; the rest are null. */
+/** One published base version, from its shown day cells (closed days only); every layout of a version counts together. */
 export interface StabilityBase {
-  version: string | 'other'
-  /** 'Base 0.8.3', or 'Older or development bases'. */
+  version: string
+  /** 'Base 0.8.3'. */
   label: string
-  /** Sharers whose latest report came from this base: how many run it now. */
+  /** Sharers on this base on the last closed day, when its cell shows there. */
   sharers: number | null
-  /** Logged unit hours on this base, and its problems per 100 of them (two decimals). */
   hours: number | null
+  /** Per 100 logged unit hours, two decimals. */
   problemsPer100h: number | null
-  /** Sharers' syncs reported while running this base (every sync_failed counts, like the site-wide counts). */
-  syncs: { started: number; kept: number; failed: number } | null
+  warningsPer100h: number | null
 }
 
 export interface PublicStability {
-  /** When the server worked this out (ISO). */
+  /** When the server built this answer (ISO). */
   generatedAt: string
+  /** The end of the last processed hour (ISO), or null before the first one. */
+  through: string | null
   minSharers: number
   /** The 30 UTC days covered, oldest and today. */
   from: string
   to: string
-  /** The last 60 minutes of live `load` readings. */
-  live: { sharersLastHour: number | null; loadLastHour: StabilityLoad | null }
-  /** The shown days together (null days add nothing), so they equal the sums of `daily`; `sharers` counts each
-   * sharer of the 30 days once. problemsPer100h: logged problems per 100 logged unit hours. */
-  totals: { sharers: number | null; hours: number | null; problems: StabilityProblems | null; problemsPer100h: number | null }
-  /** STABILITY_DAYS buckets, oldest first, today last. Load and hours from the units' logs. */
-  daily: StabilityBucket[]
-  /** STABILITY_HOURS buckets, oldest first, the current hour last. Load and hours from the live readings. */
-  hourly: StabilityHour[]
-  /** STABILITY_DAYS days, oldest first. */
-  syncs: StabilitySyncDay[]
-  /** Newest published version first, `other` last. */
+  /** The shown days added up, so they equal the sums of `daily`. `sharers` is the last closed day's (`sharersDay`):
+   * no sharer is followed from one day to the next. */
+  totals: {
+    sharers: number | null; sharersDay: string | null; hours: number | null
+    problems: StabilityProblems | null; problemsPer100h: number | null
+    warnings: StabilityWarnings | null; warningsPer100h: number | null
+  }
+  /** STABILITY_DAYS days, oldest first, today last. */
+  daily: StabilityDay[]
+  /** Newest published version first; only versions with a shown cell. */
   bases: StabilityBase[]
 }
