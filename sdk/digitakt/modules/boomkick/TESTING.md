@@ -32,6 +32,7 @@ Reported by the author on BK07, and BK08:
 - All eight knobs act while the kick rings; knob D does not open the sample list; CLIK above 64 gives a clear click.
 - Its level is close to a stock sample's, with no noise at the end of the sound.
 - A project survives save, power cycle and reload; p-locks and LFOs (group BOOM) work.
+- Load: three BOOMKICK tracks play cleanly at once; from four it starts to lag (author's report, no DSP percentage read).
 - BK07: turning TGHT made a digital noise. BK08 fades the filter in and out; the author reports it clean.
 
 Not tested: OS 1.53, and other modules beside BoomKick.

@@ -136,9 +136,9 @@
     "memoryBytes": 5544,
     "fastBytes": 0,
     "load": {
-      "display": "Not measured yet",
-      "method": "unmeasured",
-      "conditions": "Not measured on a unit."
+      "display": "Three BOOMKICK tracks play cleanly on hardware; from four it starts to lag",
+      "method": "hardware",
+      "conditions": "Author's Digitakt I, OS 1.54, Core 2.1, Machine Pages 1.2 and BoomKick (build BK08), 2026-11-30, as reported by the author by ear and by the unit's response; no DSP percentage read."
     }
   },
   "evidence": {

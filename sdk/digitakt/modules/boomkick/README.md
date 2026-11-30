@@ -55,7 +55,7 @@ Requires Core 2.1 and Machine Pages. Built for OS 1.53 and 1.54. It claims SRC m
 - **What it patches.** Nothing: BoomKick has no sites. It renders from Machine Pages' `ev_render_voices` event (order 20), right after the stock source voices and before the buffers reach AMP and filter. Machine Pages draws the page names, value texts, knob scaling and LFO names from BoomKick's page descriptor.
 - **Memory.** 5,544 bytes in the shared mod memory; no fast SRAM. The engine computes its exponentials instead of reading tables.
 - **Other mods.** Machine Pages, DigiChain and DigiSlicer patch the same parameter-range sites, so BoomKick cannot yet be combined with DigiSlicer, Digi Mono or Digi Poly. A shared range hook in the base would allow it.
-- **DSP load** is not measured yet.
+- **Track count.** Three BOOMKICK tracks play cleanly at once on hardware (OS 1.54); from four it starts to lag. This is the author's report, without a DSP percentage.
 
 ## Tests and measurements
 
