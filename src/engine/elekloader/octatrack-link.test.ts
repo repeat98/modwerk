@@ -540,13 +540,14 @@ describe('sending a module', () => {
     })
     it('does not send again after a refusal, a lost reply to another command or a cancelled sync', async () => {
       const unit = fakeUnit(), base = fakeSession(unit)
-      let stages = 0, lose: 'begin' | 'chunk' | undefined
+      let stages = 0, lose: 'begin' | 'chunk' | 'refused' | undefined
       const connect: typeof base = async (...args) => {
         const session = await base(...args)
         return Object.create(session, { stage: { value: (...stage: Parameters<typeof session.stage>) => {
           ++stages
           if (lose === 'begin') throw new UploadUnconfirmedError('begin was not confirmed', session.status, new DOMException('fixture', 'NetworkError'), { command: 'begin' })
           if (lose === 'chunk') throw new UploadUnconfirmedError('chunk was not confirmed', session.status, new DOMException('fixture', 'AbortError'), { command: 'chunk', chunkOffset: 0 })
+          if (lose === 'refused') throw new UploadUnconfirmedError('chunk was not confirmed', session.status, new VendorTransportError('The device kept refusing the submission.', true), { command: 'chunk', chunkOffset: 0 })
           return session.stage(...stage)
         } } })
       }
@@ -560,6 +561,9 @@ describe('sending a module', () => {
         expect(stages).toBe(2)
         lose = 'chunk'; await link.update('PREVIEW VOL', one)
         expect(stages).toBe(3)
+        lose = 'refused'; await link.update('PREVIEW VOL', one) // the unit refused the SUBMIT: no piece size changes that
+        expect(stages).toBe(4)
+        expect(localStorage.getItem(STAGE_CHUNK_KEY)).toBeNull()
       } finally { log.mockRestore() }
     })
     it.each([['256', 256], ['1024', 1024], ['999', 4044], ['', 4044]] as const)('starts in pieces of %s set by hand as %s bytes', async (stored, chunk) => {

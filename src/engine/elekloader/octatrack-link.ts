@@ -77,12 +77,13 @@ function rememberedChunk(): number {
     return STAGE_CHUNKS.slice(1).some(size => size === stored) ? stored : UPLOAD_CHUNK
   } catch { return UPLOAD_CHUNK }
 }
-/** A CHUNK whose transfer the browser reported failed or that got no reply in time: no refusal from the unit, no
- * malformed reply, not cancelled or unplugged. */
+/** A CHUNK whose transfer the browser reported failed or that got no reply in time: no refusal from the unit (a
+ * SUBMIT it kept stalling at its SETUP or reported refused, which no piece size changes), no malformed reply, not
+ * cancelled or unplugged. */
 function stalledChunk(error: unknown) {
   if (!(error instanceof UploadUnconfirmedError) || error.upload?.command !== 'chunk') return false
   const cause = error.cause
-  return cause instanceof VendorTransportError || ['NetworkError', 'TimeoutError'].includes(errorName(cause))
+  return cause instanceof VendorTransportError ? !cause.notExecuted : ['NetworkError', 'TimeoutError'].includes(errorName(cause))
 }
 
 /** The base on the unit stages less than this image needs (its upload capacity). Nothing was sent. */
