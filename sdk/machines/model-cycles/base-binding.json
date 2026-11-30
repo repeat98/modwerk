@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "identity": "e795802899d8a610619f6866ee2ecdd9987bbb77ae932b3d3427787aa1425e15",
+  "identity": "dda53ffd0950b3184b5fdc4ef9cfe529f835bd8c8ae100d01d8e4fd2243f9c87",
   "package": "core-0.3.elemod",
   "sections": {
     ".boot": 94,

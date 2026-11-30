@@ -134,6 +134,8 @@ describe('pr:ready verdict', () => {
     expect(verdict.notes.join(' ')).toContain('directly to base/<machine>-next')
     expect(verdict.notes.join(' ')).not.toContain('gh pr create --draft')
     expect(verdict.notes.join(' ')).not.toContain('open or update the PR')
+    expect(verdict.notes.join(' ')).toContain('npm run pr:body -- FILE.md --draft') // the draft's describe check wants Edge cases
+    expect(readiness({ instrument: ['src/engine/assets/octatrack-base.elemod'], description: [] }).notes.join(' ')).not.toContain('npm run pr:body')
   })
   it('prompts the agent to verify GitHub after full readiness on a contribution', () => {
     for (const input of [{}, { instrument: ['public/octatrack-modules/synth/example.mwrm'] }]) {
