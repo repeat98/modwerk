@@ -2,6 +2,7 @@
   "schema": 1,
   "module": "arr-rows",
   "version": "0.2.0-experimental",
+  "sourceSha256": "f218b36610082589fe37ca3e0d675bc4c9572d39427ffeea27a603a10c9b5ab5",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {
