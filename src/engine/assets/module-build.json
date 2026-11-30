@@ -3,7 +3,7 @@
   "kind": "source-packages",
   "sourceCommit": "7af6aae571d85cd37b9838eaec9d5536ba448cbf",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "2d01b450935638bc4ad691bb4728e6e1454d0c90c96524620e40413fbc2862f1",
+  "sourceTreeSha256": "c60a06a773dc5dff7b100c7251e26d7c779b350c6abeb73c00f2f2f3bfcaf121",
   "compilerSha256": "8af49c274be92a98fe2cf59b8a4c64c51ac0b9486b1ace0e42928cb279a576a5",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
