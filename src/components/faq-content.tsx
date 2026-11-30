@@ -445,7 +445,7 @@ const octatrack: FaqSection[] = [
         answer: <>
           <p>Nothing unless you agree: sharing diagnostics is optional. With it on, the site sends what went wrong and where: sync results, self-test results, load readings, and what the Octatrack was doing when it overloaded, froze or crashed.</p>
           <p>It never sends firmware, samples, audio, project, sample or set names, or serial numbers. You can stop sharing and delete your reports under <a href="#octatrack/setup">Setup</a>.</p>
-          <p>Your reports stay private. The public <a href="#stability">Stability page</a> shows only anonymous totals from everyone who shares, each one only once at least 5 people stand behind it.</p>
+          <p>Your reports stay private. The public <a href="#stability">Stability page</a> shows only anonymous daily totals, added in batches that at least 5 sharing members stand behind. Developer accounts and development builds are left out.</p>
         </>,
       },
       ...account.slice(3),
