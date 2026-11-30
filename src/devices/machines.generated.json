@@ -362,7 +362,8 @@
           "note": "The Modwerk base allocates four hook entries per shared event collection."
         }
       ]
-    }
+    },
+    "deviceMaintainer": "btzz5w8w5d-star"
   },
   {
     "schemaVersion": 1,
