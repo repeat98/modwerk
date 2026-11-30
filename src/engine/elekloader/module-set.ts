@@ -332,7 +332,10 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
   const ids = [...new Set([...published.keys(), ...groups.flatMap(group => group.variants.filter(variant => variant.current).flatMap(variant => variant.members.map(member => member.id))),
     ...(audioPackages || Object.keys((baseBinding as { variants?: object }).variants ?? {}).length > 1 ? [USB_AUDIO_MODULE] : [])])]
   const name = (id: string) => published.get(id)?.name ?? MODULES.find(module => module.id === id)?.name ?? id
-  type Step = { id: string; name: string; add?: RuntimePackage; undo?: RuntimePackage; group?: boolean }
+  /** A machine package's members on the unit: `holds`, the ones this step takes out (the base refuses while a Part names
+   * one: machine_admission.c `dropped`); `keeps`, the ones it updates in place (refused only while one's pages are open:
+   * machine_ui_lifetime, no Part check). */
+  type Step = { id: string; name: string; add?: RuntimePackage; undo?: RuntimePackage; group?: boolean; holds?: string[]; keeps?: string[] }
   function plan(target: InventoryTarget, current: Inventory) {
     const changes = inventoryChanges(current, target)
     if (changes.stockOff.length || changes.stockOn.length)
@@ -360,7 +363,11 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
       if (wanted.length && !next) throw new ModuleSetError(`${list(wanted.map(name))} don’t have a verified USB package for this combination yet.`)
       if (previous && previous.layout === next?.layout) continue
       if (next) updates.push(...wanted.filter(id => current.moduleIds.includes(id)))
-      if (next || previous) steps.push({ id: group.id, name: group.name, add: next, undo: previous, group: true })
+      // Only a member that leaves is checked against the Parts; one that stays is refused only while its pages are open.
+      const leaves = (member: { id: string }) => !next?.members.some(item => item.id === member.id)
+      const holds = previous?.members.filter(leaves).map(member => name(member.id)) ?? []
+      const keeps = previous?.members.filter(member => !leaves(member)).map(member => name(member.id)) ?? []
+      if (next || previous) steps.push({ id: group.id, name: group.name, add: next, undo: previous, group: true, ...(holds.length ? { holds } : {}), ...(keeps.length ? { keeps } : {}) })
     }
     const inGroup = (id: string) => members.has(id) && current.runtimeGroups?.some(record => groups.find(group => group.id === record.id)?.variants.find(variant => variant.layout === record.layout)?.members.some(member => member.id === id))
     // Older individual machine inventories do not retain a verified package identity for exact Undo.
@@ -499,6 +506,11 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
       }
       // A removal, or a machine package replacing the one on the unit (it has the previous one as its undo), changes what a
       // track may be using; a new module cannot be in use yet.
+      // How a track holds it, so refusal 7 can say where to look (octatrack-link.ts inUseText).
+      function heldAs(step: Step): { heldAs?: 'effect' | 'machine' } {
+        const module = MODULES.find(item => item.id === step.id)
+        return step.group || module?.category === 'machines' ? { heldAs: 'machine' } : module?.fxId !== undefined ? { heldAs: 'effect' } : {}
+      }
       function configured(entry: RuntimePackage, preset: number) {
         const data = packages.get(entry)!
         return entry.installPresets ? audioWithPreset(data, preset) : data
@@ -507,7 +519,8 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
         // A switched-off package is already held byte-for-byte in the unit's shelf.
         // The atomic set transaction preserves it for rollback without a host copy.
         undo: step.undo?.installPresets && current.offIds?.includes(step.id) &&
-          current.usbAudioInstallPreset === undefined ? undefined : step.undo ? configured(step.undo, current.usbAudioInstallPreset ?? 0) : step.add ? removalPackage(step.id) : undefined, ...(!step.add || step.undo ? { replaces: true } : {}),
+          current.usbAudioInstallPreset === undefined ? undefined : step.undo ? configured(step.undo, current.usbAudioInstallPreset ?? 0) : step.add ? removalPackage(step.id) : undefined,
+        ...(!step.add || step.undo ? { replaces: true, ...heldAs(step), ...(!step.add ? { removes: true } : {}), ...(step.holds ? { holds: step.holds } : {}), ...(step.keeps ? { keeps: step.keeps } : {}) } : {}),
         // USB Audio's package changes the unit's USB configuration: the base reconnects once (usb_function.c).
         ...(audioPackages && step.id === USB_AUDIO_MODULE ? { reconnects: true } : {}) })) }
     },

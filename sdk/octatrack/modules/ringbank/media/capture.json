@@ -1,0 +1,33 @@
+{
+  "firmware": "1.40C",
+  "moduleVersion": "0.1.0-experimental",
+  "hardware": true,
+  "model": "MKII",
+  "capturedOn": "2026-11-29",
+  "capturedBy": "ilia-murzinov",
+  "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
+  "baseIdentity": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
+  "packageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
+  "sourceRevision": "74cdfd122630ad59fb191bfab727e19acc07f1d7",
+  "setup": "Octatrack MKII, OS 1.40C, dev twin 46a4d71. Two distinct LCD frames kept for the site gallery (chooser + performance page). Dropped duplicate byte-identical PNGs ot-location.png and ot-setup-gains.png; GN/SCAL/LIM SETUP frame to recapture.",
+  "palette": {
+    "on": [24, 24, 24],
+    "off": [255, 255, 255]
+  },
+  "images": [
+    {
+      "path": "ot-setup-chooser.png",
+      "sha256": "ffb6eee357bd2f300de757c4fc6f66aa0afbff82c14b62ab2e1c49dd4cf66e8f",
+      "scale": 2,
+      "page": "FX2 SETUP (effect chooser)",
+      "state": "Track 2: FUNC+FX2 with RINGBANK highlighted in the chooser list."
+    },
+    {
+      "path": "ot-controls.png",
+      "sha256": "0b8ba5746800d245ca500a160ac9463453952960c18d1c53b80dbadabb7aa14d",
+      "scale": 2,
+      "page": "FX2",
+      "state": "Track 2 FX2 performance page: PIT1–PIT4, DECY, MIX at defaults; footer FX2 RINGBANK."
+    }
+  ]
+}

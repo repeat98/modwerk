@@ -283,8 +283,8 @@ stall since the last start) with each track's machine bytes, the effect each slo
 input layer and the last 16 keys. Layout in `diag.h`; a new layout needs a new `DIAG_VERSION`. LOG (0xC1, bRequest 37,
 wValue the page, 244 bytes) reads it; the site uploads it only with diagnostics consent
 (`src/engine/elekloader/device-log.ts`). On development bases `npm run device -- diaglog` prints it and
-`freezetest:N` holds the UI tick N seconds (1-10) to try a freeze. Vendor request numbers 31-36 are taken (saved-set
-export 31-33, volatile journal 34-36, which refuses anything else there): pick a new one above 37 and check `ep0.c`.
+`freezetest:N` holds the UI tick N seconds (1-10) to try a freeze. Vendor requests 31-36 are taken (saved-set
+export 31-33, volatile journal 34-36, which refuses anything else there), up to 44 too: check `ep0.c` first.
 
 ### Boot guard
 
@@ -306,11 +306,11 @@ header that is not whole is never trusted for its generation: a write cut short 
 ### The base's version
 
 A base has a version for people, `major.minor` or `major.minor.patch`, in [`base-version.json`](base-version.json)
-(owner, 16 November 2026; 0.7 is the first). A patch of 0 is left out, so 0.7 is not 0.7.0. `build_core.py` builds it into the base, whose status page says it in its title (`MODWERK BASE 0.7`).
+(0.7 is the first). A patch of 0 is left out, so 0.7 is not 0.7.0. `build_core.py` builds it into the base, whose status page says it in its title (`MODWERK BASE 0.7`).
 `npm run octatrack:base -- --write` records the version's identities, one per USB Audio layout, in
 [`base-versions.json`](../base-versions.json), from which the site names the base a unit reports; a base from before
 versions, or a development build, keeps the start of its identity. Raise the number for every base that is published:
-the patch one for an update (0.7 to 0.7.1, owner, 16 November 2026), the minor or major one only when the owner says so. The build refuses a
+the patch one for an update (0.7 to 0.7.1), the minor or major one only when the owner says so. The build refuses a
 version that `origin/main` already has with other contents. The identity stays what packages, saved sets and USB check.
 
 ### Modules on and off
@@ -340,6 +340,10 @@ A host reads the shelf with OFF (0xC1, bRequest 40, wValue the first entry, wLen
 reply, the count of all, then 56 bytes a module, an INVENTORY entry and its package's SHA-256, 5 a page. The site lists
 those modules as switched off. A sync leaves the ones its set has as they are and removes the others with the
 removal package any module gets (`sdk/tests/runtime_card_guard.c`: the loader takes one for a module that is not running).
+
+Before a sync sends anything the site asks IN USE (0xC1, bRequest 44, feature bit 14, [`in_use.h`](in_use.h)) where
+each module it removes or replaces is in use: current-Part effect slots, a removed machine's Part copies, an open page.
+The engine answers with the refusal's own checks, so it names what refusal 7 (or 11) would; BUSY during a transaction.
 
 ### Status page
 
@@ -488,10 +492,8 @@ refusal fence. Cached vendor results, ownership, a deliberate drain/acknowledgem
 and MSC/disk-mode admission still need the engine-owned transition policy.
 See [EP0 staging evidence](../evidence/usb-profile-ep0-fence-20261021.json).
 
-The six USB handler dispatchers preserve their entry registers and CCR. Their
-earlier lookup retained the registers but changed flags; an exact-image
-audio-off GET_INTERFACE check exposed 30 mismatches across 32 CCR values,
-although its original PEA leaves CCR unchanged. The maintained profile probe
+The six USB handler dispatchers preserve their entry registers and CCR (an earlier
+lookup changed flags: see the evidence below). The maintained profile probe
 checks the actual PEA continuation, all 1,344 selected handler-entry contexts,
 and a skipped-SR-restoration control. These captures replace dormant continuations
 only after USB checks finish; they do not establish real ISR timing or host recovery.
@@ -500,9 +502,7 @@ See [dispatcher context evidence](../evidence/usb-profile-dispatch-context-20261
 In the shared base adapter, the high-speed twenty-channel packet watermark trails
 the raw track counter by one block, because MAIN/CUE land later. Its startup
 clear also covers the earlier reader cursor and future master-CUE gap. The
-unchanged raw counter still drives producers. This was found with a poisoned
-shared ring and near-drained packet queue; one timing-dependent streaming pass
-did not prove the original cushion sufficient. The same reader error also
+unchanged raw counter still drives producers. The same reader error also
 reproduces in the earlier ordinary base with synthetic counters, so ordinary
 base builds now use the guard too. The bounded first-frame cost, real DSP
 pairing and audio remain hardware qualification gaps. The card module retains

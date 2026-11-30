@@ -375,7 +375,7 @@ export async function takeUnitTurn(options = {}) {
 // Device steps (device.mjs do, a line to `serve`) that only read: beside someone else's turn they change nothing it relies
 // on. Everything else drives the unit: keys, encoders and the fader, a pick, a Part, a trial, a boot, the self-test, and
 // the readings that restart a measurement window (guard, cpu, gap) or occupy the session for seconds (profile, a watch).
-const READ_STEPS = [/^(ui|screen|state|stats|report|loader|missing|inventory|crash|stall|diaglog|saved|memory|dspmap)$/, /^png:\S+$/, /^mem:0x[0-9a-f]+:\d+$/i, /^w\d+$/]
+const READ_STEPS = [/^(ui|screen|state|stats|report|loader|missing|inuse|inventory|crash|stall|diaglog|saved|memory|dspmap)$/, /^png:\S+$/, /^mem:0x[0-9a-f]+:\d+$/i, /^w\d+$/]
 /** Whether a device step sequence drives the unit (needs the turn) or only reads it. */
 export function sequenceDrives(line) {
   const steps = String(line ?? '').trim().split(/\s+/).filter(Boolean)
