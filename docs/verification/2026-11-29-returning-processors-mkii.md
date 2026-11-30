@@ -20,6 +20,11 @@ No Keep, adoption of a foreign card set or cost-table write was sent. The
 subsequent owner-authorized native CF flash/restoration sequence is recorded
 below; the earlier RAM trials did not write firmware.
 
+The USB Undo confirmation client tested during this session is separate host
+work and is being split into its own fix proposal. Its historical results below
+remain attributed to that client; it is not part of the processor Base change.
+The 0.8.5 integration is size-blocked and has not run on a unit.
+
 ## Starting set and RAM boot
 
 Before boot, read-only checks matched the exact original Baseeb667962 and

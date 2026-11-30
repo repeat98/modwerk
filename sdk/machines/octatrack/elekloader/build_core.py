@@ -1126,6 +1126,37 @@ for _name, _edits in ON_DEMAND_EDITS.items():
 # DSP FULL and DSP MEMORY FULL say why (owner, 20 October 2026: testers took the bare popup for a bug): the manager
 # notes what a refused set asked for, and dl_ui shows status.c's refusal box instead when it can. Applied after every
 # other seam but zero_state's, to the text they leave.
+# A Part or bank change while playing: stock hands each track its new Part's effects only at the track's next trig, but the
+# new Part's knobs, scenes and crossfader reach the running effect at once, so a trigless track ran the old effect on the new
+# one's values (DARK REV's settings heard as bitcrush, Discord 29 November 2026). manager.c's reinit() gives every slot the
+# new Part's id the tick the change is seen; its own loop then parks an id whose code is not bound, so init still runs first.
+# A change made while stopped is judged when playback starts: a stopped bank change leaves trigless tracks on the old bank's
+# effects too. Machines keep stock's rule. dl_part_follow counts the slots it changed. Every --dsp-loader base.
+PART_FOLLOW_EDITS = {
+    'manager.c': (
+        ('static void reinit(void) {\n    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n    if(!dl_reinit_enabled) return;\n',
+         'static uint32_t seen_bank=0;\n'
+         'static uint8_t seen_part=255;\n'
+         'volatile uint32_t dl_part_follow=0;\n'
+         'static void follow(volatile uint8_t *ids) {\n'
+         '    uint32_t bank=*(volatile uint32_t *)0x46c82456u;\n'
+         '    unsigned part=*(volatile uint8_t *)0x80000003u;\n'
+         '    if(!bank || part>3 || (bank==seen_bank && part==seen_part)) return;\n'
+         '    unsigned first=seen_part==255;\n'
+         '    if(!first && *(volatile uint32_t *)0x800065b8u!=1u) return; /* stopped: judged when it plays (a stopped bank change leaves trigless tracks too) */\n'
+         '    seen_bank=bank; seen_part=(uint8_t)part;\n'
+         '    if(first) return;\n'
+         '    for(unsigned i=0;i<16;++i) {\n'
+         '        unsigned bit=1u<<i,want=intended(i);\n'
+         '        if(want>=DL_PACKAGES) continue;\n'
+         '        if(parked&bit) { if(want==owed_id[i]) continue; parked&=~bit; } /* it owed the old Part\'s id */\n'
+         '        else if(ids[i]==want) continue;\n'
+         '        ids[i]=(uint8_t)want; ++dl_part_follow;\n'
+         '    }\n'
+         '}\n'
+         'static void reinit(void) {\n    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n    if(!dl_reinit_enabled) return;\n    follow(ids);\n'),
+    ),
+}
 REFUSAL_EDITS = {
     'manager.c': (
         ('static void report(int error) {',
@@ -1906,7 +1937,7 @@ def main():
                 text = saved_set_wiring.transfer(text, args.resident_stock_hooks)
             elif saved_set_wiring and name == 'selection.c':
                 text = saved_set_wiring.selection(text)
-            for old, new in REFUSAL_EDITS.get(name, ()):
+            for old, new in REFUSAL_EDITS.get(name, ()) + PART_FOLLOW_EDITS.get(name, ()):
                 if text.count(old) != 1:
                     raise ValueError('Octabam DSP loader refusal seam changed in %s; review the port.' % name)
                 text = text.replace(old, new)

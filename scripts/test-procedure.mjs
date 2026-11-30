@@ -437,7 +437,7 @@ export async function runProcedure(ctx, deps) {
  * answer (docs/TEST_PROCEDURE.md#edge-cases). */
 export const TOUCHES = [
   { when: c => c.manifest?.compatibility?.effectId != null, touches: 'an effect slot', ask: 'FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays', see: 'MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026' },
-  { when: c => (c.manifest?.compatibility?.uiClaims ?? []).some(claim => claim.startsWith('key:')), touches: 'a key gesture', ask: 'the gesture in menus, SETUP pages, dialogs and the message box; a quick second press; a module holding a neighbouring gesture', see: 'OCTATRACK_MODULE_EDGE_CASES.md#key-gestures-in-windows' },
+  { when: c => (c.manifest?.compatibility?.uiClaims ?? []).some(claim => claim.startsWith('key:')), touches: 'a key gesture', ask: 'the gesture in menus, SETUP pages, dialogs and the message box; a quick second press; a module holding a neighbouring gesture; each modifier (FUNC, SCENE A, SCENE B, a held trig) held before the window opens and pressed once it is open, the Part\'s working copy still equal to its saved one after (a screen check misses a silent lock)', see: 'OCTATRACK_MODULE_EDGE_CASES.md#key-gestures-in-windows' },
   { when: c => (c.manifest?.compatibility?.uiClaims ?? []).some(claim => claim.startsWith('screen:')), touches: 'a page of its own', ask: 'the page open when the trial ends or Undo runs; the page open during a Part or bank change', see: 'OCTATRACK_DRIVING.md' },
   { when: c => c.manifest?.category === 'machines', touches: 'a track machine', ask: 'the project naming it after it is removed (MISSING); a Part change into a Part that uses it while playing', see: 'OCTATRACK_MODULE_EDGE_CASES.md#projects-and-the-installed-modules' },
   { when: c => ['playback', 'midi-usb', 'scenes'].includes(c.manifest?.category), touches: 'timing', ask: 'the slowest and fastest tempo, track speed and swing; pattern and bank changes on the beat; the arranger', see: 'module-guides/sequencing.md' },
@@ -634,10 +634,25 @@ function realDeps(root) {
           throw new Error('the trial did not start: ' + state.output.trim().split('\n').slice(-3).join(' / '))
         },
         async stop() {
+          // Windows: child.kill('SIGINT') ends the process without its handler rolling back
+          // (octatrack-price.mjs). Recover afterwards so soak / unit trials leave an empty inventory.
           if (!ended) child.kill('SIGINT')
-          const code = await Promise.race([state.done, new Promise(r => setTimeout(() => r('timeout'), 60000))])
+          let code = await Promise.race([state.done, new Promise(r => setTimeout(() => r('timeout'), 60000))])
           if (code === 'timeout') { child.kill('SIGKILL'); return { code: 1, output: state.output + '\nthe trial did not end within 60 s: unplug USB, the base rolls back what was not kept' } }
-          return { code, output: state.output }
+          let output = state.output
+          if (process.platform === 'win32' && !/^rolled back/m.test(output) && !/^recovered from /m.test(output)) {
+            const share = env?.MODWERK_SHARE_SOCKET ?? process.env.MODWERK_SHARE_SOCKET ?? '47813'
+            const recover = await new Promise(resolve => {
+              const r = spawn(process.execPath, ['scripts/device.mjs', 'recover', '--socket', share], { cwd: root, env: { ...process.env, ...env } })
+              let text = ''
+              r.stdout?.on('data', c => { text += c }); r.stderr?.on('data', c => { text += c })
+              r.on('exit', c => resolve({ code: c ?? 1, output: text }))
+            })
+            output += recover.output
+            appendFileSync(log, recover.output)
+            if (/recovered from |now normal,/m.test(recover.output)) output += '\nrolled back (Windows recover after SIGINT kill)\n'
+          }
+          return { code, output }
         },
       }
     },

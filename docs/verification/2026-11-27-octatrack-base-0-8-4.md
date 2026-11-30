@@ -95,7 +95,50 @@ On release `6e4f11e2`:
 | 30-min soak | not run: the release base answers no development requests, and the next RAM boot (release to twin) never came back on USB (#1985's pattern); the unit waits for a power cycle |
 | Flash | not done |
 
-Not run on `6e4f11e2`: the procedure's steps 6-10 (run on `1557c95f`, which differs only in the guard's pick), the soak, and the draft's own unit checks (pasting a module machine, STOP PLAYBACK FIRST, no LATE at second 0, the DETAIL record, a start held by a pause, VECTOR's tracks under a short frame). The development twin packs 4 bytes under a flash slot: the next base change needs room made first.
+Not run on `6e4f11e2`: the procedure's steps 6-10 (run on `1557c95f`, which differs only in the guard's pick), the soak, and the draft's own unit checks (pasting a module machine, STOP PLAYBACK FIRST, no LATE at second 0, the DETAIL record, a start held by a pause, VECTOR's tracks under a short frame). The development twin packed 4 bytes under a flash slot; after the USB MIDI merge it was 364 over, and the room was made on 29 November (below).
+
+### On the owner's MKII, 29 November 2026
+
+Build: base 0.8.4 `d60d0f3a4884f89a292339f546c2d9d684c9c258c2b5aca930cbb5fdf1d7e93f` (head `d49614efe`: `3064844e1`'s USB MIDI beside DIN, in DISK MODE and across a RAM boot, plus the room made below), packed 848,424 of 851,712 container bytes, 3,288 free. Its development twin `fec823d9449c5194…` (the beta flags without the controller rows, plus `--dev`) packs 851,592, 120 under the slot. RAM boots only; nothing saved, kept or flashed; transport stopped unless a case says otherwise, no sound judged.
+
+The room: `3064844e1`'s twin packed 852,076 bytes, 364 over the slot, so `d49614efe` shortens development-only code. `dev.c`'s request chain is one `switch` with a shared reply (3,198 to 2,400 bytes; old and new agreed on 291,346 requests in a host comparison), and the FREEZE TEST runs from `modwerk_diag_tick` instead of inside `diag_tick` (diag.c compiled without `MODWERK_DEV` is byte-identical). The release image differs from `f4529894`'s only in its four identity records; every symbol address is the same. `npm run check` passed on `d49614efe`.
+
+`npm run test:procedure -- --base --no-emulator` on twin `fec823d9` (record `octatrack-base-2026-11-29-d49614ef`):
+
+| Step | Result |
+| --- | --- |
+| 1-4, 6 | passed |
+| 5, emulator rehearsal | not run (`--no-emulator`: the emulator session has no card) |
+| 7, whole set | refused: Ring SC is refused RUNTIME_CONFLICT on a twin (no controller rows), as on 28-29 November; run by hand with the other 41 |
+| 7 by hand, 41 packages | accepted (split), 30 s, verdict "note": the CPU at 90 % or more for 1.5 s during the install, no fault logged; rolled back, generation 2, none installed |
+| 8, soak | 120 s, 2,400 operations, passed; health p95 15 ms (19 ms on 28-29 November); Part 2 on C04 reloaded, working = saved |
+| 9, price | all 43 priced at rest and rolled back, 0 renders skipped; Repitch +2.2, Euclid +2.2, POLY8 +1.9 points of the frame at rest |
+| 10 | inventory none, Part as at the start |
+
+By hand on the same twin:
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| No LATE at second 0 (`a960a7410`) | The start's own late entries logged a LATE at second 0 and held back the session's first real one | `device do diaglog`, boots 1232-1239 | pass: no `late` at +0 s on any; the first LATE of boot 1237 at +1030 s |
+| DETAIL after CPU and LATE records (`407f8beb5`) | A new log record the site must read, right after its record | The same log, and after the refusals of the paste case | pass: each LATE and CPU record is followed by its DETAIL (which check refused, the kinds of late entries); a `hot` note takes none, by design |
+| STOP PLAYBACK FIRST (`41b3a7e66`) | A pause or a MIDI STOP answered BUSY: TRY AGAIN to every MODULES switch | Amiga in a trial, MODULES, YES while playing and while paused | pass: STOP PLAYBACK FIRST both times, nothing switched. CARD BUSY: TRY AGAIN not run: no safe way to close the card gate on demand |
+| A module machine pasted onto a track (`233d8c37d`) | A track paste brought a machine into a Part where its pick was refused | Amiga picked on an empty pattern, COPY TRACK, PASTE TRACK onto T5 of the test Part, UNDO TRACK, RELOAD | pass: the paste was judged as a pick (CPU FULL, AMIGA NEEDS +4 %), no stall; UNDO put T5 back; RELOAD with no hang, working = saved. A reload that brings a machine back not run: it needs the Part saved with it |
+| A start held by a pause says why (`425668dfd`) | A restore waiting on a MIDI STOP loaded nothing and said nothing | – | not run: needs a set this twin owns on the card (a Keep) and a MIDI STOP in the first seconds of a start |
+| VECTOR's tracks never shed (`eb62d9343`) | Units named VECTOR as the shed track, silencing stock playback | VECTOR in a trial on T1, played 12 s at the default share, 8 s with the share at 10 % | pass: T1 not guarded, 0 renders skipped, no shed record |
+| RAM boot comes back on USB (`d3537985e`, the #1985 pattern) | About one RAM boot in three came back with no USB on 22 November | Twin to the same twin, twice | pass, 2 of 2 (17 s and 16 s, status at once, no re-offer incident). Two boots are not a rate |
+| USB DISK MODE while USB MIDI rests (`d3537985e`) | Stock's dormant USB MIDI buffers lie inside DISK MODE's read buffer | USB DISK MODE from the menu, the card mounted on the Mac, ejected after 20 s | pass: the development link stayed up throughout, stock left DISK MODE by itself after the eject, no stall or USB record; the disk-hold counter reads 1. Not run: MIDI over USB around it, a file read in DISK MODE, DISK MODE while playing |
+
+Then the release itself (owner, the same afternoon): `d60d0f3a` flashed. Its first start (boot 1241) restored nothing: the card's last kept set was `6e4f11e2`'s, neither the base before nor the base the guard remembered, whose name the twins of 28 November had lost before `960fe6e96` (expected on this unit only). A sync of Midiverb I/II from this branch's site (boot 1242, set record `a=1 [e7e04dd9]`), a power cycle, and the next start (boot 1243) restored it at +5 s, live; no crash, stall or LATE record on either start.
+
+The bootloader's update screen showed MW 0.8.4 during the flash (owner).
+
+The owner played and listened on the flashed base with Midiverb: it sounds right.
+
+Not run on `d60d0f3a`: a larger set's restore after a power cycle, and the 30-min soak.
+
+### The released identity, 29 November 2026
+
+Released as base 0.8.4 `34fe3dd966ef8c417fb4e1820fa76a384096fa4df097f86f258ba538fa8e75b8`. CI's GCC refused one line of the host test `test_machine_registry.c` (an `if` and its following statements on one line, `-Wmisleading-indentation`). The base's identity hashes every source file in its folder, test files included, so splitting the line moved it from `d60d0f3a` to `34fe3dd9`. Both images unpacked (the packed .run decoded with `run_pack.decode`): the part before the .run is identical, and the 410,828-byte .run differs only in the identity records `olog_source`, `olog_configuration`, `olog_build` and `modwerk_base_digest` (170 bytes); the symbol tables are identical. Every unit result above for `d60d0f3a` applies to `34fe3dd9`'s code. Packed: 848,452 of 851,712 container bytes, 3,260 free.
 
 ### Before
 

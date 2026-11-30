@@ -172,7 +172,13 @@
   {
    "version": "0.8.4",
    "identities": [
-    "aa4481c375da757b2a81a2bff774a54f90bb75a9cdda8f13221d2d947b4c2ed4"
+    "34fe3dd966ef8c417fb4e1820fa76a384096fa4df097f86f258ba538fa8e75b8"
+   ]
+  },
+  {
+   "version": "0.8.5",
+   "identities": [
+    "a14144f5c0f3988bd4ecf2f6b3d6464b2e9e13e274871da7270bcccaffd90905"
    ]
   }
  ]

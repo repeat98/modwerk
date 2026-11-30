@@ -60,6 +60,7 @@ A module that takes a stock key gesture (FUNC + YES, a SCENE chord) decides wher
 - The FUNCTION key's layer sits over every window, so a hook on a FUNCTION-layer handler sees the keys in menus, SETUP pages and dialogs too; only windows with a layer of their own (TEMPO, SRC SETUP's sample preview) keep them away.
 - Every window, and the message box (`0x4005a2b8`), is the same popup record (`0x460d175c`, flags `0x21` while open). Test the message by its handle (`0x460d1e70`): a "window open" check that does not, sends a quick second press to stock while the message still shows.
 - Stock's window table (`0x460d1188` close routine, `0x460d119c` kind, entry 0) names the open window, but entries stay after a close: read it only while the popup is open. A yes/no dialog is `0x460e5cd0` (its window, cleared on close), wherever it opens.
+- Hold each modifier (FUNC, SCENE A, SCENE B, a held trig) before the module's window opens, then press keys and turn encoders once it is open. Check nothing was written outside the window: start on a Part whose working copy equals its saved one and compare the two again after (`node scripts/octatrack-part-state.mjs read`, or the Part's lock bytes read before and after). A screen check misses a lock written silently ([why](OCTATRACK_HARDWARE_TRAPS.md#patching-stock-code)).
 
 ## The effect list
 

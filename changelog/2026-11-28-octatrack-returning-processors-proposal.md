@@ -1,5 +1,5 @@
 Proposed Base support lets several modules process tracks before FX1 and FX2, leaving both slots available.
-Processor code and controller updates remain in their own packages; bindings name the compiled services.
-The proposal retains current cumulative restore/stall fixes, with guarded trial-ready events and native fixture support.
-Base-only packing uses bounded lookahead in the existing format, with no decoder or audio-path change.
-This shared service is a draft. Exact-build unit qualification and the separate M/S release remain pending.
+Processor code and controller updates stay in their own packages; bindings name the compiled services.
+Base owns allocation, scoped controls, cycle reservation and drained retirement.
+The earlier aa448 build ran on the submitter's MKII; integration into Base0.8.5 is not yet unit-tested.
+The separate M/S module release follows acceptance of the shared Base.

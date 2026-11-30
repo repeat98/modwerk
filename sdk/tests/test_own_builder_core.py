@@ -565,7 +565,7 @@ def _octatrack_bases(tmp):
         "import { join } from 'node:path'; import { pathToFileURL } from 'node:url';"
         "const [root, stockPath, jobs] = process.argv.slice(1);"
         "const imp = p => import(pathToFileURL(join(root, p)).href);"
-        "const formats = await imp('vendor/elekloader/kit/src/formats.ts');"
+        "const formats = await imp('src/engine/elektron/firmware-formats.ts');"
         "const { recoverStockDsp } = await imp('src/engine/stock-dsp.ts');"
         "const { fillBase } = await imp('src/engine/elekloader/octatrack-base.ts');"
         "const [parsed, device] = await formats.load(new Uint8Array(readFileSync(stockPath)));"
