@@ -83,6 +83,10 @@ The server stores only purpose-separated daily HMAC digests for duplicate suppre
 
 D1 batches atomically count an event and a previously unseen daily visitor once. Duplicate requests with the same event ID cannot increment another metric. A daily identifier is limited to 200 requests per hour. This is a cost guard, not protection against a bot generating new identifiers.
 
+## Public Stability page
+
+`GET /api/stability` (`server/stability.ts`, contract in `src/community/stability-contract.ts`) serves anonymous Octatrack totals from shared diagnostics, read under the admin readers' own consent, account and retention conditions. Every figure is null unless at least `STABILITY_MIN_SHARERS` (5) distinct sharers stand behind that exact figure and bucket; the identifier-free sync counts of `octatrack_beta_daily` are shown as they are. SQL groups everything, so neither a report nor a sharer key reaches JavaScript or the answer, and base identities are pooled by published version before sharers are counted (anything unpublished is `other`). Unit log records are deduplicated by sharer, boot and sequence and placed at the time the site first received them; hourly load comes from the live `load` readings. The five-minute cron stores the answer in `shared_read_cache` (`stability`); the GET recomputes only when it is missing or older than 15 minutes, and sends `Cache-Control: public, max-age=30`. Consent text 2026-11-30.1 announced it and covers everyone already sharing (owner, 30 November 2026).
+
 ## Storage and deployment
 
 1. Apply the additive `0008_private_usage.sql` migration to the community D1 database.

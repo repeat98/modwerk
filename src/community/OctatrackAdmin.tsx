@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { api } from './api'
 import type { AdminOctatrack, AdminOctatrackCount, AdminOctatrackDay } from './admin-octatrack-contract'
 import { baseLayout, baseVersion, layoutName, runningLayout } from '../engine/elekloader/base-variants'
+import { STABILITY_PROBLEM_LABELS } from './stability-contract'
 
 const format = (value: number) => value.toLocaleString()
 const plural = (count: number, word: string) => format(count) + ' ' + word + (count === 1 ? '' : 's')
@@ -12,8 +13,9 @@ const dateLabel = (day: string) => new Date(day + 'T00:00:00Z').toLocaleDateStri
 const percent = (part: number, whole: number) => whole ? Math.round(part / whole * 100) + '%' : '—'
 type Metric = Exclude<keyof AdminOctatrackDay, 'day'>
 const METRICS: [Metric, string][] = [['installs', 'First base reports'], ['started', 'USB syncs started'], ['kept', 'Syncs kept'], ['failed', 'Syncs failed'], ['undone', 'Syncs undone']]
-/** diag.h's incident kinds: the ones that show a problem, then the routine records every start and set change leaves. */
-const PROBLEMS: Record<string, string> = { hot: 'Load at 90% or more', freeze: 'UI froze', crash: 'Crash', stall: 'DSP stall', shed: 'Frame guard skipped tracks' }
+/** diag.h's incident kinds: the ones that show a problem (the public Stability page's words), then the routine records
+ * every start and set change leaves. */
+const PROBLEMS: Record<string, string> = STABILITY_PROBLEM_LABELS
 const ROUTINE: Record<string, string> = { start: 'starts', set: 'set changes', base: 'base records' }
 
 /** What the site knows about a reported base: one of the published variants, the base before it, or neither. */

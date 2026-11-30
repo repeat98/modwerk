@@ -1,0 +1,1 @@
+Diagnostics: shared diagnostics now feed anonymous Octatrack stability totals (load, unit hours, problems, dropouts, syncs and bases, by day and hour), each figure shown only when at least five sharers stand behind it. The consent text moves to 2026-11-30.1 and covers everyone already sharing.

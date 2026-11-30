@@ -79,7 +79,7 @@ function exchange(url:string,init:RequestInit,attempts:number,hedge:boolean,call
 export function setAdminSession(value: string) { try { if (value) sessionStorage.setItem(adminKey(), value); else sessionStorage.removeItem(adminKey()) } catch { throw new Error('Your browser could not keep the administrator session for this tab.') } }
 export async function apiFetch(path: string, options: RequestInit = {}, expectedSession?: string): Promise<Response> {
   const method=(options.method??'GET').toUpperCase()
-  const publicRead=method==='GET'&&['/catalog','/community/summary','/community/online','/forum/highlights','/announcements'].includes(path.split('?')[0])
+  const publicRead=method==='GET'&&['/catalog','/community/summary','/community/online','/forum/highlights','/announcements','/stability'].includes(path.split('?')[0])
   const headers = new Headers(options.headers), session = savedSession()
   if (expectedSession !== undefined && session !== expectedSession) throw new DOMException('The signed-in account changed.', 'AbortError')
   if (!publicRead&&validSession(session)) headers.set('Authorization', 'Bearer ' + session)
