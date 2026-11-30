@@ -50,7 +50,9 @@ The current row is the row playing, or, stopped, the row PLAY continues from.
 - Only the Part in use gets the row's scenes: RELOAD of another Part from the Part menu is stock's. A row whose pattern
   is in another bank or plays another Part, a LOOP/JUMP/HALT or REM row, and no current row leave the reload as stock.
 - **Takes:** stock's RELOAD PART routine, stepped into at its entry; no key gesture of its own (`uiClaims` empty). No
-  other module or base hook uses that site (`npm run modules:compat`).
+  base hook is at that site and no other module patches it (`npm run modules:compat`). Other modules call the routine
+  for their own reloads (Kits' RELOAD KIT and its FUNC + CUE with a Kit, Temp Save's undo): those get stock's reload
+  only, untouched; the row's scenes come back only for stock's own FUNC + CUE and the Part menu's RELOAD.
 - **Memory:** under 1 KB of code; no battery RAM, no files.
 
 ## Tests and measurements
