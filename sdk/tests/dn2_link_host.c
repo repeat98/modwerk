@@ -245,6 +245,18 @@ static void backpressure_checks(void)
         mw_link_tick();
     CHECK(ring_head == ring_tail && quiet <= RING / PER_TICK);
     CHECK(ask1(CMD_IDENT, 0, 0) == ST_OK);              // and the link answers as before
+#ifdef CMD_UPLOAD
+    {
+        uint8_t frame[HEADER + 2] = { 0xF0, 0x7D, 'M', 'W', 'L', LINK_VERSION, 7, CMD_UPLOAD, 0, 0xF7 };
+        uint32_t d0 = ring_drops;
+        int s0 = sent_count;
+        for (k = 0; k < 10; k++)
+            mw_link_rx(frame, sizeof frame, USB);       // one upload slot: the other nine are dropped
+        CHECK(ring_drops - d0 == 9);
+        mw_link_tick();
+        CHECK(sent_count - s0 <= 1 && upload_len == 0);
+    }
+#endif
 }
 
 static void screen_checks(void)
