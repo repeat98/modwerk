@@ -1,16 +1,16 @@
 # RINGBANK
 
-Version 0.1.0-experimental · @ilia-murzinov · four Chamberlin ring peaks from octabam `modules/resonator`.
+Version **0.1.0-experimental** · @ilia-murzinov · four Chamberlin bandpass rings from octabam `modules/resonator`.
+
+This release is **experimental**. Behaviour matches the octabam port on MKII trials, but the catalog entry, FX2 id **0x20**, and site docs are still settling. Try it on a copy of a Part or a dev twin before you rely on it in a finished set.
 
 ## Overview
 
-FX1 or FX2: four parallel bandpass rings on the input. Page 1 holds PIT1–PIT4,
-DECY and MIX. Hold FUNC and press the same FX for GN1–GN4, SCAL and LIM. SCAL 8
-is tame; SCAL 127 is the former maximum. Optional LIM is a block limiter after the
-mix.
+RINGBANK is a ring **filter bank**, not a single resonator. Each hit feeds four high-Q bandpass peaks in parallel. You tune where they ring (PIT1–PIT4), how long they hang (DECY), and how loud the wet layer sits (MIX). On FX SETUP, GN1–GN4 balance the bands, **SCAL** opens gain without jumping straight to the old “maximum” curve, and **LIM** can pull the mixed peaks down after the bank.
 
-On Modwerk this module is **RINGBANK** (`ringbank`). **Resonator** is a different
-catalog entry: eight partials, chord types, Colundi, and up to four voices.
+Think drum hits, plucks, noisy loops, and resonant tails: short material wakes four singing bands; long DECY lets them decay like struck metal or glass.
+
+On Modwerk this module is **RINGBANK** (`ringbank`). Catalog **Resonator** is a different effect: eight partials, chord types, and Colundi voices.
 
 ## Controls
 
@@ -25,24 +25,24 @@ catalog entry: eight partials, chord types, Colundi, and up to four voices.
 
 ## Usage
 
-1. On an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to RINGBANK and press YES.
-2. Page 1: set PIT1–PIT4 apart on resonant material; try DECY low vs high.
-3. FUNC+FX: GN1–GN4, SCAL, and LIM. Keep SCAL moderate; raise LIM to tame peaks.
-4. Bypass with MIX at 0 or choose NONE in FX SETUP.
+1. On an audio track, hold **FUNC** and press **FX1** or **FX2**, turn **LEVEL** to **RINGBANK** and press **YES**.
+2. Press the same **FX** for page 1. Spread **PIT1–PIT4** on material with body or noise; try **DECY** low for tight rings, high for long tails.
+3. Hold **FUNC** and press the same **FX** for **GN1–GN4**, **SCAL**, and **LIM**. Keep **SCAL** modest at first; raise **LIM** if the bank gets hot before **MIX**.
+4. Bypass with **MIX** at 0 or choose **NONE** in FX SETUP.
 
-## Quick tutorial
+## Ring a hit into four bands
 
-1. On a playing audio track, hold FUNC and press FX1 or FX2, turn LEVEL to RINGBANK, press YES.
-2. Page 1: set PIT1–PIT4 apart on resonant material; try DECY low vs high.
-3. FUNC+FX: GN1–GN4, SCAL, and LIM. Keep SCAL moderate; raise LIM to tame peaks.
-4. Bypass with MIX at 0 or choose NONE in FX SETUP.
+1. On a playing audio track, hold FUNC and press FX2, turn LEVEL to RINGBANK and press YES.
+2. Press FX2: spread PIT1–PIT4 on a drum or noise hit; raise DECY to let the bands sing longer.
+3. Turn MIX down to taste, then FUNC+FX2 for GN1–GN4 and SCAL. Add LIM if the wet layer clips.
+4. Pick NONE in FX SETUP or set MIX to 0 to go dry.
 
 ## Compatibility and limitations
 
-- FX2 preference id **0x20** (decimal 32). **Vibrato** keeps **0x0b**; both may appear in one module set.
-- Old stock projects saved with id `0x0b` may still label the slot DARK REV (unchanged stock numbering).
-- SCAL 127 can clip inside the ring bank before LIM can limit output (same as octabam).
-- Informal MKII USB trial; not device:qualify.
+- FX2 preference id **0x20**. **Vibrato** keeps **0x0b**; both may appear in one module set.
+- Old stock projects saved with id **0x0b** may still label the slot DARK REV.
+- **SCAL** at 127 can clip inside the bank before **LIM** sees the sum (same as octabam).
+- First catalog release: tested on MKII over USB; see [TESTING.md](TESTING.md).
 
 ## Tests and measurements
 
@@ -54,10 +54,8 @@ DSP from `sambanks/octabam` `modules/resonator` at `fb2e276616b2cebef5a38e9b0281
 
 ## Screens and audio
 
-Screenshots are from the MKII LCD over USB (dev twin `46a4d71d…`, shipped package `8ee6b57e…`); see `media/capture.json`. No audio preview yet.
+MKII captures over USB (package `8ee6b57e…`); provenance in `media/capture.json`. A dedicated FX SETUP frame for GN/SCAL/LIM is still to capture. No audio preview yet.
 
-![FX2 SETUP: RINGBANK in the chooser](media/ot-setup-chooser.png)
+![FX2 SETUP with RINGBANK in the effect list](media/ot-setup-chooser.png)
 
-![FX2: PIT, DECY and MIX](media/ot-controls.png)
-
-![FX2 SETUP: GN, SCAL and LIM](media/ot-setup-gains.png)
+![FX2 performance page: PIT1–PIT4, DECY and MIX](media/ot-controls.png)

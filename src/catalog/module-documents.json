@@ -4904,8 +4904,7 @@
         ],
         "screenshots": [
           "media/ot-setup-chooser.png",
-          "media/ot-controls.png",
-          "media/ot-setup-gains.png"
+          "media/ot-controls.png"
         ]
       },
       "author": {
@@ -4918,17 +4917,18 @@
       "presentation": {
         "label": "RINGBANK",
         "family": "Filter",
-        "summary": "Four parallel bandpass rings on the input: per-band pitch, decay, and optional limiter.",
-        "overview": "RINGBANK runs four Chamberlin bandpass rings in parallel (DSP from octabam modules/resonator). Page 1: PIT1–PIT4, DECY, MIX. FX SETUP: GN1–GN4, SCAL, LIM. FX1 or FX2. For eight partials, chord voices, and Colundi, use the catalog module Resonator instead.",
+        "summary": "Experimental FX: four high-Q bandpass rings wake on every hit; tune pitch, decay, and mix, then shape the bank on SETUP.",
+        "overview": "RINGBANK is a ring filter bank for FX1 or FX2. Each transient excites four Chamberlin bandpass peaks in parallel (DSP from octabam modules/resonator). Spread PIT1–PIT4 to place the bands, use DECY for tail length, and MIX for dry/wet. On FX SETUP, GN1–GN4 balance the voices, SCAL opens gain smoothly, and LIM tames the mixed peak. Version 0.1.0-experimental: behaviour matched octabam resonator on MKII trials; treat loud SCAL and new FX2 id 0x20 as works-in-progress. For eight partials, chord types, and Colundi, use catalog Resonator instead.",
         "highlights": [
-          "Code pin: sambanks/octabam modules/resonator @ fb2e2766 (LIM, smooth SCAL)",
-          "Default SCAL 1; limiter optional after MIX",
-          "Not the catalog Resonator (eight partials and chord types)"
+          "0.1.0-experimental: first Modwerk listing of the octabam ring bank",
+          "Four parallel high-Q bands on one insert (not Resonator’s eight-voice engine)",
+          "Resonant hits, noise and loops become tuned tails; try DECY and LIM first"
         ],
         "usage": [
-          "On an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to RINGBANK and press YES.",
-          "Page 1: PIT1–PIT4, DECY, MIX. Hold FUNC and press the same FX for GN, SCAL, and LIM.",
-          "Bypass with MIX at 0 or choose NONE in FX SETUP."
+          "On a playing audio track, hold FUNC and press FX1 or FX2, turn LEVEL to RINGBANK and press YES.",
+          "Press that FX: spread PIT1–PIT4 on resonant material; DECY low = tight rings, high = long decay.",
+          "FUNC + same FX: GN1–GN4, SCAL (start low), LIM if the bank runs hot.",
+          "MIX at 0 for dry, or NONE in FX SETUP to remove the effect."
         ]
       },
       "controls": [
@@ -5093,18 +5093,17 @@
         "qualification": {
           "documentation": {
             "tutorial": {
-              "title": "Quick tutorial",
+              "title": "Ring a hit into four bands",
               "steps": [
-                "On a playing audio track, hold FUNC and press FX1 or FX2, turn LEVEL to RINGBANK, press YES.",
-                "Page 1: set PIT1–PIT4 apart on resonant material; try DECY low vs high.",
-                "FUNC+FX: GN1–GN4, SCAL, and LIM. Keep SCAL moderate; raise LIM to tame peaks.",
-                "Bypass with MIX at 0 or choose NONE in FX SETUP."
+                "On a playing audio track, hold FUNC and press FX2, turn LEVEL to RINGBANK and press YES.",
+                "Press FX2: spread PIT1–PIT4 on a drum or noise hit; raise DECY to let the bands sing longer.",
+                "Turn MIX down to taste, then FUNC+FX2 for GN1–GN4 and SCAL. Add LIM if the wet layer clips.",
+                "Pick NONE in FX SETUP or set MIX to 0 to go dry."
               ]
             },
             "screenshots": [
               "media/ot-setup-chooser.png",
-              "media/ot-controls.png",
-              "media/ot-setup-gains.png"
+              "media/ot-controls.png"
             ],
             "screenshotStyle": "black-and-white"
           },
@@ -5199,27 +5198,10 @@
           }
         },
         {
-          "path": "media/ot-location.png",
-          "captureType": "hardware",
-          "caption": "After YES, SETUP closes and the chooser shows the slot is assigned.",
-          "alt": "FX2 SETUP with RINGBANK selected.",
-          "credit": "Ilia Murzinov",
-          "license": "LicenseRef-OT-UI-Documentation",
-          "source": "original",
-          "otUi": {
-            "page": "FX2 SETUP",
-            "shows": "location",
-            "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
-            "setup": "Same hardware capture session as the chooser frame."
-          }
-        },
-        {
           "path": "media/ot-controls.png",
           "captureType": "hardware",
-          "caption": "Press FX2 for page 1: PIT1–PIT4, DECY and MIX on a resonant hit.",
-          "alt": "RINGBANK main page with PIT1, PIT2, PIT3, PIT4, DECY and MIX.",
+          "caption": "Press FX2 for the performance page: place four band pitches, set decay and wet mix.",
+          "alt": "FX2 performance page with PIT1–PIT4, DECY and MIX.",
           "credit": "Ilia Murzinov",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -5230,23 +5212,6 @@
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
             "setup": "FX2 performance page after RINGBANK on T2; same USB capture session."
-          }
-        },
-        {
-          "path": "media/ot-setup-gains.png",
-          "captureType": "hardware",
-          "caption": "Hold FUNC and press FX2 for GN1–GN4, SCAL and LIM. Keep SCAL moderate; raise LIM to tame peaks.",
-          "alt": "FX2 SETUP page with GN1, GN2, GN3, GN4, SCAL and LIM.",
-          "credit": "Ilia Murzinov",
-          "license": "LicenseRef-OT-UI-Documentation",
-          "source": "original",
-          "otUi": {
-            "page": "FX2 SETUP",
-            "shows": "controls",
-            "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
-            "setup": "FUNC+FX2 SETUP with GN and SCAL visible; same USB capture session."
           }
         }
       ]
