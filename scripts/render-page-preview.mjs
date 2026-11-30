@@ -1,18 +1,18 @@
 // Re-export a page's original social card from its editable vector source:
-//   node scripts/render-page-preview.mjs projects|submit [--fonts <dir>]
-// The submit card is set in Archivo and JetBrains Mono, like the homepage card: pass
+//   node scripts/render-page-preview.mjs projects|submit|support [--fonts <dir>]
+// The cards are set in Host Grotesk, the site's heading face, and JetBrains Mono: pass
 // a folder holding their TTFs (docs/SOCIAL-PREVIEW.md), or the system fallbacks show.
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 
-const PAGES = { projects: 'projects-social-preview-v1.jpg', submit: 'submit-social-preview-v1.jpg' }
+const PAGES = { projects: 'projects-social-preview-v2.jpg', submit: 'submit-social-preview-v2.jpg', support: 'support-social-preview-v1.jpg' }
 const [page, flag, fonts] = process.argv.slice(2)
-if (!PAGES[page]) throw new Error(`Name a page: ${Object.keys(PAGES).join(' or ')}.`)
+if (!PAGES[page]) throw new Error(`Name a page: ${Object.keys(PAGES).join(', ')}.`)
 if (flag === '--fonts') {
   const files = readdirSync(fonts)
-  for (const family of ['Archivo', 'JetBrainsMono']) if (!files.some(file => file.startsWith(family) && file.endsWith('.ttf'))) throw new Error(`No ${family} TTF in ${fonts}.`)
+  for (const family of ['HostGrotesk', 'JetBrainsMono']) if (!files.some(file => file.startsWith(family) && file.endsWith('.ttf'))) throw new Error(`No ${family} TTF in ${fonts}.`)
   // Sharp reads fontconfig's settings when it loads, so point it at the folder first.
   const config = join(mkdtempSync(join(tmpdir(), 'modwerk-fonts-')), 'fonts.conf')
   writeFileSync(config, `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>${resolve(fonts)}</dir><include ignore_missing="yes">/etc/fonts/fonts.conf</include></fontconfig>`)

@@ -93,7 +93,8 @@ describe('desktop navigation', () => {
     expect(Array.from(primary.querySelectorAll('a'), link => link.textContent)).toEqual(['Overview', 'Module library'])
     expect(main.querySelector('nav[aria-label="Module library"] [aria-current="page"]')?.getAttribute('href')).toBe('#effects')
     expect(sidebar.querySelector('a[href="#effects"]')).toBeNull()
-    expect(sidebar.querySelector('a[href="#base"] .sidebar-feature-new')?.textContent).toBe('New')
+    expect(sidebar.querySelector('a[href="#base"] .sidebar-feature-new')).toBeNull()
+    expect(sidebar.querySelector('a[href="#support"] .sidebar-feature-new')?.textContent).toBe('New')
     const resources = sidebar.querySelector('details')!
     expect(resources.open).toBe(true)
     resources.open = false
