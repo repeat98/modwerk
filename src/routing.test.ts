@@ -132,6 +132,9 @@ describe.each(['https://modwerk.app/', 'https://example.github.io/octamod/'])('m
     expect(canonicalRouteUrl(new URL('#submit', appUrl), appUrl, moduleIds).href).toBe(root + 'submit/')
     expect(canonicalRouteUrl(new URL('submit/', appUrl), appUrl, moduleIds).href).toBe(root + 'submit/')
     expect(canonicalRouteUrl(new URL('#submit/miniverb', appUrl), appUrl, moduleIds).href).toBe(root + '#submit/miniverb')
+    expect(routeFromUrl(new URL('support/', appUrl), appUrl)).toBe('support')
+    expect(canonicalRouteUrl(new URL('#support', appUrl), appUrl, moduleIds).href).toBe(root + 'support/')
+    expect(canonicalRouteUrl(new URL('support/', appUrl), appUrl, moduleIds).href).toBe(root + 'support/')
   })
   it('opens and shares the external directory, and leaves its filters behind on navigation', () => {
     for (const suffix of ['', 'index.html']) {

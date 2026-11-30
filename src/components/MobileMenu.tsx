@@ -4,7 +4,6 @@ import { useSheetScrollLock } from '../hooks/useSheetScrollLock'
 import { useSheetFocus } from '../hooks/useSheetFocus'
 import { Icon } from './Icon'
 import type { IconName } from './Icon'
-import { SupportButton } from './SupportDialog'
 import { isAdminRoute } from '../community/admin-navigation'
 import { useSetWords } from '../community/beta-ui'
 
@@ -12,7 +11,7 @@ type MenuLink = { href: string; label: string; icon: IconName; current: boolean;
 
 // Phone-width home for the destinations the desktop sidebar lists under Configurations (Module sets on the Octatrack base path), Community and Help.
 // It opens as a bottom sheet, within thumb reach, and renders outside the app bar so the bar's stacking never clips it.
-export function MobileMenu({ route, online, selectedCount, configurationHref, admin, developer, highlightDevelop = false, support = false, onConfigurations }: { route: string; online?: number | null; selectedCount: number; configurationHref?: string; admin: boolean; developer?: boolean; highlightDevelop?: boolean; support?: boolean; onConfigurations?: () => void }) {
+export function MobileMenu({ route, online, selectedCount, configurationHref, admin, developer, highlightDevelop = false, onConfigurations }: { route: string; online?: number | null; selectedCount: number; configurationHref?: string; admin: boolean; developer?: boolean; highlightDevelop?: boolean; onConfigurations?: () => void }) {
   const w = useSetWords()
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -43,10 +42,11 @@ export function MobileMenu({ route, online, selectedCount, configurationHref, ad
       { href: '#account', label: 'Account / sign in', icon: 'shield', current: route.startsWith('account') },
       ...(developer ? [{ href: '#developer', label: 'Creator settings', icon: 'sliders' as const, current: route.startsWith('developer') }] : []),
       ...(highlightDevelop ? [] : [develop]),
+      { href: '#support', label: 'Support Modwerk', icon: 'star' as const, current: route === 'support', isNew: true },
       ...(admin ? [{ href: '#admin', label: 'Admin workspace', icon: 'shield' as const, current: isAdminRoute(route) }] : []),
     ],
     [
-      { href: '#base', label: 'Base firmware', icon: 'shield', current: route === 'base', isNew: true },
+      { href: '#base', label: 'Base firmware', icon: 'shield', current: route === 'base' },
       { href: '#faq', label: 'Help & FAQ', icon: 'help', current: route === 'faq' },
     ],
   ]
@@ -63,7 +63,6 @@ export function MobileMenu({ route, online, selectedCount, configurationHref, ad
           {groups.map((links, index) => <section key={index} aria-label={labels[index]}><h3 className="mobile-menu-label" aria-hidden="true">{labels[index]}</h3><div className="mobile-menu-group">{links.map(link => <a key={link.href} href={link.href} className={link.tag ? 'is-highlight' : undefined} aria-current={link.current ? 'page' : undefined} onClick={() => setOpen(false)}><Icon name={link.icon} size={18} /><span>{link.label}</span>{link.tag && <small>{link.tag}</small>}{link.isNew && <small className="menu-feature-new">New</small>}{link.count !== undefined && <small>{link.count}</small>}{link.online != null ? <small className="menu-online"><span className="online-dot" aria-hidden="true"/>{link.online} online</small> : null}</a>)}{index === 0 && onConfigurations && <button type="button" onClick={() => { setOpen(false); buttonRef.current?.focus(); onConfigurations() }}><Icon name="file" size={18} /><span>{'Saved ' + w.sets}</span></button>}</div></section>)}
           <nav className="mobile-menu-more" aria-label="More">{more.map(([href, label, id]) => <a key={href} href={href} aria-current={route === id ? 'page' : undefined} onClick={() => setOpen(false)}>{label}</a>)}</nav>
 
-          {support && <div className="mobile-menu-support"><SupportButton current={route === 'support'} onClick={() => setOpen(false)} /></div>}
         </div>
       </>, document.body)}
     </div>

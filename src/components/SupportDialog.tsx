@@ -10,11 +10,6 @@ const PAGE_LOADED_AT = Date.now()
 const euro = (amount: number) => '€' + amount.toLocaleString('en', { maximumFractionDigits: 0 })
 const kofiLabel = 'Support on Ko-fi (opens in a new tab)'
 
-/** The sidebar and menu link to the support page (#support). */
-export function SupportButton({ current = false, onClick }: { current?: boolean; onClick?: () => void }) {
-  return <a href="#support" className="support-link" aria-current={current ? 'page' : undefined} onClick={onClick}><span className="support-heart"><Icon name="heart" size={14} /></span>Support Modwerk</a>
-}
-
 /** This UTC month's Ko-fi tips in euros from the webhook, or `euros: null` while it is not connected. */
 export type KofiCoverage = { month: string; euros: number | null }
 let coverageRequest: Promise<KofiCoverage | null> | undefined
@@ -37,13 +32,20 @@ const monthName = (month: string) => { const date = new Date(month + '-01T00:00:
 
 /** The running costs from `SUPPORT_COSTS`, and a bar for what Ko-fi covered: the webhook's total for this month plus any
  * tips entered by hand for the same month. */
-export function SupportCosts({ costs = SUPPORT_COSTS, coverage = null }: { costs?: Costs; coverage?: KofiCoverage | null }) {
-  if (!(costs.monthly > 0)) return null
-  const split = costs.hosting !== undefined && costs.tokens !== undefined ? ` (hosting ${euro(costs.hosting)} · tokens ${euro(costs.tokens)})` : ''
+/** What tips covered of the running costs this month: the webhook's total plus tips entered by hand for the same month,
+ * or null with no bar to draw (no webhook and nothing entered). */
+export function costsCovered(costs: Costs, coverage: KofiCoverage | null) {
   const live = coverage && coverage.euros !== null ? coverage : null
   const month = live?.month ?? costs.month
   const extra = costs.month && costs.month === month && costs.covered !== undefined ? Math.max(0, costs.covered) : 0
   const covered = live ? live.euros! + extra : costs.month && costs.covered !== undefined ? extra : null
+  return covered !== null && month ? { covered, month } : null
+}
+
+export function SupportCosts({ costs = SUPPORT_COSTS, coverage = null }: { costs?: Costs; coverage?: KofiCoverage | null }) {
+  if (!(costs.monthly > 0)) return null
+  const split = costs.hosting !== undefined && costs.tokens !== undefined ? ` (hosting ${euro(costs.hosting)} · tokens ${euro(costs.tokens)})` : ''
+  const { covered = null, month = undefined } = costsCovered(costs, coverage) ?? {}
   return <figure className="support-costs">
     <figcaption>Running costs: about <strong>{euro(costs.monthly)} a month</strong> for hosting and tokens{split}.</figcaption>
     {covered !== null && month && <>

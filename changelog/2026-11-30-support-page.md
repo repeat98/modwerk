@@ -1,2 +1,3 @@
-Improvement: "Support Modwerk" opens a support page instead of a dialog. Each device maintainer has a card with their Ko-fi and a bar for this month's tips against their own goal: Jannik Aßfalg (Octatrack), Nathaniel Pavel (Analog Rytm), durchgemacht (Model:Cycles) and prodbysmolec (Digitone II).
-Device maintainers connect their Ko-fi in Creator settings → Device support.
+Improvement: "Support Modwerk" is now a page (modwerk.app/support) in the sidebar instead of a dialog. It shows the site's running costs, and each device maintainer with their Ko-fi and a bar for this month's tips against their own goal: Nathaniel Pavel (Analog Rytm), prodbysmolec (Digitone II), durchgemacht (Model:Cycles) and Jannik Aßfalg (Octatrack).
+Devices without a maintainer are listed with "Apply as a maintainer". Device maintainers connect their Ko-fi in Creator settings → Device support.
+The link previews for the support, Start developing and Other projects pages use the site's heading font.

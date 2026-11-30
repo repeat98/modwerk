@@ -118,13 +118,20 @@ describe('the support page', () => {
     expect(html).toContain('<h1>')
     expect(html).toContain('Device maintainers')
     for (const text of ['Octatrack', 'Analog Rytm', 'Model:Cycles', 'Digitone II', 'Jannik Aßfalg', 'https://github.com/npp1993', 'https://github.com/durchgemacht', 'https://github.com/prodbysmolec']) expect(html).toContain(text)
-    expect(html.match(/Analog Rytm/g)).toHaveLength(1)
+    expect(html.match(/<h3><a[^>]*>Analog Rytm<\/a><\/h3>/g)).toHaveLength(1)
     expect(html).toContain('href="' + SUPPORT_URL + '"')
+    // Devices nobody maintains yet, one per name, each with a mail to apply.
+    expect(html).toContain('Looking for maintainers')
+    expect(html).toContain('mailto:support@modwerk.app?subject=Maintainer%20application%3A%20Digitakt%20II')
+    expect(html.match(/subject=Maintainer%20application%3A%20Analog%20Four"/g)).toHaveLength(1)
+    expect(html).not.toContain('body=')
+    expect(html).not.toContain('subject=Maintainer%20application%3A%20Analog%20Rytm')
+    expect(html).not.toContain('subject=Maintainer%20application%3A%20Octatrack')
   })
 
   it('draws a maintainer’s bar against their own goal', () => {
-    expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 7.5 } }))).toContain('$8 of $50 in November 2026')
-    expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: null, currency: 'EUR', month: '2026-11', total: 12 } }))).toContain('€12 in Ko-fi tips in November 2026')
+    expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 7.5 } }))).toContain('$8 of $50 goal in November 2026')
+    expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: null, currency: 'EUR', month: '2026-11', total: 12 } }))).toContain('<strong>€12</strong> <span>in tips</span>')
     expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'EUR', month: '2026-11', total: null } }))).toBe('')
   })
 })

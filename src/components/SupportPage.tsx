@@ -2,14 +2,18 @@
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
-import { SupportCosts, useKofiCoverage, type KofiCoverage } from './SupportDialog'
+import { costsCovered, useKofiCoverage, type KofiCoverage } from './SupportDialog'
 import { countSupportPrompt, trackUsage } from '../community/usage'
 import { answerSupportPrompt } from '../community/support-prompt'
 import { COMMUNITY_MODULES } from '../community/modules'
 import { deviceMaintainers, deviceNames, money, type DeviceMaintainer, type MaintainerSupport } from '../community/device-support'
 import { DEVELOPMENT_DISCORD_URL } from '../config/development-discord'
-import { SUPPORT_OWNER, SUPPORT_URL } from '../config/support'
+import { SUPPORT_COSTS, SUPPORT_OWNER, SUPPORT_URL } from '../config/support'
+import { DeviceImage, MachinePhotoCredits } from '../devices/DeviceImage'
+import { DEVICES, DEVICES_BY_ID, deviceHref, type DeviceProfile } from '../devices/registry'
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../support'
 import { apiUrl } from '../hosting'
+import './support-page.css'
 
 const monthName = (month: string) => { const date = new Date(month + '-01T00:00:00Z'); return Number.isNaN(date.getTime()) ? month : date.toLocaleString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }) }
 const isOwner = (login: string) => login.toLowerCase() === SUPPORT_OWNER.toLowerCase()
@@ -26,40 +30,87 @@ function readMaintainers(value: unknown): Maintainers | null {
   return data && typeof data.month === 'string' && Array.isArray(data.maintainers) ? { month: data.month, maintainers: data.maintainers } : null
 }
 
-/** The bar for one maintainer's month: tips against their own goal, in their goal's currency. */
+/** This month's tips against a goal: the amount raised, the goal, a bar and the month. Without a goal, the amount alone. */
+function Meter({ raised, goal, currency, month, goalLabel = 'goal' }: { raised: number; goal: number | null; currency: string; month: string; goalLabel?: string }) {
+  const amount = money(raised, currency), target = goal ? money(goal, currency) : '', name = monthName(month)
+  return <div className="support-meter">
+    <p className="support-meter-figures"><strong>{amount}</strong> <span>{goal ? `of ${target} ${goalLabel}` : 'in tips'}</span></p>
+    {goal ? <div className="support-meter-bar" role="img" aria-label={`${amount} of ${target} ${goalLabel} in ${name}`}><span style={{ width: Math.min(100, Math.round(raised / goal * 100)) + '%' }} /></div> : null}
+    <p className="support-meter-month">{name}</p>
+  </div>
+}
+
+/** One maintainer's month, or nothing until their webhook is connected. */
 export function MaintainerGoal({ support }: { support: Pick<MaintainerSupport, 'goal' | 'currency' | 'month' | 'total'> }) {
   if (support.total === null) return null
-  const total = money(support.total, support.currency), month = monthName(support.month)
-  if (!support.goal) return <figure className="support-costs"><p>{total} in Ko-fi tips in {month}</p></figure>
-  const goal = money(support.goal, support.currency)
-  return <figure className="support-costs">
-    <figcaption>Monthly goal: <strong>{goal}</strong></figcaption>
-    <div className="support-costs-bar" role="img" aria-label={`${total} of ${goal} in ${month}`}><span style={{ width: Math.min(100, Math.round(support.total / support.goal * 100)) + '%' }} /></div>
-    <p>{total} of {goal} in {month}</p>
-  </figure>
+  return <Meter raised={support.total} goal={support.goal} currency={support.currency} month={support.month} />
 }
 
-function KofiButton({ href, label, onClick }: { href: string; label: string; onClick?: () => void }) {
-  return <a className="button button-primary" href={href} target="_blank" rel="noopener noreferrer" aria-label={label + ' (opens in a new tab)'} onClick={onClick}>Support on Ko-fi <span aria-hidden="true">↗</span></a>
+function KofiButton({ href, label, primary = false, onClick }: { href: string; label: string; primary?: boolean; onClick?: () => void }) {
+  return <a className={'button ' + (primary ? 'button-primary' : 'button-quiet') + ' support-kofi'} href={href} target="_blank" rel="noopener noreferrer" aria-label={label + ' (opens in a new tab)'} onClick={onClick}>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h13v8a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V7ZM17 8h2a3 3 0 0 1 0 6h-2M3 22h16" /><path className="ko-fi-heart" d="m10.5 16.2-3.3-3.3a2 2 0 0 1 2.9-2.8l.4.4.4-.4a2 2 0 0 1 2.9 2.8Z" /></svg>
+    Support on Ko-fi<span aria-hidden="true">↗</span>
+  </a>
+}
+// Clicks on the site's Ko-fi keep the dialog's count, so the statistics continue across the change to a page.
+const siteKofi = () => { trackUsage('support_link_opened'); countSupportPrompt('dialog-kofi'); answerSupportPrompt('kofi') }
+
+/** The site itself: what it costs to run, and what tips to the site's Ko-fi covered this month. */
+function SiteSupport({ coverage }: { coverage: KofiCoverage | null }) {
+  const costs = SUPPORT_COSTS, covered = costs.monthly > 0 ? costsCovered(costs, coverage) : null
+  return <section className="support-site" aria-labelledby="support-site-title">
+    <div className="support-site-copy">
+      <h2 id="support-site-title">The site</h2>
+      <p>The site is run in free time, with a lot of work going into the base firmware and into reviewing code submissions. Tips cover the hosting and the tokens it is built with{costs.monthly > 0 ? <>, about <strong>{money(costs.monthly, 'EUR')} a month</strong></> : null}.</p>
+    </div>
+    {covered && <Meter raised={covered.covered} goal={costs.monthly} currency="EUR" month={covered.month} goalLabel="running costs" />}
+    <KofiButton href={SUPPORT_URL} label="Support the site on Ko-fi" primary onClick={siteKofi} />
+  </section>
 }
 
-function MaintainerCard({ person, support, failed, coverage }: { person: DeviceMaintainer; support?: MaintainerSupport; failed: boolean; coverage: KofiCoverage | null }) {
-  const name = personName(person.login), devices = deviceNames(person.devices).join(' · ')
-  const byline = <p className="support-maintainer-by">Maintained by <a href={'https://github.com/' + person.login} target="_blank" rel="noreferrer">{name}</a></p>
-  if (isOwner(person.login)) return <article className="support-maintainer">
-    <h3>{devices}</h3>{byline}
-    <p>I run this site in my free time, maintain the Octatrack base and review the code people submit. Tips to my Ko-fi also cover Modwerk’s running costs.</p>
-    <SupportCosts coverage={coverage} />
-    <div className="support-maintainer-actions"><KofiButton href={SUPPORT_URL} label={'Support ' + name + ' on Ko-fi'} onClick={() => { trackUsage('support_link_opened'); countSupportPrompt('dialog-kofi'); answerSupportPrompt('kofi') }} /></div>
+function MaintainerTile({ person, support, failed }: { person: DeviceMaintainer; support?: MaintainerSupport; failed: boolean }) {
+  const name = personName(person.login), title = deviceNames(person.devices).join(' · ')
+  const device = DEVICES_BY_ID[person.devices[0].id], href = deviceHref(device.id)
+  const owner = isOwner(person.login)
+  const action = owner ? <KofiButton href={SUPPORT_URL} label={'Support ' + name + ' on Ko-fi'} onClick={siteKofi} />
+    : support?.koFiUrl ? <KofiButton href={support.koFiUrl} label={'Support ' + name + ' on Ko-fi'} />
+    : failed ? <p className="support-tile-note">The Ko-fi link could not be loaded. Try again later.</p>
+    : support ? <p className="support-tile-note">No Ko-fi link yet.</p>
+    : <span className="support-tile-pending" aria-hidden="true" />
+  return <article className="support-tile">
+    {/* The photo repeats the title's link for the pointer; keyboard and screen readers use the title. */}
+    <a className="support-tile-art" href={href} tabIndex={-1} aria-hidden="true"><DeviceImage device={device} /></a>
+    <div className="support-tile-body">
+      <h3><a href={href}>{title}</a></h3>
+      <p className="support-tile-by">Maintained by <a href={'https://github.com/' + person.login} target="_blank" rel="noreferrer">{name}</a></p>
+      {owner ? <p className="support-tile-note">Tips go to the same Ko-fi as the site’s.</p> : support && <MaintainerGoal support={support} />}
+      <div className="support-tile-action">{action}</div>
+    </div>
   </article>
-  return <article className="support-maintainer">
-    <h3>{devices}</h3>{byline}
-    {support && <MaintainerGoal support={support} />}
-    <div className="support-maintainer-actions">{support?.koFiUrl ? <KofiButton href={support.koFiUrl} label={'Support ' + name + ' on Ko-fi'} /> : <p className="service-note">{failed ? 'The Ko-fi link could not be loaded. Try again later.' : support ? 'No Ko-fi link yet.' : 'Loading…'}</p>}</div>
-  </article>
 }
 
-/** #support: the ways to help, and each device maintainer with their Ko-fi and their month's goal. */
+/** Devices no machine.json names a maintainer for, one per name (the Analog Four MKI and MKII are one), in machine order. */
+function unmaintainedDevices(): DeviceProfile[] {
+  const taken = new Set(deviceMaintainers().flatMap(person => person.devices.map(device => device.name)))
+  const seen = new Set<string>()
+  return DEVICES.filter(device => {
+    if (taken.has(device.name) || seen.has(device.name)) return false
+    seen.add(device.name)
+    return true
+  })
+}
+
+/** A mail to support, the subject naming the device. */
+const applyHref = (device: DeviceProfile) => `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Maintainer application: ' + device.name)}`
+
+function OpenTile({ device }: { device: DeviceProfile }) {
+  return <a className="support-open-tile" href={applyHref(device)} aria-label={'Apply as the ' + device.name + ' maintainer (opens your mail app)'}>
+    <span className="support-open-art" aria-hidden="true"><DeviceImage device={device} /></span>
+    <span className="support-open-body"><strong>{device.name}</strong><span className="support-open-cta">Apply as a maintainer<Icon name="arrow" size={14} /></span></span>
+  </a>
+}
+
+/** #support: ways to help, the site's own running costs, and each device maintainer with their Ko-fi and their month's goal. */
 export function SupportPage() {
   const coverage = useKofiCoverage()
   const [data, setData] = useState<Maintainers | null>(null), [failed, setFailed] = useState(false)
@@ -71,26 +122,46 @@ export function SupportPage() {
       .then(value => { if (!live) return; setData(value); setFailed(!value) })
     return () => { live = false }
   }, [])
-  const people = deviceMaintainers()
+  // The site owner's card comes last: the page leads with the other maintainers.
+  const people = deviceMaintainers().sort((a, b) => Number(isOwner(a.login)) - Number(isOwner(b.login)))
+  const open = unmaintainedDevices()
   const supportOf = (login: string) => data?.maintainers.find(item => item.login.toLowerCase() === login.toLowerCase())
   return <div className="support-page">
-    <div className="page-heading"><div>
+    <header className="page-heading support-heading"><div>
       <h1><span className="support-heart"><Icon name="heart" size={22} /></span>Support Modwerk</h1>
       <p>Modwerk grew out of octabam and the work of people who build, test and share modules for their instruments. It is free to use.</p>
-    </div></div>
-    <section className="support-page-section" aria-labelledby="support-ways-title">
+    </div></header>
+
+    <section className="support-ways-section" aria-labelledby="support-ways-title">
       <h2 id="support-ways-title">Help out</h2>
-      <ul className="support-ways">
-        <li><a href={DEVELOPMENT_DISCORD_URL} target="_blank" rel="noopener noreferrer">Join the Discord</a> to trade ideas, ask questions or help someone get a module running.</li>
-        <li><a href="#forum">Share a test or bug report in the forum.</a> Include the machine, OS version and what you heard or saw.</li>
-        <li><a href="#submit">Contribute code.</a> The guide covers building a module and submitting your changes for review.</li>
+      <ul className="support-ways-list">
+        <li><a href={DEVELOPMENT_DISCORD_URL} target="_blank" rel="noopener noreferrer">Join the Discord<span aria-hidden="true"> ↗</span></a><span>Trade ideas, ask questions or help someone get a module running.</span></li>
+        <li><a href="#forum">Share a test or bug report</a><span>In the forum. Include the machine, OS version and what you heard or saw.</span></li>
+        <li><a href="#submit">Contribute code</a><span>The guide covers building a module and submitting your changes for review.</span></li>
       </ul>
     </section>
-    <section className="support-page-section" aria-labelledby="support-maintainers-title">
-      <h2 id="support-maintainers-title">Device maintainers</h2>
-      <p>Each device has one maintainer who looks after it on Modwerk. Tips go straight to them on Ko-fi.</p>
-      <div className="support-maintainers">{people.map(person => <MaintainerCard key={person.login} person={person} support={supportOf(person.login)} failed={failed} coverage={coverage} />)}</div>
-      <p className="service-note">Module authors have their own Ko-fi cups on their module pages.</p>
+
+    <SiteSupport coverage={coverage} />
+
+    <section className="support-maintainers-section" aria-labelledby="support-maintainers-title">
+      <div className="support-section-heading">
+        <h2 id="support-maintainers-title">Device maintainers</h2>
+        <p>Each device has one maintainer who looks after it on Modwerk. Tips go straight to them on Ko-fi.</p>
+      </div>
+      <div className="support-tiles">{people.map(person => <MaintainerTile key={person.login} person={person} support={supportOf(person.login)} failed={failed} />)}</div>
     </section>
+
+    {open.length > 0 && <section className="support-open-section" aria-labelledby="support-open-title">
+      <div className="support-section-heading">
+        <h2 id="support-open-title">Looking for maintainers</h2>
+        <p>These devices have no maintainer yet. Know one well and want to look after it on Modwerk? Apply by mail to <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.</p>
+      </div>
+      <div className="support-open-tiles">{open.map(device => <OpenTile key={device.id} device={device} />)}</div>
+    </section>}
+
+    <footer className="support-footer">
+      <p>Module authors have their own Ko-fi cups on their module pages.</p>
+      <MachinePhotoCredits />
+    </footer>
   </div>
 }
