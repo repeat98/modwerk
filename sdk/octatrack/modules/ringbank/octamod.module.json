@@ -194,7 +194,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "d1d20110f77038100b2c3ed6fcf5069978471cdd5d59a67694f6059f9d3b1f5a",
+      "sourceSha256": "f71e24765aefeaede86c58b2e2ae5d680c567992c9bdab583144b86e03aafbb1",
       "cycles": [
         {
           "processor": "dsp",

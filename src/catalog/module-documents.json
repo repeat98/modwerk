@@ -5082,7 +5082,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Standalone dsp_asm verify.py with LIM subst; USB package 8ee6b57e; test:procedure steps 1-10 on MKII 29 Nov 2026.",
+        "summary": "MKII dev twin: test:procedure steps 1-12 on package 8ee6b57e; matches octabam resonator by ear; Part reloads clean.",
         "hardwareStatus": "reported",
         "evidenceRevision": "74cdfd122630ad59fb191bfab727e19acc07f1d7",
         "gates": [
@@ -5109,7 +5109,7 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "d1d20110f77038100b2c3ed6fcf5069978471cdd5d59a67694f6059f9d3b1f5a",
+          "sourceSha256": "f71e24765aefeaede86c58b2e2ae5d680c567992c9bdab583144b86e03aafbb1",
           "imageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
           "cycles": [
             {
