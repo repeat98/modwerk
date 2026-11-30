@@ -68,6 +68,9 @@ On a unit (reported by the author, 23 November 2026), Digitakt II OS 1.17 with t
 | `e6ffc45b` (voice tracks reserved for the lead, filled from the lead, copied at linking; held pitch from the keys dropped) | Chords play; after a while of playing and turning knobs, later chord notes no longer had the lead's settings. |
 | `27dfadf8` (turns copied with key and MIDI notes, idle voices copied in full) | Chords with VOICES 3-4 and knobs turned while playing: every chord note keeps the lead's settings. |
 | `800a4a6f` (chord recording: voice tracks copy the lead's sound and settings a part at a time, fresh marks) | Chords from the keys recorded with the pattern running and VOICES 3-4: every linked track got its note, and the recorded notes sound like the lead. Page changes on a linked track while the pattern runs: no lag. A recorded note on a voice track edits like any step. Recorded timing fine with quantize on. Live chords, knobs and Morpha's FOLD as before. |
+| `b8cff950` (with the fixes of #2204 and a voice's own sound and pattern settings kept while linked and put back when it leaves) | VOICES 3 with Morpha leading, chords, then VOICES 1: tracks 2 and 3 return to their own machines and sounds (before: they stayed Morpha copies). Chord recording, the shared level and POS passed again; also on `2b4850e1`. Emulator (panel probe): the machine type bytes of tracks 2 and 3 went 0, 9 (linked), 0 (back at 1); the build without it left 9. |
+
+The kept sound is in memory only: a project saved while tracks are linked keeps the copies, and another kit or project loaded while linked puts nothing back.
 
 Not checked yet: MIDI chords, muted voices, a stock machine (SAMPLE) as the lead on a unit.
 
