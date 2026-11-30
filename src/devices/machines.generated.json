@@ -521,7 +521,8 @@
         "url": "https://github.com/repeat98/modwerk/blob/main/docs/SYNTAKT_OS_RESEARCH.md",
         "note": "Static analysis of the owner's 1.40 and 1.42 files: boot chain, memory ownership with verdicts, hook sites with guards, cross-release diff, the boot-probe core. Nothing run on a unit."
       }
-    ]
+    ],
+    "deviceMaintainer": "GSM1980"
   },
   {
     "schemaVersion": 1,
