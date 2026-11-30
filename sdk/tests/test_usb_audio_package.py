@@ -100,22 +100,23 @@ class UsbAudioPackage(unittest.TestCase):
         for call in ('    bsr     post_frame\n', '    bsr post_emac_leave\n', '    bsr     post_emac_leave\n'):
             for at in [i for i in range(len(text)) if text.startswith(call, i)]:
                 self.assertIn('tstb    mwua_post', text[max(0, at - 160):at], call)
-        # The bus-only layouts do the built-in's work: mwua_begin_frame (C) sets mwua_no_tracks and mwua_bus_words
+        # The bus-only layouts do the built-in's work: mwua_begin_frame (C) sets mwua_no_tracks and mwua_run_words
         # once a frame; the track stores and the routed copy test them, and the copy moves Main or Main and Cue.
         self.assertNotIn('mwua_main_cue', text)
         skip = text.split('.Lpre_words:\n', 1)[1].split('.Lstems_store:\n', 1)[0]
         for test in ('tstb    mwua_no_tracks', 'lea     %a3@(64),%a3'):
             self.assertIn(test, skip)
         route = text.split('mwua_route:', 1)[1].split('    bsr mwua_copy\n', 1)[0]
-        self.assertLess(route.index('tstb aud_hs'), route.index('bne mwua_copy_bus'))
-        self.assertLess(route.index('bne audio_copy80'), route.index('bne mwua_copy_bus'))
+        self.assertLess(route.index('tstb aud_hs'), route.index('bne mwua_copy_run'))
+        self.assertLess(route.index('bne audio_copy80'), route.index('bne mwua_copy_run'))
         # At rest the frame hook returns before its register save, and only then.
         frame = text.split('mwua_frame:', 1)[1].split('    moveml  %d2-%d7/%a2-%a6,%sp@\n', 1)[0]
         for test in ('tstb    usbaudio_alt', 'tstb    aud_running', 'tstb    mwua_post', 'tstb    aud_force',
                      'tstb    aud_closed\n    beqs    .Lmwua_frame_work\n    moveq   #0,%d0                  | at rest\n    rts'):
             self.assertIn(test, frame)
-        copy = text.split('mwua_copy_bus:', 1)[1].split('    .bss', 1)[0]
-        for test in ('lea %a2@(64),%a2', 'moveml %a2@,%d1-%d2', 'moveml %d1-%d2,%a1@', 'addql #8,%a1',
+        copy = text.split('mwua_copy_run:', 1)[1].split('    .bss', 1)[0]
+        for test in ('mvzb mwua_run_off,%d1', 'addal %d1,%a2', 'moveml %a2@,%d1-%d2', 'moveml %d1-%d2,%a1@',
+                     'addql #8,%a1', 'moveml %a2@(48),%d1-%d4', 'moveml %d1-%d4,%a1@(48)', 'lea %a1@(64),%a1',
                      'moveml %a2@,%d1-%d4', 'moveml %d1-%d4,%a1@', 'lea %a2@(80),%a2', 'lea %a1@(16),%a1'):
             self.assertIn(test, copy)
 

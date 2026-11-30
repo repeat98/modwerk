@@ -152,8 +152,10 @@ uint8_t mwua_post, mwua_off, mwua_fs_sum = 1, mwua_fs_pair = SUM, mwua_pairs = 1
  * (usb_audio_output_trim.c) interpolates only those. */
 uint32_t mwua_sent_words = 0xfffffu;
 /* mwua_no_tracks: no packet at either speed needs a track word, so the producer skips its sixteen track stores a
- * frame. mwua_bus_words: a high-speed packet is Main (2) or Main then Cue (4), copied without the routes. */
-uint8_t mwua_no_tracks, mwua_bus_words;
+ * frame. mwua_run_words: a high-speed packet is one run of consecutive ring words (2: Main, track 8 or one pair;
+ * 4: Main then Cue or two pairs; 16: the eight tracks), copied without the routes from byte mwua_run_off of
+ * each slot. 0: the routed copy. */
+uint8_t mwua_no_tracks, mwua_run_words, mwua_run_off;
 #define RING_BLOCKS 64u /* layouts/usbaudio.s AUD_FRAMES / 16: one lap of the ring */
 static uint8_t route[10], stale;
 static uint32_t last;
@@ -192,8 +194,13 @@ void mwua_begin_frame(void)
     }
     mwua_direct = (uint8_t)direct;
     mwua_sent_words = direct ? 0xfffffu : sent;
-    mwua_bus_words = direct ? 0u : mwua_pairs == 1u && route[0] == 8u ? 2u
-                   : mwua_pairs == 2u && route[0] == 8u && route[1] == 9u ? 4u : 0u;
+    unsigned run = 0, i = 1;
+    if (!direct && route[0] < SILENCE) {
+        while (i < mwua_pairs && route[i] == route[0] + i) ++i;
+        if (i == mwua_pairs && (i == 1u || i == 2u || i == 8u)) run = 2u * i;
+    }
+    mwua_run_words = (uint8_t)run;
+    mwua_run_off = (uint8_t)(run ? 8u * route[0] : 0u);
 }
 /* Source words already have the UAC2 byte order. The assembly reader splits
  * a wrapped ring into two straight runs and calls this for each. */

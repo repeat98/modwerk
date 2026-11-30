@@ -71,10 +71,11 @@ def configure_source(text):
     bra     .Lstems_done
 .Lstems_store:
 ''' + loop + '.Lstems_done:\n' + text[end:]
-    # The bus-only layouts (MAIN, MAIN + CUE) at high speed do the built-in's work: mwua_begin_frame sets
-    # mwua_bus_words (2 or 4) when the routes are Main, or Main then Cue, and the packet copy moves those words
-    # alone (owner's MKII, 27 November 2026: MAIN + CUE's recording cost 4 points more through the routed C copy;
-    # 30 November 2026, Windows: MAIN, without the fast path, 17.9 points against 0.6 with no stream).
+    # A packet that is one run of consecutive ring words (MAIN, MAIN + CUE, TRACK 8, the sixteen tracks) is
+    # copied at high speed as the built-in copies it: mwua_begin_frame sets mwua_run_words (2, 4 or 16) and
+    # mwua_run_off, and the packet copy moves those words alone (owner's MKII, 27 November 2026: MAIN + CUE's
+    # recording cost 4 points more through the routed C copy; 30 November 2026, Windows: MAIN's 17.9 points
+    # of the frame interrupt fell to 6.6 with this and the skipped track stores).
     text = checked(text, '    movel   %d4,aud_produced\n.endif\n', '''    movel   %d4,aud_produced
     tstb    mwua_post
     beqs    .Lpost_gate_done
@@ -139,8 +140,8 @@ mwua_route:                        | a0 dTD, a3 buffer, a5 wrap, a6 slot
     beqs 1f
     tstb mwua_direct
     bne audio_copy80
-    tstb mwua_bus_words
-    bne mwua_copy_bus
+    tstb mwua_run_words
+    bne mwua_copy_run
     moveq #0,%d1
     bras 2f
 1:  moveq #1,%d1
@@ -157,27 +158,42 @@ mwua_route:                        | a0 dTD, a3 buffer, a5 wrap, a6 slot
     bsr mwua_packet_bytes
     addal %d6,%a1
     rts
-mwua_copy_bus:                     | d0 frames from a2 to a1: each slot's Main (words 16-17), or Main and Cue
-    lea %a2@(64),%a2               | (16-19), as the built-in copies them (clobbers d1-d4, as audio_copy16 does)
+mwua_copy_run:                     | d0 frames from a2 to a1: mwua_run_words words of each slot from byte
+    mvzb mwua_run_off,%d1          | mwua_run_off (clobbers d1-d4, as audio_copy16 does at the same call)
+    addal %d1,%a2
     tstl %d0
-    beqs 2f
-    mvzb mwua_bus_words,%d1
+    beqs 9f
+    mvzb mwua_run_words,%d1
     subql #4,%d1
-    beqs 3f
-1:  moveml %a2@,%d1-%d2            | Main alone: 8 bytes a frame
+    beqs 4f
+    bmis 2f
+1:  moveml %a2@,%d1-%d4            | the sixteen track words: 64 bytes a frame
+    moveml %d1-%d4,%a1@
+    moveml %a2@(16),%d1-%d4
+    moveml %d1-%d4,%a1@(16)
+    moveml %a2@(32),%d1-%d4
+    moveml %d1-%d4,%a1@(32)
+    moveml %a2@(48),%d1-%d4
+    moveml %d1-%d4,%a1@(48)
+    lea %a2@(80),%a2
+    lea %a1@(64),%a1
+    subql #1,%d0
+    bnes 1b
+    rts
+2:  moveml %a2@,%d1-%d2            | one pair: 8 bytes a frame
     moveml %d1-%d2,%a1@
     lea %a2@(80),%a2
     addql #8,%a1
     subql #1,%d0
-    bnes 1b
-2:  rts
-3:  moveml %a2@,%d1-%d4            | Main and Cue: 16 bytes a frame
+    bnes 2b
+    rts
+4:  moveml %a2@,%d1-%d4            | two pairs: 16 bytes a frame
     moveml %d1-%d4,%a1@
     lea %a2@(80),%a2
     lea %a1@(16),%a1
     subql #1,%d0
-    bnes 3b
-    rts
+    bnes 4b
+9:  rts
     .bss
     .balign 4
 mwua_gain: .space 4
