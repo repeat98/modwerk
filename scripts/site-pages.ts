@@ -2,14 +2,16 @@ import type { Plugin, ResolvedConfig } from 'vite'
 import { siteUrls } from './module-pages.ts'
 import { escapeHtml, pageMetadataHtml, pageContentHtml } from './page-html.ts'
 import { pageTitle } from '../src/site-metadata.ts'
-import { developerContent, projectsContent } from './seo-content.ts'
+import { developerContent, projectsContent, supportContent } from './seo-content.ts'
 import { PROJECT_TITLE, PROJECT_DESCRIPTION, PROJECT_PREVIEW_IMAGE, PROJECT_PREVIEW_ALT } from '../src/projects/projects.ts'
 import { SUBMIT_DESCRIPTION, SUBMIT_PREVIEW_IMAGE, SUBMIT_PREVIEW_ALT } from '../src/community/developer-guidance.ts'
+import { SUPPORT_DESCRIPTION, SUPPORT_PREVIEW_IMAGE, SUPPORT_PREVIEW_ALT } from '../src/config/support.ts'
 
 /** Pages that have a real path, so a link to them can carry its own card: original artwork in `public/` (docs/SOCIAL-PREVIEW.md). Each path is also a route in `src/routing.ts`. */
 export const SITE_PAGES = [
   { path: 'submit/', name: 'Start developing', description: SUBMIT_DESCRIPTION, image: SUBMIT_PREVIEW_IMAGE, alt: SUBMIT_PREVIEW_ALT },
   { path: 'projects/', name: PROJECT_TITLE, description: PROJECT_DESCRIPTION, image: PROJECT_PREVIEW_IMAGE, alt: PROJECT_PREVIEW_ALT },
+  { path: 'support/', name: 'Support Modwerk', description: SUPPORT_DESCRIPTION, image: SUPPORT_PREVIEW_IMAGE, alt: SUPPORT_PREVIEW_ALT },
 ] as const
 export type SitePage = (typeof SITE_PAGES)[number]
 
@@ -25,7 +27,7 @@ export function sitePageHtml(html: string, page: SitePage, base: string): string
   }
   const result = pageMetadataHtml(html, title, pageUrl, values)
     .replace(/<base href="[^"]*"\s*\/>/, `<base href="${escapeHtml(base.startsWith('/') ? base : '../'.repeat(page.path.split('/').length - 1))}" />`)
-  return pageContentHtml(result, page.path === 'projects/' ? projectsContent(appUrl) : developerContent(appUrl))
+  return pageContentHtml(result, page.path === 'projects/' ? projectsContent(appUrl) : page.path === 'support/' ? supportContent(appUrl) : developerContent(appUrl))
 }
 
 export function sitePages(): Plugin {

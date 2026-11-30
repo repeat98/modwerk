@@ -86,6 +86,10 @@ Every session on one computer shares its one unit, and the device commands wait 
 (`npm run unit -- status`): what waits, what goes beside a turn, holding and keeping the turn across commands, the
 owner's priority and stuck holders are in [UNIT_QUEUE.md](UNIT_QUEUE.md).
 
+A kept `try FILE --accept` or `set` replaces the whole set on the card, the modules another session kept included: keep
+every module the developer is testing in one `set A,B,C --accept`, and when a fix seems to change nothing on the unit, check
+`npm run device -- status` first (generation 0 and the base's own hash as active: no module is running).
+
 ## Start the link
 
 **One Elektron device on the Mac's USB.** The bridge opens the first device with Elektron's vendor id that offers the Modwerk interface; before 27 October 2026 it opened the first Elektron device of any kind, so an Analog Rytm on Overbridge plugged in beside the Octatrack made every request fail ("unit went away", "no unit running the test base"). Unplug other Elektron devices before a RAM boot or a flash all the same: on that day a RAM boot staged with a Rytm attached failed part-way and hung at the logo, and the retry with the Rytm unplugged came back. Other USB audio gear too: on 10 November 2026 a RAM boot with a Zoom pedal on another hub started but never came back on USB, and with the pedal unplugged every boot did (cause not separated).

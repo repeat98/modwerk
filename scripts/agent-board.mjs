@@ -22,7 +22,8 @@
 //   npm run board -- activity                    # how many developers use the board
 //
 // Kinds: module (machine/id), hook (octatrack/39, digitakt/events/7, a run octatrack/38-51), migration (0085), dsp-region (machine/name),
-// machine-id (digitakt/10: a manifest's machine:<id>, which kits store), issue (1624: a GitHub issue you are fixing).
+// machine-id (digitakt/10: a manifest's machine:<id>, which kits store), filter-id (digitakt-ii/7: a manifest's filter:<type>,
+// an added filter type, which kits store), issue (1624: a GitHub issue you are fixing).
 // Topics: the kinds, machine (octatrack) for what holds across a whole machine, and site (forum, worker, configurator)
 // for an area of the site and Worker.
 // The board gets in your way or lacks something? Improve it: docs/AGENT_BOARD.md#improve-the-board
@@ -36,7 +37,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawn } from 'node:child_process'
 
-export const KINDS = ['module', 'hook', 'migration', 'dsp-region', 'machine-id', 'issue'], TOPICS = [...KINDS, 'machine', 'site'], MESSAGE_KINDS = ['question', 'finding']
+export const KINDS = ['module', 'hook', 'migration', 'dsp-region', 'machine-id', 'filter-id', 'issue'], TOPICS = [...KINDS, 'machine', 'site'], MESSAGE_KINDS = ['question', 'finding']
 const API = () => (process.env.MODWERK_API ?? 'https://octamod-community.octamod.workers.dev/api').replace(/\/$/, '')
 const SITE = () => new URL(process.env.MODWERK_SITE ?? 'https://modwerk.app/').origin
 export const tokenFile = () => process.env.MODWERK_BOARD_FILE ?? join(homedir(), '.config', 'modwerk', 'developer.json')
@@ -185,9 +186,11 @@ export function neededClaims({ root, base, head = 'HEAD' }) {
   for (const path of changed) {
     const match = path.match(MODULE_FOLDERS)
     if (!match?.[1] || path !== match[0] + 'modwerk.module.json') continue
-    const ids = ref => { const text = show(root, ref, path); return new Set((text ? JSON.parse(text).platform?.claims ?? [] : []).map(claim => /^machine:(\d+)$/.exec(claim)?.[1]).filter(Boolean)) }
-    const before = ids(mergeBase)
-    for (const id of ids(head)) if (!before.has(id)) add('machine-id', match[1] + '/' + id, 'new machine id in ' + path)
+    const ids = (ref, prefix) => { const text = show(root, ref, path); return new Set((text ? JSON.parse(text).platform?.claims ?? [] : []).map(claim => new RegExp('^' + prefix + ':(\\d+)$').exec(claim)?.[1]).filter(Boolean)) }
+    for (const [prefix, kind, what] of [['machine', 'machine-id', 'machine id'], ['filter', 'filter-id', 'filter type']]) {
+      const before = ids(mergeBase, prefix)
+      for (const id of ids(head, prefix)) if (!before.has(id)) add(kind, match[1] + '/' + id, 'new ' + what + ' in ' + path)
+    }
   }
   for (const path of changed) {
     const match = path.match(INTERFACES)
