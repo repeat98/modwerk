@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.2.0-experimental",
+    "date": "2026-11-29",
+    "changes": [
+      "In the arrangement editor, hold CUE and press UP or DOWN to select rows.",
+      "FUNC + REC copies them, FUNC + PLAY clears them, FUNC + STOP replaces rows with the copy and CUE + FUNC + STOP inserts it, also in another arrangement; the same keys again undo.",
+      "Hold CUE and press LEFT or RIGHT to move the selected rows up or down; LOOP and JUMP rows keep their targets and the editor scrolls along.",
+      "FUNC + DOWN on a HALT row keeps both rows HALTs, instead of stock's endless LOOP below it.",
+      "Without a selection, every key works as on stock."
+    ]
+  }
+]

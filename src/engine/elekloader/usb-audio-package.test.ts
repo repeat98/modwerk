@@ -3,7 +3,7 @@
 // reads the installed layout from the unit, replaces it on a change and keeps the base-variant path while the manifest
 // lists no package. Synthetic package bytes only.
 import { describe, expect, it, vi } from 'vitest'
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
+import { sha } from '../elektron/bytes.ts'
 import manifest from '../assets/octatrack-module-packages.json' with { type: 'json' }
 import { USB_AUDIO_MODULE, USB_AUDIO_PACKAGED, type UsbAudioLayout, type UsbAudioPackageKind } from '../../config/usb-audio'
 import { countsTowardLimit, limitedCount } from '../../catalog/set-limit'
@@ -90,7 +90,7 @@ describe('USB Audio as a module package', () => {
   it('removes it with the installed layout’s package as the Undo', async () => {
     const { catalogue, fetched, on, data } = audioCatalogue(['tracks-main-cue', 'main'])
     const prepared = await catalogue.prepare(set(), on(1), fetched, capable)
-    expect(prepared.changes).toEqual([{ module: 'USB Audio', data: removalPackage(USB_AUDIO_MODULE), undo: data('tracks-main-cue'), replaces: true, reconnects: true }])
+    expect(prepared.changes).toEqual([{ module: 'USB Audio', data: removalPackage(USB_AUDIO_MODULE), undo: data('tracks-main-cue'), replaces: true, removes: true, reconnects: true }])
   })
   it('refuses to replace or remove a layout it has no package for, and a layout that is not published, before fetching', async () => {
     const { catalogue, fetched, on } = audioCatalogue(['tracks-main-cue'])

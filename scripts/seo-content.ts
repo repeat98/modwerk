@@ -6,7 +6,10 @@ import { DIGI_DEVICES, DIGI_MODS, digiModuleDocument, type DigiMod } from '../sr
 import { DEVICES_BY_ID } from '../src/devices/registry.ts'
 import { RELEASE_STEPS } from '../src/community/developer-guidance.ts'
 import { INDEPENDENCE_NOTICE } from '../src/firmware-notices.ts'
+import { modulePageGuideHtml } from '../src/catalog/module-page-guides.ts'
 import { escapeHtml, link, list, paragraph } from './page-html.ts'
+import { deviceMaintainers, deviceNames } from '../src/community/device-support.ts'
+import { SUPPORT_DESCRIPTION } from '../src/config/support.ts'
 import { EXTERNAL_PROJECTS, PROJECT_DESCRIPTION, PROJECT_MACHINES, PROJECT_TITLE, PROJECT_TYPES, filterProjects } from '../src/projects/projects.ts'
 
 export function homeContent(appUrl: URL) {
@@ -42,11 +45,20 @@ function moduleContent(module: ModuleContent, appUrl: URL) {
 export function octatrackContent(module: FirmwareModule, appUrl: URL) {
   const document = MODULE_DOCUMENTS_BY_ID[module.id]
   return moduleContent({ ...document.presentation, name: module.name, version: module.version, machine: 'Octatrack', controls: document.controls, releases: [document.compatibility.firmware], limitations: document.compatibility.limitations, tests: document.tests.summary, source: getModuleSource(module), paused: isModulePaused(module.id), pausedNote: PAUSED_MODULE_NOTICES[module.id]?.detail }, appUrl)
+    + modulePageGuideHtml(module, document, appUrl)
 }
 
 export function digiContent(mod: DigiMod, appUrl: URL) {
   const document = digiModuleDocument(mod)
   return moduleContent({ ...document.presentation, name: mod.title, version: document.version, machine: DEVICES_BY_ID[mod.device].name, controls: document.controls, releases: document.compatibility.releases, limitations: document.compatibility.limitations, tests: document.tests.summary, source: mod.repository }, appUrl)
+}
+
+/** The support page for crawlers: the ways to help and each device's maintainer; Ko-fi links and totals load in the app. */
+export function supportContent(appUrl: URL) {
+  return link(appUrl.href, 'Module library') + '<h1>Support Modwerk</h1>' + paragraph(SUPPORT_DESCRIPTION)
+    + '<h2>Help out</h2>' + list(['Join the Discord to trade ideas, ask questions or help someone get a module running.', 'Share a test or bug report in the forum.', 'Contribute code: the guide covers building a module and submitting your changes for review.'])
+    + '<h2>Device maintainers</h2>' + paragraph('Each device has one maintainer who looks after it on Modwerk. Tips go straight to them on Ko-fi.')
+    + '<ul>' + deviceMaintainers().map(person => `<li>${escapeHtml(deviceNames(person.devices).join(' · '))}: ${link('https://github.com/' + person.login, '@' + person.login)}</li>`).join('') + '</ul>'
 }
 
 export function developerContent(appUrl: URL) {

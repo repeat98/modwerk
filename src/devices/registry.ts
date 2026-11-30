@@ -158,7 +158,7 @@ export function parseDeviceRoute(route: string): DeviceRoute | undefined {
 export const MC_UNIT_ROUTE = 'model-cycles/unit'
 
 export function deviceHref(id: string, path = '') {
-  if (id === 'octatrack') return '#' + (path || 'library')
+  if (id === 'octatrack') return '#' + (path === 'configuration' ? 'octatrack/set' : path || 'library')
   if (id === ALL_MACHINES) return '#all'
   if (hasDeviceModulePages(id) && /^module\/[a-z0-9-]+$/.test(path)) return assetUrl(`${id}/${path}/`)
   return '#' + id + (path ? '/' + path : '')

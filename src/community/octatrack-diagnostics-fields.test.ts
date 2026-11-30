@@ -37,6 +37,20 @@ it('stores only bounded technical fields for a failed staging command', async ()
     expect(() => validateDiagnostic({...event, ...bad, upload})).toThrow()
 })
 
+it('takes the piece size a sync sent its set in, beside a failed or kept sync only', async () => {
+  const { db, consent, send } = await fixture()
+  const event = {id: id(), event: 'sync_failed', phase: 'sending', step: 'stage', error: 'transport'}, frames = {chunk: 256, restarts: 2}
+  expect((await consent()).status).toBe(200)
+  expect((await send({...event, frames})).status).toBe(200)
+  expect(JSON.parse((db.prepare('SELECT data_json FROM octatrack_diagnostic_events').get() as {data_json: string}).data_json).frames).toEqual(frames)
+  expect(validateDiagnostic({id: id(), event: 'kept', phase: 'finishing', frames: {chunk: 1024, restarts: 0}}).frames).toEqual({chunk: 1024, restarts: 0})
+  for (const bad of [{chunk: 0, restarts: 0}, {chunk: 4097, restarts: 0}, {chunk: 1024, restarts: 3}, {chunk: 1024.5, restarts: 0},
+    {chunk: 1024}, {chunk: 1024, restarts: 0, sizes: [4044]}, [1024, 0], '1024'])
+    expect(() => validateDiagnostic({...event, frames: bad})).toThrow()
+  for (const other of ['sync_started', 'undone', 'connected'])
+    expect(() => validateDiagnostic({id: id(), event: other, phase: 'ready', frames})).toThrow()
+})
+
 it('takes what kept an unsafe sync from beginning only beside that refusal, as one byte', () => {
   const event = {id: id(), event: 'sync_failed', phase: 'sending', step: 'stage', error: 'device', result: 'unsafe', upload: {command: 'enter'}}
   for (const busy of [0, 0x31, 0xff]) expect(validateDiagnostic({...event, busy}).busy).toBe(busy)
