@@ -73,6 +73,11 @@
       "addedAt": "2026-11-25T20:15:00Z"
     },
     {
+      "id": "ringbank",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-29T12:00:00Z"
+    },
+    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
@@ -261,6 +266,11 @@
       "id": "ungemach",
       "version": "0.1.0-experimental",
       "addedAt": "2026-11-25T20:05:10Z"
+    },
+    {
+      "id": "arr-rows",
+      "version": "0.2.0-experimental",
+      "addedAt": "2026-11-29T14:04:33Z"
     }
   ]
 }
