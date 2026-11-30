@@ -65,7 +65,7 @@ arrangement, open EDIT and paste or insert.
 
 ## Compatibility and limitations
 
-- OS 1.40C. Not yet tested on a unit.
+- OS 1.40C. Tested on an MKI; not yet tested on an MKII.
 - Takes nothing outside the arrangement editor. UI claims: CUE + UP, CUE + DOWN, CUE + LEFT, CUE + RIGHT, FUNC + REC,
   FUNC + PLAY, FUNC + STOP, CUE + FUNC + STOP and FUNC + DOWN (on a HALT row) in the editor, and the editor's screen
   (the inverted row numbers).
