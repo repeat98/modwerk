@@ -223,9 +223,9 @@ fzmode:
         cmp     y0,a
         beq     fzvint
 ; CLIP
-        move    #>$03988d,x0
+        move    #>$0639f4,x0
         move    x0,x:(r7+$31)
-        move    #>$133333,x0
+        move    #>$066666,x0
         move    x0,x:(r7+$32)
         move    #>$000000,x0
         move    x0,x:(r7+$33)
@@ -268,7 +268,7 @@ fzvint:
         move    x0,x:(r7+$31)
         move    #>$400000,x0
         move    x0,x:(r7+$32)
-        move    #>$266666,x0
+        move    #>$39999a,x0
         move    x0,x:(r7+$33)
         move    #>$000000,x0
         move    x0,x:(r7+$3b)
@@ -276,7 +276,7 @@ fzvint:
         move    x0,x:(r7+$38)
         move    #>$1e0000,x0
         move    x0,x:(r7+$39)
-        move    #>$413817,x0
+        move    #>$2edd95,x0
         move    x0,x:(r7+$3a)
         move    #>$13952f,x0
         move    x0,x:(r7+$3c)

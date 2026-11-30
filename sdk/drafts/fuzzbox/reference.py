@@ -28,9 +28,9 @@ HPK, W, BIAS, SB, C0, C1, B0, B1, P0, P1, P2 = (0x31, 0x32, 0x33, 0x34, 0x38, 0x
 MODES = {
     0: {HPK: 0x01a17f, W: 0x400000, BIAS: 0,
         C0: 0x030000, C1: 0x390000, B0: 0x50c91c, B1: 0, P0: 0x0c265f, P1: 0, P2: 0},
-    1: {HPK: 0x01735f, W: 0x400000, BIAS: 0x266666,
-        C0: 0x020000, C1: 0x1e0000, B0: 0x413817, B1: 0, P0: 0x13952f, P1: 0x2ac83e, P2: 0x244f28},
-    2: {HPK: 0x03988d, W: 0x133333, BIAS: 0,
+    1: {HPK: 0x01735f, W: 0x400000, BIAS: 0x39999a,
+        C0: 0x020000, C1: 0x1e0000, B0: 0x2edd95, B1: 0, P0: 0x13952f, P1: 0x2ac83e, P2: 0x244f28},
+    2: {HPK: 0x0639f4, W: 0x066666, BIAS: 0,
         C0: 0x030000, C1: 0x390000, B0: 0x6e9599, B1: 0xb7c5ab, P0: 0x09c31b, P1: 0x20011d, P2: 0x4906c5},
 }
 SUST_G2 = 0x050000  # SUST's stage 2: x20 (10/256 x 512 at half scale), an immediate in fz_sust
@@ -63,9 +63,9 @@ _vt, _ct = tone_fit(1200, 10000), tone_fit(600, 14000)
 FORMULAS = {
     (0, HPK): onepole(90), (0, W): 0.5,
     (0, C0): 6 / 256, (0, C1): 114 / 256, (0, B0): onepole(7000), (0, P0): onepole(700),
-    (1, HPK): onepole(80), (1, W): 0.5, (1, BIAS): 0.3, (1, C0): 4 / 256, (1, C1): 60 / 256,
-    (1, B0): onepole(5000), (1, P0): _vt[0], (1, P1): _vt[1], (1, P2): _vt[2],
-    (2, HPK): onepole(200), (2, W): 0.15, (2, C0): 6 / 256, (2, C1): 114 / 256, (2, B0): onepole(14000),
+    (1, HPK): onepole(80), (1, W): 0.5, (1, BIAS): 0.45, (1, C0): 4 / 256, (1, C1): 60 / 256,
+    (1, B0): onepole(3200), (1, P0): _vt[0], (1, P1): _vt[1], (1, P2): _vt[2],
+    (2, HPK): onepole(350), (2, W): 0.05, (2, C0): 6 / 256, (2, C1): 114 / 256, (2, B0): onepole(14000),
     (2, B1): onepole(2500) - onepole(14000), (2, P0): _ct[0], (2, P1): _ct[1], (2, P2): _ct[2],
 }
 KD_FORMULA = onepole(10)

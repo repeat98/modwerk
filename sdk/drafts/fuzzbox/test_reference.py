@@ -34,10 +34,17 @@ def rms(xs):
     return math.sqrt(sum(v * v for v in xs) / max(1, len(xs)))
 
 
-def thd_proxy(x, out):
-    """How far the output is from a scaled copy of the input: 0 for a linear path."""
-    k = sum(a * b for a, b in zip(x, out)) / max(1, sum(a * a for a in x))
-    return rms([b - k * a for a, b in zip(x, out)]) / max(1, rms(out))
+def thd(out, period=100, periods=44):
+    """Harmonics 2-10 against the fundamental, over whole periods of a 441 Hz tone (100 samples), so a linear
+    filter's gain or phase cannot read as distortion."""
+    seg = out[-period * periods:]
+    n = len(seg)
+
+    def mag(h):
+        re_ = sum(v * math.cos(2 * math.pi * h * i / period) for i, v in enumerate(seg))
+        im = sum(v * math.sin(2 * math.pi * h * i / period) for i, v in enumerate(seg))
+        return math.hypot(re_, im) / n
+    return math.sqrt(sum(mag(h) ** 2 for h in range(2, 11))) / max(1e-9, mag(1))
 
 
 class Constants(unittest.TestCase):
@@ -94,12 +101,12 @@ class Behaviour(unittest.TestCase):
             self.assertFalse(any(l[-int(R.FS) // 2:] + r[-int(R.FS) // 2:]), mode)
 
     def test_every_mode_distorts_and_more_with_dist(self):
-        x = tone(220, 0.25)
+        x = tone(441, 0.06)
         for mode in range(3):
-            lo = R.render(x, x, {0: knobs(mode, dist=0)})[0][N // 2:]
-            hi = R.render(x, x, {0: knobs(mode, dist=127)})[0][N // 2:]
-            self.assertGreater(thd_proxy(x[N // 2:], hi), 0.2, mode)
-            self.assertGreater(thd_proxy(x[N // 2:], hi), thd_proxy(x[N // 2:], lo), mode)
+            lo = thd(R.render(x, x, {0: knobs(mode, dist=0)})[0])
+            hi = thd(R.render(x, x, {0: knobs(mode, dist=127)})[0])
+            self.assertGreater(hi, 0.2, mode)
+            self.assertGreater(hi, lo, (mode, lo, hi))
 
     def test_vol_is_a_fourth_power_taper(self):
         # VOL 64 was matched to the dry level by ear on the author's unit (12 dB under the old square law);
