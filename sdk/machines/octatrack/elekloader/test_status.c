@@ -144,6 +144,9 @@ static uint32_t test_epoch; /* the loader's owner epoch: a set installed, remove
 uint32_t modwerk_runtime_owner_epoch(void) { return test_epoch; }
 static unsigned test_pattern; /* machine_registry.c: the pattern that plays */
 unsigned modwerk_machine_pattern(void) { return test_pattern; }
+static unsigned test_part; /* ... and the Part in use */
+unsigned modwerk_machine_part_index(void) { return test_part; }
+volatile uint32_t modwerk_project_loaded; /* fxmap.c's: each completed project load */
 static unsigned test_busiest, test_tracks, test_trigging; /* machine_registry.c: the playing pattern's busiest step, tracks that trig */
 unsigned modwerk_machine_pattern_trigs(uint8_t most[2], uint8_t tracks[2], uint16_t id[2])
 {
@@ -1054,6 +1057,37 @@ int main(void)
 #undef READ
       test_silent = 0, test_machines_booked = 0, test_machines_paused = 0, test_pattern = 0, transport_stopped = 1, frame_played = 0, frame_newest = 0, played_since = 0;
       played_pattern = 0xffffu, played_shape = 0xffffffffu, reading_pattern = 0u, switch_readings = 8u, across_run = 0, play_readings = 0, ticks = at; /* settled on the tests' pattern */
+      for (unsigned i = 0; i < 8u; ++i) frame_recent[i] = 0; }
+    /* A pattern played before keeps its measured stock: after another pattern and stopped, it gets the answer it got
+     * playing, until other trigs, another Part, ten minutes, a project load or a set change (field, 0.8.4: UNGEMACH
+     * refused on a pattern stopped, admitted on it playing). */
+    { uint32_t at = ticks; mw_stock_reserve = RESERVE_ADAPTIVE, transport_stopped = 0, frame_adjust = 0, test_machines_booked = 0;
+      test_rest = 0, test_busiest = 4, test_tracks = 6, test_pattern = 50u;
+#define READ(v) (ticks = (ticks / 30u + 1u) * 30u, frame_newest = frame_recent[(ticks / 30u) % 8u] = (v), cpu_note_played())
+#define PLAY_50_THEN_51() do { transport_stopped = 0, test_pattern = 50u; for (unsigned r = 0; r < 10u; ++r) READ(600u); \
+        test_pattern = 51u; for (unsigned r = 0; r < 10u; ++r) READ(900u); \
+        transport_stopped = 1, test_pattern = 50u, frame_newest = 0; } while (0) /* a stopped reading */
+      PLAY_50_THEN_51();
+      CHECK(played_pattern == 51u && modwerk_status_frame_load() == 640u); /* 60 + 4, not the ladder's 79.8 + 2.6 × 2 + 8 */
+      CHECK(!modwerk_status_pick_busy(0, 1, "UNGM", 271u, 0, 0));       /* 64 + 27.1 - 2.5 */
+      test_tracks = 7;
+      CHECK(modwerk_status_frame_load() == 956u);                        /* other trigs: the ladder */
+      test_tracks = 6, test_part = 1;
+      CHECK(modwerk_status_frame_load() == 930u);                        /* another Part: the ladder */
+      test_part = 0, ticks += 30u * (PLAYED_AGE - 10u);                  /* C51's ten readings count too */
+      CHECK(modwerk_status_frame_load() == 640u);                        /* ten minutes old */
+      ticks += 30u;
+      CHECK(modwerk_status_frame_load() == 930u);                        /* older: the ladder */
+      PLAY_50_THEN_51(); ++modwerk_project_loaded;
+      CHECK(modwerk_status_frame_load() == 930u);                        /* a project load clears them */
+      CHECK(modwerk_status_pick_busy(0, 1, "UNGM", 271u, 0, 0));        /* 93 + 27.1 - 7 */
+      for (unsigned i = 0; i < 180u; ++i) memory_tick();
+      PLAY_50_THEN_51(); test_epoch = test_epoch + 1u;
+      CHECK(modwerk_status_frame_load() == 930u);                        /* a set change clears them */
+#undef PLAY_50_THEN_51
+#undef READ
+      ++modwerk_project_loaded, test_busiest = 0, test_tracks = 0, test_pattern = 0, frame_played = 0, frame_newest = 0, played_since = 0;
+      played_pattern = 0xffffu, played_shape = 0xffffffffu, reading_pattern = 0u, switch_readings = 8u, across_run = 0, play_readings = 0, ticks = at;
       for (unsigned i = 0; i < 8u; ++i) frame_recent[i] = 0; }
     /* Playing, what a pick replaces leaves the last four seconds too: a swap for a lighter module is never refused. */
     { transport_stopped = 0, mw_stock_reserve = 0, frame_adjust = 0, frame_played = 0;
