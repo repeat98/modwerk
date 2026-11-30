@@ -12,6 +12,34 @@ type BaseRelease = {
 const releases: Record<'octatrack' | 'rytm' | 'zoom', [BaseRelease, ...BaseRelease[]]> = {
   octatrack: [
     {
+      version: '0.8.5', title: 'The same CPU answer right after a pattern change', note: '2026-11-29-octatrack-pick-after-pattern-switch',
+      changes: [
+        { area: 'CPU', detail: 'Right after you change patterns, a module pick is judged by the new pattern, not by the last few seconds of the one before. A pick no longer says CPU FULL and then goes through a minute later.' },
+        { area: 'CPU', detail: 'While PATTERN IS BUSY has a module machine paused, the base no longer misreads how busy the pattern is, so the pause no longer lifts and comes back every few seconds. It pauses the machine whose pause frees the most first.' },
+        { area: 'Reports', detail: 'Diagnostics say what a refused pick was judged by (the load, the room and the line), and which tracks a PATTERN IS BUSY pause silenced and why.' },
+        { area: 'Effects', detail: 'A Part or Kit change while playing gives every track its new effects at once. Before, a track with no trig in the new pattern kept the old effect, played with the new Part’s knobs and scenes, so a reverb setting could come out as bitcrush.', note: '2026-11-29-octatrack-part-switch-effects' },
+      ],
+    },
+    {
+      version: '0.8.4', title: 'Twice the room for modules, and clearer answers from MODULES', note: '2026-11-27-octatrack-module-pool-2-mib',
+      changes: [
+        { area: 'Modules', detail: 'Modules share 2 MiB instead of 768 KiB, so a large set installs whole, and one module may hold up to 256 KiB of code and data. The room comes from sample memory: Flex machines and recorders have 1.5 MB less, about 9 seconds of stereo audio.' },
+        { area: 'Effects', detail: 'An effect can change its DSP code with a program knob while it plays, switching between two audio frames, for effects like the Quadraverb reverbs.' },
+        { area: 'Effects', detail: 'An effect can keep delay lines longer than the DSP’s own memory in the Octatrack’s main memory, moved in and out every audio frame, as the Quadraverb’s do. One such effect plays at a time, beside USB audio input; a second is refused with STREAM FULL.', note: '2026-11-27-octatrack-stream-channel-release' },
+        { area: 'Saved modules', detail: 'Your modules stay after a base update: the base loads the ones the last base saved. A few are built for one exact base (Analog BD, Sidechain Compressor, Output Matrix, CC Map, Recorder Loop, USB Audio); the Octatrack says SYNC FOR ALL MODULES and a sync puts those back.', note: '2026-11-28-octatrack-modules-survive-base-update' },
+        { area: 'Saved modules', detail: 'A start that can’t load your modules says why: a card read that fails once is tried again, MODULES NOT LOADED shows when they still can’t load, and PRESS STOP TO LOAD MODULES when a pause or MIDI STOP holds them back.', note: '2026-11-28-octatrack-start-without-modules-says-why' },
+        { area: 'CPU', detail: 'Tracks that VECTOR writes keep playing when the CPU runs short: they play the Octatrack’s own sample playback, which the base no longer cuts as if it were a module’s sound.', note: '2026-11-28-octatrack-vector-tracks-not-shed' },
+        { area: 'MODULES', detail: 'Switching modules while the sequencer is paused or held by MIDI STOP now says STOP PLAYBACK FIRST instead of BUSY: TRY AGAIN, and a busy card says CARD BUSY: TRY AGAIN.' },
+        { area: 'CPU', detail: 'A module machine pasted onto a track, or brought back by a Part reload, is checked against the CPU line the same way as picking it, so it can no longer push a full pattern over.' },
+        { area: 'Update screen', detail: 'The Octatrack shows MW 0.8.4 while it installs this base, and MODWERK while it installs a module set.' },
+        { area: 'Base', detail: 'The base starts and runs modules on Modwerk’s own core: its start, hook bus and drawing gate are written for Modwerk, not taken from another project.' },
+        { area: 'Reports', detail: 'Diagnostics say which check refused a module pick and what kind each late audio frame was, and the start no longer reports a late frame of its own.' },
+        { area: 'Settings', detail: 'Modules can offer commands that act when you press YES and keep the selected row in view. Installing or undoing a module does not repeat those commands. By offtheheezystudio.' },
+        { area: 'CPU', detail: 'A Part’s CPU budget charges each machine what one playing track of it was measured to take, so a project or Part with too many heavy machines starts the extras silent with CPU FULL instead of crackling.' },
+        { area: 'LFO', detail: 'Modules can add their own destinations to an audio LFO’s PMTR list, after the stock ones. By jonathanwardle1992-beep.' },
+      ],
+    },
+    {
       version: '0.8.3', title: 'A point of CPU back in every frame', note: '2026-11-25-octatrack-part-read-sram',
       changes: [
         { area: 'CPU', detail: 'Every audio frame costs about one point of CPU less: the frame interrupt reads the playing Part from fast on-chip memory. On an MKII it fell from 37.0 to 36.0 % on a busy pattern and from 29.8 to 28.8 % stopped. Found and measured by Laslo.' },

@@ -72,9 +72,8 @@ describe('local firmware release verification', () => {
 
   it('fingerprints input bytes, independent of filesystem enumeration order', async () => {
     const folder = await mkdtemp(join(tmpdir(), 'modwerk-manifest-test-')); cleanup.push(folder)
-    for (const dir of ['src/engine', 'src/catalog', 'src/config', 'vendor/elekloader/kit', 'vendor/elekloader/catalog', 'src/community', 'sdk']) await mkdir(join(folder, dir), { recursive: true })
+    for (const dir of ['src/engine', 'src/catalog', 'src/config', 'vendor/elekloader/catalog', 'src/community', 'sdk']) await mkdir(join(folder, dir), { recursive: true })
     for (const name of ['sdk/catalog.json', 'src/community/modules.ts', 'src/community/module-changelogs.json', 'package-lock.json', 'vendor/elekloader/catalog/catalog.json']) await writeFile(join(folder, name), '{}')
-    await writeFile(join(folder, 'vendor/elekloader/kit/kit.json'), JSON.stringify({ version: '1', commit: 'a', protocol: 1 }))
     await writeFile(join(folder, 'src/engine/a.ts'), 'one')
     const before = await readFirmwareBuildManifest(folder)
     await writeFile(join(folder, 'src/engine/ignored.test.ts'), 'test only')

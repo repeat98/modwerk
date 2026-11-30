@@ -74,7 +74,7 @@ export function BetaJoinPrompt() {
     {/* Without WebUSB this is all that matters here: said before the cards, not under them. */}
     {!usb && <p className="file-error" role="alert">Beta modules load over USB, which this browser can’t do. Open Modwerk in Chrome or Edge on a computer to join.</p>}
     <ul className="link-promises">{ASKS.map(([icon, lead, rest]) => <li key={lead}><span className="link-feature-icon" aria-hidden="true"><Icon name={icon} size={18} /></span><span><strong>{lead}</strong><span className="link-feature-rest"> {rest}</span></span></li>)}</ul>
-    <p className="link-needs">You need an Octatrack (MKI or MKII), your OS 1.40C file, a USB cable and Chrome or Edge on a computer.</p>
+    <p className="link-needs">You need an Octatrack (MKI or MKII), a USB cable and Chrome or Edge on a computer.</p>
     {!usb ? null
       : !user ? <p className="base-install-note">Sign in or create an account to join.</p>
       : !verified ? <p className="base-install-note">Verify your email and choose a username in your account first.</p>

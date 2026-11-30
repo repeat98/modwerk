@@ -45,9 +45,9 @@ describe('usage dashboard breakdowns', () => {
     expect(usageMachineBreakdown({ ...usage, devices: undefined })).toEqual([])
   })
 
-  it('shows support dialog opens and Ko-fi clicks, compared only once both windows were counted', () => {
+  it('shows support page opens and Ko-fi clicks, compared only once both windows were counted', () => {
     const html = dashboard({ ...usage, hourlyStarted: '2026-10-04T08:00:00Z' })
-    expect(html).toContain('<dt>Support dialog opens</dt><dd>12</dd>')
+    expect(html).toContain('<dt>Support page opens</dt><dd>12</dd>')
     expect(html).toMatch(/<dt>Ko-fi clicks<\/dt><dd>3<\/dd><small>Selected period · includes today<\/small><small>Comparison unavailable<\/small>/)
     expect(html).toContain('Both are counted from')
     expect(dashboard({ ...usage, hourlyStarted: '2026-09-01T00:00:00Z' })).toMatch(/<dt>Ko-fi clicks<\/dt><dd>3<\/dd><small>Selected period · includes today<\/small><small class="statistics-change">/)

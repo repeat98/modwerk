@@ -52,6 +52,24 @@ describe('session review', () => {
     expect(read.calls).toEqual([{ tool: 'shell', label: 'shell: make all', start: Date.parse(at(5)), seconds: 60, failed: true }])
   })
 
+  it('names Codex code-mode calls and keeps their approval waits out of tool time', () => {
+    const row = (seconds, payload) => JSON.stringify({ type: 'response_item', timestamp: at(seconds), payload })
+    const exec = cmd => `const r = await tools.exec_command({cmd:${JSON.stringify(cmd)},workdir:"/work",sandbox_permissions:"require_escalated"});`
+    const read = readCalls([
+      row(0, { type: 'custom_tool_call', name: 'exec', call_id: 'a', input: exec('npm run device -- status') }),
+      row(600, { type: 'custom_tool_call_output', call_id: 'a', output: 'ok' }),
+      row(601, { type: 'custom_tool_call', name: 'exec', call_id: 'b', input: 'const r = await tools.exec_command({cmd:"rg -n \\"seq\\" docs"});' }),
+      row(631, { type: 'custom_tool_call_output', call_id: 'b', output: 'ok' }),
+      row(632, { type: 'custom_tool_call', name: 'exec', call_id: 'c', input: 'const r = await tools.write_stdin({session_id:1,chars:""});' }),
+      row(633, { type: 'custom_tool_call_output', call_id: 'c', output: 'ok' }),
+    ], 'codex')
+    expect(read.calls.map(call => call.label)).toEqual(['exec: npm run device -- status', 'exec: rg -n "seq" docs', 'exec: write_stdin'])
+    const review = reviewSession(read)
+    expect([review.calls, review.seconds, review.approvals, review.approvalSeconds]).toEqual([3, 31, 1, 600])
+    expect(review.slowest.map(call => call.label)).toEqual(['exec: rg -n "seq" docs', 'exec: write_stdin'])
+    expect(formatReview(review)[2]).toBe('Calls the developer had to allow: 1, 10.0 min until allowed and run (not counted as tool time).')
+  })
+
   it('reads a Cursor agent-transcripts jsonl', () => {
     const cursor = row => JSON.stringify(row)
     const read = readCalls([

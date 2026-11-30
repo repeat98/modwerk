@@ -3,7 +3,7 @@
 // Where a coding-agent session spent its time, read from its transcript (docs/AGENT_SESSIONS.md#review-the-session-first).
 // Nothing leaves the computer: `npm run session -- review` prints this for the agent that is about to finish.
 // A transcript holds no processor time, so every figure is the wall time between a tool call and its result,
-// which includes waiting for the developer to allow it.
+// which includes waiting for the developer to allow it (a Codex call that asks to leave the sandbox is reported apart).
 import { describeTool } from '../src/community/agent-sessions.ts'
 
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value)
@@ -11,6 +11,9 @@ const str = value => typeof value === 'string' ? value : ''
 const time = value => { const at = Date.parse(str(value)); return Number.isFinite(at) ? at : null }
 /** Tools that wait for the developer's answer: their time is the developer's, not the tool's. */
 const QUESTIONS = new Set(['AskUserQuestion', 'ExitPlanMode', 'request_user_input'])
+/** A Codex call outside the sandbox waits for the developer to allow it; that wait is theirs, like a question's. */
+const CODEX_ESCALATED = /\bsandbox_permissions\b["']?\s*:\s*["']require_escalated/
+const CODEX_CMD = /\bcmd\s*:\s*"((?:[^"\\]|\\.)*)"/
 const CODEX_FAILED = /"exit_code"\s*:\s*[1-9]|Process exited with code [1-9]|exit code:? [1-9]/i
 const INTERRUPT = /^\s*\[Request interrupted by user/
 const DENIED = /^\s*The user doesn't want to proceed with this tool use/
@@ -76,7 +79,11 @@ export function readCalls(lines, agent = 'claude-code') {
       if (item.type === 'function_call' || item.type === 'custom_tool_call' || item.type === 'local_shell_call') {
         let input = item.input ?? item.action
         if (typeof item.arguments === 'string') { try { input = JSON.parse(item.arguments) } catch { input = {} } }
-        begin(str(item.call_id), str(item.name) || 'shell', item.type === 'custom_tool_call' ? {} : input, at)
+        // Code mode sends a script (`tools.exec_command({cmd:"…"})`): its first command, else the first tool it calls, names the call.
+        const script = str(item.arguments) || str(item.input), custom = item.type === 'custom_tool_call'
+        const command = custom ? (script.match(CODEX_CMD) ?? [])[1] : null, called = custom ? (script.match(/\btools\.(\w+)\(/) ?? [])[1] : null
+        begin(str(item.call_id), str(item.name) || 'shell', !custom ? input : command ? { command: command.replace(/\\(.)/g, '$1') } : called ? { description: called } : {}, at)
+        if (CODEX_ESCALATED.test(script)) open.get(str(item.call_id)).approval = true
       } else if (item.type === 'function_call_output' || item.type === 'custom_tool_call_output') {
         end(str(item.call_id), at, CODEX_FAILED.test(typeof item.output === 'string' ? item.output : JSON.stringify(item.output ?? '')))
       } else if (item.type === 'message' && item.role === 'user') {
@@ -137,18 +144,19 @@ const sum = list => list.reduce((total, call) => total + (call.seconds ?? 0), 0)
 /** The figures of a session: where the time went, what failed, and what was done over and over. */
 export function reviewSession({ calls, prompts, minutes, interrupts = 0, said = [] }, top = 10) {
   const questions = calls.filter(call => QUESTIONS.has(call.tool)), work = calls.filter(call => !QUESTIONS.has(call.tool))
+  const approvals = work.filter(call => call.approval), timed = work.filter(call => !call.approval)
   const tools = new Map(), labels = new Map()
   for (const call of work) {
     const row = tools.get(call.tool) ?? { tool: call.tool, calls: 0, seconds: 0, failed: 0 }
-    row.calls++; row.seconds += call.seconds ?? 0; if (call.failed) row.failed++
+    row.calls++; if (!call.approval) row.seconds += call.seconds ?? 0; if (call.failed) row.failed++
     tools.set(call.tool, row)
     labels.set(call.label, (labels.get(call.label) ?? 0) + 1)
   }
   return {
-    minutes, prompts, calls: work.length, seconds: sum(work),
-    questions: questions.length, questionSeconds: sum(questions),
+    minutes, prompts, calls: work.length, seconds: sum(timed),
+    questions: questions.length, questionSeconds: sum(questions), approvals: approvals.length, approvalSeconds: sum(approvals),
     byTool: [...tools.values()].sort((a, b) => b.seconds - a.seconds),
-    slowest: work.filter(call => call.seconds !== null).sort((a, b) => b.seconds - a.seconds).slice(0, top),
+    slowest: timed.filter(call => call.seconds !== null).sort((a, b) => b.seconds - a.seconds).slice(0, top),
     failed: work.filter(call => call.failed),
     repeated: [...labels].filter(([, times]) => times >= 3).sort((a, b) => b[1] - a[1]).slice(0, top).map(([label, times]) => ({ label, times })),
     interrupts, denied: work.filter(call => call.denied),
@@ -182,6 +190,7 @@ export function formatReview(review, processes = []) {
     `Tools: ${review.calls} calls, ${span(review.seconds)} of wall time, ${review.failed.length} failed.`,
   ]
   if (review.questions) lines.push(`Questions to the developer: ${review.questions}, ${span(review.questionSeconds)} until answered (not counted as tool time).`)
+  if (review.approvals) lines.push(`Calls the developer had to allow: ${review.approvals}, ${span(review.approvalSeconds)} until allowed and run (not counted as tool time).`)
   if (!review.calls) return lines
   lines.push('', 'By tool:', ...review.byTool.map(row => `  ${span(row.seconds).padStart(9)}  ${String(row.calls).padStart(4)} calls  ${row.tool}${row.failed ? `  (${row.failed} failed)` : ''}`))
   lines.push('', 'Slowest calls:', ...review.slowest.map(call => `  ${span(call.seconds).padStart(9)}  ${cut(call.label)}`))
