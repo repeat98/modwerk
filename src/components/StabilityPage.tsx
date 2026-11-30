@@ -32,7 +32,7 @@ export function StabilityPage() {
 function ShareCall({ enabled, onShare }: { enabled: boolean; onShare: () => void }) {
   return <aside className="stability-share" aria-labelledby="stability-share-title">
     <h2 id="stability-share-title">{enabled ? 'Thank you for sharing' : 'Share your diagnostics'}</h2>
-    <p>{enabled ? 'Your reports help us find bugs, and as a member they count towards these figures. You can stop at any time in Settings.'
+    <p>{enabled ? 'Your reports help us find bugs, and members’ reports from published bases count towards these figures. You can stop at any time in Settings.'
       : 'Every figure here comes from people who share. Your reports help us find and fix freezes and crashes. Private, deleted after 30 days, and you can stop at any time.'}</p>
     {!enabled && <button type="button" className="button button-primary" onClick={onShare}>Share diagnostics</button>}
   </aside>
@@ -231,8 +231,8 @@ export function StabilityReport({ data, error, loading, now, polling = true, inv
 
     <details className="statistics-definitions stability-definitions"><summary>How these figures are counted</summary>
       <p>Everything comes from the diagnostics members and visitors chose to share, from people whose sharing is switched on. Once an hour the server adds up the reports it received in the previous hour and keeps only anonymous totals; this page never sees a report, account, guest ID or module list.</p>
-      <p>Only members count towards the {data.minSharers}: verified, not suspended, and not developers, administrators, module authors or maintainers. Visitors without an account add their figures but never count towards the {data.minSharers}. A new hour is added to its day only once the hours still waiting come from at least {data.minSharers} such members who logged time, so two updates in a row always differ by {data.minSharers} people or more. Hours still waiting when a day ends are left out.</p>
-      <p>Developer accounts and units on development builds (any base that is not a published version) are left out entirely, so the figures show what musicians get.</p>
+      <p>Only members count towards the {data.minSharers}: verified, not suspended, and not developers, administrators, module authors or maintainers. Visitors without an account add their figures but never count towards the {data.minSharers}. A new hour is added to its day only once the hours still waiting come from at least {data.minSharers} such members who logged time, so two updates in a row always differ by {data.minSharers} people or more. Hours still waiting when a day ends, or from someone who stops sharing, are left out.</p>
+      <p>Developer accounts and units on development builds (any base that is not a published version) are left out entirely, so the figures show what musicians get. Each start of a unit counts under the base it ran, also when its log reaches the site after an update.</p>
       <p>Each day is frozen once it is over: reports withdrawn or deleted later don’t change it, and days drop off after 30 days. The hours, load, problems and dropouts come from the small log the Octatrack keeps of its own, also while no computer is connected, which the site receives at the next connection; a log record counts once, in the hour the site first received it, however often it is sent again. Dropouts weigh every sharer the same, so one unit can’t make a spike; problem and warning rates add up everyone’s incidents over everyone’s hours.</p>
       <p>This page measures the units and the base. It is not the per-module grades on library cards: <a href="#faq/mods-stability">Are the mods stable?</a> explains those. What a report contains is in <a href="#faq/diagnostics">What do diagnostics send?</a> and the <a href="#privacy">privacy notice</a>.</p>
     </details>
