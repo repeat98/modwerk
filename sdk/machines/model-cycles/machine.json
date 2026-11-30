@@ -84,8 +84,8 @@
       {
         "name": "Core image",
         "unit": "bytes",
-        "value": 171572,
-        "note": "Pinned Modwerk base: 46512 bytes .run plus 125060 bytes .bss (and 94 bytes .boot): the link, the audio load, the log, the runtime loader, whose 64 KiB module pool and 32 KiB staging take most of the .bss, and the machine table with its switches. The linker measures each selected set."
+        "value": 172600,
+        "note": "Pinned Modwerk base: 47540 bytes .run plus 125060 bytes .bss (and 94 bytes .boot): the link, the audio load, the log, the runtime loader, whose 64 KiB module pool and 32 KiB staging take most of the .bss, and the machine table with its switches. The linker measures each selected set."
       }
     ]
   },

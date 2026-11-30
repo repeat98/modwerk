@@ -44,8 +44,10 @@ npm run machine:base -- model-cycles --stock /private/model-cycles_OS1.13.syx --
 
 ## Results
 
-- Built 2026-11-30 with Modwerk's own core, the machine table and its switches: package `23a7a53a…`
-  ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 46512 `.run`, 125060 `.bss`, 126 sites. Flashed on a unit: the machine table and its switches as
+- Built 2026-11-30 with Modwerk's own core, the machine table and its switches, and the held sites of
+  base/model-cycles-next (a module never patches over the base's sites): package `7b0c96d9…`
+  ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 47540 `.run`, 125060 `.bss`, 126 sites. Before the
+  held sites, `23a7a53a…` had 46512 bytes `.run`. Both flashed on a unit: the machine table and its switches as
   recorded ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#the-machine-table-and-its-switches-on-the-own-core-base-23a7a53a-30-november-2026)).
 - Built 2026-11-28 with Modwerk's own core: package `dda53ffd…` ([base-binding.json](../base-binding.json)), 94 bytes
   `.boot`, 38250 `.run`, 115796 `.bss`, 8 sites; its exports, imports, sites, tables, contributions and every `fw_*`

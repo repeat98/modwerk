@@ -154,6 +154,12 @@ records).
 | 9 | stopped, `remove sine --seconds 5 --keep`, PLAY | pass: track 1 silent, the MACHINES page reads "----" |
 | 10 | stopped, `try sine.mwrm --seconds 10 --keep`, PLAY without choosing the machine again | pass: SINE plays again on C4: the sound kept its machine and its switch |
 
+After merging `main` and `base/model-cycles-next` (the held sites: a module never patches over the base's own
+sites), the release base is `7b0c96d9…` (47540 bytes `.run`, otherwise as above), built with `--version PT02`
+(`b21e259f…`) and flashed with Transfer: `ident` reads set CRC `0xad8b9c8d`, 47604 bytes. `try sine.mwrm --keep` while
+a pattern plays is refused at the end of the trial (`unsafe (playing?)`), as the loader should; stopped, it is kept
+(generation 3), and the project saved in check 4 plays SINE on C4 with its switch for 30 s and more.
+
 Not run on this build: a power cycle with a kept module; GATE as a switch; a switch on a preview note; two machine
 modules; p-locks, LFOs and MIDI CC on an added machine's knobs; recovery with the stock `.syx` over MIDI IN.
 
