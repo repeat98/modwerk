@@ -1,6 +1,6 @@
 -- The public Stability page (server/stability.ts, docs/STATISTICS.md): the five-minute cron processes each finished UTC
 -- hour of shared Octatrack diagnostics once and keeps only what these tables hold. No table holds an account, guest ID,
--- report or module list; the two working tables key a sharer by an HMAC digest keyed with a server secret.
+-- report or module list; the working tables key a sharer by an HMAC digest keyed with a server secret.
 
 -- The hours already processed, oldest first: the cron's cursor. Hourly cleanup keeps 31 days.
 CREATE TABLE stability_hours (
@@ -18,6 +18,24 @@ CREATE TABLE stability_seen (
   PRIMARY KEY(sharer,boot,seq)
 ) WITHOUT ROWID;
 CREATE INDEX stability_seen_day ON stability_seen(day);
+
+-- Which published base each unit start ran, from the log's BASE incident (NULL: a development build), so records
+-- uploaded later, or under another base, count under their own start's base: the sharer digest, the boot and the
+-- UTC day the start was last seen. Hourly cleanup keeps 31 days.
+CREATE TABLE stability_boots (
+  sharer TEXT NOT NULL,
+  boot INTEGER NOT NULL,
+  version TEXT,
+  day TEXT NOT NULL,
+  PRIMARY KEY(sharer,boot)
+) WITHOUT ROWID;
+CREATE INDEX stability_boots_day ON stability_boots(day);
+
+-- Runs that failed on an hour not yet processed; after three the cron passes over it. Deleted once it is processed.
+CREATE TABLE stability_attempts (
+  hour TEXT PRIMARY KEY,
+  attempts INTEGER NOT NULL
+) WITHOUT ROWID;
 
 -- The open day's sums per sharer digest, base version and processed hour; `member` marks a verified member who counts
 -- towards the five, `published` the batches the page already shows. Deleted when the day closes.
@@ -41,15 +59,17 @@ CREATE TABLE stability_work (
   PRIMARY KEY(day,hour,sharer,version)
 ) WITHOUT ROWID;
 
--- The open day's load histograms (the time in each 2 % bin) for the p95, per processed hour. Deleted when the day closes.
+-- The open day's load histograms (the time in each 2 % bin) for the p95, per processed hour and sharer digest, so the
+-- waiting rows of someone who stops sharing can go. Deleted when the day closes.
 CREATE TABLE stability_work_bins (
   day TEXT NOT NULL,
   hour TEXT NOT NULL,
+  sharer TEXT NOT NULL,
   metric TEXT NOT NULL CHECK(metric IN ('cpu','dsp')),
   bin INTEGER NOT NULL,
   samples INTEGER NOT NULL,
   published INTEGER NOT NULL DEFAULT 0 CHECK(published IN (0,1)),
-  PRIMARY KEY(day,hour,metric,bin)
+  PRIMARY KEY(day,hour,sharer,metric,bin)
 ) WITHOUT ROWID;
 
 -- One UTC day's public figures, aggregates only: the shown batches so far, frozen once `closed`. Load in per mille,

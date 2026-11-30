@@ -21,19 +21,24 @@ import {
  *    with a server secret (never the account or guest ID) for 31 days, and an hour counts only records not in it. Hours
  *    run in order, so a record counts in the hour the site first received it. Checking earlier uploads instead would
  *    read each sharer's whole history every hour, which is what overloaded D1; the table costs one row per record.
+ *    A record counts under the base its own unit start ran (STARTS, `stability_boots`), not the one running at upload.
  * 3. Batches: the hour's sums stay unpublished until the day's unpublished sums come from at least five counting
  *    members (verified, not suspended, not developers, admins or module authors and maintainers) who logged time.
  *    Guests add data but never count towards the five. So two answers in a row always differ by five people or more.
+ *    Waiting sums of anyone who no longer shares are deleted before each publish, so they never open a batch.
  * 4. When the day's last hour is processed the day closes: its figures, and its base cells that pass the threshold
  *    and the complement rule, are frozen in `stability_days`/`stability_cells`, and its working rows are deleted.
  *    Unpublished sums left then are dropped. A closed day is never recomputed; hourly cleanup keeps 30 days.
  * 5. The public answer is built from those snapshot tables only and stored in shared_read_cache.
  *
- * Reports whose base is not a published version (development builds) and members who develop count nowhere. */
+ * Records from unit starts on a base that is not a published version (development builds), or whose base is unknown,
+ * and members who develop count nowhere. */
 
 const HOUR = 3600000, DAY = 86400000
 /** Finished hours one cron run processes at most: a run reads at most this many hours of reports. */
 export const STABILITY_HOURS_PER_RUN = 3
+/** Runs that may fail on one hour before it is passed over. */
+export const STABILITY_ATTEMPTS = 3
 /** A finished hour waits this long, so a report stored with a time just inside it has landed. */
 const SETTLE_MS = 2 * 60000
 /** The stored answer is rebuilt from the snapshots (a few dozen rows) when older than this, for a new UTC day. */
@@ -43,8 +48,8 @@ const BINS = Math.ceil(1000 / STABILITY_LOAD_BIN)
 const SAMPLES_PER_HOUR = 7200
 const MIN = STABILITY_MIN_SHARERS
 const KINDS = [...STABILITY_PROBLEMS, ...STABILITY_WARNINGS]
-/** Every published base identity and its version, one bound parameter (D1 refuses more than 100). Any other identity
- * (a development build) counts nowhere. */
+/** Every published base identity and its version, one bound parameter (D1 refuses more than 100); the log's BASE
+ * incidents match their first eight hex digits. Any other identity (a development build) counts nowhere. */
 const VERSIONS = JSON.stringify(baseVersions.bases.flatMap(base => base.identities.map(identity => [identity, base.version])))
 const VERSION_ORDER = baseVersions.bases.map(base => base.version)
 /** GitHub accounts of registered module authors (.github/module-authors.json), as text like users.github_id. */
@@ -58,40 +63,57 @@ const DEVELOPS = `(u.role IN ('developer','owner') OR u.is_admin=1
     OR EXISTS(SELECT 1 FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE ${CONFIRMED} AND (d.id=u.id OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=u.id AND g.providerId='github' AND g.accountId=d.github_id)))
     OR EXISTS(SELECT 1 FROM json_each(?) a WHERE a.value=u.github_id OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=u.id AND g.providerId='github' AND g.accountId=a.value)))`
 
-/** One hour's unit logs under the admin readers' consent rules (consent on and given within 90 days, members verified
- * and not suspended), without developers, on published bases only. `who` ('m:' or 'g:' and the stored key) never
- * leaves SQL except to be digested (sharerKeys). Ten parameters: reportParams. */
-const REPORTS = `r AS (SELECT 'm:'||e.user_id AS who,e.created_at AS at,e.data_json AS d FROM octatrack_diagnostic_events e JOIN users u ON u.id=e.user_id JOIN octatrack_diagnostic_consent c ON c.user_id=e.user_id
+/** Reports stored from `from` to `to` (an hour's, or the day's so far) under the admin readers' consent rules (consent on
+ * and given within 90 days, members verified and not suspended), without developers. `who` ('m:' or 'g:' and the
+ * stored key) never leaves SQL except to be digested (sharerKeys). Nine parameters: reportParams. */
+const REPORTS = `r AS (SELECT 'm:'||e.user_id AS who,e.data_json AS d FROM octatrack_diagnostic_events e JOIN users u ON u.id=e.user_id JOIN octatrack_diagnostic_consent c ON c.user_id=e.user_id
     WHERE e.created_at>=? AND e.created_at<? AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=? AND u.suspended=0 AND u.email_verified=1
       AND json_extract(e.data_json,'$.event')='device_log' AND NOT ${DEVELOPS}
-  UNION ALL SELECT 'g:'||e.guest_id,e.created_at,e.data_json FROM octatrack_guest_diagnostic_events e JOIN octatrack_guest_diagnostic_consent c ON c.guest_id=e.guest_id
-    WHERE e.created_at>=? AND e.created_at<? AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=? AND json_extract(e.data_json,'$.event')='device_log'),
-versions(identity,version) AS (SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]') FROM json_each(?)),
-x AS (SELECT r.who,r.at,v.version,r.d FROM r JOIN versions v ON v.identity=json_extract(r.d,'$.base'))`
+  UNION ALL SELECT 'g:'||e.guest_id,e.data_json FROM octatrack_guest_diagnostic_events e JOIN octatrack_guest_diagnostic_consent c ON c.guest_id=e.guest_id
+    WHERE e.created_at>=? AND e.created_at<? AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=? AND json_extract(e.data_json,'$.event')='device_log')`
 
-/** The hour's log records new to the site, once each (`fresh`), with the sharer's digest from `ids` (one parameter, a
- * JSON list of [who, digest]). Loads and incidents share a log's sequence numbers. */
+/** Everyone who still shares and stored a report in the window (the day so far), with the same rules as REPORTS but
+ * read from the indexed times and the consent rows, never the reports' JSON. Nine parameters: reportParams. */
+const SHARERS = `SELECT 'm:'||u.id AS who FROM users u JOIN octatrack_diagnostic_consent c ON c.user_id=u.id
+    WHERE u.id IN (SELECT user_id FROM octatrack_diagnostic_events WHERE created_at>=? AND created_at<?) AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=?
+      AND u.suspended=0 AND u.email_verified=1 AND NOT ${DEVELOPS}
+  UNION ALL SELECT 'g:'||c.guest_id FROM octatrack_guest_diagnostic_consent c
+    WHERE c.guest_id IN (SELECT guest_id FROM octatrack_guest_diagnostic_events WHERE created_at>=? AND created_at<?) AND c.enabled=1 AND c.changed_at>? AND c.changed_at<=?`
+
+/** Which base each unit start ran: the log's BASE incident, right after each START, holds the first four bytes of the
+ * base's identity (diag.h). `starts` has the hour's, with the published version or NULL (a development build). A log
+ * keeps earlier starts across a base change and is uploaded in separate load and incident reports, so a record is
+ * credited to its own start's base: the hour's BASE incident, else the one stored in `stability_boots` from an earlier
+ * hour. A record whose start's base is unknown or not published counts nowhere. Two parameters: VERSIONS, then ids. */
+const STARTS = `versions(prefix,version) AS (SELECT DISTINCT substr(json_extract(value,'$[0]'),1,8),json_extract(value,'$[1]') FROM json_each(?)),
+starts AS (SELECT r.who,json_extract(i.value,'$.boot') AS boot,(SELECT v.version FROM versions v WHERE v.prefix=printf('%08x',json_extract(i.value,'$.a'))) AS version
+  FROM r,json_each(r.d,'$.log.incidents') i WHERE json_extract(i.value,'$.kind')='base' AND json_extract(i.value,'$.boot') IS NOT NULL GROUP BY r.who,boot),
+ids(who,sharer) AS (SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]') FROM json_each(?))`
+
+/** The hour's log records new to the site, once each (`fresh`), with the sharer's digest from `ids` (a JSON list of
+ * [who, digest]) and their start's published version. Loads and incidents share a log's sequence numbers. */
+const BOOT_VERSION = 'CASE WHEN s.who IS NULL THEN b.version ELSE s.version END'
 const RECORDS = `${REPORTS},
-recs AS (SELECT x.who,x.at,x.version,json_extract(l.value,'$.boot') AS boot,json_extract(l.value,'$.seq') AS seq,'load' AS kind,l.value AS v FROM x,json_each(x.d,'$.log.loads') l
-  UNION ALL SELECT x.who,x.at,x.version,json_extract(i.value,'$.boot'),json_extract(i.value,'$.seq'),json_extract(i.value,'$.kind'),NULL FROM x,json_each(x.d,'$.log.incidents') i
+${STARTS},
+recs AS (SELECT r.who,json_extract(l.value,'$.boot') AS boot,json_extract(l.value,'$.seq') AS seq,'load' AS kind,l.value AS v FROM r,json_each(r.d,'$.log.loads') l
+  UNION ALL SELECT r.who,json_extract(i.value,'$.boot'),json_extract(i.value,'$.seq'),json_extract(i.value,'$.kind'),NULL FROM r,json_each(r.d,'$.log.incidents') i
     WHERE json_extract(i.value,'$.kind') IN (${KINDS.map(kind => `'${kind}'`).join(',')})),
-once AS (SELECT who,boot,seq,MIN(at) AS at,version,kind,v FROM recs WHERE boot IS NOT NULL AND seq IS NOT NULL GROUP BY who,boot,seq),
-ids(who,sharer) AS (SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]') FROM json_each(?)),
-fresh AS (SELECT i.sharer,substr(o.who,1,2)='m:' AS member,o.boot,o.seq,o.version,o.kind,
+once AS (SELECT who,boot,seq,kind,v FROM recs WHERE boot IS NOT NULL AND seq IS NOT NULL GROUP BY who,boot,seq),
+fresh AS (SELECT i.sharer,substr(o.who,1,2)='m:' AS member,o.boot,o.seq,${BOOT_VERSION} AS version,o.kind,
     MAX(COALESCE(json_extract(o.v,'$.samples'),0),0) AS w,
     MIN(MAX(CAST(COALESCE(json_extract(o.v,'$.cpu[0]'),0) AS INTEGER),0),1000) AS cpu,
     MIN(MAX(CAST(COALESCE(json_extract(o.v,'$.dsp1to4[0]'),0) AS INTEGER),CAST(COALESCE(json_extract(o.v,'$.dsp5to8[0]'),0) AS INTEGER),0),1000) AS dsp,
     json_extract(o.v,'$.frameGap') AS gap
-  FROM once o JOIN ids i ON i.who=o.who
-  WHERE NOT EXISTS(SELECT 1 FROM stability_seen s WHERE s.sharer=i.sharer AND s.boot=o.boot AND s.seq=o.seq))`
+  FROM once o JOIN ids i ON i.who=o.who LEFT JOIN starts s ON s.who=o.who AND s.boot=o.boot LEFT JOIN stability_boots b ON b.sharer=i.sharer AND b.boot=o.boot
+  WHERE ${BOOT_VERSION} IS NOT NULL AND NOT EXISTS(SELECT 1 FROM stability_seen n WHERE n.sharer=i.sharer AND n.boot=o.boot AND n.seq=o.seq))`
 
 const iso = (ms: number) => new Date(ms).toISOString()
 const dayOf = (ms: number) => iso(ms).slice(0, 10)
 const hourOf = (ms: number) => iso(ms).slice(0, 13)
 const round = (value: number, places: number) => Math.round(value * 10 ** places) / 10 ** places
-const reportParams = (start: number, now: number) => {
-  const window = [iso(start), iso(start + HOUR), iso(now - DIAGNOSTIC_CONSENT_DAYS * DAY), iso(now)]
-  return [...window, AUTHORS, ...window, VERSIONS]
+const reportParams = (from: number, to: number, now: number) => {
+  const window = [iso(from), iso(to), iso(now - DIAGNOSTIC_CONSENT_DAYS * DAY), iso(now)]
+  return [...window, AUTHORS, ...window]
 }
 
 /** The sharer keys an hour's records are stored under: HMAC-SHA-256 of `who`, keyed with the backend secret the usage
@@ -105,10 +127,13 @@ async function sharerKeys(secret: string, whos: string[]) {
 }
 
 /** Processes one finished hour, all or nothing: the hour's marker goes first, so a second run on the same hour fails
- * on it and changes nothing. Then publishes the day's waiting hours if they reach the threshold. */
+ * on it and changes nothing. The digests cover everyone who still shares and stored a report today (SHARERS): the
+ * day's waiting sums of anyone else (they stopped sharing, deleted their account, were suspended or became a
+ * developer) are deleted before the day's waiting hours are published, if they reach the threshold. */
 async function processHour(db: Database, secret: string, start: number, now: number) {
-  const params = reportParams(start, now), day = dayOf(start), hour = hourOf(start)
-  const whos = (await db.prepare(`WITH ${REPORTS} SELECT DISTINCT who FROM x`).bind(...params).all<{ who: string }>()).results.map(row => row.who)
+  const params = [...reportParams(start, start + HOUR, now), VERSIONS], day = dayOf(start), hour = hourOf(start)
+  const today = reportParams(Date.parse(day + 'T00:00:00Z'), start + HOUR, now)
+  const whos = (await db.prepare(SHARERS).bind(...today).all<{ who: string }>()).results.map(row => row.who)
   const ids = JSON.stringify(await sharerKeys(secret, whos))
   const statements: Statement[] = [db.prepare('INSERT INTO stability_hours(hour,done_at) VALUES(?,?)').bind(hour, iso(now))]
   if (whos.length) statements.push(
@@ -116,15 +141,22 @@ async function processHour(db: Database, secret: string, start: number, now: num
       SELECT ?,?,sharer,MAX(member),version,SUM(CASE WHEN kind='load' THEN w ELSE 0 END),SUM(CASE WHEN kind='load' THEN cpu*w ELSE 0 END),SUM(CASE WHEN kind='load' THEN dsp*w ELSE 0 END),
         SUM(kind='load' AND gap IS NOT NULL),SUM(kind='load' AND gap IS NOT NULL AND gap>${STABILITY_DROPOUT_GAP_US}),${KINDS.map(kind => `SUM(kind='${kind}')`).join(',')}
       FROM fresh GROUP BY sharer,version`).bind(...params, ids, day, hour),
-    db.prepare(`WITH ${RECORDS} INSERT INTO stability_work_bins(day,hour,metric,bin,samples)
-      SELECT ?,?,'cpu',MIN(cpu/${STABILITY_LOAD_BIN},${BINS - 1}) AS bin,SUM(w) FROM fresh WHERE kind='load' AND w>0 GROUP BY bin
-      UNION ALL SELECT ?,?,'dsp',MIN(dsp/${STABILITY_LOAD_BIN},${BINS - 1}) AS bin,SUM(w) FROM fresh WHERE kind='load' AND w>0 GROUP BY bin`).bind(...params, ids, day, hour, day, hour),
+    db.prepare(`WITH ${RECORDS} INSERT INTO stability_work_bins(day,hour,sharer,metric,bin,samples)
+      SELECT ?,?,sharer,'cpu',MIN(cpu/${STABILITY_LOAD_BIN},${BINS - 1}) AS bin,SUM(w) FROM fresh WHERE kind='load' AND w>0 GROUP BY sharer,bin
+      UNION ALL SELECT ?,?,sharer,'dsp',MIN(dsp/${STABILITY_LOAD_BIN},${BINS - 1}) AS bin,SUM(w) FROM fresh WHERE kind='load' AND w>0 GROUP BY sharer,bin`).bind(...params, ids, day, hour, day, hour),
     db.prepare(`WITH ${RECORDS} INSERT OR IGNORE INTO stability_seen(sharer,boot,seq,day) SELECT sharer,boot,seq,? FROM fresh`).bind(...params, ids, day),
+    // After the records, which read the starts stored before this hour (the hour's own come first anyway).
+    db.prepare(`WITH ${REPORTS},${STARTS} INSERT INTO stability_boots(sharer,boot,version,day) SELECT i.sharer,s.boot,s.version,? FROM starts s JOIN ids i ON i.who=s.who WHERE true
+      ON CONFLICT(sharer,boot) DO UPDATE SET version=excluded.version,day=excluded.day`).bind(...params, ids, day),
   )
+  const stillSharing = "sharer IN (SELECT json_extract(value,'$[1]') FROM json_each(?))"
   statements.push(
+    db.prepare(`DELETE FROM stability_work WHERE day=? AND published=0 AND NOT ${stillSharing}`).bind(day, ids),
+    db.prepare(`DELETE FROM stability_work_bins WHERE day=? AND published=0 AND NOT ${stillSharing}`).bind(day, ids),
     db.prepare(`UPDATE stability_work SET published=1 WHERE day=? AND published=0
       AND (SELECT COUNT(DISTINCT sharer) FROM stability_work WHERE day=? AND published=0 AND member=1 AND samples>0)>=${MIN}`).bind(day, day),
     db.prepare('UPDATE stability_work_bins SET published=1 WHERE day=? AND published=0 AND NOT EXISTS(SELECT 1 FROM stability_work WHERE day=? AND published=0)').bind(day, day),
+    db.prepare('DELETE FROM stability_attempts WHERE hour=?').bind(hour),
   )
   await db.batch(statements)
 }
@@ -197,7 +229,17 @@ export async function runStability(env: Env, now = Date.now()) {
     const day = dayOf(next)
     const open = await db.prepare('SELECT day FROM stability_work WHERE day<? UNION SELECT day FROM stability_days WHERE closed=0 AND day<?').bind(day, day).all<{ day: string }>()
     for (const row of open.results) await snapshotDay(db, row.day, now, true)
-    await processHour(db, secret, next, now)
+    // An hour that failed STABILITY_ATTEMPTS runs in a row (too many reports for D1's limits, say) is passed over,
+    // its reports uncounted like a batch that never reached five, so it cannot hold back every later hour.
+    const hour = hourOf(next)
+    const tried = await db.prepare('SELECT attempts FROM stability_attempts WHERE hour=?').bind(hour).first<{ attempts: number }>()
+    if ((tried?.attempts ?? 0) >= STABILITY_ATTEMPTS) {
+      console.error(`Stability: hour ${hour} failed ${tried!.attempts} runs in a row; passed over, its reports are not counted.`)
+      await db.batch([db.prepare('INSERT INTO stability_hours(hour,done_at) VALUES(?,?)').bind(hour, iso(now)), db.prepare('DELETE FROM stability_attempts WHERE hour=?').bind(hour)])
+    } else {
+      await db.prepare('INSERT INTO stability_attempts(hour,attempts) VALUES(?,1) ON CONFLICT(hour) DO UPDATE SET attempts=attempts+1').bind(hour).run()
+      await processHour(db, secret, next, now)
+    }
     await snapshotDay(db, day, now, iso(next).slice(11, 13) === '23')
   }
   const stored = await db.prepare("SELECT computed_at FROM shared_read_cache WHERE key='stability'").first<{ computed_at: number }>()
@@ -269,8 +311,8 @@ export async function readStability(db: Database, now = Date.now()): Promise<str
   return saved ? saved.body : storeStability(db, now)
 }
 
-/** For the hourly diagnostics cleanup: snapshots keep the 30 shown days, the processed hours and the seen records 31
- * days. Working rows normally go when their day closes; any left of a day before the one being processed (a close that
+/** For the hourly diagnostics cleanup: snapshots keep the 30 shown days, the processed hours, the seen records and the
+ * starts' bases 31 days. Working rows normally go when their day closes; any left of a day before the one being processed (a close that
  * failed) go once they are two days old. The day being processed keeps its rows, also during a backfill. */
 export function stabilityCleanup(db: Database, now = new Date()): Statement[] {
   const ms = now.getTime(), shown = dayOf(ms - (STABILITY_DAYS - 1) * DAY), seen = dayOf(ms - (STABILITY_DAYS + 1) * DAY), stale = dayOf(ms - 2 * DAY)
@@ -278,6 +320,7 @@ export function stabilityCleanup(db: Database, now = new Date()): Statement[] {
   return [
     db.prepare('DELETE FROM stability_days WHERE day<?').bind(shown), db.prepare('DELETE FROM stability_cells WHERE day<?').bind(shown),
     db.prepare('DELETE FROM stability_hours WHERE hour<?').bind(seen), db.prepare('DELETE FROM stability_seen WHERE day<?').bind(seen),
+    db.prepare('DELETE FROM stability_boots WHERE day<?').bind(seen), db.prepare('DELETE FROM stability_attempts WHERE hour<?').bind(seen),
     db.prepare('DELETE FROM stability_work WHERE ' + left).bind(stale), db.prepare('DELETE FROM stability_work_bins WHERE ' + left).bind(stale),
   ]
 }

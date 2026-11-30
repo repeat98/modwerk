@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { testDatabase, testServer } from './test-server'
 import worker from '../../worker'
 import { cleanupOctatrackDiagnostics } from '../../server/octatrack-diagnostics'
-import { computeStability, readStability, runStability, shownCells, STABILITY_HOURS_PER_RUN } from '../../server/stability'
+import { computeStability, readStability, runStability, shownCells, STABILITY_ATTEMPTS, STABILITY_HOURS_PER_RUN } from '../../server/stability'
 import { OCTATRACK_DIAGNOSTICS_VERSION as version } from './octatrack-diagnostics-contract'
 import { STABILITY_DAYS, STABILITY_MIN_SHARERS, type PublicStability, type StabilityDay } from './stability-contract'
 import baseVersions from '../../sdk/machines/octatrack/base-versions.json'
@@ -18,7 +18,9 @@ const unknownBase = 'd'.repeat(64)
 type Load = { cpu?: number; dsp?: [number, number]; samples?: number; frameGap?: number }
 const window = (seq: number, { cpu = 300, dsp = [200, 250], samples = 600, frameGap }: Load = {}, boot = 1) =>
   ({ seq, boot, minute: seq * 5, cpu: [cpu, cpu], dsp1to4: [dsp[0], dsp[0]], dsp5to8: [dsp[1], dsp[1]], samples, playing: samples, ...(frameGap === undefined ? {} : { frameGap, tickGap: 46 }) })
-const incident = (seq: number, kind: string, boot = 1) => ({ seq, boot, second: 1, kind, a: 0, cpu: 0, dsp1to4: 0, dsp5to8: 0, machines: Array(24).fill(0), fx: Array(16).fill(0), keys: Array(16).fill(255), screen: 0, tempo24: 0, playing: false })
+const incident = (seq: number, kind: string, boot = 1, a = 0) => ({ seq, boot, second: 1, kind, a, cpu: 0, dsp1to4: 0, dsp5to8: 0, machines: Array(24).fill(0), fx: Array(16).fill(0), keys: Array(16).fill(255), screen: 0, tempo24: 0, playing: false })
+/** The BASE incident right after a start: the first four bytes of the base's identity (diag.h). */
+const start = (boot: number, identity: string) => incident(1000000 + boot, 'base', boot, parseInt(identity.slice(0, 8), 16))
 type Member = { verified?: number; suspended?: number; enabled?: number; role?: string; admin?: number; github?: string; maintains?: boolean }
 
 async function fixture() {
@@ -39,7 +41,11 @@ async function fixture() {
       : db.prepare('INSERT INTO octatrack_diagnostic_events(user_id,event_id,consent_version,data_json,created_at) VALUES(?,?,?,?,?)').run(id, 'e' + ++n, version, JSON.stringify(data), time(at))
     return {
       id, event,
-      log: (at: number, loads: ReturnType<typeof window>[], incidents: ReturnType<typeof incident>[] = [], base = published.identities[0]) => event({ event: 'device_log', phase: 'ready', base, log: { loads, incidents } }, at),
+      /** A report running `base`; unless `starts` is false, with each of its boots' BASE incident naming `base`. */
+      log: (at: number, loads: ReturnType<typeof window>[], incidents: ReturnType<typeof incident>[] = [], base = published.identities[0], starts = true) => {
+        const boots = starts ? [...new Set([...loads, ...incidents].map(record => record.boot))].map(boot => start(boot, base)) : []
+        return event({ event: 'device_log', phase: 'ready', base, log: { loads, incidents: [...incidents, ...boots] } }, at)
+      },
     }
   }
   /** Processes hours from `hour` on: the cursor is set to the hour before it, so a test needs no 30-day backfill. */
@@ -126,6 +132,78 @@ describe('public Stability snapshots', () => {
     sharer('fifth').log(at('2026-11-30T12:20:00Z'), [window(1)])
     await catchUp(at('2026-11-30T13:30:00Z'))
     expect(dayOf(await answer(), '2026-11-30')).toMatchObject({ shown: true, hours: 0.4, problems: { crash: 0 } })
+  })
+
+  it('credits each record to its own start’s base; starts on a development build never count, even sent again under a published base', async () => {
+    const { sharer, startAt, catchUp, answer, db } = await fixture()
+    startAt('2026-11-30T09')
+    const guests = [sharer('guest-a'), sharer('guest-b')], now = published.identities[0], old = older.identities[0]
+    // Boot 1 ran a development build: a stall and a freeze, uploaded while it ran.
+    guests.forEach(guest => guest.log(at('2026-11-30T09:20:00Z'), [window(1)], [incident(2, 'stall'), incident(3, 'freeze')], unknownBase))
+    // A member's boot 3 ran the older base: its start was uploaded then, its records only after an update.
+    const upgrader = sharer('upgrader')
+    upgrader.log(at('2026-11-30T09:30:00Z'), [], [start(3, old)], old, false)
+    await catchUp(at('2026-11-30T10:30:00Z'))
+    // On a published base the same boot-1 records come again with boot 2's: once with boot 1's start, once without.
+    const again = [window(1), window(4, {}, 2)], problems = [incident(2, 'stall'), incident(3, 'freeze')]
+    guests[0].log(at('2026-11-30T10:20:00Z'), again, [...problems, start(1, unknownBase), start(2, now)], now, false)
+    guests[1].log(at('2026-11-30T10:20:00Z'), again, [...problems, start(2, now)], now, false)
+    upgrader.log(at('2026-11-30T10:30:00Z'), [window(5, {}, 3)], [incident(6, 'crash', 3)], now, false)
+    // A start whose base never arrived counts nowhere either.
+    sharer('no-start').log(at('2026-11-30T10:30:00Z'), [window(1, {}, 7)], [incident(2, 'crash', 7)], now, false)
+    crowd(sharer, 5).forEach(person => person.log(at('2026-11-30T10:40:00Z'), [window(1)]))
+    await catchUp()
+    expect(dayOf(await answer(), '2026-11-30')).toMatchObject({ shown: true, problems: { freeze: 0, crash: 1, stall: 0 } })
+    expect(db.prepare('SELECT version,SUM(samples) AS samples,SUM(crash) AS crash,SUM(stall) AS stall FROM stability_work GROUP BY version ORDER BY version').all().map(row => ({ ...row })))
+      .toEqual([{ version: older.version, samples: 600, crash: 1, stall: 0 }, { version: published.version, samples: 7 * 600, crash: 0, stall: 0 }])
+  })
+
+  it('matches a BASE incident to one published version only', () => {
+    const prefixes = new Map<string, string>()
+    for (const base of baseVersions.bases) for (const identity of base.identities) {
+      expect(prefixes.get(identity.slice(0, 8)) ?? base.version).toBe(base.version)
+      prefixes.set(identity.slice(0, 8), base.version)
+    }
+    expect(prefixes.has(unknownBase.slice(0, 8))).toBe(false)
+  })
+
+  it('drops the waiting sums of anyone who stops sharing or deletes their account, so they never publish or open a batch', async () => {
+    const { sharer, startAt, catchUp, answer, db, count } = await fixture()
+    startAt('2026-11-30T09')
+    const [target, leaver, guest] = [sharer('target'), sharer('leaver'), sharer('guest-quit')], others = crowd(sharer, 2)
+    ;[target, leaver, guest].forEach(person => person.log(at('2026-11-30T09:10:00Z'), [window(1)], [incident(2, 'crash')]))
+    others.forEach(person => person.log(at('2026-11-30T09:20:00Z'), [window(1)]))
+    await catchUp(at('2026-11-30T10:30:00Z'))
+    expect(dayOf(await answer(at('2026-11-30T10:30:00Z')), '2026-11-30').shown).toBe(false)
+    expect(count('stability_work')).toBe(5) // four members and a guest wait
+    // What the consent routes and account deletion do: the member's consent off and reports deleted, the guest's
+    // consent and reports deleted, the deleted account's reports and consent deleted.
+    db.prepare("UPDATE octatrack_diagnostic_consent SET enabled=0 WHERE user_id='target'").run()
+    db.prepare("DELETE FROM octatrack_diagnostic_events WHERE user_id IN ('target','leaver')").run()
+    db.prepare("DELETE FROM octatrack_diagnostic_consent WHERE user_id='leaver'").run()
+    db.prepare("DELETE FROM octatrack_guest_diagnostic_events WHERE guest_id='guest-quit'").run()
+    db.prepare("DELETE FROM octatrack_guest_diagnostic_consent WHERE guest_id='guest-quit'").run()
+    // A fifth member would open the batch with the leavers' crashes in it; without them three members wait.
+    sharer('new').log(at('2026-11-30T10:10:00Z'), [window(1)])
+    await catchUp(at('2026-11-30T11:30:00Z'))
+    expect(dayOf(await answer(at('2026-11-30T11:30:00Z')), '2026-11-30').shown).toBe(false)
+    expect([count('stability_work'), count('stability_work_bins')]).toEqual([3, 6])
+    crowd(sharer, 2, 'later').forEach(person => person.log(at('2026-11-30T11:10:00Z'), [window(1)]))
+    await catchUp()
+    expect(dayOf(await answer(), '2026-11-30')).toMatchObject({ shown: true, hours: 0.4, problems: { crash: 0 } })
+  })
+
+  it('passes over an hour that fails three runs in a row, so the hours after it still publish', async () => {
+    const { sharer, startAt, env, answer, count, db } = await fixture()
+    startAt('2026-11-30T10')
+    sharer('broken')
+    db.prepare("INSERT INTO octatrack_diagnostic_events(user_id,event_id,consent_version,data_json,created_at) VALUES('broken','bad',?,'{not json',?)").run(version, '2026-11-30T10:10:00.000Z')
+    crowd(sharer, 5).forEach(person => person.log(at('2026-11-30T11:10:00Z'), [window(1)], [incident(2, 'freeze')]))
+    for (let run = 0; run < STABILITY_ATTEMPTS; run++) await expect(runStability(env, NOW)).rejects.toThrow(/JSON/)
+    expect(count('stability_hours')).toBe(1)
+    expect(await runStability(env, NOW)).toBe(2)
+    expect(dayOf(await answer(), '2026-11-30')).toMatchObject({ shown: true, problems: { freeze: 5 } })
+    expect(count('stability_attempts')).toBe(0)
   })
 
   it('counts a re-uploaded log record once, in the hour the site first received it', async () => {
@@ -247,18 +325,18 @@ describe('public Stability snapshots', () => {
     }
   })
 
-  it('deletes snapshots after 30 days and the digests after 31', async () => {
+  it('deletes snapshots after 30 days and the digests (seen records, starts) after 31', async () => {
     const { sharer, startAt, catchUp, env, count } = await fixture()
     startAt('2026-11-29T21')
     crowd(sharer, 5).forEach(person => person.log(at('2026-11-29T21:10:00Z'), [window(1)]))
     await catchUp()
-    expect([count('stability_days'), count('stability_seen')]).toEqual([1, 5])
+    expect([count('stability_days'), count('stability_seen'), count('stability_boots')]).toEqual([1, 5, 5])
     await cleanupOctatrackDiagnostics(env.DB!, new Date(at('2026-12-28T12:00:00Z')))
-    expect([count('stability_days'), count('stability_seen')]).toEqual([1, 5])
+    expect([count('stability_days'), count('stability_seen'), count('stability_boots')]).toEqual([1, 5, 5])
     await cleanupOctatrackDiagnostics(env.DB!, new Date(at('2026-12-29T12:00:00Z')))
-    expect([count('stability_days'), count('stability_seen')]).toEqual([0, 5])
+    expect([count('stability_days'), count('stability_seen'), count('stability_boots')]).toEqual([0, 5, 5])
     await cleanupOctatrackDiagnostics(env.DB!, new Date(at('2026-12-31T12:00:00Z')))
-    expect(count('stability_seen')).toBe(0)
+    expect([count('stability_seen'), count('stability_boots')]).toEqual([0, 0])
   })
 
   it('serves the stored answer to anyone without a session: cacheable, no identifiers, no hours, syncs or other bases', async () => {
@@ -285,7 +363,7 @@ describe('public Stability snapshots', () => {
       expect(body).not.toMatch(/user_|guest|p[0-9]|@example|"e[0-9]|hourly|live|sync|other|[0-9a-f]{16}/)
       expect(body).not.toContain(unknownBase.slice(0, 8))
     }
-    for (const table of ['stability_days', 'stability_cells', 'stability_hours', 'stability_seen', 'stability_work', 'stability_work_bins'])
+    for (const table of ['stability_days', 'stability_cells', 'stability_hours', 'stability_seen', 'stability_boots', 'stability_attempts', 'stability_work', 'stability_work_bins'])
       expect(JSON.stringify(server.db.prepare(`SELECT * FROM ${table}`).all())).not.toMatch(/user_|guest-x|"p[0-9]"/)
     // A stale stored answer is rebuilt from the snapshots, never from reports.
     expect(JSON.parse(await readStability(server.env.DB!, now + 2 * HOUR)).generatedAt).toBe(new Date(now + 2 * HOUR).toISOString())
