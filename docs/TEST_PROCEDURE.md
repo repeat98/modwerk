@@ -112,6 +112,7 @@ The steps, their order and the record are the same on every machine. Each step r
 | 11, 12 | by hand, then the submitter | the same | the same |
 
 - **Rytm unit steps** run only with `--link`, in a scratch project with REMOTE CTRL armed on a development base ([LINK.md](../sdk/machines/analog-rytm-mkii/LINK.md)). The RAM boot writes nothing to the flash and restarts the unit, so on a contributor's unit say so and get their OK first; their power cycle brings the flashed base back. Cases live in [`tools/cases/<id>/`](../sdk/machines/analog-rytm-mkii/tools/cases/README.md) and may change the saved state ([TEST_RUNNER.md](../sdk/machines/analog-rytm-mkii/TEST_RUNNER.md)); a module without them records step 7 as not run until they are written.
+- **Digitakt II** has no link yet, so a base release covers steps 6 to 10 by hand: USB and Overbridge with the base installed, a long session and headroom measured on the unit ([RELEASE_TESTS.md](../sdk/machines/digitakt-ii/RELEASE_TESTS.md)).
 - **A base on another machine** is tested on an image linked from its development base with the set it is tested beside: link it with `--module` for each and pass it as `--package`, or the runner links the base alone. `--target emulator` is the Octatrack's session switch; elsewhere the emulator is step 5.
 
 ## The layers
