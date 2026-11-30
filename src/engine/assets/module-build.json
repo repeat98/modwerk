@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "d98c48c0653ae5b13d599678903bde120ba0d729",
+  "sourceCommit": "924f9b55c345eccd7aa0da09379f1d037de36213",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "543e57f9c1cc7dcf9975cecc05314bd5dda4130226169b7fc1521934cabff80f",
+  "sourceTreeSha256": "9360708bd68278e77a2cf69835c6bb92aced0836810e9fb431933183ca7b2e0b",
   "compilerSha256": "0d5ec1690380c1ad4e45371c91f676a07bdb5fd6ec6949f70ff2d460b50caa0a",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
@@ -22,7 +22,7 @@
     "midiverb": "0.2.0-experimental",
     "ringbank": "0.1.0-experimental",
     "analog-bassdrum": "0.1.7-experimental",
-    "usb-audio-out-tracks-main-cue": "0.4.2-experimental",
+    "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
     "synth": "0.1.5-experimental",
     "previewvol": "0.1.2-experimental",
@@ -83,7 +83,7 @@
     },
     "requested-packages.json": {
       "bytes": 1470741,
-      "sha256": "5e1c875c941a1fbcb1f9048ddfc7a97115b8b8b8177bd22f1ed9d81069b4b4c0"
+      "sha256": "fc81e72e99971cf7e67d46953c5823955877adb0fdac8a83cfede178594f8713"
     },
     "utility-packages.json": {
       "bytes": 11735,
@@ -91,7 +91,7 @@
     },
     "usb-audio-packages.json": {
       "bytes": 736377,
-      "sha256": "2d03830655d683e1b2af7ba76e1bd5e86c09291a0139abfa094f6225ae1895a3"
+      "sha256": "5146f554f9705b06d9f1e024c030016120ca47326ff91114d3820d5cd9ceb0d4"
     }
   },
   "approval": null,
