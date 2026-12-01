@@ -8,7 +8,7 @@ The exact site-built image passed the native analog-emu tests for generation, pi
 
 Ran `npm run test:procedure -- euclid-notes --no-unit --package <local A4B2.syx>` against the merged base. Software checks passed and the procedure recorded the image hash. The procedure has no A4 hardware transport, scripted emulator rehearsal, soak or CPU cost step. The separate emulator checks are recorded above.
 
-The author tested A4B1, the site-built base-only image, on their Analog Four MKII. The combined A4B2 hardware test is pending. The hardware reports below apply to earlier builds.
+The author reported that the exact combined A4B2 image worked on their Analog Four MKII on OS 1.56 after being asked to verify Generate, pitch reroll, Undo and project save and reload. The author gave an overall result without separate observations for each action. The author also tested A4B1, the site-built base-only image. The reports below apply to earlier module builds.
 
 ## SL16 · 0.2.4-experimental
 
