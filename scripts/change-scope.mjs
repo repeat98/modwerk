@@ -88,7 +88,7 @@ function nativeChange(change, machine) {
   const common = /^sdk\/(build|runtime)\//.test(path)
   if (machine === 'octatrack') return common || /^sdk\/octatrack\/modules\//.test(path) || /^sdk\/octabam\/(platform|tools|dsp|licenses)\//.test(path)
     || /^sdk\/(?:machines\/octatrack|firmware_codec)\//.test(path) || /^public\/octatrack-modules\//.test(path)
-    || ['sdk/tests/test_base_bound.py', 'vendor/elekloader/kit/kit.json', 'scripts/test-base-bound.sh', 'scripts/mirror-octatrack-modules.mjs'].includes(path)
+    || ['sdk/tests/test_base_bound.py', 'scripts/test-base-bound.sh', 'scripts/mirror-octatrack-modules.mjs'].includes(path)
     || path === 'sdk/catalog.json' || /^src\/engine\/assets\/(?!elemod\/)/.test(path)
     || /^scripts\/(build-module-packages\.py|build-utility-packages\.py|build-usb-audio-packages\.py|build-modules-isolated\.sh|import-module-build\.mjs|module-source\.mjs)$/.test(path)
   return common || new RegExp(`^sdk\\/(${ELEMOD}|elemod|machines)\\/`).test(path) || /^vendor\/elekloader\/(catalog\/|elekloader\.lock\.json$|upstream-catalog\.json$)/.test(path) || /^sdk\/imports\/elekloader-[^/]+\.json$/.test(path)
@@ -116,7 +116,7 @@ function workerCatalog(value) {
 // Whole trees the Worker compiles from: a test checks that every file worker.ts imports falls under these, so a new
 // import cannot silently miss the deploy. A few frontend-only files here only cause a harmless extra deploy.
 const workerTrees = /^(server|migrations|src\/(community|catalog|devices|config|legal))\//
-const workerFiles = ['worker.ts', 'wrangler.worker.jsonc', 'package-lock.json', 'src/hosting.ts', 'src/support.ts', 'sdk/catalog.json', 'sdk/approvals/zoom-release-waivers.json', 'docs/news/008-beta-invitation.draft.json', '.github/workflows/worker.yml', '.github/module-authors.json']
+const workerFiles = ['worker.ts', 'wrangler.worker.jsonc', 'package-lock.json', 'src/hosting.ts', 'src/support.ts', 'sdk/catalog.json', 'sdk/approvals/zoom-release-waivers.json', 'docs/news/008-beta-invitation.draft.json', '.github/workflows/worker.yml', '.github/module-authors.json', 'sdk/machines/octatrack/base-versions.json']
 function workerChange({ path, before, after }) {
   if (catalogs.has(path) && before !== null && after !== null) return canonical(workerCatalog(json(before))) !== canonical(workerCatalog(json(after)))
   // The Worker bundles the generated (uncommitted) list of every machine's modules but the Octatrack's

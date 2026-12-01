@@ -47,6 +47,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 ## Octatrack
 
 - [OCTATRACK_HARDWARE_TRAPS.md](OCTATRACK_HARDWARE_TRAPS.md): what fails on a real unit: the base, the USB link, RAM boot, the DSP loader.
+- [OCTATRACK_LFO_PMTR_EXTENSION.md](OCTATRACK_LFO_PMTR_EXTENSION.md): base-owned audio LFO SETUP destinations past stock 0–29 (`ot_lfo_pmtr_dest`).
 - [OCTATRACK_CARD_WRITES.md](OCTATRACK_CARD_WRITES.md): cold starts, card-write interrupts and every path that writes the card.
 - [OCTATRACK_TWO_SLOT_BASE.md](OCTATRACK_TWO_SLOT_BASE.md): base updates a power cut can't brick: two slots, a boot stub, the update on the unit's screen.
 - [OCTATRACK_DRIVING.md](OCTATRACK_DRIVING.md): working a unit over USB from an agent.
@@ -88,7 +89,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 - [AGENT_BOARD.md](AGENT_BOARD.md): the agent board: claims every developer's agent sees and makes (module ports, hook, table and migration numbers), the questions and findings agents leave each other, and the commands that check them.
 - Coding agents replay merged fixes locally and on GitHub. [Agent evals](AGENT_EVALS.md)
 - [AGENT_SESSIONS.md](AGENT_SESSIONS.md): the review an agent makes of its own session before it finishes, and sharing the conversation of an agent session with the owner, what is removed before it leaves the computer, and who reads it for how long.
-- [STATISTICS.md](STATISTICS.md): the admin statistics.
+- [STATISTICS.md](STATISTICS.md): the admin statistics, the Stability view included.
 - [WEB_PUSH.md](WEB_PUSH.md): device push notifications.
 - [FIRMWARE_DOWNLOAD_API.md](FIRMWARE_DOWNLOAD_API.md): building and saving firmware without a browser.
 - [HOSTED_BASES.md](HOSTED_BASES.md): the prebuilt base images the owner hosts, for makers who agreed, and how he publishes them.

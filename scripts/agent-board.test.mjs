@@ -28,8 +28,8 @@ it.each([{ args: [] }, { args: ['--released'] }, { args: [''] }])('rejects a cla
 })
 
 describe('what a branch needs claimed', () => {
-  it('finds new module folders, hook and table indices, migrations and machine ids, and nothing that was already there', () => {
-    const manifest = (...ids) => JSON.stringify({ platform: { kind: 'elemod', claims: ['ui:x', ...ids.map(id => 'machine:' + id)] } })
+  it('finds new module folders, hook and table indices, migrations, machine ids and filter types, and nothing that was already there', () => {
+    const manifest = (...ids) => JSON.stringify({ platform: { kind: 'elemod', claims: ['ui:x', ...ids.map(id => typeof id === 'string' ? id : 'machine:' + id)] } })
     const { root, commit } = repository({
       'sdk/machines/octatrack/events.json': events([35, 36]), 'migrations/0083_old.sql': '', 'sdk/octatrack/modules/echo/README.md': '',
       'sdk/digitakt/core/interface.json': JSON.stringify({ events: [{ name: 'ev_a' }], tables: [] }),
@@ -45,10 +45,12 @@ describe('what a branch needs claimed', () => {
       'sdk/drafts/slicer/octamod.module.json': JSON.stringify({ presentation: { summary: 'Slices a loop across the pads.' } }),
       // A machine without a line in the board's code: the Digitakt II, whose submissions sit in modules/_submissions/<id> too.
       'sdk/digitakt-ii/modules/_submissions/mute-latch/modwerk.module.json': manifest(),
+      'sdk/digitakt-ii/modules/vowel/modwerk.module.json': manifest('filter:7'),
     })
     expect(board.neededClaims({ root, base: 'HEAD~1' }).map(item => item.kind + ' ' + item.key).sort()).toEqual([
+      'filter-id digitakt-ii/7',
       'hook digitakt/events/1', 'hook digitakt/tables/0', 'hook octatrack/37', 'machine-id digitakt/10', 'machine-id digitakt/9', 'migration 0084',
-      'module analog-rytm-mkii/temp-save', 'module digitakt-ii/mute-latch', 'module digitakt/kick', 'module digitone/swarm', 'module octatrack/slicer', 'module octatrack/tape-echo',
+      'module analog-rytm-mkii/temp-save', 'module digitakt-ii/mute-latch', 'module digitakt-ii/vowel', 'module digitakt/kick', 'module digitone/swarm', 'module octatrack/slicer', 'module octatrack/tape-echo',
     ])
     expect(board.neededClaims({ root, base: 'HEAD~1' }).find(item => item.key === 'octatrack/slicer').note).toBe('Slices a loop across the pads.')
   })

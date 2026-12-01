@@ -1,5 +1,62 @@
 # USB Audio testing
 
+## 0.4.3-experimental (draft), 30 November 2026
+
+**The release costs almost nothing at rest (+0.1 % of a frame, priced), records cheaper than 0.4.2 in lighter scenes and no dearer in busy ones, and passed steps 1-9 of the test procedure on a 0.8.5 twin.** First runs: owner's MKII, OS 1.40C, development twin `16c87945` of base 0.8.4 (`ee2184ce3` built with `--dev` and the beta flags), Windows 11 over WASAPI exclusive mode (32-bit integers; WDM-KS where Windows refused an endpoint). Agent-run, rolled-back trials, nothing kept. Builds: plain packages of this branch's code (`c7014e80`, `a3bbbb8c`) alternated with 0.4.2's code built the same way (`29322d74`). The release (`3c3c996d`) differs from them by its inventory kind, its reconstruction and one later change not measured on the unit: the silent lap moved from the routes into the packet copy (a byte test a packet, two a block).
+
+- **0.4.2 on Windows 11 (the release `c2597a32` with the install preset MAIN + INPUTS AB, `84943664`, on the flashed 0.8.4):** the audio function started with `usbaudio2`, no Code 10, for a 150 s trial; a 1 kHz tone played into the Octatrack while Main was recorded, no stream status flags either way, the output counters showed no underrun or overrun. Undo clean. This closes 0.4.2's open Windows check.
+- **What 0.4.3 changes:** a packet that is one run of ring words (MAIN, MAIN + CUE, TRACK 8, the sixteen tracks) is copied with `moveml` as the built-in copies it, not through the routed C copy; the producer skips the sixteen track words a frame whenever no packet sends one (MAIN as well as MAIN + CUE); with no stream the frame hook returns before its register save. A setting change that starts sending tracks without a reconnect (MAIN to TRACK 8) sends those tracks silent for one ring lap (23 ms, `mwua_tracks_stale` and `mwua_copy_fresh`) instead of older ring words; the routes themselves change at once, as before.
+- **Cost** (the base's guard and CPU meter, three 20-25 s readings a state, bank A pattern 1 playing with a 2 s sample loop on T8; frame interrupt mean):
+
+  | | Base alone | 0.4.2 | 0.4.3 |
+  | --- | --- | --- | --- |
+  | Installed, no stream | 30.8 % | 31.3 % | 30.9 % |
+  | Recording MAIN (INPUTS AB) | | 46.7 % | 37.4 % |
+  | Recording MAIN while Windows plays into INPUTS AB | | 50.7 % | 40.0-40.1 % |
+  | Recording TRACKS, 16 channels (INPUTS OFF) | | 56.7 % (0.4.3 without the run copy) | 50.3 % |
+  | Recording TRACK 8 (INPUTS OFF) | | 46.7 % (0.4.3 without the run copy) | 44.6 % |
+
+  No late entry, wait or skipped render in any reading. An earlier scene on the same twin (before a power cycle) gave the same differences: MAIN 51.6 to 41.6-42.8 %, with input 54.3 to 45.9 %.
+- **The audio:** each recording lined up against 0.4.2's on a 2 s loop differs in 0.5-0.9 % of frames, by 1-2 steps of 24 bits, the DELAY residue T8's own loop shows against itself; the peaks of every recorded channel are identical.
+- **Bit exactness (both versions):** with INPUTS OFF, 13 loops of the recording held no shifted frame. While Windows plays into INPUTS AB, the recording repeats about 2.4 frames a second (the unit about 55 ppm slow), each a four-frame interpolated slip: not bit exact, by design since 0.4.2. Both directions bit exact needs an explicit feedback endpoint, which the base must give (owner, 30 November 2026).
+- **Ten minutes on a Mac, the release itself** (`3c3c996d` as a 25-minute RAM trial on the same twin `16c87945`, rebuilt on the Mac from `ee2184ce3` with the same flags and the same identity; it came up MAIN + CUE with INPUTS AB, 4 in and 2 out; macOS; bank C pattern 02, T7 a Thru on AB with a step-1 trig, the other tracks muted, as in 0.4.2's Mac run; 1 kHz at -30 dBFS from the Mac into INPUTS AB for 600 s, MAIN recorded back; agent-run, 30 November 2026): no buzz. Sidebands at 1,000 ± 86 Hz stayed at -62 to -75 dB in every 10 s (0.4.2: -67 to -74 dB; 0.4.1 reached -6 dB), the tone steady at -44.9 dBFS, no sample jump above a clean sine's (×1.06) except the recording's first sample (silence, then the running tone), the slips steady at about 3.7 a second. The guard read each minute: no late entry or wait, the frame interrupt 31.0 % (24.7 % in this scene with no stream), the longest frame 56-66 %. The rollback logged no crash, stall, freeze or skipped track; nothing kept. Not listened to. Since main brought base 0.8.5 (`ddb56b72`), the release names it as its base; rebuilt against it, the package is byte-identical (`3c3c996d`).
+- **Against the built-in in a busy scene** (30 November 2026, agent-run; two development twins of base 0.8.5 from one source, `ceaddfa04` with the beta flags but the sample editor and the stream channel, which overflow a flash slot with `--dev`: `5ac74d69` with the package slot, `8fb901eb` with the built-in USB AUDIO OUT MAIN CUE linked; bank C pattern 02 playing with DELAY on every track, T7 a Thru with one trig, the others muted; the Mac recording MAIN + CUE; three 22 s readings a state; frame interrupt mean, longest frame):
+
+  | | At rest | Recording MAIN + CUE |
+  | --- | --- | --- |
+  | Base alone | 36.2-36.4 %, 84-88 % | |
+  | Built-in | 36.4 % | 41.2 %, 90-91 % |
+  | 0.4.3, INPUTS OFF | 36.4 % | 45.9 %, 93-94 % |
+  | 0.4.3, INPUTS AB | 36.5 % | 50.5-50.8 %, 95-104 % |
+  | 0.4.2, INPUTS AB | 37.0 % | 51.0 %, 95-105 % |
+
+  INPUTS OFF, like for like with the built-in, is 3.1 % of a frame and 3.6 idle points from it (`evidence/performance.json`). With INPUTS AB, macOS runs the input path whenever it records, and in this scene it costs about 5 points more; 0.4.3 records no cheaper than 0.4.2 here, unlike the Windows scene above. 0.4.3 on the 0.8.4 twin `16c87945` in the same scene: 37.2 % to 52.7 %, so the scene, not 0.8.5, makes the difference. No late entry, wait or skipped render; a longest frame over 100 % in single readings with INPUTS AB on both versions. A first round pressed PLAY before the install, which stopped the transport; those readings are not used.
+- **Host:** `sdk/tests/usb_audio_runs_test.c` checks each layout's run and skipped stores, POST LEVEL, and the silent lap (MAIN to TRACK 8 and to the 16 tracks); the base's own settings test is unchanged; the package test pins the run copy, the stale dispatch and the at-rest return; the site test replaces 0.4.2 (kind 10) with 0.4.3 (kind 11) and keeps 0.4.2 as its Undo.
+- **Not run:** listening on a Mac (the owner); the setting changes on the unit, POST LEVEL, 20 channels, INPUTS ABCD, full speed, an MKI, a Keep and a power cycle. Input-side counters (vendor request 0x56) came back empty on Windows; not explained.
+- **USB lost three times:** a 0.4.2 install for the A/B (the seventh trial of the day) left Windows with `VID_0000&PID_0001`, port reset failed, until a power cycle; on the Mac the evening's 0.4.3 install on twin `5ac74d69` and the rollback after the procedure's price step each left the unit off the bus until a power cycle, in about 30 install and removal reconnects. The base's known rare loss, which 0.4.2 has as well.
+
+### Test procedure, 30 November 2026
+
+**Steps 1-4 and 6-9 passed on the release package; step 10's inventory read met the USB loss above.** Package `3c3c996d2789f4aa…` on the owner's MKII, OS 1.40C, development twin `5ac74d69` of base 0.8.5 (above), the owner's project Dev17 bank C pattern C04, Part 1 (working copy equal to the saved one), an empty module set, a Mac connected, INPUTS AB. `npm run test:procedure -- usb-audio-out-tracks-main-cue --package public/octatrack-modules/usb-audio-out-tracks-main-cue/0.4.3-experimental.mwrm --no-emulator --price-base "development twin 5ac74d69 of base 0.8.5 …" --scene "…"` at `f99f5cff6`, with `cbcd00b70` applied uncommitted: a trial waits until the USB function has reconnected (it changes the tool, not the module; its own Fix pull request). Without it the first run's soak lost its link 0.9 s after the install.
+
+- **Scripted pass (step 7):** installed as a RAM trial and rolled back, nothing kept; self-test passed, longest frame 375 µs; 12 of 12 Part switches; the inventory as before. The STOP key that stopped `b2f27188`'s pass did not recur.
+- **Soak (step 8):** 2,400 operations in 122 s, no crash, stall or loader error, health reads 13 ms median and 36 ms p95.
+- **Price (step 9):** installed with no stream, +0.1 % of a frame and +0.1 points of the CPU meter while C04 plays (rerun alone after the power cycle, the first reading +0.1 and +0.3); written to the manifest and `evidence/cpu-price.json`, off the pending list.
+- **Put back (step 10):** the unit was off USB after the price's rollback; after the power cycle the flashed 0.8.4 base loaded the owner's kept set, and after the price rerun the twin's inventory was empty and Part 1 equal to its saved copy.
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| A stream starts after rest | the frame hook returns early at rest | every recording after an install, Windows and Mac | pass |
+| The Mac playing in for 10 minutes | 0.4.2's buzz fix lives on this path | the release, 1 kHz into INPUTS AB, MAIN recorded back | pass: sidebands -62 to -75 dB |
+| A busy scene, recording | the stream's cost under load | the benchmark above | pass against the built-in with INPUTS OFF; with INPUTS AB as dear as 0.4.2 |
+| Beside other modules | the shared sites and pool | `modules:compat` (step 2) | passed; not run on the unit beside other modules |
+| MAIN to TRACK 8 without a reconnect | the ring's track words are old for one lap | host test | pass on the host; not run on the unit |
+| Install and rollback reconnects | each one reconnects USB | about 30 on the Mac this evening | two left the unit off USB until a power cycle (the known loss) |
+| Persistence: Keep and power cycle | the saved settings | not run | the owner's, after release |
+
+Tested on a unit: package 3c3c996d2789, MKII OS 1.40C, test:procedure steps 6, 7, 8, 9; the developer's stage not done (no listening test); the owner approved the release on 30 November 2026.
+Edge cases: the table above.
+
 ## 0.4.2-experimental, 26-27 November 2026
 
 **#2263 reproduced with 0.4.1 on macOS and its cause found; 0.4.2's fix held a 10-minute run with no buzz and no frame spikes, and the release build more than halves what a Main + Cue recording costs.** Release package `c2597a32fa3d8634…`. Owner's MKII, macOS, development twins of the 0.8.3 base draft (`65f8604c`, `ec9f6ccc`, `764b6e71`, `005817e4`), Main + Cue, INPUTS AB, a 1 kHz tone from the Mac through a Thru on T7 of a test Part, Main recorded back over USB (`rec.swift`, `tone.swift`).

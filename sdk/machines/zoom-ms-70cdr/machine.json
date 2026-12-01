@@ -5,6 +5,7 @@
   "name": "MS-70CDR",
   "family": "zoom",
   "status": "preview",
+  "deviceMaintainer": "themanro",
   "summary": "Main target of ZoomMultistompZDL: about 30 custom effects, NAM and cab loaders and a patch editor, tested on firmware 2.10. Modwerk lists its effects built with no Zoom code, starting with Loop.",
   "firmware": {
     "releases": [
