@@ -128,9 +128,9 @@ with tempfile.TemporaryDirectory() as tmp:
         fresh()
         ram[addr] = val
         tick()
-        check(f'{name} while playing drops FB', everywhere(3) == {(105, 64, 1)})
+        check(f'{name} while playing drops FB to 122', everywhere(3) == {(122, 64, 1)})
         tick(1198)
-        check(f'{name}: held 20 s of playing', everywhere(3) == {(105, 64, 1)})
+        check(f'{name}: held 20 s of playing', everywhere(3) == {(122, 64, 1)})
         tick()
         check(f'{name}: then its own FB is back', everywhere(3) == {(127, 64, 1)})
 

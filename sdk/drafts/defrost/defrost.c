@@ -5,7 +5,7 @@
  * when the Part changes (another Part, or a pattern of another bank), every
  * track whose FX2 is the stock DELAY (Echo Freeze Delay, id 8) that can loop
  * forever (LOCK on, or FB at 127; a trigless trig locking SEND to 0 freezes it)
- * drops its FB to LOW, so the repeats die away like a normal echo tail (FB
+ * drops its FB to LOW_STOP or LOW_PART, so the repeats die away like a normal echo tail (FB
  * falling gradually sounded no different). SEND and LOCK stay: turning LOCK
  * off moved the last repeat closer. At PLAY, or HOLD ticks of playing later,
  * it puts the track's own FB back, so nothing is saved and the next PLAY sounds as stock.
@@ -27,7 +27,10 @@
  * verify.py runs it on the host against a fake RAM. */
 #include <stdint.h>
 
-#define LOW 105u                 /* FB while the loop dies away (90 ended it in two repeats, 115 too long) */
+/* FB while the loop dies away. At STOP 90 ended it in two repeats and 115 was
+ * too long; at a Part change 115 was too short (MKI, 1 December 2026). */
+#define LOW_STOP 105u
+#define LOW_PART 122u
 #define HOLD 1200u               /* UI ticks (60 a second): 20 s at LOW while playing, then the own FB is back */
 #define TRACKS 8u
 #define DELAY_ID 8u
@@ -110,14 +113,14 @@ static void restore(struct defrost_state *s)
     s->left = 0;
 }
 
-static void begin(struct defrost_state *s)
+static void begin(struct defrost_state *s, unsigned low)
 {
     uint8_t any = 0;
     restore(s);
     for (unsigned t = 0; t < TRACKS; ++t) {
         if (!frozen_echo(record(0, t))) continue;
         uint8_t fb = lane(t)[25];
-        uint8_t v = fb > LOW ? (uint8_t)LOW : fb;
+        uint8_t v = fb > low ? (uint8_t)low : fb;
         s->fb[t] = fb;
         s->wrote[t] = v;
         put1(t, 1, v);
@@ -150,7 +153,8 @@ void defrost_tick(struct defrost_api *api)
         s->where = where;
         return;
     }
-    if ((s->playing && !playing) || where != s->where) begin(s);
+    if (where != s->where) begin(s, LOW_PART);
+    else if (s->playing && !playing) begin(s, LOW_STOP);
     else if (!s->playing && playing) restore(s);
     s->playing = playing;
     s->where = where;
