@@ -15,7 +15,7 @@ Builds: development twin of base 0.8.2 (`46c30886`, booted to RAM) and the flash
 - **Writing only the frame record (heard, twin):** no audible change; stock rebuilds it every frame. Hence the lane and the scene output are written too.
 - **Turning LOCK off at the end of a fade (heard, twin):** the last repeat came closer. Defrost leaves LOCK alone.
 - **FB falling gradually over 3 s, 6 s, or on a cubic (heard, twin):** sounded the same as a single drop; most of the loop goes in the first repeats.
-- **A single drop at STOP (heard, twin):** 115, 105, 95 and 85 each too long, 60 under trial (an earlier "90 ends in two repeats" was the Part change); a 0.1 s ramp still clicked at times, 0.3 s chosen. PLAY froze the echo again as before.
+- **A single drop at STOP (heard, twin):** 115, 105, 95 and 85 each too long, 60 kept (build `ea0fd6984`, flashed base) (an earlier "90 ends in two repeats" was the Part change); a 0.1 s ramp still clicked at times, 0.3 s chosen. PLAY froze the echo again as before.
 - **Part change in an arrangement, T1 DELAY → LOFI in the new Part, no trig on T1 there (heard and read, twin):** stock keeps DELAY running (record FX2 id 8) but applies the new Part's values at once. The echo broke off after about two repeats; with Defrost holding every DELAY value on both pages (read in the lane and records) it still broke off the same way, and with T1's VOL the same in both Parts. Not fixable from the module; that code was dropped.
 - **Build `cd2ea3903` on the flashed base (heard):** STOP fades the frozen echo smoothly; PLAY freezes it again.
 - **Build `db753d9da` on the flashed base (heard):** the same Part change now ends after one repeat (FB 0 on the running DELAY); STOP still fades smoothly.
