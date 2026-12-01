@@ -2,8 +2,8 @@
 
 Version 0.2.0-experimental (setlists; section "Setlists (0.2.0)" below) on 0.1.0-experimental (books), called Arr
 Setlists until 22 November 2026. Host gate, emulator runs and the developer's own tests on their MKI, each on the named
-build below; the release build is package `8f9c50a6…` (source `1e23308d`), tested on the unit on 29 November 2026 on base
-0.8.2 (section "Qualification and test procedure (0.2.0-experimental, package `8f9c50a6`)").
+build below; the release build is package `c8eb7186…` (source `7d1e11fb`), tested on the unit on 1 December 2026 on base
+0.8.2 (section "Slots 7 and 8 kept safe (the owner's review of #2431), package `c8eb7186`").
 
 ## Host gate
 
@@ -244,6 +244,49 @@ shows the setlist while it is due to come back, and since `331dd4536` one job of
 `331dd4536` (package `346fd848`), as the developer reported it: A back in its setlist on song 2 and PLAY going on to song
 3; the module's event log showed one job of its own after stock's load; about as many jobs on the screen as loading a
 project the module brings nothing back for (B on book 1), one more.
+
+## Slots 7 and 8 kept safe (the owner's review of #2431), package `c8eb7186`
+
+The review: a setlist borrows the open book's arrangements 7 and 8, so nothing may leave a setlist's copies in them.
+Package `c8eb7186061b4003…` built from `7d1e11fb` in the pinned toolchain.
+
+- **What changed.** Before a setlist borrows slots 7 and 8 the module writes the book's own arrangements 7 and 8 to
+  `arrNN.sl` and notes it in `arrlend.work` (a file of its own: Songbook 0.1.0 rewrites `arrbook.work` after a power
+  cycle, stock writes neither). Whenever it gives the slots back (the setlist's end, a reread after a load, a reinstall
+  or a power cycle) it reads them from `arrNN.sl` and writes them to `arrNN.work` too, then clears the note. While byte
+  7 of the record says the slots are lent, no path writes slots 7 and 8 to a book's file: `write_book`, `write_changed`
+  and stock's writer (its mask loses bits 6 and 7), the mid-load save of the last project included. ARR > BOOKS names
+  rows 7 and 8 by the book's own arrangements while they are lent (stock's row routine 0x40036e18, its call to
+  0x40013904, through `as_list_row`; the developer asked for it on the unit).
+- **Host gate:** 259 checks. New: the backup and the note at a setlist's start; stock alone saving the copies over
+  arr07/08.work, then the module installed again putting them back (with `arrbook.work` rewritten as 0.1.0 does); a
+  write inside a LOAD in a setlist writing no copy; the BOOKS rows 7 and 8; two older checks now count the two writes
+  of the give-back.
+- **ot_emu, base 0.8.2 twin:** Songbook 0.1.0 (`84a8ba8a`) on book 2 with arrangement 1 named B2 ONE, then 0.2.0
+  installed in place: still book 2, the menu title ARR B2:1:B2 ONE, book 1 empty and untouched, and B2 ONE back after
+  book 2 to 1 to 2. A setlist playing: slot 7 holds the copy, ARR > BOOKS shows rows 7 and 8 by the book's own
+  (empty) arrangements. Book switch 13,809,657 instructions (book 2 to 1: 7,994,970), the 20-cycle stress with no hang
+  (evidence/performance.json).
+- **The developer's MKI, flashed base 0.8.2, kept set Arr Rows, Smart Reload and Songbook 0.1.0, book 1's arrangements
+  7 and 8 named SEVEN and EIGHT,** as the developer reported it, 1 December 2026: with `1c1d4549` in a trial, a setlist
+  playing put its copies in slots 7 and 8 and BOOKS showed them (the developer asked to show SEVEN and EIGHT instead:
+  done in `c8eb7186`); STOP and BOOKS brought SEVEN and EIGHT back. With `c8eb7186` in a trial: BOOKS during the
+  setlist showed SEVEN and EIGHT (passed). A power cycle while the setlist played, then SAVE PROJECT: the slots showed
+  the copies until the project's load, then SEVEN and EIGHT, which the save kept (passed: nothing lost).
+
+`npm run test:procedure -- songbook --package public/octatrack-modules/songbook/0.2.0-experimental.mwrm --soak-seconds 90
+--emulator <ot_emu> --twin <0.8.2 twin>` on `c8eb7186`, 1 December 2026: steps 1-10 passed (emulator rehearsal on the
+twin, scripted pass, 90 s soak, cost at rest 0 points of the frame interrupt, put back).
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A power cycle in a setlist, then SAVE PROJECT with 0.1.0 kept | stock saves what its slots hold | the developer's MKI | arrangements 7 and 8 intact |
+| Stock alone saved the copies over arrangements 7 and 8 | the module was not there | host gate | put back from arrNN.sl once installed again |
+| A write inside a LOAD in a setlist | the mid-load save goes to stock's writer | host gate | no copy written |
+| ARR > BOOKS during a setlist | it showed the copies | the developer's MKI, ot_emu | the book's own names |
+| Update in place from 0.1.0 on book 2 | the record and arrbook.work from 0.1.0 | ot_emu | book 2 and its arrangements kept |
+| A setlist edited and ended, its songs from the open book's 7 or 8 | the backup must take the edit too | code: the edit is also written to arrNN.sl | not run on its own |
+| The stock OS with no Songbook at all | the owner's exact case | not run | the project load restores the slots before a save, as with 0.1.0 |
 
 ## Qualification and test procedure (0.2.0-experimental, package `8f9c50a6`)
 
