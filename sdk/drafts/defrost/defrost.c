@@ -27,7 +27,7 @@
  * verify.py runs it on the host against a fake RAM. */
 #include <stdint.h>
 
-#define LOW 90u                  /* FB while the loop dies away: each repeat about 3 dB down */
+#define LOW 115u                 /* FB while the loop dies away (90 ended it in two repeats) */
 #define HOLD 480u                /* UI ticks (60 a second): 8 s at LOW, then the own FB is back */
 #define TRACKS 8u
 #define DELAY_ID 8u

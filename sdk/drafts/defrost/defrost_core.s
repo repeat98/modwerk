@@ -203,13 +203,13 @@ defrost_tick:
 	jcc .L23
 .L25:
 	move.b 25(%a4),%d1
-	moveq #90,%d5
+	moveq #115,%d5
 	mvz.b %d1,%d0
 	move.l %d0,%a0
 	move.b %d1,%d0
 	cmp.l %a0,%d5
 	jcc .L26
-	moveq #90,%d0
+	moveq #115,%d0
 .L26:
 	move.b %d0,8(%a5)
 	move.b %d1,(%a5)

@@ -98,11 +98,11 @@ with tempfile.TemporaryDirectory() as tmp:
 
     play(False)
     tick()
-    check('STOP: FB drops to 90 everywhere at once', everywhere(0) == {(90, 0, 1)} and everywhere(3) == {(90, 64, 1)},
+    check('STOP: FB drops to 115 everywhere at once (T1 was already lower)', everywhere(0) == {(90, 0, 1)} and everywhere(3) == {(115, 64, 1)},
           f'{everywhere(0)} {everywhere(3)}')
     check('an FB already under 90 stays', ram[lane(1) + L_FB] == 90)
     tick(478)
-    check('held at 90, SEND and LOCK kept, for 8 s', everywhere(3) == {(90, 64, 1)})
+    check('held at 115, SEND and LOCK kept, for 8 s', everywhere(3) == {(115, 64, 1)})
     check('VOL untouched', ram[rec(0) + VOL] == 100)
     
     check('Echo with LOCK off untouched', everywhere(1) == {(90, 0, 0)})
@@ -129,7 +129,7 @@ with tempfile.TemporaryDirectory() as tmp:
         fresh()
         ram[addr] = val
         tick()
-        check(f'{name} while playing drops FB', everywhere(3) == {(90, 64, 1)})
+        check(f'{name} while playing drops FB', everywhere(3) == {(115, 64, 1)})
 
     fresh()
     play(False)
