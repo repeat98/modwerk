@@ -314,8 +314,8 @@ export async function createFrontendTools(options, injected, dependencies = {}) 
   // The Model:Cycles: a fresh MIDI port list per read (RtMidi has no hot-plug here), its link's ident, and the built
   // image in --elektron-images whose set identity matches the one the unit took at boot.
   const noCycles = 'No Model:Cycles answered over USB MIDI, nor an Analog Rytm MKII. Either needs a Modwerk base with the link (sdk/machines/model-cycles/LINK.md, sdk/machines/analog-rytm-mkii/LINK.md), Elektron Transfer closed, and exactly one such unit connected.'
-  // The Analog Rytm MKII over the same link, in every Modwerk base since 25 November 2026: identity, load, log and the
-  // runtime loader. Asked when no Model:Cycles answers; `elektronMachine` is the one the last loader exchange reached.
+  // The Analog Rytm MKII over the same link, in every Modwerk base since 25 November 2026: identity, load and log, and
+  // in a development base the runtime loader. Asked when no Model:Cycles answers; `elektronMachine` is the one the last loader exchange reached.
   let elektronMachine = 'model-cycles'
   async function matchImage(set, setIdentity) {
     if (!set || !options.elektronImages) return null

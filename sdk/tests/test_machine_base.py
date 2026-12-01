@@ -552,6 +552,32 @@ class MachineBases(unittest.TestCase):
         self.assertEqual(body("sdk/machines/analog-rytm-mkii/elekloader/base/modules.c"), body("sdk/machines/model-cycles/elekloader/base/modules.c"))
         self.assertIn("#define LAPSE_TICKS 200u", (APP / "sdk/machines/analog-rytm-mkii/elekloader/base/modules.c").read_text())
 
+    def test_a_rytm_release_base_compiles_only_gpl_2_compatible_code(self):
+        """Every source a release variant compiles, and every header it includes, is GPL-2.0-or-later or GPL-2.0-only,
+        so a release set may hold GPL-2.0-only modules; GPL-3.0-or-later code (sdk/runtime) stays in dev."""
+        config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
+        folder = APP / "sdk/machines/analog-rytm-mkii/elekloader/core-ar2"
+        includes = [folder, folder / "../base", APP / "sdk/machines/analog-rytm-mkii/include"]
+        spdx = re.compile(r"SPDX-License-Identifier:\s*GPL-2\.0-(or-later|only)\b")
+        for name, add, leave in machine_base.variants(config):
+            parts = machine_base.parts(config, add=add, leave=leave)
+            self.assertFalse(parts.get("shared"), name)
+            mod = json.loads((folder / "mod.json").read_text())
+            todo = [(folder / source).resolve() for source in mod["sources"] + parts["sources"]]
+            seen = set()
+            while todo:
+                path = todo.pop()
+                if path in seen:
+                    continue
+                seen.add(path)
+                text = path.read_text()
+                self.assertRegex("\n".join(text.splitlines()[:2]), spdx, "%s: %s" % (name, path.relative_to(APP)))
+                for header in re.findall(r'#include\s+"([^"]+)"', text):
+                    found = [base / header for base in [path.parent] + includes if (base / header).is_file()]
+                    if found:
+                        todo.append(found[0].resolve())
+            self.assertGreater(len(seen), 20, name)
+
     def test_a_rytm_runtime_module_never_patches_over_the_base(self):
         """machine:base writes the base's own sites beside runtime.c (held-sites.h), from the core's and base.json's:
         in every variant's development base (the one with the loader) they are exactly the pinned package's sites and
