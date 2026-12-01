@@ -53,10 +53,10 @@ On MKI, FUNC is labelled FUNCTION.
 
 - FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words, stopping short of Sidechain Compressor's key window). On FX1 it passes the track dry.
 - During a long tail the ring stops recording if its write position would reach the window being echoed; it records again, from nothing, once the tail has faded, so the next glitch can wait up to a slice longer.
-- Mono capture: the replay is the track's mono sum on both sides, raised 3 dB to sit level with a stereo track; loud peaks are limited at full scale.
+- Mono capture: the replay is the track's mono sum on both sides, level with the dry track for a mono sample and about 3 dB under it for wide stereo; loud peaks are limited at full scale.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing; [issue #2491](https://github.com/repeat98/modwerk/issues/2491) asks for a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
-- Cost in dsp_host: at most 138.8 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 145.
+- Cost in dsp_host: at most 138.9 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 145.
 
 ## Tests and measurements
 

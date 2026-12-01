@@ -35,7 +35,7 @@ TAIL_END = 0x2000       # -72 dB: the tail is over
 DECAY = 0x6ba27e        # three semitones down a repeat (Q23)
 REVERSE = 0xe00000      # -1 (Q21)
 SEED = 0x123456
-MAKEUP = 0x5a827a       # +3 dB on the glitch: x 0.7071 then x 2
+MAKEUP = 0x7fffff       # the glitch at half the mono sum: x 0.99999 then x 2, level with a mono sample
 LFSR_TAPS = 0xe10000
 
 
@@ -201,7 +201,7 @@ class Model:
         r = self.rand()
         if x[0x1f] - r <= 0:
             return
-        x[0x06] = 1
+        x[0x06] = x[0x03] = 1               # a glitch always records: its window lies behind the writer
         x[0x0a] = x[0x18] = x[0x17] = 0
         x[0x15] = x[0x2d] = 0x7fffff
         x[0x09] = x[0x21]

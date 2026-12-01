@@ -26,7 +26,8 @@
 ; loop, under a gain that decays a sample at c (about 3 s to -60 dB at 127,
 ; about 50 ms near 0; 0 no tail) until -72 dB or the next glitch. Should the
 ; writer come within 32 samples of the looped window, the ring freezes, and
-; records again (from nothing captured) once neither a glitch nor a tail plays.
+; records again (from nothing captured) once neither a glitch nor a tail plays,
+; or at once when the next glitch starts (its window lies behind the writer).
 ; Per sample: an interpolated read head wrapping inside the window at the
 ; repeat's rate (Q21), a trapezoid envelope over the repeat (SHAP: the fade
 ; from 1/64 of it, rising evenly, to half of it each side) and the crush; the glitch is the replay under
@@ -451,12 +452,12 @@ gbnv:
         move    #>$0,y0
         tmi     y0,b
         move    b,y1
-; The glitch: the replay (a quarter of the mono sum) x env x 2, the mono sum at full scale,
-; then +3 dB (x 0.7071 x 2), as loud as a stereo track's two sides; limited at full scale.
+; The glitch: the replay (a quarter of the mono sum) x env, then x 2 (x 0.99999 x 2): half the
+; mono sum, as loud as the dry track for a mono sample; limited at full scale.
         move    x:(r7+$30),x0
         mpy     x0,y1,a
         move    a,x0
-        move    #>$5a827a,y1
+        move    #>$7fffff,y1
         mpy     x0,y1,a
         asl     #1,a,a
         move    a,x0
@@ -556,6 +557,7 @@ gbid:
         ble     gbix
         move    #>$1,x0
         move    x0,x:(r7+$06)
+        move    x0,x:(r7+$03)
         clr     a
         move    a,x:(r7+$0a)
         move    a,x:(r7+$18)

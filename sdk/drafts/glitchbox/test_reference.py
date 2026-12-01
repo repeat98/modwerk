@@ -127,6 +127,23 @@ class Behaviour(unittest.TestCase):
         self.assertGreater(short, 0)
         self.assertGreater(long_, short)
 
+    def test_it_falls_silent_after_the_input_stops(self):
+        # 1 s of noise, then the transport stops: every type, TAIL at its longest, must fall silent within 6 s.
+        fs = 44100
+        rnd = random.Random(3)
+        x = [round(0.5 * (rnd.random() * 2 - 1) * (R.Q - 1)) if i < fs else 0 for i in range(fs * 8)]
+        for t in range(3):
+            for act in (40, 127):
+                out = R.render(x, x, {0: knobs(act=act, tail=127, type=t, mix=127, time=2)})[0]
+                self.assertFalse(any(out[fs * 7:]), (t, act))
+
+    def test_a_glitch_is_level_with_a_mono_track(self):
+        # A steady mono tone, ACT 127 at MIX 127: the loudest glitch sample reaches the dry tone's peak.
+        tone = [round(0.5 * (R.Q - 1) * math.sin(2 * math.pi * 220 * i / 44100)) for i in range(N)]
+        out = R.render(tone, tone, {0: knobs(act=127, mix=127, tail=0, shap=0, time=1)})[0]
+        self.assertGreater(max(abs(v) for v in out), 0.95 * max(abs(v) for v in tone))
+        self.assertLessEqual(max(abs(v) for v in out), 1.01 * max(abs(v) for v in tone))
+
     def test_silence_stays_silent(self):
         z = [0] * N
         for t in range(3):

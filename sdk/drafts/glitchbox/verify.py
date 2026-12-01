@@ -15,7 +15,8 @@ Gates:
   2. Bit for bit the model: every TYPE and VAR glitching at every slice, the defaults at three tempos, every
      knob swept, a tempo change while playing, a 5-frame trig split every block, a knob word carrying an LFO's
      fraction bits, garbage state before init, state from two seeds, and an FX1-sized slot (dry).
-  3. Silence in is exact silence out; a burst's tail ends in exact silence.
+  3. Silence in is exact silence out; a burst's tail ends in exact silence; after the input stops, every type falls
+     silent within 6 s at TAIL 127.
   4. The cycle meter, printed for TESTING.md: every TYPE and VAR, the dearest setting, TAIL's ring-freeze path.
 """
 import pathlib
@@ -127,6 +128,13 @@ def main():
         x = G.burst(4410, m)
         (l, r), = G.run(asm, [G.Instance(x, x, knobs=knobs(R.DEAREST, type=1))], tag="tail").outputs
         gate("3 a burst's tail ends in silence", not any(l[-G.FS // 2:] + r[-G.FS // 2:]))
+
+        stop = [v if i < G.FS else 0 for i, v in enumerate(G.noise(G.FS * 8, 0.6, 4))]
+        for t, tname in enumerate(R.TYPE_NAMES):
+            frow = list(knobs(R.DEAREST, type=t, time=2, act=40))
+            frow[5] = 127
+            (l, r), = G.run(asm, [G.Instance(stop, stop, knobs=tuple(frow))], tag="stop").outputs
+            gate(f"3 {tname}: falls silent within 6 s after the input stops, TAIL 127", not any(l[G.FS * 7:] + r[G.FS * 7:]))
 
         # 4. cost: also at the dearest setting and on TAIL's ring-freeze path (TIME 1/4, RPT 1, TAIL 127)
         for t, tname in enumerate(R.TYPE_NAMES):
