@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "rave-stab",
   "name": "Rave Stab",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "machines",
   "exclusive": false,
@@ -35,7 +35,7 @@
     ]
   },
   "access": {
-    "location": "The machine list of the BD, SD or BT track: SY RAVE, in the SY section. Its SYNTH page.",
+    "location": "The machine list of any track on pads 1 to 8 (BD, SD, RS/CP, BT, LT, MT/HT): SY RAVE, in the SY section. Its SYNTH page.",
     "steps": [
       "Select a track and press FUNC + SRC.",
       "Choose SY RAVE and press YES.",
@@ -55,15 +55,17 @@
     "conflicts": [],
     "limitations": [
       "Built for OS 1.74 only, on the Modwerk base's digital voices.",
-      "Offered on the BD, SD and BT tracks only: one voice measured 6.8 % of an audio block on a MKII; several voices together have not been measured yet.",
-      "Not tested yet: several SY RAVE voices at once, and a project save and power cycle."
+      "One SY RAVE plays at a time: it can sit on several tracks, but a hit on one fades out the one that was ringing. Use one track; for more chords at once, sample them.",
+      "Not tested yet: a project save and power cycle with the register."
     ]
   },
   "platform": {
     "kind": "elemod",
     "core": "0.7",
     "build": "build.json",
-    "events": [],
+    "events": [
+      "ev_amp_record"
+    ],
     "claims": [
       "machine:39",
       "ui:SYNTH page of the SY RAVE machine",
@@ -71,38 +73,38 @@
     ]
   },
   "resources": {
-    "memoryBytes": 4200,
+    "memoryBytes": 4900,
     "fastBytes": null,
     "load": {
-      "display": "6.8 % of a block a voice (7.95 % at most)",
+      "display": "about 5 % of a block while it rings (8 % at most), nothing once its AMP has closed",
       "method": "hardware",
-      "conditions": "mw_voice_meter on a MKII, OS 1.74, RH01: one voice ringing for 20 s while played; mean 6.76 %, dearest block 7.95 %."
+      "conditions": "mw_voice_meter on a MKII, OS 1.74, RV13: one voice ringing 2 s per setting; mean 4.0 % (saw) to 6.5 % (a wide chord high up), 4.9 % for MIN7 with WAV 32; dearest block 7.9 %; 0 blocks a second within about a second of an AMP decay of 40."
     }
   },
   "evidence": {
     "tier": "author-hardware",
-    "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": "96509cc583150f679eeb3b719169f03018cc95af585a03ca10a3999c40e4030b",
+    "moduleVersion": "0.2.0-experimental",
+    "sourceSha256": "f14e0133e0e7f0f2203bdf5fe557718ee2594315e1e81dd07a5c9402f37f463e",
     "reports": [
       "TESTING.md"
     ],
     "hardware": {
       "model": "Analog Rytm MKII",
       "release": "1.74",
-      "testedOn": "2026-11-27",
+      "testedOn": "2026-12-01",
       "tester": "chevyone",
       "durationMinutes": null,
-      "summary": "0.1.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link (RH01 to RH06 with HH Alloy, on the development base's voices variant 879c6c23; RH06, whose sha256 this is, holds this source; RV07 with SY RAVE alone for the screenshots). The author played it by ear on every build (RH06: \"excellent\"); the SYNTH page and the CHD and VOI names seen on screen; mw_voice_meter 6.76 % of the block a voice on average, 7.95 % at the dearest block.",
+      "summary": "0.2.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link (RV09 to RV13 on the development base's voices variant d430033c; RV13, whose sha256 this is, holds this source). mw_voice_meter: about 5 % of the block a voice while it rings (4.0 % to 6.5 % by setting, 7.9 % at the dearest block), 0 within a second of an AMP decay of 40; on six tracks one voice plays. The author, by ear, a full groove with SY RAVE on LT played chromatically while turning knobs: fine on RV13.",
       "limitations": [
         "Ran from RAM on a development base with a USB test link, not the published base.",
-        "Not run: locks of CHD and VOI across steps, several SY RAVE voices at once, a project save and power cycle with the register, rytm-emu."
+        "Not run: a project save and power cycle with the register; the author's other modules beside it; rytm-emu."
       ]
     },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host: 31 checks of pitch, the thirteen chords, voicings, the hit's latch, waves, band-limiting, the strum, the held level, the pitch drop, levels, velocity and smoothing (tools/host_test.c). On a MKII (RH01-RH03): the page, the CPU (6.76 % of a block a voice) and the developer's listening.",
+    "summary": "Host: 44 checks, 0.1.0's 31 and 13 for 0.2.0: the render against 0.1.0's within -132.7 dB, the AMP gate and the one-voice rule (tools/host_test.c). On a MKII (RV09-RV13): the CPU meter per setting, quiet after the AMP, one voice on six tracks, and the author's listening beside a full groove.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
@@ -140,17 +142,17 @@
     {
       "path": "media/machine-list.png",
       "kind": "screenshot",
-      "caption": "SY RAVE in the SY section of the SD track's machine list (FUNC + SRC).",
-      "alt": "The machine list over the SYNTH page: SY RAVE under the cursor, then UT NOISE, UT IMPULSE and DISABLE.",
+      "caption": "SY RAVE in the SY section of the MT track's machine list (FUNC + SRC).",
+      "alt": "The machine list over the SYNTH page: SY RAVE under the cursor, then XT CLASSIC, UT NOISE and UT IMPULSE.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "hardware",
         "release": "1.74",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "d7697d672a32fb3176ab582ad00127d64a9af2ad4d80c7decf0418a955058c7b",
-        "setup": "A MKII running RV07: the Modwerk base's voices variant (879c6c23) and this folder's SY RAVE 0.1.0-experimental, linked by Modwerk on stock OS 1.74, RAM-booted over USB. The screen read over the link at 3x. UI documentation only."
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "f14e0133e0e7f0f2203bdf5fe557718ee2594315e1e81dd07a5c9402f37f463e",
+        "setup": "A MKII running RV13: the Modwerk base's voices variant (d430033c) and this folder's SY RAVE 0.2.0-experimental, linked by Modwerk on stock OS 1.74, RAM-booted over USB. The screen read over the link at 3x. UI documentation only."
       }
     },
     {
@@ -164,9 +166,9 @@
       "capture": {
         "type": "hardware",
         "release": "1.74",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "d7697d672a32fb3176ab582ad00127d64a9af2ad4d80c7decf0418a955058c7b",
-        "setup": "A MKII running RV07: the Modwerk base's voices variant (879c6c23) and this folder's SY RAVE 0.1.0-experimental, linked by Modwerk on stock OS 1.74, RAM-booted over USB. The screen read over the link at 3x. UI documentation only."
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "f14e0133e0e7f0f2203bdf5fe557718ee2594315e1e81dd07a5c9402f37f463e",
+        "setup": "A MKII running RV13: the Modwerk base's voices variant (d430033c) and this folder's SY RAVE 0.2.0-experimental, linked by Modwerk on stock OS 1.74, RAM-booted over USB. The screen read over the link at 3x. UI documentation only."
       }
     },
     {
@@ -180,9 +182,9 @@
       "capture": {
         "type": "hardware",
         "release": "1.74",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "d7697d672a32fb3176ab582ad00127d64a9af2ad4d80c7decf0418a955058c7b",
-        "setup": "A MKII running RV07: the Modwerk base's voices variant (879c6c23) and this folder's SY RAVE 0.1.0-experimental, linked by Modwerk on stock OS 1.74, RAM-booted over USB. The screen read over the link at 3x. UI documentation only."
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "f14e0133e0e7f0f2203bdf5fe557718ee2594315e1e81dd07a5c9402f37f463e",
+        "setup": "A MKII running RV13: the Modwerk base's voices variant (d430033c) and this folder's SY RAVE 0.2.0-experimental, linked by Modwerk on stock OS 1.74, RAM-booted over USB. The screen read over the link at 3x. UI documentation only."
       }
     }
   ]
