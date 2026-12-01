@@ -316,39 +316,11 @@ twin, scripted pass, 90 s soak, cost at rest 0 points of the frame interrupt, pu
 
 ## Qualification and test procedure (0.2.0-experimental, package `8f9c50a6`)
 
-Package `0.2.0-experimental.mwrm` SHA-256 `8f9c50a6970dafe6…`, built from `1e23308d` in the pinned toolchain, the same
-bytes as the build the developer kept and checked by hand. Andrey Sidorkin's MKI, OS 1.40C, flashed base 0.8.2
-(`24e480c4`); the agent's steps on the development twin `46c30886` of it, RAM-booted over USB.
-
-`npm run test:procedure -- songbook --package public/octatrack-modules/songbook/0.2.0-experimental.mwrm --soak-seconds 90
---emulator <ot_emu> --twin <0.8.2 twin>`, 29 November 2026, 368 s:
-
-| # | Step | Result |
-|---|---|---|
-| 1 | Software checks (`module:doctor`) | passed |
-| 2 | Beside every other module (`modules:compat`) | passed |
-| 3 | Name the build | passed |
-| 4 | DSP cost model | passed |
-| 5 | Emulator rehearsal | passed (ot_emu on the twin; not hardware evidence) |
-| 6 | Read the unit | passed (Part 1 on D02, working = saved) |
-| 7 | Scripted unit pass (`device:test`) | passed |
-| 8 | Soak, 90 s | passed (no crash or stall records) |
-| 9 | Cost on the unit (`device:price`) | passed: at rest frame +0, CPU +0.2 points, so 0 |
-| 10 | Put back | passed |
-| 11 | Agent by hand | the cases below |
-| 12 | Developer's own stage | done, the cases below |
-
-Earlier the same day the same build ran steps 7-10 by hand: step 7 first stopped on an unsaved Part, then on arranger
-mode on (both set right by the developer, then passed); one soak stopped at operation 1556 on a refused MEM read outside
-the soak's own addresses (another session on the shared socket; the unit stayed well), the rerun passed.
-
-- **ColdFire cost of the dearest event, under ot_emu** (the 0.8.2 twin, this package over the emulated USB): the PC
-  watch on stock's arrangement writer's entry (0x400915ac) and return (0x40091a76) during RIGHT in ARR > BOOKS. Book 1
-  to 2: 13,941,677 instructions; book 2 to 1: 7,939,138. Budget 26,600,000 (100 ms at 266 MHz). Stress: 20 cycles of
-  PLAY, a refused switch, STOP and a switch, alternately right and left: the writer ran 40 times, no hang
-  (evidence/performance.json).
-- **Memory:** 25,816 bytes of code and data and 100,756 of bss (90,432 of it the setlist's 16 song blocks), and the
-  20-byte battery RAM record; no DSP memory.
+Package `8f9c50a6970dafe6…` from `1e23308d`, the build the developer kept and checked by hand (the cases below), 29
+November 2026: `test:procedure` steps 1-10 passed on the 0.8.2 twin (earlier the same day by hand: step 7 first stopped
+on an unsaved Part and on arranger mode on; one soak stopped on a refused MEM read from another session on the shared
+socket, its rerun passed). Book switch under ot_emu 13,941,677 instructions; 25,816 bytes of code and data, 100,756 of
+bss. Superseded by `c8eb7186` and `e06c9f98` above.
 
 | Case | Why this change makes it a risk | How run | Result |
 |---|---|---|---|
