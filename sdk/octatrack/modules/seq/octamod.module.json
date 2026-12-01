@@ -3,7 +3,7 @@
   "id": "seq",
   "key": "SEQ",
   "name": "SEQ",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "category": "machines",
   "author": {
     "github": "ilia-murzinov",
@@ -58,11 +58,11 @@
     ]
   },
   "resources": {
-    "recorded": "2026-11-27",
+    "recorded": "2026-12-01",
     "storage": {
       "label": "ColdFire code",
-      "display": "38,356 bytes",
-      "value": 38356,
+      "display": "38,368 bytes",
+      "value": 38368,
       "unit": "bytes",
       "method": "static",
       "conditions": "USB package from module:dev --build-only on this source; about 9 KB per project for seq.work on the card.",
@@ -70,7 +70,7 @@
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "13799 cycles/event",
+      "display": "13812 cycles/event",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -110,7 +110,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII over USB, 27-28 November 2026: twin 43ac24652a89f28b (release base eb667962), package 5c88a76b, test:procedure steps 1-10, CUE Undo, save and power-cycle persistence, CPU price 0.0 at rest, one MKII LCD capture plus emulator rhythm, Harmony and clear-menu shots; MKI, KITS and Track Solo beside SEQ not tested.",
+    "summary": "0.1.1-experimental: Modwerk FX destinations fixed in source; host tests green; unit and emulator confirmation of knob D on E-Verb/Resonator not run yet. Prior 0.1.0-experimental MKII evidence (twin 43ac24652a89f28b, package 5c88a76b, procedure 1-10, CUE Undo, save/power-cycle) still stands for unchanged paths.",
     "hardwareStatus": "reported",
     "evidenceRevision": "faff374b9d136f48d4e0159fe480f8f65d27cacc",
     "gates": [
@@ -119,13 +119,13 @@
       "npm run perf:audit -- check evidence/performance.json"
     ],
     "qualification": {
-      "moduleVersion": "0.1.0-experimental",
+      "moduleVersion": "0.1.1-experimental",
       "sourceSha256": "55bb554360ad6898da9870ecef7255db7446d3542f6b58efdcd3200835cf6c46",
       "cycles": [
         {
           "processor": "coldfire",
-          "worstCase": 13799,
-          "maxConfiguration": 13799,
+          "worstCase": 13812,
+          "maxConfiguration": 13812,
           "maxInstances": 1,
           "budget": 26600000,
           "unit": "cycles/event",
@@ -145,16 +145,16 @@
           {
             "name": "Runtime package code and data",
             "space": "cpu-ram",
-            "words": 38356,
+            "words": 38368,
             "wordBits": 8,
-            "bytes": 38356,
+            "bytes": 38368,
             "scope": "shared"
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 38356,
+        "sharedBytes": 38368,
         "maxInstances": 1,
-        "totalBytes": 38356,
+        "totalBytes": 38368,
         "conditions": "Package header from module:dev; seq.work on the card is about 9 KB a project (test_seq_port.py), not loader pool RAM.",
         "report": "evidence/memory.md"
       },
@@ -167,7 +167,7 @@
         "tester": "ilia-murzinov",
         "sourceRevision": "faff374b9d136f48d4e0159fe480f8f65d27cacc",
         "imageSha256": "5c88a76b8748de8e656351884e2249805061c2d803ca387820fd2c74a565d771",
-        "summary": "MKII, twin 43ac24652a89f28b RAM-booted from release base eb6679620d0c9ed7: catalog test:procedure steps 1-10, CUE tap Undo and project save with power-cycle reload on package 5c88a76b; earlier 4c7eb79b rows in TESTING.md.",
+        "summary": "0.1.0-experimental only: MKII, twin 43ac24652a89f28b RAM-booted from release base eb6679620d0c9ed7: catalog test:procedure steps 1-10, CUE tap Undo and project save with power-cycle reload on package 5c88a76b. 0.1.1-experimental package ffb0ab4d not yet on the unit.",
         "limitations": [
           "USB development work RAM-booted a twin of eb667962; the flashed release image itself does not serve development USB.",
           "MKI, KITS beside SEQ on MKI, and Track Solo beside SEQ are not tested on hardware.",
@@ -232,7 +232,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
+        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
       }
     },
     {
@@ -249,7 +249,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
+        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
       }
     },
     {
@@ -266,7 +266,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
+        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
       }
     },
     {
@@ -283,7 +283,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
+        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
       }
     }
   ],

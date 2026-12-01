@@ -1,6 +1,6 @@
 # SEQ
 
-Version 0.1.0-experimental · by @ilia-murzinov · MKII and emulator results recorded.
+Version 0.1.1-experimental · by @ilia-murzinov · MKII and emulator results recorded.
 
 ## Overview
 
@@ -122,8 +122,10 @@ byte for byte under `upstream/`. `seq.s` here differs in five ways:
    (`ef_audio_dest_valid`), CLEAR ALL DEST stops at 29, and the trigless scan
    no longer reads PLOCKS P2's table. The `seq.work` layout is unchanged;
    `test_seq_port.py` compares it with the upstream source.
-3. **Stock's FX2 descriptor table** (`0x400d5fdc`, ids 0-31): the base's
-   effect ids fit it.
+3. **FX1/FX2 destinations through the base's tables.** Knob D reads the
+   FX editor lea operands the base patches to `modwerk_fx*_ids`, so a
+   Modwerk effect on FX1 or FX2 offers its page-1 parameters. Ids stay
+   0-31.
 4. **Stock sites by SHA-256**: the PAGE prologue (`0x4004ffc4`), MKII TRACK
    TRIG EDIT (`0x4007c0d0`) and the MKI FUNC+BANK key-table entry
    (`0x400bf4a4`). The MKI entry falls back to its stock handler, which

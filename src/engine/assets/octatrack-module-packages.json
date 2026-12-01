@@ -867,7 +867,7 @@
       "octabam": true,
       "usbOnly": true,
       "unitName": "SEQ",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "requiresCapabilities": 1024,
       "abi": 8,
       "features": 129,
@@ -876,9 +876,9 @@
       "fills": 0,
       "name": "SEQ",
       "module": "4f5260d7",
-      "bytes": 42390,
-      "sha256": "5c88a76b8748de8e656351884e2249805061c2d803ca387820fd2c74a565d771",
-      "path": "octatrack-modules/seq/0.1.0-experimental.mwrm"
+      "bytes": 42402,
+      "sha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
+      "path": "octatrack-modules/seq/0.1.1-experimental.mwrm"
     },
     {
       "id": "songbook",

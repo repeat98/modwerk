@@ -1,6 +1,6 @@
 {
   "module": "seq",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "base": "Octatrack release base eb6679620d0c9ed7, RAM-booted twin 43ac24652a89f28b, MKII, OS 1.40C",
   "scene": "author's project, bank A pattern 2, Part 1, stopped (release base eb667962 via RAM twin)",
   "inputs": {
@@ -11,7 +11,7 @@
   "measuredAt": "2026-11-27T23:16:58.768Z",
   "result": {
     "id": "seq",
-    "version": "0.1.0-experimental",
+    "version": "0.1.1-experimental",
     "packageSha256": "5c88a76b8748de8e656351884e2249805061c2d803ca387820fd2c74a565d771",
     "before": {
       "frame": 29.4,

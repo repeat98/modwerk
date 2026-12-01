@@ -49,6 +49,14 @@ class SeqPort(unittest.TestCase):
         for pattern in (r"\bstore_\w+", r"\bplk_\w+", r"\bSTORE\b", r"remix\.inc", r"\bEF_CLIENT\b"):
             self.assertIsNone(re.search(pattern, code), pattern)
 
+    def test_fx_dest_follows_base_lea_sites(self):
+        """Stock FX*_IDS leave free ids dry; the base patches the FX editor leas."""
+        code = "\n".join(line.split("|")[0] for line in (HERE / "seq.s").read_text().splitlines())
+        self.assertIsNotNone(re.search(r"\.set\s+FX1_LEA,\s*0x4003ac28\b", code))
+        self.assertIsNotNone(re.search(r"\.set\s+FX2_LEA,\s*0x4003aa20\b", code))
+        self.assertIsNone(re.search(r"0x400d5f58", code))
+        self.assertIsNone(re.search(r"0x400d5fdc", code))
+
     @unittest.skipUnless(AS and NM, "m68k-elf binutils not installed")
     def test_assembles_and_defines_what_the_base_calls(self):
         with tempfile.TemporaryDirectory() as tmp:

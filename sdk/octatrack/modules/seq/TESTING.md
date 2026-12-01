@@ -1,6 +1,47 @@
 # SEQ testing
 
-Version **0.1.0-experimental** (`sdk/octatrack/modules/seq`). Results are separated by where they ran.
+Version **0.1.1-experimental** (`sdk/octatrack/modules/seq`). Results are separated by where they ran.
+
+## Issue 2490: Modwerk FX destinations (1 Dec 2026)
+
+Report: with E-Verb or Resonator on FX2, SEQ knob D stopped at AMP BAL;
+stock Delay on FX2 listed every FX2 page-1 destination.
+
+Cause (source): `ef_fx_dest` indexed stock `FX*_IDS`. Free effect ids there
+point at NONE, while the base keeps module descriptors in `modwerk_fx*_ids`
+and patches the FX editor lea operands to those tables.
+
+Fix: read those lea operands (`0x4003ac28` / `0x4003aa20`) before indexing.
+
+### Automated so far
+
+| Check | Where | Result |
+| --- | --- | --- |
+| `test_fx_dest_follows_base_lea_sites` | host `test_seq_port.py` | pass: `seq.s` uses `FX1_LEA`/`FX2_LEA`, no stock `FX*_IDS` absolutes |
+| full `test_seq_port.py` | host | pass |
+| `device:test` / `test:procedure` case that picks a Modwerk FX and scrolls D | emulator or unit | **not written** — `device:test` has no SEQ DEST assertion; needs LCD or a DEST-label peek |
+| octabam `verify_seq_scenarios.py` | image gate | not ported to Modwerk |
+
+### Unit — stage 1 (agent, 1 Dec 2026)
+
+Package `ffb0ab4d…` (`0.1.1-experimental`). Twin `0c8b6906…` (RAM;
+`pr2352-hooks-audio-exact-b-20261130`). MCP trial set SEQ + E-Verb (+
+Resonator for the author's check). Rolled back; no Keep.
+
+| Case | How run | Result |
+| --- | --- | --- |
+| FX2 = E-Verb: knob D past AMP BAL | pick E-Verb (FX2 id2pos row 15), TRACK+PAGE, enc D; LCD `/tmp/seq-fx-shots/21-dest1.png` | pass: DEST shows **EVRB / MIX** |
+| FX2 = Resonator | not driven by agent this pass | not run (author covered below) |
+| FX2 = stock Delay | pick Delay after E-Verb did not stick; LCD still EVRB | not clean this pass |
+| FX1 Modwerk FX / PLCK write / open at Undo | — | not run |
+
+`pick:T1:FX2:Name` fails on this twin (`effectTables` lea sites are for
+another base layout). Manual LEVEL via `modwerk_fx2_id2pos` works.
+
+### Unit — stage 2 (author, 1 Dec 2026)
+
+Author on the same package tip with SEQ + E-Verb + Resonator in a rolled-back
+trial: Modwerk FX destinations on knob D work. Pass.
 
 ## CUE and trial rollback (fix36)
 
