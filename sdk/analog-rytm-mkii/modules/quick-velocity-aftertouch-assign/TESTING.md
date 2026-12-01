@@ -45,6 +45,13 @@ Hits more than 30 dB under the take's loud level count as silence (analog bleed 
 
 Not tested: external MIDI clock (the rig sends no clock); a take heavy enough to run its lock trigs over several ticks is shown only in rytm-emu (the unit run above writes six tracks but does not show its ticks).
 
+### Test procedure, 1 December 2026
+
+`npm run test:procedure -- analog-rytm-mkii:quick-velocity-aftertouch-assign --no-unit` at `a5e12b2f3` (base-next, Nathaniel Pavel's agent): step 1, the software checks, passed. Steps 2 to 10 did not run from the runner: the Rytm has no gate beside every other module, no DSP cost model, emulator case, soak or price on the unit yet, and no test image was named, as `--no-unit` leaves the unit alone. The unit and emulator cases ran by hand, as recorded above and in [2026-11-27-rytm-improved-modulation-0-8-0.md](../../../../docs/verification/2026-11-27-rytm-improved-modulation-0-8-0.md).
+
+Tested on a unit: Nathaniel Pavel's MKII, as recorded above.
+Edge cases: the cases above, each with its result.
+
 ## 0.7.0: several QPER links, FIX, CHRO and LFO + PLAY, quantized scene changes (25 and 26 Nov 2026)
 
 QPER + a pad links and unlinks again (any number), and the PERF hold acts on every linked performance: a knob locks all, PLAY clears all, STOP pastes onto all, YES applies their sum, each with one undo. FIX + PLAY and CHRO + PLAY set the sound's velocity or aftertouch links to 0, PLAY again undoes. LFO + RECORD, STOP, PLAY held from another page copy, paste and clear the LFO page with stock's page routines. Scene changes recorded in LIVE RECORDING follow its quantize switch.

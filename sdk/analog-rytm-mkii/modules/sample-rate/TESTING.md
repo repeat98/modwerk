@@ -51,6 +51,13 @@ FJU1 (unpacked CRC `4a35e4d9`) RAM-booted on Nathaniel Pavel's Analog Rytm MKII,
 - **`sample-rate-list-jump`, all 11 checks passed:** OFF, 6, 12, 13, 7, 1, OFF, 127, 127, 121, and OFF at the end. The screens show the outline on 6 (bottom row) after the first jump, on 7 (top row) after FUNC + UP, and on 127.
 - Not run on the unit: the jump by hand, key repeat with FUNC + UP or DOWN held, a held trig's lock (rytm-emu only), the list over samples that take long to load.
 
+### Test procedure, 1 December 2026
+
+`npm run test:procedure -- analog-rytm-mkii:sample-rate --no-unit` at `a5e12b2f3` (base-next, Nathaniel Pavel's agent): step 1, the software checks, passed. Steps 2 to 10 did not run from the runner: the Rytm has no gate beside every other module, no DSP cost model, emulator case, soak or price on the unit yet, and no test image was named, as `--no-unit` leaves the unit alone. The unit and emulator cases ran by hand, as recorded above and in [2026-11-29-rytm-improved-smpl-0-7-0.md](../../../../docs/verification/2026-11-29-rytm-improved-smpl-0-7-0.md).
+
+Tested on a unit: Nathaniel Pavel's MKII, as recorded above.
+Edge cases: the cases above, each with its result.
+
 ## 0.6.3: the loop follower also rests with forward loops (2026-11-21)
 
 0.6.2's rest of `pipo_loop_audio` (`src/pipo.c`) needed LOP OFF on every voice. 0.6.3 rests whenever the last pass found no voice's track in PIPO: LOP ON (stock's forward loop) and OFF both rest, and the next block only looks at the 8 voices' effective LOP and returns while none is PIPO.
