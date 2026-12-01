@@ -24,6 +24,12 @@
  *   screen's, *0x40fe37f0 the track icon of the preset dialogs). */
 #include <stdint.h>
 #include "loader.h"
+#include "tables.h"
+
+#ifdef MODWERK_HOST                              /* tables.h: the build's lists, set by a test */
+const uintptr_t *mw_test_linked[4];
+const uintptr_t mw_test_no_records[1];
+#endif
 #include "mc/machine.h"
 
 #define FIRST MW_MACHINE_FIRST
@@ -65,11 +71,12 @@ static uint8_t *desc(unsigned d) { return mw_desc + DSTRIDE * d; }
 
 /* ---------------------------------------------------------------- the row */
 
-/* The row's record for an added slot, or 0: the first with this ABI and slot, in the row's (order, module id) order.
+/* The record for an added slot, or 0: the first with this ABI and slot, the build's before the loader's row (tables.h),
+ * each in its (order, module id) order.
  * The audio interrupt and the UI task both ask; the loader rewrites the row with every interrupt masked. */
 static const struct mw_machine *record_for(unsigned slot)
 {
-    for (uintptr_t volatile *row = modwerk_runtime_event_row[ROW]; *row; ++row) {
+    MW_FOR_RECORDS(row, MW_LINKED_MACHINES, ROW) {
         const struct mw_machine *m = (const struct mw_machine *)*row;
         if (m->abi == MW_MACHINE_ABI && m->slot == slot)
             return m;

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // voice.c with machines.c, switches.c and params.c on the host (sdk/tests/test_machine_base.py): k 31's descriptor at
-// boot, MACHINES + DECAY and LFO + MACHINES + DECAY with and without an owner, the formatter, MACHINES as a modifier,
-// k 31 and its destinations in the record, and the voice hooks switching the voice loop's updates.
+// boot, MACHINES + DECAY and LFO + MACHINES + DECAY with and without an owner, the formatter, the knob's pictures,
+// MACHINES as a modifier, k 31 and its destinations in the record, and the voice hooks switching the voice loop's
+// updates.
 // cc -std=c11 -DMODWERK_HOST -DMODWERK_RUNTIME_EVENTS -I . -I <loader> -I <upload> -I <include>
 //     machines.c switches.c params.c voice.c test_voice.c
 #include <stdio.h>
@@ -31,6 +32,14 @@ void mw_params_loaded(uint8_t *sound, const uint8_t *rec);
 void mw_test_fmt_word(int32_t v, char *buf);
 const char *mw_test_word_name(int label);
 int mw_test_hooked(void);
+int mw_test_word_pictures(void);
+void mw_test_draw_word(void *bitmap, int32_t x, int32_t y, int32_t v);
+int32_t mw_test_keep_word(void *dest, const void *src, int32_t op);
+static const void *drawn;
+static int32_t drawn_x, drawn_y;
+extern const uintptr_t *mw_test_linked[4];
+extern void (*mw_test_draw)(void *bitmap, const void *picture, int32_t x, int32_t y);
+static void draw(void *bitmap, const void *picture, int32_t x, int32_t y) { (void)bitmap; drawn = picture, drawn_x = x, drawn_y = y; }
 void mw_test_mark(void *bmp, int x0, int y0, int x1, int y1, int f) { (void)bmp; (void)x0; (void)y0; (void)x1; (void)y1; (void)f; }
 
 static int failed;
@@ -57,7 +66,9 @@ static unsigned be16(const uint8_t *a) { return (unsigned)a[0] << 8 | a[1]; }
 static void put16(uint8_t *a, unsigned v) { a[0] = (uint8_t)(v >> 8), a[1] = (uint8_t)v; }
 
 static void ms(int32_t v, char *buf) { sprintf(buf, "%dm", (int)v); }
-static const struct mw_sound_word attack = { MW_SOUND_WORD_ABI, 0, 127, "Attack", "ATK", ms };
+static const struct mw_sound_word attack = { MW_SOUND_WORD_ABI, 0, 127, "Amp Attack", "ATK", ms, 0, 0, { 0 } };
+static const struct mw_bitmap frames[3];
+static const struct mw_sound_word pictured = { MW_SOUND_WORD_ABI, 0, 127, "Amp Attack", "ATK", 0, frames, 3, { 0 } };
 
 static int own_calls, hook_calls;
 static uint32_t hook_track;
@@ -80,6 +91,7 @@ int main(void)
         memcpy(mw_test_stock_desc + 56 * d, &f, 4);
         memcpy(mw_test_stock_desc + 56 * d + 0x30, &g, 4);
     }
+    mw_test_draw = draw;
     mw_machines_boot();
     mw_params_boot();
     mw_voice_boot();
@@ -102,7 +114,7 @@ int main(void)
     WORD_ROW[0] = (uintptr_t)&attack, WORD_ROW[1] = 0;
     mw_voice_tick(0);
     CHECK(field(4, 0x0c) == 127 << 8);
-    CHECK(strcmp(mw_test_word_name(0), "Attack") == 0 && strcmp(mw_test_word_name(1), "ATK") == 0);
+    CHECK(strcmp(mw_test_word_name(0), "Amp Attack") == 0 && strcmp(mw_test_word_name(1), "ATK") == 0);
     CHECK(mw_param_knob(0, 3, 0, -1) == 4);
     CHECK(mw_param_knob(0, 3, 0, 2) == 4);
     CHECK(mw_param_lfo(1, 55) == 4);
@@ -115,6 +127,30 @@ int main(void)
     CHECK(strcmp(buf, "64m") == 0);
     mw_test_fmt_word(127 << 8, buf);            // the top of the range
     CHECK(strcmp(buf, "127m") == 0);
+    CHECK(mw_test_word_pictures() == 0);        // no pictures: the number, as before
+
+    // an owner with pictures: the frame for the value, (frames - 1) * value / max, held to the range
+    WORD_ROW[0] = (uintptr_t)&pictured;
+    mw_voice_tick(0);
+    CHECK(mw_test_word_pictures() == 1);
+    mw_test_draw_word(0, 32, 19, 0);
+    CHECK(drawn == &frames[0] && drawn_x == 32 && drawn_y == 19);
+    mw_test_draw_word(0, 32, 19, 64 << 8);
+    CHECK(drawn == &frames[1]);
+    mw_test_draw_word(0, 32, 19, 127 << 8);
+    CHECK(drawn == &frames[2]);
+    mw_test_draw_word(0, 32, 19, 200 << 8);
+    CHECK(drawn == &frames[2]);
+    mw_test_draw_word(0, 32, 19, -(5 << 8));
+    CHECK(drawn == &frames[0]);
+    uint32_t store[2] = { 1, 2 }, copy[2] = { 0, 0 };
+    const void *at = 0;
+    CHECK(mw_test_keep_word(&at, store, 1) == 0 && at == store);   // its manager: no state to keep
+    CHECK(mw_test_keep_word(copy, store, 2) == 0 && copy[0] == 1 && copy[1] == 2);
+    CHECK(mw_test_keep_word(copy, store, 3) == 0);
+    WORD_ROW[0] = (uintptr_t)&attack;           // back to the number
+    mw_voice_tick(0);
+    CHECK(mw_test_word_pictures() == 0);
 
     // the owner gone: back to stock at once
     WORD_ROW[0] = 0;
@@ -152,6 +188,29 @@ int main(void)
     HOOK_ROW[0] = 0;
     mw_voice_tick(0);
     CHECK(mw_test_hooked() == 0 && mw_update[0] == 0x1234u);
+
+    // linked into the build (tables.h): the same records reach the base without the loader's row, and come first
+    static const uintptr_t linked_hooks[] = { (uintptr_t)&hook, 0 }, linked_word[] = { (uintptr_t)&pictured, 0 };
+    mw_test_linked[2] = linked_hooks;
+    mw_voice_tick(0);
+    CHECK(mw_test_hooked() == 1);
+    before_calls = own_calls = hook_calls = 0;
+    mw_voice_update(0, voice, params);
+    CHECK(before_calls == 1 && own_calls == 1 && hook_calls == 1);
+    HOOK_ROW[0] = (uintptr_t)&hook, HOOK_ROW[1] = 0;     // linked and loaded: both run, the linked first
+    mw_voice_update(0, voice, params);
+    CHECK(before_calls == 3 && own_calls == 2 && hook_calls == 3);
+    HOOK_ROW[0] = 0, mw_test_linked[2] = 0;
+    mw_voice_tick(0);
+    CHECK(mw_test_hooked() == 0 && mw_update[0] == 0x1234u);
+    WORD_ROW[0] = (uintptr_t)&attack, WORD_ROW[1] = 0;
+    mw_test_linked[3] = linked_word;                     // the build's word wins over the loader's
+    mw_voice_tick(0);
+    CHECK(strcmp(mw_test_word_name(0), "Amp Attack") == 0 && mw_test_word_pictures() == 1);
+    mw_test_linked[3] = 0;
+    mw_voice_tick(0);
+    CHECK(mw_test_word_pictures() == 0);                 // the loader's, which has no pictures
+    WORD_ROW[0] = 0;
 
     return failed;
 }

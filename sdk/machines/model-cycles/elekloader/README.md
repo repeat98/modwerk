@@ -23,8 +23,9 @@ It moves the tables the OS reads per machine (the parameter descriptors, their p
 voice loop's update and render tables and its machine map) into its own memory, sized for fourteen machines, and owns
 the 112 sites that read them: 48 references (`keep2`), 48 bounds (`bytes`) and 16 detours. Every bound is fixed at
 fourteen machines and every slot has its descriptors from boot on, so no stock code changes when a module comes or
-goes: a machine module contributes one record from its runtime package, the loader puts it in the table's row, and the
-next UI tick copies its names and defaults into what the OS shows. The voice loop's update and render of an added slot
+goes: a machine module contributes one record, linked into the build (the table's collection) or from its runtime
+package (the loader puts it in the table's row; [base/tables.h](base/tables.h) reads both), and the next UI tick copies
+its names and defaults into what the OS shows. The voice loop's update and render of an added slot
 are the base's, which call the record the row holds or stay silent. The MACHINES wheel and the machine setter reach the
 stock machines and the filled slots only, and the card's marks count them; without a record every stock flow is as it
 was. The sites, and what each one is for, come from Modded-Cycles' and model27's reading of OS 1.13 (both MIT);
@@ -44,6 +45,11 @@ npm run machine:base -- model-cycles --stock /private/model-cycles_OS1.13.syx --
 
 ## Results
 
+- Built 2026-12-01 with the sound word's knob pictures (ABI 2) and every table read from the build as well as from
+  the loader's row (`collections` in base.json, [base/tables.h](base/tables.h)): package `50a44d75…`
+  ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 55125 `.run`, 125356 `.bss`, 136 sites. Flashed on a
+  unit alone with the Attack module loaded over USB, and with Attack linked into the image through a power cycle
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#tables-in-a-build-base-50a44d75-1-december-2026)).
 - Built 2026-12-01 with the voice hooks and the sound word (k 31, `mc/voice.h`) on top of the params, and the LFO and
   velocity destinations set only where they have an owner: package `6723c268…`
   ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 53701 `.run`, 125356 `.bss`, 136 sites. Flashed on a

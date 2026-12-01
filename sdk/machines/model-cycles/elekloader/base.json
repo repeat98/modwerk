@@ -1066,7 +1066,11 @@
       }
     ],
     "collections": {
-      "ev_key_leds": 4
+      "ev_key_leds": 4,
+      "mw_machines": 4,
+      "mw_machine_switches": 4,
+      "mw_voice_hooks": 4,
+      "mw_sound_word": 4
     },
     "cflags": [
       "-DUSB_LOCK_AT=0x400032ca",

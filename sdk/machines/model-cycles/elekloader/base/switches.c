@@ -17,6 +17,7 @@
  *   0x4005b054, load 0x4005aecc) keep k 0..22; the base carries k 32 in record slot 18 (+64), which stock leaves 0. */
 #include <stdint.h>
 #include "loader.h"
+#include "tables.h"
 #include "mc/machine.h"
 
 #define ROW (MODWERK_MW_MACHINE_SWITCHES - RUNTIME_EVENTS)
@@ -91,7 +92,7 @@ static unsigned presses_of(unsigned slot)
     const struct mw_machine *m = mw_machine_at(slot);
     if (!m)
         return 0;
-    for (uintptr_t volatile *row = modwerk_runtime_event_row[ROW]; *row; ++row) {
+    MW_FOR_RECORDS(row, MW_LINKED_SWITCHES, ROW) {
         const struct mw_machine_switch *s = (const struct mw_machine_switch *)*row;
         if (s->abi == MW_MACHINE_SWITCH_ABI && s->machine == m)
             return s->presses & 3u;

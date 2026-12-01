@@ -61,10 +61,10 @@
     },
     {
       "name": "mw_sound_word",
-      "record": 16,
+      "record": 24,
       "room": 1,
       "runtime": true,
-      "purpose": "One module's struct mw_sound_word (mc/voice.h) owning k 31 of every sound: its name, label, range and formatter. While it is in the row, MACHINES held + DECAY turns the word (p-locks, LFO, velocity, Control All) and CC 73 sets it; without it both stay stock's. The base saves the word in record slot 31 either way."
+      "purpose": "One module's struct mw_sound_word (mc/voice.h) owning k 31 of every sound: its name, label, range, formatter and, if it has them, the knob's pictures (as Amp Decay's). While it is in the row, MACHINES held + DECAY turns the word (p-locks, LFO, velocity, Control All) and CC 73 sets it; without it both stay stock's. The base saves the word in record slot 31 either way."
     }
   ],
   "exports": [

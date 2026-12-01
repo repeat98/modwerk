@@ -185,11 +185,12 @@ class MachineBases(unittest.TestCase):
             self.assertEqual((event["length"], event["guard"]), site[event["site"]], event["event"])
             self.assertIn(event["event"], collections)
             self.assertNotIn("room", event, "a call hook's table takes every subscriber")
-        # A table (the runtime loader's rows) has no site and no collection; each stock site its reader owns is a
-        # site base.json adds, with the same length and guard.
+        # A table has no site. A module reaches it both ways (elekloader/base/tables.h): linked into the build, through
+        # the collection base.json declares, and loaded over USB, through the runtime loader's rows (room). Each stock
+        # site its reader owns is a site base.json adds, with the same length and guard.
         for event in tables:
             self.assertIsNone(event["site"], event["event"])
-            self.assertNotIn(event["event"], collections)
+            self.assertIn(event["event"], add["collections"], event["event"])
             self.assertGreater(event["room"], 0, event["event"])
             for owned in event["sites"]:
                 self.assertEqual((owned["length"], owned["guard"]), added[owned["site"]], owned["site"])

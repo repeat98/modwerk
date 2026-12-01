@@ -22,7 +22,7 @@
  * "as stock": a module reads 0 as "do nothing". */
 
 #define MW_VOICE_HOOK_ABI 1u
-#define MW_SOUND_WORD_ABI 1u
+#define MW_SOUND_WORD_ABI 2u
 
 struct mw_voice_hook {
     uint16_t abi;                   /* MW_VOICE_HOOK_ABI */
@@ -31,18 +31,34 @@ struct mw_voice_hook {
     void (*updated)(uint32_t track, char *voice, const char *params);   /* 0: none */
 };
 
+/* A picture the OS draws (its 28-byte Bitmap): 1 bit a pixel, column by column, each column `words` 32-bit words,
+ * the bottom row in bit 31 of the first word; the draw writes dest ^= (dest ^ pixels) & mask, so mask holds a 1 for
+ * each of the picture's own rows (a 22-row picture: 0xfffffc00 a column). */
+struct mw_bitmap {
+    const void *vtable;             /* 0: the draw does not read it */
+    uint32_t width, height, words;
+    const uint32_t *pixels, *mask;  /* width * words words each */
+    uint32_t flags;                 /* 0 */
+};
+
 struct mw_sound_word {
     uint16_t abi;                   /* MW_SOUND_WORD_ABI */
     uint8_t def;                    /* a new sound's value is 0; def is where the knob starts on a sound that has none */
     uint8_t max;                    /* 1 .. 127: the word runs 0 .. max */
-    const char *name;               /* the popup's long name, one word of 7 letters a line ("Attack") */
+    const char *name;               /* the popup's long name, a word of 7 letters at most a line ("Amp Attack", as stock's
+                                       "Amp Decay") */
     const char *label;              /* four letters at most ("ATK"), the LFO's list */
     void (*format)(int32_t value, char *buf);   /* value 0 .. max; buf holds 4 characters and the end; 0: the number */
+    const struct mw_bitmap *pictures;   /* 0, or `frames` pictures of 50 x 22, as Amp Decay's: the knob's picture shows
+                                           pictures[(frames - 1) * value / max] */
+    uint8_t frames;                 /* 0, or 2 .. 64 */
+    uint8_t pad[3];
 };
 
 #if UINTPTR_MAX == 0xffffffffu
 _Static_assert(sizeof(struct mw_voice_hook) == 12, "mw_voice_hook: ABI 1 layout");
-_Static_assert(sizeof(struct mw_sound_word) == 16, "mw_sound_word: ABI 1 layout");
+_Static_assert(sizeof(struct mw_bitmap) == 28, "mw_bitmap: the OS's Bitmap");
+_Static_assert(sizeof(struct mw_sound_word) == 24, "mw_sound_word: ABI 2 layout");
 #endif
 
 /* The word as 0 .. 127 in update's params, or in a hook's: p-locks, LFO and velocity in it. */

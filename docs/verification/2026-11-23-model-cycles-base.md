@@ -235,3 +235,24 @@ reported `booted from RAM`, CRC `0x569b5655`, set CRC `0x42b4af2`, 45072 bytes.
 - **Not run on this build:** the base flashed rather than RAM-booted, and a power cycle with it; p-locks, LFOs and MIDI
   CC on the slot's knobs; SHAPE, SWEEP and CONTOUR's popups; two machine modules; a module's own pictures; the preset
   dialogs' icons; a project saved with the machine and loaded again; recovery with the stock `.syx`.
+
+## Tables in a build (base 50a44d75, 1 December 2026)
+
+The base reads its four tables from the records linked into the build (each table now a collection of the base) and
+from the loader's row, and the sound word carries the knob's pictures (ABI 2). Images built with the kit-pinned
+Elekloader patcher from the owner's stock OS 1.13: `de717f3e…` (`--version AT09`, the base alone) and `19becb79…`
+(`--version AT08`, the base with the Attack module linked in, its `.elemod` from `scripts/build-elemod-packages.mjs`).
+Host tests: `sdk/tests/test_machine_base.py`, 43 pass (test_voice.c adds linked hooks and a linked sound word that wins
+over the loader's).
+
+On the submitter's Model:Cycles, as reported:
+
+| Test | Result |
+| --- | --- |
+| AT09 flashed: MACHINES held + DECAY | pass: turns DECAY, as stock |
+| AT09, transport stopped, Attack (`fc785e1f…`) loaded over USB and kept: MACHINES held + DECAY | pass: the Amp Attack popup with its picture |
+| AT08 flashed, nothing loaded over USB: MACHINES held + DECAY | pass: the Amp Attack popup with its picture |
+| AT08: attack at about 90 on a track with a long sound, project saved, power off and on | pass: the sound still swells in; MACHINES held + DECAY still shows Amp Attack |
+
+Not tested: a module linked in and the same module loaded over USB at once (both would run).
+
