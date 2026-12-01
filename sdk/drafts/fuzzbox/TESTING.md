@@ -85,9 +85,18 @@ Three 120-s trials of the same package, driven by the agent through the twin's d
 | Part switches with it on several tracks | stale state between Parts | device:test, 12 Part switches | pass |
 | A soak of program changes, transport, knobs and scenes | load and state under fast changes | the procedure's soak, 120 s | pass (CPU 90 % or more for 1.5 s noted, no fault) |
 | LFO on DIST and on MODE | an LFO leaves fraction bits in the knob word | not run on the unit: no LFO setup in the scripted steps; `verify.py` renders a knob word and a MODE word with an LFO's fraction bits bit for bit | not run on the unit |
-| Saved in a Part, then a project reload and a power cycle | persistence | not run: a Keep and a power cycle are the author's | left for the author |
+| Saved in a Part, then a project save and a power cycle | persistence | the author's stage 2, below: kept set of 25, Part and project saved, power cycle | pass (reported by the author; the restore observed by the agent) |
 
-For the pull request: Tested on a unit: package 091ab5ac90a1, Octatrack OS 1.40C on development twin 117eb07f of base ddb56b72, test:procedure steps 6, 7, 8, 9, 10 passed and step 11 by hand; the developer's stage: listening done (above), Keep and power cycle not yet.
+For the pull request: Tested on a unit: package 091ab5ac90a1, Octatrack OS 1.40C on development twin 117eb07f of base ddb56b72, test:procedure steps 6, 7, 8, 9, 10 passed and step 11 by hand; the developer's stage: listening, Keep and power cycle done (below).
+
+## The author's stage (stage 2)
+
+30 November 2026, the author's Octatrack on its flashed base ddb56b72 (OS 1.40C), package SHA-256 091ab5ac90a1 (source 705d7620, the build the procedure ran):
+
+- Observed by the agent: a whole-set trial that added Fuzzbox to the 24 kept modules ran with no crash, stall, freeze or skipped track and rolled back; then the same set kept (`npm run device -- set PKG --accept`, the author's request): card set 7, 25 modules saved and live.
+- Reported by the author: Fuzzbox picked on T2 FX1 of the scratch project's A01 with DIST 100, TONE 30, VOL 64, MIX 100 and MODE VINT, the Part and the project saved, the unit power-cycled; afterwards FX1 was still Fuzzbox with those values and MODE, and it sounded the same.
+- Observed by the agent after that power cycle: base ddb56b72, 25 modules restored from the card (card set 1, 25 saved, 25 live), Fuzzbox among them (handle 26).
+- Not done: the release run `npm run device:qualify -- --keeps-ok` (it Keeps each install and removal) and Fuzzbox removed while a saved Part still names it.
 
 ## Stock flows
 
