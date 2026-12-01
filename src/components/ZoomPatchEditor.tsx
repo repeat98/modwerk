@@ -33,6 +33,8 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
 }) {
   const { program } = useZoomLink(link)
   const [request, setRequest] = useState(0)
+  // Bumped by Read effects again: the link has forgotten the headers and knobs it kept, so read them from the pedal.
+  const [effectsRequest, setEffectsRequest] = useState(0)
   const [result, setResult] = useState<PatchRead>()
   const [effects, setEffects] = useState<EffectRead>()
   const [changes, setChanges] = useState<Record<string, ZoomPatchChange>>({})
@@ -47,10 +49,25 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
   // Applied to the edit buffer and not saved since: with Auto Save off, the pedal drops them when another patch is chosen.
   const [unsaved, setUnsaved] = useState(false)
   const own = useRef(false), seen = useRef(program)
+  // The patch the page knows is at link's program (it opened, saved or found it). A patch chosen on the pedal sends
+  // nothing over USB (MS-70CDR, MIDISTOMP 2.0.4, 30 November 2026), so a read showing another name means the number is stale.
+  const known = useRef<{ program: number; name?: string } | undefined>(undefined)
+  const know = (name: string) => { const at = link.getState().program; known.current = at === undefined ? undefined : { program: at, name } }
   useEffect(() => {
     let active = true
     void link.currentPatch().then(
-      patch => { if (active) setResult({ request, patch }) },
+      patch => {
+        if (!active) return
+        setResult({ request, patch })
+        const was = known.current
+        // A program change from the pedal said the number; this read gives its name.
+        if (was && was.name === undefined) { if (link.getState().program === was.program) known.current = { program: was.program, name: patch.name } }
+        else if (was && link.getState().program === was.program && patch.name !== was.name) {
+          known.current = undefined
+          link.forgetProgram()
+          setNotice({ text: 'The pedal is playing a different patch from patch ' + (was.program + 1) + ', and it doesn’t say which. Open one from the list below, or read all 50.' })
+        }
+      },
       (failure: Error) => { if (active) setResult({ request, error: failure.message }) },
     )
     return () => { active = false }
@@ -70,7 +87,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
       (failure: Error) => { if (active) setEffects({ key: effectKey, error: failure.message }) },
     )
     return () => { active = false }
-  }, [link, effectKey, files])
+  }, [link, effectKey, files, effectsRequest])
 
   const reset = () => { setChanges({}); setPicked({}); setChoosing(undefined) }
   // A patch chosen on the pedal itself: read it (edits not applied belonged to the other one). This page's own
@@ -81,6 +98,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
     if (program === seen.current) return
     seen.current = program
     if (program === undefined) return
+    known.current = { program }
     setChanges({}); setPicked({}); setChoosing(undefined)
     setSaveTo(undefined)
     setUnsaved(false)
@@ -123,6 +141,8 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
     setResult({ request, patch: applied })
     reset()
     setUnsaved(true)
+    if (known.current) know(applied.name)
+    return applied
   }
   const apply = () => {
     if (!patch || !pending.length || editingDisabled || !confirmModel()) return
@@ -135,9 +155,10 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
     if (!patch || target === undefined || editingDisabled) return
     if (!confirmModel() || (target !== program && !window.confirm('Save over patch ' + (target + 1) + (names?.[target] ? ', ' + names[target] : '') + '?'))) return
     void runOwn('Saving…', async () => {
-      if (pending.length) await applyPending()
-      const saved = await link.savePatch(target)
+      const shown = (pending.length ? await applyPending() : undefined) ?? patch
+      const saved = await link.savePatch(target, shown)
       setResult({ request, patch: saved })
+      know(saved.name)
       setNames(list => list && Object.assign([...list], { [target]: saved.name }))
       setSaveTo(undefined)
       setUnsaved(false)
@@ -151,6 +172,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
       const list: (string | undefined)[] = Array(PATCH_PROGRAMS).fill(undefined)
       const { patches, program: back } = await link.readPatches((at, read) => { list[at] = read?.name; setNames([...list]) })
       setNames(patches.map(read => read?.name))
+      if (back !== undefined && patch) know(patch.name)
       // No program change said where the buffer came from, and it matches none of the fifty: it was changed, and is kept.
       if (back === undefined) setNotice({ text: 'The pedal didn’t say which patch it was on, and its changes match none of the 50, so they’re kept but not saved. Choose where to save them.' })
     })
@@ -160,6 +182,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
     if (losing && !window.confirm('Open patch ' + (at + 1) + ' and lose the ' + losing + '?')) return
     void runOwn('Opening…', async () => {
       const opened = await link.openPatch(at)
+      know(opened.name)
       reset()
       setSaveTo(undefined)
       setUnsaved(false)
@@ -263,13 +286,19 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
   return <>
     <div className="zoom-patch-head">
       <h2 className="hub-view-title">{patch?.name || 'Active patch'}</h2>
-      {program !== undefined && <span className="subtle zoom-patch-number">Patch {program + 1}</span>}
+      {program !== undefined ? <span className="subtle zoom-patch-number">Patch {program + 1}</span>
+        : patch && <span className="subtle zoom-patch-number" title="A patch chosen on the pedal doesn’t tell this page. Open one from the list below, or read all 50.">Patch number unknown</span>}
       <button type="button" className="button button-quiet" disabled={busy || !!working || !read || waiting} onClick={() => {
         if (inventoryError) onRetryInventory()
         reset()
         setNotice(undefined)
         setRequest(n => n + 1)
       }} title={pending.length ? 'Discard unapplied edits and reread the patch' : undefined}>Refresh patch</button>
+      <button type="button" className="text-button" disabled={busy || !!working || !read || waiting} onClick={() => {
+        link.forgetEffects()
+        setEffects(undefined)
+        setEffectsRequest(n => n + 1)
+      }} title="The effects' names and knobs are kept in this browser after the first read. Read them from the pedal again if another tool replaced an effect file.">Read effects again</button>
     </div>
     {readError && <p role="alert" className="hub-error">{readError}</p>}
     {notice && <p role={notice.error ? 'alert' : 'status'} className={notice.error ? 'hub-error' : 'hub-empty'}>{notice.text}</p>}

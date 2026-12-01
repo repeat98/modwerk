@@ -271,6 +271,11 @@
       "id": "arr-rows",
       "version": "0.2.0-experimental",
       "addedAt": "2026-11-29T14:04:33Z"
+    },
+    {
+      "id": "smart-reload",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-29T12:00:00Z"
     }
   ]
 }
