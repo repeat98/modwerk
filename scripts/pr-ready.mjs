@@ -142,7 +142,9 @@ export function readiness({ python = null, dirty = [], behind = false, remote = 
   if (baseDraft) notes.push('Add these base commits directly to base/<machine>-next and update its cumulative draft. Start the machine’s cumulative draft only if none is open. Record the exact build and unit results there. The owner marks it ready after extensive hardware testing (docs/DEVELOPER_WORKFLOW.md#change-a-base).')
   else if (instrument.length) notes.push('This changes what runs on an instrument (' + instrument.slice(0, 3).join(', ') + (instrument.length > 3 ? ` and ${instrument.length - 3} more` : '') +
     '): open the pull request as a draft (gh pr create --draft) and mark it ready only after the developer has tested the exact build on a unit. The description then names it on a line of its own ("Tested on a unit: base 8d1db124 (or the package\'s sha256), MKII, what ran", or "Not tested on a unit: <why>" for the owner to decide); CI refuses a ready one without it. Until then, pr:ready -- --draft and the draft\'s CI list missing qualification, captures or approval as warnings.')
-  if (baseDraft) notes.push('Watch the existing cumulative draft’s checks with gh pr checks <number> --watch. If ' + target + ' moves before the merge, run this again.')
+  // A base draft changes what runs on an instrument, so CI's describe check wants its Edge cases table even as a draft.
+  if (baseDraft) notes.push((description ? '' : 'Check the cumulative draft’s description as CI\'s describe check does, Edge cases table included: npm run pr:body -- FILE.md --draft, or here with --body FILE.md --draft. ') +
+    'Watch the existing cumulative draft’s checks with gh pr checks <number> --watch. If ' + target + ' moves before the merge, run this again.')
   else {
     notes.push(description ? 'Push and open or update the PR with the description you checked.'
       : 'Push and open or update the PR using the description template. Check the description first with npm run pr:body -- FILE.md (add --draft for a draft), or here with --body FILE.md: the same rules as CI\'s describe check.')

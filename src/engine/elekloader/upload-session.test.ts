@@ -61,6 +61,22 @@ it.each([['begin', undefined], ['chunk', 0], ['chunk', 63], ['verify', undefined
   })
 })
 
+it.each([1024, 256])('sends the same bytes in %s-byte pieces, each frame short of a whole 64-byte packet count', async chunk => {
+  const unit = controller(0), data = Uint8Array.from({ length: 5000 }, (_, i) => i * 7), sent: Uint8Array[] = []
+  const client = await UploadSession.connect({ async exchange(frame) {
+    const view = new DataView(frame.buffer, frame.byteOffset)
+    if (view.getUint16(6) === UploadCommand.chunk) {
+      expect(view.getUint32(48)).toBe(sent.reduce((sum, piece) => sum + piece.length, 0)) // each at the next offset
+      expect(frame.length % 64).not.toBe(0); expect(frame.length - 52).toBeLessThanOrEqual(chunk)
+      sent.push(frame.slice(52))
+    }
+    return unit.transport.exchange(frame)
+  } }, base)
+  expect(await client.stage({ base, data, sha256: sha(data) }, { chunk })).toMatchObject({ result: 'ok', phase: 'verified' })
+  expect(Buffer.concat(sent)).toEqual(Buffer.from(data))
+  expect(sent.length).toBe(Math.ceil(data.length / chunk))
+})
+
 it('stages a package again after the base dropped it at a refused publication', async () => {
   const unit = controller(1), data = new Uint8Array(100).fill(7), pkg = { base, data, sha256: sha(data) }
   const client = await UploadSession.connect(unit.transport, base)

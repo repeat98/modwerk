@@ -43,27 +43,27 @@ export interface RuntimePackageManifest {
   usbAudio?: Partial<Record<UsbAudioPackageKind, RuntimePackage>>
 }
 /** The layout number a USB Audio package carries (usb_audio_package.py: its source's layout define, plus one). */
-export const usbAudioLayoutNumber = (kind: UsbAudioPackageKind) => kind === 'configurable' ? 10 : kind === 'configurable-0.4.1' ? 9 : kind === 'configurable-0.4' ? 8 : kind === 'configurable-0.3' ? 7 : usbAudioLayout(kind).define + 1
+export const usbAudioLayoutNumber = (kind: UsbAudioPackageKind) => kind === 'configurable' ? 11 : kind === 'configurable-0.4.2' ? 10 : kind === 'configurable-0.4.1' ? 9 : kind === 'configurable-0.4' ? 8 : kind === 'configurable-0.3' ? 7 : usbAudioLayout(kind).define + 1
 const USB_AUDIO_SETTING_KEY = 0x8c3a257f // settings.c st_key("USB AUDIO")
 const LAYOUT_BY_NUMBER = new Map<number, UsbAudioPackageKind>(USB_AUDIO_LAYOUTS.map(item => [item.define + 1, item.id]))
-for (const kind of ['configurable', 'configurable-0.4.1', 'configurable-0.4', 'configurable-0.3'] as const) LAYOUT_BY_NUMBER.set(usbAudioLayoutNumber(kind), kind)
+for (const kind of ['configurable', 'configurable-0.4.2', 'configurable-0.4.1', 'configurable-0.4', 'configurable-0.3'] as const) LAYOUT_BY_NUMBER.set(usbAudioLayoutNumber(kind), kind)
 export class BaseUpdateRequired extends ModuleSetError {
-  constructor(message = 'Update to the latest Modwerk base to sync this module set. Your selected modules will stay here.') { super(message) }
+  constructor(message = 'Update to the latest Modwerk base to sync this set.') { super(message) }
 }
-/** A key bus reader on a base that may not have the key bus: the same guided update, saying why. */
+/** A key bus reader on a base that may not have the key bus: the same guided update. */
 export class KeyBusBaseRequired extends BaseUpdateRequired {
-  constructor(module: string) { super(`${module} needs a Modwerk base with the key bus. Update to the latest Modwerk base, then sync again. Your selected modules will stay here.`) }
+  constructor(module: string) { super(`${module} needs the latest Modwerk base.`) }
 }
 /** An effect whose program changes its DSP code, on a base that may not have program areas: the same guided update. */
 export class ProgramAreasBaseRequired extends BaseUpdateRequired {
-  constructor(module: string) { super(`${module} needs a newer Modwerk base. Update to the latest Modwerk base, then sync again. Your selected modules will stay here.`) }
+  constructor(module: string) { super(`${module} needs the latest Modwerk base.`) }
 }
 /** USB Audio is part of the base: its layout sets the USB descriptors, so another layout is another base, sent over
  * USB like any base update (base-variants.ts). The set's modules stay; nothing is synced until it runs. */
 export class BaseLayoutRequired extends BaseUpdateRequired {
   readonly layout: BaseLayout
   constructor(layout: BaseLayout) {
-    super(`${layoutName(layout)} comes with the Modwerk base. Install the base with this layout over USB first; your modules stay as they are.`)
+    super(`${layoutName(layout)} comes with the base. Install the base with this layout first.`)
     this.layout = layout
   }
 }
@@ -332,7 +332,10 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
   const ids = [...new Set([...published.keys(), ...groups.flatMap(group => group.variants.filter(variant => variant.current).flatMap(variant => variant.members.map(member => member.id))),
     ...(audioPackages || Object.keys((baseBinding as { variants?: object }).variants ?? {}).length > 1 ? [USB_AUDIO_MODULE] : [])])]
   const name = (id: string) => published.get(id)?.name ?? MODULES.find(module => module.id === id)?.name ?? id
-  type Step = { id: string; name: string; add?: RuntimePackage; undo?: RuntimePackage; group?: boolean }
+  /** A machine package's members on the unit: `holds`, the ones this step takes out (the base refuses while a Part names
+   * one: machine_admission.c `dropped`); `keeps`, the ones it updates in place (refused only while one's pages are open:
+   * machine_ui_lifetime, no Part check). */
+  type Step = { id: string; name: string; add?: RuntimePackage; undo?: RuntimePackage; group?: boolean; holds?: string[]; keeps?: string[] }
   function plan(target: InventoryTarget, current: Inventory) {
     const changes = inventoryChanges(current, target)
     if (changes.stockOff.length || changes.stockOn.length)
@@ -360,7 +363,11 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
       if (wanted.length && !next) throw new ModuleSetError(`${list(wanted.map(name))} don’t have a verified USB package for this combination yet.`)
       if (previous && previous.layout === next?.layout) continue
       if (next) updates.push(...wanted.filter(id => current.moduleIds.includes(id)))
-      if (next || previous) steps.push({ id: group.id, name: group.name, add: next, undo: previous, group: true })
+      // Only a member that leaves is checked against the Parts; one that stays is refused only while its pages are open.
+      const leaves = (member: { id: string }) => !next?.members.some(item => item.id === member.id)
+      const holds = previous?.members.filter(leaves).map(member => name(member.id)) ?? []
+      const keeps = previous?.members.filter(member => !leaves(member)).map(member => name(member.id)) ?? []
+      if (next || previous) steps.push({ id: group.id, name: group.name, add: next, undo: previous, group: true, ...(holds.length ? { holds } : {}), ...(keeps.length ? { keeps } : {}) })
     }
     const inGroup = (id: string) => members.has(id) && current.runtimeGroups?.some(record => groups.find(group => group.id === record.id)?.variants.find(variant => variant.layout === record.layout)?.members.some(member => member.id === id))
     // Older individual machine inventories do not retain a verified package identity for exact Undo.
@@ -499,6 +506,11 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
       }
       // A removal, or a machine package replacing the one on the unit (it has the previous one as its undo), changes what a
       // track may be using; a new module cannot be in use yet.
+      // How a track holds it, so refusal 7 can say where to look (octatrack-link.ts inUseText).
+      function heldAs(step: Step): { heldAs?: 'effect' | 'machine' } {
+        const module = MODULES.find(item => item.id === step.id)
+        return step.group || module?.category === 'machines' ? { heldAs: 'machine' } : module?.fxId !== undefined ? { heldAs: 'effect' } : {}
+      }
       function configured(entry: RuntimePackage, preset: number) {
         const data = packages.get(entry)!
         return entry.installPresets ? audioWithPreset(data, preset) : data
@@ -507,7 +519,8 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
         // A switched-off package is already held byte-for-byte in the unit's shelf.
         // The atomic set transaction preserves it for rollback without a host copy.
         undo: step.undo?.installPresets && current.offIds?.includes(step.id) &&
-          current.usbAudioInstallPreset === undefined ? undefined : step.undo ? configured(step.undo, current.usbAudioInstallPreset ?? 0) : step.add ? removalPackage(step.id) : undefined, ...(!step.add || step.undo ? { replaces: true } : {}),
+          current.usbAudioInstallPreset === undefined ? undefined : step.undo ? configured(step.undo, current.usbAudioInstallPreset ?? 0) : step.add ? removalPackage(step.id) : undefined,
+        ...(!step.add || step.undo ? { replaces: true, ...heldAs(step), ...(!step.add ? { removes: true } : {}), ...(step.holds ? { holds: step.holds } : {}), ...(step.keeps ? { keeps: step.keeps } : {}) } : {}),
         // USB Audio's package changes the unit's USB configuration: the base reconnects once (usb_function.c).
         ...(audioPackages && step.id === USB_AUDIO_MODULE ? { reconnects: true } : {}) })) }
     },
