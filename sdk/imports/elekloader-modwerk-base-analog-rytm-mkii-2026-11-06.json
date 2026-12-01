@@ -2,11 +2,11 @@
   "schema": 1,
   "kind": "elekloader-catalog",
   "revision": "modwerk-base-analog-rytm-mkii-2026-11-06",
-  "about": "Modwerk's Analog Rytm MKII base for OS 1.74, built by npm run machine:base -- analog-rytm-mkii from core-ar2 0.7's source (sdk/imports/core-ar2-source-fb58292.json) and Modwerk's base/ sources. Three variants, each identified by its SHA-256 in sdk/machines/analog-rytm-mkii/base-binding.json: plain (d2751bb5, the source with the machine list's sections, the amp envelope's record, the FX track's edit save of words 38 to 41, the lean engine, pad pressure and the USB link's identity, load and diagnostics log), send-bus (1967218c, with the FX track's lock words, the send bus, whose effects work in the mod RAM the set leaves free, the sequencer's time, and the digital voices (mw_voices, ev_sound_applied)) and voices (abe7e90f, send-bus without the FX track's lock words, the send bus, its pages, the sequencer's time and the FX list: the digital voices), compiled with GCC's late-combine pass off. The site builds a Rytm set on send-bus when it holds a send effect (sdk/machines/analog-rytm-mkii/fx-ids.json), on voices when it holds a digital voice machine (voice-modules.json) and no send effect, and on plain otherwise. Stock-free: each site names its stock bytes by length and SHA-256, and the build fills them from the owner's OS.",
+  "about": "Modwerk's Analog Rytm MKII base for OS 1.74, built by npm run machine:base -- analog-rytm-mkii from core-ar2 0.7's source (sdk/imports/core-ar2-source-fb58292.json) and Modwerk's base/ sources. Three variants, each identified by its SHA-256 in sdk/machines/analog-rytm-mkii/base-binding.json: plain (49193681, the source with the machine list's sections, the amp envelope's record, the FX track's edit save of words 38 to 41, the lean engine, pad pressure and the USB link's identity, load and diagnostics log), send-bus (4991c318, with the FX track's lock words, the send bus, whose effects work in the mod RAM the set leaves free, the sequencer's time, and the digital voices (mw_voices, ev_sound_applied)) and voices (17de9cbb, send-bus without the FX track's lock words, the send bus, its pages, the sequencer's time and the FX list: the digital voices), compiled with GCC's late-combine pass off. The site builds a Rytm set on send-bus when it holds a send effect (sdk/machines/analog-rytm-mkii/fx-ids.json), on voices when it holds a digital voice machine (voice-modules.json) and no send effect, and on plain otherwise. Stock-free: each site names its stock bytes by length and SHA-256, and the build fills them from the owner's OS.",
   "cores": [
     {
-      "file": "modwerk-base-analog-rytm-mkii-d2751bb5.elemod",
-      "sha256": "d2751bb5a73bd16bbb6b4bf2787143e01fef51fe8c098d19093ed4e8413babb0",
+      "file": "modwerk-base-analog-rytm-mkii-49193681.elemod",
+      "sha256": "49193681a6c8b42943b8689608bf48364a5d291d85cee5bb0192ac97f0b5e388",
       "id": "core",
       "version": "0.7.1",
       "device": "analog-rytm-mk2",
@@ -14,13 +14,13 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "9bd0d46b677ce3126065e0ace785f71415fb58b7",
-        "path": "sdk/imports/packages/modwerk-base-analog-rytm-mkii/modwerk-base-analog-rytm-mkii-d2751bb5.elemod"
+        "commit": "0000000000000000000000000000000000000000",
+        "path": "sdk/imports/packages/modwerk-base-analog-rytm-mkii/modwerk-base-analog-rytm-mkii-49193681.elemod"
       }
     },
     {
-      "file": "modwerk-base-analog-rytm-mkii-1967218c.elemod",
-      "sha256": "1967218cecc5ff88c5012fd094656ef34423154d2e00878f7829e573769b074e",
+      "file": "modwerk-base-analog-rytm-mkii-4991c318.elemod",
+      "sha256": "4991c318ee56824273827233aeed856c853f8c6162290553ceb09f77cc0df274",
       "id": "core",
       "version": "0.7.1",
       "device": "analog-rytm-mk2",
@@ -28,13 +28,13 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "9bd0d46b677ce3126065e0ace785f71415fb58b7",
-        "path": "sdk/imports/packages/modwerk-base-analog-rytm-mkii/modwerk-base-analog-rytm-mkii-1967218c.elemod"
+        "commit": "0000000000000000000000000000000000000000",
+        "path": "sdk/imports/packages/modwerk-base-analog-rytm-mkii/modwerk-base-analog-rytm-mkii-4991c318.elemod"
       }
     },
     {
-      "file": "modwerk-base-analog-rytm-mkii-abe7e90f.elemod",
-      "sha256": "abe7e90fcfc991c6262b60e9ad91ffac24c1ccbf2cd6d42c0b39acea68ed3e15",
+      "file": "modwerk-base-analog-rytm-mkii-17de9cbb.elemod",
+      "sha256": "17de9cbbeff5d7d75b695e646684a3d232c25eb77081001ad74ea0c0f8e5a2cb",
       "id": "core",
       "version": "0.7.1",
       "device": "analog-rytm-mk2",
@@ -42,8 +42,8 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "9bd0d46b677ce3126065e0ace785f71415fb58b7",
-        "path": "sdk/imports/packages/modwerk-base-analog-rytm-mkii/modwerk-base-analog-rytm-mkii-abe7e90f.elemod"
+        "commit": "0000000000000000000000000000000000000000",
+        "path": "sdk/imports/packages/modwerk-base-analog-rytm-mkii/modwerk-base-analog-rytm-mkii-17de9cbb.elemod"
       }
     }
   ],

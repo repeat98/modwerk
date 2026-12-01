@@ -169,9 +169,9 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `14aab2f2` | 10,772 | 1,368 | 150 |
-| voices | `69713be7` | 14,900 | 2,832 | 227 |
-| send-bus | `2623f464` | 33,022 | 4,172 | 645 |
+| plain | `49193681` | 51,870 | 117,268 | 1,031 |
+| voices | `17de9cbb` | 56,030 | 118,732 | 1,108 |
+| send-bus | `4991c318` | 74,196 | 120,076 | 1,526 |
 
 Every variant has a 110-byte `.boot`. Each keeps the exports, imports, tables, contributions and sites of the variant
 it follows (plain `6dce8111`, voices `187b5126`, send-bus `9dc04c4c`, built from core-ar2 0.7's source with the same
