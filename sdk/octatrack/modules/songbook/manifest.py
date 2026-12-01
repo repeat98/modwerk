@@ -31,6 +31,7 @@ COUNTER_FILL = 0x400459d4  # the operand of the position routine's `lea 0x400122
 HEAD_FILL = (0x4003cf16, 0x4003d002)  # the name bar's two `jsr 0x40012254` operands (x 45-88 cleared, then inverted)
 HEAD_FIT = 0x4003cf48  # the name bar's `jsr 0x40012f88` operand (how much of the name fits 37 px)
 HEAD_TEXT = 0x4003cf6e  # the name bar's `jsr 0x40012bd8` operand (the name drawn, at most 11 letters)
+LIST_ROW = 0x40036e62  # ARR > BOOKS' rows: the operand of `lea 0x40013904,a5` ("%c%d:%s" of mark, number, slot name)
 CHAIN_ROWS = (0x40048eb8, 0x400496e6)  # the operands of the arranger rows' `pea 0x400b4652` ("CHAIN ARR. %d", whose "%d" is shared)
 
 MODULE = Module(
@@ -41,7 +42,7 @@ MODULE = Module(
     author="Andrey-Sidorkin",
     author_url="https://github.com/Andrey-Sidorkin",
     proof=Proof.UNTESTED,
-    proof_note="Host gate (257 checks); the test procedure and the developer's MKI checks on package 8f9c50a6 (source 1e23308d), base 0.8.2.",
+    proof_note="Host gate (259 checks); the test procedure and the developer's MKI checks on package 8f9c50a6 (source 1e23308d), base 0.8.2.",
     doc="128 arrangements as 16 books of 8 (arr01-arr08 stay book 1), and 16 setlists of up to 16 songs from any book, played gapless.",
     linked=(Linked("songbook", os.path.join(_HERE, "songbook_core.s")),),
     detours=(Detour(WRITER, stock_guard(WRITER, 8, "b692e058a2f3049810c18b0571d61c085c3daba589a09b531fed42f528b96012"),
@@ -75,6 +76,8 @@ MODULE = Module(
                  SymbolRef(HEAD_FIT, 0x40012f88, "songbook", "as_head_fit",
                            "the name's width through the module: 37 px as stock, or to the right edge while a setlist plays"),
                  SymbolRef(HEAD_TEXT, 0x40012bd8, "songbook", "as_head_text",
-                           "the name drawn through the module: 11 letters as stock, or 16 while a setlist plays"),),
+                           "the name drawn through the module: 11 letters as stock, or 16 while a setlist plays"),
+                 SymbolRef(LIST_ROW, 0x40013904, "songbook", "as_list_row",
+                           "ARR > BOOKS rows through the module: rows 7 and 8 name the book's own arrangements while a setlist borrows their slots"),),
     gates=(Gate("modules/songbook/verify.py", remix_arg=False),),
 )

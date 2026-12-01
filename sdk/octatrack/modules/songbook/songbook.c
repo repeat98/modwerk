@@ -453,6 +453,11 @@ static void remember(struct as_state *s)
 static int lent(void) { return (rd8(RECORD + 7) & 0x80u) != 0; }
 static uint32_t lend_mask(uint32_t a2) { return lent() ? a2 & ~0xc0u : a2; }
 
+/* The book's own names of arrangements 7 and 8 while a setlist borrows their slots: ARR > BOOKS shows these, not the
+ * setlist's copies (the developer's MKI, 1 December 2026). Taken as the setlist starts (lend()). */
+char as_own_names[2][17];
+uint8_t as_own_ok;
+
 /* The 8 slots to a book's 8 files (book 0: book 1's backup, arr01.bak .. arr08.bak). 1 when all were written. */
 static int write_book(struct as_state *s, unsigned book)
 {
@@ -701,6 +706,27 @@ int as_head_text(uint32_t font, uint32_t surface, uint32_t x, uint32_t y, uint32
     return ((fill6)0x40012bd8u)(font, surface, x, y, most, text);
 #endif
 }
+/* A row of ARR > BOOKS (stock's list, 0x40036e18: "%c%d:%s" of its mark, number and the slot's name, through
+ * 0x40013904): rows 7 and 8 name the book's own arrangements while a setlist borrows their slots. */
+#ifdef AS_HOST
+uint32_t host_row_name;
+#endif
+int as_list_row(uint32_t font, uint32_t win, uint32_t a2, uint32_t y, uint32_t a4, uint32_t a5, uint32_t lead, uint32_t fmt,
+                uint32_t mark, uint32_t number, uint32_t name)
+{
+    if (as_own_ok && lent()) {
+        if (name == work_at(SL_A)) name = (uint32_t)(uintptr_t)as_own_names[0];
+        else if (name == work_at(SL_B)) name = (uint32_t)(uintptr_t)as_own_names[1];
+    }
+#ifdef AS_HOST
+    (void)font; (void)win; (void)a2; (void)y; (void)a4; (void)a5; (void)lead; (void)fmt; (void)mark; (void)number;
+    host_row_name = name;
+    return 0;
+#else
+    return ((int (*)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t,
+                     uint32_t))0x40013904u)(font, win, a2, y, a4, a5, lead, fmt, mark, number, name);
+#endif
+}
 int as_head_fit(uint32_t font, uint32_t width, uint32_t text)
 {
     if (!as_count_fmt[0] && width == 0x25u) width = 0x74u - 0x34u;
@@ -829,6 +855,11 @@ static int lent_note(struct as_state *s, unsigned on)
 }
 static int lend(struct as_state *s)
 {
+    for (unsigned w = 0; w < 2; ++w) {
+        for (unsigned i = 0; i < NAME_LEN; ++i) as_own_names[w][i] = (char)rd8(work_at(w ? SL_B : SL_A) + i);
+        as_own_names[w][NAME_LEN] = 0;
+    }
+    as_own_ok = 1;
     int ok = 1;
     for (unsigned n = SL_A; n <= SL_B; ++n) { arr_path(s->path, arr_number(s->book, n), "sl"); ok &= arr_write(s, n); }
     return ok && lent_note(s, 1);

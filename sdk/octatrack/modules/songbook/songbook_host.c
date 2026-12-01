@@ -21,6 +21,9 @@ unsigned as_project_stored(void);
 unsigned as_project_reloaded(void);
 unsigned as_modules_ready(void);
 void as_host_reinstall(void);
+int as_list_row(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+extern uint32_t host_row_name;
+extern char as_own_names[2][17];
 void as_host_keep_memory(void);
 void as_host_back_memory(void);
 
@@ -806,6 +809,12 @@ int main(void)
     check("a setlist on book 1: copies in slots 7 and 8, the book's own 7 and 8 in arr07.sl and arr08.sl",
           (rec[7] & 0x80) && cs1[W(6) + 100] == s0 && find("/SET/PROJ/arr07.sl") && find("/SET/PROJ/arr07.sl")->work[100] == b7
           && find("/SET/PROJ/arr08.sl") && find("/SET/PROJ/arr08.sl")->work[100] == b8);
+    as_list_row(0, 0, 4, 0, 0, 0, 0, 0, ' ', 7, 0x10000004u + 6u * BLOCK);
+    check("ARR > BOOKS names row 7 by the book's own arrangement 7, not the setlist's copy",
+          host_row_name == (uint32_t)(uintptr_t)as_own_names[0] && !memcmp(as_own_names[0], find("/SET/PROJ/arr07.sl")->work, 16)
+          && memcmp(as_own_names[0], &cs1[W(6)], 16));
+    as_list_row(0, 0, 4, 0, 0, 0, 0, 0, ' ', 2, 0x10000004u + 1u * BLOCK);
+    check("and row 2 as stock does", host_row_name == 0x10000004u + 1u * BLOCK);
     check("and arrlend.work notes that book 1 lent them", find("/SET/PROJ/arrlend.work") && !memcmp(find("/SET/PROJ/arrlend.work")->work, "ASL1\0\1", 6));
     host_stock_writer(0, 0xffu, 0, 0);               /* the module gone: stock alone saves its 8 slots */
     find("/SET/PROJ/arrbook.work")->work[22] = 0;    /* and Songbook 0.1.0, kept, rewrote arrbook.work without the setlist */
