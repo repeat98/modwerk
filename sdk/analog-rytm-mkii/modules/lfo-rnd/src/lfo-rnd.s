@@ -193,8 +193,8 @@ lfo_rnd_get:
         | Stock's knob handler scales a turn's counts by the RAM parameter
         | record's factors (+4, +8) and runs them through the encoder profile
         | its +16 points at; the records are built once at boot and ids 1..4,
-        | dead Error records, have the default profile. 1.2.1 copies those three
-        | longs from LFO DST's record (id 67) to ids 1 and 3 and from LFO DEP's
+        | dead Error records, have the default profile. 1.2.1 copies the four
+        | longs at +4..+19 from LFO DST's record (id 67) to ids 1 and 3 and from LFO DEP's
         | (id 71) to ids 2 and 4, so stock's own engine paces DS like DST (a
         | step every six counts, then a pause) and DP like DEP (raw units with
         | DEP's acceleration). Voice DAC and Sample Rate write their RAM records
@@ -217,9 +217,10 @@ turn_like_stock:
         lea     PARAM_INFO_BASE+2*PI_STRIDE+PI_TURN,%a1
         bsr.s   1f
         lea     PARAM_INFO_BASE+4*PI_STRIDE+PI_TURN,%a1
-1:      move.l  (%a0),(%a1)
-        move.l  4(%a0),4(%a1)
-        move.l  8(%a0),8(%a1)
+1:      move.l  (%a0),(%a1)                       | +4 plain factor
+        move.l  4(%a0),4(%a1)                     | +8 pressed factor
+        move.l  8(%a0),8(%a1)                     | +12
+        move.l  12(%a0),12(%a1)                   | +16 encoder profile
         rts
 
         | ------------------------------------------------------------------
