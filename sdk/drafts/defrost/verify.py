@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
-"""DEFROST's gate: defrost.c compiled for the host against a fake 0x80000000 page and bank, driven tick by tick.
+"""DEFROST's gate: defrost.c compiled for the host against a fake 0x80000000 page, driven tick by tick.
 
     python3 -B verify.py            # needs a host C compiler (cc); m68k-elf-gcc for the generated-unit check
 
 - at rest (playing, same Part) nothing changes
 - STOP drops FB of each frozen echo (FX2 DELAY with LOCK on or FB 127) to 105 in the lane, the scene output and both
-  record copies, keeps SEND and LOCK, holds it while stopped and puts the own FB back at PLAY
-- an echo that cannot loop, another FX2 and VOL are left alone
-- a Part change while it rings, the new Part with another FX2 there: FB 0 (one last repeat) until the effect changes,
-  then the new effect's own value
-- a Part change to a Part with DELAY there too: the new FB lowered to 122 for 20 s of playing, then its own
-- STOP during a Part hold lowers FB to 105 until PLAY
-- a lock or knob that takes a slot ends the hold on that track and keeps its value
+  record copies, leaves everything else, and puts the own FB back at PLAY or 20 s later
+- an echo that cannot loop, another FX2, VOL, SEND and LOCK are left alone
+- a Part or bank change while it rings sets FB 0 for 4 s, then the own FB comes back
+- STOP during a Part hold keeps FB 0 and the own FB still comes back
+- a lock or knob that takes FB ends the hold on that track and keeps its value
 - a state of garbage (card builds do not zero .bss) behaves as a fresh one, and takes no action on its first tick
 - defrost_core.s is what defrost.c generates (when m68k-elf-gcc is on PATH)
 """
@@ -25,10 +23,9 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 RECORDS, PONG, LANES, OUTS = 0x110, 0x200, 0x810, 0xa50
 TRANSPORT, BANK, PART = 0x65b8, 0x02, 0x03
-PART_FX2, PART_SIZE = 0x8ed88, 0x18b2
 FX2, VOL, LOCK = 56, 28, 52
 L_LOCK = 0x3c
-STATE = 126                       # bytes of struct defrost_state: 14 + 8 tracks of 14
+STATE = 46                        # bytes of struct defrost_state: 14 + 8 tracks of 4
 failed = []
 
 
@@ -45,12 +42,12 @@ class Api(ctypes.Structure):
 with tempfile.TemporaryDirectory() as tmp:
     so = pathlib.Path(tmp) / 'df.so'
     stub = pathlib.Path(tmp) / 'ram.c'
-    stub.write_text('#include <stdint.h>\nuint8_t defrost_ram[0x10000];\nuint8_t defrost_bank[0x9b340];\n')
+    stub.write_text('#include <stdint.h>\nuint8_t defrost_ram[0x10000];\n')
     subprocess.run(['cc', '-O2', '-shared', '-fPIC', '-DDEFROST_HOST', '-o', str(so), str(HERE / 'defrost.c'), str(stub)],
                    check=True)
     lib = ctypes.CDLL(str(so))
     ram = (ctypes.c_uint8 * 0x10000).in_dll(lib, 'defrost_ram')
-    bank = (ctypes.c_uint8 * 0x9b340).in_dll(lib, 'defrost_bank')
+    state = (ctypes.c_uint8 * STATE).in_dll(lib, 'df')
     api = Api()
 
     def tick(n=1):
@@ -64,7 +61,7 @@ with tempfile.TemporaryDirectory() as tmp:
         return LANES + 72 * t
 
     def setvals(t, vals):
-        """FX2 page 1 (six values) as a Part change or a trig leaves them: lane, scene output, both copies."""
+        """FX2 page 1 (six values) as stock leaves them: lane, scene output, both record copies."""
         for k, v in enumerate(vals):
             ram[lane(t) + 24 + k] = v
             ram[OUTS + 64 * t + 48 + 2 * k] = v
@@ -88,24 +85,18 @@ with tempfile.TemporaryDirectory() as tmp:
     def play(on):
         ram[TRANSPORT:TRANSPORT + 4] = list(int(on).to_bytes(4, sys.byteorder))  # the host reads the word in its own order
 
-    def part_fx2(part, t, fx2):
-        bank[part * PART_SIZE + PART_FX2 + t] = fx2
-
     def snap():
         return bytes(ram[0:0x1000])
 
-    state = (ctypes.c_uint8 * STATE).in_dll(lib, 'df')
     ECHO = (40, 127, 100, 30, 60, 0)        # TIME FB VOL BASE WDTH SEND: frozen by FB 127, SEND locked to 0
     LOCKED = (50, 90, 100, 30, 60, 64)      # frozen by LOCK
-    LOFI = (11, 22, 33, 44, 55, 66)
+    DYING = (40, 90, 100, 30, 60, 0)        # LOCK off, FB under 127: dies by itself
 
     def fresh(playing=True):
         for i in range(0x10000):
             ram[i] = 0
-        for i in range(len(bank)):
-            bank[i] = 0
         setfx(0, 8, 0, ECHO)
-        setfx(1, 8, 0, (40, 90, 100, 30, 60, 0))   # an echo that dies by itself
+        setfx(1, 8, 0, DYING)
         setfx(2, 20, 1, ECHO)                       # a reverb
         setfx(3, 8, 1, LOCKED)
         play(playing)
@@ -122,70 +113,61 @@ with tempfile.TemporaryDirectory() as tmp:
     play(False)
     tick()
     check('STOP: FB 105 everywhere, the rest kept', vals(0) == {(40, 105, 100, 30, 60, 0)}, str(vals(0)))
-    check('STOP: an FB under 105 stays, LOCK and SEND kept',
-          vals(3) == {LOCKED} and ram[lane(3) + L_LOCK] == 1 and ram[rec(3) + LOCK] == 1)
-    check('an echo that cannot loop is untouched', vals(1) == {(40, 90, 100, 30, 60, 0)})
+    check('STOP: an FB under 105 stays', vals(3) == {LOCKED})
+    check('LOCK, SEND and VOL untouched',
+          ram[lane(3) + L_LOCK] == 1 and ram[rec(3) + LOCK] == 1 and ram[rec(0) + VOL + 1] == 0x5a)
+    check('an echo that cannot loop is untouched', vals(1) == {DYING})
     check('a reverb is untouched', vals(2) == {ECHO})
-    check('VOL and its low byte untouched', ram[rec(0) + VOL + 1] == 0x5a)
-    check('DIAG counts one fade', api.value == 1, str(api.value))
-    tick(3000)
-    check('stopped: held until PLAY', vals(0) == {(40, 105, 100, 30, 60, 0)})
-    play(True)
+    check('DIAG counts one hold', api.value == 1, str(api.value))
+    tick(1199)
+    check('held 20 s, less a tick', vals(0) == {(40, 105, 100, 30, 60, 0)})
     tick()
-    check('PLAY puts its own FB back', vals(0) == {ECHO}, str(vals(0)))
+    check('then its own FB, while still stopped', vals(0) == {ECHO}, str(vals(0)))
     after = snap()
     tick(600)
     check('and nothing more', snap() == after)
 
+    fresh()
+    play(False)
+    tick(100)
+    play(True)
+    tick()
+    check('PLAY puts its own FB back at once', vals(0) == {ECHO}, str(vals(0)))
+
     for name, field, value in (('another Part', PART, 2), ('another bank', BANK, 5)):
         fresh()
-        part = value if field == PART else 0
-        part_fx2(part, 0, 0x1c)                     # LOFI waits on T1 in the new Part
-        part_fx2(part, 3, 8)                        # DELAY on T4 there too
-        ram[field] = value                          # stock applies the new Part's values at once...
-        setvals(0, LOFI)
-        setvals(3, (50, 127, 100, 30, 60, 64))
-        tick()                                      # ...and keeps the running effects
-        check(f'{name}, other effect there: FB 0, the rest as stock set it', vals(0) == {(11, 0, 33, 44, 55, 66)}, str(vals(0)))
-        check(f'{name}, DELAY there too: its own values, FB 122', vals(3) == {(50, 122, 100, 30, 60, 64)}, str(vals(3)))
-        tick(1198)
-        check(f'{name}: held 20 s of playing, less a tick', vals(3) == {(50, 122, 100, 30, 60, 64)})
+        ram[field] = value
         tick()
-        check(f'{name}: then its own FB', vals(3) == {(50, 127, 100, 30, 60, 64)}, str(vals(3)))
-        check(f'{name}: the other one still at FB 0', vals(0) == {(11, 0, 33, 44, 55, 66)})
-        for c in (0, 1):                            # the track's trig: LOFI runs
-            ram[rec(0, c) + FX2 + 1] = 0x1c
+        check(f'{name}: FB 0 on each frozen echo', vals(0) == {(40, 0, 100, 30, 60, 0)} and vals(3) == {(50, 0, 100, 30, 60, 64)},
+              f'{vals(0)} {vals(3)}')
+        check(f'{name}: the others untouched', vals(1) == {DYING} and vals(2) == {ECHO})
+        tick(239)
+        check(f'{name}: held 4 s, less a tick', vals(0) == {(40, 0, 100, 30, 60, 0)})
         tick()
-        check(f'{name}: once the effect changed, its own value', vals(0) == {LOFI}, str(vals(0)))
+        check(f'{name}: then its own FB', vals(0) == {ECHO} and vals(3) == {LOCKED}, f'{vals(0)} {vals(3)}')
         after = snap()
         tick(600)
         check(f'{name}: and nothing more', snap() == after)
 
     fresh()
-    part_fx2(2, 3, 8)
     ram[PART] = 2
-    setvals(3, (50, 127, 100, 30, 60, 64))
     tick()
     play(False)
     tick()
-    check('STOP during a Part hold: FB 105', vals(3) == {(50, 105, 100, 30, 60, 64)}, str(vals(3)))
-    tick(2000)
-    check('held while stopped', vals(3) == {(50, 105, 100, 30, 60, 64)})
-    play(True)
-    tick()
-    check('PLAY puts the new Part\'s FB back', vals(3) == {(50, 127, 100, 30, 60, 64)}, str(vals(3)))
+    check('STOP during a Part hold keeps FB 0', vals(0) == {(40, 0, 100, 30, 60, 0)}, str(vals(0)))
+    tick(1200)
+    check('its own FB still comes back', vals(0) == {ECHO}, str(vals(0)))
 
     fresh()
     play(False)
     tick()
     ram[lane(0) + 25] = 77                          # a knob or lock took FB
-    play(True)
-    tick()
-    check('a taken slot keeps its value', ram[lane(0) + 25] == 77)
+    tick(1300)
+    check('a taken FB keeps its value', ram[lane(0) + 25] == 77)
 
     fresh(playing=False)                            # stopped when the module starts: no edge
     tick(200)
-    check('already stopped: no fade', vals(0) == {ECHO})
+    check('already stopped: no hold', vals(0) == {ECHO})
 
 if shutil.which('m68k-elf-gcc'):
     r = subprocess.run([sys.executable, '-B', str(HERE / 'generate.py'), '--check'], capture_output=True, text=True)

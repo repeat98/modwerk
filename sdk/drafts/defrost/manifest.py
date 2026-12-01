@@ -2,11 +2,10 @@
 
 On STOP, every track whose FX2 is the stock DELAY and can loop forever (LOCK on,
 or FB at 127) drops its FB to 105, so the repeats die away like a normal echo
-tail, until PLAY puts its own FB back. On a Part change (another Part, or a
-pattern of another bank) to a Part with DELAY on that track too, the new FB is
-lowered to 122 for 20 s of playing. To a Part with another FX2 there, stock
-breaks the echo off after two repeats and Defrost cannot change that. SEND and
-LOCK are left alone; STOP, STOP, STOP stays stock's.
+tail; its own FB comes back at PLAY or 20 s later. On a Part change (another
+Part, or a pattern of another bank) stock breaks the echo off after about two
+repeats whatever its values; Defrost sets FB 0 for 4 s so it ends after one
+clean repeat. SEND and LOCK are left alone; STOP, STOP, STOP stays stock's.
 
 No stock code is patched: the module reads the base's UI tick (runtime.json:
 module_tick), the transport word and the current bank and Part, and writes
@@ -30,7 +29,7 @@ MODULE = Module(
     author_url="https://github.com/Andrey-Sidorkin",
     proof=Proof.UNTESTED,
     proof_note="Host gate; heard on one MKI over USB (STOP fade, PLAY, Part change in an arrangement), 1 December 2026.",
-    doc="A frozen Echo Freeze Delay dies away on STOP instead of looping on.",
+    doc="A frozen Echo Freeze Delay dies away on STOP and ends in one repeat on a Part change.",
     linked=(
         Linked("defrost", os.path.join(_HERE, "defrost_core.s")),
     ),

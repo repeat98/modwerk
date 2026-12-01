@@ -16,11 +16,11 @@
     "label": "DEFROST",
     "family": "Fixes",
     "summary": "A frozen Echo Freeze Delay dies away on STOP instead of looping on.",
-    "overview": "On STOP, a DELAY on FX2 that would loop forever (LOCK on, or FB 127) gets FB 105 until PLAY, so it plays out like a normal echo tail. On a Part change to a Part with another FX2 on that track, it ends after one clean repeat instead of breaking off. Nothing is saved; PLAY brings the track's own feedback back.",
+    "overview": "On STOP, a DELAY on FX2 that would loop forever (LOCK on, or FB 127) gets FB 105 for 20 s or until PLAY, so it plays out like a normal echo tail. On a Part change, where stock breaks the echo off anyway, it ends after one clean repeat. Nothing is saved; the track's own feedback comes back by itself.",
     "highlights": [
       "STOP ends a frozen echo like a normal tail",
       "PLAY brings the track's own feedback back",
-      "A Part change to another FX2 ends in one clean repeat",
+      "A Part change ends the echo in one clean repeat",
       "No page, no setting, no key taken"
     ],
     "usage": [
@@ -34,8 +34,8 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "A Part change to a Part with another FX2 on the track cannot fade like STOP: stock breaks the echo off; Defrost makes it one clean repeat.",
-      "Removed while it holds a low FB, that FB stays on the track until the next Part change or reload."
+      "A Part change cannot fade like STOP: stock breaks the echo off; Defrost makes it one clean repeat.",
+      "Removed during a hold (up to 20 s), the low FB stays on the track until FB is turned or a locked trig sets it."
     ],
     "effectId": null
   },
@@ -71,7 +71,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host gate (30 checks) and heard on one MKI over USB on base 0.8.2 (twin and flashed): STOP fade, PLAY, Part change to another FX2. Not qualified: no CPU price, no test procedure run yet.",
+    "summary": "Host gate (26 checks) and heard on one MKI over USB on base 0.8.2 (twin and flashed): STOP fade, PLAY, Part changes. CPU price measured. Not qualified: test procedure not run yet.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [

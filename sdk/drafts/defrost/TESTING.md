@@ -4,7 +4,7 @@ Everything below was run on one Octatrack MKI, OS 1.40C, over USB, by the author
 
 ## Host gate
 
-`python3 -B verify.py`: 30 checks pass on the code of commit `db753d9da` (STOP, PLAY, both kinds of Part change, a taken slot, garbage state, the generated unit).
+`python3 -B verify.py`: 26 checks pass (STOP, PLAY, the 20 s and 4 s holds, Part and bank changes, a taken FB, garbage state, the generated unit).
 
 ## On the unit
 
@@ -19,7 +19,8 @@ Builds: development twin of base 0.8.2 (`46c30886`, booted to RAM) and the flash
 - **Part change in an arrangement, T1 DELAY → LOFI in the new Part, no trig on T1 there (heard and read, twin):** stock keeps DELAY running (record FX2 id 8) but applies the new Part's values at once. The echo broke off after about two repeats; with Defrost holding every DELAY value on both pages (read in the lane and records) it still broke off the same way, and with T1's VOL the same in both Parts. Not fixable from the module; that code was dropped.
 - **Build `cd2ea3903` on the flashed base (heard):** STOP fades the frozen echo smoothly; PLAY freezes it again.
 - **Build `db753d9da` on the flashed base (heard):** the same Part change now ends after one repeat (FB 0 on the running DELAY); STOP still fades smoothly.
-- **Part change to a Part with DELAY on the track too:** not tested.
+- **Part change to a Part with DELAY on T1 too (heard and read, twin, build `e0d67bb50`):** the same values in both Parts, yet the echo still ended after about two beats: stock breaks it off on any Part change. Hence one rule for every Part change: FB 0 for 4 s.
+- **A value left behind (read, twin):** a trial rolled back during a 20 s Part hold left FB 122 in T1's lane across Part changes, while the Part itself still held 127 (seen on the screen); it was gone later. Hence the short holds.
 
 ## Stock flows
 
