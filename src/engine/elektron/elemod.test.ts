@@ -110,7 +110,7 @@ describe('elemod linker', () => {
     const kept = await linkMods([older(core), older(mod('one', 0x40000100))], image)
     expect(kept.layout.ddr[0]).toBe(0x41000000)
     expect(kept.image).toEqual((await linkMods([parse(core), parse(mod('one', 0x40000100))], image)).image)
-    // as the kit says it: the core that would give the set room
+    // as package-linker.ts says it: the core that would give the set room
     await expect(linkMods([older(core), older(sized('large', 0x40000200, 0x8000))], image)).rejects.toThrow(/past 0x41001000 \(\d+ bytes over\); core 1\.0\.1 or newer gives them 53248 bytes/)
     // the last entry a core is new enough for wins, as in package-linker.ts's ddrFor
     const two = on([['0.5', [0x40ffe000, 0x41001000]], ['1.0', big]])
