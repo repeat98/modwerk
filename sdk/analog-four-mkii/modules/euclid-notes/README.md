@@ -44,13 +44,13 @@ Generator settings are stored per project for each synth track. Save the project
 
 ## Compatibility and limitations
 
-A4 MKII OS 1.56 with core-a4 0.5 in Modwerk's beta build preview. The module uses the core-a4 0.2 SDK contract. No other module dependency, private tempo or sequencing hook. Generation requires an empty stopped synth track. Reroll requires the last untouched generation in SCALE mode. Stock project saves preserve generated notes and generator settings. The random stream stays in memory for the session. Reroll is manual and uses the same track and pattern safeguards as Undo. FX/CV pages and stock menus are emulator-tested. Removal/recovery and exhaustive hardware combinations remain untested.
+A4 MKII OS 1.56 with the Modwerk base built from core-a4 0.5. The module uses the core-a4 0.2 SDK contract. No other module dependency, private tempo or sequencing hook. Generation requires an empty stopped synth track. Reroll requires the last untouched generation in SCALE mode. Stock project saves preserve generated notes and generator settings. The random stream stays in memory for the session. Reroll is manual and uses the same track and pattern safeguards as Undo. FX/CV pages and stock menus are emulator-tested. Removal/recovery and exhaustive hardware combinations remain untested.
 
 ## Tests and measurements
 
 Host sanitizer and native emulator checks cover generation, velocity modes, scales and octave bounds, other-track isolation, guards, stock clear/regeneration, pattern quick-save, project save/load, cold recovery, FX/CV and stock held-trig editing. Hardware results are explicitly labelled developer-reported in TESTING.md. An apparent track-loss report was withdrawn when the developer identified the wrong track; no firmware fix was claimed.
 
-SL16 uses 15,285 bytes of shared mod memory, including 13,337 bytes of run code and constants and 1,948 bytes of BSS. The site build with core 0.5 reserves 59,448 bytes including alignment, leaving 71,624 bytes free. Scale Loom adds 15,312 bytes to that core’s footprint. Project storage uses 48 bytes for four synth tracks. The module runs in the UI task. CPU cycles and whole-device utilization are unmeasured. See TESTING.md and evidence/ for exact hashes and limitations.
+SL16 uses 15,285 bytes of shared mod memory, including 13,337 bytes of run code and constants and 1,948 bytes of BSS. The A4B2 site build with the Modwerk base reserves 58,784 bytes including alignment, leaving 72,288 bytes free. Scale Loom adds 15,312 bytes to that core’s footprint. Project storage uses 48 bytes for four synth tracks. The module runs in the UI task. CPU cycles and whole-device utilization are unmeasured. See TESTING.md and evidence/ for exact hashes and limitations.
 
 ## Authorship and licences
 

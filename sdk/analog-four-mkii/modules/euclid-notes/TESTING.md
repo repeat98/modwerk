@@ -1,5 +1,13 @@
 # Scale Loom testing
 
+## A4B2 · 0.2.4-experimental on the merged Modwerk base
+
+The web builder links the unchanged Scale Loom package with the source-built Modwerk A4 base (`b687298c927868a11f16eb6a627b46d0d03d45fa90f31c270a11abd3256f3d09`). The site-built A4B2 image has SHA-256 `fe3d7ec78a48486eb1f3ee1cb4d997d32d9789e83b9fb0c113279fa0a3fc62a3`. Its decoded main image matches the command-line link, and the builder preserves the SL18 storage lock.
+
+The exact site-built image passed the native analog-emu tests for generation, pitch reroll, Undo, repeatability, other-track isolation and the playback, recording, manual-edit and pattern-change guards. The combined build reserves 58,784 of 131,072 shared bytes. Scale Loom adds 15,312 bytes to the linked base, including overhead, and uses 48 bytes of project storage.
+
+The author tested A4B1, the site-built base-only image, on their Analog Four MKII. The combined A4B2 hardware test is pending. The hardware reports below apply to earlier builds.
+
 ## SL16 · 0.2.4-experimental
 
 Image SHA-256 `6a9173aaee865610b34e1b6168d8138684433b1cd08d760a04563176dfa8be7f`. Package SHA-256 `a2c83c9286ee94f80ac8dd1ac2ea26146d5a0fbd426d130b635fd8a6fe941ba0`. Source SHA-256 `0e5f4a94457ddc5931845c72bc3d78ee9df59dca6c3ac60153cea669f6d68d05`. The module uses 15,285 bytes of shared mod memory and 48 bytes of project storage.
