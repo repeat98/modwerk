@@ -8,15 +8,18 @@
 ;
 ; A slice is TIME at the project's tempo (tempo24 at r6+$13), halved until it
 ; is at most 7,900 samples. At each slice boundary, judged at the start of a
-; call (a block of 16 frames at most): while idle and with a slice captured,
-; ACT is the chance that a glitch starts. A glitch freezes the ring and plays
-; RPT repeats, each a window of one slice:
-;   CHOP  one of the last slices that fit (A plain, B random pitch, C fades
-;         twice as long, D random pitch and 12-bit crush)
-;   STUT  the latest slice (A rolled, B its second half cut to silence,
-;         C reversed, D three semitones lower each repeat and crushed)
-;   ARPG  the latest slice through a major arpeggio (A up, B down,
-;         C broken: root, fifth, third, octave; D random and crushed)
+; call (a block of 16 frames at most) and with a slice captured, ACT is the
+; chance that the slice glitches. A glitch fills its slice with RPT repeats,
+; each 1/RPT of it, read from the ring while it keeps recording:
+;   CHOP  each repeat one of the last 1-4 repeat lengths back (A plain,
+;         B random pitch, C fades twice as long, D random pitch and 12-bit
+;         crush)
+;   STUT  the start of the slice before (A rolled, B its second half cut to
+;         silence, C reversed, D three semitones lower each repeat, crushed)
+;   ARPG  the start of the slice before through a major arpeggio (A up,
+;         B down, C broken: root, fifth, third, octave; D random, crushed)
+; The window always lies at least a repeat behind the write position and the
+; glitch lasts a slice, so the writer never reaches it.
 ; Per sample: an interpolated read head wrapping inside the window at the
 ; repeat's rate (Q21), a trapezoid envelope over the repeat (SHAP: the fade
 ; from 1/64 of it, rising evenly, to half of it each side) and the crush; the glitch is the replay under
@@ -29,18 +32,19 @@
 ;
 ; State (X, offsets from r7; init clears $00..$3f):
 ;   $00 ring base (Y)   $01 live (an FX2-sized slot)   $02 write index
-;   $03 capturing (the write step, 1 or 0)   $04 samples captured
+;   $03 the write step (1)   $04 samples captured
 ;   $05 LFSR   $06 playing   $07 samples into the slice   $08 L (TIME now)
 ;   $09 repeats left   $0a repeat number   $0b window start (Y)
 ;   $0c W, the window (its slice less one)   $0d/$0e position hi/lo
 ;   $0f rate (Q21)   $10 phase u (half: 1/2 is one repeat)   $11 its step
 ;   $12 fade slope Am   $13 G/2 (1/2, or 1/4 for STUT B)   $14 crush mask
-;   $16 the glitch's slice
+;   $16 a repeat (the slice / RPT)
 ;   $19 the slice now in use   $1a/$1b MIX target/run
 ;   $1c 1 - MIX   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP
 ;   $21 RPT   $22 TIME   $23 tempo24   $24-$27 random pitches (Q21)
 ;   $28-$2b arpeggio (Q21)   $2c seeded   $2e/$2f the frame's L/R
-;   $30 replay   $31 the glitch   $32 j   $33 jmax
+;   $30 replay   $31 the glitch   $33 jmax   $34 the glitch's slice
+;   $35 the write index when the glitch started
 ; Nothing above $3f is touched. Every product is the signed mpy/mac x0,y1
 ; form. Labels are gb and two characters, so none is another's prefix.
 ; CYCLES_FORWARD_BRANCHES
@@ -404,16 +408,11 @@ gbev:
         move    a1,x:(r7+$0a)
         bsr     gbsr
         rts
+; The glitch is over: the next slice is decided now.
 gbst:
         clr     a
         move    a,x:(r7+$06)
-        move    a,x:(r7+$04)
         move    a,x:(r7+$12)
-        move    #>$1,x0
-        move    x0,x:(r7+$03)
-        move    x:(r7+$08),x0
-        move    x0,x:(r7+$19)
-        rts
 gbid:
         move    x:(r7+$08),x0
         move    x0,x:(r7+$19)
@@ -427,11 +426,16 @@ gbid:
         move    #>$1,x0
         move    x0,x:(r7+$06)
         clr     a
-        move    a,x:(r7+$03)
         move    a,x:(r7+$0a)
         move    x:(r7+$21),x0
         move    x0,x:(r7+$09)
-        move    x:(r7+$08),x0
+        move    x:(r7+$02),x0
+        move    x0,x:(r7+$35)
+        move    x:(r7+$08),a
+        move    a1,x:(r7+$34)
+        asr     #23,a,a
+        move    x:(r7+$21),x0
+        bsr     gbdi
         move    x0,x:(r7+$16)
         move    #>$200000,x0
         move    x0,x:(r7+$0f)
@@ -444,57 +448,56 @@ gbsr:
         move    x:(r7+$16),a
         sub     #>$1,a
         move    a1,x:(r7+$0c)
-        move    #>$1,x0
-        move    x0,x:(r7+$32)
+        move    x:(r7+$34),x0
         move    x:(r7+$1d),a
         tst     a
         bne     gbj9
         move    x:(r7+$16),y0
+        move    x:(r7+$34),y1
         move    #>$1,x0
         move    x0,x:(r7+$33)
         move    x:(r7+$04),x0
+        move    #>15854,x1
         move    y0,a
         add     y0,a
         cmp     x0,a
         bgt     gbj4
         tfr     a,b
-        add     y0,b
-        move    #>15854,x1
+        add     y1,b
         cmp     x1,b
         bgt     gbj4
-        move    #>$2,x1
-        move    x1,x:(r7+$33)
-        cmp     x0,b
-        bgt     gbj4
-        tfr     b,a
+        move    #>$2,b
+        move    b,x:(r7+$33)
         add     y0,a
-        move    #>15854,x1
-        cmp     x1,a
-        bgt     gbj4
-        move    #>$3,x1
-        move    x1,x:(r7+$33)
         cmp     x0,a
         bgt     gbj4
         tfr     a,b
-        add     y0,b
-        move    #>15854,x1
+        add     y1,b
         cmp     x1,b
         bgt     gbj4
-        move    #>$4,x1
-        move    x1,x:(r7+$33)
+        move    #>$3,b
+        move    b,x:(r7+$33)
+        add     y0,a
+        cmp     x0,a
+        bgt     gbj4
+        tfr     a,b
+        add     y1,b
+        cmp     x1,b
+        bgt     gbj4
+        move    #>$4,b
+        move    b,x:(r7+$33)
 gbj4:
         bsr     gbrn
         move    x:(r7+$33),y1
         mpy     x0,y1,a
         add     #>$1,a
-        move    a1,x:(r7+$32)
-gbj9:
-        move    x:(r7+$32),x0
+        move    a1,x0
         move    x:(r7+$16),y1
         mpy     x0,y1,a
         asr     #1,a,a
         move    a0,x0
-        move    x:(r7+$02),a
+gbj9:
+        move    x:(r7+$35),a
         sub     x0,a
         move    #>$0,y0
         move    #>15870,x0

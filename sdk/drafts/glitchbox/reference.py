@@ -160,11 +160,8 @@ class Model:
             if x[0x09] != 0:
                 x[0x0a] += 1
                 self.setrep()
-            else:
-                x[0x06] = x[0x04] = x[0x12] = 0
-                x[0x03] = 1
-                x[0x19] = x[0x08]
-            return
+                return
+            x[0x06] = x[0x12] = 0           # the glitch is over: the next slice is decided now
         x[0x19] = x[0x08]
         if x[0x04] < x[0x08]:
             return
@@ -172,26 +169,28 @@ class Model:
         if x[0x1f] - r <= 0:
             return
         x[0x06] = 1
-        x[0x03] = x[0x0a] = 0
+        x[0x0a] = 0
         x[0x09] = x[0x21]
-        x[0x16] = x[0x08]
+        x[0x35] = x[0x02]
+        x[0x34] = x[0x08]
+        x[0x16] = div(2 * x[0x08], x[0x21])
         x[0x0f] = 0x200000
         self.setrep()
 
     def setrep(self):
         x = self.x
-        lev = x[0x16]
+        lev, slice_ = x[0x16], x[0x34]
         x[0x0c] = lev - 1
-        j = 1
+        off = slice_
         if x[0x1d] == 0:
             jmax = 1
             for jj in (2, 3, 4):
-                if jj * lev <= x[0x04] and (jj + 1) * lev <= FRESH_MAX:
+                if jj * lev <= x[0x04] and jj * lev + slice_ <= FRESH_MAX:
                     jmax = jj
                 else:
                     break
-            j = hi(mpy(self.rand(), jmax)) + 1
-        s = x[0x02] - j * lev
+            off = (hi(mpy(self.rand(), jmax)) + 1) * lev
+        s = x[0x35] - off
         if s < 0:
             s += R
         x[0x0b] = x[0x00] + s

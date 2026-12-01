@@ -1,8 +1,8 @@
 """GLITCHBOX -- an original glitch effect for FX2 of any track.
 
 The track's mono sum goes into a capture ring in the FX2 slot's buffer. At each slice (TIME at the project's
-tempo) ACT decides whether a glitch starts; a glitch freezes the ring and plays RPT repeats of a slice as CHOP,
-STUT or ARPG (TYPE, page 2), each with four variations (VAR, page 2). SHAP sets the repeats' fades, MIX the
+tempo) ACT decides whether the slice glitches; a glitch fills it with RPT repeats from the ring as CHOP, STUT or
+ARPG (TYPE, page 2), each with four variations (VAR, page 2). SHAP sets the repeats' fades, MIX the
 blend with the dry track. Timing follows the tempo word only: slices are free-running at the tempo, not locked
 to the pattern's steps or swing (issue #2491 asks the owner for a step clock for effects).
 
@@ -42,11 +42,11 @@ MODULE = Module(
         Param(b"TIME", 2, 5, active=True, formatter=S, labels=_ref.TIME_LABELS,
               doc="slice length at the tempo, 1/64 to 1/4; halved until it fits 179 ms"),
         Param(b"ACT", 64, 128, active=True, formatter=P,
-              doc="how often a glitch starts: the chance at each slice"),
+              doc="the share of slices that glitch: 0 none, 64 about half, 127 every slice"),
         Param(b"SHAP", 32, 128, active=True, formatter=P,
               doc="each repeat's fade: 1/64 of it at 0, rising evenly to a full swell"),
         Param(b"RPT", 3, 8, active=True, formatter=W, labels=tuple(str(i) for i in range(1, 9)),
-              doc="repeats in a glitch, 1 to 8"),
+              doc="repeats within a glitched slice: 1 plays it once, 8 rolls eighths of it"),
         Param(b"MIX", 64, 128, active=True, formatter=P,
               doc="dry/glitch blend; 127 is the glitches alone, silent between them"),
         Param(),
