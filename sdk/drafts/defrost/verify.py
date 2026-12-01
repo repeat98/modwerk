@@ -4,7 +4,7 @@
     python3 -B verify.py            # needs a host C compiler (cc); m68k-elf-gcc for the generated-unit check
 
 - at rest (playing, same Part) nothing in the records changes
-- STOP fades VOL of each looping Echo (FX2 id 8, LOCK on or FB 127) to 0 over 180 ticks in both copies, then FB and LOCK to 0
+- STOP lowers FB of each looping Echo (FX2 id 8, LOCK on or FB 127) to 0 over 180 ticks in the lane, the scene output and both record copies, then SEND and LOCK to 0
 - an Echo with LOCK off, and another FX2, are left alone
 - a Part change and a bank change start the same fade, while playing too
 - a trig that rebuilds the record mid-fade (VOL no longer what was written) ends the fade on that track only
@@ -20,7 +20,9 @@ import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 RECORDS, PONG, TRANSPORT, BANK, PART = 0x110, 0x200, 0x65b8, 0x02, 0x03
-FX2, FB, VOL, LOCK = 56, 26, 28, 52
+LANES, OUTS = 0x810, 0xa50
+FX2, FB, VOL, SEND, LOCK = 56, 26, 28, 34, 52
+L_FB, L_SEND, L_LOCK = 25, 29, 0x3c
 failed = []
 
 
@@ -52,17 +54,29 @@ with tempfile.TemporaryDirectory() as tmp:
     def rec(t, copy=0):
         return RECORDS + copy * PONG + 64 * t
 
-    def setfx(t, fx2, lock, vol=100, fb=90):
+    def lane(t):
+        return LANES + 72 * t
+
+    def setfx(t, fx2, lock, vol=100, fb=90, send=0):
         for c in (0, 1):
             b = rec(t, c)
             ram[b + FX2], ram[b + FX2 + 1] = 0, fx2
-            ram[b + LOCK], ram[b + VOL], ram[b + FB] = lock, vol, fb
+            ram[b + LOCK], ram[b + VOL], ram[b + FB], ram[b + SEND] = lock, vol, fb, send
+        ram[lane(t) + L_FB], ram[lane(t) + L_SEND], ram[lane(t) + L_LOCK] = fb, send, lock
+        ram[OUTS + 64 * t + 50], ram[OUTS + 64 * t + 58] = fb, send
+
+    def everywhere(t):
+        """FB, SEND, LOCK as the lane, the scene output and both record copies hold them."""
+        return {(ram[lane(t) + L_FB], ram[lane(t) + L_SEND], ram[lane(t) + L_LOCK]),
+                (ram[OUTS + 64 * t + 50], ram[OUTS + 64 * t + 58], ram[rec(t) + LOCK]),
+                (ram[rec(t) + FB], ram[rec(t) + SEND], ram[rec(t) + LOCK]),
+                (ram[rec(t, 1) + FB], ram[rec(t, 1) + SEND], ram[rec(t, 1) + LOCK])}
 
     def play(on):
         ram[TRANSPORT:TRANSPORT + 4] = list(int(on).to_bytes(4, sys.byteorder))  # the host reads the word in its own order
 
     def snap():
-        return bytes(ram[RECORDS:RECORDS + 2 * PONG])
+        return bytes(ram[0:0x1000])
 
     def fresh(playing=True):
         for i in range(0x10000):
@@ -71,7 +85,7 @@ with tempfile.TemporaryDirectory() as tmp:
         setfx(1, 8, 0)          # Echo, not frozen
         setfx(4, 8, 0, fb=127)  # Echo frozen by FB 127, LOCK off
         setfx(2, 20, 1)         # a reverb with slot 10 set
-        setfx(3, 8, 1, vol=127)
+        setfx(3, 8, 1, fb=127, send=64)
         play(playing)
         for i in range(30):
             state[i] = 0xa5     # garbage, as a card build leaves .bss
@@ -84,18 +98,16 @@ with tempfile.TemporaryDirectory() as tmp:
 
     play(False)
     tick(90)
-    v0, v3 = ram[rec(0) + VOL], ram[rec(3) + VOL]
-    check('STOP: halfway VOL is about half', 45 <= v0 <= 55 and 58 <= v3 <= 68, f'{v0} {v3}')
-    check('both copies written', ram[rec(0, 1) + VOL] == v0 and ram[rec(3, 1) + VOL] == v3)
-    check('LOCK still on while fading', ram[rec(0) + LOCK] == 1)
+    f0, f3 = ram[lane(0) + L_FB], ram[lane(3) + L_FB]
+    check('STOP: halfway FB is about half', 40 <= f0 <= 50 and 58 <= f3 <= 68, f'{f0} {f3}')
+    check('FB written to lane, scene output and both copies', len({x[0] for x in everywhere(0)}) == 1)
+    check('LOCK and SEND kept while fading', ram[lane(3) + L_LOCK] == 1 and ram[lane(3) + L_SEND] == 64)
     tick(90)
-    for t in (0, 3):
-        for c in (0, 1):
-            b = rec(t, c)
-            check(f'T{t + 1} copy {c}: VOL, FB, LOCK zero after 3 s',
-                  (ram[b + VOL], ram[b + FB], ram[b + LOCK]) == (0, 0, 0))
-    check('FB 127 with LOCK off fades too', (ram[rec(4) + VOL], ram[rec(4) + FB]) == (0, 0))
-    check('Echo with LOCK off untouched', (ram[rec(1) + VOL], ram[rec(1) + FB]) == (100, 90))
+    for t_ in (0, 3):
+        check(f'T{t_ + 1}: FB, SEND, LOCK zero everywhere after 3 s', everywhere(t_) == {(0, 0, 0)}, str(everywhere(t_)))
+    check('VOL untouched', ram[rec(0) + VOL] == 100)
+    check('FB 127 with LOCK off fades too', everywhere(4) == {(0, 0, 0)}, str(everywhere(4)))
+    check('Echo with LOCK off untouched', everywhere(1) == {(90, 0, 0)})
     check('reverb untouched', (ram[rec(2) + VOL], ram[rec(2) + LOCK]) == (100, 1))
     check('DIAG counts one fade', api.value == 1, str(api.value))
     after = snap()
@@ -106,19 +118,19 @@ with tempfile.TemporaryDirectory() as tmp:
         fresh()
         ram[addr] = val
         tick(180)
-        check(f'{name} while playing fades', (ram[rec(0) + VOL], ram[rec(0) + LOCK]) == (0, 0))
+        check(f'{name} while playing fades', everywhere(0) == {(0, 0, 0)})
 
     fresh()
     play(False)
     tick(30)
-    setfx(0, 8, 1, vol=77)      # a trig rebuilt T1
+    setfx(0, 8, 1, fb=77)       # a trig rebuilt T1
     tick(200)
-    check('trig mid-fade: T1 is stock again', (ram[rec(0) + VOL], ram[rec(0) + LOCK]) == (77, 1))
-    check('trig mid-fade: T4 still faded', (ram[rec(3) + VOL], ram[rec(3) + LOCK]) == (0, 0))
+    check('trig mid-fade: T1 is stock again', everywhere(0) == {(77, 0, 1)}, str(everywhere(0)))
+    check('trig mid-fade: T4 still faded', everywhere(3) == {(0, 0, 0)})
 
     fresh(playing=False)        # stopped when the module starts: no edge
     tick(200)
-    check('already stopped: no fade', ram[rec(0) + VOL] == 100)
+    check('already stopped: no fade', everywhere(0) == {(90, 0, 1)})
 
 if shutil.which('m68k-elf-gcc'):
     r = subprocess.run([sys.executable, '-B', str(HERE / 'generate.py'), '--check'], capture_output=True, text=True)
