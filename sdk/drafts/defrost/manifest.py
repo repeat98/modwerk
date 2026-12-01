@@ -1,7 +1,7 @@
 """DEFROST -- a frozen Echo Freeze Delay fades out on STOP or a Part change instead of playing on.
 
 On STOP, every track whose FX2 is the stock DELAY and can loop forever (LOCK on,
-or FB at 127) drops its FB to 85 (over 0.3 s), so the repeats die away like a normal echo
+or FB at 127) drops its FB to 60 (over 0.3 s), so the repeats die away like a normal echo
 tail; its own FB comes back at PLAY or 20 s later. On a Part change (another
 Part, or a pattern of another bank) stock breaks the echo off after about two
 repeats whatever its values; Defrost sets FB 0 for 4 s so it ends after one

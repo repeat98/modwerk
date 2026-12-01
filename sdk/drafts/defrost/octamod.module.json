@@ -16,7 +16,7 @@
     "label": "DEFROST",
     "family": "Fixes",
     "summary": "A frozen Echo Freeze Delay dies away on STOP instead of looping on.",
-    "overview": "On STOP, a DELAY on FX2 that would loop forever (LOCK on, or FB 127) gets FB 85 for 20 s or until PLAY, so it plays out like a normal echo tail. On a Part change, where stock breaks the echo off anyway, it ends after one clean repeat. Nothing is saved; the track's own feedback comes back by itself.",
+    "overview": "On STOP, a DELAY on FX2 that would loop forever (LOCK on, or FB 127) gets FB 60 for 20 s or until PLAY, so it plays out like a normal echo tail. On a Part change, where stock breaks the echo off anyway, it ends after one clean repeat. Nothing is saved; the track's own feedback comes back by itself.",
     "highlights": [
       "STOP ends a frozen echo like a normal tail",
       "PLAY brings the track's own feedback back",

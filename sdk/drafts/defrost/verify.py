@@ -4,7 +4,7 @@
     python3 -B verify.py            # needs a host C compiler (cc); m68k-elf-gcc for the generated-unit check
 
 - at rest (playing, same Part) nothing changes
-- STOP takes FB of each frozen echo (FX2 DELAY with LOCK on or FB 127) down to 85 in the lane, the scene output and both
+- STOP takes FB of each frozen echo (FX2 DELAY with LOCK on or FB 127) down to 60 in the lane, the scene output and both
   record copies over 0.3 s, leaves everything else, and puts the own FB back at PLAY or 20 s later
 - an echo that cannot loop, another FX2, VOL, SEND and LOCK are left alone
 - a Part or bank change while it rings sets FB 0 for 4 s, then the own FB comes back
@@ -89,7 +89,7 @@ with tempfile.TemporaryDirectory() as tmp:
         return bytes(ram[0:0x1000])
 
     ECHO = (40, 127, 100, 30, 60, 0)        # TIME FB VOL BASE WDTH SEND: frozen by FB 127, SEND locked to 0
-    LOCKED = (50, 80, 100, 30, 60, 64)      # frozen by LOCK
+    LOCKED = (50, 50, 100, 30, 60, 64)      # frozen by LOCK
     DYING = (40, 90, 100, 30, 60, 0)        # LOCK off, FB under 127: dies by itself
 
     def fresh(playing=True):
@@ -113,17 +113,17 @@ with tempfile.TemporaryDirectory() as tmp:
     play(False)
     tick()
     f = ram[lane(0) + 25]
-    check('STOP: FB starts falling, no jump', 85 < f < 127, str(f))
+    check('STOP: FB starts falling, no jump', 60 < f < 127, str(f))
     tick(18)
-    check('STOP: FB 85 everywhere after 0.3 s, the rest kept', vals(0) == {(40, 85, 100, 30, 60, 0)}, str(vals(0)))
-    check('STOP: an FB under 85 stays', vals(3) == {LOCKED})
+    check('STOP: FB 60 everywhere after 0.3 s, the rest kept', vals(0) == {(40, 60, 100, 30, 60, 0)}, str(vals(0)))
+    check('STOP: an FB under 60 stays', vals(3) == {LOCKED})
     check('LOCK, SEND and VOL untouched',
           ram[lane(3) + L_LOCK] == 1 and ram[rec(3) + LOCK] == 1 and ram[rec(0) + VOL + 1] == 0x5a)
     check('an echo that cannot loop is untouched', vals(1) == {DYING})
     check('a reverb is untouched', vals(2) == {ECHO})
     check('DIAG counts one hold', api.value == 1, str(api.value))
     tick(1181)
-    check('held 20 s, less a tick', vals(0) == {(40, 85, 100, 30, 60, 0)})
+    check('held 20 s, less a tick', vals(0) == {(40, 60, 100, 30, 60, 0)})
     tick()
     check('then its own FB, while still stopped', vals(0) == {ECHO}, str(vals(0)))
     after = snap()
