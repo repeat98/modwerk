@@ -6,7 +6,8 @@ ARPG (TYPE, page 2), each with four variations (VAR, page 2). SHAP sets the repe
 blend with the dry track. Timing follows the tempo word only: slices are free-running at the tempo, not locked
 to the pattern's steps or swing (issue #2491 asks the owner for a step clock for effects).
 
-verify.py holds engine.asm to reference.py's model bit for bit in dsp_host. Nothing has run on a unit yet.
+verify.py holds engine.asm to reference.py's model bit for bit in dsp_host. Earlier builds ran in short RAM trials on the
+author's unit (TESTING.md); the test procedure has not run yet.
 """
 import importlib.util
 import pathlib
@@ -28,7 +29,7 @@ MODULE = Module(
     doc="Glitch effect on FX2: CHOP, STUT, ARPG slices of the track at the tempo.",
     category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
     proof=Proof.RENDER,
-    proof_note="dsp_host only: verify.py bit-exact against reference.py; not run on a unit",
+    proof_note="verify.py bit-exact against reference.py in dsp_host; RAM trials on the author's unit, no test procedure yet",
 
     menu=MenuEntry(
         fx2_id=0x0a,

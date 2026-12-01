@@ -1,6 +1,6 @@
 # Glitchbox
 
-Version 0.1.0-experimental · by @jrs1717 · a draft, not tested on a unit yet.
+Version 0.1.0-experimental · by @jrs1717 · a draft: earlier builds ran in short RAM trials on the author's unit; the test procedure has not run yet.
 
 ## Overview
 
@@ -56,7 +56,7 @@ On MKI, FUNC is labelled FUNCTION.
 - Mono capture: the replay is the track's mono sum on both sides, raised 3 dB to sit level with a stereo track; loud peaks are limited at full scale.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing; [issue #2491](https://github.com/repeat98/modwerk/issues/2491) asks for a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
-- Cost in dsp_host: about 139 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet.
+- Cost in dsp_host: at most 138.8 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 145.
 
 ## Tests and measurements
 

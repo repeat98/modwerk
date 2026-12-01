@@ -16,7 +16,7 @@ Gates:
      knob swept, a tempo change while playing, a 5-frame trig split every block, a knob word carrying an LFO's
      fraction bits, garbage state before init, state from two seeds, and an FX1-sized slot (dry).
   3. Silence in is exact silence out; a burst's tail ends in exact silence.
-  4. The cycle meter, printed for TESTING.md.
+  4. The cycle meter, printed for TESTING.md: every TYPE and VAR, the dearest setting, TAIL's ring-freeze path.
 """
 import pathlib
 import re
@@ -128,7 +128,12 @@ def main():
         (l, r), = G.run(asm, [G.Instance(x, x, knobs=knobs(R.DEAREST, type=1))], tag="tail").outputs
         gate("3 a burst's tail ends in silence", not any(l[-G.FS // 2:] + r[-G.FS // 2:]))
 
-        # 4. cost
+        # 4. cost: also at the dearest setting and on TAIL's ring-freeze path (TIME 1/4, RPT 1, TAIL 127)
+        for t, tname in enumerate(R.TYPE_NAMES):
+            meters["dear " + tname] = G.run(asm, [G.Instance(tl, nl, knobs=knobs(R.DEAREST, type=t))], tag="dear").meter
+            frz = list(knobs(R.DEAREST, type=t, time=4, rpt=0, act=40))
+            frz[5] = 127
+            meters["freeze " + tname] = G.run(asm, [G.Instance(tl, nl, knobs=tuple(frz))], tag="freeze").meter
         print("[INFO] cycle meter, glitching at every slice: " + ", ".join(f"{k} {v}" for k, v in meters.items()))
         print(f"[INFO] dsp_gate.py {G.provenance(HERE)['dsp_gate.py']}")
     gate.finish()

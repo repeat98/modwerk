@@ -121,7 +121,7 @@
       "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
       "Mono capture: the replay is the track's mono sum on both sides.",
       "Slices follow the project's tempo, not yet the pattern's steps, track speed or swing (issue #2491 asks for a step clock for effects).",
-      "A draft: verified bit for bit against its model in dsp_host only; not yet run on a unit.",
+      "A draft: verified bit for bit against its model in dsp_host; earlier builds ran in short RAM trials on the author's unit, and the test procedure has not run yet.",
       "Analog BD currently requires stock DSP effects; Glitchbox is declared incompatible with it like other custom DSP effects."
     ],
     "effectId": 10
@@ -149,7 +149,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "verify.py: engine.asm bit for bit against reference.py in dsp_host for every TYPE and VAR, three tempos, knob automation, a tempo change, trig splits, LFO fraction bits, garbage state, two seeds and an FX1-sized slot; exact silence. Not run on a unit.",
+    "summary": "verify.py: engine.asm bit for bit against reference.py in dsp_host for every TYPE and VAR, three tempos, knob automation, a tempo change, trig splits, LFO fraction bits, garbage state, two seeds and an FX1-sized slot; exact silence. RAM trials of earlier builds on the author's unit (OS 1.40C, base ddb56b72): no crash, stall or freeze; the test procedure has not run yet.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
