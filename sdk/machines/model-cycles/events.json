@@ -1105,6 +1105,30 @@
           "op": "jmp",
           "target": "mw_ptab_conv",
           "what": "the pattern's p-lock rows back to k when a pattern loads"
+        },
+        {
+          "site": "0x4005b95c",
+          "length": 8,
+          "guard": "534e5693c800e439722db3cb8a0b817470f23c204088f74f23049608ad80afa9",
+          "op": "jmp",
+          "target": "mw_fallback_save_all",
+          "what": "a pattern's p-locks saved: added machines locked on k 9 as CHORD, the real ones in a row of index 33"
+        },
+        {
+          "site": "0x4005ba90",
+          "length": 8,
+          "guard": "9d8b5c6fa44fca2b22f8cb24de82782737e5615dff673baad1c7423135d0d27f",
+          "op": "jmp",
+          "target": "mw_fallback_save_one",
+          "what": "one p-lock row saved: the same"
+        },
+        {
+          "site": "0x4005b766",
+          "length": 8,
+          "guard": "b0383f75776ce3ba0fbb6f70d027e6d78b8f57714fed666bfa037d7c6eb563e1",
+          "op": "jmp",
+          "target": "mw_fallback_load",
+          "what": "a pattern's p-locks loaded: the added machines back from the row of index 33"
         }
       ]
     },

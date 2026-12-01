@@ -350,6 +350,22 @@ class MachineBases(unittest.TestCase):
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_model_cycles_machine_fallback_on_the_host(self):
+        """fallback.c: an added machine saved as CHORD where stock reads it (a sound record's slot 9, a pattern's
+        p-lock row of k 9), the real one kept where stock does not read (slot 0, a row of index 33), both put back on
+        a load; the p-lock file stays packed."""
+        import shutil, subprocess
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        here = APP / "sdk/machines/model-cycles/elekloader/base"
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                            "-I", APP / "sdk/machines/model-cycles/include", here / "fallback.c",
+                            here / "test_fallback.c", "-o", temp + "/t"], check=True, capture_output=True)
+            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_model_cycles_events_generated(self):
         """events.py: the loader's header and dispatch match events.json, and base.json carries every table site."""
         import subprocess, sys
