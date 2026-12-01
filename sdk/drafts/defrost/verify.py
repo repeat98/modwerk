@@ -4,7 +4,7 @@
     python3 -B verify.py            # needs a host C compiler (cc); m68k-elf-gcc for the generated-unit check
 
 - at rest (playing, same Part) nothing in the records changes
-- STOP fades VOL of each frozen Echo (FX2 id 8, LOCK on) to 0 over 180 ticks in both copies, then FB and LOCK to 0
+- STOP fades VOL of each looping Echo (FX2 id 8, LOCK on or FB 127) to 0 over 180 ticks in both copies, then FB and LOCK to 0
 - an Echo with LOCK off, and another FX2, are left alone
 - a Part change and a bank change start the same fade, while playing too
 - a trig that rebuilds the record mid-fade (VOL no longer what was written) ends the fade on that track only
@@ -69,6 +69,7 @@ with tempfile.TemporaryDirectory() as tmp:
             ram[i] = 0
         setfx(0, 8, 1)          # frozen Echo
         setfx(1, 8, 0)          # Echo, not frozen
+        setfx(4, 8, 0, fb=127)  # Echo frozen by FB 127, LOCK off
         setfx(2, 20, 1)         # a reverb with slot 10 set
         setfx(3, 8, 1, vol=127)
         play(playing)
@@ -93,6 +94,7 @@ with tempfile.TemporaryDirectory() as tmp:
             b = rec(t, c)
             check(f'T{t + 1} copy {c}: VOL, FB, LOCK zero after 3 s',
                   (ram[b + VOL], ram[b + FB], ram[b + LOCK]) == (0, 0, 0))
+    check('FB 127 with LOCK off fades too', (ram[rec(4) + VOL], ram[rec(4) + FB]) == (0, 0))
     check('Echo with LOCK off untouched', (ram[rec(1) + VOL], ram[rec(1) + FB]) == (100, 90))
     check('reverb untouched', (ram[rec(2) + VOL], ram[rec(2) + LOCK]) == (100, 1))
     check('DIAG counts one fade', api.value == 1, str(api.value))

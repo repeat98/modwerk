@@ -3,7 +3,8 @@
  *
  * DEFROST: a frozen Echo Freeze Delay no longer plays on forever. On STOP, or
  * when the Part changes (another Part, or a pattern of another bank), every
- * track whose FX2 is the stock DELAY (Echo Freeze Delay, id 8) with LOCK on
+ * track whose FX2 is the stock DELAY (Echo Freeze Delay, id 8) that can loop
+ * forever (LOCK on, or FB at 127; a trigless trig locking SEND to 0 freezes it)
  * fades its delay VOL to zero over FADE ticks, then sets FB and LOCK to 0, so
  * the frozen loop ends and the line empties silently. The track's next trig
  * rebuilds its frame record from the Part and locks, so nothing is saved and
@@ -69,7 +70,7 @@ static volatile uint8_t *record(unsigned copy, unsigned t)
 
 static int frozen_echo(volatile uint8_t *r)
 {
-    return r[R_FX2] == 0 && r[R_FX2 + 1u] == DELAY_ID && r[R_LOCK] != 0;
+    return r[R_FX2] == 0 && r[R_FX2 + 1u] == DELAY_ID && (r[R_LOCK] != 0 || r[R_FB] >= 127u);
 }
 
 /* Both copies of one byte. */
