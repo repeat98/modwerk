@@ -14,9 +14,9 @@ The harness's shape (the private image, Host, the zipper census) follows E-Verb'
 Gates:
   source     echohall.asm is generate.py's output; init leaves r1/n1/m1 alone; cycle_count.py prices the
              loop, and four instances fit a core's usable cycles
-  dry        MIX 0 is the input sample for sample, static and with every other knob moving and trig splits
-  echo       an impulse at BLND 127, FDBK 0: the first repeats land where TIME says, left and right
-  hall       an impulse: decays faster at lower DCY and smaller SIZE; the two channels are decorrelated
+  dry        MIX is a send: 0 is the input sample for sample, static and with every other knob moving and trig splits
+  echo       an impulse at BLND 127, FDBK 0: the first repeats land where TIME's note says at several tempos, left and right
+  hall       an impulse: decays faster at lower DCY; the two channels are decorrelated
   blnd       BLND 0 is only the hall and 127 only the echoes, exactly
   feedback   FDBK 110 and DCY 127 still decay; FDBK 127 rings on but never grows; once the input stops; no sample on the limit from a -12 dB burst
   drift      DRFT 0 and DRFT 127 differ, and the tail's spectrum keeps changing over time
@@ -143,9 +143,11 @@ class Host:
     def __init__(self, mems, work):
         import send_probe
         self.mems, self.work, self.n = mems, work, 0
+        self.tempo = 120                        # BPM, published at r6+$13 as stock does
         self.ep = {c: send_probe.entry_points(mems[c], MOD.menu.fx2_id) for c in (0, 1)}
 
-    def run(self, insts, blocks, inputs, extra=(), mems=None):
+    def run(self, insts, blocks, inputs, extra=(), mems=None, wet=False):
+        """wet: MIX is a send, so the dry input is taken back out of the first output, leaving the effect alone."""
         mems = mems or self.mems
         self.n += 1
         out = self.work / f'r{self.n}.raw'
@@ -164,12 +166,17 @@ class Host:
             if 'paramfile' in i:
                 cmd += ['-paramfile', str(i['paramfile'])]
         cmd += list(extra)
+        if '-tempo' not in extra:
+            cmd += ['-tempo', str(self.tempo)]
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
         if r.returncode or 'HANG' in r.stdout:
             raise RuntimeError(f'dsp_host failed ({r.returncode}):\n{r.stdout[-3000:]}{r.stderr[-1000:]}')
         outs = [read_raw(out if k == 0 else pathlib.Path(f'{out}.i{k}')) for k in range(len(insts))]
         for p in [out] + [pathlib.Path(f'{out}.i{k}') for k in range(1, len(insts))]:
             p.unlink(missing_ok=True)
+        if wet:
+            dry = read_raw(pathlib.Path(inputs[0]))
+            outs[0] = array.array('i', (o - d for o, d in zip(outs[0], dry)))
         return r.stdout, outs
 
 
@@ -235,53 +242,66 @@ def impulse(host, work, seconds=3.0, **kw):
     sig = [(0.0, 0.0)] * (blocks * FR)
     sig[WARM * FR] = (0.5, 0.5)
     inp = write_raw(work / 'imp.raw', sig)
-    _, (out,) = host.run([dict(core=0, pos=0, knobs=knobs(**{'MIX': 127, **kw}))], blocks, [inp])
+    _, (out,) = host.run([dict(core=0, pos=0, knobs=knobs(**{'MIX': 127, **kw}))], blocks, [inp], wet=True)
     return out[0::2][WARM * FR:], out[1::2][WARM * FR:]
 
 
-def time_law(v):
-    u = v / 128
-    return 0.03 + 0.955 * (u / 0.75) ** 2 if v < 96 else 0.985 / (1 - 0.5333333333333334 * (v - 96) / 31)
+BEATS = (1 / 8, 1 / 6, 1 / 4, 1 / 3, 3 / 8, 1 / 2, 2 / 3, 3 / 4, 1, 3 / 2, 2, 3)   # TIME's notes, each side's repeat
+
+
+def time_law(v, bpm=120):
+    """Each side's repeat as a fraction of the 13,430 ticks between the heads at full speed:
+    the note at the tempo, halved until it fits 1286 ms."""
+    r = BEATS[v] * 31752000 // round(bpm * 24)
+    while r > 28347:
+        r //= 2
+    return max(r, 402) / 13430
 
 
 def gate_echo(g, host, work):
     rows, ok = [], True
-    for time in (20, 70, 96, 112, 127):
+    for time, bpm in ((0, 120), (5, 120), (8, 120), (9, 120), (10, 120), (11, 120), (8, 90), (7, 174), (10, 60), (0, 300), (3, 133.33)):
+        host.tempo = bpm
         L, R = impulse(host, work, 1.5, TIME=time, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127)
-        want = time_law(time) * 13430 * 2         # frames, TIME's law
+        host.tempo = 120
+        want = time_law(time, bpm) * 13430 * 2    # frames, TIME's note at this tempo
         share = 0.5
         # the hall's first taps answer the other channel's echo earlier and quieter
         tl = next((i for i in range(200, len(L)) if abs(L[i]) > max(map(abs, L[200:])) * 0.5), -1)
         tr = next((i for i in range(200, len(R)) if abs(R[i]) > max(map(abs, R[200:])) * 0.5), -1)
         here = abs(tl - want) < 80 and abs(tr - want * share) < 80
         ok &= here
-        rows.append(f'TIME {time}: left {tl / 44.1:.1f} ms (want {want / 44.1:.1f}), right {tr / 44.1:.1f} ms (want {share * want / 44.1:.1f})')
-    g.check('echo: the repeats land where TIME says, side to side', ok, '; '.join(rows))
-    a, b = (impulse(host, work, 1.0, TIME=96, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=w)[1] for w in (0, 127))
-    half = time_law(96) * 13430
+        rows.append(f'TIME {time} at {bpm} BPM: left {tl / 44.1:.1f} ms (want {want / 44.1:.1f}), right {tr / 44.1:.1f} ms (want {share * want / 44.1:.1f})')
+    g.check("echo: the repeats land where TIME's note says, side to side, at every tempo", ok, '; '.join(rows))
+    a, b = (impulse(host, work, 1.0, TIME=8, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=w)[1] for w in (0, 127))
+    half = time_law(8) * 13430
     at = [max(range(int(half) - 200, int(half) + 200), key=lambda i: abs(x[i])) for x in (a, b)]
     g.check('echo: WIDE leaves the timing alone', abs(at[0] - at[1]) <= 2, f'the right repeat at frame {at[0]} with WIDE 0, {at[1]} with WIDE 127')
     # and what a slow tape cannot hold must not fold down at full level
     blocks = WARM + int(2.0 * 44100 / FR)
     high = write_raw(work / 'high.raw', [(0.25 * math.sin(2 * math.pi * 8000 * i / 44100),) * 2 for i in range(blocks * FR)])
-    _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(TIME=127, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127, MIX=127))], blocks, [high])
+    host.tempo = 94                             # 1/2 at 94 BPM: 1277 ms a side, the tape near its slowest
+    _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(TIME=10, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127, MIX=127))], blocks, [high], wet=True)
+    host.tempo = 120
     x = o[1::2][-17640:]
     db = rms_db(x, 0, len(x)) - rms_db([0.25 * FS * math.sin(2 * math.pi * 8000 * i / 44100) for i in range(17640)], 0, 17640)
-    g.check('echo: an 8 kHz tone at TIME 127 comes out at least 12 dB down', db < -12, f'{db:.1f} dB')
+    g.check('echo: an 8 kHz tone at the slowest tape comes out at least 12 dB down', db < -12, f'{db:.1f} dB')
     # a slowing tape must keep a held tone a tone: a 440 Hz at the speeds between full and half
     blocks = WARM + int(2.2 * 44100 / FR)
     tone = write_raw(work / 'tape.raw', [(0.25 * math.sin(2 * math.pi * 440 * i / 44100),) * 2 for i in range(blocks * FR)])
     w, rows, clean = 2 * math.pi * 440 / 44100, [], True
-    for time in (96, 100, 110, 120, 127):
-        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(TIME=time, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127, MIX=127))], blocks, [tone])
+    for time, bpm in ((8, 100), (8, 85), (10, 150), (10, 115), (10, 94)):   # full speed to the slowest
+        host.tempo = bpm
+        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(TIME=time, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127, MIX=127))], blocks, [tone], wet=True)
         x = o[1::2][-26460:]
         s_, c_ = (2 * sum(a * f(w * i) for i, a in enumerate(x)) / len(x) for f in (math.sin, math.cos))
         left = sum((a - s_ * math.sin(w * i) - c_ * math.cos(w * i)) ** 2 for i, a in enumerate(x))
         db = 10 * math.log10(max(left, 1e-9) / sum(a * a for a in x))
         clean &= db < -35
-        rows.append(f'TIME {time}: {db:.0f} dB')
+        host.tempo = 120
+        rows.append(f'TIME {time} at {bpm} BPM: {db:.0f} dB')
     g.check('echo: the slowing tape keeps a held 440 Hz clean', clean, ', '.join(rows))
-    L, R = impulse(host, work, 3.0, TIME=96, FDBK=80, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127)
+    L, R = impulse(host, work, 3.0, TIME=8, FDBK=80, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127)
     peaks = [max(map(abs, (R if k % 2 else L)[int(k * half) - 60:int(k * half) + 60])) for k in range(1, 7)]
     g.check('echo: each repeat is quieter than the one before, side to side',
             all(a > b for a, b in zip(peaks, peaks[1:])) and peaks[-1] > 0, ' '.join(f'{20 * math.log10(max(a, 1) / FS):.1f}' for a in peaks) + ' dBFS')
@@ -299,12 +319,12 @@ def t_to(L, R, drop):
 def gate_hall(g, host, work):
     base = dict(BLND=0, FDBK=0, DRFT=0)
     t = {}
-    for label, kw in (('short', dict(DCY=30)), ('long', dict(DCY=110)), ('small', dict(DCY=110, SIZE=0))):
+    for label, kw in (('short', dict(DCY=30)), ('long', dict(DCY=110))):
         L, R = impulse(host, work, 14.0, **base, **kw)
         t[label], peak = t_to(L, R, 30)
         t[label + ' peak'] = peak
-    g.check('hall: higher DCY rings longer, smaller SIZE shorter', t['short'] < t['long'] and t['small'] < t['long'],
-            f"-30 dB after: DCY 30 {t['short']:.2f} s, DCY 110 {t['long']:.2f} s, DCY 110 SIZE 0 {t['small']:.2f} s; peak {t['long peak']:.1f} dBFS")
+    g.check('hall: higher DCY rings longer', t['short'] < t['long'],
+            f"-30 dB after: DCY 30 {t['short']:.2f} s, DCY 110 {t['long']:.2f} s; peak {t['long peak']:.1f} dBFS")
     L, R = impulse(host, work, 2.0, **base, DCY=110, WIDE=127)  # the tank itself, at full width
     a, b = 4410, 44100
     dot = sum(x * y for x, y in zip(L[a:b], R[a:b]))
@@ -320,10 +340,10 @@ def gate_feedback(g, host, work):
     sig = [(rnd.uniform(-level, level), rnd.uniform(-level, level)) if WARM * FR <= i < WARM * FR + burst else (0.0, 0.0)
            for i in range(blocks * FR)]
     inp = write_raw(work / 'fb.raw', sig)
-    for label, kw in (('the echoes alone: FDBK 110, DAMP 0', dict(FDBK=110, DAMP=0, DRFT=0, MIX=127, BLND=127, TIME=127)),
+    for label, kw in (('the echoes alone: FDBK 110, DAMP 0', dict(FDBK=110, DAMP=0, DRFT=0, MIX=127, BLND=127, TIME=11)),
                       ('the hall alone: DCY 127, DAMP 0', dict(DCY=127, DAMP=0, DRFT=0, MIX=127, BLND=0)),
-                      ('and full drift', dict(FDBK=110, DCY=127, DAMP=0, DRFT=127, RATE=127, MIX=127, BLND=64, TIME=20, SIZE=0))):
-        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(**kw))], blocks, [inp])
+                      ('and full drift', dict(FDBK=110, DCY=127, DAMP=0, DRFT=127, RATE=127, MIX=127, BLND=64, TIME=0))):
+        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(**kw))], blocks, [inp], wet=True)
         o = o[(WARM * FR + burst) * 2:]
         n = len(o)
         early = rms_db(o, 0, 44100)
@@ -332,9 +352,9 @@ def gate_feedback(g, host, work):
         g.check(f'feedback: {label} decays', late < early - 20 and limited == 0,
                 f'{early:.1f} dBFS after the burst, {late:.1f} dBFS at the end of 29 s, {limited} samples on the limit')
     # above 110, on purpose, the repeats ring on for minutes: they must never grow or reach the limit
-    for label, kw in (('FDBK 127, DAMP 0', dict(FDBK=127, DAMP=0, DRFT=0, MIX=127, BLND=127, TIME=127)),
-                      ('FDBK 127 at full drift and DCY 127', dict(FDBK=127, DCY=127, DAMP=0, DRFT=127, RATE=127, MIX=127, BLND=64, TIME=20, SIZE=0))):
-        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(**kw))], blocks, [inp])
+    for label, kw in (('FDBK 127, DAMP 0', dict(FDBK=127, DAMP=0, DRFT=0, MIX=127, BLND=127, TIME=11)),
+                      ('FDBK 127 at full drift and DCY 127', dict(FDBK=127, DCY=127, DAMP=0, DRFT=127, RATE=127, MIX=127, BLND=64, TIME=0))):
+        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(**kw))], blocks, [inp], wet=True)
         o = o[(WARM * FR + burst) * 2:]
         n = len(o)
         early = rms_db(o, 0, 44100)
@@ -348,7 +368,7 @@ def gate_blnd(g, host, work):
     """BLND 0 is only the hall and 127 only the echoes, exactly: renders with the other side's knob changed are identical."""
     blocks = WARM + 900
     inp = write_raw(work / 'b.raw', noise(blocks * FR, 0.25, 31))
-    for label, blnd, kw in (('0 has no echoes', 0, dict(TIME=20, FDBK=127)), ('127 has no hall', 127, dict(SIZE=0, DCY=127))):
+    for label, blnd, kw in (('0 has no echoes', 0, dict(TIME=0, FDBK=127)), ('127 has no hall', 127, dict(DCY=127, DIFF=0))):
         _, (a,) = host.run([dict(core=0, pos=0, knobs=knobs(MIX=127, BLND=blnd, DRFT=0))], blocks, [inp])
         _, (b,) = host.run([dict(core=0, pos=0, knobs=knobs(MIX=127, BLND=blnd, DRFT=0, **kw))], blocks, [inp])
         if blnd == 0:
@@ -356,7 +376,7 @@ def gate_blnd(g, host, work):
             detail = f'{sum(x != y for x, y in zip(a, b))} of {len(a)} words change with TIME and FDBK'
         else:
             ok = a == b
-            detail = f'{sum(x != y for x, y in zip(a, b))} of {len(a)} words change with SIZE and DCY'
+            detail = f'{sum(x != y for x, y in zip(a, b))} of {len(a)} words change with DCY and DIFF'
         g.check(f'blnd: {label}', ok, detail)
 
 
@@ -374,7 +394,7 @@ def gate_drift(g, host, work):
     blocks = WARM + int(16 * 44100 / FR)
     for hz in (440, 523.25, 1500):
         tone = write_raw(work / 'dr.raw', [(0.25 * math.sin(2 * math.pi * hz * i / 44100),) * 2 for i in range(blocks * FR)])
-        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(MIX=127, BLND=0))], blocks, [tone])
+        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(MIX=127, BLND=0))], blocks, [tone], wet=True)
         L = o[0::2]
         env = [rms_db(L, i, i + 22050) for i in range(WARM * FR + 88200, len(L) - 22050, 22050)]
         g.check(f'drift: a held {hz} Hz at the defaults stays within 12 dB', max(env) - min(env) < 12,
@@ -395,7 +415,7 @@ def gate_idle(g, host, work):
 
 def gate_isolation(g, host, work):
     blocks = 1600
-    insts = [dict(core=c, pos=p, knobs=knobs(TIME=20 + 12 * p + 3 * c, SIZE=127 - 15 * p, MIX=100, DRFT=40 + 9 * p, FDBK=90))
+    insts = [dict(core=c, pos=p, knobs=knobs(TIME=(3 * p + c) % 12, DCY=127 - 15 * p, MIX=100, DRFT=40 + 9 * p, FDBK=90))
              for c in (0, 1) for p in range(4)]
     inputs = [write_raw(work / f'iso_{k}.raw', noise(blocks * FR, 0.4, 100 + k)) for k in range(8)]
     extra = ('-guard', '0x4000', '-guard-shared', '-dirty', '0x5a')
@@ -418,7 +438,7 @@ def gate_garbage(g, host, work):
     quiet = True
     for fill in vd.FILLS:
         mems = {c: vd.mem_with_fill(host.mems[c], fill, work / f'fill_{fill:06x}_{c}.mem', 2) for c in (0, 1)}
-        for kn in (knobs(), knobs(SIZE=127, DCY=127, DRFT=127, MIX=127, FDBK=127, BLND=127)):
+        for kn in (knobs(), knobs(DCY=127, DRFT=127, MIX=127, FDBK=127, BLND=127)):
             _, (o,) = host.run([dict(core=0, pos=0, knobs=kn)], blocks, [silent], ('-dirty', '0x5a'), mems=mems)
             quiet &= not any(o)
     g.check('garbage: from a garbage block, silence in is silence out', quiet, f'{len(vd.FILLS)} fills x 2 knob sets, Y dirty too')
@@ -451,8 +471,8 @@ def gate_zipper(g, host, work):
                                       if i >= WARM * FR else (0.0, 0.0)) for i in range(blocks * FR)])
     flagged, rows = [], []
     for k, name in enumerate(NAMES):
-        if not name:
-            continue
+        if not name or MOD.params[k].count != 128:
+            continue                            # a select (TIME's notes) has no sweep to zip
 
         def render(at, sched=None):
             kw = dict(MIX=100, DRFT=0)
@@ -490,7 +510,7 @@ def gate_window(g, host, work):
     lo, hi = SC_WINDOW
     rows, ok = [], True
     for core in (0, 1):
-        inst = dict(core=core, pos=2, knobs=knobs(TIME=127, SIZE=127, DCY=127, DRFT=127, RATE=127, MIX=127, FDBK=127))
+        inst = dict(core=core, pos=2, knobs=knobs(TIME=11, DCY=127, DRFT=127, RATE=127, MIX=127, FDBK=127))
         text, (plain,) = host.run([inst], blocks, [loud])
         base = int(re.search(r'base = Y:0x([0-9a-f]+)', text).group(1), 16)
         mark = ','.join('%x=%x' % (base + o, 0x5a5a5a) for o in range(lo, hi))
@@ -533,10 +553,10 @@ def render_wavs(host, work, out):
     inp = write_raw(work / 'listen.raw', [tuple(x) for x in sig])
     write_wav(out / '00-dry.wav', read_raw(inp)[start * 2:])
     presets = (('01-defaults', {}),
-               ('02-deep-hall', dict(SIZE=127, DCY=118, DRFT=70, MIX=110, BLND=20, DAMP=45)),
-               ('03-echoes-into-hall', dict(TIME=110, FDBK=90, SIZE=110, DCY=100, MIX=100, BLND=110)),
-               ('04-still-no-drift', dict(SIZE=127, DCY=118, DRFT=0, MIX=110, BLND=20, DAMP=45)),
-               ('05-wide-drift', dict(SIZE=127, DCY=124, DRFT=120, RATE=70, MIX=120, BLND=64, DAMP=30)))
+               ('02-deep-hall', dict(DCY=118, DRFT=70, MIX=110, BLND=20, DAMP=45)),
+               ('03-echoes-into-hall', dict(TIME=10, FDBK=90, DCY=100, MIX=100, BLND=110)),
+               ('04-still-no-drift', dict(DCY=118, DRFT=0, MIX=110, BLND=20, DAMP=45)),
+               ('05-wide-drift', dict(DCY=124, DRFT=120, RATE=70, MIX=120, BLND=64, DAMP=30)))
     for name, kw in presets:
         _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(**kw))], blocks, [inp])
         write_wav(out / f'{name}.wav', o[start * 2:])

@@ -27,8 +27,8 @@
     ],
     "usage": [
       "Choose ECHO HALL in FX2 SETUP: hold FUNC, press FX2, turn LEVEL to the end of the list and press YES.",
-      "On the main page, DCY sets how long the hall rings, FDBK and TIME the echoes, BLND crossfades from only hall at 0 to only echoes at 127, DIFF sets how dense the hall is and MIX the balance with the dry sound.",
-      "On the SETUP page, SIZE sets the size of the hall, DAMP darkens hall and echoes, DRFT how far it all moves, WIDE the stereo width, LCUT removes lows from what enters both and RATE sets the drift speed."
+      "On the main page, DCY sets how long the hall rings, FDBK and TIME the echoes, BLND crossfades from only hall at 0 to only echoes at 127, DIFF sets how dense the hall is and MIX how much hall and echo is added to the dry sound, which always stays at full level.",
+      "On the SETUP page (its first slot is empty), DAMP darkens hall and echoes, DRFT how far it all moves, WIDE the stereo width, LCUT removes lows from what enters both and RATE sets the drift speed."
     ]
   },
   "controls": [
@@ -41,14 +41,14 @@
     },
     {
       "name": "FDBK",
-      "default": 0,
+      "default": 50,
       "count": 128,
       "doc": "How much of each repeat goes round again: up to 110 the repeats die away; above it they ring on longer and longer, for minutes at 127.",
       "labels": null
     },
     {
       "name": "BLND",
-      "default": 50,
+      "default": 64,
       "count": 128,
       "doc": "0 is only the hall, 127 only the echoes, 64 both equally loud. Also moves what feeds the hall, from the input to the echoes.",
       "labels": null
@@ -62,28 +62,34 @@
     },
     {
       "name": "TIME",
-      "default": 127,
-      "count": 128,
-      "doc": "How often each side repeats, 18 ms to 1.29 s in free time; the sides alternate half of that apart. Up to 96 (600 ms) the repeats stay bright; above it they darken like a tape slowing down. Moving it glides the pitch of the repeats.",
-      "labels": null
+      "default": 11,
+      "count": 12,
+      "doc": "A note value at the project's tempo: how often each side repeats; the sides alternate half of it apart, so 1/4 gives an echo every 1/8, left and right in turn. A note longer than 1.29 s is halved until it fits, so it stays in time. Up to 600 ms the repeats stay bright; longer ones darken like a tape slowing down. A tempo change or a new note glides the pitch of the repeats.",
+      "labels": [
+        "1/32",
+        "1/16T",
+        "1/16",
+        "1/8T",
+        "1/16.",
+        "1/8",
+        "1/4T",
+        "1/8.",
+        "1/4",
+        "1/4.",
+        "1/2",
+        "1/2."
+      ]
     },
     {
       "name": "MIX",
       "default": 0,
       "count": 128,
-      "doc": "Equal-power dry/wet. 0 is exactly the dry input; 127 is all effect.",
-      "labels": null
-    },
-    {
-      "name": "SIZE",
-      "default": 127,
-      "count": 128,
-      "doc": "Scales the hall from a small box at 0 to its full length at 127. Moving it glides the pitch of the tail.",
+      "doc": "A send: how much hall and echo is added. The dry signal always stays at full level; 0 is exactly the dry input.",
       "labels": null
     },
     {
       "name": "DAMP",
-      "default": 30,
+      "default": 15,
       "count": 128,
       "doc": "How quickly the hall and the repeats lose their highs.",
       "labels": null
@@ -104,7 +110,7 @@
     },
     {
       "name": "LCUT",
-      "default": 50,
+      "default": 80,
       "count": 128,
       "doc": "Removes lows from what enters the delay and the hall, from about 30 Hz to 7 kHz. The dry signal keeps them.",
       "labels": null
@@ -125,8 +131,8 @@
     "limitations": [
       "In development: audio behaviour and hardware operation have not been tested.",
       "FX2 only: it needs the 16K-word delay buffer the OS gives FX2 instances.",
-      "The delay is short, at most about 600 ms, because it shares that buffer with the hall.",
-      "No tempo sync: delay time and drift run free."
+      "Each side repeats at most every 1.29 s (the tape slows past 600 ms): a longer note is halved, so at slow tempos the long notes play twice as fast.",
+      "TIME follows the project tempo but not track speed, scale or swing; the drift (RATE) runs free."
     ],
     "effectId": 7
   },
