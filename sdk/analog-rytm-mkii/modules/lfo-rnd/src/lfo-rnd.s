@@ -189,49 +189,111 @@ lfo_rnd_get:
         | ------------------------------------------------------------------
         | delta(view, id, delta, func), core_params: a turn on ids 1..4.
         |
-        | The delta is 8.8; whole steps change the setting. Taking the turn
-        | means stock never creates a p-lock for these parameters, and core
-        | redraws the view, which the write here does not.
+        | The delta is 8.8. 1.2.1: the turns are summed in lfo_rnd_acc, which
+        | keeps what is left over between turns (as Voice DAC's TYP and stock's
+        | own 8.8 values do), and the setting moves one entry for every
+        | DST_UNIT (destination) or DEP_UNIT (depth) of the sum. 1.2.0 added
+        | every whole 1.0 to the setting and dropped the rest, so slow turns
+        | stalled and a destination ran through its sixteen entries at a dial's
+        | rate: sixteen detents moved stock's LFO DEST two entries and DS1 twelve.
+        | A destination takes 8.0 an entry, the spacing get shows it at on the
+        | dial; a depth takes 1.0, which stepped like stock DEP already. The sum
+        | starts half an entry in whenever the knob changes, and again after it
+        | stops at either end, so a turn back answers as soon as a turn on.
         |
-        | A destination writes on every turn, as LFO DST does: the destination
+        | Taking the turn means stock never creates a p-lock for these
+        | parameters, and core redraws the view, which the write here does not.
+        | The write and its change notice happen only when the setting changes
+        | (1.2.0 wrote and notified on every whole step, also at the ends).
+        |
+        | A destination writes on every step, as LFO DST does: the destination
         | list does not scroll itself, the picker moves its highlight to the
         | value it reads back after the write. YES commits that entry through
         | setter_gate; NO writes back the value the list opened on.
         | ------------------------------------------------------------------
+        .equ    DST_SHIFT,      11                | 8.0 in 8.8
+        .equ    DEP_SHIFT,      8                 | 1.0 in 8.8
+
         .align  2
 lfo_rnd_delta:
-        lea     -12(%sp),%sp
-        movem.l %d2-%d3/%a2,(%sp)                 | view 16, id 20, delta 24
-        move.l  16(%sp),%a2                       | the view, for shared_mark_changed
-        move.l  20(%sp),%d3
+        lea     -16(%sp),%sp
+        movem.l %d2-%d4/%a2,(%sp)                 | view 20, id 24, delta 28
+        move.l  20(%sp),%a2                       | the view, for shared_mark_changed
+        move.l  24(%sp),%d3
         subq.l  #ID_FIRST,%d3                     | field
-        move.l  24(%sp),%d2
-        asr.l   #8,%d2                            | whole steps, sign preserved
+        bsr.w   acc_shift                         | d4 = this field's shift
+        cmp.l   lfo_rnd_acc_field,%d3
+        beq.s   1f
+        move.l  %d3,lfo_rnd_acc_field             | another knob: start half in
+        bsr.w   acc_centre
+1:      move.l  28(%sp),%d2
+        add.l   lfo_rnd_acc,%d2                   | the sum
+        moveq   #1,%d0
+        lsl.l   %d4,%d0
+        subq.l  #1,%d0
+        and.l   %d2,%d0
+        move.l  %d0,lfo_rnd_acc                   | what is left of an entry
+        asr.l   %d4,%d2                           | whole entries, floored
         beq.s   7f
         move.l  %d3,%d1
         bsr.w   nibble                            | the old setting
-        add.l   %d2,%d0
-        bpl.s   1f
-        clr.l   %d0
-1:      moveq   #15,%d1
-        cmp.l   %d1,%d0
-        ble.s   2f
-        move.l  %d1,%d0                           | clamp to 15
-2:      move.l  %d3,%d1
+        move.l  %d0,%d4                           | kept: d4's shift is done with
+        add.l   %d0,%d2
+        bpl.s   2f
+        clr.l   %d2
+        bsr.w   acc_centre_d3                     | stopped at 0
+2:      moveq   #15,%d1
+        cmp.l   %d1,%d2
+        ble.s   3f
+        move.l  %d1,%d2                           | clamp to 15
+        bsr.w   acc_centre_d3                     | stopped at 15
+3:      cmp.l   %d4,%d2
+        beq.s   7f                                | unchanged: no write, no notice
+        move.l  %d2,%d0
+        move.l  %d3,%d1
         bsr.w   set_field
         tst.l   %d1
         beq.s   7f
         subq.l  #1,%d1
-        beq.s   3f
+        beq.s   4f
         clr.l   -(%sp)                            | lfo-rnd 1.0's word moved out:
-        move.l  %sp@(24),-(%sp)                   | clear it in the kit's bank too
+        move.l  %sp@(28),-(%sp)                   | clear it in the kit's bank too
         jsr     shared_mark_changed
         addq.l  #8,%sp
-3:      jsr     notify
-7:      movem.l (%sp),%d2-%d3/%a2
-        lea     12(%sp),%sp
+4:      jsr     notify
+7:      movem.l (%sp),%d2-%d4/%a2
+        lea     16(%sp),%sp
         moveq   #1,%d0
         rts
+
+        | acc_shift(d3 = field) -> d4 = its unit's shift. Keeps the rest.
+        | acc_centre(d4 = shift): the sum to half an entry; clobbers d0/d1.
+        | acc_centre_d3(d3 = field): the same; clobbers d0/d1 and keeps d4.
+acc_shift:
+        moveq   #DST_SHIFT,%d4
+        btst    #0,%d3
+        beq.s   1f
+        moveq   #DEP_SHIFT,%d4
+1:      rts
+acc_centre:
+        move.l  %d4,%d1
+        bra.s   1f
+acc_centre_d3:
+        moveq   #DST_SHIFT,%d1
+        btst    #0,%d3
+        beq.s   1f
+        moveq   #DEP_SHIFT,%d1
+1:      moveq   #1,%d0
+        lsl.l   %d1,%d0
+        lsr.l   #1,%d0
+        move.l  %d0,lfo_rnd_acc
+        rts
+
+        .align  2
+lfo_rnd_acc:                                      | the turn sum, 8.8, 0..unit-1
+        .long   0
+lfo_rnd_acc_field:                                | the field it is for, or -1
+        .long   -1
 
         | ------------------------------------------------------------------
         | text(t), core_params: ids 1..4' text; t = {obj, id, value, buf}.
