@@ -81,6 +81,14 @@ On a unit (reported by the author, 23 November 2026), Digitakt II OS 1.17 with t
 
 The kept sound is in memory only: a project saved while tracks are linked keeps the copies, and another kit or project loaded while linked puts nothing back.
 
+The restore's cases from the owner's review, on a unit (reported by Claptom-music, 1 December 2026), image `d3372d20` (base `42465f2a`):
+
+| Case | Result |
+| --- | --- |
+| SAVE PROJECT while linked, a power cycle, VOICES back to 1 | as documented: tracks 2 and 3 stay copies of the lead |
+| A pattern change while linked (track 2's TRIG velocity 40 on patterns A and B, track 1's 100), VOICES back to 1 on pattern B | fail: track 2 read 100 on both patterns. Cause: lowering VOICES 3 to 1 passes 2, whose regroup kept the lead's copy over track 2's own settings, and the settings went back only into the pattern on screen. Fixed (`7ab9a25f2`): what was kept is never kept over, and the settings go back into the pattern they came from. Emulator (`cf_script`, track 2's first TRIG default poked to 40 on A01, VOICES 3 on A01, VOICES 1 on A02): A01 reads 40 again, A02 keeps the lead's (the documented loss); before the fix, 100 on both. To check again on a unit. |
+| A kit reload while linked, then VOICES back to 1 | pass: tracks 2 and 3 get their own sounds back (the same kit) |
+
 Release checks of base `948be0c4` on image `27dfadf8` (that base with Morpha), reported by Claptom-music, 25 November 2026:
 
 | Case | Reported |
