@@ -1,10 +1,10 @@
 {
   "kind": "owner-approved-update",
   "id": "usb-audio-out-tracks-main-cue",
-  "version": "0.4.2-experimental",
-  "sourceSha256": "0999bbb9d4b86aadfece80c13c0f1480f5eec9c89ee097a70ddab2463ce18b19",
+  "version": "0.4.3-experimental",
+  "sourceSha256": "860ffa3425d3ae25122ddfbf8cd6b1d9659e3051f260d329cc667c17a47de11e",
   "approvedBy": "repeat98",
-  "approvedOn": "2026-11-27",
+  "approvedOn": "2026-11-30",
   "waived": [
     "current-build-hardware",
     "chip-worst-case-cycles",
@@ -12,6 +12,6 @@
     "release-documentation"
   ],
   "retainedUiVersion": "0.4.0-experimental",
-  "ownerStatement": "I approve USB Audio 0.4.2-experimental: it fixes the #2263 buzz on macOS and costs less CPU than 0.4.1; tested on my MKII on 26-27 November 2026.",
-  "reason": "#2263: on macOS, 0.4.1's adaptive input and asynchronous recording slid the Mac's I/O buffer 2.6 frames a second until it buzzed; 0.4.2 sends the recording on the host's clock while the host plays in and trims the drift on the unit. Main + Cue now does the built-in's work (once-a-frame flag, the built-in's copy) and the POST gain history runs only for POST. Owner's MKII, macOS: 10 minutes clean; a Main + Cue recording's own cost about half of 0.4.1's (16 to 7.6 points of the frame interrupt in one scene), then 1.2 points and 9 of the longest frame less with the built-in's copy (A/B in one scene); every USB AUDIO setting changed idle, recording and playing in on 0.8.2 with no USB incident; the release on the flashed 0.8.2 installed, recorded and rolled back. Windows after the release, on the owner's PC (owner, 27 November 2026). Not run: 20 channels, an MKI, a Keep and a power cycle. Package SHA-256 c2597a32fa3d863490d17e728a7c7a40b2c7dc147e661df77ff62e94b5bb12db."
+  "ownerStatement": "I approve USB Audio 0.4.3-experimental: it costs almost nothing at rest, records cheaper than 0.4.2 in lighter projects and no dearer in busy ones, and the release ran ten minutes on my MKII on macOS with no buzz (30 November 2026).",
+  "reason": "Recording costs less CPU and almost nothing at rest: a packet that is one run of ring words is copied with moveml, the producer skips the sixteen track words whenever no packet sends one, and the frame hook returns before its register save while no computer streams; a change that starts sending tracks without a reconnect sends them silent for one ring lap. Owner's MKII, 0.8.4 twin 16c87945: recording MAIN 46.7 to 37.4 % of the frame interrupt, with Windows playing in 50.7 to 40.0 %, 16 channels 56.7 to 50.3 %, installed at rest +0.1 over the base; the audio the same as 0.4.2's; Windows 11 duplex clean. Against the built-in MAIN + CUE on twins of the same 0.8.5 source in one busy scene (C02, DELAY on every track), recording with INPUTS OFF: 3.1 % of a frame longer and 3.6 idle points less; with INPUTS AB both 0.4.2 and 0.4.3 record at about 51 % against the built-in's 41 %, longest frames up to 104-105 %, no late entry wait. The release itself ten minutes on macOS playing into INPUTS AB while recording: no buzz (sidebands -62 to -75 dB). Not run: 20 channels, INPUTS ABCD, POST LEVEL, an MKI, a Keep and a power cycle. Package SHA-256 3c3c996d2789f4aa96526628c5e794c4b52c056b19615499307b42092a87fb79."
 }

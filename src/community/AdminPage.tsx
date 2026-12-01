@@ -10,7 +10,7 @@ import { AccountMailHealth, AccountRequestInbox } from './AccountRequests'
 import { StatisticsPanel } from './StatisticsPanel'
 import { AccountStatistics } from './AccountStatistics'
 import { CommunityActivity } from './CommunityActivity'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, post } from './api'
 import { useCommunity } from './context'
 import { AdminOverview } from './AdminOverview'
@@ -26,6 +26,8 @@ import { AnnouncementsPanel } from './AnnouncementsPanel'
 import { NewsPanel } from './NewsPanel'
 import { DiagnosticsMailPanel } from './DiagnosticsMailPanel'
 import type { PublishedModule } from './api'
+// Its charts, styles and base release dates load only when the view opens.
+const StabilityAdmin = lazy(() => import('./StabilityAdmin').then(module => ({ default: module.StabilityAdmin })))
 type ReviewEvent = { id: string; module_id: string; action: string; note: string; created_at: string; actor: string }
 function PublishedModules({ onChange }: { onChange: () => void }) {
   const [items, setItems] = useState<PublishedModule[]>([]), [error, setError] = useState(''), [loading, setLoading] = useState(true), [selected, setSelected] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false)
@@ -116,6 +118,7 @@ function SectionContent({ section, query }: { section: AdminSection; query: URLS
     case 'announcements': return <AnnouncementsPanel/>
     case 'news': return <NewsPanel/>
     case 'history': return <ReviewHistory/>
+    case 'stability': return <Suspense fallback={<p role="status">Loading the Stability view…</p>}><StabilityAdmin machine={query.get('machine')}/></Suspense>
   }
 }
 

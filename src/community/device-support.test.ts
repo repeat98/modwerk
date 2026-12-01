@@ -42,7 +42,7 @@ async function fixture(siteToken = SITE_TOKEN) {
 describe('device maintainers', () => {
   it('names one person per device and groups a person’s devices on one card', () => {
     const people = deviceMaintainers()
-    expect(people.map(person => person.login)).toEqual(['repeat98', 'prodbysmolec', 'npp1993', 'durchgemacht'])
+    expect(people.map(person => person.login)).toEqual(['repeat98', 'btzz5w8w5d-star', 'prodbysmolec', 'GSM1980', 'npp1993', 'durchgemacht', 'themanro'])
     expect(maintainedDevices('NPP1993').map(device => device.id)).toEqual(['analog-rytm-mkii', 'analog-rytm-mki'])
     expect(deviceNames(maintainedDevices('npp1993'))).toEqual(['Analog Rytm'])
     expect(maintainedDevices('someone-else')).toEqual([])
@@ -97,7 +97,7 @@ describe('device maintainer Ko-fi support', () => {
     expect((await pay('wrong-token-0000')).status).toBe(401)
     expect(await rytm()).toMatchObject({ koFiUrl: 'https://ko-fi.com/rytm', goal: 50, currency: 'USD', total: 7.5 })
     expect(await coverage()).toBe(4) // the site's own Ko-fi counts only its own tips
-    expect((await maintainers()).maintainers.map(item => item.login)).toEqual(['prodbysmolec', 'npp1993', 'durchgemacht'])
+    expect((await maintainers()).maintainers.map(item => item.login)).toEqual(['btzz5w8w5d-star', 'prodbysmolec', 'GSM1980', 'npp1993', 'durchgemacht', 'themanro'])
     const stored = JSON.stringify(db.prepare('SELECT * FROM kofi_payments').all())
     for (const personal of ['Real Person', 'person@mail.test', MAINTAINER_TOKEN]) expect(stored).not.toContain(personal)
   })
@@ -118,11 +118,14 @@ describe('the support page', () => {
     expect(html).toContain('<h1>')
     expect(html).toContain('Device maintainers')
     for (const text of ['Octatrack', 'Analog Rytm', 'Model:Cycles', 'Digitone II', 'Jannik Aßfalg', 'https://github.com/npp1993', 'https://github.com/durchgemacht', 'https://github.com/prodbysmolec']) expect(html).toContain(text)
-    expect(html.match(/<h3><a[^>]*>Analog Rytm<\/a><\/h3>/g)).toHaveLength(1)
+    // A tile's photo and title open its maintainer's Ko-fi, never the library; until that link loads, the title is plain.
+    expect(html).toMatch(new RegExp('<h3><a href="' + SUPPORT_URL.replace(/[.?/]/g, '\\$&') + '"[^>]*>Octatrack</a></h3>'))
+    expect(html.match(/<h3>Analog Rytm<\/h3>/g)).toHaveLength(1)
+    expect(html).not.toMatch(/class="support-tile-art" href="#/)
     expect(html).toContain('href="' + SUPPORT_URL + '"')
     // Devices nobody maintains yet, one per name, each with a mail to apply.
     expect(html).toContain('Looking for maintainers')
-    expect(html).toContain('mailto:support@modwerk.app?subject=Maintainer%20application%3A%20Digitakt%20II')
+    expect(html).toContain('mailto:support@modwerk.app?subject=Maintainer%20application%3A%20Tonverk')
     expect(html.match(/subject=Maintainer%20application%3A%20Analog%20Four"/g)).toHaveLength(1)
     expect(html).not.toContain('body=')
     expect(html).not.toContain('subject=Maintainer%20application%3A%20Analog%20Rytm')
