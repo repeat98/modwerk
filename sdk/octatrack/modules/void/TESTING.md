@@ -58,7 +58,7 @@ Package SHA-256 `333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336
 
 | # | Step | Result |
 | --- | --- | --- |
-| 1 | module:doctor | passed after evidence (fingerprint rebuild still open until package import) |
+| 1 | module:doctor | passed (every integration point green after package import) |
 | 2 | modules:compat | passed |
 | 3 | name the build | `333dd706` (published `.mwrm`) |
 | 4 | cycle / perf stamp | passed (`evidence/performance.json`, stamp `c534edb6…`) |
