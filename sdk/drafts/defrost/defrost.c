@@ -1,75 +1,99 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (C) 2026 Andrey Sidorkin
  *
- * DEFROST: a frozen Echo Freeze Delay no longer plays on forever. On STOP, or
- * when the Part changes (another Part, or a pattern of another bank), every
- * track whose FX2 is the stock DELAY (Echo Freeze Delay, id 8) that can loop
- * forever (LOCK on, or FB at 127; a trigless trig locking SEND to 0 freezes it)
- * drops its FB to LOW_STOP or LOW_PART, so the repeats die away like a normal echo tail (FB
- * falling gradually sounded no different). SEND and LOCK stay: turning LOCK
- * off moved the last repeat closer. At PLAY, or HOLD ticks of playing later,
- * it puts the track's own FB back, so nothing is saved and the next PLAY sounds as stock.
- * STOP, STOP, STOP stays stock's: it already cuts the echo at once. (All heard
- * on an MKI, 1 December 2026.)
+ * DEFROST: a frozen Echo Freeze Delay no longer plays on forever. A frozen
+ * echo is a track whose FX2 is the stock DELAY (Echo Freeze Delay, id 8) that
+ * can loop forever: LOCK on, or FB at 127 (a trigless trig locking SEND to 0
+ * right after a one-shot freezes it).
  *
- * Where it acts (OS 1.40C, read on the unit through the developer base): the
- * DSP frame record of track t is 0x80000110 + 64 t, in two copies 512 bytes
- * apart (ping and pong). FX2 id is halfword +56, FX2 page 1 sits in the high
- * bytes of +24..+34 (FB +26, VOL +28, SEND +34), its SETUP page in bytes
- * +48..+53 (LOCK +52). Writing only the record changed nothing heard (MKI,
- * 1 December 2026): stock rebuilds it every frame, see LANES below.
+ * - STOP: its FB drops to LOW_STOP, so the repeats die away like a normal echo
+ *   tail, until PLAY puts its own FB back.
+ * - A Part change (another Part, or a pattern of another bank) while it rings:
+ *   stock applies the new Part's FX2 values at once but keeps the running
+ *   effect until the track's next trig, so a DELAY went on with another
+ *   effect's values and died in two repeats. Defrost puts the DELAY's own
+ *   values back, FB at LOW_PART, until the track's effect really changes, then
+ *   gives the new effect its values. When the new Part has DELAY there too, it
+ *   only lowers the new FB to LOW_PART, for HOLD ticks of playing.
  *
- * The transport word 0x800065b8 is 1 while playing; 0x80000002/0x80000003
- * hold the current bank and Part. The tick reads three words each tick; it
- * writes FB once when a fade starts and once when it ends.
+ * FB falling gradually sounded no different, turning LOCK off moved the last
+ * repeat closer, and STOP, STOP, STOP stays stock's: it cuts the echo at once
+ * (all heard on an MKI, 1 December 2026).
+ *
+ * Where it acts (OS 1.40C, read on the unit through the developer base): stock
+ * rebuilds the DSP frame record of track t (0x80000110 + 64 t, two copies 512
+ * bytes apart) every frame, FX2 page 1 (high bytes of +24..+34) from the scene
+ * output 0x80000a50 + 64 t (+48..) and that from the live lane 0x80000810 +
+ * 72 t (FX2 page 1 = bytes 24..29, SETUP 0x38..0x3d), which a Part change
+ * rewrites and a trig rewrites only where locked. A value is written to all
+ * four. The running FX2 id is halfword +56 of the record; the one a Part holds
+ * is byte 0x8ed88 + t of Part p (0x18b2 bytes each) in the current bank, whose
+ * RAM the long at 0x46c82456 points to. The transport word 0x800065b8 is 1
+ * while playing; 0x80000002/0x80000003 hold the current bank and Part.
+ *
+ * Each tick reads the transport, the Part and the eight FX2 ids, and keeps a
+ * copy of the six FX2 values of a frozen echo (none at rest); it writes only
+ * when a fade starts or ends.
  *
  * generate.py compiles this into defrost_core.s, the unit manifest.py links;
  * verify.py runs it on the host against a fake RAM. */
 #include <stdint.h>
 
 /* FB while the loop dies away. At STOP 90 ended it in two repeats and 115 was
- * too long; at a Part change 115 was too short (MKI, 1 December 2026). */
+ * too long (MKI, 1 December 2026). */
 #define LOW_STOP 105u
 #define LOW_PART 122u
-#define HOLD 1200u               /* UI ticks (60 a second): 20 s at LOW while playing, then the own FB is back */
+#define HOLD 1200u               /* UI ticks (60 a second): 20 s of playing */
 #define TRACKS 8u
+#define SLOTS 6u                 /* FX2 page 1: TIME FB VOL BASE WDTH SEND */
+#define FB 1u
 #define DELAY_ID 8u
-#define R_FX2 56u                /* halfword: FX2 id */
-#define R_FB 26u                 /* byte: FX2 page 1 slot B */
-#define R_SEND 34u               /* byte: FX2 page 1 slot F */
-#define R_LOCK 52u               /* byte: FX2 SETUP slot 10 */
-/* Stock rebuilds the frame record every frame (0x4000cae8): page 1 from the
- * scene/LFO output 0x80000a50 + 64 t (+48.. = record +24..), SETUP from the
- * live lane 0x80000810 + 72 t, which a trig rewrites (slot k at byte k, FX2
- * page 1 = 24..29, FX2 SETUP = 0x38..0x3d). A value is written to all of them. */
+#define R_FX2 56u                /* record halfword: the running FX2 id */
+#define R_LOCK 52u               /* record byte: FX2 SETUP slot 10 */
 #define LANES 0x80000810u
 #define OUTS 0x80000a50u
-
-#ifdef DEFROST_HOST
-extern uint8_t defrost_ram[];    /* the host test's fake 0x80000000 page */
-#define RAM(a) (defrost_ram + ((a) - 0x80000000u))
-#define HIDDEN                   /* the test garbages the state */
-#else
-#define RAM(a) ((volatile uint8_t *)(a))
-#define HIDDEN static
-#endif
 #define RECORDS 0x80000110u
 #define PONG 512u
 #define TRANSPORT 0x800065b8u
 #define BANK_PART 0x80000002u
+#define PART 0x80000003u
+#define PART_FX2 0x8ed88u
+#define PART_SIZE 0x18b2u
+
+#ifdef DEFROST_HOST
+extern uint8_t defrost_ram[];    /* the host test's fake 0x80000000 page */
+extern uint8_t defrost_bank[];   /* and the current bank's RAM */
+#define RAM(a) (defrost_ram + ((a) - 0x80000000u))
+#define BANK() (defrost_bank)
+#define HIDDEN                   /* the test garbages the state */
+#else
+#define RAM(a) ((volatile uint8_t *)(a))
+#define BANK() ((volatile uint8_t *)(uintptr_t)((uint32_t)*(volatile uint16_t *)0x46c82456u << 16 \
+                                                | *(volatile uint16_t *)0x46c82458u))
+#define HIDDEN static
+#endif
 
 struct defrost_api { volatile uint32_t value; };   /* modwerk_runtime_api */
 
-#define MAGIC 0x44465231u      /* "DFR1": card builds do not zero .bss */
+#define MAGIC 0x44465232u      /* "DFR2": card builds do not zero .bss */
+
+enum { UNTIL_PLAY = 1, UNTIL_TIME, UNTIL_SWITCH };
+
+struct defrost_track {
+    uint8_t mode;              /* 0 free, else when its own values come back */
+    uint8_t slots;             /* the FX2 page 1 slots Defrost wrote, one bit each */
+    uint8_t own[SLOTS];        /* the values to put back */
+    uint8_t put[SLOTS];        /* the values written: another one means a lock or knob took the slot */
+    uint8_t snap[SLOTS];       /* a frozen echo's values, as last seen */
+};
 
 struct defrost_state {
     uint32_t magic, fades;     /* fades: how many times a fade started (DIAG's value) */
     uint16_t where;            /* bank << 8 | Part, as last seen */
+    uint16_t left;             /* playing ticks left for UNTIL_TIME */
     uint8_t playing;           /* transport as last seen */
-    uint8_t active;            /* tracks Defrost holds, one bit each: fading, then emptying */
-    uint16_t left;             /* ticks left at LOW */
-    uint8_t fb[TRACKS];        /* each held track's FB when it began */
-    uint8_t wrote[TRACKS];     /* the FB last written: another value means a lock or knob took it */
+    uint8_t frozen;            /* tracks whose snap is current, one bit each */
+    struct defrost_track t[TRACKS];
 };
 HIDDEN struct defrost_state df;
 static struct defrost_state *volatile df_at = &df;
@@ -79,17 +103,23 @@ static volatile uint8_t *record(unsigned copy, unsigned t)
     return RAM(RECORDS) + copy * PONG + 64u * t;
 }
 
-static int frozen_echo(volatile uint8_t *r)
-{
-    return r[R_FX2] == 0 && r[R_FX2 + 1u] == DELAY_ID && (r[R_LOCK] != 0 || r[R_FB] >= 127u);
-}
-
 static volatile uint8_t *lane(unsigned t)
 {
     return RAM(LANES) + 72u * t;
 }
 
-/* One FX2 page 1 slot (0-5) in the lane, the scene output and both record copies. */
+static int delay_runs(unsigned t)
+{
+    volatile uint8_t *r = record(0, t);
+    return r[R_FX2] == 0 && r[R_FX2 + 1u] == DELAY_ID;
+}
+
+static int frozen_echo(unsigned t)
+{
+    return delay_runs(t) && (record(0, t)[R_LOCK] != 0 || lane(t)[24u + FB] >= 127u);
+}
+
+/* One FX2 page 1 slot in the lane, the scene output and both record copies. */
 static void put1(unsigned t, unsigned slot, uint8_t v)
 {
     lane(t)[24u + slot] = v;
@@ -98,46 +128,68 @@ static void put1(unsigned t, unsigned slot, uint8_t v)
     record(1, t)[24u + 2u * slot] = v;
 }
 
-/* A trig rewrites only the locked slots of the lane, so what Defrost wrote
- * would stay: it puts each held track's own FB back once the line is
- * empty, at PLAY, or before it starts again. */
-static void restore(struct defrost_state *s)
+static void write(struct defrost_track *d, unsigned t, unsigned slot, uint8_t v)
 {
+    put1(t, slot, v);
+    d->put[slot] = v;
+    d->slots |= (uint8_t)(1u << slot);
+}
+
+/* Its own values back, in every slot nobody has changed since. */
+static void release(struct defrost_track *d, unsigned t)
+{
+    for (unsigned k = 0; k < SLOTS; ++k)
+        if ((d->slots >> k & 1u) && lane(t)[24u + k] == d->put[k]) put1(t, k, d->own[k]);
+    d->mode = 0;
+    d->slots = 0;
+}
+
+static uint8_t lower(uint8_t fb, unsigned low)
+{
+    return fb > low ? (uint8_t)low : fb;
+}
+
+static void on_stop(struct defrost_state *s)
+{
+    int any = 0;
     for (unsigned t = 0; t < TRACKS; ++t) {
-        if (!(s->active >> t & 1u)) continue;
-        if (lane(t)[25] == s->wrote[t]) {     /* a lock or a knob that took FB keeps it */
-            put1(t, 1, s->fb[t]);
+        struct defrost_track *d = &s->t[t];
+        if (d->mode) {                          /* already held: only lower */
+            if (d->mode == UNTIL_TIME) d->mode = UNTIL_PLAY;
+            write(d, t, FB, lower(d->put[FB], LOW_STOP));
+            any = 1;
+        } else if (frozen_echo(t)) {
+            d->own[FB] = lane(t)[24u + FB];
+            write(d, t, FB, lower(d->own[FB], LOW_STOP));
+            d->mode = UNTIL_PLAY;
+            any = 1;
         }
     }
-    s->active = 0;
-    s->left = 0;
+    s->fades += (uint32_t)any;
 }
 
-static void begin(struct defrost_state *s, unsigned low)
+static void on_part(struct defrost_state *s)
 {
-    uint8_t any = 0;
-    restore(s);
+    volatile uint8_t *ids = BANK() + *RAM(PART) * PART_SIZE + PART_FX2;
+    int any = 0;
     for (unsigned t = 0; t < TRACKS; ++t) {
-        if (!frozen_echo(record(0, t))) continue;
-        uint8_t fb = lane(t)[25];
-        uint8_t v = fb > low ? (uint8_t)low : fb;
-        s->fb[t] = fb;
-        s->wrote[t] = v;
-        put1(t, 1, v);
-        any |= (uint8_t)(1u << t);
+        struct defrost_track *d = &s->t[t];
+        d->mode = 0;                            /* the Part rewrote the lane: nothing to put back */
+        d->slots = 0;
+        if (!(s->frozen >> t & 1u) || !delay_runs(t)) continue;
+        for (unsigned k = 0; k < SLOTS; ++k) d->own[k] = lane(t)[24u + k];
+        if (ids[t] == DELAY_ID) {               /* DELAY here too: its values, a lower FB */
+            write(d, t, FB, lower(d->own[FB], LOW_PART));
+            d->mode = UNTIL_TIME;
+        } else {                                /* another effect waits for the trig: the DELAY's values meanwhile */
+            for (unsigned k = 0; k < SLOTS; ++k)
+                write(d, t, k, k == FB ? lower(d->snap[FB], LOW_PART) : d->snap[k]);
+            d->mode = UNTIL_SWITCH;
+        }
+        any = 1;
     }
-    s->active = any;
-    s->left = any ? HOLD : 0;
-    if (any) ++s->fades;
-}
-
-/* Stopped, the low FB stays until PLAY: back at 127 a quiet tail would freeze again. */
-static void step(struct defrost_state *s, uint8_t playing)
-{
-    for (unsigned t = 0; t < TRACKS; ++t)
-        if ((s->active >> t & 1u) && lane(t)[25] != s->wrote[t])
-            s->active &= (uint8_t)~(1u << t);   /* a lock or a knob took FB: it is stock's again */
-    if (playing && --s->left == 0) restore(s);
+    s->left = HOLD;
+    s->fades += (uint32_t)any;
 }
 
 void defrost_tick(struct defrost_api *api)
@@ -153,11 +205,32 @@ void defrost_tick(struct defrost_api *api)
         s->where = where;
         return;
     }
-    if (where != s->where) begin(s, LOW_PART);
-    else if (s->playing && !playing) begin(s, LOW_STOP);
-    else if (!s->playing && playing) restore(s);
+    if (where != s->where) on_part(s);
+    else if (s->playing && !playing) on_stop(s);
+    int start = !s->playing && playing;
+    int timed = playing && s->left && --s->left == 0;
     s->playing = playing;
     s->where = where;
-    if (s->active) step(s, playing);
+
+    uint8_t frozen = 0;
+    for (unsigned t = 0; t < TRACKS; ++t) {
+        struct defrost_track *d = &s->t[t];
+        if (d->mode) {
+            int taken = 0;
+            for (unsigned k = 0; k < SLOTS; ++k)
+                if ((d->slots >> k & 1u) && lane(t)[24u + k] != d->put[k]) taken = 1;
+            if (taken                                           /* a lock or knob took a slot */
+                || (d->mode == UNTIL_PLAY && start)
+                || (d->mode == UNTIL_TIME && timed)
+                || (d->mode == UNTIL_SWITCH && !delay_runs(t))) /* the trig changed the effect */
+                release(d, t);
+            if (d->mode == UNTIL_SWITCH) continue;              /* its lane holds the old DELAY's values */
+        }
+        if (frozen_echo(t)) {
+            for (unsigned k = 0; k < SLOTS; ++k) d->snap[k] = lane(t)[24u + k];
+            frozen |= (uint8_t)(1u << t);
+        }
+    }
+    s->frozen = frozen;
     api->value = s->fades;
 }
