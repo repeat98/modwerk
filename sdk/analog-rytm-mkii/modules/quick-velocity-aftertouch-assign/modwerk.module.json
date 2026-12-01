@@ -205,8 +205,8 @@
     {
       "path": "media/thumbnail.svg",
       "kind": "thumbnail",
-      "caption": "Improved Modulation: hold a key and turn a knob to link or lock it; RECORD + YES writes a recorded take as locks.",
-      "alt": "Five held keys, FIX, CHRO, LFO, SCENE and PERF, lead into one knob; the turn comes out as a velocity link, an aftertouch link, the LFO depth, a scene lock or a performance lock. Below, RECORD + YES: a recorded move and an arrow to a row of step locks.",
+      "caption": "Improved Modulation: hold a key and turn a knob to link or lock it; live-record performance moves and keep them as locks.",
+      "alt": "Five held keys, FIX, CHRO, LFO, SCENE and PERF, lead into one knob; the turn comes out as a velocity link, an aftertouch link, the LFO depth, a scene lock or a performance lock. Below, LIVE REC PERF MOVES: a recorded move, then YES and a row of step locks.",
       "credit": "Nathaniel Pavel",
       "license": "GPL-3.0-or-later",
       "source": "Original conceptual illustration in the shared signal-art style; not a device screenshot."
