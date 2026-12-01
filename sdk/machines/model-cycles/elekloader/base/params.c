@@ -20,7 +20,8 @@
  *   tick, after the builder (on a unit, CC 20 .. 23 reached nothing until it did, 30 November 2026).
  * - A descriptor's interface object (0x40a71754 + 100 d): +0x10 its steps, +0x20 its formatter (fn, value, buffer),
  *   +0x2c the "Error" picture, cleared.
- * - ParameterPageView's knob lookup, its vtable's 0x401005a8 (stock 0x4001e814): (view, knob, FUNC, track or -1) ->
+ * - ParameterPageView's knob lookup 0x4001e814, reached only through its vtable (0x401005a8): (view, knob, FUNC, track
+ *   or -1) ->
  *   the descriptor under the knob, for a turn (-1), the popup at a track change (-1) and Control All (each track).
  *   Knobs: 2 PITCH, 3 DECAY, 4 .. 7 COLOR .. CONTOUR. MACHINES is key 5 (0x4007faf4).
  * - LFO + a knob (0x4001eaa2) takes its descriptor from the machine record's knob list, not from the lookup:
@@ -85,7 +86,8 @@ typedef uint32_t word_t;                         /* the firmware returns pointer
 #define CALL1(a, x) ((word_t (*)(word_t))(a))((word_t)(x))
 #define HELD(k) ((int (*)(int))0x4007faf4u)(k)
 #define UI(d) ((uint8_t *)0x40a71754u + 100u * (d))
-#define LOOKUP(v, k, f, t) ((uint32_t (*)(void *, uint32_t, uint32_t, int32_t))0x4001e814u)(v, k, f, t)
+uint32_t mw_param_knob_stock(void *view, uint32_t knob, uint32_t func, int32_t track);   /* params.s */
+#define LOOKUP(v, k, f, t) mw_param_knob_stock(v, k, f, t)
 #define PLAYING(t) (((uint8_t *const volatile *)0x800017ecu)[t])   /* the sound the track's note plays, or 0 */
 #define TARGETS(t) ((uint8_t *)0x800015aeu + 66u * (t))            /* the audio's copy of its k 0 .. 32 */
 #define PTR(p) ((int32_t)(uintptr_t)(p))
@@ -312,7 +314,7 @@ void mw_params_boot(void)
 
 /* ---------------------------------------------------------------- the knobs */
 
-/* ParameterPageView's knob lookup (its vtable's 0x401005a8): MACHINES held + COLOR, SHAPE, SWEEP or CONTOUR gives P1 ..
+/* ParameterPageView's knob lookup (a jmp at its start, 0x4001e814): MACHINES held + COLOR, SHAPE, SWEEP or CONTOUR gives P1 ..
  * P4 of the track's machine, also with FUNC, TRACK, LFO or a trig held; a knob without a param gives descriptor 5,
  * which changes nothing. Control All (track >= 0, after the selected track's answer was a param) sets the param on
  * every track, where nothing reads it on a machine without it; a hidden param keeps its word (descriptor 5: the edit

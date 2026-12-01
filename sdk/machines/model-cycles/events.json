@@ -1051,10 +1051,10 @@
           "what": "a knob's descriptor for machines 0 .. 13"
         },
         {
-          "site": "0x401005a8",
-          "length": 4,
-          "guard": "61c7afb6c1f95a2c67691ade2d891e8153dccce5f243e14ba28b4dc82c23c5bc",
-          "op": "ptr",
+          "site": "0x4001e814",
+          "length": 6,
+          "guard": "b806f010f13616a431043cb7fbc959a028b2fda3c89c9b829d70d30c346b9224",
+          "op": "jmp",
           "target": "mw_param_knob",
           "what": "ParameterPageView's knob lookup: MACHINES held + COLOR, SHAPE, SWEEP or CONTOUR gives P1 .. P4 of the track's machine"
         },

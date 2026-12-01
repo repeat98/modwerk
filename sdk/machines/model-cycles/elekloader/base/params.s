@@ -1,10 +1,18 @@
 | SPDX-License-Identifier: GPL-3.0-or-later
 | Modwerk's Model:Cycles base: the sites of a machine's params P1 .. P4 (params.c, base.json), OS 1.13. Each keeps the
-| registers the code after it reads; the C it calls keeps d2-d7/a2-a6. The knob lookup is params.c's own
-| (mw_param_knob, through the vtable entry 0x401005a8).
+| registers the code after it reads; the C it calls keeps d2-d7/a2-a6.
 
         .text
         .extern mw_param_lfo, mw_param_lfo_keep, mw_params_machine_set
+
+| 0x4001e814 (6 bytes, jmp to params.c's mw_param_knob): ParameterPageView's knob lookup, (view, knob, FUNC, track) on
+| the stack as C passes them; only its vtable (0x401005a8) reaches it. mw_param_knob_stock is stock's lookup: the two
+| replaced instructions (lea -52(sp),sp ; moveq #13,d0), then on into its body.
+        .globl  mw_param_knob_stock
+mw_param_knob_stock:
+        lea     -52(%sp),%sp
+        moveq   #13,%d0
+        jmp     0x4001e81a
 
 | 0x4001f886 (6 bytes, jsr): ParameterPageView's encoder handler asks whether TRACK is held (pea 2 ; jsr (a4), a4
 | isKeyHeld), on every turn and before every edit (a turn or FUNC 0x4001f950, a p-lock 0x4001f962, Control All

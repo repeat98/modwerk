@@ -994,10 +994,10 @@
         "target": "mw_switch_load"
       },
       {
-        "addr": "0x401005a8",
-        "len": 4,
-        "stockSha256": "61c7afb6c1f95a2c67691ade2d891e8153dccce5f243e14ba28b4dc82c23c5bc",
-        "op": "ptr",
+        "addr": "0x4001e814",
+        "len": 6,
+        "stockSha256": "b806f010f13616a431043cb7fbc959a028b2fda3c89c9b829d70d30c346b9224",
+        "op": "jmp",
         "target": "mw_param_knob"
       },
       {

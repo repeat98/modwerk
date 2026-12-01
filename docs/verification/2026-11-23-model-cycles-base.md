@@ -163,7 +163,7 @@ a pattern plays is refused at the end of the trial (`unsafe (playing?)`), as the
 Not run on this build: a power cycle with a kept module; GATE as a switch; a switch on a preview note; two machine
 modules; p-locks, LFOs and MIDI CC on an added machine's knobs; recovery with the stock `.syx` over MIDI IN.
 
-## The machines' params and the stock fallback (base 841c3411, 1 December 2026)
+## The machines' params and the stock fallback (base 12c3fee4, 1 December 2026)
 
 Release bases built from the stock `model-cycles_OS1.13.syx` and flashed with Elektron Transfer on the submitter's
 Model:Cycles: `c3e2c657…` (`--version PP01`), `af9b5c71…` (PP02, the params; `fe08d43c…`) and `841c3411…` (PP03, the
@@ -185,6 +185,11 @@ Tune (bipolar), P2 Fold, P3 Sub (a switch) and no P4, built by `build_sites.py` 
 | 24 | that project on stock 1.13: MACHINES, a held trig and a knob, PLAY | pass: nothing freezes, both play CHORD |
 | 25 | back on PP03, the project loaded | both play CHORD: stock wrote its working state back without a save (the sound has CHORD, no mark and P1-P4 at 0); the pattern's file kept the row of index 33, its lock still came back as CHORD |
 | 27 | PP03: a new project, track 1 on SINE, a p-lock to SINE on track 3 step 1, saved, another project loaded, this one again | pass: both play SINE |
+
+The release base `12c3fee4…` (PP04, `977fb45c…`, 52088 bytes `.run`) takes the knob lookup with a jmp at its start
+(0x4001e814) instead of its vtable entry, which a base site of 4 bytes could not hold. Flashed with Transfer, SINE kept:
+MACHINES held + COLOR, SHAPE, SWEEP give Tune, Fold, Sub with their names, CONTOUR "---"; a p-lock of Fold heard on its
+step; on KICK, COLOR as stock and "---" with MACHINES held.
 
 Not run: a power cycle with a kept module; P1-P4 through Control All; a hidden param; two machine modules; recovery
 with the stock `.syx` over MIDI IN.

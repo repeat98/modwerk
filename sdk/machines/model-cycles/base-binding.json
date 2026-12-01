@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "identity": "841c3411537ac61c245a523194bcf4a614023dca6b0d0db785aeaa18a443ecad",
+  "identity": "12c3fee4e2412a3a69118c229a8214d254b2af33fe4503060dc1e855f140aada",
   "package": "core-0.3.elemod",
   "sections": {
     ".boot": 94,
-    ".run": 52076,
+    ".run": 52088,
     ".bss": 125172
   },
   "sites": 136,
