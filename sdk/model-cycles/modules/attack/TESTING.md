@@ -37,7 +37,7 @@ only in what the popup shows; the rise, the fade and the records are the same.
 | Image AT08 (`19becb79…`, the module before the GATE handling linked in from its `.elemod`), nothing over USB: MACHINES + DECAY; attack about 90 on a long sound, project saved, power off and on | 50a44d75 | pass: the popup without USB; after the power cycle the sound still swells in and the popup is there |
 | Image AT10 (`46ce0fa2…`, this source linked in): GATE on, attack about 100, medium decay; a short key press, then a long one | 50a44d75 | pass: the short press plays part of the rise and decays from there; the long one rises, holds while the key is down, decays on release |
 | Image AT10: GATE off, the same sound, a short key press | 50a44d75 | pass: the rise and the decay play out, as before |
-| GATE on, trigs on back-to-back steps (12 to 15), on AT10, on AT08 and on stock 1.13 | 50a44d75 | clicks on some sounds on all three, also on stock: stock's behaviour, not the module's |
+| GATE on, trigs on back-to-back steps (12 to 15), on AT10, on AT08 and on stock 1.13 | 50a44d75 | the same on all three: artefacts on some sounds, as stock 1.13 plays them |
 
 ## Load and memory
 
@@ -84,7 +84,7 @@ Elekloader patcher and named with `--package`.
 | A retrig on a track that still sounds | the module holds the trig back 2 ms and fades the old note | by ear, attack about 0.55 s, then 0 | pass, as reported (base 49e751ef, the same fade) |
 | GATE on: a short and a long note | the module ends the rise when the note ends | AT10, attack about 100, medium decay | pass, as reported |
 | GATE off: a short note | must stay stock's: rise and decay play out | AT10 | pass, as reported |
-| GATE on, trigs on back-to-back steps | clicks on some sounds | AT10, AT08 and stock 1.13 | clicks on all three, stock included: stock's behaviour |
+| GATE on, trigs on back-to-back steps | the rise meets the next trig early | AT10, AT08 and stock 1.13 | as stock 1.13 plays them (artefacts on some sounds there too) |
 | Saved project, reload and power cycle | the word is saved in record slot 31; the module must come back | AT08 (linked in): attack about 90, saved, power off and on | pass, as reported |
 | Without the module | MACHINES + DECAY and CC 73 must stay stock's | AT09, and base 49e751ef after a restart | pass, as reported |
 | Over USB on the base alone | the loader's row as well as the build's | AT09 + package fc785e1f…, kept | pass, as reported |

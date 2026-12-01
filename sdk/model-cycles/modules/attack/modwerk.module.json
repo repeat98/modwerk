@@ -62,7 +62,6 @@
       "Built for OS 1.13 only, on Modwerk's Model:Cycles base with voice hooks and the sound word, ABI 2, each table read from the build (base 50a44d75 or later).",
       "It owns the sound word: only one module that does can be installed.",
       "With attack above 0, a trig on a track that still sounds starts its note 2 ms later, while the old note fades out.",
-      "With GATE on, trigs on back-to-back steps can click on some sounds; stock 1.13 does the same without the module.",
       "Without the module, or on stock 1.13, the saved value stays in the sound and plays nothing; MACHINES + DECAY turns DECAY."
     ]
   },

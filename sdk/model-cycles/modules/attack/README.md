@@ -55,7 +55,6 @@ step so that one hit fades in; put the LFO on ATK for swells that change from no
   everything else still apply.
 - With ATK above 0, a trig on a track that still sounds (above −60 dB) starts its note 2 ms later, while the old note
   fades out. A silent track starts at once.
-- With GATE on, trigs on back-to-back steps can click on some sounds. Stock 1.13 does the same without the module.
 - Without the module, or on stock 1.13, the saved value stays in the sound and plays nothing; MACHINES + DECAY turns
   DECAY and CC 73 does nothing.
 
