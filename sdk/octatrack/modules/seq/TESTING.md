@@ -46,6 +46,15 @@ another base layout). Manual LEVEL via `modwerk_fx2_id2pos` works.
 Author on the same package tip with SEQ + E-Verb + Resonator in a rolled-back
 trial: Modwerk FX destinations on knob D work. Pass.
 
+
+### Shipped package vs earlier record
+
+Package `ffb0ab4d…` (0.1.1-experimental) is the one that ships. The 1 Dec 2026
+unit pass above ran that package (EVRB/MIX, TRIG/PLCK dest sweep with lock peek).
+The functional hardware record now names `ffb0ab4d`. The older `5c88a76b` run
+still documents the 0.1.0 catalog procedure; it does not need a re-qualify for
+this lea-site fix beyond the 0.1.1 unit evidence above.
+
 ## CUE and trial rollback (fix36)
 
 Package SHA-256 `5c88a76b8748de8e656351884e2249805061c2d803ca387820fd2c74a565d771`.

@@ -16128,7 +16128,7 @@
           },
           "moduleVersion": "0.1.1-experimental",
           "sourceSha256": "f4c271507d3323366db1760e8e75d8c29c9641e599f19f288469a0fb3739d84c",
-          "imageSha256": "5c88a76b8748de8e656351884e2249805061c2d803ca387820fd2c74a565d771",
+          "imageSha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
           "cycles": [
             {
               "processor": "coldfire",
@@ -16170,11 +16170,11 @@
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-11-27",
+            "testedOn": "2026-12-01",
             "tester": "ilia-murzinov",
             "sourceRevision": "faff374b9d136f48d4e0159fe480f8f65d27cacc",
-            "imageSha256": "5c88a76b8748de8e656351884e2249805061c2d803ca387820fd2c74a565d771",
-            "summary": "0.1.0-experimental only: MKII, twin 43ac24652a89f28b RAM-booted from release base eb6679620d0c9ed7: catalog test:procedure steps 1-10, CUE tap Undo and project save with power-cycle reload on package 5c88a76b. 0.1.1-experimental package ffb0ab4d not yet on the unit.",
+            "imageSha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
+            "summary": "0.1.1-experimental package ffb0ab4d on MKII twin 0c8b6906 (RAM from release base): EVRB/MIX on knob D with E-Verb on FX2; fx_plock_unit.py TRIG+PLCK dest sweep with LOCK0 peek; author stage 2 pass with Resonator. Prior 0.1.0 package 5c88a76b covered catalog test:procedure steps 1-10 on twin 43ac2465.",
             "limitations": [
               "USB development work RAM-booted a twin of eb667962; the flashed release image itself does not serve development USB.",
               "MKI, KITS beside SEQ on MKI, and Track Solo beside SEQ are not tested on hardware.",

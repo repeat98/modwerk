@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "seq",
   "version": "0.1.1-experimental",
-  "sourceSha256": "c92e1aaf2c3001756e355d6421663f84cc283f6d3158640a514a4e95404dec96",
+  "sourceSha256": "e0ccb8a3a27687c203d6bace71c92072675eb858db0853a59ddcc816277c3834",
   "kind": "coldfire",
   "cycles": {
     "unit": "cycles/event",
