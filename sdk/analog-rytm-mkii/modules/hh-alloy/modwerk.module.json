@@ -27,9 +27,11 @@
       "About 2.3 % of the audio block while it rings."
     ],
     "usage": [
-      "Select the CH track, press FUNC + SRC, choose HH ALLOY and press YES.",
-      "Lock DEC on single steps to mix closed and open hats on one track.",
-      "Turn STK and COL to shape the hit."
+      "Select the CH track, press FUNC + SRC, choose HH ALLOY in the HH section and press YES. Play the pad: the whole open hat.",
+      "Put a trig on every 16th step and turn DEC down to 20 for a closed hat.",
+      "Lock DEC to 127 on steps 3, 7, 11 and 15 (hold the trig, turn B): open hats between the closed ones, on one track.",
+      "Turn STK up for a harder stick, COL down for a darker hat, TUN down for a lower, longer one.",
+      "Choose HH ALLOY on the OH track too: a closed hat on CH cuts the open one on OH, as stock's hats do."
     ]
   },
   "access": {
@@ -39,7 +41,10 @@
       "Choose HH ALLOY and press YES.",
       "On the SYNTH page: TUN, DEC, STK, COL and LEV."
     ],
-    "screenshots": []
+    "screenshots": [
+      "media/machine-list.png",
+      "media/synth-page.png"
+    ]
   },
   "controls": [],
   "compatibility": {
@@ -83,7 +88,24 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host: 21 checks of the voice (tools/rom_test.c). rytm-emu: HA22 boots, plays and shows its page. Unit: the CPU on HA21 and the end of the hit by ear on HA22; the pinned package and the cases on a unit to come."
+    "summary": "Host: 21 checks of the voice (tools/rom_test.c). On a MKII, the pinned package (HA24): the seven cases pass, beside SY RAVE and SY MONO (HA25) too; the developer's project save and power cycle bring everything back; the CPU 2.3 % of a block (HA21).",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Select the CH track, press FUNC + SRC, choose HH ALLOY in the HH section and press YES. Play the pad: the whole open hat.",
+          "Put a trig on every 16th step and turn DEC down to 20 for a closed hat.",
+          "Lock DEC to 127 on steps 3, 7, 11 and 15 (hold the trig, turn B): open hats between the closed ones, on one track.",
+          "Turn STK up for a harder stick, COL down for a darker hat, TUN down for a lower, longer one.",
+          "Choose HH ALLOY on the OH track too: a closed hat on CH cuts the open one on OH, as stock's hats do."
+        ]
+      },
+      "screenshots": [
+        "media/machine-list.png",
+        "media/synth-page.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
   },
   "license": {
     "spdx": "GPL-3.0-or-later",
@@ -99,6 +121,38 @@
       "credit": "chevyone",
       "license": "GPL-3.0-or-later",
       "source": "Original conceptual illustration in the shared signal-art style, drawn from the module's own sample; not a device screenshot."
+    },
+    {
+      "path": "media/machine-list.png",
+      "kind": "screenshot",
+      "caption": "HH ALLOY in the HH section of the CH track's machine list (FUNC + SRC).",
+      "alt": "The machine list over the SYNTH page: HH ALLOY under the cursor, between CH METALLIC and OH CLASSIC.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "c541926e4e29f3167e666d73470bc606567d8190f049bc836f3546579e655f27",
+        "setup": "A MKII running HA24: a voices development base built from main (d430033c) and the pinned hh-alloy 0.1.0-experimental package (94b25152), linked by Modwerk on stock OS 1.74, RAM-booted over USB. The screen read over the link at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/synth-page.png",
+      "kind": "screenshot",
+      "caption": "HH ALLOY's SYNTH page.",
+      "alt": "SYNTH page: TUN, DEC, STK, COL above, three unlabelled dials and LEV below.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "c541926e4e29f3167e666d73470bc606567d8190f049bc836f3546579e655f27",
+        "setup": "A MKII running HA24: a voices development base built from main (d430033c) and the pinned hh-alloy 0.1.0-experimental package (94b25152), linked by Modwerk on stock OS 1.74, RAM-booted over USB. The screen read over the link at 3x. UI documentation only."
+      }
     }
   ]
 }

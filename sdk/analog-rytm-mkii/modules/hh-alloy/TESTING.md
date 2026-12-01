@@ -11,6 +11,26 @@ Record only what was observed, on a named build.
 - STK 127's first 4 ms are 4.3 dB over STK 64's, STK 0's first 2 ms 14.6 dB under; after 10 ms STK changes nothing. COL 0, 64 and 127 brighten it in order. Velocity 127 is 8.6 dB over velocity 30.
 - The defaults at velocity 127 peak at 0.68; every knob at its ends peaks at 0.70 and never wraps. The mean is 0.011: the hit's own DC, kept (README). TUN 127 ends at 325 ms, TUN 0 at 766 ms. A retrigger starts no louder than the ringing hit.
 
+## Test procedure: hh-alloy 0.1.0-experimental, 2026-12-01 (the pinned package)
+
+Build: revision `c2e582ffa`, image `HA24` SHA-256 `c541926e4e29f3167e666d73470bc606567d8190f049bc836f3546579e655f27`: the pinned package `hh-alloy-0.1.0-experimental-os1.74.elemod` (`94b25152`) alone on a voices development base built from main (`d430033c`), linked by `scripts/link-image.mjs` from the package, not from source. `HA25` SHA-256 `6551fab2cd650d38e40e6e83f55fa4b41a32845a6b5fd7664ff6e091b46780d3`: the same with the pinned SY RAVE and SY MONO packages, the same store layout.
+
+`npm run test:procedure -- analog-rytm-mkii:hh-alloy --package HA24.syx --link --emu DTBOOT`: steps 1 (module:doctor), 3, 5 (rytm-emu: the page case; the six sound cases are the unit's), 6 and 10 (ident: the flashed DV01 unchanged) passed. Step 7 stopped before its first case because the runner's `python3` had no numpy; the same command, `rytm_test.py unit cases/hh-alloy --label DV01 --image HA24.syx --allow-state-change`, then ran from the agent's virtual environment on the image the procedure had RAM-booted. Steps 2, 4, 8 and 9 have no Rytm tool yet; step 9's whole-unit load was not measured (the slot meter gave 2.27 % for this voice on HA21).
+
+Cases on the developer's MKII (OS 1.74, flash DV01, a scratch project; CH output over USB, dBFS):
+
+| Case | Result |
+| --- | --- |
+| page | pass: TUN DEC STK COL, three unlabelled dials, LEV (reference re-recorded: the stored one was HA01's page) |
+| select | pass: −79.5 while choosing, then one hit at −13.0 |
+| decay | pass: `len20` 43 / 127.5 / 257.5 ms at DEC 0 / 90 / 127; −80.7 after a short hit |
+| dec-hold | pass: `len20` 128.0 with DEC set to 0 50 ms into a DEC 90 hit, 128.0 left at 90 |
+| choke | pass: the open hat's tail 400 ms in −80.1 when a CH hit came 150 ms in, −51.5 alone (the case now checks the tail by 25 dB; the first design's `len20` test cannot tell a choke for this hit, which falls 20 dB in 258 ms on its own) |
+| velocity | pass: −30.5 at 30, −10.0 at 127 |
+| beside (HA25) | pass: SY RAVE on BD and SY MONO on SD (their pages read on the unit) hit with HH ALLOY on CH: CH −13.2 alone, −12.9 with both, `len20` 258.5 both times, no dip |
+
+By hand, the developer on the unit with HA24 (reported): HH ALLOY on CH and OH, knob values set on both and DEC locked on steps 5 (CH) and 11 (OH); the project saved, the unit power-cycled (it came up on the flashed DV01, where the agent's capture showed the CH track's eight knobs as stock's empty boxes: the base without the module shows nothing and does not hang); HA24 RAM-booted again and the project loaded: "todo vuelve", both machines, their values and the locks.
+
 ## Builds
 
 On the development base's voices variant (`879c6c23`), linked by `scripts/link-image.mjs` on stock OS 1.74, store layout 0x92b7e214:
@@ -36,5 +56,4 @@ A lesson for C or assembly in a voice: HA16, with inline assembly that loaded `%
 
 ## Not tested
 
-- The six cases on a unit: page (its reference to record), select, decay, DEC held at the hit, CH/OH choke, velocity.
-- The whole unit's load with HA22 (`core_audio_load`), a project save and a power cycle, locks on the sequencer, both CH and OH tracks playing, the analog filter after the voice by ear.
+- The whole unit's load with this voice (`core_audio_load`), a Part or kit reload while it rings, the analog filter after the voice by ear, a soak.

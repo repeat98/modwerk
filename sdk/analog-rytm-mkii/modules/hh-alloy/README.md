@@ -1,10 +1,12 @@
 # HH Alloy
 
+## Overview
+
 HH ALLOY, a digital hi-hat for the Analog Rytm MKII (OS 1.74), by @chevyone. Version 0.1.0-experimental.
 
 One open hat, played from a small sample ROM: chevyone's own hit, 500 ms, mono, kept at 6 bits and read at 32 kHz, the depth and fixed hat clock of the early-80s drum machines' hat ROMs. The quantisation and the reading's images give it the grain of those machines. An envelope shapes it from a closed hat to the whole ring, the strike's first milliseconds and the colour can be pushed, and the voice's stream then goes through the track's own analog filter, AMP and OVR, as Analog BD's does. It costs about 2.3 % of the audio block while it rings (3.1 % at its dearest block), measured on a MKII.
 
-## The SYNTH page
+## Controls
 
 | A TUN | B DEC | C STK | D COL |
 | --- | --- | --- | --- |
@@ -21,19 +23,19 @@ One open hat, played from a small sample ROM: chevyone's own hit, 500 ms, mono, 
 
 **Locks and turns.** DEC, STK and the velocity are taken when the hit starts and hold for the hit: a step locked to a long DEC rings out even when the next step goes back to a short one, so closed and open hats alternate on one track. TUN and COL follow a turn or a lock while the hit rings, gliding over about 5 ms.
 
-## Where it runs
+## Usage
 
 The CH and OH tracks' machine lists, in the HH section (FUNC + SRC). CH and OH share one voice, as on stock, so a closed hat on CH cuts an open one on OH: the new hit starts from where the old one's level is, without a click. Only that voice runs HH ALLOY, so at most one rings at a time.
 
-## Quick tutorial
+### Quick tutorial
 
-1. Select the CH track, press FUNC + SRC, choose HH ALLOY and press YES.
-2. Put a trig on every 16th step: with DEC at 127 each is the whole open hat. Turn DEC down to 20 for a closed one.
+1. Select the CH track, press FUNC + SRC, choose HH ALLOY in the HH section and press YES. Play the pad: the whole open hat.
+2. Put a trig on every 16th step and turn DEC down to 20 for a closed hat.
 3. Lock DEC to 127 on steps 3, 7, 11 and 15 (hold the trig, turn B): open hats between the closed ones, on one track.
 4. Turn STK up for a harder stick, COL down for a darker hat, TUN down for a lower, longer one.
 5. Choose HH ALLOY on the OH track too: a closed hat on CH cuts the open one on OH, as stock's hats do.
 
-## Changes to stock flows
+### Changes to stock flows
 
 None: HH ALLOY is a machine of its own in the machine list. Choosing another machine, kits, sound locks and saving work as for a stock machine.
 
@@ -47,8 +49,17 @@ None: HH ALLOY is a machine of its own in the machine list. Choosing another mac
 
 ## Tests and measurements
 
-Host tests of the voice (`tools/rom_test.c`), the CPU on a MKII, the end of the hit heard on a unit; the cases for the new page are not yet run on a unit: [TESTING.md](TESTING.md).
+Host tests of the voice (`tools/rom_test.c`); on a MKII the pinned package passes the seven cases (beside SY RAVE and SY MONO too), a project save and a power cycle, and the CPU: [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
 Original work by chevyone, GPL-3.0-or-later ([LICENSE](LICENSE)). The hit in `src/ha_rom_table.h` is chevyone's own sound, made from a synth patch with no factory sample or recording, and released with the module under the same licence; `tools/gen_rom.py` turns the recording into the table. The build carries no Elektron code or tables and no instrument's samples.
+
+## Screens and audio
+
+Captured on a MKII running HA24 (the pinned package alone on a development base, RAM-booted), the screen read over USB ([capture.json](media/capture.json)):
+
+- ![HH ALLOY in the machine list](media/machine-list.png) HH ALLOY in the HH section of the CH track's machine list (FUNC + SRC).
+- ![HH ALLOY's SYNTH page](media/synth-page.png) The SYNTH page.
+
+No audio yet.
