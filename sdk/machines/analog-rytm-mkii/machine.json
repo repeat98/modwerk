@@ -8,6 +8,7 @@
   ],
   "status": "preview",
   "summary": "OS 1.74 rebuilt byte-identical; modified OSes boot on hardware; stock recovers over MIDI DIN; core-ar2 0.3 with mod storage runs on units. Filter Hz is the first library module.",
+  "deviceMaintainer": "npp1993",
   "firmware": {
     "releases": [
       {
@@ -90,7 +91,7 @@
       "version": "0.7",
       "path": "sdk/analog-rytm-mkii/core-profile"
     },
-    "toolchain": "m68k-linux-gnu (or m68k-elf) GCC and binutils for ColdFire, and elekloader's builder: Modwerk's base, from core-ar2 0.7's source, and the owner's exact OS 1.74 .syx.",
+    "toolchain": "m68k-linux-gnu (or m68k-elf) GCC and binutils for ColdFire, and elekloader's builder: Modwerk's base with its own core, and the owner's exact OS 1.74 .syx.",
     "budgets": [
       {
         "name": "Shared mod memory",

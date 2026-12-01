@@ -1,14 +1,19 @@
 # Analog Rytm MKII base
 
-Modwerk's own base for the Analog Rytm MKII on OS 1.74 ([recipe](../../../../docs/MACHINE_RECIPE.md)). Today it is the
-source of elekloader's core-ar2 0.7, copied unchanged: `core-ar2/` (its `mod.json` and seven sources) and `core/` (the
-Digitakt mk1 core's `core.s`, `settings.s` and `render.s`, which `mod.json` builds with the Rytm's addresses). Their
-provenance and hashes are in
-[sdk/imports/core-ar2-source-fb58292.json](../../../imports/core-ar2-source-fb58292.json). They are
-GPL-2.0-or-later, by irpina and Iced-Cream, and keep their SPDX lines.
+Modwerk's own base for the Analog Rytm MKII on OS 1.74 ([recipe](../../../../docs/MACHINE_RECIPE.md)). Its core is
+Modwerk's own (GPL-2.0-or-later, 28 November 2026): `core-ar2/` (`mod.json`, `store.c` and `store.s` for mod
+storage, `route.s` for the velocity routes' field bytes, `pages.s` for pages and page-key lists, `machines.c`, `load.s`
+and `finish.s`) and the headers in [`../include/analog-rytm-mk2/`](../include/analog-rytm-mk2/). It keeps the folder
+name and the interface of elekloader's core-ar2 0.7, which the build checks it against (`reference.keeps`): id `core`
+0.7, every site, export, import and table, and the saved-data format, so modules and saved projects move between the
+two. The core's stock addresses are `mod.json`'s defsyms (assembly) and `base.json`'s `common.cflags` (C), so the MKI
+builds the same sources with its own. `core-ar2/test_store.c` pins the saved-data format on the host
+(`sdk/tests/test_machine_base.py`). `core/` (`core.s`, `settings.s`, `render.s`) is Modwerk's own hook bus
+(GPL-2.0-or-later), the same `core.s` and `settings.s` as the Digitakt II's. The bus does not save EMAC around
+`ev_render_in` and `ev_render_out` handlers: a handler that uses it saves its own.
 
-Modwerk's own sources sit beside them in `base/`, and `base.json`'s `common` and `add` merge them into the imported
-recipe when the build stages it, so the imported files stay exact. `common` goes into every variant: the machine list's
+Modwerk's base sources sit beside them in `base/`, and `base.json`'s `common` and `add` merge them into the core's
+recipe when the build stages it. `common` goes into every variant: the machine list's
 sections (`sections.c`; [machine list sections](../README.md#machine-list-sections)), the amp envelope's record
 (`amp.s`; [amp envelope record](../README.md#amp-envelope-record)), the FX track's edit save (`fxguard.s`), the
 [lean engine](#lean-engine) (`perf-*`), [pad pressure](#pad-pressure) (`pad-pressure.s`) and the [edit screens' redraw](#edit-screens-redraw) (`edit-redraw.s`). `add` holds the FX track's lock
@@ -26,7 +31,7 @@ subscriptions, pages and storage, all `mw_send_*`, and the FX list `mw_fx`), so 
 send bus writes the lock words, so on voices a pattern's send-FX locks are not kept: one saved with them on send-bus plays
 without them, and stock's next save of all its locks frees their lanes. Word 0 keeps marking those controls locked, so
 back on send-bus such a step plays the kit's stored words 38-41 for them (and shows 127), as after a trip through plain;
-and **plain**, the imported recipe with `common` alone. The site builds a set
+and **plain**, the core's recipe with `common` alone. The site builds a set
 with a send effect on send-bus, one with a digital voice machine and no send effect on voices, and any other set on
 plain, so each pays only for what it uses (below). A `leave` entry is a shell pattern over a source or cflag itself, a
 site's `addr` or `target`, a subscription's `fn`, a contribution's symbols, a storage field's `sym`, or a `defsym` or
@@ -108,7 +113,7 @@ the base without the sites they lagged. Scene Mutes jumps into the scene edit ha
 ## Beside elekloader's core-ar2
 
 This base is Modwerk's, not elekloader's core-ar2, and its core work happens here
-([contributing](../../../../CONTRIBUTING.md#contributions-stay-here)). It stays on 0.7's source:
+([contributing](../../../../CONTRIBUTING.md#contributions-stay-here)). It keeps core-ar2 0.7's interface:
 
 - **Version 0.7.1** (`base.json`'s `version`, in place of the imported recipe's 0.7; 18 November 2026). The builder
   picks a base's mod area by its version (the kit's `coreDdr`), so the version moves when the layout does: 0.7.1 on
@@ -126,7 +131,7 @@ This base is Modwerk's, not elekloader's core-ar2, and its core work happens her
 
 ## Build it
 
-`base.json` names the core folder, the SDK headers (`../include`, the same bytes as elekloader's), the OS and the
+`base.json` names the core folder, the SDK headers (`../include`, the same API as elekloader's), the OS and the
 reviewed toolchain. The SDK is the kit-pinned Elekloader checkout. The build needs your own original
 `Analog-Rytm_MKII_OS1.74.syx`, which stays outside the repository:
 
@@ -161,25 +166,16 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 
 ## What the build shows
 
-| Compiler | `.run` bytes | Relocations | Same as the release |
-|---|---|---|---|
-| irpina's release `core-ar2-0.7.elemod` | 10,692 | 103 | — |
-| m68k-elf GCC 16.2.0, binutils 2.47 (reviewed; this base's plain variant `13a1c204`, before the lean engine) | 10,792 | 102 | sources, sites, interface |
-| Debian 12 m68k-linux-gnu GCC 12.2.0 | 10,248 | 94 | sources, sites, interface |
-| Ubuntu 24.04 m68k-linux-gnu GCC 13.3.0 | 10,320 | 94 | sources, sites, interface |
-| Debian 13 m68k-linux-gnu GCC 14.2.0 | 10,168 | 93 | sources, sites, interface |
+| Variant | Identity | `.run` | `.bss` | Relocations |
+|---|---|---|---|---|
+| irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
+| plain | `14aab2f2` | 10,772 | 1,368 | 150 |
+| voices | `69713be7` | 14,900 | 2,832 | 227 |
+| send-bus | `2623f464` | 33,022 | 4,172 | 645 |
 
-The send-bus variant (`1967218c`) has 74,188 bytes of `.run` and 120,076 of `.bss` (about 33,700 and 108,860 of them the runtime loader and its glue, with the base's held sites, 3,875 and 192 since
-the lean engine, 44 of `.run` pad pressure, 60 the edit screens' redraw, 3,396 and 6,848 the link's identity, load and diagnostics log, measured 25 November 2026), 62 of the kit's 64 storage bits and 3 bits of each sound (a voice machine's type): the rest of the
-[mod area](../README.md#memory-and-budgets) stays for modules and the effect that runs, whose work area is the RAM they
-leave free (`sendbus.c`). The voices variant (`abe7e90f`) has 56,014 bytes of `.run` and 118,732 of `.bss`, and plain (`d2751bb5`) 51,854
-and 117,268, the lean engine, pad pressure, the edit screens' redraw, the link's part and the runtime loader included: with Analog BD 0.2.1 linked, the set took 19,520 B less of the mod area on voices (before the lean engine, which both variants carry)
-than on send-bus.
-
-The release records its sources but not its compiler, and none of these reproduces its compiled code byte for byte.
-The 22 functions that change size are all compiled C: 21 from `store.c`, 1 from `machines.c`. The sites, the
-exports, the imports and the tables are the same. This base is therefore identified by its own hash, built with the reviewed toolchain. With
-the lock words and the send bus it ran on a unit in test build MB02, as the author reported (29 October 2026).
-
-The kit-pinned SDK (3b31ef3) and the SDK at the release's commit (fb58292) give the same package from these sources
-and headers.
+Every variant has a 110-byte `.boot`. Each keeps the exports, imports, tables, contributions and sites of the variant
+it follows (plain `6dce8111`, voices `187b5126`, send-bus `9dc04c4c`, built from core-ar2 0.7's source with the same
+hook bus), and its `.bss` is the same. The send-bus variant uses 62 of the kit's 64 storage bits and 3 bits of each
+sound (a voice machine's type). Each of the 38 catalogue modules builds alone on its variant through the site's build
+path with the same lockfile as before; `ramSpare` moves by at most 32 bytes (Analog BD 0.2.2 on voices: 95,784 B).
+Not yet run on a unit.

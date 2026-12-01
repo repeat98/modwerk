@@ -1,5 +1,5 @@
 import { DEVICE_INCIDENTS, type DeviceCrash, type DeviceIncident, type DeviceLoad, type DeviceStall } from '../../community/octatrack-diagnostics-contract.ts'
-export { freezeSamples } from '../../community/octatrack-diagnostics-contract.ts'
+export { describeBrake, describeDetail, describeUsbGone, freezeSamples, usbGone } from '../../community/octatrack-diagnostics-contract.ts'
 
 /** The unit's diagnostics log (sdk/machines/octatrack/elekloader/diag.h), as the ColdFire stores it: big-endian. */
 export const DEVICE_LOG_REQUEST = 37
@@ -20,6 +20,9 @@ export const DEVICE_LOG_BYTES = logBytes(1)
 /** What a version 2 base pages out: the log and the two records; a version 1 base answers zeros past its log. */
 export const DEVICE_LOG_IMAGE_BYTES = logBytes(2) + CRASH_BYTES + STALL_BYTES
 export const DEVICE_LOG_PAGES = Math.ceil((DEVICE_LOG_IMAGE_BYTES + TRACE_BYTES) / DEVICE_LOG_PAGE)
+const SHEDS_AT = DEVICE_LOG_IMAGE_BYTES + TRACE_BYTES
+/** The page that holds the frame guard's live counts: asked alone, it costs one transfer instead of the whole log. */
+export const DEVICE_LOG_SHEDS_PAGE = DEVICE_LOG_PAGES - 1
 
 /** `stallSeen`: the stall record's count when the unit started, so a stall record with another count is from this start.
  * `sheds`: the frame guard's skips since the start and their track mask, live, on bases that page them, with `lateOver`,
@@ -41,12 +44,12 @@ function crash(view: DataView, at: number): DeviceCrash | undefined {
     a: words(view, at + 48, 7), sp: view.getUint32(at + 76), stack: words(view, at + 80, 8), code: words(view, at + 116, 8), memory: words(view, at + 148, 8) }
 }
 /** dsp.c's struct stall: magic, count, reason, ticks, report_words, 96 report words, then each core's last packet header
- * (eight 16-bit words a core), the live FX ids and the host ports' status, which are not read here. */
+ * (eight 16-bit words a core), the live FX ids (not read here) and the host ports' status (two 16-bit words). */
 function stall(view: DataView, at: number): DeviceStall | undefined {
   if (view.getUint32(at) !== 0x4d575354) return undefined
   const n = Math.min(view.getUint32(at + 16), 96), header = (core: number) => Array.from({ length: 8 }, (_, i) => view.getUint16(at + 404 + 16 * core + 2 * i))
   return { count: view.getUint32(at + 4), reason: view.getUint32(at + 8), ticks: view.getUint32(at + 12), report: words(view, at + 20, n),
-    ...frames(view, at + STALL_BYTES, view.getUint32(at + 4)), packets: [header(0), header(1)] }
+    ...frames(view, at + STALL_BYTES, view.getUint32(at + 4)), packets: [header(0), header(1)], host: [view.getUint16(at + 452), view.getUint16(at + 454)] }
 }
 /** The trace kept with stall record `count`, in µs, without the frames never written (a stall soon after the start). */
 function frames(view: DataView, at: number, count: number): { frames?: number[] } {
@@ -82,6 +85,16 @@ export function parseDeviceLog(data: Uint8Array): DeviceLog | undefined {
   return { version, nonce: view.getUint32(8), boot: view.getUint32(12), seq: view.getUint32(16), stallSeen: view.getUint32(32), loads: loads.sort(bySeq), incidents: incidents.sort(bySeq),
     ...(version >= 2 ? { crash: crash(view, end), stall: stall(view, end + CRASH_BYTES) } : {}), ...(version >= 2 ? sheds(view, end + CRASH_BYTES + STALL_BYTES + TRACE_BYTES) : {}) }
 }
+/** After a boot or flash: did the unit start again, or did only its USB link drop? `before` is the log read before arming,
+ * `after` the one read once it answers again: undefined where the base did not answer LOG, null before it wrote one. Each start
+ * adds one to `boot`; a new log (another log version) has a new nonce. Any other boot number counts as a restart: another
+ * base may keep its own count, and a wrongly held 'same' would wait out every RAM boot. 'unknown': no log to compare, so the caller falls back. */
+export function restartSeen(before: DeviceLog | null | undefined, after: DeviceLog | null | undefined): 'restarted' | 'same' | 'unknown' {
+  if (before === undefined || after == null) return 'unknown'
+  return !before || after.nonce !== before.nonce || after.boot !== before.boot ? 'restarted' : 'same'
+}
+/** The frame guard's counts from LOG's last page alone (DEVICE_LOG_SHEDS_PAGE); undefined from a base that doesn't page them. */
+export const parseShedsPage = (page: Uint8Array) => sheds(new DataView(page.buffer, page.byteOffset, page.byteLength), SHEDS_AT - DEVICE_LOG_SHEDS_PAGE * DEVICE_LOG_PAGE).sheds
 function sheds(view: DataView, at: number): { sheds?: { count: number; tracks: number; lateOver?: number } } {
   if (view.byteLength < at + SHEDS_BYTES || view.getUint32(at) !== SHEDS_MAGIC) return {}
   return { sheds: { count: view.getUint32(at + 4), tracks: view.getUint32(at + 8) & 0xff,

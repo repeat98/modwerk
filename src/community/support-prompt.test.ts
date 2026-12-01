@@ -111,7 +111,7 @@ describe('support thank-you statistics', () => {
     const html = renderToStaticMarkup(createElement(SiteCounts, { data: { siteCounts, siteCountsStarted: '2026-11-01T00:00:00Z', from: '2026-11-18', to: '2026-11-24' } as unknown as UsageStatistics }))
     expect(html).toContain('<th scope="row">Install milestones</th><td>40</td><td>4</td><td>0</td><td>6</td><td>3</td><td>10 %</td>')
     expect(html).toContain('<th scope="row">Thank-you dialog</th><td>7</td>')
-    expect(html).toContain('<th scope="row">Contribute to Modwerk dialog</th><td>7</td>')
+    expect(html).toContain('<th scope="row">Support page</th><td>7</td>')
     expect(html).toContain('<th scope="row">Signup welcome</th><td>0</td>')
   })
 })

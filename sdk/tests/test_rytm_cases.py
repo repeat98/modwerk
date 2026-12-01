@@ -42,6 +42,18 @@ class RytmCases(unittest.TestCase):
             refs = "/refs"
         self.assertEqual(rytm_test.refs_dir(Args, case, "unit"), pathlib.Path("/refs/cases/link-global-menu/unit"))
 
+    def test_the_report_names_silent_audio_windows(self):
+        def run(peaks):
+            results = [{"name": "a", "status": "pass", "checks": [], "audio": {k: {"peak": v} for k, v in peaks.items()}}]
+            with tempfile.TemporaryDirectory() as folder:
+                rytm_test.report(pathlib.Path(folder), "unit", {}, results, lambda line: None)
+                return (pathlib.Path(folder) / "report.txt").read_text()
+        text = run({"take": -84.2, "tail": -3.0})
+        self.assertIn("audio take: silence (peak -84.2 dBFS)", text)
+        self.assertNotIn("audio tail", text)
+        self.assertNotIn("Every audio window read silence", text)
+        self.assertIn("Every audio window read silence", run({"take": -84.2, "tail": -83.0}))
+
     def test_midi_events_reads_nrpn_and_cc(self):
         data = bytes.fromhex("b06301 b06214 b00640 b02611 b007f864 f00102f7 0630 b06505 b06400 b00610")
         self.assertEqual(rytm_test.midi_events(data), [

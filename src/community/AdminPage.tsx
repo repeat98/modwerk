@@ -10,7 +10,7 @@ import { AccountMailHealth, AccountRequestInbox } from './AccountRequests'
 import { StatisticsPanel } from './StatisticsPanel'
 import { AccountStatistics } from './AccountStatistics'
 import { CommunityActivity } from './CommunityActivity'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, post } from './api'
 import { useCommunity } from './context'
 import { AdminOverview } from './AdminOverview'
@@ -26,13 +26,15 @@ import { AnnouncementsPanel } from './AnnouncementsPanel'
 import { NewsPanel } from './NewsPanel'
 import { DiagnosticsMailPanel } from './DiagnosticsMailPanel'
 import type { PublishedModule } from './api'
+// Its charts, styles and base release dates load only when the view opens.
+const StabilityAdmin = lazy(() => import('./StabilityAdmin').then(module => ({ default: module.StabilityAdmin })))
 type ReviewEvent = { id: string; module_id: string; action: string; note: string; created_at: string; actor: string }
 function PublishedModules({ onChange }: { onChange: () => void }) {
   const [items, setItems] = useState<PublishedModule[]>([]), [error, setError] = useState(''), [loading, setLoading] = useState(true), [selected, setSelected] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false)
   useEffect(() => { void api<PublishedModule[]>('/catalog').then(setItems).catch(error => setError(error.message)).finally(() => setLoading(false)) }, [])
   async function withdraw() { setBusy(true); setError(''); try { await post('/admin/modules/' + selected + '/withdraw', { note }); setItems(await api<PublishedModule[]>('/catalog')); setSelected(''); setNote(''); onChange() } catch (error) { setError(error instanceof Error ? error.message : 'Unable to withdraw module.') } finally { setBusy(false) } }
   return <section className="configuration-section">
-    <div className="section-title"><h2>Approved contributions</h2>{!loading && !error && <span className="pill">{items.length}</span>}</div>
+    <div className="section-title"><h2>Approved contributions{!loading && !error && <span className="subtle">{items.length}</span>}</h2></div>
     <p className="service-note">Updates stay private until approved. Browser builds follow the pinned catalog.</p>
     {loading && <p role="status">Loading modules…</p>}
     {items.map(item => <article className="admin-contribution" key={item.module_id}>
@@ -116,6 +118,7 @@ function SectionContent({ section, query }: { section: AdminSection; query: URLS
     case 'announcements': return <AnnouncementsPanel/>
     case 'news': return <NewsPanel/>
     case 'history': return <ReviewHistory/>
+    case 'stability': return <Suspense fallback={<p role="status">Loading the Stability view…</p>}><StabilityAdmin machine={query.get('machine')}/></Suspense>
   }
 }
 

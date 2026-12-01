@@ -1157,6 +1157,20 @@ def unit_ready(ident, case, label):
 
 # ---- runs -----------------------------------------------------------------------------------
 
+# An audio window that peaks under this read silence: the noise floor, no sound (rytm_audio.SILENT_DB).
+SILENT_PEAK = -70.0
+SILENT_HINT = ('Every audio window read silence: the capture hears nothing (USB CONFIG, or another app holding '
+               "the Rytm's audio) or the sound is silent (an empty sound, a muted track, steps that hold no trig). "
+               'A `note` with audio windows on the track and on MAIN, as cases/link-sound-note.case has, tells '
+               'which; pads pressed as keys do not sound.')
+
+
+def silent_windows(r):
+    """The case's audio windows that read silence, as (name, peak)."""
+    return [(k, v['peak']) for k, v in (r.get('audio') or {}).items()
+            if isinstance(v, dict) and v.get('peak') is not None and v['peak'] < SILENT_PEAK]
+
+
 def report(out, target, about, results, log):
     counts = {s: sum(1 for r in results if r['status'] == s) for s in ('pass', 'fail', 'error', 'skipped')}
     lines = ['Rytm test run on the %s, %s' % (target, time.strftime('%Y-%m-%d %H:%M:%S'))]
@@ -1170,6 +1184,10 @@ def report(out, target, about, results, log):
             if c['ok'] is not True or c['note'].startswith('recorded'):
                 mark = {True: 'ok', False: 'FAILED', None: 'not checked'}[c['ok']]
                 lines.append('        line %d: expect %s: %s (%s)' % (c['line'], c['expect'], mark, c['note']))
+        lines += ['        audio %s: silence (peak %.1f dBFS)' % w for w in silent_windows(r)]
+    windows = sum(len(r.get('audio') or {}) for r in results)
+    if windows and sum(len(silent_windows(r)) for r in results) == windows:
+        lines += ['', SILENT_HINT]
     lines.append('')
     lines.append(', '.join('%d %s' % (n, s) for s, n in counts.items() if n) or 'no cases')
     text = '\n'.join(lines)

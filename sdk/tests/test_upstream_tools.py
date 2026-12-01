@@ -77,6 +77,18 @@ class UpstreamCheckouts(unittest.TestCase):
             (path / item).write_bytes(original)
         self.sync()
 
+    def test_a_checkout_with_superseded_repairs_is_repaired_again(self):
+        path = self.sync()
+        spec = tools.adapter.TOOLS["usb_probe.py"]
+        text = (IMPORTED / "usb_probe.py").read_text()
+        for old, new in spec["edits"][:4]:  # the repairs before 28 Nov 2026
+            text = text.replace(old, new)
+        tool = path / "tools/hw/usb_probe.py"
+        tool.write_bytes(text.encode())
+        self.assertIn(tools.sha(tool.read_bytes()), spec["superseded"])
+        self.sync()
+        self.assertEqual(tools.sha(tool.read_bytes()), spec["output"])
+
     def test_update_moves_a_plain_pin_and_keeps_it_unedited(self):
         self.pins.write_text(json.dumps({"rytm-emu": {"repository": self.url, "commit": self.first, "updated": "x"}}))
         tools.sync("rytm-emu", self.url, self.first, self.base, False)
@@ -102,7 +114,7 @@ class UpstreamCheckouts(unittest.TestCase):
         self.sync()
         with self.assertRaisesRegex(ValueError, "does not track"):
             tools.sync("octabam", self.url + "-other", self.first, self.base, True)
-        # A plain upstream (Elekloader) may carry no edits at all.
+        # A plain upstream (rytm-emu) may carry no edits at all.
         path = tools.sync("plain", self.url, self.first, self.base, False)
         self.assertEqual(tools.edits(path), set())
         (path / "tools/hw/rec.swift").write_text("// mine\n")
@@ -116,10 +128,10 @@ class InstrumentSetup(unittest.TestCase):
             base = pathlib.Path(tmp)
             (base / 'octabam/tools/hw').mkdir(parents=True)
             for selection, repos, archive in [
-                    (['--for', 'octatrack'], ['octabam', 'elekloader'], False),
+                    (['--for', 'octatrack'], ['octabam'], False),
                     (['--for', 'rytm'], ['rytm-emu'], False),
                     (['--for', 'zoom'], [], True),
-                    ([], ['octabam', 'elekloader', 'rytm-emu'], True)]:
+                    ([], ['octabam', 'rytm-emu'], True)]:
                 with self.subTest(selection=selection), \
                      mock.patch.object(sys, 'argv', ['upstream:tools', '--dir', tmp, *selection]), \
                      mock.patch.object(tools, 'sync', side_effect=lambda name, *_: base / name) as sync, \

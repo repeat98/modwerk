@@ -3,13 +3,14 @@
 // (`?preview=usb-link`, `?preview=base-install`): enumerates like the base, answers IDENTIFY with
 // real bytes, and runs the upload session's phases with no device behind them.
 import type { Inventory, InventoryTarget } from '../config/inventory.ts'
-import { sha } from '../../vendor/elekloader/kit/src/bytes.ts'
+import { sha } from '../engine/elektron/bytes.ts'
 import { depackSection } from '../engine/elektron/codec/depack.ts'
 import { ELEKTRON_VENDOR_ID, OCTATRACK_PRODUCT_ID, OctatrackLink, type LinkDevice, type LinkSession, type LinkUsb } from '../engine/elekloader/octatrack-link.ts'
 import { UPLOAD_TIMEOUT_MAX_MS, UploadDeviceError, UploadUnconfirmedError } from '../engine/elekloader/upload-session.ts'
-import { SELFTEST_BYTES, VENDOR_CLASS, VENDOR_PROTOCOL, VENDOR_SUBCLASS } from '../engine/elekloader/upload-usb.ts'
-import type { UploadPhaseName, UploadResultName, UploadStatus } from '../engine/elekloader/upload-wire.ts'
+import { SELFTEST_BYTES, VENDOR_CLASS, VENDOR_PROTOCOL, VENDOR_SUBCLASS, VendorTransportError } from '../engine/elekloader/upload-usb.ts'
+import { UPLOAD_CHUNK, type UploadPhaseName, type UploadResultName, type UploadStatus } from '../engine/elekloader/upload-wire.ts'
 import { publishedBinding as baseBinding } from '../engine/elekloader/octatrack-publication.ts'
+import { runtimeId } from '../engine/elekloader/module-set.ts'
 
 /** The published base, so the pretend unit is a tester who is up to date (older bases are told to update). */
 export const FAKE_BASE: string = baseBinding.identity
@@ -67,6 +68,9 @@ export interface FakeUnit {
   /** This start's restore has not run: the base rejects every change with no loader refusal, its record's `saved` 0
    * (modset.c modwerk_modset_check_set). */
   restoring?: boolean
+  /** The last Keep's card write failed and is retried: the base rejects every change with no loader refusal, its
+   * record's `saved` 8 (modset.c modwerk_modset_check_set). */
+  saveFailed?: boolean
   /** The loader refuses the next publications with this reason, after staging (a resident controller quiescing: 5);
    * the base then drops the staged package. */
   publishRefusal?: number
@@ -99,6 +103,19 @@ export interface FakeUnit {
   kept: string[]
   /** DIAG version 3 (request 4): frames, refusals, resets, primes, completions and abandons; absent, it stalls. */
   ep0?: number[]
+  /** The computer or cable fails every CHUNK transfer carrying more payload bytes than this: the first CHUNK's data
+   * stage never arrives, the browser reports a transfer error and the transaction stays staged (`staged`). */
+  stallAbove?: number
+  /** Each staging's CHUNK payload size and the bytes it got through, in order. */
+  stagings: { chunk: number; data: Uint8Array }[]
+  /** IN USE (request 44, capability feature bit 14, base 0.8.5 on, elekloader/in_use.h): what the base answers for each
+   * installed module (its runtime id, hex) after one PENDING; a module not listed is in use nowhere. Absent: a base
+   * before it (no capability bit, the request stalls). `held` is byte 13 (1 effect, 2 Parts, 4 page, 8 elsewhere). */
+  inUse?: Record<string, { refusal: number; held: number; slots?: number; parts?: number[] }>
+  /** IN USE reads fail in transfer, or BUSY: the sync goes ahead as without them. */
+  inUseFails?: 'transfer' | 'busy'
+  /** IN USE requests the unit received (wValue each), for tests. */
+  inUseAsked?: number[]
 }
 
 export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
@@ -117,9 +134,9 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
       async controlTransferOut() { return { status: 'stall', bytesWritten: 0 } },
       async controlTransferIn(setup: { request: number; value: number }) {
         if (setup.request === 3) return { status: 'ok', data: new DataView(identityBytes(unit.base).buffer) }
-        if (setup.request === 29) { // CAPABILITIES, MWCP v1: loader ABI 8, the feature bits, 24 sites, 8 copies
-          const caps = new DataView(new ArrayBuffer(12)); caps.setUint32(0, 0x4d574350); caps.setUint8(4, 1); caps.setUint8(5, 8)
-          caps.setUint16(6, 128 | (unit.updatesBase ? 256 : 0) | (unit.moduleSets ? 512 : 0) | (unit.screen ? 8192 : 0)); caps.setUint16(8, 24); caps.setUint16(10, 8)
+        if (setup.request === 29) { // CAPABILITIES, MWCP v1 as the published base answers (loader.c, ep0.c): ABI 10, its feature bits, 128 sites and copies
+          const caps = new DataView(new ArrayBuffer(12)); caps.setUint32(0, 0x4d574350); caps.setUint8(4, 1); caps.setUint8(5, 10)
+          caps.setUint16(6, 7 | 128 | (unit.updatesBase ? 256 : 0) | (unit.moduleSets ? 512 : 0) | 1024 | 2048 | 4096 | (unit.screen ? 8192 : 0) | (unit.inUse ? 16384 : 0)); caps.setUint16(8, 128); caps.setUint16(10, 128)
           return { status: 'ok', data: caps }
         }
         if (setup.request === 7 && unit.screen) return { status: 'ok', data: await unit.screen() }
@@ -143,7 +160,7 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
         if (setup.request === 39 && unit.slots) return { status: 'ok', data: new DataView(unit.slots.slice().buffer) }
         if (setup.request === 4 && unit.ep0) {
           const diag = new DataView(new ArrayBuffer(68)); diag.setUint32(0, 0x4d575544); diag.setUint8(4, 3)
-          ;[3, 4, 5, 6, 7, 14].forEach((word, i) => diag.setUint32(8 + 4 * word, unit.ep0![i]))
+          ;[3, 4, 5, 6, 7, 14, 9].forEach((word, i) => diag.setUint32(8 + 4 * word, unit.ep0![i] ?? 0))
           return { status: 'ok', data: diag }
         }
         if (setup.request === 27) { // INVENTORY, 13 a page from wValue: no DSP code, no name
@@ -152,6 +169,20 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
           page.forEach((id, i) => { list.setUint8(4 + 24 * i, 0xff); list.setUint32(8 + 24 * i, Number.parseInt(id, 16)) })
           return { status: 'ok', data: list }
         }
+        if (setup.request === 44 && unit.inUse) { // IN USE: PENDING once, then the answer (in_use.h's MWIU reply)
+          if (unit.inUseFails === 'transfer') return { status: 'babble' }
+          const reply = new DataView(new ArrayBuffer(24)), entry = setup.value & 0xff, how = setup.value >> 8, id = unit.modules[entry]
+          ;(unit.inUseAsked ??= []).push(setup.value)
+          const first = unit.inUseAsked.filter(value => value === setup.value).length % 2 === 1
+          reply.setUint32(0, 0x4d574955); reply.setUint8(4, 1); reply.setUint8(6, how); reply.setUint8(7, entry)
+          reply.setUint8(5, unit.inUseFails === 'busy' ? 3 : first ? 0 : id === undefined ? 2 : 1)
+          if (!first && id !== undefined && unit.inUseFails !== 'busy') {
+            const held = unit.inUse[id] ?? { refusal: 0, held: 0 }
+            reply.setUint32(8, Number.parseInt(id, 16)); reply.setUint8(12, held.refusal); reply.setUint8(13, held.held)
+            reply.setUint16(14, held.slots ?? 0); (held.parts ?? []).forEach((byte, i) => reply.setUint8(16 + i, byte))
+          }
+          return { status: 'ok', data: reply }
+        }
         if (setup.request === 30 && unit.status) { // MWLD v1: CPU, tracks 5-8 and its peak, tracks 1-4 and its peak, per mille
           const load = new DataView(new ArrayBuffer(48)), ticks = Math.floor(Date.now() / 20) >>> 0, wave = (phase: number) => Math.round(80 * Math.sin(Date.now() / 9000 + phase))
           load.setUint32(0, 0x4d574c44); load.setUint8(4, 1); load.setUint8(5, 7); load.setUint16(6, 48); load.setUint32(8, ticks); load.setUint32(12, ticks * 3)
@@ -159,7 +190,7 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
           ;[380 + wave(0), 520 + wave(2), 640, 260 + wave(4), 410].forEach((value, i) => load.setUint32(28 + 4 * i, value))
           return { status: 'ok', data: load }
         }
-        const refusal = unit.refusal ?? unit.publishRefusal ?? (unit.restoring || unit.busy !== undefined ? 0 : undefined) ?? (unit.writeRefusal ? 100 + unit.writeRefusal : unit.flashed === '' ? 107 : undefined)
+        const refusal = unit.refusal ?? unit.publishRefusal ?? (unit.restoring || unit.saveFailed || unit.busy !== undefined ? 0 : undefined) ?? (unit.writeRefusal ? 100 + unit.writeRefusal : unit.flashed === '' ? 107 : undefined)
         if (setup.request === 21 && unit.status && refusal === undefined) { // passed, peaks, saved on the card and read back
           const record = new DataView(new ArrayBuffer(SELFTEST_BYTES)), count = unit.installed.moduleIds.length
           ;[[0, 2], [3, count], [7, 410], [8, 655], [9, 470], [14, 47900], [15, 7], [16, count], [17, count]].forEach(([at, value]) => record.setUint32(4 * at, value))
@@ -168,6 +199,7 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
         if (setup.request !== 21 || refusal === undefined) return { status: 'stall' }
         const record = new DataView(new ArrayBuffer(SELFTEST_BYTES)) // the base's record, idle, with its last refusal
         record.setUint32(92, (refusal | (unit.inUseSlot ?? 0) << 16 | (unit.busy ?? 0) << 24) >>> 0)
+        if (unit.saveFailed) record.setUint32(60, 8) // saved: the last write failed
         return { status: 'ok', data: record }
       },
     }
@@ -175,7 +207,7 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
   }
   let device: LinkDevice | undefined = kind === 'none' ? undefined : make(kind === 'base')
   const unit: FakeUnit = {
-    taken: false, playing: false, installed: { moduleIds: [], removedStockFx: [] }, active: FAKE_BASE, modules: [], kept: [],
+    taken: false, playing: false, installed: { moduleIds: [], removedStockFx: [] }, active: FAKE_BASE, modules: [], kept: [], stagings: [],
     base: FAKE_BASE, flashed: FAKE_BASE, updatesBase: true, moduleSets: false,
     usb: {
       async requestDevice() { if (!device) throw new DOMException('No device selected.', 'NotFoundError'); return device },
@@ -197,7 +229,7 @@ export function fakeSession(unit: FakeUnit, delay = 0) {
     let status: UploadStatus = { command: 'hello', transaction: 0, result: 'ok', phase: unit.staged ? 'receiving' : unit.orphan ? 'trial' : 'normal', activeKnown: true, generation: unit.orphan ? 1 : 0,
       lastTransaction: unit.orphan ? unit.orphanTransaction ?? 7 : 0, currentTransaction: unit.orphan ? unit.orphanTransaction ?? 7 : 0, received: 0, capacity: unit.capacity ?? 262144, base: unit.base, session: unit.bootSession ?? '00'.repeat(32),
       active: unit.orphan ?? unit.active }
-    let staged = unit.active, owned = false, data: Uint8Array | undefined
+    let staged = unit.active, owned = false, trusted = true, data: Uint8Array | undefined
     // The base a staged container holds: its section's image. A base before the two slots writes only itself.
     const written = () => unit.slots ? fakeBaseOf(depackSection(data!.subarray(0x12))) : unit.base
     const step = async (phase: UploadPhaseName, refuse?: UploadResultName) => {
@@ -208,17 +240,24 @@ export function fakeSession(unit: FakeUnit, delay = 0) {
     }
     await wait()
     return {
-      get status() { return status }, connectionTrusted: true,
-      async stage(pkg, { signal, progress } = {}) {
+      get status() { return status }, get connectionTrusted() { return trusted },
+      async stage(pkg, { signal, progress, chunk = UPLOAD_CHUNK } = {}) {
         if (unit.playing) return step('normal', 'unsafe')
-        if (unit.refusal || unit.restoring) return step('normal', 'rejected')
+        if (unit.refusal || unit.restoring || unit.saveFailed) return step('normal', 'rejected')
         if (unit.stageLosses && String.fromCharCode(...pkg.data.subarray(0, 4)) === 'ELEK' && unit.stageLosses-- > 0) { await wait(); throw new UploadUnconfirmedError('hello was not confirmed', status) }
+        if (unit.stallAbove !== undefined && chunk > unit.stallAbove) { // ENTER and BEGIN went through; the first CHUNK did not
+          await wait(); unit.staged = true; trusted = false
+          status = { ...status, phase: 'receiving', received: 0, currentTransaction: status.lastTransaction + 1, lastTransaction: status.lastTransaction + 1 }
+          throw new UploadUnconfirmedError('chunk was not confirmed; no further commands will be sent on this connection.', status,
+            new VendorTransportError('The submission failed without a device refusal.'), { command: 'chunk', chunkOffset: 0 })
+        }
         staged = pkg.sha256; data = pkg.data
         for (let sent = 0; sent < pkg.data.length;) {
           if (signal?.aborted) { status = { ...status, phase: 'normal' }; throw new DOMException('Module staging cancelled.', 'AbortError') }
           await wait()
-          sent = Math.min(pkg.data.length, sent + 4096); progress?.(sent, pkg.data.length)
+          sent = Math.min(pkg.data.length, sent + chunk); progress?.(sent, pkg.data.length)
         }
+        unit.stagings.push({ chunk, data: pkg.data.slice() })
         return step('verified')
       },
       activate: async () => {
@@ -328,6 +367,7 @@ export function previewKit() {
   const unit = fakeUnit(kind === 'stock' || kind === 'none' ? kind : 'base')
   unit.installed = { moduleIds: params.get('inventory') === 'empty' ? [] : ['everb', 'airwindows-chorus', 'poly8'], removedStockFx: [] }
   unit.status = params.get('status') !== 'old'
+  unit.moduleSets = true // the published base syncs a whole set at once; without it a set adding two modules asks for a base update
   if (params.get('preview') === 'screen') unit.screen = sampleScreens()
   // &base=older: a unit on an older base, so the base dialog offers the update over USB; &slots=one|two: what the
   // base's SLOTS says (one copy: Send, Restart, Save; two slots: Send, Save, Restart), absent for a base before them.
@@ -347,9 +387,21 @@ export function previewKit() {
     link: new OctatrackLink(unit.usb, fakeSession(unit, 60)),
     // A pretend load and inventory, so the whole flow can be clicked through.
     prepareUpdate: async (target: InventoryTarget) => {
-      await wait(400); unit.pending = { moduleIds: target.moduleIds, removedStockFx: target.removedStockFx ?? [] }
-      // Each load stages different bytes, so the unit's active digest (and the inventory read after Keep) changes.
-      return { name: target.name, changes: [{ module: target.name, data: new TextEncoder().encode(JSON.stringify(unit.pending).padEnd(160 * 1024)) }] }
+      await wait(400)
+      const before = unit.installed.moduleIds
+      unit.pending = { moduleIds: target.moduleIds, removedStockFx: target.removedStockFx ?? [] }
+      // One pretend package per module that comes or goes, as the base takes a whole set: an MWRM header with an image
+      // size (none for a removal) and the module's runtime id. Each load stages different bytes, so the unit's active
+      // digest (and the inventory read after Keep) changes.
+      const changed = [...target.moduleIds.filter(id => !before.includes(id)), ...before.filter(id => !target.moduleIds.includes(id))]
+      const ids = changed.length ? changed : target.moduleIds.slice(0, 1), text = new TextEncoder().encode(JSON.stringify(unit.pending))
+      return { name: target.name, changes: ids.map(id => {
+        const data = new Uint8Array(32 + Math.ceil(160 * 1024 / ids.length / 4) * 4), view = new DataView(data.buffer)
+        view.setUint32(0, 0x4d57524d); view.setUint16(4, 4); view.setUint32(28, Number.parseInt(runtimeId(id), 16))
+        if (target.moduleIds.includes(id)) view.setUint32(8, data.length - 32)
+        data.set(text.subarray(0, data.length - 32), 32)
+        return { module: id, data }
+      }) }
     },
     readInventory: async () => { await wait(150); return structuredClone(unit.installed) },
   }

@@ -8,11 +8,11 @@
 //   npm run diagnostics:pull             # write every retained record to ~/.cache/modwerk-local/diagnostics/latest.json
 import { createHash, randomBytes } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { DSP_REPORT_NAMES, describeStallFrames, freezeSamples } from '../src/community/octatrack-diagnostics-contract.ts'
+import { DSP_REPORT_NAMES, describeBrake, describeDetail, describeStallFrames, describeUsbGone, freezeSamples, usbGone } from '../src/community/octatrack-diagnostics-contract.ts'
 import { USB_AUDIO_MODULE } from '../src/config/usb-audio.ts'
 import { crashNames, namesFor, withName } from '../src/dev/address-names.ts'
 // The pipeline may not import the maintenance bot's policy.mjs (npm run licenses:check), so it names the owner itself.
@@ -54,21 +54,26 @@ const line = ({ createdAt, username, data }) => [when(createdAt), '@' + username
   data.buildKind, data.area && 'area=' + data.area, data.kind && 'type=' + data.kind, data.step && 'step=' + data.step, data.reconnect && 'reconnect=' + data.reconnect, data.reason && 'reason=' + data.reason,
   data.upload && 'command=' + data.upload.command, data.upload?.chunkOffset !== undefined && 'chunkOffset=' + data.upload.chunkOffset,
   data.upload?.remainingBytes !== undefined && 'remainingBytes=' + data.upload.remainingBytes,
+  data.frames && 'chunk=' + data.frames.chunk + ' restarts=' + data.frames.restarts,
   data.live?.cpu && 'cpu ' + data.live.cpu.map(percent).join('/'), data.modules?.map(module => module.id + '@' + module.catalogVersion).join(',')].filter(Boolean).join(' ')
 function percent(permille) { return (permille / 10).toFixed(1) + '%' }
 /** The loader's refusals (loader.h runtime_refusal), as a restore's set record names its first refused package's (modset.c). */
 const REFUSALS = Object.assign(['no refusal', 'malformed', 'module memory', 'conflict', 'no free handle', 'busy', 'DSP time', 'in use', 'stock bytes differ', 'a base event', 'a base feature down', 'window open', 'meets a buffer'],
-  { 0x100: 'the last start crashed or froze loading it' }) // modset.c's boot guard, past the loader's codes
+  { 0x100: 'the last start crashed or froze loading it', 0x102: 'linked to the base that saved the set', 0x103: 'the restore still waiting for the card ten seconds on (its module field: 1 a host journal, 2 the card gate, 4 paused or MIDI-stopped)' }) // modset.c's boot guard and base update, past the loader's codes
 /** An incident from the unit's own log (diag.c): when in its session, what, and what the unit was doing. */
 const ids = r => [...r.machines, ...r.fx, ...r.keys].slice(0, 4 * r.a).map((b, i, all) => i % 4 ? '' : all.slice(i, i + 4).map(x => x.toString(16).padStart(2, '0')).join('')).filter(Boolean)
-const STATELESS = ['crash', 'stall', 'set', 'base', 'freeze_pc'] // records that carry no cpu, keys or screen
-/** A refused restore's set record from base 0.7.10 on (diag.c): the loader's check that refused it (dsp1, read as dsp1to4;
- * loader.h runtime_check) and the module pool then, in 16-byte units (cpu the bytes used, dsp0 the largest free run, read as
- * dsp5to8). Older bases leave all three 0. A module-memory refusal by the claims check is a DSP claim meeting a delay buffer. */
+const STATELESS = ['crash', 'stall', 'set', 'base', 'freeze_pc', 'usb_gone', 'detail'] // records that carry no cpu, keys or screen
+/** A refused restore's set record from base 0.7.10 on (diag.c): the loader's check that refused it (dsp1's low byte, read as
+ * dsp1to4; loader.h runtime_check) and the module pool then, in 16-byte units (cpu the bytes used, dsp0 the largest free run,
+ * read as dsp5to8, with their bits 16-19 in dsp1's bits 8-11 and 12-15, 0 below 1 MiB). Older bases leave all three 0. A
+ * module-memory refusal by the claims check is a DSP claim meeting a delay buffer. */
 const REFUSED_CHECKS = ['', 'the module pool', 'its DSP claims', 'the machine metadata', 'the DSP limits']
-const refusedPool = r => !(r.cpu || r.dsp5to8 || r.dsp1to4) ? '' :
-  (r.dsp1to4 ? `, by ${r.tempo24 === 2 && r.dsp1to4 === 2 ? 'its DSP claims meeting a delay buffer' : REFUSED_CHECKS[r.dsp1to4] ?? 'check ' + r.dsp1to4}` : '') +
-  `, module memory ${Math.round(r.cpu / 64)} KiB used, largest free block ${(r.dsp5to8 / 64).toFixed(1)} KiB`
+const refusedPool = r => {
+  if (!(r.cpu || r.dsp5to8 || r.dsp1to4)) return ''
+  const check = r.dsp1to4 & 0xff, used = r.cpu + (r.dsp1to4 >> 8 & 15) * 65536, largest = r.dsp5to8 + (r.dsp1to4 >> 12 & 15) * 65536
+  return (check ? `, by ${r.tempo24 === 2 && check === 2 ? 'its DSP claims meeting a delay buffer' : REFUSED_CHECKS[check] ?? 'check ' + check}` : '') +
+    `, module memory ${Math.round(used / 64)} KiB used, largest free block ${(largest / 64).toFixed(1)} KiB`
+}
 // diag.c stores up to fourteen package IDs in the set record. A full record can be only part of the inventory.
 const SET_ID_CAPACITY = 14
 /** A CPU record from base 0.8.2 on (diag.h): bits 16-23 are the tracks refused since the last one, each named by the
@@ -78,11 +83,16 @@ const cpuLine = r => !(r.a >>> 16 & 0xff) ? ` ${r.a & 0xffffff} machines refused
     const [type, a, b] = r.machines.slice(3 * t, 3 * t + 3)
     return `T${t + 1} ` + (type <= 1 && (a || b) ? String.fromCharCode(a, b) : 'stock')
   }).join(', ')}`
+/** A USB_GONE record the host caused: the base was settled when the frames stopped, and every sample shows either no
+ * VBUS (the cable or the host's port) or a configured, suspended port with the pull-up on (the computer slept or idled
+ * the port). #2290's stuck ports read otherwise: mid-reconnect, held in reset, or attached and not suspended. */
+export const hostLeft = r => (({ stopped, samples }) => stopped === 0 && samples.every(s => !(s.otgsc & 0x800) ||
+  s.usbcmd & 1 && s.portsc & 0x80 && s.ufState === 0 && s.flags & 2))(usbGone(r))
 const incident = r => `#${r.seq} start ${r.boot} +${Math.floor(r.second / 60)}m${r.second % 60}s ${r.kind}` +
   (r.kind === 'base' ? ` ${r.a.toString(16).padStart(8, '0')}` : r.kind === 'set' ? ` ${r.a === SET_ID_CAPACITY ? 'at least ' : ''}${r.a} installed: ${ids(r).map(id => MODULE_NAMES.get(id) ?? id).join(', ') || 'none'}` +
     (r.tempo24 === 0x101 ? '; all held: the last start crashed or froze' : r.screen ? `; refused ${MODULE_NAMES.get(r.screen.toString(16).padStart(8, '0')) ?? r.screen.toString(16).padStart(8, '0')} (${REFUSALS[r.tempo24] ?? 'refusal ' + r.tempo24}${refusedPool(r)})` : '') : '') +
   (r.kind === 'freeze' ? (r.a ? ` ${(r.a * 16 / 44100).toFixed(1)} s` : ' until a restart') : r.kind === 'freeze_pc' ? ' where the processor was: ' +
-    freezeSamples(r).map(s => `0x${s.pc.toString(16)} level ${s.level} in ${s.task}`).join('; ') : r.kind === 'hot' ? ` (${r.a} half-seconds at 90 %+)` : r.kind === 'crash' ? ` pc 0x${r.a.toString(16)}` : r.kind === 'stall' ? ` reason ${r.a}` : r.kind === 'cpu' ? cpuLine(r) : r.kind === 'shed' ? ` ${r.a & 0xffffff} renders skipped, tracks ${[...Array(8).keys()].filter(t => r.a >>> 24 >> t & 1).map(t => t + 1).join(',')}` : r.kind === 'brake' ? (r.a >>> 23 & 1 ? ` module machines silenced on a pattern predicted past the frame ceiling (${r.a & 0x7fffff} since boot)` : ` module machines silenced (${r.a & 0xffffff} since boot), the frame fell behind`) : r.kind === 'late' ? ` late frame entries held, each a skipped DSP frame (${r.a & 0xffffff} since boot)` + (r.a >>> 24 ? `, ${r.a >>> 24} later than the wait can hold` : '') : r.kind === 'usb' ? ` the host never enumerated it: offered again (OTGSC 0x${(r.a >>> 16).toString(16)}, PORTSC1 0x${(r.a & 0xffff).toString(16)})` : '') +
+    freezeSamples(r).map(s => `0x${s.pc.toString(16)} level ${s.level} in ${s.task}`).join('; ') : r.kind === 'hot' ? ` (${r.a} half-seconds at 90 %+)` : r.kind === 'crash' ? ` pc 0x${r.a.toString(16)}` : r.kind === 'stall' ? ` reason ${r.a}` : r.kind === 'cpu' ? cpuLine(r) : r.kind === 'shed' ? ` ${r.a & 0xffffff} renders skipped, tracks ${[...Array(8).keys()].filter(t => r.a >>> 24 >> t & 1).map(t => t + 1).join(',')}` : r.kind === 'brake' ? ' ' + describeBrake(r) : r.kind === 'late' ? ` late frame entries held, each a skipped DSP frame (${r.a & 0xffffff} since boot)` + (r.a >>> 24 ? `, ${r.a >>> 24} later than the wait can hold` : '') : r.kind === 'usb' ? ` the host never enumerated it: offered again (OTGSC 0x${(r.a >>> 16).toString(16)}, PORTSC1 0x${(r.a & 0xffff).toString(16)})` : r.kind === 'usb_gone' ? ': ' + describeUsbGone(r) + (hostLeft(r) ? ' (the host suspended the port or the cable came out: not a stuck port)' : '') : r.kind === 'detail' ? ': ' + describeDetail(r) : '') +
   (STATELESS.includes(r.kind) ? '' : `, cpu ${percent(r.cpu)} T1-4 ${percent(r.dsp1to4)} T5-8 ${percent(r.dsp5to8)}, ${r.playing ? 'playing' : 'stopped'} at ${(r.tempo24 / 24).toFixed(1)} BPM, screen 0x${r.screen.toString(16)}` +
     `, keys ${r.keys.filter(k => k !== 255).map(k => k.toString(16)).join(' ') || '-'}, fx ${r.fx.map(f => f.toString(16)).join(' ')}, machines ${r.machines.join(' ')}`)
 
@@ -206,6 +216,54 @@ export function stabilityLines(found, events, versions = new Map(), owner = OWNE
       `freezes until a restart ${r.stopped + r.frozen} (${r.frozen} playing)` + (r.hours >= 15 ? `; hard events ${one(100 * hard / r.hours)} per 100 h` : '') +
       (r.starts >= 20 ? `; stalls ${one(100 * r.stall / r.starts)} per 100 starts` : '') + `; syncs kept ${r.kept} of ${r.started}, link lost ${r.lost}`
   })
+}
+
+/** Each module machine's skipped renders in the field beside what admission books for it (frame-costs.json), most first
+ * (owner, 26 November 2026: nothing put the two side by side). A start's count (the guard's skips since the start, hushed renders included) goes to every
+ * machine on a track it shed; `several`: starts with two or more of its tracks in one Part. The owner's unit is left out. */
+export function shedLines(found, costs = {}, sigs = new Map(), owner = OWNER) {
+  const rows = new Map()
+  for (const [name, member] of found) {
+    if (name === owner) continue
+    for (const records of Map.groupBy([...member.incidents?.values() ?? []], r => r.epoch + '/' + r.boot).values()) {
+      const sheds = records.filter(r => r.kind === 'shed')
+      if (!sheds.length) continue
+      const skipped = Math.max(...sheds.map(r => r.a & 0xffffff)), most = new Map()
+      // Each shed record's own tracks and machines only: the base's mask accumulates since boot, and another record of the
+      // boot may show a Part whose machine never ran on a shed track (VECTOR credited for others' sheds, 28 November 2026).
+      for (const r of sheds) {
+        const count = new Map()
+        for (let t = 0; t < 8; t++) {
+          const m = r.machines ?? [], sig = m[3 * t] <= 1 && m[3 * t + 1] ? String.fromCharCode(m[3 * t + 1], m[3 * t + 2]) : ''
+          if (sig && (r.a >>> 24) >> t & 1) count.set(sig, (count.get(sig) ?? 0) + 1)
+        }
+        for (const [sig, n] of count) most.set(sig, Math.max(n, most.get(sig) ?? 0))
+      }
+      for (const [sig, n] of most) {
+        const row = rows.get(sig) ?? rows.set(sig, { units: new Set(), starts: 0, skipped: 0, several: 0 }).get(sig)
+        row.units.add(name)
+        row.starts++
+        row.skipped += skipped
+        if (n > 1) row.several++
+      }
+    }
+  }
+  return [...rows].sort((a, b) => b[1].skipped - a[1].skipped).map(([sig, r]) => {
+    const id = sigs.get(sig), cost = costs[id]
+    return `  ${id ?? 'unknown'} (${sig}): ${r.units.size} unit${r.units.size > 1 ? 's' : ''}, ${r.starts} start${r.starts > 1 ? 's' : ''}, ${r.skipped.toLocaleString('en-US')} renders skipped` +
+      (r.several ? `, ${r.several} of those starts with two or more of its tracks` : '') + (cost ? `; booked first ${cost.first}, each ${cost.each}` : '; not booked')
+  })
+}
+/** Each machine's Part signature (two letters) to its module id: the module's own descriptor in its C source, or its port. */
+export function machineSignatures(root) {
+  const sigs = new Map(), modules = join(root, 'sdk/octatrack/modules')
+  for (const id of readdirSync(modules)) for (const file of readdirSync(join(modules, id)).filter(f => f.endsWith('.c'))) {
+    const m = /\.sig\s*=\s*\{\s*'(.)'\s*,\s*'(.)'/.exec(readFileSync(join(modules, id, file), 'utf8'))
+    if (m) sigs.set(m[1] + m[2], id)
+  }
+  for (const [id, port] of Object.entries(JSON.parse(readFileSync(join(root, 'sdk/machines/octatrack/module-adapters/machine-ports.json'), 'utf8')).ports))
+    if (port?.machine?.sig) sigs.set(port.machine.sig, id)
+  return sigs
 }
 
 /** The base's saved-set result (modset.c) as a reading's `saved` reports it; 1-6 are what a boot's restore found. */
@@ -332,12 +390,16 @@ function crashLine({ count, vector, pc, code, memory }) {
   return line + ` code ${hex(code)} uncached ${hex(memory)}`
 }
 
-export function summary({ events, counts }, { base = '', layouts = {}, reports = new Map(), names = namesFor, versions = new Map() } = {}) {
+export function summary({ events, counts }, { base = '', layouts = {}, reports = new Map(), names = namesFor, versions = new Map(), costs = {}, sigs = new Map() } = {}) {
   const found = members(events)
   // The configuration page checks the card build on every module change: a refused selection is not a failure.
   const selection = ({ data }) => data.event === 'build_failed' && data.error === 'selection'
   const saveFailures = new Set([...found.values()].flatMap(member => member.saveFailures ?? []))
-  const problems = events.filter(entry => !selection(entry) && (saveFailures.has(entry) || PROBLEMS.includes(entry.data.event) || entry.data.error || (entry.data.result && entry.data.result !== 'ok')))
+  // A claim that lost a race (another tab, or the unit's reconnect after an install) while the sync was kept all the same.
+  const kept = Map.groupBy(events.filter(({ data }) => data.event === 'kept'), entry => entry.username)
+  const race = ({ username, createdAt, data }) => data.event === 'link_failed' && data.failure === 'claim-failed' &&
+    (kept.get(username) ?? []).some(k => { const ms = Date.parse(k.createdAt) - Date.parse(createdAt); return ms >= 0 && ms <= 10_000 })
+  const problems = events.filter(entry => !selection(entry) && !race(entry) && (saveFailures.has(entry) || PROBLEMS.includes(entry.data.event) || entry.data.error || (entry.data.result && entry.data.result !== 'ok')))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const checks = Object.entries(Object.groupBy(events.filter(selection), entry => entry.username)).sort((a, b) => b[1].length - a[1].length)
   const days = Map.groupBy(counts, row => row.day)
@@ -372,6 +434,7 @@ export function summary({ events, counts }, { base = '', layouts = {}, reports =
     ...checks.length ? ['', 'Card-build checks that refused a selection (on every module change; not failures): ' + checks.map(([name, rows]) => `@${name} ${rows.length}`).join(', ')] : [],
     '', `Stability per base (without @${OWNER}'s development unit; OS upgrades and reflashes left out; hours from the units' load logs):`,
     ...stabilityLines(found, events, versions),
+    ...(found => found.length ? ['', `Skipped renders by machine (the last 30 days, older bases included, without @${OWNER}'s unit; a start with several machines counts for each), beside what admission books for it now (frame-costs.json):`, ...found] : [])(shedLines(found, costs, sigs)),
     '', 'Daily USB sync counts (everyone, sharing or not):',
     ...[...days].map(([day, rows]) => '  ' + day + '  ' + rows.map(row => row.event.replace('usb_sync_', '') + ' ' + row.count).join(', ')),
   ].join('\n')
@@ -421,7 +484,8 @@ async function main() {
     reports = reportsByMember(JSON.parse(execFileSync('gh', ['issue', 'list', '--label', 'issue-report', '--state', 'all', '--limit', '300',
       '--search', 'created:>=' + from.slice(0, 10), '--json', 'number,title,state,body'], { cwd: fileURLToPath(ROOT), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })))
   } catch (error) { note = '\n\nGitHub reports not matched: ' + (error.stderr?.toString().trim() || error.message) }
-  console.log(summary(data, { base, layouts, reports, versions }) + note + '\n\nEvery record: ' + file)
+  const costs = JSON.parse(fromMain('sdk/machines/octatrack/frame-costs.json')).costs, sigs = machineSignatures(fileURLToPath(ROOT))
+  console.log(summary(data, { base, layouts, reports, versions, costs, sigs }) + note + '\n\nEvery record: ' + file)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

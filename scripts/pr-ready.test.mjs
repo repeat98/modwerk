@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { MODULE_SCOPE_REQUIRED_FROM, baseEdits, checkAndCommit, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness, targetBranch } from './pr-ready.mjs'
+import { MODULE_SCOPE_REQUIRED_FROM, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
 
 describe('pr:ready verdict', () => {
   it('merges a clean main itself and leaves a conflicting one untouched, naming its files', () => {
@@ -134,6 +134,8 @@ describe('pr:ready verdict', () => {
     expect(verdict.notes.join(' ')).toContain('directly to base/<machine>-next')
     expect(verdict.notes.join(' ')).not.toContain('gh pr create --draft')
     expect(verdict.notes.join(' ')).not.toContain('open or update the PR')
+    expect(verdict.notes.join(' ')).toContain('npm run pr:body -- FILE.md --draft') // the draft's describe check wants Edge cases
+    expect(readiness({ instrument: ['src/engine/assets/octatrack-base.elemod'], description: [] }).notes.join(' ')).not.toContain('npm run pr:body')
   })
   it('prompts the agent to verify GitHub after full readiness on a contribution', () => {
     for (const input of [{}, { instrument: ['public/octatrack-modules/synth/example.mwrm'] }]) {
@@ -165,6 +167,7 @@ describe('pr:ready verdict', () => {
     expect(gateEdits(['sdk/digitakt-ii/modules/track-names/build.json', 'scripts/change-scope.mjs'])).toEqual(['scripts/change-scope.mjs'])
     // The CPU price check is a gate; its pending list is not, so a module that names its price deletes its own line there.
     expect(gateEdits(['sdk/octatrack/modules/poly8/octamod.module.json', 'scripts/module-cpu-price.mjs', 'sdk/module-cpu-prices-pending.json'])).toEqual(['scripts/module-cpu-price.mjs'])
+    expect(gateEdits(['sdk/octatrack/modules/seq/octamod.module.json', 'scripts/octatrack-qualify.py'])).toEqual(['scripts/octatrack-qualify.py'])
     // What a module release legitimately carries (ARP KEY LOCKS, #954): the package builder's list, assets, the native comparison, test lists.
     expect(gateEdits(['sdk/octatrack/modules/arp-key-locks/manifest.py', 'scripts/build-module-packages.py', 'src/engine/assets/module-build.json', 'sdk/native-comparisons/arp-key-locks.json', 'scripts/module-release-scope.test.mjs', 'sdk/tests/test_arp_key_locks.py'])).toEqual([])
     // A Fix: pull request to the gate itself changes no module.
@@ -173,6 +176,22 @@ describe('pr:ready verdict', () => {
     expect(verdict.ok).toBe(false)
     expect(verdict.problems[0]).toContain('scripts/module-compat.py')
     expect(verdict.problems[0]).toContain('never change the check to pass it')
+  })
+  it('reminds release branches to qualify on the shipping base and to split shared gate scripts out', () => {
+    expect(releaseBranchNotes('feature/seq', ['sdk/octatrack/modules/seq/manifest.py'])).toEqual([])
+    const notes = releaseBranchNotes('release/seq', ['sdk/octatrack/modules/seq/manifest.py'])
+    expect(notes).toHaveLength(2)
+    expect(notes[0]).toContain('module:doctor')
+    expect(notes[1]).toContain('octatrack-qualify.py')
+    expect(readiness({ releaseNotes: notes }).notes.slice(0, 2)).toEqual(notes)
+  })
+  it('says which git remote moves an upstream pull request when the checkout pushes to a fork', () => {
+    expect(forkVisibilityNote('git@github.com:repeat98/modwerk.git')).toBeNull()
+    expect(forkVisibilityNote('https://github.com/repeat98/modwerk')).toBeNull()
+    const fork = forkVisibilityNote('git@github.com:someone/modwerk.git')
+    expect(fork).toContain('someone/modwerk')
+    expect(fork).toContain('fork')
+    expect(readiness({ forkNote: fork }).notes[0]).toBe(fork)
   })
   it('refuses a module pull request that also changes the base, and leaves a module its own recipe rows', () => {
     // Threshold Slices (#1285) added a shared sample-editor service and a hook beside its draft.
@@ -186,6 +205,14 @@ describe('pr:ready verdict', () => {
     const verdict = readiness({ baseEdits: threshold.slice(1) })
     expect(verdict.ok).toBe(false)
     expect(verdict.problems[0]).toContain('directly to the machine’s base/<machine>-next branch')
+  })
+  it('leaves a module the adapter source only its own package compiles', () => {
+    const usb = ['sdk/octatrack/modules/usb-audio-out-tracks-main-cue/TESTING.md', 'sdk/machines/octatrack/module-adapters/usb_audio_settings.c']
+    expect(baseEdits(usb)).toEqual([])
+    expect(baseEdits([...usb, 'sdk/machines/octatrack/module-adapters/sample_editor_service.c'])).toEqual(['sdk/machines/octatrack/module-adapters/sample_editor_service.c'])
+    // The list stays true: no base build names a package-only source.
+    for (const builder of ['sdk/machines/octatrack/elekloader/build_core.py', 'sdk/machines/octatrack/elekloader/usb_base.py', 'sdk/machines/octatrack/module-adapters/base_usb_functions.py', 'scripts/octatrack-base.mjs'])
+      for (const file of PACKAGE_ONLY) expect(readFileSync(join(import.meta.dirname, '..', builder), 'utf8')).not.toContain(file.split('/').at(-1))
   })
   it('refuses both in CI for a contributor\'s module pull request opened from the start day, never the owner\'s', () => {
     const files = ['sdk/drafts/threshold-slices/README.md', 'sdk/machines/octatrack/events.json', 'scripts/modules.mjs']
@@ -229,6 +256,7 @@ describe('pr:ready verdict', () => {
       copyFileSync(new URL('./machine-folders.mjs', import.meta.url), join(checkout, 'scripts', 'machine-folders.mjs'))
       // What runs on an instrument is defined once, beside the description check that also asks about it.
       copyFileSync(new URL('./pr-body.mjs', import.meta.url), join(checkout, 'scripts', 'pr-body.mjs'))
+      for (const file of ['lane.mjs', 'machine-slots.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first
       mkdirSync(join(checkout, 'src', 'devices'), { recursive: true })
       copyFileSync(new URL('../src/devices/machines.generated.json', import.meta.url), join(checkout, 'src', 'devices', 'machines.generated.json'))
       // --body checks the description against the template, as CI's describe check does.
@@ -288,6 +316,7 @@ describe('pr:ready verdict', () => {
       copyFileSync(new URL('./pr-ready.mjs', import.meta.url), script)
       copyFileSync(new URL('./machine-folders.mjs', import.meta.url), join(checkout, 'scripts', 'machine-folders.mjs'))
       copyFileSync(new URL('./pr-body.mjs', import.meta.url), join(checkout, 'scripts', 'pr-body.mjs'))
+      for (const file of ['lane.mjs', 'machine-slots.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first
       mkdirSync(join(checkout, 'src', 'devices'), { recursive: true })
       copyFileSync(new URL('../src/devices/machines.generated.json', import.meta.url), join(checkout, 'src', 'devices', 'machines.generated.json'))
       // The fixture files leave the checkout uncommitted, so the run stops before any generator or check.

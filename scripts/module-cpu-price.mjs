@@ -123,9 +123,11 @@ export function cReserved0(folder, symbol) {
 }
 
 /** Every machine descriptor the module contributes to ot_machines, from its runtime*.json, its machine port and its USB package row,
- *  with the reserved[0] each carries: [{ symbol, where, price } | { symbol, problem, fix }]. [] for a module that is not a machine. */
+ *  with the reserved[0] each carries: [{ symbol, where, price } | { symbol, problem, fix }]. [] for a module that is not a machine.
+ *  A draft (sdk/drafts/<id>, not yet listed) is read from there, so device:price can measure its curve before the release. */
 export function machineDescriptors({ root, id, glue = null }) {
-  const folder = resolve(root, 'sdk/octatrack/modules', id), symbols = new Map()
+  const listed = resolve(root, 'sdk/octatrack/modules', id), draft = resolve(root, 'sdk/drafts', id)
+  const folder = existsSync(listed) || !existsSync(draft) ? listed : draft, symbols = new Map()
   for (const name of existsSync(folder) ? readdirSync(folder).filter(name => /^runtime.*\.json$/.test(name)) : []) {
     for (const item of readJson(join(folder, name))?.contribute ?? []) if (item.to === 'ot_machines') symbols.set(item.data, 'c')
   }
@@ -257,6 +259,17 @@ function lazyGlue(root) {
 export const AT_REST_LIMIT = 0.2 // points of the frame interrupt
 export const AT_REST_FROM = '2026-11-20' // the day the check merged
 const AT_REST_TOLERANCE = 1e-9
+// The CPU meter at rest (owner, 28 November 2026): the frame interrupt is not all a module costs the ColdFire. Its tick, draw and
+// edit hooks run on the UI task, which only the CPU meter sees (FM Synth cost 8 meter points installed and used nowhere, 19 October
+// 2026), and resting its frame detours does not stop them. device:price's atRestAdds.cpu above this fails a release from the date.
+export const AT_REST_METER_LIMIT = 2 // points of the CPU meter; single readings scatter about 1.5 points, three readings under 1
+export const AT_REST_METER_FROM = '2026-11-28'
+
+/** The CPU meter a module adds installed and used nowhere, from its device:price record: { value } or null when none was read. */
+export function atRestMeter({ root, document }) {
+  const record = readJson(resolve(root, 'sdk/octatrack/modules', document.id, CPU_PRICE_RECORD))
+  return record?.module === document.id && typeof record.result?.atRestAdds?.cpu === 'number' ? { value: record.result.atRestAdds.cpu } : null
+}
 
 /** Whether the module answers ev_in_use itself: its runtime*.json, its machine port or its USB package row subscribes it. */
 export function answersInUse({ root, id }) {
@@ -321,6 +334,15 @@ export function atRestStatus({ root, document, glue = null }) {
   const unmarked = built ? declaredRests({ root, id }).filter(address => !built.has(Number.parseInt(address, 16))) : []
   if (unmarked.length) return { state: 'fail', detail: 'its USB package ' + document.version + ' does not mark ' + unmarked.join(', ') + ' rests, which runtime.json names',
     fix: 'rebuild it (npm run octatrack:module-packages); a builder route that drops "rests" is a Fix: pull request of its own' }
+  const meter = atRestMeter({ root, document })
+  if (meter && meter.value > AT_REST_METER_LIMIT + AT_REST_TOLERANCE) {
+    const date = releaseDate({ root, document }), refused = !date || date >= AT_REST_METER_FROM
+    const detail = 'installed and used nowhere it adds ' + meter.value + ' points to the CPU meter (' + CPU_PRICE_RECORD + '), more than ' + AT_REST_METER_LIMIT +
+      ': work outside the frame interrupt (tick, draw or edit hooks) that resting does not stop'
+    if (refused) return { state: 'fail', detail, fix: 'find the hook with the development profile (docs/OCTATRACK_HARDWARE_TRAPS.md, "ColdFire and DSP load") and do its work only when ' +
+      'something changed, never on every tick (docs/module-guides/README.md, "Keep the ColdFire cheap"); then measure again with npm run device:price' }
+    return { state: 'warn', detail: detail + '; reported, not refused, for a release dated before ' + AT_REST_METER_FROM }
+  }
   if (answersInUse({ root, id })) return { state: 'ok', detail: 'it answers ev_in_use, so it rests while it acts on no track' + measured }
   if (judged && declaresRests({ root, id })) return { state: 'ok', detail: 'the base rests ' + (machine ? 'a machine no track uses' : 'an effect no slot uses') + ', its detours marked rests with it' + measured }
   if (!figure) return { state: 'info', detail: 'no cost at rest measured yet (test procedure step 9, npm run device:price)' }
@@ -353,11 +375,16 @@ export const FRAME_COST_FROM = '2026-11-23' // the day after base 0.8's curves w
 // where the guard drops renders, and no step had ever checked that a module is admitted on an empty and a medium pattern.
 export const RELEASE_COST_FROM = '2026-11-24'
 export const CURVE_ROOM = 100 // percent of a frame: the first instance's reading must stay under it
-/** Why a current-version curve does not carry a release, or null: its first reading past CURVE_ROOM, or no clean admission run. */
+// The medium pattern's stock alone, at the least (MODULE_PERFORMANCE.md: about 80 %). A heavy machine reads low on a lighter one
+// (UNGEMACH 0.1.0: +14.6 with stock alone at 63.1 %, +23.5 at 78.7 %; FM Synth 0.1.5: +16.8 at 64.2 %, +26.9 at 81 %).
+export const MEDIUM_FLOOR = 75
+/** Why a current-version curve does not carry a release, or null: read on a pattern lighter than the medium one, its first reading
+ *  past CURVE_ROOM, or no clean admission run. */
 export function curveProblem(record) {
   const reading = Array.isArray(record.points) ? record.points[1] : undefined
   if (typeof reading !== 'number') return 'its curve holds no readings (points), so nothing shows the frame had room'
-  if (!(reading < CURVE_ROOM)) return 'its first instance was read at ' + reading + ' % of a frame: past ' + CURVE_ROOM + ' % the guard drops renders, so that is the overload, not the module\'s cost. Read it on a pattern with room (--measure-pattern)'
+  if (!(record.points[0] >= MEDIUM_FLOOR)) return 'its curve was read where stock alone took ' + record.points[0] + ' % of a frame, under the medium pattern\'s ' + MEDIUM_FLOOR + ' %: a lighter pattern reads a machine low (UNGEMACH 14.6 at 63 %, 23.5 at 79 %). Read it on the medium pattern (--measure-pattern, docs/MODULE_PERFORMANCE.md)'
+  if (!(reading < CURVE_ROOM)) return 'its first instance takes the medium pattern to ' + reading + ' % of a frame, past ' + CURVE_ROOM + ' %: too heavy for a medium project. Make it cheaper, or ask the owner to waive release-cost in sdk/approvals/' + record.module + '-build-approval.json'
   const runs = Array.isArray(record.admission) ? record.admission : []
   for (const pattern of ['empty', 'medium']) {
     const run = runs.find(item => item?.pattern === pattern)
@@ -424,6 +451,16 @@ export function generateFrameCosts(root) {
     if (!version || record?.module !== id || record.version !== version || typeof record.first !== 'number' || typeof record.each !== 'number') continue
     costs[id] = { first: record.first, each: record.each, ...(typeof record.rest === 'number' ? { rest: record.rest } : {}), points: record.adds,
       measured: id + ' ' + version + ' on ' + (record.tracks ?? []).join(' ') + ': ' + record.scene + '; base ' + record.base + '; ' + record.seconds + ' s a reading; ' + String(record.measuredAt).slice(0, 10) + ' (' + FRAME_COST_RECORD + ')' }
+  }
+  // A machine's measured whole-track price (the base's `prices`) travels with its entry: the Part budget charges it.
+  for (const [id, { price }] of Object.entries(base.prices ?? {})) {
+    if (!costs[id] || typeof price !== 'number' || !(price > 0 && price <= 100)) throw new Error(FRAME_COSTS_BASE_PATH + ': the price of ' + id + ' needs its cost entry and a price above 0 and up to 100')
+    costs[id] = { ...costs[id], price }
+  }
+  // What a machine's track still costs playing silent (hushed or past the Part budget): the base nets that, not its whole cost.
+  for (const [id, { paused }] of Object.entries(base.paused ?? {})) {
+    if (!costs[id] || typeof paused !== 'number' || !(paused > 0 && paused <= costs[id].first)) throw new Error(FRAME_COSTS_BASE_PATH + ': the paused cost of ' + id + ' needs its cost entry and a figure above 0 and up to its first')
+    costs[id] = { ...costs[id], paused }
   }
   return frameCostsJson({ about: 'GENERATED by npm run modules:generate from ' + FRAME_COSTS_BASE_PATH + ' and each module\'s ' + FRAME_COST_RECORD + ': never edit by hand. ' + base.about, ...(base.stock ? { stock: base.stock } : {}), costs })
 }
