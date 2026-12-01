@@ -1,0 +1,298 @@
+"""Glitchbox's reference, imported by verify.py and test_reference.py.
+
+Model is engine.asm instruction by instruction, on 24-bit words and a 56-bit accumulator, so dsp_host's render
+must match it to the bit (verify.py). The design is original: a capture ring in the FX2 slot's buffer, a slice
+clock at the project tempo, and at each slice a decision (ACT) to replay RPT slices of the ring as CHOP (one of
+the last slices), STUT (the latest, rolled, cut, reversed or slowing) or ARPG (the latest, stepped through
+pitches), with variations A-D. No product's code, tables or names.
+"""
+import math
+
+FS = 44100.0
+Q = 1 << 23
+
+KNOBS = ("TIME", "ACT", "SHAP", "RPT", "MIX", None, "TYPE", None, "VAR")
+TYPE_SLOT, VAR_SLOT = 6, 8
+DEFAULTS = (2, 64, 32, 3, 127, 0, 0, 0, 0)
+DEAREST = (0, 127, 127, 7, 127, 0, 0, 0, 3)
+TYPE_NAMES = ("CHOP", "STUT", "ARPG")
+VAR_NAMES = ("A", "B", "C", "D")
+TIME_LABELS = ("1/64", "1/32", "1/16", "1/8", "1/4")
+
+R = 15870               # the ring: words of the FX2 slot's buffer, ending at +$3DFD
+FRESH_MAX = R - 16      # captured samples counted up to this
+LMAX = 7900             # a slice longer than this is halved until it fits (two slices and a margin in the ring)
+# 2 x samples-per-note x tempo24 for each TIME (samples a beat = 63,504,000 / tempo24): (high word, low word)
+TIME_DIVIDENDS = ((0, 0x791fd0), (0, 0xf23fa0), (1, 0xe47f40), (3, 0xc8fe80), (7, 0x91fd00))
+T0 = (0x100000, 0x200000, 0x300000, 0x400000)        # random pitch: 0.5, 1, 1.5, 2 (Q21)
+T1 = (0x200000, 0x285146, 0x2ff222, 0x400000)        # arpeggio: 1, a major third, a fifth, an octave (Q21)
+BROKEN = (0, 2, 1, 3)   # root, fifth, third, octave
+DECAY = 0x6ba27e        # three semitones down a repeat (Q23)
+REVERSE = 0xe00000      # -1 (Q21)
+SEED = 0x123456
+LFSR_TAPS = 0xe10000
+
+
+def notes():
+    """The constants' formulas, for test_reference.py."""
+    return {
+        "dividends": [2 * round(63504000 / d) for d in (16, 8, 4, 2, 1)],
+        "T0": [round(r * (1 << 21)) for r in (0.5, 1, 1.5, 2)],
+        "T1": [round(2 ** (s / 12) * (1 << 21)) for s in (0, 4, 7, 12)],
+        "DECAY": round(2 ** (-3 / 12) * Q),
+    }
+
+
+# ---- the fixed-point model -------------------------------------------------
+
+def s24(v):
+    v &= 0xffffff
+    return v - (1 << 24) if v & 0x800000 else v
+
+
+def w56(a):
+    a &= (1 << 56) - 1
+    return a - (1 << 56) if a >> 55 else a
+
+
+def lim(a):
+    return max(-0x800000, min(0x7fffff, a >> 24))
+
+
+def hi(a):
+    return s24(a >> 24)
+
+
+def ld(x):
+    return s24(x) << 24
+
+
+def mac(a, x, y):
+    return w56(a + 2 * s24(x) * s24(y))
+
+
+def mpy(x, y):
+    return mac(0, x, y)
+
+
+def div(n, d):
+    """The 24-step div routine: floor(N / 2D), N the 48-bit dividend (effects.md, Traps)."""
+    return n // (2 * d)
+
+
+def stepped(word, top):
+    return min((word & 0x7f0000) >> 16, top)
+
+
+class Model:
+    """One instance of engine.asm on a buffer at `base`. call(frames, p) runs one proc on [(left, right)] with the
+    parameter block p (offset -> word) and returns [(left, right)]."""
+
+    def __init__(self, base=0x4000, ring=None):
+        self.x = [0] * 0x40
+        self.ring = ring if ring is not None else [0] * R
+        x = self.x
+        x[0x00] = x[0x0b] = base
+        x[0x01] = 1 if ld(base) - ld(0x4000) >= 0 else 0
+        x[0x03] = 1
+        x[0x15] = 0x7fffff
+        x[0x05] = SEED
+        x[0x24:0x28] = list(T0)
+        x[0x28:0x2c] = list(T1)
+
+    def rand(self):
+        x = self.x
+        v = x[0x05] & 0xffffff
+        carry = v & 1
+        v >>= 1
+        if carry:
+            v ^= LFSR_TAPS
+        x[0x05] = s24(v)
+        return v & 0x7fffff
+
+    def call(self, frames, p):
+        x = self.x
+        if x[0x01] == 0:
+            return list(frames)
+        x[0x22] = stepped(p[0x0], 4)
+        x[0x1f] = p[0x1] & 0x7fffff
+        x[0x20] = lim(ld(0x7fffff) - mpy(p[0x2] & 0x7fffff, 0x7c0000))
+        x[0x21] = stepped(p[0x3], 7) + 1
+        m = p[0x4] & 0x7fffff
+        x[0x1a] = 0x7fffff if m >= 0x7f0000 else m
+        x[0x1d] = stepped(p[0xc], 2)
+        x[0x1e] = stepped(p[0xd], 3)
+        t = s24(p.get(0x13, 0)) >> 8
+        t = s24(t)
+        if t < 0x2d0:
+            t = 0xb40
+        if t > 0x1c20:
+            t = 0x1c20
+        x[0x23] = t
+        h, l = TIME_DIVIDENDS[x[0x22]]
+        length = div((h << 24) | l, t)
+        for _ in range(4):
+            if length > LMAX:
+                length >>= 1
+        x[0x08] = length
+        if x[0x2c] == 0:
+            x[0x1b] = x[0x1a]
+            x[0x19] = x[0x08]
+            x[0x2c] = 1
+        if abs(ld(x[0x1a]) - ld(x[0x1b])) < ld(64):
+            x[0x1b] = x[0x1a]
+        if x[0x07] >= x[0x19]:
+            self.event()
+        out = [self.sample(left, right) for left, right in frames]
+        n = len(frames)
+        x[0x07] += n
+        if x[0x03]:
+            x[0x04] = min(x[0x04] + n, FRESH_MAX)
+        return out
+
+    def event(self):
+        x = self.x
+        x[0x07] -= x[0x19]
+        if x[0x07] >= x[0x19]:
+            x[0x07] = 0
+        if x[0x06]:
+            x[0x09] -= 1
+            if x[0x09] != 0:
+                x[0x0a] += 1
+                self.setrep()
+            else:
+                x[0x06] = x[0x04] = x[0x12] = 0
+                x[0x03] = 1
+                x[0x15] = 0x7fffff
+                x[0x19] = x[0x08]
+            return
+        x[0x19] = x[0x08]
+        if x[0x04] < x[0x08]:
+            return
+        r = self.rand()
+        if x[0x1f] - r <= 0:
+            return
+        x[0x06] = 1
+        x[0x03] = x[0x0a] = 0
+        x[0x09] = x[0x21]
+        x[0x16] = x[0x08]
+        x[0x0f] = 0x200000
+        self.setrep()
+
+    def setrep(self):
+        x = self.x
+        lev = x[0x16]
+        x[0x0c] = lev - 1
+        j = 1
+        if x[0x1d] == 0:
+            jmax = 1
+            for jj in (2, 3, 4):
+                if jj * lev <= x[0x04] and (jj + 1) * lev <= FRESH_MAX:
+                    jmax = jj
+                else:
+                    break
+            j = hi(mpy(self.rand(), jmax)) + 1
+        s = x[0x02] - j * lev
+        if s < 0:
+            s += R
+        x[0x0b] = x[0x00] + s
+        kind, var, k = x[0x1d], x[0x1e], x[0x0a]
+        if kind == 0:
+            x[0x0f] = 0x200000
+            if var in (1, 3):
+                x[0x0f] = T0[hi(mpy(self.rand(), 4))]
+        elif kind == 1:
+            if var == 2:
+                x[0x0f] = REVERSE
+            elif var == 3:
+                x[0x0f] = 0x200000 if k == 0 else lim(mpy(x[0x0f], DECAY))
+            else:
+                x[0x0f] = 0x200000
+        else:
+            if var == 0:
+                i = k & 3
+            elif var == 1:
+                i = 3 - (k & 3)
+            elif var == 2:
+                i = BROKEN[k & 3]
+            else:
+                i = hi(mpy(self.rand(), 4))
+            x[0x0f] = T1[i]
+        x[0x0e] = x[0x10] = 0
+        x[0x0d] = x[0x0c] - 1 if s24(x[0x0f]) < 0 else 0
+        x[0x11] = div(0x800000, x[0x0c])
+        am = x[0x20]
+        if kind == 0 and var == 2:
+            am = min(am, 0x100000)
+        x[0x12] = am
+        gate = kind == 1 and var == 1
+        x[0x13] = 0x200000 if gate else 0x400000
+        x[0x15] = 0 if gate else 0x7fffff
+        x[0x14] = s24(0xfff000) if var == 3 else s24(0xffffff)
+        x[0x19] = lev
+
+    def sample(self, left, right):
+        x, ring = self.x, self.ring
+        x[0x1b] = hi(((ld(x[0x1a]) - ld(x[0x1b])) >> 6) + ld(x[0x1b]))
+        x[0x1c] = lim(ld(0x7fffff) - ld(x[0x1b]))
+        x[0x2e], x[0x2f] = left, right
+        ring[x[0x02]] = lim((ld(left) + ld(right)) >> 2)
+        x[0x02] = (x[0x02] + x[0x03]) % R
+        a = ld(x[0x0d]) + (x[0x0e] & 0xffffff)
+        a = w56(a + (ld(x[0x0f]) >> 21))
+        w = x[0x0c]
+        if a - ld(w) >= 0:
+            a -= ld(w)
+        if a < 0:
+            a += ld(w)
+        x[0x0d], x[0x0e] = hi(a), a & 0xffffff
+        fh = (a & 0xffffff) >> 1
+        i = (x[0x0b] - x[0x00] + hi(a)) % R
+        s0, s1 = ring[i], ring[(i + 1) % R]
+        a = mac(ld(s0), lim(ld(s1) - ld(s0)), fh)
+        rep = s24((hi(a) & 0xffffff) & (x[0x14] & 0xffffff))
+        x[0x30] = rep
+        u = hi(ld(x[0x10]) + ld(x[0x11]))
+        x[0x10] = u
+        e1 = lim(w56(mpy(u, x[0x12]) << 7))
+        e2 = lim(w56(mpy(lim(ld(x[0x13]) - ld(u)), x[0x12]) << 7))
+        env = min(e1, e2)
+        if env < 0:
+            env = 0
+        x[0x31] = env
+        out = []
+        for live in (left, right):
+            a = mpy(live, x[0x15])
+            f = lim(a)
+            h = lim(ld(rep) - (a >> 1))
+            wet = lim(mpy(h, env) + ld(f))
+            out.append(lim(mac(mpy(wet, x[0x1b]), live, x[0x1c])))
+        return tuple(out)
+
+
+def pblock(values, raw=None):
+    """dsp_host's parameter block for slot values (0-127) and raw words {offset: word} written after."""
+    v = list(values) + [0] * (12 - len(values))
+    p = {i: (v[i] & 0x7f) << 16 for i in range(6)}
+    for w in range(3):
+        p[0xc + w] = ((v[6 + 2 * w] & 0x7f) << 16) | ((v[7 + 2 * w] & 0x7f) << 8)
+    p.update(raw or {})
+    return p
+
+
+def render(left, right, knob_rows, frames=16, split=0, raw=None, base=0x4000):
+    m = Model(base)
+    out_l, out_r = [], []
+    cur = knob_rows.get(0, DEFAULTS)
+    for blk in range((len(left) + frames - 1) // frames):
+        cur = knob_rows.get(blk, cur)
+        p = pblock(cur, raw)
+        lo = blk * frames
+        fr = list(zip(left[lo:lo + frames], right[lo:lo + frames]))
+        for part in ([fr[:split], fr[split:]] if split else [fr]):
+            if not part:
+                continue
+            for l, r in m.call(part, p):
+                out_l.append(l)
+                out_r.append(r)
+    return out_l, out_r, m

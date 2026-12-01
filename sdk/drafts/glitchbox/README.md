@@ -1,0 +1,75 @@
+# Glitchbox
+
+Version 0.1.0-experimental · by @jrs1717 · a draft, not tested on a unit yet.
+
+## Overview
+
+A glitch effect for FX2 of any track. Glitchbox keeps the last third of a second of what the track plays. At every slice, a note value at the project's tempo, ACT decides whether a glitch starts. A glitch plays RPT repeats of a slice:
+
+- **CHOP** re-sequences the last few slices.
+- **STUT** repeats the latest slice: rolled, cut, reversed or slowing down.
+- **ARPG** steps the latest slice through a major arpeggio.
+
+Between glitches the live track plays through, so even at full MIX the track stays.
+
+## Controls
+
+Main page (press FX2):
+
+| Knob | Name | Range | Default | What it does |
+|---|---|---|---|---|
+| A | TIME | 1/64, 1/32, 1/16, 1/8, 1/4 | 1/16 | Slice length at the project's tempo. A slice longer than 179 ms is halved until it fits. |
+| B | ACT | 0-127 | 64 | The chance at each slice that a glitch starts. 0 never, 127 almost every slice. |
+| C | SHAP | 0-127 | 32 | Each repeat's fades: short click-free edges at 0, a full swell at 127. |
+| D | RPT | 1-8 | 4 | Repeats in a glitch. |
+| E | MIX | 0-127 | 127 | Dry/glitch blend. |
+
+Setup page (hold FUNC and press FX2):
+
+| Knob | Name | Values | What it does |
+|---|---|---|---|
+| A | TYPE | CHOP, STUT, ARPG | The kind of glitch. |
+| C | VAR | A, B, C, D | CHOP: plain, random pitch, soft fades, pitch and 12-bit crush. STUT: roll, second half cut, reverse, three semitones lower each repeat and crushed. ARPG: up, down, broken (root, fifth, third, octave), random and crushed. |
+
+Every knob can be parameter-locked and modulated by an LFO. A change takes effect at the next slice.
+
+## Usage
+
+1. Select an audio track with its TRACK key.
+2. Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to GLITCHBOX and press YES.
+3. Press FX2 for TIME, ACT, SHAP, RPT and MIX. Hold FUNC and press FX2 again for TYPE (knob A) and VAR (knob C).
+
+On MKI, FUNC is labelled FUNCTION.
+
+## Quick tutorial
+
+1. Put Glitchbox on FX2 of a track playing a drum loop. At the defaults it is CHOP A at 1/16, glitching about half the slices.
+2. Raise ACT for more glitches, RPT for longer ones, and turn TIME down to 1/32 or 1/64 for faster stutters.
+3. Hold FUNC and press FX2, set TYPE to STUT or ARPG and VAR to B, C or D, and play the same loop.
+4. Set ACT to 0 to hear the track alone again.
+
+## Compatibility and limitations
+
+- FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words, stopping short of Sidechain Compressor's key window). On FX1 it passes the track dry.
+- Mono capture: the replay is the track's mono sum on both sides.
+- Slices follow the project's tempo but not yet the pattern's steps, track speed or swing; [issue #2491](https://github.com/repeat98/modwerk/issues/2491) asks for a step clock for effects.
+- Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
+- Cost in dsp_host: about 130 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet.
+
+## Tests and measurements
+
+See [TESTING.md](TESTING.md).
+
+## Authorship and licences
+
+Original code by @jrs1717 under the MIT licence in [LICENSE](LICENSE). The design is inspired by glitch effects in general; no product's code, tables, samples or names. Ghost Cut's notes on the FX2 ring (its size and the key window) helped.
+
+## Screens and audio
+
+None yet.
+
+## Develop
+
+- Host test, no tools: `python3 -B test_reference.py`.
+- Render gate (Octabam's DSP tools): `python3 -B verify.py`.
+- Hear it: `npm run module:dev -- glitchbox`; check it: `npm run module:doctor -- --draft glitchbox`.

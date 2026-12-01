@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Glitchbox's host test: no DSP tools, no firmware. reference.py's constants against their formulas, and the
+model's behaviour: glitches happen as often as ACT asks, every TYPE and VAR changes the sound, silence stays
+silent, ACT 0 and MIX 0 leave the track alone. verify.py holds engine.asm to the same model in dsp_host.
+
+    python3 -B test_reference.py
+"""
+import math
+import pathlib
+import random
+import re
+import sys
+import unittest
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import reference as R  # noqa: E402
+
+N = 16 * 2500
+
+
+def noise(seed, amp=0.5):
+    rnd = random.Random(seed)
+    return [round(amp * (rnd.random() * 2 - 1) * (R.Q - 1)) for _ in range(N)]
+
+
+def knobs(**kw):
+    row = list(R.DEFAULTS)
+    names = {"time": 0, "act": 1, "shap": 2, "rpt": 3, "mix": 4, "type": 6, "var": 8}
+    for name, value in kw.items():
+        row[names[name]] = value
+    return tuple(row)
+
+
+def glitching(row, seed=1):
+    """The share of samples where the output is not the dry track."""
+    x = noise(seed)
+    out = R.render(x, x, {0: row})[0]
+    return sum(1 for a, b in zip(x, out) if a != b) / N, out
+
+
+class Constants(unittest.TestCase):
+    def test_constants_round_their_formulas(self):
+        n = R.notes()
+        self.assertEqual([(h << 24) | l for h, l in R.TIME_DIVIDENDS], n["dividends"])
+        self.assertEqual(list(R.T0), n["T0"])
+        self.assertEqual(list(R.T1), n["T1"])
+        self.assertEqual(R.DECAY, n["DECAY"])
+
+    def test_engine_carries_the_same_hex(self):
+        text = (HERE / "engine.asm").read_text().lower()
+        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.T1) + [R.DECAY, R.REVERSE, R.SEED, R.LFSR_TAPS]:
+            self.assertIn(f"#>${w:06x}", text)
+
+    def test_the_longest_slice_and_four_back_fit_the_ring(self):
+        self.assertLessEqual(2 * R.LMAX, R.FRESH_MAX)
+
+    def test_labels(self):
+        labels = [l.lower() for l in re.findall(r"^([A-Za-z_][A-Za-z0-9_]*):", (HERE / "engine.asm").read_text(), re.M)]
+        self.assertFalse([(a, b) for a in labels for b in labels if a != b and b.startswith(a)])
+        self.assertEqual(len(labels), len(set(labels)))
+
+
+class Behaviour(unittest.TestCase):
+    def test_slice_lengths_follow_the_tempo(self):
+        for bpm, time, want in ((120, 2, 5512), (120, 0, 1378), (90, 2, 7350), (60, 3, 5512)):
+            m = R.Model()
+            m.call([(0, 0)], R.pblock(knobs(time=time), {0x13: (bpm * 24) << 8}))
+            self.assertEqual(m.x[0x08], want, (bpm, time))
+
+    def test_act_zero_and_mix_zero_leave_the_track_alone(self):
+        # The live fill and MIX multiply by 1 - 2^-23, so the track comes back within 2 LSB, not bit for bit.
+        x = noise(1)
+        for row in (knobs(act=0), knobs(act=127, time=0, mix=0)):
+            out = R.render(x, x, {0: row})[0]
+            self.assertLessEqual(max(abs(a - b) for a, b in zip(x, out)), 2)
+
+    def test_act_sets_how_often(self):
+        low = glitching(knobs(act=20, time=0))[0]
+        high = glitching(knobs(act=127, time=0))[0]
+        self.assertGreater(high, 0.5)
+        self.assertGreater(high, low)
+
+    def test_every_type_and_variation_sounds_different(self):
+        outs = {}
+        for t in range(3):
+            for v in range(4):
+                outs[(t, v)] = glitching(knobs(act=127, time=0, type=t, var=v))[1]
+        keys = list(outs)
+        for i, a in enumerate(keys):
+            for b in keys[i + 1:]:
+                self.assertNotEqual(outs[a], outs[b], (a, b))
+
+    def test_silence_stays_silent(self):
+        z = [0] * N
+        for t in range(3):
+            l, r, _ = R.render(z, z, {0: knobs(act=127, time=0, type=t, var=3)})
+            self.assertFalse(any(l + r))
+
+
+if __name__ == "__main__":
+    unittest.main()

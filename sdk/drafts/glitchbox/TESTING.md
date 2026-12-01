@@ -1,0 +1,28 @@
+# Glitchbox testing
+
+Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
+
+## In dsp_host (no firmware, no unit)
+
+1 December 2026, macOS, Octabam f7d7290's `dsp_asm` and `dsp_host`, `sdk/octatrack/tools/dsp_gate.py` 4c33a6ac.
+
+- `python3 -B verify.py`: every gate passed. Every instruction decodes as written (signed `mpy`/`mac x0,y1` only, no `rep`, no `mpysu`); no label is a prefix of another, case-blind; state inside X:(r7+$00..$3f). Bit for bit against `reference.py`: every TYPE and VAR glitching at every slice, the defaults at 90, 120 and 174 BPM, every knob swept while glitching, a tempo word changing the slices, a 5-frame trig split every block, a knob word with an LFO's fraction bits, garbage state before init, state from two seeds, and an FX1-sized slot (allocator base $2000), which passes dry. Exact silence out for silence in, in every type at the dearest setting; a burst's tail ends in exact silence.
+- `python3 -B test_reference.py`: 9 of 9 passed (constants against their formulas, slice lengths at four tempos, ACT 0 and MIX 0 within 2 LSB of dry, ACT setting how often, all twelve TYPE/VAR combinations sounding different, silence).
+- Cycle meter while glitching at every slice, executed instructions a sample: 126.6 to 129.6 across the twelve combinations.
+- Not run: two instances with their own buffers (dsp_gate hands every instance the same allocator entry).
+
+## On the unit
+
+Not tested.
+
+## Stock flows
+
+Not tested.
+
+## Sound quality
+
+Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour.
+
+## Performance
+
+Not measured on a unit. Listing it needs evidence/performance.json.

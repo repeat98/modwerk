@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 2,
+  "id": "glitchbox",
+  "key": "GLITCHBOX",
+  "name": "Glitchbox",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "jrs1717",
+    "credits": [
+      "jrs1717"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "GLITCH",
+    "family": "Glitch",
+    "summary": "A glitch effect for FX2 of any track: it captures what you play and throws slices of it back as chops, stutters or pitch-stepped arpeggios, at the project tempo.",
+    "overview": "Glitchbox keeps the last third of a second of the track. At every slice, a note value at the project's tempo, ACT decides whether a glitch starts. A glitch plays RPT repeats of a slice. CHOP re-sequences the last few slices; STUT rolls the latest one, cuts it, reverses it or slows it down; ARPG steps it through a major arpeggio. Each type has four variations (A plain, then pitch, soft or reversed, and crushed), SHAP sets how hard or soft each repeat fades in and out, and between glitches the live track plays through. Slice timing follows the project tempo but not yet the pattern's steps or swing.",
+    "highlights": [
+      "Three glitch types, CHOP, STUT and ARPG, each with four variations",
+      "Slices of 1/64 to 1/4 note at the project tempo; ACT sets how often, RPT how many repeats",
+      "Between glitches the track plays through; MIX blends in the dry track"
+    ],
+    "usage": [
+      "Select a track, hold FUNC and press FX2, turn LEVEL to GLITCHBOX and press YES. Press FX2 for TIME, ACT, SHAP, RPT and MIX; hold FUNC and press it again for TYPE and VAR.",
+      "Start with TYPE CHOP, VAR A, TIME 1/16 and ACT 64 on a drum loop, then raise ACT for more glitches."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TIME",
+      "default": 2,
+      "count": 5,
+      "doc": "Slice length as a note value at the project's tempo: 1/64, 1/32, 1/16, 1/8 or 1/4. A slice longer than 179 ms is halved until it fits.",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4"
+      ]
+    },
+    {
+      "name": "ACT",
+      "default": 64,
+      "count": 128,
+      "doc": "Activity: the chance at each slice that a glitch starts. 0 never glitches; 127 glitches almost every slice.",
+      "labels": null
+    },
+    {
+      "name": "SHAP",
+      "default": 32,
+      "count": 128,
+      "doc": "Shape of each repeat: short click-free fades at 0, up to a full fade in and out at 127.",
+      "labels": null
+    },
+    {
+      "name": "RPT",
+      "default": 3,
+      "count": 8,
+      "doc": "How many repeats a glitch plays, 1 to 8.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "Dry/glitch blend. Between glitches the glitch side is the live track, so 127 still lets the track through.",
+      "labels": null
+    },
+    {
+      "name": "TYPE",
+      "default": 0,
+      "count": 3,
+      "doc": "CHOP replays one of the last slices; STUT repeats the latest; ARPG steps the latest through a major arpeggio.",
+      "labels": [
+        "CHOP",
+        "STUT",
+        "ARPG"
+      ]
+    },
+    {
+      "name": "VAR",
+      "default": 0,
+      "count": 4,
+      "doc": "Variation. CHOP: plain, random pitch, soft fades, pitch and crush. STUT: roll, cut, reverse, slowing and crushed. ARPG: up, down, broken, random and crushed.",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX2",
+    "conflicts": [
+      "analog-bassdrum"
+    ],
+    "uiClaims": [],
+    "limitations": [
+      "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
+      "Mono capture: the replay is the track's mono sum on both sides.",
+      "Slices follow the project's tempo, not yet the pattern's steps, track speed or swing (issue #2491 asks for a step clock for effects).",
+      "A draft: verified bit for bit against its model in dsp_host only; not yet run on a unit.",
+      "Analog BD currently requires stock DSP effects; Glitchbox is declared incompatible with it like other custom DSP effects."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "verify.py: engine.asm bit for bit against reference.py in dsp_host for every TYPE and VAR, three tempos, knob automation, a tempo change, trig splits, LFO fraction bits, garbage state, two seeds and an FX1-sized slot; exact silence. Not run on a unit.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by jrs1717 under the MIT licence in LICENSE: an original design inspired by glitch effects in general; no third-party code, tables, samples or names. Never includes Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "FX2 SETUP page of any audio track (the effect list).",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to GLITCHBOX and press YES.",
+      "Press FX2 for TIME, ACT, SHAP, RPT and MIX; hold FUNC and press FX2 again for TYPE (knob A) and VAR (knob C)."
+    ],
+    "screenshots": []
+  }
+}

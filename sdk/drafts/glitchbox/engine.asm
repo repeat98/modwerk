@@ -1,0 +1,698 @@
+; GLITCHBOX -- an original glitch effect for FX2 of any track.
+; Copyright (c) 2026 jrs1717, MIT (LICENSE).
+;
+; The track's mono sum, at a quarter of full scale, goes into a ring of
+; 15,870 words in the FX2 slot's own buffer (it stops at +$3DFD, so
+; Sidechain Compressor's key window stays free). On an FX1-sized slot
+; (allocator base under $4000) the frames pass dry.
+;
+; A slice is TIME at the project's tempo (tempo24 at r6+$13), halved until it
+; is at most 7,900 samples. At each slice boundary, judged at the start of a
+; call (a block of 16 frames at most): while idle and with a slice captured,
+; ACT is the chance that a glitch starts. A glitch freezes the ring and plays
+; RPT repeats, each a window of one slice:
+;   CHOP  one of the last slices that fit (A plain, B random pitch, C soft
+;         fades, D random pitch and 12-bit crush)
+;   STUT  the latest slice (A rolled, B its second half cut to silence,
+;         C reversed, D three semitones lower each repeat and crushed)
+;   ARPG  the latest slice through a major arpeggio (A up, B down,
+;         C broken: root, fifth, third, octave; D random and crushed)
+; Per sample: an interpolated read head wrapping inside the window at the
+; repeat's rate (Q21), a trapezoid envelope over the repeat (SHAP: the fade
+; from 1/64 of it to all of it), the crush, and the wet = live fill +
+; env (replay - live fill); MIX blends it with the dry track. Idle, the wet
+; is the live track.
+;
+; Knobs (value<<16): page 1 TIME r6+0 (0-4), ACT r6+1, SHAP r6+2, RPT r6+3
+; (0-7: 1-8 repeats), MIX r6+4; page 2 TYPE slot 6 (r6+$c bits 16-23, 0-2),
+; VAR slot 8 (r6+$d bits 16-23, 0-3). MIX glides per sample and snaps
+; within 64 LSB.
+;
+; State (X, offsets from r7; init clears $00..$3f):
+;   $00 ring base (Y)   $01 live (an FX2-sized slot)   $02 write index
+;   $03 capturing (the write step, 1 or 0)   $04 samples captured
+;   $05 LFSR   $06 playing   $07 samples into the slice   $08 L (TIME now)
+;   $09 repeats left   $0a repeat number   $0b window start (Y)
+;   $0c W, the window (its slice less one)   $0d/$0e position hi/lo
+;   $0f rate (Q21)   $10 phase u (half: 1/2 is one repeat)   $11 its step
+;   $12 fade slope Am   $13 G/2 (1/2, or 1/4 for STUT B)   $14 crush mask
+;   $15 live fill (1, or 0 for STUT B)   $16 the glitch's slice
+;   $19 the slice now in use   $1a/$1b MIX target/run
+;   $1c 1 - MIX   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP
+;   $21 RPT   $22 TIME   $23 tempo24   $24-$27 random pitches (Q21)
+;   $28-$2b arpeggio (Q21)   $2c seeded   $2e/$2f the frame's L/R
+;   $30 replay   $31 envelope   $32 j   $33 jmax
+; Nothing above $3f is touched. Every product is the signed mpy/mac x0,y1
+; form. Labels are gb and two characters, so none is another's prefix.
+; CYCLES_FORWARD_BRANCHES
+init:
+        clr     a
+        move    r7,r5
+        move    #>$ffffff,m5
+        do      #$40,>gbi0
+        move    a,x:(r5)+
+gbi0:
+        nop
+        move    x:>$213,r4
+        move    #>$ffffff,m4
+        nop
+        move    x:(r4),x0
+        move    x0,x:(r7+$00)
+        move    x0,x:(r7+$0b)
+        move    x0,a
+        move    #>$4000,x0
+        sub     x0,a
+        clr     b
+        move    #>$1,x0
+        tst     a
+        tpl     x0,b
+        move    b,x:(r7+$01)
+        move    #>$1,x0
+        move    x0,x:(r7+$03)
+        move    #>$7fffff,x0
+        move    x0,x:(r7+$15)
+        move    #>$123456,x0
+        move    x0,x:(r7+$05)
+        move    #>$100000,x0
+        move    x0,x:(r7+$24)
+        move    #>$200000,x0
+        move    x0,x:(r7+$25)
+        move    #>$300000,x0
+        move    x0,x:(r7+$26)
+        move    #>$400000,x0
+        move    x0,x:(r7+$27)
+        move    #>$200000,x0
+        move    x0,x:(r7+$28)
+        move    #>$285146,x0
+        move    x0,x:(r7+$29)
+        move    #>$2ff222,x0
+        move    x0,x:(r7+$2a)
+        move    #>$400000,x0
+        move    x0,x:(r7+$2b)
+        rts
+
+proc:
+        move    x:(r7+$01),a
+        tst     a
+        beq     gbzz
+        move    #>$ffffff,m4
+        move    #>$ffffff,m5
+; TIME: slot 0, at most 4
+        move    x:(r6+$0),a
+        and     #>$7f0000,a
+        asr     #$10,a,a
+        move    #>$4,x0
+        cmp     x0,a
+        tgt     x0,a
+        move    a1,x:(r7+$22)
+; ACT
+        move    x:(r6+$1),a
+        and     #>$7fffff,a
+        move    a1,x:(r7+$1f)
+; SHAP: the fade slope, 1 down to 1/32
+        move    x:(r6+$2),a
+        and     #>$7fffff,a
+        move    a1,x0
+        move    #>$7c0000,y1
+        mpy     x0,y1,b
+        move    #>$7fffff,a
+        sub     b,a
+        move    a,x:(r7+$20)
+; RPT: slot 3, 0-7, one more repeat
+        move    x:(r6+$3),a
+        and     #>$7f0000,a
+        asr     #$10,a,a
+        move    #>$7,x0
+        cmp     x0,a
+        tgt     x0,a
+        add     #>$1,a
+        move    a1,x:(r7+$21)
+; MIX: 127 and above exactly full wet
+        move    x:(r6+$4),a
+        and     #>$7fffff,a
+        move    a1,x0
+        move    x0,a
+        move    #>$7f0000,y0
+        cmp     y0,a
+        move    #>$7fffff,y1
+        tge     y1,a
+        move    a1,x:(r7+$1a)
+; TYPE: slot 6, at most 2
+        move    x:(r6+$c),a
+        and     #>$7f0000,a
+        asr     #$10,a,a
+        move    #>$2,x0
+        cmp     x0,a
+        tgt     x0,a
+        move    a1,x:(r7+$1d)
+; VAR: slot 8, at most 3
+        move    x:(r6+$d),a
+        and     #>$7f0000,a
+        asr     #$10,a,a
+        move    #>$3,x0
+        cmp     x0,a
+        tgt     x0,a
+        move    a1,x:(r7+$1e)
+; tempo24, clean; none or under 30 BPM is 120, over 300 is 300
+        move    x:(r6+$13),b
+        asr     #$8,b,b
+        move    b1,x0
+        move    x0,b
+        move    #>$2d0,x0
+        cmp     x0,b
+        move    #>$b40,x0
+        tlt     x0,b
+        move    #>$1c20,x0
+        cmp     x0,b
+        tgt     x0,b
+        move    b1,x:(r7+$23)
+; L = TIME's samples: 2 x samples-per-note x tempo24 over 2 tempo24
+        move    x:(r7+$22),b
+        move    #>$0,a
+        move    #>$791fd0,a0
+        move    #>$1,x0
+        cmp     x0,b
+        blt     gbtd
+        move    #>$0,a
+        move    #>$f23fa0,a0
+        move    #>$2,x0
+        cmp     x0,b
+        blt     gbtd
+        move    #>$1,a
+        move    #>$e47f40,a0
+        move    #>$3,x0
+        cmp     x0,b
+        blt     gbtd
+        move    #>$3,a
+        move    #>$c8fe80,a0
+        move    #>$4,x0
+        cmp     x0,b
+        blt     gbtd
+        move    #>$7,a
+        move    #>$91fd00,a0
+gbtd:
+        move    x:(r7+$23),x0
+        bsr     gbdi
+        move    x0,b
+        move    #>7900,x0
+        cmp     x0,b
+        ble     gbh1
+        asr     #$1,b,b
+        move    b1,y0
+        move    y0,b
+gbh1:
+        cmp     x0,b
+        ble     gbh2
+        asr     #$1,b,b
+        move    b1,y0
+        move    y0,b
+gbh2:
+        cmp     x0,b
+        ble     gbh3
+        asr     #$1,b,b
+        move    b1,y0
+        move    y0,b
+gbh3:
+        cmp     x0,b
+        ble     gbh4
+        asr     #$1,b,b
+        move    b1,y0
+        move    y0,b
+gbh4:
+        move    b1,x:(r7+$08)
+; The first call after init starts MIX on its target and the clock on L.
+        move    x:(r7+$2c),a
+        tst     a
+        bne     gbsd
+        move    x:(r7+$1a),x0
+        move    x0,x:(r7+$1b)
+        move    x:(r7+$08),x0
+        move    x0,x:(r7+$19)
+        move    #>$1,x0
+        move    x0,x:(r7+$2c)
+gbsd:
+        move    x:(r7+$1a),a
+        move    x:(r7+$1b),x0
+        sub     x0,a
+        abs     a
+        move    #>64,x0
+        cmp     x0,a
+        move    x:(r7+$1b),b
+        move    x:(r7+$1a),y0
+        tlt     y0,b
+        move    b1,x:(r7+$1b)
+; A slice boundary: the next repeat, the end of a glitch, or the decision.
+        move    x:(r7+$07),a
+        move    x:(r7+$19),x0
+        cmp     x0,a
+        blt     gbnv
+        bsr     gbev
+gbnv:
+        move    x:(r7+$00),a
+        move    x:(r7+$02),x0
+        add     x0,a
+        move    a1,r4
+        move    #>$3dfd,m4
+        move    x:(r7+$03),n4
+        move    #>$3dfd,m5
+        move    #>$1,n0
+        do      n7,>gbsl
+; MIX glides; N = 1 - m
+        move    x:(r7+$1a),a
+        move    x:(r7+$1b),x0
+        sub     x0,a
+        asr     #6,a,a
+        add     x0,a
+        move    a1,x:(r7+$1b)
+        move    #>$7fffff,a
+        move    x:(r7+$1b),x0
+        sub     x0,a
+        move    a,x:(r7+$1c)
+; The frame, and the ring at a quarter of the mono sum.
+        move    x:(r0),x1
+        move    x:(r0+n0),y0
+        move    x1,x:(r7+$2e)
+        move    y0,x:(r7+$2f)
+        move    x1,a
+        add     y0,a
+        asr     #2,a,a
+        move    a,y:(r4)
+        move    (r4)+n4
+; The read head: position += rate, wrapped into [0, W).
+        move    x:(r7+$0b),r5
+        move    x:(r7+$0d),a
+        move    x:(r7+$0e),a0
+        move    x:(r7+$0f),b
+        asr     #21,b,b
+        add     b,a
+        move    x:(r7+$0c),x0
+        move    #>$0,y0
+        cmp     x0,a
+        move    x0,b
+        tlt     y0,b
+        sub     b,a
+        tst     a
+        move    x0,b
+        tge     y0,b
+        add     b,a
+        move    a1,x:(r7+$0d)
+        move    a0,x:(r7+$0e)
+        move    a1,n5
+        move    a0,b
+        lsr     b
+        move    b1,y1
+        move    (r5)+n5
+        move    y:(r5)+,a
+        move    y:(r5),b
+        sub     a,b
+        move    b,x0
+        mac     x0,y1,a
+        move    x:(r7+$14),x0
+        and     x0,a
+        move    a1,x:(r7+$30)
+; The envelope: min(u, G/2 - u) at the fade's slope, from 0 to 1.
+        move    x:(r7+$10),a
+        move    x:(r7+$11),x0
+        add     x0,a
+        move    a1,x:(r7+$10)
+        move    a1,x0
+        move    x:(r7+$12),y1
+        mpy     x0,y1,b
+        asl     #7,b,b
+        move    b,x1
+        move    x:(r7+$13),b
+        sub     x0,b
+        move    b,x0
+        mpy     x0,y1,b
+        asl     #7,b,b
+        move    b,x0
+        move    x1,b
+        cmp     x0,b
+        tgt     x0,b
+        tst     b
+        move    #>$0,y0
+        tmi     y0,b
+        move    b,x:(r7+$31)
+; Left: wet = fill + env (replay - fill), then MIX.
+        move    x:(r7+$2e),x0
+        move    x:(r7+$15),y1
+        mpy     x0,y1,a
+        move    a,x1
+        asr     #1,a,a
+        move    x:(r7+$30),b
+        sub     a,b
+        move    b,x0
+        move    x:(r7+$31),y1
+        mpy     x0,y1,a
+        add     x1,a
+        move    a,x0
+        move    x:(r7+$1b),y1
+        mpy     x0,y1,a
+        move    x:(r7+$2e),x0
+        move    x:(r7+$1c),y1
+        mac     x0,y1,a
+        move    a,x:(r0)+
+; Right.
+        move    x:(r7+$2f),x0
+        move    x:(r7+$15),y1
+        mpy     x0,y1,a
+        move    a,x1
+        asr     #1,a,a
+        move    x:(r7+$30),b
+        sub     a,b
+        move    b,x0
+        move    x:(r7+$31),y1
+        mpy     x0,y1,a
+        add     x1,a
+        move    a,x0
+        move    x:(r7+$1b),y1
+        mpy     x0,y1,a
+        move    x:(r7+$2f),x0
+        move    x:(r7+$1c),y1
+        mac     x0,y1,a
+        move    a,x:(r0)+
+gbsl:
+        nop
+        move    r4,a
+        move    x:(r7+$00),x0
+        sub     x0,a
+        move    a1,x:(r7+$02)
+        move    n7,x0
+        move    x:(r7+$07),a
+        add     x0,a
+        move    a1,x:(r7+$07)
+        move    x:(r7+$03),b
+        tst     b
+        beq     gbzz
+        move    x:(r7+$04),a
+        add     x0,a
+        move    #>15854,y0
+        cmp     y0,a
+        tgt     y0,a
+        move    a1,x:(r7+$04)
+gbzz:
+        rts
+
+; A slice boundary.
+gbev:
+        move    x:(r7+$07),a
+        move    x:(r7+$19),x0
+        sub     x0,a
+        cmp     x0,a
+        move    #>$0,y0
+        tge     y0,a
+        move    a1,x:(r7+$07)
+        move    x:(r7+$06),a
+        tst     a
+        beq     gbid
+        move    x:(r7+$09),a
+        sub     #>$1,a
+        move    a1,x:(r7+$09)
+        tst     a
+        beq     gbst
+        move    x:(r7+$0a),a
+        add     #>$1,a
+        move    a1,x:(r7+$0a)
+        bsr     gbsr
+        rts
+gbst:
+        clr     a
+        move    a,x:(r7+$06)
+        move    a,x:(r7+$04)
+        move    a,x:(r7+$12)
+        move    #>$1,x0
+        move    x0,x:(r7+$03)
+        move    #>$7fffff,x0
+        move    x0,x:(r7+$15)
+        move    x:(r7+$08),x0
+        move    x0,x:(r7+$19)
+        rts
+gbid:
+        move    x:(r7+$08),x0
+        move    x0,x:(r7+$19)
+        move    x:(r7+$04),a
+        cmp     x0,a
+        blt     gbix
+        bsr     gbrn
+        move    x:(r7+$1f),a
+        cmp     x0,a
+        ble     gbix
+        move    #>$1,x0
+        move    x0,x:(r7+$06)
+        clr     a
+        move    a,x:(r7+$03)
+        move    a,x:(r7+$0a)
+        move    x:(r7+$21),x0
+        move    x0,x:(r7+$09)
+        move    x:(r7+$08),x0
+        move    x0,x:(r7+$16)
+        move    #>$200000,x0
+        move    x0,x:(r7+$0f)
+        bsr     gbsr
+gbix:
+        rts
+
+; The next repeat: its window, rate, phase, envelope, gate and crush.
+gbsr:
+        move    x:(r7+$16),a
+        sub     #>$1,a
+        move    a1,x:(r7+$0c)
+        move    #>$1,x0
+        move    x0,x:(r7+$32)
+        move    x:(r7+$1d),a
+        tst     a
+        bne     gbj9
+        move    x:(r7+$16),y0
+        move    #>$1,x0
+        move    x0,x:(r7+$33)
+        move    x:(r7+$04),x0
+        move    y0,a
+        add     y0,a
+        cmp     x0,a
+        bgt     gbj4
+        tfr     a,b
+        add     y0,b
+        move    #>15854,x1
+        cmp     x1,b
+        bgt     gbj4
+        move    #>$2,x1
+        move    x1,x:(r7+$33)
+        cmp     x0,b
+        bgt     gbj4
+        tfr     b,a
+        add     y0,a
+        move    #>15854,x1
+        cmp     x1,a
+        bgt     gbj4
+        move    #>$3,x1
+        move    x1,x:(r7+$33)
+        cmp     x0,a
+        bgt     gbj4
+        tfr     a,b
+        add     y0,b
+        move    #>15854,x1
+        cmp     x1,b
+        bgt     gbj4
+        move    #>$4,x1
+        move    x1,x:(r7+$33)
+gbj4:
+        bsr     gbrn
+        move    x:(r7+$33),y1
+        mpy     x0,y1,a
+        add     #>$1,a
+        move    a1,x:(r7+$32)
+gbj9:
+        move    x:(r7+$32),x0
+        move    x:(r7+$16),y1
+        mpy     x0,y1,a
+        asr     #1,a,a
+        move    a0,x0
+        move    x:(r7+$02),a
+        sub     x0,a
+        move    #>$0,y0
+        move    #>15870,x0
+        tst     a
+        move    x0,b
+        tge     y0,b
+        add     b,a
+        move    x:(r7+$00),x0
+        add     x0,a
+        move    a1,x:(r7+$0b)
+; The rate.
+        move    x:(r7+$1d),a
+        tst     a
+        beq     gbch
+        move    #>$1,x0
+        cmp     x0,a
+        beq     gbsu
+        move    x:(r7+$1e),a
+        tst     a
+        bne     gba1
+        move    x:(r7+$0a),a
+        and     #>$3,a
+        bra     gbat
+gba1:
+        move    #>$1,x0
+        cmp     x0,a
+        bne     gba2
+        move    x:(r7+$0a),a
+        and     #>$3,a
+        move    a1,x0
+        move    #>$3,a
+        sub     x0,a
+        bra     gbat
+gba2:
+        move    #>$2,x0
+        cmp     x0,a
+        bne     gba3
+        move    x:(r7+$0a),a
+        and     #>$3,a
+        tfr     a,b
+        move    #>$2,y0
+        move    #>$1,y1
+        move    #>$1,x0
+        cmp     x0,b
+        teq     y0,a
+        move    #>$2,x0
+        cmp     x0,b
+        teq     y1,a
+        bra     gbat
+gba3:
+        bsr     gbrn
+        move    #>$4,y1
+        mpy     x0,y1,a
+gbat:
+        move    a1,n1
+        lua     (r7+$28),r1
+        move    #>$ffffff,m1
+        nop
+        move    x:(r1+n1),x0
+        move    x0,x:(r7+$0f)
+        bra     gbrd
+gbch:
+        move    #>$200000,x0
+        move    x0,x:(r7+$0f)
+        move    x:(r7+$1e),a
+        move    #>$1,x0
+        cmp     x0,a
+        beq     gbc1
+        move    #>$3,x0
+        cmp     x0,a
+        bne     gbrd
+gbc1:
+        bsr     gbrn
+        move    #>$4,y1
+        mpy     x0,y1,a
+        move    a1,n1
+        lua     (r7+$24),r1
+        move    #>$ffffff,m1
+        nop
+        move    x:(r1+n1),x0
+        move    x0,x:(r7+$0f)
+        bra     gbrd
+gbsu:
+        move    x:(r7+$1e),a
+        move    #>$2,x0
+        cmp     x0,a
+        beq     gbs2
+        move    #>$3,x0
+        cmp     x0,a
+        beq     gbs3
+        move    #>$200000,x0
+        move    x0,x:(r7+$0f)
+        bra     gbrd
+gbs2:
+        move    #>$e00000,x0
+        move    x0,x:(r7+$0f)
+        bra     gbrd
+gbs3:
+        move    x:(r7+$0a),a
+        tst     a
+        move    #>$200000,x0
+        beq     gbs4
+        move    x:(r7+$0f),x0
+        move    #>$6ba27e,y1
+        mpy     x0,y1,a
+        move    a,x0
+gbs4:
+        move    x0,x:(r7+$0f)
+; The position (reversed: from the end), the phase and its step.
+gbrd:
+        clr     a
+        move    a,x:(r7+$0e)
+        move    a,x:(r7+$10)
+        move    x:(r7+$0f),b
+        tst     b
+        bpl     gbp1
+        move    x:(r7+$0c),a
+        sub     #>$1,a
+gbp1:
+        move    a1,x:(r7+$0d)
+        move    #>$0,a
+        move    #>$800000,a0
+        move    x:(r7+$0c),x0
+        bsr     gbdi
+        move    x0,x:(r7+$11)
+; The fade (CHOP C: at least 1/8 of the repeat), the gate, the crush.
+        move    x:(r7+$20),x0
+        move    x:(r7+$1d),a
+        tst     a
+        bne     gbm1
+        move    x:(r7+$1e),a
+        move    #>$2,y0
+        cmp     y0,a
+        bne     gbm1
+        move    x0,a
+        move    #>$100000,y0
+        cmp     y0,a
+        tgt     y0,a
+        move    a1,x0
+gbm1:
+        move    x0,x:(r7+$12)
+        move    #>$400000,x0
+        move    #>$7fffff,x1
+        move    x:(r7+$1d),a
+        move    #>$1,y0
+        cmp     y0,a
+        bne     gbg1
+        move    x:(r7+$1e),a
+        cmp     y0,a
+        bne     gbg1
+        move    #>$200000,x0
+        move    #>$0,x1
+gbg1:
+        move    x0,x:(r7+$13)
+        move    x1,x:(r7+$15)
+        move    #>$ffffff,x0
+        move    x:(r7+$1e),a
+        move    #>$3,y0
+        cmp     y0,a
+        bne     gbk1
+        move    #>$fff000,x0
+gbk1:
+        move    x0,x:(r7+$14)
+        move    x:(r7+$16),x0
+        move    x0,x:(r7+$19)
+        rts
+
+; The next LFSR word; x0 = a random fraction.
+gbrn:
+        move    x:(r7+$05),a
+        lsr     a
+        bcc     gbrc
+        move    #>$e10000,x0
+        eor     x0,a
+gbrc:
+        move    a1,x:(r7+$05)
+        and     #>$7fffff,a
+        move    a1,x0
+        rts
+
+; x0 = floor(a / (2 x0)): a the 48-bit dividend (effects.md, Traps).
+gbdi:
+        andi    #$fe,ccr
+        do      #24,>gbdl
+        div     x0,a
+gbdl:
+        move    a0,x0
+        rts

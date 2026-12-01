@@ -1,0 +1,78 @@
+"""GLITCHBOX -- an original glitch effect for FX2 of any track.
+
+The track's mono sum goes into a capture ring in the FX2 slot's buffer. At each slice (TIME at the project's
+tempo) ACT decides whether a glitch starts; a glitch freezes the ring and plays RPT repeats of a slice as CHOP,
+STUT or ARPG (TYPE, page 2), each with four variations (VAR, page 2). SHAP sets the repeats' fades, MIX the
+blend with the dry track. Timing follows the tempo word only: slices are free-running at the tempo, not locked
+to the pattern's steps or swing (issue #2491 asks the owner for a step clock for effects).
+
+verify.py holds engine.asm to reference.py's model bit for bit in dsp_host. Nothing has run on a unit yet.
+"""
+import importlib.util
+import pathlib
+
+from remix.schema import (Category, Claims, Proof, BusRole, DspSection, Formatter, Gate, Harness, Kind,
+                          MenuEntry, Module, Param, YBase)
+
+# Under its own name: every module's manifest loads in one process, and another may have a reference.py too.
+_spec = importlib.util.spec_from_file_location("glitchbox_ref", pathlib.Path(__file__).with_name("reference.py"))
+_ref = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_ref)
+
+P, S, W = Formatter.PLAIN, Formatter.STEPPED, Formatter.WIDE_STEPPED
+
+MODULE = Module(
+    name="glitchbox",
+    key="GLITCHBOX",
+    kind=Kind.DSP_EFFECT,
+    doc="Glitch effect on FX2: CHOP, STUT, ARPG slices of the track at the tempo.",
+    category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
+    proof=Proof.RENDER,
+    proof_note="dsp_host only: verify.py bit-exact against reference.py; not run on a unit",
+
+    menu=MenuEntry(
+        fx2_id=0x0a,
+        donor_desc=0x400d58b8,     # DARK REV; every drawn slot is written below
+        abbr=b"GLCH",
+        fullname=b"GLITCHBOX",
+        build_tag=False,
+    ),
+
+    params=(
+        Param(b"TIME", 2, 5, active=True, formatter=S, labels=_ref.TIME_LABELS,
+              doc="slice length at the tempo, 1/64 to 1/4; halved until it fits 179 ms"),
+        Param(b"ACT", 64, 128, active=True, formatter=P,
+              doc="how often a glitch starts: the chance at each slice"),
+        Param(b"SHAP", 32, 128, active=True, formatter=P,
+              doc="the repeats' fades, from short clicks-free edges to a full swell"),
+        Param(b"RPT", 3, 8, active=True, formatter=W, labels=tuple(str(i) for i in range(1, 9)),
+              doc="repeats in a glitch, 1 to 8"),
+        Param(b"MIX", 127, 128, active=True, formatter=P,
+              doc="dry/glitch blend; between glitches the glitch side is the live track"),
+        Param(),
+        Param(b"TYPE", 0, 3, active=True, formatter=S, labels=_ref.TYPE_NAMES,
+              doc="CHOP re-sequences slices, STUT rolls and cuts, ARPG steps through pitches"),
+        Param(),
+        Param(b"VAR", 0, 4, active=True, formatter=S, labels=_ref.VAR_NAMES,
+              doc="variation A-D of the type: plain, pitch, soft or reversed, crushed"),
+        Param(), Param(), Param(),
+    ),
+    mode_slot=6,
+
+    dsp=DspSection(
+        asm="modules/glitchbox/engine.asm",
+        priority=10,
+        bus_role=BusRole.NONE,
+        ybase=YBase.NEVER,
+        r7_latch_slot=None,
+        gate_label=None,
+    ),
+    # 15,870 words from the FX2 slot's base, ending at +$3DFD: Sidechain Compressor's key window stays free.
+    claims=Claims(stock_instance_buffer=True, buffer_words=_ref.R),
+
+    harness=Harness(layout_char=None, is_server=False),
+
+    gates=(Gate("modules/glitchbox/verify.py", remix_arg=False),),
+    # the shortest slices, a glitch every slice, eight repeats, the crushed variation, full wet
+    dear={"TIME": 0, "ACT": 127, "SHAP": 127, "RPT": 7, "MIX": 127, "TYPE": 0, "VAR": 3},
+)

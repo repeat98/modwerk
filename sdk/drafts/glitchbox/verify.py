@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Glitchbox's render gate: engine.asm assembled and run in dsp_host, held to reference.py's model.
+
+    python3 -B verify.py                              (needs the DSP tools; a few minutes)
+    python3 -B verify.py --fx-audit PLAN RENDERS [--type N --var N]
+
+No firmware is read: the harness is sdk/octatrack/tools/dsp_gate.py, a synthetic image and dsp_host, whose
+allocator hands the instance Y:$4000 (an FX2-sized slot). Knobs arrive as value << 16; TYPE is slot 6 and VAR
+slot 8 (bits 16-23 of r6+$c and r6+$d); the tempo word, tempo24 << 8, is r6+$13. What this cannot see: the
+composed image, the real dispatcher and allocator, the panel and the sound on a unit.
+
+Gates:
+  1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a
+     prefix of another (case-blind), and the state stays inside X:(r7+$00..$3f).
+  2. Bit for bit the model: every TYPE and VAR glitching at every slice, the defaults at three tempos, every
+     knob swept, a tempo change while playing, a 5-frame trig split every block, a knob word carrying an LFO's
+     fraction bits, garbage state before init, state from two seeds, and an FX1-sized slot (dry).
+  3. Silence in is exact silence out; a burst's tail ends in exact silence.
+  4. The cycle meter, printed for TESTING.md.
+"""
+import pathlib
+import re
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+
+def _library():
+    for base in HERE.parents:
+        if (base / "sdk/octatrack/tools/dsp_gate.py").is_file():
+            return base / "sdk/octatrack/tools"
+    sys.exit("[FAIL] sdk/octatrack/tools/dsp_gate.py not found: run this inside a Modwerk checkout")
+
+
+sys.path.insert(0, str(_library()))
+import dsp_gate as G  # noqa: E402
+import reference as R  # noqa: E402
+
+SOURCE = HERE / "engine.asm"
+STATE_LAST = 0x3f
+
+
+def knobs(base=R.DEFAULTS, **kw):
+    row = list(base) + [0] * (9 - len(base))
+    names = {"time": 0, "act": 1, "shap": 2, "rpt": 3, "mix": 4, "type": R.TYPE_SLOT, "var": R.VAR_SLOT}
+    for name, value in kw.items():
+        row[names[name]] = value
+    return tuple(row)
+
+
+def tempo(bpm):
+    return (bpm * 24) << 8
+
+
+def main():
+    G.require_tools(HERE)
+    gate = G.Gates("glitchbox")
+    with G.workdir("glitchbox-verify-") as tmp:
+        work = pathlib.Path(tmp)
+        asm = G.assemble(SOURCE, work)
+        if "--fx-audit" in sys.argv:
+            plan, renders = sys.argv[sys.argv.index("--fx-audit") + 1:][:2]
+            t = int(sys.argv[sys.argv.index("--type") + 1]) if "--type" in sys.argv else 0
+            v = int(sys.argv[sys.argv.index("--var") + 1]) if "--var" in sys.argv else 3
+            for path in G.render_fx_audit(asm, plan, renders, knobs(R.DEAREST, type=t, var=v)):
+                print(path.name, flush=True)
+            return
+
+        # 1. decodes as written
+        problems = G.trap_problems(asm, forms=("x0,y1",))
+        gate("1 decodes as written: signed mpy/mac x0,y1, no rep, no mpysu/macsu", not problems, "; ".join(problems[:4]))
+        labels = [l.lower() for l in re.findall(r"^([A-Za-z_][A-Za-z0-9_]*):", SOURCE.read_text(), re.M)]
+        clashes = [(a, b) for a in labels for b in labels if a != b and b.startswith(a)] + [l for l in set(labels) if labels.count(l) > 1]
+        gate("1 no label is a prefix of another, case-blind (dsp_asm resolves labels by prefix)", not clashes, str(clashes))
+        offsets = G.state_offsets(SOURCE.read_text())
+        gate("1 state inside X:(r7+$00..$3f)", bool(offsets) and offsets[-1] <= STATE_LAST, f"(highest ${offsets[-1]:02x})")
+
+        # 2. bit for bit the model
+        n = 16 * 3000
+        nl, nr = G.noise(n, 0.6, 1), G.noise(n, 0.6, 2)
+        tl = [a + b for a, b in zip(G.tone(220, 0.4, n), G.noise(n, 0.1, 3))]
+
+        def same(name, inst, raw=None, **kw):
+            r = G.run(asm, [inst], split=kw.get("split"), pwords=kw.get("pwords"), dirty=kw.get("dirty"),
+                      image=kw.get("image"))
+            rows = inst.rows or {0: inst.knobs}
+            want = R.render(inst.left, inst.right, rows, split=kw.get("split") or 0, raw=raw, base=kw.get("base", 0x4000))
+            gate.same(name, r.outputs[0], want[:2])
+            return r
+
+        def tempo_words(bpm):
+            return dict(pwords=[(0, 0x13, tempo(bpm))], raw={0x13: tempo(bpm)})
+
+        meters = {}
+        for t, tname in enumerate(R.TYPE_NAMES):
+            for v, vname in enumerate(R.VAR_NAMES):
+                row = knobs(time=0, act=127, rpt=3, shap=64, type=t, var=v)
+                meters[tname + vname] = same(f"2 {tname} {vname} glitching at every slice", G.Instance(tl, nl, knobs=row)).meter
+        for bpm in (90, 120, 174):
+            same(f"2 the defaults at {bpm} BPM", G.Instance(nl, nr, knobs=R.DEFAULTS), **tempo_words(bpm))
+        rows, block = {0: knobs(time=1, act=110)}, 40
+        for slot, values in (("time", (0, 4, 1)), ("act", (0, 127, 100)), ("shap", (0, 127, 40)), ("rpt", (0, 7, 2)),
+                             ("mix", (0, 127, 100)), ("type", (1, 2, 0)), ("var", (1, 2, 3, 0))):
+            for value in values:
+                rows[block] = knobs(rows[max(rows)], **{slot: value})
+                block += 120
+        same("2 every knob swept while glitching", G.Instance(nl, nr, rows=rows))
+        same("2 a tempo change while playing (raw word every call)", G.Instance(nl, nr, knobs=knobs(time=0, act=127)),
+             pwords=[(0, 0x13, tempo(140))], raw={0x13: tempo(140)})
+        same("2 a trig split every block", G.Instance(nl, nr, rows=rows), split=5)
+        word = (127 << 16) | 0xb700
+        same("2 a knob word with an LFO's fraction bits", G.Instance(nl, nr, knobs=knobs(act=127, time=0)),
+             pwords=[(0, 1, word)], raw={1: word})
+        same("2 garbage state before init", G.Instance(nl, nr, rows=rows), dirty=0x5a5a5a)
+        gate.two_seeds("2 the same output from state filled with two seeds: nothing read before it is written",
+                       asm, [G.Instance(nl, nr, rows=rows)])
+        same("2 an FX1-sized slot passes the track dry", G.Instance(nl, nr, knobs=knobs(act=127, time=0)),
+             image=asm.image(x={G.ALLOC_AT: 0x2000}, name="fx1"), base=0x2000)
+
+        # 3. silence
+        z = [0] * n
+        for t, tname in enumerate(R.TYPE_NAMES):
+            (l, r), = G.run(asm, [G.Instance(z, z, knobs=knobs(R.DEAREST, type=t))], tag="zero").outputs
+            gate(f"3 {tname}: silence in, silence out at the dearest setting", not any(l + r))
+        m = G.FS * 3
+        x = G.burst(4410, m)
+        (l, r), = G.run(asm, [G.Instance(x, x, knobs=knobs(R.DEAREST, type=1))], tag="tail").outputs
+        gate("3 a burst's tail ends in silence", not any(l[-G.FS // 2:] + r[-G.FS // 2:]))
+
+        # 4. cost
+        print("[INFO] cycle meter, glitching at every slice: " + ", ".join(f"{k} {v}" for k, v in meters.items()))
+        print(f"[INFO] dsp_gate.py {G.provenance(HERE)['dsp_gate.py']}")
+    gate.finish()
+
+
+if __name__ == "__main__":
+    main()
