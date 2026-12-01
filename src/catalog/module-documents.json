@@ -16669,10 +16669,12 @@
           "screen:ARR MENU TITLE",
           "screen:ARR ROWS CHAIN LINE",
           "key:TRIG@ARR CHANGE",
-          "key:TRIG@SETLSTS"
+          "key:TRIG@SETLSTS",
+          "screen:MAIN ARR NAME BAR",
+          "screen:MAIN ARR POSITION"
         ],
         "limitations": [
-          "OS 1.40C, tested on an MKI (the developer's own checks: books on build b976e98ff, setlists on build 7a53e26af, base 0.7.13); not tested on an MKII.",
+          "OS 1.40C, tested on an MKI (package 8f9c50a6 from 1e23308d: the test procedure on the base 0.8.2 twin and the developer's own checks on the flashed base 0.8.2); not tested on an MKII.",
           "Books change only while the transport is stopped: the switch writes and reads the card, which stock itself does only stopped.",
           "Switch back to book 1 before removing the module: without it, stock's next save writes the book in use into arr01 to arr08. Book 1 is kept in a backup (arr01.bak to arr08.bak) and comes back the next time the module is installed and book 1 is chosen.",
           "A project comes back to the book and arrangement it was saved or left on; a power cycle keeps the book in use. Without the module a project opens on book 1.",
@@ -16760,7 +16762,7 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.2.0-experimental",
-          "sourceSha256": "cc4ad98205170264ebf6bc907b23e71884503754ee7193f4ad7e1725cbc54794",
+          "sourceSha256": "30f891b2c27877f68ac2b08409f9677ad7e9735bd97511bee174423f7648b331",
           "imageSha256": "8f9c50a6970dafe6f3484cc84eba470806e7aa06b09ada55f6035e6ddd2a0e2e",
           "cycles": [
             {
@@ -16812,7 +16814,7 @@
             "sharedBytes": 126592,
             "maxInstances": 1,
             "totalBytes": 126592,
-            "conditions": "The unit as the USB package 8f9c50a6 carries it: 25,816 bytes of code and data and 100,756 of bss (the builder's report; 90,432 of it the setlist's 16 song blocks), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak, arrbook.work/.strd and the setlist file in the project folder. No DSP memory.",
+            "conditions": "The unit as the USB package 8f9c50a6 carries it: 25,816 bytes of code and data and 100,756 of bss (the builder's report; 90,432 of it the setlist's 16 song blocks), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak, arrbook.work/.strd, the setlist file, and arrNN.sl with arrlend.work (the book's arrangements 7 and 8 while a setlist borrows them) in the project folder. No DSP memory.",
             "report": "TESTING.md"
           },
           "hardware": {
