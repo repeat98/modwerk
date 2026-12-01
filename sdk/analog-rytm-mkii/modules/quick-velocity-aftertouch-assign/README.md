@@ -72,7 +72,7 @@ These work on the sound pages and in PERF, SCNE, MUTE and CHRO, on every track, 
 
 ## Usage
 
-Hold FIX or SAMPLER on any sound page and turn the knob you want to move with velocity or pad pressure. SOUND SETTINGS, VELOCITY MOD and AFTERTOUCH show the same links for fine-tuning. Hold LFO and turn a knob to send the LFO there; keep turning it to set how far.
+Hold FIX or CHRO on any sound page and turn the knob you want to move with velocity or pad pressure. SOUND SETTINGS, VELOCITY MOD and AFTERTOUCH show the same links for fine-tuning. Hold LFO and turn a knob to send the LFO there; keep turning it to set how far.
 
 Link a performance with QPER + a pad, shape it with PERF held and a few knob turns, sweep it with the QPER knob, and keep a position you like with PERF + YES. To keep motion rather than one position, play the performances in LIVE RECORDING and write the take into the pattern with RECORD + YES.
 
@@ -152,7 +152,7 @@ Kits are not changed by loading them: only a pad or trig press with QPER held ch
 - After a knob press in an LFO hold, the other knobs do nothing until LFO is let go.
 - A turn that reaches the LFO hold through stock's locker interface without a Rytm encoder event (MIDI through a module that uses stock's locker, for one) sets the depth by the change in the value it passes (one value step moves DEP by 1.00); from 0.3.0. Earlier, only the Rytm's encoder set the depth there.
 - SCENE + knob writes through stock's own scene locker routines on an object of the module's own, so the lock is stock's: absolute, among the kit's 48 scene locks, saved with the kit, and shown in scene edit as usual. It never takes a scene pad's own locker.
-- FIX, SAMPLER, LFO and SCENE patch no stock site: they set the module's own locker in stock's parameter UI while a key is held, as QPER does, and adds a `core_params` entry for every parameter id with only a turn function (order 5) for a turn that reaches stock's parameter edit. It subscribes to `ev_key`, `ev_enc`, `ev_tick` and `ev_draw` (the LFO depth's box, in stock's label font). No storage.
+- FIX, CHRO, LFO and SCENE patch no stock site: they set the module's own locker in stock's parameter UI while a key is held, as QPER does, and adds a `core_params` entry for every parameter id with only a turn function (order 5) for a turn that reaches stock's parameter edit. It subscribes to `ev_key`, `ev_enc`, `ev_tick` and `ev_draw` (the LFO depth's box, in stock's label font). No storage.
 - A performance or scene pad, or a trig, that holds stock's locker when FIX or CHRO goes down or during the hold keeps it; the mod shows its amounts again within a tick of it letting go.
 - Stock's LFO DST knob opens its list rather than turning, so FIX + DST does nothing.
 - On a unit, 0.2.0: the package's own image beside LFO RND (QP02, flashed) passed the author's hand checks, kit save and power cycle included, and the test rig's six cases passed in QL13 (with Loop Sync): see [TESTING.md](TESTING.md).

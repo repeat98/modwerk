@@ -49,7 +49,7 @@
       "Hold FIX: linked knobs show their velocity amounts. Turn a knob to link it or change its amount.",
       "Hold CHRO for aftertouch: the aftertouch amounts.",
       "Hold SCENE and turn a knob: that parameter is locked in the active scene (or the last engaged one). Hold SCENE without a knob and let go: scene edit opens, as before.",
-      "Turn back to 0 to free the slot. Tap FIX alone to toggle fixed velocity, tap SAMPLER alone to open the recorder, as before.",
+      "Turn back to 0 to free the slot. Tap FIX alone to toggle fixed velocity, tap CHRO alone to toggle chromatic mode, on the release.",
       "Hold QPER and press a pad to link that one performance.",
       "Hold PERF and turn a knob to set its offset.",
       "PERF + PLAY clears the linked performance; press PLAY again to undo. PERF + RECORD copies it, PERF + STOP pastes.",
@@ -205,8 +205,8 @@
     {
       "path": "media/thumbnail.svg",
       "kind": "thumbnail",
-      "caption": "Improved Modulation",
-      "alt": "FIX plus a knob turn fills the first of four velocity mod slots with +20; SAMPLER plus a knob turn fills the first of four aftertouch slots with +10; LFO plus a knob turn makes SWT the LFO's destination with depth +12. A knob press sets a link to 0, and the links save with the kit.",
+      "caption": "Improved Modulation: hold a key and turn a knob to link or lock it; RECORD + YES writes a recorded take as locks.",
+      "alt": "Five held keys, FIX, CHRO, LFO, SCENE and PERF, lead into one knob; the turn comes out as a velocity link, an aftertouch link, the LFO depth, a scene lock or a performance lock. Below, RECORD + YES: a recorded move and an arrow to a row of step locks.",
       "credit": "Nathaniel Pavel",
       "license": "GPL-3.0-or-later",
       "source": "Original conceptual illustration in the shared signal-art style; not a device screenshot."
