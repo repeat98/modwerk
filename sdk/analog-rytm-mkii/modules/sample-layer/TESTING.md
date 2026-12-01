@@ -28,6 +28,20 @@ On the unit (26 November 2026, Analog Rytm MKII, OS 1.74, flashed over Transfer)
 | Beside other modules (LFO RND, Improved AMP, Improved SMPL) | not tested |
 | Audio load measured | not tested |
 
+## Build SL25: the pinned package beside LFO RND (1 December 2026)
+
+The review on #2253 asked for one run of the pinned package beside LFO RND, which also adds a page through the core's page list and uses the sound's storage. SL25: Modwerk's plain development base (dev, `6844766f`) + the committed package `sample-layer-0.1.0-experimental-os1.74.elemod` (sha256 `593a10d8a8f244f25490f3cef8f254d1006e37fb3cc2dfbf9f35392505364799`) + LFO RND 1.2.0 from source; image sha256 `37ab42939ab40bb31df560f085f408f8c0d5d9542892279de0359156904dbb04`, ramSpare 46,380 B. It links (40 + LFO RND's bits fit the sound's 56). RAM-booted over the USB link on @chevyone's MKII (OS 1.74); the flash kept an earlier test build.
+
+Observed by the agent over the link (screen captures, one key sequence):
+
+- SMPL: stock's knobs, stock's waveform, then ENGINE with the SAMPLE ENGINE window, the cursor on SAMPLER.
+- LFO, LFO: the LFO page, then LFO RND's page with its values.
+- On ENGINE, DOWN and YES: TRANSIENT's page with the BAS/WID band.
+- LFO, then SMPL: back on TRANSIENT's page, band and values unchanged; SMPL again goes straight to ENGINE.
+- UP and YES: SAMPLER again, stock's first SMPL page.
+
+Not run: sound by ear, LFO RND's modifiers playing on a TRANSIENT track, kit save and reload with both.
+
 ## Build SL24 (0.1.0-experimental, commit 230c1b92f): the list on SMPL's ENGINE page
 
 The review on #2253 asked to leave FUNC + SMPL to stock. SL22 to SL24 move the list to a third SAMPLE page (ENGINE, through `core_view_pages`). SL24: Modwerk's plain development base (dev, `6844766f`) plus sample-layer, sha256 `99cf7c7fccdddeb64597dd7e71c3880f0d7c7c01448e86b8296af9243a27a756`, ramSpare 48,136 B. RAM-booted over the USB link on 28 November 2026 (Analog Rytm MKII, OS 1.74); the flash kept an earlier test build.
@@ -106,7 +120,8 @@ Build: revision `55b327d1380d`, package `sample-layer-SL20.syx` SHA-256 `3aa46eb
 | Kit save and power cycle | the engine lives in mod storage | on the unit, SL20 | pass (reported) |
 | Audio load with TRANSIENT on many voices | per-voice DSP in the audio interrupt | SL21's readout | pass: 93 % with 7 voices, the UI slow there |
 | A sound saved with a prototype engine | GRANULAR and SLICER are hidden | reasoned: no released sound can hold one | not run: only the author's test kits hold one |
-| Beside other modules (LFO RND, Improved AMP, Improved SMPL) | shared SMPL pages and audio time | not run yet | not run: no set with them built yet |
+| The pinned package beside LFO RND | both add a page through the core and use the sound's storage | SL25 on the unit: both pages, engine change and back, captured | pass |
+| Beside Improved AMP and Improved SMPL | shared SMPL pages and audio time | not run | not run: not asked for this release; Voice DAC is declared a conflict |
 
 #### Left for the submitter at their unit
 
