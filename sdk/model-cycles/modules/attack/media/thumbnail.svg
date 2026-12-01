@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" class="signal-art" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title description">
+<title id="title">ATTACK</title>
+<desc id="description">Two amp envelopes: a ghosted one that jumps up at once and decays, and a bright one that rises over a set time before the same decay. Original conceptual illustration, not an instrument screen or a measured result.</desc>
+<style>.signal-grid{stroke:#fff;opacity:.035;stroke-width:.7}.signal-main{stroke:#8fc7e8;stroke-width:2.7}.signal-ghost{stroke:#8fc7e8;opacity:.22;stroke-width:1.3}.signal-art text{fill:#8fc7e8;opacity:.8;font:10px monospace;letter-spacing:.7px;stroke:none}</style>
+<rect width="320" height="192" fill="#232328"/>
+<g class="signal-grid"><path d="M20 52H300"/><path d="M20 97H300"/><path d="M20 142H300"/><path d="M64 33V163"/><path d="M128 33V163"/><path d="M192 33V163"/><path d="M256 33V163"/></g>
+<path class="signal-ghost" d="M40 150V58C70 92 110 128 168 150"/>
+<path class="signal-main" d="M40 150C80 146 112 110 136 58C164 92 210 128 280 150"/>
+<path class="signal-main" d="M40 168H136" stroke-dasharray="4 5"/><path class="signal-main" d="M130 162L138 168L130 174"/>
+<text x="24" y="30">MACHINES + DECAY</text><text x="72" y="186">ATK</text><text x="208" y="104">DECAY</text>
+</svg>

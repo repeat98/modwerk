@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "machine": "model-cycles",
+  "moduleId": "attack",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.13",
+  "capturedAt": "2026-12-01T17:05:00Z",
+  "imageSha256": "8673fc0d96f913d2aab0009e47a505a2735acbd64ccd7f44bf2ca5f46e508bf2",
+  "stockSha256": "44fe586269631a0ca7da25a3383fc6733c314809505fc3cc52f1e0ed9800640c",
+  "packageSha256": "fc785e1ff10de9cfe344f36b34288e74330353c3ba315af91378746e3960695d",
+  "build": "elekloader patch: the owner's stock OS 1.13 + modwerk-base-model-cycles-9192a8ce.elemod (npm run machine:base -- model-cycles), --version AT04. The module is not in the image: it is a runtime package (build_sites.py, mw_voice_hooks and mw_sound_word), loaded over USB and kept.",
+  "hardware": {
+    "device": "Model:Cycles",
+    "source": "the unit's answer to Elektron's screenshot request over USB MIDI (F0 00 20 3C 10 00 ... cmd 0x04), decoded column by column; on the Model:Cycles a set bit is a dark pixel"
+  },
+  "conditions": "Each frame was requested over USB while the popup was open after a DECAY turn with MACHINES held; the raw replies are kept by the submitter.",
+  "captures": [
+    {
+      "path": "media/amp-attack-0.png",
+      "frame": "attack0.syx",
+      "plan": "MACHINES held, DECAY turned down to 0",
+      "sha256": "c1de947ff3d29e7fb7b8b2d460a848ed351dbf76c1aaa30121ac24a40a12969b"
+    },
+    {
+      "path": "media/amp-attack-64.png",
+      "frame": "attack64.syx",
+      "plan": "MACHINES held, DECAY turned to 64",
+      "sha256": "656dd5c3b3577ec1f08ab65a30937d3438734643cffd460e8b69f3941a10ea6e"
+    },
+    {
+      "path": "media/amp-attack-127.png",
+      "frame": "attack127.syx",
+      "plan": "MACHINES held, DECAY turned up to 127",
+      "sha256": "d9b5aa4dc4a850e08d20d1589ea8e11cf1a8c94e9af728ae5d67e342dc82e539"
+    }
+  ]
+}
