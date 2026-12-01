@@ -10,7 +10,7 @@ A glitch effect for FX2 of any track. Glitchbox keeps the last third of a second
 - **STUT** ratchets the start of the slice before: each repeat half as long as the last, speeding up into a buzz.
 - **ARPG** steps it through pitches: arpeggios or octave leaps.
 
-The glitch side is silent between glitches, so MIX works like a normal wet/dry: 64 puts the glitches over the track, 127 leaves the glitches alone.
+Between glitches the track plays as it is. MIX sets how much a glitch takes over while it plays: 64 puts it over the track, 127 cuts the track out for the glitch. A tail echoes over the track at MIX.
 
 ## Controls
 
@@ -22,7 +22,7 @@ Main page (press FX2):
 | B | ACT | 0-127 | 64 | The share of slices that glitch, rising evenly from none at 0 to about 70 % at 127. |
 | C | SHAP | 0-127 | 32 | Each repeat's fade in and out: 1/64 of it at 0, rising evenly to a quarter at 64 and a full swell at 127. |
 | D | RPT | 1-8 | 4 | Repeats within a glitched slice. CHOP and ARPG cut it into equal repeats; STUT halves each repeat, a ratchet that speeds up. |
-| E | MIX | 0-127 | 64 | Dry/glitch blend: 0 the dry track, 127 the glitches alone (silent between them). |
+| E | MIX | 0-127 | 64 | How much a glitch takes over: 0 the track alone, 64 glitch and track together, 127 the glitch replaces the track while it plays. Between glitches the track plays dry. |
 | F | TAIL | 0-127 | 64 | After a glitch its last repeat keeps echoing and fades out: 0 none, about a third of a second at 64, about 3 s at 127. The next glitch cuts it. |
 
 Setup page (hold FUNC and press FX2):
@@ -47,7 +47,7 @@ On MKI, FUNC is labelled FUNCTION.
 1. Put Glitchbox on FX2 of a track playing a drum loop. At the defaults it is CHOP A at 1/16, glitching about half the slices over the track at half level.
 2. Raise ACT for more glitched slices, RPT for faster rolls inside them, and change TIME for longer or shorter slices.
 3. Hold FUNC and press FX2, set TYPE to STUT or ARPG and VAR to B, C or D, and play the same loop.
-4. Turn MIX to 127 for the glitches alone, or to 0 to hear the track alone again.
+4. Turn MIX to 127 so each glitch replaces the track, or to 0 to hear the track alone again.
 
 ## Compatibility and limitations
 
@@ -56,7 +56,7 @@ On MKI, FUNC is labelled FUNCTION.
 - Mono capture: the replay is the track's mono sum on both sides, level with the dry track for a mono sample and about 3 dB under it for wide stereo; loud peaks are limited at full scale.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing; [issue #2491](https://github.com/repeat98/modwerk/issues/2491) asks for a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
-- Cost in dsp_host: at most 138.9 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 145.
+- Cost in dsp_host: at most 141.7 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 145.
 
 ## Tests and measurements
 

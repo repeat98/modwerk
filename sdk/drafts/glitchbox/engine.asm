@@ -36,7 +36,8 @@
 ; Knobs (value<<16): page 1 TIME r6+0 (0-4), ACT r6+1, SHAP r6+2, RPT r6+3
 ; (0-7: 1-8 repeats), MIX r6+4, TAIL r6+5; page 2 TYPE slot 6 (r6+$c bits 16-23, 0-2),
 ; VAR slot 8 (r6+$d bits 16-23, 0-3). MIX glides per sample and snaps
-; within 64 LSB.
+; within 64 LSB. Between glitches the track plays dry (a tail echoes over it at
+; MIX); while a glitch plays the dry glides to 1 - MIX, so 127 cuts it out.
 ;
 ; State (X, offsets from r7; init clears $00..$3f):
 ;   $00 ring base (Y)   $01 live (an FX2-sized slot)   $02 write index
@@ -49,7 +50,7 @@
 ;   $15 the tail's gain   $16 a repeat (the slice / RPT)   $17 its decay
 ;   $18 a tail playing
 ;   $19 the slice now in use   $1a/$1b MIX target/run
-;   $1c 1 - MIX   $2d the phase's wrap (1/2 in a tail, else never)   $32 TAIL's decay   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP
+;   $1c the dry's gain (gliding)   $2d the phase's wrap (1/2 in a tail, else never)   $32 TAIL's decay   $3f the dry's target   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP
 ;   $21 RPT   $22 TIME   $23 tempo24   $24-$27 random pitches (Q21)
 ;   $28-$2b major arpeggio (Q21)   $2c seeded   $2e/$2f the frame's L/R
 ;   $30 replay   $31 the glitch   $33 jmax   $34 the glitch's slice
@@ -287,6 +288,8 @@ gbh4:
         bne     gbsd
         move    x:(r7+$1a),x0
         move    x0,x:(r7+$1b)
+        move    #>$7fffff,x0
+        move    x0,x:(r7+$1c)
         move    x:(r7+$08),x0
         move    x0,x:(r7+$19)
         move    #>$1,x0
@@ -361,6 +364,24 @@ gbt8:
         blt     gbnv
         bsr     gbev
 gbnv:
+; The dry's target: 1 - MIX while a glitch plays, else the whole track; it snaps within 64 LSB.
+        move    #>$7fffff,a
+        move    x:(r7+$06),b
+        tst     b
+        beq     gbdt
+        move    x:(r7+$1a),x0
+        sub     x0,a
+gbdt:
+        move    a1,x:(r7+$3f)
+        move    x:(r7+$1c),x0
+        sub     x0,a
+        abs     a
+        move    #>64,x0
+        cmp     x0,a
+        bge     gbdu
+        move    x:(r7+$3f),x0
+        move    x0,x:(r7+$1c)
+gbdu:
         move    x:(r7+$00),a
         move    x:(r7+$02),x0
         add     x0,a
@@ -370,17 +391,19 @@ gbnv:
         move    #>$3dfd,m5
         move    #>$1,n0
         do      n7,>gbsl
-; MIX glides; N = 1 - m
+; MIX glides; so does the dry, toward 1 - m in a glitch and 1 between
         move    x:(r7+$1a),a
         move    x:(r7+$1b),x0
         sub     x0,a
         asr     #6,a,a
         add     x0,a
         move    a1,x:(r7+$1b)
-        move    #>$7fffff,a
-        move    x:(r7+$1b),x0
+        move    x:(r7+$3f),a
+        move    x:(r7+$1c),x0
         sub     x0,a
-        move    a,x:(r7+$1c)
+        asr     #6,a,a
+        add     x0,a
+        move    a1,x:(r7+$1c)
 ; The frame, and the ring at a quarter of the mono sum.
         move    x:(r0),x1
         move    x:(r0+n0),y0

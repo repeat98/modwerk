@@ -151,6 +151,7 @@ class Model:
         x[0x08] = length
         if x[0x2c] == 0:
             x[0x1b] = x[0x1a]
+            x[0x1c] = 0x7fffff
             x[0x19] = x[0x08]
             x[0x2c] = 1
         if abs(ld(x[0x1a]) - ld(x[0x1b])) < ld(64):
@@ -170,6 +171,11 @@ class Model:
             x[0x04] = 0
         if x[0x07] >= x[0x19]:
             self.event()
+        # the dry's target: 1 - MIX while a glitch plays, else the whole track (a tail echoes over it)
+        t = hi(ld(0x7fffff) - ld(x[0x1a])) if x[0x06] else 0x7fffff
+        x[0x3f] = t
+        if abs(ld(t) - ld(x[0x1c])) < ld(64):
+            x[0x1c] = t
         out = [self.sample(left, right) for left, right in frames]
         n = len(frames)
         x[0x07] += n
@@ -273,7 +279,7 @@ class Model:
     def sample(self, left, right):
         x, ring = self.x, self.ring
         x[0x1b] = hi(((ld(x[0x1a]) - ld(x[0x1b])) >> 6) + ld(x[0x1b]))
-        x[0x1c] = lim(ld(0x7fffff) - ld(x[0x1b]))
+        x[0x1c] = hi(((ld(x[0x3f]) - ld(x[0x1c])) >> 6) + ld(x[0x1c]))
         x[0x2e], x[0x2f] = left, right
         ring[x[0x02]] = lim((ld(left) + ld(right)) >> 2)
         x[0x02] = (x[0x02] + x[0x03]) % R

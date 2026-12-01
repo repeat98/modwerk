@@ -70,19 +70,29 @@ class Behaviour(unittest.TestCase):
             m.call([(0, 0)], R.pblock(knobs(time=time), {0x13: (bpm * 24) << 8}))
             self.assertEqual(m.x[0x08], want, (bpm, time))
 
-    def test_mix_zero_leaves_the_track_and_act_zero_at_full_mix_is_silent(self):
-        # MIX 0 multiplies the dry track by 1 - 0, within 1 LSB; at MIX 127 the glitch side is all there is,
-        # silent between glitches, so ACT 0 leaves nothing.
+    def test_mix_zero_and_act_zero_leave_the_track(self):
+        # MIX 0 leaves the track within 1 LSB even while glitching; between glitches the track plays dry at any
+        # MIX, so ACT 0 at MIX 127 leaves it too.
         x = noise(1)
-        out = R.render(x, x, {0: knobs(act=127, time=0, mix=0)})[0]
-        self.assertLessEqual(max(abs(a - b) for a, b in zip(x, out)), 1)
-        out = R.render(x, x, {0: knobs(act=0, mix=127)})[0]
-        self.assertFalse(any(out))
+        for row in (knobs(act=127, time=0, mix=0), knobs(act=0, mix=127)):
+            out = R.render(x, x, {0: row})[0]
+            self.assertLessEqual(max(abs(a - b) for a, b in zip(x, out)), 1)
+
+    def test_mix_127_cuts_the_dry_out_of_a_glitch(self):
+        # The input stops after 20,000 samples while glitches still replay it: what follows is the glitch alone,
+        # scaled by MIX (the dry is silence).
+        fs = 20000
+        x = noise(1)[:fs] + [0] * (N - fs)
+        def energy(mix):
+            out = R.render(x, x, {0: knobs(act=127, time=0, mix=mix, tail=0)})[0]
+            return sum(v * v for v in out[fs:fs + 4000])
+        self.assertGreater(energy(127), 3 * energy(64))
+        self.assertGreater(energy(64), 3 * energy(20))
 
     def test_act_sets_how_often(self):
-        # At MIX 127 the output is the glitch alone: count the samples where it sounds.
+        # At MIX 127 a glitch replaces the track: count the samples that differ from it.
         x = noise(1)
-        sounding = lambda act: sum(1 for v in R.render(x, x, {0: knobs(act=act, time=0, mix=127, tail=0)})[0] if v) / N  # noqa: E731
+        sounding = lambda act: sum(1 for a, b in zip(x, R.render(x, x, {0: knobs(act=act, time=0, mix=127, tail=0)})[0]) if abs(a - b) > 1) / N  # noqa: E731
         low, high = sounding(20), sounding(127)
         self.assertGreater(high, 0.5)
         self.assertGreater(high, low)
@@ -114,14 +124,14 @@ class Behaviour(unittest.TestCase):
         self.assertAlmostEqual(fades[2], 0.5, delta=0.01)
 
     def test_tail_rings_on_after_a_glitch(self):
-        # One glitch (ACT high for a slice, then 0): with TAIL 0 the glitch side goes silent after it, with TAIL 127
-        # it keeps sounding, and longer than with TAIL 40.
+        # Glitches, then none: with TAIL 0 the track is dry after the last one; with TAIL 127 the echo keeps sounding
+        # over it, and longer than with TAIL 40.
         x = noise(1)
         def ringing(tail):
             # glitches for 680 blocks (about four 1/32 slices), then none; listen from block 900, after the last
             rows = {0: knobs(act=127, time=1, mix=127, tail=tail), 680: knobs(act=0, time=1, mix=127, tail=tail)}
             out = R.render(x, x, rows)[0]
-            return sum(1 for v in out[16 * 900:] if v)
+            return sum(1 for a, b in zip(x[16 * 900:], out[16 * 900:]) if abs(a - b) > 1)
         none, short, long_ = ringing(0), ringing(40), ringing(127)
         self.assertEqual(none, 0)
         self.assertGreater(short, 0)
@@ -138,11 +148,12 @@ class Behaviour(unittest.TestCase):
                 self.assertFalse(any(out[fs * 7:]), (t, act))
 
     def test_a_glitch_is_level_with_a_mono_track(self):
-        # A steady mono tone, ACT 127 at MIX 127: the loudest glitch sample reaches the dry tone's peak.
+        # A steady mono tone, ACT 127 at MIX 127: the loudest glitch sample reaches the dry tone's peak. Where a
+        # glitch ends, the dry gliding back in overlaps its fade, so allow 10 % over (measured 8 %).
         tone = [round(0.5 * (R.Q - 1) * math.sin(2 * math.pi * 220 * i / 44100)) for i in range(N)]
         out = R.render(tone, tone, {0: knobs(act=127, mix=127, tail=0, shap=0, time=1)})[0]
         self.assertGreater(max(abs(v) for v in out), 0.95 * max(abs(v) for v in tone))
-        self.assertLessEqual(max(abs(v) for v in out), 1.01 * max(abs(v) for v in tone))
+        self.assertLessEqual(max(abs(v) for v in out), 1.10 * max(abs(v) for v in tone))
 
     def test_silence_stays_silent(self):
         z = [0] * N
