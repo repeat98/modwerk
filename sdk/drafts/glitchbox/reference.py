@@ -24,9 +24,12 @@ FRESH_MAX = R - 16      # captured samples counted up to this
 LMAX = 7900             # a slice longer than this is halved until it fits (two slices and a margin in the ring)
 # 2 x samples-per-note x tempo24 for each TIME (samples a beat = 63,504,000 / tempo24): (high word, low word)
 TIME_DIVIDENDS = ((0, 0x791fd0), (0, 0xf23fa0), (1, 0xe47f40), (3, 0xc8fe80), (7, 0x91fd00))
-T0 = (0x100000, 0x200000, 0x300000, 0x400000)        # random pitch: 0.5, 1, 1.5, 2 (Q21)
-T1 = (0x200000, 0x285146, 0x2ff222, 0x400000)        # arpeggio: 1, a major third, a fifth, an octave (Q21)
-BROKEN = (0, 2, 1, 3)   # root, fifth, third, octave
+T0 = (0x100000, 0x180000, 0x300000, 0x400000)        # random pitch: 0.5, 0.75, 1.5, 2 (Q21)
+T1 = (0x200000, 0x285146, 0x2ff222, 0x400000)        # major arpeggio: 1, a major third, a fifth, an octave (Q21)
+T2 = (0x200000, 0x260dfc, 0x2ff222, 0x400000)        # minor arpeggio: 1, a minor third, a fifth, an octave
+T3 = (0x200000, 0x400000, 0x100000, 0x400000)        # octave leaps: 1, 2, 0.5, 2
+ACT_SCALE = 0x5a0000    # ACT 127 glitches about 70 % of the slices
+CRUSH = 0xff8000        # D's crush: 9 bits of the quarter-scale replay
 DECAY = 0x6ba27e        # three semitones down a repeat (Q23)
 REVERSE = 0xe00000      # -1 (Q21)
 SEED = 0x123456
@@ -38,8 +41,10 @@ def notes():
     """The constants' formulas, for test_reference.py."""
     return {
         "dividends": [2 * round(63504000 / d) for d in (16, 8, 4, 2, 1)],
-        "T0": [round(r * (1 << 21)) for r in (0.5, 1, 1.5, 2)],
+        "T0": [round(r * (1 << 21)) for r in (0.5, 0.75, 1.5, 2)],
         "T1": [round(2 ** (s / 12) * (1 << 21)) for s in (0, 4, 7, 12)],
+        "T2": [round(2 ** (s / 12) * (1 << 21)) for s in (0, 3, 7, 12)],
+        "T3": [round(r * (1 << 21)) for r in (1, 2, 0.5, 2)],
         "DECAY": round(2 ** (-3 / 12) * Q),
     }
 
@@ -99,6 +104,8 @@ class Model:
         x[0x05] = SEED
         x[0x24:0x28] = list(T0)
         x[0x28:0x2c] = list(T1)
+        x[0x36:0x3a] = list(T2)
+        x[0x3a:0x3e] = list(T3)
 
     def rand(self):
         x = self.x
@@ -115,7 +122,7 @@ class Model:
         if x[0x01] == 0:
             return list(frames)
         x[0x22] = stepped(p[0x0], 4)
-        x[0x1f] = p[0x1] & 0x7fffff
+        x[0x1f] = lim(mpy(p[0x1] & 0x7fffff, ACT_SCALE))
         x[0x20] = div((0x1ffff << 24) | 0xfffffe, 0x20000 + hi(mpy(p[0x2] & 0x7fffff, 0x3e0000)))
         x[0x21] = stepped(p[0x3], 7) + 1
         m = p[0x4] & 0x7fffff
@@ -172,13 +179,20 @@ class Model:
         x[0x0a] = 0
         x[0x09] = x[0x21]
         x[0x35] = x[0x02]
-        x[0x34] = x[0x08]
+        x[0x34] = x[0x3e] = x[0x08]
         x[0x16] = div(2 * x[0x08], x[0x21])
         x[0x0f] = 0x200000
         self.setrep()
 
     def setrep(self):
         x = self.x
+        if x[0x1d] == 1:                    # STUT ratchets: half of what is left, or all of it
+            rem = x[0x3e]
+            lev = rem if (x[0x09] == 1 or rem < 128) else rem >> 1
+            x[0x16] = lev
+            x[0x3e] = rem - lev
+            if x[0x3e] == 0:
+                x[0x09] = 1
         lev, slice_ = x[0x16], x[0x34]
         x[0x0c] = lev - 1
         off = slice_
@@ -199,6 +213,8 @@ class Model:
             x[0x0f] = 0x200000
             if var in (1, 3):
                 x[0x0f] = T0[hi(mpy(self.rand(), 4))]
+            elif var == 2:
+                x[0x0f] = REVERSE
         elif kind == 1:
             if var == 2:
                 x[0x0f] = REVERSE
@@ -208,14 +224,13 @@ class Model:
                 x[0x0f] = 0x200000
         else:
             if var == 0:
-                i = k & 3
+                x[0x0f] = T1[k & 3]
             elif var == 1:
-                i = 3 - (k & 3)
+                x[0x0f] = T2[3 - (k & 3)]
             elif var == 2:
-                i = BROKEN[k & 3]
+                x[0x0f] = T3[k & 3]
             else:
-                i = hi(mpy(self.rand(), 4))
-            x[0x0f] = T1[i]
+                x[0x0f] = T1[hi(mpy(self.rand(), 4))]
         x[0x0e] = x[0x10] = 0
         x[0x0d] = x[0x0c] - 1 if s24(x[0x0f]) < 0 else 0
         x[0x11] = div(0x800000, x[0x0c])
@@ -225,7 +240,7 @@ class Model:
         x[0x12] = am
         gate = kind == 1 and var == 1
         x[0x13] = 0x200000 if gate else 0x400000
-        x[0x14] = s24(0xfff000) if var == 3 else s24(0xffffff)
+        x[0x14] = s24(CRUSH) if var == 3 else s24(0xffffff)
         x[0x19] = lev
 
     def sample(self, left, right):

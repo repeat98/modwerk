@@ -16,7 +16,7 @@
     "label": "GLITCH",
     "family": "Glitch",
     "summary": "A glitch effect for FX2 of any track: it captures what you play and throws slices of it back as chops, stutters or pitch-stepped arpeggios, at the project tempo.",
-    "overview": "Glitchbox keeps the last third of a second of the track. At every slice, a note value at the project's tempo, ACT decides whether that slice glitches. A glitched slice is filled with RPT repeats taken from what was just played: CHOP replays recent pieces in a new order; STUT repeats the start of the slice before, rolled, cut, reversed or slowing down; ARPG steps it through a major arpeggio. Each type has four variations (A plain, then pitch, soft or reversed, and crushed), SHAP sets how hard or soft each repeat fades in and out, and MIX blends the glitches with the dry track; between glitches the glitch side is silent. Slice timing follows the project tempo but not yet the pattern's steps or swing.",
+    "overview": "Glitchbox keeps the last third of a second of the track. At every slice, a note value at the project's tempo, ACT decides whether that slice glitches. A glitched slice is filled with RPT repeats taken from what was just played: CHOP replays recent pieces in a new order; STUT ratchets the start of the slice before, each repeat half as long as the last; ARPG steps it through arpeggios and octave leaps. Each type has four variations, from plain to pitched, reversed and crushed, SHAP sets how hard or soft each repeat fades in and out, and MIX blends the glitches with the dry track; between glitches the glitch side is silent. Slice timing follows the project tempo but not yet the pattern's steps or swing.",
     "highlights": [
       "Three glitch types, CHOP, STUT and ARPG, each with four variations",
       "Slices of 1/64 to 1/4 note at the project tempo; ACT sets how many glitch, RPT how many repeats fill each",
@@ -45,7 +45,7 @@
       "name": "ACT",
       "default": 64,
       "count": 128,
-      "doc": "Activity: the share of slices that glitch. 0 none, 64 about half, 127 every slice, back to back.",
+      "doc": "Activity: the share of slices that glitch, rising evenly from none at 0 to about 70 % at 127.",
       "labels": null
     },
     {
@@ -59,7 +59,7 @@
       "name": "RPT",
       "default": 3,
       "count": 8,
-      "doc": "Repeats within a glitched slice, 1 to 8: 1 replays a whole slice, 8 rolls eighths of it (in ARPG, an eight-note arpeggio).",
+      "doc": "Repeats within a glitched slice, 1 to 8. CHOP and ARPG cut the slice into equal repeats (in ARPG, an arpeggio of that many notes); STUT makes each repeat half as long as the last, a ratchet that speeds up.",
       "labels": [
         "1",
         "2",
@@ -82,7 +82,7 @@
       "name": "TYPE",
       "default": 0,
       "count": 3,
-      "doc": "CHOP replays recent pieces in a new order; STUT repeats the start of the slice before; ARPG steps it through a major arpeggio.",
+      "doc": "CHOP replays recent pieces in a new order; STUT ratchets the start of the slice before, faster and faster; ARPG steps it through pitches.",
       "labels": [
         "CHOP",
         "STUT",
@@ -93,7 +93,7 @@
       "name": "VAR",
       "default": 0,
       "count": 4,
-      "doc": "Variation. CHOP: plain, random pitch, fades twice as long, pitch and crush. STUT: roll, cut, reverse, slowing and crushed. ARPG: up, down, broken, random and crushed.",
+      "doc": "Variation. CHOP: plain, pitched (0.5, 0.75, 1.5 or 2x), reversed with long fades, pitched and crushed. STUT: plain, each repeat cut in half, reversed, falling three semitones a repeat and crushed. ARPG: major up, minor down, octave leaps, random and crushed.",
       "labels": [
         "A",
         "B",

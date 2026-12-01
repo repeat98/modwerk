@@ -11,13 +11,15 @@
 ; call (a block of 16 frames at most) and with a slice captured, ACT is the
 ; chance that the slice glitches. A glitch fills its slice with RPT repeats,
 ; each 1/RPT of it, read from the ring while it keeps recording:
-;   CHOP  each repeat one of the last 1-4 repeat lengths back (A plain,
-;         B random pitch, C fades twice as long, D random pitch and 12-bit
-;         crush)
-;   STUT  the start of the slice before (A rolled, B its second half cut to
-;         silence, C reversed, D three semitones lower each repeat, crushed)
-;   ARPG  the start of the slice before through a major arpeggio (A up,
-;         B down, C broken: root, fifth, third, octave; D random, crushed)
+;   CHOP  each repeat (1/RPT of the slice) one of the last 1-4 repeat lengths
+;         back (A plain, B pitched 0.5/0.75/1.5/2x, C reversed with fades
+;         twice as long, D pitched and crushed to 9 bits)
+;   STUT  a ratchet from the start of the slice before: each repeat half
+;         what is left (A plain, B each repeat's second half silent,
+;         C reversed, D three semitones lower each repeat, crushed)
+;   ARPG  the start of the slice before, stepped through pitches (A a major
+;         arpeggio up, B a minor one down, C octave leaps, D random major
+;         steps, crushed)
 ; The window always lies at least a repeat behind the write position and the
 ; glitch lasts a slice, so the writer never reaches it.
 ; Per sample: an interpolated read head wrapping inside the window at the
@@ -42,9 +44,10 @@
 ;   $19 the slice now in use   $1a/$1b MIX target/run
 ;   $1c 1 - MIX   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP
 ;   $21 RPT   $22 TIME   $23 tempo24   $24-$27 random pitches (Q21)
-;   $28-$2b arpeggio (Q21)   $2c seeded   $2e/$2f the frame's L/R
+;   $28-$2b major arpeggio (Q21)   $2c seeded   $2e/$2f the frame's L/R
 ;   $30 replay   $31 the glitch   $33 jmax   $34 the glitch's slice
-;   $35 the write index when the glitch started
+;   $35 the write index when the glitch started   $36-$39 minor arpeggio
+;   $3a-$3d octave leaps   $3e what is left of the slice (STUT)
 ; Nothing above $3f is touched. Every product is the signed mpy/mac x0,y1
 ; form. Labels are gb and two characters, so none is another's prefix.
 ; CYCLES_FORWARD_BRANCHES
@@ -76,7 +79,7 @@ gbi0:
         move    x0,x:(r7+$05)
         move    #>$100000,x0
         move    x0,x:(r7+$24)
-        move    #>$200000,x0
+        move    #>$180000,x0
         move    x0,x:(r7+$25)
         move    #>$300000,x0
         move    x0,x:(r7+$26)
@@ -90,6 +93,22 @@ gbi0:
         move    x0,x:(r7+$2a)
         move    #>$400000,x0
         move    x0,x:(r7+$2b)
+        move    #>$200000,x0
+        move    x0,x:(r7+$36)
+        move    #>$260dfc,x0
+        move    x0,x:(r7+$37)
+        move    #>$2ff222,x0
+        move    x0,x:(r7+$38)
+        move    #>$400000,x0
+        move    x0,x:(r7+$39)
+        move    #>$200000,x0
+        move    x0,x:(r7+$3a)
+        move    #>$400000,x0
+        move    x0,x:(r7+$3b)
+        move    #>$100000,x0
+        move    x0,x:(r7+$3c)
+        move    #>$400000,x0
+        move    x0,x:(r7+$3d)
         rts
 
 proc:
@@ -106,10 +125,13 @@ proc:
         cmp     x0,a
         tgt     x0,a
         move    a1,x:(r7+$22)
-; ACT
+; ACT, tempered: 127 glitches about 70 % of the slices
         move    x:(r6+$1),a
         and     #>$7fffff,a
-        move    a1,x:(r7+$1f)
+        move    a1,x0
+        move    #>$5a0000,y1
+        mpy     x0,y1,a
+        move    a,x:(r7+$1f)
 ; SHAP: the fade is 1/64 of a repeat at 0, rising evenly to 1/2:
 ; Am = 1 / (1 + 31 s), as (2^41 - 2) over 2 x 2^17 (1 + 31 s)
         move    x:(r6+$2),a
@@ -433,6 +455,7 @@ gbid:
         move    x0,x:(r7+$35)
         move    x:(r7+$08),a
         move    a1,x:(r7+$34)
+        move    a1,x:(r7+$3e)
         asr     #23,a,a
         move    x:(r7+$21),x0
         bsr     gbdi
@@ -445,6 +468,33 @@ gbix:
 
 ; The next repeat: its window, rate, phase, envelope, gate and crush.
 gbsr:
+; STUT ratchets: each repeat half of what is left of the slice (the last, or
+; under 128 samples, all of it); with nothing left this repeat is the last.
+        move    x:(r7+$1d),a
+        move    #>$1,x0
+        cmp     x0,a
+        bne     gbl9
+        move    x:(r7+$3e),a
+        move    x:(r7+$09),b
+        cmp     x0,b
+        beq     gbl1
+        move    #>128,x0
+        cmp     x0,a
+        blt     gbl1
+        asr     #1,a,a
+        move    a1,x0
+        move    x0,a
+gbl1:
+        move    a1,x:(r7+$16)
+        move    a1,x0
+        move    x:(r7+$3e),a
+        sub     x0,a
+        move    a1,x:(r7+$3e)
+        tst     a
+        bne     gbl9
+        move    #>$1,x0
+        move    x0,x:(r7+$09)
+gbl9:
         move    x:(r7+$16),a
         sub     #>$1,a
         move    a1,x:(r7+$0c)
@@ -520,6 +570,7 @@ gbj9:
         bne     gba1
         move    x:(r7+$0a),a
         and     #>$3,a
+        lua     (r7+$28),r1
         bra     gbat
 gba1:
         move    #>$1,x0
@@ -530,6 +581,7 @@ gba1:
         move    a1,x0
         move    #>$3,a
         sub     x0,a
+        lua     (r7+$36),r1
         bra     gbat
 gba2:
         move    #>$2,x0
@@ -537,23 +589,15 @@ gba2:
         bne     gba3
         move    x:(r7+$0a),a
         and     #>$3,a
-        tfr     a,b
-        move    #>$2,y0
-        move    #>$1,y1
-        move    #>$1,x0
-        cmp     x0,b
-        teq     y0,a
-        move    #>$2,x0
-        cmp     x0,b
-        teq     y1,a
+        lua     (r7+$3a),r1
         bra     gbat
 gba3:
         bsr     gbrn
         move    #>$4,y1
         mpy     x0,y1,a
+        lua     (r7+$28),r1
 gbat:
         move    a1,n1
-        lua     (r7+$28),r1
         move    #>$ffffff,m1
         nop
         move    x:(r1+n1),x0
@@ -568,7 +612,13 @@ gbch:
         beq     gbc1
         move    #>$3,x0
         cmp     x0,a
+        beq     gbc1
+        move    #>$2,x0
+        cmp     x0,a
         bne     gbrd
+        move    #>$e00000,x0
+        move    x0,x:(r7+$0f)
+        bra     gbrd
 gbc1:
         bsr     gbrn
         move    #>$4,y1
@@ -656,7 +706,7 @@ gbg1:
         move    #>$3,y0
         cmp     y0,a
         bne     gbk1
-        move    #>$fff000,x0
+        move    #>$ff8000,x0
 gbk1:
         move    x0,x:(r7+$14)
         move    x:(r7+$16),x0

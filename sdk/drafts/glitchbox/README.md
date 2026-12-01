@@ -7,8 +7,8 @@ Version 0.1.0-experimental · by @jrs1717 · a draft, not tested on a unit yet.
 A glitch effect for FX2 of any track. Glitchbox keeps the last third of a second of what the track plays. At every slice, a note value at the project's tempo, ACT decides whether that slice glitches. A glitched slice is filled with RPT repeats taken from what was just played:
 
 - **CHOP** replays recent pieces in a new order.
-- **STUT** repeats the start of the slice before: rolled, cut, reversed or slowing down.
-- **ARPG** steps it through a major arpeggio.
+- **STUT** ratchets the start of the slice before: each repeat half as long as the last, speeding up into a buzz.
+- **ARPG** steps it through pitches: arpeggios or octave leaps.
 
 The glitch side is silent between glitches, so MIX works like a normal wet/dry: 64 puts the glitches over the track, 127 leaves the glitches alone.
 
@@ -19,9 +19,9 @@ Main page (press FX2):
 | Knob | Name | Range | Default | What it does |
 |---|---|---|---|---|
 | A | TIME | 1/64, 1/32, 1/16, 1/8, 1/4 | 1/16 | Slice length at the project's tempo. A slice longer than 179 ms is halved until it fits. |
-| B | ACT | 0-127 | 64 | The share of slices that glitch: 0 none, 64 about half, 127 every slice, back to back. |
+| B | ACT | 0-127 | 64 | The share of slices that glitch, rising evenly from none at 0 to about 70 % at 127. |
 | C | SHAP | 0-127 | 32 | Each repeat's fade in and out: 1/64 of it at 0, rising evenly to a quarter at 64 and a full swell at 127. |
-| D | RPT | 1-8 | 4 | Repeats within a glitched slice: 1 replays a whole slice, 8 rolls eighths of it (in ARPG, an eight-note arpeggio). |
+| D | RPT | 1-8 | 4 | Repeats within a glitched slice. CHOP and ARPG cut it into equal repeats; STUT halves each repeat, a ratchet that speeds up. |
 | E | MIX | 0-127 | 64 | Dry/glitch blend: 0 the dry track, 127 the glitches alone (silent between them). |
 
 Setup page (hold FUNC and press FX2):
@@ -29,7 +29,7 @@ Setup page (hold FUNC and press FX2):
 | Knob | Name | Values | What it does |
 |---|---|---|---|
 | A | TYPE | CHOP, STUT, ARPG | The kind of glitch. |
-| C | VAR | A, B, C, D | CHOP: plain, random pitch, fades twice as long as SHAP sets, pitch and 12-bit crush. STUT: roll, second half cut, reverse, three semitones lower each repeat and crushed. ARPG: up, down, broken (root, fifth, third, octave), random and crushed. |
+| C | VAR | A, B, C, D | CHOP: plain, pitched (0.5, 0.75, 1.5 or 2x), reversed with fades twice as long, pitched and crushed to 9 bits. STUT: plain, each repeat's second half silent, reversed, three semitones lower each repeat and crushed. ARPG: major arpeggio up, minor arpeggio down, octave leaps, random major steps and crushed. |
 
 Every knob can be parameter-locked and modulated by an LFO. A change takes effect at the next slice.
 
