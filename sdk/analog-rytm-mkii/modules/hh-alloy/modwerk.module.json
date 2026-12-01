@@ -79,11 +79,24 @@
     }
   },
   "evidence": {
-    "tier": "none",
+    "tier": "author-hardware",
     "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": null,
-    "reports": [],
-    "hardware": null,
+    "sourceSha256": "c541926e4e29f3167e666d73470bc606567d8190f049bc836f3546579e655f27",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-12-01",
+      "tester": "chevyone",
+      "durationMinutes": null,
+      "summary": "0.1.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link. HA24, whose sha256 this is, holds the pinned package (94b25152) alone on a voices development base from main (d430033c): the seven cases pass (page, select, decay, DEC held at the hit, CH/OH choke, velocity), the author saved a project with HH ALLOY on CH and OH and DEC locks, power-cycled the unit and found everything back after HA24 was RAM-booted again; the machine-list and SYNTH screenshots. HA25 (the same with SY RAVE and SY MONO): the beside case passes. Earlier builds of this voice (HA21, HA22): mw_voice_meter 2.27 % of the block mean, 3.06 % at the dearest block; the author's listening.",
+      "limitations": [
+        "Ran from RAM on development bases with a USB test link, not the published base.",
+        "Not run: the whole unit's load (core_audio_load) with this voice, a Part or kit reload while it rings, a soak, rytm-emu sound."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
