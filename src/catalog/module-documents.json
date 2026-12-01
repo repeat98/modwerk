@@ -5321,7 +5321,7 @@
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The shipped USB package 75af7ff6 (ABI 6): 547 program words on each DSP core it runs on; 80 words of state per instance in its own r7 block (init clears them); no delay buffer, no Y memory, no absolute addresses; 656 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
+          "conditions": "The shipped USB package 091ab5ac (ABI 6): 547 program words on each DSP core it runs on; 80 words of state per instance in its own r7 block (init clears them); no delay buffer, no Y memory, no absolute addresses; 656 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
           "source": "TESTING.md"
         },
         "processing": {
@@ -5338,7 +5338,7 @@
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 2.5, each 1.6 (the first run, 30 November, read 0.1 and 0.1).",
+            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read within the scene's noise (about 3 points), first 0 and each 0 on the last run.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
@@ -5360,15 +5360,15 @@
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
           "date": "2026-12-01",
-          "conditions": "Mang112 95 bank A, Part 1, stopped (test bank); base twin 117eb07f of ddb56b72 (no usb-input, no stream-channel); 3 readings of 8 s a state. Frame interrupt 53.3 % before, 53.3 % installed and used nowhere, 53.3 % on T1 FX2; CPU meter 73.8 % before, 73.5 % at rest, 73.7 % in use.",
+          "conditions": "Mang112 95 bank A, Part 1, stopped (test bank); base twin 117eb07f of ddb56b72 (no usb-input, no stream-channel); 3 readings of 8 s a state. Frame interrupt 52.8 % before, 52.8 % installed and used nowhere, 52.8 % on T1 FX2; CPU meter 73.2 % before, 73.2 % at rest, 73.4 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on the shipped package 75af7ff6 passed steps 6-10 (seven instances admitted at once, 12 Part switches, a 120 s soak, the price and curve), by-hand checks of every screen, then kept beside 24 modules on the flashed base and through a Part save and power cycle. verify.py is bit-exact against reference.py in dsp_host; perf:audit worst 310.1 instructions a sample.",
+        "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on the shipped package 091ab5ac passed steps 6-10 (seven instances admitted at once, 12 Part switches, a 120 s soak, the price and curve), by-hand checks of every screen, then kept beside 24 modules on the flashed base and through a Part save and power cycle. verify.py is bit-exact against reference.py in dsp_host; perf:audit worst 310.1 instructions a sample.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "b17383267ca3721f85e39a9114740fe337a73845",
+        "evidenceRevision": "5d837b32044efedb774bc77d6ba9d05e9f14e6ab",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -5392,8 +5392,8 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "b7e8f0799cc469a5e24335e6bfb4bd558d17c1768bfd4ec130cd21c3f3632039",
-          "imageSha256": "75af7ff61024099d32240aa3b63cfc04a7c3acc7e8a7a9265f84593ecafeea2a",
+          "sourceSha256": "1b83dfaea7f1edc94ff69786452efc5b4c1ffa770dac810a4244277fe2996c1a",
+          "imageSha256": "091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae",
           "cycles": [
             {
               "processor": "dsp",
@@ -5444,7 +5444,7 @@
             "sharedBytes": 2297,
             "maxInstances": 8,
             "totalBytes": 4217,
-            "conditions": "From the header of the shipped USB package 75af7ff6 (ABI 6), checked against the source: the effect uses only its own r7 block X:(r7+$00..$4f) (verify.py's state gate) and the audio block it is handed; no Y memory, no allocator buffer, no stock tables or blocks, no absolute addresses; the stack holds only the bsr return of its straight-line channel routines.",
+            "conditions": "From the header of the shipped USB package 091ab5ac (ABI 6), checked against the source: the effect uses only its own r7 block X:(r7+$00..$4f) (verify.py's state gate) and the audio block it is handed; no Y memory, no allocator buffer, no stock tables or blocks, no absolute addresses; the stack holds only the bsr return of its straight-line channel routines.",
             "report": "TESTING.md"
           },
           "hardware": {
@@ -5453,15 +5453,15 @@
             "model": "MKII",
             "testedOn": "2026-12-01",
             "tester": "jrs1717",
-            "sourceRevision": "b17383267ca3721f85e39a9114740fe337a73845",
-            "imageSha256": "75af7ff61024099d32240aa3b63cfc04a7c3acc7e8a7a9265f84593ecafeea2a",
-            "summary": "On the author's Octatrack MKII, OS 1.40C, 30 November and 1 December 2026: npm run test:procedure on the shipped package 75af7ff6 built from b1738326, on development twin 117eb07f of base ddb56b72 with a test bank, passed software checks, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, seven instances at once with the eighth refused cleanly, 12 Part switches), a 120 s soak, the CPU price (0 % of a frame; curve first 2.5, each 1.6; admitted on the empty and the medium pattern) and the put-back. By hand: FX1 and FX2 at once on both cores, MODE on the SETUP page, a MODE change while another instance played, a trial ending while in use. The author tuned and listened to it, then kept it beside 24 modules on the flashed base, saved it in a Part and a project, and it came back with its settings through a power cycle.",
+            "sourceRevision": "5d837b32044efedb774bc77d6ba9d05e9f14e6ab",
+            "imageSha256": "091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae",
+            "summary": "On the author's Octatrack MKII, OS 1.40C, 30 November and 1 December 2026: npm run test:procedure on the shipped package 091ab5ac built from 5d837b32, on development twin 117eb07f of base ddb56b72 with a test bank, passed software checks, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, seven instances at once with the eighth refused cleanly, 12 Part switches), a 120 s soak, the CPU price (0 % of a frame; admitted on the empty and the medium pattern, no dropped renders, no stalls) and the put-back. By hand: FX1 and FX2 at once on both cores, MODE on the SETUP page, a MODE change while another instance played, a trial ending while in use. The same package 091ab5ac is the one the author tuned and listened to, then kept beside 24 modules on the flashed base, saved in a Part and a project, and it came back with its settings through a power cycle.",
             "limitations": [
               "The twin left out two beta features the development build had no room for (USB audio input, the stream channel); Fuzzbox uses neither.",
               "Not run: the emulator rehearsal (no emulator session).",
               "Not run: MAIN and CUE recorded over USB; the twin ran no USB Audio module. The sound was judged by the author by ear.",
               "Not run on the unit: an LFO on DIST or MODE; dsp_host covers LFO fraction bits bit for bit.",
-              "The instance curve read first 0.1, each 0.1 on 30 November and first 2.5, each 1.6 on 1 December on the same scene; both are recorded, the later one is the evidence.",
+              "The instance curve is noisy on this scene: 0.1/0.1 on 30 November, 2.5/1.6 and then 0/0 with rest 3.8 on 1 December (every reading with it in place lower than without); the medium pattern's longest frame swings about 3 points between readings. The last run is the evidence; its rest figure charges Fuzzbox more than it costs, the safe side.",
               "The release run npm run device:qualify (it Keeps each install and removal) has not run.",
               "Aliasing at high DIST exceeds the fx:audit default (-7 to -25 dBc on 1-9 kHz tones); the author judged it acceptable by ear."
             ],

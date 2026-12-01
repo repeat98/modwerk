@@ -44,12 +44,12 @@ Build: revision `705d7620edd3`, package `fuzzbox.mwrm` SHA-256 `091ab5ac90a10cf5
 
 ### The release evidence: the shipped package, 1 December 2026
 
-The record above tested a development build (091ab5ac) named 0.1.0. The qualification record comes from a run on the package that ships, at 0.1.0-experimental: `npm run test:procedure -- fuzzbox --package fuzzbox.mwrm` with the shipped package (SHA-256 75af7ff61024099d32240aa3b63cfc04a7c3acc7e8a7a9265f84593ecafeea2a, built by `octatrack:module-packages`), revision b17383267 with a clean tree, the same twin, test bank and soak settings. Steps 1, 3, 4 and 6-10 passed; 2 and 5 not run as above.
+The record above tested the development build 091ab5ac under the version string 0.1.0. The qualification record comes from a run on the package that ships at 0.1.0-experimental: `npm run test:procedure -- fuzzbox --package fuzzbox.mwrm` with the package `octatrack:module-packages` built for the listed module (SHA-256 091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae, the same bytes as that development build), revision 5d837b32 with a clean tree, the same twin, test bank and soak settings. Steps 1, 3, 4 and 6-10 passed; 2 and 5 not run as above.
 
-- device:test: self-test passed; FUZZBOX on FX2 alone of T1 and T5, admitted in 116 ms each; seven at once while playing, the eighth refused; 12 of 12 Part switches; inventory the same at the end.
-- device:price: at rest +0 points of the frame interrupt, CPU -0.3; in use +0, DSP of T1-T4 +10.6; curve on T1, T3, T6, T7 +2.5, +1.8, +0.9, +2.5: first 2.5, each 1.6; the empty pattern admitted (longest frame 37.2 %) and the medium one (89 %), no dropped renders, no stalls.
-- `npm run module:qualify -- fuzzbox --draft --procedure DIR --base TEXT --tester jrs1717 --model MKII --write` wrote tests.qualification from this run; every drafted sentence was edited by hand.
-- A second run before it (same package, same results) ran on an uncommitted tree and is not the evidence.
+- device:test: self-test passed; FUZZBOX on FX2 alone of T1 and T5, admitted in 118 and 117 ms; seven at once while playing, the eighth refused; 12 of 12 Part switches; inventory the same at the end.
+- device:price: at rest +0 points of the frame interrupt, CPU +0; in use +0, DSP of T1-T4 +9.7; curve on T1, T3, T6, T7 -2.6, -1.2, -2.9, -1.1 (all within the scene's noise): first 0, each 0, rest 3.8; the empty pattern admitted (longest frame 38 %) and the medium one (96.4 %), no dropped renders, no stalls.
+- `npm run module:qualify -- fuzzbox --procedure DIR --base TEXT --tester jrs1717 --model MKII --write` wrote tests.qualification from this run; every drafted sentence was edited by hand.
+- Earlier runs, not the evidence: on 1 December the same procedure passed twice on a build whose header named it "FUZZBOX" (75af7ff6, the code identical, six name bytes different), once on an uncommitted tree and once at b17383267 (curve first 2.5, each 1.6).
 
 #### Scripted unit pass (step 7)
 
