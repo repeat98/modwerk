@@ -4,7 +4,7 @@
     python3 -B verify.py            # needs a host C compiler (cc); m68k-elf-gcc for the generated-unit check
 
 - at rest (playing, same Part) nothing in the records changes
-- STOP lowers FB of each looping Echo (FX2 id 8, LOCK on or FB 127) to 0 over 180 ticks in the lane, the scene output and both record copies, then SEND and LOCK to 0
+- STOP lowers FB of each looping Echo (FX2 id 8, LOCK on or FB 127) to 0 over 180 ticks in the lane, the scene output and both record copies, then SEND and LOCK to 0; 2 s later (or at PLAY) the track's own FB, SEND and LOCK come back
 - an Echo with LOCK off, and another FX2, are left alone
 - a Part change and a bank change start the same fade, while playing too
 - a trig that rebuilds the record mid-fade (VOL no longer what was written) ends the fade on that track only
@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as tmp:
                    check=True)
     lib = ctypes.CDLL(str(so))
     ram = (ctypes.c_uint8 * 0x10000).in_dll(lib, 'defrost_ram')
-    state = (ctypes.c_uint8 * 30).in_dll(lib, 'df')
+    state = (ctypes.c_uint8 * 46).in_dll(lib, 'df')
     api = Api()
 
     def tick(n=1):
@@ -87,7 +87,7 @@ with tempfile.TemporaryDirectory() as tmp:
         setfx(2, 20, 1)         # a reverb with slot 10 set
         setfx(3, 8, 1, fb=127, send=64)
         play(playing)
-        for i in range(30):
+        for i in range(46):
             state[i] = 0xa5     # garbage, as a card build leaves .bss
         tick()                  # first tick: state set up, nothing done
 
@@ -110,9 +110,24 @@ with tempfile.TemporaryDirectory() as tmp:
     check('Echo with LOCK off untouched', everywhere(1) == {(90, 0, 0)})
     check('reverb untouched', (ram[rec(2) + VOL], ram[rec(2) + LOCK]) == (100, 1))
     check('DIAG counts one fade', api.value == 1, str(api.value))
+    tick(119)
+    check('still empty 2 s later, less a tick', everywhere(0) == {(0, 0, 0)})
+    tick(1)
+    check('then T1 has its own FB, SEND, LOCK back', everywhere(0) == {(90, 0, 1)}, str(everywhere(0)))
+    check('and T4', everywhere(3) == {(127, 64, 1)}, str(everywhere(3)))
     after = snap()
     tick(300)
     check('stopped: nothing more', snap() == after)
+
+    fresh()
+    play(False)
+    tick(60)
+    play(True)
+    tick()
+    check('PLAY mid-fade puts the values back at once', everywhere(0) == {(90, 0, 1)} and everywhere(3) == {(127, 64, 1)})
+    after = snap()
+    tick(300)
+    check('and does nothing more', snap() == after)
 
     for name, addr, val in (('Part change', PART, 2), ('bank change', BANK, 5)):
         fresh()
