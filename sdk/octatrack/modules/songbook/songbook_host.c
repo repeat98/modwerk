@@ -806,13 +806,15 @@ int main(void)
     check("a setlist on book 1: copies in slots 7 and 8, the book's own 7 and 8 in arr07.sl and arr08.sl",
           (rec[7] & 0x80) && cs1[W(6) + 100] == s0 && find("/SET/PROJ/arr07.sl") && find("/SET/PROJ/arr07.sl")->work[100] == b7
           && find("/SET/PROJ/arr08.sl") && find("/SET/PROJ/arr08.sl")->work[100] == b8);
+    check("and arrlend.work notes that book 1 lent them", find("/SET/PROJ/arrlend.work") && !memcmp(find("/SET/PROJ/arrlend.work")->work, "ASL1\0\1", 6));
     host_stock_writer(0, 0xffu, 0, 0);               /* the module gone: stock alone saves its 8 slots */
+    find("/SET/PROJ/arrbook.work")->work[22] = 0;    /* and Songbook 0.1.0, kept, rewrote arrbook.work without the setlist */
     check("stock alone writes the copies over arr07.work and arr08.work", find("/SET/PROJ/arr07.work")->work[100] != b7);
     as_host_reinstall(); as_modules_ready();
     as_tick(0); job(); as_tick(0);
     check("installed again: arrangements 7 and 8 back from their backup, in slots 7 and 8 and in arr07.work, arr08.work",
           cs1[W(6) + 100] == b7 && cs1[W(7) + 100] == b8 && find("/SET/PROJ/arr07.work")->work[100] == b7
-          && find("/SET/PROJ/arr08.work")->work[100] == b8 && rec[7] == 0);
+          && find("/SET/PROJ/arr08.work")->work[100] == b8 && rec[7] == 0 && find("/SET/PROJ/arrlend.work")->work[5] == 0);
     { int sw = stock_writes; cs1[W(6) + 300] ^= 0x5a; uint8_t ed = cs1[W(6) + 300]; cs1[CHG] = 0x40; job();
       check("after that an edit of arrangement 7 is saved as usual, to arr07.work", stock_writes == sw + 1 && find("/SET/PROJ/arr07.work")->work[300] == ed); }
     /* A card job inside a LOAD while a setlist plays on book 1 (the module's mid-load path hands it to stock's writer):

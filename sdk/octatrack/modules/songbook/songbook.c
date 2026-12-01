@@ -207,8 +207,6 @@ struct as_state {
     uint8_t sl_cur_slot;     /* the slot that song is in (SL_A or SL_B) */
     uint8_t song_at[2];      /* the song in SL_A, SL_B; 0xff none */
     uint16_t sl_edited;      /* songs changed while they played: written to their own files at the end */
-    uint8_t borrowed;        /* this project's book lent slots 7 and 8 to a setlist: their own arrangements are in
-                              * arrNN.sl (from the setlist's start), and come back from there (#2431) */
     struct sl_entry sl_e[LIST_LEN];
     uint8_t songs[LIST_LEN][BLOCK];
     uint16_t ticks;
@@ -421,7 +419,6 @@ static int read_place(struct as_state *s)
     for (unsigned b = 0; b < BOOKS; ++b) s->last[b] = (uint8_t)(s->place[5 + b] & 7u);
     s->mode_on = s->place[21] == 1;
     s->resume = (int8_t)(s->place[22] & 0x80u ? s->place[22] & 15u : -1);
-    s->borrowed = (uint8_t)(s->resume >= 0);             /* left in a setlist: its book's 7 and 8 are in arrNN.sl */
     s->resume_cur = (uint8_t)(s->place[23] & 15u);
     /* After a power cycle the record knows the song it was on: the file only the song a setlist started on (a song
      * change writes no file while playing). */
@@ -819,23 +816,34 @@ static void song_path(struct as_state *s, const struct sl_entry *e, const char *
     arr_path(s->path, arr_number(e->book, e->slot), ext);
 }
 
-/* Before a setlist borrows slots 7 and 8: the book's own arrangements 7 and 8 into arrNN.sl. Stock alone (a trial
- * ended by a power cycle, the module removed) saves whatever the slots hold, so the copies may land in arrNN.work; the
- * module puts these back whenever it gives the slots back. 1 when both were written. */
+/* Before a setlist borrows slots 7 and 8: the book's own arrangements 7 and 8 into arrNN.sl, then arrlend.work ("ASL1",
+ * the book, 1) saying this project lent them. Stock alone (a trial ended by a power cycle, the module removed) saves
+ * whatever the slots hold, so the copies may land in arrNN.work; the module puts these back whenever it gives the slots
+ * back. The note is a file of the project's own, which neither stock nor Songbook 0.1.0 writes (0.1.0 rewrites
+ * arrbook.work after a power cycle). 1 when all three were written. */
+static int lent_note(struct as_state *s, unsigned on)
+{
+    uint8_t note[6] = { 'A', 'S', 'L', '1', s->book, (uint8_t)on };
+    project_file(s->path, "arrlend", "work");
+    return put_data(s, note, sizeof note);
+}
 static int lend(struct as_state *s)
 {
     int ok = 1;
     for (unsigned n = SL_A; n <= SL_B; ++n) { arr_path(s->path, arr_number(s->book, n), "sl"); ok &= arr_write(s, n); }
-    if (ok) s->borrowed = 1;
-    return ok;
+    return ok && lent_note(s, 1);
 }
 
-/* The slots back from a setlist, after the book was read: arrangements 7 and 8 from arrNN.sl when this project lent
- * them, and written to arrNN.work too (which stock alone may have overwritten). A missing .sl leaves the .work one. */
+/* The slots back from a setlist, after the book was read: when arrlend.work says this project lent this book's 7 and 8,
+ * they come from arrNN.sl and are written to arrNN.work too (which stock alone may have overwritten), and the note is
+ * cleared. A missing .sl leaves the .work one. */
 static int give_back(struct as_state *s)
 {
+    uint8_t note[6];
+    project_file(s->path, "arrlend", "work");
+    if (!get_data(s, note, sizeof note) || note[0] != 'A' || note[1] != 'S' || note[2] != 'L' || note[3] != '1'
+        || note[4] != s->book || note[5] != 1) return 1;
     int ok = 1;
-    if (!s->borrowed) return 1;
     for (unsigned n = SL_A; n <= SL_B; ++n) {
         arr_path(s->path, arr_number(s->book, n), "sl");
         int r = arr_read(s, n);
@@ -844,8 +852,7 @@ static int give_back(struct as_state *s)
         arr_path(s->path, arr_number(s->book, n), "work");
         ok &= arr_write(s, n);
     }
-    if (ok) s->borrowed = 0;
-    return ok;
+    return ok && lent_note(s, 0);
 }
 
 /* Card task, after the book in the slots was written: the open setlist's songs into memory, the first two into
@@ -873,7 +880,7 @@ static int sl_load(struct as_state *s)
     if (!ok) {                                                /* the book as it was; the setlist does not start */
         read_book(s, s->book, "work");
         wr8(CHANGED, 0);
-        s->borrowed = 0;                                      /* nothing lent: arrNN.work still holds 7 and 8 */
+        lent_note(s, 0);                                      /* nothing lent: arrNN.work still holds 7 and 8 */
         return 0;
     }
     s->sl_n = (uint8_t)n;
@@ -907,7 +914,7 @@ static int sl_finish(struct as_state *s)
         block_to_slot(SL_B, s->songs[k]);
         ok &= arr_write(s, SL_B);
         if (backup) { song_path(s, e, "work"); ok &= arr_write(s, SL_B); }
-        if (e->book == s->book && e->slot >= SL_A && s->borrowed) { song_path(s, e, "sl"); ok &= arr_write(s, SL_B); }
+        if (e->book == s->book && e->slot >= SL_A) { song_path(s, e, "sl"); ok &= arr_write(s, SL_B); }
     }
     s->sl_active = 0;
     s->sl_end = 0;

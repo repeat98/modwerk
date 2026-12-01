@@ -80,7 +80,7 @@ unless you edit that arrangement.
 - **Setlists borrow the open book's arrangements 7 and 8.** While a setlist is active, slots 7 and 8 hold copies of
   setlist songs, and nothing writes them to the book's files. Before a setlist starts, the module copies the book's own
   arrangements 7 and 8 into `arrNN.sl` files in the project; when the setlist ends, after a load, a reload or a power
-  cycle, they come back from there (the battery record and the project's place file say a setlist was playing). If the
+  cycle, they come back from there (`arrlend.work` notes which book lent them, and is cleared once they are back). If the
   module was not there to stop it (a trial ended by a power cycle, the module removed) and stock saved the copies over
   arrangements 7 and 8, installing Songbook again and opening that project puts them back; edits made to arrangements
   7 and 8 without the module in such a project are replaced by that backup. Still, **end a setlist (open ARR > BOOKS)
