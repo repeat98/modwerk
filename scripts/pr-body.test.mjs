@@ -97,6 +97,10 @@ it('asks a ready pull request that changes what runs on an instrument for its ed
   expect(bodyProblems(described, template, { files })).toEqual([missing])
   expect(bodyProblems(described + table + row, template, { files })).toEqual([])
   expect(bodyProblems(described + table + row + '| Undo with the page open | the same | trial, Undo | not run: no MKI at hand |\n', template, { files })).toEqual([])
+  // A fix's optional Control column, before Result (docs/TEST_PROCEDURE.md#edge-cases); its result cell is still checked.
+  const controlled = '\n\n## Edge cases\n\n| Case | Why this change makes it a risk | How run | Control | Result |\n|---|---|---|---|---|\n'
+  expect(bodyProblems(described + controlled + '| Undo with the page open | the fix moved the page | trial, Undo | seen failing on 0.8.2 | pass |\n', template, { files })).toEqual([])
+  expect(bodyProblems(described + controlled + '| Undo with the page open | the fix moved the page | trial, Undo | no control: no older build at hand | |\n', template, { files })).toEqual([incomplete])
   // As "Edge cases" in bold or a bullet, with an introduction above the table.
   expect(bodyProblems(described + '\n\n**Edge cases**\n\nFrom the hook change:\n\n| Case | Why | How | Result |\n|---|---|---|---|\n' + row, template, { files })).toEqual([])
   expect(bodyProblems(described + '\n\n- **Edge cases:** none, because the change only renames a symbol the build strips.', template, { files })).toEqual([])

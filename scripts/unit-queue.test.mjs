@@ -343,7 +343,7 @@ describe('the unit queue', () => {
   })
 
   it('tells reads from steps that drive the unit', () => {
-    for (const line of ['ui', 'png:/tmp/a.png stats', 'mem:0x80000ec4:16 inventory missing', 'report loader crash stall diaglog', 'ui w300 screen', 'dspmap'])
+    for (const line of ['ui', 'png:/tmp/a.png stats', 'mem:0x80000ec4:16 inventory missing inuse', 'report loader crash stall diaglog', 'ui w300 screen', 'dspmap'])
       expect(sequenceDrives(line), line).toBe(false)
     for (const line of ['T5 FX2', 'pick:T1:FX2:E-Verb', 'part2', 'try /tmp/x.mwrm', 'remove /tmp/x.mwrm', 'boot /tmp/build', 'recover', 'guard', 'cpu',
       'gap', 'selftest', 'reload', 'ui w5000', 'PLAY w2000 guard', 'encA+3', 'dspmap:watch:5', 'profile', 'crashtest'])

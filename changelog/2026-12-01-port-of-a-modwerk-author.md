@@ -1,0 +1,1 @@
+Modding guidelines: when a module's author publishes on Modwerk, only they release it here. Someone else's port or adaptation of their module goes public only if that author brings it or takes it on, whatever its licence allows.

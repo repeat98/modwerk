@@ -6,6 +6,7 @@
 //
 //   npm run base:publish -- --stock OCTATRACK_OS1.40C.bin [--dry-run]
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,6 +16,7 @@ import { buildPublishedBase } from '../src/engine/elekloader/published-base.ts'
 import { baseLayout, buildLayout } from '../src/engine/elekloader/base-variants.ts'
 import { firmwareFilename } from '../src/config/firmware-filename.ts'
 import { USB_AUDIO_PACKAGED } from '../src/config/usb-audio.ts'
+import { sameFirmware } from './base-image-match.mjs'
 
 const BUCKET = 'modwerk-base-images', MANIFEST = 'manifest.json'
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -25,7 +27,7 @@ const assets = join(root, 'src/engine/assets'), current = USB_AUDIO_PACKAGED ? a
 const files = { false: { package: join(current, 'octatrack-base.elemod'), variants: join(current, 'octatrack-base-variants.json'), fills: join(current, 'octatrack-base-fills.json') },
   true: { package: join(assets, 'octatrack-base-step.elemod'), variants: join(assets, 'octatrack-base-step-variants.json'), fills: join(assets, 'octatrack-base-step-fills.json') } }
 const load = async (name, step) => readFileSync(files[step][name], 'utf8')
-const wrangler = (...rest) => execFileSync('npx', ['wrangler', 'r2', 'object', ...rest, '--remote'], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] })
+const wrangler = (...rest) => execFileSync('npx', ['wrangler', 'r2', 'object', ...rest, '--remote'], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 16 * 1024 * 1024 })
 
 /** Every image the site asks for: the base it builds, and the step base for a unit too old to take it. */
 export async function publishedImages(stock) {
@@ -55,8 +57,16 @@ try {
   for (const { entry, bin } of images) {
     const known = manifest.images.find(image => image.machine === entry.machine && image.identity === entry.identity)
     if (known?.sha256 === entry.sha256) { Object.assign(known, entry); console.log('already hosted: ' + entry.file); continue }
-    // An identity names one image: a different build of the same identity means the builder changed, so stop.
-    if (known) throw new Error(entry.identity + ' is hosted with another SHA-256 (' + known.sha256 + '). Find out why before replacing it.')
+    if (known) {
+      // The same firmware with another container label (ELEKLOADER before the own core, MODWERK since) enciphers to other
+      // bytes: keep the hosted image and its entry, which units already check against. Anything else means the builder
+      // changed, so stop.
+      const hosted = new Uint8Array(wrangler('get', BUCKET + '/' + entry.machine + '/' + entry.identity, '--pipe'))
+      if (createHash('sha256').update(hosted).digest('hex') !== known.sha256) throw new Error(entry.identity + ': the hosted image is not the one its manifest entry names (' + known.sha256 + '). Look at the bucket before publishing.')
+      const match = sameFirmware(hosted, bin)
+      if (match.same) { console.log(`already hosted: ${known.file} (the same firmware; its container label reads "${match.labels[0]}", this build's "${match.labels[1]}")`); continue }
+      throw new Error(entry.identity + ' is hosted with another SHA-256 (' + known.sha256 + ') and other firmware. Find out why before replacing it.')
+    }
     const path = join(folder, entry.file)
     writeFileSync(path, bin, { mode: 0o600 })
     wrangler('put', BUCKET + '/' + entry.machine + '/' + entry.identity, '--file', path, '--content-type', 'application/octet-stream')

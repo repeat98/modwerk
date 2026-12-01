@@ -696,10 +696,12 @@ def assemble(src_text, org, label=""):
 # effect block: it is a package in the loader's catalog, relocation-proven
 # here, uploaded into the arena when a Part selects its id and stubbed until
 # then, exactly as the stock effects are. The rule is the build's own: the
-# module's source is rewritten by nothing but its defines (no bus role, no
-# housekeeping gate, no rotation latch, no Y base, no host guard, no hook,
-# no LFO table), it runs on both cores, and it is not the fallback every
-# unimplemented id aliases to. The payload loop refuses if the text differs. DspSection.resident keeps one built in.
+# module's source is rewritten by nothing but its defines and a payload-neutral
+# subst (no bus role, no housekeeping gate, no rotation latch, no Y base, no
+# host guard, no hook, no LFO table), it runs on both cores, and it is not the
+# fallback every unimplemented id aliases to. The payload loop refuses if the
+# text differs; loadable subst must agree on A and B too. DspSection.resident
+# keeps one built in.
 PTABLE_LITERAL = "$fab1e0"               # schema.DspSection.ptable's literal
 
 
@@ -708,7 +710,7 @@ def _loadable_text(m):
     it is not a plain insert (see above)."""
     d = m.dsp
     if not (DYNAMIC and not DEV and m.menu is not None and d is not None
-            and not m.is_stock and not m.menu.stock_dsp and not d.subst and not d.resident and not d.arena
+            and not m.is_stock and not m.menu.stock_dsp and not d.resident and not d.arena
             and m.key != REMIX.fallback and d.payloads == frozenset({"A", "B"})
             and not d.hooks and d.bus_role is BusRole.NONE and d.ybase is YBase.NEVER
             and d.r7_latch_slot is None and not d.override_markers
@@ -724,6 +726,11 @@ def _loadable_text(m):
         return None
     for _dn, _dv in d.defines:
         src = src.replace(f"@{_dn}@", str(int(_dv)))
+    if d.subst:
+        texts = {pl: d.source_for(pl, src) for pl in sorted(d.payloads)}
+        if len(set(texts.values())) != 1:
+            return None
+        src = texts["A"]
     return src
 
 

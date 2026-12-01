@@ -30,6 +30,10 @@ extern volatile uint32_t mw_frame_skips;                          /* ... and the
 extern volatile uint32_t mw_late_over;                            /* ... and the entries later than the wait can hold */
 extern volatile uint16_t mw_late_ring[8];                         /* ... and the last entries' lateness */
 extern volatile uint32_t mw_late_count;
+extern volatile uint32_t mw_late_after_long, mw_late_low;        /* ... and of the held ones, after a long frame, and barely late */
+extern volatile uint32_t mw_cpu_line_refusals, mw_cpu_pick_label, mw_cpu_pick_why; /* which check refused last, and what */
+extern volatile uint32_t mw_cpu_pick_fig[3];                    /* ... and the figures it judged */
+extern volatile uint32_t mw_hush_why;                           /* status.c: the last hush's tracks and why */
 extern volatile uint32_t mw_usb_reoffers, mw_usb_reoffer_regs;   /* ep0.c: the attach watchdog (usb_attach.h) */
 extern const uint8_t modwerk_base_digest[32];       /* the base's identity (build_core.py) */
 
@@ -138,7 +142,7 @@ static int32_t settings_check(unsigned i)
 static volatile uint8_t keys[16];
 static volatile uint32_t key_count;
 static volatile uint32_t started, ticks;
-static uint32_t n, cpu_sum, cpu_peak, d0_sum, d0_peak, d1_sum, d1_peak, played, hot_run, hot_count, hot_at, sheds, shed_at, cpu_refusals, cpu_at, brakes, reoffers, frame_skips, late_overs, skip_at, hushes, hush_at;
+static uint32_t n, cpu_sum, cpu_peak, d0_sum, d0_peak, d1_sum, d1_peak, played, hot_run, hot_count, hot_at, sheds, shed_at, cpu_refusals, cpu_at, brakes, reoffers, frame_skips, late_overs, skip_at, hushes, hush_at, start_skips, start_overs, start_long, start_low, refused_seen, refused_at;
 static volatile uint32_t frame_gap, tick_gap; /* the frame interrupt's window maxima: DTCN3 counts between frames, frames without a tick */
 static volatile uint16_t trace[DIAG_TRACE_FRAMES][2]; /* the last frames (diag.h's struct diag_trace), in ordinary memory */
 static volatile uint32_t traced;
@@ -180,6 +184,25 @@ static void add(volatile struct diag_log *l, unsigned kind, uint32_t a, int with
     volatile struct diag_incident *r = slot(l);
     if (with_context) context(r, kind); else bare(r, kind);
     r->boot = l->boot, r->second = ticks / 60u, r->a = a;
+    push(l, r);
+}
+/* What a CPU and a LATE record cannot say (diag.h's DETAIL): one for the tick's records. */
+static uint32_t most(uint32_t v) { return v < 0xffffu ? v : 0xffffu; }
+static void put16(volatile uint8_t *at, uint32_t v) { at[0] = (uint8_t)(most(v) >> 8), at[1] = (uint8_t)most(v); }
+static void add_detail(volatile struct diag_log *l, int with_cpu)
+{
+    volatile struct diag_incident *r = slot(l);
+    uint32_t line = mw_cpu_line_refusals, all = mw_cpu_refusals;
+    bare(r, DIAG_DETAIL);
+    if (with_cpu) { /* the last refusal's figures and when it came: the CPU record can be ten minutes later (HOT_GAP) */
+        put16(&r->machine[2], mw_cpu_pick_fig[0] >> 16), put16(&r->machine[4], mw_cpu_pick_fig[0] & 0xffffu);
+        put16(&r->machine[6], mw_cpu_pick_fig[1] >> 16), put16(&r->machine[8], mw_cpu_pick_fig[1] & 0xffffu);
+        r->machine[10] = (uint8_t)mw_cpu_pick_fig[2], put16(&r->machine[12], refused_at);
+    }
+    r->boot = l->boot, r->second = ticks / 60u, r->a = most(all > line ? all - line : 0u) << 16 | most(line);
+    r->screen = mw_cpu_pick_label, r->tempo24 = mw_cpu_pick_why;
+    r->cpu = (uint16_t)most(mw_late_after_long - start_long), r->dsp0 = (uint16_t)most(mw_late_low - start_low), r->dsp1 = (uint16_t)most(start_skips);
+    r->machine[0] = (uint8_t)(most(start_overs) >> 8), r->machine[1] = (uint8_t)most(start_overs);
     push(l, r);
 }
 /* The frame interrupt's freeze, into the incidents (it keeps its own boot and second). */
@@ -317,10 +340,13 @@ void modwerk_cost_stamp(unsigned k)
         ++modwerk_cost[26]; modwerk_cost[27] += d;
     }
 }
-/* dev.c's FREEZE TEST: the UI tick stands still this many seconds (the timer runs at 132 MHz), audio and USB go on. */
+/* dev.c's FREEZE TEST: the UI tick stands still this many seconds (the timer runs at 132 MHz), audio and USB go on.
+ * From the second tick on, as when diag_tick ran it; called before diag_tick, since inlined there it grew the tick by
+ * about 500 bytes. */
 volatile uint32_t modwerk_diag_test_freeze;
 static void test_freeze(void)
 {
+    if (!started) return;
     uint32_t seconds = modwerk_diag_test_freeze, from = DTCN3;
     modwerk_diag_test_freeze = 0;
     while (seconds && DTCN3 - from < seconds * 132000000u) {}
@@ -348,13 +374,14 @@ static void keep_trace(uint32_t count)
 }
 void modwerk_diag_tick(void)
 {
-    MW_STAMP(8); diag_tick(); MW_STAMP(9);
+    MW_STAMP(8); test_freeze(); diag_tick(); MW_STAMP(9);
 }
 static void diag_tick(void)
 {
     volatile struct diag_log *l = LOG;
-    if (!started) { start(l); stalls = stall_count(); started = 1; return; }
-    test_freeze();
+    /* The late entries of stock's own start, before this first tick (tens to 172 on units), make no incident: logged at
+     * second 0 they held back the session's first real one for HOT_GAP. The counts stay since boot. */
+    if (!started) { start(l); stalls = stall_count(); brakes = mw_frame_brakes, refused_seen = mw_cpu_refusals; frame_skips = start_skips = mw_frame_skips, late_overs = start_overs = mw_late_over; start_long = mw_late_after_long, start_low = mw_late_low; started = 1; return; }
     ticks = ticks + 1u;
     uint32_t stalled = stall_count(); /* a stall record since the last tick: keep the frames before it */
     if (stalled != stalls) { if (stalled) keep_trace(stalled); stalls = stalled; }
@@ -362,7 +389,9 @@ static void diag_tick(void)
     uint32_t skipped = mw_frame_sheds; /* the frame guard skipped a render: at most one incident in HOT_GAP */
     if (skipped != sheds && (!shed_at || ticks - shed_at >= HOT_GAP))
         add(l, DIAG_SHED, (mw_frame_shed_tracks & 0xffu) << 24 | (skipped & 0xffffffu), 1), shed_at = ticks, sheds = skipped;
+    unsigned detail = 0, cpu_detail = 0;
     uint32_t refusals = mw_cpu_refusals; /* the CPU budget refused a machine: the tracks and the count, as the skips */
+    if (refusals != refused_seen) refused_seen = refusals, refused_at = ticks / 60u; /* when the last one came */
     if (refusals != cpu_refusals && (!cpu_at || ticks - cpu_at >= HOT_GAP)) {
         /* Which tracks since the last CPU record, so the record's `machine` says whose price it was: their counters
          * moved. Written only by machine_registry.c's cpu_refuse and status.c's frame admission, never here, so the tick
@@ -370,17 +399,19 @@ static void diag_tick(void)
         static uint8_t seen[8];
         uint32_t recent = 0;
         for (unsigned t = 0; t < 8u; ++t) if (mw_cpu_track_refusals[t] != seen[t]) seen[t] = mw_cpu_track_refusals[t], recent |= 1u << t;
-        add(l, DIAG_CPU, (mw_cpu_refusal_tracks & 0xffu) << 24 | recent << 16 | (refusals < 0xffffu ? refusals : 0xffffu), 1), cpu_at = ticks, cpu_refusals = refusals;
+        add(l, DIAG_CPU, (mw_cpu_refusal_tracks & 0xffu) << 24 | recent << 16 | (refusals < 0xffffu ? refusals : 0xffffu), 1), cpu_at = ticks, cpu_refusals = refusals, detail = cpu_detail = 1;
     }
     uint32_t braked = mw_frame_brakes; /* the brake caught the frame interrupt falling behind: each time, with the tracks shed */
     if (braked != brakes) add(l, DIAG_BRAKE, (mw_frame_shed_tracks & 0xffu) << 24 | (braked & 0xffffffu), 1), brakes = braked;
     uint32_t hushed = mw_frame_hushes; /* a pattern predicted past the ceiling began with them silenced: flagged, once in HOT_GAP */
-    if (hushed != hushes && (!hush_at || ticks - hush_at >= HOT_GAP)) add(l, DIAG_BRAKE, 1u << 23 | (hushed & 0x7fffffu), 1), hush_at = ticks, hushes = hushed;
+    if (hushed != hushes && (!hush_at || ticks - hush_at >= HOT_GAP)) /* with the last one's tracks and why (diag.h) */
+        add(l, DIAG_BRAKE, (mw_hush_why & 0xff070000u) | 1u << 23 | (hushed & 0xffffu), 1), hush_at = ticks, hushes = hushed;
     /* A late entry held, which skips a DSP frame (a click), or one later than the wait can hold (diag.h's LATE): at most
      * one incident in HOT_GAP. */
     uint32_t held = mw_frame_skips, over = mw_late_over;
     if ((held != frame_skips || over != late_overs) && (!skip_at || ticks - skip_at >= HOT_GAP))
-        add(l, DIAG_LATE, (over < 255u ? over : 255u) << 24 | (held < 0xffffffu ? held : 0xffffffu), 1), skip_at = ticks, frame_skips = held, late_overs = over;
+        add(l, DIAG_LATE, (over < 255u ? over : 255u) << 24 | (held < 0xffffffu ? held : 0xffffffu), 1), skip_at = ticks, frame_skips = held, late_overs = over, detail = 1;
+    if (detail) add_detail(l, (int)cpu_detail);
     uint32_t reoffered = mw_usb_reoffers; /* the host never enumerated the unit and it offered itself again: each time, the controller then */
     if (reoffered != reoffers) { if (!reoffers) add(l, DIAG_USB, mw_usb_reoffer_regs, 1); reoffers = reoffered; } /* a boot's first: five with no host would crowd the log */
     volatile struct diag_usb_gone *g = USB_GONE; /* the host's frames stopped while one was expected: once its samples are in */
@@ -418,8 +449,9 @@ void modwerk_diag_refused(uint32_t module, uint32_t refusal, uint32_t used, uint
 {
     refused_module = module, refused_code = refusal, refused_used = used, refused_largest = largest, refused_check = check;
 }
-/* Bytes in the pool's 16-byte units, so its 768 KiB fit a u16. */
-static uint16_t sixteenths(uint32_t bytes) { bytes = (bytes + 15u) / 16u; return (uint16_t)(bytes < 65535u ? bytes : 65535u); }
+/* Bytes in the pool's 16-byte units, 20 bits: the low 16 in the record's field, the top 4 in a nibble of dsp1 (a 2 MiB
+ * pool is 98,304 units), which is 0 below 1 MiB, so a record reads as on the bases before. */
+static uint32_t sixteenths(uint32_t bytes) { bytes = (bytes + 15u) / 16u; return bytes < 0xfffffu ? bytes : 0xfffffu; }
 void modwerk_diag_set(void)
 {
     if (!started) { refused_module = refused_code = refused_used = refused_largest = refused_check = 0; return; } /* never carried into a later set's record */
@@ -430,8 +462,11 @@ void modwerk_diag_set(void)
     bare(r, DIAG_SET);
     r->boot = l->boot, r->second = ticks / 60u, r->a = count;
     r->screen = refused_module, r->tempo24 = refused_code; /* a set record has no context */
-    if (refused_module) /* the module pool at the refusal, and the loader's check that refused (loader.h runtime_check) */
-        r->cpu = sixteenths(refused_used), r->dsp0 = sixteenths(refused_largest), r->dsp1 = (uint16_t)refused_check;
+    if (refused_module) { /* the module pool at the refusal, and the loader's check that refused (loader.h runtime_check) */
+        uint32_t used = sixteenths(refused_used), largest = sixteenths(refused_largest);
+        r->cpu = (uint16_t)used, r->dsp0 = (uint16_t)largest;
+        r->dsp1 = (uint16_t)((refused_check & 0xffu) | (used >> 16) << 8 | (largest >> 16) << 12);
+    }
     refused_module = refused_code = refused_used = refused_largest = refused_check = 0;
     volatile uint8_t *b = r->machine; /* machine, fx and keys: one run of 56 bytes */
     for (unsigned i = 0; i < 56u; ++i) b[i] = i < 4u * count ? (uint8_t)(ids[i / 4u] >> (24u - 8u * (i % 4u))) : 0;
