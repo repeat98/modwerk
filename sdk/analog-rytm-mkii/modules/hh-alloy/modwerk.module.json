@@ -83,7 +83,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host: 21 checks of the voice (tools/rom_test.c) and the synth engine's kept for reference. rytm-emu: HA22 boots, plays and shows its page. Unit: the CPU on HA21 and the end of the hit by ear on HA22; the six cases for the new page not yet run."
+    "summary": "Host: 21 checks of the voice (tools/rom_test.c). rytm-emu: HA22 boots, plays and shows its page. Unit: the CPU on HA21 and the end of the hit by ear on HA22; the pinned package and the cases on a unit to come."
   },
   "license": {
     "spdx": "GPL-3.0-or-later",
@@ -95,10 +95,10 @@
       "path": "media/thumbnail.svg",
       "kind": "thumbnail",
       "caption": "HH ALLOY",
-      "alt": "A hi-hat's hit read from a coarse sample table.",
+      "alt": "The hat's hit as a 6-bit table holds it: flat steps inside a dashed falling envelope.",
       "credit": "chevyone",
       "license": "GPL-3.0-or-later",
-      "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork."
+      "source": "Original conceptual illustration in the shared signal-art style, drawn from the module's own sample; not a device screenshot."
     }
   ]
 }

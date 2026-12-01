@@ -11,7 +11,6 @@
  * nothing (0), 64 as recorded, COL a tilt around a one-pole at about 2 kHz (64 flat). The
  * last 32 ms of the table fade out in full precision as they play, so the end does not
  * click at the table's 6 bits. */
-#ifndef HA_SYNTH
 #include "ha_rom.h"
 #include "ha_rom_table.h"
 #include "ha_tables.h"
@@ -135,4 +134,3 @@ void ha_rom_render(struct ha_rom_voice *s, const struct ha_rom_knobs *k, int32_t
     s->sgain = sg;
     s->sleft = (uint16_t)sleft;
 }
-#endif

@@ -1,44 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Write src/ha_tables.h: HH ALLOY's knob curves, filter coefficients, metal partials and
-noise bands, at 48 kHz.
+"""Write src/ha_tables.h: HH ALLOY's DEC curves, at 48 kHz in blocks of 32 samples.
 
 Run from the module folder: python3 tools/gen_tables.py. Every number here is this
-module's own; no instrument's tables, samples or code. The partials and bands were set
-by ear and by measuring a synthesised open hat the developer made for reference."""
-import math, os
+module's own; no instrument's tables, samples or code."""
+import os
 
 FS = 48000.0
 BLOCK = 32
 
-# The filters' frequency grid: GRID points, log spaced from F_LO to F_HI.
-F_LO, F_HI, GRID = 200.0, 20000.0, 160
-PER_OCT = (GRID - 1) / math.log2(F_HI / F_LO)
-
-# The damping k = 1/Q of each filter: the noise bands and the strike.
-QS = [("Q_4", 4.0), ("Q_35", 3.5), ("Q_25", 2.5), ("Q_14", 1.4)]
-
-# The noise bands (Hz at TUN 64, the Q's name, level): two narrow ones low in the
-# sizzle and a wide one for its plateau.
-BANDS = [(4000, "Q_4", 0.55), (5000, "Q_35", 0.45), (8000, "Q_14", 1.0)]
-
-# The metal: sine partials (Hz at TUN 64, level), clustered low, the body under the sizzle.
-PARTIALS = [
-    (445, 0.35), (533, 0.22), (592, 0.32), (621, 0.40), (961, 0.20), (1008, 0.35),
-    (1418, 0.18), (1465, 0.56), (1535, 1.00), (1729, 0.20), (2297, 0.40), (2355, 0.28),
-]
-# All twelve: with only the eight strongest the clusters (533 by 592/621, 961 by 1008, 1418
-# by 1465/1535) thinned out and the hat rang like a bell (by ear on a unit, HA19).
-PARTIALS_TOTAL = 4.46
-
 
 def q31(x):
     return max(-2**31, min(2**31 - 1, int(round(x * 2**31))))
-
-
-def idx16(f):
-    """A frequency's place on the grid, Q16."""
-    return int(round(PER_OCT * math.log2(f / F_LO) * 65536))
 
 
 def per(t60, n):
@@ -63,50 +36,12 @@ def main():
     w("#ifndef HA_TABLES_H\n#define HA_TABLES_H\n\n#include <stdint.h>\n")
 
     # DEC 0 is the shortest fall that still sounds like a hat on a unit (the developer's
-    # judgement by ear, 28 November 2026): 132.5 ms, the first design's DEC 60.
+    # judgement by ear, 28 November 2026): 132.5 ms. DEC 127 leaves the VCA open (ha_rom.c).
     t60 = [0.1325 * (1.5 / 0.1325) ** (k / 127) for k in range(128)]
     table(w, "ha_dec_tab", "DEC: the envelope's multiplier a block, Q31, for 132.5 ms to 1500 ms to -60 dB, log.",
           [q31(per(t, BLOCK)) for t in t60])
     table(w, "ha_hold_tab", "DEC: the blocks the envelope holds before it falls, a 20th of its fall, at most 20 ms.",
           [min(30, int(round(t / 20 * FS / BLOCK))) for t in t60], "uint8_t")
-    table(w, "ha_sln_tab", "SLN: the strike's multiplier a sample, Q31, 12 ms at 0 to 36 ms at 127 to -60 dB.",
-          [q31(per(0.012 * 3 ** (k / 127), 1)) for k in range(128)])
-
-    w("#define HA_GRID %d" % GRID)
-    w("#define HA_PER_OCT_Q8 %d      /* grid points an octave, Q8 */" % int(round(PER_OCT * 256)))
-    w("#define HA_IDX_MAX %d   /* the grid's last point, Q16 */" % ((GRID - 1) << 16))
-    w("#define HA_STRIKE_LO %d /* STN 0: the strike's centre at TUN 64, 10 kHz, Q16 */" % idx16(10000))
-    w("#define HA_STRIKE_HI %d /* STN 127: 16 kHz, Q16 */\n" % idx16(16000))
-
-    w("/* A zero-delay state-variable filter's a1, a2, a3 (Q31) along the grid, one set a damping:")
-    w(" * g = tan(pi f / fs), a1 = 1 / (1 + g (g + k)), a2 = g a1, a3 = g a2. */")
-    w("struct ha_svf_c { int32_t a1, a2, a3; };")
-    w("enum { %s, HA_QS };" % ", ".join(n for n, _ in QS))
-    w("#define Q_STRIKE Q_4")
-    w("static const int32_t ha_k[HA_QS] = { %s };   /* k = 1/Q, Q31 */" % ", ".join(str(q31(1 / q)) for _, q in QS))
-    w("static const struct ha_svf_c ha_svf[HA_QS][HA_GRID] = {")
-    for name, q in QS:
-        k = 1 / q
-        w("    {   /* %s: Q %.1f */" % (name, q))
-        for i in range(GRID):
-            f = F_LO * (F_HI / F_LO) ** (i / (GRID - 1))
-            g = math.tan(math.pi * f / FS)
-            a1 = 1 / (1 + g * (g + k))
-            w("        { %d, %d, %d }," % (q31(a1), q31(g * a1), q31(g * g * a1)))
-        w("    },")
-    w("};\n")
-
-    w("/* The noise bands: place on the grid (Q16), damping and level (Q31). */")
-    w("#define HA_BANDS %d" % len(BANDS))
-    w("static const int32_t ha_band_idx[HA_BANDS] = { %s };" % ", ".join(str(idx16(f)) for f, _, _ in BANDS))
-    w("static const uint8_t ha_band_q[HA_BANDS] = { %s };" % ", ".join(q for _, q, _ in BANDS))
-    w("static const int32_t ha_band_gain[HA_BANDS] = { %s };\n" % ", ".join(str(q31(min(g, 0.999999))) for _, _, g in BANDS))
-
-    total = PARTIALS_TOTAL
-    w("/* The metal's partials: phase step a sample at TUN 64, and level (Q31, shares of the twelve-partial design's sum). */")
-    w("#define HA_PARTIALS %d" % len(PARTIALS))
-    w("static const int32_t ha_part_inc[HA_PARTIALS] = { %s };" % ", ".join(str(int(round(f / FS * 2**32))) for f, _ in PARTIALS))
-    w("static const int32_t ha_part_gain[HA_PARTIALS] = { %s };\n" % ", ".join(str(q31(g / total * 0.999)) for _, g in PARTIALS))
     w("#endif")
     with open(os.path.join(here, "..", "src", "ha_tables.h"), "w") as f:
         f.write("\n".join(out) + "\n")

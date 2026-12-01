@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* HH ALLOY's voice: one original hit played from a table (ha_rom.c). The synth engine of
- * HA06..HA20 stays in ha_dsp.c, built only with -DHA_SYNTH. The same C builds on the host
- * with -DMW_DSP_HOST for tools/rom_test.c. */
+/* HH ALLOY's voice: one original hit played from a table (ha_rom.c). The same C builds on
+ * the host with -DMW_DSP_HOST for tools/rom_test.c. */
 #ifndef HA_ROM_H
 #define HA_ROM_H
 

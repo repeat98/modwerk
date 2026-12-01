@@ -44,11 +44,10 @@ None: HH ALLOY is a machine of its own in the machine list. Choosing another mac
 - E, F and G show unlabelled dials that do nothing: the base draws a dial for each of a machine's eight knobs, and the hidden slot 41 has a stock record for each. Showing them as stock's empty boxes needs a change in the base.
 - The hit keeps its own DC offset (about 4 % of full scale): at 6 bits its quiet tail rides on it and rings to the end; taken out, the tail rounded to silence from 430 ms.
 - Memory: about 18.7 KB of the shared module area (the 16 KB ROM most of it).
-- The synth engine of the first designs (`src/ha_dsp.c`: twelve partials and noise bands, about 9 % of the block) stays in the folder for reference; it builds with `-DHA_SYNTH` and `src/ha_dsp.c` added to `build.json`'s sources, and is not part of this version.
 
 ## Tests and measurements
 
-Host tests of the voice (`tools/rom_test.c`) and of the synth engine, the CPU on a MKII, the end of the hit heard on a unit; the cases for the new page are not yet run on a unit: [TESTING.md](TESTING.md).
+Host tests of the voice (`tools/rom_test.c`), the CPU on a MKII, the end of the hit heard on a unit; the cases for the new page are not yet run on a unit: [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
