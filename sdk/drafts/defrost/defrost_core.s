@@ -139,10 +139,10 @@ defrost_tick:
 .L50:
 	move.b %d0,11(%a3)
 	jeq .L27
-	move.w #299,%d1
+	move.w #479,%d1
 	move.b 27(%sp),10(%a3)
 	move.w 20(%sp),8(%a3)
-	mvz.w #299,%d2
+	mvz.w #479,%d2
 	addq.l #1,4(%a3)
 	move.w %d1,12(%a3)
 .L28:
@@ -258,7 +258,7 @@ defrost_tick:
 	jra .L51
 .L33:
 	mvz.b -8(%a2),%d2
-	mvz.w #180,%d3
+	mvz.w #360,%d3
 	mulu.w 34(%sp),%d2
 	divu.l %d3,%d2
 	move.l %d2,%d0

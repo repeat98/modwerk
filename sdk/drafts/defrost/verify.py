@@ -4,7 +4,7 @@
     python3 -B verify.py            # needs a host C compiler (cc); m68k-elf-gcc for the generated-unit check
 
 - at rest (playing, same Part) nothing in the records changes
-- STOP lowers FB of each looping Echo (FX2 id 8, LOCK on or FB 127) to 0 over 180 ticks in the lane, the scene output and both record copies, SEND and LOCK untouched; 2 s later (or at PLAY) the track's own FB comes back
+- STOP lowers FB of each looping Echo (FX2 id 8, LOCK on or FB 127) to 0 over 360 ticks in the lane, the scene output and both record copies, SEND and LOCK untouched; 2 s later (or at PLAY) the track's own FB comes back
 - an Echo with LOCK off, and another FX2, are left alone
 - a Part change and a bank change start the same fade, while playing too
 - a trig that rebuilds the record mid-fade (VOL no longer what was written) ends the fade on that track only
@@ -97,14 +97,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check('at rest nothing changes', snap() == before)
 
     play(False)
-    tick(90)
+    tick(180)
     f0, f3 = ram[lane(0) + L_FB], ram[lane(3) + L_FB]
     check('STOP: halfway FB is about half', 40 <= f0 <= 50 and 58 <= f3 <= 68, f'{f0} {f3}')
     check('FB written to lane, scene output and both copies', len({x[0] for x in everywhere(0)}) == 1)
     check('LOCK and SEND kept while fading', ram[lane(3) + L_LOCK] == 1 and ram[lane(3) + L_SEND] == 64)
-    tick(90)
+    tick(180)
     for t_ in (0, 3):
-        check(f'T{t_ + 1}: FB zero everywhere after 3 s, SEND and LOCK kept', everywhere(t_) == {(0, {0: 0, 3: 64}[t_], 1)}, str(everywhere(t_)))
+        check(f'T{t_ + 1}: FB zero everywhere after 6 s, SEND and LOCK kept', everywhere(t_) == {(0, {0: 0, 3: 64}[t_], 1)}, str(everywhere(t_)))
     check('VOL untouched', ram[rec(0) + VOL] == 100)
     check('FB 127 with LOCK off fades too', everywhere(4) == {(0, 0, 0)}, str(everywhere(4)))
     check('Echo with LOCK off untouched', everywhere(1) == {(90, 0, 0)})
@@ -132,14 +132,14 @@ with tempfile.TemporaryDirectory() as tmp:
     for name, addr, val in (('Part change', PART, 2), ('bank change', BANK, 5)):
         fresh()
         ram[addr] = val
-        tick(180)
+        tick(360)
         check(f'{name} while playing fades', everywhere(0) == {(0, 0, 1)})
 
     fresh()
     play(False)
     tick(30)
     setfx(0, 8, 1, fb=77)       # a trig rebuilt T1
-    tick(200)
+    tick(330)
     check('trig mid-fade: T1 is stock again', everywhere(0) == {(77, 0, 1)}, str(everywhere(0)))
     check('trig mid-fade: T4 still faded', everywhere(3) == {(0, 64, 1)})
 

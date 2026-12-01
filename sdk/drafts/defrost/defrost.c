@@ -21,13 +21,13 @@
  *
  * The transport word 0x800065b8 is 1 while playing; 0x80000002/0x80000003
  * hold the current bank and Part. The tick reads three words each tick and
- * touches the records only during a fade (3 s) -- nothing is scanned at rest.
+ * touches the records only during a fade (8 s) -- nothing is scanned at rest.
  *
  * generate.py compiles this into defrost_core.s, the unit manifest.py links;
  * verify.py runs it on the host against a fake RAM. */
 #include <stdint.h>
 
-#define FADE 180u                /* UI ticks (60 a second): 3 s of FB falling */
+#define FADE 360u                /* UI ticks (60 a second): 6 s of FB falling */
 #define HOLD 120u                /* then 2 s with FB at 0: the line empties */
 #define TRACKS 8u
 #define DELAY_ID 8u
