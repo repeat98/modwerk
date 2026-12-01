@@ -204,10 +204,12 @@ describe.runIf(STOCK)('a Rytm set\'s mod area on the Modwerk base with the owner
     return { start: parseInt(start, 16), end: parseInt(end, 16), spare: Number(spare), syx: result.files.find(file => file.name.endsWith('.syx')) }
   }
 
-  it('links a set under 128 KiB at the area\'s start', async () => {
+  // The base alone passes 128 KiB since every base carries the runtime loader (its pool and staging are 96 KB of .bss),
+  // so a small set is one that ends below the old 704 KiB area's end.
+  it('links a small set at the area\'s start', async () => {
     const small = await build('plain', ['filter-hz', 'loop-sync'])
     expect(small.start).toBe(AREA[0])
-    expect(small.end! - small.start!).toBeLessThan(131072)
+    expect(small.end).toBeLessThan(0x47c00000)
     expect(small.spare).toBe(AREA[1] - small.end!)
     expect(small.syx).toBeDefined()
   }, 120_000)

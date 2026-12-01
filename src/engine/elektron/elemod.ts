@@ -23,8 +23,8 @@ export type LinkDevice = {
   coreDdr?: readonly (readonly [string, readonly [number, number]])[]
   /** Larger areas for a set that does not fit ddr, smallest first: the set takes the first it fits, so a set that fits
    * ddr links exactly as before. unless: a linker symbol; a mod that imports or references it cannot use that area (it
-   * assumes ddr's end). Only this linker reads it, and only for a core older than every coreDdr entry: the kit has no
-   * such choice, so the site cannot build these sets. */
+   * assumes ddr's end). Only this linker reads it, and only for a core older than every coreDdr entry: the site's package
+   * linker has no such choice, so the site cannot build these sets. */
   ddrMore?: { area: [number, number]; unless?: string }[]
 }
 
@@ -47,7 +47,7 @@ export const LINK_DEVICES: LinkDevice[] = [
       { version: '1.43', syxSha256: 'c5a54cc05b921f2e4bd814834c5365c2a5aa01d7772a9a2961fac1c3095bf9aa', mainSha256: '3831a477a2a22befb23c42e47e782853da49566ef5d0a1767fcf6c30e6767414', mainLength: 2732208 },
       { version: '1.44', syxSha256: 'd4f200d04484333d82822db7744e6484d0def8f2db8ddf55ee2b780cc13c9659', mainSha256: 'fce648a97c6c5d93b961732e8f8db6b02e0820c6d344c7e2131fa05a4b3168e4', mainLength: 2736304 },
     ],
-    // bulk: the DDR a mod's large buffers may claim as regions (core-dn1 3.2 and newer; the kit's profile)
+    // bulk: the DDR a mod's large buffers may claim as regions (core-dn1 3.2 and newer; devices.ts's profile)
     areas: { ddr: [0x47be0000, 0x47c00000], bulk: [0x44000000, 0x47be0000] },
     ddr: [0x47be0000, 0x47c00000], sramCode: [0, 0], fastTable: '', protected: [],
   },
@@ -78,8 +78,8 @@ export const LINK_DEVICES: LinkDevice[] = [
     ddr: [0x47be0000, 0x47c00000], sramCode: [0, 0], fastTable: '', protected: [],
     // OS 1.74's last use of the RAM under ddr ends at 0x47b47480 (a DMA list) and its boot stack runs down from
     // 0x48000000; fills of 0x47b48000-0x47be0000 and 0x47c00000-0x47ff0000 read back intact on a unit
-    // (sdk/machines/analog-rytm-mkii/README.md, "Shared mod memory"). Base 0.7.1 on links every set in the kit's
-    // larger area (devices.ts), where its send bus ends its effects' work area (sendbus.c's MODS_END).
+    // (sdk/machines/analog-rytm-mkii/README.md, "Shared mod memory"). Base 0.7.1 on links every set in the larger
+    // area (devices.ts's coreDdr), where its send bus ends its effects' work area (sendbus.c's MODS_END).
     coreDdr: ANALOG_RYTM_MK2.coreDdr,
     // A 0.7 base (a development image from before 0.7.1): its send bus ends the work area at ddr's end, so a set on
     // it stays below that.
@@ -433,7 +433,7 @@ export async function linkMods(mods: ParsedMod[], image: Uint8Array, lock: store
     for (const mod of order) if (sizeOf(mod.sections['.bss'])) { at = align(at, Math.max(4, mod.sections['.bss']!.align)); base.set(key(mod, '.bss'), at); at += sizeOf(mod.sections['.bss']) }
     return [runEnd, fastAt, align(at, 4)]
   }
-  // The core's version picks the area, as the kit's ddrFor does: the last coreDdr entry it is new enough for, else ddr.
+  // The core's version picks the area, as package-linker.ts's ddrFor does: the last coreDdr entry it is new enough for, else ddr.
   const cored = (device.coreDdr ?? []).reduce<readonly [number, number] | undefined>((area, [version, at]) => cmpVersions(core.version, version) >= 0 ? at : area, undefined)
   let [ddrBase, ddrEnd] = cored ?? device.ddr, [runEnd, fastAt, bssEnd] = place(ddrBase), barred = ''
   // On a core older than every coreDdr entry, a set too big for ddr takes the first larger area it fits and may use;

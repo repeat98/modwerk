@@ -173,9 +173,8 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | voices | `17de9cbb` | 56,030 | 118,732 | 1,108 |
 | send-bus | `4991c318` | 74,196 | 120,076 | 1,526 |
 
-Every variant has a 110-byte `.boot`. Each keeps the exports, imports, tables, contributions and sites of the variant
-it follows (plain `6dce8111`, voices `187b5126`, send-bus `9dc04c4c`, built from core-ar2 0.7's source with the same
-hook bus), and its `.bss` is the same. The send-bus variant uses 62 of the kit's 64 storage bits and 3 bits of each
-sound (a voice machine's type). Each of the 38 catalogue modules builds alone on its variant through the site's build
-path with the same lockfile as before; `ramSpare` moves by at most 32 bytes (Analog BD 0.2.2 on voices: 95,784 B).
-Not yet run on a unit.
+Every variant has a 110-byte `.boot`. Most of each variant's `.run` and `.bss` above the reference is the USB link
+and the runtime loader every base carries (`common`): about 32,700 and 108,800 bytes on plain, 96 KB of the `.bss` the
+loader's pool and staging. It fits because base 0.7.1 links every set in the 3.7 MiB mod area (`coreDdr`). The send-bus
+variant uses 62 of the kit's 64 storage bits and 3 bits of each sound (a voice machine's type). These three identities
+are not yet run on a unit.
