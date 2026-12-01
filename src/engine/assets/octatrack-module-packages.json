@@ -947,8 +947,18 @@
     },
     {
       "id": "defrost",
+      "octabam": true,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/defrost/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/defrost/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Defrost",
+      "module": "b564073e",
+      "bytes": 880,
+      "sha256": "50e1e0b4a0f7ac770fe56803887afbd7f67b1aedf066003db728596d10e3ae98"
     }
   ],
   "usbAudio": {
