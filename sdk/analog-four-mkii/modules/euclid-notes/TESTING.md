@@ -6,6 +6,8 @@ The web builder links the unchanged Scale Loom package with the source-built Mod
 
 The exact site-built image passed the native analog-emu tests for generation, pitch reroll, Undo, repeatability, other-track isolation and the playback, recording, manual-edit and pattern-change guards. The combined build reserves 58,784 of 131,072 shared bytes. Scale Loom adds 15,312 bytes to the linked base, including overhead, and uses 48 bytes of project storage.
 
+Ran `npm run test:procedure -- euclid-notes --no-unit --package <local A4B2.syx>` against the merged base. Software checks passed and the procedure recorded the image hash. The procedure has no A4 hardware transport, scripted emulator rehearsal, soak or CPU cost step. The separate emulator checks are recorded above.
+
 The author tested A4B1, the site-built base-only image, on their Analog Four MKII. The combined A4B2 hardware test is pending. The hardware reports below apply to earlier builds.
 
 ## SL16 · 0.2.4-experimental
