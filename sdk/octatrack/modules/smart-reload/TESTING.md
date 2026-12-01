@@ -54,7 +54,50 @@ with locks and LFOs (scenes guide), MIDI scene CCs, beside other modules.
 | Rows pasted with Arr Rows, in a Songbook setlist | other modules edit the rows and the slots | the developer's MKI | pass on `0008101dc` |
 | device:test / device:qualify lifecycle | install, Keep, Undo, removal on the scripted path | none | not run; install and Keep by hand only |
 
+### Release build 0.1.0-experimental (29 November 2026)
+
+Source `2b2175d2` (the diagnostic tick and the SR_DEBUG message removed), package `f6236768` (900 bytes), the
+developer's MKI (OS 1.40C), development twin `46c30886` of base 0.8.2, trials only (nothing kept).
+
+- `npm run test:procedure -- smart-reload --package … --no-emulator`: steps 1-4 and 6-10 passed (scripted unit pass,
+  120 s soak, cost at rest, Part 1 on D02 put back); step 5 (emulator rehearsal) left out.
+- 20 cycles of PLAY, FUNC + CUE, STOP and a Part change (FUNC + MIDI, an arrow, YES) in arranger mode: every cycle
+  answered, the longest frame gap after each press 395-402 us, `health` afterwards errors 0.
+- The developer, in a 120 s trial: RELOAD PART in arranger mode kept and played the row's scenes; `--` sides and
+  pattern mode as expected ("вроде все ок"), as the developer reported it.
+- Not tested on this package: beside Arr Rows and Songbook (build `0008101dc` was), a Keep and a power cycle, an MKII.
+- ot_emu: FUNC + CUE never reached 0x4004aab4 there (a watch saw no hit), so no emulator count.
+
+| Case | Why it is a risk | How run | Result |
+|---|---|---|---|
+| The dearest press while playing, 20 times with STOP and a Part change | a hang on the UI task | the developer's MKI, `device do` | pass |
+| Installed and used nowhere | the 0.2-point rest limit | `device:price`, 8 readings of 16 s | 0 % (earlier 3x8 s readings +0.4, +0.4, -0.7; midi-scenes +0.4 in the same run as a control) |
+
+### Release build after review (30 November 2026)
+
+Source `5c3c0463`: the row's scenes only when stock's own FUNC + CUE (the jsr at 0x4005e05a) or the Part menu's RELOAD
+(0x4002dd56) calls the reload, by the return address; another caller gets stock's reload only. Host gate: 23 checks,
+two new (the Part menu's RELOAD; another caller). Package `86454243`, the developer's MKI (OS 1.40C).
+
+- On a development twin `46c30886` of base 0.8.2 (RAM boot): `test:procedure` steps 1-4 and 6-10 passed (Part 1 on
+  D02); five timed FUNC + CUE presses and 20 cycles of PLAY, FUNC + CUE, STOP and a Part change, every cycle answered,
+  frame gaps 397-424 us; cost at rest 0 % (8 readings of 16 s; the procedure's 3 x 8 s reading +0.8).
+- On the flashed base `24e480c4` (0.8.2): kept beside Arr Rows and Songbook, then a power cycle; RELOAD PART in arranger
+  mode kept the row's scenes and the rest worked, as the developer reported it. The developer also saw a "wrong card"
+  message at boot (and in the trial below), then the Set and projects as usual, and Songbook's setlists empty (that
+  Songbook build has none); neither is Smart Reload's, which does nothing at boot.
+- Beside Kits 0.1.1 and Temp Save 0.1.1 in a 120 s trial on the flashed base: both were installed (inventory), but on
+  this MKI their own keys did nothing of theirs (Temp Save's FUNC + YES gave stock's ARM ALL; FUNC + MIDI opened
+  stock's Part window, not LOAD KIT), so their reloads beside Smart Reload were not run; not tested on a unit.
+
+| Case | Why it is a risk | How run | Result |
+|---|---|---|---|
+| Another module calls stock's reload (Kits' RELOAD KIT, Temp Save's undo) | they expect stock's reload, not the row's scenes | host test (a caller that is not stock's) | pass in the host test; not run on a unit (see above) |
+| The Part menu's RELOAD | stock's second caller keeps the row's scenes | host test | pass in the host test |
+| Keep beside Arr Rows and Songbook, power cycle | persistence beside the arranger modules | the developer's MKI, flashed base | pass, as reported |
+
 ## Performance
 
-Not measured: the module runs only inside RELOAD PART (a key press), never per frame. Listing it needs
-evidence/performance.json: npm run perf:audit -- template coldfire (docs/MODULE_PERFORMANCE.md).
+`evidence/performance.json` (`npm run perf:audit -- check`): the dearest press timed on the unit, at most 75 ms of a
+100 ms target including the USB round trip (five `do 'FUNC+CUE screen'` calls 366-377 ms against five `do 'NO screen'`
+calls 302-310 ms), and the 20-press stress above. CPU price 0 % of a frame (`evidence/cpu-price.json`).

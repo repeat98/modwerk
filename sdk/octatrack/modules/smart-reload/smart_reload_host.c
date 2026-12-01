@@ -4,9 +4,11 @@
 #include <stdio.h>
 #include <string.h>
 
-unsigned sr_reload(unsigned part);
-void sr_tick(void *api);
-static unsigned diag(void) { struct { volatile uint32_t value; } api = {0}; sr_tick((void *)&api); return api.value; }
+unsigned sr_reload(unsigned part, uint32_t from);
+#define CUE 0x4005e060u     /* the main screen's FUNC + CUE call returns here */
+#define MENU 0x4002dd5cu    /* the Part menu's RELOAD */
+unsigned sr_last(void);
+static unsigned diag(void) { return sr_last(); }
 
 #define N 4096
 static uint32_t keys[N];
@@ -80,7 +82,7 @@ static void setup(void)
 int main(void)
 {
     setup();
-    unsigned rc = sr_reload(0);
+    unsigned rc = sr_reload(0, CUE);
     check("arranger mode, row 0: stock reloads the Part", reloads == 1 && rc == 1);
     check("then the row's scenes A and B are back in the working Part", host_rd8(WORK(0)) == 1 && host_rd8(WORK(0) + 1) == 2);
     check("and in the bank's copy of the Part, as the row start writes them", host_rd8(BANKSC(1, 0)) == 1 && host_rd8(BANKSC(1, 0) + 1) == 2);
@@ -91,55 +93,64 @@ int main(void)
           && sound[0][0] == 1 && sound[0][1] == 0 && sound[0][2] == 1 && sound[1][2] == 2 && sound[1][3] == 1);
 
     setup(); wr32(0x80006698u, 1);
-    sr_reload(0);
+    sr_reload(0, CUE);
     check("row 1, scene B \"--\": scene A from the row, B as row 0 above left it", host_rd8(WORK(0)) == 3 && host_rd8(WORK(0) + 1) == 2 && changed == 2);
     check("both sent to the sound", sounds == 2 && sound[0][2] == 3 && sound[1][2] == 2);
 
     setup(); row(0, 0, 1, 2, 0xff, 0xff); wr32(0x80006698u, 1);   /* nothing set above row 1's B */
-    sr_reload(0);
+    sr_reload(0, CUE);
     check("\"--\" with nothing set above: the Part's scene", host_rd8(WORK(0)) == 3 && host_rd8(WORK(0) + 1) == saved_b && changed == 1 && sounds == 1);
 
     setup(); host_wr8(0x10000004u + 0x13, 4); row(3, 0, 1, 2, 0xff, 0xff); wr32(0x80006698u, 3);   /* rows 0-2 above, row 2 REM */
-    sr_reload(0);
+    sr_reload(0, CUE);
     check("a \"-----\" row after 2/3 and 4/--: 4 and 3, as it plays", host_rd8(WORK(0)) == 3 && host_rd8(WORK(0) + 1) == 2);
 
     setup(); host_wr8(0x10000004u + 0x13, 4); row(1, 0, 1, 6, 5, 6); host_wr8(BANK(1) + 6u * 0x8ed8u + 0x8e57u, 2);
     row(3, 0, 1, 2, 0xff, 0xff); wr32(0x80006698u, 3);    /* row 1 plays Part 3: its scenes are not Part 1's */
-    sr_reload(0);
+    sr_reload(0, CUE);
     check("a row above of another Part is passed over", host_rd8(WORK(0)) == 1 && host_rd8(WORK(0) + 1) == 2);
 
     setup(); wr32(0x460d1aecu, 0);
-    sr_reload(0);
+    sr_reload(0, CUE);
     check("pattern mode: stock's reload only", host_rd8(WORK(0)) == saved_a && host_rd8(WORK(0) + 1) == saved_b && changed == 0 && sounds == 0);
 
     setup(); wr32(0x80006698u, 0xffffffffu);
-    sr_reload(0);
+    sr_reload(0, CUE);
     check("no current row: stock's reload only", host_rd8(WORK(0)) == saved_a && changed == 0);
 
     setup(); wr32(0x80006698u, 3);
-    sr_reload(0);
+    sr_reload(0, CUE);
     check("a row past the last: stock's reload only", host_rd8(WORK(0)) == saved_a && changed == 0);
 
     setup(); wr32(0x80006698u, 2);
-    sr_reload(0);
+    sr_reload(0, CUE);
     check("a REM row: stock's reload only", host_rd8(WORK(0)) == saved_a && changed == 0);
 
     setup(); host_wr8(0x80000002u, 2);
-    sr_reload(0);
+    sr_reload(0, CUE);
     check("the row's pattern in another bank: stock's reload only", host_rd8(WORK(0)) == saved_a && changed == 0);
     check("and the diagnostic word says why: another bank", ((diag() >> 8) & 15u) == 4u);
 
     setup(); host_wr8(BANK(1) + 2u * 0x8ed8u + 0x8e57u, 2);
-    sr_reload(0);
+    sr_reload(0, CUE);
     check("the row's pattern plays another Part: stock's reload only", host_rd8(WORK(0)) == saved_a && changed == 0);
 
     setup(); host_wr8(0x80000003u, 1);
-    sr_reload(0);
+    sr_reload(0, CUE);
     check("another Part reloaded (Part menu) than the one in use: stock's reload only", changed == 0);
 
     setup(); part_saved = 0;
-    rc = sr_reload(0);
+    rc = sr_reload(0, CUE);
     check("nothing to reload: stock's answer (0) back to its caller, nothing written", rc == 0 && changed == 0 && host_rd8(WORK(0)) == 1);
+
+    setup();
+    rc = sr_reload(0, MENU);
+    check("the Part menu's RELOAD: the row's scenes as for FUNC + CUE", rc == 1 && host_rd8(WORK(0)) == 1 && host_rd8(WORK(0) + 1) == 2);
+
+    setup();
+    rc = sr_reload(0, 0x40d84abcu);
+    check("another caller (a module's own reload: Kits, Temp Save): stock's reload only", rc == 1 && reloads == 1 && changed == 0
+          && sounds == 0 && host_rd8(WORK(0)) == saved_a);
 
     printf("%d checks, %d failed\n", checks, failures);
     return failures != 0;

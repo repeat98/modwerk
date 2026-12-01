@@ -2,9 +2,10 @@
 
 Stock's RELOAD PART (FUNC + CUE on the main screen, or RELOAD in the Part menu) copies the saved Part over the working
 one, its active scenes with it: in arranger mode the scenes the playing row set are replaced by the Part's saved ones
-until the next row. The module steps into the reload at its entry (0x4004aab4, the one site it patches; no hook or other
-module uses it), lets stock reload, then writes the current row's scenes into the reloaded Part as the arranger's row
-start (0x4004a100) does; a "--" side gets the scene the rows above left. Pattern mode, a row of another bank or Part, and a Part with nothing
+until the next row. The module steps into the reload at its entry (0x4004aab4, the one site it patches; no base hook is there), lets stock
+reload, then, only when the call comes from stock's FUNC + CUE (0x4005e05a) or the Part menu's RELOAD (0x4002dd56), writes
+the current row's scenes into the reloaded Part as the arranger's row start (0x4004a100) does. Other modules call the
+routine too (Kits' RELOAD KIT, Temp Save's undo): they get stock's reload only. A "--" side gets the scene the rows above left. Pattern mode, a row of another bank or Part, and a Part with nothing
 saved stay stock's reload. OS 1.40C addresses in smart_reload.c and RESEARCH.md; the logic is host-tested by verify.py.
 """
 
