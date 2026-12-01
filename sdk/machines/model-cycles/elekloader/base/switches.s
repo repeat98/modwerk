@@ -3,7 +3,7 @@
 | the code after it reads; the C it calls keeps d2-d7/a2-a6.
 
         .text
-        .extern mw_switch_press, mw_switch_leds, mw_switch_mach
+        .extern mw_switch_press, mw_switch_leds, mw_switch_mach, mw_params_saved, mw_params_loaded
 
 | 0x4001ac4a (6 bytes, jmp): the function PUNCH's and GATE's presses call, (view, parameter) at 4(sp) and 8(sp). A
 | switch flipped: back to the press's caller; else its first two instructions and on into stock's body.
@@ -59,8 +59,8 @@ mw_switch_mach_site:
 | The sound record functions (8 bytes each, jmp): save version 2 (0x4005afa0) and 1 (0x4005b054) take (record,
 | sound), load (0x4005aecc) takes (sound, record). Each runs stock's body with a copy of its arguments and returns
 | through mw_after_save or mw_after_load, which carry the switches (k 32, sound +84) to record slot 18 (+64) or back,
-| when the function did its work (d0's byte; 0 for a null pointer, or a record of another version on a load). d0 is
-| kept for the caller.
+| and P1 .. P4 with their destinations (params.c), when the function did its work (d0's byte; 0 for a null pointer,
+| or a record of another version on a load). d0 is kept for the caller.
         .globl  mw_switch_save2, mw_switch_save1, mw_switch_load
 mw_switch_save2:
         move.l  8(%sp),-(%sp)
@@ -91,6 +91,12 @@ mw_after_save:
         movea.l 4(%sp),%a1              | the sound
         move.w  84(%a1),%d1
         move.w  %d1,64(%a0)
+        move.l  %d0,-(%sp)
+        move.l  8(%sp),-(%sp)           | the sound
+        move.l  8(%sp),-(%sp)           | the record
+        jsr     mw_params_saved         | params.c: P1 .. P4 and their destinations
+        addq.l  #8,%sp
+        move.l  (%sp)+,%d0
 1:      addq.l  #8,%sp
         rts
 
@@ -102,5 +108,11 @@ mw_after_load:
         move.w  64(%a0),%d1
         move.w  %d1,84(%a1)
         clr.w   20(%a1)                 | k 0, where stock's load put slot 18
+        move.l  %d0,-(%sp)
+        move.l  8(%sp),-(%sp)           | the record
+        move.l  8(%sp),-(%sp)           | the sound
+        jsr     mw_params_loaded        | params.c: P1 .. P4 and their destinations
+        addq.l  #8,%sp
+        move.l  (%sp)+,%d0
 1:      addq.l  #8,%sp
         rts

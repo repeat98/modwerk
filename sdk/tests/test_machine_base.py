@@ -328,7 +328,25 @@ class MachineBases(unittest.TestCase):
                             "-DMODWERK_RUNTIME_EVENTS", "-DRUNTIME_MODULES=16u", "-DRUNTIME_POOL_BYTES=65536u",
                             "-I", here, "-I", APP / "sdk/runtime/loader", "-I", APP / "sdk/runtime/upload",
                             "-I", APP / "sdk/machines/model-cycles/include", here / "machines.c", here / "switches.c",
-                            here / "test_switches.c", "-o", temp + "/t"], check=True, capture_output=True)
+                            here / "params.c", here / "test_switches.c", "-o", temp + "/t"], check=True, capture_output=True)
+            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_model_cycles_machine_params_on_the_host(self):
+        """params.c: P1 .. P4's descriptors at boot, MACHINES + a knob and LFO + MACHINES + a knob on the selected
+        track's machine, the formatters, a machine change, the record with the destinations in slot 4's low byte, and
+        MACHINES' release on a track with params."""
+        import shutil, subprocess
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        here = APP / "sdk/machines/model-cycles/elekloader/base"
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-DMODWERK_HOST",
+                            "-DMODWERK_RUNTIME_EVENTS", "-DRUNTIME_MODULES=16u", "-DRUNTIME_POOL_BYTES=65536u",
+                            "-I", here, "-I", APP / "sdk/runtime/loader", "-I", APP / "sdk/runtime/upload",
+                            "-I", APP / "sdk/machines/model-cycles/include", here / "machines.c", here / "switches.c",
+                            here / "params.c", here / "test_params.c", "-o", temp + "/t"], check=True, capture_output=True)
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 

@@ -26,6 +26,7 @@
 #define MACHINE_AT 38
 
 const struct mw_machine *mw_machine_at(unsigned slot);   /* machines.c: the row's record for an added slot, or 0 */
+int mw_params_take(unsigned slot);                       /* params.c: its machine has a param on a knob */
 
 static uint8_t pending;     /* a MACHINES press on a switch track waits for its release to open the list */
 static uint8_t used;        /* a switch was flipped while MACHINES was held */
@@ -106,6 +107,20 @@ static unsigned track_presses(int track, uint8_t **sound)
     return s ? presses_of(s[MACHINE_AT]) : 0;
 }
 
+/* params.c: MACHINES + a knob turned a param (or showed that there is none) while MACHINES was held. */
+void mw_machines_hold_used(void);
+void mw_machines_hold_used(void)
+{
+    used = 1;
+}
+
+/* A track on which MACHINES is a held key: its machine has a switch or a param on a knob. */
+static int takes_hold(int track)
+{
+    uint8_t *sound;
+    return track_presses(track, &sound) || (sound && mw_params_take(sound[MACHINE_AT]));
+}
+
 /* MACHINES held and TRACK not: the switches' modifier. */
 static int modifier(void)
 {
@@ -139,14 +154,13 @@ int mw_switch_leds(int32_t track, int32_t gate, int32_t punch)
 }
 
 /* switches.s, 0x4001ca1e: MainScreenView's MACHINES case, after stock's test (`fresh`: a fresh press). Returns what
- * stock's code then tests (1 toggles the list), or 2: the press taken, nothing toggled. On a switch track a fresh press
- * waits for its release, which opens the list if no switch was flipped meanwhile; a press with the list open closes it
- * at once, as stock. */
+ * stock's code then tests (1 toggles the list), or 2: the press taken, nothing toggled. On a track whose machine has a
+ * switch or a param on a knob, a fresh press waits for its release, which opens the list if no switch was flipped and
+ * no param turned meanwhile; a press with the list open closes it at once, as stock. */
 int mw_switch_mach(int fresh, void *event, void *view)
 {
-    uint8_t *sound;
     if (fresh) {
-        if (track_presses(SELECTED(), &sound) && !LIST_OPEN(view)) {
+        if (takes_hold(SELECTED()) && !LIST_OPEN(view)) {
             pending = 1;
             used = 0;
             return 2;

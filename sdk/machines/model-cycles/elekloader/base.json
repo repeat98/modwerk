@@ -81,6 +81,8 @@
       "../base/machines.s",
       "../base/switches.c",
       "../base/switches.s",
+      "../base/params.c",
+      "../base/params.s",
       "../base/runtime_events.s"
     ],
     "defsym": {
@@ -988,6 +990,55 @@
         "stockSha256": "b68bc7d23c230258939a138565f6ce0857c8519234b2e5f45b2120f58d4b44db",
         "op": "jmp",
         "target": "mw_switch_load"
+      },
+      {
+        "addr": "0x401005a8",
+        "len": 4,
+        "stockSha256": "61c7afb6c1f95a2c67691ade2d891e8153dccce5f243e14ba28b4dc82c23c5bc",
+        "op": "ptr",
+        "target": "mw_param_knob"
+      },
+      {
+        "addr": "0x4001f886",
+        "len": 6,
+        "stockSha256": "3985e8edc46350583864eeccc5ce99d92f9a4f1e6f70ec93ecc5c41f2936fc59",
+        "op": "jsr",
+        "target": "mw_param_keys_site"
+      },
+      {
+        "addr": "0x4001ead8",
+        "len": 6,
+        "stockSha256": "a653bec1d89fd11449826821043e486cdb728070c6497552e507c4fcb4285cd9",
+        "op": "jsr",
+        "target": "mw_param_lfo_site"
+      },
+      {
+        "addr": "0x400147fe",
+        "len": 6,
+        "stockSha256": "d5a8ddcd68405c1caecff7a0de60f0697fec1fdea90f6be64ea1104ecc2a49f8",
+        "op": "jsr",
+        "target": "mw_param_machine_site"
+      },
+      {
+        "addr": "0x4005b996",
+        "len": 6,
+        "stockSha256": "7223eb43f179d71dddf3064ffe98c829837376c98c980c3761828d5cba545bd7",
+        "op": "keep2",
+        "target": "mw_ptab"
+      },
+      {
+        "addr": "0x4005bac8",
+        "len": 6,
+        "stockSha256": "fe48d9e4a0ea4e874e8d0513b5870f1a115d93018185fffa2f65bf1f9c603912",
+        "op": "keep2",
+        "target": "mw_ptab"
+      },
+      {
+        "addr": "0x4005aa34",
+        "len": 6,
+        "stockSha256": "600476b79e6941095c26cff35f0fee8db577d2caf26d0f88671af6b1598ffa03",
+        "op": "jmp",
+        "target": "mw_ptab_conv"
       }
     ],
     "collections": {
@@ -1053,6 +1104,16 @@
         "event": "ev_tick",
         "fn": "mw_machines_tick",
         "order": 242
+      },
+      {
+        "event": "ev_boot",
+        "fn": "mw_params_boot",
+        "order": 3
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_params_tick",
+        "order": 243
       }
     ],
     "shared": {

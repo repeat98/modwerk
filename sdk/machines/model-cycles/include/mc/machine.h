@@ -42,21 +42,32 @@ struct mw_machine_knob {
     uint8_t pad[3];
 };
 
-/* A machine's own parameters beyond COLOR .. CONTOUR, at most four, held by MACHINES and turned on the four knobs.
- * Reserved in ABI 1 so there is one record format: the base does not read them yet, and a record leaves them zero.
- * The base that reads them gives them k 23 .. 26 of the track's sound, with p-locks, LFO destinations, saving and
- * loading, and shows each with its name and range; a param whose name is 0 does not exist. 0 is stock's value for
- * those words, so a sound from the stock OS starts every param at its def. */
+/* A machine's own parameters beyond COLOR .. CONTOUR, at most four, P1 .. P4 (params.c, base.json). Each lives in a
+ * word of the track's sound, k 23 .. 26, as 8.8 like every parameter, and is a real parameter of the OS: MACHINES
+ * held + COLOR, SHAPE, SWEEP or CONTOUR turns P1, P2, P3 or P4 (descriptors 10 .. 13), also with FUNC (fine), TRACK
+ * (Control All), a trig held (a p-lock) and LFO (the LFO's destination); MIDI CC 20, 21, 22 and 23 set them on every
+ * track. The popup shows the name, label and range of the selected track's machine. The base saves them in record
+ * slots 24 .. 27 as they are, and an LFO's or velocity's destination on one of them in the low byte of record slot 4.
+ *
+ * A param whose name is 0 does not exist: MACHINES + its knob shows "---" and changes nothing, as on a stock machine.
+ * When a track changes to the machine, the base sets every param it has to its def. A sound saved on the stock OS
+ * keeps none of them (stock saves k 0 .. 22 only) and loads them as 0. A machine reads them, with p-locks, LFO and
+ * velocity in them, in update's params (mw_machine_param below), and holds each to its own min .. max: a CC on
+ * another track's sound and a sound from another machine can bring any value 0 .. 127.
+ *
+ * MW_PARAM_HIDDEN keeps a word for the machine's own use (a key, a mark): saved and loaded with the sound, with no
+ * knob, no LFO destination and no p-lock; MACHINES + its knob shows "---". MIDI CC 20 .. 23 still reach it. */
 #define MW_MACHINE_PARAMS 4
 #define MW_PARAM_NUMBER 0u          /* shown as min .. max */
 #define MW_PARAM_BIPOLAR 1u         /* shown as -64 .. 63 around (min + max + 1) / 2 */
-#define MW_PARAM_SWITCH 2u          /* shown as OFF / ON: min off, max on */
+#define MW_PARAM_SWITCH 2u          /* shown as OFF / ON: min off, above min on */
+#define MW_PARAM_HIDDEN 3u          /* no knob: the machine's own word in the sound */
 
 struct mw_machine_param {
     const char *name;               /* 0: no such param; else the popup's long name, as a knob's */
     const char *label;              /* four letters at most */
     uint8_t def, min, max;          /* 0 .. 127, min <= def <= max */
-    uint8_t display;                /* MW_PARAM_NUMBER, MW_PARAM_BIPOLAR or MW_PARAM_SWITCH */
+    uint8_t display;                /* MW_PARAM_NUMBER, MW_PARAM_BIPOLAR, MW_PARAM_SWITCH or MW_PARAM_HIDDEN */
 };
 
 struct mw_machine {
@@ -71,13 +82,28 @@ struct mw_machine {
     uint8_t pad[3];
     void (*update)(int32_t pmod, char *voice, const char *params);
     void (*render)(int32_t *out, char *voice);
-    struct mw_machine_param params[MW_MACHINE_PARAMS];   /* reserved: leave zero (see struct mw_machine_param) */
+    struct mw_machine_param params[MW_MACHINE_PARAMS];   /* P1 .. P4 (see struct mw_machine_param) */
 };
 
 #if UINTPTR_MAX == 0xffffffffu
 _Static_assert(sizeof(struct mw_machine_param) == 12, "mw_machine_param: ABI 1 layout");
 _Static_assert(sizeof(struct mw_machine) == 120, "mw_machine: ABI 1 layout");
 #endif
+
+/* Param i (0 .. 3, P1 .. P4) of the note update plays, as 0 .. 127 held to the param's min .. max: its word in
+ * update's params (k 23 + i, smoothed, with p-locks, LFO and velocity), whole steps; params + MW_PARAM_AT + 2 i holds
+ * the 8.8 word for finer use. A param the record does not name reads its def, 0. */
+#define MW_PARAM_AT 0x2e            /* k 23's word in update's params */
+_Static_assert(MW_PARAM_AT == 2 * MW_K_P1, "update's params hold k at +2 k");
+
+static inline int32_t mw_machine_param(const struct mw_machine *m, const char *params, unsigned i)
+{
+    const struct mw_machine_param *p = &m->params[i & 3u];
+    int32_t v = *(const int16_t *)(params + MW_PARAM_AT + 2u * (i & 3u)) >> 8;
+    if (!p->name)
+        return p->def;
+    return v < p->min ? p->min : v > p->max ? p->max : v;
+}
 
 /* Switches (the table mw_machine_switches, events.json): hold MACHINES and press PUNCH or GATE on a track that plays a
  * machine with a switch on that key, and the base flips the switch instead of PUNCH or GATE. A machine module

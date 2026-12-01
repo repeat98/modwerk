@@ -2,7 +2,7 @@
 // switches.c with machines.c on the host (sdk/tests/test_machine_base.py): PUNCH and GATE with MACHINES held, the
 // LEDs, and MACHINES' press and release, against a made-up project of six sounds and the loader's rows.
 // cc -std=c11 -DMODWERK_HOST -DMODWERK_RUNTIME_EVENTS -I . -I <loader> -I <upload> -I <include>
-//     machines.c switches.c test_switches.c
+//     machines.c switches.c params.c test_switches.c
 #include <stdio.h>
 #include <string.h>
 #include "loader.h"
@@ -32,6 +32,13 @@ uint8_t *mw_test_sound(int track) { return track >= 0 && track < 6 ? sounds[trac
 int mw_test_list_open(void *view) { (void)view; return list_open; }
 int mw_test_released(void *event) { (void)event; return released; }
 void mw_test_view_leds(void *view) { (void)view; leds_asked++; }
+// params.c, linked beside: no params in this test
+static uint8_t ui[80][100], targets[6][66];
+uint8_t *mw_test_track_sound(void *track) { return (uint8_t *)track; }
+uint8_t *mw_test_ui(unsigned d) { return ui[d]; }
+uint32_t mw_test_lookup(void *view, uint32_t knob, uint32_t func, int32_t track) { (void)view; (void)func; (void)track; return knob; }
+uint8_t *mw_test_playing(unsigned t) { (void)t; return 0; }
+uint8_t *mw_test_targets(unsigned t) { return targets[t]; }
 static unsigned switches(int track) { return *(uint16_t *)(sounds[track] + 84); }
 
 static const struct mw_machine sine = { MW_MACHINE_ABI, 6, 4, "SINE", 0, { { 0 } }, 0, {0}, 0, 0, { { 0 } } };

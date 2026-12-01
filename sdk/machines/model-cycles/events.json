@@ -94,12 +94,12 @@
       "kind": "table",
       "site": null,
       "length": 0,
-      "record": 72,
+      "record": 120,
       "room": 8,
-      "declaration": "struct mw_machine_knob {\n    const char *name;               /* the long name the knob's popup shows: one word of 7 letters a line (\"Detune\") */\n    const char *label;              /* four letters at most (\"DET\") */\n    uint8_t def;                    /* its default, 0 .. 127 */\n    uint8_t pad[3];\n};\n\nstruct mw_machine {\n    uint16_t abi;                   /* MW_MACHINE_ABI */\n    uint8_t slot;                   /* 6 .. 13 */\n    uint8_t image;                  /* the stock picture it borrows while pictures is 0: 0 KICK .. 5 CHORD */\n    const char *name;               /* the MACHINES list's name, 7 letters at most (\"MAXSAW\") */\n    const void *const *pictures;    /* 0, or its own three sprites (28-byte Bitmaps, each 0 for the borrowed one):\n                                       the MACHINES card 48 x 33, the icon 34 x 34, the track icon 25 x 22 */\n    struct mw_machine_knob knobs[4];/* COLOR, SHAPE, SWEEP, CONTOUR */\n    uint8_t decay;                  /* Amp Decay's default, 0 .. 127 */\n    uint8_t pad[3];\n    void (*update)(int32_t pmod, char *voice, const char *params);\n    void (*render)(int32_t *out, char *voice);\n};",
+      "declaration": "struct mw_machine_knob {\n    const char *name;               /* the long name the knob's popup shows: one word of 7 letters a line (\"Detune\") */\n    const char *label;              /* four letters at most (\"DET\") */\n    uint8_t def;                    /* its default, 0 .. 127 */\n    uint8_t pad[3];\n};\n\nstruct mw_machine_param {\n    const char *name;               /* 0: no such param; else the popup's long name, as a knob's */\n    const char *label;              /* four letters at most */\n    uint8_t def, min, max;          /* 0 .. 127, min <= def <= max */\n    uint8_t display;                /* MW_PARAM_NUMBER, MW_PARAM_BIPOLAR, MW_PARAM_SWITCH or MW_PARAM_HIDDEN */\n};\n\nstruct mw_machine {\n    uint16_t abi;                  /* MW_MACHINE_ABI */\n    uint8_t slot;                   /* 6 .. 13 */\n    uint8_t image;                  /* the stock picture it borrows while pictures is 0: 0 KICK .. 5 CHORD */\n    const char *name;               /* the MACHINES list's name, 7 letters at most (\"MAXSAW\") */\n    const void *const *pictures;    /* 0, or its own three sprites (28-byte Bitmaps, each 0 for the borrowed one):\n                                       the MACHINES card 48 x 33, the icon 34 x 34, the track icon 25 x 22 */\n    struct mw_machine_knob knobs[4];/* COLOR, SHAPE, SWEEP, CONTOUR */\n    uint8_t decay;                  /* Amp Decay's default, 0 .. 127 */\n    uint8_t pad[3];\n    void (*update)(int32_t pmod, char *voice, const char *params);\n    void (*render)(int32_t *out, char *voice);\n    struct mw_machine_param params[MW_MACHINE_PARAMS];   /* P1 .. P4 (see struct mw_machine_param) */\n};",
       "when": "the voice loop calls an added slot's update and render each block; the MACHINES list, the wheel, the setter, the knobs and the icons read the slot; the base copies a record's names and defaults at the next UI tick after the loader changes the row",
       "context": "update and render in the audio interrupt: short, no firmware call that can block; the strings and pictures are read on the UI task while the module is installed",
-      "contract": "Contribute one struct mw_machine (include/mc/machine.h) from a runtime package and claim its slot as machine:<slot>: slots 6-13, the first record for a slot in the row wins. The base gives every slot its descriptors from boot on (SNARE's, field 6, with the record's names and defaults) and keeps every bound at fourteen machines, so no stock code changes when a module comes or goes. A slot no record fills reads \"----\", draws no picture on the MACHINES card and stays silent; a sound keeps its machine byte and plays again once the module is back. The wheel and the machine setter reach only the stock machines and the filled slots; \"Algorithm\" (p-locks, CC 70) goes up to the highest filled slot. Without a record every stock flow is as it was.",
+      "contract": "Contribute one struct mw_machine (include/mc/machine.h) from a runtime package and claim its slot as machine:<slot>: slots 6-13, the first record for a slot in the row wins. The base gives every slot its descriptors from boot on (SNARE's, field 6, with the record's names and defaults) and keeps every bound at fourteen machines, so no stock code changes when a module comes or goes. A slot no record fills reads \"----\", draws no picture on the MACHINES card and stays silent; a sound keeps its machine byte and plays again once the module is back. The wheel and the machine setter reach only the stock machines and the filled slots; \"Algorithm\" (p-locks, CC 70) goes up to the highest filled slot. Without a record every stock flow is as it was. A record's params P1-P4 (struct mw_machine_param; a name of 0: none) are k 23-26 of the track's sound: MACHINES held + COLOR, SHAPE, SWEEP or CONTOUR turns them (also with FUNC, TRACK, a trig held and LFO), MIDI CC 20-23 set them, the popup shows the selected track's machine's names and ranges, and a knob without a param shows \"---\" and changes nothing. A track that changes to the machine takes their defs. The base saves them in record slots 24-27 as they are, an LFO's or velocity's destination on them in record slot 4's low byte, and moves the pattern's p-locks of k 23-32 onto rows of their own. A machine reads them in update's params (mw_machine_param) and holds each to its range. MW_PARAM_HIDDEN keeps a word with no knob, LFO or p-lock; CC 20-23 still reach it. Where the stock OS reads a machine, an added one is saved as CHORD: a sound record keeps the real number in slot 0, a pattern keeps the real machine locks in a p-lock row of index 33, which stock drops; the base puts both back on a load. On the stock OS such a track plays CHORD.",
       "order": "lower first, then module id: the first record for a slot wins",
       "subscribers": [],
       "sites": [
@@ -1049,6 +1049,62 @@
           "op": "jsr",
           "target": "mw_knob_vec",
           "what": "a knob's descriptor for machines 0 .. 13"
+        },
+        {
+          "site": "0x401005a8",
+          "length": 4,
+          "guard": "61c7afb6c1f95a2c67691ade2d891e8153dccce5f243e14ba28b4dc82c23c5bc",
+          "op": "ptr",
+          "target": "mw_param_knob",
+          "what": "ParameterPageView's knob lookup: MACHINES held + COLOR, SHAPE, SWEEP or CONTOUR gives P1 .. P4 of the track's machine"
+        },
+        {
+          "site": "0x4001f886",
+          "length": 6,
+          "guard": "3985e8edc46350583864eeccc5ce99d92f9a4f1e6f70ec93ecc5c41f2936fc59",
+          "op": "jsr",
+          "target": "mw_param_keys_site",
+          "what": "the encoder handler ends on descriptor 5, the popup of a knob without a param, before any edit"
+        },
+        {
+          "site": "0x4001ead8",
+          "length": 6,
+          "guard": "a653bec1d89fd11449826821043e486cdb728070c6497552e507c4fcb4285cd9",
+          "op": "jsr",
+          "target": "mw_param_lfo_site",
+          "what": "LFO + MACHINES + a knob makes P1 .. P4 the LFO's destination"
+        },
+        {
+          "site": "0x400147fe",
+          "length": 6,
+          "guard": "d5a8ddcd68405c1caecff7a0de60f0697fec1fdea90f6be64ea1104ecc2a49f8",
+          "op": "jsr",
+          "target": "mw_param_machine_site",
+          "what": "a track that changes to an added machine takes its params' defaults"
+        },
+        {
+          "site": "0x4005b996",
+          "length": 6,
+          "guard": "7223eb43f179d71dddf3064ffe98c829837376c98c980c3761828d5cba545bd7",
+          "op": "keep2",
+          "target": "mw_ptab",
+          "what": "the pattern's p-lock rows (full save): k 23 .. 31 on rows 24 .. 32, k 32 on row 18"
+        },
+        {
+          "site": "0x4005bac8",
+          "length": 6,
+          "guard": "fe48d9e4a0ea4e874e8d0513b5870f1a115d93018185fffa2f65bf1f9c603912",
+          "op": "keep2",
+          "target": "mw_ptab",
+          "what": "the pattern's p-lock rows (one p-lock): k 23 .. 31 on rows 24 .. 32, k 32 on row 18"
+        },
+        {
+          "site": "0x4005aa34",
+          "length": 6,
+          "guard": "600476b79e6941095c26cff35f0fee8db577d2caf26d0f88671af6b1598ffa03",
+          "op": "jmp",
+          "target": "mw_ptab_conv",
+          "what": "the pattern's p-lock rows back to k when a pattern loads"
         }
       ]
     },
