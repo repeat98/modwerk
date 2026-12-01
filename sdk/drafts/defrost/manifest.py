@@ -3,7 +3,7 @@
 On STOP, or when the Part changes (another Part, or a pattern of another bank),
 every track whose FX2 is the stock DELAY and can loop forever (LOCK on, or FB
 at 127) drops its FB to 115, so the repeats die away like a normal echo tail;
-8 s later, or at PLAY, the track's own FB comes back. SEND and LOCK are
+at PLAY (or after 20 s of playing) the track's own FB comes back. SEND and LOCK are
 left alone. STOP, STOP, STOP stays stock's (it already cuts the echo at once),
 and a Part whose FX2 on that track is another effect cuts it at once too.
 

@@ -101,16 +101,15 @@ with tempfile.TemporaryDirectory() as tmp:
     check('STOP: FB drops to 115 everywhere at once (T1 was already lower)', everywhere(0) == {(90, 0, 1)} and everywhere(3) == {(115, 64, 1)},
           f'{everywhere(0)} {everywhere(3)}')
     check('an FB already under 90 stays', ram[lane(1) + L_FB] == 90)
-    tick(478)
-    check('held at 115, SEND and LOCK kept, for 8 s', everywhere(3) == {(115, 64, 1)})
+    tick(3000)
+    check('stopped: held at 115, SEND and LOCK kept, until PLAY', everywhere(3) == {(115, 64, 1)})
     check('VOL untouched', ram[rec(0) + VOL] == 100)
-    
     check('Echo with LOCK off untouched', everywhere(1) == {(90, 0, 0)})
     check('reverb untouched', (ram[rec(2) + VOL], ram[rec(2) + LOCK]) == (100, 1))
     check('DIAG counts one fade', api.value == 1, str(api.value))
-    tick(1)
-    check('then T1 has its own FB back', everywhere(0) == {(90, 0, 1)}, str(everywhere(0)))
-    check('and T4', everywhere(3) == {(127, 64, 1)}, str(everywhere(3)))
+    play(True)
+    tick()
+    check('PLAY puts T4 its own FB back', everywhere(3) == {(127, 64, 1)}, str(everywhere(3)))
     after = snap()
     tick(300)
     check('stopped: nothing more', snap() == after)
@@ -130,14 +129,19 @@ with tempfile.TemporaryDirectory() as tmp:
         ram[addr] = val
         tick()
         check(f'{name} while playing drops FB', everywhere(3) == {(115, 64, 1)})
+        tick(1198)
+        check(f'{name}: held 20 s of playing', everywhere(3) == {(115, 64, 1)})
+        tick()
+        check(f'{name}: then its own FB is back', everywhere(3) == {(127, 64, 1)})
 
     fresh()
     play(False)
     tick(30)
     setfx(0, 8, 1, fb=77)       # a lock or knob took T1's FB
-    tick(480)
+    play(True)
+    tick()
     check('FB taken mid-fade: T1 keeps it, not restored', everywhere(0) == {(77, 0, 1)}, str(everywhere(0)))
-    check('T4 restored at the end', everywhere(3) == {(127, 64, 1)})
+    check('T4 restored at PLAY', everywhere(3) == {(127, 64, 1)})
 
     fresh(playing=False)        # stopped when the module starts: no edge
     tick(200)

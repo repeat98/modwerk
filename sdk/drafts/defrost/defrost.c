@@ -7,8 +7,8 @@
  * forever (LOCK on, or FB at 127; a trigless trig locking SEND to 0 freezes it)
  * drops its FB to LOW, so the repeats die away like a normal echo tail (FB
  * falling gradually sounded no different). SEND and LOCK stay: turning LOCK
- * off moved the last repeat closer. HOLD ticks later, or at PLAY, it puts the
- * track's own FB back, so nothing is saved and the next PLAY sounds as stock.
+ * off moved the last repeat closer. At PLAY, or HOLD ticks of playing later,
+ * it puts the track's own FB back, so nothing is saved and the next PLAY sounds as stock.
  * STOP, STOP, STOP stays stock's: it already cuts the echo at once. (All heard
  * on an MKI, 1 December 2026.)
  *
@@ -28,7 +28,7 @@
 #include <stdint.h>
 
 #define LOW 115u                 /* FB while the loop dies away (90 ended it in two repeats) */
-#define HOLD 480u                /* UI ticks (60 a second): 8 s at LOW, then the own FB is back */
+#define HOLD 1200u               /* UI ticks (60 a second): 20 s at LOW while playing, then the own FB is back */
 #define TRACKS 8u
 #define DELAY_ID 8u
 #define R_FX2 56u                /* halfword: FX2 id */
@@ -128,12 +128,13 @@ static void begin(struct defrost_state *s)
     if (any) ++s->fades;
 }
 
-static void step(struct defrost_state *s)
+/* Stopped, the low FB stays until PLAY: back at 127 a quiet tail would freeze again. */
+static void step(struct defrost_state *s, uint8_t playing)
 {
     for (unsigned t = 0; t < TRACKS; ++t)
         if ((s->active >> t & 1u) && lane(t)[25] != s->wrote[t])
             s->active &= (uint8_t)~(1u << t);   /* a lock or a knob took FB: it is stock's again */
-    if (--s->left == 0) restore(s);
+    if (playing && --s->left == 0) restore(s);
 }
 
 void defrost_tick(struct defrost_api *api)
@@ -153,6 +154,6 @@ void defrost_tick(struct defrost_api *api)
     else if (!s->playing && playing) restore(s);
     s->playing = playing;
     s->where = where;
-    if (s->active) step(s);
+    if (s->active) step(s, playing);
     api->value = s->fades;
 }
