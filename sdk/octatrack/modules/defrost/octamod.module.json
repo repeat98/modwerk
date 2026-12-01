@@ -3,7 +3,7 @@
   "id": "defrost",
   "key": "DEFROST",
   "name": "Defrost",
-  "version": "0.1.0",
+  "version": "0.1.0-experimental",
   "category": "playback",
   "author": {
     "github": "Andrey-Sidorkin",
@@ -40,24 +40,24 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-01",
     "storage": {
-      "label": "Storage",
-      "display": "Not measured",
+      "label": "ColdFire code",
+      "display": "852 bytes",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "unit": "see display",
+      "method": "static",
+      "conditions": "npm run module:dev -- defrost --build-only: one ColdFire unit (792 bytes), 60 bytes of state, one runtime hook, no stock-code sites, no DSP code.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "CPU / DSP load",
-      "display": "Not measured",
+      "label": "ColdFire worst tick",
+      "display": "30000 cycles/event",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
-      "source": "TESTING.md"
+      "unit": "see display",
+      "method": "static",
+      "conditions": "A few reads per track each 60 Hz UI tick; writes only while a hold ramps or ends. Nothing per sample or frame.",
+      "source": "evidence/performance.json"
     },
     "cpuPrice": {
       "value": 0,
@@ -65,20 +65,119 @@
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-01",
-      "conditions": "MKI, development twin 46c30886 of base 0.8.2 (RAM-booted over USB), the author's own project, a pattern playing in pattern mode, installed as a trial, 8 s per reading; base 46c30886; 3 readings of 8 s a state. Frame interrupt 56 % before, 55.7 % installed and used nowhere; CPU meter 65 % before, 64.6 % at rest.",
+      "conditions": "MKI, development twin 46c30886 of base 0.8.2 (RAM-booted over USB), the author's own project, a pattern playing in pattern mode, installed as a trial, 8 s per reading; base 46c30886; 3 readings of 8 s a state. Frame interrupt 53.1 % before, 52.9 % installed and used nowhere; CPU meter 62.4 % before, 62.4 % at rest.",
       "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "UI task: the 60 Hz module_tick.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "A few compares per track per UI tick; the CPU meter did not move.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "No DSP code: it only writes FX2 FB values stock already uses.",
+        "source": "manifest.py"
+      },
+      "memory": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "An 0.8 KB unit and 60 bytes of state.",
+        "source": "TESTING.md"
+      }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host gate (26 checks) and heard on one MKI over USB on base 0.8.2 (twin and flashed): STOP fade, PLAY, Part changes. CPU price measured. Not qualified: test procedure not run yet.",
-    "hardwareStatus": "untested",
-    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "summary": "Host gate (verify.py, 29 checks). On the developer's MKI (OS 1.40C) over USB: the STOP tail, PLAY and Part changes heard over many trials on base 0.8.2 (twin and flashed). Release run, 1 December 2026: npm run test:procedure on package 50e1e0b4 (source b9c24a5af), steps 1-10 passed on the development twin 46c30886 of base 0.8.2; a 20-cycle PLAY/STOP/Part-change stress run with no fault; the developer's own stage (STOP after a Part change, an FB knob, a scene on the crossfader, beside other modules, RELOAD) reported working.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "55129d43fff7284a9e0f2b655ec9b51346e731ff",
     "gates": [
-      "Worst-case cycles under parameter modulation and maximum load",
-      "Exact memory region and maximum-instance totals",
-      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
-    ]
+      "modules/defrost/verify.py"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "50645ed88831df7a4a1d8c9c76d7e6ea7312d22721f7efba75c5ba36749ebf7c",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 30000,
+          "maxConfiguration": 30000,
+          "maxInstances": 1,
+          "budget": 26600000,
+          "unit": "cycles/event",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "No parameters. The dearest tick: a Part change with all eight tracks holding a frozen echo; bounded from the generated unit (evidence/performance.json).",
+            "parameterModulation": "Not applicable: no knobs, locks, LFO destinations or MIDI CCs of its own; a lock or knob on FX2 FB ends its hold on that track.",
+            "modeSwitching": "Pattern mode and arranger mode; 20 PLAY/STOP/Part-change cycles while playing on the unit, no hang.",
+            "maxLoad": "One instance; it runs on the UI task's 60 Hz tick, never in the frame interrupt; at rest 0 % of a frame.",
+            "inputConditions": "Not applicable: no audio path of its own; it writes FX2 FB values stock already plays with."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data (one linked unit)",
+            "space": "sdram",
+            "words": 792,
+            "wordBits": 8,
+            "bytes": 792,
+            "scope": "shared"
+          },
+          {
+            "name": "ColdFire bss (state)",
+            "space": "sdram",
+            "words": 60,
+            "wordBits": 8,
+            "bytes": 60,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 852,
+        "maxInstances": 1,
+        "totalBytes": 852,
+        "conditions": "The USB package 50e1e0b4 as its header shows it: 792 bytes of ColdFire code and data, 60 bytes of bss, one hook. No DSP memory, no files, no stock tables.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "50e1e0b4a0f7ac770fe56803887afbd7f67b1aedf066003db728596d10e3ae98",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKI",
+        "testedOn": "2026-12-01",
+        "tester": "Andrey-Sidorkin",
+        "sourceRevision": "55129d43fff7284a9e0f2b655ec9b51346e731ff",
+        "imageSha256": "50e1e0b4a0f7ac770fe56803887afbd7f67b1aedf066003db728596d10e3ae98",
+        "summary": "On the developer's Octatrack MKI (OS 1.40C), package 50e1e0b4: npm run test:procedure steps 1-10 passed on the development twin 46c30886 of base 0.8.2 (scripted pass, a 120 s soak, cost at rest 0 % of a frame, rolled back, Part put back); 20 PLAY/STOP/Part-change cycles with no fault. Heard by the developer over many 120 s trials on the twin and the flashed base 0.8.2 (24e480c4): a frozen echo dies away after STOP, PLAY freezes it again, a Part change ends it in one repeat; STOP after a Part change, an FB knob, a scene with FB on the crossfader, beside other modules and a Part RELOAD all as expected.",
+        "limitations": [
+          "Not run: the emulator rehearsal.",
+          "Not tested on an MKII.",
+          "Never kept: project save and reload and a power cycle not tested (nothing is saved by design).",
+          "A bank change ending in one repeat was not heard (the new pattern's trig ended the echo); covered by the host gate.",
+          "MAIN and CUE not recorded over USB."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "On T1 set FX2 to DELAY, FB 127, and play a pattern with a one-shot trig on T1 until the echo loops.",
+            "Press STOP: the loop dies away over a few repeats.",
+            "Press PLAY: the echo freezes again as before, with the track's own FB."
+          ]
+        },
+        "screenshots": [],
+        "screenshotStyle": "black-and-white"
+      }
+    }
   },
   "license": {
     "spdx": "MIT",
@@ -93,6 +192,7 @@
       "Press STOP once: the loop dies away over a few repeats.",
       "Press PLAY: the track's own feedback is back."
     ],
-    "screenshots": []
+    "screenshots": [],
+    "noUiReason": "Defrost draws nothing and takes no key: it acts on its own when the transport stops or the Part changes, and its effect is heard only."
   }
 }

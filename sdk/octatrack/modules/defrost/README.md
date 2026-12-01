@@ -1,6 +1,6 @@
 # Defrost
 
-Version 0.1.0 · by @Andrey-Sidorkin · a draft, tried on one Octatrack MKI over USB.
+Version 0.1.0-experimental · by @Andrey-Sidorkin · tested on one Octatrack MKI over USB.
 
 ## Overview
 
@@ -60,5 +60,5 @@ None: Defrost draws nothing. Its effect is heard only.
 ## Develop
 
 - Hear it: `npm run module:dev -- defrost` builds it and tries it on your unit over USB; `--watch` does that again on every save.
-- Check it: `npm run module:doctor -- --draft defrost`, and `python3 -B sdk/drafts/defrost/verify.py` for the host gate.
+- Check it: `npm run module:doctor -- defrost`, and `python3 -B sdk/octatrack/modules/defrost/verify.py` for the host gate.
 - The logic is in `defrost.c`; `generate.py` compiles it into `defrost_core.s`, which the manifest links. Never edit the `.s` by hand.
