@@ -57,10 +57,11 @@ Build: revision `b9c24a5af239`, package `defrost.mwrm` SHA-256 `50e1e0b4a0f7ac77
 | Case | Why this change makes it a risk | How run | Result |
 |---|---|---|---|
 | Part change in an arrangement while the echo rings | Defrost writes FB 0 for 4 s on any Part change | heard on the flashed base, builds `db753d9da` and later | one clean repeat; stock breaks it off after two without Defrost |
-| Bank change while it rings | counted as a Part change | host gate (`verify.py`) | FB 0 for 4 s, then the own FB; not heard on the unit |
-| STOP during a Part hold | two holds on one track | host gate | FB stays 0, the own FB comes back; not heard |
+| Bank change while it rings | counted as a Part change | host gate (`verify.py`); heard on the twin by the author | host gate passed; on the unit a trig in the new pattern ended the echo itself, so the one-repeat ending was not heard |
+| STOP during a Part hold | two holds on one track | host gate; heard by the author | passed: the echo did not come back |
 | PLAY right after STOP | the hold must end at once | host gate; heard (PLAY freezes the echo again) | passed |
-| A lock or knob on FB during a hold | Defrost must not overwrite the player | host gate | the player's value stays; not run on the unit |
+| A lock or knob on FB during a hold | Defrost must not overwrite the player | host gate; FB knob turned after STOP by the author | passed: the author's value stayed |
+| A scene on the crossfader with FX2 FB during the STOP tail | the scene output is one of the places Defrost writes | scene B FB 0 on T1, crossfader moved during the tail, by the author | passed: the crossfader took FB, no jump |
 | The module removed during a hold (trial expires) | the low FB stays in the lane | read on the twin (a trial rolled back mid-hold left FB 122) | known limitation, holds kept short (README) |
 | Trial install, removal and rollback | the loader | steps 7 and 8 | passed, inventory and Part back to the start |
 | DSP code, DSP FULL, both cores | none: ColdFire only, no DSP code | not run: nothing to test | — |
@@ -76,9 +77,18 @@ Build: revision `b9c24a5af239`, package `defrost.mwrm` SHA-256 `50e1e0b4a0f7ac77
 
 #### For the pull request
 
-Tested on a unit: package 50e1e0b4a0f7, Octatrack MKI, OS 1.40C, development twin 46c30886 of base 0.8.2, test:procedure steps 6, 7, 8, 9, 10; the developer's stage not yet.
+Tested on a unit: package 50e1e0b4a0f7, Octatrack MKI, OS 1.40C, development twin 46c30886 of base 0.8.2, test:procedure steps 6, 7, 8, 9, 10; the developer's stage done.
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
 ## Developer stage
 
-Not yet.
+Reported by the author (Andrey-Sidorkin) on the development twin `46c30886`, package `50e1e0b4`, 120 s trials, nothing kept:
+
+- STOP right after a Part change: OK, the echo did not come back.
+- FB knob turned after STOP: OK, the knob's value stayed.
+- A scene with FB on the crossfader during the STOP tail: OK, as expected.
+- Beside the other modules usually installed: seems OK.
+- RELOAD of the Part after the trial: the track's own FB was back.
+- A bank change: the new pattern had a trig on that track, which ended the echo itself.
+- In an arrangement, a pattern picked by hand waits until the current one has played out (stock), so the Part changes only then.
+- Project save and reload, a power cycle, MIDI and recording with it: not tested (nothing is saved by design).
