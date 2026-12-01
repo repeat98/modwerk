@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
+/* SPDX-License-Identifier: GPL-2.0-or-later
  * Every base (base.json's common): the unit's diagnostics log (diag.c) in the Octatrack's layout, version 2
  * (sdk/machines/octatrack/elekloader/diag.h), so the site's parser reads it unchanged (src/engine/elekloader/
  * device-log.ts, big-endian as the ColdFire stores it), as the Model:Cycles' base does. sdk/tests/test_machine_base.py

@@ -20,9 +20,9 @@ with `--elektron-midi` ([FRONTEND_MCP.md](../../../docs/FRONTEND_MCP.md#an-analo
 
 ## Every base, and development bases
 
-Every base, release or development, in every variant, answers `ident`, `load`, `diag` and `log`,
-and takes runtime modules on trial (`up_part`, `up_run`, `mods`: [Loading modules](#loading-modules)).
-A trial needs nobody at the unit, as on the Octatrack: any host with SysEx access to the unit's USB
+Every base, release or development, in every variant, answers `ident`, `load`, `diag` and `log`.
+A development base also takes runtime modules on trial (`up_part`, `up_run`, `mods`: [Loading modules](#loading-modules));
+a release base answers those `bad request` until the shared loader is GPL-2.0-or-later. A trial needs nobody at the unit, as on the Octatrack: any host with SysEx access to the unit's USB
 MIDI port can load a module on trial and Keep it, and a power cycle always undoes it (nothing is
 saved). Beyond that it reads and changes nothing: no host can press a key, read memory outside the
 log or confirm an upgrade on a release base, which answers every other request `bad request`. On the
@@ -135,7 +135,7 @@ later one count as a person's.
 
 ## Loading modules
 
-Every base carries the Octatrack's runtime loader ([`sdk/runtime/loader`](../../runtime/loader/README.md)) and
+Development bases carry the Octatrack's runtime loader (base.json's `dev`, `MODWERK_RUNTIME`; [`sdk/runtime/loader`](../../runtime/loader/README.md)) and
 upload controller ([`sdk/runtime/upload`](../../runtime/upload/README.md), wire version 1), shared as on the
 Model:Cycles, with the Rytm's glue in [`runtime.c`](elekloader/base/runtime.c) and the Model:Cycles' link transport
 unchanged in [`modules.c`](elekloader/base/modules.c): `up_part` writes up to 96 bytes of an upload frame, `up_run`
