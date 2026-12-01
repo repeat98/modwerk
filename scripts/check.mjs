@@ -4,6 +4,7 @@ import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import { checkBaseBound } from './base-bound.mjs'
+import { checkBaseSources } from './base-sources.mjs'
 import { checkBaseSize } from './base-size.mjs'
 import { readChangeScope } from './change-scope.mjs'
 import { affectedTests, filesForShard, planPrChecks } from './pr-check-plan.mjs'
@@ -176,6 +177,11 @@ if (!buildOnly && !suiteOnly && plan.native && passed) passed = await all(() => 
 if (!buildOnly && !suiteOnly && !documentationOnly && passed && (!scope || scope.base)) {
   try { console.log(checkBaseSize(root)) } catch (error) { problem('Base size', 'Base size: ' + error.message); passed = false }
   try { console.log(checkBaseBound(root)) } catch (error) { problem('Base bound', error.message); passed = false }
+}
+// Whether the committed bases were built from this tree's sources (scripts/base-sources.mjs): an edit to a file a base is built
+// from, sdk/runtime's shared loader among them, is a new base for every machine that compiles it, which the tests find late.
+if (!buildOnly && !suiteOnly && !documentationOnly && passed) {
+  try { console.log(checkBaseSources(root)) } catch (error) { problem('Base sources', error.message); passed = false }
 }
 // Finish generated notice/catalog/media writes before lint, tests, typecheck or bundling read them.
 // The bundle imports the generated media too, so a frontend-only change needs the writes as much as a module change does.
