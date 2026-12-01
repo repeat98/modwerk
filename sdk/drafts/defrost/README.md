@@ -20,7 +20,8 @@ What it does, exactly:
 
 - **STOP:** every track whose FX2 is DELAY and can loop forever (LOCK on, or FB 127) gets FB 105 until PLAY. SEND, LOCK, VOL and the other values stay as they are.
 - **PLAY:** the track's own FB comes back before the first trig, so the pattern sounds as it always did.
-- **A Part change** (another Part, or a pattern of another bank) to a Part with DELAY on that track too: the new Part's FB is lowered to 122 for 20 s of playing, then comes back.
+- **A Part change** (another Part, or a pattern of another bank) to a Part with another FX2 on that track (LOFI, say): stock keeps the DELAY running until the track's next trig but breaks it off after about two repeats. Defrost sets its FB to 0, so it ends cleanly after one repeat, and gives the new effect its own value once the trig has changed it.
+- **A Part change to a Part with DELAY on that track too:** the new Part's FB is lowered to 122 for 20 s of playing, then comes back.
 - **STOP, STOP, STOP** stays stock's: it already cuts the echo at once.
 
 Nothing is saved: Defrost changes only the live values stock plays with, never the Part, the pattern or the project.
@@ -40,8 +41,8 @@ Nothing is saved: Defrost changes only the live values stock plays with, never t
 
 ## Compatibility and limitations
 
-- **A Part change to a Part with another FX2 on that track** (LOFI, say) breaks the echo off after about two repeats. That is stock: holding every DELAY value on both FX2 pages until the track's next trig did not keep it, so Defrost leaves that track alone.
-- **Removing Defrost while it holds a low FB** (stopped after a frozen echo) leaves FB 105 on that track until the next Part change or Part reload, or until you turn FB. Defrost cannot tell when the base removes it.
+- **A Part change to a Part with another FX2 on that track** cannot fade like STOP: stock breaks the echo off whatever its values (holding every DELAY value on both FX2 pages did not keep it). Defrost makes that one clean repeat instead of two.
+- **Removing Defrost while it holds a low FB** (stopped after a frozen echo, or after a Part change) leaves FB 105 (or 0) on that track until the next Part change or Part reload, or until you turn FB. Defrost cannot tell when the base removes it.
 - **A lock or a knob turn** on FB while Defrost holds it wins: Defrost leaves that track's FB as you set it.
 - No stock code is patched and no key or screen is taken (`uiClaims` is empty), so it installs beside every other module.
 

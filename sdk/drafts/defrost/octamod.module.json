@@ -13,25 +13,29 @@
   },
   "nativeManifest": "manifest.py",
   "presentation": {
-    "label": "FILTER",
-    "family": "Filter",
-    "summary": "Describe the module and its sound.",
-    "overview": "Explain its signal path and practical uses.",
+    "label": "DEFROST",
+    "family": "Fixes",
+    "summary": "A frozen Echo Freeze Delay dies away on STOP instead of looping on.",
+    "overview": "On STOP, a DELAY on FX2 that would loop forever (LOCK on, or FB 127) gets FB 105 until PLAY, so it plays out like a normal echo tail. On a Part change to a Part with another FX2 on that track, it ends after one clean repeat instead of breaking off. Nothing is saved; PLAY brings the track's own feedback back.",
     "highlights": [
-      "Describe an actual feature."
+      "STOP ends a frozen echo like a normal tail",
+      "PLAY brings the track's own feedback back",
+      "A Part change to another FX2 ends in one clean repeat",
+      "No page, no setting, no key taken"
     ],
     "usage": [
-      "Explain where to find it and a useful starting point."
+      "Install it with your set, freeze an echo on FX2 as usual, and press STOP once."
     ]
   },
   "controls": [],
   "compatibility": {
     "firmware": "1.40C",
-    "location": "Flex / Static",
+    "location": "FX2",
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Scaffold only; audio behavior and hardware operation have not been tested."
+      "A Part change to a Part with another FX2 on the track cannot fade like STOP: stock breaks the echo off; Defrost makes it one clean repeat.",
+      "Removed while it holds a low FB, that FB stays on the track until the next Part change or reload."
     ],
     "effectId": null
   },
@@ -58,7 +62,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "summary": "Host gate (30 checks) and heard on one MKI over USB on base 0.8.2 (twin and flashed): STOP fade, PLAY, Part change to another FX2. Not qualified: no CPU price, no test procedure run yet.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
@@ -70,13 +74,15 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+    "declaration": "Original code by Andrey Sidorkin under MIT. No Elektron firmware, extracted routines or tables: only stock addresses, read from the running unit and octabam's notes."
   },
   "media": [],
   "access": {
-    "location": "Describe the exact OT page or menu where the module is selected or enabled.",
+    "location": "No page: it acts on STOP and on a Part change.",
     "steps": [
-      "Describe prerequisites, track/machine selection and the exact button/menu sequence."
+      "Freeze an echo on FX2 (DELAY, LOCK on or FB 127).",
+      "Press STOP once: the loop dies away over a few repeats.",
+      "Press PLAY: the track's own feedback is back."
     ],
     "screenshots": []
   }

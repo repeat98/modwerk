@@ -4,7 +4,7 @@ Everything below was run on one Octatrack MKI, OS 1.40C, over USB, by the author
 
 ## Host gate
 
-`python3 -B verify.py`: 26 checks pass on the code of commit `cd2ea3903` (STOP, PLAY, both kinds of Part change, a taken slot, garbage state, the generated unit).
+`python3 -B verify.py`: 30 checks pass on the code of commit `db753d9da` (STOP, PLAY, both kinds of Part change, a taken slot, garbage state, the generated unit).
 
 ## On the unit
 
@@ -17,7 +17,8 @@ Builds: development twin of base 0.8.2 (`46c30886`, booted to RAM) and the flash
 - **FB falling gradually over 3 s, 6 s, or on a cubic (heard, twin):** sounded the same as a single drop; most of the loop goes in the first repeats.
 - **A single drop at STOP (heard, twin):** FB 90 ended it in two repeats, 115 was too long, 105 kept. PLAY froze the echo again as before.
 - **Part change in an arrangement, T1 DELAY → LOFI in the new Part, no trig on T1 there (heard and read, twin):** stock keeps DELAY running (record FX2 id 8) but applies the new Part's values at once. The echo broke off after about two repeats; with Defrost holding every DELAY value on both pages (read in the lane and records) it still broke off the same way, and with T1's VOL the same in both Parts. Not fixable from the module; that code was dropped.
-- **Final build `cd2ea3903` on the flashed base (heard):** STOP fades the frozen echo smoothly; PLAY freezes it again.
+- **Build `cd2ea3903` on the flashed base (heard):** STOP fades the frozen echo smoothly; PLAY freezes it again.
+- **Build `db753d9da` on the flashed base (heard):** the same Part change now ends after one repeat (FB 0 on the running DELAY); STOP still fades smoothly.
 - **Part change to a Part with DELAY on the track too:** not tested.
 
 ## Stock flows
