@@ -93,6 +93,15 @@ The emulator's sequencer stops after a pattern's first step, so the kick pattern
 
 On a unit: Claptom-music tested image `b6ee842b` (base `2ead25d6` with Morpha) on a Digitakt II, OS 1.17, over USB, 25 November 2026, with the steps above (icon, the kick when lowering VOICES while playing, edits kept after VOICES 3, 1, 3, a held chord when VOICES drops, a former voice played on its own), and reported it ready for review; no case was reported failing.
 
+The owner's review cases, on a unit (reported by Claptom-music, 1 December 2026), image `d3372d20` (SHA-256 `d3372d2028941687702804defef5f220253d656c90c6eb4200dd7ce7c73ebdcb`: this code with chord recording and the own-sound restore, base `42465f2a154da6cb364027b464ed57af9a50fcf38df1891644fac0c957eeb8b4`, Morpha on track 1, VOICES 3):
+
+| Case | Result |
+| --- | --- |
+| A kit reload while linked, then a chord from the keys | pass: every note with the lead's edited sound |
+| A sound lock on a lead's trig, the pattern played, then a chord from the keys | pass: the chord sounds like the lead's own sound |
+| MIDI chords | pass |
+| A project with track 1 linked, then Load Project of one with every track at 1: tracks 2 and 3 played | pass: their first notes are their own sounds |
+
 The builds named above, in full (SHA-256 of the base package and of the composed image; every image has the Morpha module on the lead):
 
 | Image | Image SHA-256 | Base SHA-256 |
@@ -111,5 +120,4 @@ The builds named above, in full (SHA-256 of the base package and of the composed
 - Chords from the trig keys in chromatic mode are not checked: in the emulator a second key held with the first added no note on either build.
 - Changing VOICES while notes play regroups at once (routing pauses while the groups change). A note-off for a note no track of the group or waiting track holds stays on the lead.
 - A muted lead played from the keys sounds on a unit (`27dfadf8`); whether stock does the same for a muted track is not yet checked.
-- MIDI chords sound odd on a unit (`27dfadf8`), maybe from track 1's own trigs; a recording is to come.
 - Two machine modules at once are not run on a unit.
