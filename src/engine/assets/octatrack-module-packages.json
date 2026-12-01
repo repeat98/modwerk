@@ -887,13 +887,13 @@
       "path": "octatrack-modules/songbook/0.2.0-experimental.mwrm",
       "abi": 8,
       "features": 129,
-      "sites": 15,
+      "sites": 16,
       "copies": 0,
       "fills": 0,
       "name": "Songbook",
       "module": "008010d8",
-      "bytes": 28458,
-      "sha256": "1c1d454929156c9671717190fdcc0d09592cd4f91d42fd2ebc04d085c428b157"
+      "bytes": 28968,
+      "sha256": "c8eb7186061b4003b68279846feb891edfa259dd6bb153f96c79e7abca7172fa"
     },
     {
       "id": "midiverb",
