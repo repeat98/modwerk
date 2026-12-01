@@ -17,7 +17,77 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 - The draft builder's placeholder of 600 modeled cycles was refused at verify (loader refusal 6, `RUNTIME_CYCLES`, as TEST_PROCEDURE.md step 3 says); with the measured 301 executed cycles and 80 state words it installed (handle 26) and ran.
 - Listening, reported by the author (not observed by the agent): aliasing at high DIST acceptable by ear; no clicks on knob moves, MODE changes or Part and pattern changes; after tuning, VOL 64 level with the dry track, VINT and CLIP distinct, every mode good. The tuning, in order: VOL squared to fourth-power taper (VOL 32 had matched dry), VINT low cut 40 to 130 to 80 Hz (boomy, then thin), linear DIST gain curve for more crunch, VINT more bias and CLIP a harder knee and 350 Hz low cut (the two sounded alike), VINT's 5 kHz band-limit back and bias 0.4 (muddy at 3.2 kHz and 0.45). The last build heard is commit 5e973eaf.
 - The agent saw FX1: Fuzzbox on the unit's screen (USB screenshot) with DIST, TONE, VOL and MIX.
-- The test procedure (`npm run test:procedure -- fuzzbox`) has not run yet.
+- The test procedure ran afterwards on a development twin: below.
+
+## Test procedure on the unit
+
+30 November 2026, the author's Octatrack (OS 1.40C), RAM-booted on development twin `117eb07f` of base `ddb56b72`, built from this checkout (`build_core.py --dev` with the beta flags) and the author's own OS 1.40C file. Two beta flags were left out because the development build did not fit a flash slot with them (853,044 and 852,360 bytes against 851,712): `--usb-input` and `--stream-channel`; Fuzzbox uses neither, and the guide's own twin set leaves both out. Test bank: scratch project "Mang112 95", bank A, Part 1, patterns A01-A04 as TEST_PROCEDURE.md asks, PROG CH RECV and TRANSP RECV on, AUTO channel 11; the soak's USB MIDI through `scripts/octatrack-midi-bridge.py`.
+
+### Test procedure: fuzzbox 0.1.0, 2026-11-30
+
+Build: revision `705d7620edd3`, package `fuzzbox.mwrm` SHA-256 `091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae`. `npm run test:procedure -- fuzzbox --package PKG --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --scene 'Mang112 95 bank A, Part 1, stopped (test bank)' --price-base 'twin 117eb07f of ddb56b72 (no usb-input, no stream-channel)' --out procedure`, 528 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft fuzzbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A04: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out RECORD/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry RECORD/device-test.md PKG` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A04: transport stopped, back on A04 from A02, Part 1 on A04 reloaded; working = saved | `node scripts/device.mjs try PKG --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log RECORD/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start RECORD/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out RECORD/price.json --scene 'Mang112 95 bank A, Part 1, stopped (test bank)' --write --base 'twin 117eb07f of ddb56b72 (no usb-input, no stream-channel)' --curve T1,T3,T6,T7 PKG` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A04: back on A04 from A01; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start RECORD/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | done: see "By hand" below |  |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+#### Scripted unit pass (step 7)
+
+Command: `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry RECORD/device-test.md PKG`
+
+- Package `fuzzbox.mwrm`, Fuzzbox, SHA-256 `091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae`
+- Installed as a trial in RAM and rolled back at the end: nothing was kept
+- Self-test with the package installed: selftest passed; modules 1/1 intact, 1 with DSP effects; together 1/1 ran (last batch - - - - 0x1a - - -), peaks CPU 52% T1-4 37.5% T5-8 50%; longest frame 402 us; card set 4, 0/1
+- FUZZBOX on FX2 alone: T1 peak 486 per mille of a frame, admitted in 116 ms, T5 peak 541 per mille of a frame, admitted in 117 ms
+- All at once, playing (FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, refused): CPU 516, T1-4 peak 807, T5-8 peak 735 per mille
+- Part switches: 12 of 12 ran their own effects within 3 s
+- Crash test: not run
+- Inventory at the end: the same as before the run
+- Result: passed
+
+Left for the developer at the unit: listening (how it sounds and plays, timing by ear), MIDI, scenes and recording, the module beside the other modules installed on the unit, the Keep, the power cycle and what survives it.
+
+#### Cost on the unit (step 9)
+
+`device:price` on the twin, scene "Mang112 95 bank A, Part 1": at rest -0.1 points of the frame interrupt and +0.1 of the CPU meter; in use on T1 +0 frame, +0.3 CPU, DSP +9.5 % of its core (peak +10.9). Instance curve on T1, T3, T6, T7: first 0.1, each 0.1. Admission: the empty pattern admitted (longest frame 37.1 %), the medium pattern admitted (longest frame 88.4 %), no dropped renders, no stalls. `evidence/cpu-price.json` and `evidence/frame-cost.json` hold the readings. The soak's verdict noted the CPU at 90 % or more for 1.5 s with no fault logged.
+
+#### By hand (step 11)
+
+Three 120-s trials of the same package, driven by the agent through the twin's development requests (`scripts/device-send.py`), screenshots with `png:`:
+
+- T1 FX1: FUZZBOX is in the FX1 SETUP list after the stock effects; its SETUP page shows MODE on knob A as a three-position switch named by its word. One encoder detent does not move it; about four step it, SUST to VINT to CLIP, the word and the switch following (stock behaviour for setup values, OCTATRACK_DRIVING.md). The main page shows DIST, TONE, VOL and MIX (seen during the listening trials).
+- Two instances, T1 FX1 and T5 FX2 (both DSP cores), playing pattern A04, T1's MODE turned through all three and back while T5's instance played: `health` after it 0 stalls, 0 errors, no crash record.
+- A trial that ended while T1's Part named Fuzzbox: T1's FX1 ran nothing afterwards (the effect map read 00), no fault; the Part reload at the end put back FILTER and DELAY on every track.
+- `pick:` reported "not admitted within 5 s" twice on a stopped, trigless T1 while the Part already named the effect: the live slot changes at the track's next trig (OCTATRACK_DRIVING.md), so the pick timed out waiting; the SETUP page showed Fuzzbox and its MODE worked.
+- MAIN and CUE over USB: not run. The recorder needs USB audio out, which comes from the USB Audio module, and the twin ran no modules.
+- Put back: Part 1 on A04 reloaded, working = saved; inventory empty, as before; health 0 stalls, 0 errors.
+
+#### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| FX1 and FX2, both DSP cores | a new effect slot user | device:test on FX2 of T1 and T5; by hand FX1 of T1 beside FX2 of T5 | pass |
+| Eight instances at once | DSP and CPU admission | device:test, all at once while playing | pass: seven admitted, the eighth refused cleanly (CPU FULL), no fault |
+| MODE changed on one instance while another plays | the fade and the constant swap run on the DSP while playing | by hand, T1 FX1 MODE through all three and back with T5 FX2 playing; `health` | pass |
+| MODE select reached by the panel | a three-value select on page-2 slot 6 | by hand, SETUP page knob A, screenshots | pass (about four detents a step) |
+| A trial that ends while a Part names the effect | the missing-module fallback | by hand, the trial ran out with T1 FX1 on Fuzzbox | pass: T1 ran nothing, no fault |
+| Part switches with it on several tracks | stale state between Parts | device:test, 12 Part switches | pass |
+| A soak of program changes, transport, knobs and scenes | load and state under fast changes | the procedure's soak, 120 s | pass (CPU 90 % or more for 1.5 s noted, no fault) |
+| LFO on DIST and on MODE | an LFO leaves fraction bits in the knob word | not run on the unit: no LFO setup in the scripted steps; `verify.py` renders a knob word and a MODE word with an LFO's fraction bits bit for bit | not run on the unit |
+| Saved in a Part, then a project reload and a power cycle | persistence | not run: a Keep and a power cycle are the author's | left for the author |
+
+For the pull request: Tested on a unit: package 091ab5ac90a1, Octatrack OS 1.40C on development twin 117eb07f of base ddb56b72, test:procedure steps 6, 7, 8, 9, 10 passed and step 11 by hand; the developer's stage: listening done (above), Keep and power cycle not yet.
 
 ## Stock flows
 
