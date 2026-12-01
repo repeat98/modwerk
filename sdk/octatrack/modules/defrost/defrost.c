@@ -13,7 +13,8 @@
  *   stock breaks the echo off after about two repeats whatever its values,
  *   whether the new Part has DELAY there or another effect. Defrost sets FB
  *   to 0 so it ends after one clean repeat, and puts the own FB back
- *   PART_HOLD ticks later.
+ *   PART_HOLD ticks later, or at once when another effect takes FX2, so that
+ *   effect's slot B is its own again.
  *
  * FB falling gradually sounded no different, turning LOCK off moved the last
  * repeat closer, holding every DELAY value through a Part change did not keep
@@ -96,10 +97,15 @@ static volatile uint8_t *lane(unsigned t)
     return RAM(LANES) + 72u * t;
 }
 
-static int frozen_echo(unsigned t)
+static int delay_runs(unsigned t)
 {
     volatile uint8_t *r = record(0, t);
-    return r[R_FX2] == 0 && r[R_FX2 + 1u] == DELAY_ID && (r[R_LOCK] != 0 || lane(t)[FB] >= 127u);
+    return r[R_FX2] == 0 && r[R_FX2 + 1u] == DELAY_ID;
+}
+
+static int frozen_echo(unsigned t)
+{
+    return delay_runs(t) && (record(0, t)[R_LOCK] != 0 || lane(t)[FB] >= 127u);
 }
 
 /* FB in the lane, the scene output and both record copies. */
@@ -157,8 +163,10 @@ void defrost_tick(struct defrost_api *api)
     int any = 0;
     for (unsigned t = 0; t < TRACKS; ++t) {
         struct defrost_track *d = &s->t[t];
-        if (d->left && (lane(t)[FB] != d->put || start || --d->left == 0)) release(d, t);
-        if (part && (s->frozen >> t & 1u)) {           /* one clean repeat */
+        /* Its own FB back at once when another effect takes FX2 (slot B is then that effect's: on a Part change the own
+         * value is the new Part's), at PLAY, at the end of the hold, or never if a lock or knob took it. */
+        if (d->left && (!delay_runs(t) || lane(t)[FB] != d->put || start || --d->left == 0)) release(d, t);
+        if (part && (s->frozen >> t & 1u) && delay_runs(t)) {   /* one clean repeat */
             hold(d, t, 0, PART_HOLD);
             any = 1;
         } else if (stop && (d->left || frozen_echo(t))) {

@@ -20,7 +20,7 @@ What it does, exactly:
 
 - **STOP:** every track whose FX2 is DELAY and can loop forever (LOCK on, or FB 127) gets FB 60 for 20 s (reached over 0.3 s: a jump clicked), by when the tail is gone. SEND, LOCK, VOL and the other values stay as they are.
 - **PLAY** (or 20 s after STOP): the track's own FB comes back, so the pattern sounds as it always did.
-- **A Part change** (another Part, or a pattern of another bank) while the echo rings: stock breaks it off after about two repeats, whether the new Part has DELAY on that track or another effect. Defrost sets FB to 0 for 4 s, so it ends cleanly after one repeat, then puts the track's own FB back.
+- **A Part change** (another Part, or a pattern of another bank) while the echo rings: stock breaks it off after about two repeats, whether the new Part has DELAY on that track or another effect. Defrost sets FB to 0 for 4 s, so it ends cleanly after one repeat, then puts the track's own FB back. If the new Part's effect takes FX2 earlier (at the track's next trig), Defrost lets go at once and that effect's own value comes back, so it plays as saved.
 - **STOP, STOP, STOP** stays stock's: it already cuts the echo at once.
 
 Nothing is saved: Defrost changes only the live values stock plays with, never the Part, the pattern or the project.

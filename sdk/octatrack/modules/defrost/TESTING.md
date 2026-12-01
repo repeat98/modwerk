@@ -4,7 +4,7 @@ Everything below was run on one Octatrack MKI, OS 1.40C, over USB, by the author
 
 ## Host gate
 
-`python3 -B verify.py`: 29 checks pass (STOP, the 0.3 s ramp, PLAY, the 20 s and 4 s holds, Part and bank changes, a taken FB, garbage state, the generated unit).
+`python3 -B verify.py`: 35 checks pass (STOP, the 0.3 s ramp, PLAY, the 20 s and 4 s holds, Part and bank changes, a Part change to another effect, a taken FB, garbage state, the generated unit).
 
 ## On the unit
 
@@ -25,7 +25,7 @@ Builds: development twin of base 0.8.2 (`46c30886`, booted to RAM) and the flash
 ## Stock flows
 
 - **Pattern contents (seen, flashed base, project copy):** T1 in pattern 1 (step 1 trig, step 2 trigless) and pattern 2 (empty) unchanged after an arrangement run with STOP, PLAY and two Part changes, first without Defrost, then with it (7 fades).
-- **An unexplained change (reported, flashed base):** after an earlier trial on the developer's own project the author found trigless locks and a new trig on T1 in two patterns, and a tempo change entering the arrangement. Defrost writes only FX2 values in RAM, never pattern memory or the tempo; the A/B run above did not reproduce it. Cause unknown.
+- **An unexplained change (reported, flashed base):** the author noticed new trigless locks and a new trig on T1 in two patterns, and a tempo change entering the arrangement, after a trial of `cd2ea3903` (FB only). That was the first time they looked at the patterns that day: earlier trials on the same project ran builds that also wrote SEND and LOCK (`b861868eb`, `72a7611f5`) or held a Part-change snapshot (`807aa6071`, `65f4c24a8`), so which trial it followed is not known. No trial ran a build of the released kind (`50e1e0b4` or later) before it. Defrost writes only FX2 values in RAM, never pattern memory or the tempo; the A/B run above with `cd2ea3903` did not reproduce it. Cause unknown.
 - Saving and loading projects, Parts and patterns, scenes, recording, MIDI: not tested.
 
 ## Performance
