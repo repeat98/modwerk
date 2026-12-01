@@ -798,7 +798,7 @@ int main(void)
     { int w = writes, sw = stock_writes, pp = posted; as_tick(0);
       check("installed again: a card job is posted to read the book back", posted == pp + 1);
       job(); as_tick(0);
-      check("and it reads the book, slots 7 and 8 its own again from their backup (arr07.sl, arr08.sl), only those two written", writes == w + 2 && stock_writes == sw && cs1[W(6) + 100] == b7 && cs1[W(7) + 100] == b8 && rec[7] == 0
+      check("and it reads the book, slots 7 and 8 its own again (arr07.work, arr08.work hold no copy, so nothing is written)", writes == w && stock_writes == sw && cs1[W(6) + 100] == b7 && cs1[W(7) + 100] == b8 && rec[7] == 0
             && find("/SET/PROJ/arr07.work")->work[100] == b7 && find("/SET/PROJ/arr08.work")->work[100] == b8); }
     { int sw = stock_writes; cs1[CHG] = 1; job();
       check("after it the book is written as usual", stock_writes == sw + 1); }
@@ -815,7 +815,7 @@ int main(void)
           && memcmp(as_own_names[0], &cs1[W(6)], 16));
     as_list_row(0, 0, 4, 0, 0, 0, 0, 0, ' ', 2, 0x10000004u + 1u * BLOCK);
     check("and row 2 as stock does", host_row_name == 0x10000004u + 1u * BLOCK);
-    check("and arrlend.work notes that book 1 lent them", find("/SET/PROJ/arrlend.work") && !memcmp(find("/SET/PROJ/arrlend.work")->work, "ASL1\0\1", 6));
+    check("and arrlend.work notes that book 1 lent them", find("/SET/PROJ/arrlend.work") && !memcmp(find("/SET/PROJ/arrlend.work")->work, "ASL2\0\1", 6));
     host_stock_writer(0, 0xffu, 0, 0);               /* the module gone: stock alone saves its 8 slots */
     find("/SET/PROJ/arrbook.work")->work[22] = 0;    /* and Songbook 0.1.0, kept, rewrote arrbook.work without the setlist */
     check("stock alone writes the copies over arr07.work and arr08.work", find("/SET/PROJ/arr07.work")->work[100] != b7);
@@ -824,6 +824,35 @@ int main(void)
     check("installed again: arrangements 7 and 8 back from their backup, in slots 7 and 8 and in arr07.work, arr08.work",
           cs1[W(6) + 100] == b7 && cs1[W(7) + 100] == b8 && find("/SET/PROJ/arr07.work")->work[100] == b7
           && find("/SET/PROJ/arr08.work")->work[100] == b8 && rec[7] == 0 && find("/SET/PROJ/arrlend.work")->work[5] == 0);
+    /* The owner's review: newer work saved over arrangement 7 after the module was gone is kept, not the old backup. */
+    as_setlists_open(); tap(UP); tap(UP); tap(YES); job(); as_tick(0);
+    for (int i = 0; i < 3 && !(rec[7] & 0x80); ++i) { job(); as_tick(0); }
+    { struct file *a7 = find("/SET/PROJ/arr07.work");
+      memcpy(a7->work, find("/SET/PROJ/arr07.sl")->work, BLOCK); a7->work[400] ^= 0x33;   /* its own 7, edited and saved */
+      uint8_t mine = a7->work[400];
+      host_stock_writer(0, 0x80u, 0, 0);            /* stock alone: only 8 saved with the setlist's copy */
+      as_host_reinstall(); as_modules_ready(); as_tick(0); job(); as_tick(0);
+      check("installed again after a week's edit of arrangement 7: arr07.work keeps the edit, arr08.work gets its own back",
+            find("/SET/PROJ/arr07.work")->work[400] == mine && cs1[W(6) + 400] == mine && find("/SET/PROJ/arr08.work")->work[100] == b8
+            && cs1[W(7) + 100] == b8 && find("/SET/PROJ/arrlend.work")->work[5] == 0); }
+    /* The owner's review: a note never given back (the record lost), then a setlist on another book: the first book's
+     * arrangements 7 and 8 are repaired in its files (and book 1's backup) before the note is written for the new book. */
+    as_setlists_open(); tap(UP); tap(UP); tap(YES); job(); as_tick(0);
+    for (int i = 0; i < 3 && !(rec[7] & 0x80); ++i) { job(); as_tick(0); }
+    host_stock_writer(0, 0xc0u, 0, 0);               /* stock alone saves the copies over arr07, arr08 */
+    rec[7] = 0;                                      /* and the record no longer says the slots are lent */
+    as_host_reinstall(); as_modules_ready(); as_tick(0);
+    change_window = 0x46c7d384u; tap(RIGHT); job(); as_tick(0); change_window = 0;   /* on to book 2 */
+    check("book 2 after the lost record: book 1's arr07.work still holds the copy", book() == 1 && find("/SET/PROJ/arr07.work")->work[100] != b7);
+    as_setlists_open(); tap(UP); tap(UP); tap(YES); job(); as_tick(0);
+    for (int i = 0; i < 3 && !(rec[7] & 0x80); ++i) { job(); as_tick(0); }
+    check("a setlist on book 2: book 1's arrangements 7 and 8 repaired first, in arr07/08.work and their backup",
+          find("/SET/PROJ/arr07.work")->work[100] == b7 && find("/SET/PROJ/arr08.work")->work[100] == b8
+          && find("/SET/PROJ/arr07.bak")->work[100] == b7 && find("/SET/PROJ/arr08.bak")->work[100] == b8);
+    check("and the note is book 2's now", find("/SET/PROJ/arrlend.work")->work[4] == 1 && find("/SET/PROJ/arrlend.work")->work[5] == 1);
+    { uint32_t y = yes_handler; yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); job(); as_tick(0);   /* the setlist ends */
+      tap(LEFT); job(); as_tick(0); change_window = 0; yes_handler = y; as_tick(0); }                           /* back to book 1 */
+    check("then the setlist ended and back on book 1, its 7 and 8 its own", book() == 0 && !(rec[7] & 0x80) && cs1[W(6) + 100] == b7 && cs1[W(7) + 100] == b8);
     { int sw = stock_writes; cs1[W(6) + 300] ^= 0x5a; uint8_t ed = cs1[W(6) + 300]; cs1[CHG] = 0x40; job();
       check("after that an edit of arrangement 7 is saved as usual, to arr07.work", stock_writes == sw + 1 && find("/SET/PROJ/arr07.work")->work[300] == ed); }
     /* A card job inside a LOAD while a setlist plays on book 1 (the module's mid-load path hands it to stock's writer):
@@ -885,7 +914,7 @@ int main(void)
       int w = writes;
       { uint32_t y = yes_handler; yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); job(); change_window = 0; yes_handler = y; as_tick(0); }   /* ARR > BOOKS opened and closed */   /* the setlist ends */
       check("slots emptied under a setlist: no song's file written when it ends", find("/SET/PROJ/arr11.work")->work[100] == f0 && find("/SET/PROJ/arr02.work")->work[100] == f1 && find("/SET/PROJ/arr05.work")->work[100] == f2);
-      check("only the book read back, and arrangements 7 and 8 from their backup: two writes, no song's", writes == w + 2); }
+      check("only the book read back, nothing written", writes == w); }
 
     /* RELOAD while a setlist plays (ot_emu, 23 November 2026): stock reloads the slots ~10 s later and the arranger runs
      * on; the module must have let go of the setlist, take nothing back and write nothing, then come back into it */

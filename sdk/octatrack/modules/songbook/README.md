@@ -78,13 +78,12 @@ unless you edit that arrangement.
 ## Compatibility and limitations
 
 - **Setlists borrow the open book's arrangements 7 and 8.** While a setlist is active, slots 7 and 8 hold copies of
-  setlist songs, and nothing writes them to the book's files. Before a setlist starts, the module copies the book's own
-  arrangements 7 and 8 into `arrNN.sl` files in the project; when the setlist ends, after a load, a reload or a power
-  cycle, they come back from there (`arrlend.work` notes which book lent them, and is cleared once they are back). If the
-  module was not there to stop it (a trial ended by a power cycle, the module removed) and stock saved the copies over
-  arrangements 7 and 8, installing Songbook again and opening that project puts them back; edits made to arrangements
-  7 and 8 without the module in such a project are replaced by that backup. Still, **end a setlist (open ARR > BOOKS)
-  before removing the module.**
+  setlist songs, and nothing writes them to the book's files; ARR > BOOKS still names rows 7 and 8 by the book's own
+  arrangements. Before a setlist starts, the module copies the book's own arrangements 7 and 8 into `arrNN.sl` files
+  and notes in `arrlend.work` what the setlist's copies look like. If the module was not there to stop it (a trial
+  ended by a power cycle, the module removed) and stock saved those copies over arrangements 7 and 8, installing
+  Songbook again and opening that project puts them back from `arrNN.sl`; anything else saved there in between is
+  kept. Still, **end a setlist (open ARR > BOOKS) before removing the module.**
 - **Edits during a show** are written to each song's own file when the setlist ends (opening ARR > BOOKS, stopped).
   A RELOAD or a power cycle drops edits not yet written, as stock does for unsaved changes. A song renamed while a
   setlist plays keeps its old name.

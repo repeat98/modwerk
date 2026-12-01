@@ -842,48 +842,139 @@ static void song_path(struct as_state *s, const struct sl_entry *e, const char *
     arr_path(s->path, arr_number(e->book, e->slot), ext);
 }
 
-/* Before a setlist borrows slots 7 and 8: the book's own arrangements 7 and 8 into arrNN.sl, then arrlend.work ("ASL1",
- * the book, 1) saying this project lent them. Stock alone (a trial ended by a power cycle, the module removed) saves
- * whatever the slots hold, so the copies may land in arrNN.work; the module puts these back whenever it gives the slots
- * back. The note is a file of the project's own, which neither stock nor Songbook 0.1.0 writes (0.1.0 rewrites
- * arrbook.work after a power cycle). 1 when all three were written. */
-static int lent_note(struct as_state *s, unsigned on)
+/* Before a setlist borrows slots 7 and 8: the book's own arrangements 7 and 8 into arrNN.sl, and arrlend.work saying
+ * this project lent them. Stock alone (a trial ended by a power cycle, the module removed) saves whatever the slots hold,
+ * so the setlist's copies may land in arrNN.work; when the module gives the slots back it restores a slot from arrNN.sl
+ * only while arrNN.work still holds such a copy: the note keeps each song's fingerprint and name and the book's own two
+ * names, so work saved later in arrNN.work (a week on 0.1.0 or the stock OS) is kept (the owner's review of #2431).
+ * The note is a file of the project's own, which neither stock nor Songbook 0.1.0 writes (0.1.0 rewrites arrbook.work
+ * after a power cycle). */
+struct lend_note {
+    uint8_t magic[4];        /* "ASL2" */
+    uint8_t book, on, count, pad;
+    char own[2][NAME_LEN];   /* the book's own arrangements 7 and 8 */
+    uint32_t fp[LIST_LEN];   /* the setlist's songs: a fingerprint of each working block ... */
+    char name[LIST_LEN][NAME_LEN];   /* ... and its name */
+};
+static struct lend_note lend_buf;
+
+static uint32_t fp_bytes(const uint8_t *p)
 {
-    uint8_t note[6] = { 'A', 'S', 'L', '1', s->book, (uint8_t)on };
-    project_file(s->path, "arrlend", "work");
-    return put_data(s, note, sizeof note);
+    uint32_t h = 2166136261u;
+    for (uint32_t i = 0; i < BLOCK; ++i) h = (h ^ p[i]) * 16777619u;
+    return h;
 }
+static uint32_t fp_slot(unsigned slot)
+{
+    uint32_t h = 2166136261u;
+    for (uint32_t i = 0; i < BLOCK; ++i) h = (h ^ rd8(work_at(slot) + i)) * 16777619u;
+    return h;
+}
+static int note_read(struct as_state *s, struct lend_note *n)
+{
+    project_file(s->path, "arrlend", "work");
+    if (!get_data(s, n, sizeof *n) || n->magic[0] != 'A' || n->magic[1] != 'S' || n->magic[2] != 'L' || n->magic[3] != '2'
+        || n->book >= BOOKS || n->count > LIST_LEN) { n->on = 0; return 0; }
+    return 1;
+}
+static int note_write(struct as_state *s, const struct lend_note *n)
+{
+    project_file(s->path, "arrlend", "work");
+    return put_data(s, n, sizeof *n);
+}
+static int note_off(struct as_state *s) { lend_buf.on = 0; return note_write(s, &lend_buf); }
+
+/* Does the slot hold one of the setlist's copies (w: 0 for arrangement 7, 1 for 8)? Its exact block, or a song's name
+ * that is not the book's own name for it. */
+static int is_copy(const struct lend_note *n, unsigned slot, unsigned w)
+{
+    uint32_t h = fp_slot(slot);
+    char name[NAME_LEN];
+    for (unsigned i = 0; i < NAME_LEN; ++i) name[i] = (char)rd8(work_at(slot) + i);
+    for (unsigned k = 0; k < n->count; ++k) if (n->fp[k] == h) return 1;
+    int own = 1;
+    for (unsigned i = 0; i < NAME_LEN; ++i) if (name[i] != n->own[w][i]) own = 0;
+    if (own) return 0;
+    for (unsigned k = 0; k < n->count; ++k) {
+        int same = 1;
+        for (unsigned i = 0; i < NAME_LEN; ++i) if (name[i] != n->name[k][i]) same = 0;
+        if (same) return 1;
+    }
+    return 0;
+}
+
+/* The slots back from a setlist, after the book was read from arrNN.work: a slot still holding a setlist's copy comes
+ * from arrNN.sl, and arrNN.work is repaired; anything else in arrNN.work is kept. Then the note is cleared. */
+static int give_back(struct as_state *s)
+{
+    struct lend_note *n = &lend_buf;
+    if (!note_read(s, n) || !n->on || n->book != s->book) return 1;
+    int ok = 1;
+    for (unsigned w = 0; w < 2; ++w) {
+        unsigned slot = SL_A + w;
+        if (!is_copy(n, slot, w)) continue;
+        arr_path(s->path, arr_number(s->book, slot), "sl");
+        int r = arr_read(s, slot);
+        if (r < 0) ok = 0;
+        if (r <= 0) continue;
+        arr_path(s->path, arr_number(s->book, slot), "work");
+        ok &= arr_write(s, slot);
+    }
+    return ok && note_off(s);
+}
+
+/* A note never given back, for another book (its record lost): that book's arrangements 7 and 8 repaired in its files
+ * the same way, through slot 8, which then gets this book's own arrangement 8 back from arrNN.sl. */
+static int give_back_other(struct as_state *s, const struct lend_note *n)
+{
+    int ok = 1;
+    for (unsigned w = 0; w < 2; ++w) {
+        unsigned number = arr_number(n->book, SL_A + w);
+        arr_path(s->path, number, "work");
+        if (arr_read(s, SL_B) <= 0 || !is_copy(n, SL_B, w)) continue;
+        arr_path(s->path, number, "sl");
+        int r = arr_read(s, SL_B);
+        if (r < 0) ok = 0;
+        if (r <= 0) continue;
+        arr_path(s->path, number, "work");
+        ok &= arr_write(s, SL_B);
+        if (n->book == 0 && s->backup) { arr_path(s->path, number, "bak"); ok &= arr_write(s, SL_B); }
+    }
+    arr_path(s->path, arr_number(s->book, SL_B), "sl");
+    if (arr_read(s, SL_B) <= 0) ok = 0;
+    return ok;
+}
+
 static int lend(struct as_state *s)
 {
+    struct lend_note old;
+    note_read(s, &old);
+    int ok = 1;
+    if (old.on && old.book == s->book) ok &= give_back(s);    /* this book's own, from an earlier setlist never ended */
     for (unsigned w = 0; w < 2; ++w) {
         for (unsigned i = 0; i < NAME_LEN; ++i) as_own_names[w][i] = (char)rd8(work_at(w ? SL_B : SL_A) + i);
         as_own_names[w][NAME_LEN] = 0;
     }
     as_own_ok = 1;
-    int ok = 1;
     for (unsigned n = SL_A; n <= SL_B; ++n) { arr_path(s->path, arr_number(s->book, n), "sl"); ok &= arr_write(s, n); }
-    return ok && lent_note(s, 1);
+    if (old.on && old.book != s->book) ok &= give_back_other(s, &old);
+    struct lend_note *n = &lend_buf;
+    n->magic[0] = 'A'; n->magic[1] = 'S'; n->magic[2] = 'L'; n->magic[3] = '2';
+    n->book = s->book; n->on = 1; n->count = 0; n->pad = 0;
+    for (unsigned w = 0; w < 2; ++w) for (unsigned i = 0; i < NAME_LEN; ++i) n->own[w][i] = as_own_names[w][i];
+    return ok && note_write(s, n);
 }
 
-/* The slots back from a setlist, after the book was read: when arrlend.work says this project lent this book's 7 and 8,
- * they come from arrNN.sl and are written to arrNN.work too (which stock alone may have overwritten), and the note is
- * cleared. A missing .sl leaves the .work one. */
-static int give_back(struct as_state *s)
+/* The note completed once the setlist's songs are in memory: what a copy of each looks like. */
+static int lend_songs(struct as_state *s)
 {
-    uint8_t note[6];
-    project_file(s->path, "arrlend", "work");
-    if (!get_data(s, note, sizeof note) || note[0] != 'A' || note[1] != 'S' || note[2] != 'L' || note[3] != '1'
-        || note[4] != s->book || note[5] != 1) return 1;
-    int ok = 1;
-    for (unsigned n = SL_A; n <= SL_B; ++n) {
-        arr_path(s->path, arr_number(s->book, n), "sl");
-        int r = arr_read(s, n);
-        if (r < 0) ok = 0;
-        if (r <= 0) continue;
-        arr_path(s->path, arr_number(s->book, n), "work");
-        ok &= arr_write(s, n);
+    struct lend_note *n = &lend_buf;
+    n->count = s->sl_n;
+    for (unsigned k = 0; k < s->sl_n; ++k) {
+        n->fp[k] = fp_bytes(s->songs[k]);
+        for (unsigned i = 0; i < NAME_LEN; ++i) n->name[k][i] = (char)s->songs[k][i];
     }
-    return ok && lent_note(s, 0);
+    return note_write(s, n);
 }
 
 /* Card task, after the book in the slots was written: the open setlist's songs into memory, the first two into
@@ -893,7 +984,8 @@ static int sl_load(struct as_state *s)
     unsigned l = s->lists.open, n = s->lists.count[l], start = (unsigned)s->sl_req;
     s->sl_req = -1;
     if (!n || start >= n) return 1;
-    if (!lent() && !lend(s)) return 0;                     /* no backup of 7 and 8: the setlist does not start */
+    int lending = !lent();
+    if (lending && !lend(s)) return 0;                     /* no backup of 7 and 8: the setlist does not start */
     int ok = 1;
     for (unsigned k = 0; k < n; ++k) {
         entry_copy(&s->sl_e[k], &s->lists.e[l][k]);
@@ -911,11 +1003,12 @@ static int sl_load(struct as_state *s)
     if (!ok) {                                                /* the book as it was; the setlist does not start */
         read_book(s, s->book, "work");
         wr8(CHANGED, 0);
-        lent_note(s, 0);                                      /* nothing lent: arrNN.work still holds 7 and 8 */
+        if (lending) note_off(s);                             /* nothing lent: arrNN.work still holds 7 and 8 */
         return 0;
     }
     s->sl_n = (uint8_t)n;
     s->sl_list = (uint8_t)l;
+    if (lending) lend_songs(s);                           /* what the copies look like, should stock save them */
     if (next_song(s, start) < n) start = next_song(s, start);   /* started on an empty song: the first with rows */
     s->sl_cur = (uint8_t)start;
     s->sl_cur_slot = SL_A;
