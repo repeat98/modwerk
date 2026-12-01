@@ -164,3 +164,7 @@ SEQ is by [ilia-murzinov](https://github.com/ilia-murzinov), MIT
 ![SEQ clear menu (emulator).](media/seq-clear-menu-emulator.png)
 
 ![SEQ rhythm page with DEST EVRB / MIX after scrolling D past AMP BAL (MKII, E-Verb on FX2).](media/seq-dest-everb-mix.png)
+
+![SEQ rhythm page with DEST DEL TIME on stock Delay FX2 (MKII).](media/seq-dest-delay-time.png)
+
+![SEQ rhythm page with DEST RESO / PTCH after Resonator on FX1 (MKII).](media/seq-dest-reso-fx1.png)

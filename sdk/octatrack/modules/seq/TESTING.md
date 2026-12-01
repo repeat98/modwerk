@@ -25,21 +25,23 @@ Fix: read those lea operands (`0x4003ac28` / `0x4003aa20`) before indexing.
 
 ### Unit — stage 1 (agent, 1 Dec 2026)
 
-Package `ffb0ab4d…` (`0.1.1-experimental`). Twin `0c8b6906…` (RAM;
-`pr2352-hooks-audio-exact-b-20261130`). MCP trial set SEQ + E-Verb (+
-Resonator for the author's check). Rolled back; no Keep.
+Package `ffb0ab4d…` (`0.1.1-experimental`). Two RAM twins of release base
+`eb667962`: **release twin** `43ac24652a89f28b`
+(`scope-dev-current-20261127-2`) for stock Delay, and **pr2352 twin**
+`0c8b6906b80812ae` (`pr2352-hooks-audio-exact-b-20261130`, moduleSets) for
+multi-module Modwerk FX trials. Rolled back; no Keep.
 
 | Case | How run | Result |
 | --- | --- | --- |
-| FX2 = E-Verb: knob D past AMP BAL | pick E-Verb (FX2 id2pos row 15), TRACK+PAGE, enc D; LCD `/tmp/seq-fx-shots/21-dest1.png` | pass: DEST shows **EVRB / MIX** |
-| FX2 = Resonator | not driven by agent this pass | not run (author covered below) |
-| FX2 = stock Delay | pick Delay after E-Verb did not stick; LCD still EVRB | not clean this pass |
+| FX2 = E-Verb: knob D past AMP BAL | twin `0c8b6906`; LEVEL via `modwerk_fx2_id2pos` row 15; TRACK+PAGE; enc D; LCD | pass: DEST **EVRB / MIX** |
+| FX2 = stock Delay: page-1 dests + YES locks | twin `43ac2465`; SEQ-only trial; LIVE_FX FX2=8; LCD DEL TIME/VOL/SEND; PLCK YES wrote flats 18–25 incl. FX2 24–25 | pass |
+| FX1 = Resonator: page-1 dests + YES locks | twin `0c8b6906`; MCP SEQ+Resonator; FX1 `id2pos` `0x40AD7238` row 11; LCD RESO/PTCH + RESO/DCAY; PLCK YES wrote FX1 flats 22–23 | pass |
+| Dest sweep TRIG+PLCK, peek locks (E-Verb FX2) | `fx_plock_unit.py --track 2` on twin `0c8b6906` | pass: see Automated table |
 | PLCK/TRIG YES with FX dest (host path) | `test_plock_trig_fx_dests_use_lea_validity_and_lock_store` | pass (assembly) |
-| Dest sweep TRIG+PLCK, peek locks | `fx_plock_unit.py --track 2` | pass: see Automated table |
-| FX1 Modwerk FX / open at Undo | — | not run |
 
-`pick:T1:FX2:Name` fails on this twin (`effectTables` lea sites are for
-another base layout). Manual LEVEL via `modwerk_fx2_id2pos` works.
+`pick:T#:FX#:Name` fails on these twins (stock `effectTables` lea sites sit
+outside the development MEM windows). LEVEL via `modwerk_fx*_id2pos` works.
+E-Verb is FX2-only; Resonator covers FX1.
 
 ### Unit — stage 2 (author, 1 Dec 2026)
 
