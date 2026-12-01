@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-11-30",
+    "changes": [
+      "New: Fuzzbox, a fuzz for FX1 or FX2 of any track.",
+      "Three voicings on MODE: SUST (thick, long sustain), VINT (warm, uneven), CLIP (tight, hard).",
+      "DIST, TONE, VOL and MIX on the main page; VOL 64 is about the dry level.",
+      "MIX blends the dry track back in for parallel fuzz.",
+      "Switching MODE fades the fuzz out and back in, without a click."
+    ]
+  }
+]

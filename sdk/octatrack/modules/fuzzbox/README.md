@@ -1,6 +1,6 @@
 # Fuzzbox
 
-Version 0.1.0 · by @jrs1717 · a draft, not tested on a unit yet.
+Version 0.1.0-experimental · by @jrs1717 · experimental: tested on the author's unit (see TESTING.md).
 
 ## Overview
 
@@ -64,7 +64,11 @@ Original code by @jrs1717 under the MIT licence in [LICENSE](LICENSE). The voici
 
 ## Screens and audio
 
-None yet.
+![Fuzzbox chosen in FX1 SETUP, MODE on knob A](media/ot-location.png)
+
+![Fuzzbox main page: DIST, TONE, VOL, MIX](media/ot-controls.png)
+
+Both captured on the author's Octatrack over USB (media/capture.json).
 
 ## Develop
 

@@ -7,8 +7,8 @@ CLIP, a band-limited high-gain stage into a hard knee. DIST, TONE, VOL and MIX a
 A buffer-free insert (no allocator, no bus role, no absolute Y), so it runs on FX1 or FX2 of any track and on
 both cores. State lives in its own r7 block, $00-$4f, which init clears every time the effect is selected.
 verify.py holds engine.asm to reference.py's model bit for bit in dsp_host (all modes, automation, mode
-changes, splits, LFO bits, garbage state, two instances) and checks exact silence and settled tails. Nothing
-has run on a unit yet.
+changes, splits, LFO bits, garbage state, two instances) and checks exact silence and settled tails. On the
+author's unit it passed the test procedure and survived a Keep and a power cycle (TESTING.md).
 """
 
 from remix.schema import (Category, Proof, BusRole, DspSection, Formatter, Gate, Harness, Kind,
@@ -22,8 +22,9 @@ MODULE = Module(
     kind=Kind.DSP_EFFECT,
     doc="Fuzz insert with three voicings (SUST, VINT, CLIP): DIST, TONE, VOL, MIX.",
     category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
-    proof=Proof.RENDER,
-    proof_note="dsp_host only: verify.py bit-exact against reference.py; not run on a unit",
+    proof=Proof.HARDWARE,
+    proof_note="the author's Octatrack, OS 1.40C, 30 Nov 2026: test:procedure steps 6-10 on twin 117eb07f "
+               "of base ddb56b72, kept on the flashed base through a power cycle; verify.py bit-exact in dsp_host",
 
     menu=MenuEntry(
         # Preferred only: the Modwerk base gives the effect its own id at install.
