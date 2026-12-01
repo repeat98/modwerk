@@ -140,7 +140,10 @@ static void step(struct defrost_state *s)
             s->active &= (uint8_t)~(1u << t);   /* a lock or a knob took FB: it is stock's again */
             continue;
         }
-        uint8_t v = (uint8_t)(s->fb[t] * fade / FADE);   /* FB falls: the loop dies away */
+        /* FB falls on a cubic: a repeat's level is FB^n, so a straight line from 127
+         * lost most of the loop in the first second (MKI, 1 December 2026). */
+        unsigned e = FADE - fade, q = e * e / FADE * e / FADE;
+        uint8_t v = (uint8_t)(s->fb[t] - s->fb[t] * q / FADE);
         put1(t, 1, v);
         s->wrote[t] = v;
     }

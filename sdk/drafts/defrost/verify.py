@@ -99,7 +99,7 @@ with tempfile.TemporaryDirectory() as tmp:
     play(False)
     tick(180)
     f0, f3 = ram[lane(0) + L_FB], ram[lane(3) + L_FB]
-    check('STOP: halfway FB is about half', 40 <= f0 <= 50 and 58 <= f3 <= 68, f'{f0} {f3}')
+    check('STOP: halfway FB has fallen an eighth (cubic)', 77 <= f0 <= 81 and 109 <= f3 <= 113, f'{f0} {f3}')
     check('FB written to lane, scene output and both copies', len({x[0] for x in everywhere(0)}) == 1)
     check('LOCK and SEND kept while fading', ram[lane(3) + L_LOCK] == 1 and ram[lane(3) + L_SEND] == 64)
     tick(180)
