@@ -264,6 +264,21 @@ describe('the Zoom link', () => {
       const found = await again.patchEffects({ name: 'P', slots: [{ index: 0, gid: 8, fxid: 480, enabled: true, values: [] }] }, await again.listFiles())
       expect(found.get('8/480')?.file.name).toBe('LOOP.ZDL')
     })
+    it('keeps no header under an effect list it wrote before checking the kept copy', async () => {
+      // A's headers are kept. B (LOOP.ZDL at the same name and size, another ID) installs an effect before any
+      // keepFor: the kept copy must stay A's, not be relabelled with B's new list, or B's Editor trusts A's header.
+      const kept = new Map<string, string>(), storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }
+      const a = fakeZoomPedal({ files: [fakeEffect('LOOP.ZDL', 8, 480, '0.03'), fakeEffectList({ 8: ['LOOP.ZDL'] })] })
+      const b = fakeZoomPedal({ files: [fakeEffect('LOOP.ZDL', 8, 481, '0.03'), fakeEffect('X.ZDL', 8, 500, '1.00'), fakeEffectList({ 8: ['LOOP.ZDL', 'X.ZDL'] })] })
+      const link = (pedal: typeof a) => new ZoomLink(() => Promise.resolve(pedal.access), 200, 1000, storage)
+      const first = link(a); await first.connect()
+      await first.patchEffects({ name: 'P', slots: [{ index: 0, gid: 8, fxid: 480, enabled: true, values: [] }] }, await first.listFiles())
+      const second = link(b); await second.connect()
+      await second.installFile('NEW.ZDL', fakeEffect('NEW.ZDL', 8, 901, '1.00').data)
+      const again = link(b); await again.connect()
+      const found = await again.patchEffects({ name: 'P', slots: [{ index: 0, gid: 8, fxid: 481, enabled: true, values: [] }] }, await again.listFiles())
+      expect(found.get('8/481')?.file.name).toBe('LOOP.ZDL')
+    })
     it('checks an install’s ID against the pedal’s headers, never the ones kept in the browser', async () => {
       // Two MS-70CDRs in one browser: LOOP.ZDL has the same name and size on both, but another ID on the second.
       const kept = new Map<string, string>(), storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }

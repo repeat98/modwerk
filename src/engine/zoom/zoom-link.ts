@@ -372,7 +372,8 @@ export class ZoomLink {
     const back = await this.read(name)
     if (back.length !== data.length || back.some((b, i) => b !== data[i])) throw new Error(name + ' read back different from what was written.')
     // This link changed the effect list, and forgot the file it changed: what it keeps still holds for the new list.
-    if (name === EFFECT_LIST && this.keptList !== undefined) this.keptList = crc32(data)
+    // Only when keepFor has matched the kept copy to this pedal: otherwise it may be another pedal's.
+    if (name === EFFECT_LIST && this.keptChecked) this.keptList = crc32(data)
   }
   private forgetFile(name: string) {
     this.heads.delete(name.toUpperCase())
