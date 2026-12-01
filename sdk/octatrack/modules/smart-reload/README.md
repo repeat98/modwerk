@@ -1,6 +1,6 @@
 # Smart Reload
 
-Version 0.1.0-experimental · by @Andrey-Sidorkin · a draft, tested by its author on one MKI.
+Version 0.1.0-experimental · by @Andrey-Sidorkin · experimental, tested by its author on one MKI.
 
 ## Overview
 
@@ -31,8 +31,7 @@ The current row is the row playing, or, stopped, the row PLAY continues from.
 
 1. In the arrangement editor, give row 0 scenes 2 and 3 (the Part's own are 1 and 9, say), and save the Part.
 2. PLAY from row 0: scenes 2 and 3 are selected. Turn a few knobs.
-3. Press FUNC + CUE: PART 1 RELOADED, the knobs are back where the Part was saved, and scenes 2 and 3 stay selected
-   and heard; the crossfader still morphs between them.
+3. Press FUNC + CUE: PART 1 RELOADED, the knobs are back where the Part was saved, and scenes 2 and 3 stay selected and heard; the crossfader still morphs between them.
 
 ## Compatibility and limitations
 
@@ -51,7 +50,9 @@ The current row is the row playing, or, stopped, the row PLAY continues from.
 - Only the Part in use gets the row's scenes: RELOAD of another Part from the Part menu is stock's. A row whose pattern
   is in another bank or plays another Part, a LOOP/JUMP/HALT or REM row, and no current row leave the reload as stock.
 - **Takes:** stock's RELOAD PART routine, stepped into at its entry; no key gesture of its own (`uiClaims` empty). No
-  other module or base hook uses that site (`npm run modules:compat`).
+  base hook is at that site and no other module patches it (`npm run modules:compat`). Other modules call the routine
+  for their own reloads (Kits' RELOAD KIT and its FUNC + CUE with a Kit, Temp Save's undo): those get stock's reload
+  only, untouched; the row's scenes come back only for stock's own FUNC + CUE and the Part menu's RELOAD.
 - **Memory:** under 1 KB of code; no battery RAM, no files.
 
 ## Tests and measurements
@@ -70,5 +71,5 @@ None yet: the module draws nothing of its own (stock's PART n RELOADED and its s
 ## Develop
 
 - Hear it: `npm run module:dev -- smart-reload` builds it and tries it on your unit over USB; `--watch` does that again on every save.
-- Check it: `npm run module:doctor -- --draft smart-reload`, and `python3 -B sdk/drafts/smart-reload/verify.py` for the host gate.
+- Check it: `npm run module:doctor -- smart-reload`, and `python3 -B sdk/octatrack/modules/smart-reload/verify.py` for the host gate.
 - The logic is C (`smart_reload.c`); `generate.py` writes `smart_reload_core.s`, which the build links. Before you write ColdFire code: the traps in sdk/octabam/AGENTS.md.

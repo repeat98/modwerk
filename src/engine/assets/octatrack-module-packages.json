@@ -929,10 +929,39 @@
       "module": "591ac11d",
       "bytes": 6152,
       "sha256": "46e758728ef3d285805590c4df76396b5dd01d2d69728a3474c89b4078b4be19"
+    },
+    {
+      "id": "smart-reload",
+      "octabam": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/smart-reload/0.1.0-experimental.mwrm",
+      "abi": 7,
+      "features": 1,
+      "sites": 1,
+      "copies": 0,
+      "fills": 0,
+      "name": "Smart Reload",
+      "module": "35c9a4f1",
+      "bytes": 1062,
+      "sha256": "8645424339ed0b58c690da25eb630e549f2be2aecda8f26c9bdcba7f9ddf5def"
     }
   ],
   "usbAudio": {
     "configurable": {
+      "name": "USB Audio",
+      "version": "0.4.3-experimental",
+      "path": "octatrack-modules/usb-audio-out-tracks-main-cue/0.4.3-experimental.mwrm",
+      "bytes": 22564,
+      "sha256": "3c3c996d2789f4aa96526628c5e794c4b52c056b19615499307b42092a87fb79",
+      "abi": 8,
+      "features": 131,
+      "sites": 3,
+      "copies": 4,
+      "fills": 0,
+      "installPresets": true,
+      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
+    },
+    "configurable-0.4.2": {
       "name": "USB Audio",
       "version": "0.4.2-experimental",
       "path": "octatrack-modules/usb-audio-out-tracks-main-cue/0.4.2-experimental.mwrm",
