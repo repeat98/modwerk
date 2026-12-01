@@ -923,7 +923,16 @@
       "state": 80,
       "buffer": 0,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/fuzzbox/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/fuzzbox/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "FUZZBOX",
+      "module": "e2b0ff5e",
+      "bytes": 2926,
+      "sha256": "75af7ff61024099d32240aa3b63cfc04a7c3acc7e8a7a9265f84593ecafeea2a"
     },
     {
       "id": "arr-rows",
