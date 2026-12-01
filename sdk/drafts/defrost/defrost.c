@@ -5,12 +5,12 @@
  * when the Part changes (another Part, or a pattern of another bank), every
  * track whose FX2 is the stock DELAY (Echo Freeze Delay, id 8) that can loop
  * forever (LOCK on, or FB at 127; a trigless trig locking SEND to 0 freezes it)
- * lowers its FB to zero over FADE ticks, so the loop dies away like a normal
- * echo tail. SEND and LOCK stay: turning LOCK off moved the last repeat
- * closer (MKI, 1 December 2026). HOLD ticks later, or at PLAY, it puts the
- * track's own FB back, so nothing is saved and the next
- * PLAY sounds as stock. STOP, STOP, STOP stays stock's: it already
- * zeroes FB and VOL at once (heard on an MKI, 1 December 2026).
+ * drops its FB to LOW, so the repeats die away like a normal echo tail (FB
+ * falling gradually sounded no different). SEND and LOCK stay: turning LOCK
+ * off moved the last repeat closer. HOLD ticks later, or at PLAY, it puts the
+ * track's own FB back, so nothing is saved and the next PLAY sounds as stock.
+ * STOP, STOP, STOP stays stock's: it already cuts the echo at once. (All heard
+ * on an MKI, 1 December 2026.)
  *
  * Where it acts (OS 1.40C, read on the unit through the developer base): the
  * DSP frame record of track t is 0x80000110 + 64 t, in two copies 512 bytes
@@ -20,15 +20,15 @@
  * 1 December 2026): stock rebuilds it every frame, see LANES below.
  *
  * The transport word 0x800065b8 is 1 while playing; 0x80000002/0x80000003
- * hold the current bank and Part. The tick reads three words each tick and
- * touches the records only during a fade (8 s) -- nothing is scanned at rest.
+ * hold the current bank and Part. The tick reads three words each tick; it
+ * writes FB once when a fade starts and once when it ends.
  *
  * generate.py compiles this into defrost_core.s, the unit manifest.py links;
  * verify.py runs it on the host against a fake RAM. */
 #include <stdint.h>
 
-#define FADE 360u                /* UI ticks (60 a second): 6 s of FB falling */
-#define HOLD 120u                /* then 2 s with FB at 0: the line empties */
+#define LOW 90u                  /* FB while the loop dies away: each repeat about 3 dB down */
+#define HOLD 480u                /* UI ticks (60 a second): 8 s at LOW, then the own FB is back */
 #define TRACKS 8u
 #define DELAY_ID 8u
 #define R_FX2 56u                /* halfword: FX2 id */
@@ -64,7 +64,7 @@ struct defrost_state {
     uint16_t where;            /* bank << 8 | Part, as last seen */
     uint8_t playing;           /* transport as last seen */
     uint8_t active;            /* tracks Defrost holds, one bit each: fading, then emptying */
-    uint16_t left;             /* ticks left: FADE + HOLD down to 0 */
+    uint16_t left;             /* ticks left at LOW */
     uint8_t fb[TRACKS];        /* each held track's FB when it began */
     uint8_t wrote[TRACKS];     /* the FB last written: another value means a lock or knob took it */
 };
@@ -115,38 +115,25 @@ static void begin(struct defrost_state *s)
     uint8_t any = 0;
     restore(s);
     for (unsigned t = 0; t < TRACKS; ++t) {
-        volatile uint8_t *r = record(0, t);
-        if (!frozen_echo(r)) continue;
-        s->fb[t] = s->wrote[t] = lane(t)[25];
+        if (!frozen_echo(record(0, t))) continue;
+        uint8_t fb = lane(t)[25];
+        uint8_t v = fb > LOW ? (uint8_t)LOW : fb;
+        s->fb[t] = fb;
+        s->wrote[t] = v;
+        put1(t, 1, v);
         any |= (uint8_t)(1u << t);
     }
     s->active = any;
-    s->left = any ? FADE + HOLD : 0;
+    s->left = any ? HOLD : 0;
     if (any) ++s->fades;
 }
 
 static void step(struct defrost_state *s)
 {
-    unsigned left = --s->left;
-    if (left == 0) {
-        restore(s);
-        return;
-    }
-    if (left < HOLD) return;
-    unsigned fade = left - HOLD;
-    for (unsigned t = 0; t < TRACKS; ++t) {
-        if (!(s->active >> t & 1u)) continue;
-        if (lane(t)[25] != s->wrote[t]) {
+    for (unsigned t = 0; t < TRACKS; ++t)
+        if ((s->active >> t & 1u) && lane(t)[25] != s->wrote[t])
             s->active &= (uint8_t)~(1u << t);   /* a lock or a knob took FB: it is stock's again */
-            continue;
-        }
-        /* FB falls on a cubic: a repeat's level is FB^n, so a straight line from 127
-         * lost most of the loop in the first second (MKI, 1 December 2026). */
-        unsigned e = FADE - fade, q = e * e / FADE * e / FADE;
-        uint8_t v = (uint8_t)(s->fb[t] - s->fb[t] * q / FADE);
-        put1(t, 1, v);
-        s->wrote[t] = v;
-    }
+    if (--s->left == 0) restore(s);
 }
 
 void defrost_tick(struct defrost_api *api)

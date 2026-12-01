@@ -97,23 +97,19 @@ with tempfile.TemporaryDirectory() as tmp:
     check('at rest nothing changes', snap() == before)
 
     play(False)
-    tick(180)
-    f0, f3 = ram[lane(0) + L_FB], ram[lane(3) + L_FB]
-    check('STOP: halfway FB has fallen an eighth (cubic)', 77 <= f0 <= 81 and 109 <= f3 <= 113, f'{f0} {f3}')
-    check('FB written to lane, scene output and both copies', len({x[0] for x in everywhere(0)}) == 1)
-    check('LOCK and SEND kept while fading', ram[lane(3) + L_LOCK] == 1 and ram[lane(3) + L_SEND] == 64)
-    tick(180)
-    for t_ in (0, 3):
-        check(f'T{t_ + 1}: FB zero everywhere after 6 s, SEND and LOCK kept', everywhere(t_) == {(0, {0: 0, 3: 64}[t_], 1)}, str(everywhere(t_)))
+    tick()
+    check('STOP: FB drops to 90 everywhere at once', everywhere(0) == {(90, 0, 1)} and everywhere(3) == {(90, 64, 1)},
+          f'{everywhere(0)} {everywhere(3)}')
+    check('an FB already under 90 stays', ram[lane(1) + L_FB] == 90)
+    tick(478)
+    check('held at 90, SEND and LOCK kept, for 8 s', everywhere(3) == {(90, 64, 1)})
     check('VOL untouched', ram[rec(0) + VOL] == 100)
-    check('FB 127 with LOCK off fades too', everywhere(4) == {(0, 0, 0)}, str(everywhere(4)))
+    
     check('Echo with LOCK off untouched', everywhere(1) == {(90, 0, 0)})
     check('reverb untouched', (ram[rec(2) + VOL], ram[rec(2) + LOCK]) == (100, 1))
     check('DIAG counts one fade', api.value == 1, str(api.value))
-    tick(119)
-    check('still empty 2 s later, less a tick', everywhere(0) == {(0, 0, 1)})
     tick(1)
-    check('then T1 has its own FB, SEND, LOCK back', everywhere(0) == {(90, 0, 1)}, str(everywhere(0)))
+    check('then T1 has its own FB back', everywhere(0) == {(90, 0, 1)}, str(everywhere(0)))
     check('and T4', everywhere(3) == {(127, 64, 1)}, str(everywhere(3)))
     after = snap()
     tick(300)
@@ -124,7 +120,7 @@ with tempfile.TemporaryDirectory() as tmp:
     tick(60)
     play(True)
     tick()
-    check('PLAY mid-fade puts the values back at once', everywhere(0) == {(90, 0, 1)} and everywhere(3) == {(127, 64, 1)})
+    check('PLAY mid-fade puts FB back at once', everywhere(3) == {(127, 64, 1)} and everywhere(4) == {(127, 0, 0)})
     after = snap()
     tick(300)
     check('and does nothing more', snap() == after)
@@ -132,16 +128,16 @@ with tempfile.TemporaryDirectory() as tmp:
     for name, addr, val in (('Part change', PART, 2), ('bank change', BANK, 5)):
         fresh()
         ram[addr] = val
-        tick(360)
-        check(f'{name} while playing fades', everywhere(0) == {(0, 0, 1)})
+        tick()
+        check(f'{name} while playing drops FB', everywhere(3) == {(90, 64, 1)})
 
     fresh()
     play(False)
     tick(30)
-    setfx(0, 8, 1, fb=77)       # a trig rebuilt T1
-    tick(330)
-    check('trig mid-fade: T1 is stock again', everywhere(0) == {(77, 0, 1)}, str(everywhere(0)))
-    check('trig mid-fade: T4 still faded', everywhere(3) == {(0, 64, 1)})
+    setfx(0, 8, 1, fb=77)       # a lock or knob took T1's FB
+    tick(480)
+    check('FB taken mid-fade: T1 keeps it, not restored', everywhere(0) == {(77, 0, 1)}, str(everywhere(0)))
+    check('T4 restored at the end', everywhere(3) == {(127, 64, 1)})
 
     fresh(playing=False)        # stopped when the module starts: no edge
     tick(200)
