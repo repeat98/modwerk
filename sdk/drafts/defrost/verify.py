@@ -98,11 +98,11 @@ with tempfile.TemporaryDirectory() as tmp:
 
     play(False)
     tick()
-    check('STOP: FB drops to 115 everywhere at once (T1 was already lower)', everywhere(0) == {(90, 0, 1)} and everywhere(3) == {(115, 64, 1)},
+    check('STOP: FB drops to 105 everywhere at once (T1 was already lower)', everywhere(0) == {(90, 0, 1)} and everywhere(3) == {(105, 64, 1)},
           f'{everywhere(0)} {everywhere(3)}')
     check('an FB already under 90 stays', ram[lane(1) + L_FB] == 90)
     tick(3000)
-    check('stopped: held at 115, SEND and LOCK kept, until PLAY', everywhere(3) == {(115, 64, 1)})
+    check('stopped: held at 105, SEND and LOCK kept, until PLAY', everywhere(3) == {(105, 64, 1)})
     check('VOL untouched', ram[rec(0) + VOL] == 100)
     check('Echo with LOCK off untouched', everywhere(1) == {(90, 0, 0)})
     check('reverb untouched', (ram[rec(2) + VOL], ram[rec(2) + LOCK]) == (100, 1))
@@ -128,9 +128,9 @@ with tempfile.TemporaryDirectory() as tmp:
         fresh()
         ram[addr] = val
         tick()
-        check(f'{name} while playing drops FB', everywhere(3) == {(115, 64, 1)})
+        check(f'{name} while playing drops FB', everywhere(3) == {(105, 64, 1)})
         tick(1198)
-        check(f'{name}: held 20 s of playing', everywhere(3) == {(115, 64, 1)})
+        check(f'{name}: held 20 s of playing', everywhere(3) == {(105, 64, 1)})
         tick()
         check(f'{name}: then its own FB is back', everywhere(3) == {(127, 64, 1)})
 
