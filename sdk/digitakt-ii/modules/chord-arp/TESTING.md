@@ -1,6 +1,24 @@
 # Chord Arp testing
 
-## Release build
+## 0.1.1-experimental: beside Mute Latch
+
+0.1.1 changes one name: Chord Arp's draw function is `chord_arp_draw` instead of `mod_draw`, which Mute Latch exports too, so a set with both stopped at the link ([#2487](https://github.com/repeat98/modwerk/issues/2487)). Nothing else in the source changed.
+
+- **Build.** The pinned toolchain image (`modwerk-source-tools` `dd9a6fc89fce…`) built package `chord-arp-0.1.1-experimental-os1.17.elemod`, SHA-256 `5fc070fd0653f754462814aa89bd53b8637b1a4b44587d73f64e3946df789298`.
+- **Link** (local, OS 1.17, base `d7ec4d3c`). Chord Arp 0.1.0 with Mute Latch 0.1.0 still stops with "both export mod_draw". Chord Arp 0.1.1 links:
+  - alone: image `558031b4d71272834303b16ed92ea0af8a9361e9ee19de77ad7127aa4d4e78a5`;
+  - with Mute Latch 0.1.0, Euclidean Scale 0.2.0 and Track Names 0.1.3: image `cd786737e38e2891ac2b6aae135db5832c18baac53e88e362adf563dc3eb67aa`.
+- **On a unit** (Digitakt II, OS 1.17, image `cd786737…`). On 2026-12-01, Claptom-music reported every case passing:
+  - boot;
+  - Chord Arp's four pages;
+  - a major arpeggio from a C5 trig;
+  - Mute Latch arming two tracks with PERFORM in PREP MUTES (MUTES ARMED and the loop icon) and switching them at step 1, while Chord Arp's arpeggio kept playing;
+  - Chord Arp's pages after leaving Mute Mode;
+  - TYPE, ARP and the arpeggio after Save Project, a power cycle and loading the project.
+- **Screenshots.** Retaken in Digikit on image `558031b4…`, as recorded in `media/capture.json`.
+- **Not run on 0.1.1:** the other checks below, which the rename does not touch.
+
+## Release build (0.1.0-experimental)
 
 QH17 is the release build of Chord Arp 0.1.0-experimental for Digitakt II OS 1.17. The isolated toolchain (`scripts/build-elemod-isolated.sh`, `modwerk-source-tools` image `dd9a6fc89fce…`) built it from commit `451b89bf`. The exported package `sdk/imports/packages/chord-arp/chord-arp-0.1.0-experimental-os1.17.elemod` has SHA-256 `376ef286e47c7c2ad4402321b235913d6ad8a08898a7b8ec2d2519857b4d9e81`. Linked with the core 1.1 base package (SHA-256 `e88273edd8caf822fd33b0d16d8fd14530781d296496b6c9b650aaa0eee8b005`) and stock OS 1.17, it gives image SHA-256 `62169804e750f06fc81900a152a69f5b0a0c679ed4ff1a65a77bef293d3f44f2`. The browser builder reproduced that image byte for byte. The host pitch and lock tests pass.
 
