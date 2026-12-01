@@ -528,7 +528,10 @@ gbsl:
         cmp     y0,a
         tgt     y0,a
         move    a1,x:(r7+$04)
+; Back to linear addressing, as the code after us expects: m4 and m5 held the ring's modulus.
 gbzz:
+        move    #>$ffffff,m4
+        move    #>$ffffff,m5
         rts
 
 ; A slice boundary.

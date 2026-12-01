@@ -11,7 +11,8 @@ composed image, the real dispatcher and allocator, the panel and the sound on a 
 
 Gates:
   1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a
-     prefix of another (case-blind), and the state stays inside X:(r7+$00..$3f).
+     prefix of another (case-blind), the state stays inside X:(r7+$00..$3f), and proc returns with every
+     modifier register it set to a modulus linear again.
   2. Bit for bit the model: every TYPE and VAR glitching at every slice, the defaults at three tempos, every
      knob swept, a tempo change while playing, a 5-frame trig split every block, a knob word carrying an LFO's
      fraction bits, garbage state before init, state from two seeds, and an FX1-sized slot (dry).
@@ -74,6 +75,14 @@ def main():
         labels = [l.lower() for l in re.findall(r"^([A-Za-z_][A-Za-z0-9_]*):", SOURCE.read_text(), re.M)]
         clashes = [(a, b) for a in labels for b in labels if a != b and b.startswith(a)] + [l for l in set(labels) if labels.count(l) > 1]
         gate("1 no label is a prefix of another, case-blind (dsp_asm resolves labels by prefix)", not clashes, str(clashes))
+        # Every modifier register proc sets to a modulus is linear again where proc returns (gbzz): the code that
+        # runs after an effect addresses with them (every published effect resets them; dsp_host cannot hear it).
+        text = SOURCE.read_text()
+        bent = sorted(set(re.findall(r"move\s+#>?\$(?!ffffff)[0-9a-fA-F]+,(m[0-7])", text)))
+        tail = text[text.index("\ngbzz:"):]
+        tail = tail[:tail.index("rts")]
+        unreset = [m for m in bent if not re.search(r"move\s+#>?\$ffffff," + m + r"\b", tail)]
+        gate("1 proc leaves every modifier register it bends linear again (" + ", ".join(bent) + ")", bool(bent) and not unreset, str(unreset))
         offsets = G.state_offsets(SOURCE.read_text())
         gate("1 state inside X:(r7+$00..$3f)", bool(offsets) and offsets[-1] <= STATE_LAST, f"(highest ${offsets[-1]:02x})")
 
