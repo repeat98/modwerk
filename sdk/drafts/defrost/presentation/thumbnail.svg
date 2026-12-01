@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="576" viewBox="0 0 320 192" class="signal-art" fill="none" role="img" aria-labelledby="title description">
+<title id="title">Defrost — a frozen echo dies away on STOP</title>
+<desc id="description">Equal echo repeats, a STOP marker, then repeats that shrink to nothing: the frozen loop playing out like a normal tail. An illustration, not an Octatrack screenshot.</desc>
+<style>.signal-art{ width: 100%; height: calc(100% - 46px); overflow: visible; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.signal-grid{ stroke: #ffffff; opacity: .035; stroke-width: .7; }
+.signal-main{ stroke: #8fd3ff; stroke-width: 2.7; }
+.signal-secondary{ stroke: #8fd3ff; opacity: .65; stroke-width: 1.7; }
+.signal-ghost{ stroke: #8fd3ff; opacity: .2; stroke-width: 1.3; }
+.signal-art text{ fill: #8fd3ff; opacity: .8; font: 10px monospace; letter-spacing: .7px; stroke: none; }
+.signal-art{ height: calc(100% - 55px); }
+</style>
+<rect width="320" height="192" fill="#232328"/>
+<path class="signal-grid" d="M0 52H320M0 97H320M0 142H320M64 0V192M128 0V192M192 0V192M256 0V192"/>
+<path class="signal-ghost" d="M20 128H300"/>
+<path class="signal-secondary" d="M30 128V72"/>
+<path class="signal-secondary" d="M48 128V72"/>
+<path class="signal-secondary" d="M66 128V72"/>
+<path class="signal-secondary" d="M84 128V72"/>
+<path class="signal-secondary" d="M102 128V72"/>
+<path class="signal-secondary" d="M120 128V72"/>
+<path class="signal-main" d="M156 128V87.7"/>
+<path class="signal-main" d="M174 128V99.0"/>
+<path class="signal-main" d="M192 128V107.1"/>
+<path class="signal-ghost" d="M210 128V113.0"/>
+<path class="signal-ghost" d="M228 128V117.2"/>
+<path class="signal-ghost" d="M246 128V120.2"/>
+<path class="signal-ghost" d="M264 128V122.4"/>
+<path class="signal-main" d="M142 52V140"/>
+<rect class="signal-main" x="137" y="40" width="10" height="10"/>
+<text x="30" y="156">FREEZE</text>
+<text x="128" y="32">STOP</text>
+<text x="156" y="156">FB 105</text>
+</svg>
