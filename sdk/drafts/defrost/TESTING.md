@@ -30,4 +30,4 @@ Builds: development twin of base 0.8.2 (`46c30886`, booted to RAM) and the flash
 
 ## Performance
 
-`npm run device:price -- --write` on the development twin `46c30886`, the author's own project playing a pattern in pattern mode, 8 s per reading: at rest frame interrupt -0.2 points and CPU meter -0.4 (noise); price 0 % of a frame (`evidence/cpu-price.json`). Each UI tick reads the transport, the Part and eight FX2 ids and writes only when a fade starts or ends.
+`npm run device:price -- --write` on the development twin `46c30886`, the author's own project playing a pattern in pattern mode, 8 s per reading: at rest frame interrupt -0.3 points and CPU meter -0.4 (noise), re-measured on the final build `ac38a4f68`; price 0 % of a frame (`evidence/cpu-price.json`). Each UI tick reads the transport, the Part and eight FX2 ids and writes only when a fade starts or ends.
