@@ -1,0 +1,1 @@
+Development: `npm run session -- review` reports the Codex calls that asked to leave the sandbox apart, with the time until the developer allowed them, instead of counting that wait as tool time, and names Codex code-mode calls by the command or tool they ran instead of a bare `exec`.

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
+import { sha } from '../elektron/bytes.ts'
 import { FAKE_BASE, fakeBaseOf, fakeSession, fakeUnit } from '../../dev/octatrack-link-fake'
 import { packSection } from '../elektron/codec/pack.ts'
-import { encodeBin } from '../../../vendor/elekloader/kit/src/elek.ts'
+import { encodeBin } from '../elektron/octatrack-container.ts'
 import { removalPackage } from './module-set'
-import { BaseTooBigError, LinkBusyError, OctatrackLink, POWER_CYCLE_MS, RECONNECT_WAIT_MS, StaleLoadError, inUseHint, inUseSlotHint, linkBusy, octatrackRank, openFailure, pickOctatrack, tabLocks, type LinkDevice, type LinkUsb } from './octatrack-link'
+import { BaseTooBigError, LinkBusyError, OctatrackLink, POWER_CYCLE_MS, STAGE_CHUNK_KEY, RECONNECT_WAIT_MS, StaleLoadError, inUseText, linkBusy, octatrackRank, openFailure, pickOctatrack, tabLocks, type LinkDevice, type LinkUsb } from './octatrack-link'
 import { UploadUnconfirmedError } from './upload-session'
 import { UsbVendorTransport, VendorTransportError, parseBaseSlots } from './upload-usb'
 
@@ -17,7 +17,9 @@ async function linked(kind: 'base' | 'stock' | 'none' = 'base', moduleSets = fal
   return { unit, link }
 }
 // Each link gets its own in-tab lock; Node's own navigator.locks would be shared by every test.
-beforeEach(() => { vi.stubGlobal('navigator', {}) })
+// Browser storage too: the piece size a link remembers (STAGE_CHUNK_KEY) must not carry over between tests.
+const memoryStorage = () => { const items = new Map<string, string>(); return { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => { items.set(key, String(value)) }, removeItem: (key: string) => { items.delete(key) } } }
+beforeEach(() => { vi.stubGlobal('navigator', {}); vi.stubGlobal('localStorage', memoryStorage()) })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
 describe('finding the unit', () => {
@@ -267,13 +269,14 @@ describe('sending a module', () => {
       let calls = 0
       const connect: typeof base = async (...args) => {
         const session = await base(...args)
-        if (++calls !== 2) return session
-        let trusted = true // the update's session: a chunk's reply goes missing mid-transfer
+        if (++calls < 2) return session
+        let trusted = true // the update's sessions: a chunk's reply goes missing mid-transfer, in smaller pieces too
         return Object.create(session, {
           connectionTrusted: { get: () => trusted },
           stage: { value: async () => {
             trusted = false; unit.staged = true
-            if (unit.ep0) unit.ep0 = [10, 6, 2, 50, 50, 0, 0x0fc00020] // eight submissions refused at their SETUP, across the wrap; a data buffer error
+            // Eight submissions refused at their SETUP each attempt, the first across the wrap; a data buffer error.
+            if (unit.ep0) unit.ep0 = [10, (unit.ep0[1] + 8) >>> 0, 2, 50, 50, 0, 0x0fc00020]
             throw new UploadUnconfirmedError('chunk was not confirmed', session.status, cause, {command: 'chunk', chunkOffset: 4043, sequence: 9})
           } },
         })
@@ -437,9 +440,45 @@ describe('sending a module', () => {
     unit.refusal = 7
     unit.inUseSlot = 14 // T6's FX2
     await link.update('PREVIEW VOL', one)
-    expect(link.getState().notice?.text).toMatch(/A track is using a module this sync changes or removes.* Track 6 runs it as its FX2 effect in the current Part\.$/)
-    expect(link.getState().notice?.text).not.toContain('Look for')
-    expect(inUseSlotHint(3, ['Tape Echo', 'Tape Echo'])).toBe(' Track 3 runs Tape Echo as its FX1 effect in the current Part.')
+    // Nothing in this change was marked as on the unit: the slot alone.
+    expect(link.getState().notice?.text).toBe('Track 6 runs a module this sync changes or removes as its FX2 effect, so the Octatrack can’t change it now. ' +
+      'Pick another effect for FX2 on Track 6, then sync again. If another track runs it too, the next sync names that one.')
+    unit.inUseSlot = 3 // T3's FX1
+    await link.update('Tape Echo', [{ ...one[0], module: 'Tape Echo', replaces: true, heldAs: 'effect' }])
+    expect(link.getState().notice?.text).toMatch(/^Track 3 runs Tape Echo as its FX1 effect, and this sync updates it, so the Octatrack can’t change it now\. Pick another effect for FX1 on Track 3, then sync again\./)
+  })
+  it('says which effect a reported slot runs, and whether the sync updates or removes it', () => {
+    const tail = ', so the Octatrack can’t change it now. Pick another effect for FX2 on Track 3, then sync again. If another track runs it too, the next sync names that one.'
+    expect(inUseText(11, [{ module: 'Tape Echo', heldAs: 'effect', removes: true }, { module: 'Tape Echo', heldAs: 'effect', removes: true }]))
+      .toBe('Track 3 runs Tape Echo as its FX2 effect, and this sync removes it' + tail)
+    expect(inUseText(11, [{ module: 'Tape Echo', heldAs: 'effect' }, { module: 'BBD Delay', heldAs: 'effect', removes: true }, { module: 'POLY8', heldAs: 'machine' }]))
+      .toBe('Track 3 runs one of Tape Echo and BBD Delay as its FX2 effect, and this sync changes or removes them' + tail)
+    expect(inUseText(11, [{ module: 'Output Matrix' }])).toBe('Track 3 runs Output Matrix as its FX2 effect, and this sync updates it' + tail) // kind unknown: it may
+    expect(inUseText(8, [{ module: 'Tape Echo', heldAs: 'effect' }])).toMatch(/^Track 8 runs Tape Echo as its FX1 effect/)
+    expect(inUseText(16, [{ module: 'Tape Echo', heldAs: 'effect' }])).toMatch(/^Track 8 runs Tape Echo as its FX2 effect/)
+  })
+  it('without a slot, says where to look for each module by how a track holds it', () => {
+    const lead = 'A track is using a module this sync changes or removes, as its effect or its machine, so the Octatrack can’t change it now. Pick another effect or machine on that track (check the bank’s other Parts too), then try again.'
+    expect(inUseText(0, [])).toBe(lead)
+    expect(inUseText(0, [{ module: 'FM Synth', heldAs: 'machine', removes: true }, { module: 'Tape Echo', heldAs: 'effect' }, { module: 'Output Matrix' }])).toBe(lead +
+      ' Look for FM Synth as a track’s machine in all four Parts of this bank, and save each Part you change: the Octatrack checks the saved Parts too.' +
+      ' Look for Tape Echo as an effect on the tracks. Look for Output Matrix on the tracks.')
+    expect(inUseText(17, [{ module: 'Tape Echo', heldAs: 'effect' }])).toBe(lead + ' Look for Tape Echo as an effect on the tracks.') // not a slot
+  })
+  it('sends no one through the Parts for a machine the sync only updates: an open page of it is the cause', () => {
+    // machine_admission.c checks the Parts only for members that leave; one updated in place is refused only while its
+    // pages are open (machine_ui_lifetime).
+    expect(inUseText(0, [{ module: 'VECTOR', heldAs: 'machine', removes: false }, { module: 'FM Synth', heldAs: 'machine', removes: false }]))
+      .toBe('The Octatrack shows a page of VECTOR or FM Synth, which this sync updates, so it can’t change them now. Tracks can keep them: open another page on the Octatrack, then sync again.')
+    expect(inUseText(0, [{ module: 'FM Synth', heldAs: 'machine' }])).toBe('The Octatrack shows a page of FM Synth, which this sync updates, so it can’t change it now. Tracks can keep it: open another page on the Octatrack, then sync again.')
+    expect(inUseText(0, [{ module: 'FM Synth', heldAs: 'machine' }])).not.toMatch(/Parts/)
+    // A package that takes one member out and updates another: the Parts for the one leaving only.
+    const lead = 'A track is using a module this sync changes or removes, as its effect or its machine, so the Octatrack can’t change it now. Pick another effect or machine on that track (check the bank’s other Parts too), then try again.'
+    expect(inUseText(0, [{ module: 'VECTOR', heldAs: 'machine', removes: true }, { module: 'FM Synth', heldAs: 'machine', removes: false }])).toBe(lead +
+      ' Look for VECTOR as a track’s machine in all four Parts of this bank, and save each Part you change: the Octatrack checks the saved Parts too.' +
+      ' This sync updates FM Synth, so tracks can keep it, but no page of it may be open on the Octatrack.')
+    // A slot names an effect, never an updated machine.
+    expect(inUseText(3, [{ module: 'FM Synth', heldAs: 'machine' }, { module: 'Tape Echo', heldAs: 'effect' }])).toMatch(/^Track 3 runs Tape Echo as its FX1 effect, and this sync updates it/)
   })
   it('says the saved modules are still loading when a sync comes before this start’s restore', async () => {
     const { unit, link } = await linked()
@@ -454,11 +493,12 @@ describe('sending a module', () => {
     expect(link.getState().notice?.text).toMatch(/^The Octatrack couldn’t save your last change to its card yet, so nothing changed\./)
   })
   it('names the modules a track may be using, once each and at most five', () => {
-    expect(inUseHint([])).toBe('')
-    expect(inUseHint(['Tape Echo', 'Tape Echo'])).toBe(' Look for Tape Echo on the tracks.')
-    expect(inUseHint(['Tape Echo', 'BBD Delay', 'Deja Vu'])).toBe(' Look for Tape Echo, BBD Delay, or Deja Vu on the tracks.')
-    expect(inUseHint(['A', 'B', 'C', 'D', 'E'])).toBe(' Look for A, B, C, D, or E on the tracks.')
-    expect(inUseHint(['A', 'B', 'C', 'D', 'E', 'F'])).toBe(' Look for A, B, C, D, or 2 more on the tracks.')
+    const named = (...modules: string[]) => inUseText(0, modules.map(module => ({ module }))).replace(/^.*then try again\./, '')
+    expect(named()).toBe('')
+    expect(named('Tape Echo', 'Tape Echo')).toBe(' Look for Tape Echo on the tracks.')
+    expect(named('Tape Echo', 'BBD Delay', 'Deja Vu')).toBe(' Look for Tape Echo, BBD Delay, or Deja Vu on the tracks.')
+    expect(named('A', 'B', 'C', 'D', 'E')).toBe(' Look for A, B, C, D, or E on the tracks.')
+    expect(named('A', 'B', 'C', 'D', 'E', 'F')).toBe(' Look for A, B, C, D, or 2 more on the tracks.')
   })
   it('names the pending card save when the unit stays busy past the wait (refusal 5)', async () => {
     const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit), 100)
@@ -488,6 +528,88 @@ describe('sending a module', () => {
     drop = true; unit.refusal = undefined
     await link.update('PREVIEW VOL', one)
     expect(link.getState().notice?.card).toBeUndefined() // the count started again
+  })
+  describe('a stalled transfer', () => {
+    const watch = (link: OctatrackLink) => {
+      const events: { event: string; step?: string; error?: string; kind?: string; frames?: unknown; upload?: unknown }[] = []
+      link.subscribeDiagnostics(({ event, step, error, kind, frames, upload }) => {
+        if (['sync_failed', 'kept'].includes(event)) events.push({ event, ...step ? { step } : {}, ...error ? { error } : {}, ...kind ? { kind } : {}, ...frames ? { frames } : {}, ...upload ? { upload } : {} })
+      })
+      return events
+    }
+    it('sends the set again in smaller pieces, the same bytes, and starts there next time', async () => {
+      const unit = fakeUnit(), base = fakeSession(unit), connect = vi.fn(base)
+      unit.stallAbove = 1024 // this computer fails the full 4 KiB transfer
+      const link = new OctatrackLink(unit.usb, connect, 300), events = watch(link)
+      await link.connect(); await link.update('PREVIEW VOL', one)
+      expect(link.getState().status).toBe('trial')
+      expect(unit.staged).toBe(false) // the stalled transaction was undone before the set went again
+      expect(unit.stagings.map(item => item.chunk)).toEqual([1024])
+      expect(unit.stagings[0].data).toEqual(data)
+      expect(connect).toHaveBeenCalledTimes(3) // connect's hello, the sync's session, the restart's
+      await link.keep()
+      expect(events).toEqual([{ event: 'kept', frames: { chunk: 1024, restarts: 1 } }])
+      expect(localStorage.getItem(STAGE_CHUNK_KEY)).toBe('1024')
+      await link.update('PREVIEW VOL', one); await link.keep()
+      expect(unit.stagings.map(item => item.chunk)).toEqual([1024, 1024]) // no stall the second time
+      expect(events.at(-1)).toEqual({ event: 'kept', frames: { chunk: 1024, restarts: 0 } })
+      // A new page in the same browser starts small as well.
+      const again = new OctatrackLink(unit.usb, fakeSession(unit), 300)
+      await again.connect(); await again.update('PREVIEW VOL', one)
+      expect(unit.stagings.map(item => item.chunk)).toEqual([1024, 1024, 1024])
+    })
+    it('fails as before when the smallest pieces stall too, and offers the card file the second time', async () => {
+      const unit = fakeUnit(), base = fakeSession(unit), connect = vi.fn(base)
+      unit.stallAbove = 100
+      const link = new OctatrackLink(unit.usb, connect, 300), events = watch(link)
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        await link.connect(); await link.update('PREVIEW VOL', one)
+        expect(events).toEqual([{ event: 'sync_failed', step: 'stage', error: 'transport', kind: 'VendorTransportError',
+          frames: { chunk: 256, restarts: 2 }, upload: { command: 'chunk', chunkOffset: 0 } }])
+        expect(unit.stagings).toEqual([]); expect(unit.staged).toBe(false)
+        expect(link.getState()).toMatchObject({ status: 'ready', active: FAKE_BASE, notice: { tone: 'error', text: 'The Octatrack missed a reply, so nothing changed. Try again.' } })
+        expect(link.getState().notice?.card).toBeUndefined()
+        expect(localStorage.getItem(STAGE_CHUNK_KEY)).toBeNull() // nothing got through: nothing to remember
+        await link.update('PREVIEW VOL', one)
+        expect(link.getState().notice?.card).toBe(true)
+      } finally { log.mockRestore() }
+    })
+    it('does not send again after a refusal, a lost reply to another command or a cancelled sync', async () => {
+      const unit = fakeUnit(), base = fakeSession(unit)
+      let stages = 0, lose: 'begin' | 'chunk' | 'refused' | undefined
+      const connect: typeof base = async (...args) => {
+        const session = await base(...args)
+        return Object.create(session, { stage: { value: (...stage: Parameters<typeof session.stage>) => {
+          ++stages
+          if (lose === 'begin') throw new UploadUnconfirmedError('begin was not confirmed', session.status, new DOMException('fixture', 'NetworkError'), { command: 'begin' })
+          if (lose === 'chunk') throw new UploadUnconfirmedError('chunk was not confirmed', session.status, new DOMException('fixture', 'AbortError'), { command: 'chunk', chunkOffset: 0 })
+          if (lose === 'refused') throw new UploadUnconfirmedError('chunk was not confirmed', session.status, new VendorTransportError('The device kept refusing the submission.', true), { command: 'chunk', chunkOffset: 0 })
+          return session.stage(...stage)
+        } } })
+      }
+      const link = new OctatrackLink(unit.usb, connect, 100)
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        await link.connect()
+        unit.refusal = 7; await link.update('PREVIEW VOL', one)
+        expect(stages).toBe(1)
+        unit.refusal = undefined; lose = 'begin'; await link.update('PREVIEW VOL', one)
+        expect(stages).toBe(2)
+        lose = 'chunk'; await link.update('PREVIEW VOL', one)
+        expect(stages).toBe(3)
+        lose = 'refused'; await link.update('PREVIEW VOL', one) // the unit refused the SUBMIT: no piece size changes that
+        expect(stages).toBe(4)
+        expect(localStorage.getItem(STAGE_CHUNK_KEY)).toBeNull()
+      } finally { log.mockRestore() }
+    })
+    it.each([['256', 256], ['1024', 1024], ['999', 4044], ['', 4044]] as const)('starts in pieces of %s set by hand as %s bytes', async (stored, chunk) => {
+      localStorage.setItem(STAGE_CHUNK_KEY, stored)
+      const unit = fakeUnit(), link = new OctatrackLink(unit.usb, fakeSession(unit), 300), events = watch(link)
+      await link.connect(); await link.update('PREVIEW VOL', one); await link.keep()
+      expect(unit.stagings.map(item => item.chunk)).toEqual([chunk])
+      expect(events).toEqual([{ event: 'kept', ...chunk === 4044 ? {} : { frames: { chunk, restarts: 0 } } }])
+    })
   })
   it('says so when the device picker closes with no Octatrack chosen', async () => {
     const unit = fakeUnit()
@@ -882,6 +1004,31 @@ describe('loading a module set', () => {
     expect(text).toMatch(/^A track is using a module this sync changes or removes/)
     expect(text).toContain('then try again. Look for Tape Echo on the tracks.')
     expect(text).not.toContain('Deja Vu') // added by this sync: no track can be using it yet
+  })
+  it('names the effect in the slot the base reports, and the Parts for a machine when it reports none', async () => {
+    const { unit, link } = await linked('base', true); unit.modules = ['0000000a']
+    unit.refusal = 7; unit.inUseSlot = 10 // T2's FX2
+    const changes = [{ ...set[0], module: 'Tape Echo', replaces: true, heldAs: 'effect' as const, removes: true }, { ...set[1], module: 'POLY8', replaces: true, heldAs: 'machine' as const, removes: true }]
+    await link.update('Live', changes)
+    expect(link.getState().notice?.text).toMatch(/^Track 2 runs Tape Echo as its FX2 effect, and this sync removes it, so the Octatrack can’t change it now\. Pick another effect for FX2 on Track 2/)
+    expect(link.getState().notice?.text).not.toContain('POLY8')
+    expect(unit.kept).toEqual([]) // refused: nothing changed
+    unit.inUseSlot = 0 // a machine: the base checks the bank's Parts and names no slot
+    await link.update('Live', changes)
+    expect(link.getState().notice?.text).toMatch(/then try again\. Look for POLY8 as a track’s machine in all four Parts of this bank, and save each Part you change: the Octatrack checks the saved Parts too\. Look for Tape Echo as an effect on the tracks\./)
+  })
+  it('sends only the machines a package takes out through the Parts, and its updated ones to their pages', async () => {
+    const { unit, link } = await linked('base', true); unit.modules = ['0000000a']
+    unit.refusal = 7; unit.inUseSlot = 0
+    const group = { ...set[1], module: 'Machines', replaces: true, heldAs: 'machine' as const }
+    await link.update('Live', [{ ...group, holds: ['VECTOR'], keeps: ['FM Synth'] }])
+    const text = link.getState().notice?.text
+    expect(text).toContain('Look for VECTOR as a track’s machine in all four Parts of this bank')
+    expect(text).toContain('This sync updates FM Synth, so tracks can keep it, but no page of it may be open on the Octatrack.')
+    expect(text).not.toMatch(/Machines|FM Synth as a track’s machine/)
+    await link.update('Live', [{ ...group, keeps: ['VECTOR', 'FM Synth'] }]) // no member leaves: no Part can be the cause
+    expect(link.getState().notice?.text).toMatch(/^The Octatrack shows a page of VECTOR or FM Synth, which this sync updates/)
+    expect(link.getState().notice?.text).not.toContain('Parts')
   })
   it('trials the complete set without accepting any change before Keep', async () => {
     const { unit, link } = await loaded()

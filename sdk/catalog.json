@@ -73,13 +73,18 @@
       "addedAt": "2026-11-25T20:15:00Z"
     },
     {
+      "id": "ringbank",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-29T12:00:00Z"
+    },
+    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
     },
     {
       "id": "usb-audio-out-tracks-main-cue",
-      "version": "0.4.2-experimental",
+      "version": "0.4.3-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
     },
     {
@@ -178,6 +183,11 @@
       "addedAt": "2026-10-26T02:02:14Z"
     },
     {
+      "id": "scope",
+      "version": "0.2.0-experimental",
+      "addedAt": "2026-11-27T00:00:00Z"
+    },
+    {
       "id": "slow-lfo",
       "version": "0.1.0-experimental",
       "addedAt": "2026-11-05T12:00:00Z"
@@ -238,6 +248,11 @@
       "addedAt": "2026-11-19T14:20:00Z"
     },
     {
+      "id": "seq",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-27T20:30:00Z"
+    },
+    {
       "id": "grain",
       "version": "0.1.3-experimental",
       "addedAt": "2026-11-20T12:00:00Z"
@@ -251,6 +266,11 @@
       "id": "ungemach",
       "version": "0.1.0-experimental",
       "addedAt": "2026-11-25T20:05:10Z"
+    },
+    {
+      "id": "arr-rows",
+      "version": "0.2.0-experimental",
+      "addedAt": "2026-11-29T14:04:33Z"
     }
   ]
 }

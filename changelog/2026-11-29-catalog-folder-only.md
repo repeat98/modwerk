@@ -1,0 +1,2 @@
+- The vendored folder now holds only the module catalog: the last two kit files, their lock pins and the builder fingerprint's kit fields are gone, as nothing reads them since base 0.8.4.
+- The builder's random-set test fills the Octatrack bases again instead of skipping them silently.
