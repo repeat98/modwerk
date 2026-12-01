@@ -83,7 +83,8 @@ unless you edit that arrangement.
   and notes in `arrlend.work` what the setlist's copies look like. If the module was not there to stop it (a trial
   ended by a power cycle, the module removed) and stock saved those copies over arrangements 7 and 8, installing
   Songbook again and opening that project puts them back from `arrNN.sl`; anything else saved there in between is
-  kept. Still, **end a setlist (open ARR > BOOKS) before removing the module.**
+  kept. A copy edited there without the module but not renamed still counts as a copy, and the backup comes back
+  over it. Still, **end a setlist (open ARR > BOOKS) before removing the module.**
 - **Edits during a show** are written to each song's own file when the setlist ends (opening ARR > BOOKS, stopped).
   A RELOAD or a power cycle drops edits not yet written, as stock does for unsaved changes. A song renamed while a
   setlist plays keeps its old name.
