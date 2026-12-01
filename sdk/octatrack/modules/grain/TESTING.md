@@ -836,3 +836,19 @@ Emulator: audio matches the previous build within the run-to-run variation (not 
 Open before a release: POLY8 detours the same site, so the two cannot be installed together (a base event would solve it);
 the frame-cost curve has not been re-measured with `device:price` and the declared price is unchanged; `verify.py` passed
 for the p-lock change and was not re-run for the second one (the engine file is unchanged).
+
+## 0.2.0 on the final package, 30 November and 1 December 2026
+
+Package 520215cb (the one in this branch). The author's MKI, OS 1.40C.
+
+**Frame cost** (`device:price --curve`, development base 4c7eb79b, three 8 s readings a state, `evidence/frame-cost.json`):
+first instance 16.1 % of a frame, a second one 8.6 % more (0.1.3 read 33.3 % for the first). At rest, installed and unused,
++0.4 points of the mean. Admitted on the empty pattern (longest frame 51.8 %, none dropped); refused on the medium pattern
+(105.3 % with Grain on T1). The scene without Grain was not measured on its own. With Grain on T1 and T3 the longest frame
+was 113.9 % with three renders skipped, with the Part's CPU allowance raised for the curve's picks.
+
+**POS eighths in the XVOL lock byte** (1 December, by hand on the unit): POS locked with eighths on a trig; the trig copied,
+pasted and its locks cleared; the track switched to Flex and to Static with the lock still there, the crossfader moved.
+The author reports everything correct and no volume jump.
+
+**Not run:** `npm run test:procedure` (the scripted unit pass and soak), the MKII.
