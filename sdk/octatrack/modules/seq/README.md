@@ -162,3 +162,5 @@ SEQ is by [ilia-murzinov](https://github.com/ilia-murzinov), MIT
 ![SEQ Harmony on a MIDI track with RAND selected (emulator).](media/seq-harmony-midi-emulator.png)
 
 ![SEQ clear menu (emulator).](media/seq-clear-menu-emulator.png)
+
+![SEQ rhythm page with DEST EVRB / MIX after scrolling D past AMP BAL (MKII, E-Verb on FX2).](media/seq-dest-everb-mix.png)

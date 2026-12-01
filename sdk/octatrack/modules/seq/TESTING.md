@@ -18,8 +18,9 @@ Fix: read those lea operands (`0x4003ac28` / `0x4003aa20`) before indexing.
 | Check | Where | Result |
 | --- | --- | --- |
 | `test_fx_dest_follows_base_lea_sites` | host `test_seq_port.py` | pass: `seq.s` uses `FX1_LEA`/`FX2_LEA`, no stock `FX*_IDS` absolutes |
+| `test_plock_trig_fx_dests_use_lea_validity_and_lock_store` | host `test_seq_port.py` | pass: dest order includes FX1/FX2 page-1; seek validity and labels use `ef_fx_dest` leas; `ef_yes`→`ef_fill`→`ef_plk_save`; `ed_store` writes `LOCK0+ef_dest` through `DEST_LAST` 29 |
 | full `test_seq_port.py` | host | pass |
-| `device:test` / `test:procedure` case that picks a Modwerk FX and scrolls D | emulator or unit | **not written** — `device:test` has no SEQ DEST assertion; needs LCD or a DEST-label peek |
+| `fx_plock_unit.py` dest sweep TRIG+PLCK | unit (share socket) | pass: E-Verb on T2 FX2; scroll D with PULS/ROT/DEPTH; YES; MEM peek LOCK0 — TRIG wrote flats incl. FX2 25/27/29; PLCK wrote 18–29 incl. all FX2 24–29 (`/tmp/fx-plock-sweep.log`) |
 | octabam `verify_seq_scenarios.py` | image gate | not ported to Modwerk |
 
 ### Unit — stage 1 (agent, 1 Dec 2026)
@@ -33,7 +34,9 @@ Resonator for the author's check). Rolled back; no Keep.
 | FX2 = E-Verb: knob D past AMP BAL | pick E-Verb (FX2 id2pos row 15), TRACK+PAGE, enc D; LCD `/tmp/seq-fx-shots/21-dest1.png` | pass: DEST shows **EVRB / MIX** |
 | FX2 = Resonator | not driven by agent this pass | not run (author covered below) |
 | FX2 = stock Delay | pick Delay after E-Verb did not stick; LCD still EVRB | not clean this pass |
-| FX1 Modwerk FX / PLCK write / open at Undo | — | not run |
+| PLCK/TRIG YES with FX dest (host path) | `test_plock_trig_fx_dests_use_lea_validity_and_lock_store` | pass (assembly) |
+| Dest sweep TRIG+PLCK, peek locks | `fx_plock_unit.py --track 2` | pass: see Automated table |
+| FX1 Modwerk FX / open at Undo | — | not run |
 
 `pick:T1:FX2:Name` fails on this twin (`effectTables` lea sites are for
 another base layout). Manual LEVEL via `modwerk_fx2_id2pos` works.

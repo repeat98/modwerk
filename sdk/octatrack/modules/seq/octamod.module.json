@@ -120,7 +120,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.1-experimental",
-      "sourceSha256": "55bb554360ad6898da9870ecef7255db7446d3542f6b58efdcd3200835cf6c46",
+      "sourceSha256": "f4c271507d3323366db1760e8e75d8c29c9641e599f19f288469a0fb3739d84c",
       "cycles": [
         {
           "processor": "coldfire",
@@ -189,7 +189,8 @@
           "media/seq-rhythm-audio-emulator.png",
           "media/seq-harmony-audio-emulator.png",
           "media/seq-harmony-midi-emulator.png",
-          "media/seq-clear-menu-emulator.png"
+          "media/seq-clear-menu-emulator.png",
+          "media/seq-dest-everb-mix.png"
         ],
         "screenshotStyle": "black-and-white"
       }
@@ -213,7 +214,7 @@
         "page": "SEQ rhythm",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.1.1-experimental",
         "imageSha256": "5c88a76b8748de8e656351884e2249805061c2d803ca387820fd2c74a565d771",
         "setup": "MKII over USB, 27 November 2026: development twin 43ac24652a89f28b RAM-booted, SEQ package 5c88a76b accepted, pattern A02. LCD read at integer scale 2, greyscale, not edited."
       }
@@ -230,9 +231,9 @@
         "page": "SEQ rhythm",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.1.1-experimental",
         "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
+        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
       }
     },
     {
@@ -247,9 +248,9 @@
         "page": "SEQ Harmony",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.1.1-experimental",
         "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
+        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
       }
     },
     {
@@ -264,9 +265,9 @@
         "page": "SEQ Harmony",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.1.1-experimental",
         "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
+        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
       }
     },
     {
@@ -281,9 +282,26 @@
         "page": "SEQ clear",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.1.1-experimental",
         "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
+        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
+      }
+    },
+    {
+      "path": "media/seq-dest-everb-mix.png",
+      "captureType": "hardware",
+      "caption": "With E-Verb on FX2, turn D past AMP BAL: DEST shows EVRB / MIX (issue #2490).",
+      "alt": "SEQ rhythm page with DEST EVRB MIX after scrolling knob D past AMP BAL.",
+      "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "SEQ rhythm",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
+        "setup": "MKII over USB, 1 Dec 2026: twin 0c8b6906b80812ae RAM-booted, SEQ 0.1.1-experimental ffb0ab4d + E-Verb trial; E-Verb on T1 FX2; TRACK+PAGE; enc D past AMP BAL. LCD integer scale 2, greyscale, not edited."
       }
     }
   ],
@@ -299,7 +317,8 @@
       "media/seq-rhythm-audio-emulator.png",
       "media/seq-harmony-audio-emulator.png",
       "media/seq-harmony-midi-emulator.png",
-      "media/seq-clear-menu-emulator.png"
+      "media/seq-clear-menu-emulator.png",
+      "media/seq-dest-everb-mix.png"
     ]
   }
 }
