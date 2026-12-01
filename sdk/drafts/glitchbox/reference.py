@@ -30,6 +30,7 @@ BROKEN = (0, 2, 1, 3)   # root, fifth, third, octave
 DECAY = 0x6ba27e        # three semitones down a repeat (Q23)
 REVERSE = 0xe00000      # -1 (Q21)
 SEED = 0x123456
+MAKEUP = 0x5a827a       # +3 dB on the glitch: x 0.7071 then x 2
 LFSR_TAPS = 0xe10000
 
 
@@ -256,7 +257,7 @@ class Model:
         env = min(e1, e2)
         if env < 0:
             env = 0
-        wet = lim(mpy(rep, env))
+        wet = lim(w56(mpy(lim(mpy(rep, env)), MAKEUP) << 1))
         x[0x31] = wet
         return tuple(lim(mac(mpy(wet, x[0x1b]), live, x[0x1c])) for live in (left, right))
 

@@ -51,10 +51,10 @@ On MKI, FUNC is labelled FUNCTION.
 ## Compatibility and limitations
 
 - FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words, stopping short of Sidechain Compressor's key window). On FX1 it passes the track dry.
-- Mono capture: the replay is the track's mono sum on both sides.
+- Mono capture: the replay is the track's mono sum on both sides, raised 3 dB to sit level with a stereo track; loud peaks are limited at full scale.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing; [issue #2491](https://github.com/repeat98/modwerk/issues/2491) asks for a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
-- Cost in dsp_host: about 110 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet.
+- Cost in dsp_host: about 117 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet.
 
 ## Tests and measurements
 

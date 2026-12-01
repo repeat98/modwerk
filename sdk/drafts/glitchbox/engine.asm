@@ -20,7 +20,7 @@
 ; Per sample: an interpolated read head wrapping inside the window at the
 ; repeat's rate (Q21), a trapezoid envelope over the repeat (SHAP: the fade
 ; from 1/64 of it, rising evenly, to half of it each side) and the crush; the glitch is the replay under
-; the envelope, silent between glitches, and MIX blends it with the dry track.
+; the envelope (+3 dB), silent between glitches, and MIX blends it with the dry track.
 ;
 ; Knobs (value<<16): page 1 TIME r6+0 (0-4), ACT r6+1, SHAP r6+2, RPT r6+3
 ; (0-7: 1-8 repeats), MIX r6+4; page 2 TYPE slot 6 (r6+$c bits 16-23, 0-2),
@@ -336,9 +336,14 @@ gbnv:
         move    #>$0,y0
         tmi     y0,b
         move    b,y1
-; The glitch: the replay (a quarter of the mono sum) x env x 2, the mono sum at full scale.
+; The glitch: the replay (a quarter of the mono sum) x env x 2, the mono sum at full scale,
+; then +3 dB (x 0.7071 x 2), as loud as a stereo track's two sides; limited at full scale.
         move    x:(r7+$30),x0
         mpy     x0,y1,a
+        move    a,x0
+        move    #>$5a827a,y1
+        mpy     x0,y1,a
+        asl     #1,a,a
         move    a,x:(r7+$31)
 ; Left and right: glitch x MIX + dry x (1 - MIX).
         move    a,x0

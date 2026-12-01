@@ -49,7 +49,7 @@ class Constants(unittest.TestCase):
 
     def test_engine_carries_the_same_hex(self):
         text = (HERE / "engine.asm").read_text().lower()
-        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.T1) + [R.DECAY, R.REVERSE, R.SEED, R.LFSR_TAPS]:
+        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.T1) + [R.DECAY, R.REVERSE, R.SEED, R.LFSR_TAPS, R.MAKEUP]:
             self.assertIn(f"#>${w:06x}", text)
 
     def test_the_longest_slice_and_four_back_fit_the_ring(self):
