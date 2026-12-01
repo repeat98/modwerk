@@ -1,4 +1,4 @@
-        | SPDX-License-Identifier: GPL-3.0-or-later
+        | SPDX-License-Identifier: GPL-2.0-or-later
         | Modwerk's Analog Rytm MKII base, the lean engine (Nathaniel Pavel), the modulation: do not run three modulation passes of the
         | audio interrupt in the blocks where they change nothing, and clear 56 flags with a shorter loop.
         | Stock OS 1.74, vector 191, once a block of 32 frames. Nothing here changes a value stock would have

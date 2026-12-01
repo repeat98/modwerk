@@ -1,4 +1,4 @@
-        | SPDX-License-Identifier: GPL-3.0-or-later
+        | SPDX-License-Identifier: GPL-2.0-or-later
         | Modwerk's Analog Rytm MKII base, the lean engine (Nathaniel Pavel), the effects: do not compute the send mixer, the delay
         | and the reverb where the result is known to be zero. Stock OS 1.74, audio interrupt, once a block of 32
         | frames. Stock runs all three in full in every block (the three measured 16.4 points of the block on

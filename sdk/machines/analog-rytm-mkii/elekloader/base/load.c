@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Every base (base.json's common): the audio load for the link's LOAD and the diagnostics log (diag.c), at no cost to
 // the audio interrupt. The core measures each audio block (32 frames, 1,500 a second) from its ev_render_in to its
 // ev_render_out as a share of the time between two blocks: core_audio_load, 256 = the whole period

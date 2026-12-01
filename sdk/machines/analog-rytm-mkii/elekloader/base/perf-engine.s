@@ -1,4 +1,4 @@
-        | SPDX-License-Identifier: GPL-3.0-or-later
+        | SPDX-License-Identifier: GPL-2.0-or-later
         | Modwerk's Analog Rytm MKII base, the lean engine (Nathaniel Pavel), the rest of the engine: four places of the audio interrupt
         | (stock OS 1.74, vector 191, once a block of 32 frames) where work is left out in the blocks in which
         | it would write what is there already. Nothing here changes a value stock would have produced.

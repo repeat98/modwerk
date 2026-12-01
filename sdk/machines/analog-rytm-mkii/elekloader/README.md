@@ -120,8 +120,8 @@ This base is Modwerk's, not elekloader's core-ar2, and its core work happens her
   links in the 3.7 MiB area `0x47B50000–0x47F00000` ([shared mod memory](../README.md#memory-and-budgets)), where
   `sendbus.c`'s `MODS_END` ends the send effects' work area. It is not 0.8: a mod that asks for core-ar2 0.8
   (`resources.core`) must stay refused here. Modules still ask for the 0.7 interface (`machine.json`'s
-  `sdk.core.version`), so they link on core-ar2 0.7 and older development bases too. `coreDdr` goes by version alone:
-  before an upstream Rytm core of 0.7.1 or later joins the catalogue, `kit-devices.test.ts` fails.
+  `sdk.core.version`), so they link on core-ar2 0.7 and older development bases too. `coreDdr` goes by version alone
+  (`src/engine/elektron/devices.ts`), so a core from elsewhere numbered 0.7.1 or later would get the same area.
 - **No core-ar2 0.8 or later.** core-ar2 0.8 (elekloader v0.9.0) jumps from the same two lock sites the lock words
   use, `0x40008f98` (row load) and `0x40009216` (lock rebuild). This base cannot take it, an elekloader mod that needs
   0.8 or later does not run on it, and a mod that uses the send bus does not run on core-ar2.

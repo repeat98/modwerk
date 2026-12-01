@@ -1,4 +1,4 @@
-        | SPDX-License-Identifier: GPL-3.0-or-later
+        | SPDX-License-Identifier: GPL-2.0-or-later
         | Modwerk's Analog Rytm MKII base, the lean engine (Nathaniel Pavel), the sample voices: skip the sample engine's interpolation and
         | decimation for a voice that has nothing to play.
         |

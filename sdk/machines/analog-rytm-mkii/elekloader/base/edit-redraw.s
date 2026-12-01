@@ -1,4 +1,4 @@
-| SPDX-License-Identifier: GPL-3.0-or-later
+| SPDX-License-Identifier: GPL-2.0-or-later
 | Modwerk's Rytm base: performance and scene edit redraw on LEFT and RIGHT
 | (Nathaniel Pavel). OS 1.74.
 |

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Modwerk's Analog Rytm MKII base, the lean engine's CPU mark (Nathaniel Pavel): a word in the status bar while the
 // audio interrupt is close to using its whole period (CPU), and another while it does (OVR).
 //

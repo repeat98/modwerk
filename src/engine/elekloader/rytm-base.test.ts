@@ -161,7 +161,7 @@ describe.runIf(STOCK && FX)('a Rytm set built on the Modwerk base with the owner
 })
 
 // The mod area a set gets, through the same builder path and the owner's stock OS (MODWERK_RYTM_STOCK): base 0.7.1 on
-// links every set in the 3.7 MiB at 0x47b50000 (the kit's coreDdr, src/engine/elektron/kit-devices.ts). The buffers are
+// links every set in the 3.7 MiB at 0x47b50000 (the Rytm's coreDdr, src/engine/elektron/devices.ts). The buffers are
 // packages made here: a return and a .bss of the size named, no stock bytes. Run locally; CI has no stock file.
 describe.runIf(STOCK)('a Rytm set\'s mod area on the Modwerk base with the owner\'s OS', () => {
   const BASE = 'https://modwerk.test/elekloader/'

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Every base (base.json's common): the unit's diagnostics log, in the Octatrack's layout (diag.h), filled from what
 // the Rytm base sees: the audio load (load.c, from the CPU mark's sums), the time between UI ticks, the keys pressed and
 // whether the sequencer plays. Numbers and stock key codes only: no names, patterns or audio. The link's DIAG names

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
+/* SPDX-License-Identifier: GPL-2.0-or-later
  * The Analog Rytm MKII's glue for the machine-neutral runtime loader (sdk/runtime/loader, README.md "Porting to another
  * machine"), after the Model:Cycles' (sdk/machines/model-cycles/elekloader/base/runtime.c, durchgemacht) and the
  * Octatrack's, and the trampolines from core-ar2's hook bus to the live modules' hooks. Every base (base.json's common).

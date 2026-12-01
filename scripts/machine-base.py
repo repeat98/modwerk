@@ -282,7 +282,7 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
     without `add` (a variant that leaves them out) only common is merged, and with no common either the imported
     recipe is staged alone; `leave` takes add without what its patterns match. `dev` merges base.json's dev on top,
     for a development base. base.json's `version` names the base in place of the imported recipe's: the builder picks
-    a base's mod area by it (the kit's coreDdr)."""
+    a base's mod area by it (the device's coreDdr, src/engine/elektron/devices.ts)."""
     own = APP / 'sdk/machines' / machine / 'elekloader'
     source = APP / 'sdk/machines' / config.get('source', machine) / 'elekloader'
     mods = root / 'mods'

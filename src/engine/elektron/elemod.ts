@@ -18,8 +18,8 @@ export type LinkDevice = {
   areas: Record<string, [number, number]>; ddr: [number, number]; sramCode: [number, number]; fastTable: string; protected: [number, number, string][]
   /** Stock routines no mod may reference (an absolute symbol or relocation) or copy, such as boot-flash writers. */
   noLink?: [number, number, string][]
-  /** [core version, area]: from that core on, the area in place of ddr, whatever the set's size (the kit's coreDdr,
-   * link.ts's ddrFor). The site builds through the kit, so take a device's table from the kit's own profile. */
+  /** [core version, area]: from that core on, the area in place of ddr, whatever the set's size (devices.ts's coreDdr,
+   * as the package linker reads it). Take a device's table from its profile there. */
   coreDdr?: readonly (readonly [string, readonly [number, number]])[]
   /** Larger areas for a set that does not fit ddr, smallest first: the set takes the first it fits, so a set that fits
    * ddr links exactly as before. unless: a linker symbol; a mod that imports or references it cannot use that area (it

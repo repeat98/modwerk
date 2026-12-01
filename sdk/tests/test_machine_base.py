@@ -481,7 +481,7 @@ class MachineBases(unittest.TestCase):
             machine_base.variants({"variants": {"bad": {"add": False, "leave": ["bus_*"]}}})
 
     def test_the_rytm_base_stages_its_own_version_over_the_imported_recipe_in_every_variant(self):
-        # The builder picks a base's mod area by its version (the kit's coreDdr), so base.json names it and the
+        # The builder picks a base's mod area by its version (the device's coreDdr, src/engine/elektron/devices.ts), so base.json names it and the
         # imported mod.json stays exact. reference.keeps cannot hold the version then.
         config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
         imported = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/core-ar2/mod.json").read_text())

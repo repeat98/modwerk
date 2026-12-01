@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-2.0-or-later
 // The Rytm's link over USB MIDI. Every base (base.json's common) answers IDENT (with the set identity:
 // the CRC32 and length of the .run block, taken at boot), DIAG, LOAD and LOG (the diagnostics log,
 // diag.c), and runs a module on trial (UP_PART, UP_RUN, MODS: the runtime loader, modules.c) with
