@@ -218,8 +218,9 @@ static __attribute__((noinline)) void move_bytes(volatile uint8_t *to, const vol
 /* Keep a track's own sound and settings as it joins a group (once: a kept copy stays until it is put back). */
 static void keep_own(unsigned int track, int kit)
 {
-    if (own_kit[track] == kit) {
-        return;
+    if (own_kit[track] >= 0) {
+        return; /* kept already: a regroup while it stays linked (VOICES 3 to 2 on the way to 1, on another pattern
+                 * or kit) must not keep the lead's copy over its own (on a unit: the pattern settings were lost) */
     }
     move_words(own_sound[track], (const volatile uint32_t *)(KIT_SOUNDS + SOUND_STRIDE * track), SOUND_WORDS);
     const uint32_t pattern = CURRENT_PATTERN;
@@ -231,20 +232,22 @@ static void keep_own(unsigned int track, int kit)
     own_kit[track] = (int16_t)kit;
 }
 
-/* Put back a track's own sound and settings as it leaves its group, if they came from the kit (and pattern) on now;
- * its next note then loads that sound in full. */
+/* Put back a track's own sound and settings as it leaves its group: the settings into the pattern they came from,
+ * whichever pattern is on now (each pattern has its own memory: emulator, A01 at 0x41776cb8 and A02 at 0x41794844;
+ * a project load drops what was kept), the sound if the kit on is the one it came from; its next note then loads
+ * that sound in full. (On a unit, VOICES 1 set on another pattern left the first pattern with the lead's settings.) */
 static void restore_own(unsigned int track, int kit)
 {
     if (own_kit[track] < 0) {
         return;
     }
+    const uint32_t pattern = own_pattern[track];
+    if (pattern) {
+        move_bytes((volatile uint8_t *)(pattern + TRACK_STRIDE * track + TRACK_SETTINGS), own_settings[track],
+                   TRACK_SETTINGS_BYTES);
+    }
     if (own_kit[track] == kit) {
         move_words((volatile uint32_t *)(KIT_SOUNDS + SOUND_STRIDE * track), own_sound[track], SOUND_WORDS);
-        const uint32_t pattern = CURRENT_PATTERN;
-        if (pattern && pattern == own_pattern[track]) {
-            move_bytes((volatile uint8_t *)(pattern + TRACK_STRIDE * track + TRACK_SETTINGS), own_settings[track],
-                       TRACK_SETTINGS_BYTES);
-        }
         LOADED_SOUND[track] = 0;
     }
     own_kit[track] = -1;
