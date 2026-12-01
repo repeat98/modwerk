@@ -7,7 +7,8 @@
 - STOP drops FB of each frozen echo (FX2 DELAY with LOCK on or FB 127) to 105 in the lane, the scene output and both
   record copies, keeps SEND and LOCK, holds it while stopped and puts the own FB back at PLAY
 - an echo that cannot loop, another FX2 and VOL are left alone
-- a Part change while it rings, the new Part with another FX2 there: left to stock (it breaks off on the unit anyway)
+- a Part change while it rings, the new Part with another FX2 there: FB 0 (one last repeat) until the effect changes,
+  then the new effect's own value
 - a Part change to a Part with DELAY there too: the new FB lowered to 122 for 20 s of playing, then its own
 - STOP during a Part hold lowers FB to 105 until PLAY
 - a lock or knob that takes a slot ends the hold on that track and keeps its value
@@ -145,12 +146,17 @@ with tempfile.TemporaryDirectory() as tmp:
         setvals(0, LOFI)
         setvals(3, (50, 127, 100, 30, 60, 64))
         tick()                                      # ...and keeps the running effects
-        check(f'{name}, other effect there: left alone', vals(0) == {LOFI}, str(vals(0)))
+        check(f'{name}, other effect there: FB 0, the rest as stock set it', vals(0) == {(11, 0, 33, 44, 55, 66)}, str(vals(0)))
         check(f'{name}, DELAY there too: its own values, FB 122', vals(3) == {(50, 122, 100, 30, 60, 64)}, str(vals(3)))
         tick(1198)
         check(f'{name}: held 20 s of playing, less a tick', vals(3) == {(50, 122, 100, 30, 60, 64)})
         tick()
         check(f'{name}: then its own FB', vals(3) == {(50, 127, 100, 30, 60, 64)}, str(vals(3)))
+        check(f'{name}: the other one still at FB 0', vals(0) == {(11, 0, 33, 44, 55, 66)})
+        for c in (0, 1):                            # the track's trig: LOFI runs
+            ram[rec(0, c) + FX2 + 1] = 0x1c
+        tick()
+        check(f'{name}: once the effect changed, its own value', vals(0) == {LOFI}, str(vals(0)))
         after = snap()
         tick(600)
         check(f'{name}: and nothing more', snap() == after)

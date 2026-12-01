@@ -10,10 +10,11 @@
  *   tail, until PLAY puts its own FB back.
  * - A Part change (another Part, or a pattern of another bank) while it rings,
  *   to a Part with DELAY on that track too: the new Part's FB is lowered to
- *   LOW_PART for HOLD ticks of playing. To a Part with another FX2 there, the
- *   echo breaks off after two repeats whatever Defrost does: holding all the
- *   DELAY's values until the effect changed did not help (MKI, 1 December
- *   2026), so it leaves that track alone.
+ *   LOW_PART for HOLD ticks of playing. To a Part with another FX2 there,
+ *   stock keeps the DELAY running until the track's next trig but breaks it
+ *   off after about two repeats whatever its values (MKI, 1 December 2026);
+ *   Defrost sets its FB to 0 so it ends after one, and gives the new effect
+ *   its own value once the trig has changed it.
  *
  * FB falling gradually sounded no different, turning LOCK off moved the last
  * repeat closer, and STOP, STOP, STOP stays stock's: it cuts the echo at once
@@ -75,7 +76,7 @@ struct defrost_api { volatile uint32_t value; };   /* modwerk_runtime_api */
 
 #define MAGIC 0x44465232u      /* "DFR2": card builds do not zero .bss */
 
-enum { UNTIL_PLAY = 1, UNTIL_TIME };
+enum { UNTIL_PLAY = 1, UNTIL_TIME, UNTIL_SWITCH };
 
 struct defrost_track {
     uint8_t mode;              /* 0 free, else when its own values come back */
@@ -173,10 +174,15 @@ static void on_part(struct defrost_state *s)
         struct defrost_track *d = &s->t[t];
         d->mode = 0;                            /* the Part rewrote the lane: nothing to put back */
         d->slots = 0;
-        if (!(s->frozen >> t & 1u) || !delay_runs(t) || ids[t] != DELAY_ID) continue;
+        if (!(s->frozen >> t & 1u) || !delay_runs(t)) continue;
         d->own[FB] = lane(t)[24u + FB];
-        write(d, t, FB, lower(d->own[FB], LOW_PART));
-        d->mode = UNTIL_TIME;
+        if (ids[t] == DELAY_ID) {               /* DELAY here too: a lower FB for a while */
+            write(d, t, FB, lower(d->own[FB], LOW_PART));
+            d->mode = UNTIL_TIME;
+        } else {                                /* another effect waits for the trig: one last repeat */
+            write(d, t, FB, 0);
+            d->mode = UNTIL_SWITCH;
+        }
         any = 1;
     }
     s->left = HOLD;
@@ -212,7 +218,8 @@ void defrost_tick(struct defrost_api *api)
                 if ((d->slots >> k & 1u) && lane(t)[24u + k] != d->put[k]) taken = 1;
             if (taken                                           /* a lock or knob took a slot */
                 || (d->mode == UNTIL_PLAY && start)
-                || (d->mode == UNTIL_TIME && timed))
+                || (d->mode == UNTIL_TIME && timed)
+                || (d->mode == UNTIL_SWITCH && !delay_runs(t)))  /* the trig changed the effect */
                 release(d, t);
         }
         if (frozen_echo(t)) frozen |= (uint8_t)(1u << t);

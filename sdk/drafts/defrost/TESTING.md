@@ -1,15 +1,31 @@
 # Defrost testing
 
-Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
+Everything below was run on one Octatrack MKI, OS 1.40C, over USB, by the author (Andrey-Sidorkin) listening and an agent reading the unit's RAM. Each package ran as a 120 s trial in RAM, never kept. "Heard" means the author's ears; "read" means a RAM read over the developer link.
+
+## Host gate
+
+`python3 -B verify.py`: 26 checks pass on the code of commit `cd2ea3903` (STOP, PLAY, both kinds of Part change, a taken slot, garbage state, the generated unit).
 
 ## On the unit
 
-Not tested.
+Builds: development twin of base 0.8.2 (`46c30886`, booted to RAM) and the flashed base 0.8.2 (`24e480c4`).
+
+- **Where the values live (read, twin).** With T1's DELAY at FB 20, VOL 30, BASE 40, WDTH 50, LOCK on, the frame record showed those values at +26/+28/+30/+32 and LOCK at +52; the live lane and the scene output held the same.
+- **STOP, STOP, STOP without Defrost (heard, twin):** cuts a frozen echo at once. Defrost leaves it to stock.
+- **Writing only the frame record (heard, twin):** no audible change; stock rebuilds it every frame. Hence the lane and the scene output are written too.
+- **Turning LOCK off at the end of a fade (heard, twin):** the last repeat came closer. Defrost leaves LOCK alone.
+- **FB falling gradually over 3 s, 6 s, or on a cubic (heard, twin):** sounded the same as a single drop; most of the loop goes in the first repeats.
+- **A single drop at STOP (heard, twin):** FB 90 ended it in two repeats, 115 was too long, 105 kept. PLAY froze the echo again as before.
+- **Part change in an arrangement, T1 DELAY → LOFI in the new Part, no trig on T1 there (heard and read, twin):** stock keeps DELAY running (record FX2 id 8) but applies the new Part's values at once. The echo broke off after about two repeats; with Defrost holding every DELAY value on both pages (read in the lane and records) it still broke off the same way, and with T1's VOL the same in both Parts. Not fixable from the module; that code was dropped.
+- **Final build `cd2ea3903` on the flashed base (heard):** STOP fades the frozen echo smoothly; PLAY freezes it again.
+- **Part change to a Part with DELAY on the track too:** not tested.
 
 ## Stock flows
 
-Not tested. List the stock flows you compared with and without the module (docs/module-guides/README.md, Leave stock flows alone).
+- **Pattern contents (seen, flashed base, project copy):** T1 in pattern 1 (step 1 trig, step 2 trigless) and pattern 2 (empty) unchanged after an arrangement run with STOP, PLAY and two Part changes, first without Defrost, then with it (7 fades).
+- **An unexplained change (reported, flashed base):** after an earlier trial on the developer's own project the author found trigless locks and a new trig on T1 in two patterns, and a tempo change entering the arrangement. Defrost writes only FX2 values in RAM, never pattern memory or the tempo; the A/B run above did not reproduce it. Cause unknown.
+- Saving and loading projects, Parts and patterns, scenes, recording, MIDI: not tested.
 
 ## Performance
 
-Not measured. Listing it needs evidence/performance.json: npm run perf:audit -- template coldfire (docs/MODULE_PERFORMANCE.md).
+Not measured. Each UI tick reads the transport, the Part and eight FX2 ids and writes only when a fade starts or ends. `npm run device:price` has not been run.
