@@ -155,7 +155,9 @@ describe('the Zoom link', () => {
       pedal.patch!.splice(0, 146, ...edited)
       const before = pedal.sent.length
       await expect(link.readPatches()).rejects.toThrow('Patch changes require')
-      expect(pedal.sent.slice(before)).toEqual([])
+      // Only patch traffic counts: the link's MIDISTOMP hello after connecting (7D) waits on the shared lock behind
+      // earlier links' hellos, so it may go out inside this window or before it.
+      expect(pedal.sent.slice(before).filter(m => m[1] !== 0x7d)).toEqual([])
       expect(parseCurrentPatch(pedal.patch!)?.name).toBe('Edited')
     })
     it('saves nothing when the pedal plays another patch than the one the page shows', async () => {
