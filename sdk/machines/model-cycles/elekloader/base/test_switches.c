@@ -2,7 +2,7 @@
 // switches.c with machines.c on the host (sdk/tests/test_machine_base.py): PUNCH and GATE with MACHINES held, the
 // LEDs, and MACHINES' press and release, against a made-up project of six sounds and the loader's rows.
 // cc -std=c11 -DMODWERK_HOST -DMODWERK_RUNTIME_EVENTS -I . -I <loader> -I <upload> -I <include>
-//     machines.c switches.c params.c test_switches.c
+//     machines.c switches.c params.c voice.c test_switches.c
 #include <stdio.h>
 #include <string.h>
 #include "loader.h"
@@ -18,6 +18,7 @@ void mw_machines_boot(void);
 int mw_switch_press(void *view, int32_t parameter);
 int mw_switch_leds(int32_t track, int32_t gate, int32_t punch);
 int mw_switch_mach(int fresh, void *event, void *view);
+void mw_test_own(uint32_t entry, int32_t pmod, char *voice, const char *params) { (void)entry; (void)pmod; (void)voice; (void)params; }   // voice.c
 void mw_test_mark(void *bmp, int x0, int y0, int x1, int y1, int f) { (void)bmp; (void)x0; (void)y0; (void)x1; (void)y1; (void)f; }
 
 static int failed;

@@ -307,13 +307,17 @@ class MachineBases(unittest.TestCase):
                 sites.contributions([bad])
         registry = sites.events.load()
         self.assertEqual([(e["event"], e["index"], e["room"]) for e in registry["events"]],
-                         [("ev_boot", 4, 0), ("ev_key_leds", 5, 0), ("mw_machines", 6, 8), ("mw_machine_switches", 7, 8)])
+                         [("ev_boot", 4, 0), ("ev_key_leds", 5, 0), ("mw_machines", 6, 8), ("mw_machine_switches", 7, 8),
+                          ("mw_voice_hooks", 8, 8), ("mw_sound_word", 9, 1)])
         words = sites.build.subscribe([0xffffffff] * 4, sites.contributions(["mw_machines=rec:50"]), {"rec": 0x22e},
                                       registry=registry)
         self.assertEqual(words, [0xffffffff] * 6 + [50 << 24 | 0x22e])
         words = sites.build.subscribe([0xffffffff] * 4, sites.contributions(["mw_machine_switches=sw:40"]), {"sw": 0x240},
                                       registry=registry)
         self.assertEqual(words, [0xffffffff] * 7 + [40 << 24 | 0x240])
+        words = sites.build.subscribe([0xffffffff] * 4, sites.contributions(["mw_voice_hooks=h:30", "mw_sound_word=w:30"]),
+                                      {"h": 0x250, "w": 0x258}, registry=registry)
+        self.assertEqual(words, [0xffffffff] * 8 + [30 << 24 | 0x250, 30 << 24 | 0x258])
 
     def test_model_cycles_machine_switches_on_the_host(self):
         """switches.c: MACHINES held + PUNCH or GATE on a switch machine's track, its LEDs and MACHINES' release; stock's
@@ -328,7 +332,7 @@ class MachineBases(unittest.TestCase):
                             "-DMODWERK_RUNTIME_EVENTS", "-DRUNTIME_MODULES=16u", "-DRUNTIME_POOL_BYTES=65536u",
                             "-I", here, "-I", APP / "sdk/runtime/loader", "-I", APP / "sdk/runtime/upload",
                             "-I", APP / "sdk/machines/model-cycles/include", here / "machines.c", here / "switches.c",
-                            here / "params.c", here / "test_switches.c", "-o", temp + "/t"], check=True, capture_output=True)
+                            here / "params.c", here / "voice.c", here / "test_switches.c", "-o", temp + "/t"], check=True, capture_output=True)
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -346,7 +350,26 @@ class MachineBases(unittest.TestCase):
                             "-DMODWERK_RUNTIME_EVENTS", "-DRUNTIME_MODULES=16u", "-DRUNTIME_POOL_BYTES=65536u",
                             "-I", here, "-I", APP / "sdk/runtime/loader", "-I", APP / "sdk/runtime/upload",
                             "-I", APP / "sdk/machines/model-cycles/include", here / "machines.c", here / "switches.c",
-                            here / "params.c", here / "test_params.c", "-o", temp + "/t"], check=True, capture_output=True)
+                            here / "params.c", here / "voice.c", here / "test_params.c", "-o", temp + "/t"], check=True, capture_output=True)
+            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_model_cycles_voice_on_the_host(self):
+        """voice.c: k 31's descriptor at boot, MACHINES + DECAY and LFO + MACHINES + DECAY with and without an owner in
+        mw_sound_word, MACHINES as a modifier, k 31 and its destinations in the record, and the voice loop's updates
+        switching to mw_voice_update while a mw_voice_hooks record is in the row, and back."""
+        import shutil, subprocess
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        here = APP / "sdk/machines/model-cycles/elekloader/base"
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-DMODWERK_HOST",
+                            "-DMODWERK_RUNTIME_EVENTS", "-DRUNTIME_MODULES=16u", "-DRUNTIME_POOL_BYTES=65536u",
+                            "-I", here, "-I", APP / "sdk/runtime/loader", "-I", APP / "sdk/runtime/upload",
+                            "-I", APP / "sdk/machines/model-cycles/include", here / "machines.c", here / "switches.c",
+                            here / "params.c", here / "voice.c", here / "test_voice.c", "-o", temp + "/t"],
+                           check=True, capture_output=True)
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 

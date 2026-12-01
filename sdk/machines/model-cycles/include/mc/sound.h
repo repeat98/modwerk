@@ -20,15 +20,16 @@
  * Every bit is taken. What comes later gets another place.
  *
  * k 23 .. 26 (+66 .. +73) hold P1 .. P4, the parameters of the track's machine (mc/machine.h, struct mw_machine_param),
- * saved in record slots 24 .. 27 (+76 .. +83) as they are. k 27 has no record slot left; k 28 .. 31 are the Track FX's
- * values (slots 28 .. 31).
+ * saved in record slots 24 .. 27 (+76 .. +83) as they are. k 27 has no record slot left; k 28 .. 30 are the Track FX's
+ * values (slots 28 .. 30). k 31 (+82) is the word a module owns through mw_sound_word (mc/voice.h), saved in record
+ * slot 31 (+90) as it is.
  *
  * The LFO's destination (k 4's high byte, +28) and the velocity's (the long at +88), each a k, are saved through stock's
  * k -> slot table, which ends at k 22 (slot 4's high byte and the record's +94). On P1 .. P4 the base saves "none"
  * there and keeps them in the low byte of record slot 4 (+37), which stock writes 0 and never reads:
  *
- *   bits 0-2    the LFO's destination: 0 none, 1 .. 4 P1 .. P4
- *   bits 3-5    the velocity's destination: 0 none, 1 .. 4 P1 .. P4
+ *   bits 0-2    the LFO's destination: 0 none, 1 .. 4 P1 .. P4, 5 k 31
+ *   bits 3-5    the velocity's destination: 0 none, 1 .. 4 P1 .. P4, 5 k 31
  *   bits 6-7    0 */
 #define MW_SOUND_K(k) (20u + 2u * (k))     /* a word's offset in the sound */
 #define MW_SOUND_K32 MW_SOUND_K(32)         /* +84 */
@@ -37,6 +38,9 @@
 
 #define MW_K_P1 23u                         /* P1 .. P4: k 23 .. 26 */
 #define MW_SLOT_P1 24u                      /* saved in record slots 24 .. 27 */
+#define MW_K_WORD 31u                       /* a module's word (mc/voice.h) */
+#define MW_SLOT_WORD 31u                    /* saved in record slot 31 */
+#define MW_DEST_WORD 5u                     /* its LFO and velocity destination in slot 4's low byte */
 #define MW_SOUND_LFO_DEST 28u               /* k 4's high byte: the LFO's destination, a k */
 #define MW_SOUND_VEL_DEST 88u               /* a long: the velocity's destination, a k */
 #define MW_RECORD_DESTS 37u                 /* slot 4's low byte: the destinations on P1 .. P4 */
@@ -45,6 +49,8 @@
 #define MW_DEST_VEL 0x38u
 
 _Static_assert(MW_SOUND_K(MW_K_P1) == 66 && MW_RECORD_SLOT(MW_SLOT_P1) == 76, "P1: k 23 at +66, slot 24 at +76");
+_Static_assert(MW_SOUND_K(MW_K_WORD) == 82 && MW_RECORD_SLOT(MW_SLOT_WORD) == 90, "k 31 at +82, slot 31 at +90");
+_Static_assert(MW_DEST_WORD <= 7u, "the word's destination fits three bits");
 _Static_assert(MW_RECORD_DESTS == MW_RECORD_SLOT(4) + 1u, "the destinations: slot 4's low byte");
 _Static_assert((MW_DEST_LFO & MW_DEST_VEL) == 0 && MW_DEST_VEL == 7u << MW_DEST_VEL_SHIFT,
                "slot 4's low byte: the fields never overlap");

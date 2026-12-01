@@ -1196,6 +1196,38 @@
           "what": "a sound loaded: record slot 18 into k 32"
         }
       ]
+    },
+    {
+      "event": "mw_voice_hooks",
+      "index": 8,
+      "kind": "table",
+      "site": null,
+      "length": 0,
+      "record": 12,
+      "room": 8,
+      "declaration": "struct mw_voice_hook {\n    uint16_t abi;                   /* MW_VOICE_HOOK_ABI */\n    uint8_t pad[2];\n    void (*before)(uint32_t track, char *voice, const char *params);    /* 0: none */\n    void (*updated)(uint32_t track, char *voice, const char *params);   /* 0: none */\n};",
+      "when": "every block, for each track: before ahead of its machine's update, updated after it, both before its render",
+      "context": "the audio interrupt, once a block (32 frames) a track: short, no firmware call, no allocation",
+      "contract": "Contribute one struct mw_voice_hook. `before` and `updated` get the track (0 .. 5), its voice and the smoothed parameters the update reads (k at params + 2 k, 8.8, with p-locks, LFO and velocity); write only the voice. `before` may hide or hold back the block's trig (+0x34). Without a record the voice loop calls the machines' updates as stock does (include/mc/voice.h).",
+      "order": "lower first, then module id",
+      "sites": [],
+      "subscribers": []
+    },
+    {
+      "event": "mw_sound_word",
+      "index": 9,
+      "kind": "table",
+      "site": null,
+      "length": 0,
+      "record": 16,
+      "room": 1,
+      "declaration": "struct mw_sound_word {\n    uint16_t abi;                   /* MW_SOUND_WORD_ABI */\n    uint8_t def;                    /* a new sound's value is 0; def is where the knob starts on a sound that has none */\n    uint8_t max;                    /* 1 .. 127: the word runs 0 .. max */\n    const char *name;               /* the popup's long name, one word of 7 letters a line (\"Attack\") */\n    const char *label;              /* four letters at most (\"ATK\"), the LFO's list */\n    void (*format)(int32_t value, char *buf);   /* value 0 .. max; buf holds 4 characters and the end; 0: the number */\n};",
+      "when": "MACHINES held + DECAY (also with FUNC, TRACK, a trig held, LFO); MIDI CC 73; a sound saved or loaded",
+      "context": "the UI task; the module reads the word in the audio interrupt (mw_sound_word_of, or a mw_voice_hooks record)",
+      "contract": "Contribute one struct mw_sound_word naming k 31 (MW_K_WORD) of every sound: name, label, range 0 .. max and a formatter. While it is in the row the word is a real parameter on MACHINES + DECAY and CC 73; without it MACHINES + DECAY turns DECAY and CC 73 sets nothing. The base saves the word in record slot 31 either way; 0 is as stock.",
+      "order": "the first record counts",
+      "sites": [],
+      "subscribers": []
     }
   ]
 }

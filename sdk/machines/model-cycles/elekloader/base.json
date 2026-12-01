@@ -85,6 +85,7 @@
       "../base/params.s",
       "../base/fallback.c",
       "../base/fallback.s",
+      "../base/voice.c",
       "../base/runtime_events.s"
     ],
     "defsym": {
@@ -1137,6 +1138,16 @@
         "event": "ev_tick",
         "fn": "mw_params_tick",
         "order": 243
+      },
+      {
+        "event": "ev_boot",
+        "fn": "mw_voice_boot",
+        "order": 4
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_voice_tick",
+        "order": 244
       }
     ],
     "shared": {

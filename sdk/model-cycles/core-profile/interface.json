@@ -51,6 +51,20 @@
       "room": 8,
       "runtime": true,
       "purpose": "A machine module's struct mw_machine_switch (mc/machine.h) next to its mw_machines record: the keys its switches take, PUNCH and GATE. MACHINES held + that key flips the switch in the sound's k 32 (bits 8, 9) instead of PUNCH or GATE on the tracks that play the machine; the LEDs show it while MACHINES is held; the base saves and loads it with the sound."
+    },
+    {
+      "name": "mw_voice_hooks",
+      "record": 12,
+      "room": 8,
+      "runtime": true,
+      "purpose": "A module's struct mw_voice_hook (mc/voice.h): every block, for each track, the base calls before(track, voice, params) ahead of the machine's update and updated(...) after it, with the smoothed parameters, before the render and its stock amp chain. Without a record the voice loop calls the machines' updates as stock does."
+    },
+    {
+      "name": "mw_sound_word",
+      "record": 16,
+      "room": 1,
+      "runtime": true,
+      "purpose": "One module's struct mw_sound_word (mc/voice.h) owning k 31 of every sound: its name, label, range and formatter. While it is in the row, MACHINES held + DECAY turns the word (p-locks, LFO, velocity, Control All) and CC 73 sets it; without it both stay stock's. The base saves the word in record slot 31 either way."
     }
   ],
   "exports": [

@@ -55,6 +55,8 @@ extern uint32_t mw_ccrows[];                     /* machines.c: per machine, the
 extern const char *mw_names[];                   /* machines.c: every machine's name */
 const struct mw_machine *mw_machine_at(unsigned slot);   /* machines.c: the row's record for an added slot, or 0 */
 void mw_machines_hold_used(void);               /* switches.c: MACHINES acted as a modifier */
+int mw_word_owned(void);                         /* voice.c: k 31 has an owner */
+uint32_t mw_word_desc(void);                     /* voice.c: k 31's descriptor, or 0 without an owner */
 
 uint8_t mw_param_lfo_keep;                       /* params.s: LFO + MACHINES + a knob without a param keeps the destination */
 
@@ -150,6 +152,8 @@ int mw_params_take(unsigned slot);
 int mw_params_take(unsigned slot)
 {
     const struct mw_machine *m = slot >= FIRST ? mw_machine_at(slot) : 0;
+    if (mw_word_owned())                         /* MACHINES + DECAY on every track */
+        return 1;
     for (unsigned i = 0; i < MW_MACHINE_PARAMS; i++)
         if (turned(param(m, i)))
             return 1;
@@ -322,10 +326,15 @@ void mw_params_boot(void)
 uint32_t mw_param_knob(void *view, uint32_t knob, uint32_t func, int32_t track);
 uint32_t mw_param_knob(void *view, uint32_t knob, uint32_t func, int32_t track)
 {
-    uint32_t d = LOOKUP(view, knob, func, track), i = knob - 4;
+    uint32_t d = LOOKUP(view, knob, func, track), i = knob - 4, w;
     const uint8_t *sound;
     const struct mw_machine *m;
     const struct mw_machine_param *p;
+    if (knob == 3 && HELD(K_MACHINES) && (w = mw_word_desc()) != 0) {   /* DECAY: k 31, while a module owns it */
+        if (track < 0)
+            mw_machines_hold_used();
+        return w;
+    }
     if (knob < 4 || knob > 7 || !HELD(K_MACHINES))
         return d;
     if (track >= 0) {
@@ -347,7 +356,12 @@ uint32_t mw_param_lfo(uint32_t knob, uint32_t stock);
 uint32_t mw_param_lfo(uint32_t knob, uint32_t stock)
 {
     const struct mw_machine *m;
+    uint32_t w;
     mw_param_lfo_keep = 0;
+    if (knob == 1 && HELD(K_MACHINES) && (w = mw_word_desc()) != 0) {   /* DECAY: k 31, while a module owns it */
+        mw_machines_hold_used();
+        return w;
+    }
     if (knob < 2 || knob > 5 || !HELD(K_MACHINES))
         return stock;
     m = machine_of(SOUND(SELECTED()));
@@ -383,13 +397,24 @@ void mw_params_machine_set(void *track)
 
 /* ---------------------------------------------------------------- the record */
 
+/* A destination on P1 .. P4 or k 31 as slot 4's low byte keeps it: 1 .. 4, MW_DEST_WORD; else 0. */
 static unsigned dest_p(uint32_t k)
 {
+    if (k == MW_K_WORD)
+        return MW_DEST_WORD;
     return k >= MW_K_P1 && k < MW_K_P1 + MW_MACHINE_PARAMS ? k - MW_K_P1 + 1 : 0;
 }
 
-/* switches.s, after a save that did its work: P1 .. P4 into slots 24 .. 27 as they are; an LFO's or velocity's
- * destination on one of them into slot 4's low byte, and "none" where stock saved it (slot 4's high byte, +94). */
+/* The k a kept destination names, or 0. */
+static unsigned dest_k(unsigned d)
+{
+    if (d == MW_DEST_WORD)
+        return MW_K_WORD;
+    return d >= 1 && d <= MW_MACHINE_PARAMS ? MW_K_P1 + d - 1 : 0;
+}
+
+/* switches.s, after a save that did its work: P1 .. P4 into slots 24 .. 27 and k 31 into slot 31 as they are; an LFO's
+ * or velocity's destination on one of them into slot 4's low byte, and "none" where stock saved it (slot 4's high byte, +94). */
 void mw_params_saved(uint8_t *rec, const uint8_t *sound);
 void mw_params_saved(uint8_t *rec, const uint8_t *sound)
 {
@@ -397,6 +422,7 @@ void mw_params_saved(uint8_t *rec, const uint8_t *sound)
     unsigned lfo = dest_p(sound[MW_SOUND_LFO_DEST]), v = dest_p(vel), dests = 0;
     for (unsigned i = 0; i < MW_MACHINE_PARAMS; i++)
         wr16(rec + MW_RECORD_SLOT(MW_SLOT_P1 + i), rd16(sound + MW_SOUND_K(MW_K_P1 + i)));
+    wr16(rec + MW_RECORD_SLOT(MW_SLOT_WORD), rd16(sound + MW_SOUND_K(MW_K_WORD)));
     if (lfo) {
         rec[MW_RECORD_SLOT(4)] = 0;
         dests |= lfo;
@@ -409,18 +435,20 @@ void mw_params_saved(uint8_t *rec, const uint8_t *sound)
 }
 
 /* switches.s, after a load that did its work (stock cleared k 0 .. 32 and read slots 0 .. 23): P1 .. P4 back from
- * slots 24 .. 27, and the destinations kept in slot 4's low byte back on k 4's high byte and the velocity's long,
+ * slots 24 .. 27 and k 31 from slot 31 (whether a module owns it or not), and the destinations kept in slot 4's low byte back on k 4's high byte and the velocity's long,
  * whatever the machine: on a machine without that param it moves nothing, and a save keeps it. */
 void mw_params_loaded(uint8_t *sound, const uint8_t *rec);
 void mw_params_loaded(uint8_t *sound, const uint8_t *rec)
 {
-    unsigned dests = rec[MW_RECORD_DESTS], lfo = dests & MW_DEST_LFO, v = (dests & MW_DEST_VEL) >> MW_DEST_VEL_SHIFT;
+    unsigned dests = rec[MW_RECORD_DESTS], lfo = dest_k(dests & MW_DEST_LFO);
+    unsigned v = dest_k((dests & MW_DEST_VEL) >> MW_DEST_VEL_SHIFT);
     for (unsigned i = 0; i < MW_MACHINE_PARAMS; i++)
         wr16(sound + MW_SOUND_K(MW_K_P1 + i), rd16(rec + MW_RECORD_SLOT(MW_SLOT_P1 + i)));
-    if (lfo >= 1 && lfo <= MW_MACHINE_PARAMS)
-        wr16(sound + MW_SOUND_LFO_DEST, (MW_K_P1 + lfo - 1) << 8);
-    if (v >= 1 && v <= MW_MACHINE_PARAMS) {
+    wr16(sound + MW_SOUND_K(MW_K_WORD), rd16(rec + MW_RECORD_SLOT(MW_SLOT_WORD)));
+    if (lfo)
+        wr16(sound + MW_SOUND_LFO_DEST, lfo << 8);
+    if (v) {
         wr16(sound + MW_SOUND_VEL_DEST, 0);
-        wr16(sound + MW_SOUND_VEL_DEST + 2, MW_K_P1 + v - 1);
+        wr16(sound + MW_SOUND_VEL_DEST + 2, v);
     }
 }
