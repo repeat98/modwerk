@@ -222,6 +222,49 @@ describe('the Zoom link', () => {
       await second.patchEffects(patch(8 * 21), files)
       expect(opens(pedal) - again).toBeGreaterThan(2)
     })
+    it('finds a twin another tool added at the end of the group, not next to the match', async () => {
+      // Zoom's IDs in order in group 8, then what was added: the twin of E20's ID, then an added effect after it.
+      const zoom = names.map((name, i) => withFakeEffectControls(fakeEffect(name, 8, 8 * (i + 1), '1.00'), 'Fx' + i, [['Rate', 100]]))
+      const twin = withFakeEffectControls(fakeEffect('TWIN.ZDL', 8, 168, '2.00'), 'Twin', [['Rate', 100]])
+      const added = withFakeEffectControls(fakeEffect('ADDED.ZDL', 8, 600, '1.00'), 'Added', [['Rate', 100]])
+      const pedal = fakeZoomPedal({ files: [...zoom, twin, added, fakeEffectList({ 8: [...names, 'TWIN.ZDL', 'ADDED.ZDL'] })] })
+      const link = await connected(pedal), files = await link.listFiles()
+      const found = await link.patchEffects({ name: 'P', slots: [{ index: 0, gid: 8, fxid: 168, enabled: true, values: [] }] }, files)
+      expect(found.has('8/168')).toBe(true)
+      expect(found.get('8/168')).toBeUndefined()
+    })
+    it('drops the kept headers when another tool changed the effect list', async () => {
+      const kept = new Map<string, string>(), storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }
+      const pedal = fakeZoomPedal({ files: [...effects(), fakeEffect('NEW.ZDL', 6, 999, '1.00')] })
+      const first = new ZoomLink(() => Promise.resolve(pedal.access), 200, 1000, storage)
+      await first.connect()
+      const files = await first.listFiles()
+      await first.patchEffects(patch(8 * 21), files)
+      const at = pedal.files.findIndex(f => f.name === 'FLST_SEQ.ZDT')
+      pedal.files[at] = fakeEffectList({ 6: [...names, 'NEW.ZDL'] })
+      const second = new ZoomLink(() => Promise.resolve(pedal.access), 200, 1000, storage)
+      await second.connect()
+      const before = opens(pedal)
+      expect((await second.patchEffects(patch(8 * 21), files)).get('6/168')?.file.name).toBe('E20.ZDL')
+      // The effect list and the search's headers again (at least log2(33)), not just the list and a neighbour or two.
+      expect(opens(pedal) - before).toBeGreaterThanOrEqual(1 + 5)
+    })
+    it('checks an install’s ID against the pedal’s headers, never the ones kept in the browser', async () => {
+      // Two MS-70CDRs in one browser: LOOP.ZDL has the same name and size on both, but another ID on the second.
+      const kept = new Map<string, string>(), storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }
+      const on = (fxid: number) => fakeZoomPedal({ files: [fakeEffect('LOOP.ZDL', 8, fxid, '0.03'), fakeEffectList({ 8: ['LOOP.ZDL'] })] })
+      const a = on(480), b = on(481)
+      const first = new ZoomLink(() => Promise.resolve(a.access), 200, 1000, storage)
+      await first.connect()
+      await first.effectChoices()
+      expect((await first.listFiles({ versions: true })).find(f => f.name === 'LOOP.ZDL')?.effect?.fxid).toBe(480)
+      expect(kept.size).toBe(1)
+      const second = new ZoomLink(() => Promise.resolve(b.access), 200, 1000, storage)
+      await second.connect()
+      const { moved } = await second.installFile('GOOEY.ZDL', fakeEffect('GOOEY.ZDL', 8, 481, '1.00').data)
+      expect(moved).toMatchObject({ from: 481, clash: 'LOOP.ZDL' })
+      expect(effectInfo(b.files.find(f => f.name === 'GOOEY.ZDL')!.data)?.fxid).not.toBe(481)
+    })
   })
 
   it('lists files with each effect’s id and version, and the free space', async () => {
