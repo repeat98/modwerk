@@ -108,6 +108,16 @@ The emulator's sequencer stops after a pattern's first step, so the kick pattern
 
 On a unit: Claptom-music tested image `b6ee842b` (base `2ead25d6` with Morpha) on a Digitakt II, OS 1.17, over USB, 25 November 2026, with the steps above (icon, the kick when lowering VOICES while playing, edits kept after VOICES 3, 1, 3, a held chord when VOICES drops, a former voice played on its own), and reported it ready for review; no case was reported failing.
 
+The builds named above, in full (SHA-256 of the base package and of the composed image; every image has the Morpha module on the lead):
+
+| Image | Image SHA-256 | Base SHA-256 |
+| --- | --- | --- |
+| `27dfadf8` | `27dfadf8e154c4be673b9377b8b0c4d7c6a32b53cf9b83c8edddc5f4cd463254` | `948be0c4b9c332d945f0efd2b81df44777e59e03b70cac10cea3e7ce0e1f39b7` |
+| `e0244b16` | `e0244b161d44b3a5250ca9d770f44253f8de8f710162a948e12db589561841a0` | `f702c908e1cc32ecfd7bb670e9ecffa6d05a33b62983bf5cc442b07b61375021` |
+| `b6ee842b` | `b6ee842b178c13595dff760ee321760920826acb6d791e10b02001351bc39ea5` | `2ead25d6470593267c9002e9dfbaa14c21910ec364b47b2b0c82b48cfe848abc` |
+| `094b8a09` (with chord recording) | `094b8a0983bac35535cdd5275f16357d65f065132141500ab4c5ba6b2fb55e4d` | `a84c844c072ff700fa7e65d1f6a08e329bb605e78d9c11f282fea6bdab53fc4c` |
+| `2b4850e1` (with chord recording and the own-sound restore) | `2b4850e1b0df37a9a7201e432ed9d364b968bc4fc430c495d913d6685fd89c04` | `1c2c201650f7f5f457af2e3bc99d3a74e89a2899ca2ea7ffd88b72648ac86cac` |
+
 ## Open
 
 - A knob turned in the same frame as a sequencer note-on on the lead reaches a ringing voice only when it moves again (a voice with no note gets it from the idle copy).

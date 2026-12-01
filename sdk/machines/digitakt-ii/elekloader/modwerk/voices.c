@@ -114,6 +114,7 @@ static uint8_t sync_next[TRACKS];   /* per lead: the voice track the idle copy l
 static uint8_t sync_slice[TRACKS];  /* per lead: the part of the sound the idle copy compares */
 static volatile uint16_t absorb;    /* leads whose own note set its targets this frame */
 static volatile uint16_t leads;     /* leads with a group; written last by regroup */
+static volatile uint8_t regrouping; /* nonzero while regroup rebuilds the groups: core_voice_event routes nothing */
 static int16_t last[TRACKS][VALUES];
 
 /* A note the live-record routine put on a track of its group, for the frame to play there. The task writes an entry
@@ -253,7 +254,8 @@ static void regroup(void)
     uint8_t was[TRACKS];
     const int kit = core_kit_on();
     /* The frame interrupt reads the groups: route nothing while they change (the menu and a project load run in
-     * tasks), and publish the leads last. */
+     * tasks; `regrouping` stops core_voice_event, former voices included), and publish the leads last. */
+    regrouping = 1;
     leads = 0;
     for (unsigned int t = 0; t < TRACKS; ++t) {
         was[t] = lead_of[t];
@@ -307,6 +309,7 @@ static void regroup(void)
         }
     }
     leads = found;
+    regrouping = 0;
 }
 
 static unsigned int group_size(unsigned int lead)
@@ -394,8 +397,8 @@ static int former(uint8_t *record, unsigned int track)
 
 void core_voice_event(uint8_t *record)
 {
-    if (!(leads || formers) || *(const uint32_t *)record > 1u) {
-        return;
+    if (regrouping || !(leads || formers) || *(const uint32_t *)record > 1u) {
+        return; /* while the groups change a note plays where stock sends it */
     }
     const uint32_t lead = *(const uint32_t *)(record + 0x10);
     if (lead >= TRACKS) {
