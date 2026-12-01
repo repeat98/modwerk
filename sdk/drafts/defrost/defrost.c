@@ -32,7 +32,7 @@
  * while playing; 0x80000002/0x80000003 hold the current bank and Part.
  *
  * Each tick reads the transport, the Part and the eight FX2 ids, and keeps a
- * copy of the six FX2 values of a frozen echo (none at rest); it writes only
+ * copy of the twelve FX2 values of a frozen echo (none at rest); it writes only
  * when a fade starts or ends.
  *
  * generate.py compiles this into defrost_core.s, the unit manifest.py links;
@@ -45,7 +45,7 @@
 #define LOW_PART 122u
 #define HOLD 1200u               /* UI ticks (60 a second): 20 s of playing */
 #define TRACKS 8u
-#define SLOTS 6u                 /* FX2 page 1: TIME FB VOL BASE WDTH SEND */
+#define SLOTS 12u                /* FX2 page 1 (TIME FB VOL BASE WDTH SEND), then its SETUP page */
 #define FB 1u
 #define DELAY_ID 8u
 #define R_FX2 56u                /* record halfword: the running FX2 id */
@@ -81,7 +81,7 @@ enum { UNTIL_PLAY = 1, UNTIL_TIME, UNTIL_SWITCH };
 
 struct defrost_track {
     uint8_t mode;              /* 0 free, else when its own values come back */
-    uint8_t slots;             /* the FX2 page 1 slots Defrost wrote, one bit each */
+    uint16_t slots;            /* the FX2 slots Defrost wrote, one bit each */
     uint8_t own[SLOTS];        /* the values to put back */
     uint8_t put[SLOTS];        /* the values written: another one means a lock or knob took the slot */
     uint8_t snap[SLOTS];       /* a frozen echo's values, as last seen */
@@ -119,27 +119,34 @@ static int frozen_echo(unsigned t)
     return delay_runs(t) && (record(0, t)[R_LOCK] != 0 || lane(t)[24u + FB] >= 127u);
 }
 
-/* One FX2 page 1 slot in the lane, the scene output and both record copies. */
-static void put1(unsigned t, unsigned slot, uint8_t v)
+/* FX2 slot k (0-11) in the lane: page 1 at 24.., SETUP at 0x38.. */
+static volatile uint8_t *slot(unsigned t, unsigned k)
 {
-    lane(t)[24u + slot] = v;
-    RAM(OUTS)[64u * t + 48u + 2u * slot] = v;
-    record(0, t)[24u + 2u * slot] = v;
-    record(1, t)[24u + 2u * slot] = v;
+    return lane(t) + (k < 6u ? 24u + k : 0x38u + k - 6u);
 }
 
-static void write(struct defrost_track *d, unsigned t, unsigned slot, uint8_t v)
+/* One FX2 slot in the lane, the scene output (page 1 only) and both record copies. */
+static void put1(unsigned t, unsigned k, uint8_t v)
 {
-    put1(t, slot, v);
-    d->put[slot] = v;
-    d->slots |= (uint8_t)(1u << slot);
+    unsigned at = k < 6u ? 24u + 2u * k : 48u + k - 6u;
+    *slot(t, k) = v;
+    if (k < 6u) RAM(OUTS)[64u * t + 48u + 2u * k] = v;
+    record(0, t)[at] = v;
+    record(1, t)[at] = v;
+}
+
+static void write(struct defrost_track *d, unsigned t, unsigned k, uint8_t v)
+{
+    put1(t, k, v);
+    d->put[k] = v;
+    d->slots |= (uint16_t)(1u << k);
 }
 
 /* Its own values back, in every slot nobody has changed since. */
 static void release(struct defrost_track *d, unsigned t)
 {
     for (unsigned k = 0; k < SLOTS; ++k)
-        if ((d->slots >> k & 1u) && lane(t)[24u + k] == d->put[k]) put1(t, k, d->own[k]);
+        if ((d->slots >> k & 1u) && *slot(t, k) == d->put[k]) put1(t, k, d->own[k]);
     d->mode = 0;
     d->slots = 0;
 }
@@ -177,7 +184,7 @@ static void on_part(struct defrost_state *s)
         d->mode = 0;                            /* the Part rewrote the lane: nothing to put back */
         d->slots = 0;
         if (!(s->frozen >> t & 1u) || !delay_runs(t)) continue;
-        for (unsigned k = 0; k < SLOTS; ++k) d->own[k] = lane(t)[24u + k];
+        for (unsigned k = 0; k < SLOTS; ++k) d->own[k] = *slot(t, k);
         if (ids[t] == DELAY_ID) {               /* DELAY here too: its values, a lower FB */
             write(d, t, FB, lower(d->own[FB], LOW_PART));
             d->mode = UNTIL_TIME;
@@ -218,7 +225,7 @@ void defrost_tick(struct defrost_api *api)
         if (d->mode) {
             int taken = 0;
             for (unsigned k = 0; k < SLOTS; ++k)
-                if ((d->slots >> k & 1u) && lane(t)[24u + k] != d->put[k]) taken = 1;
+                if ((d->slots >> k & 1u) && *slot(t, k) != d->put[k]) taken = 1;
             if (taken                                           /* a lock or knob took a slot */
                 || (d->mode == UNTIL_PLAY && start)
                 || (d->mode == UNTIL_TIME && timed)
@@ -227,7 +234,7 @@ void defrost_tick(struct defrost_api *api)
             if (d->mode == UNTIL_SWITCH) continue;              /* its lane holds the old DELAY's values */
         }
         if (frozen_echo(t)) {
-            for (unsigned k = 0; k < SLOTS; ++k) d->snap[k] = lane(t)[24u + k];
+            for (unsigned k = 0; k < SLOTS; ++k) d->snap[k] = *slot(t, k);
             frozen |= (uint8_t)(1u << t);
         }
     }
