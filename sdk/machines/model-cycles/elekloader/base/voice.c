@@ -166,6 +166,7 @@ static void show_word(const struct mw_sound_word *w)
     copy(word_long, w ? w->name : NONE, LONG_BYTES);
     copy(word_short, w ? w->label : NONE, SHORT_BYTES);
     L(d, 0x0c) = (int32_t)word_max(w) << 8;
+    L(d, 0x24) = w ? 0x600 : 0;                  /* an LFO and velocity destination only while a module owns it */
     L(o, 0x20) = PTR(fmt_word);
     L(o, 0x2c) = 0;                              /* no "Error" picture */
     word_shown = w;

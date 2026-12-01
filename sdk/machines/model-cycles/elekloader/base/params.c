@@ -190,6 +190,7 @@ static void show(const struct mw_machine *m)
         copy(shorts[i], turned(p) ? p->label : NONE, SHORT_BYTES);
         L(d, 0x08) = lo << 8;
         L(d, 0x0c) = hi << 8;
+        L(d, 0x24) = turned(p) ? 0x600 : 0;      /* an LFO and velocity destination only where the machine has it */
         L(o, 0x20) = PTR(FMT[i]);
         L(o, 0x2c) = 0;                          /* no "Error" picture */
     }
