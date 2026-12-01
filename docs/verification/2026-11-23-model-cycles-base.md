@@ -256,3 +256,15 @@ On the submitter's Model:Cycles, as reported:
 
 Not tested: a module linked in and the same module loaded over USB at once (both would run).
 
+## A full p-lock file (base 6ecdd4b9, 1 December 2026)
+
+A pattern whose file had no record left for the row of index 33 kept the added machine in its row of k 9, which stock
+1.13 reads (review on #2497). Now that row reads CHORD on every step that locks an added machine, whether or not row 33
+finds room; without room the added machine is lost from the file. `test_fallback.c` fills the file and checks that the
+row of k 9 reads CHORD and that no row 33 was made; the old code fails it. Host tests: 43 pass.
+
+On the submitter's Model:Cycles, as reported: image `b9a04ff3…` (`--version AT13`, the base with the Attack module
+linked in) boots, MACHINES held + DECAY shows the Amp Attack popup, and an attack saved in a project plays again after
+another project and this one are loaded. The full file itself is not run on a unit: it needs locks on all 80 rows of a
+pattern.
+

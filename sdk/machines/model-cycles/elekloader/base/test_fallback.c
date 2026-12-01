@@ -152,14 +152,20 @@ int main(void)
     mw_fallback_locks_saved(file, ram);          // the row of k 9 still holds SINE's old CHORD: a fresh row 33
     CHECK(in_use() == 4);
 
-    // a full file: row 33 has no room, the row of k 9 keeps its machines
+    // a full file: row 33 has no room; the row of k 9 still reads CHORD, so stock never opens an added machine
     stock_save();
     for (unsigned i = in_use(); i < RECORDS; i++)
         rec_at(i)[0] = 40, rec_at(i)[1] = 0;     // filled by others (indices stock drops, kept by nobody here)
     mw_fallback_locks_saved(file, ram);
-    for (unsigned i = 0; i < RECORDS; i++)
-        if (rec_at(i)[0] == 9 && rec_at(i)[1] == 2)
-            CHECK(be16(rec_at(i) + 2) == 7 << 8);
+    unsigned nines = 0;
+    for (unsigned i = 0; i < RECORDS; i++) {
+        CHECK(rec_at(i)[0] != 33);               // no room was made by dropping another row
+        if (rec_at(i)[0] == 9 && rec_at(i)[1] == 2) {
+            CHECK(be16(rec_at(i) + 2) == 5u << 8);   // CHORD, the lock's value byte 0
+            nines++;
+        }
+    }
+    CHECK(nines == 1);
 
     if (!failed)
         printf("fallback: ok\n");

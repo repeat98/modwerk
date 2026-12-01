@@ -45,6 +45,11 @@ npm run machine:base -- model-cycles --stock /private/model-cycles_OS1.13.syx --
 
 ## Results
 
+- Built 2026-12-01 with a p-lock of an added machine saved as CHORD even when the pattern's file has no room for its
+  row of index 33 (before, that row of k 9 kept the added machine, which stock reads): package `6ecdd4b9…`
+  ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 55161 `.run`, 125356 `.bss`, 136 sites. Host test
+  `test_fallback.c` (a full file); on a unit as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#a-full-p-lock-file-base-6ecdd4b9-1-december-2026)).
 - Built 2026-12-01 with the sound word's knob pictures (ABI 2) and every table read from the build as well as from
   the loader's row (`collections` in base.json, [base/tables.h](base/tables.h)): package `50a44d75…`
   ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 55125 `.run`, 125356 `.bss`, 136 sites. Flashed on a

@@ -109,8 +109,9 @@ static uint8_t *row(uint8_t *file, unsigned index, unsigned track)
 }
 
 /* fallback.s, after a full save or the update of one p-lock that did its work: the rows of index 33 again, from the
- * pattern's locks in RAM; the row of k 9 CHORD on each step they keep. A track whose row 33 finds no free record keeps
- * its row of k 9 as it is: its locks are kept, stock may not open them. */
+ * pattern's locks in RAM; the row of k 9 CHORD on every step that locks an added machine, so stock never reads one.
+ * A track whose row 33 finds no free record still gets CHORD there: its added machines are lost from the file (the
+ * base loads those steps as CHORD too), never a frozen stock OS. */
 void mw_fallback_locks_saved(uint8_t *file, const uint8_t *ram);
 void mw_fallback_locks_saved(uint8_t *file, const uint8_t *ram)
 {
@@ -123,19 +124,21 @@ void mw_fallback_locks_saved(uint8_t *file, const uint8_t *ram)
             continue;
         for (unsigned s = 0; s < STEPS; s++)
             any |= added(locks[STEP_RAM * s + 2 * K_MACHINE]) && !(locks[STEP_RAM * s + 2 * K_MACHINE] & 0x80u);
-        if (!any || (n = in_use(file)) >= RECORDS)
+        if (!any)
             continue;
-        kept = record(file, n);
-        kept[0] = ROW_KEPT;
-        kept[1] = (uint8_t)t;
+        n = in_use(file);
+        kept = n < RECORDS ? record(file, n) : 0;   /* 0: no room for row 33 */
+        if (kept) {
+            kept[0] = ROW_KEPT;
+            kept[1] = (uint8_t)t;
+        }
         for (unsigned s = 0; s < STEPS; s++) {
             unsigned w = rd16(locks + STEP_RAM * s + 2 * K_MACHINE);
-            if (!(w & 0x8000u) && added(w >> 8)) {
-                wr16(kept + 2 + 2 * s, w);
+            int lost = !(w & 0x8000u) && added(w >> 8);
+            if (kept)
+                wr16(kept + 2 + 2 * s, lost ? w : 0xffffu);
+            if (lost)
                 wr16(nine + 2 + 2 * s, CHORD << 8 | (w & 0xffu));
-            } else {
-                wr16(kept + 2 + 2 * s, 0xffffu);
-            }
         }
     }
 }
