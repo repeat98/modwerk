@@ -249,6 +249,21 @@ describe('the Zoom link', () => {
       // The effect list and the search's headers again (at least log2(33)), not just the list and a neighbour or two.
       expect(opens(pedal) - before).toBeGreaterThanOrEqual(1 + 5)
     })
+    it('keeps no header read from another pedal under this pedal’s effect list', async () => {
+      // A, then B (LOOP.ZDL at the same name and size, another ID, another list) seen only by the Pedal page's
+      // listFiles, then A again: A's Editor reads LOOP.ZDL from the pedal, not B's header.
+      const kept = new Map<string, string>(), storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }
+      const a = fakeZoomPedal({ files: [fakeEffect('LOOP.ZDL', 8, 480, '0.03'), fakeEffectList({ 8: ['LOOP.ZDL'] })] })
+      const b = fakeZoomPedal({ files: [fakeEffect('LOOP.ZDL', 8, 481, '0.03'), fakeEffect('X.ZDL', 8, 500, '1.00'), fakeEffectList({ 8: ['LOOP.ZDL', 'X.ZDL'] })] })
+      const link = (pedal: typeof a) => new ZoomLink(() => Promise.resolve(pedal.access), 200, 1000, storage)
+      const first = link(a); await first.connect()
+      await first.patchEffects({ name: 'P', slots: [{ index: 0, gid: 8, fxid: 480, enabled: true, values: [] }] }, await first.listFiles())
+      const second = link(b); await second.connect()
+      expect((await second.listFiles({ versions: true })).find(f => f.name === 'LOOP.ZDL')?.effect?.fxid).toBe(481)
+      const again = link(a); await again.connect()
+      const found = await again.patchEffects({ name: 'P', slots: [{ index: 0, gid: 8, fxid: 480, enabled: true, values: [] }] }, await again.listFiles())
+      expect(found.get('8/480')?.file.name).toBe('LOOP.ZDL')
+    })
     it('checks an install’s ID against the pedal’s headers, never the ones kept in the browser', async () => {
       // Two MS-70CDRs in one browser: LOOP.ZDL has the same name and size on both, but another ID on the second.
       const kept = new Map<string, string>(), storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }

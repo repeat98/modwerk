@@ -346,8 +346,12 @@ export class ZoomLink {
     if (known && known.size === file.size) return known.effect
     const effect = effectInfo(await this.read(file.name, 1))
     this.heads.set(key, { size: file.size, effect })
-    this.keptHeads.set(key, { size: file.size, effect })
-    this.cacheDirty = true
+    // Kept only once this connection's effect list was compared with the kept copy (keepFor): a header read
+    // before that could belong to another pedal and be saved under the list the copy was made for.
+    if (this.keptChecked) {
+      this.keptHeads.set(key, { size: file.size, effect })
+      this.cacheDirty = true
+    }
     return effect
   }
   // Delete any old file of that name, write it in blocks, close, then read it back.
@@ -723,7 +727,9 @@ export class ZoomLink {
   readonly listFiles = ({ versions = false } = {}) => this.exclusive('Reading the file list', async () => {
     const files = await this.list()
     if (!versions) return files
-    const groups = files.some(f => f.name.toUpperCase() === EFFECT_LIST) ? this.effectGroups(await this.read(EFFECT_LIST)) : undefined
+    const list = files.some(f => f.name.toUpperCase() === EFFECT_LIST) ? await this.read(EFFECT_LIST) : undefined
+    if (list?.length === EFFECT_LIST_SIZE) this.keepFor(list)
+    const groups = list && this.effectGroups(list)
     const effects = this.inGroup(files, LOCAL_IDS.gid, groups)
     for (const [i, file] of effects.entries()) {
       this.progress('Reading effect versions', i + 1, effects.length)
