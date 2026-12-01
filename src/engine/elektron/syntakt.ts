@@ -4,6 +4,7 @@
 // sdk/syntakt/core/; the only code here is Modwerk's own boot stub. The profile is deliberately not registered in the
 // shared LINK_DEVICES table: builders and CI stay unchanged until the owner accepts it (the report's review items).
 import probe from '../../../sdk/syntakt/core/probe.json' with { type: 'json' }
+import base from '../../../sdk/syntakt/core/base.json' with { type: 'json' }
 import stockMap from '../../../sdk/syntakt/core/stock-map.json' with { type: 'json' }
 import { ELE3_DEVICES, inplaceDepack, mainImage, packMain, readEle3Syx, verifyEle3Build, writeEle3Syx, type Ele3BuildFacts, type Ele3File } from './ele3.ts'
 import { linkMods, parseElemod, type Linked, type LinkDevice, type LinkRelease } from './elemod.ts'
@@ -78,6 +79,15 @@ export function syntaktProbeSites(version: SyntaktRelease): DeclaredSite[] {
 
 export type SyntaktProbeBuild = { release: SyntaktRelease; linked: Linked; writes: StockWriteReport; syx: Uint8Array; facts: Ele3BuildFacts; stockMargin: number }
 
+export const SYNTAKT_BASE_OS = base.release as '1.42'
+export const SYNTAKT_BASE_DDR = range(base.ddr)
+const syntaktBaseDevice: LinkDevice = {
+  ...SYNTAKT_DEVICE,
+  releases: SYNTAKT_DEVICE.releases.filter(release => release.version === SYNTAKT_BASE_OS),
+  areas: { ...SYNTAKT_DEVICE.areas, ddr: SYNTAKT_BASE_DDR },
+  ddr: SYNTAKT_BASE_DDR,
+}
+
 /** Link the boot probe into the owner's stock file, check every stock write and rebuild the container. Local use only. */
 export async function buildSyntaktBootProbe(stockSyx: Uint8Array): Promise<SyntaktProbeBuild> {
   const container: Ele3File = readEle3Syx(stockSyx), device = ELE3_DEVICES.syntakt
@@ -87,9 +97,35 @@ export async function buildSyntaktBootProbe(stockSyx: Uint8Array): Promise<Synta
   if (!release) throw new Error('This Syntakt OS file is not a release the probe knows.')
   const parsed = parseElemod(syntaktBootProbe(release), 'core', [SYNTAKT_DEVICE])
   const linked = await linkMods([parsed], image)
-  const writes = await checkStockWrites(image, linked.image, syntaktStockMap(release), syntaktProbeSites(release))
+  return verifySyntaktBuild(container, image, release, linked, syntaktProbeSites(release), 'MW01')
+}
+
+/** Link the source-built RAM base and stock sample sender as one guarded build. */
+export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<string, unknown>): Promise<SyntaktProbeBuild> {
+  const release = SYNTAKT_BASE_OS, stock = stockMap.releases[release], device = ELE3_DEVICES.syntakt
+  if (await sha256Hex(stockSyx) !== stock.syxSha256) throw new Error('The Syntakt base requires the official OS 1.42 file.')
+  const container = readEle3Syx(stockSyx), image = mainImage(container, device)
+  const placements = [
+    { ...probe.releases[release].boot, target: 'mw_base_boot', op: 'jmp' },
+    ...base.sites,
+  ]
+  const sites = placements.map(site => ({
+    addr: site.addr, len: site.len, stock_sha256: site.stockSha256, kind: 'code',
+    new: (site.op === 'jmp' ? '4ef9' : '4eb9') + '00000000' + '4e71'.repeat((site.len - 6) / 2),
+    relocs: [[2, 'abs32', 'sym:' + site.target, 0]],
+  }))
+  const parsed = parseElemod({ ...compiled, sites }, 'core', [syntaktBaseDevice])
+  const linked = await linkMods([parsed], image)
+  return verifySyntaktBuild(container, image, release, linked, placements.map(site => ({
+    addr: hex(site.addr), length: site.len, stockSha256: site.stockSha256, kind: 'code', owner: 'Syntakt base',
+  })), 'MWB1')
+}
+
+async function verifySyntaktBuild(container: Ele3File, image: Uint8Array, release: SyntaktRelease, linked: Linked, sites: DeclaredSite[], label: string): Promise<SyntaktProbeBuild> {
+  const device = ELE3_DEVICES.syntakt
+  const writes = await checkStockWrites(image, linked.image, syntaktStockMap(release), sites)
   const stockMargin = inplaceDepack(container.stored.get(device.mainSection)!, device).gap
-  const syx = writeEle3Syx(container, packMain(linked.image), device, 'MW01')
-  const facts = verifyEle3Build(syx, container, linked.image, device, 'MW01')
+  const syx = writeEle3Syx(container, packMain(linked.image), device, label)
+  const facts = verifyEle3Build(syx, container, linked.image, device, label)
   return { release, linked, writes, syx, facts, stockMargin }
 }
