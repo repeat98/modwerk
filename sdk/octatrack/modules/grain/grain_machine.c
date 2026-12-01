@@ -853,6 +853,14 @@ static unsigned slen(const char *s) { unsigned n = 0; while (s[n]) ++n; return n
 /* la forma de la onda del sample (pico por columna), calculada una vez por sample */
 static uint8_t env_l[8][COLS], env_r[8][COLS];
 static uint32_t env_slot[8] = { 0xffffffffu, 0xffffffffu, 0xffffffffu, 0xffffffffu, 0xffffffffu, 0xffffffffu, 0xffffffffu, 0xffffffffu };
+/* Quiet parts draw thin: below -25 dB of the peak a line, from -13 dB up as before, a ramp between. The index is the
+ * square-root height (0..60). */
+static const uint8_t quiet[61] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+    2, 4, 5, 7, 9, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30,
+    32, 34, 36, 38, 41, 43, 45, 47, 50, 52, 55, 57, 59
+};
 static void envelope(unsigned t)
 {
     GranSample *s = &dsmp[t];
@@ -891,7 +899,7 @@ static void envelope(unsigned t)
             uint8_t *e = ch ? &env_r[t][c] : &env_l[t][c];
             unsigned q = (unsigned)*e * 16129u / peak, r = 0;   /* 127^2 * v / pico; su raiz entera */
             while ((r + 1u) * (r + 1u) <= q) ++r;
-            *e = (uint8_t)r;
+            *e = (uint8_t)(r <= 60u ? quiet[r] : r);
         }
 }
 
@@ -967,7 +975,7 @@ static uint8_t shown_value(unsigned t, volatile uint8_t *part, unsigned k)
     }
     return part[0x30u + 30u * t + k];
 }
-/* POS en 1/256: con un trig pulsado, su bloqueo (o la Part); sonando, lo que suena; parado, la Part. */
+/* The POS shown, in 1/256: with a trig held its lock (or the Part), else the Part. */
 static unsigned shown_pos(unsigned t, volatile uint8_t *part)
 {
     if (held_step() >= 0) {
@@ -977,7 +985,7 @@ static unsigned shown_pos(unsigned t, volatile uint8_t *part)
             v == part[0x30u + 30u * t + 1] ? part_pos(part, t) : (unsigned)v << 8;
         return w > 0x7fffu ? 0x7fffu : w;
     }
-    return live_at[t] + 8u > live_tick ? live_w[t].w[1] : part_pos(part, t);
+    return part_pos(part, t);               /* the line stays on the knob, as on the Tonverk: an LFO moves only the grains */
 }
 
 /* La onda del sample de la pista con la linea de POS y los granos vivos, en las columnas x0..x1 y las filas top..bot:
@@ -1007,7 +1015,7 @@ static void wave_area(unsigned t, volatile uint8_t *part, int x0, int x1, int to
         if (st) vfill(x, mr - hr, mr + hr, 1);
     }
     /* POS: linea de puntos y triangulito, FIJA donde esta POS; con SCAN son los granos los que corren (author, 18/11).
-     * POS de lo que suena (con escenas y LFOs) mientras suena; si no, el de la Part; misma cuenta que el motor */
+     * The knob or the held trig, never what plays; the same arithmetic as the engine */
     uint32_t step = s->count / (uint32_t)width + 1u, pw = shown_pos(t, part);
     uint32_t at = gran_position(s->count, pw > 0x7fffu ? 0x7fffu : pw);
     int px = x0 + (int)(at / step);
@@ -1026,7 +1034,7 @@ static void wave_area(unsigned t, volatile uint8_t *part, int x0, int x1, int to
     }
 }
 
-/* El valor de un mando para la pantalla: POS con sus octavos (lo que suena, si suena), el resto con value_text */
+/* El valor de un mando para la pantalla: POS con sus octavos, el resto con value_text */
 static void knob_value(char *buf, unsigned t, volatile uint8_t *part, unsigned k)
 {
     if (k == 1) pos_text(buf, shown_pos(t, part));

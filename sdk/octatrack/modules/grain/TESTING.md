@@ -852,3 +852,8 @@ pasted and its locks cleared; the track switched to Flex and to Static with the 
 The author reports everything correct and no volume jump.
 
 **Not run:** `npm run test:procedure` (the scripted unit pass and soak), the MKII.
+
+**The package in this branch, db1cb96a,** was rebuilt after those readings with a change to the waveform view's display code
+only. Compiled against 520215cb's source, every function of the engine and the render path is identical; `shown_pos`,
+`wave_area` and `knob_value` differ. The frame cost and the lock byte test above were run on 520215cb and not repeated.
+The author runs a build with the same display change on their MKI.
