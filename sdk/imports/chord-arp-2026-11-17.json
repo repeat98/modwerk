@@ -6,7 +6,7 @@
   "changes": [
     "Chord Arp can be installed together with Mute Latch: its draw function has its own name (#2487)."
   ],
-  "runtimeSourceSha256": "4fd19b72ef17cf102f200a42a8e7a3e827892af1733e01f7ad178469f77aaba3",
+  "runtimeSourceSha256": "53b43704858c3167774fb3dc8413b8b3cfb751d1ac8fa524ff79714f2ddab848",
   "packages": [
     {
       "os": "1.17",
