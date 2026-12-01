@@ -44,6 +44,11 @@ npm run machine:base -- model-cycles --stock /private/model-cycles_OS1.13.syx --
 
 ## Results
 
+- Built 2026-12-01 with the voice hooks and the sound word (k 31, `mc/voice.h`) on top of the params, and the LFO and
+  velocity destinations set only where they have an owner: package `6723c268…`
+  ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 53701 `.run`, 125356 `.bss`, 136 sites. Flashed on a
+  unit with an Attack module (`49e751ef…` before the destinations' fix), as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#voice-hooks-and-the-sound-word-base-6723c268-1-december-2026)).
 - Built 2026-12-01 with the machines' params P1-P4 and the stock fallback (an added machine saved as CHORD where stock
   reads it): package `12c3fee4…` ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 52088 `.run`, 125172
   `.bss`, 136 sites. Flashed on a unit, with `841c3411…` (the knob lookup through its vtable entry, 52076 bytes `.run`) and the

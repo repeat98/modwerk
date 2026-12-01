@@ -194,6 +194,26 @@ step; on KICK, COLOR as stock and "---" with MACHINES held.
 Not run: a power cycle with a kept module; P1-P4 through Control All; a hidden param; two machine modules; recovery
 with the stock `.syx` over MIDI IN.
 
+## Voice hooks and the sound word (base 6723c268, 1 December 2026)
+
+Release bases built from the stock `model-cycles_OS1.13.syx` and flashed with Elektron Transfer on the submitter's
+Model:Cycles: `b5fd3cb5…` (`--version AT01`), `49e751ef…` (AT02, `before` in the hook record) and `6723c268…` (AT03,
+the destinations' flags). An Attack module built against them by `build_sites.py` (`mw_voice_hooks` and
+`mw_sound_word`, 1312 bytes, then 1532 with the held trig), kept with `try --seconds 10 --keep` while stopped.
+
+| # | Check | Result |
+| --- | --- | --- |
+| 30 | AT01 without a module: MACHINES held + DECAY on TONE; the LFO's DEST list | pass: DECAY as stock; the list showed five "----" (P1-P4 and k 31), fixed in 36 |
+| 31 | AT01 with the module: MACHINES + DECAY halfway, fully up, back to OFF; the DEST list | pass: "Attack" popup in ms and s, a rise of about 3 s at the top, as before at OFF; ATK in the list. A retrig on a sounding track clicked: stock's VCA pulls the old note to 0 in the trig's block and the next starts at 0 |
+| 32 | AT02: the module holds a trig on a sounding track back 3 blocks while the level falls on an S curve; TONE, long DECAY, trigs faster than the sound, Attack 0.55, then OFF | pass: a soft restart at each trig without a click; OFF as stock |
+| 33 | p-lock of Attack on one step; an LFO on ATK; the project saved, another loaded, this one again | pass: only that step rises slowly; the rise follows the LFO; both kept |
+| 34 | CC 73 from a host, with the module | pass: the rise follows it, MACHINES + DECAY shows the value; 0 is OFF |
+| 35 | after a power cycle (no module): CC 73 fully up | pass: nothing changes; MACHINES + DECAY turns DECAY |
+| 36 | AT03: the DEST list on TONE without the module, then with it | pass: no "----" and no ATK; with the module ATK |
+
+Not run: a power cycle with a kept module; a sound with the word loaded on stock 1.13 (stock reads slots 0-22 only);
+two hook modules; recovery with the stock `.syx` over MIDI IN.
+
 ## The machine table (base 375717e1)
 
 The release base with the machine table `mw_machines` (`375717e1…`: 76 bytes `.boot`, 45008 `.run`, 124992 `.bss`,
