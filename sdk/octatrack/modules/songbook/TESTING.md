@@ -284,7 +284,7 @@ twin, scripted pass, 90 s soak, cost at rest 0 points of the frame interrupt, pu
 | Stock alone saved the copies over arrangements 7 and 8 | the module was not there | host gate | put back from arrNN.sl once installed again |
 | A write inside a LOAD in a setlist | the mid-load save goes to stock's writer | host gate | no copy written |
 | ARR > BOOKS during a setlist | it showed the copies | the developer's MKI, ot_emu | the book's own names |
-| Update in place from 0.1.0 on book 2 | the record and arrbook.work from 0.1.0 | ot_emu | book 2 and its arrangements kept |
+| Update in place from 0.1.0 on book 2 | the record and arrbook.work from 0.1.0 | ot_emu; the developer's MKI (flashed 0.8.2, 0.1.0 kept on book 2, then Arr Rows, Smart Reload and Songbook `c8eb7186` kept) | book 2 and its arrangements kept, book 2 to 1 to 2 and a power cycle too (passed) |
 | A setlist edited and ended, its songs from the open book's 7 or 8 | the backup must take the edit too | code: the edit is also written to arrNN.sl | not run on its own |
 | The stock OS with no Songbook at all | the owner's exact case | not run | the project load restores the slots before a save, as with 0.1.0 |
 
