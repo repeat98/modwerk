@@ -25,7 +25,7 @@ that the four settings moved from the sound's parameter word 0 into core storage
 that from 1.2 the page and its four knobs are reached through core-ar2's page tables
 (`core_pages`, `core_params` and `core_view_pages`) instead of detours of its own at the
 entries of the page routines and the LFO key's page list, which core-ar2 0.4 and later own.
-1.2.1 gives DS1 and DS2 stock LFO DEST's knob feel and DP1 and DP2 stock LFO DEP's.
+1.2.1 gives DS1 and DS2 stock LFO DEST's knob feel and DP1 and DP2 stock LFO MUL's.
 Hardware testing is recorded in the [hardware report](evidence/hardware-testing.json) and
 [TESTING.md](TESTING.md).
 

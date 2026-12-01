@@ -173,7 +173,7 @@ setting_of:
         | ------------------------------------------------------------------
         .align  2
 lfo_rnd_get:
-        bsr.w   turn_like_stock                   | 1.2.1: stock's turn for ids 1..4
+        bsr.w   turn_like_stock                   | 1.2.1: stock DST/MUL turns
         move.l  4(%sp),%d0
         subq.l  #ID_FIRST,%d0
         bsr.s   setting_of
@@ -188,23 +188,23 @@ lfo_rnd_get:
         rts
 
         | ------------------------------------------------------------------
-        | turn_like_stock() - ids 1..4 turn as stock's LFO DST and DEP
+        | turn_like_stock() - ids 1..4 turn as stock's LFO DST and LFO MUL
         |
         | Stock's knob handler scales a turn's counts by the RAM parameter
         | record's factors (+4, +8) and runs them through the encoder profile
-        | its +16 points at; the records are built once at boot and ids 1..4,
-        | dead Error records, have the default profile. 1.2.1 copies the four
-        | longs at +4..+19 from LFO DST's record (id 67) to ids 1 and 3 and from LFO DEP's
-        | (id 71) to ids 2 and 4, so stock's own engine paces DS like DST (a
-        | step every six counts, then a pause) and DP like DEP (raw units with
-        | DEP's acceleration). Voice DAC and Sample Rate write their RAM records
-        | the same way. Idempotent; run from get, which the page calls before
-        | any turn reaches these ids. Clobbers a0/a1.
+        | its +16 points at; the records are built once at boot. 1.2.1 copies
+        | the four longs at +4..+19 from LFO DST's record (id 67) to ids 1 and
+        | 3, so stock's own engine paces DS like DST (a step every six counts,
+        | then a pause), and from LFO MUL's (id 65), the stock selector nearest
+        | sixteen positions, to ids 2 and 4 (their boot values are MUL's
+        | already; the copy keeps them so). Voice DAC and Sample Rate write
+        | their RAM records the same way. Idempotent; run from get, which the
+        | page calls before any turn reaches these ids. Clobbers a0/a1.
         | ------------------------------------------------------------------
         .equ    PI_STRIDE,      0x54              | RAM parameter record
         .equ    PI_TURN,        4                 | +4, +8 factors, +16 profile
+        .equ    ID_LFO_MUL,     65
         .equ    ID_LFO_DST,     67
-        .equ    ID_LFO_DEP,     71
 
         .align  2
 turn_like_stock:
@@ -213,7 +213,7 @@ turn_like_stock:
         bsr.s   1f
         lea     PARAM_INFO_BASE+3*PI_STRIDE+PI_TURN,%a1
         bsr.s   1f
-        lea     PARAM_INFO_BASE+ID_LFO_DEP*PI_STRIDE+PI_TURN,%a0
+        lea     PARAM_INFO_BASE+ID_LFO_MUL*PI_STRIDE+PI_TURN,%a0
         lea     PARAM_INFO_BASE+2*PI_STRIDE+PI_TURN,%a1
         bsr.s   1f
         lea     PARAM_INFO_BASE+4*PI_STRIDE+PI_TURN,%a1
@@ -227,26 +227,21 @@ turn_like_stock:
         | delta(view, id, delta, func), core_params: a turn on ids 1..4.
         |
         | With turn_like_stock the delta is what stock's engine hands LFO DST
-        | or DEP. A destination moves one list position per whole 1.0, as
-        | stock's DST setter does (it drops any fraction and stops at either
-        | end). A depth gets DEP's raw units: four make one of the sixteen
-        | stops, which is one of DEP's display steps; what is left over is kept
-        | in lfo_rnd_acc for the next turn on the same knob and dropped when the
-        | knob or the direction changes, as stock's engine drops its own. 1.2.0
-        | took the default profile's whole steps for both, so DS ran through its
-        | list at a dial's rate.
+        | or LFO MUL: whole 1.0s, the engine itself dropping leftover counts.
+        | Each whole 1.0 moves a destination one list position, as stock's DST
+        | setter does, and a depth one of its sixteen stops, as MUL moves one
+        | position; both stop at either end.
         |
         | Taking the turn means stock never creates a p-lock for these
         | parameters, and core redraws the view, which the write here does not.
-        | The write and its change notice happen only when the setting changes.
+        | The write and its change notice happen only when the setting changes
+        | (1.2.0 wrote and notified on every step, also at the ends).
         |
         | A destination writes on every step, as LFO DST does: the destination
         | list does not scroll itself, the picker moves its highlight to the
         | value it reads back after the write. YES commits that entry through
         | setter_gate; NO writes back the value the list opened on.
         | ------------------------------------------------------------------
-        .equ    DEP_SHIFT,      2                 | four raw units a stop
-
         .align  2
 lfo_rnd_delta:
         lea     -16(%sp),%sp
@@ -255,32 +250,7 @@ lfo_rnd_delta:
         move.l  24(%sp),%d3
         subq.l  #ID_FIRST,%d3                     | field
         move.l  28(%sp),%d2
-        btst    #0,%d3
-        bne.s   1f
-        asr.l   #8,%d2                            | destination: whole positions
-        bra.s   5f
-1:      move.l  lfo_rnd_acc,%d0                   | depth: the carried units,
-        cmp.l   lfo_rnd_acc_field,%d3             | unless the knob or the
-        bne.s   2f                                | direction changed
-        move.l  %d0,%d1
-        eor.l   %d2,%d1
-        bpl.s   3f
-2:      clr.l   %d0
-        move.l  %d3,lfo_rnd_acc_field
-3:      add.l   %d0,%d2                           | the sum, stops toward zero
-        move.l  %d2,%d0
-        bpl.s   4f
-        neg.l   %d0
-        asr.l   #DEP_SHIFT,%d0
-        neg.l   %d0
-        bra.s   6f
-4:      asr.l   #DEP_SHIFT,%d0
-6:      move.l  %d0,%d1
-        lsl.l   #DEP_SHIFT,%d1
-        sub.l   %d1,%d2
-        move.l  %d2,lfo_rnd_acc                   | the rest, same sign as the sum
-        move.l  %d0,%d2
-5:      tst.l   %d2
+        asr.l   #8,%d2                            | whole steps, sign preserved
         beq.s   7f
         move.l  %d3,%d1
         bsr.w   nibble                            | the old setting
@@ -288,12 +258,10 @@ lfo_rnd_delta:
         add.l   %d0,%d2
         bpl.s   2f
         clr.l   %d2
-        clr.l   lfo_rnd_acc                       | stopped at 0
 2:      moveq   #15,%d1
         cmp.l   %d1,%d2
         ble.s   3f
         move.l  %d1,%d2                           | clamp to 15
-        clr.l   lfo_rnd_acc                       | stopped at 15
 3:      cmp.l   %d4,%d2
         beq.s   7f                                | unchanged: no write, no notice
         move.l  %d2,%d0
@@ -312,12 +280,6 @@ lfo_rnd_delta:
         lea     16(%sp),%sp
         moveq   #1,%d0
         rts
-
-        .align  2
-lfo_rnd_acc:                                      | a depth's leftover raw units
-        .long   0
-lfo_rnd_acc_field:                                | the field it is for, or -1
-        .long   -1
 
         | ------------------------------------------------------------------
         | text(t), core_params: ids 1..4' text; t = {obj, id, value, buf}.
