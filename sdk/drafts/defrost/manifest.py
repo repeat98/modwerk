@@ -1,78 +1,35 @@
-"""<Module name> -- one line on what it changes in the firmware.
+"""DEFROST -- a frozen Echo Freeze Delay fades out on STOP or a Part change instead of playing on.
 
-THE SKELETON OF A COLDFIRE MODULE: code the build links and places for
-you, reached from stock code by detours you name by SYMBOL.
-`npm run module:new` made this draft under sdk/drafts/. It builds as it is:
-`npm run module:dev -- <id>` tries it on your unit over USB, and
-`npm run module:doctor -- --draft <id>` checks it.
+On STOP, or when the Part changes (another Part, or a pattern of another bank),
+every track whose FX2 is the stock DELAY with LOCK on fades its delay VOL to
+zero over 3 s, then FB and LOCK go to 0 so the line empties silently. The
+track's next trig rebuilds its frame record from the Part, so nothing is saved.
+STOP, STOP, STOP stays stock's (it already cuts the echo at once).
 
-sdk/octatrack/modules/repitch/ is a finished one (one linked unit, detours,
-pokes); sdk/octatrack/modules/quantizer/ another (units built from the
-author's source, kept under upstream/). sdk/octabam/docs/remixer/MODULES.md
-"Declaring a ColdFire module" is the guide; sdk/octabam/docs/remixer/PLACEMENT.md
-says where the bytes go; docs/OCTATRACK_API.md lists the hooks.
-
-Say what the module is, which stock routines it changes, what is measured
-and what is inferred. Delete every comment below once answered.
+No stock code is patched: the module reads the base's UI tick (runtime.json:
+module_tick), the transport word and the current bank and Part, and writes
+only FX2 bytes of a fading track's DSP frame record. No DSP code, no project
+bytes, no setting.
 """
 
-from remix.schema import Category, Proof, Gate, Detour, Kind, Linked, Module, Poke
-from remix.stock_guard import stock_guard
+import os
+
+from remix.schema import Category, Gate, Kind, Linked, Module, Proof
+
+_HERE = os.path.relpath(os.path.dirname(os.path.abspath(__file__)))
 
 MODULE = Module(
-    # `name` MUST equal the directory name. `key` is the build identifier and
-    # appears in the build report, which other tools parse -- so it is API.
     name="defrost",
     key="DEFROST",
-    kind=Kind.CF_PATCH,             # no DSP code, no chooser row
-    doc="One line, shown in the build report.",
-    category=Category.TRACK, author="Andrey-Sidorkin", author_url="https://github.com/Andrey-Sidorkin",
-    proof=Proof.UNTESTED, proof_note="Development scaffold; no module behavior has been verified.",
-
-    # ---- the code: GNU-as units, linked by the build ----------------------
-    # ORDER IS LINK ORDER: a unit may reference symbols of units before it.
-    # `dram=True` puts the unit in the platform runtime (linked with every
-    # other DRAM unit in the remix, appended behind the loader, depacked at
-    # boot into the platform's 10 MB reserve at the bottom of the audio
-    # page arena -- where anything bigger than a few hundred bytes
-    # belongs; the unit gives up 10 MB of sample memory). `dram=False` places
-    # it in one of the OS image's free zero runs (~8 KB, shared by everyone)
-    # for code that must be ROM-resident. Sources are `.s` for m68k-elf-as;
-    # `cpu="5407"` and "5475" encode this ISA subset identically.
+    kind=Kind.CF_PATCH,
+    category=Category.TRACK,
+    author="Andrey-Sidorkin",
+    author_url="https://github.com/Andrey-Sidorkin",
+    proof=Proof.UNTESTED,
+    proof_note="Host gate only; record layout read on an MKI through the developer base.",
+    doc="A frozen Echo Freeze Delay fades out over 3 s on STOP or a Part change.",
     linked=(
-        Linked("unit", "modules/defrost/unit.s", dram=True),
-        # Building from someone else's repository? Add it as a submodule
-        # under modules/<name>/upstream and point `source` into it; the
-        # sources stay theirs and an update is a submodule bump.
-        # `reference=(addr, sha256)` re-links the unit at the AUTHOR'S own
-        # address on every build and compares, so a drift from the bytes
-        # they ratified fails loudly.
+        Linked("defrost", os.path.join(_HERE, "defrost_core.s")),
     ),
-
-    # ---- how stock code reaches it: detours, wired by symbol --------------
-    # `site` is a stock instruction; `expect` its bytes (whole instructions,
-    # asserted before anything is written -- a site that has moved stops
-    # the build). `kind`: "jmp" for a stub that replays what it displaced
-    # and jumps on (the common case), "jsr" for a callable that returns,
-    # "lea" to rewrite a six-byte `lea abs.l,An`'s operand. `pad_to` nops
-    # the rest of a displaced span longer than six bytes.
-    detours=(
-        # Detour(0x400xxxxx, stock_guard(0x400xxxxx, 8, "<sha256>"), "unit", "my_hook",
-        #        "what this hook is for", kind="jsr", pad_to=None),
-    ),
-
-    # ---- plain asserted rewrites ------------------------------------------
-    pokes=(
-        # Poke(0x400xxxxx, expect=stock_guard(0x400xxxxx, 2, "<sha256>"),
-        #      write=bytes.fromhex("6012"), note="bne -> bra: never re-apply"),
-    ),
-
     gates=(Gate("modules/defrost/verify.py", remix_arg=False),),
-
-    # A stock pointer array that needs more entries: TableGrow relocates it
-    # into free space with your symbols appended and repoints every
-    # reference.
-    # tables=(TableGrow("...", old=0x400xxxxx, count=16,
-    #                   symbols=(("unit", "my_row"),),
-    #                   refs=((0x400xxxxx, 0x400xxxxx),)),),
 )
