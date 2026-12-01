@@ -6,7 +6,7 @@
  * can loop forever: LOCK on, or FB at 127 (a trigless trig locking SEND to 0
  * right after a one-shot freezes it).
  *
- * - STOP: its FB drops to LOW_STOP, so the repeats die away like a normal echo
+ * - STOP: its FB falls to LOW_STOP in RAMP ticks, so the repeats die away like a normal echo
  *   tail; its own FB comes back at PLAY or STOP_HOLD ticks later, once the
  *   tail is gone.
  * - A Part change (another Part, or a pattern of another bank) while it rings:
@@ -37,9 +37,10 @@
  * verify.py runs it on the host against a fake RAM. */
 #include <stdint.h>
 
-/* FB while the loop dies away at STOP: 90 ended it in two repeats and 115 was
- * too long (MKI, 1 December 2026). */
-#define LOW_STOP 105u
+/* FB while the loop dies away at STOP: 90 ended it in two repeats, 115 was too
+ * long, 105 still twice too long (MKI, 1 December 2026). */
+#define LOW_STOP 95u
+#define RAMP 6u                  /* ticks to reach it: a jump in FB clicked */
 #define STOP_HOLD 1200u          /* UI ticks (60 a second): 20 s */
 #define PART_HOLD 240u           /* 4 s: one repeat of the longest delay time has played */
 #define TRACKS 8u
@@ -71,6 +72,8 @@ struct defrost_track {
     uint16_t left;             /* ticks until its own FB comes back; 0: not held */
     uint8_t own;               /* its own FB */
     uint8_t put;               /* the FB written: another one means a lock or knob took it */
+    uint8_t goal;              /* the FB the ramp is heading for */
+    uint8_t pad;
 };
 
 struct defrost_state {
@@ -110,10 +113,20 @@ static void put_fb(unsigned t, uint8_t v)
 
 static void hold(struct defrost_track *d, unsigned t, uint8_t v, unsigned ticks)
 {
-    if (!d->left) d->own = lane(t)[FB];
-    put_fb(t, v);
-    d->put = v;
+    if (!d->left) d->own = d->put = lane(t)[FB];
+    d->goal = v;
     d->left = (uint16_t)ticks;
+}
+
+/* One step of the ramp towards the goal, RAMP steps from the own FB to it. */
+static void ramp(struct defrost_track *d, unsigned t)
+{
+    if (d->put == d->goal) return;
+    unsigned step = (d->own > d->goal ? d->own - d->goal : d->goal - d->own) / RAMP + 1u;
+    unsigned v = d->put > d->goal ? (d->put - d->goal > step ? d->put - step : d->goal)
+                                  : (d->goal - d->put > step ? d->put + step : d->goal);
+    put_fb(t, (uint8_t)v);
+    d->put = (uint8_t)v;
 }
 
 /* Its own FB back, unless a lock or knob changed it since. */
@@ -149,10 +162,11 @@ void defrost_tick(struct defrost_api *api)
             hold(d, t, 0, PART_HOLD);
             any = 1;
         } else if (stop && (d->left || frozen_echo(t))) {
-            uint8_t fb = d->left ? d->put : lane(t)[FB];
+            uint8_t fb = d->left ? d->goal : lane(t)[FB];
             hold(d, t, fb > LOW_STOP ? (uint8_t)LOW_STOP : fb, STOP_HOLD);
             any = 1;
         }
+        if (d->left) ramp(d, t);
         if (frozen_echo(t)) frozen |= (uint8_t)(1u << t);
     }
     s->frozen = frozen;

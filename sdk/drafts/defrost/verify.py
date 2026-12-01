@@ -4,8 +4,8 @@
     python3 -B verify.py            # needs a host C compiler (cc); m68k-elf-gcc for the generated-unit check
 
 - at rest (playing, same Part) nothing changes
-- STOP drops FB of each frozen echo (FX2 DELAY with LOCK on or FB 127) to 105 in the lane, the scene output and both
-  record copies, leaves everything else, and puts the own FB back at PLAY or 20 s later
+- STOP takes FB of each frozen echo (FX2 DELAY with LOCK on or FB 127) down to 95 in the lane, the scene output and both
+  record copies over 0.1 s, leaves everything else, and puts the own FB back at PLAY or 20 s later
 - an echo that cannot loop, another FX2, VOL, SEND and LOCK are left alone
 - a Part or bank change while it rings sets FB 0 for 4 s, then the own FB comes back
 - STOP during a Part hold keeps FB 0 and the own FB still comes back
@@ -25,7 +25,7 @@ RECORDS, PONG, LANES, OUTS = 0x110, 0x200, 0x810, 0xa50
 TRANSPORT, BANK, PART = 0x65b8, 0x02, 0x03
 FX2, VOL, LOCK = 56, 28, 52
 L_LOCK = 0x3c
-STATE = 46                        # bytes of struct defrost_state: 14 + 8 tracks of 4
+STATE = 62                        # bytes of struct defrost_state: 14 + 8 tracks of 6
 failed = []
 
 
@@ -112,15 +112,18 @@ with tempfile.TemporaryDirectory() as tmp:
 
     play(False)
     tick()
-    check('STOP: FB 105 everywhere, the rest kept', vals(0) == {(40, 105, 100, 30, 60, 0)}, str(vals(0)))
-    check('STOP: an FB under 105 stays', vals(3) == {LOCKED})
+    f = ram[lane(0) + 25]
+    check('STOP: FB starts falling, no jump', 95 < f < 127, str(f))
+    tick(6)
+    check('STOP: FB 95 everywhere after 0.1 s, the rest kept', vals(0) == {(40, 95, 100, 30, 60, 0)}, str(vals(0)))
+    check('STOP: an FB under 95 stays', vals(3) == {LOCKED})
     check('LOCK, SEND and VOL untouched',
           ram[lane(3) + L_LOCK] == 1 and ram[rec(3) + LOCK] == 1 and ram[rec(0) + VOL + 1] == 0x5a)
     check('an echo that cannot loop is untouched', vals(1) == {DYING})
     check('a reverb is untouched', vals(2) == {ECHO})
     check('DIAG counts one hold', api.value == 1, str(api.value))
-    tick(1199)
-    check('held 20 s, less a tick', vals(0) == {(40, 105, 100, 30, 60, 0)})
+    tick(1193)
+    check('held 20 s, less a tick', vals(0) == {(40, 95, 100, 30, 60, 0)})
     tick()
     check('then its own FB, while still stopped', vals(0) == {ECHO}, str(vals(0)))
     after = snap()
@@ -138,10 +141,12 @@ with tempfile.TemporaryDirectory() as tmp:
         fresh()
         ram[field] = value
         tick()
-        check(f'{name}: FB 0 on each frozen echo', vals(0) == {(40, 0, 100, 30, 60, 0)} and vals(3) == {(50, 0, 100, 30, 60, 64)},
+        check(f'{name}: FB starts falling, no jump', 0 < ram[lane(0) + 25] < 127, str(ram[lane(0) + 25]))
+        tick(6)
+        check(f'{name}: FB 0 on each frozen echo after 0.1 s', vals(0) == {(40, 0, 100, 30, 60, 0)} and vals(3) == {(50, 0, 100, 30, 60, 64)},
               f'{vals(0)} {vals(3)}')
         check(f'{name}: the others untouched', vals(1) == {DYING} and vals(2) == {ECHO})
-        tick(239)
+        tick(233)
         check(f'{name}: held 4 s, less a tick', vals(0) == {(40, 0, 100, 30, 60, 0)})
         tick()
         check(f'{name}: then its own FB', vals(0) == {ECHO} and vals(3) == {LOCKED}, f'{vals(0)} {vals(3)}')
@@ -151,9 +156,9 @@ with tempfile.TemporaryDirectory() as tmp:
 
     fresh()
     ram[PART] = 2
-    tick()
+    tick(7)
     play(False)
-    tick()
+    tick(7)
     check('STOP during a Part hold keeps FB 0', vals(0) == {(40, 0, 100, 30, 60, 0)}, str(vals(0)))
     tick(1200)
     check('its own FB still comes back', vals(0) == {ECHO}, str(vals(0)))
