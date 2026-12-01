@@ -44,6 +44,10 @@ npm run machine:base -- model-cycles --stock /private/model-cycles_OS1.13.syx --
 
 ## Results
 
+- Built 2026-12-01 with the machines' params P1-P4 and the stock fallback (an added machine saved as CHORD where stock
+  reads it): package `841c3411…` ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 52076 `.run`, 125172
+  `.bss`, 136 sites. Flashed on a unit with the params before it (`af9b5c71…`, 51008 bytes `.run`) as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#the-machines-params-and-the-stock-fallback-base-841c3411-1-december-2026)).
 - Built 2026-11-30 with Modwerk's own core, the machine table and its switches, and the held sites of
   base/model-cycles-next (a module never patches over the base's sites): package `7b0c96d9…`
   ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 47540 `.run`, 125060 `.bss`, 126 sites. Before the

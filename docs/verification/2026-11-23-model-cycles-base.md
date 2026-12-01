@@ -163,6 +163,32 @@ a pattern plays is refused at the end of the trial (`unsafe (playing?)`), as the
 Not run on this build: a power cycle with a kept module; GATE as a switch; a switch on a preview note; two machine
 modules; p-locks, LFOs and MIDI CC on an added machine's knobs; recovery with the stock `.syx` over MIDI IN.
 
+## The machines' params and the stock fallback (base 841c3411, 1 December 2026)
+
+Release bases built from the stock `model-cycles_OS1.13.syx` and flashed with Elektron Transfer on the submitter's
+Model:Cycles: `c3e2c657…` (`--version PP01`), `af9b5c71…` (PP02, the params; `fe08d43c…`) and `841c3411…` (PP03, the
+params and the stock fallback; `6a793c2b…`, set CRC `0x9982f855`, 52148 bytes). `elekloader/examples/sine.c` with P1
+Tune (bipolar), P2 Fold, P3 Sub (a switch) and no P4, built by `build_sites.py` (1264 bytes), kept with
+`try --seconds 10 --keep` while stopped.
+
+| # | Check | Result |
+| --- | --- | --- |
+| 1-3 | PP01: MACHINES held + COLOR, SHAPE, SWEEP on SINE; CONTOUR | pass: Tune, Fold and Sub heard and shown with their names; CONTOUR reads "---"; the list does not open on the release |
+| 4-6 | a p-lock of Fold on step 1, the project saved and loaded; an LFO on Tune, saved and loaded | pass: the lock on step 1 only, the lock, Fold and the LFO's destination survive |
+| 7-8 | a track on KICK | pass: as stock: the list opens on the press, "---", no P in the LFO's destinations |
+| 9 | MIDI CC 20-23 into SINE's channel | PP01 fail: nothing arrived (0x4005a8ce reads CC 16-23 from the machine's CC row only). PP02 (P1-P4 in places 4-7 of each row): pass, CC 20 Tune, 21 Fold, 22 Sub, 23 nothing |
+| 10-12 | a hanging chord, then CC 123, CC 120; CC 121 | pass: 123 and 120 end it; 121 changes nothing |
+| 13 | NRPN 1:30 (99/98, 6/38) | no effect: an incoming NRPN goes to 0x4000ecb6, which is empty on stock 1.13 |
+| 14-18 | copy and paste, kit reload, a preset saved and loaded, the project out through Transfer and back, SINE to KICK and back with the LFO on Fold | pass: P1-P4 and the destination kept; SINE takes its defaults again, the LFO's destination stays |
+| 22 | PP02: a new project, track 3 on SINE, saved; loaded on stock 1.13, MACHINES | fail: the unit froze (power off) |
+| 23 | PP03: track 1 on SINE, a p-lock to SINE on track 3 step 9, saved | pass: both play SINE |
+| 24 | that project on stock 1.13: MACHINES, a held trig and a knob, PLAY | pass: nothing freezes, both play CHORD |
+| 25 | back on PP03, the project loaded | both play CHORD: stock wrote its working state back without a save (the sound has CHORD, no mark and P1-P4 at 0); the pattern's file kept the row of index 33, its lock still came back as CHORD |
+| 27 | PP03: a new project, track 1 on SINE, a p-lock to SINE on track 3 step 1, saved, another project loaded, this one again | pass: both play SINE |
+
+Not run: a power cycle with a kept module; P1-P4 through Control All; a hidden param; two machine modules; recovery
+with the stock `.syx` over MIDI IN.
+
 ## The machine table (base 375717e1)
 
 The release base with the machine table `mw_machines` (`375717e1…`: 76 bytes `.boot`, 45008 `.run`, 124992 `.bss`,
