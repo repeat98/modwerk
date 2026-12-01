@@ -11,10 +11,10 @@ import math
 FS = 44100.0
 Q = 1 << 23
 
-KNOBS = ("TIME", "ACT", "SHAP", "RPT", "MIX", None, "TYPE", None, "VAR")
+KNOBS = ("TIME", "ACT", "SHAP", "RPT", "MIX", "TAIL", "TYPE", None, "VAR")
 TYPE_SLOT, VAR_SLOT = 6, 8
-DEFAULTS = (2, 64, 32, 3, 64, 0, 0, 0, 0)
-DEAREST = (0, 127, 127, 7, 127, 0, 0, 0, 3)
+DEFAULTS = (2, 64, 32, 3, 64, 64, 0, 0, 0)
+DEAREST = (0, 127, 127, 7, 127, 127, 0, 0, 3)
 TYPE_NAMES = ("CHOP", "STUT", "ARPG")
 VAR_NAMES = ("A", "B", "C", "D")
 TIME_LABELS = ("1/64", "1/32", "1/16", "1/8", "1/4")
@@ -30,6 +30,8 @@ T2 = (0x200000, 0x260dfc, 0x2ff222, 0x400000)        # minor arpeggio: 1, a mino
 T3 = (0x200000, 0x400000, 0x100000, 0x400000)        # octave leaps: 1, 2, 0.5, 2
 ACT_SCALE = 0x5a0000    # ACT 127 glitches about 70 % of the slices
 CRUSH = 0xff8000        # D's crush: 9 bits of the quarter-scale replay
+TAIL_MIN, TAIL_RANGE = 0x1b6, 0x64ea   # the tail's decay a sample: about 3 s to -60 dB at TAIL 127, 50 ms near 0
+TAIL_END = 0x2000       # -72 dB: the tail is over
 DECAY = 0x6ba27e        # three semitones down a repeat (Q23)
 REVERSE = 0xe00000      # -1 (Q21)
 SEED = 0x123456
@@ -101,6 +103,7 @@ class Model:
         x[0x00] = x[0x0b] = base
         x[0x01] = 1 if ld(base) - ld(0x4000) >= 0 else 0
         x[0x03] = 1
+        x[0x15] = x[0x2d] = 0x7fffff
         x[0x05] = SEED
         x[0x24:0x28] = list(T0)
         x[0x28:0x2c] = list(T1)
@@ -125,6 +128,10 @@ class Model:
         x[0x1f] = lim(mpy(p[0x1] & 0x7fffff, ACT_SCALE))
         x[0x20] = div((0x1ffff << 24) | 0xfffffe, 0x20000 + hi(mpy(p[0x2] & 0x7fffff, 0x3e0000)))
         x[0x21] = stepped(p[0x3], 7) + 1
+        t5 = p[0x5] & 0x7fffff
+        s = lim(ld(0x7fffff) - ld(t5))
+        c = lim(mpy(lim(mpy(s, lim(mpy(s, s)))), TAIL_RANGE) + ld(TAIL_MIN))
+        x[0x32] = 0 if t5 < 0x10000 else c
         m = p[0x4] & 0x7fffff
         x[0x1a] = 0x7fffff if m >= 0x7f0000 else m
         x[0x1d] = stepped(p[0xc], 2)
@@ -148,6 +155,19 @@ class Model:
             x[0x2c] = 1
         if abs(ld(x[0x1a]) - ld(x[0x1b])) < ld(64):
             x[0x1b] = x[0x1a]
+        if x[0x18]:
+            if x[0x15] < TAIL_END:
+                x[0x18] = x[0x12] = x[0x17] = 0
+                x[0x15] = x[0x2d] = 0x7fffff
+            elif x[0x03]:
+                d = (x[0x0b] - x[0x00]) - x[0x02]
+                if d < 0:
+                    d += R
+                if d <= 32:
+                    x[0x03] = 0
+        if x[0x03] == 0 and x[0x06] == 0 and x[0x18] == 0:
+            x[0x03] = 1
+            x[0x04] = 0
         if x[0x07] >= x[0x19]:
             self.event()
         out = [self.sample(left, right) for left, right in frames]
@@ -168,7 +188,13 @@ class Model:
                 x[0x0a] += 1
                 self.setrep()
                 return
-            x[0x06] = x[0x12] = 0           # the glitch is over: the next slice is decided now
+            x[0x06] = 0                     # the glitch is over: the next slice is decided now
+            if x[0x32] == 0:
+                x[0x12] = 0
+            else:                           # its tail: the last repeat loops on, decaying
+                x[0x17] = x[0x32]
+                x[0x18] = 1
+                x[0x2d] = 0x400000
         x[0x19] = x[0x08]
         if x[0x04] < x[0x08]:
             return
@@ -176,7 +202,8 @@ class Model:
         if x[0x1f] - r <= 0:
             return
         x[0x06] = 1
-        x[0x0a] = 0
+        x[0x0a] = x[0x18] = x[0x17] = 0
+        x[0x15] = x[0x2d] = 0x7fffff
         x[0x09] = x[0x21]
         x[0x35] = x[0x02]
         x[0x34] = x[0x3e] = x[0x08]
@@ -264,15 +291,19 @@ class Model:
         a = mac(ld(s0), lim(ld(s1) - ld(s0)), fh)
         rep = s24((hi(a) & 0xffffff) & (x[0x14] & 0xffffff))
         x[0x30] = rep
-        u = hi(ld(x[0x10]) + ld(x[0x11]))
+        u = ld(x[0x10]) + ld(x[0x11])
+        if u - ld(x[0x2d]) >= 0:
+            u -= ld(x[0x2d])
+        u = hi(u)
         x[0x10] = u
         e1 = lim(w56(mpy(u, x[0x12]) << 7))
         e2 = lim(w56(mpy(lim(ld(x[0x13]) - ld(u)), x[0x12]) << 7))
         env = min(e1, e2)
         if env < 0:
             env = 0
-        wet = lim(w56(mpy(lim(mpy(rep, env)), MAKEUP) << 1))
+        wet = lim(mpy(lim(w56(mpy(lim(mpy(rep, env)), MAKEUP) << 1)), x[0x15]))
         x[0x31] = wet
+        x[0x15] = hi(ld(x[0x15]) - mpy(x[0x15], x[0x17]))
         return tuple(lim(mac(mpy(wet, x[0x1b]), live, x[0x1c])) for live in (left, right))
 
 

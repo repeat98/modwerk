@@ -26,7 +26,7 @@ def noise(seed, amp=0.5):
 
 def knobs(**kw):
     row = list(R.DEFAULTS)
-    names = {"time": 0, "act": 1, "shap": 2, "rpt": 3, "mix": 4, "type": 6, "var": 8}
+    names = {"time": 0, "act": 1, "shap": 2, "rpt": 3, "mix": 4, "tail": 5, "type": 6, "var": 8}
     for name, value in kw.items():
         row[names[name]] = value
     return tuple(row)
@@ -51,7 +51,7 @@ class Constants(unittest.TestCase):
 
     def test_engine_carries_the_same_hex(self):
         text = (HERE / "engine.asm").read_text().lower()
-        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.T1) + list(R.T2) + list(R.T3) + [R.DECAY, R.REVERSE, R.SEED, R.LFSR_TAPS, R.MAKEUP, R.ACT_SCALE, R.CRUSH]:
+        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.T1) + list(R.T2) + list(R.T3) + [R.DECAY, R.REVERSE, R.SEED, R.LFSR_TAPS, R.MAKEUP, R.ACT_SCALE, R.CRUSH, R.TAIL_MIN, R.TAIL_RANGE, R.TAIL_END]:
             self.assertIn(f"#>${w:06x}", text)
 
     def test_the_longest_slice_and_four_back_fit_the_ring(self):
@@ -82,7 +82,7 @@ class Behaviour(unittest.TestCase):
     def test_act_sets_how_often(self):
         # At MIX 127 the output is the glitch alone: count the samples where it sounds.
         x = noise(1)
-        sounding = lambda act: sum(1 for v in R.render(x, x, {0: knobs(act=act, time=0, mix=127)})[0] if v) / N  # noqa: E731
+        sounding = lambda act: sum(1 for v in R.render(x, x, {0: knobs(act=act, time=0, mix=127, tail=0)})[0] if v) / N  # noqa: E731
         low, high = sounding(20), sounding(127)
         self.assertGreater(high, 0.5)
         self.assertGreater(high, low)
@@ -112,6 +112,20 @@ class Behaviour(unittest.TestCase):
         self.assertAlmostEqual(fades[0], 1 / 64, delta=0.001)
         self.assertAlmostEqual(fades[1], 0.258, delta=0.01)
         self.assertAlmostEqual(fades[2], 0.5, delta=0.01)
+
+    def test_tail_rings_on_after_a_glitch(self):
+        # One glitch (ACT high for a slice, then 0): with TAIL 0 the glitch side goes silent after it, with TAIL 127
+        # it keeps sounding, and longer than with TAIL 40.
+        x = noise(1)
+        def ringing(tail):
+            # glitches for 680 blocks (about four 1/32 slices), then none; listen from block 900, after the last
+            rows = {0: knobs(act=127, time=1, mix=127, tail=tail), 680: knobs(act=0, time=1, mix=127, tail=tail)}
+            out = R.render(x, x, rows)[0]
+            return sum(1 for v in out[16 * 900:] if v)
+        none, short, long_ = ringing(0), ringing(40), ringing(127)
+        self.assertEqual(none, 0)
+        self.assertGreater(short, 0)
+        self.assertGreater(long_, short)
 
     def test_silence_stays_silent(self):
         z = [0] * N

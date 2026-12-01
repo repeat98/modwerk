@@ -49,7 +49,8 @@ MODULE = Module(
               doc="repeats within a glitched slice: 1 plays it once, 8 rolls eighths of it"),
         Param(b"MIX", 64, 128, active=True, formatter=P,
               doc="dry/glitch blend; 127 is the glitches alone, silent between them"),
-        Param(),
+        Param(b"TAIL", 64, 128, active=True, formatter=P,
+              doc="after a glitch its last repeat echoes on and fades: 0 none, 127 about 3 s"),
         Param(b"TYPE", 0, 3, active=True, formatter=S, labels=_ref.TYPE_NAMES,
               doc="CHOP reorders pieces, STUT ratchets faster and faster, ARPG steps through pitches"),
         Param(),
@@ -74,5 +75,5 @@ MODULE = Module(
 
     gates=(Gate("modules/glitchbox/verify.py", remix_arg=False),),
     # the shortest slices, a glitch every slice, eight repeats, the crushed variation, full wet
-    dear={"TIME": 0, "ACT": 127, "SHAP": 127, "RPT": 7, "MIX": 127, "TYPE": 0, "VAR": 3},
+    dear={"TIME": 0, "ACT": 127, "SHAP": 127, "RPT": 7, "MIX": 127, "TAIL": 127, "TYPE": 0, "VAR": 3},
 )

@@ -23,6 +23,7 @@ Main page (press FX2):
 | C | SHAP | 0-127 | 32 | Each repeat's fade in and out: 1/64 of it at 0, rising evenly to a quarter at 64 and a full swell at 127. |
 | D | RPT | 1-8 | 4 | Repeats within a glitched slice. CHOP and ARPG cut it into equal repeats; STUT halves each repeat, a ratchet that speeds up. |
 | E | MIX | 0-127 | 64 | Dry/glitch blend: 0 the dry track, 127 the glitches alone (silent between them). |
+| F | TAIL | 0-127 | 64 | After a glitch its last repeat keeps echoing and fades out: 0 none, about a third of a second at 64, about 3 s at 127. The next glitch cuts it. |
 
 Setup page (hold FUNC and press FX2):
 
@@ -37,7 +38,7 @@ Every knob can be parameter-locked and modulated by an LFO. A change takes effec
 
 1. Select an audio track with its TRACK key.
 2. Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to GLITCHBOX and press YES.
-3. Press FX2 for TIME, ACT, SHAP, RPT and MIX. Hold FUNC and press FX2 again for TYPE (knob A) and VAR (knob C).
+3. Press FX2 for TIME, ACT, SHAP, RPT, MIX and TAIL. Hold FUNC and press FX2 again for TYPE (knob A) and VAR (knob C).
 
 On MKI, FUNC is labelled FUNCTION.
 
@@ -51,10 +52,11 @@ On MKI, FUNC is labelled FUNCTION.
 ## Compatibility and limitations
 
 - FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words, stopping short of Sidechain Compressor's key window). On FX1 it passes the track dry.
+- During a long tail the ring stops recording if its write position would reach the window being echoed; it records again, from nothing, once the tail has faded, so the next glitch can wait up to a slice longer.
 - Mono capture: the replay is the track's mono sum on both sides, raised 3 dB to sit level with a stereo track; loud peaks are limited at full scale.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing; [issue #2491](https://github.com/repeat98/modwerk/issues/2491) asks for a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
-- Cost in dsp_host: about 121 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet.
+- Cost in dsp_host: about 139 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet.
 
 ## Tests and measurements
 

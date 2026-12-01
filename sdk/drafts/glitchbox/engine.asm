@@ -21,14 +21,19 @@
 ;         arpeggio up, B a minor one down, C octave leaps, D random major
 ;         steps, crushed)
 ; The window always lies at least a repeat behind the write position and the
-; glitch lasts a slice, so the writer never reaches it.
+; glitch lasts a slice, so the writer never reaches it. TAIL (slot 5): when a
+; glitch ends its last repeat keeps looping, the envelope restarting each
+; loop, under a gain that decays a sample at c (about 3 s to -60 dB at 127,
+; about 50 ms near 0; 0 no tail) until -72 dB or the next glitch. Should the
+; writer come within 32 samples of the looped window, the ring freezes, and
+; records again (from nothing captured) once neither a glitch nor a tail plays.
 ; Per sample: an interpolated read head wrapping inside the window at the
 ; repeat's rate (Q21), a trapezoid envelope over the repeat (SHAP: the fade
 ; from 1/64 of it, rising evenly, to half of it each side) and the crush; the glitch is the replay under
 ; the envelope (+3 dB), silent between glitches, and MIX blends it with the dry track.
 ;
 ; Knobs (value<<16): page 1 TIME r6+0 (0-4), ACT r6+1, SHAP r6+2, RPT r6+3
-; (0-7: 1-8 repeats), MIX r6+4; page 2 TYPE slot 6 (r6+$c bits 16-23, 0-2),
+; (0-7: 1-8 repeats), MIX r6+4, TAIL r6+5; page 2 TYPE slot 6 (r6+$c bits 16-23, 0-2),
 ; VAR slot 8 (r6+$d bits 16-23, 0-3). MIX glides per sample and snaps
 ; within 64 LSB.
 ;
@@ -40,9 +45,10 @@
 ;   $0c W, the window (its slice less one)   $0d/$0e position hi/lo
 ;   $0f rate (Q21)   $10 phase u (half: 1/2 is one repeat)   $11 its step
 ;   $12 fade slope Am   $13 G/2 (1/2, or 1/4 for STUT B)   $14 crush mask
-;   $16 a repeat (the slice / RPT)
+;   $15 the tail's gain   $16 a repeat (the slice / RPT)   $17 its decay
+;   $18 a tail playing
 ;   $19 the slice now in use   $1a/$1b MIX target/run
-;   $1c 1 - MIX   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP
+;   $1c 1 - MIX   $2d the phase's wrap (1/2 in a tail, else never)   $32 TAIL's decay   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP
 ;   $21 RPT   $22 TIME   $23 tempo24   $24-$27 random pitches (Q21)
 ;   $28-$2b major arpeggio (Q21)   $2c seeded   $2e/$2f the frame's L/R
 ;   $30 replay   $31 the glitch   $33 jmax   $34 the glitch's slice
@@ -75,6 +81,9 @@ gbi0:
         move    b,x:(r7+$01)
         move    #>$1,x0
         move    x0,x:(r7+$03)
+        move    #>$7fffff,x0
+        move    x0,x:(r7+$15)
+        move    x0,x:(r7+$2d)
         move    #>$123456,x0
         move    x0,x:(r7+$05)
         move    #>$100000,x0
@@ -156,6 +165,28 @@ proc:
         tgt     x0,a
         add     #>$1,a
         move    a1,x:(r7+$21)
+; TAIL: slot 5; 0 no tail, else the decay a sample, c_min + (c_max - c_min)(1 - t)^3
+        move    x:(r6+$5),a
+        and     #>$7fffff,a
+        move    a1,x1
+        move    #>$7fffff,a
+        sub     x1,a
+        move    a,x0
+        move    x0,y1
+        mpy     x0,y1,a
+        move    a,y1
+        mpy     x0,y1,a
+        move    a,x0
+        move    #>$0064ea,y1
+        mpy     x0,y1,a
+        move    #>$0001b6,y0
+        add     y0,a
+        move    x1,b
+        move    #>$10000,y0
+        cmp     y0,b
+        move    #>$0,y1
+        tlt     y1,a
+        move    a,x:(r7+$32)
 ; MIX: 127 and above exactly full wet
         move    x:(r6+$4),a
         and     #>$7fffff,a
@@ -270,6 +301,58 @@ gbsd:
         move    x:(r7+$1a),y0
         tlt     y0,b
         move    b1,x:(r7+$1b)
+; The tail: over below -72 dB; the writer kept off its window by a freeze.
+        move    x:(r7+$18),a
+        tst     a
+        beq     gbt9
+        move    x:(r7+$15),a
+        move    #>$002000,x0
+        cmp     x0,a
+        bge     gbt5
+        clr     a
+        move    a,x:(r7+$18)
+        move    a,x:(r7+$12)
+        move    a,x:(r7+$17)
+        move    #>$7fffff,x0
+        move    x0,x:(r7+$15)
+        move    x0,x:(r7+$2d)
+        bra     gbt9
+gbt5:
+        move    x:(r7+$03),a
+        tst     a
+        beq     gbt9
+        move    x:(r7+$0b),a
+        move    x:(r7+$00),x0
+        sub     x0,a
+        move    x:(r7+$02),x0
+        sub     x0,a
+        move    #>$0,y0
+        move    #>15870,x0
+        tst     a
+        move    x0,b
+        tge     y0,b
+        add     b,a
+        move    #>32,x0
+        cmp     x0,a
+        bgt     gbt9
+        clr     a
+        move    a,x:(r7+$03)
+gbt9:
+; Neither a glitch nor a tail, and frozen: record again, from nothing captured.
+        move    x:(r7+$03),a
+        tst     a
+        bne     gbt8
+        move    x:(r7+$06),a
+        tst     a
+        bne     gbt8
+        move    x:(r7+$18),a
+        tst     a
+        bne     gbt8
+        move    #>$1,x0
+        move    x0,x:(r7+$03)
+        clr     a
+        move    a,x:(r7+$04)
+gbt8:
 ; A slice boundary: the next repeat, the end of a glitch, or the decision.
         move    x:(r7+$07),a
         move    x:(r7+$19),x0
@@ -343,6 +426,12 @@ gbnv:
         move    x:(r7+$10),a
         move    x:(r7+$11),x0
         add     x0,a
+        move    x:(r7+$2d),x0
+        cmp     x0,a
+        move    #>$0,y0
+        move    x0,b
+        tlt     y0,b
+        sub     b,a
         move    a1,x:(r7+$10)
         move    a1,x0
         move    x:(r7+$12),y1
@@ -370,9 +459,19 @@ gbnv:
         move    #>$5a827a,y1
         mpy     x0,y1,a
         asl     #1,a,a
-        move    a,x:(r7+$31)
-; Left and right: glitch x MIX + dry x (1 - MIX).
         move    a,x0
+        move    x:(r7+$15),y1
+        mpy     x0,y1,a
+        move    a,x:(r7+$31)
+; The tail's gain decays at c (0 outside a tail).
+        move    x:(r7+$15),x0
+        move    x:(r7+$17),y1
+        mpy     x0,y1,b
+        move    x0,a
+        sub     b,a
+        move    a1,x:(r7+$15)
+; Left and right: glitch x MIX + dry x (1 - MIX).
+        move    x:(r7+$31),x0
         move    x:(r7+$1b),y1
         mpy     x0,y1,a
         move    x:(r7+$2e),x0
@@ -434,7 +533,17 @@ gbev:
 gbst:
         clr     a
         move    a,x:(r7+$06)
+        move    x:(r7+$32),a
+        tst     a
+        bne     gbtl
         move    a,x:(r7+$12)
+        bra     gbid
+gbtl:
+        move    a1,x:(r7+$17)
+        move    #>$1,x0
+        move    x0,x:(r7+$18)
+        move    #>$400000,x0
+        move    x0,x:(r7+$2d)
 gbid:
         move    x:(r7+$08),x0
         move    x0,x:(r7+$19)
@@ -449,6 +558,11 @@ gbid:
         move    x0,x:(r7+$06)
         clr     a
         move    a,x:(r7+$0a)
+        move    a,x:(r7+$18)
+        move    a,x:(r7+$17)
+        move    #>$7fffff,x0
+        move    x0,x:(r7+$15)
+        move    x0,x:(r7+$2d)
         move    x:(r7+$21),x0
         move    x0,x:(r7+$09)
         move    x:(r7+$02),x0

@@ -20,10 +20,11 @@
     "highlights": [
       "Three glitch types, CHOP, STUT and ARPG, each with four variations",
       "Slices of 1/64 to 1/4 note at the project tempo; ACT sets how many glitch, RPT how many repeats fill each",
-      "MIX blends glitches over the dry track; at 127 you hear the glitches alone"
+      "MIX blends glitches over the dry track; at 127 you hear the glitches alone",
+      "TAIL lets each glitch echo on and fade, up to about 3 seconds"
     ],
     "usage": [
-      "Select a track, hold FUNC and press FX2, turn LEVEL to GLITCHBOX and press YES. Press FX2 for TIME, ACT, SHAP, RPT and MIX; hold FUNC and press it again for TYPE and VAR.",
+      "Select a track, hold FUNC and press FX2, turn LEVEL to GLITCHBOX and press YES. Press FX2 for TIME, ACT, SHAP, RPT, MIX and TAIL; hold FUNC and press it again for TYPE and VAR.",
       "Start with TYPE CHOP, VAR A, TIME 1/16, ACT 64 and MIX 64 on a drum loop, then raise ACT for more glitches and MIX for less of the dry track."
     ]
   },
@@ -76,6 +77,13 @@
       "default": 64,
       "count": 128,
       "doc": "Dry/glitch blend. The glitch side is silent between glitches: 0 is the dry track, 64 half track and half glitch, 127 the glitches alone.",
+      "labels": null
+    },
+    {
+      "name": "TAIL",
+      "default": 64,
+      "count": 128,
+      "doc": "After a glitch, its last repeat keeps echoing and fades out: 0 no tail, about a third of a second at 64, about 3 seconds at 127. The next glitch cuts it.",
       "labels": null
     },
     {
@@ -161,7 +169,7 @@
     "steps": [
       "Select an audio track with its TRACK key.",
       "Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to GLITCHBOX and press YES.",
-      "Press FX2 for TIME, ACT, SHAP, RPT and MIX; hold FUNC and press FX2 again for TYPE (knob A) and VAR (knob C)."
+      "Press FX2 for TIME, ACT, SHAP, RPT, MIX and TAIL; hold FUNC and press FX2 again for TYPE (knob A) and VAR (knob C)."
     ],
     "screenshots": []
   }
