@@ -2,8 +2,8 @@
 
 Version 0.2.0-experimental (setlists; section "Setlists (0.2.0)" below) on 0.1.0-experimental (books), called Arr
 Setlists until 22 November 2026. Host gate, emulator runs and the developer's own tests on their MKI, each on the named
-build below; the release build is package `c8eb7186…` (source `7d1e11fb`), tested on the unit on 1 December 2026 on base
-0.8.2 (section "Slots 7 and 8 kept safe (the owner's review of #2431), package `c8eb7186`").
+build below; the release build is package `e06c9f98…` (source `3a0b10d2`), tested on the unit on 1 December 2026 on base
+0.8.2 (sections "The give-back keeps newer work" and "Slots 7 and 8 kept safe").
 
 ## Host gate
 
@@ -244,6 +244,32 @@ shows the setlist while it is due to come back, and since `331dd4536` one job of
 `331dd4536` (package `346fd848`), as the developer reported it: A back in its setlist on song 2 and PLAY going on to song
 3; the module's event log showed one job of its own after stock's load; about as many jobs on the screen as loading a
 project the module brings nothing back for (B on book 1), one more.
+
+## The give-back keeps newer work (the second review of #2431), package `e06c9f98`
+
+The review: `give_back()` restored 7 and 8 from `arrNN.sl` whenever the note said they were lent, so work saved in
+`arrNN.work` while the module was away (a week on 0.1.0 or the stock OS) would be lost; and a second setlist on another
+book overwrote a note never given back. Now `arrlend.work` ("ASL2") keeps the book's own two names and each setlist
+song's name and fingerprint (FNV-1a of its working block), filled once the songs are in memory. A slot comes back from
+`arrNN.sl` only while it holds such a copy (the exact block, or a song's name that is not the book's own); otherwise
+`arrNN.work` is kept and the note cleared. Before a new setlist, a note still on for another book repairs that book's
+files the same way, through slot 8 (and book 1's `.bak`), then slot 8 gets this book's own back. The build references
+in `proof_note` and the first limitation name the record instead of a hash: `manifest.py` is part of the package, so a
+hash written there changes the package it names.
+
+- **Host gate:** 264 checks. New: arrangement 7 edited and saved with the module away, then the module back: the edit
+  kept and arrangement 8 (a copy) restored; a note never given back for book 1, a setlist on book 2: book 1's 7 and 8
+  repaired in `arr07/08.work` and `arr07/08.bak`, the note then book 2's. Three older checks now expect no write where
+  `.work` held no copy, and the note's new magic.
+- **ot_emu, 0.8.2 twin:** the setlist flow and ARR > BOOKS rows 7 and 8 as before; book switch 13,950,460 instructions
+  (book 2 to 1: 7,817,335), the 20-cycle stress with no hang.
+- **test:procedure on `e06c9f98`, the developer's MKI, 1 December 2026:** steps 1-10 passed (two runs stopped at the
+  preflight first: Part 2 of bank D unsaved, then pattern D06 with trigs on 7 tracks; on D02 Part 1 it ran).
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Arrangement 7 edited and saved without the module, then Songbook again | the backup must not win over newer work | host gate | the edit kept, the copy in 8 restored |
+| A note never given back, then a setlist on another book | the new note dropped the old backup | host gate | the old book repaired first, .bak too |
 
 ## Slots 7 and 8 kept safe (the owner's review of #2431), package `c8eb7186`
 
