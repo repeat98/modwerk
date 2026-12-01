@@ -78,7 +78,6 @@ enum {
     TRACK_SETTINGS_BYTES = 16,
 };
 
-#define KIT_SOUNDS 0x426532ecu /* the kit's track sounds (a record's +0x3c without a sound lock), SOUND_STRIDE apart */
 #define CURRENT_PATTERN (*(const volatile uint32_t *)0x4316501cu)
 
 #define TARGETS ((volatile int16_t *)0x80003362u)          /* track t's value j at [VALUES * t + j] */
@@ -91,6 +90,9 @@ enum {
 /* The kit's track sounds: track t's at this + 0x34 + 0x450 * t (what a note naming none loads, 0x4002e522). Its
  * track levels (the LEVEL knob, the mixer) are int16 at this + 0x14 + 2 t. */
 #define TRACK_SOUNDS (*(const volatile uint32_t *)0x80004704u)
+/* Track t's sound at KIT_SOUNDS + SOUND_STRIDE * t: the one way the base finds the kit's track sounds (0x426532ec in
+ * the emulator, a record's +0x3c without a sound lock). */
+#define KIT_SOUNDS (TRACK_SOUNDS + 0x34u)
 /* Each track's level as the sound chip gets it, int16 (just before the parameter targets; emulator: the LEVEL knob on
  * tracks 1 and 4 changed 0x80003340 and 0x80003346 with the kit's +0x14 and +0x1a). */
 #define LEVELS ((volatile int16_t *)0x80003340u)
@@ -476,7 +478,7 @@ void core_voice_event(uint8_t *record)
         *(uint32_t *)(record + 0x10) = to;
         /* A note-on from the keys or MIDI names no sound, which would load the voice's own: name the lead's. */
         if (*(const uint32_t *)(record + 4) == 1u && !*(const uint32_t *)(record + 0x3c)) {
-            *(uint32_t *)(record + 0x3c) = TRACK_SOUNDS + 0x34u + SOUND_STRIDE * lead;
+            *(uint32_t *)(record + 0x3c) = KIT_SOUNDS + SOUND_STRIDE * lead;
         }
     }
 }
@@ -489,7 +491,7 @@ void core_voice_event(uint8_t *record)
 void core_voice_record(uint32_t *args)
 {
     const uint32_t lead = args[1];
-    if (!leads || lead >= TRACKS || !((leads >> lead) & 1u)) {
+    if (regrouping || !leads || lead >= TRACKS || !((leads >> lead) & 1u)) {
         return;
     }
     const int32_t pitch = (int32_t)args[2];
@@ -787,6 +789,7 @@ static void load_voices(const void *data)
     voices[0] = MODWERK_VOICES_TEST; /* emulator test images only: track 1 leads from the first load */
 #endif
     /* Another project: the groups start anew and nothing kept from the last one is put back into this one's kit. */
+    regrouping = 1;
     leads = 0;
     for (unsigned int t = 0; t < TRACKS; ++t) {
         lead_of[t] = NONE;
