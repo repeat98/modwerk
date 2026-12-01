@@ -55,7 +55,7 @@
     {
       "name": "DS1 (knob A, LFO RND page)",
       "default": null,
-      "doc": "Random modifier 1's destination: opens stock's LFO destination list, limited to sixteen entries (the eight machine parameters, FIN, STA, FRQ, RES, DEC, PAN, DEL, REV). It turns through the list at stock LFO DEST's rate. YES confirms.",
+      "doc": "Random modifier 1's destination: opens stock's LFO destination list, limited to sixteen entries (the eight machine parameters, FIN, STA, FRQ, RES, DEC, PAN, DEL, REV). It turns through the list like stock LFO DEST. YES confirms.",
       "labels": null
     },
     {

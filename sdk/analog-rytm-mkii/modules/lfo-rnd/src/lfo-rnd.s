@@ -173,6 +173,7 @@ setting_of:
         | ------------------------------------------------------------------
         .align  2
 lfo_rnd_get:
+        bsr.w   turn_like_stock                   | 1.2.1: stock's turn for ids 1..4
         move.l  4(%sp),%d0
         subq.l  #ID_FIRST,%d0
         bsr.s   setting_of
@@ -187,32 +188,63 @@ lfo_rnd_get:
         rts
 
         | ------------------------------------------------------------------
+        | turn_like_stock() - ids 1..4 turn as stock's LFO DST and DEP
+        |
+        | Stock's knob handler scales a turn's counts by the RAM parameter
+        | record's factors (+4, +8) and runs them through the encoder profile
+        | its +16 points at; the records are built once at boot and ids 1..4,
+        | dead Error records, have the default profile. 1.2.1 copies those three
+        | longs from LFO DST's record (id 67) to ids 1 and 3 and from LFO DEP's
+        | (id 71) to ids 2 and 4, so stock's own engine paces DS like DST (a
+        | step every six counts, then a pause) and DP like DEP (raw units with
+        | DEP's acceleration). Voice DAC and Sample Rate write their RAM records
+        | the same way. Idempotent; run from get, which the page calls before
+        | any turn reaches these ids. Clobbers a0/a1.
+        | ------------------------------------------------------------------
+        .equ    PI_STRIDE,      0x54              | RAM parameter record
+        .equ    PI_TURN,        4                 | +4, +8 factors, +16 profile
+        .equ    ID_LFO_DST,     67
+        .equ    ID_LFO_DEP,     71
+
+        .align  2
+turn_like_stock:
+        lea     PARAM_INFO_BASE+ID_LFO_DST*PI_STRIDE+PI_TURN,%a0
+        lea     PARAM_INFO_BASE+1*PI_STRIDE+PI_TURN,%a1
+        bsr.s   1f
+        lea     PARAM_INFO_BASE+3*PI_STRIDE+PI_TURN,%a1
+        bsr.s   1f
+        lea     PARAM_INFO_BASE+ID_LFO_DEP*PI_STRIDE+PI_TURN,%a0
+        lea     PARAM_INFO_BASE+2*PI_STRIDE+PI_TURN,%a1
+        bsr.s   1f
+        lea     PARAM_INFO_BASE+4*PI_STRIDE+PI_TURN,%a1
+1:      move.l  (%a0),(%a1)
+        move.l  4(%a0),4(%a1)
+        move.l  8(%a0),8(%a1)
+        rts
+
+        | ------------------------------------------------------------------
         | delta(view, id, delta, func), core_params: a turn on ids 1..4.
         |
-        | The delta is 8.8. 1.2.1: the turns are summed in lfo_rnd_acc, which
-        | keeps what is left over between turns (as Voice DAC's TYP and stock's
-        | own 8.8 values do), and the setting moves one entry for every
-        | DST_UNIT (destination) or DEP_UNIT (depth) of the sum. 1.2.0 added
-        | every whole 1.0 to the setting and dropped the rest, so slow turns
-        | stalled and a destination ran through its sixteen entries at a dial's
-        | rate: sixteen detents moved stock's LFO DEST two entries and DS1 twelve.
-        | A destination takes 8.0 an entry, the spacing get shows it at on the
-        | dial; a depth takes 1.0, which stepped like stock DEP already. The sum
-        | starts half an entry in whenever the knob changes, and again after it
-        | stops at either end, so a turn back answers as soon as a turn on.
+        | With turn_like_stock the delta is what stock's engine hands LFO DST
+        | or DEP. A destination moves one list position per whole 1.0, as
+        | stock's DST setter does (it drops any fraction and stops at either
+        | end). A depth gets DEP's raw units: four make one of the sixteen
+        | stops, which is one of DEP's display steps; what is left over is kept
+        | in lfo_rnd_acc for the next turn on the same knob and dropped when the
+        | knob or the direction changes, as stock's engine drops its own. 1.2.0
+        | took the default profile's whole steps for both, so DS ran through its
+        | list at a dial's rate.
         |
         | Taking the turn means stock never creates a p-lock for these
         | parameters, and core redraws the view, which the write here does not.
-        | The write and its change notice happen only when the setting changes
-        | (1.2.0 wrote and notified on every whole step, also at the ends).
+        | The write and its change notice happen only when the setting changes.
         |
         | A destination writes on every step, as LFO DST does: the destination
         | list does not scroll itself, the picker moves its highlight to the
         | value it reads back after the write. YES commits that entry through
         | setter_gate; NO writes back the value the list opened on.
         | ------------------------------------------------------------------
-        .equ    DST_SHIFT,      11                | 8.0 in 8.8
-        .equ    DEP_SHIFT,      8                 | 1.0 in 8.8
+        .equ    DEP_SHIFT,      2                 | four raw units a stop
 
         .align  2
 lfo_rnd_delta:
@@ -221,32 +253,46 @@ lfo_rnd_delta:
         move.l  20(%sp),%a2                       | the view, for shared_mark_changed
         move.l  24(%sp),%d3
         subq.l  #ID_FIRST,%d3                     | field
-        bsr.w   acc_shift                         | d4 = this field's shift
-        cmp.l   lfo_rnd_acc_field,%d3
-        beq.s   1f
-        move.l  %d3,lfo_rnd_acc_field             | another knob: start half in
-        bsr.w   acc_centre
-1:      move.l  28(%sp),%d2
-        add.l   lfo_rnd_acc,%d2                   | the sum
-        moveq   #1,%d0
-        lsl.l   %d4,%d0
-        subq.l  #1,%d0
-        and.l   %d2,%d0
-        move.l  %d0,lfo_rnd_acc                   | what is left of an entry
-        asr.l   %d4,%d2                           | whole entries, floored
+        move.l  28(%sp),%d2
+        btst    #0,%d3
+        bne.s   1f
+        asr.l   #8,%d2                            | destination: whole positions
+        bra.s   5f
+1:      move.l  lfo_rnd_acc,%d0                   | depth: the carried units,
+        cmp.l   lfo_rnd_acc_field,%d3             | unless the knob or the
+        bne.s   2f                                | direction changed
+        move.l  %d0,%d1
+        eor.l   %d2,%d1
+        bpl.s   3f
+2:      clr.l   %d0
+        move.l  %d3,lfo_rnd_acc_field
+3:      add.l   %d0,%d2                           | the sum, stops toward zero
+        move.l  %d2,%d0
+        bpl.s   4f
+        neg.l   %d0
+        asr.l   #DEP_SHIFT,%d0
+        neg.l   %d0
+        bra.s   6f
+4:      asr.l   #DEP_SHIFT,%d0
+6:      move.l  %d0,%d1
+        lsl.l   #DEP_SHIFT,%d1
+        sub.l   %d1,%d2
+        move.l  %d2,lfo_rnd_acc                   | the rest, same sign as the sum
+        move.l  %d0,%d2
+5:      tst.l   %d2
         beq.s   7f
         move.l  %d3,%d1
         bsr.w   nibble                            | the old setting
-        move.l  %d0,%d4                           | kept: d4's shift is done with
+        move.l  %d0,%d4
         add.l   %d0,%d2
         bpl.s   2f
         clr.l   %d2
-        bsr.w   acc_centre_d3                     | stopped at 0
+        clr.l   lfo_rnd_acc                       | stopped at 0
 2:      moveq   #15,%d1
         cmp.l   %d1,%d2
         ble.s   3f
         move.l  %d1,%d2                           | clamp to 15
-        bsr.w   acc_centre_d3                     | stopped at 15
+        clr.l   lfo_rnd_acc                       | stopped at 15
 3:      cmp.l   %d4,%d2
         beq.s   7f                                | unchanged: no write, no notice
         move.l  %d2,%d0
@@ -266,31 +312,8 @@ lfo_rnd_delta:
         moveq   #1,%d0
         rts
 
-        | acc_shift(d3 = field) -> d4 = its unit's shift. Keeps the rest.
-        | acc_centre(d4 = shift): the sum to half an entry; clobbers d0/d1.
-        | acc_centre_d3(d3 = field): the same; clobbers d0/d1 and keeps d4.
-acc_shift:
-        moveq   #DST_SHIFT,%d4
-        btst    #0,%d3
-        beq.s   1f
-        moveq   #DEP_SHIFT,%d4
-1:      rts
-acc_centre:
-        move.l  %d4,%d1
-        bra.s   1f
-acc_centre_d3:
-        moveq   #DST_SHIFT,%d1
-        btst    #0,%d3
-        beq.s   1f
-        moveq   #DEP_SHIFT,%d1
-1:      moveq   #1,%d0
-        lsl.l   %d1,%d0
-        lsr.l   #1,%d0
-        move.l  %d0,lfo_rnd_acc
-        rts
-
         .align  2
-lfo_rnd_acc:                                      | the turn sum, 8.8, 0..unit-1
+lfo_rnd_acc:                                      | a depth's leftover raw units
         .long   0
 lfo_rnd_acc_field:                                | the field it is for, or -1
         .long   -1

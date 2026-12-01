@@ -3,8 +3,8 @@
     "version": "1.2.1",
     "date": "2026-12-01",
     "changes": [
-      "DS1 and DS2 now turn through the destination list at stock LFO DEST's rate; they used to skip several entries per turn.",
-      "Slow turns on all four knobs no longer stall: what a turn leaves over is kept for the next one.",
+      "DS1 and DS2 now turn through the destination list exactly like stock LFO DEST, pause after each step included; they used to skip several entries per turn.",
+      "DP1 and DP2 now turn like stock LFO DEP: one depth step per DEP display step, with DEP's speed-up on fast turns.",
       "Turning past either end of a list or depth no longer re-sends the sound."
     ]
   },

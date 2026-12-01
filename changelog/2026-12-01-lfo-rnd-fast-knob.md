@@ -1,1 +1,1 @@
-LFO RND 1.2.1 (Analog Rytm MKII): DS1 and DS2 turn through the destination list at stock LFO DEST's rate instead of skipping entries, and slow turns on all four knobs keep what is left over between turns (Related to #2499).
+LFO RND 1.2.1 (Analog Rytm MKII): DS1/DS2 and DP1/DP2 turn like stock LFO DEST and DEP, using stock's own encoder settings for those two parameters, instead of skipping destination entries (Related to #2499).
