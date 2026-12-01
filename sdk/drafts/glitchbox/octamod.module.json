@@ -52,7 +52,7 @@
       "name": "SHAP",
       "default": 32,
       "count": 128,
-      "doc": "Shape of each repeat: short click-free fades at 0, up to a full fade in and out at 127.",
+      "doc": "Shape of each repeat: its fade in and out is 1/64 of the repeat at 0, rising evenly to a quarter at 64 and a full swell (half in, half out) at 127.",
       "labels": null
     },
     {
@@ -93,7 +93,7 @@
       "name": "VAR",
       "default": 0,
       "count": 4,
-      "doc": "Variation. CHOP: plain, random pitch, soft fades, pitch and crush. STUT: roll, cut, reverse, slowing and crushed. ARPG: up, down, broken, random and crushed.",
+      "doc": "Variation. CHOP: plain, random pitch, fades twice as long, pitch and crush. STUT: roll, cut, reverse, slowing and crushed. ARPG: up, down, broken, random and crushed.",
       "labels": [
         "A",
         "B",

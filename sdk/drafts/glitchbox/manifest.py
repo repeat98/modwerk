@@ -44,7 +44,7 @@ MODULE = Module(
         Param(b"ACT", 64, 128, active=True, formatter=P,
               doc="how often a glitch starts: the chance at each slice"),
         Param(b"SHAP", 32, 128, active=True, formatter=P,
-              doc="the repeats' fades, from short clicks-free edges to a full swell"),
+              doc="each repeat's fade: 1/64 of it at 0, rising evenly to a full swell"),
         Param(b"RPT", 3, 8, active=True, formatter=W, labels=tuple(str(i) for i in range(1, 9)),
               doc="repeats in a glitch, 1 to 8"),
         Param(b"MIX", 64, 128, active=True, formatter=P,

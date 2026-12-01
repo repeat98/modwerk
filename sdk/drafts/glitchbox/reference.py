@@ -115,7 +115,7 @@ class Model:
             return list(frames)
         x[0x22] = stepped(p[0x0], 4)
         x[0x1f] = p[0x1] & 0x7fffff
-        x[0x20] = lim(ld(0x7fffff) - mpy(p[0x2] & 0x7fffff, 0x7c0000))
+        x[0x20] = div((0x1ffff << 24) | 0xfffffe, 0x20000 + hi(mpy(p[0x2] & 0x7fffff, 0x3e0000)))
         x[0x21] = stepped(p[0x3], 7) + 1
         m = p[0x4] & 0x7fffff
         x[0x1a] = 0x7fffff if m >= 0x7f0000 else m
@@ -221,7 +221,7 @@ class Model:
         x[0x11] = div(0x800000, x[0x0c])
         am = x[0x20]
         if kind == 0 and var == 2:
-            am = min(am, 0x100000)
+            am = 0x40000 if (ld(am) >> 1) < ld(0x40000) else am >> 1
         x[0x12] = am
         gate = kind == 1 and var == 1
         x[0x13] = 0x200000 if gate else 0x400000

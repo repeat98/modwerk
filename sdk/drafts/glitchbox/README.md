@@ -20,7 +20,7 @@ Main page (press FX2):
 |---|---|---|---|---|
 | A | TIME | 1/64, 1/32, 1/16, 1/8, 1/4 | 1/16 | Slice length at the project's tempo. A slice longer than 179 ms is halved until it fits. |
 | B | ACT | 0-127 | 64 | The chance at each slice that a glitch starts. 0 never, 127 almost every slice. |
-| C | SHAP | 0-127 | 32 | Each repeat's fades: short click-free edges at 0, a full swell at 127. |
+| C | SHAP | 0-127 | 32 | Each repeat's fade in and out: 1/64 of it at 0, rising evenly to a quarter at 64 and a full swell at 127. |
 | D | RPT | 1-8 | 4 | Repeats in a glitch. |
 | E | MIX | 0-127 | 64 | Dry/glitch blend: 0 the dry track, 127 the glitches alone (silent between them). |
 
@@ -29,7 +29,7 @@ Setup page (hold FUNC and press FX2):
 | Knob | Name | Values | What it does |
 |---|---|---|---|
 | A | TYPE | CHOP, STUT, ARPG | The kind of glitch. |
-| C | VAR | A, B, C, D | CHOP: plain, random pitch, soft fades, pitch and 12-bit crush. STUT: roll, second half cut, reverse, three semitones lower each repeat and crushed. ARPG: up, down, broken (root, fifth, third, octave), random and crushed. |
+| C | VAR | A, B, C, D | CHOP: plain, random pitch, fades twice as long as SHAP sets, pitch and 12-bit crush. STUT: roll, second half cut, reverse, three semitones lower each repeat and crushed. ARPG: up, down, broken (root, fifth, third, octave), random and crushed. |
 
 Every knob can be parameter-locked and modulated by an LFO. A change takes effect at the next slice.
 

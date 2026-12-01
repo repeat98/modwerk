@@ -11,15 +11,15 @@
 ; call (a block of 16 frames at most): while idle and with a slice captured,
 ; ACT is the chance that a glitch starts. A glitch freezes the ring and plays
 ; RPT repeats, each a window of one slice:
-;   CHOP  one of the last slices that fit (A plain, B random pitch, C soft
-;         fades, D random pitch and 12-bit crush)
+;   CHOP  one of the last slices that fit (A plain, B random pitch, C fades
+;         twice as long, D random pitch and 12-bit crush)
 ;   STUT  the latest slice (A rolled, B its second half cut to silence,
 ;         C reversed, D three semitones lower each repeat and crushed)
 ;   ARPG  the latest slice through a major arpeggio (A up, B down,
 ;         C broken: root, fifth, third, octave; D random and crushed)
 ; Per sample: an interpolated read head wrapping inside the window at the
 ; repeat's rate (Q21), a trapezoid envelope over the repeat (SHAP: the fade
-; from 1/64 of it to all of it) and the crush; the glitch is the replay under
+; from 1/64 of it, rising evenly, to half of it each side) and the crush; the glitch is the replay under
 ; the envelope, silent between glitches, and MIX blends it with the dry track.
 ;
 ; Knobs (value<<16): page 1 TIME r6+0 (0-4), ACT r6+1, SHAP r6+2, RPT r6+3
@@ -106,15 +106,21 @@ proc:
         move    x:(r6+$1),a
         and     #>$7fffff,a
         move    a1,x:(r7+$1f)
-; SHAP: the fade slope, 1 down to 1/32
+; SHAP: the fade is 1/64 of a repeat at 0, rising evenly to 1/2:
+; Am = 1 / (1 + 31 s), as (2^41 - 2) over 2 x 2^17 (1 + 31 s)
         move    x:(r6+$2),a
         and     #>$7fffff,a
         move    a1,x0
-        move    #>$7c0000,y1
+        move    #>$3e0000,y1
         mpy     x0,y1,b
-        move    #>$7fffff,a
-        sub     b,a
-        move    a,x:(r7+$20)
+        move    b1,x0
+        move    #>$20000,b
+        add     x0,b
+        move    b1,x0
+        move    #>$1ffff,a
+        move    #>$fffffe,a0
+        bsr     gbdi
+        move    x0,x:(r7+$20)
 ; RPT: slot 3, 0-7, one more repeat
         move    x:(r6+$3),a
         and     #>$7f0000,a
@@ -609,7 +615,7 @@ gbp1:
         move    x:(r7+$0c),x0
         bsr     gbdi
         move    x0,x:(r7+$11)
-; The fade (CHOP C: at least 1/8 of the repeat), the gate, the crush.
+; The fade (CHOP C: twice SHAP's, at most the full swell), the gate, the crush.
         move    x:(r7+$20),x0
         move    x:(r7+$1d),a
         tst     a
@@ -619,9 +625,10 @@ gbp1:
         cmp     y0,a
         bne     gbm1
         move    x0,a
-        move    #>$100000,y0
+        asr     #$1,a,a
+        move    #>$40000,y0
         cmp     y0,a
-        tgt     y0,a
+        tlt     y0,a
         move    a1,x0
 gbm1:
         move    x0,x:(r7+$12)

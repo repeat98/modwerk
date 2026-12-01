@@ -95,6 +95,22 @@ class Behaviour(unittest.TestCase):
             for b in keys[i + 1:]:
                 self.assertNotEqual(outs[a], outs[b], (a, b))
 
+    def test_shap_changes_the_sound_evenly(self):
+        # The fade grows evenly with SHAP: 0, 64 and 127 sound clearly apart, and 64 sits between them.
+        x = noise(1)
+        outs = [R.render(x, x, {0: knobs(act=127, time=0, mix=127, shap=s)})[0] for s in (0, 64, 127)]
+        energy = [sum(v * v for v in o) / N for o in outs]
+        self.assertGreater(energy[0], energy[1] * 1.1)
+        self.assertGreater(energy[1], energy[2] * 1.1)
+        m = R.Model()
+        fades = []
+        for s in (0, 64, 127):
+            m.call([(0, 0)], R.pblock(knobs(shap=s)))
+            fades.append(R.Q / m.x[0x20] / 64)
+        self.assertAlmostEqual(fades[0], 1 / 64, delta=0.001)
+        self.assertAlmostEqual(fades[1], 0.258, delta=0.01)
+        self.assertAlmostEqual(fades[2], 0.5, delta=0.01)
+
     def test_silence_stays_silent(self):
         z = [0] * N
         for t in range(3):
