@@ -16674,7 +16674,7 @@
           "screen:MAIN ARR POSITION"
         ],
         "limitations": [
-          "OS 1.40C, tested on an MKI (package 8f9c50a6 from 1e23308d: the test procedure on the base 0.8.2 twin and the developer's own checks on the flashed base 0.8.2); not tested on an MKII.",
+          "OS 1.40C, tested on an MKI (the package tests.qualification names: the test procedure on the base 0.8.2 twin and the developer's own checks on the flashed base 0.8.2); not tested on an MKII.",
           "Books change only while the transport is stopped: the switch writes and reads the card, which stock itself does only stopped.",
           "Switch back to book 1 before removing the module: without it, stock's next save writes the book in use into arr01 to arr08. Book 1 is kept in a backup (arr01.bak to arr08.bak) and comes back the next time the module is installed and book 1 is chosen.",
           "A project comes back to the book and arrangement it was saved or left on; a power cycle keeps the book in use. Without the module a project opens on book 1.",
@@ -16762,7 +16762,7 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.2.0-experimental",
-          "sourceSha256": "e016ec99a2337a7281264c3c5018235166115bd5a090c53df608d554ba9e8ee4",
+          "sourceSha256": "eed30812035a0716fcc9a3e97d07e63ae7ef195a36afa3e701c4f25f4260fd2e",
           "imageSha256": "c8eb7186061b4003b68279846feb891edfa259dd6bb153f96c79e7abca7172fa",
           "cycles": [
             {
