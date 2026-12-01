@@ -41,11 +41,10 @@ On MKI, FUNC is labelled FUNCTION.
 
 ## Quick tutorial
 
-1. Put Fuzzbox on FX1 of a track playing a bass line or a drum loop. At the defaults it is SUST, about as loud as the dry track.
-2. Turn DIST up for more sustain and compression, and TONE left for a woolly sound, centre for scooped mids, right for a cutting one.
-3. Hold FUNC and press FX1, turn knob A to VINT or CLIP and play the same part: VINT is warmer and cleans up when you play softer, CLIP tighter and harder.
-4. Bring MIX down to about 64 to blend the clean track back in under the fuzz.
-5. To get back to the dry track, set MIX to 0, or choose another effect in the SETUP page.
+1. Put Fuzzbox on FX1 of a track playing a bass line or a drum loop: select the track, hold FUNC and press FX1, turn LEVEL to FUZZBOX and press YES.
+2. Press FX1 and turn DIST up for more sustain; turn TONE left for a woolly sound, centre for scooped mids, right for a cutting one.
+3. Hold FUNC and press FX1, turn knob A to VINT or CLIP and play the same part: VINT is warmer, CLIP tighter and harder.
+4. Bring MIX down to about 64 to blend the clean track back in, or set it to 0 to hear the dry track again.
 
 ## Compatibility and limitations
 
