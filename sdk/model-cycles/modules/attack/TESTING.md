@@ -53,3 +53,45 @@ held trig, two writes); after it one table read and at most four writes to the v
 ## Source fingerprint, 0.1.0-experimental
 
 `evidence.sourceSha256` is the sha256 of `sha256sum build.json src/attack.c src/attack_table.h src/attack_pictures.h src/gen_table.py src/gen_pictures.py` (in that order): `0ae6d05215edcc4c2ec1aff7d9d233675339f39ba6710b4d26042708dae7345c`.
+
+### Test procedure: attack 0.1.0-experimental, 2026-12-01
+
+Build: revision `1e44bc3cc320`, package `AT12-base-50a44d75-attack-0.1.0.syx` SHA-256 `5dc25647cf97e81608b6fdd9df1308902c3078f60593eee3bb8b3ae6b7de1735`. `npm run test:procedure -- model-cycles:attack --package ../images/aktuell/attack/AT12-base-50a44d75-attack-0.1.0.syx --no-unit --out /tmp/claude-501/proc-1796154536`, 5 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- attack` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: modules:compat compares the Octatrack's modules only; Model:Cycles has no gate beside every other module yet: its link refuses two modules on one site, so link the image beside the modules it must work with |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | not run: the DSP cycle scan models the Octatrack's DSP only |  |  |
+| 5 | Emulator rehearsal | emulator | not run: Model:Cycles has no scripted emulator rehearsal yet |  |  |
+| 6 | Read the unit | unit | not run: Model:Cycles has no USB link the procedure drives yet: the machine recipe's next piece (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
+| 7 | Scripted unit pass | unit | not run: Model:Cycles has no USB link the procedure drives yet: the machine recipe's next piece (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
+| 8 | Soak | unit | not run: no soak for Model:Cycles yet (scripts/octatrack-soak.mjs drives the Octatrack) |  |  |
+| 9 | Cost on the unit | unit | not run: no price on the unit for Model:Cycles yet (device:price reads the Octatrack's frame interrupt) |  |  |
+| 10 | Put back | unit | not run: Model:Cycles has no USB link the procedure drives yet: the machine recipe's next piece (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
+| 11 | Agent by hand | unit | done before this build: screenshots of the popup at 0, 64 and 127 over USB on base 9192a8ce with package fc785e1f… (`media/`, `capture.json`) |  |  |
+| 12 | Submitter's own stage | unit | done: AT10, the same main OS as this build (`007dda0c…`), and earlier builds; the table below and the Hardware table above, as reported |  |  |
+
+This build's main OS is the one of image AT10 (`46ce0fa2…`) byte for byte (`007dda0c…`); only the version field
+differs. Modwerk's own image writer does not seal the Model:Cycles OS yet, so the image is linked with the kit-pinned
+Elekloader patcher and named with `--package`.
+
+#### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A retrig on a track that still sounds | the module holds the trig back 2 ms and fades the old note | by ear, attack about 0.55 s, then 0 | pass, as reported (base 49e751ef, the same fade) |
+| GATE on: a short and a long note | the module ends the rise when the note ends | AT10, attack about 100, medium decay | pass, as reported |
+| GATE off: a short note | must stay stock's: rise and decay play out | AT10 | pass, as reported |
+| GATE on, trigs on back-to-back steps | clicks on some sounds | AT10, AT08 and stock 1.13 | clicks on all three, stock included: stock's behaviour |
+| Saved project, reload and power cycle | the word is saved in record slot 31; the module must come back | AT08 (linked in): attack about 90, saved, power off and on | pass, as reported |
+| Without the module | MACHINES + DECAY and CC 73 must stay stock's | AT09, and base 49e751ef after a restart | pass, as reported |
+| Over USB on the base alone | the loader's row as well as the build's | AT09 + package fc785e1f…, kept | pass, as reported |
+| A sound with attack above 0 under stock 1.13 | stock reads k 31 nowhere | not run | not run |
+| Linked in and loaded over USB at once | two records would both run | not run | not run |
+| Different values on several tracks at once, slowest and fastest tempo | per-track state (`trk[6]`) | not run | not run |
+
+For the pull request:
+Tested on a unit: the source of this build (image AT10, same main OS) on the author's Model:Cycles, OS 1.13, as reported; the procedure's unit steps are not run: Model:Cycles has no USB link the procedure drives yet.
+Edge cases: the table above.
