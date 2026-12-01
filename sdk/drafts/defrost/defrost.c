@@ -38,9 +38,9 @@
 #include <stdint.h>
 
 /* FB while the loop dies away at STOP: 90 ended it in two repeats, 115 was too
- * long, 105 still twice too long (MKI, 1 December 2026). */
-#define LOW_STOP 95u
-#define RAMP 6u                  /* ticks to reach it: a jump in FB clicked */
+ * long, 105 and 95 each still twice too long (MKI, 1 December 2026). */
+#define LOW_STOP 85u
+#define RAMP 18u                 /* ticks to reach it (0.3 s): a jump in FB clicked, 0.1 s sometimes */
 #define STOP_HOLD 1200u          /* UI ticks (60 a second): 20 s */
 #define PART_HOLD 240u           /* 4 s: one repeat of the longest delay time has played */
 #define TRACKS 8u

@@ -83,7 +83,7 @@ defrost_tick:
 	cmp.l %d3,%d4
 	jls .L30
 	move.l %d4,%d7
-	mov3q.l #6,%d6
+	moveq #18,%d6
 	sub.l %d3,%d7
 	divu.l %d6,%d7
 	move.l %d7,%d4
@@ -141,11 +141,11 @@ defrost_tick:
 	jeq .L60
 .L25:
 	move.b 25(%a1),%d2
-	moveq #95,%d3
+	moveq #85,%d3
 	mvz.b %d2,%d1
 	cmp.l %d1,%d3
 	jcc .L26
-	moveq #95,%d2
+	moveq #85,%d2
 .L26:
 	move.b 25(%a1),%d3
 	move.l %d3,%d1
@@ -198,11 +198,11 @@ defrost_tick:
 	tst.l %a6
 	jeq .L23
 	move.b 4(%a0),%d2
-	moveq #95,%d4
+	moveq #85,%d4
 	mvz.b %d2,%d3
 	cmp.l %d3,%d4
 	jcc .L27
-	moveq #95,%d2
+	moveq #85,%d2
 	move.w #1200,(%a0)
 	move.b %d2,4(%a0)
 	jra .L62
@@ -233,8 +233,8 @@ defrost_tick:
 	move.l %d3,%d6
 	sub.l %d4,%d6
 	move.l %d6,52(%sp)
+	moveq #18,%d7
 	move.l %d6,%d4
-	mov3q.l #6,%d7
 	divu.l %d7,%d4
 	addq.l #1,%d4
 	cmp.l %d1,%d3
