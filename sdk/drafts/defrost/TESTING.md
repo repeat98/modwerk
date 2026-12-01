@@ -31,3 +31,54 @@ Builds: development twin of base 0.8.2 (`46c30886`, booted to RAM) and the flash
 ## Performance
 
 `npm run device:price -- --write` on the development twin `46c30886`, the author's own project playing a pattern in pattern mode, 8 s per reading: at rest frame interrupt -0.3 points and CPU meter -0.4 (noise), re-measured on the final build `ac38a4f68`; price 0 % of a frame (`evidence/cpu-price.json`). Each UI tick reads the transport, the Part and eight FX2 ids and writes only when a fade starts or ends.
+## Test procedure (agent)
+
+### Test procedure: defrost 0.1.0, 2026-12-01
+
+Build: revision `b9c24a5af239`, package `defrost.mwrm` SHA-256 `50e1e0b4a0f7ac770fe56803887afbd7f67b1aedf066003db728596d10e3ae98`. `npm run test:procedure -- defrost --share /tmp/modwerk-share.sock --no-emulator --out /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc`, 303 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft defrost` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed | `npm run module:dev -- defrost --build-only --out /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc/defrost.mwrm` | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on D02: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc/device-test.md /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc/defrost.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on D02: nothing to put back; working = saved | `node scripts/device.mjs try /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc/defrost.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 48-51 --log /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc/defrost.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on D02: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | partly: Defrost has no control or screen (README), so nothing to screenshot; MAIN and CUE not recorded over USB | — | — |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Part change in an arrangement while the echo rings | Defrost writes FB 0 for 4 s on any Part change | heard on the flashed base, builds `db753d9da` and later | one clean repeat; stock breaks it off after two without Defrost |
+| Bank change while it rings | counted as a Part change | host gate (`verify.py`) | FB 0 for 4 s, then the own FB; not heard on the unit |
+| STOP during a Part hold | two holds on one track | host gate | FB stays 0, the own FB comes back; not heard |
+| PLAY right after STOP | the hold must end at once | host gate; heard (PLAY freezes the echo again) | passed |
+| A lock or knob on FB during a hold | Defrost must not overwrite the player | host gate | the player's value stays; not run on the unit |
+| The module removed during a hold (trial expires) | the low FB stays in the lane | read on the twin (a trial rolled back mid-hold left FB 122) | known limitation, holds kept short (README) |
+| Trial install, removal and rollback | the loader | steps 7 and 8 | passed, inventory and Part back to the start |
+| DSP code, DSP FULL, both cores | none: ColdFire only, no DSP code | not run: nothing to test | — |
+| Persistence (Part reload, project reload, power cycle) | nothing is saved by design | not run: left to the submitter | — |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 50e1e0b4a0f7, Octatrack MKI, OS 1.40C, development twin 46c30886 of base 0.8.2, test:procedure steps 6, 7, 8, 9, 10; the developer's stage not yet.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
+## Developer stage
+
+Not yet.
