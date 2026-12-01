@@ -104,8 +104,27 @@ Not tested. List the stock flows you compared with and without the module (docs/
 
 ## Sound quality
 
-`npm run fx:audit` on renders from `dsp_host` (`python3 -B verify.py --fx-audit PLAN RENDERS --mode N`), before the tuning above; to be measured again on the final build. DC and idle passed in every mode (digital silence after the input stops; -60 dBFS DC in settles). Aliasing exceeded the audit's -60 dBc default in every mode at the dearest setting (-7 to -27 dBc on the 1.1-9.1 kHz tones), and SUST at DIST 32-64 (-7 to -15 dBc): a fuzz driven this hard turns a tone into a near-square wave whose harmonics fold back at 44.1 kHz. A float prototype found 2x oversampling worth only 7-9 dB for about +80-100 instructions a sample, and cheaper changes 0-6 dB; the author heard it on the unit and judged it acceptable, so none was added. SUST at VOL 127 sat on the store limit before VOL was rescaled.
+`npm run fx:audit` on renders from `dsp_host` of the final build (`python3 -B verify.py --fx-audit PLAN RENDERS --mode N`, the dearest setting: DIST, TONE, VOL and MIX at 127), 1 December 2026, in all three modes.
+
+| Mode | Idle | DC alone / under a tone | Aliasing, 1.1 / 2.7 / 5.3 / 9.1 kHz at -12 dBFS | at -1 dBFS | Samples on the store limit |
+|---|---|---|---|---|---|
+| SUST | digital silence | none / -89.3 dBFS | -14.4 / -12.4 / -9.2 / -6.8 dBc | -14.4 / -12.4 / -9.2 / -6.8 dBc | 1,242-4,014 a tone up to 5.3 kHz |
+| VINT | digital silence | none / -64.2 dBFS | -24.6 / -16.6 / -12.1 / -7.8 dBc | -19.8 / -14.8 / -11.0 / -7.0 dBc | none |
+| CLIP | digital silence | none / -67.1 dBFS | -21.4 / -15.1 / -11.5 / -7.9 dBc | -18.3 / -13.6 / -10.3 / -7.0 dBc | none |
+
+- DC and idle pass in every mode.
+- Aliasing exceeds the audit's -60 dBc default in every mode: a fuzz driven this hard turns a tone into a near-square wave whose harmonics fold back at 44.1 kHz. A float prototype found 2x oversampling worth only 7-9 dB for about +80-100 instructions a sample, and cheaper changes 0-6 dB; the author heard it on the unit and judged it acceptable, so none was added. The figures are recorded here and in the README.
+- SUST at VOL 127 (12 dB above the dry level) reaches full scale, and its tone blend overshoots on a tone's edges, so the final store limits those samples: the store saturates, it does not wrap. It is the effect's top output level; at VOL 64 nothing reaches the limit.
 
 ## Performance
 
-Not measured on a unit or against stock SPRING REV under matched conditions. Listing it needs evidence/performance.json: npm run perf:audit -- template dsp (docs/MODULE_PERFORMANCE.md).
+`npm run perf:audit -- check evidence/performance.json --stamp` (the numbers from `python3 -B perf.py`, 1 December 2026):
+
+```
+✓ record          dsp record for fuzzbox@0.1.0-experimental
+✓ cycles          4 x 301 = 1204 of 3120 per sample per core (39%), measured 310.1 per instance
+✓ stock benchmark 310.1 vs LO-FI 290.06 (1.07x); the dearest stock effect is 330.94
+✓ stress          4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang
+```
+
+Measured unsplit: SUST 300.80, VINT and CLIP 233.10; worst 310.10 with a trig split of 1 frame. Stress: eight instances, four a core, every parameter word changing every block, splits of 1-15 frames, `-guard` and `-dirty`: exit 0, 0 clobbers, 0 stray writes, per-core peaks 1,233.6 and 1,216.3. The stock figures are LOFI2's record on the same stock image (evidence/performance.json says how).

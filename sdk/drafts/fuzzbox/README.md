@@ -52,7 +52,8 @@ On MKI, FUNC is labelled FUNCTION.
 - Runs on FX1 or FX2 of any track and on both DSP cores; it needs no buffer.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
 - A project that selects Fuzzbox on a set without it falls back as described in the base's missing-module rules.
-- Cost in dsp_host: about 301 executed DSP instructions a sample in SUST and about 233 in VINT and CLIP, against about 262 for stock SPRING REV. Not yet measured on a unit.
+- Cost: at most 310 executed DSP instructions a sample in SUST and 243 in VINT and CLIP in dsp_host (stock LO-FI 290, DJ EQ 331); on the author's MKII 0.1 % of a frame an instance, seven instances admitted at once.
+- Aliasing: a hard fuzz folds high harmonics back at 44.1 kHz (fx:audit -7 to -25 dBc on 1-9 kHz tones at full DIST; TESTING.md). It was judged acceptable by ear; there is no oversampling.
 
 ## Tests and measurements
 
