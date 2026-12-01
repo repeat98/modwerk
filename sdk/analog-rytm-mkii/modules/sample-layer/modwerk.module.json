@@ -84,7 +84,9 @@
       "1.74"
     ],
     "requires": [],
-    "conflicts": [],
+    "conflicts": [
+      "voice-dac"
+    ],
     "limitations": [
       "Built for OS 1.74 on Modwerk's base only (it follows the base's AMP record for the trigs).",
       "The settings cannot be p-locked or reached over MIDI: they live outside the sound's parameters.",

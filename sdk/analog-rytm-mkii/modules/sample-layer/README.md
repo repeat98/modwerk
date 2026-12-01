@@ -59,7 +59,7 @@ Choose the engine per sound, then shape the sample on TRANSIENT's page while a p
 | `sample_layer_flt` | sound | 14 |
 | `sample_layer_gx` | sound | 6 |
 
-That is 40 of the sound's 56 bits: beside Voice DAC (39) a set does not link.
+That is 40 of the sound's 56 bits: beside Voice DAC (39) a set does not link, so Voice DAC is in `compatibility.conflicts` and the configurator never offers both together.
 
 ## Tests and measurements
 
