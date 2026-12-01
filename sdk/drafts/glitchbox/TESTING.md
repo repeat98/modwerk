@@ -7,13 +7,13 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 1 December 2026, macOS, Octabam f7d7290's `dsp_asm` and `dsp_host`, `sdk/octatrack/tools/dsp_gate.py` 4c33a6ac.
 
 - `python3 -B verify.py`: every gate passed. Every instruction decodes as written (signed `mpy`/`mac x0,y1` only, no `rep`, no `mpysu`); no label is a prefix of another, case-blind; state inside X:(r7+$00..$3f). Bit for bit against `reference.py`: every TYPE and VAR glitching at every slice, the defaults at 90, 120 and 174 BPM, every knob swept while glitching, a tempo word changing the slices, a 5-frame trig split every block, a knob word with an LFO's fraction bits, garbage state before init, state from two seeds, and an FX1-sized slot (allocator base $2000), which passes dry. Exact silence out for silence in, in every type at the dearest setting; a burst's tail ends in exact silence.
-- `python3 -B test_reference.py`: 9 of 9 passed (constants against their formulas, slice lengths at four tempos, ACT 0 and MIX 0 within 2 LSB of dry, ACT setting how often, all twelve TYPE/VAR combinations sounding different, silence).
-- Cycle meter while glitching at every slice, executed instructions a sample: 126.6 to 129.6 across the twelve combinations.
+- `python3 -B test_reference.py`: 9 of 9 passed (constants against their formulas, slice lengths at four tempos, MIX 0 within 1 LSB of dry, ACT 0 at MIX 127 silent, ACT setting how often, all twelve TYPE/VAR combinations sounding different, silence).
+- Cycle meter while glitching at every slice, executed instructions a sample: 107.5 to 110.4 across the twelve combinations.
 - Not run: two instances with their own buffers (dsp_gate hands every instance the same allocator entry).
 
 ## On the unit
 
-Not tested.
+1 December 2026, the author's Octatrack on its flashed base ddb56b72 (OS 1.40C), RAM trials of 120 s with `npm run module:dev -- glitchbox --cycles 130 --cycles-kind executed --state 64 --buffer 15870 --slots fx2`: three trials installed and rolled back, each with no crash, stall, freeze or skipped track logged. Reported by the author: no clicks or dropouts; MIX kept a lot of the dry track (the glitch side then played the live track between glitches). Changed: the glitch side is silent between glitches and MIX defaults to 64.
 
 ## Stock flows
 

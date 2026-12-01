@@ -68,16 +68,20 @@ class Behaviour(unittest.TestCase):
             m.call([(0, 0)], R.pblock(knobs(time=time), {0x13: (bpm * 24) << 8}))
             self.assertEqual(m.x[0x08], want, (bpm, time))
 
-    def test_act_zero_and_mix_zero_leave_the_track_alone(self):
-        # The live fill and MIX multiply by 1 - 2^-23, so the track comes back within 2 LSB, not bit for bit.
+    def test_mix_zero_leaves_the_track_and_act_zero_at_full_mix_is_silent(self):
+        # MIX 0 multiplies the dry track by 1 - 0, within 1 LSB; at MIX 127 the glitch side is all there is,
+        # silent between glitches, so ACT 0 leaves nothing.
         x = noise(1)
-        for row in (knobs(act=0), knobs(act=127, time=0, mix=0)):
-            out = R.render(x, x, {0: row})[0]
-            self.assertLessEqual(max(abs(a - b) for a, b in zip(x, out)), 2)
+        out = R.render(x, x, {0: knobs(act=127, time=0, mix=0)})[0]
+        self.assertLessEqual(max(abs(a - b) for a, b in zip(x, out)), 1)
+        out = R.render(x, x, {0: knobs(act=0, mix=127)})[0]
+        self.assertFalse(any(out))
 
     def test_act_sets_how_often(self):
-        low = glitching(knobs(act=20, time=0))[0]
-        high = glitching(knobs(act=127, time=0))[0]
+        # At MIX 127 the output is the glitch alone: count the samples where it sounds.
+        x = noise(1)
+        sounding = lambda act: sum(1 for v in R.render(x, x, {0: knobs(act=act, time=0, mix=127)})[0] if v) / N  # noqa: E731
+        low, high = sounding(20), sounding(127)
         self.assertGreater(high, 0.5)
         self.assertGreater(high, low)
 

@@ -10,7 +10,7 @@ A glitch effect for FX2 of any track. Glitchbox keeps the last third of a second
 - **STUT** repeats the latest slice: rolled, cut, reversed or slowing down.
 - **ARPG** steps the latest slice through a major arpeggio.
 
-Between glitches the live track plays through, so even at full MIX the track stays.
+The glitch side is silent between glitches, so MIX works like a normal wet/dry: 64 puts the glitches over the track, 127 leaves the glitches alone.
 
 ## Controls
 
@@ -22,7 +22,7 @@ Main page (press FX2):
 | B | ACT | 0-127 | 64 | The chance at each slice that a glitch starts. 0 never, 127 almost every slice. |
 | C | SHAP | 0-127 | 32 | Each repeat's fades: short click-free edges at 0, a full swell at 127. |
 | D | RPT | 1-8 | 4 | Repeats in a glitch. |
-| E | MIX | 0-127 | 127 | Dry/glitch blend. |
+| E | MIX | 0-127 | 64 | Dry/glitch blend: 0 the dry track, 127 the glitches alone (silent between them). |
 
 Setup page (hold FUNC and press FX2):
 
@@ -43,10 +43,10 @@ On MKI, FUNC is labelled FUNCTION.
 
 ## Quick tutorial
 
-1. Put Glitchbox on FX2 of a track playing a drum loop. At the defaults it is CHOP A at 1/16, glitching about half the slices.
+1. Put Glitchbox on FX2 of a track playing a drum loop. At the defaults it is CHOP A at 1/16, glitching about half the slices over the track at half level.
 2. Raise ACT for more glitches, RPT for longer ones, and turn TIME down to 1/32 or 1/64 for faster stutters.
 3. Hold FUNC and press FX2, set TYPE to STUT or ARPG and VAR to B, C or D, and play the same loop.
-4. Set ACT to 0 to hear the track alone again.
+4. Turn MIX to 127 for the glitches alone, or to 0 to hear the track alone again.
 
 ## Compatibility and limitations
 
@@ -54,7 +54,7 @@ On MKI, FUNC is labelled FUNCTION.
 - Mono capture: the replay is the track's mono sum on both sides.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing; [issue #2491](https://github.com/repeat98/modwerk/issues/2491) asks for a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
-- Cost in dsp_host: about 130 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet.
+- Cost in dsp_host: about 110 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet.
 
 ## Tests and measurements
 

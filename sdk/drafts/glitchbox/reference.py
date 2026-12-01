@@ -13,7 +13,7 @@ Q = 1 << 23
 
 KNOBS = ("TIME", "ACT", "SHAP", "RPT", "MIX", None, "TYPE", None, "VAR")
 TYPE_SLOT, VAR_SLOT = 6, 8
-DEFAULTS = (2, 64, 32, 3, 127, 0, 0, 0, 0)
+DEFAULTS = (2, 64, 32, 3, 64, 0, 0, 0, 0)
 DEAREST = (0, 127, 127, 7, 127, 0, 0, 0, 3)
 TYPE_NAMES = ("CHOP", "STUT", "ARPG")
 VAR_NAMES = ("A", "B", "C", "D")
@@ -95,7 +95,6 @@ class Model:
         x[0x00] = x[0x0b] = base
         x[0x01] = 1 if ld(base) - ld(0x4000) >= 0 else 0
         x[0x03] = 1
-        x[0x15] = 0x7fffff
         x[0x05] = SEED
         x[0x24:0x28] = list(T0)
         x[0x28:0x2c] = list(T1)
@@ -163,7 +162,6 @@ class Model:
             else:
                 x[0x06] = x[0x04] = x[0x12] = 0
                 x[0x03] = 1
-                x[0x15] = 0x7fffff
                 x[0x19] = x[0x08]
             return
         x[0x19] = x[0x08]
@@ -227,7 +225,6 @@ class Model:
         x[0x12] = am
         gate = kind == 1 and var == 1
         x[0x13] = 0x200000 if gate else 0x400000
-        x[0x15] = 0 if gate else 0x7fffff
         x[0x14] = s24(0xfff000) if var == 3 else s24(0xffffff)
         x[0x19] = lev
 
@@ -259,15 +256,9 @@ class Model:
         env = min(e1, e2)
         if env < 0:
             env = 0
-        x[0x31] = env
-        out = []
-        for live in (left, right):
-            a = mpy(live, x[0x15])
-            f = lim(a)
-            h = lim(ld(rep) - (a >> 1))
-            wet = lim(mpy(h, env) + ld(f))
-            out.append(lim(mac(mpy(wet, x[0x1b]), live, x[0x1c])))
-        return tuple(out)
+        wet = lim(mpy(rep, env))
+        x[0x31] = wet
+        return tuple(lim(mac(mpy(wet, x[0x1b]), live, x[0x1c])) for live in (left, right))
 
 
 def pblock(values, raw=None):

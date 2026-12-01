@@ -16,15 +16,15 @@
     "label": "GLITCH",
     "family": "Glitch",
     "summary": "A glitch effect for FX2 of any track: it captures what you play and throws slices of it back as chops, stutters or pitch-stepped arpeggios, at the project tempo.",
-    "overview": "Glitchbox keeps the last third of a second of the track. At every slice, a note value at the project's tempo, ACT decides whether a glitch starts. A glitch plays RPT repeats of a slice. CHOP re-sequences the last few slices; STUT rolls the latest one, cuts it, reverses it or slows it down; ARPG steps it through a major arpeggio. Each type has four variations (A plain, then pitch, soft or reversed, and crushed), SHAP sets how hard or soft each repeat fades in and out, and between glitches the live track plays through. Slice timing follows the project tempo but not yet the pattern's steps or swing.",
+    "overview": "Glitchbox keeps the last third of a second of the track. At every slice, a note value at the project's tempo, ACT decides whether a glitch starts. A glitch plays RPT repeats of a slice. CHOP re-sequences the last few slices; STUT rolls the latest one, cuts it, reverses it or slows it down; ARPG steps it through a major arpeggio. Each type has four variations (A plain, then pitch, soft or reversed, and crushed), SHAP sets how hard or soft each repeat fades in and out, and MIX blends the glitches with the dry track; between glitches the glitch side is silent. Slice timing follows the project tempo but not yet the pattern's steps or swing.",
     "highlights": [
       "Three glitch types, CHOP, STUT and ARPG, each with four variations",
       "Slices of 1/64 to 1/4 note at the project tempo; ACT sets how often, RPT how many repeats",
-      "Between glitches the track plays through; MIX blends in the dry track"
+      "MIX blends glitches over the dry track; at 127 you hear the glitches alone"
     ],
     "usage": [
       "Select a track, hold FUNC and press FX2, turn LEVEL to GLITCHBOX and press YES. Press FX2 for TIME, ACT, SHAP, RPT and MIX; hold FUNC and press it again for TYPE and VAR.",
-      "Start with TYPE CHOP, VAR A, TIME 1/16 and ACT 64 on a drum loop, then raise ACT for more glitches."
+      "Start with TYPE CHOP, VAR A, TIME 1/16, ACT 64 and MIX 64 on a drum loop, then raise ACT for more glitches and MIX for less of the dry track."
     ]
   },
   "controls": [
@@ -73,9 +73,9 @@
     },
     {
       "name": "MIX",
-      "default": 127,
+      "default": 64,
       "count": 128,
-      "doc": "Dry/glitch blend. Between glitches the glitch side is the live track, so 127 still lets the track through.",
+      "doc": "Dry/glitch blend. The glitch side is silent between glitches: 0 is the dry track, 64 half track and half glitch, 127 the glitches alone.",
       "labels": null
     },
     {

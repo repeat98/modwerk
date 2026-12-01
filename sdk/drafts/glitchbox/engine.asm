@@ -19,9 +19,8 @@
 ;         C broken: root, fifth, third, octave; D random and crushed)
 ; Per sample: an interpolated read head wrapping inside the window at the
 ; repeat's rate (Q21), a trapezoid envelope over the repeat (SHAP: the fade
-; from 1/64 of it to all of it), the crush, and the wet = live fill +
-; env (replay - live fill); MIX blends it with the dry track. Idle, the wet
-; is the live track.
+; from 1/64 of it to all of it) and the crush; the glitch is the replay under
+; the envelope, silent between glitches, and MIX blends it with the dry track.
 ;
 ; Knobs (value<<16): page 1 TIME r6+0 (0-4), ACT r6+1, SHAP r6+2, RPT r6+3
 ; (0-7: 1-8 repeats), MIX r6+4; page 2 TYPE slot 6 (r6+$c bits 16-23, 0-2),
@@ -36,12 +35,12 @@
 ;   $0c W, the window (its slice less one)   $0d/$0e position hi/lo
 ;   $0f rate (Q21)   $10 phase u (half: 1/2 is one repeat)   $11 its step
 ;   $12 fade slope Am   $13 G/2 (1/2, or 1/4 for STUT B)   $14 crush mask
-;   $15 live fill (1, or 0 for STUT B)   $16 the glitch's slice
+;   $16 the glitch's slice
 ;   $19 the slice now in use   $1a/$1b MIX target/run
 ;   $1c 1 - MIX   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP
 ;   $21 RPT   $22 TIME   $23 tempo24   $24-$27 random pitches (Q21)
 ;   $28-$2b arpeggio (Q21)   $2c seeded   $2e/$2f the frame's L/R
-;   $30 replay   $31 envelope   $32 j   $33 jmax
+;   $30 replay   $31 the glitch   $32 j   $33 jmax
 ; Nothing above $3f is touched. Every product is the signed mpy/mac x0,y1
 ; form. Labels are gb and two characters, so none is another's prefix.
 ; CYCLES_FORWARD_BRANCHES
@@ -69,8 +68,6 @@ gbi0:
         move    b,x:(r7+$01)
         move    #>$1,x0
         move    x0,x:(r7+$03)
-        move    #>$7fffff,x0
-        move    x0,x:(r7+$15)
         move    #>$123456,x0
         move    x0,x:(r7+$05)
         move    #>$100000,x0
@@ -332,19 +329,12 @@ gbnv:
         tst     b
         move    #>$0,y0
         tmi     y0,b
-        move    b,x:(r7+$31)
-; Left: wet = fill + env (replay - fill), then MIX.
-        move    x:(r7+$2e),x0
-        move    x:(r7+$15),y1
+        move    b,y1
+; The glitch: the replay (a quarter of the mono sum) x env x 2, the mono sum at full scale.
+        move    x:(r7+$30),x0
         mpy     x0,y1,a
-        move    a,x1
-        asr     #1,a,a
-        move    x:(r7+$30),b
-        sub     a,b
-        move    b,x0
-        move    x:(r7+$31),y1
-        mpy     x0,y1,a
-        add     x1,a
+        move    a,x:(r7+$31)
+; Left and right: glitch x MIX + dry x (1 - MIX).
         move    a,x0
         move    x:(r7+$1b),y1
         mpy     x0,y1,a
@@ -352,19 +342,7 @@ gbnv:
         move    x:(r7+$1c),y1
         mac     x0,y1,a
         move    a,x:(r0)+
-; Right.
-        move    x:(r7+$2f),x0
-        move    x:(r7+$15),y1
-        mpy     x0,y1,a
-        move    a,x1
-        asr     #1,a,a
-        move    x:(r7+$30),b
-        sub     a,b
-        move    b,x0
-        move    x:(r7+$31),y1
-        mpy     x0,y1,a
-        add     x1,a
-        move    a,x0
+        move    x:(r7+$31),x0
         move    x:(r7+$1b),y1
         mpy     x0,y1,a
         move    x:(r7+$2f),x0
@@ -422,8 +400,6 @@ gbst:
         move    a,x:(r7+$12)
         move    #>$1,x0
         move    x0,x:(r7+$03)
-        move    #>$7fffff,x0
-        move    x0,x:(r7+$15)
         move    x:(r7+$08),x0
         move    x0,x:(r7+$19)
         rts
@@ -650,7 +626,6 @@ gbp1:
 gbm1:
         move    x0,x:(r7+$12)
         move    #>$400000,x0
-        move    #>$7fffff,x1
         move    x:(r7+$1d),a
         move    #>$1,y0
         cmp     y0,a
@@ -659,10 +634,8 @@ gbm1:
         cmp     y0,a
         bne     gbg1
         move    #>$200000,x0
-        move    #>$0,x1
 gbg1:
         move    x0,x:(r7+$13)
-        move    x1,x:(r7+$15)
         move    #>$ffffff,x0
         move    x:(r7+$1e),a
         move    #>$3,y0
