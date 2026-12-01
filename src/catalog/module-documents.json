@@ -5219,6 +5219,355 @@
     },
     {
       "schemaVersion": 2,
+      "id": "void",
+      "key": "VOID",
+      "name": "VOID",
+      "version": "0.1.0-experimental",
+      "category": "effects",
+      "source": {
+        "repository": "https://github.com/sambanks/octabam",
+        "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+        "path": "modules/void"
+      },
+      "access": {
+        "location": "Audio track FX1 or FX2 SETUP, VOID effect chooser row",
+        "steps": [
+          "Select an audio track and open FX SETUP with FUNC + FX1 or FX2. Select VOID and press YES.",
+          "Press the FX key for BAL, RATE or REL, COLR, HPF, DRV and FDBK. Raise BAL to hear noise.",
+          "Open FX SETUP for MODE, ATK, WID and SRC (LFO or TRCK). BAL 0 returns to the track, or select NONE."
+        ],
+        "screenshots": [
+          "media/ot-chooser.png",
+          "media/ot-page1.png",
+          "media/ot-setup.png"
+        ]
+      },
+      "author": {
+        "github": "ilia-murzinov",
+        "credits": [
+          "Ilia Murzinov (ilia-murzinov): VOID DSP and native tests.",
+          "Octabam framework: Sam Banks; upstream MIT licence preserved in full."
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "VOID",
+        "family": "Noise",
+        "summary": "Noise scrape: blend the track with LFO- or track-shaped noise, drive and feedback on the noise only.",
+        "overview": "White noise through HPF/COLR, soft clip and one-sample feedback, AM from an audio-rate LFO or this track's level, then BAL against dry. WID opens stereo grit. BAL 0 is exact dry.",
+        "highlights": [
+          "LFO or track-level AM on noise only",
+          "DRV and FDBK never touch the dry path",
+          "Stereo width without a buffer"
+        ],
+        "usage": [
+          "On an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to VOID, press YES.",
+          "Raise BAL and RATE for LFO scrape; shape with COLR and HPF. SETUP holds MODE, ATK, WID and SRC.",
+          "SRC TRCK follows the track level. BAL 0 or NONE returns to dry."
+        ]
+      },
+      "controls": [
+        {
+          "name": "BAL",
+          "default": 0,
+          "count": 128,
+          "doc": "dry to noise: 0 is exact dry, 127 pure noise; AM, DRV and FDBK act on the noise only",
+          "labels": null
+        },
+        {
+          "name": "REL",
+          "default": 72,
+          "count": 128,
+          "doc": "LFO rate; release time when SRC is TRCK (0 follows each sample)",
+          "labels": null
+        },
+        {
+          "name": "COLR",
+          "default": 64,
+          "count": 128,
+          "doc": "low-pass on the noise, after the HPF; 127 is open; the dry is untouched",
+          "labels": null
+        },
+        {
+          "name": "HPF",
+          "default": 0,
+          "count": 128,
+          "doc": "high-pass on the noise, before COLR; 0 bypasses; the dry is untouched",
+          "labels": null
+        },
+        {
+          "name": "DRV",
+          "default": 0,
+          "count": 128,
+          "doc": "soft-clip on the noise only (before BAL); 0 bypasses",
+          "labels": null
+        },
+        {
+          "name": "FDBK",
+          "default": 0,
+          "count": 128,
+          "doc": "one-sample AC feedback on the noise only; 0 is off",
+          "labels": null
+        },
+        {
+          "name": "MODE",
+          "default": 0,
+          "count": 3,
+          "doc": "LFO wave shape or track-envelope curve",
+          "labels": [
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "name": "ATK",
+          "default": 0,
+          "count": 128,
+          "doc": "attack time on the track envelope when SRC is TRCK; 0 is instant",
+          "labels": null
+        },
+        {
+          "name": "WID",
+          "default": 0,
+          "count": 128,
+          "doc": "noise stereo width; 0 is mono; the side shares HPF, COLR and DRV",
+          "labels": null
+        },
+        {
+          "name": "SRC",
+          "default": 0,
+          "count": 2,
+          "doc": "AM source: free-running LFO, or this track's level (TRCK)",
+          "labels": [
+            "LFO",
+            "TRCK"
+          ]
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": 33,
+        "location": "FX1 / FX2",
+        "conflicts": [],
+        "uiClaims": [],
+        "limitations": [
+          "Known issue: AB/CD physical input and EXT are not in this Modwerk build yet.",
+          "Known issue: with Mute Modes OTFX, a muted track carrying VOID may still scrape; stock mute alone cuts it.",
+          "Part saved with id 0x21 on stock reads as DARK REV slot names.",
+          "Stage 1 used id2pos LEVEL placement: twin MEM window blocks pick:NAME / device:test chooser scan.",
+          "Keep, power-cycle persistence and listening taste not run in Stage 1 (Stage 2)."
+        ]
+      },
+      "resources": {
+        "recorded": "MKII 2026-12-01: CPU 0; curve first 4.6/each 0.9; dsp_host cycles/stress.",
+        "storage": {
+          "label": "DSP program / state",
+          "display": "1266 words program + P table; 132-word r7 state; no FX buffer",
+          "value": 1266,
+          "unit": "words",
+          "method": "static",
+          "conditions": "USB dsp package words from octatrack-module-packages; buffer-free insert; state in the instance r7 block.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "DSP load",
+          "display": "375 static / 289.1 executed instructions per sample",
+          "value": 289.1,
+          "unit": "instructions/sample",
+          "method": "emulator",
+          "conditions": "Dear LFO extremes; four instances per core are 1,500 of 3,120 usable static cycles. evidence/performance.json.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "One active instance at dear settings; buffer-free insert. Stock LO-FI 275.44, SPRING REV 257.5, DJ EQ 293.38 under the same stock_dsp_bench.",
+          "cpu": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "Frame-interrupt price 0 at rest and in use on MKII twin 0c8b6906 (evidence/cpu-price.json). DSP core load still rises (~+7.6 points on T1–4).",
+            "source": "evidence/cpu-price.json"
+          },
+          "dsp": {
+            "level": "moderate",
+            "basis": "measured-comparison",
+            "rationale": "289.1 executed instructions/sample worst case (1.05× LO-FI, 1.12× SPRING REV, under DJ EQ). Static 375; four per core fit the usable budget.",
+            "source": "evidence/performance.json"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "measured-comparison",
+            "rationale": "1266 program words, fixed P table, 132-word r7 state; no FX buffer claim.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-01",
+          "conditions": "void 0.1.0-experimental SHA 333dd706; empty project bank A Part 1; A01 medium / A02 empty; id2pos place (pick:NAME blocked by twin MEM); base Octatrack release base eb6679620d0c9ed7, RAM twin 0c8b6906b80812ae (pr2352-hooks-audio-exact-b-20261130), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 24.4 % before, 24.4 % installed and used nowhere, 24.4 % on T1 FX2; CPU meter 36.6 % before, 36.6 % at rest, 37.4 % in use.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "0.1.0-experimental USB SHA 333dd706 on MKII RAM twin 0c8b6906 (empty project bank A: A01 medium / A02 empty). Trial install OK; VOID placed on FX1 and FX2, T1 and T5, and three instances per DSP core (fourth track on each core refused). Loader clean, no crash/stall. USB MAIN/CUE rec 6 s with scrape present, 0 dropouts (click detector fires on noise). CPU price 0 % of frame interrupt (DSP T1-4 +7.6 points in use). Frame curve first 4.6 / each 0.9 on medium A01 (stock alone 84.4 %); admitted alone on empty and medium. device:test/pick:NAME blocked by twin MEM window on stock FX name table — used id2pos LEVEL jumps. Keep/power-cycle and listening not run (Stage 2).",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+        "gates": [
+          "verify.py: dsp_host LFO/TRCK scrape gates vs void_ref.py",
+          "evidence/performance.json: cycle_count + perf.py bench/stress",
+          "evidence/cpu-price.json: manual id2pos measure 2026-12-01",
+          "evidence/frame-cost.json: medium A01 curve T1,T3,T6,T7 + admission 2026-12-01",
+          "media/: ot-chooser, ot-page1, ot-setup from MKII trial"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Scrape a track with noise",
+              "steps": [
+                "On an audio track, hold FUNC and press FX2, turn LEVEL to VOID and press YES.",
+                "Press FX2: raise BAL and RATE for LFO scrape; shape with COLR and HPF; add DRV or FDBK on the noise only.",
+                "FUNC+FX2 for MODE, ATK, WID and SRC. SRC TRCK follows the track level.",
+                "BAL 0 or NONE in FX SETUP returns to dry."
+              ]
+            },
+            "screenshots": [
+              "media/ot-chooser.png",
+              "media/ot-page1.png",
+              "media/ot-setup.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "9b925b119cfb1512d9b16282a626d77c9fd23cf3c10f83b1bc1dd38d0656206e",
+          "imageSha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
+          "cycles": [
+            {
+              "processor": "dsp",
+              "worstCase": 375,
+              "maxConfiguration": 1500,
+              "maxInstances": 4,
+              "budget": 3120,
+              "unit": "cycles/sample",
+              "method": "static",
+              "conditions": {
+                "parameterExtremes": "cycle_count.py on void.asm (CYCLES_FORWARD_BRANCHES; MODEFORK on KEY soft/hard): soft 375 / hard 369. perf.py bench dear LFO extremes: 289.1 executed instructions/sample in dsp_host.",
+                "parameterModulation": "perf.py stress rewrites every knob each ~17 blocks with BAL 127 and SRC flipping LFO/TRCK. On the unit, Stage 1 swept BAL/DRV/FDBK/SETUP knobs during trial.",
+                "modeSwitching": "SRC LFO/TRCK and MODE 1–3 exercised in verify.py gates and on-unit SETUP; no Part-saved mode locks tried.",
+                "maxLoad": "Four FX2 inserts per core: 4 × 375 = 1500 of 3120 usable static cycles. On the unit, three VOID instances per DSP core admitted; the fourth track on each core was refused.",
+                "inputConditions": "Straight-line sample loop with declared forward branches; free-running noise when BAL > 0."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "DSP program with P tables",
+                "space": "dsp-p",
+                "words": 1266,
+                "wordBits": 24,
+                "bytes": 3798,
+                "scope": "shared"
+              },
+              {
+                "name": "Instance state r7",
+                "space": "dsp-x",
+                "words": 132,
+                "wordBits": 24,
+                "bytes": 396,
+                "scope": "instance"
+              }
+            ],
+            "perInstanceBytes": 396,
+            "sharedBytes": 3798,
+            "maxInstances": 4,
+            "totalBytes": 5382,
+            "conditions": "1266 P words per core from the USB package build; 132-word r7 map in manifest; no FX Y buffer.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-01",
+            "tester": "ilia-murzinov",
+            "sourceRevision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+            "imageSha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
+            "summary": "MKII RAM twin 0c8b6906: Stage 1 trial of USB package 333dd706 on empty project A01 medium / A02 empty. VOID on FX1/FX2, T1/T5, three instances per DSP core; CPU price 0; frame curve first 4.6 / each 0.9 with admission on empty and medium; USB rec 0 dropouts; screenshots in media/. device:test harness blocked by twin MEM; used id2pos. Keep/power-cycle/listening not run.",
+            "limitations": [
+              "Keep, power cycle and listening taste are Stage 2; reboot persistence not proven.",
+              "device:test / pick:NAME blocked by twin MEM window; Stage 1 used id2pos LEVEL jumps.",
+              "Fourth VOID instance per DSP core refused on this twin.",
+              "Known issue: AB/CD and EXT deferred; Mute Modes OTFX may leave scrape when muted."
+            ],
+            "report": "evidence/hardware.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "VOID by ilia-murzinov. Upstream repository MIT licence, including Sam Banks and octamax notices, preserved verbatim. No Elektron firmware included."
+      },
+      "media": [
+        {
+          "path": "media/ot-chooser.png",
+          "captureType": "hardware",
+          "caption": "On a track, hold FUNC and press FX2, turn LEVEL to VOID, press YES.",
+          "alt": "FX2 SETUP chooser with VOID highlighted.",
+          "credit": "Ilia Murzinov",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2 SETUP",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "575427731d5c2ba65772e52b8fab43adacaca95a7e323d44fa6a9a10a78b776b",
+            "setup": "MKII; RAM twin 0c8b6906; empty project Part 1; VOID trial SHA 333dd706; FUNC+FX2 chooser with VOID highlighted via id2pos LEVEL."
+          }
+        },
+        {
+          "path": "media/ot-page1.png",
+          "captureType": "hardware",
+          "caption": "VOID main page after YES: BAL, RATE, COLR, HPF, DRV, FDBK.",
+          "alt": "Track page with FX2 VOID and six main knobs.",
+          "credit": "Ilia Murzinov",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "fd26b437d91be0c8c6003064ffc474294f2d35e51b9e7729373f365ae248dc53",
+            "setup": "MKII; RAM twin 0c8b6906; empty project Part 1; VOID trial SHA 333dd706; FX2 main page after YES."
+          }
+        },
+        {
+          "path": "media/ot-setup.png",
+          "captureType": "hardware",
+          "caption": "VOID SETUP: MODE, ATK, WID, SRC.",
+          "alt": "FX2 SETUP page with MODE ATK WID SRC.",
+          "credit": "Ilia Murzinov",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2 SETUP",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "c2bd45b3089ad68b080940e4784729b074ef22c8d76a8470969901d2a2598731",
+            "setup": "MKII; RAM twin 0c8b6906; empty project Part 1; VOID trial SHA 333dd706; FX2 SETUP with MODE ATK WID SRC."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
       "id": "analog-bassdrum",
       "key": "ANALOG BD",
       "name": "Analog BD",
