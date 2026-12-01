@@ -1,6 +1,6 @@
 # LFO RND — test report
 
-- Module: `lfo-rnd` 1.2.0, for Analog Rytm MKII OS 1.74 on core-ar2 0.4 and later; Modwerk's base is core-ar2 0.7.
+- Module: `lfo-rnd` 1.2.1 (1.2.0 below), for Analog Rytm MKII OS 1.74 on core-ar2 0.4 and later; Modwerk's base is core-ar2 0.7.
 - Source: https://github.com/Iced-Cream/rytm2_mods at `e029f7540c2df2a5185620ca68b4c08579e120c6` (tag `v1.3`), `lfo-rnd`.
   `include/ar2-1.74.inc` (`c57431f7…874b`) and `shared/shared.s` (`8cc89465…62d6`) are byte-identical to it.
   `src/lfo-rnd.s` (`434dd93f…9c0b`) is rytm2_mods' `lfo-rnd/os1.74/lfo-rnd.s` (`9363d09a…f648`) with six comments
@@ -15,6 +15,40 @@
 - Tested build Q4A4 (core-ar2 0.4's second version + the same eleven, lfo-rnd's page-key list through `core_view_pages`, rytm2_mods `d20f352`): `.syx` `aeeefc50…`.
 - Tested build U4A4 (OS 1.74, core-ar2 0.4's final version + the same eleven, the bytes of rytm2_mods v1.3, this folder's source): `.syx`
   `18681f8709242b9d3c5117335a81cd5659ea01c583e3e8477d536e379517b785`.
+
+## 1.2.1: the knobs turn like stock (emulator, 2026-12-01)
+
+Not yet on a unit. 1.2.1 changes `src/lfo-rnd.s` only (`sourceSha256` `93115d55…55c2`, by the method in
+`evidence/source-parity.json`). Its package is `sdk/imports/packages/lfo-rnd/lfo-rnd-1.2.1-os1.74.elemod`
+(`c2f324e4…f0cf50`, `.run` 1740 bytes). The full record is `evidence/emulator-1.2.1.json`.
+
+- Cause of repeat98/modwerk#2499: DS1 and DP1 took the default encoder turn of the dead records they reuse, and DS1
+  moved one list entry per whole step. 16 detents moved DS1 12 entries where stock LFO DST moves 2.
+- 1.2.1 copies LFO DST's turn (record 67: its factors and encoder profile) to DS1/DS2 and LFO MUL's (record 65) to
+  DP1/DP2, and moves one position per whole step.
+- In analog-emu dtboot 48bcd3c on the dev base for core-ar2 0.7 (RG01, `349d4df9…7cb5`), compared on the same image:
+  - **DS1 moves exactly as stock LFO DST in every case:**
+    - 16 detents move both twice, on the 2nd and 9th detent.
+    - A flick after a wake moves both 1 + 1.
+    - Single +4, +8, +8 messages move both 0, +2, 0.
+    - A 100-count panel spin moves both 5, a 30-count one 1.
+  - **DP1 moves exactly as stock LFO MUL:**
+    - 16 detents move both 12 positions, on the same detents.
+    - A flick after a wake moves both 5 + 5.
+    - Single messages move both +1, +2, +2.
+    - A 30-count panel spin moves both 8; a 100-count spin takes both to their ends.
+  - **The list keys behave as on stock.** DOWN/UP do not move the highlight; stock's own list does not move with them
+    in the emulator either. YES commits the knob-moved entry, reopen lands on it, and NO closes.
+  - **Two display-only differences**, neither moving a value:
+    - 3 s after YES, LFO RND's label row is back to DS1 while stock still shows the value over DST. 1.2.0 showed the
+      same.
+    - On the first, swallowed turn from rest, DP1's label shows its value, as stock DEP's does. MUL shows its value
+      all the time.
+  - **Stock LFO DST, DEP and MUL screens are unchanged,** also after visiting LFO RND.
+- Documentation captures (LR13, plain base `ba530f45`, `db1fb290…c888`): DS1 needs 87 steps of 4 counts to reach
+  FILT:Frequency. The five frames are byte-identical to 1.2.0's.
+- Memory: 1752 bytes of shared mod RAM. The plain base alone leaves 119004 bytes (link-image `ramSpare`); with this
+  package it leaves 117252.
 
 ## Hardware: this package on Modwerk's base
 
