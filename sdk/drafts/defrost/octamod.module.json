@@ -58,6 +58,15 @@
       "method": "unmeasured",
       "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
       "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-01",
+      "conditions": "MKI, development twin 46c30886 of base 0.8.2 (RAM-booted over USB), the author's own project, a pattern playing in pattern mode, installed as a trial, 8 s per reading; base 46c30886; 3 readings of 8 s a state. Frame interrupt 52.9 % before, 52.7 % installed and used nowhere; CPU meter 62.4 % before, 62 % at rest.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {

@@ -1,0 +1,68 @@
+{
+  "module": "defrost",
+  "version": "0.1.0",
+  "base": "46c30886",
+  "scene": "MKI, development twin 46c30886 of base 0.8.2 (RAM-booted over USB), the author's own project, a pattern playing in pattern mode, installed as a trial, 8 s per reading",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-01T19:15:25.507Z",
+  "result": {
+    "id": "defrost",
+    "version": "file",
+    "packageSha256": "9fa27c429bd4cb28b8b9e05e12fee0d1c40fc2401e6d49169e980c918874999b",
+    "before": {
+      "frame": 52.9,
+      "frameMax": 90.5,
+      "frames": 67106,
+      "skipped": 0,
+      "cpu": 62.4,
+      "dsp1to4": 51.1,
+      "dsp5to8": 45.9,
+      "dsp1to4Peak": 52.8,
+      "dsp5to8Peak": 50.2,
+      "readings": 3,
+      "spread": {
+        "frame": 0.4,
+        "cpu": 1.1,
+        "dsp1to4": 0.5,
+        "dsp5to8": 0.4,
+        "frameMax": 4.6,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 3.5
+      }
+    },
+    "atRest": {
+      "frame": 52.7,
+      "frameMax": 87.6,
+      "frames": 67078,
+      "skipped": 0,
+      "cpu": 62,
+      "dsp1to4": 51.2,
+      "dsp5to8": 46,
+      "dsp1to4Peak": 52.8,
+      "dsp5to8Peak": 50.2,
+      "readings": 3,
+      "spread": {
+        "frame": 0.6,
+        "cpu": 0.6,
+        "dsp1to4": 0.5,
+        "dsp5to8": 0,
+        "frameMax": 0.4,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 3.4
+      }
+    },
+    "atRestAdds": {
+      "frame": -0.2,
+      "cpu": -0.4,
+      "dsp1to4": 0.1,
+      "dsp5to8": 0.1,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": 0
+    },
+    "rolledBack": true
+  }
+}
