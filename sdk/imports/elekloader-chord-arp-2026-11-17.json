@@ -15,7 +15,7 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "6b13920fc412b6810ef25eeafc03eff8e3df692e",
+        "commit": "14c3a93c6a86e8b4d0d6dfcb4418c6eee2fc53f5",
         "path": "sdk/imports/packages/chord-arp/chord-arp-0.1.1-experimental-os1.17.elemod"
       },
       "title": "Chord Arp",
