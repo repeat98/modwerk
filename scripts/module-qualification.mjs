@@ -9,6 +9,7 @@ import { requireSynthRelease } from './synth-release.mjs'
 import { requireRetainedEvidence } from './retained-evidence.mjs'
 import { requireModuleQualificationForPublication, requireModuleUiForPublication } from '../src/catalog/module-contract.ts'
 import { compareModuleVersions } from '../src/catalog/versions.ts'
+import { mayApprove, readTrustedAuthors } from '../src/release/author-updates.ts'
 import { requireModuleDocumentation } from './module-documentation.mjs'
 import { CPU_PRICE_RECORD, manifestWithoutPrice } from './module-cpu-price.mjs'
 
@@ -97,7 +98,7 @@ export async function moduleEarlierPerformanceSourceSha256(folder, document) {
   return fingerprint(folder,(await nativePaths(folder,document)).filter(path=>!path.startsWith('evidence/')))
 }
 // An owner-approved update publishes a new version without fresh evidence for
-// what the owner names in `waived`. The approval lives in sdk/, outside the
+// what the owner names in `waived`; an author the owner trusts may sign it for their own module. The approval lives in sdk/, outside the
 // module folder, so a folder cannot grant it to itself, and binds this exact
 // version and native source. Hardware is never claimed verified; anything not
 // waived is still required.
@@ -110,7 +111,7 @@ async function requireOwnerApprovedUpdate(root, folder, document) {
   const keys=Object.keys(approval).filter(key=>key!=='retainedUiVersion').sort().join(',')
   if(keys!=='approvedBy,approvedOn,id,kind,ownerStatement,reason,sourceSha256,version,waived') fail('record has unexpected or missing fields')
   if(approval.id!==document.id||approval.version!==document.version) fail('does not cover this module version')
-  if(approval.approvedBy!=='repeat98'||!/^\d{4}-\d{2}-\d{2}$/.test(approval.approvedOn)) fail('needs the owner and an approval date')
+  if(!mayApprove(approval.approvedBy,document,readTrustedAuthors(root))||!/^\d{4}-\d{2}-\d{2}$/.test(approval.approvedOn)) fail('needs the owner, or the module\'s own author the owner trusts (sdk/approvals/trusted-authors.json), and an approval date')
   if(![approval.ownerStatement,approval.reason].every(value=>typeof value==='string'&&value.trim())) fail('needs the owner statement and a reason')
   if(!Array.isArray(approval.waived)||!approval.waived.length||new Set(approval.waived).size!==approval.waived.length||approval.waived.some(item=>!UPDATE_WAIVABLE.includes(item))) fail('waives only '+UPDATE_WAIVABLE.join(', '))
   if(approval.sourceSha256!==await moduleNativeSourceSha256(folder,document)) fail('does not cover this exact native source')
