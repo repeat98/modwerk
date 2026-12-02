@@ -611,6 +611,15 @@ def main():
                 donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
                 fx2Slot=0x400d6004,
                 slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'tuned-comb' for row in descriptor_guards):
+            # COMB FILTER's descriptor (its page and PTCH's note names; no listed effect clones it yet) and stock NONE at FX2
+            # id 0x1e, hashed on the private OS 1.40C (MAIN OS 164f3122..., 2 Dec 2026, hashes only). Never retain stock bytes.
+            # On USB the base gives it an id of its own.
+            descriptor_guards.append(dict(id='tuned-comb', key='TUNED COMB', author='bryantysinger',
+                fxId=0x1e, donorAddress=0x400d543a,
+                donorSha256='670dd97c31d17965f25970ca57a6f2ab124a4fca035f5063033eb9ea418c7513',
+                fx2Slot=0x400d6054,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
         for old in descriptor_guards:
             module = byid[old['id']]
             if module.menu.donor_desc + 0x38 != old['donorAddress'] or module.menu.fx2_id != old['fxId']:

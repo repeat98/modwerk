@@ -9,9 +9,9 @@
     "github": "bryantysinger",
     "name": "Bryan T",
     "credits": [
-      "Bryan T (bryantysinger): TUNED COMB's design, Faust prototype, DSP56300 code, float reference, tables, FUNC-stop handlers, declaration, render and knob gates and hardware testing, contributed to octabam (pull request 1299, merged 30 November 2026).",
+      "Bryan T (bryantysinger): TUNED COMB's design, Faust prototype, DSP56300 code, float reference, tables, declaration, render gate and hardware testing, contributed to octabam (pull request 1299, merged 30 November 2026).",
       "Sam Banks: the octabam SDK, schema and render harness the module is written against.",
-      "Modwerk: the port (no SLOTS setting, live on FX1 and FX2), README, TESTING.md, octamod.module.json and thumbnail."
+      "Modwerk: the port (no SLOTS setting, live on FX1 and FX2; octabam's FUNC stops left out), README, TESTING.md, octamod.module.json and thumbnail."
     ]
   },
   "nativeManifest": "manifest.py",
@@ -24,7 +24,6 @@
       "The note PTCH and FINE name, in tune to half a cent, at any LP and FB",
       "FB is a decay time, the same high or low on the keyboard: 0.05 s to 30 s",
       "LFOs on FINE, LP and FB sweep smoothly",
-      "Hold FUNCTION and turn a knob to step through useful stops: octaves, quarter tones, octave-spaced LP, decay times",
       "Runs on FX1 or FX2, on any audio track"
     ],
     "usage": [
@@ -38,35 +37,35 @@
       "name": "PTCH",
       "default": 26,
       "count": 96,
-      "doc": "The note, A#0 to A8 with stock COMB FILTER's names (26 is C3); in tune at any LP and FB. FUNC + turn: an octave a detent, the note's name kept.",
+      "doc": "The note, A#0 to A8 with stock COMB FILTER's names (26 is C3); in tune at any LP and FB.",
       "labels": null
     },
     {
       "name": "FINE",
       "default": 64,
       "count": 128,
-      "doc": "Fine tune, (FINE - 64)/64 semitones: one semitone either way, 64 is in tune. FUNC + turn: -100, -50, 0, +50 and +98 cents.",
+      "doc": "Fine tune, (FINE - 64)/64 semitones: one semitone either way, 64 is in tune.",
       "labels": null
     },
     {
       "name": "LP",
       "default": 127,
       "count": 128,
-      "doc": "The lowpass in the loop: 81 Hz at 0, an octave every 16 steps, open at 127. Darkens and shortens the ring without changing the note. FUNC + turn: 81 Hz, then octaves from 125 Hz to 8 kHz, then open.",
+      "doc": "The lowpass in the loop: 81 Hz at 0, an octave every 16 steps, open at 127. Darkens and shortens the ring without changing the note.",
       "labels": null
     },
     {
       "name": "FB",
       "default": 96,
       "count": 128,
-      "doc": "The decay time: about 0.05 s next to 64, up to 30 s at either end; 64 is no feedback. Below 64 the polarity flips and the note sounds an octave down, as on the stock comb. The longest decays are shorter on high notes (about 26 s at C3, 6.6 s at C5, 1.6 s at C7). FUNC + turn: 0.5, 1, 2, 5, 10 and 30 s on each side of 64.",
+      "doc": "The decay time: about 0.05 s next to 64, up to 30 s at either end; 64 is no feedback. Below 64 the polarity flips and the note sounds an octave down, as on the stock comb. The longest decays are shorter on high notes (about 26 s at C3, 6.6 s at C5, 1.6 s at C7).",
       "labels": null
     },
     {
       "name": "MIX",
       "default": 0,
       "count": 128,
-      "doc": "Dry/wet: 0 passes the track untouched, 127 is the comb alone. Glides. FUNC + turn: quarters.",
+      "doc": "Dry/wet: 0 passes the track untouched, 127 is the comb alone. Glides.",
       "labels": null
     }
   ],

@@ -4,7 +4,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## Gates (software)
 
-- `verify_tuned_comb_knobs.py` (the author's FUNC-stop gate, Unicorn, no firmware), on this port's `func_stops.s` (unchanged from octabam `0b8bca2d`), 2 December 2026: all 23 checks passed (every knob's stops walked up and down, multi-detent turns, plain and pushed turns, PERSONALIZE's FUNCTION + ENCODER off, PTCH's octave steps and ends).
+- `verify_tuned_comb_knobs.py` (the author's FUNC-stop gate, Unicorn, no firmware) passed 23 of 23 on octabam `0b8bca2d`'s `func_stops.s`, 2 December 2026. This port leaves the FUNC stops out (README, Compatibility), so neither ships here.
 - `verify_tuned_comb.py` (the author's render gate in dsp_host, adapted): not run yet.
 
 ## On the unit

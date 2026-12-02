@@ -18,17 +18,7 @@ FB is a decay time, the same at every note: about 0.05 s next to 64 and up to 30
 | Main | FB | 0–127, 96 | The decay time, 0.05 s next to 64 to 30 s at either end; below 64 the note drops an octave. The longest decays are shorter on high notes (about 26 s at C3, 6.6 s at C5, 1.6 s at C7) |
 | Main | MIX | 0–127, 0 | Dry/wet: 0 is the dry track, bit for bit, 127 the comb alone. Glides |
 
-FINE, LP and FB follow an LFO smoothly between steps. Holding FUNCTION while turning a knob steps through stops, one a detent, instead of stock COMB's jumps to the ends:
-
-| Knob | FUNC + turn |
-|---|---|
-| PTCH | an octave a detent, the note's name kept |
-| FINE | −100, −50, 0, +50, +98 cents |
-| LP | 81 Hz, then 125, 250 and 500 Hz, 1, 2, 4 and 8 kHz, then open |
-| FB | decay times of 30, 10, 5, 2, 1 and 0.5 s on each side of 64, and 64 (none) |
-| MIX | quarters |
-
-Without FUNCTION a knob turns as stock: one unit a detent, seven with the knob pushed. PERSONALIZE's FUNCTION + ENCODER setting turns the stops off, as it does for stock.
+FINE, LP and FB follow an LFO smoothly between steps. The knobs turn as on the stock comb, FUNCTION included.
 
 ## Usage
 
@@ -42,7 +32,8 @@ Select an audio track, hold FUNC and press FX1 (or FX2) for its SETUP page, turn
 
 ## Compatibility and limitations
 
-- An insert on its own effect id, so no stock effect is replaced. It patches nothing in the stock OS and claims no keys or screens. Its FUNC stops are knob handlers on its own page only (the P+0x12a word of each of its parameters).
+- An insert on its own effect id, so no stock effect is replaced. It patches nothing in the stock OS and claims no keys or screens.
+- **No FUNC stops yet:** in octabam, holding FUNCTION while turning a knob steps through stops (octaves, quarter tones, octave-spaced LP, set decay times). Those are ColdFire knob handlers, and a Modwerk USB package's page cannot carry one yet, so here FUNCTION + turn does what it does on the stock comb.
 - Runs on FX1 or FX2 of any audio track, on both DSP cores. It uses all 3,072 words of an FX1 slot's buffer for its two delay lines.
 - **Modwerk differs from octabam here:** octabam's SLOTS build setting chose between an FX1-only build (an FX2 instance a dry pass, so it could sit beside octabam's bus servers) and FX1+FX2. Modwerk has no bus servers and its base places an effect on either slot, so this port is the FX1+FX2 build, always.
 - Heavier than the stock comb: Bryan T measured about 6.5 % of a frame a slot with an LFO on LP in his octabam build, against 2.7 % for stock COMB FILTER. Its cost on the Modwerk base is not measured yet (TESTING.md).
@@ -54,13 +45,13 @@ See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-TUNED COMB is Bryan T's work: the design (prototyped in Faust, `comb.dsp`), the DSP56300 code, the float reference `tuned_comb_ref.py` and its tables, the FUNC-stop handlers `func_stops.s`, the declaration and the render and knob gates. He contributed it to octabam as pull request 1299 (merged 30 November 2026). This copy is octabam main at `0b8bca2d`, under octabam's MIT licence (Copyright (c) 2026 Sam Banks), whose full text is in [LICENSE](LICENSE) and `upstream/LICENSE`. Sam Banks wrote the octabam SDK, schema and harness it is written against.
+TUNED COMB is Bryan T's work: the design (prototyped in Faust, `comb.dsp`), the DSP56300 code, the float reference `tuned_comb_ref.py` and its tables, the declaration and the render gate. He contributed it to octabam as pull request 1299 (merged 30 November 2026). This copy is octabam main at `0b8bca2d`, under octabam's MIT licence (Copyright (c) 2026 Sam Banks), whose full text is in [LICENSE](LICENSE) and `upstream/LICENSE`. Sam Banks wrote the octabam SDK, schema and harness it is written against.
 
 Modwerk's changes, recorded file by file in the import record:
 
 - `tuned_comb.asm`: the FX2 flag's line is a `nop` (octabam's FX1+FX2 variant, fixed).
-- `manifest.py`: no SLOTS setting or settings store, no `fx1_only`, this SDK's proof fields in place of octabam's evidence records, the GitHub handle as the native author, the harness letter `N` (AIR CHORUS holds `5` here), the gates' paths.
-- `verify_tuned_comb.py`: moved into the module folder, builds its own scratch image (as Modwerk's VIBRATO gate does), and checks FX2 as live on the main build in place of octabam's FX1-only promise. `verify_tuned_comb_knobs.py`: moved, unchanged otherwise.
+- `manifest.py`: no SLOTS setting or settings store, no `fx1_only`, no FUNC-stop unit (`func_stops.s`, left out with its knob gate), this SDK's proof fields in place of octabam's evidence records, the GitHub handle as the native author, the harness letter `N` (AIR CHORUS holds `5` here), the gate's path.
+- `verify_tuned_comb.py`: moved into the module folder, builds its own scratch image (as Modwerk's VIBRATO gate does), and checks FX2 as live on the main build in place of octabam's FX1-only promise.
 
 The author's README and usage page are kept unchanged in `upstream/`.
 

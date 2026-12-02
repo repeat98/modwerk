@@ -54,17 +54,6 @@
       "note": "Imported unchanged"
     },
     {
-      "path": "func_stops.s",
-      "repository": "https://github.com/sambanks/octabam",
-      "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
-      "sourcePath": "modules/tuned-comb/func_stops.s",
-      "sourceBytes": 5819,
-      "sourceGitBlob": "ac053ded651014da08ea702b2c43c9c716ca481e",
-      "sourceSha256": "1da2287ba57ce6e194bbf352837244ac7945aa1a42af98572ab464573aa1ecd9",
-      "vendoredSha256": "1da2287ba57ce6e194bbf352837244ac7945aa1a42af98572ab464573aa1ecd9",
-      "note": "Imported unchanged"
-    },
-    {
       "path": "manifest.py",
       "repository": "https://github.com/sambanks/octabam",
       "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
@@ -72,9 +61,10 @@
       "sourceBytes": 5752,
       "sourceGitBlob": "bd671025122b226e32a118e0eb211c6230ae7ceb",
       "sourceSha256": "5e66cc3c8848ec0b639d7fefdc7d60b8d91fa64bcd264ef35225364a65e3c011",
-      "vendoredSha256": "71f161939bc65eda271fde157fed560bdac8dca8696328f2fe1dd2c10fba4d37",
+      "vendoredSha256": "40ce1127e85ad9b24f4782a263de20d584cc449029857fcd595db9afeb2db26b",
       "transforms": [
         "No SLOTS setting: the stations import, Store, settings and variant are removed; Claims drops fx1_only (an FX2 instance runs live); the docstring and doc line say so.",
+        "No FUNC stops: the Linked unit func_stops.s and every knob's word_12a=(unit, symbol) are removed, with the knob gate verify_tuned_comb_knobs.py, so each knob keeps COMB FILTER's own P+0x12a word (stock's FUNC + turn). A USB package's page carries formatter code only (the base's fxpage.c writes package code at P+0xca, never P+0x12a), so there is no place for a module's knob handler yet.",
         "Evidence(Level.UNIT, ...) records (builds 98 and 99) become this SDK's proof=Proof.HARDWARE with the author's notes in proof_note, their words kept.",
         "Module.author \"Bryan T\" -> \"bryantysinger\": Modwerk's package compiler requires the native author to equal the manifest's GitHub handle. \"Bryan T\" remains the display name in octamod.module.json.",
         "Harness layout_char \"5\" -> \"N\": AIR CHORUS holds \"5\" in this tree, and layout letters are unique (selftest, send_probe).",
@@ -94,19 +84,6 @@
         "Moved from tools/verify/ into the module folder; the toolpath line, the reference's import path and the usage line follow the new location.",
         "The scratch image is built in the script (TUNED COMB alone, fallback NONE, static_stock) and both payloads dumped, as Modwerk's VIBRATO gate does: this tree has no SEND module for octabam's audition to pair with; the 'module is in the image' guard compares with TAPEHEAD's id instead of SEND's.",
         "Section 2 (an FX2 instance is a dry pass) is removed with the FX1-only build; section 9 runs on payload A's main dump instead of building octabam's tuned-comb-fx2 remix. Every other check, input and limit is unchanged."
-      ]
-    },
-    {
-      "path": "verify_tuned_comb_knobs.py",
-      "repository": "https://github.com/sambanks/octabam",
-      "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
-      "sourcePath": "tools/verify/verify_tuned_comb_knobs.py",
-      "sourceBytes": 10604,
-      "sourceGitBlob": "8bff00a448f57e19bbd7fece5b6f627fec31c7a6",
-      "sourceSha256": "a67f4b873d2b3f2da3236544a8074a0adbb9a2312043474fe13207dc6d8d44de",
-      "vendoredSha256": "c619e0f85c7066d434022eefa24dc6bf8aa4bce5e661cd8b5f17d95108f9e45e",
-      "transforms": [
-        "Moved from tools/verify/ into the module folder; the usage line follows the new location (its source path, parents[2]/modules/tuned-comb/func_stops.s, resolves there unchanged)."
       ]
     },
     {

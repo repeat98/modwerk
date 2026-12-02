@@ -7,13 +7,13 @@ main at commit 0b8bca2dd5fab92859ca3f537f4aa0f1090090d3. It is distributed
 under octabam's MIT License, whose full text follows unchanged and is also kept
 byte for byte at upstream/LICENSE.
 
-- The module (tuned_comb.asm, tuned_comb_ref.py, comb.dsp, func_stops.s, its
-  declaration in manifest.py, the render gate verify_tuned_comb.py, the knob
-  gate verify_tuned_comb_knobs.py, upstream/modules/tuned-comb/README.md,
-  upstream/docs/tuned-comb-usage.md): Bryan T.
+- The module (tuned_comb.asm, tuned_comb_ref.py, comb.dsp, its declaration in
+  manifest.py, the render gate verify_tuned_comb.py,
+  upstream/modules/tuned-comb/README.md, upstream/docs/tuned-comb-usage.md):
+  Bryan T.
 - The octabam SDK, schema and harness it is written against: Sam Banks.
-- Modwerk's adaptations of tuned_comb.asm, manifest.py, verify_tuned_comb.py
-  and verify_tuned_comb_knobs.py (listed in README.md and the import record),
+- Modwerk's adaptations of tuned_comb.asm, manifest.py and verify_tuned_comb.py
+  (listed in README.md and the import record),
   README.md, TESTING.md, octamod.module.json, media/ and
   presentation/thumbnail.svg are contributed under the same MIT terms.
 
