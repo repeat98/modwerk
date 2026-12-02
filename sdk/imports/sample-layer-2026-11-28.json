@@ -4,7 +4,7 @@
   "version": "0.1.0-experimental",
   "date": "2026-11-28",
   "changes": [
-    "First release. FUNC + SMPL picks the sample's engine for each sound: SAMPLER (stock) or TRANSIENT, a punch or soft attack, a decay, a band and a shift for the sample alone, before its DAC."
+    "First release. SMPL's ENGINE page, after SMPL's own pages, picks the sample's engine for each sound: SAMPLER (stock) or TRANSIENT, a punch or soft attack, a decay, a band and a shift for the sample alone, before its DAC."
   ],
   "runtimeSourceSha256": "223847aefef75e16582cf370786e6e1ef757900b4715d8ed63a59bb29d54c280",
   "packages": [
