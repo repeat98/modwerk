@@ -48,7 +48,7 @@ On MKI, FUNC is labelled FUNCTION.
 
 ## Quick tutorial
 
-1. Put Glitchbox on FX2 of a track playing a drum loop. At the defaults it is CHOP A at 1/16, glitching about half the slices over the track at half level.
+1. Put Glitchbox on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to GLITCHBOX at the end of the list and press YES. At the defaults it is CHOP A at 1/16, glitching about a third of the slices.
 2. Raise ACT for more glitched slices, RPT for faster rolls inside them, and change TIME for longer or shorter slices.
 3. Hold FUNC and press FX2, set TYPE to STUT or ARPG and VAR to B, C or D, and play the same loop.
 4. Turn MIX to about 96 so each glitch replaces the track, to 127 for the glitches alone, or to 0 to hear the track alone again.
