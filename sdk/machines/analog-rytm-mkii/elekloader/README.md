@@ -62,6 +62,12 @@ first input ends the rest. Two parts reach the screen: `CPU` or `OVR` in the bot
 while the core's `core_audio_load` is near or over its limit (`perf-cpu-mark.c`, stock's font, columns 96-127 cleared
 under it; CPU blinks on and off, OVR blinks between lit text in a dark box and dark text, about twice a second), and every other frame step left out while more than 8 messages wait for the UI task (`perf-screen-rate.c`).
 
+A module that writes one of stock's audio buffers in place relies on stock writing it again each block. The lean
+engine keeps that for each voice's sample stream (`0x800067f8 + 128 x voice`, zeroed every block for an idle voice
+since 1 December 2026: before, Sample Layer's delay tail looped there), but not for the delay's return while the
+delay rests, nor for the USB input streams while nothing streams: those it zeroes once and then leaves. Read them;
+shape them in place only with that part changed first.
+
 There is no wake-up latency: each test runs at the start of its part in the same block, so the first block with input
 runs stock's work. The worst-case block is stock's plus the tests; their cost alone has not been measured. Measured as the module on the author's MKII, one 12-track pattern beside
 17 modules: 85.4 % of the block on stock, 72.1 % with it; longest block 99.4 % and 89.8 %
@@ -169,9 +175,9 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `026181bd` | 51,846 | 117,268 | 1,029 |
-| voices | `a2a2a8ac` | 56,006 | 118,732 | 1,106 |
-| send-bus | `e34034d1` | 74,172 | 120,076 | 1,524 |
+| plain | `6496a83a` | 51,846 | 117,268 | 1,029 |
+| voices | `a0efb9e9` | 56,006 | 118,732 | 1,106 |
+| send-bus | `a981a3b0` | 74,172 | 120,076 | 1,524 |
 
 Every variant has a 110-byte `.boot`. Most of each variant's `.run` and `.bss` above the reference is the USB link
 and the runtime loader every base carries (`common`): the loader alone about 32,700 and 108,800 bytes on plain, 96 KB of

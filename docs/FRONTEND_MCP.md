@@ -348,7 +348,7 @@ Model:Cycles; the Rytm's `cpu` is the audio block's share of its period, its
 `device_keep` and `device_undo` load a runtime package on it as on the
 Model:Cycles: the same link commands and runtime loader
 ([LINK.md](../sdk/machines/analog-rytm-mkii/LINK.md#loading-modules)); a base from
-before the loader, or a release base of 1 December 2026 (1d8190fa, b83aed26, 6230ee6a, which left it out), refuses the review (`hello was not confirmed`). On a unit (25 November 2026, the release base
+before the loader, or a release base of 1 December 2026 (1d8190fa, b83aed26, 6230ee6a, then 8b2663e1, dacd67fe, b37be733, which left it out), refuses the review (`hello was not confirmed`). On a unit (25 November 2026, the release base
 SR09 from RAM): review, trial, Undo and Keep of `hello.mwrm`, the trial held by the pings
 ([record](verification/2026-11-25-rytm-runtime-loader.md)). Tests run against a fake unit (`scripts/rytm-device.test.mjs`). On a unit (Nathaniel Pavel's MKII, 25
 November 2026): on SR01 (a development base with the link change, RAM-booted) `device_status` gave the set identity
