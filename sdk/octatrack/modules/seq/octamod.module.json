@@ -3,7 +3,7 @@
   "id": "seq",
   "key": "SEQ",
   "name": "SEQ",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "category": "machines",
   "author": {
     "github": "ilia-murzinov",
@@ -58,11 +58,11 @@
     ]
   },
   "resources": {
-    "recorded": "2026-11-27",
+    "recorded": "2026-12-01",
     "storage": {
       "label": "ColdFire code",
-      "display": "38,356 bytes",
-      "value": 38356,
+      "display": "38,368 bytes",
+      "value": 38368,
       "unit": "bytes",
       "method": "static",
       "conditions": "USB package from module:dev --build-only on this source; about 9 KB per project for seq.work on the card.",
@@ -70,7 +70,7 @@
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "13799 cycles/event",
+      "display": "13812 cycles/event",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -103,29 +103,29 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-11-27",
-      "conditions": "author's project, bank A pattern 2, Part 1, stopped (release base eb667962 via RAM twin); base Octatrack release base eb6679620d0c9ed7, RAM-booted twin 43ac24652a89f28b, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 29.4 % before, 29.4 % installed and used nowhere; CPU meter 44.1 % before, 44.1 % at rest.",
+      "date": "2026-12-01",
+      "conditions": "author's project, bank A pattern 2, Part 1, stopped (release base eb667962 via RAM twin); base Octatrack release base eb6679620d0c9ed7, RAM-booted twin 43ac24652a89f28b, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 25.6 % before, 25.6 % installed and used nowhere; CPU meter 37.6 % before, 37.7 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII over USB, 27-28 November 2026: twin 43ac24652a89f28b (release base eb667962), package 5c88a76b, test:procedure steps 1-10, CUE Undo, save and power-cycle persistence, CPU price 0.0 at rest, one MKII LCD capture plus emulator rhythm, Harmony and clear-menu shots; MKI, KITS and Track Solo beside SEQ not tested.",
+    "summary": "0.1.1-experimental: Modwerk FX destinations on knob D. Host tests green. Unit: E-Verb on FX2 (EVRB/MIX + TRIG/PLCK dest sweep), stock Delay on FX2 (DEL TIME/VOL/SEND + YES locks), Resonator on FX1 (RESO/PTCH + YES locks). Prior 0.1.0-experimental MKII evidence (twin 43ac24652a89f28b, package 5c88a76b, procedure 1-10, CUE Undo, save/power-cycle) still stands for unchanged paths. CPU price remeasured on 0.1.1 package ffb0ab4d (at-rest +0 frame).",
     "hardwareStatus": "reported",
-    "evidenceRevision": "faff374b9d136f48d4e0159fe480f8f65d27cacc",
+    "evidenceRevision": "7faaf2ec6d68d5e0bce34886cec4bee4d914a921",
     "gates": [
       "modules/seq/verify.py",
       "python3 sdk/octatrack/modules/seq/perf.py static",
       "npm run perf:audit -- check evidence/performance.json"
     ],
     "qualification": {
-      "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "55bb554360ad6898da9870ecef7255db7446d3542f6b58efdcd3200835cf6c46",
+      "moduleVersion": "0.1.1-experimental",
+      "sourceSha256": "f4c271507d3323366db1760e8e75d8c29c9641e599f19f288469a0fb3739d84c",
       "cycles": [
         {
           "processor": "coldfire",
-          "worstCase": 13799,
-          "maxConfiguration": 13799,
+          "worstCase": 13812,
+          "maxConfiguration": 13812,
           "maxInstances": 1,
           "budget": 26600000,
           "unit": "cycles/event",
@@ -145,31 +145,31 @@
           {
             "name": "Runtime package code and data",
             "space": "cpu-ram",
-            "words": 38356,
+            "words": 38368,
             "wordBits": 8,
-            "bytes": 38356,
+            "bytes": 38368,
             "scope": "shared"
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 38356,
+        "sharedBytes": 38368,
         "maxInstances": 1,
-        "totalBytes": 38356,
+        "totalBytes": 38368,
         "conditions": "Package header from module:dev; seq.work on the card is about 9 KB a project (test_seq_port.py), not loader pool RAM.",
         "report": "evidence/memory.md"
       },
-      "imageSha256": "5c88a76b8748de8e656351884e2249805061c2d803ca387820fd2c74a565d771",
+      "imageSha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-11-27",
+        "testedOn": "2026-12-01",
         "tester": "ilia-murzinov",
-        "sourceRevision": "faff374b9d136f48d4e0159fe480f8f65d27cacc",
-        "imageSha256": "5c88a76b8748de8e656351884e2249805061c2d803ca387820fd2c74a565d771",
-        "summary": "MKII, twin 43ac24652a89f28b RAM-booted from release base eb6679620d0c9ed7: catalog test:procedure steps 1-10, CUE tap Undo and project save with power-cycle reload on package 5c88a76b; earlier 4c7eb79b rows in TESTING.md.",
+        "sourceRevision": "7faaf2ec6d68d5e0bce34886cec4bee4d914a921",
+        "imageSha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
+        "summary": "0.1.1-experimental package ffb0ab4d on MKII. Release twin 43ac24652a89f28b (scope-dev-current-20261127-2 of eb667962): stock Delay on FX2, DEL TIME/VOL/SEND on knob D, PLCK YES wrote FX2 page-1 locks. pr2352 twin 0c8b6906b80812ae (moduleSets): E-Verb on FX2 EVRB/MIX + TRIG/PLCK dest sweep; Resonator on FX1 RESO/PTCH + FX1 page-1 YES locks. Author stage 2 pass with Resonator. Prior 0.1.0 package 5c88a76b covered catalog test:procedure 1-10 on twin 43ac2465. CPU price remeasured on ffb0ab4d (at-rest +0 frame).",
         "limitations": [
-          "USB development work RAM-booted a twin of eb667962; the flashed release image itself does not serve development USB.",
+          "USB development work RAM-booted twins of eb667962; the flashed release image itself does not serve development USB.",
           "MKI, KITS beside SEQ on MKI, and Track Solo beside SEQ are not tested on hardware.",
           "Static cycle count is disassembly only, not ot_emu executed instructions on [YES]."
         ],
@@ -189,7 +189,10 @@
           "media/seq-rhythm-audio-emulator.png",
           "media/seq-harmony-audio-emulator.png",
           "media/seq-harmony-midi-emulator.png",
-          "media/seq-clear-menu-emulator.png"
+          "media/seq-clear-menu-emulator.png",
+          "media/seq-dest-everb-mix.png",
+          "media/seq-dest-delay-time.png",
+          "media/seq-dest-reso-fx1.png"
         ],
         "screenshotStyle": "black-and-white"
       }
@@ -285,6 +288,57 @@
         "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
         "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
       }
+    },
+    {
+      "path": "media/seq-dest-everb-mix.png",
+      "captureType": "hardware",
+      "caption": "With E-Verb on FX2, turn D past AMP BAL: DEST shows EVRB / MIX (issue #2490).",
+      "alt": "SEQ rhythm page with DEST EVRB MIX after scrolling knob D past AMP BAL.",
+      "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "SEQ rhythm",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
+        "setup": "MKII over USB, 1 Dec 2026: twin 0c8b6906b80812ae RAM-booted, SEQ 0.1.1-experimental ffb0ab4d + E-Verb trial; E-Verb on T1 FX2; TRACK+PAGE; enc D past AMP BAL. LCD integer scale 2, greyscale, not edited."
+      }
+    },
+    {
+      "path": "media/seq-dest-delay-time.png",
+      "captureType": "hardware",
+      "caption": "With stock Delay on FX2, turn D to FX2 page-1: DEST shows DEL TIME (issue #2490 regression).",
+      "alt": "SEQ rhythm page with DEST DEL TIME on stock Delay FX2.",
+      "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "SEQ rhythm",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
+        "setup": "MKII over USB, 1 Dec 2026: release twin 43ac24652a89f28b RAM-booted, SEQ 0.1.1-experimental ffb0ab4d alone; Delay on T2 FX2; TRACK+PAGE; enc D to DEL TIME. LCD integer scale 2, greyscale, not edited."
+      }
+    },
+    {
+      "path": "media/seq-dest-reso-fx1.png",
+      "captureType": "hardware",
+      "caption": "With Resonator on FX1, turn D to FX1 page-1: DEST shows RESO / PTCH (issue #2490).",
+      "alt": "SEQ rhythm page with DEST RESO PTCH after Resonator on FX1.",
+      "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "SEQ rhythm",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.1-experimental",
+        "imageSha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
+        "setup": "MKII over USB, 1 Dec 2026: twin 0c8b6906b80812ae RAM-booted, SEQ 0.1.1-experimental ffb0ab4d + Resonator trial; Resonator on T2 FX1 via FX1 id2pos row 11; TRACK+PAGE; enc D to RESO/PTCH. LCD integer scale 2, greyscale, not edited."
+      }
     }
   ],
   "access": {
@@ -295,11 +349,9 @@
       "Press [YES] to write the rhythm and locks into the pattern, or [NO] to close SEQ."
     ],
     "screenshots": [
-      "media/seq-rhythm-open.png",
-      "media/seq-rhythm-audio-emulator.png",
-      "media/seq-harmony-audio-emulator.png",
-      "media/seq-harmony-midi-emulator.png",
-      "media/seq-clear-menu-emulator.png"
+      "media/seq-dest-everb-mix.png",
+      "media/seq-dest-delay-time.png",
+      "media/seq-dest-reso-fx1.png"
     ]
   }
 }
