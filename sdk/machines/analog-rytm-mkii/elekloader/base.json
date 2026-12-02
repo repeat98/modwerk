@@ -300,6 +300,13 @@
         "target": "mw_lk_save_map48"
       },
       {
+        "addr": "0x40007fd0",
+        "len": 6,
+        "stockSha256": "7bb0a0de8dbb64ccbe79e34ca43c997e8bc930e9cb6f918f7b7417a2fa3b7e75",
+        "op": "jsr",
+        "target": "mw_lk_load_map0"
+      },
+      {
         "addr": "0x40008092",
         "len": 6,
         "stockSha256": "fa537ad2c200c4db6c172c9ae553b45bcf0be29e925bc5332b92f7a7fae32d8b",

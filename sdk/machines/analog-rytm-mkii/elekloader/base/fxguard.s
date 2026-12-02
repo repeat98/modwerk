@@ -64,9 +64,10 @@ mw_fx_map:
         rts
 9:      jmp     0x40007602
 
-| The kit's lock lists (scene and performance locks, 48 entries each): stock converts a live entry (track, word,
-| value) to the stored kit's (track, slot, value) on each scene or performance edit and at a kit save (0x4000801a,
-| 0x400080dc), and back at a kit load (0x4000807a, through 0x400075c8, slot to word). Both maps know the FX track's
+| The kit's two lock lists (scene and performance locks, 48 entries each, live kit +1950 and +2190, stored +2098
+| and +2327): stock converts a live entry (track, word, value) to the stored kit's (track, slot, value) on each scene
+| or performance edit and at a kit save (0x4000801a, 0x400080dc, through 0x40007602, word to slot), and back at a kit
+| load or a SysEx kit (0x40007fb4, 0x4000807a, through 0x400075c8, slot to word). Both maps know the FX track's
 | words 0 to 37 only and give 0 for 38 to 41, so a scene or performance lock on one of those words would come back
 | as a lock on the delay's TIME. Each routine loads its map into a4 with a 6-byte pair (moveq #48,%d2 or clr.l %d2,
 | then lea %pc@(map),%a4), taken as a jsr here: the same d2, and a4 the map below, which gives words 38 to 41 on the
