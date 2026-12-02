@@ -1,12 +1,13 @@
 # Songbook testing
 
-Version 0.1.0-experimental, called Arr Setlists until 22 November 2026. Host gate, emulator runs and the developer's own tests on their MKI (flashed base
-`6c189889…`), each on the named build below; the last build tested on the unit is package `37f7e94f…` (source
-`b976e98ff`), on base 0.7.13, 23 November 2026 (the test procedure below); the book 1 fix after it is host-tested only.
+Version 0.2.0-experimental (setlists; section "Setlists (0.2.0)" below) on 0.1.0-experimental (books), called Arr
+Setlists until 22 November 2026. Host gate, emulator runs and the developer's own tests on their MKI, each on the named
+build below; the release build is package `e06c9f98…` (source `3a0b10d2`), tested on the unit on 1 December 2026 on base
+0.8.2 (sections "The give-back keeps newer work" and "Slots 7 and 8 kept safe").
 
 ## Host gate
 
-`verify.py`: 97 checks of songbook.c against simulated battery RAM and simulated stock file routines: switching
+`verify.py`: 218 checks of songbook.c (89 for the books of 0.1.0) against simulated battery RAM and simulated stock file routines: switching
 both ways, arr09-arr128 named and written 8 at a time, book 1's backup and arr01-08 repaired on return, a file that
 will not read never written back, refusals (playing, card busy, no project), reinstall and power-cycle detection by
 the battery record, SAVE and RELOAD PROJECT, returning to where a project was left (in stock's order of hooks and its two
@@ -176,43 +177,164 @@ empty slots over arr01-08. Fixed: book 1 read only in part is written as books 2
 model now writes as stock does; `verify.py` (89 checks) adds the sync on a partly read book 1, which the previous code
 fails (with the corrected model, three checks). Host-tested only.
 
-### A LOAD of another project (found on the unit with the setlists build, 24 November 2026)
+## Setlists (0.2.0)
 
-The module read `arrbook.work` at `ev_banks_load`, where stock's project directory is still the last project's: a
-project loaded after another came up on the other's book and choices, and that state was later saved into the new
-project's `arrbook.work` (seen on the developer's MKI with the setlists build, whose setlists file is read the same way;
-earlier unit tests only reloaded the same project). Three faults, found and fixed one after another on the developer's
-MKI (OS 1.40C, base 6d23e888):
+Host gate: `verify.py`, 218 checks; the setlist part plays through a simulated CHAIN (stock taking it past a song's
+last row), the end on END OF ARR, edits during a show, copy and paste, names and the old file format, the main-screen
+and title displays, the CUE + YES window, and every path that can touch slots 7 and 8.
 
-1. Reading at `ev_banks_loaded` instead (build `76c3abfc1`) was not enough: on the unit B still came up on A's book and
-   arrangement, and A then on B's. Loading another project, stock's project name (0x100f8378) names the last project
-   at both hooks; the new one is in the load job's record (0x460bdec1). Now, when the two differ, the place is read by
-   a card job the module posts after the whole load; a LOAD of the project in use and RELOAD read as before; until the
-   new project is read, a card job writes none of the module's files (build `a6fd6a1eb`). On the unit, both projects
-   then came back on their own book, but on arrangement 1.
-2. After such a load the arranger's run state (0x800066a0) stayed set with nothing playing, and stock's choice of
-   arrangement refuses while it is set: the module's two seconds of retries gave up. Now, on a return after a load
-   only, after half a second of refusals and stopped, the module runs stock's arranger reset (0x4009ae48, which stock
-   runs for each new project) and chooses then (build `e6998c4c5`). On the unit, A then came back on book 3,
-   arrangement 6, and B on book 2, arrangement 1, but B's closed list kept A's cursor (row 6).
-3. The list's cursor is now set after a switch whether the list is open or not (build `85d544a68`).
-4. The module's job after such a load also takes the return to the project's book (one card job of its own, not two),
-   and closes that job's NOW SAFE TO EJECT! (found with the setlists build, 24 November 2026). On build `fc5637002`
-   (package `3edb5955`), as the developer reported it: A left on book 3 came back on its arrangement after a LOAD of B
-   and back, the list's cursor on it, PLAY from its first row, no NOW SAFE TO EJECT!, one job more than a load with
-   nothing to bring back.
-5. Fix 3 set only the list's drawn cursor; YES takes the list's choice (0x400c0ba8), which stayed where it was, so YES
-   after a switch or a load could select another arrangement than the one under the cursor (found with the setlists
-   build, where CUE + YES added arrangement 1). Both are set now (build `c642ca255`, package `84a8ba8a`); on the
-   developer's MKI, as they reported it: after a switch away from book 6 and back, and after closing and reopening
-   CHANGE, YES without moving the cursor selected the book's chosen arrangement.
+Emulator (ot_emu, adapted, the beta base, MKI panel, 23 November 2026), screenshots by the panel link: SETLSTS fits its
+menu cell; the page, the window, the add message, the LIST box, the Part-box display and the menu titles drawn in
+stock's font where intended; "SETLSTS" and "BOOKS" in the menu, the list icon. The emulator's sequencer does not advance
+after PLAY (stock pattern mode neither), so no song change could be seen there. The busy refusal and the RELOAD loss
+below were reproduced there and their fixes checked there.
 
-On build `85d544a68` (package `81eb7172`), as the developer reported it: A left on book 3 on an arrangement with rows,
-LOAD of B came up on book 2, arrangement 1, with the list's cursor on 1; LOAD of A came back on book 3 and its
-arrangement, cursor on it; PLAY played that arrangement from its first row; CHANGE LEFT and RIGHT switched books as
-before. `verify.py` (97 checks) models both project directories, the name switching only after the load and a run
-state left set; the previous builds fail their cases.
+On the developer's MKI (OS 1.40C, base 0.7.13, kept beside USB AUDIO and Arr Rows 0.2.0, a scratch project), as the
+developer reported it, 23-24 November 2026, the last build `1d576a3e…` (source `7a53e26af`): a setlist of three songs
+plays through with each song following the last, the last ending on END OF ARR; the window chooses the next song at
+once with YES and follows a song change; copy and paste of songs and setlists; names; the Part-box display, the menu
+titles and the playing mark; an edit made during a show (row 000 set to A16 in song 2) is in that song's book after
+the setlist ends; RELOAD and a power cycle in a setlist come back into it on the song it was on, songs intact.
+Not run: LOAD of another project and back during a setlist (host-tested); an MKII.
 
+### Faults found on the unit and fixed
+
+- **Installs refused as busy until a power cycle** (`7f2c9fb4` and later): the module wrote the next song's name into
+  the bytes of its own declared poke; the loader's check of declared bytes then failed every later switch (refusal 5).
+  Reproduced in ot_emu (starting a setlist, then an install). Fixed in `a5d48552c`: the chain line's operands point at
+  the module's own text. Installs after a setlist went through on the unit from then on.
+- **Tempo, MIDI channel and bank numbers blank** (`88922349` to `c4e6b541`): the chain-text poke covered stock's shared
+  `"%d"`. Fixed in `d3a8ace28`, then replaced by the operands above.
+- **Data loss on RELOAD in a setlist** (`3382ca4f`): the reload hooks did not end the setlist in memory; stock refilled
+  slots 7 and 8 with book 1's (empty) arrangements 7 and 8, and the module took them back as edits of songs 2-8 and
+  wrote them when the setlist ended. Reproduced in ot_emu. Fixed in `a542bc4d4`: every load, reload and new project lets
+  go of a setlist, and a slot no longer holding its song (name changed or rows gone) is never taken back.
+- **Data loss on a power cycle in a setlist** (`26f14530`): slots 7 and 8 kept the setlist's copies (battery RAM) with
+  a stale fingerprint; the module took them for book 1 and the resume's card job wrote them into arr07/arr08. Fixed in
+  `5a67c187b`: the battery record alone says the slots hold setlist songs, and while it does and no setlist plays, a
+  card job reads the book back first and writes none of it. The host test fails on the faulty code.
+- **No resume after a power cycle** (`dc591db7`): the module comes up after stock's project load, so no load hook told
+  it; fixed in `065d1bd20` (the first card job reads arrbook.work).
+- **Another project's setlists after a LOAD** (`a95a5a5a` and earlier): the module read arrbook.work and arrlists.work
+  while stock's project directory still named the last project (at `ev_banks_load`, and at `ev_banks_loaded` too), so
+  project B came up with A's setlists and A then with B's. Fixed with #1737's three LOAD fixes (`be24ed97a`): read after
+  the whole load when the project names differ, a stuck arranger run state reset before the return or a setlist's
+  first song, the closed list's cursor set.
+- **CUE left held after renaming a setlist** (`8c54d96b`): no key reaches the module in stock's name editor, so a CUE
+  released there stayed held; LEFT/RIGHT then moved songs and arrangements. Fixed in `2bf33b38b` (CUE and FUNC forgotten
+  around the editor).
+- **PROJECT > CHANGE opened SETLSTS** (`83d01931` and earlier): the page took the release of the YES that opened it, so
+  stock kept YES routed to the Arranger menu's dispatcher and every later YES ran its last item. Reproduced in ot_emu.
+  Fixed in `d23b2fe85`: the page takes a release only when it took the press.
+- **FUNC closed the SETLSTS page** (`83d01931`, `a94cdbd0`): a check on YES's route, which FUNC and CUE re-route, closed
+  it. Removed in `d80a49602`.
+- **NOW SAFE TO EJECT! after restarting a playing setlist from another song**: only switches and a stopped start closed
+  it. Fixed in `d80a49602`: every card job the module posts closes it.
+
+On `d80a49602` (package `8878af4a`), as the developer reported it: B on its own book 2, arrangement 1, with its own
+setlists; PROJECT > CHANGE opens the project list after SETLSTS was used; A left on song 2 of a setlist came back into
+it after LOAD of B and back, and PLAY went on to song 3; FUNC, FUNC + YES, FUNC + REC and FUNC + STOP on the page;
+CUE + YES and CUE + LEFT/RIGHT in BOOKS; no message on a restart from another song. After a LOAD back into a setlist,
+the main screen shows the book for a moment before the setlist. Once, in stock's name editor, the character choice
+stayed open after every key was released; not reproduced.
+
+After a LOAD back into a setlist the module took two or three card jobs of its own (read the project's files; switch
+the book; start the setlist) and the main screen showed the book before the setlist. Since `3186f4341` the Part box
+shows the setlist while it is due to come back, and since `331dd4536` one job of the module's does all three. On
+`331dd4536` (package `346fd848`), as the developer reported it: A back in its setlist on song 2 and PLAY going on to song
+3; the module's event log showed one job of its own after stock's load; about as many jobs on the screen as loading a
+project the module brings nothing back for (B on book 1), one more.
+
+## The give-back keeps newer work (the second review of #2431), package `e06c9f98`
+
+The review: `give_back()` restored 7 and 8 from `arrNN.sl` whenever the note said they were lent, so work saved in
+`arrNN.work` while the module was away (a week on 0.1.0 or the stock OS) would be lost; and a second setlist on another
+book overwrote a note never given back. Now `arrlend.work` ("ASL2") keeps the book's own two names and each setlist
+song's name and fingerprint (FNV-1a of its working block), filled once the songs are in memory. A slot comes back from
+`arrNN.sl` only while it holds such a copy (the exact block, or a song's name that is not the book's own); otherwise
+`arrNN.work` is kept and the note cleared. Before a new setlist, a note still on for another book repairs that book's
+files the same way, through slot 8 (and book 1's `.bak`), then slot 8 gets this book's own back. The build references
+in `proof_note` and the first limitation name the record instead of a hash: `manifest.py` is part of the package, so a
+hash written there changes the package it names.
+
+- **Host gate:** 264 checks. New: arrangement 7 edited and saved with the module away, then the module back: the edit
+  kept and arrangement 8 (a copy) restored; a note never given back for book 1, a setlist on book 2: book 1's 7 and 8
+  repaired in `arr07/08.work` and `arr07/08.bak`, the note then book 2's. Three older checks now expect no write where
+  `.work` held no copy, and the note's new magic.
+- **ot_emu, 0.8.2 twin:** the setlist flow and ARR > BOOKS rows 7 and 8 as before; book switch 13,950,460 instructions
+  (book 2 to 1: 7,817,335), the 20-cycle stress with no hang.
+- **test:procedure on `e06c9f98`, the developer's MKI, 1 December 2026:** steps 1-10 passed (two runs stopped at the
+  preflight first: Part 2 of bank D unsaved, then pattern D06 with trigs on 7 tracks; on D02 Part 1 it ran).
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Arrangement 7 edited and saved without the module, then Songbook again | the backup must not win over newer work | host gate | the edit kept, the copy in 8 restored |
+| A note never given back, then a setlist on another book | the new note dropped the old backup | host gate | the old book repaired first, .bak too |
+
+## Slots 7 and 8 kept safe (the owner's review of #2431), package `c8eb7186`
+
+The review: a setlist borrows the open book's arrangements 7 and 8, so nothing may leave a setlist's copies in them.
+Package `c8eb7186061b4003…` built from `7d1e11fb` in the pinned toolchain.
+
+- **What changed.** Before a setlist borrows slots 7 and 8 the module writes the book's own arrangements 7 and 8 to
+  `arrNN.sl` and notes it in `arrlend.work` (a file of its own: Songbook 0.1.0 rewrites `arrbook.work` after a power
+  cycle, stock writes neither). Whenever it gives the slots back (the setlist's end, a reread after a load, a reinstall
+  or a power cycle) it reads them from `arrNN.sl` and writes them to `arrNN.work` too, then clears the note. While byte
+  7 of the record says the slots are lent, no path writes slots 7 and 8 to a book's file: `write_book`, `write_changed`
+  and stock's writer (its mask loses bits 6 and 7), the mid-load save of the last project included. ARR > BOOKS names
+  rows 7 and 8 by the book's own arrangements while they are lent (stock's row routine 0x40036e18, its call to
+  0x40013904, through `as_list_row`; the developer asked for it on the unit).
+- **Host gate:** 259 checks. New: the backup and the note at a setlist's start; stock alone saving the copies over
+  arr07/08.work, then the module installed again putting them back (with `arrbook.work` rewritten as 0.1.0 does); a
+  write inside a LOAD in a setlist writing no copy; the BOOKS rows 7 and 8; two older checks now count the two writes
+  of the give-back.
+- **ot_emu, base 0.8.2 twin:** Songbook 0.1.0 (`84a8ba8a`) on book 2 with arrangement 1 named B2 ONE, then 0.2.0
+  installed in place: still book 2, the menu title ARR B2:1:B2 ONE, book 1 empty and untouched, and B2 ONE back after
+  book 2 to 1 to 2. A setlist playing: slot 7 holds the copy, ARR > BOOKS shows rows 7 and 8 by the book's own
+  (empty) arrangements. Book switch 13,809,657 instructions (book 2 to 1: 7,994,970), the 20-cycle stress with no hang
+  (evidence/performance.json).
+- **The developer's MKI, flashed base 0.8.2, kept set Arr Rows, Smart Reload and Songbook 0.1.0, book 1's arrangements
+  7 and 8 named SEVEN and EIGHT,** as the developer reported it, 1 December 2026: with `1c1d4549` in a trial, a setlist
+  playing put its copies in slots 7 and 8 and BOOKS showed them (the developer asked to show SEVEN and EIGHT instead:
+  done in `c8eb7186`); STOP and BOOKS brought SEVEN and EIGHT back. With `c8eb7186` in a trial: BOOKS during the
+  setlist showed SEVEN and EIGHT (passed). A power cycle while the setlist played, then SAVE PROJECT: the slots showed
+  the copies until the project's load, then SEVEN and EIGHT, which the save kept (passed: nothing lost).
+
+`npm run test:procedure -- songbook --package public/octatrack-modules/songbook/0.2.0-experimental.mwrm --soak-seconds 90
+--emulator <ot_emu> --twin <0.8.2 twin>` on `c8eb7186`, 1 December 2026: steps 1-10 passed (emulator rehearsal on the
+twin, scripted pass, 90 s soak, cost at rest 0 points of the frame interrupt, put back).
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A power cycle in a setlist, then SAVE PROJECT with 0.1.0 kept | stock saves what its slots hold | the developer's MKI | arrangements 7 and 8 intact |
+| Stock alone saved the copies over arrangements 7 and 8 | the module was not there | host gate | put back from arrNN.sl once installed again |
+| A write inside a LOAD in a setlist | the mid-load save goes to stock's writer | host gate | no copy written |
+| ARR > BOOKS during a setlist | it showed the copies | the developer's MKI, ot_emu | the book's own names |
+| Update in place from 0.1.0 on book 2 | the record and arrbook.work from 0.1.0 | ot_emu; the developer's MKI (flashed 0.8.2, 0.1.0 kept on book 2, then Arr Rows, Smart Reload and Songbook `c8eb7186` kept) | book 2 and its arrangements kept, book 2 to 1 to 2 and a power cycle too (passed) |
+| A setlist edited and ended, its songs from the open book's 7 or 8 | the backup must take the edit too | code: the edit is also written to arrNN.sl | not run on its own |
+| The stock OS with no Songbook at all | the owner's exact case | not run | the project load restores the slots before a save, as with 0.1.0 |
+
+## Qualification and test procedure (0.2.0-experimental, package `8f9c50a6`)
+
+Package `8f9c50a6970dafe6…` from `1e23308d`, the build the developer kept and checked by hand (the cases below), 29
+November 2026: `test:procedure` steps 1-10 passed on the 0.8.2 twin (earlier the same day by hand: step 7 first stopped
+on an unsaved Part and on arranger mode on; one soak stopped on a refused MEM read from another session on the shared
+socket, its rerun passed). Book switch under ot_emu 13,941,677 instructions; 25,816 bytes of code and data, 100,756 of
+bss. Superseded by `c8eb7186` and `e06c9f98` above.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Power cycle in a setlist (book 1 and other books) | the slots hold setlist copies when stock loads | developer, base 0.8.1 and 0.8.2 | back in the setlist on the song it was on, at its first row (was END OF ARR, fixed) |
+| LOAD and RELOAD in a setlist | stock reloads the slots | developer | back in the setlist |
+| Empty songs in a setlist, one or several in a row | an empty arrangement stopped playback | developer, at the start and inside the chain | passed over |
+| Trig keys in BOOKS and SETLSTS, two pressed together | a held trig is stock's too | developer | the trig picks the book or setlist, two together ignored |
+| Trig lights, the list closed with NO | the module writes stock's LED bytes | developer | stock's lights back |
+| CUE + YES quick menu | it could pick the song that plays | developer | the playing song never offered |
+| Stock messages (DISARM ALL) and pattern mode | the setlist box drew over them | developer | box hidden |
+| Main-screen name, 12 and 16 letters | the counter's room and stock's 11-letter limit | developer (12), ot_emu on both bases (16) | whole name, no counter |
+| Beside Arr Rows and Smart Reload, kept | one package alone replaces the set | developer, the three kept together | all three run |
+| Recorder buffers while a setlist changes song | the stop check read one buffer | host gate | passed |
+| Setlist copies in book 2's slots 7-8 (reported once) | the copies live in slots 7-8 | not reproduced | open |
 
 ## Qualification (0.1.0-experimental, package `84a8ba8a`)
 
@@ -273,11 +395,17 @@ the twin; the module makes no sound).
 | Removing the module on book 1 | stock's next save writes the slots as arr01-08 | the developer's MKI, package 08d0833a removed on book 1, then a power cycle (an earlier build had left book 2 in book 1, the load fault since fixed) | pass: the stock arrangements were book 1's |
 | An arr09+ file there but failing to open once | taken for a missing file, its empty slot was written back (owner's review) | host test (verify.py) | pass in the host test; not run on a unit |
 | A reinstall or Undo between that failed read and the next sync | the module forgot the book was read only in part (owner's review) | host test (verify.py); on the MKI, `37f7e94f…`: distinct books 1 and 2 through a power cycle and a trial + Undo, each followed by a sync | pass on the MKI (both books as made); the failed read itself only in the host test |
-| LOAD of another project | the module read the new project's arrbook.work while stock's directory was still the last project's | host test (verify.py), two project directories; the developer's MKI | pass, build 85d544a68 (package 81eb7172), as the developer reported it |
 | A sync on book 1 read only in part | stock's writer writes all 8 slots on a sync, the empty ones too | host test (verify.py), with stock's writer modelled as it works | pass in the host test; not run on a unit |
 | Removing the module on a book other than 1 | stock would write that book into arr01-08 | README asks to step back to book 1 first | not run: documented limitation |
 | A book file that does not read | must not be written back | host test (verify.py) | not run on a unit |
 | A new project (ev_project_new outside a load) | must reset the books, not keep a load's return | host test (verify.py) | not run on a unit |
+| A setlist's songs in the open book's arrangements 7 and 8 | the setlist borrows those slots | the developer's MKI (songs at 1:6, 1:7, 1:8), `214efe0e`/`1d576a3e` | pass: intact through a power cycle (lost on `26f14530`, fixed) |
+| RELOAD during a setlist | stock refills slots 7 and 8 ~10 s into the reload | ot_emu reproduction; host test; the developer's MKI | pass on `fbb53513` and later (lost on `3382ca4f`, fixed) |
+| Power cycle during a setlist | the slots keep the copies; no load hook reaches the module | host test (both); the developer's MKI | pass on `214efe0e`: back on song 2, songs intact |
+| LOAD another project and back during a setlist | stock replaces the slots; its project directory names the last project until the load is over | host test; the developer's MKI | pass on `d80a49602` (package `8878af4a`): each project with its own setlists, A back on song 2 |
+| An install while a setlist plays | fresh module memory, slots 7 and 8 not the book's | host test | pass in the host test; on the unit the install after each test ran without loss |
+| An empty song in a setlist | stock takes the chain at once when it starts an empty arrangement | host test (slots emptied) | pass in the host test |
+| Removing the module during a setlist | stock would save the copies into arrangements 7 and 8 | README asks to end the setlist first | not run: documented limitation |
 | MKII | another panel and key layout | none | not run: no MKII |
 | device:test / device:qualify lifecycle | install, Keep, Undo, removal on the scripted path | none | not run: the development base's RAM boot broke off over USB (18 and 23 November 2026); install, Keep and a trial + Undo were run by hand on the flashed base |
 
