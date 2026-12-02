@@ -1,0 +1,76 @@
+# Bounce
+
+Version 0.1.0 · by @seniorspiz · a draft: the design below is agreed, no code has run yet.
+
+## Overview
+
+Bounce records a track in place, the way bounce or freeze works in a DAW, without setting up the recorder's buffer, length and trigs by hand. It records the active track, and any other tracks you merge in, for exactly one pattern length (in per-track mode, the active track's own length), with their effects. When the take ends, the active track becomes a Flex machine playing the take: its FX are off, its old trigs and locks are replaced by one trig on step 1, and the take is saved as a WAV in the project, so the project saves and reloads unchanged. The other merged tracks are muted with stock's own mute. UNDO BOUNCE brings everything back until the next power cycle or project change.
+
+Category: **system**. It rewrites a track's Part and pattern when the musician asks, and uses no effect slot, DSP code or knob.
+
+## Controls
+
+| Control | What it does |
+| --- | --- |
+| DOWN held, then REC | Opens BOUNCE for the active track. REC alone stays stock. |
+| FUNC+PART > BOUNCE > BOUNCE T*n* | Opens BOUNCE for the active track, from the Part Edit window. |
+| Trig keys 1-8, while BOUNCE is open | Add or remove T1-T8 from the merge. The active track always stays in. Stock TRACK keys keep working as stock, so BOUNCE sits beside Track Solo. |
+| YES, while BOUNCE is open | Arms the take: it starts on the next step 1. |
+| NO, while BOUNCE is open | Closes BOUNCE and changes nothing; cancels an armed take that has not started. |
+| FUNC+PART > BOUNCE > UNDO BOUNCE | Restores the last bounce's track machine, FX, trigs, locks and the merged tracks' mutes. |
+
+While BOUNCE is open, trig keys 1-8 show the merge: the active track's trig key blinks, merged tracks' are fully lit, the others dim. Where a model's trig keys carry a colour channel, the active track also uses it. Closing BOUNCE gives the trig lamps back to stock.
+
+BOUNCE shows `READY`, `ARMED`, `REC`, `SAVING`, `DONE` or the reason it refuses, as a stock toast does.
+
+## Usage
+
+### Quick tutorial: bounce two tracks into one
+
+1. Select T1 with its TRACK key. Hold DOWN and press REC: BOUNCE opens and T1's lamp blinks.
+2. Press trig key 2: it lights fully, so T2 is merged into T1's take. Press YES: BOUNCE reads ARMED.
+3. Play the pattern. On step 1 BOUNCE reads REC, and after one pattern SAVING, then DONE. T1 now plays the take on a Flex machine with one trig, and T2 is muted.
+4. To go back, FUNC+PART > BOUNCE > UNDO BOUNCE.
+
+## How it works
+
+Every piece of work runs on a key press, once a step while a take is armed, or as a card job, never every frame or sample ([Keep the ColdFire cheap](../../../docs/module-guides/README.md#keep-the-coldfire-cheap)).
+
+| Step | Where it runs |
+| --- | --- |
+| Check: audio tracks only, the length fits recorder memory, the active track's recorder is free | key press |
+| Snapshot the active track's Part bytes, trigs and locks, and every merged track's mute, for UNDO (module memory, not stock's shared undo buffer) | key press |
+| One track: set its recorder's source to itself. Several: send the merged tracks to CUE for the take and record CUE | key press |
+| Set the length to the pattern's (or the track's) and arm for the next step 1 | key press |
+| Record, on the instrument's own tempo, scale and length | stock's recorder |
+| See that the take ended | once a step, only while armed |
+| Make the active track a Flex machine playing the take, FX1 and FX2 off, one trig on step 1 at full length; mute the merged tracks; restore the CUE routing | one bounded edit |
+| Save the take as a WAV in the project and assign it to the Flex slot | a card job after the take |
+
+It answers `ev_in_use` so it rests while nothing is armed, and contributes its BOUNCE row to the base's `ot_part_menu` table.
+
+## Compatibility and limitations
+
+- Audio tracks only. MIDI tracks are refused.
+- Merging several tracks uses CUE for the take, so the cue outputs carry the merged tracks while it records. The main outputs are untouched.
+- `key:DOWN+REC` and `key:TRIG@BOUNCE` are declared in `compatibility.uiClaims`. Stem Rec takes UP+REC. If Bounce would need the same stock REC key site, DOWN+REC becomes YES+TRACK or waits for a shared key hook on the base draft; the Part Edit row works either way.
+- Open questions, to settle on the emulator before the rest is built (TESTING.md): whether CUE carries a track after its FX, how Studio mode's cue and a master track (T8) behave, lengths over RLEN's 64 steps, and where the working Part and pattern bytes live.
+- Not tested on any unit or emulator.
+
+## Tests and measurements
+
+See [TESTING.md](TESTING.md).
+
+## Authorship and licences
+
+Design and code by @seniorspiz, MIT (LICENSE). Track Solo's lamp handling and Stem Rec's recorder window are the nearest patterns; no code is taken from them.
+
+## Screens and audio
+
+None yet.
+
+## Develop
+
+- Hear it: `npm run module:dev -- bounce` builds it and tries it on your unit over USB; `--watch` does that again on every save.
+- Check it: `npm run module:doctor -- --draft bounce`.
+- Measure the first build that runs: `npm run device:price -- <draft .mwrm>`.

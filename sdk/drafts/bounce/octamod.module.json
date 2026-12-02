@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 2,
+  "id": "bounce",
+  "key": "BOUNCE",
+  "name": "Bounce",
+  "version": "0.1.0",
+  "category": "system",
+  "author": {
+    "github": "seniorspiz",
+    "credits": [
+      "seniorspiz"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "Bounce tracks in place",
+    "family": "Recording",
+    "summary": "Bounce one or more audio tracks into the active track as a Flex recording, one pattern long, without setting up the recorder by hand.",
+    "overview": "Bounce records the active track, and any other tracks you pick, for exactly one pattern length (or the track's own length in per-track mode), with their effects. When the take ends, the active track becomes a Flex machine playing it, with its FX off and one trig on step 1, and the take is saved as a WAV in the project so it reloads unchanged. The other merged tracks are muted with stock's mute. UNDO BOUNCE brings everything back until the next power cycle or project change. It uses no effect slot.",
+    "highlights": [
+      "DOWN then REC, or FUNC+PART > BOUNCE, opens BOUNCE for the active track.",
+      "Press trig keys 1-8 to merge more tracks into the active track's take; their lamps show which are in.",
+      "Records on the instrument's own tempo and length, starting on the next step 1.",
+      "The take is saved to the project, the track becomes a Flex machine playing it, and UNDO BOUNCE restores it."
+    ],
+    "usage": [
+      "Select the track to bounce into, then hold DOWN and press REC (or FUNC+PART > BOUNCE).",
+      "Press trig keys 1-8 to merge those tracks in; press YES to arm. The take starts on the next step 1.",
+      "When BOUNCE reads DONE, the track plays the recording. FUNC+PART > BOUNCE > UNDO BOUNCE goes back."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [
+      "key:DOWN+REC",
+      "key:TRIG@BOUNCE"
+    ],
+    "limitations": [
+      "Draft: no code yet. The design is in README.md; nothing has run on an emulator or a unit.",
+      "DOWN+REC is planned; if another module already patches the REC key site it becomes YES+TRACK or waits for a shared hook.",
+      "Not yet measured: whether CUE carries a track after its FX, Studio mode cue, a master track (T8), lengths over 64 steps."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by seniorspiz under MIT. No Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "Hold DOWN and press REC, or FUNC+PART (Part Edit) > BOUNCE.",
+    "steps": [
+      "Select the destination track with its TRACK key.",
+      "Hold DOWN, then press REC: BOUNCE opens with the active track blinking.",
+      "Press trig keys 1-8 to add or remove tracks, then YES to arm; NO closes without changes."
+    ],
+    "screenshots": []
+  }
+}
