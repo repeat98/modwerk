@@ -35,7 +35,9 @@ The author's Octatrack on its flashed base ddb56b72 (OS 1.40C): RAM trials of 12
 
 11. That build (a2c2d6ef) on the twin, with Glitchbox checked running on T1 FX2 before the author listened: reported dropouts, unsure whether from Glitchbox or the DSP. Read during that trial: no late entries, no skipped frames, longest frame gap 419 us, no stall, the slot running throughout. So the unit dropped nothing; the likeliest cause is the sound itself: each repeat fades to silence at its ends (SHAP) while the dry is ducked by the whole MIX, which leaves holes (at the defaults four dips of about 8 ms a glitch). The author chose: the dry ducks with the repeat's envelope. Changed: while a glitch plays the dry is 1 - MIX x env, so it fills each fade and at MIX 127 the repeat replaces it at its peak; the dry no longer glides. Cost: 3.6 instructions a sample more (the duck's 11 less the glide's 6 and the block's snap); trials from here are built with `--cycles 150`.
 
-The head has not been listened to for its sound yet. The test procedure has not run on any build.
+12. That build (b869b9e2) on the twin, two trials with Glitchbox checked running on T1 FX2 (`--cycles 150`), both with no crash, stall, freeze or skipped track logged. Reported: "Sounds pretty good now".
+
+The test procedure has not run on any build. The test procedure has not run on any build.
 
 ## Stock flows
 
