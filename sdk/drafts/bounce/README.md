@@ -55,7 +55,7 @@ It answers `ev_in_use` so it rests while nothing is armed, and contributes its B
 - Merging several tracks uses CUE for the take, so the cue outputs carry the merged tracks while it records. The main outputs are untouched.
 - `key:DOWN+REC` and `key:TRIG@BOUNCE` are declared in `compatibility.uiClaims`. Keys arrive through the base's shared `module_key` bus, so Bounce patches no stock key site. On stock, DOWN held + REC only toggles GRID RECORDING as REC alone does (emulator, TESTING.md); with Bounce, REC alone stays stock.
 - With MASTER TRACK on, T8 carries the mix of T1-T7, so T8 cannot be a bounce destination then and is refused.
-- Still open (TESTING.md): measuring that CUE carries a track after its FX, SRC3's own-track source, Studio mode cue, and the pattern's trig and lock layout.
+- Seen in the emulator (TESTING.md): CUE and SRC3 = the track both carry a track after its FX. Still open: the same on a unit, Studio mode cue, whether a take follows the track's LEVEL, and the pattern's trig and lock layout.
 - Not tested on any unit or emulator.
 
 ## Tests and measurements
