@@ -10,12 +10,12 @@
     "static": null,
     "measured": 30000,
     "budget": 26600000,
-    "method": "Defrost runs on the UI task's 60 Hz module_tick, never in the frame interrupt, so it is recorded as a UI event. The dearest tick: a Part change with all eight tracks holding a frozen echo (init skipped, eight FB writes to four places each, eight ramp steps). Bound from the generated unit defrost_core.s (250 instructions; the per-track body runs at most 8 times, the state clear 62 bytes once) at no more than 12 cycles an instruction: 30,000 cycles, under 0.12 ms. On the developer's MKI (OS 1.40C, development twin 46c30886 of base 0.8.2), package 50e1e0b4, npm run device:price on 1 December 2026: CPU meter +0 and frame interrupt -0.2 points with it installed (noise), so the tick costs nothing the meter can see. An upper bound from the code, not an instruction count in ot_emu."
+    "method": "Defrost runs on the UI task's 60 Hz module_tick, never in the frame interrupt, so it is recorded as a UI event. The dearest tick: a Part change with all eight tracks holding a frozen echo (init skipped, eight FB writes to four places each, eight ramp steps). Bound from the generated unit defrost_core.s (250 instructions; the per-track body runs at most 8 times, the state clear 62 bytes once) at no more than 12 cycles an instruction: 30,000 cycles, under 0.12 ms. On the developer's MKI (OS 1.40C, development twin 46c30886 of base 0.8.2), package 76244f07, npm run device:price on 2 December 2026: CPU meter +0 and frame interrupt -0.2 points with it installed (noise), so the tick costs nothing the meter can see. An upper bound from the code, not an instruction count in ot_emu."
   },
   "stress": {
     "events": 20,
     "playing": true,
     "hangs": 0,
-    "method": "The developer's MKI, development twin 46c30886 of base 0.8.2, package 50e1e0b4 in a 120 s trial over USB, pattern mode, 1 December 2026: 20 cycles of `npm run device -- do 'PLAY w1200 STOP w300 FUNC+MIDI w250 RIGHT YES w300 NO w150'` (a PLAY, a STOP and a Part change through the MKI's Part window each). Every cycle answered; the trial's verdict: no crash, stall, freeze or skipped track. That pattern had no frozen echo, so no hold started there; holds at STOP and Part changes ran in the developer's own trials of the same package with no fault."
+    "method": "The developer's MKI, development twin 46c30886 of base 0.8.2, package 76244f07 in a 120 s trial over USB, pattern mode, 2 December 2026: 20 cycles of `npm run device -- do 'PLAY w1200 STOP w300 FUNC+MIDI w250 RIGHT YES w300 NO w150'` (a PLAY, a STOP and a Part change through the MKI's Part window each). Every cycle answered; the trial's verdict: no crash, stall, freeze or skipped track. That pattern had no frozen echo, so no hold started there; holds at STOP and Part changes ran in the developer's own trials of the same package with no fault."
   }
 }

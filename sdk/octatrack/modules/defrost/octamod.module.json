@@ -40,10 +40,10 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "2026-12-01",
+    "recorded": "2026-12-02",
     "storage": {
       "label": "ColdFire code",
-      "display": "852 bytes",
+      "display": "912 bytes",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -65,7 +65,7 @@
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-02",
-      "conditions": "MKI, development twin 46c30886 of base 0.8.2 (RAM-booted over USB), the author's own project, a pattern playing in pattern mode, installed as a trial, 8 s per reading; base 46c30886; 3 readings of 8 s a state. Frame interrupt 56.1 % before, 56.1 % installed and used nowhere; CPU meter 65.1 % before, 65 % at rest.",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 46c30886 of base 0.8.2, MKI, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 56.3 % before, 56.3 % installed and used nowhere; CPU meter 65.2 % before, 65.2 % at rest.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -92,9 +92,9 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host gate (verify.py, 29 checks). On the developer's MKI (OS 1.40C) over USB: the STOP tail, PLAY and Part changes heard over many trials on base 0.8.2 (twin and flashed). Release run, 1 December 2026: npm run test:procedure on package 50e1e0b4 (source b9c24a5af), steps 1-10 passed on the development twin 46c30886 of base 0.8.2; a 20-cycle PLAY/STOP/Part-change stress run with no fault; the developer's own stage (STOP after a Part change, an FB knob, a scene on the crossfader, beside other modules, RELOAD) reported working.",
+    "summary": "Host gate (verify.py, 35 checks). On the developer's MKI (OS 1.40C) over USB: the STOP tail, PLAY and Part changes heard over many trials on base 0.8.2 (twin and flashed). Release run, 2 December 2026: npm run test:procedure on package 76244f07, steps 1-10 passed on the development twin 46c30886 of base 0.8.2; a 20-cycle PLAY/STOP/Part-change stress run with no fault; a Part change to LOFI read and heard: nothing written once LOFI took FX2. The developer's own stage (package 50e1e0b4) reported working.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "55129d43fff7284a9e0f2b655ec9b51346e731ff",
+    "evidenceRevision": "a0ae80f0d508374a4428df52fac787586d1d0c86",
     "gates": [
       "modules/defrost/verify.py"
     ],
@@ -146,16 +146,16 @@
         "conditions": "The USB package 50e1e0b4 as its header shows it: 792 bytes of ColdFire code and data, 60 bytes of bss, one hook. No DSP memory, no files, no stock tables.",
         "report": "TESTING.md"
       },
-      "imageSha256": "50e1e0b4a0f7ac770fe56803887afbd7f67b1aedf066003db728596d10e3ae98",
+      "imageSha256": "76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKI",
-        "testedOn": "2026-12-01",
+        "testedOn": "2026-12-02",
         "tester": "Andrey-Sidorkin",
-        "sourceRevision": "55129d43fff7284a9e0f2b655ec9b51346e731ff",
-        "imageSha256": "50e1e0b4a0f7ac770fe56803887afbd7f67b1aedf066003db728596d10e3ae98",
-        "summary": "On the developer's Octatrack MKI (OS 1.40C), package 50e1e0b4: npm run test:procedure steps 1-10 passed on the development twin 46c30886 of base 0.8.2 (scripted pass, a 120 s soak, cost at rest 0 % of a frame, rolled back, Part put back); 20 PLAY/STOP/Part-change cycles with no fault. Heard by the developer over many 120 s trials on the twin and the flashed base 0.8.2 (24e480c4): a frozen echo dies away after STOP, PLAY freezes it again, a Part change ends it in one repeat; STOP after a Part change, an FB knob, a scene with FB on the crossfader, beside other modules and a Part RELOAD all as expected.",
+        "sourceRevision": "a0ae80f0d508374a4428df52fac787586d1d0c86",
+        "imageSha256": "76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a",
+        "summary": "On the developer's Octatrack MKI (OS 1.40C), package 76244f07: npm run test:procedure steps 1-10 passed on the development twin 46c30886 of base 0.8.2 (scripted pass, a 120 s soak, cost at rest 0 % of a frame, rolled back, Part put back); 20 PLAY/STOP/Part-change cycles with no fault; a Part change from a frozen DELAY to a Part with LOFI on that track (its trig on step 9): FB 0 while DELAY still ran, then LOFI took FX2 with the values stock gave it and nothing written (read in RAM, heard by the developer). Heard by the developer over many 120 s trials of earlier packages on the twin and the flashed base 0.8.2: a frozen echo dies away after STOP, PLAY freezes it again, a Part change ends it in one repeat; STOP after a Part change, an FB knob, a scene with FB on the crossfader, beside other modules and a Part RELOAD all as expected (package 50e1e0b4, which differs only in what happens once another effect takes FX2).",
         "limitations": [
           "Not run: the emulator rehearsal.",
           "Not tested on an MKII.",
