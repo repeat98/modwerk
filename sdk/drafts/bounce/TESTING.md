@@ -133,6 +133,22 @@ Changed since: RESET TRACK and the Grain path take a Modwerk machine signature w
 - **Not tested** in this run: sample preview on a reset track, a reset FLEX track with a sample in its Flex slot, SAVE and power cycle after a reset, UNDO of a reset, and 0.2.1 on a unit.
 - **Driving note.** FUNC+PART reopens on the row last used, so a scripted run must read the screen before pressing YES: one run here pressed UNDO instead of RESET TRACK and is not counted.
 
+## The 0.3.0 prototype
+
+**3 December 2026, emulator only.** Same `ot_emu` setup as 0.2.1 (above), now with `--card-rw` so the card image keeps what the firmware writes; the card was read back with octabam's `emu_card.extract_image`. The fixture adds pattern A02 in PER TRACK mode (T1 16 steps, T2 12 steps, 1X). Not hardware evidence.
+
+| What | Steps | Seen |
+| --- | --- | --- |
+| WAV save | T1 bounced alone on A01 | BOUNCED, SAVED AS / `B1-261203-0036`; on the card `AUDIO/B1-261203-0036.wav` (RIFF, 2 channels, 44,100 Hz, 16 bit, 88,200 frames = one 16-step pass at 120 BPM, peak 8,320) and its 832-byte `.ot`; T1's sample name on the main page became the file's; T1 then played at its level before the bounce (251 against 246) |
+| Name taken | T1 bounced again in the same minute | `B1-261203-0036-2.wav`; the first file left as it was |
+| Cue level 0 | T2's cue level set to 0 (MIDI CC 47, channel 2), T2 merged into T1, YES | T2 CUE LEVEL IS 0, nothing armed; cue level put back to 108 |
+| MASTER TRACK | CONTROL > AUDIO > TRACK 8 MASTER (`0x80000034` = 1); BOUNCE on T8, YES; then BOUNCE on T1 with T8 merged, YES | T8 IS THE MASTER TRACK both times, nothing armed |
+| PER TRACK length | A02, BOUNCE on T2; then T1 merged | PASS 12 STEPS; PASS 48 STEPS (where 16 and 12 meet) |
+| PER TRACK start | A02, T2 left with one trig on step 1, bounced three times at different moments | each take 66,150 frames (12 steps), the hit at frame 0 and nowhere else: the take starts on the track's own step 1, not on the master pattern's (a chance match would be 1 in 27) |
+| UNDO | UNDO after the third T2 bounce | UNDONE; T2's Flex slot stayed the recorder buffer, as the bounce before it left it |
+
+The emulator's clock stood at 00:36 throughout, so every name has that minute. Not tested: a save onto a full card (stock shows its own error and never calls back; Bounce gives up after a while and the take stays in the buffer), SAVE SAMPLES TO = PROJECT, a project save and reload after a bounce, a power cycle, studio cue mode, MAIN TO CUE, and everything on a unit.
+
 ## Stock flows
 
 Not tested. To compare with and without the module: REC alone (grid recording), TRACK + REC1/2/3 sampling, recorder trigs and RLEN, CUE routing and Studio mode, Part Edit's stock rows, Part Reload and Save, project save and reload, stock track mute.

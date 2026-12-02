@@ -1,0 +1,34 @@
+[
+  {
+    "version": "0.3.0-experimental",
+    "date": "2026-12-03",
+    "changes": [
+      "The take is saved as a WAV (B<track>-YYMMDD-HHMM) and the track's buffer points to it, so it reloads once you save the project.",
+      "Refuses T8 while MASTER TRACK is on, and a merge with a track whose cue level is 0, with the reason on screen.",
+      "Emulator only so far; not yet run on a unit."
+    ]
+  },
+  {
+    "version": "0.2.1-experimental",
+    "date": "2026-12-02",
+    "changes": [
+      "RESET TRACK no longer leaves the track silent until a Part reload."
+    ]
+  },
+  {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-02",
+    "changes": [
+      "Merged tracks record until their lengths meet; Grain and synth tracks are bounced as they sound, then you pick FLEX.",
+      "The bounced track gets stock AMP, no LFO depth and stock FLEX settings, so it plays the take as recorded.",
+      "New: FUNC+PART > BOUNCE > RESET TRACK makes a track a fresh STATIC track. UNDO covers it too."
+    ]
+  },
+  {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-02",
+    "changes": [
+      "First run on a unit: DOWN+REC opens BOUNCE, trig keys merge tracks, YES records one pass and the track plays it as FLEX."
+    ]
+  }
+]

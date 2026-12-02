@@ -3,7 +3,7 @@
  *
  * Bounce, OS 1.40C: record tracks for one pattern pass into the active track's
  * recorder buffer, then make that track a Flex machine playing the take.
- * Prototype 0.2.1: 0.2.0 ran on one MKII; 0.2.1 fixes RESET TRACK, emulator only (TESTING.md).
+ * Prototype 0.3.0: 0.2.0 ran on one MKII; 0.2.1 and 0.3.0 in the emulator only (TESTING.md).
  *
  * DOWN+REC (or FUNC+PART > BOUNCE > BOUNCE TRACK) opens BOUNCE. Trig keys 1-8
  * add or remove tracks to merge; YES arms; NO closes or cancels.
@@ -14,6 +14,8 @@
  * itself. Done: the Part gets FLEX on the track's own buffer with stock's FLEX,
  * AMP and no-LFO settings, FX1/FX2 none and its recorder setup back; the
  * pattern record gets one trig on step 1 and no locks; merged tracks are muted.
+ * Then stock's SAVE THIS RECORDING writes the take as B<track>-YYMMDD-HHMM.wav
+ * and assigns the buffer to it, as SAVE ALL RECORDINGS does.
  * A Modwerk machine track (Grain, a synth) is bounced as it sounds; then the
  * player picks FLEX in the chooser, so the machine leaves through the base,
  * and Bounce finishes. RESET TRACK makes a track a stock STATIC track with a
@@ -98,6 +100,28 @@
 #define FONT        0x400ba876u
 #define SURFACE     0x400bf10au
 
+/* ---- the take's WAV: stock's SAVE THIS RECORDING, save and assign to self (octabam
+ * docs/firmware/SAMPLE_SAVE.md; the same chain as stock's SAVE ALL RECORDINGS,
+ * 0x4003108c, as octabam's buffer-saver drives it, measured there on a MKII) ---- */
+#define SAVE_KIND   0x460be9e8u   /* long: the object's kind, 1 FLEX */
+#define SAVE_OBJ    0x460be9ecu   /* long: the object, recorder buffer n = 128 + n */
+#define SAVE_NAME   0x460be9f0u   /* the file name, no extension */
+#define SAVE_MODE   0x460bcfc8u   /* long: 2 save, then assign the buffer to the file, no menu */
+#define SAVE_DONE_A 0x46c8d194u   /* done callbacks: A after the WAV (mode 0) */
+#define SAVE_DONE_B 0x46c8d198u   /* B after the assignment (modes 1, 2), (result): < 0 failed */
+#define SAVE_GO     0x40024288u   /* (1): the naming keyboard's confirm, without the keyboard */
+#define POOL_READY  0x46105408u   /* nonzero once the sample pool is up (the WAV writer's guard) */
+#define SLOT_STATE  0x46c922c4u   /* + 44 id: the slot's state, +16 its length in frames */
+#define CLOCK_NAME  0x400819fcu   /* (): "YYMMDD-HHMM", stock's recording name */
+#define SPRINTF     0x40013a08u
+#define SAVE_TO     0x800000a4u   /* long: SAVE SAMPLES TO, nonzero = the project's folder */
+#define PROJ_DIR_OK 0x40024eecu   /* (): nonzero when the project has a folder of its own */
+#define PROJ_DIR    0x40025230u   /* (0, 0): the project's folder */
+#define SET_DIR     0x100f8480u   /* the set's folder */
+#define FILE_EXISTS 0x46c823fau   /* long: the file-exists test, (path) */
+#define MASTER_TRACK 0x80000034u  /* nonzero: T8 is the master track (STORAGE.md) */
+#define CUE_LEVEL   0x80000c51u   /* + 2t: the track's cue level (MIDI.md, CC 47) */
+
 #define K_DOWN 0x20
 #define K_REC  0x29
 #define K_YES  0x31
@@ -105,7 +129,7 @@
 #define TAKE_WORD 0xc010u         /* start, SRC3 (free-loop's take word) */
 #define STOP_WORD 0x80u
 
-enum { CLOSED, SELECT, ARMED, RECORDING, MESSAGE, WAIT_PLAY, PICK_FLEX, CONFIRM_RESET };
+enum { CLOSED, SELECT, ARMED, RECORDING, MESSAGE, WAIT_PLAY, PICK_FLEX, CONFIRM_RESET, SAVING };
 
 /* A track's own bytes in its Part, in this order: what Bounce and RESET TRACK
  * change and UNDO puts back (PARTS.md; ot_project.py, ot_spec.py). */
@@ -140,7 +164,7 @@ struct ctx {
 };
 
 static unsigned phase, consumed_lo, consumed_hi, shown_ticks;
-static const char *message;
+static const char *message, *message2;   /* a second line, or 0 */
 static struct ctx arm;            /* the bounce in progress */
 static struct ctx last;           /* the last finished bounce, for UNDO */
 static unsigned undo_ready;
@@ -148,6 +172,10 @@ static uint8_t record_copy[TRK_BYTES];   /* the track's pattern record as it was
 static uint8_t record_new[TRK_BYTES];
 static uint8_t part_copy[PART_BYTES];    /* the Part as it was (UNDO; the recorder setup on cancel) */
 static uint8_t part_buf[PART_BYTES];
+static char note[32];                    /* a message built at run time */
+static volatile int saved_result, saved_in;
+static uint32_t saved_ticks, prev_done_a, prev_done_b, prev_mode;
+static char wav_name[24], wav_base[24], wav_path[160];
 
 static void call6(uint32_t fn, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
 { ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t))(uintptr_t)fn)(a, b, c, d, e, f); }
@@ -294,14 +322,16 @@ static unsigned modwerk_machine(uint32_t part, unsigned t)
            && U8(part + P_MACHINE + t) == FLEX;   /* syntiz signs models 1-15 */
 }
 
-static void show(const char *text) { message = text; phase = MESSAGE; shown_ticks = 0; redraw(); }
+static void number(char *at, unsigned v);
+static void append(char *at, const char *s);
+static void show(const char *text) { message2 = 0; message = text; phase = MESSAGE; shown_ticks = 0; redraw(); }
 static void close_view(void) { phase = CLOSED; message = 0; redraw(); }
 
 /* ---- arm, cancel, finish, undo ---- */
 static void open_select(void)
 {
     struct ctx c;
-    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY) return;
+    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY || phase == SAVING) return;
     if (phase == PICK_FLEX) phase = CLOSED;   /* the take stays in the recorder buffer, nothing else changed */
     if (!current(&c)) { show("AUDIO TRACKS ONLY"); return; }
     copy_ctx(&arm, &c); arm.merged = (uint8_t)(1u << c.track);
@@ -315,6 +345,12 @@ static void start(void)
     unsigned t = arm.track, longest, steps = pass_steps(&arm, &longest);
     unsigned merge = arm.merged != (uint8_t)(1u << t);
     if (!steps) { show("PASS OVER 64 STEPS"); return; }
+    if (U8(MASTER_TRACK) && (arm.merged & 0x80u)) { show("T8 IS THE MASTER TRACK"); return; }
+    for (unsigned m = 0; merge && m < 8u; ++m)
+        if ((arm.merged >> m & 1u) && !U8(CUE_LEVEL + 2u * m)) {   /* the take is the CUE bus */
+            note[0] = 0; append(note, "T"); number(note + 1, m + 1u); append(note, " CUE LEVEL IS 0");
+            show(note); return;
+        }
     if (recording(t)) { show("RECORDER BUSY"); return; }
     uint32_t part = part_at(&arm);
     arm.mutes = U32(MUTES);
@@ -380,6 +416,50 @@ static void apply_clip(void)
     copy_ctx(&last, &arm); undo_ready = 1;
 }
 
+/* The WAV. Stock names it B<track>-YYMMDD-HHMM (-2 .. -99 while that file
+ * exists: nothing is overwritten), writes it and its .ot where SAVE SAMPLES TO
+ * says, assigns the buffer to it and calls saved(). A project SAVE then keeps
+ * the path, and a reload fills the buffer again. */
+typedef int (*printf_fn)(char *, const char *, ...);
+static void saved(int result) { saved_result = result; saved_in = 1; }
+static void save_done_restore(void)
+{
+    if (U32(SAVE_DONE_B) == (uint32_t)(uintptr_t)saved) { U32(SAVE_DONE_B) = prev_done_b; U32(SAVE_DONE_A) = prev_done_a; }
+    if (U32(SAVE_MODE) == 2u) U32(SAVE_MODE) = prev_mode;
+}
+static void save_take(void)
+{
+    unsigned t = arm.track;
+    if (!U32(POOL_READY) || (int32_t)U32(SLOT_STATE + 44u * (128u + t) + 16u) <= 0) { show("BOUNCED, NOT SAVED"); return; }
+    printf_fn pf = (printf_fn)(uintptr_t)SPRINTF;
+    pf(wav_base, "B%d-%s", (int)(t + 1u), ((const char *(*)(void))(uintptr_t)CLOCK_NAME)());
+    int (*exists)(const char *) = (int (*)(const char *))(uintptr_t)U32(FILE_EXISTS);
+    for (int k = 1; k <= 99; ++k) {
+        if (k == 1) pf(wav_name, "%s", wav_base); else pf(wav_name, "%s-%d", wav_base, k);
+        if (U32(SAVE_TO) && ((int (*)(void))(uintptr_t)PROJ_DIR_OK)())
+            pf(wav_path, "%s/%s.wav", ((const char *(*)(int, int))(uintptr_t)PROJ_DIR)(0, 0), wav_name);
+        else pf(wav_path, "%s/AUDIO/%s.wav", (const char *)(uintptr_t)SET_DIR, wav_name);
+        if (!exists || !exists(wav_path)) break;
+        if (k == 99) { show("BOUNCED, NOT SAVED"); return; }
+    }
+    pf((char *)(uintptr_t)SAVE_NAME, "%s", wav_name);
+    U32(SAVE_KIND) = 1; U32(SAVE_OBJ) = 128u + t;
+    prev_mode = U32(SAVE_MODE); prev_done_a = U32(SAVE_DONE_A); prev_done_b = U32(SAVE_DONE_B);
+    U32(SAVE_MODE) = 2; U32(SAVE_DONE_A) = 0; U32(SAVE_DONE_B) = (uint32_t)(uintptr_t)saved;
+    saved_in = 0; saved_ticks = 0; phase = SAVING; redraw();
+    call1(SAVE_GO, 1);
+}
+/* Once a tick while SAVING: stock's answer, or none (a failed write shows
+ * stock's own error and never calls back). */
+static void saving_tick(void)
+{
+    if (saved_in) {
+        save_done_restore();
+        if (saved_result < 0) show("SAVE FAILED: IN BUFFER");
+        else { show("BOUNCED, SAVED AS"); message2 = wav_name; }
+    } else if (++saved_ticks > 6000u) { save_done_restore(); phase = CLOSED; redraw(); }
+}
+
 static void finish(void)
 {
     struct ctx now;
@@ -396,7 +476,7 @@ static void finish(void)
         return;
     }
     apply_clip();
-    show("BOUNCED");
+    save_take();
 }
 
 /* After a machine track's take: once the player has picked FLEX for it, finish. */
@@ -407,7 +487,7 @@ static void pick_tick(void)
     if (!current(&now) || !same_place(&now, &arm)) { show("TAKE LEFT IN BUFFER"); return; }
     unsigned type = U8(part + P_MACHINE + arm.track);
     if (type != FLEX) { show("TAKE LEFT IN BUFFER"); return; }   /* the player picked another machine */
-    if (!modwerk_machine(part, arm.track)) { apply_clip(); show("BOUNCED"); }
+    if (!modwerk_machine(part, arm.track)) { apply_clip(); save_take(); }
 }
 
 /* RESET TRACK: a fresh project's STATIC track, its slots its own, no trigs or locks. */
@@ -443,7 +523,7 @@ static void reset_track(void)
 static void open_reset(void)
 {
     struct ctx c;
-    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY) return;
+    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY || phase == SAVING) return;
     if (phase == PICK_FLEX) phase = CLOSED;
     if (!current(&c)) { show("AUDIO TRACKS ONLY"); return; }
     copy_ctx(&arm, &c); arm.merged = (uint8_t)(1u << c.track);
@@ -453,7 +533,7 @@ static void open_reset(void)
 static void undo(void)
 {
     struct ctx now;
-    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY) return;
+    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY || phase == SAVING) return;
     if (phase == PICK_FLEX) { show("TAKE LEFT IN BUFFER"); return; }
     if (!undo_ready) { show("NOTHING TO UNDO"); return; }
     if (!current(&now) || !same_place(&now, &last)) { show("UNDO: OPEN ITS PATTERN"); return; }
@@ -482,6 +562,7 @@ void module_tick(struct modwerk_runtime_api *api)
         if (!U32(TRANSPORT)) cancel("STOPPED - NO BOUNCE");
         else if (!recording(arm.track)) finish();
     } else if (phase == PICK_FLEX) pick_tick();
+    else if (phase == SAVING) saving_tick();
     else if (phase == MESSAGE && ++shown_ticks > 90u) close_view();
     /* The readout: phase, merged tracks, transport, the track's recorder, UNDO ready. */
     api->value = (uint32_t)phase << 24 | (uint32_t)arm.merged << 16 | (U32(TRANSPORT) ? 0x200u : 0)
@@ -498,6 +579,7 @@ int module_key(int code, int pressed)
         *consumed &= ~bit; return 1;
     }
     if (*consumed & bit) return 1;
+    if (phase == SAVING) return 0;               /* stock's save owns the screen */
     if (phase == CLOSED || phase == PICK_FLEX) {    /* PICK FLEX leaves every key to the chooser */
         if (code != K_REC || !held(K_DOWN)) return 0;
         open_select();
@@ -568,7 +650,7 @@ static void append(char *at, const char *s)
 
 void module_draw(unsigned char *frame)
 {
-    if (phase == CLOSED || !frame) return;
+    if (phase == CLOSED || phase == SAVING || !frame) return;
     if (phase == PICK_FLEX) {                      /* a strip, so the chooser stays readable */
         char line[24];
         line[0] = 0; append(line, "BOUNCED: T"); line[10] = (char)('1' + arm.track); line[11] = 0;
@@ -586,7 +668,11 @@ void module_draw(unsigned char *frame)
     if (phase == CONFIRM_RESET) { title[0] = 0; append(title, "RESET T"); title[7] = (char)('1' + arm.track); title[8] = 0; }
     text(frame, 10, 13, phase == MESSAGE ? "BOUNCE" : title);
     invert(frame, 7, 12, 114, 7);
-    if (phase == MESSAGE) { text(frame, 10, 27, message ? message : ""); return; }
+    if (phase == MESSAGE) {
+        text(frame, 10, 27, message ? message : "");
+        if (message2) text(frame, 10, 35, message2);
+        return;
+    }
     if (phase == CONFIRM_RESET) {
         text(frame, 10, 24, "STOCK STATIC TRACK");
         text(frame, 10, 31, "NO TRIGS, NO LOCKS");

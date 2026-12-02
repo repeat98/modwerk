@@ -3,7 +3,7 @@
   "id": "bounce",
   "key": "BOUNCE",
   "name": "Bounce",
-  "version": "0.2.1",
+  "version": "0.3.0-experimental",
   "category": "system",
   "author": {
     "github": "seniorspiz",
