@@ -9,6 +9,7 @@ import type { ElemodMachine } from './ele3.ts'
 import * as store from './store.ts'
 import { ModError as KitModError, cmpVersions } from './module-package.ts'
 import { ANALOG_RYTM_MK2 } from './devices.ts'
+import { dt2UiCapacityProblems } from './dt2-ui-capacity.ts'
 
 export class ModError extends Error {}
 
@@ -348,6 +349,8 @@ export async function checkLinkable(mods: ParsedMod[], image: Uint8Array): Promi
     if (owner.has(table)) bad.push('table ' + table + ' has the name of a symbol ' + label(owner.get(table)!) + ' exports')
     tables.set(table, [mod, entry])
   }
+  bad.push(...dt2UiCapacityProblems(device.key, mods[0].release.version, table => tables.get(table)?.[1],
+    mods.flatMap(mod => mod.contribute)))
   const fields = new Map<string, ParsedMod | null>()   // mod storage: the linker defines these
   for (const mod of mods) for (const [symbol] of mod.storage) {
     const other = fields.get(symbol)

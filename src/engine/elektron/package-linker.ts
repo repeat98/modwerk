@@ -24,6 +24,7 @@ import {
 import { PCREL, decodeColdFire, readerAt } from './codec/coldfire-kit.ts'
 import { AttributeError, KeyError, PyException, ValueError, hex8, pyType, repr, str, type Loose } from './py.ts'
 import * as store from './store.ts'
+import { dt2UiCapacityProblems } from './dt2-ui-capacity.ts'
 
 /** Python's struct.error. */
 export class StructError extends PyException {}
@@ -341,6 +342,8 @@ export function check(mods: Mod2[], image: Uint8Array): string[] {
     tables.set(table, [m, entry])
   }
   const sized = reserveNames(dev, exporter)
+  problems.push(...dt2UiCapacityProblems(dev.key, mods[0].rel.version, table => tables.get(table)?.[1],
+    mods.flatMap(m => m.contribute)))
   // module storage fields: the linker defines these
   const fields = new Map<string, Mod2 | null>()
   for (const m of mods) for (const [sym] of m.storage) {
