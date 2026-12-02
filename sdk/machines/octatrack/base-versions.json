@@ -184,7 +184,13 @@
   {
    "version": "0.8.6",
    "identities": [
-    "bcb211e3521a77ac52059ec381c4f01bcac1d191d64d9d2a46999bace5597bb7"
+    "a3ce71b69ef325b1a31a9f95e8be2c61c3d8259b83ae6df2a3f02894ceb3fc9e"
+   ]
+  },
+  {
+   "version": "0.8.7",
+   "identities": [
+    "647379f582b5a3a964192eec0a2d01a5af79f5d43d2d94b44334980b0a7840f8"
    ]
   }
  ]

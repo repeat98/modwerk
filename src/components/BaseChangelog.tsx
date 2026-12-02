@@ -12,6 +12,12 @@ type BaseRelease = {
 const releases: Record<'octatrack' | 'rytm' | 'zoom', [BaseRelease, ...BaseRelease[]]> = {
   octatrack: [
     {
+      version: '0.8.7', title: 'FM engine hooks stay within the flash slot', note: '2026-12-02-octatrack-base-0-8-7',
+      changes: [
+        { area: 'Base', detail: 'The FM engine take hooks rebuild with the host package limit and USB Audio recipe refresh so the committed base matches its sources and still fits the flash slot.' },
+      ],
+    },
+    {
       version: '0.8.6', title: 'A pattern you played keeps its CPU answer', note: '2026-11-30-octatrack-pattern-stock-cache',
       changes: [
         { area: 'CPU', detail: 'A pattern you have played keeps what the base measured on it for ten minutes. Back on it, stopped or right after a pattern change, a module pick gets the answer it got while the pattern played, not the cautious estimate from its trigs. Other trigs, another Part, a project load or a set change start it afresh.' },
