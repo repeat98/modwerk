@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { sha } from '../elektron/bytes.ts'
 import { loadAny } from '../elektron/firmware-build.ts'
@@ -21,7 +22,7 @@ describe('the name the Octatrack shows at boot', () => {
     expect(bootName(released.identities[0])).toBe('MW ' + released.version)
     expect(bootName('f'.repeat(64))).toBe('MODWERK')
     const python = (identity: string) => execFileSync('python3', ['-B', '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import build_core; print(build_core.update_name(sys.argv[2]))',
-      new URL('../../../sdk/machines/octatrack/elekloader', import.meta.url).pathname, identity], { encoding: 'utf8' }).trim()
+      fileURLToPath(new URL('../../../sdk/machines/octatrack/elekloader', import.meta.url)), identity], { encoding: 'utf8' }).trim()
     expect(python(released.identities[0])).toBe(bootName(released.identities[0]))
     expect(python('f'.repeat(64))).toBe('MODWERK')
   })
