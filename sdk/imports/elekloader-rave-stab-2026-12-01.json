@@ -7,7 +7,7 @@
   "mods": [
     {
       "file": "rave-stab-0.2.0-experimental-os1.74.elemod",
-      "sha256": "bfd5e98bdb7fe429e3c98dd704f110255a6a24cc3508fb70ede3b08b047a83ae",
+      "sha256": "ac7cb38abfcef3f56cdf46876f7a13da32430d8642d6751530630854449566a8",
       "id": "rave-stab",
       "version": "0.2.0-experimental",
       "device": "analog-rytm-mk2",
@@ -15,7 +15,7 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "9f2555d4ed5743104219f32a7631fe621a6eaf81",
+        "commit": "ce27a7f48c84d4592a46d543210d5b0af9da1b35",
         "path": "sdk/imports/packages/rave-stab/rave-stab-0.2.0-experimental-os1.74.elemod"
       },
       "title": "Rave Stab",
@@ -23,12 +23,12 @@
         "core"
       ],
       "conflicts": [],
-      "summary": "SY RAVE: a six-voice digital chord stab on pads 1 to 8, one at a time, through the Rytm's own analog filter and AMP.",
+      "summary": "SY RAVE: a six-voice digital chord stab on pads 1 to 8, several ringing together, through the Rytm's own analog filter and AMP.",
       "description": "Six band-limited oscillators play one of 13 chords in one of 9 voicings, both named on the knobs and taken at each hit so locked steps play a progression. STR strums the chord upwards, PCH zaps or scoops its pitch at the hit, DET spreads the voices and WAV runs saw to square to narrow pulse. Tap the TUN encoder for the register.",
       "category": "Synthesis",
       "author": "chevyone",
       "needs_core": "0.7",
-      "on_unit": "Its author played this source on an Analog Rytm MKII on OS 1.74 (RV13, RAM-booted with a development base, 1 December 2026), beside a full groove; it costs about 5 % of a block while it rings and nothing once its AMP has closed. This package has not run on a unit itself."
+      "on_unit": "Its author played it on an Analog Rytm MKII on OS 1.74 (RAM-booted with a development base, 1 and 2 December 2026): the previous 0.2.0 package and this source with up to six ringing beside a full groove, a save and power cycle; one costs about 5 % of a block while it rings, six about 15 %, and nothing once its AMP has closed."
     }
   ]
 }

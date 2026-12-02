@@ -163,4 +163,13 @@ On main's development voices base `7814615b` (main `74edba5a5`, after the Rytm b
 - **A takeover by ear (the author, RV14):** the two tracks panned left and right, hit in turn while one rang: no click. The author asked for several to ring together instead of one taking over.
 - **RV15 (no takeover, this source):** six tracks (BD, SD, RS, BT, LT, MT) on SY RAVE, DEC INF, hit in turn: 4.0 % with one ringing, 8.5 % with three, 14.5 % with six (2.4 % a voice), the link answering in 16 to 50 ms throughout. Then five minutes of the author's full groove with up to six SY RAVE ringing, played chromatically while turning knobs: the most 14.5 % in all, 9.1 % at the dearest block, the link under 50 ms but once (0.5 s). The author: "solid like a rock".
 
-Not tested: the hang the author saw beside other modules, with their set (which modules was not reported); rytm-emu.
+### Unit, RV16 (2 Dec 2026): the released package and the set that hung
+
+RV16 is the package `ac7cb38a…` (this source, built in the isolated container) as a prebuilt `--elemod` on main's development voices base `7814615b`; image `f8bc9343…`, RAM-booted, nothing flashed.
+
+- **The set that hung on 0.1.0:** no other modules; the author's kit was stock machines but for SY RAVE on tracks 3, 4 and 7 (RS and CP, which share one voice, and MT).
+- **First try (the author):** the project loaded, and the unit hung when the author went to play it; the link logger had seen no SY RAVE block before it stopped answering. Power-cycled by the author.
+- **Built over MIDI (RV16 again):** SY RAVE on RS, hit; on CP too, both hit in turn; on MT, hit; then 36 hits in a burst over the three: no hang, the unit answering throughout; left 15 minutes with two voices ringing at DEC INF, then DEC 40 closed both within a second.
+- **Second try (the author, RV16 again):** the same project loaded step by step (load, select track 3, pad 3, PLAY, pads 3, 4 and 7 over the groove): no hang. The first hang was not reproduced, and its cause is not known.
+
+Not tested: rytm-emu.

@@ -82,7 +82,7 @@
   "evidence": {
     "tier": "author-hardware",
     "moduleVersion": "0.2.0-experimental",
-    "sourceSha256": "f14e0133e0e7f0f2203bdf5fe557718ee2594315e1e81dd07a5c9402f37f463e",
+    "sourceSha256": "f8bc9343db81e2d5951293a9099b98eb4d953559aabbc870bfff2ea11899eae1",
     "reports": [
       "TESTING.md"
     ],
@@ -92,10 +92,11 @@
       "testedOn": "2026-12-02",
       "tester": "chevyone",
       "durationMinutes": null,
-      "summary": "0.2.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link (RV09 to RV13 on the development voices base d430033c; RV14 and RV15 on main's base 7814615b). mw_voice_meter: about 5 % of the block a voice while it rings (4.0 % to 6.5 % by setting), six together 14.5 %; 0 once the AMP has closed; HLD 60 with DEC INF and DEC 100 keep ringing. The author: a full groove with up to six SY RAVE ringing, played chromatically while turning knobs, solid; no click between tracks; a project saved, power-cycled and reloaded kept SY RAVE's settings (RV14, the pinned package).",
+      "summary": "0.2.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link (RV09 to RV13 on the development voices base d430033c; RV14 to RV16 on main's base 7814615b; RV16, whose sha256 this is, links the pinned package ac7cb38a). mw_voice_meter: about 5 % of the block a voice while it rings (4.0 % to 6.5 % by setting), six together 14.5 %; 0 once the AMP has closed; HLD 60 with DEC INF and DEC 100 keep ringing. The author: a full groove with up to six SY RAVE ringing, played chromatically while turning knobs, solid; no click between tracks; a project saved, power-cycled and reloaded kept SY RAVE's settings (RV14, the pinned package). The author's set that hung on 0.1.0 (SY RAVE on RS, CP and MT, nothing else added) on RV16: one hang right after loading the project, not reproduced since, over MIDI or by the author.",
       "limitations": [
         "Ran from RAM on a development base with a USB test link, not the published base.",
-        "Not run: the author's other modules beside it (the set that hung was not named); rytm-emu."
+        "One hang on RV16 right after loading the author's project, not reproduced; cause not known.",
+        "Not run: rytm-emu."
       ]
     },
     "verifiedBy": null
