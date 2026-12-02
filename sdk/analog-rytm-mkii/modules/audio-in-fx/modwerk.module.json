@@ -126,11 +126,25 @@
     }
   },
   "evidence": {
-    "tier": "none",
-    "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": null,
-    "reports": [],
-    "hardware": null,
+    "tier": "author-hardware",
+    "moduleVersion": "0.3.0-experimental",
+    "sourceSha256": "9c6ae455125ec482dcb633c300cf6027027f45c843c62d011b6f4eeb5faac4a2",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-12-02",
+      "tester": "npp1993",
+      "durationMinutes": null,
+      "summary": "0.3.0 ran on npp1993's Analog Rytm MKII, OS 1.74, as LMC3 (the author's combo set RC47 with this version's LOW MONO, its IFX on the private slot base's hook as the author's private build, and a development base with the FX track's lock words in every variant and the lock-list guard), booted from RAM in a scratch project: the rig's preflight, text and sound cases passed. F showed OFF, 40Hz, 100Hz and 300Hz and its engine word read 0x0000 and 0x7f00. On MAIN, a BD into a ping-pong delay at full width: F at 300Hz against OFF took the side down 28.5 dB at 30-60 Hz, 19.3 dB at 60-120 Hz and 7.6 dB at 120-240 Hz, with the mid within 0.06 dB in every octave; the same with the delay POST; two runs agreed to 0.0 dB. An earlier build (LMC2) peaked 3.2 dB near 400 Hz and was fixed.",
+      "limitations": [
+        "0.3.0 ran on the unit under the rig only, not played by hand.",
+        "The image held the author's private build of this version (source hash 9c6ae455, the module source without documents, as scripts/module-qualification.mjs hashes it): IFX on the private slot base's hook instead of the delay's entry, LOW MONO's code identical to this release (639d745e). It ran on the author's development base, not the published base.",
+        "Not run on a unit: scene and performance locks on F across a power cycle or project load, a set with no other module, load as a measured number."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
