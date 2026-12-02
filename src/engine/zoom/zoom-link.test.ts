@@ -60,6 +60,14 @@ describe('the Zoom file protocol', () => {
 })
 
 describe('the Zoom link', () => {
+  it('reads a file again when a block fails its checksum, and stops after three tries', async () => {
+    const files = [fakeEffect('ONE.ZDL', 8, 480, '1.00'), fakeEffect('TWO.ZDL', 8, 481, '1.00')]
+    const once = await connected(fakeZoomPedal({ files, badReadBlocks: 1 }))
+    expect((await once.backup()).files).toBe(2)
+    expect(once.getState().notice?.tone).not.toBe('error')
+    const always = await connected(fakeZoomPedal({ files, badReadBlocks: 3 }))
+    await expect(always.backup()).rejects.toThrow(/ONE\.ZDL: a block failed its checksum 3 times/)
+  })
   it('identifies the pedal', async () => {
     const link = await connected(fakeZoomPedal())
     expect(link.getState()).toMatchObject({ status: 'ready', identity: { model: 'MS-70CDR', firmware: '2.10' } })
