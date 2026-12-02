@@ -31,6 +31,20 @@ this package), on the same Analog Rytm MKII with OS 1.74. Every plan and flash h
 
 The feel was judged from the screens and by hand; the audio path is unchanged from 1.2.0 (T207) and was not measured again.
 
+
+Test procedure, 2 December 2026, at `21440b62c` (`npm run test:procedure -- lfo-rnd --stock … --elemod <plain base ba530f45> --label LP13 --no-unit`): software checks passed and the build was named (image `cdfa1eac…77fb`, compiled from this folder; the tested LU13 adds analoghealth for remote keys). Not run here: beside every other module (no Rytm gate yet), the DSP cost model (Octatrack only), the Rytm emulator cases, the soak and the price on the unit (none for the Rytm yet). The unit steps ran under elkbench as T582 above.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Stock LFO DST, DEP and MUL | 1.2.1 writes the turn fields of the parameter records of ids 1..4 | emulator: 297 stock screens equal to a stock-only build's, also after visiting LFO RND; T582: stock DST and MUL shots | unchanged |
+| DS1 against stock LFO DST | the destination now takes DST's turn | T582: 16 detents and two flicks, a screen after each | same moves (reported from the shots) |
+| DP1 against stock LFO MUL | the depth now takes MUL's turn | T582: the same inputs | same moves; DP1 stops at its 16th stop in the flick where MUL's 24 go on |
+| List end, commit, reopen, NO | a destination writes on every step | T582: DS1 to AMP:Reverb Send, YES, reopen, NO | passes |
+| Leaving the page and coming back | the copy runs when the page reads its values | T582: LFO, TRIG, LFO | kept |
+| Turning while the sequencer plays | the copy and the writes run in the UI task | T582, by hand with BD and SD playing | "felt smooth" (reported) |
+| Beside Sample Rate | Sample Rate patches the same knob handler, where the encoder profile is read | not linked together yet | not run |
+| Saved setting, power cycle | storage | unchanged from 1.2.0 (T207) | not run on 1.2.1 |
+
 **Emulator, 2026-12-01.** 1.2.1 changes `src/lfo-rnd.s` only (`sourceSha256` `93115d55…55c2`, by the method in
 `evidence/source-parity.json`). Its package is `sdk/imports/packages/lfo-rnd/lfo-rnd-1.2.1-os1.74.elemod`
 (`c2f324e4…f0cf50`, `.run` 1740 bytes). The full record is `evidence/emulator-1.2.1.json`.
