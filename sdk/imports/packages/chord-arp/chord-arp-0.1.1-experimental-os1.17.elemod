@@ -1,7 +1,7 @@
 {
  "elemod": 2,
  "id": "chord-arp",
- "version": "0.1.0-experimental",
+ "version": "0.1.1-experimental",
  "title": "Chord Arp",
  "description": "Turn a Digitakt II audio trig into a chord played one note at a time.",
  "category": "playback",
@@ -232,6 +232,10 @@
    ".bss",
    0
   ],
+  "chord_arp_draw": [
+   ".run",
+   7970
+  ],
   "chord_arp_settings": [
    ".run",
    2618
@@ -324,10 +328,6 @@
    ".run",
    4842
   ],
-  "mod_draw": [
-   ".run",
-   7970
-  ],
   "chord_arp_locks_snapshot": [
    ".run",
    17348
@@ -361,6 +361,7 @@
   "arp_prepare",
   "arp_render_subdivision",
   "arp_rhythm_position",
+  "chord_arp_draw",
   "chord_arp_encoder",
   "chord_arp_intervals",
   "chord_arp_key",
@@ -380,8 +381,7 @@
   "chord_arp_row_label",
   "chord_arp_settings",
   "chord_arp_tick",
-  "chord_arp_tracks",
-  "mod_draw"
+  "chord_arp_tracks"
  ],
  "imports": [
   "core_additem",
@@ -4262,7 +4262,7 @@
     [
      0,
      "abs32",
-     "sym:mod_draw",
+     "sym:chord_arp_draw",
      0
     ]
    ],
