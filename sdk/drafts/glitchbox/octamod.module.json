@@ -160,11 +160,11 @@
     "recorded": "2026-12-02",
     "storage": {
       "label": "DSP program / state",
-      "display": "1357 words / 96-word state",
+      "display": "1384 words / 96-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "The USB package f0dc08f6 (ABI 6): 1,357 program words on each DSP core it runs on; 96 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window; 1,200 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
+      "conditions": "The USB package 8d67a364 (ABI 6): 1,384 program words on each DSP core it runs on; 96 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window; 1,200 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -182,7 +182,7 @@
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-02",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 52.8 % before, 52.8 % installed and used nowhere, 52.8 % on T1 FX2; CPU meter 70.1 % before, 70.4 % at rest, 70.6 % in use.",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 52.8 % before, 52.8 % installed and used nowhere, 52.8 % on T1 FX2; CPU meter 70.1 % before, 70.3 % at rest, 70.3 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -190,7 +190,7 @@
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0 and each 0, admitted on the empty and the medium pattern.",
+        "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve, played by device:price on the test pattern, read first 4.3 and each 3.2 points, admitted on the empty and the medium pattern.",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {
@@ -209,9 +209,9 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package f0dc08f6 built from 274f5803 passed steps 1-10 (both cores, six instances admitted at once, 12 Part switches, a 120 s soak, the price and curve), the ring-freeze path played by hand; the author's stage on the same engine (package 9dec7880): it sounds great, kept beside 25 modules, Part reload, project reload and a power cycle survived. verify.py is bit-exact against reference.py in dsp_host; perf:audit worst 230.9 instructions a sample.",
+    "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 8d67a364 built from f81eb6ce passed steps 1-11 (both cores, six instances admitted at once, Part switches, a 120 s soak, the price and the curve played, the ring-freeze path by hand); the author kept 8d67a364 beside 25 modules, listened, saved the Part and power-cycled: \"Everything looks good\". verify.py is bit-exact against reference.py in dsp_host, including TIME 1/2 at 30 BPM and a glitch due on a frozen ring; perf:audit worst 230.9 instructions a sample.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "274f58031242fdb24bd036cfb7163963f2af30c0",
+    "evidenceRevision": "f81eb6ce090280fb8f6ffaf5cf9cba0db0a0c0fd",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -219,7 +219,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "6f47236dc4165d22e352185a004321d0f0cbf9c01bf9a634548fa38d1c38f152",
+      "sourceSha256": "7f23c2c345f10ce586d6d641b10b9b7f6309215355033e0d002d1feb8c737710",
       "cycles": [
         {
           "processor": "dsp",
@@ -244,9 +244,9 @@
           {
             "name": "DSP program, the package's effect on each core it runs on",
             "space": "dsp-p",
-            "words": 1357,
+            "words": 1384,
             "wordBits": 24,
-            "bytes": 4071,
+            "bytes": 4152,
             "scope": "shared"
           },
           {
@@ -275,29 +275,30 @@
           }
         ],
         "perInstanceBytes": 47898,
-        "sharedBytes": 5271,
+        "sharedBytes": 5352,
         "maxInstances": 8,
-        "totalBytes": 388455,
-        "conditions": "From the header of the USB package f0dc08f6 (ABI 6), checked against the source: the effect uses its own r7 block X:(r7+$00..$5f) (verify.py's state gate) and the first 15,870 words of the FX2 slot's 16K Y delay buffer, which the stock allocator hands every FX2 instance (modulus $3dfd, stopping short of Sidechain Compressor's key window at +$3DFE; Claims(stock_instance_buffer=True, buffer_words=15870)); on an FX1-sized slot it passes the track dry and writes nothing. No other stock tables or blocks, no absolute addresses; the stack holds only the bsr return of its per-call routines.",
+        "totalBytes": 388536,
+        "conditions": "From the header of the USB package 8d67a364 (ABI 6), checked against the source: the effect uses its own r7 block X:(r7+$00..$5f) (verify.py's state gate) and the first 15,870 words of the FX2 slot's 16K Y delay buffer, which the stock allocator hands every FX2 instance (modulus $3dfd, stopping short of Sidechain Compressor's key window at +$3DFE; Claims(stock_instance_buffer=True, buffer_words=15870)); on an FX1-sized slot it passes the track dry and writes nothing. No other stock tables or blocks, no absolute addresses; the stack holds only the bsr return of its per-call routines.",
         "report": "TESTING.md"
       },
-      "imageSha256": "f0dc08f6f5e6d7c56fec1096ce85616ff73517ca3bb959e2e6198eb1d8cd776b",
+      "imageSha256": "8d67a364e3459c4ad8cff894196791dd96641c5b6fa6076398467bad223af9ce",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
         "testedOn": "2026-12-02",
         "tester": "jrs1717",
-        "sourceRevision": "274f58031242fdb24bd036cfb7163963f2af30c0",
-        "imageSha256": "f0dc08f6f5e6d7c56fec1096ce85616ff73517ca3bb959e2e6198eb1d8cd776b",
-        "summary": "On the author's Octatrack MKII, OS 1.40C, 1-2 December 2026: npm run test:procedure on package f0dc08f6 built from 274f5803, on development twin 117eb07f of base ddb56b72 with the test bank, passed software checks, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, six instances at once with two refused for budget, 12 Part switches), a 120 s soak with MIDI programs and AUTO changes, the price (0 % of a frame at rest and in use, curve first 0 and each 0) and putting the Part back; by hand, the ring-freeze path (TAIL 127, RPT 1, TIME 1/2) played 8 s with no late entry, stall or crash. The author's own stage ran on package 9dec7880, the same engine code declaring 215 cycles: on the flashed base beside 25 kept modules it sounds great; kept, it survived a Part reload, a project save and reload and a power cycle.",
+        "sourceRevision": "f81eb6ce090280fb8f6ffaf5cf9cba0db0a0c0fd",
+        "imageSha256": "8d67a364e3459c4ad8cff894196791dd96641c5b6fa6076398467bad223af9ce",
+        "summary": "On the author's Octatrack MKII, OS 1.40C, 2 December 2026: npm run test:procedure on package 8d67a364 built from f81eb6ce, on development twin 117eb07f of base ddb56b72 with the test bank, passed software checks, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, six instances at once with two refused for budget, Part switches), a 120 s soak with MIDI programs and AUTO changes, the price (0 % of a frame at rest and in use; the curve, played, first 4.3 and each 3.2, admitted on the empty and the medium pattern) and putting the Part back; by hand, the ring-freeze path (TAIL 127, RPT 1, TIME 1/2) played 8 s with no late entry, stall or crash. The author's stage on the same package, on the flashed base after a power cycle: kept beside 25 modules, the tail fix tried (TAIL 127, TIME 1/4, RPT 1), the Part saved and the unit power-cycled; reported \"Everything looks good\". Earlier, on package 9dec7880, the author heard it sound great and checked a Part reload, a project save and reload and a power cycle.",
         "limitations": [
           "Not run: beside every other module on the unit; module:doctor judges its compatibility with every module.",
           "Not run: an emulator rehearsal.",
-          "Not recorded: MAIN and CUE over USB (the recorder is not built on the author's computer); dropouts were checked by frame timing (late entries, skipped frames, stalls) instead.",
+          "Not recorded: MAIN and CUE over USB (the recorder is not built on the author's computer); dropouts were checked by frame timing (late entries, skipped frames, stalls) and by the author's ear.",
+          "Not run on the unit: TIME 1/2 below 42 BPM (the 32-chunk path); verify.py holds it bit for bit at 30 BPM in dsp_host.",
           "Not tested: MIDI, scenes and recording with it, beyond the soak's program changes, scenes and crossfader.",
           "Not tested beside Sidechain Compressor on the unit; the ring stops short of its key window by design.",
-          "The author's listening, Keep and power cycle ran on package 9dec7880 (the same engine, declaring 215 cycles), not on f0dc08f6."
+          "The screens were captured on package 9dec7880; no control or label changed since."
         ],
         "report": "TESTING.md"
       },

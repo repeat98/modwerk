@@ -1,6 +1,6 @@
 # Glitchbox
 
-Version 0.1.0-experimental · by @jrs1717 · a draft: the test procedure passed on the author's MKII (package 9dec7880, steps 1-11); the author's own stage is next.
+Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII on the shipped package (8d67a364, steps 1-11); the author kept it, listened and power-cycled: "Everything looks good".
 
 ## Overview
 
