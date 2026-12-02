@@ -72,7 +72,18 @@ Read and not yet checked by a run, each needed by the prototype: stock's track w
 
 ## On the unit
 
-Not tested.
+**2 December 2026, prototype 0.1.0 on the developer's MKII.** Release base `ddb56b72…` with 11 kept modules (FM Synth, Sidechain Comp, Recorder Loop, Output Matrix, Quant Live Rec, Bar LED, Grain, ungemach, Resonator, syntiz, USB Audio), OS 1.40C. A RAM trial with `npm run module:dev -- bounce --seconds 900`, never kept; the developer pressed the keys in their own project after a SAVE, its CPU already at 90 % and over in the hours before (the base's `hot` and `shed` incidents). Phases from the trial's readout (`api->value`), the rest as the developer reported it:
+
+| Step | Seen |
+| --- | --- |
+| DOWN+REC | the BOUNCE window opens; FUNC+PART shows the BOUNCE row |
+| Trig keys 1-8 | the merge toggles in the window; the trig key lamps keep showing the pattern (no lamp code yet) |
+| YES with the sequencer stopped | the window went to STOPPED - NO BOUNCE within a second: the recorder started at once instead of waiting for the pattern start, and Bounce cancelled because the transport was stopped |
+| YES while playing | armed, recorded about 4 s, BOUNCED: the FX1/FX2 bytes were cleared and the Flex slot pointed at the recorder buffer, but the track stayed Grain (a Modwerk machine signs the track in the Part, and Bounce left the signature), so Grain played the take; the old trigs stayed: stock's track write `0x40029754`, called as `(src, pattern, track)`, left the record unchanged |
+| UNDO BOUNCE | an unpleasant sound, then no playback |
+| 60 s later | the unit restarted (the trial's tick count reset; the base's log has a new boot with no crash record, after one late frame entry); the kept set came back |
+
+Fixed in 0.1.1, not yet run: the pattern record is written directly (working and battery-backed copies, as Pattern Sample Locks does), a Modwerk machine track is refused (MODWERK MACHINE: SET FLEX), the machine transition runs only when the machine byte changes, and YES while stopped waits for PLAY. Open: whether the restart was a power cycle or caused by UNDO.
 
 ## Stock flows
 

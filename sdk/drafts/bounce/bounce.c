@@ -3,7 +3,7 @@
  *
  * Bounce, OS 1.40C: record tracks for one pattern pass into the active track's
  * recorder buffer, then make that track a Flex machine playing the take.
- * Prototype: nothing here has run on a unit or in the emulator yet.
+ * Prototype 0.1.1: the first build ran on one MKII (TESTING.md); this one has not yet.
  *
  * DOWN+REC (or FUNC+PART > BOUNCE > BOUNCE TRACK) opens BOUNCE. Trig keys 1-8
  * add or remove tracks to merge; YES arms; NO closes or cancels.
@@ -72,7 +72,10 @@
 /* ---- stock routines ---- */
 #define REC_POST    0x40005178u   /* (track, word, quantised): the REC keys' mailbox */
 #define PART_PASTE  0x40029a4cu   /* (src, part): working Part and CS1, unsaved bit, applied */
-#define TRACK_WRITE 0x40029754u   /* (src, pattern, track): track paste's write */
+#define CS1_PATTERNS 0x1001614eu  /* the current bank's patterns, battery-backed (STEP_LOCKS.md) */
+#define BANK_EDITED 0x9b332u      /* bank + this: the next bank write takes it */
+#define PROJ_EDITED 0x100f8598u
+#define P_SIG       60u           /* + 30 t: a Modwerk machine's two letters and version (modwerk_events.h) */
 #define MACHINE_SET 0x400972fcu   /* (part, track, old machine): the transition Part Reload runs */
 #define EDITED      0x40027e00u
 #define TRACK_PREP  0x4009da20u   /* (track): prepare the track's steps again */
@@ -88,7 +91,7 @@
 #define TAKE_WORD 0xc010u         /* start, SRC3 (free-loop's take word) */
 #define STOP_WORD 0x80u
 
-enum { CLOSED, SELECT, ARMED, RECORDING, MESSAGE };
+enum { CLOSED, SELECT, ARMED, RECORDING, MESSAGE, WAIT_PLAY };
 
 struct slice {                    /* one track's Part bytes Bounce changes */
     uint8_t fx1, fx2, machine, slots[5], rec[12];
@@ -195,12 +198,39 @@ static void lock_index(const struct ctx *c)
     }
 }
 
+/* Bytes into the working record and its battery-backed copy, interrupts held
+ * for one span at a time so the sequencer reads a span wholly old or new. */
+static void write_span(uint32_t work, uint32_t cs1, const uint8_t *src, unsigned n)
+{
+    uint16_t sr;
+    __asm__ volatile("move.w %%sr,%0\n\tmove.w #0x2700,%%sr" : "=d"(sr) :: "memory");
+    for (unsigned i = 0; i < n; ++i) { U8(work + i) = src[i]; U8(cs1 + i) = src[i]; }
+    __asm__ volatile("move.w %0,%%sr" :: "d"(sr) : "memory");
+}
+/* The whole record: stock's track write (0x40029754) left it unchanged on the
+ * unit (2 December 2026), so Bounce writes it as Pattern Sample Locks does. */
 static void write_record(const struct ctx *c, const uint8_t *src)
 {
-    call3(TRACK_WRITE, (uint32_t)(uintptr_t)src, c->pattern, c->track);
+    uint32_t work = record_at(c), cs1 = CS1_PATTERNS + c->pattern * PAT_BYTES + c->track * TRK_BYTES;
+    write_span(work, cs1, src, TRK_LOCKS);
+    for (unsigned step = 0; step < 64u; ++step)
+        write_span(work + TRK_LOCKS + 32u * step, cs1 + TRK_LOCKS + 32u * step, src + TRK_LOCKS + 32u * step, 32u);
+    write_span(work + TRK_LOCKS + 64u * 32u, cs1 + TRK_LOCKS + 64u * 32u, src + TRK_LOCKS + 64u * 32u,
+               TRK_BYTES - TRK_LOCKS - 64u * 32u);
     lock_index(c);
+    U32(c->bank + BANK_EDITED) = 1; U32(PROJ_EDITED) = 1;
     call0(EDITED);
     call1(TRACK_PREP, c->track);
+}
+
+/* A Modwerk machine (Grain, POLY8 ...) signs the track in the Part; only the
+ * base switches a track off one, so Bounce does not bounce into it yet. */
+static unsigned modwerk_machine(uint32_t part, unsigned t)
+{
+    uint32_t s = part + P_SIG + 30u * t;
+    unsigned a = U8(s), b = U8(s + 1), v = U8(s + 2);
+    return a >= 'A' && a <= 'Z' && ((b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9')) && v >= 1u && v <= 9u
+           && U8(part + P_MACHINE + t) == FLEX;
 }
 
 static void show(const char *text) { message = text; phase = MESSAGE; shown_ticks = 0; redraw(); }
@@ -210,7 +240,7 @@ static void close_view(void) { phase = CLOSED; message = 0; redraw(); }
 static void open_select(void)
 {
     struct ctx c;
-    if (phase == ARMED || phase == RECORDING) return;
+    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY) return;
     if (!current(&c)) { show("AUDIO TRACKS ONLY"); return; }
     copy_ctx(&arm, &c); arm.merged = (uint8_t)(1u << c.track);
     phase = SELECT; message = 0; redraw();
@@ -225,6 +255,7 @@ static void start(void)
     if (!steps) { show("PASS OVER 64 STEPS"); return; }
     if (recording(t)) { show("RECORDER BUSY"); return; }
     uint32_t part = part_at(&arm);
+    if (modwerk_machine(part, t)) { show("MODWERK MACHINE: SET FLEX"); return; }
     arm.mutes = U32(MUTES);
     read_slice(&arm.part_bytes, part, t);
     copy(record_copy, (const volatile uint8_t *)(uintptr_t)record_at(&arm), TRK_BYTES);
@@ -236,8 +267,9 @@ static void start(void)
     call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, arm.part);
     if (merge) set_mutes((arm.mutes & ~0x00ff0000u) | (uint32_t)arm.merged << 16);
     U32(LIMIT + 4u * t) = 0;
-    call3(REC_POST, t, TAKE_WORD, 1);
-    phase = ARMED; redraw();
+    if (U32(TRANSPORT)) { call3(REC_POST, t, TAKE_WORD, 1); phase = ARMED; }
+    else phase = WAIT_PLAY;          /* stopped: stock started the take at once (unit, 2 December 2026) */
+    redraw();
 }
 
 /* Put back the recorder setup (and the cue bits) without any bounce. */
@@ -270,7 +302,7 @@ static void finish(void)
     s.machine = FLEX; s.fx1 = 0; s.fx2 = 0; s.slots[FLEX] = (uint8_t)(0x80u + t);
     write_slice(part_buf, &s, t);
     call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, arm.part);
-    call3(MACHINE_SET, arm.part, t, old);
+    if (old != FLEX) call3(MACHINE_SET, arm.part, t, old);
 
     for (unsigned i = 0; i < TRK_BYTES; ++i) record_new[i] = record_copy[i];
     for (unsigned i = 0; i < 64u; ++i) record_new[i] = 0;                 /* the eight step masks */
@@ -287,7 +319,7 @@ static void finish(void)
 static void undo(void)
 {
     struct ctx now;
-    if (phase == ARMED || phase == RECORDING) return;
+    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY) return;
     if (!undo_ready) { show("NOTHING TO UNDO"); return; }
     if (!current(&now) || !same_place(&now, &last)) { show("UNDO: OPEN ITS PATTERN"); return; }
     unsigned t = last.track;
@@ -308,13 +340,17 @@ static void undo(void)
 /* ---- hooks ---- */
 void module_tick(struct modwerk_runtime_api *api)
 {
-    if (phase == ARMED) {
+    if (phase == WAIT_PLAY) {
+        if (U32(TRANSPORT)) { call3(REC_POST, arm.track, TAKE_WORD, 1); phase = ARMED; redraw(); }
+    } else if (phase == ARMED) {
         if (recording(arm.track)) { phase = RECORDING; redraw(); }
     } else if (phase == RECORDING) {
         if (!U32(TRANSPORT)) cancel("STOPPED - NO BOUNCE");
         else if (!recording(arm.track)) finish();
     } else if (phase == MESSAGE && ++shown_ticks > 90u) close_view();
-    api->value = (uint32_t)phase << 24 | (uint32_t)arm.merged << 16 | undo_ready;
+    /* The readout: phase, merged tracks, transport, the track's recorder, UNDO ready. */
+    api->value = (uint32_t)phase << 24 | (uint32_t)arm.merged << 16 | (U32(TRANSPORT) ? 0x200u : 0)
+               | (recording(arm.track) ? 0x100u : 0) | undo_ready;
 }
 
 int module_key(int code, int pressed)
@@ -337,7 +373,7 @@ int module_key(int code, int pressed)
         } else if (code == K_YES) start();
         else if (code == K_NO) close_view();
         else { close_view(); return 0; }
-    } else if (phase == ARMED || phase == RECORDING) {
+    } else if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY) {
         if (code != K_NO) return 0;
         cancel("BOUNCE CANCELLED");
     } else {
@@ -419,7 +455,7 @@ void module_draw(unsigned char *frame)
         text(frame, 10, 38, "TRIG 1-8: MERGE");
         text(frame, 10, 45, "YES: REC  NO: CLOSE");
     } else {
-        text(frame, 10, 31, phase == ARMED ? "WAITS FOR PATTERN START" : "RECORDING ONE PASS");
+        text(frame, 10, 31, phase == WAIT_PLAY ? "PRESS PLAY" : phase == ARMED ? "WAITS FOR PATTERN START" : "RECORDING ONE PASS");
         text(frame, 10, 45, "NO: CANCEL");
     }
 }

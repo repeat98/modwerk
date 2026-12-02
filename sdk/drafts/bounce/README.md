@@ -65,6 +65,7 @@ The code in `bounce.c` builds (`npm run module:dev -- bounce --build-only`) and 
 - **The WAV.** The take stays in the track's recorder buffer, so it is lost at a power cycle and a project reload does not bring it back. Saving it to the project is the next piece.
 - **Passes over 64 master steps.** RLEN counts at most 64 master 16ths (4 bars at 1X), so a longer pass is refused with PASS OVER 64 STEPS.
 - **Trig key lamps.** The merge is shown in the BOUNCE window (merged tracks inverted), not yet on the trig keys.
+- **Modwerk machines.** A track running Grain, POLY8 or another Modwerk machine is refused as the destination: only the base can switch a track off one. Set it to FLEX first.
 - **The MASTER TRACK check.** T8 is not refused yet while MASTER TRACK is on.
 - **PER TRACK mode.** The pass length is the track's own, but QREC PLEN starts the take at the master pattern's start (inferred).
 - **Cue levels.** A merged track records at its CUE level; one at 0 is silent in the take.
