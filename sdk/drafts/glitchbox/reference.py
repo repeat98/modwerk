@@ -11,10 +11,10 @@ import math
 FS = 44100.0
 Q = 1 << 23
 
-KNOBS = ("TIME", "ACT", "SHAP", "RPT", "MIX", "TAIL", "TYPE", None, "VAR")
+KNOBS = ("TIME", "ACT", "SHAP", "RPT", "MIX", "TAIL", "TYPE", "DIRT", "VAR", "WIDE", "RAND", "DGRD")
 TYPE_SLOT, VAR_SLOT = 6, 8
-DEFAULTS = (2, 64, 32, 3, 64, 64, 0, 0, 0)
-DEAREST = (0, 127, 127, 7, 127, 127, 0, 0, 3)
+DEFAULTS = (2, 64, 32, 3, 64, 64, 0, 0, 0, 0, 0, 0)
+DEAREST = (0, 127, 127, 7, 127, 127, 0, 127, 3, 127, 127, 127)
 TYPE_NAMES = ("CHOP", "STUT", "ARPG")
 VAR_NAMES = ("A", "B", "C", "D")
 TIME_LABELS = ("1/64", "1/32", "1/16", "1/8", "1/4", "1/2")
@@ -29,6 +29,8 @@ T1 = (0x200000, 0x285146, 0x2ff222, 0x400000)        # major arpeggio: 1, a majo
 T2 = (0x200000, 0x260dfc, 0x2ff222, 0x400000)        # minor arpeggio: 1, a minor third, a fifth, an octave
 T3 = (0x400000, 0x100000, 0x400000, 0x080000)        # leaps over two octaves: 2, 0.5, 2, 0.25
 ACT_SCALE = 0x5a0000    # ACT 127 glitches about 70 % of the slices
+MASKS = (0xffffff, 0xfff000, 0xffc000, 0xff8000, 0xff0000, 0xfe0000, 0xfc0000, 0xf80000)  # DIRT's crush, by DIRT / 16
+DRIVE = 0x600000        # DIRT's drive: x (1 + 3 DIRT), as (1/4 + 3/4 DIRT) x 4, then x (1 - DIRT / 2)
 THIRD = 0x2aaaab        # 1/3: D = MIX + MIX/3, whole at MIX 96
 CRUSH = 0xfe0000        # D's crush: 7 bits of the quarter-scale replay
 TAIL_MIN, TAIL_RANGE = 0x1b6, 0x64ea   # the tail's decay a sample: about 3 s to -60 dB at TAIL 127, 50 ms near 0
@@ -99,7 +101,7 @@ class Model:
     parameter block p (offset -> word) and returns [(left, right)]."""
 
     def __init__(self, base=0x4000, ring=None):
-        self.x = [0] * 0x48
+        self.x = [0] * 0x60
         self.ring = ring if ring is not None else [0] * R
         x = self.x
         x[0x00] = x[0x0b] = base
@@ -111,6 +113,7 @@ class Model:
         x[0x28:0x2c] = list(T1)
         x[0x36:0x3a] = list(T2)
         x[0x3a:0x3e] = list(T3)
+        x[0x58:0x60] = [s24(v) for v in MASKS]
 
     def rand(self):
         x = self.x
@@ -138,6 +141,10 @@ class Model:
         x[0x1a] = 0x7fffff if m >= 0x7f0000 else m
         x[0x1d] = stepped(p[0xc], 2)
         x[0x1e] = stepped(p[0xd], 3)
+        x[0x51] = (p[0xc] & 0x00ff00) << 8              # DIRT, slot 7
+        x[0x4e] = (p[0xd] & 0x00ff00) << 8              # WIDE, slot 9
+        x[0x4f] = p[0xe] & 0x7f0000                     # RAND, slot 10
+        x[0x50] = (p[0xe] & 0x00ff00) << 8              # DGRD, slot 11
         t = s24(p.get(0x13, 0)) >> 8
         t = s24(t)
         if t < 0x2d0:
@@ -178,6 +185,14 @@ class Model:
             self.event()
         # P: 1 while a glitch plays, else 0 (a tail echoes over the whole track)
         x[0x3f] = 0x7fffff if x[0x06] else 0
+        # DIRT, and in a tail DGRD x how far it has faded: the crush, the hold, the drive
+        d = x[0x51]
+        if x[0x18]:
+            d = lim(ld(d) + mpy(lim(ld(0x7fffff) - ld(x[0x15])), x[0x50]))
+        x[0x46] = s24((x[0x14] & 0xffffff) & (x[0x58 + (d >> 20)] & 0xffffff))
+        x[0x47] = (d >> 19) + 1
+        x[0x4a] = lim(mpy(d, DRIVE) + ld(0x200000))
+        x[0x4b] = lim(ld(0x7fffff) - ld(d >> 1))
         out = [self.sample(left, right) for left, right in frames]
         n = len(frames)
         x[0x07] += n
@@ -232,10 +247,13 @@ class Model:
         x[0x06] = x[0x03] = 1               # a glitch always records: its window lies behind the writer
         x[0x0a] = x[0x18] = x[0x17] = 0
         x[0x15] = x[0x2d] = 0x7fffff
-        x[0x09] = x[0x21]
+        x[0x45] = x[0x21]                   # RAND: a random number of repeats
+        if x[0x4f] and x[0x4f] - self.rand() > 0:
+            x[0x45] = hi(mpy(self.rand(), 8)) + 1
+        x[0x09] = x[0x45]
         x[0x35] = x[0x02]
         x[0x34] = x[0x3e] = x[0x08]
-        x[0x16] = div(2 * x[0x08], x[0x21])
+        x[0x16] = div(2 * x[0x08], x[0x45])
         x[0x0f] = 0x200000
         self.setrep()
 
@@ -286,6 +304,11 @@ class Model:
                 x[0x0f] = T3[k & 3]
             else:
                 x[0x0f] = T1[hi(mpy(self.rand(), 4))]
+        if x[0x4f]:                         # RAND: a random pitch, and half as often reversed
+            if x[0x4f] - self.rand() > 0:
+                x[0x0f] = T0[hi(mpy(self.rand(), 4))]
+            if (x[0x4f] >> 1) - self.rand() > 0:
+                x[0x0f] = lim(-ld(x[0x0f]))
         x[0x0e] = x[0x10] = 0
         x[0x0d] = x[0x0c] - 1 if s24(x[0x0f]) < 0 else 0
         x[0x11] = div(0x800000, x[0x0c])
@@ -296,6 +319,18 @@ class Model:
         gate = kind == 1 and var == 1
         x[0x13] = 0x100000 if gate else 0x400000
         x[0x14] = s24(CRUSH) if var == 3 else s24(0xffffff)
+        p = x[0x4e] if k & 1 == 0 else lim(-ld(x[0x4e]))   # WIDE: left, right, left; with RAND anywhere in it
+        if x[0x4f] and x[0x4f] - self.rand() > 0:
+            r = self.rand()
+            p = lim(mpy(lim(w56((ld(r) - ld(0x400000)) << 1)), x[0x4e]))
+        x[0x52] = p
+        a = ld(0x7fffff) - ld(p)
+        if a - ld(0x7fffff) >= 0:
+            a = ld(0x7fffff)
+        b = ld(0x7fffff) + ld(p)
+        if b - ld(0x7fffff) >= 0:
+            b = ld(0x7fffff)
+        x[0x4d], x[0x4c] = lim(a), lim(b)
         x[0x19] = lev
 
     def sample(self, left, right):
@@ -319,8 +354,14 @@ class Model:
         i = (x[0x0b] - x[0x00] + hi(a)) % R
         s0, s1 = ring[i], ring[(i + 1) % R]
         a = mac(ld(s0), lim(ld(s1) - ld(s0)), fh)
-        rep = s24((hi(a) & 0xffffff) & (x[0x14] & 0xffffff))
+        rep = s24((hi(a) & 0xffffff) & (x[0x46] & 0xffffff))
         x[0x30] = rep
+        c = x[0x48] - 1                     # DIRT's hold: a new sample every N
+        if c <= 0:
+            x[0x49] = rep
+            c = x[0x47]
+        x[0x48] = c
+        rep = x[0x49]
         u = ld(x[0x10]) + ld(x[0x11])
         if u - ld(x[0x2d]) >= 0:
             u -= ld(x[0x2d])
@@ -341,10 +382,14 @@ class Model:
             env = eg
         if env < 0:
             env = 0
-        wet = lim(mpy(lim(w56(mpy(lim(mpy(rep, env)), MAKEUP) << 1)), x[0x15]))
+        w = lim(w56(mpy(lim(mpy(rep, env)), MAKEUP) << 1))
+        w = lim(w56(mpy(w, x[0x4a]) << 2))  # DIRT's drive, clipped at full scale
+        w = lim(mpy(w, x[0x4b]))
+        wet = lim(mpy(w, x[0x15]))
         x[0x31] = wet
         x[0x15] = hi(ld(x[0x15]) - mpy(x[0x15], x[0x17]))
-        return tuple(lim(mac(mpy(wet, x[0x43]), live, x[0x1c])) for live in (left, right))
+        x[0x52] = wd = lim(mpy(wet, x[0x43]))
+        return (lim(mac(mpy(wd, x[0x4c]), left, x[0x1c])), lim(mac(mpy(wd, x[0x4d]), right, x[0x1c])))
 
 
 def pblock(values, raw=None):

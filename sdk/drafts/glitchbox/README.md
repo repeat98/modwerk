@@ -30,7 +30,11 @@ Setup page (hold FUNC and press FX2):
 | Knob | Name | Values | What it does |
 |---|---|---|---|
 | A | TYPE | CHOP, STUT, ARPG | The kind of glitch. |
+| B | DIRT | 0-127 | 0 | Grit on the glitch only: sample-rate reduction (down to 1/16), a harder bit crush and a clipping drive. 0 clean. |
 | C | VAR | A, B, C, D | CHOP: plain, pitched (0.25, 0.5, 2 or 3x), reversed an octave down with fades twice as long, pitched and crushed to 7 bits. STUT: plain, gated to each repeat's first eighth, reversed, five semitones lower each repeat and crushed. ARPG: major arpeggio up, minor arpeggio down, leaps over two octaves, random major steps and crushed. |
+| D | WIDE | 0-127 | 0 | Ping-pong: each repeat alternates left and right, as far as WIDE; with RAND, repeats land anywhere in that width. 0 centred. |
+| E | RAND | 0-127 | 0 | Chaos: the chance that a glitch takes a random number of repeats, and that each repeat takes a random pitch, a reversal (half as often) and a random place. 0 as set. |
+| F | DGRD | 0-127 | 0 | Degrade: a tail grows dirtier as it fades, adding up to this much DIRT by its end. 0 a clean fade. |
 
 Every knob can be parameter-locked and modulated by an LFO. A change takes effect at the next slice.
 
@@ -38,7 +42,7 @@ Every knob can be parameter-locked and modulated by an LFO. A change takes effec
 
 1. Select an audio track with its TRACK key.
 2. Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to GLITCHBOX and press YES.
-3. Press FX2 for TIME, ACT, SHAP, RPT, MIX and TAIL. Hold FUNC and press FX2 again for TYPE (knob A) and VAR (knob C).
+3. Press FX2 for TIME, ACT, SHAP, RPT, MIX and TAIL. Hold FUNC and press FX2 again for TYPE (A), DIRT (B), VAR (C), WIDE (D), RAND (E) and DGRD (F).
 
 On MKI, FUNC is labelled FUNCTION.
 
@@ -58,7 +62,7 @@ On MKI, FUNC is labelled FUNCTION.
 - FX1 is not offered: an FX1 slot's buffer (3,072 words, 70 ms) is too short for these glitches.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing; [issue #2491](https://github.com/repeat98/modwerk/issues/2491) asks for a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
-- Cost in dsp_host: at most 171.9 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 175.
+- Cost in dsp_host: at most 202.3 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 210.
 
 ## Tests and measurements
 

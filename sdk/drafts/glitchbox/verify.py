@@ -11,7 +11,7 @@ composed image, the real dispatcher and allocator, the panel and the sound on a 
 
 Gates:
   1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a
-     prefix of another (case-blind), the state stays inside X:(r7+$00..$47), and proc returns with every
+     prefix of another (case-blind), the state stays inside X:(r7+$00..$5f), and proc returns with every
      modifier register it set to a modulus linear again.
   2. Bit for bit the model: every TYPE and VAR glitching at every slice, the defaults at three tempos, TIME 1/4
      and 1/2 through every chunk, every
@@ -41,12 +41,13 @@ import dsp_gate as G  # noqa: E402
 import reference as R  # noqa: E402
 
 SOURCE = HERE / "engine.asm"
-STATE_LAST = 0x47
+STATE_LAST = 0x5f
 
 
 def knobs(base=R.DEFAULTS, **kw):
-    row = list(base) + [0] * (9 - len(base))
-    names = {"time": 0, "act": 1, "shap": 2, "rpt": 3, "mix": 4, "type": R.TYPE_SLOT, "var": R.VAR_SLOT}
+    row = list(base) + [0] * (12 - len(base))
+    names = {"time": 0, "act": 1, "shap": 2, "rpt": 3, "mix": 4, "tail": 5, "type": R.TYPE_SLOT, "dirt": 7,
+             "var": R.VAR_SLOT, "wide": 9, "rand": 10, "dgrd": 11}
     for name, value in kw.items():
         row[names[name]] = value
     return tuple(row)
@@ -84,8 +85,13 @@ def main():
         tail = tail[:tail.index("rts")]
         unreset = [m for m in bent if not re.search(r"move\s+#>?\$ffffff," + m + r"\b", tail)]
         gate("1 proc leaves every modifier register it bends linear again (" + ", ".join(bent) + ")", bool(bent) and not unreset, str(unreset))
+        # lua (Rn+aa) takes a 7-bit signed offset: dsp_asm wraps a larger one without a word (DIRT's table at $58
+        # read 40 words below r7 before this gate).
+        far = [l.strip() for l in text.splitlines() if re.search(r"\blua\s+\(r[0-7]\+\$([0-9a-fA-F]+)\)", l)
+               and int(re.search(r"\(r[0-7]\+\$([0-9a-fA-F]+)\)", l).group(1), 16) > 0x3f]
+        gate("1 every lua (Rn+aa) offset is within its 7 bits (at most $3f)", not far, "; ".join(far))
         offsets = G.state_offsets(SOURCE.read_text())
-        gate("1 state inside X:(r7+$00..$47)", bool(offsets) and offsets[-1] <= STATE_LAST, f"(highest ${offsets[-1]:02x})")
+        gate("1 state inside X:(r7+$00..$5f)", bool(offsets) and offsets[-1] <= STATE_LAST, f"(highest ${offsets[-1]:02x})")
 
         # 2. bit for bit the model
         n = 16 * 3000
@@ -112,7 +118,8 @@ def main():
             same(f"2 the defaults at {bpm} BPM", G.Instance(nl, nr, knobs=R.DEFAULTS), **tempo_words(bpm))
         rows, block = {0: knobs(time=1, act=110)}, 40
         for slot, values in (("time", (0, 5, 4, 1)), ("act", (0, 127, 100)), ("shap", (0, 127, 40)), ("rpt", (0, 7, 2)),
-                             ("mix", (0, 127, 100)), ("type", (1, 2, 0)), ("var", (1, 2, 3, 0))):
+                             ("mix", (0, 127, 100)), ("type", (1, 2, 0)), ("var", (1, 2, 3, 0)),
+                             ("dirt", (127, 40)), ("wide", (127, 60)), ("rand", (127, 30)), ("dgrd", (127, 0))):
             for value in values:
                 rows[block] = knobs(rows[max(rows)], **{slot: value})
                 block += 120
@@ -122,6 +129,9 @@ def main():
         for time, label in ((4, "1/4"), (5, "1/2")):
             same(f"2 TIME {label} at 120 BPM: glitches on its grid, through every chunk of the slice",
                  G.Instance(ll, lr, knobs=knobs(time=time, act=64)), **tempo_words(120))
+        for t, tname in enumerate(R.TYPE_NAMES):
+            rows2 = {0: knobs(R.DEAREST, type=t, time=1, act=110), 400: knobs(R.DEAREST, type=t, time=1, act=0)}
+            same(f"2 {tname}: DIRT, WIDE, RAND and DGRD at full, glitches then a degrading tail", G.Instance(tl, nl, rows=rows2))
         same("2 a tempo change while playing (raw word every call)", G.Instance(nl, nr, knobs=knobs(time=0, act=127)),
              pwords=[(0, 0x13, tempo(140))], raw={0x13: tempo(140)})
         same("2 a trig split every block", G.Instance(nl, nr, rows=rows), split=5)

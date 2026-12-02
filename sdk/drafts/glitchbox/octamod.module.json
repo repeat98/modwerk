@@ -21,7 +21,8 @@
       "Three glitch types, CHOP, STUT and ARPG, each with four variations",
       "Slices of 1/64 to 1/2 note at the project tempo; ACT sets how many glitch, RPT how many repeats fill each",
       "MIX sets how far each glitch takes over: the track plays dry between glitches up to 96, and 127 is the glitches alone",
-      "TAIL lets each glitch echo on and fade, up to about 3 seconds"
+      "TAIL lets each glitch echo on and fade, up to about 3 seconds",
+      "A second page for industrial grit: DIRT, WIDE ping-pong, RAND chaos and DGRD degrading tails"
     ],
     "usage": [
       "Select a track, hold FUNC and press FX2, turn LEVEL to GLITCHBOX and press YES. Press FX2 for TIME, ACT, SHAP, RPT, MIX and TAIL; hold FUNC and press it again for TYPE and VAR.",
@@ -99,6 +100,13 @@
       ]
     },
     {
+      "name": "DIRT",
+      "default": 0,
+      "count": 128,
+      "doc": "Grit on the glitch only: sample-rate reduction (down to 1/16), a harder bit crush and a clipping drive. 0 clean.",
+      "labels": null
+    },
+    {
       "name": "VAR",
       "default": 0,
       "count": 4,
@@ -109,6 +117,27 @@
         "C",
         "D"
       ]
+    },
+    {
+      "name": "WIDE",
+      "default": 0,
+      "count": 128,
+      "doc": "Ping-pong: each repeat alternates left and right, as far as WIDE; with RAND, repeats land anywhere in that width. 0 centred.",
+      "labels": null
+    },
+    {
+      "name": "RAND",
+      "default": 0,
+      "count": 128,
+      "doc": "Chaos: the chance that a glitch takes a random number of repeats, and that each repeat takes a random pitch, a reversal (half as often) and a random place. 0 as set.",
+      "labels": null
+    },
+    {
+      "name": "DGRD",
+      "default": 0,
+      "count": 128,
+      "doc": "Degrade: a tail grows dirtier as it fades, adding up to this much DIRT by its end. 0 a clean fade.",
+      "labels": null
     }
   ],
   "compatibility": {
@@ -170,7 +199,7 @@
     "steps": [
       "Select an audio track with its TRACK key.",
       "Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to GLITCHBOX and press YES.",
-      "Press FX2 for TIME, ACT, SHAP, RPT, MIX and TAIL; hold FUNC and press FX2 again for TYPE (knob A) and VAR (knob C)."
+      "Press FX2 for TIME, ACT, SHAP, RPT, MIX and TAIL; hold FUNC and press FX2 again for TYPE (A), DIRT (B), VAR (C), WIDE (D), RAND (E) and DGRD (F)."
     ],
     "screenshots": []
   }

@@ -26,7 +26,8 @@ def noise(seed, amp=0.5):
 
 def knobs(**kw):
     row = list(R.DEFAULTS)
-    names = {"time": 0, "act": 1, "shap": 2, "rpt": 3, "mix": 4, "tail": 5, "type": 6, "var": 8}
+    names = {"time": 0, "act": 1, "shap": 2, "rpt": 3, "mix": 4, "tail": 5, "type": 6, "dirt": 7, "var": 8,
+             "wide": 9, "rand": 10, "dgrd": 11}
     for name, value in kw.items():
         row[names[name]] = value
     return tuple(row)
@@ -51,7 +52,7 @@ class Constants(unittest.TestCase):
 
     def test_engine_carries_the_same_hex(self):
         text = (HERE / "engine.asm").read_text().lower()
-        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.T1) + list(R.T2) + list(R.T3) + [R.DECAY, R.REVERSE, R.SEED, R.LFSR_TAPS, R.MAKEUP, R.ACT_SCALE, R.CRUSH, R.TAIL_MIN, R.TAIL_RANGE, R.TAIL_END, R.REVERSE_SLOW, R.THIRD]:
+        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.T1) + list(R.T2) + list(R.T3) + [R.DECAY, R.REVERSE, R.SEED, R.LFSR_TAPS, R.MAKEUP, R.ACT_SCALE, R.CRUSH, R.TAIL_MIN, R.TAIL_RANGE, R.TAIL_END, R.REVERSE_SLOW, R.THIRD, R.DRIVE] + list(R.MASKS):
             self.assertIn(f"#>${w:06x}", text)
 
     def test_the_longest_slice_and_four_back_fit_the_ring(self):
@@ -209,10 +210,66 @@ class Behaviour(unittest.TestCase):
         self.assertLess(quietest(1), 0.6 * peak)
         self.assertGreater(quietest(0), 0.6 * peak)
 
+    def test_dirt_holds_crushes_and_drives(self):
+        # At MIX 127 the output is the glitch alone. DIRT 127 holds each sample for 16 (runs of equal samples),
+        # and changes the sound; DIRT 0 holds none.
+        x = noise(1)
+        def runs(dirt):
+            out = R.render(x, x, {0: knobs(act=127, time=0, mix=127, tail=0, dirt=dirt)})[0]
+            longest, cur = 0, 0
+            for a, b in zip(out, out[1:]):
+                cur = cur + 1 if (a == b and a) else 0
+                longest = max(longest, cur)
+            return longest, out
+        (clean, a), (dirty, b) = runs(0), runs(127)
+        self.assertLess(clean, 3)
+        self.assertGreaterEqual(dirty, 12)
+        self.assertNotEqual(a, b)
+
+    def test_wide_ping_pongs_the_repeats(self):
+        # A mono track: with WIDE 0 left and right are the same; with WIDE 127 the repeats alternate sides.
+        x = noise(1)
+        l0, r0, _ = R.render(x, x, {0: knobs(act=127, time=0, mix=127, wide=0)})
+        l1, r1, _ = R.render(x, x, {0: knobs(act=127, time=0, mix=127, wide=127)})
+        self.assertEqual(l0, r0)
+        only_left = sum(1 for a, b in zip(l1, r1) if a and abs(b) < abs(a) // 50)
+        only_right = sum(1 for a, b in zip(l1, r1) if b and abs(a) < abs(b) // 50)
+        self.assertGreater(only_left, N // 20)
+        self.assertGreater(only_right, N // 20)
+
+    def test_rand_varies_the_glitches(self):
+        # RAND 127 changes the repeats (counts, pitches, directions); RAND 0 is the sound as it was.
+        x = noise(1)
+        a = R.render(x, x, {0: knobs(act=127, time=0, mix=127, rand=0)})[0]
+        b = R.render(x, x, {0: knobs(act=127, time=0, mix=127, rand=127)})[0]
+        self.assertNotEqual(a, b)
+        m = R.Model()
+        counts = set()
+        row = R.pblock(knobs(act=127, time=0, rand=127))
+        for blk in range(0, N, 16):
+            f = [(x[blk + i], x[blk + i]) for i in range(16)]
+            was = m.x[0x06]
+            m.call(f, row)
+            if m.x[0x06] and not was:
+                counts.add(m.x[0x45])
+        self.assertGreater(len(counts), 3)
+
+    def test_dgrd_rots_only_the_tail(self):
+        # Glitches, then none, TAIL 127: DGRD changes the tail and nothing before it.
+        x = noise(1)
+        def render(dgrd):
+            rows = {0: knobs(act=127, time=1, mix=127, tail=127, dgrd=dgrd), 680: knobs(act=0, time=1, mix=127, tail=127, dgrd=dgrd)}
+            return R.render(x, x, rows)[0]
+        a, b = render(0), render(127)
+        first = next(i for i, (u, v) in enumerate(zip(a, b)) if u != v)
+        m = R.Model()
+        self.assertNotEqual(a, b)
+        self.assertGreater(first, 16 * 300)
+
     def test_silence_stays_silent(self):
         z = [0] * N
         for t in range(3):
-            l, r, _ = R.render(z, z, {0: knobs(act=127, time=0, type=t, var=3)})
+            l, r, _ = R.render(z, z, {0: knobs(act=127, time=0, type=t, var=3, dirt=127, wide=127, rand=127, dgrd=127)})
             self.assertFalse(any(l + r))
 
 

@@ -42,7 +42,7 @@
 ; MIX, whole at 96), so it fills each fade and at 96 the repeat replaces it at its
 ; peak. From 96 to 127 the dry fades out everywhere: 127 is the glitches alone.
 ;
-; State (X, offsets from r7; init clears $00..$47):
+; State (X, offsets from r7; init clears $00..$5f):
 ;   $00 ring base (Y)   $01 live (an FX2-sized slot)   $02 write index
 ;   $03 the write step (1)   $04 samples captured
 ;   $05 LFSR   $06 playing   $07 samples into the slice   $08 L (TIME now)
@@ -56,20 +56,23 @@
 ;   $1c the dry's gain   $2d the phase's wrap (1/2 in a tail, else never)   $32 TAIL's decay   $3f P (1 in a glitch)
 ;   $40 chunks in a slice of TIME   $41 the chunk's place in it   $42 chunks left in the glitch
 ;   $43 D, the glitch's gain (4/3 MIX, whole at 96)   $44 K, the dry's ceiling (4 (1 - MIX))
+;   $45 the glitch's repeats (RPT, or RAND's)   $46 the crush mask (VAR's and DIRT's)   $47 DIRT's hold N
+;   $48 its countdown   $49 the held sample   $4a/$4b DIRT's drive and level   $4c/$4d WIDE's left/right gain
+;   $4e WIDE   $4f RAND   $50 DGRD   $51 DIRT   $52 scratch   $58-$5f DIRT's crush masks
 ;   $40 chunks in a slice of TIME   $41 the chunk's place in it   $42 chunks left in the glitch   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP
 ;   $21 RPT   $22 TIME   $23 tempo24   $24-$27 random pitches (Q21)
 ;   $28-$2b major arpeggio (Q21)   $2c seeded   $2e/$2f the frame's L/R
 ;   $30 replay   $31 the glitch   $33 jmax   $34 the glitch's slice
 ;   $35 the write index when the glitch started   $36-$39 minor arpeggio
 ;   $3a-$3d octave leaps   $3e what is left of the slice (STUT)
-; Nothing above $47 is touched. Every product is the signed mpy/mac x0,y1
+; Nothing above $5f is touched. Every product is the signed mpy/mac x0,y1
 ; form. Labels are gb and two characters, so none is another's prefix.
 ; CYCLES_FORWARD_BRANCHES
 init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
-        do      #$48,>gbi0
+        do      #$60,>gbi0
         move    a,x:(r5)+
 gbi0:
         nop
@@ -126,6 +129,22 @@ gbi0:
         move    x0,x:(r7+$3c)
         move    #>$080000,x0
         move    x0,x:(r7+$3d)
+        move    #>$ffffff,x0
+        move    x0,x:(r7+$58)
+        move    #>$fff000,x0
+        move    x0,x:(r7+$59)
+        move    #>$ffc000,x0
+        move    x0,x:(r7+$5a)
+        move    #>$ff8000,x0
+        move    x0,x:(r7+$5b)
+        move    #>$ff0000,x0
+        move    x0,x:(r7+$5c)
+        move    #>$fe0000,x0
+        move    x0,x:(r7+$5d)
+        move    #>$fc0000,x0
+        move    x0,x:(r7+$5e)
+        move    #>$f80000,x0
+        move    x0,x:(r7+$5f)
         rts
 
 proc:
@@ -221,6 +240,23 @@ proc:
         cmp     x0,a
         tgt     x0,a
         move    a1,x:(r7+$1e)
+; DIRT slot 7 (r6+$c bits 8-15), WIDE slot 9 (r6+$d bits 8-15), RAND slot 10 (r6+$e bits 16-23),
+; DGRD slot 11 (r6+$e bits 8-15), each as v<<16.
+        move    x:(r6+$c),a
+        and     #>$00ff00,a
+        asl     #8,a,a
+        move    a1,x:(r7+$51)
+        move    x:(r6+$d),a
+        and     #>$00ff00,a
+        asl     #8,a,a
+        move    a1,x:(r7+$4e)
+        move    x:(r6+$e),a
+        and     #>$7f0000,a
+        move    a1,x:(r7+$4f)
+        move    x:(r6+$e),a
+        and     #>$00ff00,a
+        asl     #8,a,a
+        move    a1,x:(r7+$50)
 ; tempo24, clean; none or under 30 BPM is 120, over 300 is 300
         move    x:(r6+$13),b
         asr     #$8,b,b
@@ -396,6 +432,46 @@ gbnv:
         tst     b
         tne     x0,a
         move    a1,x:(r7+$3f)
+; d = DIRT, and in a tail DGRD x how far it has faded: the crush (MASKS[d/16] with VAR's), the hold
+; (a new sample every 1 + d/8), the drive (x (1/4 + 3/4 d) x 4, clipped, then x (1 - d/2)).
+        move    x:(r7+$51),a
+        move    x:(r7+$18),b
+        tst     b
+        beq     gbd1
+        move    x:(r7+$15),x0
+        move    #>$7fffff,b
+        sub     x0,b
+        move    b,x0
+        move    x:(r7+$50),y1
+        mpy     x0,y1,b
+        add     b,a
+gbd1:
+        move    a,x0
+        move    x0,a
+        asr     #20,a,a
+        add     #>$58,a
+        move    a1,n1
+        move    r7,r1
+        move    #>$ffffff,m1
+        nop
+        move    x:(r1+n1),y0
+        move    x:(r7+$14),a
+        and     y0,a
+        move    a1,x:(r7+$46)
+        move    x0,a
+        asr     #19,a,a
+        add     #>$1,a
+        move    a1,x:(r7+$47)
+        move    #>$600000,y1
+        mpy     x0,y1,a
+        add     #>$200000,a
+        move    a,x:(r7+$4a)
+        move    x0,a
+        asr     #1,a,a
+        move    a1,y0
+        move    #>$7fffff,b
+        sub     y0,b
+        move    b,x:(r7+$4b)
         move    x:(r7+$00),a
         move    x:(r7+$02),x0
         add     x0,a
@@ -460,9 +536,19 @@ gbnv:
         sub     a,b
         move    b,x0
         mac     x0,y1,a
-        move    x:(r7+$14),x0
+        move    x:(r7+$46),x0
         and     x0,a
         move    a1,x:(r7+$30)
+; DIRT's hold: a new sample every N.
+        move    x:(r7+$48),a
+        sub     #>$1,a
+        move    x:(r7+$49),b
+        move    x:(r7+$30),x1
+        move    x:(r7+$47),x0
+        tle     x1,b
+        tle     x0,a
+        move    a1,x:(r7+$48)
+        move    b,x:(r7+$49)
 ; The envelope: min(u, 1/2 - u) at the fade's slope, from 0 to 1: the whole repeat's, which the dry follows.
         move    x:(r7+$10),a
         move    x:(r7+$11),x0
@@ -523,12 +609,20 @@ gbnv:
         move    b,y1
 ; The glitch: the replay (a quarter of the mono sum) x env, then x 2 (x 0.99999 x 2): half the
 ; mono sum, as loud as the dry track for a mono sample; limited at full scale.
-        move    x:(r7+$30),x0
+        move    x:(r7+$49),x0
         mpy     x0,y1,a
         move    a,x0
         move    #>$7fffff,y1
         mpy     x0,y1,a
         asl     #1,a,a
+; DIRT's drive, clipped at full scale, and its level.
+        move    a,x0
+        move    x:(r7+$4a),y1
+        mpy     x0,y1,a
+        asl     #2,a,a
+        move    a,x0
+        move    x:(r7+$4b),y1
+        mpy     x0,y1,a
         move    a,x0
         move    x:(r7+$15),y1
         mpy     x0,y1,a
@@ -540,16 +634,20 @@ gbnv:
         move    x0,a
         sub     b,a
         move    a1,x:(r7+$15)
-; Left and right: glitch x D + dry x its gain.
+; Left and right: glitch x D x WIDE's side + dry x its gain.
         move    x:(r7+$31),x0
         move    x:(r7+$43),y1
+        mpy     x0,y1,a
+        move    a,x:(r7+$52)
+        move    x:(r7+$52),x0
+        move    x:(r7+$4c),y1
         mpy     x0,y1,a
         move    x:(r7+$2e),x0
         move    x:(r7+$1c),y1
         mac     x0,y1,a
         move    a,x:(r0)+
-        move    x:(r7+$31),x0
-        move    x:(r7+$43),y1
+        move    x:(r7+$52),x0
+        move    x:(r7+$4d),y1
         mpy     x0,y1,a
         move    x:(r7+$2f),x0
         move    x:(r7+$1c),y1
@@ -647,6 +745,22 @@ gbid:
         move    x0,x:(r7+$42)
 ; A chunk starts.
 gbcs:
+; RAND: a random number of repeats, 1-8.
+        move    x:(r7+$21),x0
+        move    x0,x:(r7+$45)
+        move    x:(r7+$4f),a
+        tst     a
+        beq     gbr9
+        bsr     gbrn
+        move    x:(r7+$4f),a
+        cmp     x0,a
+        ble     gbr9
+        bsr     gbrn
+        move    #>$8,y1
+        mpy     x0,y1,a
+        add     #>$1,a
+        move    a1,x:(r7+$45)
+gbr9:
         move    #>$1,x0
         move    x0,x:(r7+$06)
         move    x0,x:(r7+$03)
@@ -657,7 +771,7 @@ gbcs:
         move    #>$7fffff,x0
         move    x0,x:(r7+$15)
         move    x0,x:(r7+$2d)
-        move    x:(r7+$21),x0
+        move    x:(r7+$45),x0
         move    x0,x:(r7+$09)
         move    x:(r7+$02),x0
         move    x0,x:(r7+$35)
@@ -665,7 +779,7 @@ gbcs:
         move    a1,x:(r7+$34)
         move    a1,x:(r7+$3e)
         asr     #23,a,a
-        move    x:(r7+$21),x0
+        move    x:(r7+$45),x0
         bsr     gbdi
         move    x0,x:(r7+$16)
         move    #>$200000,x0
@@ -876,6 +990,33 @@ gbs4:
         move    x0,x:(r7+$0f)
 ; The position (reversed: from the end), the phase and its step.
 gbrd:
+; RAND: a random pitch, and half as often reversed.
+        move    x:(r7+$4f),a
+        tst     a
+        beq     gbq9
+        bsr     gbrn
+        move    x:(r7+$4f),a
+        cmp     x0,a
+        ble     gbq1
+        bsr     gbrn
+        move    #>$4,y1
+        mpy     x0,y1,a
+        move    a1,n1
+        lua     (r7+$24),r1
+        move    #>$ffffff,m1
+        nop
+        move    x:(r1+n1),x0
+        move    x0,x:(r7+$0f)
+gbq1:
+        bsr     gbrn
+        move    x:(r7+$4f),a
+        asr     #1,a,a
+        cmp     x0,a
+        ble     gbq9
+        move    x:(r7+$0f),a
+        neg     a
+        move    a,x:(r7+$0f)
+gbq9:
         clr     a
         move    a,x:(r7+$0e)
         move    a,x:(r7+$10)
@@ -927,6 +1068,43 @@ gbg1:
         move    #>$fe0000,x0
 gbk1:
         move    x0,x:(r7+$14)
+; WIDE: the repeat's side, + on even repeats and - on odd; with RAND anywhere within it.
+        move    x:(r7+$4e),a
+        move    x:(r7+$0a),b
+        and     #>$1,b
+        tst     b
+        beq     gbw1
+        neg     a
+gbw1:
+        move    a,x:(r7+$52)
+        move    x:(r7+$4f),b
+        tst     b
+        beq     gbw2
+        bsr     gbrn
+        move    x:(r7+$4f),a
+        cmp     x0,a
+        ble     gbw2
+        bsr     gbrn
+        move    x0,a
+        sub     #>$400000,a
+        asl     #1,a,a
+        move    a,x0
+        move    x:(r7+$4e),y1
+        mpy     x0,y1,a
+        move    a,x:(r7+$52)
+gbw2:
+        move    x:(r7+$52),x0
+        move    #>$7fffff,y0
+        move    #>$7fffff,a
+        sub     x0,a
+        cmp     y0,a
+        tge     y0,a
+        move    a,x:(r7+$4d)
+        move    #>$7fffff,b
+        add     x0,b
+        cmp     y0,b
+        tge     y0,b
+        move    b,x:(r7+$4c)
         move    x:(r7+$16),x0
         move    x0,x:(r7+$19)
         rts

@@ -54,10 +54,16 @@ MODULE = Module(
               doc="after a glitch its last repeat echoes on and fades: 0 none, 127 about 3 s"),
         Param(b"TYPE", 0, 3, active=True, formatter=S, labels=_ref.TYPE_NAMES,
               doc="CHOP reorders pieces, STUT ratchets faster and faster, ARPG steps through pitches"),
-        Param(),
+        Param(b"DIRT", 0, 128, active=True, formatter=P,
+              doc="grit on the glitch: sample-rate reduction, harder crush and clipping drive; 0 clean"),
         Param(b"VAR", 0, 4, active=True, formatter=S, labels=_ref.VAR_NAMES,
               doc="variation A-D: plain, then pitched wide, gated or minor, reversed or two-octave leaps, crushed hard"),
-        Param(), Param(), Param(),
+        Param(b"WIDE", 0, 128, active=True, formatter=P,
+              doc="ping-pong: repeats alternate left and right this far; with RAND anywhere in it"),
+        Param(b"RAND", 0, 128, active=True, formatter=P,
+              doc="chaos: random repeat counts, pitches, reversals and places; 0 as set"),
+        Param(b"DGRD", 0, 128, active=True, formatter=P,
+              doc="degrade: a tail grows dirtier as it fades; 0 a clean fade"),
     ),
     mode_slot=6,
 
@@ -76,5 +82,6 @@ MODULE = Module(
 
     gates=(Gate("modules/glitchbox/verify.py", remix_arg=False),),
     # the shortest slices, a glitch every slice, eight repeats, the crushed variation, full wet
-    dear={"TIME": 0, "ACT": 127, "SHAP": 127, "RPT": 7, "MIX": 127, "TAIL": 127, "TYPE": 0, "VAR": 3},
+    dear={"TIME": 0, "ACT": 127, "SHAP": 127, "RPT": 7, "MIX": 127, "TAIL": 127, "TYPE": 0, "DIRT": 127, "VAR": 3,
+          "WIDE": 127, "RAND": 127, "DGRD": 127},
 )
