@@ -923,7 +923,16 @@
       "state": 96,
       "buffer": 15870,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/glitchbox/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/glitchbox/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Glitchbox",
+      "module": "5014cc13",
+      "bytes": 6718,
+      "sha256": "f0dc08f6f5e6d7c56fec1096ce85616ff73517ca3bb959e2e6198eb1d8cd776b"
     },
     {
       "id": "arr-rows",
