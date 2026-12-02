@@ -21,4 +21,11 @@ Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour (d
 
 ## Performance
 
-Not measured. Listing it needs evidence/performance.json: npm run perf:audit -- template dsp (docs/MODULE_PERFORMANCE.md).
+In dsp_host (emulated DSP, executed instructions, not chip cycles), 2 December 2026, in the same container and private copy as the render gate; numbers and method in `evidence/performance.json`:
+
+- Static: `tools/build/cycle_count.py --verify`, 190 cycles a sample for the sample loop; eight a core 1,520 of 3,120 usable.
+- `python3 -B modules/tuned-comb/perf.py bench` (Modwerk's tool, Vibrato's adapted): worst of 34 cases 333.44 a sample (the dearest knobs, trig split at frame 1); the moving-knob pattern 290.12 unsplit, 333.19 split; fixed knobs 237.62. Stock on the original image, same cases: COMB FILTER 107.94, SPRING REV 314.19, DJ EQ 330.94. So 1.06x SPRING REV, the cost target for new FX, and 3.1x the stock comb it improves on.
+- `python3 -B modules/tuned-comb/perf.py stress --seconds 32`: sixteen instances (FX1 and FX2 of all eight tracks), three LFOs a track, every named slot redrawn each sixteenth, six trig splits, `-guard 0x4000 -guard-shared -dirty 0x5a`: no hang, 0 stray writes, 0 clobbers; per-core peak 2,292 a sample.
+- `npm run perf:audit -- check`: fails one line, `lockedSlots must be at least 12`. TUNED COMB has five knobs, so a track carrying it on FX1 and FX2 has ten slots to lock; the stress locks all ten. The audit's 12 assumes an effect with six knobs a page.
+
+Not measured on a unit yet: the CPU price, cost at rest and the frame curve (npm run device:price).
