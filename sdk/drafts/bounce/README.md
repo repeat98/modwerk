@@ -53,8 +53,9 @@ It answers `ev_in_use` so it rests while nothing is armed, and contributes its B
 
 - Audio tracks only. MIDI tracks are refused.
 - Merging several tracks uses CUE for the take, so the cue outputs carry the merged tracks while it records. The main outputs are untouched.
-- `key:DOWN+REC` and `key:TRIG@BOUNCE` are declared in `compatibility.uiClaims`. Stem Rec takes UP+REC. If Bounce would need the same stock REC key site, DOWN+REC becomes YES+TRACK or waits for a shared key hook on the base draft; the Part Edit row works either way.
-- Open questions, to settle on the emulator before the rest is built (TESTING.md): whether CUE carries a track after its FX, how Studio mode's cue and a master track (T8) behave, lengths over RLEN's 64 steps, and where the working Part and pattern bytes live.
+- `key:DOWN+REC` and `key:TRIG@BOUNCE` are declared in `compatibility.uiClaims`. Keys arrive through the base's shared `module_key` bus, so Bounce patches no stock key site. On stock, DOWN held + REC only toggles GRID RECORDING as REC alone does (emulator, TESTING.md); with Bounce, REC alone stays stock.
+- With MASTER TRACK on, T8 carries the mix of T1-T7, so T8 cannot be a bounce destination then and is refused.
+- Still open (TESTING.md): measuring that CUE carries a track after its FX, SRC3's own-track source, Studio mode cue, and the pattern's trig and lock layout.
 - Not tested on any unit or emulator.
 
 ## Tests and measurements
@@ -63,7 +64,7 @@ See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-Design and code by @seniorspiz, MIT (LICENSE). Track Solo's lamp handling and Stem Rec's recorder window are the nearest patterns; no code is taken from them.
+Design and code by @seniorspiz, MIT (LICENSE). Track Solo's lamp handling and Stem Rec's recorder window are the nearest patterns; no code is taken from them. The recorder length, end-of-take and pattern length findings come from Sam Banks' RLEN PLEN notes in octabam and from octabam's firmware notes (Bryan T, Tim Hastie).
 
 ## Screens and audio
 

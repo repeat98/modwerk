@@ -2,20 +2,38 @@
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
+Labels below: **measured** (seen in a run named here), **read** (from a document named here, not re-checked), **inferred** (follows from what is read, not seen), **open**.
+
 ## Open questions, first
 
-Settle these on the emulator with the developer's own OS 1.40C before building the rest. Each decides part of the design.
+Settle these before building the rest. Each decides part of the design. Addresses are OS 1.40C (MAIN OS SHA-256 of the `.bin` `34695b60…`); no stock bytes are kept here.
 
 | Question | Why it matters | Result |
 | --- | --- | --- |
-| Does CUE carry a track after its FX? | Merging bakes the FX in by recording CUE. If CUE is before the FX, record MAIN with the other tracks muted for the take instead. | Not tested |
-| Does a track's recorder take its own output after its FX (SRC3 = the track)? | The single-track bounce relies on it. | Not tested |
-| Studio mode cue, and a master track on T8 | A take must not record a track twice or miss one. Handle it or refuse with a clear message. | Not tested |
-| Does another module already patch the stock site where REC is read with DOWN held? | One owner per stock byte. If Stem Rec's UP+REC detour sits there, use YES+TRACK or propose a shared key hook. | Not tested |
-| Does stock do anything with DOWN+REC or YES+TRACK? | A gesture must not move a stock shortcut. | Not tested |
-| Lengths over RLEN's 64 steps | The module records with MAX and stops the recorder itself on the last step; the loop must be gapless. | Not tested |
-| Working Part and pattern addresses: machine type, Flex slot, FX1/FX2, recorder setup, trig masks and locks of a track | Every write is one of these. | Not tested |
-| Which colour channels the trig keys have, MKI and MKII, and how BOUNCE takes and returns their lamps | The merge display, and stock's trig lamps after closing. | Not tested |
+| Does another module already patch the REC key site? | One owner per stock byte. | **Read**, settled: over USB a module reads keys through the base's `module_key` bus ([OCTATRACK_API.md](../../../docs/OCTATRACK_API.md#core-entry-points)) and patches no key site. Stem Rec's REC detour (`0x40048774`) is in card builds only. `modules:compat` finds no clash with `key:DOWN+REC`. |
+| Does stock do anything with DOWN+REC? | A gesture must not move a stock shortcut. | **Measured** (emulator, below): DOWN held + REC (the transport record key ○, code `0x29`) does what REC alone does, toggling GRID RECORDING; DOWN adds nothing. With Bounce, REC alone stays stock and only the combination opens BOUNCE (Stem Rec's UP+REC is the same pattern). |
+| Does stock do anything with YES+TRACK? | The fallback gesture. | No longer needed. YES alone on the main screen opens stock's ARM ALL popup (octabam `tools/panel/KEYMAP.md`, **read**), so YES+TRACK would be a poor fallback anyway. Not tested. |
+| Does CUE carry a track after its FX? | Merging bakes the FX in by recording CUE. | **Inferred, to measure**: core 0's mixdown sums each track's processed block from the voice cores twice per sample, with its cue gain into the CUE bus and with its MAIN gain into MAIN (octabam `docs/firmware/DSP.md`, "Core 0's frame", **read**). MAIN carries the FX, so CUE carries the same post-FX block at its own gain. Confirm with a render: one track with a loud FX, cue send up, recorder on CUE. |
+| Does a track's recorder take its own output after its FX (SRC3 = the track)? | The single-track bounce relies on it. | Open. SRC3's value order (count 11) is not mapped yet. |
+| Master track (T8) and Studio mode cue | A take must not record a track twice or miss one. | **Read**: with MASTER TRACK on, the mixdown sums slots 0-6 into T8's input and MAIN is slot 7 (DSP.md). Bounce must refuse T8 as a destination, or handle it, while MASTER TRACK is on. Studio mode: open. |
+| Lengths: pattern length, per-track length and scale | The take is one pass of the pattern. | **Read** (octabam `modules/rlen-plen/README.md`, Sam Banks): RLEN counts master-clock 16ths and stops at 64, with no per-track scale term; at MAX the take ends at the next recorder trig. Pattern length and scale: record `0x400eb034 + p·0x8ed8 + b·0x9b340` (scale `+0`, length `−1`, a per-track flag `+1` selecting the track record `0x400e21e0 + t·0x91a`, length `+0x50`, scale `+0x51`). So Bounce computes the take's length from the pattern's or the track's length and scale, not from RLEN. |
+| How Bounce sees that the take ended | Once a step while armed, nothing otherwise. | **Read**: a fixed-length take's end is posted at `0x40005e8e`, writing the track's LIMIT word (`0x46c7fe24[track]`); a MAX take never posts it (rlen-plen README). The stock arm writes LIMIT at `0x400069d6` (octabam `verify_rec_threshold.py`). |
+| Part fields Bounce writes | Every write is one of these. | **Read** (octabam `docs/firmware/PARTS.md`, `tools/hw/ot_project.py`). Working Part `B + 0x8ed80 + p·0x18b2`, `B = 0x400e21e0 + bank·0x9b340`; per track t, RAM offsets: FX1 id `+0x00+t`, FX2 id `+0x08+t`, machine `+0x22+t` (0 STATIC, 1 FLEX, 2 THRU, 3 NEIGHBOR, 4 PICKUP), Flex slot `+0x2ca+5t+1` (`0x80`-`0x87` = recorder buffers 1-8), recorder setup `+0x602+12t` (INAB INCD RLEN TRIG SRC3 LOOP / FIN FOUT AB QREC QPL CD). A bank file's Part record is 9 bytes later. |
+| Changing the machine | The engine must switch voices. | **Read**: stock's only path that runs a machine transition is Part Reload (`0x4004aab4`), which calls `0x400972fc(p, track, old machine)` for each track (PARTS.md). Bounce calls it the same way after writing the machine byte; the unsaved bit (`B + 0x95048`) is set as Part paste does. |
+| Pattern trigs and locks of a track | UNDO snapshots and clears them. | Open: octabam `docs/firmware/STEP_LOCKS.md` and the 0x8ed8-byte pattern record. The board finding on stock's shared pattern undo buffer (#2485) applies: Bounce keeps its own snapshot. |
+| Trig key colours, MKI and MKII | The merge display. | **Read**: each trig key has two LED bits, the odd one its second colour (KEYMAP.md, MKII). How BOUNCE takes and returns their lamps: open (Track Solo filters the transmitted row without changing stock's bitmaps). MKI: open. |
+
+## Emulator runs
+
+**2 December 2026, stock gesture probe.** `ot_emu` (octabam `f7d7290`, built on this Mac, arm64), the developer's unmodified MAIN OS from 1.40C, MKII panel, `--rtc host`, an empty staged project, transport stopped, no DSP. Keys through `--live`, a screenshot after each step:
+
+| Keys | Screen |
+| --- | --- |
+| REC | the GRID RECORDING icon on; REC again, off |
+| DOWN held, REC | the GRID RECORDING icon on, as REC alone |
+| DOWN held, T2 | T2 selected, as T2 alone |
+
+A first run left stock's SET DATE/TIME prompt open, so DOWN edited the date; it is not counted. The screenshots and the probe script stayed outside the repository.
 
 ## On the unit
 

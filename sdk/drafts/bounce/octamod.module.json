@@ -39,9 +39,9 @@
       "key:TRIG@BOUNCE"
     ],
     "limitations": [
-      "Draft: no code yet. The design is in README.md; nothing has run on an emulator or a unit.",
-      "DOWN+REC is planned; if another module already patches the REC key site it becomes YES+TRACK or waits for a shared hook.",
-      "Not yet measured: whether CUE carries a track after its FX, Studio mode cue, a master track (T8), lengths over 64 steps."
+      "Draft: no code yet. The design is in README.md; nothing has run on a unit.",
+      "With MASTER TRACK on, T8 cannot be a bounce destination.",
+      "Not yet measured: CUE after the FX (inferred from the DSP mixdown), Studio mode cue, MKI lamps."
     ],
     "effectId": null
   },
