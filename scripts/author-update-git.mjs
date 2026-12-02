@@ -1,6 +1,6 @@
 // Read PR Git objects as data. Never check out or execute the PR in the privileged workflow.
 import { execFileSync } from 'node:child_process'
-import { authorizeAuthorUpdate, parseAuthorRegistry } from '../src/release/author-updates.ts'
+import { TRUSTED_AUTHORS_FILE, authorizeAuthorUpdate, parseAuthorRegistry, parseTrustedAuthors } from '../src/release/author-updates.ts'
 import { readChangeScope } from './change-scope.mjs'
 import { alternation, moduleFolders } from './machine-folders.mjs'
 import { UPSTREAM_CATALOG, assembleCatalog } from './elekloader-vendor.ts'
@@ -40,7 +40,8 @@ export function inspectAuthorUpdate(root, base, head, author) {
     const artifacts = Object.fromEntries(catalog.mods.filter(row => modules.some(module => module.document.id === row.id && module.document.machine + '-mk1' === row.device)).map(row => [row.file, JSON.parse(text(base, 'vendor/elekloader/catalog/' + row.file))]))
     vendor = { catalog, next, lock: JSON.parse(text(base, 'vendor/elekloader/elekloader.lock.json')), artifacts }
   }
-  const authorization = authorizeAuthorUpdate(registry, author, modules, changes, vendor)
+  const trusted = oldTree.has(TRUSTED_AUTHORS_FILE) ? parseTrustedAuthors(JSON.parse(text(base, TRUSTED_AUTHORS_FILE))) : new Map()
+  const authorization = authorizeAuthorUpdate(registry, author, modules, changes, vendor, trusted)
   // An update that names a 32-bit address its published source never named (a new hook, stock routine,
   // register or flash location) needs owner review. shortcut: a tripwire, not a sandbox; an address built
   // at run time passes, so the follower hold and the owner notice stay the safety net.

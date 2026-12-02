@@ -8,6 +8,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { mayApprove, readTrustedAuthors } from '../src/release/author-updates.ts'
 
 export const CPU_PRICE_PENDING_PATH = 'sdk/module-cpu-prices-pending.json'
 // Only a module first listed before this day can wait on the list; one listed from it names its price before it is listed.
@@ -400,7 +401,7 @@ export function curveProblem(record) {
 export function releaseCostWaived({ root, document }) {
   if (document.tests?.qualification || document.tests?.releaseWaiver) return false
   const approval = readJson(resolve(root, 'sdk/approvals', document.id + '-build-approval.json'))
-  return approval?.kind === 'owner-approved-update' && approval.approvedBy === 'repeat98' && approval.id === document.id &&
+  return approval?.kind === 'owner-approved-update' && mayApprove(approval.approvedBy, document, readTrustedAuthors(root)) && approval.id === document.id &&
     approval.version === document.version && Array.isArray(approval.waived) && approval.waived.includes('release-cost')
 }
 export const frameCostHowTo = id => 'measure it on a unit with npm run device:price -- --write --curve T1,T3,T6,T7 --base ID --scene TEXT ' + id +
