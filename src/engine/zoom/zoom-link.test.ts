@@ -169,6 +169,20 @@ describe('the Zoom link', () => {
       expect(pedal.sent.some(m => m[4] === 0x32)).toBe(false)
       expect((await link.savePatch(12, parseCurrentPatch(fifty()[20])!)).name).toBe('Patch 21')
     })
+    it('numbers programs as the firmware does: PC 0 opens patch 1 on Zoom’s, PC 1 on MIDISTOMP', async () => {
+      for (const [firmware, numbers] of [['2.10', [0, 12, 49]], ['M204', [1, 13, 50]]] as const) {
+        const pedal = fakeZoomPedal({ patches: fifty(), firmware }), link = await connected(pedal)
+        expect([(await link.openPatch(0)).name, (await link.openPatch(12)).name, (await link.openPatch(49)).name]).toEqual(['Patch 1', 'Patch 13', 'Patch 50'])
+        expect(pedal.sent.filter(m => m[0] === 0xc0).map(m => m[1])).toEqual(numbers)
+      }
+      // Read all on MIDISTOMP: each patch in its own row, patch 1 included.
+      const pedal = fakeZoomPedal({ patches: fifty(), firmware: 'M204' }), link = await connected(pedal)
+      expect((await link.readPatches()).patches.map(p => p?.name)).toEqual(fifty().map((_, at) => 'Patch ' + (at + 1)))
+      // Save stores into the patch it was given and reads that one back.
+      await link.openPatch(20)
+      expect((await link.savePatch(20, parseCurrentPatch(fifty()[20])!)).name).toBe('Patch 21')
+      expect(pedal.sent.filter(m => m[4] === 0x32).map(m => m[8])).toEqual([20])
+    })
     it('turns knobs live in the first three slots on Zoom’s firmware, in all six from MIDISTOMP 2.0.4', async () => {
       const zoom = fakeZoomPedal({ patches: fifty() }), link = await connected(zoom)
       expect([link.liveKnob(0, 0, 300), link.liveKnob(2, 8, 5), link.liveKnob(3, 0, 1)]).toEqual([true, true, false])
