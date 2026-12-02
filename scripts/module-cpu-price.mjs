@@ -425,7 +425,7 @@ export function frameCostStatus({ root, document, glue = null }) {
     const problem = curveProblem(record)
     if (!problem) return { state: 'ok', detail: detail + '; admitted alone on the empty and the medium pattern, nothing dropped' }
     const strict = logged && (!date || date >= RELEASE_COST_FROM)
-    if (strict && releaseCostWaived({ root, document })) return { state: 'ok', detail: detail + '; ' + problem + ' (waived by the owner for this version: sdk/approvals/' + id + '-build-approval.json)' }
+    if (strict && releaseCostWaived({ root, document })) return { state: 'ok', detail: detail + '; ' + problem + ' (waived for this version by its approval, sdk/approvals/' + id + '-build-approval.json)' }
     return strict ? { state: 'fail', detail: problem, fix: frameCostHowTo(id) }
       : { state: 'ok', detail: detail + '; ' + problem + ' (reported, not refused, for a release dated before ' + RELEASE_COST_FROM + ')' }
   }
