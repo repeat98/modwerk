@@ -463,7 +463,7 @@ gbnv:
         move    x:(r7+$14),x0
         and     x0,a
         move    a1,x:(r7+$30)
-; The envelope: min(u, G/2 - u) at the fade's slope, from 0 to 1.
+; The envelope: min(u, 1/2 - u) at the fade's slope, from 0 to 1: the whole repeat's, which the dry follows.
         move    x:(r7+$10),a
         move    x:(r7+$11),x0
         add     x0,a
@@ -479,7 +479,7 @@ gbnv:
         mpy     x0,y1,b
         asl     #7,b,b
         move    b,x1
-        move    x:(r7+$13),b
+        move    #>$400000,b
         sub     x0,b
         move    b,x0
         mpy     x0,y1,b
@@ -506,6 +506,20 @@ gbnv:
         cmp     x0,a
         tgt     x0,a
         move    a,x:(r7+$1c)
+; The glitch's own envelope: also at most (G/2 - u) at the slope, so STUT B's gate cuts the glitch, not the dry's duck.
+        move    x:(r7+$10),x0
+        move    x:(r7+$13),a
+        sub     x0,a
+        move    a,x0
+        move    x:(r7+$12),y1
+        mpy     x0,y1,a
+        asl     #7,a,a
+        move    a,x0
+        cmp     x0,b
+        tgt     x0,b
+        tst     b
+        move    #>$0,y0
+        tmi     y0,b
         move    b,y1
 ; The glitch: the replay (a quarter of the mono sum) x env, then x 2 (x 0.99999 x 2): half the
 ; mono sum, as loud as the dry track for a mono sample; limited at full scale.

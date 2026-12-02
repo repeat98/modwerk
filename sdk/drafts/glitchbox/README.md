@@ -58,7 +58,7 @@ On MKI, FUNC is labelled FUNCTION.
 - FX1 is not offered: an FX1 slot's buffer (3,072 words, 70 ms) is too short for these glitches.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing; [issue #2491](https://github.com/repeat98/modwerk/issues/2491) asks for a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
-- Cost in dsp_host: at most 158.9 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 160.
+- Cost in dsp_host: at most 171.9 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 175.
 
 ## Tests and measurements
 

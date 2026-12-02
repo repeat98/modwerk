@@ -198,6 +198,17 @@ class Behaviour(unittest.TestCase):
             for a, b in zip(starts, starts[1:]):
                 self.assertLess(abs((b - a) % slice_ - (slice_ if (b - a) % slice_ > slice_ // 2 else 0)), 64, (time, a, b))
 
+    def test_stut_b_gates_through_the_duck(self):
+        # A steady tone at MIX 96: STUT B's gate must leave real dips in the output (the duck does not fill them),
+        # where STUT A stays full. Measured as the quietest 4.5 ms window inside the glitching part.
+        tone = [round(0.5 * (R.Q - 1) * math.sin(2 * math.pi * 220 * i / 44100)) for i in range(N)]
+        def quietest(var):
+            out = R.render(tone, tone, {0: knobs(act=127, mix=96, tail=0, shap=0, time=1, type=1, var=var)})[0]
+            return min(max(abs(v) for v in out[i:i + 200]) for i in range(4000, N - 200, 200))
+        peak = max(abs(v) for v in tone)
+        self.assertLess(quietest(1), 0.6 * peak)
+        self.assertGreater(quietest(0), 0.6 * peak)
+
     def test_silence_stays_silent(self):
         z = [0] * N
         for t in range(3):

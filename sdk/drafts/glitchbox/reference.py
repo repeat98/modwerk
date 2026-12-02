@@ -327,8 +327,8 @@ class Model:
         u = hi(u)
         x[0x10] = u
         e1 = lim(w56(mpy(u, x[0x12]) << 7))
-        e2 = lim(w56(mpy(lim(ld(x[0x13]) - ld(u)), x[0x12]) << 7))
-        env = min(e1, e2)
+        e2 = lim(w56(mpy(lim(ld(0x400000) - ld(u)), x[0x12]) << 7))
+        env = min(e1, e2)                   # the whole repeat's envelope: the dry follows it
         if env < 0:
             env = 0
         # the dry ducks under the repeat as it swells and comes back in its fades
@@ -336,6 +336,11 @@ class Model:
         if a - ld(x[0x44]) > 0:
             a = ld(x[0x44])
         x[0x1c] = lim(a)
+        eg = lim(w56(mpy(lim(ld(x[0x13]) - ld(u)), x[0x12]) << 7))
+        if env > eg:                        # the glitch's own: STUT B's gate cuts the glitch, not the duck
+            env = eg
+        if env < 0:
+            env = 0
         wet = lim(mpy(lim(w56(mpy(lim(mpy(rep, env)), MAKEUP) << 1)), x[0x15]))
         x[0x31] = wet
         x[0x15] = hi(ld(x[0x15]) - mpy(x[0x15], x[0x17]))
