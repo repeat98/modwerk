@@ -6,7 +6,7 @@
   "changes": [
     "First release. SMPL's ENGINE page, after SMPL's own pages, picks the sample's engine for each sound: SAMPLER (stock) or TRANSIENT, a punch or soft attack, a decay, a band and a shift for the sample alone, before its DAC."
   ],
-  "runtimeSourceSha256": "223847aefef75e16582cf370786e6e1ef757900b4715d8ed63a59bb29d54c280",
+  "runtimeSourceSha256": "9dd17866c10296d22f4bcdd493ab845055375c9bf1aba283b80bbd7881a60943",
   "packages": [
     {
       "os": "1.74",
