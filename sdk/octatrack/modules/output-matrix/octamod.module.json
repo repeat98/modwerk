@@ -102,16 +102,16 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "The image gate passes 117 checks under the ColdFire port: every destination, mono sums, MAIN against stock, the level law, MKII, MASTER, mute, DIR, the declick, every mode-conversion rule by the keys (including track 8 as the master and the power-cycle copies), CC 51 out and a power cycle. On an MKII the author tested routing, levels, the MIXER, everyday flows, saving and power and the conversion (functional report, 7–9 Oct 2026). No timed stress run, no chip timing. 0.1.1 over USB on the MKII (RAM-booted beta base, 16 Oct 2026): MATRIX on and off, the always-on LEV label, routing to MAIN, CUE, PHONES, a mono jack and OFF, and the PHONES level all passed and, on the flashed base, a power cycle kept MATRIX, the routing and the module set (the LEV box needed a redraw).",
+    "summary": "The image gate passes 117 checks under the ColdFire port: every destination, mono sums, MAIN against stock, the level law, MKII, MASTER, mute, DIR, the declick, every mode-conversion rule by the keys (including track 8 as the master and the power-cycle copies), CC 51 out and a power cycle. On an MKII the author tested routing, levels, the MIXER, everyday flows, saving and power and the conversion (functional report, 7–9 Oct 2026). No timed stress run, no chip timing. 0.1.1 over USB on the MKII (RAM-booted beta base, 16 Oct 2026): MATRIX on and off, the always-on LEV label, routing to MAIN, CUE, PHONES, a mono jack and OFF, and the PHONES level all passed and, on the flashed base, a power cycle kept MATRIX, the routing and the module set (the LEV box needed a redraw). 0.2.0 (PHONES VOLUME): the gate's metronome and project-file checks under the port, and on an MKII over USB the row, N/A outside MATRIX and the three outputs' clicks set independently all passed (1 Dec 2026).",
     "hardwareStatus": "reported",
-    "evidenceRevision": "44738eaf4d935438bfae0899dd5287e2b2d10b20",
+    "evidenceRevision": "dd7eb9f6facadf484f7a38a7a8bbe1aaee7d2282",
     "gates": [
       "modules/output-matrix/verify.py"
     ],
     "qualification": {
-      "moduleVersion": "0.1.1-experimental",
-      "sourceSha256": "96b9783ca53ef04a828673220e884409338821683ddaf004a5bb5a6c1370ebdc",
-      "imageSha256": "5ca0afbf038e17f7919c4d7cfb6ef518e3a4d9c41a12cfa69f59f1ac64a2acc4",
+      "moduleVersion": "0.2.0-experimental",
+      "sourceSha256": "d26c1a2383b0aadfeab2bd4a36fa59fa2c35759086cb2553bcab11902a2c65fa",
+      "imageSha256": "0c9944e277800cf1319ff8d43d8d9f054d480553679bf9996c803fd2fec8f348",
       "cycles": [
         {
           "processor": "dsp",
@@ -132,8 +132,8 @@
         },
         {
           "processor": "coldfire",
-          "worstCase": 229,
-          "maxConfiguration": 229,
+          "worstCase": 241,
+          "maxConfiguration": 241,
           "maxInstances": 1,
           "budget": 9650,
           "unit": "cycles/block",
@@ -142,7 +142,7 @@
             "parameterExtremes": "Every destination per track, levels 0..127, MASTER on and off.",
             "parameterModulation": "Level changes every other frame; not routed through LFOs or locks.",
             "modeSwitching": "All eight tracks changing destination in one frame (the declick path for each).",
-            "maxLoad": "The level-page detour, once a frame: 189 executed instructions typical, 229 at most. Budget: 10% of a 362.8 us frame at 266 MHz. The mode conversion (16 banks x 8 Parts) runs once per switch in the UI task, outside the frame.",
+            "maxLoad": "The level-page detour, once a frame: 0.1.1 measured 189 executed instructions typical and 229 at most; 0.2.0 adds the PHONES VOLUME word on that path, 12 instructions at most (counted from the code, not re-measured), so 241. Budget: 10% of a 362.8 us frame at 266 MHz. The mode conversion (16 banks x 8 Parts) runs once per switch in the UI task, outside the frame; the project-file line handler runs once per loaded line in the card task.",
             "inputConditions": "Independent of audio. Executed instructions; cycles and cache effects are not modelled."
           },
           "report": "TESTING.md"
@@ -151,19 +151,19 @@
       "memory": {
         "regions": [
           {
-            "name": "ColdFire code and the AUDIO page tables stock code points at (DRAM unit .text)",
+            "name": "ColdFire code and the AUDIO and METRONOME page tables stock code points at (DRAM unit .text)",
             "space": "sdram",
-            "words": 1532,
+            "words": 2074,
             "wordBits": 8,
-            "bytes": 1532,
+            "bytes": 2074,
             "scope": "shared"
           },
           {
-            "name": "ColdFire data: routing state and names (DRAM unit .data)",
+            "name": "ColdFire data: routing state, names, project-file keys and the PHONES VOLUME text (DRAM unit .data)",
             "space": "sdram",
-            "words": 146,
+            "words": 240,
             "wordBits": 8,
-            "bytes": 146,
+            "bytes": 240,
             "scope": "shared"
           },
           {
@@ -192,27 +192,26 @@
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 4270,
+        "sharedBytes": 4906,
         "maxInstances": 1,
-        "totalBytes": 4270,
-        "conditions": "From the static build's runtime ELF and the DSP placement report. Detours patch stock instructions in place; the level-page words and battery-RAM copies the module uses are stock's. No heap; ColdFire stack use is the callers' frames plus at most 48 bytes (set_mode's saved registers and the conversion's call chain).",
+        "totalBytes": 4906,
+        "conditions": "From the static build's runtime ELF and the DSP placement report. Detours patch stock instructions in place; the level-page words and battery-RAM copies the module uses are stock's. No heap; ColdFire stack use is the callers' frames plus at most 48 bytes (set_mode's saved registers and the conversion's call chain). PHONES VOLUME is kept in 2 bytes of battery RAM the module holds (0x100f8f30, battery-ram.json).",
         "report": "TESTING.md"
       },
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-10-16",
+        "testedOn": "2026-12-01",
         "tester": "npp1993",
-        "sourceRevision": "44738eaf4d935438bfae0899dd5287e2b2d10b20",
-        "imageSha256": "5ca0afbf038e17f7919c4d7cfb6ef518e3a4d9c41a12cfa69f59f1ac64a2acc4",
-        "summary": "Over USB on an Octatrack MKII: a RAM-booted beta base built from this source (identity 3e3e3de1..., MAIN 5ca0afbf...) with the 0.1.1 package (e2df2fbf...) installed by trial, rollback and then trial and keep. The author checked: the switch into MATRIX and back to NORMAL, the always-on destination label in the LEV box, CUE + LEVEL routing to MAIN, CUE, PHONES, a mono jack and OFF on a playing track with the audio where the label says, and MIX as the PHONES level. All passed. Then flashed the same base: with MATRIX selected and a track on MNL, a power cycle restored all seven installed modules, MATRIX and the routing; the LEV box first showed stock's split bars until CUE redrew it.",
+        "sourceRevision": "dd7eb9f6facadf484f7a38a7a8bbe1aaee7d2282",
+        "imageSha256": "0c9944e277800cf1319ff8d43d8d9f054d480553679bf9996c803fd2fec8f348",
+        "summary": "Over USB on an Octatrack MKII: a RAM-booted beta base 0.8.6 built from this source on main's 0.8.5 (identity d98e1b35..., MAIN 0c9944e2...) with the 0.2.0 package (1e692d54...) as a trial in RAM, beside 13 other modules the base restored. The author checked: PHONES VOLUME is the row above CUE VOLUME and reads N/A outside MATRIX; in MATRIX it sets the click in the headphones; CUE VOLUME and MAIN VOLUME still set the click on CUE and MAIN, independently of it. All passed. The trial logged no crash, stall, freeze or skipped track. Then the same base was flashed: it restored 13 modules from the card, and the 0.2.0 package, Analog BD 0.1.7 and Recorder Loop Fix 0.1.0 rebound to it were installed and kept (16 saved, 16 live).",
         "limitations": [
-          "One power cycle on the flashed base; no project save and reload or Part reload on this version over USB. After the power cycle the LEV box showed stock's split bars until CUE redrew the page (display only; routing was right).",
-          "Output Matrix alone on the base; MASTER TRACK, STUDIO, conversions in other Parts and banks and CC 51 out not checked on the unit for this version.",
-          "Checked by ear; no audio recording or chip timing. The smaller DSP code's identical output is shown in the emulator only.",
-          "The first trial's rollback was refused once (needs-recovery) and completed by the base without a further command.",
-          "One MKII; no MKI."
+          "Project save and reload of PHONES VOLUME, and a power cycle keeping it, were run in the emulator only (verify.py checks 12 and 13), not on the unit.",
+          "The trial's rollback at the end was asked while the pattern played, so the base stopped the transport and refused it (its answer to any change asked while playing); PLAY restarted it.",
+          "Checked by ear; no audio recording or chip timing. One MKII; no MKI.",
+          "The base this records is main's 0.8.5 plus this source (d98e1b35); base/octatrack-next's 0.8.6 with the same source (a1ac4d53) has not run on a unit."
         ],
         "report": "evidence/usb-hardware.md"
       },
