@@ -228,26 +228,30 @@ function newVersions({ root, base }) {
 /** A pull request that gives a module a new version also says in its TESTING.md what was tested at that version: 84 of 87 modules
  * name their current version there, and a report left at the old one reads as evidence for the new. */
 export function testingVersionProblem({ root, base }) {
+  const problems = []
   for (const { folder, version, text } of newVersions({ root, base })) {
     const short = version.replace(/-experimental$/, '')
     if (!text.includes(version) && !new RegExp('(?<![\\d.])' + short.replaceAll('.', '\\.') + '(?![\\d.])').test(text))
-      return folder + '/TESTING.md does not name ' + version + '. Say what you ran on this version, and on which build, or write that it is not tested yet.'
+      problems.push(folder + '/TESTING.md does not name ' + version + '.')
   }
-  return null
+  // Every module at once: a branch that brings several new versions (a cumulative base draft) learns them in one run.
+  return problems.length ? problems.join(' ') + ' Say what you ran on this version, and on which build, or write that it is not tested yet.' : null
 }
 
 /** Every new version, first release or update, goes through docs/TEST_PROCEDURE.md (owner, 26 November 2026): its TESTING.md holds the
  * record of `npm run test:procedure -- <id>`, and for an Octatrack module the shipped package's SHA-256, so the record is of the build
  * that ships. Five of the ten Octatrack releases before this had only a typed "Tested on a unit" line. Drafts in sdk/drafts/ ship nothing. */
 export function procedureRecordProblem({ root, base }) {
+  const problems = [], see = ' Every new version goes through the test procedure on the build it ships, with a unit or without one, and its record goes in TESTING.md (docs/TEST_PROCEDURE.md#where-the-record-goes).'
   for (const { folder, version, text } of newVersions({ root, base })) {
     if (folder.startsWith('sdk/drafts/')) continue
-    const id = folder.split('/').at(-1), see = ' Every new version goes through the test procedure on the build it ships, with a unit or without one, and its record goes in TESTING.md (docs/TEST_PROCEDURE.md#where-the-record-goes).'
-    if (!new RegExp('test:procedure -- (?:[a-z0-9-]+:)?' + id + '(?![\\w-])').test(text)) return folder + '/TESTING.md has no record of `npm run test:procedure -- ' + id + '` for ' + version + '.' + see
+    const id = folder.split('/').at(-1)
+    if (!new RegExp('test:procedure -- (?:[a-z0-9-]+:)?' + id + '(?![\\w-])').test(text)) { problems.push(folder + '/TESTING.md has no record of `npm run test:procedure -- ' + id + '` for ' + version + '.'); continue }
     // shortcut: only an Octatrack package has a fixed path here, so other machines' records are not matched to a package; add theirs when they commit one.
     const pkg = resolve(root, 'public/octatrack-modules', id, version + '.mwrm')
     const sha = (() => { try { return createHash('sha256').update(readFileSync(pkg)).digest('hex') } catch { return null } })()
-    if (sha && !text.includes(sha.slice(0, 8))) return folder + '/TESTING.md does not name the package that ships, public/octatrack-modules/' + id + '/' + version + '.mwrm (SHA-256 ' + sha.slice(0, 12) + '…), so its test procedure record is of another build.' + see
+    if (sha && !text.includes(sha.slice(0, 8))) problems.push(folder + '/TESTING.md does not name the package that ships, public/octatrack-modules/' + id + '/' + version + '.mwrm (SHA-256 ' + sha.slice(0, 12) + '…), so its test procedure record is of another build.')
   }
-  return null
+  // Every module at once: a branch that brings several new versions (a cumulative base draft) learns them in one run.
+  return problems.length ? problems.join(' ') + see : null
 }
