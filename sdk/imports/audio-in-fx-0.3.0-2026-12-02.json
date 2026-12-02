@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/audio-in-fx",
+  "version": "0.3.0-experimental",
+  "date": "2026-12-02",
+  "changes": [
+    "Renamed Improved FX Routing (was Audio In Routing; the id stays audio-in-fx). Knob F, LMO (LOW MONO), on the FX track's DISTORTION page: OFF or 40 to 300 Hz, below which the delay's and the reverb's returns lose their side (a 12 dB an octave state-variable high-pass on L - R, run from ev_render_out; L + R unchanged word for word; buffers of zeros left as they are for the lean engine's rests; an 11 ms fade on and off). F is hidden id 447 on one whole FX word inside a 31-bit kit field, so it saves with the kit and takes parameter, scene and performance locks (with the base's lock words in every variant and its lock-list guard). Unit: LMC3 from RAM, the rig's text, preflight and sound cases passed; side -28.5 dB at 30-60 Hz and -19.3 dB at 60-120 Hz with the mid within 0.06 dB."
+  ],
+  "runtimeSourceSha256": "524bc9d326bf004882f215136703ff7d7dcc938d75b621f4d158f7a01c0f749f",
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/audio-in-fx/audio-in-fx-0.3.0-experimental-os1.74.elemod",
+      "sha256": "7e23dc7bcdd33b763ce71bd31a05709977054d0d2f3e9001c7e18e6cdb8e5bfd"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/audio-in-fx/TESTING.md",
+  "requires": []
+}
