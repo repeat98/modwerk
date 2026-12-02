@@ -29,6 +29,8 @@ Cases on the developer's MKII (OS 1.74, flash DV01, a scratch project; CH output
 | velocity | pass: −30.5 at 30, −10.0 at 127 |
 | beside (HA25) | pass: SY RAVE on BD and SY MONO on SD (their pages read on the unit) hit with HH ALLOY on CH: CH −13.2 alone, −12.9 with both, `len20` 258.5 both times, no dip |
 
+After merging main with the Rytm base-next (#1934), 2 Dec 2026: `HA26` SHA-256 `42e6c289d87e717f5cbd5b49cb283f941a8591f7ce11b19f1f801aaed8c1d0f7`, the same pinned package on a voices development base built from the merged tree (`5dcbcf6f5`, dev base `7814615b`), RAM-booted on the same MKII: page, select, decay, dec-hold, choke and velocity pass (CH −12.95 dBFS, `len20` 43 / 127.5 / 257.5 ms at DEC 0 / 90 / 127, choked tail −79.9 against −51.7). `HA27` SHA-256 `2fa69e3c4e1054ade9f0d38e8783f6dbcde16425ad7e02b0de0a595327d3e4d9`, HA26 with the pinned SY RAVE and SY MONO: `beside` passes (CH −12.96 alone and with both, no dip).
+
 By hand, the developer on the unit with HA24 (reported): HH ALLOY on CH and OH, knob values set on both and DEC locked on steps 5 (CH) and 11 (OH); the project saved, the unit power-cycled (it came up on the flashed DV01, where the agent's capture showed the CH track's eight knobs as stock's empty boxes: the base without the module shows nothing and does not hang); HA24 RAM-booted again and the project loaded: "todo vuelve", both machines, their values and the locks.
 
 ## Builds
