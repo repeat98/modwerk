@@ -9,8 +9,8 @@
 - an echo that cannot loop, another FX2, VOL, SEND and LOCK are left alone
 - a Part or bank change while it rings sets FB 0 for 4 s, then the own FB comes back
 - STOP during a Part hold keeps FB 0 and the own FB still comes back
-- once another effect takes FX2 the hold ends at once and that effect's slot B (the new Part's value) comes back;
-  a Part change with another effect already running writes nothing
+- once another effect takes FX2 the hold ends and nothing more is written, so that effect keeps the values stock gave
+  it; a Part change with another effect already running writes nothing
 - a lock or knob that takes FB ends the hold on that track and keeps its value
 - a state of garbage (card builds do not zero .bss) behaves as a fresh one, and takes no action on its first tick
 - defrost_core.s is what defrost.c generates (when m68k-elf-gcc is on PATH)
@@ -165,29 +165,32 @@ with tempfile.TemporaryDirectory() as tmp:
     tick(1200)
     check('its own FB still comes back', vals(0) == {ECHO}, str(vals(0)))
 
-    LOFI = (11, 99, 33, 44, 55, 66)                 # another effect's page 1, as the new Part holds it
+    LOFI = (0, 0, 0, 55, 0, 101)                    # LOFI's page 1 as read on the MKI: slot B 0, the FB Defrost writes
+
+    def switch(t):
+        """The track's trig switches FX2 to the new Part's effect: stock writes that effect's values."""
+        for c in (0, 1):
+            ram[rec(t, c) + FX2 + 1] = 20
+        setvals(t, LOFI)
+
     fresh()
-    ram[PART] = 2
-    setvals(0, LOFI)                                # stock applies the new Part's values at once, DELAY still runs
+    ram[PART] = 2                                   # the running DELAY keeps its values until the trig
     tick(20)
-    check('Part change to another effect: FB 0 while DELAY still runs', vals(0) == {(11, 0, 33, 44, 55, 66)}, str(vals(0)))
-    for c in (0, 1):
-        ram[rec(0, c) + FX2 + 1] = 20               # the trig switches FX2 to another effect
+    check('Part change to another effect: FB 0 while DELAY still runs', vals(0) == {(40, 0, 100, 30, 60, 0)}, str(vals(0)))
+    switch(0)
     tick()
-    check('then the new effect gets its own slot B back at once', vals(0) == {LOFI}, str(vals(0)))
+    check('then the new effect keeps its own values: nothing written', vals(0) == {LOFI}, str(vals(0)))
     tick(600)
     check('and nothing more is written there', vals(0) == {LOFI}, str(vals(0)))
 
     fresh()
     ram[PART] = 2
-    setvals(0, LOFI)
     tick(20)
     play(False)
     tick(5)
-    for c in (0, 1):
-        ram[rec(0, c) + FX2 + 1] = 20
+    switch(0)
     tick()
-    check('STOP during that hold, then the effect switches: its own slot B back', vals(0) == {LOFI}, str(vals(0)))
+    check('STOP during that hold, then the effect switches: nothing written', vals(0) == {LOFI}, str(vals(0)))
     tick(1300)
     check('and STOP took no other hold there', vals(0) == {LOFI}, str(vals(0)))
 

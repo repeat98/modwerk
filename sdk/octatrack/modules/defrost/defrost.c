@@ -13,8 +13,8 @@
  *   stock breaks the echo off after about two repeats whatever its values,
  *   whether the new Part has DELAY there or another effect. Defrost sets FB
  *   to 0 so it ends after one clean repeat, and puts the own FB back
- *   PART_HOLD ticks later, or at once when another effect takes FX2, so that
- *   effect's slot B is its own again.
+ *   PART_HOLD ticks later; when another effect takes FX2 first (the track's
+ *   next trig), it lets go and writes nothing, so that effect plays as saved.
  *
  * FB falling gradually sounded no different, turning LOCK off moved the last
  * repeat closer, holding every DELAY value through a Part change did not keep
@@ -163,9 +163,11 @@ void defrost_tick(struct defrost_api *api)
     int any = 0;
     for (unsigned t = 0; t < TRACKS; ++t) {
         struct defrost_track *d = &s->t[t];
-        /* Its own FB back at once when another effect takes FX2 (slot B is then that effect's: on a Part change the own
-         * value is the new Part's), at PLAY, at the end of the hold, or never if a lock or knob took it. */
-        if (d->left && (!delay_runs(t) || lane(t)[FB] != d->put || start || --d->left == 0)) release(d, t);
+        /* Another effect took FX2: stock wrote that effect's own values, slot B is its now. Let go, write nothing (its
+         * own FB here would be the DELAY's: heard and read on the MKI, 2 December 2026). */
+        if (d->left && !delay_runs(t)) d->left = 0;
+        /* Its own FB back at PLAY or at the end of the hold, never if a lock or knob took it. */
+        if (d->left && (lane(t)[FB] != d->put || start || --d->left == 0)) release(d, t);
         if (part && (s->frozen >> t & 1u) && delay_runs(t)) {   /* one clean repeat */
             hold(d, t, 0, PART_HOLD);
             any = 1;

@@ -4,7 +4,7 @@ Everything below was run on one Octatrack MKI, OS 1.40C, over USB, by the author
 
 ## Host gate
 
-`python3 -B verify.py`: 35 checks pass (STOP, the 0.3 s ramp, PLAY, the 20 s and 4 s holds, Part and bank changes, a Part change to another effect, a taken FB, garbage state, the generated unit).
+`python3 -B verify.py`: 35 checks pass (STOP, the 0.3 s ramp, PLAY, the 20 s and 4 s holds, Part and bank changes, a Part change to another effect (nothing written once it takes FX2), a taken FB, garbage state, the generated unit).
 
 ## On the unit
 
