@@ -22,7 +22,7 @@ words (`locks.c`, `locks.s`) and the send bus (`sendbus.c`, `sendbus.s`, `fx-tab
 build fills them from your OS. `common` holds the USB link's part every base carries (`link.c`, `link.s`, `load.c`, `diag.c`: identity, set
 identity, load and the diagnostics log; [LINK.md](../LINK.md)). `dev` goes only into development bases (`npm run
 machine:base -- analog-rytm-mkii --dev`, never recorded or released): the rest of the link (`link.c` with `MODWERK_DEV`,
-`link-dev.s`: keys, pads, turns, screen, memory and the RAM boot) and, for now, the runtime loader.
+`link-dev.s`: keys, pads, turns, screen, memory and the RAM boot).
 
 The base comes in three variants (`base.json`'s `variants`): **send-bus**, the default, with `common` and everything `add`
 names; **voices**, `common` and `add` without what the variant's `leave` names (the FX track's lock words `locks.c`,
@@ -169,14 +169,12 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `1d8190fa` | 18,335 | 9,056 | 455 |
-| voices | `b83aed26` | 22,483 | 10,520 | 532 |
-| send-bus | `6230ee6a` | 40,605 | 11,868 | 950 |
+| plain | `026181bd` | 51,846 | 117,268 | 1,029 |
+| voices | `a2a2a8ac` | 56,006 | 118,732 | 1,106 |
+| send-bus | `e34034d1` | 74,172 | 120,076 | 1,524 |
 
-Every variant has a 110-byte `.boot`. Release bases carry the USB link's identity, load and diagnostics log
-(`common`), not the runtime loader: `sdk/runtime` is GPL-3.0-or-later and a release set may hold GPL-2.0-only modules,
-so the loader (`runtime.c`, `modules.c`, `sdk/runtime`, `MODWERK_RUNTIME`; its pool and staging 96 KB of `.bss`) is in
-`dev` until that code is GPL-2.0-or-later: plain's development base, with it and the development link, is 57,226 bytes
-of `.run` and 118,932 of `.bss`. The send-bus
-variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). These
-three identities are not yet run on a unit.
+Every variant has a 110-byte `.boot`. Most of each variant's `.run` and `.bss` above the reference is the USB link
+and the runtime loader every base carries (`common`): the loader alone about 32,700 and 108,800 bytes on plain, 96 KB of
+its `.bss` the pool and staging. It fits because base 0.7.1 links every set in the 3.7 MiB mod area (`coreDdr`). The send-bus
+variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). These three identities
+are not yet run on a unit.

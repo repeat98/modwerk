@@ -102,20 +102,20 @@
       {
         "name": "Core image",
         "unit": "bytes",
-        "value": 27391,
-        "note": "The base's plain variant (1d8190fa), for a set with no send effect or digital voice machine: 18,335 bytes .run plus 9,056 .bss, and a 110-byte .boot copier. Release bases leave the runtime loader out (development bases only, until sdk/runtime is GPL-2.0-or-later)."
+        "value": 169114,
+        "note": "The base's plain variant (026181bd), for a set with no send effect or digital voice machine: 51,846 bytes .run plus 117,268 .bss (the runtime loader about 32,700 and 108,800 of them, its pool and staging 96 KB), and a 110-byte .boot copier."
       },
       {
         "name": "Core image with the send bus",
         "unit": "bytes",
-        "value": 52473,
-        "note": "The base's send-bus variant (6230ee6a), for a set with a send effect: 40,605 bytes .run plus 11,868 bytes .bss. It reserves no work area: the effect that runs works in the shared area the modules leave free (CHORUS and FLANGER ask for 16 KB, PHASER none)."
+        "value": 194248,
+        "note": "The base's send-bus variant (e34034d1), for a set with a send effect: 74,172 bytes .run plus 120,076 bytes .bss, the runtime loader included. It reserves no work area: the effect that runs works in the shared area the modules leave free (CHORUS and FLANGER ask for 16 KB, PHASER none)."
       },
       {
         "name": "Core image with the digital voices",
         "unit": "bytes",
-        "value": 33003,
-        "note": "The base's voices variant (b83aed26), for a set with a digital voice machine and no send effect: send-bus's digital voices without the FX track's lock words, the send bus, its pages, its clock or the FX list, 22,483 bytes .run plus 10,520 bytes .bss."
+        "value": 174738,
+        "note": "The base's voices variant (a2a2a8ac), for a set with a digital voice machine and no send effect: send-bus's digital voices without the FX track's lock words, the send bus, its pages, its clock or the FX list, 56,006 bytes .run plus 118,732 bytes .bss."
       }
     ]
   },
