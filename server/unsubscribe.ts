@@ -3,7 +3,7 @@ import { throttle } from './auth'
 import { HttpError, jsonBody, response } from './security'
 
 /** Each kind of link signs its own prefix, so an activity link can never withdraw news consent, or the reverse. */
-const PREFIX = { activity: 'modwerk-activity-unsubscribe-v1:', news: 'modwerk-news-unsubscribe-v1:', diagnostics: 'modwerk-diagnostics-mail-unsubscribe-v1:' } as const
+const PREFIX = { activity: 'modwerk-activity-unsubscribe-v1:', news: 'modwerk-news-unsubscribe-v1:', diagnostics: 'modwerk-diagnostics-mail-unsubscribe-v1:', safety: 'modwerk-safety-email-unsubscribe-v1:' } as const
 type Purpose = keyof typeof PREFIX
 
 async function signature(secret: string, purpose: Purpose, userId: string) {
@@ -12,7 +12,7 @@ async function signature(secret: string, purpose: Purpose, userId: string) {
 }
 /** A long-lived, single-purpose link: it can only turn one kind of email off. Rotating AUTH_SECRET invalidates it. */
 export async function unsubscribeToken(secret: string, purpose: Purpose, userId: string) { return userId + '.' + await signature(secret, purpose, userId) }
-async function tokenUser(secret: string, purpose: Purpose, value: unknown) {
+export async function tokenUser(secret: string, purpose: Purpose, value: unknown) {
   if (typeof value !== 'string' || value.length > 200) return null
   const split = value.lastIndexOf('.'), userId = value.slice(0, split), mac = value.slice(split + 1)
   if (split < 1 || !/^[a-f0-9]{64}$/.test(mac)) return null

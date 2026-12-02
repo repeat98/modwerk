@@ -1,13 +1,15 @@
 import type { Database, Env } from './platform'
 import { throttle } from './auth'
 
-type MailBudget = 'account' | 'reset' | 'welcome' | 'activity' | 'news'
+type MailBudget = 'account' | 'reset' | 'welcome' | 'activity' | 'news' | 'safety'
 const settings = {
   account: ['ACCOUNT_MAIL_DAILY_LIMIT', 'ACCOUNT_MAIL_MONTHLY_LIMIT', 40],
   reset: ['RESET_MAIL_DAILY_LIMIT', 'RESET_MAIL_MONTHLY_LIMIT', 20],
   welcome: ['WELCOME_MAIL_DAILY_LIMIT', 'WELCOME_MAIL_MONTHLY_LIMIT', 20],
   activity: ['ACTIVITY_MAIL_DAILY_LIMIT', 'ACTIVITY_MAIL_MONTHLY_LIMIT', 15],
   news: ['NEWS_MAIL_DAILY_LIMIT', 'NEWS_MAIL_MONTHLY_LIMIT', 5],
+  // Confirmations and safety-fix mails: a fix must reach everyone within a day or two, so this one is larger.
+  safety: ['SAFETY_MAIL_DAILY_LIMIT', 'SAFETY_MAIL_MONTHLY_LIMIT', 100],
 } as const
 
 function limit(value: string | undefined, fallback: number) {

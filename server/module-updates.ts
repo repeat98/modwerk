@@ -10,6 +10,7 @@ import { emailReady } from './email'
 import { moduleReleaseAnnouncement } from './announcements'
 import { MODULE_UPDATE_CATCHUP } from './module-update-catchup'
 import { digest, HttpError, jsonBody, response } from './security'
+import { queueSafetyEmails } from './safety-emails'
 
 /** A new report follows module releases unless its reporter declines this in the form. */
 export function followReportedModule(db: Database, moduleId: string, userId: string) {
@@ -107,6 +108,8 @@ export async function recordModuleReleases(db: Database, releases: ModuleRelease
     const statements = [
       db.prepare('INSERT INTO module_releases(module_id,version,name,href,notes) VALUES(?,?,?,?,?) ON CONFLICT(module_id,version) DO UPDATE SET notes=COALESCE(module_releases.notes,excluded.notes)').bind(release.id, release.version, release.name, release.href, JSON.stringify(release.notes)),
       ...(!previous && initialized && !release.beta && !isBetaModule(release.id) ? [await moduleReleaseAnnouncement(db, release)] : []),
+      // A safety fix also reaches whoever asked for safety-fix emails about this module, account or not.
+      ...(previous && release.notes?.safety ? [queueSafetyEmails(db, release)] : []),
       ...recipients.map(member => db.prepare(`INSERT INTO notifications(id,user_id,kind,module_id,module_version,delivery_id,excerpt) SELECT lower(hex(randomblob(16))),?,'module_update',?,?,?,? WHERE EXISTS(SELECT 1 FROM module_update_subscriptions WHERE user_id=? AND module_id=? AND after_version=?) ON CONFLICT DO NOTHING`).bind(member.user_id, release.id, release.version, 'module-release:' + release.id + ':' + release.version, recoverMissed ? MODULE_UPDATE_CATCHUP : null, member.user_id, release.id, member.after_version)),
       // Advance only after the retry-safe fanout; historical subscriptions establish a quiet baseline.
       ...followers.filter(member => member.after_version === null || compareModuleVersions(release.version, member.after_version) > 0).map(member => db.prepare('UPDATE module_update_subscriptions SET after_version=? WHERE user_id=? AND module_id=? AND after_version IS ?').bind(release.version, member.user_id, release.id, member.after_version)),

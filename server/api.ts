@@ -9,6 +9,7 @@ import { audioPreviewRoutes } from './audio-previews'
 import { avatarRoutes } from './avatars'
 import { baseImageRoutes } from './base-images'
 import { messageRoutes } from './messages'
+import { safetyEmailRoutes, safetyEmailUnsubscribe } from './safety-emails'
 import { notificationRoutes, notifyModuleMaintainers, unsubscribe, withdrawModuleLike } from './notifications'
 import { notifyBugDevelopers, publicBugDetails } from './bug-reports'
 import { developerAuthentication, developerUser } from './developer-auth'
@@ -84,6 +85,10 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       if (!env.DB) throw new HttpError(503,'Community services are not connected yet.')
       return await newsUnsubscribe(request,env,env.DB)
     }
+    if (path === '/api/safety-emails/unsubscribe' && request.method === 'POST') {
+      if (!env.DB) throw new HttpError(503,'Community services are not connected yet.')
+      return await safetyEmailUnsubscribe(request,env,env.DB)
+    }
     if (path === '/api/diagnostics/mail/unsubscribe' && request.method === 'POST') {
       if (!env.DB) throw new HttpError(503,'Community services are not connected yet.')
       return await diagnosticsMailUnsubscribe(request,env,env.DB)
@@ -102,6 +107,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if (!db) throw new HttpError(503,'Community services are not connected yet. Your device workspace still works.')
     const issueReplies = request.method === 'GET' ? await publicIssueReplies(request,env,db) : null
     if (issueReplies) return issueReplies
+    const safety = await safetyEmailRoutes(request,env,db,path)
+    if (safety) return safety
     if (path === '/api/usage/events' && request.method === 'POST') return await recordUsage(request,env,db)
     if (path === '/api/usage/module-downloads' && request.method === 'POST') return await recordModuleDownload(request,env,db)
     if (path === '/api/usage/count' && request.method === 'POST') return await recordAnonymousCount(request,env,db)

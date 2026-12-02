@@ -3,7 +3,8 @@
 import { compareModuleVersions } from '../catalog/versions.ts'
 
 /** Legacy announce flags remain readable; follower notifications are automatic and respect member opt-outs. */
-export type ReleaseNotes = { version: string; date: string; changes: string[]; sourceCommit?: string; announce?: boolean }
+/** `safety`: one sentence on the crash, freeze or data loss this version fixes; it emails whoever asked for safety fixes (server/safety-emails.ts). */
+export type ReleaseNotes = { version: string; date: string; changes: string[]; sourceCommit?: string; announce?: boolean; safety?: string }
 
 /** The authored changelog, published inventory and stored email snapshot share one validation. */
 export function parseReleaseNotes(value: unknown, moduleId: string): ReleaseNotes {
@@ -15,5 +16,6 @@ export function parseReleaseNotes(value: unknown, moduleId: string): ReleaseNote
   if (!Array.isArray(entry.changes) || !entry.changes.length || entry.changes.some(change => typeof change !== 'string' || change.trim().length < 12 || change.length > 1000)) throw new Error('Describe the changes in release notes for ' + moduleId + ' v' + entry.version)
   if (entry.sourceCommit !== undefined && (typeof entry.sourceCommit !== 'string' || !/^[0-9a-f]{40}$/.test(entry.sourceCommit))) throw new Error('Invalid source commit for ' + moduleId)
   if (entry.announce !== undefined && typeof entry.announce !== 'boolean') throw new Error('Invalid announcement opt-in for ' + moduleId)
-  return { version: entry.version, date: entry.date, changes: entry.changes as string[], ...(entry.sourceCommit ? { sourceCommit: entry.sourceCommit as string } : {}), ...(entry.announce === undefined ? {} : { announce: entry.announce }) }
+  if (entry.safety !== undefined && (typeof entry.safety !== 'string' || entry.safety.trim().length < 12 || entry.safety.length > 300)) throw new Error('Describe the safety fix in one sentence for ' + moduleId + ' v' + entry.version)
+  return { version: entry.version, date: entry.date, changes: entry.changes as string[], ...(entry.sourceCommit ? { sourceCommit: entry.sourceCommit as string } : {}), ...(entry.announce === undefined ? {} : { announce: entry.announce }), ...(entry.safety ? { safety: entry.safety as string } : {}) }
 }

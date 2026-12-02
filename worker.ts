@@ -12,6 +12,7 @@ import { ensureModuleThreads } from './server/module-threads'
 import { sendActivityDigests } from './server/activity-mail'
 import { sendNewsMail } from './server/news-mail'
 import { syncModuleReleases } from './server/module-updates'
+import { cleanupSafetyEmails, sendSafetyEmails } from './server/safety-emails'
 import { cleanupForumMedia } from './server/forum-media'
 import { cleanupAudioPreviews } from './server/audio-previews'
 import { cleanupRemoteSessions } from './server/remote-sessions'
@@ -48,6 +49,7 @@ export default {
     }
     if (event.cron === '*/5 * * * *') {
       context.waitUntil(sendMemberWelcomes(env, env.DB))
+      context.waitUntil(sendSafetyEmails(env, env.DB))
       context.waitUntil(dispatchMaintenance(env, env.DB).catch(error => console.error(`Maintenance bot dispatch failed: ${failureDetail(error)}`)))
       context.waitUntil(runStability(env).catch(error => console.error(`Stability hour failed; the next run retries it: ${failureDetail(error)}`))) // finished hours only, a few a run
       return
@@ -57,7 +59,7 @@ export default {
     context.waitUntil(runHourly({
       'Octatrack diagnostics cleanup': () => cleanupOctatrackDiagnostics(db), 'remote session cleanup': () => cleanupRemoteSessions(db),
       'push cleanup': () => cleanupPush(db), 'usage cleanup': () => cleanupUsage(db), 'presence cleanup': () => cleanupPresence(db), 'account cleanup': () => cleanupAccounts(db),
-      'developer auth cleanup': () => cleanupDeveloperAuth(db), 'beta inactivity': () => remindInactiveBetaTesters(env, db), 'module threads': () => ensureModuleThreads(db), 'activity digests': activity, 'forum media cleanup': () => cleanupForumMedia(env), 'audio preview cleanup': () => cleanupAudioPreviews(env), 'agent board': () => syncAgentClaims(env, db), 'agent session cleanup': () => cleanupAgentSessions(db),
+      'developer auth cleanup': () => cleanupDeveloperAuth(db), 'beta inactivity': () => remindInactiveBetaTesters(env, db), 'module threads': () => ensureModuleThreads(db), 'activity digests': activity, 'forum media cleanup': () => cleanupForumMedia(env), 'audio preview cleanup': () => cleanupAudioPreviews(env), 'agent board': () => syncAgentClaims(env, db), 'agent session cleanup': () => cleanupAgentSessions(db), 'safety email cleanup': () => cleanupSafetyEmails(db),
     }))
   },
 }
