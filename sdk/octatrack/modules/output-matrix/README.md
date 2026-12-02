@@ -145,4 +145,8 @@ Real emulator captures of this version (provenance in media/capture.json):
 
 ![The MIXER in MATRIX: MIX labelled PHN, ends - and +](media/ot-mixer-phn.png)
 
+![CONTROL > METRONOME outside MATRIX: PHONES VOLUME reads N/A](media/ot-metronome-na.png)
+
+![CONTROL > METRONOME in MATRIX: PHONES VOLUME 32](media/ot-metronome-phones.png)
+
 No audio previews.
