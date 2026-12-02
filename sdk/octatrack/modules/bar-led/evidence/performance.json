@@ -1,30 +1,31 @@
 {
   "schema": 1,
   "module": "bar-led",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
+  "sourceSha256": "62eba7dd4f205adafc16c3ff760e1e50551b8a99a405a3079e2a4e14e1f01072",
   "kind": "coldfire",
   "cycles": {
     "unit": "cycles/event",
-    "static": 11,
-    "measured": 11,
+    "static": 434,
+    "measured": 433,
     "budget": 2200000,
-    "method": "One event is one beat flash: stock's clock-message loop calls set_led every 24 clock ticks, and the module runs inside that call. Instructions, not chip cycles. Static: unit.s's dearest path, 11 instructions (a flash while playing that sees the pattern wrap). Measured under ot_emu --mkii --dsp --frame (octabam port), 5 Nov 2026, the load run below: PC watches on the call site 0x40056f24 and set_led 0x40013784, 154 flashes, 8 to 12 instructions between them (the jsr plus 7 to 11 of the module's), 1 on the stock image. Budget: the next clock tick at 300 BPM, 8.33 ms, 2,200,000 cycles at 264 MHz."
+    "method": "Emulator, not hardware, 2 December 2026. Instructions, not chip cycles. One event is one beat flash: stock's clock-message loop calls set_led (0x40013784) every 24 clock ticks and the module runs inside that call. Static 434 = 31 + 403. 31 is unit.s 0.1.1's dearest path counted from its disassembly: an MKII, the flash on the pattern's 1 (the green colour set), at an out-of-range LED brightness (one instruction more than at 0-2); the colour set back to red after it is 28, the MKI's dearest 13. 403 is stock's led_palette (0x40013368), which the MKII paths call once: it has no static bound from source (it takes the panel mutex, 0x40010db0, and waits while the panel's send buffer is full, 0x40010aa4), so the bound adds what it executed, 403 instructions in every one of its 36 calls in these runs, uncontended. Measured 433 = the module's 30 + led_palette's 403, the dearest flash seen: ot_emu (octabam's ColdFire port, the build of 8 Nov 2026, sha256 a2151c36...; octabam's own checkout f7d72906 no longer builds, dsp.cpp) --mkii, stock 1.40C MAIN OS decoded from the owner's own OS file (164f3122..., kept outside Git), unit.s 0.1.1 assembled at 0x400d24d0 and a jsr to it over the beat-flash call 0x40056f24, preloaded (--preload) as verify.py does, a copy of the owner's template project on the emulator card (private, not committed; MIDI channels 1-8 trigger tracks 1-8 and notes play them), --sequencer --internal-clock, PC watches on the call site, set_led, led_palette and its return 0x400d2546. Per flash, from the call site to set_led (the jsr included): 11 or 12 on the red beats (no palette call), 432 when it sets red back (29 + 403), 434 on the green 1 (31 + 403); 172 flashes over four MKII runs (8,000 frames without --dsp, 8,000 at rest with --dsp --frame, and 33,072 under the flood, twice). MKI, the same without --mkii, 20,000 frames: 12 on red beats, 14 on the 1 (13 of the module's), no palette call. Budget: the next clock tick at 300 BPM, 8.33 ms, 2,200,000 cycles at 264 MHz."
   },
   "load": {
     "frameUs": 362.8,
-    "stockLongestUs": 144.3,
-    "moduleLongestUs": 144.3,
-    "stockIdlePercent": 53.46,
-    "moduleIdlePercent": 53.46,
-    "method": "Emulator, not hardware: ot_emu --mkii --dsp --frame (octabam port, out/emu/ot_emu), 5 Nov 2026. Two native images built with make bus from octabam's test remix bar-led (Bar LED with the stock effects, 44eb5207...) and the same remix without it (0cdb8495...), both kept local; a staged test project, transport playing from --sequencer --internal-clock, 62 s (170,887 frames). The same MIDI flood on both: one three-byte message every emulated ms (note on, CC, note off in turn on channels 1-8), a clock byte every 10 ms (250 BPM), STOP at 7, 22, 37 and 52 s and START one second after each. Longest frame interrupt: the most instructions from the frame handler's entry 0x4000aad4 to its epilogue 0x4000d9a6 between the first and last MIDI handler entry, priced in the port's time (3,990 instructions a sample: 362.8 us = 63,840): 25,388 on both (the module runs outside the frame interrupt). Idle: 100 x (1 - executed instructions / (3,990 x 16 x frames)) over the same window: 53.46 % on both (5,077,036,650 instructions with Bar LED against 5,077,181,996)."
+    "stockLongestUs": 184.5,
+    "moduleLongestUs": 184.5,
+    "stockIdlePercent": 0,
+    "moduleIdlePercent": 0,
+    "method": "Emulator, not hardware, 2 December 2026: ot_emu (octabam's ColdFire port, the build of 8 Nov 2026, sha256 a2151c36...; octabam's own checkout f7d72906 no longer builds, dsp.cpp) --mkii --dsp --frame, stock 1.40C MAIN OS decoded from the owner's own OS file (164f3122..., kept outside Git) alone and with unit.s 0.1.1 assembled at 0x400d24d0 and a jsr to it over the beat-flash call 0x40056f24, preloaded (--preload) as verify.py does, a copy of the owner's template project on the emulator card (private, not committed; MIDI channels 1-8 trigger tracks 1-8 and notes play them), --sequencer --internal-clock, the same 12 s MIDI flood on both (33,072 frames; shortened from 0.1.0's 62 s to the audit's 10 s floor plus two, owner's short-run rule). Longest frame interrupt: the most instructions from the frame handler's entry 0x4000aad4 to its epilogue 0x4000d9a6 between the first and last MIDI handler entry, priced in the port's time (3,990 instructions a sample: 362.8 us = 63,840): 32,465 on both (Bar LED runs outside the frame interrupt). Idle: the share of the frames phase's executed instructions at main's park (0x4001fc9c, --coverage): 0.00 % on both, 2 of 2,109,444,927 with stock and 2 of 2,109,444,917 with Bar LED. On this project the flood saturates the emulated ColdFire with or without the module (63,783 of 63,840 instructions a frame; the hottest code is a stock loop at 0x40095b0e-0x40095b60), so idle cannot tell the two apart there. The same pair without the flood, 8,000 frames at rest: 186,983,487 instructions with stock and 186,984,815 with Bar LED (1,328 more over 41 flashes, 4 of them palette calls), idle 63.39 % on both (63.3883 and 63.3880), longest frame interrupt 22,825 instructions (129.7 us) on both. 0.1.0's run used octabam's staged test project with no samples, which left 53 % idle under its flood; that project was not at hand."
   },
   "stress": {
     "floodMessagesPerSecond": 1000,
     "clockBpm": 250,
-    "seconds": 62,
+    "seconds": 12,
     "stuckNotes": 0,
     "hangs": 0,
     "dropped": 0,
-    "droppedExplanation": "Emulator, not hardware, the run above: 62,000 three-byte messages (20,667 note on, 20,666 note off, 20,667 CC), 6,200 clock bytes and four STOP and START pairs. Dropped: PC watches on the MIDI handlers (note on 0x4000e018, note off 0x4000db98, CC 0x4000e79c, clock 0x40005a48) counted exactly the messages sent, on both images. Stuck notes: every note on has its note off and every note off reached its handler; nothing was listened to and the module touches no MIDI path. Hangs: the frames ran to the end on both images and 154 beat flashes reached set_led on each. Not covered: a Part change during the run, external clock driving the sequencer (the flood's clock bytes reach the handler; the sequencer ran on its internal clock)."
+    "droppedExplanation": "Emulator, not hardware, the flood run above with Bar LED, 2 December 2026: 12,000 three-byte messages, one every emulated ms (4,000 note on, 4,000 CC 1, 4,000 note off in turn on channels 1-8), a clock byte every 10 ms (250 BPM, 1,200) and STOP at 3 s and 8 s with START one second after each. Dropped: PC watches on the MIDI handlers (note on 0x4000e018, note off 0x4000db98, CC 0x4000e79c, clock 0x40005a48) counted 4,000, 3,999, 4,000 and 1,200, the same on the stock image; the 4,000th note off went out in the run's last frame and was still in the UART's queue (3 bytes) when the run ended, so none was lost. Stuck notes: every note on reached its handler and so did each note off but that last one; nothing was listened to, and Bar LED touches no MIDI path. Hangs: the frames ran to the end on both images and all 62 beat flashes with Bar LED reached set_led. Not covered: a Part change, bypass and a channel change during the run, external clock driving the sequencer, and whether the project's MIDI transport setting let the STOP and START bytes stop the sequencer (not checked)."
   }
 }
