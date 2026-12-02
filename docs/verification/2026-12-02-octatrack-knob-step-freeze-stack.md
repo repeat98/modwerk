@@ -22,6 +22,13 @@
 - Emulator (`sdk/tests/test_knob_step.py`, own MAIN image): case F, a module knob of 65,536 values. Before the change the stepper never returned (the fixture's step budget ran out); after it, the step is 1 and one detent moves 256 values. Cases A-E unchanged: 9 checks pass.
 - Host (`test_diag.c`): the record carries the stack for a 0-byte and a 2-byte frame pad, and 0 when the frame is not the frame transfer's. Decoders: `device-log.test.ts`, `diagnostics-pull.test.mjs`.
 
+## In the emulator (not hardware evidence)
+
+`ot_emu --interactive --mkii --dsp --frame` (the adapted build) on the development twin, `pace on`, about 11 % of real time. `--dsp-rt` faulted at start (DSP PC 0xfff000), so frames stood still and no freeze was ever seen; plain `--dsp` runs them. `freezetest:8` over the USB bench, then `diaglog`:
+
+- FREEZE `a=22069` (8 s of frames) and FREEZE_PC with `its stack held 0x7d4044c7 0x3ef14800 0x4 0x1 0x4d 0x0 0x0 0x0`: capture, battery RAM, record and decoder work end to end.
+- All four samples were at level 5, in stock's frame handler's mixing loop (0x4000ced4): the emulator spends its time there. That handler opens a 252-byte frame whose first longs are the interrupted code's saved d0-d7, so the eight longs are the frozen loop's registers: `0x3ef14800` is 8 x 132,000,000, `test_freeze`'s bound. The bytes are read from right above the frame, as meant. A level-0 sample, with a return address, needs the unit.
+
 ## On a unit
 
 Not tested on a unit: none was on USB on 2 December. Needed, about two minutes, on the development twin of this source:
