@@ -94,6 +94,19 @@ Fixed in 0.1.1, not yet run: the pattern record is written directly (working and
 | T1 on Grain, YES | MODWERK MACHINE: SET FLEX, nothing changed |
 | UNDO BOUNCE | not tried in this run |
 
+The trial's verdict at 900 s was FAIL: the base's frame guard had skipped 16,749 renders on T1, the Grain track, during the trial, so `module:dev` rolled it back. Bounce has no render or frame hook; the skips are T1's machine over the frame on this project (the reason the developer wants to bounce it). Not checked: whether they were there before the trial.
+
+## The 0.2.0 prototype
+
+**2 December 2026.** Built (`generate.py`), `npm run module:doctor -- --draft bounce` experimental lines green. Not yet run. New, from the developer's report on 0.1.1:
+
+- the merge length where the tracks' passes meet, else the longest;
+- Grain and synth tracks bounced as they sound, then PICK FLEX in the chooser;
+- the bounced track's AMP set to stock's values, its LFO depths to 0 and its FLEX page and setup to stock's, so the take plays as recorded;
+- RESET TRACK (FUNC+PART > BOUNCE), with a confirmation, to a fresh project's STATIC track. Its values are those of a fresh project created by OS 1.40C, the same for every track: read from the fresh project in octabam's tree, not from the OS image.
+
+To run on the unit: a merge of tracks with different per-track lengths; a Grain track bounced, then FLEX picked; AMP and LFO after a bounce; RESET TRACK on a FLEX track and on a Grain track (refused); UNDO after each.
+
 ## Stock flows
 
 Not tested. To compare with and without the module: REC alone (grid recording), TRACK + REC1/2/3 sampling, recorder trigs and RLEN, CUE routing and Studio mode, Part Edit's stock rows, Part Reload and Save, project save and reload, stock track mute.

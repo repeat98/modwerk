@@ -4,7 +4,7 @@ Version 0.1.0 · by @seniorspiz · a draft: the design below is agreed, no code 
 
 ## Overview
 
-Bounce records a track in place, the way bounce or freeze works in a DAW, without setting up the recorder's buffer, length and trigs by hand. It records the active track, and any other tracks you merge in, for exactly one pattern length (in per-track mode, the active track's own length), with their effects. When the take ends, the active track becomes a Flex machine playing the take: its FX are off, its old trigs and locks are replaced by one trig on step 1, and the take is saved as a WAV in the project, so the project saves and reloads unchanged. The other merged tracks are muted with stock's own mute. UNDO BOUNCE brings everything back until the next power cycle or project change.
+Bounce records a track in place, the way bounce or freeze works in a DAW, without setting up the recorder's buffer, length and trigs by hand. It records the active track, and any other tracks you merge in, for exactly one pattern length (in per-track mode, the track's own length; merged tracks of different lengths, until their lengths meet), with their effects. When the take ends, the active track becomes a Flex machine playing the take: its FX are off, its AMP is stock's (HOLD and REL full, VOL and BAL centred), its LFOs no longer move it, its old trigs and locks are replaced by one trig on step 1, and the take is saved as a WAV in the project, so the project saves and reloads unchanged. The other merged tracks are muted with stock's own mute. A Grain or synth track is bounced as it sounds, so its CPU is free once it plays the take as Flex. RESET TRACK turns any track back into a plain STATIC track. UNDO brings back what the last bounce or reset changed, until the next power cycle or project change.
 
 Category: **system**. It rewrites a track's Part and pattern when the musician asks, and uses no effect slot, DSP code or knob.
 
@@ -17,7 +17,9 @@ Category: **system**. It rewrites a track's Part and pattern when the musician a
 | Trig keys 1-8, while BOUNCE is open | Add or remove T1-T8 from the merge. The active track always stays in. Stock TRACK keys keep working as stock, so BOUNCE sits beside Track Solo. |
 | YES, while BOUNCE is open | Arms the take: it starts on the next step 1. |
 | NO, while BOUNCE is open | Closes BOUNCE and changes nothing; cancels an armed take that has not started. |
-| FUNC+PART > BOUNCE > UNDO BOUNCE | Restores the last bounce's track machine, FX, trigs, locks and the merged tracks' mutes. |
+| FUNC+PART > BOUNCE > RESET TRACK | Asks first, then makes the active track a STATIC track with a fresh project's settings (FX1 FILTER, FX2 DELAY, stock AMP, LFO, playback and recorder setup, its own slots), no trigs and no locks. Its length and scale stay. A Grain or synth track: pick STATIC in the machine chooser first. |
+| After bouncing a Grain or synth track | The take is in, and the bottom line reads BOUNCED: T*n* PICK FLEX. Pick FLEX for that track in the machine chooser: Bounce then makes it play the take. Until then the machine plays on unchanged. |
+| FUNC+PART > BOUNCE > UNDO | Restores the last bounce's or reset's track: machine, FX, every page, slots, trigs, locks, and the merged tracks' mutes. |
 
 While BOUNCE is open, trig keys 1-8 show the merge: the active track's trig key blinks, merged tracks' are fully lit, the others dim. Where a model's trig keys carry a colour channel, the active track also uses it. Closing BOUNCE gives the trig lamps back to stock.
 
@@ -30,7 +32,7 @@ BOUNCE shows `READY`, `ARMED`, `REC`, `SAVING`, `DONE` or the reason it refuses,
 1. Select T1 with its TRACK key. Hold DOWN and press REC: BOUNCE opens and T1's lamp blinks.
 2. Press trig key 2: it lights fully, so T2 is merged into T1's take. Press YES: BOUNCE reads ARMED.
 3. Play the pattern. On step 1 BOUNCE reads REC, and after one pattern SAVING, then DONE. T1 now plays the take on a Flex machine with one trig, and T2 is muted.
-4. To go back, FUNC+PART > BOUNCE > UNDO BOUNCE.
+4. To go back, FUNC+PART > BOUNCE > UNDO.
 
 ## How it works
 
@@ -58,14 +60,15 @@ It answers `ev_in_use` so it rests while nothing is armed, and contributes its B
 - Seen in the emulator (TESTING.md): CUE and SRC3 = the track both carry a track after its FX. The pattern's trig and lock layout is mapped. Still open: the same on a unit, Studio mode cue, and whether a take follows the track's LEVEL.
 - Not tested on any unit or emulator.
 
-### What the 0.1.0 prototype does and does not do yet
+### What the 0.2.0 prototype does and does not do yet
 
 The code in `bounce.c` builds (`npm run module:dev -- bounce --build-only`) and has not run anywhere. Against the design above it still lacks:
 
 - **The WAV.** The take stays in the track's recorder buffer, so it is lost at a power cycle and a project reload does not bring it back. Saving it to the project is the next piece.
 - **Passes over 64 master steps.** RLEN counts at most 64 master 16ths (4 bars at 1X), so a longer pass is refused with PASS OVER 64 STEPS.
 - **Trig key lamps.** The merge is shown in the BOUNCE window (merged tracks inverted), not yet on the trig keys.
-- **Modwerk machines.** A track running Grain, POLY8 or another Modwerk machine is refused as the destination: only the base can switch a track off one. Set it to FLEX first.
+- **Modwerk machines.** A Grain or synth track is bounced as it sounds; only the machine chooser switches a track off one (the base runs the machine's own leave), so you pick FLEX there yourself after the take, and STATIC before RESET TRACK.
+- **Merged lengths.** The take runs until the merged tracks' passes meet (2 bars and 3 bars: 6 bars). Past 64 master steps it takes the longest pass instead, and the window reads PASS *n* (LONGEST). In PER TRACK mode the bounced track's length becomes the take's, at 1X.
 - **The MASTER TRACK check.** T8 is not refused yet while MASTER TRACK is on.
 - **PER TRACK mode.** The pass length is the track's own, but QREC PLEN starts the take at the master pattern's start (inferred).
 - **Cue levels.** A merged track records at its CUE level; one at 0 is silent in the take.

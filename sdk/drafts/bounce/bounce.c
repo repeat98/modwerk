@@ -3,17 +3,22 @@
  *
  * Bounce, OS 1.40C: record tracks for one pattern pass into the active track's
  * recorder buffer, then make that track a Flex machine playing the take.
- * Prototype 0.1.1: the first build ran on one MKII (TESTING.md); this one has not yet.
+ * Prototype 0.2.0: 0.1.1 ran on one MKII (TESTING.md); this one has not yet.
  *
  * DOWN+REC (or FUNC+PART > BOUNCE > BOUNCE TRACK) opens BOUNCE. Trig keys 1-8
  * add or remove tracks to merge; YES arms; NO closes or cancels.
  * Arm: the recorder takes the track itself (SRC3 = the track) or, when tracks
  * are merged, CUE with exactly those tracks cued; RLEN is one pass in master
- * 16ths and QREC is PLEN, so stock starts the take on the next pattern start
- * and ends it by itself. Done: the Part gets FLEX on the track's own buffer,
- * FX1/FX2 none and its recorder setup back; the pattern record gets one trig
- * on step 1 and no locks; merged tracks are muted. UNDO BOUNCE puts the Part
- * bytes, the whole pattern record and the mutes back from Bounce's own copy.
+ * 16ths (merged tracks: where their lengths meet, else the longest) and QREC
+ * is PLEN, so stock starts the take on the next pattern start and ends it by
+ * itself. Done: the Part gets FLEX on the track's own buffer with stock's FLEX,
+ * AMP and no-LFO settings, FX1/FX2 none and its recorder setup back; the
+ * pattern record gets one trig on step 1 and no locks; merged tracks are muted.
+ * A Modwerk machine track (Grain, a synth) is bounced as it sounds; then the
+ * player picks FLEX in the chooser, so the machine leaves through the base,
+ * and Bounce finishes. RESET TRACK makes a track a stock STATIC track with a
+ * fresh project's settings, no trigs and no locks. UNDO puts the track's Part
+ * bytes, its pattern record and the mutes back from Bounce's own copy.
  *
  * Every write goes through stock's own routines where one exists (Part paste,
  * track write, the recorder mailbox), so the battery-backed copies follow.
@@ -58,7 +63,15 @@
 #define P_FX1       0x00u         /* + t */
 #define P_FX2       0x08u
 #define P_MACHINE   0x22u         /* + t: 0 STATIC 1 FLEX 2 THRU 3 NEIGHBOR 4 PICKUP */
+#define P_SRC       0x2au         /* + 30 t: SRC pages, 6 bytes a machine (STATIC FLEX THRU NEIGHBOR PICKUP) */
+#define P_PAGES     0x11au        /* + 24 t: LFO SPD1-3 DEP1-3, AMP ATK HOLD REL VOL BAL XVOL, FX1, FX2 */
+#define P_SETUP     0x1dau        /* + 30 t: the machines' SETUP pages */
 #define P_SLOTS     0x2cau        /* + 5 t: the slot bytes, FLEX at +1 */
+#define P_PAGES2    0x2f2u        /* + 30 t: LFO PMTR1-3 WAVE1-3, the other setup pages */
+#define FLEX_DEFAULTS 0x400d320cu /* stock's 12 FLEX bytes (page, then setup), as the base reads them */
+#define BANK_INDEX  0x100b14ceu   /* the current bank, for stock's parameter load */
+#define RELOAD_PARAMS 0x40001f18u /* (bank, Part, track): the track's live parameters from its Part */
+#define LOADING     0x80000015u   /* nonzero: not now (Grain's guard on the same call) */
 #define P_REC       0x602u        /* + 12 t: INAB INCD RLEN TRIG SRC3 LOOP FIN FOUT AB QREC QPL CD */
 #define REC_INAB 0
 #define REC_INCD 1
@@ -67,6 +80,7 @@
 #define REC_QREC 9
 #define SRC3_CUE 10u
 #define QREC_PLEN 0u
+#define STATIC 0u
 #define FLEX 1u
 
 /* ---- stock routines ---- */
@@ -91,16 +105,38 @@
 #define TAKE_WORD 0xc010u         /* start, SRC3 (free-loop's take word) */
 #define STOP_WORD 0x80u
 
-enum { CLOSED, SELECT, ARMED, RECORDING, MESSAGE, WAIT_PLAY };
+enum { CLOSED, SELECT, ARMED, RECORDING, MESSAGE, WAIT_PLAY, PICK_FLEX, CONFIRM_RESET };
 
-struct slice {                    /* one track's Part bytes Bounce changes */
-    uint8_t fx1, fx2, machine, slots[5], rec[12];
+/* A track's own bytes in its Part, in this order: what Bounce and RESET TRACK
+ * change and UNDO puts back (PARTS.md; ot_project.py, ot_spec.py). */
+static const struct { uint16_t at; uint8_t stride, n; } TRACK_BYTES[] = {
+    {P_FX1, 1, 1}, {P_FX2, 1, 1}, {P_MACHINE, 1, 1}, {P_SRC, 30, 30}, {P_PAGES, 24, 24},
+    {P_SETUP, 30, 30}, {P_SLOTS, 5, 5}, {P_PAGES2, 30, 30}, {P_REC, 12, 12},
 };
+#define RANGES (sizeof TRACK_BYTES / sizeof *TRACK_BYTES)
+/* A fresh project's values for one track, in that order (every track the same
+ * but its slots, set in reset_track): STATIC, FX1 FILTER, FX2 DELAY. */
+static const uint8_t FRESH[134] = {
+    0x04, 0x08, 0x00,
+    0x40, 0x00, 0x00, 0x7f, 0x00, 0x4f, 0x40, 0x00, 0x00, 0x7f, 0x00, 0x4f, 0x00, 0x40, 0x00, 0x00, 0x40, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x02, 0x01, 0x7f, 0x40, 0x01,
+    0x20, 0x20, 0x20, 0x00, 0x00, 0x00, 0x00, 0x7f, 0x7f, 0x40, 0x40, 0x7f, 0x00, 0x7f, 0x00, 0x40, 0x00, 0x40,
+    0x2f, 0x00, 0x7f, 0x00, 0x7f, 0x00,
+    0x01, 0x00, 0x00, 0x00, 0x01, 0x40, 0x01, 0x00, 0x00, 0x00, 0x01, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x40,
+    0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x03,
+    0x00, 0x00, 0x01, 0x7f, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x01, 0x01, 0x40, 0x00, 0x09, 0x01, 0x00, 0x00, 0x00, 0xff, 0xff, 0x00,
+};
+#define AMP_AT 6u                 /* in P_PAGES: ATK HOLD REL VOL BAL XVOL */
+#define DEP_AT 3u                 /* in P_PAGES: DEP1-3 */
+static const uint8_t AMP_CLIP[6] = {0x00, 0x7f, 0x7f, 0x40, 0x40, 0x7f};   /* stock's AMP: the clip as recorded */
+
 struct ctx {
     uint32_t bank;
     uint8_t pattern, part, track, merged;
     uint32_t mutes;
-    struct slice part_bytes;
 };
 
 static unsigned phase, consumed_lo, consumed_hi, shown_ticks;
@@ -110,6 +146,7 @@ static struct ctx last;           /* the last finished bounce, for UNDO */
 static unsigned undo_ready;
 static uint8_t record_copy[TRK_BYTES];   /* the track's pattern record as it was (UNDO) */
 static uint8_t record_new[TRK_BYTES];
+static uint8_t part_copy[PART_BYTES];    /* the Part as it was (UNDO; the recorder setup on cancel) */
 static uint8_t part_buf[PART_BYTES];
 
 static void call6(uint32_t fn, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
@@ -146,33 +183,56 @@ static int current(struct ctx *c)
 static int same_place(const struct ctx *a, const struct ctx *b)
 { return a->bank == b->bank && a->pattern == b->pattern && a->part == b->part; }
 
-/* One pass of the track, in master 16ths (6 ticks), or 0 when it is not a
- * whole number from 1 to 64 (RLEN's range). PER TRACK mode: the track's own
- * length and scale (rlen-plen's cave reads the same pair). */
-static unsigned pass_steps(const struct ctx *c)
+static unsigned per_track(const struct ctx *c) { return U8(pattern_at(c) + PAT_MODE) != 0; }
+/* One pass of track t in ticks (a master 16th is 6), or 0. PER TRACK mode: the
+ * track's own length and scale (rlen-plen's cave reads the same pair). */
+static unsigned track_ticks(const struct ctx *c, unsigned t)
 {
     static const uint8_t ticks[7] = {3, 4, 6, 8, 12, 24, 48};   /* 2X ... 1/8X */
-    uint32_t pat = pattern_at(c), rec = record_at(c);
-    unsigned per_track = U8(pat + PAT_MODE) != 0;
-    unsigned len = per_track ? U8(rec + TRK_LEN) : U8(pat + PAT_LEN);
-    unsigned scale = per_track ? U8(rec + TRK_SCALE) : U8(pat + PAT_SCALE);
-    if (scale > 6u || !len) return 0;
-    unsigned t = len * ticks[scale];
-    if (t % 6u || t / 6u > 64u) return 0;
-    return t / 6u;
+    uint32_t pat = pattern_at(c), rec = pat + t * TRK_BYTES;
+    unsigned len = per_track(c) ? U8(rec + TRK_LEN) : U8(pat + PAT_LEN);
+    unsigned scale = per_track(c) ? U8(rec + TRK_SCALE) : U8(pat + PAT_SCALE);
+    return scale > 6u || !len ? 0 : len * ticks[scale];
+}
+static unsigned gcd(unsigned a, unsigned b) { while (b) { unsigned r = a % b; a = b; b = r; } return a; }
+/* The take, in master 16ths, 1 to 64 (RLEN's range), or 0: where the chosen
+ * tracks' passes meet, a whole number of 16ths. Past 64, the longest pass,
+ * rounded up to a 16th, and *longest says so. */
+static unsigned pass_steps(const struct ctx *c, unsigned *longest)
+{
+    unsigned meet = 6u, most = 0, over = 0;
+    *longest = 0;
+    for (unsigned t = 0; t < 8u; ++t) {
+        if (!(c->merged >> t & 1u)) continue;
+        unsigned x = track_ticks(c, t);
+        if (!x) return 0;
+        if (x > most) most = x;
+        if (!over) { meet = meet / gcd(meet, x) * x; over = meet > 64u * 6u; }
+    }
+    if (!over) return meet / 6u;
+    *longest = 1;
+    most = (most + 5u) / 6u;
+    return most <= 64u ? most : 0;
 }
 
-static void read_slice(struct slice *s, uint32_t part, unsigned t)
+/* Track t's own bytes into the Part image `to`: from a Part image (whole) or from FRESH's order. */
+static void put_track(uint8_t *to, const uint8_t *from, unsigned t, unsigned whole)
 {
-    s->fx1 = U8(part + P_FX1 + t); s->fx2 = U8(part + P_FX2 + t); s->machine = U8(part + P_MACHINE + t);
-    copy(s->slots, (const volatile uint8_t *)(uintptr_t)(part + P_SLOTS + 5u * t), 5);
-    copy(s->rec, (const volatile uint8_t *)(uintptr_t)(part + P_REC + 12u * t), 12);
+    unsigned k = 0;
+    for (unsigned r = 0; r < RANGES; ++r) {
+        unsigned at = TRACK_BYTES[r].at + TRACK_BYTES[r].stride * t;
+        for (unsigned i = 0; i < TRACK_BYTES[r].n; ++i, ++k) to[at + i] = whole ? from[at + i] : from[k];
+    }
 }
-static void write_slice(uint8_t *part, const struct slice *s, unsigned t)
+/* Paste the Part image, then bring the track's machine and live parameters in
+ * line with it: the transition Part Reload runs when the type changed, else
+ * stock's parameter load (relive() in the base's machine_registry.c). */
+static void paste(const struct ctx *c, unsigned t, unsigned old)
 {
-    part[P_FX1 + t] = s->fx1; part[P_FX2 + t] = s->fx2; part[P_MACHINE + t] = s->machine;
-    for (unsigned i = 0; i < 5u; ++i) part[P_SLOTS + 5u * t + i] = s->slots[i];
-    for (unsigned i = 0; i < 12u; ++i) part[P_REC + 12u * t + i] = s->rec[i];
+    call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, c->part);
+    unsigned now = part_buf[P_MACHINE + t];
+    if (old != now) call3(MACHINE_SET, c->part, t, old);
+    else if ((U8(CUR_PART) & 3u) == c->part && !U8(LOADING)) call3(RELOAD_PARAMS, U8(BANK_INDEX), c->part, t);
 }
 
 /* The mute and cue long and its battery-backed copy, as stock's mute stores it. */
@@ -223,8 +283,9 @@ static void write_record(const struct ctx *c, const uint8_t *src)
     call1(TRACK_PREP, c->track);
 }
 
-/* A Modwerk machine (Grain, POLY8 ...) signs the track in the Part; only the
- * base switches a track off one, so Bounce does not bounce into it yet. */
+/* A Modwerk machine (Grain, a synth ...) signs the track in the Part. Only the
+ * base switches a track off one (its leave clears the machine's own bytes), so
+ * the player picks FLEX or STATIC in the chooser and Bounce waits for it. */
 static unsigned modwerk_machine(uint32_t part, unsigned t)
 {
     uint32_t s = part + P_SIG + 30u * t;
@@ -241,6 +302,7 @@ static void open_select(void)
 {
     struct ctx c;
     if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY) return;
+    if (phase == PICK_FLEX) phase = CLOSED;   /* the take stays in the recorder buffer, nothing else changed */
     if (!current(&c)) { show("AUDIO TRACKS ONLY"); return; }
     copy_ctx(&arm, &c); arm.merged = (uint8_t)(1u << c.track);
     phase = SELECT; message = 0; redraw();
@@ -250,17 +312,17 @@ static void start(void)
 {
     struct ctx now;
     if (!current(&now) || !same_place(&now, &arm) || now.track != arm.track) { show("TRACK CHANGED"); return; }
-    unsigned t = arm.track, steps = pass_steps(&arm);
+    unsigned t = arm.track, longest, steps = pass_steps(&arm, &longest);
     unsigned merge = arm.merged != (uint8_t)(1u << t);
     if (!steps) { show("PASS OVER 64 STEPS"); return; }
     if (recording(t)) { show("RECORDER BUSY"); return; }
     uint32_t part = part_at(&arm);
-    if (modwerk_machine(part, t)) { show("MODWERK MACHINE: SET FLEX"); return; }
     arm.mutes = U32(MUTES);
-    read_slice(&arm.part_bytes, part, t);
+    undo_ready = 0;                   /* Bounce's copy now holds this track */
+    copy(part_copy, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
     copy(record_copy, (const volatile uint8_t *)(uintptr_t)record_at(&arm), TRK_BYTES);
 
-    copy(part_buf, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
+    copy(part_buf, part_copy, PART_BYTES);
     uint8_t *r = part_buf + P_REC + 12u * t;
     r[REC_INAB] = 0; r[REC_INCD] = 0; r[REC_RLEN] = (uint8_t)(steps - 1u);
     r[REC_SRC3] = (uint8_t)(merge ? SRC3_CUE : t + 1u); r[REC_QREC] = QREC_PLEN;
@@ -281,11 +343,41 @@ static void cancel(const char *why)
     if (current(&now) && same_place(&now, &arm)) {
         uint32_t part = part_at(&arm);
         copy(part_buf, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
-        for (unsigned i = 0; i < 12u; ++i) part_buf[P_REC + 12u * t + i] = arm.part_bytes.rec[i];
+        for (unsigned i = 0; i < 12u; ++i) part_buf[P_REC + 12u * t + i] = part_copy[P_REC + 12u * t + i];
         call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, arm.part);
     }
     if (U32(MUTES) != arm.mutes) set_mutes(arm.mutes);
     show(why);
+}
+
+/* The Part and the record of a FLEX track playing the take, from the Part as
+ * it is now (a machine track: after the player picked FLEX). */
+static void apply_clip(void)
+{
+    unsigned t = arm.track, longest;
+    uint32_t part = part_at(&arm);
+    unsigned old = U8(part + P_MACHINE + t), steps = pass_steps(&arm, &longest);
+    copy(part_buf, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
+    for (unsigned i = 0; i < 12u; ++i) part_buf[P_REC + 12u * t + i] = part_copy[P_REC + 12u * t + i];
+    part_buf[P_MACHINE + t] = FLEX; part_buf[P_FX1 + t] = 0; part_buf[P_FX2 + t] = 0;
+    part_buf[P_SLOTS + 5u * t + FLEX] = (uint8_t)(0x80u + t);
+    for (unsigned k = 0; k < 12u; ++k)                      /* stock's FLEX page and setup */
+        part_buf[(k < 6u ? P_SRC : P_SETUP) + 30u * t + 6u + k % 6u] = U8(FLEX_DEFAULTS + k);
+    uint8_t *pages = part_buf + P_PAGES + 24u * t;
+    for (unsigned k = 0; k < 3u; ++k) pages[DEP_AT + k] = 0;  /* no LFO moves the clip */
+    for (unsigned k = 0; k < 6u; ++k) pages[AMP_AT + k] = AMP_CLIP[k];
+    paste(&arm, t, old);
+
+    for (unsigned i = 0; i < TRK_BYTES; ++i) record_new[i] = record_copy[i];
+    for (unsigned i = 0; i < 64u; ++i) record_new[i] = 0;                 /* the eight step masks */
+    record_new[7] = 1;                                                    /* mask 0, step 1 */
+    for (unsigned i = 0; i < 64u * 32u; ++i) record_new[TRK_LOCKS + i] = 0xffu;
+    if (per_track(&arm) && steps) { record_new[TRK_LEN] = (uint8_t)steps; record_new[TRK_SCALE] = 2; } /* 1X: one pass */
+    write_record(&arm, record_new);
+
+    uint32_t mutes = arm.mutes | ((uint32_t)(arm.merged & (uint8_t)~(1u << t)) << 8);
+    if (U32(MUTES) != mutes) set_mutes(mutes);
+    copy_ctx(&last, &arm); undo_ready = 1;
 }
 
 static void finish(void)
@@ -294,47 +386,89 @@ static void finish(void)
     unsigned t = arm.track;
     if (!current(&now) || !same_place(&now, &arm)) { cancel("PATTERN CHANGED"); return; }
     if (!U32(LIMIT + 4u * t)) { cancel("TAKE INCOMPLETE"); return; }
-    uint32_t part = part_at(&arm);
-    unsigned old = U8(part + P_MACHINE + t);
-    copy(part_buf, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
-    struct slice s;                           /* the recorder setup as it was */
-    copy((uint8_t *)&s, (const uint8_t *)&arm.part_bytes, sizeof s);
-    s.machine = FLEX; s.fx1 = 0; s.fx2 = 0; s.slots[FLEX] = (uint8_t)(0x80u + t);
-    write_slice(part_buf, &s, t);
-    call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, arm.part);
-    if (old != FLEX) call3(MACHINE_SET, arm.part, t, old);
-
-    for (unsigned i = 0; i < TRK_BYTES; ++i) record_new[i] = record_copy[i];
-    for (unsigned i = 0; i < 64u; ++i) record_new[i] = 0;                 /* the eight step masks */
-    record_new[7] = 1;                                                    /* mask 0, step 1 */
-    for (unsigned i = 0; i < 64u * 32u; ++i) record_new[TRK_LOCKS + i] = 0xffu;
-    write_record(&arm, record_new);
-
-    uint32_t mutes = arm.mutes | ((uint32_t)(arm.merged & (uint8_t)~(1u << t)) << 8);
-    if (U32(MUTES) != mutes) set_mutes(mutes);
-    copy_ctx(&last, &arm); undo_ready = 1;
+    if (modwerk_machine(part_at(&arm), t)) {   /* the take is in; the machine plays on until the player picks FLEX */
+        uint32_t part = part_at(&arm);
+        copy(part_buf, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
+        for (unsigned i = 0; i < 12u; ++i) part_buf[P_REC + 12u * t + i] = part_copy[P_REC + 12u * t + i];
+        call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, arm.part);
+        if (U32(MUTES) != arm.mutes) set_mutes(arm.mutes);
+        phase = PICK_FLEX; message = 0; redraw();
+        return;
+    }
+    apply_clip();
     show("BOUNCED");
+}
+
+/* After a machine track's take: once the player has picked FLEX for it, finish. */
+static void pick_tick(void)
+{
+    struct ctx now;
+    uint32_t part = part_at(&arm);
+    if (!current(&now) || !same_place(&now, &arm)) { show("TAKE LEFT IN BUFFER"); return; }
+    unsigned type = U8(part + P_MACHINE + arm.track);
+    if (type != FLEX) { show("TAKE LEFT IN BUFFER"); return; }   /* the player picked another machine */
+    if (!modwerk_machine(part, arm.track)) { apply_clip(); show("BOUNCED"); }
+}
+
+/* RESET TRACK: a fresh project's STATIC track, its slots its own, no trigs or locks. */
+static void reset_track(void)
+{
+    struct ctx c;
+    if (!current(&c) || c.track != arm.track || !same_place(&c, &arm)) { show("TRACK CHANGED"); return; }
+    unsigned t = c.track;
+    uint32_t part = part_at(&c);
+    if (modwerk_machine(part, t)) { show("PICK STATIC FIRST"); return; }
+    if (recording(t)) { show("RECORDER BUSY"); return; }
+    c.merged = (uint8_t)(1u << t); c.mutes = U32(MUTES);
+    copy(part_copy, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
+    copy(record_copy, (const volatile uint8_t *)(uintptr_t)record_at(&c), TRK_BYTES);
+    unsigned old = part_copy[P_MACHINE + t];
+    copy(part_buf, part_copy, PART_BYTES);
+    put_track(part_buf, FRESH, t, 0);
+    uint8_t *slots = part_buf + P_SLOTS + 5u * t;
+    slots[0] = slots[1] = (uint8_t)t; slots[4] = (uint8_t)(0x80u + t);
+    paste(&c, t, old);
+
+    for (unsigned i = 0; i < TRK_BYTES; ++i) record_new[i] = 0;
+    for (unsigned i = 0x40u; i < 0x48u; ++i) record_new[i] = 0xaau;     /* a fresh pattern's mask 8 */
+    record_new[TRK_LEN] = record_copy[TRK_LEN]; record_new[TRK_SCALE] = record_copy[TRK_SCALE];
+    record_new[0x53] = 0xffu;
+    for (unsigned i = 0; i < 64u * 32u; ++i) record_new[TRK_LOCKS + i] = 0xffu;
+    record_new[TRK_BYTES - 1u] = record_copy[TRK_BYTES - 1u];             /* not this track's (the next record) */
+    write_record(&c, record_new);
+    copy_ctx(&last, &c); undo_ready = 1;
+    show("TRACK RESET");
+}
+
+static void open_reset(void)
+{
+    struct ctx c;
+    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY) return;
+    if (phase == PICK_FLEX) phase = CLOSED;
+    if (!current(&c)) { show("AUDIO TRACKS ONLY"); return; }
+    copy_ctx(&arm, &c); arm.merged = (uint8_t)(1u << c.track);
+    phase = CONFIRM_RESET; message = 0; redraw();
 }
 
 static void undo(void)
 {
     struct ctx now;
     if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY) return;
+    if (phase == PICK_FLEX) { show("TAKE LEFT IN BUFFER"); return; }
     if (!undo_ready) { show("NOTHING TO UNDO"); return; }
     if (!current(&now) || !same_place(&now, &last)) { show("UNDO: OPEN ITS PATTERN"); return; }
     unsigned t = last.track;
     uint32_t part = part_at(&last);
     unsigned old = U8(part + P_MACHINE + t);
     copy(part_buf, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
-    write_slice(part_buf, &last.part_bytes, t);
-    call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, last.part);
-    if (old != last.part_bytes.machine) call3(MACHINE_SET, last.part, t, old);
+    put_track(part_buf, part_copy, t, 1);         /* a Modwerk machine's signature too: the base takes it as a paste */
+    paste(&last, t, old);
     write_record(&last, record_copy);
     uint32_t bits = (uint32_t)last.merged << 8;
     uint32_t mutes = (U32(MUTES) & ~bits) | (last.mutes & bits);
     if (U32(MUTES) != mutes) set_mutes(mutes);
     undo_ready = 0;
-    show("BOUNCE UNDONE");
+    show("UNDONE");
 }
 
 /* ---- hooks ---- */
@@ -347,7 +481,8 @@ void module_tick(struct modwerk_runtime_api *api)
     } else if (phase == RECORDING) {
         if (!U32(TRANSPORT)) cancel("STOPPED - NO BOUNCE");
         else if (!recording(arm.track)) finish();
-    } else if (phase == MESSAGE && ++shown_ticks > 90u) close_view();
+    } else if (phase == PICK_FLEX) pick_tick();
+    else if (phase == MESSAGE && ++shown_ticks > 90u) close_view();
     /* The readout: phase, merged tracks, transport, the track's recorder, UNDO ready. */
     api->value = (uint32_t)phase << 24 | (uint32_t)arm.merged << 16 | (U32(TRANSPORT) ? 0x200u : 0)
                | (recording(arm.track) ? 0x100u : 0) | undo_ready;
@@ -363,9 +498,13 @@ int module_key(int code, int pressed)
         *consumed &= ~bit; return 1;
     }
     if (*consumed & bit) return 1;
-    if (phase == CLOSED) {
+    if (phase == CLOSED || phase == PICK_FLEX) {    /* PICK FLEX leaves every key to the chooser */
         if (code != K_REC || !held(K_DOWN)) return 0;
         open_select();
+    } else if (phase == CONFIRM_RESET) {
+        if (code == K_YES) reset_track();
+        else if (code == K_NO) close_view();
+        else return 0;
     } else if (phase == SELECT) {
         if (code < 8) {
             if ((unsigned)code != arm.track) arm.merged ^= (uint8_t)(1u << code);
@@ -387,7 +526,7 @@ int module_key(int code, int pressed)
 int module_enc(int encoder, int delta)
 {
     (void)encoder; (void)delta;
-    return phase == SELECT;           /* no stock edit under the open window */
+    return phase == SELECT || phase == CONFIRM_RESET;   /* no stock edit under the open window */
 }
 
 /* ---- drawing: frame[x * 8 + 7 - y / 8], bit y % 8 (hello.c) ---- */
@@ -430,14 +569,30 @@ static void append(char *at, const char *s)
 void module_draw(unsigned char *frame)
 {
     if (phase == CLOSED || !frame) return;
+    if (phase == PICK_FLEX) {                      /* a strip, so the chooser stays readable */
+        char line[24];
+        line[0] = 0; append(line, "BOUNCED: T"); line[10] = (char)('1' + arm.track); line[11] = 0;
+        append(line, " PICK FLEX");
+        fill(frame, 0, 56, 128, 8, 0);
+        text(frame, 2, 57, line);
+        invert(frame, 0, 56, 128, 8);
+        return;
+    }
     fill(frame, 6, 10, 116, 44, 0);
     frame_box(frame, 6, 10, 116, 44);
     char title[12];
     title[0] = 0; append(title, "BOUNCE T");
     title[8] = (char)('1' + arm.track); title[9] = 0;
+    if (phase == CONFIRM_RESET) { title[0] = 0; append(title, "RESET T"); title[7] = (char)('1' + arm.track); title[8] = 0; }
     text(frame, 10, 13, phase == MESSAGE ? "BOUNCE" : title);
     invert(frame, 7, 12, 114, 7);
     if (phase == MESSAGE) { text(frame, 10, 27, message ? message : ""); return; }
+    if (phase == CONFIRM_RESET) {
+        text(frame, 10, 24, "STOCK STATIC TRACK");
+        text(frame, 10, 31, "NO TRIGS, NO LOCKS");
+        text(frame, 10, 45, "YES: RESET NO: BACK");
+        return;
+    }
     for (unsigned t = 0; t < 8u; ++t) {
         char label[3];
         label[0] = 'T'; label[1] = (char)('1' + t); label[2] = 0;
@@ -448,8 +603,8 @@ void module_draw(unsigned char *frame)
     if (phase == SELECT) {
         char line[24];
         line[0] = 0; append(line, "PASS ");
-        unsigned steps = pass_steps(&arm);
-        if (steps) { number(line + 5, steps); append(line, " STEPS"); }
+        unsigned longest, steps = pass_steps(&arm, &longest);
+        if (steps) { number(line + 5, steps); append(line, longest ? " (LONGEST)" : " STEPS"); }
         else append(line, "OVER 64 STEPS");
         text(frame, 10, 31, line);
         text(frame, 10, 38, "TRIG 1-8: MERGE");
@@ -461,6 +616,6 @@ void module_draw(unsigned char *frame)
 }
 
 /* ---- FUNC+PART: the base's Part Edit window (ot_part_menu) ---- */
-static const char *const bounce_actions[2] = {"BOUNCE TRACK", "UNDO BOUNCE"};
-static void bounce_choose(unsigned action) { if (action) undo(); else open_select(); }
-struct modwerk_part_menu bounce_part_menu = {MODWERK_PART_MENU_ABI, "BOUNCE", 2u, bounce_actions, bounce_choose, 0};
+static const char *const bounce_actions[3] = {"BOUNCE TRACK", "RESET TRACK", "UNDO"};
+static void bounce_choose(unsigned action) { if (action == 2u) undo(); else if (action) open_reset(); else open_select(); }
+struct modwerk_part_menu bounce_part_menu = {MODWERK_PART_MENU_ABI, "BOUNCE", 3u, bounce_actions, bounce_choose, 0};
