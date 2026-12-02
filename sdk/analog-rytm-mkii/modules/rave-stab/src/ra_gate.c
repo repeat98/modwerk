@@ -69,22 +69,3 @@ int ra_gate_block(struct ra_gate *g, int32_t state, uint32_t rate, uint32_t leve
     }
     return 0;
 }
-
-void ra_solo_hit(struct ra_solo *s, int v)
-{
-    if (s->owner >= 0 && s->owner != v)
-        s->ending |= (uint8_t)(1u << s->owner);
-    s->owner = (int8_t)v;
-    s->ending &= (uint8_t)~(1u << v);
-}
-
-int ra_solo_block(struct ra_solo *s, int v)
-{
-    if (v == s->owner)
-        return RA_PLAY;
-    if (s->ending & (1u << v)) {
-        s->ending &= (uint8_t)~(1u << v);
-        return RA_FADE_OUT;
-    }
-    return RA_SILENT;
-}

@@ -21,17 +21,4 @@ int ra_gate_block(struct ra_gate *g, int32_t state, uint32_t rate, uint32_t leve
 /* Blocks a fall with this rate word takes over the whole range, with margin. */
 uint32_t ra_gate_blocks(uint32_t rate);
 
-/* One SY RAVE at a time: six notes cost about 7 % of the audio block, so however many
- * tracks hold the machine only the last one hit plays. A voice another hit took over plays
- * one more block fading out (no click), then silence: the base ends its hit. */
-struct ra_solo {
-    int8_t owner;                   /* the voice that plays, -1 none yet */
-    uint8_t ending;                 /* voices to fade out this block, one bit each */
-};
-enum { RA_SILENT, RA_FADE_OUT, RA_PLAY };
-
-void ra_solo_hit(struct ra_solo *s, int v);
-/* What voice v renders this block: RA_PLAY, RA_FADE_OUT (its last block) or RA_SILENT. */
-int ra_solo_block(struct ra_solo *s, int v);
-
 #endif

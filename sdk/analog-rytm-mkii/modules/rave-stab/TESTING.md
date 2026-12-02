@@ -120,26 +120,25 @@ Edge cases: the table above, one row a case (or "Edge cases: none, because …")
 - On a unit: the register tap, the sound by ear (the developer is playing it), locks, the filter after it, several voices at once, the CPU meter, a project save and a power cycle.
 - In rytm-emu: not run.
 
-## 0.2.0-experimental: quiet after the AMP, one voice, lighter (1 Dec 2026)
+## 0.2.0-experimental: quiet after the AMP, lighter, on pads 1 to 8 (1 and 2 Dec 2026)
 
 The author reported the unit hanging with SY RAVE loaded beside other modules, and asked for a low-cost version on every pad. 0.1.0 had no envelope of its own and never fell below the base's −102 dB, so every track that had played it rendered on for good, 6.8 % each.
 
 ### Host tests
 
-44 checks pass (`tools/run_host_test.sh`), 13 new:
+38 checks pass (`tools/run_host_test.sh`), among them:
 
 - The render against 0.1.0's, kept as `tools/ra_ref.c`: WAV 0 to 127 (both sides of 64), STR 0, 40 and 127, every fourth chord, every register, PCH, three hits on different notes, with TUN (to 127, the top note near 4 kHz), WAV and DET moved while it rings: within 498 LSB, −132.7 dB under full scale.
 - The AMP gate (`src/ra_gate.c`): a linear fall closes at its estimate (22 blocks); a hold never closes; a one-pole release closes (36 blocks); a new hit reopens it; an idle amp after a hold closes at once; the grace after a hit ignores an idle amp.
-- One voice (`ra_solo`): a second track takes over and the first fades out for one block; a retrig keeps its track; two takeovers in one block fade both; an old track hit again plays again.
 
 ### Unit, RV09 to RV13 (1 Dec 2026)
 
 One MKII on OS 1.74, its flash holding DV01. Each build RAM-booted over the link (`rytm_link.py ramboot`); nothing written to the flash. All on the development base's voices variant `d430033c` (main `7e55ba8ac`). The meter is the base's `mw_voice_meter`, slot 39's record; the machine set over MIDI (CC 15 = 39 on the track's channel; SYNTH knobs are CC 16 LEV, 17 TUN, 18 STR, 19 CHD, 20 VOI, 21 DET, 22 WAV, 23 PCH; AMP CC 78 ATK, 79 HLD, 80 DEC) and played with note 36 or 48.
 
-- RV09 (the AMP gate as SY MONO's, a lighter render, pads 1 to 8): a voice still rendered on at rest. The kit's AMP went from hold straight to idle (state −1, record 0/0), which the gate read as AMP DEC at INF.
+- RV09 (the AMP gate as SY MONO's, a lighter render, pads 1 to 8): a voice still rendered on at rest, while `ra_amp` read state −1 with record 0/0 on all eight voices at once. Read then as a hold going straight to idle; RV14 (below) shows a hold does not: what set −1 on RV09 was not found. The gate treats −1 as closed after its grace, which the Rytm guide gives only after a choke.
 - RV10 (an idle amp closes the gate): blocks a second for slot 39 every 0.25 s after a hit, HLD 0: at DEC 40, 0 after about 0.85 s; at DEC 70, 0 after about 3.4 s; at DEC 127 (INF), rendering on, as it should. Same settings, RV10 7.6 % of a block a voice against 0.1.0 (RV07, booted for the comparison) 8.05 %.
 - A probe (RP01, render replaced by a constant): 0.6 % for the base and the module's glue. A second probe (RP02, chosen by DET) split the render: per-block setup 2.8 % (2^x and a divide per note every block), the BLEP's per-sample tests 2.8 %.
-- RV11 (one SY RAVE at a time): the machine on six tracks, AMP DEC INF, each hit in turn: 1,500 blocks a second throughout, one voice, 7.6 % mean.
+- RV11 (a build that let one SY RAVE play at a time, dropped in RV15): the machine on six tracks, AMP DEC INF, each hit in turn: one voice, 7.6 % mean.
 - RV13 (steps kept while the pitch holds; between edges a note is a line and a level, only the samples at an edge worked out): mean over 2 s ringing, note 48, LEV 100, STR 0, PCH 64, VOI 0, DET 0 unless given: MIN7 WAV 32 4.89 %; WAV 0 4.03 %; WAV 64 5.01 %; WAV 100 4.55 %; DET 80 4.54 %; EURK 4.64 %; OCT with VOI WIDE 6.45 %; PCH 127 4.56 %; TUN 120 5.88 %. Dearest block since boot 7.87 %. RV12 (the steps kept, and the line only for blocks with no edge) measured 5.85 % for MIN7 WAV 32.
 - The author on RV11, a full groove playing, SY RAVE on LT only, played chromatically while turning knobs: the page went slow and the knobs jumped; with LT on its stock machine, fine. On RV13, the same: fine ("Va fino").
 
@@ -148,11 +147,20 @@ One MKII on OS 1.74, its flash holding DV01. Each build RAM-booted over the link
 | A track left on SY RAVE at rest | 0.1.0 rendered for good | meter, blocks a second after a hit at DEC 40 and 70 | pass: 0 within 1 s and 3.4 s (RV10) |
 | AMP DEC INF | the gate must not stop a held chord | meter 5 s after a hit at DEC 127 | pass: still rendering (RV10) |
 | AMP hold then idle (the author's kit) | no fall record ever sent | read `ra_amp` over the link, then RV10's gate | pass: goes quiet (RV10) |
-| SY RAVE on six tracks at once | six ringing would take half the block | CC 15 on six channels, DEC INF, hits in turn | pass: one voice, 7.6 % (RV11) |
+| SY RAVE on six tracks at once | six ringing at RV11's cost would take half the block | CC 15 on six channels, DEC INF, hits in turn | pass: 14.5 % in all, the link unchanged (RV15) |
 | Beside a full groove | the block's spare time is shared | the author by ear, chromatic play and knob turns | pass on RV13 (as reported); RV11 slow |
 | Moving TUN, DET, PCH while it rings | the kept steps must follow the pitch | host match test with moves | pass on the host |
 | High notes | more edges a block | host match with TUN 127 at +1; meter at TUN 120 | pass: −132.7 dB; 5.88 % |
-| A takeover's fade | a cut would click | host test of the rule; one block fade in `machine.c` | rule pass on the host; the click by ear not judged |
-| Project save and power cycle | the register in mod storage | — | not run: the author's own stage |
+| Project save and power cycle | the sound's settings and the register in mod storage | the author, RV14 | pass (as reported, below) |
 
-Not tested: the hang the author saw beside other modules, with their set (which modules was not reported); a project save and power cycle; rytm-emu.
+### Unit, RV14 and RV15 (2 Dec 2026), after the review
+
+On main's development voices base `7814615b` (main `74edba5a5`, after the Rytm base 0.7.1 merge, #1934), RAM-booted, nothing written to the flash.
+
+- **RV14 is the pinned package itself:** `link-image.mjs` with the base and `sdk/imports/packages/rave-stab/rave-stab-0.2.0-experimental-os1.74.elemod` (`bfd5e98b…`) as a prebuilt `--elemod`, not the source; image `f73a1d82…`. RV13 had been a local build of the same source.
+- **The AMP, slot 39's blocks a second every 0.35 s after a hit on BD (RV14):** HLD 60 with DEC INF, rendering throughout 6 s; DEC INF, throughout 4 s; DEC 100, throughout 10 s; HLD 60 with DEC 60, 0 after 3.8 s; DEC 40, 0 after 1.4 s; DEC 0, 0 within 0.7 s (after HLD 60, 1.4 s). `ra_amp`'s state went 2 (hold) then 3 and stayed 3 after every decay; −1 never showed, nor with a pattern playing and stopped by the author (states 1, 2 and 3 only). The chord rings until the AMP closes. This matches the Rytm guide's note (#2500): state 3 after a decay, −1 only after a choke.
+- **A save and power cycle (the author, RV14):** BD and BT held SY RAVE, CHD MAJ, AMP DEC INF, set over MIDI. Saved as a new project, RAVETEST; the Rytm powered off and on (DV01 from the flash), RV14 RAM-booted again, RAVETEST loaded: both tracks SY RAVE, CHD MAJ, DEC INF, a chord on each pad.
+- **A takeover by ear (the author, RV14):** the two tracks panned left and right, hit in turn while one rang: no click. The author asked for several to ring together instead of one taking over.
+- **RV15 (no takeover, this source):** six tracks (BD, SD, RS, BT, LT, MT) on SY RAVE, DEC INF, hit in turn: 4.0 % with one ringing, 8.5 % with three, 14.5 % with six (2.4 % a voice), the link answering in 16 to 50 ms throughout. Then five minutes of the author's full groove with up to six SY RAVE ringing, played chromatically while turning knobs: the most 14.5 % in all, 9.1 % at the dearest block, the link under 50 ms but once (0.5 s). The author: "solid like a rock".
+
+Not tested: the hang the author saw beside other modules, with their set (which modules was not reported); rytm-emu.

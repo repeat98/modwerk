@@ -54,9 +54,7 @@
     "requires": [],
     "conflicts": [],
     "limitations": [
-      "Built for OS 1.74 only, on the Modwerk base's digital voices.",
-      "One SY RAVE plays at a time: it can sit on several tracks, but a hit on one fades out the one that was ringing. Use one track; for more chords at once, sample them.",
-      "Not tested yet: a project save and power cycle with the register."
+      "Built for OS 1.74 only, on the Modwerk base's digital voices."
     ]
   },
   "platform": {
@@ -76,9 +74,9 @@
     "memoryBytes": 4900,
     "fastBytes": null,
     "load": {
-      "display": "about 5 % of a block while it rings (8 % at most), nothing once its AMP has closed",
+      "display": "about 5 % of a block while one rings (8 % at most), about 15 % for six at once, nothing once its AMP has closed",
       "method": "hardware",
-      "conditions": "mw_voice_meter on a MKII, OS 1.74, RV13: one voice ringing 2 s per setting; mean 4.0 % (saw) to 6.5 % (a wide chord high up), 4.9 % for MIN7 with WAV 32; dearest block 7.9 %; 0 blocks a second within about a second of an AMP decay of 40."
+      "conditions": "mw_voice_meter on a MKII, OS 1.74, RV13: one voice ringing 2 s per setting; mean 4.0 % (saw) to 6.5 % (a wide chord high up), 4.9 % for MIN7 with WAV 32; dearest block 7.9 %; 0 blocks a second within about a second of an AMP decay of 40. RV15: six voices ringing at once, AMP DEC INF, 14.5 % of the block in all (2.4 % a voice); over five minutes of the author's full groove with up to six ringing, 9.1 % at the dearest block, the link answering in under 50 ms."
     }
   },
   "evidence": {
@@ -91,20 +89,20 @@
     "hardware": {
       "model": "Analog Rytm MKII",
       "release": "1.74",
-      "testedOn": "2026-12-01",
+      "testedOn": "2026-12-02",
       "tester": "chevyone",
       "durationMinutes": null,
-      "summary": "0.2.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link (RV09 to RV13 on the development base's voices variant d430033c; RV13, whose sha256 this is, holds this source). mw_voice_meter: about 5 % of the block a voice while it rings (4.0 % to 6.5 % by setting, 7.9 % at the dearest block), 0 within a second of an AMP decay of 40; on six tracks one voice plays. The author, by ear, a full groove with SY RAVE on LT played chromatically while turning knobs: fine on RV13.",
+      "summary": "0.2.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link (RV09 to RV13 on the development voices base d430033c; RV14 and RV15 on main's base 7814615b). mw_voice_meter: about 5 % of the block a voice while it rings (4.0 % to 6.5 % by setting), six together 14.5 %; 0 once the AMP has closed; HLD 60 with DEC INF and DEC 100 keep ringing. The author: a full groove with up to six SY RAVE ringing, played chromatically while turning knobs, solid; no click between tracks; a project saved, power-cycled and reloaded kept SY RAVE's settings (RV14, the pinned package).",
       "limitations": [
         "Ran from RAM on a development base with a USB test link, not the published base.",
-        "Not run: a project save and power cycle with the register; the author's other modules beside it; rytm-emu."
+        "Not run: the author's other modules beside it (the set that hung was not named); rytm-emu."
       ]
     },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host: 44 checks, 0.1.0's 31 and 13 for 0.2.0: the render against 0.1.0's within -132.7 dB, the AMP gate and the one-voice rule (tools/host_test.c). On a MKII (RV09-RV13): the CPU meter per setting, quiet after the AMP, one voice on six tracks, and the author's listening beside a full groove.",
+    "summary": "Host: the render against 0.1.0's within -132.7 dB and the AMP gate (tools/host_test.c). On a MKII (RV09-RV15): the CPU meter per setting and six at once, quiet after the AMP, held chords ringing, a save and power cycle, and the author's listening beside a full groove.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",

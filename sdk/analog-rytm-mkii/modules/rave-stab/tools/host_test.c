@@ -476,35 +476,6 @@ int main(void)
         CHECK(ra_gate_block(&g, -1, 0, 0), "the grace after a hit ignores an idle amp");
     }
 
-    {
-        /* one SY RAVE at a time: the last track hit plays, the one before fades out once.
-         * (CHECK evaluates its condition twice: the calls go into variables first.) */
-        struct ra_solo s = { -1, 0 };
-        int a = ra_solo_block(&s, 3);
-        CHECK(a == RA_SILENT, "nothing hit yet: silent");
-        ra_solo_hit(&s, 0);
-        a = ra_solo_block(&s, 0);
-        CHECK(a == RA_PLAY, "the hit voice plays");
-        ra_solo_hit(&s, 4);
-        a = ra_solo_block(&s, 4);
-        int b = ra_solo_block(&s, 0), c = ra_solo_block(&s, 0);
-        CHECK(a == RA_PLAY && b == RA_FADE_OUT && c == RA_SILENT, "a second track takes over; the first fades out for one block");
-        ra_solo_hit(&s, 4);
-        a = ra_solo_block(&s, 0);
-        b = ra_solo_block(&s, 4);
-        CHECK(a == RA_SILENT && b == RA_PLAY, "a retrig of the same track keeps it");
-        ra_solo_hit(&s, 1);
-        ra_solo_hit(&s, 2);
-        a = ra_solo_block(&s, 4);
-        b = ra_solo_block(&s, 1);
-        c = ra_solo_block(&s, 2);
-        CHECK(a == RA_FADE_OUT && b == RA_FADE_OUT && c == RA_PLAY, "two takeovers in one block fade both out");
-        ra_solo_hit(&s, 4);
-        a = ra_solo_block(&s, 4);
-        b = ra_solo_block(&s, 2);
-        CHECK(a == RA_PLAY && b == RA_FADE_OUT, "an old track hit again plays again");
-    }
-
     printf(failed ? "FAILED\n" : "all passed\n");
     return failed;
 }

@@ -51,7 +51,7 @@ SYNTH page:
 
 ## Usage
 
-The machine list of any track on pads 1 to 8 (BD, SD, RS/CP, BT, LT, MT/HT), in the SY section (FUNC + SRC). One SY RAVE plays at a time: put it on the track you want it on (LT, MT or HT leave the stronger analog voices free). On a second track, a hit there fades out the chord that was ringing on the first. For more chords at once, sample them.
+The machine list of any track on pads 1 to 8 (BD, SD, RS/CP, BT, LT, MT/HT), in the SY section (FUNC + SRC). Put it on as many of them as you like (LT, MT or HT leave the stronger analog voices free): each rings on its own until its track's AMP closes.
 
 ### Quick tutorial
 
@@ -71,7 +71,7 @@ None: SY RAVE is a machine of its own in the machine list. Its CHD and VOI knobs
 - The register is not a parameter a lock or the LFO can reach; a sound lock carries it.
 - CHD and VOI turn through 0..127 like any knob: about ten clicks a chord and fourteen a voicing. A knob that steps one name a click needs a stepped dial in the base, which it does not have yet.
 - STR sits on sound index 11, where stock machines have DEC, and answers its MIDI CC: a sound saved before 0.1.0's STR strums by its old DEC value (127 the widest strum); set STR to 0 for none.
-- One SY RAVE plays at a time, whichever track holds it: a hit on another SY RAVE track fades the ringing one out over 0.7 ms. Six notes cost about 5 % of the Rytm's audio block while they ring (4 % as a saw, 6.5 % for a wide chord high up, 8 % at the dearest block, measured on a MKII), so one fits beside a full groove; several together would not.
+- One SY RAVE costs about 5 % of the Rytm's audio block while it rings (4 % as a saw, 6.5 % for a wide chord high up, 8 % at the dearest block); several share the work, so six ringing together cost about 15 % (measured on a MKII). Six held at once beside a full groove, played chromatically while turning knobs, ran smoothly.
 - It goes quiet once the track's AMP has closed (its decay or release done, or the AMP idle) and costs nothing until its next trig. With AMP DEC at INF the chord rings, and costs, until the next hit.
 
 ## Tests and measurements
