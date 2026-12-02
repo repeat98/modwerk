@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "defrost",
   "version": "0.1.0-experimental",
-  "sourceSha256": "84e8167e19ab1ff57d34b6456fa4a8874bbd65febc0ae267708c5bd30fee8b0d",
+  "sourceSha256": "0b67164c09f6d322f172a71a0004bf0ce3a74211f62e00e2d28347f2c4751c3f",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {

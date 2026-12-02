@@ -957,8 +957,8 @@
       "fills": 0,
       "name": "Defrost",
       "module": "b564073e",
-      "bytes": 932,
-      "sha256": "c3b130b58e0d5ec023b2701370bbaf417f79c8bd72257cd2a437737cebc977ef"
+      "bytes": 940,
+      "sha256": "76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a"
     }
   ],
   "usbAudio": {

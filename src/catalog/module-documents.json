@@ -17669,8 +17669,8 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-01",
-          "conditions": "MKI, development twin 46c30886 of base 0.8.2 (RAM-booted over USB), the author's own project, a pattern playing in pattern mode, installed as a trial, 8 s per reading; base 46c30886; 3 readings of 8 s a state. Frame interrupt 53.1 % before, 52.9 % installed and used nowhere; CPU meter 62.4 % before, 62.4 % at rest.",
+          "date": "2026-12-02",
+          "conditions": "MKI, development twin 46c30886 of base 0.8.2 (RAM-booted over USB), the author's own project, a pattern playing in pattern mode, installed as a trial, 8 s per reading; base 46c30886; 3 readings of 8 s a state. Frame interrupt 56.1 % before, 56.1 % installed and used nowhere; CPU meter 65.1 % before, 65 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
@@ -17696,7 +17696,7 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "991d4cbc6989edeaa45054865bcc1142107a545b9b2ffdeac1ef6795e98dd3f7",
+          "sourceSha256": "490e4eb49cec24ee90ad93dc3b52ac0ecd349ad13b725e7513d2665b2c09ef2c",
           "imageSha256": "50e1e0b4a0f7ac770fe56803887afbd7f67b1aedf066003db728596d10e3ae98",
           "cycles": [
             {
