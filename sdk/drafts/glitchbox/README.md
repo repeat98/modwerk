@@ -59,10 +59,11 @@ On MKI, FUNC is labelled FUNCTION.
 - During a long tail the ring stops recording if its write position would reach the window being echoed; it records again, from nothing, once the tail has faded, so the next glitch can wait up to a slice longer.
 - Mono capture: the replay is the track's mono sum on both sides, level with the dry track for a mono sample and about 3 dB under it for wide stereo; loud peaks are limited at full scale.
 - A repeat is at most 179 ms, what the FX2 buffer holds: long slices are played as chunks, so a 1/2 glitch is several shorter glitches in a row, not one half-note loop.
+- Glitches follow the tempo, not the transport: after STOP they would carry on, so Glitchbox watches its input. After a second of silence no new glitch starts; after four seconds any glitch or tail stops.
 - FX1 is not offered: an FX1 slot's buffer (3,072 words, 70 ms) is too short for these glitches.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing; [issue #2491](https://github.com/repeat98/modwerk/issues/2491) asks for a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
-- Cost in dsp_host: at most 202.3 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 210.
+- Cost in dsp_host: at most 210.5 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 215.
 
 ## Tests and measurements
 

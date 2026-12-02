@@ -155,6 +155,27 @@ class Behaviour(unittest.TestCase):
                 out = R.render(x, x, {0: knobs(act=act, tail=127, type=t, mix=127, time=2)})[0]
                 self.assertFalse(any(out[fs * 7:]), (t, act))
 
+    def test_everything_stops_within_four_seconds_of_silence(self):
+        # Every TYPE and VAR, TAIL 127, TIME 1/4 and 1/2 at 95 BPM, the input stopping after 2 s: silent from 4.2 s
+        # after the stop (the silence watch), and glitching again once the input comes back.
+        fs = 44100
+        rnd = random.Random(5)
+        n = 16 * (fs * 9 // 16)
+        x = [round(0.5 * (rnd.random() * 2 - 1) * (R.Q - 1)) if (i < 2 * fs or i >= 8 * fs) else 0 for i in range(n)]
+        for t in range(3):
+            for v in range(4):
+                for time in (4, 5):
+                    out = R.render(x, x, {0: knobs(act=64, tail=127, type=t, var=v, time=time, mix=127)},
+                                   raw={0x13: (95 * 24) << 8})[0]
+                    self.assertFalse(any(out[int(6.2 * fs):8 * fs]), (t, v, time))
+        m = R.Model()
+        row = R.pblock(knobs(act=127, time=0, tail=0))
+        for b in range(0, n - 16, 16):
+            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+            if b == 7 * fs // 16 * 16:
+                self.assertGreaterEqual(m.x[0x53], R.SILENT)
+        self.assertEqual(m.x[0x53], 0)
+
     def test_a_glitch_is_level_with_a_mono_track(self):
         # A steady mono tone, ACT 127 at MIX 127: the loudest glitch sample reaches the dry tone's peak. In a fade
         # the dry comes back as the repeat leaves, so the two can sum a little over the peak: allow 10 %.

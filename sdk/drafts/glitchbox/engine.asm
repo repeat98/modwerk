@@ -29,6 +29,8 @@
 ; writer come within 32 samples of the looped window, the ring freezes, and
 ; records again (from nothing captured) once neither a glitch nor a tail plays,
 ; or at once when the next glitch starts (its window lies behind the writer).
+; After a second of silence in no glitch starts; after four, any glitch or tail
+; stops and the ring records again, so a stopped track falls silent.
 ; Per sample: an interpolated read head wrapping inside the window at the
 ; repeat's rate (Q21), a trapezoid envelope over the repeat (SHAP: the fade
 ; from 1/64 of it, rising evenly, to half of it each side) and the crush; the glitch is the replay under
@@ -58,7 +60,8 @@
 ;   $43 D, the glitch's gain (4/3 MIX, whole at 96)   $44 K, the dry's ceiling (4 (1 - MIX))
 ;   $45 the glitch's repeats (RPT, or RAND's)   $46 the crush mask (VAR's and DIRT's)   $47 DIRT's hold N
 ;   $48 its countdown   $49 the held sample   $4a/$4b DIRT's drive and level   $4c/$4d WIDE's left/right gain
-;   $4e WIDE   $4f RAND   $50 DGRD   $51 DIRT   $52 scratch   $58-$5f DIRT's crush masks
+;   $4e WIDE   $4f RAND   $50 DGRD   $51 DIRT   $52 scratch   $53 samples of silence in   $54 the call's loudest input
+;   $58-$5f DIRT's crush masks
 ;   $40 chunks in a slice of TIME   $41 the chunk's place in it   $42 chunks left in the glitch   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP
 ;   $21 RPT   $22 TIME   $23 tempo24   $24-$27 random pitches (Q21)
 ;   $28-$2b major arpeggio (Q21)   $2c seeded   $2e/$2f the frame's L/R
@@ -418,6 +421,23 @@ gbt9:
         clr     a
         move    a,x:(r7+$04)
 gbt8:
+; Four seconds of silence in (the transport stopped): no glitch, no tail, and the ring records again.
+        move    x:(r7+$53),a
+        move    #>176400,x0
+        cmp     x0,a
+        blt     gbz1
+        clr     b
+        move    b,x:(r7+$18)
+        move    b,x:(r7+$12)
+        move    b,x:(r7+$06)
+        move    b,x:(r7+$17)
+        move    b,x:(r7+$04)
+        move    #>$7fffff,x0
+        move    x0,x:(r7+$15)
+        move    x0,x:(r7+$2d)
+        move    #>$1,x0
+        move    x0,x:(r7+$03)
+gbz1:
 ; A slice boundary: the next repeat, the end of a glitch, or the decision.
         move    x:(r7+$07),a
         move    x:(r7+$19),x0
@@ -507,6 +527,14 @@ gbd1:
         asr     #2,a,a
         move    a,y:(r4)
         move    (r4)+n4
+; The input's loudest sample this call, for the silence watch.
+        move    a,x0
+        move    x0,a
+        abs     a
+        move    x:(r7+$54),b
+        cmp     a,b
+        tlt     a,b
+        move    b1,x:(r7+$54)
 ; The read head: position += rate, wrapped into [0, W).
         move    x:(r7+$0b),r5
         move    x:(r7+$0d),a
@@ -663,6 +691,20 @@ gbsl:
         move    x:(r7+$07),a
         add     x0,a
         move    a1,x:(r7+$07)
+; The silence watch: samples since the input last reached 64 LSB (at most $100000).
+        move    x:(r7+$53),b
+        add     x0,b
+        move    #>$100000,x1
+        cmp     x1,b
+        tgt     x1,b
+        move    x:(r7+$54),a
+        move    #>64,y1
+        cmp     y1,a
+        move    #>$0,y0
+        tge     y0,b
+        move    b1,x:(r7+$53)
+        clr     a
+        move    a,x:(r7+$54)
         move    x:(r7+$03),b
         tst     b
         beq     gbzz
@@ -730,10 +772,14 @@ gbiw:
 gbid:
         move    x:(r7+$08),x0
         move    x0,x:(r7+$19)
-; Decided only on TIME's grid.
+; Decided only on TIME's grid, and not after a second of silence in.
         move    x:(r7+$41),a
         tst     a
         bne     gbix
+        move    x:(r7+$53),a
+        move    #>44100,y0
+        cmp     y0,a
+        bge     gbix
         move    x:(r7+$04),a
         cmp     x0,a
         blt     gbix

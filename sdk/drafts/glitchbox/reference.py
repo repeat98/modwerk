@@ -38,6 +38,7 @@ TAIL_END = 0x2000       # -72 dB: the tail is over
 DECAY = 0x5fe443        # five semitones down a repeat (Q23)
 REVERSE = 0xe00000      # -1 (Q21)
 REVERSE_SLOW = 0xf00000 # -1/2: CHOP C, reversed an octave down
+SILENT, SILENT_STOP, SILENT_MAX = 44100, 176400, 0x100000   # the silence watch: no new glitch, then nothing
 SEED = 0x123456
 MAKEUP = 0x7fffff       # the glitch at half the mono sum: x 0.99999 then x 2, level with a mono sample
 LFSR_TAPS = 0xe10000
@@ -181,6 +182,10 @@ class Model:
         if x[0x03] == 0 and x[0x06] == 0 and x[0x18] == 0:
             x[0x03] = 1
             x[0x04] = 0
+        if x[0x53] >= SILENT_STOP:          # four seconds of silence in: no glitch, no tail, record again
+            x[0x18] = x[0x12] = x[0x06] = x[0x17] = x[0x04] = 0
+            x[0x15] = x[0x2d] = 0x7fffff
+            x[0x03] = 1
         if x[0x07] >= x[0x19]:
             self.event()
         # P: 1 while a glitch plays, else 0 (a tail echoes over the whole track)
@@ -196,6 +201,10 @@ class Model:
         out = [self.sample(left, right) for left, right in frames]
         n = len(frames)
         x[0x07] += n
+        x[0x53] = min(x[0x53] + n, SILENT_MAX)
+        if x[0x54] >= 64:
+            x[0x53] = 0
+        x[0x54] = 0
         if x[0x03]:
             x[0x04] = min(x[0x04] + n, FRESH_MAX)
         return out
@@ -227,6 +236,8 @@ class Model:
             self.chunk()
         x[0x19] = x[0x08]
         if x[0x41] != 0:                    # decided only on TIME's grid
+            return
+        if x[0x53] >= SILENT:               # and not after a second of silence in
             return
         if x[0x04] < x[0x08]:
             return
@@ -340,7 +351,8 @@ class Model:
         x[0x43] = lim(mpy(m, THIRD) + ld(m))                  # D: the glitch's gain, whole at MIX 96
         x[0x44] = lim(w56((ld(0x7fffff) - ld(m)) << 2))       # K: the dry's ceiling, none at MIX 127
         x[0x2e], x[0x2f] = left, right
-        ring[x[0x02]] = lim((ld(left) + ld(right)) >> 2)
+        ring[x[0x02]] = v = lim((ld(left) + ld(right)) >> 2)
+        x[0x54] = max(x[0x54], abs(v))
         x[0x02] = (x[0x02] + x[0x03]) % R
         a = ld(x[0x0d]) + (x[0x0e] & 0xffffff)
         a = w56(a + (ld(x[0x0f]) >> 21))

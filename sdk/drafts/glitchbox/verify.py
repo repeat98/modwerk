@@ -18,7 +18,7 @@ Gates:
      knob swept, a tempo change while playing, a 5-frame trig split every block, a knob word carrying an LFO's
      fraction bits, garbage state before init, state from two seeds, and an FX1-sized slot (dry).
   3. Silence in is exact silence out; a burst's tail ends in exact silence; after the input stops, every type falls
-     silent within 6 s at TAIL 127.
+     silent within 6 s at TAIL 127, and every TYPE and VAR at TIME 1/4 within 4.2 s (the silence watch).
   4. The cycle meter, printed for TESTING.md: every TYPE and VAR, the dearest setting, TAIL's ring-freeze path.
 """
 import pathlib
@@ -160,6 +160,17 @@ def main():
             frow[5] = 127
             (l, r), = G.run(asm, [G.Instance(stop, stop, knobs=tuple(frow))], tag="stop").outputs
             gate(f"3 {tname}: falls silent within 6 s after the input stops, TAIL 127", not any(l[G.FS * 7:] + r[G.FS * 7:]))
+
+        quiet = [v if i < G.FS * 2 else 0 for i, v in enumerate(G.noise(16 * (G.FS * 7 // 16), 0.6, 7))]
+        for t, tname in enumerate(R.TYPE_NAMES):
+            for v, vname in enumerate(R.VAR_NAMES):
+                q = knobs(time=4, act=64, type=t, var=v)
+                q = q[:5] + (127,) + q[6:]
+                r = G.run(asm, [G.Instance(quiet, quiet, knobs=q)], pwords=[(0, 0x13, tempo(95))], tag="quiet")
+                want = R.render(quiet, quiet, {0: q}, raw={0x13: tempo(95)})
+                (l, rr), = r.outputs
+                ok = (l, rr) == tuple(want[:2]) and not any(l[int(G.FS * 6.2):] + rr[int(G.FS * 6.2):])
+                gate(f"3 {tname} {vname}: TIME 1/4, TAIL 127, 95 BPM: bit for bit, and silent 4.2 s after the input stops", ok)
 
         # 4. cost: also at the dearest setting and on TAIL's ring-freeze path (TIME 1/4, RPT 1, TAIL 127)
         for t, tname in enumerate(R.TYPE_NAMES):
