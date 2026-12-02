@@ -51,7 +51,61 @@ The author's Octatrack on its flashed base ddb56b72 (OS 1.40C): RAM trials of 12
 
 19. That build (2e59ecb3, the silence watch) on the twin, two trials with Glitchbox checked running on T1 FX2 (`--cycles 215 --state 96`), each with no crash, stall, freeze or skipped track logged. The author set STUT C, TIME 1/2 and TAIL 127 by hand (remote knob turns made during the author's own playing landed out of order and were stopped). Reported: "Everything seems to be working now".
 
-The test procedure has not run on any build. The test procedure has not run on any build.
+
+### Test procedure: glitchbox 0.1.0-experimental, 2026-12-02
+
+Build: revision `587c1535ea6b`, package `glitchbox.mwrm` SHA-256 `9dec78808d1dcaec2b275ceb57782c2fcbc358cd566d02f9a67f7fb440de609c`. `npm run test:procedure -- glitchbox --package <run>/../glitchbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>/../run`, 660 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft glitchbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out <run>/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry <run>/device-test.md <run>/../glitchbox.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: transport stopped, back on A01 from A03, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try <run>/../glitchbox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../glitchbox.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed: both pages drawn as the README lists them (main: TIME, ACT, SHAP, RPT, MIX, TAIL; setup: TYPE, DIRT, VAR, WIDE, RAND, DGRD); the pattern played 8 s at TAIL 127, RPT 1 (TIME 1/16 at 95 BPM, a 6,963-sample chunk, the length 1/4 plays four times, so the ring-freeze path), frame interrupt peak 87.9 %, no late entry, no skipped frame, no stall, no crash; STOP, Part reloaded (working = saved). MAIN and CUE not recorded over USB: the recorder is not built on this computer | `pick:T1:FX2:GLITCHBOX`, `png:`, `guard`, `late`, `health`, `stall`, `reload` | page1.png, page2.png, freeze-set.png |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Both DSP cores | the ring is read and written every sample; the owner asked for the cost on each core | step 7: GLITCHBOX alone on T1, then on T5; step 9 on T1 FX2 | passed: T1-4 core 38.6 to 46.3 % on T1 (+7.7), T5-8 core 47.5 to 54.9 % on T5 (+7.4); step 9 in use on T1 FX2: +8.1 on T1-4, frame +0 |
+| Eight instances at once | each instance its own ring and 96 state words | step 7: picked on T1-T8 FX2 | passed: six admitted (T4 and T8 refused, the base holding each core within budget), no crash, stall or dropped frame |
+| Two instances, each with its own ring | dsp_host hands every instance the same allocator entry, so only the unit can show it | step 7's six instances ran together without fault | partly: they ran together; whether each ring stays its own is left to the submitter's ears (two tracks, different settings) |
+| Beside Sidechain Compressor | its key window starts right after the ring (+$3DFE) | not run: needs a set trial with Sidechain Compressor's package on this twin | not run: the ring stops at +$3DFD (`Claims(buffer_words=15870)`, verify.py's modulus $3dfd), and the base refuses a buffer over the window at run time |
+| TAIL 127, RPT 1, a long chunk (the ring-freeze path) | the tail freezes the ring about 44 ms in when a chunk is long | step 11: 8 s playing at TAIL 127, RPT 1, 6,963-sample chunks (95 BPM) | passed: no late entry, skipped frame, stall or crash |
+| STOP while glitching (the silence watch) | glitches follow the tempo, not the transport | the author, on 2e59ecb3, STUT C, TIME 1/2, TAIL 127 | passed as reported by the author: silent after STOP; verify.py gate for every TYPE and VAR (silent 4.2 s after the input stops) |
+| A Part change while installed | per-instance state and the ring across Parts | step 7 (Part 1 to 4 and back, twice) and step 8 (soak) | passed |
+| A trial ending while in use | the loader rolls back a slot that runs it | step 8's trial expired with GLITCHBOX on the Part, then the Part reloaded | passed |
+| A tempo change while glitching | slices follow the tempo word | not run on the unit | not run: verify.py holds a tempo change while playing bit for bit in dsp_host |
+| TYPE or VAR changed mid-glitch | a repeat's rate and gate come from TYPE and VAR | not run on the unit by ear | left to the submitter; verify.py sweeps both while glitching, bit for bit |
+| DGRD (slot 11) on the unit | no published module reads slot 11 (r6+$e bits 8-15) | step 11: drawn on the setup page | partly: drawn; whether it changes the tail is left to the submitter's ears |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 9dec78808d1d, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage not yet.
+Edge cases: the table above, one row a case.
 
 ## Stock flows
 

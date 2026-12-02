@@ -1,6 +1,6 @@
 # Glitchbox
 
-Version 0.1.0-experimental · by @jrs1717 · a draft: earlier builds ran in short RAM trials on the author's unit; the test procedure has not run yet.
+Version 0.1.0-experimental · by @jrs1717 · a draft: the test procedure passed on the author's MKII (package 9dec7880, steps 1-11); the author's own stage is next.
 
 ## Overview
 
