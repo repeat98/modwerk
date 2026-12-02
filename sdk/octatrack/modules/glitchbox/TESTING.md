@@ -182,14 +182,14 @@ Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour.
 `python3 -B perf.py` in dsp_host (verify.py's synthetic image), then `npm run perf:audit -- check evidence/performance.json --stamp`, 2 December 2026:
 
 - Static floor: 198 words in the per-sample loop (straight-line, no branch).
-- Measured, executed instructions a sample, 80 cases (defaults, the dearest setting for each TYPE, a moving pattern, each unsplit and with a trig split at every position 1-15): unsplit 203.6 (defaults) to 211.0 (moving); worst 230.5 at the dearest CHOP setting with a split of 8 frames, where the per-call setup runs twice a block. The package declares 231 (`--cycles 231`); the builds trialled before declared 215 or less, under this worst case.
-- Stress: eight instances, four a core, every parameter word changed every block, trig splits, -guard 0x4000 -guard-shared and -dirty: exit 0, no hang, 0 stray writes, 0 clobbers, per-core peaks 919.8 and 859.3.
+- Measured, executed instructions a sample, 80 cases (defaults, the dearest setting for each TYPE, a moving pattern, each unsplit and with a trig split at every position 1-15): unsplit 203.9 (defaults) to 211.3 (moving); worst 230.9 at the dearest CHOP setting with a split of 8 frames, where the per-call setup runs twice a block. The package declares 231 (`--cycles 231`); the builds trialled before declared 215 or less, under this worst case.
+- Stress: eight instances, four a core, every parameter word changed every block, trig splits, -guard 0x4000 -guard-shared and -dirty: exit 0, no hang, 0 stray writes, 0 clobbers, per-core peaks 921.5 and 860.6.
 
 | Check | Result |
 |---|---|
 | record | dsp record for glitchbox@0.1.0-experimental |
-| cycles | 4 x 198 = 792 of 3120 per sample per core (25%), measured 230.5 per instance |
-| stock benchmark | 230.5 vs SPRING REV 314.19 (0.73x); the dearest stock effect is 330.94 |
+| cycles | 4 x 198 = 792 of 3120 per sample per core (25%), measured 230.9 per instance |
+| stock benchmark | 230.9 vs SPRING REV 314.19 (0.73x); the dearest stock effect is 330.94 |
 | stress | 4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang |
 
 On the unit see the test procedure above (both cores, six instances at once, the price).

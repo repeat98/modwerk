@@ -63,7 +63,7 @@ On MKI, FUNC is labelled FUNCTION.
 - FX1 is not offered: an FX1 slot's buffer (3,072 words, 70 ms) is too short for these glitches.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing. The owner agreed on [issue #2491](https://github.com/repeat98/modwerk/issues/2491) that free-running tempo slices are fine for now, until the base has a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
-- Cost in dsp_host: at most 230.5 executed DSP instructions a sample (the dearest setting with a trig split; 211 unsplit), against stock SPRING REV's 314 (`evidence/performance.json`). On the author's MKII one instance raised a core's DSP load by about 8 points.
+- Cost in dsp_host: at most 230.9 executed DSP instructions a sample (the dearest setting with a trig split; 211 unsplit), against stock SPRING REV's 314 (`evidence/performance.json`). On the author's MKII one instance raised a core's DSP load by about 8 points.
 
 ## Tests and measurements
 
