@@ -6,7 +6,7 @@
   "changes": [
     "Renamed Improved FX Routing (was Audio In Routing; the id stays audio-in-fx). Knob F, LMO (LOW MONO), on the FX track's DISTORTION page: OFF or 40 to 300 Hz, below which the delay's and the reverb's returns lose their side (a 12 dB an octave state-variable high-pass on L - R, run from ev_render_out; L + R unchanged word for word; buffers of zeros left as they are for the lean engine's rests; an 11 ms fade on and off). F is hidden id 447 on one whole FX word inside a 31-bit kit field, so it saves with the kit and takes parameter, scene and performance locks (with the base's lock words in every variant and its lock-list guard). Unit: LMC3 from RAM, the rig's text, preflight and sound cases passed; side -28.5 dB at 30-60 Hz and -19.3 dB at 60-120 Hz with the mid within 0.06 dB."
   ],
-  "runtimeSourceSha256": "524bc9d326bf004882f215136703ff7d7dcc938d75b621f4d158f7a01c0f749f",
+  "runtimeSourceSha256": "9630c4ae4b9f6eaa0681ba9efb2f65c8e56f7726cef565fdbf05a0df23de980d",
   "packages": [
     {
       "os": "1.74",
