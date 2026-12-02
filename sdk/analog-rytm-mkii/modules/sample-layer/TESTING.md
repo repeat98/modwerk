@@ -28,6 +28,18 @@ On the unit (26 November 2026, Analog Rytm MKII, OS 1.74, flashed over Transfer)
 | Beside other modules (LFO RND, Improved AMP, Improved SMPL) | not tested |
 | Audio load measured | not tested |
 
+## Build SL27: an SHF tail on the fixed base (2 December 2026)
+
+With the Rytm base's lean engine (#1934), an idle sample voice's buffer was not cleared every block, so TRANSIENT's SHF or band tail could keep looping after a sample ended. The base fix (#2515, `base/analog-rytm-mkii-next` at `0479d8368`) clears it every block. SL27: a plain development base built from that branch (dev, `99ab1777`) + the committed package `sample-layer-0.1.0-experimental-os1.74.elemod` (sha256 `593a10d8a8f244f25490f3cef8f254d1006e37fb3cc2dfbf9f35392505364799`); image sha256 `e40662b288a09ffba5847e9ddf334e4f12a396a07aa5fdc41913654611cb69cc`. RAM-booted over the USB link on @chevyone's MKII (OS 1.74); the flash kept an earlier test build.
+
+@chevyone set the sound up by hand: BD with a one-shot sample, the analog body off, TRANSIENT with SHF at its top and DEC INF. The agent played the BD pad once over the link and recorded the USB audio (OVERBRIDGE, 12 channels, 8 s). Peak levels in 100 ms windows after the hit, main L:
+
+| 0 s | 0.5 s | 1 s | 2 s | 2.5 s | 3.5 s | 5 s | 6.5 s |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| -16.7 | -16.3 | -25.3 | -23.9 | -19.3 | -22.1 | -84.4 | -84.1 |
+
+The sound held until 3.85 s after the hit, then fell to the noise floor (-84 dBFS) within 0.1 s and stayed there to the end of the take: no stuck loop. The sample was longer than a short hit (about 3.9 s with the tail). Not run: the same sound on the old base as a control (#2515 has that comparison on another MKII), and SHF with a band (BAS/WID) on.
+
 ## Build SL25: the pinned package beside LFO RND (1 December 2026)
 
 The review on #2253 asked for one run of the pinned package beside LFO RND, which also adds a page through the core's page list and uses the sound's storage. SL25: Modwerk's plain development base (dev, `6844766f`) + the committed package `sample-layer-0.1.0-experimental-os1.74.elemod` (sha256 `593a10d8a8f244f25490f3cef8f254d1006e37fb3cc2dfbf9f35392505364799`) + LFO RND 1.2.0 from source; image sha256 `37ab42939ab40bb31df560f085f408f8c0d5d9542892279de0359156904dbb04`, ramSpare 46,380 B. It links (40 + LFO RND's bits fit the sound's 56). RAM-booted over the USB link on @chevyone's MKII (OS 1.74); the flash kept an earlier test build.
@@ -120,6 +132,7 @@ Build: revision `55b327d1380d`, package `sample-layer-SL20.syx` SHA-256 `3aa46eb
 | Kit save and power cycle | the engine lives in mod storage | on the unit, SL20 | pass (reported) |
 | Audio load with TRANSIENT on many voices | per-voice DSP in the audio interrupt | SL21's readout | pass: 93 % with 7 voices, the UI slow there |
 | A sound saved with a prototype engine | GRANULAR and SLICER are hidden | reasoned: no released sound can hold one | not run: only the author's test kits hold one |
+| A one-shot ends with SHF at its top and DEC INF | the module shapes the sample buffer in place; the lean base kept an idle voice's last block (#2515) | SL27 on the unit (fixed base), USB audio measured | pass: noise floor 0.1 s after the sound ends |
 | The pinned package beside LFO RND | both add a page through the core and use the sound's storage | SL25 on the unit: both pages, engine change and back, captured | pass |
 | Beside Improved AMP and Improved SMPL | shared SMPL pages and audio time | not run | not run: not asked for this release; Voice DAC is declared a conflict |
 

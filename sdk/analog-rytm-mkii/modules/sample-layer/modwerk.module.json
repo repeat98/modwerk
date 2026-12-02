@@ -145,7 +145,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host: the render bit for bit as stock when neutral, SHF's delays, PUNCH's pitch on a 1 kHz tone. Unit (author's MKII, RAM boot, SL03 to SL25): the list, TRANSIENT's page and every control, reported working by the author; captures over the link; SL25 the pinned package beside LFO RND, both pages captured. Load not measured.",
+    "summary": "Host: the render bit for bit as stock when neutral, SHF's delays, PUNCH's pitch on a 1 kHz tone. Unit (author's MKII, RAM boot, SL03 to SL25): the list, TRANSIENT's page and every control, reported working by the author; captures over the link; SL25 the pinned package beside LFO RND, both pages captured; SL27 the pinned package on the fixed base-next (#2515): an SHF tail at DEC INF ends at the noise floor, measured over USB audio. Load not measured.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
