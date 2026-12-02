@@ -76,7 +76,7 @@
       "name": "MIX",
       "default": 64,
       "count": 128,
-      "doc": "How much a glitch takes over while it plays: 0 the track alone, 64 glitch and track together, 127 the glitch replaces the track. Between glitches the track plays dry, and a tail echoes over it.",
+      "doc": "How much a glitch takes over while it plays: the track ducks under each repeat as it swells and comes back in its fades, by MIX. 0 the track alone, 127 the repeat replaces it at its peak. Between glitches the track plays dry, and a tail echoes over it.",
       "labels": null
     },
     {

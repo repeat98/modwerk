@@ -148,12 +148,21 @@ class Behaviour(unittest.TestCase):
                 self.assertFalse(any(out[fs * 7:]), (t, act))
 
     def test_a_glitch_is_level_with_a_mono_track(self):
-        # A steady mono tone, ACT 127 at MIX 127: the loudest glitch sample reaches the dry tone's peak. Where a
-        # glitch ends, the dry gliding back in overlaps its fade, so allow 10 % over (measured 8 %).
+        # A steady mono tone, ACT 127 at MIX 127: the loudest glitch sample reaches the dry tone's peak. In a fade
+        # the dry comes back as the repeat leaves, so the two can sum a little over the peak: allow 10 %.
         tone = [round(0.5 * (R.Q - 1) * math.sin(2 * math.pi * 220 * i / 44100)) for i in range(N)]
         out = R.render(tone, tone, {0: knobs(act=127, mix=127, tail=0, shap=0, time=1)})[0]
         self.assertGreater(max(abs(v) for v in out), 0.95 * max(abs(v) for v in tone))
         self.assertLessEqual(max(abs(v) for v in out), 1.10 * max(abs(v) for v in tone))
+
+    def test_the_dry_fills_the_fades(self):
+        # A steady tone at MIX 127, SHAP 64 (long fades): with the dry ducking under each repeat's envelope the
+        # output never sinks near silence inside a glitch, where a fixed duck left holes at every repeat's ends.
+        tone = [round(0.5 * (R.Q - 1) * math.sin(2 * math.pi * 220 * i / 44100)) for i in range(N)]
+        out = R.render(tone, tone, {0: knobs(act=127, mix=127, tail=0, shap=64, time=1)})[0]
+        win = 200  # 4.5 ms windows: the loudest sample in each, against the tone's peak
+        peaks = [max(abs(v) for v in out[i:i + win]) for i in range(4000, N - win, win)]
+        self.assertGreater(min(peaks), 0.5 * max(abs(v) for v in tone))
 
     def test_silence_stays_silent(self):
         z = [0] * N

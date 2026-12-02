@@ -10,7 +10,7 @@ A glitch effect for FX2 of any track. Glitchbox keeps the last third of a second
 - **STUT** ratchets the start of the slice before: each repeat half as long as the last, speeding up into a buzz.
 - **ARPG** steps it through pitches: arpeggios or octave leaps.
 
-Between glitches the track plays as it is. MIX sets how much a glitch takes over while it plays: 64 puts it over the track, 127 cuts the track out for the glitch. A tail echoes over the track at MIX.
+Between glitches the track plays as it is. MIX sets how much a glitch takes over while it plays: the track ducks under each repeat as it swells and comes back in its fades, by MIX, so at 127 the repeat replaces the track at its peak. A tail echoes over the track at MIX.
 
 ## Controls
 
@@ -56,7 +56,7 @@ On MKI, FUNC is labelled FUNCTION.
 - Mono capture: the replay is the track's mono sum on both sides, level with the dry track for a mono sample and about 3 dB under it for wide stereo; loud peaks are limited at full scale.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing; [issue #2491](https://github.com/repeat98/modwerk/issues/2491) asks for a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
-- Cost in dsp_host: at most 141.8 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 145.
+- Cost in dsp_host: at most 145.4 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 150.
 
 ## Tests and measurements
 

@@ -171,11 +171,8 @@ class Model:
             x[0x04] = 0
         if x[0x07] >= x[0x19]:
             self.event()
-        # the dry's target: 1 - MIX while a glitch plays, else the whole track (a tail echoes over it)
-        t = hi(ld(0x7fffff) - ld(x[0x1a])) if x[0x06] else 0x7fffff
-        x[0x3f] = t
-        if abs(ld(t) - ld(x[0x1c])) < ld(64):
-            x[0x1c] = t
+        # P: 1 while a glitch plays, else 0 (a tail echoes over the whole track)
+        x[0x3f] = 0x7fffff if x[0x06] else 0
         out = [self.sample(left, right) for left, right in frames]
         n = len(frames)
         x[0x07] += n
@@ -279,7 +276,6 @@ class Model:
     def sample(self, left, right):
         x, ring = self.x, self.ring
         x[0x1b] = hi(((ld(x[0x1a]) - ld(x[0x1b])) >> 6) + ld(x[0x1b]))
-        x[0x1c] = hi(((ld(x[0x3f]) - ld(x[0x1c])) >> 6) + ld(x[0x1c]))
         x[0x2e], x[0x2f] = left, right
         ring[x[0x02]] = lim((ld(left) + ld(right)) >> 2)
         x[0x02] = (x[0x02] + x[0x03]) % R
@@ -307,6 +303,8 @@ class Model:
         env = min(e1, e2)
         if env < 0:
             env = 0
+        # the dry ducks under the repeat as it swells and comes back in its fades
+        x[0x1c] = lim(ld(0x7fffff) - ld(lim(mpy(lim(mpy(x[0x3f], env)), x[0x1b]))))
         wet = lim(mpy(lim(w56(mpy(lim(mpy(rep, env)), MAKEUP) << 1)), x[0x15]))
         x[0x31] = wet
         x[0x15] = hi(ld(x[0x15]) - mpy(x[0x15], x[0x17]))
