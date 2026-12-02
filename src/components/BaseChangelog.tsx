@@ -12,6 +12,12 @@ type BaseRelease = {
 const releases: Record<'octatrack' | 'rytm' | 'zoom', [BaseRelease, ...BaseRelease[]]> = {
   octatrack: [
     {
+      version: '0.8.6', title: 'A pattern you played keeps its CPU answer', note: '2026-11-30-octatrack-pattern-stock-cache',
+      changes: [
+        { area: 'CPU', detail: 'A pattern you have played keeps what the base measured on it for ten minutes. Back on it, stopped or right after a pattern change, a module pick gets the answer it got while the pattern played, not the cautious estimate from its trigs. Other trigs, another Part, a project load or a set change start it afresh.' },
+      ],
+    },
+    {
       version: '0.8.5', title: 'The same CPU answer right after a pattern change', note: '2026-11-29-octatrack-pick-after-pattern-switch',
       changes: [
         { area: 'CPU', detail: 'Right after you change patterns, a module pick is judged by the new pattern, not by the last few seconds of the one before. A pick no longer says CPU FULL and then goes through a minute later.' },
