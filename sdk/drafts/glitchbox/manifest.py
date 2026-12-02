@@ -2,7 +2,7 @@
 
 The track's mono sum goes into a capture ring in the FX2 slot's buffer. At each slice (TIME at the project's
 tempo) ACT decides whether the slice glitches; a glitch fills it with RPT repeats from the ring as CHOP, STUT or
-ARPG (TYPE, page 2), each with four variations (VAR, page 2). SHAP sets the repeats' fades, MIX how far a glitch replaces the track (dry between glitches), the
+ARPG (TYPE, page 2), each with four variations (VAR, page 2). SHAP sets the repeats' fades, MIX how far a glitch replaces the track (dry between glitches up to 96, the glitches alone at 127), the
 blend with the dry track. Timing follows the tempo word only: slices are free-running at the tempo, not locked
 to the pattern's steps or swing (issue #2491 asks the owner for a step clock for effects).
 
@@ -49,7 +49,7 @@ MODULE = Module(
         Param(b"RPT", 3, 8, active=True, formatter=W, labels=tuple(str(i) for i in range(1, 9)),
               doc="repeats within a glitched slice: 1 plays it once, 8 rolls eighths of it"),
         Param(b"MIX", 64, 128, active=True, formatter=P,
-              doc="how far a glitch replaces the track: 127 cuts it out; dry between glitches"),
+              doc="how far a glitch takes over: 96 replaces the track at each repeat's peak; 127 the glitches alone"),
         Param(b"TAIL", 64, 128, active=True, formatter=P,
               doc="after a glitch its last repeat echoes on and fades: 0 none, 127 about 3 s"),
         Param(b"TYPE", 0, 3, active=True, formatter=S, labels=_ref.TYPE_NAMES,

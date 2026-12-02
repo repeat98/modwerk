@@ -38,8 +38,9 @@
 ; (0-7: 1-8 repeats), MIX r6+4, TAIL r6+5; page 2 TYPE slot 6 (r6+$c bits 16-23, 0-2),
 ; VAR slot 8 (r6+$d bits 16-23, 0-3). MIX glides per sample and snaps
 ; within 64 LSB. Between glitches the track plays dry (a tail echoes over it at
-; MIX); while a glitch plays the dry ducks by MIX x the repeat's envelope, so it
-; fills each fade, and at MIX 127 the repeat replaces it at its peak.
+; MIX); while a glitch plays the dry ducks by D x the repeat's envelope (D = 4/3
+; MIX, whole at 96), so it fills each fade and at 96 the repeat replaces it at its
+; peak. From 96 to 127 the dry fades out everywhere: 127 is the glitches alone.
 ;
 ; State (X, offsets from r7; init clears $00..$47):
 ;   $00 ring base (Y)   $01 live (an FX2-sized slot)   $02 write index
@@ -54,6 +55,7 @@
 ;   $19 the slice now in use   $1a/$1b MIX target/run
 ;   $1c the dry's gain   $2d the phase's wrap (1/2 in a tail, else never)   $32 TAIL's decay   $3f P (1 in a glitch)
 ;   $40 chunks in a slice of TIME   $41 the chunk's place in it   $42 chunks left in the glitch
+;   $43 D, the glitch's gain (4/3 MIX, whole at 96)   $44 K, the dry's ceiling (4 (1 - MIX))
 ;   $40 chunks in a slice of TIME   $41 the chunk's place in it   $42 chunks left in the glitch   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP
 ;   $21 RPT   $22 TIME   $23 tempo24   $24-$27 random pitches (Q21)
 ;   $28-$2b major arpeggio (Q21)   $2c seeded   $2e/$2f the frame's L/R
@@ -403,13 +405,22 @@ gbnv:
         move    #>$3dfd,m5
         move    #>$1,n0
         do      n7,>gbsl
-; MIX glides
+; MIX glides; D = 4/3 MIX (whole at 96), K = 4 (1 - MIX) (the dry's ceiling: whole up to 96, none at 127)
         move    x:(r7+$1a),a
         move    x:(r7+$1b),x0
         sub     x0,a
         asr     #6,a,a
         add     x0,a
         move    a1,x:(r7+$1b)
+        move    x:(r7+$1b),x0
+        move    #>$2aaaab,y1
+        mpy     x0,y1,a
+        add     x0,a
+        move    a,x:(r7+$43)
+        move    #>$7fffff,a
+        sub     x0,a
+        asl     #2,a,a
+        move    a,x:(r7+$44)
 ; The frame, and the ring at a quarter of the mono sum.
         move    x:(r0),x1
         move    x:(r0+n0),y0
@@ -480,16 +491,20 @@ gbnv:
         tst     b
         move    #>$0,y0
         tmi     y0,b
-; The dry ducks under the repeat as it swells and comes back in its fades: 1 - MIX x env x P.
+; The dry ducks under the repeat as it swells and comes back in its fades: 1 - D x env x P,
+; at most K, so from MIX 96 to 127 the dry fades out everywhere.
         move    b,y1
         move    x:(r7+$3f),x0
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$1b),y1
+        move    x:(r7+$43),y1
         mpy     x0,y1,a
         move    a,x0
         move    #>$7fffff,a
         sub     x0,a
+        move    x:(r7+$44),x0
+        cmp     x0,a
+        tgt     x0,a
         move    a,x:(r7+$1c)
         move    b,y1
 ; The glitch: the replay (a quarter of the mono sum) x env, then x 2 (x 0.99999 x 2): half the
@@ -511,16 +526,16 @@ gbnv:
         move    x0,a
         sub     b,a
         move    a1,x:(r7+$15)
-; Left and right: glitch x MIX + dry x (1 - MIX).
+; Left and right: glitch x D + dry x its gain.
         move    x:(r7+$31),x0
-        move    x:(r7+$1b),y1
+        move    x:(r7+$43),y1
         mpy     x0,y1,a
         move    x:(r7+$2e),x0
         move    x:(r7+$1c),y1
         mac     x0,y1,a
         move    a,x:(r0)+
         move    x:(r7+$31),x0
-        move    x:(r7+$1b),y1
+        move    x:(r7+$43),y1
         mpy     x0,y1,a
         move    x:(r7+$2f),x0
         move    x:(r7+$1c),y1

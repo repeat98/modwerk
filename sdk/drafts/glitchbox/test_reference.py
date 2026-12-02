@@ -51,7 +51,7 @@ class Constants(unittest.TestCase):
 
     def test_engine_carries_the_same_hex(self):
         text = (HERE / "engine.asm").read_text().lower()
-        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.T1) + list(R.T2) + list(R.T3) + [R.DECAY, R.REVERSE, R.SEED, R.LFSR_TAPS, R.MAKEUP, R.ACT_SCALE, R.CRUSH, R.TAIL_MIN, R.TAIL_RANGE, R.TAIL_END, R.REVERSE_SLOW]:
+        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.T1) + list(R.T2) + list(R.T3) + [R.DECAY, R.REVERSE, R.SEED, R.LFSR_TAPS, R.MAKEUP, R.ACT_SCALE, R.CRUSH, R.TAIL_MIN, R.TAIL_RANGE, R.TAIL_END, R.REVERSE_SLOW, R.THIRD]:
             self.assertIn(f"#>${w:06x}", text)
 
     def test_the_longest_slice_and_four_back_fit_the_ring(self):
@@ -71,12 +71,18 @@ class Behaviour(unittest.TestCase):
             self.assertEqual(m.x[0x08], want, (bpm, time))
 
     def test_mix_zero_and_act_zero_leave_the_track(self):
-        # MIX 0 leaves the track within 1 LSB even while glitching; between glitches the track plays dry at any
-        # MIX, so ACT 0 at MIX 127 leaves it too.
+        # MIX 0 leaves the track within 1 LSB even while glitching; between glitches the track plays dry up to
+        # MIX 96, so ACT 0 at MIX 96 leaves it too. From 96 the dry fades out: at 127 ACT 0 is silence.
         x = noise(1)
-        for row in (knobs(act=127, time=0, mix=0), knobs(act=0, mix=127)):
+        # (At MIX 96 exactly the dry's ceiling K is 4 (1 - 0.75) = 0x7ffffc, 4 LSB short of whole: 2 LSB here, -132 dB.)
+        for row, lsb in ((knobs(act=127, time=0, mix=0), 1), (knobs(act=0, mix=96), 2), (knobs(act=0, mix=95), 1)):
             out = R.render(x, x, {0: row})[0]
-            self.assertLessEqual(max(abs(a - b) for a, b in zip(x, out)), 1)
+            self.assertLessEqual(max(abs(a - b) for a, b in zip(x, out)), lsb)
+        self.assertFalse(any(R.render(x, x, {0: knobs(act=0, mix=127)})[0]))
+        half = R.render(x, x, {0: knobs(act=0, mix=112)})[0]
+        ratio = sum(v * v for v in half) / sum(v * v for v in x)
+        self.assertGreater(ratio, 0.15)
+        self.assertLess(ratio, 0.4)
 
     def test_mix_127_cuts_the_dry_out_of_a_glitch(self):
         # The input stops after 20,000 samples while glitches still replay it: what follows is the glitch alone,
@@ -86,13 +92,14 @@ class Behaviour(unittest.TestCase):
         def energy(mix):
             out = R.render(x, x, {0: knobs(act=127, time=0, mix=mix, tail=0)})[0]
             return sum(v * v for v in out[fs:fs + 4000])
-        self.assertGreater(energy(127), 3 * energy(64))
-        self.assertGreater(energy(64), 3 * energy(20))
+        self.assertEqual(energy(127), energy(96))                 # the glitch is whole from MIX 96
+        self.assertGreater(energy(96), 3 * energy(48))
+        self.assertGreater(energy(48), 3 * energy(20))
 
     def test_act_sets_how_often(self):
-        # At MIX 127 a glitch replaces the track: count the samples that differ from it.
+        # At MIX 96 a glitch replaces the track at its peaks: count the samples that differ from it.
         x = noise(1)
-        sounding = lambda act: sum(1 for a, b in zip(x, R.render(x, x, {0: knobs(act=act, time=0, mix=127, tail=0)})[0]) if abs(a - b) > 1) / N  # noqa: E731
+        sounding = lambda act: sum(1 for a, b in zip(x, R.render(x, x, {0: knobs(act=act, time=0, mix=96, tail=0)})[0]) if abs(a - b) > 2) / N  # noqa: E731
         low, high = sounding(20), sounding(127)
         self.assertGreater(high, 0.5)
         self.assertGreater(high, low)
@@ -129,9 +136,9 @@ class Behaviour(unittest.TestCase):
         x = noise(1)
         def ringing(tail):
             # glitches for 680 blocks (about four 1/32 slices), then none; listen from block 900, after the last
-            rows = {0: knobs(act=127, time=1, mix=127, tail=tail), 680: knobs(act=0, time=1, mix=127, tail=tail)}
+            rows = {0: knobs(act=127, time=1, mix=96, tail=tail), 680: knobs(act=0, time=1, mix=96, tail=tail)}
             out = R.render(x, x, rows)[0]
-            return sum(1 for a, b in zip(x[16 * 900:], out[16 * 900:]) if abs(a - b) > 1)
+            return sum(1 for a, b in zip(x[16 * 900:], out[16 * 900:]) if abs(a - b) > 2)
         none, short, long_ = ringing(0), ringing(40), ringing(127)
         self.assertEqual(none, 0)
         self.assertGreater(short, 0)
@@ -156,10 +163,10 @@ class Behaviour(unittest.TestCase):
         self.assertLessEqual(max(abs(v) for v in out), 1.10 * max(abs(v) for v in tone))
 
     def test_the_dry_fills_the_fades(self):
-        # A steady tone at MIX 127, SHAP 64 (long fades): with the dry ducking under each repeat's envelope the
+        # A steady tone at MIX 96, SHAP 64 (long fades): with the dry ducking under each repeat's envelope the
         # output never sinks near silence inside a glitch, where a fixed duck left holes at every repeat's ends.
         tone = [round(0.5 * (R.Q - 1) * math.sin(2 * math.pi * 220 * i / 44100)) for i in range(N)]
-        out = R.render(tone, tone, {0: knobs(act=127, mix=127, tail=0, shap=64, time=1)})[0]
+        out = R.render(tone, tone, {0: knobs(act=127, mix=96, tail=0, shap=64, time=1)})[0]
         win = 200  # 4.5 ms windows: the loudest sample in each, against the tone's peak
         peaks = [max(abs(v) for v in out[i:i + win]) for i in range(4000, N - win, win)]
         self.assertGreater(min(peaks), 0.5 * max(abs(v) for v in tone))

@@ -20,7 +20,7 @@
     "highlights": [
       "Three glitch types, CHOP, STUT and ARPG, each with four variations",
       "Slices of 1/64 to 1/2 note at the project tempo; ACT sets how many glitch, RPT how many repeats fill each",
-      "MIX sets how far each glitch takes over; the track plays dry between glitches",
+      "MIX sets how far each glitch takes over: the track plays dry between glitches up to 96, and 127 is the glitches alone",
       "TAIL lets each glitch echo on and fade, up to about 3 seconds"
     ],
     "usage": [
@@ -77,7 +77,7 @@
       "name": "MIX",
       "default": 64,
       "count": 128,
-      "doc": "How much a glitch takes over while it plays: the track ducks under each repeat as it swells and comes back in its fades, by MIX. 0 the track alone, 127 the repeat replaces it at its peak. Between glitches the track plays dry, and a tail echoes over it.",
+      "doc": "How much a glitch takes over. Up to 96 the track plays dry between glitches and ducks under each repeat as it swells, coming back in its fades: 0 the track alone, 96 the repeat replaces it at its peak. From 96 to 127 the track fades out everywhere: 127 is the glitches alone, silent between them.",
       "labels": null
     },
     {

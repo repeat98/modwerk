@@ -29,6 +29,7 @@ T1 = (0x200000, 0x285146, 0x2ff222, 0x400000)        # major arpeggio: 1, a majo
 T2 = (0x200000, 0x260dfc, 0x2ff222, 0x400000)        # minor arpeggio: 1, a minor third, a fifth, an octave
 T3 = (0x400000, 0x100000, 0x400000, 0x080000)        # leaps over two octaves: 2, 0.5, 2, 0.25
 ACT_SCALE = 0x5a0000    # ACT 127 glitches about 70 % of the slices
+THIRD = 0x2aaaab        # 1/3: D = MIX + MIX/3, whole at MIX 96
 CRUSH = 0xfe0000        # D's crush: 7 bits of the quarter-scale replay
 TAIL_MIN, TAIL_RANGE = 0x1b6, 0x64ea   # the tail's decay a sample: about 3 s to -60 dB at TAIL 127, 50 ms near 0
 TAIL_END = 0x2000       # -72 dB: the tail is over
@@ -300,6 +301,9 @@ class Model:
     def sample(self, left, right):
         x, ring = self.x, self.ring
         x[0x1b] = hi(((ld(x[0x1a]) - ld(x[0x1b])) >> 6) + ld(x[0x1b]))
+        m = x[0x1b]
+        x[0x43] = lim(mpy(m, THIRD) + ld(m))                  # D: the glitch's gain, whole at MIX 96
+        x[0x44] = lim(w56((ld(0x7fffff) - ld(m)) << 2))       # K: the dry's ceiling, none at MIX 127
         x[0x2e], x[0x2f] = left, right
         ring[x[0x02]] = lim((ld(left) + ld(right)) >> 2)
         x[0x02] = (x[0x02] + x[0x03]) % R
@@ -328,11 +332,14 @@ class Model:
         if env < 0:
             env = 0
         # the dry ducks under the repeat as it swells and comes back in its fades
-        x[0x1c] = lim(ld(0x7fffff) - ld(lim(mpy(lim(mpy(x[0x3f], env)), x[0x1b]))))
+        a = ld(0x7fffff) - ld(lim(mpy(lim(mpy(x[0x3f], env)), x[0x43])))
+        if a - ld(x[0x44]) > 0:
+            a = ld(x[0x44])
+        x[0x1c] = lim(a)
         wet = lim(mpy(lim(w56(mpy(lim(mpy(rep, env)), MAKEUP) << 1)), x[0x15]))
         x[0x31] = wet
         x[0x15] = hi(ld(x[0x15]) - mpy(x[0x15], x[0x17]))
-        return tuple(lim(mac(mpy(wet, x[0x1b]), live, x[0x1c])) for live in (left, right))
+        return tuple(lim(mac(mpy(wet, x[0x43]), live, x[0x1c])) for live in (left, right))
 
 
 def pblock(values, raw=None):
