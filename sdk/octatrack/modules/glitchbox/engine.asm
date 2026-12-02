@@ -7,7 +7,7 @@
 ; (allocator base under $4000) the frames pass dry.
 ;
 ; A slice is TIME (1/64 to 1/2) at the project's tempo (tempo24 at r6+$13).
-; It plays as 1, 2, 4, 8 or 16 chunks of at most 7,900 samples (what the ring
+; It plays as 1, 2, 4, 8, 16 or 32 chunks of at most 7,900 samples (what the ring
 ; holds). At each slice boundary, judged at the start of a call (a block of 16
 ; frames at most) and with a chunk captured, ACT is the chance that the slice
 ; glitches. A glitch fills each chunk of its slice with RPT repeats, each
@@ -344,6 +344,15 @@ gbh3:
         asl     #1,a,a
         move    a1,x1
 gbh4:
+        cmp     x0,b
+        ble     gbh5
+        asr     #$1,b,b
+        move    b1,y0
+        move    y0,b
+        move    x1,a
+        asl     #1,a,a
+        move    a1,x1
+gbh5:
         move    b1,x:(r7+$08)
         move    x1,x:(r7+$40)
 ; The first call after init starts MIX on its target and the clock on L.
@@ -527,7 +536,7 @@ gbd1:
         asr     #2,a,a
         move    a,y:(r4)
         move    (r4)+n4
-; The input's loudest sample this call, for the silence watch.
+; The input's loudest sample this call, for the silence watch (the mono ring word: what a glitch can replay).
         move    a,x0
         move    x0,a
         abs     a
@@ -787,6 +796,22 @@ gbid:
         move    x:(r7+$1f),a
         cmp     x0,a
         ble     gbix
+; A tail froze the ring: end it, record again, and wait for a fresh chunk.
+        move    x:(r7+$03),a
+        tst     a
+        bne     gbfr
+        clr     a
+        move    a,x:(r7+$18)
+        move    a,x:(r7+$12)
+        move    a,x:(r7+$17)
+        move    a,x:(r7+$04)
+        move    #>$7fffff,x0
+        move    x0,x:(r7+$15)
+        move    x0,x:(r7+$2d)
+        move    #>$1,x0
+        move    x0,x:(r7+$03)
+        bra     gbix
+gbfr:
         move    x:(r7+$40),x0
         move    x0,x:(r7+$42)
 ; A chunk starts.

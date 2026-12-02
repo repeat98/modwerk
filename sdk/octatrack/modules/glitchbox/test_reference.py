@@ -71,6 +71,34 @@ class Behaviour(unittest.TestCase):
             m.call([(0, 0)], R.pblock(knobs(time=time), {0x13: (bpm * 24) << 8}))
             self.assertEqual(m.x[0x08], want, (bpm, time))
 
+    def test_the_slowest_half_note_fits_the_ring(self):
+        # TIME 1/2 at 30 BPM, the Octatrack's slowest tempo: 4 s, played as 32 chunks within the ring's reach.
+        m = R.Model()
+        m.call([(0, 0)], R.pblock(knobs(time=5), {0x13: (30 * 24) << 8}))
+        self.assertLessEqual(m.x[0x08], R.LMAX)
+        self.assertEqual(m.x[0x40], 32)
+
+    def test_a_glitch_never_starts_on_a_frozen_ring(self):
+        # TAIL 127, TIME 1/4, RPT 1: the tail freezes the ring; a glitch due then ends the tail and records again,
+        # so every glitch starts with the ring recording and a fresh chunk captured.
+        fs = 44100
+        rnd = random.Random(8)
+        x = [round(0.5 * (rnd.random() * 2 - 1) * (R.Q - 1)) for _ in range(16 * (fs * 8 // 16))]
+        m, seen = R.Model(), []
+        start = m.start
+        def watched():
+            seen.append((m.x[0x03], m.x[0x04] >= m.x[0x08] or m.x[0x42] != m.x[0x40]))
+            start()
+        m.start = watched
+        froze = False
+        row = R.pblock(knobs(act=40, tail=127, time=4, rpt=0, type=1), {0x13: (95 * 24) << 8})
+        for b in range(0, len(x), 16):
+            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+            froze = froze or (m.x[0x03] == 0)
+        self.assertTrue(froze)
+        self.assertTrue(seen)
+        self.assertTrue(all(cap and fresh for cap, fresh in seen), seen)
+
     def test_mix_zero_and_act_zero_leave_the_track(self):
         # MIX 0 leaves the track within 1 LSB even while glitching; between glitches the track plays dry up to
         # MIX 96, so ACT 0 at MIX 96 leaves it too. From 96 the dry fades out: at 127 ACT 0 is silence.

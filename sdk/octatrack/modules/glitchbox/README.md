@@ -18,7 +18,7 @@ Main page (press FX2):
 
 | Knob | Name | Range | Default | What it does |
 |---|---|---|---|---|
-| A | TIME | 1/64, 1/32, 1/16, 1/8, 1/4, 1/2 | 1/16 | Slice length at the project's tempo: glitches start only on this grid, and a glitch lasts the whole slice. A slice longer than 179 ms plays as 2, 4, 8 or 16 equal chunks, each with its own RPT repeats. |
+| A | TIME | 1/64, 1/32, 1/16, 1/8, 1/4, 1/2 | 1/16 | Slice length at the project's tempo: glitches start only on this grid, and a glitch lasts the whole slice. A slice longer than 179 ms plays as 2, 4, 8, 16 or 32 equal chunks, each with its own RPT repeats. |
 | B | ACT | 0-127 | 64 | The share of slices that glitch, rising evenly from none at 0 to about 70 % at 127. |
 | C | SHAP | 0-127 | 32 | Each repeat's fade in and out: 1/64 of it at 0, rising evenly to a quarter at 64 and a full swell at 127. |
 | D | RPT | 1-8 | 4 | Repeats within a glitched slice (within each chunk of a long one). CHOP and ARPG cut it into equal repeats; STUT halves each repeat, a ratchet that speeds up. |
@@ -56,12 +56,12 @@ On MKI, FUNC is labelled FUNCTION.
 ## Compatibility and limitations
 
 - FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words, stopping short of Sidechain Compressor's key window).
-- During a long tail the ring stops recording if its write position would reach the window being echoed; it records again, from nothing, once the tail has faded, so the next glitch can wait up to a slice longer.
+- During a long tail the ring stops recording if its write position would reach the window being echoed. It records again, from nothing, once the tail has faded, or when a glitch is due: that glitch ends the tail and waits for a fresh chunk, so it never replays audio from before the freeze.
 - Mono capture: the replay is the track's mono sum on both sides, level with the dry track for a mono sample and about 3 dB under it for wide stereo; loud peaks are limited at full scale.
 - A repeat is at most 179 ms, what the FX2 buffer holds: long slices are played as chunks, so a 1/2 glitch is several shorter glitches in a row, not one half-note loop.
-- Glitches follow the tempo, not the transport: after STOP they would carry on, so Glitchbox watches its input. After a second of silence no new glitch starts; after four seconds any glitch or tail stops.
+- Glitches follow the tempo, not the transport: after STOP they would carry on, so Glitchbox watches its input. After a second of silence no new glitch starts; after four seconds any glitch or tail stops. The watch listens to the mono sum the ring records, so a source exactly out of phase between L and R counts as silence (a glitch of it would replay silence anyway).
 - FX1 is not offered: an FX1 slot's buffer (3,072 words, 70 ms) is too short for these glitches.
-- Slices follow the project's tempo but not yet the pattern's steps, track speed or swing; [issue #2491](https://github.com/repeat98/modwerk/issues/2491) asks for a step clock for effects.
+- Slices follow the project's tempo but not yet the pattern's steps, track speed or swing. The owner agreed on [issue #2491](https://github.com/repeat98/modwerk/issues/2491) that free-running tempo slices are fine for now, until the base has a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
 - Cost in dsp_host: at most 230.5 executed DSP instructions a sample (the dearest setting with a trig split; 211 unsplit), against stock SPRING REV's 314 (`evidence/performance.json`). On the author's MKII one instance raised a core's DSP load by about 8 points.
 
@@ -89,4 +89,4 @@ Captured over USB on the author's Octatrack (OS 1.40C, base ddb56b72); see `medi
 
 - Host test, no tools: `python3 -B test_reference.py`.
 - Render gate (Octabam's DSP tools): `python3 -B verify.py`.
-- Hear it: `npm run module:dev -- glitchbox`; check it: `npm run module:doctor -- --draft glitchbox`.
+- Hear it: `npm run module:dev -- glitchbox`; check it: `npm run module:doctor -- glitchbox`.

@@ -129,6 +129,13 @@ def main():
         for time, label in ((4, "1/4"), (5, "1/2")):
             same(f"2 TIME {label} at 120 BPM: glitches on its grid, through every chunk of the slice",
                  G.Instance(ll, lr, knobs=knobs(time=time, act=64)), **tempo_words(120))
+        for t, tname in ((1, "STUT"), (0, "CHOP")):
+            same(f"2 {tname}, TIME 1/2 at 30 BPM: 32 chunks, each within the ring's reach",
+                 G.Instance(ll, lr, knobs=knobs(time=5, act=127, rpt=1, type=t, var=1)), **tempo_words(30))
+        frz2 = list(knobs(time=4, rpt=0, act=40, type=1))
+        frz2[5] = 127
+        same("2 TAIL 127, TIME 1/4, RPT 1: a glitch due while the tail froze the ring ends it and records again",
+             G.Instance(ll, lr, knobs=tuple(frz2)), **tempo_words(95))
         for t, tname in enumerate(R.TYPE_NAMES):
             rows2 = {0: knobs(R.DEAREST, type=t, time=1, act=110), 400: knobs(R.DEAREST, type=t, time=1, act=0)}
             same(f"2 {tname}: DIRT, WIDE, RAND and DGRD at full, glitches then a degrading tail", G.Instance(tl, nl, rows=rows2))

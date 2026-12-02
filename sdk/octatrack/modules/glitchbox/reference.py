@@ -21,7 +21,7 @@ TIME_LABELS = ("1/64", "1/32", "1/16", "1/8", "1/4", "1/2")
 
 R = 15870               # the ring: words of the FX2 slot's buffer, ending at +$3DFD
 FRESH_MAX = R - 16      # captured samples counted up to this
-LMAX = 7900             # a chunk: a slice longer than this plays as 2, 4, 8 or 16 chunks that fit (two and a margin in the ring)
+LMAX = 7900             # a chunk: a slice longer than this plays as 2, 4, 8, 16 or 32 chunks that fit (two and a margin in the ring)
 # 2 x samples-per-note x tempo24 for each TIME (samples a beat = 63,504,000 / tempo24): (high word, low word)
 TIME_DIVIDENDS = ((0, 0x791fd0), (0, 0xf23fa0), (1, 0xe47f40), (3, 0xc8fe80), (7, 0x91fd00), (15, 0x23fa00))
 T0 = (0x080000, 0x100000, 0x400000, 0x600000)        # random pitch: 0.25, 0.5, 2, 3 (Q21)
@@ -156,7 +156,7 @@ class Model:
         h, l = TIME_DIVIDENDS[x[0x22]]
         length = div((h << 24) | l, t)
         chunks = 1
-        for _ in range(4):
+        for _ in range(5):                  # up to 32 chunks: a 1/2 at 30 BPM still fits
             if length > LMAX:
                 length >>= 1
                 chunks <<= 1
@@ -243,6 +243,11 @@ class Model:
             return
         r = self.rand()
         if x[0x1f] - r <= 0:
+            return
+        if x[0x03] == 0:                    # a tail froze the ring: end it, record again, wait for a fresh chunk
+            x[0x18] = x[0x12] = x[0x17] = x[0x04] = 0
+            x[0x15] = x[0x2d] = 0x7fffff
+            x[0x03] = 1
             return
         x[0x42] = x[0x40]
         self.start()
@@ -352,7 +357,7 @@ class Model:
         x[0x44] = lim(w56((ld(0x7fffff) - ld(m)) << 2))       # K: the dry's ceiling, none at MIX 127
         x[0x2e], x[0x2f] = left, right
         ring[x[0x02]] = v = lim((ld(left) + ld(right)) >> 2)
-        x[0x54] = max(x[0x54], abs(v))
+        x[0x54] = max(x[0x54], abs(v))      # the mono ring word: what a glitch can replay
         x[0x02] = (x[0x02] + x[0x03]) % R
         a = ld(x[0x0d]) + (x[0x0e] & 0xffffff)
         a = w56(a + (ld(x[0x0f]) >> 21))
