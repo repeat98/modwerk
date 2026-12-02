@@ -867,7 +867,7 @@
       "octabam": true,
       "usbOnly": true,
       "unitName": "SEQ",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "requiresCapabilities": 1024,
       "abi": 8,
       "features": 129,
@@ -876,9 +876,9 @@
       "fills": 0,
       "name": "SEQ",
       "module": "4f5260d7",
-      "bytes": 42390,
-      "sha256": "5c88a76b8748de8e656351884e2249805061c2d803ca387820fd2c74a565d771",
-      "path": "octatrack-modules/seq/0.1.0-experimental.mwrm"
+      "bytes": 42402,
+      "sha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
+      "path": "octatrack-modules/seq/0.1.1-experimental.mwrm"
     },
     {
       "id": "songbook",
@@ -944,6 +944,24 @@
       "module": "35c9a4f1",
       "bytes": 1062,
       "sha256": "8645424339ed0b58c690da25eb630e549f2be2aecda8f26c9bdcba7f9ddf5def"
+    },
+    {
+      "id": "void",
+      "slots": "both",
+      "cycles": 375,
+      "cyclesKind": "modeled",
+      "state": 132,
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "version": "0.1.0-experimental",
+      "name": "VOID",
+      "module": "445be54d",
+      "bytes": 6060,
+      "sha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
+      "path": "octatrack-modules/void/0.1.0-experimental.mwrm"
     }
   ],
   "usbAudio": {
