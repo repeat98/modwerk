@@ -39,8 +39,10 @@
       "key:TRIG@BOUNCE"
     ],
     "limitations": [
-      "Draft: no code yet. The design is in README.md; nothing has run on a unit.",
-      "With MASTER TRACK on, T8 cannot be a bounce destination.",
+      "Prototype 0.1.0: builds; has not run in the emulator or on a unit.",
+      "The take is not yet saved as a WAV, so it is lost at a power cycle or project reload.",
+      "A pass longer than 64 master steps (4 bars at 1X) is refused.",
+      "With MASTER TRACK on, T8 should not be a bounce destination; the prototype does not refuse it yet.",
       "Not yet measured on a unit: CUE after the FX (seen in the emulator only), Studio mode cue, MKI lamps."
     ],
     "effectId": null

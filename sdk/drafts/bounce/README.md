@@ -58,13 +58,25 @@ It answers `ev_in_use` so it rests while nothing is armed, and contributes its B
 - Seen in the emulator (TESTING.md): CUE and SRC3 = the track both carry a track after its FX. The pattern's trig and lock layout is mapped. Still open: the same on a unit, Studio mode cue, and whether a take follows the track's LEVEL.
 - Not tested on any unit or emulator.
 
+### What the 0.1.0 prototype does and does not do yet
+
+The code in `bounce.c` builds (`npm run module:dev -- bounce --build-only`) and has not run anywhere. Against the design above it still lacks:
+
+- **The WAV.** The take stays in the track's recorder buffer, so it is lost at a power cycle and a project reload does not bring it back. Saving it to the project is the next piece.
+- **Passes over 64 master steps.** RLEN counts at most 64 master 16ths (4 bars at 1X), so a longer pass is refused with PASS OVER 64 STEPS.
+- **Trig key lamps.** The merge is shown in the BOUNCE window (merged tracks inverted), not yet on the trig keys.
+- **The MASTER TRACK check.** T8 is not refused yet while MASTER TRACK is on.
+- **PER TRACK mode.** The pass length is the track's own, but QREC PLEN starts the take at the master pattern's start (inferred).
+- **Cue levels.** A merged track records at its CUE level; one at 0 is silent in the take.
+- **Recording with the sequencer stopped.** YES arms; the take starts with the next pattern start once the sequencer plays (inferred). STOP during the take cancels the bounce.
+
 ## Tests and measurements
 
 See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-Design and code by @seniorspiz, MIT (LICENSE). Track Solo's lamp handling and Stem Rec's recorder window are the nearest patterns; no code is taken from them. The recorder length, end-of-take and pattern length findings come from Sam Banks' RLEN PLEN notes in octabam and from octabam's firmware notes (Bryan T, Tim Hastie).
+Design and code by @seniorspiz, MIT (LICENSE). Track Solo's lamp handling and Stem Rec's recorder window are the nearest patterns; no code is taken from them. The stock addresses and the recorder mailbox word come from octabam's FREE LOOP adapter and firmware notes; the stock text call and the per-step lock index are as Pattern Sample Locks (twwwy) uses them, written anew here. The recorder length, end-of-take and pattern length findings come from Sam Banks' RLEN PLEN notes in octabam and from octabam's firmware notes (Bryan T, Tim Hastie).
 
 ## Screens and audio
 
@@ -72,6 +84,7 @@ None yet.
 
 ## Develop
 
+- Edit `bounce.c`, then `python3 sdk/drafts/bounce/generate.py` writes `unit.s` (`--check` fails when it is stale).
 - Hear it: `npm run module:dev -- bounce` builds it and tries it on your unit over USB; `--watch` does that again on every save.
 - Check it: `npm run module:doctor -- --draft bounce`.
 - Measure the first build that runs: `npm run device:price -- <draft .mwrm>`.

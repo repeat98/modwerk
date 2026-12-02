@@ -64,6 +64,12 @@ So SRC3 = the track records it after its FX, the bounce a single track needs. Th
 
 No other audio track carried a trig. The probe script and dumps stayed outside the repository.
 
+## The 0.1.0 prototype
+
+**2 December 2026.** `bounce.c` compiled with the pinned ColdFire flags and the shared object guard (`generate.py`), and `npm run module:dev -- bounce --build-only` built the package: 4,100 bytes of code and data, 11,072 bytes of zeroed buffers, 5 hook entries, no stock-code sites. `npm run module:doctor -- --draft bounce`: the experimental lines are green. It has not run in the emulator or on a unit: no behaviour below is claimed for it.
+
+Read and not yet checked by a run, each needed by the prototype: stock's track write `0x40029754(src, pattern, track)` takes a pattern index and writes the battery copy; Part paste `0x40029a4c` applies a changed FX id and recorder setup to the engine; the recorder mailbox `0x40005178(track, 0xc010, 1)` starts a SRC3 take at QREC's next PLEN boundary; the pattern's scale mode byte is `pattern + 0x8e55`.
+
 ## On the unit
 
 Not tested.
