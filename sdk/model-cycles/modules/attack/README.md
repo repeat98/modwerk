@@ -55,8 +55,10 @@ step so that one hit fades in; put the LFO on ATK for swells that change from no
   everything else still apply.
 - With ATK above 0, a trig on a track that still sounds (above −60 dB) starts its note 2 ms later, while the old note
   fades out. A silent track starts at once.
-- Without the module, or on stock 1.13, the saved value stays in the sound and plays nothing; MACHINES + DECAY turns
-  DECAY and CC 73 does nothing.
+- Without the module the saved value stays in the sound and plays nothing; MACHINES + DECAY turns DECAY and CC 73 does
+  nothing.
+- Stock 1.13 plays such a project without the rise, and the state it leaves open has no ATK. Back on the base, load the
+  project from the list before you save: the saved values are still in it.
 
 ## Tests and measurements
 

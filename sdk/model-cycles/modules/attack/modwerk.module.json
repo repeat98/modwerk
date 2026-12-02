@@ -62,7 +62,8 @@
       "Built for OS 1.13 only, on Modwerk's Model:Cycles base with voice hooks and the sound word, ABI 2, each table read from the build (base 50a44d75 or later).",
       "It owns the sound word: only one module that does can be installed.",
       "With attack above 0, a trig on a track that still sounds starts its note 2 ms later, while the old note fades out.",
-      "Without the module, or on stock 1.13, the saved value stays in the sound and plays nothing; MACHINES + DECAY turns DECAY."
+      "Without the module the saved value stays in the sound and plays nothing; MACHINES + DECAY turns DECAY.",
+      "Stock 1.13 plays such a project without the rise, and the state it leaves open has no ATK: back on the base, load the project from the list before you save."
     ]
   },
   "platform": {
@@ -96,7 +97,7 @@
       "durationMinutes": null,
       "summary": "0.1.0-experimental on the author's Model:Cycles, OS 1.13, 1 December 2026. This source linked into image AT10 (sha256 46ce0fa2…, Modwerk's base 50a44d75): with GATE on a short note decays from where its rise got to and a long one holds; GATE off plays out. The source before the GATE handling, linked into AT08: the Amp Attack popup with the envelope for each value, and the attack still there after a saved project and a power cycle; loaded over USB (fc785e1f…) on the base alone: the same popup. Earlier packages with the same rise and fade: sounds swell up to 3 s, 0 plays as stock, retriggers do not click, p-locks, LFO, CC 73 and saving work.",
       "limitations": [
-        "Not run: a sound with ATK above 0 loaded under stock 1.13; the module linked in and loaded over USB at once.",
+        "Not run: the module linked in and loaded over USB at once.",
         "The load on the unit is not measured."
       ]
     },

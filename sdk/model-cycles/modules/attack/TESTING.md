@@ -38,6 +38,8 @@ only in what the popup shows; the rise, the fade and the records are the same.
 | Image AT10 (`46ce0fa2…`, this source linked in): GATE on, attack about 100, medium decay; a short key press, then a long one | 50a44d75 | pass: the short press plays part of the rise and decays from there; the long one rises, holds while the key is down, decays on release |
 | Image AT10: GATE off, the same sound, a short key press | 50a44d75 | pass: the rise and the decay play out, as before |
 | GATE on, trigs on back-to-back steps (12 to 15), on AT10, on AT08 and on stock 1.13 | 50a44d75 | the same on all three: artefacts on some sounds, as stock 1.13 plays them |
+| Image AT13 (`b9a04ff3…`, this package linked in), 2 December 2026: three TONE tracks with attack 0, 60 and 120, GATE off, at the slowest and the fastest tempo; then track 2 turned to 0 while playing | 6ecdd4b9 | pass: each track keeps its own rise; the change reaches track 2 only |
+| The same project saved on AT13, then stock 1.13 flashed, the project loaded there and played, nothing saved; AT13 flashed again, 2 December 2026 | 6ecdd4b9 | pass: stock loads it and plays all three tracks without a rise. Back on AT13 the project still open has no attack; loaded from the list it has 0, 60 and 120 again |
 
 ## Load and memory
 
@@ -46,7 +48,6 @@ held trig, two writes); after it one table read and at most four writes to the v
 
 ## Not tested
 
-- A sound with ATK above 0 loaded under stock 1.13 (it should play the machine's own start).
 - Beside another Model:Cycles module: none is listed yet.
 - The module linked in and loaded over USB at once (both would run).
 
@@ -88,9 +89,9 @@ Elekloader patcher and named with `--package`.
 | Saved project, reload and power cycle | the word is saved in record slot 31; the module must come back | AT08 (linked in): attack about 90, saved, power off and on | pass, as reported |
 | Without the module | MACHINES + DECAY and CC 73 must stay stock's | AT09, and base 49e751ef after a restart | pass, as reported |
 | Over USB on the base alone | the loader's row as well as the build's | AT09 + package fc785e1f…, kept | pass, as reported |
-| A sound with attack above 0 under stock 1.13 | stock reads k 31 nowhere | not run | not run |
+| A sound with attack above 0 under stock 1.13 and back | stock reads k 31 nowhere | AT13, stock 1.13, AT13, nothing saved in between | pass, as reported: no rise on stock; back on the base the values return once the project is loaded from the list |
 | Linked in and loaded over USB at once | two records would both run | not run | not run |
-| Different values on several tracks at once, slowest and fastest tempo | per-track state (`trk[6]`) | not run | not run |
+| Different values on several tracks at once, slowest and fastest tempo | per-track state (`trk[6]`) | AT13, three tracks with 0, 60 and 120 | pass, as reported |
 
 For the pull request:
 Tested on a unit: the source of this build (image AT10, same main OS) on the author's Model:Cycles, OS 1.13, as reported; the procedure's unit steps are not run: Model:Cycles has no USB link the procedure drives yet.
