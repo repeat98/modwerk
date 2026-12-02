@@ -11,7 +11,7 @@ encoder events and adds a row to the Part Edit window (runtime.json). It
 calls stock's recorder mailbox (0x40005178), Part paste (0x40029a4c), track
 write (0x40029754) and machine transition (0x400972fc). Read from octabam's
 firmware notes and partly measured in the emulator (TESTING.md); the module
-itself has not run anywhere yet. bounce.c is the source; generate.py writes
+ran on one MKII in RAM trials (TESTING.md). bounce.c is the source; generate.py writes
 unit.s.
 """
 
@@ -23,7 +23,7 @@ MODULE = Module(
     kind=Kind.CF_PATCH,
     doc="Bounce: record tracks for one pattern into the active track and make it a Flex machine playing the take.",
     category=Category.TRACK, author="seniorspiz", author_url="https://github.com/seniorspiz",
-    proof=Proof.UNTESTED, proof_note="Prototype: builds; not yet run in the emulator or on a unit.",
+    proof=Proof.UNTESTED, proof_note="Prototype: 0.2.0 ran on one MKII in RAM trials; 0.2.1 (RESET TRACK fix) in the emulator only.",
     linked=(Linked("bounce", "modules/bounce/unit.s", cpu="5475", dram=True),),
     gates=(Gate("modules/bounce/verify.py", remix_arg=False),),
 )

@@ -109,11 +109,29 @@ To run on the unit: a merge of tracks with different per-track lengths; a Grain 
 
 **2 December 2026, 0.2.0 on the same MKII**, same base and kept set, RAM trials never kept, in the developer's own project after a SAVE. The developer reported that everything listed above worked (merge, Grain bounce with PICK FLEX, AMP and LFO, RESET TRACK, UNDO), except:
 
-- T3 and T4, both STATIC, had been merged into T2's bounce (so cued for the take, then muted), then unmuted and reset with RESET TRACK. With a new sample loaded they made no sound. Two diagnostic builds (not committed) read their state while the pattern played: STATIC, FX1 FILTER and FX2 DELAY at a fresh project's values, stock AMP, trigs present, not muted, not cued, not soloed, track level 0x72, and the voice started on each trig. Sample preview was silent too, and so was T3 as FLEX with a sample in its Flex slot. They stayed silent after a SAVE and a power cycle (the developer's), and played again after the project was reloaded, which also undid the session. Cause not found: the merge and RESET TRACK are still to be separated.
+- T3 and T4, both STATIC, had been merged into T2's bounce (so cued for the take, then muted), then unmuted and reset with RESET TRACK. With a new sample loaded they made no sound. Two diagnostic builds (not committed) read their state while the pattern played: STATIC, FX1 FILTER and FX2 DELAY at a fresh project's values, stock AMP, trigs present, not muted, not cued, not soloed, track level 0x72, and the voice started on each trig. Sample preview was silent too, and so was T3 as FLEX with a sample in its Flex slot. They stayed silent after a SAVE and a power cycle (the developer's), and played again after the project was reloaded, which also undid the session. Cause found in the emulator, below: RESET TRACK's table of fresh values had one zero too many in the second page group, so the bytes after the LFO waves landed one field off. Fixed in 0.2.1.
 - After that power cycle, T1 and T2 (the bounced tracks) were silent too: the takes were only in the recorder buffers, which a power cycle empties (no WAV save yet).
 - The first 0.2.0 trial was stopped early for the diagnostic build. The diagnostic trials ended clean; the base logged no skipped renders after T1's Grain was bounced.
 
 Changed since: RESET TRACK and the Grain path take a Modwerk machine signature with any version 1-63 (syntiz signs models 1-15; 0.2.0 took 1-9). Not the cause here: T3 and T4 were STATIC before the merge.
+
+## The 0.2.1 prototype
+
+**2 December 2026, the silent tracks, emulator.** `ot_emu` (`--interactive --dsp --frame --mount`, MKII panel) on the development twin of the developer's base `4813a3e5…`, Bounce as a RAM trial over the emulated USB link. Fixture: a fresh project, eight tracks on their own generated sounds (octabam `make_test_audio`), trigs on steps 1, 5, 9 and 13, FX off. Levels are each track's RMS in the emulator's per-track output over about 0.5 s of emulated playing, so they compare tracks in one run, nothing more. Not hardware evidence.
+
+| Build | Steps | T3 | T4 | Others |
+| --- | --- | --- | --- | --- |
+| none (stock) | play | 94 | 115 | play |
+| 0.2.0 | RESET TRACK on T3 (no merge), four trigs on T3, play | **0** | 117 | play |
+| 0.2.1 | the same | 90 | 115 | play |
+| 0.2.1 | T2 bounced with T3 and T4 merged (BOUNCED; T3 and T4 muted) | 0 (muted) | 0 (muted) | play |
+| 0.2.1 | then T3 and T4 unmuted | 91 | 117 | play |
+| 0.2.1 | then RESET TRACK on T3 and T4, four trigs each, play | 91 | 113 | play |
+
+- **Cause, measured.** After 0.2.0's RESET TRACK, T3's Part bytes at `+0x2f2 + 30t` (LFO PMTR and WAVE, then the other setup pages) matched the untouched T2 and T4 up to byte 13, and from byte 14 on were theirs shifted one byte later: `FRESH` had seven zeros where a fresh project has six. Which field silences the voice was not isolated. The merge alone leaves T3 and T4 playing; RESET TRACK alone silences the track. So the developer's case was RESET TRACK. A Part reload rewrote the bytes, which is why reloading the project brought the sound back.
+- **Fix.** `FRESH` corrected; after RESET TRACK in 0.2.1, T3's and T4's Part bytes equal T2's in that group. `verify.py` now compares `FRESH`, range by range, with all eight tracks of a fresh project's Part 1 (octabam's `out/fresh/image/NOPROJ`, on the developer's computer; slot bytes excluded); it fails on 0.2.0's table at byte 14 and passes on 0.2.1's.
+- **Not tested** in this run: sample preview on a reset track, a reset FLEX track with a sample in its Flex slot, SAVE and power cycle after a reset, UNDO of a reset, and 0.2.1 on a unit.
+- **Driving note.** FUNC+PART reopens on the row last used, so a scripted run must read the screen before pressing YES: one run here pressed UNDO instead of RESET TRACK and is not counted.
 
 ## Stock flows
 

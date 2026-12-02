@@ -60,9 +60,9 @@ It answers `ev_in_use` so it rests while nothing is armed, and contributes its B
 - Seen in the emulator (TESTING.md): CUE and SRC3 = the track both carry a track after its FX. The pattern's trig and lock layout is mapped. Still open: the same on a unit, Studio mode cue, and whether a take follows the track's LEVEL.
 - Not tested on any unit or emulator.
 
-### What the 0.2.0 prototype does and does not do yet
+### What the 0.2.1 prototype does and does not do yet
 
-The code in `bounce.c` builds (`npm run module:dev -- bounce --build-only`) and has not run anywhere. Against the design above it still lacks:
+0.2.0 ran on one MKII in RAM trials; 0.2.1 fixes RESET TRACK and has run only in the emulator so far ([TESTING.md](TESTING.md)). Against the design above it still lacks:
 
 - **The WAV.** The take stays in the track's recorder buffer, so it is lost at a power cycle and a project reload does not bring it back. Saving it to the project is the next piece.
 - **Passes over 64 master steps.** RLEN counts at most 64 master 16ths (4 bars at 1X), so a longer pass is refused with PASS OVER 64 STEPS.
