@@ -117,6 +117,31 @@ Each check dumps the (LEVEL, cue) pairs in several places: bank 1's working Part
 | STUDIO → MATRIX (template with `CUE_STUDIO_MODE=1`) | Every track has a LEVEL and a cue level, so all become M+C (3): bank 1, bank 10's saved Part 2, the live bytes |
 | Card after each switch | The other banks' `.work` files are rewritten in the background with the converted bytes (bank 8: `00`, then `03`). The current bank and `project.work` stay in RAM and CS1 until the project is saved, as stock keeps any unsaved edit. |
 
+## PHONES VOLUME (0.2.0, 1 Dec 2026, emulator only)
+
+**What was read.** From the stock 1.40C image: the CONTROL > METRONOME page (draw `0x40066ce8`, keys `0x40067028`, LEVEL `0x40066fd4`, entry `0x40066fb8` with eight rows), its label, getter and setter tables (`0x400b2850`, `0x400b2870`, `0x400b28f4`, each referenced only by the immediates the manifest repoints), the bytes `0x8000005b..62` (CUE VOLUME `0x5e`, MAIN VOLUME `0x5f`), the project parser and writer for the `METRONOME_*` keys, the defaults routine (CUE VOLUME 32, MAIN 0), and the level page: stock writes up to word `$36`, its DSP reads none above `$36`, so `$3c` is free. The project loader refuses a project holding an unknown key (`-51` at `0x40086d3a`) and skips a line starting with `#`.
+
+**Image.** OUTPUT MATRIX with the stock effects, SPRING REV given up, built with octabam's tools in a scratch checkout (the vendored tree's own native images did not start the DSP under either available `ot_emu`, baseline 0.1.1 included, so the older checkout that built the earlier records was used); `verify.py` runs against it. A 0.1.1 image built the same way is the control.
+
+| Check | Method | Result |
+| --- | --- | --- |
+| The page | LCD captures, NORMAL then MATRIX | Nine rows; PHONES VOLUME between PREROLL and CUE VOLUME; N/A outside MATRIX and LEVEL leaves it; in MATRIX it reads the value and LEVEL +5 turns 32 into 37; the list scrolls to PITCH |
+| Clicks per output | MATRIX, MASTER off, T1 OFF, click on, CUE and MAIN VOLUME 127; peaks over 3,000 frames | PHONES VOLUME 127: all three outputs peak at 8,258,048; 64: PHONES 2,097,152 = (64/127)²; 0: PHONES silent, CUE and MAIN unchanged; CUE VOLUME 0 with PHONES 127: CUE silent, PHONES clicks |
+| No valid record | the check byte cleared | PHONES clicks at CUE VOLUME, as 0.1.1 did |
+| Outside MATRIX | NORMAL and STUDIO, silent inputs, against the 0.1.1 control | All six outputs bit for bit the same; PHONES VOLUME 0 and 127 play the same |
+| MATRIX MAIN | the same | Bit for bit as 0.1.1 |
+| Load, no line | the fixture's project with METRONOME_CUE_VOLUME=100 | PHONES VOLUME 100 |
+| Load, with the line | `#METRONOME_PHONES_VOLUME=10` after MAIN VOLUME | PHONES VOLUME 10; stock 1.40C and 0.1.1 load the same file (LOAD PROJECT handled, CUE VOLUME 100) |
+| Save | PROJECT > SAVE with PHONES VOLUME 77 | `project.work` and `project.strd` hold `#METRONOME_PHONES_VOLUME=77` right after `METRONOME_MAIN_VOLUME`; 0.1.1 writes no such line |
+| Reload | that saved card, a fresh boot | PHONES VOLUME 77 |
+| Power cycle | CS1 of a run with 55, then `--cs1-in --no-post` | 55 kept, MATRIX kept |
+
+`verify.py` checks 12 and 13 run these. The independent code review found the battery-RAM record missing from `battery-ram.json` (added), the record's two bytes written one at a time while the frame interrupt reads them (now one word), and two checks in `verify.py` that could fail by chance (fixed).
+
+**Found on the way, not from this change.** In MATRIX, with nothing routed to CUE, CUE sometimes drops the first sample of a 16-sample block during a click (48 samples over 3,000 frames in 0.1.1, about as many in 0.2.0, at moments that move with load timing). Not yet traced.
+
+**Not run.** Hardware; the Modwerk base and USB package (the base pins this module's DSP and manifest sources, so it needs a base re-port); CPU price and performance records for 0.2.0.
+
 ## Metronome and power cycle
 
 | Check | Method | Result |

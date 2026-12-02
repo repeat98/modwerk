@@ -3,7 +3,7 @@
   "id": "output-matrix",
   "key": "OUTPUT MATRIX",
   "name": "Output Matrix",
-  "version": "0.1.1-experimental",
+  "version": "0.2.0-experimental",
   "category": "system",
   "author": {
     "github": "npp1993",
@@ -17,17 +17,19 @@
     "label": "Any track to MAIN, CUE or PHONES",
     "family": "Output routing",
     "summary": "Turn the headphone jack into a third assignable output pair and pick each track's outputs with CUE + LEVEL.",
-    "overview": "Adds MATRIX beside NORMAL and STUDIO in PROJECT > CONTROL > AUDIO (the box stock calls CUE CFG, titled OUT CFG with the module). In MATRIX, LEVEL sets a track's level and CUE + LEVEL chooses where it plays: MAIN, CUE or PHONES as stereo pairs in any combination, or a single mono jack of the six (track L+R summed at half each, so a centred sound keeps its level). The choice is stored in the Part, so it survives SRC page resets, Part reload and project save. The MIXER's MIX knob becomes the PHONES output level. Inputs keep their stock DIR routing to MAIN.",
+    "overview": "Adds MATRIX beside NORMAL and STUDIO in PROJECT > CONTROL > AUDIO (the box stock calls CUE CFG, titled OUT CFG with the module). In MATRIX, LEVEL sets a track's level and CUE + LEVEL chooses where it plays: MAIN, CUE or PHONES as stereo pairs in any combination, or a single mono jack of the six (track L+R summed at half each, so a centred sound keeps its level). The choice is stored in the Part, so it survives SRC page resets, Part reload and project save. The MIXER's MIX knob becomes the PHONES output level. Inputs keep their stock DIR routing to MAIN. In CONTROL > METRONOME, PHONES VOLUME sets the click on the headphones beside stock's CUE VOLUME and MAIN VOLUME, and is saved with the project.",
     "highlights": [
       "Three stereo output pairs: MAIN, CUE and the headphone jack.",
       "Per track: any combination of MAIN, CUE and PHONES, or one mono jack (MAIN L/R, CUE L/R, PHONES L/R).",
       "Routing lives in the Part: SRC page resets and track clears leave it alone.",
-      "With MASTER TRACK on, tracks routed to MAIN feed the master and track 8's destination picks where the master plays."
+      "With MASTER TRACK on, tracks routed to MAIN feed the master and track 8's destination picks where the master plays.",
+      "Its own metronome level on PHONES (CONTROL > METRONOME > PHONES VOLUME), beside stock's CUE and MAIN VOLUME, saved with the project."
     ],
     "usage": [
       "PROJECT > CONTROL > AUDIO: select OUT CFG > MATRIX and press YES.",
       "On a track, the LEV box is labelled with the destination (MN, PHN, ...). Hold CUE and turn LEVEL to change it.",
-      "In the MIXER, MIX (labelled PHN) sets the PHONES output level. Choose NORMAL or STUDIO again to return to stock behaviour."
+      "In the MIXER, MIX (labelled PHN) sets the PHONES output level. Choose NORMAL or STUDIO again to return to stock behaviour.",
+      "CONTROL > METRONOME: PHONES VOLUME, CUE VOLUME and MAIN VOLUME set the click on each output in MATRIX (PHONES VOLUME reads N/A outside it)."
     ]
   },
   "controls": [],
@@ -51,11 +53,11 @@
     "recorded": "Measured in the ColdFire port (instructions) and from the build report",
     "storage": {
       "label": "Memory",
-      "display": "1,678 B DRAM + 671 DSP P words + 193 DSP Y words",
-      "value": 4270,
+      "display": "2,314 B DRAM + 671 DSP P words + 193 DSP Y words",
+      "value": 4906,
       "unit": "bytes",
       "method": "static",
-      "conditions": "ColdFire unit .text 1,532 B and .data 146 B (m68k-elf-as section sizes of matrix.s); DSP P code 657 words and a 14-word table in SPRING REV's harvested span on core 0 (727 + 42 before 0.1.1); DSP Y $c00..$cc0. No per-track copies, no audio buffers.",
+      "conditions": "ColdFire unit .text 2,074 B and .data 240 B (m68k-elf-as section sizes of matrix.s; 1,532 B and 146 B before 0.2.0); DSP P code 657 words and a 14-word table in SPRING REV's harvested span on core 0 (727 + 42 before 0.1.1); DSP Y $c00..$cc0. No per-track copies, no audio buffers.",
       "source": "TESTING.md"
     },
     "processing": {

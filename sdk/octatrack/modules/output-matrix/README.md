@@ -1,6 +1,6 @@
 # Output Matrix
 
-Version: 0.1.0-experimental · author: Nathaniel Pavel (@npp1993)
+Version: 0.2.0-experimental · author: Nathaniel Pavel (@npp1993)
 
 ## Overview
 
@@ -12,6 +12,7 @@ It adds a third choice, MATRIX, to the box stock calls CUE CFG in PROJECT > CONT
 - CUE + LEVEL chooses where the track plays, stepped as stock steps a select with few choices, such as THRU's INAB: about three detents per choice when turned briskly, more when turned slowly. The choices are MAIN, CUE and PHONES as stereo pairs in any combination, or a single mono jack: MAIN L, MAIN R, CUE L, CUE R, PHONES L or PHONES R.
 - A mono destination sums the track's left and right at half each. A centred sound keeps the level it has on each side in stereo, which is how AMP BAL treats its centre. The sum never clips.
 - The MIXER's MIX knob becomes the PHONES output level, alongside MAIN and CUE.
+- The metronome has its own level on each output: CONTROL > METRONOME gains PHONES VOLUME beside stock's CUE VOLUME and MAIN VOLUME.
 - Inputs A/B and C/D keep stock DIR routing to MAIN.
 
 ## Controls
@@ -24,6 +25,7 @@ The module has no effect slot and no knob of its own.
 | Any audio track | LEVEL | The track's level, the same on every output it plays on |
 | Any audio track | CUE + LEVEL | The track's outputs, always shown as the LEV box's label |
 | MIXER | MIX | The PHONES output level |
+| PROJECT > CONTROL > METRONOME | PHONES VOLUME (0–127, above CUE VOLUME) | The click's level on PHONES; CUE VOLUME and MAIN VOLUME stay the click's level on CUE and MAIN. N/A outside MATRIX |
 
 Destinations, in the order CUE + LEVEL steps through them: MN, CUE, PHN, M+C, M+P, C+P, ALL, MNL, MNR, CUL, CUR, PHL, PHR, OFF.
 
@@ -32,6 +34,8 @@ Destinations, in the order CUE + LEVEL steps through them: MN, CUE, PHN, M+C, M+
 1. Press PROJ and open CONTROL > AUDIO.
 2. Move right to OUT CFG, select MATRIX and press YES.
 3. Select a track, hold CUE and turn LEVEL to choose its outputs.
+
+To set the metronome per output, open CONTROL > METRONOME: PHONES VOLUME, CUE VOLUME and MAIN VOLUME set the click on each. Turn ACTIVE on (or FUNC + MIX) to hear it.
 
 To return to stock behaviour, choose NORMAL or STUDIO again.
 
@@ -46,6 +50,7 @@ To return to stock behaviour, choose NORMAL or STUDIO again.
 **Where the routing is stored**
 - Each track's destination is kept in that track's cue-level byte of the Part. It follows the Part and survives Part save, Part reload, project save, the SRC page reset and track clears.
 - The choice is saved in the project as CUE_STUDIO_MODE=2.
+- PHONES VOLUME is saved in the project as the line `#METRONOME_PHONES_VOLUME=n`, after stock's `METRONOME_MAIN_VOLUME`, and kept over a power cycle as stock keeps its own settings. Stock skips lines starting with `#`, so a stock OS opens the project and leaves the line out the next time it saves. A project without the line (saved before 0.2.0, or on a stock OS) starts PHONES VOLUME at its CUE VOLUME, which is what the headphones played before; a new project starts at 32, as CUE VOLUME does.
 - **Switching to or from MATRIX converts every Part's LEVEL and cue bytes** (all 16 banks, working and saved Parts, and what plays now). Each mode keeps what the other can express, no level is lost, and a round trip comes back as it was wherever the other mode can hold it. MATRIX has one level per track (L); STUDIO has LEVEL (MAIN) and a cue level; NORMAL has LEVEL, a cue level and one cue setting per track for the whole project (CUE + TRACK).
   - **Leaving MATRIX** (to STUDIO or NORMAL):
 
@@ -87,7 +92,7 @@ To return to stock behaviour, choose NORMAL or STUDIO again.
 
 ## Changes to stock flows
 
-The module changes nothing until you choose MATRIX, except the box title in change 6; with NORMAL or STUDIO every other flow behaves as stock. Each change is listed with the flows checked beside it ([TESTING.md](TESTING.md)).
+The module changes nothing until you choose MATRIX, except the box title in change 6 and the N/A row in change 7; with NORMAL or STUDIO every other flow behaves as stock. Each change is listed with the flows checked beside it ([TESTING.md](TESTING.md)).
 
 1. **PROJECT > CONTROL > AUDIO gains a third CUE CFG row, MATRIX.**
    - **Why:** CUE CFG is where stock chooses how tracks reach the outputs, so a third choice belongs there. A separate page or menu row was considered, but it would split one setting across two places.
@@ -113,6 +118,12 @@ The module changes nothing until you choose MATRIX, except the box title in chan
    - **Why:** with three choices the box sets where tracks go, not only the cue. Keeping "CUE CFG" was the alternative; the manual and existing users know that name.
    - **What you see:** the same box, rows and keys, under the title OUT CFG. The project file key is still CUE_STUDIO_MODE.
    - **Checked:** the AUDIO page in NORMAL and MATRIX (emulator capture). Nothing else draws this title.
+7. **PROJECT > CONTROL > METRONOME gains a ninth row, PHONES VOLUME, above CUE VOLUME.**
+   - **For whom:** everyone with the module installed; the row acts only in MATRIX.
+   - **Why:** stock's CUE VOLUME and MAIN VOLUME already set the click per output, so the third output's level belongs beside them. In MATRIX the headphones used to get the click at CUE VOLUME, so CUE and PHONES could not differ. A row on the AUDIO page or the MIXER was considered, but the metronome's levels live on this page.
+   - **What you see:** nine rows instead of eight (four shown, the list scrolls as stock's does), PHONES VOLUME between PREROLL and CUE VOLUME. Outside MATRIX it reads N/A and LEVEL leaves it, as stock's PITCH does while TONAL is off; the headphones there play stock's MAIN/CUE blend, clicks included.
+   - **Saved work:** the project file gains one `#` line, which stock ignores (see "Where the routing is stored").
+   - **Checked:** every stock row of the page still draws and scrolls in order (emulator capture); the click on CUE and MAIN is unchanged, and NORMAL and STUDIO play bit for bit as 0.1.1 (emulator, TESTING.md).
 
 ## Tests and measurements
 
