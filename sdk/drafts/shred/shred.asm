@@ -16,7 +16,7 @@
 ; every 16 samples. ENV sets how far it opens the high-cut: 127 all the way at the trig.
 ;
 ; Knobs: FRQ1 r6+0, FRQ2 r6+1, FRQ3 r6+2, ENV r6+3, DCY r6+4, HDCR r6+5 (knob words, k << 16); setup A Q1
-;   r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, D unused, E CUT r6+$e bits
+;   r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, D DIST r6+$d bits 8-15, E CUT r6+$e bits
 ;   16-23, F unused. HDCR also raises bell 3's boost. The high-cut's Q is fixed at the stock FILTER's Q 0, HDCR's low cut at 312 Hz (the old TFRQ 40).
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 samples the last start still holds off, $15 attack steps left, $1c samples since the envelope's last step, $12 table base,
@@ -180,8 +180,7 @@ s03:
         move    x:(r7+$19),x0
         cmp     x0,a
         bne     s04
-        move    x:(r6+$d),a
-        and     #>$7f0000,a             ; Q3 alone
+        move    x:(r6+$d),a             ; Q3 and DIST
         move    x:(r7+$3e),x0
         cmp     x0,a
         bne     s04
@@ -198,9 +197,8 @@ s04:
         move    x0,x:(r7+$18)
         move    x:(r6+$c),x0
         move    x0,x:(r7+$19)
-        move    x:(r6+$d),a
-        and     #>$7f0000,a
-        move    a,x:(r7+$3e)
+        move    x:(r6+$d),x0
+        move    x0,x:(r7+$3e)
         move    x:(r6+$5),x0
         move    x0,x:(r7+$3f)
         move    #>1,x0
@@ -289,13 +287,16 @@ s04:
         move    a,x:(r7+$14)
         lua     (r7+$38),r2
         bsr     s21
-; ---- the drive: fixed at the stock FILTER's DIST 85 (+19.6 dB), so worked out with the bells ----------------
-        move    #>$550000,a             ; DIST 85
+; ---- the drive: DIST, worked out with the bells (only when a knob moved) ----------------------------------
+        move    x:(r6+$d),a
+        and     #>$007f00,a
+        asl     #$8,a,a                 ; DIST
+        move    a,x:(r7+$14)
         move    x:(r7+$12),r5
         move    #>132,n5
         bsr     s20
         move    a,x:(r7+$0f)
-        move    #>$550000,a
+        move    x:(r7+$14),a
         move    x:(r7+$12),r5
         move    #>198,n5
         bsr     s20

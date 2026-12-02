@@ -37,11 +37,12 @@ MODULE = Module(
               doc="how fast the high-cut closes again after each trig, 2 ms to 2 s"),
         Param(b"HDCR", 0, 128, active=True, formatter=_PLAIN,
               doc="the hardtekk attack: how long after each trig the lows under 312 Hz stay out of the drive, 0 off to 73 ms; bell 3 rises with it from +16 to +23 dB, fast at first (+19.5 dB by 16)"),
-        # ---- page 2: the widths and the high-cut (the drive is fixed at the stock DIST 85) ----------------
+        # ---- page 2: the widths, the drive and the high-cut ------------------------------------------------
         Param(b"Q1", 85, 128, active=True, formatter=_PLAIN, doc="bell 1's width, as the stock EQ's Q1"),
         Param(b"Q2", 127, 128, active=True, formatter=_PLAIN, doc="bell 2's width, as the stock EQ's Q2"),
         Param(b"Q3", 85, 128, active=True, formatter=_PLAIN, doc="bell 3's width"),
-        _BLANK,
+        Param(b"DIST", 85, 128, active=True, formatter=_PLAIN,
+              doc="drive into a hard clip, as the stock FILTER's DIST: 0 dB up to 32, +0.37 dB a step above (+35 dB at 127)"),
         Param(b"CUT", 59, 128, active=True, formatter=_PLAIN,
               doc="high-cut frequency, as the stock FILTER's WIDTH with BASE 0 (59 is about 240 Hz)"),
         _BLANK,
@@ -51,5 +52,5 @@ MODULE = Module(
     harness=Harness(layout_char=None, is_server=False),
     gates=(Gate("modules/shred/verify.py", remix_arg=False),),
     dear={"FRQ1": 127, "FRQ2": 127, "FRQ3": 127, "ENV": 127, "DCY": 127, "HDCR": 127,
-          "Q1": 127, "Q2": 127, "Q3": 127, "CUT": 127},
+          "Q1": 127, "Q2": 127, "Q3": 127, "DIST": 127, "CUT": 127},
 )
