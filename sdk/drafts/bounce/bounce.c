@@ -290,8 +290,8 @@ static unsigned modwerk_machine(uint32_t part, unsigned t)
 {
     uint32_t s = part + P_SIG + 30u * t;
     unsigned a = U8(s), b = U8(s + 1), v = U8(s + 2);
-    return a >= 'A' && a <= 'Z' && ((b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9')) && v >= 1u && v <= 9u
-           && U8(part + P_MACHINE + t) == FLEX;
+    return a >= 'A' && a <= 'Z' && ((b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9')) && v >= 1u && v <= 63u
+           && U8(part + P_MACHINE + t) == FLEX;   /* syntiz signs models 1-15 */
 }
 
 static void show(const char *text) { message = text; phase = MESSAGE; shown_ticks = 0; redraw(); }

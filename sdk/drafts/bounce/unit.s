@@ -160,7 +160,7 @@ modwerk_machine:
 .L18:
 	subq.l #1,%d1
 	mvz.b %d1,%d1
-	moveq #8,%d0
+	moveq #62,%d0
 	cmp.l %d1,%d0
 	jcs .L19
 	move.l 8(%sp),%a0
