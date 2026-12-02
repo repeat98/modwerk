@@ -239,6 +239,12 @@ describe('diagnostics pull', () => {
     const names = base => base === 'b5fae2ae' ? address => address === 0x40a00004 ? 'tick+0x4' : '' : undefined
     expect(unitLines([at(1, 'base', 0xb5fae2ae), at(2, 'crash', 0x40a00004)], names).at(-1)).toBe('  unit: #2 start 1 +0m0s crash pc 0x40a00004 (tick+0x4)')
     expect(unitLines([at(1, 'base', 0x049efc39), at(2, 'crash', 0x40a00004)], names).at(-1)).toBe('  unit: #2 start 1 +0m0s crash pc 0x40a00004')
+    // A freeze from base 0.8.6 on: the frozen code's stack, its return address named; an older base's record has none.
+    const stack = [0, 0, 0, 2, 0x40, 0x05, 0x51, 0x4e, ...Array(24).fill(0)]
+    const frozen = { ...at(3, 'freeze_pc', 0x4003246a), fx: stack.slice(0, 16), keys: stack.slice(16) }
+    const knob = base => base === 'b5fae2ae' ? address => address === 0x4005514e ? 'knob routine+0x146' : '' : undefined
+    expect(unitLines([at(1, 'base', 0xb5fae2ae), frozen], knob).at(-1)).toContain('; its stack held 0x2 0x4005514e (knob routine+0x146) 0x0')
+    expect(unitLines([at(1, 'base', 0xb5fae2ae), at(3, 'freeze_pc', 0x4003246a)], knob).at(-1)).not.toContain('stack')
   })
   it('keeps an earlier log apart from the one a new base restarts at start 1', () => {
     const at = (seq, boot, kind, a = 0, more = {}) => ({ seq, boot, second: 60 * seq, kind, a, cpu: 0, dsp1to4: 0, dsp5to8: 0, machines: Array(24).fill(0),
