@@ -13,7 +13,7 @@ Functional Stage 1 on USB, 2026-12-01. Stage 2 Keep / power-cycle / listening le
 | --- | --- |
 | Trial install of published `.mwrm` | Pass (loader 74/74, inventory VOID) |
 | Place FX1 + FX2, T1 + T5, two cores | Pass via id2pos LEVEL (pick:NAME blocked by twin MEM on stock FX names at `0x40d498a9`) |
-| Three instances per DSP core | Pass; fourth track per core (T4/T8) refused |
+| Three instances per DSP core | Pass; fourth (T4) base-refused ~+18% on 2026-12-02 flashed base (T1–T3 and T5–T7 OK) |
 | Knob sweeps + LCD shots | Pass (`media/ot-chooser.png`, `ot-page1.png`, `ot-setup.png`) |
 | USB MAIN+CUE rec 6 s | Pass; scrape audible; 0 dropouts (click gate fires on noise) |
 | `device:price` at rest / in use | Frame interrupt +0; DSP T1–4 +7.6 in use (`evidence/cpu-price.json`) |

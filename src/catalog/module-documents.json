@@ -5376,7 +5376,7 @@
           "value": 289.1,
           "unit": "instructions/sample",
           "method": "emulator",
-          "conditions": "Dear LFO extremes; four instances per core are 1,500 of 3,120 usable static cycles. evidence/performance.json.",
+          "conditions": "Dear LFO extremes; static budget fits four (1,500 of 3,120); unit admits three per DSP core. evidence/performance.json.",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -5390,7 +5390,7 @@
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "289.1 executed instructions/sample worst case (1.05× LO-FI, 1.12× SPRING REV, under DJ EQ). Static 375; four per core fit the usable budget.",
+            "rationale": "289.1 executed instructions/sample worst case (1.05× LO-FI, 1.12× SPRING REV, under DJ EQ). Static 375; unit admits three per DSP core (fourth needs ~+18%).",
             "source": "evidence/performance.json"
           },
           "memory": {
@@ -5412,7 +5412,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "0.1.0-experimental USB SHA 333dd706 on MKII RAM twin 0c8b6906 (empty project bank A: A01 medium / A02 empty). Trial install OK; VOID placed on FX1 and FX2, T1 and T5, and three instances per DSP core (fourth track on each core refused). Loader clean, no crash/stall. USB MAIN/CUE rec 6 s with scrape present, 0 dropouts (click detector fires on noise). CPU price 0 % of frame interrupt (DSP T1-4 +7.6 points in use). Frame curve first 4.6 / each 0.9 on medium A01 (stock alone 84.4 %); admitted alone on empty and medium. device:test/pick:NAME blocked by twin MEM window on stock FX name table — used id2pos LEVEL jumps. Keep/power-cycle and listening not run (Stage 2).",
+        "summary": "0.1.0-experimental USB SHA 333dd706 on MKII. Stage 1 (twin 0c8b6906): FX1/FX2, T1/T5, three/core, CPU 0, frame first 4.6/each 0.9, USB rec 0 dropouts; pick:NAME blocked (id2pos). Stage 2 (2026-12-02, flashed eb667962): H1–H7 pass including Keep+power cycle; T1–T3 and T5–T7 VOID OK; T4 base-refused (~+18% needed).",
         "hardwareStatus": "reported",
         "evidenceRevision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
         "gates": [
@@ -5447,8 +5447,8 @@
             {
               "processor": "dsp",
               "worstCase": 375,
-              "maxConfiguration": 1500,
-              "maxInstances": 4,
+              "maxConfiguration": 1125,
+              "maxInstances": 3,
               "budget": 3120,
               "unit": "cycles/sample",
               "method": "static",
@@ -5456,7 +5456,7 @@
                 "parameterExtremes": "cycle_count.py on void.asm (CYCLES_FORWARD_BRANCHES; MODEFORK on KEY soft/hard): soft 375 / hard 369. perf.py bench dear LFO extremes: 289.1 executed instructions/sample in dsp_host.",
                 "parameterModulation": "perf.py stress rewrites every knob each ~17 blocks with BAL 127 and SRC flipping LFO/TRCK. On the unit, Stage 1 swept BAL/DRV/FDBK/SETUP knobs during trial.",
                 "modeSwitching": "SRC LFO/TRCK and MODE 1–3 exercised in verify.py gates and on-unit SETUP; no Part-saved mode locks tried.",
-                "maxLoad": "Four FX2 inserts per core: 4 × 375 = 1500 of 3120 usable static cycles. On the unit, three VOID instances per DSP core admitted; the fourth track on each core was refused.",
+                "maxLoad": "Three FX2 inserts per DSP core: 3 × 375 = 1125 of 3120 usable static cycles. On MKII 2026-12-02 (package 333dd706, flashed eb667962) T1–T3 and T5–T7 admitted; T4 base-refused with ~+18% needed (not an id2pos miss).",
                 "inputConditions": "Straight-line sample loop with declared forward branches; free-running noise when BAL > 0."
               },
               "report": "evidence/performance.json"
@@ -5483,24 +5483,23 @@
             ],
             "perInstanceBytes": 396,
             "sharedBytes": 3798,
-            "maxInstances": 4,
-            "totalBytes": 5382,
-            "conditions": "1266 P words per core from the USB package build; 132-word r7 map in manifest; no FX Y buffer.",
+            "maxInstances": 3,
+            "totalBytes": 4986,
+            "conditions": "1266 P words per core from the USB package build; 132-word r7 map in manifest; no FX Y buffer. maxInstances is the per-core unit admission (3), not the static-cycle ceiling (4).",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-12-01",
+            "testedOn": "2026-12-02",
             "tester": "ilia-murzinov",
             "sourceRevision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
             "imageSha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
-            "summary": "MKII RAM twin 0c8b6906: Stage 1 trial of USB package 333dd706 on empty project A01 medium / A02 empty. VOID on FX1/FX2, T1/T5, three instances per DSP core; CPU price 0; frame curve first 4.6 / each 0.9 with admission on empty and medium; USB rec 0 dropouts; screenshots in media/. device:test harness blocked by twin MEM; used id2pos. Keep/power-cycle/listening not run.",
+            "summary": "MKII package 333dd706. Stage 1 twin 0c8b6906: FX1/FX2, three/core, CPU 0, frame first 4.6/each 0.9, USB rec 0 dropouts, screenshots. Stage 2 flashed eb667962 (2026-12-02): H1–H7 pass (Keep+power cycle inventory VOID); T1–T3 and T5–T7 VOID; T4 base-refused (~+18%).",
             "limitations": [
-              "Keep, power cycle and listening taste are Stage 2; reboot persistence not proven.",
               "device:test / pick:NAME blocked by twin MEM window; Stage 1 used id2pos LEVEL jumps.",
-              "Fourth VOID instance per DSP core refused on this twin.",
+              "Fourth VOID instance per DSP core base-refused (~+18% on 2026-12-02); listing maxInstances is 3.",
               "Known issue: AB/CD and EXT deferred; Mute Modes OTFX may leave scrape when muted."
             ],
             "report": "evidence/hardware.md"

@@ -4,6 +4,7 @@
     "date": "2026-12-01",
     "changes": [
       "First Modwerk listing: noise scrape with BAL, LFO or track-level AM, drive, feedback and stereo width.",
+      "Up to three instances per DSP core on the unit (fourth refused ~+18%).",
       "Known issue: AB/CD input and EXT are not in this build yet.",
       "Known issue: with Mute Modes OTFX, a muted track carrying VOID may still scrape."
     ]

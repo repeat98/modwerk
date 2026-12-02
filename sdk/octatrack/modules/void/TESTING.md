@@ -40,7 +40,7 @@ Workaround for the rest of Stage 1: long `try` trial + FX2/FX1 **id2pos + encLEV
 | P2 T1 FX1 VOID | PASS |
 | P3 T5 FX2 VOID | PASS |
 | P4 T1+T5 FX2 | PASS (both live 33) |
-| S3 every track FX2 | PARTIAL — T1–T3 and T5–T7 PASS; **T4 and T8 stayed DELAY/NONE** (third instance per core OK; fourth refused) |
+| S3 every track FX2 | PARTIAL — T1–T3 and T5–T7 PASS; T4/T8 not VOID (see Stage 2 recheck: base refuse ~+18%) |
 | D/W knob sweeps | PASS (no crash; BAL/DRV/FDBK/SETUP moved; screenshots) |
 | Loader | PASS — accepted 74/74, rejected 0, errors 0 |
 | Crash / stall | PASS — none recorded |
@@ -84,6 +84,8 @@ Package SHA `333dd706…`. Tester: developer (ilia-murzinov). Keep accepted that
 | H5 | SAVE project, reload project | pass |
 | H6 | Keep this package, power cycle | pass |
 | H7 | Beside one other module you use | pass |
+
+**Fourth instance (review follow-up, same package, flashed `eb667962`, 2026-12-02):** T1–T3 and T5–T7 FX2 VOID by hand OK; **T4 base-refused** (unit asked for about **+18%** — not an id2pos miss). Listing `maxInstances` set to **3** per DSP core.
 
 ### Stage 3 `device:qualify --keeps-ok` — not run
 

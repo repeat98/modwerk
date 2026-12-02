@@ -45,7 +45,8 @@ This Modwerk listing keeps SRC = LFO / TRCK. Upstream AB/CD input, EXT blend and
 - Buffer-free insert on FX1 or FX2. No package stock-DSP hook.
 - Known issue: AB/CD physical input and EXT are not in this Modwerk build yet.
 - Known issue: with Mute Modes OTFX, a muted track carrying VOID may still scrape; stock mute alone cuts it.
-- Stage 1 USB on MKII twin `0c8b6906…` (package `333dd706…`); Keep / power-cycle / listening are Stage 2. See [TESTING.md](TESTING.md).
+- Up to **three** VOID inserts per DSP core on the unit (fourth refused ~+18% DSP). Static maths still fit four.
+- Stage 1+2 USB on MKII (package `333dd706…`): Keep, power cycle and listening passed 2026-12-02. See [TESTING.md](TESTING.md).
 
 ## Tests and measurements
 

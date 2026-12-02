@@ -44,5 +44,5 @@ H1 [x] H2 [x] H3 [x] H4 [x] H5 [x] H6 Keep+cycle [x] H7 [x] — person Stage 2 a
 ## Failures / notes
 
 - Twin MEM window blocks `pick:NAME` / `device:test` chooser scan; use id2pos.
-- Max 3 VOID instances per DSP core observed on this twin (T4/T8 refused).
+- Max 3 VOID instances per DSP core: T1–T3 and T5–T7 OK; T4 base-refused ~+18% on flashed `eb667962` 2026-12-02 (same package). Listing maxInstances=3.
 - Frame interrupt price 0; DSP load still rises (~+7.6 points T1–4).
