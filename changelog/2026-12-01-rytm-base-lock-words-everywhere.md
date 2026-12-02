@@ -1,0 +1,1 @@
+Analog Rytm MKII base: every variant now saves step locks on the FX track's words 38-41 (the kit's mod storage), not only send-bus, so a module that keeps a kit value in one of those words gets parameter locks that survive a save on plain and voices sets too. About 1.2 KB more code on plain and voices.
