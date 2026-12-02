@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "identity": "6230ee6a4b190aa9f1ac3f490f5d7bfa48e56b9d97cb99bf79e921850c8fff37",
+  "identity": "b37be7333257783478c456e017f91bf96718c825429e9c567a5708af81c1ff50",
   "package": "core-0.7.1.elemod",
   "sections": {
     ".boot": 110,
@@ -18,8 +18,8 @@
     "stock": "cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123"
   },
   "variants": {
-    "send-bus": "6230ee6a4b190aa9f1ac3f490f5d7bfa48e56b9d97cb99bf79e921850c8fff37",
-    "voices": "b83aed26ff6f63a3be760043fac98d507c7f0fe9514880da43177eb8901664a1",
-    "plain": "1d8190fa595b1c0643f83ac6d84693194954cba9bc4ad89c6314bb10908b4c84"
+    "send-bus": "b37be7333257783478c456e017f91bf96718c825429e9c567a5708af81c1ff50",
+    "voices": "dacd67fec800fb3ac78c701131ade5ced135efca889cd78f1d61d8bb8fdad30b",
+    "plain": "8b2663e166f3dbb3af7322cc192fe1326a8c27744a28ec0ca0443e6653965221"
   }
 }

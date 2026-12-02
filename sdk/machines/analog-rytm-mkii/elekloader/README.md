@@ -62,6 +62,12 @@ first input ends the rest. Two parts reach the screen: `CPU` or `OVR` in the bot
 while the core's `core_audio_load` is near or over its limit (`perf-cpu-mark.c`, stock's font, columns 96-127 cleared
 under it; CPU blinks on and off, OVR blinks between lit text in a dark box and dark text, about twice a second), and every other frame step left out while more than 8 messages wait for the UI task (`perf-screen-rate.c`).
 
+A module that writes one of stock's audio buffers in place relies on stock writing it again each block. The lean
+engine keeps that for each voice's sample stream (`0x800067f8 + 128 x voice`, zeroed every block for an idle voice
+since 1 December 2026: before, Sample Layer's delay tail looped there), but not for the delay's return while the
+delay rests, nor for the USB input streams while nothing streams: those it zeroes once and then leaves. Read them;
+shape them in place only with that part changed first.
+
 There is no wake-up latency: each test runs at the start of its part in the same block, so the first block with input
 runs stock's work. The worst-case block is stock's plus the tests; their cost alone has not been measured. Measured as the module on the author's MKII, one 12-track pattern beside
 17 modules: 85.4 % of the block on stock, 72.1 % with it; longest block 99.4 % and 89.8 %
@@ -169,9 +175,9 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `1d8190fa` | 18,335 | 9,056 | 455 |
-| voices | `b83aed26` | 22,483 | 10,520 | 532 |
-| send-bus | `6230ee6a` | 40,605 | 11,868 | 950 |
+| plain | `8b2663e1` | 18,335 | 9,056 | 455 |
+| voices | `dacd67fe` | 22,483 | 10,520 | 532 |
+| send-bus | `b37be733` | 40,605 | 11,868 | 950 |
 
 Every variant has a 110-byte `.boot`. Release bases carry the USB link's identity, load and diagnostics log
 (`common`), not the runtime loader: `sdk/runtime` is GPL-3.0-or-later and a release set may hold GPL-2.0-only modules,
