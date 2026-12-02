@@ -40,7 +40,7 @@ MODULE = Module(
     ),
 
     params=(
-        Param(b"TIME", 2, 6, active=True, formatter=S, labels=_ref.TIME_LABELS,
+        Param(b"TIME", 2, 6, active=True, formatter=W, labels=_ref.TIME_LABELS,
               doc="slice length at the tempo, 1/64 to 1/2; glitches start on it and last it, in chunks of 179 ms at most"),
         Param(b"ACT", 64, 128, active=True, formatter=P,
               doc="the share of slices that glitch: 0 none, 127 about 70 %"),

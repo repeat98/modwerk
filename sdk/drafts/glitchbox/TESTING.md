@@ -39,6 +39,8 @@ The author's Octatrack on its flashed base ddb56b72 (OS 1.40C): RAM trials of 12
 
 13. Asked: more dramatic differences between A-D, 1/2 on TIME, sync to the tempo and play trigs, and FX1. Decided with the author: FX2 only (an FX1 slot's buffer is 3,072 words, 70 ms); TIME on a true note grid; trig sync needs the base's shared step clock (#2491), proposed to the owner. Changed: TIME 1/64 to 1/2; a slice longer than 7,900 samples plays as 2, 4, 8 or 16 chunks, glitches are decided only on TIME's grid and last the whole slice (before, a long slice was halved and decided at every half); CHOP B pitched 0.25, 0.5, 2 or 3x (was 0.5 to 2x); CHOP C reversed an octave down; STUT B gated to each repeat's first eighth (was half); STUT D five semitones a repeat (was three); ARPG C leaps over two octaves; D crushed to 7 bits (was 9). State grows to X:(r7+$00..$47) (72 words); not yet run on the unit.
 
+14. That build (47a938ab) on the twin, three trials with Glitchbox checked running on T1 FX2 (`--cycles 150 --state 72`), each with no crash, stall, freeze or skipped track logged. Reported: "Sounds good, so far"; the TIME knob did not use its full range (six labelled values on a stepped knob fall back to a plain dial, so they filled only its first steps). Changed: TIME uses the wide-stepped dial, as RPT does; the engine is unchanged.
+
 The test procedure has not run on any build. The test procedure has not run on any build.
 
 ## Stock flows
