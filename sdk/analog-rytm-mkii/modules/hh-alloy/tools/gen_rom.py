@@ -6,7 +6,7 @@
 
 The hit is the developer's own sound, made from a synth patch (no factory sample or
 recording), released with the module under its licence. The table keeps 500 ms at 32 kHz
-in 8 bits (the grain of an old drum ROM, and half the memory), mono, peak at full scale; playback runs it at 32 kHz x TUN (ha_rom.c)."""
+in 6 bits (the grain of an old drum ROM), stored a sample a byte, mono, peak at full scale; playback runs it at 32 kHz x TUN (ha_rom.c)."""
 import os, sys
 import numpy as np
 import soundfile as sf
