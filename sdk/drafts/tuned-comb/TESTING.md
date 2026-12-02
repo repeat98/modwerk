@@ -17,7 +17,24 @@ Not tested. List the stock flows you compared with and without the module (docs/
 
 ## Sound quality
 
-Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour (docs/module-guides/effects.md, Sound quality).
+`npm run fx:audit` (plan with a 3 s tail, then the signals rendered through TUNED COMB in dsp_host on the gate's scratch image, track 1 FX1, payload A, 2 December 2026, then check). Three knob sets:
+
+**FB 72 (a ring of about 0.1 s), LP open, C3, MIX 127:** no check failed.
+
+| Signal | out dBFS | harmonics | aliasing | residual | DC dBFS | rails | verdict |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 1.1 kHz −12 / −1 dBFS | −15.9 / −4.9 | −123.9 / −135.6 | −136.2 / <−140 | −119.9 / −131.0 | −129.5 | 0 | ok |
+| 2.7 kHz −12 / −1 | −15.3 / −4.3 | −124.7 / −135.4 | −129.7 / <−140 | −120.5 / −131.5 | −129.5 | 0 | ok |
+| 5.3 kHz −12 / −1 | −16.2 / −5.2 | −134.8 / <−140 | −129.8 / <−140 | −119.6 / −130.7 | −129.5 | 0 | ok |
+| 9.1 kHz −12 / −1 | −15.9 / −4.9 | <−140 | −125.5 / −136.5 | −119.8 / −130.8 | −129.5 | 0 | ok |
+| idle | after the input stops: digital silence | | | | | | ok |
+| DC −60 dBFS alone / under a tone | after 1.5 s: −138.5 / −82.3 dBFS | | | | | | ok |
+
+**The manifest's dearest knobs (PTCH 95, FINE 127, LP 0, FB 0, MIX 64):** no check failed; every tone within 0.1 dB of its input level, harmonics and aliasing under −140 dBc, idle digital silence, the −60 dBFS DC −66 dBFS after 1.5 s (the dry half at MIX 64; the wet takes no DC).
+
+**The defaults with MIX 127 (FB 96, a ring of about 1.3 s):** the audit flags aliasing at 2.7 kHz (−40.2 dBc) and 5.3 kHz (−52.8 dBc), residual about −34 dBc, and an idle tail at −110.9 dBFS still decaying. With the knobs held the comb is linear, so it makes no new frequencies: these are its own resonances at C3's harmonics, rung by each tone's onset and still sounding when the audit's window opens at 0.37 s. The FB 72 run above, the same in every way but a ring short enough to die before the window, is clean. No sample reached the rails in any run.
+
+Not listened to on a unit yet.
 
 ## Performance
 
