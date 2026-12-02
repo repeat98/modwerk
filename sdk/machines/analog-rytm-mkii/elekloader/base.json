@@ -286,6 +286,27 @@
         "target": "mw_boot_site"
       },
       {
+        "addr": "0x40008036",
+        "len": 6,
+        "stockSha256": "30a956ffdef25e2957677445c0f97beeac7cd028c278e350c798a1e226fa018d",
+        "op": "jsr",
+        "target": "mw_lk_save_map48"
+      },
+      {
+        "addr": "0x400080f4",
+        "len": 6,
+        "stockSha256": "173252ee7041dc4698172174b489ba996e6a1e094f85d6b5ea2aa65a34b74f58",
+        "op": "jsr",
+        "target": "mw_lk_save_map48"
+      },
+      {
+        "addr": "0x40008092",
+        "len": 6,
+        "stockSha256": "fa537ad2c200c4db6c172c9ae553b45bcf0be29e925bc5332b92f7a7fae32d8b",
+        "op": "jsr",
+        "target": "mw_lk_load_map0"
+      },
+      {
         "addr": "0x4000940c",
         "len": 8,
         "stockSha256": "9d8b5c6fa44fca2b22f8cb24de82782737e5615dff673baad1c7423135d0d27f",

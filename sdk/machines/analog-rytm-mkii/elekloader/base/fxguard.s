@@ -63,3 +63,48 @@ mw_fx_map:
 2:      move.l  8(%sp),%d0              | slot = word
         rts
 9:      jmp     0x40007602
+
+| The kit's lock lists (scene and performance locks, 48 entries each): stock converts a live entry (track, word,
+| value) to the stored kit's (track, slot, value) on each scene or performance edit and at a kit save (0x4000801a,
+| 0x400080dc), and back at a kit load (0x4000807a, through 0x400075c8, slot to word). Both maps know the FX track's
+| words 0 to 37 only and give 0 for 38 to 41, so a scene or performance lock on one of those words would come back
+| as a lock on the delay's TIME. Each routine loads its map into a4 with a 6-byte pair (moveq #48,%d2 or clr.l %d2,
+| then lea %pc@(map),%a4), taken as a jsr here: the same d2, and a4 the map below, which gives words 38 to 41 on the
+| FX track slots 38 to 41 (and back), and is stock's map otherwise. The slot is only the entry's name in the stored
+| kit: no reader indexes the FX record with it.
+        .globl  mw_lk_save_map48, mw_lk_load_map0
+        .align  2
+mw_lk_save_map48:
+        moveq   #48,%d2
+        lea     mw_lk_word_slot,%a4
+        rts
+mw_lk_load_map0:
+        clr.l   %d2
+        lea     mw_lk_slot_word,%a4
+        rts
+mw_lk_word_slot:
+        bsr.s   mw_lk_high
+        bne.s   1f
+        jmp     0x40007602
+mw_lk_slot_word:
+        bsr.s   mw_lk_high
+        bne.s   1f
+        jmp     0x400075c8
+1:      move.l  8(%sp),%d0              | slot = word
+        rts
+| (track, n) at 8(sp) and 12(sp) of this call: d0 1 (flags not zero) for the FX track and n 38 to 41, else 0.
+| d1 scratch.
+mw_lk_high:
+        moveq   #12,%d0
+        cmp.l   8(%sp),%d0
+        bne.s   2f
+        move.l  12(%sp),%d0
+        moveq   #38,%d1
+        sub.l   %d1,%d0
+        moveq   #3,%d1
+        cmp.l   %d1,%d0
+        bhi.s   2f                      | unsigned: below 38 wraps high
+        moveq   #1,%d0
+        rts
+2:      clr.l   %d0
+        rts
