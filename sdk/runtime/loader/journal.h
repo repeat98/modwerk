@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
+/* SPDX-License-Identifier: GPL-2.0-or-later
  * Private engine-only volatile publication journal. No host-supplied image,
  * generation, readiness, extent or ACK authority. Feature64 remains closed. */
 #ifndef MODWERK_RUNTIME_JOURNAL_H
