@@ -6,6 +6,8 @@ Version 0.1.0-experimental · by @Andrey-Sidorkin · tested on one Octatrack MKI
 
 A frozen Echo Freeze Delay no longer loops on after STOP. On stock OS 1.40C a DELAY on FX2 that loops forever (LOCK on, or FB at 127, for example frozen by a trigless trig that locks SEND to 0 right after a one-shot) keeps playing after STOP until the track's next trig. With Defrost, STOP lowers that track's feedback so the loop dies away like a normal echo tail, and PLAY brings the track's own feedback back.
 
+It helps most in arrangement mode. When the arrangement moves to the next Part, a frozen echo used to play on until the track's first trig, and a track muted in the arrangement never gets one, so you had to find which track was ringing and turn its SEND down. Now it ends on its own after one repeat.
+
 ## Controls
 
 None. Defrost has no page, no setting and takes no key. It acts on its own when the transport stops or the Part changes.
