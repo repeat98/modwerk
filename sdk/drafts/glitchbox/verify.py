@@ -11,9 +11,10 @@ composed image, the real dispatcher and allocator, the panel and the sound on a 
 
 Gates:
   1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a
-     prefix of another (case-blind), the state stays inside X:(r7+$00..$3f), and proc returns with every
+     prefix of another (case-blind), the state stays inside X:(r7+$00..$47), and proc returns with every
      modifier register it set to a modulus linear again.
-  2. Bit for bit the model: every TYPE and VAR glitching at every slice, the defaults at three tempos, every
+  2. Bit for bit the model: every TYPE and VAR glitching at every slice, the defaults at three tempos, TIME 1/4
+     and 1/2 through every chunk, every
      knob swept, a tempo change while playing, a 5-frame trig split every block, a knob word carrying an LFO's
      fraction bits, garbage state before init, state from two seeds, and an FX1-sized slot (dry).
   3. Silence in is exact silence out; a burst's tail ends in exact silence; after the input stops, every type falls
@@ -40,7 +41,7 @@ import dsp_gate as G  # noqa: E402
 import reference as R  # noqa: E402
 
 SOURCE = HERE / "engine.asm"
-STATE_LAST = 0x3f
+STATE_LAST = 0x47
 
 
 def knobs(base=R.DEFAULTS, **kw):
@@ -84,7 +85,7 @@ def main():
         unreset = [m for m in bent if not re.search(r"move\s+#>?\$ffffff," + m + r"\b", tail)]
         gate("1 proc leaves every modifier register it bends linear again (" + ", ".join(bent) + ")", bool(bent) and not unreset, str(unreset))
         offsets = G.state_offsets(SOURCE.read_text())
-        gate("1 state inside X:(r7+$00..$3f)", bool(offsets) and offsets[-1] <= STATE_LAST, f"(highest ${offsets[-1]:02x})")
+        gate("1 state inside X:(r7+$00..$47)", bool(offsets) and offsets[-1] <= STATE_LAST, f"(highest ${offsets[-1]:02x})")
 
         # 2. bit for bit the model
         n = 16 * 3000
@@ -110,12 +111,17 @@ def main():
         for bpm in (90, 120, 174):
             same(f"2 the defaults at {bpm} BPM", G.Instance(nl, nr, knobs=R.DEFAULTS), **tempo_words(bpm))
         rows, block = {0: knobs(time=1, act=110)}, 40
-        for slot, values in (("time", (0, 4, 1)), ("act", (0, 127, 100)), ("shap", (0, 127, 40)), ("rpt", (0, 7, 2)),
+        for slot, values in (("time", (0, 5, 4, 1)), ("act", (0, 127, 100)), ("shap", (0, 127, 40)), ("rpt", (0, 7, 2)),
                              ("mix", (0, 127, 100)), ("type", (1, 2, 0)), ("var", (1, 2, 3, 0))):
             for value in values:
                 rows[block] = knobs(rows[max(rows)], **{slot: value})
                 block += 120
         same("2 every knob swept while glitching", G.Instance(nl, nr, rows=rows))
+        long_n = 16 * 14000
+        ll, lr = G.noise(long_n, 0.6, 5), G.noise(long_n, 0.6, 6)
+        for time, label in ((4, "1/4"), (5, "1/2")):
+            same(f"2 TIME {label} at 120 BPM: glitches on its grid, through every chunk of the slice",
+                 G.Instance(ll, lr, knobs=knobs(time=time, act=64)), **tempo_words(120))
         same("2 a tempo change while playing (raw word every call)", G.Instance(nl, nr, knobs=knobs(time=0, act=127)),
              pwords=[(0, 0x13, tempo(140))], raw={0x13: tempo(140)})
         same("2 a trig split every block", G.Instance(nl, nr, rows=rows), split=5)

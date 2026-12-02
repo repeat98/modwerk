@@ -19,7 +19,7 @@
     "overview": "Glitchbox keeps the last third of a second of the track. At every slice, a note value at the project's tempo, ACT decides whether that slice glitches. A glitched slice is filled with RPT repeats taken from what was just played: CHOP replays recent pieces in a new order; STUT ratchets the start of the slice before, each repeat half as long as the last; ARPG steps it through arpeggios and octave leaps. Each type has four variations, from plain to pitched, reversed and crushed, SHAP sets how hard or soft each repeat fades in and out, and MIX blends the glitches with the dry track; between glitches the glitch side is silent. Slice timing follows the project tempo but not yet the pattern's steps or swing.",
     "highlights": [
       "Three glitch types, CHOP, STUT and ARPG, each with four variations",
-      "Slices of 1/64 to 1/4 note at the project tempo; ACT sets how many glitch, RPT how many repeats fill each",
+      "Slices of 1/64 to 1/2 note at the project tempo; ACT sets how many glitch, RPT how many repeats fill each",
       "MIX sets how far each glitch takes over; the track plays dry between glitches",
       "TAIL lets each glitch echo on and fade, up to about 3 seconds"
     ],
@@ -32,14 +32,15 @@
     {
       "name": "TIME",
       "default": 2,
-      "count": 5,
-      "doc": "Slice length as a note value at the project's tempo: 1/64, 1/32, 1/16, 1/8 or 1/4. A slice longer than 179 ms is halved until it fits.",
+      "count": 6,
+      "doc": "Slice length as a note value at the project's tempo, 1/64 to 1/2. Glitches start only on this grid and last the whole slice; a slice longer than 179 ms plays as 2, 4, 8 or 16 equal chunks, each with its own repeats.",
       "labels": [
         "1/64",
         "1/32",
         "1/16",
         "1/8",
-        "1/4"
+        "1/4",
+        "1/2"
       ]
     },
     {
@@ -90,7 +91,7 @@
       "name": "TYPE",
       "default": 0,
       "count": 3,
-      "doc": "CHOP replays recent pieces in a new order; STUT ratchets the start of the slice before, faster and faster; ARPG steps it through pitches.",
+      "doc": "CHOP replays recent pieces in a new order; STUT ratchets the start of the chunk before, faster and faster; ARPG steps it through pitches.",
       "labels": [
         "CHOP",
         "STUT",
@@ -101,7 +102,7 @@
       "name": "VAR",
       "default": 0,
       "count": 4,
-      "doc": "Variation. CHOP: plain, pitched (0.5, 0.75, 1.5 or 2x), reversed with long fades, pitched and crushed. STUT: plain, each repeat cut in half, reversed, falling three semitones a repeat and crushed. ARPG: major up, minor down, octave leaps, random and crushed.",
+      "doc": "Variation. CHOP: plain, pitched (0.25, 0.5, 2 or 3x), reversed an octave down with fades twice as long, pitched and crushed to 7 bits. STUT: plain, gated to each repeat's first eighth, reversed, five semitones lower each repeat and crushed. ARPG: major arpeggio up, minor arpeggio down, leaps over two octaves, random major steps and crushed.",
       "labels": [
         "A",
         "B",

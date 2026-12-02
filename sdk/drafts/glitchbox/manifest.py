@@ -40,8 +40,8 @@ MODULE = Module(
     ),
 
     params=(
-        Param(b"TIME", 2, 5, active=True, formatter=S, labels=_ref.TIME_LABELS,
-              doc="slice length at the tempo, 1/64 to 1/4; halved until it fits 179 ms"),
+        Param(b"TIME", 2, 6, active=True, formatter=S, labels=_ref.TIME_LABELS,
+              doc="slice length at the tempo, 1/64 to 1/2; glitches start on it and last it, in chunks of 179 ms at most"),
         Param(b"ACT", 64, 128, active=True, formatter=P,
               doc="the share of slices that glitch: 0 none, 127 about 70 %"),
         Param(b"SHAP", 32, 128, active=True, formatter=P,
@@ -56,7 +56,7 @@ MODULE = Module(
               doc="CHOP reorders pieces, STUT ratchets faster and faster, ARPG steps through pitches"),
         Param(),
         Param(b"VAR", 0, 4, active=True, formatter=S, labels=_ref.VAR_NAMES,
-              doc="variation A-D: plain, then pitched, cut or minor, reversed or leaping, crushed"),
+              doc="variation A-D: plain, then pitched wide, gated or minor, reversed or two-octave leaps, crushed hard"),
         Param(), Param(), Param(),
     ),
     mode_slot=6,

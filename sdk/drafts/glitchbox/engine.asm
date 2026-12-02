@@ -6,22 +6,23 @@
 ; Sidechain Compressor's key window stays free). On an FX1-sized slot
 ; (allocator base under $4000) the frames pass dry.
 ;
-; A slice is TIME at the project's tempo (tempo24 at r6+$13), halved until it
-; is at most 7,900 samples. At each slice boundary, judged at the start of a
-; call (a block of 16 frames at most) and with a slice captured, ACT is the
-; chance that the slice glitches. A glitch fills its slice with RPT repeats,
-; each 1/RPT of it, read from the ring while it keeps recording:
-;   CHOP  each repeat (1/RPT of the slice) one of the last 1-4 repeat lengths
-;         back (A plain, B pitched 0.5/0.75/1.5/2x, C reversed with fades
-;         twice as long, D pitched and crushed to 9 bits)
-;   STUT  a ratchet from the start of the slice before: each repeat half
-;         what is left (A plain, B each repeat's second half silent,
-;         C reversed, D three semitones lower each repeat, crushed)
-;   ARPG  the start of the slice before, stepped through pitches (A a major
-;         arpeggio up, B a minor one down, C octave leaps, D random major
-;         steps, crushed)
+; A slice is TIME (1/64 to 1/2) at the project's tempo (tempo24 at r6+$13).
+; It plays as 1, 2, 4, 8 or 16 chunks of at most 7,900 samples (what the ring
+; holds). At each slice boundary, judged at the start of a call (a block of 16
+; frames at most) and with a chunk captured, ACT is the chance that the slice
+; glitches. A glitch fills each chunk of its slice with RPT repeats, each
+; 1/RPT of the chunk, read from the ring while it keeps recording:
+;   CHOP  each repeat (1/RPT of the chunk) one of the last 1-4 repeat lengths
+;         back (A plain, B pitched 0.25/0.5/2/3x, C reversed an octave down
+;         with fades twice as long, D pitched and crushed to 7 bits)
+;   STUT  a ratchet from the start of the chunk before: each repeat half
+;         what is left (A plain, B all but each repeat's first eighth silent,
+;         C reversed, D five semitones lower each repeat, crushed)
+;   ARPG  the start of the chunk before, stepped through pitches (A a major
+;         arpeggio up, B a minor one down, C leaps over two octaves, D random
+;         major steps, crushed)
 ; The window always lies at least a repeat behind the write position and the
-; glitch lasts a slice, so the writer never reaches it. TAIL (slot 5): when a
+; glitch lasts a chunk at a time, so the writer never reaches it. TAIL (slot 5): when a
 ; glitch ends its last repeat keeps looping, the envelope restarting each
 ; loop, under a gain that decays a sample at c (about 3 s to -60 dB at 127,
 ; about 50 ms near 0; 0 no tail) until -72 dB or the next glitch. Should the
@@ -40,7 +41,7 @@
 ; MIX); while a glitch plays the dry ducks by MIX x the repeat's envelope, so it
 ; fills each fade, and at MIX 127 the repeat replaces it at its peak.
 ;
-; State (X, offsets from r7; init clears $00..$3f):
+; State (X, offsets from r7; init clears $00..$47):
 ;   $00 ring base (Y)   $01 live (an FX2-sized slot)   $02 write index
 ;   $03 the write step (1)   $04 samples captured
 ;   $05 LFSR   $06 playing   $07 samples into the slice   $08 L (TIME now)
@@ -51,20 +52,22 @@
 ;   $15 the tail's gain   $16 a repeat (the slice / RPT)   $17 its decay
 ;   $18 a tail playing
 ;   $19 the slice now in use   $1a/$1b MIX target/run
-;   $1c the dry's gain   $2d the phase's wrap (1/2 in a tail, else never)   $32 TAIL's decay   $3f P (1 in a glitch)   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP
+;   $1c the dry's gain   $2d the phase's wrap (1/2 in a tail, else never)   $32 TAIL's decay   $3f P (1 in a glitch)
+;   $40 chunks in a slice of TIME   $41 the chunk's place in it   $42 chunks left in the glitch
+;   $40 chunks in a slice of TIME   $41 the chunk's place in it   $42 chunks left in the glitch   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP
 ;   $21 RPT   $22 TIME   $23 tempo24   $24-$27 random pitches (Q21)
 ;   $28-$2b major arpeggio (Q21)   $2c seeded   $2e/$2f the frame's L/R
 ;   $30 replay   $31 the glitch   $33 jmax   $34 the glitch's slice
 ;   $35 the write index when the glitch started   $36-$39 minor arpeggio
 ;   $3a-$3d octave leaps   $3e what is left of the slice (STUT)
-; Nothing above $3f is touched. Every product is the signed mpy/mac x0,y1
+; Nothing above $47 is touched. Every product is the signed mpy/mac x0,y1
 ; form. Labels are gb and two characters, so none is another's prefix.
 ; CYCLES_FORWARD_BRANCHES
 init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
-        do      #$40,>gbi0
+        do      #$48,>gbi0
         move    a,x:(r5)+
 gbi0:
         nop
@@ -89,13 +92,13 @@ gbi0:
         move    x0,x:(r7+$2d)
         move    #>$123456,x0
         move    x0,x:(r7+$05)
-        move    #>$100000,x0
+        move    #>$080000,x0
         move    x0,x:(r7+$24)
-        move    #>$180000,x0
+        move    #>$100000,x0
         move    x0,x:(r7+$25)
-        move    #>$300000,x0
-        move    x0,x:(r7+$26)
         move    #>$400000,x0
+        move    x0,x:(r7+$26)
+        move    #>$600000,x0
         move    x0,x:(r7+$27)
         move    #>$200000,x0
         move    x0,x:(r7+$28)
@@ -113,13 +116,13 @@ gbi0:
         move    x0,x:(r7+$38)
         move    #>$400000,x0
         move    x0,x:(r7+$39)
-        move    #>$200000,x0
+        move    #>$400000,x0
         move    x0,x:(r7+$3a)
-        move    #>$400000,x0
-        move    x0,x:(r7+$3b)
         move    #>$100000,x0
-        move    x0,x:(r7+$3c)
+        move    x0,x:(r7+$3b)
         move    #>$400000,x0
+        move    x0,x:(r7+$3c)
+        move    #>$080000,x0
         move    x0,x:(r7+$3d)
         rts
 
@@ -129,11 +132,11 @@ proc:
         beq     gbzz
         move    #>$ffffff,m4
         move    #>$ffffff,m5
-; TIME: slot 0, at most 4
+; TIME: slot 0, at most 5
         move    x:(r6+$0),a
         and     #>$7f0000,a
         asr     #$10,a,a
-        move    #>$4,x0
+        move    #>$5,x0
         cmp     x0,a
         tgt     x0,a
         move    a1,x:(r7+$22)
@@ -253,36 +256,55 @@ proc:
         blt     gbtd
         move    #>$7,a
         move    #>$91fd00,a0
+        move    #>$5,x0
+        cmp     x0,b
+        blt     gbtd
+        move    #>$f,a
+        move    #>$23fa00,a0
 gbtd:
         move    x:(r7+$23),x0
         bsr     gbdi
         move    x0,b
+        move    #>$1,x1
         move    #>7900,x0
         cmp     x0,b
         ble     gbh1
         asr     #$1,b,b
         move    b1,y0
         move    y0,b
+        move    x1,a
+        asl     #1,a,a
+        move    a1,x1
 gbh1:
         cmp     x0,b
         ble     gbh2
         asr     #$1,b,b
         move    b1,y0
         move    y0,b
+        move    x1,a
+        asl     #1,a,a
+        move    a1,x1
 gbh2:
         cmp     x0,b
         ble     gbh3
         asr     #$1,b,b
         move    b1,y0
         move    y0,b
+        move    x1,a
+        asl     #1,a,a
+        move    a1,x1
 gbh3:
         cmp     x0,b
         ble     gbh4
         asr     #$1,b,b
         move    b1,y0
         move    y0,b
+        move    x1,a
+        asl     #1,a,a
+        move    a1,x1
 gbh4:
         move    b1,x:(r7+$08)
+        move    x1,x:(r7+$40)
 ; The first call after init starts MIX on its target and the clock on L.
         move    x:(r7+$2c),a
         tst     a
@@ -540,18 +562,26 @@ gbev:
         move    a1,x:(r7+$07)
         move    x:(r7+$06),a
         tst     a
-        beq     gbid
+        beq     gbiw
         move    x:(r7+$09),a
         sub     #>$1,a
         move    a1,x:(r7+$09)
         tst     a
-        beq     gbst
+        beq     gbce
         move    x:(r7+$0a),a
         add     #>$1,a
         move    a1,x:(r7+$0a)
         bsr     gbsr
         rts
-; The glitch is over: the next slice is decided now.
+; A chunk is over: the glitch goes on through its slice of TIME, or ends.
+gbce:
+        bsr     gbgp
+        move    x:(r7+$42),a
+        sub     #>$1,a
+        move    a1,x:(r7+$42)
+        tst     a
+        bgt     gbcs
+; The glitch is over.
 gbst:
         clr     a
         move    a,x:(r7+$06)
@@ -566,9 +596,17 @@ gbtl:
         move    x0,x:(r7+$18)
         move    #>$400000,x0
         move    x0,x:(r7+$2d)
+        bra     gbid
+; Idle at a chunk's end.
+gbiw:
+        bsr     gbgp
 gbid:
         move    x:(r7+$08),x0
         move    x0,x:(r7+$19)
+; Decided only on TIME's grid.
+        move    x:(r7+$41),a
+        tst     a
+        bne     gbix
         move    x:(r7+$04),a
         cmp     x0,a
         blt     gbix
@@ -576,6 +614,10 @@ gbid:
         move    x:(r7+$1f),a
         cmp     x0,a
         ble     gbix
+        move    x:(r7+$40),x0
+        move    x0,x:(r7+$42)
+; A chunk starts.
+gbcs:
         move    #>$1,x0
         move    x0,x:(r7+$06)
         move    x0,x:(r7+$03)
@@ -601,6 +643,16 @@ gbid:
         move    x0,x:(r7+$0f)
         bsr     gbsr
 gbix:
+        rts
+; The next chunk of TIME's slice.
+gbgp:
+        move    x:(r7+$41),a
+        add     #>$1,a
+        move    x:(r7+$40),x0
+        cmp     x0,a
+        move    #>$0,y0
+        tge     y0,a
+        move    a1,x:(r7+$41)
         rts
 
 ; The next repeat: its window, rate, phase, envelope, gate and crush.
@@ -753,7 +805,7 @@ gbch:
         move    #>$2,x0
         cmp     x0,a
         bne     gbrd
-        move    #>$e00000,x0
+        move    #>$f00000,x0
         move    x0,x:(r7+$0f)
         bra     gbrd
 gbc1:
@@ -788,7 +840,7 @@ gbs3:
         move    #>$200000,x0
         beq     gbs4
         move    x:(r7+$0f),x0
-        move    #>$6ba27e,y1
+        move    #>$5fe443,y1
         mpy     x0,y1,a
         move    a,x0
 gbs4:
@@ -835,7 +887,7 @@ gbm1:
         move    x:(r7+$1e),a
         cmp     y0,a
         bne     gbg1
-        move    #>$200000,x0
+        move    #>$100000,x0
 gbg1:
         move    x0,x:(r7+$13)
         move    #>$ffffff,x0
@@ -843,7 +895,7 @@ gbg1:
         move    #>$3,y0
         cmp     y0,a
         bne     gbk1
-        move    #>$ff8000,x0
+        move    #>$fe0000,x0
 gbk1:
         move    x0,x:(r7+$14)
         move    x:(r7+$16),x0

@@ -8,7 +8,7 @@ A glitch effect for FX2 of any track. Glitchbox keeps the last third of a second
 
 - **CHOP** replays recent pieces in a new order.
 - **STUT** ratchets the start of the slice before: each repeat half as long as the last, speeding up into a buzz.
-- **ARPG** steps it through pitches: arpeggios or octave leaps.
+- **ARPG** steps it through pitches: arpeggios or leaps over two octaves.
 
 Between glitches the track plays as it is. MIX sets how much a glitch takes over while it plays: the track ducks under each repeat as it swells and comes back in its fades, by MIX, so at 127 the repeat replaces the track at its peak. A tail echoes over the track at MIX.
 
@@ -18,10 +18,10 @@ Main page (press FX2):
 
 | Knob | Name | Range | Default | What it does |
 |---|---|---|---|---|
-| A | TIME | 1/64, 1/32, 1/16, 1/8, 1/4 | 1/16 | Slice length at the project's tempo. A slice longer than 179 ms is halved until it fits. |
+| A | TIME | 1/64, 1/32, 1/16, 1/8, 1/4, 1/2 | 1/16 | Slice length at the project's tempo: glitches start only on this grid, and a glitch lasts the whole slice. A slice longer than 179 ms plays as 2, 4, 8 or 16 equal chunks, each with its own RPT repeats. |
 | B | ACT | 0-127 | 64 | The share of slices that glitch, rising evenly from none at 0 to about 70 % at 127. |
 | C | SHAP | 0-127 | 32 | Each repeat's fade in and out: 1/64 of it at 0, rising evenly to a quarter at 64 and a full swell at 127. |
-| D | RPT | 1-8 | 4 | Repeats within a glitched slice. CHOP and ARPG cut it into equal repeats; STUT halves each repeat, a ratchet that speeds up. |
+| D | RPT | 1-8 | 4 | Repeats within a glitched slice (within each chunk of a long one). CHOP and ARPG cut it into equal repeats; STUT halves each repeat, a ratchet that speeds up. |
 | E | MIX | 0-127 | 64 | How much a glitch takes over: 0 the track alone, 64 glitch and track together, 127 the glitch replaces the track while it plays. Between glitches the track plays dry. |
 | F | TAIL | 0-127 | 64 | After a glitch its last repeat keeps echoing and fades out: 0 none, about a third of a second at 64, about 3 s at 127. The next glitch cuts it. |
 
@@ -30,7 +30,7 @@ Setup page (hold FUNC and press FX2):
 | Knob | Name | Values | What it does |
 |---|---|---|---|
 | A | TYPE | CHOP, STUT, ARPG | The kind of glitch. |
-| C | VAR | A, B, C, D | CHOP: plain, pitched (0.5, 0.75, 1.5 or 2x), reversed with fades twice as long, pitched and crushed to 9 bits. STUT: plain, each repeat's second half silent, reversed, three semitones lower each repeat and crushed. ARPG: major arpeggio up, minor arpeggio down, octave leaps, random major steps and crushed. |
+| C | VAR | A, B, C, D | CHOP: plain, pitched (0.25, 0.5, 2 or 3x), reversed an octave down with fades twice as long, pitched and crushed to 7 bits. STUT: plain, gated to each repeat's first eighth, reversed, five semitones lower each repeat and crushed. ARPG: major arpeggio up, minor arpeggio down, leaps over two octaves, random major steps and crushed. |
 
 Every knob can be parameter-locked and modulated by an LFO. A change takes effect at the next slice.
 
@@ -51,12 +51,14 @@ On MKI, FUNC is labelled FUNCTION.
 
 ## Compatibility and limitations
 
-- FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words, stopping short of Sidechain Compressor's key window). On FX1 it passes the track dry.
+- FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words, stopping short of Sidechain Compressor's key window).
 - During a long tail the ring stops recording if its write position would reach the window being echoed; it records again, from nothing, once the tail has faded, so the next glitch can wait up to a slice longer.
 - Mono capture: the replay is the track's mono sum on both sides, level with the dry track for a mono sample and about 3 dB under it for wide stereo; loud peaks are limited at full scale.
+- A repeat is at most 179 ms, what the FX2 buffer holds: long slices are played as chunks, so a 1/2 glitch is several shorter glitches in a row, not one half-note loop.
+- FX1 is not offered: an FX1 slot's buffer (3,072 words, 70 ms) is too short for these glitches.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing; [issue #2491](https://github.com/repeat98/modwerk/issues/2491) asks for a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
-- Cost in dsp_host: at most 145.4 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 150.
+- Cost in dsp_host: at most 146.9 executed DSP instructions a sample while glitching (stock SPRING REV about 262). Not measured on a unit yet; trials are built with 150.
 
 ## Tests and measurements
 

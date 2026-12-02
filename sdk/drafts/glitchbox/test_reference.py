@@ -51,7 +51,7 @@ class Constants(unittest.TestCase):
 
     def test_engine_carries_the_same_hex(self):
         text = (HERE / "engine.asm").read_text().lower()
-        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.T1) + list(R.T2) + list(R.T3) + [R.DECAY, R.REVERSE, R.SEED, R.LFSR_TAPS, R.MAKEUP, R.ACT_SCALE, R.CRUSH, R.TAIL_MIN, R.TAIL_RANGE, R.TAIL_END]:
+        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.T1) + list(R.T2) + list(R.T3) + [R.DECAY, R.REVERSE, R.SEED, R.LFSR_TAPS, R.MAKEUP, R.ACT_SCALE, R.CRUSH, R.TAIL_MIN, R.TAIL_RANGE, R.TAIL_END, R.REVERSE_SLOW]:
             self.assertIn(f"#>${w:06x}", text)
 
     def test_the_longest_slice_and_four_back_fit_the_ring(self):
@@ -163,6 +163,33 @@ class Behaviour(unittest.TestCase):
         win = 200  # 4.5 ms windows: the loudest sample in each, against the tone's peak
         peaks = [max(abs(v) for v in out[i:i + win]) for i in range(4000, N - win, win)]
         self.assertGreater(min(peaks), 0.5 * max(abs(v) for v in tone))
+
+    def test_a_glitch_fills_its_slice_of_time(self):
+        # At 120 BPM, 1/4 is 22,050 samples in 4 chunks and 1/2 is 44,100 in 8: every glitch starts on that grid
+        # and plays through all of it, whatever the chunks.
+        for time, chunks in ((4, 4), (5, 8)):
+            m = R.Model()
+            row = R.pblock(knobs(act=64, time=time, tail=0), {0x13: (120 * 24) << 8})
+            x = noise(2)
+            playing, starts, runs, run = [], [], [], 0
+            for b in range(0, 16 * 25000, 16):
+                f = [(x[(b + i) % N], x[(b + i) % N]) for i in range(16)]
+                was = m.x[0x06]
+                m.call(f, row)
+                if m.x[0x06] and not was:
+                    starts.append(b)
+                if m.x[0x06]:
+                    run += 16
+                elif run:
+                    runs.append(run)
+                    run = 0
+            self.assertEqual(m.x[0x40], chunks)
+            self.assertTrue(runs)
+            slice_ = chunks * m.x[0x08]
+            for r_ in runs:
+                self.assertLess(abs(r_ % slice_ - (slice_ if r_ % slice_ > slice_ // 2 else 0)), 64, (time, r_))
+            for a, b in zip(starts, starts[1:]):
+                self.assertLess(abs((b - a) % slice_ - (slice_ if (b - a) % slice_ > slice_ // 2 else 0)), 64, (time, a, b))
 
     def test_silence_stays_silent(self):
         z = [0] * N

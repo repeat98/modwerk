@@ -17,23 +17,24 @@ DEFAULTS = (2, 64, 32, 3, 64, 64, 0, 0, 0)
 DEAREST = (0, 127, 127, 7, 127, 127, 0, 0, 3)
 TYPE_NAMES = ("CHOP", "STUT", "ARPG")
 VAR_NAMES = ("A", "B", "C", "D")
-TIME_LABELS = ("1/64", "1/32", "1/16", "1/8", "1/4")
+TIME_LABELS = ("1/64", "1/32", "1/16", "1/8", "1/4", "1/2")
 
 R = 15870               # the ring: words of the FX2 slot's buffer, ending at +$3DFD
 FRESH_MAX = R - 16      # captured samples counted up to this
-LMAX = 7900             # a slice longer than this is halved until it fits (two slices and a margin in the ring)
+LMAX = 7900             # a chunk: a slice longer than this plays as 2, 4, 8 or 16 chunks that fit (two and a margin in the ring)
 # 2 x samples-per-note x tempo24 for each TIME (samples a beat = 63,504,000 / tempo24): (high word, low word)
-TIME_DIVIDENDS = ((0, 0x791fd0), (0, 0xf23fa0), (1, 0xe47f40), (3, 0xc8fe80), (7, 0x91fd00))
-T0 = (0x100000, 0x180000, 0x300000, 0x400000)        # random pitch: 0.5, 0.75, 1.5, 2 (Q21)
+TIME_DIVIDENDS = ((0, 0x791fd0), (0, 0xf23fa0), (1, 0xe47f40), (3, 0xc8fe80), (7, 0x91fd00), (15, 0x23fa00))
+T0 = (0x080000, 0x100000, 0x400000, 0x600000)        # random pitch: 0.25, 0.5, 2, 3 (Q21)
 T1 = (0x200000, 0x285146, 0x2ff222, 0x400000)        # major arpeggio: 1, a major third, a fifth, an octave (Q21)
 T2 = (0x200000, 0x260dfc, 0x2ff222, 0x400000)        # minor arpeggio: 1, a minor third, a fifth, an octave
-T3 = (0x200000, 0x400000, 0x100000, 0x400000)        # octave leaps: 1, 2, 0.5, 2
+T3 = (0x400000, 0x100000, 0x400000, 0x080000)        # leaps over two octaves: 2, 0.5, 2, 0.25
 ACT_SCALE = 0x5a0000    # ACT 127 glitches about 70 % of the slices
-CRUSH = 0xff8000        # D's crush: 9 bits of the quarter-scale replay
+CRUSH = 0xfe0000        # D's crush: 7 bits of the quarter-scale replay
 TAIL_MIN, TAIL_RANGE = 0x1b6, 0x64ea   # the tail's decay a sample: about 3 s to -60 dB at TAIL 127, 50 ms near 0
 TAIL_END = 0x2000       # -72 dB: the tail is over
-DECAY = 0x6ba27e        # three semitones down a repeat (Q23)
+DECAY = 0x5fe443        # five semitones down a repeat (Q23)
 REVERSE = 0xe00000      # -1 (Q21)
+REVERSE_SLOW = 0xf00000 # -1/2: CHOP C, reversed an octave down
 SEED = 0x123456
 MAKEUP = 0x7fffff       # the glitch at half the mono sum: x 0.99999 then x 2, level with a mono sample
 LFSR_TAPS = 0xe10000
@@ -42,12 +43,12 @@ LFSR_TAPS = 0xe10000
 def notes():
     """The constants' formulas, for test_reference.py."""
     return {
-        "dividends": [2 * round(63504000 / d) for d in (16, 8, 4, 2, 1)],
-        "T0": [round(r * (1 << 21)) for r in (0.5, 0.75, 1.5, 2)],
+        "dividends": [2 * round(63504000 / d) for d in (16, 8, 4, 2, 1, 0.5)],
+        "T0": [round(r * (1 << 21)) for r in (0.25, 0.5, 2, 3)],
         "T1": [round(2 ** (s / 12) * (1 << 21)) for s in (0, 4, 7, 12)],
         "T2": [round(2 ** (s / 12) * (1 << 21)) for s in (0, 3, 7, 12)],
-        "T3": [round(r * (1 << 21)) for r in (1, 2, 0.5, 2)],
-        "DECAY": round(2 ** (-3 / 12) * Q),
+        "T3": [round(r * (1 << 21)) for r in (2, 0.5, 2, 0.25)],
+        "DECAY": round(2 ** (-5 / 12) * Q),
     }
 
 
@@ -97,7 +98,7 @@ class Model:
     parameter block p (offset -> word) and returns [(left, right)]."""
 
     def __init__(self, base=0x4000, ring=None):
-        self.x = [0] * 0x40
+        self.x = [0] * 0x48
         self.ring = ring if ring is not None else [0] * R
         x = self.x
         x[0x00] = x[0x0b] = base
@@ -124,7 +125,7 @@ class Model:
         x = self.x
         if x[0x01] == 0:
             return list(frames)
-        x[0x22] = stepped(p[0x0], 4)
+        x[0x22] = stepped(p[0x0], 5)
         x[0x1f] = lim(mpy(p[0x1] & 0x7fffff, ACT_SCALE))
         x[0x20] = div((0x1ffff << 24) | 0xfffffe, 0x20000 + hi(mpy(p[0x2] & 0x7fffff, 0x3e0000)))
         x[0x21] = stepped(p[0x3], 7) + 1
@@ -145,10 +146,13 @@ class Model:
         x[0x23] = t
         h, l = TIME_DIVIDENDS[x[0x22]]
         length = div((h << 24) | l, t)
+        chunks = 1
         for _ in range(4):
             if length > LMAX:
                 length >>= 1
-        x[0x08] = length
+                chunks <<= 1
+        x[0x08] = length                    # a chunk
+        x[0x40] = chunks                    # chunks in a slice of TIME
         if x[0x2c] == 0:
             x[0x1b] = x[0x1a]
             x[0x1c] = 0x7fffff
@@ -191,19 +195,39 @@ class Model:
                 x[0x0a] += 1
                 self.setrep()
                 return
-            x[0x06] = 0                     # the glitch is over: the next slice is decided now
+            self.chunk()                    # a chunk is over
+            x[0x42] -= 1
+            if x[0x42] > 0:                 # the glitch goes on through its slice of TIME
+                self.start()
+                return
+            x[0x06] = 0                     # the glitch is over
             if x[0x32] == 0:
                 x[0x12] = 0
             else:                           # its tail: the last repeat loops on, decaying
                 x[0x17] = x[0x32]
                 x[0x18] = 1
                 x[0x2d] = 0x400000
+        else:
+            self.chunk()
         x[0x19] = x[0x08]
+        if x[0x41] != 0:                    # decided only on TIME's grid
+            return
         if x[0x04] < x[0x08]:
             return
         r = self.rand()
         if x[0x1f] - r <= 0:
             return
+        x[0x42] = x[0x40]
+        self.start()
+
+    def chunk(self):
+        x = self.x
+        x[0x41] += 1
+        if x[0x41] >= x[0x40]:
+            x[0x41] = 0
+
+    def start(self):
+        x = self.x
         x[0x06] = x[0x03] = 1               # a glitch always records: its window lies behind the writer
         x[0x0a] = x[0x18] = x[0x17] = 0
         x[0x15] = x[0x2d] = 0x7fffff
@@ -244,7 +268,7 @@ class Model:
             if var in (1, 3):
                 x[0x0f] = T0[hi(mpy(self.rand(), 4))]
             elif var == 2:
-                x[0x0f] = REVERSE
+                x[0x0f] = REVERSE_SLOW
         elif kind == 1:
             if var == 2:
                 x[0x0f] = REVERSE
@@ -269,7 +293,7 @@ class Model:
             am = 0x40000 if (ld(am) >> 1) < ld(0x40000) else am >> 1
         x[0x12] = am
         gate = kind == 1 and var == 1
-        x[0x13] = 0x200000 if gate else 0x400000
+        x[0x13] = 0x100000 if gate else 0x400000
         x[0x14] = s24(CRUSH) if var == 3 else s24(0xffffff)
         x[0x19] = lev
 
