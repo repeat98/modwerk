@@ -140,7 +140,14 @@ Each check dumps the (LEVEL, cue) pairs in several places: bank 1's working Part
 
 **Found on the way, not from this change.** In MATRIX, with nothing routed to CUE, CUE sometimes drops the first sample of a 16-sample block during a click (48 samples over 3,000 frames in 0.1.1, about as many in 0.2.0, at moments that move with load timing). Not yet traced.
 
-**Not run.** Hardware; the Modwerk base and USB package (the base pins this module's DSP and manifest sources, so it needs a base re-port); CPU price and performance records for 0.2.0.
+**On the unit (1 Dec 2026, MKII, OS 1.40C).** Tester: Nathaniel Pavel, on their own Octatrack MKII. A private test base 0.8.6 (identity `d98e1b35…`, this branch's sources with the base's pins moved to them) was RAM-booted over USB from the flashed base `eb667962…`; it restored 13 of the 14 kept modules (the base-bound ones stay with their base). The 0.2.0 package (`1e692d54…`, 4,870 B, 30 sites) ran as a trial in RAM that was never kept. The project loaded was in MATRIX. Reported by the tester, by ear and on screen:
+- PHONES VOLUME is the row above CUE VOLUME and reads N/A when OUT CFG is not MATRIX.
+- In MATRIX, PHONES VOLUME sets the click in the headphones.
+- CUE VOLUME and MAIN VOLUME still set the click on CUE and MAIN, independently of PHONES VOLUME.
+
+The trial's own verdict: no crash, DSP stall, frozen UI or skipped track. The unit's log for that boot: CPU at most 100% and one UI pause of about a second (2,809 frames) in the first five minutes, the window the install ran in; 43% otherwise. When the 2-minute trial ended, its rollback was asked while the pattern played: the base pressed STOP itself and refused it as unsafe (its documented answer to a change asked while playing), so the module stayed until the power cycle. PLAY started the sequencer again.
+
+**Not run on the unit.** Saving and reloading the project, and a power cycle with the value kept (the emulator covers both); a flashed base; CPU price and performance records for 0.2.0.
 
 ## Metronome and power cycle
 
