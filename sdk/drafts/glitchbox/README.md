@@ -75,7 +75,15 @@ Original code by @jrs1717 under the MIT licence in [LICENSE](LICENSE). The desig
 
 ## Screens and audio
 
-None yet.
+![FX2 SETUP page with an effect list ending in Glitchbox, selected; knobs labelled STUT, DIRT, VAR, WIDE, RAND and DGRD.](media/ot-location.png)
+
+Hold FUNC and press FX2: Glitchbox is chosen at the end of the effect list, with TYPE (here STUT), DIRT and VAR on the top row and WIDE, RAND and DGRD below.
+
+![FX2 main page titled Glitchbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.](media/ot-controls.png)
+
+Press FX2 for the main page: TIME, ACT and SHAP on top, RPT, MIX and TAIL below.
+
+Captured over USB on the author's Octatrack (OS 1.40C, base ddb56b72); see `media/capture.json`. No audio preview yet.
 
 ## Develop
 
