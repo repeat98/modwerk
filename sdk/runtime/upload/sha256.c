@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
+/* SPDX-License-Identifier: GPL-2.0-or-later
  * Original freestanding SHA-256 implementation. All input lengths are bounded
  * by the upload controller; no heap or firmware-derived data. */
 #include "upload.h"
