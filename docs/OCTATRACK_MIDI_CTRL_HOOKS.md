@@ -2,8 +2,9 @@
 
 Status, 2 December 2026: a proposal for the Octatrack's cumulative base. Nothing is built and nothing ran on a unit.
 Every address comes from the reading of the 1.40C image in [MIDI_TRACKS.md](../sdk/octabam/docs/MIDI_TRACKS.md),
-which was not run on a unit. Sites marked *not located* have no address yet: the entries, lengths and guards in
-`events.json` are added once the base is rebuilt against a real OS file (CI has no firmware).
+which was not run on a unit, and from a second reading of the same image on 2 December 2026 (below). Neither reading
+ran on a unit. The entries, lengths and guards in `events.json` are added after the owner's answers, built against a
+real OS file (CI has no firmware).
 
 ## Why
 
@@ -21,15 +22,33 @@ subscriber. It builds and works as the only module chosen.
 | Hook | Kind | Stock site | When | Why the base, not the module |
 | --- | --- | --- | --- | --- |
 | `ev_midi_cc` | call | 0x4000e79c (proposed in #2436) | an incoming CC reaches stock's CC handler | NRPN is the second subscriber after the post-FX2 filter: it **reuses** #2436's hook and adds none |
-| `ev_ctrl_setup_knob` | take | *not located*: the encoder callbacks that call the writers 0x4003fd34 (CC1-4) and 0x4003f80c (CC5-10) | an encoder turns on CTRL1 or CTRL2 SETUP, before the writer's `cc <= 127` check | stock clamps at 127, so the number cannot go on without taking the turn |
+| `ev_ctrl_setup_knob` | take | the value callback 0x4004ae08 (see below); the clamp itself is in the setup writers 0x4003fd34 (CC1-4) and 0x4003f80c (CC5-10) | an encoder turns on CTRL1 or CTRL2 SETUP, before the writer's `cc <= 127` check | stock clamps at 127, so the number cannot go on without taking the turn |
 | `ev_ctrl_setup_text` | take | the value-name lookups 0x4003fb32 (CTRL1 draw 0x4003f9ac) and 0x4003f60c (CTRL2 draw 0x4003f490) | SETUP is about to print a slot's value text (the CC name table 0x400be882, `%.8s`) | the row must read `NRPN` and, on its page, the MSB, LSB and size |
-| `ev_ctrl_setup_press` | take | *not located*: the knob-press code near 0x4004ed74..0x4004ef24 handles the page-1 enable bits; SETUP's press is another path | a knob is pressed on CTRL1 or CTRL2 SETUP | opens the NRPN page; stock's press on SETUP does nothing the module needs to keep |
+| `ev_ctrl_setup_press` | take | the per-slot event callbacks 0x4004acf8, 0x4004ad80 and their siblings, on event 1 (see below) | a knob is pressed on CTRL1 or CTRL2 SETUP | opens the NRPN page; stock's press on SETUP does nothing the module needs to keep |
 | `ev_ctrl_value_send` | take | 0x4009eec8 (sends one page-1 value: `t`, `flat` 18 PB, 19 AT, 20-29 CC, `value`, `force`) | stock is about to send a MIDI track's knob value | one site covers a knob turn, an LFO, a p-lock and a scene, so an NRPN knob sends the same way in each |
 
 The three SETUP hooks follow the precedent of `ev_arp_setup_knob` and `ev_arp_setup_text`: a take hook that gives one
 subscriber the turn or the draw, with `claims` limited to the slot it owns, and that replays stock for everything else.
 Their prototypes mirror those two, with the slot (0-9) and the track as arguments. The order bands: 10-29 for a module
 that owns a slot's number, 40-69 for one that only observes.
+
+## Sites found in the 1.40C image (2 December 2026)
+
+Read with `m68k-elf-objdump -m m68k:cfv4e` from the main OS section, `address = 0x40000400 + file offset`. Not run on a unit.
+
+- **The page.** CTRL1 SETUP is a window. 0x40059620 builds it (or jumps to its destroy function when it exists) and
+  keeps it at 0x400bc9ba; its descriptor holds the destroy function 0x400567e0 and the draw 0x4003f9ac. CTRL2 has the
+  same layout: build 0x4005948c, destroy 0x400567b8, draw 0x4003f490 (its window address is not read yet).
+- **Per-slot rows.** The window's element table (from 0x400bc9de, one 0x20-byte entry a row, ids 0x38, 0x39, 0x3a, ...)
+  points every row at 0x4004acf8 or its siblings (0x4004ad80, ...). On event 1 such a callback sets the 0x46104cb4
+  flag, redraws through 0x4003f9ac, stores the row's slot in 0x46c7d23c and opens an edit overlay through 0x4006d57c.
+  This is the best candidate for `ev_ctrl_setup_press`.
+- **The value write.** 0x4004ae08 receives a row and its new value, writes the byte into the setup record
+  (`+0x8f262`) and its live copy, sets the dirty bits, calls 0x40027e00 and 0x40036548 and ends in the program and bank
+  send 0x4009ec70. This is the candidate for `ev_ctrl_setup_knob`.
+- **Not yet confirmed.** That 0x4004ae08 is the path for every CTRL1 and CTRL2 row and not for some only; where the
+  encoder reaches it; and the CTRL2 siblings of the row callbacks. `ev_ctrl_setup_text` stays on the 0x4003fb32 and
+  0x4003f60c lookups from MIDI_TRACKS.md.
 
 ## How NRPN uses them
 
@@ -60,7 +79,7 @@ that owns a slot's number, 40-69 for one that only observes.
 
 ## What comes next
 
-After the owner answers: trace the three *not located* sites in the 1.40C image, add the entries to `events.json`
+After the owner answers: confirm the sites above on a unit (and the unconfirmed ones in the image), add the entries to `events.json`
 with their guards, regenerate with `python3 -B sdk/machines/octatrack/events.py --write`, and give each hook its
 subscriber in the MIDI NRPN module (so `test_hook_coverage.py` passes). Test on a unit: the send, the receive and a
 module removed while an NRPN knob is set. CC Map moves to `ev_midi_cc` as #2436 describes.
