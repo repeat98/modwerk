@@ -1108,38 +1108,62 @@
       ]
     },
     {
-      "id": "fuzzbox",
-      "key": "FUZZBOX",
-      "author": "jrs1717",
+      "id": "void",
+      "key": "VOID",
+      "author": "ilia-murzinov",
       "slot": 6,
       "name": "MODE",
       "labels": [
-        "SUST",
-        "VINT",
-        "CLIP"
+        "1",
+        "2",
+        "3"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 52,
+          "sha256": "5d3b9170f7959465f1574fb1324c3e250627596cc76fa7c79e58306c0c37bc4d"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 52,
+          "sha256": "5d3b9170f7959465f1574fb1324c3e250627596cc76fa7c79e58306c0c37bc4d"
+        }
+      ]
+    },
+    {
+      "id": "void",
+      "key": "VOID",
+      "author": "ilia-murzinov",
+      "slot": 9,
+      "name": "SRC",
+      "labels": [
+        "LFO",
+        "TRCK"
       ],
       "renames": {
         "0": {
-          "6": "SUST"
+          "1": "RATE",
+          "6": "MODE"
         },
         "1": {
-          "6": "VINT"
-        },
-        "2": {
-          "6": "CLIP"
+          "1": "REL",
+          "6": "MODE"
         }
       },
       "wideMaximum": null,
       "proofs": [
         {
           "namesAddress": 1074621238,
-          "bytes": 166,
-          "sha256": "d57ffdf4541d1690547852b94a00719d8c1b982f5b97d058eca2c780e015917a"
+          "bytes": 156,
+          "sha256": "ca0bb4125e9ba779565c5c6500fd8ef43a35ee0c4566bca1d76db0b6b9930c8e"
         },
         {
           "namesAddress": 1074623350,
-          "bytes": 166,
-          "sha256": "07b8c52ea73b94ee8a395a09e69a4f3c2e6082bbec0ee8e0460971207613eafb"
+          "bytes": 156,
+          "sha256": "056c4c117d0d2212bba34e0d77fbd33fa4d1fd6bfe6f542feeaa18ad52cc0846"
         }
       ]
     }

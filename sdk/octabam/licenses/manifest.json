@@ -307,6 +307,22 @@
       "usedIn": [
         "modules/grain: the granular engine (window and table formulas, grain scheduling)"
       ]
+    },
+    {
+      "id": "void",
+      "name": "VOID (ilia-murzinov)",
+      "spdx": "MIT",
+      "noticeFile": "void.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/8302560f08625bcf2d86f9cb3c4fd38d11e45cf5/LICENSE",
+          "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/void: VOID"
+      ]
     }
   ],
   "moduleComponents": {

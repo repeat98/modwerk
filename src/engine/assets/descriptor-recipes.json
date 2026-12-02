@@ -5049,30 +5049,30 @@
       ]
     },
     {
-      "id": "fuzzbox",
-      "key": "FUZZBOX",
-      "author": "jrs1717",
-      "fxId": 10,
+      "id": "void",
+      "key": "VOID",
+      "author": "ilia-murzinov",
+      "fxId": 33,
       "donorAddress": 1074616560,
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
-      "fx2Slot": 1074618372,
+      "fx2Slot": 1074618464,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "16a1668e15f7daca66455a26462bf99ca3a0a0130d5d566798096de9bbf2aef8",
+      "sourceSha256": "ee0d77ca685030a858fcc32928c613f9bd93fad4ee9726f66b7875f30d24e7f3",
       "integers": [
         {
           "offset": 3,
           "width": 1,
-          "value": 10
+          "value": 33
         },
         {
           "offset": 94,
           "width": 1,
-          "value": 64
+          "value": 0
         },
         {
           "offset": 95,
           "width": 1,
-          "value": 64
+          "value": 72
         },
         {
           "offset": 96,
@@ -5082,10 +5082,45 @@
         {
           "offset": 97,
           "width": 1,
-          "value": 127
+          "value": 0
+        },
+        {
+          "offset": 98,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 99,
+          "width": 1,
+          "value": 0
         },
         {
           "offset": 100,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 101,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 102,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 103,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 104,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 105,
           "width": 1,
           "value": 0
         },
@@ -5225,6 +5260,21 @@
           "value": 0
         },
         {
+          "offset": 238,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 286,
+          "width": 4,
+          "value": 1074033236
+        },
+        {
+          "offset": 334,
+          "width": 4,
+          "value": 0
+        },
+        {
           "offset": 154,
           "width": 4,
           "value": 128
@@ -5265,6 +5315,26 @@
           "value": 0
         },
         {
+          "offset": 170,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 122,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 174,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 126,
+          "width": 4,
+          "value": 0
+        },
+        {
           "offset": 178,
           "width": 4,
           "value": 3
@@ -5275,51 +5345,116 @@
           "value": 0
         },
         {
+          "offset": 182,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 134,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 186,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 138,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 190,
+          "width": 4,
+          "value": 2
+        },
+        {
+          "offset": 142,
+          "width": 4,
+          "value": 0
+        },
+        {
           "offset": 398,
           "width": 4,
-          "value": 16781585
+          "value": 286331153
         },
         {
           "offset": 394,
           "width": 4,
-          "value": 0
+          "value": 17
         }
       ],
       "strings": [
         {
           "offset": 4,
           "width": 5,
-          "value": "FUZZ"
+          "value": "VOID"
         },
         {
           "offset": 9,
           "width": 13,
-          "value": "Fuzzbox"
+          "value": "VOID"
         },
         {
           "offset": 22,
           "width": 6,
-          "value": "DIST"
+          "value": "BAL"
         },
         {
           "offset": 28,
           "width": 6,
-          "value": "TONE"
+          "value": "REL"
         },
         {
           "offset": 34,
           "width": 6,
-          "value": "VOL"
+          "value": "COLR"
         },
         {
           "offset": 40,
           "width": 6,
-          "value": "MIX"
+          "value": "HPF"
+        },
+        {
+          "offset": 46,
+          "width": 6,
+          "value": "DRV"
+        },
+        {
+          "offset": 52,
+          "width": 6,
+          "value": "FDBK"
         },
         {
           "offset": 58,
           "width": 6,
           "value": "MODE"
+        },
+        {
+          "offset": 64,
+          "width": 6,
+          "value": "ATK"
+        },
+        {
+          "offset": 70,
+          "width": 6,
+          "value": "WID"
+        },
+        {
+          "offset": 76,
+          "width": 6,
+          "value": "SRC"
+        },
+        {
+          "offset": 82,
+          "width": 6,
+          "value": ""
+        },
+        {
+          "offset": 88,
+          "width": 6,
+          "value": ""
         }
       ]
     }
