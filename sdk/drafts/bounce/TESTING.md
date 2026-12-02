@@ -85,6 +85,15 @@ Read and not yet checked by a run, each needed by the prototype: stock's track w
 
 Fixed in 0.1.1, not yet run: the pattern record is written directly (working and battery-backed copies, as Pattern Sample Locks does), a Modwerk machine track is refused (MODWERK MACHINE: SET FLEX), the machine transition runs only when the machine byte changes, and YES while stopped waits for PLAY. Open: whether the restart was a power cycle or caused by UNDO.
 
+**2 December 2026, prototype 0.1.1 on the same MKII**, same base and kept set, a RAM trial never kept, in the developer's own project after a SAVE. Readout phases and the developer's report:
+
+| Step | Seen |
+| --- | --- |
+| T2 active, trig keys 3 and 4 merged, YES while stopped | PRESS PLAY; PLAY armed it; the take ran about one second (readout); BOUNCED |
+| The result | the three tracks bounced together into T2, which played the take as FLEX ("it worked fine"); the pass was one track's pattern length, not the longest of the three |
+| T1 on Grain, YES | MODWERK MACHINE: SET FLEX, nothing changed |
+| UNDO BOUNCE | not tried in this run |
+
 ## Stock flows
 
 Not tested. To compare with and without the module: REC alone (grid recording), TRACK + REC1/2/3 sampling, recorder trigs and RLEN, CUE routing and Studio mode, Part Edit's stock rows, Part Reload and Save, project save and reload, stock track mute.
