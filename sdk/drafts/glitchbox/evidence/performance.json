@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "glitchbox",
   "version": "0.1.0-experimental",
-  "sourceSha256": "82ef8e7b2ddda286e46f210e475f4055fa1ea00e302dbdf3888e4bfd596facfe",
+  "sourceSha256": "5d8ad776a9692783c085e7ee13cf9956828cb3a35612b9a0f58398f3f0401510",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",

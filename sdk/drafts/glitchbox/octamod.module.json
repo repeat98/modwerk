@@ -175,6 +175,15 @@
       "method": "unmeasured",
       "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
       "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-02",
+      "conditions": "Mang112 95 bank A, Part 1, pattern A01, stopped (test bank); base twin 117eb07f of ddb56b72 (no usb-input, no stream-channel); 3 readings of 8 s a state. Frame interrupt 52.3 % before, 52.3 % installed and used nowhere, 52.3 % on T1 FX2; CPU meter 70 % before, 69.6 % at rest, 69.6 % in use.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {

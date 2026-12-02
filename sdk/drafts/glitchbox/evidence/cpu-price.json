@@ -1,0 +1,146 @@
+{
+  "module": "glitchbox",
+  "version": "0.1.0-experimental",
+  "base": "twin 117eb07f of ddb56b72 (no usb-input, no stream-channel)",
+  "scene": "Mang112 95 bank A, Part 1, pattern A01, stopped (test bank)",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-02T04:40:55.802Z",
+  "result": {
+    "id": "glitchbox",
+    "version": "file",
+    "packageSha256": "f0dc08f6f5e6d7c56fec1096ce85616ff73517ca3bb959e2e6198eb1d8cd776b",
+    "before": {
+      "frame": 52.3,
+      "frameMax": 90.9,
+      "frames": 67290,
+      "skipped": 0,
+      "cpu": 70,
+      "dsp1to4": 37.6,
+      "dsp5to8": 47.3,
+      "dsp1to4Peak": 39.7,
+      "dsp5to8Peak": 48.2,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.1,
+        "dsp1to4": 0.8,
+        "dsp5to8": 0,
+        "frameMax": 5.3,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.3
+      }
+    },
+    "atRest": {
+      "frame": 52.3,
+      "frameMax": 92.5,
+      "frames": 67322,
+      "skipped": 0,
+      "cpu": 69.6,
+      "dsp1to4": 37.5,
+      "dsp5to8": 47.3,
+      "dsp1to4Peak": 39.7,
+      "dsp5to8Peak": 48.3,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.6,
+        "dsp1to4": 0.2,
+        "dsp5to8": 0,
+        "frameMax": 5.8,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.4
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": -0.4,
+      "dsp1to4": -0.1,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": 0.1
+    },
+    "inUse": {
+      "frame": 52.3,
+      "frameMax": 86.2,
+      "frames": 67317,
+      "skipped": 0,
+      "cpu": 69.6,
+      "dsp1to4": 45.5,
+      "dsp5to8": 44.4,
+      "dsp1to4Peak": 47.3,
+      "dsp5to8Peak": 48.3,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.4,
+        "dsp1to4": 0,
+        "dsp5to8": 6,
+        "frameMax": 0.5,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.4
+      }
+    },
+    "inUseAdds": {
+      "frame": 0,
+      "cpu": -0.4,
+      "dsp1to4": 7.9,
+      "dsp5to8": -2.9,
+      "dsp1to4Peak": 7.6,
+      "dsp5to8Peak": 0.1
+    },
+    "inUseOn": "T1 FX2",
+    "curve": {
+      "tracks": [
+        "T1",
+        "T3",
+        "T6",
+        "T7"
+      ],
+      "points": [
+        92.5,
+        85.7,
+        86.3,
+        91.2,
+        86
+      ],
+      "adds": [
+        -6.8,
+        -6.2,
+        -1.3,
+        -6.5
+      ],
+      "first": 0,
+      "each": 0,
+      "notes": [],
+      "admission": [
+        {
+          "pattern": "empty",
+          "number": 2,
+          "track": "T1",
+          "seconds": 8,
+          "admitted": true,
+          "frameMax": 36.3,
+          "frame": 27.5,
+          "dropped": 0,
+          "stalls": 0
+        },
+        {
+          "pattern": "medium",
+          "number": 1,
+          "track": "T1",
+          "seconds": 8,
+          "admitted": true,
+          "frameMax": 85.7,
+          "frame": 52.3,
+          "dropped": 0,
+          "stalls": 0
+        }
+      ]
+    },
+    "rolledBack": true
+  }
+}
