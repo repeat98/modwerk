@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/sample-rate",
+  "version": "0.7.0-experimental",
+  "date": "2026-11-29",
+  "changes": [
+    "In the sample list (a turn of D on the SAMPLE page), FUNC + UP and FUNC + DOWN jump six slots, the rows the list shows, as FUNC + UP and DOWN page through stock's menus; UP and DOWN alone still move one. An ev_key handler calls the list's own step once with six slots; stock's parameter change clamps at OFF and 127, loads the sample and edits a held trig's lock. Unit: FJU1 from RAM, the rig's list-jump case passed (11 checks)."
+  ],
+  "runtimeSourceSha256": "03fd3d18405a717aa04ee4d09c68b25f0a2e8b485e11272e7ce1eaca8859b517",
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/sample-rate/sample-rate-0.7.0-experimental-os1.74.elemod",
+      "sha256": "5ffbb721aacc05fba42d06312ad261d3e9772f1214f8b8fcef68094805f53eeb"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/sample-rate/TESTING.md",
+  "requires": []
+}
