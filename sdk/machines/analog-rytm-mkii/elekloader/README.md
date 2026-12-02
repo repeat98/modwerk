@@ -14,12 +14,15 @@ builds the same sources with its own. `core-ar2/test_store.c` pins the saved-dat
 
 Modwerk's base sources sit beside them in `base/`, and `base.json`'s `common` and `add` merge them into the core's
 recipe when the build stages it. `common` goes into every variant: the machine list's
-sections (`sections.c`; [machine list sections](../README.md#machine-list-sections)) and the amp envelope's record
-(`amp.s`; [amp envelope record](../README.md#amp-envelope-record)). `add` holds the FX track's lock
+sections (`sections.c`; [machine list sections](../README.md#machine-list-sections)), the amp envelope's record
+(`amp.s`; [amp envelope record](../README.md#amp-envelope-record)), the FX track's edit save (`fxguard.s`), the
+[lean engine](#lean-engine) (`perf-*`), [pad pressure](#pad-pressure) (`pad-pressure.s`) and the [edit screens' redraw](#edit-screens-redraw) (`edit-redraw.s`). `add` holds the FX track's lock
 words (`locks.c`, `locks.s`) and the send bus (`sendbus.c`, `sendbus.s`, `fx-tables.h`;
 [send effects](../README.md#send-effects)). A site names the stock bytes it replaces by length and SHA-256 only; the
-build fills them from your OS. `dev` goes only into development bases (`npm run machine:base -- analog-rytm-mkii --dev`,
-never recorded or released): the USB link (`link.c`, `link.s`; [LINK.md](../LINK.md)).
+build fills them from your OS. `common` holds the USB link's part every base carries (`link.c`, `link.s`, `load.c`, `diag.c`: identity, set
+identity, load and the diagnostics log; [LINK.md](../LINK.md)). `dev` goes only into development bases (`npm run
+machine:base -- analog-rytm-mkii --dev`, never recorded or released): the rest of the link (`link.c` with `MODWERK_DEV`,
+`link-dev.s`: keys, pads, turns, screen, memory and the RAM boot) and, for now, the runtime loader.
 
 The base comes in three variants (`base.json`'s `variants`): **send-bus**, the default, with `common` and everything `add`
 names; **voices**, `common` and `add` without what the variant's `leave` names (the FX track's lock words `locks.c`,
@@ -36,11 +39,89 @@ collection name; one that matches nothing in `add` fails the build. Put a hook i
 send effect needs it, or that module would not link on plain; a voice machine uses none of the send bus's code
 (`npm run modules:check` refuses `mw_send_*`, `mw_fx_clock` and its helpers there), or it would not link on voices. The full OS file sent with Transfer stays the fallback.
 
+## Lean engine
+
+Every variant carries the lean engine (`common`; Nathaniel Pavel, from the Improved Performance module, which left the
+library when the owner asked for its work in the base, 21 November 2026). Stock's audio interrupt computes nearly
+everything in every 32-sample block, used or not. The lean engine tests, block by block, whether a piece of that work can
+change anything, and jumps it when it cannot. Each source's header says what its part assumes and why the result is the
+same. Its assembler constants and switches (`defsym`s and `.ifndef` defaults) and its C defines are named `LE_*`,
+and its global symbols `le_*`, so nothing it names meets another part of the base or a module.
+
+| Part | Left out when | Source |
+| --- | --- | --- |
+| Sample voices | a voice plays nothing and its filters hold zero: no interpolation, decimation or transfer of silence | `perf-sample-voices.s` |
+| Send mixer, delay, reverb | a voice's send gains are zero and still; the delay's or reverb's input, state and memory windows are zero | `perf-effects.s` |
+| Slide pass, velocity and pressure lists, performance matrix | they would be the identity | `perf-modulation.s` |
+| Parameter smoothing, compressor control words, USB audio input | a track's 42 parameters are at rest; the compressor's inputs are unchanged; nothing streams | `perf-engine.s` |
+
+Where a part runs its own loop in place of stock's, it does stock's arithmetic in stock's order. The output is stock's
+bit for bit with one exception: once the delay or the reverb has had no input for the whole length of its memory and
+lies below -114 dBFS, it rests and outputs exact zero where stock keeps computing a residue of a few hundred in 2^31; the
+first input ends the rest. Two parts reach the screen: `CPU` or `OVR` in the bottom status bar's lower right corner
+while the core's `core_audio_load` is near or over its limit (`perf-cpu-mark.c`, stock's font, columns 96-127 cleared
+under it; CPU blinks on and off, OVR blinks between lit text in a dark box and dark text, about twice a second), and every other frame step left out while more than 8 messages wait for the UI task (`perf-screen-rate.c`).
+
+There is no wake-up latency: each test runs at the start of its part in the same block, so the first block with input
+runs stock's work. The worst-case block is stock's plus the tests; their cost alone has not been measured. Measured as the module on the author's MKII, one 12-track pattern beside
+17 modules: 85.4 % of the block on stock, 72.1 % with it; longest block 99.4 % and 89.8 %
+([repeat98/modwerk#1937](https://github.com/repeat98/modwerk/pull/1937)).
+
+## Pad pressure
+
+Every variant carries three pad pressure fixes (`common`; Nathaniel Pavel, from the Pad Pressure Fix module 0.2.0, which
+leaves the library once a base with them ships, 22 November 2026). They are always on, with no setting. Behaviour is the
+module's 0.2.0 exactly: the same four sites, bytes and code (`pad-pressure.s`, 44 B of `.run`).
+
+| Held pad | Stock OS 1.74 | With the base |
+| --- | --- | --- |
+| Retrig roll, VEL.CUR OFF (RTRG held or ALWAYS ON) | pressure sets the roll's velocity only | it also reaches the sound's AFTERTOUCH and MIDI poly pressure |
+| Retrig roll, VEL.CUR set, ALWAYS ON | the curve sets the velocity, pressure reaches aftertouch and MIDI | the same |
+| Retrig roll, VEL.CUR set, RTRG held | the RETRIG menu takes the pressure and drops it | it reaches aftertouch and MIDI |
+| CHROMATIC mode | poly pressure goes out 24 semitones above the played note, and follows UP and DOWN | on the played note, until its note off |
+
+- `0x400c755a` (KeyboardView) and `0x400c6228` (ChromPadsView): the branch past the aftertouch and MIDI path after the
+  roll velocity write is replaced by no-ops.
+- `0x400e2924` (the RETRIG menu's pressure method, `0x400e27cc`): returns 0, so the pad view below also gets the event.
+- `0x400c628e` (ChromPadsView): the poly pressure call goes through `mw_pad_pressure_out`, which sends the held note less
+  24, the note off's note, and nothing once the pad is released or the note lies outside 0..127.
+
+**VEL.CUR OFF goes past stock.** Stock chose velocity alone there; the base lets one squeeze move both the roll's velocity
+and the aftertouch targets. Set VEL.CUR (1 is almost flat) for aftertouch alone. A setting to get stock's choice back may
+come later; none is wanted now. With RTRG held, pressure also reaches what is under the RETRIG menu, as without RTRG: in
+PERF mode the performance pads, whose pressure now moves the performance while RTRG is held (stock froze it), and a timed
+popup under the menu closes on pad pressure, as it does without RTRG. A receiver that relied on stock's CHROMATIC poly
+pressure 24 semitones up sees it move to the played note. Note on, note off, channels, pressure values, MIDI in and the
+retrig timing are stock's.
+
+No module patches these sites. Silent Pad+Trig gates the two MIDI pressure sends after them (`0x400c75f2`,
+`0x400c626e`), so a pad it mutes sends no pressure, in rolls too; Live Rec Retrig Fix patches other RETRIG menu sites and
+records the roll's velocity, which is written as on stock. The module's evidence (rytm-emu, and the author's unit with
+PP01 and CA02) is kept in [its verification records](../../../../docs/verification/2026-11-06-rytm-pad-pressure-fix-0-2-0.md),
+the fold-in's emulator run in [its own](../../../../docs/verification/2026-11-22-rytm-base-pad-pressure.md).
+
+## Edit screens' redraw
+
+Every variant redraws performance edit and scene edit after LEFT and RIGHT (`common`, `edit-redraw.s`; Nathaniel Pavel). Stock's
+two key handlers (`0x400cf676`, `0x400d1378`) move the menu strip's cursor and return without asking for a redraw, so the new
+cursor showed only when something else redrew the screen, up to a second later; the GLOBAL menu asks right after its move
+(`0x40077b9c`). Two 8-byte jump sites at the end of that path (`0x400cf78e`, `0x400d1484`; key 68's path reaches them too) pop as
+stock does, call `0x40078580` on the handler's own view (read from its frame), and take stock's exit. On the author's unit
+(28 November 2026, ER02: this base with Improved Modulation, RAM-booted) the arrows answered at once; on stock 1.74 and on
+the base without the sites they lagged. Scene Mutes jumps into the scene edit handler and goes through the sites unchanged.
+
 ## Beside elekloader's core-ar2
 
 This base is Modwerk's, not elekloader's core-ar2, and its core work happens here
 ([contributing](../../../../CONTRIBUTING.md#contributions-stay-here)). It keeps core-ar2 0.7's interface:
 
+- **Version 0.7.1** (`base.json`'s `version`, in place of the imported recipe's 0.7; 18 November 2026). The builder
+  picks a base's mod area by its version (the kit's `coreDdr`), so the version moves when the layout does: 0.7.1 on
+  links in the 3.7 MiB area `0x47B50000–0x47F00000` ([shared mod memory](../README.md#memory-and-budgets)), where
+  `sendbus.c`'s `MODS_END` ends the send effects' work area. It is not 0.8: a mod that asks for core-ar2 0.8
+  (`resources.core`) must stay refused here. Modules still ask for the 0.7 interface (`machine.json`'s
+  `sdk.core.version`), so they link on core-ar2 0.7 and older development bases too. `coreDdr` goes by version alone
+  (`src/engine/elektron/devices.ts`), so a core from elsewhere numbered 0.7.1 or later would get the same area.
 - **No core-ar2 0.8 or later.** core-ar2 0.8 (elekloader v0.9.0) jumps from the same two lock sites the lock words
   use, `0x40008f98` (row load) and `0x40009216` (lock rebuild). This base cannot take it, an elekloader mod that needs
   0.8 or later does not run on it, and a mod that uses the send bus does not run on core-ar2.
@@ -88,13 +169,14 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `14aab2f2` | 10,772 | 1,368 | 150 |
-| voices | `69713be7` | 14,900 | 2,832 | 227 |
-| send-bus | `2623f464` | 33,022 | 4,172 | 645 |
+| plain | `1d8190fa` | 18,335 | 9,056 | 455 |
+| voices | `b83aed26` | 22,483 | 10,520 | 532 |
+| send-bus | `6230ee6a` | 40,605 | 11,868 | 950 |
 
-Every variant has a 110-byte `.boot`. Each keeps the exports, imports, tables, contributions and sites of the variant
-it follows (plain `6dce8111`, voices `187b5126`, send-bus `9dc04c4c`, built from core-ar2 0.7's source with the same
-hook bus), and its `.bss` is the same. The send-bus variant uses 62 of the kit's 64 storage bits and 3 bits of each
-sound (a voice machine's type). Each of the 38 catalogue modules builds alone on its variant through the site's build
-path with the same lockfile as before; `ramSpare` moves by at most 32 bytes (Analog BD 0.2.2 on voices: 95,784 B).
-Not yet run on a unit.
+Every variant has a 110-byte `.boot`. Release bases carry the USB link's identity, load and diagnostics log
+(`common`), not the runtime loader: `sdk/runtime` is GPL-3.0-or-later and a release set may hold GPL-2.0-only modules,
+so the loader (`runtime.c`, `modules.c`, `sdk/runtime`, `MODWERK_RUNTIME`; its pool and staging 96 KB of `.bss`) is in
+`dev` until that code is GPL-2.0-or-later: plain's development base, with it and the development link, is 57,226 bytes
+of `.run` and 118,932 of `.bss`. The send-bus
+variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). These
+three identities are not yet run on a unit.
