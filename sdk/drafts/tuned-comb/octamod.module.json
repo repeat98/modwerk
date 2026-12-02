@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 2,
+  "id": "tuned-comb",
+  "key": "TUNED COMB",
+  "name": "Tuned Comb",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "bryantysinger",
+    "name": "Bryan T",
+    "credits": [
+      "Bryan T (bryantysinger): TUNED COMB's design, Faust prototype, DSP56300 code, float reference, tables, FUNC-stop handlers, declaration, render and knob gates and hardware testing, contributed to octabam (pull request 1299, merged 30 November 2026).",
+      "Sam Banks: the octabam SDK, schema and render harness the module is written against.",
+      "Modwerk: the port (no SLOTS setting, live on FX1 and FX2), README, TESTING.md, octamod.module.json and thumbnail."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "TUNED COMB",
+    "family": "Filter",
+    "summary": "A stereo comb filter with stock COMB FILTER's page whose note stays in tune at any LP and FB, on FX1 or FX2.",
+    "overview": "TUNED COMB is a feedback comb with a lowpass in its loop, like the stock COMB FILTER, but the note it rings at is the one PTCH and FINE name. On the stock comb, closing LP pulls the note flat by up to a semitone; here the loop length is solved so the pitch holds, so an LFO or a parameter lock on LP never needs a matching tuning lock. FB is a decay time, the same at every note: about 0.05 s next to 64 and up to 30 s at either end, with the note an octave down below 64, as on the stock comb. MIX blends the comb with the dry track.",
+    "highlights": [
+      "The note PTCH and FINE name, in tune to half a cent, at any LP and FB",
+      "FB is a decay time, the same high or low on the keyboard: 0.05 s to 30 s",
+      "LFOs on FINE, LP and FB sweep smoothly",
+      "Hold FUNCTION and turn a knob to step through useful stops: octaves, quarter tones, octave-spaced LP, decay times",
+      "Runs on FX1 or FX2, on any audio track"
+    ],
+    "usage": [
+      "On an audio track, hold FUNC and press FX1 (or FX2), turn LEVEL to TUNED COMB and press YES.",
+      "Press FX1 for the main page. Turn MIX up to hear the comb: 127 is the comb alone, 0 the dry track.",
+      "Set the note with PTCH and FB for how long it rings; close LP to darken it without detuning it."
+    ]
+  },
+  "controls": [
+    {
+      "name": "PTCH",
+      "default": 26,
+      "count": 96,
+      "doc": "The note, A#0 to A8 with stock COMB FILTER's names (26 is C3); in tune at any LP and FB. FUNC + turn: an octave a detent, the note's name kept.",
+      "labels": null
+    },
+    {
+      "name": "FINE",
+      "default": 64,
+      "count": 128,
+      "doc": "Fine tune, (FINE - 64)/64 semitones: one semitone either way, 64 is in tune. FUNC + turn: -100, -50, 0, +50 and +98 cents.",
+      "labels": null
+    },
+    {
+      "name": "LP",
+      "default": 127,
+      "count": 128,
+      "doc": "The lowpass in the loop: 81 Hz at 0, an octave every 16 steps, open at 127. Darkens and shortens the ring without changing the note. FUNC + turn: 81 Hz, then octaves from 125 Hz to 8 kHz, then open.",
+      "labels": null
+    },
+    {
+      "name": "FB",
+      "default": 96,
+      "count": 128,
+      "doc": "The decay time: about 0.05 s next to 64, up to 30 s at either end; 64 is no feedback. Below 64 the polarity flips and the note sounds an octave down, as on the stock comb. The longest decays are shorter on high notes (about 26 s at C3, 6.6 s at C5, 1.6 s at C7). FUNC + turn: 0.5, 1, 2, 5, 10 and 30 s on each side of 64.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 0,
+      "count": 128,
+      "doc": "Dry/wet: 0 passes the track untouched, 127 is the comb alone. Glides. FUNC + turn: quarters.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "effectId": 30,
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "A port in progress: not yet built as a Modwerk package or tried on a unit here. Bryan T ran it on his MKII in an octabam build (eight instances, FX1 of every track)."
+    ]
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "TUNED COMB is Bryan T's work, contributed to octabam and distributed under octabam's MIT licence (Copyright (c) 2026 Sam Banks), whose full text is in LICENSE and upstream/LICENSE. No Elektron firmware, extracted routine or table is included; the stock sine table is read from the unit's own memory at run time."
+  },
+  "media": [],
+  "access": {
+    "location": "Audio track FX1 or FX2 SETUP: TUNED COMB in the effect chooser.",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX1 (or FX2) to open its SETUP page.",
+      "Turn LEVEL to TUNED COMB and press YES to assign it.",
+      "Press FX1 (or FX2) for the main page: PTCH, FINE, LP and FB above MIX."
+    ],
+    "screenshots": []
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
+    "path": "modules/tuned-comb"
+  }
+}

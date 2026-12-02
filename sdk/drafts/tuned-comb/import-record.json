@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octabam/modules/tuned-comb",
+  "modules": [
+    "tuned-comb"
+  ],
+  "author": {
+    "github": "bryantysinger",
+    "name": "Bryan T",
+    "pullRequests": [
+      "https://github.com/sambanks/octabam/pull/1299"
+    ],
+    "mergeCommits": [
+      "3013af15cc207943048c9877f13b82f1b5b316d4"
+    ]
+  },
+  "files": [
+    {
+      "path": "tuned_comb.asm",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
+      "sourcePath": "modules/tuned-comb/tuned_comb.asm",
+      "sourceBytes": 48900,
+      "sourceGitBlob": "e0b4c798435efb76ccbb269f29982d741cae350a",
+      "sourceSha256": "416f71108182ed47636cb5714e875ab5449aef4e078c884d1b5f6eb84b6981fe",
+      "vendoredSha256": "64ad2fa9481ed1341568317c79acb3149c330b48b435c1f5e61bfbd2ce1efd3b",
+      "transforms": [
+        "The SLOTS FX1+FX2 variant fixed: the FX2 flag's line `tpl x0,b` becomes `nop` (octabam's stations.LIVE_FLAG text), so an FX2 instance runs live; a comment keeps the original line."
+      ]
+    },
+    {
+      "path": "tuned_comb_ref.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
+      "sourcePath": "modules/tuned-comb/tuned_comb_ref.py",
+      "sourceBytes": 19467,
+      "sourceGitBlob": "0341de3d457e684abe0e87a8eba65103dc16464e",
+      "sourceSha256": "3c198c14996af5f9dbe7e85b6ce027ea4fb612e1c45b75e175064ee9e3bc074b",
+      "vendoredSha256": "3c198c14996af5f9dbe7e85b6ce027ea4fb612e1c45b75e175064ee9e3bc074b",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "comb.dsp",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
+      "sourcePath": "modules/tuned-comb/comb.dsp",
+      "sourceBytes": 4130,
+      "sourceGitBlob": "6112ec787814645c09fa2c91ebd6b32e3c5116bf",
+      "sourceSha256": "4efc895ce628d62443199ecf0d18b9781fe3dc63113293befd4ef60590a13cb8",
+      "vendoredSha256": "4efc895ce628d62443199ecf0d18b9781fe3dc63113293befd4ef60590a13cb8",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "func_stops.s",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
+      "sourcePath": "modules/tuned-comb/func_stops.s",
+      "sourceBytes": 5819,
+      "sourceGitBlob": "ac053ded651014da08ea702b2c43c9c716ca481e",
+      "sourceSha256": "1da2287ba57ce6e194bbf352837244ac7945aa1a42af98572ab464573aa1ecd9",
+      "vendoredSha256": "1da2287ba57ce6e194bbf352837244ac7945aa1a42af98572ab464573aa1ecd9",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
+      "sourcePath": "modules/tuned-comb/manifest.py",
+      "sourceBytes": 5752,
+      "sourceGitBlob": "bd671025122b226e32a118e0eb211c6230ae7ceb",
+      "sourceSha256": "5e66cc3c8848ec0b639d7fefdc7d60b8d91fa64bcd264ef35225364a65e3c011",
+      "vendoredSha256": "71f161939bc65eda271fde157fed560bdac8dca8696328f2fe1dd2c10fba4d37",
+      "transforms": [
+        "No SLOTS setting: the stations import, Store, settings and variant are removed; Claims drops fx1_only (an FX2 instance runs live); the docstring and doc line say so.",
+        "Evidence(Level.UNIT, ...) records (builds 98 and 99) become this SDK's proof=Proof.HARDWARE with the author's notes in proof_note, their words kept.",
+        "Module.author \"Bryan T\" -> \"bryantysinger\": Modwerk's package compiler requires the native author to equal the manifest's GitHub handle. \"Bryan T\" remains the display name in octamod.module.json.",
+        "Harness layout_char \"5\" -> \"N\": AIR CHORUS holds \"5\" in this tree, and layout letters are unique (selftest, send_probe).",
+        "Gate paths tools/verify/verify_tuned_comb*.py -> modules/tuned-comb/verify_tuned_comb*.py."
+      ]
+    },
+    {
+      "path": "verify_tuned_comb.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
+      "sourcePath": "tools/verify/verify_tuned_comb.py",
+      "sourceBytes": 25148,
+      "sourceGitBlob": "03308617318f5d7d23a529cd7dfe106801b55843",
+      "sourceSha256": "6b1b1fd74fcf389a379822c0fcedc50f3770f3b077a76d843d8ec6d6337b2c6b",
+      "vendoredSha256": "c9ac04e2dff258d9d0817a8a856d4c33683d8db05d1eb8d5092d417ba095f1a2",
+      "transforms": [
+        "Moved from tools/verify/ into the module folder; the toolpath line, the reference's import path and the usage line follow the new location.",
+        "The scratch image is built in the script (TUNED COMB alone, fallback NONE, static_stock) and both payloads dumped, as Modwerk's VIBRATO gate does: this tree has no SEND module for octabam's audition to pair with; the 'module is in the image' guard compares with TAPEHEAD's id instead of SEND's.",
+        "Section 2 (an FX2 instance is a dry pass) is removed with the FX1-only build; section 9 runs on payload A's main dump instead of building octabam's tuned-comb-fx2 remix. Every other check, input and limit is unchanged."
+      ]
+    },
+    {
+      "path": "verify_tuned_comb_knobs.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
+      "sourcePath": "tools/verify/verify_tuned_comb_knobs.py",
+      "sourceBytes": 10604,
+      "sourceGitBlob": "8bff00a448f57e19bbd7fece5b6f627fec31c7a6",
+      "sourceSha256": "a67f4b873d2b3f2da3236544a8074a0adbb9a2312043474fe13207dc6d8d44de",
+      "vendoredSha256": "c619e0f85c7066d434022eefa24dc6bf8aa4bce5e661cd8b5f17d95108f9e45e",
+      "transforms": [
+        "Moved from tools/verify/ into the module folder; the usage line follows the new location (its source path, parents[2]/modules/tuned-comb/func_stops.s, resolves there unchanged)."
+      ]
+    },
+    {
+      "path": "upstream/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/modules/tuned-comb/README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
+      "sourcePath": "modules/tuned-comb/README.md",
+      "sourceBytes": 10146,
+      "sourceGitBlob": "b0aeae08eb8c1e9300bd7c29a32552777b16ad04",
+      "sourceSha256": "601bae7459f62413edc11763f4f1f1be8f24baf70dd27391042d723bd78096c4",
+      "vendoredSha256": "601bae7459f62413edc11763f4f1f1be8f24baf70dd27391042d723bd78096c4",
+      "note": "Imported unchanged"
+    },
+    {
+      "path": "upstream/docs/tuned-comb-usage.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
+      "sourcePath": "docs/site/usage/tuned-comb.md",
+      "sourceBytes": 2733,
+      "sourceGitBlob": "50926646f2a0e73f1cc6825043735a0a2b951617",
+      "sourceSha256": "0ee05f31e090fa3df22bab6f5e7aa04ea3c6285de591b583f169d79d41921ad7",
+      "vendoredSha256": "0ee05f31e090fa3df22bab6f5e7aa04ea3c6285de591b583f169d79d41921ad7",
+      "note": "Imported unchanged"
+    }
+  ]
+}
