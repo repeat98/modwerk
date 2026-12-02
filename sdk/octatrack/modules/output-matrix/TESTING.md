@@ -136,7 +136,7 @@ Each check dumps the (LEVEL, cue) pairs in several places: bank 1's working Part
 | Reload | that saved card, a fresh boot | PHONES VOLUME 77 |
 | Power cycle | CS1 of a run with 55, then `--cs1-in --no-post` | 55 kept, MATRIX kept |
 
-`verify.py` checks 12 and 13 run these. The independent code review found the battery-RAM record missing from `battery-ram.json` (added), the record's two bytes written one at a time while the frame interrupt reads them (now one word), and two checks in `verify.py` that could fail by chance (fixed).
+`verify.py` checks 12 and 13 run these; the whole gate passed on the final 0.2.0 source (1 Dec 2026, every check from 1 to 13, under the same `ot_emu`). The independent code review found the battery-RAM record missing from `battery-ram.json` (added), the record's two bytes written one at a time while the frame interrupt reads them (now one word), and two checks in `verify.py` that could fail by chance (fixed).
 
 **Found on the way, not from this change.** In MATRIX, with nothing routed to CUE, CUE sometimes drops the first sample of a 16-sample block during a click (48 samples over 3,000 frames in 0.1.1, about as many in 0.2.0, at moments that move with load timing). Not yet traced.
 
