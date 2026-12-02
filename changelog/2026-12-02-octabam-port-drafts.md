@@ -1,0 +1,1 @@
+Docs: the porting step sends an octabam module to a draft in `sdk/drafts/`, as `module:new` and `module:list` expect, and the effects guide says that a knob handler in a module's own code (octabam's FUNC stops) does not reach a USB package yet.
