@@ -20,7 +20,7 @@ Settle these before building the rest. Each decides part of the design. Addresse
 | How Bounce sees that the take ended | Once a step while armed, nothing otherwise. | **Read**: a fixed-length take's end is posted at `0x40005e8e`, writing the track's LIMIT word (`0x46c7fe24[track]`); a MAX take never posts it (rlen-plen README). The stock arm writes LIMIT at `0x400069d6` (octabam `verify_rec_threshold.py`). |
 | Part fields Bounce writes | Every write is one of these. | **Read** (octabam `docs/firmware/PARTS.md`, `tools/hw/ot_project.py`). Working Part `B + 0x8ed80 + p·0x18b2`, `B = 0x400e21e0 + bank·0x9b340`; per track t, RAM offsets: FX1 id `+0x00+t`, FX2 id `+0x08+t`, machine `+0x22+t` (0 STATIC, 1 FLEX, 2 THRU, 3 NEIGHBOR, 4 PICKUP), Flex slot `+0x2ca+5t+1` (`0x80`-`0x87` = recorder buffers 1-8), recorder setup `+0x602+12t` (INAB INCD RLEN TRIG SRC3 LOOP / FIN FOUT AB QREC QPL CD). A bank file's Part record is 9 bytes later. |
 | Changing the machine | The engine must switch voices. | **Read**: stock's only path that runs a machine transition is Part Reload (`0x4004aab4`), which calls `0x400972fc(p, track, old machine)` for each track (PARTS.md). Bounce calls it the same way after writing the machine byte; the unsaved bit (`B + 0x95048`) is set as Part paste does. |
-| Pattern trigs and locks of a track | UNDO snapshots and clears them. | Open: octabam `docs/firmware/STEP_LOCKS.md` and the 0x8ed8-byte pattern record. The board finding on stock's shared pattern undo buffer (#2485) applies: Bounce keeps its own snapshot. |
+| Pattern trigs and locks of a track | UNDO snapshots and clears them. | **Measured in the emulator** (below), on top of octabam `docs/firmware/STEP_LOCKS.md` and `tools/hw/ot_bank.py` (**read**). A track's pattern record is `B + p·0x8ed8 + t·0x91a`, 0x91a bytes: eight 8-byte step masks at `+0x00` (big-endian, step s = byte 7 − (s−1)/8, bit (s−1) mod 8; mask 0 trigs, 2 trigless lock trigs, 4 recorder trigs A B, 5 C D, 6 SRC3; 1, 3 and 7 not decoded), track length `+0x50`, scale `+0x51`, then 64 steps of 32 lock bytes at `+0x59` (`0xff` = no lock; slots 0-5 PLAYBACK, 6-11 LFO, 12-17 AMP, 18-23 FX1, 24-29 FX2), then 0xc0 bytes not decoded. The current bank keeps a battery-backed copy at `0x1001614e` + the same offset, and its working Parts at `0x100a4ece` (PARTS.md), which stock writes beside the bank. So UNDO copies the whole 0x91a-byte record, undecoded bytes (trig conditions, micro timing) included, and writes both copies back, best through stock's track write `0x40029754(src, pattern, track)` as track paste does (**read**; whether it writes the battery copy itself is open). The board finding on stock's shared pattern undo buffer (#2485) applies: Bounce keeps its own snapshot. |
 | Trig key colours, MKI and MKII | The merge display. | **Read**: each trig key has two LED bits, the odd one its second colour (KEYMAP.md, MKII). How BOUNCE takes and returns their lamps: open (Track Solo filters the transmitted row without changing stock's bitmaps). MKI: open. |
 
 ## Emulator runs
@@ -52,6 +52,17 @@ So the CUE bus is the track after its FX. Not checked: Studio mode, MASTER TRACK
 | LO-FI, every knob 127 | 3 sample levels, 94 % of its energy below a quarter of Nyquist | the same: 94 % below a quarter of Nyquist, residual 0.01 % |
 
 So SRC3 = the track records it after its FX, the bounce a single track needs. The gain is T2's playback level, not measured further. Not checked: whether the take follows T1's LEVEL, FX2, a unit. The probe script stayed outside the repository.
+
+**2 December 2026, a track's pattern record.** Same `ot_emu` and MAIN OS. Known values written into bank 1, pattern A01, T3 of an empty project: trigs on steps 1, 5, 9 and 13, a trigless lock trig on step 3, a recorder trig A B on step 5 and SRC3 on step 9, track length 32, three locks (step 1 FX1 B = `0x55`, step 3 PLAYBACK C = `0x21`, step 13 FX2 F = `0x7f`). Loaded with `--dsp --sequencer`, then the bank's RAM and its battery-backed copy dumped (`--mem-dump`). (Without `--sequencer` the emulator stopped before the project load, and that run is not counted.)
+
+| Field | Address checked | RAM `0x400e3414` | Battery copy `0x10017382` |
+| --- | --- | --- | --- |
+| masks 0, 2, 4, 6 | `+0x00`, `+0x10`, `+0x20`, `+0x30` | as written | as written |
+| length, scale | `+0x50`, `+0x51` | 32, 1X | 32, 1X |
+| the three locks | `+0x59 + (s−1)·32 + slot` | as written | as written |
+| the whole record | 0x919 bytes of the file's TRAC data | identical | identical |
+
+No other audio track carried a trig. The probe script and dumps stayed outside the repository.
 
 ## On the unit
 

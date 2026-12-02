@@ -39,7 +39,7 @@ Every piece of work runs on a key press, once a step while a take is armed, or a
 | Step | Where it runs |
 | --- | --- |
 | Check: audio tracks only, the length fits recorder memory, the active track's recorder is free | key press |
-| Snapshot the active track's Part bytes, trigs and locks, and every merged track's mute, for UNDO (module memory, not stock's shared undo buffer) | key press |
+| Snapshot the active track's Part bytes, its whole pattern record (trigs, locks, conditions, 2,330 bytes) and every merged track's mute, for UNDO (module memory, not stock's shared undo buffer) | key press |
 | One track: set its recorder's source to itself. Several: send the merged tracks to CUE for the take and record CUE | key press |
 | Set the length to the pattern's (or the track's) and arm for the next step 1 | key press |
 | Record, on the instrument's own tempo, scale and length | stock's recorder |
@@ -55,7 +55,7 @@ It answers `ev_in_use` so it rests while nothing is armed, and contributes its B
 - Merging several tracks uses CUE for the take, so the cue outputs carry the merged tracks while it records. The main outputs are untouched.
 - `key:DOWN+REC` and `key:TRIG@BOUNCE` are declared in `compatibility.uiClaims`. Keys arrive through the base's shared `module_key` bus, so Bounce patches no stock key site. On stock, DOWN held + REC only toggles GRID RECORDING as REC alone does (emulator, TESTING.md); with Bounce, REC alone stays stock.
 - With MASTER TRACK on, T8 carries the mix of T1-T7, so T8 cannot be a bounce destination then and is refused.
-- Seen in the emulator (TESTING.md): CUE and SRC3 = the track both carry a track after its FX. Still open: the same on a unit, Studio mode cue, whether a take follows the track's LEVEL, and the pattern's trig and lock layout.
+- Seen in the emulator (TESTING.md): CUE and SRC3 = the track both carry a track after its FX. The pattern's trig and lock layout is mapped. Still open: the same on a unit, Studio mode cue, and whether a take follows the track's LEVEL.
 - Not tested on any unit or emulator.
 
 ## Tests and measurements
