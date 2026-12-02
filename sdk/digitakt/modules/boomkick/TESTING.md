@@ -63,13 +63,13 @@ Build: revision `552f903182c4`, package `boomkick-test-BK08.syx` SHA-256 `7971ba
 | Saved in a Part and a project, then a power cycle | Values live in SLICE's slots | Author, Digitakt I OS 1.54, BK08: save, power off, reload | pass, as reported by the author |
 | TGHT turned through 0 while the kick rings | The low-cut switches on and off | Host bench; then the author on BK07 (noise) and BK08 | pass on BK08, as reported by the author |
 | Four or more BOOMKICK tracks | Render cost on the ColdFire | Author, by ear and by the unit's response | not clean: lags from four tracks |
-| Beside another module | Shared sites | none | not run: only tested with Core 2.1 and Machine Pages; DigiSlicer, Digi Mono and Digi Poly cannot be combined |
+| Beside another module | Shared sites | Author, Digitakt I OS 1.54, build BK09 (BoomKick, Note Accumulator 1.1.1, Core 2.1, Machine Pages 1.2; sha256 `06956dae…c5cbc05`), 2026-12-02 | pass, as reported by the author ("it works"; no more detail given). DigiSlicer, Digi Mono and Digi Poly cannot be combined |
 | OS 1.53 | Second supported release | none | not run: no unit |
-| Remove while a saved Part names it | A machine id that disappears | none | not run |
+| A project saved with a BOOMKICK track, loaded without BoomKick | A machine id that disappears | Author, Digitakt I: project saved on BK08, official OS 1.54 flashed, project loaded, 2026-12-02 | pass, as reported by the author: it loads without trouble and the track plays sample 77 instead of BoomKick |
 
 #### Left for the submitter at their unit
 
-Sound and timing by ear, MIDI and scenes, and two instances were the author's to judge; the author reported the sound and level as right on BK08. Not tested: OS 1.53, other modules beside BoomKick.
+Sound and timing by ear, MIDI and scenes, and two instances were the author's to judge; the author reported the sound and level as right on BK08. Not tested: OS 1.53, and other modules beside BoomKick than Note Accumulator.
 
 #### For the pull request
 

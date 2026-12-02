@@ -51,7 +51,8 @@ SRC machine list (FUNC + SRC), as BOOMKICK.
 
 Requires Core 2.1 and Machine Pages. Built for OS 1.53 and 1.54. It claims SRC machine slot 11 (`machine:11`).
 
-- **Tested on OS 1.54 only**, alone with Core 2.1 and Machine Pages; OS 1.53 and other modules beside BoomKick are not tested.
+- **Tested on OS 1.54 only**, with Core 2.1 and Machine Pages, and once beside Note Accumulator. OS 1.53 is not tested.
+- **Without BoomKick.** A project saved with a BOOMKICK track loads on a build without it; the track then plays sample 77 instead (author's report).
 - **What it patches.** Nothing: BoomKick has no sites. It renders from Machine Pages' `ev_render_voices` event (order 20), right after the stock source voices and before the buffers reach AMP and filter. Machine Pages draws the page names, value texts, knob scaling and LFO names from BoomKick's page descriptor.
 - **Memory.** 5,544 bytes in the shared mod memory; no fast SRAM. The engine computes its exponentials instead of reading tables.
 - **Other mods.** Machine Pages, DigiChain and DigiSlicer patch the same parameter-range sites, so BoomKick cannot yet be combined with DigiSlicer, Digi Mono or Digi Poly. A shared range hook in the base would allow it.

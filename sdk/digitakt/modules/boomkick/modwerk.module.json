@@ -157,14 +157,14 @@
       "summary": "kettricken flashed BoomKick with Core 2.1 and Machine Pages 1.2 (builds BK07 and BK08) on OS 1.54: BOOMKICK appears in FUNC + SRC with its full name, trigs, keyboard pitch and velocity work, all eight knobs act while the kick rings, its level is close to a stock sample's with no noise at the end, and a project survives save, power cycle and reload with p-locks and LFOs (group BOOM). TGHT's noise when turned (BK07) is gone in BK08.",
       "limitations": [
         "OS 1.54 only.",
-        "Tested alone with Core 2.1 and Machine Pages."
+        "Tested with Core 2.1 and Machine Pages, and once beside Note Accumulator 1.1.1 (build BK09, 2026-12-02)."
       ]
     },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Hardware (author, Digitakt I, OS 1.54, build BK08, 2026-11-30): machine list, trigs, keyboard, velocity, all eight knobs while it rings, level, save, power cycle and reload with p-locks and LFOs work; three tracks play cleanly, from four it lags. Not tested: OS 1.53, beside other modules, a saved project without BoomKick.",
+    "summary": "Hardware (author, Digitakt I, OS 1.54, builds BK08 and BK09, 2026-11-30 and 2026-12-02): machine list, trigs, keyboard, velocity, all eight knobs while it rings, level, save, power cycle and reload with p-locks and LFOs work; it works beside Note Accumulator; a project saved with BOOMKICK loads on the official OS, the track playing sample 77. Three tracks play cleanly, from four it lags. Not tested: OS 1.53.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial: a deep, punchy kick",
