@@ -57,10 +57,10 @@
       "labels": null
     },
     {
-      "name": "DCY",
-      "default": 60,
+      "name": "ENV",
+      "default": 108,
       "count": 128,
-      "doc": "How fast the high-cut closes again after each trig, 2 ms to 2 s.",
+      "doc": "How far each trig opens the high-cut: 0 not at all, 127 all the way, wherever CUT stands.",
       "labels": null
     },
     {
@@ -92,10 +92,10 @@
       "labels": null
     },
     {
-      "name": "ENV",
-      "default": 108,
+      "name": "DCY",
+      "default": 60,
       "count": 128,
-      "doc": "SETUP E: How far each trig opens the high-cut: 0 not at all, 127 all the way, wherever CUT stands.",
+      "doc": "SETUP E: How fast the high-cut closes again after each trig, 2 ms to 2 s.",
       "labels": null
     }
   ],
@@ -152,7 +152,7 @@
     "steps": [
       "Select the kick's track and press FX1.",
       "Hold FUNC and press FX1 for the effect list, choose SHRED and press YES.",
-      "Main page: FRQ1 FRQ2 FRQ3 Q1 DCY HDCR; FUNC + FX1 for SETUP: (A empty), Q2 Q3 CUT ENV."
+      "Main page: FRQ1 FRQ2 FRQ3 Q1 ENV HDCR; FUNC + FX1 for SETUP: (A empty), Q2 Q3 CUT DCY."
     ],
     "screenshots": []
   }
