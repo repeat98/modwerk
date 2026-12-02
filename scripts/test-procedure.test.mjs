@@ -353,6 +353,12 @@ describe('every machine', () => {
     expect(plan(STEPS[0], moduleCtx({ draft: true, manifest: manifest('0.2.0', '0.1.0') })).commands).toEqual([['npm', 'run', 'module:doctor', '--', '--draft', 'vibrato']])
   })
 
+  it('runs step 1 with --procedure for a listed first release whose code changed after its qualification', () => {
+    const manifest = { version: '0.1.0-experimental', tests: { qualification: { moduleVersion: '0.1.0-experimental' } } }
+    expect(plan(STEPS[0], moduleCtx({ manifest, recordStale: true })).commands).toEqual([['npm', 'run', 'module:doctor', '--', '--procedure', 'vibrato']])
+    expect(plan(STEPS[0], moduleCtx({ manifest, recordStale: false })).commands).toEqual([['npm', 'run', 'module:doctor', '--', 'vibrato']])
+  })
+
   it('names what a machine still lacks for each step it has no tool for, and what to pass for the build', () => {
     const ctx = moduleCtx({ id: 'track-names', machine: 'digitakt-ii', machineName: 'Digitakt II', platform: 'elemod', cases: [] })
     expect(plan(STEPS[0], ctx).commands).toEqual([['npm', 'run', 'module:doctor', '--', 'track-names']])
