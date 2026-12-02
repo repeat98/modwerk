@@ -9,7 +9,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 1 December 2026, macOS, Octabam f7d7290's `dsp_asm` and `dsp_host`, `sdk/octatrack/tools/dsp_gate.py` 4c33a6ac.
 
 - `python3 -B verify.py`: every gate passed. Every instruction decodes as written (signed `mpy`/`mac x0,y1` only, no `rep`, no `mpysu`); no label is a prefix of another, case-blind; state inside X:(r7+$00..$5f); every lua offset within 7 bits; proc returns with m4 and m5 linear again. Bit for bit against `reference.py`: every TYPE and VAR glitching at every slice, the defaults at 90, 120 and 174 BPM, TIME 1/4 and 1/2 at 120 BPM over 5 s (glitches through every chunk), every knob swept while glitching, a tempo word changing the slices, a 5-frame trig split every block, a knob word with an LFO's fraction bits, garbage state before init, state from two seeds, and an FX1-sized slot (allocator base $2000), which passes dry. Exact silence out for silence in, in every type at the dearest setting; a burst's tail ends in exact silence; after 1 s of noise and then silence, every type at TAIL 127 is silent from 7 s on.
-- `python3 -B test_reference.py`: 22 of 22 passed (constants against their formulas, slice lengths at four tempos, MIX 0, and ACT 0 at MIX 95, within 1 LSB of dry (2 LSB at MIX 96 exactly), ACT 0 at MIX 127 silent, the glitch whole from MIX 96, ACT setting how often, all twelve TYPE/VAR combinations sounding different, SHAP's fade rising evenly, the tail ringing on and longer with TAIL, falling silent within 6 s after the input stops at TAIL 127, a glitch level with a mono tone, a glitch starting on TIME's grid and lasting whole slices at 1/4 and 1/2 at 120 BPM, DIRT holding samples and changing the sound, WIDE alternating sides on a mono track, RAND varying repeat counts, DGRD changing only the tail, everything silent within 4.2 s of the input stopping at TIME 1/4 and 1/2 for every TYPE and VAR and glitching again when it returns, STUT B's gate leaving dips through the duck at MIX 96, the dry filling the fades (no window of 4.5 ms inside a glitch under half the tone's peak; the build before failed it at 38 %), silence).
+- `python3 -B test_reference.py`: 22 of 22 passed (constants against their formulas, slice lengths at four tempos, MIX 0, and ACT 0 at MIX 95, within 1 LSB of dry (2 LSB at MIX 96 exactly), ACT 0 at MIX 127 silent, the glitch whole from MIX 96, ACT setting how often, all twelve TYPE/VAR combinations sounding different, SHAP's fade rising evenly, the tail ringing on and longer with TAIL, falling silent within 6 s after the input stops at TAIL 127, a glitch level with a mono tone, a glitch starting on TIME's grid and lasting whole slices at 1/4 and 1/2 at 120 BPM, DIRT holding samples and changing the sound, WIDE alternating sides on a mono track, RAND varying repeat counts, DGRD changing only the tail, everything silent within 4.2 s of the input stopping (each TYPE's VAR C at TIME 1/4, STUT C at 1/2) and the watch cleared when it returns, STUT B's gate leaving dips through the duck at MIX 96, the dry filling the fades (no window of 4.5 ms inside a glitch under half the tone's peak; the build before failed it at 38 %), silence).
 - Cycle meter, executed instructions a sample, on the head: 200.0 to 204.3 glitching at every slice across the twelve combinations and at the dearest setting (TAIL 127, MIX 127, RPT 8, VAR D, with DIRT, WIDE, RAND and DGRD at 127: CHOP 210.5, STUT 207.7, ARPG 207.4); 207.4 to 210.5 on TAIL's ring-freeze path (TIME 1/4, RPT 1, TAIL 127). Trials since TAIL were built with `--cycles 145`, from the envelope duck on with `--cycles 150`, from the MIX remap on with `--cycles 160`, from STUT B's gate on with `--cycles 175`, from the second page's four knobs on with `--cycles 210`, and from the silence watch on with `--cycles 215`.
 - Not run: two instances with their own buffers (dsp_gate hands every instance the same allocator entry).
 
@@ -121,4 +121,17 @@ Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour.
 
 ## Performance
 
-Not measured on a unit. Listing it needs evidence/performance.json.
+`python3 -B perf.py` in dsp_host (verify.py's synthetic image), then `npm run perf:audit -- check evidence/performance.json --stamp`, 2 December 2026:
+
+- Static floor: 198 words in the per-sample loop (straight-line, no branch).
+- Measured, executed instructions a sample, 80 cases (defaults, the dearest setting for each TYPE, a moving pattern, each unsplit and with a trig split at every position 1-15): unsplit 203.6 (defaults) to 211.0 (moving); worst 230.5 at the dearest CHOP setting with a split of 8 frames, where the per-call setup runs twice a block. The package declares 231 (`--cycles 231`); the builds trialled before declared 215 or less, under this worst case.
+- Stress: eight instances, four a core, every parameter word changed every block, trig splits, -guard 0x4000 -guard-shared and -dirty: exit 0, no hang, 0 stray writes, 0 clobbers, per-core peaks 919.8 and 859.3.
+
+| Check | Result |
+|---|---|
+| record | dsp record for glitchbox@0.1.0-experimental |
+| cycles | 4 x 198 = 792 of 3120 per sample per core (25%), measured 230.5 per instance |
+| stock benchmark | 230.5 vs SPRING REV 314.19 (0.73x); the dearest stock effect is 330.94 |
+| stress | 4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang |
+
+On the unit see the test procedure above (both cores, six instances at once, the price).

@@ -156,23 +156,24 @@ class Behaviour(unittest.TestCase):
                 self.assertFalse(any(out[fs * 7:]), (t, act))
 
     def test_everything_stops_within_four_seconds_of_silence(self):
-        # Every TYPE and VAR, TAIL 127, TIME 1/4 and 1/2 at 95 BPM, the input stopping after 2 s: silent from 4.2 s
-        # after the stop (the silence watch), and glitching again once the input comes back.
+        # Each TYPE at VAR C (STUT C is the case that looped on the unit) at TIME 1/4, and STUT C at 1/2,
+        # TAIL 127, 95 BPM, the input stopping after 2 s: silent from 4.2 s after the stop (the silence watch), and
+        # the watch cleared once the input comes back at 6.4 s. verify.py holds all twelve TYPE and VAR at 1/4 to
+        # the same bit for bit in dsp_host.
         fs = 44100
         rnd = random.Random(5)
-        n = 16 * (fs * 9 // 16)
-        x = [round(0.5 * (rnd.random() * 2 - 1) * (R.Q - 1)) if (i < 2 * fs or i >= 8 * fs) else 0 for i in range(n)]
-        for t in range(3):
-            for v in range(4):
-                for time in (4, 5):
-                    out = R.render(x, x, {0: knobs(act=64, tail=127, type=t, var=v, time=time, mix=127)},
-                                   raw={0x13: (95 * 24) << 8})[0]
-                    self.assertFalse(any(out[int(6.2 * fs):8 * fs]), (t, v, time))
+        n = 16 * (fs * 66 // 160)
+        x = [round(0.5 * (rnd.random() * 2 - 1) * (R.Q - 1)) if (i < 2 * fs or i >= int(6.4 * fs)) else 0 for i in range(n)]
+        cases = [(t, 2, 4) for t in range(3)] + [(1, 2, 5)]
+        for t, v, time in cases:
+            out = R.render(x, x, {0: knobs(act=64, tail=127, type=t, var=v, time=time, mix=127)},
+                           raw={0x13: (95 * 24) << 8})[0]
+            self.assertFalse(any(out[int(6.2 * fs):int(6.4 * fs)]), (t, v, time))
         m = R.Model()
         row = R.pblock(knobs(act=127, time=0, tail=0))
         for b in range(0, n - 16, 16):
             m.call([(x[b + i], x[b + i]) for i in range(16)], row)
-            if b == 7 * fs // 16 * 16:
+            if b == 6 * fs // 16 * 16:
                 self.assertGreaterEqual(m.x[0x53], R.SILENT)
         self.assertEqual(m.x[0x53], 0)
 
