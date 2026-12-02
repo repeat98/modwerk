@@ -171,5 +171,6 @@ RV16 is the package `ac7cb38a…` (this source, built in the isolated container)
 - **First try (the author):** the project loaded, and the unit hung when the author went to play it; the link logger had seen no SY RAVE block before it stopped answering. Power-cycled by the author.
 - **Built over MIDI (RV16 again):** SY RAVE on RS, hit; on CP too, both hit in turn; on MT, hit; then 36 hits in a burst over the three: no hang, the unit answering throughout; left 15 minutes with two voices ringing at DEC INF, then DEC 40 closed both within a second.
 - **Second try (the author, RV16 again):** the same project loaded step by step (load, select track 3, pad 3, PLAY, pads 3, 4 and 7 over the groove): no hang. The first hang was not reproduced, and its cause is not known.
+- **The author, RV16, afterwards:** four tracks on SY RAVE, played: no crash or hang (as reported).
 
 Not tested: rytm-emu.
