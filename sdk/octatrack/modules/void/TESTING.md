@@ -71,19 +71,19 @@ Package SHA-256 `333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336
 | 11 | by hand (README / captures) | passed: chooser, page1, setup PNGs; MAIN+CUE rec 0 dropouts |
 | 12 | submitter | Stage 2: Keep, power cycle, listening — not run |
 
-### Stage 2 (person) — checklist
+### Stage 2 (person) — 2026-12-02
 
-Package under test: SHA `333dd706…` only. Trial first; Keep only with your OK.
+Package SHA `333dd706…`. Tester: developer (ilia-murzinov). Keep accepted that day; post-cycle inventory VOID handle 33 on base `eb667962`.
 
-| ID | Do | Expect |
+| ID | Do | Result |
 |---|---|---|
-| H1 | Listen BAL 0→127 LFO, then SRC TRCK | Scrape blends; BAL 0 exact dry; no crash |
-| H2 | DRV / FDBK / COLR / HPF / WID sweeps | Noise path only; dry clean at BAL 0 |
-| H3 | Two instances (T1+T5 FX2) while playing | Both scrape; no stall |
-| H4 | SAVE Part with VOID, RELOAD Part | VOID still selected; sound returns |
-| H5 | SAVE project, reload project | Same |
-| H6 | Keep this package, power cycle | Inventory still VOID; project plays |
-| H7 | Beside one other module you use | Both work; no MISSING fight |
+| H1 | Listen BAL 0→127 LFO, then SRC TRCK | pass |
+| H2 | DRV / FDBK / COLR / HPF / WID sweeps | pass |
+| H3 | Two instances (T1+T5 FX2) while playing | pass |
+| H4 | SAVE Part with VOID, RELOAD Part | pass |
+| H5 | SAVE project, reload project | pass |
+| H6 | Keep this package, power cycle | pass |
+| H7 | Beside one other module you use | pass |
 
 ### Stage 3 `device:qualify --keeps-ok` — not run
 

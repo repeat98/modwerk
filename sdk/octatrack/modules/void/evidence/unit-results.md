@@ -34,7 +34,7 @@ Test bank: A01 medium + A02 empty + STATIC samples T2/T5 [x]
 
 ## Stage 2 (person)
 
-H1 [ ] H2 [ ] H3 [ ] H4 [ ] H5 [ ] H6 Keep+cycle [ ] H7 beside others [ ]
+H1 [x] H2 [x] H3 [x] H4 [x] H5 [x] H6 Keep+cycle [x] H7 [x] — person Stage 2 all pass 2026-12-02 (package `333dd706`; Keep + power cycle inventory VOID handle 33 on base `eb667962`)
 
 ## Stage 3 qualify
 
