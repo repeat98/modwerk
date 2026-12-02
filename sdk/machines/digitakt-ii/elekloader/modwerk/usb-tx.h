@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Bounded USB MIDI reply path for the Digitakt II (#2524). Host-tested only: not linked into the base, no stock site
- * calls it. Contract: one complete MWL SysEx reply per call, never a wait; busy means the reply was not sent and the
- * caller still owns its request. At most one descriptor loan and one immutable reply buffer exist at a time. */
+ * calls it. Contract: one complete MWL SysEx reply per call from one task, never a wait; busy means the reply was not
+ * sent and the caller still owns its request. At most one descriptor loan and one immutable reply buffer at a time. */
 #ifndef DT2_USB_TX_H
 #define DT2_USB_TX_H
 
@@ -13,27 +13,26 @@
 enum dt2_tx_result {
     DT2_TX_SENT,
     DT2_TX_REJECTED,      /* empty, too long or not one complete SysEx message: a caller bug, nothing touched */
-    DT2_TX_BUSY_LOAN,     /* our previous reply is still in flight */
+    DT2_TX_BUSY_LOAN,     /* our previous reply is still in flight (or was just found dropped by a bus reset) */
     DT2_TX_BUSY_MUTEX,    /* stock holds the MIDI mutex */
-    DT2_TX_BUSY_SYSEX,    /* stock's USB parser or transmitter is mid-SysEx */
-    DT2_TX_BUSY_ENDPOINT, /* endpoint not idle, disabled or flushing */
+    DT2_TX_BUSY_SYSEX,    /* stock's transmitter is mid-SysEx */
+    DT2_TX_BUSY_ENDPOINT, /* host not reading, endpoint disabled, stalled, flushing or not idle */
     DT2_TX_BUSY_POOL,     /* free head empty, malformed, active, or stock's reserve would be taken */
-    DT2_TX_QUARANTINED,   /* a reset, cancellation or unexpected submit left ownership unproven: sending stays off */
+    DT2_TX_QUARANTINED,   /* stock broke the model (unchecked descriptor, failed submit, unreleased callback): off */
 };
 
 struct dt2_tx_counters {
-    uint32_t sent, completed, rejected, busy[5], stale_callbacks, quarantines;
+    uint32_t sent, completed, short_transfers, errors, lost, rejected, busy[5], stale_callbacks, quarantines;
 };
 
 enum dt2_tx_result dt2_tx_try_send(const uint8_t *sysex, uint32_t len);
 
-/* Native callbacks. dt2_tx_complete: the transfer finished normally. dt2_tx_error: cancellation or drain, whose
- * descriptor release may still follow. dt2_tx_reset: the guarded bus-reset site, after stock rebuilt its pools. */
-void dt2_tx_complete(uint32_t count, const void *buf);
-void dt2_tx_error(const void *buf);
-void dt2_tx_reset(void);
+/* Native callbacks, written into our descriptor's +0x24 and +0x28 and called by stock in the USB interrupt after it
+ * released the descriptor: completion with the bytes transferred, drain (host stopped reading, deconfigure) with the
+ * requested length. */
+void dt2_tx_complete(uint32_t transferred, const void *buf);
+void dt2_tx_error(uint32_t len, const void *buf);
 
-uint32_t dt2_tx_epoch(void);
 const struct dt2_tx_counters *dt2_tx_counters(void);
 
 #endif
