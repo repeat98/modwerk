@@ -76,9 +76,8 @@
     ],
     "uiClaims": [],
     "limitations": [
-      "A draft: verified bit for bit against its model in dsp_host only; not yet run on a unit.",
       "Analog BD currently requires stock DSP effects; Fuzzbox is declared incompatible with it like other custom DSP effects.",
-      "SUST costs about 301 executed DSP instructions a sample in dsp_host (VINT and CLIP about 233), against about 262 for stock SPRING REV; not yet measured on a unit."
+      "SUST costs about 301 executed DSP instructions a sample in dsp_host (VINT and CLIP about 233), against about 262 for stock SPRING REV. On the author's MKII it cost 0 % of a frame at rest and in use, and about 9.5 % of a DSP core in use (device:price)."
     ],
     "effectId": 10
   },
