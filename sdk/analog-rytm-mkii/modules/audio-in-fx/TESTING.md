@@ -6,6 +6,35 @@ Named Audio In FX until 3 Nov 2026 and Audio In Routing until 0.3.0; the builds 
 
 Knob F (LMO) on the DISTORTION page: OFF, or 40 to 300 Hz below which the delay's and the reverb's returns lose their side. It needs a Rytm base with the FX track's lock words in every variant and the kit lock-list guard (pull request "Rytm base: FX words 38-41 keep step, scene and performance locks"); D and E are unchanged from 0.1.0.
 
+### Test procedure: audio-in-fx 0.3.0-experimental, 2026-12-02
+
+Build: revision `863cc9209593`, image `audio-in-fx.syx` SHA-256 `2f4a38450e639db8dbd7b99698b04c7a36eff004b87fffe808659c6987b12054` (label IF31: this module alone on the development voices base of the base pull request's tree). `npm run test:procedure -- audio-in-fx --no-unit --stock <OS 1.74> --elemod <development voices base> --label IF31 --cases <the rig's ifr-lmo-text and ifr-lmo-scene-kit> --emu <rytm-emu>`, 45 s. Emulator results are not hardware evidence; the unit results above are LMC3's.
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed |
+| 2 | Beside every other module | not run: no such gate for the Rytm yet; the unit run linked it beside RC47's 20 modules |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | not run: Octatrack only |
+| 5 | Emulator rehearsal | passed: ifr-lmo-text, ifr-lmo-scene-kit |
+| 6-10 | Unit steps | not run here (hardware paused for the night); the rig's unit run on LMC3 is recorded above |
+| 11 | Agent by hand | not run |
+| 12 | Submitter's own stage | to do |
+
+Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| F at OFF | the handler runs every block | rytm-emu, both returns logged before and after it, 81,055 blocks | every word unchanged |
+| The mid with F on | the filter rewrites both returns | rytm-emu logs; unit MAIN per octave (LMC3) | exact in the emulator; within 0.06 dB on the unit |
+| A resting delay | the lean engine zeroes its return once and leaves it | rytm-emu, 53,925 silent blocks | never written |
+| Near full scale | the filter's sums | bit-level model, full-scale square side | saturates, never wraps |
+| Scene lock on F, kit save and reload | F lives in kit storage | rytm-emu rig case | pass |
+| Scene or performance lock on F across a power cycle or project load | the stored kit's lock lists | base guard, code review | not run |
+| Delay PRE and POST | the returns take different analog paths | unit (LMC3) | same side cut, mid within 0.06 dB |
+
+Not tested on a unit: this build (IF31); the same LOW MONO code ran on the unit as LMC3 (above).
+
 ### Builds
 
 - **LMC3:** the maintainer's combined set RC47 (20 modules; this module as its private 0.2.0, whose IFX rides the slot base's `ev_fx_sends`, plus this change) on a development voices base with the base change above. Layout 0xf564613e (RC47's 0xeea8845d its ancestor). Image CRC `899b4080`.
