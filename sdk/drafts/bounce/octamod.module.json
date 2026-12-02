@@ -41,7 +41,7 @@
     "limitations": [
       "Draft: no code yet. The design is in README.md; nothing has run on a unit.",
       "With MASTER TRACK on, T8 cannot be a bounce destination.",
-      "Not yet measured: CUE after the FX (inferred from the DSP mixdown), Studio mode cue, MKI lamps."
+      "Not yet measured on a unit: CUE after the FX (seen in the emulator only), Studio mode cue, MKI lamps."
     ],
     "effectId": null
   },
