@@ -42,7 +42,7 @@ describe('the Rytm sets\' Modwerk base', () => {
     expect(bss(plain)).toBeLessThan(2048 + 6148 + 1024 + 108848)
     expect(bss(plain)).toBeLessThan(bss(bus))
   })
-  it('gives the voices variant send-bus\'s digital voices, and none of the send bus, its lock words, its clock or the FX list', () => {
+  it('gives the voices variant send-bus\'s digital voices, and none of the send bus, its clock or the FX list; every variant keeps the lock words', () => {
     const voices = variantPackage('voices'), bus = variantPackage('send-bus')
     for (const name of ['mw_voices', 'ev_sound_applied']) {
       expect(Object.keys(voices.collections), name).toContain(name)
@@ -54,12 +54,14 @@ describe('the Rytm sets\' Modwerk base', () => {
     // the voice type keeps send-bus's field, so a lockfile carries it between the two; the bus's fields stay behind
     expect(voices.storage).toEqual(bus.storage.filter((field: { sym: string }) => !field.sym.startsWith('mw_send_')))
     expect(voices.storage).toEqual([{ sym: 'mw_voice_type', scope: 'sound', bits: 3 }])
-    // the FX track's lock words, which only the send bus writes, stay on send-bus with it; the voices' site is in both
+    // the send bus's sites stay on send-bus; the FX track's lock words (FX words 38-41, the kit's mod storage) and the kit
+    // lock lists' guard are common, so every variant keeps a module's locks on those words; the voices' site is in both
     const sites = (pack: { sites: { addr: string }[] }) => pack.sites.map(site => site.addr)
-    for (const addr of ['0x4000940c', '0x40009216', '0x40008f98', '0x4010ee66', '0x401c5324', '0x401c5358', '0x4011f654']) expect(sites(bus), addr).toContain(addr)
+    const lockWords = ['0x4000940c', '0x40009216', '0x40008f98', '0x40008036', '0x400080f4', '0x40007fd0', '0x40008092']
+    for (const addr of [...lockWords, '0x4010ee66', '0x401c5324', '0x401c5358', '0x4011f654']) expect(sites(bus), addr).toContain(addr)
     expect(sites(voices)).toContain('0x4011f654')
-    for (const addr of ['0x4000940c', '0x40009216', '0x40008f98', '0x4010ee66', '0x401c5324', '0x401c5358']) expect(sites(voices), addr).not.toContain(addr)
-    expect((voices.exports as string[]).filter(name => name.includes('lk_'))).toEqual([])
+    for (const addr of lockWords) expect(sites(voices), addr).toContain(addr)
+    for (const addr of ['0x4010ee66', '0x401c5324', '0x401c5358']) expect(sites(voices), addr).not.toContain(addr)
     const run = (pack: { sections: Record<string, { len?: number; size?: number }> }) => pack.sections['.run'].len ?? pack.sections['.run'].size ?? 0
     expect(run(voices)).toBeLessThan(run(bus) - 12_000)
   })
