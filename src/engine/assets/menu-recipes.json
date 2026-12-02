@@ -1106,6 +1106,66 @@
           "sha256": "eaee12001a3e60851b12fedf36e3e9c8eddce57e78aab82c9c694c56f7defe58"
         }
       ]
+    },
+    {
+      "id": "void",
+      "key": "VOID",
+      "author": "ilia-murzinov",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 52,
+          "sha256": "5d3b9170f7959465f1574fb1324c3e250627596cc76fa7c79e58306c0c37bc4d"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 52,
+          "sha256": "5d3b9170f7959465f1574fb1324c3e250627596cc76fa7c79e58306c0c37bc4d"
+        }
+      ]
+    },
+    {
+      "id": "void",
+      "key": "VOID",
+      "author": "ilia-murzinov",
+      "slot": 9,
+      "name": "SRC",
+      "labels": [
+        "LFO",
+        "TRCK"
+      ],
+      "renames": {
+        "0": {
+          "1": "RATE",
+          "6": "MODE"
+        },
+        "1": {
+          "1": "REL",
+          "6": "MODE"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 156,
+          "sha256": "ca0bb4125e9ba779565c5c6500fd8ef43a35ee0c4566bca1d76db0b6b9930c8e"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 156,
+          "sha256": "056c4c117d0d2212bba34e0d77fbd33fa4d1fd6bfe6f542feeaa18ad52cc0846"
+        }
+      ]
     }
   ],
   "repitchPatches": [

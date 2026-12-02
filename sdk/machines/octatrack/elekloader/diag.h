@@ -89,6 +89,9 @@ struct diag_load {
  * most; 0 on bases before it was counted); both counts include the entries of stock's start, before the log's first
  * tick, which make no incident after base 0.8.3 (it and earlier logged one at every start, second 0), BRAKE with
  * bit 23 set how many patterns began with module machines silenced as predicted past the frame ceiling (status.c),
+ * in the low 16 bits from base 0.8.5 (23 before), and of the last one: its tracks silenced in the top byte, bit 16 judged
+ * by the ladder (not the pattern's own measured stock), bit 17 only for a USB stream, bit 18 effects bypassed too
+ * (all 0 on 0.8.4 and earlier); from 0.8.5 the start's own brake makes no record,
  * SET how many modules are installed, their ids in
  * `machine`, `fx` and `keys` read as one run of 56 bytes (14 ids of 4, after a restore from the card and each Keep); after a
  * restore that refused a package, `screen` its module, `tempo24` the refusal, `cpu` and `dsp0` the module pool then (bytes
@@ -116,7 +119,12 @@ struct diag_load {
  * in the low 16 bits and the Part budget's (machine_registry.c) in the high, 65,535 at most each; `screen` the last
  * refused pick's name, its first four characters; `tempo24` why: status.c's WHY_* in the low byte (0 change one first,
  * 1 the Part is busy, 2 unused modules, 3 a USB stream; 4 the Part budget), the track or slot in the next, bit 16 a
- * machine. Of LATE's held entries since the log's first tick (so without stock's start): `cpu` the ones after a frame
+ * machine; from base 0.8.5, with a CPU record, what that last refusal judged (machine_registry.c's mw_cpu_pick_fig,
+ * per mille of a frame, big-endian, 65,535 at most): `machine[2..3]` the measured load and `[4..5]` the reserve, each with
+ * the pick on, `[6..7]` the pick's add, `[8..9]` the line (the Part budget: the price booked, 0, the pick's price, the
+ * allowance), `[10]` flags (bit 0 stopped, 1 the reserve decided, 2 it was the pattern's measured stock, not the ladder,
+ * 3 a USB stream, 4 under four seconds since the pattern's switch, 5 the Part budget), `[12..13]` the second of that
+ * refusal since the start; all 0 without a CPU record. Of LATE's held entries since the log's first tick (so without stock's start): `cpu` the ones after a frame
  * interrupt of 450 µs or more, `dsp0` the ones less than 110 µs late (65,535 at most each); and what the first tick
  * found, which LATE's counts include: `dsp1` the entries held, `machine[0..1]` the ones later than the wait can hold
  * (big-endian, 65,535 at most each).

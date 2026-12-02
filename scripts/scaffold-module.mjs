@@ -29,7 +29,7 @@ if(machine!=='octatrack'){
   const name=id.split('-').map(word=>word[0]?.toUpperCase()+word.slice(1)).join(' '),release=profile.firmware.releases.at(-1).version
   // A Zoom effect's name on the pedal: at most 8 letters or digits, then .ZDL.
   const effectFile=name.replace(/[^A-Za-z0-9]/g,'').slice(0,8)+'.ZDL'
-  const fill=text=>text.replaceAll('__ID__',id).replaceAll('__NAME__',name).replaceAll('__KEY__',id.toUpperCase().replaceAll('-',' ')).replaceAll('__MACHINE_NAME__',profile.name).replaceAll('__MACHINE__',machine).replaceAll('__AUTHOR__',author).replaceAll('__RELEASE__',release).replaceAll('__CORE__',profile.sdk.core?.version??'1.0').replaceAll('__FILE__',effectFile).replaceAll('__YEAR__',String(new Date().getFullYear()))
+  const fill=text=>text.replaceAll('__SYMBOL__',id.replace(/[^A-Za-z0-9]/g,'_').replace(/^(?=[0-9])/,'m_')).replaceAll('__ID__',id).replaceAll('__NAME__',name).replaceAll('__KEY__',id.toUpperCase().replaceAll('-',' ')).replaceAll('__MACHINE_NAME__',profile.name).replaceAll('__MACHINE__',machine).replaceAll('__AUTHOR__',author).replaceAll('__RELEASE__',release).replaceAll('__CORE__',profile.sdk.core?.version??'1.0').replaceAll('__FILE__',effectFile).replaceAll('__YEAR__',String(new Date().getFullYear()))
   const destination=output?resolve(output,id):resolve(root,profile.sdk.modules,id),template=resolve(root,'sdk/templates',platform)
   try{await access(destination);throw new Error('Destination exists; refusing to replace a module: '+destination)}catch(error){if(error.code!=='ENOENT')throw error}
   const document=parseModwerkModule(JSON.parse(fill(await readFile(resolve(template,'modwerk.module.json'),'utf8'))),[profile])

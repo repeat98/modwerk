@@ -32,6 +32,7 @@
 //   npm run device -- probe 0|1                     # one no-op loader packet to a DSP core
 //   npm run device -- meter 0|1                     # the DSP load meter's last 1024-frame window (core 0's idle iterations)
 //   npm run device -- missing                       # the modules the project names that are not installed (MISSING request)
+//   npm run device -- inuse                         # where each installed module is in use, as a removal and an update would be refused (IN USE)
 //   npm run device -- enc A+3 | LEVEL-1 | fader 128 # encoders A-F and LEVEL, the crossfader
 //
 // --emulator drives ot_emu's USB bench socket instead (it enumerates the device
@@ -85,7 +86,7 @@ const { values, positionals: [command, file] } = parseArgs({ allowPositionals: t
 const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
 
   serve [--share PATH]
-  status | stats | usb | state | missing | ui | loader | report
+  status | stats | usb | state | missing | inuse | ui | loader | report
   screen [--png FILE] [--scale 1-4]
   try MODULE.mwrm | set FILE,-FILE,… | remove [MODULE.mwrm]  [--seconds 1-3600] [--accept]
   recover | lifecycle
@@ -99,8 +100,8 @@ if (values.help) {
   process.exit(0)
 }
 let seconds = Number(values.seconds)
-if (!['serve', 'status', 'stats', 'usb', 'try', 'set', 'recover', 'remove', 'lifecycle', 'boot', 'flash', 'key', 'screen', 'state', 'enc', 'fader', 'loader', 'report', 'probe', 'meter', 'missing', 'ui', 'do', 'mem'].includes(command) || (['try', 'set', 'boot', 'flash', 'key', 'enc', 'fader', 'probe', 'meter', 'do', 'mem'].includes(command) && !file) ||
-  (['serve', 'status', 'stats', 'usb', 'recover', 'lifecycle', 'screen', 'state', 'loader', 'report', 'missing', 'ui'].includes(command) && file) ||
+if (!['serve', 'status', 'stats', 'usb', 'try', 'set', 'recover', 'remove', 'lifecycle', 'boot', 'flash', 'key', 'screen', 'state', 'enc', 'fader', 'loader', 'report', 'probe', 'meter', 'missing', 'inuse', 'ui', 'do', 'mem'].includes(command) || (['try', 'set', 'boot', 'flash', 'key', 'enc', 'fader', 'probe', 'meter', 'do', 'mem'].includes(command) && !file) ||
+  (['serve', 'status', 'stats', 'usb', 'recover', 'lifecycle', 'screen', 'state', 'loader', 'report', 'missing', 'inuse', 'ui'].includes(command) && file) ||
   !Number.isInteger(seconds) || seconds < 1 || seconds > 3600 || (values.chunk && !(Number(values.chunk) >= 1 && Number(values.chunk) <= 4096 && Number.isInteger(Number(values.chunk))))) {
   console.error(usage)
   process.exit(2)
@@ -386,6 +387,28 @@ async function missing() {
   }
   return all.length ? JSON.stringify(all) : 'nothing missing'
 }
+/** IN USE (bRequest 44, elekloader/in_use.h): for each installed module, what a removal and an update in place would be
+ * refused for (refusal 7 in use, 11 a window open), with its effect slots and a removed machine's Part copies. */
+async function inUse() {
+  if (!((await transport.capabilities())?.features & RuntimeFeature.inUse)) return 'this base does not answer IN USE (base 0.8.5 on)'
+  const installed = await transport.inventory()
+  if (!installed?.length) return 'nothing installed'
+  const slots = mask => Array.from({ length: 16 }, (_, i) => i).filter(i => mask >> i & 1).map(i => `T${i % 8 + 1} FX${i < 8 ? 1 : 2}`)
+  const parts = bytes => bytes.flatMap((byte, i) => Array.from({ length: 8 }, (_, t) => t).filter(t => byte >> t & 1)
+    .map(t => `${i < 4 ? '' : 'saved '}PART ${i % 4 + 1} T${t + 1}`))
+  const lines = []
+  for (const [entry, item] of installed.entries()) {
+    const ask = async how => {
+      const a = await transport.inUse(entry, how)
+      if (typeof a !== 'object') return a ?? 'no answer'
+      if (a.module !== item.module) return 'the inventory moved: ask again'
+      return a.refusal ? { refusal: a.refusal, ...(a.effect ? { slots: slots(a.slots) } : {}), ...(a.inParts ? { parts: parts(a.parts) } : {}),
+        ...(a.page ? { page: true } : {}), ...(a.elsewhere ? { elsewhere: true } : {}) } : 'free'
+    }
+    lines.push(JSON.stringify({ module: item.module, name: item.name, removed: await ask(1), updated: await ask(2) }))
+  }
+  return lines.join('\n')
+}
 
 /** Stream probe A (dev request 47; sdk/machines/octatrack/module-adapters/stream_probe.py): `stream` prints the ColdFire's
  * counts and the block times since the last `stream`, `stream:on` starts sending, `stream:off` stops after one last block
@@ -429,6 +452,7 @@ async function streamRead(op) {
  * bases: the next start leaves the set's first module out, or holds every module, as after a crash in its restore),
  * saved (the card set's result, modset.c: 1 restored, 10 left out, 11 held; development bases), selftest (PROJ > MODWERK > SELF TEST, about 15 s)
  * hold:N (development bases: host frames wait N seconds, as after a boot), missing (modules the project names, not installed),
+ * inuse (where each installed module is in use, as a removal and an update would be refused: IN USE),
  * inventory (the installed modules, INVENTORY), restore (what this start's restore did with each saved module, RESTORE),
  * adopt / adopt:off (development bases: from the next start, restore the card's set another base wrote, writing none),
  * reload (the current Part from its saved copy, through the Part menu), savepart (SAVE there), gap (the longest time between frames since the last gap),
@@ -444,7 +468,7 @@ async function streamRead(op) {
  * (spaces in NAME as _; it waits until the track runs it). */
 /** Steps that only read: run() leaves out the 60 ms it puts after every other step (a health read cost 80 ms, 60 of
  * them this pause). Not `gap`, `guard` or `cpu`: their reads restart a window or can set a value. */
-export const READ_ONLY = /^(health|state|stats|ui|loader|crash|stall|saved|inventory|restore|missing|screen|png:\S+|mem:0x[0-9a-f]+:\d+)$/i
+export const READ_ONLY = /^(health|state|stats|ui|loader|crash|stall|saved|inventory|restore|missing|inuse|screen|png:\S+|mem:0x[0-9a-f]+:\d+)$/i
 async function run(sequence, until = Infinity) { // serve: past its time limit a sequence stops before its next step
   for (const step of sequence.trim().split(/\s+/)) {
     if (Date.now() > until) throw new Error('stopped at the time limit before ' + step)
@@ -471,6 +495,7 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
     else if ((m = /^storm([01])$/.exec(step))) await devIn(19, Number(m[1]), 1) // development bases: a finished PEEK goes again at once
     else if ((m = /^mask:(\d+)$/.exec(step))) await devIn(20, Math.min(Number(m[1]), 65535), 1) // development bases: interrupts off for N microseconds
     else if (step === 'missing') console.log(await missing())
+    else if (step === 'inuse') console.log(await inUse())
     else if (step === 'inventory') console.log(JSON.stringify(await transport.inventory() ?? 'this base does not answer INVENTORY'))
     else if (step === 'off') console.log(JSON.stringify(await transport.off() ?? 'this base does not answer OFF')) // switched off in PROJ > MODWERK > MODULES
     else if (step === 'restore') console.log(JSON.stringify(await transport.restore() ?? 'this base does not answer RESTORE')) // what this start's restore did with each saved module
@@ -655,6 +680,7 @@ async function trial(session, pkg) {
   const original = session.status
   const baseline = ((await transport.capabilities())?.features ?? 0) & RuntimeFeature.moduleSets ? await transport.setIdentity() : undefined
   await stopping(() => session.stage(pkg, { signal: interrupt.signal })); await session.activate(); await session.startTrial()
+  await usbSettled()
   console.log(`trial: ${pkg.sha256.slice(0, 16)}… running`)
   for (let second = 1; second <= seconds && !interrupt.signal.aborted; second++) {
     await wait(1000)
@@ -693,7 +719,24 @@ async function trial(session, pkg) {
   }
   const left = Date.now(), status = await session.leaveUploadMode()
   console.log(`left upload mode in ${Date.now() - left} ms`) // the card-set save runs first, in the same task
+  await usbSettled()
   return status
+}
+/** A package with a USB function (USB Audio) takes the unit off USB a second or so after its trial starts or ends, and
+ * up to UF_PATIENCE later while it plays (usb_function.c): wait until the base's USB function (request 41) has settled on
+ * what the modules ask for, so the next reading or soak does not meet the reconnect. 40 s at most; a base without USB
+ * functions answers at once. */
+async function usbSettled() {
+  const start = Date.now(), took = () => ((Date.now() - start) / 1000).toFixed(1) + ' s'
+  for (; Date.now() - start < 40000; await wait(500)) {
+    const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: 41, value: 0, index }, 8).catch(() => undefined)
+    if (!reply) continue // away: the reconnect is under way
+    if (reply.status !== 'ok' || reply.data?.byteLength !== 8) return // no ot_usb_functions
+    // live: the configuration the host read holds a module's function; table: a module asks for one (set as the trial publishes)
+    const [state, live, table] = new Uint8Array(reply.data.buffer, reply.data.byteOffset, 3)
+    if (state === 0 && !live === !table) { if (Date.now() - start > 1000) console.log('USB function settled after ' + took()); return }
+  }
+  console.log('USB function not settled after ' + took())
 }
 
 /** After a RAM boot or flash: wait until the unit has gone away and come back far enough to answer HELLO, and has started again.
@@ -765,7 +808,8 @@ if (command === 'serve') {
       line += d
       if (!line.includes('\n')) return
       const request = line.slice(0, line.indexOf('\n')), waits = [...request.matchAll(/\bw(\d+)\b/g)].reduce((sum, m) => sum + Number(m[1]), 0)
-      const limit = 20000 + waits // 20 s beyond the waits the sequence asks for: a hung request answers at once
+      // 20 s beyond the waits the sequence asks for: a hung request answers at once. A try or remove also waits for its USB function (usbSettled).
+      const limit = 20000 + waits + (/^(?:try|remove)\b/.test(request) ? 40000 : 0)
       serial(() => {
         const work = capture(request, Date.now() + limit)
         Promise.race([work, wait(limit).then(() => `error: no answer from the unit within ${Math.round(limit / 1000)} s\n`)]).then(reply => c.end(reply))
@@ -824,6 +868,7 @@ if (command === 'serve') {
     process.exit(0)
   }
   if (command === 'missing') { console.log(await missing()); process.exit(0) }
+  if (command === 'inuse') { console.log(await inUse()); process.exit(0) }
   if (command === 'meter') { // dsp_receiver.asm's load meter, read back a bit a frame (report words 53-59)
     if (!['0', '1'].includes(file)) throw new Error('Use meter 0 or meter 1.')
     if (!(await devIn(13, Number(file), 1))[0]) throw new Error('A meter read is already waiting.')

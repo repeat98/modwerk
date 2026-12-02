@@ -5,12 +5,14 @@
 /** 2026-11-11.1 adds each report's browser and OS family (`client`) and why a connection failed before it existed (`link_failed`).
  * 2026-11-19.1 says reports may lead to a personal email about a problem they show and its fix (server/diagnostics-mail.ts);
  * the owner chose to let it cover everyone already sharing (19 Nov 2026).
+ * 2026-11-25.1 adds an Analog Rytm MKII's own log, read on its page (`machine`, `set`); it covers everyone already
+ * sharing, as 2026-11-19.1 did (Nathaniel Pavel, maintainer, 25 Nov 2026; confirmed by the owner on #1934, 26 Nov 2026).
  * A consent given under an earlier version keeps sharing (owner, 14 Nov 2026): a new version is what new choices record,
  * never a reason to ask members again. */
-export const OCTATRACK_DIAGNOSTICS_VERSION = '2026-11-19.1'
+export const OCTATRACK_DIAGNOSTICS_VERSION = '2026-11-25.1'
 /** The versions the server takes reports and choices under: the current one and the one before, so a page still open on
  * the previous text keeps sending after a deploy instead of being refused until it is reloaded. */
-export const OCTATRACK_DIAGNOSTICS_ACCEPTED: readonly string[] = [OCTATRACK_DIAGNOSTICS_VERSION, '2026-11-11.1']
+export const OCTATRACK_DIAGNOSTICS_ACCEPTED: readonly string[] = [OCTATRACK_DIAGNOSTICS_VERSION, '2026-11-19.1']
 /** The invitation's Not now is remembered under this version, not the current one, so a new text never asks again. */
 export const DIAGNOSTICS_INVITATION_VERSION = '2026-11-11.1'
 export const DIAGNOSTIC_RETENTION_DAYS = 30
@@ -186,6 +188,11 @@ export interface DeviceIncident {
    * FX2), the last 16 key codes (255: none), stock's screen code and the tempo times 24. */
   machines: number[]; fx: number[]; keys: number[]; screen: number; tempo24: number; playing: boolean
 }
+/** The machines besides the Octatrack whose own log (the Octatrack's layout, device-log.ts) a member shares, read over
+ * their link on their page (ModelCyclesUnit.tsx): a `device_log` that names its `machine`, with its set identity (`set`,
+ * the `.run` block's CRC32 and length) in place of the Octatrack's base and set hashes. */
+export const DIAGNOSTIC_LOG_MACHINES = ['analog-rytm-mkii'] as const
+export type DiagnosticLogMachine = typeof DIAGNOSTIC_LOG_MACHINES[number]
 export const DEVICE_LOG_LOADS = 40, DEVICE_LOG_INCIDENTS = 10 /* a record's most, so one fits the 8 KiB request */
 export const DIAGNOSTIC_USB_PHASES = ['unsupported', 'idle', 'connecting', 'stock', 'busy', 'ready', 'sending', 'testing', 'trial', 'finishing'] as const
 export const DIAGNOSTIC_USB_ERRORS = ['device', 'selftest', 'transport', 'cancelled', 'stale', 'save', 'rollback', 'unknown', 'disconnected'] as const
@@ -201,6 +208,8 @@ export type StagingCommand = typeof STAGING_COMMANDS[number]
 export const isStagingCommand = (value: unknown): value is StagingCommand => STAGING_COMMANDS.some(command => command === value)
 /** Upload v1 schema bounds: a 2 MiB staged set and a 48-byte header, 4-byte offset and 4096-byte payload. */
 export const STAGING_SET_BYTES = 2 * 1024 * 1024, STAGING_FRAME_BYTES = 48 + 4 + 4096
+/** `frames.restarts`: at most this many restarts in smaller pieces a sync (the link's STAGE_CHUNKS after the first). */
+export const STAGING_RESTARTS = 2
 /** The type of build. An elekloader build names its machine, so a failure says which machine it was for; plain
  * `elekloader` is what records sent before that say, and what a machine missing from the list falls back to. */
 export const DIAGNOSTIC_ELEKLOADER_MACHINES = ['digitakt', 'digitakt-ii', 'digitone', 'analog-rytm-mkii'] as const
@@ -235,6 +244,9 @@ export interface OctatrackDiagnostic {
   buildKind?: DiagnosticBuildKind
   base?: string
   active?: string
+  /** A `device_log` from another machine than the Octatrack (DIAGNOSTIC_LOG_MACHINES), and its set identity. */
+  machine?: DiagnosticLogMachine
+  set?: { crc: number; bytes: number }
   error?: typeof DIAGNOSTIC_ERRORS[number]
   result?: typeof DIAGNOSTIC_RESULTS[number]
   refusal?: number
@@ -265,6 +277,10 @@ export interface OctatrackDiagnostic {
   usb?: number[]
   /** Offset into the staged package (CHUNK only). Remaining bytes refer to the entire EP0 OUT frame. */
   upload?: { command: StagingCommand; chunkOffset?: number; remainingBytes?: number }
+  /** On `sync_failed` and `kept`, only when the sync sent its set in pieces smaller than the full 4 KiB frame (from
+   * 30 November 2026): the payload bytes of each CHUNK in its last attempt, and how many times it started staging
+   * again in smaller pieces after a transfer stalled (octatrack-link.ts STAGE_CHUNKS). Absent: full frames, no restart. */
+  frames?: { chunk: number; restarts: number }
   live?: DiagnosticLive
   reason?: typeof DIAGNOSTIC_UNRESPONSIVE[number]
   log?: { loads: DeviceLoad[]; incidents: DeviceIncident[]; crash?: DeviceCrash; stall?: DeviceStall }
@@ -318,8 +334,28 @@ export function describeDetail(r: DeviceIncident): string {
   const slot = r.tempo24 >>> 8 & 0xff, machine = r.tempo24 >>> 16 & 1
   const refused = r.a ? `CPU refusals since the start: ${r.a & 0xffff} by the frame line, ${r.a >>> 16} by the Part budget; the last for ${name || 'an unnamed pick'} ` +
     `(${machine ? 'machine' : 'effect'} on T${slot % 8 + 1}${machine ? '' : slot > 7 ? ' FX2' : ' FX1'}: ${CPU_WHY[r.tempo24 & 0xff] ?? 'why ' + (r.tempo24 & 0xff)}). ` : ''
-  return refused + `Late entries held since the first tick: ${r.cpu} after a frame of 450 µs or more, ${r.dsp5to8} less than 110 µs late; ` +
+  return refused + refusalFigures(r) + `Late entries held since the first tick: ${r.cpu} after a frame of 450 µs or more, ${r.dsp5to8} less than 110 µs late; ` +
     `the start itself held ${r.dsp1to4} and had ${r.machines[0] << 8 | r.machines[1]} later than the wait can hold`
+}
+/** What the last refusal judged (diag.h's DETAIL, bases from 0.8.5, with a CPU record): '' without its figures. */
+function refusalFigures(r: DeviceIncident): string {
+  const m = r.machines, word = (i: number) => m[i] << 8 | m[i + 1], pct = (v: number) => (v / 10).toFixed(1) + ' %'
+  const flags = m[10]
+  if (!flags && ![2, 4, 6, 8].some(i => word(i))) return ''
+  const at = ` at ${word(12)} s`
+  if (flags >> 5 & 1) return `It judged the Part budget${at}${flags & 1 ? ', stopped' : ''}: ${pct(word(2))} booked + ${pct(word(6))} for the pick over ${pct(word(8))}. `
+  const by = flags >> 1 & 1 ? `the reserve (${flags >> 2 & 1 ? "the pattern's measured stock" : 'the ladder'})` : 'the measured frames'
+  return `It judged${at} ${flags & 1 ? 'stopped' : 'playing'}${flags >> 4 & 1 ? ', under 4 s since a pattern switch' : ''}${flags >> 3 & 1 ? ', a USB stream open' : ''}: ` +
+    `measured ${pct(word(2))}, reserve ${pct(word(4))}, both with the pick's ${pct(word(6))}, against ${pct(word(8))}; ${by} decided. `
+}
+/** One line a person reads from a BRAKE record: a hush (bit 23; bases from 0.8.5 with its tracks and why) or the brake. */
+export function describeBrake(r: DeviceIncident): string {
+  const tracks = [...Array(8).keys()].filter(t => r.a >>> 24 >> t & 1).map(t => 'T' + (t + 1)).join(',')
+  if (!(r.a >>> 23 & 1)) return `module machines silenced (${r.a & 0xffffff} since boot), the frame fell behind${tracks ? `; tracks shed ${tracks}` : ''}`
+  const why = [r.a >>> 16 & 1 && 'judged by the ladder', r.a >>> 17 & 1 && 'only for a USB stream', r.a >>> 18 & 1 && 'effects bypassed too'].filter(Boolean)
+  // bases before 0.8.5 kept the count in 23 bits and the rest 0, so 16 bits read both
+  return `module machines silenced on a pattern predicted past the frame ceiling (${r.a & 0xffff} since boot)` +
+    (tracks ? `; the last ${tracks}` : '') + (why.length ? ` (${why.join(', ')})` : '')
 }
 /** One line a person reads: which side gave up (no VBUS: the host's port; SUSP: suspended; pull-up off: the unit). */
 export function describeUsbGone(r: DeviceIncident): string {

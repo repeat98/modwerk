@@ -297,7 +297,7 @@ describe('a release of an effect or a machine carries its instance curve', () =>
     const approval = (more = {}) => ({ 'sdk/approvals/echo-build-approval.json': { kind: 'owner-approved-update', id: 'echo', version: '0.2.0', approvedBy: 'repeat98', waived: ['current-build-hardware', 'release-cost'], ...more } })
     const record = version => ({ ['sdk/octatrack/modules/echo/' + FRAME_COST_RECORD]: { module: 'echo', version, base: 'twin', measuredAt: '2026-11-24T10:00:00Z', first: 33.3, each: 33.3, points: [60, 93.3], admission: refused } })
     const status = (files, document = effect('echo', '0.2.0')) => frameCostStatus({ root: fixture({ ...record('0.2.0'), ...dated('echo', '0.2.0', RELEASE_COST_FROM), ...files }), document, glue: {} })
-    expect(status(approval())).toMatchObject({ state: 'ok', detail: expect.stringContaining('waived by the owner for this version') })
+    expect(status(approval())).toMatchObject({ state: 'ok', detail: expect.stringContaining('waived for this version by its approval') })
     expect(status({}).state).toBe('fail')
     expect(status(approval({ waived: ['current-build-hardware'] })).state).toBe('fail')
     expect(status(approval({ version: '0.1.3' })).state).toBe('fail') // an approval of another version
