@@ -107,6 +107,10 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 Tested on a unit: package 9dec78808d1d, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage not yet.
 Edge cases: the table above, one row a case.
 
+#### The author's stage (package 9dec7880)
+
+1 December 2026 (2 December UTC), the author's MKII on its flashed base ddb56b72 (OS 1.40C) after a power cycle, with the 25 kept modules running: three 120 s trials of package 9dec7880 with `npm run device -- try`, each rolled back with no crash, stall, freeze or skipped track logged. The first trial: the author did not find GLITCHBOX in the FX2 list (it is the last entry, after the stock effects and the other module effects); the inventory showed it installed in the next trial. Asked to try it on T1 and T5 with different types, change TYPE and VAR while glitching, and TAIL and DGRD. Reported: "Sounds great". Not yet: the Keep, a Part reload, a project save and reload and a power cycle with it saved.
+
 ## Stock flows
 
 Not tested.
