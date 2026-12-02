@@ -857,3 +857,53 @@ The author reports everything correct and no volume jump.
 only. Compiled against 520215cb's source, every function of the engine and the render path is identical; `shown_pos`,
 `wave_area` and `knob_value` differ. The frame cost and the lock byte test above were run on 520215cb and not repeated.
 The author runs a build with the same display change on their MKI.
+
+### Test procedure: grain 0.2.0-experimental, 2026-12-02
+
+Build: revision `cce982542384`, package `0.2.0-experimental.mwrm` SHA-256 `db1cb96a163450ce79cc9e361e4c41e94c431735d2df5d1139797cb4686cfe12`. `npm run test:procedure -- grain --package public/octatrack-modules/grain/0.2.0-experimental.mwrm --no-unit --out OUT`, 15 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- grain` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- grain` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: no adapted ot_emu: build it once (scripts/octatrack-emulator/README.md) and set MODWERK_OT_EMU to it, or pass --emulator OT_EMU; no development twin: build one outside Git (docs/OCTATRACK_DRIVING.md, the first paragraph) and set MODWERK_OT_TWIN to its folder, or pass --twin DIR |  |  |
+| 6 | Read the unit | unit | not run: left alone with --no-unit | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out OUT/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` |  |
+| 7 | Scripted unit pass | unit | not run: left alone with --no-unit | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry OUT/device-test.md public/octatrack-modules/grain/0.2.0-experimental.mwrm` |  |
+| 8 | Soak | unit | not run: left alone with --no-unit | `node scripts/device.mjs try public/octatrack-modules/grain/0.2.0-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --log OUT/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start OUT/part-start.json` |  |
+| 9 | Cost on the unit | unit | not run: left alone with --no-unit | `npm run device:price -- --share /tmp/modwerk-share.sock --out OUT/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 public/octatrack-modules/grain/0.2.0-experimental.mwrm` |  |
+| 10 | Put back | unit | not run: left alone with --no-unit | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start OUT/part-start.json` |  |
+| 11 | Agent by hand | unit | to do |  |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- a track machine: the project naming it after it is removed (MISSING); a Part change into a Part that uses it while playing (docs/OCTATRACK_MODULE_EDGE_CASES.md#projects-and-the-installed-modules)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Grain beside every other module, POLY8 included | 0.2.0 skips the stock FLEX reader's PCM copy at a site POLY8 also detours | step 2, `npm run modules:compat -- grain`, with `poly8` in `compatibility.conflicts` | pass (contract): the site never offers the two together |
+| The medium pattern with Grain on one track | the first instance takes the medium pattern to 105.3 % of a frame | the author's `device:price --curve` on package 520215cb, their MKI (section above) | refused, as reported by the author; waived by the owner as release-cost for this version |
+| Recording a Grain track into a Flex recorder | the change that skips the PCM copy is there to stop dropped renders while recording (#2186) | the author's MKI, 520215cb's source (section above) | skips fell to 161 in about seven minutes, as reported by the author; not run on db1cb96a |
+| The project naming Grain after it is removed (MISSING) | a track machine must read as Flex without the module | not run | not run: no unit in this pass |
+| A Part change into a Part that uses Grain, while playing | the machine is set up on the switch | not run | not run: no unit in this pass |
+| The module pool nearly full; the largest set Grain can join | 0.2.0's package is 34,170 bytes, 3,746 more than 0.1.3 | not run | not run: no unit in this pass |
+| Saved in a Part, then a Part reload, a project reload and a power cycle | EDGE adds a stored value; a project saved with 0.1.2 or 0.1.3 opens in CLMP | the author's MKI on earlier 0.2.0 builds (table above) | pass for earlier builds, as reported by the author; not run on db1cb96a |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Not tested on a unit: run without the unit for the release on 2 December 2026; the hardware results above are the author's, on their MKI.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
