@@ -53,7 +53,12 @@ export function fakeZoomPedal({ deviceId = 0x61, firmware: started = '2.10', fil
       if (m[0] === 0xf0 && m[1] === 0x7e && m[4] === 0x01) return starting > 0 ? void starting-- : reply([0xf0, 0x7e, 0x00, 0x06, 0x02, 0x52, deviceId, 0, 0, 0, ...Array.from(firmware.padEnd(4), c => c.charCodeAt(0)), 0xf7])
       if (m[1] === 0x7d) return midistomp && !firmware.startsWith('1.1') ? mstCommand(m) : undefined   // stock drops 7D
       if (m[1] === 0x52 && m[3] === deviceId && firmware.startsWith('1.1')) return flashCommand(m)
-      if (patches && m[0] === 0xc0) { program = m[1]; patch!.splice(0, patch!.length, ...patches[program]); return reply([0xc0, program]) }
+      if (patches && m[0] === 0xc0) {
+        // MIDISTOMP (identity M2xx) numbers as its PROG CH START NO. 1 default: PC 1 loads patch 1, PC 0 is dropped.
+        const next = /^M\d{3}$/.test(firmware) ? m[1] - 1 : m[1]
+        if (next < 0 || !patches[next]) return
+        program = next; patch!.splice(0, patch!.length, ...patches[program]); return reply([0xc0, program])
+      }
       if (m[1] === 0x52 && m[3] === deviceId && patch) {
         if (m[4] === 0x29) { current = m[4]; return reply(patch) }
         if (m[4] === 0x28 && m.length === 146) { patch.splice(0, patch.length, ...m); return }

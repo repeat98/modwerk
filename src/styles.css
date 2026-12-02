@@ -130,7 +130,6 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar-build > svg { color: var(--muted); }
 .sidebar-build:hover strong, .sidebar-build:hover > svg { color: var(--accent); }
 .sidebar-bottom { position: relative; }
-.sidebar-footer { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 10px 3px 12px; color: var(--faint); font-size: 12px; white-space: nowrap; }
 .sidebar-account { position: relative; margin: 0 0 4px; }
 .sidebar-account-row { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font: inherit; text-align: left; transition: background .15s; }
 .sidebar-account-row:hover { background: var(--surface-hover); }
@@ -150,8 +149,6 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar-account-menu svg { color: var(--faint); flex-shrink: 0; }
 .sidebar-account-menu hr, .configuration-menu-panel hr { margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
 .sidebar-account-error { margin: 6px 10px 4px; color: var(--danger); font-size: 12px; }
-.support-link { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 12px; }
-.support-link:hover { color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; }
 .support-heart { display: inline-flex; flex-shrink: 0; color: #c58a9c; }
 .workspace { min-width: 0; min-height: 0; overflow: hidden; overflow: clip; display: grid; grid-template-rows: var(--header-height) minmax(0, 1fr) minmax(36px, auto); }
 .app-toolbar { display: flex; align-items: center; gap: 20px; background: var(--sidebar); border-bottom: 1px solid var(--line); padding: 0 var(--gutter); }
@@ -699,8 +696,6 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .app-dialog input { width: 100%; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--field); padding: 12px; color: var(--text); font-size: 14px; }
 .app-dialog p { color: var(--muted); font-size: var(--text-base); line-height: var(--reading-line-height); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
-.support-ways { display: grid; gap: .625rem; margin: 1rem 0; padding-inline-start: 1.2rem; color: var(--text-secondary); font-size: var(--text-base); line-height: 1.5; }
-.support-ways a { color: var(--accent); text-decoration: underline; text-underline-offset: .18em; }
 .support-dialog h2 { display: flex; align-items: center; gap: 10px; }
 .support-dialog .dialog-actions { flex-wrap: wrap; }
 .support-line { display: flex; align-items: baseline; gap: 8px; margin: .75rem 0 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.5; }
@@ -711,6 +706,9 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .support-costs-bar span { display: block; height: 100%; border-radius: inherit; background: #c58a9c; }
 .support-costs p { margin: 0; color: var(--muted); }
 .support-milestone .support-milestone-never { margin-inline-end: auto; }
+.device-support-goal { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 12px; }
+.community-form label.device-support-consent { flex-direction: row; align-items: flex-start; gap: 9px; }
+.device-support-webhook code { overflow-wrap: anywhere; }
 /* The note scrolls between a fixed header and footer, so its buttons stay in view. */
 .app-dialog.owner-note { width: min(600px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: hidden; }
 .app-dialog.owner-note[open] { display: flex; flex-direction: column; }
@@ -764,7 +762,6 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .loading-panel { display: grid; place-items: center; min-height: 200px; color: var(--muted); }
 @media (max-width: 990px) {
   .app-brand { padding-left: 5px; gap: 8px; }
-  .sidebar-footer { font-size: 12px; gap: 4px; }
   .workspace-content { padding: 25px; }
   .app-toolbar { padding: 0 var(--gutter); gap: 13px; }
   .search { flex-basis: 240px; }
@@ -778,7 +775,6 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .sidebar-nav a { font-size: 12px; gap: 8px; padding-left: 8px; padding-right: 8px; }
   .app-brand > span { font-size: 16px; }
   .app-brand img { width: 29px; height: 29px; }
-  .sidebar-footer { font-size: 12px; }
   .workspace-content { padding: 24px 20px; }
   .app-toolbar { padding: 0 var(--gutter); gap: 10px; }
   .preview-badge { display: none; }
@@ -844,7 +840,6 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .device-save-state { display: none; }
   .active-configuration select { flex: 1; max-width: none; }
   .resource-grid { grid-template-columns: 1fr; }
-  .sidebar-footer { white-space: normal; font-size: 11px; line-height: 1.5; }
 }
 @media (max-width: 600px) {
   .sidebar { overflow: visible; }
@@ -1324,27 +1319,34 @@ h1 { font-size: var(--text-xl); }
 .starter-prompt { border: 1px solid var(--line); border-radius: var(--radius-md); background: #111115; overflow: hidden; }
 .starter-prompt pre { padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 440px; overflow-y: auto; }
 
-/* The corner the selection meter, the sync pill and the load widget share, stacked so none covers another. */
+/* The corner the selection meter and the sync pill share, stacked so neither covers the other. */
 .octatrack-float { position: fixed; right: 20px; bottom: 48px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
 .octatrack-float > * { pointer-events: auto; }
-.load-widget { display: flex; align-items: center; gap: 14px; padding: 8px 12px 8px 14px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-popover); color: var(--text); font-size: 12px; text-decoration: none; }
-.load-widget:hover { border-color: var(--line-hover); background: var(--surface-hover); }
+/* The live load in the status bar beside the connection: label, meter, value. The selection card on library pages shares the meters. */
+.load-widget { display: flex; align-items: center; gap: 12px; border-radius: var(--radius-sm); color: var(--muted); font-size: 12px; text-decoration: none; }
+.status-bar a.load-widget { gap: 12px; }
 .load-widget:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.load-widget > svg { color: var(--muted); }
-.load-widget-item { display: grid; grid-template-columns: auto 34px; grid-template-rows: auto 3px; column-gap: 6px; row-gap: 3px; align-items: baseline; }
+.load-widget-item { display: inline-flex; align-items: center; gap: 6px; }
 .load-widget-label { color: var(--muted); }
-.load-widget-item strong { grid-row: 1 / 3; grid-column: 2; align-self: center; text-align: right; font-variant-numeric: tabular-nums; }
-.load-widget-bar { grid-column: 1; height: 3px; overflow: hidden; border-radius: 2px; background: var(--line); }
-.load-widget-bar span { display: block; height: 100%; background: var(--accent); transition: width .3s ease-out; }
+.load-widget:hover .load-widget-label { color: var(--text-secondary); }
+.load-widget-item strong { min-width: 3.5ch; color: var(--text-secondary); font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.load-widget-bar { width: 28px; height: 6px; overflow: hidden; border-radius: 3px; background: var(--line); }
+.load-widget-bar span { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .3s ease-out; }
 .load-widget-item.is-near strong { color: var(--issue-confirmed); }
 .load-widget-item.is-near .load-widget-bar span { background: var(--issue-confirmed); }
-.load-widget.is-near { border-color: color-mix(in srgb, var(--issue-confirmed) 45%, var(--line)); }
-.load-widget.is-stopped { gap: 8px; border-color: var(--danger-line); }
-.load-widget.is-stopped > svg:first-child { color: var(--issue-confirmed); }
+.load-widget-item.is-over strong, .load-widget.is-stopped :is(span, svg) { color: var(--danger); }
+.load-widget-item.is-over .load-widget-bar span { background: var(--danger); }
+.status-bar a.load-widget.is-stopped { gap: 6px; }
+/* A laptop-width status bar keeps to one line: the numbers stay, the meters go. */
+@media (max-width: 1400px) { .status-bar .load-widget-bar { display: none; } }
+/* The selection card floats in the corner of library pages, so it alone keeps the card look. */
+.selection-widget { padding: 8px 12px 8px 14px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-popover); }
+.selection-widget:hover { border-color: var(--line-hover); background: var(--surface-hover); }
+.selection-widget.is-near { border-color: color-mix(in srgb, var(--issue-confirmed) 45%, var(--line)); }
+.selection-widget > svg { color: var(--muted); }
+.selection-widget .load-widget-bar { width: 56px; }
 @media (prefers-reduced-motion: reduce) { .load-widget-bar span { transition: none; } }
 @media (max-width: 600px) { .load-widget { display: none; } }
-/* The selection meter: the load widget layout, with a wider bar since it has one or two rows, not three. */
-.selection-widget .load-widget-item { grid-template-columns: minmax(84px, auto) 40px; }
 .library-selection { margin: 14px 0 6px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); font-size: .8125rem; line-height: 1.45; }
 .library-selection :is(h2, summary) { margin: 0; padding: 8px 10px; color: var(--text); font-size: .875rem; font-weight: 600; }
 .library-selection-list { max-height: min(32dvh, 280px); overflow-y: auto; scrollbar-width: thin; }
@@ -1486,7 +1488,6 @@ h1 { font-size: var(--text-xl); }
   .sidebar-nav[aria-label="Module library"] a svg, .sidebar-nav[aria-label="Module library"] a small { display: none; }
   .workspace-content { flex: 1 1 0; padding: 16px 16px 24px; }
   .status-bar { flex-shrink: 0; height: 40px; }
-  .status-bar a[href="#configuration"] { align-self: stretch; padding-left: 16px; font-weight: 550; color: var(--accent-hover); }
   .status-bar > span:first-of-type { display: block; flex: 1 1 0; min-width: 0; max-width: none; }
   .status-bar > span:first-of-type .status-dot { margin-right: 7px; vertical-align: middle; }
   .status-bar a { flex-shrink: 0; white-space: nowrap; }
@@ -1513,9 +1514,6 @@ h1 { font-size: var(--text-xl); }
   .mobile-menu-group > a[aria-current="page"] { background: var(--accent-soft); color: var(--text); }
   .mobile-menu-group > a[aria-current="page"] svg { color: var(--accent); }
   .mobile-menu-panel small { margin-left: auto; padding: 2px 6px; border: 1px solid var(--control-border); border-radius: var(--radius-xs); font-size: 12px; color: var(--accent-hover); }
-  .mobile-menu-support { margin-top: 2px; }
-  .mobile-menu-support .support-link { width: 100%; min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm); }
-  .mobile-menu-support .support-link:active { background: var(--surface-hover); }
 }
 /* iOS Safari zooms the page when a field with text under 16px takes focus. */
 @media (pointer: coarse) {
@@ -1812,7 +1810,7 @@ h1 { font-size: var(--text-xl); }
 
 /* Keep the compact desktop navigation comfortable on touch screens. */
 @media (min-width: 601px) and (pointer: coarse) {
-  .sidebar-nav a, .configuration-nav button, .configuration-label .icon-button, .sidebar-footer .support-link { min-height: 44px; }
+  .sidebar-nav a, .configuration-nav button, .configuration-label .icon-button { min-height: 44px; }
 }
 
 /* Phone polish: chip navigation, a compact project notice, tidier toolbars and module cards.
@@ -1850,7 +1848,6 @@ h1 { font-size: var(--text-xl); }
 
   .status-bar { height: 44px; padding: 0 16px; }
   .status-bar .status-build { display: none; }
-  .status-bar a[href="#configuration"] { font-size: 12px; }
 
   .module-page-actions { margin-bottom: 16px; }
   .module-page-buttons .button { border-radius: var(--radius-sm); }

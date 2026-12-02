@@ -26,7 +26,9 @@ It builds every image the site asks for (the base and its step base, both with U
 (`published-base.ts`), checks each identity against the committed pins, and uploads image and manifest entry with the
 owner's `wrangler` login (`--dry-run` builds and checks without uploading). Create the bucket once with
 `npx wrangler r2 bucket create modwerk-base-images`. Run it after a base release is live, from a checkout of the deployed revision. An image
-already in the bucket with the same identity and SHA-256 is skipped; the same identity with another SHA-256 stops it. Contributors never run it and CI has no access to
+already in the bucket with the same identity and SHA-256 is skipped, and so is one whose deciphered firmware is the same
+but for the container's 10-character label (`ELEKLOADER` before the own core, `MODWERK` since): its entry stays. Any
+other difference under the same identity stops it. Contributors never run it and CI has no access to
 the bucket.
 
 After every base release (the Octatrack's 0.8.4, repeat98/modwerk#2333, is the next), run it again: the guide offers
