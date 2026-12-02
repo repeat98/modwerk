@@ -113,18 +113,32 @@
     }
   },
   "evidence": {
-    "tier": "emulator",
+    "tier": "author-hardware",
     "moduleVersion": "1.2.1",
     "sourceSha256": "93115d5508dae0439f0881f544adc058443fab8f1e265ed58dc4f1c6950755c2",
     "reports": [
+      "evidence/hardware-testing.json",
       "evidence/emulator-1.2.1.json"
     ],
-    "hardware": null,
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-12-02",
+      "tester": "Iced-Cream",
+      "durationMinutes": 15,
+      "summary": "Iced-Cream reports: Hardware, Analog Rytm MKII OS 1.74, 2026-12-02 (run T582), LU13: Modwerk's base (plain ba530f45, core-ar2 0.7), analoghealth 1.3 for remote keys and this package (c2f324e4...cf50); .syx 220643771d44b23c05578aa284ee19e1b94dd25b4f9461c9136e73a843466dbe. LU13 flashed over stock and stock 1.74 flashed back, both without a hang. On BD, the same inputs (16 detents of 4 counts and two 32-count flicks) moved DS1 exactly as stock LFO DST and DP1 exactly as stock LFO MUL, by the screens after each input; DS1 turned to AMP:Reverb Send and confirmed with YES read REV, the list reopened on that entry and NO kept it; DP1 reached 64; both were kept after leaving the page and returning. By hand, turning DS1, DS2, DP1 and DP2 slowly and fast and paging LFO and LFO RND against stock LFO DST and LFO MUL: \"felt smooth enough\" with the sequencer stopped and \"felt smooth\" with BD and SD playing.",
+      "limitations": [
+        "The knob feel was judged by eye from screenshots after each input (the same move pattern as stock), and smoothness by the tester's hand only; no frame rate or latency was measured on the unit.",
+        "The audio path was not measured again: it is unchanged from 1.2.0, whose takes passed on LT12 (T207).",
+        "DS2 and DP2 were turned only by hand in the smoothness check; they use the same records and code as DS1 and DP1.",
+        "LU13 ran this package with analoghealth only, not beside other library modules. Firmware was not read back from the device."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "1.2.1 is emulator-only so far: DS1 turns exactly as stock LFO DST and DP1 as stock LFO MUL in every case run (detents, flicks, single turns, panel spins, list keys), and stock DST, DEP and MUL are unchanged (evidence/emulator-1.2.1.json). Not yet on a unit. Hardware (1.2.0 and earlier): lfo-rnd 1.2 on an Analog Rytm MKII, OS 1.74, with core-ar2 0.4 and the other rytm2_mods ports (P4A4, Q4A4, U4A4, 2026-10-21), and 1.2.0 on Modwerk's base (LT12, 2026-11-08): the page, its list and depths, offsets per note, settings kept through save and power cycle.",
+    "summary": "Hardware, 1.2.1 (LU13, OS 1.74, Modwerk base on core-ar2 0.7, 2026-12-02, T582): DS1 moved as stock LFO DST and DP1 as stock LFO MUL for the same inputs; list commit, reopen and NO, DP1 64 and both kept after leaving the page passed; by hand it felt smooth, stopped and playing. Emulator: the same against stock in every case run. Earlier: 1.2.0 on the base (LT12) and 1.2 with core-ar2 0.4 (P4A4, Q4A4, U4A4).",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",

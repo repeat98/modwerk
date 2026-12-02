@@ -16,9 +16,22 @@
 - Tested build U4A4 (OS 1.74, core-ar2 0.4's final version + the same eleven, the bytes of rytm2_mods v1.3, this folder's source): `.syx`
   `18681f8709242b9d3c5117335a81cd5659ea01c583e3e8477d536e379517b785`.
 
-## 1.2.1: the knobs turn like stock (emulator, 2026-12-01)
+## 1.2.1: the knobs turn like stock (hardware T582, 2026-12-02; emulator 2026-12-01)
 
-Not yet on a unit. 1.2.1 changes `src/lfo-rnd.s` only (`sourceSha256` `93115d55…55c2`, by the method in
+**Hardware, 2026-12-02 (run T582), LU13** (`22064377…6dbe`: Modwerk's base `ba530f45`, core-ar2 0.7, analoghealth 1.3 for remote keys and
+this package), on the same Analog Rytm MKII with OS 1.74. Every plan and flash had passed in the emulator first.
+
+1. LU13 flashed over stock and stock 1.74 flashed back, each in 77 s with no hang.
+2. On BD, 16 detents of 4 counts and two 32-count flicks, a screen after each: DS1 moved as stock LFO DST and DP1 as stock LFO
+   MUL for the same inputs (DP1 stops at its sixteenth stop in the flick, where MUL's 24 positions go on).
+3. DS1 turned to AMP:Reverb Send and YES: DS1 reads REV. The list reopened on that entry and NO kept REV. DP1 reached 64, and both
+   were kept after leaving the page and coming back.
+4. By hand, DS1, DS2, DP1 and DP2 slowly and fast and LFO <-> LFO RND, against stock LFO DST and LFO MUL: "felt smooth enough"
+   with the sequencer stopped, "felt smooth" with BD and SD playing.
+
+The feel was judged from the screens and by hand; the audio path is unchanged from 1.2.0 (T207) and was not measured again.
+
+**Emulator, 2026-12-01.** 1.2.1 changes `src/lfo-rnd.s` only (`sourceSha256` `93115d55…55c2`, by the method in
 `evidence/source-parity.json`). Its package is `sdk/imports/packages/lfo-rnd/lfo-rnd-1.2.1-os1.74.elemod`
 (`c2f324e4…f0cf50`, `.run` 1740 bytes). The full record is `evidence/emulator-1.2.1.json`.
 
