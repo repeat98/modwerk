@@ -15,11 +15,12 @@
 ; The envelope: the track's trig restarts it at full (the trig bit of its frame record); it falls by DCY's factor
 ; every 16 samples. ENV sets how far it opens the high-cut: 127 all the way at the trig.
 ;
-; Knobs: FRQ1 r6+0, FRQ2 r6+1, FRQ3 r6+2, Q1 r6+3, ENV r6+4, HDCR r6+5 (knob words, k << 16); setup A unused,
-;   B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, D CUT r6+$d bits 8-15, E DCY r6+$e bits 16-23, F unused. HDCR also raises bell 3's boost. The high-cut's Q is fixed at the stock FILTER's Q 0, HDCR's low cut at 312 Hz (the old TFRQ 40).
+; Knobs: FRQ1 r6+0, FRQ2 r6+1, FRQ3 r6+2, ENV r6+3, DCY r6+4, HDCR r6+5 (knob words, k << 16); setup A Q1
+;   r6+$c bits 16-23, B Q2 r6+$c bits 8-15, C Q3 r6+$d bits 16-23, D unused, E CUT r6+$e bits
+;   16-23, F unused. HDCR also raises bell 3's boost. The high-cut's Q is fixed at the stock FILTER's Q 0, HDCR's low cut at 312 Hz (the old TFRQ 40).
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 samples the last start still holds off, $15 attack steps left, $1c samples since the envelope's last step, $12 table base,
-;   $13 g/4 (CUT's knob word before), $14 k/8, $16-$1a, $3e and $3f the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
+;   $13 g/4 (CUT's knob word before), $14 k/8, $16-$19, $3e and $3f the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
 ;   much of the lows it takes out, $3c its steps left, $3d nonzero while it runs;
 ;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
@@ -67,8 +68,7 @@ proc:
 ; through r6 (27 November 2026); read through x:$208 + $1e it never arrived on the unit. Its low nibble is the trig's
 ; place in the frame, not a count. A start holds the next off for 64 samples: the trig shows in a frame's record and
 ; in the record of the frame's split first call that follows, and no two trigs come that close.
-        move    x:(r6+$e),a
-        and     #>$7f0000,a             ; DCY
+        move    x:(r6+$4),a             ; DCY
         move    x:(r7+$12),r5
         move    #>165,n5
         bsr     s20                     ; a = the fall in 16 samples
@@ -123,11 +123,10 @@ s03:
         tlt     x0,a
         move    a,x:(r7+$11)
 ; ---- the low-pass: cutoff = CUT + (ENV / 127) env (top - CUT): ENV 127 opens it fully at the trig -------
-        move    x:(r6+$d),a
-        and     #>$007f00,a
-        asl     #$8,a,a                 ; CUT
+        move    x:(r6+$e),a
+        and     #>$7f0000,a             ; CUT
         move    a,x:(r7+$13)
-        move    x:(r6+$4),x0            ; ENV, 0 .. 127/128
+        move    x:(r6+$3),x0            ; ENV, 0 .. 127/128
         move    x:(r7+$10),y1           ; the envelope
         mpy     x0,y1,a
         move    a,b
@@ -177,12 +176,8 @@ s03:
         move    x:(r7+$18),x0
         cmp     x0,a
         bne     s04
-        move    x:(r6+$c),a             ; Q2
+        move    x:(r6+$c),a             ; Q1 and Q2
         move    x:(r7+$19),x0
-        cmp     x0,a
-        bne     s04
-        move    x:(r6+$3),a             ; Q1
-        move    x:(r7+$1a),x0
         cmp     x0,a
         bne     s04
         move    x:(r6+$d),a
@@ -203,8 +198,6 @@ s04:
         move    x0,x:(r7+$18)
         move    x:(r6+$c),x0
         move    x0,x:(r7+$19)
-        move    x:(r6+$3),x0
-        move    x0,x:(r7+$1a)
         move    x:(r6+$d),a
         and     #>$7f0000,a
         move    a,x:(r7+$3e)
@@ -221,7 +214,8 @@ s04:
         move    #>0,n5
         bsr     s20
         move    a,x:(r7+$13)
-        move    x:(r6+$3),a             ; Q1
+        move    x:(r6+$c),a
+        and     #>$7f0000,a             ; Q1
         move    x:(r7+$12),r5
         move    #>33,n5
         bsr     s20
