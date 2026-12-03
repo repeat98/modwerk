@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "d98c48c0653ae5b13d599678903bde120ba0d729",
+  "sourceCommit": "02b1b07491ab66a9870315ca0ada1cdc8e97f708",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "543e57f9c1cc7dcf9975cecc05314bd5dda4130226169b7fc1521934cabff80f",
-  "compilerSha256": "0d5ec1690380c1ad4e45371c91f676a07bdb5fd6ec6949f70ff2d460b50caa0a",
+  "sourceTreeSha256": "69c5cca3009533f3204695328fa6c355c4425ab979c683ae60925cca0eb24f5c",
+  "compilerSha256": "13ad4c0384a1261db9d74603ed5c3666fa47a0307326b46ab24f32b112d72777",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
@@ -21,8 +21,9 @@
     "mackity": "0.1.0-experimental",
     "midiverb": "0.2.0-experimental",
     "ringbank": "0.1.0-experimental",
+    "void": "0.1.0-experimental",
     "analog-bassdrum": "0.1.7-experimental",
-    "usb-audio-out-tracks-main-cue": "0.4.2-experimental",
+    "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
     "synth": "0.1.5-experimental",
     "previewvol": "0.1.2-experimental",
@@ -46,12 +47,14 @@
     "bar-led": "0.1.0-experimental",
     "stem-rec": "0.1.0-experimental",
     "songbook": "0.1.0-experimental",
-    "arr-rows": "0.2.0-experimental"
+    "arr-rows": "0.2.0-experimental",
+    "smart-reload": "0.1.0-experimental",
+    "defrost": "0.1.0-experimental"
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 99911,
-      "sha256": "7a4341a415ad6936f54b3dc79edd4ae85c86fd3e8a9e4da08a4f297b226279a0"
+      "bytes": 108681,
+      "sha256": "ec6204ee389b7c9c8c2418636ae2b1aa70f3b282aabf081c7e6fddcc279e74b8"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -70,20 +73,20 @@
       "sha256": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e"
     },
     "menu-recipes.json": {
-      "bytes": 32622,
-      "sha256": "3971e8a73a45acd8310b6dcbedeffce27188d2a785c156c14cecc8c817ca9517"
+      "bytes": 33966,
+      "sha256": "0ee0dbe220fff8d4bc36ec9c7255c94368fdf591e6320f236d6b844cc39473f2"
     },
     "descriptor-recipes.json": {
-      "bytes": 95263,
-      "sha256": "c79dc869b49cc45505df780b63944fb68dbe047752bc084a6bf81c8e8b8c1082"
+      "bytes": 102879,
+      "sha256": "84e5fe2c0f3566e2418f8991025d5a2c38a7d5f93cb71269920e65865db90f7d"
     },
     "platform-writes.json": {
       "bytes": 15585,
       "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
     },
     "requested-packages.json": {
-      "bytes": 1470741,
-      "sha256": "5e1c875c941a1fbcb1f9048ddfc7a97115b8b8b8177bd22f1ed9d81069b4b4c0"
+      "bytes": 1479316,
+      "sha256": "eabbb13105d5f6f4d97488d229c2f5d5ed60bc75056106dccfc1cbff99567023"
     },
     "utility-packages.json": {
       "bytes": 11735,
@@ -91,7 +94,7 @@
     },
     "usb-audio-packages.json": {
       "bytes": 736377,
-      "sha256": "2d03830655d683e1b2af7ba76e1bd5e86c09291a0139abfa094f6225ae1895a3"
+      "sha256": "5146f554f9705b06d9f1e024c030016120ca47326ff91114d3820d5cd9ceb0d4"
     }
   },
   "approval": null,

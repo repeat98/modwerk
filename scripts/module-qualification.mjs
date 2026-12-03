@@ -9,6 +9,7 @@ import { requireSynthRelease } from './synth-release.mjs'
 import { requireRetainedEvidence } from './retained-evidence.mjs'
 import { requireModuleQualificationForPublication, requireModuleUiForPublication } from '../src/catalog/module-contract.ts'
 import { compareModuleVersions } from '../src/catalog/versions.ts'
+import { mayApprove, readTrustedAuthors } from '../src/release/author-updates.ts'
 import { requireModuleDocumentation } from './module-documentation.mjs'
 import { CPU_PRICE_RECORD, manifestWithoutPrice } from './module-cpu-price.mjs'
 
@@ -97,7 +98,7 @@ export async function moduleEarlierPerformanceSourceSha256(folder, document) {
   return fingerprint(folder,(await nativePaths(folder,document)).filter(path=>!path.startsWith('evidence/')))
 }
 // An owner-approved update publishes a new version without fresh evidence for
-// what the owner names in `waived`. The approval lives in sdk/, outside the
+// what the owner names in `waived`; an author the owner trusts may sign it for their own module. The approval lives in sdk/, outside the
 // module folder, so a folder cannot grant it to itself, and binds this exact
 // version and native source. Hardware is never claimed verified; anything not
 // waived is still required.
@@ -110,7 +111,7 @@ async function requireOwnerApprovedUpdate(root, folder, document) {
   const keys=Object.keys(approval).filter(key=>key!=='retainedUiVersion').sort().join(',')
   if(keys!=='approvedBy,approvedOn,id,kind,ownerStatement,reason,sourceSha256,version,waived') fail('record has unexpected or missing fields')
   if(approval.id!==document.id||approval.version!==document.version) fail('does not cover this module version')
-  if(approval.approvedBy!=='repeat98'||!/^\d{4}-\d{2}-\d{2}$/.test(approval.approvedOn)) fail('needs the owner and an approval date')
+  if(!mayApprove(approval.approvedBy,document,readTrustedAuthors(root))||!/^\d{4}-\d{2}-\d{2}$/.test(approval.approvedOn)) fail('needs the owner, or the module\'s own author the owner trusts (sdk/approvals/trusted-authors.json), and an approval date')
   if(![approval.ownerStatement,approval.reason].every(value=>typeof value==='string'&&value.trim())) fail('needs the owner statement and a reason')
   if(!Array.isArray(approval.waived)||!approval.waived.length||new Set(approval.waived).size!==approval.waived.length||approval.waived.some(item=>!UPDATE_WAIVABLE.includes(item))) fail('waives only '+UPDATE_WAIVABLE.join(', '))
   if(approval.sourceSha256!==await moduleNativeSourceSha256(folder,document)) fail('does not cover this exact native source')
@@ -228,26 +229,30 @@ function newVersions({ root, base }) {
 /** A pull request that gives a module a new version also says in its TESTING.md what was tested at that version: 84 of 87 modules
  * name their current version there, and a report left at the old one reads as evidence for the new. */
 export function testingVersionProblem({ root, base }) {
+  const problems = []
   for (const { folder, version, text } of newVersions({ root, base })) {
     const short = version.replace(/-experimental$/, '')
     if (!text.includes(version) && !new RegExp('(?<![\\d.])' + short.replaceAll('.', '\\.') + '(?![\\d.])').test(text))
-      return folder + '/TESTING.md does not name ' + version + '. Say what you ran on this version, and on which build, or write that it is not tested yet.'
+      problems.push(folder + '/TESTING.md does not name ' + version + '.')
   }
-  return null
+  // Every module at once: a branch that brings several new versions (a cumulative base draft) learns them in one run.
+  return problems.length ? problems.join(' ') + ' Say what you ran on this version, and on which build, or write that it is not tested yet.' : null
 }
 
 /** Every new version, first release or update, goes through docs/TEST_PROCEDURE.md (owner, 26 November 2026): its TESTING.md holds the
  * record of `npm run test:procedure -- <id>`, and for an Octatrack module the shipped package's SHA-256, so the record is of the build
  * that ships. Five of the ten Octatrack releases before this had only a typed "Tested on a unit" line. Drafts in sdk/drafts/ ship nothing. */
 export function procedureRecordProblem({ root, base }) {
+  const problems = [], see = ' Every new version goes through the test procedure on the build it ships, with a unit or without one, and its record goes in TESTING.md (docs/TEST_PROCEDURE.md#where-the-record-goes).'
   for (const { folder, version, text } of newVersions({ root, base })) {
     if (folder.startsWith('sdk/drafts/')) continue
-    const id = folder.split('/').at(-1), see = ' Every new version goes through the test procedure on the build it ships, with a unit or without one, and its record goes in TESTING.md (docs/TEST_PROCEDURE.md#where-the-record-goes).'
-    if (!new RegExp('test:procedure -- (?:[a-z0-9-]+:)?' + id + '(?![\\w-])').test(text)) return folder + '/TESTING.md has no record of `npm run test:procedure -- ' + id + '` for ' + version + '.' + see
+    const id = folder.split('/').at(-1)
+    if (!new RegExp('test:procedure -- (?:[a-z0-9-]+:)?' + id + '(?![\\w-])').test(text)) { problems.push(folder + '/TESTING.md has no record of `npm run test:procedure -- ' + id + '` for ' + version + '.'); continue }
     // shortcut: only an Octatrack package has a fixed path here, so other machines' records are not matched to a package; add theirs when they commit one.
     const pkg = resolve(root, 'public/octatrack-modules', id, version + '.mwrm')
     const sha = (() => { try { return createHash('sha256').update(readFileSync(pkg)).digest('hex') } catch { return null } })()
-    if (sha && !text.includes(sha.slice(0, 8))) return folder + '/TESTING.md does not name the package that ships, public/octatrack-modules/' + id + '/' + version + '.mwrm (SHA-256 ' + sha.slice(0, 12) + '…), so its test procedure record is of another build.' + see
+    if (sha && !text.includes(sha.slice(0, 8))) problems.push(folder + '/TESTING.md does not name the package that ships, public/octatrack-modules/' + id + '/' + version + '.mwrm (SHA-256 ' + sha.slice(0, 12) + '…), so its test procedure record is of another build.')
   }
-  return null
+  // Every module at once: a branch that brings several new versions (a cumulative base draft) learns them in one run.
+  return problems.length ? problems.join(' ') + see : null
 }

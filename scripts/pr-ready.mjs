@@ -44,10 +44,14 @@ export function baseEdits(files) {
 
 // CI refuses both in contributors' module pull requests opened from this day; earlier ones and the owner's are judged in review.
 export const MODULE_SCOPE_REQUIRED_FROM = '2026-11-09'
-/** CI's refusals for one pull request: [] for the owner's, for one opened before MODULE_SCOPE_REQUIRED_FROM, or for one in scope. */
-export function moduleScopeProblems(files, { author = null, owner = null, openedAt = null } = {}) {
+/** A machine's cumulative base branch, base/<machine>-next. */
+export const BASE_NEXT = /^base\/[^/]+-next$/
+/** CI's refusals for one pull request: [] for the owner's, for one opened before MODULE_SCOPE_REQUIRED_FROM, or for one in scope.
+ * `promotion` marks the cumulative pull request from base/<machine>-next in the same repository into main: every base and module
+ * change on that branch passed this rule in its own pull request into it, so together they are not refused for touching both. */
+export function moduleScopeProblems(files, { author = null, owner = null, openedAt = null, promotion = false } = {}) {
   if (!author || author.toLowerCase() === owner?.toLowerCase() || (openedAt ?? '').slice(0, 10) < MODULE_SCOPE_REQUIRED_FROM) return []
-  const problems = [], gates = gateEdits(files), base = baseEdits(files)
+  const problems = [], gates = gateEdits(files), base = promotion ? [] : baseEdits(files)
   if (gates.length) problems.push(gateProblem(gates))
   if (base.length) problems.push(baseProblem(base))
   return problems
@@ -113,8 +117,22 @@ export function mergeMain(git, ref) {
   }
 }
 
+// The author scope pairs a module with its elekloader packages only where the catalog names the device <machine>-mk1
+// (src/release/author-updates.ts, scripts/author-update-git.mjs): the Digitakt and the Digitone. On another elemod machine
+// a release with its package is refused as a change to other modules' packages, and one without as a Digitakt/Digitone
+// update that lacks them: neither says the cause. Documentation and manifest updates pass there.
+const AUTHOR_PACKAGE_FOLDERS = new Set(['digitakt', 'digitone'])
+const AUTHOR_PACKAGE_REFUSAL = /^(?:Other elekloader modules|The authored package must retain|A Digitakt\/Digitone runtime update)/
+/** Why an author update was refused and what to do, from the scope's own error and the files the branch changes. */
+export function authorRefusal(error, files = []) {
+  const elemod = moduleFolders('elemod')
+  const folders = [...new Set(files.map(file => /^sdk\/([a-z0-9-]+)\/modules\/[^/]+\//.exec(file)?.[1]).filter(folder => elemod.includes(folder)))]
+  if (AUTHOR_PACKAGE_REFUSAL.test(error) && folders.length && !folders.some(folder => AUTHOR_PACKAGE_FOLDERS.has(folder))) return `This is not an automatic author update: the bot merges code and package releases for the Octatrack, the Digitakt and the Digitone only, and this branch changes a module's code or package under ${folders.map(folder => 'sdk/' + folder + '/modules').join(', ')}. Run npm run pr:ready without --author; a maintainer merges it.`
+  return `This is not an automatic author update (${error}). Keep the PR to your own module's folder and its changelog entry, or ask the owner for a review.`
+}
+
 /** The verdict from what was found; every problem says what to do. */
-export function readiness({ python = null, dirty = [], behind = false, remote = 'upstream', target = 'main', regenerated = [], checkPassed = true, author = null, scope = null, guideEdits = [], gateEdits = [], baseEdits = [], instrument = [], baseDraft = instrument.some(file => BASE.test(file)), compiled = null, board = null, conflicts = [], draftOnly = false, description = null, releaseNotes = [], forkNote = null }) {
+export function readiness({ python = null, dirty = [], behind = false, remote = 'upstream', target = 'main', regenerated = [], checkPassed = true, author = null, scope = null, changed = [], guideEdits = [], gateEdits = [], baseEdits = [], instrument = [], baseDraft = instrument.some(file => BASE.test(file)), compiled = null, board = null, conflicts = [], draftOnly = false, description = null, releaseNotes = [], forkNote = null }) {
   const problems = [...board?.problems ?? []], notes = [...releaseNotes, forkNote, ...board?.notes ?? []].filter(Boolean)
   if (python) problems.push(python)
   if (gateEdits.length) problems.push(gateProblem(gateEdits))
@@ -128,7 +146,7 @@ export function readiness({ python = null, dirty = [], behind = false, remote = 
   // --body: the description, as CI's describe check reads it (scripts/pr-body.mjs); null when no description was given.
   for (const problem of description ?? []) problems.push('Description: ' + problem)
   if (author) {
-    if (scope?.error) problems.push(`This is not an automatic author update (${scope.error}). Keep the PR to your own module's folder and its changelog entry, or ask the owner for a review.`)
+    if (scope?.error) problems.push(authorRefusal(scope.error, changed))
     else if (scope) notes.push('Automatic merge: the bot can merge this update to ' + scope.modules.join(', ') + ' once both release boxes are ticked and CI is green.')
   } else if (!baseDraft) notes.push('For a first release, ask a device reviewer or repository maintainer to review and merge once CI is green. Shared changes go to a maintainer.')
   // pr:ready has no toolchain, so it can only say which packages CI rebuilds in Docker and how to reproduce them first (DEVELOPER_WORKFLOW.md, "Compiled packages").
@@ -142,7 +160,9 @@ export function readiness({ python = null, dirty = [], behind = false, remote = 
   if (baseDraft) notes.push('Add these base commits directly to base/<machine>-next and update its cumulative draft. Start the machine’s cumulative draft only if none is open. Record the exact build and unit results there. The owner marks it ready after extensive hardware testing (docs/DEVELOPER_WORKFLOW.md#change-a-base).')
   else if (instrument.length) notes.push('This changes what runs on an instrument (' + instrument.slice(0, 3).join(', ') + (instrument.length > 3 ? ` and ${instrument.length - 3} more` : '') +
     '): open the pull request as a draft (gh pr create --draft) and mark it ready only after the developer has tested the exact build on a unit. The description then names it on a line of its own ("Tested on a unit: base 8d1db124 (or the package\'s sha256), MKII, what ran", or "Not tested on a unit: <why>" for the owner to decide); CI refuses a ready one without it. Until then, pr:ready -- --draft and the draft\'s CI list missing qualification, captures or approval as warnings.')
-  if (baseDraft) notes.push('Watch the existing cumulative draft’s checks with gh pr checks <number> --watch. If ' + target + ' moves before the merge, run this again.')
+  // A base draft changes what runs on an instrument, so CI's describe check wants its Edge cases table even as a draft.
+  if (baseDraft) notes.push((description ? '' : 'Check the cumulative draft’s description as CI\'s describe check does, Edge cases table included: npm run pr:body -- FILE.md --draft, or here with --body FILE.md --draft. ') +
+    'Watch the existing cumulative draft’s checks with gh pr checks <number> --watch. If ' + target + ' moves before the merge, run this again.')
   else {
     notes.push(description ? 'Push and open or update the PR with the description you checked.'
       : 'Push and open or update the PR using the description template. Check the description first with npm run pr:body -- FILE.md (add --draft for a draft), or here with --body FILE.md: the same rules as CI\'s describe check.')
@@ -247,6 +267,17 @@ async function main(argv) {
     conflicts = merge.conflicts
   }
   const python = localPythonProblem(root)
+  // An author's committed branch: the bot's scope reads only Git objects and takes a second or two, so a refusal stops
+  // here, before the replay and the full check (--commit runs it on the new commit, below).
+  let scope = null
+  if (author && !commit && !behind && !dirty.length && head !== base) {
+    scope = await authorScope(root, git, base, head, author)
+    if (scope.error) {
+      console.log('\n✗ ' + authorRefusal(scope.error, git('diff', '--name-only', base + '...' + head).split('\n').filter(Boolean)))
+      console.log('Not ready yet. The full check has not run.')
+      return 1
+    }
+  }
   // Assign before the expensive check. Ignored replay files leave the staged tree unchanged.
   const eligible = commit ? dirty.length && !git('ls-files', '--others', '--exclude-standard') && !git('diff', '--name-only') : !dirty.length && head !== base
   if (!python && !behind && eligible) {
@@ -255,7 +286,7 @@ async function main(argv) {
     if (!localReplay(tree, remote, option('--eval-agent'))) return 2
   }
   // Each step runs only when the ones before it passed, so the first problem is the one to fix.
-  let regenerated = [], checkPassed = true, scope = null
+  let regenerated = [], checkPassed = true
   const check = () => npm('check', '--', '--base', base)
   if (commit && !python && !behind) {
     if (!checkAndCommit(root, git, commit, check)) {
@@ -276,7 +307,7 @@ async function main(argv) {
       if (regenerated.length) checkPassed = true
     }
   }
-  if (author && !behind) scope = await authorScope(root, git, base, head, author)
+  if (author && !behind && !scope) scope = await authorScope(root, git, base, head, author)
   const changed = git('diff', '--name-only', base + '...' + head).split('\n').filter(Boolean)
   const guideEdits = changed.filter(file => /^(?:AGENTS\.md|sdk\/AGENTS\.md|docs\/|sdk\/machines\/[^/]+\/README\.md$)/.test(file))
   let compiled = null
@@ -296,7 +327,7 @@ async function main(argv) {
   let pushUrl = ''
   try { pushUrl = git('remote', 'get-url', remote) } catch { /* no remote */ }
   const verdict = readiness({
-    python, baseDraft, draftOnly, dirty, behind, conflicts, remote, target, regenerated, checkPassed, author, scope, guideEdits,
+    python, baseDraft, draftOnly, dirty, behind, conflicts, remote, target, regenerated, checkPassed, author, scope, changed, guideEdits,
     gateEdits: gateEdits(changed), baseEdits: baseEdits(changed), instrument: instrumentFiles(changed), compiled, board, description,
     releaseNotes: releaseBranchNotes(branch, changed), forkNote: forkVisibilityNote(pushUrl),
   })

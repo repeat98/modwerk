@@ -3,8 +3,8 @@
   "id": "model-cycles",
   "order": 150,
   "name": "Model:Cycles",
-  "status": "research",
-  "summary": "Six-track FM groovebox. Its OS file is rebuilt byte for byte and modified builds boot on units. Modwerk's own base, with a key-LED hook, runs on a unit; no modules yet.",
+  "status": "preview",
+  "summary": "Six-track FM groovebox. Modwerk's own base runs on units, built in the browser from your OS 1.13 file and sent over USB.",
   "deviceMaintainer": "durchgemacht",
   "firmware": {
     "releases": [
@@ -18,24 +18,24 @@
         ]
       }
     ],
-    "flash": "Normal OS updates use Elektron Transfer with the owner's own stock OS file. The site builds Modwerk's Model:Cycles base from that file as a local preview; beta testers can download it and send it over USB, everyone else once it is reviewed.",
+    "flash": "Normal OS updates use Elektron Transfer with the owner's own stock OS file. The site builds Modwerk's Model:Cycles base and the chosen modules from that file, to download or send over USB.",
     "recovery": "Hold FUNC while powering on for the STARTUP MENU, press TRIG 4 (OS UPGRADE), then send the owner's stock .syx to MIDI IN, the 3.5 mm TRS jack (a DIN interface through a TRS-to-DIN adapter); recovery mode does not use USB."
   },
   "steps": {
     "format": "done",
     "rebuild": "done",
     "boot": "done",
-    "core": "started",
-    "mods": "open"
+    "core": "done",
+    "mods": "done"
   },
   "stack": {
-    "base": "started",
-    "link": "started",
-    "flash": "started",
-    "loader": "started",
+    "base": "done",
+    "link": "done",
+    "flash": "done",
+    "loader": "done",
     "status": "started",
     "diagnostics": "started",
-    "tools": "started"
+    "tools": "done"
   },
   "research": [
     {

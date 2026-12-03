@@ -1,0 +1,47 @@
+# HH Alloy (0.1.0-experimental): HH ALLOY on the CH track shows the SYNTH page TUN DEC STK COL, and LEV
+# below; E, F and G have no parameter (the base still draws their dials, unlabelled). Its reference is
+# recorded on the unit (--record) after looking at the PNG.
+# The CH track: CC 15 41 chooses HH ALLOY (slot 41) on the active track; a neutral voice path as
+# voice_rig.py sets it (filter open as LP2, AMP held, no overdrive or sends, sample layer off), then the SYNTH
+# page by CC (16 LEV, 17 TUN, 18 COL, 20 DEC, 22 STK: CC 7 + sound index; E, F and G have no
+# parameter) at the README defaults. Changes the CH track's sound in the active kit and does not put it back: run it
+# in a scratch project.
+# Ends on the SYNTH page of the CH track.
+name: hh-alloy-page
+state: changes
+ignore: 0 0 128 9, 88 55 40 9
+
+hold TRK
+key CH
+release TRK
+cc 15 41
+wait 500
+cc 27 0
+cc 31 0
+cc 70 0
+cc 71 64
+cc 72 127
+cc 73 127
+cc 74 127
+cc 75 0
+cc 76 0
+cc 77 64
+cc 78 0
+cc 79 127
+cc 80 127
+cc 81 0
+cc 82 0
+cc 83 0
+cc 10 64
+cc 7 100
+cc 16 100
+cc 17 64
+cc 18 64
+cc 20 127
+cc 22 64
+key AMP
+wait 300
+key SRC
+wait 3500
+screen page
+expect page == ref

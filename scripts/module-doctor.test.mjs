@@ -58,6 +58,8 @@ describe('module doctor', () => {
       try {
         const made = spawnSync(process.execPath, ['scripts/scaffold-module.mjs', id, '--kind', kind, '--author', 'example-author'], { cwd: root, encoding: 'utf8', env: { ...process.env, MODWERK_BOARD: 'off' } })
         expect(made.status, made.stderr).toBe(0)
+        // the version it will be listed under, so a test procedure run on the draft binds to it
+        expect(JSON.parse(readFileSync(join(root, 'sdk/drafts', id, 'octamod.module.json'), 'utf8')).version).toBe('0.1.0-experimental')
         const result = doctor('--draft', id)
         expect(result.stdout).toContain('The experimental lines are green')
         expect(result.status, result.stdout).toBe(0)

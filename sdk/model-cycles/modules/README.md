@@ -1,6 +1,6 @@
 # Model:Cycles modules
 
-Each folder here is a library module for Model:Cycles OS 1.13 on Modwerk's Model:Cycles base. The base is in development and downloads stay off.
+Each folder here is a library module for Model:Cycles OS 1.13 on Modwerk's Model:Cycles base.
 
 - [Control All Config](control-all-config/README.md): choose which tracks follow Control All; hold TRACK and press TRIG 1-6.
 
