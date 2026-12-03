@@ -2,7 +2,7 @@ import { assetUrl } from './hosting'
 import { moduleIdFromSlug, modulePath, moduleSlug } from './catalog/module-links'
 import { profilePath, threadIdFromSegment, threadPath } from './community/forum-links'
 import { AUDIO_PREVIEW_GUIDE_ROUTE } from './components/audio-preview-guide'
-import { ALL_MACHINES, DEVICES_BY_ID, hasDeviceModulePages } from './devices/registry'
+import { ALL_MACHINES, DEVICES_BY_ID, PATH_PAGES, hasDeviceModulePages } from './devices/registry'
 import { STABILITY_SHARE_TOKEN } from './community/stability-contract'
 
 const moduleRoute = /^module\/([a-z0-9-]+)$/
@@ -11,6 +11,7 @@ const deviceModulePath = /^(([a-z0-9-]+)\/module\/[a-z0-9-]+)\/(?:index\.html)?$
 const threadPathRoute = /^forum\/thread\/([a-zA-Z0-9-]+)\/(?:index\.html)?$/
 const profilePathRoute = /^forum\/profile\/([a-z0-9_]{3,24})\/(?:index\.html)?$/
 const forumRoute = /^forum\/(?:thread\/([a-zA-Z0-9-]+)|profile\/([a-z0-9_]{3,24}))$/
+const pathPage = /^([a-z0-9-]+)\/(?:index\.html)?$/
 
 export function moduleHref(id: string) { return assetUrl(modulePath(id)) }
 /** Thread and profile links are paths, so they can be shared, crawled and prerendered; `query` is the `?page=…&post=…` part. */
@@ -36,7 +37,8 @@ function pathRoute(url: URL, appUrl: URL) {
   const module = /^module\/([a-z0-9-]+)\/(?:index\.html)?$/.exec(path), thread = threadPathRoute.exec(path), profile = profilePathRoute.exec(path)
   const deviceModule = deviceModulePath.exec(path)
   if (deviceModule && hasDeviceModulePages(deviceModule[2])) return deviceModule[1]
-  return /^projects\/(?:index\.html)?$/.test(path) ? 'projects' + url.search : /^submit\/(?:index\.html)?$/.test(path) ? 'submit' : /^support\/(?:index\.html)?$/.test(path) ? 'support' : module ? 'module/' + module[1] : thread ? 'forum/thread/' + threadIdFromSegment(thread[1]) + url.search : profile ? 'forum/profile/' + profile[1] + url.search : ''
+  const page = pathPage.exec(path)?.[1]
+  return /^projects\/(?:index\.html)?$/.test(path) ? 'projects' + url.search : page && PATH_PAGES.includes(page) ? page : module ? 'module/' + module[1] : thread ? 'forum/thread/' + threadIdFromSegment(thread[1]) + url.search : profile ? 'forum/profile/' + profile[1] + url.search : ''
 }
 
 /** Keep bookmarks and saved browse sessions from the old Scenes category usable. */
@@ -86,8 +88,7 @@ export function canonicalRouteUrl(url: URL, appUrl: URL, moduleIds: readonly str
   const target = module && moduleIds.includes(module[1])
     ? new URL(modulePath(module[1]), appUrl)
     : deviceModule && hasDeviceModulePages(deviceModule[1]) ? new URL(route + '/', appUrl)
-    : routePath === 'submit' && !routeQuery && url.hash ? new URL('submit/', appUrl)
-    : routePath === 'support' && !routeQuery && url.hash ? new URL('support/', appUrl)
+    : PATH_PAGES.includes(routePath) && !routeQuery && url.hash ? new URL(routePath + '/', appUrl)
     : url.hash ? new URL('#' + publicRoute, appUrl) : url
   target.search = search
   return target
