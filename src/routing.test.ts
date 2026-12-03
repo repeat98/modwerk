@@ -1,3 +1,4 @@
+import { deviceModulePath } from './catalog/module-links'
 import { describe, expect, it } from 'vitest'
 import { canonicalRouteUrl, isStabilityViewRoute, moduleHref, profileHref, routeFromUrl, stabilityViewHref, stabilityViewToken, threadHref } from './routing'
 import { PATH_PAGES, deviceHref } from './devices/registry'
@@ -12,6 +13,15 @@ describe.each(['https://modwerk.app/', 'https://example.github.io/octamod/'])('m
     expect(routeFromUrl(new URL('module/analog-bassdrum/', appUrl), appUrl)).toBe('module/analog-bassdrum')
     expect(routeFromUrl(new URL('module/miniverb/index.html', appUrl), appUrl)).toBe('module/miniverb')
     expect(routeFromUrl(new URL('analog-rytm-mkii/module/filter-hz/', appUrl), appUrl)).toBe('analog-rytm-mkii/module/filter-hz')
+  })
+  it('canonicalizes the original Scale Loom link and resolves the new link to the same module ID', () => {
+    const legacy = 'analog-four-mkii/module/euclid-notes'
+    const canonical = 'analog-four-mkii/module/scale-loom/'
+    for (const path of [legacy + '/', legacy + '/index.html', '#' + legacy, canonical]) {
+      const url = new URL(path, appUrl)
+      expect(routeFromUrl(url, appUrl)).toBe(legacy)
+      expect(canonicalRouteUrl(url, appUrl, moduleIds).href).toBe(root + canonical)
+    }
   })
   it.each(['scenes', 'all/scenes', 'digitakt/scenes', 'analog-rytm-mkii/scenes'])('keeps old %s library links working', route => {
     const old = new URL('#' + route, appUrl)
@@ -38,8 +48,8 @@ describe.each(['https://modwerk.app/', 'https://example.github.io/octamod/'])('m
   it('can open every standalone Elekloader module page that the build generates', () => {
     for (const { device, id } of DIGI_MODS) {
       const path = `${device}/module/${id}`
-      expect(routeFromUrl(new URL(path + '/', appUrl), appUrl)).toBe(path)
-      expect(deviceHref(device, 'module/' + id)).toMatch('/' + path + '/')
+      expect(routeFromUrl(new URL(deviceModulePath(device, id), appUrl), appUrl)).toBe(path)
+      expect(deviceHref(device, 'module/' + id)).toMatch('/' + deviceModulePath(device, id))
     }
     const zoom = 'zoom-ms-70cdr/module/loop'
     expect(canonicalRouteUrl(new URL('#' + zoom, appUrl), appUrl, moduleIds).href).toBe(root + '#' + zoom)

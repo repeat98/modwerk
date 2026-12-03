@@ -4,6 +4,7 @@ import { SITE_PAGES, sitePageHtml, sitePages } from './site-pages.ts'
 import { forumPages } from './forum-pages.ts'
 import { PATH_PAGES } from '../src/devices/registry.ts'
 import { DIGI_MODS } from '../src/devices/digi-mods.ts'
+import { deviceModulePath } from '../src/catalog/module-links.ts'
 import { EXTERNAL_PROJECTS } from '../src/projects/projects.ts'
 import { SUBMIT_PREVIEW_ALT, SUBMIT_PREVIEW_IMAGE } from '../src/community/developer-guidance.ts'
 
@@ -72,7 +73,7 @@ it('lists every library module on its machine page and every answer on the FAQ p
   const digitakt = page('digitakt/')
   expect(digitakt).toContain('<link rel="canonical" href="https://modwerk.app/digitakt/" />')
   expect(digitakt).toContain('<base href="../" />')
-  for (const mod of DIGI_MODS.filter(mod => mod.device === 'digitakt')) expect(digitakt).toContain('href="https://modwerk.app/digitakt/module/' + mod.id + '/"')
+  for (const mod of DIGI_MODS.filter(mod => mod.device === 'digitakt')) expect(digitakt).toContain('href="https://modwerk.app/' + deviceModulePath('digitakt', mod.id) + '"')
   const faq = page('faq/')
   expect(faq).toContain('<h1>Frequently asked questions</h1>')
   expect(faq).toContain('<h4>How do I install mods on my Octatrack?</h4>')

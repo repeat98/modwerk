@@ -1,7 +1,7 @@
 import { AVAILABLE_MODULES, isModulePaused, PAUSED_MODULE_NOTICES } from '../src/catalog/availability.ts'
 import { MODULE_DOCUMENTS_BY_ID } from '../src/catalog/documents.ts'
 import { getModuleSource, type FirmwareModule } from '../src/catalog/modules.ts'
-import { modulePath } from '../src/catalog/module-links.ts'
+import { deviceModulePath, modulePath } from '../src/catalog/module-links.ts'
 import { DIGI_DEVICES, DIGI_MODS, digiModuleDocument, type DigiMod } from '../src/devices/digi-mods.ts'
 import { DEVICES_BY_ID } from '../src/devices/registry.ts'
 import { createElement, Fragment } from 'react'
@@ -18,7 +18,7 @@ import { EXTERNAL_PROJECTS, PROJECT_DESCRIPTION, PROJECT_MACHINES, PROJECT_TITLE
 /** A machine's library modules with their page paths: the Octatrack's catalogue, or another machine's Elekloader modules. */
 export function machineModules(device: string) {
   return device === 'octatrack' ? AVAILABLE_MODULES.map(module => ({ path: modulePath(module.id), name: module.name, description: module.description }))
-    : DIGI_MODS.filter(mod => mod.device === device).map(mod => ({ path: `${device}/module/${mod.id}/`, name: mod.title, description: mod.summary }))
+    : DIGI_MODS.filter(mod => mod.device === device).map(mod => ({ path: deviceModulePath(device, mod.id), name: mod.title, description: mod.summary }))
 }
 const moduleList = (items: { path: string; name: string; description: string }[], appUrl: URL) => `<ul>${items.map(item => `<li>${link(new URL(item.path, appUrl).href, item.name)}${paragraph(item.description)}</li>`).join('')}</ul>`
 

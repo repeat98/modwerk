@@ -30,7 +30,13 @@
       "Turn LANE to PLCK, pick another parameter with D, set its own PULS and ROT, then [YES]: that parameter gets locks on its own rhythm.",
       "On PTCH or NOTE, press [RIGHT] for Harmony: scale, root, phrase and jump shape pitch locks; on MIDI tracks, add voices and chords.",
       "Press [FUNC] + [BANK] to clear locks or trigs on the track. [NO] closes SEQ."
-    ]
+    ],
+    "externalGuide": {
+      "url": "https://ilia-murzinov.github.io/octabam/reference/modules/seq.html",
+      "label": "Full usage guide on octabam",
+      "note": "SEQ is a deep module, and its full guide is too long for this page.",
+      "detail": "Covers lanes, Harmony, phrase types and examples. This build lists page-1 lock destinations only."
+    }
   },
   "controls": [],
   "compatibility": {
@@ -235,7 +241,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
+        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
       }
     },
     {
@@ -252,7 +258,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
+        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
       }
     },
     {
@@ -269,7 +275,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
+        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
       }
     },
     {
@@ -286,7 +292,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
         "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
+        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
       }
     },
     {
