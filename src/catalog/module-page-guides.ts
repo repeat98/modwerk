@@ -17,7 +17,8 @@ export function modulePageGuideHtml(module: FirmwareModule, document: ModuleDocu
   ]
 
   return ''
-    + '<p>' + link(OCTABAM_SEQ_USAGE_URL, 'Full SEQ usage guide on octabam')
+    + '<p>SEQ is a deep module, and its full guide is too long for this page. '
+    + link(OCTABAM_SEQ_USAGE_URL, 'Full SEQ usage guide on octabam')
     + ' covers lanes, Harmony, phrase types, worked examples and diagrams. This Modwerk build lists page-1 lock destinations only.</p>'
     + '<h2>Find it on your Octatrack</h2>'
     + paragraph(document.access?.location ?? 'Hold [TRACK] and press [PAGE] on any track.')
