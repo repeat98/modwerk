@@ -6564,9 +6564,12 @@ cx_lfo_standalone:
         bsr     cx_lfo_apply
         jmp     0x40003cac
 
-cx_lfo_frame:                            | frame-builder depth site (0x4000d03e)
+| Frame-builder depth is a jsr take (ev_fm_lfo_depth_frame): the base stacks
+| 0x4000d046 and calls here; return with rts. A jmp into that address (detour
+| form) left the stacked continuation on the stack and crashed the frame leave.
+cx_lfo_frame:
         bsr     cx_lfo_apply
-        jmp     0x4000d046
+        rts
 
 | d2 = track: add live PMTR 30..34 offsets into sy_cxparm CMOR/MMOR/SYMM,
 | sy_cxfb (FDBK) and sy_cxpwm (PWM). Clobbers d0/d1/d3/a0; d2 preserved.

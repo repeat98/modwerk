@@ -125,7 +125,7 @@ cx_lfo_standalone:
 
 cx_lfo_frame:                            | frame-builder depth site (0x4000d03e)
         bsr     cx_lfo_apply
-        jmp     0x4000d046
+        rts
 
 | d2 = track: add live PMTR 30..34 offsets into sy_cxparm CMOR/MMOR/SYMM,
 | sy_cxfb (FDBK) and sy_cxpwm (PWM). Clobbers d0/d1/d3/a0; d2 preserved.
