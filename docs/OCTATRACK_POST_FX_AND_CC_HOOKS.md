@@ -1,7 +1,8 @@
-# A shared post-FX2 DSP site and a shared CC-in hook (design, for owner review)
+# A shared post-FX2 DSP site and a shared CC-in hook (design)
 
-Status, 29 November 2026: a proposal for the Octatrack's cumulative base. Nothing is built. No figure here
-has been measured on a unit or in the emulator; the DSP costs are static instruction counts, marked as such.
+Status, 3 December 2026: a design for the Octatrack's cumulative base, proposed on 29 November and decided by the
+owner on 30 November ([decisions](#decisions)). Nothing is built. No figure here has been measured on a unit or in
+the emulator; the DSP costs are static instruction counts, marked as such.
 
 ## Why
 
@@ -50,9 +51,9 @@ every pairing. One chain answers that in its order.
 - **Registers.** The contract is the one `moncommit` already keeps: `a, b, x0, x1, y1, r1, n1, r3` may be clobbered;
   `r0` carries `x:$206` for the stock dispatcher; `y0`, `r2` and `n2` are never touched ("r2/n2 broke transport, S59",
   `patch_sc_dsp3.asm`). Every engine in the chain keeps the same.
-- **Order.** Proposed: the filter first, MON last. MON swaps the track's audio for the stashed key while a player
-  listens to the side-chain key; with the filter before it, MON still plays the key as it is, unfiltered, which is
-  what MON is for. The opposite order would filter the key monitor. Owner's call.
+- **Order.** The filter first, MON last (owner, 30 November). MON swaps the track's audio for the stashed key while
+  a player listens to the side-chain key; with the filter before it, MON still plays the key as it is, unfiltered,
+  which is what MON is for. The opposite order would filter the key monitor.
 - **No subscriber, no cost.** With neither feature enabled the stub replays the instruction and returns, as the
   dormant stub does today.
 
@@ -111,6 +112,11 @@ buffer and no other region.
 - **CC numbers.** Not the hook's business: each module owns its numbers and lists them in its README. A clash is a
   UI claim (`midi:cc:<n>`), which the gate compares like key gestures. Proposed as a follow-up to `uiClaims`. The
   filter's two numbers are chosen with its module, outside CC Map's 62-73 and stock's.
+- **Subscribers.** The hook serves several modules, each taking only its own numbers:
+  1. the post-FX2 filter, its two CC numbers;
+  2. MIDI NRPN on a MIDI track's CTRL knobs ([#2540](https://github.com/repeat98/modwerk/pull/2540)), which reuses this
+     hook rather than adding its own and takes CC 99, 98, 6 and 38 only while an NRPN knob is set;
+  3. CC Map, once it moves onto the hook: CC 62-73.
 
 ## 3. Where the filter keeps its values
 
@@ -121,16 +127,31 @@ values (a Part per sound) would need bytes inside a stock Part record and the st
 them: not proposed. The two controls are reached by CC and, on the unit, through the module's own settings rows
 before any page behind a stock key, as the owner asked.
 
-## Open questions for the owner
+## Decisions
 
-1. Site 2 as a chain, or a separate post-FX2 site? (Recommended: the chain.)
-2. Chain order: filter before MON (recommended), or after?
-3. `ev_midi_cc` at the handler's entry, with `mw_midi_channel_tracks` exported?
-4. `midi:cc:<n>` as a UI claim kind?
-5. Per-project storage in `project.work`, with Part-level values left out?
+The owner's answers ([#2436](https://github.com/repeat98/modwerk/pull/2436), 30 November 2026):
+
+1. **Site 2 becomes a chain**, the way site 5 became one: same index and guard, only its `kind` and feature list
+   change. No separate post-FX2 site.
+2. **The filter first, MON last**, so MON keeps playing the key as it is.
+3. **`ev_midi_cc` at the stock CC handler's entry, with `mw_midi_channel_tracks` exported.** Its index is the next
+   free hook index, claimed on the agent board before the entry is written (66 to 91 were held on 30 November).
+4. **`midi:cc:<n>` as a UI claim kind**, as its own small pull request to the gate after the hook is in.
+5. **Per-project storage in `project.work`**, with no Part-level values.
 
 ## What comes next
 
-Once the owner answers: the entries in `dsp-sites.json` and `events.json`, the base's chain stub and CC dispatcher,
-Sidechain's stub label, the `pending-migration` row for CC Map, and a development twin to measure the filter's cost on a
-unit. Each lands on `base/octatrack-next` as its own commit.
+Before the code commits:
+
+- **The authors' OK**, linked in the pull request: Zac Kyoti for Sidechain Compressor's stub label change, and
+  Sam Banks for moving CC Map onto `ev_midi_cc`.
+- **The hook index**, claimed on the agent board.
+
+Then, each as its own commit against `base/octatrack-next`:
+
+1. **The measuring twin first.** A development twin that admits the filter without a charge, and the three runs
+   [above](#the-filters-dsp-cost-static-estimate-to-be-measured) on a unit. Their figures go in the pull request
+   before the filter gets a price or anything is promoted.
+2. The entries in `dsp-sites.json` and `events.json`, the base's chain stub and CC dispatcher, Sidechain's stub label,
+   and the `pending-migration` row for CC Map.
+3. After the hook is in: the `midi:cc:<n>` claim kind in the gate, as its own pull request.
