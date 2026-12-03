@@ -175,6 +175,57 @@ Changed after this run, built but not run: the colours. At the developer's reque
 
 Not tested in 0.4.0: the lamps on a unit (MKII or MKI), by eye; another module lighting trig keys 1-8 at the same time; everything still open from 0.3.0.
 
+## The 0.4.0 test procedure on the unit
+
+**3 December 2026, the developer's MKII.** OS 1.40C. The development twin `4813a3e5` was RAM-booted with the developer's OK, never flashed; a power cycle returns the unit to release base `ddb56b72`. Source revision `9f17972c1`, clean tree. Package `bounce.mwrm`, SHA-256 `22e9087cf901cbd5368e17e1dcfc71e5c8d686faaed96e833741ba199478c00d` (`22e9087c`). The developer's own project was loaded. Bank A's Part 1 had unsaved changes and was left alone. The run used bank B, pattern B01, Part 1, whose working copy equalled its saved one (preflight: ready). Nothing was kept and the project was never saved.
+
+`npm run test:procedure -- bounce` stopped at its preflight on bank A: a changed Part, a pattern with trigs on 8 tracks, and no MIDI bridge. Its steps were then run one by one on bank B, with the commands from `--plan`:
+
+| Step | Result |
+| --- | --- |
+| 1 Software checks | `module:doctor -- --draft bounce`: passed (experimental lines green) |
+| 2 Beside every other module | judged by step 1's compatibility line (a draft) |
+| 3 Name the build | `module:dev -- bounce --build-only`: SHA-256 `22e9087c…` |
+| 4 DSP cost model | `cycle-scan.mjs check`: passed |
+| 5 Emulator rehearsal | not run by the procedure; the 0.4.0 emulator run is above |
+| 6 Read the unit | status, Part state and inventory read; nothing installed |
+| 7 Scripted unit pass | `device:test`: passed. Trial in RAM, rolled back; self-test passed; Part switches 12 of 12; inventory the same afterwards |
+| 8 Soak | **not run**: the twin offers the Mac no USB MIDI port (only mass storage), so the soak's program changes cannot reach it |
+| 9 Cost on the unit | `device:price`, 3 readings of 8 s a state, B01 playing: below |
+| 10 Put back | inventory as before; Part 1 on B01: nothing to put back, working = saved |
+
+**CPU.** The share of the frame interrupt, and the CPU meter:
+
+| State | Frame interrupt | Longest frame | CPU meter |
+| --- | --- | --- | --- |
+| Before (no module), `device:price` | 28.9 % | 39.2 % | 41.6 % |
+| Installed, BOUNCE closed (at rest), `device:price` | 28.8 % (adds −0.1, within the readings' spread) | 39.1 % | 41.5 % |
+| Installed, B01 playing, 2 s windows just before each take (3 takes) | 29.3 % | 39.1–39.4 % | 41.8–41.9 % |
+| While a take records: T4 alone, a window from the recorder's start to its end, 1.7 s (16 steps at 141 BPM), 3 takes | 35.2–35.4 % | 53.6–54.0 % | 51.0–51.5 % |
+
+The take adds about 6 points of the frame interrupt and 9.5 of the CPU meter while it records, and none were skipped. While recording, Bounce's own tick only reads the recorder's flag and the transport, so the rise is most likely stock's recorder writing the take. That is an inference: a stock recording of the same track, without Bounce, was not measured.
+
+**Edge cases on the unit.** All on T4 of B01, the pattern playing; the trial readout's tick count rose throughout, and `health` showed no crash and no stall:
+
+| Case | Seen |
+| --- | --- |
+| A bounce, then UNDO (4 times) | each take saved as a WAV named `B4-261203-…` (the first `B4-261203-1915`), a free name each time; after each UNDO bank B's Part 1 equalled its saved copy byte for byte. Before UNDO the working Part differed exactly in T4's FX1, FX2, machine (FLEX) and Flex slot (recorder buffer 4) |
+| A merge (T4 with T3), then UNDO | BOUNCED, SAVED AS `B4-261203-1922-2`; T3 was already muted in this project, so the mutes stayed `0x7c00`; after UNDO the Part equalled its saved copy and the mutes were unchanged |
+| RESET TRACK on T4, then UNDO | RESET T4 asked first, YES: TRACK RESET, T4 STATIC; after UNDO the Part equalled its saved copy |
+| A restart after UNDO (0.1.0's open question) | none in 6 UNDOs, over about 9 minutes of trial |
+
+The takes' WAV files stay on the developer's card (UNDO never deletes them).
+
+**Not run on the unit:**
+- the soak;
+- a project save and reload, and a power cycle, after a bounce;
+- a WAV save onto a full card;
+- the lamps by eye;
+- the agent's step 11 screenshots of every screen;
+- the submitter's stage 12.
+
+Once during the run, stock's Part Edit window was open on PART's actions, SAVE ALL highlighted. No script had sent FUNC+PART at that point, and it was closed without YES. The saved Part was checked afterwards and was unchanged.
+
 ## Stock flows
 
 Not tested. To compare with and without the module: REC alone (grid recording), TRACK + REC1/2/3 sampling, recorder trigs and RLEN, CUE routing and Studio mode, Part Edit's stock rows, Part Reload and Save, project save and reload, stock track mute.
