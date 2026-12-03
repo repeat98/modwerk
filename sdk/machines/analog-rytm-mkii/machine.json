@@ -108,14 +108,14 @@
       {
         "name": "Core image with the send bus",
         "unit": "bytes",
-        "value": 52545,
-        "note": "The base's send-bus variant (7e4ca6c9), for a set with a send effect: 40,677 bytes .run plus 11,868 bytes .bss. It reserves no work area: the effect that runs works in the shared area the modules leave free (CHORUS and FLANGER ask for 16 KB, PHASER none)."
+        "value": 52713,
+        "note": "The base's send-bus variant (19c2d679), for a set with a send effect: 40,845 bytes .run plus 11,868 bytes .bss. It reserves no work area: the effect that runs works in the shared area the modules leave free (CHORUS and FLANGER ask for 16 KB, PHASER none)."
       },
       {
         "name": "Core image with the digital voices",
         "unit": "bytes",
-        "value": 34827,
-        "note": "The base's voices variant (b94a5ce2), for a set with a digital voice machine and no send effect: send-bus's digital voices without the send bus, its pages, its clock or the FX list, 23,795 bytes .run plus 11,032 bytes .bss."
+        "value": 34995,
+        "note": "The base's voices variant (d15d3bb4), for a set with a digital voice machine and no send effect: send-bus's digital voices without the send bus, its pages, its clock or the FX list, 23,963 bytes .run plus 11,032 bytes .bss."
       }
     ]
   },

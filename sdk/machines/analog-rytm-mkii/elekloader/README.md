@@ -171,8 +171,8 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
 | plain | `442ca20c` | 19,647 | 9,568 | 460 |
-| voices | `b94a5ce2` | 23,795 | 11,032 | 537 |
-| send-bus | `7e4ca6c9` | 40,677 | 11,868 | 948 |
+| voices | `d15d3bb4` | 23,963 | 11,032 | 538 |
+| send-bus | `19c2d679` | 40,845 | 11,868 | 949 |
 
 Every variant has a 110-byte `.boot`. Release bases carry the USB link's identity, load and diagnostics log
 (`common`), not the runtime loader: `sdk/runtime` is GPL-3.0-or-later and a release set may hold GPL-2.0-only modules,
