@@ -171,6 +171,8 @@ The stem levels vary by run: three readings in a row, with nothing changed, gave
 
 Changed after this run, built but not run: every save that fails (stock's error, no answer within 30 s, which a full card gives, no free name, the pool not ready) now shows NOT SAVED: TAKE IN BUFFER / SAVE IT IN AUDIO EDITOR until a key, instead of a short message or closing silently after 100 s. The developer's suggestion, 3 December 2026.
 
+Changed after this run, built but not run: the colours. At the developer's request (3 December 2026) every key that can be tapped lights yellow (the trig keys have no white) and the tracks in the take green, the active one included; key 8 stays dark while MASTER TRACK is on.
+
 Not tested in 0.4.0: the lamps on a unit (MKII or MKI), by eye; another module lighting trig keys 1-8 at the same time; everything still open from 0.3.0.
 
 ## Stock flows

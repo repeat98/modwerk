@@ -19,7 +19,7 @@
     "overview": "Bounce In Place records the active track, and any other tracks you pick, for exactly one pattern length (in per-track mode the track's own length; merged tracks until their lengths meet), with their effects. When the take ends, the active track becomes a Flex machine playing it, with its FX off, stock AMP and one trig on step 1, and the take is saved as a WAV (B<track>-YYMMDD-HHMM) with the track's buffer assigned to it, so it reloads once you save the project. The other merged tracks are muted with stock's mute. RESET TRACK makes a track a fresh STATIC track. UNDO brings back the last bounce or reset until the next power cycle or project change. It uses no effect slot.",
     "highlights": [
       "DOWN then REC, or FUNC+PART > BOUNCE, opens BOUNCE for the active track.",
-      "Press trig keys 1-8 to merge more tracks into the active track's take; the keys light the track red and merged tracks green.",
+      "Press trig keys 1-8 to merge more tracks into the active track's take; tappable keys light yellow, tracks in the take green.",
       "Records on the instrument's own tempo and length, starting on the next step 1.",
       "The take is saved to the project, the track becomes a Flex machine playing it, and UNDO BOUNCE restores it."
     ],
@@ -91,7 +91,7 @@
     "location": "Hold DOWN and press REC, or FUNC+PART (Part Edit) > BOUNCE.",
     "steps": [
       "Select the destination track with its TRACK key.",
-      "Hold DOWN, then press REC: BOUNCE opens with the active track inverted and its trig key red.",
+      "Hold DOWN, then press REC: BOUNCE opens with the active track inverted; trig keys light yellow, the active track green.",
       "Press trig keys 1-8 to add or remove tracks, then YES to arm; NO closes without changes."
     ],
     "screenshots": []

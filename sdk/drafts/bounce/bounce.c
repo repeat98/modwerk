@@ -565,8 +565,8 @@ static void undo(void)
     show("UNDONE");
 }
 
-/* ---- the trig key lamps: while BOUNCE is open or armed, keys 1-8 show the merge (the track
- * red, merged tracks green, the rest dark). Stock's steady bytes are kept as stock last drew
+/* ---- the trig key lamps: while BOUNCE is open or armed, keys 1-8 show the merge (tappable
+ * yellow, the tracks in the take green, T8 dark while MASTER TRACK is on). Stock's steady bytes are kept as stock last drew
  * them and put back when the window closes; stock's own drawing comes back on its next pass.
  * Nothing runs while the lamps are stock's. ---- */
 static uint8_t lamps_on, lamp_stock[2], lamp_mine[2];
@@ -583,8 +583,8 @@ static void lamps(void)
         if (want) {
             for (unsigned k = 0; k < 4u; ++k) {
                 unsigned t = r * 4u + k;
-                if (t == arm.track) v |= (uint8_t)(1u << (2u * k));
-                else if (arm.merged & (1u << t)) v |= (uint8_t)(2u << (2u * k));
+                if (t == arm.track || (arm.merged & (1u << t))) v |= (uint8_t)(2u << (2u * k));   /* in: green */
+                else if (t != 7u || !U8(MASTER_TRACK)) v |= (uint8_t)(3u << (2u * k));          /* tappable: yellow */
             }
             v ^= U8(LED_TIMED + r);     /* a stock flash on these keys must not invert them */
         } else v = lamp_stock[r];
