@@ -311,6 +311,27 @@ Once during the run, stock's Part Edit window was open on PART's actions, SAVE A
 - a project never saved;
 - the submitter's stage 12.
 
+## The release run: test:procedure on package 196de6d7
+
+**3 December 2026, the developer's MKII**, OS 1.40C. Development twin `7d1223b1` of base 0.8.5, built from the developer's own 1.40C with `--usb-midi` added (the earlier twin `4813a3e5` offered no USB MIDI port, which the soak needs), RAM-booted, never flashed. Release base 0.8.5 (`ddb56b72`) stays flashed. Source `02cd1555` (the draft, before the listing commit; the listed folder builds the same package). Package SHA-256 `196de6d7ea754be27946d6090b2f1346b00f6eb172d5e5e928fe2aa029571458`. Bank B, pattern B01, Part 1. `npm run test:procedure -- bounce`, 394 s:
+
+| Step | Result |
+| --- | --- |
+| 1 Software checks | passed (`module:doctor -- --draft bounce`) |
+| 2 Beside every other module | not run on the unit; `modules:compat` installs it beside every active module and the base |
+| 3 Name the build | passed: `196de6d7` |
+| 4 DSP cost model | passed |
+| 5 Emulator rehearsal | passed (twin `7d1223b1` in `ot_emu`, not hardware evidence) |
+| 6 Read the unit | passed: Part 1 on B01, working = saved; the procedure saved that Part once (unchanged) so that its RELOAD works at the end |
+| 7 Scripted unit pass | passed (`device:test`, 12 Part switches) |
+| 8 Soak | passed: 2,400 operations in 122 s (19.7 a second), health replies median 12 ms, most 48; Part 1 reloaded afterwards, working = saved |
+| 9 Cost on the unit | passed: frame interrupt 28.4 % before and 28.4 % installed and unused (0 points), CPU meter 41.0 % and 40.7 %, B01 playing |
+| 10 Put back | passed: inventory empty, Part 1 working = saved |
+
+Steps 11 and 12 (by hand, and the developer's stage) are the runs on the same package recorded above: the edge cases on twin `4813a3e5` and the developer's report.
+
+**A test-tool fix found on the way.** The first run of this procedure failed at the soak's put-back: the device tool's RELOAD sent FUNC+PART, UP x3, DOWN, YES, made for stock's one-column PART menu. With Bounce installed the base opens its two-column Part Edit window, which remembers its cursor (it was on BOUNCE > UNDO), so those keys landed on BOUNCE's actions: the readout showed RESET TRACK's confirm (phase 7), then NO cancelled it and nothing was reset. The tool now presses LEFT, UP x3 and RIGHT first, which reaches PART's actions in the two-column window and changes nothing in stock's menu (both seen on the unit, screenshots, 3 December 2026). Commit `02cd1555`.
+
 ## Key-press cost, package 196de6d7 (emulator)
 
 **3 December 2026, `ot_emu`** (octabam `f7d72906`, `--dsp --frame`, MKII panel) on the development twin `4813a3e5` of base 0.8.5, the developer's MAIN OS 1.40C, an emulated card with the BOUNCE project. Package `196de6d7` in a trial (`device.mjs try`), the same package the unit ran. Instructions counted with `watch`/`hits` between the base's key call (`0x40061dc8`) and its return, and its UI tick call (`0x40061e94`) and its return; each count includes the stock code and interrupts that ran inside the call. Not hardware evidence.

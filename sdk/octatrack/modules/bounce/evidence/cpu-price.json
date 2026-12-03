@@ -1,49 +1,49 @@
 {
   "module": "bounce",
   "version": "0.4.0-experimental",
-  "base": "development twin 4813a3e5 of release base 0.8.5 (ddb56b72 flashed), RAM-booted",
-  "scene": "Octatrack MKII, the developer's project SALVA 4, bank B pattern B01 Part 1 playing at 141 BPM; installed and not used by any key press, menu or setting",
+  "base": "development twin 7d1223b1 of base 0.8.5 (ddb56b72 flashed)",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
   "inputs": {
     "transport": "playing"
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-12-03T21:39:36.441Z",
+  "measuredAt": "2026-12-03T23:01:02.446Z",
   "result": {
     "id": "bounce",
     "version": "file",
     "packageSha256": "196de6d7ea754be27946d6090b2f1346b00f6eb172d5e5e928fe2aa029571458",
     "before": {
-      "frame": 23.7,
-      "frameMax": 32,
-      "frames": 67364,
+      "frame": 28.4,
+      "frameMax": 39.1,
+      "frames": 67326,
       "skipped": 0,
-      "cpu": 36.1,
-      "dsp1to4": 32.8,
-      "dsp5to8": 39.8,
-      "dsp1to4Peak": 33.9,
-      "dsp5to8Peak": 43.5,
+      "cpu": 41,
+      "dsp1to4": 38.6,
+      "dsp5to8": 47,
+      "dsp1to4Peak": 39.6,
+      "dsp5to8Peak": 48,
       "readings": 3,
       "spread": {
-        "frame": 0,
-        "cpu": 0,
+        "frame": 0.1,
+        "cpu": 0.5,
         "dsp1to4": 0,
         "dsp5to8": 0,
         "frameMax": 0.4,
-        "dsp1to4Peak": 0.1,
-        "dsp5to8Peak": 3.6
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.8
       }
     },
     "atRest": {
-      "frame": 23.7,
-      "frameMax": 32.1,
-      "frames": 67354,
+      "frame": 28.4,
+      "frameMax": 38.8,
+      "frames": 67337,
       "skipped": 0,
-      "cpu": 36.2,
-      "dsp1to4": 32.8,
-      "dsp5to8": 39.8,
-      "dsp1to4Peak": 33.9,
-      "dsp5to8Peak": 43.5,
+      "cpu": 40.7,
+      "dsp1to4": 38.6,
+      "dsp5to8": 47,
+      "dsp1to4Peak": 39.7,
+      "dsp5to8Peak": 48,
       "readings": 3,
       "spread": {
         "frame": 0,
@@ -52,15 +52,15 @@
         "dsp5to8": 0,
         "frameMax": 0.3,
         "dsp1to4Peak": 0.1,
-        "dsp5to8Peak": 3.6
+        "dsp5to8Peak": 0.8
       }
     },
     "atRestAdds": {
       "frame": 0,
-      "cpu": 0.1,
+      "cpu": -0.3,
       "dsp1to4": 0,
       "dsp5to8": 0,
-      "dsp1to4Peak": 0,
+      "dsp1to4Peak": 0.1,
       "dsp5to8Peak": 0
     },
     "rolledBack": true

@@ -25,12 +25,17 @@ BOUNCE shows the merge as inverted track names and on trig keys 1-8 (the active 
 
 ## Usage
 
-### Quick tutorial: bounce two tracks into one
+1. Select the track to bounce into, then hold DOWN and press REC (or FUNC+PART > BOUNCE > BOUNCE T*n*).
+2. Press trig keys 1-8 to merge other tracks in, then YES to arm; the take starts on the next pattern start.
+3. When BOUNCE reads BOUNCED, SAVED AS, the track plays the take. Save the project to keep it; FUNC+PART > BOUNCE > UNDO goes back.
 
-1. Select T1 with its TRACK key. Hold DOWN and press REC: BOUNCE opens with T1 inverted.
-2. Press trig key 2: T2 is inverted too, so it is merged into T1's take. Press YES: BOUNCE reads WAITS FOR PATTERN START (PRESS PLAY when stopped).
-3. Play the pattern. At the pattern start BOUNCE reads RECORDING ONE PASS; after one pass the take is saved and BOUNCE reads BOUNCED, SAVED AS B1-…. T1 now plays the take on a Flex machine with one trig, and T2 is muted.
-4. Save the project to keep the take's link. To go back, FUNC+PART > BOUNCE > UNDO.
+### Quick tutorial
+
+1. Select the track to bounce into with its TRACK key, here T1.
+2. Hold DOWN and press REC: BOUNCE opens with T1 inverted and its trig key red.
+3. Press trig key 2 to merge T2 into the take, then YES to arm it; press PLAY if the sequencer is stopped.
+4. After one pattern pass BOUNCE reads BOUNCED, SAVED AS with the WAV's name: T1 plays the take as a Flex machine and T2 is muted. Save the project to keep the link.
+5. To go back, FUNC+PART > BOUNCE > UNDO.
 
 ## How it works
 
