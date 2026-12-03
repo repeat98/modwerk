@@ -15,7 +15,7 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "95aa5fc5e81f0704c0895a3c1a1d94d1bb04d081",
+        "commit": "4077b1f89dab03dc4d079778a4bf328adcf7e91d",
         "path": "sdk/imports/packages/audio-in-fx/audio-in-fx-0.3.1-experimental-os1.74.elemod"
       },
       "title": "Improved FX Routing",
