@@ -44,11 +44,13 @@ class Constants(unittest.TestCase):
         self.assertEqual([(h << 24) | l for h, l in R.TIME_DIVIDENDS], n["dividends"])
         self.assertEqual(list(R.T0), n["T0"])
         self.assertEqual(list(R.LAYERS), n["LAYERS"])
+        self.assertEqual(list(R.LN), n["LN"])
+        self.assertEqual(R.ATTACK, n["ATTACK"])
 
     def test_engine_carries_the_same_hex(self):
         text = (HERE / "engine.asm").read_text().lower()
-        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.LAYERS) + list(R.MASKS) + [
-                R.REVERSE, R.SLIDE_UP, R.SLIDE_DOWN, R.SEED, R.LFSR_TAPS, R.MAKEUP, R.ACT_SCALE, R.TAIL_MIN,
+        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.LAYERS) + list(R.MASKS) + list(R.LN) + [
+                R.REVERSE, R.ATTACK, R.SEED, R.LFSR_TAPS, R.ACT_SCALE, R.TAIL_MIN,
                 R.TAIL_RANGE, R.TAIL_END, R.THIRD, R.DRIVE]:
             self.assertIn(f"#>${w:06x}", text)
 
@@ -128,7 +130,8 @@ class Behaviour(unittest.TestCase):
             self.assertEqual(m.x[0x6c], n)
             self.assertEqual(sorted(m.x[R.PERM:R.PERM + n]), list(range(n)))
 
-    def test_slide_glides_its_heads(self):
+    def test_slide_glides_its_heads_evenly(self):
+        # A both up an octave, B both down, C one up and one down: the change a block is x (1 + c), c = ln(T) x 16 / chunk.
         want = {0: (1, 1), 1: (-1, -1), 2: (1, -1)}
         for v, (up, down) in want.items():
             m = R.Model()
@@ -139,30 +142,83 @@ class Behaviour(unittest.TestCase):
                 if m.x[0x06]:
                     break
             sign = lambda w: (w > 0) - (w < 0)  # noqa: E731
-            self.assertEqual((sign(m.x[0x6a]), sign(m.x[0x63])), (up, down), v)
-            # half a loop on at the start, then the block just played (16 samples, gliding from a rate of 1)
-            self.assertLess(abs(m.x[0x60] - (m.x[0x0c] >> 1) - 16), 3)
+            self.assertEqual((sign(m.x[0x63]), sign(m.x[0x68])), (up, down), v)
+            self.assertEqual(m.x[0x6b], 0)                  # head 0 rests in SLIDE
+            # the second loop starts half a window on, plus how late the start was (under a block), then a block played
+            self.assertTrue(12 <= m.x[0x65] - (m.x[0x11] >> 1) <= 34, m.x[0x65] - (m.x[0x11] >> 1))
+        # over a chunk an octave up lands near a rate of 2, evenly: half way it is near the square root of 2
+        m = R.Model()
+        m.x[0x34] = 4096
+        c = m.glide(R.UP)
+        rate, rates = R.ONE, []
+        for _ in range(4096 // 16):
+            rate = R.hi(R.mpy(rate, c) + R.ld(rate))
+            rates.append(rate)
+        self.assertAlmostEqual(rates[-1] / R.ONE, 2.0, delta=0.02)
+        self.assertAlmostEqual(rates[len(rates) // 2 - 1] / R.ONE, 2 ** 0.5, delta=0.02)
 
     def test_a_head_is_silent_at_the_window_ends(self):
-        # The fade by position: at either end of the window a head contributes almost nothing, so a wrap is silent.
+        # The fade by position: at either end of the window a head gives almost nothing, so a wrap is silent.
         m = R.Model()
-        m.x[0x0c] = 1000
+        m.x[0x11] = 1000
         m.x[0x33] = 0x100000
-        m.fade()
-        for pos, most in ((0, 0), (999, 0x40000)):
-            m.x[0x0d], m.x[0x0e], m.x[0x0f], m.x[0x6a], m.x[0x6b] = pos, 0, 0, 0, 0x7fffff
-            m.ring[:] = [0x200000] * R.R
-            acc = m.head(*R.HEADS[0], 0)
-            self.assertLessEqual(abs(R.hi(acc)), most, pos)
+        m.fade(1000)
+        m.ring[:] = [0x200000] * R.R
+        for pos, most in ((0, 0), (999, 0x40000), (500, 0x7fffff)):
+            m.x[0x0d], m.x[0x0e], m.x[0x0f] = pos, 0, 0
+            m.head(*R.HEADS[0])
+            self.assertLessEqual(abs(m.x[0x55]), most, pos)
+        self.assertGreater(m.x[0x55], 0x100000)          # in the middle it is whole
+
+    def test_heads_take_the_newest_window_at_their_own_wraps(self):
+        # LAYER over a slice of several chunks: each head changes over to the next chunk's window as it wraps, not
+        # all at once, so for a while old and new loops sound together.
+        m = R.Model()
+        x = noise(10, 16 * 3000)
+        row = R.pblock(knobs(act=127, time=4, rpt=1, type=R.LAYER, var=0), tempo(120))
+        mixed = False
+        for b in range(0, len(x), 16):
+            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+            starts = {m.x[st] for st, *_ in R.HEADS}
+            if m.x[0x06] and len(starts) > 1:
+                mixed = True
+        self.assertTrue(mixed)
+
+    def test_layer_spreads_its_heads_with_wide(self):
+        x = noise(11)
+        l0, r0, _ = R.render(x, x, {0: knobs(act=127, time=1, mix=127, type=R.LAYER)})
+        l1, r1, _ = R.render(x, x, {0: knobs(act=127, time=1, mix=127, type=R.LAYER, wide=127)})
+        self.assertEqual(l0, r0)
+        self.assertNotEqual(l1, r1)
+
+    def test_shufl_slices_start_on_the_grid(self):
+        # A slice that starts up to a block late starts that far in, so it sounds on time.
+        m = R.Model()
+        x = noise(12, 16 * 800)
+        row = R.pblock(knobs(act=127, time=1, type=R.SHUFL, var=0))
+        seen = []
+        setrep = m.setrep
+        def watched():
+            setrep()
+            seen.append((m.x[0x0d], m.x[0x07]))
+        m.setrep = watched
+        for b in range(0, len(x), 16):
+            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+        self.assertTrue(seen)
+        self.assertTrue(all(p == late for p, late in seen))
+        self.assertTrue(any(late for _, late in seen))
 
     def test_tail_rings_on_after_a_loop(self):
+        # Loops, then none from block 680: the last loop ends within a slice; TAIL 0 is a short release (gone a few
+        # blocks on), and longer TAILs ring on for longer.
         x = noise(7)
-        def ringing(tail):
+        def ringing(tail, frm):
             rows = {0: knobs(act=127, time=1, mix=96, tail=tail), 680: knobs(act=0, time=1, mix=96, tail=tail)}
             out = R.render(x, x, rows)[0]
-            return sum(1 for a, b in zip(x[16 * 900:], out[16 * 900:]) if abs(a - b) > 2)
-        self.assertEqual(ringing(0), 0)
-        self.assertGreater(ringing(127), ringing(40))
+            return sum(1 for a, b in zip(x[16 * frm:], out[16 * frm:]) if abs(a - b) > 2)
+        self.assertEqual(ringing(0, 900), 0)
+        self.assertGreater(ringing(40, 900), 0)
+        self.assertGreater(ringing(127, 900), ringing(40, 900))
 
     def test_it_falls_silent_after_the_input_stops(self):
         x = noise(8, FS * 7)

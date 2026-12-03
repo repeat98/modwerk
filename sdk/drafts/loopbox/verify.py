@@ -11,7 +11,7 @@ composed image, the real dispatcher and allocator, the panel and the sound on a 
 
 Gates:
   1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a
-     prefix of another (case-blind), the state stays inside X:(r7+$00..$77), and proc returns with every
+     prefix of another (case-blind), the state stays inside X:(r7+$00..$7a), and proc returns with every
      modifier register it set to a modulus linear again.
   2. Bit for bit the model: every TYPE and VAR looping at every slice, the defaults at three tempos, TIME 1/4
      and 1/2 through every chunk, every
@@ -41,7 +41,7 @@ import dsp_gate as G  # noqa: E402
 import reference as R  # noqa: E402
 
 SOURCE = HERE / "engine.asm"
-STATE_LAST = 0x77
+STATE_LAST = 0x7a
 
 
 def knobs(base=R.DEFAULTS, **kw):
@@ -91,7 +91,7 @@ def main():
                and int(re.search(r"\(r[0-7]\+\$([0-9a-fA-F]+)\)", l).group(1), 16) > 0x3f]
         gate("1 every lua (Rn+aa) offset is within its 7 bits (at most $3f)", not far, "; ".join(far))
         offsets = G.state_offsets(SOURCE.read_text())
-        gate("1 state inside X:(r7+$00..$77)", bool(offsets) and offsets[-1] <= STATE_LAST, f"(highest ${offsets[-1]:02x})")
+        gate("1 state inside X:(r7+$00..$7a)", bool(offsets) and offsets[-1] <= STATE_LAST, f"(highest ${offsets[-1]:02x})")
 
         # 2. bit for bit the model
         n = 16 * 3000

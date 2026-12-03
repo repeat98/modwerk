@@ -9,7 +9,7 @@ Loopbox is an automatic micro-looper for an audio track's FX2 slot. It keeps the
 - **SHUFL** cuts the loop into slices and replays them in a new order, as a repeating sequence.
 - **SLIDE** glides two overlapping loops in pitch.
 
-Each type has variations A to D. Each read head fades in and out of the loop by its own position, so loops at any speed are click-free. MIX sets how far the loops replace the track, and TAIL lets a loop ring on after it ends.
+Each type has variations A to D. Each read head fades in and out of the loop by its own position, so loops at any speed are click-free. When a new loop comes along, the heads change over to it one by one as they come round, so old and new loops overlap for a moment instead of leaving a gap. MIX sets how far the loops replace the track, and TAIL lets a loop ring on after it ends.
 
 ## Controls
 
@@ -20,11 +20,11 @@ Each type has variations A to D. Each read head fades in and out of the loop by 
 | Main | C | SHAP | 0-127 | 32 | The loops' fades: short at 0 (1/64 of a loop), rising evenly to a full swell. |
 | Main | D | RPT | 1-8 | 2 | How many times the loop cycles in a chunk: 1 plays the whole chunk once, 8 loops an eighth of it eight times. |
 | Main | E | MIX | 0-127 | 64 | Up to 96 the track plays dry between loops and ducks under each one; from 96 to 127 the dry fades out, so 127 is the loops alone. |
-| Main | F | TAIL | 0-127 | 64 | After a loop, its heads loop on and fade: 0 none, 127 about 3 s. |
+| Main | F | TAIL | 0-127 | 64 | After a loop, its heads loop on and fade: 0 a short release (about 50 ms), 127 about 3 s. A loop that starts over a tail picks up from there. |
 | Setup | A | TYPE | LAYER, SHUFL, SLIDE | LAYER | Which kind of loop (above). |
 | Setup | B | DIRT | 0-127 | 0 | Grit on the loops: sample-rate reduction, harder crush and clipping drive. |
-| Setup | C | VAR | A-D | A | LAYER: A octaves up and down, B a fifth up and a fourth down, C reversed and an octave down, D random speeds. SHUFL: A 4 slices, B 8, C 4 with every other one reversed, D 8 slices each played as a ratchet. SLIDE: A both up an octave, B both down, C one up and one down, D both to a random speed. |
-| Setup | D | WIDE | 0-127 | 0 | Ping-pong: loops alternate left and right this far. |
+| Setup | C | VAR | A-D | A | LAYER: A octaves up and down, B a fifth up and a fourth down, C reversed and an octave down, D random speeds. SHUFL: A 4 slices, B 8, C 4 with every other one reversed, D 8 slices each played as a ratchet. SLIDE: A both up an octave, B both down, C one up and one down, D both to a random speed; each glide is even in semitones. |
+| Setup | D | WIDE | 0-127 | 0 | Stereo: LAYER's and SLIDE's extra loops spread left and right this far; SHUFL's slices ping-pong. |
 | Setup | E | RAND | 0-127 | 0 | Chaos: random loop counts, speeds, glide targets and places. |
 | Setup | F | DGRD | 0-127 | 0 | Degrade: a tail grows dirtier as it fades. |
 
@@ -61,5 +61,5 @@ None yet.
 
 ## Develop
 
-- Hear it: `npm run module:dev -- loopbox --cycles 331 --cycles-kind executed --state 120 --buffer 15870 --slots fx2`.
+- Hear it: `npm run module:dev -- loopbox --cycles 340 --cycles-kind executed --state 123 --buffer 15870 --slots fx2`.
 - Check it: `npm run module:doctor -- --draft loopbox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.

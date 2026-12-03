@@ -9,66 +9,71 @@
 ; A slice is TIME (1/64 to 1/2) at the project's tempo (tempo24 at r6+$13).
 ; It plays as 1, 2, 4, 8, 16 or 32 chunks of at most 7,900 samples. At each
 ; slice boundary, judged at the start of a call (a block of 16 frames at most)
-; and with a chunk captured, ACT is the chance that the slice loops. A loop
-; takes the latest chunk / RPT of the ring as its window, once a chunk, and
-; plays it with three read heads that wrap inside the window:
+; and with a chunk captured, ACT is the chance that the slice loops. Each chunk
+; of a loop makes the latest chunk / RPT of the ring the newest window, played
+; by three read heads:
 ;   LAYER  heads at 1/2, 1/4 and 1/4: the loop at its speed, and A an octave
 ;          up and down, B a fifth up and a fourth down, C reversed and an
 ;          octave down, D two random speeds
-;   SHUFL  one head: the window cut into 4 (A, C) or 8 (B, D) slices played in
-;          a shuffled order, RPT times (C reverses every other slice, D plays
-;          each slice's first half twice)
-;   SLIDE  two heads half a window apart, gliding over the chunk: A up an
-;          octave, B down an octave, C one up and one down, D to a random speed
-; Each head fades by its own position, min(p, W - p) x K (K = 2^28 / F, F the
-; window x SHAP's share, at least 64 samples), so a head at any speed wraps
-; without a click; the chunk has its own envelope over it. The window always
-; lies behind the write position and a loop lasts a chunk at a time, so the
-; writer never reaches it. TAIL (slot 5): when a loop ends its heads loop on,
-; steady in pitch, under a gain that decays a sample at c (about 3 s to
-; -60 dB at 127; 0 no tail) until -72 dB or the next loop. Should the writer
-; come within 32 samples of the window, the ring freezes; a loop due then ends
-; the tail and waits for a fresh chunk. After a second of silence in no loop
-; starts; after four, any loop or tail stops and the ring records again.
+;   SHUFL  head 0: the window cut into 4 (A, C) or 8 (B, D) slices played in a
+;          shuffled order, RPT times, each as far in as its event is late (C
+;          reverses every other slice, D plays each slice's first half twice)
+;   SLIDE  heads 1 and 2, half a window apart, gliding over the chunk by
+;          x (1 + c) a block, even in semitones: A up an octave, B down an
+;          octave, C one up and one down, D to a random speed
+; Every head wraps at the newest window's length and, at a wrap, takes the
+; newest window: there its fade, min(p, W - p) x K (K = 2^28 / F, F the
+; window x SHAP's share, at least 64 samples), is nothing, so the heads change
+; over one by one and old and new loops overlap without a click. A loop that
+; starts from silence sets every head on its window at once. The loop's level
+; G rises to whole in about 5 ms when a loop starts and, when it ends, falls at
+; TAIL's rate (about 50 ms to -60 dB at 0, 3 s at 127) while the heads loop on,
+; steady in pitch; a loop starting over a tail picks up from there. WIDE spreads
+; heads 1 and 2 left and right (LAYER, SLIDE) or ping-pongs SHUFL's slices.
+; Should the writer come within 32 samples of a window still sounding during a
+; tail, the ring freezes; while a loop plays, a head whose window it nears
+; takes the newest at once. After a second of silence in no loop starts; after
+; four, any loop or tail stops and the ring records again.
 ;
 ; Knobs (value<<16): page 1 TIME r6+0 (0-5), ACT r6+1, SHAP r6+2, RPT r6+3
 ; (0-7: 1-8 cycles), MIX r6+4, TAIL r6+5; page 2 TYPE slot 6 (r6+$c bits 16-23,
 ; 0-2), DIRT slot 7, VAR slot 8 (r6+$d bits 16-23, 0-3), WIDE slot 9, RAND
 ; slot 10, DGRD slot 11. MIX glides per sample and snaps within 64 LSB. Between
 ; loops the track plays dry (a tail echoes over it at MIX); while a loop plays
-; the dry ducks by D x the chunk's envelope (D = 4/3 MIX, whole at 96); from 96
-; to 127 the dry fades out everywhere: 127 is the loops alone.
+; the dry ducks by D x G (D = 4/3 MIX, whole at 96); from 96 to 127 the dry
+; fades out everywhere: 127 is the loops alone.
 ;
-; State (X, offsets from r7; init clears $00..$77):
+; State (X, offsets from r7; init clears $00..$7a):
 ;   $00 ring base (Y)   $01 live (an FX2-sized slot)   $02 write index
 ;   $03 the write step (1)   $04 samples captured   $05 LFSR   $06 playing
-;   $07 samples into the slice   $08 a chunk   $09 events left in the chunk
-;   $0a event number   $0b window start (Y)   $0c W, the window less one
+;   $07 samples into the slice (after an event: how late it is)   $08 a chunk
+;   $09 events left in the chunk   $0a event number   $0b head 0's window (Y)
 ;   $0d/$0e head 0 position hi/lo   $0f head 0 rate (Q21)
-;   $10 the chunk's phase u   $11 its step   $12 its fade slope Am   $13 K, the heads' fade slope
-;   $14 crush mask (whole)   $15 the tail's gain   $16 the loop (chunk / RPT)   $17 the tail's decay
+;   $10 the newest window (Y)   $11 its W, the length less one   $13 K, the heads' fade slope
+;   $14 crush mask (whole)   $15 G, the loop's level   $16 the loop (chunk / RPT)   $17 G's rate
 ;   $18 a tail playing   $19 samples to the next event   $1a/$1b MIX target/run   $1c the dry's gain
-;   $1d TYPE   $1e VAR   $1f ACT   $20 Am from SHAP   $21 RPT   $22 TIME   $23 tempo24
-;   $24-$27 random speeds (Q21)   $2c seeded   $2d the phase's wrap (never)   $2e/$2f the frame's L/R
-;   $30 the heads' sum   $31 the loop   $32 TAIL's decay   $33 SHAP's share of a window   $34 the chunk now
-;   $36-$3b LAYER's speeds for A-C   $3f P (1 in a loop)
+;   $1d TYPE   $1e VAR   $1f ACT   $20 G's target   $21 RPT   $22 TIME   $23 tempo24
+;   $24-$27 the speeds T0 (Q21)   $28-$2b |ln T0| / 2 (Q23)   $2c seeded   $2e/$2f the frame's L/R
+;   $30 the heads' sum   $32 TAIL's decay   $33 SHAP's share of a window   $34 the chunk now
+;   $36-$3b LAYER's speeds for A-C   $3c/$3d the side's gains (heads 1 and 2)   $3f P (1 in a loop)
 ;   $40 chunks in a slice of TIME   $41 the chunk's place in it   $42 chunks left in the loop
 ;   $43 D, the loop's gain   $44 K, the dry's ceiling   $45 events in a chunk (RPT, x N for SHUFL)
 ;   $46 the crush mask (DIRT's)   $47 DIRT's hold N   $48 its countdown   $49 the held sample
-;   $4a/$4b DIRT's drive and level   $4c/$4d WIDE's left/right gain   $4e WIDE   $4f RAND   $50 DGRD
+;   $4a/$4b DIRT's drive and level   $4c/$4d WIDE's ping-pong gains   $4e WIDE   $4f RAND   $50 DGRD
 ;   $51 DIRT   $52 scratch   $53 samples of silence in   $54 the call's loudest input
 ;   $55-$57 the heads' faded reads (scratch)   $58-$5f DIRT's crush masks
-;   $60-$64 head 1: position hi/lo, rate, glide, gain   $65-$69 head 2: the same (no glide)
-;   $6a/$6b head 0's glide and gain   $6c SHUFL's N   $6d a slice   $6e the window's ring index
-;   $6f-$76 SHUFL's slice order   $77 the tail's hold (the chunk's envelope whole)
-; Nothing above $77 is touched. Every product is the signed mpy/mac x0,y1
+;   $60-$62 head 1: position hi/lo, rate   $63 its glide   $64 its gain
+;   $65-$67 head 2: the same   $68 its glide   $69 its gain   $6b head 0's gain
+;   $6c SHUFL's N   $6d a slice   $6e the newest window's ring index   $6f-$76 SHUFL's slice order
+;   $77 the side   $78 head 1's window (Y)   $7a head 2's window (Y)
+; Nothing above $7a is touched. Every product is the signed mpy/mac x0,y1
 ; form. Labels are gb and two characters, so none is another's prefix.
 ; CYCLES_FORWARD_BRANCHES
 init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
-        do      #$78,>gbi0
+        do      #$7b,>gbi0
         move    a,x:(r5)+
 gbi0:
         nop
@@ -78,6 +83,9 @@ gbi0:
         move    x:(r4),x0
         move    x0,x:(r7+$00)
         move    x0,x:(r7+$0b)
+        move    x0,x:(r7+$78)
+        move    x0,x:(r7+$7a)
+        move    x0,x:(r7+$10)
         move    x0,a
         move    #>$4000,x0
         sub     x0,a
@@ -88,9 +96,6 @@ gbi0:
         move    b,x:(r7+$01)
         move    #>$1,x0
         move    x0,x:(r7+$03)
-        move    #>$7fffff,x0
-        move    x0,x:(r7+$15)
-        move    x0,x:(r7+$2d)
         move    #>$123456,x0
         move    x0,x:(r7+$05)
         move    #>$080000,x0
@@ -115,6 +120,14 @@ gbi0:
         move    x0,x:(r7+$3b)
         move    #>$ffffff,x0
         move    x0,x:(r7+$14)
+        move    #>$58b90c,x0
+        move    x0,x:(r7+$28)
+        move    #>$2c5c86,x0
+        move    x0,x:(r7+$29)
+        move    #>$2c5c86,x0
+        move    x0,x:(r7+$2a)
+        move    #>$464faa,x0
+        move    x0,x:(r7+$2b)
         move    #>$ffffff,x0
         move    x0,x:(r7+$58)
         move    #>$fff000,x0
@@ -166,10 +179,6 @@ proc:
         add     x0,b
         move    b1,x0
         move    x0,x:(r7+$33)
-        move    #>$1ffff,a
-        move    #>$fffffe,a0
-        bsr     gbdi
-        move    x0,x:(r7+$20)
 ; RPT: slot 3, 0-7, one more repeat
         move    x:(r6+$3),a
         and     #>$7f0000,a
@@ -195,11 +204,6 @@ proc:
         mpy     x0,y1,a
         move    #>$0001b6,y0
         add     y0,a
-        move    x1,b
-        move    #>$10000,y0
-        cmp     y0,b
-        move    #>$0,y1
-        tlt     y1,a
         move    a,x:(r7+$32)
 ; MIX: 127 and above exactly full wet
         move    x:(r6+$4),a
@@ -362,7 +366,8 @@ gbsd:
         move    x:(r7+$1a),y0
         tlt     y0,b
         move    b1,x:(r7+$1b)
-; The tail: over below -72 dB; the writer kept off its window by a freeze.
+; The tail: over below -72 dB; the writer kept off every window still sounding (the newest, each head's with a
+; gain) by a freeze.
         move    x:(r7+$18),a
         tst     a
         beq     gbt9
@@ -370,31 +375,52 @@ gbsd:
         move    #>$002000,x0
         cmp     x0,a
         bge     gbt5
-        clr     a
-        move    a,x:(r7+$18)
-        move    a,x:(r7+$12)
-        move    a,x:(r7+$17)
-        move    a,x:(r7+$77)
-        move    #>$7fffff,x0
-        move    x0,x:(r7+$15)
-        move    x0,x:(r7+$2d)
+        bsr     gbqt
         bra     gbt9
 gbt5:
         move    x:(r7+$03),a
         tst     a
         beq     gbt9
-        move    x:(r7+$6e),a
-        move    x:(r7+$02),x0
-        sub     x0,a
-        move    #>$0,y0
-        move    #>15870,x0
-        tst     a
-        move    x0,b
-        tge     y0,b
-        add     b,a
+        clr     b
+        move    x:(r7+$10),a
+        bsr     gbdd
         move    #>32,x0
         cmp     x0,a
-        bgt     gbt9
+        bgt     gbf1
+        move    #>$1,b
+gbf1:
+        move    x:(r7+$6b),a
+        tst     a
+        beq     gbf2
+        move    x:(r7+$0b),a
+        bsr     gbdd
+        move    #>32,x0
+        cmp     x0,a
+        bgt     gbf2
+        move    #>$1,b
+gbf2:
+        move    x:(r7+$64),a
+        tst     a
+        beq     gbf3
+        move    x:(r7+$78),a
+        bsr     gbdd
+        move    #>32,x0
+        cmp     x0,a
+        bgt     gbf3
+        move    #>$1,b
+gbf3:
+        move    x:(r7+$69),a
+        tst     a
+        beq     gbf4
+        move    x:(r7+$7a),a
+        bsr     gbdd
+        move    #>32,x0
+        cmp     x0,a
+        bgt     gbf4
+        move    #>$1,b
+gbf4:
+        tst     b
+        beq     gbt9
         clr     a
         move    a,x:(r7+$03)
 gbt9:
@@ -413,21 +439,15 @@ gbt9:
         clr     a
         move    a,x:(r7+$04)
 gbt8:
-; Four seconds of silence in (the transport stopped): no glitch, no tail, and the ring records again.
+; Four seconds of silence in (the transport stopped): no loop, no tail, and the ring records again.
         move    x:(r7+$53),a
         move    #>176400,x0
         cmp     x0,a
         blt     gbz1
+        bsr     gbqt
         clr     b
-        move    b,x:(r7+$18)
-        move    b,x:(r7+$12)
         move    b,x:(r7+$06)
-        move    b,x:(r7+$17)
         move    b,x:(r7+$04)
-        move    b,x:(r7+$77)
-        move    #>$7fffff,x0
-        move    x0,x:(r7+$15)
-        move    x0,x:(r7+$2d)
         move    #>$1,x0
         move    x0,x:(r7+$03)
 gbz1:
@@ -438,6 +458,55 @@ gbz1:
         blt     gbnv
         bsr     gbev
 gbnv:
+; While a loop plays, a head whose window the writer is about to reach takes the newest window now.
+        move    x:(r7+$06),a
+        tst     a
+        beq     gbna
+        move    x:(r7+$0b),a
+        bsr     gbdd
+        move    #>64,x0
+        cmp     x0,a
+        bgt     gbn1
+        move    x:(r7+$10),x0
+        move    x0,x:(r7+$0b)
+        clr     a
+        move    a,x:(r7+$0d)
+        move    a,x:(r7+$0e)
+gbn1:
+        move    x:(r7+$78),a
+        bsr     gbdd
+        move    #>64,x0
+        cmp     x0,a
+        bgt     gbn2
+        move    x:(r7+$10),x0
+        move    x0,x:(r7+$78)
+        clr     a
+        move    a,x:(r7+$60)
+        move    a,x:(r7+$61)
+gbn2:
+        move    x:(r7+$7a),a
+        bsr     gbdd
+        move    #>64,x0
+        cmp     x0,a
+        bgt     gbn3
+        move    x:(r7+$10),x0
+        move    x0,x:(r7+$7a)
+        clr     a
+        move    a,x:(r7+$65)
+        move    a,x:(r7+$66)
+gbn3:
+gbna:
+; SLIDE's glides: each rate x (1 + c) a block, even in semitones.
+        move    x:(r7+$62),x0
+        move    x:(r7+$63),y1
+        mpy     x0,y1,a
+        add     x0,a
+        move    a1,x:(r7+$62)
+        move    x:(r7+$67),x0
+        move    x:(r7+$68),y1
+        mpy     x0,y1,a
+        add     x0,a
+        move    a1,x:(r7+$67)
 ; P: 1 while a glitch plays, else 0 (a tail echoes over the whole track).
         move    x:(r7+$06),b
         move    #>$7fffff,x0
@@ -528,38 +597,36 @@ gbd1:
         cmp     a,b
         tlt     a,b
         move    b1,x:(r7+$54)
-; Head 0: position += rate, wrapped into [0, W); an interpolated read; faded by min(p, W - p) x K.
-        move    x:(r7+$0b),r5
+; Head 0: position += rate, wrapped into [0, W) (W the newest window's); at a wrap it takes the newest
+; window, where its fade is nothing; faded by min(p, W - p) x K; an interpolated read, faded, to $55.
         move    x:(r7+$0d),a
         move    x:(r7+$0e),a0
         move    x:(r7+$0f),b
         asr     #21,b,b
         add     b,a
-        move    x:(r7+$0c),x0
-        move    #>$0,y0
+        move    x:(r7+$11),x0
+        clr     b
         cmp     x0,a
-        move    x0,b
-        tlt     y0,b
+        tge     x0,b
         sub     b,a
+        move    b,x1
+        clr     b
         tst     a
-        move    x0,b
-        tge     y0,b
+        tlt     x0,b
         add     b,a
+        add     x1,b
+        move    x:(r7+$0b),b
+        move    x:(r7+$10),y1
+        tne     y1,b
+        move    b1,x:(r7+$0b)
+        move    b1,r5
         move    a1,x:(r7+$0d)
         move    a0,x:(r7+$0e)
         move    a1,n5
         move    a0,b
         lsr     b
-        move    b1,y1
-        move    (r5)+n5
-        move    y:(r5)+,a
-        move    y:(r5),b
-        sub     a,b
-        move    b,x0
-        mac     x0,y1,a
-        move    a1,x1
-        move    x:(r7+$0d),a
-        move    x:(r7+$0c),b
+        move    b1,y0
+        move    x0,b
         sub     a,b
         cmp     b,a
         tgt     b,a
@@ -567,46 +634,48 @@ gbd1:
         move    x:(r7+$13),y1
         mpy     x0,y1,a
         asl     #18,a,a
-        move    a,x0
-        move    x1,y1
+        move    a,x1
+        move    (r5)+n5
+        move    y:(r5)+,a
+        move    y:(r5),b
+        sub     a,b
+        move    b,x0
+        move    y0,y1
+        mac     x0,y1,a
+        move    a1,y1
+        move    x1,x0
         mpy     x0,y1,a
         move    a,x:(r7+$55)
-        move    x:(r7+$0f),a
-        move    x:(r7+$6a),x0
-        add     x0,a
-        move    a1,x:(r7+$0f)
-; Head 1: position += rate, wrapped into [0, W); an interpolated read; faded by min(p, W - p) x K.
-        move    x:(r7+$0b),r5
+; Head 1: position += rate, wrapped into [0, W) (W the newest window's); at a wrap it takes the newest
+; window, where its fade is nothing; faded by min(p, W - p) x K; an interpolated read, faded, to $56.
         move    x:(r7+$60),a
         move    x:(r7+$61),a0
         move    x:(r7+$62),b
         asr     #21,b,b
         add     b,a
-        move    x:(r7+$0c),x0
-        move    #>$0,y0
+        move    x:(r7+$11),x0
+        clr     b
         cmp     x0,a
-        move    x0,b
-        tlt     y0,b
+        tge     x0,b
         sub     b,a
+        move    b,x1
+        clr     b
         tst     a
-        move    x0,b
-        tge     y0,b
+        tlt     x0,b
         add     b,a
+        add     x1,b
+        move    x:(r7+$78),b
+        move    x:(r7+$10),y1
+        tne     y1,b
+        move    b1,x:(r7+$78)
+        move    b1,r5
         move    a1,x:(r7+$60)
         move    a0,x:(r7+$61)
         move    a1,n5
         move    a0,b
         lsr     b
-        move    b1,y1
-        move    (r5)+n5
-        move    y:(r5)+,a
-        move    y:(r5),b
-        sub     a,b
-        move    b,x0
-        mac     x0,y1,a
-        move    a1,x1
-        move    x:(r7+$60),a
-        move    x:(r7+$0c),b
+        move    b1,y0
+        move    x0,b
         sub     a,b
         cmp     b,a
         tgt     b,a
@@ -614,46 +683,48 @@ gbd1:
         move    x:(r7+$13),y1
         mpy     x0,y1,a
         asl     #18,a,a
-        move    a,x0
-        move    x1,y1
+        move    a,x1
+        move    (r5)+n5
+        move    y:(r5)+,a
+        move    y:(r5),b
+        sub     a,b
+        move    b,x0
+        move    y0,y1
+        mac     x0,y1,a
+        move    a1,y1
+        move    x1,x0
         mpy     x0,y1,a
         move    a,x:(r7+$56)
-        move    x:(r7+$62),a
-        move    x:(r7+$63),x0
-        add     x0,a
-        move    a1,x:(r7+$62)
-; Head 2: position += rate, wrapped into [0, W); an interpolated read; faded by min(p, W - p) x K.
-        move    x:(r7+$0b),r5
+; Head 2: position += rate, wrapped into [0, W) (W the newest window's); at a wrap it takes the newest
+; window, where its fade is nothing; faded by min(p, W - p) x K; an interpolated read, faded, to $57.
         move    x:(r7+$65),a
         move    x:(r7+$66),a0
         move    x:(r7+$67),b
         asr     #21,b,b
         add     b,a
-        move    x:(r7+$0c),x0
-        move    #>$0,y0
+        move    x:(r7+$11),x0
+        clr     b
         cmp     x0,a
-        move    x0,b
-        tlt     y0,b
+        tge     x0,b
         sub     b,a
+        move    b,x1
+        clr     b
         tst     a
-        move    x0,b
-        tge     y0,b
+        tlt     x0,b
         add     b,a
+        add     x1,b
+        move    x:(r7+$7a),b
+        move    x:(r7+$10),y1
+        tne     y1,b
+        move    b1,x:(r7+$7a)
+        move    b1,r5
         move    a1,x:(r7+$65)
         move    a0,x:(r7+$66)
         move    a1,n5
         move    a0,b
         lsr     b
-        move    b1,y1
-        move    (r5)+n5
-        move    y:(r5)+,a
-        move    y:(r5),b
-        sub     a,b
-        move    b,x0
-        mac     x0,y1,a
-        move    a1,x1
-        move    x:(r7+$65),a
-        move    x:(r7+$0c),b
+        move    b1,y0
+        move    x0,b
         sub     a,b
         cmp     b,a
         tgt     b,a
@@ -661,11 +732,19 @@ gbd1:
         move    x:(r7+$13),y1
         mpy     x0,y1,a
         asl     #18,a,a
-        move    a,x0
-        move    x1,y1
+        move    a,x1
+        move    (r5)+n5
+        move    y:(r5)+,a
+        move    y:(r5),b
+        sub     a,b
+        move    b,x0
+        move    y0,y1
+        mac     x0,y1,a
+        move    a1,y1
+        move    x1,x0
         mpy     x0,y1,a
         move    a,x:(r7+$57)
-; The heads at their gains, then the crush mask (DIRT's).
+; The heads at their gains, then the crush mask (DIRT's); and the side: heads 1 and 2 apart, at WIDE.
         move    x:(r7+$55),x0
         move    x:(r7+$6b),y1
         mpy     x0,y1,a
@@ -678,6 +757,13 @@ gbd1:
         move    x:(r7+$46),x0
         and     x0,a
         move    a1,x:(r7+$30)
+        move    x:(r7+$56),x0
+        move    x:(r7+$3c),y1
+        mpy     x0,y1,a
+        move    x:(r7+$57),x0
+        move    x:(r7+$3d),y1
+        mac     x0,y1,a
+        move    a,x:(r7+$77)
 ; DIRT's hold: a new sample every N.
         move    x:(r7+$48),a
         sub     #>$1,a
@@ -688,40 +774,10 @@ gbd1:
         tle     x0,a
         move    a1,x:(r7+$48)
         move    b,x:(r7+$49)
-; The envelope: min(u, 1/2 - u) at the fade's slope, from 0 to 1: the whole repeat's, which the dry follows.
-        move    x:(r7+$10),a
-        move    x:(r7+$11),x0
-        add     x0,a
-        move    x:(r7+$2d),x0
-        cmp     x0,a
-        move    #>$0,y0
-        move    x0,b
-        tlt     y0,b
-        sub     b,a
-        move    a1,x:(r7+$10)
-        move    a1,x0
-        move    x:(r7+$12),y1
-        mpy     x0,y1,b
-        asl     #7,b,b
-        move    b,x1
-        move    #>$400000,b
-        sub     x0,b
-        move    b,x0
-        mpy     x0,y1,b
-        asl     #7,b,b
-        move    b,x0
-        move    x1,b
-        cmp     x0,b
-        tgt     x0,b
-        tst     b
-        move    #>$0,y0
-        tmi     y0,b
-        move    x:(r7+$77),x0
-        cmp     x0,b
-        tlt     x0,b
-; The dry ducks under the repeat as it swells and comes back in its fades: 1 - D x env x P,
-; at most K, so from MIX 96 to 127 the dry fades out everywhere.
-        move    b,y1
+; The dry ducks under the loop as its level G rises: 1 - D x G x P, at most K, so from MIX 96 to 127 the dry
+; fades out everywhere. G stays in y0 to the end of the sample.
+        move    x:(r7+$15),y0
+        move    y0,y1
         move    x:(r7+$3f),x0
         mpy     x0,y1,a
         move    a,x0
@@ -734,16 +790,10 @@ gbd1:
         cmp     x0,a
         tgt     x0,a
         move    a,x:(r7+$1c)
-        move    b,y1
-; The glitch: the replay (a quarter of the mono sum) x env, then x 2 (x 0.99999 x 2): half the
-; mono sum, as loud as the dry track for a mono sample; limited at full scale.
-        move    x:(r7+$49),x0
-        mpy     x0,y1,a
-        move    a,x0
-        move    #>$7fffff,y1
-        mpy     x0,y1,a
+; The loop: the held sum x 2, half the mono sum, as loud as the dry track for a mono sample; DIRT's drive,
+; clipped at full scale, and its level; at G.
+        move    x:(r7+$49),a
         asl     #1,a,a
-; DIRT's drive, clipped at full scale, and its level.
         move    a,x0
         move    x:(r7+$4a),y1
         mpy     x0,y1,a
@@ -752,34 +802,47 @@ gbd1:
         move    x:(r7+$4b),y1
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$15),y1
+        move    y0,y1
         mpy     x0,y1,a
-        move    a,x:(r7+$31)
-; The tail's gain decays at c (0 outside a tail).
-        move    x:(r7+$15),x0
-        move    x:(r7+$17),y1
-        mpy     x0,y1,b
-        move    x0,a
-        sub     b,a
-        move    a1,x:(r7+$15)
-; Left and right: glitch x D x WIDE's side + dry x its gain.
-        move    x:(r7+$31),x0
+        move    a,x0
         move    x:(r7+$43),y1
         mpy     x0,y1,a
-        move    a,x:(r7+$52)
-        move    x:(r7+$52),x0
+        move    a,x1
+; The side at G and D, x 2.
+        move    x:(r7+$77),x0
+        move    y0,y1
+        mpy     x0,y1,a
+        move    a,x0
+        move    x:(r7+$43),y1
+        mpy     x0,y1,a
+        asl     #1,a,a
+        move    a,x:(r7+$77)
+; G toward its target at its rate: the 5 ms rise of a loop, or the tail's decay.
+        move    x:(r7+$20),a
+        sub     y0,a
+        move    a,x0
+        move    x:(r7+$17),y1
+        mpy     x0,y1,a
+        add     y0,a
+        move    a1,x:(r7+$15)
+; Left and right: the loop at D (x1) x WIDE's ping-pong + dry x its gain, plus and minus the side.
+        move    x1,x0
         move    x:(r7+$4c),y1
         mpy     x0,y1,a
         move    x:(r7+$2e),x0
         move    x:(r7+$1c),y1
         mac     x0,y1,a
+        move    x:(r7+$77),x0
+        add     x0,a
         move    a,x:(r0)+
-        move    x:(r7+$52),x0
+        move    x1,x0
         move    x:(r7+$4d),y1
         mpy     x0,y1,a
         move    x:(r7+$2f),x0
         move    x:(r7+$1c),y1
         mac     x0,y1,a
+        move    x:(r7+$77),x0
+        sub     x0,a
         move    a,x:(r0)+
 gbsl:
         nop
@@ -854,21 +917,13 @@ gbce:
 gbst:
         clr     a
         move    a,x:(r7+$06)
-        move    x:(r7+$32),a
-        tst     a
-        bne     gbtl
-        move    a,x:(r7+$12)
-        bra     gbid
-gbtl:
-        move    a1,x:(r7+$17)
-        move    #>$1,x0
-        move    x0,x:(r7+$18)
-        move    #>$7fffff,x0
-        move    x0,x:(r7+$77)
-        clr     a
-        move    a,x:(r7+$6a)
+        move    a,x:(r7+$20)
         move    a,x:(r7+$63)
         move    a,x:(r7+$68)
+        move    #>$1,x0
+        move    x0,x:(r7+$18)
+        move    x:(r7+$32),x0
+        move    x0,x:(r7+$17)
         bra     gbid
 ; Idle at a chunk's end.
 gbiw:
@@ -895,15 +950,9 @@ gbid:
         move    x:(r7+$03),a
         tst     a
         bne     gbfr
+        bsr     gbqt
         clr     a
-        move    a,x:(r7+$18)
-        move    a,x:(r7+$12)
-        move    a,x:(r7+$17)
         move    a,x:(r7+$04)
-        move    a,x:(r7+$77)
-        move    #>$7fffff,x0
-        move    x0,x:(r7+$15)
-        move    x0,x:(r7+$2d)
         move    #>$1,x0
         move    x0,x:(r7+$03)
         bra     gbix
@@ -928,18 +977,22 @@ gbcs:
         add     #>$1,a
         move    a1,x:(r7+$45)
 gbr9:
+; Fresh when nothing sounds (no loop, no tail): then every head takes the newest window at once. $52: scratch.
+        move    x:(r7+$06),a
+        move    x:(r7+$18),x0
+        add     x0,a
+        move    a1,x:(r7+$52)
         move    #>$1,x0
         move    x0,x:(r7+$06)
         move    x0,x:(r7+$03)
         clr     a
         move    a,x:(r7+$0a)
         move    a,x:(r7+$18)
-        move    a,x:(r7+$17)
-        move    a,x:(r7+$77)
         move    #>$7fffff,x0
-        move    x0,x:(r7+$15)
-        move    x0,x:(r7+$2d)
-; The loop: a chunk / RPT, the latest audio behind the writer.
+        move    x0,x:(r7+$20)
+        move    #>$009445,x0
+        move    x0,x:(r7+$17)
+; The loop: a chunk / RPT, the latest audio behind the writer: the newest window.
         move    x:(r7+$08),a
         move    a1,x:(r7+$34)
         asr     #23,a,a
@@ -958,51 +1011,31 @@ gbr9:
         move    a1,x:(r7+$6e)
         move    x:(r7+$00),x1
         add     x1,a
-        move    a1,x:(r7+$0b)
+        move    a1,x:(r7+$10)
         move    x0,a
         sub     #>$1,a
-        move    a1,x:(r7+$0c)
-; The chunk's own envelope, over the whole chunk.
-        clr     a
-        move    a,x:(r7+$10)
-        move    #>$0,a
-        move    #>$800000,a0
-        move    x:(r7+$34),b
-        sub     #>$1,b
-        move    b1,x0
-        bsr     gbdi
-        move    x0,x:(r7+$11)
-        move    x:(r7+$20),x0
-        move    x0,x:(r7+$12)
-; Every head at rest: no position, glide or gain, a rate of 1.
-        clr     a
-        move    #>$200000,x0
-        move    a,x:(r7+$0d)
-        move    a,x:(r7+$0e)
-        move    a,x:(r7+$6a)
-        move    a,x:(r7+$6b)
-        move    x0,x:(r7+$0f)
-        move    a,x:(r7+$60)
-        move    a,x:(r7+$61)
-        move    a,x:(r7+$63)
-        move    a,x:(r7+$64)
-        move    x0,x:(r7+$62)
-        move    a,x:(r7+$65)
-        move    a,x:(r7+$66)
-        move    a,x:(r7+$68)
-        move    a,x:(r7+$69)
-        move    x0,x:(r7+$67)
+        move    a1,x:(r7+$11)
         move    #>$1,x0
         move    x0,x:(r7+$6c)
+        clr     a
+        move    a,x:(r7+$63)
+        move    a,x:(r7+$68)
+        move    #>$200000,x0
+        move    x0,x:(r7+$0f)
+        move    x0,x:(r7+$62)
+        move    x0,x:(r7+$67)
         move    x:(r7+$1d),a
         tst     a
         beq     gbla
         move    #>$2,x0
         cmp     x0,a
         beq     gbgl
-; SHUFL: N slices of the loop (4, or 8 for B and D) in a new order, played RPT times.
+; SHUFL: N slices of the loop (4, or 8 for B and D) in a new order, played RPT times, on head 0.
         move    #>$7fffff,x0
         move    x0,x:(r7+$6b)
+        clr     a
+        move    a,x:(r7+$64)
+        move    a,x:(r7+$69)
         move    #>$4,x1
         move    x:(r7+$1e),a
         and     #>$1,a
@@ -1065,6 +1098,17 @@ gbhs:
         asl     #1,a,a
 gbh9:
         move    a1,x:(r7+$45)
+; The heads' fade for a slice (D: half a slice), once a chunk.
+        move    x:(r7+$6d),a
+        move    x:(r7+$1e),b
+        move    #>$3,x0
+        cmp     x0,b
+        bne     gbh7
+        asr     #1,a,a
+gbh7:
+        sub     #>$1,a
+        move    a1,x0
+        bsr     gbfa
         bra     gbse
 ; LAYER: three heads on the loop at different speeds, at 1/2, 1/4 and 1/4.
 gbla:
@@ -1105,25 +1149,18 @@ gbl4:
         bsr     gbt0
         move    x0,x:(r7+$62)
 gbl5:
-        move    x:(r7+$62),a
-        tst     a
-        bpl     gbl6
-        move    x:(r7+$0c),a
-        sub     #>$1,a
-        move    a1,x:(r7+$60)
-gbl6:
+        move    x:(r7+$11),x0
         bsr     gbfa
-        bra     gbse
-; SLIDE: two heads half a loop apart, gliding over the chunk (A up an octave, B down, C apart, D to a random speed).
+        bra     gbfs
+; SLIDE: heads 1 and 2, half a window apart, gliding over the chunk (A up an octave, B down, C apart, D to a random speed).
 gbgl:
+        clr     a
+        move    a,x:(r7+$6b)
         move    #>$400000,x0
-        move    x0,x:(r7+$6b)
         move    x0,x:(r7+$64)
-        move    x:(r7+$0c),a
-        asr     #1,a,a
-        move    a1,x:(r7+$60)
-        move    #>$400000,x0
-        move    #>$100000,x1
+        move    x0,x:(r7+$69)
+        move    #>$2,x0
+        move    #>$1,x1
         move    x:(r7+$1e),a
         tst     a
         bne     gbg2
@@ -1139,7 +1176,7 @@ gbg3:
         move    #>$3,y0
         cmp     y0,a
         bne     gbg4
-        bsr     gbt0
+        bsr     gbsp
         move    x0,x1
 gbg4:
         move    x0,x:(r7+$55)
@@ -1151,16 +1188,73 @@ gbg4:
         move    x:(r7+$4f),a
         cmp     x0,a
         ble     gbg5
-        bsr     gbt0
+        bsr     gbsp
         move    x0,x:(r7+$55)
 gbg5:
         move    x:(r7+$55),x0
         bsr     gbgo
-        move    x0,x:(r7+$6a)
+        move    x0,x:(r7+$63)
         move    x:(r7+$56),x0
         bsr     gbgo
-        move    x0,x:(r7+$63)
+        move    x0,x:(r7+$68)
+        move    x:(r7+$11),x0
         bsr     gbfa
+; From silence: every head on the newest window now, as far in as the start is late (reversed: from the end).
+gbfs:
+        move    x:(r7+$52),a
+        tst     a
+        bne     gbse
+        move    x:(r7+$10),x0
+        move    x0,x:(r7+$0b)
+        clr     a
+        move    a,x:(r7+$0e)
+        move    x:(r7+$07),a
+        move    x:(r7+$0f),b
+        tst     b
+        bpl     gbp1
+        move    x:(r7+$11),a
+        sub     #>$1,a
+        move    x:(r7+$07),x0
+        sub     x0,a
+gbp1:
+        move    a1,x:(r7+$0d)
+        move    x:(r7+$10),x0
+        move    x0,x:(r7+$78)
+        clr     a
+        move    a,x:(r7+$61)
+        move    x:(r7+$07),a
+        move    x:(r7+$62),b
+        tst     b
+        bpl     gbp2
+        move    x:(r7+$11),a
+        sub     #>$1,a
+        move    x:(r7+$07),x0
+        sub     x0,a
+gbp2:
+        move    a1,x:(r7+$60)
+        move    x:(r7+$10),x0
+        move    x0,x:(r7+$7a)
+        clr     a
+        move    a,x:(r7+$66)
+        move    x:(r7+$07),a
+        move    x:(r7+$67),b
+        tst     b
+        bpl     gbp3
+        move    x:(r7+$11),a
+        sub     #>$1,a
+        move    x:(r7+$07),x0
+        sub     x0,a
+gbp3:
+        move    a1,x:(r7+$65)
+        move    x:(r7+$1d),a
+        move    #>$2,x0
+        cmp     x0,a
+        bne     gbse
+        move    x:(r7+$11),a
+        asr     #1,a,a
+        move    x:(r7+$07),x0
+        add     x0,a
+        move    a1,x:(r7+$65)
 gbse:
         move    x:(r7+$45),x0
         move    x0,x:(r7+$09)
@@ -1178,7 +1272,7 @@ gbgp:
         move    a1,x:(r7+$41)
         rts
 
-; An event within the chunk: SHUFL's next slice; for every TYPE, WIDE's side.
+; An event within the chunk: SHUFL's next slice on head 0, on time; WIDE's spread (LAYER, SLIDE) or ping-pong.
 gbsr:
         move    x:(r7+$1d),a
         move    #>$1,x0
@@ -1186,8 +1280,19 @@ gbsr:
         beq     gbs1
         move    x:(r7+$16),x0
         move    x0,x:(r7+$19)
-        bra     gbs9
-; The slice perm[k mod N]: its window, rate (C reverses every other one) and fade.
+        move    x:(r7+$4e),y1
+        move    x:(r7+$64),x0
+        mpy     x0,y1,a
+        move    a,x:(r7+$3c)
+        move    x:(r7+$69),x0
+        mpy     x0,y1,a
+        neg     a
+        move    a,x:(r7+$3d)
+        clr     a
+        move    a,x:(r7+$52)
+        bra     gbw2
+; The slice perm[k mod N] on head 0 and as the newest window: its window, rate (C reverses every other one) and
+; position (as far in as the event is late).
 gbs1:
         move    x:(r7+$6c),a
         sub     #>$1,a
@@ -1215,6 +1320,7 @@ gbs2:
         move    x:(r7+$00),x0
         add     x0,a
         move    a1,x:(r7+$0b)
+        move    a1,x:(r7+$10)
         move    x:(r7+$6d),a
         move    x:(r7+$1e),b
         move    #>$3,x0
@@ -1223,26 +1329,29 @@ gbs2:
         asr     #1,a,a
 gbs3:
         sub     #>$1,a
-        move    a1,x:(r7+$0c)
+        move    a1,x:(r7+$11)
         clr     a
         move    a,x:(r7+$0e)
-        move    a,x:(r7+$0d)
+        move    a,x:(r7+$3c)
+        move    a,x:(r7+$3d)
         move    #>$200000,x0
         move    x0,x:(r7+$0f)
+        move    x:(r7+$07),a
         move    #>$2,x0
         cmp     x0,b
         bne     gbs4
-        move    x:(r7+$0a),a
-        and     #>$1,a
-        tst     a
+        move    x:(r7+$0a),b
+        and     #>$1,b
+        tst     b
         beq     gbs4
         move    #>$e00000,x0
         move    x0,x:(r7+$0f)
-        move    x:(r7+$0c),a
+        move    x:(r7+$11),a
         sub     #>$1,a
-        move    a1,x:(r7+$0d)
+        move    x:(r7+$07),x0
+        sub     x0,a
 gbs4:
-        bsr     gbfa
+        move    a1,x:(r7+$0d)
         move    x:(r7+$6d),x0
         move    x0,x:(r7+$19)
 gbs9:
@@ -1288,39 +1397,47 @@ gbw2:
 ; The next LFSR word; x0 = a random fraction.
 ; x0 = a random speed from T0.
 gbt0:
-        bsr     gbrn
-        move    #>$4,y1
-        mpy     x0,y1,a
-        move    a1,n1
+        bsr     gbsp
+        move    x0,n1
         lua     (r7+$24),r1
         move    #>$ffffff,m1
         nop
         move    x:(r1+n1),x0
         rts
 
-; x0 = the change a sample taking a rate of 1 to x0 over the chunk: (target - 1) / chunk, Q21.
-gbgo:
-        move    x0,a
-        sub     #>$200000,a
-        tfr     a,b
-        abs     a
+; x0 = a random index into T0, 0-3.
+gbsp:
+        bsr     gbrn
+        move    #>$4,y1
+        mpy     x0,y1,a
         move    a1,x0
-        clr     a
-        move    x0,a0
-        asl     a
+        rts
+
+; x0 = the change a block taking a rate of 1 to T0[x0] over the chunk, evenly in semitones: ln(T) x 16 / chunk
+; (Q23), as |ln T| / 2 x 2^6 / (2 x chunk); negative for the slower speeds (indexes 0 and 1).
+gbgo:
+        move    x0,n1
+        move    x0,x1
+        lua     (r7+$28),r1
+        move    #>$ffffff,m1
+        nop
+        move    x:(r1+n1),a
+        asr     #18,a,a
         move    x:(r7+$34),x0
         bsr     gbdi
         move    x0,a
-        tst     b
+        move    x1,b
+        move    #>$2,y0
+        cmp     y0,b
         bge     gbo1
         neg     a
 gbo1:
         move    a1,x0
         rts
 
-; A head's fade for the window now: F = (W + 1) x SHAP's share, at least 64; K = 2^28 / F.
+; The heads' fade for a window of x0 + 1: F = (x0 + 1) x SHAP's share, at least 64; K = 2^28 / F.
 gbfa:
-        move    x:(r7+$0c),a
+        move    x0,a
         add     #>$1,a
         move    a1,x0
         move    x:(r7+$33),y1
@@ -1335,6 +1452,28 @@ gbfa:
         move    #>$0,a0
         bsr     gbdi
         move    x0,x:(r7+$13)
+        rts
+
+; Nothing sounding: the level, its target and rate, and the tail's flag at rest.
+gbqt:
+        clr     a
+        move    a,x:(r7+$18)
+        move    a,x:(r7+$15)
+        move    a,x:(r7+$20)
+        move    a,x:(r7+$17)
+        rts
+
+; a = how far the writer has to go to reach a window starting at a (Y): (a - base) - write, wrapped into [0, R).
+gbdd:
+        move    x:(r7+$00),x0
+        sub     x0,a
+        move    x:(r7+$02),x0
+        sub     x0,a
+        move    #>15870,x0
+        tst     a
+        bge     gbdz
+        add     x0,a
+gbdz:
         rts
 
 gbrn:

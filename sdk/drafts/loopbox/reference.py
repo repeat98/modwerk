@@ -2,10 +2,12 @@
 
 Model is engine.asm instruction by instruction, on 24-bit words and a 56-bit accumulator, so dsp_host's render
 must match it to the bit (verify.py). The design is original: a capture ring in the FX2 slot's buffer, a slice
-clock at the project tempo, and at each slice a decision (ACT) to loop the latest audio with three read heads on
-one window, as LAYER (heads at different speeds over one loop), SHUFL (the loop cut into slices and replayed in a
-new order) or SLIDE (two overlapping heads gliding in pitch), each with variations A-D. Each head fades in and out
-of the window by its own position, so heads at any speed loop without a click. No product's code, tables or names.
+clock at the project tempo, and at each slice a decision (ACT) to loop the latest audio with three read heads, as
+LAYER (heads at different speeds), SHUFL (the loop cut into slices and replayed in a new order) or SLIDE (two
+overlapping heads gliding evenly in pitch), each with variations A-D. Each head fades by its own position in its
+window, and takes the newest window when it wraps, where its fade is nothing: loops overlap and change over without
+a click. A smooth level rises when a loop starts and falls into the tail when it ends. No product's code, tables or
+names.
 """
 import math
 
@@ -27,22 +29,24 @@ LMAX = 7900             # a chunk: a slice longer than this plays as 2, 4, 8, 16
 # 2 x samples-per-note x tempo24 for each TIME (samples a beat = 63,504,000 / tempo24): (high word, low word)
 TIME_DIVIDENDS = ((0, 0x791fd0), (0, 0xf23fa0), (1, 0xe47f40), (3, 0xc8fe80), (7, 0x91fd00), (15, 0x23fa00))
 ONE = 0x200000          # a rate of 1 (Q21)
-T0 = (0x080000, 0x100000, 0x400000, 0x600000)        # random rates: 0.25, 0.5, 2, 3 (Q21)
+T0 = (0x080000, 0x100000, 0x400000, 0x600000)        # speeds: 0.25, 0.5, 2, 3 (Q21)
+LN = (0x58b90c, 0x2c5c86, 0x2c5c86, 0x464faa)        # |ln T0| / 2 (Q23), for an even glide
 # LAYER's second and third heads for VAR A-C (Q21): an octave up and down; a fifth up and a fourth down; reversed and an octave down
 LAYERS = (0x400000, 0x100000, 0x2ff222, 0x17f911, 0xe00000, 0x100000)
 REVERSE = 0xe00000      # -1 (Q21)
-SLIDE_UP, SLIDE_DOWN = 0x400000, 0x100000            # SLIDE's targets: an octave up, an octave down
+UP, DOWN = 2, 1         # SLIDE's targets, as T0 indexes: an octave up, an octave down
 ACT_SCALE = 0x5a0000    # ACT 127 loops about 70 % of the slices
 MASKS = (0xffffff, 0xfff000, 0xffc000, 0xff8000, 0xff0000, 0xfe0000, 0xfc0000, 0xf80000)  # DIRT's crush, by DIRT / 16
 DRIVE = 0x600000        # DIRT's drive: x (1 + 3 DIRT), as (1/4 + 3/4 DIRT) x 4, then x (1 - DIRT / 2)
 THIRD = 0x2aaaab        # 1/3: D = MIX + MIX/3, whole at MIX 96
-TAIL_MIN, TAIL_RANGE = 0x1b6, 0x64ea   # the tail's decay a sample: about 3 s to -60 dB at TAIL 127, 50 ms near 0
+TAIL_MIN, TAIL_RANGE = 0x1b6, 0x64ea   # the tail's decay a sample: about 3 s to -60 dB at TAIL 127, 50 ms at 0
 TAIL_END = 0x2000       # -72 dB: the tail is over
+ATTACK = 0x009445       # the level's rise a sample when a loop starts: a 5 ms time constant
 SILENT, SILENT_STOP, SILENT_MAX = 44100, 176400, 0x100000   # the silence watch: no new loop, then nothing
 FADE_MIN = 64           # a head's fade is at least 64 samples: K = 2^28 / F stays a word, and min(p, W - p) x K x 2^19 a 56-bit sum
+NEAR = 64               # a head whose window the writer comes this close to takes the newest window at once
 HALF, QUARTER = 0x400000, 0x200000
 SEED = 0x123456
-MAKEUP = 0x7fffff       # the loop at half the mono sum: x 0.99999 then x 2, level with a mono sample
 LFSR_TAPS = 0xe10000
 
 
@@ -51,7 +55,9 @@ def notes():
     return {
         "dividends": [2 * round(63504000 / d) for d in (16, 8, 4, 2, 1, 0.5)],
         "T0": [round(r * (1 << 21)) for r in (0.25, 0.5, 2, 3)],
+        "LN": [round(abs(math.log(r)) / 2 * Q) for r in (0.25, 0.5, 2, 3)],
         "LAYERS": [round(r * (1 << 21)) & 0xffffff for r in (2, 0.5, 2 ** (7 / 12), 2 ** (-5 / 12), -1, 0.5)],
+        "ATTACK": round((1 - math.exp(-1 / (0.005 * FS))) * Q),
     }
 
 
@@ -96,9 +102,14 @@ def stepped(word, top):
     return min((word & 0x7f0000) >> 16, top)
 
 
-# The three heads' state words: position high and low, rate, its change a sample, gain.
-HEADS = ((0x0d, 0x0e, 0x0f, 0x6a, 0x6b), (0x60, 0x61, 0x62, 0x63, 0x64), (0x65, 0x66, 0x67, 0x68, 0x69))
+# Each head's words: window start (Y), position high and low, rate, gain, and the scratch word its faded read goes
+# to. Every head wraps at the newest window's length (PW).
+HEADS = ((0x0b, 0x0d, 0x0e, 0x0f, 0x6b, 0x55),
+         (0x78, 0x60, 0x61, 0x62, 0x64, 0x56),
+         (0x7a, 0x65, 0x66, 0x67, 0x69, 0x57))
+GLIDES = ((0x62, 0x63), (0x67, 0x68))   # SLIDE's two heads: rate and its change a block
 PERM = 0x6f             # SHUFL's slice order, 8 words
+PS, PW = 0x10, 0x11     # the newest window: start (Y) and W, which every head takes at its next wrap
 
 
 class Model:
@@ -106,16 +117,16 @@ class Model:
     parameter block p (offset -> word) and returns [(left, right)]."""
 
     def __init__(self, base=0x4000, ring=None):
-        self.x = [0] * 0x78
+        self.x = [0] * 0x7b
         self.ring = ring if ring is not None else [0] * R
         x = self.x
-        x[0x00] = x[0x0b] = base
+        x[0x00] = x[0x0b] = x[0x78] = x[0x7a] = x[PS] = base
         x[0x01] = 1 if ld(base) - ld(0x4000) >= 0 else 0
         x[0x03] = 1
-        x[0x15] = x[0x2d] = 0x7fffff
         x[0x14] = s24(0xffffff)
         x[0x05] = SEED
         x[0x24:0x28] = list(T0)
+        x[0x28:0x2c] = list(LN)
         x[0x36:0x3c] = [s24(v) for v in LAYERS]
         x[0x58:0x60] = [s24(v) for v in MASKS]
 
@@ -129,20 +140,25 @@ class Model:
         x[0x05] = s24(v)
         return v & 0x7fffff
 
+    def distance(self, start):
+        """How far the writer has to go to reach a window starting at start (Y)."""
+        x = self.x
+        d = (start - x[0x00]) - x[0x02]
+        if d < 0:
+            d += R
+        return d
+
     def call(self, frames, p):
         x = self.x
         if x[0x01] == 0:
             return list(frames)
         x[0x22] = stepped(p[0x0], 5)
         x[0x1f] = lim(mpy(p[0x1] & 0x7fffff, ACT_SCALE))
-        f = 0x20000 + hi(mpy(p[0x2] & 0x7fffff, 0x3e0000))
-        x[0x33] = f                                     # the fade's share of a window: 1/64 to 1/2
-        x[0x20] = div((0x1ffff << 24) | 0xfffffe, f)
+        x[0x33] = 0x20000 + hi(mpy(p[0x2] & 0x7fffff, 0x3e0000))   # the fade's share of a window: 1/64 to 1/2
         x[0x21] = stepped(p[0x3], 7) + 1
         t5 = p[0x5] & 0x7fffff
         s = lim(ld(0x7fffff) - ld(t5))
-        c = lim(mpy(lim(mpy(s, lim(mpy(s, s)))), TAIL_RANGE) + ld(TAIL_MIN))
-        x[0x32] = 0 if t5 < 0x10000 else c
+        x[0x32] = lim(mpy(lim(mpy(s, lim(mpy(s, s)))), TAIL_RANGE) + ld(TAIL_MIN))
         m = p[0x4] & 0x7fffff
         x[0x1a] = 0x7fffff if m >= 0x7f0000 else m
         x[0x1d] = stepped(p[0xc], 2)
@@ -177,11 +193,12 @@ class Model:
         if x[0x18]:
             if x[0x15] < TAIL_END:
                 self.quiet()
-            elif x[0x03]:
-                d = x[0x6e] - x[0x02]           # the loop's window, from where the writer is
-                if d < 0:
-                    d += R
-                if d <= 32:
+            elif x[0x03]:                   # the writer kept off every window still sounding by a freeze
+                near = self.distance(x[PS]) <= 32
+                for st, _ph, _pl, _rt, gn, _t in HEADS:
+                    if x[gn] != 0 and self.distance(x[st]) <= 32:
+                        near = True
+                if near:
                     x[0x03] = 0
         if x[0x03] == 0 and x[0x06] == 0 and x[0x18] == 0:
             x[0x03] = 1
@@ -192,6 +209,12 @@ class Model:
             x[0x03] = 1
         if x[0x07] >= x[0x19]:
             self.event()
+        if x[0x06]:                         # a head the writer is about to reach takes the newest window now
+            for st, ph, pl, _rt, _gn, _t in HEADS:
+                if self.distance(x[st]) <= NEAR:
+                    x[st], x[ph], x[pl] = x[PS], 0, 0
+        for rt, gl in GLIDES:               # SLIDE's glides: x (1 + c) a block, even in semitones
+            x[rt] = hi(mpy(x[rt], x[gl]) + ld(x[rt]))
         # P: 1 while a loop plays, else 0 (a tail echoes over the whole track)
         x[0x3f] = 0x7fffff if x[0x06] else 0
         # DIRT, and in a tail DGRD x how far it has faded: the crush, the hold, the drive
@@ -214,14 +237,13 @@ class Model:
         return out
 
     def quiet(self):
-        """No tail: the gains and the tail's flags back to rest."""
+        """Nothing sounding: the level, its target and rate, and the tail's flag at rest."""
         x = self.x
-        x[0x18] = x[0x12] = x[0x17] = x[0x77] = 0
-        x[0x15] = x[0x2d] = 0x7fffff
+        x[0x18] = x[0x15] = x[0x20] = x[0x17] = 0
 
     def event(self):
         x = self.x
-        x[0x07] -= x[0x19]
+        x[0x07] -= x[0x19]                  # what is left is how late this event is
         if x[0x07] >= x[0x19]:
             x[0x07] = 0
         if x[0x06]:
@@ -235,14 +257,11 @@ class Model:
             if x[0x42] > 0:                 # the loop goes on through its slice of TIME
                 self.start()
                 return
-            x[0x06] = 0                     # the loop is over
-            if x[0x32] == 0:
-                x[0x12] = 0
-            else:                           # its tail: the heads loop on, decaying, steady in pitch
-                x[0x17] = x[0x32]
-                x[0x18] = 1
-                x[0x77] = 0x7fffff
-                x[0x6a] = x[0x63] = x[0x68] = 0
+            x[0x06] = 0                     # the loop is over: its heads loop on into the tail, steady in pitch
+            x[0x18] = 1
+            x[0x20] = 0
+            x[0x17] = x[0x32]
+            x[0x63] = x[0x68] = 0
         else:
             self.chunk()
         x[0x19] = x[0x08]
@@ -269,20 +288,36 @@ class Model:
         if x[0x41] >= x[0x40]:
             x[0x41] = 0
 
-    def fade(self):
-        """A head's fade for the window now: F = W x SHAP's share, at least FADE_MIN; K = 2^28 / F."""
+    def fade(self, w):
+        """The heads' fade for a window of w + 1: F = (w + 1) x SHAP's share, at least FADE_MIN; K = 2^28 / F."""
         x = self.x
-        f = hi(mpy(x[0x0c] + 1, x[0x33]))
+        f = hi(mpy(w + 1, x[0x33]))
         if f < FADE_MIN:
             f = FADE_MIN
         x[0x13] = div(0x20 << 24, f)
 
-    def start(self):
-        """A chunk of the loop starts: the latest audio becomes its window, and the heads are set by TYPE and VAR."""
+    def speed(self):
+        """A random index into T0."""
+        return hi(mpy(self.rand(), 4))
+
+    def glide(self, i):
+        """The change a block that takes a rate of 1 to T0[i] over the chunk, evenly in semitones: ln(T) x 16 / chunk
+        (Q23), negative for a slower speed."""
         x = self.x
+        c = div(x[0x28 + i] << 6, x[0x34])
+        return -c if i < 2 else c
+
+    def start(self):
+        """A chunk of the loop starts: the latest audio becomes the newest window. A loop starting from silence sets
+        every head on it at once; one starting while heads still sound (the next chunk, or over a tail) leaves each
+        head to take it at its next wrap."""
+        x = self.x
+        fresh = x[0x06] == 0 and x[0x18] == 0
+        late = x[0x07]
         x[0x06] = x[0x03] = 1               # a loop always records: its window lies behind the writer
-        x[0x0a] = x[0x18] = x[0x17] = x[0x77] = 0
-        x[0x15] = x[0x2d] = 0x7fffff
+        x[0x0a] = x[0x18] = 0
+        x[0x20] = 0x7fffff
+        x[0x17] = ATTACK
         x[0x45] = x[0x21]                   # RAND: a random number of loops, 1-8
         if x[0x4f] and x[0x4f] - self.rand() > 0:
             x[0x45] = hi(mpy(self.rand(), 8)) + 1
@@ -292,70 +327,63 @@ class Model:
         if s < 0:
             s += R
         x[0x6e] = s
-        x[0x0b] = x[0x00] + s
-        x[0x0c] = lev - 1
-        x[0x10] = 0                         # the chunk's own envelope, over the whole chunk
-        x[0x11] = div(0x800000, x[0x34] - 1)
-        x[0x12] = x[0x20]
+        x[PS] = x[0x00] + s
+        x[PW] = lev - 1
         kind, var = x[0x1d], x[0x1e]
-        # every head at rest, then TYPE's
-        for ph, pl, rt, dr, gn in HEADS:
-            x[ph] = x[pl] = x[dr] = x[gn] = 0
-            x[rt] = ONE
         x[0x6c] = 1
         x[0x6d] = lev
+        x[0x63] = x[0x68] = 0
+        x[0x0f] = x[0x62] = x[0x67] = ONE
         if kind == LAYER:
             x[0x6b], x[0x64], x[0x69] = HALF, QUARTER, QUARTER
             if var == 3:
-                x[0x62] = x[0x24 + hi(mpy(self.rand(), 4))]
-                x[0x67] = x[0x24 + hi(mpy(self.rand(), 4))]
+                x[0x62] = x[0x24 + self.speed()]
+                x[0x67] = x[0x24 + self.speed()]
             else:
                 x[0x62] = x[0x36 + 2 * var]
                 x[0x67] = x[0x37 + 2 * var]
             if x[0x4f] and x[0x4f] - self.rand() > 0:   # RAND: the second head at a random speed
-                x[0x62] = x[0x24 + hi(mpy(self.rand(), 4))]
-            if x[0x62] < 0:
-                x[0x60] = x[0x0c] - 1
-            self.fade()
+                x[0x62] = x[0x24 + self.speed()]
+            self.fade(x[PW])
         elif kind == SLIDE:
-            x[0x6b] = x[0x64] = HALF
-            x[0x60] = x[0x0c] >> 1          # the second head half a loop on: two overlapping loops
-            up = SLIDE_UP
-            down = SLIDE_DOWN if var != 0 else SLIDE_UP
+            x[0x6b], x[0x64], x[0x69] = 0, HALF, HALF
+            up, down = UP, DOWN
             if var == 0:
-                up = down = SLIDE_UP
+                down = UP
             elif var == 1:
-                up = down = SLIDE_DOWN
+                up = DOWN
             elif var == 3:
-                up = down = x[0x24 + hi(mpy(self.rand(), 4))]
+                up = down = self.speed()
             if x[0x4f] and x[0x4f] - self.rand() > 0:   # RAND: a random target
-                up = x[0x24 + hi(mpy(self.rand(), 4))]
-            x[0x6a] = self.glide(up)
-            x[0x63] = self.glide(down)
-            self.fade()
-        else:                               # SHUFL: N slices of the loop in a new order, played RPT times
-            x[0x6b] = 0x7fffff
+                up = self.speed()
+            x[0x63] = self.glide(up)
+            x[0x68] = self.glide(down)
+            self.fade(x[PW])
+        else:                               # SHUFL: N slices of the loop in a new order, played RPT times, on head 0
+            x[0x6b], x[0x64], x[0x69] = 0x7fffff, 0, 0
             n = 8 if var in (1, 3) else 4
             x[0x6c] = n
-            x[0x6d] = div(2 * lev, n)
+            x[0x6d] = sl = div(2 * lev, n)
             for i in range(8):
                 x[PERM + i] = i
             for i in range(n - 1, 0, -1):
                 j = hi(mpy(self.rand(), i + 1))
                 x[PERM + i], x[PERM + j] = x[PERM + j], x[PERM + i]
             x[0x45] = x[0x45] * n
+            self.fade((sl >> 1 if var == 3 else sl) - 1)
+        if fresh and kind != SHUFL:         # from silence: every head on the newest window now, on time
+            for st, ph, pl, rt, _gn, _t in HEADS:
+                x[st], x[pl] = x[PS], 0
+                x[ph] = late
+                if x[rt] < 0:
+                    x[ph] = x[PW] - 1 - late
+            if kind == SLIDE:
+                x[0x65] = (x[PW] >> 1) + late   # the second loop half a window on
         x[0x09] = x[0x45]
         self.setrep()
 
-    def glide(self, target):
-        """The change a sample that takes a rate of 1 to target over the chunk (Q21)."""
-        x = self.x
-        d = s24(target - ONE)
-        q = div(2 * abs(d), x[0x34])
-        return -q if d < 0 else q
-
     def setrep(self):
-        """An event within the chunk: SHUFL's next slice; for every TYPE, WIDE's side."""
+        """An event within the chunk: SHUFL's next slice on head 0, on time; WIDE's spread or ping-pong."""
         x = self.x
         k = x[0x0a]
         if x[0x1d] == SHUFL:
@@ -364,25 +392,28 @@ class Model:
             s = x[0x6e] + j * sl
             if s >= R:
                 s -= R
-            x[0x0b] = x[0x00] + s
             w = sl
             if x[0x1e] == 3:
                 w = sl >> 1                 # D: the slice's first half twice, a ratchet
-            x[0x0c] = w - 1
+            x[0x0b] = x[PS] = x[0x00] + s
+            x[PW] = w - 1
             x[0x0e] = 0
             x[0x0f] = ONE
-            x[0x0d] = 0
+            x[0x0d] = x[0x07]               # as far in as the event is late: on the grid
             if x[0x1e] == 2 and k & 1:      # C: every other slice reversed
                 x[0x0f] = REVERSE
-                x[0x0d] = x[0x0c] - 1
-            self.fade()
+                x[0x0d] = x[PW] - 1 - x[0x07]
             x[0x19] = sl
-        else:
+            p = x[0x4e] if k & 1 == 0 else lim(-ld(x[0x4e]))   # WIDE: slices ping-pong; with RAND anywhere in it
+            if x[0x4f] and x[0x4f] - self.rand() > 0:
+                r = self.rand()
+                p = lim(mpy(lim(w56((ld(r) - ld(0x400000)) << 1)), x[0x4e]))
+            x[0x3c] = x[0x3d] = 0
+        else:                               # LAYER and SLIDE: WIDE spreads heads 1 and 2 left and right
             x[0x19] = x[0x16]
-        p = x[0x4e] if k & 1 == 0 else lim(-ld(x[0x4e]))   # WIDE: left, right, left; with RAND anywhere in it
-        if x[0x4f] and x[0x4f] - self.rand() > 0:
-            r = self.rand()
-            p = lim(mpy(lim(w56((ld(r) - ld(0x400000)) << 1)), x[0x4e]))
+            p = 0
+            x[0x3c] = lim(mpy(x[0x64], x[0x4e]))
+            x[0x3d] = lim(-mpy(x[0x69], x[0x4e]))
         x[0x52] = p
         a = ld(0x7fffff) - ld(p)
         if a - ld(0x7fffff) >= 0:
@@ -392,29 +423,29 @@ class Model:
             b = ld(0x7fffff)
         x[0x4d], x[0x4c] = lim(a), lim(b)
 
-    def head(self, ph, pl, rt, dr, gn, acc):
-        """One read head: its position wraps inside the window at its rate, an interpolated read, faded by how far it
-        is from the window's ends, into the accumulator at its gain."""
+    def head(self, st, ph, pl, rt, gn, out):
+        """One read head: its position wraps inside the newest window's length at its rate, and at a wrap it takes the
+        newest window, where its fade is nothing; faded by how far it is from the window's ends; an interpolated read;
+        the faded read to its scratch word."""
         x, ring = self.x, self.ring
         a = ld(x[ph]) + (x[pl] & 0xffffff)
         a = w56(a + (ld(x[rt]) >> 21))
-        w = x[0x0c]
-        if a - ld(w) >= 0:
-            a -= ld(w)
-        if a < 0:
-            a += ld(w)
+        w = x[PW]
+        fwd = ld(w) if a - ld(w) >= 0 else 0
+        a -= fwd
+        back = ld(w) if a < 0 else 0
+        a += back
+        if fwd + back != 0:
+            x[st] = x[PS]
         x[ph], x[pl] = hi(a), a & 0xffffff
-        x[rt] = hi(ld(x[rt]) + ld(x[dr]))
         fh = (a & 0xffffff) >> 1
-        i = (x[0x0b] - x[0x00] + hi(a)) % R
+        b = ld(w) - a                       # the fade: min(p, W - p) x K
+        m = b if a - b > 0 else a
+        e = lim(w56(mpy(hi(m), x[0x13]) << 18))
+        i = (x[st] - x[0x00] + hi(a)) % R
         s0, s1 = ring[i], ring[(i + 1) % R]
         v = hi(mac(ld(s0), lim(ld(s1) - ld(s0)), fh))
-        m = x[ph]
-        q = w - m
-        if m - q > 0:
-            m = q
-        e = lim(w56(mpy(m, x[0x13]) << 18))
-        return mac(acc, lim(mpy(v, e)), x[gn])
+        x[out] = lim(mpy(e, v))
 
     def sample(self, left, right):
         x, ring = self.x, self.ring
@@ -426,42 +457,34 @@ class Model:
         ring[x[0x02]] = v = lim((ld(left) + ld(right)) >> 2)
         x[0x54] = max(x[0x54], abs(v))      # the mono ring word: what a loop can replay
         x[0x02] = (x[0x02] + x[0x03]) % R
-        acc = 0
         for h in HEADS:
-            acc = self.head(*h, acc)
+            self.head(*h)
+        acc = mac(mac(mpy(x[0x55], x[0x6b]), x[0x56], x[0x64]), x[0x57], x[0x69])
         rep = s24((hi(acc) & 0xffffff) & (x[0x46] & 0xffffff))
         x[0x30] = rep
+        x[0x77] = lim(mac(mpy(x[0x56], x[0x3c]), x[0x57], x[0x3d]))   # the side: heads 1 and 2 apart
         c = x[0x48] - 1                     # DIRT's hold: a new sample every N
         if c <= 0:
             x[0x49] = rep
             c = x[0x47]
         x[0x48] = c
         rep = x[0x49]
-        u = ld(x[0x10]) + ld(x[0x11])
-        if u - ld(x[0x2d]) >= 0:
-            u -= ld(x[0x2d])
-        u = hi(u)
-        x[0x10] = u
-        e1 = lim(w56(mpy(u, x[0x12]) << 7))
-        e2 = lim(w56(mpy(lim(ld(0x400000) - ld(u)), x[0x12]) << 7))
-        env = min(e1, e2)                   # the chunk's envelope; a tail holds it whole
-        if env < 0:
-            env = 0
-        if env < x[0x77]:
-            env = x[0x77]
-        # the dry ducks under the loop as it swells and comes back in its fades
-        a = ld(0x7fffff) - ld(lim(mpy(lim(mpy(x[0x3f], env)), x[0x43])))
+        g = x[0x15]                         # the loop's level
+        # the dry ducks under the loop as its level rises
+        a = ld(0x7fffff) - ld(lim(mpy(lim(mpy(x[0x3f], g)), x[0x43])))
         if a - ld(x[0x44]) > 0:
             a = ld(x[0x44])
         x[0x1c] = lim(a)
-        w = lim(w56(mpy(lim(mpy(rep, env)), MAKEUP) << 1))
+        w = lim(w56(ld(rep) << 1))           # x 2: half the mono sum, level with a mono sample
         w = lim(w56(mpy(w, x[0x4a]) << 2))  # DIRT's drive, clipped at full scale
         w = lim(mpy(w, x[0x4b]))
-        wet = lim(mpy(w, x[0x15]))
+        wet = lim(mpy(w, g))
         x[0x31] = wet
-        x[0x15] = hi(ld(x[0x15]) - mpy(x[0x15], x[0x17]))
-        x[0x52] = wd = lim(mpy(wet, x[0x43]))
-        return (lim(mac(mpy(wd, x[0x4c]), left, x[0x1c])), lim(mac(mpy(wd, x[0x4d]), right, x[0x1c])))
+        wd = lim(mpy(wet, x[0x43]))
+        sg = lim(w56(mpy(lim(mpy(x[0x77], g)), x[0x43]) << 1))
+        x[0x15] = hi(mpy(lim(ld(x[0x20]) - ld(g)), x[0x17]) + ld(g))   # the level toward its target
+        return (lim(mac(mpy(wd, x[0x4c]), left, x[0x1c]) + ld(sg)),
+                lim(mac(mpy(wd, x[0x4d]), right, x[0x1c]) - ld(sg)))
 
 
 def pblock(values, raw=None):
