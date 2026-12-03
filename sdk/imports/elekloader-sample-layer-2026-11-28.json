@@ -7,7 +7,7 @@
   "mods": [
     {
       "file": "sample-layer-0.1.0-experimental-os1.74.elemod",
-      "sha256": "593a10d8a8f244f25490f3cef8f254d1006e37fb3cc2dfbf9f35392505364799",
+      "sha256": "e112d4380d8135c98e73641ab9cbc03335fcdcd1c8b4dca3fddde7080e169533",
       "id": "sample-layer",
       "version": "0.1.0-experimental",
       "device": "analog-rytm-mk2",
