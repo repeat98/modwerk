@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// The Model:Cycles' core build preview is beta-only in a released build (USB_LINK off): its configuration route sends
-// a visitor to the machine page, but only once the session has loaded, so a beta tester who opens or reloads the route
-// stays on it.
+// A research machine's core build preview (the Analog Four MKII's) is beta-only in a released build (USB_LINK off): its
+// configuration route sends a visitor to the machine page, but only once the session has loaded, so a beta tester who
+// opens or reloads the route stays on it. The released Model:Cycles keeps a visitor on its own.
 import 'fake-indexeddb/auto'
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -36,11 +36,17 @@ async function render(session: typeof emptySession, loading: boolean) {
 }
 
 it('keeps a beta tester on the configuration route while the session loads, and sends a visitor away after', async () => {
-  window.location.hash = 'model-cycles/configuration'
+  window.location.hash = 'analog-four-mkii/configuration'
   await render(emptySession, true)          // a reload: no session yet
-  expect(window.location.hash).toBe('#model-cycles/configuration')
+  expect(window.location.hash).toBe('#analog-four-mkii/configuration')
   await render(tester, false)
-  expect(window.location.hash).toBe('#model-cycles/configuration')
+  expect(window.location.hash).toBe('#analog-four-mkii/configuration')
   await render(emptySession, false)         // a visitor without beta access
-  expect(window.location.hash).toBe('#model-cycles')
+  expect(window.location.hash).toBe('#analog-four-mkii')
+})
+
+it('keeps a visitor on the released Model:Cycles configuration route', async () => {
+  window.location.hash = 'model-cycles/configuration'
+  await render(emptySession, false)
+  expect(window.location.hash).toBe('#model-cycles/configuration')
 })
