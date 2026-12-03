@@ -36,6 +36,9 @@ export type MidiAccessLike = { readonly inputs: Iterable<[string, MidiIn]> | Map
 const PEDAL = /zoom|ms-?(50g|60b|70cdr)/i
 const isPedal = (port: MidiPort) => PEDAL.test(port.name ?? '') && port.state !== 'disconnected'
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
+/** How many times a file is read before a block that keeps failing its checksum stops the operation. */
+const READ_TRIES = 3
+class BadBlock extends Error {}
 
 let nextConnection = 0
 
@@ -290,7 +293,18 @@ export class ZoomLink {
     if (!files.length) throw new Error('The pedal listed no files.')
     return files
   }
+  // A block that fails its checksum was damaged on the way (another app talking to the pedal at the same time, a
+  // busy USB hub); the file on the pedal is fine. Reading changes nothing, so the whole file is read again.
   private async read(name: string, maxBlocks = 256): Promise<number[]> {
+    for (let attempt = 1; ; attempt++) {
+      try { return await this.readOnce(name, maxBlocks) } catch (error) {
+        if (!(error instanceof BadBlock)) throw error
+        if (attempt >= READ_TRIES) throw new Error('Reading ' + name + ': a block failed its checksum ' + READ_TRIES + ' times. Close any other app using the pedal (another Modwerk tab, Zoom Effect Manager, ToneLib) and try again.', { cause: error })
+        await sleep(300)
+      }
+    }
+  }
+  private async readOnce(name: string, maxBlocks: number): Promise<number[]> {
     const out: number[] = []
     await this.answer(FILE.readOpen(name))
     try {
@@ -299,7 +313,7 @@ export class ZoomLink {
         for (const body of FILE.readBlock) reply = await this.answer(body)
         const chunk = parseBlock(reply)
         if (chunk.end) break
-        if (!chunk.ok) throw new Error('Reading ' + name + ': a block failed its checksum.')
+        if (!chunk.ok) throw new BadBlock()
         out.push(...chunk.data)
       }
     } finally { await this.close() }
