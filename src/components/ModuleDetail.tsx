@@ -34,7 +34,7 @@ export function ModuleDetail({ module, selected, onToggle, addBlock, onSwap, bro
   const externalGuide = moduleDocument.presentation.externalGuide
   return <ModuleDetailLayout modal={modal} browse={browse} onBackToResults={onBackToResults} id={module.id} title={module.name} family={module.type} detail={module.detail}
     titleBadge={isBetaModule(module.id) ? 'Beta' : module.id === USB_AUDIO_MODULE && !USB_AUDIO_PACKAGED ? 'Outbox 8 compatible' : undefined}
-    guideLink={externalGuide && { url: externalGuide.url, label: 'External guide', title: externalGuide.note + ' ' + externalGuide.detail }}
+    guideLink={externalGuide && { url: externalGuide.url, label: 'Full guide', title: externalGuide.note + ' ' + externalGuide.detail }}
     configureTarget={module.id === USB_AUDIO_MODULE && !USB_AUDIO_PACKAGED && onConfigureUsbAudio ? 'usb-setup' : undefined}
     author={module.authorName} authorUrl={module.authorUrl} contributors={module.contributors} description={module.description}
     selected={selected} onToggle={onToggle} addBlock={addBlock} onSwap={onSwap} backHref="#library" backLabel="All modules"
