@@ -4,7 +4,7 @@ Named Audio In FX until 3 Nov 2026 and Audio In Routing until 0.3.0; the builds 
 
 ## 0.4.0-experimental: AUDIO IN through the base's ev_fx_sends
 
-Nothing changes in the sound or on the page. The module no longer patches stock's delay entry (`0x4010da24`, `src/gate.s` removed): a C handler on the Rytm base's new hook `ev_fx_sends` (once a block, after stock's send mixer has filled both sends, before the delay runs) adds E (IFX) to the delay and reverb sends, and the D path into the pre-mix rides the same call. It needs a Rytm base with that hook (base/analog-rytm-mkii-next, not on `main` yet).
+Nothing changes in the sound or on the page. The module no longer patches stock's delay entry (`0x4010da24`, `src/gate.s` removed): a C handler on the Rytm base's new hook `ev_fx_sends` (once a block, after stock's send mixer has filled both sends, before the delay runs) adds E (IFX) to the delay and reverb sends, and the D path into the pre-mix rides the same call. It needs a Rytm base with that hook (on `main` since #2584, 3 Dec 2026).
 
 | Where | What | Result |
 | --- | --- | --- |
@@ -12,8 +12,9 @@ Nothing changes in the sound or on the page. The module no longer patches stock'
 | rytm-emu (c5732f0) | the two screenshot plans of `media/capture.json`, on FS01 (0.4.0 alone on the development plain base with the hook) | both PNGs the same bytes as 0.3.2's |
 | The author's Analog Rytm MKII, 3 Dec 2026, FS50 from RAM (image CRC `2dcf409f`, set CRC `b5204f9d`): the author's set of 24 modules with this package, on a development base with the hook | the rig, BD's individual output patched into AUDIO IN L/R; BD's own delay and reverb sends at 0, stock's delay at TIME 23, FDBK 40, VOL 110 | E at 0: MAIN has the dry hit only (-34 dBFS, silence after 150 ms). E at 127: echoes every 0.35 s at -33, -37, -41, -45, -49 dBFS. D at 0 and 127: the hit at -34 and -26 dBFS. Read 30 ms into a hit with E at 127: the delay send and the delay's output non-zero |
 | The same unit and build | the rig's text case | passed: OFF, 10Hz, 100Hz, 300Hz under LOW MONO |
+| The same unit, 3 Dec 2026, FS03 from RAM (image CRC `2e45e4fc`): this package alone on the development plain base `3b04c124` built from the base that shipped (`base/fxsends.s`) | the rig's preflight and `ifr-ifx-send`, BD's output in AUDIO IN | pass: E at 0, the dry hit only (1 hit, -33 dBFS); E at 127, echoes from the delay (6 hits, -28 dBFS) |
 
-Not tested on 0.4.0: the published base (the hook is not released), this package alone on the unit, play by hand, parameter, scene and performance locks (unchanged code).
+Not tested on 0.4.0: the release base packages on a unit, play by hand, parameter, scene and performance locks (unchanged code).
 
 ## 0.3.2-experimental: SHPF from 10 Hz
 
