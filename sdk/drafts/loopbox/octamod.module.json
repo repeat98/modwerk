@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 2,
+  "id": "loopbox",
+  "key": "LOOPBOX",
+  "name": "Loopbox",
+  "version": "0.1.0",
+  "category": "effects",
+  "author": {
+    "github": "jrs1717",
+    "credits": [
+      "jrs1717"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "LOOP",
+    "family": "Looper",
+    "summary": "Automatic micro-loops on FX2: overlapping loops at different speeds, slices replayed in a new order, or loops gliding in pitch, all at the project's tempo.",
+    "overview": "Loopbox keeps the last third of a second of the track. On a note grid at the project's tempo, ACT decides when a slice loops; a loop plays the latest audio with three read heads on one window. LAYER stacks heads at different speeds, SHUFL cuts the loop into slices and replays them in a shuffled order, SLIDE glides two overlapping loops in pitch. MIX blends it with the track, TAIL lets a loop ring on after it ends.",
+    "highlights": [
+      "Three types, four variations each: LAYER, SHUFL and SLIDE",
+      "Loops on a note grid from 1/64 to 1/2 at the project's tempo",
+      "Each read head fades by its own position, so loops at any speed are click-free",
+      "DIRT, WIDE ping-pong, RAND and a degrading TAIL on the setup page"
+    ],
+    "usage": [
+      "Select a track, press FUNC + FX2 and choose LOOPBOX at the end of the list.",
+      "Start with TYPE LAYER, ACT 64, TIME 1/16 and MIX 64 on a drum loop, then try SHUFL and SLIDE."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TIME",
+      "default": 2,
+      "count": 6,
+      "doc": "Slice length at the tempo, 1/64 to 1/2; loops start on it and last it, in chunks of 179 ms at most.",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2"
+      ]
+    },
+    {
+      "name": "ACT",
+      "default": 64,
+      "count": 128,
+      "doc": "The share of slices that loop: 0 none, 127 about 70 %.",
+      "labels": null
+    },
+    {
+      "name": "SHAP",
+      "default": 32,
+      "count": 128,
+      "doc": "The loops' fades: 1/64 of a loop at 0, rising evenly to a full swell.",
+      "labels": null
+    },
+    {
+      "name": "RPT",
+      "default": 1,
+      "count": 8,
+      "doc": "How many times a loop cycles in a chunk: 1 the whole chunk once, 8 an eighth of it eight times.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    },
+    {
+      "name": "MIX",
+      "default": 64,
+      "count": 128,
+      "doc": "How far a loop takes over: 96 replaces the track at the loop's peak; 127 the loops alone.",
+      "labels": null
+    },
+    {
+      "name": "TAIL",
+      "default": 64,
+      "count": 128,
+      "doc": "After a loop its heads loop on and fade: 0 none, 127 about 3 s.",
+      "labels": null
+    },
+    {
+      "name": "TYPE",
+      "default": 0,
+      "count": 3,
+      "doc": "LAYER stacks heads at different speeds, SHUFL replays slices in a new order, SLIDE glides the pitch.",
+      "labels": [
+        "LAYER",
+        "SHUFL",
+        "SLIDE"
+      ]
+    },
+    {
+      "name": "DIRT",
+      "default": 0,
+      "count": 128,
+      "doc": "Grit on the loops: sample-rate reduction, harder crush and clipping drive; 0 clean.",
+      "labels": null
+    },
+    {
+      "name": "VAR",
+      "default": 0,
+      "count": 4,
+      "doc": "Variation A-D: octaves, fifths, reversed or random layers; 4 or 8 slices, reversed or ratcheted; up, down, apart or random glides.",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "name": "WIDE",
+      "default": 0,
+      "count": 128,
+      "doc": "Ping-pong: loops alternate left and right this far; with RAND anywhere in it.",
+      "labels": null
+    },
+    {
+      "name": "RAND",
+      "default": 0,
+      "count": 128,
+      "doc": "Chaos: random loop counts, speeds, glide targets and places; 0 as set.",
+      "labels": null
+    },
+    {
+      "name": "DGRD",
+      "default": 0,
+      "count": 128,
+      "doc": "Degrade: a tail grows dirtier as it fades; 0 a clean fade.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Scaffold only; audio behavior and hardware operation have not been tested."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "Describe the exact OT page or menu where the module is selected or enabled.",
+    "steps": [
+      "Describe prerequisites, track/machine selection and the exact button/menu sequence."
+    ],
+    "screenshots": []
+  }
+}
