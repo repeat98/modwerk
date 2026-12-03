@@ -80,7 +80,6 @@ const modules: Readonly<Partial<Record<string, Classification>>> = {
   'analog-rytm-mkii/ctrl-all': ['performance', 'Performance controls'],
   'analog-rytm-mkii/ctrl-in-perf': ['performance', 'Macros'],
   'analog-rytm-mkii/control-in-actions': ['performance', 'Performance controls'],
-  'analog-rytm-mkii/qperf': ['performance', 'Macros'],
   'analog-rytm-mkii/scene-mutes': ['performance', 'Mutes & solos'],
   'analog-rytm-mkii/silent-pad-trig': ['performance', 'Mutes & solos'],
   'analog-rytm-mkii/temp-save': ['system', 'Save & recall'],
@@ -88,13 +87,6 @@ const modules: Readonly<Partial<Record<string, Classification>>> = {
   'analog-rytm-mkii/comp-preview': ['system', 'Meter'],
   'digitakt/crossfader': ['performance', 'Crossfader'],
   'digitakt/digiperform': ['performance', 'Macros'],
-  'digitakt/digimatrix': ['modulation', 'Modulation routing'],
-  'digitakt/digieq': ['effects', 'Equalizer'],
-  'digitakt/digihealth': ['system', 'Diagnostics'],
-  'digitone/digihealth': ['system', 'Diagnostics'],
-  'digitakt/digiutils': ['system', 'Meter'],
-  'digitakt/digineighbor': ['machines', 'Audio routing'],
-  'digitakt/digisophie': ['machines', 'Drum synthesis'],
   'digitakt/live-looper': ['machines', 'Looper'],
   'digitakt/sample-tools': ['playback', 'Sample editing'],
   'digitakt/euclidean': ['sequencing', 'Rhythm generation'],
@@ -102,7 +94,6 @@ const modules: Readonly<Partial<Record<string, Classification>>> = {
   'digitakt/note-accumulator': ['sequencing', 'Note generation'],
   'digitakt-ii/euclidean-scale': ['sequencing', 'Scale quantization'],
   'digitakt-ii/mute-latch': ['performance', 'Mutes & solos'],
-  'digitone/digitables': ['sequencing', 'Note generation'],
 }
 
 export function libraryClassification(machine: string, document: Manifest): Classification {

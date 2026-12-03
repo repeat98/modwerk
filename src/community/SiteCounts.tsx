@@ -39,7 +39,7 @@ export function SiteCounts({ data }: { data: UsageStatistics }) {
     <div className="statistics-table" role="region" aria-label="Ko-fi clicks by place" tabIndex={0}><table>
       <caption>Clicks on the Modwerk Ko-fi link, which opens in a new tab; whether a tip followed is only known to Ko-fi. Module authors’ own cups are not included.</caption>
       <thead><tr><th scope="col">Place</th><th scope="col">Clicks</th></tr></thead>
-      <tbody>{([['Thank-you dialog', ['installs-kofi', 'days-kofi', 'base-kofi']], ['Line on install screens', ['line-kofi']], ['Contribute to Modwerk dialog', ['dialog-kofi']], ['Bell notification', ['bell-kofi']], ['Announcement card', ['announcement-kofi']], ['Signup welcome', ['welcome-kofi']]] as const).map(([name, keys]) => <tr key={name}><th scope="row">{name}</th><td>{format(keys.reduce((sum, key) => sum + thanks(key), 0))}</td></tr>)}</tbody>
+      <tbody>{([['Thank-you dialog', ['installs-kofi', 'days-kofi', 'base-kofi']], ['Line on install screens', ['line-kofi']], ['Support page', ['dialog-kofi']], ['Bell notification', ['bell-kofi']], ['Announcement card', ['announcement-kofi']], ['Signup welcome', ['welcome-kofi']]] as const).map(([name, keys]) => <tr key={name}><th scope="row">{name}</th><td>{format(keys.reduce((sum, key) => sum + thanks(key), 0))}</td></tr>)}</tbody>
     </table></div>
   </section>
 }

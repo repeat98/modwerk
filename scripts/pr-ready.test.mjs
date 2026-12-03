@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { MODULE_SCOPE_REQUIRED_FROM, baseEdits, checkAndCommit, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
+import { BASE_NEXT, MODULE_SCOPE_REQUIRED_FROM, authorRefusal, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
 
 describe('pr:ready verdict', () => {
   it('merges a clean main itself and leaves a conflicting one untouched, naming its files', () => {
@@ -106,6 +106,22 @@ describe('pr:ready verdict', () => {
     expect(refused.ok).toBe(false)
     expect(refused.problems[0]).toContain('Licence text changes require owner review.')
   })
+  it('tells an author whose machine the bot does not release code or packages for to run without --author', () => {
+    const packages = 'Other elekloader modules, cores, OS targets and licences require owner review.'
+    const sourceOnly = 'A Digitakt/Digitone runtime update needs matching authored elekloader packages; source or version changes alone cannot replace the downloaded code.'
+    const rytm = ['sdk/analog-rytm-mkii/modules/audio-in-fx/src/audio-in-fx.c', 'sdk/imports/elekloader-audio-in-fx-2026-11-03.json', 'vendor/elekloader/catalog/audio-in-fx-0.3.1-experimental-os1.74.elemod']
+    expect(authorRefusal(packages, rytm)).toMatch(/Octatrack, the Digitakt and the Digitone only.*sdk\/analog-rytm-mkii\/modules\. Run npm run pr:ready without --author; a maintainer merges it\.$/)
+    expect(authorRefusal(sourceOnly, rytm.slice(0, 1))).toContain('without --author')
+    expect(authorRefusal('The authored package must retain its approved module, author, licence and stock target.', ['sdk/model-cycles/modules/some/src/a.c'])).toContain('sdk/model-cycles/modules')
+    expect(readiness({ author: 'octo', scope: { error: packages }, changed: rytm }).problems[0]).toContain('without --author')
+    // On a machine the bot covers, and on a branch that also changes one, the refusal is about what it says; every other refusal keeps its own words.
+    const digitakt = ['sdk/digitakt/modules/digieq/src/eq.c', 'vendor/elekloader/catalog/other.elemod']
+    expect(authorRefusal(packages, digitakt)).toContain('(' + packages + ')')
+    expect(authorRefusal(sourceOnly, digitakt.slice(0, 1))).toContain('(' + sourceOnly + ')')
+    expect(authorRefusal(packages, [...digitakt, ...rytm])).toContain('(' + packages + ')')
+    expect(authorRefusal(packages, ['sdk/octatrack/modules/digieq/octamod.module.json'])).toContain('(' + packages + ')')
+    expect(authorRefusal('Another author owns analog-rytm-mkii-audio-in-fx.', rytm)).toContain('(Another author owns')
+  })
   it('tells everyone else who reviews first releases, and to rerun when main moves', () => {
     const { notes } = readiness({})
     expect(notes[0]).toContain('device reviewer or repository maintainer to review and merge')
@@ -134,6 +150,8 @@ describe('pr:ready verdict', () => {
     expect(verdict.notes.join(' ')).toContain('directly to base/<machine>-next')
     expect(verdict.notes.join(' ')).not.toContain('gh pr create --draft')
     expect(verdict.notes.join(' ')).not.toContain('open or update the PR')
+    expect(verdict.notes.join(' ')).toContain('npm run pr:body -- FILE.md --draft') // the draft's describe check wants Edge cases
+    expect(readiness({ instrument: ['src/engine/assets/octatrack-base.elemod'], description: [] }).notes.join(' ')).not.toContain('npm run pr:body')
   })
   it('prompts the agent to verify GitHub after full readiness on a contribution', () => {
     for (const input of [{}, { instrument: ['public/octatrack-modules/synth/example.mwrm'] }]) {
@@ -165,6 +183,7 @@ describe('pr:ready verdict', () => {
     expect(gateEdits(['sdk/digitakt-ii/modules/track-names/build.json', 'scripts/change-scope.mjs'])).toEqual(['scripts/change-scope.mjs'])
     // The CPU price check is a gate; its pending list is not, so a module that names its price deletes its own line there.
     expect(gateEdits(['sdk/octatrack/modules/poly8/octamod.module.json', 'scripts/module-cpu-price.mjs', 'sdk/module-cpu-prices-pending.json'])).toEqual(['scripts/module-cpu-price.mjs'])
+    expect(gateEdits(['sdk/octatrack/modules/seq/octamod.module.json', 'scripts/octatrack-qualify.py'])).toEqual(['scripts/octatrack-qualify.py'])
     // What a module release legitimately carries (ARP KEY LOCKS, #954): the package builder's list, assets, the native comparison, test lists.
     expect(gateEdits(['sdk/octatrack/modules/arp-key-locks/manifest.py', 'scripts/build-module-packages.py', 'src/engine/assets/module-build.json', 'sdk/native-comparisons/arp-key-locks.json', 'scripts/module-release-scope.test.mjs', 'sdk/tests/test_arp_key_locks.py'])).toEqual([])
     // A Fix: pull request to the gate itself changes no module.
@@ -173,6 +192,22 @@ describe('pr:ready verdict', () => {
     expect(verdict.ok).toBe(false)
     expect(verdict.problems[0]).toContain('scripts/module-compat.py')
     expect(verdict.problems[0]).toContain('never change the check to pass it')
+  })
+  it('reminds release branches to qualify on the shipping base and to split shared gate scripts out', () => {
+    expect(releaseBranchNotes('feature/seq', ['sdk/octatrack/modules/seq/manifest.py'])).toEqual([])
+    const notes = releaseBranchNotes('release/seq', ['sdk/octatrack/modules/seq/manifest.py'])
+    expect(notes).toHaveLength(2)
+    expect(notes[0]).toContain('module:doctor')
+    expect(notes[1]).toContain('octatrack-qualify.py')
+    expect(readiness({ releaseNotes: notes }).notes.slice(0, 2)).toEqual(notes)
+  })
+  it('says which git remote moves an upstream pull request when the checkout pushes to a fork', () => {
+    expect(forkVisibilityNote('git@github.com:repeat98/modwerk.git')).toBeNull()
+    expect(forkVisibilityNote('https://github.com/repeat98/modwerk')).toBeNull()
+    const fork = forkVisibilityNote('git@github.com:someone/modwerk.git')
+    expect(fork).toContain('someone/modwerk')
+    expect(fork).toContain('fork')
+    expect(readiness({ forkNote: fork }).notes[0]).toBe(fork)
   })
   it('refuses a module pull request that also changes the base, and leaves a module its own recipe rows', () => {
     // Threshold Slices (#1285) added a shared sample-editor service and a hook beside its draft.
@@ -203,6 +238,12 @@ describe('pr:ready verdict', () => {
     expect(moduleScopeProblems(files, { ...contributor, openedAt: '2026-11-07T10:00:00Z' })).toEqual([])
     expect(moduleScopeProblems(files, { ...contributor, author: null })).toEqual([])
     expect(moduleScopeProblems(['sdk/drafts/threshold-slices/README.md'], contributor)).toEqual([])
+    // A base/<machine>-next promotion into main carries modules and the base together; a check that judges modules is still refused.
+    expect(moduleScopeProblems(files, { ...contributor, promotion: true })).toEqual([moduleScopeProblems(files.filter(file => file !== 'sdk/machines/octatrack/events.json'), contributor)[0]])
+    expect(moduleScopeProblems(files.slice(0, 2), { ...contributor, promotion: true })).toEqual([])
+    expect(BASE_NEXT.test('base/analog-rytm-mkii-next')).toBe(true)
+    expect(BASE_NEXT.test('base/analog-rytm-mkii-next/topic')).toBe(false)
+    expect(BASE_NEXT.test('claude/base-next')).toBe(false)
   })
   it('says which packages CI rebuilds and how to reproduce them before the push', () => {
     expect(readiness({ compiled: { octatrack: true, elemod: false } }).notes.some(note => note.includes('build-modules-isolated.sh'))).toBe(true)
@@ -237,6 +278,7 @@ describe('pr:ready verdict', () => {
       copyFileSync(new URL('./machine-folders.mjs', import.meta.url), join(checkout, 'scripts', 'machine-folders.mjs'))
       // What runs on an instrument is defined once, beside the description check that also asks about it.
       copyFileSync(new URL('./pr-body.mjs', import.meta.url), join(checkout, 'scripts', 'pr-body.mjs'))
+      for (const file of ['lane.mjs', 'machine-slots.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first
       mkdirSync(join(checkout, 'src', 'devices'), { recursive: true })
       copyFileSync(new URL('../src/devices/machines.generated.json', import.meta.url), join(checkout, 'src', 'devices', 'machines.generated.json'))
       // --body checks the description against the template, as CI's describe check does.
@@ -296,6 +338,7 @@ describe('pr:ready verdict', () => {
       copyFileSync(new URL('./pr-ready.mjs', import.meta.url), script)
       copyFileSync(new URL('./machine-folders.mjs', import.meta.url), join(checkout, 'scripts', 'machine-folders.mjs'))
       copyFileSync(new URL('./pr-body.mjs', import.meta.url), join(checkout, 'scripts', 'pr-body.mjs'))
+      for (const file of ['lane.mjs', 'machine-slots.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first
       mkdirSync(join(checkout, 'src', 'devices'), { recursive: true })
       copyFileSync(new URL('../src/devices/machines.generated.json', import.meta.url), join(checkout, 'src', 'devices', 'machines.generated.json'))
       // The fixture files leave the checkout uncommitted, so the run stops before any generator or check.

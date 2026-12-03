@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SiteDiagnosticEvent } from './octatrack-diagnostics-contract'
-import { captureSiteDiagnosticContext, collectBrowserDiagnosticEvents, emitSiteDiagnosticEvent, observeSiteDiagnosticOperation, subscribeSiteDiagnosticEvents } from './site-diagnostic-events'
+import { captureSiteDiagnosticContext, diagnosticArea, collectBrowserDiagnosticEvents, emitSiteDiagnosticEvent, observeSiteDiagnosticOperation, subscribeSiteDiagnosticEvents } from './site-diagnostic-events'
 let cleanups: (() => void)[] = []
 afterEach(() => { for (const cleanup of cleanups.reverse()) cleanup(); cleanups = [] })
 function subscribe() { const receive = vi.fn(); cleanups.push(subscribeSiteDiagnosticEvents(receive)); return receive }
@@ -84,5 +84,11 @@ describe('consent-bound fixed site diagnostics', () => {
     const old = subscribeSiteDiagnosticEvents(vi.fn()), current = subscribe()
     old(); emitSiteDiagnosticEvent(failed(), captureSiteDiagnosticContext())
     expect(current).toHaveBeenCalledWith(failed())
+  })
+  it('files the open set under configuration at its new address, and the unit pages under octatrack', () => {
+    expect(diagnosticArea('#octatrack/set')).toBe('configuration')
+    expect(diagnosticArea('#configuration')).toBe('configuration')
+    expect(diagnosticArea('#stability-view/' + 'A'.repeat(43))).toBe('other') // a share link's secret never leaves as an area
+    expect(diagnosticArea('#octatrack/setup')).toBe('octatrack')
   })
 })

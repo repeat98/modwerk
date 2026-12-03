@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fresh } from '../../vendor/elekloader/kit/src/store.ts'
+import { fresh } from '../engine/elektron/store.ts'
 import { afterDeleting, configurationDevice, newConfiguration, validateConfiguration, pinModuleVersions, startupSettings } from './workspace'
 import { DIGI_MODS, RETIRED_DIGI_MODULE_IDS } from '../devices/digi-mods'
 describe('persistent configuration version pins',()=>{
@@ -47,6 +47,8 @@ describe('modules removed from the library',()=>{
   expect(validateConfiguration(saved)).toEqual(current)
   expect(validateConfiguration({...current,moduleIds:['pipo-loop'],moduleVersions:{'pipo-loop':'0.2.0-experimental'}})).toMatchObject({moduleIds:[],moduleVersions:{}})
   expect(pinModuleVersions(['improved-performance','improved-fltr'],rytm)).toEqual(pinModuleVersions(['improved-fltr'],rytm))
+  expect(validateConfiguration({...current,moduleIds:['chromatic-aftertouch-fix','improved-fltr'],moduleVersions:{...current.moduleVersions,'chromatic-aftertouch-fix':'0.2.0-experimental'}})).toEqual(current)
+  expect(validateConfiguration({...current,moduleIds:['qperf','improved-fltr'],moduleVersions:{...current.moduleVersions,'qperf':'0.3.0-experimental'}})).toEqual(current)
   expect(()=>validateConfiguration({...current,moduleIds:['not-a-module']})).toThrow('Unknown module')
  })
  it('lists only modules that have left their library as retired',()=>{

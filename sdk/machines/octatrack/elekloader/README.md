@@ -29,13 +29,10 @@ byte parity do not establish safe boot, logger retention, cache handling,
 audio or physical reboot persistence. Keep private candidates out of release
 until those results and owner review are recorded.
 
-Use Node 24, the reviewed GNU `m68k-elf` toolchain, a clean Elekloader checkout
-at `vendor/elekloader/kit/kit.json`'s commit (`npm run upstream:tools` keeps one
-in `~/.cache/modwerk-upstream/elekloader`) and your original OT OS 1.40C.
-The checkout runs with Modwerk's own firmware codec: a script puts it on `sys.path` only through
-`firmware_codec.use_elekloader()` ([`sdk/firmware_codec`](../../../firmware_codec/__init__.py)), which serves the
-section format, the `.syx` transport and the ColdFire decoder in place of the checkout's `codec/` and `isa/`
-(`sdk/tests/test_firmware_codec.py` checks every script).
+Use Node 24, the reviewed GNU `m68k-elf` toolchain and your original OT OS 1.40C.
+The scripts run Modwerk's own firmware builder (`sdk/firmware_builder`) and codec, which they load only through
+`firmware_codec.use_elekloader()` ([`sdk/firmware_codec`](../../../firmware_codec/__init__.py));
+`sdk/tests/test_firmware_codec.py` checks every script.
 Both output directories below must be new and outside every Git checkout:
 
 ```sh
@@ -47,7 +44,7 @@ python3 -B sdk/machines/octatrack/elekloader/build_core.py \
 npm run octatrack:elekloader:verify -- \
   /private/OCTATRACK_OS1.40C.bin /private/NEW-ts-proof \
   /private/pinned-elekloader \
-  /private/NEW-core-output/package/core-0.3.1-modwerk-dev.1.elemod
+  /private/NEW-core-output/package/core-1.0.0-modwerk-dev.1.elemod
 ```
 
 ### The base in the browser
@@ -136,9 +133,9 @@ module packages (`npm run octatrack:module-packages -- --base-only`) so every ba
 checks the remaining published files against their manifest hashes without
 rebuilding or deleting them. Use the full generator for a separately qualified
 module update; existing standalone recipes may name earlier source/tool inputs.
-The cave/table declarations also pin the generator source, and they and the standalone recipes pin the Elekloader
-checkout's files the build runs and Modwerk's codec in place of its `codec/` and `isa/` (`firmware_codec.inputs()`),
-so a kit update or a codec edit (`vendor/elekloader/kit/kit.json`) needs the same refresh in its own pull request:
+The cave/table declarations also pin the generator source, and they and the standalone recipes pin the builder's and
+the codec's files the build runs (`firmware_codec.inputs()`), so a builder or codec edit needs the same refresh in its
+own pull request:
 CI has no firmware and cannot see it, and until then the builds refuse with "does not name the exact source inputs"
 (kit 0.7.0, 22 October 2026). Refresh a generator-only pin only after rebuilding
 the affected packages and proving every published byte unchanged; never replace a pin merely to make a check pass.
@@ -286,8 +283,8 @@ stall since the last start) with each track's machine bytes, the effect each slo
 input layer and the last 16 keys. Layout in `diag.h`; a new layout needs a new `DIAG_VERSION`. LOG (0xC1, bRequest 37,
 wValue the page, 244 bytes) reads it; the site uploads it only with diagnostics consent
 (`src/engine/elekloader/device-log.ts`). On development bases `npm run device -- diaglog` prints it and
-`freezetest:N` holds the UI tick N seconds (1-10) to try a freeze. Vendor request numbers 31-36 are taken (saved-set
-export 31-33, volatile journal 34-36, which refuses anything else there): pick a new one above 37 and check `ep0.c`.
+`freezetest:N` holds the UI tick N seconds (1-10) to try a freeze. Vendor requests 31-36 are taken (saved-set
+export 31-33, volatile journal 34-36, which refuses anything else there), up to 44 too: check `ep0.c` first.
 
 ### Boot guard
 
@@ -309,11 +306,11 @@ header that is not whole is never trusted for its generation: a write cut short 
 ### The base's version
 
 A base has a version for people, `major.minor` or `major.minor.patch`, in [`base-version.json`](base-version.json)
-(owner, 16 November 2026; 0.7 is the first). A patch of 0 is left out, so 0.7 is not 0.7.0. `build_core.py` builds it into the base, whose status page says it in its title (`MODWERK BASE 0.7`).
+(0.7 is the first). A patch of 0 is left out, so 0.7 is not 0.7.0. `build_core.py` builds it into the base, whose status page says it in its title (`MODWERK BASE 0.7`).
 `npm run octatrack:base -- --write` records the version's identities, one per USB Audio layout, in
 [`base-versions.json`](../base-versions.json), from which the site names the base a unit reports; a base from before
 versions, or a development build, keeps the start of its identity. Raise the number for every base that is published:
-the patch one for an update (0.7 to 0.7.1, owner, 16 November 2026), the minor or major one only when the owner says so. The build refuses a
+the patch one for an update (0.7 to 0.7.1), the minor or major one only when the owner says so. The build refuses a
 version that `origin/main` already has with other contents. The identity stays what packages, saved sets and USB check.
 
 ### Modules on and off
@@ -330,11 +327,11 @@ The set therefore still names exactly what runs, and every identity a host check
 baseline) holds without a rule for modules that are off. The shelf is saved in the same file, after the set's sectors:
 a set with a shelf is version 2 and is whole only with a whole shelf of its own generation behind it, so a write cut
 short falls back to the other file's older set and shelf (`sdk/tests/runtime_card_shelf.c` cuts the power before every
-sector). The shelf takes its room from the set's, and it goes with the set when another base starts (FOREIGN). A host
+sector). The shelf takes its room from the set's. After a base update the set the last base saved restores but for the modules linked to that base (`base_bound[]`, modset.c: the unit says `SYNC FOR ALL MODULES`, and a sync installs the ones built for this base); its shelf is dropped, since it may hold one of them. A host
 that installs a module that is off switches it on; one that removes it takes it off the shelf. PROJ held at power-on
 skips the set and keeps the shelf. A start that did not load the card's whole set refuses a switch (saving its smaller
 set would lose the rest): `RESTART FIRST` after a skipped or held start, or one the boot guard left a module out of;
-`SYNC ON THE SITE FIRST` after another base's set, a damaged file or a module that failed to load. A module that is off
+`SYNC ON THE SITE FIRST` after a base update that left a module out, a damaged file or a module that failed to load. A module that is off
 is not missing: MISSING marks it (OFF) and YES switches every one on; it opens for one only after a project load, not
 right after the player switched it off, and its track says `<NAME> IS OFF`. Switching off a module another Part names
 says where (`USED IN C SAVED PART 2 T5`).
@@ -343,6 +340,10 @@ A host reads the shelf with OFF (0xC1, bRequest 40, wValue the first entry, wLen
 reply, the count of all, then 56 bytes a module, an INVENTORY entry and its package's SHA-256, 5 a page. The site lists
 those modules as switched off. A sync leaves the ones its set has as they are and removes the others with the
 removal package any module gets (`sdk/tests/runtime_card_guard.c`: the loader takes one for a module that is not running).
+
+Before a sync sends anything the site asks IN USE (0xC1, bRequest 44, feature bit 14, [`in_use.h`](in_use.h)) where
+each module it removes or replaces is in use: current-Part effect slots, a removed machine's Part copies, an open page.
+The engine answers with the refusal's own checks, so it names what refusal 7 (or 11) would; BUSY during a transaction.
 
 ### Status page
 
@@ -426,10 +427,30 @@ shared MIDI receiver lives in [`usbmidi_rx.s`](usbmidi_rx.s), beside its upstrea
 Both reset/session-end paths retire its old session before continuing to the
 audio/stock handler, and SET_CONFIGURATION flushes EP2 before rewriting its
 queue heads. The file stays as imported: `receiver_source` in
-`base_usb_functions.py` adds, at two guarded seams, the one change the base
-makes to it: while DIN clock runs (the UART's last `0xF8` stamp is under the
-clock handler's 167 ms resync gap old), USB clock, transport and song position
-are dropped, so the two clocks never add up to double the tempo.
+`base_usb_functions.py` adds, at guarded seams, the base's three changes to it:
+
+- **DIN clock wins.** While DIN clock runs (the UART's last `0xF8` stamp is under the
+  clock handler's 167 ms resync gap old), USB clock, transport and song position
+  are dropped, so the two clocks never add up to double the tempo.
+- **A USB message keeps DIN's running status** (`DIN_STATE`). Both inputs feed one
+  stock FIFO and framer, which keeps one running status, one "second data byte
+  pending" flag and a half-received message at its buffer's write index. A USB
+  channel or system common event is framed on its own, DIN's state saved before
+  and put back after, so a DAW's USB program change between a DIN sender's
+  running-status notes no longer turns DIN's later data bytes into program
+  changes (pattern changes). A DIN SysEx the event cuts is dropped whole.
+  `sdk/tests/test_usb_midi_shared_framer.py` runs the built receiver against a
+  model of the framer's state.
+- **USB MIDI rests in DISK MODE** (`DISK_HOLD`, called from `ep0.c`'s tick). Stock's
+  dormant USB MIDI buffers (the encoder's packet at `0x4ecc8000`, the receive dTD
+  at `0x4ecc9000`) lie inside DISK MODE's read buffer at `0x4ecb8000`. While DISK MODE
+  is open the sender stays busy, EP2 is flushed and the receiver is not primed, and
+  what queued meanwhile is dropped at the end. `usbmidi_up` is left alone: the
+  attach watchdog reads it as "configured". `mw_usb_midi_disk_holds` counts holds.
+
+Not yet on a unit: whether Modwerk's base shows the torn blocks (a computer reading one large file
+several times in 1 MB uncached requests, playing with CLOCK SEND on, and comparing each 64 KB block
+across the reads), and the running-status case with a DAW on USB and a sender on DIN.
 The legacy card module retains its own earlier source until its
 separate, versioned update; a base fix does not update that card download.
 
@@ -471,10 +492,8 @@ refusal fence. Cached vendor results, ownership, a deliberate drain/acknowledgem
 and MSC/disk-mode admission still need the engine-owned transition policy.
 See [EP0 staging evidence](../evidence/usb-profile-ep0-fence-20261021.json).
 
-The six USB handler dispatchers preserve their entry registers and CCR. Their
-earlier lookup retained the registers but changed flags; an exact-image
-audio-off GET_INTERFACE check exposed 30 mismatches across 32 CCR values,
-although its original PEA leaves CCR unchanged. The maintained profile probe
+The six USB handler dispatchers preserve their entry registers and CCR (an earlier
+lookup changed flags: see the evidence below). The maintained profile probe
 checks the actual PEA continuation, all 1,344 selected handler-entry contexts,
 and a skipped-SR-restoration control. These captures replace dormant continuations
 only after USB checks finish; they do not establish real ISR timing or host recovery.
@@ -483,9 +502,7 @@ See [dispatcher context evidence](../evidence/usb-profile-dispatch-context-20261
 In the shared base adapter, the high-speed twenty-channel packet watermark trails
 the raw track counter by one block, because MAIN/CUE land later. Its startup
 clear also covers the earlier reader cursor and future master-CUE gap. The
-unchanged raw counter still drives producers. This was found with a poisoned
-shared ring and near-drained packet queue; one timing-dependent streaming pass
-did not prove the original cushion sufficient. The same reader error also
+unchanged raw counter still drives producers. The same reader error also
 reproduces in the earlier ordinary base with synthetic counters, so ordinary
 base builds now use the guard too. The bounded first-frame cost, real DSP
 pairing and audio remain hardware qualification gaps. The card module retains
@@ -534,7 +551,7 @@ in the USB ISR and its controller on the engine task:
   data, bss, relocations, tick, draw, key and encoder hooks, and patches to
   stock code, with its safety rules). This
   folder's [`runtime.c`](runtime.c) is the Octatrack's glue: trampolines
-  from core-ot's `ev_tick`, `ev_draw`, `ev_key` and `ev_enc`; ENTER and
+  from the core's `ev_tick`, `ev_draw`, `ev_key` and `ev_enc`; ENTER and
   activation only while nothing plays or records (the logger's own check);
   module code and data on the uncached alias; instruction and branch cache
   invalidation with the OS's own CACR value (guarded); the patchable range
@@ -608,6 +625,14 @@ and hash, and copies the image over `0x40000400`; anything else boots the
 flashed base. Ported from Octabam's REMIX SWITCH (PR #655 at `879cecb`,
 MIT); the DSP park is its source unchanged. Any host on the vendor interface
 can trigger it without a confirmation on the unit: development only.
+
+Before the soft reset the base stops the USB controller (USBCMD.RS = 0, about
+50 ms for the host to see an unplug), then resets it (USBCMD.RST, a bounded
+wait for it to clear). A soft reset leaves the controller configured from the
+old session; with RS alone about 5 of 16 RAM boots still came back with no USB
+(22 November 2026). The reset is not yet measured on a unit: compare
+`scripts/octatrack-bootsoak.mjs` runs on a twin with and without it, and count
+"no USB, unit running" apart from boots that hang.
 
 ### Updating the base over USB (flash.c)
 
@@ -685,7 +710,7 @@ controller cannot yet execute them as runtime modules.
 python3 -B sdk/machines/octatrack/elekloader/build_ports.py \
   --stock /private/OCTATRACK_OS1.40C.bin \
   --upstream /private/pinned-elekloader \
-  --core /private/NEW-core-output/package/core-0.3.1-modwerk-dev.1.elemod \
+  --core /private/NEW-core-output/package/core-1.0.0-modwerk-dev.1.elemod \
   --module usb-midi --module usb-audio-out-tracks-main-cue --module cc-map \
   --output /private/NEW-source-ports
 ```

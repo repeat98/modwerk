@@ -21,7 +21,7 @@ import type { useDigiFirmware } from '../hooks/useDigiFirmware'
 import { Icon } from './Icon'
 import { BuildProgressIndicator } from './BuildProgressIndicator'
 import { useSetWords } from '../community/beta-ui'
-import { usbUpgradePort } from '../engine/elektron/usb-upgrade'
+import { usbSendPort } from '../engine/elektron/usb-upgrade'
 import { ElektronSendDialog } from './ElektronSendDialog'
 
 function save(data: BlobPart, name: string, type = 'application/octet-stream') {
@@ -41,8 +41,9 @@ export function DigiBuildPanel({ device, firmware, moduleIds, storage, onExport,
   const { state, check, build, cancel } = useDigiBuild(device.id, ready && !missing.length ? firmware.file : undefined, release, moduleIds, storage)
   const [version, setVersion] = useState(''), [accepted, setAccepted] = useState(''), [downloaded, setDownloaded] = useState(''), [recoveryKnown, setRecoveryKnown] = useState('')
   const {followDownloads,followNotice}=useDownloadFollows()
-  // Machines whose stock OS upgrade over USB the page can send (usb-upgrade.ts), behind the same approval as downloads.
-  const usbPort = usbUpgradePort(device.id), [sending, setSending] = useState(false)
+  // Machines whose stock OS upgrade over USB the page can send (usb-upgrade.ts), behind the same approval as downloads,
+  // and beta first, as every piece of a machine's stack (docs/MACHINE_RECIPE.md): the Rytm's downloads are open to all.
+  const usbPort = usbSendPort(device.id, hasBetaUi(useCommunity().session)), [sending, setSending] = useState(false)
   const deviceInfo = 'device' in state ? state.device : undefined, key = 'key' in state ? state.key : ''
   const shown = version || deviceInfo?.default_version || '2.0a', length = deviceInfo?.version_len ?? 4
   const result = state.phase === 'built' && state.result.version === shown ? state.result : undefined
@@ -92,14 +93,14 @@ export function DigiBuildPanel({ device, firmware, moduleIds, storage, onExport,
         {result && downloadsEnabled && <RecoveryNotice machine={device.id} steps={result.recovery || device.firmware?.recovery} checked={knowsRecovery} onChange={checked => setRecoveryKnown(checked ? result.sha256 : '')}/>}
       </div>
       <div className="build-actions">
-        {busy ? <button className="button button-quiet" onClick={cancel}>Cancel build</button> : result && downloadsEnabled ? <button className="button button-primary" disabled={!riskAccepted || !knowsRecovery} onClick={() => { save(result.files[0].data, downloadName); setDownloaded(key); if (state.phase === 'built') { noteSupportInstall(); const ids=state.moduleIds.map(id => device.id + '-' + id);trackFirmwareDownload(ids, device.id);if (device.id === 'digitakt' || device.id === 'digitone') followDownloads(ids, { machine: device.name, os: release ?? '', modules: builtModules(ids) }) } }}><Icon name="download" size={16}/>Download .syx</button> : null}
+        {busy ? <button className="button button-quiet" onClick={cancel}>Cancel build</button> : result && downloadsEnabled ? <button className="button button-primary" disabled={!riskAccepted || !knowsRecovery} onClick={() => { save(result.files[0].data, downloadName); setDownloaded(key); if (state.phase === 'built') { noteSupportInstall(); const ids=state.moduleIds.map(id => device.id + '-' + id);if (device.id !== 'analog-four-mkii') trackFirmwareDownload(ids, device.id);if (device.id === 'digitakt' || device.id === 'digitone') followDownloads(ids, { machine: device.name, os: release ?? '', modules: builtModules(ids) }) } }}><Icon name="download" size={16}/>Download .syx</button> : null}
         {!busy && (state.phase === 'ready' || state.phase === 'failed' || state.phase === 'built'
           ? <button className={'button ' + (result ? 'button-quiet' : 'button-primary')} disabled={!!versionError || !riskAccepted} onClick={() => void build(shown)} aria-describedby="digi-build-status"><Icon name="sliders" size={16} />{result ? 'Build again' : 'Build firmware'}</button>
           : <button className="button button-primary" disabled={!ready || !!missing.length || busy} onClick={() => void check()} aria-describedby="digi-build-status"><Icon name="check" size={16} />{state.phase === 'blocked' ? 'Check again' : 'Check selection'}</button>)}
         <button className="button button-quiet" disabled={!canExport} onClick={onExport}><Icon name="download" size={16}/>{'Export ' + w.set}</button><p className="export-note" aria-live="polite">{exported ? w.Set + ' exported as JSON.' : 'JSON backup · no firmware included'}</p>
       </div>
     </section>
-    <p className="file-footnote"><span>Builder: <a href={BUILDER_SOURCE.repository} target="_blank" rel="noreferrer">elekloader ↗</a> by irpina (GPL-3.0-or-later), with each mod’s pinned author release. It runs in this browser.</span></p>
+    <p className="file-footnote"><span>Builder: <a href={BUILDER_SOURCE.repository} target="_blank" rel="noreferrer">Modwerk’s own ↗</a> (GPL-3.0-or-later), with each module’s pinned author release. It runs in this browser.</span></p>
     {/* The build card stays in the page's sticky column; what follows a build reads in the main column. */}
     {results && createPortal(<>
       {result && <div className="build-facts"><span>Size <strong>{kib(result.bytes)}</strong></span><span>OS version <strong>{result.version}</strong></span><span>Built in <strong>{result.seconds.toFixed(1)} s</strong></span></div>}
@@ -117,7 +118,7 @@ export function DigiBuildPanel({ device, firmware, moduleIds, storage, onExport,
         {storageId && <><dt>Mod storage</dt><dd>Layout {storageId}, saved with this {w.set} for its next build</dd></>}
         {preflight && <><dt>Preflight</dt><dd>Passed. Sections {preflight.unchangedSections.join(', ')} are byte for byte stock; {preflight.changed.length} changed {preflight.changed.length === 1 ? 'run' : 'runs'} of stock bytes, each inside a declared site ({[...new Set(preflight.changed.map(run => run.owner))].join(', ') || 'none'}); {kib(preflight.appended)} appended of {kib(preflight.appendLimit)} allowed; {kib(preflight.flashHeadroom)} flash headroom.</dd>
           <dt>Stock file SHA-256</dt><dd>{preflight.stockSha256}</dd><dt>Main OS SHA-256</dt><dd>{preflight.mainBuildSha256} (stock {preflight.mainStockSha256})</dd></>}
-        <dt>Builder</dt><dd><a href={BUILDER_SOURCE.repository + '/tree/' + BUILDER_SOURCE.commit} target="_blank" rel="noreferrer">elekloader {BUILDER_SOURCE.commit.slice(0, 7)} ↗</a> by irpina, GPL-3.0-or-later · <a href={assetUrl('licenses/THIRD_PARTY_NOTICES.html')} target="_blank" rel="noreferrer">Licence notices</a></dd>
+        <dt>Builder</dt><dd><a href={BUILDER_SOURCE.repository} target="_blank" rel="noreferrer">Modwerk builder {BUILDER_SOURCE.version} ↗</a>, GPL-3.0-or-later · <a href={assetUrl('licenses/THIRD_PARTY_NOTICES.html')} target="_blank" rel="noreferrer">Licence notices</a></dd>
       </dl></details></section>}
       {lines.length > 0 && <section className="configuration-section"><details open={state.phase === 'failed'}><summary>Build log</summary>
         <ol className="build-log">{lines.map(([seconds, line], index) => <li key={index}><span className="build-log-time">{seconds.toFixed(2)} s</span><span>{line}</span></li>)}</ol>

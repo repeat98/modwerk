@@ -9,7 +9,7 @@ These rules cover Modwerk modules, machine ports and research, including what an
 ## Never share firmware
 
 - **Never upload, post, send or link a maker's firmware.** That means OS, update and SysEx files, code or tables taken from them, memory dumps, disassembly listings and built images that contain any of these. It includes leaked or decrypted firmware that someone else has published.
-- **Everyone works from their own official download.** Modwerk builds firmware on the user's own computer from the OS file they supply, and refers to stock code only by address, length and checksum.
+- **Everyone works from their own official download.** Modwerk builds firmware on the user's own computer from the OS file they supply, and refers to stock code only by address, length and checksum. The one exception is Modwerk's own: where the maker agreed, it hosts its prebuilt base for that maker's instruments, so the base installs without an OS file.
 - Share hashes, file layouts, addresses, notes and your own code instead.
 
 ## Respect the makers
@@ -41,6 +41,7 @@ An instrument that does exactly what it was built for is a joy to play and easy 
 
 - Share only original or properly licensed code, samples and artwork: no factory samples or recordings, and no code, artwork or trademarked names from other products.
 - Port someone's module only with their permission or under a licence that allows it. Keep their credit and licence, and pin the exact source.
+- When a module's author publishes on Modwerk, only they release it here. Someone else's port or adaptation of it goes public only if that author brings it or takes it on, even when its licence allows the port.
 - Ask the author before changing a module someone else wrote.
 - Other modding projects have their own rules and catalogues. Credit them, and follow their rules in their spaces.
 - Ideas, techniques and published algorithms are free to use.
