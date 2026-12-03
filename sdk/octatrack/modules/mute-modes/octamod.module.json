@@ -123,9 +123,9 @@
       "value": 0,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
-      "tool": "npm run device:price",
-      "date": "2026-11-25",
-      "conditions": "Octatrack MKII, OS 1.40C, the owner's project as the twin booted it, pattern C04 playing, MUTE MODE OT (the installed default); package 7542f10c on a rolled-back trial; base 493c9cc5dbcb6351 (development twin of base 0.8.1 eb667962 with --dev, admitting Mute Modes 0.2.2, 0.2.3 and this package 7542f10c as table owners); 3 readings of 8 s a state. Frame interrupt 32.2 % before, 32.2 % installed and used nowhere; CPU meter 51.6 % before, 51.8 % at rest.",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-03",
+      "conditions": "Octatrack MKI, OS 1.40C, the author's project KYOTI/OT DEMO, pattern A01 playing, MUTE MODE OT (battery shadow 0); package 0c80d1a1 on a rolled-back trial; base f4a7ce48d3ff7905 (development twin of the installed base, admitting Mute Modes 0.2.5 0c80d1a1 as table owner; built without --sample-editor); 3 readings of 8 s a state. Frame interrupt 56.8 % before, 56.8 % installed and used nowhere; CPU meter 68 % before, 68.1 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },
