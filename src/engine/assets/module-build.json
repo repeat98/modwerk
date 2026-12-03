@@ -34,7 +34,7 @@
     "mute-modes": "0.2.4-experimental",
     "recorder-loop-fix": "0.1.0-experimental",
     "poly8": "0.3.3-experimental",
-    "output-matrix": "0.1.1-experimental",
+    "output-matrix": "0.2.0-experimental",
     "quantize-live-rec-toggle": "0.1.1-experimental",
     "apply-scene": "0.2.0-experimental",
     "direct-jump-kyoti": "0.2.0-experimental",
@@ -54,7 +54,7 @@
   "files": {
     "dsp-packages.json": {
       "bytes": 108681,
-      "sha256": "ec6204ee389b7c9c8c2418636ae2b1aa70f3b282aabf081c7e6fddcc279e74b8"
+      "sha256": "ed08253d5266b558c6760fdb5638eddb83b2278062931baa4fabdaacbc12d0ec"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -85,8 +85,8 @@
       "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
     },
     "requested-packages.json": {
-      "bytes": 1479316,
-      "sha256": "eabbb13105d5f6f4d97488d229c2f5d5ed60bc75056106dccfc1cbff99567023"
+      "bytes": 1485371,
+      "sha256": "794c4e4111ea2031f56003189e622073ca36a703412911b8a97ff37452ba202c"
     },
     "utility-packages.json": {
       "bytes": 11735,

@@ -308,6 +308,14 @@ export function freezeSamples(r: DeviceIncident): { pc: number; sr: number; leve
   return pcs.map((pc, i) => ({ pc, sr: srs[i], level: srs[i] >> 8 & 7, tcb: long(4 * i), task: TASKS.get(long(4 * i)) ?? 'TCB 0x' + long(4 * i).toString(16) }))
     .filter(s => s.pc || s.sr || s.tcb)
 }
+/** A FREEZE_PC record's stack (bases from 0.8.6, diag.h MWFS): the eight longs the frozen code had on its stack at 5 s,
+ * nearest first, where a loop's return address names its caller. [] on older bases (`fx` 0 and `keys` 0xff
+ * throughout) or when the frame was not the frame transfer's (all 0). */
+export function freezeStack(r: DeviceIncident): number[] {
+  const run = [...r.fx, ...r.keys]
+  if (run.every((b, i) => b === (i < 16 ? 0 : 0xff)) || run.every(b => !b)) return []
+  return [...Array(8).keys()].map(i => (run[4 * i] << 24 | run[4 * i + 1] << 16 | run[4 * i + 2] << 8 | run[4 * i + 3]) >>> 0)
+}
 /** One USB_GONE sample: the controller's OTGSC, PORTSC1 and USBCMD (its low byte after the first), the base's reconnect
  * state (usb_function.c, 0-3), the watchdog's tries and diag.h's flags; the first also DEVICEADDR, FRINDEX and the rest. */
 export interface UsbGoneSample { otgsc: number; portsc: number; usbcmd: number; ufState: number; flags: number; wdTries: number
