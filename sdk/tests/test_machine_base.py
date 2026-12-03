@@ -177,16 +177,28 @@ class MachineBases(unittest.TestCase):
         self.assertEqual([event["index"] for event in events], list(range(len(events))))
         self.assertEqual([event["event"] for event in events[:5]], list(mod["collections"]))
         collections = dict(mod["collections"], **add["collections"])
-        for event in events:
+        calls = [event for event in events if event["kind"] == "call"]
+        tables = [event for event in events if event["kind"] == "table"]
+        for event in calls:
             site = guards if event["index"] < 5 else added
             self.assertIn(event["site"], site, event["event"])
             self.assertEqual((event["length"], event["guard"]), site[event["site"]], event["event"])
             self.assertIn(event["event"], collections)
             self.assertNotIn("room", event, "a call hook's table takes every subscriber")
+        # A table has no site. A module reaches it both ways (elekloader/base/tables.h): linked into the build, through
+        # the collection base.json declares, and loaded over USB, through the runtime loader's rows (room). Each stock
+        # site its reader owns is a site base.json adds, with the same length and guard.
+        for event in tables:
+            self.assertIsNone(event["site"], event["event"])
+            self.assertIn(event["event"], add["collections"], event["event"])
+            self.assertGreater(event["room"], 0, event["event"])
+            for owned in event["sites"]:
+                self.assertEqual((owned["length"], owned["guard"]), added[owned["site"]], owned["site"])
         # A collection's number is the entry size in bytes (a handler's address), as in the release.
         self.assertEqual(set(collections.values()), {4})
         interface = json.loads((APP / "sdk/model-cycles/core-profile/interface.json").read_text())
-        self.assertEqual([entry["name"] for entry in interface["events"]], [event["event"] for event in events])
+        self.assertEqual([entry["name"] for entry in interface["events"]], [event["event"] for event in calls])
+        self.assertEqual([entry["name"] for entry in interface["tables"]], [event["event"] for event in tables])
 
     def test_model_cycles_diagnostics_log_is_the_octatrack_layout(self):
         """The site reads the Model:Cycles log with the Octatrack's parser, so its numbers and structs are the
@@ -265,6 +277,125 @@ class MachineBases(unittest.TestCase):
                             temp + "/t"], check=True, capture_output=True)
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_model_cycles_machine_table_on_the_host(self):
+        """machines.c: the moved descriptors at boot, records coming into and leaving the loader's row, the MACHINES
+        wheel (stock's without a record) and marks, and an empty slot's silence."""
+        import shutil, subprocess
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        here = APP / "sdk/machines/model-cycles/elekloader/base"
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-DMODWERK_HOST",
+                            "-DMODWERK_RUNTIME_EVENTS", "-DRUNTIME_MODULES=16u", "-DRUNTIME_POOL_BYTES=65536u",
+                            "-I", here, "-I", APP / "sdk/runtime/loader", "-I", APP / "sdk/runtime/upload",
+                            "-I", APP / "sdk/machines/model-cycles/include", here / "machines.c",
+                            here / "test_machines.c", "-o", temp + "/t"], check=True, capture_output=True)
+            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_model_cycles_machine_records_build_by_the_cycles_registry(self):
+        """build_sites.py --contribute: a record goes to a table of the Model:Cycles' registry, by its hook index."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("mc_build_sites", APP / "sdk/machines/model-cycles/tools/build_sites.py")
+        sites = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sites)
+        self.assertEqual(sites.contributions(["mw_machines=sine_machine:50"]),
+                         [{"event": "mw_machines", "fn": "sine_machine", "order": 50}])
+        for bad in ("ot_machines=x:50", "mw_machines=x:255", "mw_machines=:5", "mw_machines=x"):
+            with self.assertRaises(ValueError):
+                sites.contributions([bad])
+        registry = sites.events.load()
+        self.assertEqual([(e["event"], e["index"], e["room"]) for e in registry["events"]],
+                         [("ev_boot", 4, 0), ("ev_key_leds", 5, 0), ("mw_machines", 6, 8), ("mw_machine_switches", 7, 8),
+                          ("mw_voice_hooks", 8, 8), ("mw_sound_word", 9, 1)])
+        words = sites.build.subscribe([0xffffffff] * 4, sites.contributions(["mw_machines=rec:50"]), {"rec": 0x22e},
+                                      registry=registry)
+        self.assertEqual(words, [0xffffffff] * 6 + [50 << 24 | 0x22e])
+        words = sites.build.subscribe([0xffffffff] * 4, sites.contributions(["mw_machine_switches=sw:40"]), {"sw": 0x240},
+                                      registry=registry)
+        self.assertEqual(words, [0xffffffff] * 7 + [40 << 24 | 0x240])
+        words = sites.build.subscribe([0xffffffff] * 4, sites.contributions(["mw_voice_hooks=h:30", "mw_sound_word=w:30"]),
+                                      {"h": 0x250, "w": 0x258}, registry=registry)
+        self.assertEqual(words, [0xffffffff] * 8 + [30 << 24 | 0x250, 30 << 24 | 0x258])
+
+    def test_model_cycles_machine_switches_on_the_host(self):
+        """switches.c: MACHINES held + PUNCH or GATE on a switch machine's track, its LEDs and MACHINES' release; stock's
+        everywhere else."""
+        import shutil, subprocess
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        here = APP / "sdk/machines/model-cycles/elekloader/base"
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-DMODWERK_HOST",
+                            "-DMODWERK_RUNTIME_EVENTS", "-DRUNTIME_MODULES=16u", "-DRUNTIME_POOL_BYTES=65536u",
+                            "-I", here, "-I", APP / "sdk/runtime/loader", "-I", APP / "sdk/runtime/upload",
+                            "-I", APP / "sdk/machines/model-cycles/include", here / "machines.c", here / "switches.c",
+                            here / "params.c", here / "voice.c", here / "test_switches.c", "-o", temp + "/t"], check=True, capture_output=True)
+            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_model_cycles_machine_params_on_the_host(self):
+        """params.c: P1 .. P4's descriptors at boot, MACHINES + a knob and LFO + MACHINES + a knob on the selected
+        track's machine, the formatters, a machine change, the record with the destinations in slot 4's low byte, and
+        MACHINES' release on a track with params."""
+        import shutil, subprocess
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        here = APP / "sdk/machines/model-cycles/elekloader/base"
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-DMODWERK_HOST",
+                            "-DMODWERK_RUNTIME_EVENTS", "-DRUNTIME_MODULES=16u", "-DRUNTIME_POOL_BYTES=65536u",
+                            "-I", here, "-I", APP / "sdk/runtime/loader", "-I", APP / "sdk/runtime/upload",
+                            "-I", APP / "sdk/machines/model-cycles/include", here / "machines.c", here / "switches.c",
+                            here / "params.c", here / "voice.c", here / "test_params.c", "-o", temp + "/t"], check=True, capture_output=True)
+            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_model_cycles_voice_on_the_host(self):
+        """voice.c: k 31's descriptor at boot, MACHINES + DECAY and LFO + MACHINES + DECAY with and without an owner in
+        mw_sound_word, MACHINES as a modifier, k 31 and its destinations in the record, and the voice loop's updates
+        switching to mw_voice_update while a mw_voice_hooks record is in the row, and back."""
+        import shutil, subprocess
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        here = APP / "sdk/machines/model-cycles/elekloader/base"
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-DMODWERK_HOST",
+                            "-DMODWERK_RUNTIME_EVENTS", "-DRUNTIME_MODULES=16u", "-DRUNTIME_POOL_BYTES=65536u",
+                            "-I", here, "-I", APP / "sdk/runtime/loader", "-I", APP / "sdk/runtime/upload",
+                            "-I", APP / "sdk/machines/model-cycles/include", here / "machines.c", here / "switches.c",
+                            here / "params.c", here / "voice.c", here / "test_voice.c", "-o", temp + "/t"],
+                           check=True, capture_output=True)
+            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_model_cycles_machine_fallback_on_the_host(self):
+        """fallback.c: an added machine saved as CHORD where stock reads it (a sound record's slot 9, a pattern's
+        p-lock row of k 9), the real one kept where stock does not read (slot 0, a row of index 33), both put back on
+        a load; the p-lock file stays packed."""
+        import shutil, subprocess
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        here = APP / "sdk/machines/model-cycles/elekloader/base"
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                            "-I", APP / "sdk/machines/model-cycles/include", here / "fallback.c",
+                            here / "test_fallback.c", "-o", temp + "/t"], check=True, capture_output=True)
+            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_model_cycles_events_generated(self):
+        """events.py: the loader's header and dispatch match events.json, and base.json carries every table site."""
+        import subprocess, sys
+        result = subprocess.run([sys.executable, "-B", APP / "sdk/machines/model-cycles/events.py", "--check"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_model_cycles_loader_transport_on_the_host(self):
         """mc_link.py's framing through modules.c's parts into the upload controller and the loader: a module goes on
