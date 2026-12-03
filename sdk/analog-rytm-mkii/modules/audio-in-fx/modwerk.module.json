@@ -137,7 +137,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.3.2 (SHPF from 10 Hz) has not run on a unit: in rytm-emu (IF34) knob F reads OFF, 10Hz, 100Hz and 300Hz and a scene lock on it survives a kit save and reload; a model of the filter in the unit's arithmetic gives -3.0 dB at each corner. 0.3.1 on the author's Analog Rytm MKII (IF33, by the test rig): knob F reads SHPF, and OFF, 40Hz, 100Hz and 300Hz while it turns. 0.3.0 on the author's Analog Rytm MKII (LMC3, by the test rig): LOW MONO's texts, its engine word, and on MAIN with a ping-pong delay at 300Hz the side down 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz with the mid within 0.06 dB, PRE and POST. 0.1.0 (AC20, AC21): levels, locks, page copy and clear, kit and pattern saves, scene and performance locks and the mono tap. Level, noise and latency are not measured.",
+    "summary": "0.3.2 (SHPF from 10 Hz) has not run on a unit: rytm-emu (IF34) shows OFF, 10Hz, 100Hz and 300Hz, and a model of the filter's arithmetic gives -3.0 dB at each corner. 0.3.1 on the author's Analog Rytm MKII (IF33, rig): knob F reads SHPF. 0.3.0 there (LMC3, rig): on MAIN with a ping-pong delay at 300Hz the side down 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz, the mid within 0.06 dB, PRE and POST. 0.1.0 (AC20, AC21): levels, locks, page copy and clear, kit and pattern saves, scene and performance locks and the mono tap. Level, noise and latency are not measured.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
