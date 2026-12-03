@@ -270,6 +270,45 @@ Once during the run, stock's Part Edit window was open on PART's actions, SAVE A
 - **Lamps.** The 0.4.0 build showed tappable keys yellow and the tracks in the take green. On their request the active track is now red, merged tracks green and the other tappable tracks yellow (the keys have only red and green, so no white). The red build is built but not yet seen.
 - **Power cycle.** After a bounce, a project save and a power cycle, the take was still there ("power cycle works").
 
+## The 0.4.0 test procedure on the release candidate
+
+**3 December 2026, the developer's MKII.** OS 1.40C. The development twin `4813a3e5` was RAM-booted again after a power cycle, never flashed. Release base 0.8.5 (`ddb56b72`) is flashed. Source `72af1cd79`. Package SHA-256 `196de6d7ea754be27946d6090b2f1346b00f6eb172d5e5e928fe2aa029571458`, the same package the CPU reading above priced. Project SALVA 4 (its bank 16's parse error prompt answered NO, as above), bank B, pattern B01, Part 1, working = saved. Nothing was kept and the project was never saved.
+
+`npm run test:procedure -- bounce` stopped at its preflight again: no MIDI bridge, since the twin offers the Mac no USB MIDI port. Its steps were run one by one with the commands from `--plan`:
+
+| Step | Result |
+| --- | --- |
+| 1 Software checks | `module:doctor -- --draft bounce`: experimental lines green; cross-compatibility installs beside every active module and the base |
+| 2 Beside every other module | judged by step 1's compatibility line (a draft) |
+| 3 Name the build | `module:dev -- bounce --build-only`: SHA-256 `196de6d7…` |
+| 4 DSP cost model | `cycle-scan.mjs check`: passed |
+| 5 Emulator rehearsal | not run by the procedure; this build's emulator runs are above |
+| 6 Read the unit | status, Part state (Part 1 on B01, working = saved) and inventory (empty) read |
+| 7 Scripted unit pass | `device:test`: passed. Trial in RAM, rolled back; self-test passed; Part switches 12 of 12; inventory unchanged |
+| 8 Soak | **not run**: no USB MIDI port on the twin |
+| 9 Cost on the unit | `device:price --write`: the CPU section above (0 % of a frame at rest; `--curve` is for machines and effects) |
+| 10 Put back | inventory empty; Part 1 on B01: nothing to put back, working = saved |
+
+**Edge cases by hand**, on T4 of B01, in one trial, rolled back:
+
+| Case | Seen |
+| --- | --- |
+| Three bounces of T4, each then UNDO (the CPU readings) | each saved as `B4-261203-…`; after each UNDO bank B's Part 1 equalled its saved copy byte for byte |
+| The windows | BOUNCE T4 with PASS 16 STEPS, TRIG 1-8: MERGE, YES: REC NO: CLOSE; T3 tapped and shown inverted beside T4; PRESS PLAY; WAITS FOR PATTERN START |
+| A merge (T4 with T3), twice | RECORDING, then BOUNCED and saved; T3 muted afterwards (`0x80000008` = `0x400`); T4 FLEX on the take |
+| UNDO after the merge | UNDONE; mutes back to 0; the Part equalled its saved copy |
+| RESET TRACK on T4, then UNDO | RESET T4: STOCK STATIC TRACK, NO TRIGS, NO LOCKS, YES: RESET NO: BACK; YES: TRACK RESET; UNDO: UNDONE, the Part equalled its saved copy |
+
+**An unexplained popup.** After the first merge, stock's PART menu (RENAME, RELOAD, SAVE, SAVE ALL, with SAVE ALL highlighted) was open over the main screen. It was found at the next screenshot, about two minutes after the take. No script had sent PART or FUNC+PART in that trial, and in the earlier 0.4.0 run the same window turned up once. It was closed with NO, and the saved Part was unchanged. It did not come back in the second merge (screenshots every 1.5 s for 21 s), after the UNDO that restored the mutes, or in the three plain bounces. Cause not found: Bounce's mute redraw call ran in the UNDO without it, and a key pressed at the unit was not ruled out.
+
+**Not run:**
+- the soak;
+- a project save and reload, and a power cycle, on this package (the developer's report covers `cc70165e`);
+- a WAV save onto a full card;
+- a project never saved;
+- the two-line popup seen by eye;
+- the submitter's stage 12.
+
 ## Stock flows
 
 Not tested. To compare with and without the module: REC alone (grid recording), TRACK + REC1/2/3 sampling, recorder trigs and RLEN, CUE routing and Studio mode, Part Edit's stock rows, Part Reload and Save, project save and reload, stock track mute.
