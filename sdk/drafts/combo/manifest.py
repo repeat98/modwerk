@@ -11,8 +11,8 @@ slot 6) picks one of five amp voices from the same table; TGHT, PRES, AXIS, DIST
 to reference.py's model bit for bit. Hardware operation is untested.
 
 The FX2 id: the card's 32 ids are all taken (docs/OCTATRACK_MORE_EFFECT_IDS.md),
-so this draft keeps 0x0a as the scaffold left it. Over USB the base assigns
-the live id; a card build waits for the owner.
+so COMBO prefers 0x22, above 31, as RINGBANK (0x20) and VOID (0x21) do. Over USB
+the base assigns the live id; a card build waits for the owner.
 """
 from pathlib import Path
 from runpy import run_path
@@ -33,7 +33,7 @@ MODULE = Module(
     proof=Proof.RENDER, proof_note="verify.py renders it in dsp_host bit for bit against the model; hardware untested",
 
     menu=MenuEntry(
-        fx2_id=0x0a,                  # no card id is free; the base assigns the live one over USB
+        fx2_id=0x22,                  # preferred id above 31; the base assigns the live one over USB
         donor_desc=0x400d58b8,        # DARK REV; every drawn slot is written below
         abbr=b"COMB",
         fullname=b"COMBO",

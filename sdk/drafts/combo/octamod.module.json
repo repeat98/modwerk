@@ -131,14 +131,14 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Experimental draft: rendered bit for bit against its model in dsp_host and installed in the emulator; the build before page 2 passed device:test on a unit.",
+      "Experimental draft: rendered bit for bit against its model in dsp_host and installed in the emulator; this build, with both pages, passed device:test on a unit.",
       "Mono amp: at DIST 0 and MIX 127 both sides are the same; DIST's reflections and MIX's dry track bring stereo back.",
-      "No free effect id is left for card builds (docs/OCTATRACK_MORE_EFFECT_IDS.md); over USB the base assigns the live id.",
+      "No free effect id is left for card builds (docs/OCTATRACK_MORE_EFFECT_IDS.md): COMBO prefers id 34, and over USB the base assigns the live id.",
       "CAB and VOIC switch their filters at once, so turning them while audio plays can click.",
       "At high GAIN with loud, bright input some aliasing remains, even at 2x, most in ROCK (TESTING.md, Sound quality).",
       "DIST uses 1,024 words of the slot's own delay memory and reflects nothing for the first 23 ms after COMBO is picked."
     ],
-    "effectId": 10
+    "effectId": 34
   },
   "resources": {
     "recorded": "Not measured",
