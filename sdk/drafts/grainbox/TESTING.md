@@ -4,7 +4,8 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## On the unit
 
-Not tested.
+1. 3 December 2026, the author's MKII on development twin 117eb07f of base ddb56b72 (OS 1.40C), two RAM trials of 120 s with `npm run module:dev -- grainbox --cycles 363 --state 123 --buffer 15870 --slots fx2`, Grainbox picked on T1 FX2 and checked running, each rolled back with no crash, stall, freeze or skipped track logged. Reported: MIX 127 still sounded like a lot of the original (the dry was gone; the grains at speed 1 from 30-130 ms back shadowed the track), CLOUD D distorted (its 7-bit crush), and asked for ambient improvements. Changed, with the author's OK: CLOUD sprays over up to the whole ring and detunes one head a call by up to 15 cents; CLOUD D deep instead of crushed; squared grain fades; ACT 127 every slice; FDBK (slot 11, replacing DGRD); a stereo place per grain with WIDE. verify.py's burst gate now renders 5 s (room for FDBK and TAIL at their longest; still exact silence at the end). Not yet trialled on the unit.
+
 
 ## Stock flows
 
@@ -16,4 +17,4 @@ Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour (d
 
 ## Performance
 
-Not measured. Listing it needs evidence/performance.json: npm run perf:audit -- template dsp (docs/MODULE_PERFORMANCE.md).
+`python3 -B perf.py` in dsp_host, then `npm run perf:audit -- check evidence/performance.json --stamp`, 3 December 2026: static loop 342 words; measured unsplit 336.8 to 346.3, worst 381.5 (the moving pattern with a split of 4 frames); stress clean (eight instances, per-core peaks 1501.1 and 1411.1, 0 clobbers, 0 stray writes). 1.21x SPRING REV (314.19), justified in the record.
