@@ -29,7 +29,25 @@ Recorded 7 October 2026 for `0.1.0-experimental`; 0.2.0 to 0.2.4 below, upstream
 
   No message was dropped in any run. The hook costs more than 0.2.4's (mean up to 225 instructions a frame in OTFX, against 132), the price of the per-frame machine-type read and the dry cut.
 - **Hardware.** The author's MKI, KYOTI V1.8BC with this `mm_softmute` source (SC_KEY), 2 December 2026, images MM025 BC1-BC3: every mode; a NEIGHBOR chain muted from its end in OTFX, OTFX-T and DT-T, a mute of its source changing nothing, a solo of the NEIGHBOR; a THRU track in OTFX-T and DT-T, back at once after an unmute; a DT-T tail holding its pitch; a mute and an unmute in the sixteenth before a trig; a COMPRESSOR keyed from the chain on T4 and on T7; a muted KEY track ducking in every mode.
-- **Not run yet.** The USB package on a Modwerk base (`device:price`, the function checks, captures).
+
+### USB package on the Modwerk base (MKI, 2 December 2026)
+
+The author's Octatrack MKI (OS 1.40C) with the Modwerk base flashed. A development twin of it that admits this package as the PERSONALIZE table owner (identity `f4a7ce48…`, MAIN `93d69652…`, built without `--sample-editor`, which overflowed the slot) was booted from RAM over USB. The release package `0c80d1a1…` was installed through the development session and kept. Nothing was flashed.
+
+- **Install, mode and sets.** Accepted, no refusals, crash or stall. The install restored MUTE MODE from the battery shadow (GATE 2, DT-T). In DT-T a mute of T1 put T1 in VSIL (0x01); CMASK read 0x80 (the project's THRU on T8), NMASK 0. Both `0x40004dc6` and `0x4000c42c` jumped into the module.
+- **Rest.** With MUTE MODE set to OT in PERSONALIZE, all six rest sites (`0x40004dc6`, `0x40006844`, `0x4000f4dc`, `0x4000d498`, `0x40004c72`, `0x4000c42c`) held stock's bytes.
+- **CPU price** (`npm run device:price -- --write`, the author's project KYOTI/OT DEMO, pattern A01 playing, MUTE MODE OT, three readings of 8 s each state, the package on a rolled-back trial): frame interrupt 56.8 % before and 56.8 % at rest (longest frame 97.6 and 96.6 %), CPU meter 68.0 and 68.1 %, no render skipped. `resources.cpuPrice` stays 0.
+- **Removal.** Accepted with no crash or stall; the MUTE MODE row left PERSONALIZE, and both hook sites held stock's bytes. Installed and kept again, it came back resting on OT (the battery shadow kept OT through the removal).
+- **Power cycle.** MUTE MODE set to DT-T and T1 muted, the unit switched off and on (it started on the flashed base, set generation 0), and the twin RAM-booted again: the card set restored the module by itself (1 saved, 1 live), GATE read 2 (DT-T), the mute word still had T1 muted, and both hook sites jumped into the module.
+- **Captures.** The five PERSONALIZE pictures retaken with this package (`media/capture.json`) are byte-identical to 0.2.3's.
+- **Listening** (reported by the author, every step passing; T1 a long pad with different PTCH locks, T3 a THRU with a DELAY, T5 a sample, T6 a NEIGHBOR with a DELAY):
+  1. DT-T, T1 muted right after a trig: the note kept its pitch to the end; after the unmute the next trig played with its own lock.
+  2. DT-T and OTFX-T, T3 (THRU) muted: the input cut at once and the DELAY rang out; after the unmute the input was back at once. A PICKUP loop likewise.
+  3. OTFX, OTFX-T and DT-T, T6 (NEIGHBOR) muted: T5's sound followed the mode; a mute of T5 alone changed nothing; a solo of T6 played the chain.
+  4. A plain sample track behaved as before in each mode, and OT as stock.
+  5. DT-T: T1 unmuted in the sixteenth before one of its trigs, that trig played with its own pitch lock; T1 muted in the sixteenth before a trig, the ringing note kept its pitch through it.
+  6. DT-T (#2504): a long-tail sample muted after a trig and left to end; its later trigs stayed silent.
+- **Not tested on the Modwerk base.** A muted SIDE-CHAIN KEY track and a keyed NEIGHBOR chain (the Sidechain Compressor package was not in the set; the author's native KYOTI V1.8BC passed both, above), a machine that asks `ev_trig_muted`, an MKII, and the base rebuilt with this table owner.
 
 ## 0.2.4: Mute Modes rests while MUTE MODE is OT (25 and 26 November 2026)
 

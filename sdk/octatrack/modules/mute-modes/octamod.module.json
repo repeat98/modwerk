@@ -131,7 +131,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.2.5 follows NEIGHBOR chains, gives THRU and PICKUP tracks OTFX's dry cut in OTFX-T and DT-T, keeps a muted trig's locks off a ringing note (lockflags, decided when the trig sounds) and mutes a NEIGHBOR chain with a Sidechain KEY in it the OT way. On the author's MKI the same source in the KYOTI V1.8BC image passed every check (2 December 2026). Emulator: the chain, solo, THRU and keyed-chain cases (route A), DSP renders of a DT-T tail holding its pitch and of a mute and an unmute in the sixteenth before a trig, and the MIDI-flood load and stress record (evidence/performance.json). The USB package on a Modwerk base: see TESTING.md.",
+    "summary": "0.2.5 follows NEIGHBOR chains, gives THRU and PICKUP tracks OTFX's dry cut in OTFX-T and DT-T, keeps a muted trig's locks off a ringing note (lockflags, decided when the trig sounds) and mutes a NEIGHBOR chain with a Sidechain KEY in it the OT way. On the author's MKI the same source in the KYOTI V1.8BC image passed every check (2 December 2026). Emulator: the chain, solo, THRU and keyed-chain cases (route A), DSP renders of a DT-T tail holding its pitch and of a mute and an unmute in the sixteenth before a trig, and the MIDI-flood load and stress record (evidence/performance.json). The USB package 0c80d1a1 on the author's MKI (2 December 2026, a development twin f4a7ce48 of his flashed Modwerk base admitting it as table owner, RAM-booted, kept): install, rest on OT (all six rest sites stock), removal, a power cycle (card set restored, DT-T and the mute kept), the five captures (identical to 0.2.3's), a price of +0.0 points of the frame interrupt at rest, and the author's listen of every mode (DT-T pitch hold, THRU and PICKUP, NEIGHBOR chains, unmute and mute in the sixteenth before a trig, #2504) all passed. Not run on the Modwerk base: a muted SIDE-CHAIN KEY track or keyed chain, a machine asking ev_trig_muted, an MKII.",
     "hardwareStatus": "historical",
     "evidenceRevision": "9f9af4f90be06d3fa42681a1fd57b931757ce741",
     "gates": [
@@ -175,9 +175,9 @@
         "page": "PROJECT / SYSTEM",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
-        "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
-        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+        "moduleVersion": "0.2.5-experimental",
+        "imageSha256": "93d696525c3f76fc745f8a190750e6ad943f31c8c59eae551c22e3568e5f6917",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin f4a7ce48 of his flashed Modwerk base with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 2 December 2026, with this version's release package 0c80d1a1 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
       }
     },
     {
@@ -192,9 +192,9 @@
         "page": "PERSONALIZE",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
-        "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
-        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+        "moduleVersion": "0.2.5-experimental",
+        "imageSha256": "93d696525c3f76fc745f8a190750e6ad943f31c8c59eae551c22e3568e5f6917",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin f4a7ce48 of his flashed Modwerk base with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 2 December 2026, with this version's release package 0c80d1a1 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
       }
     },
     {
@@ -209,9 +209,9 @@
         "page": "PERSONALIZE",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
-        "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
-        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+        "moduleVersion": "0.2.5-experimental",
+        "imageSha256": "93d696525c3f76fc745f8a190750e6ad943f31c8c59eae551c22e3568e5f6917",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin f4a7ce48 of his flashed Modwerk base with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 2 December 2026, with this version's release package 0c80d1a1 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
       }
     },
     {
@@ -226,9 +226,9 @@
         "page": "PERSONALIZE",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
-        "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
-        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+        "moduleVersion": "0.2.5-experimental",
+        "imageSha256": "93d696525c3f76fc745f8a190750e6ad943f31c8c59eae551c22e3568e5f6917",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin f4a7ce48 of his flashed Modwerk base with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 2 December 2026, with this version's release package 0c80d1a1 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
       }
     },
     {
@@ -243,9 +243,9 @@
         "page": "PERSONALIZE",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.3-experimental",
-        "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
-        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+        "moduleVersion": "0.2.5-experimental",
+        "imageSha256": "93d696525c3f76fc745f8a190750e6ad943f31c8c59eae551c22e3568e5f6917",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin f4a7ce48 of his flashed Modwerk base with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 2 December 2026, with this version's release package 0c80d1a1 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
       }
     }
   ]
