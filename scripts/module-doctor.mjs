@@ -5,6 +5,8 @@
 //   npm run module:doctor -- --draft <id>  # a draft under sdk/drafts/, copied under sdk/octatrack/modules/ for the run and removed after:
 //                                          # its experimental lines (try it, share it), with the release lines listed as still to do
 //   npm run module:doctor -- --draft <id> --release  # the same draft judged as a release: every line counts
+//   npm run module:doctor -- <id> --base REF  # the module rules against the branch's merge base with REF (default origin/main),
+//                                         as pr:ready runs them: a new version's publication gates count
 //   npm run module:doctor -- --all        # every catalog module and every Digitakt/Digitone module; CI runs this. It ends with
 //                                         # the modules due for a re-run on the unit (scripts/retest-queue.mjs), a report only
 //
@@ -44,7 +46,8 @@ const UI_CLAIMS_REQUIRED_FROM = '2026-10-14'
 // (sdk/machines/octatrack/include/modwerk_page.h), which gives a control stock's widget for its number of values.
 const PAGE_CONTROLS_REQUIRED_FROM = '2026-11-11'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const args = process.argv.slice(2), all = args.includes('--all'), draft = args.includes('--draft'), release = args.includes('--release'), ids = args.filter(arg => !arg.startsWith('--'))
+const args = process.argv.slice(2), all = args.includes('--all'), draft = args.includes('--draft'), release = args.includes('--release')
+const ids = args.filter((arg, i) => !arg.startsWith('--') && args[i - 1] !== '--base')
 // --procedure: test:procedure's step 1 for a listed module's update, whose qualification record that very run writes (npm run module:qualify).
 const procedure = args.includes('--procedure')
 if ((all && ids.length) || (!all && ids.length !== 1) || (all && draft) || (release && !draft)) throw new Error('Usage: npm run module:doctor -- <module-id>   or   npm run module:doctor -- --draft <id> [--release]   or   npm run module:doctor -- --all')
@@ -68,8 +71,14 @@ const MODULE_FOLDERS = ['sdk/octatrack/modules', ...ELEMOD_MACHINES.map(item => 
 // An unknown id is answered before any check runs: the rules below take seconds on a large catalogue.
 if (!all && !exists('sdk/octatrack/modules/' + ids[0]) && !machineModules.some(item => item.id === ids[0])) { console.error('No module named ' + ids[0] + ' under ' + MODULE_FOLDERS + '.'); process.exit(2) }
 
-// The module and catalog rules every PR already enforces (versions, documentation, qualification, gauges, media): run once.
-const rules = spawnSync(process.execPath, ['scripts/modules.mjs'], { cwd: root, encoding: 'utf8' })
+// The module and catalog rules every PR already enforces (versions, documentation, qualification, gauges, media): run once,
+// against the branch's merge base with main (or --base REF) as pr:ready and CI run them, so a new version's own gates (the
+// publication evidence tier, its test procedure record) show here too; without a base they never ran, and doctor said green.
+const baseIndex = args.indexOf('--base'), baseRef = baseIndex < 0 ? 'origin/main' : args[baseIndex + 1]
+const mergeBase = spawnSync('git', ['merge-base', 'HEAD', baseRef], { cwd: root, encoding: 'utf8' })
+// A draft is judged as a module in the making (no base) unless --release asks for every release gate.
+const rulesBase = (!draft || release) && mergeBase.status === 0 && mergeBase.stdout.trim() ? ['--base', mergeBase.stdout.trim()] : []
+const rules = spawnSync(process.execPath, ['scripts/modules.mjs', ...rulesBase], { cwd: root, encoding: 'utf8' })
 // Node prints the thrown message after the source excerpt and before the stack, an error dump and its version trailer: take the message line.
 const ruleLines = rules.stderr.trim().split('\n').filter(line => line && !/^\s+at /.test(line) && !/^Node\.js v/.test(line))
 const rulesProblem = rules.status === 0 ? '' : (ruleLines.find(line => /^\w*Error: /.test(line))?.replace(/^\w*Error: /, '') ?? ruleLines.at(-1) ?? 'failed')
