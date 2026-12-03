@@ -50,7 +50,7 @@ class Constants(unittest.TestCase):
     def test_engine_carries_the_same_hex(self):
         text = (HERE / "engine.asm").read_text().lower()
         for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.ORBITS) + list(R.MASKS) + list(R.SPARK_A) + list(R.SPARK_B) + list(R.SPARK_C) + [
-                R.REVERSE, R.CRUSH, R.ATTACK, R.SEED, R.LFSR_TAPS, R.ACT_SCALE, R.TAIL_MIN,
+                R.REVERSE, R.DETUNE, R.FEED, R.ATTACK, R.SEED, R.LFSR_TAPS, R.ACT_SCALE, R.TAIL_MIN,
                 R.TAIL_RANGE, R.TAIL_END, R.THIRD, R.DRIVE]:
             self.assertIn(f"#>${w:06x}", text)
 
@@ -205,7 +205,8 @@ class Behaviour(unittest.TestCase):
                 mixed = True
         g = m.x[0x16]
         self.assertGreater(len(starts), 1000)
-        self.assertTrue(all(g + 64 - 16 <= d <= g + 64 + 4 * g + 16 for d in behind), (min(behind), max(behind)))
+        top = R.R - 3 * g - R.MARGIN
+        self.assertTrue(all(g + 64 - 16 <= d <= g + 64 + min(4 * R.SPRAY, top) + 16 for d in behind), (min(behind), max(behind)))
         self.assertTrue(mixed)
 
     def test_orbit_sweeps_back_and_forth(self):
@@ -240,12 +241,55 @@ class Behaviour(unittest.TestCase):
             self.assertEqual(set(starts), {ps})
             self.assertEqual(rates, [R.SPARK_A[k & 3], -R.SPARK_A[k & 3], R.SPARK_A[k & 3] >> 1])
 
-    def test_cloud_d_is_crushed(self):
+    def test_cloud_d_is_deep_and_clean(self):
         m = R.Model()
-        m.call([(0, 0)], R.pblock(knobs(type=R.CLOUD, var=3)))
-        self.assertEqual(m.x[0x14] & 0xffffff, R.CRUSH)
-        m.call([(0, 0)], R.pblock(knobs(type=R.CLOUD, var=2)))
+        x = noise(23, 16 * 600)
+        row = R.pblock(knobs(act=127, time=1, type=R.CLOUD, var=3))
+        for b in range(0, len(x), 16):
+            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+            if m.x[0x06]:
+                break
         self.assertEqual(m.x[0x14] & 0xffffff, 0xffffff)
+        self.assertEqual((m.x[0x12], m.x[0x2d], m.x[0x3e]), R.DEEP)
+
+    def test_act_127_plays_every_slice(self):
+        m = R.Model()
+        m.call([(0, 0)], R.pblock(knobs(act=127)))
+        self.assertEqual(m.x[0x1f], 0x7fffff)
+
+    def test_grains_detune_a_little(self):
+        # One head a call wanders around its rate before detune, never more than 15 cents.
+        m = R.Model()
+        x = noise(24, 16 * 900)
+        row = R.pblock(knobs(act=127, time=1, type=R.CLOUD, var=0))
+        ratios = set()
+        for b in range(0, len(x), 16):
+            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+            if m.x[0x06]:
+                for base, (_st, _ph, _pl, rt, _g, _o) in zip(R.BASES, R.HEADS):
+                    ratios.add(m.x[rt] / m.x[base])
+        self.assertGreater(len(ratios), 10)
+        self.assertTrue(all(abs(r - 1) <= 2 ** (15 / 1200) - 1 + 1e-6 for r in ratios))
+
+    def test_feedback_feeds_the_ring_but_not_the_silence_watch(self):
+        # FDBK writes a share of the last sample's grains into the ring; the silence watch still hears only the input.
+        m = R.Model()
+        m.x[0x31], m.x[0x50] = 0x400000, R.FEED
+        m.x[0x2c] = 1
+        before = m.x[0x02]
+        m.sample(0, 0)
+        self.assertEqual(m.ring[before], R.lim(R.mpy(0x400000, R.FEED)))
+        self.assertEqual(m.x[0x54], 0)
+
+    def test_each_grain_gets_its_own_place(self):
+        m = R.Model()
+        x = noise(25, 16 * 1500)
+        row = R.pblock(knobs(act=127, time=1, type=R.CLOUD, wide=127))
+        pans = set()
+        for b in range(0, len(x), 16):
+            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+            pans.add(tuple(m.x[h] for h in R.PANS))
+        self.assertGreater(len(pans), 20)
 
     def test_tail_rings_on_after_a_loop(self):
         # Loops, then none from block 680: the last loop ends within a slice; TAIL 0 is a short release (gone a few

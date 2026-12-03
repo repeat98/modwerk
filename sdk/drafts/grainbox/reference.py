@@ -14,7 +14,7 @@ import math
 FS = 44100.0
 Q = 1 << 23
 
-KNOBS = ("TIME", "ACT", "SHAP", "RPT", "MIX", "TAIL", "TYPE", "DIRT", "VAR", "WIDE", "RAND", "DGRD")
+KNOBS = ("TIME", "ACT", "SHAP", "RPT", "MIX", "TAIL", "TYPE", "DIRT", "VAR", "WIDE", "RAND", "FDBK")
 TYPE_SLOT, VAR_SLOT = 6, 8
 DEFAULTS = (2, 64, 32, 3, 64, 64, 0, 0, 0, 0, 0, 0)
 DEAREST = (0, 127, 127, 7, 127, 127, 2, 127, 3, 127, 127, 127)
@@ -37,7 +37,12 @@ SPARK_C = (0x200000, 0x300000, 0x400000, 0x600000)   # C fifths stacked: 1, 1.5,
 ORBITS = (0x300000, 0x400000, 0x100000, 0x400000, 0x100000, 0x180000)
 ORBIT_SWEEP = (3, 1, 2, 4)  # ORBIT's sweep, back and forth once in 2^n chunks, for VAR A-D
 GRAIN_MIN, GRAIN_RANGE = 441, 3087   # SHAP: a grain of 10 ms at 0 to 80 ms at 127
-CRUSH = 0xfe0000        # CLOUD D: crushed to 7 bits of the quarter-scale replay
+DEEP = (0x200000, 0x100000, 0x155b81)  # CLOUD D, deep: 1, an octave down, a fifth down (Q21)
+DETUNE = 0x011d26       # a grain's detune: up to 15 cents either way (2^(15/1200) - 1, Q23)
+FEED = 0x39999a         # FDBK's most: 0.45 of the grains back into the ring
+SPRAY = 1984            # CLOUD's spray: RPT eighths of the ring
+BASES = (0x12, 0x2d, 0x3e)  # the heads' rates before detune (CLOUD, ORBIT)
+PREV, PANS, SIDE0 = (0x7b, 0x7c, 0x7d), (0x7e, 0x7f, 0x80), 0x81   # per grain: the window a head last had, its pan; head 0's side gain
 REVERSE = 0xe00000      # -1 (Q21)
 ACT_SCALE = 0x5a0000    # ACT 127 plays about 70 % of the slices
 MASKS = (0xffffff, 0xfff000, 0xffc000, 0xff8000, 0xff0000, 0xfe0000, 0xfc0000, 0xf80000)  # DIRT's crush, by DIRT / 16
@@ -51,7 +56,7 @@ FADE_MIN = 64           # a head's fade is at least 64 samples, or half its wind
 FADE_FLOOR = 5          # K = 2^25 / F stays a word; F >= W / 64 keeps min(p, W - p) x K x 2^22 a 56-bit sum
 NEAR = 64               # a head whose window the writer comes this close to takes the newest window at once
 ZONE = NEAR + 1024      # ... after fading out from here, over 64 blocks
-MARGIN = 3 * 3528 + 1152  # the spray stops short of this much of the ring: room for the longest grain read at 3x
+MARGIN = 1152           # the spray stops short of the ring's far end by three grains (read at 3x) and this
 HALF, QUARTER = 0x400000, 0x200000
 SEED = 0x123456
 LFSR_TAPS = 0xe10000
@@ -123,7 +128,7 @@ class Model:
     parameter block p (offset -> word) and returns [(left, right)]."""
 
     def __init__(self, base=0x4000, ring=None):
-        self.x = [0] * 0x7b
+        self.x = [0] * 0x82
         self.ring = ring if ring is not None else [0] * R
         x = self.x
         x[0x00] = x[0x0b] = x[0x78] = x[0x7a] = x[PS] = base
@@ -161,7 +166,8 @@ class Model:
         if x[0x01] == 0:
             return list(frames)
         x[0x22] = stepped(p[0x0], 5)
-        x[0x1f] = lim(mpy(p[0x1] & 0x7fffff, ACT_SCALE))
+        a1 = p[0x1] & 0x7fffff
+        x[0x1f] = 0x7fffff if a1 >= 0x7f0000 else lim(mpy(a1, ACT_SCALE))   # ACT 127: every slice
         x[0x33] = HALF                                  # a grain fades over all of itself: in to its middle, out to its end
         x[0x21] = stepped(p[0x3], 7) + 1
         t5 = p[0x5] & 0x7fffff
@@ -174,7 +180,7 @@ class Model:
         x[0x51] = (p[0xc] & 0x00ff00) << 8              # DIRT, slot 7
         x[0x4e] = (p[0xd] & 0x00ff00) << 8              # WIDE, slot 9
         x[0x4f] = p[0xe] & 0x7f0000                     # RAND, slot 10
-        x[0x50] = (p[0xe] & 0x00ff00) << 8              # DGRD, slot 11
+        x[0x50] = lim(mpy((p[0xe] & 0x00ff00) << 8, FEED))   # FDBK, slot 11: the grains back into the ring
         t = s24(p.get(0x13, 0)) >> 8
         t = s24(t)
         if t < 0x2d0:
@@ -219,11 +225,16 @@ class Model:
         x[0x16] = g
         x[PW] = g - 1
         self.fade(x[PW])
-        x[0x14] = s24(CRUSH) if x[0x1d] == CLOUD and x[0x1e] == 3 else s24(0xffffff)
         if x[0x07] >= x[0x19]:
             self.event()
         n = len(frames)
         self.pick(n)
+        if x[0x1d] != SPARK:                # one head a call detuned at random around its rate: grains blur
+            h = x[0x63]
+            x[0x63] = 0 if h == 2 else h + 1
+            j = hi(mpy(lim(w56((ld(self.rand()) - ld(0x400000)) << 1)), DETUNE))
+            base = x[BASES[h]]
+            x[HEADS[h][3]] = hi(mpy(base, j) + ld(base))
         for h, (st, ph, pl, _rt, gn, _t) in enumerate(HEADS):
             # each head's gain an eighth of the way to its target a call: TYPE's, or nothing while the writer nears a
             # window it still plays (then, close enough, it takes the newest window, faded out by then)
@@ -235,17 +246,20 @@ class Model:
                 if x[0x06] and d <= NEAR:
                     x[st], x[ph], x[pl] = x[PS], 0, 0
             x[gn] = hi(ld(x[gn]) + ((ld(tgt) - ld(x[gn])) >> 3))
-        if x[0x1d] == SPARK:                # the side: WIDE spreads heads 1 and 2 (CLOUD, ORBIT) at their gains now
-            x[0x3c] = x[0x3d] = 0
-        else:
-            x[0x3c] = lim(mpy(x[0x64], x[0x4e]))
-            x[0x3d] = lim(-mpy(x[0x69], x[0x4e]))
+        if x[0x1d] == SPARK:                # the side: none for SPARK (its onsets ping-pong)
+            x[SIDE0] = x[0x3c] = x[0x3d] = 0
+        else:                               # CLOUD, ORBIT: each grain a new place within WIDE, at the gains now
+            for h, (st, *_r) in enumerate(HEADS):
+                if x[st] != x[PREV[h]]:
+                    x[PREV[h]] = x[st]
+                    x[PANS[h]] = lim(mpy(lim(w56((ld(self.rand()) - ld(0x400000)) << 1)), x[0x4e]))
+            x[SIDE0] = lim(mpy(x[0x6b], x[PANS[0]]))
+            x[0x3c] = lim(mpy(x[0x64], x[PANS[1]]))
+            x[0x3d] = lim(mpy(x[0x69], x[PANS[2]]))
         # P: 1 while a loop plays, else 0 (a tail echoes over the whole track)
         x[0x3f] = 0x7fffff if x[0x06] else 0
         # DIRT, and in a tail DGRD x how far it has faded: the crush, the hold, the drive
         d = x[0x51]
-        if x[0x18]:
-            d = lim(ld(d) + mpy(lim(ld(0x7fffff) - ld(x[0x15])), x[0x50]))
         x[0x46] = s24((x[0x14] & 0xffffff) & (x[0x58 + (d >> 20)] & 0xffffff))
         x[0x47] = (d >> 19) + 1
         x[0x4a] = lim(mpy(d, DRIVE) + ld(0x200000))
@@ -338,13 +352,20 @@ class Model:
 
     def pick(self, n):
         """The newest window, a call's grain: somewhere in the recent audio, at least a grain and 64 samples behind the
-        writer. CLOUD and SPARK spray it at random over RPT grain lengths (SPARK two); ORBIT sweeps it back and forth
-        across them, with an eighth of them at random. The spray stops short of the ring's far end."""
+        writer. CLOUD sprays it at random over RPT eighths of the ring, SPARK over two grains; ORBIT sweeps it back and
+        forth over RPT grains, with an eighth of them at random. The spray stops three grains and MARGIN short of the
+        ring's far end."""
         x = self.x
         g = x[0x16]
-        reach = 2 * g if x[0x1d] == SPARK else x[0x21] * g
-        if reach > R - MARGIN:
-            reach = R - MARGIN
+        if x[0x1d] == CLOUD:
+            reach = x[0x21] * SPRAY
+        elif x[0x1d] == ORBIT:
+            reach = x[0x21] * g
+        else:
+            reach = 2 * g
+        top = R - 3 * g - MARGIN
+        if reach > top:
+            reach = top
         if x[0x1d] == ORBIT:
             x[PHASE] = (x[PHASE] + n * x[SWEEP]) & 0x7fffff
             ph = x[PHASE]
@@ -382,6 +403,8 @@ class Model:
                 x[0x62] = x[0x67] = 0x400000                     # B: two heads an octave up, a shimmer
             elif var == 2:
                 x[0x62] = s24(REVERSE)                            # C: one head reversed
+            elif var == 3:
+                x[0x62], x[0x67] = DEEP[1], DEEP[2]               # D: deep, an octave and a fifth down
             if x[0x4f] and x[0x4f] - self.rand() > 0:           # RAND: the third head at a random speed
                 x[0x67] = x[0x24 + self.speed()]
         elif kind == ORBIT:
@@ -394,6 +417,7 @@ class Model:
             if x[0x4f] and x[0x4f] - self.rand() > 0:           # RAND: the second head at a random speed
                 x[0x62] = x[0x24 + self.speed()]
             x[SWEEP] = div(1 << 24, x[0x34] << ORBIT_SWEEP[var])
+        x[0x12], x[0x2d], x[0x3e] = x[0x0f], x[0x62], x[0x67]   # the rates before detune
         if fresh:                           # from silence: every gain at TYPE's at once
             x[0x6b], x[0x64], x[0x69] = self.target(0), self.target(1), self.target(2)
         if fresh and kind != SPARK:         # from silence: every head on the newest window now, on time, heads 1 and 2
@@ -467,6 +491,7 @@ class Model:
         b = ld(w) - a                       # the fade: min(p, W - p) x K
         m = b if a - b > 0 else a
         e = lim(w56(mpy(hi(m), x[0x13]) << 22))
+        e = lim(mpy(e, e))                  # squared: a grain starts and ends without a corner
         i = (x[st] - x[0x00] + hi(a)) % R
         s0, s1 = ring[i], ring[(i + 1) % R]
         v = hi(mac(ld(s0), lim(ld(s1) - ld(s0)), fh))
@@ -479,15 +504,16 @@ class Model:
         x[0x43] = lim(mpy(m, THIRD) + ld(m))                  # D: the loop's gain, whole at MIX 96
         x[0x44] = lim(w56((ld(0x7fffff) - ld(m)) << 2))       # K: the dry's ceiling, none at MIX 127
         x[0x2e], x[0x2f] = left, right
-        ring[x[0x02]] = v = lim((ld(left) + ld(right)) >> 2)
-        x[0x54] = max(x[0x54], abs(v))      # the mono ring word: what a loop can replay
+        u = lim((ld(left) + ld(right)) >> 2)
+        x[0x54] = max(x[0x54], abs(u))      # the input's mono word: the silence watch hears the track, not the feedback
+        ring[x[0x02]] = lim(ld(u) + mpy(x[0x31], x[0x50]))   # with FDBK's share of the last sample's grains
         x[0x02] = (x[0x02] + x[0x03]) % R
         for h in HEADS:
             self.head(*h)
         acc = mac(mac(mpy(x[0x55], x[0x6b]), x[0x56], x[0x64]), x[0x57], x[0x69])
         rep = s24((hi(acc) & 0xffffff) & (x[0x46] & 0xffffff))
         x[0x30] = rep
-        x[0x77] = lim(mac(mpy(x[0x56], x[0x3c]), x[0x57], x[0x3d]))   # the side: heads 1 and 2 apart
+        x[0x77] = lim(mac(mac(mpy(x[0x55], x[SIDE0]), x[0x56], x[0x3c]), x[0x57], x[0x3d]))   # the side: each head at its place
         c = x[0x48] - 1                     # DIRT's hold: a new sample every N
         if c <= 0:
             x[0x49] = rep

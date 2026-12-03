@@ -19,9 +19,9 @@
     "overview": "Grainbox keeps the last third of a second of the track and plays it as grains of 10 to 80 ms with three read heads, on a note grid at the project's tempo. CLOUD sprays grains from the recent audio into a wash, ORBIT sweeps a window slowly back and forth for drones, SPARK fires grains as rhythmic plucks. MIX blends it with the track and TAIL lets a texture linger.",
     "highlights": [
       "Three types, four variations each: CLOUD, ORBIT and SPARK",
-      "Grain length 10-80 ms; spray, sweep or onsets on RPT",
-      "Every grain fades in and out; heads take new grains as they come round, click-free",
-      "DIRT, WIDE (stereo spread), RAND and DGRD on the setup page"
+      "Grains of 10-80 ms with soft rounded fades, each slightly detuned",
+      "FDBK feeds the grains back, so clouds build and evolve",
+      "Each grain its own place in the stereo field with WIDE"
     ],
     "usage": [
       "Select a track, press FUNC + FX2 and choose GRAINBOX at the end of the list.",
@@ -47,7 +47,7 @@
       "name": "ACT",
       "default": 64,
       "count": 128,
-      "doc": "The share of slices that play as grains: 0 none, 127 about 70 %.",
+      "doc": "The share of slices that play as grains: 0 none, 127 every slice.",
       "labels": null
     },
     {
@@ -61,7 +61,7 @@
       "name": "RPT",
       "default": 3,
       "count": 8,
-      "doc": "CLOUD's spray and ORBIT's sweep, 1-8 grain lengths back; SPARK's onsets a slice.",
+      "doc": "CLOUD's spray, 1-8 eighths of the ring back; ORBIT's sweep, 1-8 grain lengths; SPARK's onsets a slice.",
       "labels": [
         "1",
         "2",
@@ -109,7 +109,7 @@
       "name": "VAR",
       "default": 0,
       "count": 4,
-      "doc": "CLOUD plain, octave shimmer, reversed, crushed; ORBIT fifths, octaves, dark, random; SPARK arpeggio, octaves, fifths, random.",
+      "doc": "CLOUD plain, octave shimmer, reversed, deep; ORBIT fifths, octaves, dark, random; SPARK arpeggio, octaves, fifths, random.",
       "labels": [
         "A",
         "B",
@@ -121,7 +121,7 @@
       "name": "WIDE",
       "default": 0,
       "count": 128,
-      "doc": "Stereo: CLOUD's and ORBIT's grains spread left and right this far; SPARK's onsets ping-pong.",
+      "doc": "Stereo: each of CLOUD's and ORBIT's grains a new place within this width; SPARK's onsets ping-pong.",
       "labels": null
     },
     {
@@ -132,10 +132,10 @@
       "labels": null
     },
     {
-      "name": "DGRD",
+      "name": "FDBK",
       "default": 0,
       "count": 128,
-      "doc": "Degrade: a tail grows dirtier as it fades; 0 a clean fade.",
+      "doc": "Feedback: up to 45 % of the grains back into the ring, so a cloud builds on itself; 0 none.",
       "labels": null
     }
   ],

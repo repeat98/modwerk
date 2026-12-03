@@ -12,8 +12,9 @@
 ; 3,528 samples, 10 to 80 ms) with a full fade in and out; every call a new
 ; piece of recent audio, a grain and 64 samples or more behind the writer,
 ; becomes the newest window, and three read heads take it as they wrap:
-;   CLOUD  heads at a third each, sprayed at random over RPT grain lengths: A
-;          plain, B two an octave up, C one reversed, D crushed to 7 bits
+;   CLOUD  heads at a third each, sprayed at random over RPT eighths of the ring:
+;          A plain, B two an octave up, C one reversed, D deep (an octave and a
+;          fifth down); one head a call detuned up to 15 cents around its rate
 ;   ORBIT  heads at 1/2, 1/4, 1/4, the window sweeping back and forth over RPT
 ;          grain lengths (once in 8, 2, 4 or 16 chunks for A-D), an eighth of
 ;          it at random; heads 1 and 2 a fifth and an octave up (A), an octave
@@ -23,7 +24,10 @@
 ;          random), head 1 reversed and head 2 an octave down; the level whole
 ;          at each onset, decaying at TAIL's rate
 ; From silence, heads 1 and 2 start a third and two thirds into the grain, so
-; they wrap apart.
+; they wrap apart. Each grain's fade is squared (no corner at its ends); with
+; WIDE, each head takes a new random place whenever it takes a new grain
+; (CLOUD, ORBIT). FDBK (slot 11) writes up to 0.45 of the last sample's grains
+; into the ring beside the input; the silence watch hears the input alone.
 ; Every head wraps at the grain's length and, at a wrap, takes the newest
 ; window: there its fade, min(p, W - p) x K (K = 2^25 / F, F half the grain),
 ; is nothing, so heads change grains without a click; a head still past the
@@ -49,36 +53,37 @@
 ; ducks by D x G (D = 4/3 MIX, whole at 96); from 96 to 127 the dry fades out
 ; everywhere: 127 is the grains alone.
 ;
-; State (X, offsets from r7; init clears $00..$7a):
+; State (X, offsets from r7; init clears $00..$81):
 ;   $00 ring base (Y)   $01 live (an FX2-sized slot)   $02 write index
 ;   $03 the write step (1)   $04 samples captured   $05 LFSR   $06 playing
 ;   $07 samples into the slice (after an event: how late it is)   $08 a chunk
 ;   $09 events left in the chunk   $0a event number   $0b head 0's window (Y)
 ;   $0d/$0e head 0 position hi/lo   $0f head 0 rate (Q21)
-;   $10 the newest window (Y)   $11 its W, the grain less one   $13 K, the heads' fade slope
-;   $14 crush mask (CLOUD D)   $15 G, the level   $16 the grain (SHAP)   $17 G's rate
+;   $10 the newest window (Y)   $11 its W, the grain less one   $12 head 0's rate before detune   $13 K, the heads' fade slope
+;   $14 crush mask (whole)   $15 G, the level   $16 the grain (SHAP)   $17 G's rate
 ;   $18 a tail playing   $19 samples to the next event   $1a/$1b MIX target/run   $1c the dry's gain
 ;   $1d TYPE   $1e VAR   $1f ACT   $20 G's target   $21 RPT   $22 TIME   $23 tempo24
-;   $24-$27 the speeds T0 (Q21)   $28-$2b SPARK A's steps   $2c seeded   $2e/$2f the frame's L/R
+;   $24-$27 the speeds T0 (Q21)   $28-$2b SPARK A's steps   $2c seeded   $2d head 1's rate before detune   $2e/$2f the frame's L/R
 ;   $30 the heads' sum   $32 TAIL's decay   $33 the fade's share (1/2)   $34 the chunk now   $35 ORBIT's sweep step
-;   $36-$3b ORBIT's speeds for A-C   $3c/$3d the side's gains (heads 1 and 2)   $3f P (1 in a texture)
+;   $36-$3b ORBIT's speeds for A-C   $3c/$3d the side's gains (heads 1 and 2)   $3e head 2's rate before detune   $3f P (1 in a texture)
 ;   $40 chunks in a slice of TIME   $41 the chunk's place in it   $42 chunks left in the texture
 ;   $43 D, the grains' gain   $44 K, the dry's ceiling   $45 events in a chunk (1; SPARK RPT)
 ;   $46 the crush mask (DIRT's)   $47 DIRT's hold N   $48 its countdown   $49 the held sample
-;   $4a/$4b DIRT's drive and level   $4c/$4d WIDE's ping-pong gains   $4e WIDE   $4f RAND   $50 DGRD
+;   $4a/$4b DIRT's drive and level   $4c/$4d WIDE's ping-pong gains   $4e WIDE   $4f RAND   $50 FDBK (x 0.45)
 ;   $51 DIRT   $52 scratch   $53 samples of silence in   $54 the call's loudest input
 ;   $55-$57 the heads' faded reads (scratch)   $58-$5f DIRT's crush masks
-;   $60-$62 head 1: position hi/lo, rate   $64 its gain   $65-$67 head 2: the same   $69 its gain
+;   $60-$62 head 1: position hi/lo, rate   $63 the head detuned next   $64 its gain   $65-$67 head 2: the same   $69 its gain
 ;   $6b head 0's gain   $6c ORBIT's sweep phase   $6d an event's length   $6e the newest window's ring index
 ;   $6f-$72 SPARK B's steps   $73-$76 SPARK C's steps   $77 the side   $78 head 1's window (Y)   $7a head 2's window (Y)
-; Nothing above $7a is touched. Every product is the signed mpy/mac x0,y1
+;   $7b-$7d the window each head last had   $7e-$80 each head's place (pan)   $81 head 0's side gain
+; Nothing above $81 is touched. Every product is the signed mpy/mac x0,y1
 ; form. Labels are gb and two characters, so none is another's prefix.
 ; CYCLES_FORWARD_BRANCHES
 init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
-        do      #$7b,>gbi0
+        do      #$82,>gbi0
         move    a,x:(r5)+
 gbi0:
         nop
@@ -187,6 +192,11 @@ proc:
         move    a1,x0
         move    #>$5a0000,y1
         mpy     x0,y1,a
+        move    x0,b
+        move    #>$7f0000,y0
+        cmp     y0,b
+        move    #>$7fffff,y1
+        tge     y1,a
         move    a,x:(r7+$1f)
 ; SHAP's grain is set a call below; a grain fades over all of itself: share 1/2.
         move    #>$400000,x0
@@ -259,7 +269,10 @@ proc:
         move    x:(r6+$e),a
         and     #>$00ff00,a
         asl     #8,a,a
-        move    a1,x:(r7+$50)
+        move    a1,x0
+        move    #>$39999a,y1
+        mpy     x0,y1,a
+        move    a,x:(r7+$50)
 ; tempo24, clean; none or under 30 BPM is 120, over 300 is 300
         move    x:(r6+$13),b
         asr     #$8,b,b
@@ -476,17 +489,6 @@ gbz1:
         move    a1,x:(r7+$11)
         move    a1,x0
         bsr     gbfa
-        move    #>$ffffff,x0
-        move    x:(r7+$1d),a
-        tst     a
-        bne     gbc9
-        move    x:(r7+$1e),a
-        move    #>$3,y0
-        cmp     y0,a
-        bne     gbc9
-        move    #>$fe0000,x0
-gbc9:
-        move    x0,x:(r7+$14)
 ; A slice boundary: the next event, the end of a texture, or the decision.
         move    x:(r7+$07),a
         move    x:(r7+$19),x0
@@ -505,15 +507,25 @@ gbnv:
         asl     #1,a,a
         bra     gbk2
 gbk1:
+        tst     b
+        bne     gbk7
+        move    #>1984,y1
+gbk7:
         move    x:(r7+$21),x0
         mpy     x0,y1,a
         asr     #1,a,a
         move    a0,x0
         move    x0,a
 gbk2:
-        move    #>4134,x0
-        cmp     x0,a
-        tgt     x0,a
+        move    x:(r7+$16),x0
+        move    x0,b
+        add     x0,b
+        add     x0,b
+        move    b1,x0
+        move    #>14718,b
+        sub     x0,b
+        cmp     b,a
+        tgt     b,a
         move    a1,x1
         move    x:(r7+$1d),b
         move    #>$1,x0
@@ -573,6 +585,52 @@ gbk6:
         move    x:(r7+$00),x0
         add     x0,a
         move    a1,x:(r7+$10)
+; One head a call detuned at random around its rate before detune (CLOUD, ORBIT): the grains blur, up to 15 cents.
+        move    x:(r7+$1d),a
+        move    #>$2,x0
+        cmp     x0,a
+        beq     gbj9
+        move    x:(r7+$63),a
+        move    a1,x1
+        move    a,b
+        add     #>$1,b
+        move    #>$3,x0
+        cmp     x0,b
+        blt     gbj1
+        clr     b
+gbj1:
+        move    b1,x:(r7+$63)
+        bsr     gbrn
+        move    x0,a
+        sub     #>$400000,a
+        asl     #1,a,a
+        move    a,x0
+        move    #>$011d26,y1
+        mpy     x0,y1,a
+        move    a1,y1
+        move    x1,a
+        tst     a
+        bne     gbj2
+        move    x:(r7+$12),x0
+        mpy     x0,y1,a
+        add     x0,a
+        move    a1,x:(r7+$0f)
+        bra     gbj9
+gbj2:
+        move    #>$1,y0
+        cmp     y0,a
+        bne     gbj3
+        move    x:(r7+$2d),x0
+        mpy     x0,y1,a
+        add     x0,a
+        move    a1,x:(r7+$62)
+        bra     gbj9
+gbj3:
+        move    x:(r7+$3e),x0
+        mpy     x0,y1,a
+        add     x0,a
+        move    a1,x:(r7+$67)
+gbj9:
 ; Each head's gain an eighth of the way to its target a call: TYPE's ($55-$57, gbtg), or nothing while the writer
 ; nears a window the head still plays; close enough, while a loop plays, the head takes the newest window, faded out.
         bsr     gbtg
@@ -666,23 +724,71 @@ gba3:
         asr     #3,a,a
         add     x0,a
         move    a1,x:(r7+$69)
-; The side's gains: WIDE spreads heads 1 and 2 at their gains now (CLOUD, ORBIT); none for SPARK.
+; The side's gains: none for SPARK (its onsets ping-pong); CLOUD and ORBIT give a head a new place within WIDE
+; whenever it has taken a new grain, each at its gain now.
         move    x:(r7+$1d),a
         move    #>$2,x0
         cmp     x0,a
         bne     gbsx
         clr     a
+        move    a,x:(r7+$81)
         move    a,x:(r7+$3c)
         move    a,x:(r7+$3d)
         bra     gbsy
 gbsx:
+        move    x:(r7+$0b),x0
+        move    x:(r7+$7b),a
+        cmp     x0,a
+        beq     gbm1
+        move    x0,x:(r7+$7b)
+        bsr     gbrn
+        move    x0,a
+        sub     #>$400000,a
+        asl     #1,a,a
+        move    a,x0
         move    x:(r7+$4e),y1
+        mpy     x0,y1,a
+        move    a,x:(r7+$7e)
+gbm1:
+        move    x:(r7+$78),x0
+        move    x:(r7+$7c),a
+        cmp     x0,a
+        beq     gbm2
+        move    x0,x:(r7+$7c)
+        bsr     gbrn
+        move    x0,a
+        sub     #>$400000,a
+        asl     #1,a,a
+        move    a,x0
+        move    x:(r7+$4e),y1
+        mpy     x0,y1,a
+        move    a,x:(r7+$7f)
+gbm2:
+        move    x:(r7+$7a),x0
+        move    x:(r7+$7d),a
+        cmp     x0,a
+        beq     gbm3
+        move    x0,x:(r7+$7d)
+        bsr     gbrn
+        move    x0,a
+        sub     #>$400000,a
+        asl     #1,a,a
+        move    a,x0
+        move    x:(r7+$4e),y1
+        mpy     x0,y1,a
+        move    a,x:(r7+$80)
+gbm3:
+        move    x:(r7+$6b),x0
+        move    x:(r7+$7e),y1
+        mpy     x0,y1,a
+        move    a,x:(r7+$81)
         move    x:(r7+$64),x0
+        move    x:(r7+$7f),y1
         mpy     x0,y1,a
         move    a,x:(r7+$3c)
         move    x:(r7+$69),x0
+        move    x:(r7+$80),y1
         mpy     x0,y1,a
-        neg     a
         move    a,x:(r7+$3d)
 gbsy:
 ; P: 1 while a glitch plays, else 0 (a tail echoes over the whole track).
@@ -695,16 +801,6 @@ gbsy:
 ; d = DIRT, and in a tail DGRD x how far it has faded: the crush (MASKS[d/16] with VAR's), the hold
 ; (a new sample every 1 + d/8), the drive (x (1/4 + 3/4 d) x 4, clipped, then x (1 - d/2)).
         move    x:(r7+$51),a
-        move    x:(r7+$18),b
-        tst     b
-        beq     gbd1
-        move    x:(r7+$15),x0
-        move    #>$7fffff,b
-        sub     x0,b
-        move    b,x0
-        move    x:(r7+$50),y1
-        mpy     x0,y1,b
-        add     b,a
 gbd1:
         move    a,x0
         move    x0,a
@@ -765,16 +861,21 @@ gbd1:
         move    x1,a
         add     y0,a
         asr     #2,a,a
-        move    a,y:(r4)
-        move    (r4)+n4
-; The input's loudest sample this call, for the silence watch (the mono ring word: what a glitch can replay).
-        move    a,x0
-        move    x0,a
+        move    a,x1
+; The input's loudest sample this call, for the silence watch (the track's, not the feedback's).
+        move    x1,a
         abs     a
         move    x:(r7+$54),b
         cmp     a,b
         tlt     a,b
         move    b1,x:(r7+$54)
+; The ring: the input plus FDBK's share of the last sample's grains.
+        move    x:(r7+$31),x0
+        move    x:(r7+$50),y1
+        mpy     x0,y1,a
+        add     x1,a
+        move    a,y:(r4)
+        move    (r4)+n4
 ; Head 0: position += rate, wrapped into [0, W) (W the newest window's); at a wrap it takes the newest
 ; window, where its fade is nothing; faded by min(p, W - p) x K; an interpolated read, faded, to $55.
         move    x:(r7+$0d),a
@@ -814,6 +915,9 @@ gbd1:
         move    x:(r7+$13),y1
         mpy     x0,y1,a
         asl     #22,a,a
+        move    a,x0
+        move    x0,y1
+        mpy     x0,y1,a
         move    a,x1
         move    (r5)+n5
         move    y:(r5)+,a
@@ -865,6 +969,9 @@ gbd1:
         move    x:(r7+$13),y1
         mpy     x0,y1,a
         asl     #22,a,a
+        move    a,x0
+        move    x0,y1
+        mpy     x0,y1,a
         move    a,x1
         move    (r5)+n5
         move    y:(r5)+,a
@@ -916,6 +1023,9 @@ gbd1:
         move    x:(r7+$13),y1
         mpy     x0,y1,a
         asl     #22,a,a
+        move    a,x0
+        move    x0,y1
+        mpy     x0,y1,a
         move    a,x1
         move    (r5)+n5
         move    y:(r5)+,a
@@ -941,9 +1051,12 @@ gbd1:
         move    x:(r7+$46),x0
         and     x0,a
         move    a1,x:(r7+$30)
+        move    x:(r7+$55),x0
+        move    x:(r7+$81),y1
+        mpy     x0,y1,a
         move    x:(r7+$56),x0
         move    x:(r7+$3c),y1
-        mpy     x0,y1,a
+        mac     x0,y1,a
         move    x:(r7+$57),x0
         move    x:(r7+$3d),y1
         mac     x0,y1,a
@@ -988,6 +1101,7 @@ gbd1:
         move    a,x0
         move    y0,y1
         mpy     x0,y1,a
+        move    a,x:(r7+$31)
         move    a,x0
         move    x:(r7+$43),y1
         mpy     x0,y1,a
@@ -1212,9 +1326,18 @@ gbcl:
 gbc2:
         move    #>$2,x0
         cmp     x0,a
-        bne     gbc3
+        bne     gbc4
         move    #>$e00000,x0
         move    x0,x:(r7+$62)
+        bra     gbc3
+gbc4:
+        move    #>$3,x0
+        cmp     x0,a
+        bne     gbc3
+        move    #>$100000,x0
+        move    x0,x:(r7+$62)
+        move    #>$155b81,x0
+        move    x0,x:(r7+$67)
 gbc3:
         move    x:(r7+$4f),a
         tst     a
@@ -1290,6 +1413,12 @@ gbw8:
         move    x0,x:(r7+$35)
 ; From silence: every gain at TYPE's at once; every head but SPARK's on the newest window, on time.
 gbf0:
+        move    x:(r7+$0f),x0
+        move    x0,x:(r7+$12)
+        move    x:(r7+$62),x0
+        move    x0,x:(r7+$2d)
+        move    x:(r7+$67),x0
+        move    x0,x:(r7+$3e)
         move    x:(r7+$52),a
         tst     a
         bne     gbse
