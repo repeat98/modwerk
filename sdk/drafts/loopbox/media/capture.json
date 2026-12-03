@@ -1,0 +1,22 @@
+{
+  "firmware": "1.40C",
+  "baseIdentity": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49",
+  "packageSha256": "4537ab44f4d176c345681bdd7d2cf898e611eb9be5413e20a0d2110df4872157",
+  "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Loopbox (package 4537ab44) kept beside 26 modules; the author's project, pattern A01, a track's FX2 on Loopbox with TYPE SHUFL and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's and Glitchbox's captures on the same base.",
+  "method": "python3 -B scripts/device-send.py png:FILE through npm run device -- serve: the base's on-demand screen frame (Screen capability), 256x128, unmodified.",
+  "screens": [
+    {
+      "path": "media/ot-location.png",
+      "sha256": "54c3b7f89628e7b2d82a0feacdc491df60b6a44486174df23602704a80798d53",
+      "keys": "TRACK, FUNC+FX2",
+      "shows": "FX2 SETUP: Loopbox selected at the end of the effect list; TYPE (SHUFL), DIRT, VAR, WIDE, RAND and DGRD"
+    },
+    {
+      "path": "media/ot-controls.png",
+      "sha256": "289805fe06eb2d4e7c6d9a3d5a2d305b4ad8af54301f91c32b0b15ee4d977b97",
+      "keys": "FX2",
+      "shows": "FX2 main page: TIME, ACT, SHAP, RPT, MIX, TAIL"
+    }
+  ],
+  "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
+}

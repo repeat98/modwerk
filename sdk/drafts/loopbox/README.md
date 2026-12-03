@@ -1,6 +1,6 @@
 # Loopbox
 
-Version 0.1.0 · by @jrs1717 · a draft: bit for bit against its model in `dsp_host`, not yet run on a unit.
+Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 4537ab44, steps 1-11); the author kept it, listened and power-cycled: "everything sounds good and survived".
 
 ## Overview
 
