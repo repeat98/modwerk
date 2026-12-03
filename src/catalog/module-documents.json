@@ -16363,7 +16363,13 @@
           "Turn LANE to PLCK, pick another parameter with D, set its own PULS and ROT, then [YES]: that parameter gets locks on its own rhythm.",
           "On PTCH or NOTE, press [RIGHT] for Harmony: scale, root, phrase and jump shape pitch locks; on MIDI tracks, add voices and chords.",
           "Press [FUNC] + [BANK] to clear locks or trigs on the track. [NO] closes SEQ."
-        ]
+        ],
+        "externalGuide": {
+          "url": "https://ilia-murzinov.github.io/octabam/reference/modules/seq.html",
+          "label": "Full usage guide on octabam",
+          "note": "SEQ is a deep module, and its full guide is too long for this page.",
+          "detail": "Covers lanes, Harmony, phrase types and examples. This build lists page-1 lock destinations only."
+        }
       },
       "controls": [],
       "compatibility": {
