@@ -2,22 +2,15 @@
 
 Draft PR [#2293](https://github.com/repeat98/modwerk/pull/2293) is CI-clean as an **experimental draft**. Listing in `sdk/catalog.json` is a separate release. `npm run module:doctor -- --draft cx-osc --release` is the gate.
 
-## Blocker you cannot fold into the module PR
+## Cross-compatibility (after take hooks 69–90)
 
-**`sdk/machines/octatrack/compatibility.json`** is a judge file. A contributor module PR must not edit it (module scope). While **synth** and **cx-osc** are both active, `modules:compat` needs the reviewed **group-owned** relation. A ready-made entry is in `owner-compat-relation.json` in this folder (same content as commit `807ec33`).
-
-**Order with the owner**
-
-1. Land **catalog + module folder + packages** (your module PR) and **compat relation** (owner **Fix:** PR, or one owner merge of both) in the same window so `cx-osc` is never active without the relation row.
-2. Until then, keep the module in `sdk/octatrack/modules/cx-osc/` only.
-
-Configurator `conflicts: ["synth"]` is not enough for the compat matrix.
+**No owner `compatibility.json` Fix.** After [#2352](https://github.com/repeat98/modwerk/pull/2352), both machines subscribe to base FM takes; empty `relations[]` already yields 0 `modules:compat` problems with cx-osc active. Do not paste the old ColdFire site list (`COMPAT-OWNER-PR.md`). Configurator `conflicts: ["synth"]` still refuses both in one set.
 
 ## Doctor release lines still open (27 Nov 2026)
 
 | Line | What is missing | How to close |
 | --- | --- | --- |
-| cross-compatibility | 23 hook sites vs synth | Owner relation in `compatibility.json` (above) |
+| cross-compatibility | was 23 sites vs synth | Closed by take hooks 69–90; empty relations OK |
 | performance cycles | `evidence/performance.json` static/measured null | ColdFire worst-case bounds (cfmeter / static analysis path machines use; see synth owner waiver pattern) |
 | performance benchmark | `stockLongestUs`, idle percents | `npm run perf:audit` or device guard readings with stamp |
 | performance stress | MIDI flood, 240 BPM, 10 s | `npm run test:procedure` stress step on unit or documented waiver request |
@@ -50,7 +43,7 @@ Machines are not DSP effects. Follow [ADD_A_MODULE.md Octatrack step 4](https://
 9. **`npm run modules:generate`** then **`npm run device:price -- --write-costs --curve T1,T3,T6,T7`** (or hand-copy evidence into `frame-costs-base.json` and regenerate) so admission uses the measured curve.
 10. **`TESTING.md`**: `npm run test:procedure -- cx-osc` record + package SHA-256 prefix (ready PR, not draft).
 11. **`npm run module:doctor -- cx-osc`** (no `--draft`) all green.
-12. **`npm run modules:compat`** with both **synth** and **cx-osc** catalogued and relation merged.
+12. **`npm run modules:compat -- --with cx-osc`** (0 problems after take hooks; no relation row).
 
 ## Hardware still worth doing before you call it shipped
 

@@ -1,40 +1,18 @@
-# Owner Fix PR: synth + cx-osc group-owned relation
+# Owner Fix PR: not required after FM take hooks
 
-**Do not fold this into module PR #2293.** `pr:ready` refuses a module pull request that edits `sdk/machines/octatrack/compatibility.json`.
+**Do not open a Fix that pastes the old ColdFire site list into `compatibility.json`.** After [#2352](https://github.com/repeat98/modwerk/pull/2352) (base 0.8.7, hooks 69–90), CX OSC and FM Synth subscribe to shared takes and no longer meet on those addresses. `modules:compat` already reports **0 problems** with empty `relations[]` when cx-osc is catalogue-active (`npm run modules:compat -- --with cx-osc`, 3 Dec 2026 on `module/cx-osc`).
 
-**Do not merge this Fix PR into `main` alone.** A relation row that names `cx-osc` fails `npm run modules:compat` until `cx-osc` is an active catalogue module. Land this in the same window as the catalog listing PR (or a single owner merge of both).
+Pasting the pre-hook group-owned row (22 sites, owner `synth`) fails with “nothing meets at … any more; remove the site” for every address.
 
-## Ready patch
+Configurator `conflicts: ["synth"]` still refuses both machines in one set.
 
-Paste `owner-compat-relation.json` → `relations[0]` into `sdk/machines/octatrack/compatibility.json`.
-
-Branch prepared locally: `fix/cx-osc-synth-compat-relation` (`~/projects/modwerk/.claude/worktrees/cx-osc-compat-relation`).
-
-## Host proof (27 Nov 2026)
-
-With the draft staged under `sdk/octatrack/modules/cx-osc` and `npm run modules:compat -- --with cx-osc`:
+## Host proof (3 Dec 2026)
 
 | relations[] | synth+cx problems |
 |-------------|-------------------|
-| empty (main today) | 23 |
-| group-owned row (22 sites, owner `synth`) | 0 |
+| empty (`base/octatrack-next`) | 0 |
+| old group-owned 22-site row | 22 (stale sites) |
 
-```bash
-python3 -B sdk/octatrack/modules/cx-osc/scripts/verify_compat_relation.py
-```
+No same-window owner Fix is required for catalog listing of CX OSC 0.1.0-experimental on #2293.
 
-## Suggested Fix PR title
-
-`Fix: group-owned synth+cx-osc engine hook sites`
-
-## Suggested body
-
-Octatrack cross-compatibility for the experimental **CX OSC** machine draft ([#2293](https://github.com/repeat98/modwerk/pull/2293)).
-
-FM Synth and CX OSC share the Tim Hastie ColdFire FM engine detour surface. The configurator already refuses both (`conflicts: ["synth"]` on cx-osc). This adds the reviewed **group-owned** relation so `modules:compat` passes when cx-osc is staged with `--with cx-osc` and when both modules are catalogue-active.
-
-Owner: `synth`. Sites: 22 addresses listed in the relation (verified by `verify_compat_relation.py` on the #2293 branch).
-
-**Merge requirement:** merge only together with (or immediately before) `sdk/catalog.json` listing cx-osc at `0.1.0-experimental`. Never activate the relation on main without the catalog row.
-
-**Guides:** nothing.
+**Guides:** nothing for this outcome; CATALOG-SHIP.md and this file were wrong while they still assumed a site relation after take hooks.
