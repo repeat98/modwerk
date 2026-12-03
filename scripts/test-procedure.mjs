@@ -42,6 +42,7 @@ import { pathToFileURL } from 'node:url'
 import { emulatorArgs, sessionEnv, sessionSockets, startSession } from './octatrack-emulator/session.mjs'
 import { bankPrograms } from './octatrack-part-state.mjs'
 import { hasInstances } from './octatrack-price.mjs'
+import { moduleNativeSourceSha256 } from './module-qualification.mjs'
 
 export const ROOT = resolve(import.meta.dirname, '..')
 
@@ -187,7 +188,9 @@ function machinePlan(step, ctx) {
   return { skip: (GAP[step.id] ?? GAP.unit)(name) }
 }
 
-const updateOf = ctx => !!ctx.manifest?.tests?.qualification && ctx.manifest.tests.qualification.moduleVersion !== ctx.manifest.version
+// A listed module whose record the run replaces: an update (the record names the version before it), or a first release
+// whose code changed after its qualification, before it was published (recordStale: the record names an earlier source).
+const updateOf = ctx => !!ctx.manifest?.tests?.qualification && (ctx.manifest.tests.qualification.moduleVersion !== ctx.manifest.version || !!ctx.recordStale)
 
 /** The commands each step runs for this target, or why it is not run. Pure: everything it reads is in ctx. */
 export function plan(step, ctx) {
@@ -685,6 +688,9 @@ async function main() {
   }
   let ctx
   try { ctx = context(ROOT, values, positionals) } catch (error) { console.error(error.message); process.exit(2) }
+  // A listed module's record covers an earlier source of this version (a first release changed after its qualification).
+  const tested = ctx.kind === 'module' && !ctx.draft && ctx.machine === 'octatrack' && ctx.manifest?.tests?.qualification, listedFolder = tested && join(ROOT, 'sdk/octatrack/modules', ctx.id)
+  if (tested && existsSync(listedFolder)) ctx.recordStale = (await moduleNativeSourceSha256(listedFolder, ctx.manifest)) !== tested.sourceSha256
   const deps = realDeps(ROOT)
   if (values['unit-phase']) {
     // One turn of the unit queue: only the unit steps, their results for the run that started it.

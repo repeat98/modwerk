@@ -5,6 +5,7 @@
 import MACHINES from './machines.generated.json'
 import MACHINE_MODULES from '../catalog/machine-modules.json'
 import type { MachineFamily, MachineProfile } from './machine-contract'
+import { deviceModulePath } from '../catalog/module-links'
 import { assetUrl } from '../hosting'
 
 export type DeviceStatus = 'available' | 'preview' | 'research' | 'open'
@@ -170,6 +171,6 @@ export const RYTM_UNIT_ROUTE = 'analog-rytm-mkii/unit'
 export function deviceHref(id: string, path = '') {
   if (id === 'octatrack') return '#' + (path === 'configuration' ? 'octatrack/set' : path || 'library')
   if (id === ALL_MACHINES) return '#all'
-  if (hasDeviceModulePages(id) && /^module\/[a-z0-9-]+$/.test(path)) return assetUrl(`${id}/${path}/`)
+  if (hasDeviceModulePages(id) && /^module\/[a-z0-9-]+$/.test(path)) return assetUrl(deviceModulePath(id, path.slice(7)))
   return '#' + id + (path ? '/' + path : '')
 }
