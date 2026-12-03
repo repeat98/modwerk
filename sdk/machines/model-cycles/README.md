@@ -1,6 +1,6 @@
 # Model:Cycles SDK
 
-The Model:Cycles is in preview for stock OS 1.13 (3 December 2026). Its Modwerk base `6ecdd4b9` is released: the site builds it with the chosen modules from the musician's own OS file, to download or send over USB. Its first module, Attack, follows on main once the base has shipped. Its Status page (`#model-cycles/unit`) stays beta-only until it has run on a unit.
+The Model:Cycles is in preview for stock OS 1.13 (3 December 2026). Its Modwerk base `6ecdd4b9` is released: the site builds it with the chosen modules from the musician's own OS file, to download or send over USB. Its first module, Attack, is live. Its Status page (`#model-cycles/unit`, beta) reads the base, the live modules and the load over the link, and shares the unit's log with a member's diagnostics ([record](../../../docs/verification/2026-12-03-model-cycles-status-diagnostics.md)).
 
 ## Modwerk stack
 
