@@ -4,6 +4,7 @@ import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import { checkBaseBound } from './base-bound.mjs'
+import { checkBaseSources } from './base-sources.mjs'
 import { checkBaseSize } from './base-size.mjs'
 import { readChangeScope } from './change-scope.mjs'
 import { affectedTests, filesForShard, planPrChecks } from './pr-check-plan.mjs'
@@ -12,7 +13,7 @@ import { checkDocs } from './docs.mjs'
 import { appStagesFit, takeSlot, vitestWorkerBytes, workersFor } from './machine-slots.mjs'
 import { m68kToolchainProblem } from './m68k-preflight.mjs'
 import { checkModuleChangelogs } from './module-changelogs.mjs'
-import { localPythonProblem, moduleScopeProblems } from './pr-ready.mjs'
+import { BASE_NEXT, localPythonProblem, moduleScopeProblems } from './pr-ready.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const npmCli = process.env.npm_execpath
@@ -177,6 +178,11 @@ if (!buildOnly && !suiteOnly && !documentationOnly && passed && (!scope || scope
   try { console.log(checkBaseSize(root)) } catch (error) { problem('Base size', 'Base size: ' + error.message); passed = false }
   try { console.log(checkBaseBound(root)) } catch (error) { problem('Base bound', error.message); passed = false }
 }
+// Whether the committed bases were built from this tree's sources (scripts/base-sources.mjs): an edit to a file a base is built
+// from, sdk/runtime's shared loader among them, is a new base for every machine that compiles it, which the tests find late.
+if (!buildOnly && !suiteOnly && !documentationOnly && passed) {
+  try { console.log(checkBaseSources(root)) } catch (error) { problem('Base sources', error.message); passed = false }
+}
 // Finish generated notice/catalog/media writes before lint, tests, typecheck or bundling read them.
 // The bundle imports the generated media too, so a frontend-only change needs the writes as much as a module change does.
 if (passed && !documentationOnly && (plan.metadata || plan.bundle)) passed = await run('licenses:generate') && await run('machines:generate') && await run('modules:generate')
@@ -187,7 +193,8 @@ if (passed && !suiteOnly) passed = await changelogs()
 if (passed && !suiteOnly && base && process.env.GITHUB_EVENT_PATH) {
   const pull = (() => { try { return JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request ?? null } catch { return null } })()
   const files = execFileSync('git', ['diff', '--name-only', '--no-renames', base + '...HEAD'], { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).split('\n').filter(Boolean)
-  const problems = pull ? moduleScopeProblems(files, { author: pull.user?.login, owner: process.env.GITHUB_REPOSITORY_OWNER, openedAt: pull.created_at }) : []
+  const problems = pull ? moduleScopeProblems(files, { author: pull.user?.login, owner: process.env.GITHUB_REPOSITORY_OWNER, openedAt: pull.created_at,
+    promotion: pull.base?.ref === 'main' && BASE_NEXT.test(pull.head?.ref ?? '') && pull.head?.repo?.full_name === pull.base?.repo?.full_name }) : []
   for (const line of problems) problem('Module scope', 'Module scope: ' + line)
   if (problems.length) passed = false
 }

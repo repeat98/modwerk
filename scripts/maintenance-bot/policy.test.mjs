@@ -52,6 +52,15 @@ describe('maintenance bot policy', () => {
     expect(classify(merge(), pull({ state: 'closed' })).reject).toBeTruthy()
   })
 
+  it('never proposes a merge GitHub would refuse: a conflict, or a change request its reviewer has not lifted', () => {
+    expect(classify(merge(), pull({ mergeable: false })).reject).toBe('it conflicts with main')
+    expect(classify(merge(), pull({ mergeable: null })).reject).toBeUndefined()
+    const asked = { user: 1, state: 'CHANGES_REQUESTED' }
+    expect(classify(merge(), pull({ reviews: [asked, { user: 1, state: 'COMMENTED' }] })).reject).toBe('a review still requests changes')
+    expect(classify(merge(), pull({ reviews: [{ user: 2, state: 'APPROVED' }, asked] })).reject).toBe('a review still requests changes')
+    for (const state of ['APPROVED', 'DISMISSED']) expect(classify(merge(), pull({ reviews: [asked, { user: 1, state }] })).reject).toBeUndefined()
+  })
+
   it('gives every action it accepts a summary the ledger takes', () => {
     // A merge once lost its summary to a shadowed name, and the Worker refused the whole pass (26 November 2026).
     const thread = { kind: 'thread', id: 't1', number: 0, author: 'alice', to: 'repeat98', replies: 0, state: 'open' }

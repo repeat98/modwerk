@@ -8,6 +8,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { mayApprove, readTrustedAuthors } from '../src/release/author-updates.ts'
 
 export const CPU_PRICE_PENDING_PATH = 'sdk/module-cpu-prices-pending.json'
 // Only a module first listed before this day can wait on the list; one listed from it names its price before it is listed.
@@ -168,7 +169,7 @@ export function cpuPriceStatus({ root, document, pending, glue = null }) {
     // Tape Echo 0.1.9 carried the price read on 0.1.6: a release from RELEASE_COST_FROM measures its own.
     const date = releaseDate({ root, document }), logged = existsSync(resolve(root, 'src/community/module-changelogs', id + '.json'))
     if (record.version !== document.version && logged && (!date || date >= RELEASE_COST_FROM))
-      return { state: 'fail', detail: 'its price was measured on ' + record.version + ', not ' + document.version + ': a release measures its own cost', fix: howTo }
+      return { state: 'fail', stale: true, detail: 'its price was measured on ' + record.version + ', not ' + document.version + ': a release measures its own cost', fix: howTo }
     if (measuredPrice(record.result) !== declared.value) return { state: 'fail', detail: 'it names ' + declared.value + ' % of a frame, but the reading in ' + declared.source + ' gives ' + measuredPrice(record.result), fix: 'write the price with npm run device:price -- --write, never by hand' }
   }
   const disagree = descriptors.find(item => item.price !== declared.value)
@@ -400,7 +401,7 @@ export function curveProblem(record) {
 export function releaseCostWaived({ root, document }) {
   if (document.tests?.qualification || document.tests?.releaseWaiver) return false
   const approval = readJson(resolve(root, 'sdk/approvals', document.id + '-build-approval.json'))
-  return approval?.kind === 'owner-approved-update' && approval.approvedBy === 'repeat98' && approval.id === document.id &&
+  return approval?.kind === 'owner-approved-update' && mayApprove(approval.approvedBy, document, readTrustedAuthors(root)) && approval.id === document.id &&
     approval.version === document.version && Array.isArray(approval.waived) && approval.waived.includes('release-cost')
 }
 export const frameCostHowTo = id => 'measure it on a unit with npm run device:price -- --write --curve T1,T3,T6,T7 --base ID --scene TEXT ' + id +
@@ -424,11 +425,11 @@ export function frameCostStatus({ root, document, glue = null }) {
     const problem = curveProblem(record)
     if (!problem) return { state: 'ok', detail: detail + '; admitted alone on the empty and the medium pattern, nothing dropped' }
     const strict = logged && (!date || date >= RELEASE_COST_FROM)
-    if (strict && releaseCostWaived({ root, document })) return { state: 'ok', detail: detail + '; ' + problem + ' (waived by the owner for this version: sdk/approvals/' + id + '-build-approval.json)' }
+    if (strict && releaseCostWaived({ root, document })) return { state: 'ok', detail: detail + '; ' + problem + ' (waived for this version by its approval, sdk/approvals/' + id + '-build-approval.json)' }
     return strict ? { state: 'fail', detail: problem, fix: frameCostHowTo(id) }
       : { state: 'ok', detail: detail + '; ' + problem + ' (reported, not refused, for a release dated before ' + RELEASE_COST_FROM + ')' }
   }
-  return { state: refused ? 'fail' : 'warn', detail: (valid ? 'its curve is for ' + record.version + ', not ' + document.version : 'no instance curve measured') +
+  return { state: refused ? 'fail' : 'warn', stale: valid, detail: (valid ? 'its curve is for ' + record.version + ', not ' + document.version : 'no instance curve measured') +
     (refused ? '' : '; reported, not refused, for a release dated before ' + FRAME_COST_FROM), fix: frameCostHowTo(id) }
 }
 
