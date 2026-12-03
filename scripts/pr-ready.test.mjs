@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BASE_NEXT, MODULE_SCOPE_REQUIRED_FROM, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
+import { BASE_NEXT, MODULE_SCOPE_REQUIRED_FROM, authorRefusal, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
 
 describe('pr:ready verdict', () => {
   it('merges a clean main itself and leaves a conflicting one untouched, naming its files', () => {
@@ -105,6 +105,15 @@ describe('pr:ready verdict', () => {
     const refused = readiness({ author: 'octo', scope: { error: 'Licence text changes require owner review.' } })
     expect(refused.ok).toBe(false)
     expect(refused.problems[0]).toContain('Licence text changes require owner review.')
+  })
+  it('tells an author whose machine the bot does not release packages for to run without --author', () => {
+    const packages = 'Other elekloader modules, cores, OS targets and licences require owner review.'
+    const rytm = ['sdk/analog-rytm-mkii/modules/audio-in-fx/src/audio-in-fx.c', 'sdk/imports/elekloader-audio-in-fx-2026-11-03.json', 'vendor/elekloader/catalog/audio-in-fx-0.3.1-experimental-os1.74.elemod']
+    expect(authorRefusal(packages, rytm)).toMatch(/Octatrack, the Digitakt and the Digitone only.*sdk\/analog-rytm-mkii\/modules\. Run npm run pr:ready without --author/)
+    expect(readiness({ author: 'octo', scope: { error: packages }, changed: rytm }).problems[0]).toContain('without --author')
+    // The same refusal on a machine the bot does cover is about the other packages, and every other refusal keeps its own words.
+    expect(authorRefusal(packages, ['sdk/digitakt/modules/digieq/src/eq.c', 'vendor/elekloader/catalog/other.elemod'])).toContain('(' + packages + ')')
+    expect(authorRefusal('Another author owns analog-rytm-mkii-audio-in-fx.', rytm)).toContain('(Another author owns')
   })
   it('tells everyone else who reviews first releases, and to rerun when main moves', () => {
     const { notes } = readiness({})

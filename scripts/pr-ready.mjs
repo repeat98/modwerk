@@ -117,8 +117,21 @@ export function mergeMain(git, ref) {
   }
 }
 
+// The author scope pairs a module with its elekloader packages only where the catalog names the device <machine>-mk1
+// (src/release/author-updates.ts): the Digitakt and the Digitone. A package release on another elemod machine is refused
+// there as a change to other modules' packages, which says nothing about the cause.
+const AUTHOR_PACKAGE_FOLDERS = new Set(['digitakt', 'digitone'])
+const AUTHOR_PACKAGE_REFUSAL = /^Other elekloader modules/
+/** Why an author update was refused and what to do, from the scope's own error and the files the branch changes. */
+export function authorRefusal(error, files = []) {
+  const elemod = moduleFolders('elemod')
+  const folders = [...new Set(files.map(file => /^sdk\/([a-z0-9-]+)\/modules\/[^/]+\//.exec(file)?.[1]).filter(folder => elemod.includes(folder) && !AUTHOR_PACKAGE_FOLDERS.has(folder)))]
+  if (AUTHOR_PACKAGE_REFUSAL.test(error) && folders.length) return `This is not an automatic author update: the bot merges package releases for the Octatrack, the Digitakt and the Digitone only, and this branch releases one for a module under ${folders.map(folder => 'sdk/' + folder + '/modules').join(', ')}. Run npm run pr:ready without --author; a device reviewer or maintainer merges it.`
+  return `This is not an automatic author update (${error}). Keep the PR to your own module's folder and its changelog entry, or ask the owner for a review.`
+}
+
 /** The verdict from what was found; every problem says what to do. */
-export function readiness({ python = null, dirty = [], behind = false, remote = 'upstream', target = 'main', regenerated = [], checkPassed = true, author = null, scope = null, guideEdits = [], gateEdits = [], baseEdits = [], instrument = [], baseDraft = instrument.some(file => BASE.test(file)), compiled = null, board = null, conflicts = [], draftOnly = false, description = null, releaseNotes = [], forkNote = null }) {
+export function readiness({ python = null, dirty = [], behind = false, remote = 'upstream', target = 'main', regenerated = [], checkPassed = true, author = null, scope = null, changed = [], guideEdits = [], gateEdits = [], baseEdits = [], instrument = [], baseDraft = instrument.some(file => BASE.test(file)), compiled = null, board = null, conflicts = [], draftOnly = false, description = null, releaseNotes = [], forkNote = null }) {
   const problems = [...board?.problems ?? []], notes = [...releaseNotes, forkNote, ...board?.notes ?? []].filter(Boolean)
   if (python) problems.push(python)
   if (gateEdits.length) problems.push(gateProblem(gateEdits))
@@ -132,7 +145,7 @@ export function readiness({ python = null, dirty = [], behind = false, remote = 
   // --body: the description, as CI's describe check reads it (scripts/pr-body.mjs); null when no description was given.
   for (const problem of description ?? []) problems.push('Description: ' + problem)
   if (author) {
-    if (scope?.error) problems.push(`This is not an automatic author update (${scope.error}). Keep the PR to your own module's folder and its changelog entry, or ask the owner for a review.`)
+    if (scope?.error) problems.push(authorRefusal(scope.error, changed))
     else if (scope) notes.push('Automatic merge: the bot can merge this update to ' + scope.modules.join(', ') + ' once both release boxes are ticked and CI is green.')
   } else if (!baseDraft) notes.push('For a first release, ask a device reviewer or repository maintainer to review and merge once CI is green. Shared changes go to a maintainer.')
   // pr:ready has no toolchain, so it can only say which packages CI rebuilds in Docker and how to reproduce them first (DEVELOPER_WORKFLOW.md, "Compiled packages").
@@ -253,6 +266,17 @@ async function main(argv) {
     conflicts = merge.conflicts
   }
   const python = localPythonProblem(root)
+  // An author's committed branch: the bot's scope reads only Git objects and takes a second or two, so a refusal stops
+  // here, before the replay and the full check (--commit runs it on the new commit, below).
+  let scope = null
+  if (author && !commit && !behind && !dirty.length && head !== base) {
+    scope = await authorScope(root, git, base, head, author)
+    if (scope.error) {
+      console.log('\n✗ ' + authorRefusal(scope.error, git('diff', '--name-only', base + '...' + head).split('\n').filter(Boolean)))
+      console.log('Not ready yet. The full check has not run.')
+      return 1
+    }
+  }
   // Assign before the expensive check. Ignored replay files leave the staged tree unchanged.
   const eligible = commit ? dirty.length && !git('ls-files', '--others', '--exclude-standard') && !git('diff', '--name-only') : !dirty.length && head !== base
   if (!python && !behind && eligible) {
@@ -261,7 +285,7 @@ async function main(argv) {
     if (!localReplay(tree, remote, option('--eval-agent'))) return 2
   }
   // Each step runs only when the ones before it passed, so the first problem is the one to fix.
-  let regenerated = [], checkPassed = true, scope = null
+  let regenerated = [], checkPassed = true
   const check = () => npm('check', '--', '--base', base)
   if (commit && !python && !behind) {
     if (!checkAndCommit(root, git, commit, check)) {
@@ -282,7 +306,7 @@ async function main(argv) {
       if (regenerated.length) checkPassed = true
     }
   }
-  if (author && !behind) scope = await authorScope(root, git, base, head, author)
+  if (author && !behind && !scope) scope = await authorScope(root, git, base, head, author)
   const changed = git('diff', '--name-only', base + '...' + head).split('\n').filter(Boolean)
   const guideEdits = changed.filter(file => /^(?:AGENTS\.md|sdk\/AGENTS\.md|docs\/|sdk\/machines\/[^/]+\/README\.md$)/.test(file))
   let compiled = null
@@ -302,7 +326,7 @@ async function main(argv) {
   let pushUrl = ''
   try { pushUrl = git('remote', 'get-url', remote) } catch { /* no remote */ }
   const verdict = readiness({
-    python, baseDraft, draftOnly, dirty, behind, conflicts, remote, target, regenerated, checkPassed, author, scope, guideEdits,
+    python, baseDraft, draftOnly, dirty, behind, conflicts, remote, target, regenerated, checkPassed, author, scope, changed, guideEdits,
     gateEdits: gateEdits(changed), baseEdits: baseEdits(changed), instrument: instrumentFiles(changed), compiled, board, description,
     releaseNotes: releaseBranchNotes(branch, changed), forkNote: forkVisibilityNote(pushUrl),
   })
