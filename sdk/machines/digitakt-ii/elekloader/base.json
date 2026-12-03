@@ -45,6 +45,8 @@
       "../modwerk/project-archive.c",
       "../modwerk/project-kitdata.c",
       "../modwerk/mixer.c",
+      "../modwerk/fx-page.c",
+      "../modwerk/fx.c",
       "../modwerk/mixer-entry.s",
       "../modwerk/machines.c",
       "../modwerk/machine-knobs.c",
@@ -60,6 +62,21 @@
         "event": "ev_settings",
         "fn": "core_voice_settings",
         "order": 10
+      },
+      {
+        "event": "ev_draw",
+        "fn": "core_fx_page_after_draw",
+        "order": 10
+      },
+      {
+        "event": "ev_enc",
+        "fn": "core_fx_page_enc",
+        "order": 10
+      },
+      {
+        "event": "ev_key",
+        "fn": "core_fx_page_key",
+        "order": 10
       }
     ],
     "contribute": [
@@ -72,6 +89,19 @@
             0,
             "abs32",
             "sym:core_voice_archive",
+            0
+          ]
+        ]
+      },
+      {
+        "to": "core_project_archive",
+        "order": 20,
+        "data": "00000000",
+        "relocs": [
+          [
+            0,
+            "abs32",
+            "sym:core_fx_archive",
             0
           ]
         ]
@@ -347,7 +377,8 @@
       "core_mixer_pages": 4,
       "ev_audio_frame": 4,
       "core_project_archive": 4,
-      "core_machines": 4
+      "core_machines": 4,
+      "core_fx": 4
     }
   },
   "dev": {

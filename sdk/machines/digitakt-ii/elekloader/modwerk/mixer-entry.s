@@ -14,6 +14,12 @@ core_audio_frame_entry:
         move.l  20(%sp),-(%sp)
         jsr     core_machine_frame
         lea     16(%sp),%sp
+        move.l  20(%sp),-(%sp)          | then the effects' settings mailbox, tail words 0-15 (fx.c)
+        move.l  20(%sp),-(%sp)
+        move.l  20(%sp),-(%sp)
+        move.l  20(%sp),-(%sp)
+        jsr     core_fx_frame
+        lea     16(%sp),%sp
         lea     ev_audio_frame,%a2
 1:      move.l  (%a2)+,%d0
         beq.s   2f

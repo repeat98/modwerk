@@ -11,8 +11,8 @@
  * (DT2_BASE_SHARC.stepSamples in the builder: the 1X step, tracks 1-16, the view track), and puts the machine view a
  * player posted into its reply, which comes back here with the next transfer.
  *
- * With no machine in core_machines nothing here runs: no tail words (the receiver then skips the wire and the view)
- * and no reply read. The reply is read only while a module's page has set a view track.
+ * With no machine in core_machines and no effect in core_fx nothing here runs: no tail words (the receiver then skips
+ * the wire and the view) and no reply read. The reply is read only while a module's page has set a view track.
  */
 #include <stdint.h>
 #include <mk2/machines.h>
@@ -45,6 +45,7 @@
 
 extern const struct dt2_machine *const core_machines[DT2_MACHINE_COUNT];
 unsigned int core_voice_lead(unsigned int track);
+unsigned int core_fx_count(void); /* fx.c: effects send the wire too, for the tempo and the tracks' steps */
 
 uint32_t core_machine_samples_per_step = 6000; /* 120 BPM until a pattern's tempo is read */
 volatile uint32_t core_machine_view_track = DT2_MACHINE_VIEW_NONE;
@@ -63,7 +64,7 @@ void core_machine_frame(unsigned int data_bytes, const void *data, unsigned int 
 {
     (void)data;
     (void)reply;
-    if (data_bytes != 0x802 || frame_bytes != 0xabc || !core_machines[0]) {
+    if (data_bytes != 0x802 || frame_bytes != 0xabc || (!core_machines[0] && !core_fx_count())) {
         return;
     }
     const uintptr_t pattern = STOCK_WORD(CURRENT_PATTERN);

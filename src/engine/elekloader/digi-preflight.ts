@@ -67,6 +67,26 @@ export function rawCardWrite(mod: ParsedMod): string | null {
   return resolved || named ? 'names ' + hex32(address) : null
 }
 
+/** The queue of each ColdFire-to-sound-chip transfer (Digitakt II OS 1.17). Its tail carries the base's machine wire and
+ * the effects' settings mailbox; ev_audio_frame subscribers write no word of it (docs/verification/2026-11-25-digitakt-ii-
+ * fx-slot.md), so no mod of a build but the base itself may name it. */
+export const DSP_TRANSFER_QUEUE: Partial<Record<ElemodMachine, number>> = { 'digitakt-ii': 0x400cd48c }
+
+/** How `mod` names its machine's transfer queue, or null: by a relocation that resolves to its address, or by the address
+ * among the mod's own bytes. The base (`core`) owns the queue's tail and is not checked. */
+export function dspTransferQueue(mod: ParsedMod): string | null {
+  const address = DSP_TRANSFER_QUEUE[mod.device.machine]
+  if (address === undefined || mod.id === 'core') return null
+  const relocs = [...mod.relocs, ...mod.sites.flatMap(site => site.relocs), ...mod.contribute.flatMap(entry => entry.relocs)]
+  const resolved = relocs.some(reloc => {
+    const at = reloc.target === 'abs' ? 0 : reloc.target.startsWith('sym:') && mod.symbols.get(reloc.target.slice(4))?.[0] === 'abs' ? mod.symbols.get(reloc.target.slice(4))![1] : null
+    return at !== null && ((at + reloc.addend) >>> 0) === address
+  })
+  const own = [...Object.values(mod.sections).flatMap(section => 'parts' in section ? section.parts.flatMap(part => part.kind === 'hex' ? [part.bytes] : []) : []), ...mod.sites.map(site => site.bytes), ...mod.contribute.map(entry => entry.data)]
+  const named = own.some(bytes => bytes.some((_, i) => i + 4 <= bytes.length && ((bytes[i] << 24 | bytes[i + 1] << 16 | bytes[i + 2] << 8 | bytes[i + 3]) >>> 0) === address))
+  return resolved || named ? 'names ' + hex32(address) : null
+}
+
 /** Bytes after the stock main OS the linked mods may account for: the core's boot code (16-aligned), the RAM image of
  * the device's run area, and the mod-storage lockfile the build carries at its end. */
 export function appendLimit(mods: readonly ParsedMod[], builtMain: Uint8Array, stockLength: number): number {
@@ -154,6 +174,8 @@ export async function preflightBuild(machine: ElemodMachine, stockSyx: Uint8Arra
     if (mod.format !== 2) problems.push(mod.id + ' ' + mod.version + ' is a whole build, which the preflight does not check')
     const reach = rawCardWrite(mod)
     if (reach) problems.push(mod.id + ' ' + mod.version + ' ' + reach + ', the raw block write to the +Drive, which no mod may use: keep a mod\'s data in the project and its kits (core_projdata, core_kitdata)')
+    const queue = dspTransferQueue(mod)
+    if (queue) problems.push(mod.id + ' ' + mod.version + ' ' + queue + ', the transfer to the sound chip, whose tail is the base\'s: send settings through core_fx_set')
   }
   const stockMain = mainImage(stock, device), builtMain = mainImage(built, device)
   const sites = declaredSites(mods)
