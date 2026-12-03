@@ -38,7 +38,9 @@
       "Hold TRACK. TRIG 1-6 light for the tracks that follow.",
       "Press TRIG 1-6 to take a track out or put it back."
     ],
-    "screenshots": []
+    "screenshots": [
+      "media/control-all-sweep.png"
+    ]
   },
   "controls": [],
   "compatibility": {
@@ -103,7 +105,21 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the submitter's Model:Cycles (OS 1.13, base 6ecdd4b9, beside Attack): with tracks 5 and 6 taken out, knob turns, LFO settings, PUNCH and the machine choice reach tracks 1-4 only, and the active track always follows. After a power cycle every track follows again (an earlier image of the same source)."
+    "summary": "On the submitter's Model:Cycles (OS 1.13, base 6ecdd4b9, beside Attack): with tracks 5 and 6 taken out, knob turns, LFO settings, PUNCH and the machine choice reach tracks 1-4 only, and the active track always follows. After a power cycle every track follows again (an earlier image of the same source).",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Hold TRACK and press TRIG 5 and TRIG 6. Their lights go out.",
+          "Hold TRACK and turn DECAY. Tracks 5 and 6 keep their value.",
+          "Hold TRACK and press TRIG 5 and TRIG 6 again to put them back."
+        ]
+      },
+      "screenshots": [
+        "media/control-all-sweep.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
   },
   "license": {
     "spdx": "GPL-3.0-or-later",
@@ -119,6 +135,22 @@
       "credit": "durchgemacht",
       "license": "GPL-3.0-or-later",
       "source": "Original conceptual illustration in the shared signal-art style."
+    },
+    {
+      "path": "media/control-all-sweep.png",
+      "kind": "screenshot",
+      "caption": "Hold TRACK and turn SWEEP. The display is the same as without the module; TRIG 1-6 light for the tracks that follow.",
+      "alt": "Display: Perc Sweep, the value 64",
+      "credit": "durchgemacht capture; Elektron interface",
+      "license": "LicenseRef-Model-Cycles-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.13",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "1856201b12e2eea168a81613dfb89ed4f259614dfe6b869b5ff3846afabec733",
+        "setup": "The submitter's Model:Cycles on OS 1.13, image MX03: Modwerk's Model:Cycles base 6ecdd4b9 with this package (f777df2b...), Attack and the author's MAXSAW linked in. The unit's own screenshot reply over USB, 128x64, unmodified pixels at 6x in two grays."
+      }
     }
   ]
 }

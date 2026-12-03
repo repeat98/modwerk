@@ -55,3 +55,6 @@ only; each stock site is an address, a length and a SHA-256 guard. The base and 
 ## Screens and audio
 
 The module has no page and no sound of its own. TRIG 1-6 show which tracks follow while you hold TRACK.
+The display is the same as without the module.
+
+![Hold TRACK and turn SWEEP: the display shows Perc Sweep](media/control-all-sweep.png)
