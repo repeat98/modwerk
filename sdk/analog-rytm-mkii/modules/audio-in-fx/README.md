@@ -71,7 +71,7 @@ With all three knobs at 0 and nothing locked, both handlers return before touchi
 
 ## Tests and measurements
 
-On the author's Analog Rytm MKII (0.1.0: AC20, AC21; 0.3.0: LMC3 and 0.3.1: IF33, by the test rig) and in rytm-emu, on the builds named in [TESTING.md](TESTING.md). 0.3.2's range (from 10 Hz) has run in rytm-emu and in a model of the filter's arithmetic only, not on a unit: the model gives -3.0 dB at the corner and -12.3 dB an octave below it at 10, 20, 40, 100 and 300 Hz. With LOW MONO at 300Hz on a ping-pong delay, the side of MAIN fell 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz while the mid moved at most 0.06 dB. Level, noise and latency are not measured: the emulator models the analog stages roughly.
+On the author's Analog Rytm MKII (0.1.0: AC20, AC21; 0.3.0: LMC3, 0.3.1: IF33 and 0.4.0: FS50, by the test rig) and in rytm-emu, on the builds named in [TESTING.md](TESTING.md). 0.3.2's range (from 10 Hz) has run in rytm-emu and in a model of the filter's arithmetic only, not on a unit: the model gives -3.0 dB at the corner and -12.3 dB an octave below it at 10, 20, 40, 100 and 300 Hz. With LOW MONO at 300Hz on a ping-pong delay, the side of MAIN fell 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz while the mid moved at most 0.06 dB. 0.4.0 on the unit: with BD's output in AUDIO IN and E at 127, a hit came back from the delay as echoes on MAIN, and none with E at 0. Level, noise and latency are not measured: the emulator models the analog stages roughly.
 
 ## Authorship and licences
 
