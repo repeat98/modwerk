@@ -178,7 +178,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "26b1bed60539cc5263106631906109550769f60512ceb06ffd7d0fc913d9ee47",
+      "sourceSha256": "f7fb87a00277dcb7cd58569cb99731394b9ce12b86a05911c073411726c6308e",
       "imageSha256": "683999d97678d9d364ae8a08984791bf8df76c88bb082f2e9826c0501a2527e5",
       "cycles": [
         {
