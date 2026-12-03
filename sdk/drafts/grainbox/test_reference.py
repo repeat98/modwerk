@@ -27,8 +27,8 @@ def noise(seed, n=N, amp=0.5):
 
 def knobs(**kw):
     row = list(R.DEFAULTS)
-    names = {"time": 0, "act": 1, "shap": 2, "rpt": 3, "mix": 4, "tail": 5, "type": 6, "dirt": 7, "var": 8,
-             "wide": 9, "rand": 10, "dgrd": 11}
+    names = {"time": 0, "act": 1, "shap": 2, "rpt": 3, "mix": 4, "tail": 5, "type": 6, "tone": 7, "var": 8,
+             "wide": 9, "rand": 10, "fdbk": 11}
     for name, value in kw.items():
         row[names[name]] = value
     return tuple(row)
@@ -49,9 +49,9 @@ class Constants(unittest.TestCase):
 
     def test_engine_carries_the_same_hex(self):
         text = (HERE / "engine.asm").read_text().lower()
-        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.ORBITS) + list(R.MASKS) + list(R.SPARK_A) + list(R.SPARK_B) + list(R.SPARK_C) + [
+        for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.ORBITS) + list(R.SPARK_A) + list(R.SPARK_B) + list(R.SPARK_C) + [
                 R.REVERSE, R.DETUNE, R.FEED, R.ATTACK, R.SEED, R.LFSR_TAPS, R.ACT_SCALE, R.TAIL_MIN,
-                R.TAIL_RANGE, R.TAIL_END, R.THIRD, R.DRIVE]:
+                R.TAIL_RANGE, R.TAIL_END, R.THIRD]:
             self.assertIn(f"#>${w:06x}", text)
 
     def test_the_loop_and_a_chunk_fit_the_ring(self):
@@ -249,7 +249,6 @@ class Behaviour(unittest.TestCase):
             m.call([(x[b + i], x[b + i]) for i in range(16)], row)
             if m.x[0x06]:
                 break
-        self.assertEqual(m.x[0x14] & 0xffffff, 0xffffff)
         self.assertEqual((m.x[0x12], m.x[0x2d], m.x[0x3e]), R.DEEP)
 
     def test_act_127_plays_every_slice(self):
@@ -280,6 +279,32 @@ class Behaviour(unittest.TestCase):
         m.sample(0, 0)
         self.assertEqual(m.ring[before], R.lim(R.mpy(0x400000, R.FEED)))
         self.assertEqual(m.x[0x54], 0)
+
+    def test_tone_darkens_the_grains(self):
+        # TONE 127 is (nearly) open; TONE 0 keeps far less of a bright texture's energy.
+        x = noise(26, 16 * 1500)
+        energy = {}
+        for t in (0, 127):
+            l, r, _m = R.render(x, x, {0: knobs(act=127, time=1, mix=127, type=R.CLOUD, tone=t)})
+            energy[t] = sum(v * v for v in l)
+        self.assertGreater(energy[127], 0)
+        self.assertLess(energy[0], energy[127] / 4)
+
+    def test_fdbk_127_freezes_the_ring(self):
+        # At 127 the writer stops: the ring holds the moment and the grains keep playing from it.
+        m = R.Model()
+        x = noise(27, 16 * 1200)
+        frozen = None
+        for b in range(0, len(x), 16):
+            k = 127 if b >= 16 * 800 else 90
+            out = m.call([(x[b + i], x[b + i]) for i in range(16)], R.pblock(knobs(act=127, time=1, mix=127, fdbk=k)))
+            if b == 16 * 800:
+                frozen = (m.x[0x02], list(m.ring))
+        # Only the word the stopped writer rests on changes, and no head sounds there (each fades out within ZONE of it).
+        self.assertEqual(m.x[0x02], frozen[0])
+        changed = [i for i, (a, b) in enumerate(zip(m.ring, frozen[1])) if a != b]
+        self.assertTrue(set(changed) <= {frozen[0]}, changed[:5])
+        self.assertTrue(any(l for l, _r in out))
 
     def test_each_grain_gets_its_own_place(self):
         m = R.Model()

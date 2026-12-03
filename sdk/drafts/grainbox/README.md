@@ -9,7 +9,7 @@ Grainbox is a granular texture effect for an audio track's FX2 slot. It keeps th
 - **ORBIT** takes grains from a window that sweeps slowly back and forth, for hypnotic drones.
 - **SPARK** fires grains together as rhythmic onsets, each a pluck that decays.
 
-Each type has variations A to D. Every grain fades in and out on a rounded curve, is slightly detuned, and takes its own place in the stereo field; each head takes a new grain as it comes round, so textures are click-free. FDBK feeds the grains back so a cloud builds and evolves. MIX sets how far the grains replace the track, and TAIL how long a texture lingers.
+Each type has variations A to D. Every grain fades in and out on a rounded curve, is slightly detuned, and takes its own place in the stereo field; each head takes a new grain as it comes round, so textures are click-free. TONE darkens the grains, and FDBK feeds them back so a cloud builds and evolves; at 127 it freezes the moment into an endless pad. MIX sets how far the grains replace the track, and TAIL how long a texture lingers.
 
 ## Controls
 
@@ -22,15 +22,15 @@ Each type has variations A to D. Every grain fades in and out on a rounded curve
 | Main | E | MIX | 0-127 | 64 | Up to 96 the track plays dry between textures and ducks under each one; from 96 to 127 the dry fades out, so 127 is the grains alone. |
 | Main | F | TAIL | 0-127 | 64 | How long a texture lingers after it ends, and how long a SPARK pluck rings: about 50 ms at 0, 3 s at 127. |
 | Setup | A | TYPE | CLOUD, ORBIT, SPARK | CLOUD | Which kind of texture (above). |
-| Setup | B | DIRT | 0-127 | 0 | Grit on the grains: sample-rate reduction, harder crush and clipping drive. |
+| Setup | B | TONE | 0-127 | 127 | The grains' brightness: a low-pass from about 200 Hz at 0 to fully open at 127. It sits before the feedback, so with FDBK each pass gets darker. |
 | Setup | C | VAR | A-D | A | CLOUD: A plain, B an octave shimmer, C one head reversed, D deep (an octave and a fifth down). ORBIT: A a fifth and an octave up, B an octave down and up, C dark (an octave and a fourth down), D random speeds. SPARK: A a major arpeggio, B octaves, C stacked fifths, D random steps. |
 | Setup | D | WIDE | 0-127 | 0 | Stereo: each of CLOUD's and ORBIT's grains takes a new place within this width; SPARK's onsets ping-pong. |
 | Setup | E | RAND | 0-127 | 0 | Chaos: random speeds, steps, onset counts and places. |
-| Setup | F | FDBK | 0-127 | 0 | Feedback: up to 45 % of the grains go back into the capture ring, so a cloud builds on itself and evolves. |
+| Setup | F | FDBK | 0-127 | 0 | Feedback: up to 45 % of the grains go back into the capture ring, so a cloud builds on itself and evolves. At 127 the ring freezes: nothing new is recorded and the grains keep playing the held moment as an endless pad until you turn it down. |
 
 ## Usage
 
-Select an audio track, hold FUNC and press FX2, turn LEVEL to GRAINBOX at the end of the list and press YES. Press FX2 for the main page (TIME, ACT, SHAP, RPT, MIX, TAIL); hold FUNC and press FX2 for the setup page (TYPE, DIRT, VAR, WIDE, RAND, FDBK).
+Select an audio track, hold FUNC and press FX2, turn LEVEL to GRAINBOX at the end of the list and press YES. Press FX2 for the main page (TIME, ACT, SHAP, RPT, MIX, TAIL); hold FUNC and press FX2 for the setup page (TYPE, TONE, VAR, WIDE, RAND, FDBK).
 
 ## Quick tutorial
 

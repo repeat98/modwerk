@@ -4,7 +4,7 @@ The track's mono sum goes into a capture ring in the FX2 slot's buffer. At each 
 tempo) ACT decides whether the slice plays as grains: three read heads take grains of SHAP's length from the recent
 audio, as CLOUD (a wash sprayed over RPT grain lengths), ORBIT (a window sweeping slowly back and forth, for drones)
 or SPARK (RPT plucked onsets a slice), each with four variations (VAR, page 2). MIX sets how far the grains replace
-the track, TAIL how long a texture lingers, FDBK how much of it feeds back. Timing follows the tempo word only: slices are free-running at the
+the track, TAIL how long a texture lingers, TONE how dark it is, FDBK how much of it feeds back (127 freezes it). Timing follows the tempo word only: slices are free-running at the
 tempo, not locked to the pattern's steps or swing.
 
 verify.py holds engine.asm to reference.py's model bit for bit in dsp_host. Not yet run on a unit.
@@ -54,8 +54,8 @@ MODULE = Module(
               doc="how long a texture lingers, and a SPARK pluck rings: 0 about 50 ms, 127 about 3 s"),
         Param(b"TYPE", 0, 3, active=True, formatter=S, labels=_ref.TYPE_NAMES,
               doc="CLOUD a wash of sprayed grains, ORBIT a sweeping drone, SPARK rhythmic plucked onsets"),
-        Param(b"DIRT", 0, 128, active=True, formatter=P,
-              doc="grit on the grains: sample-rate reduction, harder crush and clipping drive; 0 clean"),
+        Param(b"TONE", 127, 128, active=True, formatter=P,
+              doc="the grains' brightness: a low-pass from about 200 Hz at 0 to open at 127; each pass through FDBK darker"),
         Param(b"VAR", 0, 4, active=True, formatter=S, labels=_ref.VAR_NAMES,
               doc="CLOUD plain, octave shimmer, reversed, deep; ORBIT fifths, octaves, dark, random; SPARK arpeggio, octaves, fifths, random"),
         Param(b"WIDE", 0, 128, active=True, formatter=P,
@@ -63,7 +63,7 @@ MODULE = Module(
         Param(b"RAND", 0, 128, active=True, formatter=P,
               doc="chaos: random speeds, steps, onset counts and places; 0 as set"),
         Param(b"FDBK", 0, 128, active=True, formatter=P,
-              doc="feedback: up to 45 % of the grains back into the ring, so a cloud builds on itself; 0 none"),
+              doc="feedback: up to 45 % of the grains back into the ring, so a cloud builds on itself; 127 freezes the ring (an endless pad of the moment); 0 none"),
     ),
     mode_slot=6,
 
@@ -82,6 +82,6 @@ MODULE = Module(
 
     gates=(Gate("modules/grainbox/verify.py", remix_arg=False),),
     # the shortest slices, a texture every slice, the longest grains, SPARK's eight onsets (its dearest), full wet
-    dear={"TIME": 0, "ACT": 127, "SHAP": 127, "RPT": 7, "MIX": 127, "TAIL": 127, "TYPE": 2, "DIRT": 127, "VAR": 3,
-          "WIDE": 127, "RAND": 127, "FDBK": 127},
+    dear={"TIME": 0, "ACT": 127, "SHAP": 127, "RPT": 7, "MIX": 127, "TAIL": 127, "TYPE": 2, "TONE": 127, "VAR": 3,
+          "WIDE": 127, "RAND": 127, "FDBK": 126},
 )

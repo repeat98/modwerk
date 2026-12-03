@@ -14,10 +14,10 @@ import math
 FS = 44100.0
 Q = 1 << 23
 
-KNOBS = ("TIME", "ACT", "SHAP", "RPT", "MIX", "TAIL", "TYPE", "DIRT", "VAR", "WIDE", "RAND", "FDBK")
+KNOBS = ("TIME", "ACT", "SHAP", "RPT", "MIX", "TAIL", "TYPE", "TONE", "VAR", "WIDE", "RAND", "FDBK")
 TYPE_SLOT, VAR_SLOT = 6, 8
-DEFAULTS = (2, 64, 32, 3, 64, 64, 0, 0, 0, 0, 0, 0)
-DEAREST = (0, 127, 127, 7, 127, 127, 2, 127, 3, 127, 127, 127)
+DEFAULTS = (2, 64, 32, 3, 64, 64, 0, 127, 0, 0, 0, 0)
+DEAREST = (0, 127, 127, 7, 127, 127, 2, 127, 3, 127, 127, 126)   # FDBK 126: the most feedback still recording (127 freezes)
 TYPE_NAMES = ("CLOUD", "ORBIT", "SPARK")
 VAR_NAMES = ("A", "B", "C", "D")
 TIME_LABELS = ("1/64", "1/32", "1/16", "1/8", "1/4", "1/2")
@@ -39,14 +39,13 @@ ORBIT_SWEEP = (3, 1, 2, 4)  # ORBIT's sweep, back and forth once in 2^n chunks, 
 GRAIN_MIN, GRAIN_RANGE = 441, 3087   # SHAP: a grain of 10 ms at 0 to 80 ms at 127
 DEEP = (0x200000, 0x100000, 0x155b81)  # CLOUD D, deep: 1, an octave down, a fifth down (Q21)
 DETUNE = 0x011d26       # a grain's detune: up to 15 cents either way (2^(15/1200) - 1, Q23)
-FEED = 0x39999a         # FDBK's most: 0.45 of the grains back into the ring
+FEED = 0x39999a         # FDBK's most: 0.45 of the grains back into the ring (at 127 it freezes the ring instead)
+TONE_MIN, TONE_RANGE = 0x040000, 0x7bffff   # TONE's low-pass coefficient: 0.03 + 0.97 t^2 (Q23)
 SPRAY = 1984            # CLOUD's spray: RPT eighths of the ring
 BASES = (0x12, 0x2d, 0x3e)  # the heads' rates before detune (CLOUD, ORBIT)
 PREV, PANS, SIDE0 = (0x7b, 0x7c, 0x7d), (0x7e, 0x7f, 0x80), 0x81   # per grain: the window a head last had, its pan; head 0's side gain
 REVERSE = 0xe00000      # -1 (Q21)
 ACT_SCALE = 0x5a0000    # ACT 127 plays about 70 % of the slices
-MASKS = (0xffffff, 0xfff000, 0xffc000, 0xff8000, 0xff0000, 0xfe0000, 0xfc0000, 0xf80000)  # DIRT's crush, by DIRT / 16
-DRIVE = 0x600000        # DIRT's drive: x (1 + 3 DIRT), as (1/4 + 3/4 DIRT) x 4, then x (1 - DIRT / 2)
 THIRD = 0x2aaaab        # 1/3: D = MIX + MIX/3, whole at MIX 96
 TAIL_MIN, TAIL_RANGE = 0x1b6, 0x64ea   # the tail's decay a sample: about 3 s to -60 dB at TAIL 127, 50 ms at 0
 TAIL_END = 0x2000       # -72 dB: the tail is over
@@ -134,14 +133,12 @@ class Model:
         x[0x00] = x[0x0b] = x[0x78] = x[0x7a] = x[PS] = base
         x[0x01] = 1 if ld(base) - ld(0x4000) >= 0 else 0
         x[0x03] = 1
-        x[0x14] = s24(0xffffff)
         x[0x05] = SEED
         x[0x24:0x28] = list(T0)
         x[0x28:0x2c] = list(SPARK_A)
         x[0x36:0x3c] = [s24(v) for v in ORBITS]
         x[0x6f:0x73] = list(SPARK_B)
         x[0x73:0x77] = list(SPARK_C)
-        x[0x58:0x60] = [s24(v) for v in MASKS]
 
     def rand(self):
         x = self.x
@@ -177,7 +174,8 @@ class Model:
         x[0x1a] = 0x7fffff if m >= 0x7f0000 else m
         x[0x1d] = stepped(p[0xc], 2)
         x[0x1e] = stepped(p[0xd], 3)
-        x[0x51] = (p[0xc] & 0x00ff00) << 8              # DIRT, slot 7
+        x[0x51] = (p[0xc] & 0x00ff00) << 8              # TONE, slot 7
+        x[0x46] = 1 if (p[0xe] & 0x00ff00) == 0x7f00 else 0   # FDBK at 127: freeze, nothing new recorded
         x[0x4e] = (p[0xd] & 0x00ff00) << 8              # WIDE, slot 9
         x[0x4f] = p[0xe] & 0x7f0000                     # RAND, slot 10
         x[0x50] = lim(mpy((p[0xe] & 0x00ff00) << 8, FEED))   # FDBK, slot 11: the grains back into the ring
@@ -258,12 +256,10 @@ class Model:
             x[0x3d] = lim(mpy(x[0x69], x[PANS[2]]))
         # P: 1 while a loop plays, else 0 (a tail echoes over the whole track)
         x[0x3f] = 0x7fffff if x[0x06] else 0
-        # DIRT, and in a tail DGRD x how far it has faded: the crush, the hold, the drive
-        d = x[0x51]
-        x[0x46] = s24((x[0x14] & 0xffffff) & (x[0x58 + (d >> 20)] & 0xffffff))
-        x[0x47] = (d >> 19) + 1
-        x[0x4a] = lim(mpy(d, DRIVE) + ld(0x200000))
-        x[0x4b] = lim(ld(0x7fffff) - ld(d >> 1))
+        # TONE: the grains' low-pass coefficient, 0.03 (about 200 Hz) at 0 to whole at 127, on a squared curve
+        t = x[0x51]
+        x[0x4a] = hi(mpy(lim(mpy(t, t)), TONE_RANGE) + ld(TONE_MIN))
+        x[0x47] = 0 if x[0x46] else x[0x03]  # the writer's step: none while frozen
         out = [self.sample(left, right) for left, right in frames]
         x[0x07] += n
         x[0x53] = min(x[0x53] + n, SILENT_MAX)
@@ -507,28 +503,22 @@ class Model:
         u = lim((ld(left) + ld(right)) >> 2)
         x[0x54] = max(x[0x54], abs(u))      # the input's mono word: the silence watch hears the track, not the feedback
         ring[x[0x02]] = lim(ld(u) + mpy(x[0x31], x[0x50]))   # with FDBK's share of the last sample's grains
-        x[0x02] = (x[0x02] + x[0x03]) % R
+        x[0x02] = (x[0x02] + x[0x47]) % R
         for h in HEADS:
             self.head(*h)
         acc = mac(mac(mpy(x[0x55], x[0x6b]), x[0x56], x[0x64]), x[0x57], x[0x69])
-        rep = s24((hi(acc) & 0xffffff) & (x[0x46] & 0xffffff))
+        rep = hi(acc)
         x[0x30] = rep
         x[0x77] = lim(mac(mac(mpy(x[0x55], x[SIDE0]), x[0x56], x[0x3c]), x[0x57], x[0x3d]))   # the side: each head at its place
-        c = x[0x48] - 1                     # DIRT's hold: a new sample every N
-        if c <= 0:
-            x[0x49] = rep
-            c = x[0x47]
-        x[0x48] = c
-        rep = x[0x49]
+        y = x[0x49]                         # TONE: a one-pole low-pass on the grains (before the feedback point)
+        x[0x49] = hi(mpy(lim(ld(rep) - ld(y)), x[0x4a]) + ld(y))
         g = x[0x15]                         # the loop's level
         # the dry ducks under the loop as its level rises
         a = ld(0x7fffff) - ld(lim(mpy(lim(mpy(x[0x3f], g)), x[0x43])))
         if a - ld(x[0x44]) > 0:
             a = ld(x[0x44])
         x[0x1c] = lim(a)
-        w = lim(w56(ld(rep) << 1))           # x 2: half the mono sum, level with a mono sample
-        w = lim(w56(mpy(w, x[0x4a]) << 2))  # DIRT's drive, clipped at full scale
-        w = lim(mpy(w, x[0x4b]))
+        w = lim(w56(ld(x[0x49]) << 1))       # x 2: half the mono sum, level with a mono sample
         wet = lim(mpy(w, g))
         x[0x31] = wet
         wd = lim(mpy(wet, x[0x43]))

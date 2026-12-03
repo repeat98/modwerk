@@ -20,8 +20,8 @@
     "highlights": [
       "Three types, four variations each: CLOUD, ORBIT and SPARK",
       "Grains of 10-80 ms with soft rounded fades, each slightly detuned",
-      "FDBK feeds the grains back, so clouds build and evolve",
-      "Each grain its own place in the stereo field with WIDE"
+      "FDBK feeds the grains back so clouds build; at 127 it freezes them into an endless pad",
+      "TONE darkens the grains, and each pass through the feedback darker still"
     ],
     "usage": [
       "Select a track, press FUNC + FX2 and choose GRAINBOX at the end of the list.",
@@ -99,10 +99,10 @@
       ]
     },
     {
-      "name": "DIRT",
-      "default": 0,
+      "name": "TONE",
+      "default": 127,
       "count": 128,
-      "doc": "Grit on the grains: sample-rate reduction, harder crush and clipping drive; 0 clean.",
+      "doc": "The grains' brightness: a low-pass from about 200 Hz at 0 to open at 127; each pass through FDBK darker.",
       "labels": null
     },
     {
@@ -135,7 +135,7 @@
       "name": "FDBK",
       "default": 0,
       "count": 128,
-      "doc": "Feedback: up to 45 % of the grains back into the ring, so a cloud builds on itself; 0 none.",
+      "doc": "Feedback: up to 45 % of the grains back into the ring, so a cloud builds on itself; 127 freezes the ring (an endless pad of the moment); 0 none.",
       "labels": null
     }
   ],

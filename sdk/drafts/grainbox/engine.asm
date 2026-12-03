@@ -43,24 +43,26 @@
 ; heads 1 and 2 left and right (CLOUD, ORBIT) or ping-pongs SPARK's onsets.
 ; Should the writer come within 32 samples of a window still sounding during a
 ; tail, the ring freezes. After a second of silence in no texture starts; after
-; four, any texture or tail stops and the ring records again.
+; four, any texture or tail stops and the ring records again. TONE is a one-pole
+; low-pass on the grains (0.03 + 0.97 t^2) before the feedback point; FDBK 127
+; stops the writer, so the grains circulate over the held ring (freeze).
 ;
 ; Knobs (value<<16): page 1 TIME r6+0 (0-5), ACT r6+1, SHAP r6+2, RPT r6+3
 ; (0-7: 1-8), MIX r6+4, TAIL r6+5; page 2 TYPE slot 6 (r6+$c bits 16-23, 0-2),
-; DIRT slot 7, VAR slot 8 (r6+$d bits 16-23, 0-3), WIDE slot 9, RAND slot 10,
-; DGRD slot 11. MIX glides per sample and snaps within 64 LSB. Between textures
+; TONE slot 7, VAR slot 8 (r6+$d bits 16-23, 0-3), WIDE slot 9, RAND slot 10,
+; FDBK slot 11. MIX glides per sample and snaps within 64 LSB. Between textures
 ; the track plays dry (a tail echoes over it at MIX); while one plays the dry
 ; ducks by D x G (D = 4/3 MIX, whole at 96); from 96 to 127 the dry fades out
 ; everywhere: 127 is the grains alone.
 ;
 ; State (X, offsets from r7; init clears $00..$81):
 ;   $00 ring base (Y)   $01 live (an FX2-sized slot)   $02 write index
-;   $03 the write step (1)   $04 samples captured   $05 LFSR   $06 playing
+;   $03 the write step (1; 0 while a tail froze the ring)   $04 samples captured   $05 LFSR   $06 playing
 ;   $07 samples into the slice (after an event: how late it is)   $08 a chunk
 ;   $09 events left in the chunk   $0a event number   $0b head 0's window (Y)
 ;   $0d/$0e head 0 position hi/lo   $0f head 0 rate (Q21)
 ;   $10 the newest window (Y)   $11 its W, the grain less one   $12 head 0's rate before detune   $13 K, the heads' fade slope
-;   $14 crush mask (whole)   $15 G, the level   $16 the grain (SHAP)   $17 G's rate
+;   $14 free   $15 G, the level   $16 the grain (SHAP)   $17 G's rate
 ;   $18 a tail playing   $19 samples to the next event   $1a/$1b MIX target/run   $1c the dry's gain
 ;   $1d TYPE   $1e VAR   $1f ACT   $20 G's target   $21 RPT   $22 TIME   $23 tempo24
 ;   $24-$27 the speeds T0 (Q21)   $28-$2b SPARK A's steps   $2c seeded   $2d head 1's rate before detune   $2e/$2f the frame's L/R
@@ -68,11 +70,10 @@
 ;   $36-$3b ORBIT's speeds for A-C   $3c/$3d the side's gains (heads 1 and 2)   $3e head 2's rate before detune   $3f P (1 in a texture)
 ;   $40 chunks in a slice of TIME   $41 the chunk's place in it   $42 chunks left in the texture
 ;   $43 D, the grains' gain   $44 K, the dry's ceiling   $45 events in a chunk (1; SPARK RPT)
-;   $46 the crush mask (DIRT's)   $47 DIRT's hold N   $48 its countdown   $49 the held sample
-;   $4a/$4b DIRT's drive and level   $4c/$4d WIDE's ping-pong gains   $4e WIDE   $4f RAND   $50 FDBK (x 0.45)
-;   $51 DIRT   $52 scratch   $53 samples of silence in   $54 the call's loudest input
-;   $55-$57 the heads' faded reads (scratch)   $58-$5f DIRT's crush masks
-;   $60-$62 head 1: position hi/lo, rate   $63 the head detuned next   $64 its gain   $65-$67 head 2: the same   $69 its gain
+;   $46 1 while FDBK 127 freezes the ring   $47 the writer's step this call (0 frozen)   $48 free   $49 TONE's low-pass state
+;   $4a TONE's coefficient   $4b free   $4c/$4d WIDE's ping-pong gains   $4e WIDE   $4f RAND   $50 FDBK (x 0.45)
+;   $51 TONE   $52 scratch   $53 samples of silence in   $54 the call's loudest input
+;   $55-$57 the heads' faded reads (scratch)   $58-$5f free;   $60-$62 head 1: position hi/lo, rate   $63 the head detuned next   $64 its gain   $65-$67 head 2: the same   $69 its gain
 ;   $6b head 0's gain   $6c ORBIT's sweep phase   $6d an event's length   $6e the newest window's ring index
 ;   $6f-$72 SPARK B's steps   $73-$76 SPARK C's steps   $77 the side   $78 head 1's window (Y)   $7a head 2's window (Y)
 ;   $7b-$7d the window each head last had   $7e-$80 each head's place (pan)   $81 head 0's side gain
@@ -128,8 +129,6 @@ gbi0:
         move    x0,x:(r7+$3a)
         move    #>$180000,x0
         move    x0,x:(r7+$3b)
-        move    #>$ffffff,x0
-        move    x0,x:(r7+$14)
         move    #>$200000,x0
         move    x0,x:(r7+$28)
         move    #>$285146,x0
@@ -154,22 +153,6 @@ gbi0:
         move    x0,x:(r7+$75)
         move    #>$600000,x0
         move    x0,x:(r7+$76)
-        move    #>$ffffff,x0
-        move    x0,x:(r7+$58)
-        move    #>$fff000,x0
-        move    x0,x:(r7+$59)
-        move    #>$ffc000,x0
-        move    x0,x:(r7+$5a)
-        move    #>$ff8000,x0
-        move    x0,x:(r7+$5b)
-        move    #>$ff0000,x0
-        move    x0,x:(r7+$5c)
-        move    #>$fe0000,x0
-        move    x0,x:(r7+$5d)
-        move    #>$fc0000,x0
-        move    x0,x:(r7+$5e)
-        move    #>$f80000,x0
-        move    x0,x:(r7+$5f)
         rts
 
 proc:
@@ -253,8 +236,8 @@ proc:
         cmp     x0,a
         tgt     x0,a
         move    a1,x:(r7+$1e)
-; DIRT slot 7 (r6+$c bits 8-15), WIDE slot 9 (r6+$d bits 8-15), RAND slot 10 (r6+$e bits 16-23),
-; DGRD slot 11 (r6+$e bits 8-15), each as v<<16.
+; TONE slot 7 (r6+$c bits 8-15), WIDE slot 9 (r6+$d bits 8-15), RAND slot 10 (r6+$e bits 16-23),
+; FDBK slot 11 (r6+$e bits 8-15), each as v<<16.
         move    x:(r6+$c),a
         and     #>$00ff00,a
         asl     #8,a,a
@@ -273,6 +256,15 @@ proc:
         move    #>$39999a,y1
         mpy     x0,y1,a
         move    a,x:(r7+$50)
+; FDBK at 127 freezes the ring: nothing new recorded ($46 = 1).
+        move    x:(r6+$e),a
+        and     #>$00ff00,a
+        clr     b
+        move    #>$1,y0
+        move    #>$7f00,x0
+        cmp     x0,a
+        teq     y0,b
+        move    b1,x:(r7+$46)
 ; tempo24, clean; none or under 30 BPM is 120, over 300 is 300
         move    x:(r6+$13),b
         asr     #$8,b,b
@@ -476,7 +468,7 @@ gbt8:
         move    #>$1,x0
         move    x0,x:(r7+$03)
 gbz1:
-; SHAP: the grain, 441 + 3087 s samples (10 to 80 ms), W one less, and its fade; CLOUD D crushes to 7 bits.
+; SHAP: the grain, 441 + 3087 s samples (10 to 80 ms), W one less, and its fade.
         move    x:(r6+$2),a
         and     #>$7fffff,a
         move    a1,x0
@@ -798,42 +790,30 @@ gbsy:
         tst     b
         tne     x0,a
         move    a1,x:(r7+$3f)
-; d = DIRT, and in a tail DGRD x how far it has faded: the crush (MASKS[d/16] with VAR's), the hold
-; (a new sample every 1 + d/8), the drive (x (1/4 + 3/4 d) x 4, clipped, then x (1 - d/2)).
-        move    x:(r7+$51),a
-gbd1:
-        move    a,x0
-        move    x0,a
-        asr     #20,a,a
-        add     #>$58,a
-        move    a1,n1
-        move    r7,r1
-        move    #>$ffffff,m1
-        nop
-        move    x:(r1+n1),y0
-        move    x:(r7+$14),a
-        and     y0,a
-        move    a1,x:(r7+$46)
-        move    x0,a
-        asr     #19,a,a
-        add     #>$1,a
-        move    a1,x:(r7+$47)
-        move    #>$600000,y1
+; TONE: the grains' low-pass coefficient, 0.03 + 0.97 t^2 (about 200 Hz at 0, whole at 127).
+        move    x:(r7+$51),x0
+        move    x0,y1
         mpy     x0,y1,a
-        add     #>$200000,a
-        move    a,x:(r7+$4a)
-        move    x0,a
-        asr     #1,a,a
-        move    a1,y0
-        move    #>$7fffff,b
-        sub     y0,b
-        move    b,x:(r7+$4b)
+        move    a,x0
+        move    #>$7bffff,y1
+        mpy     x0,y1,a
+        move    #>$040000,x0
+        add     x0,a
+        move    a1,x:(r7+$4a)
+; The writer's step: none while frozen.
+        move    x:(r7+$03),a
+        move    x:(r7+$46),b
+        tst     b
+        beq     gbz5
+        clr     a
+gbz5:
+        move    a1,x:(r7+$47)
         move    x:(r7+$00),a
         move    x:(r7+$02),x0
         add     x0,a
         move    a1,r4
         move    #>$3dfd,m4
-        move    x:(r7+$03),n4
+        move    x:(r7+$47),n4
         move    #>$3dfd,m5
         move    #>$1,n0
         do      n7,>gbsl
@@ -1038,7 +1018,7 @@ gbd1:
         move    x1,x0
         mpy     x0,y1,a
         move    a,x:(r7+$57)
-; The heads at their gains, then the crush mask (DIRT's); and the side: heads 1 and 2 apart, at WIDE.
+; The heads at their gains; and the side: each head at its place within WIDE.
         move    x:(r7+$55),x0
         move    x:(r7+$6b),y1
         mpy     x0,y1,a
@@ -1048,8 +1028,6 @@ gbd1:
         move    x:(r7+$57),x0
         move    x:(r7+$69),y1
         mac     x0,y1,a
-        move    x:(r7+$46),x0
-        and     x0,a
         move    a1,x:(r7+$30)
         move    x:(r7+$55),x0
         move    x:(r7+$81),y1
@@ -1061,16 +1039,16 @@ gbd1:
         move    x:(r7+$3d),y1
         mac     x0,y1,a
         move    a,x:(r7+$77)
-; DIRT's hold: a new sample every N.
-        move    x:(r7+$48),a
-        sub     #>$1,a
-        move    x:(r7+$49),b
-        move    x:(r7+$30),x1
-        move    x:(r7+$47),x0
-        tle     x1,b
-        tle     x0,a
-        move    a1,x:(r7+$48)
-        move    b,x:(r7+$49)
+; TONE: a one-pole low-pass on the grains, before the feedback point (each pass through FDBK darker).
+        move    x:(r7+$30),a
+        move    x:(r7+$49),x0
+        sub     x0,a
+        move    a,x0
+        move    x:(r7+$4a),y1
+        mpy     x0,y1,a
+        move    x:(r7+$49),x0
+        add     x0,a
+        move    a1,x:(r7+$49)
 ; The dry ducks under the loop as its level G rises: 1 - D x G x P, at most K, so from MIX 96 to 127 the dry
 ; fades out everywhere. G stays in y0 to the end of the sample.
         move    x:(r7+$15),y0
@@ -1087,17 +1065,9 @@ gbd1:
         cmp     x0,a
         tgt     x0,a
         move    a,x:(r7+$1c)
-; The loop: the held sum x 2, half the mono sum, as loud as the dry track for a mono sample; DIRT's drive,
-; clipped at full scale, and its level; at G.
+; The grains: TONE's output x 2, half the mono sum, as loud as the dry track for a mono sample; at G.
         move    x:(r7+$49),a
         asl     #1,a,a
-        move    a,x0
-        move    x:(r7+$4a),y1
-        mpy     x0,y1,a
-        asl     #2,a,a
-        move    a,x0
-        move    x:(r7+$4b),y1
-        mpy     x0,y1,a
         move    a,x0
         move    y0,y1
         mpy     x0,y1,a
