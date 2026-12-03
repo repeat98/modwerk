@@ -21,7 +21,7 @@ sections (`sections.c`; [machine list sections](../README.md#machine-list-sectio
 build fills them from your OS. `common` holds the USB link's part every base carries (`link.c`, `link.s`, `load.c`, `diag.c`: identity, set
 identity, load and the diagnostics log; [LINK.md](../LINK.md)). `dev` goes only into development bases (`npm run
 machine:base -- analog-rytm-mkii --dev`, never recorded or released): the rest of the link (`link.c` with `MODWERK_DEV`,
-`link-dev.s`: keys, pads, turns, screen, memory and the RAM boot) and, for now, the runtime loader.
+`link-dev.s`: keys, pads, turns, screen, memory and the RAM boot).
 
 The base comes in three variants (`base.json`'s `variants`): **send-bus**, the default, with `common` and everything `add`
 names; **voices**, `common` and `add` without what the variant's `leave` names (the send bus's sources `clock.c`, `sendbus.c`, `sendbus.s`, its sites,
@@ -170,14 +170,13 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `442ca20c` | 19,647 | 9,568 | 460 |
-| voices | `b94a5ce2` | 23,795 | 11,032 | 537 |
-| send-bus | `7e4ca6c9` | 40,677 | 11,868 | 948 |
+| plain | `a7456fa8` | 53,214 | 117,780 | 1,034 |
+| voices | `859c0626` | 57,374 | 119,244 | 1,111 |
+| send-bus | `064c4cbb` | 74,276 | 120,076 | 1,522 |
 
-Every variant has a 110-byte `.boot`. Release bases carry the USB link's identity, load and diagnostics log
-(`common`), not the runtime loader: `sdk/runtime` is GPL-3.0-or-later and a release set may hold GPL-2.0-only modules,
-so the loader (`runtime.c`, `modules.c`, `sdk/runtime`, `MODWERK_RUNTIME`; its pool and staging 96 KB of `.bss`) is in
-`dev` until that code is GPL-2.0-or-later: plain's development base, with it and the development link, is 57,226 bytes
-of `.run` and 118,932 of `.bss`. The send-bus
-variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). These
-three identities are not yet run on a unit.
+Every variant has a 110-byte `.boot`. Most of each variant's `.run` and `.bss` above the reference is the USB link
+and the runtime loader every base carries (`common`): the loader alone about 32,700 and 108,800 bytes on plain, 96 KB of
+its `.bss` the pool and staging. It fits because base 0.7.1 links every set in the 3.7 MiB mod area (`coreDdr`). The send-bus
+variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). Each of these three identities ran on Nathaniel Pavel's MKII on 2 December 2026, RAM-booted from the
+development base in flash with a small set (RL11-RL13): the loader took a module with a stock-code site on trial,
+undid it, kept it and removed it again, the pool back to 65,536 bytes free each time.
