@@ -1,1 +1,1 @@
-Model:Cycles: mods are open to everyone. Build Modwerk's base with Attack, its first module, from your own OS 1.13 file on the machine page, then download it or send it over USB. Attack adds a rise of up to 3 seconds to every track: hold MACHINES and turn DECAY. Stock OS 1.13 through the startup menu always restores the unit.
+Model:Cycles: the machine page now builds Modwerk's base from your own OS 1.13 file for everyone, to download or send over USB, and modules for it follow in the library. Stock OS 1.13 through the startup menu always restores the unit.

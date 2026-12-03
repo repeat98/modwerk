@@ -1058,7 +1058,7 @@
     "name": "Model:Cycles",
     "family": "elektron",
     "status": "preview",
-    "summary": "Six-track FM groovebox. Modwerk's own base runs on units, built in the browser from your OS 1.13 file and sent over USB; Attack is its first module.",
+    "summary": "Six-track FM groovebox. Modwerk's own base runs on units, built in the browser from your OS 1.13 file and sent over USB.",
     "steps": {
       "format": "done",
       "rebuild": "done",
