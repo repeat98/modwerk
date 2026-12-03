@@ -299,7 +299,7 @@ export class ZoomLink {
     for (let attempt = 1; ; attempt++) {
       try { return await this.readOnce(name, maxBlocks) } catch (error) {
         if (!(error instanceof BadBlock)) throw error
-        if (attempt >= READ_TRIES) throw new Error('Reading ' + name + ': a block failed its checksum ' + READ_TRIES + ' times. Close any other app using the pedal (another Modwerk tab, Zoom Effect Manager, ToneLib) and try again.')
+        if (attempt >= READ_TRIES) throw new Error('Reading ' + name + ': a block failed its checksum ' + READ_TRIES + ' times. Close any other app using the pedal (another Modwerk tab, Zoom Effect Manager, ToneLib) and try again.', { cause: error })
         await sleep(300)
       }
     }
