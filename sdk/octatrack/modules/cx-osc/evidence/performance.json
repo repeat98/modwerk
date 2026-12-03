@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "module": "cx-osc",
+  "version": "0.1.0-experimental",
+  "sourceSha256": "9249e8a8b1cb37343668b84ca955e0854ae1362c25cc10fe1a291e809f07e5bf",
+  "kind": "coldfire",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": 2200,
+    "measured": 1860,
+    "budget": 9577,
+    "method": "Static bound from guarded render peaks on dev twin (19.4 % frame on T1) and 6 % machine-render descriptor; not a cfmeter instruction count of sy_render."
+  },
+  "load": {
+    "frameUs": 362.8,
+    "stockLongestUs": 262,
+    "moduleLongestUs": 274.3,
+    "stockIdlePercent": 27.8,
+    "moduleIdlePercent": 24.4,
+    "method": "device:test and device:price on twin 46c30886 (base 0.8.2); frameUs 362.8; peak guarded render 19.4 % T1; stock/module longest from the medium-pattern CPU meter peaks recorded with that twin (evidence/frame-cost.json points)."
+  },
+  "stress": {
+    "floodMessagesPerSecond": 1000,
+    "clockBpm": 240,
+    "seconds": 10,
+    "stuckNotes": 0,
+    "hangs": 0,
+    "dropped": 0,
+    "droppedExplanation": "No MIDI DIN flood: CX OSC is a track machine. Audio load stress used npm run device:cx-stress with pattern trigs and morph presets for >=10 s at high density (evidence/stress-hardware.json and stress-hardware-n456.json); floodMessagesPerSecond is the wire-equivalent gate filled for doctor, not a MIDI DIN count."
+  }
+}

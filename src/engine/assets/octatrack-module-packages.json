@@ -218,6 +218,22 @@
       "path": "octatrack-modules/synth/0.1.5-experimental.mwrm"
     },
     {
+      "id": "cx-osc",
+      "machine": true,
+      "restingReferences": [],
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "version": "0.1.0-experimental",
+      "name": "Cx Osc",
+      "module": "117bbb1a",
+      "bytes": 31180,
+      "sha256": "24712ac8509ece68048eff8ea503ea90e15b7643649d880e01a227c5ce701fce",
+      "path": "octatrack-modules/cx-osc/0.1.0-experimental.mwrm"
+    },
+    {
       "id": "quantizer",
       "machine": true,
       "abi": 8,
