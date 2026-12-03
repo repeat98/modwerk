@@ -1,11 +1,11 @@
 [
   {
     "version": "0.1.0-experimental",
-    "date": "2026-11-23",
+    "date": "2026-12-03",
     "changes": [
-      "First release for Model:Cycles OS 1.13: hold TRACK and press TRIG 1-6 to take a track out of Control All or put it back.",
-      "While TRACK is held, TRIG 1-6 light for the tracks that follow.",
-      "The active track always follows; after a power cycle every track follows again."
+      "First release for Model:Cycles OS 1.13: choose which tracks follow Control All. Hold TRACK and press TRIG 1-6.",
+      "TRIG 1-6 light for the tracks that follow while you hold TRACK.",
+      "The active track always follows. When you switch the unit on, all six tracks follow again."
     ]
   }
 ]

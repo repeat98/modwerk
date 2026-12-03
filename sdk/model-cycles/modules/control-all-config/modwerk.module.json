@@ -18,26 +18,25 @@
   "presentation": {
     "label": "CONTROL ALL CONFIG",
     "family": "Performance",
-    "summary": "Choose which tracks Control All reaches: hold TRACK and press TRIG 1-6 to take a track out or put it back.",
-    "overview": "Holding TRACK and turning a knob changes that parameter on all six tracks. With Control All Config, hold TRACK and press TRIG 1-6 to leave single tracks out; while TRACK is held, TRIG 1-6 light for the tracks that follow. Knob turns, LFO settings, TRACK + PUNCH/GATE and the machine choice then skip the tracks you took out. The active track always follows, so the knob never seems dead. The choice lasts until the unit is switched off.",
+    "summary": "Choose which tracks follow Control All. Hold TRACK and press TRIG 1-6.",
+    "overview": "Hold TRACK and turn a knob, and all six tracks change: that is Control All. With this module you choose which tracks follow. Hold TRACK and press TRIG 1-6 to take a track out or put it back. While you hold TRACK, TRIG 1-6 light for the tracks that follow. It works for knob turns, LFO settings, PUNCH, GATE and the machine choice. The active track always follows. When you switch the unit on, all six tracks follow again.",
     "highlights": [
-      "TRACK + TRIG 1-6 takes a track out of Control All or puts it back",
-      "TRIG 1-6 show which tracks follow while TRACK is held",
-      "Covers knob turns, LFO settings, TRACK + PUNCH/GATE and the machine choice",
-      "No page and no menu: stock until you press TRACK + TRIG"
+      "Take single tracks out of Control All",
+      "TRIG 1-6 light for the tracks that follow",
+      "Works for knobs, LFO settings, PUNCH, GATE and the machine choice",
+      "The active track always follows"
     ],
     "usage": [
-      "Hold TRACK and press TRIG 5 and TRIG 6 to keep tracks 5 and 6 out.",
-      "Still holding TRACK, turn DECAY: tracks 1-4 change, 5 and 6 keep theirs.",
-      "Press TRACK + TRIG 5 again to put track 5 back."
+      "Hold TRACK and press TRIG 5 and TRIG 6. Their lights go out.",
+      "Hold TRACK and turn DECAY. Tracks 5 and 6 keep their value.",
+      "Hold TRACK and press TRIG 5 and TRIG 6 again to put them back."
     ]
   },
   "access": {
-    "location": "Any screen where TRACK opens the track selection (TRACK held without FUNC and PATTERN)",
+    "location": "TRACK + TRIG 1-6",
     "steps": [
-      "Hold TRACK. TRIG 1-6 light for the tracks that follow Control All (all six at first).",
-      "Press TRIG 1-6 while holding TRACK to take that track out (its TRIG goes dark) or put it back (it lights).",
-      "Turn a knob with TRACK held: only the lit tracks and the active track change."
+      "Hold TRACK. TRIG 1-6 light for the tracks that follow.",
+      "Press TRIG 1-6 to take a track out or put it back."
     ],
     "screenshots": []
   },
@@ -49,10 +48,10 @@
     "requires": [],
     "conflicts": [],
     "limitations": [
-      "Built for OS 1.13 only, on Modwerk's Model:Cycles base (core-mc 0.3 with ev_key_leds).",
-      "The choice is kept in RAM only: after a power cycle every track follows Control All again.",
+      "Built for OS 1.13 only, on Modwerk's Model:Cycles base (6ecdd4b9 or later).",
+      "The choice is not saved: when you switch the unit on, all six tracks follow.",
       "The active track always follows, even when its TRIG is dark.",
-      "TRACK + LEVEL/DATA (volume and pan on every track) are not covered, as in the standalone Control All Config 1.0."
+      "Volume and pan (hold TRACK, turn LEVEL/DATA) still change on all six tracks."
     ]
   },
   "platform": {
@@ -83,16 +82,28 @@
     }
   },
   "evidence": {
-    "tier": "none",
+    "tier": "author-hardware",
     "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": null,
-    "reports": [],
-    "hardware": null,
+    "sourceSha256": "cef65bac65584e4875325befb6d9aa0f7326195f1a4fa3644bdd6dc167414898",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Model:Cycles",
+      "release": "1.13",
+      "testedOn": "2026-12-03",
+      "tester": "durchgemacht",
+      "durationMinutes": null,
+      "summary": "0.1.0-experimental on the author's Model:Cycles, OS 1.13, 3 December 2026: this source linked into image CC01 (sha256 eb0e579f…, Modwerk's base 6ecdd4b9, beside Attack and the author's MAXSAW). With tracks 5 and 6 taken out, DECAY, PUNCH, LFO destination and depth, Attack and the machine choice reach tracks 1-4 only; the active track follows although it is out; TRIG keys held before TRACK and with PATTERN behave. An earlier image of the same source: a power cycle brings every track back.",
+      "limitations": [
+        "Not loaded over USB."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the submitter's Model:Cycles (image 86c5f5cf…, OS 1.13, base 2e5243e6…): TRACK + TRIG 5 and 6 leave tracks 5 and 6 out of a DECAY turn, and a power cycle brings every track back. Further checks in digiemu; the other four Control All loops are unchanged from Control All Config 1.0 and not run on this build."
+    "summary": "On the submitter's Model:Cycles (OS 1.13, base 6ecdd4b9, beside Attack): with tracks 5 and 6 taken out, knob turns, LFO settings, PUNCH and the machine choice reach tracks 1-4 only, and the active track always follows. After a power cycle every track follows again (an earlier image of the same source)."
   },
   "license": {
     "spdx": "MIT",
@@ -103,7 +114,7 @@
     {
       "path": "media/thumbnail.svg",
       "kind": "thumbnail",
-      "caption": "Control All Config: four tracks follow a Control All turn, two are left out",
+      "caption": "Control All Config: four tracks follow the knob, two keep their value",
       "alt": "Six track bars: four rise together under a dashed arrow, the last two stay low, labelled OUT",
       "credit": "durchgemacht",
       "license": "MIT",
