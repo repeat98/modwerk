@@ -78,11 +78,6 @@
       "addedAt": "2026-11-29T12:00:00Z"
     },
     {
-      "id": "void",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-12-01T20:48:00Z"
-    },
-    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
@@ -105,7 +100,7 @@
     {
       "id": "cx-osc",
       "version": "0.1.0-experimental",
-      "addedAt": "2026-12-03T22:36:54Z"
+      "addedAt": "2026-12-03T22:43:31Z"
     },
     {
       "id": "previewvol",
@@ -149,7 +144,7 @@
     },
     {
       "id": "output-matrix",
-      "version": "0.1.1-experimental",
+      "version": "0.2.0-experimental",
       "addedAt": "2026-10-08T21:55:32Z"
     },
     {
@@ -281,16 +276,6 @@
       "id": "arr-rows",
       "version": "0.2.0-experimental",
       "addedAt": "2026-11-29T14:04:33Z"
-    },
-    {
-      "id": "smart-reload",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-11-29T12:00:00Z"
-    },
-    {
-      "id": "defrost",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-12-01T20:03:00Z"
     }
   ]
 }
