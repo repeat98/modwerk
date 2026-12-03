@@ -1,4 +1,4 @@
-        | SPDX-License-Identifier: GPL-3.0-or-later
+        | SPDX-License-Identifier: GPL-2.0-or-later
         | Modwerk's Analog Rytm MKII base, the lean engine (Nathaniel Pavel), the sample voices: skip the sample engine's interpolation and
         | decimation for a voice that has nothing to play.
         |
@@ -73,14 +73,19 @@
         |   gains are, provided ACC2 and ACC3 hold nothing, and leaves all four accumulators clear. The site
         |   0x4011cec6 (6 B: `mvz.w 6(a1),d0 ; swap d0`, after stock has stored the voice's new gain) -> le_dsg:
         |   for a skipped voice with ACC2, ACC3 and their extension clear, ACC0 and ACC1 are cleared, the 32
-        |   output longs are zeroed unless dsz_out says they still are (set here, cleared whenever stock's loop
-        |   runs for that voice; nothing else writes that buffer: its other user, the mixer 0x4010ea98, reads),
-        |   and stock resumes after the loop (0x4011cf5e). The decimation's output is then not zeroed at all
-        |   (its only reader is that loop); if the accumulators are not clear it is zeroed and the loop runs.
+        |   output longs are zeroed, and stock resumes after the loop (0x4011cf5e). The decimation's output is
+        |   then not zeroed at all (its only reader is that loop); if the accumulators are not clear it is
+        |   zeroed and the loop runs.
+        |   The output longs are zeroed in every block, as stock's loop writes them, never left as "still zero
+        |   from an earlier block": that buffer is the sample stream stock's voice mixer (0x4010ea98) reads,
+        |   and a module may write it in place between this stage and the mixer (Sample Layer shapes it from a
+        |   gate on the mixer's call, 0x4012129a). Until 1 December 2026 a bit a voice (dsz_out) left the
+        |   buffer alone while it was known to hold zeros; a delay tail a module wrote there was then read
+        |   back by the module the next block and looped (repeat98/modwerk#2253's review).
         |   LE_VERIFY with LE_TRIM: nothing is skipped; wherever the real build would rely on "still zero" (a
-        |   window half, an output buffer) the bytes are tested at that moment and differences counted.
-        |   le_dsk_total [4] window halves not zeroed, [5] unused, [6] gain loops skipped, [7] output
-        |   buffers not zeroed (LE_VERIFY: that would not be), [8] LE_VERIFY differences of this part (also in [15]).
+        |   window half) the bytes are tested at that moment and differences counted.
+        |   le_dsk_total [4] window halves not zeroed, [5] unused, [6] gain loops skipped, [7] unused since
+        |   1 December 2026, [8] LE_VERIFY differences of this part (also in [15]).
         |
         | 18 Nov 2026: until this date every accumulator test here was `move.l %accN,%d0 ; bne`, and a move from
         | an accumulator does not set the condition codes: the branch followed the flags of the instruction
@@ -98,8 +103,9 @@
         | over the link: the page's counters are cleared as they are sent and could lose a count).
         | LE_COUNT = 0 (the standalone build, for an image without the telemetry base): no counters at all, so
         | nothing of the measuring base is imported. Every instruction is the same as with LE_COUNT = 1 (the
-        | default, and what the measured images SK06 / SV06 were built with) except the counters and four
-        | branches that only jumped over a counter (review data/standalone-review.md: no defect).
+        | default, and what the measured images SK06 / SV06 were built with) except the counters and three
+        | branches that only jump over a counter (review data/standalone-review.md: no defect; four until 1 December
+        | 2026, when the output buffer's "still zero" branch went).
         .ifndef LE_COUNT
         .set    LE_COUNT, 0
         .endif
@@ -132,7 +138,6 @@ le_dsk_total: .space 40
         .endif
         .if     LE_TRIM
 dsz_bits: .space 1                              | bit 0, 1: 0x80005880's low and high half hold zeros; 2, 3: 0x800059e0's
-dsz_out: .space 1                               | bit v: voice v's output buffer holds zeros
         .balign 4
         .endif
         .if     LE_VERIFY
@@ -523,43 +528,24 @@ le_dsg:
         bne.s   5f
         total   24
         .if     LE_VERIFY
-        move.l  %a5,%d0
-        lea     dsz_out,%a0
-        bset    %d0,(%a0)
-        beq.s   8f                              | the real build zeroes it now
-        total   28                 | it writes nothing: the buffer must hold zeros now
-        movea.l %fp,%a0
-        moveq   #32,%d0
-2:      tst.l   (%a0)+
-        bne.s   3f
-        subq.l  #1,%d0
-        bne.s   2b
-        bra.s   8f
-3:      diag    60
-        total   32
-        bra.s   8f
+        bra.s   8f                              | stock's loop runs and writes the zeros the real build writes
 5:
         .else
         movclr.l %acc0,%d0                      | stock's loop leaves all four clear
         movclr.l %acc1,%d0
-        move.l  %a5,%d0
-        lea     dsz_out,%a0
-        bset    %d0,(%a0)
-        .if     LE_COUNT
-        bne.s   3f                              | still zeros from an earlier block
-        .else
-        bne.s   4f                              | still zeros from an earlier block
-        .endif
-        movea.l %fp,%a0
-        moveq   #32,%d0
+        movea.l %fp,%a0                         | the voice's 32 output longs, zeroed every block as stock's
+        moveq   #4,%d0                          |   loop does: a module may write them in place (header)
 2:      clr.l   (%a0)+
+        clr.l   (%a0)+
+        clr.l   (%a0)+
+        clr.l   (%a0)+
+        clr.l   (%a0)+
+        clr.l   (%a0)+
+        clr.l   (%a0)+
+        clr.l   (%a0)+
         subq.l  #1,%d0
         bne.s   2b
-        .if     LE_COUNT
-        bra.s   4f
-3:      total   28
-        .endif
-4:      addq.l  #4,%sp                          | no return to the site
+        addq.l  #4,%sp                          | no return to the site
         jmp     LE_TAIL
 5:      lea     LE_DECIM_OUT,%a0                   | accumulators not clear: give stock's loop its zeros
         moveq   #32,%d0
@@ -567,9 +553,7 @@ le_dsg:
         subq.l  #1,%d0
         bne.s   6b
         .endif
-7:      move.l  %a5,%d0                         | stock's loop writes this voice's output
-        lea     dsz_out,%a0
-        bclr    %d0,(%a0)
+7:
 8:      mvz.w   6(%a1),%d0                      | the site's own two instructions
         swap    %d0
         rts

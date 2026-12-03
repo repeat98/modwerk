@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Modwerk's Analog Rytm MKII base, the lean engine's screen rate (Nathaniel Pavel): while the UI falls behind, it
 // redraws the screen half as often, so that the waiting key, pad, knob and note messages are taken sooner.
 //

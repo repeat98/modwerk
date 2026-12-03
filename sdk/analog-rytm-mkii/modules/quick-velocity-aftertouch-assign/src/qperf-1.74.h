@@ -52,6 +52,15 @@
 #define SEQ_SPEED_AT 0x405c8d24         // s8, index into the pulses table
 #define PULSES_TABLE_AT 0x401db6f8      // pulses a step: 3, 4, 6, 8, 12, 24, 48
 #define NEXT_PULSE_AT 0x405c8b20        // u32, the clock of the next pulse
+// Each track's own place, moved by the pulse interrupt (0x4009b7be): a byte a track.
+#define SEQ_PLAYS_AT 0x405c8c98         // u16, the pattern's step that plays (SEQ_STEP is one on)
+#define TRACK_RUN_AT 0x405c8c9c         // u32 a track: 1 while it runs
+#define TRACK_STEP_AT 0x405c8cd0        // the step it builds next; back to 0 at its length
+#define TRACK_PLAYS_AT 0x405c8cea       // the step that plays, as the UI shows it
+#define TRACK_PASS_AT 0x405c8de0        // steps into its loop: stock sets it with the step
+#define TRACK_LOOPS_AT 0x4193c024       // u32 a track: loops played, what 1ST and A:B count
+#define BLOCK_SKIPS_AT 0x8000e578       // u32: nonzero, the audio block fires no trigs (0x4011fe02)
+#define CLOCK_RATE_AT 0x40287ffc        // u32, BPM x 120: the clock moves twice this a block
 #define MUSIC_CLOCK_AT 0x8000fe54       // u32, 900000 a pulse
 #define LIVE_PATTERN_AT 0x405c8d04      // s8, the pattern playing
 #define REC_UI_AT 0x419f28d8            // the record state's object, + 361 LIVE REC

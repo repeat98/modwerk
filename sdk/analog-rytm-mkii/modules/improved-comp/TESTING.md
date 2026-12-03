@@ -107,6 +107,20 @@ From the sine curves above, where the reduction reaches 0.5 dB (the measure THR'
 
 Not tested: SEQ's filters against these figures, the per-step slope at the lower ratios (0.89 to 0.94 dB a step measured against the text's 0.97: up to about 1.5 dB over 20 steps).
 
+## Test procedure, 1 December 2026
+
+`npm run test:procedure -- analog-rytm-mkii:improved-comp --no-unit` at `a5e12b2f3` (base-next, Nathaniel Pavel's agent): step 1, the software checks, passed. Steps 2 to 10 did not run from the runner: the Rytm has no gate beside every other module, no DSP cost model, emulator case, soak or price on the unit yet, and no test image was named, as `--no-unit` leaves the unit alone. The unit steps were done by hand on 25 November, as recorded above.
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| THR's text at every ratio | the text follows RAT | on the unit, THR 96 and 100 at MAX, 1:8, 1:4 and 1:2 (above) | pass |
+| MUP's text | the step size | on the unit (above) | pass |
+| the audio | the module must change no sound | it adds no audio hook; on the unit, the meter readings above | pass |
+| persistence | none: the module saves nothing | not run: nothing to save | n/a |
+| the loader and the USB link | the module ships in a flashed set; release bases carry no loader | not run | not run |
+
+Tested on a unit: Nathaniel Pavel's MKII, 25 November 2026 (above).
+
 ## Not tested
 
 The module's own package from the site (only the author's combined image ran), a second unit, a power cycle (nothing is saved), SEQ's filters, the automatic releases, THR's and MUP's texts with locks, an LFO or a performance on them (stock's in scene and performance mode, by design), the texts beside other modules that change the COMP page.

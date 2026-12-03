@@ -22,10 +22,13 @@
 #include "selftest.h"
 #include "fxids.h"
 #include "diag.h"
+#include "in_use.h"
+#include "context.h"
 #endif
 #include "vendor.h"
 #include "usb_base.h"
 #include "usb_attach.h"
+#include "usb_stock_sends.h"
 #ifdef MODWERK_USB_FUNCTIONS
 #include "usb_function.h"
 #endif
@@ -59,6 +62,7 @@ void modwerk_cost_stamp(unsigned k); /* diag.c: the development profile of the b
 #define PORTSC1 REG(0xfc0b0184u)
 #define OTGSC REG(0xfc0b01a4u)
 #define DEVICEADDR REG(0xfc0b0154u) /* USBADR in bits 31-25: 0 until a host addresses the unit, and after a bus reset */
+#define FRINDEX REG(0xfc0b014cu)    /* the frame number of the host's last start-of-frame packet */
 /* Stock EP0 state: 10 while an IN stage is pending, 11 when idle. */
 #define EP0_STATE REG(0x460bb3ecu)
 /* Stock's awaited OUT descriptor; null unless one of its own OUT stages runs. */
@@ -108,6 +112,10 @@ static uint16_t sample_sequence, remaining_plus_one;
 static uint8_t track_receive;
 static uint32_t waited; /* ticks the primed data stage has not completed */
 const uint8_t *modwerk_ep0_reply;
+#ifdef MODWERK_DSP_LOADER
+/* IN USE's question and answer (in_use.h): the ISR asks, the engine answers; both through the uncached alias. */
+static struct in_use_box in_use_box;
+#endif
 /* The engine ignores messages whose first byte is above 45 and returns to
  * its receive, where the idle hook runs: a wake-up and nothing else. */
 static const uint8_t wake_message[4] __attribute__((aligned(4))) = {0xff, 0, 0, 0};
@@ -326,6 +334,16 @@ static uint32_t windows(const uint8_t *s, uint8_t *out)
     return n;
 }
 
+#ifdef MODWERK_DSP_LOADER
+/* Out of line: `out` is the reply's uncached alias, which GCC would otherwise take for a write past `reply`. */
+static __attribute__((noinline, noclone)) unsigned in_use_isr(unsigned key, uint8_t *out)
+{
+    int ask;
+    unsigned n = in_use_ask(UNCACHED(&in_use_box), key, out, &ask);
+    if (ask) wake();
+    return n;
+}
+#endif
 /* Unknown-request tail. A length sends modwerk_ep0_reply; 0 leaves a request
  * that is not ours to the stock STALL; REFUSE stalls EP0 both ways; RECEIVING
  * returns with our data stage primed and no status yet. */
@@ -405,6 +423,9 @@ uint32_t modwerk_ep0_dispatch(void)
         unsigned n = modwerk_runtime_capabilities(out);
         out[6] |= 1u; /* feature bit 8: this base writes its own container to NOR over USB (flash.c) */
         out[6] |= 0x20u; /* feature bit 13: composed LCD over USB */
+#ifdef MODWERK_DSP_LOADER
+        out[6] |= 0x40u; /* feature bit 14: IN USE (in_use.h) */
+#endif
         return n;
     }
     /* Same fixed MWLC reply as the development reader. Stock's UI task swaps
@@ -524,6 +545,14 @@ uint32_t modwerk_ep0_dispatch(void)
         modwerk_ep0_reply = out;
         return modwerk_dsp_missing_list(out, SETUP[2], MODWERK_MISSING_PAGE);
     }
+    /* IN USE (0xC1, bRequest 44, wValue entry | how << 8, wLength 24): where the unit would refuse a change of that
+     * module as in use (in_use.h). Notes the question and wakes the engine, which answers it; read-only. */
+    if (r.action == MV_STALL && SETUP[1] == IN_USE_REQUEST) {
+        unsigned key = in_use_key(SETUP, MODWERK_VENDOR_INTERFACE, RUNTIME_MODULES);
+        if (!key) return MODWERK_EP0_REFUSE;
+        modwerk_ep0_reply = out;
+        return in_use_isr(key, out);
+    }
     /* SELFTEST (0xC1, bRequest 21, wValue 1 start or 0 read, wLength 96): dsp.c's self-test (PROJ > MODWERK > SELF
      * TEST), which the site runs on a trial before it is kept; the record either way (selftest.h). */
     if (r.action == MV_STALL && SETUP[0] == MV_RESULT_TYPE && SETUP[1] == 21 && SETUP[2] <= 1u && !SETUP[3] &&
@@ -619,6 +648,8 @@ void modwerk_ep0_bus_reset(void)
 {
     struct mv_transport *t = vendor();
     ++resets;
+    /* Stock's USB DISK replies left ACTIVE by the reset would spin the next one forever (usb_stock_sends.h). */
+    usb_stock_sends_retire((volatile uint32_t *)0x4ec95000u, &ENDPTFLUSH);
     remaining_plus_one = 0;
     track_receive = 0;
 #ifdef MODWERK_USB_FUNCTIONS
@@ -652,6 +683,64 @@ int modwerk_machine_usb_disk(void); /* runtime.c: stock's USB DISK MODE is open 
 /* usb_attach.h: how often the unit offered itself again because the host never enumerated it, and OTGSC (high half)
  * and PORTSC1 (low half) the last time; diag.c logs each. */
 volatile uint32_t mw_usb_reoffers, mw_usb_reoffer_regs;
+/* What counts as enumerated for the watchdog: the host configured the unit since the last bus reset (USB MIDI's
+ * usbmidi_up: set at SET_CONFIGURATION, cleared at a bus reset and the session's end), not just addressed it. A Mac that
+ * failed an enumeration after addressing the unit left it addressed and never configured: the address passed for
+ * enumerated, no re-offer came, and the unit stayed off USB until a power cycle (owner's MKII, 26 November 2026: after
+ * a RAM boot, a USB Audio install and a layout change, four times, the unit running on with no `usb` incident logged). */
+#ifdef MODWERK_USB_FUNCTIONS
+extern volatile uint8_t usbmidi_up;
+static unsigned enumerated(void) { return usbmidi_up; }
+/* usbmidi_rx.s (base_usb_functions.py DISK_HOLD): USB MIDI rests while DISK MODE is open, because stock's dormant
+ * USB MIDI buffers lie inside DISK MODE's read buffer and a packet tore the blocks a computer read. */
+void mw_usb_midi_disk(int open);
+#else
+static unsigned enumerated(void) { return DEVICEADDR >> 25; }
+#endif
+/* A host's first request after 10 s of quiet: the unit says a host is linked (owner, 11 October 2026). */
+static uint8_t host_heard;
+static uint32_t host_quiet = HOST_TIMEOUT_TICKS;
+/* #1985: a unit the host never enumerated, after a RAM boot or any start, offers itself again (usb_attach.h). */
+static struct usb_attach attach;
+volatile uint32_t mw_ep0_runs, mw_uf_calls; /* diag.c's USB_GONE: whether this tick, and its reconnect tick, still run */
+#ifdef MODWERK_DSP_LOADER
+/* diag.c's USB_GONE watch, from the frame interrupt: register and state reads only, nothing locked (a snapshot). */
+uint32_t modwerk_usb_frindex(void) { return FRINDEX; }
+int modwerk_usb_host_expected(void)
+{
+    if (modwerk_boot_pending()) return 0; /* an armed RAM boot takes the unit off the bus itself */
+    if (host_quiet < HOST_TIMEOUT_TICKS || enumerated()) return 1;
+#ifdef MODWERK_USB_FUNCTIONS
+    if (modwerk_usb_reconnecting()) return 1;
+#endif
+    return 0;
+}
+unsigned modwerk_usb_reconnect_state(void)
+{
+#ifdef MODWERK_USB_FUNCTIONS
+    return modwerk_usb_function_peek(0, 0, 0, 0);
+#else
+    return 0;
+#endif
+}
+void modwerk_usb_sample(volatile struct diag_usb_sample *s)
+{
+    s->otgsc = OTGSC, s->portsc = PORTSC1, s->usbcmd = USBCMD, s->deviceaddr = DEVICEADDR, s->frindex = FRINDEX;
+    s->wd_off = attach.off, s->wd_detached = attach.detached, s->wd_tries = attach.tries;
+    unsigned flags = (attach.fresh ? 1u : 0u) | (enumerated() ? 2u : 0u) | (modwerk_machine_usb_disk() ? 4u : 0u) |
+        (modwerk_boot_pending() ? 8u : 0u) | (receiving ? 32u : 0u) | (host_quiet < HOST_TIMEOUT_TICKS ? 64u : 0u);
+#ifdef MODWERK_USB_FUNCTIONS
+    uint16_t timer;
+    uint8_t off_ticks, uf_flags, reconnects;
+    s->uf_state = (uint8_t)modwerk_usb_function_peek(&timer, &off_ticks, &uf_flags, &reconnects);
+    s->uf_timer = timer, s->uf_off_ticks = off_ticks, s->uf_flags = uf_flags, s->uf_reconnects = reconnects;
+    if (modwerk_usb_reconnecting()) flags |= 16u;
+#else
+    s->uf_state = 0, s->uf_timer = 0, s->uf_off_ticks = 0, s->uf_flags = 0, s->uf_reconnects = 0;
+#endif
+    s->flags = (uint8_t)flags;
+}
+#endif
 void modwerk_ep0_tick(void);
 static void ep0_tick(void);
 void modwerk_ep0_tick(void)
@@ -660,6 +749,7 @@ void modwerk_ep0_tick(void)
 }
 static void ep0_tick(void)
 {
+    mw_ep0_runs = mw_ep0_runs + 1u;
     modwerk_modset_notice_tick();
 #ifdef MODWERK_RUNTIME_VOLATILE_JOURNAL
     if(volatile_started && modwerk_volatile_tick(VOLATILE_SERVICE,modwerk_runtime_ticks)) wake();
@@ -667,21 +757,20 @@ static void ep0_tick(void)
 #ifdef MODWERK_SAVED_SET_EXPORT
     msx_session_tick(SAVED_SET); /* only export traffic renews this independent lease */
 #endif
-    /* A host's first request after 10 s of quiet: the unit says a host is linked (owner, 11 October 2026). */
-    static uint8_t heard;
-    static uint32_t quiet = HOST_TIMEOUT_TICKS;
     uint8_t activity = vendor()->activity;
-    if (activity != heard) {
-        if (quiet >= HOST_TIMEOUT_TICKS) ((void (*)(const char *, unsigned))0x4005a2b8u)("MODWERK CONNECTED", 0x60);
-        heard = activity, quiet = 0;
+    if (activity != host_heard) {
+        if (host_quiet >= HOST_TIMEOUT_TICKS) ((void (*)(const char *, unsigned))0x4005a2b8u)("MODWERK CONNECTED", 0x60);
+        host_heard = activity, host_quiet = 0;
         modwerk_flash_host = 1; /* a computer talks to this base: flash.c may confirm its slot */
 #ifdef MODWERK_USB_FUNCTIONS
         modwerk_usb_function_host(); /* and it is back after the base's own reconnect */
 #endif
-    } else if (quiet < HOST_TIMEOUT_TICKS) ++quiet;
-    /* #1985: a unit the host never enumerated, after a RAM boot or any start, offers itself again (usb_attach.h). A link
-     * stock's USB DISK MODE, the base's own reconnect or an armed RAM boot owns is theirs, also at the end of a drop. */
-    static struct usb_attach attach;
+    } else if (host_quiet < HOST_TIMEOUT_TICKS) ++host_quiet;
+#ifdef MODWERK_USB_FUNCTIONS
+    mw_usb_midi_disk(modwerk_machine_usb_disk());
+#endif
+    /* The attach watchdog (above): a link stock's USB DISK MODE, the base's own reconnect or an armed RAM boot owns is
+     * theirs, also at the end of a drop. */
     {
         int busy = modwerk_machine_usb_disk() || modwerk_boot_pending();
 #ifdef MODWERK_USB_FUNCTIONS
@@ -689,7 +778,7 @@ static void ep0_tick(void)
 #endif
         uint32_t lock = modwerk_machine_lock(); /* the controller's registers with the USB interrupt held off */
         uint32_t portsc = PORTSC1, otgsc = OTGSC;
-        enum usb_attach_action act = usb_attach_tick(&attach, USBCMD, portsc, otgsc, DEVICEADDR >> 25, busy);
+        enum usb_attach_action act = usb_attach_tick(&attach, USBCMD, portsc, otgsc, enumerated(), busy);
         if (act == USB_ATTACH_DROP) {
             USBCMD = USBCMD & ~USB_ATTACH_RS;
             mw_usb_reoffer_regs = (otgsc & 0xffffu) << 16 | (portsc & 0xffffu), mw_usb_reoffers = mw_usb_reoffers + 1u;
@@ -699,6 +788,7 @@ static void ep0_tick(void)
 #ifdef MODWERK_USB_FUNCTIONS
     /* ot_usb_functions changed: the base reconnects by itself (usb_function.c). A host that does not reach the
      * vendor interface again is handled as unplugged; until then its silence is not counted. */
+    mw_uf_calls = mw_uf_calls + 1u;
     if (modwerk_usb_function_tick(!receiving) && mv_reset(vendor())) wake();
     if (!modwerk_usb_reconnecting())
 #endif
@@ -758,6 +848,69 @@ int dl_publication_idle(void);
 #ifdef MODWERK_DEV
 volatile uint32_t modwerk_ep0_hold_until; /* dev.c's HOLD TEST: hold as after a boot until this tick */
 #endif
+static int settled(void);
+#ifdef MODWERK_DSP_LOADER
+uint32_t modwerk_dsp_in_use(const struct runtime_dsp *); /* dsp.c: the slots running its effect */
+/* machine_admission_runtime.c: the board's checks; its MACHINE_HELD_* bits are in_use.h's IN_USE_HELD_PARTS, _PAGE and
+ * _ELSEWHERE (test_machine_contributors.c checks they agree). */
+unsigned modwerk_machine_holds(const struct runtime_dsp *, int removed, const struct runtime_context *, uint8_t where[8],
+                                unsigned *refusal);
+/* The engine, with the context a prepare would have (the paused tasks a table owner's check reads), the stable lock
+ * held while it reads, as the loader holds it across its admission. The live module is found in here, below the
+ * captured stack, so the question's own frame never counts as a task holding it. */
+static unsigned __attribute__((used)) in_use_context(unsigned key, uint8_t *out, uint32_t unused,
+                                                    const struct runtime_context *context)
+{
+    (void)unused;
+    uint32_t lock = modwerk_machine_lock();
+    const struct runtime_module *m = 0;
+    for (unsigned i = 0, seen = 0; !m && i < RUNTIME_MODULES; ++i) {
+        const struct runtime_module *at = modwerk_runtime_module(i);
+        if (at && seen++ == (key & 0xffu)) m = at;
+    }
+    if (!m) { modwerk_machine_unlock(lock); in_use_head(out, IN_USE_NO_MODULE, key); return 0; }
+    uint8_t parts[8] = {0};
+    unsigned refusal = 0, board = modwerk_machine_holds(&m->dsp, key >> 8 == IN_USE_REMOVED, context, parts, &refusal);
+    uint32_t slots = modwerk_dsp_in_use(&m->dsp), module = m->id;
+    modwerk_machine_unlock(lock);
+    unsigned holds = (slots ? IN_USE_HELD_EFFECT : 0u) | (board & (IN_USE_HELD_PARTS | IN_USE_HELD_PAGE | IN_USE_HELD_ELSEWHERE));
+    /* The board's checks come first in a prepare (loader.c), the DSP's after them. */
+    in_use_encode(out, key, module, refusal ? refusal : slots ? (unsigned)RUNTIME_IN_USE : 0u, holds, slots, parts);
+    return 0;
+}
+#ifdef __m68k__
+unsigned modwerk_in_use_read(unsigned key, uint8_t *out, uint32_t unused);
+RUNTIME_CONTEXT_WRAPPER(modwerk_in_use_read, in_use_context, RUNTIME_CONTEXT_THREE, 80);
+#else
+static unsigned modwerk_in_use_read(unsigned key, uint8_t *out, uint32_t unused) { return in_use_context(key, out, unused, 0); }
+#endif
+/* Not while anything holds the loader: the host learns BUSY and sends as it would without asking. */
+static void in_use_service(void)
+{
+    struct in_use_box *b = UNCACHED(&in_use_box);
+    unsigned key;
+    uint32_t seq, lock = modwerk_machine_lock();
+    int due = in_use_due(b, &key, &seq);
+    modwerk_machine_unlock(lock);
+    if (!due) return;
+    int busy = !settled() || receiving || held || (controller_started && controller.phase != MU_NORMAL);
+#ifdef MODWERK_RUNTIME_VOLATILE_JOURNAL
+    busy = busy || modwerk_runtime_volatile_busy() || modwerk_volatile_busy(VOLATILE_SERVICE);
+#endif
+#ifdef MODWERK_SAVED_SET_EXPORT
+    busy = busy || modwerk_saved_set_busy();
+#endif
+    busy = busy || modwerk_runtime_set_busy();
+    /* Static, not on the stack: the machine checks scan the paused task's stack upward from here for pointers into a
+     * module, and stale bytes in an uninitialised local could read as a hold. Only the engine task runs this. */
+    static uint8_t answer[IN_USE_BYTES];
+    if (busy) in_use_head(answer, IN_USE_BUSY, key);
+    else (void)modwerk_in_use_read(key, answer, 0);
+    lock = modwerk_machine_lock();
+    in_use_store(b, key, seq, answer);
+    modwerk_machine_unlock(lock);
+}
+#endif
 static int settled(void)
 {
 #ifdef MODWERK_DEV
@@ -786,6 +939,9 @@ void modwerk_engine_idle(void)
 #endif
     if (!wake_posted) return;
     wake_posted = 0;
+#ifdef MODWERK_DSP_LOADER
+    in_use_service(); /* IN USE, before a frame this wake may carry is served */
+#endif
     if (!settled()) { held = 1; (void)mv_service_held(UNCACHED(&transport), &controller); return; }
     if (!controller_started) {
         /* A per-boot session nonce, not a secret: timer counts and the USB

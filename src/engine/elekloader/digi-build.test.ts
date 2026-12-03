@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { DIGI_MODS } from '../../devices/digi-mods'
 import MACHINES from '../../devices/machines.generated.json'
 import { BUILDER_CATALOG, BUILDER_SOURCE, buildLogText, buildStep, builderReleases, planBuild, prepareBuild, type Builder } from './digi-build'
-import type { Catalog } from '../../../vendor/elekloader/kit/src/kit/catalog'
+import type { Catalog } from '../elektron/builder-catalog'
 import { DIGI_DOWNLOADS_ENABLED, digiDownloadsEnabled, digiDownloadsOpen, isCoreBuildPreview } from './protocol'
 import { baseVariant, rytmVariant } from './machine-build'
 import DT2_BASE from '../../../sdk/machines/digitakt-ii/base-binding.json'
@@ -58,7 +58,7 @@ describe('the vendored elekloader catalog', () => {
     expect(digiDownloadsOpen('constructor', true)).toBe(false)
   })
   it('reports modules without a file for the chosen release', () => {
-    expect(planBuild('digitakt', '1.53', ['fx-track', 'digihealth'])).toMatchObject({ missing: ['fx-track'], mods: [{ id: 'digihealth', os: '1.53' }] })
+    expect(planBuild('digitakt', '1.53', ['fx-track', 'digiperform'])).toMatchObject({ missing: ['fx-track'], mods: [{ id: 'digiperform', os: '1.53' }] })
   })
   it('refuses to fall back to the original Digitakt II core when the base pin is missing', () => {
     const catalog: Catalog = {
@@ -137,7 +137,7 @@ describe('the vendored elekloader catalog', () => {
     expect(planBuild('analog-rytm-mkii', '1.74', ['sample-rate', 'silent-pad-trig'])).toMatchObject({
       core: { file: PLAIN, version: '0.7.1' },
       mods: [
-        { id: 'sample-rate', file: 'sample-rate-0.6.3-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.6.3-experimental' },
+        { id: 'sample-rate', file: 'sample-rate-0.7.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.7.0-experimental' },
         { id: 'silent-pad-trig', file: 'silent-pad-trig-0.9.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.9.0-experimental' },
       ],
       missing: [],
@@ -158,8 +158,8 @@ describe('the vendored elekloader catalog', () => {
     expect(planBuild('analog-rytm-mkii', '1.74', ['quick-velocity-aftertouch-assign', 'sample-rate', 'silent-pad-trig'])).toMatchObject({
       core: { file: PLAIN, version: '0.7.1' },
       mods: [
-        { id: 'quick-velocity-aftertouch-assign', file: 'quick-velocity-aftertouch-assign-0.7.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.7.0-experimental' },
-        { id: 'sample-rate', file: 'sample-rate-0.6.3-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.6.3-experimental' },
+        { id: 'quick-velocity-aftertouch-assign', file: 'quick-velocity-aftertouch-assign-0.8.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.8.0-experimental' },
+        { id: 'sample-rate', file: 'sample-rate-0.7.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.7.0-experimental' },
         { id: 'silent-pad-trig', file: 'silent-pad-trig-0.9.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.9.0-experimental' },
       ],
       missing: [],
@@ -170,7 +170,7 @@ describe('the vendored elekloader catalog', () => {
       core: { file: PLAIN, version: '0.7.1' },
       mods: [
         { id: 'quick-fill-trig-condition', file: 'quick-fill-trig-condition-0.2.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.2.0-experimental' },
-        { id: 'quick-velocity-aftertouch-assign', file: 'quick-velocity-aftertouch-assign-0.7.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.7.0-experimental' },
+        { id: 'quick-velocity-aftertouch-assign', file: 'quick-velocity-aftertouch-assign-0.8.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.8.0-experimental' },
         { id: 'silent-pad-trig', file: 'silent-pad-trig-0.9.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.9.0-experimental' },
       ],
       missing: [],
@@ -225,7 +225,7 @@ describe('the vendored elekloader catalog', () => {
       core: { file: PLAIN, version: '0.7.1' },
       mods: [
         { id: 'live-rec-retrig-fix', file: 'live-rec-retrig-fix-0.2.2-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.2.2-experimental' },
-        { id: 'quick-velocity-aftertouch-assign', file: 'quick-velocity-aftertouch-assign-0.7.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.7.0-experimental' },
+        { id: 'quick-velocity-aftertouch-assign', file: 'quick-velocity-aftertouch-assign-0.8.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.8.0-experimental' },
         { id: 'temp-save', file: 'temp-save-0.1.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.0-experimental' },
       ],
       missing: [],
@@ -269,7 +269,7 @@ describe('the vendored elekloader catalog', () => {
       core: { file: PLAIN, version: '0.7.1' },
       mods: [
         { id: 'control-in-actions', file: 'control-in-actions-0.1.2-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.2-experimental' },
-        { id: 'sample-rate', file: 'sample-rate-0.6.3-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.6.3-experimental' },
+        { id: 'sample-rate', file: 'sample-rate-0.7.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.7.0-experimental' },
         { id: 'silent-pad-trig', file: 'silent-pad-trig-0.9.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.9.0-experimental' },
       ],
       missing: [],
@@ -279,7 +279,7 @@ describe('the vendored elekloader catalog', () => {
     expect(planBuild('analog-rytm-mkii', '1.74', ['audio-in-fx', 'sample-rate', 'silent-pad-trig'])).toMatchObject({
       core: { file: PLAIN, version: '0.7.1' },
       mods: expect.arrayContaining([
-        expect.objectContaining({ id: 'audio-in-fx', file: 'audio-in-fx-0.1.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.0-experimental' }),
+        expect.objectContaining({ id: 'audio-in-fx', file: 'audio-in-fx-0.3.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.3.0-experimental' }),
       ]),
       missing: [],
     })
@@ -404,8 +404,8 @@ function fakeClient(overrides: Partial<Record<keyof Builder, (...args: never[]) 
     load: vi.fn(async () => ({})),
     setStock: vi.fn(async () => ({ ok: true, file: 'Digitakt_OS1.53.syx', device: 'Digitakt mk1', os: '1.53', dev: { key: 'digitakt-mk1', name: 'Digitakt mk1', releases: ['1.53'], version_len: 4, exact_len: true, recovery: 'FUNC at power-on', default_version: '2.0a' } })),
     addCatalogMod: vi.fn(async (file: string) => ({ ok: true, mod: { path: '/work/mods/' + file, file, id: 'x', version: '1', label: 'x' } })),
-    mods: vi.fn(async () => [{ path: '/work/core/core-2.1.elemod', file: 'core-2.1.elemod', id: 'core', version: '2.1', label: 'core', builtin: true, fits: true }]),
-    tick: vi.fn(async (enabled: string[], path: string) => { ticks.push(enabled); return [...new Set([...enabled, path, '/work/core/core-2.1.elemod'])].sort() }),
+    mods: vi.fn(async () => ['2.1', '4.4'].map(version => ({ path: `/work/core/core-${version}.elemod`, file: `core-${version}.elemod`, id: 'core', version, label: 'core', builtin: true, fits: true }))),
+    tick: vi.fn(async (enabled: string[], path: string) => { ticks.push(enabled); return [...new Set([...enabled, path, '/work/core/core-4.4.elemod'])].sort() }),
     check: vi.fn(async () => ({ ok: true })),
     version: vi.fn(), build: vi.fn(), dispose: vi.fn(),
     ...overrides,
@@ -417,20 +417,33 @@ describe('preparing a build', () => {
   const stock = new File([new Uint8Array(4)], 'Digitakt_OS1.53.syx')
   it('adds each catalog file and ticks the catalog\'s core for the release', async () => {
     const { client, raw } = fakeClient()
-    const prepared = await prepareBuild(client, { machine: 'digitakt', release: '1.53', stock, moduleIds: ['digihealth', 'digislicer'] })
+    const prepared = await prepareBuild(client, { machine: 'digitakt', release: '1.53', stock, moduleIds: ['digiperform', 'midi-retrig'] })
     expect(prepared.ok).toBe(true)
-    expect(raw.addCatalogMod.mock.calls.map(call => call[0])).toEqual(['digihealth-1.0.elemod', 'digislicer-2.1.elemod'])
-    expect(prepared.ok && prepared.enabled).toEqual(['/work/core/core-2.1.elemod', '/work/mods/digihealth-1.0.elemod', '/work/mods/digislicer-2.1.elemod'])
+    expect(raw.addCatalogMod.mock.calls.map(call => call[0])).toEqual(['digiperform-0.1.4-experimental-os1.53.elemod', 'midi-retrig-2.0.1-os1.53.elemod'])
+    expect(prepared.ok && prepared.enabled).toEqual(['/work/core/core-4.4.elemod', '/work/mods/digiperform-0.1.4-experimental-os1.53.elemod', '/work/mods/midi-retrig-2.0.1-os1.53.elemod'])
   })
   it('builds the core alone when nothing is selected', async () => {
     const { client, raw } = fakeClient()
     const prepared = await prepareBuild(client, { machine: 'digitakt', release: '1.53', stock, moduleIds: [] })
     expect(raw.addCatalogMod).not.toHaveBeenCalled()
-    expect(prepared.ok && prepared.enabled).toEqual(['/work/core/core-2.1.elemod'])
+    expect(prepared.ok && prepared.enabled).toEqual(['/work/core/core-4.4.elemod'])
+  })
+  it('takes the next older core when the mods do not combine with the newest', async () => {
+    const check = vi.fn(async (enabled: string[]) => enabled.includes('/work/core/core-4.4.elemod') ? { ok: false, headline: 'Conflicts: the firmware cannot be built', problems: ['core 4.4 and midi-retrig patch the same bytes'] } : { ok: true })
+    const { client } = fakeClient({ check })
+    const prepared = await prepareBuild(client, { machine: 'digitakt', release: '1.53', stock, moduleIds: ['midi-retrig'] })
+    expect(prepared.ok && prepared.enabled).toEqual(['/work/core/core-2.1.elemod', '/work/mods/midi-retrig-2.0.1-os1.53.elemod'])
+    expect(check).toHaveBeenCalledTimes(2)
+  })
+  it('answers the newest core\'s refusal when no core takes the mods', async () => {
+    const check = vi.fn(async (enabled: string[]) => ({ ok: false, headline: 'Conflicts on ' + enabled[0] }))
+    const { client } = fakeClient({ check })
+    expect(await prepareBuild(client, { machine: 'digitakt', release: '1.53', stock, moduleIds: ['midi-retrig'] })).toMatchObject({ ok: false, error: 'Conflicts on /work/core/core-4.4.elemod' })
+    expect(check).toHaveBeenCalledTimes(2)
   })
   it('passes on the builder’s refusals without building', async () => {
-    const refused = fakeClient({ check: vi.fn(async () => ({ ok: false, headline: 'Conflicts: the firmware cannot be built', problems: ['NEIGHBOR and SOPHIE patch the same bytes'] })) })
-    expect(await prepareBuild(refused.client, { machine: 'digitakt', release: '1.53', stock, moduleIds: ['digineighbor', 'digisophie'] })).toMatchObject({ ok: false, error: 'Conflicts: the firmware cannot be built' })
+    const refused = fakeClient({ check: vi.fn(async () => ({ ok: false, headline: 'Conflicts: the firmware cannot be built', problems: ['STRING and Euclidean Sequencing patch the same bytes'] })) })
+    expect(await prepareBuild(refused.client, { machine: 'digitakt', release: '1.53', stock, moduleIds: ['digistring', 'euclidean'] })).toMatchObject({ ok: false, error: 'Conflicts: the firmware cannot be built' })
     const stockRefused = fakeClient({ setStock: vi.fn(async () => ({ ok: false, error: 'Not a known stock OS file.' })) })
     expect(await prepareBuild(stockRefused.client, { machine: 'digitakt', release: '1.53', stock, moduleIds: [] })).toEqual({ ok: false, error: 'Not a known stock OS file.' })
     const otherOs = fakeClient()
@@ -464,7 +477,7 @@ describe('the build log', () => {
     const text = buildLogText({ device: 'Digitakt mk1', release: '1.53', version: '2.0a', enabled: ['/work/core/core-2.1.elemod', '/work/mods/digislicer-2.1.elemod'], result })
     const lines = text.split('\n')
     expect(lines[0]).toBe('Modwerk build log: Digitakt mk1, OS 1.53')
-    expect(lines[1]).toContain('elekloader kit ' + BUILDER_SOURCE.version + ' (' + BUILDER_SOURCE.commit.slice(0, 12))
+    expect(lines[1]).toContain('Modwerk builder ' + BUILDER_SOURCE.version + ' (protocol ' + BUILDER_SOURCE.protocol)
     expect(lines[1]).toContain('catalog ' + BUILDER_SOURCE.catalogRevision)
     expect(text).toContain('Mods: core 2.1, digislicer 2.1\n')
     expect(text).toContain('Result: built and verified in 0.40 s\n')

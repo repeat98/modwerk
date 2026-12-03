@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-2.0-or-later
 // diag.c and load.c on the host (sdk/tests/test_machine_base.py): the log's records and LOAD's figures as the CPU mark's
 // looks (load.c's mw_load_look) and the UI tick fill them. cc -std=c99 -DMODWERK_HOST -I. diag.c load.c test_diag.c
 #include <stdio.h>

@@ -1,38 +1,38 @@
 # Analog Rytm MKII base
 
-Modwerk's own base for the Analog Rytm MKII on OS 1.74 ([recipe](../../../../docs/MACHINE_RECIPE.md)). Today it is the
-source of elekloader's core-ar2 0.7, copied unchanged: `core-ar2/` (its `mod.json` and seven sources) and `core/` (the
-Digitakt mk1 core's `core.s`, `settings.s` and `render.s`, which `mod.json` builds with the Rytm's addresses). Their
-provenance and hashes are in
-[sdk/imports/core-ar2-source-fb58292.json](../../../imports/core-ar2-source-fb58292.json). They are
-GPL-2.0-or-later, by irpina and Iced-Cream, and keep their SPDX lines.
+Modwerk's own base for the Analog Rytm MKII on OS 1.74 ([recipe](../../../../docs/MACHINE_RECIPE.md)). Its core is
+Modwerk's own (GPL-2.0-or-later, 28 November 2026): `core-ar2/` (`mod.json`, `store.c` and `store.s` for mod
+storage, `route.s` for the velocity routes' field bytes, `pages.s` for pages and page-key lists, `machines.c`, `load.s`
+and `finish.s`) and the headers in [`../include/analog-rytm-mk2/`](../include/analog-rytm-mk2/). It keeps the folder
+name and the interface of elekloader's core-ar2 0.7, which the build checks it against (`reference.keeps`): id `core`
+0.7, every site, export, import and table, and the saved-data format, so modules and saved projects move between the
+two. The core's stock addresses are `mod.json`'s defsyms (assembly) and `base.json`'s `common.cflags` (C), so the MKI
+builds the same sources with its own. `core-ar2/test_store.c` pins the saved-data format on the host
+(`sdk/tests/test_machine_base.py`). `core/` (`core.s`, `settings.s`, `render.s`) is Modwerk's own hook bus
+(GPL-2.0-or-later), the same `core.s` and `settings.s` as the Digitakt II's. The bus does not save EMAC around
+`ev_render_in` and `ev_render_out` handlers: a handler that uses it saves its own.
 
-Modwerk's own sources sit beside them in `base/`, and `base.json`'s `common` and `add` merge them into the imported
-recipe when the build stages it, so the imported files stay exact. `common` goes into every variant: the machine list's
+Modwerk's base sources sit beside them in `base/`, and `base.json`'s `common` and `add` merge them into the core's
+recipe when the build stages it. `common` goes into every variant: the machine list's
 sections (`sections.c`; [machine list sections](../README.md#machine-list-sections)), the amp envelope's record
-(`amp.s`; [amp envelope record](../README.md#amp-envelope-record)), the FX track's edit save (`fxguard.s`), the
-[lean engine](#lean-engine) (`perf-*`) and [pad pressure](#pad-pressure) (`pad-pressure.s`). `add` holds the FX track's lock
-words (`locks.c`, `locks.s`) and the send bus (`sendbus.c`, `sendbus.s`, `fx-tables.h`;
+(`amp.s`; [amp envelope record](../README.md#amp-envelope-record)), the FX track's edit save (`fxguard.s`) and lock words (`locks.c`, `locks.s`), the
+[lean engine](#lean-engine) (`perf-*`), [pad pressure](#pad-pressure) (`pad-pressure.s`) and the [edit screens' redraw](#edit-screens-redraw) (`edit-redraw.s`). `add` holds the send bus (`sendbus.c`, `sendbus.s`, `fx-tables.h`;
 [send effects](../README.md#send-effects)). A site names the stock bytes it replaces by length and SHA-256 only; the
 build fills them from your OS. `common` holds the USB link's part every base carries (`link.c`, `link.s`, `load.c`, `diag.c`: identity, set
 identity, load and the diagnostics log; [LINK.md](../LINK.md)). `dev` goes only into development bases (`npm run
 machine:base -- analog-rytm-mkii --dev`, never recorded or released): the rest of the link (`link.c` with `MODWERK_DEV`,
-`link-dev.s`: keys, pads, turns, screen, memory and the RAM boot).
+`link-dev.s`: keys, pads, turns, screen, memory and the RAM boot) and, for now, the runtime loader.
 
 The base comes in three variants (`base.json`'s `variants`): **send-bus**, the default, with `common` and everything `add`
-names; **voices**, `common` and `add` without what the variant's `leave` names (the FX track's lock words `locks.c`,
-`locks.s` and their three `core_lk_*` sites, the send bus's sources `clock.c`, `sendbus.c`, `sendbus.s`, its sites,
-subscriptions, pages and storage, all `mw_send_*`, and the FX list `mw_fx`), so it keeps the digital voices alone. Only the
-send bus writes the lock words, so on voices a pattern's send-FX locks are not kept: one saved with them on send-bus plays
-without them, and stock's next save of all its locks frees their lanes. Word 0 keeps marking those controls locked, so
-back on send-bus such a step plays the kit's stored words 38-41 for them (and shows 127), as after a trip through plain;
-and **plain**, the imported recipe with `common` alone. The site builds a set
+names; **voices**, `common` and `add` without what the variant's `leave` names (the send bus's sources `clock.c`, `sendbus.c`, `sendbus.s`, its sites,
+subscriptions, pages and storage, all `mw_send_*`, and the FX list `mw_fx`), so it keeps the digital voices alone;
+and **plain**, the core's recipe with `common` alone. The site builds a set
 with a send effect on send-bus, one with a digital voice machine and no send effect on voices, and any other set on
 plain, so each pays only for what it uses (below). A `leave` entry is a shell pattern over a source or cflag itself, a
 site's `addr` or `target`, a subscription's `fn`, a contribution's symbols, a storage field's `sym`, or a `defsym` or
 collection name; one that matches nothing in `add` fails the build. Put a hook in `common` when a module that is no
 send effect needs it, or that module would not link on plain; a voice machine uses none of the send bus's code
-(`npm run modules:check` refuses `mw_send_*`, `mw_fx_clock` and its helpers there), or it would not link on voices. The full OS file sent with Transfer stays the fallback.
+(`npm run modules:check` refuses `mw_send_*`, `mw_fx_clock` and its helpers there), or it would not link on voices. The lock words are in every variant (since 1 December 2026): a step's locks on the FX track's words 38-41, which hold the kit's mod storage, are saved and loaded by `locks.c` on plain and voices too, so a module that keeps a kit value in one of those words (a whole word of its own) gets parameter locks that survive a save. Scene and performance locks on those words are kept too: stock's kit lock lists name a lock's word by a stored slot through a map that knows only words 0-37 and gives 0 (the delay's TIME) for 38-41, both ways; `fxguard.s` gives the four routines that use it (`0x4000801a`, `0x400080dc` on each scene or performance edit and at a save, `0x40007fb4`, `0x4000807a` at a load or a SysEx kit) a map with slots 38-41 for words 38-41. Before, only send-bus kept them; a pattern saved with such locks on an older plain or voices base lost them at stock's next save of all its locks. The full OS file sent with Transfer stays the fallback.
 
 ## Lean engine
 
@@ -56,6 +56,12 @@ lies below -114 dBFS, it rests and outputs exact zero where stock keeps computin
 first input ends the rest. Two parts reach the screen: `CPU` or `OVR` in the bottom status bar's lower right corner
 while the core's `core_audio_load` is near or over its limit (`perf-cpu-mark.c`, stock's font, columns 96-127 cleared
 under it; CPU blinks on and off, OVR blinks between lit text in a dark box and dark text, about twice a second), and every other frame step left out while more than 8 messages wait for the UI task (`perf-screen-rate.c`).
+
+A module that writes one of stock's audio buffers in place relies on stock writing it again each block. The lean
+engine keeps that for each voice's sample stream (`0x800067f8 + 128 x voice`, zeroed every block for an idle voice
+since 1 December 2026: before, Sample Layer's delay tail looped there), but not for the delay's return while the
+delay rests, nor for the USB input streams while nothing streams: those it zeroes once and then leaves. Read them;
+shape them in place only with that part changed first.
 
 There is no wake-up latency: each test runs at the start of its part in the same block, so the first block with input
 runs stock's work. The worst-case block is stock's plus the tests; their cost alone has not been measured. Measured as the module on the author's MKII, one 12-track pattern beside
@@ -95,18 +101,28 @@ records the roll's velocity, which is written as on stock. The module's evidence
 PP01 and CA02) is kept in [its verification records](../../../../docs/verification/2026-11-06-rytm-pad-pressure-fix-0-2-0.md),
 the fold-in's emulator run in [its own](../../../../docs/verification/2026-11-22-rytm-base-pad-pressure.md).
 
+## Edit screens' redraw
+
+Every variant redraws performance edit and scene edit after LEFT and RIGHT (`common`, `edit-redraw.s`; Nathaniel Pavel). Stock's
+two key handlers (`0x400cf676`, `0x400d1378`) move the menu strip's cursor and return without asking for a redraw, so the new
+cursor showed only when something else redrew the screen, up to a second later; the GLOBAL menu asks right after its move
+(`0x40077b9c`). Two 8-byte jump sites at the end of that path (`0x400cf78e`, `0x400d1484`; key 68's path reaches them too) pop as
+stock does, call `0x40078580` on the handler's own view (read from its frame), and take stock's exit. On the author's unit
+(28 November 2026, ER02: this base with Improved Modulation, RAM-booted) the arrows answered at once; on stock 1.74 and on
+the base without the sites they lagged. Scene Mutes jumps into the scene edit handler and goes through the sites unchanged.
+
 ## Beside elekloader's core-ar2
 
 This base is Modwerk's, not elekloader's core-ar2, and its core work happens here
-([contributing](../../../../CONTRIBUTING.md#contributions-stay-here)). It stays on 0.7's source:
+([contributing](../../../../CONTRIBUTING.md#contributions-stay-here)). It keeps core-ar2 0.7's interface:
 
 - **Version 0.7.1** (`base.json`'s `version`, in place of the imported recipe's 0.7; 18 November 2026). The builder
   picks a base's mod area by its version (the kit's `coreDdr`), so the version moves when the layout does: 0.7.1 on
   links in the 3.7 MiB area `0x47B50000–0x47F00000` ([shared mod memory](../README.md#memory-and-budgets)), where
   `sendbus.c`'s `MODS_END` ends the send effects' work area. It is not 0.8: a mod that asks for core-ar2 0.8
   (`resources.core`) must stay refused here. Modules still ask for the 0.7 interface (`machine.json`'s
-  `sdk.core.version`), so they link on core-ar2 0.7 and older development bases too. `coreDdr` goes by version alone:
-  before an upstream Rytm core of 0.7.1 or later joins the catalogue, `kit-devices.test.ts` fails.
+  `sdk.core.version`), so they link on core-ar2 0.7 and older development bases too. `coreDdr` goes by version alone
+  (`src/engine/elektron/devices.ts`), so a core from elsewhere numbered 0.7.1 or later would get the same area.
 - **No core-ar2 0.8 or later.** core-ar2 0.8 (elekloader v0.9.0) jumps from the same two lock sites the lock words
   use, `0x40008f98` (row load) and `0x40009216` (lock rebuild). This base cannot take it, an elekloader mod that needs
   0.8 or later does not run on it, and a mod that uses the send bus does not run on core-ar2.
@@ -116,7 +132,7 @@ This base is Modwerk's, not elekloader's core-ar2, and its core work happens her
 
 ## Build it
 
-`base.json` names the core folder, the SDK headers (`../include`, the same bytes as elekloader's), the OS and the
+`base.json` names the core folder, the SDK headers (`../include`, the same API as elekloader's), the OS and the
 reviewed toolchain. The SDK is the kit-pinned Elekloader checkout. The build needs your own original
 `Analog-Rytm_MKII_OS1.74.syx`, which stays outside the repository:
 
@@ -151,25 +167,17 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 
 ## What the build shows
 
-| Compiler | `.run` bytes | Relocations | Same as the release |
-|---|---|---|---|
-| irpina's release `core-ar2-0.7.elemod` | 10,692 | 103 | — |
-| m68k-elf GCC 16.2.0, binutils 2.47 (reviewed; this base's plain variant `13a1c204`, before the lean engine) | 10,792 | 102 | sources, sites, interface |
-| Debian 12 m68k-linux-gnu GCC 12.2.0 | 10,248 | 94 | sources, sites, interface |
-| Ubuntu 24.04 m68k-linux-gnu GCC 13.3.0 | 10,320 | 94 | sources, sites, interface |
-| Debian 13 m68k-linux-gnu GCC 14.2.0 | 10,168 | 93 | sources, sites, interface |
+| Variant | Identity | `.run` | `.bss` | Relocations |
+|---|---|---|---|---|
+| irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
+| plain | `442ca20c` | 19,647 | 9,568 | 460 |
+| voices | `b94a5ce2` | 23,795 | 11,032 | 537 |
+| send-bus | `7e4ca6c9` | 40,677 | 11,868 | 948 |
 
-The send-bus variant (`288d1d5c`) has 74,304 bytes of `.run` and 120,076 of `.bss` (about 33,700 and 108,860 of them the runtime loader and its glue, with the base's held sites, 3,875 and 192 since
-the lean engine, 44 of `.run` pad pressure, 3,396 and 6,848 the link's identity, load and diagnostics log, measured 25 November 2026; 176 of `.run` a voice's knobs with no parameter, 28 November), 62 of the kit's 64 storage bits and 3 bits of each sound (a voice machine's type): the rest of the
-[mod area](../README.md#memory-and-budgets) stays for modules and the effect that runs, whose work area is the RAM they
-leave free (`sendbus.c`). The voices variant (`d6d0f2b0`) has 56,130 bytes of `.run` and 118,732 of `.bss`, and plain (`0b5b4ce1`) 51,794
-and 117,268, the lean engine, pad pressure, the link's part and the runtime loader included: with Analog BD 0.2.1 linked, the set took 19,520 B less of the mod area on voices (before the lean engine, which both variants carry)
-than on send-bus.
-
-The release records its sources but not its compiler, and none of these reproduces its compiled code byte for byte.
-The 22 functions that change size are all compiled C: 21 from `store.c`, 1 from `machines.c`. The sites, the
-exports, the imports and the tables are the same. This base is therefore identified by its own hash, built with the reviewed toolchain. With
-the lock words and the send bus it ran on a unit in test build MB02, as the author reported (29 October 2026).
-
-The kit-pinned SDK (3b31ef3) and the SDK at the release's commit (fb58292) give the same package from these sources
-and headers.
+Every variant has a 110-byte `.boot`. Release bases carry the USB link's identity, load and diagnostics log
+(`common`), not the runtime loader: `sdk/runtime` is GPL-3.0-or-later and a release set may hold GPL-2.0-only modules,
+so the loader (`runtime.c`, `modules.c`, `sdk/runtime`, `MODWERK_RUNTIME`; its pool and staging 96 KB of `.bss`) is in
+`dev` until that code is GPL-2.0-or-later: plain's development base, with it and the development link, is 57,226 bytes
+of `.run` and 118,932 of `.bss`. The send-bus
+variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). These
+three identities are not yet run on a unit.

@@ -117,15 +117,15 @@ export function ElektronUnit({ device, header, request = browserMidi(), kind }: 
     <a className="button button-quiet" href={deviceHref(device.id)}>Open {device.name} page <Icon name="arrow" size={15} /></a>
   </div>
   return <div className="configuration-page octatrack-hub">
-    {header}
+    {header ?? <header className="hub-page-heading"><div><h1>Your {device.name}</h1></div></header>}
     <div className="hub-split">
       <header className="hub-hero">
         <DeviceImage device={device} eager />
-        <div><h1 className="hub-view-title">{device.name}</h1>
+        <div><h2 className="hub-view-title">{device.name}</h2>
           <p role="status"><span className={'unit-led is-' + (ready ? 'on' : status === 'connecting' ? 'load' : 'off')} aria-hidden="true" />{line}</p>
           {error && <p role="alert">{error}</p>}
         </div>
-        {status === 'idle' && <button className="button button-quiet" onClick={connect}>Connect</button>}
+        {status === 'idle' && <button className="button button-primary" onClick={connect}>Connect</button>}
       </header>
       <nav className="hub-nav" aria-label={'Your ' + device.name}>
         <div className="hub-nav-group">
@@ -138,9 +138,9 @@ export function ElektronUnit({ device, header, request = browserMidi(), kind }: 
       </nav>
       <div className="hub-pane">
         <section className="hub-view hub-view-status" aria-label="Status"><div className="hub-console">
-          <Meter area="hub-cell-cpu" title="Audio · working now" value={latest?.audio} note="Its share of the CPU, last half second" />
-          <Meter area="hub-cell-dsp1" title="Busiest block · now" value={latest?.block} note="The dearest audio block of that half second" />
-          <Meter area="hub-cell-dsp2" title="Busiest block · since switched on" value={ready ? tenths(load?.peakPercent) : null} note={load ? count(load.windows, 'window', 'windows') + ' measured' : undefined} />
+          <Meter area="hub-cell-cpu" title="Audio now" value={latest?.audio} note="Its share of the CPU, last half second" />
+          <Meter area="hub-cell-dsp1" title="Peak block now" value={latest?.block} note="The busiest audio block, last half second" />
+          <Meter area="hub-cell-dsp2" title="Peak since power-on" value={ready ? tenths(load?.peakPercent) : null} note={load ? count(load.windows, 'window', 'windows') + ' measured' : undefined} />
           <LoadChart points={points} now={now} series={SERIES} onClear={clear} off={off}
             note={latest ? 'Every two seconds while this page is open. Audio is the share of the CPU ' + kind.audio + '; the rest runs the screen and the sequencer.' : 'Waiting for the next reading.'} />
           <section className="hub-cell hub-cell-health" aria-labelledby="mc-base-cell">
@@ -154,7 +154,7 @@ export function ElektronUnit({ device, header, request = browserMidi(), kind }: 
           </section>
           <section className="hub-cell hub-cell-unit" aria-labelledby="mc-memory-cell">
             <h3 id="mc-memory-cell">Module memory</h3>
-            {!ready ? offCell : !modules ? <p className="hub-empty">This base loads no modules over USB. A newer one does.</p> : <>
+            {!ready ? offCell : !modules ? <p className="hub-empty">This base loads no modules over USB.{identity?.release ? '' : ' A newer one does.'}</p> : <>
               <p className="hub-test">{kb(modules.free)} free</p>
               <p className="hub-empty">Largest free block {kb(modules.largest)}.{modules.refusal !== 'none' && <> Last refused: {modules.refusal}.</>}</p>
             </>}

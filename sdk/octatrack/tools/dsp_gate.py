@@ -30,6 +30,10 @@ What it offers:
                 the signed form the module chose (x0,y1 by default; TRAPS.md: x0,y1 and y0,x0 encode
                 signed, other orders became mpysu); state_offsets(): the X:(r7+$nn) words a source uses.
   Gates         [PASS]/[FAIL] lines, a bit-for-bit comparison that names the first difference, and the exit.
+  two seeds     two_seeds() renders one case twice, the state memory (every r7 block in X and the buffers in Y)
+                filled from two different seeds before init; Gates.two_seeds() fails on any sample that differs,
+                naming the first: a word read before it is written. A gate runs it unless its Gates(...) says why
+                not (two_seeds_waiver="..."); finish() says when it did neither, and module:doctor reports it.
 
 No firmware is read: the image is synthetic. What a render here cannot see: the composed image, the real
 dispatcher, the panel and the sound on a unit.
@@ -403,6 +407,42 @@ def _parse(stdout, count, outputs, returncode, cmd):
     return Render(outputs, meters, means, layout, per, nonzero, stray, clobbers, returncode, stdout, cmd)
 
 
+# ---- state from two seeds ------------------------------------------------------------
+
+# dsp_host's r7 blocks are X:0x6000 + 0x100 * index (indices 2, 4, .. 16 by default; -r7 picks others in that range).
+STATE_X = (0x6000, 0x1100)
+SEEDS = (0x5a5a5a, 0x3c96e1)
+
+
+def garbage(seed, n):
+    """dsp_host -dirty's xorshift words from `seed`, `n` of them."""
+    out, x = [], seed
+    for _ in range(n):
+        x ^= (x << 13) & 0xffffffff
+        x ^= x >> 17
+        x ^= (x << 5) & 0xffffffff
+        x &= 0xffffff
+        out.append(x)
+    return out
+
+
+def two_seeds(asm, instances, *, seeds=SEEDS, extra=(), x=None, **kw):
+    """Render `instances` once per seed, each time with every r7 state block in X and Y:0x1000..0xBFFF (-dirty) filled
+    from that seed before init. A module that reads only what its init or proc wrote renders the same both times.
+    extra and x go to the image (a table, say); the rest to run(). Returns the two Renders."""
+    renders = []
+    for k, seed in enumerate(seeds):
+        image = asm.image(extra=[*extra, (X, STATE_X[0], garbage(seed, STATE_X[1]))], x=x, name=f"{asm.blob.stem}.seed{k}.mem")
+        renders.append(run(asm, instances, image=image, dirty=seed, tag=f"seed{k}", **kw))
+    return renders
+
+
+def first_difference(got, want):
+    """The first frame where (left, right) `got` differs from `want` over want's length, or None."""
+    (gl, gr), (wl, wr) = got, want
+    return next((i for i in range(len(wl)) if i >= len(gl) or (gl[i], gr[i]) != (wl[i], wr[i])), None)
+
+
 # ---- signals -----------------------------------------------------------------------
 
 def noise(n, amp, seed):
@@ -427,7 +467,8 @@ def render_fx_audit(asm, plan_dir, renders, knobs, *, image=None, frames=FRAMES,
     `npm run fx:audit -- check <plan_dir> <renders>`. Returns the files written. Keep renders out of Git."""
     plan_dir, renders = pathlib.Path(plan_dir), pathlib.Path(renders)
     plan = json.loads((plan_dir / "plan.json").read_text())
-    names = [t["file"] for t in plan["tones"]] + [plan["idle"]["file"], plan["noise"]["file"]]
+    names = ([t["file"] for t in plan["tones"]] + [plan["idle"]["file"], plan["noise"]["file"]]
+             + [d["file"] for d in plan.get("dc", [])])
     renders.mkdir(parents=True, exist_ok=True)
     written = []
     for name in names:
@@ -446,8 +487,9 @@ def render_fx_audit(asm, plan_dir, renders, knobs, *, image=None, frames=FRAMES,
 class Gates:
     """[PASS]/[FAIL] lines; finish() exits 1 naming the failures."""
 
-    def __init__(self, name):
-        self.name, self.failures = name, []
+    def __init__(self, name, two_seeds_waiver=None):
+        """two_seeds_waiver: why this module's gate does not run two_seeds(), in words; None means it should."""
+        self.name, self.failures, self.seeded, self.waiver = name, [], False, two_seeds_waiver
 
     def __call__(self, name, ok, detail=""):
         print(f"[{'PASS' if ok else 'FAIL'}] {name} {detail}".rstrip(), flush=True)
@@ -458,12 +500,29 @@ class Gates:
     def same(self, name, got, want):
         """got, want: (left, right). Bit for bit over want's length; the first difference named."""
         (gl, gr), (wl, wr) = got, want
-        bad = next((i for i in range(len(wl)) if i >= len(gl) or (gl[i], gr[i]) != (wl[i], wr[i])), None)
+        bad = first_difference(got, want)
         return self(name, bad is None, "" if bad is None else
                     f"first difference at frame {bad} (block {bad // FRAMES}): "
                     f"{(gl[bad], gr[bad]) if bad < len(gl) else 'missing'} vs model {(wl[bad], wr[bad])}")
 
+    def two_seeds(self, name, asm, instances, **kw):
+        """One case rendered with the state filled from two seeds (two_seeds()); any differing sample fails, the first
+        named. Returns the first seed's Render."""
+        self.seeded = True
+        a, b = two_seeds(asm, instances, **kw)
+        for k, (got, want) in enumerate(zip(b.outputs, a.outputs)):
+            bad = first_difference(got, want)
+            if bad is not None:
+                self(name, False, f"instance {k}: first difference at frame {bad} (block {bad // FRAMES}): "
+                                  f"{(got[0][bad], got[1][bad]) if bad < len(got[0]) else 'missing'} vs "
+                                  f"{(want[0][bad], want[1][bad])} with the other seed: a state word read before it is written")
+                return a
+        self(name, True)
+        return a
+
     def finish(self):
+        if not self.seeded:
+            print(f"[INFO] state from two seeds: {'waived: ' + self.waiver if self.waiver else 'not run (gate.two_seeds)'}")
         if self.failures:
             sys.exit(f"[FAIL] {len(self.failures)}: {', '.join(self.failures)}")
         print(f"[PASS] {self.name}")

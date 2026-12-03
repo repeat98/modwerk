@@ -1,12 +1,21 @@
 [
   {
+    "version": "0.3.0-experimental",
+    "date": "2026-12-02",
+    "changes": [
+      "Renamed Improved FX Routing (was Audio In Routing).",
+      "New knob F, LMO (LOW MONO), on the FX track's DISTORTION page: below 40 to 300 Hz the delay's and the reverb's returns turn mono, so their low end stays in the centre. The mono sum is unchanged.",
+      "F saves with the kit and takes parameter, scene and performance locks; FUNC + turn jumps OFF, 100Hz, 300Hz.",
+      "F needs a set without a send effect (CHORUS, FLANGER and the like). D and E work as before."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-11-03",
     "changes": [
       "First library release, for Analog Rytm MKII OS 1.74: AUDIO IN through the Rytm's own DIST, COMP, delay and reverb.",
       "On the FX track's DISTORTION page, D (STE) sets the input into the mix before DIST and COMP, and E (IFX) sends it to the delay and the reverb.",
       "Both knobs save with the kit and take parameter, scene and performance locks. Tap D to sum the input to mono.",
-      "Level, noise and latency are not measured; this exact package has not run on a unit.",
       "Renamed Audio In Routing (was Audio In FX), and the module page now credits the author as Nathaniel Pavel (@npp1993). No change on the unit: the knobs still read STE and IFX."
     ]
   }

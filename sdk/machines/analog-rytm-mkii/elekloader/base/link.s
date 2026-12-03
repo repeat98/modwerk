@@ -1,4 +1,4 @@
-| SPDX-License-Identifier: GPL-3.0-or-later
+| SPDX-License-Identifier: GPL-2.0-or-later
 | Every base (base.json's common): the link's router site and the boot site (link.c). A development base
 | adds link-dev.s: the GLOBAL row's label and the RAM boot's sites. The is_key_held site (development bases)
 | jumps straight to link.c's mw_link_held.

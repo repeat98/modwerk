@@ -1,4 +1,4 @@
-| SPDX-License-Identifier: GPL-3.0-or-later
+| SPDX-License-Identifier: GPL-2.0-or-later
 | Development bases only (base.json's dev, machine:base --dev): the GLOBAL row's label and the RAM boot's
 | sites and helpers (link.c). Every base's router and boot sites are in link.s.
 

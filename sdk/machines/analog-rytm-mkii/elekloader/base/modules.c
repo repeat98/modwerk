@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
+/* SPDX-License-Identifier: GPL-2.0-or-later
  * Every base (base.json's common): loading modules without a reflash over the link, the Model:Cycles' transport
  * (sdk/machines/model-cycles/elekloader/base/modules.c, durchgemacht) unchanged but for this note: the same link
  * commands and frames, the lapse counted in the Rytm's slower UI ticks (about 20 a second, the Model:Cycles' 30); the

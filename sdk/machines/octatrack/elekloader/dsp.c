@@ -122,12 +122,21 @@ uint8_t modwerk_test_live_fx[16], *modwerk_test_bank;
 #define PART(bank, i) ((const volatile uint8_t *)((bank) + ((i) < 4 ? 0x8ed80u : 0x9504au - 4u * 6322u) + (i) * 6322u))
 static volatile int nudge;
 
-/* The first slot that runs effect `id`, + 1 (1-8 FX1 of T1-T8, 9-16 FX2), or 0. */
-static int in_use(unsigned id)
+/* Every slot that runs effect `id`: bit i for slot i (FX1 of T1-T8, then FX2). */
+static uint32_t slots_running(unsigned id)
 {
-    for (unsigned i = 0; i < 16; ++i) if (LIVE_FX[i] == id) return (int)i + 1;
+    uint32_t slots = 0;
+    for (unsigned i = 0; i < 16; ++i) if (LIVE_FX[i] == id) slots |= 1u << i;
+    return slots;
+}
+/* The lowest of `slots`, + 1 (1-8 FX1 of T1-T8, 9-16 FX2), or 0. */
+static int first_slot(uint32_t slots)
+{
+    for (unsigned i = 0; i < 16; ++i) if (slots >> i & 1u) return (int)i + 1;
     return 0;
 }
+/* The first slot that runs effect `id`, + 1, or 0. */
+static int in_use(unsigned id) { return first_slot(slots_running(id)); }
 /* The slot behind the last admission's RUNTIME_IN_USE (selftest.h `refusal`, bits 16-23). The record shows it only while
  * the loader's refusal is that admission's (RUNTIME_CHECK_DSP): Analog BD's and Output Matrix's controllers refuse in use too. */
 static uint32_t in_use_slot;
@@ -285,13 +294,29 @@ static void park(unsigned id)
     volatile uint8_t *live = (volatile uint8_t *)(uintptr_t)LIVE_FX;
     for (unsigned i = 0; i < 16; ++i) if (live[i] == id) live[i] = 0;
 }
+/* The slots whose effect keeps `from` (a live module) from changing: its effect, where a track of the current Part runs
+ * it (slots_running's bits). The admission below refuses on them, and IN USE (ep0.c, bRequest 44) reports them to a
+ * host before it sends a change, so the two cannot disagree. */
+static uint32_t held_slots(const struct runtime_dsp *from, int *had)
+{
+    *had = from->count ? handle_of(from->module) : -1;
+    return *had >= 0 ? slots_running((unsigned)*had) : 0u;
+}
+/* What refuses a change of `from` here as RUNTIME_IN_USE: its slots, 0 while a restore switches (it parks them). */
+uint32_t modwerk_dsp_in_use(const struct runtime_dsp *from)
+{
+    int had;
+    uint32_t slots = held_slots(from, &had);
+    return slots && !modwerk_runtime_restoring() ? slots : 0u;
+}
 int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp *to)
 {
     /* An effect a track runs, or one a transaction may hold between prepare and retirement, stays.
      * A new one may register at any time: no transaction names an effect nobody has picked. */
-    int had = from->count ? handle_of(from->module) : -1, at = had >= 0 ? in_use((unsigned)had) : 0;
-    if (from->count && at) {
-        if (!modwerk_runtime_restoring()) { in_use_slot = (uint32_t)at; return RUNTIME_IN_USE; } /* the host says why, and where */
+    int had;
+    uint32_t held = held_slots(from, &had);
+    if (held) {
+        if (!modwerk_runtime_restoring()) { in_use_slot = (uint32_t)first_slot(held); return RUNTIME_IN_USE; } /* the host says why, and where */
         park((unsigned)had);
     }
     if (from->count && (!dl_publication_idle() || rebinding)) return RUNTIME_BUSY;
@@ -788,6 +813,7 @@ volatile uint32_t modwerk_dsp_edma_errors, modwerk_dsp_edma_es; /* our transfers
 #ifndef MODWERK_HOST
 extern volatile uint32_t dl_frames, dl_phase, dl_rx_nbytes, dl_residency_enabled;
 extern volatile uint32_t dl_c1_phase, dl_c1_sent; /* dsp_core1.s: core 1's packet after stock's state 2 */
+static unsigned stalled_once; /* this boot's stall has been recorded and the loader shut off */
 int dl_job_status(unsigned core);
 void dl_abort(void);
 /* The last stall, in battery RAM after crash.c's record, so it survives the power cycle a stopped DSP needs: why
@@ -1592,7 +1618,10 @@ void modwerk_dsp_tick(void)
         probing = -1;
     }
     if ((dl_phase || dl_c1_phase) && EDMA_ES >> 31 && !(EDMA_ES >> 8 & 0xfu)) recover(2); /* eDMA refused our transfer: at once */
-    else if (modwerk_dsp_stalled(dl_frames, dl_phase || !dl_job_status(0) || !dl_job_status(1))) recover(1);
+    /* Once: after recover() the loader is off and dl_frames stands still for good, so a queued meter PEEK would trip
+     * the watchdog again and overwrite the boot's first, telling record with a blind one (members' logs, 28 November
+     * 2026: a stall at 4 s rewritten at 665 s with the same frame count). */
+    else if (!stalled_once && modwerk_dsp_stalled(dl_frames, dl_phase || !dl_job_status(0) || !dl_job_status(1))) stalled_once = 1, recover(1);
     int following = rebind_tick();
     static char text[24];
     if (modwerk_dsp_missing_tick(following, *(volatile uint8_t *)0x80000000u, text)) { /* the current track */

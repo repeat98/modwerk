@@ -35,54 +35,144 @@ def binding_of(machine, config):
     return json.loads(path.read_text())
 
 
+# Modwerk's own hook bus (28 November 2026) took the place of these imported files, at the same paths: the import
+# records stay as history, and the source tests below pin every other imported file.
+HOOK_BUS = {
+    "sdk/machines/digitakt-ii/elekloader/core/core.s",
+    "sdk/machines/digitakt-ii/elekloader/core/settings.s",
+    "sdk/machines/digitakt-ii/elekloader/core/fast.s",
+    "sdk/machines/analog-rytm-mkii/elekloader/core/core.s",
+    "sdk/machines/analog-rytm-mkii/elekloader/core/settings.s",
+    "sdk/machines/analog-rytm-mkii/elekloader/core/render.s",
+    "sdk/machines/model-cycles/elekloader/core/core.s",
+}
+
+# Modwerk's own Model:Cycles core (28 November 2026), written from a behavioural spec, at the paths of the core-mc 0.3
+# files it replaced: its recipe, firmware locations, ev_boot and headers. Their import record stays as history.
+OWN_CORE = {
+    "sdk/machines/model-cycles/elekloader/core-mc/mod.json",
+    "sdk/machines/model-cycles/elekloader/core-mc/fw.s",
+    "sdk/machines/model-cycles/elekloader/core-mc/boot.s",
+    "sdk/machines/model-cycles/include/model-cycles/core.h",
+    "sdk/machines/model-cycles/include/model-cycles/core.inc",
+}
+
+# Modwerk's own Rytm core (28 November 2026) took the place of the rest of core-ar2 and its four headers, at the
+# same paths; their import records stay as history. This changes the premise of the source test, which pinned them.
+RYTM_CORE = {"sdk/machines/analog-rytm-mkii/elekloader/core-ar2/" + name for name in (
+    "mod.json", "store.c", "store.s", "route.s", "pages.s", "load.s", "machines.c", "finish.s")} | {
+    "sdk/machines/analog-rytm-mkii/include/analog-rytm-mk2/" + name for name in ("load.h", "machines.h", "pages.h", "store.h")}
+
+
+def still_imported(record):
+    return [item for item in record["files"] if item["to"] not in HOOK_BUS | OWN_CORE]
+
+
+def release_sources(release, record):
+    """The release's build record without the hook bus files Modwerk replaced."""
+    replaced = {pathlib.Path(item["from"]).name for item in record["files"] if item["to"] in HOOK_BUS}
+    return {name: value for name, value in release["build"]["sources"].items() if name not in replaced}
+
+
 class MachineBases(unittest.TestCase):
-    def test_rytm_base_is_core_ar2_0_7_source_unchanged(self):
-        record = json.loads((APP / "sdk/imports/core-ar2-source-fb58292.json").read_text())
-        for item in record["files"]:
-            self.assertEqual(sha(APP / item["to"]), item["sha256"], item["to"])
-        # The ten sources the release was built from, by its own build record.
-        release = json.loads((APP / "vendor/elekloader/catalog/core-ar2-0.7.elemod").read_text())
-        imported = {pathlib.Path(item["from"]).name: item["sha256"] for item in record["files"]}
-        self.assertEqual({name: imported[name] for name in release["build"]["sources"]}, release["build"]["sources"])
+    def test_hook_bus_is_modwerk_s_one_source(self):
+        # One bus: the same core.s on every machine (switches come from each recipe's defsyms), one settings.s.
+        for name in ("core.s", "settings.s"):
+            copies = {sha(APP / path) for path in HOOK_BUS if path.endswith("/" + name)}
+            self.assertEqual(len(copies), 1, name)
+        for path in HOOK_BUS:
+            self.assertTrue((APP / path).read_text().startswith("| SPDX-License-Identifier: GPL-2.0-or-later\n"), path)
+
+    def test_rytm_core_is_modwerk_s_own(self):
+        # Modwerk's own Rytm core took the place of every imported core-ar2 file: what mod.json builds and the four
+        # headers are Modwerk's, at the same paths, and none still holds the imported bytes its record names.
+        folder = APP / "sdk/machines/analog-rytm-mkii/elekloader/core-ar2"
+        mod = json.loads((folder / "mod.json").read_text())
+        self.assertEqual((mod["id"], mod["version"], mod["license"]), ("core", "0.7", "GPL-2.0-or-later"))
+        for source in mod["sources"]:
+            path = (folder / source).resolve().relative_to(APP).as_posix()
+            self.assertIn(path, RYTM_CORE | HOOK_BUS, source)
+        for path in RYTM_CORE - {"sdk/machines/analog-rytm-mkii/elekloader/core-ar2/mod.json"}:
+            self.assertRegex((APP / path).read_text().splitlines()[0], r"^(\||//|/\*) SPDX-License-Identifier: GPL-2\.0-or-later\b", path)
+        for name in ("core-ar2-source-fb58292", "core-ar2-headers-fb58292", "core-ar2-store-header-769d9aa"):
+            for item in json.loads((APP / "sdk/imports" / (name + ".json")).read_text())["files"]:
+                self.assertIn(item["to"], RYTM_CORE | HOOK_BUS, item["to"])
+                self.assertNotEqual(sha(APP / item["to"]), item["sha256"], item["to"])
+
+    def test_rytm_core_stored_data_on_the_host(self):
+        """The Rytm core's stored-data format (store.c) on the host: the tagged store's header and formula, the
+        stored sound's, kit's and global slot's core bytes, which data loads as zeros, and save/load both ways."""
+        import shutil, subprocess
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        here = APP / "sdk/machines/analog-rytm-mkii/elekloader/core-ar2"
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([cc, "-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic", "-DMODWERK_HOST", "-I",
+                            APP / "sdk/machines/analog-rytm-mkii/include", here / "test_store.c", "-o", temp + "/t"],
+                           check=True, capture_output=True)
+            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_digitakt_ii_base_source_is_core_dt2_1_1_unchanged(self):
         record = json.loads((APP / "sdk/imports/core-dt2-source-0df8409.json").read_text())
         self.assertRegex(record["revision"], r"^[0-9a-f]{40}$")
-        for item in record["files"]:
+        for item in still_imported(record):
             self.assertEqual(sha(APP / item["to"]), item["sha256"], item["to"])
-        # Every source mod.json builds, and its header, is in the record.
-        imported = {item["to"] for item in record["files"]}
+        # Every source mod.json builds, and its header, is in the record or is Modwerk's hook bus.
+        imported = {item["to"] for item in record["files"]} | HOOK_BUS
         folder = APP / "sdk/machines/digitakt-ii/elekloader/core-dt2"
         mod = json.loads((folder / "mod.json").read_text())
         for source in mod["sources"]:
             self.assertIn((folder / source).resolve().relative_to(APP).as_posix(), imported, source)
         self.assertIn("sdk/machines/digitakt-ii/include/digitakt-mk2/core.h", imported)
 
-    def test_model_cycles_base_source_is_core_mc_0_3_unchanged(self):
+    def test_model_cycles_core_is_modwerk_s_own_source(self):
+        # Every file the core-mc 0.3 import brought is now Modwerk's own: the hook bus and the own core. The import
+        # record stays as history, so the replaced files' hashes must differ from it.
         record = json.loads((APP / "sdk/imports/core-mc-source-f20ffda.json").read_text())
         self.assertRegex(record["revision"], r"^[0-9a-f]{40}$")
+        self.assertEqual(still_imported(record), [])
         for item in record["files"]:
-            self.assertEqual(sha(APP / item["to"]), item["sha256"], item["to"])
-        imported = {item["to"] for item in record["files"]}
+            self.assertNotEqual(sha(APP / item["to"]), item["sha256"], item["to"])
+        for path in OWN_CORE:
+            first = (APP / path).read_text().splitlines()[0]
+            if path.endswith(".json"):
+                self.assertEqual(json.loads((APP / path).read_text())["license"], "GPL-2.0-or-later", path)
+            else:
+                self.assertIn("SPDX-License-Identifier: GPL-2.0-or-later", first, path)
         folder = APP / "sdk/machines/model-cycles/elekloader/core-mc"
         mod = json.loads((folder / "mod.json").read_text())
+        own = HOOK_BUS | OWN_CORE
         for source in mod["sources"]:
-            self.assertIn((folder / source).resolve().relative_to(APP).as_posix(), imported, source)
-        self.assertIn("sdk/machines/model-cycles/include/model-cycles/core.h", imported)
-        # The three sources the release was built from, by its own build record.
+            self.assertIn((folder / source).resolve().relative_to(APP).as_posix(), own, source)
+        # The identity the package file name, catalogue records and digi-build.test.ts rely on; no stock bytes.
+        self.assertEqual((mod["id"], mod["version"], mod["device"], mod["os"]), ("core", "0.3", "model-cycles", "1.13"))
+        self.assertNotIn("sites", mod)
+
+    def test_model_cycles_bound_base_keeps_every_fw_value_of_core_mc_0_3(self):
+        # keeps compares export names only; every firmware location must also keep its address.
         release = json.loads((APP / "vendor/elekloader/catalog/core-mc-0.3.elemod").read_text())
-        hashes = {pathlib.Path(item["from"]).name: item["sha256"] for item in record["files"]}
-        self.assertEqual({name: hashes[name] for name in release["build"]["sources"]}, release["build"]["sources"])
+        binding = json.loads((APP / "sdk/machines/model-cycles/base-binding.json").read_text())
+        package = APP / ("vendor/elekloader/catalog/modwerk-base-model-cycles-%s.elemod" % binding["identity"][:8])
+        self.assertEqual(sha(package), binding["identity"])
+        built = json.loads(package.read_text())
+        fw = [name for name in release["exports"] if name.startswith("fw_")]
+        self.assertEqual(len(fw), 25)
+        for name in fw:
+            self.assertEqual(built["symbols"].get(name), release["symbols"][name], name)
 
     def test_model_cycles_hooks_are_the_sites_the_base_builds(self):
-        # events.json is the registry: hooks 0-4 are core-mc's own sites, unchanged, and every later one is a site
+        # events.json is the registry: hooks 0-4 are the core's sites (base.json common), and every later one is a site
         # base.json adds. Each hook's guard is the SHA-256 of the stock bytes its site replaces, and the base declares
         # its collection; the core contract lists the same hooks.
         events = json.loads((APP / "sdk/machines/model-cycles/events.json").read_text())["events"]
         mod = json.loads((APP / "sdk/machines/model-cycles/elekloader/core-mc/mod.json").read_text())
-        add = json.loads((APP / "sdk/machines/model-cycles/elekloader/base.json").read_text())["add"]
-        guards = {site["addr"]: (len(bytes.fromhex(site["stock"])), hashlib.sha256(bytes.fromhex(site["stock"])).hexdigest())
-                  for site in mod["sites"]}
+        config = json.loads((APP / "sdk/machines/model-cycles/elekloader/base.json").read_text())
+        add = config["add"]
+        guards = {site["addr"]: (site["len"], site["stockSha256"]) for site in config["common"]["sites"]}
+        self.assertEqual([site["target"] for site in config["common"]["sites"]],
+                         ["boot", "core_tick", "core_draw", "core_key", "core_enc"])
         added = {site["addr"]: (site["len"], site["stockSha256"]) for site in add["sites"]}
         self.assertEqual([event["index"] for event in events], list(range(len(events))))
         self.assertEqual([event["event"] for event in events[:5]], list(mod["collections"]))
@@ -391,7 +481,7 @@ class MachineBases(unittest.TestCase):
             machine_base.variants({"variants": {"bad": {"add": False, "leave": ["bus_*"]}}})
 
     def test_the_rytm_base_stages_its_own_version_over_the_imported_recipe_in_every_variant(self):
-        # The builder picks a base's mod area by its version (the kit's coreDdr), so base.json names it and the
+        # The builder picks a base's mod area by its version (the device's coreDdr, src/engine/elektron/devices.ts), so base.json names it and the
         # imported mod.json stays exact. reference.keeps cannot hold the version then.
         config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
         imported = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/core-ar2/mod.json").read_text())
@@ -437,28 +527,61 @@ class MachineBases(unittest.TestCase):
                 self.assertEqual(dev, {"mw_link_key", "mw_link_enc", "mw_link_settings"} <= fns, name)
                 self.assertEqual(dev, "mw_link_carry" in [field["sym"] for field in parts.get("storage", [])], name)
 
-    def test_every_rytm_base_carries_the_runtime_loader_and_nothing_of_it_in_the_audio_interrupt(self):
+    def test_only_a_rytm_development_base_carries_the_runtime_loader_and_nothing_of_it_in_the_audio_interrupt(self):
         """The Octatrack's runtime loader and upload controller (sdk/runtime, shared as on the Model:Cycles), the Rytm's
-        glue (runtime.c, from OS 1.74's code) and the Model:Cycles' link transport (modules.c) in every variant, its
-        hooks on the UI task only."""
+        glue (runtime.c, from OS 1.74's code) and the Model:Cycles' link transport (modules.c) in every variant's
+        development base (MODWERK_RUNTIME), its hooks on the UI task only; no release base carries any of it while
+        sdk/runtime is GPL-3.0-or-later, as a release set may hold GPL-2.0-only modules."""
         config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
+        loader = ("../base/runtime.c", "../base/modules.c", "../base/loader.c", "../base/upload.c", "../base/wire.c", "../base/sha256.c")
+        hooks = {("ev_tick", "mw_runtime_tick"), ("ev_draw", "mw_runtime_draw"), ("ev_key", "mw_runtime_key"), ("ev_enc", "mw_runtime_enc")}
         for name, add, leave in machine_base.variants(config):
-            parts = machine_base.parts(config, add=add, leave=leave)
-            for source in ("../base/runtime.c", "../base/modules.c", "../base/loader.c", "../base/upload.c", "../base/wire.c", "../base/sha256.c"):
-                self.assertIn(source, parts["sources"], name)
-            self.assertIn("sdk/runtime/loader/loader.c", parts["shared"]["base"], name)
-            subs = {(sub["event"], sub["fn"]) for sub in parts["subscribe"]}
-            self.assertLessEqual({("ev_tick", "mw_runtime_tick"), ("ev_draw", "mw_runtime_draw"), ("ev_key", "mw_runtime_key"), ("ev_enc", "mw_runtime_enc")}, subs, name)
-            self.assertFalse([fn for event, fn in subs if fn.startswith(("mw_runtime", "mw_modules")) and event.startswith("ev_render")], name)
+            for dev in (False, True):
+                parts = machine_base.parts(config, add=add, dev=dev, leave=leave)
+                subs = {(sub["event"], sub["fn"]) for sub in parts["subscribe"]}
+                for source in loader:
+                    self.assertEqual(dev, source in parts["sources"], name)
+                self.assertEqual(dev, "sdk/runtime/loader/loader.c" in parts.get("shared", {}).get("base", []), name)
+                self.assertEqual(dev, "-DMODWERK_RUNTIME" in parts["cflags"], name)
+                self.assertEqual(dev, hooks <= subs, name)
+                self.assertTrue(dev or not {fn for event, fn in subs if fn.startswith(("mw_runtime", "mw_modules"))}, name)
+                self.assertFalse([fn for event, fn in subs if fn.startswith(("mw_runtime", "mw_modules")) and event.startswith("ev_render")], name)
         # The transport is the Model:Cycles' file but for its header note and the lapse, counted in the Rytm's slower
         # UI ticks: ten seconds either way.
         body = lambda path: re.sub(r"#define LAPSE_TICKS \d+u.*", "", (APP / path).read_text().split("#include <stdint.h>", 1)[1])
         self.assertEqual(body("sdk/machines/analog-rytm-mkii/elekloader/base/modules.c"), body("sdk/machines/model-cycles/elekloader/base/modules.c"))
         self.assertIn("#define LAPSE_TICKS 200u", (APP / "sdk/machines/analog-rytm-mkii/elekloader/base/modules.c").read_text())
 
+    def test_a_rytm_release_base_compiles_only_gpl_2_compatible_code(self):
+        """Every source a release variant compiles, and every header it includes, is GPL-2.0-or-later or GPL-2.0-only,
+        so a release set may hold GPL-2.0-only modules; GPL-3.0-or-later code (sdk/runtime) stays in dev."""
+        config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
+        folder = APP / "sdk/machines/analog-rytm-mkii/elekloader/core-ar2"
+        includes = [folder, folder / "../base", APP / "sdk/machines/analog-rytm-mkii/include"]
+        spdx = re.compile(r"SPDX-License-Identifier:\s*GPL-2\.0-(or-later|only)\b")
+        for name, add, leave in machine_base.variants(config):
+            parts = machine_base.parts(config, add=add, leave=leave)
+            self.assertFalse(parts.get("shared"), name)
+            mod = json.loads((folder / "mod.json").read_text())
+            todo = [(folder / source).resolve() for source in mod["sources"] + parts["sources"]]
+            seen = set()
+            while todo:
+                path = todo.pop()
+                if path in seen:
+                    continue
+                seen.add(path)
+                text = path.read_text()
+                self.assertRegex("\n".join(text.splitlines()[:2]), spdx, "%s: %s" % (name, path.relative_to(APP)))
+                for header in re.findall(r'#include\s+"([^"]+)"', text):
+                    found = [base / header for base in [path.parent] + includes if (base / header).is_file()]
+                    if found:
+                        todo.append(found[0].resolve())
+            self.assertGreater(len(seen), 20, name)
+
     def test_a_rytm_runtime_module_never_patches_over_the_base(self):
         """machine:base writes the base's own sites beside runtime.c (held-sites.h), from the core's and base.json's:
-        in every variant they are exactly the pinned package's sites, and the glue's patchable refuses any module site
+        in every variant's development base (the one with the loader) they are exactly the pinned package's sites and
+        dev's, and the glue's patchable refuses any module site
         that touches one, while stock bytes away from them stay patchable (owner's review of #1934)."""
         import shutil, subprocess
         config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
@@ -470,10 +593,10 @@ class MachineBases(unittest.TestCase):
         cc = shutil.which("cc")
         for name, add, leave in machine_base.variants(config):
             with tempfile.TemporaryDirectory() as work:
-                core = machine_base.stage("analog-rytm-mkii", config, pathlib.Path(work), add=add, leave=leave)
+                core = machine_base.stage("analog-rytm-mkii", config, pathlib.Path(work), add=add, leave=leave, dev=True)
                 header = (core / "../base/held-sites.h").resolve()
                 ranges = [(int(a, 16), int(b, 16)) for a, b in re.findall(r"\{0x([0-9a-f]+)u, 0x([0-9a-f]+)u\}", header.read_text())]
-                sites = json.loads(packages[name].read_text())["sites"]
+                sites = json.loads(packages[name].read_text())["sites"] + config["dev"]["sites"]
                 self.assertEqual(machine_base.held_ranges(sites), ranges, name)
                 if not cc:
                     continue
@@ -526,7 +649,7 @@ class MachineBases(unittest.TestCase):
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_the_rytm_voices_variant_stages_add_without_the_send_bus_or_its_lock_words(self):
+    def test_the_rytm_voices_variant_stages_add_without_the_send_bus_and_every_variant_keeps_the_lock_words(self):
         config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
         variants = {name: (add, leave) for name, add, leave in machine_base.variants(config)}
         staged = {}
@@ -536,19 +659,27 @@ class MachineBases(unittest.TestCase):
                 core = machine_base.stage("analog-rytm-mkii", config, pathlib.Path(work), add=add, leave=leave)
                 staged[name] = json.loads((core / "mod.json").read_text())
         bus, voices = staged["send-bus"], staged["voices"]
-        for source in ("../base/locks.c", "../base/locks.s", "../base/clock.c", "../base/sendbus.c", "../base/sendbus.s"):
+        for source in ("../base/clock.c", "../base/sendbus.c", "../base/sendbus.s"):
             self.assertIn(source, bus["sources"])
             self.assertNotIn(source, voices["sources"])
+        # the FX track's lock words (words 38-41, the kit's mod storage) are common: every variant keeps their locks
+        for source in ("../base/locks.c", "../base/locks.s"):
+            self.assertIn(source, bus["sources"])
+            self.assertIn(source, voices["sources"])
         for source in ("../base/voice.c", "../base/voice.s"):
             self.assertIn(source, voices["sources"])
         names = json.dumps(voices)
         self.assertNotIn("mw_send_", names)
-        # the FX track's lock words, which only the send bus writes: their three sites stay on send-bus with it
+        # the lock words' three sites are in both, with the kit lock lists' guard (four map loads)
         targets = {name: [site["target"] for site in machine_base.parts(config, add=variants[name][0], leave=variants[name][1])["sites"] if "target" in site]
                    for name in ("send-bus", "voices")}
         self.assertEqual([t for t in targets["send-bus"] if t.startswith("core_lk_")],
                          ["core_lk_save_one", "core_lk_save_all", "core_lk_load"])
-        self.assertEqual([t for t in targets["voices"] if t.startswith("core_lk_")], [])
+        self.assertEqual([t for t in targets["voices"] if t.startswith("core_lk_")],
+                         ["core_lk_save_one", "core_lk_save_all", "core_lk_load"])
+        for name in ("send-bus", "voices"):
+            self.assertEqual(sorted(t for t in targets[name] if t.startswith("mw_lk_")),
+                             ["mw_lk_load_map0", "mw_lk_load_map0", "mw_lk_save_map48", "mw_lk_save_map48"])
         self.assertIn("mw_voice_applied_gate", targets["voices"])
         self.assertNotIn("mw_fx", voices["collections"])
         for name in ("mw_voices", "ev_sound_applied"):

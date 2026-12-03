@@ -4,9 +4,9 @@ import CATALOG from '../../../vendor/elekloader/catalog/catalog.json'
 import RYTM_BASE from '../../../sdk/machines/analog-rytm-mkii/base-binding.json'
 import FX_IDS from '../../../sdk/machines/analog-rytm-mkii/fx-ids.json'
 import VOICE_MODULES from '../../../sdk/machines/analog-rytm-mkii/voice-modules.json'
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
-import type { Catalog } from '../../../vendor/elekloader/kit/src/kit/catalog.ts'
-import { createService } from '../../../vendor/elekloader/kit/src/kit/serve.ts'
+import { sha } from '../elektron/bytes.ts'
+import type { Catalog } from '../elektron/builder-catalog.ts'
+import { createService } from '../elektron/builder-service.ts'
 import { exportText, packageRecipe } from '../../../scripts/package-elemod-recipe.mjs'
 import { baseVariant, buildWithLock, builtLock, prepareBuild, type Builder } from './machine-build.ts'
 
@@ -42,7 +42,7 @@ describe('the Rytm sets\' Modwerk base', () => {
     expect(bss(plain)).toBeLessThan(2048 + 6148 + 1024 + 108848)
     expect(bss(plain)).toBeLessThan(bss(bus))
   })
-  it('gives the voices variant send-bus\'s digital voices, and none of the send bus, its lock words, its clock or the FX list', () => {
+  it('gives the voices variant send-bus\'s digital voices, and none of the send bus, its clock or the FX list; every variant keeps the lock words', () => {
     const voices = variantPackage('voices'), bus = variantPackage('send-bus')
     for (const name of ['mw_voices', 'ev_sound_applied']) {
       expect(Object.keys(voices.collections), name).toContain(name)
@@ -54,12 +54,14 @@ describe('the Rytm sets\' Modwerk base', () => {
     // the voice type keeps send-bus's field, so a lockfile carries it between the two; the bus's fields stay behind
     expect(voices.storage).toEqual(bus.storage.filter((field: { sym: string }) => !field.sym.startsWith('mw_send_')))
     expect(voices.storage).toEqual([{ sym: 'mw_voice_type', scope: 'sound', bits: 3 }])
-    // the FX track's lock words, which only the send bus writes, stay on send-bus with it; the voices' site is in both
+    // the send bus's sites stay on send-bus; the FX track's lock words (FX words 38-41, the kit's mod storage) and the kit
+    // lock lists' guard are common, so every variant keeps a module's locks on those words; the voices' site is in both
     const sites = (pack: { sites: { addr: string }[] }) => pack.sites.map(site => site.addr)
-    for (const addr of ['0x4000940c', '0x40009216', '0x40008f98', '0x4010ee66', '0x401c5324', '0x401c5358', '0x4011f654']) expect(sites(bus), addr).toContain(addr)
+    const lockWords = ['0x4000940c', '0x40009216', '0x40008f98', '0x40008036', '0x400080f4', '0x40007fd0', '0x40008092']
+    for (const addr of [...lockWords, '0x4010ee66', '0x401c5324', '0x401c5358', '0x4011f654']) expect(sites(bus), addr).toContain(addr)
     expect(sites(voices)).toContain('0x4011f654')
-    for (const addr of ['0x4000940c', '0x40009216', '0x40008f98', '0x4010ee66', '0x401c5324', '0x401c5358']) expect(sites(voices), addr).not.toContain(addr)
-    expect((voices.exports as string[]).filter(name => name.includes('lk_'))).toEqual([])
+    for (const addr of lockWords) expect(sites(voices), addr).toContain(addr)
+    for (const addr of ['0x4010ee66', '0x401c5324', '0x401c5358']) expect(sites(voices), addr).not.toContain(addr)
     const run = (pack: { sections: Record<string, { len?: number; size?: number }> }) => pack.sections['.run'].len ?? pack.sections['.run'].size ?? 0
     expect(run(voices)).toBeLessThan(run(bus) - 12_000)
   })
@@ -161,7 +163,7 @@ describe.runIf(STOCK && FX)('a Rytm set built on the Modwerk base with the owner
 })
 
 // The mod area a set gets, through the same builder path and the owner's stock OS (MODWERK_RYTM_STOCK): base 0.7.1 on
-// links every set in the 3.7 MiB at 0x47b50000 (the kit's coreDdr, src/engine/elektron/kit-devices.ts). The buffers are
+// links every set in the 3.7 MiB at 0x47b50000 (the Rytm's coreDdr, src/engine/elektron/devices.ts). The buffers are
 // packages made here: a return and a .bss of the size named, no stock bytes. Run locally; CI has no stock file.
 describe.runIf(STOCK)('a Rytm set\'s mod area on the Modwerk base with the owner\'s OS', () => {
   const BASE = 'https://modwerk.test/elekloader/'
@@ -204,10 +206,12 @@ describe.runIf(STOCK)('a Rytm set\'s mod area on the Modwerk base with the owner
     return { start: parseInt(start, 16), end: parseInt(end, 16), spare: Number(spare), syx: result.files.find(file => file.name.endsWith('.syx')) }
   }
 
-  it('links a set under 128 KiB at the area\'s start', async () => {
+  // A small set ends below the old 704 KiB area's end (a development base, with the runtime loader's 96 KB pool and
+  // staging, alone passes 128 KiB).
+  it('links a small set at the area\'s start', async () => {
     const small = await build('plain', ['filter-hz', 'loop-sync'])
     expect(small.start).toBe(AREA[0])
-    expect(small.end! - small.start!).toBeLessThan(131072)
+    expect(small.end).toBeLessThan(0x47c00000)
     expect(small.spare).toBe(AREA[1] - small.end!)
     expect(small.syx).toBeDefined()
   }, 120_000)

@@ -2,6 +2,56 @@
 
 The module was called Quick Mod Assign up to 0.3.1 and Improved Mod Assign in 0.4.0; since 0.5.0 it holds QPER Live Rec (`qperf`), whose own records follow at the end. The records keep the names they were written with.
 
+## 0.8.0: RECORD + YES undo, lengthening at once, the hand-over at the trig (26 and 27 Nov 2026)
+
+### Scene changes no longer recorded; review fixes (28 Nov 2026)
+
+At the author's call, the quick perf rec records performance moves only: the scene lane (scene changes recorded in LIVE RECORDING, played back by engaging scenes and written as the scene's locks) is gone, about 350 lines and 3 KB of the mod area (42,216 bytes, from 45,348). SCENE + knob, SCENE + YES and the other SCENE gestures are unchanged. The messages are APPLY QUICK PERF REC and CLEAR QUICK PERF REC again. From a code review of 0.8.0: RECORD + YES or NO during a write or its hand-over shows STILL APPLYING or STILL UNDOING instead of doing nothing; a write that leaves tracks out (another speed, Euclidean) says `n TRACK(S) LEFT OUT` again; the pulses table index is clamped, not its value. Three further review fixes (a write cut short putting its lock trigs back, a hand edit between the write's ticks spending the undo, an early copy in the lengthening) were built and tested in rytm-emu and then left out to keep the change small; those windows are a fraction of a second after RECORD + YES. A read of stock's sequencer (0x4009974e, 0x4009b8be, 0x4009be3e) confirmed that a track's loop count rises once per whole wrap and not for the part a master length cuts off, as the lengthening's loop arithmetic assumes. An independent code review of the final source found no defect (its stale-text points are fixed).
+
+rytm-emu, R838 (final source): 45 of 46 rig cases (the private SAMPLER case fails as before); u1 to u5 rewritten with a performance take (performance 1 locks TUN, moved by CC 35, let go mid-take): every screen as expected (APPLY QUICK PERF REC, UNDO APPLY, NOTHING TO CLEAR, CLEAR QUICK PERF REC; 12 to 60 to 12 under INF, 12 kept under a master of 961); 1 TRACK LEFT OUT with BD at 3/4X; STILL APPLYING on a second RECORD + YES during a heavy write, which then undoes (UNDO APPLY); by ear, a heavy performance take (LEV locked on BD and five emptied tracks) and the overdrive take: no hit off the take by more than 3 dB. A performance still held (a pad, or a CC left above 0) once the write is done starts a new take, which replaces the written one's undo, as LIVE RECORDING records any held pad.
+
+The author's unit, R838 RAM-booted, 28 Nov 2026: kit reload, u1, u2, u3, u5 (under a master of 32 at the time: 28 to 32 and back, 16 to 12 and back), 1 TRACK LEFT OUT, STILL APPLYING then UNDO APPLY: every screen as in rytm-emu. Then, in a new project (ADV, master INF, 120 BPM), by ear: the heavy performance take (0 hits differ, 30 dB between the take's levels) and the overdrive take (0 hits differ, 66 dB). Earlier by-ear runs that day read silence: the project had been changed during the author's hand test (BD's typed-in trigs did not hold a trig flag), not the module (R833 read the same).
+
+Not tested: external MIDI clock (the rig sends no clock).
+
+RECORD + YES again undoes a write (UNDO APPLY): the lock words and fine flags go back, each written track's step flags and conditions, and a lengthened track's length. A write while playing lengthens a short track at once and sets its own step to the pattern's (no more APPLY AT LOOP START). Under an INF master a short track takes whole loops of itself up to 64 steps; the byte read as a track-wide condition was the track's trig probability and no longer leaves a track out. The take plays until the first trig built after the write fires: in that audio block, at its entry (`ev_render_in`, before stock fires the trig), each performance's amount is set as stock sets a lock (target, glide state and word), so that trig has the lock alone after a write and the take alone after an undo. The sub-step position now reads the pulses table as longs.
+
+How it was found: on the unit a performance holding an overdrive lock left a faint hit (about 20 dB under a normal one, on a muted drum) on the trig where the written lock took over, after the write and after the undo. Clearing that performance and rebuilding it with LEV only, LEV + SWT or LEV + OVR located it on OVR. Stock sets a lock at once when a trig fires but glides a performance amount over about 22 ms (0x40120cfa), so a hand-over at a step boundary left that trig with both or neither.
+
+By ear, automated (the rig's `audio` windows, every step of BD hit, a take that changes BD's level twice; RECORD + YES at pass 3 step 20, the undo at pass 5 step 20; each hit's peak compared with the take's first playback pass, more than 3 dB counted as a difference; the first hit after each change is judged by the take's own 50 ms tick and reported apart):
+
+| Case | rytm-emu (R831) | The author's unit (R831, 27 Nov 2026) |
+| --- | --- | --- |
+| Scene take, BD lengthened 16 to 64 under INF on the write | pass | pass: 0 hits, 62 dB between the take's levels |
+| Performance take, LEV -128 + OVR +68, BD already 64 steps | pass | pass: 0 hits, 64 dB |
+| The same with BD lengthened 16 to 64 | pass | pass: 0 hits, 64 dB |
+| Performance take, LEV -20 only (R824, before the change) | | 1.2 dB on the trig after the write |
+| LEV + OVR on R824 (hand-over at a step) | | a hit at -45 dBFS after the write and after the undo (the take's silent hits about -84) |
+
+Rig cases on the unit, R831: u1 (stopped: APPLY PERF/SCENE REC, UNDO APPLY, APPLY, NOTHING TO CLEAR, UNDO APPLY, CLEAR), u2 (the same while playing), u3 (BD 12 steps under INF: 60/64 after RECORD + YES while playing, 12/16 after the undo), u5 (12 to 60 to 12 with nothing past the old length), and 0.7.0's ten cases: 14 of 14. rytm-emu: 45 of 46 rig cases on R831 (the private case for the old SAMPLER hold fails as before).
+
+Code reviews: thirteen independent rounds, nine over the undo, the lengthening and the per-track counters (0x405c8cd0 step, 0x405c8de0 pass, 0x4193c024 loop count, set with interrupts masked), four over the hand-over at the trig; every finding that could change a sound or a pattern is fixed.
+
+The cases above that had only been reviewed, on the author's unit, R833 (this version's final source, RAM-booted), 28 Nov 2026, kit reloaded first, master INF, by the same rule:
+
+| Case | The author's unit (R833) |
+| --- | --- |
+| Two performances on two tracks (performance 1 locks BD's LEV, 2 RS's; BD on odd steps, RS on even, so each track's first written trig comes a step apart), BD's hits judged | pass: 0 hits, 68 dB between the take's levels |
+| The same, RS's hits judged | pass: 0 hits, 77 dB |
+| The same with every trig nudged later (trig + RIGHT five times, positive micro timing), BD's and RS's hits | pass: 0 hits each, 78 and 77 dB |
+| A heavy scene take: BD and five emptied tracks (RS, BT, LT, MT, HT) each locked in the scene, BD lengthened 16 to 64 on the write, then undone | pass: 0 hits, 8 dB; APPLY PERF/SCENE REC and UNDO APPLY shown |
+
+Hits more than 30 dB under the take's loud level count as silence (analog bleed between -40 and -80 dBFS), not as hits. The first hit after each change differs by up to about 5 dB on the unit: the take catches the amount mid-glide, the written lock does not. A pad pressed during a SCENE hold selects its track only with AUTO TRK SWITCH on, as stock's pads do; the unit has it off, so the heavy case selects each track with TRK + pad outside scene mode.
+
+Not tested: external MIDI clock (the rig sends no clock); a take heavy enough to run its lock trigs over several ticks is shown only in rytm-emu (the unit run above writes six tracks but does not show its ticks).
+
+### Test procedure, 1 December 2026
+
+`npm run test:procedure -- analog-rytm-mkii:quick-velocity-aftertouch-assign --no-unit` at `a5e12b2f3` (base-next, Nathaniel Pavel's agent): step 1, the software checks, passed. Steps 2 to 10 did not run from the runner: the Rytm has no gate beside every other module, no DSP cost model, emulator case, soak or price on the unit yet, and no test image was named, as `--no-unit` leaves the unit alone. The unit and emulator cases ran by hand, as recorded above and in [2026-11-27-rytm-improved-modulation-0-8-0.md](../../../../docs/verification/2026-11-27-rytm-improved-modulation-0-8-0.md).
+
+Tested on a unit: Nathaniel Pavel's MKII, as recorded above.
+Edge cases: the cases above, each with its result.
+
 ## 0.7.0: several QPER links, FIX, CHRO and LFO + PLAY, quantized scene changes (25 and 26 Nov 2026)
 
 QPER + a pad links and unlinks again (any number), and the PERF hold acts on every linked performance: a knob locks all, PLAY clears all, STOP pastes onto all, YES applies their sum, each with one undo. FIX + PLAY and CHRO + PLAY set the sound's velocity or aftertouch links to 0, PLAY again undoes. LFO + RECORD, STOP, PLAY held from another page copy, paste and clear the LFO page with stock's page routines. Scene changes recorded in LIVE RECORDING follow its quantize switch.

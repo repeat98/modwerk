@@ -44,6 +44,11 @@
       "order": 50
     },
     {
+      "event": "ev_render_in",
+      "fn": "qperf_render_in",
+      "order": 50
+    },
+    {
       "event": "ev_render_out",
       "fn": "qperf_render",
       "order": 50

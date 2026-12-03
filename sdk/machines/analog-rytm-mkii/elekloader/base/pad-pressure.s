@@ -1,4 +1,4 @@
-| SPDX-License-Identifier: GPL-3.0-or-later
+| SPDX-License-Identifier: GPL-2.0-or-later
 | Modwerk's Rytm base: pad pressure (Nathaniel Pavel, from the Pad Pressure
 | Fix module 0.2.0). OS 1.74. A held pad's pressure reaches the sound's
 | aftertouch and MIDI poly pressure during a retrig roll too, and CHROMATIC
