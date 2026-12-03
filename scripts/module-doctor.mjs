@@ -236,7 +236,12 @@ function octatrack(id) {
 
   // Every module names its CPU price; a machine's is also its descriptor's reserved[0] (scripts/module-cpu-price.mjs, docs/MODULE_PERFORMANCE.md).
   const price = cpuPriceStatus({ root, document, pending: cpuPending })
-  if (price.state === 'fail') fail('cpu price', price.detail, price.fix)
+  // In the test procedure an update's price and curve are the version before it's: step 9 measures this one's, and
+  // module:qualify -- <id> --procedure DIR --write records both from that run, as it does the qualification record.
+  const priceWaits = procedure && document.tests?.qualification?.moduleVersion !== document.version
+  const waitsForStep9 = ', waits for this run: step 9 measures it and npm run module:qualify -- ' + id + ' --procedure DIR --base TEXT --write records it'
+  if (price.state === 'fail' && price.stale && priceWaits) info('cpu price', price.detail + waitsForStep9)
+  else if (price.state === 'fail') fail('cpu price', price.detail, price.fix)
   else if (price.state === 'pending') info('cpu price', price.detail)
   else ok('cpu price', price.detail)
   // What it costs installed and used nowhere (test procedure step 9): above the limit it must rest (answer ev_in_use), unless a machine.
@@ -246,7 +251,8 @@ function octatrack(id) {
   else info('cost at rest', rest.detail + (rest.fix ? '. Fix: ' + rest.fix : ''))
   // What one more instance costs on a Part (base 0.8 admission): a release of an effect or a machine measures its curve on a unit.
   const curve = frameCostStatus({ root, document })
-  if (curve.state === 'fail') fail('frame cost', curve.detail, curve.fix)
+  if (curve.state === 'fail' && curve.stale && priceWaits) info('frame cost', curve.detail + waitsForStep9)
+  else if (curve.state === 'fail') fail('frame cost', curve.detail, curve.fix)
   else if (curve.state === 'ok') ok('frame cost', curve.detail)
   else info('frame cost', curve.detail + (curve.fix ? '. Fix: ' + curve.fix : ''))
 
