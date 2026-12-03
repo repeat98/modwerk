@@ -40,6 +40,11 @@ struct diag_lates { uint32_t magic, count; uint16_t late[8]; };
 #define DIAG_FREEZE_PC_MAGIC 0x4d57465au
 #define DIAG_FREEZE_PC_SAMPLES 4u
 struct diag_freeze_pc { uint32_t magic, boot, pc[DIAG_FREEZE_PC_SAMPLES], tcb[DIAG_FREEZE_PC_SAMPLES]; uint16_t sr[DIAG_FREEZE_PC_SAMPLES]; };
+/* With the sample at 5 s ("MWFS", 0x100f91c8, bases from 0.8.6; MWFZ's magic and boot vouch for it): the 32 bytes
+ * the interrupted code had on its stack, right above the exception frame, as crash.s keeps for a crash. A loop's
+ * PC alone does not say who called it (stock's knob stepper 0x4003240c, 30 Nov 2026); its return address is here.
+ * 0 when the frame was not the frame transfer's. */
+#define DIAG_FREEZE_STACK_BYTES 32u
 typedef char diag_trace_layout[sizeof(struct diag_trace) == DIAG_TRACE_BYTES ? 1 : -1];
 /* When the host's USB frames stopped ("MWUG", 0x100f9758, bases from 0.8.3; #2290): the frame interrupt watches
  * FRINDEX, which a host's start-of-frame packets advance every millisecond (125 µs at high speed). When it stands still
@@ -89,6 +94,9 @@ struct diag_load {
  * most; 0 on bases before it was counted); both counts include the entries of stock's start, before the log's first
  * tick, which make no incident after base 0.8.3 (it and earlier logged one at every start, second 0), BRAKE with
  * bit 23 set how many patterns began with module machines silenced as predicted past the frame ceiling (status.c),
+ * in the low 16 bits from base 0.8.5 (23 before), and of the last one: its tracks silenced in the top byte, bit 16 judged
+ * by the ladder (not the pattern's own measured stock), bit 17 only for a USB stream, bit 18 effects bypassed too
+ * (all 0 on 0.8.4 and earlier); from 0.8.5 the start's own brake makes no record,
  * SET how many modules are installed, their ids in
  * `machine`, `fx` and `keys` read as one run of 56 bytes (14 ids of 4, after a restore from the card and each Keep); after a
  * restore that refused a package, `screen` its module, `tempo24` the refusal, `cpu` and `dsp0` the module pool then (bytes
@@ -104,7 +112,8 @@ struct diag_load {
  * FREEZE_PC (bases from 0.8.2, right after the FREEZE it belongs to, with its boot and second) where the processor
  * was during that freeze (struct diag_freeze_pc): `a`, `screen`, `tempo24` the program counter at 5, 6 and 7 s,
  * `cpu`, `dsp0`, `dsp1` the status register then; `machine` the four current TCBs (big-endian, 16 bytes), then the
- * program counter at 8 s and its status register; 0 where the tick moved again before that sample.
+ * program counter at 8 s and its status register; 0 where the tick moved again before that sample. From base 0.8.6
+ * `fx` then `keys` hold the stack's 32 bytes at 5 s (MWFS); before, `fx` is 0 and `keys` 0xff throughout.
  * USB_GONE (bases from 0.8.3, with the boot and second its frames stopped plus three) the host's frames stopped while
  * the base expected one (struct diag_usb_gone): `a` OTGSC, `screen` PORTSC1, `tempo24` USBCMD at 3 s, `cpu` the
  * reconnect's timer, `dsp0` the watchdog's detached count, `dsp1` its off count; `machine`, `fx` and `keys` one run of
@@ -116,7 +125,12 @@ struct diag_load {
  * in the low 16 bits and the Part budget's (machine_registry.c) in the high, 65,535 at most each; `screen` the last
  * refused pick's name, its first four characters; `tempo24` why: status.c's WHY_* in the low byte (0 change one first,
  * 1 the Part is busy, 2 unused modules, 3 a USB stream; 4 the Part budget), the track or slot in the next, bit 16 a
- * machine. Of LATE's held entries since the log's first tick (so without stock's start): `cpu` the ones after a frame
+ * machine; from base 0.8.5, with a CPU record, what that last refusal judged (machine_registry.c's mw_cpu_pick_fig,
+ * per mille of a frame, big-endian, 65,535 at most): `machine[2..3]` the measured load and `[4..5]` the reserve, each with
+ * the pick on, `[6..7]` the pick's add, `[8..9]` the line (the Part budget: the price booked, 0, the pick's price, the
+ * allowance), `[10]` flags (bit 0 stopped, 1 the reserve decided, 2 it was the pattern's measured stock, not the ladder,
+ * 3 a USB stream, 4 under four seconds since the pattern's switch, 5 the Part budget), `[12..13]` the second of that
+ * refusal since the start; all 0 without a CPU record. Of LATE's held entries since the log's first tick (so without stock's start): `cpu` the ones after a frame
  * interrupt of 450 µs or more, `dsp0` the ones less than 110 µs late (65,535 at most each); and what the first tick
  * found, which LATE's counts include: `dsp1` the entries held, `machine[0..1]` the ones later than the wait can hold
  * (big-endian, 65,535 at most each).

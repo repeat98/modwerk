@@ -29,13 +29,10 @@ byte parity do not establish safe boot, logger retention, cache handling,
 audio or physical reboot persistence. Keep private candidates out of release
 until those results and owner review are recorded.
 
-Use Node 24, the reviewed GNU `m68k-elf` toolchain, a clean Elekloader checkout
-at `vendor/elekloader/kit/kit.json`'s commit (`npm run upstream:tools` keeps one
-in `~/.cache/modwerk-upstream/elekloader`) and your original OT OS 1.40C.
-The checkout runs with Modwerk's own firmware codec: a script puts it on `sys.path` only through
-`firmware_codec.use_elekloader()` ([`sdk/firmware_codec`](../../../firmware_codec/__init__.py)), which serves the
-section format, the `.syx` transport and the ColdFire decoder in place of the checkout's `codec/` and `isa/`
-(`sdk/tests/test_firmware_codec.py` checks every script).
+Use Node 24, the reviewed GNU `m68k-elf` toolchain and your original OT OS 1.40C.
+The scripts run Modwerk's own firmware builder (`sdk/firmware_builder`) and codec, which they load only through
+`firmware_codec.use_elekloader()` ([`sdk/firmware_codec`](../../../firmware_codec/__init__.py));
+`sdk/tests/test_firmware_codec.py` checks every script.
 Both output directories below must be new and outside every Git checkout:
 
 ```sh
@@ -136,9 +133,9 @@ module packages (`npm run octatrack:module-packages -- --base-only`) so every ba
 checks the remaining published files against their manifest hashes without
 rebuilding or deleting them. Use the full generator for a separately qualified
 module update; existing standalone recipes may name earlier source/tool inputs.
-The cave/table declarations also pin the generator source, and they and the standalone recipes pin the Elekloader
-checkout's files the build runs and Modwerk's codec in place of its `codec/` and `isa/` (`firmware_codec.inputs()`),
-so a kit update or a codec edit (`vendor/elekloader/kit/kit.json`) needs the same refresh in its own pull request:
+The cave/table declarations also pin the generator source, and they and the standalone recipes pin the builder's and
+the codec's files the build runs (`firmware_codec.inputs()`), so a builder or codec edit needs the same refresh in its
+own pull request:
 CI has no firmware and cannot see it, and until then the builds refuse with "does not name the exact source inputs"
 (kit 0.7.0, 22 October 2026). Refresh a generator-only pin only after rebuilding
 the affected packages and proving every published byte unchanged; never replace a pin merely to make a check pass.
@@ -286,8 +283,8 @@ stall since the last start) with each track's machine bytes, the effect each slo
 input layer and the last 16 keys. Layout in `diag.h`; a new layout needs a new `DIAG_VERSION`. LOG (0xC1, bRequest 37,
 wValue the page, 244 bytes) reads it; the site uploads it only with diagnostics consent
 (`src/engine/elekloader/device-log.ts`). On development bases `npm run device -- diaglog` prints it and
-`freezetest:N` holds the UI tick N seconds (1-10) to try a freeze. Vendor request numbers 31-36 are taken (saved-set
-export 31-33, volatile journal 34-36, which refuses anything else there): pick a new one above 37 and check `ep0.c`.
+`freezetest:N` holds the UI tick N seconds (1-10) to try a freeze. Vendor requests 31-36 are taken (saved-set
+export 31-33, volatile journal 34-36, which refuses anything else there), up to 44 too: check `ep0.c` first.
 
 ### Boot guard
 
@@ -309,11 +306,11 @@ header that is not whole is never trusted for its generation: a write cut short 
 ### The base's version
 
 A base has a version for people, `major.minor` or `major.minor.patch`, in [`base-version.json`](base-version.json)
-(owner, 16 November 2026; 0.7 is the first). A patch of 0 is left out, so 0.7 is not 0.7.0. `build_core.py` builds it into the base, whose status page says it in its title (`MODWERK BASE 0.7`).
+(0.7 is the first). A patch of 0 is left out, so 0.7 is not 0.7.0. `build_core.py` builds it into the base, whose status page says it in its title (`MODWERK BASE 0.7`).
 `npm run octatrack:base -- --write` records the version's identities, one per USB Audio layout, in
 [`base-versions.json`](../base-versions.json), from which the site names the base a unit reports; a base from before
 versions, or a development build, keeps the start of its identity. Raise the number for every base that is published:
-the patch one for an update (0.7 to 0.7.1, owner, 16 November 2026), the minor or major one only when the owner says so. The build refuses a
+the patch one for an update (0.7 to 0.7.1), the minor or major one only when the owner says so. The build refuses a
 version that `origin/main` already has with other contents. The identity stays what packages, saved sets and USB check.
 
 ### Modules on and off
@@ -343,6 +340,10 @@ A host reads the shelf with OFF (0xC1, bRequest 40, wValue the first entry, wLen
 reply, the count of all, then 56 bytes a module, an INVENTORY entry and its package's SHA-256, 5 a page. The site lists
 those modules as switched off. A sync leaves the ones its set has as they are and removes the others with the
 removal package any module gets (`sdk/tests/runtime_card_guard.c`: the loader takes one for a module that is not running).
+
+Before a sync sends anything the site asks IN USE (0xC1, bRequest 44, feature bit 14, [`in_use.h`](in_use.h)) where
+each module it removes or replaces is in use: current-Part effect slots, a removed machine's Part copies, an open page.
+The engine answers with the refusal's own checks, so it names what refusal 7 (or 11) would; BUSY during a transaction.
 
 ### Status page
 
@@ -491,10 +492,8 @@ refusal fence. Cached vendor results, ownership, a deliberate drain/acknowledgem
 and MSC/disk-mode admission still need the engine-owned transition policy.
 See [EP0 staging evidence](../evidence/usb-profile-ep0-fence-20261021.json).
 
-The six USB handler dispatchers preserve their entry registers and CCR. Their
-earlier lookup retained the registers but changed flags; an exact-image
-audio-off GET_INTERFACE check exposed 30 mismatches across 32 CCR values,
-although its original PEA leaves CCR unchanged. The maintained profile probe
+The six USB handler dispatchers preserve their entry registers and CCR (an earlier
+lookup changed flags: see the evidence below). The maintained profile probe
 checks the actual PEA continuation, all 1,344 selected handler-entry contexts,
 and a skipped-SR-restoration control. These captures replace dormant continuations
 only after USB checks finish; they do not establish real ISR timing or host recovery.
@@ -503,9 +502,7 @@ See [dispatcher context evidence](../evidence/usb-profile-dispatch-context-20261
 In the shared base adapter, the high-speed twenty-channel packet watermark trails
 the raw track counter by one block, because MAIN/CUE land later. Its startup
 clear also covers the earlier reader cursor and future master-CUE gap. The
-unchanged raw counter still drives producers. This was found with a poisoned
-shared ring and near-drained packet queue; one timing-dependent streaming pass
-did not prove the original cushion sufficient. The same reader error also
+unchanged raw counter still drives producers. The same reader error also
 reproduces in the earlier ordinary base with synthetic counters, so ordinary
 base builds now use the guard too. The bounded first-frame cost, real DSP
 pairing and audio remain hardware qualification gaps. The card module retains

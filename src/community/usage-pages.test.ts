@@ -5,7 +5,7 @@ import { DEVICES } from '../devices/registry'
 describe('closed page catalog', () => {
   it.each([
     ['all', 'library:all'], ['all/effects', 'library:all'], ['library', 'library:octatrack'],
-    ['effects', 'library:octatrack'], ['configuration', 'configuration:octatrack'],
+    ['effects', 'library:octatrack'], ['configuration', 'configuration:octatrack'], ['octatrack/set', 'configuration:octatrack'],
     ['digitakt', 'library:digitakt'], ['digitone/configuration', 'configuration:digitone'],
     ['module/miniverb?report=1', 'module:miniverb'], ['digitakt/module/digiperform', 'module:digitakt-digiperform'],
     ['module/private', 'unclassified'], ['digitone/module/unknown', 'unclassified'],
@@ -15,8 +15,9 @@ describe('closed page catalog', () => {
     ['__proto__', 'unclassified'], ['admin?tab=statistics', null], ['admin/private', null], ['review', null],
     ['device/digitakt', null], ['devices', null], ['your-octatrack', null], ['octatrack', 'octatrack-status'],
     ['overview', 'overview'], ['faq/installing', 'faq'], ['octatrack/backups', 'octatrack-backups'],
-    ['octatrack/samples', 'octatrack-samples'], ['octatrack/setup', 'octatrack-setup'], ['octatrack/diagnostics', 'octatrack-diagnostics'],
+    ['octatrack/samples', 'octatrack-samples'], ['octatrack/setup', 'octatrack-setup'], ['octatrack/screen', 'octatrack-screen'], ['octatrack/diagnostics', 'octatrack-diagnostics'],
     ['beta/join/private-campaign', 'account'], ['page-not-found', 'missing-page'],
+    ['stability-view/' + 'Ab9_-'.repeat(8) + 'xyz', 'stability-view'], ['stability-view/expired?x=1', 'stability-view'], ['stability-view', 'stability-view'],
   ])('maps %s without exposing arbitrary route content', (route, page) => {
     expect(usagePage(route)).toBe(page)
     if (page) expect(isUsagePage(page)).toBe(true)
@@ -26,6 +27,7 @@ describe('closed page catalog', () => {
     expect(usagePage('new-page?private=secret', true)).toBe('missing-page')
     expect(usagePage('module/unknown', true)).toBe('missing-page')
     expect(usagePage('admin/private', true)).toBeNull()
+    expect(usagePage('stability-view/secret', true)).toBe('stability-view') // never the route, which holds a link's secret
     expect(isUsagePage('page-not-found')).toBe(true)
   })
   it('provides fixed library and configurator labels for the machine registry', () => {

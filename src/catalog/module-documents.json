@@ -4884,6 +4884,341 @@
     },
     {
       "schemaVersion": 2,
+      "id": "ringbank",
+      "key": "RINGBANK",
+      "name": "RINGBANK",
+      "version": "0.1.0-experimental",
+      "category": "effects",
+      "source": {
+        "repository": "https://github.com/sambanks/octabam",
+        "revision": "fb2e276616b2cebef5a38e9b0281566166b82b2c",
+        "path": "modules/resonator"
+      },
+      "access": {
+        "location": "Audio track FX1 or FX2 SETUP, LEVEL to RINGBANK",
+        "steps": [
+          "Select an audio track that plays.",
+          "Hold FUNC and press FX1 or FX2. Turn LEVEL to RINGBANK and press YES.",
+          "Press that FX for PIT1–PIT4, DECY and MIX; FUNC+same FX for GN, SCAL and LIM.",
+          "Bypass with MIX 0 or NONE in FX SETUP."
+        ],
+        "screenshots": [
+          "media/ot-setup-chooser.png",
+          "media/ot-controls.png"
+        ]
+      },
+      "author": {
+        "github": "ilia-murzinov",
+        "credits": [
+          "ilia-murzinov: Chamberlin ring bank DSP (octabam resonator), render gate, prior MKII testing (MIT)."
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "RINGBANK",
+        "family": "Filter",
+        "summary": "Experimental FX: four high-Q bandpass rings on every hit; PIT1–PIT4, DECY, MIX, and on SETUP GN, SCAL, LIM.",
+        "overview": "RINGBANK is a ring filter bank for FX1 or FX2. Each transient excites four Chamberlin bandpass peaks in parallel (DSP from octabam modules/resonator). Spread PIT1–PIT4 to place the bands, use DECY for tail length, and MIX for dry/wet. On FX SETUP, GN1–GN4 balance the bands, SCAL opens gain smoothly, and LIM tames the mixed peak. Catalog Resonator runs eight partials with VOIC, CHRD chords, TYPE bodies, TONE, and COLUN Colundi snap; RINGBANK keeps four detunable bandpass peaks and per-band gain. Version 0.1.0-experimental: behaviour matched the octabam port on MKII trials; treat loud SCAL and new FX2 id 0x20 as works-in-progress.",
+        "highlights": [
+          "0.1.0-experimental: first Modwerk listing of the octabam ring bank",
+          "Four detunable bandpass peaks (PIT1–PIT4); DECY and LIM shape the bank",
+          "Resonator: eight partials, chords, Colundi, TYPE bodies; RINGBANK: four peaks and GN/SCAL/LIM",
+          "Hits and noise become tuned tails; pair with Resonator on another FX for harmony elsewhere"
+        ],
+        "usage": [
+          "On a playing audio track, hold FUNC and press FX1 or FX2, turn LEVEL to RINGBANK and press YES.",
+          "Press that FX: spread PIT1–PIT4 on resonant material; DECY low = tight rings, high = long decay.",
+          "FUNC + same FX: GN1–GN4, SCAL (start low), LIM if the bank runs hot.",
+          "MIX at 0 for dry, or NONE in FX SETUP to remove the effect."
+        ]
+      },
+      "controls": [
+        {
+          "name": "PIT1",
+          "default": 32,
+          "count": 128,
+          "doc": "Band 1 centre pitch.",
+          "labels": null
+        },
+        {
+          "name": "PIT2",
+          "default": 48,
+          "count": 128,
+          "doc": "Band 2 centre pitch.",
+          "labels": null
+        },
+        {
+          "name": "PIT3",
+          "default": 64,
+          "count": 128,
+          "doc": "Band 3 centre pitch.",
+          "labels": null
+        },
+        {
+          "name": "PIT4",
+          "default": 80,
+          "count": 128,
+          "doc": "Band 4 centre pitch.",
+          "labels": null
+        },
+        {
+          "name": "DECY",
+          "default": 127,
+          "count": 128,
+          "doc": "High rings longer; low tracks the input more.",
+          "labels": null
+        },
+        {
+          "name": "MIX",
+          "default": 127,
+          "count": 128,
+          "doc": "Dry/wet; 0 is dry.",
+          "labels": null
+        },
+        {
+          "name": "GN1",
+          "default": 64,
+          "count": 128,
+          "doc": "Band 1 level.",
+          "labels": null
+        },
+        {
+          "name": "GN2",
+          "default": 64,
+          "count": 128,
+          "doc": "Band 2 level.",
+          "labels": null
+        },
+        {
+          "name": "GN3",
+          "default": 64,
+          "count": 128,
+          "doc": "Band 3 level.",
+          "labels": null
+        },
+        {
+          "name": "GN4",
+          "default": 64,
+          "count": 128,
+          "doc": "Band 4 level.",
+          "labels": null
+        },
+        {
+          "name": "SCAL",
+          "default": 1,
+          "count": 128,
+          "doc": "Smooth gain scale; 127 is former max.",
+          "labels": null
+        },
+        {
+          "name": "LIM",
+          "default": 0,
+          "count": 128,
+          "doc": "Peak limiter after MIX; 0 off.",
+          "labels": null
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": 32,
+        "location": "FX1 / FX2",
+        "conflicts": [],
+        "uiClaims": [],
+        "limitations": [
+          "FX2 preference id 0x20 (catalog Vibrato keeps 0x0b).",
+          "Part saved with id 0x0b on stock firmware still names the DARK REV slot in old projects.",
+          "SCAL 127 can clip inside the ring bank before LIM can limit output (same as octabam)."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-11-29",
+        "storage": {
+          "label": "DSP program / state",
+          "display": "571 words / 132-word state",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "USB package with LIM subst; 132 state words in r7; 99-word P tables.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "DSP instruction peak",
+          "display": "431 instructions/sample per instance",
+          "value": null,
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "tools/build/cycle_count.py on substituted ringbank.asm; USB loader budgets 400 modeled cycles.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "One instance at dear knobs with LIM on; four per core at 431 static.",
+          "cpu": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "ColdFire formatter only; no ColdFire runtime.",
+            "source": "TESTING.md"
+          },
+          "dsp": {
+            "level": "moderate",
+            "basis": "source-estimate",
+            "rationale": "431 static cycles/sample vs CHORUS 293 and SPRING REV 314 budget references.",
+            "source": "evidence/performance.json"
+          },
+          "memory": {
+            "level": "moderate",
+            "basis": "source-estimate",
+            "rationale": "571-word DSP program per core plus 132-word state block per instance.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0.1,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-11-29",
+          "conditions": "MKII, dev twin 46a4d71d; bank A A01 medium (6 tracks) / A02 empty, Part 1 stopped; base 46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007; 3 readings of 8 s a state. Frame interrupt 46.3 % before, 46.3 % installed and used nowhere, 46.4 % on T1 FX2; CPU meter 65.6 % before, 65.4 % at rest, 65.6 % in use.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "MKII dev twin: test:procedure steps 1-12 on package 8ee6b57e; matches octabam resonator by ear; Part reloads clean.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "74cdfd122630ad59fb191bfab727e19acc07f1d7",
+        "gates": [
+          "verify.py (standalone dsp_asm + peak_limiter_gate)",
+          "peak_limiter_gate under dsp_host render",
+          "Modwerk USB try: 571 words, LIM subst (dsp_packages.subst)"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Ring a hit into four bands",
+              "steps": [
+                "On a playing audio track, hold FUNC and press FX2, turn LEVEL to RINGBANK and press YES.",
+                "Press FX2: spread PIT1–PIT4 on a drum or noise hit; raise DECY to let the bands sing longer.",
+                "Turn MIX down to taste, then FUNC+FX2 for GN1–GN4 and SCAL. Add LIM if the wet layer clips.",
+                "Pick NONE in FX SETUP or set MIX to 0 to go dry."
+              ]
+            },
+            "screenshots": [
+              "media/ot-setup-chooser.png",
+              "media/ot-controls.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "394bd85a453656d717303e49a47899cd91296068168f6e6b3d7a9e0a877510df",
+          "imageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
+          "cycles": [
+            {
+              "processor": "dsp",
+              "worstCase": 431,
+              "maxConfiguration": 1724,
+              "maxInstances": 4,
+              "budget": 3120,
+              "unit": "cycles/sample",
+              "method": "static",
+              "conditions": {
+                "parameterExtremes": "cycle_count.py: main loop with LIM arm 431 cycles/sample.",
+                "parameterModulation": "verify.py scheduler paths only; no separate LFO sweep.",
+                "modeSwitching": "No modes; single proc path.",
+                "maxLoad": "Four FX2 inserts per core: 4 x 431 = 1724 of 3120 usable static cycles.",
+                "inputConditions": "Straight-line sample loop; forward branches declared in header."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "DSP program with P tables",
+                "space": "dsp-p",
+                "words": 571,
+                "wordBits": 24,
+                "bytes": 1713,
+                "scope": "shared"
+              },
+              {
+                "name": "Instance state r7 $00..$83",
+                "space": "dsp-x",
+                "words": 132,
+                "wordBits": 24,
+                "bytes": 396,
+                "scope": "instance"
+              }
+            ],
+            "perInstanceBytes": 396,
+            "sharedBytes": 1713,
+            "maxInstances": 4,
+            "totalBytes": 3297,
+            "conditions": "571 P words per core from USB build report; 132-word r7 map in manifest.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-11-29",
+            "tester": "ilia-murzinov",
+            "sourceRevision": "74cdfd122630ad59fb191bfab727e19acc07f1d7",
+            "imageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
+            "summary": "MKII, dev twin 46a4d71d: test:procedure steps 1–10 (29 Nov) and by-hand 11–12 on kept package 8ee6b57e (30 Nov), including Part store/reload and power cycle.",
+            "limitations": [
+              "Emulator rehearsal not run (--no-emulator).",
+              "Steps 11–12 ran by hand after the automated pass, not inside test:procedure.",
+              "Informal MCP trial and earlier ear checks remain in TESTING.md.",
+              "fx:audit aliasing not measured."
+            ],
+            "report": "evidence/hardware.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "ilia-murzinov, MIT. No Elektron firmware."
+      },
+      "media": [
+        {
+          "path": "media/ot-setup-chooser.png",
+          "captureType": "hardware",
+          "caption": "On a playing track, hold FUNC and press FX2, turn LEVEL to RINGBANK and press YES.",
+          "alt": "FX2 SETUP with RINGBANK highlighted in the effect list.",
+          "credit": "Ilia Murzinov",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2 SETUP",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
+            "setup": "MKII LCD over USB (png step), dev twin 46a4d71d, package 8ee6b57e, Part 1 T2 FX2, stopped transport, scale 2, 29 Nov 2026."
+          }
+        },
+        {
+          "path": "media/ot-controls.png",
+          "captureType": "hardware",
+          "caption": "Press FX2 for the performance page: place four band pitches, set decay and wet mix.",
+          "alt": "FX2 performance page with PIT1–PIT4, DECY and MIX.",
+          "credit": "Ilia Murzinov",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
+            "setup": "FX2 performance page after RINGBANK on T2; same USB capture session."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
       "id": "analog-bassdrum",
       "key": "ANALOG BD",
       "name": "Analog BD",
@@ -8769,21 +9104,24 @@
       "id": "output-matrix",
       "key": "OUTPUT MATRIX",
       "name": "Output Matrix",
-      "version": "0.1.1-experimental",
+      "version": "0.2.0-experimental",
       "category": "system",
       "access": {
-        "location": "PROJECT > CONTROL > AUDIO > OUT CFG (stock CUE CFG) > MATRIX; then CUE + LEVEL on any audio track, and MIX in the MIXER.",
+        "location": "PROJECT > CONTROL > AUDIO > OUT CFG (stock CUE CFG) > MATRIX; then CUE + LEVEL on any audio track, and MIX in the MIXER.; PROJECT > CONTROL > METRONOME > PHONES VOLUME for the click on the headphones.",
         "steps": [
           "Include Output Matrix in your build.",
           "Press PROJ (MKII), open CONTROL > AUDIO, move right into the OUT CFG box, select MATRIX and press YES.",
           "Select an audio track, hold CUE and turn LEVEL to pick its outputs; the LEV box's label always shows the destination.",
-          "Open the MIXER: MIX, labelled PHN, sets the headphone output level."
+          "Open the MIXER: MIX, labelled PHN, sets the headphone output level.",
+          "PROJECT > CONTROL > METRONOME: PHONES VOLUME (above CUE VOLUME) sets the metronome click on the headphones in MATRIX; it reads N/A in NORMAL and STUDIO."
         ],
         "screenshots": [
           "media/ot-out-cfg-menu.png",
           "media/ot-cue-held.png",
           "media/ot-cue-level-phn.png",
-          "media/ot-mixer-phn.png"
+          "media/ot-mixer-phn.png",
+          "media/ot-metronome-na.png",
+          "media/ot-metronome-phones.png"
         ]
       },
       "author": {
@@ -8798,17 +9136,19 @@
         "label": "Any track to MAIN, CUE or PHONES",
         "family": "Output routing",
         "summary": "Turn the headphone jack into a third assignable output pair and pick each track's outputs with CUE + LEVEL.",
-        "overview": "Adds MATRIX beside NORMAL and STUDIO in PROJECT > CONTROL > AUDIO (the box stock calls CUE CFG, titled OUT CFG with the module). In MATRIX, LEVEL sets a track's level and CUE + LEVEL chooses where it plays: MAIN, CUE or PHONES as stereo pairs in any combination, or a single mono jack of the six (track L+R summed at half each, so a centred sound keeps its level). The choice is stored in the Part, so it survives SRC page resets, Part reload and project save. The MIXER's MIX knob becomes the PHONES output level. Inputs keep their stock DIR routing to MAIN.",
+        "overview": "Adds MATRIX beside NORMAL and STUDIO in PROJECT > CONTROL > AUDIO (the box stock calls CUE CFG, titled OUT CFG with the module). In MATRIX, LEVEL sets a track's level and CUE + LEVEL chooses where it plays: MAIN, CUE or PHONES as stereo pairs in any combination, or a single mono jack of the six (track L+R summed at half each, so a centred sound keeps its level). The choice is stored in the Part, so it survives SRC page resets, Part reload and project save. The MIXER's MIX knob becomes the PHONES output level. Inputs keep their stock DIR routing to MAIN. In CONTROL > METRONOME, PHONES VOLUME sets the click on the headphones beside stock's CUE VOLUME and MAIN VOLUME, and is saved with the project.",
         "highlights": [
           "Three stereo output pairs: MAIN, CUE and the headphone jack.",
           "Per track: any combination of MAIN, CUE and PHONES, or one mono jack (MAIN L/R, CUE L/R, PHONES L/R).",
           "Routing lives in the Part: SRC page resets and track clears leave it alone.",
-          "With MASTER TRACK on, tracks routed to MAIN feed the master and track 8's destination picks where the master plays."
+          "With MASTER TRACK on, tracks routed to MAIN feed the master and track 8's destination picks where the master plays.",
+          "Its own metronome level on PHONES (CONTROL > METRONOME > PHONES VOLUME), beside stock's CUE and MAIN VOLUME, saved with the project."
         ],
         "usage": [
           "PROJECT > CONTROL > AUDIO: select OUT CFG > MATRIX and press YES.",
           "On a track, the LEV box is labelled with the destination (MN, PHN, ...). Hold CUE and turn LEVEL to change it.",
-          "In the MIXER, MIX (labelled PHN) sets the PHONES output level. Choose NORMAL or STUDIO again to return to stock behaviour."
+          "In the MIXER, MIX (labelled PHN) sets the PHONES output level. Choose NORMAL or STUDIO again to return to stock behaviour.",
+          "CONTROL > METRONOME: PHONES VOLUME, CUE VOLUME and MAIN VOLUME set the click on each output in MATRIX (PHONES VOLUME reads N/A outside it)."
         ]
       },
       "controls": [],
@@ -8832,11 +9172,11 @@
         "recorded": "Measured in the ColdFire port (instructions) and from the build report",
         "storage": {
           "label": "Memory",
-          "display": "1,678 B DRAM + 671 DSP P words + 193 DSP Y words",
-          "value": 4270,
+          "display": "2,314 B DRAM + 671 DSP P words + 193 DSP Y words",
+          "value": 4906,
           "unit": "bytes",
           "method": "static",
-          "conditions": "ColdFire unit .text 1,532 B and .data 146 B (m68k-elf-as section sizes of matrix.s); DSP P code 657 words and a 14-word table in SPRING REV's harvested span on core 0 (727 + 42 before 0.1.1); DSP Y $c00..$cc0. No per-track copies, no audio buffers.",
+          "conditions": "ColdFire unit .text 2,074 B and .data 240 B (m68k-elf-as section sizes of matrix.s; 1,532 B and 146 B before 0.2.0); DSP P code 657 words and a 14-word table in SPRING REV's harvested span on core 0 (727 + 42 before 0.1.1); DSP Y $c00..$cc0. No per-track copies, no audio buffers.",
           "source": "TESTING.md"
         },
         "processing": {
@@ -8870,20 +9210,20 @@
           }
         },
         "cpuPrice": {
-          "value": 0.1,
+          "value": 0,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-11-21",
-          "conditions": "Octatrack MKII, owner scratch bank A pattern A01, saved Part 4, trigs on audio tracks 1–7 and an empty starting inventory. Release sources rebuilt for this twin’s base binding; base 8850f5399c453b9c (development twin, ef6099b0a); 8 s per reading. Frame interrupt 32.7 % before, 32.8 % installed and used nowhere; CPU meter 45.3 % before, 45.5 % at rest.",
+          "date": "2026-12-02",
+          "conditions": "Octatrack MKII, the author's scratch project (OUT CFG not MATRIX), a pattern with trigs on audio tracks, transport stopped, empty starting inventory. Release sources rebuilt for this twin's base binding; base f0e8ff53a073e4e6 (development twin of base/octatrack-next 0.8.6 with Output Matrix 0.2.0 trust rows; sample editor left out to fit a flash slot); 3 readings of 8 s a state. Frame interrupt 35.9 % before, 34.9 % installed and used nowhere; CPU meter 49.4 % before, 48.3 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "The image gate passes 117 checks under the ColdFire port: every destination, mono sums, MAIN against stock, the level law, MKII, MASTER, mute, DIR, the declick, every mode-conversion rule by the keys (including track 8 as the master and the power-cycle copies), CC 51 out and a power cycle. On an MKII the author tested routing, levels, the MIXER, everyday flows, saving and power and the conversion (functional report, 7–9 Oct 2026). No timed stress run, no chip timing. 0.1.1 over USB on the MKII (RAM-booted beta base, 16 Oct 2026): MATRIX on and off, the always-on LEV label, routing to MAIN, CUE, PHONES, a mono jack and OFF, and the PHONES level all passed and, on the flashed base, a power cycle kept MATRIX, the routing and the module set (the LEV box needed a redraw).",
+        "summary": "The image gate passes 117 checks under the ColdFire port: every destination, mono sums, MAIN against stock, the level law, MKII, MASTER, mute, DIR, the declick, every mode-conversion rule by the keys (including track 8 as the master and the power-cycle copies), CC 51 out and a power cycle. On an MKII the author tested routing, levels, the MIXER, everyday flows, saving and power and the conversion (functional report, 7–9 Oct 2026). No timed stress run, no chip timing. 0.1.1 over USB on the MKII (RAM-booted beta base, 16 Oct 2026): MATRIX on and off, the always-on LEV label, routing to MAIN, CUE, PHONES, a mono jack and OFF, and the PHONES level all passed and, on the flashed base, a power cycle kept MATRIX, the routing and the module set (the LEV box needed a redraw). 0.2.0 (PHONES VOLUME): the gate's metronome and project-file checks under the port, and on an MKII over USB the row, N/A outside MATRIX and the three outputs' clicks set independently all passed (1 Dec 2026).",
         "hardwareStatus": "reported",
-        "evidenceRevision": "44738eaf4d935438bfae0899dd5287e2b2d10b20",
+        "evidenceRevision": "dd7eb9f6facadf484f7a38a7a8bbe1aaee7d2282",
         "gates": [
           "modules/output-matrix/verify.py"
         ],
@@ -8901,13 +9241,15 @@
               "media/ot-out-cfg-menu.png",
               "media/ot-cue-held.png",
               "media/ot-cue-level-phn.png",
-              "media/ot-mixer-phn.png"
+              "media/ot-mixer-phn.png",
+              "media/ot-metronome-na.png",
+              "media/ot-metronome-phones.png"
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.1-experimental",
-          "sourceSha256": "96b9783ca53ef04a828673220e884409338821683ddaf004a5bb5a6c1370ebdc",
-          "imageSha256": "5ca0afbf038e17f7919c4d7cfb6ef518e3a4d9c41a12cfa69f59f1ac64a2acc4",
+          "moduleVersion": "0.2.0-experimental",
+          "sourceSha256": "09e0e36e0d81409c5105e189cf8069c48ee0857eb23aadf4c1a80fd38b85bd4d",
+          "imageSha256": "0c9944e277800cf1319ff8d43d8d9f054d480553679bf9996c803fd2fec8f348",
           "cycles": [
             {
               "processor": "dsp",
@@ -8928,8 +9270,8 @@
             },
             {
               "processor": "coldfire",
-              "worstCase": 229,
-              "maxConfiguration": 229,
+              "worstCase": 241,
+              "maxConfiguration": 241,
               "maxInstances": 1,
               "budget": 9650,
               "unit": "cycles/block",
@@ -8938,7 +9280,7 @@
                 "parameterExtremes": "Every destination per track, levels 0..127, MASTER on and off.",
                 "parameterModulation": "Level changes every other frame; not routed through LFOs or locks.",
                 "modeSwitching": "All eight tracks changing destination in one frame (the declick path for each).",
-                "maxLoad": "The level-page detour, once a frame: 189 executed instructions typical, 229 at most. Budget: 10% of a 362.8 us frame at 266 MHz. The mode conversion (16 banks x 8 Parts) runs once per switch in the UI task, outside the frame.",
+                "maxLoad": "The level-page detour, once a frame: 0.1.1 measured 189 executed instructions typical and 229 at most; 0.2.0 adds the PHONES VOLUME word on that path, 12 instructions at most (counted from the code, not re-measured), so 241. Budget: 10% of a 362.8 us frame at 266 MHz. The mode conversion (16 banks x 8 Parts) runs once per switch in the UI task, outside the frame; the project-file line handler runs once per loaded line in the card task.",
                 "inputConditions": "Independent of audio. Executed instructions; cycles and cache effects are not modelled."
               },
               "report": "TESTING.md"
@@ -8947,19 +9289,19 @@
           "memory": {
             "regions": [
               {
-                "name": "ColdFire code and the AUDIO page tables stock code points at (DRAM unit .text)",
+                "name": "ColdFire code and the AUDIO and METRONOME page tables stock code points at (DRAM unit .text)",
                 "space": "sdram",
-                "words": 1532,
+                "words": 2074,
                 "wordBits": 8,
-                "bytes": 1532,
+                "bytes": 2074,
                 "scope": "shared"
               },
               {
-                "name": "ColdFire data: routing state and names (DRAM unit .data)",
+                "name": "ColdFire data: routing state, names, project-file keys and the PHONES VOLUME text (DRAM unit .data)",
                 "space": "sdram",
-                "words": 146,
+                "words": 240,
                 "wordBits": 8,
-                "bytes": 146,
+                "bytes": 240,
                 "scope": "shared"
               },
               {
@@ -8988,27 +9330,26 @@
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 4270,
+            "sharedBytes": 4906,
             "maxInstances": 1,
-            "totalBytes": 4270,
-            "conditions": "From the static build's runtime ELF and the DSP placement report. Detours patch stock instructions in place; the level-page words and battery-RAM copies the module uses are stock's. No heap; ColdFire stack use is the callers' frames plus at most 48 bytes (set_mode's saved registers and the conversion's call chain).",
+            "totalBytes": 4906,
+            "conditions": "From the static build's runtime ELF and the DSP placement report. Detours patch stock instructions in place; the level-page words and battery-RAM copies the module uses are stock's. No heap; ColdFire stack use is the callers' frames plus at most 48 bytes (set_mode's saved registers and the conversion's call chain). PHONES VOLUME is kept in 2 bytes of battery RAM the module holds (0x100f8f30, battery-ram.json).",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-10-16",
+            "testedOn": "2026-12-01",
             "tester": "npp1993",
-            "sourceRevision": "44738eaf4d935438bfae0899dd5287e2b2d10b20",
-            "imageSha256": "5ca0afbf038e17f7919c4d7cfb6ef518e3a4d9c41a12cfa69f59f1ac64a2acc4",
-            "summary": "Over USB on an Octatrack MKII: a RAM-booted beta base built from this source (identity 3e3e3de1..., MAIN 5ca0afbf...) with the 0.1.1 package (e2df2fbf...) installed by trial, rollback and then trial and keep. The author checked: the switch into MATRIX and back to NORMAL, the always-on destination label in the LEV box, CUE + LEVEL routing to MAIN, CUE, PHONES, a mono jack and OFF on a playing track with the audio where the label says, and MIX as the PHONES level. All passed. Then flashed the same base: with MATRIX selected and a track on MNL, a power cycle restored all seven installed modules, MATRIX and the routing; the LEV box first showed stock's split bars until CUE redrew it.",
+            "sourceRevision": "dd7eb9f6facadf484f7a38a7a8bbe1aaee7d2282",
+            "imageSha256": "0c9944e277800cf1319ff8d43d8d9f054d480553679bf9996c803fd2fec8f348",
+            "summary": "Over USB on an Octatrack MKII: a RAM-booted beta base 0.8.6 built from this source on main's 0.8.5 (identity d98e1b35..., MAIN 0c9944e2...) with the 0.2.0 package (1e692d54...) as a trial in RAM, beside 13 other modules the base restored. The author checked: PHONES VOLUME is the row above CUE VOLUME and reads N/A outside MATRIX; in MATRIX it sets the click in the headphones; CUE VOLUME and MAIN VOLUME still set the click on CUE and MAIN, independently of it. All passed. The trial logged no crash, stall, freeze or skipped track. Then the same base was flashed: it restored 13 modules from the card, and the 0.2.0 package, Analog BD 0.1.7 and Recorder Loop Fix 0.1.0 rebound to it were installed and kept (16 saved, 16 live).",
             "limitations": [
-              "One power cycle on the flashed base; no project save and reload or Part reload on this version over USB. After the power cycle the LEV box showed stock's split bars until CUE redrew the page (display only; routing was right).",
-              "Output Matrix alone on the base; MASTER TRACK, STUDIO, conversions in other Parts and banks and CC 51 out not checked on the unit for this version.",
-              "Checked by ear; no audio recording or chip timing. The smaller DSP code's identical output is shown in the emulator only.",
-              "The first trial's rollback was refused once (needs-recovery) and completed by the base without a further command.",
-              "One MKII; no MKI."
+              "Project save and reload of PHONES VOLUME, and a power cycle keeping it, were run in the emulator only (verify.py checks 12 and 13), not on the unit.",
+              "The trial's rollback at the end was asked while the pattern played, so the base stopped the transport and refused it (its answer to any change asked while playing); PLAY restarted it.",
+              "Checked by ear; no audio recording or chip timing. One MKII; no MKI.",
+              "The base this records is main's 0.8.5 plus this source (d98e1b35); base/octatrack-next's 0.8.6 with the same source (a1ac4d53) has not run on a unit."
             ],
             "report": "evidence/usb-hardware.md"
           }
@@ -9032,8 +9373,8 @@
             "page": "PROJECT > CONTROL > AUDIO",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "a9d5e3b8fcd11c8bbec777866699c1a389b6034025feadcdb35d619a31962996",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "19265d95d37d1ad57f20512c06118d3d53770ca59d8c44da97374cd954a21dba",
             "setup": "Headless ot_emu; MKII panel; empty disposable card (fresh project); stopped transport; actual 128×64 LCD pixels at integer scale 6."
           }
         },
@@ -9049,8 +9390,8 @@
             "page": "SRC page, CUE held",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "a9d5e3b8fcd11c8bbec777866699c1a389b6034025feadcdb35d619a31962996",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "19265d95d37d1ad57f20512c06118d3d53770ca59d8c44da97374cd954a21dba",
             "setup": "Headless ot_emu; MKII panel; empty disposable card (fresh project); stopped transport; actual 128×64 LCD pixels at integer scale 6."
           }
         },
@@ -9066,8 +9407,8 @@
             "page": "SRC page, CUE + LEVEL",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "a9d5e3b8fcd11c8bbec777866699c1a389b6034025feadcdb35d619a31962996",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "19265d95d37d1ad57f20512c06118d3d53770ca59d8c44da97374cd954a21dba",
             "setup": "Headless ot_emu; MKII panel; empty disposable card (fresh project); stopped transport; actual 128×64 LCD pixels at integer scale 6."
           }
         },
@@ -9083,8 +9424,42 @@
             "page": "MIXER",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "a9d5e3b8fcd11c8bbec777866699c1a389b6034025feadcdb35d619a31962996",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "19265d95d37d1ad57f20512c06118d3d53770ca59d8c44da97374cd954a21dba",
+            "setup": "Headless ot_emu; MKII panel; empty disposable card (fresh project); stopped transport; actual 128×64 LCD pixels at integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-metronome-na.png",
+          "captureType": "emulator",
+          "caption": "PROJECT > CONTROL > METRONOME gains PHONES VOLUME above CUE VOLUME. Outside MATRIX it reads N/A: the headphones there play stock's MAIN/CUE blend, clicks included.",
+          "alt": "Actual Octatrack LCD: CONTROL METRONOME list with TIME SIG. NUMER. 4/4, TIME SIG. DENOM. 4/4, PREROLL OFF and PHONES VOLUME N/A highlighted.",
+          "credit": "Nathaniel Pavel",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "PROJECT > CONTROL > METRONOME",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "19265d95d37d1ad57f20512c06118d3d53770ca59d8c44da97374cd954a21dba",
+            "setup": "Headless ot_emu; MKII panel; empty disposable card (fresh project); stopped transport; actual 128×64 LCD pixels at integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-metronome-phones.png",
+          "captureType": "emulator",
+          "caption": "In MATRIX, PHONES VOLUME sets the metronome click on the headphones (0 to 127); CUE VOLUME and MAIN VOLUME still set it on CUE and MAIN. Try PHONES 127 and CUE 0 to hear the click only in the headphones.",
+          "alt": "Actual Octatrack LCD: CONTROL METRONOME list with TIME SIG. NUMER. 4/4, TIME SIG. DENOM. 4/4, PREROLL OFF and PHONES VOLUME 32 highlighted.",
+          "credit": "Nathaniel Pavel",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "PROJECT > CONTROL > METRONOME",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "19265d95d37d1ad57f20512c06118d3d53770ca59d8c44da97374cd954a21dba",
             "setup": "Headless ot_emu; MKII panel; empty disposable card (fresh project); stopped transport; actual 128×64 LCD pixels at integer scale 6."
           }
         }
@@ -16731,6 +17106,307 @@
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "ace30d0ffa6b1ee4e52537b20266a93c9133abc62274eaf31f28bf30b27f2caf",
             "setup": "The author's Octatrack MKI, OS 1.40C, a development twin (4c7eb79b) of the beta base RAM-booted over USB, UNGEMACH 0.1.0-experimental (package 37d7a278) in a trial, track 1 on UNGEMACH at its Part defaults, stopped transport. The LCD read over USB (png), actual pixels scaled 3x. UI capture only."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
+      "id": "arr-rows",
+      "key": "ARR ROWS",
+      "name": "Arr Rows",
+      "version": "0.2.0-experimental",
+      "category": "system",
+      "access": {
+        "location": "The arrangement editor",
+        "steps": [
+          "Open the arrangement editor (MKII: ARR, then EDIT; MKI: FUNC + PATTERN for arrangement mode, then FUNC + BANK and EDIT).",
+          "Put the cursor on the first row you want, hold CUE and press DOWN (or UP) until the rows are marked.",
+          "Press FUNC + REC to copy them, or FUNC + PLAY to clear them.",
+          "Move the cursor to where they should go and press FUNC + STOP to replace that row with them (or select rows first to replace those), or hold CUE and press FUNC + STOP to insert them.",
+          "Hold CUE and press LEFT or RIGHT to move the selected rows (or the cursor row) up or down one place; the marks and the cursor move with them.",
+          "Press the same keys again in the same place to undo the paste, clear or insert."
+        ],
+        "screenshots": [
+          "media/ot-select.png",
+          "media/ot-copy.png",
+          "media/ot-paste.png",
+          "media/ot-move.png"
+        ]
+      },
+      "author": {
+        "github": "Andrey-Sidorkin",
+        "credits": [
+          "Andrey-Sidorkin: the module, its research, tests and documentation."
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "Select, copy and paste many arrangement rows",
+        "family": "Editing",
+        "summary": "Select several rows in the arrangement editor and copy, clear, paste or insert them together, also into another arrangement.",
+        "overview": "Stock copies, clears and pastes one arrangement row at a time. Arr Rows adds a selection: hold CUE and press UP or DOWN to mark rows from the cursor, then the usual FUNC + REC, FUNC + PLAY and FUNC + STOP act on all of them. FUNC + STOP replaces the selected rows, or the cursor row, with the copied rows; CUE + FUNC + STOP inserts them and moves what follows down. CUE + LEFT and CUE + RIGHT move the selected rows up and down. The copied rows stay until power off, so a section of one arrangement can go into another. Without a selection everything is stock, and the arrangement is saved in stock's own format.",
+        "highlights": [
+          "CUE + UP/DOWN marks rows; their numbers show inverted.",
+          "FUNC + REC, FUNC + PLAY and FUNC + STOP act on the selection; repeating a paste, clear or insert in the same place undoes it, as stock does for one row.",
+          "CUE + FUNC + STOP inserts the copied rows at the cursor; LOOP and JUMP targets below move with their rows.",
+          "CUE + LEFT/RIGHT move the selected rows, or the cursor row, up or down one place; LOOP and JUMP targets follow their rows.",
+          "Copied rows survive ARR CHANGE: paste them into another arrangement.",
+          "No stock code patched, no file format change, no setting."
+        ],
+        "usage": [
+          "Open the arrangement editor (MKII: ARR, then EDIT; MKI: FUNC + PATTERN for arrangement mode, then FUNC + BANK and EDIT).",
+          "Put the cursor on the first row you want, hold CUE and press DOWN (or UP) until the rows are marked.",
+          "Press FUNC + REC to copy them, or FUNC + PLAY to clear them.",
+          "Move the cursor to where they should go and press FUNC + STOP to replace that row with them (or select rows first to replace those), or hold CUE and press FUNC + STOP to insert them.",
+          "Hold CUE and press LEFT or RIGHT to move the selected rows (or the cursor row) up or down one place; the marks and the cursor move with them.",
+          "Press the same keys again in the same place to undo the paste, clear or insert."
+        ]
+      },
+      "controls": [],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "Project sequencer",
+        "conflicts": [],
+        "uiClaims": [
+          "key:CUE+UP@ARRANGER",
+          "key:CUE+DOWN@ARRANGER",
+          "key:CUE+RIGHT@ARRANGER",
+          "key:CUE+LEFT@ARRANGER",
+          "key:FUNC+REC@ARRANGER",
+          "key:FUNC+PLAY@ARRANGER",
+          "key:FUNC+STOP@ARRANGER",
+          "key:CUE+FUNC+STOP@ARRANGER",
+          "key:FUNC+DOWN@ARRANGER",
+          "screen:ARRANGEMENT EDITOR"
+        ],
+        "limitations": [
+          "OS 1.40C, tested on an MKI (the developer's own checks: 0.1.0 on base 0.7.5, 0.2.0 build 50bb1e6b2 on base 0.7.13); not tested on an MKII.",
+          "In the arrangement editor, CUE + UP/DOWN still move the cursor as UP/DOWN do, and now also mark rows; CUE + LEFT/RIGHT move rows instead of changing columns; after rows were copied here, FUNC + STOP replaces the cursor row with them instead of pasting stock's one copied row until the next stock copy. Remove the module to restore stock behaviour.",
+          "The copied rows live in RAM until power off or until the module is removed.",
+          "A paste or insert that would pass 256 rows is refused with stock's ROW LIMIT REACHED."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-11-29",
+        "storage": {
+          "label": "ColdFire code",
+          "display": "17332 bytes",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "npm run module:dev -- arr-rows --build-only: one ColdFire unit, three runtime hooks, 15 relocations, no stock-code sites, no DSP code. The state holds the clipboard and the undo copy, 256 rows of 22 bytes each.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "ColdFire worst event",
+          "display": "131124 cycles/event",
+          "value": null,
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "A few compares per key and tick; a copy, paste, clear or insert walks at most 256 rows once and sums them twice, only when pressed in the editor. Nothing per sample or frame.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "UI task: key events, the 60 Hz tick and the composed frame while the editor is open.",
+          "cpu": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "Panel-event work only; the row walks run once per editing key press.",
+            "source": "TESTING.md"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "No DSP code: the module only edits the working arrangement on key presses, on the ColdFire.",
+            "source": "manifest.py"
+          },
+          "memory": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "A 3.8 KB unit and 11 KB of state.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0.1,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-11-29",
+          "conditions": "D02, Part 1 (saved), pattern mode, stopped; base development twin 46c30886 of base 0.8.2 (release 24e480c4 flashed), RAM-booted; 3 readings of 8 s a state. Frame interrupt 56.6 % before, 56.7 % installed and used nowhere; CPU meter 64.9 % before, 65.2 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "Host gate (verify.py, 98 checks); stock key routing measured under ot_emu (MKI panel). On the developer's MKI: selecting, copying, clearing, pasting, inserting and undo (0.1.0, base 0.7.5); FUNC + DOWN on a HALT row keeping both HALTs, FUNC + DOWN on other rows and FUNC + UP as stock, and moving rows up and down with the editor scrolling along and the row ahead in view (0.2.0, build 50bb1e6b2, base 0.7.13, beside USB AUDIO), as the developer reported them. Release run, 29 November 2026: npm run test:procedure on package 46e75872 (source 96870f9c), steps 1-10 passed on the MKI (development twin 46c30886 of base 0.8.2). The developer's stage on this package, kept on the flashed base 0.8.2: every control, Part and project reload and a power cycle, reported working.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "96870f9c4e36c1fe5270e3300c214dcdf5029da3",
+        "gates": [
+          "modules/arr-rows/verify.py"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Open the arrangement editor (MKII: ARR, then EDIT; MKI: FUNC + PATTERN for arrangement mode, then FUNC + BANK and EDIT).",
+                "Put the cursor on the first row you want, hold CUE and press DOWN (or UP) until the rows are marked.",
+                "Press FUNC + REC to copy them, or FUNC + PLAY to clear them.",
+                "Move the cursor to where they should go and press FUNC + STOP to replace that row with them (or select rows first to replace those), or hold CUE and press FUNC + STOP to insert them.",
+                "Hold CUE and press LEFT or RIGHT to move the selected rows (or the cursor row) up or down one place; the marks and the cursor move with them.",
+                "Press the same keys again in the same place to undo the paste, clear or insert."
+              ]
+            },
+            "screenshots": [
+              "media/ot-select.png",
+              "media/ot-copy.png",
+              "media/ot-paste.png",
+              "media/ot-move.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.2.0-experimental",
+          "sourceSha256": "ac5339f0ecc4d0c6c24ec8e3d7b612e76fdd08f7503aed0b8527427287f980c2",
+          "imageSha256": "46e758728ef3d285805590c4df76396b5dd01d2d69728a3474c89b4078b4be19",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 131124,
+              "maxConfiguration": 131124,
+              "maxInstances": 1,
+              "budget": 26600000,
+              "unit": "cycles/event",
+              "method": "emulator",
+              "conditions": {
+                "parameterExtremes": "The dearest key press: CUE + FUNC + STOP inserting 56 copied rows at row 0 of a 200-row arrangement (256 after it: the largest undo copy, row move and target pass). Executed instructions between the base's key site 0x40061dc8 and its return 0x40061dce, read with ot_emu's watch/hits (octabam f7d72906, the adapted emulator, --dsp --dsp-rt, MKI panel), on the beta base 0.7.5 built from the developer's 1.40C, package a0e796c2 (source 80e94f2be), 17 November 2026: 131,124 instructions, the module's message box and editor redraw included; its undo 96,899. Instructions, not cycles: at a few cycles each still about two hundred times under the budget. Measured on 0.1.0-experimental; 0.2.0 adds the move (CUE + LEFT/RIGHT), a single pass over at most 256 rows, cheaper than this insert.",
+                "parameterModulation": "Not applicable: the module has no parameters, LFO destinations or MIDI CCs; it acts only on key presses in the arrangement editor.",
+                "modeSwitching": "A Part change (FUNC + MIDI, Part 3) between the stress run's two halves of 20 presses, the editor reopened after it; on the unit, 12 Part switches in device:test with the package installed.",
+                "maxLoad": "One instance only (a ColdFire key handler); the dearest press walks the largest arrangement, 256 rows, once, with the arrangement playing in the stress run.",
+                "inputConditions": "Not applicable: no audio input. The worst data is the largest arrangement (256 rows) and the largest clipboard (56 rows inserted at row 0)."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 5996,
+                "wordBits": 8,
+                "bytes": 5996,
+                "scope": "shared"
+              },
+              {
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 11336,
+                "wordBits": 8,
+                "bytes": 11336,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 17332,
+            "maxInstances": 1,
+            "totalBytes": 17332,
+            "conditions": "From the header of the USB package 46e75872 (ABI 8). The bss holds the clipboard and the undo copy (256 rows of 22 bytes each); no DSP memory, no stock blocks reused, the stack is the UI task's own.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKI",
+            "testedOn": "2026-11-29",
+            "tester": "Andrey-Sidorkin",
+            "sourceRevision": "96870f9c4e36c1fe5270e3300c214dcdf5029da3",
+            "imageSha256": "46e758728ef3d285805590c4df76396b5dd01d2d69728a3474c89b4078b4be19",
+            "summary": "On the developer's Octatrack MKI (OS 1.40C), package 46e75872 built from 96870f9c: npm run test:procedure steps 1-10 passed on a development twin 46c30886 of base 0.8.2 (scripted pass with 12 Part switches, a 90 s soak of 1800 operations, cost at rest +0.1 % of a frame, rolled back, Part put back). Earlier on the same unit, as the developer reported them: selecting, copying, clearing, pasting, inserting and undo (0.1.0, base 0.7.5); moving rows up and down with the editor scrolling along, and FUNC + DOWN on a HALT row keeping both HALTs (0.2.0, build 50bb1e6b2, base 0.7.13, beside USB AUDIO). The developer then kept this package on the flashed base 0.8.2 (24e480c4) and reported every control by the README's steps, a Part reload, a project save and reload, and a power cycle working.",
+            "limitations": [
+              "Not run: the emulator rehearsal (no emulator session in this run).",
+              "Not tested on an MKII.",
+              "Not tested beside other modules on this package (kept as the only module in the set).",
+              "No audio path: listening, MAIN and CUE recording and two instances do not apply to a key-press module."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original module by Andrey Sidorkin, MIT. No firmware, extracted stock code or built images are included."
+      },
+      "media": [
+        {
+          "path": "media/ot-select.png",
+          "captureType": "emulator",
+          "caption": "Hold CUE and press DOWN in the arrangement editor: the selected rows' numbers show inverted (here rows 002-007, the list scrolled).",
+          "alt": "The arrangement editor with row numbers 002 to 007 inverted and the cursor on row 007.",
+          "credit": "Andrey-Sidorkin (headless capture)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "ARRANGEMENT EDITOR",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+            "setup": "Headless ot_emu (the adapted emulator, octabam tools), MKI panel, --dsp --dsp-rt, stopped transport; the Modwerk beta base 0.7.13 built from the developer's own 1.40C with package 46e75872 installed over the emulated USB; eight rows set to A01-A08 by poking the working arrangement's pattern bytes; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-copy.png",
+          "captureType": "emulator",
+          "caption": "FUNC + REC copies the selected rows; stock's message box says how many.",
+          "alt": "The arrangement editor with a message box reading COPY 6 ROWS.",
+          "credit": "Andrey-Sidorkin (headless capture)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "ARRANGEMENT EDITOR",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+            "setup": "Headless ot_emu (the adapted emulator, octabam tools), MKI panel, --dsp --dsp-rt, stopped transport; the Modwerk beta base 0.7.13 built from the developer's own 1.40C with package 46e75872 installed over the emulated USB; eight rows set to A01-A08 by poking the working arrangement's pattern bytes; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-paste.png",
+          "captureType": "emulator",
+          "caption": "With rows 001-002 selected, FUNC + STOP replaced them with the six copied rows; the rows below moved down.",
+          "alt": "The arrangement editor after a paste: rows 001 to 006 hold patterns A03 to A08.",
+          "credit": "Andrey-Sidorkin (headless capture)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "ARRANGEMENT EDITOR",
+            "shows": "location-and-controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+            "setup": "Headless ot_emu (the adapted emulator, octabam tools), MKI panel, --dsp --dsp-rt, stopped transport; the Modwerk beta base 0.7.13 built from the developer's own 1.40C with package 46e75872 installed over the emulated USB; eight rows set to A01-A08 by poking the working arrangement's pattern bytes; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-move.png",
+          "captureType": "emulator",
+          "caption": "Hold CUE and press RIGHT twice: the marked rows A04-A06 move down two places, past A07 and A08; the marks and the cursor move with them.",
+          "alt": "The arrangement editor with rows 004 to 006 marked, holding A04, A05 and A06, below A07 and A08.",
+          "credit": "Andrey-Sidorkin (headless capture)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "ARRANGEMENT EDITOR",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+            "setup": "Headless ot_emu (the adapted emulator, octabam tools), MKI panel, --dsp --dsp-rt, stopped transport; the Modwerk beta base 0.7.13 built from the developer's own 1.40C with package 46e75872 installed over the emulated USB; eight rows set to A01-A08 by poking the working arrangement's pattern bytes; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
           }
         }
       ]

@@ -41,13 +41,16 @@ def update_name(identity):
 CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'controller_association.c', 'controller_association.h',
                              'controller_write_lease.c', 'controller_write_lease.h', 'controller_write_policy.c',
                              'controller_transport.c', 'controller_transport.h', 'controller_board.c', 'controller_board.h')
-# Built for size (RAM boot keeps MAIN under 1.25 MiB): engine-task and boot-only units, never reached from the USB
-# or frame interrupts or with interrupts masked. boot_anim.c is paced by DTIM3, not by instruction counts, so it
-# can only draw fewer frames in its 3.5 s. Units an interrupt reaches (ep0, vendor, transfer, manager, selection,
-# the saved-set session/export and modset export-idle seam) and units holding or called under a mask
-# (loader, dsp, stock hooks, metadata admission/lifetime/Part helpers and controller association/write leases)
-# stay at the kit's -O2.
-SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c')
+# Built for size (RAM boot keeps MAIN under 1.25 MiB, the packed base inside its flash slot): task and boot-only
+# units, never reached from the USB or frame interrupts or with interrupts masked. boot_anim.c is paced by DTIM3,
+# not by instruction counts, so it can only draw fewer frames in its 3.5 s. part_menu.c and midi_generators.c run
+# on the UI task only (their stock sites, ev_key/ev_enc/ev_tick/ev_draw, the UI tick's mw_ui_tick and their key
+# layers); their one masked stretch is a copy of a table of at most 7 or 16 rows (pm_entries, mg_generators), a
+# loop no longer at -Os than at -O2. Units an interrupt reaches (ep0, vendor, transfer, manager, selection,
+# settings, diag, the saved-set session/export and modset export-idle seam) and units holding or called under a
+# mask for longer (loader, dsp, stock hooks, metadata admission/lifetime/Part helpers, the sample editor, the
+# LFO PMTR table and controller association/write leases) stay at the kit's -O2.
+SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c')
 VOLATILE_SERVICE_SOURCES = ('volatile_service.c', 'volatile_service.h')
 # Fixed, default-empty private trust storage; no public admission flags.
 MACHINE_TRUST_SOURCES = ('machine_admission.c', 'machine_admission.h',
@@ -1123,9 +1126,112 @@ ON_DEMAND_EDITS = {
 for _name, _edits in ON_DEMAND_EDITS.items():
     WIDTH_EDITS[_name] = WIDTH_EDITS.get(_name, ()) + _edits
 
+# An effect whose init reads its Y buffer base reads it from its slot's table entry the moment its id reaches the slot. A
+# Part or bank change, or stock's own apply, puts it there before the manager plans, and the entry still names the block
+# the slot last ran a reader on, which the planner may since have freed and handed to another slot: both effects then ran
+# in one block (#2274). The planner prefers that block when it is free, so the plan matches what such an init read, and
+# tells the manager when another slot holds it (SHARED_BUFFER_EDITS parks the slot until its entry is rewritten).
+# Applied with WIDTH_EDITS, so test_window_buffers.c covers it.
+BUFFER_ENTRY_EDITS = {
+    'buffers.h': (
+        ('unsigned dl_buffers_entry(unsigned i);\n',
+         'unsigned dl_buffers_entry(unsigned i);\n'
+         '/* Modwerk (#2274): the block slot i\'s table entry names (what its effect\'s init reads now), DL_BUF_NONE when none of\n'
+         ' * its kind; 1 when another slot holds that block (live, or planned while a plan is open) or it names none; 1 when the\n'
+         ' * entry holds the block planned for the slot. */\n'
+         'unsigned dl_buffers_held(const struct dl_buffers *,unsigned i);\n'
+         'unsigned dl_buffers_shared(const struct dl_buffers *,unsigned i);\n'
+         'unsigned dl_buffers_ready(const struct dl_buffers *,unsigned i);\n'),
+    ),
+    'buffers.c': (
+        ('        if(b->live[i]!=DL_BUF_NONE && (free>>b->live[i]&1u)) n=b->live[i];\n'
+         '        else while(!((free>>n)&1u)) ++n;\n',
+         '        unsigned held=dl_buffers_held(b,i);\n'
+         '        if(b->live[i]!=DL_BUF_NONE && (free>>b->live[i]&1u)) n=b->live[i];\n'
+         '        else if(held!=DL_BUF_NONE && (free>>held&1u)) n=held;   /* what an init there reads now (#2274) */\n'
+         '        else while(!((free>>n)&1u)) ++n;\n'),
+        ('        for(unsigned e=0;e<8;++e) b->want[c][e]=b->saved[c][e];\n    b->open=0;\n}\n',
+         '        for(unsigned e=0;e<8;++e) b->want[c][e]=b->saved[c][e];\n    b->open=0;\n}\n'
+         'unsigned dl_buffers_held(const struct dl_buffers *b,unsigned i) {\n'
+         '    unsigned c=dl_buffers_core(i),k=kind_of(i);\n'
+         '    for(unsigned n=0;n<DL_BUF_BLOCKS;++n)\n'
+         '        if((b->valid[c][k]>>n&1u) && b->table[c][dl_buffers_entry(i)]==dl_buffers_base(c,k,n)) return n;\n'
+         '    return DL_BUF_NONE;\n'
+         '}\n'
+         'unsigned dl_buffers_shared(const struct dl_buffers *b,unsigned i) {\n'
+         '    unsigned n=dl_buffers_held(b,i);\n'
+         '    if(n==DL_BUF_NONE) return 1;\n'
+         '    for(unsigned j=0;j<16;++j)\n'
+         '        if(j!=i && dl_buffers_core(j)==dl_buffers_core(i) && kind_of(j)==kind_of(i) &&\n'
+         '           (b->live[j]==n || (b->open && b->target[j]==n))) return 1;\n'
+         '    return 0;\n'
+         '}\n'
+         'unsigned dl_buffers_ready(const struct dl_buffers *b,unsigned i) {\n'
+         '    unsigned n=b->open ? b->target[i] : b->live[i];\n'
+         '    return n!=DL_BUF_NONE && dl_buffers_held(b,i)==n;\n'
+         '}\n'),
+    ),
+}
+for _name, _edits in BUFFER_ENTRY_EDITS.items():
+    WIDTH_EDITS[_name] = WIDTH_EDITS.get(_name, ()) + _edits
+
 # DSP FULL and DSP MEMORY FULL say why (owner, 20 October 2026: testers took the bare popup for a bug): the manager
 # notes what a refused set asked for, and dl_ui shows status.c's refusal box instead when it can. Applied after every
 # other seam but zero_state's, to the text they leave.
+# A Part or bank change while playing: stock hands each track its new Part's effects only at the track's next trig, but the
+# new Part's knobs, scenes and crossfader reach the running effect at once, so a trigless track ran the old effect on the new
+# one's values (DARK REV's settings heard as bitcrush, Discord 29 November 2026). manager.c's reinit() gives every slot the
+# new Part's id the tick the change is seen; its own loop then parks an id whose code is not bound, so init still runs first.
+# A change made while stopped is judged when playback starts: a stopped bank change leaves trigless tracks on the old bank's
+# effects too. Machines keep stock's rule. dl_part_follow counts the slots it changed. Every --dsp-loader base.
+PART_FOLLOW_EDITS = {
+    'manager.c': (
+        ('static void reinit(void) {\n    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n    if(!dl_reinit_enabled) return;\n',
+         'static uint32_t seen_bank=0;\n'
+         'static uint8_t seen_part=255;\n'
+         'volatile uint32_t dl_part_follow=0;\n'
+         'static void follow(volatile uint8_t *ids) {\n'
+         '    uint32_t bank=*(volatile uint32_t *)0x46c82456u;\n'
+         '    unsigned part=*(volatile uint8_t *)0x80000003u;\n'
+         '    if(!bank || part>3 || (bank==seen_bank && part==seen_part)) return;\n'
+         '    unsigned first=seen_part==255;\n'
+         '    if(!first && *(volatile uint32_t *)0x800065b8u!=1u) return; /* stopped: judged when it plays (a stopped bank change leaves trigless tracks too) */\n'
+         '    seen_bank=bank; seen_part=(uint8_t)part;\n'
+         '    if(first) return;\n'
+         '    for(unsigned i=0;i<16;++i) {\n'
+         '        unsigned bit=1u<<i,want=intended(i);\n'
+         '        if(want>=DL_PACKAGES) continue;\n'
+         '        if(parked&bit) { if(want==owed_id[i]) continue; parked&=~bit; } /* it owed the old Part\'s id */\n'
+         '        else if(ids[i]==want) continue;\n'
+         '        ids[i]=(uint8_t)want; ++dl_part_follow;\n'
+         '    }\n'
+         '}\n'
+         'static void reinit(void) {\n    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n    if(!dl_reinit_enabled) return;\n    follow(ids);\n'),
+    ),
+}
+# The manager's half of #2274 (BUFFER_ENTRY_EDITS): a buffer-reading effect, stock or module, bound or not, that reaches a
+# slot whose table entry names a block another slot holds is parked at NONE like an unbound id, and gets its id back, so
+# that its init runs again, only once the plan has written the slot's own block into the entry. Before the first
+# transaction every slot holds its stock block and nothing is parked for this. Applied after PART_FOLLOW_EDITS.
+SHARED_BUFFER_EDITS = {
+    'manager.c': (
+        ('static void reinit(void) {\n    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n    if(!dl_reinit_enabled) return;\n    follow(ids);\n',
+         '/* A parked slot\'s id is ready: its code bound (or resident), and a reader\'s table entry holds its planned block. */\n'
+         'static unsigned owed_ready(unsigned c,unsigned i) {\n'
+         '    unsigned p=owed_id[i];\n'
+         '    if(!dl_catalog[p].resident && !slot_bound(c,p)) return 0;\n'
+         '    return !dl_catalog[p].buffer || !initialized || dl_buffers_ready(&buffers,i);\n'
+         '}\n'
+         'static void reinit(void) {\n    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n    if(!dl_reinit_enabled) return;\n    follow(ids);\n'),
+        ('                if(slot_bound(c,owed_id[i])) { ids[i]=owed_id[i];',
+         '                if(owed_ready(c,i)) { ids[i]=owed_id[i];'),
+        ('        if(p!=last[i] && p<DL_PACKAGES && !dl_catalog[p].resident && !slot_bound(c,p) &&\n'
+         '           (fx_in(stubbed[c],p) || fx_in(dl_stub_at_boot,p))) {',
+         '        if(p!=last[i] && p<DL_PACKAGES && ((!dl_catalog[p].resident && !slot_bound(c,p) &&\n'
+         '           (fx_in(stubbed[c],p) || fx_in(dl_stub_at_boot,p))) ||\n'
+         '           (dl_catalog[p].buffer && initialized && dl_buffers_shared(&buffers,i)))) {'),
+    ),
+}
 REFUSAL_EDITS = {
     'manager.c': (
         ('static void report(int error) {',
@@ -1906,7 +2012,7 @@ def main():
                 text = saved_set_wiring.transfer(text, args.resident_stock_hooks)
             elif saved_set_wiring and name == 'selection.c':
                 text = saved_set_wiring.selection(text)
-            for old, new in REFUSAL_EDITS.get(name, ()):
+            for old, new in REFUSAL_EDITS.get(name, ()) + PART_FOLLOW_EDITS.get(name, ()) + SHARED_BUFFER_EDITS.get(name, ()):
                 if text.count(old) != 1:
                     raise ValueError('Octabam DSP loader refusal seam changed in %s; review the port.' % name)
                 text = text.replace(old, new)
@@ -1969,7 +2075,7 @@ def main():
         shutil.copyfile(HERE / 'dsp_core1.s', source / 'dsp_core1.s')
         if stream:
             (source / 'dsp_core1.s').write_text(stream.core1((source / 'dsp_core1.s').read_text(), args))
-        for name in ('dsp_journal.h', 'dsp_journal_manager.h', 'fxmap.h', 'fxpage.h', 'fxmap.c', 'fxmap.s', 'fxpage.c', 'fxpage.s', 'status.c', 'status.s', 'status.h', 'load_wire.h', 'selftest.h', 'diag.c', 'diag.h'):
+        for name in ('dsp_journal.h', 'dsp_journal_manager.h', 'fxmap.h', 'fxpage.h', 'fxmap.c', 'fxmap.s', 'fxpage.c', 'fxpage.s', 'status.c', 'status.s', 'status.h', 'load_wire.h', 'selftest.h', 'in_use.h', 'diag.c', 'diag.h'):
             shutil.copyfile(HERE / name, source / name)
         if args.resident_on_demand:
             (source / 'status.c').write_text(resident_engines.status((source / 'status.c').read_text()))

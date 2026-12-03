@@ -37,10 +37,10 @@ const TYPE_CATEGORY = new Map<string, ModuleCategory>([
   ...AVAILABLE_MODULES.map(module => [module.type, module.category] as const),
 ])
 
-export function LibraryTools({ family, families, onFamilyChange, sort, onSortChange, comparisonCount, onCompare, buildHref = '#configuration', buildLabel, machine, categoryNav, categoryLabel, disabled = false, build = true, buildText }: LibraryToolsProps) {
+export function LibraryTools({ family, families, onFamilyChange, sort, onSortChange, comparisonCount, onCompare, buildHref = '#octatrack/set', buildLabel, machine, categoryNav, categoryLabel, disabled = false, build = true, buildText }: LibraryToolsProps) {
   // On the Octatrack base path, loading happens from the Octatrack hub's guided load, not a .bin;
-  // #configuration opens it on the set you edit.
-  const usb = useOctatrackBase() && buildHref === '#configuration', mobile = useMobileWorkspace()
+  // #octatrack/set opens it on the set you edit.
+  const usb = useOctatrackBase() && buildHref === '#octatrack/set', mobile = useMobileWorkspace()
   const days = downloadPeriod(sort)
   const { open, setOpen, buttonRef, panelRef, panelId, moveFocus } = useActionsMenu()
   const sorted = [...families].sort((a, b) => a.localeCompare(b))

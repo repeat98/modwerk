@@ -174,6 +174,18 @@
    "identities": [
     "34fe3dd966ef8c417fb4e1820fa76a384096fa4df097f86f258ba538fa8e75b8"
    ]
+  },
+  {
+   "version": "0.8.5",
+   "identities": [
+    "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
+   ]
+  },
+  {
+   "version": "0.8.6",
+   "identities": [
+    "2b419dec29bb66191078e5c383f19f5f7a593ea069a7e87e704d9a9d904e7aff"
+   ]
   }
  ]
 }

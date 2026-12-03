@@ -9,6 +9,7 @@
   ],
   "status": "available",
   "summary": "Effects, machines, MIDI and USB modules built on octabam.",
+  "deviceMaintainer": "repeat98",
   "firmware": {
     "releases": [
       {

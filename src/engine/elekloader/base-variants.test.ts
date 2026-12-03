@@ -122,4 +122,19 @@ describe('a base’s version', () => {
     expect(baseName('a6b457a1' + '0'.repeat(56))).toBe('a6b457a1') // a base from before versions
     expect(baseVersion()).toBeUndefined()
   })
+
+  it('dates every published version after 0.7.5, in release order, for the Stability charts’ release markers', async () => {
+    const versions = (await import('../../../sdk/machines/octatrack/base-versions.json', { with: { type: 'json' } })).default
+    const { releases } = (await import('../../../sdk/machines/octatrack/base-releases.json', { with: { type: 'json' } })).default as { releases: Record<string, string> }
+    const published = versions.bases.map(base => base.version), undated = published.slice(0, published.indexOf('0.7.5') + 1)
+    // 0.7 to 0.7.5 have no reliable date (base-releases.json's $comment); every later version needs one.
+    expect(undated).toEqual(['0.7', '0.7.1', '0.7.2', '0.7.3', '0.7.4', '0.7.5'])
+    for (const version of published.slice(undated.length)) {
+      expect(releases[version], `base ${version} needs its release day in sdk/machines/octatrack/base-releases.json (npm run octatrack:base -- --write adds it)`).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(new Date(releases[version] + 'T00:00:00Z').toISOString().slice(0, 10)).toBe(releases[version])
+    }
+    for (const version of Object.keys(releases)) expect(published.slice(undated.length), `${version} is not a published version after 0.7.5`).toContain(version)
+    const days = published.slice(undated.length).map(version => releases[version])
+    expect(days).toEqual([...days].sort()) // non-decreasing in version order
+  })
 })
