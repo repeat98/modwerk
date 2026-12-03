@@ -85,6 +85,12 @@ Still to check on a named unit build: whether incoming CC moves a MIDI track's k
 encoder paths and row callbacks, and how they relate to 0x4004ae08. The earlier reading of 0x4004ae08 as a CTRL
 writer contradicts MIDI_TRACKS.md; do not treat it as confirmed.
 
+On an MKII running temporary development base `ebc820ab7123f0ef4f9f59c36f9703009e2454ae676f866dab5a1c890462bfde`,
+MIDI track 1's enabled CC7 knob remained at 107 after the host MIDI bridge sent channel 1 CC7 value 23. The bridge
+reported sending it, but receipt and MIDI input routing were not independently confirmed, so this does **not** answer
+whether incoming CC moves the knob. No callback execution was traced. The test Part was restored and checked against
+its original bytes before restarting; the release base does not permit the same memory check after restarting.
+
 ## What comes next
 
 After the unit checks and the FM and scale hooks: add the entries to `events.json` with their guards, regenerate with
