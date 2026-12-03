@@ -14,7 +14,8 @@
  * itself. Done: the Part gets FLEX on the track's own buffer with stock's FLEX,
  * AMP and no-LFO settings, FX1/FX2 none and its recorder setup back; the
  * pattern record gets one trig on step 1 and no locks; merged tracks are muted.
- * Then stock's SAVE THIS RECORDING writes the take as B<track>-YYMMDD-HHMM.wav
+ * Then stock's SAVE THIS RECORDING writes the take as BOUNCES/B<track>-YYMMDD-HHMM.wav
+ * in the project folder
  * and assigns the buffer to it, as SAVE ALL RECORDINGS does.
  * A Modwerk machine track (Grain, a synth) is bounced as it sounds; then the
  * player picks FLEX in the chooser, so the machine leaves through the base,
@@ -106,10 +107,14 @@
 #define SAVE_KIND   0x460be9e8u   /* long: the object's kind, 1 FLEX */
 #define SAVE_OBJ    0x460be9ecu   /* long: the object, recorder buffer n = 128 + n */
 #define SAVE_NAME   0x460be9f0u   /* the file name, no extension */
-#define SAVE_MODE   0x460bcfc8u   /* long: 2 save, then assign the buffer to the file, no menu */
+#define SAVE_MODE   0x460bcfc8u   /* long: 0 save only; 2 save, then assign the buffer to the file */
+#define SAVE_ASSIGN 0x40024148u   /* (): assign SAVE_OBJ to SAVE_NAME's file, then SAVE_DONE_B (mode 2 runs it after the .ot) */
 #define SAVE_DONE_A 0x46c8d194u   /* done callbacks: A after the WAV (mode 0) */
 #define SAVE_DONE_B 0x46c8d198u   /* B after the assignment (modes 1, 2), (result): < 0 failed */
-#define SAVE_GO     0x40024288u   /* (1): the naming keyboard's confirm, without the keyboard */
+#define SAVE_WRITE  0x40024168u   /* (name): the naming keyboard's confirm past its name and overwrite
+                                     * checks (SAVE_GO 0x40024288 calls it with SAVE_NAME): builds
+                                     * "%s/%s.wav" from the folder SAVE_TO picks and the name, then
+                                     * queues the write. The name may hold a '/', which SAVE_GO refuses. */
 #define POOL_READY  0x46105408u   /* nonzero once the sample pool is up (the WAV writer's guard) */
 #define SLOT_STATE  0x46c922c4u   /* + 44 id: the slot's state, +16 its length in frames */
 #define CLOCK_NAME  0x400819fcu   /* (): "YYMMDD-HHMM", stock's recording name */
@@ -118,7 +123,8 @@
 #define PROJ_DIR_OK 0x40024eecu   /* (): nonzero when the project has a folder of its own */
 #define PROJ_DIR    0x40025230u   /* (0, 0): the project's folder */
 #define SET_DIR     0x100f8480u   /* the set's folder */
-#define FILE_EXISTS 0x46c823fau   /* long: the file-exists test, (path) */
+#define FILE_EXISTS 0x46c823fau   /* long: the file-exists test, (path); answers for a folder too */
+#define FS_MKDIR    0x46c8240au   /* long: create one folder, (path): 0 made, < 0 failed (STEM_REC.md 6) */
 #define MASTER_TRACK 0x80000034u  /* nonzero: T8 is the master track (STORAGE.md) */
 #define CUE_LEVEL   0x80000c51u   /* + 2t: the track's cue level (MIDI.md, CC 47) */
 
@@ -183,9 +189,10 @@ static uint8_t record_new[TRK_BYTES];
 static uint8_t part_copy[PART_BYTES];    /* the Part as it was (UNDO; the recorder setup on cancel) */
 static uint8_t part_buf[PART_BYTES];
 static char note[32];                    /* a message built at run time */
-static volatile int saved_result, saved_in;
+static volatile int saved_result, saved_in, wav_result, wav_in;
+static uint32_t wav_in_project, assigning;
 static uint32_t saved_ticks, prev_done_a, prev_done_b, prev_mode;
-static char wav_name[24], wav_base[24], wav_path[160];
+static char wav_name[24], wav_base[24], wav_dir[136], wav_path[160];
 
 static void call6(uint32_t fn, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
 { ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t))(uintptr_t)fn)(a, b, c, d, e, f); }
@@ -431,15 +438,27 @@ static void apply_clip(void)
 }
 
 /* The WAV. Stock names it B<track>-YYMMDD-HHMM (-2 .. -99 while that file
- * exists: nothing is overwritten), writes it and its .ot where SAVE SAMPLES TO
- * says, assigns the buffer to it and calls saved(). A project SAVE then keeps
+ * exists in <project>/BOUNCES: nothing is overwritten) and writes it and its .ot
+ * there, whatever SAVE SAMPLES TO says. wav_saved() comes after the WAV; the tick
+ * then assigns the buffer to it, and stock calls saved(). A project SAVE then keeps
  * the path, and a reload fills the buffer again. */
 typedef int (*printf_fn)(char *, const char *, ...);
 static void saved(int result) { saved_result = result; saved_in = 1; }
+static void wav_saved(int result) { wav_result = result; wav_in = 1; }
 static void save_done_restore(void)
 {
     if (U32(SAVE_DONE_B) == (uint32_t)(uintptr_t)saved) { U32(SAVE_DONE_B) = prev_done_b; U32(SAVE_DONE_A) = prev_done_a; }
-    if (U32(SAVE_MODE) == 2u) U32(SAVE_MODE) = prev_mode;
+    if (U32(SAVE_MODE) == 0u) U32(SAVE_MODE) = prev_mode;
+}
+/* SAVE SAMPLES TO picks the folder both when stock builds the WAV's path and
+ * when it writes the slot's path ("%s.wav" in the project, "../AUDIO/%s.wav" in
+ * the pool), so it is set for those two calls only, and put back at once. */
+static void with_folder(uint32_t fn, uint32_t arg)
+{
+    uint32_t save_to = U32(SAVE_TO);
+    U32(SAVE_TO) = wav_in_project;
+    call1(fn, arg);
+    U32(SAVE_TO) = save_to;
 }
 static void save_take(void)
 {
@@ -448,20 +467,26 @@ static void save_take(void)
     printf_fn pf = (printf_fn)(uintptr_t)SPRINTF;
     pf(wav_base, "B%d-%s", (int)(t + 1u), ((const char *(*)(void))(uintptr_t)CLOCK_NAME)());
     int (*exists)(const char *) = (int (*)(const char *))(uintptr_t)U32(FILE_EXISTS);
+    int (*mkdir)(const char *) = (int (*)(const char *))(uintptr_t)U32(FS_MKDIR);
+    /* Always <project>/BOUNCES, whatever SAVE SAMPLES TO says; a project without a
+     * folder of its own (never saved) gets <set>/AUDIO/BOUNCES. */
+    unsigned in_project = ((int (*)(void))(uintptr_t)PROJ_DIR_OK)() != 0;
+    wav_in_project = in_project;
+    if (in_project) pf(wav_dir, "%s/BOUNCES", ((const char *(*)(int, int))(uintptr_t)PROJ_DIR)(0, 0));
+    else pf(wav_dir, "%s/AUDIO/BOUNCES", (const char *)(uintptr_t)SET_DIR);
+    if (!exists || !mkdir || (!exists(wav_dir) && mkdir(wav_dir) < 0)) { not_saved(); return; }
     for (int k = 1; k <= 99; ++k) {
         if (k == 1) pf(wav_name, "%s", wav_base); else pf(wav_name, "%s-%d", wav_base, k);
-        if (U32(SAVE_TO) && ((int (*)(void))(uintptr_t)PROJ_DIR_OK)())
-            pf(wav_path, "%s/%s.wav", ((const char *(*)(int, int))(uintptr_t)PROJ_DIR)(0, 0), wav_name);
-        else pf(wav_path, "%s/AUDIO/%s.wav", (const char *)(uintptr_t)SET_DIR, wav_name);
-        if (!exists || !exists(wav_path)) break;
+        pf(wav_path, "%s/%s.wav", wav_dir, wav_name);
+        if (!exists(wav_path)) break;
         if (k == 99) { not_saved(); return; }
     }
-    pf((char *)(uintptr_t)SAVE_NAME, "%s", wav_name);
+    pf((char *)(uintptr_t)SAVE_NAME, "BOUNCES/%s", wav_name);
     U32(SAVE_KIND) = 1; U32(SAVE_OBJ) = 128u + t;
     prev_mode = U32(SAVE_MODE); prev_done_a = U32(SAVE_DONE_A); prev_done_b = U32(SAVE_DONE_B);
-    U32(SAVE_MODE) = 2; U32(SAVE_DONE_A) = 0; U32(SAVE_DONE_B) = (uint32_t)(uintptr_t)saved;
-    saved_in = 0; saved_ticks = 0; phase = SAVING; redraw();
-    call1(SAVE_GO, 1);
+    U32(SAVE_MODE) = 0; U32(SAVE_DONE_A) = (uint32_t)(uintptr_t)wav_saved; U32(SAVE_DONE_B) = (uint32_t)(uintptr_t)saved;
+    saved_in = 0; wav_in = 0; assigning = 0; saved_ticks = 0; phase = SAVING; redraw();
+    with_folder(SAVE_WRITE, SAVE_NAME);
 }
 /* Once a tick while SAVING: stock's answer, or none (a failed write shows
  * stock's own error and never calls back). */
@@ -471,6 +496,10 @@ static void saving_tick(void)
         save_done_restore();
         if (saved_result < 0) not_saved();
         else { show("BOUNCED, SAVED AS"); message2 = wav_name; }
+    } else if (wav_in && !assigning) {      /* the WAV is written: assign the buffer to it */
+        assigning = 1;
+        if (wav_result < 0) { save_done_restore(); not_saved(); }
+        else with_folder(SAVE_ASSIGN, 0);
     } else if (++saved_ticks > 1800u) { save_done_restore(); not_saved(); }   /* 30 s: a full card, stock's own error shown */
 }
 

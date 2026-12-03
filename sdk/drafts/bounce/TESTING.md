@@ -175,6 +175,21 @@ Changed after this run, built but not run: the colours. At the developer's reque
 
 Not tested in 0.4.0: the lamps on a unit (MKII or MKI), by eye; another module lighting trig keys 1-8 at the same time; everything still open from 0.3.0.
 
+### Bounces in the project's BOUNCES folder
+
+**3 December 2026, emulator only**, after the unit run below, so that run's package (`22e9087c`) saved to SAVE SAMPLES TO's folder. At the developer's request, the WAV now always goes to `<project>/BOUNCES/`. Same `ot_emu` setup, package built from this change. SAVE SAMPLES TO was AUD POOL (`0x800000a4` = 0), the case the change must override. Not hardware evidence.
+
+| What | Steps | Seen |
+| --- | --- | --- |
+| First attempt | the WAV path forced for the write only | the WAV and `.ot` landed in `BOUNCE/BOUNCES/`, but BOUNCE said NOT SAVED: stock's assign step builds the slot's path from SAVE SAMPLES TO again, after the write, and looked in the pool. Fixed: Bounce now runs that step itself, with the setting forced for that call too |
+| Folder made | T1 bounced, no `BOUNCES` folder yet | BOUNCED, SAVED AS `B1-261203-2012`; on the card `BOUNCE/BOUNCES/B1-261203-2012.wav` (352,844 bytes) and its `.ot` |
+| Folder there | T2 bounced | BOUNCED, SAVED AS `B2-261203-2012`, beside the first |
+| Setting kept | `0x800000a4` read before and after | 0 both times |
+| Project save | PROJECT > SAVE, YES | `project.work` and `project.strd`: `PATH=BOUNCES/B1-261203-2012.wav` and `PATH=BOUNCES/B2-261203-2012.wav` |
+| Reload | PROJECT > RELOAD, YES | the track showed `B2-…-2012` again once loaded |
+
+Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mode during a save (stock's folder call is a stub then, so it should read NOT SAVED), and all of it on a unit.
+
 ## The 0.4.0 test procedure on the unit
 
 **3 December 2026, the developer's MKII.** OS 1.40C. The development twin `4813a3e5` was RAM-booted with the developer's OK, never flashed; a power cycle returns the unit to release base `ddb56b72`. Source revision `9f17972c1`, clean tree. Package `bounce.mwrm`, SHA-256 `22e9087cf901cbd5368e17e1dcfc71e5c8d686faaed96e833741ba199478c00d` (`22e9087c`). The developer's own project was loaded. Bank A's Part 1 had unsaved changes and was left alone. The run used bank B, pattern B01, Part 1, whose working copy equalled its saved one (preflight: ready). Nothing was kept and the project was never saved.

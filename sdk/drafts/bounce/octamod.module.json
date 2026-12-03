@@ -16,7 +16,7 @@
     "label": "Bounce tracks in place",
     "family": "Recording",
     "summary": "Bounce one or more audio tracks into the active track as a Flex recording, one pattern long, saved as a WAV, without setting up the recorder by hand.",
-    "overview": "Bounce In Place records the active track, and any other tracks you pick, for exactly one pattern length (in per-track mode the track's own length; merged tracks until their lengths meet), with their effects. When the take ends, the active track becomes a Flex machine playing it, with its FX off, stock AMP and one trig on step 1, and the take is saved as a WAV (B<track>-YYMMDD-HHMM) with the track's buffer assigned to it, so it reloads once you save the project. The other merged tracks are muted with stock's mute. RESET TRACK makes a track a fresh STATIC track. UNDO brings back the last bounce or reset until the next power cycle or project change. It uses no effect slot.",
+    "overview": "Bounce In Place records the active track, and any other tracks you pick, for exactly one pattern length (in per-track mode the track's own length; merged tracks until their lengths meet), with their effects. When the take ends, the active track becomes a Flex machine playing it, with its FX off, stock AMP and one trig on step 1, and the take is saved as a WAV (B<track>-YYMMDD-HHMM) in the project's BOUNCES folder, with the track's buffer assigned to it, so it reloads once you save the project. The other merged tracks are muted with stock's mute. RESET TRACK makes a track a fresh STATIC track. UNDO brings back the last bounce or reset until the next power cycle or project change. It uses no effect slot.",
     "highlights": [
       "DOWN then REC, or FUNC+PART > BOUNCE, opens BOUNCE for the active track.",
       "Press trig keys 1-8 to merge more tracks into the active track's take; the active track lights red, merged tracks green, the others you can tap yellow.",
@@ -39,7 +39,7 @@
       "key:TRIG@BOUNCE"
     ],
     "limitations": [
-      "Experimental: 0.4.0 (package 22e9087c) passed the test procedure's unit steps on one MKII, a development twin in RAM (bounce, merge and RESET TRACK each undone, no restart); its trig key lamps are not yet checked by eye. 0.3.0 ran on its developer's MKII, as reported.",
+      "Experimental: 0.4.0 (package 22e9087c) passed the test procedure's unit steps on one MKII, a development twin in RAM (bounce, merge and RESET TRACK each undone, no restart); its trig key lamps are not yet checked by eye. Saving into the project's BOUNCES folder came after that run and has run in the emulator only. 0.3.0 ran on its developer's MKII, as reported.",
       "The WAV is saved at once, but the track only keeps pointing to it after you save the project (as stock's own SAVE THIS RECORDING).",
       "A full card: BOUNCE says NOT SAVED and the take stays in the recorder buffer; save it from the Audio Editor.",
       "A pass longer than 64 master steps (4 bars at 1X) is refused.",
