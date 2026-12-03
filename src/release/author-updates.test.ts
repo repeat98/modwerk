@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACTIONS_BOT_ID, AUTHOR_RELEASE_REQUEST, AUTHOR_RELEASE_EVIDENCE, authorizeAuthorUpdate, authorReleaseEvent, authorRequestedRelease, parseAuthorRegistry, requireAuthorChecks, type AuthorChange, type AuthorModule } from './author-updates'
+import { ACTIONS_BOT_ID, AUTHOR_RELEASE_REQUEST, AUTHOR_RELEASE_EVIDENCE, authorizeAuthorUpdate, authorReleaseEvent, authorRequestedRelease, mayApprove, parseAuthorRegistry, parseTrustedAuthors, requireAuthorChecks, type AuthorChange, type AuthorModule } from './author-updates'
 
 const registry = { schemaVersion: 1 as const, accounts: { devilfish707: 86663946, irpina: 264014615 } }
 const author = { login: 'devilfish707', id: 86663946, type: 'User' }, base = 'b'.repeat(40), head = 'a'.repeat(40)
@@ -69,6 +69,33 @@ describe('module author release authority', () => {
       expect(authorizeAuthorUpdate(registry, author, modules, [...update(), record(extra)]).modules).toEqual(['tapehead'])
     for (const extra of [{ root: 'sdk/octabam/modules/tapehead', files: [{ path: '../quantizer/a.s' }] }, { root: 'sdk/octabam/modules/quantizer', files: [{ path: 'a.s' }] }, { root: 'sdk/drafts/tapehead', files: [{ path: 'a.s' }] }, { root: 'sdk/octabam/modules/tapehead', files: [{ path: 'modules/tapehead/../../../../x' }] }])
       expect(() => authorizeAuthorUpdate(registry, author, modules, [...update(), record(extra)])).toThrow('Import records')
+  })
+  it('lets only an author the owner trusts sign their own approval and ship their own Octatrack package', () => {
+    const trusted = parseTrustedAuthors({ schemaVersion: 1, authors: [{ login: 'Devilfish707', id: author.id, approvedBy: 'repeat98', approvedOn: '2026-12-02', ownerStatement: 'Trusted.' }] })
+    const version = '0.1.3-experimental', signed = { kind: 'owner-approved-update', id: 'tapehead', version, approvedBy: 'devilfish707' }
+    const packages = { packages: [{ id: 'tapehead', version: document.version, path: 'octatrack-modules/tapehead/' + document.version + '.mwrm' }, { id: 'quantizer', version: '1.0.0', path: 'octatrack-modules/quantizer/1.0.0.mwrm' }], usbAudio: {} }
+    const shipped = { ...packages, packages: [{ id: 'tapehead', version, path: 'octatrack-modules/tapehead/' + version + '.mwrm' }, packages.packages[1]] }
+    const costs = { about: 'generated', stock: {}, costs: { tapehead: { first: 3 }, quantizer: { first: 1 } } }
+    const release = [...update(), change('sdk/approvals/tapehead-build-approval.json', { ...signed, approvedBy: 'repeat98', version: document.version }, signed), change('public/octatrack-modules/tapehead/' + version + '.mwrm', null, 'bytes'),
+      change('src/engine/assets/octatrack-module-packages.json', packages, shipped), change('sdk/machines/octatrack/frame-costs.json', costs, { ...costs, costs: { ...costs.costs, tapehead: { first: 2 } } })]
+    expect(authorizeAuthorUpdate(registry, author, modules, release, undefined, trusted)).toMatchObject({ modules: ['tapehead'], packages: true })
+    // Without the owner's trust, or with another account's id under the same login, each of those files needs the owner.
+    for (const list of [new Map(), new Map([['devilfish707', 1]])]) expect(() => authorizeAuthorUpdate(registry, author, modules, release, undefined, list)).toThrow('Owner review')
+    const bad: [AuthorChange, string][] = [
+      [change('sdk/approvals/tapehead-build-approval.json', null, { ...signed, approvedBy: 'repeat98' }), 'own login'],
+      [change('sdk/approvals/tapehead-build-approval.json', null, { ...signed, id: 'quantizer' }), 'own login'],
+      [change('sdk/approvals/quantizer-build-approval.json', null, { ...signed, id: 'quantizer' }), 'Owner review'],
+      [change('sdk/approvals/trusted-authors.json', {}, {}), 'Owner review'],
+      [change('public/octatrack-modules/quantizer/9.mwrm', null, 'bytes'), 'Owner review'],
+      [change('src/engine/assets/octatrack-module-packages.json', packages, { ...shipped, packages: [shipped.packages[0], { ...packages.packages[1], version: '9' }] }), 'other modules'],
+      [change('src/engine/assets/octatrack-module-packages.json', packages, { ...shipped, packages: [{ ...shipped.packages[0], path: 'octatrack-modules/quantizer/1.0.0.mwrm' }, packages.packages[1]] }), 'Stale'],
+      [change('sdk/machines/octatrack/frame-costs.json', costs, { ...costs, stock: { changed: true } }), 'other modules'],
+    ]
+    for (const [edit, message] of bad) expect(() => authorizeAuthorUpdate(registry, author, modules, [...update(), edit], undefined, trusted)).toThrow(message)
+    expect(mayApprove('Devilfish707', document, trusted)).toBe(true)
+    expect(mayApprove('repeat98', document, new Map())).toBe(true)
+    for (const [signer, doc] of [['devilfish707', modules[1].document], ['irpina', modules[1].document], [undefined, document]] as const) expect(mayApprove(signer, doc, trusted)).toBe(false)
+    expect(() => parseTrustedAuthors({ schemaVersion: 1, authors: [{ login: 'devilfish707', id: author.id, approvedBy: 'devilfish707', approvedOn: '2026-12-02', ownerStatement: 'Self.' }] })).toThrow('Invalid')
   })
 })
 

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
   "id": "audio-in-fx",
-  "name": "Audio In Routing",
-  "version": "0.1.0-experimental",
+  "name": "Improved FX Routing",
+  "version": "0.3.2-experimental",
   "machine": "analog-rytm-mkii",
   "category": "system",
   "exclusive": false,
@@ -17,15 +17,15 @@
     "npp1993"
   ],
   "presentation": {
-    "label": "AUDIO IN ROUTING",
+    "label": "IMPROVED FX ROUTING",
     "family": "Routing",
-    "summary": "Two knobs on the FX track's DISTORTION page send the AUDIO IN jacks into the master distortion and compressor, and into the delay and the reverb.",
-    "overview": "On stock the AUDIO IN jacks reach the sampler, its monitor and USB, and EXT IN joins after the distortion. Audio In Routing plays AUDIO IN through the Rytm's own effects: D (STE) puts it in the analog mix before DIST and COMP, and E (IFX) feeds the delay and the reverb at once. Both at 0, with nothing locked, leave the Rytm as stock.",
+    "summary": "Three knobs on the FX track's DISTORTION page: AUDIO IN into the master distortion and compressor (D) and into the delay and the reverb (E), and the delay's and reverb's returns made mono below a frequency you set (F).",
+    "overview": "On stock the AUDIO IN jacks reach the sampler, its monitor and USB, EXT IN joins after the distortion, and the delay and the reverb return in stereo all the way down. Improved FX Routing (Audio In Routing until 0.2) plays AUDIO IN through the Rytm's own effects: D (STE) puts it in the analog mix before DIST and COMP, and E (IFX) feeds the delay and the reverb at once. F (SHPF, LOW MONO) keeps the effects' low end in the centre: below its frequency both returns lose their side, so a ping-pong delay or a wide reverb no longer smears the bass across the stereo field, while the mono sum stays exactly stock's. All three at 0, with nothing locked, leave the Rytm as stock.",
     "highlights": [
       "Run a synth or a guitar pedal through the master distortion and compressor.",
       "Send AUDIO IN to the delay and the reverb on their own levels.",
-      "Two knobs on the stock DISTORTION page: D into the mix before DIST, E (IFX) into the delay and reverb. Real stock parameters, saved with the kit, with FUNC + turn stops at 0, 110 and 127.",
-      "Stock's parameter, scene and performance locks on both.",
+      "LOW MONO: the delay's and reverb's returns mono below 10 to 300 Hz, with the mono sum untouched, for any delay and reverb.",
+      "Three knobs on the stock DISTORTION page, beside DEL and REV's PRE/POST: real FX track parameters, saved with the kit, with parameter, scene and performance locks.",
       "Tap encoder D to sum the input to mono on both paths.",
       "At 0 nothing changes: every audio word stays as stock wrote it."
     ],
@@ -33,15 +33,17 @@
       "Plug a source into AUDIO IN L and R. Press FX, then FLTR.",
       "Turn D (STE) up: the source plays through COMP and DIST.",
       "Raise AMT to drive it. AMT distorts the drums too: DIST is one stage.",
-      "Turn E (IFX) up to send the source to the delay and the reverb."
+      "Turn E (IFX) up to send the source to the delay and the reverb.",
+      "Turn F (SHPF) to 100Hz with a wide delay or reverb playing: the low end of the tails moves to the centre."
     ]
   },
   "access": {
-    "location": "FX track, DISTORTION page (FX, then FLTR): knobs D and E.",
+    "location": "FX track, DISTORTION page (FX, then FLTR): knobs D, E and F.",
     "steps": [
       "Press FX, then FLTR.",
       "Turn D (STE) for the level into DIST and COMP.",
-      "Turn E (IFX) to send it to the delay and the reverb."
+      "Turn E (IFX) to send it to the delay and the reverb.",
+      "Turn F (SHPF) to set where the effects' returns turn mono."
     ],
     "screenshots": [
       "media/dist-page.png",
@@ -62,6 +64,12 @@
       "labels": null
     },
     {
+      "name": "SHPF (LOW MONO)",
+      "default": 0,
+      "doc": "Knob F, DISTORTION page. OFF, or 10 to 300 Hz (40 to 300 until 0.3.1; a value saved then plays lower now): below it the delay's and the reverb's returns are mono (a 12 dB an octave high-pass on their side; the mid is untouched). Works for stock's delay and reverb and any block that replaces them. FUNC + turn jumps OFF, 100Hz, 300Hz. Saved with the kit, with parameter, scene and performance locks; switching on or off fades over about 11 ms.",
+      "labels": null
+    },
+    {
       "name": "Tap of encoder D",
       "default": 0,
       "doc": "DISTORTION page. A short press with no turn adds L and R to mono on both paths, and the knob reads MNO; another tap goes back to stereo. Not saved: it starts stereo. Not with a trig, FUNC or NO held, a pad held in scene or performance mode, nor in running live recording.",
@@ -77,8 +85,11 @@
     "limitations": [
       "AUDIO IN jacks only. EXT IN is an analog sum after DIST and cannot be rerouted.",
       "DIST is one stage: AMT distorts the input and the drums alike.",
-      "Both knobs save with the kit and their locks with the pattern, as stock's own. Mono is not saved.",
+      "All three knobs save with the kit and their locks with the pattern. Mono (the tap) is not saved.",
       "E feeds the delay and the reverb at one level: the FX track has no third saved word for a separate reverb level.",
+      "LOW MONO keeps its value in 31 bits of the kit's mod storage, which a set with a send effect (CHORUS, FLANGER and the like) has no room for: the builder refuses Improved FX Routing beside one. Its parameter locks, and its scene and performance locks across a power cycle or project load, need a Rytm base after 0.7.1.",
+      "LOW MONO's step locks are stored with the pattern without a layout ID: a pattern saved with them, opened by a set whose kit storage is laid out differently, plays them onto that set's own word 38-41 bits.",
+      "LOW MONO filters the side of the delay's and the reverb's returns only: AUDIO IN through D, the drums and EXT IN are untouched. Not measured on a unit.",
       "Mono is L + R: one cable keeps its level, and a loud stereo source can clip digitally. It is not saved.",
       "Level, noise and latency not measured on a unit.",
       "Built for OS 1.74 only, with core-ar2 0.7."
@@ -93,35 +104,52 @@
       "ev_draw",
       "ev_tick",
       "ev_enc",
-      "ev_key"
+      "ev_key",
+      "ev_render_out"
     ],
     "claims": [
-      "ui:FX track DISTORTION page knobs D and E",
-      "ui:FUNC + turn of D and E on the DISTORTION page",
+      "ui:FX track DISTORTION page knobs D, E and F",
+      "ui:FUNC + turn of D, E and F on the DISTORTION page",
       "ui:a tap of encoder D on the DISTORTION page",
-      "param:FX track words 0 and 29"
+      "param:FX track words 0 and 29",
+      "param:one FX track word of 38-41, inside a 31-bit kit field",
+      "audio:the delay and reverb returns (0x80007c44, 0x80007b44) at the block's end"
     ]
   },
   "resources": {
     "memoryBytes": 1107,
     "fastBytes": 0,
     "load": {
-      "display": "About 0.65 % of a block for D above 0, 1.3 % for E (two buffers): 2 % with both (static estimate)",
+      "display": "D, E: 0.65 % and 1.3 % of a block; F: about 1.8 % while effects sound, 0.3 % at rest (estimates)",
       "method": "static",
-      "conditions": "Static estimate from the compiled code: about 28 instructions a frame for each knob above 0, at the Rytm guide's 0.023 % of a block per instruction a frame. With all knobs at 0, a few instructions a block. Not measured on a unit."
+      "conditions": "D and E: static estimate, about 28 instructions a frame each above 0, at the Rytm guide's 0.023 % of a block per instruction a frame. F: rytm-emu instruction and cache-line counts (about 1,930 instructions and 29 code-line refills a block with both effects sounding, 0.3 % with both silent, 0.05 % at OFF), turned into time with the Rytm DSP study's model. Not measured on a unit."
     }
   },
   "evidence": {
-    "tier": "none",
-    "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": null,
-    "reports": [],
-    "hardware": null,
+    "tier": "author-hardware",
+    "moduleVersion": "0.3.2-experimental",
+    "sourceSha256": "c2d39bc4d8007798e402542c7a1d5e176f171bba5f45ee408ba1e6b09981c7a8",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-12-03",
+      "tester": "npp1993",
+      "durationMinutes": null,
+      "summary": "0.3.2 ran on npp1993's Analog Rytm MKII, OS 1.74, as IF34: this version's package alone on the Rytm development base (voices variant), booted from RAM in a scratch project, by the test rig. Turning F showed OFF, 10Hz, 100Hz and 300Hz under the header LOW MONO, as in rytm-emu on the same image, and a scene lock on F came back after a kit save and reload. The package differs from 0.3.1's in two tables, FUNC + turn's middle stop and the version; 0.3.0's unit results (LMC3: LOW MONO's effect on MAIN) are in TESTING.md.",
+      "limitations": [
+        "0.3.2's sound was not heard or measured on the unit: the filter below 40 Hz is checked by a model of its arithmetic only.",
+        "It ran under the rig only, not played by hand, and on a development base, not the published base.",
+        "The source hash covers build.json and src/ (each file's SHA-256, by path, in one JSON object)."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the author's Analog Rytm MKII: AC20 and AC21 (this module beside the RC12 and RC14 sets) passed levels, locks, page copy and clear, kit and pattern saves, scene and performance locks and the mono tap; AC21 fixed a tap blocked by a pad that stock's key table read as held. rytm-emu: both knobs at 0 give digital silence and each reaches the output. Level, noise and latency are not measured.",
+    "summary": "0.3.2 (SHPF from 10 Hz) on the author's Analog Rytm MKII (IF34, rig): F reads OFF, 10Hz, 100Hz and 300Hz and a scene lock on F survives a kit reload; its sound is not measured there: a model of the filter's arithmetic gives -3.0 dB at each corner. 0.3.0 there (LMC3, rig): on MAIN with a ping-pong delay at 300Hz the side down 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz, the mid within 0.06 dB, PRE and POST. 0.1.0 (AC20, AC21): levels, locks, page copy and clear, kit and pattern saves, scene and performance locks and the mono tap. Level, noise and latency are not measured.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
@@ -129,7 +157,8 @@
           "Plug a source into AUDIO IN L and R. Press FX, then FLTR.",
           "Turn D (STE) up: the source plays through COMP and DIST.",
           "Raise AMT to drive it. AMT distorts the drums too: DIST is one stage.",
-          "Turn E (IFX) up to send the source to the delay and the reverb."
+          "Turn E (IFX) up to send the source to the delay and the reverb.",
+          "Turn F (SHPF) to 100Hz with a wide delay or reverb playing: the low end of the tails moves to the centre."
         ]
       },
       "screenshots": [
@@ -148,7 +177,7 @@
     {
       "path": "media/thumbnail.svg",
       "kind": "thumbnail",
-      "caption": "Audio In Routing",
+      "caption": "Improved FX Routing",
       "alt": "AUDIO IN takes two paths: D (STE) into the mix before DIST and COMP, E (IFX) into the delay and the reverb together, whose returns go PRE or POST.",
       "credit": "Nathaniel Pavel",
       "license": "GPL-3.0-or-later",
@@ -157,33 +186,33 @@
     {
       "path": "media/dist-page.png",
       "kind": "screenshot",
-      "caption": "The FX track's DISTORTION page: D (STE) raised and E (IFX) just turned.",
-      "alt": "DISTORTION page: AMT, SYM, DOV, STE, IFX, DEL, REV; header INPUT TO FX.",
+      "caption": "The FX track's DISTORTION page: D (STE) and E (IFX) raised, F (SHPF) just turned to 14Hz.",
+      "alt": "DISTORTION page: AMT, SYM, DOV, STE, IFX, 14Hz, DEL, REV; header LOW MONO.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "dd1c4b63ac789fd26de8ba73f4126f9ab77e35bb1a3cdf8e0441bbb95d55f96b",
-        "setup": "Headless rytm-emu (dtboot, c5732f0) running AF22: core-ar2 0.7 and this folder's source (then named Audio In FX) 0.1.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen at 3x. UI documentation capture only."
+        "moduleVersion": "0.3.2-experimental",
+        "imageSha256": "d6c00ba3b20ba817c4895853ec38f17504ea56503858e2c827454a85dd4e05e7",
+        "setup": "Headless rytm-emu (dtboot, c5732f0) running IF34: the Rytm development base (voices variant) and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
       }
     },
     {
       "path": "media/dist-mono.png",
       "kind": "screenshot",
-      "caption": "After a tap of encoder D: the input summed to mono, the knob reads MNO.",
-      "alt": "DISTORTION page: header INPUT MONO, knob D reads MNO.",
+      "caption": "After a tap of encoder D: D reads MNO, the input summed to mono.",
+      "alt": "DISTORTION page: AMT, SYM, DOV, MNO, IFX, SHPF, DEL, REV.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "dd1c4b63ac789fd26de8ba73f4126f9ab77e35bb1a3cdf8e0441bbb95d55f96b",
-        "setup": "Headless rytm-emu (dtboot, c5732f0) running AF22: core-ar2 0.7 and this folder's source (then named Audio In FX) 0.1.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen at 3x. UI documentation capture only."
+        "moduleVersion": "0.3.2-experimental",
+        "imageSha256": "d6c00ba3b20ba817c4895853ec38f17504ea56503858e2c827454a85dd4e05e7",
+        "setup": "Headless rytm-emu (dtboot, c5732f0) running IF34: the Rytm development base (voices variant) and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
       }
     }
   ]

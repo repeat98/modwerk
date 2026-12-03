@@ -5,13 +5,15 @@
 A line that drives the unit waits for this computer's turn on it first (scripts/unit-queue.mjs); a line that only reads does not."""
 import os, shutil, socket, sys
 line = ' '.join(sys.argv[1:])
-# The queue runs this script again inside the turn (MODWERK_UNIT_TURN), or at once when the line only reads (--steps).
-if not os.environ.get('MODWERK_UNIT_TURN') and os.environ.get('MODWERK_UNIT') not in ('emulator', 'served'):
+# The queue runs this script again inside the Octatrack's turn (MODWERK_UNIT_TURN), or at once when the line only reads
+# (--steps). Another instrument's turn ("<machine>:<id>", a Rytm run) is not the Octatrack's: this line still waits for it.
+turn = os.environ.get('MODWERK_UNIT_TURN', '')
+if (not turn or ':' in turn) and os.environ.get('MODWERK_UNIT') not in ('emulator', 'served'):
     node = shutil.which('node')
     if not node:
         raise SystemExit('The unit queue needs Node on PATH (scripts/unit-queue.mjs); for an emulator, set MODWERK_UNIT=emulator.')
     here = os.path.abspath(__file__)
-    os.execv(node, [node, os.path.join(os.path.dirname(here), 'unit-queue.mjs'), 'run', '--note', ('device-send ' + line)[:120],
+    os.execv(node, [node, os.path.join(os.path.dirname(here), 'unit-queue.mjs'), 'run', '--unit', 'octatrack', '--note', ('device-send ' + line)[:120],
                     '--expect', '2m', '--steps', line, '--', sys.executable, '-B', here] + sys.argv[1:])
 path = os.environ.get('MODWERK_DEV_SOCKET', '/tmp/modwerk-dev.sock')
 # A port number is TCP on this computer (Windows Python has no AF_UNIX), anything else a Unix socket.

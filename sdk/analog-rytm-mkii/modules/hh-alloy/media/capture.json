@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-rytm-mkii",
+  "moduleId": "hh-alloy",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.74",
+  "capturedAt": "2026-12-01T12:30:00Z",
+  "imageSha256": "c541926e4e29f3167e666d73470bc606567d8190f049bc836f3546579e655f27",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Modwerk base's voices variant d430033c (development, from main) + the pinned package sdk/imports/packages/hh-alloy/hh-alloy-0.1.0-experimental-os1.74.elemod alone, on stock OS 1.74, --version HA24",
+  "unit": {
+    "model": "Analog Rytm MKII",
+    "method": "RAM-booted over the development base's USB link (rytm_link.py ramboot, image crc 2c40ec48); nothing written to the flash",
+    "screen": "rytm_link.py's 128x64 screen read at 3x, unmodified"
+  },
+  "conditions": "A scratch project's kit 1, HH ALLOY on the CH track, sequencer stopped, GLOBAL > REMOTE CTRL on. Keys sent over the link (rytm_link.py steps).",
+  "captures": [
+    {
+      "path": "media/machine-list.png",
+      "plan": "cd sdk/machines/analog-rytm-mkii/tools; rytm_link.py steps 'w3000 +TRK CH -TRK w300 FUNC+SRC w700 png:machine-list.png' (the CH track; the list opens on the machine it plays)",
+      "sha256": "19f272aa26e0dd0cb6607a0647fb47cf5485d49ecfffad6365dcbdd2f21ac83f"
+    },
+    {
+      "path": "media/synth-page.png",
+      "plan": "cd sdk/machines/analog-rytm-mkii/tools; rytm_link.py steps 'NO w600 SRC w2800 png:synth-page.png' (right after the machine-list plan)",
+      "sha256": "0b9bbfb4c72daf0fc6335790c339641e1b82ce4c07cff2598e44544073a57197"
+    }
+  ]
+}
