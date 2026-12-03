@@ -6,12 +6,16 @@
 - Builds: DL08 to DL29 from this folder (`node scripts/link-image.mjs --stock … --elemod … --module analog-rytm-mkii:dice-lock`).
   DL29 is this source without the probes: `.syx` `a598dc90ac6a9cf1bf3ecf26ee57b7b2e288658318faeae7b032d9fd111c7445`.
   DL28 is DL29 plus a timer around the tick and the draw, for the CPU figures.
+- Package: `sdk/imports/packages/dice-lock/dice-lock-0.1.0-experimental-os1.74.elemod` (`e0981f73…`), compiled in the
+  pinned toolchain (`scripts/build-elemod-isolated.sh`, recipe `bbf9fb48…`) and exported by `package-elemod-recipe.mjs`.
+  DL30 links it with the same base: `.syx` `18a449cc69f860575b01599a483b2de1ae38ea95c99f7de61f02623ba1d4d2a4`. The unit
+  reported the same image CRC for DL29 and DL30 (`f7a3fdd2`), so the results below are the shipped package's.
 - Procedure: `npm run test:procedure -- analog-rytm-mkii:dice-lock --stock … --elemod … --label DL30 --link` stopped at
   step 1 before the package was pinned: `module:doctor` failed only its browser-builder line (no pinned `.elemod`).
   Steps 2, 4, 5, 8 and 9 do not exist for the Rytm yet (the runner says so); steps 6, 7, 10 and 11 were done over the
   link by hand, below.
 
-## Over the link on DL29 (3 December 2026)
+## Over the link on DL29 and DL30 (3 December 2026)
 
 Pattern A01 playing, track 10 (OH) selected, reading the pattern's lock block before and after each gesture:
 
@@ -23,6 +27,8 @@ Pattern A01 playing, track 10 (OH) selected, reading the pattern's lock block be
 4. Back on FLTR, YES + knob E: FRQ changed again although TUN was held last (each parameter keeps its own dice).
 5. NO + knob E, then SRC, NO + knob A: the track's locks were byte for byte as before step 1, the two rows the user
    had there (words 5 and 11) untouched.
+
+The same five steps on DL30 (the package) passed again; its TUN values fell on F G A Bb C D Eb as well.
 
 ## Earlier builds on the unit
 
@@ -72,7 +78,7 @@ in the audio interrupt. While nothing is held, each tick reads one parameter's k
 
 ## Not tested
 
-- The pinned package on the unit, a project save and reload, and a power cycle with the locks saved.
+- A project save and reload, and a power cycle with the locks saved.
 - The test cases in `sdk/machines/analog-rytm-mkii/tools/cases/dice-lock/` with `rytm_test.py` (written from the link
   test above, not yet run by the runner).
 - rytm-emu.
