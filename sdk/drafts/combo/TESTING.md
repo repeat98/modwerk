@@ -134,7 +134,14 @@ The package (393 executed cycles declared, 100 state words, 1,018 DSP words, rea
 
 The package (310 executed cycles declared, 100 state words) was accepted, with no crash, stall, freeze or skipped track (~/.cache/modwerk-emu/ui-10). Not known until a unit runs it: the instruction count is a floor on the chip's cycles, and an FX2 slot in the shared window (Y:$30000 up) may cost more per Y access than core-private memory; the CPU price on a unit will say.
 
-## On the unit (2 December 2026, ROCK re-voiced, this build)
+## On the unit (2 December 2026, page 1 re-ordered, this build)
+
+The developer's Octatrack, RAM-booted into development twin `5d2fe44d`, on the developer's saved Part; nothing kept.
+
+- **Agent stage, device:test** on package SHA-256 `0442adff8ed16fd02644a1aabaecffdbcdfc2f9bdb4866dde08c5beedc0a4851` (commit 0dc73d121): passed. COMBO alone on FX2: T1 peak 483 and T5 peak 553 per mille. Seven at once: CPU 532, T1-4 peak 827, T5-8 peak 770 per mille, the eighth refused for CPU. 12 of 12 Part switches; the inventory unchanged.
+- **Developer's stage (as reported):** a trial of the new layout (BASS, MID, TREB on A to C; GAIN, CAB, LEV on D to F): "Suena bien".
+
+## On the unit (2 December 2026, ROCK re-voiced)
 
 The developer's Octatrack, RAM-booted into development twin `5d2fe44d`, on the developer's saved Part; nothing kept.
 
