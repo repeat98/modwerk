@@ -179,7 +179,25 @@
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
-    ]
+    ],
+    "qualification": {
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Put Loopbox on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to LOOPBOX at the end of the list and press YES. At the defaults it is LAYER A at 1/16, looping about half the slices.",
+            "Turn ACT and MIX to 127 to hear only the loops, then hold FUNC and press FX2 and step TYPE through LAYER, SHUFL and SLIDE, and VAR through A to D.",
+            "Set TIME to 1/4 and RPT to 1 for longer phrases, raise TAIL to let each loop ring on, and WIDE to spread LAYER's and SLIDE's loops left and right.",
+            "Turn MIX back to 64 to blend the loops with the track again, or to 0 to hear the track alone."
+          ]
+        },
+        "screenshots": [
+          "media/ot-location.png",
+          "media/ot-controls.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
   },
   "license": {
     "spdx": "MIT",
