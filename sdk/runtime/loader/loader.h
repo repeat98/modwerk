@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later
+/* SPDX-License-Identifier: GPL-3.0-or-later
  * Machine-neutral runtime module loader: the upload controller's backend
  * (README.md). A machine adds the glue declared at the end and trampolines
  * from its hook bus that call the active module's hooks. */
@@ -100,9 +100,8 @@ struct runtime_dsp {
     const struct runtime_dsp_claim *claims;
     /* ABI 10: an engine instead of an effect (the package's slots 0): DSP words for the base's hook sites, at base 0,
      * each relocation an index (| 0x8000: the word holds a fixed P address, value - base; else an offset, value +
-     * base); count 0 here, so nothing takes it for an effect. Kept in its pool extent, as the claims are. An engine
-     * prices each voice in `cycles` (more than 0) and says how in `kind` (executed or hardware); the controller digest
-     * leaves both out. */
+     * base); count 0 here, so nothing takes it for an effect. Kept in its pool extent, as the claims are. Its `cycles`
+     * and `kind` are its price per voice (never 0, executed or hardware), outside the controller digest. */
     uint32_t engine_count, init_count;  /* init_count: every init claim's words, in claim order (`initial`) */
     uint16_t engine_relocation_count;
     uint8_t entry_count, pad;
@@ -267,10 +266,9 @@ enum runtime_metadata_operation { RUNTIME_METADATA_PREPARE=1, RUNTIME_METADATA_S
  * declaration and current/paused consumer checks. */
 int modwerk_machine_metadata_admit(const struct runtime_dsp *from, struct runtime_dsp *to,
     const struct runtime_context *,enum runtime_metadata_operation);
-/* The machine's look at a module's DSP image once the loader has rebuilt it (relocated, copied, filled), before
- * the image has an owner or is published. Called under the machine lock; it only reads: it starts no DSP command,
- * takes no root and admits or retires nothing. `image` and `page` point at the rebuilt bytes; the other arrays are
- * scratch at this point. Returns RUNTIME_OK, or the runtime_refusal to give; without a machine's own, it accepts. */
+/* Read-only format check of the reconstructed image, after relocations/copies/fills and before it receives an
+ * owner identity or can be published. Locked; no roots, retirement, DSP commands or admission side effects.
+ * image/page name reconstructed bytes; other arrays are still temporary. Default accepts. A runtime_refusal. */
 int modwerk_machine_image_validate(const struct runtime_dsp *);
 int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp *to); /* may set to->id */
 /* 1 while a restore switches (an Undo, or the rollback after a failed self-test): it puts a position back as it was

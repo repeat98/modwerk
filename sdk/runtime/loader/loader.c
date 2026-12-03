@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later
+/* SPDX-License-Identifier: GPL-3.0-or-later
  * Machine-neutral runtime module loader (README.md). Several modules are
  * live at once, each at its own dispatch position with its own pool extent.
  * Prepare admits a package (memory, a position, and sites no other live
@@ -120,19 +120,9 @@ __attribute__((weak)) int modwerk_machine_metadata_admit(const struct runtime_ds
 #endif
 
 #ifndef MODWERK_RUNTIME_IMAGE_EXTERNAL
-/* A machine without its own check takes every rebuilt image. */
-__attribute__((weak)) int modwerk_machine_image_validate(const struct runtime_dsp *dsp)
-{
-    (void)dsp;
-    return RUNTIME_OK;
-}
+__attribute__((weak)) int modwerk_machine_image_validate(const struct runtime_dsp *d)
+{ (void)d;return RUNTIME_OK; }
 #endif
-
-/* An engine's price per voice: a nonzero cycle count, measured by running it or on the hardware. */
-static int engine_priced(const struct runtime_dsp *dsp)
-{
-    return dsp->cycles != 0u && (dsp->kind == RUNTIME_EXECUTED || dsp->kind == RUNTIME_HARDWARE);
-}
 
 const struct runtime_module *modwerk_runtime_module(unsigned i) { return i < RUNTIME_MODULES ? live[i] : 0; }
 /* The engine task is the only writer. Add the new bits before publishing the module and clear its absent
@@ -1146,7 +1136,8 @@ static int __attribute__((used)) prepare_context(void *u, const uint8_t *data, u
     if (dsp.count > RUNTIME_DSP_WORDS || dsp.relocation_count > RUNTIME_DSP_RELOCATIONS ||
         left != 4u * dsp.count + 2u * dsp.relocation_count + 4u * init_words || (!dsp.count && dsp.relocation_count) ||
         (dsp.count && !engine && (dsp.init >= dsp.count || dsp.proc >= dsp.count || !dsp.slots || dsp.slots > 3u)) ||
-        (engine && (dsp.init || dsp.proc || !engine_priced(&dsp) || dsp.state || dsp.buffer || dsp.id || !entries)))
+        (engine && (dsp.init || dsp.proc || !dsp.cycles || (dsp.kind != RUNTIME_EXECUTED && dsp.kind != RUNTIME_HARDWARE) ||
+                    dsp.state || dsp.buffer || dsp.id || !entries)))
         return refuse(RUNTIME_MALFORMED);
     for (uint32_t i = 0; i < dsp.count; ++i) if (be32(words + 4u * i) > 0xffffffu) return refuse(RUNTIME_MALFORMED);
     for (uint32_t i = 0; i < init_words; ++i) if (be32(init + 4u * i) > 0xffffffu) return refuse(RUNTIME_MALFORMED);
@@ -1231,14 +1222,11 @@ static int __attribute__((used)) prepare_context(void *u, const uint8_t *data, u
             p += site_bytes(abi, n, r);
         }
         dsp.image = to;
-        if (be16(data + 6) & 1u) {          /* the image starts with a page recipe */
-            dsp.page = to;
-            dsp.page_bytes = image;
-        }
-        admission_lock = modwerk_machine_lock();      /* the machine looks at the rebuilt image before anyone can use it */
+        if (be16(data + 6) & 1u) dsp.page = to, dsp.page_bytes = image; /* a page recipe heads the image */
+        admission_lock = modwerk_machine_lock();
         why = modwerk_machine_image_validate(&dsp);
         modwerk_machine_unlock(admission_lock);
-        if (why != RUNTIME_OK) return refuse((enum runtime_refusal)why);
+        if (why) return refuse((enum runtime_refusal)why);
 #if CACHED_MODULES /* instruction fetches read memory, not the data cache: the extent's lines reach memory first */
         modwerk_machine_flush_data((uint32_t)(uintptr_t)m, head + code + tail);
 #endif

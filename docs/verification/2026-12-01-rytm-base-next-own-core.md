@@ -13,7 +13,7 @@ Main (Modwerk's own Rytm core, #2399, and its firmware builder, #2425) merged in
 
 ## Release bases without the runtime loader, later the same day
 
-Release bases then left the runtime loader out (`sdk/runtime` was GPL-3.0-or-later; development bases kept it; it came back to every release base with the GPL-2.0-or-later relicensing, `changelog/2026-12-01-rytm-release-loader.md`): release identities plain `1d8190fa`, voices `b83aed26`, send-bus `6230ee6a`. A release image RAM-boots from the development base in flash, which hands over to it; the agent read it over the link a release base answers. Nobody pressed a key (a first attempt was refused while the unit reported a person at it; it booted once the user kept hands off).
+Release bases now leave the runtime loader out (`sdk/runtime` is GPL-3.0-or-later; development bases keep it): release identities plain `1d8190fa`, voices `b83aed26`, send-bus `6230ee6a`. A release image RAM-boots from the development base in flash, which hands over to it; the agent read it over the link a release base answers. Nobody pressed a key (a first attempt was refused while the unit reported a person at it; it booted once the user kept hands off).
 
 | Check | Build | Result |
 |---|---|---|

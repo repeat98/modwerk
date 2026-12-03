@@ -218,8 +218,7 @@ Native compilation uses GNU `m68k-elf` for MCF54455, strict warnings, no libc
 assumptions and no unresolved symbols. Compiler stack reports are recorded
 privately; they are not chip timing or complete call/interrupt-stack bounds.
 Objects contain only authored code and standard SHA constants. No stock,
-firmware or device is read by either command. The C sources here are GPL-2.0-or-later (1 December 2026), so a
-release base carries them beside GPL-2.0-only modules; the rest of the authored code is GPL-3.0-or-later.
+firmware or device is read by either command. Authored code is GPL-3.0-or-later.
 
 ## Remaining integration
 

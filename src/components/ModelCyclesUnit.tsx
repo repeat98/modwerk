@@ -154,7 +154,7 @@ export function ElektronUnit({ device, header, request = browserMidi(), kind }: 
           </section>
           <section className="hub-cell hub-cell-unit" aria-labelledby="mc-memory-cell">
             <h3 id="mc-memory-cell">Module memory</h3>
-            {!ready ? offCell : !modules ? <p className="hub-empty">This base loads no modules over USB. A newer one does.</p> : <>
+            {!ready ? offCell : !modules ? <p className="hub-empty">This base loads no modules over USB.{identity?.release ? '' : ' A newer one does.'}</p> : <>
               <p className="hub-test">{kb(modules.free)} free</p>
               <p className="hub-empty">Largest free block {kb(modules.largest)}.{modules.refusal !== 'none' && <> Last refused: {modules.refusal}.</>}</p>
             </>}

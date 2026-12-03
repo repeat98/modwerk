@@ -527,19 +527,25 @@ class MachineBases(unittest.TestCase):
                 self.assertEqual(dev, {"mw_link_key", "mw_link_enc", "mw_link_settings"} <= fns, name)
                 self.assertEqual(dev, "mw_link_carry" in [field["sym"] for field in parts.get("storage", [])], name)
 
-    def test_every_rytm_base_carries_the_runtime_loader_and_nothing_of_it_in_the_audio_interrupt(self):
+    def test_only_a_rytm_development_base_carries_the_runtime_loader_and_nothing_of_it_in_the_audio_interrupt(self):
         """The Octatrack's runtime loader and upload controller (sdk/runtime, shared as on the Model:Cycles), the Rytm's
-        glue (runtime.c, from OS 1.74's code) and the Model:Cycles' link transport (modules.c) in every variant, its
-        hooks on the UI task only."""
+        glue (runtime.c, from OS 1.74's code) and the Model:Cycles' link transport (modules.c) in every variant's
+        development base (MODWERK_RUNTIME), its hooks on the UI task only; no release base carries any of it while
+        sdk/runtime is GPL-3.0-or-later, as a release set may hold GPL-2.0-only modules."""
         config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
+        loader = ("../base/runtime.c", "../base/modules.c", "../base/loader.c", "../base/upload.c", "../base/wire.c", "../base/sha256.c")
+        hooks = {("ev_tick", "mw_runtime_tick"), ("ev_draw", "mw_runtime_draw"), ("ev_key", "mw_runtime_key"), ("ev_enc", "mw_runtime_enc")}
         for name, add, leave in machine_base.variants(config):
-            parts = machine_base.parts(config, add=add, leave=leave)
-            for source in ("../base/runtime.c", "../base/modules.c", "../base/loader.c", "../base/upload.c", "../base/wire.c", "../base/sha256.c"):
-                self.assertIn(source, parts["sources"], name)
-            self.assertIn("sdk/runtime/loader/loader.c", parts["shared"]["base"], name)
-            subs = {(sub["event"], sub["fn"]) for sub in parts["subscribe"]}
-            self.assertLessEqual({("ev_tick", "mw_runtime_tick"), ("ev_draw", "mw_runtime_draw"), ("ev_key", "mw_runtime_key"), ("ev_enc", "mw_runtime_enc")}, subs, name)
-            self.assertFalse([fn for event, fn in subs if fn.startswith(("mw_runtime", "mw_modules")) and event.startswith("ev_render")], name)
+            for dev in (False, True):
+                parts = machine_base.parts(config, add=add, dev=dev, leave=leave)
+                subs = {(sub["event"], sub["fn"]) for sub in parts["subscribe"]}
+                for source in loader:
+                    self.assertEqual(dev, source in parts["sources"], name)
+                self.assertEqual(dev, "sdk/runtime/loader/loader.c" in parts.get("shared", {}).get("base", []), name)
+                self.assertEqual(dev, "-DMODWERK_RUNTIME" in parts["cflags"], name)
+                self.assertEqual(dev, hooks <= subs, name)
+                self.assertTrue(dev or not {fn for event, fn in subs if fn.startswith(("mw_runtime", "mw_modules"))}, name)
+                self.assertFalse([fn for event, fn in subs if fn.startswith(("mw_runtime", "mw_modules")) and event.startswith("ev_render")], name)
         # The transport is the Model:Cycles' file but for its header note and the lapse, counted in the Rytm's slower
         # UI ticks: ten seconds either way.
         body = lambda path: re.sub(r"#define LAPSE_TICKS \d+u.*", "", (APP / path).read_text().split("#include <stdint.h>", 1)[1])
@@ -548,21 +554,16 @@ class MachineBases(unittest.TestCase):
 
     def test_a_rytm_release_base_compiles_only_gpl_2_compatible_code(self):
         """Every source a release variant compiles, and every header it includes, is GPL-2.0-or-later or GPL-2.0-only,
-        so a release set may hold GPL-2.0-only modules; that includes the shared sdk/runtime files a variant stages
-        (the runtime loader and upload controller, GPL-2.0-or-later since 1 December 2026)."""
+        so a release set may hold GPL-2.0-only modules; GPL-3.0-or-later code (sdk/runtime) stays in dev."""
         config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
         folder = APP / "sdk/machines/analog-rytm-mkii/elekloader/core-ar2"
-        includes = [folder, folder / "../base", APP / "sdk/machines/analog-rytm-mkii/include",
-                    APP / "sdk/runtime/loader", APP / "sdk/runtime/upload"]
+        includes = [folder, folder / "../base", APP / "sdk/machines/analog-rytm-mkii/include"]
         spdx = re.compile(r"SPDX-License-Identifier:\s*GPL-2\.0-(or-later|only)\b")
         for name, add, leave in machine_base.variants(config):
             parts = machine_base.parts(config, add=add, leave=leave)
-            shared = [(APP / path).resolve() for path in parts.get("shared", {}).get("base", [])]
+            self.assertFalse(parts.get("shared"), name)
             mod = json.loads((folder / "mod.json").read_text())
-            # A source the build stages from sdk/runtime (../base/loader.c and the like) is read where it lives.
-            staged = {path.name: path for path in shared}
-            todo = [path if path.is_file() else staged[path.name]
-                    for path in [(folder / source).resolve() for source in mod["sources"] + parts["sources"]]] + shared
+            todo = [(folder / source).resolve() for source in mod["sources"] + parts["sources"]]
             seen = set()
             while todo:
                 path = todo.pop()
@@ -579,7 +580,8 @@ class MachineBases(unittest.TestCase):
 
     def test_a_rytm_runtime_module_never_patches_over_the_base(self):
         """machine:base writes the base's own sites beside runtime.c (held-sites.h), from the core's and base.json's:
-        in every variant they are exactly the pinned package's sites, and the glue's patchable refuses any module site
+        in every variant's development base (the one with the loader) they are exactly the pinned package's sites and
+        dev's, and the glue's patchable refuses any module site
         that touches one, while stock bytes away from them stay patchable (owner's review of #1934)."""
         import shutil, subprocess
         config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
@@ -591,10 +593,10 @@ class MachineBases(unittest.TestCase):
         cc = shutil.which("cc")
         for name, add, leave in machine_base.variants(config):
             with tempfile.TemporaryDirectory() as work:
-                core = machine_base.stage("analog-rytm-mkii", config, pathlib.Path(work), add=add, leave=leave)
+                core = machine_base.stage("analog-rytm-mkii", config, pathlib.Path(work), add=add, leave=leave, dev=True)
                 header = (core / "../base/held-sites.h").resolve()
                 ranges = [(int(a, 16), int(b, 16)) for a, b in re.findall(r"\{0x([0-9a-f]+)u, 0x([0-9a-f]+)u\}", header.read_text())]
-                sites = json.loads(packages[name].read_text())["sites"]
+                sites = json.loads(packages[name].read_text())["sites"] + config["dev"]["sites"]
                 self.assertEqual(machine_base.held_ranges(sites), ranges, name)
                 if not cc:
                     continue
