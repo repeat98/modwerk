@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 2,
+  "id": "grainbox",
+  "key": "GRAINBOX",
+  "name": "Grainbox",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "jrs1717",
+    "credits": [
+      "jrs1717"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "GRAN",
+    "family": "Granular",
+    "summary": "Granular textures on FX2 from the live track: washes of sprayed grains, sweeping drones, or rhythmic plucked onsets, at the project's tempo.",
+    "overview": "Grainbox keeps the last third of a second of the track and plays it as grains of 10 to 80 ms with three read heads, on a note grid at the project's tempo. CLOUD sprays grains from the recent audio into a wash, ORBIT sweeps a window slowly back and forth for drones, SPARK fires grains as rhythmic plucks. MIX blends it with the track and TAIL lets a texture linger.",
+    "highlights": [
+      "Three types, four variations each: CLOUD, ORBIT and SPARK",
+      "Grain length 10-80 ms; spray, sweep or onsets on RPT",
+      "Every grain fades in and out; heads take new grains as they come round, click-free",
+      "DIRT, WIDE (stereo spread), RAND and DGRD on the setup page"
+    ],
+    "usage": [
+      "Select a track, press FUNC + FX2 and choose GRAINBOX at the end of the list.",
+      "Start with TYPE CLOUD, ACT 64, SHAP 32 and MIX 64 on a pad or a drum loop, then try ORBIT and SPARK."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TIME",
+      "default": 2,
+      "count": 6,
+      "doc": "The grid at the tempo, 1/64 to 1/2: textures start on it and last a slice; SPARK's onsets divide it.",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2"
+      ]
+    },
+    {
+      "name": "ACT",
+      "default": 64,
+      "count": 128,
+      "doc": "The share of slices that play as grains: 0 none, 127 about 70 %.",
+      "labels": null
+    },
+    {
+      "name": "SHAP",
+      "default": 32,
+      "count": 128,
+      "doc": "The grain's length: 10 ms at 0 to 80 ms at 127.",
+      "labels": null
+    },
+    {
+      "name": "RPT",
+      "default": 3,
+      "count": 8,
+      "doc": "CLOUD's spray and ORBIT's sweep, 1-8 grain lengths back; SPARK's onsets a slice.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    },
+    {
+      "name": "MIX",
+      "default": 64,
+      "count": 128,
+      "doc": "How far the grains take over: 96 replaces the track at the texture's peak; 127 the grains alone.",
+      "labels": null
+    },
+    {
+      "name": "TAIL",
+      "default": 64,
+      "count": 128,
+      "doc": "How long a texture lingers, and a SPARK pluck rings: 0 about 50 ms, 127 about 3 s.",
+      "labels": null
+    },
+    {
+      "name": "TYPE",
+      "default": 0,
+      "count": 3,
+      "doc": "CLOUD a wash of sprayed grains, ORBIT a sweeping drone, SPARK rhythmic plucked onsets.",
+      "labels": [
+        "CLOUD",
+        "ORBIT",
+        "SPARK"
+      ]
+    },
+    {
+      "name": "DIRT",
+      "default": 0,
+      "count": 128,
+      "doc": "Grit on the grains: sample-rate reduction, harder crush and clipping drive; 0 clean.",
+      "labels": null
+    },
+    {
+      "name": "VAR",
+      "default": 0,
+      "count": 4,
+      "doc": "CLOUD plain, octave shimmer, reversed, crushed; ORBIT fifths, octaves, dark, random; SPARK arpeggio, octaves, fifths, random.",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "name": "WIDE",
+      "default": 0,
+      "count": 128,
+      "doc": "Stereo: CLOUD's and ORBIT's grains spread left and right this far; SPARK's onsets ping-pong.",
+      "labels": null
+    },
+    {
+      "name": "RAND",
+      "default": 0,
+      "count": 128,
+      "doc": "Chaos: random speeds, steps, onset counts and places; 0 as set.",
+      "labels": null
+    },
+    {
+      "name": "DGRD",
+      "default": 0,
+      "count": 128,
+      "doc": "Degrade: a tail grows dirtier as it fades; 0 a clean fade.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Scaffold only; audio behavior and hardware operation have not been tested."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "Describe the exact OT page or menu where the module is selected or enabled.",
+    "steps": [
+      "Describe prerequisites, track/machine selection and the exact button/menu sequence."
+    ],
+    "screenshots": []
+  }
+}

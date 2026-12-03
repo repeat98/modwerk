@@ -1,0 +1,87 @@
+"""GRAINBOX -- an original granular texture effect for FX2 of any track.
+
+The track's mono sum goes into a capture ring in the FX2 slot's buffer. At each slice (TIME at the project's
+tempo) ACT decides whether the slice plays as grains: three read heads take grains of SHAP's length from the recent
+audio, as CLOUD (a wash sprayed over RPT grain lengths), ORBIT (a window sweeping slowly back and forth, for drones)
+or SPARK (RPT plucked onsets a slice), each with four variations (VAR, page 2). MIX sets how far the grains replace
+the track, TAIL how long a texture lingers. Timing follows the tempo word only: slices are free-running at the
+tempo, not locked to the pattern's steps or swing.
+
+verify.py holds engine.asm to reference.py's model bit for bit in dsp_host. Not yet run on a unit.
+"""
+import importlib.util
+import pathlib
+
+from remix.schema import (Category, Claims, Proof, BusRole, DspSection, Formatter, Gate, Harness, Kind,
+                          MenuEntry, Module, Param, YBase)
+
+# Under its own name: every module's manifest loads in one process, and another may have a reference.py too.
+_spec = importlib.util.spec_from_file_location("grainbox_ref", pathlib.Path(__file__).with_name("reference.py"))
+_ref = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_ref)
+
+P, S, W = Formatter.PLAIN, Formatter.STEPPED, Formatter.WIDE_STEPPED
+
+MODULE = Module(
+    name="grainbox",
+    key="GRAINBOX",
+    kind=Kind.DSP_EFFECT,
+    doc="Granular texture effect on FX2: CLOUD, ORBIT, SPARK grains of the track at the tempo.",
+    category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
+    proof=Proof.RENDER,
+    proof_note="verify.py bit-exact against reference.py in dsp_host; not yet run on a unit",
+
+    menu=MenuEntry(
+        fx2_id=0x0a,
+        donor_desc=0x400d58b8,     # DARK REV; every drawn slot is written below
+        abbr=b"GRAN",
+        fullname=b"GRAINBOX",
+        build_tag=False,
+    ),
+
+    params=(
+        Param(b"TIME", 2, 6, active=True, formatter=W, labels=_ref.TIME_LABELS,
+              doc="the grid at the tempo, 1/64 to 1/2: textures start on it and last a slice; SPARK's onsets divide it"),
+        Param(b"ACT", 64, 128, active=True, formatter=P,
+              doc="the share of slices that play as grains: 0 none, 127 about 70 %"),
+        Param(b"SHAP", 32, 128, active=True, formatter=P,
+              doc="the grain's length: 10 ms at 0 to 80 ms at 127"),
+        Param(b"RPT", 3, 8, active=True, formatter=W, labels=tuple(str(i) for i in range(1, 9)),
+              doc="CLOUD's spray and ORBIT's sweep, 1-8 grain lengths back; SPARK's onsets a slice"),
+        Param(b"MIX", 64, 128, active=True, formatter=P,
+              doc="how far the grains take over: 96 replaces the track at the texture's peak; 127 the grains alone"),
+        Param(b"TAIL", 64, 128, active=True, formatter=P,
+              doc="how long a texture lingers, and a SPARK pluck rings: 0 about 50 ms, 127 about 3 s"),
+        Param(b"TYPE", 0, 3, active=True, formatter=S, labels=_ref.TYPE_NAMES,
+              doc="CLOUD a wash of sprayed grains, ORBIT a sweeping drone, SPARK rhythmic plucked onsets"),
+        Param(b"DIRT", 0, 128, active=True, formatter=P,
+              doc="grit on the grains: sample-rate reduction, harder crush and clipping drive; 0 clean"),
+        Param(b"VAR", 0, 4, active=True, formatter=S, labels=_ref.VAR_NAMES,
+              doc="CLOUD plain, octave shimmer, reversed, crushed; ORBIT fifths, octaves, dark, random; SPARK arpeggio, octaves, fifths, random"),
+        Param(b"WIDE", 0, 128, active=True, formatter=P,
+              doc="stereo: CLOUD's and ORBIT's grains spread left and right this far; SPARK's onsets ping-pong"),
+        Param(b"RAND", 0, 128, active=True, formatter=P,
+              doc="chaos: random speeds, steps, onset counts and places; 0 as set"),
+        Param(b"DGRD", 0, 128, active=True, formatter=P,
+              doc="degrade: a tail grows dirtier as it fades; 0 a clean fade"),
+    ),
+    mode_slot=6,
+
+    dsp=DspSection(
+        asm="modules/grainbox/engine.asm",
+        priority=10,
+        bus_role=BusRole.NONE,
+        ybase=YBase.NEVER,
+        r7_latch_slot=None,
+        gate_label=None,
+    ),
+    # 15,870 words from the FX2 slot's base, ending at +$3DFD: Sidechain Compressor's key window stays free.
+    claims=Claims(stock_instance_buffer=True, buffer_words=_ref.R),
+
+    harness=Harness(layout_char=None, is_server=False),
+
+    gates=(Gate("modules/grainbox/verify.py", remix_arg=False),),
+    # the shortest slices, a texture every slice, the longest grains, SPARK's eight onsets (its dearest), full wet
+    dear={"TIME": 0, "ACT": 127, "SHAP": 127, "RPT": 7, "MIX": 127, "TAIL": 127, "TYPE": 2, "DIRT": 127, "VAR": 3,
+          "WIDE": 127, "RAND": 127, "DGRD": 127},
+)
