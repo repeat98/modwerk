@@ -1,24 +1,25 @@
 | SPDX-License-Identifier: GPL-3.0-or-later
 | Improved FX Routing: SIDE HPF (LOW MONO until 0.4.1), the delay's and the reverb's returns made mono below a
-| frequency by a high-pass on their side (knob F on the DISTORTION page). Stock OS 1.74, ev_render_out: the end of the audio block, after the send mixer has run the delay
-| (output 0x80007c44) and the reverb (output 0x80007b44, over its input). Stock's two return mixers (0x4010eb92, PRE,
-| and 0x4010ec6a, POST) read both buffers in the next block, before the send mixer writes them again, and nothing
-| else reads them; so filtering them here changes only what reaches the returns, with no latency added. A delay or
-| reverb block of the base's slots writes the same two buffers, so it gets the same treatment.
+| frequency by a high-pass on their side (knob F on the DISTORTION page). Stock OS 1.74, ev_render_out: the end of
+| the audio block, after the send mixer has run the delay (output 0x80007c44) and the reverb (output 0x80007b44,
+| over its input). Stock's two return mixers (0x4010eb92, PRE, and 0x4010ec6a, POST) read both buffers in the next
+| block, before the send mixer writes them again, and nothing else reads them; so filtering them here changes only
+| what reaches the returns, with no latency added. A delay or reverb block of the base's slots writes the same two
+| buffers, so it gets the same treatment.
 |
 | Each buffer holds 32 frames, L and R interleaved, Q31. Per return, a 4-pole Butterworth high-pass (24 dB an octave,
 | -3 dB at the corner shown) runs on the side S = L/2 - R/2: two state-variable filters (Chamberlin) in a row, Q 0.541
 | then Q 1.307, the low Q first so that no state rises above S. Each stage takes out its own low = lp + bp / Q:
 |     lowA = lpA + 1.848 bpA,  lowB = lpB + 0.765 bpB      (in accumulators, saturating)
 |     L' = L - g (lowA + lowB),  R' = R + g (lowA + lowB)  (one word for both: L' + R' = L + R exactly, unless a side
-|                                                           saturates)
+|                                                           saturates; formed as twice g/2 (lowA + lowB), below)
 |     bpA += f (S - lowA),         lpA += f bpA
 |     bpB += f (S - lowA - lowB),  lpB += f bpB            (stage B's input, A's high-pass S - lowA, is never formed)
 | So the mid, L + R, is never changed, and the side keeps only what lies above the corner. Both stages share f: a
 | Butterworth's two pole pairs have one frequency. A Linkwitz-Riley (two stages at Q 0.707) would read -6 dB at the
 | corner shown and take 0.5 dB more off the side an octave above it; its virtue, a low and a high band that sum flat,
 | does nothing here, where the side's low band is thrown away. The sampled form's own error lifts the side far above
-| the corner by 1 / (1 - f / 2 (1.848 + 0.765)): +0.46 dB at 300 Hz, +0.15 dB at 100 Hz (0.3.2's 2-pole: +0.25 dB,
+| the corner by 1 / (1 - f / 2 (1.848 + 0.765)): +0.46 dB at 300 Hz, +0.15 dB at 100 Hz (0.4.0's 2-pole: +0.25 dB,
 | +0.08 dB); correcting it would need two more registers than the loop has. g fades the effect in and
 | out over 16 blocks (about 11 ms) when the knob reaches or leaves OFF; f is 2 sin(pi fc / 48000) from shpf_f, and moves
 | with the knob from block to block (the filter's states carry over, so a sweep does not click).
@@ -107,7 +108,9 @@ shpf_render_out:
 6:      tst.l   %d1
         bgt.s   8f
         clr.l   %d1
-8:      move.l  %d1,shpf_g                        | exact: the frames' steps below may end a little short
+8:      move.l  %d1,shpf_g                      | exact: the frames' steps below may end a little short
+        asr.l   #1,%d6                          | the loop runs on g / 2 (see shpf_return)
+        asr.l   #1,%d1
         sub.l   %d6,%d1                         | the block's whole move, then a frame's
         asr.l   #5,%d1
         movea.l %d1,%a3
@@ -122,7 +125,7 @@ shpf_render_out:
         bsr.s   shpf_return
         tst.l   shpf_g
         bne.s   10f
-        clr.l   shpf_st                           | faded out: start clean next time
+        clr.l   shpf_st                         | faded out: start clean next time
         clr.l   shpf_st+4
         clr.l   shpf_st+8
         clr.l   shpf_st+12
@@ -143,9 +146,11 @@ shpf_render_out:
         lea     76(%sp),%sp
         rts
 
-| One return: a0 its buffer, a5 its four states, d6 g at the block's start, a3 g's step a frame, d7 f, a1 K_A,
-| a2 K_B.
-| Leaves d6 and a5 as it found them. Uses d0-d5, a4.
+| One return: a0 its buffer, a5 its four states, d6 g / 2 at the block's start, a3 its step a frame, d7 f, a1 K_A,
+| a2 K_B. Leaves d6 and a5 as it found them. Uses d0-d5, a4.
+| It removes h = g/2 (lowA + lowB) twice from each side: the sum reaches 1.82 S just above the corner, so in one
+| word it would clip once the side passed -5.2 dBFS there; h stays below 0.91 S. 2h in one word while it fits (it
+| does unless a side is near full scale), else h twice, each step saturating.
 shpf_return:
         movea.l %a0,%a4
         moveq   #16,%d1
@@ -194,8 +199,10 @@ shpf_return:
         movea.l %d2,%a5
         move.l  %d5,%acc0
         mac.l   %d2,%d7,%acc0                   | lpB + f bpB
-        movclr.l %acc1,%d2                      | g (lowA + lowB), one word for both sides: L + R stays exact
+        movclr.l %acc1,%d2                      | h = g/2 (lowA + lowB), one word for both sides: L + R stays exact
         movem.l (%a0),%d0-%d1                   | L, R again
+        add.l   %d2,%d2                         | 2h
+        bvs.s   15f
         sub.l   %d2,%d0                         | L - g low
         bvs.s   5f
 4:      add.l   %d2,%d1                         | R + g low
@@ -221,6 +228,30 @@ shpf_return:
         subx.l  %d1,%d1
         eori.l  #0x80000000,%d1
         bra.s   7b
+| 2h past a word (a side near full scale): h back from the wrapped word, then L - h - h and R + h + h.
+15:     asr.l   #1,%d2
+        eori.l  #0x80000000,%d2                 | the lost sign: the opposite of the wrapped word's
+        sub.l   %d2,%d0
+        bvs.s   16f
+17:     sub.l   %d2,%d0
+        bvs.s   18f
+19:     add.l   %d2,%d1
+        bvs.s   20f
+21:     add.l   %d2,%d1
+        bvs.s   6b
+        bra.s   7b
+16:     add.l   %d0,%d0
+        subx.l  %d0,%d0
+        eori.l  #0x80000000,%d0
+        bra.s   17b
+18:     add.l   %d0,%d0
+        subx.l  %d0,%d0
+        eori.l  #0x80000000,%d0
+        bra.s   19b
+20:     add.l   %d1,%d1
+        subx.l  %d1,%d1
+        eori.l  #0x80000000,%d1
+        bra.s   21b
 
         .section .rodata
         .align  2

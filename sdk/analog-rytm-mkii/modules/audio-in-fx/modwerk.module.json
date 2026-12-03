@@ -121,14 +121,14 @@
     "memoryBytes": 1107,
     "fastBytes": 0,
     "load": {
-      "display": "D, E: 0.65 % and 1.3 % of a block; F: about 1.8 % while effects sound, 0.3 % at rest (estimates)",
+      "display": "D, E: 0.65 % and 1.3 % of a block; F: about 2.7 % while effects sound, 0.4 % at rest (estimates)",
       "method": "static",
-      "conditions": "D and E: static estimate, about 28 instructions a frame each above 0, at the Rytm guide's 0.023 % of a block per instruction a frame. F: rytm-emu instruction and cache-line counts (about 1,930 instructions and 29 code-line refills a block with both effects sounding, 0.3 % with both silent, 0.05 % at OFF), turned into time with the Rytm DSP study's model. Not measured on a unit."
+      "conditions": "D and E: static estimate, about 28 instructions a frame each above 0, at the Rytm guide's 0.023 % of a block per instruction a frame. F: 0.4.0's rytm-emu instruction and cache-line counts (about 1,930 instructions and 29 code-line refills a block with both effects sounding, 0.3 % with both silent, 0.05 % at OFF), turned into time with the Rytm DSP study's model, scaled by 0.4.1's instruction count in rytm-emu's CPU core (2,795 against 1,887). Not measured on a unit."
     }
   },
   "evidence": {
     "tier": "author-hardware",
-    "moduleVersion": "0.4.0-experimental",
+    "moduleVersion": "0.4.1-experimental",
     "sourceSha256": "ed5bbee21427992986c238baac143dcdd9d2e84dfa6a1c9b6f16942208899a11",
     "reports": [
       "TESTING.md"
@@ -141,6 +141,7 @@
       "durationMinutes": null,
       "summary": "0.4.0 ran on npp1993's Analog Rytm MKII, OS 1.74, as FS50: the author's set of 24 modules with this package, on a development base with the hook ev_fx_sends, booted from RAM, by the test rig. BD's output was patched into AUDIO IN. With E at 127 a BD hit came back as echoes every 0.35 s on MAIN (-33 to -49 dBFS); with E at 0 only the dry hit. D at 127 raised the hit by 8 dB. F still read OFF, 10Hz, 100Hz, 300Hz.",
       "limitations": [
+        "0.4.1's 4-pole SIDE HPF has not run on a unit yet: this record, and its source hash, are 0.4.0's.",
         "It ran under the rig only, not played by hand, and on a development base in the author's set, not on the published base alone: the base hook is not released yet.",
         "The source hash covers build.json and src/ (each file's SHA-256, by path, in one JSON object)."
       ]
@@ -187,16 +188,16 @@
       "path": "media/dist-page.png",
       "kind": "screenshot",
       "caption": "The FX track's DISTORTION page: D (STE) and E (IFX) raised, F (SHPF) just turned to 14Hz.",
-      "alt": "DISTORTION page: AMT, SYM, DOV, STE, IFX, 14Hz, DEL, REV; header LOW MONO.",
+      "alt": "DISTORTION page: AMT, SYM, DOV, STE, IFX, 14Hz, DEL, REV; header SIDE HPF.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.4.0-experimental",
-        "imageSha256": "520cd26e37219a325df6a12c289d4e7b68b9adb27aad5533bbfa9fe430edf161",
-        "setup": "Headless rytm-emu (dtboot, c5732f0) running FS01: the Rytm development base (plain variant) with the hook ev_fx_sends and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json. The same bytes as 0.3.2's capture."
+        "moduleVersion": "0.4.1-experimental",
+        "imageSha256": "70f6d400d98b9faa6cb631e857b9f02860b6f42a546563b79df1e9ffd351fa69",
+        "setup": "Headless rytm-emu (dtboot, c5732f0) running SC01: the Rytm development base (plain variant, built from main) with the hook ev_fx_sends and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
       }
     },
     {
@@ -210,9 +211,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.4.0-experimental",
-        "imageSha256": "520cd26e37219a325df6a12c289d4e7b68b9adb27aad5533bbfa9fe430edf161",
-        "setup": "Headless rytm-emu (dtboot, c5732f0) running FS01: the Rytm development base (plain variant) with the hook ev_fx_sends and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json. The same bytes as 0.3.2's capture."
+        "moduleVersion": "0.4.1-experimental",
+        "imageSha256": "70f6d400d98b9faa6cb631e857b9f02860b6f42a546563b79df1e9ffd351fa69",
+        "setup": "Headless rytm-emu (dtboot, c5732f0) running SC01: the Rytm development base (plain variant, built from main) with the hook ev_fx_sends and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
       }
     }
   ]

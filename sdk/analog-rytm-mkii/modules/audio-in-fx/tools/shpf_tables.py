@@ -7,7 +7,7 @@
   shpf_tables.py c       shpf_hz's rows for src/audio-in-fx.c
   shpf_tables.py model   the side's response at five corners, the mid's exactness, full scale and what stays after
                          sound
-                            (a few minutes of plain Python)
+                            (about a minute of plain Python)
 
 No firmware, unit or emulator.
 """
@@ -112,10 +112,11 @@ class Acc:
         return sat(self.v >> 8)
 
 
-def run(f, frames, g=ONE, states=(0, 0, 0, 0), step=0):
+def run(f, frames, g=ONE >> 1, states=(0, 0, 0, 0), step=0):
     """shpf_return's loop: two Chamberlin stages on the side S, Q 0.541 then Q 1.307 (Butterworth, 24 dB an octave).
-    The second stage's input, S - lowA, is never formed: its band-pass takes f S - f lowA - f lowB. L and R lose
-    g (lowA + lowB), one word for both."""
+    The second stage's input, S - lowA, is never formed: its band-pass takes f S - f lowA - f lowB. g is the fade
+    halved: L and R lose h = g (lowA + lowB) twice, one word for both, each step saturating (2h in one word while it
+    fits, which is the same)."""
     lpa, bpa, lpb, bpb = states
     out = []
     for left, right in frames:
@@ -135,7 +136,7 @@ def run(f, frames, g=ONE, states=(0, 0, 0, 0), step=0):
         a0.mac(low_b, f, -1)                # bpB + f (S - lowA - lowB)
         a1 = Acc(0)
         a1.mac(low_a, g)
-        a1.mac(low_b, g)                    # g (lowA + lowB)
+        a1.mac(low_b, g)                    # h = g/2 (lowA + lowB)
         g += step
         bpa, bpb = a3.read(), a0.read()
         a2 = Acc(lpa)
@@ -143,8 +144,8 @@ def run(f, frames, g=ONE, states=(0, 0, 0, 0), step=0):
         a0 = Acc(lpb)
         a0.mac(bpb, f)
         lpa, lpb = a2.read(), a0.read()
-        low_g = a1.read()
-        out.append((sat(left - low_g), sat(right + low_g)))
+        h = a1.read()
+        out.append((sat(sat(left - h) - h), sat(sat(right + h) + h)))
     return out, (lpa, bpa, lpb, bpb)
 
 
@@ -169,7 +170,7 @@ class Handler:
         start = self.g
         end = start + (G_STEP if target else -G_STEP) * 32
         self.g = min(end, ONE) if target else max(end, 0)
-        step = (self.g - start) >> 5
+        start, step = start >> 1, ((self.g >> 1) - (start >> 1)) >> 5
         out = []
         for i, frames in enumerate(returns):
             if not any(left or right for left, right in frames):
@@ -235,7 +236,7 @@ def model():
     print('The mid, L + R, word for word on 40,000 random frames at step 1:',
           all(a + b == c + d for (a, b), (c, d) in zip(frames, out)))
     print('Near full scale: a square side (L = +A, R = -A, then the other way) for 1 s, then a 1 kHz side tone at')
-    print('-20 dBFS. Below -3 dBFS against the same filter in floating point; at full scale, how many frames clip (on 0.3.2')
+    print('-20 dBFS. Below -3 dBFS against the same filter in floating point; at full scale, how many frames clip (on 0.4.0')
     print("these squares at -3 and 0 dBFS clipped 833 and 3266, 5388 and 13173, 474 and 1733 times) and the tone's")
     print('distance from a clean start after 0.25 s')
     for label, hz, sq in (('step 86, 100 Hz', fc(SNAP_SHPF), 25.0), ('step 127, 300 Hz', fc(127), 300.0),
@@ -258,6 +259,18 @@ def model():
             drift = max(abs(x - y) for (x, _), (y, _) in zip(after[FS // 4:], clean[FS // 4:]))
             cells.append(f'at {db(a):5.1f} dBFS {clipped:5d} clipped, then {drift} LSB')
         print(f'  a {sq:3.0f} Hz square, {label:16s}', '; '.join(cells))
+    print('A side sine just above the corner (1.16 fc, where the filter takes out the most: 1.82 x the side), L = -R,')
+    print('1 s, against the same filter in floating point; 0.4.0 stayed within -149 dBFS here up to -2 dBFS')
+    for label, v in (('step 86, 100 Hz', SNAP_SHPF), ('step 127, 300 Hz', 127)):
+        cells = []
+        for level in (-6, -4, -2, -0.5):
+            amp = 10 ** (level / 20)
+            frames = [(x, -x) for x, _ in side_tone(fc(v) * 1.16, FS, amp)]
+            out, _ = run(coefficient(fc(v)), frames)
+            ref = float_run(fc(v), frames)
+            worst = max(abs(((x >> 1) - (y >> 1)) - r) for (x, y), r in zip(out[FS // 2:], ref[FS // 2:]))
+            cells.append(f'{level:4} dBFS: {db(worst):6.1f}')
+        print(f'  {label:16s}', '; '.join(cells))
     print('What stays: half a second of a 50 Hz side tone at -6 dBFS, then 20 s of the input named; the side of the')
     print('output over the last 5 s (a return of exact zeros is never filtered: shpf.s leaves it and clears its states)')
     tails = (('L = 1, R = 0 (one LSB)', lambda i: (1, 0)),
