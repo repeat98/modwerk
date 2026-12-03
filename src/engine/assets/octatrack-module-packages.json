@@ -967,7 +967,16 @@
       "id": "bounce",
       "octabam": true,
       "version": "0.4.0-experimental",
-      "path": "octatrack-modules/bounce/0.4.0-experimental.mwrm"
+      "path": "octatrack-modules/bounce/0.4.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Bounce In Place",
+      "module": "4d6723e5",
+      "bytes": 9676,
+      "sha256": "196de6d7ea754be27946d6090b2f1346b00f6eb172d5e5e928fe2aa029571458"
     }
   ],
   "usbAudio": {
