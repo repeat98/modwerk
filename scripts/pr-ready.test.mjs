@@ -106,13 +106,20 @@ describe('pr:ready verdict', () => {
     expect(refused.ok).toBe(false)
     expect(refused.problems[0]).toContain('Licence text changes require owner review.')
   })
-  it('tells an author whose machine the bot does not release packages for to run without --author', () => {
+  it('tells an author whose machine the bot does not release code or packages for to run without --author', () => {
     const packages = 'Other elekloader modules, cores, OS targets and licences require owner review.'
+    const sourceOnly = 'A Digitakt/Digitone runtime update needs matching authored elekloader packages; source or version changes alone cannot replace the downloaded code.'
     const rytm = ['sdk/analog-rytm-mkii/modules/audio-in-fx/src/audio-in-fx.c', 'sdk/imports/elekloader-audio-in-fx-2026-11-03.json', 'vendor/elekloader/catalog/audio-in-fx-0.3.1-experimental-os1.74.elemod']
-    expect(authorRefusal(packages, rytm)).toMatch(/Octatrack, the Digitakt and the Digitone only.*sdk\/analog-rytm-mkii\/modules\. Run npm run pr:ready without --author/)
+    expect(authorRefusal(packages, rytm)).toMatch(/Octatrack, the Digitakt and the Digitone only.*sdk\/analog-rytm-mkii\/modules\. Run npm run pr:ready without --author; a maintainer merges it\.$/)
+    expect(authorRefusal(sourceOnly, rytm.slice(0, 1))).toContain('without --author')
+    expect(authorRefusal('The authored package must retain its approved module, author, licence and stock target.', ['sdk/model-cycles/modules/some/src/a.c'])).toContain('sdk/model-cycles/modules')
     expect(readiness({ author: 'octo', scope: { error: packages }, changed: rytm }).problems[0]).toContain('without --author')
-    // The same refusal on a machine the bot does cover is about the other packages, and every other refusal keeps its own words.
-    expect(authorRefusal(packages, ['sdk/digitakt/modules/digieq/src/eq.c', 'vendor/elekloader/catalog/other.elemod'])).toContain('(' + packages + ')')
+    // On a machine the bot covers, and on a branch that also changes one, the refusal is about what it says; every other refusal keeps its own words.
+    const digitakt = ['sdk/digitakt/modules/digieq/src/eq.c', 'vendor/elekloader/catalog/other.elemod']
+    expect(authorRefusal(packages, digitakt)).toContain('(' + packages + ')')
+    expect(authorRefusal(sourceOnly, digitakt.slice(0, 1))).toContain('(' + sourceOnly + ')')
+    expect(authorRefusal(packages, [...digitakt, ...rytm])).toContain('(' + packages + ')')
+    expect(authorRefusal(packages, ['sdk/octatrack/modules/digieq/octamod.module.json'])).toContain('(' + packages + ')')
     expect(authorRefusal('Another author owns analog-rytm-mkii-audio-in-fx.', rytm)).toContain('(Another author owns')
   })
   it('tells everyone else who reviews first releases, and to rerun when main moves', () => {

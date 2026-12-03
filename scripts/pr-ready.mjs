@@ -118,15 +118,16 @@ export function mergeMain(git, ref) {
 }
 
 // The author scope pairs a module with its elekloader packages only where the catalog names the device <machine>-mk1
-// (src/release/author-updates.ts): the Digitakt and the Digitone. A package release on another elemod machine is refused
-// there as a change to other modules' packages, which says nothing about the cause.
+// (src/release/author-updates.ts, scripts/author-update-git.mjs): the Digitakt and the Digitone. On another elemod machine
+// a release with its package is refused as a change to other modules' packages, and one without as a Digitakt/Digitone
+// update that lacks them: neither says the cause. Documentation and manifest updates pass there.
 const AUTHOR_PACKAGE_FOLDERS = new Set(['digitakt', 'digitone'])
-const AUTHOR_PACKAGE_REFUSAL = /^Other elekloader modules/
+const AUTHOR_PACKAGE_REFUSAL = /^(?:Other elekloader modules|The authored package must retain|A Digitakt\/Digitone runtime update)/
 /** Why an author update was refused and what to do, from the scope's own error and the files the branch changes. */
 export function authorRefusal(error, files = []) {
   const elemod = moduleFolders('elemod')
-  const folders = [...new Set(files.map(file => /^sdk\/([a-z0-9-]+)\/modules\/[^/]+\//.exec(file)?.[1]).filter(folder => elemod.includes(folder) && !AUTHOR_PACKAGE_FOLDERS.has(folder)))]
-  if (AUTHOR_PACKAGE_REFUSAL.test(error) && folders.length) return `This is not an automatic author update: the bot merges package releases for the Octatrack, the Digitakt and the Digitone only, and this branch releases one for a module under ${folders.map(folder => 'sdk/' + folder + '/modules').join(', ')}. Run npm run pr:ready without --author; a device reviewer or maintainer merges it.`
+  const folders = [...new Set(files.map(file => /^sdk\/([a-z0-9-]+)\/modules\/[^/]+\//.exec(file)?.[1]).filter(folder => elemod.includes(folder)))]
+  if (AUTHOR_PACKAGE_REFUSAL.test(error) && folders.length && !folders.some(folder => AUTHOR_PACKAGE_FOLDERS.has(folder))) return `This is not an automatic author update: the bot merges code and package releases for the Octatrack, the Digitakt and the Digitone only, and this branch changes a module's code or package under ${folders.map(folder => 'sdk/' + folder + '/modules').join(', ')}. Run npm run pr:ready without --author; a maintainer merges it.`
   return `This is not an automatic author update (${error}). Keep the PR to your own module's folder and its changelog entry, or ask the owner for a review.`
 }
 

@@ -2,7 +2,7 @@
 
 A device reviewer or repository maintainer can review and merge a module's first release and register the submitting modder ([first releases](DEVELOPER_WORKFLOW.md#who-reviews-a-first-release)). After that, its registered author can request automatic merge and publication of their own updates. Open a pull request against `repeat98/modwerk` `main`; pushing to a personal upstream repository does not submit an update to Modwerk. Ownership changes, shared SDK/compiler changes and release exceptions still need owner review, unless the owner made you a [trusted author](#trusted-authors).
 
-Automatic publication covers package releases for the Octatrack, the Digitakt and the Digitone. On the other machines, such as the Digitakt II and the Analog Rytm, a release that changes the module's package is not merged by the bot: run `npm run pr:ready` without `--author`, and a [device reviewer or maintainer](DEVELOPER_WORKFLOW.md#who-reviews-a-first-release) merges it. `pr:ready -- --author` says so within seconds, before its full check.
+Automatic publication covers code and package releases for the Octatrack, the Digitakt and the Digitone. On the other machines, such as the Digitakt II and the Analog Rytm, the bot merges only documentation and manifest updates: for a release that changes the module's code or package, run `npm run pr:ready` without `--author`, and a [maintainer](DEVELOPER_WORKFLOW.md#who-reviews-a-first-release) merges it. `pr:ready -- --author` says so within seconds, before its full check.
 
 ## Merge a first release
 
