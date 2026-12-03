@@ -61,7 +61,7 @@ MODULE = Module(
         Param(b"WIDE", 0, 128, active=True, formatter=P,
               doc="stereo: each of CLOUD's and ORBIT's grains a new place within this width; SPARK's onsets ping-pong"),
         Param(b"BLUR", 0, 128, active=True, formatter=P,
-              doc="diffusion: smears the grains into a wash through three all-passes; with FDBK each pass denser; 0 clear"),
+              doc="diffusion: smears the grains into a wash through two all-passes; with FDBK each pass denser; 0 clear"),
         Param(b"FDBK", 0, 128, active=True, formatter=P,
               doc="feedback: up to 45 % of the grains back into the ring, so a cloud builds on itself; 127 freezes the ring (an endless pad of the moment); 0 none"),
     ),

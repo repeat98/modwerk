@@ -25,7 +25,7 @@ Each type has variations A to D. Every grain fades in and out on a rounded curve
 | Setup | B | TONE | 0-127 | 127 | The grains' brightness: a low-pass from about 200 Hz at 0 to fully open at 127. It sits before the feedback, so with FDBK each pass gets darker. |
 | Setup | C | VAR | A-D | A | CLOUD: A plain, B an octave shimmer, C one head reversed, D deep (an octave and a fifth down). ORBIT: A a fifth and an octave up, B an octave down and up, C dark (an octave and a fourth down), D random speeds. SPARK: A a major arpeggio, B octaves, C stacked fifths, D random steps. |
 | Setup | D | WIDE | 0-127 | 0 | Stereo: each of CLOUD's and ORBIT's grains takes a new place within this width; SPARK's onsets ping-pong. |
-| Setup | E | BLUR | 0-127 | 0 | Diffusion: smears the grains through three all-pass stages into a reverb-like wash. It sits before the feedback, so with FDBK each pass gets denser. |
+| Setup | E | BLUR | 0-127 | 0 | Diffusion: smears the grains through two all-pass stages into a reverb-like wash. It sits before the feedback, so with FDBK each pass gets denser. |
 | Setup | F | FDBK | 0-127 | 0 | Feedback: up to 45 % of the grains go back into the capture ring, so a cloud builds on itself and evolves. At 127 the ring freezes: nothing new is recorded and the grains keep playing the held moment as an endless pad until you turn it down. |
 
 ## Usage

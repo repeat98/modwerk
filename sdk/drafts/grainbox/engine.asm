@@ -2,7 +2,7 @@
 ; Copyright (c) 2026 jrs1717, MIT (LICENSE).
 ;
 ; The track's mono sum, at a quarter of full scale, goes into a ring of
-; 14,848 words in the FX2 slot's own buffer; BLUR's three all-pass lines take
+; 14,848 words in the FX2 slot's own buffer; BLUR's two all-pass lines take
 ; the next 1,022 (it stops at +$3DFD, so Sidechain Compressor's key window
 ; stays free). On an FX1-sized slot
 ; (allocator base under $4000) the frames pass dry.
@@ -75,7 +75,7 @@
 ;   $46 1 while FDBK 127 freezes the ring   $47 the writer's step this call (0 frozen)   $48 BLUR's output   $49 TONE's low-pass state
 ;   $4a TONE's coefficient   $4b free   $4c/$4d WIDE's ping-pong gains   $4e WIDE   $4f BLUR   $50 FDBK (x 0.45)
 ;   $51 TONE   $52 scratch   $53 samples of silence in   $54 the call's loudest input
-;   $55-$57 the heads' faded reads (scratch)   $58/$59/$5a BLUR's lines' places (Y)   $5b the ring a window needs ahead of the writer (2 or 3 grains)   $5c-$5f free;   $60-$62 head 1: position hi/lo, rate   $63 the head detuned next   $64 its gain   $65-$67 head 2: the same   $69 its gain
+;   $55-$57 the heads' faded reads (scratch)   $58/$59 BLUR's lines' places (Y)   $5a free   $5b the ring a window needs ahead of the writer (2 or 3 grains)   $5c-$5f free;   $60-$62 head 1: position hi/lo, rate   $63 the head detuned next   $64 its gain   $65-$67 head 2: the same   $69 its gain
 ;   $6b head 0's gain   $6c ORBIT's sweep phase   $6d an event's length   $6e the newest window's ring index
 ;   $6f-$72 SPARK B's steps   $73-$76 SPARK C's steps   $77 the side   $78 head 1's window (Y)   $7a head 2's window (Y)
 ;   $7b-$7d the window each head last had   $7e-$80 each head's place (pan)   $81 head 0's side gain
@@ -107,7 +107,7 @@ gbi0:
         tst     a
         tpl     x0,b
         move    b,x:(r7+$01)
-; BLUR's all-pass lines after the ring (467 at R, 241 at R+512, 113 at R+768), cleared; an FX2-sized slot only.
+; BLUR's all-pass lines after the ring (467 at R, 359 at R+512), cleared; an FX2-sized slot only.
         tst     b
         beq     gbi2
         move    x:(r7+$00),a
@@ -116,11 +116,9 @@ gbi0:
         move    a1,r3
         add     #>512,a
         move    a1,x:(r7+$59)
-        add     #>256,a
-        move    a1,x:(r7+$5a)
         move    #>$ffffff,m3
         clr     a
-        do      #881,>gbi1
+        do      #871,>gbi1
         move    a,y:(r3)+
 gbi1:
         nop
@@ -872,7 +870,7 @@ gbz5:
         move    x:(r7+$58),r1
         move    #>$1d2,m1
         move    x:(r7+$59),r3
-        move    #>$f0,m3
+        move    #>$166,m3
         move    #>$1,n0
         do      n7,>gbsl
 ; MIX glides; D = 4/3 MIX (whole at 96), K = 4 (1 - MIX) (the dry's ceiling: whole up to 96, none at 127)
@@ -1107,7 +1105,7 @@ gbz5:
         move    x:(r7+$49),x0
         add     x0,a
         move    a1,x:(r7+$49)
-; BLUR: three all-passes in series (w = in + g z, out = z - g w, g 0.625); the third shares r1 with the first.
+; BLUR: two all-passes in series (w = in + g z, out = z - g w, g 0.625), on r1 and r3.
         move    x:(r7+$49),a
         move    #>$500000,y1
         move    y:(r1),b
@@ -1125,20 +1123,6 @@ gbz5:
         move    a,y:(r3)+
         mpy     x0,y1,a
         sub     a,b
-        move    r1,x:(r7+$58)
-        move    x:(r7+$5a),r1
-        move    #>$70,m1
-        tfr     b,a
-        move    y:(r1),b
-        move    b,x0
-        mac     x0,y1,a
-        move    a,x0
-        move    x0,y:(r1)+
-        mpy     x0,y1,a
-        sub     a,b
-        move    r1,x:(r7+$5a)
-        move    x:(r7+$58),r1
-        move    #>$1d2,m1
 ; BLUR's share of them: t + BLUR (d - t), to $48.
         move    b,x0
         move    x0,a

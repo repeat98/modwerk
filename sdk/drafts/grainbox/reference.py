@@ -25,7 +25,7 @@ CLOUD, ORBIT, SPARK = 0, 1, 2
 
 BUFFER = 15870          # the FX2 slot's buffer, ending at +$3DFD
 R = 14848               # the ring: the buffer's first 14848 words (29 x 512, so the diffuser's lines below align)
-DIFF = ((0, 467), (512, 241), (768, 113))   # BLUR's all-pass lines after the ring: (offset from R, length)
+DIFF = ((0, 467), (512, 359))   # BLUR's all-pass lines after the ring: (offset from R, length)
 AP = 0x500000           # their coefficient, 0.625
 FRESH_MAX = R - 16      # captured samples counted up to this
 LMAX = 7400             # a chunk: a slice longer than this plays as 2, 4, 8, 16 or 32 chunks that fit (two and a margin in the ring)
@@ -133,7 +133,7 @@ class Model:
         self.x = [0] * 0x82
         self.ring = ring if ring is not None else [0] * R
         self.lines = [[0] * n for _o, n in DIFF]   # BLUR's all-pass lines (cleared by init)
-        self.taps = [0, 0, 0]
+        self.taps = [0, 0]
         x = self.x
         x[0x00] = x[0x0b] = x[0x78] = x[0x7a] = x[PS] = base
         x[0x01] = 1 if ld(base) - ld(0x4000) >= 0 else 0
@@ -517,7 +517,7 @@ class Model:
         if a - ld(x[0x44]) > 0:
             a = ld(x[0x44])
         x[0x1c] = lim(a)
-        # BLUR: three all-passes in series (w = in + g z, out = z - g w), then BLUR's share of them
+        # BLUR: two all-passes in series (w = in + g z, out = z - g w), then BLUR's share of them
         t = x[0x49]
         a = ld(t)
         for i, line in enumerate(self.lines):
