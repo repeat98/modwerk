@@ -149,7 +149,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.4.1 (SIDE HPF at 24 dB an octave) on the author's Analog Rytm MKII (SH02, rig): at 300Hz the side of a ping-pong delay fell 41 dB at 30-60 Hz and 31 dB at 60-120 Hz (0.3.0: 28.5 and 19), the mid within 0.12 dB; 2.48 % of the block. 0.4.0 (AUDIO IN through the base's ev_fx_sends) on the author's Analog Rytm MKII (FS50, rig): E at 127 puts a BD hit from AUDIO IN into the delay (echoes on MAIN), E at 0 does not, D raises it 8 dB; in rytm-emu 0.3.2 and 0.4.0 left the same words in both sends and the delay's output. 0.3.2 (IF34): F reads OFF, 10Hz, 100Hz, 300Hz. 0.3.0 (LMC3): LOW MONO on MAIN, side down 28.5 dB at 30-60 Hz. 0.1.0 (AC20, AC21): levels, locks, saves, the mono tap.",
+    "summary": "0.4.1 (SIDE HPF at 24 dB an octave) on the author's Analog Rytm MKII (SH02, rig): at 300Hz the side of a ping-pong delay fell 41 dB at 30-60 Hz and 31 dB at 60-120 Hz (0.3.0: 28.5 and 19), the mid within 0.12 dB; 2.48 % of the block. 0.4.0 (FS50): E at 127 puts a BD hit from AUDIO IN into the delay, E at 0 does not. 0.3.2 (IF34): F reads OFF to 300Hz. 0.1.0 (AC20, AC21): levels, locks, saves, the mono tap.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
