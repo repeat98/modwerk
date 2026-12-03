@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192"><rect width="320" height="192" fill="#11191d"/>
+<path d="M16 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M32 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M48 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M64 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M80 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M96 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M112 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M128 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M144 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M160 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M176 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M192 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M208 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M224 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M240 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M256 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M272 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M288 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M304 0V192" stroke="#203035" stroke-width=".5"/>
+<path d="M0 16H320" stroke="#203035" stroke-width=".5"/>
+<path d="M0 32H320" stroke="#203035" stroke-width=".5"/>
+<path d="M0 48H320" stroke="#203035" stroke-width=".5"/>
+<path d="M0 64H320" stroke="#203035" stroke-width=".5"/>
+<path d="M0 80H320" stroke="#203035" stroke-width=".5"/>
+<path d="M0 96H320" stroke="#203035" stroke-width=".5"/>
+<path d="M0 112H320" stroke="#203035" stroke-width=".5"/>
+<path d="M0 128H320" stroke="#203035" stroke-width=".5"/>
+<path d="M0 144H320" stroke="#203035" stroke-width=".5"/>
+<path d="M0 160H320" stroke="#203035" stroke-width=".5"/>
+<path d="M0 176H320" stroke="#203035" stroke-width=".5"/>
+<g fill="#a9c7c9" font-family="monospace"><text x="18" y="27" font-size="16">SCALE LOOM</text><text x="18" y="46" font-size="9">20 / 64   SCALE + VARIATION</text></g>
+<rect x="18.00" y="79" width="2" height="21" fill="#79debe"/>
+<rect x="22.45" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="26.90" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="31.35" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="35.80" y="70" width="2" height="30" fill="#79debe"/>
+<rect x="40.25" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="44.70" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="49.15" y="67" width="2" height="33" fill="#79debe"/>
+<rect x="53.60" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="58.05" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="62.50" y="79" width="2" height="21" fill="#79debe"/>
+<rect x="66.95" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="71.40" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="75.85" y="76" width="2" height="24" fill="#79debe"/>
+<rect x="80.30" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="84.75" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="89.20" y="73" width="2" height="27" fill="#79debe"/>
+<rect x="93.65" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="98.10" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="102.55" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="107.00" y="79" width="2" height="21" fill="#79debe"/>
+<rect x="111.45" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="115.90" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="120.35" y="76" width="2" height="24" fill="#79debe"/>
+<rect x="124.80" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="129.25" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="133.70" y="73" width="2" height="27" fill="#79debe"/>
+<rect x="138.15" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="142.60" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="147.05" y="70" width="2" height="30" fill="#79debe"/>
+<rect x="151.50" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="155.95" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="160.40" y="67" width="2" height="33" fill="#79debe"/>
+<rect x="164.85" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="169.30" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="173.75" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="178.20" y="73" width="2" height="27" fill="#79debe"/>
+<rect x="182.65" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="187.10" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="191.55" y="70" width="2" height="30" fill="#79debe"/>
+<rect x="196.00" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="200.45" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="204.90" y="67" width="2" height="33" fill="#79debe"/>
+<rect x="209.35" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="213.80" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="218.25" y="79" width="2" height="21" fill="#79debe"/>
+<rect x="222.70" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="227.15" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="231.60" y="76" width="2" height="24" fill="#79debe"/>
+<rect x="236.05" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="240.50" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="244.95" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="249.40" y="67" width="2" height="33" fill="#79debe"/>
+<rect x="253.85" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="258.30" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="262.75" y="79" width="2" height="21" fill="#79debe"/>
+<rect x="267.20" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="271.65" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="276.10" y="76" width="2" height="24" fill="#79debe"/>
+<rect x="280.55" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="285.00" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="289.45" y="73" width="2" height="27" fill="#79debe"/>
+<rect x="293.90" y="94" width="2" height="6" fill="#344b50"/>
+<rect x="298.35" y="94" width="2" height="6" fill="#344b50"/>
+<path d="M18 120H302" stroke="#344b50"/>
+<text x="18" y="140" fill="#79debe" font-family="monospace" font-size="10">PITCH  HOLD / AUTO</text>
+<text x="18" y="158" fill="#79bade" font-family="monospace" font-size="10">VELOCITY  HOLD / AUTO</text>
+<text x="18" y="179" fill="#809399" font-family="monospace" font-size="9">A4 MKII / DEVELOPMENT DRAFT</text></svg>

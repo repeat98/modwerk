@@ -90,7 +90,10 @@ fields, then reads them back. The pedal's Auto Save setting controls whether
 applied changes outlast choosing another patch; **Save** stores the patch into a
 program (`32`, read back from it) and asks first when that overwrites another
 patch. **Read all 50** sends a program change to each patch, so the pedal plays
-each one for a moment, then goes back and writes the edit buffer back, so changes
+each one for a moment (Zoom's firmware loads patch 1 on program change 0;
+MIDISTOMP, with PROG CH START NO. at its default 1, loads patch 1 on program
+change 1 and drops 0, so the link adds one there; a pedal set to 0 isn't
+detected), then goes back and writes the edit buffer back, so changes
 not saved are kept; any listed patch then opens with one click. The pedal never
 says which patch it is on: an MS-70CDR on MIDISTOMP 2.0.4 sent nothing over USB
 when a patch was chosen on it, and nothing when editor mode was switched on (30
