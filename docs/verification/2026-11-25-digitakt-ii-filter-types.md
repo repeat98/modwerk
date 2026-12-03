@@ -1,6 +1,6 @@
 # Proposal: module filter types on the Digitakt II's FLTR page
 
-Status: design approved by the owner on 25 November 2026 (types in the stock list, one type per module, stock movement, the per-voice site at `0x1c6c13`, `tables/7`), with four points folded in below: the official OS must open these kits, the fallback is the stock default, one budget per block, and how a fifth filter gets its number. No base code yet; the open points below come first.
+Status: design approved by the owner on 25 November 2026 (types in the stock list, one type per module, stock movement, the per-voice site at `0x1c6c13`, `tables/7`), with four points folded in below: the official OS must open these kits, the fallback is the stock default, one budget per block, and how a fifth filter gets its number. Built in the base on this branch, checked in the emulator and on one unit (below).
 
 ## Why
 
@@ -71,11 +71,11 @@ struct dt2_filter {
 };
 ```
 
-Each module filter has its own fixed type number, claimed on the agent board and kept once released, because kits save it, so it needs the same protection as a machine id. The base code adds a board kind `filter-id` (`filter-id digitakt-ii/N`, in `KINDS` in `scripts/agent-board.mjs`), and `pr:ready` detects a package's new `filter:<type>` the way it detects a new `machine:<id>`. Until that kind exists, types 7 and 8 for the first two filters are claimed by hand as `machine-id` claims named `digitakt-ii/filter-7` and `digitakt-ii/filter-8`. Numbers start at 7 and have no fixed end below 127 (the stored byte is signed, and `0xff` means "none"): the fifth filter module claims 11, the sixth 12, and so on. Room 4 limits how many filters are installed together, not which numbers exist, so a fifth module only needs the room raised in a base update, and its type number never moves. The base's sound-chip table covers types up to the highest registered number. The base answers the descriptor lookup, the names, the list, the parameter codes and the kit-load check for registered types. An unregistered type loads as the stock default (type 0), as on the official OS.
+Each module filter has its own fixed type number, claimed on the agent board and kept once released, because kits save it, so it needs the same protection as a machine id. The base code adds a board kind `filter-id` (`filter-id digitakt-ii/N`, in `KINDS` in `scripts/agent-board.mjs`), and `pr:ready` detects a package's new `filter:<type>` the way it detects a new `machine:<id>`. The kind came with #2447; types 7 (Vowel) and 8 (Notch/Peak) are claimed as `filter-id digitakt-ii/7` and `digitakt-ii/8`. Numbers start at 7 and have no fixed end below 127 (the stored byte is signed, and `0xff` means "none"): the fifth filter module claims 11, the sixth 12, and so on. Room 4 limits how many filters are installed together, not which numbers exist, so a fifth module only needs the room raised in a base update, and its type number never moves. The base's sound-chip table answers every index from -128 to 255. The base answers the descriptor lookup, the names, the list, the parameter codes and the kit-load check for registered types. An unregistered type loads as the stock default (type 0), as on the official OS.
 
 ### Sound-chip slots
 
-A module's package carries its filter in `build.dt2_sharc` as machine players do, with `{ "filters": [{ "type": 7, "entry": "label" }] }`. The base keeps L2 `0x200c4000`-`0x200c4800` (after the effect slot's `0x200c3000`-`0x200c4000`) for its filter dispatcher, four slots (one 48-bit instruction each) and four per-voice state areas' pointers. The builder writes `JUMP entry` for a registered filter and a jump to its stand-in's stock case for a type with no code. The site at `0x1c6c13` becomes a jump to the dispatcher only for types 7 or more; types 0-5 take the stock path untouched.
+A module's package carries its filter in `build.dt2_sharc` as machine players do, with `{ "filters": [{ "type": 7, "entry": "label" }] }`. The base keeps L2 `0x200c4000`-`0x200c4800` (after the effect slot's `0x200c3000`-`0x200c4000`) for its type table (`0x200c4000`), four slots (one 48-bit instruction each, `0x200c4600`) and its filter dispatcher (`0x200c4640`). The builder writes `JUMP entry` for a registered filter and a jump to its stand-in's stock case for a type with no code. The site at `0x1c6c13` becomes a jump to the dispatcher only for types 7 or more; types 0-5 take the stock path untouched.
 
 The dispatcher saves the registers the voice loop keeps (the machine work found `R0` live across a nearby test; the set will be read off a register dump before code is written), reads the type in `R2`, and calls the slot. A filter routine:
 
@@ -97,9 +97,45 @@ Different site (effects: pre-send `0x1c18a6`; filters: per-voice dispatch `0x1c6
 
 No module on the Digitakt II. On the Digitakt I, draadpiraat's Filters (#1445, draft) adds two types to the FLTR page by its own patch; that machine's base has no filter hook either, and nothing is shared between the two.
 
-## Still to confirm before code
+## Built so far (25 November 2026, development base, emulator only)
 
-1. In a coupled run: that `DM(0x255990 + track)` follows the FLTR type the musician picks, and the field each stock type gives. A first scripted run (25 November, FUNC+FLTR, DOWN, YES twice, then a trig) left every voice's field at 1, the default type's, so that key sequence did not change the type; the next run picks it by the path the OS's list really uses.
+- **ColdFire** (`filters.c`, `filters-entry.s`, `mk2/filters.h`): `core_filters` (room 4), and five guarded sites: the filter descriptor lookup `0x400c89c6`, the filter-type list getter `0x40052c98` (the menu that FUNC+SRC opens on the FLTR page), the name and short-name lookups `0x400da71e` and `0x400da744` (12-byte records at `0x4020ef30`), and the kit-load check `0x400db492`. The parameter-code lookup `0x400da3a2`, which the base already takes for machines, reads the filter type as its third argument for slots 35-37 (bound 5); its entry answers an added filter as its stand-in. The FLTR page's knob names follow the type on E, F and G.
+- **Sound chip** (`planDt2FilterTable`): the lookup at `0x1c26df` points at a table in L2 `0x200c4000`-`0x200c4600` that answers every index from -128 to 255 (index 0 at `0x200c4200`), with a registered type's field set to its stand-in's. Builder tests with the owner's OS check the six stock words (1, 3, 2, 4, 5, 6), the stand-ins' words, none for every other number, and that a set with filters and no machine changes only this site.
+- **Panel probe** (development base `a444e01d`, a test filter standing for Multi-Mode): the list shows TEST FILTER after EQUALIZER; choosing it sets track 1's filter byte to 7; the FLTR page shows TFRQ, TRES and TMOR; no fault. The filter picture above FREQ and RESO is not drawn for the added type (a per-type view switch, still to find).
+- **Coupled run** (development base `85ccfb78`, the test filter standing for Lowpass 4, image `ea693607`): choosing TEST FILTER runs per-voice field 3 (Lowpass 4) on track 1, and the PCM since the ready point is identical to choosing Lowpass 4 (`82c37eb7`). So an added type reaches the sound chip as itself and plays as its stand-in.
+
+## Later checks (29-30 November 2026)
+
+- **Track 9** (emulator, image `f3dev`): with the test filter on track 9 and track 1 on a stock type, the routine ran for voices 16 and 17 only, so filter types reach the sound chip per track (the machine words' track-1-only trap does not apply).
+- **The official OS opens these kits** (emulator, stock OS 1.17 image, a persistence card): track 1's filter byte set to 7, SAVE PROJECT, the byte set to 5, LOAD PROJECT. The load routine read the stored 7 (`d0` at `0x400db492`), stored 0, and the FLTR page drew Multi-Mode; no fault. On the development base the same round trip keeps 7.
+- **The FLTR page's picture** (`0x40074580`, a switch on types 0-5) now answers an added type as its stand-in.
+- **One budget**: packages declare `build.dt2_sharc` `cost`; the builder sums machines, filters and effects against `DT2_SHARC_BUDGET`.
+- **Unit**, Digitakt II, OS 1.17, image `443ff13134c316e4e40df919cdc63b859b1a4af0b2d51396ac8de1c03b4fdf58` (development base `6273bc6b` with a test routine for filter 7 that halves the voice, standing for Lowpass 4), run by Claptom-music on 30 November 2026, reported as all steps passed: the type list showed the six stock types and TEST FILTER last; the stock types sounded as before; TEST FILTER played the track at about half level without clicks and showed Lowpass 4's box with TFRQ and TRES; back on Lowpass 4 the level returned; with TEST FILTER on track 9 and a stock type on track 1 only track 9 was quieter; SAVE PROJECT, another project and back kept TEST FILTER; a busy pattern with it on several tracks ran for a minute without freezes or clicks; the saved project loaded on the official OS 1.17 with Multi-Mode and no freeze.
+
+## The owner's review (30 November 2026)
+
+- **Claims**: `filter-id digitakt-ii/7` and `/8` are on the board.
+- **Build path**: a module's `build.json` names its routine in `sharc.filters` (`{type, entry label}`, type 7-126 claimed as `filter:<type>`) with `sharc.cost` above 0; a filter-only part needs no `players`. The package build writes both into `build.dt2_sharc`. The contract refuses a routine without a cost or with cost 0, an unclaimed or out-of-range type and an empty part; the builder refuses cost 0 too.
+- **The sound chip's bound**: the index the table is read with is the track's word at `0x255990` as it is (`M0 = DM(I1, M4)`, `0x1c26c5`); nothing bounds it on stock either. The table now answers -128 to 255, every index but the six stock ones and the registered types giving 0 (no filter), so neither a stored `0xff` (255 or, sign-extended, -1) nor any other byte reaches a slot. Builder tests read indices -128, -1, 127, 128 and 255 as 0.
+- **`d4` after the picture switch** (`filters-entry.s`): after `0x40074588` every case ends at `0x40074800`, which restores `d4` with the other saved registers before `rts`; the only later uses (`0x40074670` on) are on another path and write `d4` first. Nothing reads the stand-in type after the switch.
+- **After #2445 merges in**: the shared `I4` constant, one budget for effects with machines and filters, and the table order in `interface.json` and `base.json`.
+- **Builder tests** added: more than four routines, module code over the filter range, the filter-only set (only the filter parts and the module's code).
+
+Unit cases for the combined image (not run yet):
+
+1. The base with no filter module installed, against stock: every stock filter type sounds and draws as before.
+2. Morpha on machine type 9 after the parameter-lookup change in `machines-entry.s`: its knobs and sound as before.
+3. Two filter types in one kit, on two tracks, with the knob names switching between them.
+4. A kit naming a filter type the build doesn't have, opened on the official OS 1.17.
+5. A cycle count with a filter routine on every voice.
+
+## Open (as of 30 November 2026)
+
+Items 1, 3 and 4 below are done; item 2, where each stand-in keeps its cooked cutoff, is open in [FILTERS.md](../../sdk/machines/digitakt-ii/elekloader/modwerk/FILTERS.md), and a unit cycle count sets the budget again.
+
+## Confirmed before code
+
+1. Done for track 1 (above). Still to check on other tracks: the machine work found the sound chip's own per-track machine words held the added type for track 1 only, so a run with the filter on track 9 decides whether the filter types need the same treatment.
 2. Where the stand-in's cooked cutoff and second value live per voice: inside each filter's own per-voice state (`R4` at its case). Whether that state is updated for a voice on another type decides whether a module filter reads it there or the base computes it.
 3. Registers: the stock cases call their routine as a compiled function, so the module routine's contract is the same (keep the compiler's preserved registers, `R15` saved by the caller); `R0` holds the comparison from `0x1c6c10` when the branch is taken.
 4. The ColdFire list, names and parameter-code sites.

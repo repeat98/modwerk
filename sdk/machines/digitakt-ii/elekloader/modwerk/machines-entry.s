@@ -38,8 +38,29 @@ core_stock_descriptor:
         move.l  4(%sp),%d0
         jmp     0x400c89aa
 
-/* (slot, type, out) */
+/* (slot, machine type, filter type): sound slots 25-34 read the machine type, 35-37 the filter type (bound 5). An added
+ * filter type answers as the stock type it stands for (filters.c); the call then goes on as below with it. */
 core_machine_param_entry:
+        moveq   #7,%d1
+        move.l  12(%sp),%d0
+        cmp.l   %d1,%d0
+        bcs.s   machine_param
+        move.l  %a0,-(%sp)
+        move.l  %a1,-(%sp)
+        move.l  %d0,-(%sp)
+        jsr     core_filter_stands_for
+        addq.l  #4,%sp
+        move.l  (%sp)+,%a1
+        move.l  (%sp)+,%a0
+        tst.l   %d0
+        bmi.s   machine_param
+        move.l  %d0,-(%sp)
+        move.l  12(%sp),-(%sp)
+        move.l  12(%sp),-(%sp)
+        bsr.s   machine_param
+        lea     12(%sp),%sp
+        rts
+machine_param:
         moveq   #7,%d1
         move.l  8(%sp),%d0
         cmp.l   %d1,%d0

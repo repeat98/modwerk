@@ -222,6 +222,144 @@ export async function planDt2MachineSelectors(stock: Uint8Array, tableAddress: n
   return { sites: [{ address: SELECTOR_SITE, guard: SELECTOR_GUARD, instruction: instruction(0x0f00 | I3, tableAddress / 4) }], allocations }
 }
 
+// Added filter types: 7 and up, each a fixed number a module claims (kits save it); 127 is past the last.
+export const DT2_FIRST_ADDED_FILTER = 7, DT2_FILTER_END = 127
+const STOCK_FILTERS = 6
+
+// The filter-type lookup (in the track setup, short-word PC 0x1c26df) loads the base of the OS's six-word table that
+// maps a track's filter type (0-5) to the per-voice filter field the voice loop dispatches on (0x1c6c10; 0: none, 1-6
+// a stock filter routine). The index is the track's word at 0x255990 (`M0 = DM(I1, M4)` at 0x1c26c5), used as it is:
+// nothing bounds it, so a higher type reads past the table and a negative one before it. The base points the lookup
+// at a table in its own L2 that answers every index from -128 to 255, whatever the ColdFire sends for a stored byte
+// (the kit load keeps 0xff as stock does): the six stock words, read from the owner's verified stock section when a
+// build is composed, then for each registered added type the field of the stock type it stands for, and 0 (no filter)
+// for every other index, so no stray number reaches the filter dispatcher. Only the stock table's address, length
+// and SHA-256 are kept here.
+const FILTER_TABLE_SITE = 0x28000000 + 2 * 0x1c26df
+const FILTER_TABLE_SITE_GUARD = '3a695e102cc6d47f610f4884407ddf01bff13903ab77f02a5d9635cc127ef12d'
+const FILTER_TABLE = 0x28000000 + 0x2567a0 // the stock table's loader byte address (normal word 0x2567a0)
+const FILTER_TABLE_GUARD = '9380757de997ed5969421c960384a2d271ea79101e90ae53823c6ddf99243ce7' // its 24 bytes
+const I4 = 0x14
+/** The words below index 0 and from index 0 that the base's filter table answers: indices -128 to 255. */
+const FILTER_TABLE_BELOW = 128, FILTER_TABLE_ABOVE = 256
+export const DT2_FILTER_TABLE_BYTES = 4 * (FILTER_TABLE_BELOW + FILTER_TABLE_ABOVE)
+
+/** An added filter type and the stock type (0-5) it stands for. */
+export type Dt2FilterType = { type: number; standsFor: number }
+
+/** A plan fragment giving each registered added filter type its stand-in's per-voice filter field, placed at
+ * `tableAddress` in free L2, with the lookup pointed at it. A type in `routed` (at most DT2_FILTER_SLOTS, in slot
+ * order) gets field 7 + its slot instead, which the voice loop sends to the base's filter dispatcher. */
+export async function planDt2FilterTable(stock: Uint8Array, tableAddress: number, filters: readonly Dt2FilterType[], routed: readonly number[] = []): Promise<Dt2RenderPlan> {
+  if (await sha256Hex(stock) !== STOCK_SECTION) throw new Error('Unsupported Digitakt II SHARC image')
+  if (new Set(filters.map(f => f.type)).size !== filters.length || filters.some(f =>
+    !Number.isInteger(f.type) || f.type < DT2_FIRST_ADDED_FILTER || f.type >= DT2_FILTER_END ||
+    !Number.isInteger(f.standsFor) || f.standsFor < 0 || f.standsFor >= STOCK_FILTERS)) {
+    throw new Error('Invalid filter type')
+  }
+  if (await sha256Hex(readStored(stock, FILTER_TABLE_SITE, 6)) !== FILTER_TABLE_SITE_GUARD) throw new Error('SHARC filter table site guard mismatch')
+  const stored = readStored(stock, FILTER_TABLE, 4 * STOCK_FILTERS)
+  if (await sha256Hex(stored) !== FILTER_TABLE_GUARD) throw new Error('SHARC filter table guard mismatch')
+  const table = new Uint8Array(DT2_FILTER_TABLE_BYTES)
+  const zero = 4 * FILTER_TABLE_BELOW // index 0's byte offset; every word not set below stays 0 (no filter)
+  table.set(stored, zero)
+  for (const { type, standsFor } of filters) table.set(stored.subarray(4 * standsFor, 4 * standsFor + 4), zero + 4 * type)
+  if (routed.length > DT2_FILTER_SLOTS || routed.some(type => !filters.some(f => f.type === type))) throw new Error('Invalid filter routine')
+  routed.forEach((type, k) => new DataView(table.buffer).setUint32(zero + 4 * type, FILTER_FIELD_SLOTS + k, true))
+  const allocations = [{ address: tableAddress, bytes: table }]
+  checkAllocations(allocations)
+  // Type 17a, I4 = index 0's normal-word address (L2 byte address / 4).
+  return { sites: [{ address: FILTER_TABLE_SITE, guard: FILTER_TABLE_SITE_GUARD, instruction: instruction(0x0f00 | I4, (tableAddress + zero) / 4) }], allocations }
+}
+
+// A module filter's own routine. The voice loop's pass 3 (0x1c6c0b-0x1c6ec6) reads each voice's filter field; below 7
+// it jumps through the stock case table (0: no filter; 1-6 a stock routine, called as a compiled function with R4 at
+// that filter's per-voice state, R8 and R12 at the voice's 32 samples, R15 as a stack argument, then the case's tail
+// pops it and goes on at 0x1c6eb7), and 7 or more jumps straight to 0x1c6eb7 (the site below). The base turns that one
+// branch into a jump to its filter dispatcher, so stock fields never reach base code. Fields 7 to 10 are the four
+// slots; the dispatcher calls the slot's routine exactly as the stock case of its stand-in calls the stock routine
+// (with that stand-in's per-voice state in R4), then returns through the tail every stock case uses.
+export const DT2_FILTER_SLOTS = 4
+const FILTER_FIELD_SLOTS = 7
+const FILTER_SITE = 0x28000000 + 2 * 0x1c6c13
+const FILTER_SITE_GUARD = '2321e702bdf2ccdca5e0ca716efa1417ceda63e6e956bb2f2ef6eee3866e39af'
+const FILTER_NEXT_VOICE = 0x1c6eb7 // the loop's tail, where every stock case ends and a field of 7 or more goes
+const FILTER_CASE_TAIL = 0x1c6eb4  // I7 = modify(I7, 2): pops the stack argument, then 0x1c6eb7
+const VOICE_BUFFER = 0x8045c3c0    // I0 as the stock code sets it before the case jump
+/** Each stock field's per-voice state in R4, as its case computes it (field 1, Multi-Mode, before the case jump). */
+const FILTER_STATE: Record<number, string> = {
+  1: 'R1 = I6\n  R0 = 5\n  R1 = R1 - R0\n  I4 = R1\n  R1 = DM(M5, I4)\n  R2 = I15\n  R4 = R1 + R2',
+  2: 'R1 = I6\n  R0 = 4\n  R1 = R1 - R0\n  I4 = R1\n  R1 = DM(M5, I4)\n  R2 = I14\n  R4 = R1 + R2',
+  3: 'R1 = I6\n  R0 = 3\n  R1 = R1 - R0\n  I4 = R1\n  R1 = DM(M5, I4)\n  R2 = I11\n  R4 = R1 + R2',
+  4: 'R4 = I10',
+  5: 'R1 = I6\n  R0 = 6\n  R1 = R1 - R0\n  I4 = R1\n  R1 = DM(M5, I4)\n  R2 = I8\n  R4 = R1 + R2',
+  6: 'R4 = I10',
+}
+
+/** A module filter's own routine: its added type and the program counter (short word) of its entry in L2. */
+export type Dt2FilterRoutine = { type: number; entry: number }
+
+function filterDispatcherSource(codeAddress: number, slotsAddress: number, fields: readonly number[]): string {
+  const slot = (k: number) => programCounter(slotsAddress) + k * SLOT_BYTES / 2
+  const stub = (k: number) => `stub${k}:
+  R12 = I3
+  R8 = R12
+  I0 = ${VOICE_BUFFER}
+  ${FILTER_STATE[fields[k]]}
+  DM(I7, M7) = R15         // the stack argument the stock case passes, and the word above it (free stack)
+  DM(I7, M7) = R15
+  CCALL ${slot(k)}
+  JUMP ${FILTER_CASE_TAIL}`
+  return `
+.code ${codeAddress}
+dispatch:                  // R2: the voice's filter field, 7 or more
+  R1 = ${FILTER_FIELD_SLOTS + DT2_FILTER_SLOTS}
+  COMP(R2, R1)
+  IF GE JUMP ${FILTER_NEXT_VOICE}
+  R1 = ${FILTER_FIELD_SLOTS + 1}
+  COMP(R2, R1)
+  IF LT JUMP stub0
+  IF EQ JUMP stub1
+  R1 = ${FILTER_FIELD_SLOTS + 2}
+  COMP(R2, R1)
+  IF EQ JUMP stub2
+  JUMP stub3
+${Array.from({ length: DT2_FILTER_SLOTS }, (_, k) => stub(k)).join('\n')}
+empty:                     // an empty slot: no filter for that voice
+  CRET
+`
+}
+
+/** A plan fragment for module filter routines: the base's dispatcher at `codeAddress` (the same code for every set
+ * except which stock state each slot passes), the four slots at `slotsAddress` and the site. `routines` are in slot
+ * order with the field of the stock type each stands for (`fields`, 1-6, from the stock table). */
+export async function planDt2FilterDispatch(
+  stock: Uint8Array, codeAddress: number, slotsAddress: number, routines: readonly Dt2FilterRoutine[], fields: readonly number[],
+): Promise<Dt2RenderPlan> {
+  if (await sha256Hex(stock) !== STOCK_SECTION) throw new Error('Unsupported Digitakt II SHARC image')
+  if (routines.length > DT2_FILTER_SLOTS || routines.length !== fields.length ||
+      routines.some(r => !Number.isInteger(r.entry) || r.entry < L2_PROGRAM[0] || r.entry >= L2_PROGRAM[1]) ||
+      fields.some(f => !(f in FILTER_STATE))) {
+    throw new Error('Invalid filter routine')
+  }
+  if (await sha256Hex(readStored(stock, FILTER_SITE, 6)) !== FILTER_SITE_GUARD) throw new Error('SHARC filter site guard mismatch')
+  const padded = Array.from({ length: DT2_FILTER_SLOTS }, (_, k) => fields[k] ?? 1)
+  const { blocks: code, symbols } = assembleSharc(filterDispatcherSource(codeAddress, slotsAddress, padded))
+  if (code.length !== 1) throw new Error('Unexpected SHARC filter dispatcher layout')
+  const slots = new Uint8Array(SLOT_BYTES * DT2_FILTER_SLOTS)
+  for (let k = 0; k < DT2_FILTER_SLOTS; k++) slots.set(slotJump(routines[k]?.entry ?? symbols.get('empty')!), SLOT_BYTES * k)
+  const allocations = [{ address: codeAddress, bytes: code[0].bytes }, { address: slotsAddress, bytes: slots }]
+  checkAllocations(allocations)
+  // The site keeps its condition (GE, after the unsigned compare with 7) and gets the dispatcher as its target.
+  const site = assembleSharc(`.code ${0x20000000}\n  IF GE JUMP ${symbols.get('dispatch')}`).blocks[0].bytes.subarray(0, 6)
+  return { sites: [{ address: FILTER_SITE, guard: FILTER_SITE_GUARD, instruction: Uint8Array.from(site) }], allocations }
+}
+
+/** The site's stock instruction as this assembler encodes it, for a test that the encoding matches the stock bytes. */
+export function dt2FilterSiteEncoding(target: number): Uint8Array {
+  return Uint8Array.from(assembleSharc(`.code ${0x20000000}\n  IF GE JUMP ${target}`).blocks[0].bytes.subarray(0, 6))
+}
+
 // A registry slot is one 48-bit instruction at a fixed L2 address the base owns: the whole-image builder writes it
 // today, and a runtime loader can write or clear it later, without changing the base's code around it.
 const SLOT_BYTES = 6

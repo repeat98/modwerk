@@ -2,9 +2,9 @@
 import { DIGITAKT_MK2 } from '../elektron/devices.ts'
 import { Syx, packMain, verify, write } from '../elektron/syx-container.ts'
 import {
-  buildDt2RenderSection, combineDt2Plans, DT2_ADDED_TYPES, DT2_FIRST_ADDED_TYPE, DT2_MACHINE_KNOBS_AT, DT2_MACHINE_TYPES_AT, planDt2FrameReceive,
-  planDt2MachinePlayers, planDt2MachineSelectors, unpackDt2SharcSection,
-  type Dt2MachinePlayer, type Dt2RenderPlan,
+  buildDt2RenderSection, combineDt2Plans, DT2_ADDED_TYPES, DT2_FILTER_END, DT2_FIRST_ADDED_FILTER, DT2_FIRST_ADDED_TYPE, DT2_MACHINE_KNOBS_AT,
+  DT2_FILTER_SLOTS, DT2_MACHINE_TYPES_AT, planDt2FilterDispatch, planDt2FilterTable, planDt2FrameReceive, planDt2MachinePlayers,
+  planDt2MachineSelectors, unpackDt2SharcSection, type Dt2FilterRoutine, type Dt2MachinePlayer, type Dt2RenderPlan,
 } from '../elektron/dt2-sharc.ts'
 import { ELE3_DEVICES } from '../elektron/ele3.ts'
 import { parseElemod, type ParsedMod } from '../elektron/elemod.ts'
@@ -50,6 +50,36 @@ export type Dt2SharcPart = {
   module: string
   allocations: { address: number; bytes: Uint8Array; code: boolean }[]
   players: Dt2MachinePlayer[]
+  /** Filter routines (`filters`: {type, entry}), each for a filter type the module registers in core_filters. */
+  filters?: Dt2FilterRoutine[]
+  /** `cost`: the part's worst case in sound-chip instructions per 32-sample block over the stock work it replaces, at
+   * the voices it can really hold: a machine over a playing stock SAMPLE voice (about 3,600 a block), a filter over its
+   * stand-in's stock filter case, an effect all of its own. Required for a part with filter routines. */
+  cost?: number
+}
+
+/** One figure for everything modules add to the sound chip in a block: machine players, filter routines and effects
+ * count against it together (owner, 25 November 2026: the effect slot's cap; set again after a unit cycle count). */
+export const DT2_SHARC_BUDGET = 60_000
+
+/** The set's declared sound-chip cost, refused past DT2_SHARC_BUDGET. A part with filter routines must declare its
+ * cost; a machine part released before the budget existed and declaring none is listed as uncounted. */
+export function dt2SharcCost(parts: readonly Dt2SharcPart[]): { total: number; uncounted: string[] } {
+  let total = 0
+  const uncounted: string[] = []
+  for (const part of parts) {
+    if (!part.cost) {
+      if (part.filters?.length) throw new Error(part.module + ': its filter routine declares no sound-chip cost above 0 (build.dt2_sharc cost)')
+      if (part.cost === 0) continue
+      uncounted.push(part.module)
+      continue
+    }
+    total += part.cost
+  }
+  if (total > DT2_SHARC_BUDGET) {
+    throw new Error('The chosen modules need ' + total + ' sound-chip instructions a block, past the ' + DT2_SHARC_BUDGET + ' they share')
+  }
+  return { total, uncounted }
 }
 
 /** A machine a module registers in the base's core_machines table: its type (7-10) and the stock type it stands for. */
@@ -67,6 +97,9 @@ export const DT2_BASE_SHARC = {
   stepSamples: 0x200c2c20, viewTrack: 0x200c2c64, view: 0x200c2c68, trackTypes: 0x200c2c00 + 4 * DT2_MACHINE_TYPES_AT,
   trackKnobs: 0x200c2c00 + 4 * DT2_MACHINE_KNOBS_AT,
   end: 0x200c3000,
+  // The effect slot's range (0x200c3000-0x200c4000, proposal #2146) lies between; then the filter types' parts.
+  // The table answers indices -128 to 255 (0x600 bytes), so the slots and dispatcher follow it.
+  filterTable: 0x200c4000, filterSlots: 0x200c4600, filterDispatcher: 0x200c4640, filterEnd: 0x200c4800,
 }
 
 const base64 = (text: string) => Uint8Array.from(atob(text), c => c.charCodeAt(0))
@@ -89,18 +122,28 @@ export function readDt2SharcPart(name: string, document: unknown): Dt2SharcPart 
     if ((address as number) < DT2_BASE_SHARC.end && (address as number) + bytes.length > DT2_BASE_SHARC.selectors) {
       throw new Error(name + ': its sound-chip code overlaps the base\'s machine parts')
     }
+    if ((address as number) < DT2_BASE_SHARC.filterEnd && (address as number) + bytes.length > DT2_BASE_SHARC.filterTable) {
+      throw new Error(name + ': its sound-chip code overlaps the base\'s filter parts')
+    }
     return { address: address as number, bytes, code }
   })
-  const players = part.players.map(entry => {
+  const entries = (list: unknown[], what: string) => list.map(entry => {
     const { type, entry: pc } = entry as { type?: unknown; entry?: unknown }
-    if (!Number.isInteger(type) || !Number.isInteger(pc)) throw new Error(name + ': malformed machine player')
+    if (!Number.isInteger(type) || !Number.isInteger(pc)) throw new Error(name + ': malformed ' + what)
     const at = byteAddress(pc as number)
     if (!allocations.some(block => block.code && at >= block.address && at + 6 <= block.address + block.bytes.length)) {
-      throw new Error(name + ': the player for type ' + String(type) + ' does not start in its own sound-chip code')
+      throw new Error(name + ': the ' + what + ' for type ' + String(type) + ' does not start in its own sound-chip code')
     }
     return { type: type as number, entry: pc as number }
   })
-  return { module: name, allocations, players }
+  const filters = (part as { filters?: unknown }).filters
+  if (filters !== undefined && !Array.isArray(filters)) throw new Error(name + ': malformed filter routine')
+  const cost = (part as { cost?: unknown }).cost
+  if (cost !== undefined && (!Number.isInteger(cost) || (cost as number) < 0)) throw new Error(name + ': malformed sound-chip cost')
+  return {
+    module: name, allocations, players: entries(part.players, 'machine player'), filters: entries(filters ?? [], 'filter routine'),
+    ...(cost === undefined ? {} : { cost: cost as number }),
+  }
 }
 
 /** The bytes of `section` in a mod, from its own hex parts (a record never copies stock bytes). */
@@ -116,7 +159,16 @@ function sectionBytes(mod: ParsedMod, section: string): Uint8Array | null {
 /** The machines a module registers: each core_machines entry is a pointer to its struct dt2_machine record
  * (mk2/machines.h), whose first two big-endian words are the type and the stock type it stands for. */
 export function dt2RegisteredMachines(name: string, mod: ParsedMod): Dt2Machine[] {
-  return mod.contribute.filter(entry => entry.to === 'core_machines').map(entry => {
+  return dt2RegisteredRecords(name, mod, 'core_machines')
+}
+
+/** The filter types a module registers in core_filters (struct dt2_filter, mk2/filters.h): the same two leading words. */
+export function dt2RegisteredFilters(name: string, mod: ParsedMod): Dt2Machine[] {
+  return dt2RegisteredRecords(name, mod, 'core_filters')
+}
+
+function dt2RegisteredRecords(name: string, mod: ParsedMod, table: 'core_machines' | 'core_filters'): Dt2Machine[] {
+  return mod.contribute.filter(entry => entry.to === table).map(entry => {
     const reloc = entry.relocs.find(item => item.offset === 0 && item.type === 'abs32')
     let section: string | undefined, offset = reloc?.addend ?? 0
     if (reloc?.target.startsWith('sym:')) {
@@ -124,7 +176,7 @@ export function dt2RegisteredMachines(name: string, mod: ParsedMod): Dt2Machine[
       if (symbol && symbol[0] !== 'abs') { section = symbol[0]; offset += symbol[1] }
     } else if (reloc?.target.startsWith('sec:')) section = reloc.target.slice(4)
     const bytes = section ? sectionBytes(mod, section) : null
-    if (!bytes || offset < 0 || offset + 8 > bytes.length) throw new Error(name + ': a core_machines entry whose record cannot be read')
+    if (!bytes || offset < 0 || offset + 8 > bytes.length) throw new Error(name + ': a ' + table + ' entry whose record cannot be read')
     const view = new DataView(bytes.buffer, bytes.byteOffset + offset, 8)
     return { module: name, type: view.getUint32(0), standsFor: view.getUint32(4) }
   })
@@ -135,8 +187,36 @@ export function dt2RegisteredMachines(name: string, mod: ParsedMod): Dt2Machine[
  * receiver (the sound chip then stays stock). Types 7-10 get the selector of the stock type each stands for. */
 export async function planDt2MachineParts(
   sharc: Uint8Array, machines: readonly Dt2Machine[], parts: readonly Dt2SharcPart[], frameReceivers: readonly number[] = [],
+  filters: readonly Dt2Machine[] = [],
 ): Promise<Dt2RenderPlan | null> {
-  if (!machines.length && !parts.length && !frameReceivers.length) return null
+  dt2SharcCost(parts)
+  const filterTypes = filters.map(filter => filter.type)
+  if (new Set(filterTypes).size !== filterTypes.length) throw new Error('Two modules register the same filter type')
+  for (const filter of filters) {
+    if (!Number.isInteger(filter.type) || filter.type < DT2_FIRST_ADDED_FILTER || filter.type >= DT2_FILTER_END) {
+      throw new Error(filter.module + ': filter type ' + filter.type + ' is not one of 7-126')
+    }
+    if (!Number.isInteger(filter.standsFor) || filter.standsFor < 0 || filter.standsFor > 5) {
+      throw new Error(filter.module + ': filter type ' + filter.type + ' stands for ' + filter.standsFor + ', not a stock filter type')
+    }
+  }
+  const routines = parts.flatMap(part => (part.filters ?? []).map(routine => {
+    if (!filters.some(filter => filter.module === part.module && filter.type === routine.type)) {
+      throw new Error(part.module + ': a filter routine for type ' + routine.type + ', which it does not register in core_filters')
+    }
+    return routine
+  })).sort((a, b) => a.type - b.type)
+  if (routines.length > DT2_FILTER_SLOTS) throw new Error('More than ' + DT2_FILTER_SLOTS + ' filter routines in one set')
+  const stockFields = [1, 3, 2, 4, 5, 6] // the stock filter table's words (checked by hash in planDt2FilterTable)
+  const filterPlan = filters.length ? combineDt2Plans(
+    await planDt2FilterTable(sharc, DT2_BASE_SHARC.filterTable, filters, routines.map(r => r.type)),
+    routines.length ? await planDt2FilterDispatch(sharc, DT2_BASE_SHARC.filterDispatcher, DT2_BASE_SHARC.filterSlots, routines,
+      routines.map(r => stockFields[filters.find(f => f.type === r.type)!.standsFor])) : null,
+  ) : null
+  const machineParts = parts.filter(part => part.players.length || (part.allocations.length && !part.filters?.length))
+  if (!machines.length && !machineParts.length && !frameReceivers.length) {
+    return combineDt2Plans(filterPlan, ...parts.map(part => ({ allocations: part.allocations.map(({ address, bytes }) => ({ address, bytes })) })))
+  }
   for (const machine of machines) {
     if (!Number.isInteger(machine.type) || machine.type < DT2_FIRST_ADDED_TYPE || machine.type >= DT2_FIRST_ADDED_TYPE + DT2_ADDED_TYPES) {
       throw new Error(machine.module + ': machine type ' + machine.type + ' is not one of 7-10')
@@ -159,14 +239,16 @@ export async function planDt2MachineParts(
     DT2_BASE_SHARC.playerSlots, players, DT2_BASE_SHARC.trackTypes)
   const receive = await planDt2FrameReceive(sharc, DT2_BASE_SHARC.wire, DT2_BASE_SHARC.wireData, DT2_BASE_SHARC.frameSlots,
     frameReceivers.map(sharcProgramCounter))
-  return combineDt2Plans(selectors, dispatcher, receive, ...parts.map(part => ({ allocations: part.allocations.map(({ address, bytes }) => ({ address, bytes })) })))
+  return combineDt2Plans(selectors, dispatcher, receive, filterPlan, ...parts.map(part => ({ allocations: part.allocations.map(({ address, bytes }) => ({ address, bytes })) })))
 }
 
 /** The selected packages' machines and sound-chip parts, read from their documents. */
 export function readDt2MachineSet(documents: readonly { name: string; document: unknown }[]) {
-  const machines = documents.flatMap(({ name, document }) => dt2RegisteredMachines(name, parseElemod(document as Record<string, unknown>, name)))
+  const parsed = documents.map(({ name, document }) => ({ name, mod: parseElemod(document as Record<string, unknown>, name) }))
+  const machines = parsed.flatMap(({ name, mod }) => dt2RegisteredMachines(name, mod))
+  const filters = parsed.flatMap(({ name, mod }) => dt2RegisteredFilters(name, mod))
   const parts = documents.map(({ name, document }) => readDt2SharcPart(name, document)).filter((part): part is Dt2SharcPart => part !== null)
-  return { machines, parts }
+  return { machines, parts, filters }
 }
 
 /** A finished kit build with the base's sound-chip parts and the selected modules', checked by the preflight with that
@@ -175,9 +257,9 @@ export function readDt2MachineSet(documents: readonly { name: string; document: 
  * and version give the same image. */
 export async function composeDt2MachineBuild(stockBytes: Uint8Array, kitBuildBytes: Uint8Array, mods: readonly ParsedMod[],
   documents: readonly { name: string; document: unknown }[]) {
-  const { machines, parts } = readDt2MachineSet(documents)
-  if (!machines.length && !parts.length) return null
+  const { machines, parts, filters } = readDt2MachineSet(documents)
+  if (!machines.length && !parts.length && !filters.length) return null
   const sharc = unpackDt2SharcSection(new Syx(stockBytes).stored.get(SHARC_SECTION))
-  const plan = await planDt2MachineParts(sharc, machines, parts)
+  const plan = await planDt2MachineParts(sharc, machines, parts, [], filters)
   return plan ? buildDt2RenderFirmware(stockBytes, kitBuildBytes, mods, plan) : null
 }
