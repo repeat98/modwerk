@@ -2,9 +2,9 @@
   "module": "loopbox",
   "version": "0.1.1-experimental",
   "base": "development twin 117eb07f of base ddb56b72, MKII, OS 1.40C",
-  "scene": "Mang112 95 bank A, Part 1, stopped (test bank)",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
   "seconds": 8,
-  "measuredAt": "2026-12-03T03:27:17.363Z",
+  "measuredAt": "2026-12-03T03:38:17.136Z",
   "tracks": [
     "T1",
     "T3",
@@ -15,17 +15,17 @@
   "first": 0,
   "each": 0,
   "points": [
-    91.7,
-    85.9,
-    87.5,
-    85.5,
-    86.5
+    92.2,
+    85.3,
+    91.9,
+    86,
+    85.7
   ],
   "adds": [
-    -5.8,
-    -4.2,
+    -6.9,
+    -0.3,
     -6.2,
-    -5.2
+    -6.5
   ],
   "admission": [
     {
@@ -34,8 +34,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 36.7,
-      "frame": 27.9,
+      "frameMax": 36.4,
+      "frame": 27.5,
       "dropped": 0,
       "stalls": 0
     },
@@ -45,8 +45,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 86.8,
-      "frame": 52.8,
+      "frameMax": 90.9,
+      "frame": 52.4,
       "dropped": 0,
       "stalls": 0
     }

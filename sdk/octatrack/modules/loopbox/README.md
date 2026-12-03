@@ -57,9 +57,9 @@ Original code by @jrs1717 under the MIT licence in LICENSE. It starts from the a
 
 ## Screens and audio
 
-![FX2 SETUP page with an effect list ending in Loopbox, selected; knobs labelled SHUFL, DIRT, VAR, WIDE, RAND and DGRD.](media/ot-location.png)
+![FX2 SETUP page with an effect list ending in Loopbox, selected; knobs labelled SLIDE, DIRT, VAR, WIDE, RAND and DGRD.](media/ot-location.png)
 
-Hold FUNC and press FX2: Loopbox is chosen at the end of the effect list, with TYPE (here SHUFL), DIRT and VAR on the top row and WIDE, RAND and DGRD below.
+Hold FUNC and press FX2: Loopbox is chosen at the end of the effect list, with TYPE (here SLIDE), DIRT and VAR on the top row and WIDE, RAND and DGRD below.
 
 ![FX2 main page titled Loopbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.](media/ot-controls.png)
 
