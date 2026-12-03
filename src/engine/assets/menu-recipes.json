@@ -1166,6 +1166,129 @@
           "sha256": "056c4c117d0d2212bba34e0d77fbd33fa4d1fd6bfe6f542feeaa18ad52cc0846"
         }
       ]
+    },
+    {
+      "id": "loopbox",
+      "key": "LOOPBOX",
+      "author": "jrs1717",
+      "slot": 0,
+      "name": "TIME",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2"
+      ],
+      "renames": {},
+      "wideMaximum": 5,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        }
+      ]
+    },
+    {
+      "id": "loopbox",
+      "key": "LOOPBOX",
+      "author": "jrs1717",
+      "slot": 3,
+      "name": "RPT",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "renames": {},
+      "wideMaximum": 7,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        }
+      ]
+    },
+    {
+      "id": "loopbox",
+      "key": "LOOPBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "TYPE",
+      "labels": [
+        "LAYER",
+        "SHUFL",
+        "SLIDE"
+      ],
+      "renames": {
+        "0": {
+          "6": "LAYER"
+        },
+        "1": {
+          "6": "SHUFL"
+        },
+        "2": {
+          "6": "SLIDE"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 168,
+          "sha256": "7b126c5c6efd88ac26d95eef69afc18a1e6b0cebbbffa3f08f8e94d30cbe632b"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 168,
+          "sha256": "f259dc6aeb2b95eee67e97379b4ac79e2354aa18412e2d24cf8a2c35560b6500"
+        }
+      ]
+    },
+    {
+      "id": "loopbox",
+      "key": "LOOPBOX",
+      "author": "jrs1717",
+      "slot": 8,
+      "name": "VAR",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        }
+      ]
     }
   ],
   "repitchPatches": [
