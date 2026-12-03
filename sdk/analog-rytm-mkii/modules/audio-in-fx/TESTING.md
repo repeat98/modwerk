@@ -2,6 +2,23 @@
 
 Named Audio In FX until 3 Nov 2026 and Audio In Routing until 0.3.0; the builds below carry those names.
 
+## 0.4.1-experimental: SIDE HPF at 24 dB an octave
+
+Knob F's filter is a 4-pole Butterworth high-pass on the side (Q 0.541 then Q 1.307, two Chamberlin stages sharing one coefficient; 0.4.0 had one stage at Q 0.707), -3 dB at the corner shown, as before; the mid is still never touched. The knob's long name and header read SIDE HPF (was LOW MONO; the same eight characters, so no string moves), and `src/lowmono.s` and `tools/lowmono_tables.py` are now `src/shpf.s` and `tools/shpf_tables.py`. The kit field keeps its symbol, `audio_in_fx_low_mono`, so the storage layout and every saved value stay as they were. No site, parameter or table changes.
+
+Why Butterworth and not Linkwitz-Riley (two Q 0.707 stages): Linkwitz-Riley is -6 dB at its corner, so the hertz shown would no longer be the -3 dB point it has been since 0.3.0, and it takes 0.5 dB off the side an octave above the corner where Butterworth takes 0.02. Its one virtue, a low band and a high band that sum flat, is unused here: the side's low band is thrown away, not added back.
+
+| Where | What ran | Result |
+| --- | --- | --- |
+| `tools/shpf_tables.py model`: a model of `src/shpf.s` in the EMAC's arithmetic (Q31 words, each product floored to 40 bits, sums into 8 guard bits, reads floored and saturated) | a side tone at fc/8, fc/4, fc/2, fc, 2 fc and 8 fc, at -10 and -70 dBFS, with F at 10, 19.7, 39.8, 100 and 300 Hz | -72.2, -48.2, -24.1, -3.0, 0.0 to +0.3 and 0.0 to +0.4 dB at every corner at -10 dBFS; at -70 dBFS the same down to -24 dB, and the two lowest cells end on the truncation's floor (-56.5 at 10 Hz, -71.4 at 300 Hz). Far above the corner the side is +0.46 dB at 300 Hz and +0.15 dB at 100 Hz (the Chamberlin stages' own error; 0.4.0's 2-pole: +0.25 and +0.08) |
+| The same model | L + R of 40,000 random frames, F at 10 Hz | the same words out as in |
+| The same model | a square side for 1 s at -9, -3 and 0 dBFS (25 Hz at 100 Hz; 300 Hz and 40 Hz at 300 Hz), then a 1 kHz tone | at -9 dBFS within -148 dBFS of the same filter in floating point. At -3 and 0 dBFS it clips 441 and 1707, 1199 and 7780, 237 and 946 frames of 48,000, against 0.4.0's 833 and 3266, 5388 and 13173, 474 and 1733; a quarter second into the tone it is within 3 LSB of a filter started clean |
+| The same model | a 50 Hz side tone, then 20 s of one LSB, a steady side of 64 LSB, or noise of 2 LSB | as 0.4.0: a steady -129 dBFS at 10 Hz, -159 dBFS at 300 Hz, -173 dBFS or less at 40 Hz |
+| rytm-emu's CPU core (c5732f0, `Cpu` alone, as its `cfbench` runs code): `src/shpf.s` assembled (`m68k-elf-as -mcpu=54455`) and called as `ev_render_out` once a block, 788 blocks, the knob's word poked before each | OFF; 300 Hz from OFF (the fade in); a sweep 127 to 1 and back, one step a block, with random low bytes; the delay's return at zero while the reverb's plays; one LSB in a buffer; all zero; full-scale squares at 300, 100 and 10 Hz; 0x7fff; a negative word (OFF, fading out); on again; out cut short; 200 << 8 | every output word of every block the same as the model's (`Handler` in `tools/shpf_tables.py`); every kept data, address, MACSR, accumulator and extension register back as it was, from random values and an integer MACSR before each call |
+| The same | instructions a call, the same input on 0.4.0's `lowmono.s` | both returns playing 2,665 (0.4.0: 1,887); one return at zero 1,486 (1,095); OFF 10 (10) |
+
+Not tested yet on 0.4.1: the unit (sound, cost), the release package, play by hand.
+
 ## 0.4.0-experimental: AUDIO IN through the base's ev_fx_sends
 
 Nothing changes in the sound or on the page. The module no longer patches stock's delay entry (`0x4010da24`, `src/gate.s` removed): a C handler on the Rytm base's new hook `ev_fx_sends` (once a block, after stock's send mixer has filled both sends, before the delay runs) adds E (IFX) to the delay and reverb sends, and the D path into the pre-mix rides the same call. It needs a Rytm base with that hook (on `main` since #2584, 3 Dec 2026).

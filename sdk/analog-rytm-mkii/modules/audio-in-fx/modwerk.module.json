@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "audio-in-fx",
   "name": "Improved FX Routing",
-  "version": "0.4.0-experimental",
+  "version": "0.4.1-experimental",
   "machine": "analog-rytm-mkii",
   "category": "system",
   "exclusive": false,
@@ -20,11 +20,11 @@
     "label": "IMPROVED FX ROUTING",
     "family": "Routing",
     "summary": "Three knobs on the FX track's DISTORTION page: AUDIO IN into the master distortion and compressor (D) and into the delay and the reverb (E), and the delay's and reverb's returns made mono below a frequency you set (F).",
-    "overview": "On stock the AUDIO IN jacks reach the sampler, its monitor and USB, EXT IN joins after the distortion, and the delay and the reverb return in stereo all the way down. Improved FX Routing (Audio In Routing until 0.2) plays AUDIO IN through the Rytm's own effects: D (STE) puts it in the analog mix before DIST and COMP, and E (IFX) feeds the delay and the reverb at once. F (SHPF, LOW MONO) keeps the effects' low end in the centre: below its frequency both returns lose their side, so a ping-pong delay or a wide reverb no longer smears the bass across the stereo field, while the mono sum stays exactly stock's. All three at 0, with nothing locked, leave the Rytm as stock.",
+    "overview": "On stock the AUDIO IN jacks reach the sampler, its monitor and USB, EXT IN joins after the distortion, and the delay and the reverb return in stereo all the way down. Improved FX Routing (Audio In Routing until 0.2) plays AUDIO IN through the Rytm's own effects: D (STE) puts it in the analog mix before DIST and COMP, and E (IFX) feeds the delay and the reverb at once. F (SHPF, SIDE HPF) keeps the effects' low end in the centre: below its frequency both returns lose their side (24 dB an octave), so a ping-pong delay or a wide reverb no longer smears the bass across the stereo field, while the mono sum stays exactly stock's. All three at 0, with nothing locked, leave the Rytm as stock.",
     "highlights": [
       "Run a synth or a guitar pedal through the master distortion and compressor.",
       "Send AUDIO IN to the delay and the reverb on their own levels.",
-      "LOW MONO: the delay's and reverb's returns mono below 10 to 300 Hz, with the mono sum untouched, for any delay and reverb.",
+      "SIDE HPF: the delay's and reverb's returns mono below 10 to 300 Hz, a 24 dB an octave high-pass on their side, with the mono sum untouched, for any delay and reverb.",
       "Three knobs on the stock DISTORTION page, beside DEL and REV's PRE/POST: real FX track parameters, saved with the kit, with parameter, scene and performance locks.",
       "Tap encoder D to sum the input to mono on both paths.",
       "At 0 nothing changes: every audio word stays as stock wrote it."
@@ -64,9 +64,9 @@
       "labels": null
     },
     {
-      "name": "SHPF (LOW MONO)",
+      "name": "SHPF (SIDE HPF)",
       "default": 0,
-      "doc": "Knob F, DISTORTION page. OFF, or 10 to 300 Hz (40 to 300 until 0.3.1; a value saved then plays lower now): below it the delay's and the reverb's returns are mono (a 12 dB an octave high-pass on their side; the mid is untouched). Works for stock's delay and reverb and any block that replaces them. FUNC + turn jumps OFF, 100Hz, 300Hz. Saved with the kit, with parameter, scene and performance locks; switching on or off fades over about 11 ms.",
+      "doc": "Knob F, DISTORTION page. OFF, or 10 to 300 Hz (40 to 300 until 0.3.1; a value saved then plays lower now): below it the delay's and the reverb's returns are mono (a 24 dB an octave high-pass on their side, -3 dB at the value shown; 12 dB until 0.4.0; the mid is untouched). Works for stock's delay and reverb and any block that replaces them. FUNC + turn jumps OFF, 100Hz, 300Hz. Saved with the kit, with parameter, scene and performance locks; switching on or off fades over about 11 ms.",
       "labels": null
     },
     {
@@ -87,9 +87,9 @@
       "DIST is one stage: AMT distorts the input and the drums alike.",
       "All three knobs save with the kit and their locks with the pattern. Mono (the tap) is not saved.",
       "E feeds the delay and the reverb at one level: the FX track has no third saved word for a separate reverb level.",
-      "LOW MONO keeps its value in 31 bits of the kit's mod storage, which a set with a send effect (CHORUS, FLANGER and the like) has no room for: the builder refuses Improved FX Routing beside one. Its parameter locks, and its scene and performance locks across a power cycle or project load, need a Rytm base after 0.7.1.",
-      "LOW MONO's step locks are stored with the pattern without a layout ID: a pattern saved with them, opened by a set whose kit storage is laid out differently, plays them onto that set's own word 38-41 bits.",
-      "LOW MONO filters the side of the delay's and the reverb's returns only: AUDIO IN through D, the drums and EXT IN are untouched. Not measured on a unit.",
+      "SIDE HPF keeps its value in 31 bits of the kit's mod storage, which a set with a send effect (CHORUS, FLANGER and the like) has no room for: the builder refuses Improved FX Routing beside one. Its parameter locks, and its scene and performance locks across a power cycle or project load, need a Rytm base after 0.7.1.",
+      "SIDE HPF's step locks are stored with the pattern without a layout ID: a pattern saved with them, opened by a set whose kit storage is laid out differently, plays them onto that set's own word 38-41 bits.",
+      "SIDE HPF filters the side of the delay's and the reverb's returns only: AUDIO IN through D, the drums and EXT IN are untouched. Only the side turns in phase, by up to 360 degrees around the corner; the mid and the mono sum are as stock's.",
       "Mono is L + R: one cable keeps its level, and a loud stereo source can clip digitally. It is not saved.",
       "Level, noise and latency not measured on a unit.",
       "Built for OS 1.74 only, with core-ar2 0.7. From 0.4.0 it needs a Rytm base with the hook ev_fx_sends (after 0.7.1), where it adds AUDIO IN to the delay and reverb sends."

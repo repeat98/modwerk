@@ -14,7 +14,7 @@
     "settings": "no card image; JIT on; default --every (10M), every event 3M off it",
     "revision": "c5732f0"
   },
-  "conditions": "From the FX track's DISTORTION page: D turned up, then E, then F (LOW MONO), then a tap of encoder D.",
+  "conditions": "From the FX track's DISTORTION page: D turned up, then E, then F (SIDE HPF), then a tap of encoder D.",
   "captures": [
     {
       "path": "media/dist-page.png",

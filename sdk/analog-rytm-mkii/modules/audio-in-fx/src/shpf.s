@@ -1,18 +1,26 @@
 | SPDX-License-Identifier: GPL-3.0-or-later
-| Improved FX Routing: LOW MONO, the delay's and the reverb's returns made mono below a frequency (knob F on the
-| DISTORTION page). Stock OS 1.74, ev_render_out: the end of the audio block, after the send mixer has run the delay
+| Improved FX Routing: SIDE HPF (LOW MONO until 0.4.1), the delay's and the reverb's returns made mono below a
+| frequency by a high-pass on their side (knob F on the DISTORTION page). Stock OS 1.74, ev_render_out: the end of the audio block, after the send mixer has run the delay
 | (output 0x80007c44) and the reverb (output 0x80007b44, over its input). Stock's two return mixers (0x4010eb92, PRE,
 | and 0x4010ec6a, POST) read both buffers in the next block, before the send mixer writes them again, and nothing
 | else reads them; so filtering them here changes only what reaches the returns, with no latency added. A delay or
 | reverb block of the base's slots writes the same two buffers, so it gets the same treatment.
 |
-| Each buffer holds 32 frames, L and R interleaved, Q31. Per return, a state-variable filter (Chamberlin, Q 0.707:
-| 12 dB an octave) runs on the side S = L/2 - R/2:
-|     low = lp + 1.414 bp           (what the filter takes out of S: S - high-pass; in ACC0, saturating)
-|     L' = L - g low,  R' = R + g low     (g low one word for both: L' + R' = L + R exactly, unless a side saturates)
-|     bp += f (S - low),  lp += f bp
-| So the mid, L + R, is never changed, and the side keeps only what lies above the corner. g fades the effect in and
-| out over 16 blocks (about 11 ms) when the knob reaches or leaves OFF; f is 2 sin(pi fc / 48000) from lm_f, and moves
+| Each buffer holds 32 frames, L and R interleaved, Q31. Per return, a 4-pole Butterworth high-pass (24 dB an octave,
+| -3 dB at the corner shown) runs on the side S = L/2 - R/2: two state-variable filters (Chamberlin) in a row, Q 0.541
+| then Q 1.307, the low Q first so that no state rises above S. Each stage takes out its own low = lp + bp / Q:
+|     lowA = lpA + 1.848 bpA,  lowB = lpB + 0.765 bpB      (in accumulators, saturating)
+|     L' = L - g (lowA + lowB),  R' = R + g (lowA + lowB)  (one word for both: L' + R' = L + R exactly, unless a side
+|                                                           saturates)
+|     bpA += f (S - lowA),         lpA += f bpA
+|     bpB += f (S - lowA - lowB),  lpB += f bpB            (stage B's input, A's high-pass S - lowA, is never formed)
+| So the mid, L + R, is never changed, and the side keeps only what lies above the corner. Both stages share f: a
+| Butterworth's two pole pairs have one frequency. A Linkwitz-Riley (two stages at Q 0.707) would read -6 dB at the
+| corner shown and take 0.5 dB more off the side an octave above it; its virtue, a low and a high band that sum flat,
+| does nothing here, where the side's low band is thrown away. The sampled form's own error lifts the side far above
+| the corner by 1 / (1 - f / 2 (1.848 + 0.765)): +0.46 dB at 300 Hz, +0.15 dB at 100 Hz (0.3.2's 2-pole: +0.25 dB,
+| +0.08 dB); correcting it would need two more registers than the loop has. g fades the effect in and
+| out over 16 blocks (about 11 ms) when the knob reaches or leaves OFF; f is 2 sin(pi fc / 48000) from shpf_f, and moves
 | with the knob from block to block (the filter's states carry over, so a sweep does not click).
 |
 | A buffer that holds only zeros is left as it is and its states are cleared. The base's lean engine relies on it: a
@@ -22,7 +30,7 @@
 |
 | The handler is entered through core_render_out with the interrupted task's EMAC already restored (0x401216a6..c0):
 | it saves and restores that state as stock does (MACSR to 0 first, then the accumulators and their extensions), and
-| keeps d2-d7/a2-a6. With LOW MONO off and the fade done it returns after a few instructions.
+| keeps d2-d7/a2-a6. With SIDE HPF off and the fade done it returns after a few instructions.
 
         .equ    DELAY_OUT,      0x80007c44
         .equ    REVERB_OUT,     0x80007b44
@@ -30,39 +38,40 @@
         .equ    MACSR_FRAC,     0xa0            | fractional, saturating, truncating: stock's FX setting
         .equ    G_ONE,          0x7fffffff
         .equ    G_STEP,         0x400000        | per frame: 1 over 16 blocks of 32 frames
-        .equ    K_Q,            0x3504f334      | 1/Q - 1 = 0.414 in Q31 (the 1 is a MAC by G_ONE). Not 0.7071 with
-                                                | the MAC's <<1 scale: on a MKII (LMC2, 2 Dec 2026) that gave Q 1.4, a
-                                                | 3 dB peak above the corner
+        .equ    K_A,            0x7641af3d      | cos(pi/8) = 0.924 in Q31: stage A's 1/Q, 1.848, is two MACs by it.
+                                                | Never a MAC with the <<1 scale factor: on a MKII (LMC2, 2 Dec 2026)
+                                                | that did not double, and gave Q 1.4, a 3 dB peak above the corner
+        .equ    K_B,            0x61f78a9b      | 2 cos(3 pi/8) = 0.765 in Q31: stage B's 1/Q
 
         .data
         .align  2
-        .globl  lm_eng
-lm_eng: .long   0                               | the engine word of knob F (8.8), set at ev_project
-lm_g:   .long   0                               | the fade, Q31
-lm_f:   .long   0                               | the corner's coefficient while it plays
-lm_st:  .long   0, 0, 0, 0                      | lp, bp of the delay's return, then of the reverb's
+        .globl  shpf_eng
+shpf_eng: .long   0                               | the engine word of knob F (8.8), set at ev_project
+shpf_g:   .long   0                               | the fade, Q31
+shpf_f:   .long   0                               | the corner's coefficient while it plays
+shpf_st:  .long   0, 0, 0, 0, 0, 0, 0, 0          | lpA, bpA, lpB, bpB of the delay's return, then of the reverb's
 
         .text
-        .globl  lm_render_out
+        .globl  shpf_render_out
         .align  2
-lm_render_out:
-        move.l  lm_eng,%d0
+shpf_render_out:
+        move.l  shpf_eng,%d0
         beq.s   9f
         movea.l %d0,%a0
         move.w  (%a0),%d0                       | 8.8; locks and performances may push it past the range
         ext.l   %d0
         asr.l   #8,%d0
         bgt.s   1f
-        tst.l   lm_g
+        tst.l   shpf_g
         bne.s   2f                              | off, still fading out
 9:      rts
 1:      moveq   #127,%d1
         cmp.l   %d1,%d0
         ble.s   3f
         move.l  %d1,%d0
-3:      lea     lm_ftab,%a0
+3:      lea     shpf_ftab,%a0
         move.l  (%a0,%d0.l*4),%d1
-        move.l  %d1,lm_f
+        move.l  %d1,shpf_f
         moveq   #1,%d0                          | the fade's target: in
         bra.s   4f
 2:      clr.l   %d0                             | target: out
@@ -79,8 +88,8 @@ lm_render_out:
         movclr.l %acc3,%d6
         movem.l %d0-%d6,40(%sp)                 | macsr, ext01, ext23, acc0-3 (28 bytes: 40..67)
         move.l  #MACSR_FRAC,%macsr
-        | The fade over this block: g from lm_g to its end, a step a frame.
-        move.l  lm_g,%d6
+        | The fade over this block: g from shpf_g to its end, a step a frame.
+        move.l  shpf_g,%d6
         move.l  #G_STEP,%d0
         tst.l   %d7
         bne.s   5f
@@ -98,25 +107,29 @@ lm_render_out:
 6:      tst.l   %d1
         bgt.s   8f
         clr.l   %d1
-8:      move.l  %d1,lm_g                        | exact: the frames' steps below may end a little short
+8:      move.l  %d1,shpf_g                        | exact: the frames' steps below may end a little short
         sub.l   %d6,%d1                         | the block's whole move, then a frame's
         asr.l   #5,%d1
         movea.l %d1,%a3
-        move.l  lm_f,%d7
-        movea.l #K_Q,%a1
-        movea.l #G_ONE,%a2
-        lea     lm_st,%a5
+        move.l  shpf_f,%d7
+        movea.l #K_A,%a1
+        movea.l #K_B,%a2
+        lea     shpf_st,%a5
         lea     DELAY_OUT,%a0
-        bsr.s   lm_return
+        bsr.s   shpf_return
         lea     REVERB_OUT,%a0
-        lea     8(%a5),%a5
-        bsr.s   lm_return
-        tst.l   lm_g
+        lea     16(%a5),%a5
+        bsr.s   shpf_return
+        tst.l   shpf_g
         bne.s   10f
-        clr.l   lm_st                           | faded out: start clean next time
-        clr.l   lm_st+4
-        clr.l   lm_st+8
-        clr.l   lm_st+12
+        clr.l   shpf_st                           | faded out: start clean next time
+        clr.l   shpf_st+4
+        clr.l   shpf_st+8
+        clr.l   shpf_st+12
+        clr.l   shpf_st+16
+        clr.l   shpf_st+20
+        clr.l   shpf_st+24
+        clr.l   shpf_st+28
 10:     move.l  #0,%macsr
         movem.l 40(%sp),%d0-%d6
         move.l  %d3,%acc0
@@ -130,10 +143,10 @@ lm_render_out:
         lea     76(%sp),%sp
         rts
 
-| One return: a0 its buffer, a5 its two states, d6 g at the block's start, a3 g's step a frame, d7 f, a1 K_Q,
-| a2 G_ONE.
-| Leaves d6 as it found it. Uses d0-d5, a4.
-lm_return:
+| One return: a0 its buffer, a5 its four states, d6 g at the block's start, a3 g's step a frame, d7 f, a1 K_A,
+| a2 K_B.
+| Leaves d6 and a5 as it found them. Uses d0-d5, a4.
+shpf_return:
         movea.l %a0,%a4
         moveq   #16,%d1
 1:      move.l  (%a4)+,%d0                      | all zero?
@@ -145,60 +158,75 @@ lm_return:
         bne.s   1b
         clr.l   (%a5)                           | silence: leave it, clear the states
         clr.l   4(%a5)
+        clr.l   8(%a5)
+        clr.l   12(%a5)
         rts
 2:      move.l  %d6,-(%sp)
-        movem.l (%a5),%d4-%d5                   | lp, bp
+        move.l  %a5,-(%sp)
+        movem.l (%a5),%d3-%d5                   | lpA, bpA, lpB
+        movea.l 12(%a5),%a5                     | bpB: the loop needs every register
         lea     8*FRAMES(%a0),%a4               | the end
-3:      movem.l (%a0),%d0-%d1                   | L, R
-        move.l  %d4,%acc0
-        mac.l   %d5,%a2,%acc0                   | + bp (times 1 - 2^-31)
-        mac.l   %d5,%a1,%acc0                   | + 0.414 bp: low = lp + 1.414 bp, all in ACC0, so it saturates
-        move.l  %d0,%d3
-        asr.l   #1,%d3
-        move.l  %d1,%d2
-        asr.l   #1,%d2
-        sub.l   %d2,%d3                         | S
-        move.l  %d5,%acc3
-        mac.l   %d3,%d7,%acc3                   | bp + f S
-        move.l  %acc0,%d2                       | low
-        mac.l   %d2,%d6,%acc1                   | g low (ACC1 is clear: cleared at entry and below)
-        msac.l  %d2,%d7,%acc3                   | bp + f (S - low)
+3:      move.l  %d3,%acc0
+        mac.l   %d4,%a1,%acc0                   | lpA + 0.924 bpA
+        movem.l (%a0),%d0-%d1                   | L, R
+        mac.l   %d4,%a1,%acc0                   | + 0.924 bpA: lowA = lpA + 1.848 bpA, all in ACC0, so it saturates
+        move.l  %d5,%acc2
+        mac.l   %a5,%a2,%acc2                   | lowB = lpB + 0.765 bpB
+        asr.l   #1,%d0
+        asr.l   #1,%d1
+        sub.l   %d1,%d0                         | S (two halves: cannot wrap)
+        move.l  %d4,%acc3
+        mac.l   %d0,%d7,%acc3                   | bpA + f S
+        move.l  %acc0,%d1                       | lowA
+        move.l  %a5,%acc0
+        mac.l   %d0,%d7,%acc0                   | bpB + f S
+        move.l  %acc2,%d2                       | lowB
+        msac.l  %d1,%d7,%acc3                   | bpA + f (S - lowA)
+        msac.l  %d1,%d7,%acc0
+        msac.l  %d2,%d7,%acc0                   | bpB + f (S - lowA - lowB)
+        mac.l   %d1,%d6,%acc1                   | g lowA (ACC1 is clear: cleared at entry and below)
+        mac.l   %d2,%d6,%acc1                   | + g lowB
         add.l   %a3,%d6                         | g steps
-        movclr.l %acc1,%d2                      | g low, one word for both sides: L + R stays exact
+        move.l  %acc3,%d4                       | bpA
+        move.l  %d3,%acc2
+        mac.l   %d4,%d7,%acc2                   | lpA + f bpA
+        move.l  %acc0,%d2                       | bpB
+        movea.l %d2,%a5
+        move.l  %d5,%acc0
+        mac.l   %d2,%d7,%acc0                   | lpB + f bpB
+        movclr.l %acc1,%d2                      | g (lowA + lowB), one word for both sides: L + R stays exact
+        movem.l (%a0),%d0-%d1                   | L, R again
         sub.l   %d2,%d0                         | L - g low
         bvs.s   5f
 4:      add.l   %d2,%d1                         | R + g low
         bvs.s   6f
 7:      movem.l %d0-%d1,(%a0)
         addq.l  #8,%a0
-        move.l  %acc3,%d5                       | bp
-        move.l  %d4,%acc0
-        mac.l   %d5,%d7,%acc0                   | lp + f bp
+        move.l  %acc2,%d3                       | lpA
         cmpa.l  %a4,%a0
-        move.l  %acc0,%d4                       | lp
+        move.l  %acc0,%d5                       | lpB (a move from an accumulator keeps the flags)
         bne.s   3b
-        movem.l %d4-%d5,(%a5)
+        move.l  %a5,%d0                         | bpB
+        movea.l (%sp)+,%a5
+        movem.l %d3-%d5,(%a5)
+        move.l  %d0,12(%a5)
         move.l  (%sp)+,%d6
         rts
 | A side past full scale (only near it, with L and R apart): the wrapped word's sign says which end.
-5:      move.l  %d0,%d3
-        add.l   %d3,%d3
-        subx.l  %d3,%d3                         | -1 if the wrapped word is negative
-        eori.l  #0x80000000,%d3                 | then 0x7fffffff, else 0x80000000
-        move.l  %d3,%d0
+5:      add.l   %d0,%d0
+        subx.l  %d0,%d0                         | -1 if the wrapped word is negative
+        eori.l  #0x80000000,%d0                 | then 0x7fffffff, else 0x80000000
         bra.s   4b
-6:      move.l  %d1,%d3
-        add.l   %d3,%d3
-        subx.l  %d3,%d3
-        eori.l  #0x80000000,%d3
-        move.l  %d3,%d1
+6:      add.l   %d1,%d1
+        subx.l  %d1,%d1
+        eori.l  #0x80000000,%d1
         bra.s   7b
 
         .section .rodata
         .align  2
 | f = 2 sin(pi fc / 48000) in Q31; fc = 10 x 10^((v - 1) / 85) Hz up to 100 Hz at 86, then 100 x 3^((v - 86) / 41)
 | to 300 Hz at 127: 2.7 % a step throughout; 0 is OFF.
-lm_ftab:
+shpf_ftab:
         .long   0           | 0: OFF
         .long   2811049    | 1: 10.0 Hz
         .long   2888239    | 2: 10.3 Hz
