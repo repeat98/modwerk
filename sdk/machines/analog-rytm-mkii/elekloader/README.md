@@ -177,5 +177,6 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 Every variant has a 110-byte `.boot`. Most of each variant's `.run` and `.bss` above the reference is the USB link
 and the runtime loader every base carries (`common`): the loader alone about 32,700 and 108,800 bytes on plain, 96 KB of
 its `.bss` the pool and staging. It fits because base 0.7.1 links every set in the 3.7 MiB mod area (`coreDdr`). The send-bus
-variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). These three identities
-are not yet run on a unit.
+variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). Each of these three identities ran on Nathaniel Pavel's MKII on 2 December 2026, RAM-booted from the
+development base in flash with a small set (RL11-RL13): the loader took a module with a stock-code site on trial,
+undid it, kept it and removed it again, the pool back to 65,536 bytes free each time.
