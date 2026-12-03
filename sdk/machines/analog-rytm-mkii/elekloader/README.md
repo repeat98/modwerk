@@ -15,7 +15,7 @@ builds the same sources with its own. `core-ar2/test_store.c` pins the saved-dat
 Modwerk's base sources sit beside them in `base/`, and `base.json`'s `common` and `add` merge them into the core's
 recipe when the build stages it. `common` goes into every variant: the machine list's
 sections (`sections.c`; [machine list sections](../README.md#machine-list-sections)), the amp envelope's record
-(`amp.s`; [amp envelope record](../README.md#amp-envelope-record)), the FX track's edit save (`fxguard.s`) and lock words (`locks.c`, `locks.s`), the
+(`amp.s`; [amp envelope record](../README.md#amp-envelope-record)), the delay and reverb sends' hook (`fxsends.s`; [FX sends](../README.md#fx-sends)), the FX track's edit save (`fxguard.s`) and lock words (`locks.c`, `locks.s`), the
 [lean engine](#lean-engine) (`perf-*`), [pad pressure](#pad-pressure) (`pad-pressure.s`) and the [edit screens' redraw](#edit-screens-redraw) (`edit-redraw.s`). `add` holds the send bus (`sendbus.c`, `sendbus.s`, `fx-tables.h`;
 [send effects](../README.md#send-effects)). A site names the stock bytes it replaces by length and SHA-256 only; the
 build fills them from your OS. `common` holds the USB link's part every base carries (`link.c`, `link.s`, `load.c`, `diag.c`: identity, set
