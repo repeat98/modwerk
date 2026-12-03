@@ -9,14 +9,13 @@
 ;
 ; Hook 2, P:$30a `move x:>$205,r0` (the phones crossfade) becomes
 ; `jsr >omx_phn`. Outside MATRIX it replays the move and returns. In MATRIX
-; it writes the PHONES bus, plus the metronome at PHONES VOLUME, to ring
+; it writes the PHONES bus, plus the metronome at its CUE volume, to ring
 ; words 4/5 (swapped on the MKII, page word $2b bit 0, as stock does) and
 ; jumps to P:$35a, past the crossfade.
 ;
 ; The level page (X:$205) in MATRIX, from matrix.s: $28 CUE level, $37 MAIN
 ; level, $38 PHONES level, $39/$3a eight 4-bit destinations (T1 and T5 in
-; the top bits), $3b bit 0 set, $3c the metronome's PHONES volume (0..127,
-; CONTROL > METRONOME > PHONES VOLUME). $29 arrives as unity, so a track's ramped
+; the top bits), $3b bit 0 set. $29 arrives as unity, so a track's ramped
 ; MAIN gain Y:$4a+20j+k is its level x XVOL with no bus level in it (and
 ; carries stock's 1/4 headroom, undone by the asl #2 below, as stock does).
 ;
@@ -607,7 +606,7 @@ omx_phn:
         beq     omx_phactive
         rts
 omx_phactive:
-        move    x:(r0+$3c),a            ; the metronome at its PHONES volume,
+        move    x:(r0+$32),a            ; the metronome at its CUE volume,
         asl     #16,a,a                 ; squared as stock does at P:$2f4
         move    a,x0                    ; (inline: dsp_asm cannot encode a
         mpy     x0,x0,a                 ; backward bsr)

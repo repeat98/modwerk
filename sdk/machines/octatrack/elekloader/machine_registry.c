@@ -255,7 +255,6 @@ unsigned modwerk_machine_pattern(void) /* status.c: the pattern that plays, bank
 {
     return valid_bank() ? U8(PLAYING) * 16u + U8(PLAYING + 1u) : 0xffffu;
 }
-unsigned modwerk_machine_part_index(void) { return U8(0x100b14cfu) & 3u; } /* status.c: the Part in use, 0-3 (current_part's) */
 /* status.c: the tracks (bit t) that trig anywhere in the pattern that plays; 0 without a bank. */
 unsigned modwerk_machine_trigging(void)
 {

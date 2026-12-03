@@ -108,16 +108,9 @@ def check_packages(builder):
             skipped.append(name)
         return available
 
-    def build_for_check(entry, out, *args, **kwargs):
-        # FM hooks drop synth's migrated rests; published 0.1.5 cannot rebuild until the 0.1.6 follow-up on this base.
-        if entry.get('id') == 'synth' and entry.get('version') == '0.1.5-experimental':
-            data = (APP / 'public' / entry['path']).read_bytes()
-            Path(out).write_bytes(data)
-            print('%-18s %s kept unreproducible (FM hooks adapter; 0.1.6 follow-up)' % (
-                entry['id'], entry['sha256'][:16]), flush=True)
-            return data
+    def build_for_check(entry, *args, **kwargs):
         try:
-            return build(entry, out, *args, **kwargs)
+            return build(entry, *args, **kwargs)
         except subprocess.CalledProcessError:
             print(f"{entry['id']}: package rebuild failed", file=sys.stderr)
             raise
@@ -254,19 +247,20 @@ def resting_references(data, addresses):
         raise ValueError('restingReferences: an ABI 7 or 8 package only.')
     image, _, count, hooks, sites = struct.unpack_from('>IIIII', data, 8)
     at = (72 if abi == 7 else 76) + 4 * hooks + image + 4 * count  # the first site record (build.py package())
-    wanted, out = {int(a, 16): a for a in addresses}, bytearray(data)
+    wanted, out, rests = {int(a, 16): a for a in addresses}, bytearray(data), 0
     if len(wanted) != len(addresses):
         raise ValueError('restingReferences: each address once.')
     for _ in range(sites):
         address, length, relocations = struct.unpack_from('>I', data, at)[0], data[at + 4], data[at + 7]
+        rests |= length & REST_FLAG
         if wanted.pop(address, None) is not None:
             if length & ~REST_FLAG != 4 or address & 3:
                 raise ValueError('restingReferences: %#x is no aligned 4-byte data site.' % address)
             out[at + 4] |= REST_FLAG
         at += 40 + (length & ~REST_FLAG) + 2 * relocations
-    # dropRests may clear every runtime.json detour rest while STATIC/FLEX entries still rest through restingReferences.
-    if wanted:
-        raise ValueError('restingReferences: ' + ', '.join(wanted.values()) + ' is no site of the package')
+    if wanted or not rests:
+        raise ValueError('restingReferences: ' + (', '.join(wanted.values()) + ' is no site of the package' if wanted else
+                                                  'the package rests nothing of its own (no runtime.json "rests")'))
     return bytes(out)
 
 

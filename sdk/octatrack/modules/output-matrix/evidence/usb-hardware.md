@@ -1,26 +1,3 @@
-# Output Matrix 0.2.0-experimental over USB on an MKII
-
-- **Date:** 1 December 2026. **Tester:** Nathaniel Pavel (the author), at the unit; installation driven over USB by Claude Code.
-- **Unit:** Octatrack MKII, OS 1.40C, flashed with beta base 0.8.1 (`eb667962…`).
-- **Base under test:** RAM-booted with `device-send.py boot DIR` through `npm run device -- serve`; base 0.8.6 built from source commit `dd7eb9f6` (main `c9915458` plus this version and its base re-port: `npm run octatrack:base -- --beta --write`), identity `d98e1b35548cc878…`, MAIN.raw SHA-256 `0c9944e277800cf1319ff8d43d8d9f054d480553679bf9996c803fd2fec8f348`. It restored 13 of the card's modules (the base-bound ones stay with their base).
-- **Package under test:** `public/octatrack-modules/output-matrix/0.2.0-experimental.mwrm` for that base, SHA-256 `1e692d542faed6d3dae69b35932a727e33a34f983a374a1176fefbb64a342dfa` (4,870 B, 30 sites), as a 120 s trial in RAM, never kept. The project loaded was in MATRIX.
-
-## Panel checks (the author's results)
-
-| # | Check | Result |
-|---|---|---|
-| 1 | CONTROL > METRONOME: PHONES VOLUME is the row above CUE VOLUME; outside MATRIX it reads N/A | pass |
-| 2 | In MATRIX, PHONES VOLUME sets the metronome click in the headphones | pass |
-| 3 | CUE VOLUME and MAIN VOLUME still set the click on CUE and MAIN, independently of PHONES VOLUME | pass |
-
-The trial's verdict from the unit's log: no crash, DSP stall, frozen UI or skipped track. That boot's log: CPU at most 100 % and one UI pause of about a second in its first five minutes, while the package installed; about 43 % otherwise. At the end of the 120 s the rollback was asked while the pattern played, so the base pressed STOP and refused it as unsafe (its answer to any change asked while playing); PLAY restarted the sequencer and the module stayed until the next start.
-
-## Flashed (same day)
-
-The author then flashed the same base from the card (`.bin` `339133d9…`, identity `d98e1b35…`, built from the author's private main, whose base inputs equal origin/main's). It restored 13 modules from the card; the Output Matrix 0.2.0 package above, Analog BD 0.1.7 and Recorder Loop Fix 0.1.0, rebound to this base, were then installed as one set (trial verdict clean) and kept: card set 7, 16 saved, 16 live.
-
-**Not run on the unit:** saving and reloading the project with the `#METRONOME_PHONES_VOLUME` line, and a power cycle keeping the value (both in the emulator, `verify.py` checks 12 and 13); base/octatrack-next's 0.8.6 build with this source (`a1ac4d53…`).
-
 # Output Matrix 0.1.1-experimental over USB on an MKII
 
 - **Date:** 16 October 2026. **Tester:** npp1993 (the author), at the unit; installation driven over USB by Claude Code.

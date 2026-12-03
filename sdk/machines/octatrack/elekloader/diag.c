@@ -49,9 +49,7 @@ extern volatile struct diag_freeze_pc modwerk_test_freeze_pc;
 #define FREEZE_PC (&modwerk_test_freeze_pc)
 extern volatile struct diag_usb_gone modwerk_test_usb_gone;
 #define USB_GONE (&modwerk_test_usb_gone)
-extern volatile uint16_t modwerk_test_interrupted[4u + DIAG_FREEZE_STACK_BYTES / 2u + 2u]; /* the frame interrupt's exception frame (format and vector, SR, PC), then the interrupted stack */
-extern volatile uint8_t modwerk_test_freeze_stack[DIAG_FREEZE_STACK_BYTES];
-#define FREEZE_STACK modwerk_test_freeze_stack
+extern volatile uint16_t modwerk_test_interrupted[4]; /* the frame interrupt's exception frame: format and vector, SR, PC */
 #define INTERRUPTED modwerk_test_interrupted
 extern volatile uint32_t modwerk_test_tcb;
 #define CURRENT_TCB modwerk_test_tcb
@@ -93,7 +91,6 @@ typedef char diag_lates_fit[sizeof(struct diag_lates) == 24u ? 1 : -1];
 #define FREEZE_PC ((volatile struct diag_freeze_pc *)0x100f9728u) /* after MWLR (battery-ram.json) */
 typedef char diag_freeze_pc_fits[sizeof(struct diag_freeze_pc) == 48u ? 1 : -1];
 #define USB_GONE ((volatile struct diag_usb_gone *)0x100f9758u) /* after MWFZ (battery-ram.json) */
-#define FREEZE_STACK ((volatile uint8_t *)0x100f91c8u) /* MWFS, after MWP1 (battery-ram.json) */
 typedef char diag_usb_gone_fits[0x100f9758u + sizeof(struct diag_usb_gone) <= 0x100f9800u ? 1 : -1];
 /* The exception frame of the interrupt modwerk_diag_frame runs in: the eDMA frame transfer's (level 6, stock's handler
  * 0x40004840 saves 16 bytes, then its step 7 is dsp_hooks.s's dl_state7, which saves 44 and keeps the stack pointer in
@@ -230,7 +227,6 @@ static void add_freeze_pc(volatile struct diag_log *l)
     for (unsigned i = 0; i < 16u; ++i) b[i] = (uint8_t)(z->tcb[i / 4u] >> (24u - 8u * (i % 4u)));
     for (unsigned i = 0; i < 4u; ++i) b[16u + i] = (uint8_t)(z->pc[3] >> (24u - 8u * i));
     b[20] = (uint8_t)(z->sr[3] >> 8), b[21] = (uint8_t)z->sr[3];
-    for (unsigned i = 0; i < 16u; ++i) r->fx[i] = FREEZE_STACK[i], r->keys[i] = FREEZE_STACK[16u + i];
     push(l, r);
 }
 static uint8_t byte_of(uint32_t n) { return (uint8_t)(n < 255u ? n : 255u); }
@@ -496,11 +492,7 @@ static void freeze_pc(volatile struct diag_log *l, unsigned k)
     z->sr[k] = x[1];
     z->pc[k] = FRAME_VECTOR(format >> 2 & 0xffu) ? (uint32_t)x[2] << 16 | x[3] : 0xffffffffu;
     z->tcb[k] = CURRENT_TCB;
-    if (!k) { /* the interrupted stack starts after the 8-byte frame and the pad its format counts (4-7: 0-3 bytes) */
-        const volatile uint8_t *s = (const volatile uint8_t *)x + 8u + (format >> 12 & 3u);
-        for (unsigned i = 0; i < DIAG_FREEZE_STACK_BYTES; ++i) FREEZE_STACK[i] = FRAME_VECTOR(format >> 2 & 0xffu) ? s[i] : 0u;
-        z->magic = DIAG_FREEZE_PC_MAGIC;
-    }
+    if (!k) z->magic = DIAG_FREEZE_PC_MAGIC;
 }
 
 /* The host's USB frames (diag.h's USB_GONE), from the frame interrupt: one register read a frame. FRINDEX standing

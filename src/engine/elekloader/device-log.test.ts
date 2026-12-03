@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeBrake, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, parseShedsPage, restartSeen, usbGone } from './device-log'
+import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeBrake, describeDetail, describeUsbGone, freezeSamples, parseDeviceLog, parseShedsPage, restartSeen, usbGone } from './device-log'
 import { DSP_REPORT_NAMES, describeStallFrames, describeStallPacket, describeStallPackets, stallLateness } from '../../community/octatrack-diagnostics-contract'
 import { validateDiagnostic } from '../../../server/octatrack-diagnostics'
 
@@ -50,16 +50,6 @@ describe('the unit’s diagnostics log', () => {
     expect(freezeSamples(parsed.incidents[0])).toEqual([0x40a9fea6, 0x40a9feb4, 0x40a9feb4, 0x40a9feb4].map(pc =>
       ({ pc, sr: 0x2000, level: 0, tcb: 0x46c7bed8, task: 'UI task 0x40061a94, priority 1' })))
     expect(freezeSamples(parsed.incidents[1])).toEqual([{ pc: 0x40015526, sr: 0x2500, level: 5, tcb: 0x460ddde4, task: 'engine task 0x4008445c (card jobs), priority 1' }])
-    expect(freezeStack(parsed.incidents[0])).toEqual([]) // a base before 0.8.6: fx 0, keys 0xff
-    expect(freezeStack(parsed.incidents[1])).toEqual([])
-  })
-  it('reads the frozen code\'s stack from base 0.8.6 (FREEZE_PC fx and keys): a loop\'s caller', () => {
-    const parsed = parseDeviceLog(log(view => {
-      const i = INCIDENTS, stack = [0x00000000, 0x00000002, 0x00000001, 0x46c7f8a0, 0x4005514e, 0x00000002, 0x00000001, 0x00000040]
-      view.setUint32(i, 5); view.setUint32(i + 4, 32); view.setUint32(i + 12, 0x4003246a); view.setUint16(i + 16, 14)
-      stack.forEach((long, k) => view.setUint32(i + 48 + 4 * k, long))
-    }))!
-    expect(freezeStack(parsed.incidents[0])).toEqual([0, 2, 1, 0x46c7f8a0, 0x4005514e, 2, 1, 0x40])
   })
   it('reads which check refused, what for, and what the held late entries were (DETAIL)', () => {
     const parsed = parseDeviceLog(log(view => {

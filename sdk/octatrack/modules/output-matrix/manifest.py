@@ -35,16 +35,7 @@ ColdFire port; reference/phase0-notes.md in the Modwerk worktree):
   mixdown, becomes `jsr >omx_mix`; in MATRIX the module mixes CUE, MAIN and
   the PHONES bus itself and continues at P:0x2d5. P:0x30a, the phones
   crossfade, becomes `jsr >omx_phn`; in MATRIX it writes the PHONES bus and
-  the metronome (at PHONES VOLUME, level page $3c) to ring words 4/5 and
-  continues at P:0x35a.
-- CONTROL > METRONOME (draw 0x40066ce8): the label, getter and setter tables
-  (0x400b2850, 0x400b2870, 0x400b28f4) grow from eight rows to nine, PHONES
-  VOLUME before CUE VOLUME; N/A outside MATRIX. Its value is kept in battery
-  RAM and saved as the project file line #METRONOME_PHONES_VOLUME=n (stock
-  skips '#' lines and refuses unknown keys): written after
-  METRONOME_MAIN_VOLUME (0x40088ce0), read on each loaded line (0x40086796,
-  METRONOME_CUE_VOLUME first, so a project without the line keeps its sound),
-  and 32 with stock's project defaults (0x40025a3a).
+  the metronome to ring words 4/5 and continues at P:0x35a.
 
 Proof: under the ColdFire port only (verify.py; TESTING.md). Not run on
 hardware.
@@ -116,14 +107,8 @@ MODULE = Module(
         Detour(0x4007C52C, stock_guard(0x4007c52c, 6, "89256b8a6327e056fd997c1d763d596c02d198f79acb7ee65049c8771cb8b5ce"),
                UNIT, "mixer_mix_right", "MIXER: in MATRIX, the PHN slider's right end reads +"),
         Detour(0x4000D1EA, stock_guard(0x4000d1ea, 6, "84ba946536b14dc94d29f98643355d547c696eaf466a6aa97f9e4d654e1c9296"),
-               UNIT, "page_levels", "level page: unity MAIN word, real levels and destinations in $37..$3b, PHONES click $3c",
+               UNIT, "page_levels", "level page: unity MAIN word, real levels and destinations in $37..$3b",
                kind="jsr"),
-        Detour(0x40088CE0, stock_guard(0x40088ce0, 6, "7f403af25b578371c8817caad5171fc0909e8fca71d19d1e92ceae514e4f449b"),
-               UNIT, "met_write", "project writer: #METRONOME_PHONES_VOLUME=n after METRONOME_MAIN_VOLUME"),
-        Detour(0x40086796, stock_guard(0x40086796, 6, "860d54b7d61684c5f7898b7effa34a88452282bf279d3eb457904213be8ce0c1"),
-               UNIT, "met_line", "project loader, each line: PHONES VOLUME from METRONOME_CUE_VOLUME, then its own line"),
-        Detour(0x40025A3A, stock_guard(0x40025a3a, 6, "044441bce3269cb8e4761fc8c4d231549bcc4adafe8bcaec5916bd0c87feec12"),
-               UNIT, "met_defaults", "project defaults: PHONES VOLUME 32, as CUE VOLUME"),
     ),
 
     symbol_refs=(
@@ -136,12 +121,6 @@ MODULE = Module(
         SymbolRef(0x400654C0, 0x400B27A4, UNIT, "cue_actions", "AUDIO: CUE CFG YES actions"),
         SymbolRef(0x400CBDD4, 0x40065414, UNIT, "audio_enter", "AUDIO page: three rows"),
         SymbolRef(0x400CBDE0, 0x40065430, UNIT, "audio_keys", "AUDIO page: keep TRACK 8's cursor on its two rows"),
-        SymbolRef(0x40066E02, 0x400B2850, UNIT, "met_labels", "METRONOME: the labels, PHONES VOLUME added"),
-        SymbolRef(0x40066E0E, 0x400B2870, UNIT, "met_getters", "METRONOME: the value getters"),
-        SymbolRef(0x40067000, 0x400B28F4, UNIT, "met_setters", "METRONOME: LEVEL's setters"),
-        SymbolRef(0x4006707A, 0x400B28F4, UNIT, "met_setters", "METRONOME: LEFT's setters"),
-        SymbolRef(0x40067094, 0x400B28F4, UNIT, "met_setters", "METRONOME: RIGHT's setters"),
-        SymbolRef(0x400670AE, 0x400B28F4, UNIT, "met_setters", "METRONOME: YES's setters"),
     ),
 
     pokes=(
@@ -153,8 +132,6 @@ MODULE = Module(
              bytes.fromhex("7402"), "power-up CS1 check: CUE CFG up to 2 is valid (1 counted 2 as damage)"),
         Poke(0x400100C4, stock_guard(0x400100c4, 2, "1f2e6d00279b4659b6d6f1ad57e12568e4a50f80908af50d1e861001b2be2a3b"),
              bytes.fromhex("7002"), "... and above 2 clamps to 2"),
-        Poke(0x40066FBA, stock_guard(0x40066fba, 2, "b4c43b50bf245bd727623e3c775a8fcfb8d823d00b57dd65f7f79dd33f126315"),
-             bytes.fromhex("0009"), "METRONOME page entry: nine rows, not eight (four shown, it scrolls)"),
     ),
 
     dsp=DspSection(

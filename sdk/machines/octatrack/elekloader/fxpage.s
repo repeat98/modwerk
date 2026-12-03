@@ -81,9 +81,6 @@ mw_knob_step:
         move.l  %d0,%d1                                 | as stock: no select steps faster than one of 40
 1:      move.l  #32768,%d0
         divs.l  %d1,%d0
-        bne.s   4f
-        moveq   #1,%d0                                  | over 32768 values: a step of 0 loops the stepper for ever
-4:
         cmp.l   8(%a0),%d0
         beq.s   2f                                      | staged as stock would: the turn's remainder stays
         move.l  %d0,8(%a0)

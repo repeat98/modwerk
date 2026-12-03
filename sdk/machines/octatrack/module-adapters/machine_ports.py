@@ -83,10 +83,6 @@ def declaration(name, folder=None, path=PORTS, *, effect=False):
     # Detours that rest with the module: from its runtime.json and its port. A machine (a contribution to a table the
     # base judges, ot_machines) needs no ev_in_use of its own: the base answers for it (HOOKS.md).
     rests = list((own or {}).get('rests', [])) + list((entry or {}).get('rests', []))
-    dropped = set((entry or {}).get('dropRests', ()))
-    if not dropped.issubset(rests):
-        raise ValueError('%s: dropRests names only declared rest sites' % name)
-    rests = [at for at in rests if at not in dropped]
     if rests:
         judged = _builder().judged_tables()
         if len(set(rests)) != len(rests) or not all(isinstance(a, str) and a.startswith('0x') for a in rests) or not (
@@ -98,7 +94,7 @@ def declaration(name, folder=None, path=PORTS, *, effect=False):
 
 def ported(module, registry=None, path=PORTS):
     """The module as its package installs it: replaced detours, pokes and references gone, tables a table
-    replaces gone, retargeted detours and guards, explicit padTo span overrides, dropped units and stock copies, every unit in
+    replaces gone, retargeted detours and narrowed guards, dropped units and stock copies, every unit in
     DRAM (the runtime ports place pinned units). Unchanged for a module without a declaration."""
     builder = _builder()
     reg = registry or builder.site_events()
@@ -110,7 +106,7 @@ def ported(module, registry=None, path=PORTS):
     detours = []
     for d in module.detours:
         r = entry.get('retarget', {}).get(d.symbol)
-        detours.append(replace(d, unit=r['unit'], symbol=r['symbol'], pad_to=r.get('padTo', d.pad_to),
+        detours.append(replace(d, unit=r['unit'], symbol=r['symbol'],
                                 expect=stock_guard(d.site, r['guardLength'], r['guardSha256'])) if r else d)
     kept, pokes, refs = builder.replaced(detours, builder.entries(declared), reg, pokes=module.pokes, refs=module.symbol_refs)
     owned = {(o['table'], o['site']) for o in reg['owned']}
@@ -141,8 +137,6 @@ def glue(name, entry):
         out.append('        .balign 4\n')
     for label, (claims, entry_symbol) in sorted(entry.get('records', {}).items()):
         out.append('        .global %s\n%s:\n        .long   %s, %s\n' % (label, label, claims or 0, entry_symbol or 0))
-    for label, target in sorted(entry.get('callbacks', {}).items()):
-        out.append('        .global %s\n%s:\n        jmp     %s\n' % (label, label, target))
     m = entry.get('machine')
     if m:
         out.append('        .global mw_machine\nmw_machine:\n        .long   1\n        .byte   \'%s\', \'%s\', %d, %d\n'
@@ -184,9 +178,6 @@ def effective(module, sdk_root, work, registry=None, path=PORTS):
     elif module.name == 'synth':
         import fm_runtime
         effective_module = fm_runtime.port(effective_module, sdk_root, work / 'fm', composition=True)
-    elif module.name == 'cx-osc':
-        import cx_runtime
-        effective_module = cx_runtime.port(effective_module, sdk_root, work / 'cx')
     elif module.name == 'quantizer':
         import quantizer_runtime
         effective_module = quantizer_runtime.port(effective_module, sdk_root, work / 'quantizer')

@@ -6,9 +6,9 @@
   "measurements": [
     {
       "module": "output-matrix",
-      "version": "0.2.0-experimental",
+      "version": "0.1.1-experimental",
       "sourceCommit": "ef6099b0a29b971a23ab397cd284819ca6774727",
-      "packageSha256": "ffbdef92560ee1335c916fe21812319127362e5e7a8d42595fe8eaa198898224",
+      "packageSha256": "20f409df8ad2c5096d8b4a2bc451337fbba8edd7436f830230eeac68ac486069",
       "edition": "release source rebound to the development base",
       "scene": "FLEX06 A01, Part 1, six sequenced audio tracks, master off, T1 FX2 set to NONE in every reading. The reference was stock NORMAL routing. All eight tracks were assigned to the indicated destination.",
       "restoration": {
@@ -19,7 +19,7 @@
       "workloads": [
         {
           "name": "ALL routes in MATRIX mode",
-          "core": "T5\u20138",
+          "core": "T5–8",
           "routes": [
             6,
             6,
@@ -164,7 +164,7 @@
         },
         {
           "name": "MAIN routes",
-          "core": "T5\u20138",
+          "core": "T5–8",
           "routes": [
             0,
             0,
@@ -307,7 +307,8 @@
           ]
         }
       ],
-      "releasePackageSha256": "ffbdef92560ee1335c916fe21812319127362e5e7a8d42595fe8eaa198898224"
+      "releasePackageSha256": "0304acd09210badf33e888c09f111a887f221a3842aaeb781ecd20147044203b",
+      "reboundReleasePackageSha256": "8988d9209de36c7453aa2797449bf15a7ceb8cb7f568c4f07e87a9a8b727521c"
     },
     {
       "module": "analog-bassdrum",
@@ -325,7 +326,7 @@
       "workloads": [
         {
           "name": "one sequenced 808 voice",
-          "core": "T1\u20134",
+          "core": "T1–4",
           "cpuGauge": true,
           "readings": [
             {
@@ -431,7 +432,7 @@
           ]
         }
       ],
-      "reboundReleasePackageSha256": "f76f6ad64cbe1a5c4c36311daa006b564a8d78b6a7f1bb48b4e6008ec83c3b79"
+      "reboundReleasePackageSha256": "0e65ba9544b85822f22a5acee7003f90c8d836c6cae026043865de8aaa739b01"
     },
     {
       "module": "sidechain-compressor",
@@ -448,7 +449,7 @@
       "workloads": [
         {
           "name": "one keyed compressor compared with stock COMPRESSOR",
-          "core": "T5\u20138",
+          "core": "T5–8",
           "readings": [
             {
               "before": {
@@ -667,7 +668,7 @@
           ]
         }
       ],
-      "reboundReleasePackageSha256": "6dd2b668e6ab5b6ab9d5bd11a84f68690616e1ad75cd7f21c4c0e329cd8f518f"
+      "reboundReleasePackageSha256": "d004461ea19504d3c2b7023aa14b54b4001e0ba232443ae0165061f4b7e0c3af"
     },
     {
       "module": "usb-audio-out-tracks-main-cue",

@@ -59,31 +59,6 @@ class SourceTests(unittest.TestCase):
 @unittest.skipUnless(shutil.which('m68k-elf-as') and (UPSTREAM / 'elekloader/sdk/octabam.py').is_file(),
                      'native binutils and pinned Elekloader checkout required')
 class LinkTests(unittest.TestCase):
-    def test_composed_callbacks_link_with_glue_and_replace_all_three_detours(self):
-        import machine_ports
-        firmware_codec.use_elekloader(UPSTREAM)
-        from elekloader.sdk.octabam import Octabam
-        build = machine_ports._builder()
-        original = Octabam(str(SDK)).modules['synth']
-        with tempfile.TemporaryDirectory() as temp:
-            work = Path(temp)
-            adapted, entries = machine_ports.effective(original, SDK, work / 'source')
-            self.assertTrue({'po_stop', 'po_mgate', 'po_mogate', 'po_mtrig'}.isdisjoint(
-                d.symbol for d in adapted.detours))
-            objects = []
-            for unit in adapted.linked:
-                obj = work / (unit.label + '.o')
-                subprocess.run(['m68k-elf-as', '-mcpu=54455', unit.source, '-o', obj],
-                               check=True, capture_output=True)
-                objects.append(obj)
-            image, symbols, _, _ = build.link_units(objects, 'm68k-elf-', 0, work, anywhere=True)
-            for row in entries:
-                if row['event'] in ('ev_fm_transport_stop', 'ev_midi_chromatic_on_gate', 'ev_midi_chromatic_off_gate'):
-                    at = symbols[row['fn']]
-                    self.assertEqual(image[at:at + 2], bytes.fromhex('4ef9'))
-                    self.assertEqual(int.from_bytes(image[at + 2:at + 6], 'big'),
-                                     symbols[machine_ports.port('synth')['callbacks'][row['fn']]])
-
     def test_complete_engine_links_and_relocates_without_pinned_units(self):
         firmware_codec.use_elekloader(UPSTREAM)
         from elekloader.sdk.octabam import Octabam

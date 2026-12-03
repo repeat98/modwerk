@@ -11,7 +11,7 @@ SOURCE=ROOT/'sdk/machines/octatrack/module-adapters/analog-bd-parts'
 PINS={
     'sdk/octabam/modules/analog-bassdrum/machine.s':'a33e4d36da6a14e7e856c7c7088be2820a40c7fb7014917983c729931eed55a3',
     'sdk/octabam/modules/analog-bassdrum/control.c':'56e96e79f7f279d17b1919ea2f50af0a3d8c4a052df919fc20ecd05f094cfb38',
-    'sdk/octabam/modules/output-matrix/matrix.s':'b7ae0b9378502c35333b260ae857e19cd2fd83af7be61407fff24ce2c97519b1',
+    'sdk/octabam/modules/output-matrix/matrix.s':'a4b9f74062520437ed0db2f8b497d6af89661621ab3deef5078158514194b287',
 }
 class AnalogBdPartFence(unittest.TestCase):
     def test_authored_marker_and_complete_bank_layout_inputs_remain_exact(self):

@@ -6,7 +6,7 @@
 #include <string.h>
 #include "buffers.h"
 
-enum { NARROW = 10, WIDE = 11, OTHER = 12, QUIET = 13 };
+enum { NARROW = 10, WIDE = 11, OTHER = 12 };
 static uint8_t reads[MODWERK_FX_IDS];
 
 /* Core 1's FX2 slots (tracks 1-4) run `ids` from a fresh plan: -> the planner's result, blocks in `blocks`. */
@@ -22,67 +22,11 @@ static int plan(const uint8_t ids4[4], const uint8_t running4[4], uint8_t blocks
     return r;
 }
 
-/* One committed transaction of core 1's FX2 slots (tracks 1-4, slots 8-11): plan, write every table entry, retire. */
-static void commit(struct dl_buffers *b, uint8_t running[16], const uint8_t ids4[4])
-{
-    uint8_t ids[16];
-    uint32_t v;
-    int e;
-    memcpy(ids, running, sizeof ids);
-    for (unsigned t = 0; t < 4; ++t) ids[8 + t] = ids4[t];
-    assert(dl_buffers_prepare(b, running, ids, reads) == DL_BUF_OK);
-    while ((e = dl_buffers_next(b, &v)) >= 0) dl_buffers_written(b, (unsigned)e);
-    dl_buffers_retire(b);
-    memcpy(running, ids, 16);
-}
-
-/* #2274: an effect that reads its buffer base inits on whatever its slot's table entry names when its id arrives by a Part
- * change. That entry still names the block the slot last ran a reader on, which may since be another slot's. */
-static void part_change_back_to_a_reader(void)
-{
-    struct dl_buffers b;
-    uint8_t running[16] = {0};
-    dl_buffers_init(&b, 0);
-    { const uint8_t ids[4] = {NARROW, NARROW, NARROW, NARROW}; commit(&b, running, ids); }
-    assert(b.live[8] == 0 && b.live[9] == 1 && b.live[10] == 2 && b.live[11] == 3);
-    { const uint8_t ids[4] = {QUIET, QUIET, NARROW, NARROW}; commit(&b, running, ids); }    /* tracks 1-2: non-readers */
-    assert(b.live[9] == DL_BUF_NONE && dl_buffers_held(&b, 9) == 1 && !dl_buffers_shared(&b, 9));
-    { /* track 2's reader comes back while blocks 0 and 1 are free: the plan gives it block 1, which its init already read */
-        struct dl_buffers again = b;
-        uint8_t now[16];
-        const uint8_t ids[4] = {QUIET, NARROW, NARROW, NARROW};
-        memcpy(now, running, sizeof now);
-        now[9] = NARROW;                                       /* stock published it before the manager planned */
-        commit(&again, now, ids);
-        assert(again.live[9] == 1 && dl_buffers_ready(&again, 9));
-    }
-    { const uint8_t ids[4] = {QUIET, QUIET, NARROW, QUIET}; commit(&b, running, ids); }     /* track 4 lets block 3 go */
-    { const uint8_t ids[4] = {QUIET, QUIET, NARROW, WIDE}; commit(&b, running, ids); }      /* a wide one there takes block 0 */
-    assert(b.live[11] == 0 && dl_buffers_held(&b, 8) == 0);
-    /* Track 1's reader comes back: its entry names track 4's block, so the manager parks it ... */
-    assert(dl_buffers_shared(&b, 8) && !dl_buffers_shared(&b, 11) && !dl_buffers_shared(&b, 9));
-    { /* ... plans it parked (NONE runs there), writes its new block into the entry, and only then gives the id back */
-        uint8_t ids[16];
-        uint32_t v;
-        int e;
-        memcpy(ids, running, sizeof ids);
-        ids[8] = NARROW;
-        assert(dl_buffers_prepare(&b, running, ids, reads) == DL_BUF_OK);
-        assert(b.target[8] == 1 && b.target[11] == 0 && !dl_buffers_ready(&b, 8));
-        while ((e = dl_buffers_next(&b, &v)) >= 0) dl_buffers_written(&b, (unsigned)e);
-        assert(dl_buffers_ready(&b, 8) && !dl_buffers_shared(&b, 8));
-        dl_buffers_retire(&b);
-        assert(dl_buffers_ready(&b, 8) && b.live[8] == 1 && b.live[11] == 0);
-        assert(dl_buffers_shared(&b, 9));   /* track 2's entry now names track 1's block: its reader would park in turn */
-    }
-}
-
 int main(void)
 {
     static const uint8_t idle[4] = {0, 0, 0, 0};
     uint8_t blocks[4];
-    reads[NARROW] = 1, reads[WIDE] = 2, reads[OTHER] = 1, reads[QUIET] = 0;
-    part_change_back_to_a_reader();
+    reads[NARROW] = 1, reads[WIDE] = 2, reads[OTHER] = 1;
     { /* four wide buffers on one core: only three blocks are clear of the window half */
         const uint8_t ids[4] = {WIDE, WIDE, WIDE, WIDE};
         assert(plan(ids, idle, blocks) == DL_BUF_MEMORY);

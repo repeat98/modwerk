@@ -35,8 +35,8 @@ SOURCE_PINS = {
     'modules/sidechain-compressor/manifest.py': 'ad3a66d0644a61a8b388f4ca75cd59987e61f527c26c603c71e96bd1ecce7418',
     'modules/sidechain-compressor/patch_sidechain.s': '0cbd52f14497253f067f91f54e9bbeb96176e73bb8a438edb89aaf3d09abd325',
     'modules/sidechain-compressor/ui_switch.s': '643c8e68a6f914896740406599369c5d6e0112f1b2f388233a2bfcda10b7b4ab',
-    'modules/output-matrix/manifest.py': 'd127a26b6d4b32ce90d1dba2bd966b0071dcccb05065b8797b6e8099db05746b',
-    'modules/output-matrix/matrix.s': 'b7ae0b9378502c35333b260ae857e19cd2fd83af7be61407fff24ce2c97519b1',
+    'modules/output-matrix/manifest.py': '65d1ae009dc1c956ce2036181667434e31b361179ca138e5c8f1091227b55619',
+    'modules/output-matrix/matrix.s': 'a4b9f74062520437ed0db2f8b497d6af89661621ab3deef5078158514194b287',
 }
 # module -> (its sources: the adapted unit first, then any linked unchanged beside it; feature; leased entries).
 # Sidechain's second unit is ui_switch.s (sc_ui): the KEY switch and KWID's clip widgets, which its page names.

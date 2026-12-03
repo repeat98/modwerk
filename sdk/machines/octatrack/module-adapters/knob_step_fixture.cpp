@@ -127,14 +127,6 @@ int main(int argc, char **argv) {
         assert(f.m.read32(DEFS + 22 + 10) == 999 && f.m.read32(DEFS + 44 + 18) == 77); ++checks;
         f.m.write32(0x460d165c, 0);
     }
-    /* F: a module knob of more than 32768 values: 32768 / count would be a step of 0, on which stock's stepper loops for
-     * ever (a UI freeze, 0x40032468 in the field); the step is 1 instead, so a detent moves 256 values. */
-    {
-        f.m.write32(MODULE + P_COUNT + 4 * 2, 65536);
-        f.stage(2, 256, 128, 0);
-        uint32_t v = f.call(ROUTINE, MODULE, 2, 1, 0);
-        assert(f.m.read32(REC + 20 * 2 + 8) == 1 && v == 256); ++checks;
-    }
     std::printf("knob step: %u checks passed\n", checks);
     return 0;
 }
