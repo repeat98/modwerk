@@ -47,7 +47,7 @@ STATE_LAST = 0x81
 def knobs(base=R.DEFAULTS, **kw):
     row = list(base) + [0] * (12 - len(base))
     names = {"time": 0, "act": 1, "shap": 2, "rpt": 3, "mix": 4, "tail": 5, "type": R.TYPE_SLOT, "tone": 7,
-             "var": R.VAR_SLOT, "wide": 9, "rand": 10, "fdbk": 11}
+             "var": R.VAR_SLOT, "wide": 9, "blur": 10, "fdbk": 11}
     for name, value in kw.items():
         row[names[name]] = value
     return tuple(row)
@@ -119,7 +119,7 @@ def main():
         rows, block = {0: knobs(time=1, act=110)}, 40
         for slot, values in (("time", (0, 5, 4, 1)), ("act", (0, 127, 100)), ("shap", (0, 127, 40)), ("rpt", (0, 7, 2)),
                              ("mix", (0, 127, 100)), ("type", (1, 2, 0)), ("var", (1, 2, 3, 0)),
-                             ("tone", (0, 90)), ("wide", (127, 60)), ("rand", (127, 30)), ("fdbk", (126, 0))):
+                             ("tone", (0, 90)), ("wide", (127, 60)), ("blur", (127, 30)), ("fdbk", (126, 0))):
             for value in values:
                 rows[block] = knobs(rows[max(rows)], **{slot: value})
                 block += 120
@@ -138,7 +138,7 @@ def main():
              G.Instance(ll, lr, knobs=tuple(frz2)), **tempo_words(95))
         for t, tname in enumerate(R.TYPE_NAMES):
             rows2 = {0: knobs(R.DEAREST, type=t, time=1, act=110), 400: knobs(R.DEAREST, type=t, time=1, act=0)}
-            same(f"2 {tname}: TONE open, WIDE, RAND and FDBK 126 at full, textures then a tail", G.Instance(tl, nl, rows=rows2))
+            same(f"2 {tname}: TONE open, WIDE, BLUR and FDBK 126 at full, textures then a tail", G.Instance(tl, nl, rows=rows2))
             rows3 = {0: knobs(type=t, time=1, act=127, fdbk=90, tone=40), 300: knobs(type=t, time=1, act=127, fdbk=127, tone=40),
                      600: knobs(type=t, time=1, act=127, fdbk=60, tone=0)}
             same(f"2 {tname}: TONE dark, FDBK 90, then 127 freezes the ring mid-texture, then 60 records again",

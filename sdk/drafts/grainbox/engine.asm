@@ -2,14 +2,16 @@
 ; Copyright (c) 2026 jrs1717, MIT (LICENSE).
 ;
 ; The track's mono sum, at a quarter of full scale, goes into a ring of
-; 15,870 words in the FX2 slot's own buffer (it stops at +$3DFD, so
-; Sidechain Compressor's key window stays free). On an FX1-sized slot
+; 14,848 words in the FX2 slot's own buffer; BLUR's three all-pass lines take
+; the next 1,022 (it stops at +$3DFD, so Sidechain Compressor's key window
+; stays free). On an FX1-sized slot
 ; (allocator base under $4000) the frames pass dry.
 ;
 ; A slice is TIME (1/64 to 1/2) at the project's tempo (tempo24 at r6+$13),
-; played as 1-32 chunks of at most 7,900 samples. At each slice boundary ACT is
+; played as 1-32 chunks of at most 7,400 samples. At each slice boundary ACT is
 ; the chance that the slice plays as grains. A grain is SHAP's length (441 to
-; 3,528 samples, 10 to 80 ms) with a full fade in and out; every call a new
+; 5,733 samples, 10 to 130 ms; 3,946 at most with a head under 15/16 speed)
+; with a full fade in and out; every call a new
 ; piece of recent audio, a grain and 64 samples or more behind the writer,
 ; becomes the newest window, and three read heads take it as they wrap:
 ;   CLOUD  heads at a third each, sprayed at random over RPT eighths of the ring:
@@ -49,7 +51,7 @@
 ;
 ; Knobs (value<<16): page 1 TIME r6+0 (0-5), ACT r6+1, SHAP r6+2, RPT r6+3
 ; (0-7: 1-8), MIX r6+4, TAIL r6+5; page 2 TYPE slot 6 (r6+$c bits 16-23, 0-2),
-; TONE slot 7, VAR slot 8 (r6+$d bits 16-23, 0-3), WIDE slot 9, RAND slot 10,
+; TONE slot 7, VAR slot 8 (r6+$d bits 16-23, 0-3), WIDE slot 9, BLUR slot 10,
 ; FDBK slot 11. MIX glides per sample and snaps within 64 LSB. Between textures
 ; the track plays dry (a tail echoes over it at MIX); while one plays the dry
 ; ducks by D x G (D = 4/3 MIX, whole at 96); from 96 to 127 the dry fades out
@@ -70,10 +72,10 @@
 ;   $36-$3b ORBIT's speeds for A-C   $3c/$3d the side's gains (heads 1 and 2)   $3e head 2's rate before detune   $3f P (1 in a texture)
 ;   $40 chunks in a slice of TIME   $41 the chunk's place in it   $42 chunks left in the texture
 ;   $43 D, the grains' gain   $44 K, the dry's ceiling   $45 events in a chunk (1; SPARK RPT)
-;   $46 1 while FDBK 127 freezes the ring   $47 the writer's step this call (0 frozen)   $48 free   $49 TONE's low-pass state
-;   $4a TONE's coefficient   $4b free   $4c/$4d WIDE's ping-pong gains   $4e WIDE   $4f RAND   $50 FDBK (x 0.45)
+;   $46 1 while FDBK 127 freezes the ring   $47 the writer's step this call (0 frozen)   $48 BLUR's output   $49 TONE's low-pass state
+;   $4a TONE's coefficient   $4b free   $4c/$4d WIDE's ping-pong gains   $4e WIDE   $4f BLUR   $50 FDBK (x 0.45)
 ;   $51 TONE   $52 scratch   $53 samples of silence in   $54 the call's loudest input
-;   $55-$57 the heads' faded reads (scratch)   $58-$5f free;   $60-$62 head 1: position hi/lo, rate   $63 the head detuned next   $64 its gain   $65-$67 head 2: the same   $69 its gain
+;   $55-$57 the heads' faded reads (scratch)   $58/$59/$5a BLUR's lines' places (Y)   $5b the ring a window needs ahead of the writer (2 or 3 grains)   $5c-$5f free;   $60-$62 head 1: position hi/lo, rate   $63 the head detuned next   $64 its gain   $65-$67 head 2: the same   $69 its gain
 ;   $6b head 0's gain   $6c ORBIT's sweep phase   $6d an event's length   $6e the newest window's ring index
 ;   $6f-$72 SPARK B's steps   $73-$76 SPARK C's steps   $77 the side   $78 head 1's window (Y)   $7a head 2's window (Y)
 ;   $7b-$7d the window each head last had   $7e-$80 each head's place (pan)   $81 head 0's side gain
@@ -105,6 +107,24 @@ gbi0:
         tst     a
         tpl     x0,b
         move    b,x:(r7+$01)
+; BLUR's all-pass lines after the ring (467 at R, 241 at R+512, 113 at R+768), cleared; an FX2-sized slot only.
+        tst     b
+        beq     gbi2
+        move    x:(r7+$00),a
+        add     #>14848,a
+        move    a1,x:(r7+$58)
+        move    a1,r3
+        add     #>512,a
+        move    a1,x:(r7+$59)
+        add     #>256,a
+        move    a1,x:(r7+$5a)
+        move    #>$ffffff,m3
+        clr     a
+        do      #881,>gbi1
+        move    a,y:(r3)+
+gbi1:
+        nop
+gbi2:
         move    #>$1,x0
         move    x0,x:(r7+$03)
         move    #>$123456,x0
@@ -236,7 +256,7 @@ proc:
         cmp     x0,a
         tgt     x0,a
         move    a1,x:(r7+$1e)
-; TONE slot 7 (r6+$c bits 8-15), WIDE slot 9 (r6+$d bits 8-15), RAND slot 10 (r6+$e bits 16-23),
+; TONE slot 7 (r6+$c bits 8-15), WIDE slot 9 (r6+$d bits 8-15), BLUR slot 10 (r6+$e bits 16-23),
 ; FDBK slot 11 (r6+$e bits 8-15), each as v<<16.
         move    x:(r6+$c),a
         and     #>$00ff00,a
@@ -312,7 +332,7 @@ gbtd:
         bsr     gbdi
         move    x0,b
         move    #>$1,x1
-        move    #>7900,x0
+        move    #>7400,x0
         cmp     x0,b
         ble     gbh1
         asr     #$1,b,b
@@ -468,14 +488,52 @@ gbt8:
         move    #>$1,x0
         move    x0,x:(r7+$03)
 gbz1:
-; SHAP: the grain, 441 + 3087 s samples (10 to 80 ms), W one less, and its fade.
+; SHAP: the grain, 441 + 5292 s samples (10 to 130 ms), W one less, and its fade. With a head under 15/16
+; speed (last call's rates) a window needs three grains of ring ahead of the writer, else two ($5b); the grain
+; stops where the spray would keep less than an eighth of the ring.
         move    x:(r6+$2),a
         and     #>$7fffff,a
         move    a1,x0
-        move    #>3087,y1
+        move    #>5292,y1
         mpy     x0,y1,a
         move    #>441,x0
         add     x0,a
+        move    a1,x1
+        clr     b
+        move    #>$1e0000,y0
+        move    x:(r7+$0f),a
+        abs     a
+        cmp     y0,a
+        tlt     y0,b
+        move    x:(r7+$62),a
+        abs     a
+        cmp     y0,a
+        tlt     y0,b
+        move    x:(r7+$67),a
+        abs     a
+        cmp     y0,a
+        tlt     y0,b
+        move    x1,a
+        tst     b
+        bne     gbg3
+        move    #>5920,x0
+        cmp     x0,a
+        tgt     x0,a
+        move    a1,x0
+        add     x0,a
+        move    a1,x:(r7+$5b)
+        move    x0,a
+        bra     gbg4
+gbg3:
+        move    #>3946,x0
+        cmp     x0,a
+        tgt     x0,a
+        move    a1,x0
+        add     x0,a
+        add     x0,a
+        move    a1,x:(r7+$5b)
+        move    x0,a
+gbg4:
         move    a1,x:(r7+$16)
         sub     #>$1,a
         move    a1,x:(r7+$11)
@@ -501,7 +559,7 @@ gbnv:
 gbk1:
         tst     b
         bne     gbk7
-        move    #>1984,y1
+        move    #>1856,y1
 gbk7:
         move    x:(r7+$21),x0
         mpy     x0,y1,a
@@ -509,12 +567,8 @@ gbk7:
         move    a0,x0
         move    x0,a
 gbk2:
-        move    x:(r7+$16),x0
-        move    x0,b
-        add     x0,b
-        add     x0,b
-        move    b1,x0
-        move    #>14718,b
+        move    x:(r7+$5b),x0
+        move    #>13696,b
         sub     x0,b
         cmp     b,a
         tgt     b,a
@@ -568,7 +622,7 @@ gbk5:
         move    a1,x0
         move    x:(r7+$02),a
         sub     x0,a
-        move    #>15870,x0
+        move    #>14848,x0
         tst     a
         bge     gbk6
         add     x0,a
@@ -812,9 +866,13 @@ gbz5:
         move    x:(r7+$02),x0
         add     x0,a
         move    a1,r4
-        move    #>$3dfd,m4
+        move    #>$39ff,m4
         move    x:(r7+$47),n4
-        move    #>$3dfd,m5
+        move    #>$39ff,m5
+        move    x:(r7+$58),r1
+        move    #>$1d2,m1
+        move    x:(r7+$59),r3
+        move    #>$f0,m3
         move    #>$1,n0
         do      n7,>gbsl
 ; MIX glides; D = 4/3 MIX (whole at 96), K = 4 (1 - MIX) (the dry's ceiling: whole up to 96, none at 127)
@@ -1049,6 +1107,49 @@ gbz5:
         move    x:(r7+$49),x0
         add     x0,a
         move    a1,x:(r7+$49)
+; BLUR: three all-passes in series (w = in + g z, out = z - g w, g 0.625); the third shares r1 with the first.
+        move    x:(r7+$49),a
+        move    #>$500000,y1
+        move    y:(r1),b
+        move    b,x0
+        mac     x0,y1,a
+        move    a,x0
+        move    x0,y:(r1)+
+        mpy     x0,y1,a
+        sub     a,b
+        tfr     b,a
+        move    y:(r3),b
+        move    b,x0
+        mac     x0,y1,a
+        move    a,x0
+        move    a,y:(r3)+
+        mpy     x0,y1,a
+        sub     a,b
+        move    r1,x:(r7+$58)
+        move    x:(r7+$5a),r1
+        move    #>$70,m1
+        tfr     b,a
+        move    y:(r1),b
+        move    b,x0
+        mac     x0,y1,a
+        move    a,x0
+        move    x0,y:(r1)+
+        mpy     x0,y1,a
+        sub     a,b
+        move    r1,x:(r7+$5a)
+        move    x:(r7+$58),r1
+        move    #>$1d2,m1
+; BLUR's share of them: t + BLUR (d - t), to $48.
+        move    b,x0
+        move    x0,a
+        move    x:(r7+$49),x0
+        sub     x0,a
+        move    a,x0
+        move    x:(r7+$4f),y1
+        mpy     x0,y1,a
+        move    x:(r7+$49),x0
+        add     x0,a
+        move    a1,x:(r7+$48)
 ; The dry ducks under the loop as its level G rises: 1 - D x G x P, at most K, so from MIX 96 to 127 the dry
 ; fades out everywhere. G stays in y0 to the end of the sample.
         move    x:(r7+$15),y0
@@ -1065,8 +1166,8 @@ gbz5:
         cmp     x0,a
         tgt     x0,a
         move    a,x:(r7+$1c)
-; The grains: TONE's output x 2, half the mono sum, as loud as the dry track for a mono sample; at G.
-        move    x:(r7+$49),a
+; The grains: BLUR's output x 2, half the mono sum, as loud as the dry track for a mono sample; at G.
+        move    x:(r7+$48),a
         asl     #1,a,a
         move    a,x0
         move    y0,y1
@@ -1114,6 +1215,8 @@ gbz5:
         move    a,x:(r0)+
 gbsl:
         nop
+        move    r1,x:(r7+$58)
+        move    r3,x:(r7+$59)
         move    r4,a
         move    x:(r7+$00),x0
         sub     x0,a
@@ -1141,14 +1244,17 @@ gbsl:
         beq     gbzz
         move    x:(r7+$04),a
         add     x0,a
-        move    #>15854,y0
+        move    #>14832,y0
         cmp     y0,a
         tgt     y0,a
         move    a1,x:(r7+$04)
-; Back to linear addressing, as the code after us expects: m4 and m5 held the ring's modulus.
+; Back to linear addressing, as the code after us expects: m4 and m5 held the ring's modulus, m1 and m3
+; BLUR's lines.
 gbzz:
         move    #>$ffffff,m4
         move    #>$ffffff,m5
+        move    #>$ffffff,m1
+        move    #>$ffffff,m3
         rts
 
 ; A slice boundary.
@@ -1244,7 +1350,7 @@ gbcs:
         move    x0,x:(r7+$20)
         move    x:(r7+$32),x0
         move    x0,x:(r7+$17)
-; Events in the chunk: one; SPARK RPT onsets (RAND: a random count, 1-8); the event's length a chunk / that.
+; Events in the chunk: one; SPARK RPT onsets; the event's length a chunk / that.
         move    #>$1,x0
         move    x0,x:(r7+$45)
         move    x:(r7+$1d),a
@@ -1253,18 +1359,6 @@ gbcs:
         bne     gbr1
         move    x:(r7+$21),x0
         move    x0,x:(r7+$45)
-        move    x:(r7+$4f),a
-        tst     a
-        beq     gbr1
-        bsr     gbrn
-        move    x:(r7+$4f),a
-        cmp     x0,a
-        ble     gbr1
-        bsr     gbrn
-        move    #>$8,y1
-        mpy     x0,y1,a
-        add     #>$1,a
-        move    a1,x:(r7+$45)
 gbr1:
         move    x:(r7+$08),a
         move    a1,x:(r7+$34)
@@ -1283,7 +1377,7 @@ gbr1:
         cmp     x0,a
         beq     gbor
         bra     gbf0
-; CLOUD: B two heads an octave up; C one head reversed; RAND the third head at a random speed.
+; CLOUD: B two heads an octave up; C one head reversed; D deep.
 gbcl:
         move    x:(r7+$1e),a
         move    #>$1,x0
@@ -1309,17 +1403,8 @@ gbc4:
         move    #>$155b81,x0
         move    x0,x:(r7+$67)
 gbc3:
-        move    x:(r7+$4f),a
-        tst     a
-        beq     gbf0
-        bsr     gbrn
-        move    x:(r7+$4f),a
-        cmp     x0,a
-        ble     gbf0
-        bsr     gbt0
-        move    x0,x:(r7+$67)
         bra     gbf0
-; ORBIT: heads 1 and 2 at VAR's speeds (D random); RAND the second head at a random speed; the sweep's step,
+; ORBIT: heads 1 and 2 at VAR's speeds (D random); the sweep's step,
 ; back and forth once in 2^(3, 1, 2, 4) chunks.
 gbor:
         move    x:(r7+$1e),a
@@ -1344,15 +1429,6 @@ gbo4:
         bsr     gbt0
         move    x0,x:(r7+$67)
 gbo5:
-        move    x:(r7+$4f),a
-        tst     a
-        beq     gbo6
-        bsr     gbrn
-        move    x:(r7+$4f),a
-        cmp     x0,a
-        ble     gbo6
-        bsr     gbt0
-        move    x0,x:(r7+$62)
 gbo6:
         move    x:(r7+$1e),b
         move    x:(r7+$34),a
@@ -1517,15 +1593,6 @@ gbs3:
         move    x:(r1+n1),x0
 gbs5:
         move    x0,x:(r7+$55)
-        move    x:(r7+$4f),a
-        tst     a
-        beq     gbs6
-        bsr     gbrn
-        move    x:(r7+$4f),a
-        cmp     x0,a
-        ble     gbs6
-        bsr     gbt0
-        move    x0,x:(r7+$55)
 gbs6:
         move    x:(r7+$10),x0
         move    x0,x:(r7+$0b)
@@ -1572,7 +1639,7 @@ gbs6:
         move    x0,x:(r7+$19)
         bsr     gbrm
 gbs9:
-; WIDE: the repeat's side, + on even repeats and - on odd; with RAND anywhere within it.
+; WIDE: the repeat's side, + on even repeats and - on odd.
         move    x:(r7+$4e),a
         move    x:(r7+$0a),b
         and     #>$1,b
@@ -1580,21 +1647,6 @@ gbs9:
         beq     gbw1
         neg     a
 gbw1:
-        move    a,x:(r7+$52)
-        move    x:(r7+$4f),b
-        tst     b
-        beq     gbw2
-        bsr     gbrn
-        move    x:(r7+$4f),a
-        cmp     x0,a
-        ble     gbw2
-        bsr     gbrn
-        move    x0,a
-        sub     #>$400000,a
-        asl     #1,a,a
-        move    a,x0
-        move    x:(r7+$4e),y1
-        mpy     x0,y1,a
         move    a,x:(r7+$52)
 gbw2:
         move    x:(r7+$52),x0
@@ -1710,7 +1762,7 @@ gbdd:
         sub     x0,a
         move    x:(r7+$02),x0
         sub     x0,a
-        move    #>15870,x0
+        move    #>14848,x0
         tst     a
         bge     gbdz
         add     x0,a

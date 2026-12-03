@@ -4,12 +4,12 @@ Version 0.1.0-experimental · by @jrs1717 · a draft: bit for bit against its mo
 
 ## Overview
 
-Grainbox is a granular texture effect for an audio track's FX2 slot. It keeps the last third of a second of the track and, on a note grid at the project's tempo, plays it as grains of 10 to 80 ms with three read heads:
+Grainbox is a granular texture effect for an audio track's FX2 slot. It keeps the last third of a second of the track and, on a note grid at the project's tempo, plays it as grains of 10 to 130 ms with three read heads:
 - **CLOUD** sprays grains from the recent audio into an immediate wash.
 - **ORBIT** takes grains from a window that sweeps slowly back and forth, for hypnotic drones.
 - **SPARK** fires grains together as rhythmic onsets, each a pluck that decays.
 
-Each type has variations A to D. Every grain fades in and out on a rounded curve, is slightly detuned, and takes its own place in the stereo field; each head takes a new grain as it comes round, so textures are click-free. TONE darkens the grains, and FDBK feeds them back so a cloud builds and evolves; at 127 it freezes the moment into an endless pad. MIX sets how far the grains replace the track, and TAIL how long a texture lingers.
+Each type has variations A to D. Every grain fades in and out on a rounded curve, is slightly detuned, and takes its own place in the stereo field; each head takes a new grain as it comes round, so textures are click-free. Textures swell in and fade out at TAIL's pace. TONE darkens the grains, BLUR smears them into a reverb-like wash, and FDBK feeds them back so a cloud builds and evolves; at 127 it freezes the moment into an endless pad. MIX sets how far the grains replace the track, and TAIL how long a texture lingers.
 
 ## Controls
 
@@ -17,20 +17,20 @@ Each type has variations A to D. Every grain fades in and out on a rounded curve
 |---|---|---|---|---|---|
 | Main | A | TIME | 1/64, 1/32, 1/16, 1/8, 1/4, 1/2 | 1/16 | The grid at the project's tempo. Textures start only on it and last a slice; SPARK's onsets divide it. |
 | Main | B | ACT | 0-127 | 64 | How often a slice plays as grains: 0 never, 127 every slice (a continuous texture). |
-| Main | C | SHAP | 0-127 | 32 | The grain's length: 10 ms at 0 to 80 ms at 127. |
+| Main | C | SHAP | 0-127 | 32 | The grain's length: 10 ms at 0 to 130 ms at 127. When a head plays slower than normal (CLOUD D, ORBIT B and C, SPARK) grains stop growing at about 90 ms, so there is still room to spray. |
 | Main | D | RPT | 1-8 | 4 | CLOUD: how far back grains are sprayed, in eighths of the capture ring (up to its whole third of a second). ORBIT: how wide the sweep is, in grain lengths. SPARK: onsets a slice. |
 | Main | E | MIX | 0-127 | 64 | Up to 96 the track plays dry between textures and ducks under each one; from 96 to 127 the dry fades out, so 127 is the grains alone. |
-| Main | F | TAIL | 0-127 | 64 | How long a texture lingers after it ends, and how long a SPARK pluck rings: about 50 ms at 0, 3 s at 127. |
+| Main | F | TAIL | 0-127 | 64 | How slowly a texture swells in and how long it lingers after it ends (about 50 ms at 0, 3 s at 127); how long a SPARK pluck rings. |
 | Setup | A | TYPE | CLOUD, ORBIT, SPARK | CLOUD | Which kind of texture (above). |
 | Setup | B | TONE | 0-127 | 127 | The grains' brightness: a low-pass from about 200 Hz at 0 to fully open at 127. It sits before the feedback, so with FDBK each pass gets darker. |
 | Setup | C | VAR | A-D | A | CLOUD: A plain, B an octave shimmer, C one head reversed, D deep (an octave and a fifth down). ORBIT: A a fifth and an octave up, B an octave down and up, C dark (an octave and a fourth down), D random speeds. SPARK: A a major arpeggio, B octaves, C stacked fifths, D random steps. |
 | Setup | D | WIDE | 0-127 | 0 | Stereo: each of CLOUD's and ORBIT's grains takes a new place within this width; SPARK's onsets ping-pong. |
-| Setup | E | RAND | 0-127 | 0 | Chaos: random speeds, steps, onset counts and places. |
+| Setup | E | BLUR | 0-127 | 0 | Diffusion: smears the grains through three all-pass stages into a reverb-like wash. It sits before the feedback, so with FDBK each pass gets denser. |
 | Setup | F | FDBK | 0-127 | 0 | Feedback: up to 45 % of the grains go back into the capture ring, so a cloud builds on itself and evolves. At 127 the ring freezes: nothing new is recorded and the grains keep playing the held moment as an endless pad until you turn it down. |
 
 ## Usage
 
-Select an audio track, hold FUNC and press FX2, turn LEVEL to GRAINBOX at the end of the list and press YES. Press FX2 for the main page (TIME, ACT, SHAP, RPT, MIX, TAIL); hold FUNC and press FX2 for the setup page (TYPE, TONE, VAR, WIDE, RAND, FDBK).
+Select an audio track, hold FUNC and press FX2, turn LEVEL to GRAINBOX at the end of the list and press YES. Press FX2 for the main page (TIME, ACT, SHAP, RPT, MIX, TAIL); hold FUNC and press FX2 for the setup page (TYPE, TONE, VAR, WIDE, BLUR, FDBK).
 
 ## Quick tutorial
 

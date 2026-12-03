@@ -16,12 +16,12 @@
     "label": "GRAN",
     "family": "Granular",
     "summary": "Granular textures on FX2 from the live track: washes of sprayed grains, sweeping drones, or rhythmic plucked onsets, at the project's tempo.",
-    "overview": "Grainbox keeps the last third of a second of the track and plays it as grains of 10 to 80 ms with three read heads, on a note grid at the project's tempo. CLOUD sprays grains from the recent audio into a wash, ORBIT sweeps a window slowly back and forth for drones, SPARK fires grains as rhythmic plucks. MIX blends it with the track and TAIL lets a texture linger.",
+    "overview": "Grainbox keeps the last third of a second of the track and plays it as grains of 10 to 130 ms with three read heads, on a note grid at the project's tempo. CLOUD sprays grains from the recent audio into a wash, ORBIT sweeps a window slowly back and forth for drones, SPARK fires grains as rhythmic plucks. MIX blends it with the track and TAIL lets a texture linger.",
     "highlights": [
       "Three types, four variations each: CLOUD, ORBIT and SPARK",
-      "Grains of 10-80 ms with soft rounded fades, each slightly detuned",
-      "FDBK feeds the grains back so clouds build; at 127 it freezes them into an endless pad",
-      "TONE darkens the grains, and each pass through the feedback darker still"
+      "Grains of 10-130 ms with soft rounded fades that swell in at TAIL's pace",
+      "BLUR smears the grains into a wash; TONE darkens them",
+      "FDBK feeds the grains back so clouds build; at 127 it freezes them into an endless pad"
     ],
     "usage": [
       "Select a track, press FUNC + FX2 and choose GRAINBOX at the end of the list.",
@@ -54,7 +54,7 @@
       "name": "SHAP",
       "default": 32,
       "count": 128,
-      "doc": "The grain's length: 10 ms at 0 to 80 ms at 127.",
+      "doc": "The grain's length: 10 ms at 0 to 130 ms at 127 (about 90 ms at most when a head plays slower than normal).",
       "labels": null
     },
     {
@@ -84,7 +84,7 @@
       "name": "TAIL",
       "default": 64,
       "count": 128,
-      "doc": "How long a texture lingers, and a SPARK pluck rings: 0 about 50 ms, 127 about 3 s.",
+      "doc": "How slowly a texture swells in and how long it lingers, and a SPARK pluck rings: 0 about 50 ms, 127 about 3 s.",
       "labels": null
     },
     {
@@ -125,10 +125,10 @@
       "labels": null
     },
     {
-      "name": "RAND",
+      "name": "BLUR",
       "default": 0,
       "count": 128,
-      "doc": "Chaos: random speeds, steps, onset counts and places; 0 as set.",
+      "doc": "Diffusion: smears the grains into a wash through three all-passes; with FDBK each pass denser; 0 clear.",
       "labels": null
     },
     {

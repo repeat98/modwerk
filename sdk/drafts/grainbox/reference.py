@@ -14,7 +14,7 @@ import math
 FS = 44100.0
 Q = 1 << 23
 
-KNOBS = ("TIME", "ACT", "SHAP", "RPT", "MIX", "TAIL", "TYPE", "TONE", "VAR", "WIDE", "RAND", "FDBK")
+KNOBS = ("TIME", "ACT", "SHAP", "RPT", "MIX", "TAIL", "TYPE", "TONE", "VAR", "WIDE", "BLUR", "FDBK")
 TYPE_SLOT, VAR_SLOT = 6, 8
 DEFAULTS = (2, 64, 32, 3, 64, 64, 0, 127, 0, 0, 0, 0)
 DEAREST = (0, 127, 127, 7, 127, 127, 2, 127, 3, 127, 127, 126)   # FDBK 126: the most feedback still recording (127 freezes)
@@ -23,9 +23,12 @@ VAR_NAMES = ("A", "B", "C", "D")
 TIME_LABELS = ("1/64", "1/32", "1/16", "1/8", "1/4", "1/2")
 CLOUD, ORBIT, SPARK = 0, 1, 2
 
-R = 15870               # the ring: words of the FX2 slot's buffer, ending at +$3DFD
+BUFFER = 15870          # the FX2 slot's buffer, ending at +$3DFD
+R = 14848               # the ring: the buffer's first 14848 words (29 x 512, so the diffuser's lines below align)
+DIFF = ((0, 467), (512, 241), (768, 113))   # BLUR's all-pass lines after the ring: (offset from R, length)
+AP = 0x500000           # their coefficient, 0.625
 FRESH_MAX = R - 16      # captured samples counted up to this
-LMAX = 7900             # a chunk: a slice longer than this plays as 2, 4, 8, 16 or 32 chunks that fit (two and a margin in the ring)
+LMAX = 7400             # a chunk: a slice longer than this plays as 2, 4, 8, 16 or 32 chunks that fit (two and a margin in the ring)
 # 2 x samples-per-note x tempo24 for each TIME (samples a beat = 63,504,000 / tempo24): (high word, low word)
 TIME_DIVIDENDS = ((0, 0x791fd0), (0, 0xf23fa0), (1, 0xe47f40), (3, 0xc8fe80), (7, 0x91fd00), (15, 0x23fa00))
 ONE = 0x200000          # a rate of 1 (Q21)
@@ -36,12 +39,14 @@ SPARK_C = (0x200000, 0x300000, 0x400000, 0x600000)   # C fifths stacked: 1, 1.5,
 # ORBIT's second and third heads for VAR A-C (Q21): a fifth and an octave up; an octave down and up; an octave and a fourth down
 ORBITS = (0x300000, 0x400000, 0x100000, 0x400000, 0x100000, 0x180000)
 ORBIT_SWEEP = (3, 1, 2, 4)  # ORBIT's sweep, back and forth once in 2^n chunks, for VAR A-D
-GRAIN_MIN, GRAIN_RANGE = 441, 3087   # SHAP: a grain of 10 ms at 0 to 80 ms at 127
+GRAIN_MIN, GRAIN_RANGE = 441, 5292   # SHAP: a grain of 10 ms at 0 to 130 ms at 127
+SLOW = 0x1e0000         # a head under 15/16 speed plays its grain longer than the grain: it needs three grains of ring
+CAP_FAST, CAP_SLOW = 5920, 3946      # the grain's most, so the spray keeps an eighth of the ring: (R - MARGIN - R/8) / 2, / 3
 DEEP = (0x200000, 0x100000, 0x155b81)  # CLOUD D, deep: 1, an octave down, a fifth down (Q21)
 DETUNE = 0x011d26       # a grain's detune: up to 15 cents either way (2^(15/1200) - 1, Q23)
 FEED = 0x39999a         # FDBK's most: 0.45 of the grains back into the ring (at 127 it freezes the ring instead)
 TONE_MIN, TONE_RANGE = 0x040000, 0x7bffff   # TONE's low-pass coefficient: 0.03 + 0.97 t^2 (Q23)
-SPRAY = 1984            # CLOUD's spray: RPT eighths of the ring
+SPRAY = 1856            # CLOUD's spray: RPT eighths of the ring
 BASES = (0x12, 0x2d, 0x3e)  # the heads' rates before detune (CLOUD, ORBIT)
 PREV, PANS, SIDE0 = (0x7b, 0x7c, 0x7d), (0x7e, 0x7f, 0x80), 0x81   # per grain: the window a head last had, its pan; head 0's side gain
 REVERSE = 0xe00000      # -1 (Q21)
@@ -127,6 +132,8 @@ class Model:
     def __init__(self, base=0x4000, ring=None):
         self.x = [0] * 0x82
         self.ring = ring if ring is not None else [0] * R
+        self.lines = [[0] * n for _o, n in DIFF]   # BLUR's all-pass lines (cleared by init)
+        self.taps = [0, 0, 0]
         x = self.x
         x[0x00] = x[0x0b] = x[0x78] = x[0x7a] = x[PS] = base
         x[0x01] = 1 if ld(base) - ld(0x4000) >= 0 else 0
@@ -175,7 +182,7 @@ class Model:
         x[0x51] = (p[0xc] & 0x00ff00) << 8              # TONE, slot 7
         x[0x46] = 1 if (p[0xe] & 0x00ff00) == 0x7f00 else 0   # FDBK at 127: freeze, nothing new recorded
         x[0x4e] = (p[0xd] & 0x00ff00) << 8              # WIDE, slot 9
-        x[0x4f] = p[0xe] & 0x7f0000                     # RAND, slot 10
+        x[0x4f] = p[0xe] & 0x7f0000                     # BLUR, slot 10: the diffused share
         x[0x50] = lim(mpy((p[0xe] & 0x00ff00) << 8, FEED))   # FDBK, slot 11: the grains back into the ring
         t = s24(p.get(0x13, 0)) >> 8
         t = s24(t)
@@ -218,7 +225,12 @@ class Model:
             x[0x06] = x[0x04] = 0
             x[0x03] = 1
         g = GRAIN_MIN + hi(mpy(p[0x2] & 0x7fffff, GRAIN_RANGE))  # SHAP: the grain's length
+        slow = any(abs(x[rt]) < SLOW for rt in (0x0f, 0x62, 0x67))   # (last call's rates)
+        cap = CAP_SLOW if slow else CAP_FAST
+        if g > cap:
+            g = cap
         x[0x16] = g
+        x[0x5b] = 3 * g if slow else 2 * g     # the ring a window needs ahead of the writer, past the reach
         x[PW] = g - 1
         self.fade(x[PW])
         if x[0x07] >= x[0x19]:
@@ -357,7 +369,7 @@ class Model:
             reach = x[0x21] * g
         else:
             reach = 2 * g
-        top = R - 3 * g - MARGIN
+        top = R - x[0x5b] - MARGIN
         if reach > top:
             reach = top
         if x[0x1d] == ORBIT:
@@ -384,11 +396,9 @@ class Model:
         x[0x20] = 0x7fffff
         x[0x17] = x[0x32]                   # it swells in at TAIL's rate, as it will fade (SPARK plucks at once below)
         kind, var = x[0x1d], x[0x1e]
-        x[0x45] = 1                         # SPARK: RPT onsets a chunk (RAND: a random count, 1-8)
+        x[0x45] = 1                         # SPARK: RPT onsets a chunk
         if kind == SPARK:
             x[0x45] = x[0x21]
-            if x[0x4f] and x[0x4f] - self.rand() > 0:
-                x[0x45] = hi(mpy(self.rand(), 8)) + 1
         x[0x34] = x[0x08]
         x[0x6d] = div(2 * x[0x08], x[0x45])
         x[0x0f] = x[0x62] = x[0x67] = ONE
@@ -399,8 +409,6 @@ class Model:
                 x[0x62] = s24(REVERSE)                            # C: one head reversed
             elif var == 3:
                 x[0x62], x[0x67] = DEEP[1], DEEP[2]               # D: deep, an octave and a fifth down
-            if x[0x4f] and x[0x4f] - self.rand() > 0:           # RAND: the third head at a random speed
-                x[0x67] = x[0x24 + self.speed()]
         elif kind == ORBIT:
             if var == 3:
                 x[0x62] = x[0x24 + self.speed()]
@@ -408,8 +416,6 @@ class Model:
             else:
                 x[0x62] = x[0x36 + 2 * var]
                 x[0x67] = x[0x37 + 2 * var]
-            if x[0x4f] and x[0x4f] - self.rand() > 0:           # RAND: the second head at a random speed
-                x[0x62] = x[0x24 + self.speed()]
             x[SWEEP] = div(1 << 24, x[0x34] << ORBIT_SWEEP[var])
         x[0x12], x[0x2d], x[0x3e] = x[0x0f], x[0x62], x[0x67]   # the rates before detune
         if fresh:                           # from silence: every gain at TYPE's at once
@@ -434,8 +440,6 @@ class Model:
                 r = x[0x24 + self.speed()]
             else:
                 r = x[(0x28, 0x6f, 0x73)[var] + (k & 3)]
-            if x[0x4f] and x[0x4f] - self.rand() > 0:           # RAND: a random step
-                r = x[0x24 + self.speed()]
             for st, ph, pl, rt, _gn, _t in HEADS:
                 x[st], x[ph], x[pl] = x[PS], x[0x07], 0
                 x[rt] = r
@@ -445,10 +449,7 @@ class Model:
             x[0x15] = 0x7fffff
             x[0x20] = 0
             x[0x17] = x[0x32]
-            p = x[0x4e] if k & 1 == 0 else lim(-ld(x[0x4e]))   # WIDE: onsets ping-pong; with RAND anywhere in it
-            if x[0x4f] and x[0x4f] - self.rand() > 0:
-                r = self.rand()
-                p = lim(mpy(lim(w56((ld(r) - ld(0x400000)) << 1)), x[0x4e]))
+            p = x[0x4e] if k & 1 == 0 else lim(-ld(x[0x4e]))   # WIDE: onsets ping-pong
         else:                               # CLOUD and ORBIT: no ping-pong (WIDE spreads heads 1 and 2, in the call)
             p = 0
         per = x[0x6d]
@@ -516,7 +517,19 @@ class Model:
         if a - ld(x[0x44]) > 0:
             a = ld(x[0x44])
         x[0x1c] = lim(a)
-        w = lim(w56(ld(x[0x49]) << 1))       # x 2: half the mono sum, level with a mono sample
+        # BLUR: three all-passes in series (w = in + g z, out = z - g w), then BLUR's share of them
+        t = x[0x49]
+        a = ld(t)
+        for i, line in enumerate(self.lines):
+            z = line[self.taps[i]]
+            a = a + mpy(z, AP)
+            wv = lim(a)
+            line[self.taps[i]] = wv
+            self.taps[i] = (self.taps[i] + 1) % len(line)
+            a = ld(z) - mpy(wv, AP)
+        d = lim(a)
+        x[0x48] = hi(mpy(lim(ld(d) - ld(t)), x[0x4f]) + ld(t))
+        w = lim(w56(ld(x[0x48]) << 1))       # x 2: half the mono sum, level with a mono sample
         wet = lim(mpy(w, g))
         x[0x31] = wet
         wd = lim(mpy(wet, x[0x43]))

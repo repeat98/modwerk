@@ -45,13 +45,13 @@ MODULE = Module(
         Param(b"ACT", 64, 128, active=True, formatter=P,
               doc="the share of slices that play as grains: 0 none, 127 every slice"),
         Param(b"SHAP", 32, 128, active=True, formatter=P,
-              doc="the grain's length: 10 ms at 0 to 80 ms at 127"),
+              doc="the grain's length: 10 ms at 0 to 130 ms at 127 (about 90 ms at most when a head plays slower than normal)"),
         Param(b"RPT", 3, 8, active=True, formatter=W, labels=tuple(str(i) for i in range(1, 9)),
               doc="CLOUD's spray, 1-8 eighths of the ring back; ORBIT's sweep, 1-8 grain lengths; SPARK's onsets a slice"),
         Param(b"MIX", 64, 128, active=True, formatter=P,
               doc="how far the grains take over: 96 replaces the track at the texture's peak; 127 the grains alone"),
         Param(b"TAIL", 64, 128, active=True, formatter=P,
-              doc="how long a texture lingers, and a SPARK pluck rings: 0 about 50 ms, 127 about 3 s"),
+              doc="how slowly a texture swells in and how long it lingers, and a SPARK pluck rings: 0 about 50 ms, 127 about 3 s"),
         Param(b"TYPE", 0, 3, active=True, formatter=S, labels=_ref.TYPE_NAMES,
               doc="CLOUD a wash of sprayed grains, ORBIT a sweeping drone, SPARK rhythmic plucked onsets"),
         Param(b"TONE", 127, 128, active=True, formatter=P,
@@ -60,8 +60,8 @@ MODULE = Module(
               doc="CLOUD plain, octave shimmer, reversed, deep; ORBIT fifths, octaves, dark, random; SPARK arpeggio, octaves, fifths, random"),
         Param(b"WIDE", 0, 128, active=True, formatter=P,
               doc="stereo: each of CLOUD's and ORBIT's grains a new place within this width; SPARK's onsets ping-pong"),
-        Param(b"RAND", 0, 128, active=True, formatter=P,
-              doc="chaos: random speeds, steps, onset counts and places; 0 as set"),
+        Param(b"BLUR", 0, 128, active=True, formatter=P,
+              doc="diffusion: smears the grains into a wash through three all-passes; with FDBK each pass denser; 0 clear"),
         Param(b"FDBK", 0, 128, active=True, formatter=P,
               doc="feedback: up to 45 % of the grains back into the ring, so a cloud builds on itself; 127 freezes the ring (an endless pad of the moment); 0 none"),
     ),
@@ -75,13 +75,13 @@ MODULE = Module(
         r7_latch_slot=None,
         gate_label=None,
     ),
-    # 15,870 words from the FX2 slot's base, ending at +$3DFD: Sidechain Compressor's key window stays free.
-    claims=Claims(stock_instance_buffer=True, buffer_words=_ref.R),
+    # 15,870 words from the FX2 slot's base, ending at +$3DFD: the ring (14,848) and BLUR's lines; Sidechain Compressor's key window stays free.
+    claims=Claims(stock_instance_buffer=True, buffer_words=_ref.BUFFER),
 
     harness=Harness(layout_char=None, is_server=False),
 
     gates=(Gate("modules/grainbox/verify.py", remix_arg=False),),
     # the shortest slices, a texture every slice, the longest grains, SPARK's eight onsets (its dearest), full wet
     dear={"TIME": 0, "ACT": 127, "SHAP": 127, "RPT": 7, "MIX": 127, "TAIL": 127, "TYPE": 2, "TONE": 127, "VAR": 3,
-          "WIDE": 127, "RAND": 127, "FDBK": 126},
+          "WIDE": 127, "BLUR": 127, "FDBK": 126},
 )

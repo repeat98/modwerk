@@ -28,7 +28,7 @@ def noise(seed, n=N, amp=0.5):
 def knobs(**kw):
     row = list(R.DEFAULTS)
     names = {"time": 0, "act": 1, "shap": 2, "rpt": 3, "mix": 4, "tail": 5, "type": 6, "tone": 7, "var": 8,
-             "wide": 9, "rand": 10, "fdbk": 11}
+             "wide": 9, "blur": 10, "fdbk": 11}
     for name, value in kw.items():
         row[names[name]] = value
     return tuple(row)
@@ -119,7 +119,7 @@ class Behaviour(unittest.TestCase):
         self.assertGreater(m.x[0x55], 0x100000)          # in the middle it is whole
 
     def test_a_head_past_a_shrunk_window_lands_on_its_start(self):
-        # The newest window shrank under a head (RAND's repeat count, RPT or TIME turned): after the wrap it is still
+        # The newest window shrank under a head (RPT or TIME turned): after the wrap it is still
         # past the end, so it lands at the start, where the fade is nothing; never a negative, inverted fade.
         m = R.Model()
         m.x[R.PW] = 986
@@ -182,7 +182,8 @@ class Behaviour(unittest.TestCase):
         self.assertEqual((m.x[0x78], m.x[0x60]), (m.x[R.PS], 0))
 
     def test_the_grain_follows_shap(self):
-        for shap, want in ((0, 441), (127, 441 + 3062)):
+        # The first call after init has every rate 0, so it counts as slow: SHAP 127 is capped at CAP_SLOW there.
+        for shap, want in ((0, 441), (127, R.CAP_SLOW)):
             m = R.Model()
             m.call([(0, 0)], R.pblock(knobs(shap=shap)))
             self.assertEqual(m.x[0x16], want, shap)
@@ -204,7 +205,7 @@ class Behaviour(unittest.TestCase):
                 mixed = True
         g = m.x[0x16]
         self.assertGreater(len(starts), 1000)
-        top = R.R - 3 * g - R.MARGIN
+        top = R.R - m.x[0x5b] - R.MARGIN
         self.assertTrue(all(g + 64 - 16 <= d <= g + 64 + min(4 * R.SPRAY, top) + 16 for d in behind), (min(behind), max(behind)))
         self.assertTrue(mixed)
 
@@ -322,6 +323,29 @@ class Behaviour(unittest.TestCase):
             levels[tail] = m.x[0x15]
         self.assertGreater(levels[0], 0x780000)
         self.assertLess(levels[127], 0x200000)
+
+    def test_grains_reach_130_ms_unless_a_head_is_slow(self):
+        # SHAP 127: 130 ms when every head runs at full speed or faster; a half-speed head (CLOUD D) caps it so the
+        # spray keeps an eighth of the ring.
+        for var, want in ((0, R.GRAIN_MIN + R.hi(R.mpy(0x7f0000, R.GRAIN_RANGE))), (3, R.CAP_SLOW)):
+            m = R.Model()
+            x = noise(29, 16 * 900)
+            row = R.pblock(knobs(act=127, time=1, shap=127, type=R.CLOUD, var=var))
+            for b in range(0, len(x), 16):
+                m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+            self.assertAlmostEqual(m.x[0x16], want, delta=1)
+            self.assertGreaterEqual(R.R - m.x[0x5b] - R.MARGIN, R.R // 8)
+
+    def test_blur_diffuses_without_gain(self):
+        # BLUR 127 changes the grains (the all-passes smear them) but keeps their energy within a few dB.
+        x = noise(30, 16 * 1500)
+        out = {}
+        for b in (0, 127):
+            l, r, _m = R.render(x, x, {0: knobs(act=127, time=1, mix=127, type=R.CLOUD, blur=b)})
+            out[b] = l
+        e0, e1 = sum(v * v for v in out[0]), sum(v * v for v in out[127])
+        self.assertNotEqual(out[0], out[127])
+        self.assertTrue(0.5 < e1 / e0 < 2, e1 / e0)
 
     def test_each_grain_gets_its_own_place(self):
         m = R.Model()
