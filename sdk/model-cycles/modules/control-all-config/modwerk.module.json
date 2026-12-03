@@ -84,7 +84,7 @@
   "evidence": {
     "tier": "author-hardware",
     "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": "cef65bac65584e4875325befb6d9aa0f7326195f1a4fa3644bdd6dc167414898",
+    "sourceSha256": "c61464b67dc7182052e0e31973ba13f4a2bad6477833422b42eed63ab9d0beb0",
     "reports": [
       "TESTING.md"
     ],
@@ -106,18 +106,18 @@
     "summary": "On the submitter's Model:Cycles (OS 1.13, base 6ecdd4b9, beside Attack): with tracks 5 and 6 taken out, knob turns, LFO settings, PUNCH and the machine choice reach tracks 1-4 only, and the active track always follows. After a power cycle every track follows again (an earlier image of the same source)."
   },
   "license": {
-    "spdx": "MIT",
+    "spdx": "GPL-3.0-or-later",
     "file": "LICENSE",
-    "declaration": "Original work by durchgemacht and Claude, under the MIT licence as the standalone Control All Config. It names OS 1.13 routines by address only; each site is an address, a length and a SHA-256."
+    "declaration": "Original work by durchgemacht and Claude. It names OS 1.13 routines by address only; each site is an address, a length and a SHA-256."
   },
   "media": [
     {
       "path": "media/thumbnail.svg",
       "kind": "thumbnail",
       "caption": "Control All Config: four tracks follow the knob, two keep their value",
-      "alt": "Six track bars: four rise together under a dashed arrow, the last two stay low, labelled OUT",
+      "alt": "One knob and six lines to the tracks: four move together, the lines to tracks 5 and 6 are cut",
       "credit": "durchgemacht",
-      "license": "MIT",
+      "license": "GPL-3.0-or-later",
       "source": "Original conceptual illustration in the shared signal-art style."
     }
   ]

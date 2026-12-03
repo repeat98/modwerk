@@ -49,9 +49,8 @@ shared DDR area. Nothing runs in the audio path.
 
 ## Authorship and licences
 
-By durchgemacht and Claude, under the MIT licence ([LICENSE](LICENSE)), as the standalone Control All Config. The
-module names OS 1.13 routines by address only; each stock site is an address, a length and a SHA-256 guard. The base
-and its hooks are Modwerk's.
+By durchgemacht and Claude, under the GPL-3.0-or-later ([LICENSE](LICENSE)). The module names OS 1.13 routines by address
+only; each stock site is an address, a length and a SHA-256 guard. The base and its hooks are Modwerk's.
 
 ## Screens and audio
 

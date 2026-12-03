@@ -5,7 +5,7 @@ Version 0.1.0-experimental, OS 1.13, on Modwerk's Model:Cycles base `6ecdd4b9…
 ## Build
 
 - Package built from this folder's `src/control_all_config.s` and `build.json` with m68k-elf GCC 16.2.0 and binutils
-  2.47 (`scripts/build-elemod-packages.mjs`, `scripts/package-elemod-recipe.mjs`): `684b4cd8…`, `.run` 528 bytes,
+  2.47 (`scripts/build-elemod-packages.mjs`, `scripts/package-elemod-recipe.mjs`): `f777df2b…`, `.run` 528 bytes,
   `.bss` 4, 5 sites, imports `fw_key_held` and `fw_led_set`. The source is the one of the earlier build below.
 - Test image CC01: stock `model-cycles_OS1.13.syx` (`44fe5862…`) with the base `6ecdd4b9…`, this package, Attack
   0.1.0-experimental and the author's MAXSAW (a machine not listed yet), linked with the kit-pinned Elekloader patcher:
@@ -61,7 +61,7 @@ change. Not measured on the unit.
 
 ## Source fingerprint, 0.1.0-experimental
 
-`evidence.sourceSha256` is the sha256 of `sha256sum build.json src/control_all_config.s` (in that order): `cef65bac65584e4875325befb6d9aa0f7326195f1a4fa3644bdd6dc167414898`.
+`evidence.sourceSha256` is the sha256 of `sha256sum build.json src/control_all_config.s` (in that order): `c61464b67dc7182052e0e31973ba13f4a2bad6477833422b42eed63ab9d0beb0`.
 
 ### Test procedure: control-all-config 0.1.0-experimental, 2026-12-03
 

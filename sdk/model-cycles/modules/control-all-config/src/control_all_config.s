@@ -1,4 +1,4 @@
-| SPDX-License-Identifier: MIT
+| SPDX-License-Identifier: GPL-3.0-or-later
 | Control All Config for Model:Cycles OS 1.13 on Modwerk's base: leave single tracks out of
 | Control All.
 |
