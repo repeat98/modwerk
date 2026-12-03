@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.0-experimental",
+    "date": "2026-12-03",
+    "changes": [
+      "Nothing changes in the sound or on the DISTORTION page.",
+      "AUDIO IN now reaches the delay and the reverb through the Rytm base's new send hook instead of a patch of its own, so other delay and reverb mods can run beside it.",
+      "Needs the Rytm base update that brings that hook."
+    ]
+  },
+  {
     "version": "0.3.2-experimental",
     "date": "2026-12-03",
     "changes": [

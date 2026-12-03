@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "audio-in-fx",
   "name": "Improved FX Routing",
-  "version": "0.3.2-experimental",
+  "version": "0.4.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "system",
   "exclusive": false,
@@ -92,7 +92,7 @@
       "LOW MONO filters the side of the delay's and the reverb's returns only: AUDIO IN through D, the drums and EXT IN are untouched. Not measured on a unit.",
       "Mono is L + R: one cable keeps its level, and a loud stereo source can clip digitally. It is not saved.",
       "Level, noise and latency not measured on a unit.",
-      "Built for OS 1.74 only, with core-ar2 0.7."
+      "Built for OS 1.74 only, with core-ar2 0.7. From 0.4.0 it needs a Rytm base with the hook ev_fx_sends (after 0.7.1), where it adds AUDIO IN to the delay and reverb sends."
     ]
   },
   "platform": {
@@ -100,6 +100,7 @@
     "core": "0.7",
     "build": "build.json",
     "events": [
+      "ev_fx_sends",
       "ev_project",
       "ev_draw",
       "ev_tick",

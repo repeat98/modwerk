@@ -2,13 +2,17 @@
   "schemaVersion": 1,
   "sources": [
     "src/audio-in-fx.c",
-    "src/gate.s",
     "src/lowmono.s"
   ],
   "defsym": {},
   "cflags": [],
   "weak": [],
   "subscribe": [
+    {
+      "event": "ev_fx_sends",
+      "fn": "audio_in_fx_sends",
+      "order": 50
+    },
     {
       "event": "ev_project",
       "fn": "audio_in_fx_project",
@@ -83,18 +87,9 @@
   "derive": null,
   "releases": {
     "1.74": {
-      "defsym": {
-        "audio_in_fx_resume": "0x4010da2c"
-      },
+      "defsym": {},
       "cflags": [],
       "sites": [
-        {
-          "addr": "0x4010da24",
-          "len": 8,
-          "stockSha256": "3e7c95b32f444fd280cb96b2a6ea90525fe223d6e6b9352086d2cf41941ae854",
-          "op": "jmp",
-          "target": "audio_in_fx_gate"
-        },
         {
           "addr": "0x401c562c",
           "op": "bytes",
