@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import sharp from 'sharp'
 import type { Plugin, ResolvedConfig } from 'vite'
 import { MODULES } from '../src/catalog/modules.ts'
-import { modulePath } from '../src/catalog/module-links.ts'
+import { deviceModulePath, modulePath } from '../src/catalog/module-links.ts'
 import type { FirmwareModule } from '../src/catalog/modules.ts'
 import { DETAILS } from '../src/catalog/details.ts'
 import { MODULE_DOCUMENTS_BY_ID } from '../src/catalog/documents.ts'
@@ -100,7 +100,7 @@ export function modulePageHtml(html: string, module: FirmwareModule, imagePath: 
 
 export function digiModulePageHtml(html: string, mod: DigiMod, imagePath: string, base: string): string {
   const { appUrl, siteName } = siteUrls(html, base)
-  const pageUrl = new URL(`${mod.device}/module/${mod.id}/`, appUrl).href
+  const pageUrl = new URL(deviceModulePath(mod.device, mod.id), appUrl).href
   const title = pageTitle(`${mod.title} for Elektron ${DEVICES_BY_ID[mod.device].name}`, siteName)
   const imageUrl = new URL(imagePath, appUrl).href, alt = mod.title + ' for ' + DEVICES_BY_ID[mod.device].name
   const page = pageMetadataHtml(html, title, pageUrl, {
@@ -155,7 +155,11 @@ export function modulePages(): Plugin {
         const imagePath = `module-thumbnails/${mod.device}-${mod.id}-${createHash('sha256').update(card).digest('hex').slice(0, 12)}.jpg`
         this.emitFile({ type: 'asset', fileName: imagePath, source: card })
         this.emitFile({ type: 'asset', fileName: `module-thumbnails/${mod.device}-${mod.id}.jpg`, source: card })
-        this.emitFile({ type: 'asset', fileName: `${mod.device}/module/${mod.id}/index.html`, source: digiModulePageHtml(html, mod, imagePath, config.base) })
+        const path = deviceModulePath(mod.device, mod.id)
+        const page = digiModulePageHtml(html, mod, imagePath, config.base)
+        this.emitFile({ type: 'asset', fileName: path + 'index.html', source: page })
+        const legacy = `${mod.device}/module/${mod.id}/`
+        if (legacy !== path) this.emitFile({ type: 'asset', fileName: legacy + 'index.html', source: page })
       }
     },
   }
