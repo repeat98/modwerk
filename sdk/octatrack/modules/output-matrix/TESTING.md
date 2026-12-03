@@ -117,6 +117,16 @@ Each check dumps the (LEVEL, cue) pairs in several places: bank 1's working Part
 | STUDIO → MATRIX (template with `CUE_STUDIO_MODE=1`) | Every track has a LEVEL and a cue level, so all become M+C (3): bank 1, bank 10's saved Part 2, the live bytes |
 | Card after each switch | The other banks' `.work` files are rewritten in the background with the converted bytes (bank 8: `00`, then `03`). The current bank and `project.work` stay in RAM and CS1 until the project is saved, as stock keeps any unsaved edit. |
 
+## The CUE click in ot_emu and on the unit (2 Dec 2026)
+
+**In ot_emu, CUE loses a click sample now and then; on an MKII it does not.** Documentation only: no code changed.
+
+- **Emulator.** At the measured 4,532 instructions a sample, with MATRIX, the metronome on and nothing routed to CUE, 52 click samples came out as 0 on CUE in a 3,000-frame run, every one the first sample of a 16-sample block, at moments that moved with load timing; MAIN and PHONES kept every sample (0.1.1 and 0.2.0 alike). At 6,000 instructions a sample nothing is lost, and NORMAL loses nothing at 4,532.
+- **Why.** The frame starts when the output DMA is two samples from its ring half (DSR2 `$8070`/`$80f0`, P:$4b) and the mixdown runs first. The module mixes all 16 samples before stock packs the recorder and adds the click (P:$2d5, P:$2fe–$309), and the emulated DMA fetches a sample's word 0 one slot early, so on a late frame sample 0's CUE words go out before the click is added.
+- **Unit.** MKII, the six outputs recorded on an audio interface (48 kHz, 40 s, clicks only: all tracks muted, MATRIX, PHONES, CUE and MAIN VOLUME 47). CUE L fitted from PHONES L by a 64-tap filter leaves −50.5 dB inside the clicks, the worst 1 ms −39 dB; a lost sample near the click's peak would leave about −16 dB. 0.2.0 on the author's flashed base `d98e1b35` and a build that finishes each sample in the loop (below) measured the same (−50.6 / −39.1 dB): the unit's frames have the margin the emulator's lack.
+- **Not shipped.** A version that finishes each sample before the next (recorder pack as P:$55a, then the click, then the ring) removed the emulator's losses and matched 0.2.0 bit for bit where 0.2.0 is on time, but cost about 34 more instructions a sample on core 0 (5,449 against 4,908 a frame at the worst). With nothing to gain on the unit it was not released.
+- **For the gate.** `verify.py` compares click peaks, not samples, on CUE: a sample-exact comparison of CUE with PHONES fails in ot_emu on this emulator timing, not on the unit.
+
 ## PHONES VOLUME (0.2.0, 1 Dec 2026, emulator only)
 
 **What was read.** From the stock 1.40C image: the CONTROL > METRONOME page (draw `0x40066ce8`, keys `0x40067028`, LEVEL `0x40066fd4`, entry `0x40066fb8` with eight rows), its label, getter and setter tables (`0x400b2850`, `0x400b2870`, `0x400b28f4`, each referenced only by the immediates the manifest repoints), the bytes `0x8000005b..62` (CUE VOLUME `0x5e`, MAIN VOLUME `0x5f`), the project parser and writer for the `METRONOME_*` keys, the defaults routine (CUE VOLUME 32, MAIN 0), and the level page: stock writes up to word `$36`, its DSP reads none above `$36`, so `$3c` is free. The project loader refuses a project holding an unknown key (`-51` at `0x40086d3a`) and skips a line starting with `#`.
