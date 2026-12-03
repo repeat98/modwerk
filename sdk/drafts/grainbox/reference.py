@@ -49,7 +49,6 @@ ACT_SCALE = 0x5a0000    # ACT 127 plays about 70 % of the slices
 THIRD = 0x2aaaab        # 1/3: D = MIX + MIX/3, whole at MIX 96
 TAIL_MIN, TAIL_RANGE = 0x1b6, 0x64ea   # the tail's decay a sample: about 3 s to -60 dB at TAIL 127, 50 ms at 0
 TAIL_END = 0x2000       # -72 dB: the tail is over
-ATTACK = 0x009445       # the level's rise a sample when a texture starts: a 5 ms time constant
 SILENT, SILENT_STOP, SILENT_MAX = 44100, 176400, 0x100000   # the silence watch: no new loop, then nothing
 FADE_MIN = 64           # a head's fade is at least 64 samples, or half its window if that is shorter, and never under 5:
 FADE_FLOOR = 5          # K = 2^25 / F stays a word; F >= W / 64 keeps min(p, W - p) x K x 2^22 a 56-bit sum
@@ -68,7 +67,6 @@ def notes():
         "T0": [round(r * (1 << 21)) for r in (0.25, 0.5, 2, 3)],
         "SPARK_A": [round(2 ** (s / 12) * (1 << 21)) for s in (0, 4, 7, 12)],
         "ORBITS": [round(r * (1 << 21)) for r in (1.5, 2, 0.5, 2, 0.5, 0.75)],
-        "ATTACK": round((1 - math.exp(-1 / (0.005 * FS))) * Q),
     }
 
 
@@ -384,7 +382,7 @@ class Model:
         x[0x06] = x[0x03] = 1               # it always records: its windows lie behind the writer
         x[0x0a] = x[0x18] = 0
         x[0x20] = 0x7fffff
-        x[0x17] = ATTACK
+        x[0x17] = x[0x32]                   # it swells in at TAIL's rate, as it will fade (SPARK plucks at once below)
         kind, var = x[0x1d], x[0x1e]
         x[0x45] = 1                         # SPARK: RPT onsets a chunk (RAND: a random count, 1-8)
         if kind == SPARK:

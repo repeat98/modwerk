@@ -36,8 +36,8 @@
 ; while the writer nears a window it still plays, where it takes the newest
 ; window once faded out. A chunk's last event takes what is left of it, so
 ; SPARK keeps the grid. A texture starting from silence sets every head on the
-; newest window at once. The level G rises to whole in about 5 ms when a
-; texture starts (SPARK: whole at each onset, falling at TAIL's rate) and, when
+; newest window at once. The level G swells in at TAIL's rate when a texture
+; starts (SPARK: whole at each onset, falling at TAIL's rate) and, when
 ; it ends, falls at TAIL's rate (about 50 ms to -60 dB at 0, 3 s at 127) while
 ; the heads play on; one starting over a tail picks up from there. WIDE spreads
 ; heads 1 and 2 left and right (CLOUD, ORBIT) or ping-pongs SPARK's onsets.
@@ -1085,7 +1085,7 @@ gbz5:
         mpy     x0,y1,a
         asl     #1,a,a
         move    a,x:(r7+$77)
-; G toward its target at its rate: the 5 ms rise of a loop, or the tail's decay.
+; G toward its target at its rate: TAIL's, rising as a texture swells in and falling as it fades.
         move    x:(r7+$20),a
         sub     y0,a
         move    a,x0
@@ -1242,7 +1242,7 @@ gbcs:
         move    a,x:(r7+$18)
         move    #>$7fffff,x0
         move    x0,x:(r7+$20)
-        move    #>$009445,x0
+        move    x:(r7+$32),x0
         move    x0,x:(r7+$17)
 ; Events in the chunk: one; SPARK RPT onsets (RAND: a random count, 1-8); the event's length a chunk / that.
         move    #>$1,x0

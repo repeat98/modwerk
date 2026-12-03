@@ -45,12 +45,11 @@ class Constants(unittest.TestCase):
         self.assertEqual(list(R.T0), n["T0"])
         self.assertEqual(list(R.SPARK_A), n["SPARK_A"])
         self.assertEqual(list(R.ORBITS), n["ORBITS"])
-        self.assertEqual(R.ATTACK, n["ATTACK"])
 
     def test_engine_carries_the_same_hex(self):
         text = (HERE / "engine.asm").read_text().lower()
         for w in [l for _, l in R.TIME_DIVIDENDS] + list(R.T0) + list(R.ORBITS) + list(R.SPARK_A) + list(R.SPARK_B) + list(R.SPARK_C) + [
-                R.REVERSE, R.DETUNE, R.FEED, R.ATTACK, R.SEED, R.LFSR_TAPS, R.ACT_SCALE, R.TAIL_MIN,
+                R.REVERSE, R.DETUNE, R.FEED, R.SEED, R.LFSR_TAPS, R.ACT_SCALE, R.TAIL_MIN,
                 R.TAIL_RANGE, R.TAIL_END, R.THIRD]:
             self.assertIn(f"#>${w:06x}", text)
 
@@ -305,6 +304,24 @@ class Behaviour(unittest.TestCase):
         changed = [i for i, (a, b) in enumerate(zip(m.ring, frozen[1])) if a != b]
         self.assertTrue(set(changed) <= {frozen[0]}, changed[:5])
         self.assertTrue(any(l for l, _r in out))
+
+    def test_a_texture_swells_in_at_tails_rate(self):
+        # CLOUD and ORBIT rise as slowly as they fade: at TAIL 127 the level is still low 50 ms in.
+        levels = {}
+        for tail in (0, 127):
+            m = R.Model()
+            x = noise(28, 16 * 2000)
+            row = R.pblock(knobs(act=127, time=1, type=R.CLOUD, tail=tail))
+            started = None
+            for b in range(0, len(x), 16):
+                m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+                if m.x[0x06] and started is None:
+                    started = b
+                if started is not None and b - started >= 2205:
+                    break
+            levels[tail] = m.x[0x15]
+        self.assertGreater(levels[0], 0x780000)
+        self.assertLess(levels[127], 0x200000)
 
     def test_each_grain_gets_its_own_place(self):
         m = R.Model()
