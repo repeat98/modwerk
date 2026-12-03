@@ -180,7 +180,7 @@
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-03",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 52.8 % before, 52.8 % installed and used nowhere, 52.8 % on T1 FX2; CPU meter 70.3 % before, 69.9 % at rest, 70.1 % in use.",
+      "conditions": "Mang112 95 bank A, Part 1, stopped (test bank); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 52.8 % before, 52.7 % installed and used nowhere, 52.8 % on T1 FX2; CPU meter 70 % before, 70.3 % at rest, 70.3 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
