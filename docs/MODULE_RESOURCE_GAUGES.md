@@ -1,20 +1,26 @@
 # Module resource gauges
 
-Every catalog module needs **CPU, DSP core and memory** ratings before release. On Octatrack module pages, the CPU gauge shows the recorded [CPU price](MODULE_PERFORMANCE.md) as a percentage of an audio frame when available. For a track machine this is the per-track budget based on hardware measurements. A version-matched hardware comparison can show the observed CPU load for its named workload while the admission price is pending. Stem Rec shows its reported peak while recording eleven stems. The gauge links to the source and workload.
+An Octatrack module page shows three gauges, **CPU, DSP core and DSP memory**, read the same way for every module (owner, 3 December 2026): from this version's pricing run on a unit, which every new module and every update repeats, first installed and used nowhere (at rest), then with one instance in use. An effect, a hook module and a scene module are priced by `npm run device:price -- --write` (`evidence/cpu-price.json`); a machine, which no plain run prices, by its curve run (`--write --curve`, whose `evidence/frame-cost.json` carries the readings as `result`, its first track the machine in use). Nothing on them is an estimate, and nothing stands in for a missing reading: a figure the run did not read, or a version without its own run, shows **Not in the run**. No manifest figure, older version's run or admission booking fills a gauge.
 
-The catalogue assigns CPU badges from the published version's CPU price and version-matched hardware evidence. **High CPU** starts at 10% of an audio frame, or when [a stacked hardware workload](verification/2026-11-21-octatrack-stacked-cpu-limits.json) drops renders or hits CPU FULL. **Heavy CPU** starts at 30% of an audio frame for one instance or an active project-wide mode. The card and module page show the reading and its scope.
+- **CPU** is the share of an audio frame the ColdFire's frame interrupt gains (its mean), lit on the arc from at rest to in use. What admission books for a machine (the longest frame, `frame-costs.json`) is another measure and is not shown here.
+- **DSP core** is the load the DSP core gains, in percentage points, from at rest to in use; the track it was read on (an effect's slot, a machine's track) names the core, else the core that rose more. A package without DSP code shows 0: what the cores read is then the readings' scatter.
+- **DSP memory** is what the priced package places on the DSP for one instance in use: its program words, the X/Y words it claims, its state and the slot's delay buffer. At rest it is none, as the base loads DSP code only when it is picked (docs/OCTATRACK_RESIDENT_ENGINES_ON_DEMAND.md); the description adds the most it can take, with an instance in every slot. `scripts/module-dsp-memory.mjs` reads it from the package as the loader does, three bytes a 24-bit word; `device:price` writes it into the run's record (`result.dspMemory`), and `modules:check` recomputes it from the published package.
 
-The DSP core gauge shows the measured change in core load for one active instance, in percentage points. The evidence gives the base, scene, slot and before/after readings. When the release has hardware-backed cycles per sample, those can also supply a numeric gauge. A verified ColdFire-only build shows zero cycles of module code on the DSP. Stock playback and effects can still change the core load. The [verification record](verification/2026-11-21-octatrack-direct-dsp-code.json) pins these counts to each package or approved source. Emulator counts and modeled bounds appear in the evidence.
+### What puts a module in use
 
-The memory gauge uses the qualification inventory at the supported instance count, with shared and per-instance allocations in the evidence. A measured allocation can supply a scoped quantity when the full inventory is unavailable. Two readings of occupied module-pool bytes can establish a single module's allocation when both match that exact package's loader extent. The Kits reading also includes its separately measured sample-page lease. The gauge and its breakdown show decimal kilobytes (1 kB is 1,000 bytes), using up to three decimal places to preserve the exact byte count.
+`resources.inUse` in `octamod.module.json` names the workload, so every release is read the same way; `--in-use` overrides it for one run:
 
-When a numeric record is unavailable, the page displays the relative tier labelled **Estimated**. The four tiers are **Minimal, Low, Moderate, High**. A full High arc means the highest relative tier. A scoped CPU observation keeps the estimated tier in its evidence while the release price is pending. A measured DSP load change fills the arc by the magnitude of the change, with the sign shown in the reading. Cycle counts and memory totals use a dotted arc and their recorded units.
+- `{"kind": "host", "name": "a Mac recording all 16 channels", "command": "…"}`: a command on the computer that runs during the reading (USB Audio).
+- `{"kind": "keys", "name": "…", "steps": "…", "undo": "…"}`: session steps that switch the module's feature on, and back.
+- `{"kind": "same", "name": "…", "reason": "…"}`: the module does no more in use than at rest, and why.
 
-Ratings are estimates backed by source inspection or a documented comparison. Consider expensive modes, modulation/control changes, active voices and buffers. Audio effects/voices are rated per active instance; project-wide features such as USB Audio are rated while enabled. State a different workload explicitly. Minimal is useful for a small or absent added processing path; it is not a claim that the whole device consumes zero resources. Scores must not be summed across modules, processors or memory spaces.
+A release dated from 4 December 2026 needs an in-use reading, the memory map and `result.dspMemory` in its run, a machine in its curve record (`IN_USE_FROM`, `scripts/module-cpu-price.mjs`); earlier releases show what their run has.
 
-## New modules and updates
+The catalogue assigns CPU badges from the published version's CPU price and version-matched hardware evidence. **High CPU** starts at 10% of an audio frame, or when [a stacked hardware workload](verification/2026-11-21-octatrack-stacked-cpu-limits.json) drops renders or hits CPU FULL. **Heavy CPU** starts at 30% of an audio frame for one instance or an active project-wide mode.
 
-Declare `resources.impact` in `sdk/octatrack/modules/<id>/octamod.module.json`. Start with [the incomplete template](../public/module-resource-impact.example.json); its null levels intentionally fail validation until assessed. Include:
+## Relative ratings (`resources.impact`)
+
+The gauges no longer show these tiers, but a release still declares them. Declare `resources.impact` in `sdk/octatrack/modules/<id>/octamod.module.json`. Start with [the incomplete template](../public/module-resource-impact.example.json); its null levels intentionally fail validation until assessed. Include:
 
 - `conditions`: the workload, mode/modulation assumptions, active instance count and treatment of shared allocations.
 - `cpu`, `dsp`, `memory`: each requires a `level` (`minimal`, `low`, `moderate`, `high`), `basis` (`source-estimate` or `measured-comparison`), nonempty `rationale`, and a module-local text `source`.
@@ -23,7 +29,7 @@ Explain what performs the work and why the tier is reasonable relative to simple
 
 `scripts/modules.mjs` validates every module, verifies the referenced records exist and are nonempty, and rejects missing/incomplete gauge ratings. This gate runs in `modules:check`, `modules:generate`, `npm run check`, `npm run build`, PR CI and release CI. Draft manifests remain parseable without ratings, but cannot enter a release. There is no build flag or UI fallback that supplies generic ratings for missing metadata.
 
-These UI estimates **do not replace** the existing [qualification requirements](MODULE_QUALIFICATION.md) for worst-case cycle evidence, exact memory inventory and real-hardware evidence. The existing cycle budget is an explicitly documented test basis, not a gauge claiming an exact whole-chip headroom percentage.
+These ratings **do not replace** the existing [qualification requirements](MODULE_QUALIFICATION.md) for worst-case cycle evidence, exact memory inventory and real-hardware evidence. The existing cycle budget is an explicitly documented test basis, not a gauge claiming an exact whole-chip headroom percentage.
 
 ## Existing frozen versions
 

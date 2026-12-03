@@ -11,6 +11,12 @@
 //   and the next-instance cost from it (curveFit: `first`, then `each`); it stops at the first skipped render or past --limit % (lower it
 //   for a run nobody watches: a frame interrupt past about 130 % can stop the DSP frames until a power cycle); --write saves it as the module's evidence/frame-cost.json, --write-costs into the base's own frame-costs-base.json;
 //   either regenerates frame-costs.json (as npm run modules:generate does), which admission charges.
+//   --in-use host:COMMAND|keys:STEPS|same:REASON --in-use-name TEXT [--in-use-undo STEPS]: what puts a module that is not an
+//   effect in use for its in-use reading (an effect is read on --slot). host: a command on this computer runs for the reading
+//   (USB Audio: a recording of every channel it streams); keys: session steps that switch the module's feature on (undone
+//   with --in-use-undo); same: the module does nothing more in use than at rest, and why. One module a run.
+//   Every reading also reads the memory map (the module pool and each DSP core's code arena), and the record carries the
+//   priced package's DSP memory (result.dspMemory, scripts/module-dsp-memory.mjs): the module page's gauges read all of it.
 //   --write (needs --base and --scene): each module measured cleanly gets its price in octamod.module.json (resources.cpuPrice) and
 //   its readings in evidence/cpu-price.json, and leaves the pending list; modules:check recomputes the price from those readings.
 //   A module not listed yet gets them in its draft, sdk/drafts/<id>, curve included (moduleFolder).
@@ -27,7 +33,8 @@
 // booked. After the rollback the same package goes once more with this checkout's own table, which the unit then keeps.
 // Each module runs as a trial that is rolled back; nothing is kept. Base-bound packages are left out:
 // a twin does not trust them (docs/OCTATRACK_DRIVING.md).
-// A machine's in-use cost is read only by --curve, as the only module of its trial (its row in the list is then the sixth).
+// A machine's in-use cost is read only by --curve, as the only module of its trial (its row in the list is then the sixth); its first
+// track is the machine in use, written with the curve's readings as its record's `result`, which the module page's gauges read.
 // shortcut: a machine's price for octamod.module.json is not written here, read it with `cpu` on the track. Nor is its meter cost
 // (resources.cpuMeter): read `health` against the track on Flex by hand (docs/MODULE_PERFORMANCE.md); add it with the same step.
 import { spawn } from 'node:child_process'
@@ -39,6 +46,7 @@ import { basename, dirname, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { CPU_PRICE_PENDING_PATH, CPU_PRICE_RECORD, FRAME_COSTS_BASE_PATH, FRAME_COSTS_PATH, FRAME_COST_RECORD, frameCostsJson, generateFrameCosts, machineDescriptors, manifestJson, measuredPrice, curveProblem } from './module-cpu-price.mjs'
 import { takeUnitTurn } from './unit-queue.mjs'
+import { dspMemory } from './module-dsp-memory.mjs'
 
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length, tenth = value => Math.round(value * 10) / 10
 /** One reading from the session's `guard` line and `stats` lines: percent of a frame, percent of the meter, percent of a DSP.
@@ -71,10 +79,29 @@ export function combined(readings) {
 /** Tracked allocation only. The module pool and each DSP program arena have distinct units and capacities. */
 export function allocationReading(text) {
   const pool = /^pool: (\d+) of \d+ bytes used;/m.exec(text)
-  const core1 = /^core 1 \(T1-4\): (\d+) of \d+ words/m.exec(text)
-  const core0 = /^core 0 \(T5-8\): (\d+) of \d+ words/m.exec(text)
+  const core1 = /^core 1 \(T1-4\): (\d+) of (\d+) words/m.exec(text)
+  const core0 = /^core 0 \(T5-8\): (\d+) of (\d+) words/m.exec(text)
+  const buffers = /^buffer blocks in use: 0x([0-9a-f]+)/m.exec(text)
   if (!pool || !core1 || !core0) return { unavailable: 'The development base did not report the module pool and both DSP program arenas.' }
-  return { modulePoolBytes: Number(pool[1]), dspProgramWordsT1to4: Number(core1[1]), dspProgramWordsT5to8: Number(core0[1]) }
+  return { modulePoolBytes: Number(pool[1]), dspProgramWordsT1to4: Number(core1[1]), dspProgramWordsT5to8: Number(core0[1]),
+    dspArenaWordsT1to4: Number(core1[2]), dspArenaWordsT5to8: Number(core0[2]), ...(buffers ? { bufferBlocks: parseInt(buffers[1], 16) } : {}) }
+}
+/** The workload a module's manifest names for its in-use reading (resources.inUse), so each release is read the same way. */
+export function manifestWorkload(root, id) {
+  const folder = moduleFolder(root, id)
+  if (!folder) return undefined
+  const inUse = JSON.parse(readFileSync(resolve(folder, 'octamod.module.json'), 'utf8')).resources?.inUse
+  return inUse ? inUseWorkload(inUse.kind + ':' + (inUse.command ?? inUse.steps ?? inUse.reason ?? ''), inUse.name, inUse.undo) : undefined
+}
+/** --in-use: { kind, name, steps|command|reason } for the record, or throws saying what is wrong. */
+export function inUseWorkload(spec, name, undo) {
+  if (!spec) return undefined
+  const match = /^(host|keys|same):(.+)$/s.exec(spec)
+  if (!match) throw new Error('--in-use takes host:COMMAND, keys:STEPS or same:REASON')
+  if (match[1] !== 'same' && !name?.trim()) throw new Error('--in-use needs --in-use-name: what the reading plays, as a player would say it (e.g. "a Mac recording all 16 channels")')
+  if (undo && match[1] !== 'keys') throw new Error('--in-use-undo goes with keys:STEPS')
+  const kind = match[1], text = match[2].trim()
+  return { kind, name: (name?.trim() || text).slice(0, 200), ...(kind === 'host' ? { command: text } : kind === 'keys' ? { steps: text, ...(undo ? { undo } : {}) } : { reason: text }) }
 }
 /** Whether a trial's output shows it rolled back: `try` says so on SIGINT, `device -- recover` by leaving the trial for normal
  *  ("recovered from trial", then "normal, …"; a served session's recover says "now normal, …"). */
@@ -163,10 +190,12 @@ export function priceRecord({ document, result, base, scene, seconds, measuredAt
   if (document.compatibility?.location === 'Track machine' || machine) return { problem: 'a machine\'s price is what one playing track adds ("machine-render"), read on a track (docs/MODULE_PERFORMANCE.md)' }
   if (document.compatibility?.effectId != null && !result.inUseAdds) return { problem: 'an effect is priced on a slot too, and this run has no reading on one' }
   if (result.version !== 'file' && result.version !== document.version) return { problem: 'this measured the published ' + result.version + ' but the manifest is ' + document.version + '; measure the new build\'s .mwrm' }
+  if (!result.inUseAdds && result.inUseWorkload?.kind !== 'same') return { problem: 'a module is priced in use too: name what puts it in use in its manifest\'s resources.inUse, or with --in-use host:COMMAND, keys:STEPS or same:REASON (docs/MODULE_PERFORMANCE.md)' + (result.inUseError ? '; the in-use reading failed: ' + result.inUseError : '') }
+  if (!result.before?.allocation || result.before.allocation.unavailable || result.dspMemory === undefined) return { problem: 'the run has no memory map or no DSP memory of the package: price it on a development twin that answers `memory`' }
   const record = { module: document.id, version: document.version, base, scene, ...(inputs ? { inputs } : {}), seconds, ...(readings > 1 ? { readings } : {}), measuredAt, result }
   const { before, atRest, inUse } = result
   const cpuPrice = { value: measuredPrice(result), unit: 'percent-of-frame', measure: 'frame-interrupt', tool: 'npm run device:price -- --write', date: measuredAt.slice(0, 10),
-    conditions: (scene + '; base ' + base + '; ' + (readings > 1 ? readings + ' readings of ' + seconds + ' s a state' : seconds + ' s per reading') + '. Frame interrupt ' + before.frame + ' % before, ' + atRest.frame + ' % installed and used nowhere' + (inUse ? ', ' + inUse.frame + ' % on ' + result.inUseOn : '') +
+    conditions: (scene + '; base ' + base + '; ' + (readings > 1 ? readings + ' readings of ' + seconds + ' s a state' : seconds + ' s per reading') + '. Frame interrupt ' + before.frame + ' % before, ' + atRest.frame + ' % installed and used nowhere' + (inUse ? ', ' + inUse.frame + ' % ' + (result.inUseWorkload ? 'with ' : 'on ') + result.inUseOn : '') +
       '; CPU meter ' + before.cpu + ' % before, ' + atRest.cpu + ' % at rest' + (inUse ? ', ' + inUse.cpu + ' % in use' : '') + '.').slice(0, 1000),
     source: CPU_PRICE_RECORD }
   return { record, cpuPrice }
@@ -178,7 +207,13 @@ export function curveRecord({ result, version, base, scene, seconds, measuredAt,
   const overloaded = notes.some(note => note.startsWith('stopped after'))
   if ((tracks.length < Math.min(3, wanted) && !overloaded) || !tracks.length || !result.rolledBack || result.restore || result.notPlayed) return { problem: 'fewer than three instances, or the run was not clean' }
   if (result.version !== 'file' && result.version !== version) return { problem: 'this measured the published ' + result.version + ' but the manifest is ' + version }
-  return { record: { module: result.id, version, base, scene, seconds, measuredAt, tracks, rest: restCost(result.before, result.atRest), first, each, points, adds, admission, notes } }
+  // The run's readings as a pricing run's result, which the module page's gauges read for a machine (src/catalog/resource-indicators.ts).
+  const use = result.curve.inUse, reading = { id: result.id, version: result.version, packageSha256: result.packageSha256, rolledBack: true,
+    before: result.before, atRest: result.atRest, atRestAdds: result.atRestAdds,
+    ...(use ? { inUse: use.reading, inUseAdds: added(result.before, use.reading), inUseOn: use.on } : {}),
+    ...(result.dspMemory !== undefined ? { dspMemory: result.dspMemory } : {}) }
+  return { record: { module: result.id, version, base, scene, seconds, measuredAt, tracks, rest: restCost(result.before, result.atRest), first, each, points, adds, admission, notes,
+    ...(result.before && result.atRest ? { result: reading } : {}) } }
 }
 
 /** --curve must carry a clean curve and admission run, even without --write. */
@@ -216,7 +251,7 @@ export function writePrice({ root, result, base, scene, seconds, measuredAt, rea
 
 if (import.meta.filename === process.argv[1]) {
   const { values: args, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, seconds: { type: 'string', default: '8' },
-    slot: { type: 'string', default: 'T1' }, 'fx-name': { type: 'string', multiple: true }, base: { type: 'string' }, scene: { type: 'string' }, write: { type: 'boolean' }, memory: { type: 'boolean' },
+    slot: { type: 'string', default: 'T1' }, 'fx-name': { type: 'string', multiple: true }, base: { type: 'string' }, scene: { type: 'string' }, write: { type: 'boolean' }, memory: { type: 'boolean' }, 'in-use': { type: 'string' }, 'in-use-name': { type: 'string' }, 'in-use-undo': { type: 'string' },
     curve: { type: 'string' }, 'pick-pattern': { type: 'string', default: '2' }, 'measure-pattern': { type: 'string', default: '1' }, 'admission-pattern': { type: 'string' }, limit: { type: 'string', default: String(OVERLOAD) }, 'write-costs': { type: 'boolean' }, stock: { type: 'boolean' }, socket: { type: 'string', default: process.env.MODWERK_DEV_SOCKET ?? '/tmp/modwerk-dev.sock' }, share: { type: 'string', default: '/tmp/modwerk-share.sock' },
     readings: { type: 'string', default: String(READINGS) }, 'key-bus': { type: 'string' } } })
   // Admission is judged on the bank's medium pattern, the curve read on one with room (owner, 23 November 2026): by default the same.
@@ -226,6 +261,8 @@ if (import.meta.filename === process.argv[1]) {
   if (!Number.isInteger(readings) || readings < 1 || readings > 9) throw new Error('--readings takes 1 to 9 readings a state')
   const fxNames = new Map((args['fx-name'] ?? []).map(pair => { const at = pair.indexOf('='); if (at < 1) throw new Error('--fx-name takes ID=NAME, the name the FX chooser shows'); return [pair.slice(0, at), pair.slice(at + 1)] }))
   if ((args.write || args['write-costs']) && !(args.base && args.scene)) throw new Error('--write and --write-costs need --base and --scene: the price names the base and what played (model, project, pattern)')
+  const workload = inUseWorkload(args['in-use'], args['in-use-name'], args['in-use-undo'])
+  if (workload && positionals.length !== 1) throw new Error('--in-use is one module\'s workload: name exactly one module')
   if (args['write-costs'] && !args.curve && !args.stock) throw new Error('--write-costs writes a curve (--curve T1,T3,T6,T7) or the stock reserve (--stock)')
   // --write with --curve also writes each effect's or machine's curve: its evidence/frame-cost.json and its frame-costs.json line.
   const packages = JSON.parse(readFileSync(resolve(root, 'src/engine/assets/octatrack-module-packages.json'), 'utf8')), catalogue = packages.packages
@@ -265,8 +302,7 @@ if (import.meta.filename === process.argv[1]) {
       if (stopped) throw new NotPlayed(`the transport was stopped at ${stopped} of ${samples} checks during a reading, so it measured no pattern: nothing was priced`)
       taken.push(reading(text2 + text))
     }
-    const load = combined(taken)
-    if (!args.memory) return load
+    const load = combined(taken) // the memory map on every reading (--memory is kept for older notes: it is always on)
     try {
       return { ...load, allocation: allocationReading(await send('memory')) }
     } catch {
@@ -308,6 +344,7 @@ if (import.meta.filename === process.argv[1]) {
     // allowance it had is back before the admission runs, which judge as a player's pick is judged.
     const allowed = machine ? allowanceOf(await send('cpu')) : undefined
     if (allowed !== undefined) { await send('cpu:400'); notes.push(`the Part's CPU allowance at 400 % for the curve's picks, back to ${allowed} % for the admission runs`) }
+    let inUse
     for (const track of tracks) {
       // Stopped, admission judges a pick by what the unit last played: play the empty pattern first, so it has room.
       await send(`PATTERN+TRIG${args['pick-pattern']} w600 PLAY w5000 STOP w600`)
@@ -324,6 +361,8 @@ if (import.meta.filename === process.argv[1]) {
       let load
       try { load = await measure() } catch (error) { if (!(error instanceof NotPlayed)) throw error; notPlayed = track + ': ' + error.message; notes.push(notPlayed); break }
       points.push(load.frameMax)
+      // The first instance is the module in use, read as a pricing run reads it: the gauges of a machine, which no plain run prices.
+      if (!inUse) inUse = { reading: load, on: track + (fx ? ' FX' + fx : ' playing it') }
       // Past where renders drop the guard's skips distort the reading, and the unit should not sit in overload: stop there.
       const dropped = load.skipped - skipped; skipped = load.skipped
       if (dropped > 0 || load.frameMax > Number(args.limit)) { notes.push(`stopped after ${track}: longest frame ${load.frameMax} %, ${dropped} renders skipped`); break }
@@ -365,7 +404,7 @@ if (import.meta.filename === process.argv[1]) {
     }
     await send(`PATTERN+TRIG${args['measure-pattern']} w600`)
     const adds = points.slice(1).map(point => tenth(point - points[0]))
-    return { tracks: placed, points, adds, ...curveFit(adds), notes, admission, ...(notPlayed ? { notPlayed } : {}) }
+    return { tracks: placed, points, adds, ...curveFit(adds), notes, admission, ...(inUse ? { inUse } : {}), ...(notPlayed ? { notPlayed } : {}) }
   }
   // --stock: what stock alone needs, so module admission leaves it room (owner, 22 November 2026) and a base that makes stock
   // cheaper gives modules more by itself: the longest frame on the empty pattern, on the busy one (eight tracks playing samples,
@@ -395,6 +434,7 @@ if (import.meta.filename === process.argv[1]) {
     const packageSha256 = createHash('sha256').update(readFileSync(packagePath)).digest('hex')
     if (row.sha256 && packageSha256 !== row.sha256) throw new Error('Package SHA-256 differs from the release catalogue for ' + row.id)
     const trigs = await patternTrigs(), before = await measure(readings), result = { id: row.id, version: row.version, packageSha256, before }
+    try { result.dspMemory = dspMemory(readFileSync(packagePath)) } catch (error) { result.dspMemoryError = error.message.slice(0, 200) }
     // A curve: one-package set with the measuring table (measuringCosts, the header); otherwise a plain trial, which sends none.
     const measuring = args.curve ? measuringCosts(costList, row.id) : null, costsFile = resolve(tmpdir(), `modwerk-price-costs-${process.pid}.json`)
     if (measuring) writeFileSync(costsFile, JSON.stringify(measuring))
@@ -418,6 +458,7 @@ if (import.meta.filename === process.argv[1]) {
       result.atRest = await measure(readings); result.atRestAdds = added(before, result.atRest)
       const fx = { fx1: '1', fx2: '2', both: '2' }[row.slots]
       if (fx) try { // an effect: on the slot, measured, and the slot's own effect picked back
+        if (workload) throw new Error('an effect is read on its slot (--slot): --in-use is for a module that is not an effect')
         const was = (await slotNames())[Number(fx)]
         if (!was) throw new Error('could not read what ' + args.slot + ' FX' + fx + ' runs, so nothing was picked')
         // The chooser shows the effect descriptor's name, which can differ from the package's (Ring SC: "RINGMOD SC", its
@@ -427,6 +468,26 @@ if (import.meta.filename === process.argv[1]) {
         result.inUse = await measure(readings); result.inUseAdds = added(before, result.inUse); result.inUseOn = args.slot + ' FX' + fx
         const back = await send(`pick:${args.slot}:FX${fx}:${was.replaceAll(' ', '_')}`)
         if (/error|refus|timed out/i.test(back)) result.restore = 'picking ' + was + ' back: ' + back.trim().slice(0, 120)
+      } catch (error) { result.inUseError = error.message.slice(0, 200) }
+      else if (workload ?? manifestWorkload(root, row.id)) try { // anything else: the workload --in-use or its manifest names
+        const workload = args['in-use'] ? inUseWorkload(args['in-use'], args['in-use-name'], args['in-use-undo']) : manifestWorkload(root, row.id)
+        if (workload.kind === 'same') result.inUseWorkload = workload
+        else {
+          result.inUseWorkload = workload; result.inUseOn = workload.name
+          let host
+          if (workload.kind === 'keys') await send(workload.steps)
+          else {
+            host = spawn(workload.command, { shell: true, stdio: 'ignore' })
+            const exited = new Promise(done => host.on('exit', code => done(code ?? 'signal')))
+            const early = await Promise.race([exited, wait(3000).then(() => null)])
+            if (early !== null) throw new Error('the --in-use command ended before the reading (exit ' + early + ')')
+          }
+          try { result.inUse = await measure(readings); result.inUseAdds = added(before, result.inUse) }
+          finally {
+            if (host) { host.kill('SIGINT'); await wait(1000); if (host.exitCode === null) host.kill('SIGTERM') }
+            if (workload.undo) await send(workload.undo)
+          }
+        }
       } catch (error) { result.inUseError = error.message.slice(0, 200) }
       if (args.curve) {
         result.curve = await curve(row, result)

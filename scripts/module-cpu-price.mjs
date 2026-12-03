@@ -7,8 +7,10 @@
 // npm run modules:check (CI, pr:ready, the doctor's "module rules") refuses what cpuPriceProblems() names; module:doctor shows a line.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { join, resolve } from 'node:path'
 import { mayApprove, readTrustedAuthors } from '../src/release/author-updates.ts'
+import { dspMemory } from './module-dsp-memory.mjs'
 
 export const CPU_PRICE_PENDING_PATH = 'sdk/module-cpu-prices-pending.json'
 // Only a module first listed before this day can wait on the list; one listed from it names its price before it is listed.
@@ -20,6 +22,35 @@ export const CPU_PRICE_RECORD = 'evidence/cpu-price.json'
 // A machine's meter readings: { module, pairs: [{ track, flex, machine, flexReadings?, machineReadings?, conditions, source? }] }, percent
 // of the CPU meter; readings, when given, are seven 1-second `health` cpu values (per mille) whose middle five give flex and machine.
 export const CPU_METER_RECORD = 'evidence/cpu-meter.json'
+// The module page's gauges read the pricing run alone (src/catalog/resource-indicators.ts, owner, 3 December 2026): its CPU and
+// DSP core from at rest to in use, and the priced package's DSP memory. A release dated from IN_USE_FROM carries all of it: an
+// in-use reading (an effect's slot, the workload of resources.inUse or --in-use, or `same` with its reason), the memory map,
+// and result.dspMemory, which is recomputed from the published package it priced, never taken on trust.
+export const IN_USE_FROM = '2026-12-04'
+
+/** What the run's record lacks for the gauges: a problem, or null (a release from IN_USE_FROM). */
+export function gaugeRecordGap(record) {
+  const result = record.result ?? {}
+  if (!result.inUseAdds && result.inUseWorkload?.kind !== 'same')
+    return 'its run has no in-use reading: name what puts it in use in resources.inUse (host, keys or same) and price it again'
+  if (!result.before?.allocation || result.before.allocation.unavailable) return 'its run read no memory map: price it again on a development twin of the base'
+  if (result.dspMemory === undefined) return 'its run carries no DSP memory of the package (result.dspMemory): price it again with this checkout'
+  return null
+}
+
+/** The DSP memory a record names, against the published package it priced: a problem, or null (also when that package is not here). */
+export function dspMemoryMismatch({ root, document, record }) {
+  const result = record.result ?? {}
+  if (result.dspMemory === undefined) return null
+  const folder = resolve(root, 'public/octatrack-modules', document.id)
+  const files = existsSync(folder) ? readdirSync(folder).filter(name => name.endsWith('.mwrm')).map(name => join(folder, name)) : []
+  const priced = files.find(file => result.packageSha256 ? createHash('sha256').update(readFileSync(file)).digest('hex') === result.packageSha256
+    : file.endsWith('/' + result.version + '.mwrm'))
+  if (priced && JSON.stringify(dspMemory(readFileSync(priced))) !== JSON.stringify(result.dspMemory))
+    return 'its result.dspMemory differs from the package it priced (' + priced.slice(root.length + 1) + '): write it with npm run device:price -- --write, never by hand'
+  return null
+}
+
 /** A manifest as device:price --write writes it: two-space JSON, \u-escaped when the text it came from was. */
 export function manifestJson(document, originalText) {
   const json = JSON.stringify(document, null, 2) + '\n'
@@ -171,6 +202,8 @@ export function cpuPriceStatus({ root, document, pending, glue = null }) {
     if (record.version !== document.version && logged && (!date || date >= RELEASE_COST_FROM))
       return { state: 'fail', stale: true, detail: 'its price was measured on ' + record.version + ', not ' + document.version + ': a release measures its own cost', fix: howTo }
     if (measuredPrice(record.result) !== declared.value) return { state: 'fail', detail: 'it names ' + declared.value + ' % of a frame, but the reading in ' + declared.source + ' gives ' + measuredPrice(record.result), fix: 'write the price with npm run device:price -- --write, never by hand' }
+    const gauges = dspMemoryMismatch({ root, document, record }) ?? (logged && (!date || date >= IN_USE_FROM) ? gaugeRecordGap(record) : null)
+    if (gauges) return { state: 'fail', detail: gauges, fix: howTo }
   }
   const disagree = descriptors.find(item => item.price !== declared.value)
   if (disagree) return {
@@ -422,6 +455,10 @@ export function frameCostStatus({ root, document, glue = null }) {
   const refused = logged && (!date || date >= FRAME_COST_FROM)
   if (valid && record.version === document.version) {
     const detail = 'first ' + record.first + ', each ' + record.each + (record.rest != null ? ', rest ' + record.rest : '') + ' % of a frame (' + record.base + ', ' + String(record.measuredAt).slice(0, 10) + ')'
+    // A machine's gauges read its curve run (no plain run prices a machine): from IN_USE_FROM it carries the readings.
+    const gauges = (record.result ? dspMemoryMismatch({ root, document, record }) : null)
+      ?? (machine && logged && (!date || date >= IN_USE_FROM) ? (record.result ? gaugeRecordGap(record) : 'its curve record carries no readings for the module page\'s gauges (result): measure it again with this checkout') : null)
+    if (gauges) return { state: 'fail', detail: gauges, fix: frameCostHowTo(id) }
     const problem = curveProblem(record)
     if (!problem) return { state: 'ok', detail: detail + '; admitted alone on the empty and the medium pattern, nothing dropped' }
     const strict = logged && (!date || date >= RELEASE_COST_FROM)

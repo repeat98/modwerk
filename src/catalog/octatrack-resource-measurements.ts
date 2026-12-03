@@ -1,20 +1,24 @@
 import type { ModuleDocument } from './module-contract'
 import activeLoadEvidence from '../../docs/verification/2026-11-21-octatrack-active-load.json'
 import stackedCpuEvidence from '../../docs/verification/2026-11-21-octatrack-stacked-cpu-limits.json'
-import directDspEvidence from '../../docs/verification/2026-11-21-octatrack-direct-dsp-code.json'
-import modulePoolEvidence from '../../docs/verification/2026-11-21-octatrack-module-pool-allocation.json'
-import playModesApproval from '../../sdk/approvals/playmodes-build-approval.json'
-import stemRecApproval from '../../sdk/approvals/stem-rec-build-approval.json'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
 import frameCosts from '../../sdk/machines/octatrack/frame-costs.json'
 
 type AllocationReading = { modulePoolBytes: number; dspProgramWordsT1to4: number; dspProgramWordsT5to8: number }
-type LoadReading = { skipped: number; dsp1to4: number; dsp5to8: number; allocation?: Partial<AllocationReading> }
+type LoadReading = {
+  frame: number; cpu: number; skipped: number; dsp1to4: number; dsp5to8: number; dsp1to4Peak?: number; dsp5to8Peak?: number
+  allocation?: Partial<AllocationReading>
+}
+type Adds = { frame: number; cpu: number; dsp1to4: number; dsp5to8: number }
+/** The priced package's DSP memory (scripts/module-dsp-memory.mjs): null for a package without DSP code. */
+export type DspMemory = { codeWords: number; claimWords: number; stateWords: number; bufferWords: number; slots: number; cores: number; instances: number; low: number; high: number }
+type InUseWorkload = { kind: 'host' | 'keys' | 'same'; name: string }
 type DevicePriceRecord = {
   module?: string
   version?: string
   base?: string
   scene?: string
+  measuredAt?: string
   result?: {
     id?: string
     version?: string
@@ -25,7 +29,12 @@ type DevicePriceRecord = {
     refused?: string
     restore?: string
     inUseError?: string
+    notPlayed?: string
     inUseOn?: string
+    inUseWorkload?: InUseWorkload
+    atRestAdds?: Adds
+    inUseAdds?: Adds
+    dspMemory?: DspMemory | null
     before?: LoadReading
     atRest?: LoadReading
     inUse?: LoadReading
@@ -49,47 +58,57 @@ type ActiveRecord = {
   restoration: { liveInventoryRestored: boolean }
   workloads: ActiveWorkload[]
 }
-type DspLoadReading = {
-  before: number; after: number; delta?: number; core: string; slot: string; base: string; scene: string; source: string
-}
 
 const records = import.meta.glob<DevicePriceRecord>(
   '../../sdk/octatrack/modules/*/evidence/cpu-price.json',
   { eager: true, import: 'default' },
 )
-type FrameCostRecord = { module?: string; version?: string; base?: string; scene?: string; first?: number; each?: number; rest?: number; points?: number[] }
+/** A curve record (device:price --curve) carries its run's readings as a pricing run's `result`: a machine's gauges read it. */
+type FrameCostRecord = DevicePriceRecord
 const frameCostRecords = import.meta.glob<FrameCostRecord>(
   '../../sdk/octatrack/modules/*/evidence/frame-cost.json',
   { eager: true, import: 'default' },
 )
-const modulePoolReadings = new Map(modulePoolEvidence.measurements.map(record => [record.module, record]))
 const activeLoadReadings = new Map<string, ActiveRecord>(activeLoadEvidence.measurements.map(record => [record.module, record]))
 const stackedCpuReadings = new Map(stackedCpuEvidence.measurements.map(record => [record.module, record]))
-const directDspReadings = new Map(directDspEvidence.modules.map(record => [record.module, record]))
-const cardBuildApprovals = new Map([playModesApproval, stemRecApproval].map(approval => [approval.id, approval]))
 const resourcePackage = (id: string) => id === 'usb-audio-out-tracks-main-cue' ? packageManifest.usbAudio.configurable
   : packageManifest.packages.find(pkg => pkg.id === id)
 
-const airChorus = {
-  version: '0.1.3-experimental', before: 40.3, after: 51.1, core: 'T1–4', slot: 'T3 FX2',
-  base: '0.7.6 development twin 5412b595',
-  scene: 'Octatrack MKII, MODWERK-TEST2 bank A pattern 1 with sound on T2 and T3, 8 seconds per reading.',
-  source: 'sdk/octatrack/modules/airwindows-chorus/TESTING.md',
-}
-
-function currentReading(document: ModuleDocument, record: DevicePriceRecord | undefined) {
-  const result = record?.result
-  const matchesRelease = result?.version === document.version || result?.version === 'file'
-    && result.releaseSourceVersion === document.version && /^[a-f0-9]{40}$/.test(result.releaseSourceCommit ?? '')
-    && /^[a-f0-9]{64}$/.test(result.packageSha256 ?? '')
-  if (record?.module !== document.id || record.version !== document.version || !record.base || !record.scene
-    || result?.id !== document.id || !matchesRelease || result.rolledBack !== true
-    || result.refused || result.restore || result.inUseError || !result.before) return
-  return { before: result.before, result, base: record.base, scene: record.scene }
-}
-
 const evidencePath = (id: string) => 'sdk/octatrack/modules/' + id + '/evidence/cpu-price.json'
+const curvePath = (id: string) => 'sdk/octatrack/modules/' + id + '/evidence/frame-cost.json'
 const recordedPrice = (id: string) => records['../../' + evidencePath(id)]
+const tenth = (value: number) => Math.round(value * 10) / 10
+const adds = (before: LoadReading, after: LoadReading): Adds => ({ frame: tenth(after.frame - before.frame), cpu: tenth(after.cpu - before.cpu),
+  dsp1to4: tenth(after.dsp1to4 - before.dsp1to4), dsp5to8: tenth(after.dsp5to8 - before.dsp5to8) })
+
+export type PriceReading = {
+  before: LoadReading; atRest: LoadReading; inUse?: LoadReading; atRestAdds: Adds; inUseAdds?: Adds; inUseOn?: string
+  workload?: InUseWorkload; dspMemory?: DspMemory | null; conditions: string; source: string
+}
+
+/** This version's clean pricing run (npm run device:price -- --write: evidence/cpu-price.json). An earlier version's run
+ *  measured another package, so it prices nothing here (owner, 3 December 2026: the gauges are the same for every module). */
+export function readPricingRun(document: ModuleDocument, record: DevicePriceRecord | undefined, source?: string): PriceReading | undefined {
+  const result = record?.result
+  if (!record || !result || record.module !== document.id || result.id !== document.id || record.version !== document.version || result.rolledBack !== true
+    || result.refused || result.restore || result.inUseError || result.notPlayed || !result.before || !result.atRest) return
+  const inUse = result.inUse && result.inUse.skipped === result.before.skipped ? result.inUse : undefined
+  return {
+    before: result.before, atRest: result.atRest, inUse, inUseOn: inUse ? result.inUseOn : undefined, workload: result.inUseWorkload,
+    atRestAdds: result.atRestAdds ?? adds(result.before, result.atRest), inUseAdds: inUse ? result.inUseAdds ?? adds(result.before, inUse) : undefined,
+    dspMemory: result.dspMemory,
+    conditions: [record.scene, record.base && 'base ' + record.base, record.measuredAt && 'measured ' + record.measuredAt.slice(0, 10)].filter(Boolean).join('; ') + '.',
+    source: source ?? evidencePath(document.id),
+  }
+}
+/** This version's run: its plain pricing run, else its curve's (a machine, which only a curve prices). */
+export const pricingRun = (document: ModuleDocument) => readPricingRun(document, recordedPrice(document.id))
+  ?? readPricingRun(document, frameCostRecords['../../' + curvePath(document.id)], curvePath(document.id))
+/** The version the module's last pricing run was of, when it is not this one. */
+export function lastPricedVersion(document: ModuleDocument) {
+  const record = recordedPrice(document.id) ?? frameCostRecords['../../' + curvePath(document.id)]
+  return record?.module === document.id && record.version && record.version !== document.version ? record.version.replace(/-experimental$/, '') : undefined
+}
 const activeEvidencePath = 'docs/verification/2026-11-21-octatrack-active-load.json'
 
 function currentActiveLoad(document: ModuleDocument) {
@@ -142,7 +161,7 @@ export function measuredFrameCost(document: ModuleDocument) {
   const cost = (frameCosts.costs as Record<string, { first?: number; each?: number; measured?: string }>)[document.id]
   const { first, each, measured = '' } = cost ?? {}
   if (typeof first !== 'number' || typeof each !== 'number' || !(first >= each && each >= 0 && first <= 100)) return
-  const record = 'sdk/octatrack/modules/' + document.id + '/evidence/frame-cost.json'
+  const record = curvePath(document.id)
   const own = frameCostRecords['../../' + record]
   if (own ? own.module !== document.id || own.version !== document.version
     : !measured.includes(document.id + ' ' + document.version) && !(resourcePackage(document.id) as { requiredBase?: unknown } | undefined)?.requiredBase) return
@@ -156,99 +175,3 @@ export function measuredStackedCpuLimit(document: ModuleDocument) {
     && ((record.skippedRenders ?? 0) > 0 || (record.cpuFullOnInstance ?? 0) > 1)) return record
 }
 
-export function readDspLoad(document: ModuleDocument, record: DevicePriceRecord | undefined) {
-  const reading = currentReading(document, record)
-  if (!reading) return
-  const { before: baseline, result, base, scene } = reading
-  if (!result.inUse || result.inUse.skipped !== baseline.skipped) return
-  const slot = /^T([1-8]) FX[12]$/.exec(result.inUseOn ?? '')
-  if (!slot) return
-  const firstCore = Number(slot[1]) <= 4
-  const core = firstCore ? 'T1–4' : 'T5–8'
-  const metric = firstCore ? 'dsp1to4' : 'dsp5to8'
-  const before = baseline[metric], after = result.inUse[metric]
-  if (![before, after].every(value => Number.isFinite(value) && value >= 0 && value <= 100)) return
-  for (const repeat of result.repetitions ?? []) {
-    const start = repeat.before?.[metric], end = repeat.inUse?.[metric]
-    if (typeof start !== 'number' || typeof end !== 'number' || !Number.isFinite(start) || !Number.isFinite(end)
-      || repeat.before?.skipped !== repeat.inUse?.skipped || Math.abs((end - start) - (after - before)) > 1) return
-  }
-  return {
-    before, after, core, slot: slot[0], base, scene,
-    source: evidencePath(document.id),
-  }
-}
-
-export function measuredDspLoad(document: ModuleDocument): DspLoadReading | undefined {
-  const active = currentActiveLoad(document)
-  const primary = active?.workloads.find(workload => workload.core === 'T1–4' || workload.core === 'T5–8')
-  if (active && primary?.core) {
-    const load = pairedLoad(primary, primary.core === 'T1–4' ? 'dsp1to4' : 'dsp5to8')
-    if (load) {
-      return {
-        ...load,
-        core: primary.core, slot: primary.name, base: activeLoadEvidence.developmentBase.slice(0, 16),
-        scene: active.scene, source: activeEvidencePath,
-      }
-    }
-  }
-  const measurement = readDspLoad(document, recordedPrice(document.id))
-  if (measurement) return measurement
-  if (document.id === 'airwindows-chorus' && document.version === airChorus.version) return airChorus
-}
-
-export function verifiedNoModuleDspCode(document: ModuleDocument) {
-  const record = directDspReadings.get(document.id)
-  if (record?.version !== document.version || record.moduleDspWords !== 0) return
-  if (record.packageSha256) {
-    const entry = resourcePackage(document.id)
-    if (entry?.version !== record.version || entry.sha256 !== record.packageSha256) return
-  } else {
-    const approval = cardBuildApprovals.get(document.id)
-    if (approval?.version !== record.version || approval.sourceSha256 !== record.sourceSha256) return
-  }
-  return record
-}
-
-export function readTrackedMemory(document: ModuleDocument, record: DevicePriceRecord | undefined) {
-  const reading = currentReading(document, record)
-  if (!reading) return
-  const phase = reading.result.inUse ?? reading.result.atRest
-  if (!phase || phase.skipped !== reading.before.skipped) return
-  const base = reading.before.allocation, after = phase.allocation
-  // Undo can leave the module pool occupied after the live inventory returns to empty.
-  if (base?.modulePoolBytes !== 0) return
-  const differences = (['modulePoolBytes', 'dspProgramWordsT1to4', 'dspProgramWordsT5to8'] as const).map(key => {
-    const start = base?.[key], end = after?.[key]
-    return typeof start === 'number' && typeof end === 'number' && Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= 0
-      ? end - start
-      : -1
-  })
-  if (differences.some(value => value < 0) || differences.every(value => value === 0)) return
-  return {
-    poolBytes: differences[0], dspWordsT1to4: differences[1], dspWordsT5to8: differences[2],
-    scene: reading.scene, base: reading.base, slot: reading.result.inUseOn, source: evidencePath(document.id),
-  }
-}
-
-export function measuredTrackedMemory(document: ModuleDocument) {
-  return readTrackedMemory(document, recordedPrice(document.id))
-}
-
-export function measuredModulePool(document: ModuleDocument) {
-  const record = modulePoolReadings.get(document.id)
-  if (record?.version !== document.version || record.trials.length < 2 || record.loaderExtentBytes <= 0
-    || record.trials.some(trial => !trial.rolledBack || trial.installed.modulePoolBytes !== record.loaderExtentBytes)) return
-  if (record.package === 'published') {
-    const entry = resourcePackage(document.id)
-    if (entry?.sha256 !== record.packageSha256) return
-  }
-  const sampleBytes = record.samplePoolBytes
-  if (sampleBytes !== undefined && (!Number.isSafeInteger(sampleBytes) || sampleBytes <= 0
-    || record.trials.some(trial => !trial.samplePagesBorrowed || trial.samplePagesBorrowed * 6144 !== sampleBytes))) return
-  return {
-    bytes: record.loaderExtentBytes, device: modulePoolEvidence.instrument,
-    base: modulePoolEvidence.developmentBase, scene: record.scene, sampleBytes,
-    source: 'docs/verification/2026-11-21-octatrack-module-pool-allocation.json',
-  }
-}

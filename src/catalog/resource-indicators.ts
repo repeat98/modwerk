@@ -1,196 +1,110 @@
 import type { ModuleDocument } from './module-contract'
-import packageManifest from '../engine/assets/octatrack-module-packages.json'
-import { measuredActiveCpu, measuredDspLoad, measuredFrameCost, measuredModulePool, measuredTrackedMemory, verifiedNoModuleDspCode } from './octatrack-resource-measurements'
-import { requireModuleResourceImpact } from './resource-impact'
+import { lastPricedVersion, pricingRun, type PriceReading } from './octatrack-resource-measurements'
 
-const packagesById = new Map(packageManifest.packages.map(entry => [entry.id, entry]))
-const packageDspEvidence = {
-  hardware: { unit: 'cycles/sample', basis: 'Hardware-based', description: 'The release package’s DSP price comes from hardware timing.' },
-  executed: { unit: 'instr./sample', basis: 'Emulator', description: 'The release package’s DSP price uses executed emulator instructions.' },
-  modeled: { unit: 'cycles/sample', basis: 'Modeled', description: 'The release package’s DSP price uses a static cycle model.' },
-} as const
-const qualificationDspBasis = { hardware: 'Measured', emulator: 'Emulator', static: 'Modeled' } as const
+/** The module page's three gauges, the same for every module (owner, 3 December 2026): each reads this version's pricing run
+ *  (`npm run device:price -- --write`, evidence/cpu-price.json; a machine's is its curve run, evidence/frame-cost.json) and shows what the module takes installed and unused, then
+ *  with one instance in use (`resources.inUse` names how the run put it in use). The CPU is the frame interrupt's mean share
+ *  of an audio frame and the DSP core its load, both in percent of capacity; the DSP memory is what the priced package
+ *  places for one instance, which loads only when it is picked. A figure the run did not read says so, never an estimate,
+ *  and an earlier version's run is not shown as this one's. */
+export type ResourceGauge = {
+  id: 'cpu' | 'dsp' | 'memory'; label: string; ariaLabel?: string; value: string; status: string
+  score: number | null; maximum?: number; from?: number; fill: number; valueText?: string
+  description: string; source?: string; sourceInModwerk?: boolean
+}
+
+const LABELS = { cpu: 'CPU', dsp: 'DSP core', memory: 'DSP memory' } as const
+const tenth = (value: number) => Math.round(value * 10) / 10
+const kilobytes = (words: number) => (words * 3 / 1000).toLocaleString('en-US', { maximumFractionDigits: words * 3 >= 10000 ? 0 : 1 })
 const count = (value: number) => value.toLocaleString('en-US')
-const kilobytes = (bytes: number) => (bytes / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 })
+/** "0.1–9.5" or one figure when both ends round to the same tenth. */
+const span = (low: number, high: number, unit: string) => tenth(low) === tenth(high) ? tenth(low) + unit : tenth(low) + '–' + tenth(high) + unit
+const clamp = (value: number) => Math.max(0, Math.min(100, value))
 
-function dspIndicator(document: ModuleDocument) {
-  const entry = packagesById.get(document.id)
-  if (entry?.version === document.version && 'cycles' in entry && typeof entry.cycles === 'number' && 'cyclesKind' in entry) {
-    const evidence = packageDspEvidence[entry.cyclesKind as keyof typeof packageDspEvidence]
-    if (evidence) {
-      const value = count(entry.cycles)
-      return {
-        value, score: null, fill: 0, status: evidence.unit + ' · ' + evidence.basis, hardware: entry.cyclesKind === 'hardware',
-        valueText: value + ' ' + evidence.unit.replace('instr.', 'instructions').replace('/', ' per ') + ' per instance',
-        description: evidence.description + ' The figure is per active instance before the base applies any admission margin.',
-        source: 'src/engine/assets/octatrack-module-packages.json',
-        sourceInModwerk: true,
-      }
-    }
-  }
-  const cycle = document.tests.qualification?.cycles.find(record => record.processor === 'dsp')
-  if (!cycle) return
-  const value = count(cycle.worstCase)
-  const basis = qualificationDspBasis[cycle.method]
+function notRead(id: ResourceGauge['id'], why: string): ResourceGauge {
+  return { id, label: LABELS[id], value: '–', status: 'Not in the run', score: null, fill: 0, valueText: 'Not measured: ' + why, description: why }
+}
+
+const NO_RUN = 'No pricing run of this version records these readings yet: npm run device:price -- --write on a unit (a machine with --curve), which reads it at rest and in use.'
+const noRun = (id: ResourceGauge['id'], document: ModuleDocument) => {
+  const last = lastPricedVersion(document)
+  return notRead(id, NO_RUN + (last ? ' The last run was of v' + last + ', a different package.' : ''))
+}
+
+/** "rest → in use", "at rest only" or "rest = in use": the one status every gauge uses. */
+function stage(run: PriceReading, read: boolean) {
+  return read ? 'rest → in use' : run.workload?.kind === 'same' ? 'rest = in use' : 'at rest only'
+}
+
+function percentGauge(id: 'cpu' | 'dsp', low: number, high: number, unit: string, status: string, valueText: string, description: string, source: string): ResourceGauge {
+  const from = clamp(Math.max(0, low)), to = clamp(Math.max(from, high))
   return {
-    value, score: null, fill: 0, status: cycle.unit + ' · ' + basis, hardware: cycle.method === 'hardware',
-    valueText: value + ' ' + cycle.unit.replace('/', ' per ') + ' for one instance',
-    description: 'Worst-case DSP count for one instance in the qualification record. ' + cycle.conditions.maxLoad,
-    source: 'sdk/octatrack/modules/' + document.id + '/' + cycle.report,
-    sourceInModwerk: true,
+    id, label: LABELS[id], ariaLabel: id === 'cpu' ? 'CPU load' : 'DSP core load change', value: span(Math.max(0, low), Math.max(0, low, high), unit), status,
+    score: tenth(Math.max(0, low, high)), maximum: 100, from: tenth(from), fill: tenth(to),
+    valueText, description, source, sourceInModwerk: true,
   }
 }
 
-export function moduleResourceIndicators(document: ModuleDocument) {
-  const impact = requireModuleResourceImpact(document)
-  const price = document.resources.cpuPrice
-  const activeCpu = measuredActiveCpu(document)
-  const dsp = dspIndicator(document)
-  const dspLoad = measuredDspLoad(document)
-  const memory = document.tests.qualification?.memory
-  const tracked = memory ? undefined : measuredTrackedMemory(document)
-  // The card build reports an observed interrupt peak for eleven stems, with the full configuration still estimated.
-  const stemPeak = document.id === 'stem-rec' && document.version === '0.1.0-experimental'
-    ? document.tests.qualification?.cycles.find(record => record.processor === 'coldfire' && record.method === 'hardware' && record.unit === 'cycles/block')
-    : undefined
-  const levels = { minimal: { score: 1, label: 'Minimal' }, low: { score: 2, label: 'Low' }, moderate: { score: 3, label: 'Moderate' }, high: { score: 4, label: 'High' } }
-  // A machine shows what the base charges its pick, the figure admission refuses by (owner, 26 November 2026: the card's
-  // descriptor price, FM Synth's 4 % a playing track, was not what a track of it costs a Part).
-  const booked = document.category === 'machines' ? measuredFrameCost(document) : undefined
-  return (['cpu', 'dsp', 'memory'] as const).map(id => {
-    if (id === 'cpu' && booked) {
-      const value = booked.first + '%'
-      return {
-        id, label: 'CPU', ariaLabel: 'CPU cost', value, score: booked.first, maximum: 100, fill: booked.first,
-        status: 'Measured · first track',
-        valueText: value + ' of an audio frame for its first track on a Part and ' + booked.each + '% for each further one: what the base charges when you pick it',
-        description: 'The longest audio frame\'s rise with one, two and more tracks of it on a medium pattern, measured on hardware: ' + booked.measured,
-        source: booked.source,
-        sourceInModwerk: true,
-        benchmark: activeCpu ? {
-          value: activeCpu.delta + '% of a frame added with ' + activeCpu.workload,
-          basis: 'Active hardware measurement', source: activeCpu.source,
-        } : undefined,
-      }
-    }
-    if (id === 'cpu' && price) {
-      const perTrack = price.measure === 'machine-render'
-      const value = price.value + '%'
-      return {
-        id, label: 'CPU', ariaLabel: 'CPU price', value, score: price.value, maximum: 100, fill: price.value,
-        status: perTrack ? 'Frame budget · per track' : 'Measured · of frame',
-        valueText: perTrack
-          ? value + ' of an audio frame per playing track, budget based on hardware measurements'
-          : value + ' of an audio frame, measured on hardware',
-        description: (perTrack ? 'The base budgets this share for one playing track.' : 'Added frame-interrupt time in the test.')
-          + ' Measured on ' + price.date + '. ' + price.conditions,
-        source: 'sdk/octatrack/modules/' + document.id + '/' + price.source,
-        sourceInModwerk: true,
-        benchmark: activeCpu ? {
-          value: activeCpu.delta + '% of a frame added with ' + activeCpu.workload,
-          basis: 'Active hardware measurement', source: activeCpu.source,
-        } : undefined,
-      }
-    }
-    if (id === 'cpu' && stemPeak?.budget) {
-      const percent = Number((100 * stemPeak.worstCase / stemPeak.budget).toFixed(1))
-      const value = percent + '%'
-      return {
-        id, label: 'CPU', ariaLabel: 'Reported peak CPU load', value, score: percent, maximum: 100, fill: percent,
-        status: 'Reported peak · 11 stems',
-        valueText: value + ' peak share of an audio block while recording eleven stems',
-        description: 'Yves Rosius reported a peak of ' + count(stemPeak.worstCase) + ' of ' + count(stemPeak.budget)
-          + ' cycles per audio block in two eleven-stem, 24-bit takes on an Octatrack MKII. The fourteen-stem measurement is pending. '
-          + 'The relative CPU tier is ' + levels[impact.cpu.level].label + ' (estimated).',
-        source: 'sdk/octatrack/modules/stem-rec/' + stemPeak.report, sourceInModwerk: true,
-      }
-    }
-    if (id === 'cpu' && activeCpu) {
-      const value = activeCpu.delta + '%'
-      const change = Math.abs(activeCpu.delta)
-      return {
-        id, label: 'CPU', ariaLabel: 'Measured CPU load', value, score: change, maximum: 100, fill: change,
-        status: 'Measured · in use', valueText: value + ' of an audio frame added in the test',
-        description: 'Frame-interrupt load went from ' + activeCpu.before + '% to ' + activeCpu.after + '% with '
-          + activeCpu.workload + '. ' + activeCpu.scene + ' The relative CPU tier is ' + levels[impact.cpu.level].label
-          + ' (estimated) while the release price is pending.',
-        source: activeCpu.source, sourceInModwerk: true,
-      }
-    }
-    if (id === 'dsp' && dspLoad) {
-      const delta = dspLoad.delta ?? Math.round((dspLoad.after - dspLoad.before) * 10) / 10
-      const value = (delta > 0 ? '+' : '') + delta
-      const change = Math.abs(delta)
-      return {
-        id, label: 'DSP core', ariaLabel: 'DSP core load change', value: value + ' pp',
-        score: change, maximum: 100, fill: change, status: 'Measured · ' + dspLoad.core,
-        valueText: value + ' percentage points of DSP core load',
-        description: 'Core ' + dspLoad.core + ' went from ' + dspLoad.before + '% to ' + dspLoad.after + '%. The test used '
-          + dspLoad.slot + '. ' + dspLoad.scene + ' Base ' + dspLoad.base + '.',
-        source: dspLoad.source, sourceInModwerk: true,
-        benchmark: dsp ? { value: dsp.valueText, basis: dsp.status, source: dsp.source } : undefined,
-      }
-    }
-    if (id === 'dsp' && dsp?.hardware) return { id, label: 'DSP core', ...dsp, value: dsp.value + ' cycles' }
-    if (id === 'dsp') {
-      const direct = verifiedNoModuleDspCode(document)
-      if (direct) {
-        return {
-          id, label: 'DSP core', value: '0 cycles', score: null, fill: 0, status: 'Module code · ColdFire',
-          valueText: 'Zero cycles of module code on the DSP cores',
-          description: 'This version runs its code on the ColdFire. Stock playback and effects can still change the load on the DSP cores.',
-          source: direct.source, sourceInModwerk: true,
-        }
-      }
-    }
-    if (id === 'memory' && memory) {
-      const total = kilobytes(memory.totalBytes)
-      return {
-        id, label: 'Memory', value: total + ' kB', score: null, fill: 0, status: 'Accounted total',
-        valueText: total + ' kilobytes at the supported instance limit',
-        description: kilobytes(memory.sharedBytes) + ' kB shared plus ' + kilobytes(memory.perInstanceBytes)
-          + ' kB per instance. The total covers up to ' + memory.maxInstances + ' instances. ' + memory.conditions,
-        source: 'sdk/octatrack/modules/' + document.id + '/' + memory.report,
-        sourceInModwerk: true,
-      }
-    }
-    if (id === 'memory' && tracked) {
-      const dspBytes = 3 * (tracked.dspWordsT1to4 + tracked.dspWordsT5to8)
-      const total = kilobytes(tracked.poolBytes + dspBytes)
-      return {
-        id, label: 'Memory', value: total + ' kB', score: null, fill: 0, status: 'Tracked allocation',
-        valueText: total + ' kilobytes of tracked allocation',
-        description: kilobytes(tracked.poolBytes) + ' kB in the module pool and ' + kilobytes(dspBytes) + ' kB of DSP program storage across both cores. '
-          + 'This count covers the measured pools ' + (tracked.slot ? 'with the effect on ' + tracked.slot : 'with the module installed and unused')
-          + '. ' + tracked.scene + ' Base ' + tracked.base + '.',
-        source: tracked.source, sourceInModwerk: true,
-      }
-    }
-    if (id === 'memory') {
-      const pool = measuredModulePool(document)
-      if (pool) {
-        const total = kilobytes(pool.bytes + (pool.sampleBytes ?? 0))
-        const scope = pool.sampleBytes ? 'the module pool and leased sample RAM' : 'the module pool'
-        const allocation = pool.sampleBytes ? kilobytes(pool.bytes) + ' kB in the module pool and ' + kilobytes(pool.sampleBytes) + ' kB in leased sample RAM. ' : ''
-        return {
-          id, label: 'Memory', value: total + ' kB', score: null, fill: 0,
-          status: pool.sampleBytes ? 'Measured · two pools' : 'Measured · module pool',
-          valueText: total + ' kilobytes in ' + scope + ' for one installed module',
-          description: 'Two trials on an ' + pool.device + ' each matched the package’s full loader allocation. '
-            + allocation + pool.scene + ' Base ' + pool.base.slice(0, 16) + '.'
-            + (pool.sampleBytes ? '' : ' DSP memory and sample RAM have separate pools.'),
-          source: pool.source, sourceInModwerk: true,
-        }
-      }
-    }
-    const estimate = impact[id]
-    const level = levels[estimate.level]
-    return {
-      id, label: id === 'cpu' ? 'CPU' : id === 'dsp' ? 'DSP core' : 'Memory',
-      value: level.label, score: level.score, fill: level.score / 4 * 100,
-      status: 'Estimated',
-      description: estimate.rationale, source: estimate.source,
-      benchmark: id === 'dsp' && dsp ? { value: dsp.valueText, basis: dsp.status, source: dsp.source } : undefined,
-    }
-  })
+function cpuGauge(document: ModuleDocument, run: PriceReading | undefined): ResourceGauge {
+  if (!run) return noRun('cpu', document)
+  const rest = run.atRestAdds.frame, use = run.inUseAdds?.frame, same = run.workload?.kind === 'same'
+  return percentGauge('cpu', rest, use ?? rest, '%', 'Measured · ' + stage(run, use !== undefined),
+    tenth(Math.max(0, rest)) + '% of an audio frame at rest, ' + (use !== undefined ? tenth(Math.max(0, use)) + '% in use with ' + run.inUseOn
+      : same ? 'the same in use' : 'not read in use'),
+    'Frame-interrupt load ' + run.before.frame + '% before the module, ' + run.atRest.frame + '% installed and used nowhere'
+      + (use !== undefined ? ', ' + run.inUse!.frame + '% with ' + run.inUseOn + '. '
+        : same ? '. In use it does no more: ' + run.workload!.name + '. ' : '. The run did not put it in use, so this is not what it costs while it works. ')
+      + run.conditions, run.source)
 }
+
+function dspGauge(run: PriceReading | undefined, document: ModuleDocument): ResourceGauge {
+  if (!run) return noRun('dsp', document)
+  // The core the in-use reading loads: the track an effect or a machine was read on names it; a workload's is the core that rose more.
+  const slot = /^T([1-8])\b/.exec(run.inUseOn ?? '')
+  const use = run.inUseAdds
+  const first = slot ? Number(slot[1]) <= 4 : !use || use.dsp1to4 >= use.dsp5to8
+  const key = first ? 'dsp1to4' : 'dsp5to8', core = first ? 'T1–4' : 'T5–8'
+  // A package without DSP code adds no DSP work: a change of the cores is the readings' scatter, so the gauge reads 0.
+  const none = run.dspMemory === null
+  const rest = none ? 0 : run.atRestAdds[key], inUse = none ? (use ? 0 : undefined) : use?.[key]
+  const peak = run.inUse?.[first ? 'dsp1to4Peak' : 'dsp5to8Peak']
+  return percentGauge('dsp', rest, inUse ?? rest, ' pp', 'Measured · ' + core + ' ' + stage(run, inUse !== undefined),
+    span(Math.max(0, rest), Math.max(0, rest, inUse ?? rest), ' percentage points') + ' of DSP core ' + core + ' load',
+    (none ? 'The priced package carries no DSP code, so it adds no DSP work; the run’s readings of the core are their own scatter. ' : '')
+      + 'Core ' + core + ' load ' + run.before[key] + '% before the module, ' + run.atRest[key] + '% installed and used nowhere'
+      + (run.inUse ? ', ' + run.inUse[key] + '% with ' + run.inUseOn + (peak === undefined ? '' : ' (its busiest block ' + peak + '%)') + '. ' : '; the run did not put it in use. ')
+      + run.conditions, run.source)
+}
+
+function memoryGauge(run: PriceReading | undefined, document: ModuleDocument): ResourceGauge {
+  if (!run) return noRun('memory', document)
+  const memory = run.dspMemory
+  if (memory === undefined) return notRead('memory', 'The run predates the DSP memory record and its package is not published: the next pricing run reads it.')
+  const status = 'Package · rest → in use'
+  if (memory === null) {
+    return {
+      id: 'memory', label: LABELS.memory, value: '0 kB', status, score: null, fill: 0,
+      valueText: 'No DSP memory: the priced package carries no DSP code',
+      description: 'The priced package carries no DSP code, so it takes no DSP program, data or buffer memory at rest or in use. Its ColdFire code runs from the module pool.',
+      source: run.source, sourceInModwerk: true,
+    }
+  }
+  const parts = count(memory.codeWords) + ' words of code' + (memory.claimWords ? ', ' + count(memory.claimWords) + ' claimed' : '')
+    + (memory.stateWords ? ', ' + count(memory.stateWords) + ' of state' : '') + (memory.bufferWords ? ' and the slot’s ' + count(memory.bufferWords) + '-word delay buffer' : '')
+  const most = memory.slots ? ' At most, with its code on both cores and an instance in every slot it can take (' + memory.instances + '), ' + count(memory.high) + ' words.'
+    : ' An engine runs once, on ' + (memory.cores === 2 ? 'both cores' : 'one core') + '.'
+  return {
+    id: 'memory', label: LABELS.memory, value: kilobytes(memory.low) + ' kB', status, score: null, fill: 0,
+    valueText: 'None at rest, ' + kilobytes(memory.low) + ' kilobytes of DSP memory in use',
+    description: 'None at rest: the base loads DSP code only when it is picked. In use, ' + count(memory.low) + ' 24-bit DSP words: '
+      + parts + '.' + most + ' Read from the priced package, three bytes a word.',
+    source: run.source, sourceInModwerk: true,
+  }
+}
+
+/** The gauges for a given run (tests, previews); the page passes the module's own. */
+export function moduleResourceIndicatorsFor(document: ModuleDocument, run: PriceReading | undefined): ResourceGauge[] {
+  return [cpuGauge(document, run), dspGauge(run, document), memoryGauge(run, document)]
+}
+
+export const moduleResourceIndicators = (document: ModuleDocument) => moduleResourceIndicatorsFor(document, pricingRun(document))
