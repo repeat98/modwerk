@@ -303,7 +303,7 @@ Once during the run, stock's Part Edit window was open on PART's actions, SAVE A
 
 **Not run:**
 - the soak;
-- a project save and reload, and a power cycle, on this package (the developer's report covers `cc70165e`);
+- a project save and reload, and a power cycle, on this package (the developer reported one on an earlier 0.4.0 build);
 - a WAV save onto a full card;
 - a project never saved;
 - the two-line popup seen by eye;
