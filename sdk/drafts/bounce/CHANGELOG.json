@@ -5,7 +5,8 @@
     "changes": [
       "Renamed Bounce In Place.",
       "While BOUNCE is open or armed, trig keys 1-8 light up: the track you bounce into red, merged tracks green.",
-      "0.3.0 ran on its developer's MKII and worked as reported."
+      "If the WAV can't be saved (a full card), BOUNCE says so until you press a key: the take stays in the buffer, save it in the Audio Editor.",
+      "0.3.0 ran on its developer's MKII: bounce, merge, WAV save, RESET TRACK and UNDO worked."
     ]
   },
   {

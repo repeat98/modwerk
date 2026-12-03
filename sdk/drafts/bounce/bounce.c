@@ -334,7 +334,11 @@ static unsigned modwerk_machine(uint32_t part, unsigned t)
 
 static void number(char *at, unsigned v);
 static void append(char *at, const char *s);
-static void show(const char *text) { message2 = 0; message = text; phase = MESSAGE; shown_ticks = 0; redraw(); }
+static unsigned sticky;                  /* the message stays until a key */
+static void show(const char *text) { message2 = 0; sticky = 0; message = text; phase = MESSAGE; shown_ticks = 0; redraw(); }
+/* The take is in the recorder buffer and the track plays it, but no WAV was written (a full
+ * card, most likely): it stays until a key, so the player saves it in the Audio Editor. */
+static void not_saved(void) { show("NOT SAVED: TAKE IN BUFFER"); message2 = "SAVE IT IN AUDIO EDITOR"; sticky = 1; }
 static void close_view(void) { phase = CLOSED; message = 0; redraw(); }
 
 /* ---- arm, cancel, finish, undo ---- */
@@ -440,7 +444,7 @@ static void save_done_restore(void)
 static void save_take(void)
 {
     unsigned t = arm.track;
-    if (!U32(POOL_READY) || (int32_t)U32(SLOT_STATE + 44u * (128u + t) + 16u) <= 0) { show("BOUNCED, NOT SAVED"); return; }
+    if (!U32(POOL_READY) || (int32_t)U32(SLOT_STATE + 44u * (128u + t) + 16u) <= 0) { not_saved(); return; }
     printf_fn pf = (printf_fn)(uintptr_t)SPRINTF;
     pf(wav_base, "B%d-%s", (int)(t + 1u), ((const char *(*)(void))(uintptr_t)CLOCK_NAME)());
     int (*exists)(const char *) = (int (*)(const char *))(uintptr_t)U32(FILE_EXISTS);
@@ -450,7 +454,7 @@ static void save_take(void)
             pf(wav_path, "%s/%s.wav", ((const char *(*)(int, int))(uintptr_t)PROJ_DIR)(0, 0), wav_name);
         else pf(wav_path, "%s/AUDIO/%s.wav", (const char *)(uintptr_t)SET_DIR, wav_name);
         if (!exists || !exists(wav_path)) break;
-        if (k == 99) { show("BOUNCED, NOT SAVED"); return; }
+        if (k == 99) { not_saved(); return; }
     }
     pf((char *)(uintptr_t)SAVE_NAME, "%s", wav_name);
     U32(SAVE_KIND) = 1; U32(SAVE_OBJ) = 128u + t;
@@ -465,9 +469,9 @@ static void saving_tick(void)
 {
     if (saved_in) {
         save_done_restore();
-        if (saved_result < 0) show("SAVE FAILED: IN BUFFER");
+        if (saved_result < 0) not_saved();
         else { show("BOUNCED, SAVED AS"); message2 = wav_name; }
-    } else if (++saved_ticks > 6000u) { save_done_restore(); phase = CLOSED; redraw(); }
+    } else if (++saved_ticks > 1800u) { save_done_restore(); not_saved(); }   /* 30 s: a full card, stock's own error shown */
 }
 
 static void finish(void)
@@ -604,7 +608,7 @@ void module_tick(struct modwerk_runtime_api *api)
         else if (!recording(arm.track)) finish();
     } else if (phase == PICK_FLEX) pick_tick();
     else if (phase == SAVING) saving_tick();
-    else if (phase == MESSAGE && ++shown_ticks > 90u) close_view();
+    else if (phase == MESSAGE && !sticky && ++shown_ticks > 90u) close_view();
     lamps();
     /* The readout: phase, merged tracks, transport, the track's recorder, UNDO ready. */
     api->value = (uint32_t)phase << 24 | (uint32_t)arm.merged << 16 | (U32(TRANSPORT) ? 0x200u : 0)

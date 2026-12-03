@@ -39,8 +39,9 @@
       "key:TRIG@BOUNCE"
     ],
     "limitations": [
-      "Experimental: 0.3.0 ran on its developer's MKII in a RAM trial and worked as reported; 0.4.0's trig key lamps have run in the emulator only.",
+      "Experimental: 0.3.0 ran on its developer's MKII in a RAM trial (bounce, merge, WAV save, RESET TRACK, UNDO worked, as reported); 0.4.0's trig key lamps have run in the emulator only.",
       "The WAV is saved at once, but the track only keeps pointing to it after you save the project (as stock's own SAVE THIS RECORDING).",
+      "A full card: BOUNCE says NOT SAVED and the take stays in the recorder buffer; save it from the Audio Editor.",
       "A pass longer than 64 master steps (4 bars at 1X) is refused.",
       "Refuses T8 while MASTER TRACK is on, and a merged track whose cue level is 0.",
       "Bounces only while the sequencer plays; UNDO lasts until the next power cycle or project change.",

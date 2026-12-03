@@ -149,7 +149,7 @@ Changed since: RESET TRACK and the Grain path take a Modwerk machine signature w
 
 The emulator's clock stood at 00:36 throughout, so every name has that minute. Not tested: a save onto a full card (stock shows its own error and never calls back; Bounce gives up after a while and the take stays in the buffer), SAVE SAMPLES TO = PROJECT, a project save and reload after a bounce, a power cycle, studio cue mode, MAIN TO CUE, and everything on a unit.
 
-**3 December 2026, 0.3.0 on the developer's MKII**, a RAM trial never kept. The developer reported that it "worked totally fine". Which steps they ran, and on which base, is not recorded: this is their report, not a test record.
+**3 December 2026, 0.3.0 on the developer's MKII**, a RAM trial never kept. The developer reported that it "worked totally fine", and that they tried everything listed for 0.3.0 but a full card: bouncing one track and merged tracks, the WAV save, RESET TRACK and UNDO. The base and the exact steps are not recorded: this is their report, not a test record.
 
 ## The 0.4.0 prototype
 
@@ -168,6 +168,8 @@ The emulator's clock stood at 00:36 throughout, so every name has that minute. N
 | No restart | the whole run | the trial's tick count rose steadily (1,469 to 4,543), the slot stayed running |
 
 The stem levels vary by run: three readings in a row, with nothing changed, gave 212, 298 and 212 for T1, every track rising together. Compare a track against the others in the same reading, not across readings.
+
+Changed after this run, built but not run: every save that fails (stock's error, no answer within 30 s, which a full card gives, no free name, the pool not ready) now shows NOT SAVED: TAKE IN BUFFER / SAVE IT IN AUDIO EDITOR until a key, instead of a short message or closing silently after 100 s. The developer's suggestion, 3 December 2026.
 
 Not tested in 0.4.0: the lamps on a unit (MKII or MKI), by eye; another module lighting trig keys 1-8 at the same time; everything still open from 0.3.0.
 
