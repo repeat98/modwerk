@@ -687,20 +687,20 @@
         {
           "name": "Core image",
           "unit": "bytes",
-          "value": 29215,
-          "note": "The base's plain variant (442ca20c), for a set with no send effect or digital voice machine: 19,647 bytes .run plus 9,568 .bss, and a 110-byte .boot copier. Release bases leave the runtime loader out (development bases only, until sdk/runtime is GPL-2.0-or-later)."
+          "value": 170994,
+          "note": "The base's plain variant (a7456fa8), for a set with no send effect or digital voice machine: 53,214 bytes .run plus 117,780 .bss (the runtime loader about 32,700 and 108,800 of them, its pool and staging 96 KB), and a 110-byte .boot copier."
         },
         {
           "name": "Core image with the send bus",
           "unit": "bytes",
-          "value": 52545,
-          "note": "The base's send-bus variant (7e4ca6c9), for a set with a send effect: 40,677 bytes .run plus 11,868 bytes .bss. It reserves no work area: the effect that runs works in the shared area the modules leave free (CHORUS and FLANGER ask for 16 KB, PHASER none)."
+          "value": 194352,
+          "note": "The base's send-bus variant (064c4cbb), for a set with a send effect: 74,276 bytes .run plus 120,076 bytes .bss, the runtime loader included. It reserves no work area: the effect that runs works in the shared area the modules leave free (CHORUS and FLANGER ask for 16 KB, PHASER none)."
         },
         {
           "name": "Core image with the digital voices",
           "unit": "bytes",
-          "value": 34827,
-          "note": "The base's voices variant (b94a5ce2), for a set with a digital voice machine and no send effect: send-bus's digital voices without the send bus, its pages, its clock or the FX list, 23,795 bytes .run plus 11,032 bytes .bss."
+          "value": 176618,
+          "note": "The base's voices variant (859c0626), for a set with a digital voice machine and no send effect: send-bus's digital voices without the send bus, its pages, its clock or the FX list, 57,374 bytes .run plus 119,244 bytes .bss."
         }
       ]
     },
