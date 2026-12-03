@@ -1,0 +1,142 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * The Digitakt II's machine bindings for the runtime loader (sdk/runtime/loader/loader.h), OS 1.17 (#2525).
+ * NOT LINKED: no base.json source names this file; it waits for the shared glue (#2443). Every value below was read
+ * from the OS 1.17 code (addresses only, no stock bytes) and none has run on a unit. A binding whose fact is not
+ * established yet fails closed: modwerk_machine_stopped() and modwerk_machine_patchable() answer "no", so a loader
+ * linked against this file refuses every change until they are proven.
+ *
+ * Established from the code (static):
+ * - Boot cache setup (0x40000554): CACR 0xa50ce100, ACR0 0x4007e020 (0x40000000-0x47ffffff cached copyback), the
+ *   Digitone II's values. So the same invalidate value (without DCINVA) and the same CPUSHL walk apply.
+ * - Kernel: task_create 0x400012c8(tcb, entry, priority, stack, size), the Digitone II's address and layout. It links
+ *   the TCB into ready list 0x47db3f24 + 4 * priority (16 lists) and sets the saved sp at TCB + 0x48. The switch at
+ *   0x40000410 saves d0-d7/a0-a7 at TCB + 0x0c and keeps the current TCB at 0x47db3f64.
+ * - Tasks: 15 direct task_create calls with constant arguments, and two through 0x400f08d8 (a wrapper whose callers
+ *   0x400f0d9c and 0x400f0eb4 pass constants). 17 in all.
+ * Not established (fail closed or marked):
+ * - the uncached alias (DDR + 0x08000000 on the Digitone II): needs a unit read through both addresses;
+ * - the end of the OS code in RAM, which bounds what may be patched;
+ * - the sequencer's playing flag;
+ * - interrupt levels: the lock masks everything (level 7) until the timer, USB and frame levels are read. */
+#include "loader.h"
+#include "context.h"
+
+#define U32(a) (*(volatile uint32_t *)(uintptr_t)(a))
+#define ALIAS 0x08000000u        /* HYPOTHESIS: the Digitone II's, same SoC; unverified on the Digitakt II */
+#define CURRENT_TCB 0x47db3f64u
+#define READY_LISTS 0x47db3f24u  /* sixteen heads, one a priority */
+#define PRIORITIES 16u
+#define TCB_REGISTERS 0x0cu      /* d0-d7/a0-a7 */
+#define TCB_SP 0x48u
+
+void *modwerk_machine_uncached(void *p) { return (void *)((uintptr_t)p + ALIAS); }
+uint8_t *modwerk_machine_code(uint32_t address) { return (uint8_t *)(uintptr_t)(address + ALIAS); }
+uint32_t modwerk_machine_reference(uint32_t value)
+{
+    return value >= 0x48000000u && value < 0x50000000u ? value - ALIAS : value;
+}
+
+/* Stock's boot CACR without DCINVA (which would drop every dirty data-cache line), with ICINVA and BCINVA. */
+void modwerk_machine_invalidate_code(void) { __asm__ __volatile__("movec %0,%%cacr\n\tnop" :: "d"(0xa40ce100u) : "memory"); }
+
+/* CPUSHL names a line by set and way (An[1:0]): push every way of each set the range maps to. */
+void modwerk_machine_flush_data(uint32_t address, uint32_t length)
+{
+    for (uint32_t line = address & ~15u; line < address + length; line += 16u)
+        for (uint32_t way = 0; way < 4u; ++way) __asm__ __volatile__("cpushl %%dc,(%0)" :: "a"(line | way) : "memory");
+    __asm__ __volatile__("nop" ::: "memory");
+}
+
+uint32_t modwerk_machine_mask(void)
+{
+    uint32_t sr;
+    __asm__ __volatile__("move.w %%sr,%0\n\tmove.w #0x2700,%%sr" : "=d"(sr) :: "memory");
+    return sr;
+}
+void modwerk_machine_unmask(uint32_t sr) { __asm__ __volatile__("move.w %0,%%sr" :: "d"(sr) : "memory"); }
+
+/* Fail closed until the Digitakt II's interrupt levels are read: this also holds the frame interrupt, so it must not
+ * be used for long work on a unit before it is narrowed to the Digitone II's level 4. */
+uint32_t modwerk_machine_lock(void) { return modwerk_machine_mask(); }
+void modwerk_machine_unlock(uint32_t sr) { modwerk_machine_unmask(sr); }
+
+/* Fail closed: the playing flag is not established. */
+int modwerk_machine_stopped(void) { return 0; }
+
+/* Fail closed: the end of the OS code in RAM is not established. */
+int modwerk_machine_patchable(uint32_t address, uint32_t length)
+{
+    (void)address;
+    (void)length;
+    return 0;
+}
+
+/* Every task stock creates: TCB, lowest stack address, stack size (priority in the comment), from each call. */
+static const struct { uint32_t tcb, stack, size; } tasks[] = {
+    {0x4096369cu, 0x409636f0u, 0x1000u},  /* 9, 0x40001148 */
+    {0x40964dbcu, 0x40964e10u, 0x800u},   /* 10, 0x40002c22 */
+    {0x40966ee8u, 0x4096775cu, 0x28000u}, /* 6, 0x40033280 */
+    {0x4039be58u, 0x4039beacu, 0x4000u},  /* 2, 0x400cc7ce */
+    {0x42944aacu, 0x42944b00u, 0x4000u},  /* 1, 0x400cc8fc */
+    {0x42940a58u, 0x42940aacu, 0x4000u},  /* 0, 0x400cce68 */
+    {0x4314d558u, 0x43149558u, 0x4000u},  /* 7, 0x400d149e: stack below its TCB */
+    {0x43172de4u, 0x43172e38u, 0x4000u},  /* 2, 0x400f0d9c through 0x400f08d8 */
+    {0x43176e38u, 0x43176e8cu, 0x4000u},  /* 3, 0x400f0eb4 through 0x400f08d8 */
+    {0x44e0cf78u, 0x44e0cfccu, 0x8000u},  /* 7, 0x40120a68 */
+    {0x44e15c34u, 0x44e15c88u, 0x8000u},  /* 3, 0x40120e68 */
+    {0x47de1e28u, 0x44e3bc74u, 0x4000u},  /* 8, 0x4012d4b0 */
+    {0x44e46564u, 0x44e465b8u, 0x4000u},  /* 6, 0x40133896 */
+    {0x44e4afd4u, 0x44e5d448u, 0x8000u},  /* 5, 0x40135218 */
+    {0x44e4af60u, 0x44e54448u, 0x8000u},  /* 4, 0x401352a0 */
+    {0x44e4aeecu, 0x44e4b448u, 0x8000u},  /* 4, 0x40135334 */
+    {0x405a0ef0u, 0x405a0f44u, 0x4000u},  /* 5, 0x40153c56 */
+};
+#define TASKS (sizeof tasks / sizeof tasks[0])
+#define CREATED(i) (U32(tasks[i].tcb + 8u) != 0u) /* task_create sets the list head at +8 */
+
+static int known(uint32_t tcb)
+{
+    for (unsigned i = 0; i < TASKS; ++i) if (tasks[i].tcb == tcb && CREATED(i)) return 1;
+    return 0;
+}
+
+/* A ready task outside the table would go unchecked: refuse instead. */
+static int ready_tasks_known(void)
+{
+    for (unsigned prio = 0; prio < PRIORITIES; ++prio) {
+        uint32_t head = U32(READY_LISTS + 4u * prio), t = head;
+        for (unsigned n = 0; t; ++n) {
+            if (n > TASKS || !known(t)) return 0;
+            t = U32(t);
+            if (t == head) break;
+        }
+    }
+    return 1;
+}
+
+unsigned modwerk_machine_paused(struct runtime_span *span, unsigned max, const struct runtime_context *context)
+{
+    uint32_t current = U32(CURRENT_TCB);
+    unsigned n = 0;
+    if (!context || !max || !known(current) || !ready_tasks_known()) return max + 1u;
+    span[n++] = (struct runtime_span){(const uint8_t *)context->registers, (const uint8_t *)(context->registers + 16)};
+    for (unsigned i = 0; i < TASKS; ++i) {
+        if (!CREATED(i)) continue;
+        uint32_t top = tasks[i].stack + tasks[i].size;
+        uint32_t saved = tasks[i].tcb == current ? context->registers[15] : U32(tasks[i].tcb + TCB_SP);
+        if (saved < tasks[i].stack || saved > top || n + 2u > max) return max + 1u;
+        span[n++] = (struct runtime_span){(const uint8_t *)(uintptr_t)saved, (const uint8_t *)(uintptr_t)top};
+        if (tasks[i].tcb != current)
+            span[n++] = (struct runtime_span){(const uint8_t *)(uintptr_t)(tasks[i].tcb + TCB_REGISTERS),
+                                              (const uint8_t *)(uintptr_t)(tasks[i].tcb + TCB_SP + 4u)};
+    }
+    return n;
+}
+
+/* No DSP code from modules: the sound chip (SHARC) is not claimed. */
+int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp *to)
+{
+    (void)from;
+    return to->count ? RUNTIME_MALFORMED : RUNTIME_OK;
+}
+void modwerk_machine_dsp_switch(const struct runtime_dsp *from, const struct runtime_dsp *to) { (void)from; (void)to; }
