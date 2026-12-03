@@ -3,7 +3,7 @@
  *
  * Bounce In Place, OS 1.40C: record tracks for one pattern pass into the active track's
  * recorder buffer, then make that track a Flex machine playing the take.
- * Prototype 0.4.0: 0.3.0 ran on one MKII; 0.4.0 (the trig key lamps) in the emulator only (TESTING.md).
+ * 0.4.0: passed the test procedure on one MKII, and its developer's own test (TESTING.md).
  *
  * DOWN+REC (or FUNC+PART > BOUNCE > BOUNCE TRACK) opens BOUNCE. Trig keys 1-8
  * add or remove tracks to merge; YES arms; NO closes or cancels.
