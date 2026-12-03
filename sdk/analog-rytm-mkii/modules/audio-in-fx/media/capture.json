@@ -4,9 +4,9 @@
   "moduleId": "audio-in-fx",
   "moduleVersion": "0.3.2-experimental",
   "firmware": "1.74",
-  "capturedAt": "2026-12-03T05:18:00Z",
-  "imageSha256": "9040c0dd4118e7be615d6a9cb01218d61350cab375634778429fa55e952fe6c8",
-  "build": "Modwerk's linker (scripts/link-image.mjs): the Rytm development base (voices variant, cbeb9d02) + this version's package (fe7a8405), materialised against stock OS 1.74, --version IF33",
+  "capturedAt": "2026-12-03T15:20:00Z",
+  "imageSha256": "d6c00ba3b20ba817c4895853ec38f17504ea56503858e2c827454a85dd4e05e7",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Rytm development base (voices variant, cbeb9d02) + this version's package (e00d1a49), materialised against stock OS 1.74, --version IF34",
   "emulator": {
     "name": "rytm-emu",
     "repository": "https://github.com/trigcondition/rytm-emu",
@@ -19,7 +19,7 @@
     {
       "path": "media/dist-page.png",
       "plan": "--press NO@4503M:80M --press NO@5303M:80M --press NO@6103M:80M --press NO@6903M:80M --press FX@9703M:40M --press FLTR@10203M:40M --turn 3:2@11003Mx55/4M --turn 4:2@11503Mx30/4M --turn 5:2@12003Mx30/4M --instr 12403M, DTBOOT_END_PNG",
-      "sha256": "6d7918a45d7ef153e83724d447e496162e9f4a486ce2d9bae780c87162ff696a"
+      "sha256": "7b669bc179ed42ad5dce817d616015626ac6bcc6423120a38888f2f627ae9b2e"
     },
     {
       "path": "media/dist-mono.png",

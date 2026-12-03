@@ -1,12 +1,12 @@
 # Improved FX Routing
 
-An Analog Rytm MKII mod by Nathaniel Pavel (@npp1993). Version 0.3.1-experimental, OS 1.74 with core-ar2 0.7. Named Audio In Routing until 0.2 (the id stays `audio-in-fx`).
+An Analog Rytm MKII mod by Nathaniel Pavel (@npp1993). Version 0.3.2-experimental, OS 1.74 with core-ar2 0.7. Named Audio In Routing until 0.2 (the id stays `audio-in-fx`).
 
 ## Overview
 
 On stock the AUDIO IN jacks reach the sampler, its monitor and USB, EXT IN joins after the distortion, and the delay and the reverb return in stereo all the way down. Improved FX Routing plays AUDIO IN through the Rytm's own effects, and keeps the effects' low end in the centre.
 
-Three knobs on the FX track's DISTORTION page, beside stock's DEL and REV return routing. D (STE, or MNO in mono) puts AUDIO IN in the analog mix before DIST and COMP, beside the drums. E (IFX) sends it to the delay and the reverb at once. They are parallel: what goes to DIST does not reach the effects unless E is up. F (SHPF, LOW MONO: a high-pass on the side) makes both returns mono below a frequency, OFF or 40 to 300 Hz: a ping-pong delay or a wide reverb keeps its width above it, and its bass sits in the middle, where the kick and the bass are.
+Three knobs on the FX track's DISTORTION page, beside stock's DEL and REV return routing. D (STE, or MNO in mono) puts AUDIO IN in the analog mix before DIST and COMP, beside the drums. E (IFX) sends it to the delay and the reverb at once. They are parallel: what goes to DIST does not reach the effects unless E is up. F (SHPF, LOW MONO: a high-pass on the side) makes both returns mono below a frequency, OFF or 10 to 300 Hz: a ping-pong delay or a wide reverb keeps its width above it, and its bass sits in the middle, where the kick and the bass are.
 
 All three are FX track parameters: they save with the kit and take parameter locks, scene locks and performance locks (Improved Modulation's QPER too). At 0, with nothing locked, the mod changes no audio word.
 
@@ -22,7 +22,7 @@ LOW MONO high-passes the side (L - R) of each return at 12 dB an octave and leav
 | --- | --- | --- |
 | STE or MNO | DISTORTION page, knob D | 0 to 127. AUDIO IN into the mix before DIST and COMP. 0 is off, 110 passes the converter's level unchanged, 127 is about 1.33x, +2.5 dB. |
 | IFX | DISTORTION page, knob E | 0 to 127. AUDIO IN to both the delay's and the reverb's input, on the same scale. Balance them with the delay's and reverb's own pages. |
-| SHPF (LOW MONO) | DISTORTION page, knob F | OFF, or 40 to 300 Hz in 127 steps (each about 1.6 % above the last). Below it the delay's and the reverb's returns are mono. Turning it on or off fades over about 11 ms; moving it sweeps without clicks. Shown in hertz; in scene and performance mode as a number, as stock shows locks there. |
+| SHPF (LOW MONO) | DISTORTION page, knob F | OFF, or 10 to 300 Hz in 127 steps (each about 2.7 % above the last; 100 Hz is step 86). At the bottom it only keeps rumble on the side out of the returns; from about 60 Hz up the low end turns mono. Below it the delay's and the reverb's returns are mono. Turning it on or off fades over about 11 ms; moving it sweeps without clicks. Shown in whole hertz, so two neighbouring steps below 40 Hz can read the same; in scene and performance mode as a number, as stock shows locks there. |
 | FUNC + turn | D, E or F on the page | D and E jump between 0, 110 and 127, F between OFF, 100Hz and 300Hz, paced as stock's VOL: a quick turn jumps, the next jump comes after about half a second, and slow single clicks do nothing. With a trig held it sets that trig's lock. |
 | Trig + turn, scenes, performances | D, E or F on the page | Parameter locks, scene locks and performance locks, as on any FX track parameter. |
 | Tap of encoder D | The page | Sums AUDIO IN to mono on both paths, and the knob reads MNO, the header Input Mono. Another tap goes back to stereo: STE, Input Stereo. Not saved: it starts stereo. Not with a trig, FUNC or NO held, a pad held in scene or performance mode, nor in running live recording. A hold or a press and turn is not a tap. |
@@ -60,6 +60,8 @@ With all three knobs at 0 and nothing locked, both handlers return before touchi
 - E feeds the delay and the reverb at one level.
 - LOW MONO keeps its value in 31 bits of the kit's mod storage. A set with a send effect (CHORUS, FLANGER and the like) has no room left there, so the set builder refuses Improved FX Routing beside a send effect.
 - LOW MONO's parameter locks are saved, and its scene and performance locks survive a power cycle or project load, on Rytm bases after 0.7.1 (the FX track's lock words in every variant, and a guard on stock's kit lock lists, which would otherwise store a lock on words 38 to 41 as one on the delay's TIME). On an older plain or voices base the parameter locks play but are dropped at the next save. The kit value saves on any base.
+- Until 0.3.1 LOW MONO ran from 40 to 300 Hz. A kit value, parameter lock, scene lock or performance lock saved with 0.3.0 or 0.3.1 keeps its step, and the step plays lower now: what read 40Hz is 10Hz, 60Hz is 20Hz, 80Hz is 32Hz, 100Hz is 47Hz, 150Hz is 95Hz, 200Hz is 154Hz, 250Hz is 223Hz; 300Hz is still 300Hz. Set F again where the corner matters.
+- With LOW MONO at its lowest steps, a return that has faded to a few bits but not to silence keeps a steady offset of about -129 dBFS between left and right (a model of the filter's arithmetic; 0.3.1's lowest step left none, 300Hz leaves -159 dBFS). A return at exact silence is left untouched.
 - LOW MONO filters only the delay's and the reverb's returns: the drums, AUDIO IN through D and EXT IN keep their stereo.
 - LOW MONO costs about 1.8 % of the audio block while the effects sound, 0.3 % while both rest and 0.05 % at OFF (rytm-emu counts, not measured on a unit). At OFF it leaves every audio word as stock wrote it.
 - Mono is not saved.
@@ -69,7 +71,7 @@ With all three knobs at 0 and nothing locked, both handlers return before touchi
 
 ## Tests and measurements
 
-On the author's Analog Rytm MKII (0.1.0: AC20, AC21; 0.3.0: LMC3 and 0.3.1: IF33, by the test rig) and in rytm-emu, on the builds named in [TESTING.md](TESTING.md). With LOW MONO at 300Hz on a ping-pong delay, the side of MAIN fell 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz while the mid moved at most 0.06 dB. Level, noise and latency are not measured: the emulator models the analog stages roughly.
+On the author's Analog Rytm MKII (0.1.0: AC20, AC21; 0.3.0: LMC3 and 0.3.1: IF33, by the test rig) and in rytm-emu, on the builds named in [TESTING.md](TESTING.md). 0.3.2's range (from 10 Hz) has run in rytm-emu and in a model of the filter's arithmetic only, not on a unit: the model gives -3.0 dB at the corner and -12.3 dB an octave below it at 10, 20, 40, 100 and 300 Hz. With LOW MONO at 300Hz on a ping-pong delay, the side of MAIN fell 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz while the mid moved at most 0.06 dB. Level, noise and latency are not measured: the emulator models the analog stages roughly.
 
 ## Authorship and licences
 

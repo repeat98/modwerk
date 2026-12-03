@@ -2,6 +2,25 @@
 
 Named Audio In FX until 3 Nov 2026 and Audio In Routing until 0.3.0; the builds below carry those names.
 
+## 0.3.2-experimental: SHPF from 10 Hz
+
+Knob F's range is OFF, 10 to 300 Hz (was 40 to 300). Steps 1 to 86 are 10 x 10^((v - 1) / 85) Hz and steps 86 to 127 are 100 x 3^((v - 86) / 41) Hz: each step is 2.7 % above the last, 100 Hz is step 86 (FUNC + turn's middle stop, 58 before) and 300 Hz stays at 127. The package differs from 0.3.1's in the filter's coefficient table, the texts' hertz table, that stop and the version: no instruction, site, parameter or storage changes. `tools/lowmono_tables.py` makes both tables (`check` compares them with `src/`) and holds the model below.
+
+A value saved with 0.3.0 or 0.3.1 keeps its step and plays lower: what read 40Hz is 10Hz, 60Hz is 20Hz, 80Hz is 32Hz, 100Hz is 47Hz, 150Hz is 95Hz, 200Hz is 154Hz, 250Hz is 223Hz; 300Hz is still 300Hz.
+
+Build IF34: this version's package (SHA-256 `e00d1a49…a85b`) alone on the Rytm development base (voices variant, `cbeb9d02`), linked by `scripts/link-image.mjs` on stock OS 1.74; image SHA-256 `d6c00ba3…05e7`.
+
+| Where | What ran | Result |
+| --- | --- | --- |
+| A model of `src/lowmono.s`'s loop in the EMAC's arithmetic (`tools/lowmono_tables.py model`: Q31 words, each product floored to 40 bits, sums read floored and saturated) | a side tone at fc/4, fc/2, fc, 2 fc and 8 fc, at -10 and at -70 dBFS, with F at 10, 19.7, 39.8, 100 and 300 Hz | -24.1, -12.3, -3.0, -0.3 to -0.1 and 0.0 to +0.2 dB at every corner and both levels (-24.0 once, at 10 Hz and -70 dBFS) |
+| The same model | L + R of 40,000 random frames with F at 10 Hz | the same words out as in |
+| The same model | half a second of a 50 Hz side tone at -6 dBFS, then 20 s of a return that never reaches exact zero (one LSB on one side, a steady side of 64 LSB, noise of 2 LSB); the side of the output over the last 5 s | at 10 Hz a steady 760 to 762 of 2^31, -129 dBFS, and nothing moving on it; at 40 Hz 0 to 4 (-175 dBFS or less); at 300 Hz 24 to 25 (-159 dBFS). A return of exact zeros is not filtered at all (the code leaves it and clears its states) |
+| rytm-emu (c5732f0) | the rig's text case: the DISTORTION page, then F at OFF, one step, FUNC + turn twice | SHPF under knob F at rest; OFF, 10Hz, 100Hz, 300Hz under the header LOW MONO |
+| rytm-emu (c5732f0) | the rig's scene and kit case: a scene lock on F, the kit saved, the scene cleared, the kit reloaded | the lock is back on F and the DELAY page as before, as on 0.3.0 |
+| rytm-emu (c5732f0) | the two screenshot plans of `media/capture.json` | `dist-page.png` reads 14Hz where the same turns read 49Hz; `dist-mono.png` is the same file as 0.3.1's |
+
+Not tested on 0.3.2: anything on a unit. The sound at the new corners has not been heard or measured, on a unit or in the emulator's audio: the model above is the only check of the filter below 40 Hz, and it is a model of the arithmetic, not of the converter or the analog path. Not run again: parameter and performance locks, a release base, play by hand.
+
 ## 0.3.1-experimental: knob F reads SHPF
 
 Knob F's short name is SHPF, for the high-pass on the side that LOW MONO is (was LMO). The package differs from 0.3.0's in that one string (a byte longer, into the pad byte before the next table), the eight relocation addends and six symbol offsets after it, and the version: no code byte, site, parameter or saved data changes. Stock's own id table has fifteen four-letter short names (read from OS 1.74), so the length is one stock draws.

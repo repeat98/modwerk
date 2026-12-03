@@ -24,7 +24,7 @@
     "highlights": [
       "Run a synth or a guitar pedal through the master distortion and compressor.",
       "Send AUDIO IN to the delay and the reverb on their own levels.",
-      "LOW MONO: the delay's and reverb's returns mono below 40 to 300 Hz, with the mono sum untouched, for any delay and reverb.",
+      "LOW MONO: the delay's and reverb's returns mono below 10 to 300 Hz, with the mono sum untouched, for any delay and reverb.",
       "Three knobs on the stock DISTORTION page, beside DEL and REV's PRE/POST: real FX track parameters, saved with the kit, with parameter, scene and performance locks.",
       "Tap encoder D to sum the input to mono on both paths.",
       "At 0 nothing changes: every audio word stays as stock wrote it."
@@ -66,7 +66,7 @@
     {
       "name": "SHPF (LOW MONO)",
       "default": 0,
-      "doc": "Knob F, DISTORTION page. OFF, or 40 to 300 Hz: below it the delay's and the reverb's returns are mono (a 12 dB an octave high-pass on their side; the mid is untouched). Works for stock's delay and reverb and any block that replaces them. FUNC + turn jumps OFF, 100Hz, 300Hz. Saved with the kit, with parameter, scene and performance locks; switching on or off fades over about 11 ms.",
+      "doc": "Knob F, DISTORTION page. OFF, or 10 to 300 Hz (40 to 300 until 0.3.1; a value saved then plays lower now): below it the delay's and the reverb's returns are mono (a 12 dB an octave high-pass on their side; the mid is untouched). Works for stock's delay and reverb and any block that replaces them. FUNC + turn jumps OFF, 100Hz, 300Hz. Saved with the kit, with parameter, scene and performance locks; switching on or off fades over about 11 ms.",
       "labels": null
     },
     {
@@ -137,7 +137,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.3.1 on the author's Analog Rytm MKII (IF33, by the test rig): knob F reads SHPF, and OFF, 40Hz, 100Hz and 300Hz while it turns. 0.3.0 on the author's Analog Rytm MKII (LMC3, by the test rig): LOW MONO's texts, its engine word, and on MAIN with a ping-pong delay at 300Hz the side down 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz with the mid within 0.06 dB, PRE and POST. 0.1.0 (AC20, AC21): levels, locks, page copy and clear, kit and pattern saves, scene and performance locks and the mono tap. Level, noise and latency are not measured.",
+    "summary": "0.3.2 (SHPF from 10 Hz) has not run on a unit: in rytm-emu (IF34) knob F reads OFF, 10Hz, 100Hz and 300Hz and a scene lock on it survives a kit save and reload; a model of the filter in the unit's arithmetic gives -3.0 dB at each corner. 0.3.1 on the author's Analog Rytm MKII (IF33, by the test rig): knob F reads SHPF, and OFF, 40Hz, 100Hz and 300Hz while it turns. 0.3.0 on the author's Analog Rytm MKII (LMC3, by the test rig): LOW MONO's texts, its engine word, and on MAIN with a ping-pong delay at 300Hz the side down 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz with the mid within 0.06 dB, PRE and POST. 0.1.0 (AC20, AC21): levels, locks, page copy and clear, kit and pattern saves, scene and performance locks and the mono tap. Level, noise and latency are not measured.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
@@ -174,8 +174,8 @@
     {
       "path": "media/dist-page.png",
       "kind": "screenshot",
-      "caption": "The FX track's DISTORTION page: D (STE) and E (IFX) raised, F (SHPF) just turned to 49Hz.",
-      "alt": "DISTORTION page: AMT, SYM, DOV, STE, IFX, 49Hz, DEL, REV; header LOW MONO.",
+      "caption": "The FX track's DISTORTION page: D (STE) and E (IFX) raised, F (SHPF) just turned to 14Hz.",
+      "alt": "DISTORTION page: AMT, SYM, DOV, STE, IFX, 14Hz, DEL, REV; header LOW MONO.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
@@ -183,8 +183,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.3.2-experimental",
-        "imageSha256": "9040c0dd4118e7be615d6a9cb01218d61350cab375634778429fa55e952fe6c8",
-        "setup": "Headless rytm-emu (dtboot, c5732f0) running IF33: the Rytm development base (voices variant) and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
+        "imageSha256": "d6c00ba3b20ba817c4895853ec38f17504ea56503858e2c827454a85dd4e05e7",
+        "setup": "Headless rytm-emu (dtboot, c5732f0) running IF34: the Rytm development base (voices variant) and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
       }
     },
     {
@@ -199,8 +199,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.3.2-experimental",
-        "imageSha256": "9040c0dd4118e7be615d6a9cb01218d61350cab375634778429fa55e952fe6c8",
-        "setup": "Headless rytm-emu (dtboot, c5732f0) running IF33: the Rytm development base (voices variant) and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
+        "imageSha256": "d6c00ba3b20ba817c4895853ec38f17504ea56503858e2c827454a85dd4e05e7",
+        "setup": "Headless rytm-emu (dtboot, c5732f0) running IF34: the Rytm development base (voices variant) and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
       }
     }
   ]
