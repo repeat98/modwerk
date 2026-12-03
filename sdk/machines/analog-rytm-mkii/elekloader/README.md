@@ -15,7 +15,7 @@ builds the same sources with its own. `core-ar2/test_store.c` pins the saved-dat
 Modwerk's base sources sit beside them in `base/`, and `base.json`'s `common` and `add` merge them into the core's
 recipe when the build stages it. `common` goes into every variant: the machine list's
 sections (`sections.c`; [machine list sections](../README.md#machine-list-sections)), the amp envelope's record
-(`amp.s`; [amp envelope record](../README.md#amp-envelope-record)), the FX track's edit save (`fxguard.s`) and lock words (`locks.c`, `locks.s`), the
+(`amp.s`; [amp envelope record](../README.md#amp-envelope-record)), the delay and reverb sends' hook (`fxsends.s`; [FX sends](../README.md#fx-sends)), the FX track's edit save (`fxguard.s`) and lock words (`locks.c`, `locks.s`), the
 [lean engine](#lean-engine) (`perf-*`), [pad pressure](#pad-pressure) (`pad-pressure.s`) and the [edit screens' redraw](#edit-screens-redraw) (`edit-redraw.s`). `add` holds the send bus (`sendbus.c`, `sendbus.s`, `fx-tables.h`;
 [send effects](../README.md#send-effects)). A site names the stock bytes it replaces by length and SHA-256 only; the
 build fills them from your OS. `common` holds the USB link's part every base carries (`link.c`, `link.s`, `load.c`, `diag.c`: identity, set
@@ -170,9 +170,9 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `442ca20c` | 19,647 | 9,568 | 460 |
-| voices | `d15d3bb4` | 23,963 | 11,032 | 538 |
-| send-bus | `19c2d679` | 40,845 | 11,868 | 949 |
+| plain | `1ff3ad57` | 19,743 | 9,568 | 462 |
+| voices | `93c5cf27` | 24,059 | 11,032 | 540 |
+| send-bus | `9e3a63be` | 40,941 | 11,868 | 951 |
 
 Every variant has a 110-byte `.boot`. Release bases carry the USB link's identity, load and diagnostics log
 (`common`), not the runtime loader: `sdk/runtime` is GPL-3.0-or-later and a release set may hold GPL-2.0-only modules,
