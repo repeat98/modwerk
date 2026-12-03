@@ -8,6 +8,7 @@
   "result": {
     "id": "track-solo",
     "version": "0.2.5-experimental",
+    "dspMemory": null,
     "before": {
       "frame": 41,
       "frameMax": 73.8,

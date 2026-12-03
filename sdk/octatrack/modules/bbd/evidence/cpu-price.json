@@ -8,6 +8,17 @@
   "result": {
     "id": "bbd",
     "version": "0.1.2-experimental",
+    "dspMemory": {
+      "codeWords": 1112,
+      "claimWords": 0,
+      "stateWords": 91,
+      "bufferWords": 8250,
+      "slots": 2,
+      "cores": 2,
+      "instances": 8,
+      "low": 9453,
+      "high": 68952
+    },
     "before": {
       "frame": 41,
       "frameMax": 76.2,

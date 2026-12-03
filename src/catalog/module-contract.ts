@@ -17,6 +17,10 @@ export type ModuleCpuPrice = { value: number; unit: 'percent-of-frame'; measure:
 // What a machine adds to the CPU meter playing at its worst settings, against the same Part with the track on Flex: its descriptor's
 // reserved[1], a whole percent from 1, which the base's busy check charges in place of the price. scripts/module-cpu-price.mjs recomputes it.
 export type ModuleCpuMeter = { value: number; unit: 'percent-of-meter'; measure: 'machine-meter'; tool: string; date: string; conditions: string; source: string }
+// What puts a module that is not an effect in use for device:price's in-use reading (scripts/octatrack-price.mjs --in-use): a
+// command on the computer (host), session steps that switch its feature on (keys, undone by undo), or why it does nothing more
+// in use than at rest (same). Kept in the manifest so every later release is priced with the same workload.
+export type ModuleInUse = { kind: 'host' | 'keys' | 'same'; name: string; command?: string; steps?: string; undo?: string; reason?: string }
 export type ModuleControl = { name: string; default: number; count: number; doc: string; labels: string[] | null }
 export type ModuleUiCapture = { page: string; shows: 'location' | 'controls' | 'location-and-controls'; firmware: '1.40C'; moduleVersion: string; imageSha256: string; setup: string }
 export type QualificationConditions = { parameterExtremes: string; parameterModulation: string; modeSwitching: string; maxLoad: string; inputConditions: string }
@@ -47,7 +51,7 @@ export type ModuleDocument = {
   access?: { location: string; steps: string[]; screenshots: string[]; noUiReason?: string }
   controls: ModuleControl[]
   compatibility: { firmware: '1.40C'; effectId: number | null; location: 'FX1' | 'FX2' | 'FX1 / FX2' | 'Flex / Static' | 'Track machine' | 'Audio tracks' | 'MIDI tracks' | 'Project sequencer' | 'USB'; conflicts: string[]; uiClaims?: string[]; limitations: string[] }
-  resources: { recorded: string; storage: ModuleMetric; processing: ModuleMetric; impact?: ModuleResourceImpact; cpuPrice?: ModuleCpuPrice; cpuMeter?: ModuleCpuMeter }
+  resources: { recorded: string; storage: ModuleMetric; processing: ModuleMetric; impact?: ModuleResourceImpact; cpuPrice?: ModuleCpuPrice; cpuMeter?: ModuleCpuMeter; inUse?: ModuleInUse }
   tests: { report: string; summary: string; hardwareStatus: 'untested' | 'historical' | 'reported' | 'verified'; evidenceRevision: string; gates: string[]; documentation?: ModuleQualification['documentation']; qualification?: ModuleQualification; releaseWaiver?: ModuleReleaseWaiver; retainedEvidence?: { commit: string; moduleVersion: string; documentation: ModuleQualification['documentation'] } }
   license: { spdx: string; file: string; declaration: string }
   media: { path: string; captureType: 'hardware' | 'emulator' | 'audio'; caption: string; alt: string; credit: string; license: string; source: string; otUi?: ModuleUiCapture }[]
@@ -189,6 +193,13 @@ export function parseModuleCpuPrice(value: unknown, path='resources.cpuPrice'): 
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+'T00:00:00Z'))) fail(path+'.date','expected the day it was measured, YYYY-MM-DD')
   return {value:v as number,unit:'percent-of-frame',measure,tool,date,conditions:text(p.conditions,path+'.conditions',1000),source:modulePath(p.source,path+'.source')}
 }
+export function parseModuleInUse(value: unknown, path='resources.inUse'): ModuleInUse {
+  const p=object(value,path,['kind','name'],['command','steps','undo','reason'])
+  const kind=enumeration(p.kind,path+'.kind',['host','keys','same'] as const)
+  const field={host:'command',keys:'steps',same:'reason'}[kind]
+  for(const key of ['command','steps','undo','reason']) if(key in p&&key!==field&&!(kind==='keys'&&key==='undo')) fail(path+'.'+key,'a '+kind+' workload names its '+field+' only')
+  return {kind,name:text(p.name,path+'.name',200),[field]:text(p[field],path+'.'+field,500),...('undo' in p?{undo:text(p.undo,path+'.undo',500)}:{})}
+}
 export function parseModuleCpuMeter(value: unknown, path='resources.cpuMeter'): ModuleCpuMeter {
   const p=object(value,path,['value','unit','measure','tool','date','conditions','source'])
   if(p.unit!=='percent-of-meter') fail(path+'.unit','expected percent-of-meter')
@@ -228,10 +239,11 @@ export function parseModuleDocument(value: unknown): ModuleDocument {
   const uiClaims='uiClaims' in c?list(c.uiClaims,'compatibility.uiClaims',24).map((v,i)=>uiClaim(v,'compatibility.uiClaims['+i+']')):undefined
   if(c.effectId!==null&&(typeof c.effectId!=='number'||!Number.isInteger(c.effectId)||c.effectId<4||c.effectId>OCTATRACK_EFFECT_ID_MAX))fail('compatibility.effectId','expected an effect ID of 4 to '+OCTATRACK_EFFECT_ID_MAX+', or null for contributions without an effect slot')
   if(c.firmware!=='1.40C') fail('compatibility.firmware','only 1.40C is supported')
-  const r=object(d.resources,'resources',['recorded','storage','processing'],['impact','cpuPrice','cpuMeter'])
+  const r=object(d.resources,'resources',['recorded','storage','processing'],['impact','cpuPrice','cpuMeter','inUse'])
   const impact='impact' in r?parseModuleResourceImpact(r.impact):undefined
   const cpuPrice='cpuPrice' in r?parseModuleCpuPrice(r.cpuPrice):undefined
   const cpuMeter='cpuMeter' in r?parseModuleCpuMeter(r.cpuMeter):undefined
+  const inUse='inUse' in r?parseModuleInUse(r.inUse):undefined
   const t=object(d.tests,'tests',['report','summary','hardwareStatus','evidenceRevision','gates'],['qualification','releaseWaiver','retainedEvidence','documentation'])
   const evidenceRevision=text(t.evidenceRevision,'tests.evidenceRevision',40)
   if(!/^[a-f0-9]{40}$/.test(evidenceRevision)) fail('tests.evidenceRevision','pin the exact evidence source commit')
@@ -290,7 +302,7 @@ export function parseModuleDocument(value: unknown): ModuleDocument {
   const waiver='releaseWaiver' in t?releaseWaiver(t.releaseWaiver):undefined
   if(proof&&waiver) fail('tests','use measured qualification or an owner release waiver, never both')
   const documentation='documentation' in t?qualificationDocumentation(t.documentation,'tests',noUi):undefined
-  return {schemaVersion:2,id,key:text(d.key,'key',60),name:text(d.name,'name',100),version,category:enumeration(d.category,'category',MODULE_CATEGORIES),...(source?{source}:{}),...(build?{build}:{}),...(access?{access}:{}),author:{github,...authorName,credits:texts(a.credits,'author.credits',30)},nativeManifest,presentation:{label:text(p.label,'presentation.label',80),family:text(p.family,'presentation.family',80),summary:text(p.summary,'presentation.summary',300),overview:text(p.overview,'presentation.overview'),highlights:texts(p.highlights,'presentation.highlights',12),usage:texts(p.usage,'presentation.usage',12)},controls,compatibility:{firmware:'1.40C',effectId:c.effectId as number|null,location:enumeration(c.location,'compatibility.location',['FX1','FX2','FX1 / FX2','Flex / Static','Track machine','Audio tracks','MIDI tracks','Project sequencer','USB']),conflicts:texts(c.conflicts,'compatibility.conflicts',64),...(uiClaims?{uiClaims}:{}),limitations:texts(c.limitations,'compatibility.limitations',24)},resources:{recorded:text(r.recorded,'resources.recorded',100),storage:metric(r.storage,'resources.storage'),processing:metric(r.processing,'resources.processing'),...(impact?{impact}:{}),...(cpuPrice?{cpuPrice}:{}),...(cpuMeter?{cpuMeter}:{})},tests:{report:modulePath(t.report,'tests.report'),summary:text(t.summary,'tests.summary'),hardwareStatus:enumeration(t.hardwareStatus,'tests.hardwareStatus',['untested','historical','reported','verified']),evidenceRevision,gates:texts(t.gates,'tests.gates',64),...(documentation?{documentation}:{}),...(proof?{qualification:proof}:{}),...(waiver?{releaseWaiver:waiver}:{}),...(retainedEvidence?{retainedEvidence}:{})},license:{spdx:text(l.spdx,'license.spdx',100),file:modulePath(l.file,'license.file'),declaration:text(l.declaration,'license.declaration')},media}
+  return {schemaVersion:2,id,key:text(d.key,'key',60),name:text(d.name,'name',100),version,category:enumeration(d.category,'category',MODULE_CATEGORIES),...(source?{source}:{}),...(build?{build}:{}),...(access?{access}:{}),author:{github,...authorName,credits:texts(a.credits,'author.credits',30)},nativeManifest,presentation:{label:text(p.label,'presentation.label',80),family:text(p.family,'presentation.family',80),summary:text(p.summary,'presentation.summary',300),overview:text(p.overview,'presentation.overview'),highlights:texts(p.highlights,'presentation.highlights',12),usage:texts(p.usage,'presentation.usage',12)},controls,compatibility:{firmware:'1.40C',effectId:c.effectId as number|null,location:enumeration(c.location,'compatibility.location',['FX1','FX2','FX1 / FX2','Flex / Static','Track machine','Audio tracks','MIDI tracks','Project sequencer','USB']),conflicts:texts(c.conflicts,'compatibility.conflicts',64),...(uiClaims?{uiClaims}:{}),limitations:texts(c.limitations,'compatibility.limitations',24)},resources:{recorded:text(r.recorded,'resources.recorded',100),storage:metric(r.storage,'resources.storage'),processing:metric(r.processing,'resources.processing'),...(impact?{impact}:{}),...(cpuPrice?{cpuPrice}:{}),...(cpuMeter?{cpuMeter}:{}),...(inUse?{inUse}:{})},tests:{report:modulePath(t.report,'tests.report'),summary:text(t.summary,'tests.summary'),hardwareStatus:enumeration(t.hardwareStatus,'tests.hardwareStatus',['untested','historical','reported','verified']),evidenceRevision,gates:texts(t.gates,'tests.gates',64),...(documentation?{documentation}:{}),...(proof?{qualification:proof}:{}),...(waiver?{releaseWaiver:waiver}:{}),...(retainedEvidence?{retainedEvidence}:{})},license:{spdx:text(l.spdx,'license.spdx',100),file:modulePath(l.file,'license.file'),declaration:text(l.declaration,'license.declaration')},media}
 }
 
 /** New modules and updates need real UI evidence; unchanged legacy publications remain readable. */

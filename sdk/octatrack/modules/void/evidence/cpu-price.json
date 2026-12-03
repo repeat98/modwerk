@@ -9,6 +9,17 @@
   "result": {
     "id": "void",
     "version": "0.1.0-experimental",
+    "dspMemory": {
+      "codeWords": 1266,
+      "claimWords": 0,
+      "stateWords": 132,
+      "bufferWords": 0,
+      "slots": 3,
+      "cores": 2,
+      "instances": 16,
+      "low": 1398,
+      "high": 4644
+    },
     "before": {
       "frame": 24.4,
       "frameMax": 33.4,

@@ -8,6 +8,17 @@
   "result": {
     "id": "ring-sc",
     "version": "0.2.1-experimental",
+    "dspMemory": {
+      "codeWords": 351,
+      "claimWords": 2052,
+      "stateWords": 22,
+      "bufferWords": 0,
+      "slots": 3,
+      "cores": 2,
+      "instances": 16,
+      "low": 2425,
+      "high": 3106
+    },
     "before": {
       "frame": 41,
       "frameMax": 74.2,

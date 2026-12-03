@@ -13,6 +13,7 @@
     "id": "smart-reload",
     "version": "0.1.0-experimental",
     "packageSha256": "8645424339ed0b58c690da25eb630e549f2be2aecda8f26c9bdcba7f9ddf5def",
+    "dspMemory": null,
     "before": {
       "frame": 56.5,
       "frameMax": 98.7,

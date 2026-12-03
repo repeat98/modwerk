@@ -13,6 +13,7 @@
     "id": "mute-modes",
     "version": "file",
     "packageSha256": "7542f10c56b431761bdd9b4f44a7a3ccb6d4851f31e2c4bb519281dd5d0b6b8c",
+    "dspMemory": null,
     "before": {
       "frame": 32.2,
       "frameMax": 82,

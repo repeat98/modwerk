@@ -9,6 +9,7 @@
     "id": "pattern-sample-locks",
     "version": "0.1.9-experimental",
     "packageSha256": "6fea272e2cc6f22afdea9d8561cc2c02e7e45afade5da070c5dafcefb66d3ff3",
+    "dspMemory": null,
     "before": {
       "frame": 32.7,
       "frameMax": 70.6,

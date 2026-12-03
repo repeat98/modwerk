@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, reading, writePrice, allowanceOf, hasInstances, rolledBackIn } from './octatrack-price.mjs'
+import { added, allocationReading, inUseWorkload, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, reading, writePrice, allowanceOf, hasInstances, rolledBackIn } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -71,7 +71,7 @@ it('records the module pool and each DSP program arena in their own units', () =
     'core 0 (T5-8): 0 of 399 words in 0 blocks []; holes 0 words, largest free run 399 of 399 free',
     'buffer blocks in use: 0x1',
   ].join('\n')
-  expect(allocationReading(report)).toEqual({ modulePoolBytes: 128, dspProgramWordsT1to4: 388, dspProgramWordsT5to8: 0 })
+  expect(allocationReading(report)).toEqual({ modulePoolBytes: 128, dspProgramWordsT1to4: 388, dspProgramWordsT5to8: 0, dspArenaWordsT1to4: 399, dspArenaWordsT5to8: 399, bufferBlocks: 1 })
   expect(allocationReading('error: unavailable')).toHaveProperty('unavailable')
 })
 
@@ -86,13 +86,17 @@ it('writes a clean reading as the module\'s price, its readings beside it, and t
     writeFileSync(manifest, '{\n  "id": "echo",\n  "version": "0.2.0",\n  "author": {\n    "name": "Jannik A\\u00dffalg"\n  },\n  "compatibility": {\n    "location": "FX2"\n  },\n  "resources": {\n    "recorded": "x"\n  }\n}\n')
     writeFileSync(join(root, 'sdk/module-cpu-prices-pending.json'), JSON.stringify({ about: 'a', pending: { echo: 'price not yet measured', other: 'price not yet measured' } }, null, 1) + '\n')
     const at = (frame, cpu) => ({ frame, cpu }), adds = frame => ({ frame, cpu: 0, dsp1to4: 0, dsp5to8: 0 })
-    const result = { id: 'echo', version: 'file', before: at(30.1, 50), atRest: at(30.3, 50.2), atRestAdds: adds(0.2), inUse: at(31.4, 51), inUseAdds: adds(1.3), inUseOn: 'T1 FX2', rolledBack: true }
+    const allocation = { modulePoolBytes: 0, dspProgramWordsT1to4: 0, dspProgramWordsT5to8: 0 }
+    const result = { id: 'echo', version: 'file', dspMemory: null, before: { ...at(30.1, 50), allocation }, atRest: at(30.3, 50.2), atRestAdds: adds(0.2), inUse: at(31.4, 51), inUseAdds: adds(1.3), inUseOn: 'T1 FX2', rolledBack: true }
     const write = changes => writePrice({ root, result: { ...result, ...changes }, base: '945cc074', scene: 'MKII, bank C pattern C01', seconds: 8, measuredAt: '2026-11-17T20:00:00.000Z' })
     expect(write({ refused: 'NO ROOM' })).toMatch(/not clean/)
     expect(write({ notPlayed: 'at rest: the transport was stopped' })).toMatch(/not clean/)
     expect(write({ version: '0.1.0' })).toMatch(/published 0.1.0 but the manifest is 0.2.0/)
     writeFileSync(manifest, readFileSync(manifest, 'utf8').replace('"FX2"', '"FX2",\n    "effectId": 15'))
     expect(write({ inUse: undefined, inUseAdds: undefined })).toMatch(/priced on a slot too/)
+    // Every price carries the memory map and the package's DSP memory (null: no DSP code), which the gauges read.
+    expect(write({ before: at(30.1, 50) })).toMatch(/no memory map/)
+    expect(write({ dspMemory: undefined })).toMatch(/no DSP memory/)
     expect(write({})).toMatch(/1.3 % of a frame.*pending list/)
     const text = readFileSync(manifest, 'utf8'), price = JSON.parse(text).resources.cpuPrice
     expect(text).toContain('A\\u00dffalg')
@@ -104,9 +108,25 @@ it('writes a clean reading as the module\'s price, its readings beside it, and t
     expect(writePrice({ root, result, base: '945cc074', scene: 'MKII, bank C pattern C01', seconds: 8, measuredAt: '2026-11-24T10:00:00.000Z', readings: 3, inputs: priceInputs('live') })).toMatch(/1.3 % of a frame/)
     expect(JSON.parse(readFileSync(manifest, 'utf8')).resources.cpuPrice.conditions).toMatch(/^MKII, bank C pattern C01; base 945cc074; 3 readings of 8 s a state\. Frame interrupt 30.1 % before/)
     expect(JSON.parse(readFileSync(join(root, 'sdk/octatrack/modules/echo/evidence/cpu-price.json'), 'utf8'))).toMatchObject({ readings: 3, inputs: { transport: 'playing', keyBus: 'live' }, seconds: 8 })
+    // A module that is not an effect is read in use by its workload, or says it does nothing more in use.
+    writeFileSync(manifest, JSON.stringify({ id: 'echo', version: '0.2.0', compatibility: { location: 'USB' }, resources: {} }))
+    expect(write({ inUse: undefined, inUseAdds: undefined })).toMatch(/priced in use too/)
+    expect(write({ inUse: undefined, inUseAdds: undefined, inUseWorkload: inUseWorkload('same:its work is the key press') })).toMatch(/0.2 % of a frame/)
+    expect(write({ inUseOn: 'a Mac recording 16 channels', inUseWorkload: inUseWorkload('host:rec -c 16 x.wav', 'a Mac recording 16 channels') })).toMatch(/1.3 % of a frame/)
+    expect(JSON.parse(readFileSync(manifest, 'utf8')).resources.cpuPrice.conditions).toContain('31.4 % with a Mac recording 16 channels')
     writeFileSync(manifest, JSON.stringify({ id: 'echo', version: '0.2.0', compatibility: { location: 'Track machine' }, resources: {} }))
     expect(write({})).toMatch(/machine-render/)
   } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+it('names the in-use workload a module that is not an effect is read with', () => {
+  expect(inUseWorkload(undefined)).toBeUndefined()
+  expect(inUseWorkload('host:rec x.wav', 'a Mac recording')).toEqual({ kind: 'host', name: 'a Mac recording', command: 'rec x.wav' })
+  expect(inUseWorkload('keys:FUNC+PLAY', 'the arpeggiator on', 'FUNC+PLAY')).toEqual({ kind: 'keys', name: 'the arpeggiator on', steps: 'FUNC+PLAY', undo: 'FUNC+PLAY' })
+  expect(inUseWorkload('same:it acts on a key press')).toEqual({ kind: 'same', name: 'it acts on a key press', reason: 'it acts on a key press' })
+  expect(() => inUseWorkload('rec x.wav')).toThrow(/host:COMMAND/)
+  expect(() => inUseWorkload('host:rec x.wav')).toThrow(/--in-use-name/)
+  expect(() => inUseWorkload('host:rec', 'x', 'UP')).toThrow(/--in-use-undo goes with keys/)
 })
 
 it('takes a failed pick for a failure, so the slot is not measured as the effect in use', () => {

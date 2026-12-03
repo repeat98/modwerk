@@ -13,6 +13,17 @@
     "id": "mackity",
     "version": "file",
     "packageSha256": "5a58d4cc9ce2e5c2878ddafab9fa4437d4ded051066e1d0788307693330b39ac",
+    "dspMemory": {
+      "codeWords": 208,
+      "claimWords": 0,
+      "stateWords": 32,
+      "bufferWords": 0,
+      "slots": 3,
+      "cores": 2,
+      "instances": 16,
+      "low": 240,
+      "high": 928
+    },
     "before": {
       "frame": 32.2,
       "frameMax": 87.3,

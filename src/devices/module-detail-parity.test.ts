@@ -1,10 +1,8 @@
 import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import packageManifest from '../engine/assets/octatrack-module-packages.json'
 import { ModuleDetail } from '../components/ModuleDetail'
 import { AVAILABLE_MODULES, listedModules } from '../catalog/availability'
-import { MODULE_DOCUMENTS_BY_ID } from '../catalog/documents'
 import { CommunityContext, emptySession } from '../community/context'
 import type { Session } from '../community/api'
 import { DigiModDetail } from './DigiModDetail'
@@ -82,16 +80,14 @@ describe('module detail parity across machines', () => {
     expect(html).not.toContain('aria-valuenow="0"')
   })
 
-  it('shows the Octatrack CPU price as a hardware measurement with a local evidence record', () => {
+  it('shows the Octatrack CPU from its pricing run, at rest to in use, with a local evidence record', () => {
     const module = AVAILABLE_MODULES.find(module => module.id === 'euclid')!
-    const price = MODULE_DOCUMENTS_BY_ID[module.id].resources.cpuPrice!
     const html = render(createElement(ModuleDetail, { module, selected: false, onToggle: noop }))
-    expect(html).toContain('role="meter" aria-label="CPU price" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + price.value + '"')
-    expect(html).toContain('aria-valuetext="' + price.value + '% of an audio frame, measured on hardware"')
-    expect(html).toContain('>' + price.value + '%</strong>')
-    expect(html).toContain('Measured · of frame')
-    expect(html).toContain('Measured on ' + price.date)
-    expect(html).toContain('/blob/main/sdk/octatrack/modules/euclid/' + price.source + '"')
+    expect(html).toContain('role="meter" aria-label="CPU load" aria-valuemin="0" aria-valuemax="100" aria-valuenow="7.2"')
+    expect(html).toContain('aria-valuetext="2.5% of an audio frame at rest, 7.2% in use with T1 FX2"')
+    expect(html).toContain('>2.5–7.2%</strong>')
+    expect(html).toContain('Measured · rest → in use')
+    expect(html).toContain('/blob/main/sdk/octatrack/modules/euclid/evidence/cpu-price.json"')
   })
 
   it.each([
@@ -106,20 +102,15 @@ describe('module detail parity across machines', () => {
     expect(notice?.toLowerCase()).toContain(workload.toLowerCase())
   })
 
-  it('renders all three Octatrack dials and uses an unscaled outline for kilobyte values', () => {
+  it('renders all three Octatrack dials, a lit range for loads and an unscaled outline for DSP memory', () => {
     const module = AVAILABLE_MODULES.find(module => module.id === 'lofi2')!
-    const dsp = packageManifest.packages.find(entry => entry.id === module.id)!.cycles
-    const memory = MODULE_DOCUMENTS_BY_ID[module.id].tests.qualification!.memory
     const html = render(createElement(ModuleDetail, { module, selected: false, onToggle: noop }))
-    expect(html).toContain('+10.3 percentage points of DSP core load')
-    expect(html).toContain('Measured · T1–4')
-    expect(html).toContain(dsp + ' cycles per sample per instance (cycles/sample · Hardware-based)')
-    expect(html).toContain('11.926 kilobytes at the supported instance limit')
-    expect(html).toContain('11.926 kB')
-    expect(html).toContain('Accounted total')
-    expect(html).toContain('/blob/main/src/engine/assets/octatrack-module-packages.json"')
-    expect(html).toContain('/blob/main/sdk/octatrack/modules/lofi2/' + memory.report + '"')
+    expect(html).toContain('0 to 10.3 percentage points of DSP core T1–4 load'.replace(' to ', '–'))
+    expect(html).toContain('Measured · T1–4 rest → in use')
     expect(html).toContain('role="meter" aria-label="DSP core load change" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10.3"')
+    expect(html).toContain('4.5–14 kB')
+    expect(html).toContain('Package · 1 → 16 slots')
+    expect(html).toContain('/blob/main/sdk/octatrack/modules/lofi2/evidence/cpu-price.json"')
     const gauges = html.match(/<dl class="module-resource-gauges">([\s\S]+?)<\/dl>/)![1]
     expect(gauges.match(/class="resource-gauge-track"/g)).toHaveLength(3)
     expect(gauges.match(/role="meter"/g)).toHaveLength(2)

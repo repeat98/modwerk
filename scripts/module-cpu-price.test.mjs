@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseModuleCpuMeter, parseModuleCpuPrice, parseModuleDocument } from '../src/catalog/module-contract.ts'
-import { AT_REST_FROM, AT_REST_LIMIT, AT_REST_METER_FROM, AT_REST_METER_LIMIT, CPU_PRICE_PENDING_REASON, RELEASE_COST_FROM, curveProblem, FRAME_COST_FROM, FRAME_COST_RECORD, FRAME_COSTS_BASE_PATH, atRestStatus, frameCostStatus, generateFrameCosts, cReserved0, cpuPriceProblems, cpuPriceStatus, glueReserved0, machineDescriptors, parseCpuPricePending, portGlue, readCpuPricePending, readingsNote } from './module-cpu-price.mjs'
+import { IN_USE_FROM, AT_REST_FROM, AT_REST_LIMIT, AT_REST_METER_FROM, AT_REST_METER_LIMIT, CPU_PRICE_PENDING_REASON, RELEASE_COST_FROM, curveProblem, FRAME_COST_FROM, FRAME_COST_RECORD, FRAME_COSTS_BASE_PATH, atRestStatus, frameCostStatus, generateFrameCosts, cReserved0, cpuPriceProblems, cpuPriceStatus, glueReserved0, machineDescriptors, parseCpuPricePending, portGlue, readCpuPricePending, readingsNote } from './module-cpu-price.mjs'
 
 const repo = fileURLToPath(new URL('../', import.meta.url))
 const roots = []
@@ -314,6 +315,32 @@ describe('a release of an effect or a machine carries its instance curve', () =>
     expect(status('0.2.0', RELEASE_COST_FROM).state).toBe('ok')
     expect(status('0.1.0', RELEASE_COST_FROM)).toMatchObject({ state: 'fail', detail: expect.stringContaining('measured on 0.1.0, not 0.2.0') })
     expect(status('0.1.0', FRAME_COST_FROM).state).toBe('ok') // Tape Echo 0.1.9 carried 0.1.6's price, released before the rule
+  })
+
+  it('holds a release from IN_USE_FROM to an in-use reading, the memory map and the DSP memory of the package it priced', () => {
+    const map = { modulePoolBytes: 0, dspProgramWordsT1to4: 0, dspProgramWordsT5to8: 0 }
+    const reading = result => ({ 'sdk/octatrack/modules/echo/evidence/cpu-price.json': { module: 'echo', version: '0.2.0', result: { atRestAdds: { frame: 0.2 }, inUseAdds: { frame: 1.3 }, before: { allocation: map }, dspMemory: null, ...result } } })
+    const document = { ...module('echo', 'FX2', { ...share(1.3), source: 'evidence/cpu-price.json' }), version: '0.2.0' }
+    const status = (result, date = IN_USE_FROM, files = {}) => cpuPriceStatus({ root: fixture({ ...reading(result), ...dated('echo', '0.2.0', date), ...files }), document, pending: new Map(), glue: {} })
+    expect(status({}).state).toBe('ok')
+    expect(status({ before: {} })).toMatchObject({ state: 'fail', detail: expect.stringContaining('no memory map') })
+    expect(status({ dspMemory: undefined })).toMatchObject({ state: 'fail', detail: expect.stringContaining('no DSP memory') })
+    expect(status({ before: {}, dspMemory: undefined }, RELEASE_COST_FROM).state).toBe('ok') // released before the rule: its gauges say what the run lacks
+    // A module that is not an effect: its workload's reading, or `same` with its reason.
+    const usb = { ...document, compatibility: { location: 'USB' } }
+    const plain = (result, date = IN_USE_FROM) => cpuPriceStatus({ root: fixture({ ...reading({ inUseAdds: undefined, atRestAdds: { frame: 1.3 }, ...result }), ...dated('echo', '0.2.0', date) }), document: usb, pending: new Map(), glue: {} })
+    expect(plain({})).toMatchObject({ state: 'fail', detail: expect.stringContaining('no in-use reading') })
+    expect(plain({}, RELEASE_COST_FROM).state).toBe('ok')
+    expect(plain({ inUseWorkload: { kind: 'same', name: 'its work is the key press', reason: 'its work is the key press' } }).state).toBe('ok')
+    // The DSP memory is recomputed from the published package it priced (here 208 words of code, 32 of state, on either slot).
+    const pkg = Buffer.alloc(80 + 4 * 208); pkg.write('MWRM'); pkg.writeUInt16BE(9, 4); pkg.writeUInt32BE(208, 32); pkg[39] = 3; pkg[47] = 32
+    const sha = createHash('sha256').update(pkg).digest('hex'), memory = { codeWords: 208, claimWords: 0, stateWords: 32, bufferWords: 0, slots: 3, cores: 2, instances: 16, low: 240, high: 928 }
+    const root = files => fixture({ ...reading({ packageSha256: sha, dspMemory: memory }), ...dated('echo', '0.2.0', IN_USE_FROM), ...files })
+    const at = root({})
+    mkdirSync(join(at, 'public/octatrack-modules/echo'), { recursive: true }); writeFileSync(join(at, 'public/octatrack-modules/echo/0.2.0.mwrm'), pkg)
+    expect(cpuPriceStatus({ root: at, document, pending: new Map(), glue: {} }).state).toBe('ok')
+    writeFileSync(join(at, 'sdk/octatrack/modules/echo/evidence/cpu-price.json'), JSON.stringify(reading({ packageSha256: sha, dspMemory: { ...memory, low: 1 } })['sdk/octatrack/modules/echo/evidence/cpu-price.json']))
+    expect(cpuPriceStatus({ root: at, document, pending: new Map(), glue: {} })).toMatchObject({ state: 'fail', detail: expect.stringContaining('differs from the package it priced') })
   })
 
   it('generates the table from the base list with each module\'s current curve on top, one module a line', () => {

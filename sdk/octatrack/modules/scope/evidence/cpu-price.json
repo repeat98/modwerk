@@ -13,6 +13,7 @@
     "id": "scope",
     "version": "0.2.0-experimental",
     "packageSha256": "f8a1ffeb984ea5e62aa2ce37f0eebdac3fbeda9fe9f3a4a7a9699326092e0273",
+    "dspMemory": null,
     "before": {
       "frame": 29.1,
       "frameMax": 64.8,

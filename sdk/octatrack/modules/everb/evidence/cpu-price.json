@@ -8,6 +8,17 @@
   "result": {
     "id": "everb",
     "version": "0.1.2-experimental",
+    "dspMemory": {
+      "codeWords": 1602,
+      "claimWords": 0,
+      "stateWords": 132,
+      "bufferWords": 15870,
+      "slots": 2,
+      "cores": 2,
+      "instances": 8,
+      "low": 17604,
+      "high": 131220
+    },
     "before": {
       "frame": 41,
       "frameMax": 75,

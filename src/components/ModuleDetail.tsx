@@ -36,7 +36,7 @@ export function ModuleDetail({ module, selected, onToggle, addBlock, onSwap, bro
     configureTarget={module.id === USB_AUDIO_MODULE && !USB_AUDIO_PACKAGED && onConfigureUsbAudio ? 'usb-setup' : undefined}
     author={module.authorName} authorUrl={module.authorUrl} contributors={module.contributors} description={module.description}
     selected={selected} onToggle={onToggle} addBlock={addBlock} onSwap={onSwap} backHref="#library" backLabel="All modules"
-    preview={<ModuleAudioDetailPreview id={module.id} name={module.name}/>} resources={<ModuleResourceIndicators id={module.id} usbLayout={module.id === USB_AUDIO_MODULE && !USB_AUDIO_PACKAGED && onConfigureUsbAudio ? draft.layout : undefined} />}
+    preview={<ModuleAudioDetailPreview id={module.id} name={module.name}/>} resources={<ModuleResourceIndicators id={module.id} />}
     notice={(caution || moduleDocument.build) && <>{caution && <p className="module-caution" data-tier={caution.tier}><Icon name="warn" size={18} /><span><strong>{caution.badge}.</strong> {caution.detail}</span></p>}{moduleDocument.build && <p className="service-note" role="status">{moduleDocument.build.reason}</p>}</>}
     videoTarget={MODULE_VIDEOS[module.id] ? MODULE_VIDEO_SECTION : undefined}
     overviewIntro={<><ModuleVideo id={module.id} authorName={module.authorName} />{module.id === USB_AUDIO_MODULE && (USB_AUDIO_PACKAGED

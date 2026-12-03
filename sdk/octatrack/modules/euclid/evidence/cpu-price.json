@@ -8,6 +8,17 @@
   "result": {
     "id": "euclid",
     "version": "0.1.5-experimental",
+    "dspMemory": {
+      "codeWords": 396,
+      "claimWords": 0,
+      "stateWords": 64,
+      "bufferWords": 0,
+      "slots": 3,
+      "cores": 2,
+      "instances": 16,
+      "low": 460,
+      "high": 1816
+    },
     "before": {
       "frame": 41,
       "frameMax": 75,

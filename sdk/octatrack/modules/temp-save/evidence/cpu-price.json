@@ -8,6 +8,7 @@
   "result": {
     "id": "temp-save",
     "version": "0.1.1-experimental",
+    "dspMemory": null,
     "before": {
       "frame": 41,
       "frameMax": 74.2,

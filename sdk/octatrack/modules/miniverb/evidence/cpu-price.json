@@ -8,6 +8,17 @@
   "result": {
     "id": "miniverb",
     "version": "0.2.3-experimental",
+    "dspMemory": {
+      "codeWords": 538,
+      "claimWords": 0,
+      "stateWords": 64,
+      "bufferWords": 15870,
+      "slots": 2,
+      "cores": 2,
+      "instances": 8,
+      "low": 16472,
+      "high": 128548
+    },
     "before": {
       "frame": 41.2,
       "frameMax": 76.1,

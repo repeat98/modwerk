@@ -12,6 +12,7 @@ import { parseModuleDocument, requireModuleQualificationForPublication } from '.
 import { moduleNativeSourceSha256 } from './module-qualification.mjs'
 import { DRAFT, changedSince, draftRecord, draftedFields, fieldDiff, packageFacts, qualifyFolder, qualifyProblems, readEvidence, sourceHashOf } from './module-qualify.mjs'
 import { writePrice } from './octatrack-price.mjs'
+import { dspMemory } from './module-dsp-memory.mjs'
 import { STEPS, plan } from './test-procedure.mjs'
 
 const FIXTURE = resolve(import.meta.dirname, 'fixtures/module-qualify/mackity')
@@ -29,6 +30,11 @@ function mackityPackage() {
   data[38] = 26; data[39] = 3; data.writeUInt16BE(226, 44); data[46] = 1; data[47] = 32; data.write('Mackity', 50, 'latin1')
   return data
 }
+/** Mackity's run of 25 November 2026 read no memory map (it was optional then): a run from December reads one at every state
+ *  and carries the priced package's DSP memory. Test-only figures, added here so the real fixture stays as it was measured. */
+const MAP = { modulePoolBytes: 0, dspProgramWordsT1to4: 0, dspProgramWordsT5to8: 0 }
+const withMap = result => ({ ...result, dspMemory: dspMemory(mackityPackage()),
+  ...Object.fromEntries(['before', 'atRest', 'inUse'].filter(key => result[key]).map(key => [key, { ...result[key], allocation: MAP }])) })
 const UNMEASURED = { label: 'Storage', display: 'Not measured', value: null, unit: 'unknown', method: 'unmeasured', conditions: 'No measurements exist yet.', source: 'TESTING.md' }
 
 /** Mackity in a scratch checkout: listed or a draft; `fresh` takes away everything module:qualify writes, as before the release. */
@@ -53,7 +59,8 @@ function layout({ draft = false, fresh = false } = {}) {
   const record = fixture('procedure.json')
   record.build.package = { path: join(procedure, 'mackity.mwrm'), sha256: sha }
   writeFileSync(join(procedure, 'procedure.json'), JSON.stringify(record, null, 1) + '\n')
-  writeFileSync(join(procedure, 'price.json'), readFileSync(join(FIXTURE, 'price.json')))
+  const price = fixture('price.json')
+  writeFileSync(join(procedure, 'price.json'), JSON.stringify({ ...price, results: price.results.map(withMap) }, null, 1) + '\n')
   return { root, folder, procedure, sha, document }
 }
 
@@ -73,7 +80,7 @@ it('drafts a draft\'s whole release record from Mackity\'s evidence, its price a
   // The price and the curve, as device:price --write would have written them into a listed module.
   const real = fixture('cpu-price.json'), price = JSON.parse(files['evidence/cpu-price.json'])
   expect(price).toMatchObject({ module: 'mackity', version: '0.1.0-experimental', base: BASE, seconds: 8, readings: 3, measuredAt: real.measuredAt, inputs: { transport: 'playing' } })
-  expect(price.result).toEqual(real.result)
+  expect(price.result).toEqual(withMap(real.result))
   expect(drafted.resources.cpuPrice).toMatchObject({ value: 0.1, unit: 'percent-of-frame', measure: 'frame-interrupt', date: '2026-11-25', source: 'evidence/cpu-price.json' })
   expect(drafted.resources.cpuPrice.conditions).toMatch(/3 readings of 8 s a state\. Frame interrupt 32\.2 % before, 32\.2 % installed and used nowhere, 32\.3 % on T1 FX2/)
   const curve = JSON.parse(files['evidence/frame-cost.json']), realCurve = fixture('frame-cost.json')
@@ -157,8 +164,8 @@ it('test:procedure --price-base has step 9 write the price and the curve into th
 
 it('device:price --write puts a draft\'s price beside it, in sdk/drafts', () => {
   const { root, folder } = layout({ draft: true, fresh: true }), price = fixture('price.json')
-  const said = writePrice({ root, result: price.results[0], base: BASE, scene: price.scene, seconds: price.seconds, measuredAt: price.measuredAt, readings: price.readings, inputs: price.inputs })
+  const said = writePrice({ root, result: withMap(price.results[0]), base: BASE, scene: price.scene, seconds: price.seconds, measuredAt: price.measuredAt, readings: price.readings, inputs: price.inputs })
   expect(said).toBe('wrote 0.1 % of a frame into sdk/drafts/mackity/octamod.module.json and its readings into evidence/cpu-price.json')
-  expect(JSON.parse(readFileSync(join(folder, 'evidence/cpu-price.json'), 'utf8')).result).toEqual(fixture('cpu-price.json').result)
+  expect(JSON.parse(readFileSync(join(folder, 'evidence/cpu-price.json'), 'utf8')).result).toEqual(withMap(fixture('cpu-price.json').result))
   expect(JSON.parse(readFileSync(join(folder, 'octamod.module.json'), 'utf8')).resources.cpuPrice.value).toBe(0.1)
 })

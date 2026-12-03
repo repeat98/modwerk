@@ -13,6 +13,17 @@
     "id": "ringbank",
     "version": "0.1.0-experimental",
     "packageSha256": "8ee6b57e1fb89aa4e51e5f83b8a12e4e0175131de93f7bec018424d9de184e68",
+    "dspMemory": {
+      "codeWords": 571,
+      "claimWords": 0,
+      "stateWords": 132,
+      "bufferWords": 0,
+      "slots": 3,
+      "cores": 2,
+      "instances": 16,
+      "low": 703,
+      "high": 3254
+    },
     "before": {
       "frame": 46.3,
       "frameMax": 93.5,

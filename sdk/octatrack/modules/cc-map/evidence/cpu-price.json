@@ -9,6 +9,7 @@
     "id": "cc-map",
     "version": "0.1.2-experimental",
     "packageSha256": "c7cd39a5f645d69279d3a288c40b8366e6638acdc042cf0fe68dfb9964a68ea2",
+    "dspMemory": null,
     "before": {
       "frame": 32.7,
       "frameMax": 70.5,
