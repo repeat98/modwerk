@@ -24,7 +24,7 @@ Build: revision `4b6d19e274fe`, package `loopbox.mwrm` SHA-256 `4537ab44f4d176c3
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../loopbox.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
 | 11 | Agent by hand | unit | passed: on 4537ab44, the pattern played 8 s at TIME 1/2, RPT 1, TAIL 127, WIDE 127 (the heads' changeover between chunks, the stereo side and the tail; freeze-set.png), frame interrupt peak 87.4 %, latest entry 7.4 us late while playing, no skipped frame, stall or crash; STOP, Part reloaded, the trial rolled back. Before PLAY the guard noted one entry 306 us late (0 in its 80-190 us window), most likely at the pick. MAIN and CUE not recorded over USB: the recorder is not built on this computer | `device try`, `pick:T1:FX2:LOOPBOX`, `png:`, `guard`, `late`, `health`, `stall`, `reload` | freeze-set.png |
-| 12 | Submitter's own stage | unit | to do: the author's listening, Keep and power cycle |  |  |
+| 12 | Submitter's own stage | unit | done on 4537ab44: see the author's stage below |  |  |
 
 #### Edge cases for this change
 
@@ -61,9 +61,13 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package 4537ab44f4d1, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 1 to 11; the developer's stage not yet.
+Tested on a unit: package 4537ab44f4d1, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 1 to 11; the developer's stage on 4537ab44: kept, listened, Part and power cycle survived.
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
+
+#### The author's stage (package 4537ab44)
+
+2 December 2026, the author's MKII on its flashed base ddb56b72 (OS 1.40C) after a power cycle: package 4537ab44 kept with `npm run device -- try --accept` beside the 26 kept modules (the card set read 27 modules after, nothing removed; no crash, stall, freeze or skipped track logged). Asked to put Loopbox on a track's FX2 and play it, save and reload the Part (and optionally the project), power-cycle and check it is still there with the same settings and sound. Reported: "everything sounds good and survived".
 
 ## Stock flows
 
