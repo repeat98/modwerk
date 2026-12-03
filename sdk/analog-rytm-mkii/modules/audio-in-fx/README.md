@@ -67,7 +67,7 @@ With all three knobs at 0 and nothing locked, both handlers return before touchi
 - With SIDE HPF at its lowest steps, a return that has faded to a few bits but not to silence keeps a steady offset of up to about -129 dBFS between left and right, depending on what played before (a model of the filter's arithmetic, as in 0.4.0; 300Hz leaves -158 dBFS). A return at exact silence is left untouched.
 - A side within about 1.5 dB of full scale (L and R both that loud and opposite) clips in the filter just above the corner, where the filter takes out the most; 0.4.0 clipped there from about 2 dB below full scale. In a model a sine there stays clean to -2 dBFS, the mid is untouched, and the filter is back to normal once the loud side stops (within 4 LSB a quarter second later).
 - SIDE HPF filters only the delay's and the reverb's returns: the drums, AUDIO IN through D and EXT IN keep their stereo.
-- SIDE HPF costs about 2,800 instructions a block while both effects sound, against 0.4.0's 1,890 (rytm-emu's CPU core); 0.4.0 came to about 1.8 % of the audio block, so about 2.7 % now, an estimate, not measured on a unit. At OFF it returns after 10 instructions and leaves every audio word as stock wrote it.
+- SIDE HPF takes 2.5 % of the audio block while both effects sound, measured on the author's unit (0.4.0, not measured there: about 1.8 % estimated; 2,800 instructions a block against 1,890 in rytm-emu's CPU core). At OFF it returns after 10 instructions and leaves every audio word as stock wrote it.
 - Mono is not saved.
 - Mono is L + R, so one cable in either jack plays at its level on both sides, and a loud stereo source can clip digitally, ahead of DIST.
 - Level, noise and latency have not been measured on a unit. In rytm-emu a sine at -8.7 dBFS on AUDIO IN, D at 110, peaks at 4442 in the analog mix, against 5897 for the default kit's BD, 5362 for SD and 4489 for CH; 127 is 2.5 dB up.
@@ -75,7 +75,7 @@ With all three knobs at 0 and nothing locked, both handlers return before touchi
 
 ## Tests and measurements
 
-0.4.1's filter runs word for word as a model of its arithmetic (`tools/shpf_tables.py`) on rytm-emu's CPU core: -72, -48, -24 and -3 dB at an eighth, a quarter, half and all of the corner, at 10, 20, 40, 100 and 300 Hz. Not yet measured on a unit.
+0.4.1's filter runs word for word as a model of its arithmetic (`tools/shpf_tables.py`) on rytm-emu's CPU core: -72, -48, -24 and -3 dB at an eighth, a quarter, half and all of the corner, at 10, 20, 40, 100 and 300 Hz. On the author's unit (SH02, by the test rig), with SIDE HPF at 300Hz on a ping-pong delay, the side of MAIN fell 41 dB at 30-60 Hz and 31 dB at 60-120 Hz (0.3.0's 2-pole: 28.5 and 19; the deepest an audio interface's inputs could show), the mid within 0.12 dB, PRE and POST alike.
 
 On the author's Analog Rytm MKII (0.1.0: AC20, AC21; 0.3.0: LMC3, 0.3.1: IF33 and 0.4.0: FS50, by the test rig) and in rytm-emu, on the builds named in [TESTING.md](TESTING.md). 0.3.2's range (from 10 Hz) has run in rytm-emu and in a model of the filter's arithmetic only, not on a unit: the model gives -3.0 dB at the corner and -12.3 dB an octave below it at 10, 20, 40, 100 and 300 Hz. With 0.3.0's LOW MONO at 300Hz on a ping-pong delay, the side of MAIN fell 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz while the mid moved at most 0.06 dB. 0.4.0 on the unit: with BD's output in AUDIO IN and E at 127, a hit came back from the delay as echoes on MAIN, and none with E at 0. Level, noise and latency are not measured: the emulator models the analog stages roughly.
 

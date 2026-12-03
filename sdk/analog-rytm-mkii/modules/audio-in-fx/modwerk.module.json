@@ -121,15 +121,15 @@
     "memoryBytes": 1107,
     "fastBytes": 0,
     "load": {
-      "display": "D, E: 0.65 % and 1.3 % of a block; F: about 2.7 % while effects sound, 0.4 % at rest (estimates)",
+      "display": "D, E: 0.65 % and 1.3 % of a block; F: 2.5 % while effects sound (measured), 0.4 % at rest (estimate)",
       "method": "static",
-      "conditions": "D and E: static estimate, about 28 instructions a frame each above 0, at the Rytm guide's 0.023 % of a block per instruction a frame. F: 0.4.0's rytm-emu instruction and cache-line counts (about 1,930 instructions and 29 code-line refills a block with both effects sounding, 0.3 % with both silent, 0.05 % at OFF), turned into time with the Rytm DSP study's model, scaled by 0.4.1's instruction count in rytm-emu's CPU core (2,795 against 1,887). Not measured on a unit."
+      "conditions": "D and E: static estimate, about 28 instructions a frame each above 0, at the Rytm guide's 0.023 % of a block per instruction a frame. F: measured on the author's MKII (SH02, a timer meter around the handler): 2.48 % of the block with both effects sounding, 0.12 % at OFF with the meter's own share. At rest (both returns silent) estimated from 0.4.0's rytm-emu counts (0.3 %) scaled by 0.4.1's instruction count (one return at zero 1,552 against 1,095). Not measured on a unit."
     }
   },
   "evidence": {
     "tier": "author-hardware",
     "moduleVersion": "0.4.1-experimental",
-    "sourceSha256": "ed5bbee21427992986c238baac143dcdd9d2e84dfa6a1c9b6f16942208899a11",
+    "sourceSha256": "b00e4da254cc6fe77174d69a4e8648a9516ae2f91ee7e0025c40bce4f2918943",
     "reports": [
       "TESTING.md"
     ],
@@ -139,10 +139,9 @@
       "testedOn": "2026-12-03",
       "tester": "npp1993",
       "durationMinutes": null,
-      "summary": "0.4.0 ran on npp1993's Analog Rytm MKII, OS 1.74, as FS50: the author's set of 24 modules with this package, on a development base with the hook ev_fx_sends, booted from RAM, by the test rig. BD's output was patched into AUDIO IN. With E at 127 a BD hit came back as echoes every 0.35 s on MAIN (-33 to -49 dBFS); with E at 0 only the dry hit. D at 127 raised the hit by 8 dB. F still read OFF, 10Hz, 100Hz, 300Hz.",
+      "summary": "0.4.1 ran on npp1993's Analog Rytm MKII, OS 1.74, as SH02 (image CRC 1dcd2e75): the author's set of 25 modules with this package and a private cost meter, on a development base with the hook ev_fx_sends, booted from RAM, by the test rig. BD into a full-width ping-pong delay, one hit with F at OFF and one with F on, MAIN read from an audio interface's inputs (Overbridge gave zeros that day) and corrected for their 1.8 dB L/R gain difference: with F at 300Hz the side fell 41 dB at 30-60 Hz and 31 dB at 60-120 Hz (0.3.0's 2-pole on the same case: 28.5 and 19), 12.5 dB at 120-240 Hz, and not above 480 Hz; at 100Hz 22 dB at 30-60 Hz and 4 dB at 60-120 Hz; the same PRE and POST. The mid moved at most 0.12 dB below 2 kHz. SIDE HPF took 2.48 % of the audio block with both returns sounding (23,474 blocks; longest 3.1 %), 0.12 % at OFF with the meter's own share. The page reads SIDE HPF, F 10Hz and 300Hz.",
       "limitations": [
-        "0.4.1's 4-pole SIDE HPF has not run on a unit yet: this record, and its source hash, are 0.4.0's.",
-        "It ran under the rig only, not played by hand, and on a development base in the author's set, not on the published base alone: the base hook is not released yet.",
+        "It ran under the rig only, not played by hand, in the author's set, not on the published base alone. Below about 60 Hz with F at 300Hz the cut measured is the interface's floor, not the filter's: a model of the filter's arithmetic gives -72 dB at an eighth of the corner. AUDIO IN through D and E did not run on 0.4.1: that code is 0.4.0's, run as FS50.",
         "The source hash covers build.json and src/ (each file's SHA-256, by path, in one JSON object)."
       ]
     },
@@ -150,7 +149,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.4.0 (AUDIO IN through the base's ev_fx_sends) on the author's Analog Rytm MKII (FS50, rig): E at 127 puts a BD hit from AUDIO IN into the delay (echoes on MAIN), E at 0 does not, D raises it 8 dB; in rytm-emu 0.3.2 and 0.4.0 left the same words in both sends and the delay's output. 0.3.2 (IF34): F reads OFF, 10Hz, 100Hz, 300Hz. 0.3.0 (LMC3): LOW MONO on MAIN, side down 28.5 dB at 30-60 Hz. 0.1.0 (AC20, AC21): levels, locks, saves, the mono tap.",
+    "summary": "0.4.1 (SIDE HPF at 24 dB an octave) on the author's Analog Rytm MKII (SH02, rig): at 300Hz the side of a ping-pong delay fell 41 dB at 30-60 Hz and 31 dB at 60-120 Hz (0.3.0: 28.5 and 19), the mid within 0.12 dB; 2.48 % of the block. 0.4.0 (AUDIO IN through the base's ev_fx_sends) on the author's Analog Rytm MKII (FS50, rig): E at 127 puts a BD hit from AUDIO IN into the delay (echoes on MAIN), E at 0 does not, D raises it 8 dB; in rytm-emu 0.3.2 and 0.4.0 left the same words in both sends and the delay's output. 0.3.2 (IF34): F reads OFF, 10Hz, 100Hz, 300Hz. 0.3.0 (LMC3): LOW MONO on MAIN, side down 28.5 dB at 30-60 Hz. 0.1.0 (AC20, AC21): levels, locks, saves, the mono tap.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",

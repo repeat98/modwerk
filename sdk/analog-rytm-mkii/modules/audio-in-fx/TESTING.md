@@ -20,7 +20,19 @@ Why Butterworth and not Linkwitz-Riley (two Q 0.707 stages): Linkwitz-Riley is -
 
 The independent review (a subagent given the code, not these results) found one defect, fixed before the tables above were made: the sum removed, g (lowA + lowB), reached 1.82 times the side just above the corner and clipped in its accumulator from -5.2 dBFS, against -2.1 dBFS for 0.4.0. The loop now forms h = g/2 (lowA + lowB) and removes it twice, as 2h in one word while that fits; the same word still goes to both sides, so the mid stays exact. It also found the page capture stale (re-captured, below) and three wording slips, all fixed.
 
-Not tested yet on 0.4.1: the unit (sound, cost), the release package, play by hand.
+### On the unit (SH02, 3 Dec 2026, by the test rig)
+
+SH02: RC50's 25 modules with this package (after the review's fix, 8164e14d3) and a private cost meter (handlers at ev_render_in and around SIDE HPF's ev_render_out slot, reading the DMA timer), on a development base with the hook ev_fx_sends, linked with RC50's storage lock (layout 0xf564613e, the same as 0.4.0's), booted from RAM on the author's Analog Rytm MKII, OS 1.74; image CRC 1dcd2e75, set CRC 3b6de05f. The flash (RC49) was not touched. Run by the rig, not played by hand.
+
+| Case | What ran | Result |
+| --- | --- | --- |
+| `ifr-shpf-text` | the page, F at OFF, the first step, 100 Hz and the top | the header reads SIDE HPF; F reads 10Hz and 300Hz (screens looked at, not yet kept as references) |
+| `ifr-shpf-sound-300`, `-100`, `-post-300`, `-post-100` | LMC3's case: 120 BPM, BD (DEC 55) fully into a full-width ping-pong delay (TIME 1/4, X on, WID +63, FDBK 40), DEL PRE, then POST; one hit with F at OFF, one with F on; MAIN L and R kept as WAVs and cut into octaves from 30 Hz to 3.84 kHz offline, from 120 ms after the hit | Overbridge read exact zeros (the Mac's audio, as before), so MAIN was read from the 16A's inputs 11 and 12: their L/R gain differs by 1.8 dB PRE and 1.5 dB POST (the same in both cases of each), which leaks the mid into L - R, so the side is taken as L - kR with that k. Side, F on against OFF, PRE: at 300Hz -41.3, -30.8, -12.5, -5.3 dB at 30-60, 60-120, 120-240, 240-480 Hz, +0.3 to +0.6 above 480 Hz; at 100Hz -21.8, -3.8, then +0.2 to -0.2. POST: 300Hz -39.9, -30.9, -12.5, -5.2; 100Hz -21.6, -3.7. Without k the deepest is -19 to -21 dB. The mid (L + kR) within 0.12 dB below 1.9 kHz, 0.23 to 0.30 dB at 1.9-3.8 kHz, where the two hits differ. LMC3 (0.3.0's 2-pole, Overbridge, the same case at 300Hz): -28.5 dB at 30-60 Hz, -19 at 60-120 |
+| `ifr-shpf-cost-sh02` | BD fully into the delay (FDBK 64) and the reverb, a hit every 400 ms for 12 s with F at 300Hz, then at OFF, then 4 s after the hits at 300Hz; the meter read at each window's ends | SIDE HPF 2,180 timer ticks a block of 88,000: 2.48 % with both returns sounding (23,474 blocks), 2.47 % in the tail; 0.12 % at OFF (the meter's own handlers included); the longest handler 2,686 ticks, 3.05 %. 0.4.0 was not run on the unit for this; rytm-emu's instruction count puts it at about 1.8 % |
+
+The cut measured below about 60 Hz at 300Hz is the interface path's floor, not the filter's: the model gives -72 dB at an eighth of the corner,. The PRE run's k is the one that best cancels the side at 30-60 Hz with F on, so the 30-60 Hz figure is a bound, not a measurement of the filter.
+
+Not tested on 0.4.1: AUDIO IN through D and E (that code is 0.4.0's, run as FS50), the release package, play by hand, a power cycle with a saved F.
 
 ## 0.4.0-experimental: AUDIO IN through the base's ev_fx_sends
 
