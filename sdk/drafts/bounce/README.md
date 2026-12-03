@@ -21,7 +21,7 @@ Category: **system**. It rewrites a track's Part and pattern when the musician a
 | After bouncing a Grain or synth track | The take is in, and the bottom line reads BOUNCED: T*n* PICK FLEX. Pick FLEX for that track in the machine chooser: Bounce then makes it play the take. Until then the machine plays on unchanged. |
 | FUNC+PART > BOUNCE > UNDO | Restores the last bounce's or reset's track: machine, FX, every page, slots, trigs, locks, and the merged tracks' mutes. |
 
-BOUNCE shows the merge as inverted track names and on trig keys 1-8 (every track you can tap yellow, the tracks in the take green; T8 dark while MASTER TRACK is on) until the take ends, then PRESS PLAY, WAITS FOR PATTERN START or RECORDING ONE PASS, and at the end BOUNCED, SAVED AS with the file's name, or the reason it refused. While stock writes the WAV, its own screens show.
+BOUNCE shows the merge as inverted track names and on trig keys 1-8 (the active track red, merged tracks green, every other track you can tap yellow; T8 dark while MASTER TRACK is on) until the take ends, then PRESS PLAY, WAITS FOR PATTERN START or RECORDING ONE PASS, and at the end BOUNCED, SAVED AS with the file's name, or the reason it refused. While stock writes the WAV, its own screens show.
 
 ## Usage
 

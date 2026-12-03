@@ -226,6 +226,10 @@ The takes' WAV files stay on the developer's card (UNDO never deletes them).
 
 Once during the run, stock's Part Edit window was open on PART's actions, SAVE ALL highlighted. No script had sent FUNC+PART at that point, and it was closed without YES. The saved Part was checked afterwards and was unchanged.
 
+**3 December 2026, the developer at the unit**, after this run. The developer's report, not a test record:
+- **Lamps.** The 0.4.0 build showed tappable keys yellow and the tracks in the take green. On their request the active track is now red, merged tracks green and the other tappable tracks yellow (the keys have only red and green, so no white). The red build is built but not yet seen.
+- **Power cycle.** After a bounce, a project save and a power cycle, the take was still there ("power cycle works").
+
 ## Stock flows
 
 Not tested. To compare with and without the module: REC alone (grid recording), TRACK + REC1/2/3 sampling, recorder trigs and RLEN, CUE routing and Studio mode, Part Edit's stock rows, Part Reload and Save, project save and reload, stock track mute.
