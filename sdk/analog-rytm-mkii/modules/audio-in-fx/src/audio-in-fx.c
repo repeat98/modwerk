@@ -9,7 +9,7 @@
 // stock saves them with the kit and gives them parameter locks, scene and performance locks, copy, clear and
 // paste. Both at 0 leave every word as stock wrote it.
 //
-// Knob F, LOW MONO (lowmono.s does the audio): OFF, or 40 to 300 Hz, below which both returns lose their side. It
+// Knob F, LOW MONO (lowmono.s does the audio): OFF, or 10 to 300 Hz, below which both returns lose their side. It
 // is a hidden id on one of the FX words 38 to 41, which hold the kit's mod storage: this mod declares a 31-bit kit
 // field, which always contains one whole word, and points the id at that word at ev_project. Stock then treats it
 // as its own FX parameter (the base saves edits of those words into the kit, fxguard.s, and their step locks,
@@ -42,7 +42,7 @@ enum { IN, FX, LM, KNOBS };
                                         // parameter, scene and performance locks applied, smoothed
 #define KNOB_D 3                        // encoder D
 #define SNAP_UNITY 110                  // FUNC + turn stops at 0, here and 127: stock's default VOL
-#define SNAP_LM 58                      // LOW MONO's middle stop: 100 Hz
+#define SNAP_LM 86                      // LOW MONO's middle stop: 100 Hz
 #define SNAP_TOP 127
 #define KEY_FUNC 0x80
 #define KEY_TRIG_LAST 0x0f
@@ -128,14 +128,15 @@ static const int snap_mid[KNOBS] = { SNAP_UNITY, SNAP_UNITY, SNAP_LM };
 STORE_FIELD(audio_in_fx_low_mono);       // 31 kit bits: one whole FX word among them
 extern volatile int lm_eng;             // lowmono.s: the engine word it plays
 
-// LOW MONO's corner in Hz, as lowmono.s's table: 40 x 7.5^((v - 1) / 126); 0 is OFF.
+// LOW MONO's corner in Hz, as lowmono.s's table: 10 x 10^((v - 1) / 85) up to 100 Hz at 86, then
+// 100 x 3^((v - 86) / 41) to 300 Hz at 127 (2.7 % a step throughout); 0 is OFF. Until 0.3.1 the range was
+// 40 to 300 Hz, 40 x 7.5^((v - 1) / 126): a value saved then plays lower now.
 static const uint16_t lm_hz[128] = {
-    0, 40, 41, 41, 42, 43, 43, 44, 45, 45, 46, 47, 48, 48, 49, 50, 51, 52, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61,
-    62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 75, 76, 77, 78, 80, 81, 82, 83, 85, 86, 88, 89, 90, 92, 93, 95,
-    96, 98, 100, 101, 103, 104, 106, 108, 110, 111, 113, 115, 117, 119, 121, 123, 124, 127, 129, 131, 133, 135, 137,
-    139, 141, 144, 146, 148, 151, 153, 156, 158, 161, 163, 166, 169, 171, 174, 177, 180, 183, 186, 189, 192, 195,
-    198, 201, 204, 208, 211, 214, 218, 221, 225, 229, 232, 236, 240, 244, 248, 252, 256, 260, 264, 268, 273, 277,
-    281, 286, 291, 295, 300
+    0, 10, 10, 11, 11, 11, 11, 12, 12, 12, 13, 13, 13, 14, 14, 15, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20,
+    21, 21, 22, 23, 23, 24, 24, 25, 26, 27, 27, 28, 29, 30, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43,
+    44, 46, 47, 48, 49, 51, 52, 54, 55, 57, 58, 60, 61, 63, 65, 67, 68, 70, 72, 74, 76, 78, 81, 83, 85, 87, 90, 92,
+    95, 97, 100, 103, 106, 108, 111, 114, 117, 121, 124, 127, 131, 134, 138, 142, 146, 149, 154, 158, 162, 166,
+    171, 176, 180, 185, 190, 195, 201, 206, 212, 218, 223, 229, 236, 242, 249, 255, 262, 270, 277, 284, 292, 300
 };
 
 // The whole FX word inside the field: its first bit, rounded up to a word.
@@ -391,7 +392,7 @@ static int delta(void *view, int32_t id, int32_t d, int32_t func)
 
 static int scene_or_perf(void *brain);
 
-// LOW MONO in hertz ("OFF", "40Hz" .. "300Hz"), but in scene and performance mode, where a value can be an offset,
+// LOW MONO in hertz ("OFF", "10Hz" .. "300Hz"), but in scene and performance mode, where a value can be an offset,
 // as a plain number like D and E.
 static int text(struct core_text *t)
 {
