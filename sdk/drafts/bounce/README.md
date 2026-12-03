@@ -1,6 +1,6 @@
 # Bounce In Place
 
-Version 0.4.0 · by @seniorspiz · a draft: 0.4.0 passed the test procedure's unit steps on one MKII in RAM; its trig key lamps are not yet checked by eye ([TESTING.md](TESTING.md)).
+Version 0.4.0 · by @seniorspiz · experimental: 0.4.0 passed the test procedure's unit steps on one MKII in RAM, and its developer's own test (a project save, reload and power cycle, the lamps and the popup) on the same unit, as reported ([TESTING.md](TESTING.md)).
 
 ## Overview
 
@@ -59,11 +59,11 @@ It has no code in the frame interrupt (no detour, no `rests` hook), so there is 
 - Seen in the emulator (TESTING.md): CUE and SRC3 = the track both carry a track after its FX. The pattern's trig and lock layout is mapped. Still open: the same on a unit, Studio mode cue, MAIN TO CUE, and whether a take follows the track's LEVEL.
 - The WAV is never deleted by Bounce: UNDO gives the track its old settings back and leaves the file on the card and the buffer's link to it. A later recording into the same buffer replaces the take in the buffer, as stock does.
 - The trig key lamps are written in stock's steady LED bytes for keys 1-8 only while BOUNCE is open or armed, and patch no stock site. Another module that lights trig keys 1-8 at the same moment would be overdrawn until BOUNCE closes; none does today.
-- 0.4.0 ran on one MKII (development twin, RAM only): bounce, merge and RESET TRACK, each undone. CPU: nothing measurable at rest; about 6 points of the frame interrupt while a take records (TESTING.md).
+- 0.4.0 ran on one MKII (development twin, RAM only): bounce, merge and RESET TRACK, each undone; its developer saved, reloaded and power cycled a project with bounces. CPU: nothing measurable at rest; about 6 points of the frame interrupt while a take records (TESTING.md). Not yet run on an MKI.
 
-### What the 0.4.0 prototype does and does not do yet
+### What 0.4.0 does and does not do yet
 
-0.3.0 ran on its developer's MKII in a RAM trial; 0.4.0 adds the trig key lamps ([TESTING.md](TESTING.md)). Its limits:
+Its limits ([TESTING.md](TESTING.md)):
 
 - **A full card.** When the WAV can't be written (stock shows its own error, or no answer comes within 30 s), BOUNCE reads NOT SAVED: TAKE IN BUFFER / SAVE IT IN AUDIO EDITOR until you press a key. The track still plays the take from its recorder buffer: free some space, then save it from the Audio Editor (AED) before a power cycle empties the buffer.
 - **Where the WAV goes.** Always `<project>/BOUNCES/`, whatever SAVE SAMPLES TO says, so bounces stay with their project and out of the set's shared AUDIO pool. The project records it as `BOUNCES/<name>.wav`. A project that was never saved has no folder yet; its bounces go to `<set>/AUDIO/BOUNCES/`. PROJECT > SAVE TO NEW copies the `BOUNCES` folder into the new project, so the takes come along.
@@ -85,7 +85,7 @@ Design and code by @seniorspiz, MIT (LICENSE). Track Solo's LED level handling a
 
 ## Screens and audio
 
-None yet.
+None yet: no screenshots or audio are published for 0.4.0.
 
 ## Develop
 

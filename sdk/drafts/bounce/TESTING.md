@@ -171,7 +171,7 @@ The stem levels vary by run: three readings in a row, with nothing changed, gave
 
 Changed after this run, built but not run: every save that fails (stock's error, no answer within 30 s, which a full card gives, no free name, the pool not ready) now shows NOT SAVED: TAKE IN BUFFER / SAVE IT IN AUDIO EDITOR until a key, instead of a short message or closing silently after 100 s. The developer's suggestion, 3 December 2026.
 
-Changed after this run, built but not run: the colours. At the developer's request (3 December 2026) every key that can be tapped lights yellow (the trig keys have no white) and the tracks in the take green, the active one included; key 8 stays dark while MASTER TRACK is on.
+Changed after this run, built but not run: the colours. At the developer's request (3 December 2026) every key that can be tapped lights yellow (the trig keys have no white) and the tracks in the take green, the active one included; key 8 stays dark while MASTER TRACK is on. (Later the destination went back to red, as the README describes; the developer saw that version, package `cc70165e`.)
 
 Not tested in 0.4.0: the lamps on a unit (MKII or MKI), by eye; another module lighting trig keys 1-8 at the same time; everything still open from 0.3.0.
 
@@ -202,7 +202,7 @@ Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mo
 | SAVE TO NEW | stopped, PROJECT > SAVE TO NEW, a new name, YES | SYNCING PROJECT, SAVING AS NEW, THE NEW PROJECT IS NOW ACTIVE. The new project folder has its own `BOUNCES/` holding `B1-261203-2156.wav` (byte for byte the same as the original) and its `.ot`, and its `project.work` names `PATH=BOUNCES/B1-261203-2156.wav` |
 | FUNC+SRC | T2, FUNC+SRC | SRC SETUP opens on the MACHINE list (STATIC, FLEX, THRU, NEIGHBOR, PICKUP), where the player picks FLEX |
 
-**The popup on the unit, as reported by the developer:** package `1dcee07b` in a RAM trial on their MKII, release base `ddb56b72`, a Grain or synth track bounced. The trial's readout went RECORDING, then the popup (phase 9) for about 48 s, then the strip (phase 6), then the saved message (phase 4), and then closed, with no refusals: the popup appeared, a key closed it, FLEX was picked, and the take was saved. The developer found the popup too big and detailed, so it now has two lines: TAKE RECORDED, then CHANGE T*n* TO FLEX. The two-line version has not been seen yet. Only a Grain or synth track reaches it, and the emulator has none, so it waits for the unit. Not tested either: reloading the new project.
+**The popup on the unit, as reported by the developer:** package `1dcee07b` in a RAM trial on their MKII, release base `ddb56b72`, a Grain or synth track bounced. The trial's readout went RECORDING, then the popup (phase 9) for about 48 s, then the strip (phase 6), then the saved message (phase 4), and then closed, with no refusals: the popup appeared, a key closed it, FLEX was picked, and the take was saved. The developer found the popup too big and detailed, so it now has two lines: TAKE RECORDED, then CHANGE T*n* TO FLEX. The two-line version was then seen on the unit with package `196de6d7` ([below](#the-040-test-procedure-on-the-release-candidate)). Reloading a project made with SAVE TO NEW: not tested.
 
 ## The 0.4.0 test procedure on the unit
 
@@ -299,14 +299,16 @@ Once during the run, stock's Part Edit window was open on PART's actions, SAVE A
 | UNDO after the merge | UNDONE; mutes back to 0; the Part equalled its saved copy |
 | RESET TRACK on T4, then UNDO | RESET T4: STOCK STATIC TRACK, NO TRIGS, NO LOCKS, YES: RESET NO: BACK; YES: TRACK RESET; UNDO: UNDONE, the Part equalled its saved copy |
 
-**An unexplained popup.** After the first merge, stock's PART menu (RENAME, RELOAD, SAVE, SAVE ALL, with SAVE ALL highlighted) was open over the main screen. It was found at the next screenshot, about two minutes after the take. No script had sent PART or FUNC+PART in that trial, and in the earlier 0.4.0 run the same window turned up once. It was closed with NO, and the saved Part was unchanged. It did not come back in the second merge (screenshots every 1.5 s for 21 s), after the UNDO that restored the mutes, or in the three plain bounces. Cause not found: Bounce's mute redraw call ran in the UNDO without it, and a key pressed at the unit was not ruled out.
+**An unexplained popup.** After the first merge, stock's PART menu (RENAME, RELOAD, SAVE, SAVE ALL, with SAVE ALL highlighted) was open over the main screen. It was found at the next screenshot, about two minutes after the take. No script had sent PART or FUNC+PART in that trial, and in the earlier 0.4.0 run the same window turned up once. It was closed with NO, and the saved Part was unchanged. It did not come back in the second merge (screenshots every 1.5 s for 21 s), after the UNDO that restored the mutes, or in the three plain bounces. Cause not found: Bounce's mute redraw call ran in the UNDO without it, and a key pressed at the unit was not ruled out. The developer never saw it in their own runs and takes it for an artefact of the agent's scripted session on the development twin; it stays recorded here as seen only there.
+
+**The developer's own test of package `196de6d7`, as reported** (3 December 2026, the same MKII, in a RAM trial, never kept):
+- the two-line popup, TAKE RECORDED / CHANGE T*n* TO FLEX, read right;
+- a project save, reload and power cycle, and playing the bounced tracks, worked as they did on the earlier 0.4.0 builds (reported as "tested ... too", without details per step).
 
 **Not run:**
 - the soak;
-- a project save and reload, and a power cycle, on this package (the developer reported one on an earlier 0.4.0 build);
 - a WAV save onto a full card;
 - a project never saved;
-- the two-line popup seen by eye;
 - the submitter's stage 12.
 
 ## Stock flows
