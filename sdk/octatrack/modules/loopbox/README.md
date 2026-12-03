@@ -1,6 +1,6 @@
 # Loopbox
 
-Version 0.1.1-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 4537ab44, steps 1-11); the author kept it, listened and power-cycled: "everything sounds good and survived".
+Version 0.1.1-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 4dc3d0cc, steps 1-11); the author kept it, listened and power-cycled: "sounds good, everything survived".
 
 ## Overview
 
@@ -69,5 +69,5 @@ Captured over USB on the author's Octatrack (OS 1.40C, base ddb56b72); see `medi
 
 ## Develop
 
-- Hear it: `npm run module:dev -- loopbox --cycles 346 --cycles-kind executed --state 123 --buffer 15870 --slots fx2`.
+- Hear it: `npm run module:dev -- loopbox --cycles 363 --cycles-kind executed --state 123 --buffer 15870 --slots fx2`.
 - Check it: `npm run module:doctor -- loopbox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.
