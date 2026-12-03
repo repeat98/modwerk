@@ -317,15 +317,15 @@
       "tables": true,
       "abi": 8,
       "features": 131,
-      "sites": 14,
+      "sites": 15,
       "copies": 9,
       "fills": 0,
-      "version": "0.2.4-experimental",
+      "version": "0.2.5-experimental",
       "name": "Mute Modes",
       "module": "73bab3b1",
-      "bytes": 3026,
-      "sha256": "7542f10c56b431761bdd9b4f44a7a3ccb6d4851f31e2c4bb519281dd5d0b6b8c",
-      "path": "octatrack-modules/mute-modes/0.2.4-experimental.mwrm"
+      "bytes": 3222,
+      "sha256": "0c80d1a1b69e4909b3de1f558ed576d8a006ebc892863de396eae9455864bd11",
+      "path": "octatrack-modules/mute-modes/0.2.5-experimental.mwrm"
     },
     {
       "id": "sidechain-compressor",

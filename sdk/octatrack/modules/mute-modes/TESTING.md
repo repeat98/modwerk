@@ -2,6 +2,53 @@
 
 Recorded 7 October 2026 for `0.1.0-experimental`; 0.2.0 to 0.2.4 below, upstream `6f9e5bc9db0ae9fa99fa2f2a0f4de1fdb8e9a136` (0.2.2: sambanks/octabam `08bffd529c0f301708bcb2d48759e54e11f59858`).
 
+## 0.2.5: NEIGHBOR chains, THRU / PICKUP, a muted trig's locks, keyed chains (2 and 3 December 2026)
+
+- **The change** (Modwerk #2002, #2537, #2502). `pre` reads the current Part's machine types once a frame. A track that feeds a NEIGHBOR keeps stock's mute (stock: muting it does nothing you hear); a silenced chain end silences its chain's source voice, so every insert in the chain rings out in OTFX. It publishes one silenced set, VSIL, that every trig hook and `mm_trig_muted` now test, instead of each re-deriving it from the mute word. THRU and PICKUP tracks (CMASK) get OTFX's dry cut in OTFX-T and DT-T, since neither stops by itself: DT-T never silenced a THRU, and OTFX-T's note-off left one silent after an unmute until its next trig. A new hook, `lockflags` at `0x4000c42c`, sets a sounding trig's own no-restore and no-apply flags for a track silenced in OTFX-T or DT-T, so a DT-T tail keeps the pitch of the step it played. The sequencer prepares each step a whole step before it sounds (345 frames at 120 BPM, measured), so the decision is taken when the trig sounds: a trig right after an unmute plays its own locks, and a trig prepared before a mute leaves the ringing note alone. With Sidechain Compressor, a NEIGHBOR chain with a KEY track anywhere in it mutes with OT's cut, as a muted KEY track already does. `lockflags` rests with the other five detours.
+- **Source.** The author's files byte for byte at Zac-Kyoti/octatrack-kyoti-fw `d72b49c` (`modwerk-modules/mute-modes/`), `sdk/imports/mute-modes-d72b49c.json`. Native units: plain 1,134 B (`a855615e…` at 0x400d7400), SC_KEY 1,266 B (`b4484d1c…` at 0x400d6d38), menu unchanged.
+- **Package.** `0c80d1a1…` (3,222 bytes): the isolated build and `build.py --octabam-tables mute-modes` give the same bytes. Table-owner declaration `8683b095…` (recipe in `table-owners/mute-modes.recipe.json`); `table_declarations.validate` passes on it. A base must admit it before this version publishes.
+- **Emulator.** The author's harnesses (Zac-Kyoti/octatrack-kyoti-fw `tools/emu_mm_chains.py`, `tools/emu_mm_dtt_renders.py`), on his native images:
+  - NEIGHBOR chains, solo and THRU per mode (route A; the factory OT DEMO's THRU on T8, a NEIGHBOR made in RAM): all pass, including a COMPRESSOR keyed from the chain on T1, T4 or T7 in either FX slot.
+  - DSP renders (ot_emu `--dsp`, the OT DEMO with its samples): a muted DT-T tail holds its pitch (0.2.4 followed every later trig's PTCH lock); unmuted in the sixteenth before a trig, the trig has its own pitch; muted there, the ringing note keeps its pitch through the trig.
+- **Load and stress** (`evidence/performance.json`, `perf:audit -- check` passes and is stamped): 0.2.3's flood method and scripts, on a module-alone native image of this source (`2fd6d58b…`, built from 0.2.3's vendored octabam tree: the same build from current main's tree booted neither DSP under the port, with 0.2.4's sources too). Against the original OS under the same input, per pair:
+
+| flood | mode | longest frame (us) | idle drop (points) | hook mean (instr./frame) | hook longest |
+|---|---|---|---|---|---|
+| flood.py | OT | -0.8 | 0.27 | 14 | 14 |
+| flood.py | OTFX-T | -15.5 | 0.07 | 142 | 308 |
+| flood.py | DT-T | -17.4 | 0.02 | 136 | 136 |
+| flood.py | OTFX | +3.3 | 0.64 | 225 | 328 |
+| held | OT | -0.7 | 0.27 | 14 | 14 |
+| held | OTFX-T | -8.5 | 0.27 | 140 | 239 |
+| held | DT-T | -9.8 | 0.25 | 134 | 233 |
+| held | OTFX | +4.2 | 0.57 | 209 | 306 |
+| flood.py + events | OTFX-T | +0.1 | 0.05 | 134 | 503 |
+| held + events | OTFX-T | -0.2 | 0.25 | 132 | 306 |
+| held + events | DT-T | +2.1 | 0.23 | 126 | 134 |
+| held + events | OTFX | +10.2 | 0.54 | 196 | 211 |
+
+  No message was dropped in any run. The hook costs more than 0.2.4's (mean up to 225 instructions a frame in OTFX, against 132), the price of the per-frame machine-type read and the dry cut.
+- **Hardware.** The author's MKI, KYOTI V1.8BC with this `mm_softmute` source (SC_KEY), 2 December 2026, images MM025 BC1-BC3: every mode; a NEIGHBOR chain muted from its end in OTFX, OTFX-T and DT-T, a mute of its source changing nothing, a solo of the NEIGHBOR; a THRU track in OTFX-T and DT-T, back at once after an unmute; a DT-T tail holding its pitch; a mute and an unmute in the sixteenth before a trig; a COMPRESSOR keyed from the chain on T4 and on T7; a muted KEY track ducking in every mode.
+
+### USB package on the Modwerk base (MKI, 2 December 2026)
+
+The author's Octatrack MKI (OS 1.40C) with the Modwerk base flashed. A development twin of it that admits this package as the PERSONALIZE table owner (identity `f4a7ce48…`, MAIN `93d69652…`, built without `--sample-editor`, which overflowed the slot) was booted from RAM over USB. The release package `0c80d1a1…` was installed through the development session and kept. Nothing was flashed.
+
+- **Install, mode and sets.** Accepted, no refusals, crash or stall. The install restored MUTE MODE from the battery shadow (GATE 2, DT-T). In DT-T a mute of T1 put T1 in VSIL (0x01); CMASK read 0x80 (the project's THRU on T8), NMASK 0. Both `0x40004dc6` and `0x4000c42c` jumped into the module.
+- **Rest.** With MUTE MODE set to OT in PERSONALIZE, all six rest sites (`0x40004dc6`, `0x40006844`, `0x4000f4dc`, `0x4000d498`, `0x40004c72`, `0x4000c42c`) held stock's bytes.
+- **CPU price** (`npm run device:price -- --write`, the author's project KYOTI/OT DEMO, pattern A01 playing, MUTE MODE OT, three readings of 8 s each state, the package on a rolled-back trial): frame interrupt 56.8 % before and 56.8 % at rest (longest frame 97.6 and 96.6 %), CPU meter 68.0 and 68.1 %, no render skipped. `resources.cpuPrice` stays 0.
+- **Removal.** Accepted with no crash or stall; the MUTE MODE row left PERSONALIZE, and both hook sites held stock's bytes. Installed and kept again, it came back resting on OT (the battery shadow kept OT through the removal).
+- **Power cycle.** MUTE MODE set to DT-T and T1 muted, the unit switched off and on (it started on the flashed base, set generation 0), and the twin RAM-booted again: the card set restored the module by itself (1 saved, 1 live), GATE read 2 (DT-T), the mute word still had T1 muted, and both hook sites jumped into the module.
+- **Captures.** The five PERSONALIZE pictures retaken with this package (`media/capture.json`) are byte-identical to 0.2.3's.
+- **Listening** (reported by the author, every step passing; T1 a long pad with different PTCH locks, T3 a THRU with a DELAY, T5 a sample, T6 a NEIGHBOR with a DELAY):
+  1. DT-T, T1 muted right after a trig: the note kept its pitch to the end; after the unmute the next trig played with its own lock.
+  2. DT-T and OTFX-T, T3 (THRU) muted: the input cut at once and the DELAY rang out; after the unmute the input was back at once. A PICKUP loop likewise.
+  3. OTFX, OTFX-T and DT-T, T6 (NEIGHBOR) muted: T5's sound followed the mode; a mute of T5 alone changed nothing; a solo of T6 played the chain.
+  4. A plain sample track behaved as before in each mode, and OT as stock.
+  5. DT-T: T1 unmuted in the sixteenth before one of its trigs, that trig played with its own pitch lock; T1 muted in the sixteenth before a trig, the ringing note kept its pitch through it.
+  6. DT-T (#2504): a long-tail sample muted after a trig and left to end; its later trigs stayed silent.
+- **Not tested on the Modwerk base.** A muted SIDE-CHAIN KEY track and a keyed NEIGHBOR chain (the Sidechain Compressor package was not in the set; the author's native KYOTI V1.8BC passed both, above), a machine that asks `ev_trig_muted`, an MKII, and the base rebuilt with this table owner.
+
 ## 0.2.4: Mute Modes rests while MUTE MODE is OT (25 and 26 November 2026)
 
 - **The change.** `mm_in_use` answers the base's `ev_in_use`, which the base asks once a UI tick (`runtime.json`, order 50). While GATE is 0 (MUTE MODE OT, the default) it answers 0, after doing `pre`'s OT path itself (one `clr.w` of UNHELD and SHADOW), so a track still muted when MUTE MODE leaves OT is held as before (`p1_key` / `p1_hold`) when the module wakes at the next tick. OTFX, OTFX-T, DT-T and any unknown value answer 1, as `pre` treats them. `runtime.json` lists five detours as `"rests"` (`0x40004dc6`, `0x40006844`, `0x4000f4dc`, `0x4000d498`, `0x40004c72`): while the module answers 0 the base skips its handlers and puts stock's bytes back under them. `fresh_bind` (`0x40006820`) is not one, as `ev_voice_bind` replaces it, and the PERSONALIZE table pointer and count sites never rest, so MUTE MODE's row stays and can always be switched back. At most 5 instructions a UI tick. 0.2.3 cost about a point of the frame interrupt at rest, among the five modules that still did.
