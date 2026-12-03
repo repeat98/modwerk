@@ -200,9 +200,9 @@ Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mo
 | --- | --- | --- |
 | A bounce with this build | T1, DOWN+REC, YES, PLAY | BOUNCED, SAVED AS `B1-261203-2156`, in `BOUNCE/BOUNCES/` |
 | SAVE TO NEW | stopped, PROJECT > SAVE TO NEW, a new name, YES | SYNCING PROJECT, SAVING AS NEW, THE NEW PROJECT IS NOW ACTIVE. The new project folder has its own `BOUNCES/` holding `B1-261203-2156.wav` (byte for byte the same as the original) and its `.ot`, and its `project.work` names `PATH=BOUNCES/B1-261203-2156.wav` |
-| FUNC+SRC | T2, FUNC+SRC | SRC SETUP opens on the MACHINE list (STATIC, FLEX, THRU, NEIGHBOR, PICKUP): the gesture the popup names |
+| FUNC+SRC | T2, FUNC+SRC | SRC SETUP opens on the MACHINE list (STATIC, FLEX, THRU, NEIGHBOR, PICKUP), where the player picks FLEX |
 
-Not tested: the popup itself. Only a Grain or synth track reaches it, and the emulator has none, so it waits for the unit. Not tested either: reloading the new project.
+Not tested: the popup itself. After the developer saw its first version (four lines, too big), it became two: TAKE RECORDED, CHANGE T*n* TO FLEX. Only a Grain or synth track reaches it, and the emulator has none, so it waits for the unit. Not tested either: reloading the new project.
 
 ## The 0.4.0 test procedure on the unit
 

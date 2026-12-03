@@ -740,6 +740,17 @@ void module_draw(unsigned char *frame)
         invert(frame, 0, 56, 128, 8);
         return;
     }
+    if (phase == PICK_INFO) {                      /* a small popup: what to do next, until a key */
+        char line[20];
+        line[0] = 0; append(line, "CHANGE T"); line[8] = (char)('1' + arm.track); line[9] = 0;
+        append(line, " TO FLEX");
+        fill(frame, 16, 18, 96, 26, 0);
+        frame_box(frame, 16, 18, 96, 26);
+        text(frame, 20, 21, "TAKE RECORDED");
+        invert(frame, 17, 20, 94, 7);
+        text(frame, 20, 32, line);
+        return;
+    }
     fill(frame, 6, 10, 116, 44, 0);
     frame_box(frame, 6, 10, 116, 44);
     char title[12];
@@ -751,15 +762,6 @@ void module_draw(unsigned char *frame)
     if (phase == MESSAGE) {
         text(frame, 10, 27, message ? message : "");
         if (message2) text(frame, 10, 35, message2);
-        return;
-    }
-    if (phase == PICK_INFO) {
-        char line[24];
-        line[0] = 0; append(line, "NOW PICK FLEX FOR T"); line[19] = (char)('1' + arm.track); line[20] = 0;
-        text(frame, 10, 24, "TAKE RECORDED");
-        text(frame, 10, 31, line);
-        text(frame, 10, 38, "FUNC+SRC, FLEX, YES");
-        text(frame, 10, 45, "ANY KEY: OK");
         return;
     }
     if (phase == CONFIRM_RESET) {
