@@ -183,8 +183,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.3.1-experimental",
-        "imageSha256": "4dcb698115b0cbceb69e3e74c660dcafafe32f38f10c064d7488e3490d658242",
-        "setup": "Headless rytm-emu (dtboot, c5732f0) running IF32: the Rytm development base (voices variant) and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
+        "imageSha256": "9040c0dd4118e7be615d6a9cb01218d61350cab375634778429fa55e952fe6c8",
+        "setup": "Headless rytm-emu (dtboot, c5732f0) running IF33: the Rytm development base (voices variant) and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
       }
     },
     {
@@ -199,8 +199,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.3.1-experimental",
-        "imageSha256": "4dcb698115b0cbceb69e3e74c660dcafafe32f38f10c064d7488e3490d658242",
-        "setup": "Headless rytm-emu (dtboot, c5732f0) running IF32: the Rytm development base (voices variant) and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
+        "imageSha256": "9040c0dd4118e7be615d6a9cb01218d61350cab375634778429fa55e952fe6c8",
+        "setup": "Headless rytm-emu (dtboot, c5732f0) running IF33: the Rytm development base (voices variant) and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
       }
     }
   ]
