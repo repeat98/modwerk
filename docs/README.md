@@ -66,6 +66,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 - [STARTUP_ANIMATION.md](STARTUP_ANIMATION.md): the docking startup animation.
 - [OCTABAM_INFRASTRUCTURE.md](OCTABAM_INFRASTRUCTURE.md): pinned backports of octabam's infrastructure.
 - [PRIVATE_RUNTIME_CAVES.md](PRIVATE_RUNTIME_CAVES.md): private cave packages for CC Map and Recorder Loop Fix.
+- [OCTATRACK_POST_FX_AND_CC_HOOKS.md](OCTATRACK_POST_FX_AND_CC_HOOKS.md): design, decided by the owner: site 2 as a shared post-FX2 chain and an `ev_midi_cc` hook, with a per-track filter as first subscriber and MIDI NRPN (#2540) as the hook's second.
 
 ## Other machines and research
 
