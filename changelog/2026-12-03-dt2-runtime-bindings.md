@@ -1,1 +1,1 @@
-- Digitakt II: first runtime-loader bindings for OS 1.17 (#2525), not linked yet. Cache setup, task table and kernel records come from the OS code; the playing flag, code range, uncached alias and interrupt levels still refuse every change until a unit proves them.
+- Digitakt II: first runtime-loader bindings for OS 1.17 (#2525), not linked yet. Cache setup, task table and kernel records come from the OS code; the code range is bounded; the playing flag, uncached alias and interrupt levels still refuse every change until a unit proves them.

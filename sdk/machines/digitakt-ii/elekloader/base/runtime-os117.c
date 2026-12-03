@@ -2,8 +2,8 @@
  * The Digitakt II's machine bindings for the runtime loader (sdk/runtime/loader/loader.h), OS 1.17 (#2525).
  * NOT LINKED: no base.json source names this file; it waits for the shared glue (#2443). Every value below was read
  * from the OS 1.17 code (addresses only, no stock bytes) and none has run on a unit. A binding whose fact is not
- * established yet fails closed: modwerk_machine_stopped() and modwerk_machine_patchable() answer "no", so a loader
- * linked against this file refuses every change until they are proven.
+ * established yet fails closed: modwerk_machine_stopped() answers "no", so a loader linked against this file refuses
+ * every change until the playing flag is proven.
  *
  * Established from the code (static):
  * - Boot cache setup (0x40000554): CACR 0xa50ce100, ACR0 0x4007e020 (0x40000000-0x47ffffff cached copyback), the
@@ -13,9 +13,11 @@
  *   0x40000410 saves d0-d7/a0-a7 at TCB + 0x0c and keeps the current TCB at 0x47db3f64.
  * - Tasks: 15 direct task_create calls with constant arguments, and two through 0x400f08d8 (a wrapper whose callers
  *   0x400f0d9c and 0x400f0eb4 pass constants). 17 in all.
+ * - Code: the OS image loads at 0x40000400 (vectors below). The last routine any absolute call reaches,
+ *   0x401e9b7e, returns at 0x401e9bbc; from 0x401e9bc0 come tables (no return instruction in the next 2 KiB, and the
+ *   USB endpoint tables at 0x401e9e0c that USB-TX.md reads as data).
  * Not established (fail closed or marked):
  * - the uncached alias (DDR + 0x08000000 on the Digitone II): needs a unit read through both addresses;
- * - the end of the OS code in RAM, which bounds what may be patched;
  * - the sequencer's playing flag;
  * - interrupt levels: the lock masks everything (level 7) until the timer, USB and frame levels are read. */
 #include "loader.h"
@@ -28,6 +30,8 @@
 #define PRIORITIES 16u
 #define TCB_REGISTERS 0x0cu      /* d0-d7/a0-a7 */
 #define TCB_SP 0x48u
+#define CODE_FROM 0x40000400u    /* the OS image in RAM; below it the vectors */
+#define CODE_TO 0x401e9bc0u      /* the end of its code; tables and data follow */
 
 void *modwerk_machine_uncached(void *p) { return (void *)((uintptr_t)p + ALIAS); }
 uint8_t *modwerk_machine_code(uint32_t address) { return (uint8_t *)(uintptr_t)(address + ALIAS); }
@@ -63,12 +67,10 @@ void modwerk_machine_unlock(uint32_t sr) { modwerk_machine_unmask(sr); }
 /* Fail closed: the playing flag is not established. */
 int modwerk_machine_stopped(void) { return 0; }
 
-/* Fail closed: the end of the OS code in RAM is not established. */
+/* Stock code only, in RAM: the OS never writes that copy to flash (an update flashes the upload buffer). */
 int modwerk_machine_patchable(uint32_t address, uint32_t length)
 {
-    (void)address;
-    (void)length;
-    return 0;
+    return address >= CODE_FROM && address < CODE_TO && length <= CODE_TO - address;
 }
 
 /* Every task stock creates: TCB, lowest stack address, stack size (priority in the comment), from each call. */
