@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { added, allocationReading, inUseWorkload, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, reading, writePrice, allowanceOf, hasInstances, rolledBackIn } from './octatrack-price.mjs'
+import { added, allocationReading, inUseWorkload, combined, curveFit, curveRecord, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, reading, writePrice, allowanceOf, hasInstances, rolledBackIn } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -230,6 +230,17 @@ it('fails a requested curve when an unpublished renamed file measured only its r
   expect(curveRunProblems([result], 4)).toEqual(['dev: not an effect or a machine: no curve'])
   expect(curveRunProblems([])).toEqual(['no curve measurement completed'])
   expect(curveRunProblems([{ ...result, curve: undefined }])).toEqual(['dev: no curve measurement completed'])
+})
+
+it('writes a curve run\'s readings as a pricing run\'s result, its first instance the module in use', () => {
+  const at = (frame, dsp1to4) => ({ frame, frameMax: frame + 40, cpu: 50, skipped: 0, dsp1to4, dsp5to8: 31 })
+  const run = pattern => ({ pattern, admitted: true, frameMax: 80, dropped: 0, stalls: 0, seconds: 8 })
+  const result = { id: 'drum', version: '0.2.0', packageSha256: 'ab', dspMemory: null, before: at(30, 20), atRest: at(30.1, 20), atRestAdds: { frame: 0.1 }, rolledBack: true,
+    curve: { first: 10, each: 5, adds: [10, 15], tracks: ['T1', 'T3', 'T6'], notes: [], points: [80, 90, 95, 100], admission: [run('empty'), run('medium')],
+      inUse: { reading: at(42.4, 26), on: 'T1 playing it' } } }
+  const { record } = curveRecord({ result, version: '0.2.0', base: 'twin', scene: 'A01', seconds: 8, measuredAt: '2026-12-04T10:00:00Z' })
+  expect(record.result).toMatchObject({ id: 'drum', rolledBack: true, inUseOn: 'T1 playing it', inUseAdds: { frame: 12.4, dsp1to4: 6 }, dspMemory: null })
+  expect(record.first).toBe(10)
 })
 
 it('requires the same clean curve as the record, preserving single-track and overload rules', () => {

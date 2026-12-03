@@ -68,36 +68,44 @@ describe('module resource gauges', () => {
     expect(dsp.value).toMatch(/^[\d.]+(–[\d.]+)? pp$/)
   })
 
-  it('shows the priced package\'s DSP memory from one slot to every slot, and no DSP load for a package without DSP code', () => {
+  it('shows the priced package\'s DSP memory in use, and no DSP load for a package without DSP code', () => {
     const document = byId('euclid'), real = JSON.parse(readFileSync('sdk/octatrack/modules/euclid/evidence/cpu-price.json', 'utf8'))
     const memory = dspMemory(readFileSync('public/octatrack-modules/euclid/0.1.5-experimental.mwrm'))
     const run = (dspMemory: unknown, result = {}) => readPricingRun(document, { ...real, result: { ...real.result, dspMemory, ...result } })!
     expect(run(memory).dspMemory).toEqual(memory)
     const [, , euclidMemory] = moduleResourceIndicatorsFor(document, run(memory))
-    expect(euclidMemory).toMatchObject({ value: '1.4–5.4 kB', status: 'Package · 1 → 16 slots', score: null })
+    expect(euclidMemory).toMatchObject({ value: '1.4 kB', status: 'Package · rest → in use', score: null })
     expect(euclidMemory.description).toContain('396 words of code')
-    const atRest = { inUse: undefined, inUseAdds: undefined, inUseOn: undefined }
-    const [, noDsp, noMemory] = moduleResourceIndicatorsFor(document, run(null, atRest))
-    expect(noDsp).toMatchObject({ value: '0 pp', status: 'No DSP code' })
-    expect(noMemory).toMatchObject({ value: '0 kB', status: 'No DSP code' })
+    expect(euclidMemory.description).toContain('every slot it can take (16), 1,816 words')
+    const [, noDsp, noMemory] = moduleResourceIndicatorsFor(document, run(null))
+    expect(noDsp).toMatchObject({ value: '0 pp', status: 'Measured · T1–4 rest → in use', from: 0, fill: 0 })
+    expect(noMemory).toMatchObject({ value: '0 kB', status: 'Package · rest → in use' })
   })
 
-  it('shows a machine by what the base books for one to four tracks', () => {
-    const [cpu] = moduleResourceIndicators(byId('synth'))
-    expect(cpu).toMatchObject({ value: '32.8–34.3%', status: 'Booked · 1 → 4 tracks', from: 32.8, fill: 34.3 })
-    // POLY8 books 51 % a track: four would be past a whole frame, and the arc stops at its end.
-    const [poly8] = moduleResourceIndicators(byId('poly8'))
-    expect(poly8).toMatchObject({ value: '51–204%', fill: 100, from: 51 })
-    // A machine's curve record carries the DSP memory of the package it measured, from the next curve on.
-    expect(moduleResourceIndicators(byId('grain'))[2].status).toBe('Not in the run')
+  it('reads every module the same way: a machine by its own run, not by what the base books', () => {
+    // Synth has only an admission curve, no pricing run: its gauges say so.
+    for (const gauge of moduleResourceIndicators(byId('synth'))) expect(gauge.status).toBe('Not in the run')
+    // Play Modes is a machine with a run read at rest: the same status as any other module's.
+    expect(moduleResourceIndicators(byId('playmodes'))[0].status).toMatch(/^Measured · (at rest only|rest = in use|rest → in use)$/)
+    // No manifest figure stands in for a missing run.
+    expect(moduleResourceIndicators(byId('repitch'))[0].status).toBe('Not in the run')
   })
 
-  it('keeps the last run when a later version has none yet, and names the version it was of', () => {
+  it('reads a machine from its curve run as it reads any other run', () => {
+    const document = byId('synth'), at = (frame: number, dsp1to4: number) => ({ frame, cpu: 50, skipped: 0, dsp1to4, dsp5to8: 31 })
+    const curve = { module: 'synth', version: document.version, base: 'twin', scene: 'A01', result: { id: 'synth', version: document.version, rolledBack: true,
+      before: at(30, 20), atRest: at(30, 20), inUse: at(48.5, 21), inUseOn: 'T1 playing it', dspMemory: null } }
+    const [cpu, dsp] = moduleResourceIndicatorsFor(document, readPricingRun(document, curve, 'sdk/octatrack/modules/synth/evidence/frame-cost.json'))
+    expect(cpu).toMatchObject({ value: '0–18.5%', status: 'Measured · rest → in use', source: 'sdk/octatrack/modules/synth/evidence/frame-cost.json' })
+    expect(dsp).toMatchObject({ value: '0 pp', status: 'Measured · T1–4 rest → in use' })
+  })
+
+  it('prices a version only by its own run', () => {
     const later = { ...byId('euclid'), version: '9.9.9-experimental' }
-    const [cpu, dsp] = moduleResourceIndicators(later)
-    expect(cpu.status).toBe('Measured · rest → in use · v0.1.5')
-    expect(dsp.status).toBe('Measured · T1–4 rest → in use · v0.1.5')
-    expect(moduleResourceIndicators(byId('tapeecho'))[1].status).toMatch(/ · v0\.1\.6$/)
+    const [cpu, dsp, memory] = moduleResourceIndicators(later)
+    for (const gauge of [cpu, dsp, memory]) expect(gauge.status).toBe('Not in the run')
+    expect(cpu.description).toContain('The last run was of v0.1.5')
+    expect(moduleResourceIndicators(byId('tapeecho'))[0].status).toBe('Not in the run')
   })
 
   it('says what the run did not read instead of estimating it', () => {
@@ -110,7 +118,7 @@ describe('module resource gauges', () => {
       inUse: { frame: 31, cpu: 51, skipped: 0, dsp1to4: 30, dsp5to8: 42, dsp5to8Peak: 44 }, inUseOn: 'T5 FX2',
     } }
     const run = readPricingRun(document, record)!
-    expect(run).toMatchObject({ atRestAdds: { frame: 0.1 }, inUseAdds: { frame: 1, dsp5to8: 11 }, of: '' })
+    expect(run).toMatchObject({ atRestAdds: { frame: 0.1 }, inUseAdds: { frame: 1, dsp5to8: 11 } })
     expect(run.dspMemory).toBeUndefined()
     expect(readPricingRun(document, { ...record, result: { ...record.result, inUseError: 'pick failed' } })).toBeUndefined()
     expect(readPricingRun(document, { ...record, result: { ...record.result, inUse: { ...record.result.inUse, skipped: 1 } } })?.inUse).toBeUndefined()

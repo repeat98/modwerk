@@ -33,7 +33,8 @@
 // booked. After the rollback the same package goes once more with this checkout's own table, which the unit then keeps.
 // Each module runs as a trial that is rolled back; nothing is kept. Base-bound packages are left out:
 // a twin does not trust them (docs/OCTATRACK_DRIVING.md).
-// A machine's in-use cost is read only by --curve, as the only module of its trial (its row in the list is then the sixth).
+// A machine's in-use cost is read only by --curve, as the only module of its trial (its row in the list is then the sixth); its first
+// track is the machine in use, written with the curve's readings as its record's `result`, which the module page's gauges read.
 // shortcut: a machine's price for octamod.module.json is not written here, read it with `cpu` on the track. Nor is its meter cost
 // (resources.cpuMeter): read `health` against the track on Flex by hand (docs/MODULE_PERFORMANCE.md); add it with the same step.
 import { spawn } from 'node:child_process'
@@ -206,8 +207,13 @@ export function curveRecord({ result, version, base, scene, seconds, measuredAt,
   const overloaded = notes.some(note => note.startsWith('stopped after'))
   if ((tracks.length < Math.min(3, wanted) && !overloaded) || !tracks.length || !result.rolledBack || result.restore || result.notPlayed) return { problem: 'fewer than three instances, or the run was not clean' }
   if (result.version !== 'file' && result.version !== version) return { problem: 'this measured the published ' + result.version + ' but the manifest is ' + version }
+  // The run's readings as a pricing run's result, which the module page's gauges read for a machine (src/catalog/resource-indicators.ts).
+  const use = result.curve.inUse, reading = { id: result.id, version: result.version, packageSha256: result.packageSha256, rolledBack: true,
+    before: result.before, atRest: result.atRest, atRestAdds: result.atRestAdds,
+    ...(use ? { inUse: use.reading, inUseAdds: added(result.before, use.reading), inUseOn: use.on } : {}),
+    ...(result.dspMemory !== undefined ? { dspMemory: result.dspMemory } : {}) }
   return { record: { module: result.id, version, base, scene, seconds, measuredAt, tracks, rest: restCost(result.before, result.atRest), first, each, points, adds, admission, notes,
-    ...(result.dspMemory !== undefined ? { dspMemory: result.dspMemory } : {}) } }
+    ...(result.before && result.atRest ? { result: reading } : {}) } }
 }
 
 /** --curve must carry a clean curve and admission run, even without --write. */
@@ -338,6 +344,7 @@ if (import.meta.filename === process.argv[1]) {
     // allowance it had is back before the admission runs, which judge as a player's pick is judged.
     const allowed = machine ? allowanceOf(await send('cpu')) : undefined
     if (allowed !== undefined) { await send('cpu:400'); notes.push(`the Part's CPU allowance at 400 % for the curve's picks, back to ${allowed} % for the admission runs`) }
+    let inUse
     for (const track of tracks) {
       // Stopped, admission judges a pick by what the unit last played: play the empty pattern first, so it has room.
       await send(`PATTERN+TRIG${args['pick-pattern']} w600 PLAY w5000 STOP w600`)
@@ -354,6 +361,8 @@ if (import.meta.filename === process.argv[1]) {
       let load
       try { load = await measure() } catch (error) { if (!(error instanceof NotPlayed)) throw error; notPlayed = track + ': ' + error.message; notes.push(notPlayed); break }
       points.push(load.frameMax)
+      // The first instance is the module in use, read as a pricing run reads it: the gauges of a machine, which no plain run prices.
+      if (!inUse) inUse = { reading: load, on: track + (fx ? ' FX' + fx : ' playing it') }
       // Past where renders drop the guard's skips distort the reading, and the unit should not sit in overload: stop there.
       const dropped = load.skipped - skipped; skipped = load.skipped
       if (dropped > 0 || load.frameMax > Number(args.limit)) { notes.push(`stopped after ${track}: longest frame ${load.frameMax} %, ${dropped} renders skipped`); break }
@@ -395,7 +404,7 @@ if (import.meta.filename === process.argv[1]) {
     }
     await send(`PATTERN+TRIG${args['measure-pattern']} w600`)
     const adds = points.slice(1).map(point => tenth(point - points[0]))
-    return { tracks: placed, points, adds, ...curveFit(adds), notes, admission, ...(notPlayed ? { notPlayed } : {}) }
+    return { tracks: placed, points, adds, ...curveFit(adds), notes, admission, ...(inUse ? { inUse } : {}), ...(notPlayed ? { notPlayed } : {}) }
   }
   // --stock: what stock alone needs, so module admission leaves it room (owner, 22 November 2026) and a base that makes stock
   // cheaper gives modules more by itself: the longest frame on the empty pattern, on the busy one (eight tracks playing samples,

@@ -292,6 +292,20 @@ describe('a release of an effect or a machine carries its instance curve', () =>
     expect(curveProblem({ module: 'echo', points: [81, 107.9], admission: [run('empty'), run('medium')] })).toMatch(/too heavy for a medium project.*release-cost.*echo-build-approval/)
   })
 
+  it('holds a machine from IN_USE_FROM to the readings its gauges need in its curve record', () => {
+    const machine = (id, version) => ({ id, version, compatibility: { location: 'Track machine' }, resources: {} })
+    const run = pattern => ({ pattern, admitted: true, frameMax: 80, dropped: 0, stalls: 0, seconds: 8 })
+    const at = frame => ({ frame, cpu: 50, skipped: 0, dsp1to4: 30, dsp5to8: 31, allocation: { modulePoolBytes: 0, dspProgramWordsT1to4: 1504, dspProgramWordsT5to8: 702 } })
+    const reading = { id: 'drum', version: '0.2.0', rolledBack: true, before: at(30), atRest: at(30.1), inUse: at(42), inUseOn: 'T1 playing it', inUseAdds: { frame: 12 }, dspMemory: null }
+    const status = (result, date = IN_USE_FROM) => frameCostStatus({ root: fixture({ ['sdk/octatrack/modules/drum/' + FRAME_COST_RECORD]: { module: 'drum', version: '0.2.0', base: 'twin',
+      measuredAt: '2026-12-04T10:00:00Z', first: 13, each: 3.7, points: [79, 92], admission: [run('empty'), run('medium')], ...(result ? { result } : {}) },
+    ...dated('drum', '0.2.0', date) }), document: machine('drum', '0.2.0'), glue: {} })
+    expect(status(reading).state).toBe('ok')
+    expect(status(undefined)).toMatchObject({ state: 'fail', detail: expect.stringContaining('no readings for the module page') })
+    expect(status({ ...reading, inUse: undefined, inUseAdds: undefined })).toMatchObject({ state: 'fail', detail: expect.stringContaining('no in-use reading') })
+    expect(status(undefined, '2026-12-03').state).toBe('ok') // a release before the rule shows what its run has
+  })
+
   it('lets the owner\'s approval of this exact version waive the release cost, and nothing else', () => {
     const run = (pattern, more = {}) => ({ pattern, admitted: true, frameMax: 80, dropped: 0, stalls: 0, seconds: 8, ...more })
     const refused = [run('empty'), run('medium', { admitted: false, why: 'CPU FULL' })] // Grain and POLY8 on the medium pattern

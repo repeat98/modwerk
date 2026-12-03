@@ -1,16 +1,16 @@
 import type { ModuleDocument } from './module-contract'
-import { curveMemory, measuredActiveCpu, pricedFrameCost, pricingRun, type PriceReading } from './octatrack-resource-measurements'
+import { lastPricedVersion, pricingRun, type PriceReading } from './octatrack-resource-measurements'
 
-/** The module page's three gauges, read from the module's pricing run (`npm run device:price`, evidence/cpu-price.json and,
- *  for a machine, its curve in frame-costs.json): the CPU (the frame interrupt's share) and the DSP core load from at rest to
- *  in use, and the DSP memory of the priced package from one instance to every slot it can take. A gauge shows the last run
- *  even when it was of an earlier version, and says which; a figure the run did not read says so instead of an estimate
- *  (owner, 3 December 2026). */
+/** The module page's three gauges, the same for every module (owner, 3 December 2026): each reads this version's pricing run
+ *  (`npm run device:price -- --write`, evidence/cpu-price.json; a machine's is its curve run, evidence/frame-cost.json) and shows what the module takes installed and unused, then
+ *  with one instance in use (`resources.inUse` names how the run put it in use). The CPU is the frame interrupt's mean share
+ *  of an audio frame and the DSP core its load, both in percent of capacity; the DSP memory is what the priced package
+ *  places for one instance, which loads only when it is picked. A figure the run did not read says so, never an estimate,
+ *  and an earlier version's run is not shown as this one's. */
 export type ResourceGauge = {
   id: 'cpu' | 'dsp' | 'memory'; label: string; ariaLabel?: string; value: string; status: string
   score: number | null; maximum?: number; from?: number; fill: number; valueText?: string
   description: string; source?: string; sourceInModwerk?: boolean
-  benchmark?: { value: string; basis: string; source: string }
 }
 
 const LABELS = { cpu: 'CPU', dsp: 'DSP core', memory: 'DSP memory' } as const
@@ -25,6 +25,17 @@ function notRead(id: ResourceGauge['id'], why: string): ResourceGauge {
   return { id, label: LABELS[id], value: '–', status: 'Not in the run', score: null, fill: 0, valueText: 'Not measured: ' + why, description: why }
 }
 
+const NO_RUN = 'No pricing run of this version records these readings yet: npm run device:price -- --write on a unit (a machine with --curve), which reads it at rest and in use.'
+const noRun = (id: ResourceGauge['id'], document: ModuleDocument) => {
+  const last = lastPricedVersion(document)
+  return notRead(id, NO_RUN + (last ? ' The last run was of v' + last + ', a different package.' : ''))
+}
+
+/** "rest → in use", "at rest only" or "rest = in use": the one status every gauge uses. */
+function stage(run: PriceReading, read: boolean) {
+  return read ? 'rest → in use' : run.workload?.kind === 'same' ? 'rest = in use' : 'at rest only'
+}
+
 function percentGauge(id: 'cpu' | 'dsp', low: number, high: number, unit: string, status: string, valueText: string, description: string, source: string): ResourceGauge {
   const from = clamp(Math.max(0, low)), to = clamp(Math.max(from, high))
   return {
@@ -35,95 +46,65 @@ function percentGauge(id: 'cpu' | 'dsp', low: number, high: number, unit: string
 }
 
 function cpuGauge(document: ModuleDocument, run: PriceReading | undefined): ResourceGauge {
-  const booked = document.category === 'machines' ? pricedFrameCost(document) : undefined
-  if (booked) {
-    const four = tenth(booked.first + 3 * booked.each)
-    const gauge = percentGauge('cpu', booked.first, four, '%', 'Booked · 1 → 4 tracks' + booked.of,
-      booked.first + '% of an audio frame for its first track on a Part, ' + four + '% for four: what the base charges when you pick it',
-      'The longest audio frame’s rise with one, two and more tracks of it on a medium pattern, measured on hardware: ' + booked.first
-        + '% for the first track and ' + booked.each + '% for each further one. ' + booked.measured, booked.source)
-    const active = measuredActiveCpu(document)
-    return active ? { ...gauge, benchmark: { value: active.delta + '% of a frame added with ' + active.workload, basis: 'Active hardware measurement', source: active.source } } : gauge
-  }
-  if (!run) {
-    const price = document.resources.cpuPrice
-    if (!price) return notRead('cpu', 'This version has no pricing run yet (npm run device:price on a unit).')
-    return percentGauge('cpu', price.value, price.value, '%', 'Measured · ' + price.date, price.value + '% of an audio frame, measured on hardware',
-      'Measured on ' + price.date + '. ' + price.conditions, 'sdk/octatrack/modules/' + document.id + '/' + price.source)
-  }
-  const rest = run.atRestAdds.frame, use = run.inUseAdds?.frame
-  if (use === undefined) {
-    const same = run.workload?.kind === 'same'
-    return percentGauge('cpu', rest, rest, '%', (same ? 'Measured · rest = in use' : 'Measured · at rest only') + run.of,
-      tenth(Math.max(0, rest)) + '% of an audio frame installed and unused' + (same ? ', which is also its cost in use' : '; the run did not read it in use'),
-      'Frame-interrupt load ' + run.before.frame + '% before the module, ' + run.atRest.frame + '% installed and used nowhere. '
-        + (same ? 'In use it does no more: ' + run.workload!.name + '. ' : 'The run did not put it in use, so this is not what it costs while it works. ') + run.conditions, run.source)
-  }
-  return percentGauge('cpu', rest, use, '%', 'Measured · rest → in use' + run.of,
-    tenth(Math.max(0, rest)) + '% of an audio frame at rest, ' + tenth(Math.max(0, use)) + '% in use with ' + run.inUseOn,
-    'Frame-interrupt load ' + run.before.frame + '% before the module, ' + run.atRest.frame + '% installed and used nowhere, '
-      + run.inUse!.frame + '% with ' + run.inUseOn + '. ' + run.conditions, run.source)
-}
-
-const noDspCode = (of: string, source: string, read = ''): ResourceGauge => ({
-  id: 'dsp', label: LABELS.dsp, value: '0 pp', status: 'No DSP code' + of, score: 0, maximum: 100, from: 0, fill: 0,
-  valueText: 'No DSP core load: the priced package carries no DSP code',
-  description: 'The priced package carries no DSP code, so it adds no work to the DSP cores.' + read, source, sourceInModwerk: true,
-})
-
-function dspGauge(document: ModuleDocument, run: PriceReading | undefined): ResourceGauge {
-  if (!run) {
-    const curve = curveMemory(document) // a machine priced by its curve
-    return curve?.dspMemory === null ? noDspCode(curve.of, curve.source) : notRead('dsp', 'This version has no pricing run yet (npm run device:price on a unit).')
-  }
-  // The core the in-use reading loads: an effect's slot names it; a workload's is the core that rose more.
-  const slot = /^T([1-8]) FX[12]$/.exec(run.inUseOn ?? '')
-  const use = run.inUseAdds
-  const first = slot ? Number(slot[1]) <= 4 : !use || use.dsp1to4 >= use.dsp5to8
-  const key = first ? 'dsp1to4' : 'dsp5to8', core = first ? 'T1–4' : 'T5–8'
-  const rest = run.atRestAdds[key], inUse = use?.[key]
-  const peak = run.inUse?.[first ? 'dsp1to4Peak' : 'dsp5to8Peak']
-  const high = inUse ?? rest
-  // No DSP code and nothing read in use: a change of the DSP cores at rest is the readings' scatter, not the module's.
-  if (run.dspMemory === null && inUse === undefined) return noDspCode(run.of, run.source, ' At rest the run read core ' + core + ' at '
-    + run.before[key] + '% before and ' + run.atRest[key] + '% after it was installed: the readings’ own scatter. ' + run.conditions)
-  return percentGauge('dsp', rest, high, ' pp', 'Measured · ' + core + (inUse === undefined ? ' at rest' : ' rest → in use') + run.of,
-    span(Math.max(0, rest), Math.max(0, rest, high), ' percentage points') + ' of DSP core ' + core + ' load',
-    'Core ' + core + ' load ' + run.before[key] + '% before the module, ' + run.atRest[key] + '% installed and used nowhere'
-      + (inUse === undefined ? '; the run did not put it in use. ' : ', ' + run.inUse![key] + '% with ' + run.inUseOn + (peak === undefined ? '' : ' (its busiest block ' + peak + '%)') + '. ')
+  if (!run) return noRun('cpu', document)
+  const rest = run.atRestAdds.frame, use = run.inUseAdds?.frame, same = run.workload?.kind === 'same'
+  return percentGauge('cpu', rest, use ?? rest, '%', 'Measured · ' + stage(run, use !== undefined),
+    tenth(Math.max(0, rest)) + '% of an audio frame at rest, ' + (use !== undefined ? tenth(Math.max(0, use)) + '% in use with ' + run.inUseOn
+      : same ? 'the same in use' : 'not read in use'),
+    'Frame-interrupt load ' + run.before.frame + '% before the module, ' + run.atRest.frame + '% installed and used nowhere'
+      + (use !== undefined ? ', ' + run.inUse!.frame + '% with ' + run.inUseOn + '. '
+        : same ? '. In use it does no more: ' + run.workload!.name + '. ' : '. The run did not put it in use, so this is not what it costs while it works. ')
       + run.conditions, run.source)
 }
 
-function memoryGauge(document: ModuleDocument, priced: PriceReading | undefined): ResourceGauge {
-  // A machine is priced by its curve: its record carries the package's DSP memory too.
-  const run: Pick<PriceReading, 'dspMemory' | 'source' | 'of'> | undefined = priced ?? curveMemory(document)
-  if (!run) return notRead('memory', 'This version has no pricing run yet (npm run device:price on a unit).')
+function dspGauge(run: PriceReading | undefined, document: ModuleDocument): ResourceGauge {
+  if (!run) return noRun('dsp', document)
+  // The core the in-use reading loads: the track an effect or a machine was read on names it; a workload's is the core that rose more.
+  const slot = /^T([1-8])\b/.exec(run.inUseOn ?? '')
+  const use = run.inUseAdds
+  const first = slot ? Number(slot[1]) <= 4 : !use || use.dsp1to4 >= use.dsp5to8
+  const key = first ? 'dsp1to4' : 'dsp5to8', core = first ? 'T1–4' : 'T5–8'
+  // A package without DSP code adds no DSP work: a change of the cores is the readings' scatter, so the gauge reads 0.
+  const none = run.dspMemory === null
+  const rest = none ? 0 : run.atRestAdds[key], inUse = none ? (use ? 0 : undefined) : use?.[key]
+  const peak = run.inUse?.[first ? 'dsp1to4Peak' : 'dsp5to8Peak']
+  return percentGauge('dsp', rest, inUse ?? rest, ' pp', 'Measured · ' + core + ' ' + stage(run, inUse !== undefined),
+    span(Math.max(0, rest), Math.max(0, rest, inUse ?? rest), ' percentage points') + ' of DSP core ' + core + ' load',
+    (none ? 'The priced package carries no DSP code, so it adds no DSP work; the run’s readings of the core are their own scatter. ' : '')
+      + 'Core ' + core + ' load ' + run.before[key] + '% before the module, ' + run.atRest[key] + '% installed and used nowhere'
+      + (run.inUse ? ', ' + run.inUse[key] + '% with ' + run.inUseOn + (peak === undefined ? '' : ' (its busiest block ' + peak + '%)') + '. ' : '; the run did not put it in use. ')
+      + run.conditions, run.source)
+}
+
+function memoryGauge(run: PriceReading | undefined, document: ModuleDocument): ResourceGauge {
+  if (!run) return noRun('memory', document)
   const memory = run.dspMemory
   if (memory === undefined) return notRead('memory', 'The run predates the DSP memory record and its package is not published: the next pricing run reads it.')
+  const status = 'Package · rest → in use'
   if (memory === null) {
     return {
-      id: 'memory', label: LABELS.memory, value: '0 kB', status: 'No DSP code' + run.of, score: 0, maximum: 100, from: 0, fill: 0,
+      id: 'memory', label: LABELS.memory, value: '0 kB', status, score: null, fill: 0,
       valueText: 'No DSP memory: the priced package carries no DSP code',
-      description: 'The priced package carries no DSP code, so it takes no DSP program, data or buffer memory. Its ColdFire code runs from the module pool.',
+      description: 'The priced package carries no DSP code, so it takes no DSP program, data or buffer memory at rest or in use. Its ColdFire code runs from the module pool.',
       source: run.source, sourceInModwerk: true,
     }
   }
-  const one = 'one instance: ' + count(memory.codeWords) + ' words of code' + (memory.claimWords ? ', ' + count(memory.claimWords) + ' claimed' : '')
+  const parts = count(memory.codeWords) + ' words of code' + (memory.claimWords ? ', ' + count(memory.claimWords) + ' claimed' : '')
     + (memory.stateWords ? ', ' + count(memory.stateWords) + ' of state' : '') + (memory.bufferWords ? ' and the slot’s ' + count(memory.bufferWords) + '-word delay buffer' : '')
-  const every = memory.slots ? 'With the code on both cores and an instance in every slot it can take (' + memory.instances + '): ' + count(memory.high) + ' words.'
-    : 'An engine at the base’s hook sites: loaded once on ' + (memory.cores === 2 ? 'both cores' : 'one core') + '.'
+  const most = memory.slots ? ' At most, with its code on both cores and an instance in every slot it can take (' + memory.instances + '), ' + count(memory.high) + ' words.'
+    : ' An engine runs once, on ' + (memory.cores === 2 ? 'both cores' : 'one core') + '.'
   return {
-    id: 'memory', label: LABELS.memory, value: memory.low === memory.high ? kilobytes(memory.low) + ' kB' : kilobytes(memory.low) + '–' + kilobytes(memory.high) + ' kB',
-    status: (memory.slots ? 'Package · 1 → ' + memory.instances + ' slots' : 'Package · engine') + run.of, score: null, fill: 0,
-    valueText: kilobytes(memory.low) + (memory.low === memory.high ? '' : ' to ' + kilobytes(memory.high)) + ' kilobytes of DSP memory',
-    description: count(memory.low) + ' 24-bit DSP words for ' + one + '. ' + every + ' Read from the priced package, three bytes a word.',
+    id: 'memory', label: LABELS.memory, value: kilobytes(memory.low) + ' kB', status, score: null, fill: 0,
+    valueText: 'None at rest, ' + kilobytes(memory.low) + ' kilobytes of DSP memory in use',
+    description: 'None at rest: the base loads DSP code only when it is picked. In use, ' + count(memory.low) + ' 24-bit DSP words: '
+      + parts + '.' + most + ' Read from the priced package, three bytes a word.',
     source: run.source, sourceInModwerk: true,
   }
 }
 
 /** The gauges for a given run (tests, previews); the page passes the module's own. */
 export function moduleResourceIndicatorsFor(document: ModuleDocument, run: PriceReading | undefined): ResourceGauge[] {
-  return [cpuGauge(document, run), dspGauge(document, run), memoryGauge(document, run)]
+  return [cpuGauge(document, run), dspGauge(run, document), memoryGauge(run, document)]
 }
 
 export const moduleResourceIndicators = (document: ModuleDocument) => moduleResourceIndicatorsFor(document, pricingRun(document))

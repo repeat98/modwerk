@@ -455,6 +455,10 @@ export function frameCostStatus({ root, document, glue = null }) {
   const refused = logged && (!date || date >= FRAME_COST_FROM)
   if (valid && record.version === document.version) {
     const detail = 'first ' + record.first + ', each ' + record.each + (record.rest != null ? ', rest ' + record.rest : '') + ' % of a frame (' + record.base + ', ' + String(record.measuredAt).slice(0, 10) + ')'
+    // A machine's gauges read its curve run (no plain run prices a machine): from IN_USE_FROM it carries the readings.
+    const gauges = (record.result ? dspMemoryMismatch({ root, document, record }) : null)
+      ?? (machine && logged && (!date || date >= IN_USE_FROM) ? (record.result ? gaugeRecordGap(record) : 'its curve record carries no readings for the module page\'s gauges (result): measure it again with this checkout') : null)
+    if (gauges) return { state: 'fail', detail: gauges, fix: frameCostHowTo(id) }
     const problem = curveProblem(record)
     if (!problem) return { state: 'ok', detail: detail + '; admitted alone on the empty and the medium pattern, nothing dropped' }
     const strict = logged && (!date || date >= RELEASE_COST_FROM)
