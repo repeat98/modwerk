@@ -4,7 +4,7 @@
   "moduleId": "audio-in-fx",
   "moduleVersion": "0.3.1-experimental",
   "firmware": "1.74",
-  "capturedAt": "2026-12-03T05:24:00Z",
+  "capturedAt": "2026-12-03T05:18:00Z",
   "imageSha256": "9040c0dd4118e7be615d6a9cb01218d61350cab375634778429fa55e952fe6c8",
   "build": "Modwerk's linker (scripts/link-image.mjs): the Rytm development base (voices variant, cbeb9d02) + this version's package (fe7a8405), materialised against stock OS 1.74, --version IF33",
   "emulator": {

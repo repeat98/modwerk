@@ -69,7 +69,7 @@ With all three knobs at 0 and nothing locked, both handlers return before touchi
 
 ## Tests and measurements
 
-On the author's Analog Rytm MKII (0.1.0: AC20, AC21; 0.3.0: LMC3, by the test rig) and in rytm-emu, on the builds named in [TESTING.md](TESTING.md). With LOW MONO at 300Hz on a ping-pong delay, the side of MAIN fell 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz while the mid moved at most 0.06 dB. Level, noise and latency are not measured: the emulator models the analog stages roughly.
+On the author's Analog Rytm MKII (0.1.0: AC20, AC21; 0.3.0: LMC3 and 0.3.1: IF33, by the test rig) and in rytm-emu, on the builds named in [TESTING.md](TESTING.md). With LOW MONO at 300Hz on a ping-pong delay, the side of MAIN fell 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz while the mid moved at most 0.06 dB. Level, noise and latency are not measured: the emulator models the analog stages roughly.
 
 ## Authorship and licences
 

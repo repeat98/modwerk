@@ -28,7 +28,7 @@
       "category": "System",
       "author": "npp1993",
       "needs_core": "0.7",
-      "on_unit": "0.3.1 differs from 0.3.0 only in knob F's short name (SHPF, was LMO) and has not run on a unit yet. 0.3.0's source ran on the author's Analog Rytm MKII on OS 1.74 from RAM in the author's combo set (LMC3, with their development base carrying the lock words in every variant and the lock-list guard); the author's rig found LOW MONO's texts and its effect on MAIN working (side -28.5 dB at 30-60 Hz, mid within 0.06 dB). 0.1.0 ran as AC20 and AC21, as the author reports."
+      "on_unit": "This package ran on the author's Analog Rytm MKII on OS 1.74 from RAM, alone on the Rytm development base (IF33); the author's rig found knob F reading SHPF and its values OFF, 40Hz, 100Hz and 300Hz. It differs from 0.3.0 only in that name. 0.3.0's source ran on the author's Analog Rytm MKII on OS 1.74 from RAM in the author's combo set (LMC3, with their development base carrying the lock words in every variant and the lock-list guard); the author's rig found LOW MONO's texts and its effect on MAIN working (side -28.5 dB at 30-60 Hz, mid within 0.06 dB). 0.1.0 ran as AC20 and AC21, as the author reports."
     }
   ]
 }

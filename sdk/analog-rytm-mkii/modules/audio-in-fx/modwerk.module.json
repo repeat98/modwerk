@@ -126,18 +126,30 @@
     }
   },
   "evidence": {
-    "tier": "none",
+    "tier": "author-hardware",
     "moduleVersion": "0.3.1-experimental",
-    "sourceSha256": null,
+    "sourceSha256": "09072fc8c21a60a39f1f787076e14ba85bc769f625549218287bf8754cd87d5e",
     "reports": [
       "TESTING.md"
     ],
-    "hardware": null,
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-12-02",
+      "tester": "npp1993",
+      "durationMinutes": null,
+      "summary": "0.3.1 ran on npp1993's Analog Rytm MKII, OS 1.74, as IF33: this version's package alone on the Rytm development base (voices variant), booted from RAM in a scratch project, by the test rig. The DISTORTION page showed SHPF under knob F; turning F showed OFF, 40Hz, 100Hz and 300Hz under the header LOW MONO, as in rytm-emu on the same image. The package differs from 0.3.0's only in that one string, the addresses after it and the version; 0.3.0's unit results (LMC3: LOW MONO's effect on MAIN) are in TESTING.md.",
+      "limitations": [
+        "0.3.1 ran on the unit under the rig only, not played by hand; LOW MONO's sound, locks and kit saves were not run again on it.",
+        "It ran on a development base, not the published base.",
+        "The source hash covers build.json and src/ (each file's SHA-256, by path, in one JSON object)."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.3.0 on the author's Analog Rytm MKII (LMC3, by the test rig): LOW MONO's texts, its engine word, and on MAIN with a ping-pong delay at 300Hz the side down 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz with the mid within 0.06 dB, PRE and POST. 0.1.0 (AC20, AC21): levels, locks, page copy and clear, kit and pattern saves, scene and performance locks and the mono tap. Level, noise and latency are not measured.",
+    "summary": "0.3.1 on the author's Analog Rytm MKII (IF33, by the test rig): knob F reads SHPF, and OFF, 40Hz, 100Hz and 300Hz while it turns. 0.3.0 on the author's Analog Rytm MKII (LMC3, by the test rig): LOW MONO's texts, its engine word, and on MAIN with a ping-pong delay at 300Hz the side down 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz with the mid within 0.06 dB, PRE and POST. 0.1.0 (AC20, AC21): levels, locks, page copy and clear, kit and pattern saves, scene and performance locks and the mono tap. Level, noise and latency are not measured.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
