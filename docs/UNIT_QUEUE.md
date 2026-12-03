@@ -6,10 +6,12 @@ device commands take turns on it by themselves (`scripts/unit-queue.mjs`), so no
 - **One line per instrument.** Commands for the same instrument take turns; a command for another instrument goes beside
   them (an Octatrack boot no longer waits behind a Rytm rig run). The Octatrack's device commands below always take the
   Octatrack's line. For anything else, `--unit <machine>` (an id from `sdk/machines`, such as `analog-rytm-mkii`) on
-  `status`, `hold`, `release` and `run` names the line; without it, `MODWERK_UNIT_LANE` does, else the machine a `run`
-  command's own path names (`npm run unit -- run -- python sdk/machines/analog-rytm-mkii/tools/…` is the Rytm's line),
-  else the Octatrack's. `status` shows the Octatrack's line, then each other line with someone in it; `release` without
-  `--unit` gives back this checkout's hold in whichever line it is.
+  `status`, `hold`, `release` and `run` names the line; without it, the machine a `run` command's own path names
+  (`npm run unit -- run -- python sdk/machines/analog-rytm-mkii/tools/…` is the Rytm's line; `sdk/octatrack/` and
+  `sdk/octabam/` the Octatrack's), else `MODWERK_UNIT_LANE`, else the Octatrack's. `status` shows the Octatrack's line,
+  then each other line with someone in it; `release` without `--unit` gives back this checkout's hold in whichever line
+  it is. A checkout on a `main` from before 3 December 2026 queues every `run` on the Octatrack's line: merge `main` into
+  each checkout before driving another instrument from it, or its runs and the new ones can meet on that instrument.
 
 - **These wait in line,** in the order they came, and go ahead by themselves when their turn comes: `npm run device:test`,
   `device:qualify` and `device:price` (the whole run is one turn), `scripts/octatrack-bootsoak.mjs` (the whole batch),

@@ -12,7 +12,9 @@
 //                                                      # wait, run COMMAND, give the turn back however it ends
 //
 // One line per instrument (a lane): M is a machine id from sdk/machines (octatrack, analog-rytm-mkii, …). Without --unit,
-// MODWERK_UNIT_LANE names it, else the machine a `run` command's own path names (sdk/machines/<id>/…), else the Octatrack.
+// the machine a `run` command's own words name (sdk/machines/<id>/…; sdk/octatrack/ or sdk/octabam/ is the Octatrack) picks
+// it, else MODWERK_UNIT_LANE, else the Octatrack. A checkout on a main from before lanes queues every `run` in the
+// Octatrack's line, so merge main into each checkout before using another machine's line from it.
 // The Octatrack's line is the queue folder itself, as before lanes, so checkouts on an older main share it; every other
 // instrument's is lanes/<id> inside it, and its turn ids start with "<id>:" so an Octatrack command inside its turn still
 // waits for the Octatrack. The Octatrack's device commands always take the Octatrack's line.
@@ -65,18 +67,23 @@ export function laneDirectory(base, lane = DEFAULT_LANE) {
 export function knownLane(lane, machines = MACHINES) {
   return LANE.test(String(lane ?? '')) && (lane === DEFAULT_LANE || existsSync(join(machines, lane)))
 }
-/** The lane a command uses: --unit, else MODWERK_UNIT_LANE, else the machine its own words name (sdk/machines/<id>/…),
- * else the Octatrack. An unknown machine id given by name is an error; one only inferred is left out. */
+/** The lane a command uses: --unit, else the machine its own words name (sdk/machines/<id>/…, also inside an `sh -c`
+ * string; sdk/octatrack/ and sdk/octabam/ are the Octatrack's), else MODWERK_UNIT_LANE, else the Octatrack. The command's
+ * own path goes before the variable, so a leaked MODWERK_UNIT_LANE never takes an Octatrack tool off the Octatrack's line.
+ * An unknown machine id given by name is an error; one only inferred is left out. */
 export function laneOf({ unit, env = process.env, command = [], machines = MACHINES } = {}) {
-  const named = unit ?? env.MODWERK_UNIT_LANE
-  if (named !== undefined && named !== '') {
+  const check = named => {
     if (!knownLane(named, machines)) throw new Error(`Not a machine of this repository: ${named} (use an id from sdk/machines, such as octatrack or analog-rytm-mkii).`)
     return named
   }
+  if (unit !== undefined && unit !== '') return check(unit)
   for (const word of command) {
-    const m = /(?:^|[\\/])sdk[\\/]machines[\\/]([a-z0-9-]+)[\\/]/.exec(String(word))
-    if (m && knownLane(m[1], machines)) return m[1]
+    for (const m of String(word).matchAll(/(?:^|[\s"'=\\/])sdk[\\/](?:machines[\\/]([a-z0-9-]+)|(octatrack|octabam))[\\/]/g)) {
+      if (m[2]) return DEFAULT_LANE
+      if (knownLane(m[1], machines)) return m[1]
+    }
   }
+  if (env.MODWERK_UNIT_LANE) return check(env.MODWERK_UNIT_LANE)
   return DEFAULT_LANE
 }
 /** Every lane that has a folder: the Octatrack's first, then the others by name. */
@@ -289,7 +296,7 @@ export async function acquire({ lane = DEFAULT_LANE, directory, env = process.en
   expectMs = RUN_EXPECT, forMs = HOLD_FOR, waitMs = Infinity, poll = 500, log = line => console.error(line), now = Date.now } = {}) {
   directory ??= laneDirectory(unitDirectory(env), lane)
   mkdirSync(directory, { recursive: true })
-  const place = checkoutOf(cwd), me = { ...place, who: whoIs(place, env), note, command }
+  const place = checkoutOf(cwd), me = { ...place, who: whoIs(place, env), note, command, lane }
   const turnFolder = join(directory, TURN)
   const queued = waiting(directory), current = readTurn(directory), verdict = judge(current, now(), queued)
   // A kept turn past its time, or giving way to a priority waiter, is no longer this checkout's to go ahead in while
@@ -506,10 +513,12 @@ export async function main(argv, { env = process.env, out = line => console.log(
   if (verb === 'release' && !commandLine.length) {
     const { checkout } = checkoutOf(cwd)
     if (!named && !options.force) { // this checkout's hold, in whichever lane it is
-      const mine = lanes(base).filter(name => { const h = readTurn(laneDirectory(base, name))?.holder; return h?.kind === 'hold' && h.checkout === checkout })
-      if (mine.length) {
-        for (const name of mine) endTurn(laneDirectory(base, name), readTurn(laneDirectory(base, name)).holder.id)
-        out(`Released${mine.length > 1 || mine[0] !== DEFAULT_LANE ? ` (${mine.join(', ')})` : ''}. ${describe(laneDirectory(base, mine[0])).text}`)
+      const mine = lanes(base).map(name => ({ name, holder: readTurn(laneDirectory(base, name))?.holder }))
+        .filter(({ holder }) => holder?.kind === 'hold' && holder.checkout === checkout)
+      // End only the hold read here: one that ran out and was taken meanwhile is someone else's turn (endTurn checks the id).
+      const ended = mine.filter(({ name, holder }) => endTurn(laneDirectory(base, name), holder.id)).map(({ name }) => name)
+      if (ended.length) {
+        out(`Released${ended.length > 1 || ended[0] !== DEFAULT_LANE ? ` (${ended.join(', ')})` : ''}. ${describe(laneDirectory(base, ended[0])).text}`)
         return 0
       }
     }

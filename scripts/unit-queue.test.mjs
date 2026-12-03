@@ -353,6 +353,10 @@ describe('the unit queue', () => {
     expect(laneOf({ env: {}, command: ['python', '/x/sdk/machines/analog-rytm-mkii/tools/rytm_link.py', 'ident'] })).toBe(RYTM)
     expect(laneOf({ env: {}, command: ['python', 'C:\\x\\sdk\\machines\\analog-rytm-mkii\\tools\\a.py'] })).toBe(RYTM)
     expect(laneOf({ env: {}, command: ['python', '/x/sdk/machines/not-a-machine/a.py'] })).toBe('octatrack')
+    expect(laneOf({ env: {}, command: ['sh', '-c', 'python3 sdk/machines/analog-rytm-mkii/tools/x.py --go'] })).toBe(RYTM)
+    // The command's own path goes before MODWERK_UNIT_LANE: a leaked variable never moves an Octatrack tool off its line.
+    expect(laneOf({ env: { MODWERK_UNIT_LANE: RYTM }, command: ['python3', 'sdk/octabam/tools/hw/ot_spec.py'] })).toBe('octatrack')
+    expect(laneOf({ env: { MODWERK_UNIT_LANE: RYTM }, command: ['node', 'scripts/x.mjs'] })).toBe(RYTM)
     expect(() => laneOf({ unit: 'rytm', env: {} })).toThrow(/Not a machine/)
 
     // The Octatrack is held: a Rytm command goes beside it, named or found from its path; the Octatrack's next one waits.
@@ -378,6 +382,7 @@ describe('the unit queue', () => {
     expect(await held.done).toBe(0)
     expect(held.out).toContain(`You hold the unit (${RYTM}) until`)
     const rytmHold = readTurn(rytm).holder
+    expect(rytmHold.lane).toBe(RYTM)
     expect(rytmHold.id.startsWith(RYTM + ':')).toBe(true)
     const rytmNext = cli(['run', '--unit', RYTM, '--wait', '1s', '--', process.execPath, '-e', ''])
     expect(await rytmNext.done).toBe(3)
