@@ -104,7 +104,7 @@ export function ModuleDetailLayout({ id, title, family, detail, author, authorUr
       {preview}
       <div className="detail-intro">
         <div className="detail-tags"><span className="pill">{family}</span><span className="subtle">{detail}</span></div>
-        <div className="detail-title"><h1 id="module-title">{title}</h1>{titleBadge && <span className="module-compatibility-badge">{titleBadge}</span>}{guideLink && <a className="module-guide-link" href={guideLink.url} target="_blank" rel="noreferrer" title={guideLink.title}>{guideLink.label} <Icon name="arrow" size={13} /></a>}</div>
+        <div className="detail-title"><h1 id="module-title">{title}</h1>{titleBadge && <span className="module-compatibility-badge">{titleBadge}</span>}{guideLink && <a className="module-guide-link" href={guideLink.url} target="_blank" rel="noreferrer" title={guideLink.title}>{guideLink.label}<span aria-hidden="true"> ↗</span></a>}</div>
         <div className="module-creator"><ModuleAuthors name={author} url={authorUrl} contributors={contributors} by arrows>{!DISPLAY_AUTHORS[id] && <CreatorSupport key={id} id={id}/>}</ModuleAuthors></div>
         <p className="detail-description">{description}</p>
         {notice && <div className="detail-notice">{notice}</div>}
