@@ -68,6 +68,15 @@
       "method": "unmeasured",
       "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
       "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-03",
+      "conditions": "Octatrack MKII, the developer's project SALVA 4, bank B pattern B01 Part 1 playing at 141 BPM; installed and not used by any key press, menu or setting; base development twin 4813a3e5 of release base 0.8.5 (ddb56b72 flashed), RAM-booted; 3 readings of 8 s a state. Frame interrupt 23.7 % before, 23.7 % installed and used nowhere; CPU meter 36.1 % before, 36.2 % at rest.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {

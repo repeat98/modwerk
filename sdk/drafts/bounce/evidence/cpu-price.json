@@ -1,0 +1,68 @@
+{
+  "module": "bounce",
+  "version": "0.4.0-experimental",
+  "base": "development twin 4813a3e5 of release base 0.8.5 (ddb56b72 flashed), RAM-booted",
+  "scene": "Octatrack MKII, the developer's project SALVA 4, bank B pattern B01 Part 1 playing at 141 BPM; installed and not used by any key press, menu or setting",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-03T21:39:36.441Z",
+  "result": {
+    "id": "bounce",
+    "version": "file",
+    "packageSha256": "196de6d7ea754be27946d6090b2f1346b00f6eb172d5e5e928fe2aa029571458",
+    "before": {
+      "frame": 23.7,
+      "frameMax": 32,
+      "frames": 67364,
+      "skipped": 0,
+      "cpu": 36.1,
+      "dsp1to4": 32.8,
+      "dsp5to8": 39.8,
+      "dsp1to4Peak": 33.9,
+      "dsp5to8Peak": 43.5,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.4,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 3.6
+      }
+    },
+    "atRest": {
+      "frame": 23.7,
+      "frameMax": 32.1,
+      "frames": 67354,
+      "skipped": 0,
+      "cpu": 36.2,
+      "dsp1to4": 32.8,
+      "dsp5to8": 39.8,
+      "dsp1to4Peak": 33.9,
+      "dsp5to8Peak": 43.5,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.1,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.3,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 3.6
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": 0.1,
+      "dsp1to4": 0,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": 0
+    },
+    "rolledBack": true
+  }
+}

@@ -190,7 +190,7 @@ Not tested in 0.4.0: the lamps on a unit (MKII or MKI), by eye; another module l
 
 **3 December 2026, on the unit, as reported by the developer.** The developer's MKII, OS 1.40C, base `ddb56b72`, a RAM trial of package `cc70165ee9ed5364a3034a276af2ddbc6a1b1b9920fffc3ff733c8a56b4f6a98` through `npm run module:dev -- bounce`, USB disk mode off, never kept. The developer reported that everything worked, that the WAVs were saved into the project's `BOUNCES` folder, and that the trig key lamps were as designed. The trial's readout showed no refusals over about 270 s. The agent did not see the card or the unit itself.
 
-Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mode during a save (stock's folder call is a stub then, so it should read NOT SAVED), a project save and power cycle after a bounce on this package, and the test procedure's unit steps and CPU reading on this package.
+Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mode during a save (stock's folder call is a stub then, so it should read NOT SAVED), a project save and power cycle after a bounce on this package, and the test procedure's unit steps on this package (its CPU reading is below).
 
 ### The PICK FLEX popup, and PROJECT > SAVE TO NEW
 
@@ -233,6 +233,17 @@ Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mo
 | While a take records: T4 alone, a window from the recorder's start to its end, 1.7 s (16 steps at 141 BPM), 3 takes | 35.2–35.4 % | 53.6–54.0 % | 51.0–51.5 % |
 
 The take adds about 6 points of the frame interrupt and 9.5 of the CPU meter while it records, and none were skipped. While recording, Bounce's own tick only reads the recorder's flag and the transport, so the rise is most likely stock's recorder writing the take. That is an inference: a stock recording of the same track, without Bounce, was not measured.
+
+**CPU on the release candidate, package `196de6d7`.** 3 December 2026, the developer's MKII. The development twin `4813a3e5` was RAM-booted, never flashed; a power cycle returns to release base 0.8.5 (`ddb56b72`). Package SHA-256 `196de6d7ea754be27946d6090b2f1346b00f6eb172d5e5e928fe2aa029571458`: the build with the BOUNCES folder and the two-line popup (source `64d32dc44`). Project SALVA 4, bank B, pattern B01, Part 1, at 141 BPM. On the twin's boot, the project showed stock's SOME ERRORS OCCURED, 'PARSE ERROR' prompt; NO let it load. That prompt comes from bank 16's file, which was damaged on 28 November, before this module existed.
+
+| State | Frame interrupt | Longest frame | CPU meter |
+| --- | --- | --- | --- |
+| Before (no module), `device:price --write`, 3 × 8 s | 23.7 % | 32.0 % | 36.1 % |
+| Installed, BOUNCE closed (at rest), same | 23.7 % (+0) | 32.1 % | 36.2 % (+0.1) |
+| Installed, B01 playing, 2 s just before each take (3 takes) | 25.2–25.3 % | 34.4–34.7 % | 37.8–38.0 % |
+| While a take records: T4 alone, from the recorder's start to its end (about 4,510 frames), 3 takes | 31.1–31.2 % | 49.4–49.6 % | 47.6–47.9 % |
+
+`device:price --write` wrote the price (0 % of a frame) into the manifest and its readings into `evidence/cpu-price.json`. While recording, the take adds about 6 points of the frame interrupt and 10 of the CPU meter, as on `22e9087c`, and no frame was skipped. Each take was saved (`B4-261203-…`); after each, UNDO put bank B's Part 1 back byte for byte equal to its saved copy. The trial was rolled back. The base's CPU refusal count, already 297 from the price runs, rose to 477 while B01 played in the trial. Bounce has no render; what the base refused was not read.
 
 **Edge cases on the unit.** All on T4 of B01, the pattern playing; the trial readout's tick count rose throughout, and `health` showed no crash and no stall:
 
