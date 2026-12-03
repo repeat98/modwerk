@@ -87,6 +87,10 @@ export const notPlaying = reply => /^\s*stopped\b/.test(reply)
 export const allowanceOf = reply => { const m = /allowance (\d+) %/.exec(reply); return m ? Number(m[1]) : undefined }
 /** A reading taken while the transport stood: it is refused, never priced. */
 export class NotPlayed extends Error {}
+/** A reading the transport stopped in is taken once more. After test:procedure's soak (MIDI START and STOP, program changes) and
+ *  its Part RELOAD, the next PLAY on the author's MKII stopped by itself after 2 to 3 s, once, with no module installed (3 December
+ *  2026), so step 9 failed every run. A module that stops the transport stops the second reading too, and nothing is priced. */
+export const READING_TRIES = 2
 /** The table a curve installs its module with: `list` (frame-costs.json) with `id`'s `each` at 0, so admission and the
  *  base's hush charge a further instance nothing while the curve reads what it costs, and its `first` and `rest` as booked.
  *  The run's --limit and its stop at a dropped render guard the unit, as for any reading. Null when `id` is not booked:
@@ -256,14 +260,18 @@ if (import.meta.filename === process.argv[1]) {
   const measure = async (count = 1) => {
     const taken = []
     for (let n = 0; n < count; n++) {
-      await send('STOP w500 PLAY w2000 guard')
-      let text = '', stopped = 0
-      const samples = Math.max(3, Math.round(seconds))
-      for (let i = 0; i < samples; i++) { await wait(seconds * 1000 / samples); text += await send('stats'); if (notPlaying(await send('state'))) stopped++ }
-      const text2 = await send('guard')
-      await send('STOP w500')
-      if (stopped) throw new NotPlayed(`the transport was stopped at ${stopped} of ${samples} checks during a reading, so it measured no pattern: nothing was priced`)
-      taken.push(reading(text2 + text))
+      for (let attempt = 1; ; attempt++) {
+        await send('STOP w500 PLAY w2000 guard')
+        let text = '', stopped = 0
+        const samples = Math.max(3, Math.round(seconds))
+        for (let i = 0; i < samples; i++) { await wait(seconds * 1000 / samples); text += await send('stats'); if (notPlaying(await send('state'))) stopped++ }
+        const text2 = await send('guard')
+        await send('STOP w500')
+        if (stopped && attempt < READING_TRIES) { console.log(`the transport stopped at ${stopped} of ${samples} checks during a reading: taking it again`); continue }
+        if (stopped) throw new NotPlayed(`the transport was stopped at ${stopped} of ${samples} checks during ${READING_TRIES} readings, so it measured no pattern: nothing was priced`)
+        taken.push(reading(text2 + text))
+        break
+      }
     }
     const load = combined(taken)
     if (!args.memory) return load
