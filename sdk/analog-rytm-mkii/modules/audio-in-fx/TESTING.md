@@ -1,10 +1,95 @@
-# Audio In Routing — test report
+# Improved FX Routing — test report
 
-Named Audio In FX until 3 Nov 2026; the builds below carry that name.
+Named Audio In FX until 3 Nov 2026 and Audio In Routing until 0.3.0; the builds below carry those names.
+
+## 0.3.1-experimental: knob F reads SHPF
+
+Knob F's short name is SHPF, for the high-pass on the side that LOW MONO is (was LMO). The package differs from 0.3.0's in that one string (a byte longer, into the pad byte before the next table), the eight relocation addends and six symbol offsets after it, and the version: no code byte, site, parameter or saved data changes. Stock's own id table has fifteen four-letter short names (read from OS 1.74), so the length is one stock draws.
+
+Build IF33: this version's package (SHA-256 `fe7a8405…5c8f`) alone on the Rytm development base (voices variant, `cbeb9d02`), linked by `scripts/link-image.mjs` on stock OS 1.74; image SHA-256 `9040c0dd…e6c8`.
+
+| Where | What ran | Result |
+| --- | --- | --- |
+| rytm-emu (c5732f0) | the rig's text case: the DISTORTION page, then F at OFF, one step, FUNC + turn twice | SHPF under knob F at rest; OFF, 40Hz, 100Hz, 300Hz under the header LOW MONO |
+| rytm-emu (c5732f0) | the two screenshot plans of `media/capture.json` | `dist-page.png` the same file as 0.3.0's (F shows its value there); `dist-mono.png` differs from 0.3.0's only inside the label's box |
+| The author's Analog Rytm MKII, 2 Dec 2026, IF33 from RAM (image CRC `09cbc64c`), scratch project | the same text case, by the rig | the same five screens as the emulator's but for the kit's own settings (the kit's name, REV's PRE, the tempo) |
+
+Not tested on 0.3.1: LOW MONO's sound, its locks and kit saves (0.3.0's results below stand for the unchanged code), a release base, play by hand. The label is the only change, so only its text case ran (the author's call).
+
+## 0.3.0-experimental: LOW MONO (knob F)
+
+Knob F (LMO) on the DISTORTION page: OFF, or 40 to 300 Hz below which the delay's and the reverb's returns lose their side. It needs a Rytm base with the FX track's lock words in every variant and the kit lock-list guard (pull request "Rytm base: FX words 38-41 keep step, scene and performance locks"); D and E are unchanged from 0.1.0.
+
+### Test procedure: audio-in-fx 0.3.0-experimental, 2026-12-02
+
+Build: revision `863cc9209593`, image `audio-in-fx.syx` SHA-256 `2f4a38450e639db8dbd7b99698b04c7a36eff004b87fffe808659c6987b12054` (label IF31: this module alone on the development voices base of the base pull request's tree). `npm run test:procedure -- audio-in-fx --no-unit --stock <OS 1.74> --elemod <development voices base> --label IF31 --cases <the rig's ifr-lmo-text and ifr-lmo-scene-kit> --emu <rytm-emu>`, 45 s. Emulator results are not hardware evidence; the unit results above are LMC3's.
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed |
+| 2 | Beside every other module | not run: no such gate for the Rytm yet; the unit run linked it beside RC47's 20 modules |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | not run: Octatrack only |
+| 5 | Emulator rehearsal | passed: ifr-lmo-text, ifr-lmo-scene-kit |
+| 6-10 | Unit steps | not run here (hardware paused for the night); the rig's unit run on LMC3 is recorded above |
+| 11 | Agent by hand | not run |
+| 12 | Submitter's own stage | to do |
+
+Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| F at OFF | the handler runs every block | rytm-emu, both returns logged before and after it, 81,055 blocks | every word unchanged |
+| The mid with F on | the filter rewrites both returns | rytm-emu logs; unit MAIN per octave (LMC3) | exact in the emulator; within 0.06 dB on the unit |
+| A resting delay | the lean engine zeroes its return once and leaves it | rytm-emu, 53,925 silent blocks | never written |
+| Near full scale | the filter's sums | bit-level model, full-scale square side | saturates, never wraps |
+| Scene lock on F, kit save and reload | F lives in kit storage | rytm-emu rig case | pass |
+| Scene or performance lock on F across a power cycle or project load | the stored kit's lock lists | base guard, code review | not run |
+| Delay PRE and POST | the returns take different analog paths | unit (LMC3) | same side cut, mid within 0.06 dB |
+
+Not tested on a unit: this build (IF31); the same LOW MONO code ran on the unit as LMC3 (above).
+
+### Builds
+
+- **LMC3:** the maintainer's combined set RC47 (20 modules; this module as its private 0.2.0, whose IFX rides the slot base's `ev_fx_sends`, plus this change) on a development voices base with the base change above. Layout 0xf564613e (RC47's 0xeea8845d its ancestor). Image CRC `899b4080`.
+- **LMC2:** LMC3 with `low` computed by one MAC with the EMAC's `<<` scale factor (see the unit results). **LMC1:** LMC2 on a base without the lock-list guard.
+- **LM02, LM04:** the base (development voices variant, with the change above) and this module alone. LM02 sha256 `c7851c81…` (`low` as `lp + bp` added in a data register, before the review's fix), LM04 sha256 `62167ab3…` (this release's source; the screenshots).
+
+### On the unit
+
+Nathaniel Pavel's (@npp1993) Analog Rytm MKII, RAM-booted (flash unchanged), scratch project, run by the rig on 2 Dec 2026 (rig cases `ifr-*`, kept with the maintainer's private test tools, not by a person). USB audio: Overbridge MAIN L and R.
+
+- **LMC3: pass.** F shows OFF, 40Hz, 100Hz and 300Hz (FUNC + turn: OFF, 100Hz, 300Hz). F's engine word read 0x0000 at OFF and 0x7f00 at the top. A BD sent fully to a ping-pong delay at full width (120 BPM, 1/4, FDBK 40): with F at 300Hz against OFF, the side (L - R) of MAIN changed by -28.5, -19.3, -7.6, -4.1, 0.0 and +0.2 dB in the octaves from 30 Hz to 4 kHz, and the mid (L + R) by at most 0.06 dB in any of them. The same with the delay's return POST (past DIST and COMP): -31.0, -19.9, -7.8, -4.2, 0.0, +0.2 dB; mid at most 0.06 dB. Two runs of the same case agreed to 0.0 dB in every band.
+- **LMC2: fail, fixed in LMC3.** The side rose by up to 3.2 dB around 300-400 Hz: a resonance of about Q 1.4 instead of 0.707. The MAC with the `<<` scale factor did not double the product on the unit. LMC3 adds `bp` with a second plain MAC instead.
+
+### rytm-emu
+
+Private profiling build of rytm-emu (zero-time audio interrupt), and the rig's emulator runs (`ifr-lmo-text`, `ifr-lmo-scene-kit`).
+
+| Test | Build | Result |
+| --- | --- | --- |
+| Both returns logged before the filter (0x401216c2) and where stock reads them (0x401213a4), 118,246 blocks, F turned up mid-run | LM02 | Before F: every word unchanged. After: L + R unchanged in every frame; side at 300 Hz -37, -30, -19, -8, -1 dB from 15-30 Hz to 240-480 Hz, +0.1 to +0.2 dB above 480 Hz |
+| A delay buffer of zeros while the lean engine rests | LM02 | Never written (53,925 silent blocks) |
+| Cost, F on, effects sounding | LM02 | About 1,930 instructions and 29 code-line refills a block: about 1.6 to 1.9 % of the block (the DSP study's tick model); about 0.3 % with both returns silent, about 0.05 % with F at OFF |
+| F's text: OFF, 40Hz, 100Hz, 300Hz | LMC2, LMC3 | Pass |
+| A scene lock on F, kit saved, scene cleared, kit reloaded | LMC1, LMC2 | Both pass: the in-session reload restores from the kit's live copy. The stored-kit path (power cycle, project load) is not observed |
+
+### Reviews
+
+Two independent code reviews. The first found that a scene or performance lock on F would be stored as a lock on the delay's TIME (fixed in the base, above) and that `lp + bp` could wrap near full scale (now in the accumulator, saturating). The second checked the base guard, the final filter and the private merge.
+
+### Not tested (0.3.0)
+
+- A scene or performance lock on F across a power cycle or a project load (the stored kit's path the base guard fixes).
+- The release package itself on a unit; a set with no other module.
+- Load on a unit (the emulator's counts above are an estimate).
+- How it sounds to a person: the numbers above are the rig's.
+
+## 0.1.0-experimental
 
 Version 0.1.0-experimental, OS 1.74, core-ar2 0.7. Two knobs on the FX track's DISTORTION page: D (STE, or MNO in mono) on FX word 29 and E (IFX) on FX word 0. F stays empty, as on stock.
 
-## Builds
+### Builds
 
 - **AC20:** the RC12 set (filter-hz, env-reset-amp, pipo-loop, qperf, silent-pad-trig 0.5.1, live-rec-retrig-fix, temp-save, sample-rate, quick-fill-trig-condition) and this module, linked against RC12's storage layout. Sha256 `5bc91ee47f7bebeda10c20ed40050bf910258cfbaa588856ccb321c02cd26a9d`.
 - **AF21:** core-ar2 0.7 and this module alone. Sha256 `9970805764f6ee0311f5abb76a761b7ba4ec518098cd648c59c4a0da2aa81a4a`.
@@ -13,7 +98,7 @@ Version 0.1.0-experimental, OS 1.74, core-ar2 0.7. Two knobs on the FX track's D
 
 The release package is built from AF22's source. It has not run on a unit itself.
 
-## On the unit
+### On the unit
 
 Nathaniel Pavel's (@npp1993) Analog Rytm MKII, a source in AUDIO IN L and R.
 
@@ -43,7 +128,7 @@ Failed: after a while a tap of D stopped toggling mono.
 - Silent Pad+Trig 0.6.0's MUTE ALL SOUND silences a muted BD pad.
 - The other modules of the set work.
 
-## rytm-emu
+### rytm-emu
 
 Headless `dtboot`, JIT on. A 1 kHz sine is fed with `--audio-in` and the output recorded with `--analog-wav`. Engine words are read with `DTBOOT_PEEK` at 0x8000fbd2 (D) and 0x8000fb98 (E). Events sit off the `--every` grid: before rytm-emu 951dcbc, an event exactly on it can be dropped.
 
@@ -68,7 +153,7 @@ Headless `dtboot`, JIT on. A 1 kHz sine is fed with `--audio-in` and the output 
 | With PHASER added | AC19 | CLEAR PAGE clears and two taps of D toggle mono |
 | Sine at -8.7 dBFS, D at 110 and 127; pads BD, SD, CH of the default kit | AF15 | Peaks 4442 and 5903 in `--analog-wav`; BD 5897, SD 5362, CH 4489. The emulator's analog model, not a unit |
 
-## Earlier designs
+### Earlier designs
 
 **AC02.** Knobs on the FX page, with about 90 as unity. Nathaniel Pavel (@npp1993) reported it as all good on 1 Nov 2026: noise, level against the drums, DIST, COMP, the delay and reverb PRE and POST, latency, and the knobs at 0 after a power cycle.
 
@@ -81,7 +166,7 @@ Headless `dtboot`, JIT on. A 1 kHz sine is fed with `--audio-in` and the output 
 
 **Jack test, 1 Nov 2026.** AUDIO IN feeds the converter and EXT IN does not. On stock, a source in EXT IN is heard and the input meter stays still; in AUDIO IN it is not heard and the meter moves.
 
-## Not tested
+### Not tested
 
 - Level, noise and latency as numbers on a unit.
 - Undo of CLEAR PAGE, on the unit or in rytm-emu, with or without the module.
@@ -89,6 +174,6 @@ Headless `dtboot`, JIT on. A 1 kHz sine is fed with `--audio-in` and the output 
 - A project saved with locks, loaded on a build without the module.
 - The release package itself on a unit.
 
-## Load
+### Load
 
 Static estimate, not measured. About 28 instructions a frame for each path in use, more in mono: about 0.7 % of a block for each path, 1.4 % for both, at the Rytm guide's 0.023 % of a block per instruction a frame. With both knobs at 0 and nothing locked, the block handler returns before touching a word.

@@ -649,7 +649,7 @@ class MachineBases(unittest.TestCase):
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_the_rytm_voices_variant_stages_add_without_the_send_bus_or_its_lock_words(self):
+    def test_the_rytm_voices_variant_stages_add_without_the_send_bus_and_every_variant_keeps_the_lock_words(self):
         config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
         variants = {name: (add, leave) for name, add, leave in machine_base.variants(config)}
         staged = {}
@@ -659,19 +659,27 @@ class MachineBases(unittest.TestCase):
                 core = machine_base.stage("analog-rytm-mkii", config, pathlib.Path(work), add=add, leave=leave)
                 staged[name] = json.loads((core / "mod.json").read_text())
         bus, voices = staged["send-bus"], staged["voices"]
-        for source in ("../base/locks.c", "../base/locks.s", "../base/clock.c", "../base/sendbus.c", "../base/sendbus.s"):
+        for source in ("../base/clock.c", "../base/sendbus.c", "../base/sendbus.s"):
             self.assertIn(source, bus["sources"])
             self.assertNotIn(source, voices["sources"])
+        # the FX track's lock words (words 38-41, the kit's mod storage) are common: every variant keeps their locks
+        for source in ("../base/locks.c", "../base/locks.s"):
+            self.assertIn(source, bus["sources"])
+            self.assertIn(source, voices["sources"])
         for source in ("../base/voice.c", "../base/voice.s"):
             self.assertIn(source, voices["sources"])
         names = json.dumps(voices)
         self.assertNotIn("mw_send_", names)
-        # the FX track's lock words, which only the send bus writes: their three sites stay on send-bus with it
+        # the lock words' three sites are in both, with the kit lock lists' guard (four map loads)
         targets = {name: [site["target"] for site in machine_base.parts(config, add=variants[name][0], leave=variants[name][1])["sites"] if "target" in site]
                    for name in ("send-bus", "voices")}
         self.assertEqual([t for t in targets["send-bus"] if t.startswith("core_lk_")],
                          ["core_lk_save_one", "core_lk_save_all", "core_lk_load"])
-        self.assertEqual([t for t in targets["voices"] if t.startswith("core_lk_")], [])
+        self.assertEqual([t for t in targets["voices"] if t.startswith("core_lk_")],
+                         ["core_lk_save_one", "core_lk_save_all", "core_lk_load"])
+        for name in ("send-bus", "voices"):
+            self.assertEqual(sorted(t for t in targets[name] if t.startswith("mw_lk_")),
+                             ["mw_lk_load_map0", "mw_lk_load_map0", "mw_lk_save_map48", "mw_lk_save_map48"])
         self.assertIn("mw_voice_applied_gate", targets["voices"])
         self.assertNotIn("mw_fx", voices["collections"])
         for name in ("mw_voices", "ev_sound_applied"):

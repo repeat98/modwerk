@@ -255,7 +255,7 @@ describe('the steps', () => {
     const queued = deps.ran.find(line => line.startsWith('npm run unit'))
     expect(queued).toContain('--soak-seconds 120 --soak-programs 32-35 --soak-pc-channel 11 --soak-auto-channel 11')
     expect(queued).toContain('--price-base base 0.8.3, MKII --price-modules /p/a.mwrm,/p/b.mwrm') // step 9 writes the price in there
-    expect(queued).toMatch(/^npm run unit -- run --note test:procedure vibrato e84798eb --expect 15m -- node scripts\/test-procedure.mjs vibrato --package \/out\/vibrato.mwrm --share \/tmp\/share.sock --out \/out .*--unit-phase \/out\/unit-steps.json$/)
+    expect(queued).toMatch(/^npm run unit -- run --unit octatrack --note test:procedure vibrato e84798eb --expect 15m -- node scripts\/test-procedure.mjs vibrato --package \/out\/vibrato.mwrm --share \/tmp\/share.sock --out \/out .*--unit-phase \/out\/unit-steps.json$/)
     expect(deps.ran.some(line => line.startsWith('npm run device:test'))).toBe(false) // the inner run does that
     expect(steps.find(step => step.id === 'unit-read').status).toBe('passed')
   })

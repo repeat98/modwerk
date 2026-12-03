@@ -1,0 +1,13 @@
+{
+  "scope": "emulator power-fail persistence and cold boot; not hardware evidence",
+  "hardwareTested": false,
+  "imageSha256": "d01c04da4d07f998c4235f8e2b95308dd183d29d1e430888eb03494b97112e7e",
+  "powerOffHandlerInstructions": 13000000,
+  "sectorsWritten": 4032,
+  "validStateSlot": "0x7a000",
+  "coldBootInstructions": 3500000000,
+  "allSixRawTracksIdentical": true,
+  "changedTrackBytes": 0,
+  "method": "Stock profile plus exact linked main image loaded before instruction zero; saved card attached at fresh machine creation. No resumed running CPU/RAM state.",
+  "uiObservation": "Initial parameter placeholders; OSC1 key and 2G additional instructions displayed normal oscillator controls."
+}

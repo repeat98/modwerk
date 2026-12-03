@@ -1,14 +1,16 @@
-# Audio In Routing
+# Improved FX Routing
 
-An Analog Rytm MKII mod by Nathaniel Pavel (@npp1993). Version 0.1.0-experimental, OS 1.74 with core-ar2 0.7.
+An Analog Rytm MKII mod by Nathaniel Pavel (@npp1993). Version 0.3.1-experimental, OS 1.74 with core-ar2 0.7. Named Audio In Routing until 0.2 (the id stays `audio-in-fx`).
 
 ## Overview
 
-On stock the AUDIO IN jacks reach the sampler, its monitor and USB, and EXT IN joins after the distortion. Audio In Routing plays AUDIO IN through the Rytm's own effects.
+On stock the AUDIO IN jacks reach the sampler, its monitor and USB, EXT IN joins after the distortion, and the delay and the reverb return in stereo all the way down. Improved FX Routing plays AUDIO IN through the Rytm's own effects, and keeps the effects' low end in the centre.
 
-Two knobs on the FX track's DISTORTION page set where it goes. D (STE, or MNO in mono) puts it in the analog mix before DIST and COMP, beside the drums. E (IFX) sends it to the delay and the reverb at once. They are parallel: what goes to DIST does not reach the effects unless E is up. F stays empty, as on stock.
+Three knobs on the FX track's DISTORTION page, beside stock's DEL and REV return routing. D (STE, or MNO in mono) puts AUDIO IN in the analog mix before DIST and COMP, beside the drums. E (IFX) sends it to the delay and the reverb at once. They are parallel: what goes to DIST does not reach the effects unless E is up. F (SHPF, LOW MONO: a high-pass on the side) makes both returns mono below a frequency, OFF or 40 to 300 Hz: a ping-pong delay or a wide reverb keeps its width above it, and its bass sits in the middle, where the kick and the bass are.
 
-Both knobs are real stock parameters: they save with the kit and take parameter locks, scene locks and performance locks (Improved Modulation's QPER too) like any FX track parameter. At 0, with nothing locked, the mod changes no audio word.
+All three are FX track parameters: they save with the kit and take parameter locks, scene locks and performance locks (Improved Modulation's QPER too). At 0, with nothing locked, the mod changes no audio word.
+
+LOW MONO high-passes the side (L - R) of each return at 12 dB an octave and leaves the mid (L + R) as it was, word for word: the returns sum to mono exactly as on stock, and nothing else moves in phase. It works on stock's delay and reverb and on any block that takes their place.
 
 ![The DISTORTION page with STE and IFX on knobs D and E](media/dist-page.png)
 
@@ -20,8 +22,9 @@ Both knobs are real stock parameters: they save with the kit and take parameter 
 | --- | --- | --- |
 | STE or MNO | DISTORTION page, knob D | 0 to 127. AUDIO IN into the mix before DIST and COMP. 0 is off, 110 passes the converter's level unchanged, 127 is about 1.33x, +2.5 dB. |
 | IFX | DISTORTION page, knob E | 0 to 127. AUDIO IN to both the delay's and the reverb's input, on the same scale. Balance them with the delay's and reverb's own pages. |
-| FUNC + turn | D or E on the page | Jumps between 0, 110 and 127, paced as stock's VOL: a quick turn jumps, the next jump comes after about half a second, and slow single clicks do nothing. With a trig held it sets that trig's lock. |
-| Trig + turn, scenes, performances | D or E on the page | Stock's own parameter locks, scene locks and performance locks, as on any FX track parameter. |
+| SHPF (LOW MONO) | DISTORTION page, knob F | OFF, or 40 to 300 Hz in 127 steps (each about 1.6 % above the last). Below it the delay's and the reverb's returns are mono. Turning it on or off fades over about 11 ms; moving it sweeps without clicks. Shown in hertz; in scene and performance mode as a number, as stock shows locks there. |
+| FUNC + turn | D, E or F on the page | D and E jump between 0, 110 and 127, F between OFF, 100Hz and 300Hz, paced as stock's VOL: a quick turn jumps, the next jump comes after about half a second, and slow single clicks do nothing. With a trig held it sets that trig's lock. |
+| Trig + turn, scenes, performances | D, E or F on the page | Parameter locks, scene locks and performance locks, as on any FX track parameter. |
 | Tap of encoder D | The page | Sums AUDIO IN to mono on both paths, and the knob reads MNO, the header Input Mono. Another tap goes back to stereo: STE, Input Stereo. Not saved: it starts stereo. Not with a trig, FUNC or NO held, a pad held in scene or performance mode, nor in running live recording. A hold or a press and turn is not a tap. |
 
 The scale is squared, as stock's levels are, and 110 is the default of stock's VOL parameters. The same knob value runs about 2.5 dB hotter than a stock return, which reaches about 1.0x only near 127.
@@ -38,20 +41,27 @@ Patch into AUDIO IN L and R, not EXT IN. For the closest to a dry signal, raise 
 2. Turn D (STE) up: the source plays through COMP and DIST.
 3. Raise AMT to drive it. AMT distorts the drums too: DIST is one stage.
 4. Turn E (IFX) up to send the source to the delay and the reverb.
+5. Turn F (SHPF) to 100Hz with a wide delay or reverb playing: the low end of the tails moves to the centre.
 
 ### What it overrides and how it hooks in
 
 One stock site: the delay's entry at 0x4010da24, which runs once a block after stock has mixed both sends. Two hidden TEST parameter ids get new names, the FX track's category and the VOL bar's draw callback: 445 points at FX word 29 and 446 at FX word 0, the FX track's only words that stock saves and no stock parameter uses, and 446's default becomes 0. So stock saves, copies, clears, pastes and locks them as its own. The audio reads the engine's words for the two (0x8000fb98 + 2 x word), where stock has already applied parameter, scene and performance locks. One slot of stock's parameter page view (0x401cc3ec, a held trig's turn) goes through the mod so that FUNC + turn on a held trig jumps between the stops; every other id goes on to stock. The names of id 445 are rewritten in the id table for MNO.
 
+LOW MONO (`src/lowmono.s`) takes no stock site. It runs from the core's `ev_render_out`, at the end of the audio block: by then the delay has written its return (0x80007c44) and the reverb its own (0x80007b44), and stock's two return mixers read both only in the next block, so the filter changes what reaches the returns and adds no latency. A delay or reverb block from the base's slots writes the same buffers. A buffer of zeros is left as it is: a resting delay holds its zeros without writing them again, and anything written there would stay. Knob F is hidden id 447, with the FX track's category, AMT's dial and range, and names SHPF and Low Mono. Its value lives in one of the FX words 38 to 41, which hold the kit's mod storage: the mod declares a 31-bit kit field, which always contains one whole word, and points id 447 at that word at each project load. The base saves edits of those words into the kit and their step locks with the pattern.
+
 ### Changes to stock flows
 
-With both knobs at 0 and nothing locked, the block handler returns before touching a word. Nothing else in stock's flows changes.
+With all three knobs at 0 and nothing locked, both handlers return before touching a word. Nothing else in stock's flows changes.
 
 ## Compatibility and limitations
 
 - AUDIO IN jacks only. EXT IN is an analog sum after DIST: no firmware switch reaches it.
 - DIST is one analog stage, so AMT applies to drums and input alike.
-- E feeds the delay and the reverb at one level. A separate reverb level would need a third saved FX word, and the FX track has no more: the base's kit storage (words 38 to 41) is full.
+- E feeds the delay and the reverb at one level.
+- LOW MONO keeps its value in 31 bits of the kit's mod storage. A set with a send effect (CHORUS, FLANGER and the like) has no room left there, so the set builder refuses Improved FX Routing beside a send effect.
+- LOW MONO's parameter locks are saved, and its scene and performance locks survive a power cycle or project load, on Rytm bases after 0.7.1 (the FX track's lock words in every variant, and a guard on stock's kit lock lists, which would otherwise store a lock on words 38 to 41 as one on the delay's TIME). On an older plain or voices base the parameter locks play but are dropped at the next save. The kit value saves on any base.
+- LOW MONO filters only the delay's and the reverb's returns: the drums, AUDIO IN through D and EXT IN keep their stereo.
+- LOW MONO costs about 1.8 % of the audio block while the effects sound, 0.3 % while both rest and 0.05 % at OFF (rytm-emu counts, not measured on a unit). At OFF it leaves every audio word as stock wrote it.
 - Mono is not saved.
 - Mono is L + R, so one cable in either jack plays at its level on both sides, and a loud stereo source can clip digitally, ahead of DIST.
 - Level, noise and latency have not been measured on a unit. In rytm-emu a sine at -8.7 dBFS on AUDIO IN, D at 110, peaks at 4442 in the analog mix, against 5897 for the default kit's BD, 5362 for SD and 4489 for CH; 127 is 2.5 dB up.
@@ -59,7 +69,7 @@ With both knobs at 0 and nothing locked, the block handler returns before touchi
 
 ## Tests and measurements
 
-On the author's Analog Rytm MKII (AC20, AC21) and in rytm-emu, on the builds named in [TESTING.md](TESTING.md). Level, noise and latency are not measured: the emulator models the analog stages roughly.
+On the author's Analog Rytm MKII (0.1.0: AC20, AC21; 0.3.0: LMC3 and 0.3.1: IF33, by the test rig) and in rytm-emu, on the builds named in [TESTING.md](TESTING.md). With LOW MONO at 300Hz on a ping-pong delay, the side of MAIN fell 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz while the mid moved at most 0.06 dB. Level, noise and latency are not measured: the emulator models the analog stages roughly.
 
 ## Authorship and licences
 
@@ -67,4 +77,4 @@ Original code by Nathaniel Pavel (@npp1993), GPL-3.0-or-later ([LICENSE](LICENSE
 
 ## Screens and audio
 
-Screenshots are rytm-emu captures of build AF22 ([media/capture.json](media/capture.json)). No audio preview yet.
+Screenshots are rytm-emu captures ([media/capture.json](media/capture.json)). No audio preview yet.
