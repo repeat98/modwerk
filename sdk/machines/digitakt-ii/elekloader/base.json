@@ -351,6 +351,7 @@
     }
   },
   "dev": {
+    "cflags": ["-DRUNTIME_PAUSED=34u"],
     "about": "A development base adds one test machine (type 7) that stands for SAMPLE, to check the machine hooks in the emulator. Never released.",
     "sources": [
       "../base/machines-fixture.c"
