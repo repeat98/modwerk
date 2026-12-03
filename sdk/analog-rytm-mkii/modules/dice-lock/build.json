@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/main.c"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_key",
+      "fn": "dice_lock_key",
+      "order": 30
+    },
+    {
+      "event": "ev_enc",
+      "fn": "dice_lock_enc",
+      "order": 30
+    },
+    {
+      "event": "ev_tick",
+      "fn": "dice_lock_tick",
+      "order": 50
+    },
+    {
+      "event": "ev_draw",
+      "fn": "dice_lock_draw",
+      "order": 60
+    }
+  ],
+  "contribute": [
+    {
+      "to": "core_page_fns",
+      "order": 90,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_p1_fn",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 90,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_p2_fn",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 90,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_lfo_fn",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 90,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_smpl_fn",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 90,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_smpl2_fn",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 90,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_filter_fn",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 90,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_amp_fn",
+          0
+        ]
+      ]
+    }
+  ],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "ui:knob held + LEVEL on the sound pages (DICE LOCK window)",
+    "ui:NO while a knob is held and the DICE LOCK window shows",
+    "ui:YES or NO held + knob press on the sound pages"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": []
+    }
+  }
+}
