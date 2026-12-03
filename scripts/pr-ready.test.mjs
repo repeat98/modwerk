@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { MODULE_SCOPE_REQUIRED_FROM, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
+import { BASE_NEXT, MODULE_SCOPE_REQUIRED_FROM, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
 
 describe('pr:ready verdict', () => {
   it('merges a clean main itself and leaves a conflicting one untouched, naming its files', () => {
@@ -222,6 +222,12 @@ describe('pr:ready verdict', () => {
     expect(moduleScopeProblems(files, { ...contributor, openedAt: '2026-11-07T10:00:00Z' })).toEqual([])
     expect(moduleScopeProblems(files, { ...contributor, author: null })).toEqual([])
     expect(moduleScopeProblems(['sdk/drafts/threshold-slices/README.md'], contributor)).toEqual([])
+    // A base/<machine>-next promotion into main carries modules and the base together; a check that judges modules is still refused.
+    expect(moduleScopeProblems(files, { ...contributor, promotion: true })).toEqual([moduleScopeProblems(files.filter(file => file !== 'sdk/machines/octatrack/events.json'), contributor)[0]])
+    expect(moduleScopeProblems(files.slice(0, 2), { ...contributor, promotion: true })).toEqual([])
+    expect(BASE_NEXT.test('base/analog-rytm-mkii-next')).toBe(true)
+    expect(BASE_NEXT.test('base/analog-rytm-mkii-next/topic')).toBe(false)
+    expect(BASE_NEXT.test('claude/base-next')).toBe(false)
   })
   it('says which packages CI rebuilds and how to reproduce them before the push', () => {
     expect(readiness({ compiled: { octatrack: true, elemod: false } }).notes.some(note => note.includes('build-modules-isolated.sh'))).toBe(true)
