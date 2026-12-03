@@ -6,7 +6,7 @@
  "description": "Choose which tracks follow Control All. Hold TRACK and press TRIG 1-6.",
  "category": "system",
  "author": "durchgemacht",
- "license": "MIT",
+ "license": "GPL-3.0-or-later",
  "target": {
   "device": "model-cycles",
   "product": "Model:Cycles",

@@ -7,15 +7,15 @@
   "mods": [
     {
       "file": "control-all-config-0.1.0-experimental-os1.13.elemod",
-      "sha256": "684b4cd8b80bfca62dfc2d2d2890a49b461237ed0ddb76a534834c609e994851",
+      "sha256": "f777df2bc8b57c98650d33fe68b6d2dbdafa5d8ea647f7e1c096771efc6ce992",
       "id": "control-all-config",
       "version": "0.1.0-experimental",
       "device": "model-cycles",
       "os": "1.13",
-      "license": "MIT",
+      "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "ae8d6c9a5001daa543fa05c984d2debbafe46fa5",
+        "commit": "636f3b39332a2427f30b07cabb6ec23f3193cc5c",
         "path": "sdk/imports/packages/control-all-config/control-all-config-0.1.0-experimental-os1.13.elemod"
       },
       "title": "CONTROL ALL CONFIG",
