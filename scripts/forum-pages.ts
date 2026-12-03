@@ -6,6 +6,7 @@ import { siteUrls } from './module-pages.ts'
 import { socialCard } from './social-cards.ts'
 import { escapeHtml, pageMetadataHtml, pageContentHtml, paragraph, link } from './page-html.ts'
 import { pageTitle } from '../src/site-metadata.ts'
+import { sitePageHtml } from './site-pages.ts'
 
 /** One row of the Worker's `GET /api/forum/pages.json`: public threads only. */
 export type ForumPageThread = { id: string; title: string; category: string; machine: string | null; username: string; created_at: string; updated_at: string; replies: number; excerpt: string; image: string | null }
@@ -57,6 +58,13 @@ export async function fetchForumThreads(api: string, warn: (message: string) => 
   }
 }
 
+/** The forum's own page: every public thread, newest first as the API lists them, each linking to its static page. */
+export function forumIndexPageHtml(html: string, threads: ForumPageThread[], base: string): string {
+  const description = 'Questions, module ideas, tests, tutorials and shared configurations from the Modwerk community.'
+  return sitePageHtml(html, { path: 'forum/', name: 'Forum', description, content: appUrl => link(appUrl.href, 'Module library') + '<h1>Forum</h1>' + paragraph(description)
+    + (threads.length ? '<ul>' + threads.map(thread => `<li>${link(new URL(threadPath(thread.id, thread.title), appUrl).href, thread.title)} · ${escapeHtml((FORUM_CATEGORIES as Record<string, string>)[thread.category] ?? thread.category)} · @${escapeHtml(thread.username)}</li>`).join('') + '</ul>' : '') }, base)
+}
+
 /** Static pages for public threads. The SEO plugin advertises only pages emitted in this build. */
 export function forumPages(api: string | undefined): Plugin {
   let config: ResolvedConfig
@@ -69,9 +77,11 @@ export function forumPages(api: string | undefined): Plugin {
       const index = bundle['index.html']
       if (!index || index.type !== 'asset') throw new Error('Missing built app HTML for forum pages.')
       const html = String(index.source)
-      if (!api) return
+      // The forum route is a path (PATH_PAGES in src/devices/registry.ts), so its page exists even when the thread list cannot be read.
+      const threads = api ? await fetchForumThreads(api, message => this.warn(message)) : []
+      this.emitFile({ type: 'asset', fileName: 'forum/index.html', source: forumIndexPageHtml(html, threads, config.base) })
       const { siteName } = siteUrls(html, config.base)
-      for (const thread of await fetchForumThreads(api, message => this.warn(message))) {
+      for (const thread of threads) {
         let cardPath: string | undefined
         if (!thread.image) {
           const card = await threadCard(thread, config.root, siteName)
