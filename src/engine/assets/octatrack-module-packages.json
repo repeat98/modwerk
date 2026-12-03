@@ -966,21 +966,12 @@
     {
       "id": "loopbox",
       "slots": "fx2",
-      "cycles": 346,
+      "cycles": 363,
       "cyclesKind": "executed",
       "state": 123,
       "buffer": 15870,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/loopbox/0.1.0-experimental.mwrm",
-      "abi": 6,
-      "features": 0,
-      "sites": 0,
-      "copies": 0,
-      "fills": 0,
-      "name": "Loopbox",
-      "module": "4fd229d0",
-      "bytes": 8386,
-      "sha256": "4537ab44f4d176c345681bdd7d2cf898e611eb9be5413e20a0d2110df4872157"
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/loopbox/0.1.1-experimental.mwrm"
     }
   ],
   "usbAudio": {

@@ -1,7 +1,7 @@
 [
   {
-    "version": "0.1.0-experimental",
-    "date": "2026-12-02",
+    "version": "0.1.1-experimental",
+    "date": "2026-12-03",
     "changes": [
       "New: Loopbox, an automatic micro-looper for FX2 of any track, at the project tempo.",
       "Three types on the setup page: LAYER stacks loops at different speeds, SHUFL replays slices in a new order, SLIDE glides two loops in pitch.",

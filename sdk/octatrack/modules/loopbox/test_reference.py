@@ -208,6 +208,86 @@ class Behaviour(unittest.TestCase):
         self.assertTrue(all(p == late for p, late in seen))
         self.assertTrue(any(late for _, late in seen))
 
+    def test_a_head_past_a_shrunk_window_lands_on_its_start(self):
+        # The newest window shrank under a head (RAND's repeat count, RPT or TIME turned): after the wrap it is still
+        # past the end, so it lands at the start, where the fade is nothing; never a negative, inverted fade.
+        m = R.Model()
+        m.x[R.PW] = 986
+        m.x[0x33] = 0x100000
+        m.fade(986)
+        m.ring[:] = [0x200000] * R.R
+        m.x[0x0d], m.x[0x0e], m.x[0x0f] = 5000, 0, R.ONE
+        m.head(*R.HEADS[0])
+        self.assertEqual(m.x[0x0d], 0)
+        self.assertGreaterEqual(m.x[0x55], 0)
+
+    def test_short_windows_reach_full_level(self):
+        # A window shorter than two minimum fades fades over half of itself, so its middle is whole.
+        m = R.Model()
+        m.x[R.PW] = 20
+        m.x[0x33] = 0x020000
+        m.fade(20)
+        m.ring[:] = [0x200000] * R.R
+        m.x[0x0d], m.x[0x0e], m.x[0x0f] = 9, 0, 0
+        m.head(*R.HEADS[0])
+        self.assertGreater(m.x[0x55], 0x1c0000)
+
+    def test_a_chunk_lasts_its_grid_while_looping(self):
+        # The chunk's last event takes what is left, so a loop's events add up to the chunk exactly (no drift).
+        for kind, var in ((R.SHUFL, 1), (R.LAYER, 0)):
+            m = R.Model()
+            x = noise(13, 16 * 400)
+            lengths, setrep = [], m.setrep
+            def watched():
+                setrep()
+                lengths.append((m.x[0x09], m.x[0x19], m.x[0x34]))
+            m.setrep = watched
+            row = R.pblock(knobs(act=127, time=0, rpt=7, type=kind, var=var))
+            for b in range(0, len(x), 16):
+                m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+                if lengths and lengths[-1][0] == 1:
+                    break
+            self.assertEqual(sum(l for _, l, _c in lengths), lengths[0][2], kind)
+
+    def test_shufl_slices_last_a_block(self):
+        m = R.Model()
+        x = noise(14, 16 * 400)
+        row = R.pblock(knobs(act=127, time=0, rpt=7, type=R.SHUFL, var=1), tempo(240))
+        for b in range(0, len(x), 16):
+            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+            if m.x[0x06]:
+                break
+        self.assertGreaterEqual(m.x[0x6d], R.SLICE_MIN)
+        self.assertLess(m.x[0x6c], 8)
+
+    def test_slide_glides_the_same_with_trig_splits(self):
+        def rate(split):
+            x = noise(15, 16 * 900)
+            return R.render(x, x, {0: knobs(act=127, time=3, rpt=0, type=R.SLIDE, var=0)}, split=split)[2].x[0x62]
+        self.assertAlmostEqual(rate(5) / rate(0), 1.0, delta=0.03)
+
+    def test_a_head_fades_out_before_a_forced_changeover(self):
+        # A slow head the writer is about to reach: its gain falls toward nothing inside the zone, and at the last
+        # moment it takes the newest window at its start.
+        m = R.Model()
+        m.x[0x1d] = R.LAYER
+        m.x[0x06] = 1                                 # a loop playing, with no event due during the test
+        m.x[0x19], m.x[0x2c] = 0x100000, 1
+        m.x[0x64] = R.QUARTER
+        m.x[0x02] = 1000
+        m.x[0x78] = m.x[0x00] + 1000 + 500          # 500 samples ahead of the writer: inside the zone
+        m.x[R.PS] = m.x[0x00] + 100
+        m.x[0x60] = 300
+        p = R.pblock(knobs(act=0, type=R.LAYER))
+        gains = []
+        for _ in range(28):
+            m.call([(0, 0)] * 16, p)
+            gains.append(m.x[0x64])
+        self.assertTrue(all(b <= a for a, b in zip(gains, gains[1:])))
+        self.assertLess(gains[-1], R.QUARTER // 20)
+        m.call([(0, 0)] * 16, p)                      # within NEAR of the writer now
+        self.assertEqual((m.x[0x78], m.x[0x60]), (m.x[R.PS], 0))
+
     def test_tail_rings_on_after_a_loop(self):
         # Loops, then none from block 680: the last loop ends within a slice; TAIL 0 is a short release (gone a few
         # blocks on), and longer TAILs ring on for longer.

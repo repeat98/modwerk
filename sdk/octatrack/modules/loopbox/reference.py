@@ -43,8 +43,11 @@ TAIL_MIN, TAIL_RANGE = 0x1b6, 0x64ea   # the tail's decay a sample: about 3 s to
 TAIL_END = 0x2000       # -72 dB: the tail is over
 ATTACK = 0x009445       # the level's rise a sample when a loop starts: a 5 ms time constant
 SILENT, SILENT_STOP, SILENT_MAX = 44100, 176400, 0x100000   # the silence watch: no new loop, then nothing
-FADE_MIN = 64           # a head's fade is at least 64 samples: K = 2^28 / F stays a word, and min(p, W - p) x K x 2^19 a 56-bit sum
+FADE_MIN = 64           # a head's fade is at least 64 samples, or half its window if that is shorter, and never under 5:
+FADE_FLOOR = 5          # K = 2^25 / F stays a word; F >= W / 64 keeps min(p, W - p) x K x 2^22 a 56-bit sum
 NEAR = 64               # a head whose window the writer comes this close to takes the newest window at once
+ZONE = NEAR + 1024      # ... after fading out from here, over 64 blocks
+SLICE_MIN = 16          # a SHUFL slice lasts at least a block: N halves until it does
 HALF, QUARTER = 0x400000, 0x200000
 SEED = 0x123456
 LFSR_TAPS = 0xe10000
@@ -209,12 +212,26 @@ class Model:
             x[0x03] = 1
         if x[0x07] >= x[0x19]:
             self.event()
-        if x[0x06]:                         # a head the writer is about to reach takes the newest window now
-            for st, ph, pl, _rt, _gn, _t in HEADS:
-                if self.distance(x[st]) <= NEAR:
+        n = len(frames)
+        for h, (st, ph, pl, _rt, gn, _t) in enumerate(HEADS):
+            # each head's gain an eighth of the way to its target a call: TYPE's, or nothing while the writer nears a
+            # window it still plays (then, close enough, it takes the newest window, faded out by then)
+            tgt = self.target(h)
+            if x[st] != x[PS]:
+                d = self.distance(x[st])
+                if d <= ZONE:
+                    tgt = 0
+                if x[0x06] and d <= NEAR:
                     x[st], x[ph], x[pl] = x[PS], 0, 0
-        for rt, gl in GLIDES:               # SLIDE's glides: x (1 + c) a block, even in semitones
-            x[rt] = hi(mpy(x[rt], x[gl]) + ld(x[rt]))
+            x[gn] = hi(ld(x[gn]) + ((ld(tgt) - ld(x[gn])) >> 3))
+        if x[0x1d] == SHUFL:                # the side: WIDE spreads heads 1 and 2 (LAYER, SLIDE) at their gains now
+            x[0x3c] = x[0x3d] = 0
+        else:
+            x[0x3c] = lim(mpy(x[0x64], x[0x4e]))
+            x[0x3d] = lim(-mpy(x[0x69], x[0x4e]))
+        for rt, gl in GLIDES:               # SLIDE's glides: x (1 + c x frames / 16) a call, even in semitones
+            c = lim(w56(mpy(x[gl], n << 18) << 1))
+            x[rt] = hi(mpy(x[rt], c) + ld(x[rt]))
         # P: 1 while a loop plays, else 0 (a tail echoes over the whole track)
         x[0x3f] = 0x7fffff if x[0x06] else 0
         # DIRT, and in a tail DGRD x how far it has faded: the crush, the hold, the drive
@@ -226,7 +243,6 @@ class Model:
         x[0x4a] = lim(mpy(d, DRIVE) + ld(0x200000))
         x[0x4b] = lim(ld(0x7fffff) - ld(d >> 1))
         out = [self.sample(left, right) for left, right in frames]
-        n = len(frames)
         x[0x07] += n
         x[0x53] = min(x[0x53] + n, SILENT_MAX)
         if x[0x54] >= 64:
@@ -289,12 +305,27 @@ class Model:
             x[0x41] = 0
 
     def fade(self, w):
-        """The heads' fade for a window of w + 1: F = (w + 1) x SHAP's share, at least FADE_MIN; K = 2^28 / F."""
+        """The heads' fade for a window of w + 1: F = (w + 1) x SHAP's share, at least 64, at most half the window (so a
+        short window still reaches full level), never under 5; K = 2^25 / F."""
         x = self.x
         f = hi(mpy(w + 1, x[0x33]))
         if f < FADE_MIN:
             f = FADE_MIN
-        x[0x13] = div(0x20 << 24, f)
+        h = (w + 1) >> 1
+        if f > h:
+            f = h
+        if f < FADE_FLOOR:
+            f = FADE_FLOOR
+        x[0x13] = div(4 << 24, f)
+
+    def target(self, h):
+        """Head h's gain for TYPE: LAYER 1/2, 1/4, 1/4; SHUFL head 0 whole; SLIDE heads 1 and 2 at 1/2."""
+        kind = self.x[0x1d]
+        if kind == LAYER:
+            return (HALF, QUARTER, QUARTER)[h]
+        if kind == SLIDE:
+            return (0, HALF, HALF)[h]
+        return (0x7fffff, 0, 0)[h]
 
     def speed(self):
         """A random index into T0."""
@@ -335,7 +366,6 @@ class Model:
         x[0x63] = x[0x68] = 0
         x[0x0f] = x[0x62] = x[0x67] = ONE
         if kind == LAYER:
-            x[0x6b], x[0x64], x[0x69] = HALF, QUARTER, QUARTER
             if var == 3:
                 x[0x62] = x[0x24 + self.speed()]
                 x[0x67] = x[0x24 + self.speed()]
@@ -346,7 +376,6 @@ class Model:
                 x[0x62] = x[0x24 + self.speed()]
             self.fade(x[PW])
         elif kind == SLIDE:
-            x[0x6b], x[0x64], x[0x69] = 0, HALF, HALF
             up, down = UP, DOWN
             if var == 0:
                 down = UP
@@ -360,8 +389,9 @@ class Model:
             x[0x68] = self.glide(down)
             self.fade(x[PW])
         else:                               # SHUFL: N slices of the loop in a new order, played RPT times, on head 0
-            x[0x6b], x[0x64], x[0x69] = 0x7fffff, 0, 0
             n = 8 if var in (1, 3) else 4
+            while n > 1 and div(2 * lev, n) < SLICE_MIN:
+                n >>= 1
             x[0x6c] = n
             x[0x6d] = sl = div(2 * lev, n)
             for i in range(8):
@@ -371,6 +401,8 @@ class Model:
                 x[PERM + i], x[PERM + j] = x[PERM + j], x[PERM + i]
             x[0x45] = x[0x45] * n
             self.fade((sl >> 1 if var == 3 else sl) - 1)
+        if fresh:                           # from silence: every gain at TYPE's at once
+            x[0x6b], x[0x64], x[0x69] = self.target(0), self.target(1), self.target(2)
         if fresh and kind != SHUFL:         # from silence: every head on the newest window now, on time
             for st, ph, pl, rt, _gn, _t in HEADS:
                 x[st], x[pl] = x[PS], 0
@@ -403,17 +435,17 @@ class Model:
             if x[0x1e] == 2 and k & 1:      # C: every other slice reversed
                 x[0x0f] = REVERSE
                 x[0x0d] = x[PW] - 1 - x[0x07]
-            x[0x19] = sl
+            per = sl
             p = x[0x4e] if k & 1 == 0 else lim(-ld(x[0x4e]))   # WIDE: slices ping-pong; with RAND anywhere in it
             if x[0x4f] and x[0x4f] - self.rand() > 0:
                 r = self.rand()
                 p = lim(mpy(lim(w56((ld(r) - ld(0x400000)) << 1)), x[0x4e]))
-            x[0x3c] = x[0x3d] = 0
-        else:                               # LAYER and SLIDE: WIDE spreads heads 1 and 2 left and right
-            x[0x19] = x[0x16]
+        else:                               # LAYER and SLIDE: no ping-pong (WIDE spreads heads 1 and 2, in the call)
+            per = x[0x16]
             p = 0
-            x[0x3c] = lim(mpy(x[0x64], x[0x4e]))
-            x[0x3d] = lim(-mpy(x[0x69], x[0x4e]))
+        x[0x19] = per
+        if x[0x09] == 1:                    # the chunk's last event takes what is left of it: the loop keeps the grid
+            x[0x19] = x[0x34] - (x[0x45] - 1) * per
         x[0x52] = p
         a = ld(0x7fffff) - ld(p)
         if a - ld(0x7fffff) >= 0:
@@ -435,13 +467,15 @@ class Model:
         a -= fwd
         back = ld(w) if a < 0 else 0
         a += back
+        if a - ld(w) >= 0:                  # still past the end (the window shrank under it): its start
+            a = 0
         if fwd + back != 0:
             x[st] = x[PS]
         x[ph], x[pl] = hi(a), a & 0xffffff
         fh = (a & 0xffffff) >> 1
         b = ld(w) - a                       # the fade: min(p, W - p) x K
         m = b if a - b > 0 else a
-        e = lim(w56(mpy(hi(m), x[0x13]) << 18))
+        e = lim(w56(mpy(hi(m), x[0x13]) << 22))
         i = (x[st] - x[0x00] + hi(a)) % R
         s0, s1 = ring[i], ring[(i + 1) % R]
         v = hi(mac(ld(s0), lim(ld(s1) - ld(s0)), fh))

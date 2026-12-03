@@ -8,7 +8,7 @@ many times a loop cycles in a chunk, MIX how far a loop replaces the track (dry 
 alone at 127). Timing follows the tempo word only: slices are free-running at the tempo, not locked to the
 pattern's steps or swing.
 
-verify.py holds engine.asm to reference.py's model bit for bit in dsp_host. Not yet run on a unit.
+verify.py holds engine.asm to reference.py's model bit for bit in dsp_host. The test procedure passed on the author's MKII (TESTING.md).
 """
 import importlib.util
 import pathlib
@@ -30,7 +30,7 @@ MODULE = Module(
     doc="Micro-loop effect on FX2: LAYER, SHUFL, SLIDE loops of the track at the tempo.",
     category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
     proof=Proof.RENDER,
-    proof_note="verify.py bit-exact against reference.py in dsp_host; not yet run on a unit",
+    proof_note="verify.py bit-exact against reference.py in dsp_host; test procedure steps 1-11 on the author's MKII (TESTING.md)",
 
     menu=MenuEntry(
         fx2_id=0x0a,
@@ -52,7 +52,7 @@ MODULE = Module(
         Param(b"MIX", 64, 128, active=True, formatter=P,
               doc="how far a loop takes over: 96 replaces the track at the loop's peak; 127 the loops alone"),
         Param(b"TAIL", 64, 128, active=True, formatter=P,
-              doc="after a loop its heads loop on and fade: 0 none, 127 about 3 s"),
+              doc="after a loop its heads loop on and fade: 0 a short release (about 50 ms), 127 about 3 s"),
         Param(b"TYPE", 0, 3, active=True, formatter=S, labels=_ref.TYPE_NAMES,
               doc="LAYER stacks heads at different speeds, SHUFL replays slices in a new order, SLIDE glides the pitch"),
         Param(b"DIRT", 0, 128, active=True, formatter=P,

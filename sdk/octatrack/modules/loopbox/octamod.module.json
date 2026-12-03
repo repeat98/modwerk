@@ -3,7 +3,7 @@
   "id": "loopbox",
   "key": "LOOPBOX",
   "name": "Loopbox",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "category": "effects",
   "author": {
     "github": "jrs1717",
@@ -84,7 +84,7 @@
       "name": "TAIL",
       "default": 64,
       "count": 128,
-      "doc": "After a loop its heads loop on and fade: 0 none, 127 about 3 s.",
+      "doc": "After a loop its heads loop on and fade: 0 a short release (about 50 ms), 127 about 3 s; a loop that starts over a tail picks up from there.",
       "labels": null
     },
     {
@@ -141,11 +141,16 @@
   ],
   "compatibility": {
     "firmware": "1.40C",
-    "location": "FX1",
+    "location": "FX2",
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Scaffold only; audio behavior and hardware operation have not been tested."
+      "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
+      "Mono capture: the loops replay the track's mono sum; WIDE spreads LAYER's and SLIDE's extra loops left and right.",
+      "Loops follow the project's tempo, not yet the pattern's steps, track speed or swing; the owner agreed on issue #2491 that free-running tempo slices are fine until the base has a step clock for effects.",
+      "After a second of silent input no loop starts; after four seconds any loop or tail stops. The watch listens to the mono sum the ring records, so a source exactly out of phase between L and R counts as silence.",
+      "It prefers effect id 10, as Fuzzbox, Glitchbox and Midiverb do: over USB the base gives each its own id; in a card set only one of them fits.",
+      "Its worst case is 1.10x stock SPRING REV (the third read head); four a core fit within a core's budget."
     ],
     "effectId": 10
   },
@@ -316,7 +321,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+    "declaration": "Original code by jrs1717 under the MIT licence in LICENSE: an original design inspired by micro-loop effects in general, starting from the author's own Glitchbox engine; no third-party code, tables, samples or names. Never includes Elektron firmware, extracted routines or tables."
   },
   "media": [
     {

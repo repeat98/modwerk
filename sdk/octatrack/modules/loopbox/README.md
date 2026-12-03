@@ -1,6 +1,6 @@
 # Loopbox
 
-Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 4537ab44, steps 1-11); the author kept it, listened and power-cycled: "everything sounds good and survived".
+Version 0.1.1-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 4537ab44, steps 1-11); the author kept it, listened and power-cycled: "everything sounds good and survived".
 
 ## Overview
 
@@ -30,7 +30,7 @@ Each type has variations A to D. Each read head fades in and out of the loop by 
 
 ## Usage
 
-Select an audio track, hold FUNC and press FX2, turn LEVEL to LOOPBOX at the end of the list and press YES. FX2 shows the main page; press FX2 again for the setup page.
+Select an audio track, hold FUNC and press FX2, turn LEVEL to LOOPBOX at the end of the list and press YES. Press FX2 for the main page (TIME, ACT, SHAP, RPT, MIX, TAIL); hold FUNC and press FX2 for the setup page (TYPE, DIRT, VAR, WIDE, RAND, DGRD).
 
 ## Quick tutorial
 
