@@ -145,7 +145,8 @@
 #define TAKE_WORD 0xc010u         /* start, SRC3 (free-loop's take word) */
 #define STOP_WORD 0x80u
 
-enum { CLOSED, SELECT, ARMED, RECORDING, MESSAGE, WAIT_PLAY, PICK_FLEX, CONFIRM_RESET, SAVING };
+enum { CLOSED, SELECT, ARMED, RECORDING, MESSAGE, WAIT_PLAY, PICK_FLEX, CONFIRM_RESET, SAVING, PICK_INFO };
+#define PICKING (phase == PICK_FLEX || phase == PICK_INFO)   /* waits for FLEX: the popup, then the strip */
 
 /* A track's own bytes in its Part, in this order: what Bounce and RESET TRACK
  * change and UNDO puts back (PARTS.md; ot_project.py, ot_spec.py). */
@@ -353,7 +354,7 @@ static void open_select(void)
 {
     struct ctx c;
     if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY || phase == SAVING) return;
-    if (phase == PICK_FLEX) phase = CLOSED;   /* the take stays in the recorder buffer, nothing else changed */
+    if (PICKING) phase = CLOSED;   /* the take stays in the recorder buffer, nothing else changed */
     if (!current(&c)) { show("AUDIO TRACKS ONLY"); return; }
     copy_ctx(&arm, &c); arm.merged = (uint8_t)(1u << c.track);
     phase = SELECT; message = 0; redraw();
@@ -515,7 +516,7 @@ static void finish(void)
         for (unsigned i = 0; i < 12u; ++i) part_buf[P_REC + 12u * t + i] = part_copy[P_REC + 12u * t + i];
         call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, arm.part);
         if (U32(MUTES) != arm.mutes) set_mutes(arm.mutes);
-        phase = PICK_FLEX; message = 0; redraw();
+        phase = PICK_INFO; message = 0; redraw();   /* a popup says what to do, until a key */
         return;
     }
     apply_clip();
@@ -567,7 +568,7 @@ static void open_reset(void)
 {
     struct ctx c;
     if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY || phase == SAVING) return;
-    if (phase == PICK_FLEX) phase = CLOSED;
+    if (PICKING) phase = CLOSED;
     if (!current(&c)) { show("AUDIO TRACKS ONLY"); return; }
     copy_ctx(&arm, &c); arm.merged = (uint8_t)(1u << c.track);
     phase = CONFIRM_RESET; message = 0; redraw();
@@ -577,7 +578,7 @@ static void undo(void)
 {
     struct ctx now;
     if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY || phase == SAVING) return;
-    if (phase == PICK_FLEX) { show("TAKE LEFT IN BUFFER"); return; }
+    if (PICKING) { show("TAKE LEFT IN BUFFER"); return; }
     if (!undo_ready) { show("NOTHING TO UNDO"); return; }
     if (!current(&now) || !same_place(&now, &last)) { show("UNDO: OPEN ITS PATTERN"); return; }
     unsigned t = last.track;
@@ -636,7 +637,7 @@ void module_tick(struct modwerk_runtime_api *api)
     } else if (phase == RECORDING) {
         if (!U32(TRANSPORT)) cancel("STOPPED - NO BOUNCE");
         else if (!recording(arm.track)) finish();
-    } else if (phase == PICK_FLEX) pick_tick();
+    } else if (PICKING) pick_tick();
     else if (phase == SAVING) saving_tick();
     else if (phase == MESSAGE && !sticky && ++shown_ticks > 90u) close_view();
     lamps();
@@ -656,7 +657,10 @@ int module_key(int code, int pressed)
     }
     if (*consumed & bit) return 1;
     if (phase == SAVING) return 0;               /* stock's save owns the screen */
-    if (phase == CLOSED || phase == PICK_FLEX) {    /* PICK FLEX leaves every key to the chooser */
+    if (phase == PICK_INFO) {                    /* any key closes the popup; the strip stays until FLEX */
+        phase = PICK_FLEX; redraw();
+        if (code != K_YES && code != K_NO) return 0;   /* FUNC, SRC ... go on to stock */
+    } else if (phase == CLOSED || phase == PICK_FLEX) {    /* PICK FLEX leaves every key to the chooser */
         if (code != K_REC || !held(K_DOWN)) return 0;
         open_select();
     } else if (phase == CONFIRM_RESET) {
@@ -747,6 +751,15 @@ void module_draw(unsigned char *frame)
     if (phase == MESSAGE) {
         text(frame, 10, 27, message ? message : "");
         if (message2) text(frame, 10, 35, message2);
+        return;
+    }
+    if (phase == PICK_INFO) {
+        char line[24];
+        line[0] = 0; append(line, "NOW PICK FLEX FOR T"); line[19] = (char)('1' + arm.track); line[20] = 0;
+        text(frame, 10, 24, "TAKE RECORDED");
+        text(frame, 10, 31, line);
+        text(frame, 10, 38, "FUNC+SRC, FLEX, YES");
+        text(frame, 10, 45, "ANY KEY: OK");
         return;
     }
     if (phase == CONFIRM_RESET) {

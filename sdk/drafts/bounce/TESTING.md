@@ -192,6 +192,18 @@ Not tested in 0.4.0: the lamps on a unit (MKII or MKI), by eye; another module l
 
 Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mode during a save (stock's folder call is a stub then, so it should read NOT SAVED), a project save and power cycle after a bounce on this package, and the test procedure's unit steps and CPU reading on this package.
 
+### The PICK FLEX popup, and PROJECT > SAVE TO NEW
+
+**3 December 2026, emulator only** (`ot_emu`, the twin, MKII), package `1dcee07b1f0faaaba282132bf362ca4fca137b91928c8f30609842c3b339a565` (`1dcee07b`). Not hardware evidence.
+
+| What | Steps | Seen |
+| --- | --- | --- |
+| A bounce with this build | T1, DOWN+REC, YES, PLAY | BOUNCED, SAVED AS `B1-261203-2156`, in `BOUNCE/BOUNCES/` |
+| SAVE TO NEW | stopped, PROJECT > SAVE TO NEW, a new name, YES | SYNCING PROJECT, SAVING AS NEW, THE NEW PROJECT IS NOW ACTIVE. The new project folder has its own `BOUNCES/` holding `B1-261203-2156.wav` (byte for byte the same as the original) and its `.ot`, and its `project.work` names `PATH=BOUNCES/B1-261203-2156.wav` |
+| FUNC+SRC | T2, FUNC+SRC | SRC SETUP opens on the MACHINE list (STATIC, FLEX, THRU, NEIGHBOR, PICKUP): the gesture the popup names |
+
+Not tested: the popup itself. Only a Grain or synth track reaches it, and the emulator has none, so it waits for the unit. Not tested either: reloading the new project.
+
 ## The 0.4.0 test procedure on the unit
 
 **3 December 2026, the developer's MKII.** OS 1.40C. The development twin `4813a3e5` was RAM-booted with the developer's OK, never flashed; a power cycle returns the unit to release base `ddb56b72`. Source revision `9f17972c1`, clean tree. Package `bounce.mwrm`, SHA-256 `22e9087cf901cbd5368e17e1dcfc71e5c8d686faaed96e833741ba199478c00d` (`22e9087c`). The developer's own project was loaded. Bank A's Part 1 had unsaved changes and was left alone. The run used bank B, pattern B01, Part 1, whose working copy equalled its saved one (preflight: ready). Nothing was kept and the project was never saved.
