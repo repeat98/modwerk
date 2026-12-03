@@ -22,7 +22,7 @@ The independent review (a subagent given the code, not these results) found one 
 
 ### On the unit (SH02, 3 Dec 2026, by the test rig)
 
-SH02: RC50's 25 modules with this package (after the review's fix, 8164e14d3) and a private cost meter (handlers at ev_render_in and around SIDE HPF's ev_render_out slot, reading the DMA timer), on a development base with the hook ev_fx_sends, linked with RC50's storage lock (layout 0xf564613e, the same as 0.4.0's), booted from RAM on the author's Analog Rytm MKII, OS 1.74; image CRC 1dcd2e75, set CRC 3b6de05f. The flash (RC49) was not touched. Run by the rig, not played by hand.
+SH02: the author's set of 25 modules with this package (after the review's fix, 8164e14d3) and a private cost meter (handlers at ev_render_in and around SIDE HPF's ev_render_out slot, reading the DMA timer), on a development base with the hook ev_fx_sends, linked with the set's storage lock (layout 0xf564613e, the same as 0.4.0's), booted from RAM on the author's Analog Rytm MKII, OS 1.74; image CRC 1dcd2e75, set CRC 3b6de05f. The flash (RC49) was not touched. Run by the rig, not played by hand.
 
 | Case | What ran | Result |
 | --- | --- | --- |

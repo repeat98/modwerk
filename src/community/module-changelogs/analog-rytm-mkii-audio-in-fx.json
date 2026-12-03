@@ -3,9 +3,9 @@
     "version": "0.4.1-experimental",
     "date": "2026-12-03",
     "changes": [
-      "SHPF (knob F on the FX track's DISTORTION page) cuts twice as steeply: 24 dB an octave below its frequency (was 12), so the delay's and the reverb's low end is far more mono. The value shown is still where the side is 3 dB down.",
+      "SHPF (knob F, DISTORTION page) cuts twice as steeply: 24 dB an octave (was 12), so the delay's and the reverb's low end is far more mono.",
       "Its long name and header now read SIDE HPF (was LOW MONO).",
-      "The mono sum of the returns is unchanged. Saved values and locks keep their frequency."
+      "The value shown is still where the side is 3 dB down. Saved values and locks keep their frequency; the mono sum is unchanged."
     ]
   },
   {
