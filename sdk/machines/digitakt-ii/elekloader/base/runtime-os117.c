@@ -3,7 +3,7 @@
  * NOT LINKED: no base.json source names this file; it waits for the shared glue (#2443). Every value below was read
  * from the OS 1.17 code (addresses only, no stock bytes) and none has run on a unit. A binding whose fact is not
  * established yet fails closed: modwerk_machine_stopped() answers "no", so a loader linked against this file refuses
- * every change until the playing flag is proven.
+ * every change until the stopped-state contract is proven.
  *
  * Established from the code (static):
  * - Boot cache setup (0x40000554): CACR 0xa50ce100, ACR0 0x4007e020 (0x40000000-0x47ffffff cached copyback), the
@@ -18,7 +18,8 @@
  *   USB endpoint tables at 0x401e9e0c that USB-TX.md reads as data).
  * Not established (fail closed or marked):
  * - the uncached alias (DDR + 0x08000000 on the Digitone II): needs a unit read through both addresses;
- * - the sequencer's playing flag;
+ * - the stopped-state contract: mute-latch observes 1 at 0x43164f94 while playing (OS 1.17 emulator);
+ *   stock also writes other states. A zero value alone has not been qualified for loader admission;
  * - interrupt levels: the lock masks everything (level 7) until the timer, USB and frame levels are read. */
 #include "loader.h"
 #include "context.h"
@@ -64,7 +65,7 @@ void modwerk_machine_unmask(uint32_t sr) { __asm__ __volatile__("move.w %0,%%sr"
 uint32_t modwerk_machine_lock(void) { return modwerk_machine_mask(); }
 void modwerk_machine_unlock(uint32_t sr) { modwerk_machine_unmask(sr); }
 
-/* Fail closed: the playing flag is not established. */
+/* Fail closed: stopped-state admission is not established. */
 int modwerk_machine_stopped(void) { return 0; }
 
 /* Stock code only, in RAM: the OS never writes that copy to flash (an update flashes the upload buffer). */
@@ -126,7 +127,8 @@ unsigned modwerk_machine_paused(struct runtime_span *span, unsigned max, const s
         if (!CREATED(i)) continue;
         uint32_t top = tasks[i].stack + tasks[i].size;
         uint32_t saved = tasks[i].tcb == current ? context->registers[15] : U32(tasks[i].tcb + TCB_SP);
-        if (saved < tasks[i].stack || saved > top || n + 2u > max) return max + 1u;
+        unsigned needed = tasks[i].tcb == current ? 1u : 2u;
+        if (saved < tasks[i].stack || saved > top || needed > max - n) return max + 1u;
         span[n++] = (struct runtime_span){(const uint8_t *)(uintptr_t)saved, (const uint8_t *)(uintptr_t)top};
         if (tasks[i].tcb != current)
             span[n++] = (struct runtime_span){(const uint8_t *)(uintptr_t)(tasks[i].tcb + TCB_REGISTERS),
