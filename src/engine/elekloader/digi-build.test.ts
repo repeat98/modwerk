@@ -47,11 +47,10 @@ describe('the vendored elekloader catalog', () => {
       mods: [], missing: [],
     })
     expect(baseVariant('model-cycles', [])).toBe('base')
-    // a research preview: the page builds the base alone; beta testers download it, everyone else waits for review
-    expect(isCoreBuildPreview('model-cycles')).toBe(true)
-    expect(digiDownloadsEnabled('model-cycles')).toBe(false)
-    expect(digiDownloadsOpen('model-cycles', true)).toBe(true)
-    expect(digiDownloadsOpen('model-cycles', false)).toBe(false)
+    // released with its first module (3 December 2026): downloads open to everyone, no longer a core build preview
+    expect(isCoreBuildPreview('model-cycles')).toBe(false)
+    expect(digiDownloadsEnabled('model-cycles')).toBe(true)
+    expect(digiDownloadsOpen('model-cycles', false)).toBe(true)
     // the beta list opens nothing else, and a released machine stays open without the beta
     expect(digiDownloadsOpen('digitakt-ii', true)).toBe(false)
     expect(digiDownloadsOpen('digitakt', false)).toBe(true)
@@ -390,7 +389,7 @@ describe('the vendored elekloader catalog', () => {
     })
   })
   it('keeps download approval specific to each device', () => {
-    expect(DIGI_DOWNLOADS_ENABLED).toEqual({ digitakt: true, 'digitakt-ii': false, digitone: true, 'analog-rytm-mkii': true, 'model-cycles': false })
+    expect(DIGI_DOWNLOADS_ENABLED).toEqual({ digitakt: true, 'digitakt-ii': false, digitone: true, 'analog-rytm-mkii': true, 'model-cycles': true })
     expect(digiDownloadsEnabled('digitakt-ii')).toBe(false)
     expect(digiDownloadsEnabled('analog-rytm-mkii')).toBe(true)
     expect(digiDownloadsEnabled('unknown-device')).toBe(false)
