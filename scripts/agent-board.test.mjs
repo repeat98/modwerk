@@ -80,10 +80,15 @@ describe('the board client', () => {
   it('counts a claim tied to the pull request as its own, whoever holds it', async () => {
     const needed = [{ kind: 'module', key: 'octatrack/grain' }]
     const held = { ...claimRow('module', 'octatrack/grain', 'maintainer'), pullRequest: 1858 }
-    const compare = pullRequest => board.compareClaims(needed, 'Author', { fetch: answer(200, { claims: [held] }), pullRequest })
-    expect((await compare(1858)).mine).toHaveLength(1)
-    expect((await compare(1859)).others).toHaveLength(1)
+    const compare = (pullRequest, claim = held) => board.compareClaims(needed, 'Author', { fetch: answer(200, { claims: [claim] }), pullRequest })
+    expect((await compare({ number: 1858 })).mine).toHaveLength(1)
+    expect((await compare({ number: 1859 })).others).toHaveLength(1)
     expect((await compare(undefined)).others).toHaveLength(1)
+    // A claim naming no pull request is this one's when its holder wrote it on this PR's branch; one tied to another PR never is.
+    const pull = { number: 1858, branch: 'work', author: 'Maintainer' }
+    expect((await compare(pull, { ...held, pullRequest: null })).mine).toHaveLength(1)
+    expect((await compare({ ...pull, author: 'someone' }, { ...held, pullRequest: null })).others).toHaveLength(1)
+    expect((await compare({ ...pull, number: 1859 }, held)).others).toHaveLength(1)
   })
   it('compares a run of hooks with every claim inside it', async () => {
     const needed = [{ kind: 'hook', key: 'octatrack/38-51' }]
@@ -97,7 +102,7 @@ describe('the board client', () => {
     const needed = [{ kind: 'hook', key: 'digitakt-ii/tables/4-5' }]
     const compare = (claims, pullRequest) => board.compareClaims(needed, 'Ada', { fetch: answer(200, { claims }), pullRequest })
     expect((await compare([claimRow('hook', 'digitakt-ii/tables/4-6', 'ada')])).mine[0].claim.key).toBe('digitakt-ii/tables/4-6')
-    expect((await compare([{ ...claimRow('hook', 'digitakt-ii/tables/4-6', 'claptom'), pullRequest: 1999 }], 1999)).mine).toHaveLength(1)
+    expect((await compare([{ ...claimRow('hook', 'digitakt-ii/tables/4-6', 'claptom'), pullRequest: 1999 }], { number: 1999 })).mine).toHaveLength(1)
     expect((await compare([claimRow('hook', 'digitakt-ii/tables/4-6', 'bo')])).others).toHaveLength(1)
     expect((await compare([claimRow('hook', 'digitakt-ii/tables/4', 'ada')])).free).toHaveLength(1)
     expect((await compare([claimRow('hook', 'digitakt-ii/tables/5-6', 'ada')])).free).toHaveLength(1)
@@ -207,10 +212,10 @@ it('requests weekly board activity only when a week count is supplied', async ()
 
 describe('pr:ready and the board', () => {
   const needed = [{ kind: 'migration', key: '0084', why: 'new migration' }, { kind: 'hook', key: 'octatrack/37', why: 'new entry' }]
-  const fake = ({ login = 'ada', claims = [], fail, refuseNotes } = {}) => {
+  const fake = ({ login = 'ada', claims = [], fail, refuseNotes, pull = null } = {}) => {
     const taken = []
     return { taken, module: { ...board, neededClaims: () => needed, whoami: async () => { if (fail) throw new board.BoardUnavailable('down'); return login }, currentBranch: () => 'work',
-      compareClaims: (items, name) => board.compareClaims(items, name, { fetch: async () => Response.json({ claims }) }),
+      branchPullRequest: () => pull, compareClaims: (items, name, { pullRequest } = {}) => board.compareClaims(items, name, { fetch: async () => Response.json({ claims }), pullRequest }),
       claim: async item => { taken.push(item); if (refuseNotes && item.note) throw new board.BoardError('Leave file paths out of the note.', 400); return { claim: item } } } }
   }
   it('claims what the branch adds for the signed-in developer', async () => {
@@ -225,6 +230,16 @@ describe('pr:ready and the board', () => {
     expect(held.problems[0]).toMatch(/hook octatrack\/37 .* claimed by @bo/)
     const signedOut = await boardClaims('.', 'main', fake({ login: null }).module)
     expect(signedOut.problems[0]).toContain('npm run board -- login')
+  })
+  it('lets a maintainer finish the claim holder\'s pull request, and still stops on a claim tied to another', async () => {
+    const pull = { number: 2352, branch: 'prop/hooks', author: 'ilia' }, theirs = { ...claimRow('hook', 'octatrack/30-40', 'ilia'), branch: 'prop/hooks', pullRequest: 2352 }
+    const { taken, module } = fake({ login: 'repeat98', claims: [theirs], pull })
+    const result = await boardClaims('.', 'main', module)
+    expect(readiness({ board: result }).ok).toBe(true)
+    expect(taken.map(item => item.key)).toEqual(['0084'])
+    expect(result.notes).toContain('Board: hook octatrack/37 is held for this pull request by @ilia on prop/hooks (#2352) until 2026-11-12; left with them.')
+    const other = await boardClaims('.', 'main', fake({ login: 'repeat98', claims: [{ ...theirs, pullRequest: 2353 }], pull }).module)
+    expect(other.problems[0]).toMatch(/hook octatrack\/37 .* claimed by @ilia/)
   })
   it('sends a module\'s summary as its claim note, keeps one written by hand, and claims without it when the note is refused', async () => {
     const withNote = [{ kind: 'module', key: 'octatrack/slicer', why: 'new module folder', note: 'Slices a loop.' }, { kind: 'module', key: 'octatrack/echo', why: 'new module folder', note: 'An echo.' }]

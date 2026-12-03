@@ -179,12 +179,15 @@ export async function boardClaims(root, base, board) {
   if (!needed.length) return null
   const problems = [], notes = []
   let login, compared
-  try { login = await board.whoami(); compared = await board.compareClaims(needed, login) } catch (error) {
+  try { login = await board.whoami(); compared = await board.compareClaims(needed, login, { pullRequest: board.branchPullRequest(root) }) } catch (error) {
     if (error instanceof board.BoardUnavailable) return { problems, notes: ['Board: claims not checked. ' + error.message + ' Run this again before you push once it answers.'] }
     throw error
   }
   for (const item of compared.others) problems.push(`${item.kind} ${item.key} (${item.why}) is claimed by ${board.describeClaim(item.claim)} on the agent board. Never work around a claim: ask them yourself (npm run board -- ask ${item.kind} ${item.key} "…"), or renumber or rename yours (docs/AGENT_BOARD.md).`)
-  const open = [...compared.free, ...compared.unknown, ...compared.mine]
+  // A claim this pull request's holder keeps for it (a maintainer finishing their PR) stays theirs: claiming it would be refused.
+  const forPull = compared.mine.filter(item => item.claim.holder !== login?.toLowerCase())
+  for (const item of forPull) notes.push('Board: ' + item.kind + ' ' + item.key + ' is held for this pull request by ' + board.describeClaim(item.claim) + '; left with them.')
+  const open = [...compared.free, ...compared.unknown, ...compared.mine.filter(item => !forPull.includes(item))]
   if (!login && open.length) problems.push('This branch adds ' + open.map(item => item.kind + ' ' + item.key).join(', ') + ', which need your claim on the agent board. Sign in once with npm run board -- login, then run this again.')
   else for (const item of open) {
     try {
