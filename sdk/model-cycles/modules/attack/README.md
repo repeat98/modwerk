@@ -4,10 +4,12 @@ A Model:Cycles mod by @durchgemacht. Version 0.1.0-experimental, for OS 1.13 on 
 
 ## Overview
 
-The Model:Cycles' amp envelope has a decay but no attack: each machine starts its notes at its own fixed speed. Attack
-adds a rise time of up to 3 seconds to every track's sound, whatever its machine. Hold MACHINES and turn DECAY to set
-it from 0 to 127; 0 leaves the machine's own start, as stock plays it. The popup reads Amp Attack on two lines, as
-stock's Amp Decay, and draws an envelope for the value: the rise slants further the higher you turn it.
+Adds Attack to every track, up to 3 seconds. Hold MACHINES and turn DECAY.
+
+The Model:Cycles' amp envelope has a decay but no attack: each machine starts its notes at its own fixed speed. With
+Attack you set it from 0 to 127 on every track, with any machine; 0 leaves the machine's own start, as stock plays it.
+The display shows Amp Attack on two lines, as stock's Amp Decay, with an envelope for the value: the rise slants further
+the higher you turn it.
 
 Attack is a parameter of the sound like any other: parameter locks, the LFO, velocity, Control All and MIDI CC 73
 reach it, and the sound saves it. It uses the base's sound word (k 31 of every sound, saved in record slot 31) and its
@@ -26,7 +28,7 @@ GATE off the rise and the decay play out, as stock's decay does.
 
 | Control | What it does |
 | --- | --- |
-| MACHINES held + DECAY (Amp Attack, ATK) | Rise time, 0 to 127, up to 3 seconds; 0 plays the machine's own start |
+| Hold MACHINES, turn DECAY (Amp Attack, ATK) | Attack time, 0 to 127, up to 3 seconds; 0 is off |
 | MIDI CC 73 | Sets ATK on the track's channel |
 
 The knob's curve has the shape of DECAY's: low values are a few milliseconds, 64 is about 0.55 s, 127 is 3 s. Each
@@ -40,9 +42,9 @@ step so that one hit fades in; put the LFO on ATK for swells that change from no
 
 ### Quick tutorial
 
-1. Install Attack. On a track with a sustained sound (TONE, long DECAY), hold MACHINES: DECAY now turns ATK and the popup reads Amp Attack.
-2. Still holding MACHINES, turn DECAY to about 90. The envelope's rise slants; each trig swells in over about 1.3 seconds.
-3. Hold MACHINES and turn DECAY back to 0: the rise is upright again and the track starts its notes as stock.
+1. Pick a track with a long sound, for example TONE with a long DECAY.
+2. Hold MACHINES and turn DECAY to about 90. The notes now fade in slowly.
+3. Turn it back to 0 to switch Attack off.
 
 ## Compatibility and limitations
 
@@ -69,13 +71,13 @@ bytes, in the base's shared DDR area. Per track and block it does a few compares
 
 By durchgemacht and Claude, under the GPL-3.0-or-later ([LICENSE](LICENSE)). The base and its hooks are Modwerk's.
 `src/gen_table.py` writes `src/attack_table.h`, the step for each value; `src/gen_pictures.py` writes
-`src/attack_pictures.h`, the popup's 14 envelope pictures (50 x 22, drawn there, no stock pixels).
+`src/attack_pictures.h`, the display's 14 envelope pictures (50 x 22, drawn there, no stock pixels).
 
 ## Screens and audio
 
-While MACHINES is held and DECAY turns, the base's popup reads Amp Attack and draws the module's envelope picture for
-the value beside the number, as it draws Amp Decay's.
+Hold MACHINES and turn DECAY: the display shows Amp Attack and, beside the number, the module's envelope picture for the
+value, as it does for Amp Decay.
 
-![Amp Attack at 0: the rise is upright](media/amp-attack-0.png)
-![Amp Attack at 64: the rise slants](media/amp-attack-64.png)
-![Amp Attack at 127: a long shallow rise](media/amp-attack-127.png)
+![Amp Attack at 0: off](media/amp-attack-0.png)
+![Amp Attack at 64: about half a second](media/amp-attack-64.png)
+![Amp Attack at 127: 3 seconds](media/amp-attack-127.png)

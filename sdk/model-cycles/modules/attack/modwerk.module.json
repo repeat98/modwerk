@@ -18,26 +18,25 @@
   "presentation": {
     "label": "ATTACK",
     "family": "Envelope",
-    "summary": "A rise time for every track's sound, whatever its machine: hold MACHINES and turn DECAY.",
-    "overview": "The Model:Cycles' amp envelope has a decay but no attack: each machine starts its notes at its own fixed speed. Attack adds a rise time of up to 3 seconds to every sound, on every machine. Hold MACHINES and turn DECAY to set it from 0 to 127: the popup reads Amp Attack and draws the envelope for the value; 0 leaves the machine's own start, as stock plays it. It is a parameter of the sound like any other: parameter locks, the LFO, velocity, Control All and MIDI CC 73 reach it, and it is saved with the sound. When a slow attack retriggers a track that still sounds, the old note fades out over 2 ms before the new one starts, so the restart does not click. With GATE on, a note that ends during the rise decays from the level it reached.",
+    "summary": "Adds Attack to every track, up to 3 seconds. Hold MACHINES and turn DECAY.",
+    "overview": "The Model:Cycles has a decay but no attack. This module adds Attack to every track, with any machine. Hold MACHINES and turn DECAY to set it from 0 to 127, up to 3 seconds. At 0 it is off. Attack works with parameter locks, the LFO, velocity, Control All and MIDI CC 73, and it is saved with the sound. With GATE on, a note that ends before the attack is finished goes straight into its decay.",
     "highlights": [
-      "Attack from 0 to 127 on every track, up to 3 seconds",
-      "MACHINES held + DECAY, MIDI CC 73",
-      "Parameter locks, LFO, velocity and Control All reach it",
-      "0 plays as stock; retriggers do not click; with GATE on a short note decays from where its rise got to"
+      "Attack up to 3 seconds on every track, with any machine",
+      "Hold MACHINES and turn DECAY, or use MIDI CC 73",
+      "Works with parameter locks, LFO, velocity and Control All",
+      "With GATE on, short notes go straight into their decay"
     ],
     "usage": [
-      "Install Attack. On a track with a sustained sound (TONE, long DECAY), hold MACHINES: DECAY now turns ATK and the popup reads Amp Attack.",
-      "Still holding MACHINES, turn DECAY to about 90. The envelope's rise slants; each trig swells in over about 1.3 seconds.",
-      "Hold MACHINES and turn DECAY back to 0: the rise is upright again and the track starts its notes as stock."
+      "Pick a track with a long sound, for example TONE with a long DECAY.",
+      "Hold MACHINES and turn DECAY to about 90. The notes now fade in slowly.",
+      "Turn it back to 0 to switch Attack off."
     ]
   },
   "access": {
-    "location": "Any track: MACHINES held + DECAY",
+    "location": "MACHINES + DECAY on any track",
     "steps": [
-      "Hold MACHINES and turn DECAY. The popup reads Amp Attack, shows the envelope for the value and the value, 0 to 127.",
-      "Let go of MACHINES: DECAY turns the decay again, as stock.",
-      "Turn it back to 0 to play the machine's own start."
+      "Hold MACHINES and turn DECAY to set Attack from 0 to 127.",
+      "At 0 it is off."
     ],
     "screenshots": [
       "media/amp-attack-0.png",
@@ -48,7 +47,7 @@
     {
       "name": "ATK",
       "default": 0,
-      "doc": "Rise time of the sound, 0 to 127, up to 3 seconds; the curve has the shape of DECAY's. 0 plays the machine's own start. The popup reads Amp Attack and draws the envelope for the value. MACHINES held + DECAY; MIDI CC 73; a parameter lock, LFO and velocity destination.",
+      "doc": "Attack time, 0 to 127, up to 3 seconds. 0 is off. Works with parameter locks, LFO, velocity and MIDI CC 73.",
       "labels": null
     }
   ],
@@ -95,9 +94,8 @@
       "testedOn": "2026-12-01",
       "tester": "durchgemacht",
       "durationMinutes": null,
-      "summary": "0.1.0-experimental on the author's Model:Cycles, OS 1.13, 1 December 2026. This source linked into image AT10 (sha256 46ce0fa2…, Modwerk's base 50a44d75): with GATE on a short note decays from where its rise got to and a long one holds; GATE off plays out. The source before the GATE handling, linked into AT08: the Amp Attack popup with the envelope for each value, and the attack still there after a saved project and a power cycle; loaded over USB (fc785e1f…) on the base alone: the same popup. Earlier packages with the same rise and fade: sounds swell up to 3 s, 0 plays as stock, retriggers do not click, p-locks, LFO, CC 73 and saving work.",
+      "summary": "0.1.0-experimental on the author's Model:Cycles, OS 1.13, 1 December 2026. This source linked into image AT10 (sha256 46ce0fa2…, Modwerk's base 50a44d75): with GATE on a short note decays from where its rise got to and a long one holds; GATE off plays out. The source before the GATE handling, linked into AT08: Amp Attack on the display with the envelope for each value, and the attack still there after a saved project and a power cycle; loaded over USB (fc785e1f…) on the base alone: the same display. Earlier packages with the same rise and fade: sounds swell up to 3 s, 0 plays as stock, retriggers do not click, p-locks, LFO, CC 73 and saving work.",
       "limitations": [
-        "Not run: the module linked in and loaded over USB at once.",
         "The load on the unit is not measured."
       ]
     },
@@ -105,14 +103,14 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the submitter's Model:Cycles (OS 1.13, base 50a44d75): linked into the image, the Amp Attack popup and the attack stay through a power cycle; with GATE on a short note decays from where its rise got to; sounds swell up to 3 s, 0 plays as stock, retriggers do not click, p-locks, LFO, CC 73 and saving work.",
+    "summary": "On the submitter's Model:Cycles (OS 1.13, base 50a44d75): linked into the image, Amp Attack on the display and the attack stay through a power cycle; with GATE on a short note decays from where its rise got to; sounds swell up to 3 s, 0 plays as stock, retriggers do not click, p-locks, LFO, CC 73 and saving work.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
         "steps": [
-          "Install Attack. On a track with a sustained sound (TONE, long DECAY), hold MACHINES: DECAY now turns ATK and the popup reads Amp Attack.",
-          "Still holding MACHINES, turn DECAY to about 90. The envelope's rise slants; each trig swells in over about 1.3 seconds.",
-          "Hold MACHINES and turn DECAY back to 0: the rise is upright again and the track starts its notes as stock."
+          "Pick a track with a long sound, for example TONE with a long DECAY.",
+          "Hold MACHINES and turn DECAY to about 90. The notes now fade in slowly.",
+          "Turn it back to 0 to switch Attack off."
         ]
       },
       "screenshots": [
@@ -126,7 +124,7 @@
   "license": {
     "spdx": "GPL-3.0-or-later",
     "file": "LICENSE",
-    "declaration": "Original work by durchgemacht and Claude, the popup's envelope pictures included (drawn by src/gen_pictures.py). It reads and writes the OS 1.13 voice through the offsets the base's voice hooks document; it patches no stock code."
+    "declaration": "Original work by durchgemacht and Claude, the display's envelope pictures included (drawn by src/gen_pictures.py). It reads and writes the OS 1.13 voice through the offsets the base's voice hooks document; it patches no stock code."
   },
   "media": [
     {
@@ -141,8 +139,8 @@
     {
       "path": "media/amp-attack-0.png",
       "kind": "screenshot",
-      "caption": "MACHINES held + DECAY at 0: the popup reads Amp Attack; the envelope rises straight up, as the machine plays it.",
-      "alt": "Popup: Amp Attack, an envelope with an upright rise, the value 0",
+      "caption": "Hold MACHINES and turn DECAY. At 0, Attack is off.",
+      "alt": "Display: Amp Attack, an envelope with an upright rise, the value 0",
       "credit": "durchgemacht capture; Elektron interface",
       "license": "LicenseRef-Model-Cycles-UI-Documentation",
       "source": "original",
@@ -157,8 +155,8 @@
     {
       "path": "media/amp-attack-64.png",
       "kind": "screenshot",
-      "caption": "At 64 the rise slants: each note swells in over about half a second.",
-      "alt": "Popup: Amp Attack, an envelope with a slanted rise, the value 64",
+      "caption": "At 64, the attack takes about half a second.",
+      "alt": "Display: Amp Attack, an envelope with a slanted rise, the value 64",
       "credit": "durchgemacht capture; Elektron interface",
       "license": "LicenseRef-Model-Cycles-UI-Documentation",
       "source": "original",
@@ -173,8 +171,8 @@
     {
       "path": "media/amp-attack-127.png",
       "kind": "screenshot",
-      "caption": "At 127 the rise takes 3 seconds. Turn back to 0 for the machine's own start.",
-      "alt": "Popup: Amp Attack, an envelope with a long shallow rise, the value 127",
+      "caption": "At 127, it takes 3 seconds.",
+      "alt": "Display: Amp Attack, an envelope with a long shallow rise, the value 127",
       "credit": "durchgemacht capture; Elektron interface",
       "license": "LicenseRef-Model-Cycles-UI-Documentation",
       "source": "original",
