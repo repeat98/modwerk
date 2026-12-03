@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "bounce",
   "version": "0.4.0-experimental",
-  "sourceSha256": "0e6113ba94346d692368f012988db10fed5398e2567600d34c8d61c4f47ff77a",
+  "sourceSha256": "079cf45f00e7d9e18170c992bda43852a67afc655f3ca84fcac4f82631154dcc",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {

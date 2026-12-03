@@ -98,7 +98,7 @@ write_span:
 	move.l %a2,-(%sp)
 	move.l 20(%sp),%a1
 #APP
-| 312 "/Volumes/SPIZ Portable/imd_mb/spiz/octamod/modwerk/sdk/drafts/bounce/bounce.c" 1
+| 312 "bounce.c" 1
 	move.w %sr,%d0
 	move.w #0x2700,%sr
 | 0 "" 2
@@ -114,7 +114,7 @@ write_span:
 	cmp.l 24(%sp),%a0
 	jne .L13
 #APP
-| 314 "/Volumes/SPIZ Portable/imd_mb/spiz/octamod/modwerk/sdk/drafts/bounce/bounce.c" 1
+| 314 "bounce.c" 1
 	move.w %d0,%sr
 | 0 "" 2
 #NO_APP
@@ -552,7 +552,7 @@ copy.constprop.0:
 set_mutes:
 	move.l 4(%sp),%d0
 #APP
-| 288 "/Volumes/SPIZ Portable/imd_mb/spiz/octamod/modwerk/sdk/drafts/bounce/bounce.c" 1
+| 288 "bounce.c" 1
 	move.w %sr,%d1
 	move.w #0x2700,%sr
 | 0 "" 2
@@ -560,7 +560,7 @@ set_mutes:
 	move.l %d0,-2147483640
 	move.l %d0,269161684
 #APP
-| 290 "/Volumes/SPIZ Portable/imd_mb/spiz/octamod/modwerk/sdk/drafts/bounce/bounce.c" 1
+| 290 "bounce.c" 1
 	move.w %d1,%sr
 | 0 "" 2
 #NO_APP

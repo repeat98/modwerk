@@ -962,6 +962,12 @@
       "bytes": 6060,
       "sha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
       "path": "octatrack-modules/void/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "bounce",
+      "octabam": true,
+      "version": "0.4.0-experimental",
+      "path": "octatrack-modules/bounce/0.4.0-experimental.mwrm"
     }
   ],
   "usbAudio": {

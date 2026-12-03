@@ -281,6 +281,11 @@
       "id": "smart-reload",
       "version": "0.1.0-experimental",
       "addedAt": "2026-11-29T12:00:00Z"
+    },
+    {
+      "id": "bounce",
+      "version": "0.4.0-experimental",
+      "addedAt": "2026-12-03T22:31:23Z"
     }
   ]
 }

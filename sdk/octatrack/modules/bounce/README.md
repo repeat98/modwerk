@@ -34,7 +34,7 @@ BOUNCE shows the merge as inverted track names and on trig keys 1-8 (the active 
 
 ## How it works
 
-Every piece of work runs on a key press, once a step while a take is armed, or as a card job, never every frame or sample ([Keep the ColdFire cheap](../../../docs/module-guides/README.md#keep-the-coldfire-cheap)).
+Every piece of work runs on a key press, once a step while a take is armed, or as a card job, never every frame or sample ([Keep the ColdFire cheap](../../../../docs/module-guides/README.md#keep-the-coldfire-cheap)).
 
 | Step | Where it runs |
 | --- | --- |
@@ -96,7 +96,7 @@ Captured in the emulator from package `196de6d7` (MKII panel, [media/capture.jso
 
 ## Develop
 
-- Edit `bounce.c`, then `python3 sdk/drafts/bounce/generate.py` writes `unit.s` (`--check` fails when it is stale).
+- Edit `bounce.c`, then `python3 sdk/octatrack/modules/bounce/generate.py` writes `unit.s` (`--check` fails when it is stale).
 - Hear it: `npm run module:dev -- bounce` builds it and tries it on your unit over USB; `--watch` does that again on every save.
 - Check it: `npm run module:doctor -- --draft bounce`.
 - Measure the first build that runs: `npm run device:price -- <draft .mwrm>`.
