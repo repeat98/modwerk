@@ -28,7 +28,7 @@
       "category": "Sampling",
       "author": "chevyone",
       "needs_core": "0.7",
-      "on_unit": "The same source ran on the author's Analog Rytm MKII on OS 1.74 in build SL20 (RAM-booted on a development base with a USB test link, 28 November 2026): the engine list, TRANSIENT's page and its controls, reported working by the author. This package ran on the same unit in build SL25 (1 December 2026) beside LFO RND 1.2.0 on the same base: SMPL's pages, the ENGINE page, TRANSIENT's page and LFO RND's page, captured over the link."
+      "on_unit": "The same source ran on the author's Analog Rytm MKII on OS 1.74 from build SL20 (RAM-booted on a development base with a USB test link, 28 November 2026): the engine list, TRANSIENT's page and its controls, reported working by the author. This package ran on the same unit on 3 December 2026, on a development base built from main: alone (SL28) and beside Improved FX Routing 0.3.1 (SL29), the ENGINE page, TRANSIENT's page with PCH turned and LOW MONO, captured over the link."
     }
   ]
 }

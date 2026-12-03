@@ -132,20 +132,20 @@
     "hardware": {
       "model": "Analog Rytm MKII",
       "release": "1.74",
-      "testedOn": "2026-11-28",
+      "testedOn": "2026-12-03",
       "tester": "chevyone",
       "durationMinutes": null,
-      "summary": "0.1.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link (SL03 to SL25 on the plain development base 6844766f; SL24 is this source, with the list on SMPL's ENGINE page; SL25 is the pinned package beside LFO RND 1.2.0). The author played TRANSIENT by ear and reported every control working, kit save and power cycle included; the list and the page were captured over the link.",
+      "summary": "0.1.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link (SL03 to SL29; SL03 to SL25 on the plain development base 6844766f, SL28 and SL29 on one built from main; SL28 is this source; SL25 an earlier package beside LFO RND 1.2.0). The author played TRANSIENT by ear and reported every control working, kit save and power cycle included; the list and the page were captured over the link.",
       "limitations": [
         "Ran from RAM on a development base with a USB test link, not the published base.",
-        "Not run: the audio load with TRANSIENT on every voice, rytm-emu. Beside other Rytm modules, only LFO RND ran (SL25: both pages captured; its modifiers on a TRANSIENT track not heard)."
+        "Not run: the audio load with TRANSIENT on every voice, rytm-emu. Beside other Rytm modules, only LFO RND (SL25) and Improved FX Routing (SL29) ran: pages captured, not heard together."
       ]
     },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host: the render bit for bit as stock when neutral, SHF's delays, PUNCH's pitch on a 1 kHz tone. Unit (author's MKII, RAM boot, SL03 to SL25): the list, TRANSIENT's page and every control, reported working by the author; captures over the link; SL25 the pinned package beside LFO RND, both pages captured; SL27 the pinned package on the fixed base-next (#2515): an SHF tail at DEC INF ends at the noise floor, measured over USB audio. Load not measured.",
+    "summary": "Host: the render bit for bit as stock when neutral, SHF's delays, PUNCH's pitch on a 1 kHz tone. Unit (author's MKII, RAM boot, SL03 to SL29): the list, TRANSIENT's page and every control, reported working by the author; captures over the link; SL25 beside LFO RND, both pages captured; SL27 the fixed base-next (#2515): an SHF tail at DEC INF ends at the noise floor, measured over USB audio; SL28 and SL29 the pinned package with PCH on id 459, on a base from main, alone and beside Improved FX Routing, captured. Load not measured.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",

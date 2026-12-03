@@ -28,6 +28,22 @@ On the unit (26 November 2026, Analog Rytm MKII, OS 1.74, flashed over Transfer)
 | Beside other modules (LFO RND, Improved AMP, Improved SMPL) | not tested |
 | Audio load measured | not tested |
 
+## Builds SL28 and SL29: PCH on hidden id 459, beside Improved FX Routing (3 December 2026)
+
+Improved FX Routing 0.3.0 reached `main` with LOW MONO on hidden id 447, which TRANSIENT's PCH also took. PCH moves to id 459 (stock's unused CB_8ENV record); the other ids are unchanged (448 to 456 and 458). Package `sample-layer-0.1.0-experimental-os1.74.elemod`, sha256 `e112d4380d8135c98e73641ab9cbc03335fcdcd1c8b4dca3fddde7080e169533`. Base: Modwerk's plain development base built from `main` after the Rytm base-next merge (#2554, which carries #2515), dev `9c6ab798`.
+
+- SL28: that base + Sample Layer, image sha256 `292310660718b5c4f4f6ef36cab768ffe547d39df2eef5b9831f94cec7703431`.
+- SL29: that base + Improved FX Routing 0.3.1 (sha256 `fe7a8405…5c8f`) + Sample Layer, image sha256 `6f250d6d7042050d1d5b5b63a817f28177c6375555eac985190bfbd5cac06ecf`. The two link beside each other.
+
+Both RAM-booted over the USB link on @chevyone's MKII (OS 1.74); the flash kept an earlier test build. The fixed steps (`npm run test:procedure -- analog-rytm-mkii:sample-layer --link`) on each: 1, 3, 6 and 10 passed; 2, 4, 5, 7, 8 and 9 not run, as the Rytm has no tool for them yet.
+
+Observed by the agent over the link (screen captures):
+
+- SL28: SMPL steps through stock's knobs and waveform to ENGINE, the cursor on SAMPLER. DOWN and YES: TRANSIENT's page (PCH, DEC, BAS/WID band, SHF). Knob A turned up and down: the title reads PUNCH and the value moves 0, +8, -12 and back to 0.
+- SL29: the same ENGINE and TRANSIENT pages, PCH turned to +4. On the FX track, DISTORTION shows Improved FX Routing's IFX and knob F; turned, the title reads LOW MONO and the knob shows 43Hz. Back on BD, PCH still reads +4; back on DISTORTION, knob F still reads 43Hz. Then PCH to 0, UP and YES on ENGINE to SAMPLER (stock's first SMPL page), LOW MONO to OFF.
+
+Not run: how PCH and LOW MONO sound together, and a kit save with both.
+
 ## Build SL27: an SHF tail on the fixed base (2 December 2026)
 
 With the Rytm base's lean engine (#1934), an idle sample voice's buffer was not cleared every block, so TRANSIENT's SHF or band tail could keep looping after a sample ended. The base fix (#2515, `base/analog-rytm-mkii-next` at `0479d8368`) clears it every block. SL27: a plain development base built from that branch (dev, `99ab1777`) + the committed package `sample-layer-0.1.0-experimental-os1.74.elemod` (sha256 `593a10d8a8f244f25490f3cef8f254d1006e37fb3cc2dfbf9f35392505364799`); image sha256 `e40662b288a09ffba5847e9ddf334e4f12a396a07aa5fdc41913654611cb69cc`. RAM-booted over the USB link on @chevyone's MKII (OS 1.74); the flash kept an earlier test build.
@@ -132,6 +148,8 @@ Build: revision `55b327d1380d`, package `sample-layer-SL20.syx` SHA-256 `3aa46eb
 | Kit save and power cycle | the engine lives in mod storage | on the unit, SL20 | pass (reported) |
 | Audio load with TRANSIENT on many voices | per-voice DSP in the audio interrupt | SL21's readout | pass: 93 % with 7 voices, the UI slow there |
 | A sound saved with a prototype engine | GRANULAR and SLICER are hidden | reasoned: no released sound can hold one | not run: only the author's test kits hold one |
+| Beside Improved FX Routing (LOW MONO on knob F of the FX track's DISTORTION page) | it shared hidden id 447 with PCH before PCH moved to 459 | SL29 on the unit: both knobs turned, each keeps its own value, captured | pass |
+| PCH on hidden id 459 | the id moved from 447 | SL28 on the unit: PUNCH named, turned both ways, captured | pass |
 | A one-shot ends with SHF at its top and DEC INF | the module shapes the sample buffer in place; the lean base kept an idle voice's last block (#2515) | SL27 on the unit (fixed base), USB audio measured | pass: noise floor 0.1 s after the sound ends |
 | The pinned package beside LFO RND | both add a page through the core and use the sound's storage | SL25 on the unit: both pages, engine change and back, captured | pass |
 | Beside Improved AMP and Improved SMPL | shared SMPL pages and audio time | not run | not run: not asked for this release; Voice DAC is declared a conflict |
