@@ -44,10 +44,14 @@ export function baseEdits(files) {
 
 // CI refuses both in contributors' module pull requests opened from this day; earlier ones and the owner's are judged in review.
 export const MODULE_SCOPE_REQUIRED_FROM = '2026-11-09'
-/** CI's refusals for one pull request: [] for the owner's, for one opened before MODULE_SCOPE_REQUIRED_FROM, or for one in scope. */
-export function moduleScopeProblems(files, { author = null, owner = null, openedAt = null } = {}) {
+/** A machine's cumulative base branch, base/<machine>-next. */
+export const BASE_NEXT = /^base\/[^/]+-next$/
+/** CI's refusals for one pull request: [] for the owner's, for one opened before MODULE_SCOPE_REQUIRED_FROM, or for one in scope.
+ * `promotion` marks the cumulative pull request from base/<machine>-next in the same repository into main: every base and module
+ * change on that branch passed this rule in its own pull request into it, so together they are not refused for touching both. */
+export function moduleScopeProblems(files, { author = null, owner = null, openedAt = null, promotion = false } = {}) {
   if (!author || author.toLowerCase() === owner?.toLowerCase() || (openedAt ?? '').slice(0, 10) < MODULE_SCOPE_REQUIRED_FROM) return []
-  const problems = [], gates = gateEdits(files), base = baseEdits(files)
+  const problems = [], gates = gateEdits(files), base = promotion ? [] : baseEdits(files)
   if (gates.length) problems.push(gateProblem(gates))
   if (base.length) problems.push(baseProblem(base))
   return problems
