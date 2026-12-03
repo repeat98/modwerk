@@ -962,6 +962,16 @@
       "bytes": 6060,
       "sha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
       "path": "octatrack-modules/void/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "loopbox",
+      "slots": "fx2",
+      "cycles": 346,
+      "cyclesKind": "executed",
+      "state": 123,
+      "buffer": 15870,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/loopbox/0.1.0-experimental.mwrm"
     }
   ],
   "usbAudio": {
