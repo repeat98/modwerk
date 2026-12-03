@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "module": "bounce",
+  "version": "0.4.0-experimental",
+  "sourceSha256": "0e6113ba94346d692368f012988db10fed5398e2567600d34c8d61c4f47ff77a",
+  "kind": "coldfire",
+  "trigger": "key",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": null,
+    "measured": 2394862,
+    "budget": 26600000,
+    "method": "Executed instructions between the base's call sites and their returns, read with ot_emu's watch/hits (octabam f7d72906, --dsp --frame, MKII panel) on the development twin 4813a3e5 of base 0.8.5, package 196de6d7 (the release candidate), 3 December 2026. Key presses (core_key 0x40061dc8 to 0x40061dce): RESET TRACK's YES 247,170 (the dearest press: it snapshots the Part bytes and the 2,330-byte pattern record and writes a fresh track), UNDO 145,880 and 159,433, YES arming a merge 161,103, DOWN+REC 10,486, a merge tap 253. The take's end is not a key press but one bounded edit in the UI tick (core_tick 0x40061e94 to 0x40061e9a): the dearest tick of a two-track bounce while playing, the Flex conversion and the start of stock's save, 2,394,862; a tick otherwise about 6,000. Every count includes the stock code and interrupts that ran inside the call. Instructions, not cycles: at a few cycles each, still several times under the budget."
+  },
+  "stress": {
+    "events": 40,
+    "playing": true,
+    "hangs": 0,
+    "method": "ot_emu, the same build and package: with B01 playing, ten times RESET TRACK (FUNC+PART > BOUNCE > RESET TRACK, YES, YES) and UNDO (FUNC+PART > BOUNCE > UNDO, YES) on T1 in Part 1; then STOP, PLAY and a Part change to Part 2 (PART held, RIGHT); then ten more pairs on Part 2. The trial's readout showed 20 resets and 20 undos (its undo bit rising and falling), the transport on throughout but for the STOP, the UI tick count rising steadily (2,914 to 5,184), the slot running. After the run the screen read UNDONE and T1 was FLEX again, as before it."
+  }
+}

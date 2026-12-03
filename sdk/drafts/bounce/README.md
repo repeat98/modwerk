@@ -85,7 +85,14 @@ Design and code by @seniorspiz, MIT (LICENSE). Track Solo's LED level handling a
 
 ## Screens and audio
 
-None yet: no screenshots or audio are published for 0.4.0.
+Captured in the emulator from package `196de6d7` (MKII panel, [media/capture.json](media/capture.json)); no audio is published.
+
+| Screen | What it shows |
+| --- | --- |
+| [media/ot-select.png](media/ot-select.png) | BOUNCE for T1, with T2 merged |
+| [media/ot-recording.png](media/ot-recording.png) | RECORDING ONE PASS |
+| [media/ot-bounced.png](media/ot-bounced.png) | BOUNCED, SAVED AS with the WAV's name |
+| [media/ot-undo.png](media/ot-undo.png) | FUNC+PART > BOUNCE: BOUNCE TRACK, RESET TRACK, UNDO |
 
 ## Develop
 

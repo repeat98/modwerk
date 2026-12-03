@@ -311,6 +311,32 @@ Once during the run, stock's Part Edit window was open on PART's actions, SAVE A
 - a project never saved;
 - the submitter's stage 12.
 
+## Key-press cost, package 196de6d7 (emulator)
+
+**3 December 2026, `ot_emu`** (octabam `f7d72906`, `--dsp --frame`, MKII panel) on the development twin `4813a3e5` of base 0.8.5, the developer's MAIN OS 1.40C, an emulated card with the BOUNCE project. Package `196de6d7` in a trial (`device.mjs try`), the same package the unit ran. Instructions counted with `watch`/`hits` between the base's key call (`0x40061dc8`) and its return, and its UI tick call (`0x40061e94`) and its return; each count includes the stock code and interrupts that ran inside the call. Not hardware evidence.
+
+| Press | Executed instructions |
+| --- | --- |
+| DOWN+REC (opens BOUNCE) | 10,486 |
+| Trig key 2 (merge T2) | 253 |
+| YES (arms the merge, stopped) | 161,103 |
+| The take's end, in the UI tick while playing (Flex conversion, mutes, the save started) | 2,394,862 |
+| UNDO of that bounce | 145,880 |
+| RESET TRACK's YES | 247,170 |
+| UNDO of the reset | 159,433 |
+| A UI tick otherwise | about 6,000 |
+
+**Stress run:** with B01 playing, ten RESET TRACK and UNDO pairs on T1 in Part 1; STOP, PLAY, Part 2 (PART held, RIGHT); ten more pairs. The trial readout counted 20 resets and 20 undos, the UI tick count rose throughout (2,914 to 5,184), the slot stayed running. `npm run perf:audit -- check sdk/drafts/bounce/evidence/performance.json`:
+
+| Check | Result |
+| --- | --- |
+| record | key-press coldfire record for bounce@0.4.0-experimental |
+| cycles | worst event 2,394,862 of 26,600,000 cycles (9 %) |
+| stock benchmark | none: a key-press module adds nothing to the frame interrupt |
+| stress | 40 presses while playing, no hang |
+
+After the take, the emulator showed stock's SET DATE/TIME window over the main screen (closed with NO); the bounce had finished and saved. It was not seen on the unit, whose clock is set.
+
 ## Stock flows
 
 Not tested. To compare with and without the module: REC alone (grid recording), TRACK + REC1/2/3 sampling, recorder trigs and RLEN, CUE routing and Studio mode, Part Edit's stock rows, Part Reload and Save, project save and reload, stock track mute.
