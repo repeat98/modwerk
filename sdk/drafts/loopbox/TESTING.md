@@ -7,6 +7,66 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 1. 2 December 2026, the author's MKII on development twin 117eb07f of base ddb56b72 (OS 1.40C), RAM trials of 120 s with `npm run module:dev -- loopbox --cycles 331 --state 120 --buffer 15870 --slots fx2`, Loopbox picked on T1 FX2 and checked running, each rolled back with no crash, stall, freeze or skipped track logged. Reported: "Sounds really good!" Asked for improvements; with the author's OK: loops change over head by head (overlap), the chunk envelope replaced by a level with a 5 ms rise and TAIL's fall (TAIL 0 a 50 ms release), SLIDE's glides even in semitones, WIDE spreads LAYER's and SLIDE's extra heads, SHUFL's slices on the grid, and cheaper heads.
 2. That build (4ae8946d), two more trials (`--cycles 340 --state 123`), the same verdicts. Reported: "Sounds awesome".
 
+### Test procedure: loopbox 0.1.0-experimental, 2026-12-03
+
+Build: revision `6d255caee5b6`, package `loopbox-exp.mwrm` SHA-256 `4537ab44f4d176c345681bdd7d2cf898e611eb9be5413e20a0d2110df4872157`. `npm run test:procedure -- loopbox --package <run>/../loopbox-exp.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>/../run2`, 588 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft loopbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out <run>/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry <run>/device-test.md <run>/../loopbox-exp.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: transport stopped, back on A01 from A03, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try <run>/../loopbox-exp.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../loopbox-exp.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed: on 4537ab44, the pattern played 8 s at TIME 1/2, RPT 1, TAIL 127, WIDE 127 (the heads' changeover between chunks, the stereo side and the tail; freeze-set.png), frame interrupt peak 86.8 %, latest entry 10.0 us late while playing (0 in the guard's 80-190 us window), no skipped frame, stall or crash; STOP, Part reloaded, the trial rolled back. MAIN and CUE not recorded over USB: the recorder is not built on this computer | `device try`, `pick:T1:FX2:LOOPBOX`, `png:`, `guard`, `late`, `health`, `stall`, `reload` | freeze-set.png |
+| 12 | Submitter's own stage | unit | done on 4537ab44 (the same package): see the author's stage below |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Both DSP cores | the ring is read and written every sample, by three heads | step 7 (alone on T1, then T5); step 9 on T1 FX2 | passed: T1 peak 507 per mille of a frame, admitted in 174 ms; T5 peak 593 per mille, admitted in 115 ms; step 9 in use: DSP T1-T4 +11.7, frame +0 |
+| Eight instances at once | each instance its own ring and 123 state words | step 7: picked on T1-T8 FX2, playing | passed: CPU 725, T1-4 peak 745, T5-8 peak 818 per mille; two refused by the base for budget, no crash, stall or dropped frame |
+| The instance curve | the price of each instance on a busy pattern | step 9: `device:price --curve T1,T3,T6,T7` | noisy on this scene: adds -0.6, -7.4, -3.8, -8.0 points (every reading with it lower than without), recorded as rest 6.8, first 0, each 0; empty and medium admitted, 0 dropped, 0 stalls |
+| Heads changing over between chunks (TIME 1/2) | a head takes the newest window at its wrap; the writer must never reach a window still sounding | step 11 by hand; verify.py bit for bit at TIME 1/4 and 1/2 and at 30 BPM; test_reference.py: heads change over one by one | passed on the unit (no fault) and in dsp_host |
+| A loop due while a tail froze the ring | it must not replay audio from before the freeze | verify.py and test_reference.py | passed in dsp_host |
+| WIDE's stereo spread | the side signal bypasses the mono path | step 11 at WIDE 127; test_reference.py: L and R differ only with WIDE | passed |
+| TIME 1/2 at 30 BPM | the ring's reach | verify.py, 32 chunks, LAYER and SHUFL | passed in dsp_host; not run on the unit at 30 BPM |
+| STOP while looping (the silence watch) | loops follow the tempo, not the transport | verify.py: every TYPE and VAR silent 4.2 s after the input stops | passed in dsp_host |
+| A Part change while installed | per-instance state and the ring across Parts | step 7 (Part switches) and step 8 (soak) | passed |
+| A trial ending while in use | the loader rolls back a slot that runs it | step 8 | passed |
+| Beside Sidechain Compressor | its key window starts right after the ring (+$3DFE) | not run | not run: the ring stops at +$3DFD (`Claims(buffer_words=15870)`) |
+
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 4537ab44f4d1, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 1 to 11; the developer's stage on the same package: kept, listened, Part and power cycle survived.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
+The record below is the first run, under the version string 0.1.0 (the same package bytes, 4537ab44): module:qualify binds a record to its version, so the run above repeated it at 0.1.0-experimental.
+
 ### Test procedure: loopbox 0.1.0, 2026-12-03
 
 Build: revision `4b6d19e274fe`, package `loopbox.mwrm` SHA-256 `4537ab44f4d176c345681bdd7d2cf898e611eb9be5413e20a0d2110df4872157`. `npm run test:procedure -- loopbox --package <run>/../loopbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>/../run`, 588 s. Emulator results are not hardware evidence; only what ran on the unit is.
