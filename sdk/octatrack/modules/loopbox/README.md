@@ -34,10 +34,10 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to LOOPBOX at the end
 
 ## Quick tutorial
 
-1. Put Loopbox on FX2 of a track playing a drum loop. At the defaults it is LAYER A at 1/16, looping about half the slices.
-2. Turn ACT to 127 and MIX to 127 to hear only the loops, then step TYPE through LAYER, SHUFL and SLIDE.
-3. Set TIME to 1/4 and RPT to 1 for longer phrases, and raise TAIL to let each loop ring on.
-4. Turn MIX back to 64 to blend the loops with the track again.
+1. Put Loopbox on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to LOOPBOX at the end of the list and press YES. At the defaults it is LAYER A at 1/16, looping about half the slices.
+2. Turn ACT and MIX to 127 to hear only the loops, then hold FUNC and press FX2 and step TYPE through LAYER, SHUFL and SLIDE, and VAR through A to D.
+3. Set TIME to 1/4 and RPT to 1 for longer phrases, raise TAIL to let each loop ring on, and WIDE to spread LAYER's and SLIDE's loops left and right.
+4. Turn MIX back to 64 to blend the loops with the track again, or to 0 to hear the track alone.
 
 ## Compatibility and limitations
 
@@ -57,9 +57,17 @@ Original code by @jrs1717 under the MIT licence in LICENSE. It starts from the a
 
 ## Screens and audio
 
-None yet.
+![FX2 SETUP page with an effect list ending in Loopbox, selected; knobs labelled SHUFL, DIRT, VAR, WIDE, RAND and DGRD.](media/ot-location.png)
+
+Hold FUNC and press FX2: Loopbox is chosen at the end of the effect list, with TYPE (here SHUFL), DIRT and VAR on the top row and WIDE, RAND and DGRD below.
+
+![FX2 main page titled Loopbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.](media/ot-controls.png)
+
+Press FX2 for the main page: TIME, ACT and SHAP on top, RPT, MIX and TAIL below.
+
+Captured over USB on the author's Octatrack (OS 1.40C, base ddb56b72); see `media/capture.json`. No audio preview yet.
 
 ## Develop
 
-- Hear it: `npm run module:dev -- loopbox --cycles 340 --cycles-kind executed --state 123 --buffer 15870 --slots fx2`.
-- Check it: `npm run module:doctor -- --draft loopbox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.
+- Hear it: `npm run module:dev -- loopbox --cycles 346 --cycles-kind executed --state 123 --buffer 15870 --slots fx2`.
+- Check it: `npm run module:doctor -- loopbox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.
