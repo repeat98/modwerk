@@ -6,7 +6,7 @@
   "changes": [
     "Knob F's short name on the FX track's DISTORTION page is SHPF (was LMO). One string grows by a byte; no code, site, parameter or saved data changes."
   ],
-  "runtimeSourceSha256": "93a184269ea1ba35c78f64a21c98257dbb263dcfdb6d96cd9d290e2be72bbdda",
+  "runtimeSourceSha256": "eef1aa1582cadeed210577597ee6f68f9b07c2da2903213fbc019930d5f7af0f",
   "packages": [
     {
       "os": "1.74",
