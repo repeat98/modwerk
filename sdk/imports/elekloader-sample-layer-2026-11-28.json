@@ -15,7 +15,7 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "b152c3b4386814008c57ab1b6b2c3fb25a112b2e",
+        "commit": "10d960b31e487f6b0fa3c6a03e5d762285d10a9d",
         "path": "sdk/imports/packages/sample-layer/sample-layer-0.1.0-experimental-os1.74.elemod"
       },
       "title": "Sample Layer",
