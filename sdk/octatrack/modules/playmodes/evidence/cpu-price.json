@@ -13,7 +13,6 @@
     "id": "playmodes",
     "version": "0.2.1-experimental",
     "packageSha256": "5656b2cdafd2e17ee57b6400bf98e098926c0d0a167427d1cd34e816a6fdaa22",
-    "dspMemory": null,
     "before": {
       "frame": 43.3,
       "frameMax": 80.7,

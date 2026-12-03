@@ -9,17 +9,6 @@
     "id": "resonator",
     "version": "file",
     "packageSha256": "16600fb3681f45e8c2708f4f69da1befe24df696b5e0c4f868bd0eb891eb0fb5",
-    "dspMemory": {
-      "codeWords": 1511,
-      "claimWords": 0,
-      "stateWords": 89,
-      "bufferWords": 0,
-      "slots": 3,
-      "cores": 2,
-      "instances": 16,
-      "low": 1600,
-      "high": 4446
-    },
     "before": {
       "frame": 35.4,
       "frameMax": 80.2,

@@ -8,7 +8,6 @@
   "result": {
     "id": "dejavu",
     "version": "0.1.0-experimental",
-    "dspMemory": null,
     "before": {
       "frame": 40.9,
       "frameMax": 73.8,

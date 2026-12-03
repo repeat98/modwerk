@@ -102,14 +102,13 @@ describe('module detail parity across machines', () => {
     expect(notice?.toLowerCase()).toContain(workload.toLowerCase())
   })
 
-  it('renders all three Octatrack dials, a lit range for loads and an unscaled outline for DSP memory', () => {
+  it('renders all three Octatrack dials, a lit range for loads and an unscaled outline for DSP memory not yet in the run', () => {
     const module = AVAILABLE_MODULES.find(module => module.id === 'lofi2')!
     const html = render(createElement(ModuleDetail, { module, selected: false, onToggle: noop }))
     expect(html).toContain('0 to 10.3 percentage points of DSP core T1–4 load'.replace(' to ', '–'))
     expect(html).toContain('Measured · T1–4 rest → in use')
     expect(html).toContain('role="meter" aria-label="DSP core load change" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10.3"')
-    expect(html).toContain('4.5–14 kB')
-    expect(html).toContain('Package · 1 → 16 slots')
+    expect(html).toContain('DSP memory')
     expect(html).toContain('/blob/main/sdk/octatrack/modules/lofi2/evidence/cpu-price.json"')
     const gauges = html.match(/<dl class="module-resource-gauges">([\s\S]+?)<\/dl>/)![1]
     expect(gauges.match(/class="resource-gauge-track"/g)).toHaveLength(3)

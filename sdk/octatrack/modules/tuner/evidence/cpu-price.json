@@ -8,7 +8,6 @@
   "result": {
     "id": "tuner",
     "version": "0.1.0-experimental",
-    "dspMemory": null,
     "before": {
       "frame": 41,
       "frameMax": 74,

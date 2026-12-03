@@ -13,7 +13,6 @@
     "id": "seq",
     "version": "0.1.1-experimental",
     "packageSha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
-    "dspMemory": null,
     "before": {
       "frame": 25.6,
       "frameMax": 41,

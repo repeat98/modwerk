@@ -13,17 +13,6 @@
     "id": "midiverb",
     "version": "0.2.0-experimental",
     "packageSha256": "d554753cf04faaf5dd3921a1b2c6ec34ed8d75521ae55a78148736ff560bd8f9",
-    "dspMemory": {
-      "codeWords": 929,
-      "claimWords": 0,
-      "stateWords": 32,
-      "bufferWords": 15870,
-      "slots": 2,
-      "cores": 2,
-      "instances": 8,
-      "low": 16831,
-      "high": 129074
-    },
     "before": {
       "frame": 36.6,
       "frameMax": 88.9,

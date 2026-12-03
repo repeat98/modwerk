@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { MODULE_DOCUMENTS } from './documents'
 import { parseModuleDocument, parseModuleResourceImpact } from './module-contract'
-import { moduleResourceIndicators } from './resource-indicators'
+import { moduleResourceIndicators, moduleResourceIndicatorsFor } from './resource-indicators'
 import { readPricingRun } from './octatrack-resource-measurements'
 // @ts-expect-error a plain JavaScript module of the scripts
 import { dspMemory } from '../../scripts/module-dsp-memory.mjs'
@@ -55,21 +55,31 @@ describe('module resource gauges', () => {
   })
 
   it('shows USB Audio from its run: next to nothing at rest, and says it was not read streaming', () => {
-    const [cpu, dsp, memory] = moduleResourceIndicators(byId('usb-audio-out-tracks-main-cue'))
+    const [cpu] = moduleResourceIndicators(byId('usb-audio-out-tracks-main-cue'))
     expect(cpu).toMatchObject({ value: '0.1%', status: 'Measured · at rest only', score: 0.1, from: 0.1, fill: 0.1, source: 'sdk/octatrack/modules/usb-audio-out-tracks-main-cue/evidence/cpu-price.json' })
     expect(cpu.description).toContain('not what it costs while it works')
-    expect(dsp).toMatchObject({ value: '0 pp', status: 'No DSP code' })
-    expect(memory).toMatchObject({ value: '0 kB', status: 'No DSP code' })
   })
 
-  it('draws an effect from rest to in use on the core of its slot, with its DSP memory from one slot to every slot', () => {
-    const [cpu, dsp, memory] = moduleResourceIndicators(byId('euclid'))
+  it('draws an effect from rest to in use on the core of its slot', () => {
+    const [cpu, dsp] = moduleResourceIndicators(byId('euclid'))
     expect(cpu).toMatchObject({ value: '2.5–7.2%', status: 'Measured · rest → in use', from: 2.5, fill: 7.2, score: 7.2 })
     expect(cpu.valueText).toBe('2.5% of an audio frame at rest, 7.2% in use with T1 FX2')
     expect(dsp).toMatchObject({ status: 'Measured · T1–4 rest → in use' })
     expect(dsp.value).toMatch(/^[\d.]+(–[\d.]+)? pp$/)
-    expect(memory).toMatchObject({ value: '1.4–5.4 kB', status: 'Package · 1 → 16 slots', score: null })
-    expect(memory.description).toContain('396 words of code')
+  })
+
+  it('shows the priced package\'s DSP memory from one slot to every slot, and no DSP load for a package without DSP code', () => {
+    const document = byId('euclid'), real = JSON.parse(readFileSync('sdk/octatrack/modules/euclid/evidence/cpu-price.json', 'utf8'))
+    const memory = dspMemory(readFileSync('public/octatrack-modules/euclid/0.1.5-experimental.mwrm'))
+    const run = (dspMemory: unknown, result = {}) => readPricingRun(document, { ...real, result: { ...real.result, dspMemory, ...result } })!
+    expect(run(memory).dspMemory).toEqual(memory)
+    const [, , euclidMemory] = moduleResourceIndicatorsFor(document, run(memory))
+    expect(euclidMemory).toMatchObject({ value: '1.4–5.4 kB', status: 'Package · 1 → 16 slots', score: null })
+    expect(euclidMemory.description).toContain('396 words of code')
+    const atRest = { inUse: undefined, inUseAdds: undefined, inUseOn: undefined }
+    const [, noDsp, noMemory] = moduleResourceIndicatorsFor(document, run(null, atRest))
+    expect(noDsp).toMatchObject({ value: '0 pp', status: 'No DSP code' })
+    expect(noMemory).toMatchObject({ value: '0 kB', status: 'No DSP code' })
   })
 
   it('shows a machine by what the base books for one to four tracks', () => {
@@ -84,11 +94,10 @@ describe('module resource gauges', () => {
 
   it('keeps the last run when a later version has none yet, and names the version it was of', () => {
     const later = { ...byId('euclid'), version: '9.9.9-experimental' }
-    const [cpu, , memory] = moduleResourceIndicators(later)
+    const [cpu, dsp] = moduleResourceIndicators(later)
     expect(cpu.status).toBe('Measured · rest → in use · v0.1.5')
-    expect(memory.status).toBe('Package · 1 → 16 slots · v0.1.5')
-    const tapeEcho = byId('tapeecho')
-    expect(moduleResourceIndicators(tapeEcho)[1].status).toMatch(/ · v0\.1\.6$/)
+    expect(dsp.status).toBe('Measured · T1–4 rest → in use · v0.1.5')
+    expect(moduleResourceIndicators(byId('tapeecho'))[1].status).toMatch(/ · v0\.1\.6$/)
   })
 
   it('says what the run did not read instead of estimating it', () => {

@@ -8,17 +8,6 @@
   "result": {
     "id": "tapehead",
     "version": "0.1.2-experimental",
-    "dspMemory": {
-      "codeWords": 422,
-      "claimWords": 0,
-      "stateWords": 54,
-      "bufferWords": 0,
-      "slots": 3,
-      "cores": 2,
-      "instances": 16,
-      "low": 476,
-      "high": 1708
-    },
     "before": {
       "frame": 41.3,
       "frameMax": 75.6,

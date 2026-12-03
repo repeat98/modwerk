@@ -8,7 +8,6 @@
   "result": {
     "id": "apply-scene",
     "version": "0.2.0-experimental",
-    "dspMemory": null,
     "before": {
       "frame": 41,
       "frameMax": 74.3,

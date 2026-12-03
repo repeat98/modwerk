@@ -9,7 +9,6 @@
     "id": "arp-key-locks",
     "version": "0.1.0-experimental",
     "packageSha256": "907a03cf980996b30b0c3ba89ea0e80b889727ba4d407d04e2f95ceb30b44e8c",
-    "dspMemory": null,
     "before": {
       "frame": 32.7,
       "frameMax": 70.3,

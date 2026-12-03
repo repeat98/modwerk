@@ -8,7 +8,6 @@
   "result": {
     "id": "tiempos",
     "version": "0.1.0-experimental",
-    "dspMemory": null,
     "before": {
       "frame": 40.9,
       "frameMax": 74.2,

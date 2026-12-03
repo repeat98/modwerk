@@ -121,7 +121,9 @@ function memoryGauge(document: ModuleDocument, priced: PriceReading | undefined)
   }
 }
 
-export function moduleResourceIndicators(document: ModuleDocument): ResourceGauge[] {
-  const run = pricingRun(document)
+/** The gauges for a given run (tests, previews); the page passes the module's own. */
+export function moduleResourceIndicatorsFor(document: ModuleDocument, run: PriceReading | undefined): ResourceGauge[] {
   return [cpuGauge(document, run), dspGauge(document, run), memoryGauge(document, run)]
 }
+
+export const moduleResourceIndicators = (document: ModuleDocument) => moduleResourceIndicatorsFor(document, pricingRun(document))

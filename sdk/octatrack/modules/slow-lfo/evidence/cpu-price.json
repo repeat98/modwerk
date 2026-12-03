@@ -9,7 +9,6 @@
     "id": "slow-lfo",
     "version": "0.1.0-experimental",
     "packageSha256": "3505194ebe34509b765bb71d38ab6a62ab5f4f5ba18cdfd829c741fec472aeb4",
-    "dspMemory": null,
     "before": {
       "frame": 32.7,
       "frameMax": 71.3,

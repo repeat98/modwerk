@@ -8,7 +8,6 @@
   "result": {
     "id": "quantize-live-rec-toggle",
     "version": "0.1.1-experimental",
-    "dspMemory": null,
     "before": {
       "frame": 41,
       "frameMax": 74.1,

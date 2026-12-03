@@ -13,7 +13,6 @@
     "id": "midi-scenes",
     "version": "file",
     "packageSha256": "17f934ffa1110dc6d3a9f20caea3cee456234dd6b4b8124382673f1248b08563",
-    "dspMemory": null,
     "before": {
       "frame": 28.5,
       "frameMax": 56.2,

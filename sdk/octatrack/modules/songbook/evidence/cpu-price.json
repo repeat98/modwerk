@@ -9,7 +9,6 @@
   "id": "songbook",
   "version": "0.1.0-experimental",
   "packageSha256": "84a8ba8ac39f74aaa8cd842f3179a1f8b0d38a24ffb32b56765daeb417c4ac47",
-  "dspMemory": null,
   "before": {
    "frame": 58.1,
    "frameMax": 96.4,

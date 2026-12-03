@@ -13,7 +13,6 @@
     "id": "arr-rows",
     "version": "file",
     "packageSha256": "46e758728ef3d285805590c4df76396b5dd01d2d69728a3474c89b4078b4be19",
-    "dspMemory": null,
     "before": {
       "frame": 56.6,
       "frameMax": 101.4,

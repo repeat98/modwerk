@@ -8,17 +8,6 @@
   "result": {
     "id": "lofi2",
     "version": "0.1.1-experimental",
-    "dspMemory": {
-      "codeWords": 1354,
-      "claimWords": 0,
-      "stateWords": 132,
-      "bufferWords": 0,
-      "slots": 3,
-      "cores": 2,
-      "instances": 16,
-      "low": 1486,
-      "high": 4820
-    },
     "before": {
       "frame": 41,
       "frameMax": 73.9,
