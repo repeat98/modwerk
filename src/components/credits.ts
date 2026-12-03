@@ -81,6 +81,11 @@ export const CREDIT_SECTIONS: readonly CreditSection[] = [
         description: 'The virtual Octatrack panel and emulator improvements, including interactive execution, timing, card write-back and audio taps, retained through octabam.',
         links: [repo('timhastie/octa-panel')],
       },
+      {
+        name: 'elekloader', author: 'irpina and contributors',
+        description: 'The earlier vendored TypeScript kit for Digitakt and Digitone browser builds, and the original shared cores and package format that Modwerk’s machine stack started from. Its public ABI and adaptation guides also informed Modwerk’s core research. Builds now run on Modwerk’s own builder, and each machine moves to Modwerk’s own base and core.',
+        links: [repo('irpina/elekloader')],
+      },
     ],
   },
   {
@@ -118,21 +123,6 @@ export const CREDIT_SECTIONS: readonly CreditSection[] = [
         name: 'Play Modes', author: 'devilfish707',
         description: 'The Octaplay engine, firmware integration, investigation and documentation behind the Octatrack Play Modes module.',
         links: [repo('devilfish707/Octaplay')],
-      },
-      {
-        name: 'digi1_mods', author: 'gdeo607 and contributors',
-        description: 'Digi EQ, Digi Mono, Digi Poly, Digi Matrix, Digi utilities and digichain: the original Digitakt engines, tools and module implementations.',
-        links: [repo('gdeo607/digi1_mods')],
-      },
-      {
-        name: 'Digisophie', author: 'Sjoerd (@soejrd)',
-        description: 'The Sophie metallic-percussion algorithm adapted for the Digitakt, with its original source, documentation and component credits retained.',
-        links: [repo('soejrd/digisophie')],
-      },
-      {
-        name: 'Sophie for Schwung', author: 'Matt Estela (@mestela)',
-        description: 'The original metallic-percussion algorithm behind Digisophie’s fixed-point port.',
-        links: [repo('mestela/schwung-sophie')],
       },
       {
         name: 'Modwerk & Octatrack modules', author: 'Jannik Aßfalg (@repeat98) and Modwerk contributors',

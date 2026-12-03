@@ -7,7 +7,7 @@ import { tagDiscordLinks } from '../../server/site-link-tags.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { HARD_ONLY } from './lanes.mjs'
-import { TODO_COMMAND, actionId, classify } from './policy.mjs'
+import { TODO_COMMAND, actionId, classify, mergeBlock } from './policy.mjs'
 import { MARKER, approveRun, boardGet, discord, github, ledger, pages, readBoardTarget, readDiscordTarget, readTarget } from './lib.mjs'
 import { pilotReport } from './eval-pilot.mjs'
 import { dailyReport, weeklyRetro } from './report.mjs'
@@ -134,9 +134,6 @@ for (const todo of (await bot('/todos')).todos) {
   if (settled) await bot('/todos/' + todo.id + '/status', 'POST', { status: 'dropped' })
 }
 
-// The shared list: to-dos about a pull request or issue stand on the agent board as wanted tasks anyone can take.
-await bot('/todos/share', 'POST').catch(error => console.log('The to-dos could not be shared on the board (' + error.message + ').'))
-
 if (daily) {
   // Diagnostics members share, counted by failure: a new failure, or one more than twice its usual daily rate.
   const { failures } = await bot('/diagnostics')
@@ -209,6 +206,7 @@ async function carryOut(action) {
       return ['done', '']
     case 'merge': {
       if (now.draft || !now.checksGreen) return ['expired', now.draft ? 'it became a draft' : 'its checks are no longer green']
+      if (mergeBlock(now)) return ['expired', mergeBlock(now)]
       // The Worker merges with the owner's token, at exactly the commit that was checked, so the merge counts as
       // the owner's for the site's release gate and starts the usual push workflows.
       let result

@@ -230,7 +230,7 @@ and framebuffer data are removed by the script.
 
 `capture-module-ui.py` reads stock's LCD plane, so it misses everything a base draws through `ev_draw`: the startup,
 the CUE + PROJ status, the MODWERK pages' dialogs, the update and sync screens. A base image also runs past the
-emulator's default instruction budget before it is ready (`BUDGET -- instruction budget exhausted`); pass `--max 4000000000`.
+emulator's default instruction budget before it is ready (`BUDGET -- instruction budget exhausted`); pass `--max 4000000000` to `ot_emu`, or `scripts/capture-module-ui.py --boot-max N` for the same limit on scripted captures.
 Capture those screens from a development twin (`build_core.py` with the release flags plus `--dev`) under `--usb-host`
 and `pace on`: `npm run device -- do 'PROJ w500 … png:FILE' --emulator --socket SOCK`, or the emulator's `peek` of the
 `screen` symbol (dev.c's composed frame) while `npm run device -- boot DIR` runs, which shows the real BASE UPDATE screen.
@@ -280,11 +280,10 @@ the module's hardware/audio/timing qualification.
 
 For native encoder regressions, send successive small `turn A 1 40` events
 rather than assuming one large-delta packet represents repeated detents.
-Digi Mono's regression needed successive events to demonstrate a parameter
-change through the pinned emulator's native panel driver. Compare structured
-parameter values before/after actual panel input and check other tracks for
-isolation; do not inject parameter state. See
-[the encoder regression helper](../scripts/verify-digimono-encoder-layout.py).
+A parameter regression needs successive events to demonstrate a change through
+the pinned emulator's native panel driver. Compare structured parameter values
+before/after actual panel input and check other tracks for isolation; do not
+inject parameter state.
 These readbacks establish software parameter mapping, not audible behavior,
 hardware timing or save/reboot persistence.
 
@@ -304,7 +303,7 @@ capture script in an isolated sandbox with network and user credentials denied
 python3 scripts/capture-digi-module-ui.py \
   --emulator /path/to/reviewed/digiemu \
   --firmware /private/capture/custom.syx \
-  --plan sdk/digitakt/modules/digislicer/media/capture-plan.txt \
+  --plan sdk/digitakt/modules/digistring/media/capture-plan.txt \
   --out /private/capture/new-session --fixture-loop
 ```
 
@@ -377,3 +376,59 @@ plan; keep it in `capture.json` with the PNG hashes and the built `.syx` hash.
   instead. `--trace N` adds the last N PCs to a fault report.
 - `--profile-after` never samples a mod's own code; to measure it, see
   [the audio block](../sdk/machines/analog-rytm-mkii/README.md#the-audio-block).
+
+## Model:Cycles
+
+Model:Cycles modules use the same manifest fields and `media/capture.json` as
+the Digitakt and Digitone, with `hardware` as the capture type: the unit sends
+its own screen over USB. Stock OS 1.13 answers Elektron's screenshot request,
+so this works on stock and on every base, and popups are in the picture. The
+request only reads.
+
+Open the page or popup on the unit, keep it open, and run this from the
+repository root (Python 3 with `mido` and `python-rtmidi`). It writes
+`screen.png`, 128×64 at six times the size in the documentation grays:
+
+```python
+import struct, sys, time, zlib
+import mido
+sys.path.insert(0, 'sdk/machines/model-cycles/tools')
+from mc_link import pack, unpack  # Elektron's 7-bit coding
+
+HEAD = [0x00, 0x20, 0x3C, 0x10, 0x00]
+def port(names):
+    return next((n for n in names if 'model:cycles' in n.lower()), None) or sys.exit(f'No Model:Cycles among the MIDI ports {names}')
+
+with mido.open_input(port(mido.get_input_names())) as unit, mido.open_output(port(mido.get_output_names())) as out:
+    out.send(mido.Message('sysex', data=HEAD + pack([0, 1, 0, 0, 0x04])))  # message ID 1, reply to 0, command 0x04
+    body, end = b'', time.time() + 2
+    while not body and time.time() < end:
+        m = unit.poll()
+        if m and m.type == 'sysex' and list(m.data[:5]) == HEAD:
+            data = m.data[5:]
+            body = unpack(data, len(data) * 7 // 8)
+            body = body if body[4] == 0x84 else b''
+        time.sleep(0.002)
+if not body:
+    sys.exit('No screenshot reply within 2 s')
+width, height, size = struct.unpack('>HHI', body[6:14])
+assert (width, height, size) == (128, 64, 1024)
+columns = struct.unpack('>128Q', body[14:14 + size])
+rows = [bytes(24 if column >> y & 1 else 240 for column in columns for _ in range(6)) for y in range(64)]
+chunk = lambda kind, d: struct.pack('>I', len(d)) + kind + d + struct.pack('>I', zlib.crc32(kind + d))
+with open('screen.png', 'wb') as f:
+    f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 768, 384, 8, 0, 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress(b''.join((b'\0' + row) * 6 for row in rows))) + chunk(b'IEND', b''))
+```
+
+- The reply (command `0x84`) holds a version byte, width, height, the length
+  and the pixels, all big-endian: column by column from the left, 64 bits a
+  column, bit 0 the top row.
+- **A set bit is a dark pixel** on the Model:Cycles.
+  [screendump](https://github.com/jakobbak/screendump) (MIT), which documents
+  the format, reads a set bit as lit on the Digitakt; its colours come out
+  inverted here. Compare your first picture with the unit's screen.
+- In `capture.json`, `imageSha256` is the image flashed on the unit. For a
+  module loaded over USB that image does not contain it, so also record the
+  package's SHA-256 and how it was loaded. Each capture's `plan` names the
+  keys held and the knobs turned.

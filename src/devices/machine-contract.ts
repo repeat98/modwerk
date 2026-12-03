@@ -56,6 +56,9 @@ export type MachineProfile = {
   maintainers?: string[]
   /** Immutable GitHub user IDs empowered to merge first releases on this device. */
   deviceReviewers?: number[]
+  /** The one GitHub login who maintains this device, shown with their Ko-fi on the support page (docs/KOFI_WEBHOOK.md).
+   * Naming someone here grants no review or merge rights; `maintainers` and `deviceReviewers` do that. */
+  deviceMaintainer?: string
   sdk?: {
     platform: MachinePlatform
     modules: string
@@ -104,7 +107,7 @@ function https(value: unknown, path: string): string {
 }
 
 export function parseMachineProfile(value: unknown): MachineProfile {
-  const item = object(value, 'machine', ['schemaVersion', 'id', 'order', 'name', 'status', 'summary', 'steps', 'art'], ['family', 'variants', 'firmware', 'research', 'sdk', 'stack', 'maintainers', 'deviceReviewers'])
+  const item = object(value, 'machine', ['schemaVersion', 'id', 'order', 'name', 'status', 'summary', 'steps', 'art'], ['family', 'variants', 'firmware', 'research', 'sdk', 'stack', 'maintainers', 'deviceReviewers', 'deviceMaintainer'])
   if (item.schemaVersion !== 1) fail('machine.schemaVersion', 'expected 1')
   const id = text(item.id, 'machine.id', 40)
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || id === 'all') fail('machine.id', 'expected a lowercase kebab-case id other than "all"')
@@ -138,6 +141,11 @@ export function parseMachineProfile(value: unknown): MachineProfile {
       return name
     })
     if (new Set(profile.maintainers.map(name => name.toLowerCase())).size !== profile.maintainers.length) fail('machine.maintainers', 'lists a login twice')
+  }
+  if (item.deviceMaintainer !== undefined) {
+    const name = text(item.deviceMaintainer, 'machine.deviceMaintainer', 39)
+    if (!/^[A-Za-z0-9](?:-?[A-Za-z0-9])*$/.test(name)) fail('machine.deviceMaintainer', 'expected one GitHub login')
+    profile.deviceMaintainer = name
   }
 
   // A machine's status must agree with what it claims: mods need firmware, an SDK and every step done.

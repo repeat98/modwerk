@@ -1,18 +1,10 @@
 {
  "schema": 1,
  "kind": "elekloader-kit-lock",
- "kit": {
-  "version": "0.7.0",
-  "protocol": 1,
-  "files": {
-   "kit.json": "01f75c23f12548692670cc1aa73ca7578e088b44fc3f108f8e59a643687ccb1e",
-   "src/codec/aplib.ts": "0de741b6f953d899b4274e7af008d52d36adbd6b4d33ee3b9ba81ef9063060c8"
-  }
- },
  "catalog": {
   "revision": "3447b9794a8674090bae986a6d352eb0edc273c7",
-  "sha256": "6c02248ad5cd8d1298d8f9725488875fe5dff4373e5d6cca2a8958f498c00a34",
+  "sha256": "bb615dd1283646aec316b7b3c80b4e4752a84453e82b76c6743b73916e0713ae",
   "cores": 9,
-  "mods": 21
+  "mods": 0
  }
 }

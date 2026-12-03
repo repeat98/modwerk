@@ -14,7 +14,8 @@ import { resolveModuleFile as file } from '../src/catalog/module-folder.ts'
 import { parseMachineProfile } from '../src/devices/machine-contract.ts'
 import { parseElemodBuild, parseModwerkModule, requireModwerkPublication } from '../src/catalog/module-contract-v3.ts'
 import { compareModuleVersions } from '../src/catalog/versions.ts'
-import { requireFlaggedOverlaps, requireKnownConflicts } from './conflict-ids.mjs'
+import { requireDistinctHandlers, requireFlaggedOverlaps, requireKnownConflicts } from './conflict-ids.mjs'
+import { RETIRED_DIGI_MODULE_IDS } from '../src/devices/retired-digi-modules.ts'
 import { USB_AUDIO_LAYOUTS } from '../src/config/usb-audio.ts'
 import { requireDistinctZdl, requireZdlBinary, unlistedZdl, zdlPath } from './zdl-binaries.mjs'
 const json=async path=>JSON.parse(await readFile(path,'utf8'))
@@ -53,7 +54,7 @@ export function unlistedPackages(root){
  if(!existsSync(rows))return // a repository without USB packages, such as a minimal test fixture
  const manifest=JSON.parse(readFileSync(rows,'utf8'))
  walk(manifest.packages)
- for(const key of ['configurable', 'configurable-0.4.1', 'configurable-0.4', 'configurable-0.3', ...USB_AUDIO_LAYOUTS.map(layout=>layout.id)]){
+ for(const key of ['configurable', 'configurable-0.4.2', 'configurable-0.4.1', 'configurable-0.4', 'configurable-0.3', ...USB_AUDIO_LAYOUTS.map(layout=>layout.id)]){
   const path=manifest.usbAudio?.[key]?.path
   if(typeof path==='string' && path.endsWith('.mwrm'))named.add(path)
  }
@@ -73,7 +74,7 @@ const machineProfiles=[]
 // Repositories without machine profiles (such as minimal test fixtures) have no elemod machines.
 for(const entry of await readdir(resolve(root,'sdk/machines'),{withFileTypes:true}).catch(error=>{if(error.code==='ENOENT')return [];throw error}))if(entry.isDirectory())machineProfiles.push(parseMachineProfile(await json(resolve(root,'sdk/machines',entry.name,'machine.json'))))
 let machineModules=0
-const machineDocuments=[],machineDependencies=[]
+const machineDocuments=[],machineDependencies=[],handlerModules=[]
 let verifyRollback
 const sectionSlots=new Map()
 for(const machine of machineProfiles.filter(profile=>profile.sdk?.platform==='elemod'||profile.sdk?.platform==='zdl')){
@@ -119,7 +120,8 @@ for(const machine of machineProfiles.filter(profile=>profile.sdk?.platform==='el
   // The pull-request check (--base) holds every Zoom effect to its vendored file; locally a newly scaffolded one passes npm ci's
   // prepare until its release is vendored, but a file that is there must match.
   if(zdl&&(baseCommit||existsSync(resolve(root,zdlPath(document)))))requireZdlBinary(root,label,document)
-  requireKnownConflicts(machine.id,document,new Set(dependencies.keys()))
+  // a conflict may still name a module the library retired: its package carries the flag, and nothing is left to clash with
+  requireKnownConflicts(machine.id,document,new Set([...dependencies.keys(),...(RETIRED_DIGI_MODULE_IDS[machine.id]??[])]))
   // Modules may use only what their machine's core interface provides.
   if(core){const events=new Set(core.events.map(event=>event.name)),tables=new Set([...core.tables.map(table=>table.name),...dependencyCollections(document,build,dependencies)])
    for(const entry of build.subscribe)if(!events.has(entry.event)&&!tables.has(entry.event))throw new Error(label+': '+entry.event+' is not an event of the '+machine.name+' core interface '+core.interface)
@@ -159,10 +161,13 @@ for(const machine of machineProfiles.filter(profile=>profile.sdk?.platform==='el
   // Only addresses and lengths are needed by the planner; never include stock bytes.
   const patchSites=!build?{}:Object.fromEntries(Object.entries(build.releases).map(([release,value])=>[release,[...value.sites,...(build.derive?.releases.includes(release)?build.derive.callSites:[])].map(({addr,len})=>({addr,len}))]))
   machineDocuments.push({...document,patchSites});machineModules++
+  if(build)handlerModules.push({machine:machine.id,id:document.id,version:document.version,compatibility:document.compatibility,handlers:build.subscribe.map(entry=>entry.fn)})
  }
 }
 // Two mods that patch overlapping bytes on a release both support never link together: one must flag the other.
 if(!includeDrafts)requireFlaggedOverlaps(machineDocuments)
+// ... and two that subscribe a handler of one name export it twice, which the linker refuses (#2487).
+if(!includeDrafts)requireDistinctHandlers(handlerModules)
 const zoomEffects=machineDocuments.filter(document=>document.platform.kind==='zdl')
 requireDistinctZdl(zoomEffects)
 if(!includeDrafts)unlistedZdl(root,zoomEffects)

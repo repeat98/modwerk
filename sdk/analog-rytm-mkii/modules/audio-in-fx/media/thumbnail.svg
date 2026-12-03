@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" class="signal-art" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title description">
-<title id="title">AUDIO IN ROUTING</title>
-<desc id="description">AUDIO IN takes two parallel paths. Knob D (STE) adds it to the drums' analog mix ahead of DIST and COMP, then the output. Knob E (IFX) feeds the delay and the reverb at one level; their returns rejoin before DIST (PRE) or at the output (POST), as stock's DEL and REV set. Original conceptual illustration, not an instrument screen or a measured result.</desc>
+<title id="title">IMPROVED FX ROUTING</title>
+<desc id="description">AUDIO IN takes two parallel paths. Knob D (STE) adds it to the drums' analog mix ahead of DIST and COMP, then the output. Knob E (IFX) feeds the delay and the reverb at one level; their returns pass knob F (SHPF, LOW MONO), which keeps their low end in the centre, and rejoin before DIST (PRE) or at the output (POST), as stock's DEL and REV set. Original conceptual illustration, not an instrument screen or a measured result.</desc>
 <style>.signal-grid{stroke:#fff;opacity:.035;stroke-width:.7}.signal-main{stroke:#9eb4ed;stroke-width:2.7}.signal-secondary{stroke:#9eb4ed;opacity:.65;stroke-width:1.7}.signal-ghost{stroke:#9eb4ed;opacity:.2;stroke-width:1.3}.signal-art text{fill:#9eb4ed;opacity:.8;font:10px monospace;letter-spacing:.7px;stroke:none}</style>
 <rect width="320" height="192" fill="#232328"/>
 <g class="signal-grid"><path d="M20 52H300"/><path d="M20 97H300"/><path d="M20 142H300"/><path d="M64 33V163"/><path d="M128 33V163"/><path d="M192 33V163"/><path d="M256 33V163"/></g>
@@ -19,5 +19,6 @@
 <text x="160" y="90">PRE</text><text x="262" y="90" text-anchor="end">POST</text>
 <text x="20" y="101">IN</text>
 <text x="86" y="48">D STE</text><text x="86" y="156">E IFX</text>
+<rect class="signal-secondary" x="208" y="103" width="44" height="16" rx="2" fill="#232328"/><text x="230" y="114" text-anchor="middle">F SHPF</text>
 </g>
 </svg>

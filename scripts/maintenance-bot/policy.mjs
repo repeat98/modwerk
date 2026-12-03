@@ -8,9 +8,10 @@ import { createHash } from 'node:crypto'
 export const OWNER = 'repeat98'
 /**
  * Hours an action waits for the owner's Stop before it runs. Someone who asked for help hears back within the hour
- * (owner, 26 November 2026); the owner's own pull request merges after `ownMerge`.
+ * (owner, 26 November 2026); the owner's own pull request merges after `ownMerge`. A review posts at the next pass:
+ * held an hour, a review was dropped by each push in that hour, and an author who pushes often never got one.
  */
-export const WINDOW_HOURS = { merge: 12, ownMerge: 1, decision: 24, close: 12, comment: 1, review: 1, board_reply: 1, board_close: 12, discord_reply: 1, forum_reply: 1, shout_reply: 1 }
+export const WINDOW_HOURS = { merge: 12, ownMerge: 1, decision: 24, close: 12, comment: 1, review: 0.25, board_reply: 1, board_close: 12, discord_reply: 1, forum_reply: 1, shout_reply: 1 }
 const KINDS = new Set(['label', 'comment', 'review', 'merge', 'close', 'decline', 'board_reply', 'board_close', 'board_release', 'discord_reply', 'forum_reply', 'shout_reply', 'approve_run'])
 const LABELS = /^(bug|documentation|duplicate|enhancement|question|invalid|wontfix|configuration|accessibility|good first issue|help wanted|needs-work|needs-info|priority:P[123]|module:[a-z0-9-]+)$/
 /**
@@ -59,8 +60,18 @@ export function checkText(body, author) {
 const waives = proposal => proposal.exception === true || WAIVES.test([proposal.summary, proposal.reason, proposal.body].join(' '))
 
 /**
+ * Why GitHub would refuse a merge whose checks are green, or '': a conflict with main, or a reviewer whose latest
+ * verdict still requests changes, the bot's own included (#2110 and #2344 failed on these, November 2026).
+ */
+export function mergeBlock(target) {
+  if (target.mergeable === false) return 'it conflicts with main'
+  const latest = new Map((target.reviews ?? []).filter(review => ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(review.state)).map(review => [review.user, review.state]))
+  return [...latest.values()].includes('CHANGES_REQUESTED') ? 'a review still requests changes' : ''
+}
+
+/**
  * Decides one proposal against the target's live state. `target` is what the executor read from GitHub:
- * { number, isPull, author, state, draft, head, comments, files, firstTime, checksGreen }.
+ * { number, isPull, author, state, draft, head, comments, files, firstTime, checksGreen, mergeable, reviews }.
  * Returns { tier, windowHours, id, payload } or { reject }.
  */
 export function classify(proposal, target, existingLabels = new Set()) {
@@ -99,6 +110,7 @@ export function classify(proposal, target, existingLabels = new Set()) {
       if (!target.isPull) return { reject: 'only a pull request merges' }
       if (target.draft) return { reject: 'it is a draft' }
       if (!target.checksGreen) return { reject: 'its checks are not green' }
+      if (mergeBlock(target)) return { reject: mergeBlock(target) }
       if (proposal.head !== target.head) return { reject: 'it was reviewed at another commit' }
       // A merge runs in the owner's name (the site only publishes owner merges), so someone else's release always
       // asks the owner. The owner marked their own pull request ready, so it merges after a short window.

@@ -108,6 +108,37 @@ int main(void)
     assert(machine_part_lifetime(read_part,0,BANK,8)==2 && !reads);
     unreadable=1;assert(machine_part_lifetime(read_part,0,BANK,1)==2);
     assert(machine_part_lifetime(read_part,0,BANK+0x08000000u,1)==2);
+    unreadable=0;
+    /* The signature check and its located form (IN USE): one Part copy at a time, every copy, Part and track; both agree,
+     * and the located one names that copy (0 working, 1 saved; RAM and its SRAM mirror alike), Part and track only. */
+    const uint8_t s2[2]={'S','2'};
+    for (unsigned alias=0;alias<2;++alias) for (unsigned region=0;region<4;++region) for(unsigned part=0;part<4;++part)
+        for(unsigned track=0;track<8;++track) {
+            uint8_t where[8]={0};
+            bank=BANK+alias*0x08000000u;
+            memset(regions,0,sizeof regions);
+            assert(machine_part_signature(read_part,0,bank,s2,1,2)==MACHINE_PART_CLEAR);
+            assert(machine_part_signature_where(read_part,0,bank,s2,1,2,where)==MACHINE_PART_CLEAR);
+            for (unsigned i=0;i<8;++i) assert(!where[i]);
+            memcpy(regions[region]+part*STRIDE+60+track*30,"S2\2",3);
+            assert(machine_part_signature(read_part,0,bank,s2,1,2)==MACHINE_PART_RETAINED);
+            assert(machine_part_signature_where(read_part,0,bank,s2,1,2,where)==MACHINE_PART_RETAINED);
+            for (unsigned i=0;i<8;++i) assert(where[i]==(i==(region&1u)*4u+part?1u<<track:0u));
+            assert(machine_part_signature(read_part,0,bank,s2,3,4)==MACHINE_PART_CLEAR); /* another version */
+            regions[region][part*STRIDE+0x22+track]=2; /* not FLEX or STATIC: no owner */
+            memset(where,0,sizeof where);
+            assert(machine_part_signature(read_part,0,bank,s2,1,2)==MACHINE_PART_CLEAR);
+            assert(machine_part_signature_where(read_part,0,bank,s2,1,2,where)==MACHINE_PART_CLEAR && !where[(region&1u)*4u+part]);
+        }
+    /* Every copy at once: each named; unreadable memory is unknown to both, never clear. */
+    memset(regions,0,sizeof regions);bank=BANK;
+    uint8_t where[8]={0};
+    memcpy(regions[0]+60+2*30,"S2\1",3); memcpy(regions[3]+3*STRIDE+60+7*30,"S2\1",3);
+    assert(machine_part_signature_where(read_part,0,BANK,s2,1,2,where)==MACHINE_PART_RETAINED && where[0]==4 && where[7]==0x80);
+    unreadable=1;memset(where,0,sizeof where);
+    assert(machine_part_signature(read_part,0,BANK,s2,1,2)==MACHINE_PART_UNKNOWN);
+    assert(machine_part_signature_where(read_part,0,BANK,s2,1,2,where)==MACHINE_PART_UNKNOWN);
+    unreadable=0;
     puts("Machine Parts: cached/uncached banks preserve RAM read aliases and fixed SRAM mirrors; all four working/saved regions, every Part/track/signature, explicit FM LEG/marker retention, conservative stock TRIG values, unknown paths/bounds and stock fallback passed (synthetic data only).");
     return 0;
 }

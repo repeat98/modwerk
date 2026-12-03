@@ -1,0 +1,58 @@
+{
+  "module": "void",
+  "version": "0.1.0-experimental",
+  "base": "Octatrack release base eb6679620d0c9ed7, RAM twin 0c8b6906b80812ae (pr2352-hooks-audio-exact-b-20261130), MKII, OS 1.40C",
+  "scene": "void 0.1.0-experimental SHA 333dd706; empty project Part 1; id2pos place (pick:NAME blocked by twin MEM on stock FX names); auto-play measure",
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-01T22:51:17.278Z",
+  "result": {
+    "id": "void",
+    "version": "0.1.0-experimental",
+    "before": {
+      "frame": 24.4,
+      "frameMax": 33.4,
+      "frames": 67177,
+      "skipped": 0,
+      "cpu": 36.6,
+      "dsp1to4": 32.5,
+      "dsp5to8": 41.6,
+      "readings": 3
+    },
+    "atRest": {
+      "frame": 24.4,
+      "frameMax": 33.6,
+      "frames": 67172,
+      "skipped": 0,
+      "cpu": 36.6,
+      "dsp1to4": 32.5,
+      "dsp5to8": 41.6,
+      "readings": 3
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": 0,
+      "dsp1to4": 0,
+      "dsp5to8": 0
+    },
+    "inUse": {
+      "frame": 24.4,
+      "frameMax": 33.9,
+      "frames": 67182,
+      "skipped": 0,
+      "cpu": 37.4,
+      "dsp1to4": 40.1,
+      "dsp5to8": 41.6,
+      "readings": 3
+    },
+    "inUseAdds": {
+      "frame": 0,
+      "cpu": 0.8,
+      "dsp1to4": 7.6,
+      "dsp5to8": 0
+    },
+    "inUseOn": "T1 FX2",
+    "rolledBack": true,
+    "note": "id2pos LEVEL place; device:price pick:VOID refused MEM on this twin; trial recovered after measure"
+  }
+}
