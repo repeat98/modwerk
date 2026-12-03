@@ -1292,6 +1292,9 @@ volatile uint32_t mw_late_over;
 #define LATE_LONG 59400u /* 450 µs */
 volatile uint32_t mw_late_after_long, mw_late_low;
 static uint32_t entry_at, entry_late, wait_run;
+/* How late this frame's stamp (mw_frame_t0) is against the grid: its entry's lateness and the wait on top. The
+ * ceiling takes it off, so a frame that entered late cannot carry the next entry into the wait. */
+static uint32_t entered_late;
 /* The last eight entries' lateness, DTCN3 counts, as this clock saw it: diag.c keeps them with a stall ("MWLR"). The
  * stall trace is stamped later in the frame (dl_frame), so the two can differ by tens of µs. */
 volatile uint16_t mw_late_ring[8];
@@ -1324,7 +1327,7 @@ void mw_frame_enter(void)
         wait_run = 0;
         if (l >= LATE_HI) mw_late_over = mw_late_over + 1u; /* l < GRID - NEAR, and 0 after IDLE */
     }
-    mw_frame_t0 = now;
+    mw_frame_t0 = now, entered_late = l + (now - entry_at);
     /* ev_frame_deadline (owner, 22 November 2026): by when work at IPL 5 (stock's delay routine, a ColdFire effect's
      * detours in it) must end for the next entry to be no more than 60 µs late: this frame's grid time (its entry less
      * its lateness), a frame on, 80 µs late, less a 20 µs margin. Tape Echo's work there is no render the guard can
@@ -1366,7 +1369,12 @@ static unsigned dearer_later(unsigned k, uint32_t over)
 /* The ceiling (owner's MKII, 22 November 2026): a single frame interrupt of about 465 µs, 128 % of a frame, stopped the
  * DSP's frame exchange for good, whether a pattern change or an overload made it, before the brake's backlog could
  * build (stalls 49 to 52). So no module render that would end the frame past FRAME_CEILING runs, whatever the credit;
- * a DSP voice's ColdFire side, which the share never drops, is timed and held to it too (`share` 0). */
+ * a DSP voice's ColdFire side, which the share never drops, is timed and held to it too (`share` 0). The ceiling is the
+ * next entry's: FRAME_CEILING less what this frame entered late (entered_late). A tester's MKII (base 0.8.5, 2 December
+ * 2026) held entries 80 to 110 µs late, none after a frame of 450 µs or more, each a skipped DSP frame, a click on every
+ * track, at Part changes with notes on the new pattern's step 1; with those notes 1/192 of a step later it did not
+ * click. So frames under the ceiling from their own stamp still carried the next entry into the wait; now a module
+ * render in the later one drops out once instead. */
 #define FRAME_CEILING (FRAME + 10560u) /* + 80 µs: 443 µs, 122 % */
 /* f, or `instead` when f would overdraw the frame (`share`) or end it past the ceiling. */
 static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping, unsigned start, unsigned end, int share)
@@ -1385,7 +1393,7 @@ static int guarded_as(Render *f, Render *instead, unsigned track, unsigned ping,
      * steady costs. */
     unsigned starts = (starting | start_prev) != 0;
     uint32_t peak = starts ? at - mw_frame_t0 + (start_cost[k] > cost[k] ? start_cost[k] : cost[k]) + (start_after[k] > after[k] ? start_after[k] : after[k]) : ends;
-    int ceiling = peak > FRAME_CEILING && !dearer_later(k, peak - FRAME_CEILING);
+    int ceiling = peak + entered_late > FRAME_CEILING && !dearer_later(k, peak + entered_late - FRAME_CEILING);
     if (ceiling || (share && over > 0 && !dearer_later(k, (uint32_t)over) && skipped[k] < PROBE && ++skipped[k] < PROBE)) {
         if (ceiling && skipped[k] < 0xffffu) ++skipped[k]; /* timed afresh when it runs again */
         mw_frame_sheds = mw_frame_sheds + 1u, mw_frame_shed_tracks |= 1u << track;
