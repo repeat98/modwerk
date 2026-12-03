@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 3,
+  "id": "maxsaw",
+  "name": "MAXSAW",
+  "version": "0.1.0-experimental",
+  "machine": "model-cycles",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "durchgemacht",
+    "credits": [
+      "durchgemacht",
+      "Adam Szabo (analysis the model is based on)"
+    ]
+  },
+  "maintainers": [
+    "durchgemacht"
+  ],
+  "presentation": {
+    "label": "MAXSAW",
+    "family": "Machine",
+    "summary": "A machine of seven detuned sawtooths with a switchable sub, in the MACHINES list after CHORD.",
+    "overview": "MAXSAW adds a machine to the MACHINES list: seven sawtooths after Adam Szabo's analysis of the Super Saw, one at the note and six around it. COLOR spreads the six, SHAPE mixes them in, SWEEP moves a high-pass against the note and CONTOUR sets how far their phases scatter at each trig. Hold MACHINES and press PUNCH for a sub two octaves below the note. DECAY, GATE and PUNCH work as on TONE, and a sound keeps all of it.",
+    "highlights": [
+      "Seven sawtooths on every track",
+      "Detune, mix, tone and phase on the four machine knobs",
+      "A sub two octaves down on MACHINES + PUNCH, saved with the sound"
+    ],
+    "usage": [
+      "Install MAXSAW. Press MACHINES, turn to MAXSAW and play a few notes with a long DECAY.",
+      "Turn COLOR up for a wider sound and SHAPE to bring the six side sawtooths in.",
+      "Hold MACHINES and press PUNCH: the sub comes in, and PUNCH's LED shows it while MACHINES is held."
+    ]
+  },
+  "access": {
+    "location": "MACHINES list, after CHORD",
+    "steps": [
+      "Press MACHINES and turn to MAXSAW.",
+      "COLOR, SHAPE, SWEEP and CONTOUR turn Detune, Mix, Tone and Phase.",
+      "Hold MACHINES and press PUNCH to switch the sub."
+    ],
+    "screenshots": []
+  },
+  "controls": [
+    {
+      "name": "DET",
+      "default": 64,
+      "doc": "COLOR: how far the six side sawtooths lie from the centre, after Szabo's curve: little up to the middle, then steeply.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 95,
+      "doc": "SHAPE: from the centre sawtooth alone to all seven; centre and sides are about as loud at 95.",
+      "labels": null
+    },
+    {
+      "name": "TONE",
+      "default": 32,
+      "doc": "SWEEP: the high-pass against the note, 16 steps an octave. 32 is at the note; lower is fuller, higher is thinner.",
+      "labels": null
+    },
+    {
+      "name": "PHAS",
+      "default": 127,
+      "doc": "CONTOUR: how far the seven phases scatter at a trig. 127 is a new random start each time, 0 starts all together: a hard attack, the same every time.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.13"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Built for OS 1.13 only, on Modwerk's Model:Cycles base with the machine table and its switches read from the build (base 50a44d75 or later).",
+      "The sub is a switch of the whole sound: a held trig cannot lock it.",
+      "Stock 1.13 plays a MAXSAW track as CHORD."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.3",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "machine:6"
+    ]
+  },
+  "resources": {
+    "memoryBytes": null,
+    "fastBytes": null,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "Measure with every track playing, the sub on."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Not tested on a unit yet."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "The sound core is the author's own Max Saw from model27 (durchgemacht and Claude, MIT), the model after Adam Szabo's published formulas; the glue is new. No firmware code or data."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "MAXSAW: seven sawtooths, one at the note and six around it",
+      "alt": "Seven sawtooth lines fanned out around a bright one in the middle",
+      "credit": "durchgemacht",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration in the shared signal-art style."
+    }
+  ]
+}
