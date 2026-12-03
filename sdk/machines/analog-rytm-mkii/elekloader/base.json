@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "about": "Modwerk's Analog Rytm MKII base, built by npm run machine:base -- analog-rytm-mkii: Modwerk's own core (core-ar2/: mod storage, pages, page-key lists, machines, the audio load and the restart drain, with the same sites, exports, imports and tables as core-ar2 0.7, which it is checked against) and hook bus (core/core.s, settings.s, render.s), with the core's stock addresses in common.cflags and Modwerk's sources in base/ added on top: in every variant (common) the machine list's sections (mw_machine_sections), the FX track's edit save of words 38 to 41, which stock writes over the delay's TIME (base/fxguard.s), and their step locks (the FX track's lock words, base/locks.c), the lean engine (base/perf-*: the audio interrupt's work that cannot change the block is left out, the CPU/OVR mark and the screen rate under a backed-up UI; elekloader/README.md), pad pressure (base/pad-pressure.s: a held pad's pressure reaches the sound's aftertouch and MIDI during a retrig roll, and CHROMATIC pads send it on the played note), the performance and scene edit redraw (base/edit-redraw.s), and the USB link's part for musicians' units with the runtime loader (base/link.c, load.c, diag.c, runtime.c, modules.c and sdk/runtime: identity, load, log and modules on trial; LINK.md), and in send-bus (add) the send bus with its return, its pages and the FX list (mw_fx) send effects contribute to, and digital voices (mw_voices) with the hook ev_sound_applied. A site names the stock bytes it replaces by length and SHA-256; the build fills them from the user's OS. It comes in three variants: send-bus (the default, with add), voices (add without what its leave names: the send bus, its pages, its clock and the FX list, so a set with a digital voice machine and no send effect keeps the voices and pays nothing for a bus it does not use) and plain (the core with common alone, for a build with neither, which then pays none of add's cost). npm run machine:base -- analog-rytm-mkii --dev also builds each variant with dev on top: the link's development part (keys, encoders, screen, memory, flash and RAM boot; base/link-dev.s, MODWERK_DEV), for test images only, never a release. Its version is 0.7.1 (version below): from that version on the builder links a set in the 3.7 MiB mod area 0x47B50000-0x47F00000 (the Rytm's coreDdr, src/engine/elektron/devices.ts), where the send bus's work area ends (sendbus.c's MODS_END); a 0.7 base keeps 0x47BE0000-0x47C00000.",
+  "about": "Modwerk's Analog Rytm MKII base, built by npm run machine:base -- analog-rytm-mkii: Modwerk's own core (core-ar2/: mod storage, pages, page-key lists, machines, the audio load and the restart drain, with the same sites, exports, imports and tables as core-ar2 0.7, which it is checked against) and hook bus (core/core.s, settings.s, render.s), with the core's stock addresses in common.cflags and Modwerk's sources in base/ added on top: in every variant (common) the machine list's sections (mw_machine_sections), the delay and reverb sends' hook (ev_fx_sends, base/fxsends.s), the FX track's edit save of words 38 to 41, which stock writes over the delay's TIME (base/fxguard.s), and their step locks (the FX track's lock words, base/locks.c), the lean engine (base/perf-*: the audio interrupt's work that cannot change the block is left out, the CPU/OVR mark and the screen rate under a backed-up UI; elekloader/README.md), pad pressure (base/pad-pressure.s: a held pad's pressure reaches the sound's aftertouch and MIDI during a retrig roll, and CHROMATIC pads send it on the played note), the performance and scene edit redraw (base/edit-redraw.s), and the USB link's part for musicians' units with the runtime loader (base/link.c, load.c, diag.c, runtime.c, modules.c and sdk/runtime: identity, load, log and modules on trial; LINK.md), and in send-bus (add) the send bus with its return, its pages and the FX list (mw_fx) send effects contribute to, and digital voices (mw_voices) with the hook ev_sound_applied. A site names the stock bytes it replaces by length and SHA-256; the build fills them from the user's OS. It comes in three variants: send-bus (the default, with add), voices (add without what its leave names: the send bus, its pages, its clock and the FX list, so a set with a digital voice machine and no send effect keeps the voices and pays nothing for a bus it does not use) and plain (the core with common alone, for a build with neither, which then pays none of add's cost). npm run machine:base -- analog-rytm-mkii --dev also builds each variant with dev on top: the link's development part (keys, encoders, screen, memory, flash and RAM boot; base/link-dev.s, MODWERK_DEV), for test images only, never a release. Its version is 0.7.1 (version below): from that version on the builder links a set in the 3.7 MiB mod area 0x47B50000-0x47F00000 (the Rytm's coreDdr, src/engine/elektron/devices.ts), where the send bus's work area ends (sendbus.c's MODS_END); a 0.7 base keeps 0x47BE0000-0x47C00000.",
   "core": "core-ar2",
   "version": "0.7.1",
   "include": "sdk/machines/analog-rytm-mkii/include",
@@ -34,6 +34,7 @@
     "sources": [
       "../base/sections.c",
       "../base/amp.s",
+      "../base/fxsends.s",
       "../base/fxguard.s",
       "../base/locks.c",
       "../base/locks.s",
@@ -140,6 +141,13 @@
         "stockSha256": "7ff04c31528c26e4b4e8f71dfdb3ba491bc4ac66923ab6e462276c45f0dd13f7",
         "op": "jsr",
         "target": "le_fxr_mix"
+      },
+      {
+        "addr": "0x4010e7c4",
+        "len": 10,
+        "stockSha256": "97dddb0c33d97bf8361c4505ba466f684c5faac47d4cab3bef6b3e4786502d3c",
+        "op": "jsr",
+        "target": "mw_fx_sends_delay"
       },
       {
         "addr": "0x4010db14",
@@ -495,7 +503,8 @@
     ],
     "collections": {
       "mw_machine_sections": 4,
-      "ev_amp_record": 4
+      "ev_amp_record": 4,
+      "ev_fx_sends": 4
     },
     "shared": {
       "base": [
