@@ -108,7 +108,7 @@
     "ui:SMPL page key third press (ENGINE page, core_view_pages)",
     "ui:UP, DOWN, YES, NO and knobs A-H on the ENGINE page",
     "ui:SAMPLE page for TRANSIENT (one page)",
-    "param:hidden ids 447-456 and 458",
+    "param:hidden ids 448-456, 458 and 459",
     "audio:sample stream before the voice mixer"
   ],
   "requires": [],
@@ -124,28 +124,6 @@
           "stockSha256": "0a0941dd4ed0e709cd614ccffb4af06efa23376b496b4ebc9423f081574de5b1",
           "op": "jsr",
           "target": "sample_layer_mixer_gate"
-        },
-        {
-          "addr": "0x401c5698",
-          "len": 4,
-          "stockSha256": "c22ceee66b8ab104483c83053173b33f992dd4fcb457284c60ef9d699a1c7059",
-          "op": "bytes",
-          "new": "ffffffff",
-          "kind": "data"
-        },
-        {
-          "addr": "0x401c56bc",
-          "len": 4,
-          "stockSha256": "e5f8fd36ae03422ed925d318765825b71c64a7feb414752c116568ef446b2119",
-          "op": "ptr",
-          "target": "sample_layer_long_punch"
-        },
-        {
-          "addr": "0x401c56c4",
-          "len": 4,
-          "stockSha256": "bed5bc611187b4e252e7f1cdb41ebb06d1d35bd1b7927ab3a555f70e619f2529",
-          "op": "ptr",
-          "target": "sample_layer_short_punch"
         },
         {
           "addr": "0x401c56cc",
@@ -374,6 +352,28 @@
           "stockSha256": "7fdebbf70b8fd675b2d00f1757ce78b0f8837596d785209cbc2b956bd3205abe",
           "op": "ptr",
           "target": "sample_layer_short_spd"
+        },
+        {
+          "addr": "0x401c5908",
+          "len": 4,
+          "stockSha256": "c22ceee66b8ab104483c83053173b33f992dd4fcb457284c60ef9d699a1c7059",
+          "op": "bytes",
+          "new": "ffffffff",
+          "kind": "data"
+        },
+        {
+          "addr": "0x401c592c",
+          "len": 4,
+          "stockSha256": "4bae7616aeb1bdeb163ecd2f5197f3b009439275d159cfe56a2f408d962daa5b",
+          "op": "ptr",
+          "target": "sample_layer_long_punch"
+        },
+        {
+          "addr": "0x401c5934",
+          "len": 4,
+          "stockSha256": "3f9df72c54b799a38b4297a1a75320a439d5e875410449cc2065dad0e4a5d2f3",
+          "op": "ptr",
+          "target": "sample_layer_short_punch"
         }
       ]
     }

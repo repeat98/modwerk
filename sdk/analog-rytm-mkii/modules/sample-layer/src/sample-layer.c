@@ -103,7 +103,8 @@
 #define PAGE_SAMPLE 4                   // stock's SMPL page
 #define PAGE_WAVE 5                     // stock's second SMPL page, with the waveform
 #define PAGE_ENGINE 16                  // ENGINE: SMPL's page after stock's two (core_view_pages)
-#define ID_PUNCH 447                    // hidden TEST ids, renamed in build.json
+#define ID_PUNCH 459                    // hidden TEST ids, renamed in build.json; PUNCH's is 459, as
+                                        // 445..447 are Improved FX Routing's
 #define ID_DEC 448
 #define ID_BAS 449
 #define ID_WID 450
@@ -115,6 +116,10 @@ enum { K_PUNCH, K_DEC, K_BAS, K_WID, K_SHF, KS };
 #define ID_SPR 455
 #define ID_PIT 456
 #define ID_SPD 458                      // 457 is stock's CB_OSC_SELECT: passed
+#define ID_FIRST ID_DEC                 // the ids answered, 448..459
+#define ID_LAST ID_PUNCH
+#define SLOTS 12                        // a knob's slot: PUNCH 0, then DEC 448 at 1 .. SPD 458 at 11
+#define SLOT(id) ((id) == ID_PUNCH ? 0 : (id) - ID_DEC + 1)
 enum { G_POS, G_SIZ, G_DEN, G_SPR, G_PIT, G_SPD, GS };
 #define SIZ_DEF 69                      // 80 ms
 #define DEN_DEF 36                      // 20 grains a second
@@ -132,7 +137,7 @@ enum { ENG_SAMPLER, ENG_TRANSIENTS, ENG_GRANULAR, ENG_SLICER, ENGINES };
 #define LIST_ENGINES 2
 #endif
 // SLICER's knobs: the first SMPL page CUT, SNS (DIV on GRID), TUNE, THRU, FADE; the waveform
-// page SLC (the slice shown, not saved), STRT, END, BANK. They take the hidden ids 447..456,
+// page SLC (the slice shown, not saved), STRT, END, BANK. They take the hidden ids 448..456 and 459,
 // renamed while the selected track plays SLICER (slicer_labels).
 enum { C_CUT, C_SNS, C_TUNE, C_THRU, C_FADE, C_STRT, C_END, C_BANK, CS,
        C_SLC = CS, C_ZOOM, C_VIEW, C_HGT };   // the waveform page's view, not saved
@@ -793,7 +798,7 @@ static unsigned engine(void)
 }
 
 // A knob of an engine's page: its engine, its index in that engine's values, its top value and
-// the 8.8 turn a step takes. The hidden ids 447..456 are TRANSIENT's and GRANULAR's, and
+// the 8.8 turn a step takes. The hidden ids 448..456, 458 and 459 are TRANSIENT's and GRANULAR's, and
 // SLICER's while the selected track plays it.
 struct knob_def { uint8_t eng, i, top; uint16_t unit; };
 static const struct knob_def KNOBS_DEF[] = {
@@ -819,13 +824,13 @@ static const struct knob_def *knob(int32_t id)
 {
     const struct knob_def *k;
 
-    if (id < ID_PUNCH || id > ID_SPD)
+    if (id < ID_FIRST || id > ID_LAST)
         return 0;
     if (engine() == ENG_SLICER) {
-        k = &SLICER_DEF[id - ID_PUNCH];
+        k = &SLICER_DEF[SLOT(id)];
         return k->eng == ENG_SAMPLER ? 0 : k;
     }
-    k = &KNOBS_DEF[id - ID_PUNCH];
+    k = &KNOBS_DEF[SLOT(id)];
     return k->eng == ENG_SAMPLER ? 0 : k;
 }
 
@@ -856,7 +861,7 @@ static int get(int32_t id, int32_t *value_out)
     return 1;
 }
 
-static int32_t sl_acc_k[ID_SPD - ID_PUNCH + 1];    // the turns' fractions, by knob
+static int32_t sl_acc_k[SLOTS];    // the turns' fractions, by knob
 
 // delta(view, id, delta, func): whole steps of the 8.8 turn, the fraction carried, clamped,
 // written to the selected track's sound. Taking the turn means stock makes no lock.
@@ -873,7 +878,7 @@ static int delta(void *view, int32_t id, int32_t d, int32_t func)
     t = selected_track();
     if (t >= TRACKS)
         return 1;
-    a = id - ID_PUNCH;
+    a = SLOT(id);
     read_set(t, &s);
     if (k->eng == ENG_SLICER && k->i == C_SNS && !s.c[C_CUT]) {     // DIV: 2, 4 .. 64
         sl_acc_k[a] += d;
@@ -1099,9 +1104,9 @@ static const struct core_page *sample_info(int32_t page)
 
 const struct core_page_fn sample_layer_page_fn = { PAGE_SAMPLE, sample_info };
 const struct core_page_fn sample_layer_wave_fn = { PAGE_WAVE, sample_info };
-const struct core_param sample_layer_params = { ID_PUNCH, ID_SPD, get, delta, text };
+const struct core_param sample_layer_params = { ID_FIRST, ID_LAST, get, delta, text };
 
-// Ids 447..456's names. They are SLICER's while the selected track plays it (slicer_labels,
+// Ids 448..456, 458 and 459's names. They are SLICER's while the selected track plays it (slicer_labels,
 // at every tick), and TRANSIENT's and GRANULAR's otherwise.
 char sample_layer_long_punch[16] = "Punch";
 char sample_layer_short_punch[6] = "PCH";

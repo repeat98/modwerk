@@ -109,7 +109,7 @@
       "ui:SMPL page key third press (ENGINE page, core_view_pages)",
       "ui:UP, DOWN, YES, NO and knobs A-H on the ENGINE page",
       "ui:SAMPLE page for TRANSIENT (one page)",
-      "param:hidden ids 447-456 and 458",
+      "param:hidden ids 448-456, 458 and 459",
       "audio:sample stream before the voice mixer"
     ]
   },

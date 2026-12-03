@@ -45,7 +45,7 @@ Choose the engine per sound, then shape the sample on TRANSIENT's page while a p
 ## Compatibility and limitations
 
 - OS 1.74 on Modwerk's base only: it follows the base's AMP record (`ev_amp_record`) to restart DEC at each trig.
-- It patches stock's call of the voice mixer (0x4012129a), which no other module or the base patches, takes hidden parameter ids 447 to 456 and 458, and answers SMPL's pages 4 and 5 while TRANSIENT is chosen.
+- It patches stock's call of the voice mixer (0x4012129a), which no other module or the base patches, takes hidden parameter ids 448 to 456, 458 and 459 (PCH is 459: Improved FX Routing has 445 to 447, Voice DAC 457), and answers SMPL's pages 4 and 5 while TRANSIENT is chosen.
 - It adds a third SAMPLE page (ENGINE) through the core's page list, leaving every stock gesture as it is, and draws TRANSIENT's band over knobs E and F. On TRANSIENT, SMPL steps from its page straight to ENGINE: TRANSIENT has no waveform page. Every drawing goes dark with the screen saver.
 - The settings cannot be p-locked or reached over MIDI: they live outside the sound's parameters.
 - A change reaches a voice that is playing within about 50 ms.
