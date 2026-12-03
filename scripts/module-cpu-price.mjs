@@ -200,7 +200,7 @@ export function cpuPriceStatus({ root, document, pending, glue = null }) {
     // Tape Echo 0.1.9 carried the price read on 0.1.6: a release from RELEASE_COST_FROM measures its own.
     const date = releaseDate({ root, document }), logged = existsSync(resolve(root, 'src/community/module-changelogs', id + '.json'))
     if (record.version !== document.version && logged && (!date || date >= RELEASE_COST_FROM))
-      return { state: 'fail', detail: 'its price was measured on ' + record.version + ', not ' + document.version + ': a release measures its own cost', fix: howTo }
+      return { state: 'fail', stale: true, detail: 'its price was measured on ' + record.version + ', not ' + document.version + ': a release measures its own cost', fix: howTo }
     if (measuredPrice(record.result) !== declared.value) return { state: 'fail', detail: 'it names ' + declared.value + ' % of a frame, but the reading in ' + declared.source + ' gives ' + measuredPrice(record.result), fix: 'write the price with npm run device:price -- --write, never by hand' }
     const gauges = dspMemoryMismatch({ root, document, record }) ?? (logged && (!date || date >= IN_USE_FROM) ? gaugeRecordGap(record) : null)
     if (gauges) return { state: 'fail', detail: gauges, fix: howTo }
@@ -462,7 +462,7 @@ export function frameCostStatus({ root, document, glue = null }) {
     return strict ? { state: 'fail', detail: problem, fix: frameCostHowTo(id) }
       : { state: 'ok', detail: detail + '; ' + problem + ' (reported, not refused, for a release dated before ' + RELEASE_COST_FROM + ')' }
   }
-  return { state: refused ? 'fail' : 'warn', detail: (valid ? 'its curve is for ' + record.version + ', not ' + document.version : 'no instance curve measured') +
+  return { state: refused ? 'fail' : 'warn', stale: valid, detail: (valid ? 'its curve is for ' + record.version + ', not ' + document.version : 'no instance curve measured') +
     (refused ? '' : '; reported, not refused, for a release dated before ' + FRAME_COST_FROM), fix: frameCostHowTo(id) }
 }
 
