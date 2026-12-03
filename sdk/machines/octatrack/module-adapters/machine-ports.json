@@ -1094,13 +1094,107 @@
   },
   "cx-osc": {
    "sources": {
-    "sdk/drafts/cx-osc/manifest.py": "71659ea5a5c7b051f93bf22edf33aeee843e6be6fc3c04fef68d4e434c598fb5",
+    "sdk/drafts/cx-osc/manifest.py": "e42b3ff8b020130270f7bfee3df2b01ddd699ad2c3c1c69bb02d8d06d50794f7",
     "sdk/drafts/cx-osc/standalone/machine.s": "9b15fdef4dc24041b55592d06c32dc32ff005b441348056c16021018c7091423",
-    "sdk/drafts/cx-osc/standalone/poly.s": "8ef712b2cc3008b2a7002f83d675fc1979f8119b7d0d42e3d5d9054a0262c93e",
+    "sdk/drafts/cx-osc/standalone/poly.s": "ca0e4a393e16fe73ce4f4bb047668cd4c5818913b08e7502a845f785633e4444",
     "sdk/drafts/cx-osc/upstream/cxosc/page.s": "f84e1e141d1fe9155e1b270795462618ded88660feab2b0a0e52120ea8c11332",
-    "sdk/drafts/cx-osc/cx_registration.s": "a59e2d0e534990d93f3e7cfcbcc0e9bfa8c76c42ceff0292b7d5eb9877f58f4b"
+    "sdk/drafts/cx-osc/cx_registration.s": "c366f566284fafb19f327d103dde974748580ffffce1add36c178fa800378590"
    },
-   "why": "Draft only: not catalog-listed until FM engine take hooks land and FM Synth and CX OSC subscribe. runtime.json contributes cx_machine; engine sites stay detoured in the draft until then."
+   "subscribe": [],
+   "records": {
+    "cx_take_fm_lfo_depth": [
+     null,
+     "cx_lfo_standalone"
+    ],
+    "cx_take_fm_lfo_depth_frame": [
+     null,
+     "cx_lfo_frame"
+    ],
+    "cx_take_fm_lfo_page": [
+     null,
+     "cx_lfo_page"
+    ],
+    "cx_take_fm_amp_release": [
+     null,
+     "po_rel"
+    ],
+    "cx_take_fm_sequencer_retrig": [
+     null,
+     "po_retrig"
+    ],
+    "cx_take_fm_voice_kill": [
+     null,
+     "po_kill"
+    ],
+    "cx_take_midi_live_record_event": [
+     null,
+     "po_mrec"
+    ],
+    "cx_take_midi_live_record_trig": [
+     null,
+     "po_mtrig"
+    ],
+    "cx_take_fm_amp_setup_stage": [
+     null,
+     "po_ampstage"
+    ],
+    "cx_take_fm_amp_draw_names": [
+     null,
+     "po_ampdraw1"
+    ],
+    "cx_take_fm_amp_draw_nibbles_a": [
+     null,
+     "po_ampdraw2"
+    ],
+    "cx_take_fm_amp_draw_nibbles_b": [
+     null,
+     "po_ampdraw3"
+    ],
+    "cx_take_fm_amp_edit": [
+     null,
+     "po_ampedit"
+    ],
+    "cx_take_fm_amp_live_lane": [
+     null,
+     "po_amplane"
+    ],
+    "cx_take_fm_octave_func": [
+     null,
+     "po_octave"
+    ],
+    "cx_take_fm_slot_assign": [
+     null,
+     "po_assign"
+    ],
+    "cx_take_fm_load_selector": [
+     null,
+     "po_loadsel"
+    ],
+    "cx_take_fm_frame_source": [
+     null,
+     "po_fmsource"
+    ],
+    "cx_take_playback_page_resolve": [
+     null,
+     "pg_resolve"
+    ]
+   },
+   "callbacks": {
+    "cx_fm_transport_stop": "cx_hook_transport_stop",
+    "cx_midi_chromatic_on_gate": "cx_hook_midi_chromatic_on_gate",
+    "cx_midi_chromatic_off_gate": "cx_hook_midi_chromatic_off_gate"
+   },
+   "why": "Draft (#2293): sdk/drafts/cx-osc/. FM hooks 69-90 subscribed from runtime.json (order 45). machine-ports records/callbacks support the eventual --octabam-machine package path.",
+   "retarget": {
+    "po_mtrig": {
+     "unit": "poly",
+     "symbol": "po_mtrig",
+     "padTo": 10,
+     "guardLength": 10,
+     "guardSha256": "77eaafa68e06beb974f9ba8fec19804e7601a2e326dbdf2aa5a6a62341741898",
+     "why": "ev_midi_live_record_trig keeps 10 stock bytes at 0x4006262a; the package detour must cover the site"
+    }
+   }
   }
  }
 }

@@ -5178,6 +5178,10 @@ po_retrig_out:
 | next START is cold. d0 is dead here (reloaded at 0x4000b2ce); a0 / d1 saved.
 po_stop:
         clr.l   GLOBAL_WORD              | displaced
+        bsr     cx_hook_transport_stop
+        jmp     0x4000b2ce
+        .global cx_hook_transport_stop
+cx_hook_transport_stop:
         lea     -16(%sp),%sp
         movem.l %d1/%d2/%a0/%a1,(%sp)
         lea     sy_state(%pc),%a0
@@ -5204,7 +5208,7 @@ po_stop_v1:
         bne     po_stop_t
         movem.l (%sp),%d1/%d2/%a0/%a1
         lea     16(%sp),%sp
-        jmp     0x4000b2ce
+        rts
 
 | ---- po_kill: 0x4000685c, the stock VOICE KILL 0x40006820(t)'s CF voice-byte
 | clear `clrb %d0; moveb %d0,%a1@(0,%a0:l)` (6 bytes; BUILD 33). The kill's
@@ -5810,8 +5814,9 @@ po_ampdraw3:
 | track; a0 := the slot's handler (0 = the default stepper). Slot 11 of an
 | audio track (po_amp_kind, not the master track): po_legknob.
 po_ampedit:
-        addi.l  #AMP_P,%d0               | displaced
         movea.l %d0,%a1
+        adda.l  #AMP_P,%a1
+        move.l  %a1,%d0
         movea.l 0x12a(%a1),%a0
         cmpi.l  #11,%d2
         bne     po_ae_out
@@ -6952,3 +6957,75 @@ po_ampdesc_buf:                          | the AMP descriptor clone with LEG in 
         .fill   AMP_DESC_LEN, 1, 0
         .align  4
 po_end:
+
+        .global po_rel, po_octave
+
+        .text
+        .balign 4
+        .global cx_hook_midi_chromatic_on_gate
+cx_hook_midi_chromatic_on_gate:
+        mvz.b   (%a3),%d0
+        cmpi.l  #72,%d0
+        bcs     1f
+        cmpi.l  #96,%d0
+        bls     9f
+1:      lea     -8(%sp),%sp
+        move.l  %d2,(%sp)
+        movea.l 12(%sp),%a0
+        move.l  %a0,4(%sp)
+        moveq   #0,%d1
+        btst    #8,%d3
+        beq     2f
+        mvz.b   0x80000000,%d2
+        bsr     po_is_synth
+        beq     8f
+        bset    #8,%d1
+        bra     8f
+2:      moveq   #7,%d2
+3:      btst    %d2,%d3
+        beq     4f
+        bsr     po_is_synth
+        beq     4f
+        bset    %d2,%d1
+4:      subq.l  #1,%d2
+        bpl     3b
+8:      movea.l 4(%sp),%a0
+        or.l    %d1,(%a0)
+        move.l  (%sp),%d2
+        lea     8(%sp),%sp
+9:      rts
+
+        .text
+        .balign 4
+        .global cx_hook_midi_chromatic_off_gate
+cx_hook_midi_chromatic_off_gate:
+        move.l  %d2,%d0
+        cmpi.l  #72,%d0
+        bcs     1f
+        cmpi.l  #96,%d0
+        bls     9f
+1:      lea     -8(%sp),%sp
+        move.l  %d2,(%sp)
+        movea.l 12(%sp),%a0
+        move.l  %a0,4(%sp)
+        moveq   #0,%d1
+        btst    #8,%d4
+        beq     2f
+        mvz.b   0x80000000,%d2
+        bsr     po_is_synth
+        beq     8f
+        bset    #8,%d1
+        bra     8f
+2:      moveq   #7,%d2
+3:      btst    %d2,%d4
+        beq     4f
+        bsr     po_is_synth
+        beq     4f
+        bset    %d2,%d1
+4:      subq.l  #1,%d2
+        bpl     3b
+8:      movea.l 4(%sp),%a0
+        or.l    %d1,(%a0)
+        move.l  (%sp),%d2
+        lea     8(%sp),%sp
+9:      rts

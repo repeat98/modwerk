@@ -184,6 +184,9 @@ def effective(module, sdk_root, work, registry=None, path=PORTS):
     elif module.name == 'synth':
         import fm_runtime
         effective_module = fm_runtime.port(effective_module, sdk_root, work / 'fm', composition=True)
+    elif module.name == 'cx-osc':
+        import cx_runtime
+        effective_module = cx_runtime.port(effective_module, sdk_root, work / 'cx')
     elif module.name == 'quantizer':
         import quantizer_runtime
         effective_module = quantizer_runtime.port(effective_module, sdk_root, work / 'quantizer')

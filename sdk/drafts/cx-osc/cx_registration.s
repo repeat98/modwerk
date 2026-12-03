@@ -6,6 +6,72 @@ cx_take_midi_note_on:
         .global cx_take_midi_note_off
 cx_take_midi_note_off:
         .long   0, po_moff
+        .global cx_take_fm_lfo_depth
+cx_take_fm_lfo_depth:
+        .long   0, cx_lfo_standalone
+        .global cx_take_fm_lfo_depth_frame
+cx_take_fm_lfo_depth_frame:
+        .long   0, cx_lfo_frame
+        .global cx_take_fm_lfo_page
+cx_take_fm_lfo_page:
+        .long   0, cx_lfo_page
+        .global cx_take_fm_amp_release
+cx_take_fm_amp_release:
+        .long   0, po_rel
+        .global cx_take_fm_sequencer_retrig
+cx_take_fm_sequencer_retrig:
+        .long   0, po_retrig
+        .global cx_take_fm_voice_kill
+cx_take_fm_voice_kill:
+        .long   0, po_kill
+        .global cx_take_midi_live_record_event
+cx_take_midi_live_record_event:
+        .long   0, po_mrec
+        .global cx_take_midi_live_record_trig
+cx_take_midi_live_record_trig:
+        .long   0, po_mtrig
+        .global cx_take_fm_amp_setup_stage
+cx_take_fm_amp_setup_stage:
+        .long   0, po_ampstage
+        .global cx_take_fm_amp_draw_names
+cx_take_fm_amp_draw_names:
+        .long   0, po_ampdraw1
+        .global cx_take_fm_amp_draw_nibbles_a
+cx_take_fm_amp_draw_nibbles_a:
+        .long   0, po_ampdraw2
+        .global cx_take_fm_amp_draw_nibbles_b
+cx_take_fm_amp_draw_nibbles_b:
+        .long   0, po_ampdraw3
+        .global cx_take_fm_amp_edit
+cx_take_fm_amp_edit:
+        .long   0, po_ampedit
+        .global cx_take_fm_amp_live_lane
+cx_take_fm_amp_live_lane:
+        .long   0, po_amplane
+        .global cx_take_fm_octave_func
+cx_take_fm_octave_func:
+        .long   0, po_octave
+        .global cx_take_fm_slot_assign
+cx_take_fm_slot_assign:
+        .long   0, po_assign
+        .global cx_take_fm_load_selector
+cx_take_fm_load_selector:
+        .long   0, po_loadsel
+        .global cx_take_fm_frame_source
+cx_take_fm_frame_source:
+        .long   0, po_fmsource
+        .global cx_take_playback_page_resolve
+cx_take_playback_page_resolve:
+        .long   0, pg_resolve
+        .global cx_fm_transport_stop
+cx_fm_transport_stop:
+        jmp     cx_hook_transport_stop
+        .global cx_midi_chromatic_on_gate
+cx_midi_chromatic_on_gate:
+        jmp     cx_hook_midi_chromatic_on_gate
+        .global cx_midi_chromatic_off_gate
+cx_midi_chromatic_off_gate:
+        jmp     cx_hook_midi_chromatic_off_gate
         .global cx_fmstart
         .type   cx_fmstart, @function
 cx_fmstart:

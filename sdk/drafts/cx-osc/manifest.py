@@ -254,7 +254,7 @@ MODULE = Module(
         Detour(MIDI_REC_HOOK, MIDI_REC_STOCK, "poly", "po_mrec",
                "MIDI live recorder", kind="jmp", pad_to=10),
         Detour(MIDI_TRIG_HOOK, MIDI_TRIG_STOCK, "poly", "po_mtrig",
-               "MIDI with trig held", kind="jmp", pad_to=8),
+               "MIDI with trig held", kind="jmp", pad_to=10),
         Detour(OCT_HOOK, OCT_STOCK, "poly", "po_octave",
                "FUNC+UP/DOWN octave", kind="jmp"),
         Detour(AMP_STAGE_HOOK, AMP_STAGE_STOCK, "poly", "po_ampstage",
