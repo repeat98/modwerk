@@ -17,14 +17,14 @@ Signal chain: `(L + R)/2 -> the voice's high-pass (TGHT) and band-limit -> [2x: 
 
 ## Controls
 
-FX page (press FX1 or FX2):
+FX page (press FX1 or FX2): BASS, MID and TREB on the top row (A to C), GAIN, CAB and LEV below (D to F).
 
 | Knob | Range | Default | What it does |
 | --- | --- | --- | --- |
-| GAIN | 0 to 127 | 40 | Drive into the amp: +0 dB at 0 (clean on most material), +22 dB at 40 (crunch), +38 dB at 127. The output level is compensated, so GAIN changes the drive, not the volume. |
 | BASS | -64 to +63 | 0 | Lows below 300 Hz: cut to silence at -64, flat at 0, +6 dB at +63. |
 | MID | -64 to +63 | 0 | Mids, 300 Hz to 2.2 kHz: the same range. |
 | TREB | -64 to +63 | 0 | Highs above 2.2 kHz: the same range. |
+| GAIN | 0 to 127 | 40 | Drive into the amp: +0 dB at 0 (clean on most material), +22 dB at 40 (crunch), +38 dB at 127. The output level is compensated, so GAIN changes the drive, not the volume. |
 | CAB | OFF, 1X10, 1X12, 2X12, 4X12 | 1X12 | The speaker cabinet. 1X10 is the smallest and brightest at the top, 4X12 has the most low thump and the darkest top. OFF leaves the amp's own sound. |
 | LEV | 0 to 127 | 64 | Output level, (LEV/64)²: silence at 0, 0 dB at 64, +12 dB at 127. |
 
@@ -47,7 +47,7 @@ GAIN, BASS, MID, TREB, LEV and MIX glide (about 1.5 ms), so turning them, lockin
 
 1. Install COMBO on a unit running the Modwerk USB base (`npm run module:dev -- combo` for a trial in RAM).
 2. Select an audio track, hold FUNC and press FX1 (or FX2), turn LEVEL to COMBO and press YES.
-3. Press FX1 (or FX2) for its knobs. Hold FUNC and press FX1 for its SETUP page: A turns VOIC, B TGHT, C PRES, D AXIS, E DIST and F MIX.
+3. Press FX1 (or FX2) for its knobs: A BASS, B MID, C TREB, D GAIN, E CAB, F LEV. Hold FUNC and press FX1 for its SETUP page: A turns VOIC, B TGHT, C PRES, D AXIS, E DIST and F MIX.
 
 ## Quick tutorial
 

@@ -29,13 +29,6 @@
   },
   "controls": [
     {
-      "name": "GAIN",
-      "default": 40,
-      "count": 128,
-      "doc": "Drive into the amp: +0 dB at 0, +22 dB at 40, +38 dB at 127",
-      "labels": null
-    },
-    {
       "name": "BASS",
       "default": 64,
       "count": 128,
@@ -54,6 +47,13 @@
       "default": 64,
       "count": 128,
       "doc": "Highs above the voice's high split (1.6 to 3 kHz): the same range",
+      "labels": null
+    },
+    {
+      "name": "GAIN",
+      "default": 40,
+      "count": 128,
+      "doc": "Drive into the amp: +0 dB at 0, +22 dB at 40, +38 dB at 127",
       "labels": null
     },
     {

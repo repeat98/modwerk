@@ -41,14 +41,14 @@ MODULE = Module(
     ),
 
     params=(
-        Param(b"GAIN", 40, 128, active=True, formatter=P,
-              doc="Drive into the amp: +0 dB at 0, +22 dB at 40, +38 dB at 127"),
         Param(b"BASS", 64, 128, active=True, formatter=B,
               doc="Lows below the voice's low split (250 to 400 Hz): cut to silence at -64, flat at 0, +6 dB at +63"),
         Param(b"MID", 64, 128, active=True, formatter=B,
               doc="Mids between the voice's two splits: the same range"),
         Param(b"TREB", 64, 128, active=True, formatter=B,
               doc="Highs above the voice's high split (1.6 to 3 kHz): the same range"),
+        Param(b"GAIN", 40, 128, active=True, formatter=P,
+              doc="Drive into the amp: +0 dB at 0, +22 dB at 40, +38 dB at 127"),
         Param(b"CAB", 2, 5, active=True, formatter=S, labels=_T["CAB_NAMES"],
               doc="Speaker cabinet: OFF, one 10-inch, one 12-inch, two 12-inch or four 12-inch"),
         Param(b"LEV", 64, 128, active=True, formatter=P,
