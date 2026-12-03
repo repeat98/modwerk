@@ -14,7 +14,7 @@
       "license": "GPL-2.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "e6e73fe09ac996106bcdab5249e81adaeae67640",
+        "commit": "32214434d42505ab69ff0170bb40bd90b30f8bcf",
         "path": "sdk/imports/packages/modwerk-base-analog-rytm-mkii/modwerk-base-analog-rytm-mkii-e6787a4a.elemod"
       }
     },
@@ -28,7 +28,7 @@
       "license": "GPL-2.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "e6e73fe09ac996106bcdab5249e81adaeae67640",
+        "commit": "32214434d42505ab69ff0170bb40bd90b30f8bcf",
         "path": "sdk/imports/packages/modwerk-base-analog-rytm-mkii/modwerk-base-analog-rytm-mkii-adaab166.elemod"
       }
     },
@@ -42,7 +42,7 @@
       "license": "GPL-2.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "e6e73fe09ac996106bcdab5249e81adaeae67640",
+        "commit": "32214434d42505ab69ff0170bb40bd90b30f8bcf",
         "path": "sdk/imports/packages/modwerk-base-analog-rytm-mkii/modwerk-base-analog-rytm-mkii-7d4e86b1.elemod"
       }
     }
