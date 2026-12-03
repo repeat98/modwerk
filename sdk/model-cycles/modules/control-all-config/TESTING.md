@@ -62,3 +62,37 @@ change. Not measured on the unit.
 ## Source fingerprint, 0.1.0-experimental
 
 `evidence.sourceSha256` is the sha256 of `sha256sum build.json src/control_all_config.s` (in that order): `cef65bac65584e4875325befb6d9aa0f7326195f1a4fa3644bdd6dc167414898`.
+
+### Test procedure: control-all-config 0.1.0-experimental, 2026-12-03
+
+Build: revision `a7dff30f492d`, package `CC01-base-6ecdd4b9-maxsaw-attack-control-all.syx` SHA-256 `eb0e579f09fc1786325425ce7aae245d8723ce56d0c7764f73809daf944675c9`. `npm run test:procedure -- model-cycles:control-all-config --package ../images/aktuell/control-all-config/CC01-base-6ecdd4b9-maxsaw-attack-control-all.syx --no-unit --out /tmp/claude-501/proc-cac`, 5 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- control-all-config` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: modules:compat compares the Octatrack's modules only; Model:Cycles has no gate beside every other module yet: its link refuses two modules on one site, so link the image beside the modules it must work with |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | not run: the DSP cycle scan models the Octatrack's DSP only |  |  |
+| 5 | Emulator rehearsal | emulator | not run: Model:Cycles has no scripted emulator rehearsal yet |  |  |
+| 6 | Read the unit | unit | not run: Model:Cycles has no USB link the procedure drives yet: the machine recipe's next piece (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
+| 7 | Scripted unit pass | unit | not run: Model:Cycles has no USB link the procedure drives yet: the machine recipe's next piece (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
+| 8 | Soak | unit | not run: no soak for Model:Cycles yet (scripts/octatrack-soak.mjs drives the Octatrack) |  |  |
+| 9 | Cost on the unit | unit | not run: no price on the unit for Model:Cycles yet (device:price reads the Octatrack's frame interrupt) |  |  |
+| 10 | Put back | unit | not run: Model:Cycles has no USB link the procedure drives yet: the machine recipe's next piece (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
+| 11 | Agent by hand | unit | not run: the module shows nothing on the display, its lights and the tracks are checked by hand in stage 12 |  |  |
+| 12 | Submitter's own stage | unit | done: image CC01, the Hardware table above, as reported |  |  |
+
+Modwerk's own image writer does not seal the Model:Cycles OS yet, so the image is linked with the kit-pinned Elekloader
+patcher and named with `--package`.
+
+#### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| The active track is taken out | the knob would seem dead | CC01: track 5 out and active, DECAY with Control All | pass: tracks 1-5 change, 6 does not |
+| TRIG pressed before TRACK, let go after | the module takes TRIG keys while TRACK is held and could swallow the release | CC01: TRIG 1 down, TRACK down, TRIG 1 up | pass: no note hangs, track 1 still follows |
+| PATTERN held as well | PATTERN + TRIG chooses a pattern | CC01: PATTERN and TRACK held, TRIG 2 | pass: track 2 still follows |
+| FUNC held as well | FUNC + TRIG is the OS's | digiemu, the earlier image: FUNC and TRACK held, TRIG 6 | pass: the module takes nothing (not a unit) |
+| A parameter another module adds | it reaches Control All through the base's knob lookup | CC01: Attack to about 90 with Control All | pass: tracks 1-4 only |
+| An added machine | the machine choice has its own loop | CC01: MAXSAW chosen with Control All | pass: tracks 1-4 play it, 5 and 6 keep theirs |
+| Power cycle | the choice lives in RAM | the earlier image: tracks 5 and 6 out, power off and on | pass: all six follow |
