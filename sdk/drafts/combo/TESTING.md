@@ -133,6 +133,13 @@ The package (393 executed cycles declared, 100 state words, 1,018 DSP words, rea
 
 The package (310 executed cycles declared, 100 state words) was accepted, with no crash, stall, freeze or skipped track (~/.cache/modwerk-emu/ui-10). Not known until a unit runs it: the instruction count is a floor on the chip's cycles, and an FX2 slot in the shared window (Y:$30000 up) may cost more per Y access than core-private memory; the CPU price on a unit will say.
 
+## On the unit (2 December 2026, ROCK re-voiced, this build)
+
+The developer's Octatrack, RAM-booted into development twin `5d2fe44d`, on the developer's saved Part; nothing kept.
+
+- **Agent stage, device:test** on package SHA-256 `c2b931709239567e995ae0557b3282af2b0cde3796d6f6c15e8d8e739cc0863a` (commit 0d966b992): passed. COMBO alone on FX2: T1 peak 484 and T5 peak 553 per mille. Seven at once: CPU 529, T1-4 peak 833, T5-8 peak 770 per mille, the eighth refused for CPU. 12 of 12 Part switches; the inventory unchanged. The drive-0.85 build (a0f1dcec) had passed the same run at 828 / 769.
+- **Developer's stage (as reported):** three 30-minute trials of ROCK at drive 0.85, 1.3 and 2.0. Kept 2.0: "por sí mismo no tiene tanta distorsión pero suena excelente con un pedal de drive adelante de él". Locks, LFOs, scenes and recording: not run.
+
 ## On the unit (26 November 2026, 0.1.0-experimental with page 2)
 
 The developer's Octatrack over USB, its flashed base `eb667962`; the development twin `5d2fe44d` RAM-booted, nothing written to the flash or the card. The developer's own saved Part (Part 3), transport stopped at the start. Three packages from the same twin, in this order:
