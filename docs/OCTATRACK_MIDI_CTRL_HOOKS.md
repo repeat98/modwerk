@@ -1,7 +1,7 @@
 # MIDI track CTRL SETUP hooks and NRPN (design, for owner review)
 
 Status, 3 December 2026: the owner agreed to the proposed hooks, subject to the unit checks below. The proposed hooks
-and module are not built; no site checks ran on a unit.
+and module are not built; no callback sites have been traced on a unit.
 Every address comes from the reading of the 1.40C image in [MIDI_TRACKS.md](../sdk/octabam/docs/MIDI_TRACKS.md),
 which was not run on a unit, and from a second reading of the same image on 2 December 2026 (below). Neither reading
 ran on a unit. Hook indices must not be claimed before those checks. Entries, lengths and guards in `events.json`
@@ -81,15 +81,20 @@ any hook index. Add them after the FM hooks (#2352) and scale hooks (#2415), wit
 Draw the NRPN page through `ev_ctrl_setup_text`, store settings per Part in `project.work`, and use the scaled 7-bit
 knob for the full 14-bit range.
 
-Still to check on a named unit build: whether incoming CC moves a MIDI track's knobs, the actual CTRL1 and CTRL2
-encoder paths and row callbacks, and how they relate to 0x4004ae08. The earlier reading of 0x4004ae08 as a CTRL
-writer contradicts MIDI_TRACKS.md; do not treat it as confirmed.
+Still to check on a named unit build: the actual CTRL1 and CTRL2 encoder paths and row callbacks, and how they relate
+to 0x4004ae08. The earlier reading of 0x4004ae08 as a CTRL writer contradicts MIDI_TRACKS.md; do not treat it as
+confirmed.
 
-On an MKII running temporary development base `ebc820ab7123f0ef4f9f59c36f9703009e2454ae676f866dab5a1c890462bfde`,
-MIDI track 1's enabled CC7 knob remained at 107 after the host MIDI bridge sent channel 1 CC7 value 23. The bridge
-reported sending it, but receipt and MIDI input routing were not independently confirmed, so this does **not** answer
-whether incoming CC moves the knob. No callback execution was traced. The test Part was restored and checked against
-its original bytes before restarting; the release base does not permit the same memory check after restarting.
+**Incoming CC, MKII, 3 December 2026.** On temporary development base
+`ebc820ab7123f0ef4f9f59c36f9703009e2454ae676f866dab5a1c890462bfde`, with no modules loaded, MIDI track 1's
+enabled CC1 was assigned CC7, its output channel was 1, and the project's auto channel was 11. With CC DIRECT
+CONNECT enabled, channel 11 CC7 values 23, 96, 0 and 127 moved the knob to those values; channel 1 CC7 did not
+move it from 107. With CC DIRECT CONNECT disabled, channel 11 CC7 did not move the knob, but CC36 values 96 and
+32 did. This checks one knob, not all tracks or slots. Each message advanced the MIDI receive FIFO by three bytes;
+as a separate positive control, channel 1 CC16 moved audio track 1's pitch with AUDIO CC IN enabled. The project's
+direct-connect setting was restored, and the test Part matched its original bytes before restarting. The release base
+does not permit the same memory check after restarting. The receive design must account for the auto channel and both
+direct-connect modes; matching only the MIDI track's output channel would miss this observed input.
 
 ## What comes next
 
