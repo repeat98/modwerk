@@ -244,10 +244,9 @@ static void add_pre(volatile int *pre, int *g, int to)
 }
 
 // Both send buffers, 32 stereo frames each in the receive words' scale, by one gain.
-static void add_sends(int *g, int to)
+static void add_sends(int *del, int *rev, int *g, int to)
 {
     volatile int *rx = (volatile int *)RX_AT + RX_AUDIO_IN;
-    volatile int *del = (volatile int *)DELAY_SEND_AT, *rev = (volatile int *)REVERB_SEND_AT;
     int g16 = *g << 5, step = to - *g, sum = mono, n, c, v, w, x, in[2];
 
     for (n = 0; n < FRAMES; n++) {
@@ -272,16 +271,16 @@ static void add_sends(int *g, int to)
     *g = to;
 }
 
-// From the gate at the delay's entry: stock has mixed the voices into both sends and read this block's input, and
-// neither effect has run.
-void audio_in_fx_block(void)
+// ev_fx_sends: stock has mixed the voices into both sends and read this block's input, and neither the delay's nor
+// the reverb's block has run, whichever block each slot holds.
+void audio_in_fx_sends(int *delay_send, int *reverb_send)
 {
     int to_in = gain_of(engine_value(IN)), to_fx = gain_of(engine_value(FX));
 
     if (to_in | gain[IN])
         add_pre((volatile int *)(TX_RING_AT + (*(volatile int *)TX_SLOT_AT & 3) * TX_SLOT_BYTES) + TX_PRE, &gain[IN], to_in);
     if (to_fx | gain[FX])
-        add_sends(&gain[FX], to_fx);
+        add_sends(delay_send, reverb_send, &gain[FX], to_fx);
 }
 
 // ---------------------------------------------------------------- the page

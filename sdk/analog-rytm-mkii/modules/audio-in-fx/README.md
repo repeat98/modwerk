@@ -1,6 +1,6 @@
 # Improved FX Routing
 
-An Analog Rytm MKII mod by Nathaniel Pavel (@npp1993). Version 0.3.2-experimental, OS 1.74 with core-ar2 0.7. Named Audio In Routing until 0.2 (the id stays `audio-in-fx`).
+An Analog Rytm MKII mod by Nathaniel Pavel (@npp1993). Version 0.4.0-experimental, OS 1.74 with core-ar2 0.7. Named Audio In Routing until 0.2 (the id stays `audio-in-fx`).
 
 ## Overview
 
@@ -45,7 +45,7 @@ Patch into AUDIO IN L and R, not EXT IN. For the closest to a dry signal, raise 
 
 ### What it overrides and how it hooks in
 
-One stock site: the delay's entry at 0x4010da24, which runs once a block after stock has mixed both sends. Two hidden TEST parameter ids get new names, the FX track's category and the VOL bar's draw callback: 445 points at FX word 29 and 446 at FX word 0, the FX track's only words that stock saves and no stock parameter uses, and 446's default becomes 0. So stock saves, copies, clears, pastes and locks them as its own. The audio reads the engine's words for the two (0x8000fb98 + 2 x word), where stock has already applied parameter, scene and performance locks. One slot of stock's parameter page view (0x401cc3ec, a held trig's turn) goes through the mod so that FUNC + turn on a held trig jumps between the stops; every other id goes on to stock. The names of id 445 are rewritten in the id table for MNO.
+No stock site in the audio: since 0.4.0 it subscribes to the base's `ev_fx_sends`, which runs once a block after stock has mixed both sends and before the delay runs, and adds AUDIO IN there (until 0.3.2 it patched the delay's entry, 0x4010da24, itself). So a module that replaces or feeds the delay or the reverb shares that moment instead of meeting it. It needs a Rytm base with that hook (after 0.7.1). Two hidden TEST parameter ids get new names, the FX track's category and the VOL bar's draw callback: 445 points at FX word 29 and 446 at FX word 0, the FX track's only words that stock saves and no stock parameter uses, and 446's default becomes 0. So stock saves, copies, clears, pastes and locks them as its own. The audio reads the engine's words for the two (0x8000fb98 + 2 x word), where stock has already applied parameter, scene and performance locks. One slot of stock's parameter page view (0x401cc3ec, a held trig's turn) goes through the mod so that FUNC + turn on a held trig jumps between the stops; every other id goes on to stock. The names of id 445 are rewritten in the id table for MNO.
 
 LOW MONO (`src/lowmono.s`) takes no stock site. It runs from the core's `ev_render_out`, at the end of the audio block: by then the delay has written its return (0x80007c44) and the reverb its own (0x80007b44), and stock's two return mixers read both only in the next block, so the filter changes what reaches the returns and adds no latency. A delay or reverb block from the base's slots writes the same buffers. A buffer of zeros is left as it is: a resting delay holds its zeros without writing them again, and anything written there would stay. Knob F is hidden id 447, with the FX track's category, AMT's dial and range, and names SHPF and Low Mono. Its value lives in one of the FX words 38 to 41, which hold the kit's mod storage: the mod declares a 31-bit kit field, which always contains one whole word, and points id 447 at that word at each project load. The base saves edits of those words into the kit and their step locks with the pattern.
 
@@ -71,7 +71,7 @@ With all three knobs at 0 and nothing locked, both handlers return before touchi
 
 ## Tests and measurements
 
-On the author's Analog Rytm MKII (0.1.0: AC20, AC21; 0.3.0: LMC3 and 0.3.1: IF33, by the test rig) and in rytm-emu, on the builds named in [TESTING.md](TESTING.md). 0.3.2's range (from 10 Hz) has run in rytm-emu and in a model of the filter's arithmetic only, not on a unit: the model gives -3.0 dB at the corner and -12.3 dB an octave below it at 10, 20, 40, 100 and 300 Hz. With LOW MONO at 300Hz on a ping-pong delay, the side of MAIN fell 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz while the mid moved at most 0.06 dB. Level, noise and latency are not measured: the emulator models the analog stages roughly.
+On the author's Analog Rytm MKII (0.1.0: AC20, AC21; 0.3.0: LMC3, 0.3.1: IF33 and 0.4.0: FS50, by the test rig) and in rytm-emu, on the builds named in [TESTING.md](TESTING.md). 0.3.2's range (from 10 Hz) has run in rytm-emu and in a model of the filter's arithmetic only, not on a unit: the model gives -3.0 dB at the corner and -12.3 dB an octave below it at 10, 20, 40, 100 and 300 Hz. With LOW MONO at 300Hz on a ping-pong delay, the side of MAIN fell 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz while the mid moved at most 0.06 dB. 0.4.0 on the unit: with BD's output in AUDIO IN and E at 127, a hit came back from the delay as echoes on MAIN, and none with E at 0. Level, noise and latency are not measured: the emulator models the analog stages roughly.
 
 ## Authorship and licences
 
