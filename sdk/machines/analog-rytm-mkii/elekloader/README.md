@@ -171,12 +171,13 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
 | plain | `a7456fa8` | 53,214 | 117,780 | 1,034 |
-| voices | `859c0626` | 57,374 | 119,244 | 1,111 |
-| send-bus | `064c4cbb` | 74,276 | 120,076 | 1,522 |
+| voices | `5ec47ff1` | 57,550 | 119,244 | 1,112 |
+| send-bus | `4926b8f2` | 74,452 | 120,076 | 1,523 |
 
 Every variant has a 110-byte `.boot`. Most of each variant's `.run` and `.bss` above the reference is the USB link
 and the runtime loader every base carries (`common`): the loader alone about 32,700 and 108,800 bytes on plain, 96 KB of
 its `.bss` the pool and staging. It fits because base 0.7.1 links every set in the 3.7 MiB mod area (`coreDdr`). The send-bus
-variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). Each of these three identities ran on Nathaniel Pavel's MKII on 2 December 2026, RAM-booted from the
-development base in flash with a small set (RL11-RL13): the loader took a module with a stock-code site on trial,
+variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). Plain `a7456fa8` and the send-bus and voices builds before a voice's empty-knob box (#2402: `064c4cbb`, `859c0626`; the
+same loader) ran on Nathaniel Pavel's MKII on 2 December 2026, RAM-booted from the development base in flash with a
+small set (RL11-RL13): the loader took a module with a stock-code site on trial,
 undid it, kept it and removed it again, the pool back to 65,536 bytes free each time.
