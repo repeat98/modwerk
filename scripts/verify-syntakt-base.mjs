@@ -11,13 +11,13 @@ import base from '../sdk/syntakt/core/base.json' with { type: 'json' }
 import probe from '../sdk/syntakt/core/probe.json' with { type: 'json' }
 import stockMap from '../sdk/syntakt/core/stock-map.json' with { type: 'json' }
 import { readEle3Syx, sectionImage } from '../src/engine/elektron/ele3.ts'
-import { buildSyntaktBase, SYNTAKT_BASE_DDR } from '../src/engine/elektron/syntakt.ts'
+import { buildSyntaktBase, SYNTAKT_BASE_DDR, syntaktBasePackage } from '../src/engine/elektron/syntakt.ts'
 import { elfToElemod } from './elemod-elf.mjs'
 
 const { values: args } = parseArgs({ options: {
-  firmware: { type: 'string' }, out: { type: 'string' }, 'verify-stream': { type: 'boolean' },
+  firmware: { type: 'string' }, out: { type: 'string' }, elemod: { type: 'boolean' }, 'verify-stream': { type: 'boolean' },
 } })
-if (!args.firmware || !args.out) throw new Error('Usage: verify-syntakt-base.mjs --firmware Syntakt_OS1.42.syx --out LOCAL_DIR [--verify-stream]')
+if (!args.firmware || !args.out) throw new Error('Usage: verify-syntakt-base.mjs --firmware Syntakt_OS1.42.syx --out LOCAL_DIR [--elemod] [--verify-stream]')
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const source = import.meta.dirname + '/../sdk/syntakt/core'
@@ -50,7 +50,8 @@ try {
   const build = { weak: [], subscribe: [], contribute: [], collections: {}, copied: [], regions: [], claims: [], requires: [] }
   const target = { device: 'syntakt', os: base.release, syx_sha256: identity.syxSha256,
     section3_sha256: identity.mainSha256, section3_len: identity.mainLength }
-  const { release, syx, linked, writes, facts, stockMargin } = await buildSyntaktBase(raw, elfToElemod(compiled, document, build, target))
+  const core = elfToElemod(compiled, document, build, target)
+  const { release, syx, linked, writes, facts, stockMargin } = await buildSyntaktBase(raw, core)
   const report = {
     release, stockSha256: sha(raw), imageSha256: sha(linked.image), syxSha256: sha(syx),
     compiler: run('gcc', ['--version']).split(/\r?\n/)[0],
@@ -70,6 +71,10 @@ try {
   await mkdir(args.out, { recursive: true })
   await writeFile(resolve(args.out, 'syntakt-' + release + '-base.syx'), syx)
   await writeFile(resolve(args.out, 'syntakt-base.json'), JSON.stringify(report, null, 2) + '\n')
+  if (args.elemod) {
+    const bytes = JSON.stringify(syntaktBasePackage(core)) + '\n'
+    await writeFile(resolve(args.out, 'modwerk-base-syntakt-dev-' + sha(bytes).slice(0, 8) + '.elemod'), bytes)
+  }
   console.log('Syntakt ' + release + ' base: ' + linked.layout.ddrSpare + ' bytes free in 64 KiB; ' +
     facts.inplaceGap + ' bytes of in-place depack margin; ' + writes.sites + ' guarded sites.')
   if (report.emulator) console.log('Stock sender and AUDIO parser passed ' + report.emulator.length + ' cases.')

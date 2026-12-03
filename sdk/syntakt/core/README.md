@@ -13,11 +13,25 @@ indices. MAIN uses one resident page and up to 2,560 bytes of temporary heap
 scratch, freed after the final mailbox copy. Missing or oversized slots
 contribute zero frames. Failed PCM reads send silence for the affected span.
 
-Build locally with the ColdFire GCC toolchain (`MODWERK_CROSS` defaults to
+Build from your own official OS 1.42 with the shared machine command:
+
+```sh
+npm run machine:base -- syntakt --dev --stock /path/Syntakt_OS1.42.syx --out /private/new-build-dir
+```
+
+The new directory must be outside Git. It receives the base SysEx, the
+verification report and a development `.elemod` with guarded site declarations.
+The shared test image command can relink that package, with the same checks:
+
+```sh
+node scripts/link-image.mjs --stock /path/Syntakt_OS1.42.syx --version MWB1 --out /private/test.syx --elemod /private/new-build-dir/modwerk-base-syntakt-dev-<id>.elemod
+```
+
+The source build uses the ColdFire GCC toolchain (`MODWERK_CROSS` defaults to
 `m68k-elf-`). Add `--verify-stream` with Python and Unicorn installed to
 exercise the boot copier, native sender and AUDIO parser, including the
 full 64-slot case. The output directory holds the local SysEx and its
-verification report. This development build needs qualification on a unit.
+verification report. The [MWB1 report](../../../docs/verification/2026-11-30-syntakt-base-ram-on-unit.md) records the first unit run.
 
 ```sh
 node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .local/syntakt-base --verify-stream

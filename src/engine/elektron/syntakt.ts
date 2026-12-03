@@ -100,25 +100,32 @@ export async function buildSyntaktBootProbe(stockSyx: Uint8Array): Promise<Synta
   return verifySyntaktBuild(container, image, release, linked, syntaktProbeSites(release), 'MW01')
 }
 
-/** Link the source-built RAM base and stock sample sender as one guarded build. */
-export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<string, unknown>): Promise<SyntaktProbeBuild> {
-  const release = SYNTAKT_BASE_OS, stock = stockMap.releases[release], device = ELE3_DEVICES.syntakt
-  if (await sha256Hex(stockSyx) !== stock.syxSha256) throw new Error('The Syntakt base requires the official OS 1.42 file.')
-  const container = readEle3Syx(stockSyx), image = mainImage(container, device)
-  const placements = [
-    { ...probe.releases[release].boot, target: 'mw_base_boot', op: 'jmp' },
-    ...base.sites,
-  ]
-  const sites = placements.map(site => ({
+const basePlacements = [
+  { ...probe.releases[SYNTAKT_BASE_OS].boot, target: 'mw_base_boot', op: 'jmp' },
+  ...base.sites,
+]
+
+/** Give the compiled resident base its guarded stock sites. The package carries no stock bytes. */
+export function syntaktBasePackage(compiled: Record<string, unknown>): Record<string, unknown> {
+  const sites = basePlacements.map(site => ({
     addr: site.addr, len: site.len, stock_sha256: site.stockSha256, kind: 'code',
     new: (site.op === 'jmp' ? '4ef9' : '4eb9') + '00000000' + '4e71'.repeat((site.len - 6) / 2),
     relocs: [[2, 'abs32', 'sym:' + site.target, 0]],
   }))
-  const parsed = parseElemod({ ...compiled, sites }, 'core', [syntaktBaseDevice])
+  return { ...compiled, sites }
+}
+
+/** Link the source-built RAM base and stock sample sender as one guarded build. */
+export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<string, unknown>, label = 'MWB1'): Promise<SyntaktProbeBuild> {
+  const release = SYNTAKT_BASE_OS, stock = stockMap.releases[release], device = ELE3_DEVICES.syntakt
+  if (await sha256Hex(stockSyx) !== stock.syxSha256) throw new Error('The Syntakt base requires the official OS 1.42 file.')
+  const container = readEle3Syx(stockSyx), image = mainImage(container, device)
+  const parsed = parseElemod(syntaktBasePackage(compiled), 'core', [syntaktBaseDevice])
+  if (parsed.id !== 'core') throw new Error('The Syntakt development build requires its resident core package.')
   const linked = await linkMods([parsed], image)
-  return verifySyntaktBuild(container, image, release, linked, placements.map(site => ({
+  return verifySyntaktBuild(container, image, release, linked, basePlacements.map(site => ({
     addr: hex(site.addr), length: site.len, stockSha256: site.stockSha256, kind: 'code', owner: 'Syntakt base',
-  })), 'MWB1')
+  })), label)
 }
 
 async function verifySyntaktBuild(container: Ele3File, image: Uint8Array, release: SyntaktRelease, linked: Linked, sites: DeclaredSite[], label: string): Promise<SyntaktProbeBuild> {

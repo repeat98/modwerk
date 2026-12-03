@@ -4,7 +4,7 @@ Status: **research, core started**. The OS files are understood and rebuilt, mod
 
 ## Modwerk stack
 
-The core stage is planned as the Syntakt's Modwerk base, so that it ends up with the Octatrack's stack ([recipe](../../../docs/MACHINE_RECIPE.md)): hooks, a USB link, the loader's glue, base updates over USB, the MCP's device tools and the machine page. Only the boot probe exists. [GOAL.md](GOAL.md) sets out the order, where each piece stands and how contributors take one.
+The OS 1.42 [resident development base](../../syntakt/core/README.md) builds through `npm run machine:base` and has a [hardware record](../../../docs/verification/2026-11-30-syntakt-base-ram-on-unit.md). Shared hooks, the Modwerk USB link, the loader, base updates, the MCP device tools and the live machine page follow the [machine recipe](../../../docs/MACHINE_RECIPE.md). [GOAL.md](GOAL.md) sets out the order, where each piece stands and how contributors take one.
 
 ## Synfact base integration
 
@@ -48,7 +48,7 @@ Interface 0.1 ([sdk/syntakt/core/interface.json](../../syntakt/core/interface.js
 node scripts/verify-syntakt-core-probe.mjs --out /tmp/syntakt-probe --firmware ~/path/Syntakt_OS1.42.syx
 ```
 
-Links the boot probe into the owner's stock file, checks every stock write, verifies the container and writes the `.syx` and a JSON record locally. There is no browser build and no module build for this machine.
+Links the boot probe into the owner's stock file, checks every stock write, verifies the container and writes the `.syx` and a JSON record locally. To build the resident development base or relink its package from the command line, see [Syntakt base](../../syntakt/core/README.md). Browser and module builds are pending.
 
 ## Flash and recover
 
