@@ -289,7 +289,7 @@ const char audio_in_fx_short_in[] = "STE";
 const char audio_in_fx_short_fx[] = "IFX";
 const char audio_in_fx_long_in[] = "Input Stereo";
 const char audio_in_fx_long_fx[] = "Input To FX";
-const char audio_in_fx_short_lm[] = "LMO";
+const char audio_in_fx_short_lm[] = "SHPF";
 const char audio_in_fx_long_lm[] = "Low Mono";
 
 static const struct core_page dist_page = {

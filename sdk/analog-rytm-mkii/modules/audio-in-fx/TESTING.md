@@ -2,6 +2,12 @@
 
 Named Audio In FX until 3 Nov 2026 and Audio In Routing until 0.3.0; the builds below carry those names.
 
+## 0.3.1-experimental: knob F reads SHPF
+
+Knob F's short name is SHPF, for the high-pass on the side that LOW MONO is (was LMO). The package differs from 0.3.0's in that one string (a byte longer, into the pad byte before the next table), the eight relocation addends and five symbol offsets after it, and the version: no code byte, site, parameter or saved data changes. Stock's own id table has fifteen four-letter short names (read from OS 1.74), so the length is one stock draws.
+
+Not tested yet.
+
 ## 0.3.0-experimental: LOW MONO (knob F)
 
 Knob F (LMO) on the DISTORTION page: OFF, or 40 to 300 Hz below which the delay's and the reverb's returns lose their side. It needs a Rytm base with the FX track's lock words in every variant and the kit lock-list guard (pull request "Rytm base: FX words 38-41 keep step, scene and performance locks"); D and E are unchanged from 0.1.0.

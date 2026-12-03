@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "machine": "analog-rytm-mkii",
   "moduleId": "audio-in-fx",
-  "moduleVersion": "0.3.0-experimental",
+  "moduleVersion": "0.3.1-experimental",
   "firmware": "1.74",
   "capturedAt": "2026-12-02T01:00:00Z",
   "imageSha256": "62167ab3cd574bda436da5197b2801876f060edb3830ec2992e6a2fa8aefbacc",

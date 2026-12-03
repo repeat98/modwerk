@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "audio-in-fx",
   "name": "Improved FX Routing",
-  "version": "0.3.0-experimental",
+  "version": "0.3.1-experimental",
   "machine": "analog-rytm-mkii",
   "category": "system",
   "exclusive": false,
@@ -20,7 +20,7 @@
     "label": "IMPROVED FX ROUTING",
     "family": "Routing",
     "summary": "Three knobs on the FX track's DISTORTION page: AUDIO IN into the master distortion and compressor (D) and into the delay and the reverb (E), and the delay's and reverb's returns made mono below a frequency you set (F).",
-    "overview": "On stock the AUDIO IN jacks reach the sampler, its monitor and USB, EXT IN joins after the distortion, and the delay and the reverb return in stereo all the way down. Improved FX Routing (Audio In Routing until 0.2) plays AUDIO IN through the Rytm's own effects: D (STE) puts it in the analog mix before DIST and COMP, and E (IFX) feeds the delay and the reverb at once. F (LMO, LOW MONO) keeps the effects' low end in the centre: below its frequency both returns lose their side, so a ping-pong delay or a wide reverb no longer smears the bass across the stereo field, while the mono sum stays exactly stock's. All three at 0, with nothing locked, leave the Rytm as stock.",
+    "overview": "On stock the AUDIO IN jacks reach the sampler, its monitor and USB, EXT IN joins after the distortion, and the delay and the reverb return in stereo all the way down. Improved FX Routing (Audio In Routing until 0.2) plays AUDIO IN through the Rytm's own effects: D (STE) puts it in the analog mix before DIST and COMP, and E (IFX) feeds the delay and the reverb at once. F (SHPF, LOW MONO) keeps the effects' low end in the centre: below its frequency both returns lose their side, so a ping-pong delay or a wide reverb no longer smears the bass across the stereo field, while the mono sum stays exactly stock's. All three at 0, with nothing locked, leave the Rytm as stock.",
     "highlights": [
       "Run a synth or a guitar pedal through the master distortion and compressor.",
       "Send AUDIO IN to the delay and the reverb on their own levels.",
@@ -34,7 +34,7 @@
       "Turn D (STE) up: the source plays through COMP and DIST.",
       "Raise AMT to drive it. AMT distorts the drums too: DIST is one stage.",
       "Turn E (IFX) up to send the source to the delay and the reverb.",
-      "Turn F (LMO) to 100Hz with a wide delay or reverb playing: the low end of the tails moves to the centre."
+      "Turn F (SHPF) to 100Hz with a wide delay or reverb playing: the low end of the tails moves to the centre."
     ]
   },
   "access": {
@@ -43,7 +43,7 @@
       "Press FX, then FLTR.",
       "Turn D (STE) for the level into DIST and COMP.",
       "Turn E (IFX) to send it to the delay and the reverb.",
-      "Turn F (LMO) to set where the effects' returns turn mono."
+      "Turn F (SHPF) to set where the effects' returns turn mono."
     ],
     "screenshots": [
       "media/dist-page.png",
@@ -64,7 +64,7 @@
       "labels": null
     },
     {
-      "name": "LMO (LOW MONO)",
+      "name": "SHPF (LOW MONO)",
       "default": 0,
       "doc": "Knob F, DISTORTION page. OFF, or 40 to 300 Hz: below it the delay's and the reverb's returns are mono (a 12 dB an octave high-pass on their side; the mid is untouched). Works for stock's delay and reverb and any block that replaces them. FUNC + turn jumps OFF, 100Hz, 300Hz. Saved with the kit, with parameter, scene and performance locks; switching on or off fades over about 11 ms.",
       "labels": null
@@ -126,25 +126,13 @@
     }
   },
   "evidence": {
-    "tier": "author-hardware",
-    "moduleVersion": "0.3.0-experimental",
-    "sourceSha256": "9c6ae455125ec482dcb633c300cf6027027f45c843c62d011b6f4eeb5faac4a2",
+    "tier": "none",
+    "moduleVersion": "0.3.1-experimental",
+    "sourceSha256": null,
     "reports": [
       "TESTING.md"
     ],
-    "hardware": {
-      "model": "Analog Rytm MKII",
-      "release": "1.74",
-      "testedOn": "2026-12-02",
-      "tester": "npp1993",
-      "durationMinutes": null,
-      "summary": "0.3.0 ran on npp1993's Analog Rytm MKII, OS 1.74, as LMC3 (the author's combo set RC47 with this version's LOW MONO, its IFX on the private slot base's hook as the author's private build, and a development base with the FX track's lock words in every variant and the lock-list guard), booted from RAM in a scratch project: the rig's preflight, text and sound cases passed. F showed OFF, 40Hz, 100Hz and 300Hz and its engine word read 0x0000 and 0x7f00. On MAIN, a BD into a ping-pong delay at full width: F at 300Hz against OFF took the side down 28.5 dB at 30-60 Hz, 19.3 dB at 60-120 Hz and 7.6 dB at 120-240 Hz, with the mid within 0.06 dB in every octave; the same with the delay POST; two runs agreed to 0.0 dB. An earlier build (LMC2) peaked 3.2 dB near 400 Hz and was fixed.",
-      "limitations": [
-        "0.3.0 ran on the unit under the rig only, not played by hand.",
-        "The image held the author's private build of this version (source hash 9c6ae455, the module source without documents, as scripts/module-qualification.mjs hashes it): IFX on the private slot base's hook instead of the delay's entry, LOW MONO's code identical to this release (639d745e). It ran on the author's development base, not the published base.",
-        "Not run on a unit: scene and performance locks on F across a power cycle or project load, a set with no other module, load as a measured number."
-      ]
-    },
+    "hardware": null,
     "verifiedBy": null
   },
   "tests": {
@@ -158,7 +146,7 @@
           "Turn D (STE) up: the source plays through COMP and DIST.",
           "Raise AMT to drive it. AMT distorts the drums too: DIST is one stage.",
           "Turn E (IFX) up to send the source to the delay and the reverb.",
-          "Turn F (LMO) to 100Hz with a wide delay or reverb playing: the low end of the tails moves to the centre."
+          "Turn F (SHPF) to 100Hz with a wide delay or reverb playing: the low end of the tails moves to the centre."
         ]
       },
       "screenshots": [
@@ -186,7 +174,7 @@
     {
       "path": "media/dist-page.png",
       "kind": "screenshot",
-      "caption": "The FX track's DISTORTION page: D (STE) and E (IFX) raised, F (LMO) just turned to 49Hz.",
+      "caption": "The FX track's DISTORTION page: D (STE) and E (IFX) raised, F (SHPF) just turned to 49Hz.",
       "alt": "DISTORTION page: AMT, SYM, DOV, STE, IFX, 49Hz, DEL, REV; header LOW MONO.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -194,25 +182,25 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.3.0-experimental",
-        "imageSha256": "62167ab3cd574bda436da5197b2801876f060edb3830ec2992e6a2fa8aefbacc",
-        "setup": "Headless rytm-emu (dtboot, c5732f0) running LM04: the Rytm base (development voices variant) and this folder's source 0.3.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
+        "moduleVersion": "0.3.1-experimental",
+        "imageSha256": "4dcb698115b0cbceb69e3e74c660dcafafe32f38f10c064d7488e3490d658242",
+        "setup": "Headless rytm-emu (dtboot, c5732f0) running IF32: the Rytm development base (voices variant) and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
       }
     },
     {
       "path": "media/dist-mono.png",
       "kind": "screenshot",
       "caption": "After a tap of encoder D: D reads MNO, the input summed to mono.",
-      "alt": "DISTORTION page: AMT, SYM, DOV, MNO, IFX, LMO, DEL, REV.",
+      "alt": "DISTORTION page: AMT, SYM, DOV, MNO, IFX, SHPF, DEL, REV.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.3.0-experimental",
-        "imageSha256": "62167ab3cd574bda436da5197b2801876f060edb3830ec2992e6a2fa8aefbacc",
-        "setup": "Headless rytm-emu (dtboot, c5732f0) running LM04: the Rytm base (development voices variant) and this folder's source 0.3.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
+        "moduleVersion": "0.3.1-experimental",
+        "imageSha256": "4dcb698115b0cbceb69e3e74c660dcafafe32f38f10c064d7488e3490d658242",
+        "setup": "Headless rytm-emu (dtboot, c5732f0) running IF32: the Rytm development base (voices variant) and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
       }
     }
   ]
