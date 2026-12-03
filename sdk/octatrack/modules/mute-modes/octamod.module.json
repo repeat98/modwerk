@@ -82,11 +82,11 @@
     "recorded": "3 November 2026; authored-source assembly and isolated native-code probes of 0.2.2",
     "storage": {
       "label": "Authored code and relocated menu tables",
-      "display": "1408 bytes before placement padding",
-      "value": 1408,
+      "display": "1546 bytes before placement padding",
+      "value": 1546,
       "unit": "bytes",
       "method": "static",
-      "conditions": "Program bytes 1204 (mm_softmute 996, mm_menu 208; mm_softmute is 1106 beside Sidechain Compressor), tables 204. UNHELD, SHADOW and KEYMASK live inside mm_softmute. This is a standalone source footprint, not a complete common-builder or stock memory inventory. Actual probe stack peaks and model timing are recorded separately.",
+      "conditions": "Program bytes 1342 (mm_softmute 1134, mm_menu 208; mm_softmute is 1266 beside Sidechain Compressor), tables 204. UNHELD, SHADOW, VSIL, KEYMASK, CMASK and NMASK live inside mm_softmute. This is a standalone source footprint, not a complete common-builder or stock memory inventory.",
       "source": "evidence/source-identity.json"
     },
     "processing": {
@@ -131,7 +131,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.2.4 rests while MUTE MODE is OT, the default: it answers ev_in_use, and the base puts stock's bytes back under five of its detours. The native units are unchanged (plain 996 B, SC_KEY 1106 B). On the owner's MKII (25 November 2026, a development twin of base 0.8.1 admitting package 7542f10c as table owner, rolled-back trials) it added +0.0 points of the frame interrupt at rest (0.2.3: +0.9), and every MUTE MODE switch to OTFX, OTFX-T or DT-T woke it with a muted track still muted in the mute word, and it rested again on OT; on a development twin of base 0.8.2 it added 1.8 us of UI tick. Not run: a listen that a muted track stays silent right after a mode change, the test procedure on the release package with released base 0.8.2, and an MKI. 0.2.3's hardware reports (the author's MKI) are in TESTING.md. Released as an owner-approved update (sdk/approvals/mute-modes-build-approval.json).",
+    "summary": "0.2.5 follows NEIGHBOR chains, gives THRU and PICKUP tracks OTFX's dry cut in OTFX-T and DT-T, keeps a muted trig's locks off a ringing note (lockflags, decided when the trig sounds) and mutes a NEIGHBOR chain with a Sidechain KEY in it the OT way. On the author's MKI the same source in the KYOTI V1.8BC image passed every check (2 December 2026). Emulator: the chain, solo, THRU and keyed-chain cases (route A), DSP renders of a DT-T tail holding its pitch and of a mute and an unmute in the sixteenth before a trig, and the MIDI-flood load and stress record (evidence/performance.json). The USB package on a Modwerk base: see TESTING.md.",
     "hardwareStatus": "historical",
     "evidenceRevision": "9f9af4f90be06d3fa42681a1fd57b931757ce741",
     "gates": [
