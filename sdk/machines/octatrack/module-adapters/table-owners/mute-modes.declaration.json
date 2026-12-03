@@ -1,16 +1,16 @@
 {
  "schema": "modwerk-table-layout-v1",
- "packageSha256": "7542f10c56b431761bdd9b4f44a7a3ccb6d4851f31e2c4bb519281dd5d0b6b8c",
- "imageSha256": "2ff0a955df0fb115d98b0080799590def9ec8da67b8a774bc8006ffec80b9038",
- "compiledImageSha256": "2ff0a955df0fb115d98b0080799590def9ec8da67b8a774bc8006ffec80b9038",
- "recipeSha256": "a486f7a957fdb3fb96061f46ce16eab10a861720707d2cd7897fa59c523d24ef",
+ "packageSha256": "0c80d1a1b69e4909b3de1f558ed576d8a006ebc892863de396eae9455864bd11",
+ "imageSha256": "4885d4eb2514106517469a88253be929ba7a63f539d40bafdf66b0e64812832e",
+ "compiledImageSha256": "4885d4eb2514106517469a88253be929ba7a63f539d40bafdf66b0e64812832e",
+ "recipeSha256": "ea705be55d8fbb9e781dc91086a18d8d5d8d6ff4c7dcc101186bafe058f1ed36",
  "family": "mute-modes",
  "stateLayoutRevision": 1,
  "parameterLayoutRevision": 1,
  "arrayOffsets": [
-  1412,
-  1480,
-  1548
+  1540,
+  1608,
+  1676
  ],
  "tableSymbols": [
   "__runtime_table_0",
@@ -18,9 +18,9 @@
   "__runtime_table_2"
  ],
  "sources": {
-  "sdk/octabam/modules/mute-modes/manifest.py": "33e06de61d255800107843c44583c6487280ef452c703e79fa07179051d4e1bd",
+  "sdk/octabam/modules/mute-modes/manifest.py": "e8a8b4ebf83c9b1360edc18c9279f8d87c78534d4fff0c5b13e29b04534d982d",
   "sdk/octabam/modules/mute-modes/patch_mutemode.s": "85b0be45d2ec5540a89d97d8e87884590cc1feb1b6719087acff686e83aba100",
-  "sdk/octabam/modules/mute-modes/patch_softmute.s": "7b0c1658a1e0430a5af739e4bd65580a2754d20705862fb4845fef9a29c26d00",
-  "sdk/octabam/modules/mute-modes/runtime.json": "95d1dcb0affb492a5ba47e175a6845f94ce57a3a0636201039d33f49ea2333c1"
+  "sdk/octabam/modules/mute-modes/patch_softmute.s": "98a37c2a817e3ec9bff11eaa54ccebd70decbe1e8409ebdc8a75607ab3edc53a",
+  "sdk/octabam/modules/mute-modes/runtime.json": "04e0cacd1dfc75c952a32c87e52101871efbda034ffeb25f6dd81b001c054aa6"
  }
 }
