@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.3.1-experimental",
+    "date": "2026-12-02",
+    "changes": [
+      "Knob F on the FX track's DISTORTION page now reads SHPF (was LMO): LOW MONO is a high-pass filter on the side of the delay's and the reverb's returns. Nothing else changes."
+    ]
+  },
+  {
     "version": "0.3.0-experimental",
     "date": "2026-12-02",
     "changes": [

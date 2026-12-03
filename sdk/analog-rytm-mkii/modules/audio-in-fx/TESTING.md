@@ -2,6 +2,20 @@
 
 Named Audio In FX until 3 Nov 2026 and Audio In Routing until 0.3.0; the builds below carry those names.
 
+## 0.3.1-experimental: knob F reads SHPF
+
+Knob F's short name is SHPF, for the high-pass on the side that LOW MONO is (was LMO). The package differs from 0.3.0's in that one string (a byte longer, into the pad byte before the next table), the eight relocation addends and six symbol offsets after it, and the version: no code byte, site, parameter or saved data changes. Stock's own id table has fifteen four-letter short names (read from OS 1.74), so the length is one stock draws.
+
+Build IF33: this version's package (SHA-256 `fe7a8405…5c8f`) alone on the Rytm development base (voices variant, `cbeb9d02`), linked by `scripts/link-image.mjs` on stock OS 1.74; image SHA-256 `9040c0dd…e6c8`.
+
+| Where | What ran | Result |
+| --- | --- | --- |
+| rytm-emu (c5732f0) | the rig's text case: the DISTORTION page, then F at OFF, one step, FUNC + turn twice | SHPF under knob F at rest; OFF, 40Hz, 100Hz, 300Hz under the header LOW MONO |
+| rytm-emu (c5732f0) | the two screenshot plans of `media/capture.json` | `dist-page.png` the same file as 0.3.0's (F shows its value there); `dist-mono.png` differs from 0.3.0's only inside the label's box |
+| The author's Analog Rytm MKII, 2 Dec 2026, IF33 from RAM (image CRC `09cbc64c`), scratch project | the same text case, by the rig | the same five screens as the emulator's but for the kit's own settings (the kit's name, REV's PRE, the tempo) |
+
+Not tested on 0.3.1: LOW MONO's sound, its locks and kit saves (0.3.0's results below stand for the unchanged code), a release base, play by hand. The label is the only change, so only its text case ran (the author's call).
+
 ## 0.3.0-experimental: LOW MONO (knob F)
 
 Knob F (LMO) on the DISTORTION page: OFF, or 40 to 300 Hz below which the delay's and the reverb's returns lose their side. It needs a Rytm base with the FX track's lock words in every variant and the kit lock-list guard (pull request "Rytm base: FX words 38-41 keep step, scene and performance locks"); D and E are unchanged from 0.1.0.

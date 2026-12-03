@@ -2,29 +2,29 @@
   "schemaVersion": 1,
   "machine": "analog-rytm-mkii",
   "moduleId": "audio-in-fx",
-  "moduleVersion": "0.3.0-experimental",
+  "moduleVersion": "0.3.1-experimental",
   "firmware": "1.74",
-  "capturedAt": "2026-12-02T01:00:00Z",
-  "imageSha256": "62167ab3cd574bda436da5197b2801876f060edb3830ec2992e6a2fa8aefbacc",
-  "build": "Modwerk's linker: the Rytm base (development voices variant, with the FX track's lock words in every variant) + this folder's Improved FX Routing 0.3.0-experimental, materialised against stock OS 1.74, --version LM04",
+  "capturedAt": "2026-12-03T05:18:00Z",
+  "imageSha256": "9040c0dd4118e7be615d6a9cb01218d61350cab375634778429fa55e952fe6c8",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Rytm development base (voices variant, cbeb9d02) + this version's package (fe7a8405), materialised against stock OS 1.74, --version IF33",
   "emulator": {
     "name": "rytm-emu",
     "repository": "https://github.com/trigcondition/rytm-emu",
     "binary": "dtboot",
-    "settings": "card image from earlier Rytm module tests; JIT on; default --every (10M), every event 3M off it",
+    "settings": "no card image; JIT on; default --every (10M), every event 3M off it",
     "revision": "c5732f0"
   },
   "conditions": "From the FX track's DISTORTION page: D turned up, then E, then F (LOW MONO), then a tap of encoder D.",
   "captures": [
     {
       "path": "media/dist-page.png",
-      "plan": "--card <card image> --press NO@4503M:80M --press NO@5303M:80M --press NO@6103M:80M --press NO@6903M:80M --press FX@9703M:40M --press FLTR@10203M:40M --turn 3:2@11003Mx55/4M --turn 4:2@11503Mx30/4M --turn 5:2@12003Mx30/4M --instr 12403M, DTBOOT_END_PNG",
+      "plan": "--press NO@4503M:80M --press NO@5303M:80M --press NO@6103M:80M --press NO@6903M:80M --press FX@9703M:40M --press FLTR@10203M:40M --turn 3:2@11003Mx55/4M --turn 4:2@11503Mx30/4M --turn 5:2@12003Mx30/4M --instr 12403M, DTBOOT_END_PNG",
       "sha256": "6d7918a45d7ef153e83724d447e496162e9f4a486ce2d9bae780c87162ff696a"
     },
     {
       "path": "media/dist-mono.png",
-      "plan": "--card <card image> --press NO@4503M:80M --press NO@5303M:80M --press NO@6103M:80M --press NO@6903M:80M --press FX@9703M:40M --press FLTR@10203M:40M --turn 3:2@11003Mx55/4M --turn 4:2@11503Mx30/4M --turn 5:2@12003Mx30/4M --press PUSH_D@12603M:40M --instr 14603M, DTBOOT_END_PNG",
-      "sha256": "d4f688640709bbfa9106428945d20619b8869dd5fc4958a7a38fdef455d08109"
+      "plan": "--press NO@4503M:80M --press NO@5303M:80M --press NO@6103M:80M --press NO@6903M:80M --press FX@9703M:40M --press FLTR@10203M:40M --turn 3:2@11003Mx55/4M --turn 4:2@11503Mx30/4M --turn 5:2@12003Mx30/4M --press PUSH_D@12603M:40M --instr 14603M, DTBOOT_END_PNG",
+      "sha256": "936433f0ec632cae5c238d515e9f523d80b7f3ebd7c073922707bb3c01e38852"
     }
   ]
 }

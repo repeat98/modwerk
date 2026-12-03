@@ -1,12 +1,12 @@
 # Improved FX Routing
 
-An Analog Rytm MKII mod by Nathaniel Pavel (@npp1993). Version 0.3.0-experimental, OS 1.74 with core-ar2 0.7. Named Audio In Routing until 0.2 (the id stays `audio-in-fx`).
+An Analog Rytm MKII mod by Nathaniel Pavel (@npp1993). Version 0.3.1-experimental, OS 1.74 with core-ar2 0.7. Named Audio In Routing until 0.2 (the id stays `audio-in-fx`).
 
 ## Overview
 
 On stock the AUDIO IN jacks reach the sampler, its monitor and USB, EXT IN joins after the distortion, and the delay and the reverb return in stereo all the way down. Improved FX Routing plays AUDIO IN through the Rytm's own effects, and keeps the effects' low end in the centre.
 
-Three knobs on the FX track's DISTORTION page, beside stock's DEL and REV return routing. D (STE, or MNO in mono) puts AUDIO IN in the analog mix before DIST and COMP, beside the drums. E (IFX) sends it to the delay and the reverb at once. They are parallel: what goes to DIST does not reach the effects unless E is up. F (LMO, LOW MONO) makes both returns mono below a frequency, OFF or 40 to 300 Hz: a ping-pong delay or a wide reverb keeps its width above it, and its bass sits in the middle, where the kick and the bass are.
+Three knobs on the FX track's DISTORTION page, beside stock's DEL and REV return routing. D (STE, or MNO in mono) puts AUDIO IN in the analog mix before DIST and COMP, beside the drums. E (IFX) sends it to the delay and the reverb at once. They are parallel: what goes to DIST does not reach the effects unless E is up. F (SHPF, LOW MONO: a high-pass on the side) makes both returns mono below a frequency, OFF or 40 to 300 Hz: a ping-pong delay or a wide reverb keeps its width above it, and its bass sits in the middle, where the kick and the bass are.
 
 All three are FX track parameters: they save with the kit and take parameter locks, scene locks and performance locks (Improved Modulation's QPER too). At 0, with nothing locked, the mod changes no audio word.
 
@@ -22,7 +22,7 @@ LOW MONO high-passes the side (L - R) of each return at 12 dB an octave and leav
 | --- | --- | --- |
 | STE or MNO | DISTORTION page, knob D | 0 to 127. AUDIO IN into the mix before DIST and COMP. 0 is off, 110 passes the converter's level unchanged, 127 is about 1.33x, +2.5 dB. |
 | IFX | DISTORTION page, knob E | 0 to 127. AUDIO IN to both the delay's and the reverb's input, on the same scale. Balance them with the delay's and reverb's own pages. |
-| LMO (LOW MONO) | DISTORTION page, knob F | OFF, or 40 to 300 Hz in 127 steps (each about 1.6 % above the last). Below it the delay's and the reverb's returns are mono. Turning it on or off fades over about 11 ms; moving it sweeps without clicks. Shown in hertz; in scene and performance mode as a number, as stock shows locks there. |
+| SHPF (LOW MONO) | DISTORTION page, knob F | OFF, or 40 to 300 Hz in 127 steps (each about 1.6 % above the last). Below it the delay's and the reverb's returns are mono. Turning it on or off fades over about 11 ms; moving it sweeps without clicks. Shown in hertz; in scene and performance mode as a number, as stock shows locks there. |
 | FUNC + turn | D, E or F on the page | D and E jump between 0, 110 and 127, F between OFF, 100Hz and 300Hz, paced as stock's VOL: a quick turn jumps, the next jump comes after about half a second, and slow single clicks do nothing. With a trig held it sets that trig's lock. |
 | Trig + turn, scenes, performances | D, E or F on the page | Parameter locks, scene locks and performance locks, as on any FX track parameter. |
 | Tap of encoder D | The page | Sums AUDIO IN to mono on both paths, and the knob reads MNO, the header Input Mono. Another tap goes back to stereo: STE, Input Stereo. Not saved: it starts stereo. Not with a trig, FUNC or NO held, a pad held in scene or performance mode, nor in running live recording. A hold or a press and turn is not a tap. |
@@ -41,13 +41,13 @@ Patch into AUDIO IN L and R, not EXT IN. For the closest to a dry signal, raise 
 2. Turn D (STE) up: the source plays through COMP and DIST.
 3. Raise AMT to drive it. AMT distorts the drums too: DIST is one stage.
 4. Turn E (IFX) up to send the source to the delay and the reverb.
-5. Turn F (LMO) to 100Hz with a wide delay or reverb playing: the low end of the tails moves to the centre.
+5. Turn F (SHPF) to 100Hz with a wide delay or reverb playing: the low end of the tails moves to the centre.
 
 ### What it overrides and how it hooks in
 
 One stock site: the delay's entry at 0x4010da24, which runs once a block after stock has mixed both sends. Two hidden TEST parameter ids get new names, the FX track's category and the VOL bar's draw callback: 445 points at FX word 29 and 446 at FX word 0, the FX track's only words that stock saves and no stock parameter uses, and 446's default becomes 0. So stock saves, copies, clears, pastes and locks them as its own. The audio reads the engine's words for the two (0x8000fb98 + 2 x word), where stock has already applied parameter, scene and performance locks. One slot of stock's parameter page view (0x401cc3ec, a held trig's turn) goes through the mod so that FUNC + turn on a held trig jumps between the stops; every other id goes on to stock. The names of id 445 are rewritten in the id table for MNO.
 
-LOW MONO (`src/lowmono.s`) takes no stock site. It runs from the core's `ev_render_out`, at the end of the audio block: by then the delay has written its return (0x80007c44) and the reverb its own (0x80007b44), and stock's two return mixers read both only in the next block, so the filter changes what reaches the returns and adds no latency. A delay or reverb block from the base's slots writes the same buffers. A buffer of zeros is left as it is: a resting delay holds its zeros without writing them again, and anything written there would stay. Knob F is hidden id 447, with the FX track's category, AMT's dial and range, and names LMO and Low Mono. Its value lives in one of the FX words 38 to 41, which hold the kit's mod storage: the mod declares a 31-bit kit field, which always contains one whole word, and points id 447 at that word at each project load. The base saves edits of those words into the kit and their step locks with the pattern.
+LOW MONO (`src/lowmono.s`) takes no stock site. It runs from the core's `ev_render_out`, at the end of the audio block: by then the delay has written its return (0x80007c44) and the reverb its own (0x80007b44), and stock's two return mixers read both only in the next block, so the filter changes what reaches the returns and adds no latency. A delay or reverb block from the base's slots writes the same buffers. A buffer of zeros is left as it is: a resting delay holds its zeros without writing them again, and anything written there would stay. Knob F is hidden id 447, with the FX track's category, AMT's dial and range, and names SHPF and Low Mono. Its value lives in one of the FX words 38 to 41, which hold the kit's mod storage: the mod declares a 31-bit kit field, which always contains one whole word, and points id 447 at that word at each project load. The base saves edits of those words into the kit and their step locks with the pattern.
 
 ### Changes to stock flows
 
@@ -69,7 +69,7 @@ With all three knobs at 0 and nothing locked, both handlers return before touchi
 
 ## Tests and measurements
 
-On the author's Analog Rytm MKII (0.1.0: AC20, AC21; 0.3.0: LMC3, by the test rig) and in rytm-emu, on the builds named in [TESTING.md](TESTING.md). With LOW MONO at 300Hz on a ping-pong delay, the side of MAIN fell 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz while the mid moved at most 0.06 dB. Level, noise and latency are not measured: the emulator models the analog stages roughly.
+On the author's Analog Rytm MKII (0.1.0: AC20, AC21; 0.3.0: LMC3 and 0.3.1: IF33, by the test rig) and in rytm-emu, on the builds named in [TESTING.md](TESTING.md). With LOW MONO at 300Hz on a ping-pong delay, the side of MAIN fell 28.5 dB at 30-60 Hz and 19 dB at 60-120 Hz while the mid moved at most 0.06 dB. Level, noise and latency are not measured: the emulator models the analog stages roughly.
 
 ## Authorship and licences
 
