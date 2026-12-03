@@ -6,7 +6,7 @@
   "changes": [
     "LOW MONO (SHPF, knob F) runs from 10 to 300 Hz (was 40 to 300): 10 x 10^((v - 1) / 85) Hz up to 100 Hz at step 86, then 100 x 3^((v - 86) / 41). The filter's coefficient table, the texts' hertz table and FUNC + turn's 100 Hz stop (86, was 58) change; no instruction, site, parameter or storage changes. A value saved with 0.3.0 or 0.3.1 keeps its step and plays lower."
   ],
-  "runtimeSourceSha256": "PENDING",
+  "runtimeSourceSha256": "fd6833f8a228a9c849ecc40ce8dac5ae2ffb867393e4f598f2790cbaa1977fe3",
   "packages": [
     {
       "os": "1.74",
