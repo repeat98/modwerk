@@ -281,6 +281,16 @@
       "id": "smart-reload",
       "version": "0.1.0-experimental",
       "addedAt": "2026-11-29T12:00:00Z"
+    },
+    {
+      "id": "defrost",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-01T20:03:00Z"
+    },
+    {
+      "id": "quick-fill-trig-condition",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-03T16:27:00Z"
     }
   ]
 }

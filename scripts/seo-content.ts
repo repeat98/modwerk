@@ -1,7 +1,7 @@
 import { AVAILABLE_MODULES, isModulePaused, PAUSED_MODULE_NOTICES } from '../src/catalog/availability.ts'
 import { MODULE_DOCUMENTS_BY_ID } from '../src/catalog/documents.ts'
 import { getModuleSource, type FirmwareModule } from '../src/catalog/modules.ts'
-import { modulePath } from '../src/catalog/module-links.ts'
+import { deviceModulePath, modulePath } from '../src/catalog/module-links.ts'
 import { DIGI_DEVICES, DIGI_MODS, digiModuleDocument, type DigiMod } from '../src/devices/digi-mods.ts'
 import { DEVICES_BY_ID } from '../src/devices/registry.ts'
 import { RELEASE_STEPS } from '../src/community/developer-guidance.ts'
@@ -17,7 +17,7 @@ export function homeContent(appUrl: URL) {
   return '<h1>Community mods for electronic music hardware</h1>'
     + paragraph('Modwerk is a community workshop for opening up electronic music hardware to mods. Choose modules for the Elektron Octatrack, Digitakt, Digitone and Analog Rytm, check compatibility and build firmware in your browser, or help open up the next instrument. Your original firmware stays on your device.')
     + '<h2>Octatrack modules</h2>' + modules(AVAILABLE_MODULES.map(module => ({ path: modulePath(module.id), name: module.name, description: module.description })))
-    + DIGI_DEVICES.filter(device => DIGI_MODS.some(mod => mod.device === device)).map(device => `<h2>${escapeHtml(DEVICES_BY_ID[device].name)} modules</h2>` + modules(DIGI_MODS.filter(mod => mod.device === device).map(mod => ({ path: `${device}/module/${mod.id}/`, name: mod.title, description: mod.summary })))).join('')
+    + DIGI_DEVICES.filter(device => DIGI_MODS.some(mod => mod.device === device)).map(device => `<h2>${escapeHtml(DEVICES_BY_ID[device].name)} modules</h2>` + modules(DIGI_MODS.filter(mod => mod.device === device).map(mod => ({ path: deviceModulePath(device, mod.id), name: mod.title, description: mod.summary })))).join('')
     + '<h2>Build your own module</h2>' + paragraph('Use the instrument SDK, document your module and submit it for review in the Modwerk library.')
     + paragraph(INDEPENDENCE_NOTICE) + link(new URL('submit/', appUrl).href, 'Start developing')
     + '<h2>Explore the community</h2>' + link(new URL('projects/', appUrl).href, PROJECT_TITLE)

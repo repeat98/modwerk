@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.3.1-experimental",
+    "date": "2026-12-02",
+    "changes": [
+      "Knob F on the FX track's DISTORTION page now reads SHPF (was LMO): LOW MONO is a high-pass filter on the side of the delay's and the reverb's returns. Nothing else changes."
+    ]
+  },
+  {
+    "version": "0.3.0-experimental",
+    "date": "2026-12-02",
+    "changes": [
+      "Renamed Improved FX Routing (was Audio In Routing).",
+      "New knob F, LMO (LOW MONO), on the FX track's DISTORTION page: below 40 to 300 Hz the delay's and the reverb's returns turn mono, so their low end stays in the centre. The mono sum is unchanged.",
+      "F saves with the kit and takes parameter, scene and performance locks; FUNC + turn jumps OFF, 100Hz, 300Hz.",
+      "F needs a set without a send effect (CHORUS, FLANGER and the like). D and E work as before."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-11-03",
     "changes": [
