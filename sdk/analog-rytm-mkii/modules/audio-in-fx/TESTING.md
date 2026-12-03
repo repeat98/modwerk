@@ -6,7 +6,7 @@ Named Audio In FX until 3 Nov 2026 and Audio In Routing until 0.3.0; the builds 
 
 Knob F's range is OFF, 10 to 300 Hz (was 40 to 300). Steps 1 to 86 are 10 x 10^((v - 1) / 85) Hz and steps 86 to 127 are 100 x 3^((v - 86) / 41) Hz: each step is 2.7 % above the last, 100 Hz is step 86 (FUNC + turn's middle stop, 58 before) and 300 Hz stays at 127. The package differs from 0.3.1's in the filter's coefficient table, the texts' hertz table, that stop and the version: no instruction, site, parameter or storage changes. `tools/lowmono_tables.py` makes both tables (`check` compares them with `src/`) and holds the model below.
 
-A value saved with 0.3.0 or 0.3.1 keeps its step and plays lower: what read 40Hz is 10Hz, 60Hz is 20Hz, 80Hz is 32Hz, 100Hz is 47Hz, 150Hz is 95Hz, 200Hz is 154Hz, 250Hz is 223Hz; 300Hz is still 300Hz.
+A value saved with 0.3.0 or 0.3.1 keeps its step and plays lower: what read 40Hz is 10Hz, 60Hz is 20Hz, 80Hz is 32Hz, 100Hz is 47Hz, 151Hz is 95Hz, 201Hz is 154Hz, 252Hz is 223Hz; 300Hz is still 300Hz.
 
 Build IF34: this version's package (SHA-256 `e00d1a49…a85b`) alone on the Rytm development base (voices variant, `cbeb9d02`), linked by `scripts/link-image.mjs` on stock OS 1.74; image SHA-256 `d6c00ba3…05e7`.
 
@@ -14,12 +14,15 @@ Build IF34: this version's package (SHA-256 `e00d1a49…a85b`) alone on the Rytm
 | --- | --- | --- |
 | A model of `src/lowmono.s`'s loop in the EMAC's arithmetic (`tools/lowmono_tables.py model`: Q31 words, each product floored to 40 bits, sums read floored and saturated) | a side tone at fc/4, fc/2, fc, 2 fc and 8 fc, at -10 and at -70 dBFS, with F at 10, 19.7, 39.8, 100 and 300 Hz | -24.1, -12.3, -3.0, -0.3 to -0.1 and 0.0 to +0.2 dB at every corner and both levels (-24.0 once, at 10 Hz and -70 dBFS) |
 | The same model | L + R of 40,000 random frames with F at 10 Hz | the same words out as in |
-| The same model | half a second of a 50 Hz side tone at -6 dBFS, then 20 s of a return that never reaches exact zero (one LSB on one side, a steady side of 64 LSB, noise of 2 LSB); the side of the output over the last 5 s | at 10 Hz a steady 760 to 762 of 2^31, -129 dBFS, and nothing moving on it; at 40 Hz 0 to 4 (-175 dBFS or less); at 300 Hz 24 to 25 (-159 dBFS). A return of exact zeros is not filtered at all (the code leaves it and clears its states) |
+| The same model | half a second of a 50 Hz side tone at -6 dBFS, then 20 s of a return that never reaches exact zero (one LSB on one side, a steady side of 64 LSB, noise of 2 LSB); the side of the output over the last 5 s | at 10 Hz a steady 760 to 762 of 2^31, -129 dBFS, and nothing moving on it; at 40 Hz 0 to 4 (-175 dBFS or less) after this tone; at 300 Hz 24 to 25 (-159 dBFS). The independent review ran five other decaying side tones first: the side settles at either about 0 or about 1/f of an LSB (760 at 10 Hz, 190 at 40 Hz, -141 dBFS, which four of its five left), a steady value inside the truncation's dead band, not a cycle; so 0.3.1's bottom step left an offset too, 12 dB smaller. A return of exact zeros is not filtered at all (the code leaves it and clears its states) |
 | rytm-emu (c5732f0) | the rig's text case: the DISTORTION page, then F at OFF, one step, FUNC + turn twice | SHPF under knob F at rest; OFF, 10Hz, 100Hz, 300Hz under the header LOW MONO |
 | rytm-emu (c5732f0) | the rig's scene and kit case: a scene lock on F, the kit saved, the scene cleared, the kit reloaded | the lock is back on F and the DELAY page as before, as on 0.3.0 |
 | rytm-emu (c5732f0) | the two screenshot plans of `media/capture.json` | `dist-page.png` reads 14Hz where the same turns read 49Hz; `dist-mono.png` is the same file as 0.3.1's |
+| The author's Analog Rytm MKII, 3 Dec 2026, IF34 from RAM (image CRC `ca5d5c49`), scratch project | the same text case, by the rig | the same five screens as the emulator's but for the kit's own settings (knob A's value, REV's PRE, the tempo): SHPF under knob F at rest; OFF, 10Hz, 100Hz, 300Hz under the header LOW MONO |
+| The same unit and build | the same scene and kit case, by the rig | passed: the scene lock is back on F after the kit reload and the DELAY page as before |
+| The same unit, the author's own set of 24 modules with this package (from RAM) | the text case, by the rig | passed, the same screens |
 
-Not tested on 0.3.2: anything on a unit. The sound at the new corners has not been heard or measured, on a unit or in the emulator's audio: the model above is the only check of the filter below 40 Hz, and it is a model of the arithmetic, not of the converter or the analog path. Not run again: parameter and performance locks, a release base, play by hand.
+Not tested on 0.3.2: its sound. The new corners have not been heard or measured, on the unit or in the emulator's audio (the rig's audio check did not run: the computer's capture of the unit was down): the model above is the only check of the filter below 40 Hz, and it is a model of the arithmetic, not of the converter or the analog path. Not run again: parameter and performance locks, a release base, play by hand.
 
 ## 0.3.1-experimental: knob F reads SHPF
 
