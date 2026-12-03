@@ -65,6 +65,8 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 Tested on a unit: package 4537ab44f4d1, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 1 to 11; the developer's stage on the same package: kept, listened, Part and power cycle survived.
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
+After the run, step 9's price was measured again with the same package file named for its id (`npm run device:price -- … --curve T1,T3,T6,T7 loopbox.mwrm`, SHA-256 4537ab44): the run had named it loopbox-exp, which module:qualify could not match. At rest frame +0, CPU -0.4; in use frame +0, CPU -0.2, DSP +11.5; curve adds -0.2, -6.0, +0.3, -5.7 (first 0.3, each 0.3); empty and medium admitted, 0 dropped, 0 stalls. The run's own reading is kept beside it as price-as-loopbox-exp.json.
+
 The record below is the first run, under the version string 0.1.0 (the same package bytes, 4537ab44): module:qualify binds a record to its version, so the run above repeated it at 0.1.0-experimental.
 
 ### Test procedure: loopbox 0.1.0, 2026-12-03
