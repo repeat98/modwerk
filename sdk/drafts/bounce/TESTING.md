@@ -188,7 +188,9 @@ Not tested in 0.4.0: the lamps on a unit (MKII or MKI), by eye; another module l
 | Project save | PROJECT > SAVE, YES | `project.work` and `project.strd`: `PATH=BOUNCES/B1-261203-2012.wav` and `PATH=BOUNCES/B2-261203-2012.wav` |
 | Reload | PROJECT > RELOAD, YES | the track showed `B2-…-2012` again once loaded |
 
-Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mode during a save (stock's folder call is a stub then, so it should read NOT SAVED), and all of it on a unit.
+**3 December 2026, on the unit, as reported by the developer.** The developer's MKII, OS 1.40C, base `ddb56b72`, a RAM trial of package `cc70165ee9ed5364a3034a276af2ddbc6a1b1b9920fffc3ff733c8a56b4f6a98` through `npm run module:dev -- bounce`, USB disk mode off, never kept. The developer reported that everything worked, that the WAVs were saved into the project's `BOUNCES` folder, and that the trig key lamps were as designed. The trial's readout showed no refusals over about 270 s. The agent did not see the card or the unit itself.
+
+Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mode during a save (stock's folder call is a stub then, so it should read NOT SAVED), a project save and power cycle after a bounce on this package, and the test procedure's unit steps and CPU reading on this package.
 
 ## The 0.4.0 test procedure on the unit
 
