@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * MAXSAW for the Model:Cycles base (include/mc/machine.h): a machine of seven sawtooths after Adam Szabo's analysis of
  * the Super Saw ("How to Emulate the Super Saw", BSc thesis, KTH 2010). The sound core is durchgemacht's Max Saw from
- * model27 (durchgemacht and Claude, MIT), the same bits; the glue to the base is new.
+ * model27 (durchgemacht and Claude, MIT), the same bits with the Sub off; the Sub's level and its octave, and the glue to
+ * the base, are new.
  *
  *   python3 -B sdk/machines/model-cycles/tools/build_sites.py sdk/model-cycles/modules/maxsaw/src/maxsaw.c \
  *       sdk/model-cycles/modules/maxsaw/src/maxsaw_cf.s --contribute mw_machines=maxsaw_machine:50 \
@@ -18,9 +19,10 @@
  * Our choices: a 2-pole state-variable high-pass (TPT, Butterworth); the pitch as every Cycles machine computes it
  * (A = 440 Hz at 48 kHz); the knobs read once a block of 32 frames, the gains ramped across the block, the frequencies
  * stepped; a trig sets the gains at once. COLOR Detune, SHAPE Mix, SWEEP Tone (the high-pass's cutoff against the
- * fundamental, 16 steps an octave, Szabo's at 32), CONTOUR Phase (the random phases' width at a trig: 0 all equal, 127
- * fully random as Szabo's), MACHINES + PUNCH Sub (a switch of the base's, in the sound: an eighth oscillator, a naive
- * sawtooth two octaves below the note through a 2-pole low-pass at the note, added after the high-pass). DECAY, GATE and
+ * fundamental, 16 steps an octave, Szabo's at 32), CONTOUR Sub (the level of an eighth oscillator, a naive sawtooth an
+ * octave below the note through a 2-pole low-pass at the note, added after the high-pass; 0 off), MACHINES + PUNCH its
+ * octave (a switch of the base's, in the sound: on, two octaves below), MACHINES + CONTOUR Phase (P4, the random phases'
+ * width at a trig: 0 all equal, 127 fully random as Szabo's). DECAY, GATE and
  * PUNCH are the stock amp chain as on TONE. While the envelope is closed and no trig comes, the core stands still.
  *
  * Arithmetic: every fractional product through the EMAC in signed fractional mode (MACSR 0xa0: saturating, truncating),
@@ -106,7 +108,8 @@ struct knobs {
 	int32_t note;           /* semitones << 16, 69 = A 440 Hz */
 	int32_t detune, mix;    /* 8.8, 0 .. 127 << 8 */
 	int32_t tone, phase;    /* 8.8, 0 .. 127 << 8 */
-	int32_t sub;            /* 0 off; 1, 2: the Sub that many octaves below the note (the switch: 0 or 2) */
+	int32_t sub;            /* the Sub's level, 8.8, 0 .. 127 << 8; 0 off */
+	int32_t oct;            /* 1, 2: the Sub that many octaves below the note */
 };
 
 struct msaw {
@@ -179,18 +182,25 @@ void msaw_hpf(int32_t *out, int32_t *st, const int32_t *cf, const int32_t *sb);
 
 /* The Sub's block: one block for the track that runs, so one for all. */
 static int32_t sbuf[BLOCK];
+#define SUB_REST 4096               /* the Sub's low-pass below -90 dB of a sawtooth (Q27): it may stop */
+
+static inline int32_t absl(int32_t x) { return x < 0 ? -x : x; }
 
 /* One block of 32 frames into out: the seven sawtooths, then the high-pass in place, then the Sub added (when on). On
  * the host out is the core's Q27; on the device maxsaw_cf.s also puts it onto the bus, Q27 x 2 saturated (8.0 full
  * scale), which the host's proofs do after it (to_bus). */
 static void msaw_block(struct msaw *s, const struct knobs *k, int32_t *out)
 {
-	int32_t gct, gst, dgc = 0, dgs = 0, gc, gs, cut, a1, a2, a3, sub = clamp(k->sub, 0, 2);
+	int32_t gct, gst, dgc = 0, dgs = 0, gc, gs, cut, a1, a2, a3;
+	int32_t sgain = clamp(k->sub, 0, KNOB_MAX) * (k->oct == 2 ? SUB2_K : SUB1_K);
+	int sub = sgain || absl(s->l1) > SUB_REST || absl(s->l2) > SUB_REST;    /* at level 0 its low-pass rings out first */
 	uint32_t inc0;
 	int f, i;
 
 	emac_start();
 	inc0 = params(s, k, &gct, &gst);
+	if (!sub)
+		s->l1 = s->l2 = 0;
 	if (s->fresh) {
 		s->gc = gct;
 		s->gs = gst;
@@ -210,11 +220,11 @@ static void msaw_block(struct msaw *s, const struct knobs *k, int32_t *out)
 	(void)f;
 	(void)i;
 	if (sub) {
-		/* the Sub: its sawtooth `sub` octaves below the note, through the low-pass at the note (the same TPT
+		/* the Sub: its sawtooth k->oct octaves below the note, through the low-pass at the note (the same TPT
 		 * coefficients as the high-pass's), times its level */
-		const int32_t lcf[4] = { hp_tab(SVA1_T, k->note), hp_tab(SVA2_T, k->note), hp_tab(SVA3_T, k->note), SUB_GAIN };
+		const int32_t lcf[4] = { hp_tab(SVA1_T, k->note), hp_tab(SVA2_T, k->note), hp_tab(SVA3_T, k->note), sgain };
 
-		msaw_sub(sbuf, &s->sph, inc0 >> sub, lcf);      /* maxsaw_cf.s: the same as the loop below */
+		msaw_sub(sbuf, &s->sph, inc0 >> k->oct, lcf);      /* maxsaw_cf.s: the same as the loop below */
 	}
 	msaw_saws(s->ph, s->inc, out, gc, gs, dgc, dgs);   /* maxsaw_cf.s: the same as the loops below */
 	{
@@ -225,12 +235,12 @@ static void msaw_block(struct msaw *s, const struct knobs *k, int32_t *out)
 #else
 	if (sub) {
 		int32_t la1 = hp_tab(SVA1_T, k->note), la2 = hp_tab(SVA2_T, k->note), la3 = hp_tab(SVA3_T, k->note);
-		uint32_t sinc = inc0 >> sub;
+		uint32_t sinc = inc0 >> k->oct;
 
 		for (f = 0; f < BLOCK; f++) {
 			int32_t x, v1, v2, v3;
 
-			mac((int32_t)s->sph, SUB_GAIN);
+			mac((int32_t)s->sph, sgain);
 			s->sph += sinc;
 			x = movclr();
 			/* the 2-pole state-variable low-pass (TPT), k = sqrt 2: its v2 */
@@ -278,7 +288,7 @@ static void msaw_block(struct msaw *s, const struct knobs *k, int32_t *out)
 #ifdef MSAW_HOST
 static struct msaw hs;
 
-/* The proofs' entry: n blocks of 6 words (struct knobs) and a trig flag a block (at its start, with that block's
+/* The proofs' entry: n blocks of 7 words (struct knobs) and a trig flag a block (at its start, with that block's
  * Phase), from init; out takes 32 frames a block, Q27. */
 int msaw_host_render(const int32_t *kn, const uint8_t *trig, int nblocks, int32_t *out, uint32_t seed)
 {
@@ -286,8 +296,8 @@ int msaw_host_render(const int32_t *kn, const uint8_t *trig, int nblocks, int32_
 
 	msaw_init(&hs, seed);
 	for (b = 0; b < nblocks; b++) {
-		const int32_t *p = kn + 6 * b;
-		struct knobs k = { p[0], p[1], p[2], p[3], p[4], p[5] };
+		const int32_t *p = kn + 7 * b;
+		struct knobs k = { p[0], p[1], p[2], p[3], p[4], p[5], p[6] };
 
 		if (trig && trig[b])
 			msaw_trig(&hs, k.phase);
@@ -310,6 +320,7 @@ void msaw_host_phases(uint32_t seed, int n, uint32_t *ph)
 /* --- the machine (mw_machines: the voice loop's contract, include/mc/machine.h) ------------------------------- */
 #include "../../../../machines/model-cycles/include/mc/machine.h"
 
+#define P_PHASE     3                               /* Phase is P4 (MACHINES + CONTOUR), k 26 */
 #define SLOT        6                               /* claimed as machine:6: a sound stores this number */
 #define CYC_VOICE0  0x42308828u
 #define CYC_VSTRIDE 0x31c
@@ -376,8 +387,9 @@ static void maxsaw_update(int32_t pmod, char *v, const char *p)
 	k->detune = P16(0x16);                          /* COLOR */
 	k->mix = P16(0x18);                             /* SHAPE */
 	k->tone = P16(0x1a);                            /* SWEEP */
-	k->phase = P16(0x1c);                           /* CONTOUR */
-	k->sub = mw_machine_switches(v) & MW_SWITCH_PUNCH ? 2 : 0;
+	k->sub = P16(0x1c);                             /* CONTOUR */
+	k->oct = mw_machine_switches(v) & MW_SWITCH_PUNCH ? 2 : 1;
+	k->phase = P16(MW_PARAM_AT + 2 * P_PHASE);      /* P4: MACHINES + CONTOUR */
 	trg[t] = V32(0x38) != 0;                        /* the block after the trig, where the envelope starts */
 }
 
@@ -432,10 +444,11 @@ const struct mw_machine maxsaw_machine = {
 	.image = 5,                                     /* CHORD's picture */
 	.name = "MAXSAW",
 	.knobs = { { "MaxSaw Detune", "DET", 64, { 0 } }, { "MaxSaw Mix", "MIX", 95, { 0 } },
-	           { "MaxSaw Tone", "TONE", 32, { 0 } }, { "MaxSaw Phase", "PHAS", 127, { 0 } } },
+	           { "MaxSaw Tone", "TONE", 32, { 0 } }, { "MaxSaw Sub", "SUB", 0, { 0 } } },
 	.decay = 80,
 	.update = maxsaw_update,
 	.render = maxsaw_render,
+	.params = { [P_PHASE] = { "MaxSaw Phase", "PHAS", 127, 0, 127, MW_PARAM_NUMBER } },
 };
 
 const struct mw_machine_switch maxsaw_switch = { MW_MACHINE_SWITCH_ABI, MW_SWITCH_PUNCH, 0, &maxsaw_machine };

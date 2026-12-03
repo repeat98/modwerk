@@ -27,7 +27,8 @@ MIX_SIDE = (-0.73764, 1.2841, 0.044372)           # y = -0.73764 x^2 + 1.2841 x 
 SVF_K = math.sqrt(2.0)                            # the 2-pole high-pass: Butterworth (Q = 1 / sqrt 2)
 TONE_AT, TONE_STEPS = 32, 16                      # Tone: Szabo's cutoff (the fundamental) at 32, 16 steps an octave
 HP_LO, HP_HI = -36, 140                           # the cutoff's note range (0.45 x 48 kHz is note 135.6)
-SUB_RMS = 1 / math.sqrt(2)                        # the Sub's level: the RMS of a sine of height 1
+SUB_RMS = 2.5 / math.sqrt(2)                      # the Sub's full level: the RMS of a sine of height 2.5, as loud as
+                                                  # fits under full scale beside the seven at Phase 127
 
 
 def poly(c, x):
@@ -57,12 +58,11 @@ def svf(n):
     return a1, g * a1, g * g * a1
 
 
-def sub_gain():
-    """The Sub's gain: its naive sawtooth (height 1, phase 0 its middle, rising) two octaves below note
-    60, through the 2-pole low-pass (TPT, the coefficients of svf) at the note, has this RMS times the gain = SUB_RMS,
+def sub_gain(octaves):
+    """The Sub's gain at full level: its naive sawtooth (height 1, phase 0 its middle, rising) `octaves` below note 60, through the 2-pole low-pass (TPT, the coefficients of svf) at the note, has this RMS times the gain = SUB_RMS,
     as the listening page set it; in double over 3 s after 1 s. The low-pass follows the note, so the ratio holds at
     every note (to the bilinear transform's warping)."""
-    f = note_hz(60) / 4
+    f = note_hz(60) / 2 ** octaves
     a1, a2, a3 = svf(60)
     ph = s1 = s2 = acc = 0.0
     n = 0
@@ -106,7 +106,9 @@ def tables():
         ("TONE_AT", TONE_AT << 8, "Tone (8.8) where the cutoff is the fundamental (Szabo)"),
         ("TONE_Q16", (12 << 16) // TONE_STEPS // 256, "semitones << 16 a Tone step of 1/256: 12 / 16 x 2^16 / 2^8"),
         ("PHASE_K", (1 << 31) // (127 << 8), "Phase (8.8) to the random phases' width, Q31: 2^31 / 32512"),
-        ("SUB_GAIN", q(sub_gain(), 27), "the Sub's filtered sawtooth to a sine's RMS of height 1, Q27"),
+        ("SUB1_K", round(sub_gain(1) * 2 ** 27 / (127 << 8)), "the Sub an octave down: its level (8.8) to its gain, Q27;"
+         " at 127 the filtered sawtooth has the RMS of a sine of height 2.5"),
+        ("SUB2_K", round(sub_gain(2) * 2 ** 27 / (127 << 8)), "the same two octaves down"),
     ]
     for k, v, why in consts:
         out.append(f"#define {k} {v}\t/* {why} */")

@@ -13,7 +13,8 @@
 #define TONE_AT 8192	/* Tone (8.8) where the cutoff is the fundamental (Szabo) */
 #define TONE_Q16 192	/* semitones << 16 a Tone step of 1/256: 12 / 16 x 2^16 / 2^8 */
 #define PHASE_K 66052	/* Phase (8.8) to the random phases' width, Q31: 2^31 / 32512 */
-#define SUB_GAIN 180234134	/* the Sub's filtered sawtooth to a sine's RMS of height 1, Q27 */
+#define SUB1_K 15533	/* the Sub an octave down: its level (8.8) to its gain, Q27; at 127 the filtered sawtooth has the RMS of a sine of height 2.5 */
+#define SUB2_K 13859	/* the same two octaves down */
 
 static const int32_t OFF_T[7] = {
 	-236272873, -135043199, -41926526, 0, 42761145, 133499137, 230752315
