@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "modwerk-base-model-cycles-2026-12-01-full-lock-file",
+  "about": "Modwerk's Model:Cycles base for OS 1.13 (6ecdd4b9): 50a44d75 with a p-lock of an added machine saved as CHORD even when the pattern's file has no room for its row of index 33, so stock never reads an added machine; built by npm run machine:base -- model-cycles.",
+  "cores": [
+    {
+      "file": "modwerk-base-model-cycles-6ecdd4b9.elemod",
+      "sha256": "6ecdd4b993c85ab89569c9205fc14bb49e8cd8426466ba9b50c27ffe0f4a1599",
+      "id": "core",
+      "version": "0.3",
+      "device": "model-cycles",
+      "os": "1.13",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "4362c7f498ad77719cb4de36adcd5590ecede49b",
+        "path": "sdk/imports/packages/modwerk-base-model-cycles/modwerk-base-model-cycles-6ecdd4b9.elemod"
+      }
+    }
+  ],
+  "mods": []
+}
