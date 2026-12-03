@@ -1,4 +1,4 @@
-# Bounce testing
+# Bounce In Place testing
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
@@ -83,7 +83,7 @@ Read and not yet checked by a run, each needed by the prototype: stock's track w
 | UNDO BOUNCE | an unpleasant sound, then no playback |
 | 60 s later | the unit restarted (the trial's tick count reset; the base's log has a new boot with no crash record, after one late frame entry); the kept set came back |
 
-Fixed in 0.1.1, not yet run: the pattern record is written directly (working and battery-backed copies, as Pattern Sample Locks does), a Modwerk machine track is refused (MODWERK MACHINE: SET FLEX), the machine transition runs only when the machine byte changes, and YES while stopped waits for PLAY. Open: whether the restart was a power cycle or caused by UNDO.
+Fixed in 0.1.1, not yet run: the pattern record is written directly (working and battery-backed copies, as Pattern Sample Locks does), a Modwerk machine track is refused (MODWERK MACHINE: SET FLEX), the machine transition runs only when the machine byte changes, and YES while stopped waits for PLAY. Open: whether the restart was a power cycle or caused by UNDO. 0.4.0 in the emulator: UNDO after a bounce, a merge and RESET TRACK, and UNDO with nothing to undo, ran without a restart (below); still to run on the unit, several times each.
 
 **2 December 2026, prototype 0.1.1 on the same MKII**, same base and kept set, a RAM trial never kept, in the developer's own project after a SAVE. Readout phases and the developer's report:
 
@@ -148,6 +148,28 @@ Changed since: RESET TRACK and the Grain path take a Modwerk machine signature w
 | UNDO | UNDO after the third T2 bounce | UNDONE; T2's Flex slot stayed the recorder buffer, as the bounce before it left it |
 
 The emulator's clock stood at 00:36 throughout, so every name has that minute. Not tested: a save onto a full card (stock shows its own error and never calls back; Bounce gives up after a while and the take stays in the buffer), SAVE SAMPLES TO = PROJECT, a project save and reload after a bounce, a power cycle, studio cue mode, MAIN TO CUE, and everything on a unit.
+
+**3 December 2026, 0.3.0 on the developer's MKII**, a RAM trial never kept. The developer reported that it "worked totally fine". Which steps they ran, and on which base, is not recorded: this is their report, not a test record.
+
+## The 0.4.0 prototype
+
+**3 December 2026, emulator only.** It is the same `ot_emu` setup as 0.3.0, and the package was built from this commit's `bounce.c` (`module:dev --build-only`). The LED bitmaps were read with `mem:0x460ba98c:36`: the steady bytes, the bytes last sent to the panel at `+0x11`, and the timed bytes at `+0x22`. This is not hardware evidence.
+
+| What | Steps | Seen |
+| --- | --- | --- |
+| Lamps, stopped | T1 active, DOWN+REC; then trig key 3 | steady and sent row 0: `00` before, `01` (key 1 red) once open, `21` (key 1 red, key 3 green) after trig key 3; the screen showed T1 and T3 inverted |
+| Lamps, playing | PLAY, then DOWN+REC, trig key 3; eight readings 0.25 s apart; YES (armed), four more | `21` in 11 of 12 readings; one, just after YES, showed stock's running light (`0c`) in both the steady and the sent byte: stock drew a step before Bounce's next tick. On a unit that is at most one UI tick (1/60 s); not yet seen by eye |
+| Lamps back | NO while armed (BOUNCE CANCELLED); PLAY while open closes BOUNCE | stock's running light again on the next readings (`c0`, `03`, `0c`); `00` once stopped |
+| Full bounce | T1 alone, playing | phases WAIT, ARMED, RECORDING, SAVING, then BOUNCED, SAVED AS `B1-261203-1848`; afterwards stock's running light on the lamps |
+| UNDO after a bounce | FUNC+PART > BOUNCE > UNDO | UNDONE; T1 sounding again (stem level 215) |
+| UNDO with nothing to undo | the same again | NOTHING TO UNDO |
+| UNDO after a merge | T1 with T3 merged, bounced; then UNDO | after the bounce T3 at 0 (muted); after UNDO T3 at 82, T1 at 215, as before |
+| UNDO after RESET TRACK | T2: RESET TRACK, YES; then UNDO, then UNDO again | RESET T2 asked first, TRACK RESET, T2 at 0 (no trigs); UNDONE, T2 at 161 as before; then NOTHING TO UNDO |
+| No restart | the whole run | the trial's tick count rose steadily (1,469 to 4,543), the slot stayed running |
+
+The stem levels vary by run: three readings in a row, with nothing changed, gave 212, 298 and 212 for T1, every track rising together. Compare a track against the others in the same reading, not across readings.
+
+Not tested in 0.4.0: the lamps on a unit (MKII or MKI), by eye; another module lighting trig keys 1-8 at the same time; everything still open from 0.3.0.
 
 ## Stock flows
 

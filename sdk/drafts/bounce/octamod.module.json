@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "bounce",
   "key": "BOUNCE",
-  "name": "Bounce",
-  "version": "0.3.0-experimental",
+  "name": "Bounce In Place",
+  "version": "0.4.0-experimental",
   "category": "system",
   "author": {
     "github": "seniorspiz",
@@ -15,18 +15,18 @@
   "presentation": {
     "label": "Bounce tracks in place",
     "family": "Recording",
-    "summary": "Bounce one or more audio tracks into the active track as a Flex recording, one pattern long, without setting up the recorder by hand.",
-    "overview": "Bounce records the active track, and any other tracks you pick, for exactly one pattern length (or the track's own length in per-track mode), with their effects. When the take ends, the active track becomes a Flex machine playing it, with its FX off and one trig on step 1, and the take is saved as a WAV in the project so it reloads unchanged. The other merged tracks are muted with stock's mute. UNDO BOUNCE brings everything back until the next power cycle or project change. It uses no effect slot.",
+    "summary": "Bounce one or more audio tracks into the active track as a Flex recording, one pattern long, saved as a WAV, without setting up the recorder by hand.",
+    "overview": "Bounce In Place records the active track, and any other tracks you pick, for exactly one pattern length (in per-track mode the track's own length; merged tracks until their lengths meet), with their effects. When the take ends, the active track becomes a Flex machine playing it, with its FX off, stock AMP and one trig on step 1, and the take is saved as a WAV (B<track>-YYMMDD-HHMM) with the track's buffer assigned to it, so it reloads once you save the project. The other merged tracks are muted with stock's mute. RESET TRACK makes a track a fresh STATIC track. UNDO brings back the last bounce or reset until the next power cycle or project change. It uses no effect slot.",
     "highlights": [
       "DOWN then REC, or FUNC+PART > BOUNCE, opens BOUNCE for the active track.",
-      "Press trig keys 1-8 to merge more tracks into the active track's take; their lamps show which are in.",
+      "Press trig keys 1-8 to merge more tracks into the active track's take; the keys light the track red and merged tracks green.",
       "Records on the instrument's own tempo and length, starting on the next step 1.",
       "The take is saved to the project, the track becomes a Flex machine playing it, and UNDO BOUNCE restores it."
     ],
     "usage": [
       "Select the track to bounce into, then hold DOWN and press REC (or FUNC+PART > BOUNCE).",
       "Press trig keys 1-8 to merge those tracks in; press YES to arm. The take starts on the next step 1.",
-      "When BOUNCE reads DONE, the track plays the recording. FUNC+PART > BOUNCE > UNDO BOUNCE goes back."
+      "When BOUNCE reads BOUNCED, SAVED AS, the track plays the recording. FUNC+PART > BOUNCE > UNDO goes back."
     ]
   },
   "controls": [],
@@ -39,11 +39,12 @@
       "key:TRIG@BOUNCE"
     ],
     "limitations": [
-      "Prototype 0.1.0: builds; has not run in the emulator or on a unit.",
-      "The take is not yet saved as a WAV, so it is lost at a power cycle or project reload.",
+      "Experimental: 0.3.0 ran on its developer's MKII in a RAM trial and worked as reported; 0.4.0's trig key lamps have run in the emulator only.",
+      "The WAV is saved at once, but the track only keeps pointing to it after you save the project (as stock's own SAVE THIS RECORDING).",
       "A pass longer than 64 master steps (4 bars at 1X) is refused.",
-      "With MASTER TRACK on, T8 should not be a bounce destination; the prototype does not refuse it yet.",
-      "Not yet measured on a unit: CUE after the FX (seen in the emulator only), Studio mode cue, MKI lamps."
+      "Refuses T8 while MASTER TRACK is on, and a merged track whose cue level is 0.",
+      "Bounces only while the sequencer plays; UNDO lasts until the next power cycle or project change.",
+      "Not yet tested: a full card, Studio cue mode, MAIN TO CUE, an MKI."
     ],
     "effectId": null
   },
@@ -70,7 +71,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "summary": "0.3.0 ran on one MKII in RAM trials (the developer's own tests); 0.2.1-0.4.0 in the emulator (TESTING.md). No release record yet: test procedure, CPU price and package lifecycle are still to run on the unit.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
@@ -89,7 +90,7 @@
     "location": "Hold DOWN and press REC, or FUNC+PART (Part Edit) > BOUNCE.",
     "steps": [
       "Select the destination track with its TRACK key.",
-      "Hold DOWN, then press REC: BOUNCE opens with the active track blinking.",
+      "Hold DOWN, then press REC: BOUNCE opens with the active track inverted and its trig key red.",
       "Press trig keys 1-8 to add or remove tracks, then YES to arm; NO closes without changes."
     ],
     "screenshots": []

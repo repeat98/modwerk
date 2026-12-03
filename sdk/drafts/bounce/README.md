@@ -1,10 +1,10 @@
-# Bounce
+# Bounce In Place
 
-Version 0.3.0 · by @seniorspiz · a draft: 0.2.0 ran on one MKII in RAM trials; 0.3.0 has run in the emulator only ([TESTING.md](TESTING.md)).
+Version 0.4.0 · by @seniorspiz · a draft: 0.3.0 ran on its developer's MKII in a RAM trial; 0.4.0's trig key lamps have run in the emulator only ([TESTING.md](TESTING.md)).
 
 ## Overview
 
-Bounce records a track in place, the way bounce or freeze works in a DAW, without setting up the recorder's buffer, length and trigs by hand. It records the active track, and any other tracks you merge in, for exactly one pattern length (in per-track mode, the track's own length; merged tracks of different lengths, until their lengths meet), with their effects. When the take ends, the active track becomes a Flex machine playing the take: its FX are off, its AMP is stock's (HOLD and REL full, VOL and BAL centred), its LFOs no longer move it, its old trigs and locks are replaced by one trig on step 1, and the take is saved as a WAV (`B<track>-YYMMDD-HHMM`) where SAVE SAMPLES TO says, with the track's recorder buffer assigned to it, so once you save the project the take reloads with it. The other merged tracks are muted with stock's own mute. A Grain or synth track is bounced as it sounds, so its CPU is free once it plays the take as Flex. RESET TRACK turns any track back into a plain STATIC track. UNDO brings back what the last bounce or reset changed, until the next power cycle or project change.
+Bounce In Place records a track in place, the way bounce or freeze works in a DAW, without setting up the recorder's buffer, length and trigs by hand. It records the active track, and any other tracks you merge in, for exactly one pattern length (in per-track mode, the track's own length; merged tracks of different lengths, until their lengths meet), with their effects. When the take ends, the active track becomes a Flex machine playing the take: its FX are off, its AMP is stock's (HOLD and REL full, VOL and BAL centred), its LFOs no longer move it, its old trigs and locks are replaced by one trig on step 1, and the take is saved as a WAV (`B<track>-YYMMDD-HHMM`) where SAVE SAMPLES TO says, with the track's recorder buffer assigned to it, so once you save the project the take reloads with it. The other merged tracks are muted with stock's own mute. A Grain or synth track is bounced as it sounds, so its CPU is free once it plays the take as Flex. RESET TRACK turns any track back into a plain STATIC track. UNDO brings back what the last bounce or reset changed, until the next power cycle or project change.
 
 Category: **system**. It rewrites a track's Part and pattern when the musician asks, and uses no effect slot, DSP code or knob.
 
@@ -21,7 +21,7 @@ Category: **system**. It rewrites a track's Part and pattern when the musician a
 | After bouncing a Grain or synth track | The take is in, and the bottom line reads BOUNCED: T*n* PICK FLEX. Pick FLEX for that track in the machine chooser: Bounce then makes it play the take. Until then the machine plays on unchanged. |
 | FUNC+PART > BOUNCE > UNDO | Restores the last bounce's or reset's track: machine, FX, every page, slots, trigs, locks, and the merged tracks' mutes. |
 
-BOUNCE shows the merge as inverted track names (the trig key lamps stay stock's: see the limits below), then PRESS PLAY, WAITS FOR PATTERN START or RECORDING ONE PASS, and at the end BOUNCED, SAVED AS with the file's name, or the reason it refused. While stock writes the WAV, its own screens show.
+BOUNCE shows the merge as inverted track names and on trig keys 1-8 (the track you bounce into red, merged tracks green, the rest dark) until the take ends, then PRESS PLAY, WAITS FOR PATTERN START or RECORDING ONE PASS, and at the end BOUNCED, SAVED AS with the file's name, or the reason it refused. While stock writes the WAV, its own screens show.
 
 ## Usage
 
@@ -43,11 +43,12 @@ Every piece of work runs on a key press, once a step while a take is armed, or a
 | One track: set its recorder's source to itself. Several: send the merged tracks to CUE for the take and record CUE | key press |
 | Set the length to the pattern's (or the track's) and arm for the next step 1 | key press |
 | Record, on the instrument's own tempo, scale and length | stock's recorder |
-| See that the take ended | once a step, only while armed |
+| See that the take ended | the UI tick, a few compares, only while armed |
+| Light trig keys 1-8 with the merge: stock's steady LED bytes for those keys, put back as stock last drew them when the window closes | the UI tick, only while BOUNCE is open or armed |
 | Make the active track a Flex machine playing the take, FX1 and FX2 off, one trig on step 1 at full length; mute the merged tracks; restore the CUE routing | one bounded edit |
 | Save the take as a WAV and assign the track's recorder buffer to it: stock's SAVE THIS RECORDING with ASSIGN TO SELF (the chain stock's SAVE ALL RECORDINGS runs), a name that is free, and stock's done callback | stock's card job after the take |
 
-It answers `ev_in_use` so it rests while nothing is armed, and contributes its BOUNCE row to the base's `ot_part_menu` table.
+It has no code in the frame interrupt (no detour, no `rests` hook), so there is nothing for `ev_in_use` to rest. Its UI tick compares its phase and returns while BOUNCE is closed. It contributes its BOUNCE row to the base's `ot_part_menu` table.
 
 ## Compatibility and limitations
 
@@ -57,15 +58,16 @@ It answers `ev_in_use` so it rests while nothing is armed, and contributes its B
 - With MASTER TRACK on, T8 carries the mix of T1-T7, so T8 cannot be a bounce destination then and is refused.
 - Seen in the emulator (TESTING.md): CUE and SRC3 = the track both carry a track after its FX. The pattern's trig and lock layout is mapped. Still open: the same on a unit, Studio mode cue, MAIN TO CUE, and whether a take follows the track's LEVEL.
 - The WAV is never deleted by Bounce: UNDO gives the track its old settings back and leaves the file on the card and the buffer's link to it. A later recording into the same buffer replaces the take in the buffer, as stock does.
-- 0.2.0 ran on one MKII; 0.3.0 has run in the emulator only (TESTING.md).
+- The trig key lamps are written in stock's steady LED bytes for keys 1-8 only while BOUNCE is open or armed, and patch no stock site. Another module that lights trig keys 1-8 at the same moment would be overdrawn until BOUNCE closes; none does today.
+- 0.3.0 ran on its developer's MKII; 0.4.0 has run in the emulator only (TESTING.md).
 
-### What the 0.3.0 prototype does and does not do yet
+### What the 0.4.0 prototype does and does not do yet
 
-0.2.0 ran on one MKII in RAM trials; 0.3.0 adds the WAV and the refusals below and has run only in the emulator so far ([TESTING.md](TESTING.md)). Its limits:
+0.3.0 ran on its developer's MKII in a RAM trial; 0.4.0 adds the trig key lamps ([TESTING.md](TESTING.md)). Its limits:
 
 - **The WAV needs a project save.** The file is written at once, but the project names it only after you save the project, as with stock's SAVE THIS RECORDING. A power cycle before that leaves the WAV on the card and the buffer empty.
 - **Passes over 64 master steps.** RLEN counts at most 64 master 16ths (4 bars at 1X), so a longer pass is refused with PASS OVER 64 STEPS.
-- **Trig key lamps.** The merge shows in the BOUNCE window only. Stock redraws the trig lamps every step, so lighting them needs a lamp hook in the base that several modules can share; Bounce does not patch that stock site on its own.
+- **Trig key lamps.** While the sequencer plays, stock redraws the trig keys each step; Bounce redraws its lamps on the next UI tick, so a key may flicker for up to 1/60 s.
 - **Modwerk machines.** A Grain or synth track is bounced as it sounds; only the machine chooser switches a track off one (the base runs the machine's own leave), so you pick FLEX there yourself after the take, and STATIC before RESET TRACK.
 - **Merged lengths.** The take runs until the merged tracks' passes meet (2 bars and 3 bars: 6 bars). Past 64 master steps it takes the longest pass instead, and the window reads PASS *n* (LONGEST). In PER TRACK mode the bounced track's length becomes the take's, at 1X.
 - **Cue levels.** A merged track records at its cue level, so one at 0 is refused (T*n* CUE LEVEL IS 0). Other cue levels are taken as they are.
@@ -77,7 +79,7 @@ See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-Design and code by @seniorspiz, MIT (LICENSE). Track Solo's lamp handling and Stem Rec's recorder window are the nearest patterns; no code is taken from them. The stock addresses and the recorder mailbox word come from octabam's FREE LOOP adapter and firmware notes; the stock text call and the per-step lock index are as Pattern Sample Locks (twwwy) uses them, written anew here. The recorder length, end-of-take and pattern length findings come from Sam Banks' RLEN PLEN notes in octabam and from octabam's firmware notes (Bryan T, Tim Hastie).
+Design and code by @seniorspiz, MIT (LICENSE). Track Solo's LED level handling and Stem Rec's recorder window are the nearest patterns; no code is taken from them. The stock addresses and the recorder mailbox word come from octabam's FREE LOOP adapter and firmware notes; the stock text call and the per-step lock index are as Pattern Sample Locks (twwwy) uses them, written anew here. The recorder length, end-of-take and pattern length findings come from Sam Banks' RLEN PLEN notes in octabam and from octabam's firmware notes (Bryan T, Tim Hastie).
 
 ## Screens and audio
 

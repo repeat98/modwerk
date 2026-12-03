@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (c) 2026 seniorspiz
  *
- * Bounce, OS 1.40C: record tracks for one pattern pass into the active track's
+ * Bounce In Place, OS 1.40C: record tracks for one pattern pass into the active track's
  * recorder buffer, then make that track a Flex machine playing the take.
- * Prototype 0.3.0: 0.2.0 ran on one MKII; 0.2.1 and 0.3.0 in the emulator only (TESTING.md).
+ * Prototype 0.4.0: 0.3.0 ran on one MKII; 0.4.0 (the trig key lamps) in the emulator only (TESTING.md).
  *
  * DOWN+REC (or FUNC+PART > BOUNCE > BOUNCE TRACK) opens BOUNCE. Trig keys 1-8
  * add or remove tracks to merge; YES arms; NO closes or cancels.
@@ -121,6 +121,16 @@
 #define FILE_EXISTS 0x46c823fau   /* long: the file-exists test, (path) */
 #define MASTER_TRACK 0x80000034u  /* nonzero: T8 is the master track (STORAGE.md) */
 #define CUE_LEVEL   0x80000c51u   /* + 2t: the track's cue level (MIDI.md, CC 47) */
+
+/* ---- the trig key lamps (octabam docs/firmware/PANEL.md section 8, KEYMAP.md "LED colours"):
+ * trig key n is LED id 2(n-1) red, 2(n-1)+1 green, eight ids a bitmap byte. The panel shows
+ * STEADY ^ TIMED; set_led's countdowns own TIMED, stock's drawers STEADY. ---- */
+#define LED_LOCK    0x460ba9c0u   /* the LED semaphore set_led takes */
+#define LED_STEADY  0x460ba98cu
+#define LED_TIMED   0x460ba9aeu
+#define LED_FLUSH   0x400136a8u   /* (): sends the rows that changed; with LED_LOCK held */
+#define LOCK_TAKE   0x400009f4u
+#define LOCK_GIVE   0x40000ab4u
 
 #define K_DOWN 0x20
 #define K_REC  0x29
@@ -551,6 +561,37 @@ static void undo(void)
     show("UNDONE");
 }
 
+/* ---- the trig key lamps: while BOUNCE is open or armed, keys 1-8 show the merge (the track
+ * red, merged tracks green, the rest dark). Stock's steady bytes are kept as stock last drew
+ * them and put back when the window closes; stock's own drawing comes back on its next pass.
+ * Nothing runs while the lamps are stock's. ---- */
+static uint8_t lamps_on, lamp_stock[2], lamp_mine[2];
+
+static void lamps(void)
+{
+    unsigned want = phase == SELECT || phase == WAIT_PLAY || phase == ARMED || phase == RECORDING;
+    if (!want && !lamps_on) return;
+    unsigned changed = 0;
+    call1(LOCK_TAKE, LED_LOCK);
+    for (unsigned r = 0; r < 2u; ++r) {
+        uint8_t now = U8(LED_STEADY + r), v = 0;
+        if (!lamps_on || now != lamp_mine[r]) lamp_stock[r] = now;   /* stock drew since */
+        if (want) {
+            for (unsigned k = 0; k < 4u; ++k) {
+                unsigned t = r * 4u + k;
+                if (t == arm.track) v |= (uint8_t)(1u << (2u * k));
+                else if (arm.merged & (1u << t)) v |= (uint8_t)(2u << (2u * k));
+            }
+            v ^= U8(LED_TIMED + r);     /* a stock flash on these keys must not invert them */
+        } else v = lamp_stock[r];
+        if (v != now) { U8(LED_STEADY + r) = v; changed = 1; }
+        lamp_mine[r] = v;
+    }
+    if (changed) call0(LED_FLUSH);
+    call1(LOCK_GIVE, LED_LOCK);
+    lamps_on = (uint8_t)want;
+}
+
 /* ---- hooks ---- */
 void module_tick(struct modwerk_runtime_api *api)
 {
@@ -564,6 +605,7 @@ void module_tick(struct modwerk_runtime_api *api)
     } else if (phase == PICK_FLEX) pick_tick();
     else if (phase == SAVING) saving_tick();
     else if (phase == MESSAGE && ++shown_ticks > 90u) close_view();
+    lamps();
     /* The readout: phase, merged tracks, transport, the track's recorder, UNDO ready. */
     api->value = (uint32_t)phase << 24 | (uint32_t)arm.merged << 16 | (U32(TRANSPORT) ? 0x200u : 0)
                | (recording(arm.track) ? 0x100u : 0) | undo_ready;

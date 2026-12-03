@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.0-experimental",
+    "date": "2026-12-03",
+    "changes": [
+      "Renamed Bounce In Place.",
+      "While BOUNCE is open or armed, trig keys 1-8 light up: the track you bounce into red, merged tracks green.",
+      "0.3.0 ran on its developer's MKII and worked as reported."
+    ]
+  },
+  {
     "version": "0.3.0-experimental",
     "date": "2026-12-03",
     "changes": [
