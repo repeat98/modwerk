@@ -40,8 +40,9 @@ Read with `m68k-elf-objdump -m m68k:cfv4e` from the main OS section, `address = 
 - **The page.** CTRL1 SETUP is a window. 0x40059620 builds it (or jumps to its destroy function when it exists) and
   keeps it at 0x400bc9ba; its descriptor holds the destroy function 0x400567e0 and the draw 0x4003f9ac. CTRL2 has the
   same layout: build 0x4005948c, destroy 0x400567b8, draw 0x4003f490 (its window address is not read yet).
-- **CTRL1 callbacks.** 0x4004acf8 and 0x4004ad80 redraw CTRL1 on event 1 and open an edit overlay through
-  0x4006d57c. The panel event that reaches them has not been confirmed.
+- **MIDI-learn candidates.** The four records at 0x400bc6ec use 0x4004ad80, and the six at 0x400bc9e6 use
+  0x4004acf8. On event 1, these set the learn index to 0-3 and 4-9 respectively and open an edit overlay through
+  0x4006d57c; both call the CTRL1 redraw. This is a static reading, not a unit trace of the event that reaches them.
 - **Correction: 0x4004ae08.** An earlier revision called this the CTRL value writer. It writes NOTE SETUP, redraws
   through 0x40036548 and sends bank and program changes. The CTRL writers and the CTRL2 row callback are instead
   listed in [MIDI_TRACKS.md](../sdk/octabam/docs/MIDI_TRACKS.md): 0x4003fd34, 0x4003f80c and
