@@ -312,16 +312,18 @@ class SiteEventTests(unittest.TestCase):
             for d in module.detours:
                 if d.symbol in replaced:
                     continue
+                guard_length = len(d.expect)
+                guard_sha256 = hashlib.sha256(d.expect).hexdigest() if isinstance(d.expect, bytes) else d.expect.sha256
                 # a machine port's retarget narrows the guard its package carries (machine_ports.ported)
-                guard = retarget[d.symbol]['guardLength'] if d.symbol in retarget else d.expect.length
+                guard = retarget[d.symbol]['guardLength'] if d.symbol in retarget else guard_length
                 for at, site in reg['sites'].items():
                     if d.site < at + site['length'] and at < d.site + max(d.pad_to or 6, guard):
                         kind = next(e['kind'] for e in reg['events'] if e['site'] == at)
                         if kind == 'take':  # a taker's detour starts on the site and covers it; the base keeps the guard
-                            self.assertTrue(d.site == at and max(d.pad_to or 6, d.expect.length) >= site['length'],
+                            self.assertTrue(d.site == at and max(d.pad_to or 6, guard_length) >= site['length'],
                                             '%s %s' % (module.name, d.symbol))
                         else:
-                            self.assertEqual((d.site, d.pad_to, d.expect.length, d.expect.sha256), (at, site['length'], site['length'], site['guard']),
+                            self.assertEqual((d.site, d.pad_to or 6, guard_length, guard_sha256), (at, site['length'], site['length'], site['guard']),
                                              '%s %s' % (module.name, d.symbol))
                         met.add((module.name, d.symbol))
         # Migrated FM/poly/quantizer note and boot detours subscribe instead (replaces above); these still patch sites.

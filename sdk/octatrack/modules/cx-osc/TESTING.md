@@ -17,3 +17,13 @@ Command: `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry
 - Result: passed
 
 Left for the developer at the unit: listening (how it sounds and plays, timing by ear), MIDI, scenes and recording, the module beside the other modules installed on the unit, the Keep, the power cycle and what survives it.
+
+### Release test procedure, 2026-12-04
+
+Build: revision `406da3692869` with uncommitted changes; package SHA-256 `24712ac8509ece68048eff8ea503ea90e15b7643649d880e01a227c5ce701fce` (base 0.8.7, FM take rests #2603). Command: `npm run test:procedure -- cx-osc`.
+
+The procedure stopped at preflight step 6: the connected-unit session reported `Bench: err the unit is away`. No procedure steps ran; this is not hardware evidence for this package. Full generated record: `/var/folders/sg/1jwbnfbs6_34d8qg69b_28rc0000gn/T/modwerk-procedure/cx-osc-2026-12-04-406da369/procedure.md`.
+
+Edge cases: not run because the unit was away. Remaining on-unit work: coexistence with FM Synth on hooks 69–90, listening, MIDI/chromatic input, loader rollback and expiry, DSP admission, USB disconnect/reconnect, Part/project save, Keep and power-cycle persistence.
+
+Guides: `docs/TEST_PROCEDURE.md` correctly stopped before touching the unit when the shared bench reported it away. No guide change needed.
