@@ -41,7 +41,7 @@ type Split = Lock['split']
  * and pattern items, the bytes after the store's header, how many of each item there are, and a new lockfile's split. */
 type Machine = { fixed: Record<string, number>; fromCore: [string, Record<string, number>][]; live: Split; bytes: number; items: Split; split: Split }
 const MACHINES: Record<string, Machine> = {
-  'analog-rytm-mk2': { fixed: { sound: 24, kit: 64, global: 40 }, fromCore: [['0.3', { sound: 56 }]], live: { track: 512, pattern: 512 }, bytes: 4342, items: { track: 1677, pattern: 129 }, split: { track: 2, pattern: 4 } },
+  'analog-rytm-mk2': { fixed: { sound: 24, kit: 64, global: 40 }, fromCore: [['0.3', { sound: 56 }], ['0.7.2', { sound: 64 }]], live: { track: 512, pattern: 512 }, bytes: 4342, items: { track: 1677, pattern: 129 }, split: { track: 2, pattern: 4 } },
   'analog-four-mk2': { fixed: { sound: 32, kit: 128, global: 64 }, fromCore: [], live: { track: 512, pattern: 512 }, bytes: 4342, items: { track: 774, pattern: 129 }, split: { track: 2, pattern: 4 } },
 }
 

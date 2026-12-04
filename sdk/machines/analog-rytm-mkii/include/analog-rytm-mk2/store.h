@@ -7,7 +7,7 @@
  * 0 until it is set, and also when the stored data was written by a different layout.
  *
  *   scope    item              index          room per item
- *   sound    the live sound    unused         56 bits
+ *   sound    the live sound    unused         64 bits (56 on a base before 0.7.2)
  *   kit      the live kit      unused         64 bits
  *   global   unused            slot 0..3      40 bits
  *   track    the live pattern  track 0..12    as the build's split gives

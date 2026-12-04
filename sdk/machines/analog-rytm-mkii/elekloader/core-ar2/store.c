@@ -2,9 +2,11 @@
 // Analog Rytm core (Modwerk): mod storage, the fields modules declare (analog-rytm-mk2/store.h).
 //
 // Where a field's bytes live:
-// - sound: three spare bytes of the live sound (+0x6d..+0x6f) and the low bytes of its four velocity-route amount
-//   words (+0x71, +0x74, +0x77, +0x7a), which stock only ever holds at 0 (route.s keeps them from stock's readers and
-//   writers). Stored in the stored sound's +0x70..+0x7b, with the layout ID and the generation between them.
+// - sound: three spare bytes of the live sound (+0x6d..+0x6f), the low bytes of its four velocity-route amount
+//   words (+0x71, +0x74, +0x77, +0x7a) and of its first aftertouch route's (+0x8d), which stock only ever holds
+//   at 0 (route.s keeps them from stock's readers and writers). Stored in the stored sound's +0x70..+0x7b, with
+//   the layout ID and the generation between them, and the eighth byte in +0x65 (the low byte of the LFO
+//   destination's word, which stock saves as 0 and never loads).
 // - kit: the live kit's FX words 38..41 (+0x796..+0x79d), stored in the stored kit's FX record + 0x50..+0x5c.
 // - global: core_store_globals, stored in the five spare bytes at the end of each stored global slot.
 // - track and pattern: 64 spare bytes per track and per pattern in the live pattern.
@@ -72,6 +74,7 @@ extern void (*const ev_project[])(int how, unsigned dropped);
 #define SND_ID 0x73u
 #define SND_GEN 0x77u
 #define SND_F3 0x78u                      // field bytes 3..6
+#define SND_F7 0x65u                      // field byte 7
 #define FX_F 0x50u                        // kit field bytes 0..7
 #define FX_ID 0x58u
 #define FX_GEN 0x5cu
@@ -315,7 +318,7 @@ static u8 *stored_kit(u8 *kit)
 
 static u8 *sound_byte(u8 *sound, unsigned k)
 {
-    return k < 3 ? sound + 0x6d + k : sound + 0x71 + 3 * (k - 3);
+    return k < 3 ? sound + 0x6d + k : k < 7 ? sound + 0x71 + 3 * (k - 3) : sound + 0x8d;
 }
 
 static u8 *track_home(u8 *pattern, unsigned t)
@@ -342,6 +345,7 @@ static void sound_out(u8 *dst, u8 *live)
         dst[SND_F0 + k] = *sound_byte(live, k);
     for (unsigned k = 3; k < 7; k++)
         dst[SND_F3 + k - 3] = *sound_byte(live, k);
+    dst[SND_F7] = *sound_byte(live, 7);
     put32(dst + SND_ID, core_store_ids[0]);
     dst[SND_GEN] = gen(STORE_SOUND);
 }
@@ -352,6 +356,7 @@ static void sound_in(u8 *live, const u8 *src, int valid)
         *sound_byte(live, k) = valid ? src[SND_F0 + k] : 0;
     for (unsigned k = 3; k < 7; k++)
         *sound_byte(live, k) = valid ? src[SND_F3 + k - 3] : 0;
+    *sound_byte(live, 7) = valid ? src[SND_F7] : 0;
 }
 
 static void kit_out(u8 *dst, u8 *live)
@@ -735,15 +740,19 @@ static void saved_as(u8 *dst, int flags)
             if (i == 128 && get32(dst + IMG_KIT_INDEX) != get32(S + IMG_KIT_INDEX))
                 break;
             copy(S + kit + KIT_FX + FX_F, dst + kit + KIT_FX + FX_F, 13);
-            for (unsigned j = 0; j < 12; j++)
+            for (unsigned j = 0; j < 12; j++) {
                 copy(S + kit + KIT_SOUND0 + SOUND_REC * j + SND_F0, dst + kit + KIT_SOUND0 + SOUND_REC * j + SND_F0, 12);
+                S[kit + KIT_SOUND0 + SOUND_REC * j + SND_F7] = dst[kit + KIT_SOUND0 + SOUND_REC * j + SND_F7];
+            }
         }
     }
     if (flags & 0x08)
         tagged_copy(S, dst, 0, TAGGED);
     if (flags & 0x20)
-        for (unsigned i = 0; i < 128; i++)
+        for (unsigned i = 0; i < 128; i++) {
             copy(S + IMG_SOUNDS + SOUND_REC * i + SND_F0, dst + IMG_SOUNDS + SOUND_REC * i + SND_F0, 12);
+            S[IMG_SOUNDS + SOUND_REC * i + SND_F7] = dst[IMG_SOUNDS + SOUND_REC * i + SND_F7];
+        }
 }
 
 int st_file_save(u8 *dst, void *live, int a, int flags, int progress)
