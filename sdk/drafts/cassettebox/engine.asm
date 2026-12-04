@@ -15,9 +15,10 @@
 ; one-pole, DECK's level), dropouts' gain and crackle, then MIX.
 ; DECK: STUDIO, HOME, POCKET, VHS (drift, flutter, drive, hiss, top, bump; VHS's
 ; negative bump cuts the lows).
-; AGE: 0 keeps the tape fresh; above it wears AGE << 6 a call (48-bit), full in
-; about 95 s at 127; wear lifts the drive, darkens the top and multiplies the
-; drift, flutter, hiss, dropouts, glitches and crackle.
+; AGE: 0 keeps the tape fresh; above it wears (AGE + 16) << 6 a call (48-bit);
+; wear lifts the drive, darkens the top, lowers the level and the bump, and
+; scales the drift, flutter, hiss, dropouts, glitches, crackle and the pinch
+; roller's thump (once a turn, about 0.9 Hz, a bump in speed and level).
 ;
 ; Knobs (value<<16): page 1 DRFT r6+0, FLUT r6+1, DRIV r6+2, HISS r6+3, GAPS
 ; r6+4, MIX r6+5; page 2 DECK slot 6 (r6+$c bits 16-23, 0-3), WIDE slot 7
@@ -36,6 +37,7 @@
 ;   $3c the dry (scratch)   $3d WIDE's phase offset   $3e right's wander   $3f the drive's target
 ;   $40-$5f DECK's tables, four words each: drift, flutter, their rates, drive, hiss, top, bump
 ;   $60 the call's loudest input, either channel (halved)   $61 the level follower (loud highs dull, the hiss breathes)
+;   $62 the pinch roller's phase   $63 the level (the roller's dip and wear's sag; it scales the dropout gain)
 ; Nothing above $63 is touched. Every product is the signed mpy/mac x0,y1
 ; form. Labels are cb and two characters, so none is another's prefix.
 ; CYCLES_FORWARD_BRANCHES
@@ -201,6 +203,7 @@ proc:
 cbw1:
         move    x:(r7+$04),a
         move    x:(r7+$2d),a0
+        add     #>$100000,b
         asr     #18,b,b
         add     b,a
         move    #>$7fffff,b
@@ -258,6 +261,63 @@ cbe2:
         move    a1,x:(r7+$61)
         clr     a
         move    a,x:(r7+$60)
+; ---- the pinch roller: its phase (by the call's length); a pulse an eighth of a turn wide ($3c); the speed bump
+; ($3b, from FLUT x g and wear) and the level ($63: 1 less the bump's dip and wear's sag)
+        move    #>$000ab3,y1
+        move    n7,x0
+        mpy     x0,y1,a
+        asr     #5,a,a
+        move    a0,x0
+        move    x:(r7+$62),a
+        add     x0,a
+        and     #>$7fffff,a
+        move    a1,x:(r7+$62)
+        bsr     cbtr
+        move    x0,a
+        sub     #>$600000,a
+        asl     #2,a,a
+        clr     b
+        cmp     b,a
+        tlt     b,a
+        move    a,x:(r7+$3c)
+        move    x:(r7+$22),x0
+        move    #>$00c000,y1
+        mpy     x0,y1,a
+        move    a,x0
+        move    x:(r7+$01),y1
+        mpy     x0,y1,a
+        asl     #1,a,a
+        move    a,x0
+        move    x0,b
+        move    x:(r7+$04),x0
+        move    #>$008000,y1
+        mac     x0,y1,b
+        move    b,y1
+        move    x:(r7+$3c),x0
+        mpy     x0,y1,a
+        move    a,x:(r7+$3b)
+        move    x:(r7+$22),x0
+        move    #>$07ae14,y1
+        mpy     x0,y1,a
+        move    a,x0
+        move    x:(r7+$01),y1
+        mpy     x0,y1,a
+        asl     #1,a,a
+        move    a,x0
+        move    x0,b
+        move    x:(r7+$04),x0
+        move    #>$0a3d71,y1
+        mac     x0,y1,b
+        move    b,y1
+        move    x:(r7+$3c),x0
+        mpy     x0,y1,b
+        move    #>$7fffff,a
+        sub     b,a
+        move    x:(r7+$04),x0
+        move    #>$266666,y1
+        mpy     x0,y1,b
+        sub     b,a
+        move    a,x:(r7+$63)
 ; ---- the deck's figures: the drive, the hiss, the top, the bump, the swings
         move    x:(r7+$27),a
         add     #>$50,a
@@ -312,7 +372,14 @@ cbe2:
         move    x:(r7+$3d),y1
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$14),y1
+; a dropout muffles before it dips: x f twice, f = the dropout gain without the level's sag
+        move    x:(r7+$14),b
+        add     #>$7fffff,b
+        move    x:(r7+$63),y1
+        sub     y1,b
+        move    b,y1
+        mpy     x0,y1,a
+        move    a,x0
         mpy     x0,y1,a
         move    a,x1
 ; loud highs dull out: the top x (1 - level x DRIV x HFSAT)
@@ -343,7 +410,12 @@ cbe2:
         move    a1,n1
         nop
         move    x:(r1+n1),x0
-        move    x0,x:(r7+$1b)
+        move    x0,a
+        move    x:(r7+$04),x0
+        move    #>$266666,y1
+        mpy     x0,y1,b
+        sub     b,a
+        move    a,x:(r7+$1b)
         move    x:(r7+$27),a
         add     #>$40,a
         move    a1,n1
@@ -459,6 +531,10 @@ cbe2:
         move    #>$6ccccd,y1
         mpy     x0,y1,a
         move    a,x:(r7+$20)
+        move    x:(r7+$1f),a
+        move    x:(r7+$3b),x0
+        add     x0,a
+        move    a,x:(r7+$3b)
 ; ---- left's head target, clamped, and its step a sample (a 16th of the way)
         move    x:(r7+$0a),a
         bsr     cbsn
@@ -473,7 +549,7 @@ cbe2:
         bsr     cbtr
         move    x:(r7+$31),y1
         mac     x0,y1,b
-        move    x:(r7+$1f),x0
+        move    x:(r7+$3b),x0
         move    x0,a
         add     a,b
         move    #>$100000,x0
@@ -518,7 +594,7 @@ cbe2:
         bsr     cbtr
         move    x:(r7+$31),y1
         mac     x0,y1,b
-        move    x:(r7+$1f),x0
+        move    x:(r7+$3b),x0
         move    x0,a
         add     a,b
         move    x:(r7+$28),x0
@@ -660,7 +736,8 @@ cbg6:
         mpy     x0,y1,a
         move    a,x:(r7+$18)
 cbg7:
-; ---- the runs: the first call snaps them; then the drive and MIX walk a 16th of the way a call, the dropout gain a 32nd
+; ---- the runs: the first call snaps them; then the drive and MIX walk a 16th of the way a call, the dropout gain
+; (x the level) a 32nd, a lost contact a quarter
         move    x:(r7+$2e),a
         tst     a
         bne     cbf1
@@ -676,10 +753,20 @@ cbf1:
         sub     x0,a
         asr     #4,a,a
         move    a,x:(r7+$13)
-        move    x:(r7+$1e),a
+        move    x:(r7+$1e),x0
+        move    x:(r7+$63),y1
+        mpy     x0,y1,a
+        move    a,x1
+        move    x1,a
         move    x:(r7+$14),x0
         sub     x0,a
-        asr     #9,a,a
+        move    x:(r7+$1e),b
+        move    #>$0ccccd,y1
+        cmp     y1,b
+        beq     cbf2
+        asr     #3,a,a
+cbf2:
+        asr     #6,a,a
         move    a,x:(r7+$15)
         move    x:(r7+$26),a
         move    x:(r7+$16),x0

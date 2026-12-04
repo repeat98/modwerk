@@ -16,17 +16,17 @@ DECK picks the machine: STUDIO, a good deck; HOME, a home stereo; POCKET, a pock
 | Page | Knob | Name | Range | Default | What it does |
 |---|---|---|---|---|---|
 | Main | A | DRFT | 0-127 | 32 | Drift: the tape speed's slow sway and wander. 0 is steady. |
-| Main | B | FLUT | 0-127 | 24 | Flutter: the fast shimmering wobble. |
+| Main | B | FLUT | 0-127 | 24 | Flutter: the fast shimmering wobble, and a worn pinch roller's faint thump in speed and level about once a second. |
 | Main | C | DRIV | 0-127 | 32 | Drive: saturation and compression, the tape pushed harder (and louder). Loud, bright passages dull out more, as real tape does. |
 | Main | D | HISS | 0-127 | 16 | Tape hiss, shaped by the deck. It breathes with the track: full under loud passages, down to about a third in the gaps. |
-| Main | E | GAPS | 0-127 | 0 | Dropouts: how often the level dips and muffles, as on creased or worn tape. Rare at low settings, frequent near 127. |
+| Main | E | GAPS | 0-127 | 0 | Dropouts: how often the level dips and muffles, as on creased or worn tape. Each one muffles before it dips and comes back bright last. Rare at low settings, frequent near 127. |
 | Main | F | MIX | 0-127 | 127 | Dry/tape blend. 127 is the tape alone, 0 the dry track. |
 | Setup | A | DECK | STUDIO, HOME, POCKET, VHS | HOME | The machine: its tone, head bump, saturation, hiss and how steady it runs. STUDIO is clean and steady, HOME duller with more hiss and a little warble, POCKET narrow, hissy, fluttery and crunchy, VHS an aged videotape: thin lows, a muffled top and a slow, deep warble. |
 | Setup | B | WIDE | 0-127 | 32 | Stereo: left and right drift and flutter apart, and the right head sits slightly misaligned. |
 | Setup | C | DUST | 0-127 | 0 | Crackle: soft pops, an occasional tick at low settings and a steady crackle near 127. |
-| Setup | D | GLCH | 0-127 | 0 | Glitches: now and then a speed swoop or a moment of lost head contact. Rare at low settings. |
+| Setup | D | GLCH | 0-127 | 0 | Glitches: now and then a speed swoop, or a moment of lost head contact that drops the sound nearly out. Rare at low settings. |
 | Setup | E | TONE | 0-127 | 0 | Darkens the top end, as worn heads or a cheap copy do. 0 is the deck's own. |
-| Setup | F | AGE | 0-127 | 0 | Wear over time. At 0 the knobs apply at once. Above 0 the tape starts clean, and drift, flutter, hiss, dropouts, crackle, glitches and TONE grow toward their knob positions, reaching them at half wear and going on to about twice them when worn out. As it wears the top also fades and the tape gets grainier, and a worn tape gains some hiss, dropouts, crackle and glitches of its own, even with those knobs at 0. Half wear takes about 48 s at 127, 1.5 minutes at 64 and 3 minutes at 32. The tape starts fresh when the effect is picked, the Part reloads or AGE goes back to 0. |
+| Setup | F | AGE | 0-127 | 0 | Wear over time. At 0 the knobs apply at once. Above 0 the tape starts clean, and drift, flutter, hiss, dropouts, crackle, glitches and TONE grow toward their knob positions, reaching them at half wear and going on to about twice them when worn out. As it wears the top fades, the tape gets grainier, quieter (about 3 dB when worn out) and thinner in the lows, the pinch roller thumps harder, and a worn tape gains some hiss, dropouts, crackle and glitches of its own, even with those knobs at 0. Half wear takes about 43 s at 127, 1.3 minutes at 64, 2 minutes at 32 and 6 minutes at 1. The tape starts fresh when the effect is picked, the Part reloads or AGE goes back to 0. |
 
 ## Usage
 
@@ -38,15 +38,15 @@ Select an audio track, hold FUNC and press FX1 (or FX2), turn LEVEL to CASSETTEB
 2. Raise DRFT and FLUT for a seasick warble, and DRIV to push the tape into saturation.
 3. Hold FUNC and press FX1, and try DECK on STUDIO, POCKET and VHS.
 4. Raise GAPS, DUST and GLCH for a worn, dropout-prone tape.
-5. Set GAPS, DUST and the others where you'd like the tape to end up, then turn AGE up and let the pattern play. The tape starts clean and degrades toward those settings over a minute or two, then keeps getting worse.
+5. Set GAPS, DUST and the others where you'd like the tape to end up, then turn AGE up and let the pattern play. The tape starts clean and degrades toward those settings over a minute or two (up to about 6 minutes at low AGE), then keeps getting worse.
 
 ## Compatibility and limitations
 
 - FX1 or FX2, any audio track. It uses 1,024 words of its slot's buffer.
 - The tape sits 5.8 ms (256 samples) behind the track, so the speed can sway both ways. The dry signal is read at the same delay, so MIX blends without combing, and MIX 0 is the dry track 5.8 ms late.
 - With HISS, DUST and AGE at 0, silence in gives exact silence out. With HISS or DUST up, or once AGE has worn the tape, it hisses and crackles when the track is quiet, as real tape does.
-- Wear isn't saved: the tape starts fresh when the effect is picked or the Part reloads. Moving AGE off 0 starts a clean tape at once, so the knobs' character fades away and then grows back as it wears; at low AGE that takes a long time (half wear in about 1.7 hours at AGE 1).
-- Dropouts and glitches glide in and out over about 10 ms, so short ones are gentler than their full depth: a lost head contact dips to roughly a third or half the level rather than near silence.
+- Wear isn't saved: the tape starts fresh when the effect is picked or the Part reloads. Moving AGE off 0 starts a clean tape at once, so the knobs' character fades away and then grows back as it wears (half wear in about 6 minutes even at AGE 1).
+- Dropouts glide in and out over about 10 ms, so short ones are gentler than their full depth. A lost head contact drops out faster (about 1.5 ms) and reaches near silence, then glides back.
 - With several Cassettebox instances, each has its own hiss and random events (seeded by its slot), so their dropouts don't line up.
 - It prefers effect id 10, as Fuzzbox, Glitchbox, Loopbox, Grainbox and Midiverb do. Over USB the base gives each its own id; in a card set only one of them fits.
 
@@ -64,5 +64,5 @@ None yet.
 
 ## Develop
 
-- Hear it: `npm run module:dev -- cassettebox --cycles 314 --cycles-kind executed --state 100 --buffer 1024 --slots both`.
+- Hear it: `npm run module:dev -- cassettebox --cycles 325 --cycles-kind executed --state 100 --buffer 1024 --slots both`.
 - Check it: `npm run module:doctor -- --draft cassettebox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.

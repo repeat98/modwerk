@@ -41,7 +41,7 @@
       "name": "FLUT",
       "default": 24,
       "count": 128,
-      "doc": "Flutter: the fast shimmering wobble; 0 none.",
+      "doc": "Flutter: the fast shimmering wobble and a worn pinch roller's thump; 0 none.",
       "labels": null
     },
     {
@@ -116,7 +116,7 @@
       "name": "AGE",
       "default": 0,
       "count": 128,
-      "doc": "Wear over time: 0 applies the knobs at once; above, the tape starts clean and the artifacts grow toward the knobs (reached at half wear, about 48 s at 127), then on to twice them worn out.",
+      "doc": "Wear over time: 0 applies the knobs at once; above, the tape starts clean and the artifacts grow toward the knobs (reached at half wear, about 43 s at 127, 6 minutes at 1), then on to twice them worn out, quieter and thinner.",
       "labels": null
     }
   ],

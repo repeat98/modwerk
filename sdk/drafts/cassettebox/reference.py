@@ -76,7 +76,7 @@ CLICK = 0x0c0000        # crackle's loudest pop (before playback's low-pass soft
 CDECAY = 0x4ccccd       # a click falls to 0.6 a sample
 HICCUP = 48 << 12       # a speed hiccup's largest swoop, Q11.12 samples (the head glides to it)
 GL_DECAY = 0x6ccccd     # its target settles at 0.85 a call; the head follows a 16th of the way (peaking near a quarter of HICCUP)
-CONTACT = 0x0ccccd      # a lost head contact leaves 0.1
+CONTACT = 0x0ccccd      # a lost head contact leaves 0.1, reached quickly (its glide 8 times a dropout's)
 WIDE_PH = 0x200000      # WIDE 127 puts the right channel's drift a quarter cycle and its flutter half a cycle away
 AZ = 3 << 12            # and its head 3 samples late (misaligned azimuth)
 LCG_A, LCG_C = 1664525, 0x6ef35f
@@ -85,6 +85,12 @@ WEAR_BASE = ((0x24, 16 << 16), (0x25, 24 << 16), (0x29, 20 << 16), (0x2a, 10 << 
 HFSAT = 0x600000        # loud highs dull out: at full level and DRIV 127 the top's coefficient falls to 0.25
 BREATH, BREATH_R = 0x2ccccd, 0x533333   # the hiss breathes with the level: 0.35 in silence, whole at full level
 STEPMAX = 246           # the head's step a sample at most, Q11.12 (6 % speed): a sudden knob change glides
+AGE_MIN = 16 << 16      # wear's speed is AGE + 16: AGE 1 reaches half wear in about 6 minutes, AGE 127 in about 43 s
+THR = round(0.9 * 16 / FS * Q)   # the pinch roller turns about 0.9 times a second
+TH_S, TH_SW = 12 << 12, 8 << 12  # its speed bump at FLUT 127 (x g), and what full wear adds, Q11.12 samples
+TH_L, TH_LW = 0x07ae14, 0x0a3d71 # its level dip at FLUT 127 (x g, 0.06), and what full wear adds (0.08)
+WEAR_LVL = 0x266666     # full wear leaves the tape 0.7 as loud (-3 dB)
+WEAR_BUMP = 0x266666    # and its head bump 0.3 lower (thinner lows)
 SNAP = 64               # a filter state or click this close to zero is zero (once a call)
 LFSR_TAPS = 0xe10000       # x^24 + x^23 + x^22 + x^17 + 1, maximal: period 2^24 - 1
 SEED = 0x2b1d5f
@@ -160,11 +166,11 @@ class Model:
         x[0x2b] = p.get(0xe, 0) & 0x7f0000                           # TONE
         x[0x2c] = (p.get(0xe, 0) & 0x00ff00) << 8                    # AGE
         deck = x[0x27]
-        # ---- wear: AGE 0 keeps the tape fresh; above, it wears AGE << 6 a call (48-bit), full in about 95 s at 127
+        # ---- wear: AGE 0 keeps the tape fresh; above, it wears (AGE + 16) << 6 a call (48-bit)
         if x[0x2c] == 0:
             x[0x04] = x[0x2d] = 0
         else:
-            wv = (x[0x04] << 24 | (x[0x2d] & 0xffffff)) + (x[0x2c] << 6)
+            wv = (x[0x04] << 24 | (x[0x2d] & 0xffffff)) + ((x[0x2c] + AGE_MIN) << 6)
             if wv > 0x7fffff << 24:
                 wv = 0x7fffff << 24
             x[0x04], x[0x2d] = wv >> 24, wv & 0xffffff
@@ -180,15 +186,26 @@ class Model:
         x[0x61] = hi(((ld(p2) - ld(x[0x61])) >> (2 if p2 > x[0x61] else 6)) + ld(x[0x61]))
         x[0x60] = 0
         env = x[0x61]
+        # ---- the pinch roller: once a turn a short bump (an eighth of the turn) in speed and level, from FLUT (x g)
+        # and wear; the level ($63) also sags with wear
+        x[0x62] = (x[0x62] + ((THR * n) >> 4)) & 0x7fffff
+        pulse = max(0, lim(w56((ld(tri(x[0x62])) - ld(0x600000)) << 2)))
+        amt_s = lim(ld(more(lim(mpy(x[0x22], TH_S)))) + mpy(wear, TH_SW))
+        sp = lim(mpy(pulse, amt_s))
+        amt_l = lim(ld(more(lim(mpy(x[0x22], TH_L)))) + mpy(wear, TH_LW))
+        x[0x63] = lim(ld(0x7fffff) - mpy(pulse, amt_l) - mpy(wear, WEAR_LVL))
         # ---- the deck's figures this call
         drv = lim(ld(DRVB[deck]) + mpy(x[0x23], DRVR) + mpy(wear, WEAR_DRV))
         hiss = more(lim(mpy(x[0x24], HISSB[deck])))
         tonef = lim(ld(0x7fffff) - mpy(more(x[0x2b]), TONE_K))
         wearf = lim(ld(0x7fffff) - mpy(wear, WEAR_HF))
-        chf = lim(mpy(lim(mpy(lim(mpy(HFC[deck], tonef)), wearf)), x[0x14]))   # muffled as a dropout dips
+        # a dropout muffles before it dips and comes back bright last: the top follows its gain (without the level's
+        # sag) squared
+        f = lim(ld(x[0x14]) + ld(0x7fffff) - ld(x[0x63]))
+        chf = lim(mpy(lim(mpy(lim(mpy(lim(mpy(HFC[deck], tonef)), wearf)), f)), f))
         chf = lim(mpy(chf, lim(ld(0x7fffff) - mpy(env, lim(mpy(x[0x23], HFSAT))))))   # loud highs dull out
         hiss = lim(mpy(hiss, lim(ld(BREATH) + mpy(env, BREATH_R))))                  # the hiss breathes
-        x[0x1a], x[0x1b], x[0x1c] = chf, BUMP[deck], hiss
+        x[0x1a], x[0x1b], x[0x1c] = chf, lim(ld(BUMP[deck]) - mpy(wear, WEAR_BUMP)), hiss
         wowd = more(lim(mpy(x[0x21], WOWD[deck])))
         fltd = more(lim(mpy(x[0x22], FLTD[deck])))
         # ---- nine random words a call, always in this order
@@ -203,11 +220,12 @@ class Model:
         drift_r = lim(ld(x[0x0c]) + mpy(lim(ld(x[0x0d]) - ld(x[0x0c])), wide))
         x[0x1f] = hi(((ld(x[0x20]) - ld(x[0x1f])) >> 4) + ld(x[0x1f]))
         x[0x20] = lim(mpy(x[0x20], GL_DECAY))
+        hs = lim(ld(x[0x1f]) + ld(sp))                              # the hiccup and the pinch roller's bump
         for ch, (dw, ds, dr, wph, fph, az) in enumerate((
                 (0x06, 0x08, x[0x0c], x[0x0a], x[0x0b], 0),
                 (0x07, 0x09, drift_r, x[0x0a] + off, x[0x0b] + 2 * off, lim(mpy(wide, AZ))))):
             a = ld(D0 << 12) + mpy(wowd, sine(wph)) + mpy(lim(w56(ld(wowd) >> 1)), dr) + mpy(fltd, tri(fph))
-            a = a + ld(x[0x1f]) + ld(az)
+            a = a + ld(hs) + ld(az)
             t = lim(a)
             t = max(DMIN, min(DMAX, t))
             x[ds] = max(-STEPMAX, min(STEPMAX, lim(w56((ld(t) - ld(x[dw])) >> 4))))   # the head never lurches
@@ -233,7 +251,8 @@ class Model:
             x[0x12], x[0x16] = drv, x[0x26]
             x[0x2e] = 1
         x[0x13] = lim(w56((ld(drv) - ld(x[0x12])) >> 4))
-        x[0x15] = lim(w56((ld(x[0x1e]) - ld(x[0x14])) >> 9))
+        tgt = lim(mpy(x[0x1e], x[0x63]))                            # the dropout's gain x the level
+        x[0x15] = lim(w56((ld(tgt) - ld(x[0x14])) >> (6 if x[0x1e] == CONTACT else 9)))
         x[0x17] = lim(w56((ld(x[0x26]) - ld(x[0x16])) >> 4))
         # truncating one-poles and the click's decay can stick a few LSB off zero: within SNAP (-102 dBFS) they are zero
         for wd in (0x0e, 0x0f, 0x10, 0x11, 0x18):

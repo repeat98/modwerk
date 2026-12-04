@@ -262,15 +262,60 @@ class Behaviour(unittest.TestCase):
         self.assertGreater(hi, 15 * max(lo, 1))
 
     def test_dropouts_glide(self):
-        # a dip moves the gain at most about a 512th of the way a sample: no click
+        # a dropout moves the gain at most about a 512th of the way a sample (no click); a lost head contact glides
+        # eight times faster, at most a 64th, and so reaches near its 0.1
+        def worst_step(**kw):
+            m = R.Model()
+            row = R.pblock(knobs(QUIET, **kw))
+            worst, low = 0, 0x7fffff
+            for _ in range(20000):
+                before = m.x[0x14]
+                m.call([(0, 0)] * 16, row)
+                worst = max(worst, abs(m.x[0x14] - before))
+                low = min(low, m.x[0x14])
+            return worst, low
+        gap, _ = worst_step(gaps=127)
+        self.assertLess(gap, 0x7fffff * 16 // 512 + 64)
+        contact, low = worst_step(glch=127)
+        self.assertLess(contact, 0x7fffff * 16 // 64 + 64)
+        self.assertGreater(contact, 0x7fffff * 16 // 512 + 64)
+        self.assertLess(low, 0x1c0000)     # a lost contact dips below 0.22 (it reached 0.3 to 0.5 at the slow glide)
+
+    def test_low_age_still_wears(self):
+        # wear's speed is AGE + 16: AGE 1 wears 17/143 as fast as 127, so half wear takes about 6 minutes, not hours
+        def wear(age, calls=2000):
+            m = R.Model()
+            row = R.pblock(knobs(QUIET, age=age))
+            for _ in range(calls):
+                m.call([(0, 0)] * 16, row)
+            return m.x[0x04]
+        self.assertAlmostEqual(wear(1) / wear(127), 17 / 143, places=2)
+        half = 0x400000 / (wear(1) / 2000) * 16 / R.FS
+        self.assertTrue(300 < half < 420, half)
+
+    def test_pinch_roller_thumps(self):
+        # FLUT 127 on a fresh tape: the level dips about 6 % once a turn (about 0.9 Hz), and rests at 1 between
         m = R.Model()
-        row = R.pblock(knobs(QUIET, gaps=127, glch=127))
-        worst = 0
-        for _ in range(20000):
-            before = m.x[0x14]
+        row = R.pblock(knobs(QUIET, flut=127))
+        levels = []
+        for _ in range(int(R.FS / 16 * 3)):
             m.call([(0, 0)] * 16, row)
-            worst = max(worst, abs(m.x[0x14] - before))
-        self.assertLess(worst, 0x7fffff * 16 // 512 + 64)
+            levels.append(m.x[0x63])
+        lo = min(levels)
+        self.assertTrue(0x7fffff * 0.93 < lo < 0x7fffff * 0.96, lo / 0x7fffff)
+        self.assertEqual(max(levels), 0x7fffff)
+        dips = sum(1 for a, b in zip(levels, levels[1:]) if a == 0x7fffff and b < a)
+        self.assertIn(dips, (2, 3))
+
+    def test_a_worn_tape_is_quieter_and_thinner(self):
+        # full wear: the level at most 0.7 plus the roller's dip, and the bump 0.3 lower
+        m = R.Model()
+        m.x[0x04] = 0x7fffff
+        m.x[0x2d] = 0xffffff
+        row = R.pblock(knobs(QUIET, age=127, deck=1))
+        m.call([(0, 0)] * 16, row)
+        self.assertLessEqual(m.x[0x63], 0x7fffff * 0.7 + 2)
+        self.assertLess(m.x[0x1b], R.BUMP[1] - 0x260000)
 
     def test_the_head_stays_in_its_line(self):
         x = noise(4, 16 * 3000)

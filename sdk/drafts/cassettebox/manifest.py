@@ -45,7 +45,7 @@ MODULE = Module(
         Param(b"DRFT", D["DRFT"], 128, active=True, formatter=P,
               doc="drift: the tape speed's slow wander and sway; 0 steady"),
         Param(b"FLUT", D["FLUT"], 128, active=True, formatter=P,
-              doc="flutter: the fast shimmering wobble; 0 none"),
+              doc="flutter: the fast shimmering wobble and a worn pinch roller's thump; 0 none"),
         Param(b"DRIV", D["DRIV"], 128, active=True, formatter=P,
               doc="drive: saturation and compression, the tape pushed harder (and louder); loud highs dull out more"),
         Param(b"HISS", D["HISS"], 128, active=True, formatter=P,
@@ -65,7 +65,7 @@ MODULE = Module(
         Param(b"TONE", D["TONE"], 128, active=True, formatter=P,
               doc="darkens the top end, as worn heads or a cheap copy do; 0 the deck's own"),
         Param(b"AGE", D["AGE"], 128, active=True, formatter=P,
-              doc="wear over time: 0 applies the knobs at once; above, the tape starts clean and the artifacts grow toward the knobs (reached at half wear, about 48 s at 127), then on to twice them worn out"),
+              doc="wear over time: 0 applies the knobs at once; above, the tape starts clean and the artifacts grow toward the knobs (reached at half wear: about 43 s at 127, 6 minutes at 1), then on to twice them worn out, quieter and thinner"),
     ),
 
     dsp=DspSection(
