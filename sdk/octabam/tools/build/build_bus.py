@@ -2023,7 +2023,8 @@ def main():
     # FX1 (which shares the dispatch tables) whole.
     _omitted = [m for m in remix_modules().values()
                 if m.menu is not None and m.key not in REMIX.modules
-                and not m.is_stock]
+                and not m.is_stock and m.menu.fx2_id < remix_registry.CARD_FX_IDS
+                and m.menu.fx2_id not in NEW_IDS.values()]
     # ⚠️ A REPLACEMENT THAT IS NOT IN THIS REMIX LEAVES STOCK ALONE. Aliasing
     # its id to the fallback would take the stock effect away from BOTH menus
     # -- which is exactly what happened for four days when Rungs sat on
