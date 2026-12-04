@@ -1,6 +1,6 @@
 import { useContext, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { isBetaModule } from '../catalog/availability'
-import { moduleCaution } from '../catalog/module-cautions'
+import { moduleStage } from '../catalog/module-cautions'
 import { refusesAdd, type AddBlock } from '../catalog/add-blocks'
 import { moduleBuildPending } from '../catalog/build-support'
 import { moduleHardwareEvidence } from '../catalog/module-evidence'
@@ -82,10 +82,10 @@ export function CardProof({ stability, statistics, name, compared, canCompare, o
   </div>
 }
 
-// A flagged module (module-cautions.ts) carries a warning badge; the reason is in its title and read out to screen readers.
-export function CautionBadge({ id, descriptionId }: { id: string; descriptionId?: string }) {
-  const caution = moduleCaution(id)
-  return caution ? <span id={descriptionId} className="module-caution-badge" data-tier={caution.tier} title={caution.detail}><Icon name="warn" size={11} />{caution.badge}<span className="sr-only">. {caution.detail}</span></span> : null
+// Live or Studio (module-cautions.ts moduleStage); the reason is in the badge's title and read out to screen readers.
+export function StageBadge({ id, descriptionId }: { id: string; descriptionId?: string }) {
+  const stage = moduleStage(id)
+  return stage ? <span id={descriptionId} className="module-stage-badge" data-stage={stage.stage} title={stage.detail}><Icon name={stage.stage === 'live' ? 'play' : 'sliders'} size={11} />{stage.badge}<span className="sr-only">. {stage.detail}</span></span> : null
 }
 
 export function ModuleCard({ module, selected, statistics, viewedVersion, baseline, compared, canCompare, onToggle, onCompare, onBrowse, block, onSwap }: ModuleCardProps) {
@@ -95,8 +95,8 @@ export function ModuleCard({ module, selected, statistics, viewedVersion, baseli
   const trigger = useRef<HTMLButtonElement>(null)
   const prompt = useAddBlockPrompt(pending, trigger)
   const cautionId = useId()
-  const caution = moduleCaution(module.id)
-  const preview = <ModulePreview id={module.id} indicator={caution ? <CautionBadge id={module.id} descriptionId={cautionId} /> : undefined} />
+  const caution = moduleStage(module.id)
+  const preview = <ModulePreview id={module.id} indicator={caution ? <StageBadge id={module.id} descriptionId={cautionId} /> : undefined} />
   return <article className={'module-card ' + (selected ? 'is-selected' : '')}>
     {clips[0] ? <ModuleAudioCardCover id={module.id} name={module.name} summary={module.description} href={moduleHref(module.id)} onBrowse={onBrowse} inert={prompt.open} prepare={audioReady} onPrepare={() => setAudioReady(true)} clip={clips[0]}>{preview}</ModuleAudioCardCover> : <a href={moduleHref(module.id)} onClick={onBrowse} onAuxClick={onBrowse} className="module-cover" aria-label={'View ' + module.name} inert={prompt.open}>
       {preview}
