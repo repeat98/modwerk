@@ -1,61 +1,6 @@
 # SEQ testing
 
-Version **0.1.1-experimental** (`sdk/octatrack/modules/seq`). Results are separated by where they ran.
-
-## Issue 2490: Modwerk FX destinations (1 Dec 2026)
-
-Report: with E-Verb or Resonator on FX2, SEQ knob D stopped at AMP BAL;
-stock Delay on FX2 listed every FX2 page-1 destination.
-
-Cause (source): `ef_fx_dest` indexed stock `FX*_IDS`. Free effect ids there
-point at NONE, while the base keeps module descriptors in `modwerk_fx*_ids`
-and patches the FX editor lea operands to those tables.
-
-Fix: read those lea operands (`0x4003ac28` / `0x4003aa20`) before indexing.
-
-### Automated so far
-
-| Check | Where | Result |
-| --- | --- | --- |
-| `test_fx_dest_follows_base_lea_sites` | host `test_seq_port.py` | pass: `seq.s` uses `FX1_LEA`/`FX2_LEA`, no stock `FX*_IDS` absolutes |
-| `test_plock_trig_fx_dests_use_lea_validity_and_lock_store` | host `test_seq_port.py` | pass: dest order includes FX1/FX2 page-1; seek validity and labels use `ef_fx_dest` leas; `ef_yes`→`ef_fill`→`ef_plk_save`; `ed_store` writes `LOCK0+ef_dest` through `DEST_LAST` 29 |
-| full `test_seq_port.py` | host | pass |
-| `fx_plock_unit.py` dest sweep TRIG+PLCK | unit (share socket) | pass: E-Verb on T2 FX2; scroll D with PULS/ROT/DEPTH; YES; MEM peek LOCK0 — TRIG wrote flats incl. FX2 25/27/29; PLCK wrote 18–29 incl. all FX2 24–29 (`/tmp/fx-plock-sweep.log`) |
-| octabam `verify_seq_scenarios.py` | image gate | not ported to Modwerk |
-
-### Unit — stage 1 (agent, 1 Dec 2026)
-
-Package `ffb0ab4d…` (`0.1.1-experimental`). Two RAM twins of release base
-`eb667962`: **release twin** `43ac24652a89f28b`
-(`scope-dev-current-20261127-2`) for stock Delay, and **pr2352 twin**
-`0c8b6906b80812ae` (`pr2352-hooks-audio-exact-b-20261130`, moduleSets) for
-multi-module Modwerk FX trials. Rolled back; no Keep.
-
-| Case | How run | Result |
-| --- | --- | --- |
-| FX2 = E-Verb: knob D past AMP BAL | twin `0c8b6906`; LEVEL via `modwerk_fx2_id2pos` row 15; TRACK+PAGE; enc D; LCD | pass: DEST **EVRB / MIX** |
-| FX2 = stock Delay: page-1 dests + YES locks | twin `43ac2465`; SEQ-only trial; LIVE_FX FX2=8; LCD DEL TIME/VOL/SEND; PLCK YES wrote flats 18–25 incl. FX2 24–25 | pass |
-| FX1 = Resonator: page-1 dests + YES locks | twin `0c8b6906`; MCP SEQ+Resonator; FX1 `id2pos` `0x40AD7238` row 11; LCD RESO/PTCH + RESO/DCAY; PLCK YES wrote FX1 flats 22–23 | pass |
-| Dest sweep TRIG+PLCK, peek locks (E-Verb FX2) | `fx_plock_unit.py --track 2` on twin `0c8b6906` | pass: see Automated table |
-| PLCK/TRIG YES with FX dest (host path) | `test_plock_trig_fx_dests_use_lea_validity_and_lock_store` | pass (assembly) |
-
-`pick:T#:FX#:Name` fails on these twins (stock `effectTables` lea sites sit
-outside the development MEM windows). LEVEL via `modwerk_fx*_id2pos` works.
-E-Verb is FX2-only; Resonator covers FX1.
-
-### Unit — stage 2 (author, 1 Dec 2026)
-
-Author on the same package tip with SEQ + E-Verb + Resonator in a rolled-back
-trial: Modwerk FX destinations on knob D work. Pass.
-
-
-### Shipped package vs earlier record
-
-Package `ffb0ab4d…` (0.1.1-experimental) is the one that ships. The 1 Dec 2026
-unit pass above ran that package (EVRB/MIX, TRIG/PLCK dest sweep with lock peek).
-The functional hardware record now names `ffb0ab4d`. The older `5c88a76b` run
-still documents the 0.1.0 catalog procedure; it does not need a re-qualify for
-this lea-site fix beyond the 0.1.1 unit evidence above.
+Version **0.1.0-experimental** (`sdk/octatrack/modules/seq`). Results are separated by where they ran.
 
 ## CUE and trial rollback (fix36)
 

@@ -109,12 +109,6 @@ describe('module qualification hard gates',()=>{
       await expect(check({...document,tests:{...document.tests,hardwareStatus:'verified'}})).rejects.toThrow('verified hardware')
       write({...approval,waived:['everything']}); await expect(check()).rejects.toThrow('waives only')
       write({...approval,approvedBy:'someone'}); await expect(check()).rejects.toThrow('owner')
-      // An author the owner trusts signs their own module's approval; not another module's.
-      const own=String(document.author.github), trusted=(login:string)=>writeFileSync(resolve(root,'sdk','approvals','trusted-authors.json'),JSON.stringify({schemaVersion:1,authors:[{login,id:1,approvedBy:'repeat98',approvedOn:'2026-12-02',ownerStatement:'Trusted.'}]}))
-      write({...approval,approvedBy:own}); await expect(check()).rejects.toThrow('owner')
-      trusted(own); expect(await check()).toBe('owner-approved-update')
-      trusted('someone'); write({...approval,approvedBy:'someone'}); await expect(check()).rejects.toThrow('owner')
-      rmSync(resolve(root,'sdk','approvals','trusted-authors.json'))
       write(approval); writeFileSync(resolve(folder,'manifest.py'),'changed\n'); await expect(check()).rejects.toThrow('exact native source')
       write({...approval,kind:'other'}); await expect(check()).rejects.toThrow('worst-case cycles')
     } finally { rmSync(root,{recursive:true,force:true}) }

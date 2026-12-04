@@ -61,21 +61,39 @@ def configure_source(text):
     moveal  %sp@+,%a4
     bra     .Lstems_done
 .Lpre_words:
-    | No packet needs a track word (MAIN, MAIN + CUE): the sixteen stores a frame are skipped.
-    | mwua_begin_frame decides it once a frame; after a change that starts sending a track without a
-    | reconnect (TRACK 8 from MAIN), mwua_tracks_stale sends that track silent for one ring lap, so the
-    | packets never carry the ring's track words from before.
-    tstb    mwua_no_tracks
+    | MAIN + CUE sends no track word: its sixteen stores a frame are skipped. Only there: it is the one layout with
+    | a profile of its own (two pairs), so leaving it re-enumerates and the stream restarts on fresh slots. In a
+    | layout that can start sending a track without that (ALL from MAIN + CUE ONLY, TRACK 8 from MAIN), the packets
+    | would first carry the ring's words from before.
+    tstb    mwua_main_cue           | set once a frame, below the speed check
     beqs    .Lstems_store
     lea     %a3@(64),%a3            | past the slot's track words, left as they were
     bra     .Lstems_done
 .Lstems_store:
 ''' + loop + '.Lstems_done:\n' + text[end:]
-    # A packet that is one run of consecutive ring words (MAIN, MAIN + CUE, TRACK 8, the sixteen tracks) is
-    # copied at high speed as the built-in copies it: mwua_begin_frame sets mwua_run_words (2, 4 or 16) and
-    # mwua_run_off, and the packet copy moves those words alone (owner's MKII, 27 November 2026: MAIN + CUE's
-    # recording cost 4 points more through the routed C copy; 30 November 2026, Windows: MAIN's 17.9 points
-    # of the frame interrupt fell to 6.6 with this and the skipped track stores).
+    # MAIN + CUE at high speed does the built-in's work (owner's MKII, 27 November 2026: recording cost 4 points of
+    # the frame interrupt more than the built-in's code, mostly the routed C copy). mwua_main_cue holds only when the
+    # copy's routes are Main then Cue: two pairs, words 16-19 sent and the first pair Main (mwua_fs_pair is route[0]).
+    text = checked(text, '''    seq     %d1                     | d1 = 0xff at high speed
+    moveal  %d1,%a1                 | a1 != 0: skip the sum this block
+''', '''    seq     %d1                     | d1 = 0xff at high speed
+    moveal  %d1,%a1                 | a1 != 0: skip the sum this block
+    moveq   #0,%d0                  | mwua_main_cue, for the producer and the packet copy
+    tstl    %d1
+    beqs    .Lmc_flag
+    mvzb    mwua_pairs,%d1
+    subql   #2,%d1
+    bnes    .Lmc_flag
+    movel   mwua_sent_words,%d1
+    cmpil   #0xf0000,%d1
+    bnes    .Lmc_flag
+    mvzb    mwua_fs_pair,%d1
+    subql   #8,%d1
+    bnes    .Lmc_flag
+    moveq   #1,%d0
+.Lmc_flag:
+    moveb   %d0,mwua_main_cue
+''')
     text = checked(text, '    movel   %d4,aud_produced\n.endif\n', '''    movel   %d4,aud_produced
     tstb    mwua_post
     beqs    .Lpost_gate_done
@@ -136,14 +154,12 @@ mwua_packet_bytes:                 | d4 frames; d6 result, d1 scratch
     mulu.l %d1,%d6
 1:  rts
 mwua_route:                        | a0 dTD, a3 buffer, a5 wrap, a6 slot
-    tstb mwua_tracks_stale         | tracks stored again less than a lap ago: the copy that sends them silent
-    bnes 3f
     tstb aud_hs
     beqs 1f
     tstb mwua_direct
     bne audio_copy80
-    tstb mwua_run_words
-    bne mwua_copy_run
+    tstb mwua_main_cue
+    bne mwua_copy_main_cue
     moveq #0,%d1
     bras 2f
 1:  moveq #1,%d1
@@ -153,63 +169,28 @@ mwua_route:                        | a0 dTD, a3 buffer, a5 wrap, a6 slot
     movel %a2,%sp@-
     movel %a1,%sp@-
     bsr mwua_copy
-5:  moveal %sp@,%a1
+    moveal %sp@,%a1
     movel %sp@(8),%d4
     lea %sp@(16),%sp
     moveal %sp@+,%a0
     bsr mwua_packet_bytes
     addal %d6,%a1
     rts
-3:  moveq #0,%d1
-    tstb aud_hs
-    bnes 4f
-    moveq #1,%d1
-4:  movel %a0,%sp@-
-    movel %d1,%sp@-
-    movel %d0,%sp@-
-    movel %a2,%sp@-
-    movel %a1,%sp@-
-    bsr mwua_copy_fresh
-    bras 5b
-mwua_copy_run:                     | d0 frames from a2 to a1: mwua_run_words words of each slot from byte
-    mvzb mwua_run_off,%d1          | mwua_run_off (clobbers d1-d4, as audio_copy16 does at the same call)
-    addal %d1,%a2
+mwua_copy_main_cue:                | d0 frames from a2 to a1: each slot's words 16-19, as the built-in copies them
+    lea %a2@(64),%a2               | (clobbers d1-d4, as audio_copy16 does at the same call)
     tstl %d0
-    beqs 9f
-    mvzb mwua_run_words,%d1
-    subql #4,%d1
-    beqs 4f
-    bmis 2f
-1:  moveml %a2@,%d1-%d4            | the sixteen track words: 64 bytes a frame
-    moveml %d1-%d4,%a1@
-    moveml %a2@(16),%d1-%d4
-    moveml %d1-%d4,%a1@(16)
-    moveml %a2@(32),%d1-%d4
-    moveml %d1-%d4,%a1@(32)
-    moveml %a2@(48),%d1-%d4
-    moveml %d1-%d4,%a1@(48)
-    lea %a2@(80),%a2
-    lea %a1@(64),%a1
-    subql #1,%d0
-    bnes 1b
-    rts
-2:  moveml %a2@,%d1-%d2            | one pair: 8 bytes a frame
-    moveml %d1-%d2,%a1@
-    lea %a2@(80),%a2
-    addql #8,%a1
-    subql #1,%d0
-    bnes 2b
-    rts
-4:  moveml %a2@,%d1-%d4            | two pairs: 16 bytes a frame
+    beqs 2f
+1:  moveml %a2@,%d1-%d4
     moveml %d1-%d4,%a1@
     lea %a2@(80),%a2
     lea %a1@(16),%a1
     subql #1,%d0
-    bnes 4b
-9:  rts
+    bnes 1b
+2:  rts
     .bss
     .balign 4
 mwua_gain: .space 4
+mwua_main_cue: .space 1
 '''
     return text
 
@@ -226,28 +207,6 @@ def source(root, module, layout, functions, load, sine_curve, package_hooks, *, 
     text = configure_source(text)
     text = package_hooks(text)
     text = checked(text, '    jsr     audio_frame_shim', '    jsr mwua_begin_frame\n    jsr     audio_frame_shim')
-    # At rest the hook returns before it saves a register: no stream asked for, none to tear down, the idle
-    # bookkeeping done (aud_closed) and no POST gain history to follow. It cost 0.6 points of the frame interrupt
-    # every block with no computer streaming (owner's MKII, 30 November 2026). The first block a host asks for
-    # takes the whole path, mwua_begin_frame's snapshot first.
-    text = checked(text, '''mwua_frame:                         | ev_usb_frame: the producer, which uses every register
-    lea     %sp@(-44),%sp
-''', '''mwua_frame:                         | ev_usb_frame: the producer, which uses every register
-    tstb    usbaudio_alt
-    bnes    .Lmwua_frame_work
-    tstb    aud_running
-    bnes    .Lmwua_frame_work
-    tstb    mwua_post
-    bnes    .Lmwua_frame_work
-    tstb    aud_force
-    bnes    .Lmwua_frame_work
-    tstb    aud_closed
-    beqs    .Lmwua_frame_work
-    moveq   #0,%d0                  | at rest
-    rts
-.Lmwua_frame_work:
-    lea     %sp@(-44),%sp
-''')
     # Reuse the licensed fixed-clock SET_CUR handler as an ev_usb_control
     # callback. d2 is callee-saved and carries the verified request length.
     start = text.index('.Lctrl_set:\n')

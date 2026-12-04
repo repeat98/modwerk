@@ -1,1 +1,0 @@
-Analog Rytm MKII base: release bases carry the USB link's identity, audio load and diagnostics log, and leave out the runtime loader, which is GPL-3.0-or-later while a release set may hold GPL-2.0-only modules; development bases keep it. The base's `diag.h` and `modules.c` are GPL-2.0-or-later with their authors' agreement.

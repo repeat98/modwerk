@@ -16,11 +16,6 @@ export const cases = [
     guide: 'markdown-fields.md',
     task: 'The PR description check rejects a completed guides answer when the author formats the label or question in bold Markdown. Accept inline answers and a bold question with its answer on the next paragraph. An empty heading followed by another heading still needs an answer. Preserve existing description checks.',
   },
-  {
-    id: 'pilot-merge-event', pr: 1923, merge: 'afc7dcb6eee508b4bdba83bb2b6eb500f36e43bb',
-    files: ['scripts/maintenance-bot/eval-pilot.mjs', 'scripts/agent-eval/cases.mjs', 'scripts/author-release-api.mjs', 'src/release/author-updates.ts', 'src/catalog/versions.ts'],
-    task: 'The eval pilot records a merged pull request with no merge commit when the GitHub pull request list leaves merge_commit_sha out. Take the commit from the latest merged event in that pull request\'s issue timeline. Stop with an error naming the pull request when no 40-character commit can be found. Keep candidates that already carry merge_commit_sha working.',
-  },
 ]
 
 export function findCase(id) {

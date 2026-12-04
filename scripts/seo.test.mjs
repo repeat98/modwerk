@@ -1,4 +1,3 @@
-import { deviceModulePath } from '../src/catalog/module-links.ts'
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { seo, sitemapXml } from './seo.ts'
@@ -20,7 +19,7 @@ it.each(['./', '/octamod/'])('builds crawlable content and a sitemap matching th
   const builtHtml = html.replaceAll('%BASE_URL%', base)
   const bundle = { 'index.html': { type: 'asset', fileName: 'index.html', source: builtHtml }, '404.html': { type: 'asset', fileName: '404.html', source: notFoundPageHtml(builtHtml, base) } }
   for (const module of MODULES) bundle['module/' + module.id + '/index.html'] = { type: 'asset', fileName: 'module/' + module.id + '/index.html', source: modulePageHtml(builtHtml, module, 'x.jpg', base) }
-  for (const mod of DIGI_MODS) bundle[deviceModulePath(mod.device, mod.id) + 'index.html'] = { type: 'asset', fileName: deviceModulePath(mod.device, mod.id) + 'index.html', source: digiModulePageHtml(builtHtml, mod, 'x.jpg', base) }
+  for (const mod of DIGI_MODS) bundle[`${mod.device}/module/${mod.id}/index.html`] = { type: 'asset', fileName: `${mod.device}/module/${mod.id}/index.html`, source: digiModulePageHtml(builtHtml, mod, 'x.jpg', base) }
   bundle['submit/index.html'] = { type: 'asset', fileName: 'submit/index.html', source: sitePageHtml(builtHtml, SITE_PAGES[0], base) }
   const forum = forumThreadPageHtml(builtHtml, thread, base)
   bundle['forum/thread/public-topic/index.html'] = { type: 'asset', fileName: 'forum/thread/public-topic/index.html', source: forum }
@@ -43,7 +42,7 @@ it.each(['./', '/octamod/'])('builds crawlable content and a sitemap matching th
   expect(root).toContain(`<meta property="og:url" content="${appUrl.href}" />`)
   expect(root).toContain(`<link rel="canonical" href="${appUrl.href}" />`)
   expect(root.match(/rel="canonical"/g)).toHaveLength(1)
-  for (const mod of DIGI_MODS) expect(root).toContain(`href="${appUrl.href}${deviceModulePath(mod.device, mod.id)}"`)
+  for (const mod of DIGI_MODS) expect(root).toContain(`href="${appUrl.href}${mod.device}/module/${mod.id}/"`)
   expect(root).toContain('A &amp; B &lt;script&gt;alert(1)&lt;/script&gt;')
   expect(root).not.toContain('<script>alert(1)</script>')
   expect(sitemap.match(/<loc>/g)).toHaveLength(AVAILABLE_MODULES.length + DIGI_MODS.length + 3)

@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "sample-rate",
   "name": "Improved SMPL",
-  "version": "0.7.0-experimental",
+  "version": "0.6.3-experimental",
   "machine": "analog-rytm-mkii",
   "category": "playback",
   "exclusive": false,
@@ -20,7 +20,7 @@
     "label": "IMPROVED SMPL",
     "family": "Sample playback",
     "summary": "The SAMPLE page, improved: TUN in cents, FIN's knob as RATE (to a stop and into reverse), LOP PIPO for ping-pong loops, FUNC + STA or END to zero crossings, and SMPL always shows the waveform under one row of values.",
-    "overview": "Improved SMPL improves the Rytm's SAMPLE page. TUN turns 1 cent a step, faster as you spin it; press and turn for whole semitones, which keep the cents. The value reads with two places, as LFO depth does: +3.07, +3.00. The cents are kept in TUN itself, so a saved sound plays the same pitch on stock OS, which only shows the whole number. FIN's knob is RATE on every sound, a pure speed control: +63 plays at normal speed, 0 stops, -64 plays backward at normal speed, in a straight line between them, as the Octatrack's RATE with its setting on PTCH. Stock's pitch stops at a quarter of the speed. A trig below 0 starts from END. RATE starts at +63 on a new or cleared sound; a sound saved with FIN at +0 (stock's default, and every sound saved before 0.3.0) loads stopped: turn RATE up to +63. The SMPL key always opens the waveform view (SMPL WAVEFORM); the knob-only view is gone. Its idle screen shows values, not names: TUN, RATE, BR, LOOP (OFF, ON or PIPO) and LEV in one row over a taller waveform. STA and END show as their lines, and turning D opens stock's sample list; the header names whichever knob turns. In that list FUNC + UP and FUNC + DOWN jump six slots, a page, as in stock's menus; UP and DOWN alone still move one. LOP gets a third value, PIPO, after OFF and ON: the loop between STA and END plays forward, then backward, then forward again, for as long as the note lasts, with each turn exactly on STA or END and no jump. PIPO is an ordinary LOP value: it saves with the sound and kit, takes parameter and scene locks, and plays as ON on an OS without the mod. FUNC + turn on STA or END moves that point to the next zero crossing of the sample the way you turn, stepping as LOP steps; plain turns stay stock. On the waveform a boxed S marks STA's line and a boxed E END's. PIPO and the zero snap came from Ping Pong Loop, which now lives here.",
+    "overview": "Improved SMPL improves the Rytm's SAMPLE page. TUN turns 1 cent a step, faster as you spin it; press and turn for whole semitones, which keep the cents. The value reads with two places, as LFO depth does: +3.07, +3.00. The cents are kept in TUN itself, so a saved sound plays the same pitch on stock OS, which only shows the whole number. FIN's knob is RATE on every sound, a pure speed control: +63 plays at normal speed, 0 stops, -64 plays backward at normal speed, in a straight line between them, as the Octatrack's RATE with its setting on PTCH. Stock's pitch stops at a quarter of the speed. A trig below 0 starts from END. RATE starts at +63 on a new or cleared sound; a sound saved with FIN at +0 (stock's default, and every sound saved before 0.3.0) loads stopped: turn RATE up to +63. The SMPL key always opens the waveform view (SMPL WAVEFORM); the knob-only view is gone. Its idle screen shows values, not names: TUN, RATE, BR, LOOP (OFF, ON or PIPO) and LEV in one row over a taller waveform. STA and END show as their lines, and turning D opens stock's sample list; the header names whichever knob turns. LOP gets a third value, PIPO, after OFF and ON: the loop between STA and END plays forward, then backward, then forward again, for as long as the note lasts, with each turn exactly on STA or END and no jump. PIPO is an ordinary LOP value: it saves with the sound and kit, takes parameter and scene locks, and plays as ON on an OS without the mod. FUNC + turn on STA or END moves that point to the next zero crossing of the sample the way you turn, stepping as LOP steps; plain turns stay stock. On the waveform a boxed S marks STA's line and a boxed E END's. PIPO and the zero snap came from Ping Pong Loop, which now lives here.",
     "highlights": [
       "Tune a sample in cents: turn TUN, press and turn for semitones; it saves in the sound and plays the same on stock OS.",
       "Slow a sample to a dead stop and run it backward from FIN's knob, now RATE on every sound.",
@@ -28,8 +28,7 @@
       "SMPL always shows the waveform, taller, under one row of values: TUN, RATE, BR, LOOP, LEV.",
       "Ping-pong loops from LOP's third value, PIPO: lock it on a step or put it in a scene; no jump at the turns.",
       "FUNC + STA or END steps through the sample's zero crossings, for click-free start and loop points.",
-      "Ping Pong Loop now lives here: one module for how a sample plays from the SAMPLE page.",
-      "FUNC + UP or DOWN in the sample list jumps a page of six slots, as in stock's menus."
+      "Ping Pong Loop now lives here: one module for how a sample plays from the SAMPLE page."
     ],
     "usage": [
       "Press SMPL and turn TUN slowly: it moves 1 cent a step and reads +0.01, +0.02. Spin it faster to cover more ground.",
@@ -37,19 +36,17 @@
       "Put a long sample on a track, with LOP ON, and set RATE (FIN's knob) to +63. Play the pad and turn RATE down: the sample slows like a stopping turntable and rests at 0.",
       "Keep turning below 0: it runs backward, smoothly through the stop. A new trig now starts from END.",
       "Turn LOP (knob G) past ON to PIPO and play the sound: the loop between STA and END goes back and forth. Set them around a sustained part (a pad, a vowel) for a seamless drone.",
-      "Hold FUNC and turn STA (or END): the point steps from zero crossing to zero crossing, so the loop starts and ends where the waveform crosses zero.",
-      "Turn D to open the sample list and hold FUNC while pressing DOWN: the outline jumps six slots at a time."
+      "Hold FUNC and turn STA (or END): the point steps from zero crossing to zero crossing, so the loop starts and ends where the waveform crosses zero."
     ]
   },
   "access": {
-    "location": "SAMPLE page (SMPL key, waveform view): TUN (A) in cents, RATE (B), LOP (G) OFF/ON/PIPO, FUNC + STA (E) or END (F) to zero crossings; FUNC + UP/DOWN in the sample list (D) jumps six.",
+    "location": "SAMPLE page (SMPL key, always the waveform view): TUN (A) in cents, RATE (B, FIN's knob), LOP (G) OFF, ON or PIPO, FUNC + STA (E) or END (F) to zero crossings.",
     "steps": [
       "Select a track whose sound plays a sample, and press SMPL: the waveform view opens.",
       "Turn encoder A (TUN) for cents; press and turn it for semitones.",
       "Turn encoder B (RATE): +63 is normal speed, 0 stops, below 0 plays backward.",
       "Turn encoder G (LOP) clockwise past ON: the value reads PIPO.",
-      "Hold FUNC and turn encoder E (STA) or F (END): the point steps from zero crossing to zero crossing.",
-      "Turn encoder D to open the sample list, hold FUNC and press UP or DOWN: six slots at a time."
+      "Hold FUNC and turn encoder E (STA) or F (END): the point steps from zero crossing to zero crossing."
     ],
     "screenshots": [
       "media/knob-fine-tun.png",
@@ -88,12 +85,6 @@
       "labels": null
     },
     {
-      "name": "FUNC + UP / DOWN",
-      "default": null,
-      "doc": "The sample list (turn D on the SAMPLE page), FUNC held, UP or DOWN: six slots up or down, the rows the list shows, as FUNC + UP and DOWN page through the +Drive browser and stock's menus; held, it repeats. It stops at OFF and 127. The sample it lands on loads, as with an arrow; with a trig held it sets that trig's lock. UP and DOWN alone move one slot, as stock.",
-      "labels": null
-    },
-    {
       "name": "SMPL key",
       "default": null,
       "doc": "Opens the SAMPLE page in its waveform view (SMPL WAVEFORM) every time; a second press stays there. One row of values over a taller waveform: TUN, RATE, BR, LOOP (OFF, ON or PIPO) and LEV, where knobs A, B, C, G and H turn them. STA and END (E, F) show as their lines and D opens the sample list, as stock. While a knob turns, the header names it.",
@@ -108,7 +99,7 @@
     "conflicts": [],
     "limitations": [
       "Built for OS 1.74 only, with core-ar2 0.7.",
-      "Since 0.6.0 Improved SMPL 0.5.1 and Ping Pong Loop 0.1.2 are one module, code unchanged; Ping Pong Loop has left the library. Run on a unit as MSU1 (rig and author). Not run on a unit: several voices in PIPO, a scene lock of PIPO, MIDI CC 30 by ear, samples over 0.64 s, RATE on two voices, sound, scene and performance locks on RATE, a sound browser load. TESTING.md has the rest.",
+      "Since 0.6.0 Improved SMPL 0.5.1 and Ping Pong Loop 0.1.2 are one module, code unchanged; Ping Pong Loop has left the library. Run on a unit as MSU1 (rig and author). Not run on a unit: several voices in PIPO, a scene lock of PIPO, MIDI CC 30 by ear, samples over 0.64 s, RATE on two voices, scene and performance locks on RATE, a sound browser load. TESTING.md has the rest.",
       "The waveform view shows no text for STA, END and SMP: STA and END show as their lines, D's sample list as on stock. With a trig held, a lock on STA, END or SMP gets no box; locks on the row's five are boxed there.",
       "The SAMPLE page's knob-only view is not shown. If another module adds a page behind the SMPL key, the knob view stays in the cycle.",
       "A sound saved with FIN at +0 (stock's default, and every sound saved before 0.3.0 without SMP RATE) loads with RATE 0: the sample does not play until RATE is turned up. On stock OS a sound saved with RATE +63 plays about a semitone sharp (FIN as a detune).",
@@ -117,6 +108,7 @@
       "RATE never goes above 1x by itself (TUN does, to stock's ceiling of about 4x). With LOP OFF, once the sample has played out, changing RATE does not bring it back: trig again.",
       "A change of direction on a looping voice waits until it is 32 frames clear of STA and END; a trig does not wait.",
       "A sample previewed with FUNC + YES in a sample list plays at 1x, as on stock, whatever the track's RATE or an LFO on it: stock plays a preview from its own slot 129, and the module plays any voice on a slot of 128 or above at 1x, forward.",
+      "Sound locks, scene locks and performance locks on RATE have not been run.",
       "Zero snap is exact only on samples up to 30,720 frames (0.64 s at 48 kHz): STA and END are steps of 1/30,720 of the sample, so on longer samples the point lands on the nearest step, up to frames / 61,440 frames from the crossing (1 frame at 1 s, about 8 at 10 s, 47 at 60 s).",
       "MIDI CC 30 (LOP) writes its value unchanged, as on stock: CC value 2 now gives PIPO, every other nonzero value ON. Other OFF/ON parameters still read ON for 2.",
       "On stock OS, or a build without this mod, PIPO plays as ON; LOP reads ERROR for it until the knob is turned, which steps between OFF and ON.",
@@ -125,8 +117,7 @@
       "With END on the sample's very last frame, a turn can land up to 7 frames off (rytm-emu: the first turn after a hit); set END a little before the end for exact turns.",
       "Exact turns depend on DMA reading frames the module writes (every cache way is pushed first); rytm-emu does not model the cache; PIPO played on the author's unit, and a dedicated click check of the turns on a unit is still open.",
       "While a FUNC turn settles (stock glides STA and END over a fraction of a second), a loop wrap or PIPO turn can click; settled points are clean.",
-      "On SMPL WAVEFORM a STA or END line can sit one column left of its crossing (stock spaces the lines over 123 columns and the waveform over 124); the frame played is the crossing.",
-      "FUNC + UP and DOWN in the sample list move six slots instead of stock's one; use UP or DOWN alone for single steps. Other lists (the machine list, the sound browser, menus) are unchanged."
+      "On SMPL WAVEFORM a STA or END line can sit one column left of its crossing (stock spaces the lines over 123 columns and the waveform over 124); the frame played is the crossing."
     ]
   },
   "platform": {
@@ -135,8 +126,7 @@
     "build": "build.json",
     "events": [
       "ev_tick",
-      "ev_enc",
-      "ev_key"
+      "ev_enc"
     ],
     "claims": [
       "param:FIN (id 40) is RATE: its names read RATE and its default is +63",
@@ -148,12 +138,11 @@
       "ui:FUNC + SAMPLE STA turn",
       "ui:FUNC + SAMPLE END turn",
       "ui:FUNC + SAMPLE STA/END turn with a trig held",
-      "ui:SMPL WAVEFORM S and E labels on the STA and END lines",
-      "ui:FUNC + UP and FUNC + DOWN in the sample list"
+      "ui:SMPL WAVEFORM S and E labels on the STA and END lines"
     ]
   },
   "resources": {
-    "memoryBytes": 10068,
+    "memoryBytes": 9812,
     "fastBytes": 0,
     "load": {
       "display": "Near nothing for RATE while no track's RATE is below 0; PIPO about as Ping Pong Loop 0.1.2 (measured with it)",
@@ -163,22 +152,22 @@
   },
   "evidence": {
     "tier": "author-hardware",
-    "moduleVersion": "0.7.0-experimental",
-    "sourceSha256": "6503f3111829bf0ef1c9b47d6fdd272eed0b14dbf4c8890bc0baa2c9aece4e0c",
+    "moduleVersion": "0.6.3-experimental",
+    "sourceSha256": "cf48d25db0f842c6897090fa9478cef6cdabee933a752f299b6446c8ba6e336e",
     "reports": [
       "TESTING.md"
     ],
     "hardware": {
       "model": "Analog Rytm MKII",
       "release": "1.74",
-      "testedOn": "2026-11-29",
+      "testedOn": "2026-11-21",
       "tester": "npp1993",
       "durationMinutes": null,
-      "summary": "0.7.0 ran on npp1993's Analog Rytm MKII, OS 1.74, as FJU1 (the author's combo set RC46 with this version of the module, layout unchanged), booted from RAM over the flashed RC46 in a scratch project: the rig's case sample-rate-list-jump passed all 11 checks. In the sample list FUNC + DOWN moved BD's SMP from OFF to 6 and 12, a plain DOWN to 13, FUNC + UP to 7, 1 and OFF (held there), 22 FUNC + DOWN presses to 127 (held there) and FUNC + UP to 121; the unit's screens show the list on 6, 7 and 127. The same case fails on RC46 in rytm-emu (one slot a press). 0.6.3 ran as SU63 (the rig's rest case, 30 checks); 0.6.0 as MSU1 (the rig's twelve cases; by hand, as the author reports, PIPO, the zero snap and labels, RATE through 0, TUN, a PIPO lock).",
+      "summary": "0.6.3 ran on npp1993's Analog Rytm MKII, OS 1.74, as SU63 (the author's development base with the link + this module only, sha256 4680af7a…1a7e), booted from RAM over the flashed CM02 in a scratch project: the rig's rest case passed all 30 checks (the follower rests with LOP OFF or ON and no PIPO, wakes for PIPO, PIPO armed and turning, also right after a rest and after PIPO to ON mid-loop). 0.6.2 ran the same way as SU62 (30 checks, earlier cases' screens as before). 0.6.0 ran as MSU1 the same way: the rig's twelve cases with no failed check, and by hand the author reports all pass: the waveform view and row; PIPO back and forth with no click at the turns; FUNC + STA and END to zero crossings with the S and E labels; RATE through 0 into reverse with LOP ON and PIPO; TUN in cents and semitones; a PIPO lock on a held trig. 0.6.1 links to the same image as 0.6.0.",
       "limitations": [
-        "0.7.0 ran on the unit under the rig only: the jump was not pressed by hand, and a held trig's lock jump ran in rytm-emu only.",
-        "Hand results for 0.6.0 are reported by the author from playing; the rig's cases are its own checks.",
-        "The images hold the author's development bases (with the link), not the published base.",
+        "Hand results are reported by the author from playing; the rig's twelve cases are its own checks, five of them without stored references (judged by eye).",
+        "The image holds the author's private development base (with the link), not the published base.",
+        "0.6.2 and 0.6.3 ran on the unit under the rig only: nothing of them was played or heard by hand; their CPU saving is an emulator count.",
         "Not run on a unit: several voices in PIPO at once, a scene lock of PIPO, MIDI CC 30 by ear, samples over 0.64 s, a power cycle with PIPO saved, sound browser load, scene and performance locks on RATE."
       ]
     },
@@ -186,7 +175,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Unit (0.7.0, FJU1 from RAM in the author's combo set): the rig's list-jump case, 11 checks passed (FUNC + UP and DOWN jump six slots, plain arrows one, held at OFF and 127). Unit (0.6.3 SU63, 0.6.2 SU62): the rig's rest cases, 30 checks each. Unit (0.6.0, MSU1): the rig's 12 cases; by hand, as the author reports, PIPO, zero snap, RATE, TUN, a PIPO lock. rytm-emu: 0.7.0 against stock and with a held trig's lock; 0.6.3 against 0.6.2, identical state and audio. Details: TESTING.md.",
+    "summary": "Unit (0.6.3, SU63, and 0.6.2, SU62, from RAM): the rig's rest cases, 30 checks passed each. Unit (0.6.0, MSU1 from RAM): the rig's 12 cases with no failed check; by hand, as the author reports, PIPO, zero snap and labels, RATE through 0 with ON and PIPO, TUN, a PIPO lock. rytm-emu: 0.6.3 against 0.6.2 and 0.6.2 against 0.6.1, identical state and audio over 146,802 and 144,552 blocks; (MS01) every documented capture of Ping Pong Loop and Improved SMPL replays byte-identical to the two side by side (126 frames). Earlier versions and Ping Pong Loop's history: TESTING.md.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
@@ -196,8 +185,7 @@
           "Put a long sample on a track, with LOP ON, and set RATE (FIN's knob) to +63. Play the pad and turn RATE down: the sample slows like a stopping turntable and rests at 0.",
           "Keep turning below 0: it runs backward, smoothly through the stop. A new trig now starts from END.",
           "Turn LOP (knob G) past ON to PIPO and play the sound: the loop between STA and END goes back and forth. Set them around a sustained part (a pad, a vowel) for a seamless drone.",
-          "Hold FUNC and turn STA (or END): the point steps from zero crossing to zero crossing, so the loop starts and ends where the waveform crosses zero.",
-          "Turn D to open the sample list and hold FUNC while pressing DOWN: the outline jumps six slots at a time."
+          "Hold FUNC and turn STA (or END): the point steps from zero crossing to zero crossing, so the loop starts and ends where the waveform crosses zero."
         ]
       },
       "screenshots": [
@@ -243,7 +231,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated 23,777-frame ramp, RATE set to +63 by CC 25. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
@@ -259,7 +247,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated 23,777-frame ramp, RATE set to +63 by CC 25. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
@@ -275,7 +263,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated 23,777-frame ramp, RATE set to +63 by CC 25. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
@@ -291,7 +279,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated 23,777-frame ramp, RATE set to +63 by CC 25. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
@@ -307,7 +295,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
@@ -323,7 +311,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
@@ -339,7 +327,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
@@ -355,7 +343,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
@@ -371,7 +359,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
@@ -387,7 +375,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
@@ -403,7 +391,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
@@ -419,7 +407,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
@@ -435,7 +423,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
@@ -451,7 +439,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.7.0-experimental",
+        "moduleVersion": "0.6.3-experimental",
         "imageSha256": "5ecfe9cbcbc308b616514174170e61ed998651e7a7ee0be454d862bc7dbeed0d",
         "setup": "Headless rytm-emu c5732f0 (dtboot) running MS01: core-ar2 0.7 and this folder's Improved SMPL 0.6.0-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }

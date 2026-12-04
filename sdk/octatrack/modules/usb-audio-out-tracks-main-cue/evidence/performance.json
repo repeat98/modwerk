@@ -1,26 +1,26 @@
 {
   "schema": 1,
   "module": "usb-audio-out-tracks-main-cue",
-  "version": "0.4.3-experimental",
+  "version": "0.4.2-experimental",
   "kind": "coldfire",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
     "measured": null,
     "budget": null,
-    "method": "Not measured in cycles, waived by the owner as for 0.3.0 to 0.4.2 (sdk/approvals, chip-worst-case-cycles). The package's work runs in the frame interrupt on every frame while a host streams: the producer, the packet copy and, while the host plays in, the input receiver and the recording's drift trim. New in 0.4.3: a packet that is one run of ring words (MAIN, MAIN + CUE, TRACK 8, the sixteen tracks) is copied with moveml as the built-in copies it, the producer skips the track words when no packet sends one, and with no stream the frame hook returns before its register save. No static bound was counted. The load below is the measured whole cost."
+    "method": "Not measured in cycles, waived by the owner for 0.4.2 (sdk/approvals, chip-worst-case-cycles) as for 0.3.0 to 0.4.1. The package's work runs in the frame interrupt on every frame while a host streams: the producer, the packet copy and, while the host plays in, the input receiver and the recording's drift trim (usb_audio_output_trim.c, new in 0.4.2: a four-frame Catmull-Rom slip of the sent words, about 3.4 slips a second). In MAIN + CUE at high speed 0.4.2 does the built-in's work: one flag a frame, no track words, the built-in's sixteen-byte copy. No static bound was counted. The load below is the measured whole cost."
   },
   "load": {
     "frameUs": 362.8,
-    "stockLongestUs": 320.4,
-    "moduleLongestUs": 341.8,
-    "stockIdlePercent": 44.1,
-    "moduleIdlePercent": 37.5,
-    "method": "The owner's Octatrack MKII, OS 1.40C, 30 November 2026, agent-run, rolled-back trials, nothing kept. Two development twins of base 0.8.5 built from the same source (ceaddfa04, the beta flags without the sample editor and the stream channel, --dev): 5ac74d69 with the packaged USB Audio slot and input transfer, 8fb901eb with the built-in USB AUDIO OUT MAIN CUE linked. Scene on both: the owner's project, bank C pattern C02 playing (DELAY on every track), T7 a Thru machine with one trig, the other tracks muted; a Mac recording MAIN + CUE over 32 s takes. Each state three 22 s readings of the base's guard and CPU meter; the record keeps the highest longest frame and the lowest idle. Stock (twin 5ac74d69, no module, six readings before and after the trials): the longest frame 84.2-88.3 % of a 362.8 us frame, the mean 36.2-36.4 %, the CPU meter 54.4-55.9 % (idle 44.1). Module: the release 3c3c996d with INPUTS OFF, as the built-in has no inputs: installed with no stream 36.4 %; recording the longest frame 93.0-94.2 %, the mean 45.9 %, the CPU meter 61.4-62.5 % (idle 37.5). The built-in recording MAIN + CUE: the longest frame 90.2-91.1 %, the mean 41.2 %, the CPU meter 58.4-58.9 % (idle 41.1); at rest 36.4 %. With INPUTS AB (macOS runs the input path whenever it records) the release recording reads 50.5-50.8 % and its longest frame 94.6-103.8 %; 0.4.2 (c2597a32) the same way 51.0 % and 95.2-104.9 %, at rest 37.0 % against 0.4.3's 36.5 %; 0.4.3 on the 0.8.4 twin 16c87945 in the same scene 52.7 % against its base's 37.2 %. In a lighter scene the input path cost far less (0.8.4 twin, the Mac playing in while recording: 24.7 to 31.0 %; Windows, bank A pattern 1: 30.8 to 37.4 % recording MAIN, 40.0 % with Windows playing in, 0.4.2 46.7 and 50.7 %). No late entry wait or skipped render in any reading.",
+    "stockLongestUs": 142.2,
+    "moduleLongestUs": 193.7,
+    "stockIdlePercent": 64.6,
+    "moduleIdlePercent": 55.0,
+    "method": "The owner's Octatrack MKII, development twin 9cf5c4a8 of the 0.8.3 base draft with the USB reset fix (dc9d156a3's source), 27 November 2026, agent-run, a rolled-back trial, nothing kept. Scene: the owner's project, bank C pattern C02 playing, T7 a Thru machine on inputs AB with one trig, the other tracks muted; a Mac connected. Each figure is the base's guard and CPU meter over one 25 s reading. Stock: no module, the longest frame 39.2 % of a 362.8 us frame, the frame interrupt's mean 23.6 %, the CPU meter 35.4 % (idle 64.6). Module: the release (c2597a32) with INPUTS OFF (the default) while the Mac records Main + Cue, two readings: the longest frame 53.0 and 53.4 %, the mean 28.2 and 28.0 %, the CPU meter 45.0 and 40.9 %; the record keeps the higher longest frame and the lower idle (55.0). Installed with no stream: 24.3 %, 47.7 %. With INPUTS AB, on twin 005817e4 the same day in the same scene, recording costs about 1.2 points more of the mean (macOS runs the input stream whenever it records). The built-in original linked into a twin of the same source added 3.2 points of the mean to a recording; this release adds about 4.5 with INPUTS OFF. No late entry, wait or skipped render in any reading. The built-in, recording Main + Cue in the same scene on its own linked twin the same day: the longest frame 60.4 %, the mean 31.1 %, the CPU meter 44.4 % (idle 55.6); that twin also ran 4.3 points above its base at rest, not understood.",
     "builtIn": {
-      "name": "the built-in USB AUDIO OUT MAIN CUE linked into twin 8fb901eb of the same 0.8.5 source, the same scene",
-      "longestUs": 330.5,
-      "idlePercent": 41.1
+      "name": "the built-in USB AUDIO OUT MAIN CUE linked into twin ae9154d4 of the same 0.8.3 source",
+      "longestUs": 219.1,
+      "idlePercent": 55.6
     }
   },
   "stress": {
@@ -30,6 +30,6 @@
     "stuckNotes": null,
     "hangs": null,
     "dropped": null,
-    "droppedExplanation": "Not a MIDI flood (the fields stay empty: it does not apply). 0.4.3 changes no setting or reconnect path; 0.4.2's run of every USB AUDIO setting (13 changes idle, 6 while recording, 3 while playing in, on the 0.8.2 twin 8a341725) stands. On 30 November 2026 a switch from MAIN to TRACK 8 sends silence on track 8 for one ring lap (23 ms), host-tested, not run on the unit."
+    "droppedExplanation": "Not a MIDI flood (the fields stay empty: it does not apply). Instead, on the 0.8.2 development twin 8a341725 with the release installed: every USB AUDIO setting changed idle (13 changes), while the Mac recorded (6) and while it played in (3); the Mac always ended with the right channel count, the Modwerk link came back, no usb incident, no late entry; a change while playing waited for STOP. A 10-minute duplex run on 26 November 2026 (an earlier build of the same trim) stayed clean."
   }
 }

@@ -1,21 +1,19 @@
 import { afterEach, expect, it } from 'vitest'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { cases } from './cases.mjs'
+import { join } from 'node:path'
 import { localReplay } from './run.mjs'
 
 const folders = []
 afterEach(() => { for (const dir of folders.splice(0)) rmSync(dir, { recursive: true, force: true }) })
 
 const snapshot = (item, work) => {
-  mkdirSync(dirname(join(work, item.files[0])), { recursive: true })
+  mkdirSync(join(work, 'scripts'), { recursive: true })
   writeFileSync(join(work, item.files[0]), 'process.exitCode = 1')
 }
 const folder = () => { const directory = mkdtempSync(join(tmpdir(), 'modwerk-eval-test-')); folders.push(directory); return directory }
-// The case comes from the tree's first eight hex digits, modulo the number of cases: 0 is board-holder, 1 diagnostic-summary.
-const tree = n => n.toString(16).padStart(8, '0').padEnd(40, '0')
-const BOARD = tree(0), BOARD_AGAIN = tree(cases.length), DIAGNOSTIC = tree(1)
+// The case comes from the tree's first eight hex digits, modulo the three cases: board-holder, diagnostic-summary, bold-guides.
+const BOARD = '0'.repeat(40), BOARD_AGAIN = '00000003'.padEnd(40, '0'), DIAGNOSTIC = '00000001'.padEnd(40, '0')
 
 it('assigns before scoring, keeps a failed first attempt and reuses it for a new tree with the same case', () => {
   const directory = folder()

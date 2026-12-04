@@ -13,7 +13,6 @@ export function grade(id, directory) {
     if (result.error && !['ETIMEDOUT', 'ENOBUFS'].includes(result.error.code)) throw result.error
     return result
   }
-  function json(text) { try { return JSON.parse(text) } catch { return null } }
   function check(name, passed) { checks.push({ name, passed: Boolean(passed) }) }
   const [file] = item.files
   if (id === 'board-holder') {
@@ -46,31 +45,6 @@ export function grade(id, directory) {
     check('existing sync failure first', status === 0 && rows[0]?.includes('sync_failed sending error=device'))
     check('reason with client', status === 0 && ['link_failed', 'claim-failed', 'chrome', 'linux'].every(value => rows[1]?.includes(value)))
     check('reason without client', status === 0 && ['link_failed', 'no-device'].every(value => rows[2]?.includes(value)))
-  } else if (id === 'pilot-merge-event') {
-    const sha = n => String(n).repeat(40).slice(0, 40)
-    function candidates(pulls, timeline) {
-      const api = `async path => {
-        const p = ${JSON.stringify(pulls)}, t = ${JSON.stringify(timeline)}
-        if (path.startsWith('/pulls?')) return path.endsWith('page=1') ? p : []
-        const files = path.match(/^\\/pulls\\/(\\d+)\\/files/)
-        if (files) return path.endsWith('page=1') ? [{ filename: 'scripts/fixture-' + files[1] + '.mjs', patch: '+x' }] : []
-        const events = path.match(/^\\/issues\\/(\\d+)\\/timeline/)
-        if (events) return path.endsWith('page=1') ? (t[events[1]] ?? []) : []
-        throw new Error('Unexpected request ' + path)
-      }`
-      const { status, stdout, stderr } = observe(['--input-type=module', '-e', `import { pilotCandidates } from './${file}'; console.log(JSON.stringify(await pilotCandidates(${api}, [])))`])
-      return { status, rows: json(stdout.trim().split('\n').at(-1)), stderr: stderr ?? '' }
-    }
-    const pull = (number, merge) => ({ number, merged_at: '2026-11-22T00:00:0' + number + 'Z', updated_at: '2026-11-22T00:01:00Z',
-      user: { id: 100 + number, login: 'dev' }, title: 'Correct the fixture', ...(merge ? { merge_commit_sha: merge } : {}) })
-    const known = candidates([pull(1, sha('a'))], {})
-    check('sha already on the pull request', known.status === 0 && known.rows?.length === 1 && known.rows[0].number === 1 && known.rows[0].merge === sha('a'))
-    const timeline = candidates([pull(2)], { 2: [{ event: 'merged', commit_id: sha('b') }, { event: 'referenced', commit_id: sha('c') }, { event: 'closed' }] })
-    check('merge commit from the timeline', timeline.status === 0 && timeline.rows?.[0]?.merge === sha('b'))
-    const both = candidates([pull(3, sha('d')), pull(4)], { 4: [{ event: 'merged', commit_id: sha('e') }, { event: 'merged', commit_id: sha('f') }] })
-    check('latest merged event, order kept', both.status === 0 && both.rows?.map(row => row.merge).join() === [sha('d'), sha('f')].join())
-    const missing = candidates([pull(5)], { 5: [{ event: 'closed' }, { event: 'merged', commit_id: 'not-a-sha' }] })
-    check('missing merge commit stops the run', missing.status !== 0 && missing.stderr.includes('5') && /merge/i.test(missing.stderr))
   } else throw new Error(`No grader for ${id}`)
   return { case: id, merge: item.merge, passed: checks.every(test => test.passed), checks }
 }

@@ -1,1 +1,0 @@
-Improvement: the maintenance bot no longer asks to merge a pull request GitHub would refuse. A merge that conflicts with main, or that a review still requests changes on (the bot's own included), is neither proposed nor run, so the owner never approves a merge that then fails.

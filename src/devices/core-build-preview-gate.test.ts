@@ -14,23 +14,22 @@ const { hasBetaUi } = await import('../community/beta-access')
 
 const member = { id: 'member', username: 'tester', displayName: 'Tester', verified: true }
 const tester = { ...emptySession, user: { ...member, betaTester: true } }
-const page = (session: typeof emptySession, id = 'model-cycles') => renderToStaticMarkup(createElement(CommunityContext.Provider,
+const page = (session: typeof emptySession) => renderToStaticMarkup(createElement(CommunityContext.Provider,
   { value: { session, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {} } },
-  createElement(EmptyMachine, { device: DEVICES_BY_ID[id] })))
+  createElement(EmptyMachine, { device: DEVICES_BY_ID['model-cycles'] })))
 
-describe('a research machine\'s core build preview', () => {
+describe('the Model:Cycles core build preview', () => {
   it('is open to beta testers only in a released build', () => {
     expect(hasBetaUi(emptySession)).toBe(false)
-    expect(coreBuildPreviewOpen('analog-four-mkii', hasBetaUi(emptySession))).toBe(false)
-    expect(coreBuildPreviewOpen('analog-four-mkii', hasBetaUi(tester))).toBe(true)
+    expect(coreBuildPreviewOpen('model-cycles', hasBetaUi(emptySession))).toBe(false)
+    expect(coreBuildPreviewOpen('model-cycles', hasBetaUi(tester))).toBe(true)
     expect(coreBuildPreviewOpen('digitakt-ii', true)).toBe(false)
-    expect(coreBuildPreviewOpen('model-cycles', true)).toBe(false) // released with its first module
   })
   it('shows the local build button to a beta tester, not to a visitor', () => {
-    expect(page(emptySession, 'analog-four-mkii')).not.toContain('#analog-four-mkii/configuration')
-    expect(page(tester, 'analog-four-mkii')).toContain('#analog-four-mkii/configuration')
+    expect(page(emptySession)).not.toContain('#model-cycles/configuration')
+    expect(page(tester)).toContain('#model-cycles/configuration')
   })
-  it('shows the Model:Cycles Status page button to a beta tester, not to a visitor', () => {
+  it('shows the Status page button to a beta tester, not to a visitor', () => {
     expect(page(emptySession)).not.toContain('#model-cycles/unit')
     expect(page(tester)).toContain('#model-cycles/unit')
   })

@@ -54,13 +54,6 @@ describe('module folder contract',()=>{
   expect(parseModuleDocument({...example,media:[media]}).media[0].alt).toBe('The effect page')
   for(const change of [{path:'../media/screen.png'},{path:'media/upgrade.bin'},{captureType:'audio'},{credit:''},{source:'http://example.com/file'},{alt:''}])expect(()=>parseModuleDocument({...example,media:[{...media,...change}]})).toThrow()
  })
- it('accepts an optional presentation.externalGuide for long off-site docs',()=>{
-  const externalGuide={url:'https://ilia-murzinov.github.io/octabam/reference/modules/seq.html',label:'Full usage guide on octabam',note:'SEQ is a deep module, and its full guide is too long for this page.',detail:'Covers lanes, Harmony, phrase types and examples. This build lists page-1 lock destinations only.'}
-  expect(parseModuleDocument({...example,presentation:{...example.presentation,externalGuide}}).presentation.externalGuide).toEqual(externalGuide)
-  for(const change of [{url:'http://example.com/guide'},{url:'https://user:pass@example.com/guide'},{url:'not-a-url'},{label:''},{note:''},{detail:''},{extra:true}]) {
-    expect(()=>parseModuleDocument({...example,presentation:{...example.presentation,externalGuide:{...externalGuide,...change}}})).toThrow('presentation.externalGuide')
-  }
- })
  it('rejects broken controls and false numeric resource claims',()=>{
   const control=example.controls[0]
   for(const change of [{default:128},{count:0},{labels:['one']},{doc:''}])expect(()=>parseModuleDocument({...example,controls:[{...control,...change}]})).toThrow()

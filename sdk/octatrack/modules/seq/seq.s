@@ -30,8 +30,6 @@
 |
 | DEST = LFO SETUP PMTR targets:
 |   0..29 page-1 lock flats (skip AMP XVOL=17). Labels PAGE+PARAM.
-|   FX1/FX2 names come from the base's modwerk_fx*_ids tables: ef_fx_dest
-|   reads the FX editor lea operands the base patches (not stock FX*_IDS).
 |   Modwerk has neither octabam's CX OSC nor PLOCKS P2, so the CX SETUP
 |   ids 30..34 and the FX page-2 ids 35..46 are never selectable here
 |   (ef_audio_dest_valid). seq.work keeps their bytes, so a file moves
@@ -201,11 +199,7 @@
         .set    PB_TABLE,  0x400d5f38  | machine -> PLAYBACK descriptor (P)
         .set    LFO_DESC,  0x400d37f6  | audio LFO page descriptor (P)
         .set    AMP_DESC,  0x400d3988  | AMP page descriptor (P)
-        | Stock FX editor lea abs.l operands (OS 1.40C). The base rewrites
-        | them to modwerk_fx1_ids / modwerk_fx2_ids; stock FX*_IDS stay dry
-        | for free effect ids, so SEQ must not hardcode those tables.
-        .set    FX1_LEA,   0x4003ac28  | FX1 editor lea -> live FX1 id table
-        .set    FX2_LEA,   0x4003aa20  | FX2 editor lea -> live FX2 id table
+        .set    FX1_TBL,   0x400d5f58  | FX1 id -> descriptor (P)
         .set    NAME_OFF,  0x16        | P+0x16: page-1 param names, 6 B each
         .set    TITLE_OFF, 4           | P+4: page short name (SRC/AMP/FILTR…)
         | Same PLAYBACK name path as LFO SETUP PMTR (cxosc po_lfdname):
@@ -272,7 +266,8 @@
         .set    F_CLOSE,   0x4001677c   | (fo)
         .set    PROJDIR,   0x40025230   | (0, 0) -> the project directory
         .set    IOB_LEN,   0x1000
-        .set    FX2_ID_MAX, 31          | Part FX ids stay 0..31 on this base
+        .set    FX2_TBL,   0x400d5fdc   | stock FX2 id -> descriptor
+        .set    FX2_ID_MAX, 31          | the base's effect ids fit the stock table
         .set    BANK0,     0x400e21e0   | bank 0 RAM; banks 0x9b340 apart
         .set    BANK_STR,  0x9b340
         .set    PART0_OFF, 0x8ed80      | working Part 0 inside a bank
@@ -4697,13 +4692,11 @@ efd_page1:
         bcs.s   efd_fx1
 efd_fx2:
         subql   #6,%d3
-        moveal  #FX2_LEA,%a0
-        moveal  (%a0),%a1               | live FX2 id -> descriptor table
+        moveal  #FX2_TBL,%a1
         movel   #FX2_OFF,%d1
         bra.s   efd_part
 efd_fx1:
-        moveal  #FX1_LEA,%a0
-        moveal  (%a0),%a1               | live FX1 id -> descriptor table
+        moveal  #FX1_TBL,%a1
         movel   #FX1_OFF,%d1
 efd_part:
         moveal  DBPTR,%a0
@@ -4726,10 +4719,7 @@ efd_part:
         bls.s   efd_id_valid
         cmpi.l  #FX2_ID_MAX,%d1
         bhi.s   efd_no
-        movel   %a0,-(%sp)              | park Part FX-id row
-        moveal  #FX2_LEA,%a0
-        cmpal   (%a0),%a1               | ids above 31: FX2 table only
-        moveal  (%sp)+,%a0
+        cmpal   #FX2_TBL,%a1
         bne.s   efd_no
 efd_id_valid:
         lsll    #2,%d1

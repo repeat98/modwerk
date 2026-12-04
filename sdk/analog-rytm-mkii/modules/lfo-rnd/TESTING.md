@@ -1,6 +1,6 @@
 # LFO RND — test report
 
-- Module: `lfo-rnd` 1.2.1 (1.2.0 below), for Analog Rytm MKII OS 1.74 on core-ar2 0.4 and later; Modwerk's base is core-ar2 0.7.
+- Module: `lfo-rnd` 1.2.0, for Analog Rytm MKII OS 1.74 on core-ar2 0.4 and later; Modwerk's base is core-ar2 0.7.
 - Source: https://github.com/Iced-Cream/rytm2_mods at `e029f7540c2df2a5185620ca68b4c08579e120c6` (tag `v1.3`), `lfo-rnd`.
   `include/ar2-1.74.inc` (`c57431f7…874b`) and `shared/shared.s` (`8cc89465…62d6`) are byte-identical to it.
   `src/lfo-rnd.s` (`434dd93f…9c0b`) is rytm2_mods' `lfo-rnd/os1.74/lfo-rnd.s` (`9363d09a…f648`) with six comments
@@ -15,67 +15,6 @@
 - Tested build Q4A4 (core-ar2 0.4's second version + the same eleven, lfo-rnd's page-key list through `core_view_pages`, rytm2_mods `d20f352`): `.syx` `aeeefc50…`.
 - Tested build U4A4 (OS 1.74, core-ar2 0.4's final version + the same eleven, the bytes of rytm2_mods v1.3, this folder's source): `.syx`
   `18681f8709242b9d3c5117335a81cd5659ea01c583e3e8477d536e379517b785`.
-
-## 1.2.1: the knobs turn like stock (hardware T582, 2026-12-02; emulator 2026-12-01)
-
-**Hardware, 2026-12-02 (run T582), LU13** (`22064377…6dbe`: Modwerk's base `ba530f45`, core-ar2 0.7, analoghealth 1.3 for remote keys and
-this package), on the same Analog Rytm MKII with OS 1.74. Every plan and flash had passed in the emulator first.
-
-1. LU13 flashed over stock and stock 1.74 flashed back, each in 77 s with no hang.
-2. On BD, 16 detents of 4 counts and two 32-count flicks, a screen after each: DS1 moved as stock LFO DST and DP1 as stock LFO
-   MUL for the same inputs (DP1 stops at its sixteenth stop in the flick, where MUL's 24 positions go on).
-3. DS1 turned to AMP:Reverb Send and YES: DS1 reads REV. The list reopened on that entry and NO kept REV. DP1 reached 64, and both
-   were kept after leaving the page and coming back.
-4. By hand, DS1, DS2, DP1 and DP2 slowly and fast and LFO <-> LFO RND, against stock LFO DST and LFO MUL: "felt smooth enough"
-   with the sequencer stopped, "felt smooth" with BD and SD playing.
-
-The feel was judged from the screens and by hand; the audio path is unchanged from 1.2.0 (T207) and was not measured again.
-
-
-Test procedure, 2 December 2026, at `21440b62c` (`npm run test:procedure -- lfo-rnd --stock … --elemod <plain base ba530f45> --label LP13 --no-unit`): software checks passed and the build was named (image `cdfa1eac…77fb`, compiled from this folder; the tested LU13 adds analoghealth for remote keys). Not run here: beside every other module (no Rytm gate yet), the DSP cost model (Octatrack only), the Rytm emulator cases, the soak and the price on the unit (none for the Rytm yet). The unit steps ran under elkbench as T582 above.
-
-| Case | Why this change makes it a risk | How run | Result |
-|---|---|---|---|
-| Stock LFO DST, DEP and MUL | 1.2.1 writes the turn fields of the parameter records of ids 1..4 | emulator: 297 stock screens equal to a stock-only build's, also after visiting LFO RND; T582: stock DST and MUL shots | unchanged |
-| DS1 against stock LFO DST | the destination now takes DST's turn | T582: 16 detents and two flicks, a screen after each | same moves (reported from the shots) |
-| DP1 against stock LFO MUL | the depth now takes MUL's turn | T582: the same inputs | same moves; DP1 stops at its 16th stop in the flick where MUL's 24 go on |
-| List end, commit, reopen, NO | a destination writes on every step | T582: DS1 to AMP:Reverb Send, YES, reopen, NO | passes |
-| Leaving the page and coming back | the copy runs when the page reads its values | T582: LFO, TRIG, LFO | kept |
-| Turning while the sequencer plays | the copy and the writes run in the UI task | T582, by hand with BD and SD playing | "felt smooth" (reported) |
-| Beside Sample Rate | Sample Rate patches the same knob handler, where the encoder profile is read | not linked together yet | not run |
-| Saved setting, power cycle | storage | unchanged from 1.2.0 (T207) | not run on 1.2.1 |
-
-**Emulator, 2026-12-01.** 1.2.1 changes `src/lfo-rnd.s` only (`sourceSha256` `93115d55…55c2`, by the method in
-`evidence/source-parity.json`). Its package is `sdk/imports/packages/lfo-rnd/lfo-rnd-1.2.1-os1.74.elemod`
-(`c2f324e4…f0cf50`, `.run` 1740 bytes). The full record is `evidence/emulator-1.2.1.json`.
-
-- Cause of repeat98/modwerk#2499: DS1 and DP1 took the default encoder turn of the dead records they reuse, and DS1
-  moved one list entry per whole step. 16 detents moved DS1 12 entries where stock LFO DST moves 2.
-- 1.2.1 copies LFO DST's turn (record 67: its factors and encoder profile) to DS1/DS2 and LFO MUL's (record 65) to
-  DP1/DP2, and moves one position per whole step.
-- In analog-emu dtboot 48bcd3c on the dev base for core-ar2 0.7 (RG01, `349d4df9…7cb5`), compared on the same image:
-  - **DS1 moves exactly as stock LFO DST in every case:**
-    - 16 detents move both twice, on the 2nd and 9th detent.
-    - A flick after a wake moves both 1 + 1.
-    - Single +4, +8, +8 messages move both 0, +2, 0.
-    - A 100-count panel spin moves both 5, a 30-count one 1.
-  - **DP1 moves exactly as stock LFO MUL:**
-    - 16 detents move both 12 positions, on the same detents.
-    - A flick after a wake moves both 5 + 5.
-    - Single messages move both +1, +2, +2.
-    - A 30-count panel spin moves both 8; a 100-count spin takes both to their ends.
-  - **The list keys behave as on stock.** DOWN/UP do not move the highlight; stock's own list does not move with them
-    in the emulator either. YES commits the knob-moved entry, reopen lands on it, and NO closes.
-  - **Two display-only differences**, neither moving a value:
-    - 3 s after YES, LFO RND's label row is back to DS1 while stock still shows the value over DST. 1.2.0 showed the
-      same.
-    - On the first, swallowed turn from rest, DP1's label shows its value, as stock DEP's does. MUL shows its value
-      all the time.
-  - **Stock LFO DST, DEP and MUL screens are unchanged,** also after visiting LFO RND.
-- Documentation captures (LR13, plain base `ba530f45`, `db1fb290…c888`): DS1 needs 87 steps of 4 counts to reach
-  FILT:Frequency. The five frames are byte-identical to 1.2.0's.
-- Memory: 1752 bytes of shared mod RAM. The plain base alone leaves 119004 bytes (link-image `ramSpare`); with this
-  package it leaves 117252.
 
 ## Hardware: this package on Modwerk's base
 

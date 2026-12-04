@@ -59,20 +59,4 @@ describe('module:dev', () => {
     const result = spawnSync(python, ['-B', '-c', code], { cwd: root, encoding: 'utf8' })
     expect(result.stdout.trim(), result.stderr).toBe('True False')
   })
-
-  // A draft on a donor no listed effect clones yet: its guard, hashed on the developer's own OS, is added to the build script by hand
-  // (module-list.mjs's refusal says so), and module:dev must find it there before the release regenerates the committed recipes.
-  it('finds a donor hash in the committed recipes or in a guard added to the build script by hand', () => {
-    const code = [
-      'import importlib.util, json',
-      "spec = importlib.util.spec_from_file_location('dev', 'scripts/module-dev-package.py')",
-      'dev = importlib.util.module_from_spec(spec); spec.loader.exec_module(dev)',
-      "recipes = json.dumps(dict(recipes=[dict(donorAddress=0x400d58f0, donorSha256='a' * 64)]))",
-      "build = \"descriptor_guards.append(dict(id='x', key='X', author='y',\\n    fxId=0x1e, donorAddress=0x400d543a,\\n    donorSha256='\" + 'b' * 64 + \"',\\n    fx2Slot=0x400d6054))\"",
-      'known = dev.donor_hashes(recipes, build)',
-      "print(known[0x400d58f0] == 'a' * 64, known[0x400d543a] == 'b' * 64, 0x400d5000 in known)",
-    ].join('\n')
-    const result = spawnSync(python, ['-B', '-c', code], { cwd: root, encoding: 'utf8' })
-    expect(result.stdout.trim(), result.stderr).toBe('True True False')
-  })
 })

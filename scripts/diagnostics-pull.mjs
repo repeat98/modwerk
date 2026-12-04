@@ -12,7 +12,7 @@ import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from '
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { DSP_REPORT_NAMES, describeBrake, describeDetail, describeStallFrames, describeUsbGone, freezeSamples, usbGone } from '../src/community/octatrack-diagnostics-contract.ts'
+import { DSP_REPORT_NAMES, describeBrake, describeDetail, describeStallFrames, describeUsbGone, freezeSamples, freezeStack, usbGone } from '../src/community/octatrack-diagnostics-contract.ts'
 import { USB_AUDIO_MODULE } from '../src/config/usb-audio.ts'
 import { crashNames, namesFor, withName } from '../src/dev/address-names.ts'
 // The pipeline may not import the maintenance bot's policy.mjs (npm run licenses:check), so it names the owner itself.
@@ -96,6 +96,8 @@ const incident = r => `#${r.seq} start ${r.boot} +${Math.floor(r.second / 60)}m$
   (STATELESS.includes(r.kind) ? '' : `, cpu ${percent(r.cpu)} T1-4 ${percent(r.dsp1to4)} T5-8 ${percent(r.dsp5to8)}, ${r.playing ? 'playing' : 'stopped'} at ${(r.tempo24 / 24).toFixed(1)} BPM, screen 0x${r.screen.toString(16)}` +
     `, keys ${r.keys.filter(k => k !== 255).map(k => k.toString(16)).join(' ') || '-'}, fx ${r.fx.map(f => f.toString(16)).join(' ')}, machines ${r.machines.join(' ')}`)
 
+/** A FREEZE_PC's stack at 5 s (bases from 0.8.6): a loop's return address names its caller. */
+const stackLine = (r, n) => (s => s.length ? '; its stack held ' + s.map(w => '0x' + w.toString(16) + withName(n, w)).join(' ') : '')(freezeStack(r))
 /** The base a log began on: its first base record (diag.c writes one after each start), else the base the site saw
  * when it first uploaded from it (logs written before the base records). */
 const logBase = (incidents, epoch) => {
@@ -136,7 +138,7 @@ export function unitLines(incidents, names = namesFor) {
   const starting = r => (r.kind === 'brake' || r.kind === 'late') && r.second === 0 && !r.cpu && !r.playing, lag = all.filter(starting).length
   return [...left ? [`  unit: ${left} hot spell${left > 1 ? 's' : ''} under 5 s while stopped left out (key presses and project loads)`] : [],
     ...lag ? [`  unit: ${lag} brake or late-entry record${lag > 1 ? 's' : ''} at a start left out (the start's own frame lag)`] : [],
-    ...all.filter(r => r.kind !== 'start' && !brief(r) && !starting(r)).slice(-12).map(r => '  unit: ' + incident(r) + (r.kind === 'crash' ? withName(names(on(r)), r.a) : '') +
+    ...all.filter(r => r.kind !== 'start' && !brief(r) && !starting(r)).slice(-12).map(r => '  unit: ' + incident(r) + (r.kind === 'crash' ? withName(names(on(r)), r.a) : r.kind === 'freeze_pc' ? stackLine(r, names(on(r))) : '') +
     note(r) + (r.epoch < latest ? ` (an earlier log, base ${on(r)})` : ''))]
 }
 /** One log's incidents, sorted: each start's base, and why a stall or freeze is no hang ('' when it may be one). */
@@ -301,23 +303,6 @@ export function members(events) {
     }
     if (data.modules?.length) member.modules = data.modules.map(m => m.id)
     if (data.event === 'load' && data.live) member.live = { ...data.live, at: createdAt }
-    // Another machine's log (`machine`: the Analog Rytm MKII's, from 25 November 2026) is kept apart, once per record:
-    // the Octatrack's bases, keys, restarts and freeze readings don't apply to it (machineLines).
-    if (data.machine) {
-      const unit = (member.machines ??= {})[data.machine] ??= { loads: new Map(), incidents: new Map(), logs: { loads: { epoch: 0, seen: new Map(), last: 0 }, incidents: { epoch: 0, seen: new Map(), last: 0 } } }
-      if (data.set) unit.set = data.set
-      // Its log starts again at every boot (start 1, seq 1): the Octatrack's rule below tells one log from the next (a
-      // seq seen with other content, or a new one below the highest), so a group sent again, even regrouped, counts once.
-      // shortcut: two boots whose records match byte for byte at the same seqs read as one, as on the Octatrack.
-      for (const kind of ['incidents', 'loads']) {
-        const records = data.log?.[kind] ?? [], log = unit.logs[kind]
-        const same = r => JSON.stringify(r)
-        if (records.some(r => log.seen.has(r.seq) ? log.seen.get(r.seq) !== same(r) : r.seq < log.last)) Object.assign(log, { epoch: log.epoch + 1, seen: new Map(), last: 0 })
-        for (const r of records) { log.seen.set(r.seq, same(r)); log.last = Math.max(log.last, r.seq); unit[kind].set(log.epoch + '/' + r.seq, { ...r, epoch: log.epoch }) }
-      }
-      found.set(username, member)
-      continue
-    }
     // The unit's log arrives in pieces and can arrive twice: keep each record once, by its log and seq. A base that
     // brings a new log restarts it at start 1, seq 1 (diag.c), and the site uploads each log in rising seqs, so a
     // piece holding a seq this log has with other content, or a new one below its highest, is the next log's.
@@ -355,21 +340,6 @@ export function reportsByMember(issues) {
     if (name) found.set(name, [...found.get(name) ?? [], issue])
   }
   return found
-}
-
-/** Another machine's log (members' `machines`), in its own units: on the Analog Rytm MKII and the Model:Cycles (diag.h) a
- * freeze's `a` counts audio blocks of 32 frames at 48 kHz, a hot spell's the half-second looks, BASE's the set identity;
- * its log starts again at every boot. The Model:Cycles' records leave `playing` at 0: it is not said. */
-const MACHINE_NAMES = { 'analog-rytm-mkii': 'Analog Rytm MKII', 'model-cycles': 'Model:Cycles' }
-export function machineLines(member) {
-  return Object.entries(member.machines ?? {}).flatMap(([machine, unit]) => {
-    const loads = [...unit.loads.values()], incidents = [...unit.incidents.values()].filter(r => r.kind !== 'start').sort((a, b) => a.epoch - b.epoch || a.seq - b.seq)
-    const rytmIncident = r => `${r.kind}` + (r.kind === 'freeze' ? ` ${(r.a * 32 / 48000).toFixed(1)} s` : r.kind === 'hot' ? ` (${r.a} half-seconds at 90 %+)` : r.kind === 'base' ? ` set ${r.a.toString(16).padStart(8, '0')}` : '')
-      + (r.kind === 'base' ? '' : `, cpu ${percent(r.cpu)}${machine === 'model-cycles' ? '' : r.playing ? ', playing' : ', stopped'}, keys ${r.keys.filter(k => k !== 255).map(k => k.toString(16)).join(' ') || '-'}`)
-    return [`  ${MACHINE_NAMES[machine] ?? machine}'s log` + (unit.set ? ` (set ${unit.set.crc.toString(16).padStart(8, '0')}, ${unit.set.bytes} bytes)` : '')
-      + (loads.length ? `: ${loads.length} five-minute records, CPU peak ${percent(Math.max(...loads.map(r => r.cpu[1])))}, mean ${percent(loads.reduce((sum, r) => sum + r.cpu[0], 0) / loads.length)}` : ': no load records'),
-      ...incidents.slice(-12).map(r => `  ${machine}: #${r.seq} +${Math.floor(r.second / 60)}m${r.second % 60}s ` + rytmIncident(r))]
-  })
 }
 
 /** Restarts as the unit's own log counts them: each start after the first it still holds, per log. */
@@ -426,7 +396,6 @@ export function summary({ events, counts }, { base = '', layouts = {}, reports =
         ...member.stall.report?.length ? ['    report: ' + stallWords(member.stall.report)] : [],
         ...[describeStallFrames(member.stall.frames, member.stall)].filter(Boolean).map(line => '    ' + line)] : [],
       ...unitLines([...member.incidents?.values() ?? []], names),
-      ...machineLines(member),
       '  ' + Object.entries(member.kinds).map(([kind, n]) => kind + ' ' + n).join(', '),
     ]),
     '', 'Self-test peaks are measured only while DSP modules run. Live load comes from the site while connected; the unit\'s log covers the time without it. Screen codes are stock input layers, keys stock key codes.',

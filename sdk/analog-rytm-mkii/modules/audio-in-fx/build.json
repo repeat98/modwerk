@@ -2,17 +2,12 @@
   "schemaVersion": 1,
   "sources": [
     "src/audio-in-fx.c",
-    "src/shpf.s"
+    "src/gate.s"
   ],
   "defsym": {},
   "cflags": [],
   "weak": [],
   "subscribe": [
-    {
-      "event": "ev_fx_sends",
-      "fn": "audio_in_fx_sends",
-      "order": 50
-    },
     {
       "event": "ev_project",
       "fn": "audio_in_fx_project",
@@ -37,11 +32,6 @@
       "event": "ev_key",
       "fn": "audio_in_fx_key",
       "order": 50
-    },
-    {
-      "event": "ev_render_out",
-      "fn": "shpf_render_out",
-      "order": 40
     }
   ],
   "contribute": [
@@ -76,20 +66,27 @@
   "copied": [],
   "regions": [],
   "claims": [
-    "ui:FX track DISTORTION page knobs D, E and F",
-    "ui:FUNC + turn of D, E and F on the DISTORTION page",
+    "ui:FX track DISTORTION page knobs D and E",
+    "ui:FUNC + turn of D and E on the DISTORTION page",
     "ui:a tap of encoder D on the DISTORTION page",
-    "param:FX track words 0 and 29",
-    "param:one FX track word of 38-41, inside a 31-bit kit field",
-    "audio:the delay and reverb returns (0x80007c44, 0x80007b44) at the block's end"
+    "param:FX track words 0 and 29"
   ],
   "requires": [],
   "derive": null,
   "releases": {
     "1.74": {
-      "defsym": {},
+      "defsym": {
+        "audio_in_fx_resume": "0x4010da2c"
+      },
       "cflags": [],
       "sites": [
+        {
+          "addr": "0x4010da24",
+          "len": 8,
+          "stockSha256": "3e7c95b32f444fd280cb96b2a6ea90525fe223d6e6b9352086d2cf41941ae854",
+          "op": "jmp",
+          "target": "audio_in_fx_gate"
+        },
         {
           "addr": "0x401c562c",
           "op": "bytes",
@@ -159,44 +156,6 @@
           "target": "audio_in_fx_short_fx"
         },
         {
-          "addr": "0x401c5694",
-          "op": "bytes",
-          "len": 4,
-          "new": "0000003b",
-          "kind": "data",
-          "stockSha256": "1fc244af2b96d0169a177e2559af29e0484744e4b8501d1044d76c9f7b3cf307"
-        },
-        {
-          "addr": "0x401c5698",
-          "op": "bytes",
-          "len": 4,
-          "new": "00000028",
-          "kind": "data",
-          "stockSha256": "c22ceee66b8ab104483c83053173b33f992dd4fcb457284c60ef9d699a1c7059"
-        },
-        {
-          "addr": "0x401c56a4",
-          "op": "bytes",
-          "len": 4,
-          "new": "00000000",
-          "kind": "data",
-          "stockSha256": "413432a2e4977ca133f00f95e74dcb2af10220ee4bcf9c47ac33ed88a7d7bffa"
-        },
-        {
-          "addr": "0x401c56bc",
-          "len": 4,
-          "stockSha256": "e5f8fd36ae03422ed925d318765825b71c64a7feb414752c116568ef446b2119",
-          "op": "ptr",
-          "target": "audio_in_fx_long_shpf"
-        },
-        {
-          "addr": "0x401c56c4",
-          "len": 4,
-          "stockSha256": "bed5bc611187b4e252e7f1cdb41ebb06d1d35bd1b7927ab3a555f70e619f2529",
-          "op": "ptr",
-          "target": "audio_in_fx_short_shpf"
-        },
-        {
           "addr": "0x401cc3ec",
           "len": 4,
           "stockSha256": "fdf12e96caa21c2bac267344c6fb62d1c46341eca4588870b56a8abd71e04014",
@@ -205,12 +164,5 @@
         }
       ]
     }
-  },
-  "storage": [
-    {
-      "sym": "audio_in_fx_low_mono",
-      "scope": "kit",
-      "bits": 31
-    }
-  ]
+  }
 }

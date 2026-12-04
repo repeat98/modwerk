@@ -42,7 +42,6 @@ import { pathToFileURL } from 'node:url'
 import { emulatorArgs, sessionEnv, sessionSockets, startSession } from './octatrack-emulator/session.mjs'
 import { bankPrograms } from './octatrack-part-state.mjs'
 import { hasInstances } from './octatrack-price.mjs'
-import { moduleNativeSourceSha256 } from './module-qualification.mjs'
 
 export const ROOT = resolve(import.meta.dirname, '..')
 
@@ -188,9 +187,7 @@ function machinePlan(step, ctx) {
   return { skip: (GAP[step.id] ?? GAP.unit)(name) }
 }
 
-// A listed module whose record the run replaces: an update (the record names the version before it), or a first release
-// whose code changed after its qualification, before it was published (recordStale: the record names an earlier source).
-const updateOf = ctx => !!ctx.manifest?.tests?.qualification && (ctx.manifest.tests.qualification.moduleVersion !== ctx.manifest.version || !!ctx.recordStale)
+const updateOf = ctx => !!ctx.manifest?.tests?.qualification && ctx.manifest.tests.qualification.moduleVersion !== ctx.manifest.version
 
 /** The commands each step runs for this target, or why it is not run. Pure: everything it reads is in ctx. */
 export function plan(step, ctx) {
@@ -419,13 +416,13 @@ export async function runProcedure(ctx, deps) {
   // The preflight before step 1, unless another session's turn holds the unit: what it reads then is that run's (a Part it
   // changed), so it waits for this run's own turn, where it runs again.
   const early = join(ctx.out, 'logs', '00-preflight.log')
-  const problems = ctx.tools?.unitQueue && ctx.target !== 'emulator' && await deps.unitBusy?.(ctx.machine || 'octatrack') ? [] : await preflight(ctx, deps, early)
+  const problems = ctx.tools?.unitQueue && ctx.target !== 'emulator' && await deps.unitBusy?.() ? [] : await preflight(ctx, deps, early)
   if (problems.length) return notReady(ctx, await runSteps(STEPS.map(step => step.id), { ...ctx, halt: NOT_READY + ', before step 1' }, deps), problems, early)
   const results = await runSteps(local, ctx, deps)
   const blocked = results.some(result => result.status === 'failed')
   if (!blocked && ctx.unit?.available && ctx.tools?.unitQueue && ctx.target !== 'emulator') {
     const file = join(ctx.out, 'unit-steps.json')
-    const argv = ['npm', 'run', 'unit', '--', 'run', '--unit', ctx.machine || 'octatrack', '--note', `test:procedure ${ctx.id ?? 'base'} ${ctx.build.revision.slice(0, 8)}`, '--expect', ctx.kind === 'base' ? '45m' : '15m', '--',
+    const argv = ['npm', 'run', 'unit', '--', 'run', '--note', `test:procedure ${ctx.id ?? 'base'} ${ctx.build.revision.slice(0, 8)}`, '--expect', ctx.kind === 'base' ? '45m' : '15m', '--',
       'node', 'scripts/test-procedure.mjs', ...(ctx.kind === 'base' ? ['--base', ...(other(ctx) ? [ctx.machine] : [])] : [other(ctx) ? ctx.machine + ':' + ctx.id : ctx.id]), '--package', ctx.pkg, '--share', ctx.share, '--out', ctx.out, ...(ctx.passOn ?? []),
       '--soak-seconds', String(ctx.soakSeconds), ...soakFlags(ctx), ...(ctx.scene ? ['--scene', ctx.scene] : []), ...(ctx.pickPattern ? ['--pick-pattern', ctx.pickPattern] : []), ...(ctx.measurePattern ? ['--measure-pattern', ctx.measurePattern] : []), ...(ctx.devSocket ? ['--dev-socket', ctx.devSocket] : []),
       // step 9 runs in here: without these it priced the module without writing it (USB Audio 0.4.2, 27 November 2026)
@@ -626,9 +623,9 @@ function realDeps(root) {
       appendFileSync(log, '$ ' + line); console.log('\n$ ' + line.trimEnd())
       return startSession({ ...own, dsp, log: text => { process.stdout.write(text); appendFileSync(log, text) } })
     },
-    // Another session's turn on this machine's line (not a hold of this checkout's): its first line, which the run prints, else null.
-    unitBusy: async machine => {
-      const { checkoutOf, describe, laneDirectory, unitDirectory } = await import('./unit-queue.mjs'), queue = describe(laneDirectory(unitDirectory(), machine))
+    // Another session's turn (not a hold of this checkout's): its first line, which the run prints, else null.
+    unitBusy: async () => {
+      const { checkoutOf, describe } = await import('./unit-queue.mjs'), queue = describe()
       if (queue.state !== 'held' || process.env.MODWERK_UNIT_TURN || queue.holder?.checkout === checkoutOf(root).checkout) return null
       console.log(`\n${queue.text.split('\n')[0]} The preflight waits for this run's own turn.`)
       return queue.text.split('\n')[0]
@@ -688,9 +685,6 @@ async function main() {
   }
   let ctx
   try { ctx = context(ROOT, values, positionals) } catch (error) { console.error(error.message); process.exit(2) }
-  // A listed module's record covers an earlier source of this version (a first release changed after its qualification).
-  const tested = ctx.kind === 'module' && !ctx.draft && ctx.machine === 'octatrack' && ctx.manifest?.tests?.qualification, listedFolder = tested && join(ROOT, 'sdk/octatrack/modules', ctx.id)
-  if (tested && existsSync(listedFolder)) ctx.recordStale = (await moduleNativeSourceSha256(listedFolder, ctx.manifest)) !== tested.sourceSha256
   const deps = realDeps(ROOT)
   if (values['unit-phase']) {
     // One turn of the unit queue: only the unit steps, their results for the run that started it.

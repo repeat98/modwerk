@@ -31,15 +31,13 @@ function linkedTab(): DetailTab {
   return tabs.find(value => value.toLowerCase() === query.get('tab')) ?? 'Overview'
 }
 
-export function ModuleDetailLayout({ id, title, family, detail, author, authorUrl, contributors, description, selected, onToggle, backHref, backLabel, preview, resources, notice, guide, issueReport, browse, onBackToResults, titleBadge, guideLink, configureTarget, videoTarget, overviewIntro, addBlock, onSwap, modal = false }: {
+export function ModuleDetailLayout({ id, title, family, detail, author, authorUrl, contributors, description, selected, onToggle, backHref, backLabel, preview, resources, notice, guide, issueReport, browse, onBackToResults, titleBadge, configureTarget, videoTarget, overviewIntro, addBlock, onSwap, modal = false }: {
   browse?: CatalogBrowse | null; onBackToResults?: () => void
   /** Shown in a dialog over another page: no way back, since nothing navigated. */
   modal?: boolean
   id: string; title: string; family: string; detail: string; author: string; authorUrl: string; description: string
   contributors?: readonly ModuleContributor[]
   titleBadge?: string
-  /** Off-site usage guide shown next to the module name. */
-  guideLink?: { url: string; label: string; title?: string }
   configureTarget?: string
   /** The id of the Overview's video section; the hero then links down to it. */
   videoTarget?: string
@@ -104,7 +102,7 @@ export function ModuleDetailLayout({ id, title, family, detail, author, authorUr
       {preview}
       <div className="detail-intro">
         <div className="detail-tags"><span className="pill">{family}</span><span className="subtle">{detail}</span></div>
-        <div className="detail-title"><h1 id="module-title">{title}</h1>{titleBadge && <span className="module-compatibility-badge">{titleBadge}</span>}{guideLink && <a className="module-guide-link" href={guideLink.url} target="_blank" rel="noreferrer" title={guideLink.title}>{guideLink.label}<span aria-hidden="true"> ↗</span></a>}</div>
+        <div className="detail-title"><h1 id="module-title">{title}</h1>{titleBadge && <span className="module-compatibility-badge">{titleBadge}</span>}</div>
         <div className="module-creator"><ModuleAuthors name={author} url={authorUrl} contributors={contributors} by arrows>{!DISPLAY_AUTHORS[id] && <CreatorSupport key={id} id={id}/>}</ModuleAuthors></div>
         <p className="detail-description">{description}</p>
         {notice && <div className="detail-notice">{notice}</div>}

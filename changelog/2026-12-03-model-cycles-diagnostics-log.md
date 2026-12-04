@@ -1,1 +1,0 @@
-Members who share diagnostics now also share their Model:Cycles' own log (its load, overloads and freezes) while Your Model:Cycles is open, with the checksum and size of the firmware set it runs, as the Analog Rytm MKII's already does. The diagnostics text and privacy page say so; sharing stays as it was for everyone who already shares.

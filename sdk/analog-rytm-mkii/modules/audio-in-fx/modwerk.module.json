@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
   "id": "audio-in-fx",
-  "name": "Improved FX Routing",
-  "version": "0.4.1-experimental",
+  "name": "Audio In Routing",
+  "version": "0.1.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "system",
   "exclusive": false,
@@ -17,15 +17,15 @@
     "npp1993"
   ],
   "presentation": {
-    "label": "IMPROVED FX ROUTING",
+    "label": "AUDIO IN ROUTING",
     "family": "Routing",
-    "summary": "Three knobs on the FX track's DISTORTION page: AUDIO IN into the master distortion and compressor (D) and into the delay and the reverb (E), and the delay's and reverb's returns made mono below a frequency you set (F).",
-    "overview": "On stock the AUDIO IN jacks reach the sampler, its monitor and USB, EXT IN joins after the distortion, and the delay and the reverb return in stereo all the way down. Improved FX Routing (Audio In Routing until 0.2) plays AUDIO IN through the Rytm's own effects: D (STE) puts it in the analog mix before DIST and COMP, and E (IFX) feeds the delay and the reverb at once. F (SHPF, SIDE HPF) keeps the effects' low end in the centre: below its frequency both returns lose their side (24 dB an octave), so a ping-pong delay or a wide reverb no longer smears the bass across the stereo field, while the mono sum stays exactly stock's. All three at 0, with nothing locked, leave the Rytm as stock.",
+    "summary": "Two knobs on the FX track's DISTORTION page send the AUDIO IN jacks into the master distortion and compressor, and into the delay and the reverb.",
+    "overview": "On stock the AUDIO IN jacks reach the sampler, its monitor and USB, and EXT IN joins after the distortion. Audio In Routing plays AUDIO IN through the Rytm's own effects: D (STE) puts it in the analog mix before DIST and COMP, and E (IFX) feeds the delay and the reverb at once. Both at 0, with nothing locked, leave the Rytm as stock.",
     "highlights": [
       "Run a synth or a guitar pedal through the master distortion and compressor.",
       "Send AUDIO IN to the delay and the reverb on their own levels.",
-      "SIDE HPF: the delay's and reverb's returns mono below 10 to 300 Hz, a 24 dB an octave high-pass on their side, with the mono sum untouched, for any delay and reverb.",
-      "Three knobs on the stock DISTORTION page, beside DEL and REV's PRE/POST: real FX track parameters, saved with the kit, with parameter, scene and performance locks.",
+      "Two knobs on the stock DISTORTION page: D into the mix before DIST, E (IFX) into the delay and reverb. Real stock parameters, saved with the kit, with FUNC + turn stops at 0, 110 and 127.",
+      "Stock's parameter, scene and performance locks on both.",
       "Tap encoder D to sum the input to mono on both paths.",
       "At 0 nothing changes: every audio word stays as stock wrote it."
     ],
@@ -33,17 +33,15 @@
       "Plug a source into AUDIO IN L and R. Press FX, then FLTR.",
       "Turn D (STE) up: the source plays through COMP and DIST.",
       "Raise AMT to drive it. AMT distorts the drums too: DIST is one stage.",
-      "Turn E (IFX) up to send the source to the delay and the reverb.",
-      "Turn F (SHPF) to 100Hz with a wide delay or reverb playing: the low end of the tails moves to the centre."
+      "Turn E (IFX) up to send the source to the delay and the reverb."
     ]
   },
   "access": {
-    "location": "FX track, DISTORTION page (FX, then FLTR): knobs D, E and F.",
+    "location": "FX track, DISTORTION page (FX, then FLTR): knobs D and E.",
     "steps": [
       "Press FX, then FLTR.",
       "Turn D (STE) for the level into DIST and COMP.",
-      "Turn E (IFX) to send it to the delay and the reverb.",
-      "Turn F (SHPF) to set where the effects' returns turn mono."
+      "Turn E (IFX) to send it to the delay and the reverb."
     ],
     "screenshots": [
       "media/dist-page.png",
@@ -64,12 +62,6 @@
       "labels": null
     },
     {
-      "name": "SHPF (SIDE HPF)",
-      "default": 0,
-      "doc": "Knob F, DISTORTION page. OFF, or 10 to 300 Hz (40 to 300 until 0.3.1; a value saved then plays lower now): below it the delay's and the reverb's returns are mono (a 24 dB an octave high-pass on their side, -3 dB at the value shown; 12 dB until 0.4.0; the mid is untouched). Works for stock's delay and reverb and any block that replaces them. FUNC + turn jumps OFF, 100Hz, 300Hz. Saved with the kit, with parameter, scene and performance locks; switching on or off fades over about 11 ms.",
-      "labels": null
-    },
-    {
       "name": "Tap of encoder D",
       "default": 0,
       "doc": "DISTORTION page. A short press with no turn adds L and R to mono on both paths, and the knob reads MNO; another tap goes back to stereo. Not saved: it starts stereo. Not with a trig, FUNC or NO held, a pad held in scene or performance mode, nor in running live recording.",
@@ -85,14 +77,11 @@
     "limitations": [
       "AUDIO IN jacks only. EXT IN is an analog sum after DIST and cannot be rerouted.",
       "DIST is one stage: AMT distorts the input and the drums alike.",
-      "All three knobs save with the kit and their locks with the pattern. Mono (the tap) is not saved.",
+      "Both knobs save with the kit and their locks with the pattern, as stock's own. Mono is not saved.",
       "E feeds the delay and the reverb at one level: the FX track has no third saved word for a separate reverb level.",
-      "SIDE HPF keeps its value in 31 bits of the kit's mod storage, which a set with a send effect (CHORUS, FLANGER and the like) has no room for: the builder refuses Improved FX Routing beside one. Its parameter locks, and its scene and performance locks across a power cycle or project load, need a Rytm base after 0.7.1.",
-      "SIDE HPF's step locks are stored with the pattern without a layout ID: a pattern saved with them, opened by a set whose kit storage is laid out differently, plays them onto that set's own word 38-41 bits.",
-      "SIDE HPF filters the side of the delay's and the reverb's returns only: AUDIO IN through D, the drums and EXT IN are untouched. Only the side turns in phase, by up to 360 degrees around the corner; the mid and the mono sum are as stock's.",
       "Mono is L + R: one cable keeps its level, and a loud stereo source can clip digitally. It is not saved.",
       "Level, noise and latency not measured on a unit.",
-      "Built for OS 1.74 only, with core-ar2 0.7. From 0.4.0 it needs a Rytm base with the hook ev_fx_sends (after 0.7.1), where it adds AUDIO IN to the delay and reverb sends."
+      "Built for OS 1.74 only, with core-ar2 0.7."
     ]
   },
   "platform": {
@@ -100,56 +89,39 @@
     "core": "0.7",
     "build": "build.json",
     "events": [
-      "ev_fx_sends",
       "ev_project",
       "ev_draw",
       "ev_tick",
       "ev_enc",
-      "ev_key",
-      "ev_render_out"
+      "ev_key"
     ],
     "claims": [
-      "ui:FX track DISTORTION page knobs D, E and F",
-      "ui:FUNC + turn of D, E and F on the DISTORTION page",
+      "ui:FX track DISTORTION page knobs D and E",
+      "ui:FUNC + turn of D and E on the DISTORTION page",
       "ui:a tap of encoder D on the DISTORTION page",
-      "param:FX track words 0 and 29",
-      "param:one FX track word of 38-41, inside a 31-bit kit field",
-      "audio:the delay and reverb returns (0x80007c44, 0x80007b44) at the block's end"
+      "param:FX track words 0 and 29"
     ]
   },
   "resources": {
     "memoryBytes": 1107,
     "fastBytes": 0,
     "load": {
-      "display": "D, E: 0.65 % and 1.3 % of a block; F: 2.5 % while effects sound (measured), 0.4 % at rest (estimate)",
+      "display": "About 0.65 % of a block for D above 0, 1.3 % for E (two buffers): 2 % with both (static estimate)",
       "method": "static",
-      "conditions": "D and E: static estimate, about 28 instructions a frame each above 0, at the Rytm guide's 0.023 % of a block per instruction a frame. F: measured on the author's MKII (SH02, a timer meter around the handler): 2.48 % of the block with both effects sounding, 0.12 % at OFF with the meter's own share. At rest (both returns silent) estimated from 0.4.0's rytm-emu counts (0.3 %) scaled by 0.4.1's instruction count (one return at zero 1,552 against 1,095). Not measured on a unit."
+      "conditions": "Static estimate from the compiled code: about 28 instructions a frame for each knob above 0, at the Rytm guide's 0.023 % of a block per instruction a frame. With all knobs at 0, a few instructions a block. Not measured on a unit."
     }
   },
   "evidence": {
-    "tier": "author-hardware",
-    "moduleVersion": "0.4.1-experimental",
-    "sourceSha256": "b00e4da254cc6fe77174d69a4e8648a9516ae2f91ee7e0025c40bce4f2918943",
-    "reports": [
-      "TESTING.md"
-    ],
-    "hardware": {
-      "model": "Analog Rytm MKII",
-      "release": "1.74",
-      "testedOn": "2026-12-03",
-      "tester": "npp1993",
-      "durationMinutes": null,
-      "summary": "0.4.1 ran on npp1993's Analog Rytm MKII, OS 1.74, as SH02 (image CRC 1dcd2e75): the author's set of 25 modules with this package and a private cost meter, on a development base with the hook ev_fx_sends, booted from RAM, by the test rig. BD into a full-width ping-pong delay, one hit with F at OFF and one with F on, MAIN read from an audio interface's inputs (Overbridge gave zeros that day) and corrected for their 1.8 dB L/R gain difference: with F at 300Hz the side fell 41 dB at 30-60 Hz and 31 dB at 60-120 Hz (0.3.0's 2-pole on the same case: 28.5 and 19), 12.5 dB at 120-240 Hz, and not above 480 Hz; at 100Hz 22 dB at 30-60 Hz and 4 dB at 60-120 Hz; the same PRE and POST. The mid moved at most 0.12 dB below 2 kHz. SIDE HPF took 2.48 % of the audio block with both returns sounding (23,474 blocks; longest 3.1 %), 0.12 % at OFF with the meter's own share. The page reads SIDE HPF, F 10Hz and 300Hz.",
-      "limitations": [
-        "It ran under the rig only, not played by hand, in the author's set, not on the published base alone. Below about 60 Hz with F at 300Hz the cut measured is the interface's floor, not the filter's: a model of the filter's arithmetic gives -72 dB at an eighth of the corner. AUDIO IN through D and E did not run on 0.4.1: that code is 0.4.0's, run as FS50.",
-        "The source hash covers build.json and src/ (each file's SHA-256, by path, in one JSON object)."
-      ]
-    },
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.4.1 (SIDE HPF at 24 dB an octave) on the author's Analog Rytm MKII (SH02, rig): at 300Hz the side of a ping-pong delay fell 41 dB at 30-60 Hz and 31 dB at 60-120 Hz (0.3.0: 28.5 and 19), the mid within 0.12 dB; 2.48 % of the block. 0.4.0 (FS50): E at 127 puts a BD hit from AUDIO IN into the delay, E at 0 does not. 0.3.2 (IF34): F reads OFF to 300Hz. 0.1.0 (AC20, AC21): levels, locks, saves, the mono tap.",
+    "summary": "On the author's Analog Rytm MKII: AC20 and AC21 (this module beside the RC12 and RC14 sets) passed levels, locks, page copy and clear, kit and pattern saves, scene and performance locks and the mono tap; AC21 fixed a tap blocked by a pad that stock's key table read as held. rytm-emu: both knobs at 0 give digital silence and each reaches the output. Level, noise and latency are not measured.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
@@ -157,8 +129,7 @@
           "Plug a source into AUDIO IN L and R. Press FX, then FLTR.",
           "Turn D (STE) up: the source plays through COMP and DIST.",
           "Raise AMT to drive it. AMT distorts the drums too: DIST is one stage.",
-          "Turn E (IFX) up to send the source to the delay and the reverb.",
-          "Turn F (SHPF) to 100Hz with a wide delay or reverb playing: the low end of the tails moves to the centre."
+          "Turn E (IFX) up to send the source to the delay and the reverb."
         ]
       },
       "screenshots": [
@@ -177,7 +148,7 @@
     {
       "path": "media/thumbnail.svg",
       "kind": "thumbnail",
-      "caption": "Improved FX Routing",
+      "caption": "Audio In Routing",
       "alt": "AUDIO IN takes two paths: D (STE) into the mix before DIST and COMP, E (IFX) into the delay and the reverb together, whose returns go PRE or POST.",
       "credit": "Nathaniel Pavel",
       "license": "GPL-3.0-or-later",
@@ -186,33 +157,33 @@
     {
       "path": "media/dist-page.png",
       "kind": "screenshot",
-      "caption": "The FX track's DISTORTION page: D (STE) and E (IFX) raised, F (SHPF) just turned to 14Hz.",
-      "alt": "DISTORTION page: AMT, SYM, DOV, STE, IFX, 14Hz, DEL, REV; header SIDE HPF.",
+      "caption": "The FX track's DISTORTION page: D (STE) raised and E (IFX) just turned.",
+      "alt": "DISTORTION page: AMT, SYM, DOV, STE, IFX, DEL, REV; header INPUT TO FX.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.4.1-experimental",
-        "imageSha256": "70f6d400d98b9faa6cb631e857b9f02860b6f42a546563b79df1e9ffd351fa69",
-        "setup": "Headless rytm-emu (dtboot, c5732f0) running SC01: the Rytm development base (plain variant, built from main) with the hook ev_fx_sends and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dd1c4b63ac789fd26de8ba73f4126f9ab77e35bb1a3cdf8e0441bbb95d55f96b",
+        "setup": "Headless rytm-emu (dtboot, c5732f0) running AF22: core-ar2 0.7 and this folder's source (then named Audio In FX) 0.1.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen at 3x. UI documentation capture only."
       }
     },
     {
       "path": "media/dist-mono.png",
       "kind": "screenshot",
-      "caption": "After a tap of encoder D: D reads MNO, the input summed to mono.",
-      "alt": "DISTORTION page: AMT, SYM, DOV, MNO, IFX, SHPF, DEL, REV.",
+      "caption": "After a tap of encoder D: the input summed to mono, the knob reads MNO.",
+      "alt": "DISTORTION page: header INPUT MONO, knob D reads MNO.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.4.1-experimental",
-        "imageSha256": "70f6d400d98b9faa6cb631e857b9f02860b6f42a546563b79df1e9ffd351fa69",
-        "setup": "Headless rytm-emu (dtboot, c5732f0) running SC01: the Rytm development base (plain variant, built from main) with the hook ev_fx_sends and this version's package, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen; plan in media/capture.json."
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dd1c4b63ac789fd26de8ba73f4126f9ab77e35bb1a3cdf8e0441bbb95d55f96b",
+        "setup": "Headless rytm-emu (dtboot, c5732f0) running AF22: core-ar2 0.7 and this folder's source (then named Audio In FX) 0.1.0-experimental, linked by Modwerk on stock OS 1.74. Firmware-rendered 128x64 screen at 3x. UI documentation capture only."
       }
     }
   ]

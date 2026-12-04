@@ -1,1 +1,0 @@
-On an MS-70CDR running MIDISTOMP, the Zoom Editor opens and reads the patch you chose: Read all 50 lists each patch in its own row, patch 1 included, and Open and Save go to the right patch. It used Zoom's patch numbers, which MIDISTOMP counts from 1, so every patch showed one row late.

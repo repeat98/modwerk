@@ -21,7 +21,7 @@ import type { useDigiFirmware } from '../hooks/useDigiFirmware'
 import { Icon } from './Icon'
 import { BuildProgressIndicator } from './BuildProgressIndicator'
 import { useSetWords } from '../community/beta-ui'
-import { usbSendPort } from '../engine/elektron/usb-upgrade'
+import { usbUpgradePort } from '../engine/elektron/usb-upgrade'
 import { ElektronSendDialog } from './ElektronSendDialog'
 
 function save(data: BlobPart, name: string, type = 'application/octet-stream') {
@@ -41,9 +41,8 @@ export function DigiBuildPanel({ device, firmware, moduleIds, storage, onExport,
   const { state, check, build, cancel } = useDigiBuild(device.id, ready && !missing.length ? firmware.file : undefined, release, moduleIds, storage)
   const [version, setVersion] = useState(''), [accepted, setAccepted] = useState(''), [downloaded, setDownloaded] = useState(''), [recoveryKnown, setRecoveryKnown] = useState('')
   const {followDownloads,followNotice}=useDownloadFollows()
-  // Machines whose stock OS upgrade over USB the page can send (usb-upgrade.ts), behind the same approval as downloads,
-  // and beta first, as every piece of a machine's stack (docs/MACHINE_RECIPE.md): the Rytm's downloads are open to all.
-  const usbPort = usbSendPort(device.id, hasBetaUi(useCommunity().session)), [sending, setSending] = useState(false)
+  // Machines whose stock OS upgrade over USB the page can send (usb-upgrade.ts), behind the same approval as downloads.
+  const usbPort = usbUpgradePort(device.id), [sending, setSending] = useState(false)
   const deviceInfo = 'device' in state ? state.device : undefined, key = 'key' in state ? state.key : ''
   const shown = version || deviceInfo?.default_version || '2.0a', length = deviceInfo?.version_len ?? 4
   const result = state.phase === 'built' && state.result.version === shown ? state.result : undefined
@@ -93,7 +92,7 @@ export function DigiBuildPanel({ device, firmware, moduleIds, storage, onExport,
         {result && downloadsEnabled && <RecoveryNotice machine={device.id} steps={result.recovery || device.firmware?.recovery} checked={knowsRecovery} onChange={checked => setRecoveryKnown(checked ? result.sha256 : '')}/>}
       </div>
       <div className="build-actions">
-        {busy ? <button className="button button-quiet" onClick={cancel}>Cancel build</button> : result && downloadsEnabled ? <button className="button button-primary" disabled={!riskAccepted || !knowsRecovery} onClick={() => { save(result.files[0].data, downloadName); setDownloaded(key); if (state.phase === 'built') { noteSupportInstall(); const ids=state.moduleIds.map(id => device.id + '-' + id);if (device.id !== 'analog-four-mkii') trackFirmwareDownload(ids, device.id);if (device.id === 'digitakt' || device.id === 'digitone') followDownloads(ids, { machine: device.name, os: release ?? '', modules: builtModules(ids) }) } }}><Icon name="download" size={16}/>Download .syx</button> : null}
+        {busy ? <button className="button button-quiet" onClick={cancel}>Cancel build</button> : result && downloadsEnabled ? <button className="button button-primary" disabled={!riskAccepted || !knowsRecovery} onClick={() => { save(result.files[0].data, downloadName); setDownloaded(key); if (state.phase === 'built') { noteSupportInstall(); const ids=state.moduleIds.map(id => device.id + '-' + id);trackFirmwareDownload(ids, device.id);if (device.id === 'digitakt' || device.id === 'digitone') followDownloads(ids, { machine: device.name, os: release ?? '', modules: builtModules(ids) }) } }}><Icon name="download" size={16}/>Download .syx</button> : null}
         {!busy && (state.phase === 'ready' || state.phase === 'failed' || state.phase === 'built'
           ? <button className={'button ' + (result ? 'button-quiet' : 'button-primary')} disabled={!!versionError || !riskAccepted} onClick={() => void build(shown)} aria-describedby="digi-build-status"><Icon name="sliders" size={16} />{result ? 'Build again' : 'Build firmware'}</button>
           : <button className="button button-primary" disabled={!ready || !!missing.length || busy} onClick={() => void check()} aria-describedby="digi-build-status"><Icon name="check" size={16} />{state.phase === 'blocked' ? 'Check again' : 'Check selection'}</button>)}

@@ -1,1 +1,0 @@
-Module tests on the Octatrack: a USB Audio trial now reports itself running, or rolled back, only once the Octatrack is back on USB, so the soak and the readings after it no longer lose the unit to its reconnect.

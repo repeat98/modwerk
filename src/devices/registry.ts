@@ -3,9 +3,7 @@
 // Every machine Modwerk knows about (Elektron instruments, Zoom MultiStomp pedals and the Erica Synths LXR-02), with what is known about modding it.
 // Facts about devices other than the Octatrack come from public research projects and are linked from each profile.
 import MACHINES from './machines.generated.json'
-import MACHINE_MODULES from '../catalog/machine-modules.json'
 import type { MachineFamily, MachineProfile } from './machine-contract'
-import { deviceModulePath } from '../catalog/module-links'
 import { assetUrl } from '../hosting'
 
 export type DeviceStatus = 'available' | 'preview' | 'research' | 'open'
@@ -84,29 +82,22 @@ export function readyForMods(device: Pick<DeviceProfile, 'family' | 'steps' | 's
 // A machine Start developing sends to integration rather than to module prompts.
 export const needsIntegration = (device: DeviceProfile | undefined) => !device || !readyForMods(device)
 
-// A research preview with a library module has reached the first-mod step. An empty preview still shows its research page.
-const machinesWithModules = new Set(MACHINE_MODULES.modules.map(module => module.machine))
-const machineProfiles = MACHINES as MachineProfile[]
-export const DEVICES: DeviceProfile[] = machineProfiles.map(machine => {
-  const hasPreviewModule = machine.status === 'research' && machine.sdk?.platform === 'elemod' && machinesWithModules.has(machine.id)
-  return {
-    id: machine.id, name: machine.name, family: machine.family, variants: machine.variants,
-    status: hasPreviewModule ? 'preview' : machine.status, summary: machine.summary,
-    firmware: machine.firmware && {
-      releases: machine.firmware.releases.map(release => release.version),
-      file: machine.firmware.releases[machine.firmware.releases.length - 1].files[0]?.name,
-      flash: machine.firmware.flash, recovery: machine.firmware.recovery,
-    },
-    steps: hasPreviewModule ? { ...machine.steps, mods: 'done' } : machine.steps,
-    stack: machine.stack, research: machine.research, sdk: machine.sdk?.guide, art: machine.art,
-  }
-})
+// Machines come from sdk/machines/<id>/machine.json through scripts/machines.mjs; the UI keeps a compact shape.
+export const DEVICES: DeviceProfile[] = (MACHINES as MachineProfile[]).map(machine => ({
+  id: machine.id, name: machine.name, family: machine.family, variants: machine.variants, status: machine.status, summary: machine.summary,
+  firmware: machine.firmware && {
+    releases: machine.firmware.releases.map(release => release.version),
+    file: machine.firmware.releases[machine.firmware.releases.length - 1].files[0]?.name,
+    flash: machine.firmware.flash, recovery: machine.firmware.recovery,
+  },
+  steps: machine.steps, stack: machine.stack, research: machine.research, sdk: machine.sdk?.guide, art: machine.art,
+}))
 
 export const DEVICES_BY_ID: Record<string, DeviceProfile> = Object.fromEntries(DEVICES.map(device => [device.id, device]))
 
 // The build generates standalone pages for the library's Elekloader modules.
-const deviceModulePages = new Set(machineProfiles
-  .filter(machine => machine.sdk?.platform === 'elemod' && (DEVICES_BY_ID[machine.id].status === 'available' || DEVICES_BY_ID[machine.id].status === 'preview'))
+const deviceModulePages = new Set((MACHINES as MachineProfile[])
+  .filter(machine => machine.sdk?.platform === 'elemod' && (machine.status === 'available' || machine.status === 'preview'))
   .map(machine => machine.id))
 export const hasDeviceModulePages = (id: string) => deviceModulePages.has(id)
 
@@ -149,7 +140,7 @@ export function rememberDevice(id: string) {
   } catch { /* the choice is a convenience only */ }
 }
 
-// A machine's library has a public path (PATH_PAGES); categories and configuration views keep hash routes.
+// Library and configuration views keep hash routes; Digitakt/Digitone module pages have public paths.
 export type DeviceRoute = { device: DeviceProfile; view: 'library' | 'module' | 'configuration'; category?: string; moduleId?: string }
 
 export function parseDeviceRoute(route: string): DeviceRoute | undefined {
@@ -165,15 +156,10 @@ export function parseDeviceRoute(route: string): DeviceRoute | undefined {
 
 /** The Model:Cycles' own page (ModelCyclesUnit.tsx), beside its machine page. */
 export const MC_UNIT_ROUTE = 'model-cycles/unit'
-/** The Analog Rytm MKII's own page (ModelCyclesUnit.tsx's RytmUnit), beside its machine page. */
-export const RYTM_UNIT_ROUTE = 'analog-rytm-mkii/unit'
-
-/** Routes the build gives a static page at `<route>/` (scripts/site-pages.ts, scripts/forum-pages.ts), so search engines can index them; src/routing.ts moves a bare hash link to one to its path. */
-export const PATH_PAGES: readonly string[] = ['submit', 'support', 'library', 'faq', 'forum', ...DEVICES.filter(device => hasDeviceModulePages(device.id)).map(device => device.id)]
 
 export function deviceHref(id: string, path = '') {
   if (id === 'octatrack') return '#' + (path === 'configuration' ? 'octatrack/set' : path || 'library')
   if (id === ALL_MACHINES) return '#all'
-  if (hasDeviceModulePages(id) && /^module\/[a-z0-9-]+$/.test(path)) return assetUrl(deviceModulePath(id, path.slice(7)))
+  if (hasDeviceModulePages(id) && /^module\/[a-z0-9-]+$/.test(path)) return assetUrl(`${id}/${path}/`)
   return '#' + id + (path ? '/' + path : '')
 }

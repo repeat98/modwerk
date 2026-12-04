@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BASE_NEXT, MODULE_SCOPE_REQUIRED_FROM, authorRefusal, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
+import { MODULE_SCOPE_REQUIRED_FROM, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
 
 describe('pr:ready verdict', () => {
   it('merges a clean main itself and leaves a conflicting one untouched, naming its files', () => {
@@ -105,22 +105,6 @@ describe('pr:ready verdict', () => {
     const refused = readiness({ author: 'octo', scope: { error: 'Licence text changes require owner review.' } })
     expect(refused.ok).toBe(false)
     expect(refused.problems[0]).toContain('Licence text changes require owner review.')
-  })
-  it('tells an author whose machine the bot does not release code or packages for to run without --author', () => {
-    const packages = 'Other elekloader modules, cores, OS targets and licences require owner review.'
-    const sourceOnly = 'A Digitakt/Digitone runtime update needs matching authored elekloader packages; source or version changes alone cannot replace the downloaded code.'
-    const rytm = ['sdk/analog-rytm-mkii/modules/audio-in-fx/src/audio-in-fx.c', 'sdk/imports/elekloader-audio-in-fx-2026-11-03.json', 'vendor/elekloader/catalog/audio-in-fx-0.3.1-experimental-os1.74.elemod']
-    expect(authorRefusal(packages, rytm)).toMatch(/Octatrack, the Digitakt and the Digitone only.*sdk\/analog-rytm-mkii\/modules\. Run npm run pr:ready without --author; a maintainer merges it\.$/)
-    expect(authorRefusal(sourceOnly, rytm.slice(0, 1))).toContain('without --author')
-    expect(authorRefusal('The authored package must retain its approved module, author, licence and stock target.', ['sdk/model-cycles/modules/some/src/a.c'])).toContain('sdk/model-cycles/modules')
-    expect(readiness({ author: 'octo', scope: { error: packages }, changed: rytm }).problems[0]).toContain('without --author')
-    // On a machine the bot covers, and on a branch that also changes one, the refusal is about what it says; every other refusal keeps its own words.
-    const digitakt = ['sdk/digitakt/modules/digieq/src/eq.c', 'vendor/elekloader/catalog/other.elemod']
-    expect(authorRefusal(packages, digitakt)).toContain('(' + packages + ')')
-    expect(authorRefusal(sourceOnly, digitakt.slice(0, 1))).toContain('(' + sourceOnly + ')')
-    expect(authorRefusal(packages, [...digitakt, ...rytm])).toContain('(' + packages + ')')
-    expect(authorRefusal(packages, ['sdk/octatrack/modules/digieq/octamod.module.json'])).toContain('(' + packages + ')')
-    expect(authorRefusal('Another author owns analog-rytm-mkii-audio-in-fx.', rytm)).toContain('(Another author owns')
   })
   it('tells everyone else who reviews first releases, and to rerun when main moves', () => {
     const { notes } = readiness({})
@@ -238,12 +222,6 @@ describe('pr:ready verdict', () => {
     expect(moduleScopeProblems(files, { ...contributor, openedAt: '2026-11-07T10:00:00Z' })).toEqual([])
     expect(moduleScopeProblems(files, { ...contributor, author: null })).toEqual([])
     expect(moduleScopeProblems(['sdk/drafts/threshold-slices/README.md'], contributor)).toEqual([])
-    // A base/<machine>-next promotion into main carries modules and the base together; a check that judges modules is still refused.
-    expect(moduleScopeProblems(files, { ...contributor, promotion: true })).toEqual([moduleScopeProblems(files.filter(file => file !== 'sdk/machines/octatrack/events.json'), contributor)[0]])
-    expect(moduleScopeProblems(files.slice(0, 2), { ...contributor, promotion: true })).toEqual([])
-    expect(BASE_NEXT.test('base/analog-rytm-mkii-next')).toBe(true)
-    expect(BASE_NEXT.test('base/analog-rytm-mkii-next/topic')).toBe(false)
-    expect(BASE_NEXT.test('claude/base-next')).toBe(false)
   })
   it('says which packages CI rebuilds and how to reproduce them before the push', () => {
     expect(readiness({ compiled: { octatrack: true, elemod: false } }).notes.some(note => note.includes('build-modules-isolated.sh'))).toBe(true)

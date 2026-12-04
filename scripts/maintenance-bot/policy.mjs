@@ -60,18 +60,8 @@ export function checkText(body, author) {
 const waives = proposal => proposal.exception === true || WAIVES.test([proposal.summary, proposal.reason, proposal.body].join(' '))
 
 /**
- * Why GitHub would refuse a merge whose checks are green, or '': a conflict with main, or a reviewer whose latest
- * verdict still requests changes, the bot's own included (#2110 and #2344 failed on these, November 2026).
- */
-export function mergeBlock(target) {
-  if (target.mergeable === false) return 'it conflicts with main'
-  const latest = new Map((target.reviews ?? []).filter(review => ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(review.state)).map(review => [review.user, review.state]))
-  return [...latest.values()].includes('CHANGES_REQUESTED') ? 'a review still requests changes' : ''
-}
-
-/**
  * Decides one proposal against the target's live state. `target` is what the executor read from GitHub:
- * { number, isPull, author, state, draft, head, comments, files, firstTime, checksGreen, mergeable, reviews }.
+ * { number, isPull, author, state, draft, head, comments, files, firstTime, checksGreen }.
  * Returns { tier, windowHours, id, payload } or { reject }.
  */
 export function classify(proposal, target, existingLabels = new Set()) {
@@ -110,7 +100,6 @@ export function classify(proposal, target, existingLabels = new Set()) {
       if (!target.isPull) return { reject: 'only a pull request merges' }
       if (target.draft) return { reject: 'it is a draft' }
       if (!target.checksGreen) return { reject: 'its checks are not green' }
-      if (mergeBlock(target)) return { reject: mergeBlock(target) }
       if (proposal.head !== target.head) return { reject: 'it was reviewed at another commit' }
       // A merge runs in the owner's name (the site only publishes owner merges), so someone else's release always
       // asks the owner. The owner marked their own pull request ready, so it merges after a short window.

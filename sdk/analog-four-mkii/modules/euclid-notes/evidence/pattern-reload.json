@@ -1,6 +1,0 @@
-{
-  "scope": "stock pattern quick-save/reload; not project restart persistence",
-  "hardwareTested": false,
-  "allSixRawTracksRestored": true,
-  "sourceSha256": "9cc7b63e2e2566c4889572e7b8b8972c0a05abc29346b48974c46e17fb7875d8"
-}

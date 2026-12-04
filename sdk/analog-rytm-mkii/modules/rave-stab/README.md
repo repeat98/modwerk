@@ -2,7 +2,7 @@
 
 ## Overview
 
-SY RAVE, a six-voice digital chord machine for stabs on the Analog Rytm MKII (OS 1.74), by @chevyone. Version 0.2.0-experimental: a prototype, played by its author on a MKII.
+SY RAVE, a six-voice digital chord machine for stabs on the Analog Rytm MKII (OS 1.74), by @chevyone. Version 0.1.0-experimental: a prototype, played by its author on a MKII.
 
 Six band-limited oscillators play a chord. The chord and its voicing are taken at each hit, so a pattern can lock a progression step by step, and the trig's note transposes the whole chord. DET spreads the voices against each other, WAV runs from saw through square to a narrow pulse, and PCH starts the chord off its pitch at the hit and drops or scoops it in, the zap of a rave stab. There is no filter in the machine: the voice's stream goes through the track's own analog filter, AMP and OVR, as Analog BD's does, so the FLTR page and its envelope make the stab's sweep.
 
@@ -51,7 +51,7 @@ SYNTH page:
 
 ## Usage
 
-The machine list of any track on pads 1 to 8 (BD, SD, RS/CP, BT, LT, MT/HT), in the SY section (FUNC + SRC). Put it on as many of them as you like (LT, MT or HT leave the stronger analog voices free): each rings on its own until its track's AMP closes.
+The BD, SD and BT tracks' machine lists, in the SY section (FUNC + SRC).
 
 ### Quick tutorial
 
@@ -71,8 +71,7 @@ None: SY RAVE is a machine of its own in the machine list. Its CHD and VOI knobs
 - The register is not a parameter a lock or the LFO can reach; a sound lock carries it.
 - CHD and VOI turn through 0..127 like any knob: about ten clicks a chord and fourteen a voicing. A knob that steps one name a click needs a stepped dial in the base, which it does not have yet.
 - STR sits on sound index 11, where stock machines have DEC, and answers its MIDI CC: a sound saved before 0.1.0's STR strums by its old DEC value (127 the widest strum); set STR to 0 for none.
-- One SY RAVE costs about 5 % of the Rytm's audio block while it rings (4 % as a saw, 6.5 % for a wide chord high up, 8 % at the dearest block); several share the work, so six ringing together cost about 15 % (measured on a MKII). Six held at once beside a full groove, played chromatically while turning knobs, ran smoothly.
-- It goes quiet once the track's AMP has closed (its decay or release done, or the AMP idle) and costs nothing until its next trig. With AMP DEC at INF the chord rings, and costs, until the next hit.
+- One voice costs about 6.8 % of the audio block on a MKII (7.95 % at most); three ringing together about a fifth.
 
 ## Tests and measurements
 

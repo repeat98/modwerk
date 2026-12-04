@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { requireDistinctHandlers, requireFlaggedOverlaps, requireKnownConflicts } from './conflict-ids.mjs'
+import { requireFlaggedOverlaps, requireKnownConflicts } from './conflict-ids.mjs'
 
 const doc = (id, version, conflicts) => ({ id, version, compatibility: { conflicts } })
 
@@ -31,21 +31,5 @@ describe('overlapping Digitakt and Digitone mods', () => {
     expect(() => requireFlaggedOverlaps([a, mod('b', { '1.53': [{ addr: '0x40001008', len: 8 }] })])).not.toThrow()
     expect(() => requireFlaggedOverlaps([a, mod('b', { '1.54': [{ addr: '0x40001000', len: 8 }] })])).not.toThrow()
     expect(() => requireFlaggedOverlaps([a, mod('b', { '1.53': [{ addr: '0x40001000', len: 8 }] }, [], 'digitone')])).not.toThrow()
-  })
-})
-
-describe('handlers two mods of one machine export', () => {
-  const mod = (id, handlers, conflicts = [], machine = 'digitakt-ii', version = '0.1.0') => ({ machine, id, version, compatibility: { conflicts }, handlers })
-  it('refuses one handler name in two mods unless one flags the other (#2487)', () => {
-    expect(() => requireDistinctHandlers([mod('chord-arp', ['mod_draw', 'chord_arp_tick']), mod('mute-latch', ['mod_tick', 'mod_draw'])], []))
-      .toThrow(/digitakt-ii\/chord-arp and mute-latch both export the handler mod_draw/)
-    expect(() => requireDistinctHandlers([mod('a', ['mod_draw']), mod('b', ['mod_draw'], ['a'])], [])).not.toThrow()
-    expect(() => requireDistinctHandlers([mod('a', ['a_draw']), mod('b', ['b_draw'])], [])).not.toThrow()
-    expect(() => requireDistinctHandlers([mod('a', ['mod_draw']), mod('b', ['mod_draw'], [], 'digitakt')], [])).not.toThrow()
-  })
-  it('keeps a reported pair only at the exact versions that carry it', () => {
-    const pending = [{ fn: 'mod_draw', modules: ['digitakt-ii/a@0.1.0', 'digitakt-ii/b@0.1.0'], issue: 1 }]
-    expect(() => requireDistinctHandlers([mod('a', ['mod_draw']), mod('b', ['mod_draw'])], pending)).not.toThrow()
-    expect(() => requireDistinctHandlers([mod('a', ['mod_draw']), mod('b', ['mod_draw'], [], 'digitakt-ii', '0.1.1')], pending)).toThrow(/mod_draw/)
   })
 })

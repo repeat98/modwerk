@@ -1,10 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { SITE_PAGES, sitePageHtml, sitePages } from './site-pages.ts'
-import { forumPages } from './forum-pages.ts'
-import { PATH_PAGES } from '../src/devices/registry.ts'
-import { DIGI_MODS } from '../src/devices/digi-mods.ts'
-import { deviceModulePath } from '../src/catalog/module-links.ts'
 import { EXTERNAL_PROJECTS } from '../src/projects/projects.ts'
 import { SUBMIT_PREVIEW_ALT, SUBMIT_PREVIEW_IMAGE } from '../src/community/developer-guidance.ts'
 
@@ -33,7 +29,7 @@ it('emits each page with its own artwork', () => {
   plugin.configResolved({ base: './' })
   const assets = []
   plugin.generateBundle.call({ emitFile(asset) { assets.push(asset) } }, {}, { 'index.html': { type: 'asset', source: html } })
-  expect(assets.map(asset => asset.fileName).slice(0, 5)).toEqual(['submit/index.html', 'projects/index.html', 'support/index.html', 'faq/index.html', 'library/index.html'])
+  expect(assets.map(asset => asset.fileName)).toEqual(['submit/index.html', 'projects/index.html', 'support/index.html'])
   expect(assets[0].source).toContain('https://modwerk.app/submit-social-preview-v2.jpg')
   expect(assets[1].source).toContain('https://modwerk.app/projects-social-preview-v2.jpg')
   expect(assets[2].source).toContain('https://modwerk.app/support-social-preview-v1.jpg')
@@ -48,34 +44,4 @@ it('prerenders every external link on a canonical directory page', () => {
   expect(page).toContain('These projects cannot be added to a Modwerk configuration.')
   expect(page).not.toContain('<h1>Start developing</h1>')
   for (const project of EXTERNAL_PROJECTS) expect(page).toContain('href="' + project.repository + '"')
-})
-
-it('emits a static page for every route the app moves to a path, so none of them answers 404', async () => {
-  const site = sitePages(), forum = forumPages(undefined), assets = []
-  site.configResolved({ base: './' }); forum.configResolved({ base: './' })
-  const context = { emitFile(asset) { assets.push(asset) }, warn() {} }, bundle = { 'index.html': { type: 'asset', source: html } }
-  site.generateBundle.call(context, {}, bundle)
-  await forum.generateBundle.call(context, {}, bundle)
-  const names = assets.map(asset => asset.fileName)
-  for (const route of PATH_PAGES) expect(names).toContain(route + '/index.html')
-  expect(new Set(names).size).toBe(names.length)
-})
-
-it('lists every library module on its machine page and every answer on the FAQ page', () => {
-  const page = path => sitePageHtml(html, SITE_PAGES.find(item => item.path === path), './')
-  const octatrack = page('library/')
-  expect(octatrack).toContain('<title>Octatrack mods · Modwerk</title>')
-  expect(octatrack).toContain('<link rel="canonical" href="https://modwerk.app/library/" />')
-  expect(octatrack).toContain('<h1>Octatrack mods</h1>')
-  expect(octatrack).toContain('href="https://modwerk.app/module/')
-  // Pages without their own artwork keep the site's card.
-  expect(octatrack).toContain('modwerk-social-preview')
-  const digitakt = page('digitakt/')
-  expect(digitakt).toContain('<link rel="canonical" href="https://modwerk.app/digitakt/" />')
-  expect(digitakt).toContain('<base href="../" />')
-  for (const mod of DIGI_MODS.filter(mod => mod.device === 'digitakt')) expect(digitakt).toContain('href="https://modwerk.app/' + deviceModulePath('digitakt', mod.id) + '"')
-  const faq = page('faq/')
-  expect(faq).toContain('<h1>Frequently asked questions</h1>')
-  expect(faq).toContain('<h4>How do I install mods on my Octatrack?</h4>')
-  expect(faq).toContain('<h2>Analog Rytm</h2>')
 })

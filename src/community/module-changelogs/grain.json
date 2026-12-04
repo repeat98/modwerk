@@ -1,16 +1,5 @@
 [
   {
-    "version": "0.2.0-experimental",
-    "date": "2026-11-24",
-    "changes": [
-      "New EDGE knob (SRC SETUP E) for the sample's ends: CLMP (default) keeps SPRY inside, WRAP loops as 0.1.2, STOP ends the grain without a click, BNCE plays it back.",
-      "Projects saved with 0.1.2 or 0.1.3 open in CLMP and can sound different near the sample's start and end; set EDGE to WRAP to restore their sound.",
-      "Recording a Grain track into a Flex buffer no longer overloads the audio (gaps and a click in the take), and a Grain track uses less processor time.",
-      "A POS lock on a trig now moves one unit per step of the knob, keeps its eighths, shows on screen and leaves the Part alone.",
-      "Grain and POLY8 can no longer be installed together."
-    ]
-  },
-  {
     "version": "0.1.3-experimental",
     "date": "2026-11-23",
     "changes": [

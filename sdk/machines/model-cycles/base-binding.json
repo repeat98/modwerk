@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "identity": "6ecdd4b993c85ab89569c9205fc14bb49e8cd8426466ba9b50c27ffe0f4a1599",
+  "identity": "dda53ffd0950b3184b5fdc4ef9cfe529f835bd8c8ae100d01d8e4fd2243f9c87",
   "package": "core-0.3.elemod",
   "sections": {
     ".boot": 94,
-    ".run": 55161,
-    ".bss": 125356
+    ".run": 38250,
+    ".bss": 115796
   },
-  "sites": 136,
+  "sites": 8,
   "built": {
-    "builder": "0.7.0",
+    "kit": "3b31ef3c0e43c810e3acd0be6257e2484b20fc40",
     "toolchain": {
       "cross": "m68k-elf-",
       "gcc": "16.2.0",

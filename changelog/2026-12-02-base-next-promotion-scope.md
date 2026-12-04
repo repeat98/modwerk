@@ -1,1 +1,0 @@
-CI: a machine's cumulative base pull request (base/<machine>-next into main) is no longer refused for changing the base and a module together. Each change on that branch already passed the rule in its own pull request into it. A check that judges modules is still refused there.

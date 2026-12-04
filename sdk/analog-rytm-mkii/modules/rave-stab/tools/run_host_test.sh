@@ -6,5 +6,5 @@ set -eu
 cd "$(dirname "$0")/.."
 out="${TMPDIR:-/tmp}/rave-stab-host-test"
 cc ${RA_CFLAGS:-} -std=c11 -O1 -g -Wall -Wextra -fsanitize=undefined -fno-sanitize-recover=undefined -DMW_DSP_HOST \
-   -I src -I ../../../machines/analog-rytm-mkii/include tools/host_test.c tools/ra_ref.c src/ra_dsp.c src/ra_gate.c -lm -o "$out"
+   -I src -I ../../../machines/analog-rytm-mkii/include tools/host_test.c src/ra_dsp.c -lm -o "$out"
 "$out"

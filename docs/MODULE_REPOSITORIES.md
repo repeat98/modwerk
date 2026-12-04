@@ -15,7 +15,7 @@ A module is a folder under `sdk/octatrack/modules/<id>/` containing native sourc
 | source (optional) | Exact per-module HTTPS GitHub repository, 40-character commit and source directory; required for pending imports |
 | build (optional) | `status: pending` and a user-facing reason; source import does not imply browser/native qualification |
 | nativeManifest | `manifest.py` beside this file |
-| presentation | Library summary, page overview, family/label, highlights and practical usage; optional `externalGuide` (`url`, `label`, `note`, `detail`) for a long guide hosted off Modwerk when the module page cannot hold the full docs |
+| presentation | Library summary, page overview, family/label, highlights and practical usage |
 | access | OT location, prerequisites, exact button/menu steps and declared screenshot paths; narrow no-UI declaration for automatic USB modules |
 | controls | Every active control: name, default, count, description, labels or null |
 | compatibility | Original OS 1.40C, location, conflicts and explicit limitations |

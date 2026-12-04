@@ -1,14 +1,5 @@
 [
   {
-    "version": "1.2.1",
-    "date": "2026-12-01",
-    "changes": [
-      "DS1 and DS2 now turn through the destination list exactly like stock LFO DEST, pause after each step included; they used to skip several entries per turn.",
-      "DP1 and DP2 turn like stock LFO MUL, one depth step at a time.",
-      "Turning past either end of a list or depth no longer re-sends the sound."
-    ]
-  },
-  {
     "version": "1.2.0",
     "date": "2026-11-08",
     "changes": [

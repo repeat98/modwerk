@@ -1,1 +1,0 @@
-Development: the unit queue keeps one line per instrument. An Octatrack command no longer waits behind a run on another unit connected to the same computer, such as an Analog Rytm MKII rig; commands for the same instrument still take turns. `npm run unit -- … --unit <machine>` names the line, `status` shows each one, and the Octatrack's device commands keep the Octatrack's line.

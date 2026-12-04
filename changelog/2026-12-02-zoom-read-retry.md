@@ -1,1 +1,0 @@
-Reading from the MS-70CDR (a backup, an install, the effect list) no longer stops at the first block that arrives damaged: the file is read again, up to three times. If it still fails, the message says to close other apps using the pedal, the usual cause.

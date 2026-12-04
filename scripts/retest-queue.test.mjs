@@ -18,7 +18,6 @@ describe('retest queue', () => {
     expect(queue(module('a', { imageSha256: sha('1') }, 'untested'), row('a', '2')).due).toEqual([])
     expect(retestQueue({ documents: [module('a', { imageSha256: sha('1') })], packages: [], bases }).due).toEqual([])
     expect(queue(module('a', null), row('a', '1')).unrecorded).toEqual(['a'])
-    expect(queue(module('a', { imageSha256: sha('1') }), { id: 'a', version: '0.1.0-experimental' })).toEqual({ due: [], unrecorded: [] })
   })
 
   it('says the package changed when the record ran an earlier package with the same abi and base pin', () => {

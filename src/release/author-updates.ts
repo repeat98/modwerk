@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs'
-import { join, posix } from 'node:path'
+import { posix } from 'node:path'
 import { compareModuleVersions } from '../catalog/versions.ts'
 
 export const AUTHOR_RELEASE_REQUEST = 'Automatically merge and publish my module update after checks pass.'
@@ -23,33 +22,6 @@ export function parseAuthorRegistry(value: unknown): AuthorRegistry {
   if (registry.schemaVersion !== 1 || Object.keys(registry).sort().join(',') !== 'accounts,schemaVersion' || !Object.keys(accounts).length) throw new Error('Invalid module author registry.')
   for (const [login, id] of Object.entries(accounts)) if (!/^[a-z0-9-]{1,39}$/.test(login) || !Number.isSafeInteger(id) || Number(id) < 1) throw new Error('Pin each module author to an immutable GitHub account ID.')
   return registry as AuthorRegistry
-}
-// Authors the owner trusts to approve and release their own modules' updates (owner, 2 December 2026). The file sits under
-// sdk/approvals/, so neither an author update nor a maintainer's merge can change it (release-approval.mjs GATE_PATHS).
-export const TRUSTED_AUTHORS_FILE = 'sdk/approvals/trusted-authors.json'
-/** The owner's trusted authors: lowercased login -> immutable account id. */
-export function parseTrustedAuthors(value: unknown) {
-  const file = object(value), result = new Map<string, number>()
-  if (file.schemaVersion !== 1 || !Array.isArray(file.authors)) throw new Error('Invalid ' + TRUSTED_AUTHORS_FILE + '.')
-  for (const item of file.authors) {
-    const entry = object(item)
-    if (typeof entry.login !== 'string' || !/^[A-Za-z0-9-]{1,39}$/.test(entry.login) || !Number.isSafeInteger(entry.id) || Number(entry.id) < 1 || entry.approvedBy !== 'repeat98' ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(String(entry.approvedOn)) || typeof entry.ownerStatement !== 'string' || !entry.ownerStatement.trim()) throw new Error('Invalid author in ' + TRUSTED_AUTHORS_FILE + '.')
-    result.set(entry.login.toLowerCase(), Number(entry.id))
-  }
-  return result
-}
-export function readTrustedAuthors(root: string) {
-  try { return parseTrustedAuthors(JSON.parse(readFileSync(join(root, TRUSTED_AUTHORS_FILE), 'utf8'))) }
-  catch (error) { if ((error as { code?: string }).code === 'ENOENT') return new Map<string, number>(); throw error }
-}
-const moduleHandles = (document: Record<string, unknown>) => [object(document.author).github, ...(Array.isArray(document.maintainers) ? document.maintainers : [])]
-  .filter((handle): handle is string => typeof handle === 'string').map(handle => handle.toLowerCase())
-/** Who may sign sdk/approvals/<id>-build-approval.json: the owner, or a trusted author the module names as author or maintainer. */
-export function mayApprove(approvedBy: unknown, document: Record<string, unknown>, trusted: ReadonlyMap<string, number>) {
-  if (approvedBy === 'repeat98') return true
-  const login = typeof approvedBy === 'string' ? approvedBy.toLowerCase() : ''
-  return trusted.has(login) && moduleHandles(document).includes(login)
 }
 function checked(body: unknown, text: string) {
   return typeof body === 'string' && body.split(/\r?\n/).some(line => /^\s*- \[[xX]\] /.test(line) && line.replace(/^\s*- \[[xX]\] /, '').trim() === text)
@@ -132,17 +104,17 @@ function authorizeVendor(vendor: AuthorVendor | undefined, changes: readonly Aut
 }
 
 /** Base-branch documents and registry are the authority. PR metadata never grants access. */
-export function authorizeAuthorUpdate(registry: AuthorRegistry, author: unknown, modules: readonly AuthorModule[], changes: readonly AuthorChange[], vendor?: AuthorVendor, trustedAuthors: ReadonlyMap<string, number> = new Map()) {
+export function authorizeAuthorUpdate(registry: AuthorRegistry, author: unknown, modules: readonly AuthorModule[], changes: readonly AuthorChange[], vendor?: AuthorVendor) {
   parseAuthorRegistry(registry)
   const account = object(author), login = typeof account.login === 'string' ? account.login.toLowerCase() : ''
   // An unregistered login maps to undefined, so a missing id must not match it.
   if (!Number.isSafeInteger(account.id) || registry.accounts[login] !== account.id || account.type !== 'User') throw new Error('This GitHub account is not a registered module author.')
-  const trusted = trustedAuthors.get(login) === account.id
   const touched = modules.filter(module => changes.some(change => change.path.startsWith(module.folder + '/')))
   if (!touched.length) throw new Error('An author release must update an existing published module.')
   const next = new Map<string, Record<string, unknown>>()
   for (const module of touched) {
-    if (!moduleHandles(module.document).includes(login)) throw new Error('Another author owns ' + moduleReleaseId(module) + '.')
+    const handles = [object(module.document.author).github, ...(Array.isArray(module.document.maintainers) ? module.document.maintainers : [])]
+    if (!handles.some(handle => typeof handle === 'string' && handle.toLowerCase() === login)) throw new Error('Another author owns ' + moduleReleaseId(module) + '.')
     const manifest = changes.find(change => change.path === manifestPath(module.folder))
     if (!manifest?.after || !manifest.before) throw new Error('Update the manifest and semantic version for ' + moduleReleaseId(module) + '.')
     const document = object(JSON.parse(manifest.after))
@@ -213,31 +185,6 @@ export function authorizeAuthorUpdate(registry: AuthorRegistry, author: unknown,
         if (!same(packageProjection(before, ids, changedPackages, name), packageProjection(after, ids, changedPackages, name))) throw new Error('Compiled packages for another module or common runtime require owner review.')
       }
       if (name === 'module-build' && object(after).approval !== null) throw new Error('A PR cannot fabricate release approval.')
-      packages = true
-      continue
-    }
-    // A trusted author signs their own Octatrack module's approval and ships its package, the rows of the other modules unchanged.
-    // shortcut: CI does not rebuild a .mwrm from source, so this rests on the owner's trust; open it to every author once it does.
-    const octatrackIds = new Set(touched.filter(module => module.folder.startsWith('sdk/octatrack/')).map(module => String(module.document.id)))
-    const signed = change.path.match(/^sdk\/approvals\/([a-z0-9-]+)-build-approval\.json$/)
-    if (trusted && signed && octatrackIds.has(signed[1])) {
-      const record = change.after === null ? null : object(JSON.parse(change.after))
-      if (record && (record.kind !== 'owner-approved-update' || record.id !== signed[1] || typeof record.approvedBy !== 'string' || record.approvedBy.toLowerCase() !== login)) throw new Error('A trusted author signs only their own module\'s approval, with their own login.')
-      continue
-    }
-    const binary = change.path.match(/^public\/octatrack-modules\/([a-z0-9-]+)\/[^/]+\.mwrm$/)
-    if (trusted && binary && octatrackIds.has(binary[1])) { packages = true; continue }
-    const rows: Record<string, [string, (value: Record<string, unknown>) => Record<string, unknown>]> = {
-      'src/engine/assets/octatrack-module-packages.json': ['packages', value => ({ ...value, packages: (value.packages as unknown[]).filter(row => !octatrackIds.has(String(object(row).id))) })],
-      'sdk/machines/octatrack/frame-costs.json': ['costs', value => ({ ...value, costs: Object.fromEntries(Object.entries(object(value.costs)).filter(([id]) => !octatrackIds.has(id))) })],
-    }
-    if (trusted && rows[change.path] && change.before && change.after) {
-      const [field, others] = rows[change.path], before = object(JSON.parse(change.before)), after = object(JSON.parse(change.after))
-      if (field === 'packages' && ![before, after].every(value => Array.isArray(value.packages))) throw new Error('Invalid ' + change.path + '.')
-      if (!same(others(before), others(after))) throw new Error('Packages and costs of other modules require owner review.')
-      if (field === 'packages') for (const row of (after.packages as unknown[]).map(object).filter(row => octatrackIds.has(String(row.id)))) {
-        if (row.version !== next.get(String(row.id))?.version || row.path !== 'octatrack-modules/' + row.id + '/' + row.version + '.mwrm') throw new Error('Stale author module package for ' + row.id + '.')
-      }
       packages = true
       continue
     }

@@ -16,7 +16,7 @@
   "subscribe": [
     {
       "event": "ev_draw",
-      "fn": "chord_arp_draw",
+      "fn": "mod_draw",
       "order": 50
     },
     {

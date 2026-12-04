@@ -55,7 +55,7 @@ import { OCTATRACK } from '../src/engine/elektron/devices.ts'
 import { UploadSession, UploadUnconfirmedError } from '../src/engine/elekloader/upload-session.ts'
 import { confirmUsbRollback } from './usb-rollback-confirmation.mjs'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport } from '../src/engine/elekloader/upload-usb.ts'
-import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, describeDetail, describeUsbGone, freezeSamples, parseDeviceLog, restartSeen } from '../src/engine/elekloader/device-log.ts'
+import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, restartSeen } from '../src/engine/elekloader/device-log.ts'
 import { DSP_REPORT_NAMES as REPORT_NAMES, describeStallFrames, describeStallPackets } from '../src/community/octatrack-diagnostics-contract.ts'
 import { encodeModuleSet, frameCostTable } from '../src/engine/elekloader/set-package.ts'
 import { diagnostics, removal, runLifecycle, runtimePackage, ENTRY } from '../src/dev/octatrack-usb-lifecycle.ts'
@@ -600,7 +600,8 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
       else {
         console.log(`diaglog boot ${log.boot} seq ${log.seq}: ${log.incidents.length} incidents, ${log.loads.length} loads`)
         for (const r of log.incidents) if (r.kind === 'freeze_pc') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s freeze_pc: ` +
-          freezeSamples(r).map(s => `0x${s.pc.toString(16)}${withName(namesFor(identity.base), s.pc)} level ${s.level} in ${s.task}`).join('; '))
+          freezeSamples(r).map(s => `0x${s.pc.toString(16)}${withName(namesFor(identity.base), s.pc)} level ${s.level} in ${s.task}`).join('; ') +
+          freezeStack(r).map((w, i) => `${i ? '' : '; its stack held'} 0x${w.toString(16)}${withName(namesFor(identity.base), w)}`).join(''))
         else if (r.kind === 'usb_gone') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s usb_gone: ${describeUsbGone(r)}`)
         else if (r.kind === 'detail') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s detail: ${describeDetail(r)}`)
         else console.log(`  #${r.seq} boot ${r.boot} +${r.second}s ${r.kind} a=${r.kind === 'base' ? r.a.toString(16).padStart(8, '0') : r.kind === 'set' ? r.a + ' [' + [...r.machines, ...r.fx, ...r.keys].slice(0, 4 * r.a).map((b, i, all) => i % 4 ? '' : all.slice(i, i + 4).map(x => x.toString(16).padStart(2, '0')).join('')).filter(Boolean).join(' ') + ']' : r.a} cpu ${r.cpu / 10}% T1-4 ${r.dsp1to4 / 10}% T5-8 ${r.dsp5to8 / 10}% ` +
@@ -680,7 +681,6 @@ async function trial(session, pkg) {
   const original = session.status
   const baseline = ((await transport.capabilities())?.features ?? 0) & RuntimeFeature.moduleSets ? await transport.setIdentity() : undefined
   await stopping(() => session.stage(pkg, { signal: interrupt.signal })); await session.activate(); await session.startTrial()
-  await usbSettled()
   console.log(`trial: ${pkg.sha256.slice(0, 16)}… running`)
   for (let second = 1; second <= seconds && !interrupt.signal.aborted; second++) {
     await wait(1000)
@@ -719,24 +719,7 @@ async function trial(session, pkg) {
   }
   const left = Date.now(), status = await session.leaveUploadMode()
   console.log(`left upload mode in ${Date.now() - left} ms`) // the card-set save runs first, in the same task
-  await usbSettled()
   return status
-}
-/** A package with a USB function (USB Audio) takes the unit off USB a second or so after its trial starts or ends, and
- * up to UF_PATIENCE later while it plays (usb_function.c): wait until the base's USB function (request 41) has settled on
- * what the modules ask for, so the next reading or soak does not meet the reconnect. 40 s at most; a base without USB
- * functions answers at once. */
-async function usbSettled() {
-  const start = Date.now(), took = () => ((Date.now() - start) / 1000).toFixed(1) + ' s'
-  for (; Date.now() - start < 40000; await wait(500)) {
-    const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: 41, value: 0, index }, 8).catch(() => undefined)
-    if (!reply) continue // away: the reconnect is under way
-    if (reply.status !== 'ok' || reply.data?.byteLength !== 8) return // no ot_usb_functions
-    // live: the configuration the host read holds a module's function; table: a module asks for one (set as the trial publishes)
-    const [state, live, table] = new Uint8Array(reply.data.buffer, reply.data.byteOffset, 3)
-    if (state === 0 && !live === !table) { if (Date.now() - start > 1000) console.log('USB function settled after ' + took()); return }
-  }
-  console.log('USB function not settled after ' + took())
 }
 
 /** After a RAM boot or flash: wait until the unit has gone away and come back far enough to answer HELLO, and has started again.
@@ -808,8 +791,7 @@ if (command === 'serve') {
       line += d
       if (!line.includes('\n')) return
       const request = line.slice(0, line.indexOf('\n')), waits = [...request.matchAll(/\bw(\d+)\b/g)].reduce((sum, m) => sum + Number(m[1]), 0)
-      // 20 s beyond the waits the sequence asks for: a hung request answers at once. A try or remove also waits for its USB function (usbSettled).
-      const limit = 20000 + waits + (/^(?:try|remove)\b/.test(request) ? 40000 : 0)
+      const limit = 20000 + waits // 20 s beyond the waits the sequence asks for: a hung request answers at once
       serial(() => {
         const work = capture(request, Date.now() + limit)
         Promise.race([work, wait(limit).then(() => `error: no answer from the unit within ${Math.round(limit / 1000)} s\n`)]).then(reply => c.end(reply))

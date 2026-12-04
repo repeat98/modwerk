@@ -1,1 +1,0 @@
-Analog Rytm MKII guide: a trig's locks snap when it fires while performance amounts glide (hand a sound over at the trig, not at a step boundary); each track's step, loop and loop-count counters and what 1ST and A:B count; the track byte at +713 is the trig probability, not a default condition; the pulses table holds longs; SCALE SETUP reopens on its last field.

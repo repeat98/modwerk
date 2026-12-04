@@ -164,9 +164,6 @@ export const ANALOG_RYTM_MK2: Device = {
   stage: 0x40200000, flashAt: 0x80000, flashLimit: 0x300000,
   areas: { ddr: [0x47be0000, 0x47c00000] },
   ddr: [0x47be0000, 0x47c00000],
-  // Modwerk's base 0.7.1 on: 3.7 MiB, from above stock's last use of that RAM (a DMA list ending at 0x47b47480) to
-  // 0x47f00000, where the send bus ends its effects' work area (sendbus.c's MODS_END). A 0.7 base keeps ddr.
-  coreDdr: [['0.7.1', [0x47b50000, 0x47f00000]]],
   recovery: upgradeOverMidi('STARTUP menu', 'MIDI DIN'),
 }
 

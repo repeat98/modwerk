@@ -170,7 +170,7 @@ describe('the Zoom pedal page', () => {
     expect(open().textContent).toContain('its changes match none of the 50, so they’re kept but not saved')
     expect(open().textContent).not.toContain('was chosen on the pedal')
     expect(open().querySelector('h2')?.textContent).toBe('Edited')
-    expect(open().querySelector('.zoom-patch-number')?.textContent).toBe('Patch number unknown')
+    expect(open().querySelector('.zoom-patch-number')).toBeNull()
     expect(open().querySelector<HTMLSelectElement>('.zoom-patch-save select')?.value).toBe('')
     expect(button('Save').disabled).toBe(true)
     expect(parseCurrentPatch(fake.patch!)?.name).toBe('Edited')
@@ -202,37 +202,7 @@ describe('the Zoom pedal page', () => {
     await idle(link)
   })
 
-  it('never saves over a patch number once the pedal has silently moved to another patch', async () => {
-    const fifty = Array.from({ length: 50 }, (_, at) => fakeCurrentPatch('Patch ' + (at + 1), [{ index: 0, gid: 7, fxid: 16, values: [at] }]))
-    const fake = fakeZoomPedal({ patches: fifty, files: [withFakeEffectControls(fakeEffect('DELAY.ZDL', 7, 16, '1.00'), 'Tape Echo', [['Time', 2000]]), fakeEffectList({ 7: ['DELAY.ZDL'] })] })
-    const link = new ZoomLink(() => Promise.resolve(fake.access), 100)
-    vi.stubGlobal('confirm', vi.fn(() => true))
-    await render('editor', link)
-    await click([...container.querySelectorAll('button')].find(b => b.textContent === 'Connect')!)
-    for (let i = 0; i < 100 && !open().querySelector('.zoom-patch-card'); i++) await settle()
-    // Right after Connect the pedal hasn't said where it is.
-    expect(open().querySelector('.zoom-patch-number')?.textContent).toBe('Patch number unknown')
-    await act(() => fake.turn(3))
-    for (let i = 0; i < 100 && open().querySelector('h2')?.textContent !== 'Patch 4'; i++) await settle()
-    expect(open().querySelector('.zoom-patch-number')?.textContent).toBe('Patch 4')
-    await idle(link)
-    // Patch 8 chosen on the pedal itself: a real MS-70CDR sends nothing over USB for that.
-    fake.patch!.splice(0, 146, ...fifty[7])
-    await click(button('Save'))
-    for (let i = 0; i < 100 && !open().textContent?.includes('nothing was saved'); i++) await settle()
-    expect(open().textContent).toContain('The pedal is playing a different patch from the one shown here, so nothing was saved.')
-    expect(fake.patches![3]).toEqual(fifty[3])
-    expect(fake.sent.some(m => m[4] === 0x32)).toBe(false)
-    await idle(link)
-    // Refresh shows the other patch, and the number is no longer claimed.
-    await click(button('Refresh patch'))
-    for (let i = 0; i < 100 && open().querySelector('h2')?.textContent !== 'Patch 8'; i++) await settle()
-    expect(open().querySelector('.zoom-patch-number')?.textContent).toBe('Patch number unknown')
-    expect(open().textContent).toContain('different patch from patch 4')
-    await idle(link)
-  })
-
-  it('follows a patch chosen on the pedal, on a pedal that says so', async () => {
+  it('follows a patch chosen on the pedal', async () => {
     const fifty = Array.from({ length: 50 }, (_, at) => fakeCurrentPatch('Patch ' + (at + 1), [{ index: 0, gid: 7, fxid: 16, values: [at] }]))
     const fake = fakeZoomPedal({ patches: fifty, files: [withFakeEffectControls(fakeEffect('DELAY.ZDL', 7, 16, '1.00'), 'Tape Echo', [['Time', 2000]]), fakeEffectList({ 7: ['DELAY.ZDL'] })] })
     const link = new ZoomLink(() => Promise.resolve(fake.access), 100)

@@ -58,8 +58,6 @@ describe('module doctor', () => {
       try {
         const made = spawnSync(process.execPath, ['scripts/scaffold-module.mjs', id, '--kind', kind, '--author', 'example-author'], { cwd: root, encoding: 'utf8', env: { ...process.env, MODWERK_BOARD: 'off' } })
         expect(made.status, made.stderr).toBe(0)
-        // the version it will be listed under, so a test procedure run on the draft binds to it
-        expect(JSON.parse(readFileSync(join(root, 'sdk/drafts', id, 'octamod.module.json'), 'utf8')).version).toBe('0.1.0-experimental')
         const result = doctor('--draft', id)
         expect(result.stdout).toContain('The experimental lines are green')
         expect(result.status, result.stdout).toBe(0)
@@ -72,22 +70,6 @@ describe('module doctor', () => {
     }
     rmSync(out, { recursive: true, force: true })
   }, 2 * moduleCheckTimeout + 2 * 120_000)
-  // A draft may share its name with another machine's module (temp-save is on the Octatrack and the Rytm): only the draft is judged.
-  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('checks a draft named like another machine\'s module as the draft alone', () => {
-    const listed = new Set(readdirSync(join(root, 'sdk/octatrack/modules')))
-    const id = readdirSync(join(root, 'sdk/analog-rytm-mkii/modules')).find(name => /^[a-z0-9-]+$/.test(name) && existsSync(join(root, 'sdk/analog-rytm-mkii/modules', name, 'modwerk.module.json')) && !listed.has(name) && !existsSync(join(root, 'sdk/drafts', name)))
-    expect(id, 'a Rytm module with no Octatrack module or draft of its name').toBeTruthy()
-    try {
-      const made = spawnSync(process.execPath, ['scripts/scaffold-module.mjs', id, '--kind', 'coldfire', '--author', 'example-author'], { cwd: root, encoding: 'utf8', env: { ...process.env, MODWERK_BOARD: 'off' } })
-      expect(made.status, made.stderr).toBe(0)
-      const result = doctor('--draft', id)
-      // The Octatrack draft alone, and its unlisted record is still to do (○), never a failure of the Rytm module
-      expect(result.stdout).toContain(id + ' (Octatrack)')
-      expect(result.stdout).not.toContain(id + ' (analog-rytm-mkii)')
-      expect(result.stdout).not.toMatch(/✗ module rules/)
-    } finally { rmSync(join(root, 'sdk/drafts', id), { recursive: true, force: true }) }
-    expect(existsSync(join(root, 'sdk/octatrack/modules', id))).toBe(false)
-  }, moduleCheckTimeout + 60_000)
   // A port starts from upstream's files at the commit checked out, a reference model, its host test and gates on the shared harness
   // (sdk/octatrack/tools/dsp_gate.py). As written it must pass the experimental lines; its own host test fails until it is ported.
   it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('checks a draft where every gate looks: a module:new port of an Airwindows plugin', () => {

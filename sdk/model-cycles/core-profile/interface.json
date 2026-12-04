@@ -37,36 +37,7 @@
       "since": "0.3"
     }
   ],
-  "tables": [
-    {
-      "name": "mw_machines",
-      "record": 72,
-      "room": 8,
-      "runtime": true,
-      "purpose": "A machine module's struct mw_machine (mc/machine.h) from its runtime package: name, picture, four knobs' names and defaults, Amp Decay's default, update and render, in its slot 6-13 (claimed as machine:<slot>). The base reads the loader's row: the voice loop plays the slot's record, the MACHINES list, wheel and knobs show it; an empty slot reads ---- and stays silent."
-    },
-    {
-      "name": "mw_machine_switches",
-      "record": 8,
-      "room": 8,
-      "runtime": true,
-      "purpose": "A machine module's struct mw_machine_switch (mc/machine.h) next to its mw_machines record: the keys its switches take, PUNCH and GATE. MACHINES held + that key flips the switch in the sound's k 32 (bits 8, 9) instead of PUNCH or GATE on the tracks that play the machine; the LEDs show it while MACHINES is held; the base saves and loads it with the sound."
-    },
-    {
-      "name": "mw_voice_hooks",
-      "record": 12,
-      "room": 8,
-      "runtime": true,
-      "purpose": "A module's struct mw_voice_hook (mc/voice.h): every block, for each track, the base calls before(track, voice, params) ahead of the machine's update and updated(...) after it, with the smoothed parameters, before the render and its stock amp chain. Without a record the voice loop calls the machines' updates as stock does."
-    },
-    {
-      "name": "mw_sound_word",
-      "record": 24,
-      "room": 1,
-      "runtime": true,
-      "purpose": "One module's struct mw_sound_word (mc/voice.h) owning k 31 of every sound: its name, label, range, formatter and, if it has them, the knob's pictures (as Amp Decay's). While it is in the row, MACHINES held + DECAY turns the word (p-locks, LFO, velocity, Control All) and CC 73 sets it; without it both stay stock's. The base saves the word in record slot 31 either way."
-    }
-  ],
+  "tables": [],
   "exports": [
     {
       "name": "fw_project",

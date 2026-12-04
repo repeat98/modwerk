@@ -17,7 +17,7 @@ next note, and the next note draws again.
 - The four settings belong to the sound. They are kept in core-ar2's mod storage and saved
   with the kit.
 
-Version **1.2.1** for Analog Rytm MKII OS **1.74**, with core-ar2 0.4 or later (Modwerk's
+Version **1.2.0** for Analog Rytm MKII OS **1.74**, with core-ar2 0.4 or later (Modwerk's
 base is core-ar2 0.7). It is [rytm2_mods](https://github.com/Iced-Cream/rytm2_mods)' elemod
 port of MrScruff's `0004-lfo-rnd` from
 [rytm-mods-src](https://github.com/Iced-Cream/rytm-mods-src). His code is unchanged, except
@@ -25,7 +25,6 @@ that the four settings moved from the sound's parameter word 0 into core storage
 that from 1.2 the page and its four knobs are reached through core-ar2's page tables
 (`core_pages`, `core_params` and `core_view_pages`) instead of detours of its own at the
 entries of the page routines and the LFO key's page list, which core-ar2 0.4 and later own.
-1.2.1 gives DS1 and DS2 stock LFO DEST's knob feel and DP1 and DP2 stock LFO MUL's.
 Hardware testing is recorded in the [hardware report](evidence/hardware-testing.json) and
 [TESTING.md](TESTING.md).
 
@@ -33,7 +32,7 @@ Hardware testing is recorded in the [hardware report](evidence/hardware-testing.
 
 | Control | Action |
 | --- | --- |
-| DS1 (knob A, LFO RND page) | Modifier 1's destination. Turning it opens the destination list (sixteen entries), which it turns through like stock LFO DEST; YES confirms. |
+| DS1 (knob A, LFO RND page) | Modifier 1's destination. Turning it opens the destination list (sixteen entries); YES confirms. |
 | DS2 (knob B, LFO RND page) | Modifier 2's destination, as DS1. |
 | DP1 (knob E, LFO RND page) | Modifier 1's depth: 0, 1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64. 0 is off. |
 | DP2 (knob F, LFO RND page) | Modifier 2's depth, as DP1. |

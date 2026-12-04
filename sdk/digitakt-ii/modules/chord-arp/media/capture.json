@@ -2,29 +2,29 @@
   "schemaVersion": 1,
   "machine": "digitakt-ii",
   "moduleId": "chord-arp",
-  "moduleVersion": "0.1.1-experimental",
+  "moduleVersion": "0.1.0-experimental",
   "firmware": "1.17",
-  "imageSha256": "558031b4d71272834303b16ed92ea0af8a9361e9ee19de77ad7127aa4d4e78a5",
+  "imageSha256": "3f1bf67f05d81a7d9065285ca6475e17e03d47c4e2d62bbb93979eb290cd27b8",
   "captures": [
     {
       "path": "media/chord.png",
-      "sha256": "c01f7435ce3cf744a0c07de33553afd2cadd6311eeaef793c7774a80260c8bf4",
-      "plan": "Cold boot the 0.1.1 image (base d7ec4d3c and Chord Arp alone) in Digikit, dismiss two popups with NO, press SETTINGS, move down to CHORD ARP and press YES. On CHORD, turn TYPE to MIN, 7TH to MIN, 9TH to 9, 11TH to 11 and 13TH to 13, then capture."
+      "sha256": "1eada8476de621f31e80b2b415ed2e06987946ba2602c000c05679c117dca986",
+      "plan": "Cold boot QC17 in Digikit, dismiss popups, open SETTINGS and select CHORD ARP. Move right to CHORD and capture the panel after encoder edits."
     },
     {
       "path": "media/arp.png",
-      "sha256": "87fd87c49d79e56c92b729c05481018fa1c33b9f8a1912c499fd380d22037ae1",
-      "plan": "Cold boot the 0.1.1 image (base d7ec4d3c and Chord Arp alone) in Digikit, dismiss two popups with NO, press SETTINGS, move down to CHORD ARP and press YES. Set the CHORD page as for chord.png, press RIGHT to ARP, turn ORDER to DN/UP, then capture."
+      "sha256": "73cbdf12e0913188012169cadab3a9030e6307e349da01dc085766c3f5f1814d",
+      "plan": "Cold boot QC17 in Digikit, dismiss popups, open SETTINGS and select CHORD ARP. Move right to ARP and capture the panel after encoder edits."
     },
     {
       "path": "media/rhythm.png",
       "sha256": "b28c1161be2ab367c236f1350f8f1b1c70b4cc679347c5bf30b94451343125e6",
-      "plan": "Cold boot the 0.1.1 image (base d7ec4d3c and Chord Arp alone) in Digikit, dismiss two popups with NO, press SETTINGS, move down to CHORD ARP and press YES. Set CHORD and ARP as for arp.png, turn ARP on, press RIGHT to RHYTHM, turn REPT to 2, then capture."
+      "plan": "Cold boot QC17 in Digikit, dismiss popups, open SETTINGS and select CHORD ARP. Move right to RHYTHM and capture the panel after encoder edits."
     },
     {
       "path": "media/groove.png",
       "sha256": "4db11c72d581037d6a1764ae93fcdcb708cbb395f146d683d4fa5f123659c531",
-      "plan": "Cold boot the 0.1.1 image (base d7ec4d3c and Chord Arp alone) in Digikit, dismiss two popups with NO, press SETTINGS, move down to CHORD ARP and press YES. Set CHORD, ARP and RHYTHM as for rhythm.png, press RIGHT to GROOVE, turn STYLE to LAID, then capture."
+      "plan": "Cold boot QC17 in Digikit, dismiss popups, open SETTINGS and select CHORD ARP. Move right to GROOVE and capture the panel after encoder edits."
     }
   ]
 }

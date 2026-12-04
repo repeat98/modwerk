@@ -1,1 +1,0 @@
-Developer tools: `npm run module:doctor -- <id>` checks the module rules against the branch's merge base with main (`--base REF` for another), as `pr:ready` and CI do, so a new version's publication gate (the evidence tier) and its test procedure record show in the doctor instead of after a full check.

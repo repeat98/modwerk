@@ -1,14 +1,5 @@
 [
   {
-    "version": "0.1.1-experimental",
-    "date": "2026-12-01",
-    "changes": [
-      "Knob D offers page-1 parameters of Modwerk effects on FX1 and FX2 (E-Verb, Resonator and the rest), not only stock effects.",
-      "Stock FX destinations, TRIG/PLCK writing and Harmony are unchanged.",
-      "FX page-2 and CX OSC destinations stay out of the list."
-    ]
-  },
-  {
     "version": "0.1.0-experimental",
     "date": "2026-11-26",
     "changes": [

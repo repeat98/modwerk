@@ -1,1 +1,0 @@
-The MS-70CDR Editor no longer claims to follow a patch you choose on the pedal: the pedal doesn't say so over USB. It says "Patch number unknown" until it knows, and Save checks that the pedal still plays the patch shown, so it never saves one patch over another's number.

@@ -5,16 +5,12 @@
 /** 2026-11-11.1 adds each report's browser and OS family (`client`) and why a connection failed before it existed (`link_failed`).
  * 2026-11-19.1 says reports may lead to a personal email about a problem they show and its fix (server/diagnostics-mail.ts);
  * the owner chose to let it cover everyone already sharing (19 Nov 2026).
- * 2026-11-25.1 adds an Analog Rytm MKII's own log, read on its page (`machine`, `set`); it covers everyone already
- * sharing, as 2026-11-19.1 did (Nathaniel Pavel, maintainer, 25 Nov 2026; confirmed by the owner on #1934, 26 Nov 2026).
- * 2026-12-03.1 adds a Model:Cycles' own log, read on its page in the same way; it covers everyone already sharing (owner,
- * 3 Dec 2026).
  * A consent given under an earlier version keeps sharing (owner, 14 Nov 2026): a new version is what new choices record,
  * never a reason to ask members again. */
-export const OCTATRACK_DIAGNOSTICS_VERSION = '2026-12-03.1'
+export const OCTATRACK_DIAGNOSTICS_VERSION = '2026-11-19.1'
 /** The versions the server takes reports and choices under: the current one and the one before, so a page still open on
  * the previous text keeps sending after a deploy instead of being refused until it is reloaded. */
-export const OCTATRACK_DIAGNOSTICS_ACCEPTED: readonly string[] = [OCTATRACK_DIAGNOSTICS_VERSION, '2026-11-25.1']
+export const OCTATRACK_DIAGNOSTICS_ACCEPTED: readonly string[] = [OCTATRACK_DIAGNOSTICS_VERSION, '2026-11-11.1']
 /** The invitation's Not now is remembered under this version, not the current one, so a new text never asks again. */
 export const DIAGNOSTICS_INVITATION_VERSION = '2026-11-11.1'
 export const DIAGNOSTIC_RETENTION_DAYS = 30
@@ -190,11 +186,6 @@ export interface DeviceIncident {
    * FX2), the last 16 key codes (255: none), stock's screen code and the tempo times 24. */
   machines: number[]; fx: number[]; keys: number[]; screen: number; tempo24: number; playing: boolean
 }
-/** The machines besides the Octatrack whose own log (the Octatrack's layout, device-log.ts) a member shares, read over
- * their link on their page (ModelCyclesUnit.tsx): a `device_log` that names its `machine`, with its set identity (`set`,
- * the `.run` block's CRC32 and length) in place of the Octatrack's base and set hashes. */
-export const DIAGNOSTIC_LOG_MACHINES = ['analog-rytm-mkii', 'model-cycles'] as const
-export type DiagnosticLogMachine = typeof DIAGNOSTIC_LOG_MACHINES[number]
 export const DEVICE_LOG_LOADS = 40, DEVICE_LOG_INCIDENTS = 10 /* a record's most, so one fits the 8 KiB request */
 export const DIAGNOSTIC_USB_PHASES = ['unsupported', 'idle', 'connecting', 'stock', 'busy', 'ready', 'sending', 'testing', 'trial', 'finishing'] as const
 export const DIAGNOSTIC_USB_ERRORS = ['device', 'selftest', 'transport', 'cancelled', 'stale', 'save', 'rollback', 'unknown', 'disconnected'] as const
@@ -246,9 +237,6 @@ export interface OctatrackDiagnostic {
   buildKind?: DiagnosticBuildKind
   base?: string
   active?: string
-  /** A `device_log` from another machine than the Octatrack (DIAGNOSTIC_LOG_MACHINES), and its set identity. */
-  machine?: DiagnosticLogMachine
-  set?: { crc: number; bytes: number }
   error?: typeof DIAGNOSTIC_ERRORS[number]
   result?: typeof DIAGNOSTIC_RESULTS[number]
   refusal?: number
@@ -309,6 +297,14 @@ export function freezeSamples(r: DeviceIncident): { pc: number; sr: number; leve
   const pcs = [r.a, r.screen, r.tempo24, long(16)], srs = [r.cpu, r.dsp5to8, r.dsp1to4, r.machines[20] << 8 | r.machines[21]]
   return pcs.map((pc, i) => ({ pc, sr: srs[i], level: srs[i] >> 8 & 7, tcb: long(4 * i), task: TASKS.get(long(4 * i)) ?? 'TCB 0x' + long(4 * i).toString(16) }))
     .filter(s => s.pc || s.sr || s.tcb)
+}
+/** A FREEZE_PC record's stack (bases from 0.8.6, diag.h MWFS): the eight longs the frozen code had on its stack at 5 s,
+ * nearest first, where a loop's return address names its caller. [] on older bases (`fx` 0 and `keys` 0xff
+ * throughout) or when the frame was not the frame transfer's (all 0). */
+export function freezeStack(r: DeviceIncident): number[] {
+  const run = [...r.fx, ...r.keys]
+  if (run.every((b, i) => b === (i < 16 ? 0 : 0xff)) || run.every(b => !b)) return []
+  return [...Array(8).keys()].map(i => (run[4 * i] << 24 | run[4 * i + 1] << 16 | run[4 * i + 2] << 8 | run[4 * i + 3]) >>> 0)
 }
 /** One USB_GONE sample: the controller's OTGSC, PORTSC1 and USBCMD (its low byte after the first), the base's reconnect
  * state (usb_function.c, 0-3), the watchdog's tries and diag.h's flags; the first also DEVICEADDR, FRINDEX and the rest. */

@@ -1,1 +1,0 @@
-SDK checks: the battery-RAM test now reads the Octatrack modules in `sdk/octatrack/modules`, so a module that names battery RAM outside the range it holds in `battery-ram.json` fails `npm run check`; it read only the untracked mirror before.

@@ -6,17 +6,17 @@
   "cores": [],
   "mods": [
     {
-      "file": "chord-arp-0.1.1-experimental-os1.17.elemod",
-      "sha256": "5fc070fd0653f754462814aa89bd53b8637b1a4b44587d73f64e3946df789298",
+      "file": "chord-arp-0.1.0-experimental-os1.17.elemod",
+      "sha256": "376ef286e47c7c2ad4402321b235913d6ad8a08898a7b8ec2d2519857b4d9e81",
       "id": "chord-arp",
-      "version": "0.1.1-experimental",
+      "version": "0.1.0-experimental",
       "device": "digitakt-mk2",
       "os": "1.17",
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "14c3a93c6a86e8b4d0d6dfcb4418c6eee2fc53f5",
-        "path": "sdk/imports/packages/chord-arp/chord-arp-0.1.1-experimental-os1.17.elemod"
+        "commit": "6b13920fc412b6810ef25eeafc03eff8e3df692e",
+        "path": "sdk/imports/packages/chord-arp/chord-arp-0.1.0-experimental-os1.17.elemod"
       },
       "title": "Chord Arp",
       "requires": [
@@ -28,7 +28,7 @@
       "category": "Playback",
       "author": "Claptom-music",
       "needs_core": "1.1",
-      "on_unit": "The author reported Chord Arp 0.1.1 passing beside Mute Latch, Euclidean Scale and Track Names, with recall after Save Project and a power cycle. See TESTING.md for scope and limitations."
+      "on_unit": "The author reported the playback fixes and cold-boot project recall passing on the QH17 release image. See TESTING.md for scope and limitations."
     }
   ]
 }

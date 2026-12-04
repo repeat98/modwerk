@@ -1,14 +1,5 @@
 [
   {
-    "version": "0.2.0-experimental",
-    "date": "2026-12-01",
-    "changes": [
-      "SY RAVE goes quiet once the track's AMP has closed, so a played chord no longer keeps the Rytm busy afterwards.",
-      "About 40 % lighter while it rings, with the same sound.",
-      "Now on every track of pads 1 to 8 (BD, SD, RS/CP, BT, LT, MT/HT), and several ring together: six at once cost about 15 % of the Rytm's audio."
-    ]
-  },
-  {
     "version": "0.1.0-experimental",
     "date": "2026-11-27",
     "changes": [

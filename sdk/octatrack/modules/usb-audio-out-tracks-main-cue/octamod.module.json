@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "version": "0.4.3-experimental",
+  "version": "0.4.2-experimental",
   "nativeManifest": "manifest.py",
   "media": [
     {
@@ -174,15 +174,6 @@
         "rationale": "All layouts use the same release package. Its linked section sizes are recorded in TESTING.md. Complete memory use including stack and DMA remains unmeasured.",
         "source": "README.md"
       }
-    },
-    "cpuPrice": {
-      "value": 0.1,
-      "unit": "percent-of-frame",
-      "measure": "frame-interrupt",
-      "tool": "npm run device:price -- --write",
-      "date": "2026-11-30",
-      "conditions": "the owner's project Dev17 bank C pattern C04 playing, Part 1, an empty module set; a Mac connected, INPUTS AB (the unit's saved choice), no stream; base development twin 5ac74d69 of base 0.8.5 (ceaddfa04, the beta flags without the sample editor and the stream channel), MKII; 3 readings of 8 s a state. Frame interrupt 36.6 % before, 36.7 % installed and used nowhere; CPU meter 58.9 % before, 59 % at rest.",
-      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {

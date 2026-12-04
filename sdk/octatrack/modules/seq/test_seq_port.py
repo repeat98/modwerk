@@ -49,45 +49,6 @@ class SeqPort(unittest.TestCase):
         for pattern in (r"\bstore_\w+", r"\bplk_\w+", r"\bSTORE\b", r"remix\.inc", r"\bEF_CLIENT\b"):
             self.assertIsNone(re.search(pattern, code), pattern)
 
-    def test_fx_dest_follows_base_lea_sites(self):
-        """Stock FX*_IDS leave free ids dry; the base patches the FX editor leas."""
-        code = "\n".join(line.split("|")[0] for line in (HERE / "seq.s").read_text().splitlines())
-        self.assertIsNotNone(re.search(r"\.set\s+FX1_LEA,\s*0x4003ac28\b", code))
-        self.assertIsNotNone(re.search(r"\.set\s+FX2_LEA,\s*0x4003aa20\b", code))
-        self.assertIsNone(re.search(r"0x400d5f58", code))
-        self.assertIsNone(re.search(r"0x400d5fdc", code))
-
-    def test_plock_trig_fx_dests_use_lea_validity_and_lock_store(self):
-        """YES/PLCK for FX page-1 dests must resolve through ef_fx_dest and store into LOCK0.
-
-        Knob D only offers controls ef_audio_dest_valid accepts. For FX flats
-        18-29 that means ef_fx_dest (lea → modwerk_fx*_ids). TRIG/PLCK YES
-        then writes that flat into the step lock byte (LOCK0 + ef_dest).
-        """
-        code = "\n".join(line.split("|")[0] for line in (HERE / "seq.s").read_text().splitlines())
-        # Display order still walks FX1 then FX2 page-1 flats (issue #2490).
-        self.assertIsNotNone(re.search(
-            r"ef_dest_order:.*?\.byte\s+18,19,20,21,22,23.*?\.byte\s+24,25,26,27,28,29",
-            code, re.S))
-        # Seek refuses empty FX descriptors via the lea helper, not stock tables.
-        self.assertIsNotNone(re.search(
-            r"ef_audio_dest_valid:.*?adv_descriptor:.*?bsr\.w\s+ef_fx_dest",
-            code, re.S))
-        self.assertIsNotNone(re.search(
-            r"ef_fx_dest:.*?moveal\s+#FX2_LEA,%a0.*?moveal\s+\(%a0\),%a1",
-            code, re.S))
-        self.assertIsNotNone(re.search(
-            r"ef_fx_dest:.*?moveal\s+#FX1_LEA,%a0.*?moveal\s+\(%a0\),%a1",
-            code, re.S))
-        # YES fill commits plock rhythm for the selected DEST, then step locks.
-        self.assertIsNotNone(re.search(r"ef_fill:.*?bsr\.w\s+ef_plk_save", code, re.S))
-        self.assertIsNotNone(re.search(r"ef_yes:.*?bsr\.w\s+ef_fill", code, re.S))
-        # Page-1 store (SRC..FX2 flats through DEST_LAST 29) writes LOCK0 + ef_dest.
-        self.assertIsNotNone(re.search(
-            r"ed_store:.*?cmpi\.l\s+#DEST_P2FIRST,%d1.*?addil\s+#LOCK0,%d1.*?addl\s+ef_dest,%d1.*?moveb\s+%d0,",
-            code, re.S))
-        self.assertIsNotNone(re.search(r"\.set\s+DEST_LAST,\s*29\b", code))
-
     @unittest.skipUnless(AS and NM, "m68k-elf binutils not installed")
     def test_assembles_and_defines_what_the_base_calls(self):
         with tempfile.TemporaryDirectory() as tmp:

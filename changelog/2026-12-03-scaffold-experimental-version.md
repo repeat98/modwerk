@@ -1,1 +1,0 @@
-Development: `npm run module:new` scaffolds an Octatrack draft at version `0.1.0-experimental`, the version a first release is listed under. Before, it scaffolded `0.1.0`, and because `module:qualify` binds a test procedure's record to the version it ran under, a draft tested before the rename had to run the procedure again.

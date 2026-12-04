@@ -1,12 +1,5 @@
 [
   {
-    "version": "0.1.1-experimental",
-    "date": "2026-11-30",
-    "changes": [
-      "Chord Arp can now be installed together with Mute Latch: the two modules no longer share a name inside the build."
-    ]
-  },
-  {
     "version": "0.1.0-experimental",
     "date": "2026-11-16",
     "changes": [
