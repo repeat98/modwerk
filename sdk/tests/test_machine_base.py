@@ -666,7 +666,10 @@ class MachineBases(unittest.TestCase):
         for source in ("../base/locks.c", "../base/locks.s"):
             self.assertIn(source, bus["sources"])
             self.assertIn(source, voices["sources"])
-        for source in ("../base/voice.c", "../base/voice.s"):
+        self.assertIn("../base/voice.c", voices["sources"])
+        # ev_sound_applied's site and dispatcher are common: every variant has the hook
+        for source in ("../base/sound-applied.s", "../base/sound-applied.c"):
+            self.assertIn(source, bus["sources"])
             self.assertIn(source, voices["sources"])
         names = json.dumps(voices)
         self.assertNotIn("mw_send_", names)
@@ -680,7 +683,7 @@ class MachineBases(unittest.TestCase):
         for name in ("send-bus", "voices"):
             self.assertEqual(sorted(t for t in targets[name] if t.startswith("mw_lk_")),
                              ["mw_lk_load_map0", "mw_lk_load_map0", "mw_lk_save_map48", "mw_lk_save_map48"])
-        self.assertIn("mw_voice_applied_gate", targets["voices"])
+        self.assertIn("mw_sound_applied_gate", targets["voices"])
         self.assertNotIn("mw_fx", voices["collections"])
         for name in ("mw_voices", "ev_sound_applied"):
             self.assertIn(name, voices["collections"])
