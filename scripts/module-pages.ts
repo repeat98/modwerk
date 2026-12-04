@@ -8,7 +8,6 @@ import type { Plugin, ResolvedConfig } from 'vite'
 import { MODULES } from '../src/catalog/modules.ts'
 import { deviceModulePath, modulePath } from '../src/catalog/module-links.ts'
 import type { FirmwareModule } from '../src/catalog/modules.ts'
-import { DETAILS } from '../src/catalog/details.ts'
 import { MODULE_DOCUMENTS_BY_ID } from '../src/catalog/documents.ts'
 import { ModulePreview } from '../src/components/ModulePreview.tsx'
 import { DIGI_MODS, digiModuleDocument, type DigiMod } from '../src/devices/digi-mods.ts'
@@ -23,9 +22,12 @@ export async function moduleThumbnail(id: string, stylesheet: string): Promise<B
   let artwork = markup.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/)?.[0]
   if (!artwork) throw new Error('Missing module thumbnail artwork: ' + id)
   // librsvg cannot fetch the browser's relative image URL. Embed the same published SVG for server previews.
+  let surface = '#1c1c22'
   if (artwork.includes('<image ')) {
     const document = MODULE_DOCUMENTS_BY_ID[id]
     const source = readFileSync(new URL(`../public/module-media/${id}/${document.version}/presentation/thumbnail.svg`, import.meta.url))
+    // A saved thumbnail paints its own surface; the card takes it so no lighter panel shows around the drawing.
+    surface = source.toString('utf8').match(/<rect\b[^>]*\bfill="(#[0-9a-fA-F]{3,6})"/)?.[1] ?? surface
     artwork = artwork.replace(/(<image\b[^>]*href=")[^"]+("[^>]*>)/, '$1data:image/svg+xml;base64,' + source.toString('base64') + '$2')
   }
   const rules = Array.from(stylesheet.matchAll(/([^{}]+)\{([^{}]+)\}/g), match => ({ selector: match[1].trim(), declarations: match[2] }))
@@ -37,15 +39,11 @@ export async function moduleThumbnail(id: string, stylesheet: string): Promise<B
     const declarations = rule.declarations.split(';').filter(declaration => /^\s*(?:stroke[\w-]*|fill|opacity|font[\w-]*|letter-spacing)\s*:/.test(declaration)).join(';')
     return `${rule.selector}{${declarations}}`
   }).join('\n').replaceAll('var(--signal)', color).replaceAll('var(--signal-rgb)', rgb).replaceAll('var(--mono)', 'monospace')
-  const controls = DETAILS[id].controls.slice(0, 3)
-  const artworkHeight = controls.length ? 558 : 630
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     <style>${styles}</style>
     <defs><radialGradient id="glow" cx="60%" cy="100%" r="75%"><stop stop-color="${color}" stop-opacity=".075"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs>
-    <rect width="1200" height="630" fill="#1c1c22"/><rect width="1200" height="630" fill="url(#glow)"/>
-    <circle cx="1140" cy="48" r="7" fill="${color}" opacity=".6"/>
-    ${artwork.replace('<svg ', `<svg width="1200" height="${artworkHeight}" `)}
-    ${controls.map((control, index) => `<text x="${[55, 600, 1145][index]}" y="595" text-anchor="${['start', 'middle', 'end'][index]}" fill="${color}" opacity=".75" font-family="monospace" font-size="22" letter-spacing="1">${escapeHtml(control)}</text>`).join('')}
+    <rect width="1200" height="630" fill="${surface}"/><rect width="1200" height="630" fill="url(#glow)"/>
+    ${artwork.replace('<svg ', '<svg y="30" width="1200" height="570" ')}
   </svg>`
   return sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer()
 }
