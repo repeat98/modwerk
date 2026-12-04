@@ -2,8 +2,6 @@
 
 Version 0.1.0 release candidate · by @jacobphono · milestones A to C (the TAPE and GRAIN engines and the drift head), rendered in dsp_host. Private TAPE trials ran on an Octatrack; release qualification is pending.
 
-[Dansk parameterguide](PARAMETRE.da.md).
-
 ## Overview
 
 Ghost Cut is a microlooper for an audio track's FX2 slot. It always keeps the last 353 ms of the track. GRAB freezes a piece of that, 1/64 to 1/4 of a note at the project's tempo, and loops it in place of the track. Let go and the track fades back. On the TAPE engine, RATE plays the loop from a quarter speed to almost four times, pitch and speed together, like tape. On the GRAIN engine, RATE only sets the speed, and PTCH sets the pitch on its own, up to two octaves either way. DRFT adds a second read head that drifts against the first over bars, so the loop phases against itself. Lock GRAB in a scene and the crossfader grabs and releases the loop.
