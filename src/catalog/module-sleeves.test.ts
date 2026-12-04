@@ -17,7 +17,7 @@ describe('module sleeves', () => {
       // #000 and #fff only cut masks.
       for (const colour of svg.match(/#[0-9a-f]{3,8}\b/gi) ?? []) expect([SLEEVE_PAPER, SLEEVE_INK, ink, '#000', '#fff'], id + ' prints ' + colour).toContain(colour.toLowerCase())
       expect(svg, id).toContain(ink)
-      expect(svg, id).toContain('viewBox="-130 0 560 172"')
+      expect(svg, id).toContain('viewBox="-130 -14 560 200"')
       expect(svg, id).toMatch(/feTurbulence[^>]*baseFrequency="0\.75"/)
       expect(svg, id).not.toMatch(/<(text|image|script|foreignObject)\b|href=|url\((?!#)/i)
     }

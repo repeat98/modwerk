@@ -8,8 +8,9 @@ redrawn. `src/catalog/module-sleeves.test.ts` checks what a program can see; the
 ## The recipe
 
 1. **Canvas.** One standalone file, `public/module-sleeves/<module id>.svg`, listed in `MODULE_SLEEVES`
-   (`src/catalog/module-sleeves.ts`). `viewBox="-130 0 560 172"` with `preserveAspectRatio="xMidYMid slice"`: the
-   artboard is x 0 to 300, and anything that bleeds runs off the left or right edge so wider cards stay covered. Leave
+   (`src/catalog/module-sleeves.ts`). `viewBox="-130 -14 560 200"` with `preserveAspectRatio="xMidYMid slice"`: the
+   artboard is 300×172 at the origin, and the 14 units around it stay paper so the drawing never touches the card's
+   edge. Only a shape that bleeds leaves the artboard, and it runs all the way out: to x -130 / 430, or to y 186. Leave
    the bottom-left 44×44 of the artboard empty for the play button. Start from an existing sleeve: its `<style>`,
    paper rectangle and filters are the frame.
 2. **Two inks.** Ink `#1e1c1a` and the spot ink of the module's library category (`CATEGORY_INKS`), on paper
