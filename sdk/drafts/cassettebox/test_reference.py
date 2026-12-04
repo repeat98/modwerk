@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Cassettebox's model, tested on the host (no DSP tools): the constants follow their formulas, the tape behaves
+as the README says (the dry 256 late, silence stays silent, each knob and deck changes the sound, AGE wears and
+resets, the events happen), and nothing sticks off zero after the input stops. verify.py holds engine.asm to the
+same model bit for bit."""
+import math
+import pathlib
+import random
+import sys
+import unittest
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import reference as R  # noqa: E402
+
+N = 16 * 1500
+
+
+def noise(seed, n=N, amp=0.5):
+    rnd = random.Random(seed)
+    return [round(rnd.uniform(-amp, amp) * R.Q) for _ in range(n)]
+
+
+def tone(hz=440, n=N, amp=0.4):
+    return [round(amp * R.Q * math.sin(2 * math.pi * hz * i / R.FS)) for i in range(n)]
+
+
+def knobs(base=R.DEFAULTS, **kw):
+    row = list(base)
+    for name, value in kw.items():
+        row[R.KNOBS.index(name.upper())] = value
+    return tuple(row)
+
+
+QUIET = (0, 0, 0, 0, 0, 127, 0, 0, 0, 0, 0, 0)
+
+
+def energy(v):
+    return sum(a * a for a in v)
+
+
+class Constants(unittest.TestCase):
+    def test_formulas(self):
+        self.assertEqual(R.CBUMP, round((1 - math.exp(-2 * math.pi * 110 / R.FS)) * R.Q))
+        self.assertEqual(R.HFC[1], round((1 - math.exp(-2 * math.pi * 8500 / R.FS)) * R.Q))
+        self.assertEqual(R.WOWR[0], round(0.55 * 16 / R.FS * R.Q))
+        self.assertEqual(R.HISSB[2], round(10 ** (-38 / 20) * R.Q))
+
+    def test_words_fit(self):
+        for w in (R.THIRD, R.TONE_K, R.WEAR_HF, R.WEAR_DRV, R.DRVR, R.CLICK, R.CDECAY, R.GL_DECAY, R.CONTACT, R.GAP_DEPTH,
+                  R.CBUMP, R.LCG_C, R.LFSR_TAPS, *R.WOWD, *R.FLTD, *R.WOWR, *R.FLTR, *R.DRVB, *R.HISSB, *R.HFC, *R.BUMP):
+            self.assertTrue(0 <= w <= 0xffffff, hex(w))
+        self.assertLess(R.LCG_A, 0x800000)
+
+    def test_ring_and_delays(self):
+        self.assertEqual(R.RING, 1024)
+        self.assertLessEqual(R.DMAX >> 12, 511)
+        self.assertGreaterEqual(R.DMIN >> 12, 2)
+        # the largest swing never reaches the clamp: full wear doubles drift and flutter; the sine swings the drift, the
+        # wander half of it, then flutter, the largest hiccup and WIDE's azimuth
+        for d in range(3):
+            swing = (2 * R.WOWD[d] + R.WOWD[d] + 2 * R.FLTD[d] + R.HICCUP + R.AZ) >> 12
+            self.assertLessEqual(swing, R.D0 - (R.DMIN >> 12), R.DECKS[d])
+            self.assertLessEqual(R.D0 + swing, R.DMAX >> 12, R.DECKS[d])
+
+    def test_sine(self):
+        for k in range(16):
+            ph = k / 16
+            self.assertAlmostEqual(R.sine(int(ph * R.Q)) / R.Q, -math.cos(2 * math.pi * ph), delta=0.03)
+
+
+class Behaviour(unittest.TestCase):
+    def test_mix_0_is_the_dry_256_late(self):
+        x = noise(1)
+        l, r, _m = R.render(x, x, {0: knobs(mix=0)})
+        self.assertEqual(l, ([0] * R.D0 + x)[:N])
+
+    def test_silence_stays_silent(self):
+        z = [0] * N
+        l, r, _m = R.render(z, z, {0: knobs((127,) * 12, hiss=0, dust=0, deck=2)})
+        self.assertFalse(any(l + r))
+
+    def test_hiss_and_dust_sound_on_silence(self):
+        z = [0] * N
+        for name in ("hiss", "dust"):
+            l, r, _m = R.render(z, z, {0: knobs(QUIET, **{name: 127})})
+            self.assertTrue(any(l), name)
+
+    def test_the_tail_ends_in_exact_silence(self):
+        x = noise(2, 4410) + [0] * (16 * 6000)
+        for d in range(3):
+            l, r, _m = R.render(x, x, {0: knobs((127,) * 12, hiss=0, dust=0, deck=d)})
+            self.assertFalse(any(l[-22050:] + r[-22050:]), R.DECKS[d])
+
+    def test_every_knob_changes_the_sound(self):
+        x = tone()
+        base = R.render(x, x, {0: knobs(QUIET, deck=1)})[:2]
+        for name in R.KNOBS:
+            if name in ("MIX", "DECK"):
+                continue
+            out = R.render(x, x, {0: knobs(QUIET, deck=1, **{name.lower(): 127})})[:2]
+            self.assertNotEqual(out, base, name)
+
+    def test_decks_differ(self):
+        x = noise(3)
+        outs = [R.render(x, x, {0: knobs(deck=d)})[0] for d in range(3)]
+        self.assertEqual(len({tuple(o) for o in outs}), 3)
+        # POCKET is the darkest: least energy in the sample-to-sample differences
+        hf = [energy([b - a for a, b in zip(o, o[1:])]) / energy(o) for o in outs]
+        self.assertGreater(hf[0], hf[1])
+        self.assertGreater(hf[1], hf[2])
+
+    def test_wide_parts_the_channels(self):
+        x = tone()
+        l, r, _m = R.render(x, x, {0: knobs(QUIET, drft=80, flut=80)})
+        self.assertEqual(l, r)
+        l, r, _m = R.render(x, x, {0: knobs(QUIET, drft=80, flut=80, wide=127)})
+        self.assertNotEqual(l, r)
+
+    def test_age_wears_and_resets(self):
+        m = R.Model()
+        row = R.pblock(knobs(age=127))
+        for _ in range(1000):
+            m.call([(0, 0)] * 16, row)
+        self.assertGreater(m.x[0x04], 0)
+        # full wear in about 95 s at 127: 1000 calls is 0.36 s
+        self.assertAlmostEqual(m.x[0x04] / 0x7fffff, 1000 / (95 * R.FS / 16), delta=0.002)
+        m.call([(0, 0)] * 16, R.pblock(knobs(age=0)))
+        self.assertEqual(m.x[0x04], 0)
+
+    def test_wear_darkens_and_raises_hiss(self):
+        m = R.Model()
+        fresh = (m.x[0x1a], m.x[0x1c])
+        row = R.pblock(knobs(age=127, hiss=64))
+        m.call([(0, 0)] * 16, row)
+        fresh = (m.x[0x1a], m.x[0x1c])
+        m.x[0x04] = 0x7fffff
+        m.call([(0, 0)] * 16, row)
+        self.assertLess(m.x[0x1a], fresh[0])
+        self.assertGreater(m.x[0x1c], fresh[1])
+
+    def test_dropouts_and_glitches_happen(self):
+        m = R.Model()
+        dips = hiccups = 0
+        row = R.pblock(knobs(QUIET, gaps=127, glch=127))
+        for _ in range(4000):
+            m.call([(0, 0)] * 16, row)
+            dips += m.x[0x1e] < 0x7fffff
+            hiccups += m.x[0x1f] != 0
+        self.assertGreater(dips, 100)
+        self.assertGreater(hiccups, 10)
+
+    def test_the_head_stays_in_its_line(self):
+        x = noise(4, 16 * 3000)
+        m = R.Model()
+        row = R.pblock(knobs((127,) * 12, deck=2))
+        for b in range(0, len(x), 16):
+            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+            for d in (0x06, 0x07):
+                self.assertTrue(R.DMIN - (1 << 12) <= m.x[d] <= R.DMAX + (1 << 12), hex(m.x[d]))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

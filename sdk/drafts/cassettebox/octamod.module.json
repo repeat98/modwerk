@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 2,
+  "id": "cassettebox",
+  "key": "CASSETTEBOX",
+  "name": "Cassettebox",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "jrs1717",
+    "credits": [
+      "jrs1717"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "CASS",
+    "family": "Tape",
+    "summary": "An '80s cassette deck on FX1 or FX2: drift and flutter, tape saturation, hiss, crackle, dropouts and glitches, three decks, and tape that wears as it plays.",
+    "overview": "Cassettebox puts the track on a short tape and plays it back through a moving head. DRFT and FLUT bend the speed, DRIV saturates the tape, and the playback rolls off the top and lifts a bump in the lows. HISS and DUST ride on it, and GAPS and GLCH bring dropouts, speed hiccups and lost head contact. DECK picks the machine: STUDIO, HOME or POCKET. WIDE parts the channels, TONE darkens the top, and AGE wears the tape while it plays, as a loop recorded over again and again. MIX blends the tape with the dry track, which is read at the tape's centre delay so the two never comb.",
+    "highlights": [
+      "Three decks: STUDIO, HOME and POCKET",
+      "Drift, flutter, saturation and a head bump, with hiss and crackle on the tape",
+      "Dropouts, speed hiccups and lost head contact, as often as you like",
+      "AGE wears the tape as it plays: duller, noisier and less steady over time",
+      "Runs on FX1 or FX2"
+    ],
+    "usage": [
+      "Start on HOME with the defaults on a pad, a drum loop or a whole mix, then raise DRFT and FLUT for warble and DRIV for saturation.",
+      "Turn up AGE and let it play: the tape wears over a minute or two."
+    ]
+  },
+  "controls": [
+    {
+      "name": "DRFT",
+      "default": 32,
+      "count": 128,
+      "doc": "Drift: the tape speed's slow wander and sway; 0 steady.",
+      "labels": null
+    },
+    {
+      "name": "FLUT",
+      "default": 24,
+      "count": 128,
+      "doc": "Flutter: the fast shimmering wobble; 0 none.",
+      "labels": null
+    },
+    {
+      "name": "DRIV",
+      "default": 32,
+      "count": 128,
+      "doc": "Drive: saturation and compression, the tape pushed harder (and louder).",
+      "labels": null
+    },
+    {
+      "name": "HISS",
+      "default": 24,
+      "count": 128,
+      "doc": "Tape hiss, shaped by the deck; 0 none.",
+      "labels": null
+    },
+    {
+      "name": "GAPS",
+      "default": 0,
+      "count": 128,
+      "doc": "Dropouts: how often the level dips and muffles, as on creased or worn tape; 0 none.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "Dry/tape blend; 127 the tape alone, 0 the dry track (5.8 ms late, as the tape is).",
+      "labels": null
+    },
+    {
+      "name": "DECK",
+      "default": 1,
+      "count": 3,
+      "doc": "The machine: STUDIO (a good deck), HOME (a home stereo) or POCKET (a pocket recorder).",
+      "labels": [
+        "STUDIO",
+        "HOME",
+        "POCKET"
+      ]
+    },
+    {
+      "name": "WIDE",
+      "default": 32,
+      "count": 128,
+      "doc": "Stereo: left and right drift and flutter apart, the right head slightly misaligned.",
+      "labels": null
+    },
+    {
+      "name": "DUST",
+      "default": 0,
+      "count": 128,
+      "doc": "Crackle and clicks; 0 none.",
+      "labels": null
+    },
+    {
+      "name": "GLCH",
+      "default": 0,
+      "count": 128,
+      "doc": "Glitches: now and then a speed hiccup or a lost head contact; 0 none.",
+      "labels": null
+    },
+    {
+      "name": "TONE",
+      "default": 0,
+      "count": 128,
+      "doc": "Darkens the top end, as worn heads or a cheap copy do; 0 the deck's own.",
+      "labels": null
+    },
+    {
+      "name": "AGE",
+      "default": 0,
+      "count": 128,
+      "doc": "Wear over time: 0 keeps the tape fresh; higher wears it faster (about 95 s to worn out at 127).",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "A draft: verified bit-exact against its model in dsp_host; not yet run on a unit.",
+      "The tape sits 5.8 ms (256 samples) behind the track, and MIX 0 is the dry track at the same delay, so the two blend without combing."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "Describe the exact OT page or menu where the module is selected or enabled.",
+    "steps": [
+      "Describe prerequisites, track/machine selection and the exact button/menu sequence."
+    ],
+    "screenshots": []
+  }
+}
