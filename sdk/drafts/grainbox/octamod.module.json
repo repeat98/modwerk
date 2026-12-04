@@ -186,7 +186,42 @@
     "file": "LICENSE",
     "declaration": "Original code by jrs1717 under the MIT licence in LICENSE: an original granular design inspired by granular effects in general, starting from the author's own Loopbox and Glitchbox engines; no third-party code, tables, samples or names. Never includes Elektron firmware, extracted routines or tables."
   },
-  "media": [],
+  "media": [
+    {
+      "path": "media/ot-location.png",
+      "captureType": "hardware",
+      "credit": "jrs1717 (USB screen capture on the author's unit)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "Hold FUNC and press FX2: Grainbox is chosen at the end of the effect list, with TYPE (here ORBIT), TONE and VAR on the top row and WIDE, BLUR and FDBK below.",
+      "alt": "FX2 SETUP page with an effect list ending in Grainbox, selected; knobs labelled ORBIT, TONE, VAR, WIDE, BLUR and FDBK.",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Grainbox 0.1.0-experimental (package 7ee24439) kept beside 27 modules; the author's project, pattern A01, a track's FX2 on Grainbox with TYPE ORBIT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's, Glitchbox's and Loopbox's captures on the same base.",
+        "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
+      }
+    },
+    {
+      "path": "media/ot-controls.png",
+      "captureType": "hardware",
+      "credit": "jrs1717 (USB screen capture on the author's unit)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "Press FX2 for the main page: TIME, ACT and SHAP on top, RPT, MIX and TAIL below.",
+      "alt": "FX2 main page titled Grainbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Grainbox 0.1.0-experimental (package 7ee24439) kept beside 27 modules; the author's project, pattern A01, a track's FX2 on Grainbox with TYPE ORBIT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's, Glitchbox's and Loopbox's captures on the same base.",
+        "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
+      }
+    }
+  ],
   "access": {
     "location": "FX2 SETUP page of any audio track (the effect list).",
     "steps": [

@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "grainbox",
   "version": "0.1.0-experimental",
-  "sourceSha256": "c769ab14bbf81f61523554bca001ebcdb5334c4d721a193741975c912dba99ff",
+  "sourceSha256": "e05e8f7bbb3cf7114819156ce2243750eb4c1daadb0a766fc6507f9372575609",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
