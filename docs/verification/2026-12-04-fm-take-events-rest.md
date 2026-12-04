@@ -30,7 +30,7 @@ Trial left `needs-recovery` after the unclean curve stop. Cleared with `machineT
 - Package: subscribe build `01b21edec056979f…` (`synth-take-rest-20261204.mwrm` / `pr2352-synth-subscribe-20261202.mwrm`, byte-identical; 45 hooks, 2 stock-code sites). Catalog `791e26c5…` Detour package refuses install on this tip (`RUNTIME_EVENT`).
 - Command: `npm run device:price -- --base 3dfbce8a59b70570 …` (no curve)
 - Result: at rest **frame +14.7**, cpu +9 (before frameMax 82.5 → atRest 99.7). Rolled back clean; inventory `[]`.
-- Bank A Parts 1–4 had no FM/CX machine on any track when measured. Synth still answers `ev_in_use` (`fm_in_use`) and keeps Detour-style `runtime.json` `rests` address list; take-hook rests alone did not bring this subscribe package to ~0 on this card.
+- Bank A Parts 1–4 had no FM/CX machine on any track when measured. Synth answers `ev_in_use` (`fm_in_use`, sweeps banks/FLEX/GLIDE); take-hook rests only leave it out of those rows when that answers 0. CX has no `ev_in_use` and is base-judged, so the same twin shows take rests work (+0). Synth +14.7 on this card is its in_use path, not a miss of the new take rests.
 
 Logs: `/tmp/synth-at-rest-price.log`, `/tmp/synth-at-rest-price.json`.
 
