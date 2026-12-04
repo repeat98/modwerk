@@ -14,7 +14,8 @@ export type SitePage = { path: string; name: string; description: string; image?
 function machinePage(device: string, path = device + '/'): SitePage {
   const name = DEVICES_BY_ID[device].name, count = machineModules(device).length
   const description = `Community mods for the Elektron ${name}: ${count === 1 ? 'one module' : count + ' modules'} on Modwerk. Pick what fits together, build in your browser and try it on your unit. The official OS always restores it.`
-  return { path, name: name + ' mods', description, content: appUrl => machineContent(device, description, appUrl) }
+  // Each machine's card is exported once from docs/social-preview/machine.svg (docs/SOCIAL-PREVIEW.md).
+  return { path, name: name + ' mods', description, image: path.slice(0, -1) + '-social-preview-v1.jpg', alt: name + ' mods on Modwerk. A cut-paper drawing of an instrument with module blocks sliding in, one of them red.', content: appUrl => machineContent(device, description, appUrl) }
 }
 
 export const SITE_PAGES: SitePage[] = [
