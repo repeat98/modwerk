@@ -268,6 +268,9 @@ describe('pr:ready and the board', () => {
   it('only notes an unreachable board', async () => {
     const result = await boardClaims('.', 'main', fake({ fail: true }).module)
     expect(readiness({ board: result })).toMatchObject({ ok: true, notes: expect.arrayContaining([expect.stringContaining('claims not checked')]) })
+    // CI's board step refuses what is unclaimed, so the note names each item and the command that claims it.
+    expect(result.notes[0]).toContain("This branch adds migration 0084, hook octatrack/37, and CI's board step fails until they are claimed")
+    expect(result.notes[0]).toContain('npm run board -- claim migration 0084; npm run board -- claim hook octatrack/37')
   })
 })
 
