@@ -329,7 +329,14 @@ async function pick(track, slot, wanted) {
   let id = typeof wanted === 'number' ? wanted : -1 // a number: that effect id, through its chooser row (pickid)
   if (id < 0) { // a name: the chooser's own, or shortened there to its 12 letters (chooser-name.mjs)
     const names = []
-    for (let i = 0; i < tables.count; i++) names.push(ids[i] ? Buffer.from(await mem(ids[i] + 9, 13)).toString('latin1').replace(/\0.*$/s, '') : null)
+    for (let i = 0; i < tables.count; i++) {
+      const nameAt = ids[i] + 9
+      // Some stock chooser placeholders point beyond the development MEM
+      // windows. They have no readable label and cannot match a pick by name.
+      const readable = (nameAt >= 0x40000400 && nameAt <= 0x40cffff3) ||
+        (nameAt >= 0x46000000 && nameAt <= 0x46fffff3)
+      names.push(ids[i] && readable ? Buffer.from(await mem(nameAt, 13)).toString('latin1').replace(/\0.*$/s, '') : null)
+    }
     id = chooserIndex(names, wanted)
   }
   if (id < 0 || id >= tables.count || (typeof wanted === 'number' && !rows[id])) throw new Error('No ' + wanted + ' in the FX' + slot + ' chooser.')

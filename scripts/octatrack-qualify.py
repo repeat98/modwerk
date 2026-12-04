@@ -177,10 +177,25 @@ def part_copy(part, saved=False): return mem(u32(BANK) + (0x9504a if saved else 
 def part_saved_equal(): part = mem(PART, 1)[0]; return part_copy(part) == part_copy(part, saved=True)
 def frames(): return int(re.search(r'frames=(\d+)', send('report')).group(1))
 FX_IDS = {1: 0x40052798, 2: 0x4005252a}  # lea operands naming FX1_IDS and FX2_IDS (id -> descriptor, its name at +9)
-def fx_name(slot, fx): return mem(u32(u32(FX_IDS[slot]) + 4 * fx) + 9, 16).split(b'\0')[0].decode('latin1').upper().replace(' ', '_')
+def fx_name(slot, fx):
+    descriptor = u32(u32(FX_IDS[slot]) + 4 * fx)
+    # A shorter stock table can contain placeholder descriptors outside the
+    # development MEM windows. The chooser can use them, but the test cannot
+    # read their labels; skip them rather than abort the whole qualification.
+    name_at = descriptor + 9
+    if not (0x40000400 <= name_at <= 0x40cffff0 or 0x46000000 <= name_at <= 0x46fffff0):
+        return ''
+    return mem(name_at, 16).split(b'\0')[0].decode('latin1').upper().replace(' ', '_')
 def chooser_names(slot):  # every effect's name in a chooser table (128 ids at most; a 0 ends a shorter table)
     table = mem(u32(FX_IDS[slot]), 4 * 128)
-    return [fx_name(slot, fx) for fx in range(128) if int.from_bytes(table[4 * fx:4 * fx + 4], 'big')]
+    names = []
+    for fx in range(128):
+        if not int.from_bytes(table[4 * fx:4 * fx + 4], 'big'):
+            break
+        name = fx_name(slot, fx)
+        if name:
+            names.append(name)
+    return names
 def chooser_name(names, name):
     """The chooser's name for an installed package: its page may say more than the package (Spectrum79 for Spectrum),
     or the same words in another order (RINGMOD SC for SC Ringmod)."""
