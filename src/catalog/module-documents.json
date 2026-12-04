@@ -5567,6 +5567,299 @@
     },
     {
       "schemaVersion": 2,
+      "id": "fuzzbox",
+      "key": "FUZZBOX",
+      "name": "Fuzzbox",
+      "version": "0.1.0-experimental",
+      "category": "effects",
+      "access": {
+        "location": "FX1 or FX2 SETUP page of any track (the effect list).",
+        "steps": [
+          "Select an audio track with its TRACK key.",
+          "Hold FUNC and press FX1 or FX2 to open the effect's SETUP, turn LEVEL to FUZZBOX and press YES.",
+          "Press FX1 or FX2 for DIST, TONE, VOL and MIX; hold FUNC and press it again for MODE (knob A)."
+        ],
+        "screenshots": [
+          "media/ot-location.png",
+          "media/ot-controls.png"
+        ]
+      },
+      "author": {
+        "github": "jrs1717",
+        "credits": [
+          "jrs1717"
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "FUZZ",
+        "family": "Distortion",
+        "summary": "A fuzz pedal for FX1 or FX2 of any track, with three voicings: SUST, VINT and CLIP.",
+        "overview": "Fuzzbox runs the track through a fuzz on the DSP. MODE picks one of three voicings of the same job. SUST drives two soft-clipping stages one into the other for long, thick sustain, and its TONE blends a low-pass into a high-pass so the middle of the knob scoops the mids. VINT is one stage with a bias, so the waveform's two halves clip differently and add warm even harmonics. CLIP limits the bandwidth before a high-gain stage, narrowing it as DIST rises, into a hard-kneed clipper for a tight, aggressive edge. DIST sets how hard the signal hits the clipper, TONE how dark or bright the result is, VOL the fuzz's level (64 is about the dry level) and MIX blends the dry signal back in for parallel fuzz on drums and bass.",
+        "highlights": [
+          "Three voicings of one fuzz on one MODE switch: SUST, VINT, CLIP",
+          "DIST, TONE, VOL and MIX on the main page, all lockable and LFO-friendly",
+          "MIX for parallel fuzz; switching MODE fades the fuzz out and back in"
+        ],
+        "usage": [
+          "Select a track, hold FUNC and press FX1 or FX2, turn LEVEL to FUZZBOX and press YES. Press FX1 or FX2 for DIST, TONE, VOL and MIX; hold FUNC and press it for MODE.",
+          "Start at the defaults (SUST, DIST 64, TONE 64, VOL 64, MIX 127), then turn DIST up for more sustain and TONE to taste."
+        ]
+      },
+      "controls": [
+        {
+          "name": "DIST",
+          "default": 64,
+          "count": 128,
+          "doc": "Fuzz amount: how hard the signal is driven into the clipper. Its range differs per mode; in CLIP it also narrows the bandwidth before the clipper as it rises.",
+          "labels": null
+        },
+        {
+          "name": "TONE",
+          "default": 64,
+          "count": 128,
+          "doc": "Dark to bright. In VINT and CLIP a high-cut filter; in SUST a blend from a low-pass into a high-pass, so the middle scoops the mids.",
+          "labels": null
+        },
+        {
+          "name": "VOL",
+          "default": 64,
+          "count": 128,
+          "doc": "The fuzz's output level: 64 sounds about as loud as the dry track, 127 is about 12 dB louder and just under full scale, 0 is silent fuzz.",
+          "labels": null
+        },
+        {
+          "name": "MIX",
+          "default": 127,
+          "count": 128,
+          "doc": "Dry/fuzz blend: 0 is the dry signal, 127 is full fuzz.",
+          "labels": null
+        },
+        {
+          "name": "MODE",
+          "default": 0,
+          "count": 3,
+          "doc": "SUST: two stages, long sustain, scooped tone. VINT: one biased stage, warm and touch-sensitive. CLIP: band-limited high gain into a hard knee, tight. A change fades the fuzz out and back in (about 40 ms).",
+          "labels": [
+            "SUST",
+            "VINT",
+            "CLIP"
+          ]
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": 10,
+        "location": "FX1 / FX2",
+        "conflicts": [
+          "analog-bassdrum"
+        ],
+        "uiClaims": [],
+        "limitations": [
+          "Analog BD currently requires stock DSP effects; Fuzzbox is declared incompatible with it like other custom DSP effects.",
+          "SUST costs about 301 executed DSP instructions a sample in dsp_host (VINT and CLIP about 233), against about 262 for stock SPRING REV. On the author's MKII it cost 0 % of a frame at rest and in use, and about 9.5 % of a DSP core in use (device:price)."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-01",
+        "storage": {
+          "label": "DSP program / state",
+          "display": "547 words / 80-word state",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "The shipped USB package 091ab5ac (ABI 6): 547 program words on each DSP core it runs on; 80 words of state per instance in its own r7 block (init clears them); no delay buffer, no Y memory, no absolute addresses; 656 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "DSP instruction peak",
+          "display": "310 instructions/sample per instance",
+          "value": null,
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "perf:audit record (perf.py in dsp_host): worst 310.1 executed instructions a sample with a trig split of 1 frame in SUST, unsplit 300.8 (VINT and CLIP 233.1), static floor 301; LO-FI 290.06 and DJ EQ 330.94 on the same stock image. Executed instructions, not chip cycles. On the author's MKII the DSP load of T1-T4 rose 10.6 points with it on T1 FX2.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "One instance at the dearest setting in dsp_host; on the author's MKII (twin 117eb07f of base ddb56b72) the frame-interrupt price on the scratch project's test bank A, Part 1, and seven instances admitted at once while playing (device:test).",
+          "cpu": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read within the scene's noise (about 3 points), first 0 and each 0 on the last run.",
+            "source": "evidence/cpu-price.json"
+          },
+          "dsp": {
+            "level": "moderate",
+            "basis": "measured-comparison",
+            "rationale": "310.1 executed instructions a sample worst case (SUST, two clipping stages and a tone blend), 1.07 of LO-FI (290.06) and 0.94 of DJ EQ (330.94); VINT and CLIP 0.84 of LO-FI. Four instances a core take 39 % of a core's 3,120. Chip timing is unmeasured.",
+            "source": "evidence/performance.json"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "source-estimate",
+            "rationale": "547 DSP program words shared on each core, 80 state words an instance, no buffer: 4,217 bytes with eight instances (tests.qualification.memory).",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0.1,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-04",
+          "conditions": "Mang112 95 bank A, Part 1 (T1 and T2 FX2 on DELAY), stopped; picks on the empty A02, readings on A05 at the project tempo (trigs on steps 1/5/9/13 of T1-T4, T6, T7; every track a Static machine with its sample); base twin 117eb07f of ddb56b72 (no usb-input, no stream-channel); 5 readings of 8 s a state. Frame interrupt 51.4 % before, 51.5 % installed and used nowhere, 51.5 % on T1 FX2; CPU meter 63.7 % before, 63.7 % at rest, 63.9 % in use.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on the shipped package 091ab5ac passed steps 6-10 (seven instances admitted at once, 12 Part switches, a 120 s soak, the price and curve), by-hand checks of every screen, then kept beside 24 modules on the flashed base and through a Part save and power cycle. verify.py is bit-exact against reference.py in dsp_host; perf:audit worst 310.1 instructions a sample.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "5d837b32044efedb774bc77d6ba9d05e9f14e6ab",
+        "gates": [
+          "Worst-case cycles under parameter modulation and maximum load",
+          "Exact memory region and maximum-instance totals",
+          "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Put Fuzzbox on FX1 of a track playing a bass line or a drum loop: select the track, hold FUNC and press FX1, turn LEVEL to FUZZBOX and press YES.",
+                "Press FX1 and turn DIST up for more sustain; turn TONE left for a woolly sound, centre for scooped mids, right for a cutting one.",
+                "Hold FUNC and press FX1, turn knob A to VINT or CLIP and play the same part: VINT is warmer, CLIP tighter and harder.",
+                "Bring MIX down to about 64 to blend the clean track back in, or set it to 0 to hear the dry track again."
+              ]
+            },
+            "screenshots": [
+              "media/ot-location.png",
+              "media/ot-controls.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "889bfc8fc5818d9e3ced700a88939ae53029dc95b9ea7cefb2d10fbc75ccdea2",
+          "imageSha256": "091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae",
+          "cycles": [
+            {
+              "processor": "dsp",
+              "worstCase": 311,
+              "maxConfiguration": 1244,
+              "maxInstances": 8,
+              "budget": 3120,
+              "unit": "cycles/sample",
+              "method": "emulator",
+              "conditions": {
+                "parameterExtremes": "311 cycles a sample covers the measured worst case in dsp_host, 310.1 executed instructions with a trig split of 1 frame in SUST (the per-call setup runs twice a block), over the defaults, the dearest setting in each mode and a moving pattern, unsplit and with a split at every position 1-15 (perf.py, 80 cases). The static floor of the loop alone is 301. Executed instructions, not chip cycles.",
+                "parameterModulation": "Knob words reach the DSP as value<<16 every call; six values glide per sample, so modulation costs nothing extra. perf.py's stress run changes every parameter word every block (3 LFO-shaped sweeps, MODE stepped, 12 slots): 0 clobbers, 0 hangs. verify.py renders a knob word and a MODE word with an LFO's fraction bits bit for bit. The unit's soak sent program changes, transport, scenes, the crossfader and FX knob CCs.",
+                "modeSwitching": "MODE swaps a fixed table of constants once VOL's glide reaches zero; its cost is per call, inside the measured setup. verify.py renders MODE changes while playing bit for bit; perf.py's moving case and stress run step MODE; on the unit MODE was turned through all three while another instance played (health clean) and 12 Part switches ran their own effects.",
+                "maxLoad": "4 instances a core, 8 on both: 4 x 311 = 1,244 of the 3,120 cycles a core can spend a sample. Stress in dsp_host: 4 a core, per-core peaks 1,233.6 and 1,216.3. On the unit seven were admitted at once while playing; the eighth was refused cleanly for CPU, not DSP.",
+                "inputConditions": "perf.py: stereo noise at 0.7 of full scale; the stress stems are decaying bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, full-scale DC steps, silence and a chord. The code has no data-dependent branch in the sample loop, so the input changes no cost; verify.py checks exact silence out for silence in and settled tails."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "DSP program, the package's effect on each core it runs on",
+                "space": "dsp-p",
+                "words": 547,
+                "wordBits": 24,
+                "bytes": 1641,
+                "scope": "shared"
+              },
+              {
+                "name": "DSP state per instance, the package's state words",
+                "space": "dsp-x",
+                "words": 80,
+                "wordBits": 24,
+                "bytes": 240,
+                "scope": "instance"
+              },
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 656,
+                "wordBits": 8,
+                "bytes": 656,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 240,
+            "sharedBytes": 2297,
+            "maxInstances": 8,
+            "totalBytes": 4217,
+            "conditions": "From the header of the shipped USB package 091ab5ac (ABI 6), checked against the source: the effect uses only its own r7 block X:(r7+$00..$4f) (verify.py's state gate) and the audio block it is handed; no Y memory, no allocator buffer, no stock tables or blocks, no absolute addresses; the stack holds only the bsr return of its straight-line channel routines.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-01",
+            "tester": "jrs1717",
+            "sourceRevision": "5d837b32044efedb774bc77d6ba9d05e9f14e6ab",
+            "imageSha256": "091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae",
+            "summary": "On the author's Octatrack MKII, OS 1.40C, 30 November and 1 December 2026: npm run test:procedure on the shipped package 091ab5ac built from 5d837b32, on development twin 117eb07f of base ddb56b72 with a test bank, passed software checks, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, seven instances at once with the eighth refused cleanly, 12 Part switches), a 120 s soak, the CPU price (0 % of a frame; admitted on the empty and the medium pattern, no dropped renders, no stalls) and the put-back. By hand: FX1 and FX2 at once on both cores, MODE on the SETUP page, a MODE change while another instance played, a trial ending while in use. The same package 091ab5ac is the one the author tuned and listened to, then kept beside 24 modules on the flashed base, saved in a Part and a project, and it came back with its settings through a power cycle.",
+            "limitations": [
+              "The twin left out two beta features the development build had no room for (USB audio input, the stream channel); Fuzzbox uses neither.",
+              "Not run: the emulator rehearsal (no emulator session).",
+              "Not run: MAIN and CUE recorded over USB; the twin ran no USB Audio module. The sound was judged by the author by ear.",
+              "Not run on the unit: an LFO on DIST or MODE; dsp_host covers LFO fraction bits bit for bit.",
+              "The instance curve is noisy on this scene: 0.1/0.1 on 30 November, 2.5/1.6 and then 0/0 with rest 3.8 on 1 December (every reading with it in place lower than without); the medium pattern's longest frame swings about 3 points between readings. The last run is the evidence; its rest figure charges Fuzzbox more than it costs, the safe side.",
+              "The release run npm run device:qualify (it Keeps each install and removal) has not run.",
+              "Aliasing at high DIST exceeds the fx:audit default (-7 to -25 dBc on 1-9 kHz tones); the author judged it acceptable by ear."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original code by jrs1717 under the MIT licence in LICENSE. The design uses standard techniques (one-pole filters, a clamped cubic soft clip); no third-party code, tables, samples or names. Never includes Elektron firmware, extracted routines or tables."
+      },
+      "media": [
+        {
+          "path": "media/ot-location.png",
+          "captureType": "hardware",
+          "caption": "Fuzzbox chosen in FX1 SETUP, after the stock effects, with MODE on knob A (here VINT).",
+          "alt": "FX1 SETUP page listing effects with Fuzzbox selected; knob A shows the MODE switch set to VINT.",
+          "credit": "jrs1717 (USB screen capture on the author's unit)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX1 SETUP",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
+            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Fuzzbox kept beside 24 modules; scratch project, pattern A01, T2 FX1 on Fuzzbox at DIST 100, TONE 30, VOL 64, MIX 100, MODE VINT; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, rebuilt from this checkout with the author's OS 1.40C (npm run octatrack:base -- --beta)."
+          }
+        },
+        {
+          "path": "media/ot-controls.png",
+          "captureType": "hardware",
+          "caption": "Fuzzbox's main page on FX1: DIST, TONE, VOL and MIX.",
+          "alt": "FX1 main page titled Fuzzbox with knobs DIST, TONE, VOL and MIX.",
+          "credit": "jrs1717 (USB screen capture on the author's unit)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX1",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
+            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Fuzzbox kept beside 24 modules; scratch project, pattern A01, T2 FX1 on Fuzzbox at DIST 100, TONE 30, VOL 64, MIX 100, MODE VINT; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, rebuilt from this checkout with the author's OS 1.40C (npm run octatrack:base -- --beta)."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
       "id": "analog-bassdrum",
       "key": "ANALOG BD",
       "name": "Analog BD",
@@ -18400,6 +18693,297 @@
         "declaration": "Original authored source by Nathaniel Pavel (@npp1993). Stock code is referenced by address only. No firmware, extracted stock routine or table, image, card or memory dump is included."
       },
       "media": []
+    },
+    {
+      "schemaVersion": 2,
+      "id": "bounce",
+      "key": "BOUNCE",
+      "name": "Bounce In Place",
+      "version": "0.4.0-experimental",
+      "category": "system",
+      "access": {
+        "location": "Hold DOWN and press REC, or FUNC+PART (Part Edit) > BOUNCE.",
+        "steps": [
+          "Select the destination track with its TRACK key.",
+          "Hold DOWN, then press REC: BOUNCE opens with the active track inverted; the active track's trig key lights red, the others you can tap yellow.",
+          "Press trig keys 1-8 to add or remove tracks, then YES to arm; NO closes without changes."
+        ],
+        "screenshots": [
+          "media/ot-select.png",
+          "media/ot-recording.png",
+          "media/ot-bounced.png",
+          "media/ot-undo.png"
+        ]
+      },
+      "author": {
+        "github": "seniorspiz",
+        "credits": [
+          "seniorspiz"
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "Bounce tracks in place",
+        "family": "Recording",
+        "summary": "Bounce one or more audio tracks into the active track as a Flex recording, one pattern long, saved as a WAV, without setting up the recorder by hand.",
+        "overview": "Bounce In Place records the active track, and any other tracks you pick, for exactly one pattern length (in per-track mode the track's own length; merged tracks until their lengths meet), with their effects. When the take ends, the active track becomes a Flex machine playing it, with its FX off, stock AMP and one trig on step 1, and the take is saved as a WAV (B<track>-YYMMDD-HHMM) in the project's BOUNCES folder, with the track's buffer assigned to it, so it reloads once you save the project. The other merged tracks are muted with stock's mute. RESET TRACK makes a track a fresh STATIC track. UNDO brings back the last bounce or reset until the next power cycle or project change. It uses no effect slot.",
+        "highlights": [
+          "Hold DOWN and press REC, or FUNC+PART > BOUNCE, to open BOUNCE for the active track.",
+          "Press trig keys 1-8 to merge more tracks into the active track's take; the active track lights red, merged tracks green, the others you can tap yellow.",
+          "Records on the instrument's own tempo and length, starting on the next step 1.",
+          "The take is saved in the project's BOUNCES folder, the track becomes a Flex machine playing it, and FUNC+PART > BOUNCE > UNDO brings the track back."
+        ],
+        "usage": [
+          "Select the track to bounce into, then hold DOWN and press REC (or FUNC+PART > BOUNCE > BOUNCE).",
+          "Press trig keys 1-8 to merge those tracks in; press YES to arm. The take starts on the next step 1.",
+          "When BOUNCE reads BOUNCED, SAVED AS, the track plays the recording. FUNC+PART > BOUNCE > UNDO goes back."
+        ]
+      },
+      "controls": [],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "Audio tracks",
+        "conflicts": [],
+        "uiClaims": [
+          "key:DOWN+REC",
+          "key:TRIG@BOUNCE"
+        ],
+        "limitations": [
+          "Experimental: 0.4.0 (package ad2b4cfe) passed the test procedure on one MKII (a development twin in RAM), soak included, and by hand: bounce, cancel, UNDO. Its developer's own test of the same package (bounces, cancel and UNDO, a project save, reload and power cycle) worked, as reported.",
+          "The WAV is saved at once, but the track only keeps pointing to it after you save the project (as stock's own SAVE THIS RECORDING).",
+          "A full card: BOUNCE says NOT SAVED and the take stays in the recorder buffer; save it from the Audio Editor.",
+          "A pass longer than 64 master steps (4 bars at 1X) is refused.",
+          "Refuses T8 while MASTER TRACK is on, and a merged track whose cue level is 0.",
+          "A Grain or synth track: after the take, pick FLEX for it in the machine chooser yourself; a popup says so.",
+          "Bounces only while the sequencer plays; UNDO lasts until the next power cycle or project change.",
+          "While a take records, the frame interrupt carries about 6 points more; at rest nothing.",
+          "Not yet tested: a full card, Studio cue mode, MAIN TO CUE, an MKI."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-04",
+        "storage": {
+          "label": "ColdFire code",
+          "display": "26080 bytes",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "The USB package ad2b4cfe: 8,284 bytes of ColdFire code and data and 17,796 bytes of bss (the Part and pattern snapshots for UNDO, 2,330 bytes of pattern record among them). No DSP memory.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "ColdFire worst event",
+          "display": "2447620 cycles/event",
+          "value": null,
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "The dearest event in ot_emu (evidence/performance.json): the take's end, one bounded edit in the UI tick, 2,447,620 executed instructions against a 26,600,000-cycle responsiveness deadline; the dearest key press, RESET TRACK's YES, 247,832. Nothing runs in the frame interrupt.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "One instance, the only kind there is. On the developer's MKII (development twin 7d1223b1 of base 0.8.5), the frame interrupt with the module installed and unused, the pattern playing (test:procedure step 9); while a take records, the T4 readings on twin 4813a3e5 (TESTING.md).",
+          "cpu": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "Installed and unused, the frame interrupt stayed at 28.4 % (0 points). While a take records, about 6 more points, because stock's recorder runs; nothing at rest.",
+            "source": "evidence/cpu-price.json"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "No DSP code: the package carries no DSP words and uses no effect slot.",
+            "source": "evidence/performance.json"
+          },
+          "memory": {
+            "level": "moderate",
+            "basis": "source-estimate",
+            "rationale": "26,080 bytes of ColdFire RAM for the one instance, most of it the UNDO snapshot (tests.qualification.memory).",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-04",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 7d1223b1 of base 0.8.5, built from the developer's own 1.40C with USB MIDI, RAM-booted, never flashed; 3 readings of 8 s a state. Frame interrupt 28.6 % before, 28.6 % installed and used nowhere; CPU meter 41.1 % before, 40.9 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "npm run test:procedure on the developer's MKII (4 December 2026, development twin 7d1223b1 of base 0.8.5): steps 1-10 passed on package ad2b4cfe, including a 120 s soak of 2,400 operations and a CPU price of 0 points at rest. By hand on the same package: bounce, merge, cancel (UNDO, the recorder setup and the player's mutes kept) and UNDO, restoring the Part byte for byte; on 196de6d7 also RESET TRACK. The developer's own test of the same package (bounces, cancel and UNDO, mutes, a project save, reload and power cycle, a machine track) worked, as reported. perf:audit: worst event 2,447,620 instructions in ot_emu.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "819162bc660cfb480605b47c3c035b17c7a9de62",
+        "gates": [
+          "Worst-case cycles under parameter modulation and maximum load",
+          "Exact memory region and maximum-instance totals",
+          "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Select the track to bounce into with its TRACK key, here T1.",
+                "Hold DOWN and press REC: BOUNCE opens with T1 inverted and its trig key red.",
+                "Press trig key 2 to merge T2 into the take, then YES to arm it; press PLAY if the sequencer is stopped.",
+                "After one pattern pass BOUNCE reads BOUNCED, SAVED AS with the WAV's name: T1 plays the take as a Flex machine and T2 is muted. Save the project to keep the link.",
+                "To go back, FUNC+PART > BOUNCE > UNDO."
+              ]
+            },
+            "screenshots": [
+              "media/ot-select.png",
+              "media/ot-recording.png",
+              "media/ot-bounced.png",
+              "media/ot-undo.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.4.0-experimental",
+          "sourceSha256": "e4790b5943d99a17d46362e813395e1364f8d414dcd64678981a095c8001ca34",
+          "imageSha256": "ad2b4cfeab5688dea5c003cb56ebb07be92454035b051df2b608fc07c81188ea",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 2447620,
+              "maxConfiguration": 2447620,
+              "maxInstances": 1,
+              "budget": 26600000,
+              "unit": "cycles/event",
+              "method": "emulator",
+              "conditions": {
+                "parameterExtremes": "The dearest event: the end of a two-track take while playing (Flex conversion, UNDO's snapshot, mutes, stock's save started), 2,447,620 executed instructions in the UI tick; the dearest key press, RESET TRACK's YES, 247,832 (it snapshots the Part bytes and the 2,330-byte pattern record and writes a fresh track); UNDO 138,506-145,079; YES arming a merge 67,320. Read with ot_emu's watch/hits between the base's core_key (0x40061dc8-0x40061dce) and core_tick (0x40061e94-0x40061e9a) calls and their returns (octabam f7d72906, --dsp --frame, MKII panel, twin 4813a3e5 of base 0.8.5, package ad2b4cfe, 4 December 2026); each count includes stock code and interrupts inside the call. Instructions, not cycles.",
+                "parameterModulation": "Not applicable: the module has no parameters, LFO destinations or MIDI CCs; it acts on key presses and once per UI tick only while a take is armed.",
+                "modeSwitching": "In ot_emu, STOP, PLAY and a Part change (Part 1 to Part 2) between the stress run's two halves of ten RESET TRACK and UNDO pairs; on the unit, 12 Part switches in device:test with the package installed (test:procedure step 7).",
+                "maxLoad": "One instance (a ColdFire key and tick handler). The dearest edit touches one track's Part and pattern record and the merged tracks' mutes, at most eight tracks; the stress run kept the pattern playing throughout.",
+                "inputConditions": "Not applicable to the cost: no audio passes through the module's code. The take itself is stock's recorder, at most 64 master steps."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 8284,
+                "wordBits": 8,
+                "bytes": 8284,
+                "scope": "shared"
+              },
+              {
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 17796,
+                "wordBits": 8,
+                "bytes": 17796,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 26080,
+            "maxInstances": 1,
+            "totalBytes": 26080,
+            "conditions": "From the header of the USB package ad2b4cfe (ABI 8): code and data 8,284 bytes, bss 17,796 (the UNDO snapshot of one track's Part bytes, its 2,330-byte pattern record and the mutes). No DSP memory and no stock blocks reused; the stack is the UI task's own; the WAV is written by stock's own save jobs.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-04",
+            "tester": "seniorspiz",
+            "sourceRevision": "819162bc660cfb480605b47c3c035b17c7a9de62",
+            "imageSha256": "ad2b4cfeab5688dea5c003cb56ebb07be92454035b051df2b608fc07c81188ea",
+            "summary": "On the developer's Octatrack MKII (OS 1.40C), 4 December 2026, npm run test:procedure ran on package ad2b4cfe built from 819162bc on development twin 7d1223b1 of base 0.8.5 (RAM-booted, never flashed): software checks, beside every other module, cost model, emulator rehearsal, unit read, scripted pass, a 120 s soak of 2,400 operations, the CPU price (0 points of the frame interrupt at rest) and put back passed. By hand on the same package: a bounce, a cancelled take that kept UNDO, a cancel after a pattern change that put the recorder setup back, mutes changed during a take kept, and UNDO restoring the Part byte for byte. The developer then tested the same package (bounces by ear, cancel and UNDO, mutes, a project save, reload and power cycle, a machine track through PICK FLEX) and reported all of it working, without details per step; that trial ran on the flashed release base 0.8.5 (ddb56b72), and its readout shows a machine track through PICK FLEX, a merged take of three tracks and an UNDO.",
+            "limitations": [
+              "The developer's own test of ad2b4cfe is as reported (\"all tested\"), without a record of each step; a Modwerk machine track through PICK FLEX was not run by the agent on this package.",
+              "Not tested: a WAV save onto a full card, Studio cue mode, MAIN TO CUE, and an MKI.",
+              "Not tested: another module with Part Edit rows (Kits, Pattern Sample Locks) installed at the same time.",
+              "No audio was recorded for evidence: how a take sounds is the developer's report."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original code by seniorspiz under MIT. No Elektron firmware, extracted routines or tables."
+      },
+      "media": [
+        {
+          "path": "media/ot-select.png",
+          "captureType": "emulator",
+          "caption": "Select the track to bounce into (here T1), hold DOWN and press REC: BOUNCE opens. Press trig key 2 to merge T2 into the take, then YES to arm it. The pass is one pattern long, here 16 steps.",
+          "alt": "The BOUNCE T1 window with T1 and T2 inverted in a row of track names T1 to T8, and the lines PASS 16 STEPS, TRIG 1-8: MERGE, YES: REC NO: CLOSE.",
+          "credit": "seniorspiz (headless capture)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "BOUNCE",
+            "shows": "location-and-controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.4.0-experimental",
+            "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
+            "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 196de6d7 in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-recording.png",
+          "captureType": "emulator",
+          "caption": "Once armed, the take starts on the next pattern start while the sequencer plays and runs for one pass. NO cancels it and changes nothing.",
+          "alt": "The BOUNCE T1 window with T1 and T2 inverted and the lines RECORDING ONE PASS and NO: CANCEL.",
+          "credit": "seniorspiz (headless capture)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "BOUNCE",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.4.0-experimental",
+            "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
+            "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 196de6d7 in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-bounced.png",
+          "captureType": "emulator",
+          "caption": "After one pass the take is saved as a WAV in the project's BOUNCES folder, and T1 becomes a Flex machine playing it; the merged T2 is muted. Save the project to keep the track's link to the file.",
+          "alt": "The BOUNCE window reading BOUNCED, SAVED AS B1-261203-2328 over the main screen, with SRC FLEX on the bottom line.",
+          "credit": "seniorspiz (headless capture)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "BOUNCE",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.4.0-experimental",
+            "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
+            "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 196de6d7 in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-undo.png",
+          "captureType": "emulator",
+          "caption": "FUNC+PART opens Part Edit, where the BOUNCE row holds BOUNCE TRACK, RESET TRACK and UNDO. UNDO gives the last bounced or reset track back its machine, settings, trigs and the merged tracks' mutes.",
+          "alt": "The PART EDIT window with PART and BOUNCE in the left column, BOUNCE selected, and BOUNCE TRACK, RESET TRACK and UNDO on the right, UNDO highlighted.",
+          "credit": "seniorspiz (headless capture)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "PART EDIT",
+            "shows": "location-and-controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.4.0-experimental",
+            "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
+            "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 196de6d7 in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+          }
+        }
+      ]
     }
   ]
 }

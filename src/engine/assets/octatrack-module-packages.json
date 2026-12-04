@@ -916,6 +916,25 @@
       "sha256": "d554753cf04faaf5dd3921a1b2c6ec34ed8d75521ae55a78148736ff560bd8f9"
     },
     {
+      "id": "fuzzbox",
+      "slots": "both",
+      "cycles": 301,
+      "cyclesKind": "executed",
+      "state": 80,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/fuzzbox/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Fuzzbox",
+      "module": "e2b0ff5e",
+      "bytes": 2926,
+      "sha256": "091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae"
+    },
+    {
       "id": "arr-rows",
       "octabam": true,
       "version": "0.2.0-experimental",
@@ -994,6 +1013,21 @@
       "module": "a7af7e7b",
       "bytes": 1020,
       "sha256": "c44725aabe4c9a9752e864d2a625b7479e83147277ff83513875dffa2127b0a7"
+    },
+    {
+      "id": "bounce",
+      "octabam": true,
+      "version": "0.4.0-experimental",
+      "path": "octatrack-modules/bounce/0.4.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Bounce In Place",
+      "module": "4d6723e5",
+      "bytes": 9632,
+      "sha256": "ad2b4cfeab5688dea5c003cb56ebb07be92454035b051df2b608fc07c81188ea"
     }
   ],
   "usbAudio": {

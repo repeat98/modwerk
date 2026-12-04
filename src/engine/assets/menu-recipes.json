@@ -1166,6 +1166,42 @@
           "sha256": "056c4c117d0d2212bba34e0d77fbd33fa4d1fd6bfe6f542feeaa18ad52cc0846"
         }
       ]
+    },
+    {
+      "id": "fuzzbox",
+      "key": "FUZZBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "SUST",
+        "VINT",
+        "CLIP"
+      ],
+      "renames": {
+        "0": {
+          "6": "SUST"
+        },
+        "1": {
+          "6": "VINT"
+        },
+        "2": {
+          "6": "CLIP"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 166,
+          "sha256": "d57ffdf4541d1690547852b94a00719d8c1b982f5b97d058eca2c780e015917a"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 166,
+          "sha256": "07b8c52ea73b94ee8a395a09e69a4f3c2e6082bbec0ee8e0460971207613eafb"
+        }
+      ]
     }
   ],
   "repitchPatches": [
