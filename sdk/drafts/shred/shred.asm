@@ -362,12 +362,10 @@ s05:
         do      #3,>s07
         move    x:(r4),y1               ; S1 hi
         move    x:(r5)+,x0              ; (k + g) / 8
-        mpy     x0,y1,a
-        move    x:(r4+n4),x0            ; S2 hi
+        mpy     x0,y1,a         x:(r4+n4),x0      ; S2 hi, read as the mpy runs
         asl     #$3,a,a
         add     x0,a                    ; e = ((k + g) s1 + s2) / 4
-        move    a,x0
-        move    b,a
+        tfr     b,a             a,x0            ; x0 = e, a = x
         sub     x0,a            x:(r5)+,y0      ; y0 = c2
         move    a,x0
         mpy     y0,x0,a         x:(r5)+,y0      ; y0 = g / 4
@@ -376,21 +374,17 @@ s05:
         move    x:(r4)+,a
         move    x:(r4)-,a0              ; S1, 48-bit
         mac     y0,x0,a
-        move    a,y1                    ; bp / 4
-        mac     y0,x0,a
+        mac     y0,x0,a         a,y1            ; y1 = bp / 4
         move    a,x:(r4)+
-        move    a0,x:(r4)+
-        move    y1,a
+        tfr     y1,a            a0,x:(r4)+
         asl     #$2,a,a
         move    a,x0                    ; bp
         move    x:(r4)+,a
         move    x:(r4)-,a0              ; S2, 48-bit
         mac     y0,x0,a
-        mac     y0,x0,a
+        mac     y0,x0,a         x:(r5)+,y1      ; y1 = k (A - 1) / 16: room for bell 3's +28 dB at its widest
         move    a,x:(r4)+
-        move    a0,x:(r4)+
-        move    x:(r5)+,y1              ; k (A - 1) / 16: room for bell 3's +28 dB at its widest
-        mpy     x0,y1,a
+        mpy     x0,y1,a         a0,x:(r4)+
         asl     #$2,a,a
         add     a,b                     ; the bell
 s07:
@@ -405,12 +399,10 @@ s07:
         lua     (r7+$34),r2
         move    x:(r2),y1               ; S1 hi
         move    x:(r5)+,x0              ; (k + g) / 8
-        mpy     x0,y1,a
-        move    x:(r2+n2),x0            ; S2 hi
+        mpy     x0,y1,a         x:(r2+n2),x0      ; S2 hi, read as the mpy runs
         asl     #$3,a,a
         add     x0,a
-        move    a,x0
-        move    b,a
+        tfr     b,a             a,x0            ; x0 = e, a = x
         sub     x0,a            x:(r5)+,y0      ; y0 = c2
         move    a,x0
         mpy     y0,x0,a         x:(r5)+,y0      ; y0 = g / 4
@@ -420,11 +412,9 @@ s07:
         move    x:(r2)+,a
         move    x:(r2)-,a0              ; S1, 48-bit
         mac     y0,x0,a
-        move    a,y1                    ; bp / 4
-        mac     y0,x0,a
+        mac     y0,x0,a         a,y1            ; y1 = bp / 4
         move    a,x:(r2)+
-        move    a0,x:(r2)+
-        move    y1,a
+        tfr     y1,a            a0,x:(r2)+
         asl     #$2,a,a
         move    a,x0                    ; bp
         move    x:(r2)+,a
@@ -432,8 +422,7 @@ s07:
         mac     y0,x0,a
         mac     y0,x0,a
         move    a,x:(r2)+
-        move    a0,x:(r2)+
-        move    x1,a
+        tfr     x1,a            a0,x:(r2)+
         asr     #$2,a,a                 ; hp in b's scale
         sub     b,a
         move    a,x0                    ; hp - x
@@ -458,12 +447,10 @@ s29:
         lua     (r7+$0c),r5
         move    x:(r4),y1               ; S1 hi
         move    x:(r5)+,x0              ; (k + g) / 8
-        mpy     x0,y1,a
-        move    x:(r4+n4),x0            ; S2 hi
+        mpy     x0,y1,a         x:(r4+n4),x0      ; S2 hi, read as the mpy runs
         asl     #$3,a,a
         add     x0,a
-        move    a,x0
-        move    b,a
+        tfr     b,a             a,x0
         asr     #$2,a,a
         sub     x0,a            x:(r5)+,y0      ; y0 = c2
         move    a,x0
@@ -473,18 +460,15 @@ s29:
         move    x:(r4)+,a
         move    x:(r4)-,a0              ; S1, 48-bit
         mac     y0,x0,a
-        move    a,y1                    ; bp / 4
-        mac     y0,x0,a
+        mac     y0,x0,a         a,y1            ; y1 = bp / 4
         move    a,x:(r4)+
-        move    a0,x:(r4)+
-        move    y1,a
+        tfr     y1,a            a0,x:(r4)+
         asl     #$2,a,a
         move    a,x0                    ; bp
         move    x:(r4)+,a
         move    x:(r4)-,a0              ; S2, 48-bit
         mac     y0,x0,a
-        move    a,b                     ; lp / 4
-        mac     y0,x0,a
+        mac     y0,x0,a         a,b             ; b = lp / 4
         move    a,x:(r4)+
         move    a0,x:(r4)+
         asl     #$7,b,b                 ; lp / 4 x 128: the level the 30 Hz low cut's output had
