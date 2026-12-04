@@ -2162,7 +2162,8 @@ h1 { font-size: var(--text-xl); }
   gap: 22px 34px;
   align-items: start;
 }
-.detail-hero-with-resources > .module-preview { grid-area: preview; height: auto; min-height: 210px; aspect-ratio: 2.18; }
+/* In a narrow column the minimum height must not widen the cover through its aspect ratio. */
+.detail-hero-with-resources > .module-preview { grid-area: preview; height: auto; min-height: 210px; aspect-ratio: 2.18; max-width: 100%; }
 .detail-hero-with-resources > .detail-intro {
   grid-area: intro; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   grid-template-areas: "tags tags" "title title" "creator creator" "description description" "notice notice" "configure updates" "update-error update-error" "feedback feedback" "reviews reviews";
