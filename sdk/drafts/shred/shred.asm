@@ -6,7 +6,7 @@
 ; Mono, per sample (in place on x:(r0), interleaved L, R; the sum of both, the result written to both):
 ;   x/256 -> bell 1 (+24 dB) -> bell 2 (-24 dB) -> bell 3 (+24 dB) -> HDCR's low cut -> x256, limited (the FX boundary's clip)
 ;   -> limited at 0.8 (the stock EQ's clip) -> gain (DIST: 0 dB to 32, +0.37 dB a step above) -> hard clip at
-;   -2 dB under a track's full scale (none at DIST 0), as the stock FILTER's DIST measured -> /32 -> 2-pole low-pass (CUT, Q) -> low cut 30 Hz 12 dB/oct -> x32 -> both sides
+;   -2 dB under a track's full scale (none at DIST 0), as the stock FILTER's DIST measured -> /32 -> 2-pole low-pass (CUT, Q) -> x32 -> both sides
 ; Each filter is a zero-delay-feedback state-variable filter (g = tan(pi f/fs), k = 1/Q), stable at any setting:
 ;   hp = (x - (k + g) s1 - s2) / (1 + g (g + k)), bp = s1 + g hp, s1 = bp + g hp, lp = s2 + g bp, s2 = lp + g bp;
 ;   a bell is x + k (A - 1) bp, the low-pass lp. Its two integrators are 48-bit (S = s/4, hi and lo words): a 24-bit
@@ -22,7 +22,7 @@
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 samples the last start still holds off, $15 attack steps left, $1c samples since the envelope's last step, $12 table base,
 ;   $13 g/4 (CUT's knob word before), $14 k/8, $16-$19, $3e and $3f the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
 ;   much of the lows it takes out, $3c its steps left, $3d nonzero while it runs;
-;   $20-$33 the state (bells 1..3, low-pass, low cut: S1 hi lo, S2 hi lo each).
+;   $20-$2f the state (bells 1..3, low-pass: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
 
 init:
@@ -447,40 +447,7 @@ s29:
         mac     y0,x0,a
         move    a,x:(r4)+
         move    a0,x:(r4)+
-; ---- the low cut: 30 Hz, 12 dB an octave (Butterworth, Q 0.707), fixed; 48-bit integrators ------------
-        move    x:(r4),y1               ; S1 hi
-        move    #>$16a95f,x0            ; (k + g) / 8
-        mpy     x0,y1,a
-        move    x:(r4+n4),x0            ; S2 hi
-        asl     #$3,a,a
-        add     x0,a
-        move    a,x0
-        move    b,a                     ; lp / 4: already the filter's x / 4
-        sub     x0,a
-        move    a,x0
-        move    #>$7f9d1d,y0            ; c2
-        mpy     y0,x0,a
-        asl     #$2,a,a
-        move    a,x0                    ; hp: the output
-        move    a,b
-        move    #>$001182,y0            ; g / 4
-        move    x:(r4)+,a
-        move    x:(r4)-,a0
-        mac     y0,x0,a
-        move    a,y1
-        mac     y0,x0,a
-        move    a,x:(r4)+
-        move    a0,x:(r4)+
-        move    y1,a
-        asl     #$2,a,a
-        move    a,x0                    ; bp
-        move    x:(r4)+,a
-        move    x:(r4)-,a0
-        mac     y0,x0,a
-        mac     y0,x0,a
-        move    a,x:(r4)+
-        move    a0,x:(r4)+
-        asl     #$5,b,b                 ; x32
+        asl     #$7,b,b                 ; lp / 4 x 128: the level the 30 Hz low cut's output had
         move    b,x:(r0)+               ; out, limited, to both sides
         move    b,x:(r0)+
 s09:
