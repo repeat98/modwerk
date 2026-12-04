@@ -21,7 +21,7 @@ Build: revision `66016cdcf30b`, package `grainbox.mwrm` SHA-256 `192662abdcc6a8a
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../grainbox.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
 | 11 | Agent by hand | unit | passed: on 192662ab, Grainbox on T1 and T2 FX2 (both core 1) while the pattern played: ACT 64, MIX 127, FDBK 80, WIDE 127; FDBK 127 (freeze) then the transport stopped for 8 s; FDBK back to 60 and playing; TONE 0 with WIDE 127; BLUR 127 with FDBK 126; SHAP swept end to end five times in 1.2 s; ORBIT D with SHAP 127 and RPT 8. Health after each: 0 stalls, 0 errors, no crash, CPU 390-694. After STOP: stall none recorded; the late-entry guard counted 132 entries in its 80-190 us window, each waited (longest wait 109.9 us), latest entry 142.7 us late; no skipped frame. The sound not judged (the author's stage). STOP, Part reloaded, the trial rolled back | `device try`, `pick:T1:FX2:GRAINBOX`, `pick:T2:FX2:GRAINBOX`, `png:`, `health`, `stats`, `stall`, `late`, `reload` | freeze-stopped.png |
-| 12 | Submitter's own stage | unit | to do: the author's Keep and power cycle on 192662ab |  |  |
+| 12 | Submitter's own stage | unit | passed (reported by the author): kept on the flashed base, played, Part saved and reloaded, power cycle; see below |  |  |
 
 #### Edge cases for this change
 
@@ -56,10 +56,14 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package 192662abdcc6, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage not yet.
+Tested on a unit: package 192662abdcc6, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage on 192662ab: kept, played, Part reload and power cycle survived.
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
 The author's trial of 192662ab before this run (4 December): "sounds good".
+
+#### The author's stage on 192662ab (as reported)
+
+4 December 2026, the author's MKII on their flashed base ddb56b72 (OS 1.40C): package 192662ab kept in place of 7ee24439 beside the card's 27 other modules (`npm run device -- try grainbox.mwrm --seconds 60 --accept`: no crash, stall, freeze or skipped track; the kept set otherwise unchanged). The first attempt was refused, loader refusal 7 RUNTIME_IN_USE, while the bank on screen named the older Grainbox; on another bank it went in. The author played it, saved and reloaded the Part and power-cycled: "Everything power cycled fine, sounds great".
 
 ### Test procedure: grainbox 0.1.0-experimental, 2026-12-04
 
