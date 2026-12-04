@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.3-experimental",
+    "date": "2026-12-04",
+    "changes": [
+      "A hit on a voice that still sounds now plays exactly like a hit after silence, for the 808 and the 909: the last hit's tone filter, thump, click and noise no longer carry into the next one.",
+      "Hits after silence are unchanged."
+    ]
+  },
+  {
     "version": "0.2.2-experimental",
     "date": "2026-11-21",
     "changes": [
