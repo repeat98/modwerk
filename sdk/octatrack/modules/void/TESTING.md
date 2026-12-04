@@ -18,17 +18,42 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## 0.1.1-experimental — 4 December 2026 (BAL clip fix, #2610)
 
-**Not tested on a unit.** The tables below this section are for 0.1.0-experimental. Host results, `dsp_host` (patched DSP56300 tools), not hardware:
+| | |
+|---|---|
+| Version | `0.1.1-experimental` |
+| USB package | `public/octatrack-modules/void/0.1.1-experimental.mwrm` |
+| SHA-256 | `6a12608622c77e3d60d06be8faf6c0b2004cdfa6b726f0b351431e35d2998cff` |
+| Twin | `0c8b6906b80812ae` (pr2352-hooks-audio-exact-b-20261130) on MKII; flashed base `ddb56b72` |
+| Tester | agent (ilia-murzinov session) |
+
+Host (`dsp_host`) before the unit pass:
 
 | Check | 0.1.0 | 0.1.1 |
 | --- | --- | --- |
-| `verify.py` BAL 1 / 64 / 127, dry 0.95 sine at 55 Hz vs `void_ref.py` | FAIL, max 27,690 / 1,772,173 / 3,544,348 LSB | PASS, max 1 / 7 / 15 LSB |
+| `verify.py` BAL 1 / 64 / 127, dry 0.95 sine at 55 Hz vs `void_ref.py` | FAIL, max 27,970 / 1,772,173 / 3,544,348 LSB | PASS, max 1 / 7 / 15 LSB |
 | `verify.py` other gates | all pass | all pass |
 | `perf.py bench` worst (dear LFO), instructions/sample | 289.1 | 293.1 |
 | `perf.py stress` four instances, per-core peak | 1156.6 | 1172.6, no clobber, guard clean |
-| Static loop span (cycle_count) | 375 | 383 (+8 words, one `asr` and one `asl` per channel on BAL and on the AB/CD blend, which SRC cannot reach yet) |
+| Static loop span (cycle_count) | 375 | 383 (+8 words) |
 
-CPU price and frame curve (`evidence/cpu-price.json`, `frame-cost.json`) were measured on 0.1.0 and not re-measured: +4 instructions/sample per instance (+1.4 %) may move the fourth-instance refusal margin slightly.
+### On the unit — 2026-12-04
+
+| Check | Result |
+| --- | --- |
+| Trial load / rollback | PASS — clean verdict, rolled back |
+| `pickid:T1:FX2:33` on empty A02 | PASS (`pick:VOID` still MEM-blocked, #2519) |
+| CPU price | PASS — `evidence/cpu-price.json`; `resources.cpuPrice.value` **0.1** |
+| Frame curve | PASS — `evidence/frame-cost.json` first/each **0/0** after curveFit on noise-bound adds; admission empty+medium admitted, 0 dropped |
+| OT UI captures | moduleVersion set to 0.1.1 on existing chooser/page1/setup shots (pages unchanged) |
+
+Edge cases for this change:
+
+| Case | Why | How run | Result |
+| --- | --- | --- | --- |
+| BAL 127 on a loud track | opposite-polarity near full scale clipped | host `verify.py` BAL 127 vs `void_ref.py` | pass (15 LSB) |
+| Middle BAL on loud dry | mid-range also clipped before | host BAL 64 | pass (7 LSB) |
+| Soft BAL | near-dry still mixed wrong | host BAL 1 | pass (1 LSB) |
+| Fourth instance / core | +1.4 % instructions may shrink the refuse margin | not re-run this pass | not run: keep maxInstances 3 from 0.1.0 |
 
 ## On the unit — 2026-12-01 Stage 1 (agent)
 
