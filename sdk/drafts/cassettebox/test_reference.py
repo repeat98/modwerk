@@ -317,23 +317,6 @@ class Behaviour(unittest.TestCase):
         self.assertLessEqual(m.x[0x63], 0x7fffff * 0.7 + 2)
         self.assertLess(m.x[0x1b], R.BUMP[1] - 0x260000)
 
-    def test_even_harmonic_warmth(self):
-        # a sine through the tape gains a 2nd harmonic that grows with DRIV, and the offset it makes is taken off
-        import numpy as np
-        n = 16 * 4000
-        x = [round(0.5 * R.Q * math.sin(2 * math.pi * 441 * i / R.FS)) for i in range(n)]
-        def h2(driv):
-            l, _, _ = R.render(x, x, {0: knobs(QUIET, driv=driv, deck=0)})
-            y = np.array(l[n // 2:], float)
-            s = np.abs(np.fft.rfft(y * np.hanning(len(y))))
-            f = lambda hz: s[round(hz * len(y) / R.FS)]
-            return f(882) / f(441), abs(y.mean()) / R.Q
-        lo, dc_lo = h2(0)
-        hi, dc_hi = h2(127)
-        self.assertGreater(lo, 0.005)
-        self.assertGreater(hi, 2 * lo)
-        self.assertLess(max(dc_lo, dc_hi), 0.002)
-
     def test_uneven_heads(self):
         # a fresh tape: both heads alike; worn out: the right head's top and level lower than the left's
         m = R.Model()

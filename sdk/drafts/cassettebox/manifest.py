@@ -47,7 +47,7 @@ MODULE = Module(
         Param(b"FLUT", D["FLUT"], 128, active=True, formatter=P,
               doc="flutter: the fast shimmering wobble and a worn pinch roller's thump; 0 none"),
         Param(b"DRIV", D["DRIV"], 128, active=True, formatter=P,
-              doc="drive: saturation, compression and tape's warm 2nd harmonic, the tape pushed harder (and louder); loud highs dull out more"),
+              doc="drive: saturation and compression, the tape pushed harder (and louder); loud highs dull out more"),
         Param(b"HISS", D["HISS"], 128, active=True, formatter=P,
               doc="tape hiss, shaped by the deck; it breathes with the track, quieter in the gaps; 0 none"),
         Param(b"GAPS", D["GAPS"], 128, active=True, formatter=P,

@@ -17,7 +17,7 @@ DECK picks the machine: STUDIO, a good deck; HOME, a home stereo; POCKET, a pock
 |---|---|---|---|---|---|
 | Main | A | DRFT | 0-127 | 32 | Drift: the tape speed's slow sway and wander. 0 is steady. |
 | Main | B | FLUT | 0-127 | 24 | Flutter: the fast shimmering wobble, and a worn pinch roller's faint thump in speed and level about once a second. |
-| Main | C | DRIV | 0-127 | 32 | Drive: saturation and compression, the tape pushed harder (and louder), with more of tape's warm, uneven 2nd harmonic. Loud, bright passages dull out more, as real tape does. |
+| Main | C | DRIV | 0-127 | 32 | Drive: saturation and compression, the tape pushed harder (and louder). Loud, bright passages dull out more, as real tape does. |
 | Main | D | HISS | 0-127 | 16 | Tape hiss, shaped by the deck. It breathes with the track: full under loud passages, down to about a third in the gaps. |
 | Main | E | GAPS | 0-127 | 0 | Dropouts: how often the level dips and muffles, as on creased or worn tape. Each one muffles before it dips and comes back bright last. Now and then a crease crosses the head too: a tenth of a second of crinkly wobble and flickering muffle. Rare at low settings, frequent near 127. |
 | Main | F | MIX | 0-127 | 127 | Dry/tape blend. 127 is the tape alone, 0 the dry track. |
@@ -64,5 +64,5 @@ None yet.
 
 ## Develop
 
-- Hear it: `npm run module:dev -- cassettebox --cycles 358 --cycles-kind executed --state 113 --buffer 1024 --slots both`.
+- Hear it: `npm run module:dev -- cassettebox --cycles 339 --cycles-kind executed --state 112 --buffer 1024 --slots both`.
 - Check it: `npm run module:doctor -- --draft cassettebox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.

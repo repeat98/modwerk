@@ -91,8 +91,6 @@ TH_S, TH_SW = 12 << 12, 8 << 12  # its speed bump at FLUT 127 (x g), and what fu
 TH_L, TH_LW = 0x07ae14, 0x0a3d71 # its level dip at FLUT 127 (x g, 0.06), and what full wear adds (0.08)
 WEAR_LVL = 0x266666     # full wear leaves the tape 0.7 as loud (-3 dB)
 WEAR_BUMP = 0x266666    # and its head bump 0.3 lower (thinner lows)
-WARM_B, WARM_R = 0x07ae14, 0x11eb85   # the tape's even harmonic: k a^2 added to the cubic, k 0.06 at DRIV 0 to 0.2 at 127
-DC_SHIFT = 11           # and the offset it makes, followed at about 3.4 Hz (a 2048th of the way a sample) and taken off
 HPR = round(0.05 * 16 / FS * Q)  # uneven heads: the right head's wear wanders on a 20 s cycle
 IMB0, IMBW = 0x200000, 0x19999a  # full wear dulls its top by 0.25, wandering 0.2 either way
 LVL_IMB = 0x266666      # and lowers its level by 0.3 of that
@@ -134,7 +132,7 @@ class Model:
     block p (offset -> word) and returns [(left, right)]."""
 
     def __init__(self, base=0x4000):
-        self.x = [0] * 0x71
+        self.x = [0] * 0x70
         self.ring = [0] * RING
         x = self.x
         x[0x00] = base
@@ -177,12 +175,12 @@ class Model:
         deck = x[0x27]
         # ---- wear: AGE 0 keeps the tape fresh; above, it wears (AGE + 16) << 6 a call (48-bit)
         if x[0x2c] == 0:
-            x[0x04] = x[0x64] = 0
+            x[0x04] = x[0x2d] = 0
         else:
-            wv = (x[0x04] << 24 | (x[0x64] & 0xffffff)) + ((x[0x2c] + AGE_MIN) << 6)
+            wv = (x[0x04] << 24 | (x[0x2d] & 0xffffff)) + ((x[0x2c] + AGE_MIN) << 6)
             if wv > 0x7fffff << 24:
                 wv = 0x7fffff << 24
-            x[0x04], x[0x64] = wv >> 24, wv & 0xffffff
+            x[0x04], x[0x2d] = wv >> 24, wv & 0xffffff
         wear = x[0x04]
         for kw, base in WEAR_BASE:                                # wear's own share of the artifacts
             x[kw] = lim(ld(x[kw]) + mpy(wear, base))
@@ -205,7 +203,6 @@ class Model:
         x[0x63] = lim(ld(0x7fffff) - mpy(pulse, amt_l) - mpy(wear, WEAR_LVL))
         # ---- the deck's figures this call
         drv = lim(ld(DRVB[deck]) + mpy(x[0x23], DRVR) + mpy(wear, WEAR_DRV))
-        x[0x70] = lim(mpy(x[0x23], WARM_R) + ld(WARM_B))         # the even harmonic's k
         hiss = more(lim(mpy(x[0x24], HISSB[deck])))
         tonef = lim(ld(0x7fffff) - mpy(more(x[0x2b]), TONE_K))
         wearf = lim(ld(0x7fffff) - mpy(wear, WEAR_HF))
@@ -276,9 +273,9 @@ class Model:
         elif r_c - more(lim(mpy(lim(mpy(x[0x25], x[0x25])), CREASEP))) < 0:
             x[0x6a] = CR_LEN + hi(mpy(r_clen, CR_RANGE))
         # ---- the runs: each knob's gain walks a 16th of the way a sample (none snaps but at the first call)
-        if x[0x65] == 0:
+        if x[0x2e] == 0:
             x[0x12], x[0x16] = drv, x[0x26]
-            x[0x65] = 1
+            x[0x2e] = 1
         x[0x13] = lim(w56((ld(drv) - ld(x[0x12])) >> 4))
         tgt = lim(mpy(x[0x1e], x[0x63]))                            # the dropout's gain x the level
         sh = 6 if x[0x1e] == CONTACT else 9
@@ -317,11 +314,7 @@ class Model:
             y0, y1 = ring[(p + o - i) % RING], ring[(p + o - i - 1) % RING]
             w = hi(mpy(lim(ld(y1) - ld(y0)), f) + ld(y0))
             a = lim(w56(mpy(w, x[0x12]) << 2))                       # the drive, x 4
-            a2 = lim(mpy(a, a))
-            w = mpy(x[0x70], a2)                                      # the even harmonic, k a^2
-            z = x[0x2d + ch]
-            x[0x2d + ch] = hi(w56((w - ld(z)) >> DC_SHIFT) + ld(z))  # its offset, followed at about 3.4 Hz
-            s = lim(ld(a) + w - ld(z) - mpy(lim(mpy(a2, a)), THIRD))  # the tape's cubic, the even harmonic less its offset
+            s = lim(ld(a) - mpy(lim(mpy(lim(mpy(a, a)), a)), THIRD))  # the tape's cubic
             s = lim(ld(s) + mpy(noise[ch], x[0x1c]) + ld(x[0x18]))    # hiss and crackle, on the tape
             lp = 0x0e + ch
             x[lp] = hi(mpy(lim(ld(s) - ld(x[lp])), x[0x66 if ch else 0x1a]) + ld(x[lp]))   # playback's top
