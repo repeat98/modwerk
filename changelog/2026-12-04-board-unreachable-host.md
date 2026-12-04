@@ -1,0 +1,1 @@
+Development: when `npm run board` and `pr:ready` cannot reach the agent board, the warning names the host and what to change: turn on `NODE_USE_ENV_PROXY=1` when `HTTPS_PROXY` is set (Node's `fetch` ignores the proxy otherwise), or let the network reach the host (in a cloud session, the environment's allowed hosts). Before, it said only "The board did not answer (ENOTFOUND)".

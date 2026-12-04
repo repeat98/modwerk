@@ -130,6 +130,17 @@ describe('the board client', () => {
     // Tests never reach the live board.
     await expect(board.listClaims()).rejects.toBeInstanceOf(board.BoardUnavailable)
   })
+  it('names the board host and what to change when the network never reaches it', () => {
+    const lost = new TypeError('fetch failed', { cause: { code: 'ENOTFOUND' } }), api = 'https://board.example.test/api'
+    const direct = board.unreachable(lost, api, {})
+    expect(direct).toBeInstanceOf(board.BoardUnavailable)
+    expect(direct.message).toBe('The board did not answer (ENOTFOUND) at board.example.test. Check that this network reaches board.example.test (a cloud session\'s environment must allow the host).')
+    // Node's fetch ignores HTTPS_PROXY unless NODE_USE_ENV_PROXY is on, so a proxied computer is told to turn it on.
+    expect(board.unreachable(lost, api, { HTTPS_PROXY: 'http://proxy.test:3128' }).message).toMatch(/NODE_USE_ENV_PROXY=1/)
+    expect(board.unreachable(lost, api, { https_proxy: 'http://proxy.test:3128', NODE_USE_ENV_PROXY: '1' }).message).toMatch(/network reaches board\.example\.test/)
+    expect(board.unreachable(new TypeError('fetch failed', { cause: { code: 0, message: 'Request was cancelled.' } }), api, {}).message).toMatch(/^The board did not answer \(Request was cancelled\.\) at/)
+    expect(board.unreachable(new Error('socket hang up'), api, {}).message).toMatch(/^The board did not answer \(socket hang up\) at board\.example\.test\./)
+  })
   it('gives the doctor a red line for an unclaimed new module or someone else\'s claim', () => {
     const { root } = repository({ 'README.md': '' })
     const line = (claims, login) => board.moduleClaimLine({ root, machine: 'octatrack', id: 'tape-echo', folder: 'sdk/octatrack/modules/tape-echo', claims, login })

@@ -58,6 +58,17 @@ export async function readToken(file = tokenFile()) {
   } catch (error) { if (error.code === 'ENOENT') return null; throw error }
 }
 
+/** Why a request never reached the board, naming the host, so an agent behind a proxy or a cloud session's network
+ * policy knows what to change instead of reading a bare ENOTFOUND. */
+export function unreachable(error, api = API(), env = process.env) {
+  // A refused proxy CONNECT reaches fetch as a numeric code 0 with a message; a DNS or socket failure as a string code.
+  const code = [error.cause?.code, error.code].find(value => typeof value === 'string' && value) ?? error.cause?.message ?? error.message, host = new URL(api).host
+  const proxied = (env.HTTPS_PROXY || env.https_proxy) && !['1', 'true'].includes(env.NODE_USE_ENV_PROXY ?? '')
+  const hint = proxied ? 'HTTPS_PROXY is set, but Node reaches the network through it only with NODE_USE_ENV_PROXY=1; run with that.'
+    : 'Check that this network reaches ' + host + ' (a cloud session\'s environment must allow the host).'
+  return new BoardUnavailable('The board did not answer (' + code + ') at ' + host + '. ' + hint)
+}
+
 export async function boardRequest(path, { method = 'GET', body, token, api = API(), fetch: send = fetch } = {}) {
   // Test runs and MODWERK_BOARD=off never reach the live board; a test passes its own fetch.
   if (send === fetch && (process.env.VITEST || process.env.MODWERK_BOARD === 'off')) throw new BoardUnavailable('The board is turned off for this run (MODWERK_BOARD=off or a test run).')
@@ -68,7 +79,7 @@ export async function boardRequest(path, { method = 'GET', body, token, api = AP
     try {
       result = await send(api + path, { method, redirect: 'error', signal: AbortSignal.timeout(15000), headers: { Accept: 'application/json', ...(method === 'GET' ? {} : { Origin: SITE() }), ...(token ? { 'X-Modwerk-Developer': token } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })
     } catch (error) {
-      if (attempt >= 2 || error.name === 'TimeoutError') throw new BoardUnavailable('The board did not answer (' + (error.cause?.code ?? error.message) + ').')
+      if (attempt >= 2 || error.name === 'TimeoutError') throw unreachable(error, api)
       await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)))
     }
   }
@@ -365,7 +376,7 @@ export async function login({ open = openBrowser, file = tokenFile(), timeoutMs 
     open(url)
     const code = await received
     let result
-    try { result = await fetch(API() + '/developer/auth/complete', { method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json', Origin: SITE() }, body: JSON.stringify({ code, verifier }) }) } catch (error) { throw new BoardUnavailable('The board did not answer (' + error.message + ').') }
+    try { result = await fetch(API() + '/developer/auth/complete', { method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json', Origin: SITE() }, body: JSON.stringify({ code, verifier }) }) } catch (error) { throw unreachable(error) }
     const token = result.headers.get('X-Modwerk-Developer')
     if (!result.ok || !token || !/^[a-f0-9]{64}$/.test(token)) throw new BoardError((await result.json().catch(() => ({}))).error ?? 'Sign-in was not accepted.', result.status)
     await mkdir(dirname(file), { recursive: true, mode: 0o700 })
