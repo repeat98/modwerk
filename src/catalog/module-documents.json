@@ -5702,12 +5702,12 @@
           }
         },
         "cpuPrice": {
-          "value": 0,
+          "value": 0.1,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-01",
-          "conditions": "Mang112 95 bank A, Part 1, stopped (test bank); base twin 117eb07f of ddb56b72 (no usb-input, no stream-channel); 3 readings of 8 s a state. Frame interrupt 52.8 % before, 52.8 % installed and used nowhere, 52.8 % on T1 FX2; CPU meter 73.2 % before, 73.2 % at rest, 73.4 % in use.",
+          "date": "2026-12-04",
+          "conditions": "Mang112 95 bank A, Part 1 (T1 and T2 FX2 on DELAY), stopped; picks on the empty A02, readings on A05 at the project tempo (trigs on steps 1/5/9/13 of T1-T4, T6, T7; every track a Static machine with its sample); base twin 117eb07f of ddb56b72 (no usb-input, no stream-channel); 5 readings of 8 s a state. Frame interrupt 51.4 % before, 51.5 % installed and used nowhere, 51.5 % on T1 FX2; CPU meter 63.7 % before, 63.7 % at rest, 63.9 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
@@ -5739,7 +5739,7 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "1b83dfaea7f1edc94ff69786452efc5b4c1ffa770dac810a4244277fe2996c1a",
+          "sourceSha256": "889bfc8fc5818d9e3ced700a88939ae53029dc95b9ea7cefb2d10fbc75ccdea2",
           "imageSha256": "091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae",
           "cycles": [
             {
