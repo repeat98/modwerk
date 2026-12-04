@@ -8,12 +8,12 @@ A Syntakt owner opens the machine page, builds the Modwerk base in the browser f
 
 This is the Octatrack's stack on the Syntakt ([machine recipe](../../../docs/MACHINE_RECIPE.md)). GGSM’s [Synfact core](README.md#synfact-base-integration) provides a reference for shared hooks and optional engine banks. Modwerk’s own boot probe establishes the local build and recovery path. Extend the Octatrack's, the Digitakt's and the Rytm's pieces rather than designing a second set.
 
-## Where it stands (21 November 2026)
+## Where it stands (3 December 2026)
 
 | Piece | State | Where to look |
 | --- | --- | --- |
-| Memory for modules | In review. On OS 1.42, #1411 lowers the stack by 128 KB to free `0x47fe0000`–`0x48000000`. That build ran on a unit, also through a sample reload, and the owner chose this route. One check remains before the 128 KB counts as free: fill the whole gap at boot, load samples, play, and read it back | #1411, [memory](README.md#memory-areas-and-budgets) |
-| Base | Boot probe only. It runs on a unit with OS 1.42 and keeps no code running after boot. The Syntakt is not in the shared linker table yet, so nothing builds it in the browser | [core](../../syntakt/core/README.md), [platform](../../../docs/SYNTAKT_OS_RESEARCH.md#8-platform-decision-brief) |
+| Resident memory | Verified on OS 1.42. The development base reserves 64 KiB of MAIN RAM. Boot, stock playback with all sample slots full and whole-window readback have unit evidence. The loader still needs a budget for module packages | [unit record](../../../docs/verification/2026-11-30-syntakt-base-ram-on-unit.md) |
+| Base | OS 1.42 resident development base builds with `machine:base` and relinks with `link-image.mjs`. It still needs its shared hook interface and browser build | [core](../../syntakt/core/README.md), [platform](../../../docs/SYNTAKT_OS_RESEARCH.md#8-platform-decision-brief) |
 | Hooks | None yet. The UI tick, key and encoder delivery, a SETTINGS menu row and the audio block are located and guarded in 1.40 and 1.42. The private 1.42 probe build can also check Synfact’s four UI hook sites against stock, including its draw call. Project save/load and sequencer step hooks still need investigation | [hook sites](../../../docs/SYNTAKT_OS_RESEARCH.md#44-main-cpu-ui-audio-and-project-sites) |
 | USB link | Not started. The Modwerk base link is planned over stock USB MIDI | [USB link](#usb-link) below |
 | Loading without a reflash | Not started | [porting the runtime loader](../../runtime/loader/README.md#porting-to-another-machine) |
@@ -26,7 +26,7 @@ When a piece moves, update this table, the [recipe's table](../../../docs/MACHIN
 
 ## The order
 
-1. **Resident memory.** Qualify the [64 KiB development base](../../syntakt/core/README.md) on 1.42 with all 64 stock sample slots full. The boot copier installs it before the BSS clear and stock samples stream to AUDIO without building a MAIN aggregate.
+1. **Resident memory.** The [64 KiB development base](../../syntakt/core/README.md) was tested on 1.42 with all 64 stock sample slots full. The boot copier installs it before the BSS clear and stock samples stream to AUDIO without building a MAIN aggregate.
 2. **A base with shared hooks.** Register the Syntakt in the shared linker table (owner review: the shared builder assumes the Digitakt's hook shape) and give the interface its first events from the located sites. After that, the base builds in the browser from the owner's own OS file.
 3. **USB link**, on development bases. It needs a core that stays. It starts with identify, status and the unit's log (diagnostics), then adds chunked writes for module packages.
 4. **Loading without a reflash.** Port the runtime loader: review, a trial in RAM, Keep, Undo.
@@ -64,7 +64,7 @@ The stock OS speaks USB MIDI, so the link starts as SysEx over it. That needs no
 
 ## Open questions
 
-- **Is the gap free while the unit runs?** #1411's check answers it for 1.42.
+- **How much RAM can the loader offer modules?** The 64 KiB MAIN window has unit evidence for the base; the module pool and upload staging need their own budgets and tests.
 - **Which releases?** The base targets 1.42. Whether the analysed 1.40 file stays supported is the owner's decision, and 1.40A and 1.41 are refused until someone analyses them ([report §5.1](../../../docs/SYNTAKT_OS_RESEARCH.md#51-the-other-two-releases-140a-141-container-survey-only)).
 - **The flash limit.** The 2 MB bound is the upgrade's receive buffer and ends 512 KB below the calibration record. Reading the flash geometry from a unit would confirm nothing else sits in between.
 - **Recovery from a unit that doesn't boot.** The DIN path has recovered a working unit, but not yet one that fails to boot.

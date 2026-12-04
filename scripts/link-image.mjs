@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url'
 import { materializeElemodRecipe } from '../src/catalog/elemod-recipe.ts'
 import { ELE3_DEVICES, mainImage, packMain, readEle3Syx, verifyEle3Build, writeEle3Syx } from '../src/engine/elektron/ele3.ts'
 import { linkMods, parseElemod } from '../src/engine/elektron/elemod.ts'
+import { buildSyntaktBase } from '../src/engine/elektron/syntakt.ts'
 import { sendFxRoom } from '../src/engine/elekloader/rytm-fx-room.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -35,9 +36,19 @@ if (!stockPath || !out || !version || !prebuilt.length || modules.some(id => !/^
   throw new Error('Usage: link-image.mjs --stock STOCK.syx --version XX01 --out OUT.syx --elemod CORE.elemod [--elemod MORE.elemod] [--module machine:id ...] [--lock-in OLD.lock.json] [--lock-out NEW.lock.json]')
 
 const json = async path => JSON.parse(await readFile(resolve(path), 'utf8'))
-const stock = readEle3Syx(new Uint8Array(await readFile(resolve(stockPath))))
-const mods = []
-for (const path of prebuilt) mods.push(parseElemod(await json(path), path))
+const stockBytes = new Uint8Array(await readFile(resolve(stockPath)))
+const documents = await Promise.all(prebuilt.map(json))
+if (documents[0]?.target?.device === 'syntakt') {
+  if (documents.length !== 1 || modules.length || lockIn || lockOut)
+    throw new Error('The Syntakt development base takes one core package and supports no modules or storage lockfile yet.')
+  const result = await buildSyntaktBase(stockBytes, documents[0], version)
+  await writeFile(resolve(out), result.syx)
+  console.log(JSON.stringify({ out: resolve(out), sha256: createHash('sha256').update(result.syx).digest('hex'),
+    order: result.linked.order, flashHeadroom: result.facts.flashHeadroom, ramSpare: result.linked.layout.ddrSpare }, null, 1))
+  process.exit(0)
+}
+const mods = documents.map((document, index) => parseElemod(document, prebuilt[index]))
+const stock = readEle3Syx(stockBytes)
 const machine = mods[0].device.machine
 const device = ELE3_DEVICES[machine]
 if (!device) throw new Error('No firmware container for ' + machine)

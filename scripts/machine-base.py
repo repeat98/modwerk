@@ -402,6 +402,12 @@ def main():
     binding_path = APP / 'sdk/machines' / args.machine / 'base-binding.json'
     if args.out and (args.out.exists() or inside_git(args.out)):
         parser.error('--out must be a new folder outside every Git work tree: %s' % args.out)
+    if args.machine == 'syntakt':
+        if not args.dev or not args.out:
+            parser.error('The Syntakt base is a development build: use --dev --out NEW-DIR.')
+        return subprocess.call(['node', str(APP / 'scripts/verify-syntakt-base.mjs'),
+                                '--firmware', str(args.stock.expanduser().resolve()),
+                                '--out', str(args.out.expanduser().resolve()), '--elemod'])
     try:
         binding, reference, layouts = build(args.machine, args.stock.expanduser().resolve(), args.upstream.expanduser().resolve(),
                                    args.out.expanduser().resolve() if args.out else None, args.dev)
@@ -426,4 +432,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
