@@ -105,6 +105,11 @@
       "name": "mw_voices",
       "entry": 4,
       "purpose": "Pointers to struct mw_voice (modwerk/voice.h): a digital voice machine, whose engine calls mw_voice_run; the base silences the analog circuit, writes and clears the voice's stream, ends hits and keeps the machine's type (Modwerk base, voices and send-bus variants)."
+    },
+    {
+      "name": "mw_lock_params",
+      "entry": 4,
+      "purpose": "Pointers to struct mw_lock_param (modwerk/xlocks.h): a module's parameter ids whose step locks are its own to read, write and remove, so stock's pages lock, draw and clear those knobs as their own (Modwerk base, every variant)."
     }
   ],
   "exports": [
@@ -167,6 +172,21 @@
       "name": "mw_voice_meter",
       "prototype": "extern volatile struct mw_voice_meters mw_voice_meter",
       "purpose": "Each digital voice slot's render cost on DMA timer 0, 88000 ticks a block (modwerk/voice.h, Modwerk base, voices and send-bus variants)."
+    },
+    {
+      "name": "mw_xlock_put",
+      "prototype": "unsigned mw_xlock_put(const struct mw_xlock *x)",
+      "purpose": "The handle of a step's set of extra locks (a mask and eight bytes), kept by the base; a module writes it into the sound track's lock word 0 with stock's lock routines. 0 when no set is free. UI task (modwerk/xlocks.h, Modwerk base, every variant)."
+    },
+    {
+      "name": "mw_xlock_get",
+      "prototype": "int mw_xlock_get(unsigned handle, struct mw_xlock *x)",
+      "purpose": "The set a handle names; 0 for a value that is no set's handle. Any context (modwerk/xlocks.h, Modwerk base, every variant)."
+    },
+    {
+      "name": "mw_xlock_playing",
+      "prototype": "unsigned mw_xlock_playing(int track)",
+      "purpose": "A sound track's lock word 0 as the audio interrupt plays it this block: the handle of the playing step's extra locks (modwerk/xlocks.h, Modwerk base, every variant)."
     }
   ],
   "claims": [

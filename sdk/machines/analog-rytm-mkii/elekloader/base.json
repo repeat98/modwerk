@@ -38,6 +38,8 @@
       "../base/fxguard.s",
       "../base/locks.c",
       "../base/locks.s",
+      "../base/xlocks.c",
+      "../base/xlocks.s",
       "../base/perf-sample-voices.s",
       "../base/perf-effects.s",
       "../base/perf-modulation.s",
@@ -346,6 +348,27 @@
         "target": "core_lk_load"
       },
       {
+        "addr": "0x400a98b4",
+        "len": 8,
+        "stockSha256": "efa23c0a55aebcd8ffb29c8ba97d3970d8e88ed9c16272d7b5ea0b4e8309ecf5",
+        "op": "jmp",
+        "target": "mw_lockp_get"
+      },
+      {
+        "addr": "0x400a9926",
+        "len": 8,
+        "stockSha256": "ba7573adceae0b4d98e7fca043628b41525f9bf3ec50663e051c89a57a79cb35",
+        "op": "jmp",
+        "target": "mw_lockp_set"
+      },
+      {
+        "addr": "0x400a99c2",
+        "len": 8,
+        "stockSha256": "efa23c0a55aebcd8ffb29c8ba97d3970d8e88ed9c16272d7b5ea0b4e8309ecf5",
+        "op": "jmp",
+        "target": "mw_lockp_clear"
+      },
+      {
         "addr": "0x40121014",
         "len": 6,
         "stockSha256": "43f5542bb88dc31f759c7635119e0e075e6d0d16fbd8edae834cbeb94d9815ba",
@@ -496,7 +519,8 @@
       "ev_amp_record": 4,
       "ev_fx_sends": 4,
       "ev_params": 4,
-      "ev_sound_applied": 4
+      "ev_sound_applied": 4,
+      "mw_lock_params": 4
     }
   },
   "reference": {

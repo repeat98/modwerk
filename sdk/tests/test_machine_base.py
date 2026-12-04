@@ -114,6 +114,21 @@ class MachineBases(unittest.TestCase):
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_rytm_base_extra_step_locks_on_the_host(self):
+        """The Rytm base's extra step locks (xlocks.c) on the host: a set's handle and what is none, a collection
+        from the patterns in memory, the lanes a saved pattern holds, and the lock savers around stock's (locks.c)."""
+        import shutil, subprocess
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        here = APP / "sdk/machines/analog-rytm-mkii/elekloader/base"
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([cc, "-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic", "-DMODWERK_HOST", "-I",
+                            APP / "sdk/machines/analog-rytm-mkii/include", here / "xlocks.c", here / "locks.c", here / "test_xlocks.c",
+                            "-o", temp + "/t"], check=True, capture_output=True)
+            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_digitakt_ii_base_source_is_core_dt2_1_1_unchanged(self):
         record = json.loads((APP / "sdk/imports/core-dt2-source-0df8409.json").read_text())
         self.assertRegex(record["revision"], r"^[0-9a-f]{40}$")
