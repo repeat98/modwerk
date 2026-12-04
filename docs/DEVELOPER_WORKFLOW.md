@@ -42,12 +42,13 @@ Use the [machine’s cumulative draft](#change-a-base) for base work. For other 
 
 ### Ready means mergeable
 
-Run this last, when the work and any unit testing are done: before marking a PR ready and before each push to a ready PR. It merges a clean `main` itself. A draft push needs no run; its CI checks it, and an early run is lost when `main` or the base moves.
+Run this last, once work and unit testing are done: before marking a PR ready and before each push to a ready PR. It merges a clean `main` and takes a minute or two; CI runs the long suites. A draft push needs no run.
 
 ```sh
 npm run pr:ready                       # a new module or any other change
 npm run pr:ready -- --commit "Message" # check and commit fully staged work in one pass
 npm run pr:ready -- --author <login>   # a registered author's update: also the bot's merge scope
+npm run pr:ready -- --full             # also full Vitest and the SDK suite
 ```
 
 The command fetches `main` and runs CI’s scoped checks. With `--commit`, stage the whole change. Success commits it with your hooks, verifies tree and parent, and checks scope and board claims. Failure leaves it staged. The default checks a clean commit and regenerates stale catalogues or notices after a failure. Files that fail the full test run and pass alone are listed as flaky.
@@ -73,7 +74,7 @@ Common checks and failures follow.
 - **Relocated host addresses.** Loader fixtures must compare the complete relocated jump/address; an individual address byte can equal the saved stock sentinel under ASLR. Check restoration separately.
 - **Local Python helpers.** Use `python3 -B` or `PYTHONDONTWRITEBYTECODE=1`: bytecode caches under preserved imports fail the import-integrity check, even when the authored source is unchanged.
 - **Red checks leave the review queue.** An hourly job labels a pull request with a failing check `needs-work` and comments once; the label goes away when the checks are green. A PR still red 14 days after the label, without a new commit, is closed; reopen it once `pr:ready` says Ready. Until your first module is published, a second open module PR is labelled `one-at-a-time` and waits for the first.
-- **Your first PR waits for the owner.** GitHub holds a first-time contributor's CI runs until the owner approves them, after every push, so an early draft's CI may wait. Run `pr:ready` locally before you mark it ready, and push to a ready pull request once rather than often, so each approval counts.
+- **Your first PR waits for the owner.** GitHub holds a first-time contributor's CI runs until the owner approves them, after every push, so CI may wait. Run `pr:ready -- --full` before you mark it ready, and push to a ready pull request once, so each approval counts.
 
 ## Submit a first release
 
