@@ -367,7 +367,10 @@ le_msv_matrix:
         tst.l   %d0
         beq.s   3f
 2:      total   44
-3:      jmp     mw_params_site                  | ev_params (params.s), which pushes the tempo as stock does
+3:      move.l  LE_FRAMES,%d0
+        move.l  (%sp),-(%sp)                    | the return address moves down, the argument goes above it
+        move.l  %d0,4(%sp)
+        rts
         .endif
         .endif
 

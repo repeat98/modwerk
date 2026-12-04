@@ -32,7 +32,7 @@ plain, so each pays only for what it uses (below). A `leave` entry is a shell pa
 site's `addr` or `target`, a subscription's `fn`, a contribution's symbols, a storage field's `sym`, or a `defsym` or
 collection name; one that matches nothing in `add` fails the build. Put a hook in `common` when a module that is no
 send effect needs it, or that module would not link on plain; a voice machine uses none of the send bus's code
-(`npm run modules:check` refuses `mw_send_*`, `mw_fx_clock` and its helpers there), or it would not link on voices. The lock words are in every variant (since 1 December 2026): a step's locks on the FX track's words 38-41, which hold the kit's mod storage, are saved and loaded by `locks.c` on plain and voices too, so a module that keeps a kit value in one of those words (a whole word of its own) gets parameter locks that survive a save. Scene and performance locks on those words are kept too: stock's kit lock lists name a lock's word by a stored slot through a map that knows only words 0-37 and gives 0 (the delay's TIME) for 38-41, both ways; `fxguard.s` gives the four routines that use it (`0x4000801a`, `0x400080dc` on each scene or performance edit and at a save, `0x40007fb4`, `0x4000807a` at a load or a SysEx kit) a map with slots 38-41 for words 38-41. Before, only send-bus kept them; a pattern saved with such locks on an older plain or voices base lost them at stock's next save of all its locks. The full OS file sent with Transfer stays the fallback. The sound tracks' lock word 0 holds a step's extra locks (`xlocks.c`, `modwerk/xlocks.h`, every variant, since 3 December 2026): the handle of a set of up to eight bytes the base keeps, for a module's knobs that have no lock word; `locks.c` saves the sets as lanes `0x48` and `0x50`-`0x57` and drops stock's own lane for the word (slot 41), which would keep seven bits of a handle. A pattern saved with them loads on a base without the service as a pattern without those locks, and stock leaves the lanes in place until its next save of all locks.
+(`npm run modules:check` refuses `mw_send_*`, `mw_fx_clock` and its helpers there), or it would not link on voices. The lock words are in every variant (since 1 December 2026): a step's locks on the FX track's words 38-41, which hold the kit's mod storage, are saved and loaded by `locks.c` on plain and voices too, so a module that keeps a kit value in one of those words (a whole word of its own) gets parameter locks that survive a save. Scene and performance locks on those words are kept too: stock's kit lock lists name a lock's word by a stored slot through a map that knows only words 0-37 and gives 0 (the delay's TIME) for 38-41, both ways; `fxguard.s` gives the four routines that use it (`0x4000801a`, `0x400080dc` on each scene or performance edit and at a save, `0x40007fb4`, `0x4000807a` at a load or a SysEx kit) a map with slots 38-41 for words 38-41. Before, only send-bus kept them; a pattern saved with such locks on an older plain or voices base lost them at stock's next save of all its locks. The full OS file sent with Transfer stays the fallback.
 
 ## Lean engine
 
@@ -123,15 +123,6 @@ This base is Modwerk's, not elekloader's core-ar2, and its core work happens her
   (`resources.core`) must stay refused here. Modules still ask for the 0.7 interface (`machine.json`'s
   `sdk.core.version`), so they link on core-ar2 0.7 and older development bases too. `coreDdr` goes by version alone
   (`src/engine/elektron/devices.ts`), so a core from elsewhere numbered 0.7.1 or later would get the same area.
-- **Version 0.7.2** (3 December 2026): a sound keeps 64 bits of mod storage, not 56. The eighth byte lives in the low
-  byte of the live sound's first aftertouch route amount (+0x8d, which stock only holds at 0; `route.s` keeps it from
-  stock's readers and writers as it does the velocity routes') and is stored in the stored sound's +0x65, the low
-  byte of the LFO destination's word, which stock saves as 0 and never loads. The builders give the room by the
-  base's version (`sdk/firmware_builder/store.py`, `src/engine/elektron/store.ts`), so a set on an older base still
-  gets 56 and its layout is unchanged. The room goes by the version alone, as `coreDdr` does, so a core from
-  elsewhere numbered 0.7.2 or later would get 64 bits without keeping the eighth byte: this base refuses core-ar2
-  0.8 and later (below), and no other Rytm core is built here. A sound saved by a set that used the byte and loaded on stock or on another
-  layout reads as stock's: the byte is ignored.
 - **No core-ar2 0.8 or later.** core-ar2 0.8 (elekloader v0.9.0) jumps from the same two lock sites the lock words
   use, `0x40008f98` (row load) and `0x40009216` (lock rebuild). This base cannot take it, an elekloader mod that needs
   0.8 or later does not run on it, and a mod that uses the send bus does not run on core-ar2.
@@ -179,14 +170,14 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `fcd37811` | 24,383 | 39,800 | 534 |
-| voices | `17fa99ef` | 28,607 | 41,262 | 609 |
-| send-bus | `b549ee3e` | 45,489 | 42,090 | 1,020 |
+| plain | `1ff3ad57` | 19,743 | 9,568 | 462 |
+| voices | `93c5cf27` | 24,059 | 11,032 | 540 |
+| send-bus | `9e3a63be` | 40,941 | 11,868 | 951 |
 
 Every variant has a 110-byte `.boot`. Release bases carry the USB link's identity, load and diagnostics log
 (`common`), not the runtime loader: `sdk/runtime` is GPL-3.0-or-later and a release set may hold GPL-2.0-only modules,
 so the loader (`runtime.c`, `modules.c`, `sdk/runtime`, `MODWERK_RUNTIME`; its pool and staging 96 KB of `.bss`) is in
-`dev` until that code is GPL-2.0-or-later: plain's development base, with it and the development link, is 63,434 bytes
-of `.run` and 149,684 of `.bss`. The send-bus
+`dev` until that code is GPL-2.0-or-later: plain's development base, with it and the development link, is 57,226 bytes
+of `.run` and 118,932 of `.bss`. The send-bus
 variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). These
 three identities are not yet run on a unit.
