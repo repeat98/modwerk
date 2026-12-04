@@ -166,7 +166,11 @@ void modwerk_fxpage_drop(unsigned id)
     serves[id] = 0;
     built_recipe[id] = 0;
     checked_recipe[id] = 0; checked_bytes[id] = 0;
+    for (unsigned w = 0; w < WIDE; ++w) wide[id][w][0] = wide[id][w][1] = 0;
     rows();
+    /* Stock may still hold this page: it draws what an unlisted handle shows, never the removed formatters (#2616). */
+    const volatile uint8_t *shown = AT(unlisted());
+    for (unsigned i = 0; i < PAGE; ++i) pages[id][i] = shown[i];
 }
 
 /* MODE renames follow the track being drawn (issue #2042). A select that renames its neighbours (Euclid's TYPE:
