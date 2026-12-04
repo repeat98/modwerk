@@ -11,4 +11,11 @@ describe('member and developer identity links', () => {
       .filter(name => /accountId\s*=\s*\w+\.github_id|\.github_id\s*=\s*\w+\.accountId/.test(readFileSync(new URL(name, folder), 'utf8')))
     expect(direct, 'join member_developers (migrations/0112_developer_member_links.sql) instead').toEqual([])
   })
+  it('push alerts reach a member for their developer identity through the view, in the latest trigger', () => {
+    const folder = new URL('../../migrations/', import.meta.url)
+    const latest = readdirSync(folder).filter(name => name.endsWith('.sql')).sort().map(name => readFileSync(new URL(name, folder), 'utf8'))
+      .flatMap(text => text.match(/CREATE TRIGGER push_activity_fanout[\s\S]*?END;/g) ?? []).at(-1)
+    expect(latest).toMatch(/FROM member_developers/)
+    expect(latest).not.toMatch(/auth_accounts/)
+  })
 })

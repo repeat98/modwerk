@@ -15,3 +15,12 @@ CREATE INDEX developer_member_links_member ON developer_member_links(member_id);
 CREATE VIEW member_developers(member_id, developer_id) AS
   SELECT g.userId, d.id FROM auth_accounts g JOIN users d ON d.github_id=g.accountId WHERE g.providerId='github' AND d.github_id IS NOT NULL
   UNION SELECT member_id, developer_id FROM developer_member_links;
+-- Push alerts follow the same link: recreated from migration 0045 with the view in place of the GitHub sign-in join.
+DROP TRIGGER push_activity_fanout;
+CREATE TRIGGER push_activity_fanout AFTER INSERT ON notifications
+BEGIN
+ INSERT OR IGNORE INTO push_deliveries(subscription_id,notification_id)
+ SELECT s.id,NEW.id FROM push_subscriptions s JOIN users u ON u.id=s.user_id
+ WHERE s.activity=1 AND u.email_verified=1 AND u.suspended=0 AND
+ (s.user_id=NEW.user_id OR EXISTS(SELECT 1 FROM member_developers l WHERE l.member_id=s.user_id AND l.developer_id=NEW.user_id));
+END;
