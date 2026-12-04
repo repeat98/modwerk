@@ -351,7 +351,7 @@ Steps 11 and 12 (by hand, and the developer's stage) are the runs on the same pa
 
 Step 11 (by hand) is the review-fix table below, on the same package.
 
-**Step 12, the developer's own test of package `ad2b4cfe`, as reported** (4 December 2026, the same MKII, a 30-minute RAM trial, never kept). The developer was asked to check a plain and a merged bounce by ear, a cancel followed by UNDO of the earlier bounce, a mute changed while a take was armed, a project save, reload and power cycle with the bounced tracks, and a Modwerk machine track through the PICK FLEX popup, and reported "all tested", without details per step.
+**Step 12, the developer's own test of package `ad2b4cfe`, as reported** (4 December 2026, the same MKII, a 30-minute RAM trial, never kept). The developer was asked to check a plain and a merged bounce by ear, a cancel followed by UNDO of the earlier bounce, a mute changed while a take was armed, a project save, reload and power cycle with the bounced tracks, and a Modwerk machine track through the PICK FLEX popup, and reported "all tested", without details per step. The trial ran on the flashed release base 0.8.5 (`ddb56b72`), not the development twin. Its readout (phase, merged tracks, transport, recorder, UNDO bit) shows a T1 take whose track was a Modwerk machine: the PICK FLEX popup and strip (phases 9 and 6), then the bounce finished and UNDO ready; a merged take of T2 with T3 and T4, finished and saved, UNDO ready; and an UNDO about two minutes later.
 
 ## The review fixes, package ad2b4cfe (unit)
 
