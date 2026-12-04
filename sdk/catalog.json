@@ -83,6 +83,11 @@
       "addedAt": "2026-12-01T20:48:00Z"
     },
     {
+      "id": "fuzzbox",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-01T01:27:19Z"
+    },
+    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
@@ -291,6 +296,11 @@
       "id": "quick-fill-trig-condition",
       "version": "0.1.0-experimental",
       "addedAt": "2026-12-03T16:27:00Z"
+    },
+    {
+      "id": "bounce",
+      "version": "0.4.0-experimental",
+      "addedAt": "2026-12-03T22:31:23Z"
     }
   ]
 }

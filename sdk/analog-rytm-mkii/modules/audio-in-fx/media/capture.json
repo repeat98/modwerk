@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "machine": "analog-rytm-mkii",
   "moduleId": "audio-in-fx",
-  "moduleVersion": "0.3.2-experimental",
+  "moduleVersion": "0.4.1-experimental",
   "firmware": "1.74",
-  "capturedAt": "2026-12-03T15:20:00Z",
-  "imageSha256": "d6c00ba3b20ba817c4895853ec38f17504ea56503858e2c827454a85dd4e05e7",
-  "build": "Modwerk's linker (scripts/link-image.mjs): the Rytm development base (voices variant, cbeb9d02) + this version's package (e00d1a49), materialised against stock OS 1.74, --version IF34",
+  "capturedAt": "2026-12-03T23:30:00Z",
+  "imageSha256": "70f6d400d98b9faa6cb631e857b9f02860b6f42a546563b79df1e9ffd351fa69",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Rytm development base (plain variant, 4624f58e, built from main with the hook ev_fx_sends) + this version's package, materialised against stock OS 1.74, --version SC01",
   "emulator": {
     "name": "rytm-emu",
     "repository": "https://github.com/trigcondition/rytm-emu",
@@ -14,12 +14,12 @@
     "settings": "no card image; JIT on; default --every (10M), every event 3M off it",
     "revision": "c5732f0"
   },
-  "conditions": "From the FX track's DISTORTION page: D turned up, then E, then F (LOW MONO), then a tap of encoder D.",
+  "conditions": "From the FX track's DISTORTION page: D turned up, then E, then F (SIDE HPF), then a tap of encoder D.",
   "captures": [
     {
       "path": "media/dist-page.png",
       "plan": "--press NO@4503M:80M --press NO@5303M:80M --press NO@6103M:80M --press NO@6903M:80M --press FX@9703M:40M --press FLTR@10203M:40M --turn 3:2@11003Mx55/4M --turn 4:2@11503Mx30/4M --turn 5:2@12003Mx30/4M --instr 12403M, DTBOOT_END_PNG",
-      "sha256": "7b669bc179ed42ad5dce817d616015626ac6bcc6423120a38888f2f627ae9b2e"
+      "sha256": "2b8796eaca4b530dfed9bcd033b90d6f499bc6db1eb6d71523ae5603482deb3e"
     },
     {
       "path": "media/dist-mono.png",
