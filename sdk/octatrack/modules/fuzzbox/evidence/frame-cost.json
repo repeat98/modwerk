@@ -2,30 +2,30 @@
   "module": "fuzzbox",
   "version": "0.1.0-experimental",
   "base": "twin 117eb07f of ddb56b72 (no usb-input, no stream-channel)",
-  "scene": "Mang112 95 bank A, Part 1, stopped (test bank)",
+  "scene": "Mang112 95 bank A, Part 1 (T1 and T2 FX2 on DELAY), stopped; picks on the empty A02, readings on A05 at the project tempo (trigs on steps 1/5/9/13 of T1-T4, T6, T7; every track a Static machine with its sample)",
   "seconds": 8,
-  "measuredAt": "2026-12-01T01:36:42.027Z",
+  "measuredAt": "2026-12-04T00:51:38.193Z",
   "tracks": [
     "T1",
     "T3",
     "T6",
     "T7"
   ],
-  "rest": 3.8,
-  "first": 0,
-  "each": 0,
+  "rest": 0,
+  "first": 0.4,
+  "each": 0.4,
   "points": [
-    91.5,
-    88.9,
-    90.3,
-    88.6,
-    90.4
+    83,
+    83.2,
+    82.9,
+    82.4,
+    83.4
   ],
   "adds": [
-    -2.6,
-    -1.2,
-    -2.9,
-    -1.1
+    0.2,
+    -0.1,
+    -0.6,
+    0.4
   ],
   "admission": [
     {
@@ -34,19 +34,19 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 38,
-      "frame": 27.6,
+      "frameMax": 35.8,
+      "frame": 26.9,
       "dropped": 0,
       "stalls": 0
     },
     {
       "pattern": "medium",
-      "number": 1,
+      "number": 5,
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 96.4,
-      "frame": 52.8,
+      "frameMax": 84.7,
+      "frame": 51.5,
       "dropped": 0,
       "stalls": 0
     }
