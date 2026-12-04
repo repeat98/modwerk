@@ -75,7 +75,7 @@ GAP_DEPTH = 0x600000    # it dips to between 1 and 0.25
 CLICK = 0x0c0000        # crackle's loudest pop (before playback's low-pass softens it)
 CDECAY = 0x4ccccd       # a click falls to 0.6 a sample
 HICCUP = 48 << 12       # a speed hiccup's largest swoop, Q11.12 samples (the head glides to it)
-GL_DECAY = 0x6ccccd     # its target settles at 0.85 a call; the head follows a 16th of the way
+GL_DECAY = 0x6ccccd     # its target settles at 0.85 a call; the head follows a 16th of the way (peaking near a quarter of HICCUP)
 CONTACT = 0x0ccccd      # a lost head contact leaves 0.1
 WIDE_PH = 0x200000      # WIDE 127 puts the right channel's drift a quarter cycle and its flutter half a cycle away
 AZ = 3 << 12            # and its head 3 samples late (misaligned azimuth)
@@ -84,6 +84,7 @@ WEAR_BASE = ((0x24, 16 << 16), (0x25, 24 << 16), (0x29, 20 << 16), (0x2a, 10 << 
 #   HISS, GAPS, DUST and GLCH on its own (a worn tape hisses, drops out, crackles and glitches even from 0)
 HFSAT = 0x600000        # loud highs dull out: at full level and DRIV 127 the top's coefficient falls to 0.25
 BREATH, BREATH_R = 0x2ccccd, 0x533333   # the hiss breathes with the level: 0.35 in silence, whole at full level
+STEPMAX = 246           # the head's step a sample at most, Q11.12 (6 % speed): a sudden knob change glides
 SNAP = 64               # a filter state or click this close to zero is zero (once a call)
 LFSR_TAPS = 0xe10000       # x^24 + x^23 + x^22 + x^17 + 1, maximal: period 2^24 - 1
 SEED = 0x2b1d5f
@@ -123,8 +124,8 @@ class Model:
         x = self.x
         x[0x00] = base
         x[0x02] = 0                     # the write index (r5 - base)
-        x[0x03] = 0x5a3c1f              # the hiss generator
-        x[0x05] = SEED
+        x[0x03] = s24(0x5a3c1f ^ base)  # the hiss generator and the LFSR, each instance its own (by its buffer's base)
+        x[0x05] = s24(SEED ^ base)
         x[0x06] = x[0x07] = D0 << 12
         x[0x12] = 0
         x[0x14] = x[0x1e] = 0x7fffff
@@ -193,8 +194,8 @@ class Model:
         # ---- nine random words a call, always in this order
         r_dl, r_dr, r_gap, r_glen, r_gdep, r_dust, r_damp, r_gl, r_gp = (self.rand() for _ in range(9))
         # ---- the speed: drift (a slow sine and a wandering random), flutter, a hiccup; WIDE parts the channels
-        x[0x0a] = (x[0x0a] + WOWR[deck]) & 0x7fffff
-        x[0x0b] = (x[0x0b] + FLTR[deck]) & 0x7fffff
+        x[0x0a] = (x[0x0a] + ((WOWR[deck] * n) >> 4)) & 0x7fffff   # by the call's length: a split doesn't speed it
+        x[0x0b] = (x[0x0b] + ((FLTR[deck] * n) >> 4)) & 0x7fffff
         x[0x0c] = hi(((ld(lim(w56((ld(r_dl) - ld(0x400000)) << 1))) - ld(x[0x0c])) >> 8) + ld(x[0x0c]))
         x[0x0d] = hi(((ld(lim(w56((ld(r_dr) - ld(0x400000)) << 1))) - ld(x[0x0d])) >> 8) + ld(x[0x0d]))
         wide = x[0x28]
@@ -209,7 +210,7 @@ class Model:
             a = a + ld(x[0x1f]) + ld(az)
             t = lim(a)
             t = max(DMIN, min(DMAX, t))
-            x[ds] = lim(w56((ld(t) - ld(x[dw])) >> 4))
+            x[ds] = max(-STEPMAX, min(STEPMAX, lim(w56((ld(t) - ld(x[dw])) >> 4))))   # the head never lurches
         # ---- events: a dropout (GAPS), a glitch (GLCH: a hiccup or a lost contact), a click (DUST)
         if x[0x1d] > 0:
             x[0x1d] -= n
@@ -242,10 +243,9 @@ class Model:
 
     def sample(self, left, right):
         x, ring = self.x, self.ring
-        v = x[0x03] & 0xffffff
-        pr = s24(v) * LCG_A
-        x[0x03] = s24((pr & 0xffffff) + LCG_C)
-        nl, nr = s24(x[0x03]), s24(pr >> 24)
+        v1 = s24(((s24(x[0x03]) * LCG_A) & 0xffffff) + LCG_C)      # two LCG steps: left's word, then right's
+        x[0x03] = s24(((v1 * LCG_A) & 0xffffff) + LCG_C)
+        nl, nr = v1, x[0x03]
         noise = (hi((ld(nl) + ld(x[0x19])) >> 1), hi((ld(nr) + ld(x[0x2f])) >> 1))   # softened: each word with the last
         x[0x19], x[0x2f] = nl, nr
         x[0x12] = lim(ld(x[0x12]) + ld(x[0x13]))
@@ -254,7 +254,7 @@ class Model:
         x[0x18] = lim(mpy(x[0x18], CDECAY))
         p = x[0x02]
         out = []
-        x[0x60] = max(x[0x60], abs(left) >> 1)    # the level follower's peak (halved: abs(-1) fits)
+        x[0x60] = max(x[0x60], abs(left) >> 1, abs(right) >> 1)   # the level follower's peak (halved: abs(-1) fits)
         for ch, inp in enumerate((left, right)):
             o = OFFS[ch]
             ring[(p + o) % RING] = inp

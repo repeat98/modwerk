@@ -187,6 +187,44 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(loud_top_clean, quiet_top)
         self.assertGreater(loud_hiss, quiet_hiss * 2)
 
+    def test_the_hiss_is_even_left_and_right(self):
+        z = [0] * N
+        l, r, _m = R.render(z, z, {0: knobs(QUIET, hiss=127)})
+        self.assertAlmostEqual(energy(l) / energy(r), 1, delta=0.15)
+
+    def test_each_instance_its_own_randomness(self):
+        z = [0] * N
+        a = R.render(z, z, {0: knobs(QUIET, hiss=64)}, base=0x4000)[0]
+        b = R.render(z, z, {0: knobs(QUIET, hiss=64)}, base=0x1c00)[0]
+        self.assertNotEqual(a, b)
+
+    def test_a_sudden_knob_never_lurches_the_head(self):
+        # DRFT 0 to 127 on POCKET in one call: the head moves at most STEPMAX a sample
+        m = R.Model()
+        for blk in range(600):
+            row = R.pblock(knobs(QUIET, deck=2, drft=0 if blk < 300 else 127, flut=0 if blk < 300 else 127))
+            before = (m.x[0x06], m.x[0x07])
+            m.call([(0, 0)] * 16, row)
+            for ch in (0, 1):
+                self.assertLessEqual(abs(m.x[0x06 + ch] - before[ch]), 16 * R.STEPMAX)
+
+    def test_splits_do_not_speed_the_drift(self):
+        m1, m2 = R.Model(), R.Model()
+        row = R.pblock(knobs(QUIET, drft=64))
+        for _ in range(200):
+            m1.call([(0, 0)] * 16, row)
+            m2.call([(0, 0)] * 5, row)
+            m2.call([(0, 0)] * 11, row)
+        self.assertLess(abs(m1.x[0x0a] - m2.x[0x0a]), 200 * 2)
+
+    def test_the_level_follower_hears_both_channels(self):
+        m = R.Model()
+        row = R.pblock(knobs(QUIET, hiss=64, driv=127))
+        amp = int(0.9 * R.Q)
+        for _ in range(200):
+            m.call([(0, amp)] * 16, row)
+        self.assertGreater(m.x[0x61], 0x600000)
+
     def test_wear_darkens_and_raises_hiss(self):  # noqa: the wear's darkening and hiss's growth
         m = R.Model()
         fresh = (m.x[0x1a], m.x[0x1c])

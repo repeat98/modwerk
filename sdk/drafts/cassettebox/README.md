@@ -45,7 +45,9 @@ Select an audio track, hold FUNC and press FX1 (or FX2), turn LEVEL to CASSETTEB
 - FX1 or FX2, any audio track. It uses 1,024 words of its slot's buffer.
 - The tape sits 5.8 ms (256 samples) behind the track, so the speed can sway both ways. The dry signal is read at the same delay, so MIX blends without combing, and MIX 0 is the dry track 5.8 ms late.
 - With HISS, DUST and AGE at 0, silence in gives exact silence out. With HISS or DUST up, or once AGE has worn the tape, it hisses and crackles when the track is quiet, as real tape does.
-- Wear isn't saved: the tape starts fresh when the effect is picked or the Part reloads.
+- Wear isn't saved: the tape starts fresh when the effect is picked or the Part reloads. Moving AGE off 0 starts a clean tape at once, so the knobs' character fades away and then grows back as it wears; at low AGE that takes a long time (half wear in about 1.7 hours at AGE 1).
+- Dropouts and glitches glide in and out over about 10 ms, so short ones are gentler than their full depth: a lost head contact dips to roughly a third or half the level rather than near silence.
+- With several Cassettebox instances, each has its own hiss and random events (seeded by its slot), so their dropouts don't line up.
 - It prefers effect id 10, as Fuzzbox, Glitchbox, Loopbox, Grainbox and Midiverb do. Over USB the base gives each its own id; in a card set only one of them fits.
 
 ## Tests and measurements
@@ -62,5 +64,5 @@ None yet.
 
 ## Develop
 
-- Hear it: `npm run module:dev -- cassettebox --cycles 299 --cycles-kind executed --state 100 --buffer 1024 --slots both`.
+- Hear it: `npm run module:dev -- cassettebox --cycles 314 --cycles-kind executed --state 100 --buffer 1024 --slots both`.
 - Check it: `npm run module:doctor -- --draft cassettebox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.

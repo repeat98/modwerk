@@ -15,7 +15,7 @@ Gates:
      modifier register it set to a modulus linear again.
   2. Bit for bit the model: every DECK at its defaults, its dearest and with every knob at 127, each knob alone at
      127, every knob swept, AGE wearing a tape for 12 s, a 5-frame trig split every block, a knob word carrying an
-     LFO's fraction bits, garbage state before init, state from two seeds, and an FX1-sized slot.
+     LFO's fraction bits, garbage state before init, state from two seeds, and two real FX1 bases.
   3. MIX 0 is the track exactly, 256 samples late (the tape's centre, so MIX never combs); with HISS, DUST and AGE at 0,
      silence in is exact silence out and a burst's tail ends in exact silence, at every DECK.
   4. The cycle meter, printed for TESTING.md: every DECK at its defaults, its dearest and every knob at 127.
@@ -126,8 +126,10 @@ def main():
         same("2 garbage state before init", G.Instance(nl, nr, rows=rows), dirty=0x5a5a5a)
         gate.two_seeds("2 the same output from state filled with two seeds: nothing read before it is written",
                        asm, [G.Instance(nl, nr, rows=rows)])
-        same("2 an FX1-sized slot (base $2000) runs the same tape", G.Instance(nl, nr, rows=rows),
-             image=asm.image(x={G.ALLOC_AT: 0x2000}, name="fx1"), base=0x2000)
+        # 0x1c00 and 0x3400 are real FX1 bases aligned to 1024 but not 2048: the ring's modulus must hold there
+        for fx1 in (0x1c00, 0x3400):
+            same(f"2 an FX1 slot at ${fx1:04x} runs the same tape", G.Instance(nl, nr, rows=rows),
+                 image=asm.image(x={G.ALLOC_AT: fx1}, name=f"fx1-{fx1:x}"), base=fx1)
 
         # 3. the dry and silence
         (l, r), = G.run(asm, [G.Instance(nl, nr, knobs=knobs(mix=0))], tag="dry").outputs
