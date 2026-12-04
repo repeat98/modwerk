@@ -30,6 +30,8 @@ static uintptr_t last_submit;
 static const void *pushed_from;
 static uint32_t pushed_lines;
 static char order[64];
+static void stock_complete(void);
+static int complete_before_mask;
 
 static unsigned slot(uintptr_t d) { return (unsigned)((d - DT2_USB_POOL_START) / DT2_USB_DESC_STRIDE); }
 static uintptr_t desc(unsigned i) { return DT2_USB_POOL_START + i * DT2_USB_DESC_STRIDE; }
@@ -40,13 +42,13 @@ static void stock_cb(uint32_t n, const void *b) { (void)n; (void)b; }
 int dt2_stock_midi_mutex_try(void) { CHECK(!mutex_ours && !irq_depth); if (mutex_held) return 0; mutex_ours = 1; pushed_lines = 0; note('L'); return 1; }
 void dt2_stock_midi_mutex_release(void) { CHECK(mutex_ours); CHECK(!irq_depth); mutex_ours = 0; note('U'); }
 int dt2_stock_midi_tx_mid_sysex(void) { CHECK(mutex_ours); return tx_sysex; }
-uint32_t dt2_stock_irq_mask(void) { CHECK(irq_depth == 0); irq_depth = 1; calls_in_mask = 0; note('M'); return 0x2000u; }
+uint32_t dt2_stock_irq_mask(void) { if (complete_before_mask) { complete_before_mask = 0; stock_complete(); } CHECK(irq_depth == 0); irq_depth = 1; calls_in_mask = 0; note('M'); return 0x2000u; }
 void dt2_stock_irq_restore(uint32_t sr) { CHECK(sr == 0x2000u && irq_depth == 1); irq_depth = 0; note('R'); }
 void dt2_stock_ep_read(struct dt2_usb_ep_state *out) { CHECK(irq_depth); inside(); *out = ep; }
 uintptr_t dt2_stock_pool_free_head(void) { inside(); return free_head; }
 uintptr_t dt2_stock_pool_next(uintptr_t d) { CHECK(irq_depth); inside(); return pool[slot(d)].next; }
 int dt2_stock_desc_active(uintptr_t d) { CHECK(irq_depth); inside(); return pool[slot(d)].active; }
-uintptr_t dt2_stock_desc_callback(uintptr_t d) { CHECK(irq_depth); inside(); return pool[slot(d)].cb; }
+uintptr_t dt2_stock_desc_callback(uintptr_t d) { CHECK(irq_depth); inside(); CHECK(d >= desc(0) && slot(d) < DESCS); return pool[slot(d)].cb; }
 uintptr_t dt2_stock_desc_try_alloc(void)
 {
     CHECK(irq_depth); inside();
@@ -166,10 +168,96 @@ static void untouched(enum dt2_tx_result r, enum dt2_tx_result want, int took_mu
 static enum dt2_tx_result send(void) { order[0] = 0; return dt2_tx_try_send(ident, sizeof ident); }
 static unsigned loans(void) { unsigned n = 0; for (unsigned i = 0; i < DESCS; ++i) n += pool[i].loaned && pool[i].done == dt2_tx_complete; return n; }
 
+/* A USB mode change (MIDI -> Audio/MIDI -> Overbridge -> replug) while our reply is in flight, as every order of five
+ * stock events: D the deconfigure drain, C the cancellation helper, B a bus reset, L the old reply's callback arriving
+ * late, E the host enumerating and polling IN again. The link keeps calling try_send after each event, as ev_tick
+ * does. Afterwards the host reads again. Required: never more than one loan; our descriptor never stays at the queue
+ * head once the host reads; within three ticks the adapter sends again or is quarantined, never stuck on its loan;
+ * and stock's own transfer then queues and completes on the endpoint. */
+#define MODE_EVENTS 5
+static void tick(void) { if (send() == DT2_TX_SENT) CHECK(loans() == 1); CHECK(!irq_depth && !mutex_ours && loans() <= 1); }
+static int ours_queued(void) { return last_submit && pool[slot(last_submit)].loaned && pool[slot(last_submit)].done == dt2_tx_complete; }
+static void host_reads(void)  /* the host polls IN: whatever is at the head completes */
+{
+    if (!ep.sw_head) return;
+    if (ours_queued() && ep.sw_head == last_submit) stock_complete();
+    else { release(ep.sw_head); ep.sw_head = ep.sw_tail = 0; ep.prime = 0; }
+}
+static int mode_switch(unsigned k)
+{
+    if (k >= 120u) return 2;
+    char ev[MODE_EVENTS + 1] = "DCBLE";              /* the k-th permutation, in factorial base */
+    for (unsigned i = 0, rest = k; i < MODE_EVENTS; ++i) {
+        unsigned f = 1; for (unsigned j = 2; j < MODE_EVENTS - i; ++j) f *= j;
+        unsigned pick = i + rest / f; rest %= f;
+        char t = ev[pick]; memmove(ev + i + 1, ev + i, pick - i); ev[i] = t;
+    }
+    CHECK(send() == DT2_TX_SENT);
+    const void *old_buf = pool[slot(last_submit)].buf; uint32_t old_len = pool[slot(last_submit)].len;
+    for (unsigned i = 0; i < MODE_EVENTS; ++i) {
+        switch (ev[i]) {
+        case 'D': if (ours_queued() && ep.sw_head == last_submit) stock_host_stops_reading(); break;
+        case 'C': if (ours_queued() && ep.sw_head == last_submit) stock_cancel(); break;
+        case 'B': stock_bus_reset(); break;
+        case 'L': dt2_tx_complete(old_len, old_buf); break;
+        case 'E': stock_enumerated(); break;
+        }
+        tick();
+    }
+    stock_enumerated();
+    host_reads();
+    CHECK(!ours_queued() || ep.sw_head != last_submit || !pool[slot(last_submit)].active);
+    enum dt2_tx_result r = DT2_TX_BUSY_LOAN;
+    for (int t = 0; t < 3 && r != DT2_TX_SENT && r != DT2_TX_QUARANTINED; ++t) { r = send(); host_reads(); }
+    CHECK(r == DT2_TX_SENT && !c->quarantines);            /* every order recovers, without a reboot */
+    host_reads();
+    CHECK(!ep.sw_head && free_head);                 /* stock's own reply can queue now */
+    stock_sends_own();
+    host_reads();
+    CHECK(!ep.sw_head && loans() <= 1);
+    printf("mode-switch %3u %s: %s, lost %u, stale %u, drained %u, released %u\n", k, ev,
+        r == DT2_TX_SENT ? "sends again" : "stuck", c->lost, c->stale_callbacks, c->errors, c->released);
+    return 0;
+}
+
 static int scenario(const char *name)
 {
     reset_stock();
     c = dt2_tx_counters();
+    if (!strncmp(name, "mode-switch-", 12)) return mode_switch((unsigned)atoi(name + 12));
+    if (!strcmp(name, "irq-before-mask")) {
+        CHECK(send() == DT2_TX_SENT);
+        complete_before_mask = 1;
+        CHECK(send() == DT2_TX_BUSY_LOAN);
+        CHECK(c->completed == 1 && send() == DT2_TX_SENT);
+        return 0;
+    }
+    if (!strcmp(name, "reset-late-quarantine") || !strcmp(name, "drain-quarantine")) {
+        CHECK(send() == DT2_TX_SENT);
+        uint32_t len = pool[0].len;
+        const void *buf = pool[0].buf;
+        if (!strcmp(name, "reset-late-quarantine")) {
+            stock_bus_reset();
+            dt2_tx_complete(len, buf);
+        } else {
+            stock_host_stops_reading();
+        }
+        stock_enumerated();
+        CHECK(send() == DT2_TX_QUARANTINED && c->quarantines == 1 && submits == 1);
+        return 0;
+    }
+    if (!strcmp(name, "reset-quarantine") || !strcmp(name, "cancel-quarantine")) {
+        CHECK(send() == DT2_TX_SENT);
+        const void *buf = pool[0].buf;
+        uint32_t len = pool[0].len;
+        if (!strcmp(name, "reset-quarantine")) stock_bus_reset();
+        else stock_cancel();
+        stock_enumerated();
+        (void)send();
+        dt2_tx_complete(len, buf);
+        CHECK(send() == DT2_TX_QUARANTINED && c->quarantines == 1 && submits == 1);
+        return 0;
+    }
     if (!strcmp(name, "mutex")) { mutex_held = 1; untouched(send(), DT2_TX_BUSY_MUTEX, 0); }
     else if (!strcmp(name, "tx-sysex")) { tx_sysex = 1; untouched(send(), DT2_TX_BUSY_SYSEX, 1); }
     else if (!strncmp(name, "endpoint-", 9)) {
@@ -285,12 +373,33 @@ static int scenario(const char *name)
         CHECK(send() == DT2_TX_SENT && submits == 2);
     } else if (!strcmp(name, "cancellation")) {
         CHECK(send() == DT2_TX_SENT);
+        const uint8_t *p = pool[0].buf; uint8_t before[16]; memcpy(before, p, sizeof before);
         stock_cancel();                                      /* error callback before the release: buffer may be read */
-        CHECK(c->quarantines == 1 && send() == DT2_TX_QUARANTINED && submits == 1);
+        CHECK(c->deferred == 1 && !c->errors && !c->quarantines);
+        CHECK(send() == DT2_TX_BUSY_LOAN && c->released == 1 && submits == 1 && !memcmp(before, p, sizeof before));
+        CHECK(send() == DT2_TX_SENT && submits == 2 && loans() == 1);
     } else if (!strcmp(name, "callback-before-release")) {
         CHECK(send() == DT2_TX_SENT);
         dt2_tx_complete(pool[0].len, pool[0].buf);           /* outside the recorded order */
-        CHECK(c->quarantines == 1 && !c->completed && send() == DT2_TX_QUARANTINED);
+        CHECK(c->deferred == 1 && !c->completed && !c->quarantines);
+        for (int t = 0; t < 5; ++t) CHECK(send() == DT2_TX_BUSY_LOAN);   /* still queued and active: held */
+        CHECK(submits == 1 && !c->released);
+        host_reads();                                        /* the real completion, release first */
+        CHECK(c->completed == 1 && send() == DT2_TX_SENT && submits == 2);
+    } else if (!strcmp(name, "releasing-waits-for-controller")) {
+        /* Cancellation's order with the controller still busy: status cleared and released, but PRIME, STAT or an
+         * active overlay remain. The loan (and so the buffer) is kept until the endpoint has let go. */
+        CHECK(send() == DT2_TX_SENT);
+        stock_cancel();
+        const uint32_t *fields[] = { &ep.prime, &ep.stat, &ep.overlay_token };
+        const uint32_t vals[] = { 1u << 17, 1u << 17, 0x80u };
+        for (unsigned f = 0; f < 3; ++f) {
+            *(uint32_t *)fields[f] = vals[f];
+            CHECK(send() == DT2_TX_BUSY_LOAN && !c->released && submits == 1);
+            *(uint32_t *)fields[f] = 0;
+        }
+        CHECK(send() == DT2_TX_BUSY_LOAN && c->released == 1);
+        CHECK(send() == DT2_TX_SENT && submits == 2);
     } else if (!strcmp(name, "reset-lost-loan")) {
         CHECK(send() == DT2_TX_SENT);
         const void *buf = pool[0].buf;
@@ -315,8 +424,10 @@ static int scenario(const char *name)
         const void *buf = pool[0].buf; uint32_t len = pool[0].len;
         stock_bus_reset(); stock_enumerated();
         CHECK(send() == DT2_TX_BUSY_LOAN && send() == DT2_TX_SENT);
-        dt2_tx_complete(len, buf);
-        CHECK(!c->completed && c->quarantines == 1 && send() == DT2_TX_QUARANTINED);
+        dt2_tx_complete(len, buf);                           /* same buffer: held until the new loan is released */
+        CHECK(!c->completed && c->deferred == 1 && !c->quarantines && send() == DT2_TX_BUSY_LOAN);
+        host_reads();
+        CHECK(c->completed == 1 && send() == DT2_TX_SENT);
     } else if (!strcmp(name, "completion-before-loan-check")) {
         CHECK(send() == DT2_TX_SENT);
         stock_complete();
@@ -349,11 +460,13 @@ static int scenario(const char *name)
         /* Random stock states and event orders. Invariants: masks and mutex balance and cache pushes (checked in the
          * fakes), at most one loan, submit only from IDLE, the buffer never changes while a loan or quarantine holds
          * it, and only cancellation or a stale reused buffer quarantines. */
-        uint32_t seed = 0x2524u, in_flight = 0, quarantined = 0, len = 0;
+        uint32_t seed = 0x2524u, len = 0;
         uint8_t snapshot[DT2_TX_MAX_SYSEX * 2]; const void *buf = NULL;
         for (int step = 0; step < 200000; ++step) {
             seed = seed * 1103515245u + 12345u;
             uint32_t roll = seed >> 16;
+            /* a loan is held from SENT until exactly one of completed, drained, lost or released ends it */
+            int held = c->sent > c->completed + c->errors + c->lost + c->released;
             mutex_held = roll % 7 == 0; tx_sysex = roll % 13 == 0;
             if (!ep.sw_head) { ep.flushing = roll % 17 == 0; ep.stat = roll % 23 == 0 ? 1u << 17 : 0; }
             ep.ctrl = roll % 19 ? (DT2_USB_CTRL_TXE | 0x00c800c8u) : (roll % 2 ? 0 : DT2_USB_CTRL_TXE | DT2_USB_CTRL_TXS);
@@ -362,25 +475,24 @@ static int scenario(const char *name)
             switch (roll % 11) {
             case 0: case 1: case 2: case 3: {
                 enum dt2_tx_result r = send();
-                if (in_flight || quarantined) CHECK(submits == before && r != DT2_TX_SENT);
-                if (r == DT2_TX_SENT) { CHECK(submits == before + 1); in_flight = 1; buf = pool[slot(last_submit)].buf; len = pool[slot(last_submit)].len; memcpy(snapshot, buf, len); }
-                if (r == DT2_TX_QUARANTINED) quarantined = 1;
-                if (in_flight && c->lost) { /* only after a reset, below */ }
+                if (held) CHECK(submits == before && r != DT2_TX_SENT);
+                if (r == DT2_TX_SENT) { CHECK(submits == before + 1); buf = pool[slot(last_submit)].buf; len = pool[slot(last_submit)].len; memcpy(snapshot, buf, len); }
                 break; }
-            case 4: case 5: if (in_flight && !quarantined && pool[slot(last_submit)].loaned) { stock_complete_n(roll % 3 ? len : len - 4u); in_flight = 0; } break;
-            case 6: if (!in_flight || quarantined) { dt2_tx_complete(len, buf); if (buf && !quarantined && c->quarantines) quarantined = 1; } break;
-            case 7: if (roll % 197 == 0) { stock_bus_reset(); stock_enumerated(); in_flight = 0; } break;
-            case 8: if (in_flight && !quarantined && roll % 5 == 0) { stock_host_stops_reading(); in_flight = 0; } break;
-            case 9: if (in_flight && !quarantined && step > 190000 && roll % 991 == 0) { stock_cancel(); quarantined = 1; in_flight = 0; } break;
+            case 4: case 5: if (ours_queued()) stock_complete_n(roll % 3 ? len : len - 4u); break;
+            case 6: if (buf && (!held || roll % 3 == 0)) dt2_tx_complete(len, buf); break;  /* stale, or late on the live buffer */
+            case 7: if (roll % 197 == 0) { stock_bus_reset(); stock_enumerated(); } break;
+            case 8: if (ours_queued() && roll % 5 == 0) stock_host_stops_reading(); break;
+            case 9: if (ours_queued() && roll % 97 == 0) stock_cancel(); break;
             case 10: if (roll % 389 == 0 && !ep.sw_head && free_head) stock_sends_own(); else if (ep.sw_head && pool[slot(ep.sw_head)].cb == (uintptr_t)stock_cb) { release(ep.sw_head); ep.sw_head = ep.sw_tail = 0; ep.prime = 0; } break;
             }
-            CHECK(!quarantined == !c->quarantines);
-            if (in_flight && buf) CHECK(!memcmp(snapshot, buf, len));
-            CHECK(!irq_depth && !mutex_ours && loans() <= 1);
+            held = c->sent > c->completed + c->errors + c->lost + c->released;
+            CHECK(c->sent <= c->completed + c->errors + c->lost + c->released + 1u);
+            if (held && buf) CHECK(!memcmp(snapshot, buf, len));
+            CHECK(!irq_depth && !mutex_ours && loans() <= 1 && !c->quarantines);
         }
-        CHECK(c->sent > 10000 && c->completed > 10000 && c->errors > 1000 && c->lost > 20 && c->quarantines <= 1);
-        printf("fuzz: %u sent, %u completed (%u short), %u drained, %u lost to reset, %u stale, %u quarantines\n", c->sent,
-            c->completed, c->short_transfers, c->errors, c->lost, c->stale_callbacks, c->quarantines);
+        CHECK(c->sent > 10000 && c->completed > 10000 && c->errors > 1000 && c->lost > 20 && c->deferred > 50 && c->released > 10);
+        printf("fuzz: %u sent, %u completed (%u short), %u drained, %u lost to reset, %u stale, %u deferred, %u released\n",
+            c->sent, c->completed, c->short_transfers, c->errors, c->lost, c->stale_callbacks, c->deferred, c->released);
     } else return 2;
     return 0;
 }

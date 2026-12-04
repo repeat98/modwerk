@@ -6,10 +6,23 @@
 #include "usb-tx.h"
 #include "usb-tx-stock.h"
 
+/* The earlier recovery model is retained for host fault-injection only. */
+#if defined(DT2_TX_MODEL_RECOVERY) && defined(__m68k__)
+#error Model recovery is not admitted on a Digitakt II
+#endif
+#ifdef DT2_TX_MODEL_RECOVERY
+#define MODEL_RECOVERY 1
+#else
+#define MODEL_RECOVERY 0
+#endif
+
 #define CABLE 0u                         /* stock's own USB-MIDI IN packets carry cable 0 */
 #define PACKETS ((DT2_TX_MAX_SYSEX + 2u) / 3u)
 
-enum loan { IDLE, IN_FLIGHT, QUARANTINED };
+/* RELEASING: stock called back for our buffer before it released the descriptor (the cancellation helper's order,
+ * or an old loan's callback arriving late). The buffer may still be read, so it stays ours until the descriptor is
+ * provably out of the controller; then the loan retires. QUARANTINED is left only for stock breaking the model. */
+enum loan { IDLE, IN_FLIGHT, RELEASING, QUARANTINED };
 
 /* 512 bytes aligned to 512 never cross a 4 KiB page (one dTD buffer page) and start on a cache line. */
 static uint8_t tx_buf[PACKETS * 4u] __attribute__((aligned(512)));
@@ -81,17 +94,42 @@ static enum dt2_tx_result busy(enum dt2_tx_result why)
 static void retire_if_dropped(void)
 {
     uint32_t level = dt2_stock_irq_mask();
-    if (state == IN_FLIGHT) {
-        struct dt2_usb_ep_state ep;
-        dt2_stock_ep_read(&ep);
-        if (ep.sw_head != loaned || dt2_stock_desc_callback(loaned) != (uintptr_t)dt2_tx_complete) {
+    struct dt2_usb_ep_state ep;
+    dt2_stock_ep_read(&ep);
+    /* A completion may have interrupted try_send immediately before the mask. */
+    if (state != IN_FLIGHT && state != RELEASING) {
+        dt2_stock_irq_restore(level);
+        return;
+    }
+    int reused = dt2_stock_desc_callback(loaned) != (uintptr_t)dt2_tx_complete;
+    if (state == IN_FLIGHT && (ep.sw_head != loaned || reused)) {
+        counters.lost++;
+        if (MODEL_RECOVERY) {
             loaned = 0;
             state = IDLE;
-            counters.lost++;
+        } else {
+            quarantine();
         }
+    } else if (state == RELEASING && !ep.prime && !ep.stat && !(ep.overlay_token & 0x80u)
+            && (reused || (!dt2_stock_desc_active(loaned) && ep.sw_head != loaned && ep.sw_tail != loaned))) {
+        /* The controller holds nothing on the endpoint (no PRIME or STAT bit, inactive overlay), and our descriptor
+         * was handed out again or is inactive and off the software list: nothing can still read our buffer, which
+         * the next try_send rewrites before its own endpoint check. Cancellation clears the status before it
+         * releases, so the hardware checks keep the loan until the controller has really let go. */
+        loaned = 0;
+        state = IDLE;
+        counters.released++;
     }
     dt2_stock_irq_restore(level);
 }
+
+#ifdef __m68k__
+/* Single sender task. The envelope includes interrupts taken at either edge. */
+static uint32_t mask_max_ticks, mask_samples;
+#define TIMER_COUNT (*(volatile const uint32_t *)0xfc07000cu)
+uint32_t dt2_tx_timing_max(void) { return mask_max_ticks; }
+uint32_t dt2_tx_timing_samples(void) { return mask_samples; }
+#endif
 
 enum dt2_tx_result dt2_tx_try_send(const uint8_t *sysex, uint32_t len)
 {
@@ -99,8 +137,10 @@ enum dt2_tx_result dt2_tx_try_send(const uint8_t *sysex, uint32_t len)
         counters.rejected++;
         return DT2_TX_REJECTED;
     }
-    if (state == QUARANTINED) return DT2_TX_QUARANTINED;
-    if (state == IN_FLIGHT) {
+    /* One observation: an IRQ can move a live loan to terminal quarantine. */
+    enum loan observed = state;
+    if (observed == QUARANTINED) return DT2_TX_QUARANTINED;
+    if (observed == IN_FLIGHT || observed == RELEASING) {
         retire_if_dropped();
         return busy(DT2_TX_BUSY_LOAN);
     }
@@ -109,6 +149,9 @@ enum dt2_tx_result dt2_tx_try_send(const uint8_t *sysex, uint32_t len)
     if (dt2_stock_midi_tx_mid_sysex()) goto unlock;
 
     uint32_t bytes = packetize(sysex, len);
+#ifdef __m68k__
+    uint32_t begin = TIMER_COUNT;
+#endif
     uint32_t level = dt2_stock_irq_mask();
     struct dt2_usb_ep_state ep;
     dt2_stock_ep_read(&ep);
@@ -136,6 +179,11 @@ enum dt2_tx_result dt2_tx_try_send(const uint8_t *sysex, uint32_t len)
     result = DT2_TX_SENT;
 restore:
     dt2_stock_irq_restore(level);
+#ifdef __m68k__
+    uint32_t elapsed = TIMER_COUNT - begin;
+    if (elapsed > mask_max_ticks) mask_max_ticks = elapsed;
+    mask_samples++;
+#endif
 unlock:
     dt2_stock_midi_mutex_release();
     if (result != DT2_TX_SENT && result != DT2_TX_QUARANTINED) busy(result);
@@ -143,10 +191,22 @@ unlock:
 }
 
 /* Stock releases the descriptor to the free head, then calls back. A callback for our buffer whose descriptor is not
- * on the free head was not released first (the cancellation helper's order): the buffer may still be read. */
+ * on the free head was not released first (the cancellation helper's order, or a late callback of an old loan on the
+ * same buffer): the buffer may still be read, so the loan waits in RELEASING for retire_if_dropped. */
 static int ours_released(const void *buf)
 {
-    return state == IN_FLIGHT && buf == tx_buf && dt2_stock_pool_free_head() == loaned;
+    if (!MODEL_RECOVERY) {
+        struct dt2_usb_ep_state ep;
+        dt2_stock_ep_read(&ep);
+        int safe = loaned && state == IN_FLIGHT && buf == tx_buf
+            && dt2_stock_pool_free_head() == loaned
+            && dt2_stock_desc_callback(loaned) == (uintptr_t)dt2_tx_complete
+            && !dt2_stock_desc_active(loaned) && !ep.prime && !ep.stat
+            && !(ep.overlay_token & 0x80u) && !ep.flushing
+            && !ep.sw_head && !ep.sw_tail;
+        return safe;
+    }
+    return (state == IN_FLIGHT || state == RELEASING) && buf == tx_buf && dt2_stock_pool_free_head() == loaned;
 }
 
 static void retire(void)
@@ -155,29 +215,45 @@ static void retire(void)
     state = IDLE;
 }
 
+static void defer(void)
+{
+    if (MODEL_RECOVERY) {
+        state = RELEASING;
+        counters.deferred++;
+    } else {
+        quarantine();
+    }
+}
+
 void dt2_tx_complete(uint32_t transferred, const void *buf)
 {
-    if (state != IN_FLIGHT || buf != tx_buf) {
+    uint32_t level = 0;
+    if (!MODEL_RECOVERY) level = dt2_stock_irq_mask();
+    if ((state != IN_FLIGHT && state != RELEASING) || buf != tx_buf) {
         counters.stale_callbacks++;
     } else if (!ours_released(buf)) {
-        quarantine();
+        defer();
     } else {
         if (transferred != tx_len) counters.short_transfers++;
         counters.completed++;
         retire();
     }
+    if (!MODEL_RECOVERY) dt2_stock_irq_restore(level);
 }
 
 void dt2_tx_error(uint32_t len, const void *buf)
 {
-    if (state != IN_FLIGHT || buf != tx_buf || len != tx_len) {
+    uint32_t level = 0;
+    if (!MODEL_RECOVERY) level = dt2_stock_irq_mask();
+    if ((state != IN_FLIGHT && state != RELEASING) || buf != tx_buf || len != tx_len) {
         counters.stale_callbacks++;
     } else if (!ours_released(buf)) {
-        quarantine();
+        defer();
     } else {
         counters.errors++;
         retire();
     }
+    if (!MODEL_RECOVERY) dt2_stock_irq_restore(level);
 }
 
 const struct dt2_tx_counters *dt2_tx_counters(void) { return &counters; }

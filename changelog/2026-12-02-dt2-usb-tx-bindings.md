@@ -1,1 +1,1 @@
-Digitakt II base, not yet active: the bounded USB MIDI reply adapter (#2524) now follows the real OS 1.17 bindings. It recovers on its own after a bus reset or a host that stops reading, pushes its reply out of the data cache before USB reads it, and has an unlinked OS 1.17 binding file. Its host harness grew to 41 scenarios. Nothing changes on the instrument: native transmit stays off.
+Digitakt II base, not active yet: groundwork for replies from the instrument over USB MIDI (#2524), checked against OS 1.17. Nothing changes on the instrument.

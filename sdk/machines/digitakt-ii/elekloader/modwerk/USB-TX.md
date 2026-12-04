@@ -2,16 +2,21 @@
 
 `usb-tx.c` is the transmit adapter from the [bounded-transmit investigation](../../../../../docs/verification/2026-11-26-digitakt-ii-bounded-transmit.md): try-lock, idle endpoint only, one descriptor loan through stock's try allocator, one immutable reply buffer pushed out of the data cache, and quarantine wherever stock leaves the recorded model. `usb-tx-os117.c` implements its bindings for OS 1.17 from addresses and offsets alone.
 
-**Nothing here is linked into the base.** No `base.json` source names these files, `fw-bindings.s` has no entry for them, no guarded site calls them and nothing in `ev_tick` sends. Native transmit stays gated (`runtimeReady=false`) until the GO conditions below are met on a unit.
+**Nothing here is linked into the release base.** No `base.json` source names these files and native transmit stays off (`runtimeReady=false`). On 4 December a private measurement build linked the adapter behind a development link (IDENT and ECHO only) and ran on a Digitakt II; that link is not part of this pull request.
 
-## Status
+## Review answers (#2571)
 
-| GO condition | State |
-| --- | --- |
-| 1. Synthetic fault harness for the actual adapter | **Met on the host**, against the OS 1.17 orders below. 41 scenarios, 200,000-step fuzz, 17 of 17 deliberate adapter bugs caught |
-| 2. Lifetime, reset and late callbacks | **Design closed by static evidence; unproven on hardware.** Reset recovery no longer needs a hook or a quarantine. Two hardware questions remain (DMA view, multi-packet transfer) |
-| 3. Measured critical section against the audio deadline | **Open.** Static count only; measurement protocol below |
-| 4. Exact-build unit tests | **Open.** Needs a linked trial build, the unit owner and the owner's authorization |
+| Question | Answer | Evidence |
+| --- | --- | --- |
+| Is the cached buffer DMA-safe? | **Yes on the measured loads.** Keep the cached buffer with its line pushes | Stock maps `0x40000000–0x47ffffff` copyback, so a missed push would hand USB stale bytes. 90 byte-exact ECHOs on a unit, 48 of them with a fresh pattern each (39 to 311 bytes), stopped and playing, in all three USB modes and after a replug. Not yet observed: a loan outstanding across a bus reset |
+| Do callbacks only run in the USB interrupt? | **No.** The quarantine stays | **C** Stock's periodic worker task drains endpoints: `0x40006d98` registers `0x4000713e` through `0x40002aa4`, the task at `0x40002a46` runs that list, and `0x400071b2` calls the drain `0x400059aa` with no mask. The drain calls back before it clears the heads |
+| Do the allocator and submit keep the caller's level? | **Yes.** | **C** The allocator saves SR in `d0` at `0x40005764` and restores it at `0x4000577a`; submit saves it in `d3` at `0x40005af4` and restores it at `0x40005bd0`; its refusal at `0x40005aa0` returns before the mask. Largest measured sender section on a unit: 8.44 µs (141 samples) |
+
+What the adapter does with these answers:
+
+- **Native policy (ColdFire).** Every callback masks interrupts and rechecks the loan. A loan retires only when its descriptor is released, back on the free head with our callback, inactive, and the endpoint is idle with empty software heads. Anything else (reset, drain from the worker task, reuse, callback before release) quarantines the buffer until a reboot. A completion that lands between the sender's state read and its mask is rechecked under the mask.
+- **Model recovery** (`-DDT2_TX_MODEL_RECOVERY`) keeps the automatic retire-and-recover policy for host fault injection only; it refuses to compile for ColdFire.
+- **Task context.** The sender must run in a task, since the MIDI mutex belongs to the task that takes it. OS 1.17 creates the UI task `0x40966ee8` (entry `0x400337ba`, priority 6, 160 KiB stack at `0x4096775c`), which reaches the tick routine through `0x4003398a`. A linked sender checks that task, its stack range and level 0 before it sends.
 
 ## Bindings (OS 1.17, MAIN SHA-256 `a1e7b657…d964`)
 
@@ -46,7 +51,6 @@ Each line is labelled **C** (confirmed in the stock code), **S** (strong inferen
 - **C** ISR completion (`0x40007032..0x400070c2`): for each descriptor from the software head, stop while active; under the mask release it and advance the head; after restoring the mask, call `+0x24(len - remaining, buf)`. Error statuses take the same callback.
 - **C** Drain `0x400059aa(ep)` (teardown and flush-complete): releases each descriptor, then calls `+0x24(len - remaining, buf)` for status 0 or `+0x28(len, buf)` otherwise, and clears the software heads last.
 - **C** Cancellation `0x40005878` calls `+0x28(len, buf)` **before** clearing the status and releasing. **S** Its five callers act only on stock's own descriptors.
-- **S** Every callback for this endpoint, and the reset handler, run in the USB interrupt (`0x40006ff4`; configure and deconfigure are reached from the control handler `0x40005ff6`, which only the ISR calls). A task never observes a completion, drain or reset half done.
 - **C** Bus reset `0x40006dba` waits for PRIME to clear, flushes every endpoint and waits, clears ENDPTCTRL1–3, rebuilds both pools (clearing every `+0x24`), and clears every software head. It calls nothing back.
 
 **Cache and DMA**
@@ -55,19 +59,9 @@ Each line is labelled **C** (confirmed in the stock code), **S** (strong inferen
 - **C** Stock writes its MIDI IN packets straight into a 32-byte ring at `0x4fe3c000`, outside ACR0 and so uncached, and passes that address to DMA. **S** Each transfer is one 4-byte packet (the short-message path passes length 4).
 - **C** Elsewhere stock writes cached data and pushes it line by line with `cpushl dc` before a DMA engine reads it.
 - **S** The adapter's choice: a cached, 512-aligned `.bss` buffer, written only while idle, pushed line by line outside the mask before submit, and never written while in flight. This needs no alias and no allocation in stock's uncached range.
-- **H** Whether the USB controller reads `0x40xxxxxx` addresses as the same SDRAM the CPU sees. Stock only ever hands it `0x4f…` addresses. The fallback is a buffer in an uncached region the base owns.
+- **Unit** The USB controller reads the pushed `0x47f0de00` buffer as the CPU wrote it (see Review answers). The fallback, a buffer in an uncached region the base owns, is not needed for the measured loads.
 
-## What the evidence changed in the adapter
-
-- **No reset hook, no epoch, no reset quarantine.** A reset rebuilds the pool and clears the heads without a callback. Under the mask, a loan is gone when our descriptor is no longer the software head, or no longer carries our completion callback (the allocator clears `+0x24`, so stock reusing the same descriptor — the ABA case — is caught). The adapter then returns to idle and counts the reply as lost. The buffer is free because reset waited for the controller.
-- **Drain retires instead of quarantining.** A host that stops reading triggers stock's flush and drain, which release our descriptor before the error callback. The old adapter would have disabled sending for good after the first unplugged editor.
-- **Callbacks prove the release.** A callback retires the loan only when our descriptor is on the free head, which is what release-then-callback leaves. The cancellation order (callback first) and any unknown order quarantine instead.
-- **Short transfers retire and are counted.** The ISR reports `len - remaining` after releasing, and error statuses share that callback.
-- **The adapter fills the descriptor itself**, in stock's layout, so no stock initializer is bound. The token is written last.
-- **Admission is stricter:** host polling (`configured == 1`), TXE set, TXS clear, no flush, no PRIME or STAT bit, inactive overlay, empty software head and tail.
-- **The receive parser binding is gone.**
-
-## Harness
+## Host harness, including the historical recovery model
 
 `tests/run-usb-tx-test.sh` compiles the adapter, refuses any undefined symbol outside `usb-tx-stock.h`, and runs every scenario against a fake stock that follows the orders above. When `m68k-elf-gcc` is installed it also builds the adapter and the OS 1.17 bindings for ColdFire and checks that the bindings reference no symbol at all.
 
@@ -75,18 +69,18 @@ Each line is labelled **C** (confirmed in the stock code), **S** (strong inferen
 - **Accepted path:** order lock, mask, submit, restore, unlock. Every cache line of the transfer is pushed after the lock and outside the mask. There is no loop over stock data beyond the reserve. The descriptor carries our buffer, length and both callbacks.
 - **Reply lengths 2 to 385 bytes:** packetization checked byte by byte, one 4 KiB page, over-long or malformed messages refused before the lock.
 - **Lifetime:** FIFO, immutable buffer in flight, short transfer, a host that stops reading, cancellation, a callback before its release, a reset that drops the loan, the ABA reuse after a reset, a pre-reset callback arriving after the next loan, completion before the loan check, double callbacks, mode-change drain and foreign callbacks.
-- **Fuzz:** 200,000 random steps mixing stock states, completions, drains, resets, stock's own transfers and stale callbacks. About 21,000 replies sent, 19,000 completed, 1,900 drained and 40 recovered after resets, with one late cancellation quarantine. Masks, the mutex, cache pushes, the single loan and buffer immutability are checked at every step.
+- **Fuzz:** 200,000 random steps mixing stock states, completions, drains, resets, cancellations, stock's own transfers and stale and late callbacks. About 21,600 replies sent, 19,500 completed, 2,000 drained, 41 lost to resets and 85 released after a callback came first, with no quarantine. Masks, the mutex, cache pushes, the single loan, one ending per loan and buffer immutability are checked at every step.
 
-All of it also passes under UBSan and ASan. The 17 mutation controls each remove one guard (cache push, each admission condition, both lost-loan checks, the release proof, the reserve, the unlock order, the SysEx check, the allocator identity check, the submit result, the short and drain retirements, packetizing before the lock, the active check). Each is caught by a scenario.
+Both policies also pass under UBSan and ASan (`CFLAGS='-fsanitize=address,undefined'`). `tests/usb-tx-mutations.py` holds 18 mutation controls, each removing one guard (cache push, each admission condition, both lost-loan checks, the release proof, the reserve, the unlock order, the SysEx check, the allocator identity check, the submit result, the short and drain retirements, packetizing before the lock, the active check, the recheck under the mask). Each must fail a named assertion. `scripts/dt2-link-preflight.test.mjs` runs the harness and the mutations in `npm run check`.
 
-On ColdFire (`m68k-elf-gcc` 16.2.0, `-mcpu=54455 -Os`) the adapter and its bindings are 1,252 bytes of code and 1,024 bytes of `.bss`.
+On ColdFire (`m68k-elf-gcc` 16.2.0, `-mcpu=54455 -Os`) the adapter, its timing counters and its bindings are 1,614 bytes of code and 1,024 bytes of `.bss`.
 
 ## Critical section (GO 3)
 
 Static count, accepted path, from the mask to its restore, with the bindings inlined: about 175 adapter instructions (the reserve walk is about 96 of them), plus 23 in the try allocator (no spin) and about 45 in submit's empty-queue path. That is roughly 245 instructions. About 35 of them touch the uncached descriptor pool, the queue head or controller registers. The busy-loan check takes about 30 instructions under its own mask.
 
 - **S** That is shorter than stock's own worst case under the same mask: submit's append path can retry its ATDTW tripwire up to 1,000 times with interrupts masked.
-- **H** The time it takes, and the audio deadline it competes with. Instruction counts are not timing.
+- **Unit** On ColdFire the adapter brackets the section with DMA timer 0. The measurement build saw at most 1,114 ticks over 141 sends, 8.44 µs at 131.998 ticks/µs (calibrated against FRINDEX), interrupts at either edge included. The audio deadline it competes with is still unmeasured.
 
 **Measurement protocol** (for the session that owns the unit, only with the owner's authorization, on a RAM trial):
 
@@ -97,14 +91,14 @@ Static count, accepted path, from the mask to its restore, with the bindings inl
 
 ## Exact-build tests still owed (GO 4)
 
-From the investigation, plus what this evidence added:
+The 4 December measurement build covered all three USB modes, idle mode changes, a replug, stopped and playing, and ECHOs of 39 to 311 bytes from macOS. Still owed:
 
 - disconnected and non-reading hosts (drain and recovery once the host polls again)
 - stock SysEx in flight, MIDI notes and clock at the same time, DIN rejection
 - all three USB modes, bus reset and reconnect (lost-loan recovery)
 - a host stall (SET_FEATURE halt) and its clear
 - replies of 4, 60, 64, 128 and 384 bytes received intact on macOS, Windows and Linux. Stock's transfers on this endpoint appear to be single packets, so a multi-packet transfer with zero-length termination off is **H**.
-- whether DMA from the cached buffer arrives intact (see Cache and DMA)
+- a bus reset with a reply still in flight, observed on the bus (the quarantine path)
 
 ## Shared link
 
