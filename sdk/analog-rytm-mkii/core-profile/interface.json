@@ -47,7 +47,7 @@
     {
       "name": "ev_sound_applied",
       "when": "stock applied a sound to a track: a kit or sound load, a trig's sound lock, a SOUND SETTINGS change (Modwerk base, every variant)",
-      "handler": "void f(void *sound, int track)"
+      "handler": "void f(void *sound, int track); a trig's sound lock reaches it inside the audio interrupt, a load from the UI task: short, no call that blocks"
     },
     {
       "name": "ev_fx_sends",

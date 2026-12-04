@@ -10,8 +10,8 @@
 //
 // The type of a digital voice (808 / 909, say) is a 3-bit field of the sound. Stock
 // applies a sound to a track in one routine (kit and sound loads, a trig's sound
-// lock, SOUND SETTINGS); the base's gate there (sound-applied.s, every variant) keeps
-// each track's type (mw_voice_applied) before ev_sound_applied's subscribers run.
+// lock, SOUND SETTINGS); the base's hook there (ev_sound_applied, every variant) keeps
+// each track's type (mw_voice_applied, subscribed at order 0: before any module's handler).
 
 #include <stdint.h>
 #include "analog-rytm-mk2/pages.h"
@@ -291,8 +291,8 @@ void mw_voice_render_out(void)
 
 // ---------------------------------------------------------------- the track's type
 
-// From sound-applied.c, at stock's routine that applies a sound to a track (ev_sound_applied's site, in every
-// variant): the track's type, before ev_sound_applied's subscribers run.
+// ev_sound_applied, order 0 (base.json's add): stock applied a sound to a track. The track's type, before any
+// module's handler runs.
 void mw_voice_applied(void *sound, int track)
 {
     if (!NO_VOICES && sound && (unsigned)track < TRACKS)
