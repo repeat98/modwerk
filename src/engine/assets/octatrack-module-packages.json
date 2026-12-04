@@ -916,6 +916,25 @@
       "sha256": "d554753cf04faaf5dd3921a1b2c6ec34ed8d75521ae55a78148736ff560bd8f9"
     },
     {
+      "id": "fuzzbox",
+      "slots": "both",
+      "cycles": 301,
+      "cyclesKind": "executed",
+      "state": 80,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/fuzzbox/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Fuzzbox",
+      "module": "e2b0ff5e",
+      "bytes": 2926,
+      "sha256": "091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae"
+    },
+    {
       "id": "arr-rows",
       "octabam": true,
       "version": "0.2.0-experimental",
