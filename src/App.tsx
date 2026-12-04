@@ -45,6 +45,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, 
 import type { ChangeEvent, ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, MODULES, type ModuleCategory } from './catalog/modules'
+import { CATEGORY_INKS } from './catalog/module-sleeves'
 import { AVAILABLE_MODULES, availableModules, isModuleAvailable, isModuleListedPaused, isModulePaused, listedModules, moduleAvailabilityError, withPausedBlocks } from './catalog/availability'
 import { readCatalogBrowse, saveCatalogBrowse, type CatalogBrowse } from './catalog/catalog-browse'
 import { DSP_LOADER } from './engine/protocol'
@@ -577,7 +578,7 @@ export default function App() {
       if (!phoneLayout && !count && !current) return null
       return <a key={category} href={libraryHref(category)} onClick={() => setFamily('all')} className={(current ? 'active' : '') + (count ? '' : ' is-empty') + (category === 'standalone' ? ' sidebar-standalone' : '')} aria-current={current ? 'page' : undefined}>
         {phoneLayout && <Icon name={category === 'standalone' ? 'lock' : category === 'performance' ? 'grid' : category === 'effects' || category === 'midi-usb' ? 'wave' : 'sliders'} />}
-        <span>{LIBRARY_CATEGORY_LABELS[category]}</span><small>{count}</small>
+        <span><span className="card-kind-ink category-ink" style={{ background: CATEGORY_INKS[category] }} aria-hidden="true" />{LIBRARY_CATEGORY_LABELS[category]}</span><small>{count}</small>
       </a>
     })}
   </nav>

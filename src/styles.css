@@ -306,6 +306,7 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .card-fact:last-of-type { margin-bottom: 12px; color: var(--muted); }
 .card-fact-mark { display: grid; flex: none; place-items: center; width: 12px; margin-right: 8px; color: var(--faint); }
 .card-kind-ink { width: 8px; height: 8px; border-radius: 2px; background: var(--spot); }
+.category-ink { display: inline-block; margin-right: 9px; vertical-align: 1px; }
 .card-bottom { border-top: 1px solid var(--line); }
 .card-bottom > .module-stage-badge { flex: none; }
 .card-stat { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
