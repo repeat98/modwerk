@@ -95,9 +95,9 @@ describe('module detail parity across machines', () => {
   })
 
   it.each([
-    ['poly8', 'heavy', 'Heavy CPU', 'one POLY8 track with repeated trigs'],
-    ['output-matrix', 'high', 'High CPU', '13.1 percentage points of audio-frame load added with ALL routes in MATRIX mode'],
-  ])('shows the %s CPU badge and workload on its module page', (id, tier, badge, workload) => {
+    ['poly8', 'heavy', 'Studio', 'one POLY8 track with repeated trigs'],
+    ['output-matrix', 'high', 'Studio', '13.1 percentage points of audio-frame load added with ALL routes in MATRIX mode'],
+  ])('shows the %s Studio notice and workload on its module page', (id, tier, badge, workload) => {
     const module = listedModules().find(module => module.id === id)! // POLY8 is paused but keeps its page
     const html = render(createElement(ModuleDetail, { module, selected: false, onToggle: noop }))
     const notice = html.match(/<p class="module-caution"[^>]*>[\s\S]+?<\/p>/)?.[0]

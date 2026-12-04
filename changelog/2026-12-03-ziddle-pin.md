@@ -1,0 +1,1 @@
+Developer tools: `npm run upstream:tools` works on a fresh setup again. Berbasoft had replaced the pinned Ziddle archive with a newer one, so the Zoom step stopped with an HTTP 404; the pin now names the current archive, and a missing archive's error names its address and how to re-pin it.

@@ -40,7 +40,7 @@
 // Each command is one whole transaction. A trial is rolled back unless --accept
 // is given; Ctrl-C rolls back early. If this process dies mid-trial, unplug USB:
 // the base rolls back any module that was not accepted.
-import { panelInput, panelKeys } from './device-panel.mjs'
+import { choosePartRow, panelInput, panelKeys } from './device-panel.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync, crc32 } from 'node:zlib'
 import { basename, join, resolve } from 'node:path'
@@ -316,14 +316,15 @@ async function part(n) {
   else await run(`FUNC+MIDI w300 ${arrow} w150 YES`)
   if (!await until(async () => (await mem(0x80000003, 1))[0] === n - 1)) throw new Error('Part ' + n + ' did not become active.')
 }
-/** The Part menu (RENAME, RELOAD, SAVE, SAVE ALL), then `steps` in it. FUNC + PART on an MKII; on an MKI, FUNC + BANK in
- * the Part window (FUNC + MIDI), which NO closes afterwards (#2099). The menu keeps its cursor and stops at RENAME. */
-async function partMenu(steps) {
+/** The Part menu (RENAME, RELOAD, SAVE, SAVE ALL), then YES on `row` (1 RELOAD, 2 SAVE), read back first (choosePartRow).
+ * FUNC + PART on an MKII; on an MKI, FUNC + BANK in the Part window (FUNC + MIDI), which NO closes afterwards (#2099). */
+async function partMenu(row) {
+  const choose = () => choosePartRow(row, { run, until, read32: async at => { const b = await mem(at, 4); return new DataView(b.buffer, b.byteOffset, 4).getUint32(0) } })
   // With a module's Part Edit row (ot_part_menu) the base opens two columns and remembers the cursor, on BOUNCE say: LEFT,
   // UP past every row the table holds (PART and up to 8 modules) and RIGHT put it on PART's actions first. Stock's
   // one-column menu ignores LEFT and RIGHT (MKII, 3 Dec 2026).
-  if (await mkii()) await run('FUNC+PART w600 LEFT w200 ' + 'UP w150 '.repeat(8) + 'RIGHT w200 ' + steps)
-  else await run('FUNC+MIDI w300 FUNC+BANK w600 ' + steps + ' w300 NO w200')
+  if (await mkii()) { await run('FUNC+PART w600 LEFT w200 ' + 'UP w150 '.repeat(8) + 'RIGHT w200'); await choose() }
+  else { await run('FUNC+MIDI w300 FUNC+BANK w600'); try { await choose() } finally { await run('w300 NO w200') } }
 }
 /** Pick an effect by name through the stock chooser, then wait until the track runs it (effectTables: id -> descriptor
  * and id -> chooser row); what runs, 0x80000ec4 (FX1 T1-8, FX2). */
@@ -558,9 +559,9 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
     else if ((m = /^streamb(?::(on|off|zero))?$/.exec(step))) await streamRead(m[1])
     else if (step === 'gap') { const g = Buffer.from(await devIn(23, 0, 4)).readUInt32BE(0); console.log(`gap ${g} counts ${(g / 132).toFixed(0)} us`) } // since the last read
     // RELOAD from the Part menu, which keeps its cursor and stops at RENAME. Never PART+FUNC+PLAY: that is CLEAR.
-    else if (step === 'reload') await partMenu('UP w150 UP w150 UP w150 DOWN w200 YES w1000')
+    else if (step === 'reload') await partMenu(1)
     // SAVE from the same menu: only on a Part whose working copy equals its saved one (device:test, device:qualify).
-    else if (step === 'savepart') await partMenu('UP w150 UP w150 UP w150 DOWN w150 DOWN w200 YES w1000')
+    else if (step === 'savepart') await partMenu(2)
     else if ((m = /^hold:(\d)$/.exec(step))) await devIn(22, Number(m[1]), 1) // development bases: host frames wait N seconds, as after a boot
     else if (step === 'saved') { // the self-test record's card set, read without starting a test (modset.c's result)
       const b = Buffer.from(await devIn(21, 0, 96))

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { ModuleStability, StabilityLevel } from '../catalog/module-stability'
 import type { ModuleStatistics } from '../community/module-statistics'
-import { CardProof } from './ModuleCard'
+import { CardProof, CardStats } from './ModuleCard'
 import { MODULE_COMPARE_ENABLED } from './module-compare'
 
 const noop = () => {}
@@ -12,6 +12,16 @@ const render = (stability: ModuleStability, statistics?: Partial<ModuleStatistic
   renderToStaticMarkup(createElement(CardProof, { stability, statistics: statistics as ModuleStatistics | undefined, name: 'Miniverb', compared: false, canCompare: true, onCompare: noop }))
 
 describe('library card footer', () => {
+  it('leaves loaded zero counters off the card and keeps a dash for counts that did not load', () => {
+    const stats = (statistics?: Partial<ModuleStatistics>) => renderToStaticMarkup(createElement(CardStats, { statistics: statistics as ModuleStatistics | undefined }))
+    expect(stats({ worksReports: 0, likes: 0, downloads: 0 })).toBe('')
+    const some = stats({ worksReports: 0, likes: 2, downloads: 0 })
+    expect(some).toContain('likes')
+    expect(some).not.toContain('download')
+    expect(some).not.toContain('module-works-count')
+    expect(stats().match(/—/g)).toHaveLength(3)
+  })
+
   it('names the level on the footer and draws the three-step meter for every grade except a confirmed bug', () => {
     for (const [level, label] of [['limited', 'Limited testing'], ['in-use', 'In regular use'], ['proven', 'Widely used'], ['pending', 'Build pending']] as const) {
       const html = render(grade(level))

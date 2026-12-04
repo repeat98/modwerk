@@ -171,6 +171,12 @@ class ArchivePin(unittest.TestCase):
             tools.fetch_archive(dict(self.entry, sha256="0" * 64), self.base)
         self.assertEqual(list(self.base.iterdir()), [])
 
+    def test_a_missing_archive_names_its_address(self):
+        gone = (self.temp / "ziddle-0.zip").as_uri()
+        with self.assertRaisesRegex(ValueError, "Cannot fetch " + gone):
+            tools.fetch_archive(dict(self.entry, archive=gone), self.base)
+        self.assertEqual(list(self.base.iterdir()), [])
+
     def test_the_ziddle_pin_is_berbasofts_source_archive(self):
         pin = json.loads(tools.PINS.read_text())["ziddle"]
         self.assertRegex(pin["archive"], r"^https://berbasoft\.com/ziddle/ziddle-\d+\.zip$")

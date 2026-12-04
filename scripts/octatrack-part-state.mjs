@@ -61,8 +61,11 @@ export async function readStart(send, { banks = [] } = {}) {
   else if (!at.stopped) state.summary = `${name}: working = saved; not saved once, as the transport was playing, so after a RAM boot its RELOAD at the end can be refused`
   else {
     await send('NO w200 savepart')
-    const [now] = await copies(send, at.bank, [at.part])
+    const after = await copies(send, at.bank), now = after[at.part]
     if (now.working !== start.saved || now.saved !== start.saved) throw new Error(`Saving ${name}, so that RELOAD works at the end, changed it: check the unit before going on`)
+    // SAVE ALL is the row below SAVE: the other Parts' saved copies must be as they were too
+    const other = after.find((part, i) => i !== at.part && part.saved !== state.banks[at.bank][i].saved)
+    if (other) throw new Error(`Saving ${name} changed the saved copy of Part ${other.part} too (SAVE ALL instead of SAVE?): check the unit before going on`)
     state.saved = true
     state.summary = `${name}: working = saved, saved once so that RELOAD works at the end`
   }
