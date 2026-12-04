@@ -43,7 +43,7 @@ LOCK_KEY = 'elekloader_store'          # the lockfile's format marker (a field n
 DEVICES = {
     'analog-rytm-mk2': {
         'fixed': {'sound': 24, 'kit': 64, 'global': 40},
-        'core_fixed': (('0.3', {'sound': 56}), ('0.7.2', {'sound': 64})),   # room from that core's version on (0.7.2: Modwerk's base)
+        'core_fixed': (('0.3', {'sound': 56}),),     # room from that core's version on
         'live': {'track': 512, 'pattern': 512},     # most bits the split can give one item
         'store': 4352 - 10,                          # bytes after the store's header
         'items': {'track': 129 * 13, 'pattern': 129},

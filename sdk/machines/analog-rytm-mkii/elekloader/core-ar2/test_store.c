@@ -3,7 +3,7 @@
 //     cc -std=c99 -Wall -Wextra -Werror -pedantic -DMODWERK_HOST test_store.c -o t && ./t
 // The project images, the live project and the live global slots are host buffers; the stock routines store.c
 // wraps are stubs. Every offset checked here is written out from the format, not taken from store.c, so the test
-// pins the bytes a saved project holds: the tagged store's header and formula, the stored sound's +0x70..+0x7b and +0x65,
+// pins the bytes a saved project holds: the tagged store's header and formula, the stored sound's +0x70..+0x7b,
 // the stored kit's FX record + 0x50..+0x5c, the global slots' five spare bytes, and which data loads as zeros.
 
 #include <stdint.h>
@@ -46,7 +46,7 @@ void (*const ev_project[])(int, unsigned) = { on_project, 0 };
 
 // stock's own work: stubs (stock's sound load leaves the route amounts' low bytes 0)
 int st_sound_save_body(u8 *d, u8 *l, int a) { (void)d; (void)l; (void)a; return 11; }
-int st_sound_load_body(u8 *l, u8 *s) { (void)s; for (int k = 0; k < 4; k++) l[0x71 + 3 * k] = l[0x8d + 3 * k] = 0; return 12; }
+int st_sound_load_body(u8 *l, u8 *s) { (void)s; for (int k = 0; k < 4; k++) l[0x71 + 3 * k] = 0; return 12; }
 int st_pat_save_body(u8 *d, u8 *l, int a) { (void)d; (void)l; (void)a; return 13; }
 int st_pat_load_body(u8 *l, u8 *s) { (void)l; (void)s; return 14; }
 int st_kit_save_body(u8 *d, u8 *l, int a) { (void)d; (void)l; (void)a; return 15; }
@@ -132,38 +132,34 @@ int main(void)
     CHECK(*tagged(IMG_S, 3880) == 0x7a && core_store_get(FIELD(STORE_PROJECT, 3, 1), 0, 0) == 7);
     CHECK(core_store_get(FIELD(0, 8, 0), host_lp, 0) == 0 && core_store_get(FIELD(7, 8, 0), host_lp, 0) == 0);
 
-    // sound: live bytes +0x6d..+0x6f and the route amounts' low bytes (four velocity routes, the first aftertouch
-    // route); a pool sound writes through to S
+    // sound: live bytes +0x6d..+0x6f and the route amounts' low bytes; a pool sound writes through to S
     unsigned char *pool5 = host_lp + 0xb4b27c + 152 * 5;
     core_store_set(FIELD(STORE_SOUND, 32, 0), pool5, 0, 0x11223344);
-    core_store_set(FIELD(STORE_SOUND, 32, 32), pool5, 0, 0x55667789);
-    const unsigned live_at[8] = { 0x6d, 0x6e, 0x6f, 0x71, 0x74, 0x77, 0x7a, 0x8d };
-    const unsigned char sound_bytes[8] = { 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x89 };
-    for (int k = 0; k < 8; k++)
+    core_store_set(FIELD(STORE_SOUND, 24, 32), pool5, 0, 0x556677);
+    const unsigned live_at[7] = { 0x6d, 0x6e, 0x6f, 0x71, 0x74, 0x77, 0x7a };
+    const unsigned char sound_bytes[7] = { 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77 };
+    for (int k = 0; k < 7; k++)
         CHECK(pool5[live_at[k]] == sound_bytes[k]);
-    CHECK(pool5[0x8c] == 0 && pool5[0x8e] == 0 && pool5[0x90] == 0);  // the routes' own bytes are not touched
     unsigned char *stored5 = IMG_S + 0x1f4397 + 162 * 5;
     const unsigned char stored_sound[12] = { 0x11, 0x22, 0x33, 0x1a, 0x2b, 0x3c, 0x4d, 3, 0x44, 0x55, 0x66, 0x77 };
     CHECK(memcmp(stored5 + 0x70, stored_sound, 12) == 0);
-    CHECK(stored5[0x65] == 0x89 && stored5[0x64] == 0 && stored5[0x66] == 0);  // the eighth byte, beside LFO DST's
     CHECK(core_store_get(FIELD(STORE_SOUND, 16, 24), pool5, 0) == 0x4455);
     CHECK(core_store_get(FIELD(STORE_SOUND, 8, 0), 0, 0) == 0);
 
     // sound save and load, both directions: what the core writes, and stored bytes written out by hand
     unsigned char rec[162] = { 0 }, live[152] = { 0 };
-    CHECK(st_sound_save(rec, pool5, 0) == 11 && memcmp(rec + 0x70, stored_sound, 12) == 0 && rec[0x65] == 0x89);
+    CHECK(st_sound_save(rec, pool5, 0) == 11 && memcmp(rec + 0x70, stored_sound, 12) == 0);
     CHECK(st_sound_load(live, rec) == 12);
-    for (int k = 0; k < 8; k++)
+    for (int k = 0; k < 7; k++)
         CHECK(live[live_at[k]] == sound_bytes[k]);
     memcpy(rec + 0x70, stored_sound, 12);
-    rec[0x65] = 0x89;
     put32(rec + 0x73, OLD_ID);                                     // an ancestor layout loads too
     memset(live, 0, sizeof live);
     st_sound_load(live, rec);
-    CHECK(live[0x7a] == 0x77 && live[0x6d] == 0x11 && live[0x8d] == 0x89);
+    CHECK(live[0x7a] == 0x77 && live[0x6d] == 0x11);
     rec[0x77] = 2;                                                 // another generation: zeros
     st_sound_load(live, rec);
-    for (int k = 0; k < 8; k++)
+    for (int k = 0; k < 7; k++)
         CHECK(live[live_at[k]] == 0);
     rec[0x77] = 3;
     put32(rec + 0x73, 0x99999999);                                 // an unknown layout: zeros
@@ -176,7 +172,7 @@ int main(void)
     st_image = IMG_S;
     memset(pool5 + 0x60, 0xee, 0x30);
     st_sound_init(pool5, 0, 0, 0);
-    for (int k = 0; k < 8; k++)
+    for (int k = 0; k < 7; k++)
         CHECK(pool5[live_at[k]] == 0);
     CHECK(pool5[0x70] == 0xee && pool5[0x72] == 0xee);
 
@@ -293,9 +289,6 @@ int main(void)
     header(IMG_F, ID, gens);
     IMG_F[0x1f9dee + 80 * 3 + 0x4f] = 0x3f;
     IMG_F[0x1f4397 + 162 * 127 + 0x7b] = 0x5d;
-    IMG_F[0x1f4397 + 162 * 127 + 0x65] = 0x5e;                     // the eighth sound byte, and not its neighbour
-    IMG_F[0x1f4397 + 162 * 127 + 0x64] = 0x5f;
-    IMG_F[0x19d3fb + 46 + 162 * 11 + 0x65] = 0x7e;
     IMG_F[0x19d3fb + 2610 * 127 + 0x822] = 0x6e;
     IMG_F[0x19d3fb + 46 + 162 * 11 + 0x70] = 0x7f;
     IMG_F[0x19c9c5 + 0x816] = 0x80;
@@ -303,8 +296,6 @@ int main(void)
     CHECK(st_file_save(IMG_F, host_lp, 0, 0x02 | 0x04 | 0x08 | 0x20, 0) == 1 && saved && st_image == IMG_S);
     CHECK(IMG_S[0x1f9dee + 80 * 3 + 0x4f] == 0x3f && IMG_S[0x1f4397 + 162 * 127 + 0x7b] == 0x5d);
     CHECK(IMG_S[0x19d3fb + 2610 * 127 + 0x822] == 0x6e && IMG_S[0x19d3fb + 46 + 162 * 11 + 0x70] == 0x7f);
-    CHECK(IMG_S[0x1f4397 + 162 * 127 + 0x65] == 0x5e && IMG_S[0x1f4397 + 162 * 127 + 0x64] != 0x5f);
-    CHECK(IMG_S[0x19d3fb + 46 + 162 * 11 + 0x65] == 0x7e);
     CHECK(IMG_S[0x19c9c5 + 0x816] == 0x42 && *tagged(IMG_S, 4351) == 0x66);
     CHECK(IMG_S[0x19d3fb + 46 + 0x6f] == 0);                       // only the core's bytes are copied
     put32(IMG_F + 0x19d3f7, 3);

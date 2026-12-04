@@ -48,12 +48,6 @@
   "AT_ROUTE_RET": "0x40033926",
   "SOUND_CHANGED": "0x401cb88c",
   "ROUTE_DEFAULTS": "0x4001224e",
-  "AT_PUSH_RET": "0x4011f6d2",
-  "AT_GET_RET": "0x40033a9e",
-  "AT_SET_RET": "0x40033a26",
-  "AT_DEFAULTS": "0x40012282",
-  "EDIT_LIST_RET": "0x400bd47a",
-  "EDIT_ONE_RET": "0x400bd5ac",
   "PAGE_INFO_RET": "0x400ff5e6",
   "PAGE_BOUND": "11",
   "GET_RET": "0x4003846a",
@@ -354,48 +348,6 @@
    "stock": "4eb94001224e",
    "op": "keep2",
    "target": "st_vel_defaults"
-  },
-  {
-   "addr": "0x4011f6cc",
-   "stock": "30aa008c2240",
-   "op": "jmp",
-   "target": "st_at_push"
-  },
-  {
-   "addr": "0x40033a90",
-   "stock": "41f3ba00588f",
-   "op": "jmp",
-   "target": "st_at_get"
-  },
-  {
-   "addr": "0x40033a1c",
-   "stock": "31810800203c401cb88c",
-   "op": "jmp",
-   "target": "st_at_set"
-  },
-  {
-   "addr": "0x400bd090",
-   "stock": "487940012282",
-   "op": "keep2",
-   "target": "st_at_defaults"
-  },
-  {
-   "addr": "0x400bd1a0",
-   "stock": "487940012282",
-   "op": "keep2",
-   "target": "st_at_defaults"
-  },
-  {
-   "addr": "0x400bd4c4",
-   "stock": "37825a1c60b0",
-   "op": "jmp",
-   "target": "st_edit_list"
-  },
-  {
-   "addr": "0x400bd536",
-   "stock": "3782ea1c6070",
-   "op": "jmp",
-   "target": "st_edit_one"
   },
   {
    "addr": "0x400ff5e0",

@@ -33,14 +33,9 @@
  * lanes opens on stock alone with its stock locks, and stock frees the lanes
  * at its next save.
  *
- * The sound tracks' word 0 is the base's too: it holds the handle of a step's extra locks (xlocks.c, which
- * writes its lanes from the three routines here).
- *
  * Stock's every-lock save scans the whole table in the UI task; for that pass
- * the four words, and the sound tracks' word 0, read 0xFFFF, so a trig that
- * fires within it plays them as unlocked once. Stock would give each sound
- * track's word 0 two of the 72 lanes (slot 41 and its fine lane) ahead of the
- * locks that follow, and drop a real lock past 72 for it.
+ * the four words read 0xFFFF, so an FX trig that fires within it plays them as
+ * unlocked once.
  */
 #include <stdint.h>
 
@@ -59,20 +54,10 @@
 extern int lk_save_one_body(uint8_t *lanes, uint8_t *live, int a, int word, int track);
 extern int lk_save_all_body(uint8_t *lanes, uint8_t *live, int a);
 extern int lk_load_body(uint8_t *live, uint8_t *lanes);
-/* xlocks.c: the sound tracks' word 0, which holds a step's extra locks */
-extern int mw_xl_save_track(uint8_t *lanes, uint8_t *live, int track);
-extern void mw_xl_save_all(uint8_t *lanes, uint8_t *live);
-extern void mw_xl_load(uint8_t *live, const uint8_t *lanes);
 
 static volatile uint16_t *word_at(uint8_t *live, int step, int w)
 {
     return (volatile uint16_t *)(live + TRACK_BYTES * TRACK_FX + STEP_BYTES * step + 2 * w);
-}
-
-/* a sound track's word 0 */
-static volatile uint16_t *word0_at(uint8_t *live, int track, int step)
-{
-    return (volatile uint16_t *)(live + TRACK_BYTES * track + STEP_BYTES * step);
 }
 
 static volatile uint32_t *count_at(uint8_t *live, int step)
@@ -154,17 +139,13 @@ int core_lk_save_one(uint8_t *lanes, uint8_t *live, int a, int word, int track)
         save_word(lanes, live, word);
         return 1;
     }
-    if (track >= 0 && track < TRACK_FX && word == 0 && lanes && live) {
-        mw_xl_save_track(lanes, live, track);
-        return 1;
-    }
     return lk_save_one_body(lanes, live, a, word, track);
 }
 
 int core_lk_save_all(uint8_t *lanes, uint8_t *live, int a)
 {
-    static uint16_t keep[STEPS][WORDS], keep0[TRACK_FX][STEPS];
-    int s, w, r, t;
+    static uint16_t keep[STEPS][WORDS];
+    int s, w, r;
     if (!lanes || !live)
         return lk_save_all_body(lanes, live, a);
     for (s = 0; s < STEPS; s++)
@@ -172,23 +153,13 @@ int core_lk_save_all(uint8_t *lanes, uint8_t *live, int a)
             keep[s][w] = *word_at(live, s, WORD_FIRST + w);
             *word_at(live, s, WORD_FIRST + w) = 0xffff;
         }
-    for (t = 0; t < TRACK_FX; t++)
-        for (s = 0; s < STEPS; s++) {
-            keep0[t][s] = *word0_at(live, t, s);
-            *word0_at(live, t, s) = 0xffff;
-        }
     r = lk_save_all_body(lanes, live, a);
-    for (t = 0; t < TRACK_FX; t++)
-        for (s = 0; s < STEPS; s++)
-            *word0_at(live, t, s) = keep0[t][s];
     for (s = 0; s < STEPS; s++)
         for (w = 0; w < WORDS; w++)
             *word_at(live, s, WORD_FIRST + w) = keep[s][w];
-    if (r & 0xff) {
+    if (r & 0xff)
         for (w = 0; w < WORDS; w++)
             save_word(lanes, live, WORD_FIRST + w);
-        mw_xl_save_all(lanes, live);
-    }
     return r;
 }
 
@@ -209,6 +180,5 @@ int core_lk_load(uint8_t *live, uint8_t *lanes)
             ++*count_at(live, s);
         }
     }
-    mw_xl_load(live, lanes);
     return r;
 }

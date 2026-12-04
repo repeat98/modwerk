@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Modwerk's Analog Rytm MKII base: digital voices (modwerk/voice.h).
+// Modwerk's Analog Rytm MKII base: digital voices (modwerk/voice.h) and the hook
+// ev_sound_applied.
 //
 // A digital voice writes the physical voice's own stream, 32 longs a block at
 // 0x80006bf8 + 128v, which stock's mixer (0x4010ea98) sends to that voice's analog
@@ -10,8 +11,8 @@
 //
 // The type of a digital voice (808 / 909, say) is a 3-bit field of the sound. Stock
 // applies a sound to a track in one routine (kit and sound loads, a trig's sound
-// lock, SOUND SETTINGS); the base's hook there (ev_sound_applied, every variant) keeps
-// each track's type (mw_voice_applied, subscribed at order 0: before any module's handler).
+// lock, SOUND SETTINGS); the base's gate there (voice.s) keeps each track's type and
+// calls ev_sound_applied's subscribers with the sound and the track.
 
 #include <stdint.h>
 #include "analog-rytm-mk2/pages.h"
@@ -90,6 +91,7 @@ typedef word_t (*text_font_t)(void *ctx);
 STORE_FIELD(mw_voice_type);         // sound, 3 bits
 
 extern const struct mw_voice *const mw_voices[];
+extern void (*const ev_sound_applied[])(void *sound, int track);
 
 volatile struct mw_voice_meters mw_voice_meter = { 0xab0cc0de, { { 0, 0, 0 } } };
 
@@ -289,14 +291,17 @@ void mw_voice_render_out(void)
 // send-bus set without one behaves as it did before the voices.
 #define NO_VOICES (!mw_voices[0])
 
-// ---------------------------------------------------------------- the track's type
+// ---------------------------------------------------------------- ev_sound_applied
 
-// ev_sound_applied, order 0 (base.json's add): stock applied a sound to a track. The track's type, before any
-// module's handler runs.
+// From voice.s, at stock's routine that applies a sound to a track (a2 the sound,
+// d2 the track): the track's type, then every subscriber.
 void mw_voice_applied(void *sound, int track)
 {
+    void (*const *f)(void *, int);
     if (!NO_VOICES && sound && (unsigned)track < TRACKS)
         type_of[track] = (uint8_t)core_store_get(STORE(mw_voice_type), sound, 0);
+    for (f = ev_sound_applied; *f; f++)
+        (*f)(sound, track);
 }
 
 // ---------------------------------------------------------------- the page

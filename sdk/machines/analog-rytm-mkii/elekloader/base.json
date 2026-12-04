@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "about": "Modwerk's Analog Rytm MKII base, built by npm run machine:base -- analog-rytm-mkii: Modwerk's own core (core-ar2/: mod storage, pages, page-key lists, machines, the audio load and the restart drain, with the same sites, exports, imports and tables as core-ar2 0.7, which it is checked against) and hook bus (core/core.s, settings.s, render.s), with the core's stock addresses in common.cflags and Modwerk's sources in base/ added on top: in every variant (common) the machine list's sections (mw_machine_sections), the delay and reverb sends' hook (ev_fx_sends, base/fxsends.s), the FX track's edit save of words 38 to 41, which stock writes over the delay's TIME (base/fxguard.s), and their step locks (the FX track's lock words, base/locks.c), the lean engine (base/perf-*: the audio interrupt's work that cannot change the block is left out, the CPU/OVR mark and the screen rate under a backed-up UI; elekloader/README.md), pad pressure (base/pad-pressure.s: a held pad's pressure reaches the sound's aftertouch and MIDI during a retrig roll, and CHROMATIC pads send it on the played note), the performance and scene edit redraw (base/edit-redraw.s), and the USB link's part for musicians' units (base/link.c, load.c, diag.c: identity, load and log; LINK.md), and in send-bus (add) the send bus with its return, its pages and the FX list (mw_fx) send effects contribute to, and digital voices (mw_voices); every variant has the hook ev_sound_applied (base/sound-applied.s, .c), which the voices subscribe to at order 0 and so read first, and ev_params (base/params.s), where every track's parameter words are final but for stock's LFOs. A site names the stock bytes it replaces by length and SHA-256; the build fills them from the user's OS. It comes in three variants: send-bus (the default, with add), voices (add without what its leave names: the send bus, its pages, its clock and the FX list, so a set with a digital voice machine and no send effect keeps the voices and pays nothing for a bus it does not use) and plain (the core with common alone, for a build with neither, which then pays none of add's cost). npm run machine:base -- analog-rytm-mkii --dev also builds each variant with dev on top: the link's development part (keys, encoders, screen, memory, flash and RAM boot; base/link-dev.s, MODWERK_DEV) and the runtime loader (base/runtime.c, modules.c and sdk/runtime, MODWERK_RUNTIME: modules on trial), for test images only, never a release. The loader moves to common once sdk/runtime is GPL-2.0-or-later, as a release set may hold GPL-2.0-only modules. Its version is 0.7.2 (version below): from 0.7.1 on the builder links a set in the 3.7 MiB mod area 0x47B50000-0x47F00000 (the Rytm's coreDdr, src/engine/elektron/devices.ts), where the send bus's work area ends (sendbus.c's MODS_END); a 0.7 base keeps 0x47BE0000-0x47C00000. From 0.7.2 on a sound keeps 64 bits of mod storage, not 56 (core-ar2/store.c, route.s: the eighth byte; the builders' store.py and store.ts give the room by this version).",
+  "about": "Modwerk's Analog Rytm MKII base, built by npm run machine:base -- analog-rytm-mkii: Modwerk's own core (core-ar2/: mod storage, pages, page-key lists, machines, the audio load and the restart drain, with the same sites, exports, imports and tables as core-ar2 0.7, which it is checked against) and hook bus (core/core.s, settings.s, render.s), with the core's stock addresses in common.cflags and Modwerk's sources in base/ added on top: in every variant (common) the machine list's sections (mw_machine_sections), the delay and reverb sends' hook (ev_fx_sends, base/fxsends.s), the FX track's edit save of words 38 to 41, which stock writes over the delay's TIME (base/fxguard.s), and their step locks (the FX track's lock words, base/locks.c), the lean engine (base/perf-*: the audio interrupt's work that cannot change the block is left out, the CPU/OVR mark and the screen rate under a backed-up UI; elekloader/README.md), pad pressure (base/pad-pressure.s: a held pad's pressure reaches the sound's aftertouch and MIDI during a retrig roll, and CHROMATIC pads send it on the played note), the performance and scene edit redraw (base/edit-redraw.s), and the USB link's part for musicians' units (base/link.c, load.c, diag.c: identity, load and log; LINK.md), and in send-bus (add) the send bus with its return, its pages and the FX list (mw_fx) send effects contribute to, and digital voices (mw_voices) with the hook ev_sound_applied. A site names the stock bytes it replaces by length and SHA-256; the build fills them from the user's OS. It comes in three variants: send-bus (the default, with add), voices (add without what its leave names: the send bus, its pages, its clock and the FX list, so a set with a digital voice machine and no send effect keeps the voices and pays nothing for a bus it does not use) and plain (the core with common alone, for a build with neither, which then pays none of add's cost). npm run machine:base -- analog-rytm-mkii --dev also builds each variant with dev on top: the link's development part (keys, encoders, screen, memory, flash and RAM boot; base/link-dev.s, MODWERK_DEV) and the runtime loader (base/runtime.c, modules.c and sdk/runtime, MODWERK_RUNTIME: modules on trial), for test images only, never a release. The loader moves to common once sdk/runtime is GPL-2.0-or-later, as a release set may hold GPL-2.0-only modules. Its version is 0.7.1 (version below): from that version on the builder links a set in the 3.7 MiB mod area 0x47B50000-0x47F00000 (the Rytm's coreDdr, src/engine/elektron/devices.ts), where the send bus's work area ends (sendbus.c's MODS_END); a 0.7 base keeps 0x47BE0000-0x47C00000.",
   "core": "core-ar2",
-  "version": "0.7.2",
+  "version": "0.7.1",
   "include": "sdk/machines/analog-rytm-mkii/include",
   "os": "1.74",
   "toolchain": {
@@ -38,14 +38,9 @@
       "../base/fxguard.s",
       "../base/locks.c",
       "../base/locks.s",
-      "../base/xlocks.c",
-      "../base/xlocks.s",
       "../base/perf-sample-voices.s",
       "../base/perf-effects.s",
       "../base/perf-modulation.s",
-      "../base/params.s",
-      "../base/sound-applied.s",
-      "../base/sound-applied.c",
       "../base/perf-engine.s",
       "../base/perf-cpu-mark.c",
       "../base/perf-screen-rate.c",
@@ -346,41 +341,6 @@
         "stockSha256": "b53d75034fecf8309dbb02802961868579be15db8fe3165ad3123f52c2a9c36c",
         "op": "jmp",
         "target": "core_lk_load"
-      },
-      {
-        "addr": "0x400a98b4",
-        "len": 8,
-        "stockSha256": "efa23c0a55aebcd8ffb29c8ba97d3970d8e88ed9c16272d7b5ea0b4e8309ecf5",
-        "op": "jmp",
-        "target": "mw_lockp_get"
-      },
-      {
-        "addr": "0x400a9926",
-        "len": 8,
-        "stockSha256": "ba7573adceae0b4d98e7fca043628b41525f9bf3ec50663e051c89a57a79cb35",
-        "op": "jmp",
-        "target": "mw_lockp_set"
-      },
-      {
-        "addr": "0x400a99c2",
-        "len": 8,
-        "stockSha256": "efa23c0a55aebcd8ffb29c8ba97d3970d8e88ed9c16272d7b5ea0b4e8309ecf5",
-        "op": "jmp",
-        "target": "mw_lockp_clear"
-      },
-      {
-        "addr": "0x40121014",
-        "len": 6,
-        "stockSha256": "43f5542bb88dc31f759c7635119e0e075e6d0d16fbd8edae834cbeb94d9815ba",
-        "op": "jsr",
-        "target": "mw_params_site"
-      },
-      {
-        "addr": "0x4011f654",
-        "len": 6,
-        "stockSha256": "8d753c8b075b6816018e083a569be977258c02b63721ca61e82d721ccd63c61b",
-        "op": "jsr",
-        "target": "mw_sound_applied_gate"
       }
     ],
     "cflags": [
@@ -479,8 +439,7 @@
       "LE_SMO": "1",
       "mw_link_router_resume": "0x40083de0",
       "mw_boot_data": "0x400007e4",
-      "mw_boot_bss": "0x4000083a",
-      "PARAMS_TEMPO": "0x40287ffc"
+      "mw_boot_bss": "0x4000083a"
     },
     "subscribe": [
       {
@@ -517,10 +476,7 @@
     "collections": {
       "mw_machine_sections": 4,
       "ev_amp_record": 4,
-      "ev_fx_sends": 4,
-      "ev_params": 4,
-      "ev_sound_applied": 4,
-      "mw_lock_params": 4
+      "ev_fx_sends": 4
     }
   },
   "reference": {
@@ -543,7 +499,8 @@
       "../base/clock.c",
       "../base/sendbus.c",
       "../base/sendbus.s",
-      "../base/voice.c"
+      "../base/voice.c",
+      "../base/voice.s"
     ],
     "sites": [
       {
@@ -568,6 +525,13 @@
         "new": "ffffffff",
         "kind": "data",
         "stockSha256": "e084a105a7b7d599b8346d3cba5ac51b756d7e29c7ef77fd9eff31fdeae31389"
+      },
+      {
+        "addr": "0x4011f654",
+        "len": 6,
+        "stockSha256": "8d753c8b075b6816018e083a569be977258c02b63721ca61e82d721ccd63c61b",
+        "op": "jsr",
+        "target": "mw_voice_applied_gate"
       },
       {
         "addr": "0x400fb274",
@@ -685,11 +649,6 @@
         "order": 50
       },
       {
-        "event": "ev_sound_applied",
-        "fn": "mw_voice_applied",
-        "order": 0
-      },
-      {
         "event": "ev_render_out",
         "fn": "mw_voice_render_out",
         "order": 50
@@ -777,7 +736,8 @@
     ],
     "collections": {
       "mw_fx": 4,
-      "mw_voices": 4
+      "mw_voices": 4,
+      "ev_sound_applied": 4
     },
     "storage": [
       {
