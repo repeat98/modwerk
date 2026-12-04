@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#138a7a;mix-blend-mode:multiply}.p{fill:#e9e3d6}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <pattern id="sleeve-ht-114" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-114" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="114"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-114" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="154" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-114)">
+    <circle class="k" cx="78" cy="82" r="44"/>
+    <rect class="k" x="140" y="24" width="24" height="24" rx="4"/>
+    <rect class="k" x="171" y="24" width="24" height="24" rx="4"/>
+    <rect class="k" x="202" y="24" width="24" height="24" rx="4"/>
+    <rect class="k" x="233" y="24" width="24" height="24" rx="4"/>
+    <rect class="k" x="140" y="55" width="24" height="24" rx="4"/>
+    <rect class="k" x="171" y="55" width="24" height="24" rx="4"/>
+    <rect class="k" x="202" y="55" width="24" height="24" rx="4"/>
+    <rect fill="url(#sleeve-ht-114)" x="233" y="55" width="24" height="24" rx="4"/>
+    <rect class="k" x="140" y="86" width="24" height="24" rx="4"/>
+    <rect class="k" x="171" y="86" width="24" height="24" rx="4"/>
+    <rect class="k" x="202" y="86" width="24" height="24" rx="4"/>
+    <rect class="k" x="233" y="86" width="24" height="24" rx="4"/>
+    <rect class="k" x="140" y="117" width="24" height="24" rx="4"/>
+    <rect class="k" x="171" y="117" width="24" height="24" rx="4"/>
+    <rect class="k" x="202" y="117" width="24" height="24" rx="4"/>
+    <rect class="k" x="233" y="117" width="24" height="24" rx="4"/>
+    <rect class="s" x="-14" y="-14" width="28" height="28" rx="5" transform="translate(270 50) rotate(16)"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-114)"/>
+</svg>
