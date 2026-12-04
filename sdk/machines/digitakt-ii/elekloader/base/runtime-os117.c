@@ -24,7 +24,9 @@
 #include "loader.h"
 #include "context.h"
 
+#ifndef U32
 #define U32(a) (*(volatile uint32_t *)(uintptr_t)(a))
+#endif
 #define ALIAS 0x08000000u        /* HYPOTHESIS: the Digitone II's, same SoC; unverified on the Digitakt II */
 #define CURRENT_TCB 0x47db3f64u
 #define READY_LISTS 0x47db3f24u  /* sixteen heads, one a priority */
@@ -89,16 +91,19 @@ static const struct { uint32_t tcb, stack, size; } tasks[] = {
     {0x44e15c34u, 0x44e15c88u, 0x8000u},  /* 3, 0x40120e68 */
     {0x47de1e28u, 0x44e3bc74u, 0x4000u},  /* 8, 0x4012d4b0 */
     {0x44e46564u, 0x44e465b8u, 0x4000u},  /* 6, 0x40133896 */
-    {0x44e4afd4u, 0x44e5d448u, 0x8000u},  /* 5, 0x40135218 */
+    {0x44e4aeecu, 0x44e4b448u, 0x8000u},  /* 4, 0x40135334: three records TCB_STRIDE apart, kept in address order */
     {0x44e4af60u, 0x44e54448u, 0x8000u},  /* 4, 0x401352a0 */
-    {0x44e4aeecu, 0x44e4b448u, 0x8000u},  /* 4, 0x40135334 */
+    {0x44e4afd4u, 0x44e5d448u, 0x8000u},  /* 5, 0x40135218 */
     {0x405a0ef0u, 0x405a0f44u, 0x4000u},  /* 5, 0x40153c56 */
 };
 #define TASKS (sizeof tasks / sizeof tasks[0])
-/* Each created task needs a stack and a register span, the current task its entry snapshot instead: 2 * TASKS spans.
- * The shared loader reports RUNTIME_PAUSED (32), two short, so once all 17 tasks exist paused() answers max + 1 and the
- * loader refuses every change (fail closed). Raising it is a shared loader.h change, and so a new Octatrack base: it is
- * proposed on #2443, not made here. */
+/* Each created task needs a stack and a register span, the current task its entry snapshot instead: 2 * TASKS = 34
+ * spans, and the shared loader takes RUNTIME_PAUSED (32). So two kinds of neighbours share a span, both by a few
+ * words of the kernel's own task records: registers of records TCB_STRIDE apart (the three at 0x44e4aeec), the current
+ * task's stale ones included when that costs no span, and a stack that ends at its own record (0x4314d558) with that
+ * record's registers. The loader treats every scanned word as a possible reference (it keeps memory or refuses), so
+ * more words can only refuse more. With all 17 tasks: 31 spans, 32 when the current task is one of those four. */
+#define TCB_STRIDE 0x74u
 #define CREATED(i) (U32(tasks[i].tcb + 8u) != 0u) /* task_create sets the list head at +8 */
 
 static int known(uint32_t tcb)
@@ -123,20 +128,35 @@ static int ready_tasks_known(void)
 
 unsigned modwerk_machine_paused(struct runtime_span *span, unsigned max, const struct runtime_context *context)
 {
-    uint32_t current = U32(CURRENT_TCB);
-    unsigned n = 0;
+    uint32_t current = U32(CURRENT_TCB), last = 0;
+    unsigned n = 0, stack_at[TASKS];
     if (!context || !max || !known(current) || !ready_tasks_known()) return max + 1u;
     span[n++] = (struct runtime_span){(const uint8_t *)context->registers, (const uint8_t *)(context->registers + 16)};
     for (unsigned i = 0; i < TASKS; ++i) {
         if (!CREATED(i)) continue;
         uint32_t top = tasks[i].stack + tasks[i].size;
         uint32_t saved = tasks[i].tcb == current ? context->registers[15] : U32(tasks[i].tcb + TCB_SP);
-        unsigned needed = tasks[i].tcb == current ? 1u : 2u;
-        if (saved < tasks[i].stack || saved > top || needed > max - n) return max + 1u;
+        if (saved < tasks[i].stack || saved > top || n >= max) return max + 1u;
+        stack_at[i] = n;
         span[n++] = (struct runtime_span){(const uint8_t *)(uintptr_t)saved, (const uint8_t *)(uintptr_t)top};
-        if (tasks[i].tcb != current)
-            span[n++] = (struct runtime_span){(const uint8_t *)(uintptr_t)(tasks[i].tcb + TCB_REGISTERS),
-                                              (const uint8_t *)(uintptr_t)(tasks[i].tcb + TCB_SP + 4u)};
+    }
+    for (unsigned i = 0; i < TASKS; ++i) {
+        if (!CREATED(i)) continue;
+        uint32_t tcb = tasks[i].tcb;
+        const uint8_t *from = (const uint8_t *)(uintptr_t)(tcb + TCB_REGISTERS), *to = (const uint8_t *)(uintptr_t)(tcb + TCB_SP + 4u);
+        if (tasks[i].stack + tasks[i].size == tcb) {        /* the stack runs up to its own record */
+            span[stack_at[i]].to = to;
+            continue;
+        }
+        if (last && tcb == last + TCB_STRIDE && span[n - 1].to == (const uint8_t *)(uintptr_t)(last + TCB_SP + 4u)) {
+            span[n - 1].to = to;                            /* the next record: one span */
+            last = tcb;
+            continue;
+        }
+        if (tcb == current) continue;                       /* its registers are the entry snapshot */
+        if (n >= max) return max + 1u;
+        span[n++] = (struct runtime_span){from, to};
+        last = tcb;
     }
     return n;
 }

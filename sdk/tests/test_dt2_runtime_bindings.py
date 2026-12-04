@@ -37,9 +37,8 @@ class Dt2RuntimeBindings(unittest.TestCase):
     def test_stopped_state_stays_closed(self):
         self.assertIn('int modwerk_machine_stopped(void) { return 0; }', BINDINGS.read_text())
 
-    def test_too_few_paused_spans_fail_closed(self):
-        source = BINDINGS.read_text()
-        self.assertIn('if (saved < tasks[i].stack || saved > top || needed > max - n) return max + 1u;', source)
+    def test_too_many_spans_fail_closed(self):
+        self.assertEqual(BINDINGS.read_text().count('if (n >= max) return max + 1u;'), 1)
 
 
 @unittest.skipUnless(shutil.which('m68k-elf-gcc') and shutil.which('m68k-elf-ld'), 'no ColdFire toolchain')
@@ -57,6 +56,110 @@ class Dt2RuntimeBindingsBuild(unittest.TestCase):
             nm = subprocess.run(['m68k-elf-nm', '-u', tmp / 'both.o'], capture_output=True, text=True, check=True)
             missing = {line.split()[-1] for line in nm.stdout.splitlines() if line.strip()} - SUPPLIED
             self.assertEqual(missing, set(), 'machine functions the loader calls and the DT2 bindings lack')
+
+
+# Every combination of the four tasks that share spans, with the other 13 all, none or 64 fixed random sets created, and
+# every current task, against the loader's RUNTIME_PAUSED: paused() fits, covers
+# every byte the loader must scan, adds only words of the kernel's task records, and refuses (max + 1) when short.
+SPAN_HARNESS = r"""
+static unsigned created, current_task;
+static uint32_t readword(uint32_t a)
+{
+    if (a == CURRENT_TCB) return tasks[current_task].tcb;
+    for (unsigned i = 0; i < TASKS; ++i) {
+        if (!(created >> i & 1u)) continue;
+        if (a == tasks[i].tcb + 8u) return 1;
+        if (a == tasks[i].tcb + TCB_SP) return tasks[i].stack + 16u + 8u * i;
+    }
+    return 0;
+}
+static int covered(const struct runtime_span *s, unsigned n, uintptr_t lo, uintptr_t hi)
+{
+    for (unsigned k = 0; k < n; ++k) if ((uintptr_t)s[k].from <= lo && hi <= (uintptr_t)s[k].to) return 1;
+    return 0;
+}
+static int in_record(uintptr_t a)
+{
+    for (unsigned i = 0; i < TASKS; ++i) if (a >= tasks[i].tcb && a < tasks[i].tcb + TCB_STRIDE) return 1;
+    return 0;
+}
+static int extra_only_records(const struct runtime_span *e, unsigned m, uintptr_t lo, uintptr_t hi)
+{
+    for (uintptr_t a = lo; a < hi;) {
+        uintptr_t next = 0;
+        for (unsigned k = 0; k < m; ++k)
+            if ((uintptr_t)e[k].from <= a && a < (uintptr_t)e[k].to && (uintptr_t)e[k].to > next) next = (uintptr_t)e[k].to;
+        if (next) a = next;
+        else if (in_record(a)) a += 2;
+        else return 0;
+    }
+    return 1;
+}
+static unsigned special(void)
+{
+    unsigned bits = 0;
+    for (unsigned i = 0; i < TASKS; ++i)
+        if (tasks[i].stack + tasks[i].size == tasks[i].tcb || (i && tasks[i].tcb == tasks[i - 1].tcb + TCB_STRIDE)
+            || (i + 1 < TASKS && tasks[i + 1].tcb == tasks[i].tcb + TCB_STRIDE)) bits |= 1u << i;
+    return bits;
+}
+int main(void)
+{
+    struct runtime_span s[RUNTIME_PAUSED + 1], e[2 * TASKS + 1];
+    struct runtime_context ctx;
+    unsigned long cases = 0, worst = 0, bad = 0;
+    unsigned sp = special(), others[66], seed = 2525;
+    others[0] = ~sp & ((1u << TASKS) - 1u), others[1] = 0;
+    for (unsigned r = 2; r < 66; ++r) seed = seed * 1103515245u + 12345u, others[r] = (seed >> 7) & ~sp & ((1u << TASKS) - 1u);
+    if (__builtin_popcount(sp) != 4) { printf("expected four sharing tasks\n"); return 1; }
+    for (unsigned sub = 0; sub < 1u << TASKS; sub = (sub - sp) & sp) {
+        for (unsigned r = 0; r < 66; ++r) {
+            created = sub | others[r];
+            for (current_task = 0; current_task < TASKS; ++current_task) {
+                if (!(created >> current_task & 1u)) continue;
+                memset(&ctx, 0, sizeof ctx);
+                ctx.registers[15] = tasks[current_task].stack + 32u;
+                unsigned n = modwerk_machine_paused(s, RUNTIME_PAUSED, &ctx), m = 0;
+                ++cases;
+                if (n > RUNTIME_PAUSED) { ++bad; continue; }
+                if (n > worst) worst = n;
+                e[m++] = (struct runtime_span){(const uint8_t *)ctx.registers, (const uint8_t *)(ctx.registers + 16)};
+                for (unsigned i = 0; i < TASKS; ++i) {
+                    if (!(created >> i & 1u)) continue;
+                    uint32_t saved = i == current_task ? ctx.registers[15] : readword(tasks[i].tcb + TCB_SP);
+                    e[m++] = (struct runtime_span){(const uint8_t *)(uintptr_t)saved, (const uint8_t *)(uintptr_t)(tasks[i].stack + tasks[i].size)};
+                    if (i != current_task)
+                        e[m++] = (struct runtime_span){(const uint8_t *)(uintptr_t)(tasks[i].tcb + TCB_REGISTERS), (const uint8_t *)(uintptr_t)(tasks[i].tcb + TCB_SP + 4u)};
+                }
+                for (unsigned k = 0; k < m; ++k) if (!covered(s, n, (uintptr_t)e[k].from, (uintptr_t)e[k].to)) ++bad;
+                for (unsigned k = 1; k < n; ++k) if (!extra_only_records(e, m, (uintptr_t)s[k].from, (uintptr_t)s[k].to)) ++bad;
+                for (unsigned max = 1; max < n; ++max) if (modwerk_machine_paused(s, max, &ctx) != max + 1u) ++bad;
+            }
+        }
+        if (sub == sp) break;
+    }
+    printf("%lu cases, at most %lu spans, %lu failures\n", cases, worst, bad);
+    return bad != 0;
+}
+"""
+
+
+@unittest.skipUnless(shutil.which('cc'), 'no host C compiler')
+class Dt2PausedSpans(unittest.TestCase):
+    def test_every_task_set_fits_and_covers(self):
+        source = BINDINGS.read_text()
+        consts = source[source.index('#define CURRENT_TCB'):source.index('#define CODE_FROM')]
+        part = source[source.index('static const struct { uint32_t tcb'):source.index('/* No DSP code')]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / 'spans.c').write_text('#include "loader.h"\n#include <stdio.h>\n#include <string.h>\n'
+                                         'static uint32_t readword(uint32_t);\n#define U32(a) readword(a)\n'
+                                         + consts + part + SPAN_HARNESS)
+            subprocess.run(['cc', '-std=gnu11', '-O2', '-Wall', '-Werror', *INCLUDES, tmp / 'spans.c', '-o', tmp / 'spans'],
+                           check=True)
+            run = subprocess.run([tmp / 'spans'], capture_output=True, text=True, timeout=120)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            self.assertIn('at most 32 spans, 0 failures', run.stdout)
 
 
 if __name__ == '__main__':
