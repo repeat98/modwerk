@@ -105,6 +105,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 
 History, not current instructions.
 
+- [What the Octatrack's wake figure is](verification/2026-12-04-octatrack-wake-cost.md): FM Synth, Amiga, Analog BD and SYNTIZ picked from rest, already awake and twice, 4 December 2026. Only FM Synth's wake is real, and it is the awake module's cost on stock tracks, not wake work.
 - [What hurts Octatrack musicians](verification/2026-11-27-octatrack-ux-findings.md): refusals, dropped renders, late frames, sync failures and stalls on bases 0.8 to 0.8.2, recounted from shared diagnostics, Discord and the issues, 27 November 2026.
 - [Syntakt native sequencer contracts](verification/2026-11-27-syntakt-sequencer.md): native step, queued request and accepted-trigger layers, ownership and bounded test evidence for a shared provider; [OS 1.42 guard ledger](verification/2026-11-27-syntakt-sequencer-guards.json).
 - [Syntakt Project file and A/B LOAD boundaries](verification/2026-11-28-syntakt-project-lifecycle.md): full-buffer controls and native slot-128 readback after success or post-activation write failure; static, emulator and hardware limits.
