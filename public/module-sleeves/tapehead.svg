@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#e9e3d6}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <filter id="sleeve-cut-tapehead" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="25"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-tapehead" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="65" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-tapehead)">
+    <path class="k" d="M22,104L49,32L76,104Z"/>
+    <path class="k" d="M80,104L107,32L134,104Z"/>
+    <rect class="k" x="18" y="102" width="264" height="9" rx="4"/>
+    <path class="k" d="M124,110A26,26 0 0,0 176,110Z"/>
+    <path class="s" d="M164,104C170,60 174,54 184,54L202,54C212,54 216,60 222,104Z"/>
+    <path class="s" d="M226,104C232,60 236,54 246,54L264,54C274,54 278,60 284,104Z"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-tapehead)"/>
+</svg>
