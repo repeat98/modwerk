@@ -187,7 +187,8 @@ static struct ctx last;           /* the last finished bounce, for UNDO */
 static unsigned undo_ready;
 static uint8_t record_copy[TRK_BYTES];   /* the track's pattern record as it was (UNDO) */
 static uint8_t record_new[TRK_BYTES];
-static uint8_t part_copy[PART_BYTES];    /* the Part as it was (UNDO; the recorder setup on cancel) */
+static uint8_t part_copy[PART_BYTES];    /* the Part as it was before the last finished bounce (UNDO) */
+static uint8_t rec_copy[12];             /* the armed track's recorder setup, put back after the take */
 static uint8_t part_buf[PART_BYTES];
 static char note[32];                    /* a message built at run time */
 static volatile int saved_result, saved_in, wav_result, wav_in;
@@ -375,12 +376,10 @@ static void start(void)
         }
     if (recording(t)) { show("RECORDER BUSY"); return; }
     uint32_t part = part_at(&arm);
-    arm.mutes = U32(MUTES);
-    undo_ready = 0;                   /* Bounce's copy now holds this track */
-    copy(part_copy, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
-    copy(record_copy, (const volatile uint8_t *)(uintptr_t)record_at(&arm), TRK_BYTES);
+    arm.mutes = U32(MUTES);            /* the cue bits, put back after the take; UNDO's copy waits for the take */
+    copy(rec_copy, (const volatile uint8_t *)(uintptr_t)(part + P_REC + 12u * t), 12u);
 
-    copy(part_buf, part_copy, PART_BYTES);
+    copy(part_buf, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
     uint8_t *r = part_buf + P_REC + 12u * t;
     r[REC_INAB] = 0; r[REC_INCD] = 0; r[REC_RLEN] = (uint8_t)(steps - 1u);
     r[REC_SRC3] = (uint8_t)(merge ? SRC3_CUE : t + 1u); r[REC_QREC] = QREC_PLEN;
@@ -392,20 +391,42 @@ static void start(void)
     redraw();
 }
 
-/* Put back the recorder setup (and the cue bits) without any bounce. */
+/* The armed track's recorder setup back in its Part, while that bank and Part are
+ * loaded (any pattern: the setup lives in the Part). */
+static void restore_rec(void)
+{
+    unsigned t = arm.track;
+    if (U32(BANK_PTR) != arm.bank || (U8(CUR_PART) & 3u) != arm.part) return;
+    copy(part_buf, (const volatile uint8_t *)(uintptr_t)part_at(&arm), PART_BYTES);
+    for (unsigned i = 0; i < 12u; ++i) part_buf[P_REC + 12u * t + i] = rec_copy[i];
+    call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, arm.part);
+}
+
+/* Only the cue bits a merged take set go back: mutes the player changed meanwhile stay. */
+static void restore_cues(void)
+{
+    if (arm.merged == (uint8_t)(1u << arm.track)) return;
+    uint32_t mutes = (U32(MUTES) & ~0x00ff0000u) | (arm.mutes & 0x00ff0000u);
+    if (U32(MUTES) != mutes) set_mutes(mutes);
+}
+
+/* Put back the recorder setup and the cue bits without any bounce. UNDO keeps the last bounce. */
 static void cancel(const char *why)
 {
     unsigned t = arm.track;
     if (recording(t)) call3(REC_POST, t, STOP_WORD, 0);
-    struct ctx now;
-    if (current(&now) && same_place(&now, &arm)) {
-        uint32_t part = part_at(&arm);
-        copy(part_buf, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
-        for (unsigned i = 0; i < 12u; ++i) part_buf[P_REC + 12u * t + i] = part_copy[P_REC + 12u * t + i];
-        call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, arm.part);
-    }
-    if (U32(MUTES) != arm.mutes) set_mutes(arm.mutes);
+    restore_rec();
+    restore_cues();
     show(why);
+}
+
+/* The take is in: UNDO's copy is the Part, record and mutes as they are now, before the clip. */
+static void snapshot(void)
+{
+    copy(part_copy, (const volatile uint8_t *)(uintptr_t)part_at(&arm), PART_BYTES);
+    copy(record_copy, (const volatile uint8_t *)(uintptr_t)record_at(&arm), TRK_BYTES);
+    copy_ctx(&last, &arm); last.mutes = U32(MUTES);
+    undo_ready = 0;                   /* ready again once the clip is applied */
 }
 
 /* The Part and the record of a FLEX track playing the take, from the Part as
@@ -416,7 +437,7 @@ static void apply_clip(void)
     uint32_t part = part_at(&arm);
     unsigned old = U8(part + P_MACHINE + t), steps = pass_steps(&arm, &longest);
     copy(part_buf, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
-    for (unsigned i = 0; i < 12u; ++i) part_buf[P_REC + 12u * t + i] = part_copy[P_REC + 12u * t + i];
+    for (unsigned i = 0; i < 12u; ++i) part_buf[P_REC + 12u * t + i] = rec_copy[i];
     part_buf[P_MACHINE + t] = FLEX; part_buf[P_FX1 + t] = 0; part_buf[P_FX2 + t] = 0;
     part_buf[P_SLOTS + 5u * t + FLEX] = (uint8_t)(0x80u + t);
     for (unsigned k = 0; k < 12u; ++k)                      /* stock's FLEX page and setup */
@@ -433,9 +454,9 @@ static void apply_clip(void)
     if (per_track(&arm) && steps) { record_new[TRK_LEN] = (uint8_t)steps; record_new[TRK_SCALE] = 2; } /* 1X: one pass */
     write_record(&arm, record_new);
 
-    uint32_t mutes = arm.mutes | ((uint32_t)(arm.merged & (uint8_t)~(1u << t)) << 8);
+    uint32_t mutes = U32(MUTES) | ((uint32_t)(arm.merged & (uint8_t)~(1u << t)) << 8);
     if (U32(MUTES) != mutes) set_mutes(mutes);
-    copy_ctx(&last, &arm); undo_ready = 1;
+    undo_ready = 1;
 }
 
 /* The WAV. Stock names it B<track>-YYMMDD-HHMM (-2 .. -99 while that file
@@ -510,12 +531,10 @@ static void finish(void)
     unsigned t = arm.track;
     if (!current(&now) || !same_place(&now, &arm)) { cancel("PATTERN CHANGED"); return; }
     if (!U32(LIMIT + 4u * t)) { cancel("TAKE INCOMPLETE"); return; }
+    restore_rec();
+    restore_cues();
+    snapshot();
     if (modwerk_machine(part_at(&arm), t)) {   /* the take is in; the machine plays on until the player picks FLEX */
-        uint32_t part = part_at(&arm);
-        copy(part_buf, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
-        for (unsigned i = 0; i < 12u; ++i) part_buf[P_REC + 12u * t + i] = part_copy[P_REC + 12u * t + i];
-        call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, arm.part);
-        if (U32(MUTES) != arm.mutes) set_mutes(arm.mutes);
         phase = PICK_INFO; message = 0; redraw();   /* a popup says what to do, until a key */
         return;
     }
@@ -787,7 +806,7 @@ void module_draw(unsigned char *frame)
         text(frame, 10, 38, "TRIG 1-8: MERGE");
         text(frame, 10, 45, "YES: REC  NO: CLOSE");
     } else {
-        text(frame, 10, 31, phase == WAIT_PLAY ? "PRESS PLAY" : phase == ARMED ? "WAITS FOR PATTERN START" : "RECORDING ONE PASS");
+        text(frame, 10, 31, phase == WAIT_PLAY ? "PRESS PLAY" : phase == ARMED ? "WAIT" : "RECORDING ONE PASS");
         text(frame, 10, 45, "NO: CANCEL");
     }
 }
