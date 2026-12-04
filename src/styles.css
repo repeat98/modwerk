@@ -398,9 +398,9 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .share-notice { color: var(--issue-fixed); font-size: 12px; }
 .detail-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px; align-items: center; margin-bottom: 29px; }
 .detail-hero > .module-preview { height: 268px; border-radius: var(--radius-md); border: 1px solid var(--line); }
-.detail-hero .preview-label { padding: 21px 23px 0; height: 33px; font-size: 12px; }
-.detail-hero .preview-controls { padding: 0 23px 18px; height: 29px; font-size: 12px; }
-.detail-hero .signal-art { height: calc(100% - 62px); }
+/* The module page shows the whole drawing, labels included, as large as the frame allows; the corner dot and the control names under it are left out. */
+.detail-hero .preview-label, .detail-hero .preview-controls { display: none; }
+.detail-hero .signal-art { box-sizing: border-box; height: 100%; padding-block: 14px; }
 .detail-intro { min-width: 0; }
 .detail-intro > .button-quiet, .module-update-subscription { margin-top: 10px; }
 .module-update-subscription .service-note { max-width: 330px; margin: 8px 0 0; }
