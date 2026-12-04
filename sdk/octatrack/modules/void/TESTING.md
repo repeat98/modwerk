@@ -16,6 +16,20 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 | Perf stamp | `c534edb6bf36…` |
 | Session / share | `/tmp/modwerk-dev.sock` · `/tmp/void-modwerk-share.sock` |
 
+## 0.1.1-experimental — 4 December 2026 (BAL clip fix, #2610)
+
+**Not tested on a unit.** The tables below this section are for 0.1.0-experimental. Host results, `dsp_host` (patched DSP56300 tools), not hardware:
+
+| Check | 0.1.0 | 0.1.1 |
+| --- | --- | --- |
+| `verify.py` BAL 1 / 64 / 127, dry 0.95 sine at 55 Hz vs `void_ref.py` | FAIL, max 27,690 / 1,772,173 / 3,544,348 LSB | PASS, max 1 / 7 / 15 LSB |
+| `verify.py` other gates | all pass | all pass |
+| `perf.py bench` worst (dear LFO), instructions/sample | 289.1 | 293.1 |
+| `perf.py stress` four instances, per-core peak | 1156.6 | 1172.6, no clobber, guard clean |
+| Static loop span (cycle_count) | 375 | 383 (+8 words, one `asr` and one `asl` per channel on BAL and on the AB/CD blend, which SRC cannot reach yet) |
+
+CPU price and frame curve (`evidence/cpu-price.json`, `frame-cost.json`) were measured on 0.1.0 and not re-measured: +4 instructions/sample per instance (+1.4 %) may move the fourth-instance refusal margin slightly.
+
 ## On the unit — 2026-12-01 Stage 1 (agent)
 
 | | |
