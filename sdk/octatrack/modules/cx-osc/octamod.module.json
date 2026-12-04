@@ -176,88 +176,22 @@
       "USB trial: accept without boot crash, CX OSC selectable, SRC SETUP FDBK encoder E",
       "device:cx-stress: morph_zero and morph_heavy presets on T1-T3"
     ],
-    "qualification": {
-      "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "91f21f413c9155375765e52bc4bfc127420deb83e79d42c990677f17f8feb841",
-      "imageSha256": "683999d97678d9d364ae8a08984791bf8df76c88bb082f2e9826c0501a2527e5",
-      "cycles": [
-        {
-          "processor": "coldfire",
-          "worstCase": 2200,
-          "maxConfiguration": 2200,
-          "maxInstances": 1,
-          "budget": 9577,
-          "unit": "cycles/event",
-          "method": "static",
-          "conditions": {
-            "parameterExtremes": "PLAYBACK and SRC SETUP knobs at extremes; FUNC snaps on PTCH and RATO; LFO PMTR 30-34 on CX OSC. Bounds derived from guarded render peaks on the dev twin (19.4 % of a frame on T1) and the machine-render price (6 % descriptor), not a full static count of sy_render.",
-            "parameterModulation": "LFO PMTR destinations include CAR/MOD/SYMM/FDBK/PWM; morph tables and wavefolder run per sample in sy_render. device:cx-stress sweeps hot PLAYBACK and SETUP bytes.",
-            "modeSwitching": "FUNC+SRC assignment, double-tap PLAYBACK, Part switches during device:test; pattern mutated by device:cx-stress --arm-trigs.",
-            "maxLoad": "One CX OSC track per Part (admission refused beyond three simultaneous morph stress instances on T1-T3). Stress presets morph_zero and morph_heavy with pattern trigs.",
-            "inputConditions": "FLEX source through stock AMP; mono machine voice; no DSP effect added."
-          },
-          "report": "evidence/frame-cost.json"
-        }
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial: CX OSC on a FLEX track",
+        "steps": [
+          "Remove FM Synth from the module set. Sync or trial CX OSC alone.",
+          "FUNC+SRC on a FLEX track, pick CX OSC, press YES. Part signature reads CX.",
+          "PLAYBACK: PTCH RATO INDX FINE FOLD MIX. SRC SETUP: CAR MOD DEC SYMM FDBK PWM.",
+          "Trig the track and tune knobs. Only one CX OSC track per Part."
+        ]
+      },
+      "screenshots": [
+        "media/ot-location.png",
+        "media/ot-src-setup.png",
+        "media/ot-playback.png"
       ],
-      "memory": {
-        "regions": [
-          {
-            "name": "USB package code and data (ColdFire units poly, machine, page, cxreg)",
-            "space": "sdram",
-            "words": 29968,
-            "wordBits": 8,
-            "bytes": 29968,
-            "scope": "shared"
-          },
-          {
-            "name": "Runtime hook sites still detoured (22 shared with FM Synth until base hooks migrate)",
-            "space": "cpu-flash",
-            "words": 180,
-            "wordBits": 8,
-            "bytes": 180,
-            "scope": "shared"
-          }
-        ],
-        "perInstanceBytes": 0,
-        "sharedBytes": 30148,
-        "maxInstances": 1,
-        "totalBytes": 30148,
-        "conditions": "Package bytes from module:dev --build-only f52815ad. Hook footprint is upper-bound placeholder until packages subscribe to base take events 69-90.",
-        "report": "TESTING.md"
-      },
-      "hardware": {
-        "kind": "functional",
-        "status": "reported",
-        "model": "MKII",
-        "testedOn": "2026-11-27",
-        "tester": "ilia-murzinov",
-        "sourceRevision": "7369a07858f6b1bfbb5c27fa778066a8670f0bea",
-        "imageSha256": "683999d97678d9d364ae8a08984791bf8df76c88bb082f2e9826c0501a2527e5",
-        "summary": "RAM-boot dev twin 46c30886 of base 0.8.2. device:test trial passed (CX on T1/T5, three simultaneous on T1-T3, T4-T8 refused). device:cx-stress morph presets with pattern trigs; SRC SETUP FDBK writable. Panel PNGs captured over USB.",
-        "limitations": [
-          "No MIDI wire flood stress; track-machine load via device:cx-stress instead.",
-          "No power-cycle Keep or listening sign-off on this exact listing package until after catalog merge.",
-          "Cannot install beside FM Synth until compatibility.json relation lands or base hooks migrate both packages."
-        ],
-        "report": "TESTING.md"
-      },
-      "documentation": {
-        "tutorial": {
-          "title": "Quick tutorial: CX OSC on a FLEX track",
-          "steps": [
-            "Remove FM Synth from the module set. Sync or trial CX OSC alone.",
-            "FUNC+SRC on a FLEX track, pick CX OSC, press YES. Part signature reads CX.",
-            "PLAYBACK: PTCH RATO INDX FINE FOLD MIX. SRC SETUP: CAR MOD DEC SYMM FDBK PWM.",
-            "Trig the track and tune knobs. Only one CX OSC track per Part."
-          ]
-        },
-        "screenshots": [
-          "media/ot-location.png",
-          "media/ot-src-setup.png",
-          "media/ot-playback.png"
-        ],
-        "screenshotStyle": "black-and-white"
-      }
+      "screenshotStyle": "black-and-white"
     }
   },
   "license": {
