@@ -8,11 +8,15 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 - With MASTER TRACK on, T8 → PLAYBACK opens the page (stock shows nothing there).
 - INAB and INCD read as on a THRU track; the controls are named INAB, VOL, PAN, INCD, VOL, PAN, inside their frames.
-- INAB > VOL > PAN and INCD > VOL > PAN are linked by stock's arrows.
+- INAB > VOL > PAN and INCD > VOL > PAN were linked by stock's arrows in this build (a later one drops the link marks).
 - VOL and PAN show -64..+63 with 0 at the centre, as AMP's BAL.
 - The knobs change their values, and a trig held while turning one takes a lock.
 
 The trial's log: no crash, stall, freeze or skipped track (`device.mjs try` verdict).
+
+**4 December 2026, MKI, OS 1.40C, base `ddb56b72`, prototype trial `f99c4cb4` (the current pages), RAM trial over USB, rolled back.** Reported by the developer from the unit: PLAYBACK reads INAB VOL PAN> over INCD VOL PAN>, AMP reads >ATK HOLD REL on both rows, no link marks; the master is named MASTER+THRU, nothing cut off or overlapping; nothing else on other tracks or screens changed. Which screens showed the name was not recorded. Trial log: no crash, stall, freeze or skipped track.
+
+Between that build and the ones below, trials `12824cd8`, `f1d4baa5`, `39903350`, `b543346f` and `39ac8669` tried the look of these marks (stock's link arrow drawn after PAN, the font's arrow, a triangle glyph added to the label font): each displayed, each rolled back with nothing logged, and the developer chose the plain `>`.
 
 **4 December 2026, MKI, OS 1.40C, base `ddb56b72`, prototype trial `07c177fc` (both pages, still no DSP part), RAM trial over USB, rolled back.** Reported by the developer from the unit:
 

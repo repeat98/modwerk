@@ -1,20 +1,19 @@
-"""MASTER THRU -- THRU's controls on T8's PLAYBACK page while T8 is the master.
+"""MASTER THRU -- THRU's controls and an input envelope on the master's pages.
 
 Prototype, part 1 of 2: the pages only. With MASTER TRACK on, stock's page
-selector (0x40031e08) gives track 8's PLAYBACK page the empty descriptor
-0x400d2e8a, so PLAYBACK shows nothing. One detour at 0x40031e6a returns this
-module's page instead: INAB, VOL, PAN, INCD, VOL, PAN, built at run time
-from the unit's own THRU page (unit.s). A second detour at 0x40031e7e does
-the same for the AMP page: ATK, HOLD, REL for inputs A/B on the top row and
-for C/D on the bottom, from stock's AMP page. No other track changes. Part 2, the DSP engine that adds the inputs to the master's mix at
-the dsp_track_source chain (site 5), waits on base support (issue #2602).
+selector (0x40031e08) gives track 8 empty PLAYBACK and AMP pages. Two
+detours (0x40031e6a, 0x40031e7e) return this module's pages instead, built
+at run time from the unit's own THRU and AMP pages (unit.s): INAB VOL PAN>
+and INCD VOL PAN> on PLAYBACK, >ATK HOLD REL for A/B and C/D on AMP. Two
+references to stock's MASTER string name the master MASTER+THRU. No other
+track changes. Seen on an MKI (TESTING.md).
 
-Inferred from OS 1.40C, not yet seen on a unit: that this selector is the
-one PLAYBACK uses for the master, and that the page's values reach the DSP
-(0x4000d63c converts all eight tracks' live lanes with MASTER TRACK on).
+Part 2, the DSP engine that adds the inputs to the master's mix at the
+dsp_track_source chain (site 5) and runs their envelopes, waits on base
+support (issue #2602).
 """
 
-from remix.schema import Category, Proof, Detour, Gate, Kind, Linked, Module
+from remix.schema import Category, Proof, Detour, Gate, Kind, Linked, Module, SymbolRef
 from remix.stock_guard import stock_guard
 
 MODULE = Module(
@@ -32,6 +31,12 @@ MODULE = Module(
                "unit", "mt_pb", "the master's PLAYBACK page: this module's instead of stock's empty one", kind="jmp"),
         Detour(0x40031E7E, stock_guard(0x40031e7e, 6, "64885133d7843d50aa58773c2314b3cd8eeacb58d768fe12f3d57c0b0c9af831"),
                "unit", "mt_amp", "the master's AMP page: the inputs' two envelopes instead of stock's empty page", kind="jmp"),
+    ),
+    symbol_refs=(
+        SymbolRef(0x4003D684, 0x400B44E1, "unit", "mt_name",
+                  note="the master's machine name on its pages: MASTER+THRU instead of MASTER"),
+        SymbolRef(0x4004C180, 0x400B44E1, "unit", "mt_name",
+                  note="the master's machine name in the track's name: MASTER+THRU instead of MASTER"),
     ),
     gates=(Gate("modules/master-thru/verify.py", remix_arg=False),),
 )

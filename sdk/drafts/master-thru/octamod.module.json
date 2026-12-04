@@ -19,7 +19,7 @@
     "overview": "The master (T8) hears T1-T7 and DIR. Master Thru adds inputs A/B and C/D at their own level and pan before T8's AMP, FX1 and FX2, with locks, LFOs and scenes like any PLAYBACK control. Prototype: the page only; the sound part waits on base support (issue #2602).",
     "highlights": [
       "THRU's own INAB, VOL, INCD and VOL on the master's PLAYBACK page, plus a PAN for each pair",
-      "INAB > VOL > PAN and INCD > VOL > PAN linked by stock's arrows",
+      "An envelope (ATK, HOLD, REL) for each pair of inputs on the master's AMP page: A/B on the top rows, C/D on the bottom",
       "INAB and INCD start off: installing it changes nothing until you pick an input"
     ],
     "usage": [
@@ -45,7 +45,7 @@
       "name": "PAN AB",
       "default": 64,
       "count": 128,
-      "doc": "Where a mono A, B or A+B sits; the balance for the stereo A B. -64..+63 as AMP's BAL; 0 is centre, unity on both sides. Shown as PAN.",
+      "doc": "Where a mono A, B or A+B sits; the balance for the stereo A B. -64..+63 as AMP's BAL; 0 is centre, unity on both sides. Shown as PAN>.",
       "labels": null
     },
     {
@@ -66,7 +66,7 @@
       "name": "PAN CD",
       "default": 64,
       "count": 128,
-      "doc": "Where a mono C, D or C+D sits; the balance for the stereo C D. Shown as PAN.",
+      "doc": "Where a mono C, D or C+D sits; the balance for the stereo C D. Shown as PAN>.",
       "labels": null
     }
   ],

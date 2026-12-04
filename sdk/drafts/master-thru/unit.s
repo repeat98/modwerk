@@ -14,8 +14,8 @@
 | as Amiga copies FLEX's (amiga.c). So INAB, VOL, INCD and VOL look, read and
 | edit exactly as on a THRU track. THRU leaves slots 2 and 5 empty ("---");
 | this fills them with PAN, a copy of the slot before (VOL: the centred knob,
-| -64..+63 as AMP's BAL shows it, start 64), and links each pair's three
-| knobs with stock's arrows. Slot fields as modwerk_page.h has them: name at
+| -64..+63 as AMP's BAL shows it, start 64), and draws the six knobs without
+| stock's link marks. Slot fields as modwerk_page.h has them: name at
 | 0x4e + 6s, start at 0x96 + s, then longs at 0xa2, 0xd2 (count), 0x102
 | (text), 0x132 (widget), 0x162 (editor) + 4s; one nibble a slot at 0x1c6,
 | slot 0 lowest: 0 not drawn, 1 a knob, 3 a knob linked to the one before
@@ -25,22 +25,26 @@
 | detour returns stock's AMP page (0x1ca bytes from 0x400d3950) with its top
 | row, ATK HOLD REL, copied onto the bottom row too: the top row is the
 | envelope of inputs A/B, the bottom row that of C/D (slots 12-17 of T8's
-| locks), each row linked. The envelopes run in the DSP engine, on the inputs
+| locks), without link marks. The envelopes run in the DSP engine, on the inputs
 | only; stock's AMP stage must leave the master's mix alone with these slots
 | set (to be heard on a unit: TESTING.md).
+|
+| PAN's name ends with '>' and ATK's starts with it, so each row reads on
+| from PLAYBACK into AMP: A/B on the top rows, C/D on the bottom ones.
 |
 | Runs only when stock asks for a page (a key press or a redraw of that
 | page), never per frame. Keeps every register but d0, as the selector expects.
         .text
-        .global mt_pb, mt_amp
+        .global mt_pb, mt_amp, mt_name
 
         .equ    STOCK_EMPTY, 0x400d2e8a     | stock's empty page for the master
         .equ    THRU_PAGE, 0x400d3308       | stock's THRU PLAYBACK page, 0x38 before its table entry
         .equ    PAGE_BYTES, 0x1ca
-        .equ    LINKS, 0x00331331           | INAB > VOL > PAN, INCD > VOL > PAN
+        .equ    LINKS, 0x00111111           | six knobs, no link marks
         .equ    BUILT, 0x4d545049           | "MTPI"
         .equ    AMP_PAGE, 0x400d3950        | stock's AMP page, 0x38 before 0x400d3988
-        .equ    AMP_LINKS, 0x11331331       | ATK > HOLD > REL twice; AMP SETUP's 6-7 as stock
+        .equ    AMP_LINKS, 0x11111111       | six knobs, no link marks; AMP SETUP's 6-7 as stock
+        .equ    MARK, 0x3e                  | '>' after PAN and before ATK
         .equ    AMP_BUILT, 0x4d544150       | "MTAP"
 
 mt_pb:
@@ -84,12 +88,26 @@ mt_build_amp:
         moveq   #6,%d1
         cmp.l   %d1,%d2
         bne.s   3b
+        lea     0x4e(%a0),%a1               | slot 0's name, then slot 3's: > before ATK
+        bsr.s   mt_atk
+        lea     0x60(%a0),%a1
+        bsr.s   mt_atk
         move.l  #AMP_LINKS,%d1
         bsr     mt_links
         move.l  #AMP_BUILT,%d1
         move.l  %d1,mt_amp_built:l
 9:      movem.l (%sp),%d1-%d2/%a1-%a2
         lea     16(%sp),%sp
+        rts
+
+| The name at (a1) becomes >ATK. Keeps every register but a1.
+mt_atk:
+        move.b  #MARK,(%a1)+
+        move.b  #'A',(%a1)+
+        move.b  #'T',(%a1)+
+        move.b  #'K',(%a1)+
+        clr.b   (%a1)+
+        clr.b   (%a1)
         rts
 
 | Slot d2 becomes a copy of slot d2 - 3, name included. a0 the page.
@@ -171,7 +189,7 @@ mt_pan:
         move.b  #'P',(%a1)+
         move.b  #'A',(%a1)+
         move.b  #'N',(%a1)+
-        clr.b   (%a1)+
+        move.b  #MARK,(%a1)+
         clr.b   (%a1)+
         clr.b   (%a1)
         lea     0x96(%a0),%a1               | start at 0x96 + s
@@ -192,6 +210,13 @@ mt_pan:
         movem.l (%sp),%d0-%d1/%a1
         lea     12(%sp),%sp
         rts
+
+        .data
+| The master's machine name, where stock writes MASTER (two references,
+| manifest.py): this module's master is THRU's as well.
+mt_name:
+        .asciz  "MASTER+THRU"
+        .balign 4
 
         .bss
         .balign 4
