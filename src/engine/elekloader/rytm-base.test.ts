@@ -23,7 +23,7 @@ const FX_EXPORTS = ['mw_fx_rate', 'mw_fx_onepole', 'mw_fx_tempo']
 describe('the Rytm sets\' Modwerk base', () => {
   it('serves each variant base-binding.json names, pinned by its identity', () => {
     for (const variant of VARIANTS) {
-      expect(variantPin(variant), variant).toMatchObject({ id: 'core', version: '0.7.1', device: 'analog-rytm-mk2', os: '1.74' })
+      expect(variantPin(variant), variant).toMatchObject({ id: 'core', version: '0.7.2', device: 'analog-rytm-mk2', os: '1.74' })
       expect(sha(read(variantPin(variant).file)), variant).toBe(RYTM_BASE.variants[variant])
     }
     expect(RYTM_BASE.identity).toBe(RYTM_BASE.variants['send-bus'])

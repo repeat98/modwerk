@@ -179,14 +179,14 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `1ff3ad57` | 19,743 | 9,568 | 462 |
-| voices | `93c5cf27` | 24,059 | 11,032 | 540 |
-| send-bus | `9e3a63be` | 40,941 | 11,868 | 951 |
+| plain | `fcd37811` | 24,383 | 39,800 | 534 |
+| voices | `17fa99ef` | 28,607 | 41,262 | 609 |
+| send-bus | `b549ee3e` | 45,489 | 42,090 | 1,020 |
 
 Every variant has a 110-byte `.boot`. Release bases carry the USB link's identity, load and diagnostics log
 (`common`), not the runtime loader: `sdk/runtime` is GPL-3.0-or-later and a release set may hold GPL-2.0-only modules,
 so the loader (`runtime.c`, `modules.c`, `sdk/runtime`, `MODWERK_RUNTIME`; its pool and staging 96 KB of `.bss`) is in
-`dev` until that code is GPL-2.0-or-later: plain's development base, with it and the development link, is 57,226 bytes
-of `.run` and 118,932 of `.bss`. The send-bus
+`dev` until that code is GPL-2.0-or-later: plain's development base, with it and the development link, is 63,434 bytes
+of `.run` and 149,684 of `.bss`. The send-bus
 variant uses 62 of the kit's 64 storage bits and 10 bits of each sound (the send, and a voice machine's type). These
 three identities are not yet run on a unit.
