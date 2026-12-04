@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#3a52c4;mix-blend-mode:multiply}.p{fill:#e9e3d6}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <filter id="sleeve-cut-67" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="67"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-67" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="167" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-67)">
+    <path class="s" d="M150,18h10v10h-10zM150,31h10v10h-10zM150,44h10v10h-10zM150,57h10v10h-10zM150,70h10v10h-10zM150,83h10v10h-10zM150,96h10v10h-10zM137,31h10v10h-10zM137,44h10v10h-10zM137,57h10v10h-10zM137,70h10v10h-10zM137,83h10v10h-10zM124,31h10v10h-10zM124,44h10v10h-10zM124,57h10v10h-10zM124,70h10v10h-10zM111,44h10v10h-10zM111,57h10v10h-10zM111,70h10v10h-10zM98,57h10v10h-10zM98,70h10v10h-10zM85,44h10v10h-10zM85,70h10v10h-10zM72,57h10v10h-10z"/>
+    <rect class="k" x="226" y="24" width="8" height="170" rx="4"/>
+    <path class="k" d="M174,60L174,56L216,45Q230,28 244,45L286,56L286,60Z"/>
+    <path class="k" d="M174,64L286,64L286,68L244,79Q230,96 216,79L174,68Z"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-67)"/>
+</svg>

@@ -181,10 +181,8 @@ The checks reject missing sections, coloured screenshots and a version that did 
 
 ## Module thumbnail style
 
-Always use the library's shared signal-art style for new or replacement module
-thumbnails. Reuse the SVG classes and drawing conventions in
-`src/components/ModulePreview.tsx` and `src/devices/DigiModPreview.tsx`; keep saved
-SVG thumbnails consistent with the displayed illustration.
+The library shows the module's [sleeve](MODULE_SLEEVES.md), not this thumbnail;
+draw both to that recipe so they stay consistent.
 
 - Use a `320×192` viewBox, the shared dark preview surface (or transparency in
   the preview component), and the faint grid at y=52/97/142 and x=64/128/192/256.
@@ -202,8 +200,8 @@ SVG thumbnails consistent with the displayed illustration.
 Native qualification fingerprints and owner-approved updates' `sourceSha256`
 include `presentation/thumbnail.svg`; the package fingerprint and performance
 stamp do not. Changing it makes `modules:generate` fail with "does not cover
-this exact native source": replace the displayed art through an `ART` entry
-in `ModulePreview.tsx` and keep the bound file; never rewrite evidence hashes
+this exact native source": change the displayed art in its sleeve
+and keep the bound file; never rewrite evidence hashes
 for art. They read text with Git's LF endings, so CRLF on Windows matches CI.
 
 ## Screenshot walkthroughs
@@ -318,7 +316,7 @@ the [loader compatibility guide](../sdk/machines/octatrack/elekloader/README.md#
 ## Octatrack
 
 1. **Create the folder.**
-   - *Porting:* copy the module's folder from octabam at an exact commit into `sdk/octatrack/modules/<id>/`, and put the author's original files it depends on under `upstream/`. Record every copied file with its source path and SHA-256 in `sdk/imports/<id>-<short-commit>.json`; `sidechain-compressor-f80ecfe.json` is an example. Add the licence to `sdk/octabam/licenses/manifest.json`, then run `npm run licenses:generate`.
+   - *Porting:* copy the module's files from octabam at an exact commit into the draft `npm run module:new` makes (`sdk/drafts/<id>/`), the author's originals it depends on under `upstream/`. Record each with its source path and SHA-256 in the draft's `import-record.json`, which `module:list` moves to `sdk/imports/` (example: `sidechain-compressor-f80ecfe.json`). Add the licence to `sdk/octabam/licenses/manifest.json`, then run `npm run licenses:generate`.
    - *New:* `npm run module:new` creates the draft in `sdk/drafts/<id>/`. Keep its effect ID (the base assigns one), and replace `verify.py`, which fails on purpose until you do.
    - Either way, read the traps in [octabam's AGENTS.md](../sdk/octabam/AGENTS.md) before writing DSP or ColdFire code. The DSP assembler silently mis-encodes some instructions, and several of these traps assemble cleanly into the wrong machine code.
 2. **Fill in the manifest** from [the template](../public/module-repository.example.json): every control, the access steps, compatibility and conflicts. The [gauges](MODULE_RESOURCE_GAUGES.md) and [`tests.qualification`](MODULE_QUALIFICATION.md) come from the evidence (step 3).
@@ -341,7 +339,7 @@ the [loader compatibility guide](../sdk/machines/octatrack/elekloader/README.md#
 5. **Build its package for the Modwerk base** and test it on a unit ([Octatrack base and USB lifecycle](#octatrack-base-and-usb-lifecycle)). The package is the only way a module reaches an Octatrack, over USB or in the module file for the card; `module:doctor` fails without one at the module's version. No firmware with modules in it is built any more, so there is no comparison with a native octabam build.
 6. **Capture the screenshots** in the headless emulator with `scripts/capture-module-ui.py` ([how](MODULE_UI_CAPTURES.md)). Open every image before keeping it.
 7. **Check how it shows on the site.** The catalog entry puts the module in the library and the configurator; `npm run dev` shows it.
-   - The library card draws `presentation/thumbnail.svg` (320×192). Hand-drawn art in `src/components/ModulePreview.tsx` is optional.
+   - The library card and the module's page show its [sleeve](MODULE_SLEEVES.md).
    - Analog BD admits only the custom DSP effects named in `analogBdCompanions` in `src/catalog/selection-conflicts.ts` and refuses every other module with an `effectId`. Add yours there only after native/browser placement evidence on both cores. If your effect builds beside the stock FX2 effects, add it to `FITS_BESIDE_STOCK_FX2` in the same file. Both lists describe baked card placement, not the USB arena; see the [USB lifecycle](#octatrack-base-and-usb-lifecycle).
 8. **Open the pull request.** Say what you tested, what you did not test and why.
 

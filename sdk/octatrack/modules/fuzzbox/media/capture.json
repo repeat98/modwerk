@@ -1,0 +1,22 @@
+{
+  "firmware": "1.40C",
+  "baseIdentity": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49",
+  "packageSha256": "091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae",
+  "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Fuzzbox kept beside 24 modules; scratch project, pattern A01, T2 FX1 on Fuzzbox at DIST 100, TONE 30, VOL 64, MIX 100, MODE VINT; transport stopped. The author pressed the keys; the agent read each frame over USB.",
+  "method": "python3 -B scripts/device-send.py png:FILE through npm run device -- serve: the base's on-demand screen frame (Screen capability), 256x128, unmodified.",
+  "screens": [
+    {
+      "path": "media/ot-location.png",
+      "sha256": "506ccda8b87b50af68b8e4b497c1d4ed9e8f06afe5682b9d7f4ff15fcc54a587",
+      "keys": "T2, FUNC+FX1",
+      "shows": "FX1 SETUP: Fuzzbox selected in the effect list, MODE (VINT) on knob A"
+    },
+    {
+      "path": "media/ot-controls.png",
+      "sha256": "3162dec192a189fbf0ea799077c2a181de1035bb0630c671e89d3a4a605f56fa",
+      "keys": "FX1",
+      "shows": "FX1 main page: DIST, TONE, VOL, MIX"
+    }
+  ],
+  "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
+}

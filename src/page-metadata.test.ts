@@ -13,5 +13,5 @@ it('uses the directory preview across client navigation and restores the home pr
   expect(document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content).toBe('https://modwerk.app/project-base/' + PROJECT_PREVIEW_IMAGE)
   expect(document.querySelector<HTMLMetaElement>('meta[name="twitter:image:alt"]')?.content).toBe(PROJECT_PREVIEW_ALT)
   setPageMetadata({ title: 'Modwerk', description: 'Modules', url: 'https://modwerk.app/project-base/' })
-  expect(document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content).toBe('https://modwerk.app/project-base/modwerk-social-preview-v2.jpg')
+  expect(document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content).toBe('https://modwerk.app/project-base/modwerk-social-preview-v3.jpg')
 })

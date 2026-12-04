@@ -1,6 +1,7 @@
 // Will this pull request merge without the owner's help? Run it before every push:
 //
-//   npm run pr:ready                        # any change: up to date, regenerated, every check green
+//   npm run pr:ready                        # any change: up to date, regenerated, the contract checks green (CI runs the long suites)
+//   npm run pr:ready -- --full              # also full Vitest and the SDK suite on this computer, as npm run check runs them
 //   npm run pr:ready -- --commit "Message"  # check a fully staged change once, commit it, then finish the PR checks
 //   npm run pr:ready -- --author <login>    # a registered author's update: also the bot's merge scope
 //   npm run pr:ready -- --remote upstream   # the remote that holds Modwerk's main (default: upstream, else origin)
@@ -44,10 +45,14 @@ export function baseEdits(files) {
 
 // CI refuses both in contributors' module pull requests opened from this day; earlier ones and the owner's are judged in review.
 export const MODULE_SCOPE_REQUIRED_FROM = '2026-11-09'
-/** CI's refusals for one pull request: [] for the owner's, for one opened before MODULE_SCOPE_REQUIRED_FROM, or for one in scope. */
-export function moduleScopeProblems(files, { author = null, owner = null, openedAt = null } = {}) {
+/** A machine's cumulative base branch, base/<machine>-next. */
+export const BASE_NEXT = /^base\/[^/]+-next$/
+/** CI's refusals for one pull request: [] for the owner's, for one opened before MODULE_SCOPE_REQUIRED_FROM, or for one in scope.
+ * `promotion` marks the cumulative pull request from base/<machine>-next in the same repository into main: every base and module
+ * change on that branch passed this rule in its own pull request into it, so together they are not refused for touching both. */
+export function moduleScopeProblems(files, { author = null, owner = null, openedAt = null, promotion = false } = {}) {
   if (!author || author.toLowerCase() === owner?.toLowerCase() || (openedAt ?? '').slice(0, 10) < MODULE_SCOPE_REQUIRED_FROM) return []
-  const problems = [], gates = gateEdits(files), base = baseEdits(files)
+  const problems = [], gates = gateEdits(files), base = promotion ? [] : baseEdits(files)
   if (gates.length) problems.push(gateProblem(gates))
   if (base.length) problems.push(baseProblem(base))
   return problems
@@ -113,8 +118,22 @@ export function mergeMain(git, ref) {
   }
 }
 
+// The author scope pairs a module with its elekloader packages only where the catalog names the device <machine>-mk1
+// (src/release/author-updates.ts, scripts/author-update-git.mjs): the Digitakt and the Digitone. On another elemod machine
+// a release with its package is refused as a change to other modules' packages, and one without as a Digitakt/Digitone
+// update that lacks them: neither says the cause. Documentation and manifest updates pass there.
+const AUTHOR_PACKAGE_FOLDERS = new Set(['digitakt', 'digitone'])
+const AUTHOR_PACKAGE_REFUSAL = /^(?:Other elekloader modules|The authored package must retain|A Digitakt\/Digitone runtime update)/
+/** Why an author update was refused and what to do, from the scope's own error and the files the branch changes. */
+export function authorRefusal(error, files = []) {
+  const elemod = moduleFolders('elemod')
+  const folders = [...new Set(files.map(file => /^sdk\/([a-z0-9-]+)\/modules\/[^/]+\//.exec(file)?.[1]).filter(folder => elemod.includes(folder)))]
+  if (AUTHOR_PACKAGE_REFUSAL.test(error) && folders.length && !folders.some(folder => AUTHOR_PACKAGE_FOLDERS.has(folder))) return `This is not an automatic author update: the bot merges code and package releases for the Octatrack, the Digitakt and the Digitone only, and this branch changes a module's code or package under ${folders.map(folder => 'sdk/' + folder + '/modules').join(', ')}. Run npm run pr:ready without --author; a maintainer merges it.`
+  return `This is not an automatic author update (${error}). Keep the PR to your own module's folder and its changelog entry, or ask the owner for a review.`
+}
+
 /** The verdict from what was found; every problem says what to do. */
-export function readiness({ python = null, dirty = [], behind = false, remote = 'upstream', target = 'main', regenerated = [], checkPassed = true, author = null, scope = null, guideEdits = [], gateEdits = [], baseEdits = [], instrument = [], baseDraft = instrument.some(file => BASE.test(file)), compiled = null, board = null, conflicts = [], draftOnly = false, description = null, releaseNotes = [], forkNote = null }) {
+export function readiness({ python = null, dirty = [], behind = false, remote = 'upstream', target = 'main', regenerated = [], checkPassed = true, author = null, scope = null, changed = [], guideEdits = [], gateEdits = [], baseEdits = [], instrument = [], baseDraft = instrument.some(file => BASE.test(file)), compiled = null, board = null, conflicts = [], draftOnly = false, description = null, releaseNotes = [], forkNote = null }) {
   const problems = [...board?.problems ?? []], notes = [...releaseNotes, forkNote, ...board?.notes ?? []].filter(Boolean)
   if (python) problems.push(python)
   if (gateEdits.length) problems.push(gateProblem(gateEdits))
@@ -128,7 +147,7 @@ export function readiness({ python = null, dirty = [], behind = false, remote = 
   // --body: the description, as CI's describe check reads it (scripts/pr-body.mjs); null when no description was given.
   for (const problem of description ?? []) problems.push('Description: ' + problem)
   if (author) {
-    if (scope?.error) problems.push(`This is not an automatic author update (${scope.error}). Keep the PR to your own module's folder and its changelog entry, or ask the owner for a review.`)
+    if (scope?.error) problems.push(authorRefusal(scope.error, changed))
     else if (scope) notes.push('Automatic merge: the bot can merge this update to ' + scope.modules.join(', ') + ' once both release boxes are ticked and CI is green.')
   } else if (!baseDraft) notes.push('For a first release, ask a device reviewer or repository maintainer to review and merge once CI is green. Shared changes go to a maintainer.')
   // pr:ready has no toolchain, so it can only say which packages CI rebuilds in Docker and how to reproduce them first (DEVELOPER_WORKFLOW.md, "Compiled packages").
@@ -161,12 +180,15 @@ export async function boardClaims(root, base, board) {
   if (!needed.length) return null
   const problems = [], notes = []
   let login, compared
-  try { login = await board.whoami(); compared = await board.compareClaims(needed, login) } catch (error) {
+  try { login = await board.whoami(); compared = await board.compareClaims(needed, login, { pullRequest: board.branchPullRequest(root) }) } catch (error) {
     if (error instanceof board.BoardUnavailable) return { problems, notes: ['Board: claims not checked. ' + error.message + ' Run this again before you push once it answers.'] }
     throw error
   }
   for (const item of compared.others) problems.push(`${item.kind} ${item.key} (${item.why}) is claimed by ${board.describeClaim(item.claim)} on the agent board. Never work around a claim: ask them yourself (npm run board -- ask ${item.kind} ${item.key} "…"), or renumber or rename yours (docs/AGENT_BOARD.md).`)
-  const open = [...compared.free, ...compared.unknown, ...compared.mine]
+  // A claim this pull request's holder keeps for it (a maintainer finishing their PR) stays theirs: claiming it would be refused.
+  const forPull = compared.mine.filter(item => item.claim.holder !== login?.toLowerCase())
+  for (const item of forPull) notes.push('Board: ' + item.kind + ' ' + item.key + ' is held for this pull request by ' + board.describeClaim(item.claim) + '; left with them.')
+  const open = [...compared.free, ...compared.unknown, ...compared.mine.filter(item => !forPull.includes(item))]
   if (!login && open.length) problems.push('This branch adds ' + open.map(item => item.kind + ' ' + item.key).join(', ') + ', which need your claim on the agent board. Sign in once with npm run board -- login, then run this again.')
   else for (const item of open) {
     try {
@@ -249,6 +271,17 @@ async function main(argv) {
     conflicts = merge.conflicts
   }
   const python = localPythonProblem(root)
+  // An author's committed branch: the bot's scope reads only Git objects and takes a second or two, so a refusal stops
+  // here, before the replay and the full check (--commit runs it on the new commit, below).
+  let scope = null
+  if (author && !commit && !behind && !dirty.length && head !== base) {
+    scope = await authorScope(root, git, base, head, author)
+    if (scope.error) {
+      console.log('\n✗ ' + authorRefusal(scope.error, git('diff', '--name-only', base + '...' + head).split('\n').filter(Boolean)))
+      console.log('Not ready yet. The full check has not run.')
+      return 1
+    }
+  }
   // Assign before the expensive check. Ignored replay files leave the staged tree unchanged.
   const eligible = commit ? dirty.length && !git('ls-files', '--others', '--exclude-standard') && !git('diff', '--name-only') : !dirty.length && head !== base
   if (!python && !behind && eligible) {
@@ -257,8 +290,12 @@ async function main(argv) {
     if (!localReplay(tree, remote, option('--eval-agent'))) return 2
   }
   // Each step runs only when the ones before it passed, so the first problem is the one to fix.
-  let regenerated = [], checkPassed = true, scope = null
-  const check = () => npm('check', '--', '--base', base)
+  let regenerated = [], checkPassed = true
+  // The contract part only: generators, catalogue, release notes, lint, types, the bundle and a narrow change's own tests. Full
+  // Vitest and the SDK suite run in the pull request's CI, in parallel on its machines: here they took 5 to 30 minutes and
+  // every session on the computer queued behind them (4 December 2026). --full runs them here too, as npm run check does.
+  const full = argv.includes('--full')
+  const check = () => npm('check', '--', '--base', base, ...(full ? [] : ['--part', 'contract']))
   if (commit && !python && !behind) {
     if (!checkAndCommit(root, git, commit, check)) {
       console.error('The full check failed. Fix the failure before committing.')
@@ -278,7 +315,7 @@ async function main(argv) {
       if (regenerated.length) checkPassed = true
     }
   }
-  if (author && !behind) scope = await authorScope(root, git, base, head, author)
+  if (author && !behind && !scope) scope = await authorScope(root, git, base, head, author)
   const changed = git('diff', '--name-only', base + '...' + head).split('\n').filter(Boolean)
   const guideEdits = changed.filter(file => /^(?:AGENTS\.md|sdk\/AGENTS\.md|docs\/|sdk\/machines\/[^/]+\/README\.md$)/.test(file))
   let compiled = null
@@ -298,7 +335,7 @@ async function main(argv) {
   let pushUrl = ''
   try { pushUrl = git('remote', 'get-url', remote) } catch { /* no remote */ }
   const verdict = readiness({
-    python, baseDraft, draftOnly, dirty, behind, conflicts, remote, target, regenerated, checkPassed, author, scope, guideEdits,
+    python, baseDraft, draftOnly, dirty, behind, conflicts, remote, target, regenerated, checkPassed, author, scope, changed, guideEdits,
     gateEdits: gateEdits(changed), baseEdits: baseEdits(changed), instrument: instrumentFiles(changed), compiled, board, description,
     releaseNotes: releaseBranchNotes(branch, changed), forkNote: forkVisibilityNote(pushUrl),
   })
@@ -306,6 +343,7 @@ async function main(argv) {
   for (const line of verdict.problems) console.log('✗ ' + line)
   // Once the work is ready, the agent reviews its session and asks whether to share it with the owner (docs/AGENT_SESSIONS.md), unless the developer said never.
   if (verdict.ok) { const sharing = await import('./agent-session.mjs'), preference = await sharing.readPreference(); verdict.notes.push(sharing.reviewLine); if (preference !== 'never') verdict.notes.push(sharing.sharingLine(preference)) }
+  if (verdict.ok && !full) verdict.notes.unshift('Full Vitest and the SDK suite did not run here: CI runs them on the push, so watch it until green. npm run pr:ready -- --full (or npm run check) runs them on this computer first.')
   for (const line of verdict.notes) console.log('· ' + line)
   console.log(!verdict.ok ? 'Not ready yet.' : draftOnly ? 'Ready as a draft: missing release evidence is listed above as a warning. Run pr:ready without --draft before you mark it ready for review.' : verdict.baseDraft ? 'Ready to update the cumulative base draft.' : verdict.instrument
     ? 'Ready: local checks passed. Once unit results for the exact build are recorded, mark the draft ready on GitHub and verify its status.'

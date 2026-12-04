@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, reading, writePrice, allowanceOf, hasInstances, rolledBackIn } from './octatrack-price.mjs'
+import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, reading, writePrice, allowanceOf, hasInstances, rolledBackIn } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -156,6 +156,7 @@ it('refuses a reading the transport did not play, from the session\'s state repl
   expect(notPlaying('playing \n')).toBe(false)
   expect(notPlaying('playing recording\n')).toBe(false)
   expect(notPlaying('error: no answer\n')).toBe(false) // an unknown reply is not counted as stopped
+  expect(READING_TRIES).toBe(2) // one more reading after a stop, never a loop that hides a module stopping the transport
 })
 
 it('reads a curve with the module\'s each booked at 0 and every other figure as booked', () => {
