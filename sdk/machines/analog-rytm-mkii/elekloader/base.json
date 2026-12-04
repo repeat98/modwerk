@@ -41,6 +41,7 @@
       "../base/perf-sample-voices.s",
       "../base/perf-effects.s",
       "../base/perf-modulation.s",
+      "../base/params.s",
       "../base/perf-engine.s",
       "../base/perf-cpu-mark.c",
       "../base/perf-screen-rate.c",
@@ -341,6 +342,13 @@
         "stockSha256": "b53d75034fecf8309dbb02802961868579be15db8fe3165ad3123f52c2a9c36c",
         "op": "jmp",
         "target": "core_lk_load"
+      },
+      {
+        "addr": "0x40121014",
+        "len": 6,
+        "stockSha256": "43f5542bb88dc31f759c7635119e0e075e6d0d16fbd8edae834cbeb94d9815ba",
+        "op": "jsr",
+        "target": "mw_params_site"
       }
     ],
     "cflags": [
@@ -439,7 +447,8 @@
       "LE_SMO": "1",
       "mw_link_router_resume": "0x40083de0",
       "mw_boot_data": "0x400007e4",
-      "mw_boot_bss": "0x4000083a"
+      "mw_boot_bss": "0x4000083a",
+      "PARAMS_TEMPO": "0x40287ffc"
     },
     "subscribe": [
       {
@@ -476,7 +485,8 @@
     "collections": {
       "mw_machine_sections": 4,
       "ev_amp_record": 4,
-      "ev_fx_sends": 4
+      "ev_fx_sends": 4,
+      "ev_params": 4
     }
   },
   "reference": {

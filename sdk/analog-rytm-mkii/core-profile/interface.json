@@ -53,6 +53,11 @@
       "name": "ev_fx_sends",
       "when": "once an audio block, after stock's send mixer has filled the delay and reverb sends and before the delay runs (Modwerk base, every variant)",
       "handler": "void f(int *delay_send, int *reverb_send); 32 stereo frames each, L R interleaved; add to them; short, no call that blocks (modwerk/fx-sends.h)"
+    },
+    {
+      "name": "ev_params",
+      "when": "once an audio block, when every track's parameter words are final (kit, locks, slides, velocity and aftertouch, scenes, performances) and before stock's LFOs read and add to them (Modwerk base, every variant)",
+      "handler": "void f(void); add to the words in place, clamped to 0..0x7fff; they are rebuilt every block; short, no call that blocks (modwerk/params.h)"
     }
   ],
   "tables": [

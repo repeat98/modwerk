@@ -1,0 +1,1 @@
+Analog Rytm MKII base: a new hook, `ev_params`, runs once an audio block where every track's parameters are final, right before stock's LFOs, so a module can add modulation of its own (a second LFO) or move an LFO's knobs. With nothing subscribed the base costs two instructions a block more than stock.
