@@ -15,14 +15,17 @@
  * - Code: the OS image loads at 0x40000400 (vectors below). The last routine any absolute call reaches,
  *   0x401e9b7e, returns at 0x401e9bbc; from 0x401e9bc0 come tables (no return instruction in the next 2 KiB, and the
  *   USB endpoint tables at 0x401e9e0c that USB-TX.md reads as data).
+ * - Interrupt levels: every ICR write in stock is a constant. The time slice and every task switch is PIT0 (vector 205)
+ *   at level 1: the kernel's yield and wake set its force bit. USB transactions are 4, the frame interrupt (vector
+ *   191) and a kernel timer 5, a kernel timer and a USB service 6. So the lock raises to 4, as on the Digitone II:
+ *   no task switch, audio runs on.
  * Read on a unit (RB01 development image, 4 Dec 2026, #2641):
  * - Uncached alias: DDR + 0x08000000, as on the Digitone II. A cached store read through the alias showed the old
  *   value until CPUSHL and the new one after it (3/3).
  * - Playing flag: 0x43164f94 is 0 stopped, also with RECORD armed, and 1 playing, also while recording; a pattern
  *   change does not move it; no other value seen. Any value but 0 counts as playing.
- * Not established (fail closed):
- * - interrupt levels: the USB completion callbacks run at level 4 and the SysEx router and UI tick at 0, but the
- *   time slice, sequencer and audio levels are unread. The lock masks everything (level 7) until they are. */
+ * - Levels seen: USB completion callbacks at 4, the SysEx router and UI tick at 0, matching the code.
+ * Still to read on a unit: the ICR bytes themselves (planned read-only run RB02). */
 #include "loader.h"
 #include "context.h"
 
@@ -65,9 +68,14 @@ uint32_t modwerk_machine_mask(void)
 }
 void modwerk_machine_unmask(uint32_t sr) { __asm__ __volatile__("move.w %0,%%sr" :: "d"(sr) : "memory"); }
 
-/* Fail closed until the time slice, sequencer and audio levels are read: USB alone is known (level 4). Masking at 7
- * also holds the frame interrupt, so it must not be used for long work on a unit before it is narrowed. */
-uint32_t modwerk_machine_lock(void) { return modwerk_machine_mask(); }
+/* Level 4: at least 1 stops task switches (time slice, level 1), below 5 keeps the frame interrupt. Never lowers it. */
+uint32_t modwerk_machine_lock(void)
+{
+    uint32_t sr;
+    __asm__ __volatile__("move.w %%sr,%0" : "=d"(sr) :: "memory");
+    if ((sr & 0x0700u) < 0x0400u) __asm__ __volatile__("move.w %0,%%sr" :: "d"((sr & ~0x0700u) | 0x0400u) : "memory");
+    return sr;
+}
 void modwerk_machine_unlock(uint32_t sr) { modwerk_machine_unmask(sr); }
 
 /* Stopped only while the playing flag reads 0 (RB01): playing and recording both set it. */

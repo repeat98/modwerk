@@ -3,6 +3,7 @@ compiles them. These checks keep them compiling against the loader's current mac
 unlinked and fail closed until the shared glue (#2443) and a unit qualify them."""
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -40,9 +41,14 @@ class Dt2RuntimeBindings(unittest.TestCase):
         self.assertIn('#define PLAYING 0x43164f94u', text)
         self.assertIn('int modwerk_machine_stopped(void) { return U32(PLAYING) == 0u; }', text)
 
-    def test_lock_stays_at_level_7_until_the_levels_are_read(self):
-        self.assertIn('uint32_t modwerk_machine_lock(void) { return modwerk_machine_mask(); }', BINDINGS.read_text())
-        self.assertIn('move.w #0x2700,%%sr', BINDINGS.read_text())
+    def test_lock_raises_to_level_4_and_never_lowers(self):
+        # Time slice at level 1, frame interrupt at 5 (OS 1.17 ICR writes): the lock must sit in [1, 4].
+        lock = re.search(r'uint32_t modwerk_machine_lock\(void\)\n\{(.*?)\n\}', BINDINGS.read_text(), re.S)
+        self.assertIsNotNone(lock)
+        self.assertIn('if ((sr & 0x0700u) < 0x0400u)', lock.group(1))
+        self.assertIn('(sr & ~0x0700u) | 0x0400u', lock.group(1))
+        self.assertNotIn('0x2700', lock.group(1))
+        self.assertIn('move.w #0x2700,%%sr', BINDINGS.read_text())  # the short mask stays at 7
 
     def test_too_many_spans_fail_closed(self):
         self.assertEqual(BINDINGS.read_text().count('if (n >= max) return max + 1u;'), 1)
