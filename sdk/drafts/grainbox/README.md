@@ -34,10 +34,11 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to GRAINBOX at the en
 
 ## Quick tutorial
 
-1. Put Grainbox on FX2 of a track playing a pad or a drum loop. At the defaults it is CLOUD A at 1/16 with 30 ms grains.
+1. Put Grainbox on FX2 of a track playing a pad or a drum loop. At the defaults it is CLOUD A at 1/16 with 40 ms grains.
 2. Turn ACT and MIX to 127 to hear only the grains, then hold FUNC and press FX2 and step TYPE through CLOUD, ORBIT and SPARK.
-3. Raise SHAP for longer grains, RPT for a wider spray or sweep (or more SPARK onsets), and TAIL to let textures linger.
-4. Turn MIX back to 64 to blend the grains with the track again.
+3. Raise SHAP for longer grains, RPT for a wider spray or sweep (or more SPARK onsets), and TAIL to let textures swell and linger.
+4. On the setup page, raise BLUR to smear the grains and FDBK to let them build; turn FDBK to 127 to freeze the moment, and TONE down to darken it.
+5. Turn MIX back to 64 to blend the grains with the track again.
 
 ## Compatibility and limitations
 
@@ -57,7 +58,15 @@ Original code by @jrs1717 under the MIT licence in LICENSE. It starts from the a
 
 ## Screens and audio
 
-None yet.
+![FX2 SETUP page with an effect list ending in Grainbox, selected; knobs labelled ORBIT, TONE, VAR, WIDE, BLUR and FDBK.](media/ot-location.png)
+
+Hold FUNC and press FX2: Grainbox is chosen at the end of the effect list, with TYPE (here ORBIT), TONE and VAR on the top row and WIDE, BLUR and FDBK below.
+
+![FX2 main page titled Grainbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.](media/ot-controls.png)
+
+Press FX2 for the main page: TIME, ACT and SHAP on top, RPT, MIX and TAIL below.
+
+Captured over USB on the author's Octatrack (OS 1.40C, base ddb56b72); see `media/capture.json`. No audio preview yet.
 
 ## Develop
 
