@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.2-experimental",
+    "date": "2026-12-04",
+    "changes": [
+      "PTCH locks on UNGEMACH tracks land on the right notes: SEQ uses UNGEMACH's own semitones.",
+      "On Analog BD and THRU tracks Harmony stays closed; slot-0 locks move around the Part's value.",
+      "Flex, Static, FM Synth and the other machines play as before."
+    ]
+  },
+  {
     "version": "0.1.1-experimental",
     "date": "2026-12-01",
     "changes": [

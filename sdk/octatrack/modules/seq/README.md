@@ -1,6 +1,6 @@
 # SEQ
 
-Version 0.1.1-experimental · by @ilia-murzinov · MKII and emulator results recorded.
+Version 0.1.2-experimental · by @ilia-murzinov · MKII and emulator results recorded.
 
 ## Overview
 
@@ -31,7 +31,10 @@ Rhythm page (**`1>`** at top right when Harmony is available):
 | F | | empty |
 
 Harmony page (**`<2`**), reached with **`[RIGHT]`** when D is **PTCH** on an
-audio track or **NOTE** on a MIDI track:
+audio track or **NOTE** on a MIDI track. PTCH locks follow each machine's own
+semitones: Flex and Static units, FM Synth, UNGEMACH. Analog BD and THRU have
+no Harmony page; their slot-0 locks move around the Part's value like any
+other parameter.
 
 | cell | label | does |
 |---|---|---|

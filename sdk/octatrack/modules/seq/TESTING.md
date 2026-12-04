@@ -1,6 +1,33 @@
 # SEQ testing
 
-Version **0.1.1-experimental** (`sdk/octatrack/modules/seq`). Results are separated by where they ran.
+Version **0.1.2-experimental** (`sdk/octatrack/modules/seq`). Results are separated by where they ran.
+
+## Issue 2606: PTCH locks per machine (4 Dec 2026)
+
+Report (source reading, not heard on a unit): SEQ wrote PTCH locks in Flex
+units (5 raw a semitone, C at 64) on every track but FM/SY/CX, so UNGEMACH
+(2 raw a semitone, C2 at 34) and Analog BD came out off-key.
+
+Fix: `ef_pitch_kind` picks a record from `ef_pitch_kinds` by the Part
+signature: FM/SY/CX 1 step, C 64, radius 64; UNGEMACH 2 steps, C 34, radius
+60, range 4..124; unsigned tracks Flex units. Analog BD and THRU have no
+record, so Harmony stays closed and slot 0 takes the generic Part ± DEPTH lock.
+
+| Check | Where | Result |
+| --- | --- | --- |
+| `PitchLocks` (5 cases) | host `test_seq_port.py`, `ef_write_dest` run on a ColdFire core (Unicorn) | pass. On 0.1.1 source: Flex 69 and FM/SY/CX 65 pass unchanged; UNGEMACH 34 → 39 (want 36), Analog BD 69 (want 63..65) and the Harmony gate fail |
+| full `test_seq_port.py` | host | pass |
+| `npm run test:procedure -- seq --no-unit --no-emulator` | host, 4 Dec 2026 | step 1 stops on the two unit-only lines (CPU price and UI captures for 0.1.2); steps 2-12 not run |
+| unit | MKII | not tested on a unit |
+
+Package `45a64db0…` (0.1.2-experimental, 38,432 bytes of code and data,
+static [YES] path 13,891 instructions). The hardware record still names the
+0.1.1 package `ffb0ab4d`, which does not cover the pitch change: the owner's
+unit run of `45a64db0` with `npm run device:qualify`, `device:price` and new
+UI captures is still to come. Edge cases for that run: PTCH with Harmony on an
+UNGEMACH track (C2 and the top of its range), on a Flex and an FM Synth track
+(unchanged), and on an Analog BD and a THRU track (no Harmony page, plain
+range locks).
 
 ## Issue 2490: Modwerk FX destinations (1 Dec 2026)
 

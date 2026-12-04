@@ -3,7 +3,7 @@
   "id": "seq",
   "key": "SEQ",
   "name": "SEQ",
-  "version": "0.1.1-experimental",
+  "version": "0.1.2-experimental",
   "category": "machines",
   "author": {
     "github": "ilia-murzinov",
@@ -64,11 +64,11 @@
     ]
   },
   "resources": {
-    "recorded": "2026-12-01",
+    "recorded": "2026-12-04",
     "storage": {
       "label": "ColdFire code",
-      "display": "38,368 bytes",
-      "value": 38368,
+      "display": "38,432 bytes",
+      "value": 38432,
       "unit": "bytes",
       "method": "static",
       "conditions": "USB package from module:dev --build-only on this source; about 9 KB per project for seq.work on the card.",
@@ -76,7 +76,7 @@
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "13812 cycles/event",
+      "display": "13891 cycles/event",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -116,7 +116,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.1-experimental: Modwerk FX destinations on knob D. Host tests green. Unit: E-Verb on FX2 (EVRB/MIX + TRIG/PLCK dest sweep), stock Delay on FX2 (DEL TIME/VOL/SEND + YES locks), Resonator on FX1 (RESO/PTCH + YES locks). Prior 0.1.0-experimental MKII evidence (twin 43ac24652a89f28b, package 5c88a76b, procedure 1-10, CUE Undo, save/power-cycle) still stands for unchanged paths. CPU price remeasured on 0.1.1 package ffb0ab4d (at-rest +0 frame).",
+    "summary": "0.1.2-experimental: PTCH locks follow each machine (UNGEMACH 2 raw a semitone; Analog BD and THRU get plain range locks and no Harmony), host-tested on a ColdFire core; not tested on a unit. 0.1.1-experimental: Modwerk FX destinations on knob D. Host tests green. Unit: E-Verb on FX2 (EVRB/MIX + TRIG/PLCK dest sweep), stock Delay on FX2 (DEL TIME/VOL/SEND + YES locks), Resonator on FX1 (RESO/PTCH + YES locks). Prior 0.1.0-experimental MKII evidence (twin 43ac24652a89f28b, package 5c88a76b, procedure 1-10, CUE Undo, save/power-cycle) still stands for unchanged paths. CPU price remeasured on 0.1.1 package ffb0ab4d (at-rest +0 frame).",
     "hardwareStatus": "reported",
     "evidenceRevision": "7faaf2ec6d68d5e0bce34886cec4bee4d914a921",
     "gates": [
@@ -125,13 +125,13 @@
       "npm run perf:audit -- check evidence/performance.json"
     ],
     "qualification": {
-      "moduleVersion": "0.1.1-experimental",
-      "sourceSha256": "f4c271507d3323366db1760e8e75d8c29c9641e599f19f288469a0fb3739d84c",
+      "moduleVersion": "0.1.2-experimental",
+      "sourceSha256": "24f15535c5abde9427dd2c0a20027ca0135f5d7b9110110877ebf120021eb11f",
       "cycles": [
         {
           "processor": "coldfire",
-          "worstCase": 13812,
-          "maxConfiguration": 13812,
+          "worstCase": 13891,
+          "maxConfiguration": 13891,
           "maxInstances": 1,
           "budget": 26600000,
           "unit": "cycles/event",
@@ -151,16 +151,16 @@
           {
             "name": "Runtime package code and data",
             "space": "cpu-ram",
-            "words": 38368,
+            "words": 38432,
             "wordBits": 8,
-            "bytes": 38368,
+            "bytes": 38432,
             "scope": "shared"
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 38368,
+        "sharedBytes": 38432,
         "maxInstances": 1,
-        "totalBytes": 38368,
+        "totalBytes": 38432,
         "conditions": "Package header from module:dev; seq.work on the card is about 9 KB a project (test_seq_port.py), not loader pool RAM.",
         "report": "evidence/memory.md"
       },
