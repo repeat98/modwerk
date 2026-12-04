@@ -47,8 +47,8 @@ function Player({ src, label, variant = 'default', activation = 'visible', prepa
           container: host, media: element, height,
           ...(peaks?.length && duration > 0 ? { peaks: [Array.from(peaks)], duration } : {}),
           waveColor: colors.getPropertyValue('--audio-wave').trim() || '#a1a1a1',
-          progressColor: colors.getPropertyValue('--audio-accent').trim() || '#929bff',
-          cursorWidth: 1, cursorColor: colors.getPropertyValue('--audio-accent').trim() || '#929bff',
+          progressColor: colors.getPropertyValue('--audio-accent').trim() || '#e9e3d6',
+          cursorWidth: 1, cursorColor: colors.getPropertyValue('--audio-accent').trim() || '#e9e3d6',
           // Dock previews use a balanced waveform; forum players retain their reflection.
           renderFunction: (channels, context) => {
             const { width, height: canvasHeight } = context.canvas

@@ -1,5 +1,5 @@
 /* Start developing: one narrow column, three steps on a line, few words in large type, for people who have never
-   programmed. Apricot marks "open for development", here the path and its numbers. */
+   programmed. Apricot marks "open for development", here the headline's second line; the step numbers stay neutral. */
 .start-developing { --path: #e6cfa8; max-width: 720px; }
 .start-developing ::selection { background: var(--path); color: #1a1a1a; }
 .developer-hero { margin: 8px 0 48px; }
@@ -9,7 +9,7 @@
 
 .developer-path { counter-reset: step; margin: 0; padding: 0; list-style: none; }
 .developer-path > li { counter-increment: step; position: relative; padding: 0 0 56px 64px; }
-.developer-path > li::before { content: counter(step); position: absolute; left: 0; top: -4px; display: grid; place-items: center; width: 40px; height: 40px; border: 1.5px solid var(--path); border-radius: 50%; background: var(--background); color: var(--path); font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.developer-path > li::before { content: counter(step); position: absolute; left: 0; top: -4px; display: grid; place-items: center; width: 40px; height: 40px; border: 1.5px solid var(--control-border); border-radius: 50%; background: var(--surface); color: var(--text); font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .developer-path > li:not(:last-child)::after { content: ''; position: absolute; left: 19.5px; top: 44px; bottom: 4px; width: 1px; background: var(--line); }
 .developer-path > li:last-child { padding-bottom: 0; }
 .developer-path h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; letter-spacing: -.2px; }
