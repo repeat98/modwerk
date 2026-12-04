@@ -1,0 +1,19 @@
+"""Master Thru, prototype: static checks of the page unit (no firmware, no unit).
+
+What a unit run must still show is in TESTING.md.
+"""
+from pathlib import Path
+
+unit = (Path(__file__).resolve().parent / "unit.s").read_text()
+checks = {
+    "the detour's target is global": ".global mt_pb" in unit,
+    "the other tracks go on at stock's next instruction": "jmp     (0x40031e70).l" in unit,
+    "the master returns through stock's exit": "jmp     (0x40031ed6).l" in unit,
+    "the page is copied from the unit's own THRU page": "THRU_PAGE, 0x400d3308" in unit,
+    "the selector gets the page 0x38 bytes in": "addi.l  #0x38,%d0" in unit,
+    "PAN in THRU's empty slots 2 and 5": "moveq   #2,%d2\n        bsr.s   mt_pan" in unit and "moveq   #5,%d2\n        bsr.s   mt_pan" in unit,
+    "INAB > VOL > PAN and INCD > VOL > PAN linked": "LINKS, 0x00331331" in unit,
+}
+for name, ok in checks.items():
+    print(("[ OK ] " if ok else "[FAIL] ") + name)
+raise SystemExit(0 if all(checks.values()) else 1)
