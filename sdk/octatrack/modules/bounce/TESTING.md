@@ -332,6 +332,41 @@ Steps 11 and 12 (by hand, and the developer's stage) are the runs on the same pa
 
 **A test-tool fix found on the way.** The first run of this procedure failed at the soak's put-back: the device tool's RELOAD sent FUNC+PART, UP x3, DOWN, YES, made for stock's one-column PART menu. With Bounce installed the base opens its two-column Part Edit window, which remembers its cursor (it was on BOUNCE > UNDO), so those keys landed on BOUNCE's actions: the readout showed RESET TRACK's confirm (phase 7), then NO cancelled it and nothing was reset. The tool now presses LEFT, UP x3 and RIGHT first, which reaches PART's actions in the two-column window and changes nothing in stock's menu (both seen on the unit, screenshots, 3 December 2026). Commit `02cd1555`.
 
+## The review fixes, package ad2b4cfe (unit)
+
+A code review of 196de6d7 found four faults: arming a take dropped the last UNDO even when the take was then cancelled; a cancel after a pattern change on the same Part left the recorder setup as Bounce had set it; a cancel or a take's end put back every mute as it was when the take was armed, undoing mutes the player changed meanwhile; and WAITS FOR PATTERN START was long for the window. Package `ad2b4cfe` takes UNDO's copy at the take's end, keeps only the track's 12 recorder bytes while armed, puts them back while the same bank and Part are loaded (any pattern), puts back only the cue bits a merged take set, and reads WAIT.
+
+**4 December 2026, the developer's MKII**, OS 1.40C, development twin `7d1223b1` (RAM-booted), package `ad2b4cfe` in a RAM trial, rolled back. Bank B, Part 1, T4; T1, T2, T6 and T7 muted (`0x6300`). Readings from the trial's readout (phase, UNDO bit), `mem` reads of the mutes and of Part 1's working and saved copies, and screenshots:
+
+| Case | Seen |
+| --- | --- |
+| A bounce of T4 (stopped, YES, PLAY) | the take in 4.8 s, T4 FLEX on `B4-261204-0104`, UNDO ready, T4's recorder bytes back (`010140000901000000ffff00`), mutes unchanged |
+| Arm again stopped, NO | BOUNCE CANCELLED, UNDO still ready, recorder bytes back |
+| Arm while playing, NO | the armed window read WAIT; cancelled, UNDO still ready |
+| Merge T3, arm, mute T5 (FUNC+T5), NO | cue bits set while armed (`0xc6300`), T5 muted (`0xc7300`); after NO `0x7300`: T5 stays muted, the cue bits gone |
+| Arm on B01 (recorder bytes `00000f0004...`), PATTERN+TRIG2 (B02, Part 1 too), NO | recorder bytes back to `010140000901000000ffff00`, the screen on B02 |
+| UNDO of the first bounce, after those cancels | UNDONE, T4 STATIC on its sample again, Part 1 working = saved, mutes `0x6300` |
+| Merge T3, play, mute T5 near the take's end | mutes after the take `0x7700`: T3 muted by the bounce, T5 kept, no cue bits; UNDO then `0x7300` (T3 back, T5 kept), Part 1 working = saved |
+
+Not run again on this package: a Modwerk machine track (the take's end now snapshots before the PICK FLEX popup; with the popup abandoned, UNDO is not ready).
+
+## Key-press cost, package ad2b4cfe (emulator)
+
+**4 December 2026, `ot_emu`**, the same setup as below (octabam `f7d72906`, `--dsp --frame`, MKII panel, twin `4813a3e5`, the BOUNCE card), package `ad2b4cfe` in a trial. Not hardware evidence.
+
+| Press | Executed instructions |
+| --- | --- |
+| DOWN+REC (opens BOUNCE) | 427 |
+| Trig key 2 (merge T2) | 253 |
+| YES (arms the merge, stopped) | 67,320 |
+| The take's end, in the UI tick while playing (UNDO's snapshot, Flex conversion, mutes, the save started) | 2,447,620 |
+| UNDO of that bounce | 138,506 |
+| RESET TRACK's YES | 247,832 |
+| UNDO of the reset | 145,079 |
+| A UI tick otherwise | about 6,000 to 10,000 |
+
+**Stress run:** as below, with A01 playing: 20 RESET TRACK and UNDO pairs, 10 on Part 1 and 10 on Part 2 after STOP, PLAY and a Part change. The readout counted 20 resets and 20 undos, the UI tick count rose throughout (to 7,182), the slot stayed running. `npm run perf:audit -- check evidence/performance.json`: worst event 2,447,620 of 26,600,000 (9 %), 40 presses while playing, no hang.
+
 ## Key-press cost, package 196de6d7 (emulator)
 
 **3 December 2026, `ot_emu`** (octabam `f7d72906`, `--dsp --frame`, MKII panel) on the development twin `4813a3e5` of base 0.8.5, the developer's MAIN OS 1.40C, an emulated card with the BOUNCE project. Package `196de6d7` in a trial (`device.mjs try`), the same package the unit ran. Instructions counted with `watch`/`hits` between the base's key call (`0x40061dc8`) and its return, and its UI tick call (`0x40061e94`) and its return; each count includes the stock code and interrupts that ran inside the call. Not hardware evidence.

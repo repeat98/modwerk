@@ -21,7 +21,7 @@ Category: **system**. It rewrites a track's Part and pattern when the musician a
 | After bouncing a Grain or synth track | The take is in, and a small popup reads TAKE RECORDED, CHANGE T*n* TO FLEX. Any key closes it; FUNC and SRC go straight on to the chooser. The bottom line then reads BOUNCED: T*n* PICK FLEX until you do. Pick FLEX for that track in the machine chooser: Bounce then makes it play the take. Until then the machine plays on unchanged. |
 | FUNC+PART > BOUNCE > UNDO | Restores the last bounce's or reset's track: machine, FX, every page, slots, trigs, locks, and the merged tracks' mutes. |
 
-BOUNCE shows the merge as inverted track names and on trig keys 1-8 (the active track red, merged tracks green, every other track you can tap yellow; T8 dark while MASTER TRACK is on) until the take ends, then PRESS PLAY, WAITS FOR PATTERN START or RECORDING ONE PASS, and at the end BOUNCED, SAVED AS with the file's name, or the reason it refused. While stock writes the WAV, its own screens show.
+BOUNCE shows the merge as inverted track names and on trig keys 1-8 (the active track red, merged tracks green, every other track you can tap yellow; T8 dark while MASTER TRACK is on) until the take ends, then PRESS PLAY, WAIT or RECORDING ONE PASS, and at the end BOUNCED, SAVED AS with the file's name, or the reason it refused. While stock writes the WAV, its own screens show.
 
 ## Usage
 
@@ -44,13 +44,14 @@ Every piece of work runs on a key press, once a step while a take is armed, or a
 | Step | Where it runs |
 | --- | --- |
 | Check: audio tracks only, the pass fits RLEN (64 master steps), MASTER TRACK and T8, the merged tracks' cue levels, the active track's recorder is free | key press |
-| Snapshot the active track's Part bytes, its whole pattern record (trigs, locks, conditions, 2,330 bytes) and every merged track's mute, for UNDO (module memory, not stock's shared undo buffer) | key press |
+| Keep the active track's 12 recorder bytes, to put them back after the take | key press |
 | One track: set its recorder's source to itself. Several: send the merged tracks to CUE for the take and record CUE | key press |
 | Set the length to the pattern's (or the track's) and arm for the next step 1 | key press |
 | Record, on the instrument's own tempo, scale and length | stock's recorder |
 | See that the take ended | the UI tick, a few compares, only while armed |
 | Light trig keys 1-8 with the merge: stock's steady LED bytes for those keys, put back as stock last drew them when the window closes | the UI tick, only while BOUNCE is open or armed |
-| Make the active track a Flex machine playing the take, FX1 and FX2 off, one trig on step 1 at full length; mute the merged tracks; restore the CUE routing | one bounded edit |
+| Snapshot the active track's Part bytes, its whole pattern record (trigs, locks, conditions, 2,330 bytes) and the mutes, for UNDO (module memory, not stock's shared undo buffer); a cancelled take leaves the last UNDO as it was | one bounded edit, at the take's end |
+| Make the active track a Flex machine playing the take, FX1 and FX2 off, one trig on step 1 at full length; mute the merged tracks; restore the CUE routing (only the cue bits it set: mutes changed during the take stay) | one bounded edit |
 | Save the take as a WAV in `<project>/BOUNCES/` (made with stock's folder call the first time) and assign the track's recorder buffer to it: stock's SAVE THIS RECORDING past its naming keyboard, then its ASSIGN TO SELF (the chain stock's SAVE ALL RECORDINGS runs), a name that is free, and stock's done callbacks. SAVE SAMPLES TO is set to PROJ DIR for the two calls that build a path, and put back straight after each | stock's card jobs after the take |
 
 It has no code in the frame interrupt (no detour, no `rests` hook), so there is nothing for `ev_in_use` to rest. Its UI tick compares its phase and returns while BOUNCE is closed. It contributes its BOUNCE row to the base's `ot_part_menu` table.
