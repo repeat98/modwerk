@@ -1,0 +1,1 @@
+Maintenance bot: a model run that fails before reading anything now says in the job log which kind of failure it was (a refused credential, a usage limit, the model name or an unreachable API) and what to change, in fixed words. Before, the log showed only "success (error), 0 tokens", which hid a refused credential for days.

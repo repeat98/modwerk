@@ -59,6 +59,15 @@ describe('maintenance bot model status', () => {
     expect(silent.ok).toBe(false)
     expect(silent.line).toMatch(/No proposals returned\.$/)
     expect(modelStatus('Fraki asked about Keep').line).not.toContain('Fraki')
+    // A run that failed before reading anything names its kind in fixed words, never the CLI's text.
+    const refused = { type: 'result', subtype: 'success', is_error: true, num_turns: 1, duration_ms: 2000, result: 'OAuth token has expired for Fraki', usage: { input_tokens: 0, output_tokens: 0 } }
+    expect(modelStatus(JSON.stringify(refused)).line).toBe('Model run: success (error), 1 turns, 2 s; tokens: 0 in, 0 cache read, 0 cache write, 0 out. No proposals returned. It failed before reading anything: the credential was refused: renew the CLAUDE_CODE_OAUTH_TOKEN secret (claude setup-token).')
+    expect(modelStatus(JSON.stringify({ ...refused, result: 'Claude AI usage limit reached|1764900000' })).line).toMatch(/a usage or rate limit/)
+    expect(modelStatus(JSON.stringify({ ...refused, result: 'API Error: 529 Overloaded' })).line).toMatch(/overloaded: the next pass retries\.$/)
+    expect(modelStatus(JSON.stringify({ ...refused, result: 'Fraki says hi' })).line).toMatch(/does not know; run the same claude -p command/)
+    expect(modelStatus(JSON.stringify({ ...refused, result: 'Fraki says hi' })).line).not.toContain('Fraki')
+    // A run that read its context and then failed is about the work, not the setup: no cause line.
+    expect(modelStatus(JSON.stringify({ ...refused, usage: { input_tokens: 5, cache_read_input_tokens: 9000 } })).line).not.toMatch(/before reading/)
     // Each lane's answer joins one file; only the three lists are taken, and every action carries its lane.
     const { addLane } = await import('./model-status.mjs')
     const merged = addLane({ actions: [{ kind: 'label', lane: 'light' }], todos: [], drop: [], items: { p1: 'x' }, usage: { light: { tokens: 9, out: 1 } } }, { ...proposals, items: { p1: 'forged' }, usage: { hard: 'forged' }, drop: ['t1'] }, 'hard', { tokens: 533200, out: 9100 })
