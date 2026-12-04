@@ -4,7 +4,7 @@
   "sourceCommit": "af2831603f978680195ddb9dd15af68acf3116c0",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
   "sourceTreeSha256": "0dcf45afb760e5a370774c3607897d85709d9abd8b295538c2547a508265b1f1",
-  "compilerSha256": "f30c14325b15d486eb021874bc29ce2da7ba0ed887f11a1403fd1acca081ec76",
+  "compilerSha256": "6cac2c7815cf9aeaad7504b98b3641b0cdc7801330dda7ee4001a842abcebbaa",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
