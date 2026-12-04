@@ -95,16 +95,8 @@ if (values.machine !== undefined && values.machine !== 'octatrack') {
     process.exit(2)
   }
   try {
-    if (command === 'identify') {
-      const { readSyntaktIdentity } = await import('../src/engine/elektron/syntakt-link.ts')
-      const { nodeMidiAccess } = await import('./zoom-device.ts')
-      const access = await nodeMidiAccess()
-      try { console.log(JSON.stringify(await readSyntaktIdentity(access), null, 2)) }
-      finally { access.close() }
-    } else {
-      const { readSynfactStatus } = await import('./synfact-status.ts')
-      console.log(JSON.stringify(await readSynfactStatus(), null, 2))
-    }
+    const { readSyntaktUsbStatus } = await import('./syntakt-usb-status.ts')
+    console.log(JSON.stringify(await readSyntaktUsbStatus(command === 'identify' ? 'modwerk' : 'synfact'), null, 2))
   }
   catch (error) { console.error(error.message); process.exitCode = 1 }
   process.exit(process.exitCode ?? 0)

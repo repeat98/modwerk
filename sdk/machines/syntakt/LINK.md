@@ -32,6 +32,8 @@ node scripts/verify-syntakt-base.mjs --firmware /private/Syntakt_OS1.42.syx --ou
 
 On a Syntakt running that development build, use `npm run device -- identify --machine syntakt` to request the identity. The reply reports the build marker and its stock OS version. `status --machine syntakt` is the existing Synfact reader.
 
+The beta Status page is `#syntakt/unit`. Connect there to read the same identity in the browser. The developer MCP reads it with `device_status` and `{"machine":"syntakt","firmware":"modwerk"}` after startup with `--syntakt-midi`.
+
 The prototype accepts one USB identity request at a time in the [Rytm's Modwerk SysEx framing](../analog-rytm-mkii/LINK.md). The UI tick defers while the lock is busy, the ring or endpoint holds data, a stock SysEx is open, or the next descriptor is unavailable. It masks interrupts across the final checks and one submission to an empty endpoint, which takes the direct path in the fixture. The router passes other commands and DIN traffic through to stock, and the tick still returns the stock redraw result.
 
 The build checks that each busy state returns from the UI call, then submits the original reply once when the fixture clears that state. It also checks the disabled USB case, the empty ring at its wrap point and stock router passthrough. Unit qualification still needs sustained MIDI and playback, concurrent Transfer traffic, USB mode changes, and host pause, resume and disconnect. Measure time spent with interrupts masked on the unit before using this path beyond the development build. [MWU1 verification record](../../../docs/verification/2026-12-04-syntakt-usb-identity.md)

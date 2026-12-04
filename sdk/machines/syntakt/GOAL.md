@@ -18,8 +18,8 @@ This is the Octatrack's stack on the Syntakt ([machine recipe](../../../docs/MAC
 | USB link | Development identity prototype over stock USB MIDI. Offline checks cover deferred sends and stock router passthrough. Unit verification and diagnostics are pending | [USB link](LINK.md) |
 | Loading without a reflash | Not started | [porting the runtime loader](../../runtime/loader/README.md#porting-to-another-machine) |
 | Base updates over USB | Not started | [two-slot base](../../../docs/OCTATRACK_TWO_SLOT_BASE.md) |
-| MCP device tools | Open for the Modwerk base. The CLI status read has unit reports for Synfact 2.6.1 experimental and stock OS 1.42. MCP uses the same Synfact reader | [Synfact results](README.md#synfact-base-integration) |
-| Machine page | Status only | [`OctatrackHub.tsx`](../../../src/components/OctatrackHub.tsx) is the model |
+| MCP device tools | Modwerk development identity over `device_status`. The Synfact CLI status read has unit reports for experimental Synfact 2.6.1 and stock OS 1.42 | [USB link](LINK.md), [Synfact results](README.md#synfact-base-integration) |
+| Machine page | The beta Status page reads the development build marker and stock OS | [USB link](LINK.md) |
 | Modules | None. The linker refuses every module until a memory area and an interface exist | — |
 
 When a piece moves, update this table, the [recipe's table](../../../docs/MACHINE_RECIPE.md#where-each-machine-stands) and `machine.json` in the same pull request.

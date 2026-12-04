@@ -123,6 +123,11 @@ For a Syntakt running Synfact, start the MCP with `--syntakt-midi` and call
 status over local USB MIDI. The [machine guide](../sdk/machines/syntakt/README.md#synfact-base-integration)
 describes the fields and the equivalent CLI command.
 
+For the Modwerk Syntakt development base, use the same startup option and call
+`device_status` with `{"machine":"syntakt","firmware":"modwerk"}`. It reads the
+build marker and stock OS version through the same link as the Syntakt beta Status page.
+See the [identity prototype](../sdk/machines/syntakt/LINK.md#development-identity).
+
 The MCP uses `OctatrackLink`, `UploadSession`, `moduleSetKit` and the same
 package validator as the site, through the bridge's WebUSB-compatible adapter.
 It claims no mass-storage or audio interface. `device_status` reads IDENTIFY,
