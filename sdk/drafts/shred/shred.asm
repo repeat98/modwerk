@@ -20,7 +20,7 @@
 ;   16-23, F unused. HDCR also raises bell 3's boost. The high-cut's Q is fixed at the stock FILTER's Q 0, HDCR's low cut at 312 Hz (the old TFRQ 40).
 ; r7 slots: $00-$03 bell 1 (k+g)/8, 1/(1+g(g+k)), g/4, k(A-1)/8; $04-$07 bell 2; $08-$0b bell 3;
 ;   $0c-$0e low-pass (k+g)/8, 1/(1+g(g+k)), g/4; $0f drive, $10 envelope, $11 samples the last start still holds off, $15 attack steps left, $1c samples since the envelope's last step, $12 table base,
-;   $13 g/4 (CUT's knob word before), $14 k/8, $16-$19, $3e and $3f the knob words the bells were worked out for, $1b set once they were, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
+;   $13 g/4 (CUT's knob word before), $14 k/8, $16-$18, $30-$32, $3e and $3f the knob words each coefficient job was worked out for (-1 after init), $33 set once HDCR's low cut was, $1d the drive's ceiling / 32, $1e the slewed cutoff, $1f the trig word's offset from r6 (init); $34-$37 the tick filter's state, $38-$3a its coefficients, $3b how
 ;   much of the lows it takes out, $3c its steps left, $3d nonzero while it runs;
 ;   $20-$2f the state (bells 1..3, low-pass: S1 hi lo, S2 hi lo each).
 ; Every slot the loop reads is zeroed by init. init keeps r1/n1/m1 (the dispatcher's effect id).
@@ -32,6 +32,15 @@ init:
         move    a,x:(r4)+
 s01:
         nop
+        move    #>-1,x0                 ; no knob word is -1: every coefficient job counts as due after init
+        move    x0,x:(r7+$16)
+        move    x0,x:(r7+$17)
+        move    x0,x:(r7+$18)
+        move    x0,x:(r7+$30)
+        move    x0,x:(r7+$31)
+        move    x0,x:(r7+$32)
+        move    x0,x:(r7+$3e)
+        move    x0,x:(r7+$3f)
 ; Which slot: the dispatcher hands state blocks out three a track, $6100 + $100 (3 pos + slot), FX1 first, FX2
 ; second. The trig word is r6 + $18 on FX1 and r6 + $12 on FX2 (both halfword 30 of the track's record).
         move    r7,a
@@ -160,49 +169,47 @@ s03:
         move    a,x:(r7+$14)
         lua     (r7+$0c),r2
         bsr     s21
-; ---- the bells' and the tick filter's coefficients: only when their knobs moved (or after init) -------------------------
-        move    x:(r7+$1b),a            ; worked out once since init?
-        tst     a
-        beq     s04
-        move    x:(r6+$0),a
+; ---- the coefficients: at most one job a call, only one whose knobs moved (after init each is due once). In order:
+; the drive (so the effect sounds from its first call), bell 1, bell 2, bell 3, then HDCR's fixed low cut, once.
+; Static settings give the same coefficients as working them all out every call; when several knobs move at
+; once, the bells follow one call apart.
+        move    x:(r6+$d),a
+        and     #>$007f00,a             ; DIST
+        move    x:(r7+$32),x0
+        cmp     x0,a
+        beq     s31
+        move    a,x:(r7+$32)
+; ---- the drive: DIST ----------------------------------
+        move    x:(r6+$d),a
+        and     #>$007f00,a
+        asl     #$8,a,a                 ; DIST
+        move    a,x:(r7+$14)
+        move    x:(r7+$12),r5
+        move    #>132,n5
+        bsr     s20
+        move    a,x:(r7+$0f)
+        move    x:(r7+$14),a
+        move    x:(r7+$12),r5
+        move    #>198,n5
+        bsr     s20
+        move    a,x:(r7+$1d)
+        bra     >s05
+s31:
+        move    x:(r6+$0),a             ; FRQ1
         move    x:(r7+$16),x0
         cmp     x0,a
-        bne     s04
-        move    x:(r6+$1),a
-        move    x:(r7+$17),x0
+        bne     s32
+        move    x:(r6+$c),a
+        and     #>$7f0000,a             ; Q1
+        move    x:(r7+$30),x0
         cmp     x0,a
-        bne     s04
-        move    x:(r6+$2),a
-        move    x:(r7+$18),x0
-        cmp     x0,a
-        bne     s04
-        move    x:(r6+$c),a             ; Q1 and Q2
-        move    x:(r7+$19),x0
-        cmp     x0,a
-        bne     s04
-        move    x:(r6+$d),a             ; Q3 and DIST
-        move    x:(r7+$3e),x0
-        cmp     x0,a
-        bne     s04
-        move    x:(r6+$5),a             ; HDCR: bell 3's boost
-        move    x:(r7+$3f),x0
-        cmp     x0,a
-        beq     s05
-s04:
+        beq     s33
+s32:
         move    x:(r6+$0),x0
         move    x0,x:(r7+$16)
-        move    x:(r6+$1),x0
-        move    x0,x:(r7+$17)
-        move    x:(r6+$2),x0
-        move    x0,x:(r7+$18)
-        move    x:(r6+$c),x0
-        move    x0,x:(r7+$19)
-        move    x:(r6+$d),x0
-        move    x0,x:(r7+$3e)
-        move    x:(r6+$5),x0
-        move    x0,x:(r7+$3f)
-        move    #>1,x0
-        move    x0,x:(r7+$1b)
+        move    x:(r6+$c),a
+        and     #>$7f0000,a
+        move    a,x:(r7+$30)
 ; ---- bell 1: FRQ1 over stock 26.3..42.0, Q1, +24 dB ---------------------------------------------
         move    x:(r6+$0),x0
         move    #>$0fdf3d,y1            ; (40/127)(50/127): the old knob's 20..70
@@ -225,6 +232,23 @@ s04:
         mpy     x0,y1,a
         asl     #$3,a,a                 ; k (A - 1) / 16
         move    a,x:(r7+$03)
+        bra     >s05
+s33:
+        move    x:(r6+$1),a             ; FRQ2
+        move    x:(r7+$17),x0
+        cmp     x0,a
+        bne     s34
+        move    x:(r6+$c),a
+        and     #>$007f00,a             ; Q2
+        move    x:(r7+$31),x0
+        cmp     x0,a
+        beq     s35
+s34:
+        move    x:(r6+$1),x0
+        move    x0,x:(r7+$17)
+        move    x:(r6+$c),a
+        and     #>$007f00,a
+        move    a,x:(r7+$31)
 ; ---- bell 2: FRQ2 over stock 26.3..42.0, Q2, -24 dB ---------------------------------------------
         move    x:(r6+$1),x0
         move    #>$0fdf3d,y1            ; (40/127)(50/127): the old knob's 20..70
@@ -248,6 +272,29 @@ s04:
         mpy     x0,y1,a
         asr     #$1,a,a                 ; k (A - 1) / 16
         move    a,x:(r7+$07)
+        bra     >s05
+s35:
+        move    x:(r6+$2),a             ; FRQ3
+        move    x:(r7+$18),x0
+        cmp     x0,a
+        bne     s36
+        move    x:(r6+$d),a
+        and     #>$7f0000,a             ; Q3
+        move    x:(r7+$3e),x0
+        cmp     x0,a
+        bne     s36
+        move    x:(r6+$5),a             ; HDCR: bell 3's boost
+        move    x:(r7+$3f),x0
+        cmp     x0,a
+        beq     s37
+s36:
+        move    x:(r6+$2),x0
+        move    x0,x:(r7+$18)
+        move    x:(r6+$d),a
+        and     #>$7f0000,a
+        move    a,x:(r7+$3e)
+        move    x:(r6+$5),x0
+        move    x0,x:(r7+$3f)
 ; ---- bell 3: FRQ3 over stock 60..110, Q3 (SETUP C), +16 dB at HDCR 0 to +23 dB at 127 ----------------------------------------
         move    x:(r6+$2),x0            ; FRQ3
         move    #>$3264ca,y1            ; 50/127
@@ -274,6 +321,13 @@ s04:
         mpy     x0,y1,a
         asl     #$4,a,a                 ; k (A - 1) / 16
         move    a,x:(r7+$0b)
+        bra     >s05
+s37:
+        move    x:(r7+$33),a            ; HDCR's low cut worked out yet?
+        tst     a
+        bne     s05
+        move    #>1,x0
+        move    x0,x:(r7+$33)
 ; ---- HDCR's low cut: fixed at the old TFRQ 40 of the 200..800 Hz law (about 312 Hz), Q 0.707 -------------
         move    #>$280000,x0            ; 40
         move    #>$157293,y1            ; (77.25 - 55.97) / 127 of the stock frequency law
@@ -287,20 +341,6 @@ s04:
         move    a,x:(r7+$14)
         lua     (r7+$38),r2
         bsr     s21
-; ---- the drive: DIST, worked out with the bells (only when a knob moved) ----------------------------------
-        move    x:(r6+$d),a
-        and     #>$007f00,a
-        asl     #$8,a,a                 ; DIST
-        move    a,x:(r7+$14)
-        move    x:(r7+$12),r5
-        move    #>132,n5
-        bsr     s20
-        move    a,x:(r7+$0f)
-        move    x:(r7+$14),a
-        move    x:(r7+$12),r5
-        move    #>198,n5
-        bsr     s20
-        move    a,x:(r7+$1d)
 s05:
 ; ---- the tick runs this call only while a tick lasts or its cut is still letting go: free between kicks -----
         move    x:(r7+$3c),a
