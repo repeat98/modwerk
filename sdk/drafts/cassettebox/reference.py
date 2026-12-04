@@ -85,7 +85,8 @@ WEAR_BASE = ((0x24, 16 << 16), (0x25, 24 << 16), (0x29, 20 << 16), (0x2a, 10 << 
 HFSAT = 0x600000        # loud highs dull out: at full level and DRIV 127 the top's coefficient falls to 0.25
 BREATH, BREATH_R = 0x2ccccd, 0x533333   # the hiss breathes with the level: 0.35 in silence, whole at full level
 STEPMAX = 246           # the head's step a sample at most, Q11.12 (6 % speed): a sudden knob change glides
-AGE_MIN = 16 << 16      # wear's speed is AGE + 16: AGE 1 reaches half wear in about 6 minutes, AGE 127 in about 43 s
+AGE_HOLD = 10 << 16     # AGE 1 to 10 hold the wear where it is
+AGE_MIN = 16 << 16      # wear's speed is AGE + 16: AGE 11 reaches half wear in about 3.8 minutes, AGE 127 in about 43 s
 THR = round(0.9 * 16 / FS * Q)   # the pinch roller turns about 0.9 times a second
 TH_S, TH_SW = 12 << 12, 8 << 12  # its speed bump at FLUT 127 (x g), and what full wear adds, Q11.12 samples
 TH_L, TH_LW = 0x07ae14, 0x0a3d71 # its level dip at FLUT 127 (x g, 0.06), and what full wear adds (0.08)
@@ -173,9 +174,12 @@ class Model:
         x[0x2b] = p.get(0xe, 0) & 0x7f0000                           # TONE
         x[0x2c] = (p.get(0xe, 0) & 0x00ff00) << 8                    # AGE
         deck = x[0x27]
-        # ---- wear: AGE 0 keeps the tape fresh; above, it wears (AGE + 16) << 6 a call (48-bit)
+        # ---- wear: AGE 0 keeps the tape fresh; AGE 1-10 hold it as worn as it is; above, it wears (AGE + 16) << 6 a
+        # call (48-bit)
         if x[0x2c] == 0:
             x[0x04] = x[0x2d] = 0
+        elif x[0x2c] <= AGE_HOLD:
+            pass
         else:
             wv = (x[0x04] << 24 | (x[0x2d] & 0xffffff)) + ((x[0x2c] + AGE_MIN) << 6)
             if wv > 0x7fffff << 24:

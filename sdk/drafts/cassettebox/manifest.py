@@ -65,7 +65,7 @@ MODULE = Module(
         Param(b"TONE", D["TONE"], 128, active=True, formatter=P,
               doc="darkens the top end, as worn heads or a cheap copy do; 0 the deck's own"),
         Param(b"AGE", D["AGE"], 128, active=True, formatter=P,
-              doc="wear over time: 0 applies the knobs at once; above, the tape starts clean and the artifacts grow toward the knobs (reached at half wear: about 43 s at 127, 6 minutes at 1), then on to twice them worn out, quieter and thinner"),
+              doc="wear over time: 0 applies the knobs at once; 1-10 hold the tape as worn as it is; from 11 the tape starts clean and the artifacts grow toward the knobs (reached at half wear: about 43 s at 127, 4 minutes at 11), then on to twice them worn out, quieter and thinner"),
     ),
 
     dsp=DspSection(

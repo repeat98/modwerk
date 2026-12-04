@@ -15,7 +15,7 @@
 ; one-pole, DECK's level), dropouts' gain and crackle, then MIX.
 ; DECK: STUDIO, HOME, POCKET, VHS (drift, flutter, drive, hiss, top, bump; VHS's
 ; negative bump cuts the lows).
-; AGE: 0 keeps the tape fresh; above it wears (AGE + 16) << 6 a call (48-bit);
+; AGE: 0 keeps the tape fresh; 1-10 hold the wear; above it wears (AGE + 16) << 6 a call;
 ; wear lifts the drive, darkens the top, lowers the level and the bump, and
 ; scales the drift, flutter, hiss, dropouts, glitches, crackle and the pinch
 ; roller's thump (once a turn, about 0.9 Hz, a bump in speed and level).
@@ -197,7 +197,7 @@ proc:
         and     #>$00ff00,a
         asl     #8,a,a
         move    a1,x:(r7+$2c)
-; ---- wear: AGE 0 keeps the tape fresh; above, AGE << 6 a call into wear's 48 bits, at most whole
+; ---- wear: AGE 0 keeps the tape fresh; AGE 1-10 hold it; above, (AGE + 16) << 6 a call into wear's 48 bits, at most whole
         move    x:(r7+$2c),b
         tst     b
         bne     cbw1
@@ -206,6 +206,9 @@ proc:
         move    a,x:(r7+$2d)
         bra     cbw2
 cbw1:
+        move    #>$0a0000,x0
+        cmp     x0,b
+        ble     cbw2
         move    x:(r7+$04),a
         move    x:(r7+$2d),a0
         add     #>$100000,b

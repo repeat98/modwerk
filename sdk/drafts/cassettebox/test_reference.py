@@ -282,16 +282,37 @@ class Behaviour(unittest.TestCase):
         self.assertLess(low, 0x1c0000)     # a lost contact dips below 0.22 (it reached 0.3 to 0.5 at the slow glide)
 
     def test_low_age_still_wears(self):
-        # wear's speed is AGE + 16: AGE 1 wears 17/143 as fast as 127, so half wear takes about 6 minutes, not hours
+        # wear's speed is AGE + 16: AGE 11 (the slowest; 1-10 hold) wears 27/143 as fast as 127, half wear in about 3.8 minutes
         def wear(age, calls=2000):
             m = R.Model()
             row = R.pblock(knobs(QUIET, age=age))
             for _ in range(calls):
                 m.call([(0, 0)] * 16, row)
             return m.x[0x04]
-        self.assertAlmostEqual(wear(1) / wear(127), 17 / 143, places=2)
-        half = 0x400000 / (wear(1) / 2000) * 16 / R.FS
-        self.assertTrue(300 < half < 420, half)
+        self.assertAlmostEqual(wear(11) / wear(127), 27 / 143, places=2)
+        half = 0x400000 / (wear(11) / 2000) * 16 / R.FS
+        self.assertTrue(200 < half < 260, half)
+
+    def test_age_1_to_10_hold_the_wear(self):
+        # wear at 127 for a while; AGE 1 to 10 hold it exactly (and the knobs' share with it); 11 and 127 wear on; 0 resets
+        m = R.Model()
+        worn = R.pblock(knobs(QUIET, gaps=64, age=127))
+        for _ in range(5000):
+            m.call([(0, 0)] * 16, worn)
+        w = m.x[0x04]
+        self.assertGreater(w, 0)
+        for age in range(1, 11):
+            for _ in range(500):
+                m.call([(0, 0)] * 16, R.pblock(knobs(QUIET, gaps=64, age=age)))
+                self.assertEqual(m.x[0x04], w)
+                self.assertEqual(m.x[0x01], w)
+        m.call([(0, 0)] * 16, R.pblock(knobs(QUIET, gaps=64, age=11)))
+        self.assertGreater(m.x[0x04], w)
+        w = m.x[0x04]
+        m.call([(0, 0)] * 16, worn)
+        self.assertGreater(m.x[0x04], w)
+        m.call([(0, 0)] * 16, R.pblock(knobs(QUIET, gaps=64)))
+        self.assertEqual(m.x[0x04], 0)
 
     def test_pinch_roller_thumps(self):
         # FLUT 127 on a fresh tape: the level dips about 6 % once a turn (about 0.9 Hz), and rests at 1 between

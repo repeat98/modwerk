@@ -14,7 +14,7 @@ Gates:
      prefix of another (case-blind), the state stays inside X:(r7+$00..$6f), and proc returns with every
      modifier register it set to a modulus linear again.
   2. Bit for bit the model: every DECK at its defaults, its dearest and with every knob at 127, each knob alone at
-     127, every knob swept, AGE wearing a tape for 12 s, a 5-frame trig split every block, a knob word carrying an
+     127, every knob swept, AGE wearing a tape for 12 s, AGE 1 and 10 holding it, a 5-frame trig split every block, a knob word carrying an
      LFO's fraction bits, garbage state before init, state from two seeds, and two real FX1 bases.
   3. MIX 0 is the track exactly, 256 samples late (the tape's centre, so MIX never combs); with HISS, DUST and AGE at 0,
      silence in is exact silence out and a burst's tail ends in exact silence, at every DECK.
@@ -120,6 +120,10 @@ def main():
         ll, lr = G.noise(long_n, 0.5, 5), G.noise(long_n, 0.5, 6)
         same("2 AGE 127 wearing the tape for 12 s, HOME, every artifact up", G.Instance(ll, lr, knobs=knobs(
             drft=64, flut=64, hiss=64, gaps=64, dust=64, glch=64, age=127)))
+        hold = knobs(drft=64, flut=64, hiss=64, gaps=64, dust=64, glch=64, age=127)
+        same("2 AGE 1 and 10 hold a worn tape, 11 and 127 wear it on, 0 resets it", G.Instance(ll, lr, rows={
+            0: hold, 6000: knobs(hold, age=1), 10000: knobs(hold, age=10), 14000: knobs(hold, age=11),
+            17000: knobs(hold, age=127), 22000: knobs(hold, age=0)}))
         same("2 a trig split every block", G.Instance(nl, nr, rows=rows), split=5)
         word = (100 << 16) | 0xb700
         same("2 a knob word with an LFO's fraction bits", G.Instance(nl, nr, knobs=R.DEFAULTS), pwords=[(0, 0, word)], raw={0: word})
