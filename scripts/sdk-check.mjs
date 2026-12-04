@@ -17,7 +17,9 @@ const python = process.platform === 'win32' ? 'python' : 'python3'
 // Repository text is UTF-8, including on Windows hosts with an ANSI locale.
 const unittest = { PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1' }
 // One unittest process per test file, up to four at once: in one process, the suite took minutes.
-const jobs = readdirSync(resolve(root, 'sdk/tests')).filter(file => /^test.*\.py$/.test(file))
+// npm run check sets MODWERK_SKIP_OWN_BUILDER when the change cannot reach the own-builder parity tests; alone, every file runs.
+const ownBuilder = file => process.env.MODWERK_SKIP_OWN_BUILDER === '1' && file.startsWith('test_own_builder_')
+const jobs = readdirSync(resolve(root, 'sdk/tests')).filter(file => /^test.*\.py$/.test(file) && !ownBuilder(file))
   .map(file => ({ name: file, command: python, args: ['-X', 'utf8', '-B', '-m', 'unittest', 'discover', '-s', 'sdk/tests', '-p', file, '-v'], env: unittest }))
 // Each listed module's host tests (scripts/module-tests.mjs), so a shared-SDK change that breaks one fails itself. They compile with
 // the host's C compiler, as the host checks below do.
@@ -84,6 +86,7 @@ try {
   writeFileSync(record, JSON.stringify(taken) + '\n')
 } catch { /* the record only orders the next run */ }
 for (const line of skipReport(skips).lines) console.log(line)
+if (process.env.MODWERK_SKIP_OWN_BUILDER === '1') console.log('Left out: sdk/tests/test_own_builder_*.py (no change to sdk/firmware_builder or to them). npm run sdk:check runs them.')
 console.log(`SDK checks: ${executed} unittest cases executed, ${skips.length} skips in ${count} jobs, ${workers} at a time, in ${((performance.now() - started) / 1000).toFixed(1)}s`)
 if (failed.length) {
   console.error('SDK checks FAILED: ' + failed.join(', '))

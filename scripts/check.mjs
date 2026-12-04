@@ -6,7 +6,7 @@ import { stripVTControlCharacters } from 'node:util'
 import { checkBaseBound } from './base-bound.mjs'
 import { checkBaseSources } from './base-sources.mjs'
 import { checkBaseSize } from './base-size.mjs'
-import { readChangeScope } from './change-scope.mjs'
+import { reachesOwnBuilder, readChangeScope } from './change-scope.mjs'
 import { affectedTests, filesForShard, planPrChecks } from './pr-check-plan.mjs'
 import { checkChangelog } from './changelog.mjs'
 import { checkDocs } from './docs.mjs'
@@ -127,6 +127,8 @@ if (process.argv.includes('--rerun-failed') && !carried.size) console.log('No ea
 const scope = !buildOnly && base ? readChangeScope({ root, base, head: part && process.env.GITHUB_ACTIONS ? 'HEAD' : null, includeFiles: true }) : null
 const plan = planPrChecks(scope)
 const documentationOnly = plan.docs
+// sdk:check leaves the own-builder parity tests out unless the builder or the tests changed (scripts/change-scope.mjs).
+if (scope?.files.length && !scope.files.some(reachesOwnBuilder)) process.env.MODWERK_SKIP_OWN_BUILDER = '1'
 if (scope) console.log('PR check scope: ' + (plan.full ? 'full (shared, removed or unknown inputs)' : plan.areas.join(', ')))
 async function changelogs() {
   let passed = true

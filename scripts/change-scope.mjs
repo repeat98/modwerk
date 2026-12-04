@@ -151,6 +151,9 @@ export function classifyChanges(changes) {
 // src/engine, src/catalog and src/config included. Keep the list short and certain; a path left off only costs time.
 const outsideSdkSuite = /^(?:src\/(?:components|hooks|projects|legal|overview|storage)\/|src\/community\/(?!module-|ot-log|octatrack-diagnostics)|src\/(?:devices\/)?[^/]+\.(?:tsx|css|test\.ts)$|server\/|worker\.ts$|changelog\/|docs\/.+\.md$)/
 export const reachesSdkSuite = path => !outsideSdkSuite.test(path)
+/** Whether a changed path can alter the own-builder parity tests (sdk/tests/test_own_builder_*.py): they judge sdk/firmware_builder
+ * alone, and with the owner's stock files take over fifteen minutes, so npm run check leaves them out of sdk:check otherwise. */
+export const reachesOwnBuilder = path => /^sdk\/(?:firmware_builder\/|tests\/test_own_builder_)/.test(path)
 
 /** Compare exact Git trees; local checks also include unstaged and untracked edits. */
 export function readChangeScope({ root, base, head = null, includeFiles = false }) {
