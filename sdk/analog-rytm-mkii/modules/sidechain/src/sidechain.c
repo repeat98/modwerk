@@ -464,10 +464,56 @@ static int32_t sc_shown(void *view)
 const struct core_page_fn sidechain_page_fn = { PAGE_SC, sc_info };
 const struct core_view_page sidechain_view = { CORE_VIEW_COMP, PAGE_SC, sc_shown };
 
+#define BRAIN_AT 0x419f28f8             // stock's UI brain: +32 its view manager
+#define MANAGER_LIST 20                 // the manager's list of views, the sentinel
+#define MANAGER_LAST 24                 // its top node; a node's previous at +4, its view at +8
+#define VT_SCENE_FX 0x401e2ee8          // scene and performance mode: above the page, drawing it as it is
+#define VT_PERF_FX 0x401e2a54
+#define VT_SCENE 0x401e305c
+#define VT_PERF 0x401e26c4
+#define VT_SAMPLER_LEDS 0x4023502c      // views stock keeps above the pages, drawing nothing over them
+#define VT_QUICK_PERF 0x402310a8        // (read on a unit by their RTTI names, OS 1.74)
+#define VT_HELP_BUBBLE 0x401cbf84
+#define VT_PATTERN_SEL 0x401cccb4
+#define VT_QUICK_MUTE 0x401e2bbc         // MUTE and CHRO modes: the page in sight, the trigs and their LEDs stock's
+#define VT_CHROM_PADS 0x401e1394
+#define VT_PLAY_MODE 0x40234f80          // PLAY held: the same
+
+static int pad_mode;                    // MUTE, CHRO or PLAY held is over the page
+
+// The COMP view is the top of stock's view stack, or under only views that leave the page in sight: a menu (SETTINGS,
+// PROJECT, GLOBAL) over it hides the page, and the page must not draw over the menu.
+static int view_on_top(char *v)
+{
+    char *brain = *(char *volatile *)BRAIN_AT, *views = brain ? *(char **)(brain + 32) : 0, *node;
+    int n;
+    pad_mode = 0;
+    if (!views)
+        return 0;
+    for (node = *(char **)(views + MANAGER_LAST), n = 0; node && node != views + MANAGER_LIST && n < 32;
+         node = *(char **)(node + 4), n++) {
+        char *view = *(char **)(node + 8);
+        unsigned vt;
+        if (!view)
+            continue;
+        if (view == v)
+            return 1;
+        vt = *(unsigned *)view;
+        if (vt == VT_QUICK_MUTE || vt == VT_CHROM_PADS || vt == VT_PLAY_MODE) {
+            pad_mode = 1;
+            continue;
+        }
+        if (vt != VT_SCENE_FX && vt != VT_PERF_FX && vt != VT_SCENE && vt != VT_PERF && vt != VT_SAMPLER_LEDS
+            && vt != VT_QUICK_PERF && vt != VT_HELP_BUBBLE && vt != VT_PATTERN_SEL)
+            return 0;
+    }
+    return 0;
+}
+
 static int view_on_page(void)
 {
     char *v = sc_view;
-    return v && (*(int **)(v + VIEW_PAGES))[*(int *)(v + VIEW_SEL)] == PAGE_SC;
+    return v && (*(int **)(v + VIEW_PAGES))[*(int *)(v + VIEW_SEL)] == PAGE_SC && view_on_top(v);
 }
 
 static int up(void)
@@ -495,7 +541,7 @@ static void leds_paint(void)
 
 void sidechain_leds(void *view, uint32_t *regions)
 {
-    if (up() && regions && (*regions & LED_REGION_TRIGS)) {
+    if (up() && !pad_mode && regions && (*regions & LED_REGION_TRIGS)) {
         leds_paint();
         *regions &= ~(uint32_t)LED_REGION_TRIGS;
     }
@@ -697,7 +743,7 @@ void sidechain_tick(char *ctrl)
         }
     }
     shape_make();
-    if (up()) {                         // stock repaints the trigs only when it wants to: after a change, here
+    if (up() && !pad_mode) {            // stock repaints the trigs only when it wants to: after a change, here
         unsigned want = F_TGT(cfg) | F_KEY(cfg) << 16;
         if (want != leds_shown || !(++leds_age & 15)) {
             leds_paint();
@@ -839,9 +885,10 @@ int sidechain_key(void *brain, char *event)
             if (press) { list_open = 0; redraw = 1; }
             return 1;
         }
-        if (key <= KEY_TRIG_LAST || key == KEY_FUNC || (key >= KEY_PUSH_A && key <= KEY_PUSH_H))
+        if ((key <= KEY_TRIG_LAST && !pad_mode) || key == KEY_FUNC || (key >= KEY_PUSH_A && key <= KEY_PUSH_H))
             return 1;
-        list_open = 0;
+        if (key > KEY_TRIG_LAST)
+            list_open = 0;
     }
     if ((key == KEY_PUSH_KEY || key == KEY_PUSH_FLIP) && up()) {
         if (press)
@@ -854,7 +901,7 @@ int sidechain_key(void *brain, char *event)
         redraw = 1;
         return 0;
     }
-    if (!up() || key > 12 || ((is_key_held_t)IS_KEY_HELD_AT)(KEY_FUNC))
+    if (!up() || pad_mode || key > 12 || ((is_key_held_t)IS_KEY_HELD_AT)(KEY_FUNC))
         return 0;
     if (press) {
         unsigned c = cfg;
