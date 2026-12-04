@@ -40,11 +40,15 @@ Host (`dsp_host`) before the unit pass:
 
 | Check | Result |
 | --- | --- |
-| Trial load / rollback | PASS — clean verdict, rolled back |
+| Trial load / rollback | PASS — clean verdict, rolled back (also evening re-run on tip `4fcb1e500`) |
 | `pickid:T1:FX2:33` on empty A02 | PASS (`pick:VOID` still MEM-blocked, #2519) |
 | CPU price | PASS — `evidence/cpu-price.json`; `resources.cpuPrice.value` **0.1** |
 | Frame curve | PASS — `evidence/frame-cost.json` first/each **0/0** after curveFit on noise-bound adds; admission empty+medium admitted, 0 dropped |
 | OT UI captures | moduleVersion set to 0.1.1 on existing chooser/page1/setup shots (pages unchanged) |
+| Step 7 scripted `device:test` | Trial clean; chooser name scan then fails MEM at `0x40d498a9` (#2519). Place via `pickid` for the rest. |
+| Step 8 soak | PASS — `octatrack-soak.mjs` 120 s / 2400 ops, seed `442974154`, profile mix; `evidence/procedure-2026-12-04/soak.json` |
+| Step 11 MAIN/CUE rec | PASS — 8 s on A01 with VOID on T1 FX2 (`rec`); USB ch 8/9/16/17 peaked; longest exact-zero run ≤8 samples; no dropouts |
+| `test:procedure -- void` | Step 1 blocked: board claim `octatrack/void` still held by @repeat98 on #2617 (asked to move to #2635) |
 
 Edge cases for this change:
 
@@ -53,6 +57,7 @@ Edge cases for this change:
 | BAL 127 on a loud track | opposite-polarity near full scale clipped | host `verify.py` BAL 127 vs `void_ref.py` | pass (15 LSB) |
 | Middle BAL on loud dry | mid-range also clipped before | host BAL 64 | pass (7 LSB) |
 | Soft BAL | near-dry still mixed wrong | host BAL 1 | pass (1 LSB) |
+| BAL 127 / 64 / 1 by ear on a loud track | hear the clip fix (pure noise at 127, no peak crunch at 64) | person at the panel, same package `6a126086…` | pass (ilia-murzinov, 2026-12-04) |
 | Fourth instance / core | +1.4 % instructions may shrink the refuse margin | not re-run this pass | not run: keep maxInstances 3 from 0.1.0 |
 
 ## On the unit — 2026-12-01 Stage 1 (agent)
