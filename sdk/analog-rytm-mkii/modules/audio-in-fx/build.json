@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": [
     "src/audio-in-fx.c",
-    "src/lowmono.s"
+    "src/shpf.s"
   ],
   "defsym": {},
   "cflags": [],
@@ -40,7 +40,7 @@
     },
     {
       "event": "ev_render_out",
-      "fn": "lm_render_out",
+      "fn": "shpf_render_out",
       "order": 40
     }
   ],
@@ -187,14 +187,14 @@
           "len": 4,
           "stockSha256": "e5f8fd36ae03422ed925d318765825b71c64a7feb414752c116568ef446b2119",
           "op": "ptr",
-          "target": "audio_in_fx_long_lm"
+          "target": "audio_in_fx_long_shpf"
         },
         {
           "addr": "0x401c56c4",
           "len": 4,
           "stockSha256": "bed5bc611187b4e252e7f1cdb41ebb06d1d35bd1b7927ab3a555f70e619f2529",
           "op": "ptr",
-          "target": "audio_in_fx_short_lm"
+          "target": "audio_in_fx_short_shpf"
         },
         {
           "addr": "0x401cc3ec",
