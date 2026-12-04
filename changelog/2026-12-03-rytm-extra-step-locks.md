@@ -1,1 +1,0 @@
-Analog Rytm MKII base: a module's own knobs can take step locks. Hold a trig and turn or press such a knob, as on any stock page; NO + press removes the lock, and the lock is copied, pasted, cleared and saved with the step like stock's. A locked knob of this kind takes lanes of the pattern's 72 lock lanes, and parameter slide does not slide it.

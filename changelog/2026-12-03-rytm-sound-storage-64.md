@@ -1,1 +1,0 @@
-Analog Rytm MKII base 0.7.2: a sound keeps 64 bits of module storage, up from 56, so more modules that keep settings with each sound fit in one set. Sets on an older base are built as before, and saved sounds keep their module settings.

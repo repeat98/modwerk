@@ -114,21 +114,6 @@ class MachineBases(unittest.TestCase):
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_rytm_base_extra_step_locks_on_the_host(self):
-        """The Rytm base's extra step locks (xlocks.c) on the host: a set's handle and what is none, a collection
-        from the patterns in memory, the lanes a saved pattern holds, and the lock savers around stock's (locks.c)."""
-        import shutil, subprocess
-        cc = shutil.which("cc")
-        if not cc:
-            self.skipTest("no host C compiler")
-        here = APP / "sdk/machines/analog-rytm-mkii/elekloader/base"
-        with tempfile.TemporaryDirectory() as temp:
-            subprocess.run([cc, "-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic", "-DMODWERK_HOST", "-I",
-                            APP / "sdk/machines/analog-rytm-mkii/include", here / "xlocks.c", here / "locks.c", here / "test_xlocks.c",
-                            "-o", temp + "/t"], check=True, capture_output=True)
-            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-
     def test_digitakt_ii_base_source_is_core_dt2_1_1_unchanged(self):
         record = json.loads((APP / "sdk/imports/core-dt2-source-0df8409.json").read_text())
         self.assertRegex(record["revision"], r"^[0-9a-f]{40}$")
@@ -501,12 +486,12 @@ class MachineBases(unittest.TestCase):
         config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
         imported = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/core-ar2/mod.json").read_text())
         self.assertEqual(imported["version"], "0.7")
-        self.assertEqual(config["version"], "0.7.2")
+        self.assertEqual(config["version"], "0.7.1")
         self.assertNotIn("version", config["reference"]["keeps"])
         for name, add, leave in machine_base.variants(config):
             with tempfile.TemporaryDirectory() as work:
                 core = machine_base.stage("analog-rytm-mkii", config, pathlib.Path(work), add=add, leave=leave)
-                self.assertEqual(json.loads((core / "mod.json").read_text())["version"], "0.7.2", name)
+                self.assertEqual(json.loads((core / "mod.json").read_text())["version"], "0.7.1", name)
         # a base that names no version keeps its recipe's, and one with nothing to merge stays the imported file
         plain = {key: value for key, value in config.items() if key not in ("version", "common", "add", "dev")}
         with tempfile.TemporaryDirectory() as work:
@@ -679,10 +664,7 @@ class MachineBases(unittest.TestCase):
         for source in ("../base/locks.c", "../base/locks.s"):
             self.assertIn(source, bus["sources"])
             self.assertIn(source, voices["sources"])
-        self.assertIn("../base/voice.c", voices["sources"])
-        # ev_sound_applied's site and dispatcher are common: every variant has the hook
-        for source in ("../base/sound-applied.s", "../base/sound-applied.c"):
-            self.assertIn(source, bus["sources"])
+        for source in ("../base/voice.c", "../base/voice.s"):
             self.assertIn(source, voices["sources"])
         names = json.dumps(voices)
         self.assertNotIn("mw_send_", names)
@@ -696,7 +678,7 @@ class MachineBases(unittest.TestCase):
         for name in ("send-bus", "voices"):
             self.assertEqual(sorted(t for t in targets[name] if t.startswith("mw_lk_")),
                              ["mw_lk_load_map0", "mw_lk_load_map0", "mw_lk_save_map48", "mw_lk_save_map48"])
-        self.assertIn("mw_sound_applied_gate", targets["voices"])
+        self.assertIn("mw_voice_applied_gate", targets["voices"])
         self.assertNotIn("mw_fx", voices["collections"])
         for name in ("mw_voices", "ev_sound_applied"):
             self.assertIn(name, voices["collections"])
