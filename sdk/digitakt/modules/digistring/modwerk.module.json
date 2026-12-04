@@ -209,8 +209,8 @@
       "capture": {
         "type": "emulator",
         "release": "1.54",
-        "moduleVersion": "0.9.0",
-        "imageSha256": "a4f139e213da4f0186d135e0b40b0ffe086b46811561a95cd584e64f1e9139a2",
+        "moduleVersion": "0.9.1",
+        "imageSha256": "1947207640444a3fdab8a503ef23d51d24bf9391a5bd8948309d4f43932d752f",
         "setup": "Pinned digiemu c1b5735, firmware-native drawing, disposable first-boot project. Core 2.1, Machine Pages 1.2 and STRING only."
       }
     },
@@ -225,8 +225,8 @@
       "capture": {
         "type": "emulator",
         "release": "1.54",
-        "moduleVersion": "0.9.0",
-        "imageSha256": "a4f139e213da4f0186d135e0b40b0ffe086b46811561a95cd584e64f1e9139a2",
+        "moduleVersion": "0.9.1",
+        "imageSha256": "1947207640444a3fdab8a503ef23d51d24bf9391a5bd8948309d4f43932d752f",
         "setup": "Pinned digiemu c1b5735, firmware-native drawing, disposable first-boot project. Core 2.1, Machine Pages 1.2 and STRING only."
       }
     },
@@ -241,8 +241,8 @@
       "capture": {
         "type": "emulator",
         "release": "1.54",
-        "moduleVersion": "0.9.0",
-        "imageSha256": "a4f139e213da4f0186d135e0b40b0ffe086b46811561a95cd584e64f1e9139a2",
+        "moduleVersion": "0.9.1",
+        "imageSha256": "1947207640444a3fdab8a503ef23d51d24bf9391a5bd8948309d4f43932d752f",
         "setup": "Pinned digiemu c1b5735, firmware-native drawing, disposable first-boot project. Core 2.1, Machine Pages 1.2 and STRING only."
       }
     }

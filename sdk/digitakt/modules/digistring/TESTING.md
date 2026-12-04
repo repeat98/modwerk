@@ -43,7 +43,7 @@ Memory: `.run` 7,141 bytes and `.bss` 17,152 bytes (a 2 KB delay line per track)
 
 ## 3. Screens (pinned digiemu c1b5735)
 
-[capture.json](media/capture.json): the machine list, the SRC page and EXC turned to BOW with 48 single encoder steps, from the M004 build. A build with the same modules for OS 1.53 gives byte-identical PNGs with the same plan.
+[capture.json](media/capture.json): the machine list, the SRC page and EXC turned to BOW with 48 single encoder steps, from the M004 build. Recaptured for 0.9.1 on 2026-12-04 with the same plan from M011 (Core 2.1, Machine Pages 1.2, STRING 0.9.1 on OS 1.54, image `19472076…752f`, linked by `scripts/link-image.mjs`): the three PNGs are byte-identical to 0.9.0's. A build with the same modules for OS 1.53 gives byte-identical PNGs with the same plan.
 
 ## 4. Hardware
 
