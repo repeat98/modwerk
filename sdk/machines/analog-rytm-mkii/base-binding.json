@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "identity": "adaab16618bc46e7c736dbed6edb96405e5f64a4577495608608c3b70f67334e",
-  "package": "core-0.7.1.elemod",
+  "identity": "95f77227f89082af80b0d6bd8f561c72af1c7ac72dac1f5a64d12f7053cc28d2",
+  "package": "core-0.7.2.elemod",
   "sections": {
     ".boot": 110,
-    ".run": 74556,
-    ".bss": 120076
+    ".run": 79192,
+    ".bss": 150298
   },
-  "sites": 103,
+  "sites": 114,
   "built": {
     "builder": "0.7.0",
     "toolchain": {
@@ -18,8 +18,8 @@
     "stock": "cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123"
   },
   "variants": {
-    "send-bus": "adaab16618bc46e7c736dbed6edb96405e5f64a4577495608608c3b70f67334e",
-    "voices": "7d4e86b15202eadbdb4a3aff7c541c07fca59f9675897b09d61ab64015a72604",
-    "plain": "e6787a4a78000af3c65052552a9739a2ed3c123e25fb9d66399203c7b45e414c"
+    "send-bus": "95f77227f89082af80b0d6bd8f561c72af1c7ac72dac1f5a64d12f7053cc28d2",
+    "voices": "261a906b01591c1a2b4bba495190bc169a4e96ed7f4480d5f1860c9f336bc09d",
+    "plain": "6db855fd397dbeb5b69b705a931b013e2c1961b34de4225a4becd2833567c291"
   }
 }

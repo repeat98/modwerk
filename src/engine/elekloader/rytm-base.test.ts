@@ -23,7 +23,7 @@ const FX_EXPORTS = ['mw_fx_rate', 'mw_fx_onepole', 'mw_fx_tempo']
 describe('the Rytm sets\' Modwerk base', () => {
   it('serves each variant base-binding.json names, pinned by its identity', () => {
     for (const variant of VARIANTS) {
-      expect(variantPin(variant), variant).toMatchObject({ id: 'core', version: '0.7.1', device: 'analog-rytm-mk2', os: '1.74' })
+      expect(variantPin(variant), variant).toMatchObject({ id: 'core', version: '0.7.2', device: 'analog-rytm-mk2', os: '1.74' })
       expect(sha(read(variantPin(variant).file)), variant).toBe(RYTM_BASE.variants[variant])
     }
     expect(RYTM_BASE.identity).toBe(RYTM_BASE.variants['send-bus'])
@@ -48,6 +48,9 @@ describe('the Rytm sets\' Modwerk base', () => {
       expect(Object.keys(voices.collections), name).toContain(name)
       expect(Object.keys(bus.collections), name).toContain(name)
     }
+    // ev_sound_applied (and ev_params) are every variant's: a module that only reads a sound's settings needs no voices
+    for (const name of ['ev_sound_applied', 'ev_params']) expect(Object.keys(variantPackage('plain').collections), name).toContain(name)
+    expect(Object.keys(variantPackage('plain').collections)).not.toContain('mw_voices')
     expect(Object.keys(voices.collections)).not.toContain('mw_fx')
     for (const name of FX_EXPORTS) expect(voices.exports).not.toContain(name)
     expect((voices.exports as string[]).filter(name => name.startsWith('mw_send_') || name.startsWith('mw_clock_'))).toEqual([])
