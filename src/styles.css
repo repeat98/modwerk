@@ -228,12 +228,11 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .module-stage-badge { display: inline-flex; align-items: center; gap: 7px; color: color-mix(in srgb, var(--caution-ink) 80%, var(--text)); font: 600 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
 /* The library's Live filter: a toolbar control like its neighbours, with the badge's LED, lit while it is on. */
 .live-filter { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding-inline: .625rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font: inherit; font-size: .875rem; cursor: pointer; }
-.discovery-tools .live-filter { font-size: .875rem; }
+/* Over the toolbar's generic button rule, as .catalog-command does. */
+.discovery-tools .live-filter { margin: 0; min-height: 2.5rem; padding: 0 .625rem; font-size: .875rem; }
 .live-filter:hover, .live-filter[aria-pressed="true"] { background: var(--surface); color: var(--text); }
 .live-filter::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
 .live-filter[aria-pressed="true"]::before { background: var(--issue-fixed); box-shadow: 0 0 0 3px color-mix(in srgb, var(--issue-fixed) 16%, transparent), 0 0 9px var(--issue-fixed); }
-.module-stage-badge::before { box-shadow: none; opacity: .6; }
-.live-filter[aria-pressed="true"] { border-color: color-mix(in srgb, var(--issue-fixed) 40%, transparent); background: color-mix(in srgb, var(--issue-fixed) 10%, transparent); }
 .module-stage-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--caution-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--caution-ink) 16%, transparent), 0 0 9px var(--caution-ink); }
 .card-version { color: var(--faint); font: .6875rem/1.45 var(--mono); }
 .module-update-badge { border: 1px solid var(--accent-line); border-radius: var(--radius-xs); padding: 1px 5px; color: var(--accent-hover); background: color-mix(in srgb, var(--accent) 4%, transparent); font-size: var(--text-xs); font-weight: 500; line-height: 1.5; white-space: nowrap; }
