@@ -95,7 +95,7 @@ describe('Octatrack CPU cautions', () => {
     } else {
       expect(badge).toBeNull()
       expect(title.hasAttribute('aria-describedby')).toBe(false)
-      expect(doc.querySelector('.preview-label .preview-led')).toBeTruthy()
+      expect(doc.querySelector('.preview-label')).toBeNull()
     }
   })
 })
