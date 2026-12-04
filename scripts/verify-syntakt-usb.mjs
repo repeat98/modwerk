@@ -35,7 +35,7 @@ for (const site of candidates) {
 }
 
 // Test the stock calls. The JSON contains verdicts only and can be saved outside Git.
-const cases = JSON.parse(execFileSync(process.env.MODWERK_PYTHON ?? 'python', [
+const cases = JSON.parse(execFileSync(process.env.MODWERK_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3'), [
   fileURLToPath(new URL('./verify-syntakt-usb.py', import.meta.url)),
 ], { input: image, encoding: 'utf8' }))
 console.log(JSON.stringify({ release: '1.42', stockSha256, candidates, cases }, null, 2))
