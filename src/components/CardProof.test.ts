@@ -23,8 +23,7 @@ describe('library card footer', () => {
   })
 
   it('names the level on the footer and draws the three-step meter for every grade except a confirmed bug', () => {
-    expect(render(grade('limited'))).toBe('')
-    for (const [level, label] of [['in-use', 'In regular use'], ['proven', 'Widely used'], ['pending', 'Build pending']] as const) {
+    for (const [level, label] of [['limited', 'Limited testing'], ['in-use', 'In regular use'], ['proven', 'Widely used'], ['pending', 'Build pending']] as const) {
       const html = render(grade(level))
       expect(html).toContain('data-level="' + level + '"')
       expect(html).toContain('>' + label + '</span>')
