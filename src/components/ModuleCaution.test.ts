@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { MODULES } from '../catalog/modules'
 import { MODULE_DOCUMENTS_BY_ID } from '../catalog/documents'
 import { USB_AUDIO_MODULE } from '../config/usb-audio'
-import { classifyCpuCaution, MODULE_CAUTIONS, moduleStage } from '../catalog/module-cautions'
+import { classifyCpuCaution, isLiveModule, MODULE_CAUTIONS, moduleStage } from '../catalog/module-cautions'
+import { LibraryTools } from './LibraryTools'
 import { StageBadge, ModuleCard } from './ModuleCard'
 
 // A badge follows from a module's own CPU evidence (classifyCpuCaution), so these tests hold the rule and read which modules
@@ -33,6 +34,23 @@ describe('Octatrack CPU cautions', () => {
       expect(moduleStage(module.id)?.badge, module.id).toBe(MODULE_DOCUMENTS_BY_ID[module.id]?.resources.cpuPrice ? 'Live' : undefined)
     }
     expect(staged.some(id => moduleStage(id)!.stage === 'live')).toBe(true)
+  })
+
+  it('withholds Live while a confirmed bug is open, on the card and in the Live filter; Studio stays', () => {
+    const live = staged.find(id => moduleStage(id)!.stage === 'live')!
+    expect(isLiveModule(live)).toBe(true)
+    expect(moduleStage(live, 1)).toBeUndefined()
+    expect(isLiveModule(live, 1)).toBe(false)
+    expect(renderToStaticMarkup(createElement(StageBadge, { id: live, confirmedIssues: 2 }))).toBe('')
+    expect(moduleStage(cautioned[0], 3)?.badge).toBe('Studio')
+    expect(isLiveModule(cautioned[0])).toBe(false)
+  })
+
+  it('offers the Live filter as a pressed-state toggle only where the library passes one', () => {
+    const tools = (extra: object) => renderToStaticMarkup(createElement(LibraryTools, { family: 'all', families: [], onFamilyChange() {}, sort: 'updated', onSortChange() {}, comparisonCount: 0, onCompare() {}, ...extra }))
+    expect(tools({})).not.toContain('live-filter')
+    expect(tools({ liveOnly: true, onLiveOnlyChange() {} })).toMatch(/class="live-filter" aria-pressed="true"/)
+    expect(tools({ liveOnly: false, onLiveOnlyChange() {} })).toMatch(/class="live-filter" aria-pressed="false"/)
   })
 
   it.each(staged)('shows the badge and its accessible reason for %s', id => {
