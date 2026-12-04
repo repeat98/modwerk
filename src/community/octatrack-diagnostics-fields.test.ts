@@ -37,6 +37,27 @@ it('stores only bounded technical fields for a failed staging command', async ()
     expect(() => validateDiagnostic({...event, ...bad, upload})).toThrow()
 })
 
+it('takes the piece size a sync sent its set in, beside a failed or kept sync only', async () => {
+  const { db, consent, send } = await fixture()
+  const event = {id: id(), event: 'sync_failed', phase: 'sending', step: 'stage', error: 'transport'}, frames = {chunk: 256, restarts: 2}
+  expect((await consent()).status).toBe(200)
+  expect((await send({...event, frames})).status).toBe(200)
+  expect(JSON.parse((db.prepare('SELECT data_json FROM octatrack_diagnostic_events').get() as {data_json: string}).data_json).frames).toEqual(frames)
+  expect(validateDiagnostic({id: id(), event: 'kept', phase: 'finishing', frames: {chunk: 1024, restarts: 0}}).frames).toEqual({chunk: 1024, restarts: 0})
+  for (const bad of [{chunk: 0, restarts: 0}, {chunk: 4097, restarts: 0}, {chunk: 1024, restarts: 3}, {chunk: 1024.5, restarts: 0},
+    {chunk: 1024}, {chunk: 1024, restarts: 0, sizes: [4044]}, [1024, 0], '1024'])
+    expect(() => validateDiagnostic({...event, frames: bad})).toThrow()
+  for (const other of ['sync_started', 'undone', 'connected'])
+    expect(() => validateDiagnostic({id: id(), event: other, phase: 'ready', frames})).toThrow()
+})
+
+it('takes what kept an unsafe sync from beginning only beside that refusal, as one byte', () => {
+  const event = {id: id(), event: 'sync_failed', phase: 'sending', step: 'stage', error: 'device', result: 'unsafe', upload: {command: 'enter'}}
+  for (const busy of [0, 0x31, 0xff]) expect(validateDiagnostic({...event, busy}).busy).toBe(busy)
+  for (const bad of [{busy: 256}, {busy: -1}, {busy: 0.5}, {busy: '0x31'}, {busy: 3, result: 'rejected'}, {busy: 3, error: 'transport', result: undefined},
+    {busy: 3, event: 'kept'}]) expect(() => validateDiagnostic({...event, ...bad}), JSON.stringify(bad)).toThrow()
+})
+
 it('takes the modules a start left out only on a health reading, by catalogue id or "other", with numeric codes', () => {
   const reading = { state: 0, failed: 0, modules: 0, dsp: 0, intact: 0, ran: 0, cpu: 0, tracks1to4: 0, tracks5to8: 0, frameGap: 0, saved: 10, savedCount: 3, live: 1, culprit: 0, refusal: 0 }
   const health = { id: id(), event: 'health', phase: 'ready', reading }, restore = [{ id: MODULES[0].id, refusal: 256, check: 0 }, { id: 'other', refusal: 2, check: 1 }]
@@ -82,7 +103,7 @@ describe('browser family and pre-link failures in opted-in reports', () => {
     expect(db.prepare('SELECT count(*) AS n FROM octatrack_diagnostic_events').get()).toEqual({ n: 0 })
   })
   it('keeps an earlier consent sharing, the newer fields included, and records its text with each report', async () => {
-    expect(version).toBe('2026-11-19.1')
+    expect(version).toBe('2026-11-25.1')
     const { db, call, token, consent, send } = await fixture(), earlier = '2026-10-15.1', changedAt = new Date(Date.now() - 86400000).toISOString()
     db.prepare('INSERT INTO octatrack_diagnostic_consent(user_id,enabled,version,changed_at) VALUES(?,?,?,?)').run('member', 1, earlier, changedAt)
     db.prepare('INSERT INTO octatrack_diagnostic_events(user_id,event_id,consent_version,data_json,created_at) VALUES(?,?,?,?,?)').run('member', 'old', earlier, JSON.stringify({ id: 'old', event: 'connected', phase: 'ready' }), changedAt)
@@ -118,4 +139,22 @@ describe('the machine of an elekloader build failure', () => {
     for (const machine of DIAGNOSTIC_ELEKLOADER_MACHINES)
       expect(validateDiagnostic({ id: crypto.randomUUID(), event: 'build_failed', phase: 'preparing', buildKind: elekloaderBuildKind(machine), error: 'build' })).toBeTruthy()
   })
+})
+
+it('takes an Analog Rytm MKII’s own log with its set identity, and nothing of the Octatrack’s with it', async () => {
+  const { db, consent, send } = await fixture()
+  expect((await consent()).status).toBe(200)
+  const load = { seq: 3, boot: 1, minute: 5, cpu: [585, 636], dsp1to4: [0, 0], dsp5to8: [0, 0], samples: 600, playing: 0, frameGap: 0, tickGap: 76 }
+  const freeze = { seq: 4, boot: 1, second: 90, kind: 'freeze', a: 9000, cpu: 585, dsp1to4: 0, dsp5to8: 0, machines: Array(24).fill(0), fx: Array(16).fill(0), keys: Array(16).fill(255), screen: 0, tempo24: 0, playing: false }
+  const rytm = { event: 'device_log', phase: 'ready', machine: 'analog-rytm-mkii', set: { crc: 0xf92cbc54, bytes: 237004 } }
+  expect((await send({ id: id(), ...rytm, log: { loads: [load], incidents: [freeze] } })).status).toBe(200)
+  expect(JSON.parse((db.prepare('SELECT data_json FROM octatrack_diagnostic_events').get() as { data_json: string }).data_json)).toMatchObject({ machine: 'analog-rytm-mkii', set: { crc: 0xf92cbc54, bytes: 237004 } })
+  expect(validateDiagnostic({ id: id(), event: 'device_log', phase: 'ready', machine: 'analog-rytm-mkii', log: { loads: [load], incidents: [] } }).machine).toBe('analog-rytm-mkii')
+  for (const bad of [{ machine: 'octatrack' }, { machine: 'digitakt' }, { base: 'a'.repeat(64) }, { active: 'a'.repeat(64) }, { phase: 'sending' },
+    { set: { crc: 1 } }, { set: { crc: -1, bytes: 1 } }, { set: { crc: 1, bytes: 1, label: 'x' } }, { error: 'device' }, { refusal: 1 }, { result: 'ok' }, { busy: 1 }])
+    expect(() => validateDiagnostic({ id: id(), ...rytm, ...bad, log: { loads: [load], incidents: [] } })).toThrow()
+  // Only a log names a machine, and only a log that names one carries a set.
+  expect(() => validateDiagnostic({ id: id(), event: 'connected', phase: 'ready', machine: 'analog-rytm-mkii' })).toThrow()
+  expect(() => validateDiagnostic({ id: id(), event: 'connected', phase: 'ready', machine: 'analog-rytm-mkii', set: { crc: 1, bytes: 1 } })).toThrow()
+  expect(() => validateDiagnostic({ id: id(), event: 'device_log', phase: 'ready', set: { crc: 1, bytes: 1 }, log: { loads: [load], incidents: [] } })).toThrow()
 })

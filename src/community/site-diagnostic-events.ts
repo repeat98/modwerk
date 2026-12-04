@@ -50,9 +50,9 @@ export function observeSiteDiagnosticOperation<T>(operation: () => Promise<T>, f
 
 /** The part of the site, by the route's first word mapped to a fixed name; the address itself is never kept. */
 export function diagnosticArea(hash = typeof location === 'undefined' ? '' : location.hash): DiagnosticSiteArea {
-  const route = hash.replace(/^#\/?/, '').split(/[/?]/)[0]
+  const path = hash.replace(/^#\/?/, '').split('?')[0], route = path.split('/')[0]
   if (route === '' || route === 'library') return 'library'
-  if (route.startsWith('configuration')) return 'configuration'
+  if (route === 'configuration' || path === 'octatrack/set') return 'configuration'
   if (route === 'octatrack' || route === 'your-octatrack') return 'octatrack'
   if (route === 'module' || route === 'community-module') return 'module'
   return (['forum', 'account', 'admin'] as const).find(area => area === route) ?? 'other'
@@ -69,15 +69,17 @@ export function collectBrowserDiagnosticEvents(given?: EventTarget) {
   const context = captureSiteDiagnosticContext()
   const target = given ?? (typeof window === 'undefined' ? undefined : window)
   if (!context || !target) return () => {}
+  // A cross-origin or extension script's error and browser notices come without an error object: kept apart from real throws.
+  const kind = (thrown: unknown) => thrown == null ? 'NoErrorObject' : diagnosticErrorKind(thrown)
   const error = (event: Event) => {
     const thrown = (event as ErrorEvent).error
-    if (!isExpectedDiagnosticCancellation(thrown)) emitSiteDiagnosticEvent({ event: 'browser_error', phase: 'browser', area: diagnosticArea(), kind: diagnosticErrorKind(thrown) }, context)
+    if (!isExpectedDiagnosticCancellation(thrown)) emitSiteDiagnosticEvent({ event: 'browser_error', phase: 'browser', area: diagnosticArea(), kind: kind(thrown) }, context)
   }
   const rejection = (event: Event) => {
     const rejected = event as PromiseRejectionEvent
     const stamp = rejected.promise && promises.get(rejected.promise)
     if (stamp && (stamp.context !== context || !stamp.valid())) return
-    if (!isExpectedDiagnosticCancellation(rejected.reason)) emitSiteDiagnosticEvent({ event: 'unhandled_rejection', phase: 'browser', area: diagnosticArea(), kind: diagnosticErrorKind(rejected.reason) }, context)
+    if (!isExpectedDiagnosticCancellation(rejected.reason)) emitSiteDiagnosticEvent({ event: 'unhandled_rejection', phase: 'browser', area: diagnosticArea(), kind: kind(rejected.reason) }, context)
   }
   target.addEventListener('error', error); target.addEventListener('unhandledrejection', rejection)
   return () => { target.removeEventListener('error', error); target.removeEventListener('unhandledrejection', rejection) }

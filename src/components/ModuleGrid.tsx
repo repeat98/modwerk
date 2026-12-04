@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { MODULES } from '../catalog/modules'
 import { unitState, type Inventory, type UnitState } from '../config/inventory'
 import { atLimit, canAdd, LIMIT_REACHED, overLimitMessage } from '../catalog/set-limit'
+import { PAUSED_MODULE_NOTICES } from '../catalog/availability'
 import { Icon } from './Icon'
 import { ModulePreview } from './ModulePreview'
 
@@ -19,14 +20,14 @@ const octatrackModule = (id: string): GridModule | undefined => { const module =
  * the next sync adds and what it removes (Keep adds it back); without, just the set. A tile opens the module dialog,
  * or the module's page when `module` gives one (the Zoom pedal's effects). An Octatrack set (`machine`) shows the
  * module limit (set-limit.ts): over it, its count and what to remove; full, Keep and Add say why they add nothing.
+ * A paused module that stays listed (PAUSED_MODULE_NOTICES) can leave but not be kept: its Keep says why.
  */
 export function ModuleGrid({ ids, inventory, describe, onOpen, onRemove, onKeep, onSaveUnit, module: find = octatrackModule, add = { href: '#library', label: 'Add modules' }, machine = 'octatrack' }: { ids: string[]; inventory?: Inventory; describe: (id: string) => string; onOpen?: (id: string) => void; onRemove: (id: string) => void; onKeep: (id: string) => void; onSaveUnit?: () => void; module?: (id: string) => GridModule | undefined; add?: { href: string; label: string }; machine?: string }) {
   // On the unit and not in the set, running or switched off there (PROJECT > MODWERK > MODULES): the next sync removes them.
   const leaving = inventory ? [...new Set([...inventory.moduleIds, ...inventory.offIds ?? []])].filter(id => !ids.includes(id)) : []
   const tiles = [...ids, ...leaving].map(id => ({ id, state: unitState(id, ids, inventory) }))
-  // State and actions sit below the artwork, where they cannot cover its labels.
+  // The state leads the detail line; the one action sits beside the name, never on the artwork.
   if (!tiles.length) return <div className="module-grid-empty">
-    <p>Choose what to add to this set from the library.</p>
     <a className="button button-primary" href={add.href}><Icon name="plus" size={16} />{add.label}</a>
   </div>
   const changing = tiles.some(tile => tile.state === 'load' || tile.state === 'leaving')
@@ -36,18 +37,19 @@ export function ModuleGrid({ ids, inventory, describe, onOpen, onRemove, onKeep,
     {tooMany && <p className="service-note module-grid-limit" role="note">{tooMany}</p>}
     <ul className="module-tiles" aria-label="Modules">
       {tiles.map(({ id, state }) => { const module = find(id), name = module?.name ?? id
-        const face = <>{module ? module.preview : <span className="compact-preview" />}<strong>{name}</strong><small>{module ? describe(id) : 'Not in the library'}</small></>
+        const face = <>{module ? module.preview : <span className="compact-preview" />}<strong>{name}</strong><small>{state && <StateChip state={state}>{chip[state]}</StateChip>}{module ? describe(id) : 'Not in the library'}</small></>
         return <li key={id} className={'module-tile' + (state ? ' is-' + state : '')}>
           {module?.href ? <a className="module-tile-open" href={module.href}>{face}</a> : <button type="button" className="module-tile-open" aria-haspopup="dialog" disabled={!module} onClick={() => onOpen?.(id)}>{face}</button>}
           <div className="module-tile-controls">
-            {state && <StateChip state={state}>{chip[state]}</StateChip>}
-            {state === 'leaving' ? module && (canAdd(ids, id, machine) ? <button type="button" className="module-tile-action text-button" aria-label={'Keep ' + name} onClick={() => onKeep(id)}>Keep</button>
+            {state === 'leaving' ? module && (machine === 'octatrack' && PAUSED_MODULE_NOTICES[id] ? <button type="button" className="module-tile-action text-button" disabled aria-label={'Keep ' + name + ': ' + PAUSED_MODULE_NOTICES[id].detail} title={PAUSED_MODULE_NOTICES[id].detail}>Keep</button>
+              : canAdd(ids, id, machine) ? <button type="button" className="module-tile-action text-button" aria-label={'Keep ' + name} onClick={() => onKeep(id)}>Keep</button>
               : <button type="button" className="module-tile-action text-button" disabled aria-label={'Keep ' + name + ': ' + LIMIT_REACHED} title={LIMIT_REACHED}>Keep</button>)
               : <button type="button" className="module-tile-action icon-button" aria-label={'Remove ' + name} onClick={() => onRemove(id)}><Icon name="close" size={15} /></button>}
           </div>
         </li> })}
-      <li className="module-tile is-add"><a href={add.href}><Icon name="plus" size={20} /><strong>{add.label}</strong><small>{full ? LIMIT_REACHED : 'From the library'}</small></a></li>
+      <li className="module-tile is-add"><a href={add.href}><Icon name="plus" size={20} /><strong>{add.label}</strong>{full && <small>{LIMIT_REACHED}</small>}</a></li>
     </ul>
-    {onSaveUnit && inventory && inventory.moduleIds.length > 0 && <button type="button" className="text-button module-grid-save" onClick={onSaveUnit}>Save what’s on your Octatrack as a module set <Icon name="plus" size={14} /></button>}
+    {/* Not for an empty set, which is filled from the unit instead; the page leaves onSaveUnit out when a set already matches the unit. */}
+    {onSaveUnit && inventory && inventory.moduleIds.length > 0 && ids.length > 0 && <button type="button" className="text-button module-grid-save" onClick={onSaveUnit}>New set from your Octatrack <Icon name="plus" size={14} /></button>}
   </>
 }

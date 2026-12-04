@@ -15,6 +15,7 @@ export function DiagnosticDetails() {
     <p>When you use Octatrack USB sync, reports can also include base and running-set hashes, package hashes and sizes, module IDs with this site’s catalogue versions, connection and sync events, self-test results, load readings and refusal codes. An older installed module may have a different version. While your Octatrack is connected, its CPU and DSP load are read every 30 seconds and sent every 5 minutes, before and after a sync, when it disconnects or you close the page, at once when the CPU goes above 90 %, and when the Octatrack stops answering.</p>
     <p>If connecting to your Octatrack fails, the report says why, as one of a few fixed reasons: this browser has no WebUSB, no Octatrack was chosen, access was denied, it couldn’t be opened, or another app was using it.</p>
     <p>The Octatrack also keeps a small log of its own, also while this site is closed: its load and whether it was playing, overloads, freezes and crashes, a module it couldn’t load at start with the check that refused it and how much module memory was in use, and at such a moment each track’s machine type and effects, playing or stopped, the tempo, the screen that was open and the last 16 keys pressed. The site sends that log the next time you connect.</p>
+    <p>An Analog Rytm MKII with a Modwerk base keeps the same kind of log: its load and whether it was playing, overloads and freezes, and at such a moment the last 16 keys pressed. While its page Your Analog Rytm is open, the site sends that log with the checksum and size of the firmware set the unit runs.</p>
     <p>Every report except that log also names your browser with its main version and your operating system, such as Chrome 131 on Windows, never the full browser identification.</p>
     <p>No firmware, samples, audio, project, sample or set names, device serial numbers, raw memory or crash dumps. Reports use Modwerk’s Cloudflare service and aren’t posted to GitHub or shared with module authors. I may have an AI assistant (Anthropic’s Claude) help me read them; for that, they are sent to Anthropic. If your reports show a problem, I may email you about it, and again when it’s fixed; each email has a link to stop them.</p>
     <p>Consent is optional under GDPR Article 6(1)(a). You can stop sharing and delete reports under Diagnostics in Your Octatrack. Signed in, your account data download includes them; without an account they are kept under a random ID stored in this browser. Reports are hidden after 30 days and deleted by hourly cleanup, with at most 1,000 entries per account or browser. <a href="#privacy" target="_blank" rel="noreferrer">Privacy and your rights</a>.</p>
@@ -51,7 +52,6 @@ export function DiagnosticsInvitation({onClose,preview=false,placement,reason}: 
   function notNow() { if(!preview){count('not-now');declineForThisVisit(state.accountId)} onClose(false) }
   return <dialog ref={dialog} className="diagnostics-invitation" aria-labelledby="diagnostics-title" aria-describedby="diagnostics-intro" onCancel={event=>{event.preventDefault();notNow()}}>
     <button type="button" className="icon-button diagnostics-close" aria-label="Close diagnostics invitation" onClick={notNow}><Icon name="close"/></button>
-    <div className="diagnostics-heading-icon" aria-hidden="true"><Icon name="wave" size={24}/></div>
     <h2 id="diagnostics-title" tabIndex={-1}>Help us find bugs</h2>
     {preview && <p className="diagnostics-preview">Preview · no data is shared</p>}
     <p id="diagnostics-intro" className="diagnostics-intro">{reason ?? 'If a build or sync fails, a technical report helps us see where it went wrong and fix the problem.'}</p>
@@ -87,7 +87,6 @@ export function DiagnosticsGuideStep({onDone}: {onDone?: (shared: boolean) => vo
   if (answer) return <section className="diagnostics-step" aria-label="Diagnostics"><p role="status">{answer === 'shared' ? 'Thanks. Diagnostics sharing is on.' : 'Nothing is shared. You can turn diagnostics on any time under Diagnostics in Your Octatrack.'}</p></section>
   if (!offer) return null
   return <section className="diagnostics-step" aria-labelledby="diagnostics-step-title">
-    <div className="diagnostics-heading-icon" aria-hidden="true"><Icon name="wave" size={24}/></div>
     <h3 id="diagnostics-step-title">Help make this work on every Octatrack</h3>
     <p className="diagnostics-step-lead">Modules over USB are new, and every Octatrack setup is different. If something goes wrong on yours, a diagnostics report shows us what happened, so it gets fixed for you and for everyone else.</p>
     <ul className="diagnostics-facts">

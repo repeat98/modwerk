@@ -9,7 +9,7 @@ import type { ElemodPlatform, ModwerkModule } from '../catalog/module-contract-v
 import { displayName, type ModuleContributor } from '../catalog/module-authors'
 import { moduleReleasedAt } from '../catalog/module-releases'
 
-export type DigiMachine = 'digitakt' | 'digitakt-ii' | 'digitone' | 'analog-rytm-mkii'
+export type DigiMachine = 'digitakt' | 'digitakt-ii' | 'digitone' | 'analog-rytm-mkii' | 'analog-four-mkii' | 'model-cycles'
 
 export type DigiMod = {
   id: string
@@ -39,12 +39,14 @@ export type DigiMod = {
   releases: string[]
   patchSites: Partial<Record<string, { addr: string; len: number }[]>>
   hardware?: string
+  /** No CPU cost measured on a unit or estimated (`resources.load.method` 'unmeasured'). */
+  loadUnmeasured: boolean
 }
 
 // The Modwerk core is not built yet; until it is measured, the estimate reserves room for it.
 export const CORE_RESERVE_BYTES = 4096
 const profile = (id: DigiMachine) => (MACHINES as MachineProfile[]).find(machine => machine.id === id)!.sdk!
-export const DIGI_CORES: Record<DigiMachine, { version: string; ramBytes: number; areaBytes: number; slots: string }> = Object.fromEntries((['digitakt', 'digitakt-ii', 'digitone', 'analog-rytm-mkii'] as const).map(id => {
+export const DIGI_CORES: Record<DigiMachine, { version: string; ramBytes: number; areaBytes: number; slots: string }> = Object.fromEntries((['digitakt', 'digitakt-ii', 'digitone', 'analog-rytm-mkii', 'analog-four-mkii', 'model-cycles'] as const).map(id => {
   const sdk = profile(id)
   return [id, { version: sdk.core?.version ?? '', ramBytes: sdk.budgets.find(budget => budget.name === 'Core image')?.value ?? CORE_RESERVE_BYTES, areaBytes: sdk.budgets.find(budget => budget.name === 'Shared mod memory')!.value, slots: sdk.budgets.filter(budget => budget.unit === 'slots').map(budget => budget.value + ' ' + budget.name.toLowerCase()).join(' · ') }]
 })) as Record<DigiMachine, { version: string; ramBytes: number; areaBytes: number; slots: string }>
@@ -62,10 +64,11 @@ export const DIGI_MODS: DigiMod[] = (MACHINE_MODULES.modules as (ModwerkModule &
     ramBytes: module.resources.memoryBytes ?? 0, claims: module.platform.claims, conflicts: module.compatibility.conflicts, requires: module.compatibility.requires, exclusive: module.exclusive,
     releases: module.compatibility.releases, patchSites: module.patchSites,
     hardware: module.evidence.hardware ? module.evidence.hardware.summary : undefined,
+    loadUnmeasured: module.resources.load.method === 'unmeasured',
   }
 })
 
-export type DigiEstimate = { usedBytes: number; areaBytes: number; fits: boolean; compatibleReleases: string[]; clashes: { claim: string; mods: string[] }[] }
+export type DigiEstimate = { usedBytes: number; areaBytes: number; fits: boolean; compatibleReleases: string[]; clashes: { claim: string; mods: string[] }[]; unmeasured: string[] }
 
 export function estimateCombination(device: DigiMod['device'], ids: string[], release?: string): DigiEstimate {
   const core = DIGI_CORES[device]
@@ -111,13 +114,20 @@ export function estimateCombination(device: DigiMod['device'], ids: string[], re
   const compatibleReleases = releases.filter(version => !patchClashes.get(version)!.length)
   if (!releases.length) clashes.push({ claim: 'no shared supported OS release', mods: mods.map(mod => mod.title) })
   else if (!compatibleReleases.length) clashes.push(...[...patchClashes.values()].flat())
-  return { usedBytes, areaBytes: core.areaBytes, fits: usedBytes <= core.areaBytes, compatibleReleases: clashes.length ? [] : compatibleReleases, clashes }
+  return { usedBytes, areaBytes: core.areaBytes, fits: usedBytes <= core.areaBytes, compatibleReleases: clashes.length ? [] : compatibleReleases, clashes, unmeasured: mods.filter(mod => mod.loadUnmeasured).map(mod => mod.title) }
 }
 
 export const DIGI_DEVICES = Object.keys(DIGI_CORES) as DigiMachine[]
 export function isDigiDevice(id: string): id is DigiMachine { return (DIGI_DEVICES as string[]).includes(id) }
 
 export function categorySlug(category: string) { return category.toLowerCase() }
+
+export { RETIRED_DIGI_MODULE_IDS } from './retired-digi-modules'
+import { RETIRED_DIGI_MODULE_IDS } from './retired-digi-modules'
+export function withoutRetiredDigiModules(device: DigiMachine, ids: readonly string[]): string[] {
+  const retired = RETIRED_DIGI_MODULE_IDS[device] ?? []
+  return ids.filter(id => !retired.includes(id))
+}
 
 export function resolveDigiSelection(device: DigiMod['device'], ids: readonly string[]): DigiMod[] {
   const mods = DIGI_MODS.filter(mod => mod.device === device)

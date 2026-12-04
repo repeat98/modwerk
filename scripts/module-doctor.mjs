@@ -5,6 +5,8 @@
 //   npm run module:doctor -- --draft <id>  # a draft under sdk/drafts/, copied under sdk/octatrack/modules/ for the run and removed after:
 //                                          # its experimental lines (try it, share it), with the release lines listed as still to do
 //   npm run module:doctor -- --draft <id> --release  # the same draft judged as a release: every line counts
+//   npm run module:doctor -- <id> --base REF  # the module rules against the branch's merge base with REF (default origin/main),
+//                                         as pr:ready runs them: a new version's publication gates count
 //   npm run module:doctor -- --all        # every catalog module and every Digitakt/Digitone module; CI runs this. It ends with
 //                                         # the modules due for a re-run on the unit (scripts/retest-queue.mjs), a report only
 //
@@ -17,9 +19,10 @@ import { fileURLToPath } from 'node:url'
 import { availableModules, PAUSED_MODULE_IDS, isBetaModule } from '../src/catalog/availability.ts'
 import { MODULE_V3_CATEGORIES } from '../src/catalog/module-contract-v3.ts'
 import { parseModuleDocument } from '../src/catalog/module-contract.ts'
-import { moduleSourceFingerprint } from './module-source.mjs'
+import { mayApprove, readTrustedAuthors } from '../src/release/author-updates.ts'
+import { isDocumentationPath, moduleSourceFingerprint } from './module-source.mjs'
 import { ANALOG_BD_DSP_COMPANIONS } from '../src/engine/analog-bd-layout.ts'
-import { moduleNativeSourceSha256, modulePerformanceSourceSha256 } from './module-qualification.mjs'
+import { crlfModuleFiles, moduleEarlierPerformanceSourceSha256, moduleNativeSourceSha256, modulePerformanceSourceSha256 } from './module-qualification.mjs'
 import { judgeRecord, ownerWaivedPerformanceRow, priceLimits, approvalCoversSource, stampVerdict } from './perf-audit-analysis.mjs'
 import { LINK_DEVICES } from '../src/engine/elektron/elemod.ts'
 import { stageDraft } from './draft-stage.mjs'
@@ -29,7 +32,8 @@ import { controlProblems, widgetProblems } from './module-controls.mjs'
 import { mirrorOctatrackModules } from './mirror-octatrack-modules.mjs'
 import { BASES, PACKAGES, formatRetestQueue, packageHistory, retestQueue } from './retest-queue.mjs'
 import { RELEASE_COST_FROM, atRestStatus, cpuPriceStatus, frameCostStatus, readCpuPricePending, releaseDate } from './module-cpu-price.mjs'
-import { moduleTestFiles, runModuleTests } from './module-tests.mjs'
+import { moduleTestFiles, passedTestsLine, runModuleTests, stateSeedsLine } from './module-tests.mjs'
+import { qualifyProblems } from './module-qualify.mjs'
 
 // Modules first listed on or after this day carry a measured performance record (docs/MODULE_PERFORMANCE.md); earlier ones keep their qualification evidence.
 const PERFORMANCE_REQUIRED_FROM = '2026-10-07'
@@ -42,7 +46,10 @@ const UI_CLAIMS_REQUIRED_FROM = '2026-10-14'
 // (sdk/machines/octatrack/include/modwerk_page.h), which gives a control stock's widget for its number of values.
 const PAGE_CONTROLS_REQUIRED_FROM = '2026-11-11'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const args = process.argv.slice(2), all = args.includes('--all'), draft = args.includes('--draft'), release = args.includes('--release'), ids = args.filter(arg => !arg.startsWith('--'))
+const args = process.argv.slice(2), all = args.includes('--all'), draft = args.includes('--draft'), release = args.includes('--release')
+const ids = args.filter((arg, i) => !arg.startsWith('--') && args[i - 1] !== '--base')
+// --procedure: test:procedure's step 1 for a listed module's update, whose qualification record that very run writes (npm run module:qualify).
+const procedure = args.includes('--procedure')
 if ((all && ids.length) || (!all && ids.length !== 1) || (all && draft) || (release && !draft)) throw new Error('Usage: npm run module:doctor -- <module-id>   or   npm run module:doctor -- --draft <id> [--release]   or   npm run module:doctor -- --all')
 const json = path => JSON.parse(readFileSync(resolve(root, path), 'utf8'))
 const exists = path => existsSync(resolve(root, path))
@@ -64,8 +71,14 @@ const MODULE_FOLDERS = ['sdk/octatrack/modules', ...ELEMOD_MACHINES.map(item => 
 // An unknown id is answered before any check runs: the rules below take seconds on a large catalogue.
 if (!all && !exists('sdk/octatrack/modules/' + ids[0]) && !machineModules.some(item => item.id === ids[0])) { console.error('No module named ' + ids[0] + ' under ' + MODULE_FOLDERS + '.'); process.exit(2) }
 
-// The module and catalog rules every PR already enforces (versions, documentation, qualification, gauges, media): run once.
-const rules = spawnSync(process.execPath, ['scripts/modules.mjs'], { cwd: root, encoding: 'utf8' })
+// The module and catalog rules every PR already enforces (versions, documentation, qualification, gauges, media): run once,
+// against the branch's merge base with main (or --base REF) as pr:ready and CI run them, so a new version's own gates (the
+// publication evidence tier, its test procedure record) show here too; without a base they never ran, and doctor said green.
+const baseIndex = args.indexOf('--base'), baseRef = baseIndex < 0 ? 'origin/main' : args[baseIndex + 1]
+const mergeBase = spawnSync('git', ['merge-base', 'HEAD', baseRef], { cwd: root, encoding: 'utf8' })
+// A draft is judged as a module in the making (no base) unless --release asks for every release gate.
+const rulesBase = (!draft || release) && mergeBase.status === 0 && mergeBase.stdout.trim() ? ['--base', mergeBase.stdout.trim()] : []
+const rules = spawnSync(process.execPath, ['scripts/modules.mjs', ...rulesBase], { cwd: root, encoding: 'utf8' })
 // Node prints the thrown message after the source excerpt and before the stack, an error dump and its version trailer: take the message line.
 const ruleLines = rules.stderr.trim().split('\n').filter(line => line && !/^\s+at /.test(line) && !/^Node\.js v/.test(line))
 const rulesProblem = rules.status === 0 ? '' : (ruleLines.find(line => /^\w*Error: /.test(line))?.replace(/^\w*Error: /, '') ?? ruleLines.at(-1) ?? 'failed')
@@ -80,7 +93,7 @@ const nativeParams = compatResult?.nativeParams
 // The modules listed before every module had to name its CPU price, which wait for a measurement.
 const cpuPending = readCpuPricePending(root)
 // The qualification source hash is async; compute it once per module before the checks run.
-const nativeHashes = new Map(), performanceHashes = new Map()
+const nativeHashes = new Map(), performanceHashes = new Map(), earlierPerformanceHashes = new Map(), crlfFiles = new Map(), qualifyChecks = new Map()
 // The USB package file's Git history, read once and only when a hardware record and the shipped package differ.
 let packageRows = null
 const retest = documents => retestQueue({ documents, packages: json(PACKAGES).packages, history: (packageRows ??= packageHistory(root)), bases: json(BASES).bases })
@@ -123,11 +136,28 @@ function octatrack(id) {
   const tests = moduleTestFiles(root, folder)
   if (tests.length && all) info('host tests', tests.length + ' test_*.py file' + (tests.length === 1 ? '' : 's') + ': npm run sdk:check runs them, npm run module:doctor -- ' + id + ' too')
   else if (tests.length) {
-    const failed = runModuleTests(root, tests).filter(result => !result.ok)
+    const results = runModuleTests(root, tests), failed = results.filter(result => !result.ok)
     if (failed.length) fail('host tests', failed.length + ' of ' + tests.length + ' fail: ' + failed.slice(0, 2).map(result => result.file.slice(folder.length + 1) + ' (' + result.detail + ')').join('; ') + (failed.length > 2 ? '; and ' + (failed.length - 2) + ' more' : ''),
       'python3 -B ' + (draft ? 'sdk/drafts/' + id + failed[0].file.slice(folder.length) : failed[0].file) + ', and fix what it reports. A test_*.py runs with no arguments and no firmware, unit or emulator; rename a script that needs one (docs/ADD_A_MODULE.md, Host tests)')
-    else ok('host tests', tests.length + ' test_*.py file' + (tests.length === 1 ? '' : 's') + ' pass (a test skips what this computer lacks a tool for)')
+    else {
+      // A skip is not a pass: one for a missing compiler is fine here, any other (firmware, emulator, a checkout) is a line to read.
+      const { state, detail } = passedTestsLine(results)
+      lines.push({ state, name: 'host tests', detail })
+    }
   } else info('host tests', 'none: a test_*.py in the module folder runs here and in npm run sdk:check')
+  // Its own scripts under npm run lint's rules, here and not first at pr:ready: an edit made after the evidence was stamped moves
+  // the source hashes it names, and the packages' fingerprint with them (25 November 2026: a two-line lint fix cost a rebuild).
+  const scripts = all ? [] : readdirSync(resolve(root, folder), { recursive: true }).filter(path => /\.[cm]?[jt]sx?$/.test(path) && !path.split(/[\\/]/).includes('node_modules'))
+  if (scripts.length) {
+    const lint = spawnSync(process.execPath, ['node_modules/eslint/bin/eslint.js', '--no-cache', '--format', 'json', ...scripts.map(path => folder + '/' + path)], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 })
+    let results = null
+    try { results = JSON.parse(lint.stdout) } catch { /* reported below */ }
+    const shown = draft ? 'sdk/drafts/' + id : folder
+    const errors = (results ?? []).flatMap(file => file.messages.filter(message => message.severity === 2).map(message => file.filePath.slice(resolve(root, folder).length + 1) + ':' + message.line + ' ' + message.message))
+    if (!results) fail('lint', 'eslint did not run: ' + ((lint.stderr || lint.error?.message || '').trim().split('\n').pop() || 'no output'), 'npm ci, then run this again')
+    else if (errors.length) fail('lint', errors.length + ' error' + (errors.length === 1 ? '' : 's') + ', first: ' + errors[0], 'npx eslint ' + shown + ', and fix them before you measure or stamp anything')
+    else ok('lint', scripts.length + ' script' + (scripts.length === 1 ? '' : 's') + ' pass npm run lint\'s rules')
+  }
   // No gate can see how an effect sounds, so this only points at the check and says whether TESTING.md already answers it.
   if (document.category === 'effects') {
     const testing = exists(folder + '/TESTING.md') ? readFileSync(resolve(root, folder + '/TESTING.md'), 'utf8') : ''
@@ -139,7 +169,7 @@ function octatrack(id) {
 
   // Cycles, a benchmark against stock and a stress run. Required for a module listed from PERFORMANCE_REQUIRED_FROM; older modules are told.
   const approvalPath = 'sdk/approvals/' + id + '-build-approval.json'
-  const hardwareApproval = exists(approvalPath) ? json(approvalPath) : null
+  const hardwareApproval = exists(approvalPath) ? json(approvalPath) : null, signer = by => mayApprove(by, document, readTrustedAuthors(root))
   // A release from RELEASE_COST_FROM carries the record whatever day its module was first listed (owner, 23 November 2026:
   // every module goes through the whole cost procedure before a release; Tape Echo, listed 1 October, had none for 0.1.9).
   const released = releaseDate({ root, document }), releaseInProgress = existsSync(resolve(root, 'src/community/module-changelogs', id + '.json')) && (!released || released >= RELEASE_COST_FROM)
@@ -152,13 +182,13 @@ function octatrack(id) {
     if (record.stress?.harness === 'ot_emu' && document.compatibility?.effectId != null) fail('performance', 'stress: an ot_emu run is for code reached only through stock hooks; an effect with id ' + document.compatibility.effectId + ' renders under dsp_host -guard -dirty', 'python3 tools/harness/stress_project.py, then tools/harness/pressure.py render')
     if (record.module !== id || record.version !== document.version) fail('performance', 'evidence/performance.json is for ' + record.module + '@' + record.version + ', not ' + id + '@' + document.version, 'measure again for this version, then npm run perf:audit -- check ' + folder + '/evidence/performance.json')
     else for (const row of rows.filter(item => item.state === 'fail')) {
-      if (ownerWaivedPerformanceRow(record, row, hardwareApproval, nativeHashes.get(id))) info('performance exception', row.name + ' evidence is missing and explicitly owner-waived at this exact version/source; limits are in TESTING.md')
+      if (ownerWaivedPerformanceRow(record, row, hardwareApproval, nativeHashes.get(id), signer)) info('performance exception', row.name + ' evidence is missing and explicitly owner-waived at this exact version/source; limits are in TESTING.md')
       else fail('performance', row.name + ': ' + row.detail, row.fix ?? 'npm run perf:audit -- check ' + folder + '/evidence/performance.json')
     }
-    if (!lines.some(line => line.name === 'performance')) ok('performance', rows.filter(item => item.name !== 'record' && !ownerWaivedPerformanceRow(record, item, hardwareApproval, nativeHashes.get(id))).map(item => item.name + ' ' + item.state).join(', ') + ' (npm run perf:audit)')
+    if (!lines.some(line => line.name === 'performance')) ok('performance', rows.filter(item => item.name !== 'record' && !ownerWaivedPerformanceRow(record, item, hardwareApproval, nativeHashes.get(id), signer)).map(item => item.name + ' ' + item.state).join(', ') + ' (npm run perf:audit)')
     // Were these numbers taken on this code? The stamp names the source they were measured on.
-    const stamped = stampVerdict(record, performanceHashes.get(id), draft || !entry || (entry.addedAt ?? '').slice(0, 10) >= PERFORMANCE_STAMP_REQUIRED_FROM, (draft ? 'sdk/drafts/' + id : folder) + '/evidence/performance.json')
-    if (stamped.state === 'fail' && !record.sourceSha256 && approvalCoversSource(hardwareApproval, id, document.version, nativeHashes.get(id)))
+    const stamped = stampVerdict(record, performanceHashes.get(id), draft || !entry || (entry.addedAt ?? '').slice(0, 10) >= PERFORMANCE_STAMP_REQUIRED_FROM, (draft ? 'sdk/drafts/' + id : folder) + '/evidence/performance.json', earlierPerformanceHashes.get(id))
+    if (stamped.state === 'fail' && !record.sourceSha256 && approvalCoversSource(hardwareApproval, id, document.version, nativeHashes.get(id), signer))
       info('performance stamp', 'not stamped: the owner\'s approval binds this exact source, record included (' + approvalPath + ')')
     else if (stamped.state === 'fail') fail('performance stamp', stamped.detail, stamped.fix)
     else if (stamped.state === 'note') info('performance stamp', stamped.detail)
@@ -169,6 +199,13 @@ function octatrack(id) {
   const art = readFileSync(resolve(root, 'src/components/ModulePreview.tsx'), 'utf8')
   if (exists(folder + '/presentation/thumbnail.svg') || new RegExp("^\\s+'?" + id + "'?: \\(\\) =>", 'm').test(art)) ok('thumbnail', 'the library card has art')
   else fail('thumbnail', 'no presentation/thumbnail.svg and no hand-drawn art', 'add a 320x192 presentation/thumbnail.svg that shows what the module does')
+
+  // Git stores text with LF (.gitattributes). The evidence hashes read files as Git stores them; the compiled-package fingerprint, here
+  // and in the compiler, reads them as they are, so a CRLF file the compiler reads is a different package fingerprint here than in CI.
+  const crlf = crlfFiles.get(id) ?? [], compiled = moduleCardless(id) ? [] : crlf.filter(path => !isDocumentationPath('modules/' + id + '/' + path))
+  const crlfFix = "sed -i 's/\\r$//' " + crlf.slice(0, 3).map(path => (draft ? 'sdk/drafts/' + id : folder) + '/' + path).join(' ') + (crlf.length > 3 ? ' … (' + crlf.length + ' files)' : '')
+  if (compiled.length) fail('line endings', compiled.slice(0, 3).join(', ') + (compiled.length > 3 ? ' and ' + (compiled.length - 3) + ' more' : '') + ' ha' + (compiled.length === 1 ? 's' : 've') + ' CRLF line endings here, Git stores LF, so the package fingerprint here differs from CI\'s', crlfFix)
+  else if (crlf.length) info('line endings', crlf.slice(0, 3).join(', ') + (crlf.length > 3 ? ' and ' + (crlf.length - 3) + ' more' : '') + ': CRLF here, LF in Git; the evidence hashes read them as Git stores them. To match: ' + crlfFix)
 
   // A page descriptor written by hand is where a short list ends up as a knob: the widget word (desc+0x132) beside the count (desc+0xd2).
   const sources = readdirSync(resolve(root, folder), { recursive: true, encoding: 'utf8' }).filter(name => /\.(c|h|py)$/.test(name)).map(name => [name, readFileSync(resolve(root, folder, name), 'utf8')])
@@ -185,6 +222,7 @@ function octatrack(id) {
   else if (found.warnings.length) info('dsp sources', found.warnings[0].replace(/^sdk\/octatrack\/modules\/[^/]+\//, '') + '. Not refused in a module listed before 2026-10-23; a new rep is')
   else if (found.files) ok('dsp sources', found.files + ' DSP source' + (found.files === 1 ? '' : 's') + ': no rep, no label that prefixes another')
   else info('dsp sources', 'no .asm source (ColdFire-only module)')
+  if (found?.files) lines.push({ name: 'state seeds', ...stateSeedsLine(sources.filter(([name]) => name.endsWith('.py'))) })
 
   // The register contract of its DSP package's entries, read from the assembled words (scripts/dsp-register-contract.py): a hook entry writes only its
   // site's clobbers, an init keeps r1/n1/m1. Reported until the owner sets REFUSED_FROM there; from then a module listed on or after it is refused.
@@ -212,7 +250,17 @@ function octatrack(id) {
   else if (curve.state === 'ok') ok('frame cost', curve.detail)
   else info('frame cost', curve.detail + (curve.fix ? '. Fix: ' + curve.fix : ''))
 
-  if (rulesProblem) fail('module rules', 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), 'fix what it names, then run npm run modules:check -- --base origin/main')
+  // The release record against the source it was tested on, and drafted words nobody has read yet (npm run module:qualify).
+  const qualified = qualifyChecks.get(id) ?? []
+  // In the test procedure an update's record still names the version before it: the run's own evidence replaces it (Midiverb 0.2.0, 27 November 2026).
+  const recordWaits = procedure && document.tests.qualification?.moduleVersion !== document.version
+  const waits = 'waits for this run: npm run module:qualify -- ' + id + ' --procedure DIR --base TEXT --write'
+  if (qualified.length && recordWaits) info('qualification', 'the record is ' + document.tests.qualification?.moduleVersion + '\'s, ' + waits)
+  else if (qualified.length) fail('qualification', qualified.map(problem => problem.detail).join('; '), qualified[0].fix)
+  else if (document.tests.qualification) ok('qualification', 'bound to this source, nothing left drafted (npm run module:qualify -- ' + id + ' --check)')
+
+  if (rulesProblem && recordWaits && rulesProblem.startsWith(id + '.tests.qualification.moduleVersion:')) info('module rules', 'npm run modules:check stops at this record, which ' + waits)
+  else if (rulesProblem) fail('module rules', 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), 'fix what it names, then run npm run modules:check -- --base origin/main')
   else ok('module rules', 'versions, documentation, tutorial, screenshots, qualification, resource gauges (npm run modules:check)')
 
   const build = json('src/engine/assets/module-build.json'), buildable = document.build?.status !== 'pending'
@@ -299,7 +347,7 @@ function machineModule({ id, machine, folder, zdl = false }) {
 // Two tiers. A draft is experimental: to try it on your unit and share it with testers, it needs these lines green (it is what it
 // says it is, it follows the category's rules and DSP traps, it installs beside every other module and the base, and nobody else
 // holds it). Every other line is what listing it needs; for a draft they read as still to do (○) until --release.
-const EXPERIMENTAL = new Set(['category guide', 'category', 'sound quality', 'dsp sources', 'cross-compatibility', 'hook migration', 'ui claims', 'conflicts', 'board claim', 'board messages'])
+const EXPERIMENTAL = new Set(['category guide', 'category', 'sound quality', 'dsp sources', 'state seeds', 'lint', 'cross-compatibility', 'hook migration', 'ui claims', 'conflicts', 'board claim', 'board messages'])
 const symbol = { ok: '✓', fail: '✗', info: '·', later: '○' }
 const print = line => {
   console.log('  ' + symbol[line.state] + ' ' + line.name.padEnd(20) + line.detail)
@@ -340,6 +388,9 @@ for (const id of octatrackIds) {
   const document = parseModuleDocument(json('sdk/octatrack/modules/' + id + '/octamod.module.json'))
   nativeHashes.set(id, await moduleNativeSourceSha256(resolve(root, 'sdk/octatrack/modules', id), document))
   performanceHashes.set(id, await modulePerformanceSourceSha256(resolve(root, 'sdk/octatrack/modules', id), document))
+  earlierPerformanceHashes.set(id, await moduleEarlierPerformanceSourceSha256(resolve(root, 'sdk/octatrack/modules', id), document))
+  crlfFiles.set(id, await crlfModuleFiles(resolve(root, 'sdk/octatrack/modules', id)))
+  qualifyChecks.set(id, await qualifyProblems({ root, folder: resolve(root, 'sdk/octatrack/modules', id), document, nativeSha: nativeHashes.get(id), evidence: false }))
 }
 // The fingerprint of the compiled packages must match the code too: documentation edits never change it.
 const fingerprintOk = !octatrackIds.length || (await moduleSourceFingerprint(root)) === json('src/engine/assets/module-build.json').sourceTreeSha256

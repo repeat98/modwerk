@@ -44,4 +44,35 @@ describe('module:dev', () => {
       expect(result.stdout.trim().split('\n').at(-1), id + ': ' + result.stderr).toBe('packing identical recipe identical')
     }
   }, 120_000)
+
+  // A listed effect whose manifest grew a control keeps its old committed recipe until the release rebuilds the assets: module:dev
+  // must see that and build with the manifest's page (Midiverb 0.2.0: PROG 59 -> 102 values stopped at 58 on a unit).
+  it('tells a stale committed page recipe from a current one', () => {
+    const code = [
+      'import importlib.util',
+      "spec = importlib.util.spec_from_file_location('dev', 'scripts/module-dev-package.py')",
+      'dev = importlib.util.module_from_spec(spec); spec.loader.exec_module(dev)',
+      "page = dict(donor=1, integers=[dict(offset=0x9a, width=4, value=59)], strings=[dict(offset=22, width=6, value='PROG')], formatters=[])",
+      'grown = dict(page, integers=[dict(offset=0x9a, width=4, value=102)])',
+      'print(dev.recipe_matches(page, page), dev.recipe_matches(grown, page))',
+    ].join('\n')
+    const result = spawnSync(python, ['-B', '-c', code], { cwd: root, encoding: 'utf8' })
+    expect(result.stdout.trim(), result.stderr).toBe('True False')
+  })
+
+  // A draft on a donor no listed effect clones yet: its guard, hashed on the developer's own OS, is added to the build script by hand
+  // (module-list.mjs's refusal says so), and module:dev must find it there before the release regenerates the committed recipes.
+  it('finds a donor hash in the committed recipes or in a guard added to the build script by hand', () => {
+    const code = [
+      'import importlib.util, json',
+      "spec = importlib.util.spec_from_file_location('dev', 'scripts/module-dev-package.py')",
+      'dev = importlib.util.module_from_spec(spec); spec.loader.exec_module(dev)',
+      "recipes = json.dumps(dict(recipes=[dict(donorAddress=0x400d58f0, donorSha256='a' * 64)]))",
+      "build = \"descriptor_guards.append(dict(id='x', key='X', author='y',\\n    fxId=0x1e, donorAddress=0x400d543a,\\n    donorSha256='\" + 'b' * 64 + \"',\\n    fx2Slot=0x400d6054))\"",
+      'known = dev.donor_hashes(recipes, build)',
+      "print(known[0x400d58f0] == 'a' * 64, known[0x400d543a] == 'b' * 64, 0x400d5000 in known)",
+    ].join('\n')
+    const result = spawnSync(python, ['-B', '-c', code], { cwd: root, encoding: 'utf8' })
+    expect(result.stdout.trim(), result.stderr).toBe('True True False')
+  })
 })

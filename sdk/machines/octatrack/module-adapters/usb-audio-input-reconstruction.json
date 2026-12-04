@@ -1,36 +1,38 @@
 {
   "schema": 1,
-  "imageSha256": "fab994fe1d2bdcd9b52fb0b23ba028a3764e2a3d5f9e6e544148dc33ce1a4a5b",
+  "imageSha256": "098ae421cbffeb2e43aea9ba5d34ed2ae9a8b23a75e2c2f2967271708a67eddb",
   "sources": {
-    "generatedAssembly": "8c89bd681576cc2d859490e7a7d6406db7d575290b987dc94e743b29fbf561b3",
-    "sdk/machines/octatrack/module-adapters/usb_audio_settings.c": "7dc0405687c8a49571e933fb0cda3b5813a509b0ff3236be87bc3f3105739c0a",
-    "sdk/machines/octatrack/include/modwerk_events.h": "42415791ac6cbc294c2353f36a7914278453b10e8998ac406b0980bc9ae2d0cd",
-    "generatedSettings": "abed17ba83426f98b274830ab472ccd81e5ecbfc7e607016df954dc364216de1"
+    "generatedAssembly": "e8fc3b62ba5070b01d4170323d60424ab0389d6834b80c21835d1a9c24a548a9",
+    "sdk/machines/octatrack/module-adapters/usb_audio_settings.c": "9ad8bba4c2895411d7059757554125f9cd0d0e2d145a0e68ebefbd96cf0b7568",
+    "sdk/machines/octatrack/include/modwerk_events.h": "d669041baeaa2d9bf3b0fb5dbf365ebf28f14903ff24377261c17f7c5eb41981",
+    "sdk/octatrack/modules/usb-audio-out-tracks-main-cue/usb_audio_input_trim.c": "6b128ab96ae73b136afb9ccf3acfb4e9d21168b5452e5f835b7588f80364cba0",
+    "sdk/octatrack/modules/usb-audio-out-tracks-main-cue/usb_audio_output_trim.c": "91aff3f0353b0f10d4f17f68d8ca01df214408cd55a1d058f40012fe7de07ed0",
+    "generatedSettings": "9abcf68212cc7aaa141684fb965b2d976d5206c5d2ff0d81eb4fba9bdf600a29"
   },
   "copies": [
     {
-      "offset": 1262,
+      "offset": 1314,
       "length": 12,
       "address": 1073858896,
       "sha256": "adf82a9ab72faf6ad2a911fa873acbf3195bd4a8a4a73771edb96a383405204c",
-      "purpose": "Authored audio_pkt_build + 556 in the USB Audio image"
+      "purpose": "Authored audio_pkt_build + 608 in the USB Audio image"
     },
     {
-      "offset": 3426,
+      "offset": 3514,
       "length": 6,
       "address": 1073863924,
       "sha256": "868378f30d4ed1251a28851782180b919dbfbd18ea839b594142244f6e06fb8a",
       "purpose": "Authored uac2_set_done + 52 in the USB Audio image"
     },
     {
-      "offset": 3432,
+      "offset": 3520,
       "length": 10,
       "address": 1073864298,
       "sha256": "c1ed73406504f0066c561fa89bfd547fa1c6825d89a28c3442c7997413e0b84c",
       "purpose": "Authored uac2_set_done + 58 in the USB Audio image"
     },
     {
-      "offset": 4838,
+      "offset": 5140,
       "length": 12,
       "address": 1073858896,
       "sha256": "adf82a9ab72faf6ad2a911fa873acbf3195bd4a8a4a73771edb96a383405204c",

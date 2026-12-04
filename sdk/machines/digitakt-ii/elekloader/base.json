@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "about": "Modwerk's Digitakt II OS 1.17 base candidate. Modwerk adds audio sequencer pitch, grid and phrase collections, active project generation and the firmware bindings used by those hooks and module pages to the core-dt2 sources from Elekloader PR #221. Its copy of core-dt2's mod.json (copies) differs in one value: KIT_ROOM is 146, so core's kit data ends at 0x57d0 of each 0x5800-byte kit record, where the base's project archive takes the last 48 bytes.",
+  "about": "Modwerk's Digitakt II OS 1.17 base candidate. Modwerk adds audio sequencer pitch, grid and phrase collections, active project generation and the firmware bindings used by those hooks and module pages to the core-dt2 sources from Elekloader PR #221, whose hook bus (core/core.s, settings.s, fast.s) is Modwerk's own. Its copy of core-dt2's mod.json (copies) differs in one value: KIT_ROOM is 146, so core's kit data ends at 0x57d0 of each 0x5800-byte kit record, where the base's project archive takes the last 48 bytes.",
   "core": "core-dt2",
   "include": "sdk/machines/digitakt-ii/include",
   "os": "1.17",
@@ -52,6 +52,7 @@
       "../modwerk/machines-entry.s",
       "../modwerk/voices.c",
       "../modwerk/voices-entry.s",
+      "../modwerk/voices-record-entry.s",
       "../modwerk/fw-bindings.s"
     ],
     "subscribe": [
@@ -113,6 +114,13 @@
         "stockSha256": "03aea46edf4951a496a72ca6cad701db0693d269aca529ebc661a3dbc8fcce0c",
         "op": "jsr",
         "target": "core_voice_event_entry"
+      },
+      {
+        "addr": "0x40048fb2",
+        "len": 6,
+        "stockSha256": "ed5086557423e0a010a460981e782edce14c7e9c57265e741ebacc985a1d8aa3",
+        "op": "jsr",
+        "target": "core_voice_record_entry"
       },
       {
         "addr": "0x40066df2",

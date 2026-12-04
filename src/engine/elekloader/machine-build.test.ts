@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
+import { sha } from '../elektron/bytes.ts'
 import { MACHINE_DEVICE, planBuild, prepareBuild, prepareLocalBuild, type Builder } from './machine-build.ts'
 
 const stock = new File([new Uint8Array(4)], 'OCTATRACK_OS1.40C.bin')
@@ -17,7 +17,7 @@ const localClient = () => {
 
 describe('one Elekloader builder for machine extensions', () => {
   it('uses the same device keys and fails closed until an Octatrack core is in the catalogue', async () => {
-    expect(MACHINE_DEVICE).toEqual({ octatrack: 'octatrack', digitakt: 'digitakt-mk1', 'digitakt-ii': 'digitakt-mk2', digitone: 'digitone-mk1', 'analog-rytm-mkii': 'analog-rytm-mk2' })
+    expect(MACHINE_DEVICE).toEqual({ octatrack: 'octatrack', digitakt: 'digitakt-mk1', 'digitakt-ii': 'digitakt-mk2', digitone: 'digitone-mk1', 'analog-rytm-mkii': 'analog-rytm-mk2', 'analog-four-mkii': 'analog-four-mk2', 'model-cycles': 'model-cycles' })
     expect(planBuild('octatrack', '1.40C', ['repitch'])).toMatchObject({ core: undefined, missing: ['repitch'] })
     const fake = client()
     await expect(prepareBuild(fake as unknown as Builder, { machine: 'octatrack', release: '1.40C', stock, moduleIds: [] })).resolves.toEqual({ ok: false, error: 'The catalog has no core for octatrack OS 1.40C.' })

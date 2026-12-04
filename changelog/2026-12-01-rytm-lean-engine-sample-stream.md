@@ -1,0 +1,1 @@
+Analog Rytm MKII base: the lean engine zeroes an idle sample voice's output every audio block, as stock does, instead of leaving it while it was known to hold zeros. A module that shapes the sample stream in place before the voice mixer (Sample Layer's TRANSIENT delay and band) could otherwise hear its own last block again, so a tail looped instead of dying away.

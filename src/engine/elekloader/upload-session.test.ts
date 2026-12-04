@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
+import { sha } from '../elektron/bytes.ts'
 import { UploadDeviceError, UploadSession, UploadUnconfirmedError } from './upload-session'
 import { UploadCommand, UploadPhase, UploadResult, type UploadPhaseName, type UploadResultName } from './upload-wire'
 
@@ -59,6 +59,22 @@ it.each([['begin', undefined], ['chunk', 0], ['chunk', 63], ['verify', undefined
   await expect(client.stage({ base, data, sha256: sha(data) }, { chunk: 63 })).rejects.toMatchObject({
     name: 'UploadUnconfirmedError', upload: { command, chunkOffset, sequence: 0 },
   })
+})
+
+it.each([1024, 256])('sends the same bytes in %s-byte pieces, each frame short of a whole 64-byte packet count', async chunk => {
+  const unit = controller(0), data = Uint8Array.from({ length: 5000 }, (_, i) => i * 7), sent: Uint8Array[] = []
+  const client = await UploadSession.connect({ async exchange(frame) {
+    const view = new DataView(frame.buffer, frame.byteOffset)
+    if (view.getUint16(6) === UploadCommand.chunk) {
+      expect(view.getUint32(48)).toBe(sent.reduce((sum, piece) => sum + piece.length, 0)) // each at the next offset
+      expect(frame.length % 64).not.toBe(0); expect(frame.length - 52).toBeLessThanOrEqual(chunk)
+      sent.push(frame.slice(52))
+    }
+    return unit.transport.exchange(frame)
+  } }, base)
+  expect(await client.stage({ base, data, sha256: sha(data) }, { chunk })).toMatchObject({ result: 'ok', phase: 'verified' })
+  expect(Buffer.concat(sent)).toEqual(Buffer.from(data))
+  expect(sent.length).toBe(Math.ceil(data.length / chunk))
 })
 
 it('stages a package again after the base dropped it at a refused publication', async () => {

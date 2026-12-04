@@ -1,5 +1,5 @@
 export const SUBMIT_DESCRIPTION = 'Build a mod for Elektron instruments: write it with the SDK, submit it through GitHub and get it reviewed for the Modwerk library.'
-export const SUBMIT_PREVIEW_IMAGE = 'submit-social-preview-v1.jpg'
+export const SUBMIT_PREVIEW_IMAGE = 'submit-social-preview-v2.jpg'
 export const SUBMIT_PREVIEW_ALT = 'Make your own mod on Modwerk. For developers: plan, build, test on your unit and release, with original chat, module, instrument and pull request illustrations.'
 
 /** The release flow shown on the Start developing page. The prompts hand the work to the module skills, and the rules behind each step live in the repository (AGENTS.md, docs/DEVELOPER_WORKFLOW.md), which every coding agent reads. */
@@ -32,6 +32,7 @@ export const DEVELOPER_SKILLS = [
   { name: 'modwerk-update-module', summary: 'Update your module' },
   { name: 'modwerk-test-on-unit', summary: 'Test on your machine' },
   { name: 'modwerk-pr-ready', summary: 'Get ready to merge' },
+  { name: 'modwerk-post-eval', summary: 'Speed up your next session' },
   { name: 'modwerk-fix-issue', summary: 'Fix a reported issue' },
   { name: 'modwerk-contribute', summary: 'Find something to help with' },
 ]
