@@ -9,7 +9,7 @@
 // stock saves them with the kit and gives them parameter locks, scene and performance locks, copy, clear and
 // paste. Both at 0 leave every word as stock wrote it.
 //
-// Knob F, LOW MONO (lowmono.s does the audio): OFF, or 10 to 300 Hz, below which both returns lose their side. It
+// Knob F, SIDE HPF (shpf.s does the audio): OFF, or 10 to 300 Hz, below which both returns lose their side. It
 // is a hidden id on one of the FX words 38 to 41, which hold the kit's mod storage: this mod declares a 31-bit kit
 // field, which always contains one whole word, and points the id at that word at ev_project. Stock then treats it
 // as its own FX parameter (the base saves edits of those words into the kit, fxguard.s, and their step locks,
@@ -23,14 +23,14 @@
 #define PAGE_DIST 10
 #define ID_IN 445                       // hidden TEST records, renamed and pointed at FX words in build.json
 #define ID_FX 446
-#define ID_LM 447                       // LOW MONO, pointed at its kit word at ev_project
+#define ID_SHPF 447                     // SIDE HPF, pointed at its kit word at ev_project
 #define ID_DIST_AMT 90                  // shows the values as stock shows AMT
 #define WORD_IN 29                      // their FX track words
 #define WORD_FX 0
 #define WORD_KIT0 38                    // the first FX word that holds the kit's mod storage
 #define ID_ROW_WORD 4                   // an id table row: its word
 
-enum { IN, FX, LM, KNOBS };
+enum { IN, FX, SHPF, KNOBS };
 
 #define FRAMES 32
 #define RX_FRAME_WORDS 12               // the receive buffer's frame
@@ -42,7 +42,7 @@ enum { IN, FX, LM, KNOBS };
                                         // parameter, scene and performance locks applied, smoothed
 #define KNOB_D 3                        // encoder D
 #define SNAP_UNITY 110                  // FUNC + turn stops at 0, here and 127: stock's default VOL
-#define SNAP_LM 86                      // LOW MONO's middle stop: 100 Hz
+#define SNAP_SHPF 86                    // SIDE HPF's middle stop: 100 Hz
 #define SNAP_TOP 127
 #define KEY_FUNC 0x80
 #define KEY_TRIG_LAST 0x0f
@@ -122,16 +122,16 @@ static volatile int mono;               // the input summed, on both paths
 static int tap_ticks = -1, tap_turns;   // UI ticks since D's press, -1 with no tap open; turns in the press
 static unsigned ui_ticks = 100, jump_tick[KNOBS];   // ev_tick's count; each knob's last FUNC jump
 
-static int word_of[KNOBS] = { WORD_IN, WORD_FX, WORD_KIT0 + 2 };   // LM's: set at ev_project
-static const int snap_mid[KNOBS] = { SNAP_UNITY, SNAP_UNITY, SNAP_LM };
+static int word_of[KNOBS] = { WORD_IN, WORD_FX, WORD_KIT0 + 2 };   // SHPF's: set at ev_project
+static const int snap_mid[KNOBS] = { SNAP_UNITY, SNAP_UNITY, SNAP_SHPF };
 
 STORE_FIELD(audio_in_fx_low_mono);       // 31 kit bits: one whole FX word among them
-extern volatile int lm_eng;             // lowmono.s: the engine word it plays
+extern volatile int shpf_eng;           // shpf.s: the engine word it plays
 
-// LOW MONO's corner in Hz, as lowmono.s's table: 10 x 10^((v - 1) / 85) up to 100 Hz at 86, then
+// SIDE HPF's corner in Hz, as shpf.s's table: 10 x 10^((v - 1) / 85) up to 100 Hz at 86, then
 // 100 x 3^((v - 86) / 41) to 300 Hz at 127 (2.7 % a step throughout); 0 is OFF. Until 0.3.1 the range was
 // 40 to 300 Hz, 40 x 7.5^((v - 1) / 126): a value saved then plays lower now.
-static const uint16_t lm_hz[128] = {
+static const uint16_t shpf_hz[128] = {
     0, 10, 10, 11, 11, 11, 11, 12, 12, 12, 13, 13, 13, 14, 14, 15, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20,
     21, 21, 22, 23, 23, 24, 24, 25, 26, 27, 27, 28, 29, 30, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43,
     44, 46, 47, 48, 49, 51, 52, 54, 55, 57, 58, 60, 61, 63, 65, 67, 68, 70, 72, 74, 76, 78, 81, 83, 85, 87, 90, 92,
@@ -140,7 +140,7 @@ static const uint16_t lm_hz[128] = {
 };
 
 // The whole FX word inside the field: its first bit, rounded up to a word.
-static int lm_word(void)
+static int shpf_word(void)
 {
     return WORD_KIT0 + (int)((STORE_OFFSET(STORE(audio_in_fx_low_mono)) + 15) >> 4);
 }
@@ -182,11 +182,11 @@ void audio_in_fx_project(int how, unsigned dropped)
     (void)how;
     (void)dropped;
     set_mono(0);
-    word_of[LM] = lm_word();
-    *(volatile int *)((char *)ID_TABLE + ID_LM * ID_STRIDE + ID_ROW_WORD) = word_of[LM];
-    lm_eng = ENGINE_FX + 2 * word_of[LM];
+    word_of[SHPF] = shpf_word();
+    *(volatile int *)((char *)ID_TABLE + ID_SHPF * ID_STRIDE + ID_ROW_WORD) = word_of[SHPF];
+    shpf_eng = ENGINE_FX + 2 * word_of[SHPF];
     for (k = 0; k < KNOBS; k++) {
-        from = k == LM ? ID_DIST_AMT : ID_DELAY_VOL;
+        from = k == SHPF ? ID_DIST_AMT : ID_DELAY_VOL;
         for (w = 0; w < PARAM_DRAW_WORDS; w++)
             copy_word(draw_of(ID_IN + k) + w, draw_of(from) + w);
         copy_word(range_of(ID_IN + k), range_of(from));
@@ -244,10 +244,9 @@ static void add_pre(volatile int *pre, int *g, int to)
 }
 
 // Both send buffers, 32 stereo frames each in the receive words' scale, by one gain.
-static void add_sends(int *g, int to)
+static void add_sends(int *del, int *rev, int *g, int to)
 {
     volatile int *rx = (volatile int *)RX_AT + RX_AUDIO_IN;
-    volatile int *del = (volatile int *)DELAY_SEND_AT, *rev = (volatile int *)REVERB_SEND_AT;
     int g16 = *g << 5, step = to - *g, sum = mono, n, c, v, w, x, in[2];
 
     for (n = 0; n < FRAMES; n++) {
@@ -272,16 +271,16 @@ static void add_sends(int *g, int to)
     *g = to;
 }
 
-// From the gate at the delay's entry: stock has mixed the voices into both sends and read this block's input, and
-// neither effect has run.
-void audio_in_fx_block(void)
+// ev_fx_sends: stock has mixed the voices into both sends and read this block's input, and neither the delay's nor
+// the reverb's block has run, whichever block each slot holds.
+void audio_in_fx_sends(int *delay_send, int *reverb_send)
 {
     int to_in = gain_of(engine_value(IN)), to_fx = gain_of(engine_value(FX));
 
     if (to_in | gain[IN])
         add_pre((volatile int *)(TX_RING_AT + (*(volatile int *)TX_SLOT_AT & 3) * TX_SLOT_BYTES) + TX_PRE, &gain[IN], to_in);
     if (to_fx | gain[FX])
-        add_sends(&gain[FX], to_fx);
+        add_sends(delay_send, reverb_send, &gain[FX], to_fx);
 }
 
 // ---------------------------------------------------------------- the page
@@ -290,11 +289,11 @@ const char audio_in_fx_short_in[] = "STE";
 const char audio_in_fx_short_fx[] = "IFX";
 const char audio_in_fx_long_in[] = "Input Stereo";
 const char audio_in_fx_long_fx[] = "Input To FX";
-const char audio_in_fx_short_lm[] = "SHPF";
-const char audio_in_fx_long_lm[] = "Low Mono";
+const char audio_in_fx_short_shpf[] = "SHPF";
+const char audio_in_fx_long_shpf[] = "Side HPF";
 
 static const struct core_page dist_page = {
-    PAGE_DIST, "DISTORTION", { 90, 91, 80, ID_IN, ID_FX, ID_LM, 81, 89 }
+    PAGE_DIST, "DISTORTION", { 90, 91, 80, ID_IN, ID_FX, ID_SHPF, 81, 89 }
 };
 
 // Every reader of the page asks this, the knobs' draw among them: so the page is on screen when a compose asks.
@@ -392,7 +391,7 @@ static int delta(void *view, int32_t id, int32_t d, int32_t func)
 
 static int scene_or_perf(void *brain);
 
-// LOW MONO in hertz ("OFF", "10Hz" .. "300Hz"), but in scene and performance mode, where a value can be an offset,
+// SIDE HPF in hertz ("OFF", "10Hz" .. "300Hz"), but in scene and performance mode, where a value can be an offset,
 // as a plain number like D and E.
 static int text(struct core_text *t)
 {
@@ -401,7 +400,7 @@ static int text(struct core_text *t)
 
     char *brain = *(char **)BRAIN_AT;
 
-    if (t->id != ID_LM || v < 0 || v > SNAP_TOP || !brain || scene_or_perf(brain)) {
+    if (t->id != ID_SHPF || v < 0 || v > SNAP_TOP || !brain || scene_or_perf(brain)) {
         t->id = ID_DIST_AMT;
         return CORE_TEXT_STOCK;
     }
@@ -409,7 +408,7 @@ static int text(struct core_text *t)
         p[0] = 'O', p[1] = 'F', p[2] = 'F', p[3] = 0;
         return CORE_TEXT_DONE;
     }
-    hz = lm_hz[v];
+    hz = shpf_hz[v];
     do
         tmp[i++] = (char)('0' + hz % 10);
     while ((hz /= 10) && i < 3);
@@ -419,7 +418,7 @@ static int text(struct core_text *t)
     return CORE_TEXT_DONE;
 }
 
-const struct core_param audio_in_fx_params = { ID_IN, ID_LM, 0, delta, text };
+const struct core_param audio_in_fx_params = { ID_IN, ID_SHPF, 0, delta, text };
 
 // Stock's parameter page view hands a held trig's turn to this slot of its vtable (build.json points it here). A
 // FUNC turn on D or E jumps the held steps' locks between the stops; everything else is stock's.
