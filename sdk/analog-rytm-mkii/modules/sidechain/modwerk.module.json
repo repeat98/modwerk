@@ -67,7 +67,7 @@
     ],
     "claims": [
       "ui:COMP page key, a later press (SIDECHAIN page, core_view_pages)",
-      "ui:knobs A-F, A press, arrows, YES, NO on the SIDECHAIN page",
+      "ui:knobs A-H, D press, arrows, YES, NO on the SIDECHAIN page",
       "ui:trig keys 1-13 and their LEDs on the SIDECHAIN page",
       "page:14",
       "audio:voice routing (main-disable mask) and a sum into PRE"

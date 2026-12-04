@@ -11,13 +11,15 @@
 // clock of this module's own; nothing ducks while it is stopped); a track, each hit heard in that track's voice;
 // IN, each hit heard on AUDIO IN. A key restart runs the curve at the tempo and holds its end until the next hit.
 //
-// The curve is a shape made from four knobs (dsp.h, sc_build): SHAPE bends the ramp back up, SYMMETRY moves where
+// The curve is a shape made from five knobs (dsp.h, sc_build): SHAPE bends the ramp back up, SYMMETRY moves where
 // it gets there, SMOOTH rounds the whole loop and OFFSET moves it later in the quarter note. MIX sets how deep. The
 // shape is made again when a knob moves, never in the audio block, which reads it a frame at a time; drops are
 // slewed over half a millisecond so they do not click.
 //
 // The page is SIDECHAIN, behind COMP on the FX track (the AMP key, pressed again: core_view_pages). Knobs A KEY
-// (a list, as stock's LFO destination), B SHAPE, C SYMMETRY, D SMOOTH, E OFFSET, F MIX; trig keys 1-12 choose the
+// A RATE (the shape's length, 1/16 to four bars, 1/4 by default), B FLIP, C OFFSET, D KEY (a list, as stock's LFO
+// destination), E SHAPE, F SYMMETRY, G SMOOTH, H MIX. As on stock's SMPL page the shape takes the whole width and
+// the names sit where their knobs are; a turned knob shows its value for a moment. Trig keys 1-12 choose the
 // tracks, 13 AUDIO IN, and light while the page is up. The settings are kept with the kit.
 #include <stdint.h>
 
@@ -88,24 +90,33 @@ typedef void (*view_leds_t)(void *view, uint32_t *regions);
 
 // ---------------------------------------------------------------- settings
 // The kit fields: sidechain_kit TGT 13 bits (tracks 1-12, then IN), KEY 4 (0 OFF, 1-12 a track, 13 IN), MIX 7
-// kept as 127 - MIX (a new kit ducks fully); sidechain_shape SHAPE 7 and SYMMETRY 7 (two's complement, -64..+63),
-// SMOOTH 7 and OFFSET 7 (0..127). Every field 0 is the default shape.
+// kept as 127 - MIX (a new kit ducks fully), RATE 3 kept xor 1/4's index (0 is 1/4), FLIP 2; sidechain_shape
+// SHAPE 7 and SYMMETRY 7 (two's complement, -64..+63), SMOOTH 7 and OFFSET 7 (0..127). Every field 0 is the
+// default: a quarter-note ramp, full depth.
 STORE_FIELD(sidechain_kit);
 STORE_FIELD(sidechain_shape);
 #define F_TGT(v) ((v) & 0x1fff)
 #define F_KEY(v) (((v) >> 13) & 15)
 #define F_MIX(v) (127 - (int)(((v) >> 17) & 127))
-#define F_MAKE(tgt, key, mix) ((unsigned)(tgt) | (unsigned)(key) << 13 | (unsigned)(127 - (mix)) << 17)
+#define F_RATE(v) ((int)(((v) >> 24) & 7) ^ SC_RATE_QUARTER)
+#define F_FLIP(v) ((int)(((v) >> 27) & 3))
+#define F_MAKE(tgt, key, mix, rate, flip) ((unsigned)(tgt) | (unsigned)(key) << 13 | (unsigned)(127 - (mix)) << 17 \
+    | (unsigned)((rate) ^ SC_RATE_QUARTER) << 24 | (unsigned)(flip) << 27)
+#define F_WITH(c, tgt, key, mix) F_MAKE(tgt, key, mix, F_RATE(c), F_FLIP(c))
 #define S_GET(v, n) ((int)(((v) >> (7 * (n))) & 127))
 #define S_SIGNED(n) ((n) < 2)           // SHAPE and SYMMETRY are signed
 #define KEYS 14                         // OFF, BD..CB, IN
-#define KNOBS 6                         // A KEY, then SHAPE SYMMETRY SMOOTH OFFSET MIX
+#define KNOBS 8                         // A RATE, B FLIP, C OFFSET, D KEY, E SHAPE, F SYMMETRY, G SMOOTH, H MIX
+#define ENC_RATE 0
+#define ENC_FLIP 1
+#define ENC_KEY 3
+#define ENC_MIX 7
 
 static volatile unsigned cfg;           // the live kit's fields, as the audio block reads them
 static volatile unsigned cfg_shape;
 static unsigned short tabs[2][SC_POINTS + 1];   // the shape, two copies: the audio block reads tabs[tab_cur]
 static volatile int tab_cur;
-static unsigned tab_made = ~0u;         // the cfg_shape tabs[tab_cur] was made from
+static unsigned tab_made = ~0u;         // the cfg_shape and FLIP tabs[tab_cur] was made from
 
 static int shape_knob(unsigned v, int n)        // n 0..3: SHAPE, SYMMETRY, SMOOTH, OFFSET
 {
@@ -116,13 +127,13 @@ static int shape_knob(unsigned v, int n)        // n 0..3: SHAPE, SYMMETRY, SMOO
 // The shape from the kit's knobs, into the copy the audio block is not reading; then it reads that one.
 static void shape_make(void)
 {
-    unsigned v = cfg_shape;
+    unsigned v = cfg_shape, flip = (unsigned)F_FLIP(cfg), made = v | flip << 28;
     int next = !tab_cur;
-    if (v == tab_made)
+    if (made == tab_made)
         return;
-    sc_build(tabs[next], shape_knob(v, 0), shape_knob(v, 1), shape_knob(v, 2), shape_knob(v, 3));
+    sc_build(tabs[next], shape_knob(v, 0), shape_knob(v, 1), shape_knob(v, 2), shape_knob(v, 3), (int)flip);
     tab_cur = next;
-    tab_made = v;
+    tab_made = made;
 }
 
 static void *live_kit(void)
@@ -142,6 +153,7 @@ static void cfg_set(unsigned v)
 {
     void *kit = live_kit();
     cfg = v;
+    shape_make();
     if (kit)
         core_store_set(STORE(sidechain_kit), kit, 0, v);
 }
@@ -172,7 +184,7 @@ static struct sc_state st __attribute__((aligned(16))) = { SC_PHASE_END, 0, 0, 0
 
 // The quarter note's phase from the sequencer, Q16, or -1 while it is stopped. Counted as stock counts its own
 // steps: a (re)start, or a pulse that is not the one after the last, counts again from the master step and pulse.
-static int seq_phase(void)
+static int seq_phase(int period)
 {
     int pulse = *(volatile int *)SEQ_PULSE_AT, clock = *(volatile int *)MCLOCK_AT;
     int playing = *(volatile int *)SEQ_PLAYING_AT != 0;
@@ -198,7 +210,7 @@ static int seq_phase(void)
     st.was_playing = 1;
     st.last_pulse = pulse;
     if (st.count >= 24 * 4096) st.count -= 24 * 4096;
-    return (int)sc_quarter_phase(st.count, pulse - clock);
+    return (int)sc_cycle_phase(st.count, pulse - clock, period);
 }
 
 static inline int mag16(int32_t w)
@@ -247,8 +259,9 @@ static inline int gain_at(unsigned c, unsigned place)
 // This block's target gains, a frame at a time, Q15.
 static void block_gains(unsigned c, int *tg)
 {
-    int key = F_KEY(c), d = (int)sc_phase_step(*(volatile int *)TEMPO_AT) / FRAMES;
-    int n, ph = seq_phase();
+    int key = F_KEY(c), rate = F_RATE(c) < SC_RATES ? F_RATE(c) : SC_RATE_QUARTER, per = sc_rate_pulses[rate];
+    int d = (int)(sc_phase_step(*(volatile int *)TEMPO_AT) * 24u / (unsigned)per) / FRAMES;   // a frame, this length
+    int n, ph = seq_phase(per);
 
     if (key == KEY_OFF) {
         if (ph < 0) {
@@ -380,6 +393,7 @@ void sidechain_fx_sends(int *delay_send, int *reverb_send)
 #define KEY_YES 0x44
 #define KEY_NO 0x45
 #define KEY_PUSH_A 0x70
+#define KEY_PUSH_KEY (KEY_PUSH_A + ENC_KEY)   // knob D's press
 #define KEY_PUSH_H 0x77
 #define KEY_PRESSED 1
 #define KEY_REPEAT 8
@@ -400,7 +414,7 @@ void sidechain_fx_sends(int *delay_send, int *reverb_send)
 static char *sc_view;                   // the COMP view, as core last asked shown with it
 static int asked, page_up, redraw;
 static int list_open, list_cursor;      // KEY's list, as stock's LFO destination list
-static int turns[1];                    // knob A: detents counted towards the list's next row
+static int turns[KNOBS];                // stepped knobs (KEY's list, RATE, FLIP): detents towards the next step
 
 static const struct core_page sc_page = { PAGE_SC, "SIDECHAIN", { 0 } };
 
@@ -491,7 +505,6 @@ static void text_w(int cx, int y, const char *width, const char *t)
     ((text_draw_t)TEXT_DRAW_AT)(g_bmp, font, cx, 63 - y, 1, 0, width, "%s", t);
 }
 
-static void text(int cx, int y, const char *t) { text_w(cx, y, "XXXX", t); }
 
 static void number(int cx, int y, int v, int sign)
 {
@@ -545,7 +558,36 @@ static void draw_list(void)
     }
 }
 
-static const char knob_name[KNOBS][4] = { "KEY", "SHP", "SYM", "SMO", "OFS", "MIX" };
+// The knobs: the shape knob each one turns (dsp.h's order: SHAPE, SYMMETRY, SMOOTH, OFFSET), -1 for the others.
+static const signed char knob_shape[KNOBS] = { -1, -1, 3, -1, 0, 1, 2, -1 };
+static const char knob_name[KNOBS][4] = { "RAT", "FLP", "OFS", "KEY", "SHP", "SYM", "SMO", "MIX" };
+static const char rate_name[SC_RATES][5] = { "1/16", "1/8", "1/4", "1/2", "1/1", "2/1", "4/1" };
+static const char flip_name[4][4] = { "OFF", "H", "V", "HV" };
+#define POP_TICKS 20                    // a turned knob shows its value about a second
+static int pop_knob = -1, pop_ticks;
+
+// A knob's name, or its value while it is being turned, highlighted as stock highlights a choice.
+static void knob_label(unsigned c, unsigned v, int i)
+{
+    int cx = 16 + (i & 3) * 32, y = i < 4 ? 17 : 52, n = knob_shape[i];
+    if (i != pop_knob) {
+        text_w(cx, y, "XXXX", knob_name[i]);
+        return;
+    }
+    if (i == ENC_RATE)
+        text_w(cx, y, "XXXX", rate_name[F_RATE(c) < SC_RATES ? F_RATE(c) : SC_RATE_QUARTER]);
+    else if (i == ENC_FLIP)
+        text_w(cx, y, "XXXX", flip_name[F_FLIP(c)]);
+    else if (i == ENC_KEY)
+        text_w(cx, y, "XXXX", track_name[F_KEY(c)]);
+    else if (i == ENC_MIX)
+        number(cx, y, F_MIX(c), 0);
+    else {
+        int x = shape_knob(v, n);
+        number(cx, y, x, S_SIGNED(n) && x != 0);
+    }
+    invert(cx - 15, y - 7, cx + 14, y + 1);
+}
 
 static void draw_page(void *bmp)
 {
@@ -559,19 +601,9 @@ static void draw_page(void *bmp)
     g_stride = *(int *)(b + 12);
     g_words = *(unsigned **)(b + 16);
     rect(0, 10, 127, 53, 0);            // stock's header and its bottom bar stay
-    graph(c, 4, 13, 123, 33);
-    for (i = 0; i < KNOBS; i++) {       // values over their names, a column a knob
-        int cx = 11 + i * 21;
-        if (i == 0)
-            text_w(cx, 43, "XXX", track_name[F_KEY(c)]);
-        else if (i == KNOBS - 1)
-            number(cx, 43, F_MIX(c), 0);
-        else {
-            int x = shape_knob(v, i - 1);
-            number(cx, 43, x, S_SIGNED(i - 1) && x != 0);
-        }
-        text_w(cx, 52, "XXX", knob_name[i]);
-    }
+    graph(c, 5, 21, 122, 42);           // the whole width, as stock's SMPL page draws its sample
+    for (i = 0; i < KNOBS; i++)         // the names where the knobs sit: A-D over the shape, E-H under it
+        knob_label(c, v, i);
     if (list_open)
         draw_list();
 }
@@ -603,6 +635,10 @@ void sidechain_tick(char *ctrl)
         }
     }
     shape_make();
+    if (pop_ticks && !--pop_ticks) {
+        pop_knob = -1;
+        redraw = 1;
+    }
     if (redraw || (up() && st.routed)) {
         redraw = 0;
         ctrl[CTRL_REDRAW] = 1;
@@ -647,7 +683,7 @@ static void list_move(int d)
 static void list_choose(void)
 {
     unsigned c = cfg;
-    cfg_set(F_MAKE(F_TGT(c), (unsigned)list_cursor, F_MIX(c)));
+    cfg_set(F_WITH(c, F_TGT(c), (unsigned)list_cursor, F_MIX(c)));
     list_open = 0;
     redraw = 1;
 }
@@ -658,8 +694,8 @@ static int fine(int d)
     return d > 2 ? 2 : d < -2 ? -2 : d;
 }
 
-// ev_enc while the page is up: A opens KEY's list and moves in it, B SHAPE, C SYMMETRY, D SMOOTH, E OFFSET
-// (round the loop), F MIX. The others pass.
+// ev_enc while the page is up: A RATE, B FLIP, C OFFSET (round the loop), D opens KEY's list and moves in it,
+// E SHAPE, F SYMMETRY, G SMOOTH, H MIX. A turned knob shows its value in place of its name for a moment.
 int sidechain_enc(void *brain, char *event)
 {
     int k = *(int *)(event + 12), d = *(int *)(event + 16), s;
@@ -668,25 +704,39 @@ int sidechain_enc(void *brain, char *event)
     (void)brain;
     if (!up() || k < 0 || k >= KNOBS)
         return 0;
-    if (k == 0) {
+    if (k == ENC_KEY) {
         if (!list_open) {
             list_open = 1;
             list_cursor = F_KEY(c);
-            turns[0] = 0;
+            turns[k] = 0;
             redraw = 1;
             return 1;
         }
-        if ((s = steps(0, d, 2)) != 0)
+        if ((s = steps(k, d, 2)) != 0)
             list_move(s);
         return 1;
     }
     if (list_open)
         return 1;
-    if (k == KNOBS - 1) {
+    pop_knob = k;
+    pop_ticks = POP_TICKS;
+    if (k == ENC_RATE || k == ENC_FLIP) {
+        if ((s = steps(k, d, 3)) != 0) {
+            int rate = F_RATE(c) < SC_RATES ? F_RATE(c) : SC_RATE_QUARTER, flip = F_FLIP(c);
+            if (k == ENC_RATE) {
+                rate += s;
+                rate = rate < 0 ? 0 : rate > SC_RATES - 1 ? SC_RATES - 1 : rate;
+            } else {
+                flip += s;
+                flip = flip < 0 ? 0 : flip > 3 ? 3 : flip;
+            }
+            cfg_set(F_MAKE(F_TGT(c), F_KEY(c), F_MIX(c), rate, flip));
+        }
+    } else if (k == ENC_MIX) {
         int mix = F_MIX(c) + fine(d);
-        cfg_set(F_MAKE(F_TGT(c), F_KEY(c), mix < 0 ? 0 : mix > 127 ? 127 : mix));
+        cfg_set(F_WITH(c, F_TGT(c), F_KEY(c), mix < 0 ? 0 : mix > 127 ? 127 : mix));
     } else {
-        int n = k - 1, x = shape_knob(cfg_shape, n) + fine(d);
+        int n = knob_shape[k], x = shape_knob(cfg_shape, n) + fine(d);
         if (n == 3)
             x &= 127;                   // OFFSET goes round
         else if (S_SIGNED(n))
@@ -699,8 +749,8 @@ int sidechain_enc(void *brain, char *event)
     return 1;
 }
 
-// ev_key: with KEY's list open, UP and DOWN move, YES or knob A's press chooses, NO closes. Otherwise trig keys
-// 1-13 choose the ducked tracks and IN while the page is up (FUNC + trig passes), and knob A's press opens the
+// ev_key: with KEY's list open, UP and DOWN move, YES or knob D's press chooses, NO closes. Otherwise trig keys
+// 1-13 choose the ducked tracks and IN while the page is up (FUNC + trig passes), and knob D's press opens the
 // list. Any other key but FUNC and the knobs' presses may leave the page.
 int sidechain_key(void *brain, char *event)
 {
@@ -712,7 +762,7 @@ int sidechain_key(void *brain, char *event)
             if (flags & KEY_PRESSED) list_move(key == KEY_UP ? -1 : 1);
             return 1;
         }
-        if (key == KEY_YES || key == KEY_PUSH_A) {
+        if (key == KEY_YES || key == KEY_PUSH_KEY) {
             if (press) list_choose();
             return 1;
         }
@@ -724,7 +774,7 @@ int sidechain_key(void *brain, char *event)
             return 1;
         list_open = 0;
     }
-    if (key == KEY_PUSH_A && up()) {
+    if (key == KEY_PUSH_KEY && up()) {
         if (press) {
             list_open = 1;
             list_cursor = F_KEY(cfg);
@@ -742,7 +792,7 @@ int sidechain_key(void *brain, char *event)
         return 0;
     if (press) {
         unsigned c = cfg;
-        cfg_set(F_MAKE(F_TGT(c) ^ (1u << key), F_KEY(c), F_MIX(c)));
+        cfg_set(F_WITH(c, F_TGT(c) ^ (1u << key), F_KEY(c), F_MIX(c)));
         redraw = 1;
     }
     return 1;

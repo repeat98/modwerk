@@ -16,9 +16,12 @@
  *  - SHAPE: the ramp's bend, straight at 0, low then steep (+) or steep then flat (-): u / (u + b (1 - u)),
  *    b = 2^(SHAPE / 16);
  *  - SMOOTH: the shape as a loop, rounded by a one-pole filter run forwards then backwards (no lag), 0 off;
- *  - OFFSET: the whole loop later, by OFFSET / 128 of the quarter note; 127 is nearly back where it started.
- * With SMOOTH and OFFSET at 0 the shape starts at silence on the beat. out[128] is the value the quarter note
+ *  - FLIP: bit 0 the shape back to front in time, bit 1 upside down (unity becomes silence);
+ *  - OFFSET: the whole loop later, by OFFSET / 128 of its length; 127 is nearly back where it started.
+ * With SMOOTH, FLIP and OFFSET at 0 the shape starts at silence on the beat. out[128] is the value the length
  * ends on (a key restart holds it until the next hit). */
+#define SC_FLIP_H 1
+#define SC_FLIP_V 2
 static inline int sc_pow2_q8(int x_q8)          /* 2^(x / 256), Q8, for |x| < 8 * 256 */
 {
     int ip = x_q8 >> 8, f = x_q8 & 255;
@@ -26,9 +29,9 @@ static inline int sc_pow2_q8(int x_q8)          /* 2^(x / 256), Q8, for |x| < 8 
     return ip >= 0 ? m << ip : m >> -ip;
 }
 
-static inline void sc_build(unsigned short *out, int shape, int sym, int smooth, int offset)
+static inline void sc_build(unsigned short *out, int shape, int sym, int smooth, int offset, int flip)
 {
-    int a[SC_POINTS], i, b, knee, p;
+    int a[SC_POINTS], i, b, knee, p, end = SC_UNITY;
     if (shape < -SC_PARAM) shape = -SC_PARAM; else if (shape > SC_PARAM - 1) shape = SC_PARAM - 1;
     if (sym < -SC_PARAM) sym = -SC_PARAM; else if (sym > SC_PARAM - 1) sym = SC_PARAM - 1;
     if (smooth < 0) smooth = 0; else if (smooth > SC_KNOB_MAX) smooth = SC_KNOB_MAX;
@@ -60,10 +63,25 @@ static inline void sc_build(unsigned short *out, int shape, int sym, int smooth,
             y = x + ((y - x) * p >> 15);
             if (k < SC_POINTS) a[k] = y;
         }
+        end = a[0];                                         /* the loop closes */
+    }
+    if (flip & SC_FLIP_H) {                                 /* t -> 1 - t: the end comes first */
+        int r[SC_POINTS];
+        r[0] = end;
+        for (i = 1; i < SC_POINTS; i++)
+            r[i] = a[SC_POINTS - i];
+        end = a[0];
+        for (i = 0; i < SC_POINTS; i++)
+            a[i] = r[i];
+    }
+    if (flip & SC_FLIP_V) {
+        for (i = 0; i < SC_POINTS; i++)
+            a[i] = SC_UNITY - a[i];
+        end = SC_UNITY - end;
     }
     for (i = 0; i < SC_POINTS; i++)
         out[i] = (unsigned short)a[(i - offset) & (SC_POINTS - 1)];
-    out[SC_POINTS] = offset || p ? out[0] : SC_UNITY;        /* the loop closes, or the ramp's own end */
+    out[SC_POINTS] = offset ? out[0] : (unsigned short)end;  /* moved, the loop closes inside the length */
 }
 
 /* A shape's gain at a place in the quarter note (phase Q16, 0..65535), Q15, linear between points. */
@@ -90,17 +108,27 @@ static inline unsigned sc_phase_step(int tempo)
     return ((unsigned)tempo * 50902u + 16384u) >> 15;           /* x 2^25 / 21,600,000 = 1.553411, as 50,902 / 32,768 */
 }
 
-/* Where in its quarter note the sequencer is, Q16: count is the next pulse's number since PLAY (24 a quarter
- * note) and to_next the musical-clock units still to go to it, 0..900,000. */
-static inline unsigned sc_quarter_phase(int count, int to_next)
+/* Where in a length of `period` pulses the sequencer is, Q16: count is the next pulse's number since PLAY (24 a
+ * quarter note) and to_next the musical-clock units still to go to it, 0..900,000. */
+static inline unsigned sc_cycle_phase(int count, int to_next, int period)
 {
-    int q = count % 24, frac;
-    if (q < 0) q += 24;
+    int q = count % period, frac;
+    if (q < 0) q += period;
     if (to_next < 0) to_next = 0;
     if (to_next > 900000) to_next = 900000;
     frac = 65536 - (int)(((unsigned)to_next * 4772u) >> 16);           /* x 65,536 / 900,000: since the pulse before */
-    return (unsigned)((((q + 23) % 24) * 65536 + frac) / 24) & 0xffff;
+    return (unsigned)((((q + period - 1) % period) * 65536 + frac) / period) & 0xffff;
 }
+
+static inline unsigned sc_quarter_phase(int count, int to_next)
+{
+    return sc_cycle_phase(count, to_next, 24);
+}
+
+/* RATE: the shape's length, in pulses (24 a quarter): 1/16 .. 4 bars, 1/4 the third */
+#define SC_RATES 7
+#define SC_RATE_QUARTER 2
+static const short sc_rate_pulses[SC_RATES] = { 6, 12, 24, 48, 96, 192, 384 };
 
 /* The key's hit detector: one block's peak at a time, 16-bit scale. A hit is a peak over SC_HIT_FLOOR that at
  * least doubles the level held from earlier blocks, and comes SC_HIT_GAP blocks or more after the last hit. */

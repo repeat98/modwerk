@@ -13,22 +13,22 @@ int main(void)
 
     unsigned short t[SC_POINTS + 1];
     // The default shape: silence on the beat, a straight ramp to unity half way, unity to the end.
-    sc_build(t, 0, 0, 0, 0);
+    sc_build(t, 0, 0, 0, 0, 0);
     CHECK(t[0] == 0 && abs(t[32] - 16384) < 300 && t[64] == SC_UNITY && t[127] == SC_UNITY && t[128] == SC_UNITY,
           "default: %d %d %d %d", t[0], t[32], t[64], t[128]);
     CHECK(sc_curve(t, 0) == 0 && sc_curve(t, 65535) == SC_UNITY, "default read: silence on the beat, unity at the end");
     // SHAPE: + stays low then rises steeply, - rises fast then flattens; both still start at silence.
-    sc_build(t, 63, 0, 0, 0);
+    sc_build(t, 63, 0, 0, 0, 0);
     CHECK(t[0] == 0 && t[32] < 4000 && t[64] == SC_UNITY, "SHAPE +: low half way up the ramp (%d)", t[32]);
-    sc_build(t, -64, 0, 0, 0);
+    sc_build(t, -64, 0, 0, 0, 0);
     CHECK(t[0] == 0 && t[32] > 28000, "SHAPE -: high half way up the ramp (%d)", t[32]);
     // SYMMETRY: the ramp gets to unity early (-) or late (+).
-    sc_build(t, 0, -64, 0, 0);
+    sc_build(t, 0, -64, 0, 0, 0);
     CHECK(t[0] == 0 && t[8] == SC_UNITY, "SYMMETRY -: unity by an eighth of the beat");
-    sc_build(t, 0, 63, 0, 0);
+    sc_build(t, 0, 63, 0, 0, 0);
     CHECK(t[0] == 0 && t[100] < SC_UNITY && t[124] == SC_UNITY, "SYMMETRY +: unity only near the end (%d)", t[100]);
     // SMOOTH: the loop rounded; the beat's jump is gone, and no step is large.
-    sc_build(t, 0, 0, 127, 0);
+    sc_build(t, 0, 0, 127, 0, 0);
     CHECK(t[0] > 8000 && t[0] < 24000 && t[128] == t[0], "SMOOTH full: the beat half way (%d)", t[0]);
     {
         int worst = 0;
@@ -38,18 +38,32 @@ int main(void)
     // OFFSET: the same loop, later; the whole way round is back where it started.
     {
         unsigned short d[SC_POINTS + 1];
-        sc_build(d, 0, 0, 0, 0);
-        sc_build(t, 0, 0, 0, 30);
+        sc_build(d, 0, 0, 0, 0, 0);
+        sc_build(t, 0, 0, 0, 30, 0);
         CHECK(t[30] == 0 && t[0] == d[98] && t[128] == t[0], "OFFSET 30: silence 30 points late");
-        sc_build(t, 0, 0, 0, 128);
+        sc_build(t, 0, 0, 0, 128, 0);
         CHECK(t[0] == 0 && t[128] == SC_UNITY, "OFFSET 128 is OFFSET 0");
     }
+    // FLIP: H puts the end first (unity on the beat, silence just before the next); V turns it upside down.
+    {
+        unsigned short d[SC_POINTS + 1];
+        sc_build(d, 0, 0, 0, 0, 0);
+        sc_build(t, 0, 0, 0, 0, SC_FLIP_H);
+        CHECK(t[0] == SC_UNITY && t[96] == d[32] && t[128] == 0, "FLIP H: %d %d %d", t[0], t[96], t[128]);
+        sc_build(t, 0, 0, 0, 0, SC_FLIP_V);
+        CHECK(t[0] == SC_UNITY && t[64] == 0 && t[128] == 0, "FLIP V: %d %d %d", t[0], t[64], t[128]);
+        sc_build(t, 0, 0, 0, 0, SC_FLIP_H | SC_FLIP_V);
+        CHECK(t[0] == 0 && t[127] > 28000 && t[128] == SC_UNITY, "FLIP HV: %d %d", t[0], t[128]);
+    }
+    // RATE: a length of 1/16 is 6 pulses; four bars 384.
+    CHECK(sc_cycle_phase(6, 0, 6) == 0 && abs((int)sc_cycle_phase(3, 0, 6) - 32768) < 4, "1/16 halfway at pulse 3");
+    CHECK(abs((int)sc_cycle_phase(192, 0, 384) - 32768) < 4, "four bars halfway at pulse 192");
     // The knobs together never leave 0..unity.
     {
         int sh, sy, sm, of, bad = 0;
         for (sh = -64; sh < 64; sh += 21) for (sy = -64; sy < 64; sy += 21)
             for (sm = 0; sm < 128; sm += 42) for (of = 0; of < 128; of += 37) {
-                sc_build(t, sh, sy, sm, of);
+                sc_build(t, sh, sy, sm, of, of & 3);
                 for (i = 0; i <= SC_POINTS; i++) bad += t[i] > SC_UNITY;
             }
         CHECK(!bad, "every mix stays in range");
