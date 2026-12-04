@@ -6,6 +6,63 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ### Test procedure: grainbox 0.1.0-experimental, 2026-12-04
 
+Build: revision `66016cdcf30b`, package `grainbox.mwrm` SHA-256 `192662abdcc6a8a2c69e2f0c15270d9924174d7ff027b419eaaae80bd96af959`. `npm run test:procedure -- grainbox --package <run>/../grainbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>`, 603 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft grainbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out <run>/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry <run>/device-test.md <run>/../grainbox.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: transport stopped, back on A01 from A04, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try <run>/../grainbox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../grainbox.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed: on 192662ab, Grainbox on T1 and T2 FX2 (both core 1) while the pattern played: ACT 64, MIX 127, FDBK 80, WIDE 127; FDBK 127 (freeze) then the transport stopped for 8 s; FDBK back to 60 and playing; TONE 0 with WIDE 127; BLUR 127 with FDBK 126; SHAP swept end to end five times in 1.2 s; ORBIT D with SHAP 127 and RPT 8. Health after each: 0 stalls, 0 errors, no crash, CPU 390-694. After STOP: stall none recorded; the late-entry guard counted 132 entries in its 80-190 us window, each waited (longest wait 109.9 us), latest entry 142.7 us late; no skipped frame. The sound not judged (the author's stage). STOP, Part reloaded, the trial rolled back | `device try`, `pick:T1:FX2:GRAINBOX`, `pick:T2:FX2:GRAINBOX`, `png:`, `health`, `stats`, `stall`, `late`, `reload` | freeze-stopped.png |
+| 12 | Submitter's own stage | unit | to do: the author's Keep and power cycle on 192662ab |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| FDBK 127 with the transport stopped, past 4 s | fix 1: the silence watch no longer ends or gates a frozen texture | trial, freeze then STOP for 8 s | passed: no stall, error or crash; whether it keeps sounding is the author's to hear (not recorded over USB) |
+| FDBK 127 then 60 | the writer stops and starts again | trial, playing | passed: no stall, error or crash |
+| SHAP swept end to end, fast | fix 2: the grain glides 16 samples a call | trial, five sweeps in 1.2 s | passed: no stall, error or crash; clicks are the author's to hear |
+| ORBIT D, SHAP 127, RPT 8 | fix 3: quarter-speed heads, the 2368 cap | trial, 8 s playing; test_quarter_speed_heads_get_five_grains_of_ring in the model | passed: no stall, error or crash |
+| TONE 0 with WIDE 127 | fix 4: the side through TONE's low-pass | trial, 5 s playing; test_tone_darkens_the_side_too in the model | passed: no stall, error or crash |
+| BLUR 127 with FDBK 126 and WIDE 127 | the loudest feedback path; BLUR narrows the side | trial, 6 s playing | passed: no stall, error or crash |
+| Two instances on one core (T1, T2), all of the above | the dearest per-sample path twice on core 1 | trial | passed: core 1 696/706 per mille after STOP; the late-entry guard waited 132 entries (longest 109.9 us), nothing skipped |
+| Five instances at once (step 7) | the cost of the fixes | test:procedure step 7 | passed: core 1 peak 862, core 0 peak 769 per mille (limit 900) |
+| Saved in a Part; Part and project reload, power cycle | persistence of the pick and its knobs | not run: needs a Keep (the author's stage) | not run |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 192662abdcc6, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage not yet.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
+The author's trial of 192662ab before this run (4 December): "sounds good".
+
+### Test procedure: grainbox 0.1.0-experimental, 2026-12-04
+
 Build: revision `b6bdce07f397`, package `grainbox.mwrm` SHA-256 `7ee24439c27ae9d29e8f094f6c5d2ff0e202f76af74611de4be08823c1b1a3f0`. `npm run test:procedure -- grainbox --package <run>/../grainbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>`, 599 s. Emulator results are not hardware evidence; only what ran on the unit is.
 
 | # | Step | Layer | Result | Command | Evidence |
