@@ -74,7 +74,7 @@ Not tested on a unit alone: 0.2.3 ran on the author's unit in a 25-module privat
 
 ## Unit rig, 0.2.3 (4 December 2026)
 
-Run by the author's automated rig on the author's MKII, not by a person: ER01 from RAM, scratch project, the main outputs recorded through an audio interface (inputs 11/12, 48 kHz). The rig's case (improved-amp-reset-stages, not in this repository) puts BD HARD, BD ANALOG and the author's private BD BASE in turn on the BD track, SYNTH DEC 127, and plays nine sequenced trigs 250 ms apart, each landing on a voice that still sounds: once with the amp envelope still in its hold (ATK 0, HLD 4 steps) and once still in its attack (ATK 84), each with Improved AMP's ENV RESET OFF and AMP.
+Run by the author's automated rig on the author's MKII, not by a person: ER01 from RAM, scratch project, the main outputs recorded through an audio interface (inputs 11/12, 48 kHz). The rig's case (improved-amp-reset-stages, not in this repository) puts BD HARD (stock), BD ANALOG and a third machine in turn on the BD track, SYNTH DEC 127, and plays nine sequenced trigs 250 ms apart, each landing on a voice that still sounds: once with the amp envelope still in its hold (ATK 0, HLD 4 steps) and once still in its attack (ATK 84), each with Improved AMP's ENV RESET OFF and AMP.
 
 - BD ANALOG's pitch sweep (about 130 Hz down to 54 Hz) runs the same on every hit: the zero crossings of hits 2 and 3 fall within 0.2 ms of the first hit's (after silence) through 115 ms, ENV RESET OFF and AMP alike.
 - Hits 3 to 9 against hit 2: -42 to -50 dB of the peak from 3 ms on (hold, OFF); -36 dB in the first 3 ms, where the last hit is cut.
