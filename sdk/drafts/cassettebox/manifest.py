@@ -65,7 +65,7 @@ MODULE = Module(
         Param(b"TONE", D["TONE"], 128, active=True, formatter=P,
               doc="darkens the top end, as worn heads or a cheap copy do; 0 the deck's own"),
         Param(b"AGE", D["AGE"], 128, active=True, formatter=P,
-              doc="wear over time: 0 keeps the tape fresh; higher wears it faster (about 95 s to worn out at 127)"),
+              doc="wear over time: 0 keeps the tape fresh; higher wears it faster (about 95 s to worn out at 127): duller, grainier, hissier, with dropouts, crackle and glitches even from 0"),
     ),
 
     dsp=DspSection(

@@ -16,7 +16,7 @@ Gates:
   2. Bit for bit the model: every DECK at its defaults, its dearest and with every knob at 127, each knob alone at
      127, every knob swept, AGE wearing a tape for 12 s, a 5-frame trig split every block, a knob word carrying an
      LFO's fraction bits, garbage state before init, state from two seeds, and an FX1-sized slot.
-  3. MIX 0 is the track exactly, 256 samples late (the tape's centre, so MIX never combs); with HISS and DUST at 0,
+  3. MIX 0 is the track exactly, 256 samples late (the tape's centre, so MIX never combs); with HISS, DUST and AGE at 0,
      silence in is exact silence out and a burst's tail ends in exact silence, at every DECK.
   4. The cycle meter, printed for TESTING.md: every DECK at its defaults, its dearest and every knob at 127.
 """
@@ -136,11 +136,11 @@ def main():
         z = [0] * n
         x = G.burst(4410, G.FS * 4)
         for d, dname in enumerate(R.DECKS):
-            row = knobs(full, deck=d, hiss=0, dust=0)
+            row = knobs(full, deck=d, hiss=0, dust=0, age=0)
             (l, r), = G.run(asm, [G.Instance(z, z, knobs=row)], tag="zero").outputs
-            gate(f"3 {dname}: silence in, silence out with HISS and DUST at 0, everything else at 127", not any(l + r))
+            gate(f"3 {dname}: silence in, silence out with HISS, DUST and AGE at 0, everything else at 127", not any(l + r))
             (l, r), = G.run(asm, [G.Instance(x, x, knobs=row)], tag="tail").outputs
-            gate(f"3 {dname}: a burst's tail ends in exact silence, HISS and DUST at 0", not any(l[-G.FS // 2:] + r[-G.FS // 2:]))
+            gate(f"3 {dname}: a burst's tail ends in exact silence, HISS, DUST and AGE at 0", not any(l[-G.FS // 2:] + r[-G.FS // 2:]))
 
         print("[INFO] cycle meter: " + ", ".join(f"{k} {v}" for k, v in meters.items()))
         print(f"[INFO] dsp_gate.py {G.provenance(HERE)['dsp_gate.py']}")

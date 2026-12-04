@@ -116,7 +116,7 @@
       "name": "AGE",
       "default": 0,
       "count": 128,
-      "doc": "Wear over time: 0 keeps the tape fresh; higher wears it faster (about 95 s to worn out at 127).",
+      "doc": "Wear over time: 0 keeps the tape fresh; higher wears it faster (about 95 s to worn out at 127): duller, grainier, hissier, with dropouts, crackle and glitches even from 0.",
       "labels": null
     }
   ],

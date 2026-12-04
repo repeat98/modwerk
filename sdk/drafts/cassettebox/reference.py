@@ -80,6 +80,8 @@ CONTACT = 0x0ccccd      # a lost head contact leaves 0.1
 WIDE_PH = 0x200000      # WIDE 127 puts the right channel's drift a quarter cycle and its flutter half a cycle away
 AZ = 3 << 12            # and its head 3 samples late (misaligned azimuth)
 LCG_A, LCG_C = 1664525, 0x6ef35f
+WEAR_BASE = ((0x24, 16 << 16), (0x25, 20 << 16), (0x29, 20 << 16), (0x2a, 10 << 16))   # what full wear adds to
+#   HISS, GAPS, DUST and GLCH on its own (a worn tape hisses, drops out, crackles and glitches even from 0)
 SNAP = 64               # a filter state or click this close to zero is zero (once a call)
 LFSR_TAPS = 0xe10000       # x^24 + x^23 + x^22 + x^17 + 1, maximal: period 2^24 - 1
 SEED = 0x2b1d5f
@@ -164,6 +166,8 @@ class Model:
                 wv = 0x7fffff << 24
             x[0x04], x[0x2d] = wv >> 24, wv & 0xffffff
         wear = x[0x04]
+        for kw, base in WEAR_BASE:                                # wear's own share of the artifacts
+            x[kw] = lim(ld(x[kw]) + mpy(wear, base))
         more = lambda v, n3: lim(ld(v) + n3 * mpy(v, wear))      # v (1 + n3 wear)
         # ---- the deck's figures this call
         drv = lim(ld(DRVB[deck]) + mpy(x[0x23], DRVR) + mpy(wear, WEAR_DRV))

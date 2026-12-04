@@ -85,7 +85,7 @@ class Behaviour(unittest.TestCase):
 
     def test_silence_stays_silent(self):
         z = [0] * N
-        l, r, _m = R.render(z, z, {0: knobs((127,) * 12, hiss=0, dust=0, deck=2)})
+        l, r, _m = R.render(z, z, {0: knobs((127,) * 12, hiss=0, dust=0, age=0, deck=2)})
         self.assertFalse(any(l + r))
 
     def test_hiss_and_dust_sound_on_silence(self):
@@ -97,7 +97,7 @@ class Behaviour(unittest.TestCase):
     def test_the_tail_ends_in_exact_silence(self):
         x = noise(2, 4410) + [0] * (16 * 6000)
         for d in range(4):
-            l, r, _m = R.render(x, x, {0: knobs((127,) * 12, hiss=0, dust=0, deck=d)})
+            l, r, _m = R.render(x, x, {0: knobs((127,) * 12, hiss=0, dust=0, age=0, deck=d)})
             self.assertFalse(any(l[-22050:] + r[-22050:]), R.DECKS[d])
 
     def test_every_knob_changes_the_sound(self):
@@ -143,6 +143,20 @@ class Behaviour(unittest.TestCase):
         self.assertAlmostEqual(m.x[0x04] / 0x7fffff, 1000 / (95 * R.FS / 16), delta=0.002)
         m.call([(0, 0)] * 16, R.pblock(knobs(age=0)))
         self.assertEqual(m.x[0x04], 0)
+
+    def test_a_worn_tape_degrades_from_zero(self):
+        # every artifact knob at 0: once worn, the tape still hisses, crackles, drops out and glitches
+        m = R.Model()
+        m.x[0x04] = 0x7fffff
+        z = [(0, 0)] * 16
+        row = R.pblock(knobs(QUIET, age=127))
+        sound = dips = 0
+        for _ in range(20000):
+            out = m.call(z, row)
+            sound += any(l for l, _r in out)
+            dips += m.x[0x1e] < 0x7fffff
+        self.assertGreater(sound, 1000)
+        self.assertGreater(dips, 100)
 
     def test_wear_darkens_and_raises_hiss(self):
         m = R.Model()

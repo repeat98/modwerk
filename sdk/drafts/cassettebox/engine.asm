@@ -204,6 +204,28 @@ cbw1:
         move    a1,x:(r7+$04)
         move    a0,x:(r7+$2d)
 cbw2:
+; ---- wear's own share of the artifacts: HISS, GAPS, DUST and GLCH each gain wear x a base (a worn tape hisses,
+; drops out, crackles and glitches even from 0)
+        move    x:(r7+$24),a
+        move    x:(r7+$04),x0
+        move    #>$100000,y1
+        mac     x0,y1,a
+        move    a,x:(r7+$24)
+        move    x:(r7+$25),a
+        move    x:(r7+$04),x0
+        move    #>$140000,y1
+        mac     x0,y1,a
+        move    a,x:(r7+$25)
+        move    x:(r7+$29),a
+        move    x:(r7+$04),x0
+        move    #>$140000,y1
+        mac     x0,y1,a
+        move    a,x:(r7+$29)
+        move    x:(r7+$2a),a
+        move    x:(r7+$04),x0
+        move    #>$0a0000,y1
+        mac     x0,y1,a
+        move    a,x:(r7+$2a)
 ; ---- the deck's figures: the drive, the hiss, the top, the bump, the swings
         move    x:(r7+$27),a
         add     #>$50,a

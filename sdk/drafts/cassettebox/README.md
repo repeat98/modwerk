@@ -26,7 +26,7 @@ DECK picks the machine: STUDIO, a good deck; HOME, a home stereo; POCKET, a pock
 | Setup | C | DUST | 0-127 | 0 | Crackle: soft pops, an occasional tick at low settings and a steady crackle near 127. |
 | Setup | D | GLCH | 0-127 | 0 | Glitches: now and then a speed swoop or a moment of lost head contact. Rare at low settings. |
 | Setup | E | TONE | 0-127 | 0 | Darkens the top end, as worn heads or a cheap copy do. 0 is the deck's own. |
-| Setup | F | AGE | 0-127 | 0 | Wear over time. 0 keeps the tape fresh; higher wears it faster, about 95 s to worn out at 127 and about 3 minutes at 64. The tape starts fresh when the effect is picked, the Part reloads or AGE goes back to 0. |
+| Setup | F | AGE | 0-127 | 0 | Wear over time. 0 keeps the tape fresh; higher wears it faster, about 95 s to worn out at 127, 3 minutes at 64 and 6 at 32. As it wears the top fades, the tape gets grainier, and hiss, dropouts, crackle, glitches and warble grow from what you set. A worn tape also gains some of each on its own, even with those knobs at 0. The tape starts fresh when the effect is picked, the Part reloads or AGE goes back to 0. |
 
 ## Usage
 
@@ -38,13 +38,13 @@ Select an audio track, hold FUNC and press FX1 (or FX2), turn LEVEL to CASSETTEB
 2. Raise DRFT and FLUT for a seasick warble, and DRIV to push the tape into saturation.
 3. Hold FUNC and press FX1, and try DECK on STUDIO, POCKET and VHS.
 4. Raise GAPS, DUST and GLCH for a worn, dropout-prone tape.
-5. Turn AGE up and let the pattern play: over a minute or two the tape wears, darker, noisier and less steady.
+5. Turn AGE up and let the pattern play: over a minute or two the tape wears, darker, noisier and less steady, with dropouts and crackle creeping in even if you started clean.
 
 ## Compatibility and limitations
 
 - FX1 or FX2, any audio track. It uses 1,024 words of its slot's buffer.
 - The tape sits 5.8 ms (256 samples) behind the track, so the speed can sway both ways. The dry signal is read at the same delay, so MIX blends without combing, and MIX 0 is the dry track 5.8 ms late.
-- With HISS and DUST at 0, silence in gives exact silence out. With them up, the tape hisses and crackles when the track is quiet, as real tape does.
+- With HISS, DUST and AGE at 0, silence in gives exact silence out. With HISS or DUST up, or once AGE has worn the tape, it hisses and crackles when the track is quiet, as real tape does.
 - Wear isn't saved: the tape starts fresh when the effect is picked or the Part reloads.
 - It prefers effect id 10, as Fuzzbox, Glitchbox, Loopbox, Grainbox and Midiverb do. Over USB the base gives each its own id; in a card set only one of them fits.
 
