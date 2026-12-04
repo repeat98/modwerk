@@ -1,6 +1,7 @@
 // Will this pull request merge without the owner's help? Run it before every push:
 //
-//   npm run pr:ready                        # any change: up to date, regenerated, every check green
+//   npm run pr:ready                        # any change: up to date, regenerated, the contract checks green (CI runs the long suites)
+//   npm run pr:ready -- --full              # also full Vitest and the SDK suite on this computer, as npm run check runs them
 //   npm run pr:ready -- --commit "Message"  # check a fully staged change once, commit it, then finish the PR checks
 //   npm run pr:ready -- --author <login>    # a registered author's update: also the bot's merge scope
 //   npm run pr:ready -- --remote upstream   # the remote that holds Modwerk's main (default: upstream, else origin)
@@ -287,7 +288,11 @@ async function main(argv) {
   }
   // Each step runs only when the ones before it passed, so the first problem is the one to fix.
   let regenerated = [], checkPassed = true
-  const check = () => npm('check', '--', '--base', base)
+  // The contract part only: generators, catalogue, release notes, lint, types, the bundle and a narrow change's own tests. Full
+  // Vitest and the SDK suite run in the pull request's CI, in parallel on its machines: here they took 5 to 30 minutes and
+  // every session on the computer queued behind them (4 December 2026). --full runs them here too, as npm run check does.
+  const full = argv.includes('--full')
+  const check = () => npm('check', '--', '--base', base, ...(full ? [] : ['--part', 'contract']))
   if (commit && !python && !behind) {
     if (!checkAndCommit(root, git, commit, check)) {
       console.error('The full check failed. Fix the failure before committing.')
@@ -335,6 +340,7 @@ async function main(argv) {
   for (const line of verdict.problems) console.log('✗ ' + line)
   // Once the work is ready, the agent reviews its session and asks whether to share it with the owner (docs/AGENT_SESSIONS.md), unless the developer said never.
   if (verdict.ok) { const sharing = await import('./agent-session.mjs'), preference = await sharing.readPreference(); verdict.notes.push(sharing.reviewLine); if (preference !== 'never') verdict.notes.push(sharing.sharingLine(preference)) }
+  if (verdict.ok && !full) verdict.notes.unshift('Full Vitest and the SDK suite did not run here: CI runs them on the push, so watch it until green. npm run pr:ready -- --full (or npm run check) runs them on this computer first.')
   for (const line of verdict.notes) console.log('· ' + line)
   console.log(!verdict.ok ? 'Not ready yet.' : draftOnly ? 'Ready as a draft: missing release evidence is listed above as a warning. Run pr:ready without --draft before you mark it ready for review.' : verdict.baseDraft ? 'Ready to update the cumulative base draft.' : verdict.instrument
     ? 'Ready: local checks passed. Once unit results for the exact build are recorded, mark the draft ready on GitHub and verify its status.'
