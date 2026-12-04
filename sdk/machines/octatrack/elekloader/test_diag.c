@@ -14,7 +14,8 @@ volatile struct diag_log modwerk_test_log;
 volatile struct diag_trace modwerk_test_trace;
 volatile struct diag_lates modwerk_test_lates;
 volatile struct diag_freeze_pc modwerk_test_freeze_pc;
-volatile uint16_t modwerk_test_interrupted[4];
+volatile uint16_t modwerk_test_interrupted[4u + DIAG_FREEZE_STACK_BYTES / 2u + 2u];
+volatile uint8_t modwerk_test_freeze_stack[DIAG_FREEZE_STACK_BYTES];
 volatile uint32_t modwerk_test_tcb;
 volatile uint16_t mw_late_ring[8];
 volatile uint32_t mw_late_count;
@@ -28,7 +29,7 @@ volatile uint32_t modwerk_status[5], modwerk_runtime_ticks, dl_frames;
 void modwerk_track_machines(volatile uint8_t *out) { for (unsigned i = 0; i < 24u; ++i) out[i] = (uint8_t)(i + 1u); }
 volatile uint32_t mw_frame_sheds, mw_frame_shed_tracks, mw_frame_brakes, mw_frame_skips, mw_frame_hushes, mw_late_over; /* the frame guard */
 volatile uint32_t mw_cpu_refusals, mw_cpu_refusal_tracks; /* ... and its CPU budget */
-volatile uint32_t mw_cpu_line_refusals, mw_cpu_pick_label, mw_cpu_pick_why, mw_late_after_long, mw_late_low;
+volatile uint32_t mw_cpu_line_refusals, mw_cpu_pick_label, mw_cpu_pick_why, mw_late_after_long, mw_late_low, mw_cpu_pick_fig[3], mw_hush_why;
 volatile uint8_t mw_cpu_track_refusals[8];
 volatile uint32_t mw_usb_reoffers, mw_usb_reoffer_regs; /* ep0.c's attach watchdog */
 /* ep0.c's USB_GONE reads: the host's frame number, whether a host is expected, the reconnect's state, one sample. */
@@ -210,9 +211,9 @@ int main(void)
     CHECK(LOG->incidents == before + 11u && before_last()->kind == DIAG_LATE && before_last()->a == (255u << 24 | 9u)); /* 255 at most */
     before += 4u;
     /* A pattern begun with module machines silenced, as predicted: a brake incident with bit 23, once in HOT_GAP. */
-    mw_frame_hushes = 2u;
+    mw_frame_hushes = 2u, mw_hush_why = 1u << 31 | 1u << 24 | 1u << 17 | 1u << 16 | 0x5555u; /* T1 and T8, the ladder, a stream */
     tick();
-    CHECK(LOG->incidents == before + 8u && last()->kind == DIAG_BRAKE && last()->a == (1u << 23 | 2u));
+    CHECK(LOG->incidents == before + 8u && last()->kind == DIAG_BRAKE && last()->a == (0x81u << 24 | 3u << 16 | 1u << 23 | 2u)); /* nothing but its flags */
     mw_frame_hushes = 3u;
     tick();
     CHECK(LOG->incidents == before + 8u);
@@ -221,10 +222,15 @@ int main(void)
     before = LOG->incidents;
     mw_cpu_refusals = 2u, mw_cpu_refusal_tracks = 1u << 3, mw_cpu_track_refusals[3] = 2u;
     mw_cpu_line_refusals = 0, mw_cpu_pick_label = 0x414d4947u, mw_cpu_pick_why = 1u << 16 | 3u << 8 | 4u; /* "AMIG" on T4, the Part budget */
+    mw_cpu_pick_fig[0] = 340u << 16, mw_cpu_pick_fig[1] = 170u << 16 | 450u, mw_cpu_pick_fig[2] = 1u << 5; /* 34 booked + 17 over 45 */
+    uint32_t refused_second = ticks / 60u;
     tick();
     CHECK(LOG->incidents == before + 2u && before_last()->kind == DIAG_CPU && before_last()->a == (0x08u << 24 | 0x08u << 16 | 2u));
     /* Its DETAIL: both were the Part budget's, and the last one's name and why. */
     CHECK(last()->kind == DIAG_DETAIL && last()->a == 2u << 16 && last()->screen == 0x414d4947u && last()->tempo24 == (1u << 16 | 3u << 8 | 4u));
+    CHECK(last()->machine[2] == 340u >> 8 && last()->machine[3] == (340u & 0xffu) && !last()->machine[4] && !last()->machine[5]); /* and its figures */
+    CHECK(last()->machine[6] == 0 && last()->machine[7] == 170u && last()->machine[8] == 1u && last()->machine[9] == (450u & 0xffu));
+    CHECK(last()->machine[10] == 1u << 5 && (uint32_t)(last()->machine[12] << 8 | last()->machine[13]) == refused_second);
     tick();
     CHECK(LOG->incidents == before + 2u);
     /* Ten minutes on (HOT_GAP), one on T6: the record names T6 alone as its own, T4 and T6 since the start. */
@@ -239,6 +245,7 @@ int main(void)
     modwerk_status[0] = 100u;
     modwerk_test_interrupted[0] = 0x4000u | 0x49u << 2, modwerk_test_interrupted[1] = 0x2000u;
     modwerk_test_interrupted[2] = 0x4001u, modwerk_test_interrupted[3] = 0x5520u, modwerk_test_tcb = 0x46c7bed8u;
+    for (unsigned i = 0; i < DIAG_FREEZE_STACK_BYTES + 4u; ++i) ((volatile uint8_t *)modwerk_test_interrupted)[8u + i] = (uint8_t)(0x10u + i);
     before = LOG->incidents;
     for (unsigned f = 0; f < FREEZE_FRAMES + 2756u; ++f) modwerk_diag_frame();
     CHECK(LOG->freeze_state == 1u && LOG->freeze.kind == DIAG_FREEZE && LOG->freeze.boot == 4u && LOG->freeze.fx[0] == 33u);
@@ -251,11 +258,13 @@ int main(void)
     CHECK(frozen->kind == DIAG_FREEZE && frozen->a == FREEZE_FRAMES + 2755u); /* the first frame only saw the tick move */
     CHECK(last()->kind == DIAG_FREEZE_PC && last()->seq == LOG->seq && last()->boot == 4u && last()->second == frozen->second);
     CHECK(last()->a == 0x40015520u && last()->cpu == 0x2000u && last()->screen == 0u && last()->tempo24 == 0u && last()->dsp0 == 0u);
-    CHECK(last()->machine[0] == 0x46u && last()->machine[3] == 0xd8u && last()->machine[4] == 0u && last()->keys[0] == 0xffu);
+    CHECK(last()->machine[0] == 0x46u && last()->machine[3] == 0xd8u && last()->machine[4] == 0u);
+    CHECK(last()->fx[0] == 0x10u && last()->fx[15] == 0x1fu && last()->keys[0] == 0x20u && last()->keys[15] == 0x2fu); /* the stack at 5 s */
     CHECK(FREEZE_PC->magic == 0u);
 
     /* Frozen until a power cycle, inside an interrupt handler at level 3 for the last two samples: the next start adds the
      * freeze with length 0 and its four samples, under the session it happened in. */
+    modwerk_test_interrupted[0] = 0x6000u | 0x49u << 2; /* format 6: the stack began 2 bytes past the frame */
     for (unsigned f = 0; f <= FREEZE_FRAMES + 2756u; ++f) modwerk_diag_frame();
     modwerk_test_interrupted[1] = 0x2300u, modwerk_test_interrupted[3] = 0x5526u, modwerk_test_tcb = 0x460ddde4u;
     for (unsigned f = 0; f < 2u * 2756u; ++f) modwerk_diag_frame();
@@ -267,6 +276,7 @@ int main(void)
     CHECK(frozen->kind == DIAG_FREEZE_PC && frozen->boot == 4u && frozen->a == 0x40015520u && frozen->screen == 0x40015520u && frozen->tempo24 == 0x40015526u);
     CHECK(frozen->cpu == 0x2000u && frozen->dsp0 == 0x2000u && frozen->dsp1 == 0x2300u && frozen->machine[11] == 0xe4u && frozen->machine[15] == 0xe4u);
     CHECK(frozen->machine[16] == 0x40u && frozen->machine[19] == 0x26u && frozen->machine[20] == 0x23u && frozen->machine[21] == 0u);
+    CHECK(frozen->fx[0] == 0x12u && frozen->keys[15] == 0x31u);
     CHECK(LOG->incident[(LOG->incidents - 4u) % DIAG_INCIDENTS].boot == 4u && LOG->incident[(LOG->incidents - 2u) % DIAG_INCIDENTS].kind == DIAG_START && last()->kind == DIAG_BASE && last()->boot == 5u);
 
     /* A frame that is not the frame transfer's (the DSP frame's vector, never seen): its program counter is all ones. */
@@ -275,6 +285,7 @@ int main(void)
     for (unsigned f = 0; f < FREEZE_FRAMES; ++f) modwerk_diag_frame();
     tick(), modwerk_diag_frame(), tick();
     CHECK(last()->kind == DIAG_FREEZE_PC && last()->a == 0xffffffffu && last()->boot == 5u);
+    CHECK(last()->fx[0] == 0u && last()->keys[15] == 0u); /* not the frame transfer's frame: no stack to trust */
     modwerk_test_interrupted[0] = 0x4000u | 0x48u << 2;
 
     /* Frames before the first tick of a start belong to nobody. */
@@ -425,6 +436,17 @@ int main(void)
     CHECK(LOG->incidents == before + 2u && before_last()->kind == DIAG_LATE && before_last()->a == 62u << 24 && before_last()->second == 0u);
     /* Its DETAIL says how many of those the first tick found, so a reader can take the start's own off. */
     CHECK(last()->kind == DIAG_DETAIL && !last()->dsp1 && !last()->machine[0] && last()->machine[1] == 61u);
+    CHECK(!last()->machine[2] && !last()->machine[10] && !last()->machine[13]); /* no CPU record: no refusal's figures */
+    /* ... and the brake that stock's start set off (16 waits in a row) makes no BRAKE record either: it was the start's
+     * own lag (field, 0.8.x: all 192 brakes outside a hush came at second 0). */
+    mw_frame_brakes = mw_frame_brakes + 1u;
+    restart();
+    before = LOG->incidents;
+    tick(), tick();
+    CHECK(LOG->incidents == before);
+    mw_frame_brakes = mw_frame_brakes + 1u;
+    tick();
+    CHECK(LOG->incidents == before + 1u && last()->kind == DIAG_BRAKE);
 
     if (failures) fprintf(stderr, "%u failure(s)\n", failures);
     else puts("diag: start, crash and stall, load, HOT, freeze, restart, LOG pages, the frames before a stall, the power-up's restore and USB_GONE passed");

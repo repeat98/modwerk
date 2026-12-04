@@ -86,6 +86,10 @@ Every session on one computer shares its one unit, and the device commands wait 
 (`npm run unit -- status`): what waits, what goes beside a turn, holding and keeping the turn across commands, the
 owner's priority and stuck holders are in [UNIT_QUEUE.md](UNIT_QUEUE.md).
 
+A kept `try FILE --accept` or `set` replaces the whole set on the card, the modules another session kept included: keep
+every module the developer is testing in one `set A,B,C --accept`, and when a fix seems to change nothing on the unit, check
+`npm run device -- status` first (generation 0 and the base's own hash as active: no module is running).
+
 ## Start the link
 
 **One Elektron device on the Mac's USB.** The bridge opens the first device with Elektron's vendor id that offers the Modwerk interface; before 27 October 2026 it opened the first Elektron device of any kind, so an Analog Rytm on Overbridge plugged in beside the Octatrack made every request fail ("unit went away", "no unit running the test base"). Unplug other Elektron devices before a RAM boot or a flash all the same: on that day a RAM boot staged with a Rytm attached failed part-way and hung at the logo, and the retry with the Rytm unplugged came back. Other USB audio gear too: on 10 November 2026 a RAM boot with a Zoom pedal on another hub started but never came back on USB, and with the pedal unplugged every boot did (cause not separated).
@@ -293,7 +297,7 @@ not isolated: verify each held-row transition and stock modifier release, and st
 | What | Where |
 |---|---|
 | current track, Part | byte `0x80000000`, byte `0x80000003` |
-| what each track runs (FX1 T1-8, then FX2) | 16 bytes at `0x80000ec4`; a Part's effects reach it at each track's next trig while playing, not at a stopped pattern change. A track without trigs keeps the last bank's effect (16 October 2026, twin of `38a0bde1`: B01's DELAY never reached trigless tracks that ran DARK REV), so test a pick's admission on tracks with trigs or in a blank project. A trigless track keeps the last bank's machine too: from bank A (Analog BD on T1) to bank B, T1 kept rendering Analog BD and asking for its lease (22 October 2026, twin `df19fdca`); a RELOAD of bank B's Part, then bank C, cleared it. On 24 October 2026 (twin of `f14e7fa3`, stopped) a RELOAD did not: switching to another Part and back (`part2 part1`) applied the Part's effects, and `pick:` of the effect the Part already names leaves the live slot as it is (it times out) |
+| what each track runs (FX1 T1-8, then FX2) | 16 bytes at `0x80000ec4`; stock hands a Part's effects to each track at its next trig while playing; from base 0.8.5 the loader writes them the tick a playing Part or bank change is seen, or when playback starts after a stopped one (`build_core.py` `PART_FOLLOW_EDITS`, counter `dl_part_follow`), because the new Part's knobs and scenes reach the old effect at once (29 November 2026, twin `92bc45bc`). Before 0.8.5 a trigless track kept the old effect. A trigless track keeps the last bank's machine too: from bank A (Analog BD on T1) to bank B, T1 kept rendering Analog BD and asking for its lease (22 October 2026, twin `df19fdca`); a RELOAD of bank B's Part, then bank C, cleared it. On 24 October 2026 (twin of `f14e7fa3`, stopped) a RELOAD did not: switching to another Part and back (`part2 part1`) applied the Part's effects, and `pick:` of the effect the Part already names leaves the live slot as it is (it times out) |
 | current bank | `0x46c82456` holds its base: `0x400e21e0 + bank * 0x9b340` |
 | a working Part's effects | 16 bytes at bank base `+ 0x8ed80 + part * 6322` (the whole Part is 6,322 bytes) |
 | the saved copy | bank base `+ 0x9504a + part * 6322` |
@@ -323,6 +327,9 @@ To compare a Part's working and saved copies: `mem:` both addresses with length 
 - If the screen does not change for a minute, the run is stuck: kill it, restart the session, read `ui`.
 - Audio: `~/.cache/modwerk-octatrack/tools/rec SECONDS OUT.wav Octatrack` records MAIN and CUE over USB
   (4 channels, 44.1 kHz, 32-bit). A sustained sound (a looped sample) shows clicks; a clap does not.
+  On macOS the terminal running it needs microphone access (System Settings, Privacy & Security, Microphone): without
+  it the USB input still enumerates but delivers zeros, which `scripts/octatrack-clicks.py` refuses (`--expect SECONDS`
+  also refuses a take cut short).
   Recording costs the ColdFire about 15 CPU points while it runs (20 October 2026, base `908f0107`: playing 61-64 %,
   recording 77-78 %), so read CPU without it. A dropout shows as a run of exact zeros or a block of 16-64 samples
   played twice inside sound; the `gap` step (longest time between frames, normally 380-420 us) is the DSP-side check.

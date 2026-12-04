@@ -40,8 +40,8 @@ extern uint8_t sc_test_legacy[5];
 #define SC_RECORD (&sc_test_record)
 #define SC_LEGACY(i) sc_test_legacy[i]
 #else
-/* Battery RAM nothing else uses (battery-ram.json), after Songbook's 'ASB1'. */
-#define SC_RECORD ((volatile struct sc_record *)0x100f8f28u)
+/* Battery RAM nothing else uses (battery-ram.json), after Songbook's 'ASB1' and Output Matrix's MET_REC. */
+#define SC_RECORD ((volatile struct sc_record *)0x100f8f40u)
 typedef char sc_fits[sizeof(struct sc_record) == 136u ? 1 : -1];
 /* Scale Quantizer's and FM Synth's bytes in the stock settings block, 0x100b14eb..ef: AUDIO OFF bits, SCALE 0..24,
  * GLIDE (not the scale's), ROOT 0..11, MIDI OFF bits (sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s). */

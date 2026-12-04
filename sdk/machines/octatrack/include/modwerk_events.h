@@ -387,105 +387,89 @@ struct modwerk_dsp_effect {
 #define MODWERK_DSP_SLOT_RECORDS 0x7fb0u    /* X, on the slot's core: 4 words at + 4 * ((r7 >> 8) & 15); word 0 the P address of the area the slot runs, 0 none; word 1 its in-block's offset in the frame's host bank, word 2 its out-block's, 0 none */
 #define MODWERK_DSP_STREAM_LAG 3u          /* fill(slot, f) runs once take() has had every out-block up to frame f - 3 */
 
-/* ot_reserved_66 (table, contribute {"to": "ot_reserved_66", "order", "data"}): never: index 66 is kept for CLYPS (#1997): the owner keeps 66-68 for it (28 November 2026, on #2352). A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 66; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_66 66
-/* reserved for CLYPS (#1997): no record, no reader */
+/* ev_hook_reserved_66 (raised by a module): Reserved index 66 for CLYPS (#1997).. Reserved hook index; no subscribers on this branch.. Neutral placeholder: replace when the owning pull request lands on base/octatrack-next. */
+#define MODWERK_EV_HOOK_RESERVED_66 66
+typedef void modwerk_ev_hook_reserved_66(void);
+/* Raise it: define `modwerk_ev_hook_reserved_66 *raise_ev_hook_reserved_66` as a zero word in your image (initialized data, not bss), list "ev_hook_reserved_66" under "raise" in runtime.json and call through it; every handler's answer, OR'd. */
 
-/* ot_reserved_67 (table, contribute {"to": "ot_reserved_67", "order", "data"}): never: index 67 is kept for CLYPS (#1997): the owner keeps 66-68 for it (28 November 2026, on #2352). A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 67; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_67 67
-/* reserved for CLYPS (#1997): no record, no reader */
+/* ev_hook_reserved_67 (raised by a module): Reserved index 67 for CLYPS (#1997).. Reserved hook index; no subscribers on this branch.. Neutral placeholder: replace when the owning pull request lands on base/octatrack-next. */
+#define MODWERK_EV_HOOK_RESERVED_67 67
+typedef void modwerk_ev_hook_reserved_67(void);
+/* Raise it: define `modwerk_ev_hook_reserved_67 *raise_ev_hook_reserved_67` as a zero word in your image (initialized data, not bss), list "ev_hook_reserved_67" under "raise" in runtime.json and call through it; every handler's answer, OR'd. */
 
-/* ot_reserved_68 (table, contribute {"to": "ot_reserved_68", "order", "data"}): never: index 68 is kept for CLYPS (#1997): the owner keeps 66-68 for it (28 November 2026, on #2352). A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 68; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_68 68
-/* reserved for CLYPS (#1997): no record, no reader */
+/* ev_hook_reserved_68 (raised by a module): Reserved index 68 for CLYPS (#1997).. Reserved hook index; no subscribers on this branch.. Neutral placeholder: replace when the owning pull request lands on base/octatrack-next. */
+#define MODWERK_EV_HOOK_RESERVED_68 68
+typedef void modwerk_ev_hook_reserved_68(void);
+/* Raise it: define `modwerk_ev_hook_reserved_68 *raise_ev_hook_reserved_68` as a zero word in your image (initialized data, not bss), list "ev_hook_reserved_68" under "raise" in runtime.json and call through it; every handler's answer, OR'd. */
 
-/* ot_reserved_69 (table, contribute {"to": "ot_reserved_69", "order", "data"}): never: index 69 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 69; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_69 69
-/* reserved for #2352: no record, no reader */
+/* ev_fm_lfo_depth (0x40003ca4, take: subscribe a struct modwerk_take): the LFO routine depth read for FM machines. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_LFO_DEPTH 69
 
-/* ot_reserved_70 (table, contribute {"to": "ot_reserved_70", "order", "data"}): never: index 70 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 70; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_70 70
-/* reserved for #2352: no record, no reader */
+/* ev_fm_lfo_depth_frame (0x4000d03e, take: subscribe a struct modwerk_take): the frame-builder copy of the LFO depth read. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_LFO_DEPTH_FRAME 70
 
-/* ot_reserved_71 (table, contribute {"to": "ot_reserved_71", "order", "data"}): never: index 71 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 71; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_71 71
-/* reserved for #2352: no record, no reader */
+/* ev_fm_lfo_page (0x40031e62, take: subscribe a struct modwerk_take): the LFO page resolver branch for FLEX FM tracks. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_LFO_PAGE 71
 
-/* ot_reserved_72 (table, contribute {"to": "ot_reserved_72", "order", "data"}): never: index 72 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 72; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_72 72
-/* reserved for #2352: no record, no reader */
+/* ev_fm_amp_release (0x4000b51a, take: subscribe a struct modwerk_take): AMP envelope release consumer before stock staging. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_AMP_RELEASE 72
 
-/* ot_reserved_73 (table, contribute {"to": "ot_reserved_73", "order", "data"}): never: index 73 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 73; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_73 73
-/* reserved for #2352: no record, no reader */
+/* ev_fm_transport_stop (0x4000b2c8): STOP ends FM machine voices. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. A notification: every subscribed engine handler runs; each clears or gates only its own machine voices. Stock runs after every handler. d2-d7/a2-a6 must be kept, as C keeps them. */
+#define MODWERK_EV_FM_TRANSPORT_STOP 73
+typedef void modwerk_ev_fm_transport_stop(void);
 
-/* ot_reserved_74 (table, contribute {"to": "ot_reserved_74", "order", "data"}): never: index 74 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 74; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_74 74
-/* reserved for #2352: no record, no reader */
+/* ev_fm_sequencer_retrig (0x4000c634, take: subscribe a struct modwerk_take): sequencer START rewrite for FM machines. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_SEQUENCER_RETRIG 74
 
-/* ot_reserved_75 (table, contribute {"to": "ot_reserved_75", "order", "data"}): never: index 75 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 75; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_75 75
-/* reserved for #2352: no record, no reader */
+/* ev_fm_voice_kill (0x4000685c, take: subscribe a struct modwerk_take): voice kill for FM machines. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_VOICE_KILL 75
 
-/* ot_reserved_76 (table, contribute {"to": "ot_reserved_76", "order", "data"}): never: index 76 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 76; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_76 76
-/* reserved for #2352: no record, no reader */
+/* ev_midi_chromatic_on_gate (0x4000e452): MIDI chromatic note-on octave gate. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. Every handler ORs its own tracks into wide_mask for notes outside 72..96, then returns. The base runs every handler. If the union is nonzero, it enters stock's wide chromatic block with d3 set to that mask; otherwise it runs the stock octave test. d2-d7/a2-a6 must be kept, as C keeps them. */
+#define MODWERK_EV_MIDI_CHROMATIC_ON_GATE 76
+typedef void modwerk_ev_midi_chromatic_on_gate(uint32_t *wide_mask);
 
-/* ot_reserved_77 (table, contribute {"to": "ot_reserved_77", "order", "data"}): never: index 77 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 77; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_77 77
-/* reserved for #2352: no record, no reader */
+/* ev_midi_chromatic_off_gate (0x4000de10): MIDI chromatic note-off octave gate. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. Every handler ORs its own tracks into wide_mask for notes outside 72..96, then returns. The base runs every handler. If the union is nonzero, it enters stock's wide chromatic release block with d4 set to that mask; otherwise it runs the stock octave test. d2-d7/a2-a6 must be kept, as C keeps them. */
+#define MODWERK_EV_MIDI_CHROMATIC_OFF_GATE 77
+typedef void modwerk_ev_midi_chromatic_off_gate(uint32_t *wide_mask);
 
-/* ot_reserved_78 (table, contribute {"to": "ot_reserved_78", "order", "data"}): never: index 78 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 78; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_78 78
-/* reserved for #2352: no record, no reader */
+/* ev_midi_live_record_event (0x400625e0, take: subscribe a struct modwerk_take): MIDI live recorder on MIDI event 0x41. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_MIDI_LIVE_RECORD_EVENT 78
 
-/* ot_reserved_79 (table, contribute {"to": "ot_reserved_79", "order", "data"}): never: index 79 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 79; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_79 79
-/* reserved for #2352: no record, no reader */
+/* ev_midi_live_record_trig (0x4006262a, take: subscribe a struct modwerk_take): MIDI live recorder with trig held. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_MIDI_LIVE_RECORD_TRIG 79
 
-/* ot_reserved_80 (table, contribute {"to": "ot_reserved_80", "order", "data"}): never: index 80 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 80; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_80 80
-/* reserved for #2352: no record, no reader */
+/* ev_fm_amp_setup_stage (0x40059d56, take: subscribe a struct modwerk_take): AMP SETUP LEG staging on FM tracks. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_AMP_SETUP_STAGE 80
 
-/* ot_reserved_81 (table, contribute {"to": "ot_reserved_81", "order", "data"}): never: index 81 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 81; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_81 81
-/* reserved for #2352: no record, no reader */
+/* ev_fm_amp_draw_names (0x4003685a, take: subscribe a struct modwerk_take): AMP SETUP drawer name pointers. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_AMP_DRAW_NAMES 81
 
-/* ot_reserved_82 (table, contribute {"to": "ot_reserved_82", "order", "data"}): never: index 82 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 82; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_82 82
-/* reserved for #2352: no record, no reader */
+/* ev_fm_amp_draw_nibbles_a (0x400368ac, take: subscribe a struct modwerk_take): AMP SETUP drawer nibbles (first site). A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_AMP_DRAW_NIBBLES_A 82
 
-/* ot_reserved_83 (table, contribute {"to": "ot_reserved_83", "order", "data"}): never: index 83 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 83; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_83 83
-/* reserved for #2352: no record, no reader */
+/* ev_fm_amp_draw_nibbles_b (0x40036946, take: subscribe a struct modwerk_take): AMP SETUP drawer nibbles (second site). A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_AMP_DRAW_NIBBLES_B 83
 
-/* ot_reserved_84 (table, contribute {"to": "ot_reserved_84", "order", "data"}): never: index 84 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 84; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_84 84
-/* reserved for #2352: no record, no reader */
+/* ev_fm_amp_edit (0x4003ae40, take: subscribe a struct modwerk_take): AMP page-2 LEG editor on FM tracks. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_AMP_EDIT 84
 
-/* ot_reserved_85 (table, contribute {"to": "ot_reserved_85", "order", "data"}): never: index 85 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 85; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_85 85
-/* reserved for #2352: no record, no reader */
+/* ev_fm_amp_live_lane (0x4003af0a, take: subscribe a struct modwerk_take): AMP LEG live-lane suppress. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_AMP_LIVE_LANE 85
 
-/* ot_reserved_86 (table, contribute {"to": "ot_reserved_86", "order", "data"}): never: index 86 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 86; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_86 86
-/* reserved for #2352: no record, no reader */
+/* ev_fm_octave_func (0x40051fce, take: subscribe a struct modwerk_take): FUNC+UP/DOWN octave on FM tracks. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_OCTAVE_FUNC 86
 
-/* ot_reserved_87 (table, contribute {"to": "ot_reserved_87", "order", "data"}): never: index 87 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 87; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_87 87
-/* reserved for #2352: no record, no reader */
+/* ev_fm_slot_assign (0x400795ba, take: subscribe a struct modwerk_take): machine slot assign became-FM predicate. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_SLOT_ASSIGN 87
 
-/* ot_reserved_88 (table, contribute {"to": "ot_reserved_88", "order", "data"}): never: index 88 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 88; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_88 88
-/* reserved for #2352: no record, no reader */
+/* ev_fm_load_selector (0x40022686, take: subscribe a struct modwerk_take): file browser load-selector hook. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_LOAD_SELECTOR 88
 
-/* ot_reserved_89 (table, contribute {"to": "ot_reserved_89", "order", "data"}): never: index 89 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 89; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_89 89
-/* reserved for #2352: no record, no reader */
+/* ev_fm_frame_source (0x4000d514, take: subscribe a struct modwerk_take): frame-builder renderer slot copy for FM machines. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_FM_FRAME_SOURCE 89
 
-/* ot_reserved_90 (table, contribute {"to": "ot_reserved_90", "order", "data"}): never: index 90 is claimed by #2352 (FM engine take hooks 69-90), in the numbering the owner confirmed there on 28 November 2026. A reserved hook index; no base code reads it. Contribute nothing. Its owner replaces this placeholder in place and keeps index 90; it exists only so that the next hook (91) follows the claimed indices without a gap (the loader refuses one) */
-#define MODWERK_OT_RESERVED_90 90
-/* reserved for #2352: no record, no reader */
+/* ev_playback_page_resolve (0x40031ece, take: subscribe a struct modwerk_take): PLAYBACK page resolver FLEX seam. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+#define MODWERK_EV_PLAYBACK_PAGE_RESOLVE 90
 
 /* ev_scale_snap (base-owned accessor): a module asks for the note a pitch snaps to on a track under the project's SCALE, ROOT and FOLLOW (PROJECT > CONTROL > SEQUENCER), which the base keeps in the project and in battery RAM. any: a task, a key or the frame interrupt. It reads one word and the shared scale table, writes nothing and returns at once. track 0-7 is an audio track and pitch a semitone raw value 0-127, 64 the untransposed note (C); track 8-15 is a MIDI track and pitch a MIDI note 0-127, C 0. One unit is one semitone: a sample track's PTCH byte (five units a semitone) is converted by its caller. The answer is the nearest pitch whose degree above ROOT is in SCALE, the lower one on a tie, within 0-127 (modwerk_scale_snap, include/modwerk_scale.h). pitch comes back unchanged when SCALE is OFF, the track's FOLLOW is OFF, the project's scale line could not be read (a newer base's or a damaged one, which a save keeps as it was), or track or pitch is out of range. Index 91 is the next free one on 28 November 2026; it follows merge order (owner, #1145, 24 November 2026) */
 #define MODWERK_EV_SCALE_SNAP 91

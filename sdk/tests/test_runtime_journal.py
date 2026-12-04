@@ -7,6 +7,7 @@ partial/unknown synthetic ACKs and reverse rollback under both pool sizes.
 These fixtures establish native source behavior, not physical DSP readiness.
 """
 from pathlib import Path
+import os
 import shutil
 import subprocess
 import tempfile
@@ -26,7 +27,8 @@ class RuntimeJournal(unittest.TestCase):
             fixture.write_text(source)
             args = ['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', '-pedantic',
                     *defines, '-I', LOADER, '-I', ROOT / 'sdk/runtime/upload',
-                    '-I', ELEK, fixture, '-o', Path(temp) / 'fixture']
+                    '-I', ELEK, fixture, '-o', Path(temp) / 'fixture',
+                    *(['-Wl,--stack,16777216'] if os.name == 'nt' else [])]  # test_modset.c keeps a 2 MiB set on the stack; Windows gives 1 MiB
             compiled = subprocess.run(args, capture_output=True, text=True)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
             ran = subprocess.run([Path(temp) / 'fixture'], capture_output=True, text=True)

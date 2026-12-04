@@ -38,7 +38,11 @@ def host(test, *sources):
 class MachineEventTests(unittest.TestCase):
     def test_machine_can_ask_for_muted_tracks_without_a_subscription(self):
         with tempfile.TemporaryDirectory() as temp:
-            Path(temp, 'runtime.json').write_text(json.dumps({'schema': 1, 'raise': ['ev_trig_muted']}))
+            # Keep synth's rests + ev_in_use so runtime_declaration accepts them and dropRests still names declared sites.
+            own = json.loads((ROOT / 'sdk/octabam/modules/synth/runtime.json').read_text())
+            Path(temp, 'runtime.json').write_text(json.dumps({
+                'schema': 1, 'raise': ['ev_trig_muted'], 'subscribe': own['subscribe'], 'rests': own['rests'],
+            }))
             declared = machine_ports.declaration('synth', folder=temp)
         self.assertEqual(declared['raise'], ['ev_trig_muted'])
         self.assertIn('ot_machines', [row['to'] for row in declared['contribute']])
@@ -166,6 +170,23 @@ class MachineEventTests(unittest.TestCase):
         for name in FIVE:
             with self.subTest(name):
                 machine_ports.check_sources(name, machine_ports.port(name))
+
+    def test_retarget_covers_a_wider_hook_without_changing_the_author_manifest(self):
+        from remix import registry
+        synth = next(m for m in registry.modules().values() if m.name == 'synth')
+        original = next(d for d in synth.detours if d.symbol == 'po_mtrig')
+        self.assertEqual(original.pad_to, 8)
+        ported = machine_ports.ported(synth)
+        self.assertNotIn('po_mtrig', {d.symbol for d in ported.detours})
+        self.assertNotIn('rests', machine_ports.declaration('synth'))
+        self.assertEqual(original.pad_to, 8)
+        doc = json.loads(machine_ports.PORTS.read_text())
+        del doc['ports']['synth']['retarget']['po_mtrig']['padTo']
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp, 'ports.json')
+            path.write_text(json.dumps(doc))
+            with self.assertRaisesRegex(ValueError, 'po_mtrig.*cover it'):
+                machine_ports.ported(synth, path=path)
 
     def test_glue_assembles_and_names_only_declared_records(self):
         asm = shutil.which('m68k-elf-as')

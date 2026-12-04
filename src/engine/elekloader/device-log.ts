@@ -1,5 +1,5 @@
 import { DEVICE_INCIDENTS, type DeviceCrash, type DeviceIncident, type DeviceLoad, type DeviceStall } from '../../community/octatrack-diagnostics-contract.ts'
-export { describeDetail, describeUsbGone, freezeSamples, usbGone } from '../../community/octatrack-diagnostics-contract.ts'
+export { describeBrake, describeDetail, describeUsbGone, freezeSamples, freezeStack, usbGone } from '../../community/octatrack-diagnostics-contract.ts'
 
 /** The unit's diagnostics log (sdk/machines/octatrack/elekloader/diag.h), as the ColdFire stores it: big-endian. */
 export const DEVICE_LOG_REQUEST = 37
@@ -84,6 +84,14 @@ export function parseDeviceLog(data: Uint8Array): DeviceLog | undefined {
   const end = logBytes(version)
   return { version, nonce: view.getUint32(8), boot: view.getUint32(12), seq: view.getUint32(16), stallSeen: view.getUint32(32), loads: loads.sort(bySeq), incidents: incidents.sort(bySeq),
     ...(version >= 2 ? { crash: crash(view, end), stall: stall(view, end + CRASH_BYTES) } : {}), ...(version >= 2 ? sheds(view, end + CRASH_BYTES + STALL_BYTES + TRACE_BYTES) : {}) }
+}
+/** After a boot or flash: did the unit start again, or did only its USB link drop? `before` is the log read before arming,
+ * `after` the one read once it answers again: undefined where the base did not answer LOG, null before it wrote one. Each start
+ * adds one to `boot`; a new log (another log version) has a new nonce. Any other boot number counts as a restart: another
+ * base may keep its own count, and a wrongly held 'same' would wait out every RAM boot. 'unknown': no log to compare, so the caller falls back. */
+export function restartSeen(before: DeviceLog | null | undefined, after: DeviceLog | null | undefined): 'restarted' | 'same' | 'unknown' {
+  if (before === undefined || after == null) return 'unknown'
+  return !before || after.nonce !== before.nonce || after.boot !== before.boot ? 'restarted' : 'same'
 }
 /** The frame guard's counts from LOG's last page alone (DEVICE_LOG_SHEDS_PAGE); undefined from a base that doesn't page them. */
 export const parseShedsPage = (page: Uint8Array) => sheds(new DataView(page.buffer, page.byteOffset, page.byteLength), SHEDS_AT - DEVICE_LOG_SHEDS_PAGE * DEVICE_LOG_PAGE).sheds

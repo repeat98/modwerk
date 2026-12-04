@@ -25,7 +25,7 @@
 // (module-adapters/machine-recipes.json) against the new base's symbols first (docs/OCTATRACK_BETA_TEST_PLAN.md, finding 17).
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -35,6 +35,7 @@ import { buildBase } from '../src/engine/elekloader/octatrack-base.ts'
 import { applyVariantPatch } from '../src/engine/elekloader/base-variants.ts'
 import { USB_AUDIO_LAYOUTS } from '../src/config/usb-audio.ts'
 import { mirrorOctatrackModules } from './mirror-octatrack-modules.mjs'
+import { datedReleases } from './base-releases.mjs'
 import { keepSymbols } from '../src/dev/address-names.ts'
 
 const { values: args } = parseArgs({ options: {
@@ -77,6 +78,7 @@ const adapters = join(root, 'sdk/machines/octatrack/module-adapters')
 const committed = { package: join(root, 'src/engine/assets/octatrack-base.elemod'), fills: join(root, 'src/engine/assets/octatrack-base-fills.json'),
   sources: join(root, 'src/engine/assets/octatrack-base-sources.json'), binding: join(root, 'sdk/machines/octatrack/base-binding.json'),
   variants: join(root, 'src/engine/assets/octatrack-base-variants.json'), versions: join(root, 'sdk/machines/octatrack/base-versions.json'),
+  releases: join(root, 'sdk/machines/octatrack/base-releases.json'),
   policies: join(adapters, 'controller-policies.json') }
 const asm = process.env.ELEKLOADER_DSP_ASM ?? join(homedir(), '.cache/modwerk-upstream/octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm')
 const python = (script, ...rest) => execFileSync('python3', ['-B', script.includes('/') ? script : join(here, script), ...rest], { stdio: 'inherit', env: { ...process.env, ELEKLOADER_DSP_ASM: asm } })
@@ -88,6 +90,7 @@ const same = (fresh, path) => {
 if (args['resident-on-demand'] && !args['resident-stock-hooks']) throw new Error('--resident-on-demand needs --resident-stock-hooks.')
 if (args['resident-stock-hooks'] && !args['resident-on-demand']) throw new Error('--resident-stock-hooks needs --resident-on-demand: Analog BD’s engine is its package’s.')
 const work = mkdtempSync(join(tmpdir(), 'modwerk-base-')), core = join(work, 'core')
+process.on('exit', () => rmSync(work, { recursive: true, force: true })) // ~60 MB of firmware build per run; --out keeps what a person needs
 const buildLayout = (layout, output, ...rest) => python('build_core.py', '--stock', args.stock, '--upstream', args.upstream, '--output', output, '--dsp-loader',
   ...(args['usb-input'] ? ['--usb-input'] : []), ...(args['usb-midi'] ? ['--usb-midi'] : []), ...(args['packaged-usb-audio'] ? ['--packaged-usb-audio'] : []), ...(layout ? ['--usb-audio', layout] : []),
   ...(args['site-events'] ? ['--site-events'] : []), ...(args['cached-modules'] ? ['--cached-modules'] : []),
@@ -177,6 +180,9 @@ if (taken && JSON.stringify(taken.identities) !== JSON.stringify(identities))
   throw new Error(`Base ${version} is already published with other contents. Raise sdk/machines/octatrack/elekloader/base-version.json, then build again.`)
 const earlier = existsSync(committed.versions) ? read(readFileSync(committed.versions, 'utf8')).filter(base => base.version !== version) : []
 same(Buffer.from(JSON.stringify({ schema: 1, bases: [...earlier, { version, identities }] }, null, 1) + '\n'), committed.versions)
+// A version main lacks gets the build's UTC day in base-releases.json (the admin Stability charts' release markers); the
+// owner corrects it to the merge day if the base ships later (scripts/base-releases.mjs).
+same(Buffer.from(datedReleases(readFileSync(committed.releases, 'utf8'), version, Boolean(taken), new Date().toISOString().slice(0, 10))), committed.releases)
 console.log('base ' + version + ': ' + binding.identity)
 console.log('package ' + sha(readFileSync(committed.package)) + ', fills ' + sha(readFileSync(committed.fills)))
 console.log('browser .bin = build_core.py .bin: ' + browser.sha256 + ' (' + browser.bin.length + ' bytes)')

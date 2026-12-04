@@ -12,6 +12,27 @@ type BaseRelease = {
 const releases: Record<'octatrack' | 'rytm' | 'zoom', [BaseRelease, ...BaseRelease[]]> = {
   octatrack: [
     {
+      version: '0.8.7', title: 'FM engine hooks stay within the flash slot', note: '2026-12-02-octatrack-base-0-8-7',
+      changes: [
+        { area: 'Base', detail: 'The FM engine take hooks rebuild with the host package limit and USB Audio recipe refresh so the committed base matches its sources and still fits the flash slot.' },
+      ],
+    },
+    {
+      version: '0.8.6', title: 'A pattern you played keeps its CPU answer', note: '2026-11-30-octatrack-pattern-stock-cache',
+      changes: [
+        { area: 'CPU', detail: 'A pattern you have played keeps what the base measured on it for ten minutes. Back on it, stopped or right after a pattern change, a module pick gets the answer it got while the pattern played, not the cautious estimate from its trigs. Other trigs, another Part, a project load or a set change start it afresh.' },
+      ],
+    },
+    {
+      version: '0.8.5', title: 'The same CPU answer right after a pattern change', note: '2026-11-29-octatrack-pick-after-pattern-switch',
+      changes: [
+        { area: 'CPU', detail: 'Right after you change patterns, a module pick is judged by the new pattern, not by the last few seconds of the one before. A pick no longer says CPU FULL and then goes through a minute later.' },
+        { area: 'CPU', detail: 'While PATTERN IS BUSY has a module machine paused, the base no longer misreads how busy the pattern is, so the pause no longer lifts and comes back every few seconds. It pauses the machine whose pause frees the most first.' },
+        { area: 'Reports', detail: 'Diagnostics say what a refused pick was judged by (the load, the room and the line), and which tracks a PATTERN IS BUSY pause silenced and why.' },
+        { area: 'Effects', detail: 'A Part or Kit change while playing gives every track its new effects at once. Before, a track with no trig in the new pattern kept the old effect, played with the new Part’s knobs and scenes, so a reverb setting could come out as bitcrush.', note: '2026-11-29-octatrack-part-switch-effects' },
+      ],
+    },
+    {
       version: '0.8.4', title: 'Twice the room for modules, and clearer answers from MODULES', note: '2026-11-27-octatrack-module-pool-2-mib',
       changes: [
         { area: 'Modules', detail: 'Modules share 2 MiB instead of 768 KiB, so a large set installs whole, and one module may hold up to 256 KiB of code and data. The room comes from sample memory: Flex machines and recorders have 1.5 MB less, about 9 seconds of stereo audio.' },

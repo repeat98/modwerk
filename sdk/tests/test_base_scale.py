@@ -162,9 +162,9 @@ class Registry(unittest.TestCase):
         for name in ("'scale.c'", "'scale_state.c'", "'modwerk_scale.s')", "include/modwerk_scale.h'"):
             self.assertIn(name, build)
         ledger = json.loads((OT / 'battery-ram.json').read_text())
-        self.assertIn({'from': '0x100f8f28', 'to': '0x100f8fb0'},
+        self.assertIn({'from': '0x100f8f40', 'to': '0x100f8fc8'},
                       [{'from': r['from'], 'to': r['to']} for r in ledger['ranges'] if r['owner'] == 'base'])
-        self.assertIn('(volatile struct sc_record *)0x100f8f28u', (BASE / 'scale.c').read_text())
+        self.assertIn('(volatile struct sc_record *)0x100f8f40u', (BASE / 'scale.c').read_text())
 
 
 def run(cmd, **kw):
@@ -253,7 +253,7 @@ class ColdFire(unittest.TestCase):
 
         masks, translation = shared_masks(), shared_translation()
         self.assertEqual(call('modwerk_scale_value'), translation[11] | 9 << 8 | 0x02 << 16)  # boot: the legacy bytes, once
-        record = bytes(uc.mem_read(0x100f8f28, 136))
+        record = bytes(uc.mem_read(0x100f8f40, 136))
         self.assertEqual(record[:4], b'MWSC')
         for track in range(16):
             for pitch in range(128):

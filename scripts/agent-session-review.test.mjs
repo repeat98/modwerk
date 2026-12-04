@@ -52,6 +52,51 @@ describe('session review', () => {
     expect(read.calls).toEqual([{ tool: 'shell', label: 'shell: make all', start: Date.parse(at(5)), seconds: 60, failed: true }])
   })
 
+  it('names Codex code-mode calls and keeps their approval waits out of tool time', () => {
+    const row = (seconds, payload) => JSON.stringify({ type: 'response_item', timestamp: at(seconds), payload })
+    const exec = cmd => `const r = await tools.exec_command({cmd:${JSON.stringify(cmd)},workdir:"/work",sandbox_permissions:"require_escalated"});`
+    const read = readCalls([
+      row(0, { type: 'custom_tool_call', name: 'exec', call_id: 'a', input: exec('npm run device -- status') }),
+      row(600, { type: 'custom_tool_call_output', call_id: 'a', output: 'ok' }),
+      row(601, { type: 'custom_tool_call', name: 'exec', call_id: 'b', input: 'const r = await tools.exec_command({cmd:"rg -n \\"seq\\" docs"});' }),
+      row(631, { type: 'custom_tool_call_output', call_id: 'b', output: 'ok' }),
+      row(632, { type: 'custom_tool_call', name: 'exec', call_id: 'c', input: 'const r = await tools.write_stdin({session_id:1,chars:""});' }),
+      row(633, { type: 'custom_tool_call_output', call_id: 'c', output: 'ok' }),
+    ], 'codex')
+    expect(read.calls.map(call => call.label)).toEqual(['exec: npm run device -- status', 'exec: rg -n "seq" docs', 'exec: write_stdin'])
+    const review = reviewSession(read)
+    expect([review.calls, review.seconds, review.approvals, review.approvalSeconds]).toEqual([3, 31, 1, 600])
+    expect(review.slowest.map(call => call.label)).toEqual(['exec: rg -n "seq" docs', 'exec: write_stdin'])
+    expect(formatReview(review)[2]).toBe('Calls the developer had to allow: 1, 10.0 min until allowed and run (not counted as tool time).')
+  })
+
+  it('reads a Cursor agent-transcripts jsonl', () => {
+    const cursor = row => JSON.stringify(row)
+    const read = readCalls([
+      cursor({ role: 'user', message: { content: [{ type: 'text', text: '<timestamp>Sat, 28 Nov 2026 09:00:00 GMT</timestamp>\n<user_query>\nRun checks\n</user_query>' }] } }),
+      cursor({ role: 'assistant', message: { content: [
+        { type: 'tool_use', name: 'Shell', input: { command: 'npm run pr:ready', description: 'Run pr:ready' } },
+        { type: 'tool_use', name: 'Shell', input: { command: 'npm run pr:ready', description: 'Run pr:ready' } },
+        { type: 'tool_use', name: 'Shell', input: { command: 'npm run pr:ready', description: 'Run pr:ready' } },
+      ] } }),
+      cursor({ role: 'user', message: { content: [{ type: 'text', text: '<timestamp>Sat, 28 Nov 2026 09:10:00 GMT</timestamp>\n<user_query>\nci failed???\n</user_query>' }] } }),
+    ], 'cursor')
+    expect(read.prompts).toBe(2)
+    expect(read.calls.length).toBe(3)
+    expect(read.calls.every(call => call.seconds === 200)).toBe(true)
+    expect(reviewSession(read).repeated).toEqual([{ label: 'Bash: Run pr:ready · npm run pr:ready', times: 3 }])
+  })
+
+  it('caps Cursor tool timing when the developer is away for hours', () => {
+    const cursor = row => JSON.stringify(row)
+    const read = readCalls([
+      cursor({ role: 'user', message: { content: [{ type: 'text', text: '<timestamp>Sat, 28 Nov 2026 09:00:00 GMT</timestamp>\n<user_query>\nRun checks\n</user_query>' }] } }),
+      cursor({ role: 'assistant', message: { content: [{ type: 'tool_use', name: 'Shell', input: { command: 'npm run check' } }] } }),
+      cursor({ role: 'user', message: { content: [{ type: 'text', text: '<timestamp>Sat, 28 Nov 2026 19:00:00 GMT</timestamp>\n<user_query>\ndone?\n</user_query>' }] } }),
+    ], 'cursor')
+    expect(read.calls[0].seconds).toBe(15 * 60)
+  })
+
   it('finds what the developer corrected, interrupted and refused', () => {
     const refused = { type: 'user', timestamp: at(30), message: { content: [{ type: 'tool_result', tool_use_id: 'b', content: "The user doesn't want to proceed with this tool use.", is_error: true }] } }
     const review = reviewSession(readCalls(claude([

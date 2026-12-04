@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeDetail, describeUsbGone, freezeSamples, parseDeviceLog, parseShedsPage, usbGone } from './device-log'
+import { DEVICE_LOG_BYTES, DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_SHEDS_PAGE, describeBrake, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, parseShedsPage, restartSeen, usbGone } from './device-log'
 import { DSP_REPORT_NAMES, describeStallFrames, describeStallPacket, describeStallPackets, stallLateness } from '../../community/octatrack-diagnostics-contract'
 import { validateDiagnostic } from '../../../server/octatrack-diagnostics'
 
@@ -50,6 +50,16 @@ describe('the unit’s diagnostics log', () => {
     expect(freezeSamples(parsed.incidents[0])).toEqual([0x40a9fea6, 0x40a9feb4, 0x40a9feb4, 0x40a9feb4].map(pc =>
       ({ pc, sr: 0x2000, level: 0, tcb: 0x46c7bed8, task: 'UI task 0x40061a94, priority 1' })))
     expect(freezeSamples(parsed.incidents[1])).toEqual([{ pc: 0x40015526, sr: 0x2500, level: 5, tcb: 0x460ddde4, task: 'engine task 0x4008445c (card jobs), priority 1' }])
+    expect(freezeStack(parsed.incidents[0])).toEqual([]) // a base before 0.8.6: fx 0, keys 0xff
+    expect(freezeStack(parsed.incidents[1])).toEqual([])
+  })
+  it('reads the frozen code\'s stack from base 0.8.6 (FREEZE_PC fx and keys): a loop\'s caller', () => {
+    const parsed = parseDeviceLog(log(view => {
+      const i = INCIDENTS, stack = [0x00000000, 0x00000002, 0x00000001, 0x46c7f8a0, 0x4005514e, 0x00000002, 0x00000001, 0x00000040]
+      view.setUint32(i, 5); view.setUint32(i + 4, 32); view.setUint32(i + 12, 0x4003246a); view.setUint16(i + 16, 14)
+      stack.forEach((long, k) => view.setUint32(i + 48 + 4 * k, long))
+    }))!
+    expect(freezeStack(parsed.incidents[0])).toEqual([0, 2, 1, 0x46c7f8a0, 0x4005514e, 2, 1, 0x40])
   })
   it('reads which check refused, what for, and what the held late entries were (DETAIL)', () => {
     const parsed = parseDeviceLog(log(view => {
@@ -63,6 +73,31 @@ describe('the unit’s diagnostics log', () => {
     expect(describeDetail(parsed.incidents[0])).toBe('CPU refusals since the start: 5 by the frame line, 2 by the Part budget; the last for TAPE (effect on T6 FX2: the Part is busy). ' +
       'Late entries held since the first tick: 3 after a frame of 450 µs or more, 40 less than 110 µs late; the start itself held 61 and had 151 later than the wait can hold')
     expect(validateDiagnostic({ id: crypto.randomUUID(), event: 'device_log', phase: 'ready', log: { loads: [], incidents: parsed.incidents } })).toBeTruthy()
+  })
+  it('reads what the last refusal judged and why a pattern was hushed (DETAIL and BRAKE, bases from 0.8.5)', () => {
+    const parsed = parseDeviceLog(log(view => {
+      const i = INCIDENTS
+      view.setUint32(i, 9); view.setUint32(i + 4, 12); view.setUint32(i + 8, 600); view.setUint32(i + 12, 1) // one by the frame line
+      view.setUint16(i + 16, 16)
+      // measured 98.0 %, reserve 113.5 % (the ladder), the pick's 32.8 %, line 110 %; playing, under 4 s since a switch; at 590 s
+      ;[0, 0, 0x03, 0xd4, 0x04, 0x6f, 0x01, 0x48, 0x04, 0x4c, 0b10010, 0, 0x02, 0x4e].forEach((b, j) => view.setUint8(i + 24 + j, b))
+      view.setUint32(i + 80, 0x464d2053); view.setUint32(i + 84, 1 << 16 | 5 << 8 | 1) // "FM S" on T6, the Part is busy
+      const h = INCIDENTS + 92 // a hush of T2 and T6, judged by the ladder, the 3rd since boot
+      view.setUint32(h, 10); view.setUint32(h + 4, 12); view.setUint32(h + 8, 610); view.setUint32(h + 12, (0x22 << 24 | 1 << 23 | 1 << 16 | 3) >>> 0)
+      view.setUint16(h + 16, 10)
+    }))!
+    expect(describeDetail(parsed.incidents[0])).toContain('It judged at 590 s playing, under 4 s since a pattern switch: measured 98.0 %, reserve 113.5 %, ' +
+      "both with the pick's 32.8 %, against 110.0 %; the reserve (the ladder) decided. ")
+    expect(describeBrake(parsed.incidents[1])).toBe('module machines silenced on a pattern predicted past the frame ceiling (3 since boot); the last T2,T6 (judged by the ladder)')
+    expect(describeBrake({ ...parsed.incidents[1], a: 1 << 23 | 40 })).toBe('module machines silenced on a pattern predicted past the frame ceiling (40 since boot)') // 0.8.4
+    // the Part budget's refusal: 36 % booked, the pick's 12 %, over the 45 % allowance, stopped, at 61 s
+    const budget = parseDeviceLog(log(view => {
+      const i = INCIDENTS
+      view.setUint32(i, 9); view.setUint32(i + 4, 12); view.setUint32(i + 8, 70); view.setUint32(i + 12, 1 << 16); view.setUint16(i + 16, 16)
+      ;[0, 0, 0x01, 0x68, 0, 0, 0, 0x78, 0x01, 0xc2, 0b100001, 0, 0, 61].forEach((b, j) => view.setUint8(i + 24 + j, b))
+      view.setUint32(i + 80, 0x414d4947); view.setUint32(i + 84, 1 << 16 | 3 << 8 | 4)
+    }))!
+    expect(describeDetail(budget.incidents[0])).toContain('It judged the Part budget at 61 s, stopped: 36.0 % booked + 12.0 % for the pick over 45.0 %. ')
   })
   it('reads which side gave up when the host’s USB frames stopped (USB_GONE, #2290)', () => {
     const parsed = parseDeviceLog(log(view => {
@@ -237,4 +272,16 @@ describe('the unit’s diagnostics log, version 2', () => {
     const parsed = parseDeviceLog(log2(() => {}))!
     expect(parsed.crash).toBeUndefined(); expect(parsed.stall).toBeUndefined(); expect(parsed.loads).toEqual([])
   })
+
+  it('tells a restart from a USB drop of the same unit by the boot number, and falls back without a log', () => {
+    const at = (boot: number, nonce = 0x1234) => ({ ...parseDeviceLog(log(() => undefined))!, boot, nonce })
+    expect(restartSeen(at(3), at(4))).toBe('restarted')
+    expect(restartSeen(at(3), at(3))).toBe('same') // the link went away, the unit ran on
+    expect(restartSeen(at(7), at(1))).toBe('restarted') // another base's own count, same nonce
+    expect(restartSeen(at(9), at(1, 0x9999))).toBe('restarted') // a new base started a new log
+    expect(restartSeen(null, at(1))).toBe('restarted')
+    expect(restartSeen(undefined, at(4))).toBe('unknown')
+    expect(restartSeen(at(3), undefined)).toBe('unknown')
+  })
 })
+

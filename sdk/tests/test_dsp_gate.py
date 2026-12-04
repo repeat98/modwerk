@@ -6,6 +6,8 @@ The image, the knob rows and the parsing of dsp_host's report run everywhere. Th
 dsp_host and the disassembler (npm run upstream:tools, then make setup in that octabam checkout) and skip
 without them: CI has none.
 """
+import contextlib
+import io
 import json
 import pathlib
 import struct
@@ -80,6 +82,18 @@ class Offline(unittest.TestCase):
         self.assertEqual(G.source_products(src), 3)
         self.assertEqual(G.state_offsets(src), [0x03, 0x1e])
 
+    def test_two_seed_pieces(self):
+        a, b = G.garbage(G.SEEDS[0], 64), G.garbage(G.SEEDS[1], 64)
+        self.assertNotEqual(a, b)
+        self.assertTrue(all(0 <= w <= 0xffffff for w in a + b))
+        self.assertEqual(G.first_difference(([1, 2], [3, 4]), ([1, 2], [3, 4])), None)
+        self.assertEqual(G.first_difference(([1, 2], [3, 5]), ([1, 2], [3, 4])), 1)
+        for waiver, said in ((None, "not run (gate.two_seeds)"), ("init clears the whole block", "waived: init clears")):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                G.Gates("m", two_seeds_waiver=waiver).finish()
+            self.assertIn("[INFO] state from two seeds: " + said, out.getvalue())
+
     def test_missing_tool_says_how(self):
         old = G.os.environ.get("DSP_HOST")
         G.os.environ["DSP_HOST"] = "/nonexistent/dsp_host"
@@ -145,16 +159,29 @@ class Renders(unittest.TestCase):
         rep = G.assemble("init:\n        rts\nproc:\n        rep #4\n        nop\n        rts\n", self.work, name="rep")
         self.assertTrue(any("rep" in p for p in G.trap_problems(rep)))
 
+    def test_two_seeds_finds_a_word_read_before_it_is_written(self):
+        proc = "proc:\n        move x:(r7+$03),a\n        move a,x:(r0)\n        rts\n"   # frame 0's left: a state word
+        unwritten = G.assemble("init:\n        rts\n" + proc, self.work, name="unwritten")
+        cleared = G.assemble("init:\n        clr a\n        move a,x:(r7+$03)\n        rts\n" + proc, self.work, name="cleared")
+        x = [0] * (16 * 4)
+        gate, out = G.Gates("toy"), io.StringIO()
+        with contextlib.redirect_stdout(out):
+            gate.two_seeds("reads X:(r7+$03) unwritten", unwritten, [G.Instance(x, x)])
+            gate.two_seeds("clears it in init", cleared, [G.Instance(x, x)])
+        self.assertEqual(gate.failures, ["reads X:(r7+$03) unwritten"])
+        self.assertIn("instance 0: first difference at frame 0 (block 0)", out.getvalue())
+        self.assertTrue(gate.seeded)
+
     def test_fx_audit_render(self):
         plan = self.work / "plan"
         plan.mkdir()
-        names = {"tone": [1, -2, 3] * 20, "idle": [5] * 30 + [0] * 30, "noise": [0, 7] * 25}
+        names = {"tone": [1, -2, 3] * 20, "idle": [5] * 30 + [0] * 30, "noise": [0, 7] * 25, "dc": [9] * 40}
         for name, samples in names.items():
             (plan / f"{name}.raw").write_bytes(struct.pack(f"<{len(samples)}i", *samples))
         (plan / "plan.json").write_text(json.dumps({"tones": [{"file": "tone"}], "idle": {"file": "idle"},
-                                                    "noise": {"file": "noise"}}))
+                                                    "noise": {"file": "noise"}, "dc": [{"file": "dc"}]}))
         written = G.render_fx_audit(self.asm, plan, self.work / "renders", (64,))
-        self.assertEqual([p.name for p in written], ["tone.raw", "idle.raw", "noise.raw"])
+        self.assertEqual([p.name for p in written], ["tone.raw", "idle.raw", "noise.raw", "dc.raw"])
         out = struct.unpack("<120i", written[0].read_bytes())
         self.assertEqual(list(out[0::2]), names["tone"])
         self.assertEqual(list(out[1::2]), names["tone"])

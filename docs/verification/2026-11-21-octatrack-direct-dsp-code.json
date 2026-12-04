@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "method": "For USB releases, the exact published MWRM package has zero DSP program words (the big-endian count at byte 32). The linked module evidence confirms that the module adds no separate DSP effect, engine or base DSP path. The two source-pinned card builds are verified against their approved ColdFire manifests.",
-  "scope": "DSP cycles executed by the module’s own code. A module may still change the input, routing or settings of stock audio processing. The Output Matrix, Sidechain Compressor and Analog Bassdrum require separate DSP measurements.",
+  "scope": "DSP cycles executed by the module\u2019s own code. A module may still change the input, routing or settings of stock audio processing. The Output Matrix, Sidechain Compressor and Analog Bassdrum require separate DSP measurements.",
   "modules": [
     {
       "module": "repitch",
@@ -70,7 +70,7 @@
       "module": "recorder-loop-fix",
       "version": "0.1.0-experimental",
       "source": "sdk/octatrack/modules/recorder-loop-fix/manifest.py",
-      "packageSha256": "f55683b7bea9b58a95ea8e1b00f65f56f4b713379732ab703c0fb471d353abf6",
+      "packageSha256": "14247c8bc46d09f3419fead5ae2a2f738aa1e63d328fd41b9df7fad814f3ff8a",
       "moduleDspWords": 0
     },
     {
