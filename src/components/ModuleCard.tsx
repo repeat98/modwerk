@@ -59,10 +59,12 @@ export function AddButton({ name, selected, onToggle, configure = false, conflic
 // Sorted by downloads over a period, the card counts that period, so the numbers read in the order shown.
 export function CardStats({ statistics: stats, children }: { statistics?: ModuleStatistics; children?: ReactNode }) {
   const days = useContext(DownloadPeriodContext), downloads = downloadsIn(stats, days)
+  // A loaded zero says nothing at a glance, so it is left out; with nothing to show the line goes too.
+  if (stats && !stats.worksReports && !stats.likes && !downloads && !children) return null
   return <div className="card-stats">
-    <ModuleWorksCount count={stats?.worksReports} compact/>
-    <span className="card-stat"><Icon name="heart" size={12} />{stats ? stats.likes.toLocaleString() : '—'}<span className="sr-only"> {stats?.likes === 1 ? 'like' : 'likes'}</span></span>
-    <span className="card-stat is-downloads" title={downloadNote(days, stats)}><Icon name="download" size={12} />{downloads === undefined ? '—' : downloads.toLocaleString()}<span className="sr-only"> {downloads === 1 ? 'download' : 'downloads'}{days ? ' in the last ' + days + ' days' : ''}</span></span>
+    {stats?.worksReports !== 0 && <ModuleWorksCount count={stats?.worksReports} compact/>}
+    {stats?.likes !== 0 && <span className="card-stat"><Icon name="heart" size={12} />{stats ? stats.likes.toLocaleString() : '—'}<span className="sr-only"> {stats?.likes === 1 ? 'like' : 'likes'}</span></span>}
+    {downloads !== 0 && <span className="card-stat is-downloads" title={downloadNote(days, stats)}><Icon name="download" size={12} />{downloads === undefined ? '—' : downloads.toLocaleString()}<span className="sr-only"> {downloads === 1 ? 'download' : 'downloads'}{days ? ' in the last ' + days + ' days' : ''}</span></span>}
     {children}
   </div>
 }
@@ -72,6 +74,8 @@ export function CardStats({ statistics: stats, children }: { statistics?: Module
 export function CardProof({ stability, statistics, name, compared, canCompare, onCompare }: { stability: ModuleStability; statistics?: ModuleStatistics; name: string; compared: boolean; canCompare: boolean; onCompare: () => void }) {
   const waiting = statistics?.needsInfoIssues ?? 0, review = Math.max(0,(statistics?.unconfirmedIssues ?? 0) - waiting)
   const grade = { limited: 'Limited testing', pending: 'Build pending', 'in-use': 'In regular use', proven: 'Widely used', reported: stability.label }[stability.level]
+  // "Limited testing" is where every module starts; the line appears once there is more to say.
+  if (stability.level === 'limited' && !review && !waiting && !MODULE_COMPARE_ENABLED) return null
   return <div className="card-proof" data-level={stability.level}>
     <span className="card-proof-grade" title={stability.label + '. ' + stability.detail}>{stability.level === 'reported' ? <Icon name="warn" size={12} /> : <span className="grade-meter" aria-hidden="true"><span /><span /><span /></span>}<span className="card-proof-grade-label">{grade}</span><span className="sr-only">. {stability.detail}</span></span>
     {(review > 0 || waiting > 0) && <span className="card-proof-reports">
@@ -96,7 +100,7 @@ export function ModuleCard({ module, selected, statistics, viewedVersion, baseli
   const prompt = useAddBlockPrompt(pending, trigger)
   const cautionId = useId()
   const caution = moduleCaution(module.id)
-  const preview = <ModulePreview id={module.id} indicator={caution ? <CautionBadge id={module.id} descriptionId={cautionId} /> : undefined} />
+  const preview = <ModulePreview id={module.id} card indicator={caution ? <CautionBadge id={module.id} descriptionId={cautionId} /> : undefined} />
   return <article className={'module-card ' + (selected ? 'is-selected' : '')}>
     {clips[0] ? <ModuleAudioCardCover id={module.id} name={module.name} summary={module.description} href={moduleHref(module.id)} onBrowse={onBrowse} inert={prompt.open} prepare={audioReady} onPrepare={() => setAudioReady(true)} clip={clips[0]}>{preview}</ModuleAudioCardCover> : <a href={moduleHref(module.id)} onClick={onBrowse} onAuxClick={onBrowse} className="module-cover" aria-label={'View ' + module.name} inert={prompt.open}>
       {preview}
@@ -109,7 +113,7 @@ export function ModuleCard({ module, selected, statistics, viewedVersion, baseli
       </div>
       {module.id === USB_AUDIO_MODULE && <span className="module-compatibility-badge module-card-compatibility"><Icon name="wave" size={12} />Outbox 8 compatible</span>}
       <div className="card-credit"><ModuleAuthors name={module.authorName} url={module.authorUrl} contributors={module.contributors}/><span>{module.detail}</span></div>
-      <div className="card-bottom">{pending ? <AddBlockChip block={pending} /> : <span>{module.type}</span>}<CardStats statistics={statistics} /></div>
+      <div className="card-bottom">{pending && <AddBlockChip block={pending} />}<CardStats statistics={statistics} /></div>
       <CardProof stability={moduleStability(statistics, { buildPending: moduleBuildPending(module.id), hardware: moduleHardwareEvidence(module.id) })} statistics={statistics} name={module.name} compared={compared} canCompare={canCompare} onCompare={onCompare} />
     </div>
     {prompt.conflict && prompt.open && <AddBlockPrompt id={prompt.id} name={module.name} block={prompt.conflict} onCancel={prompt.close}

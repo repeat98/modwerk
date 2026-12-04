@@ -191,14 +191,15 @@ describe('Digi library parity', () => {
     }
   }))
 
-  it('displays a loaded zero total differently from an unavailable service', () => {
+  it('hides a loaded zero total and shows a dash for an unavailable service', () => {
     const statistics = DIGI_MODS.map(mod => ({module_id: mod.device + '-' + mod.id, average: 0, count: 0, likes: 0, downloads: 0, downloadsStarted: null}))
     for (const device of ['digitakt', 'digitone'] as const) {
       const machine = {...DEVICES_BY_ID[device], id: device}
       const loaded = renderToStaticMarkup(createElement(DigiLibrary, {...digiProps, device: machine, statistics}))
       const unavailable = renderToStaticMarkup(createElement(DigiLibrary, {...digiProps, device: machine, statistics: null}))
-      expect(loaded).toContain(count('0', 'likes'))
-      expect(loaded).toContain(count('0', 'downloads'))
+      expect(loaded).not.toContain(count('0', 'likes'))
+      expect(loaded).not.toContain(count('0', 'downloads'))
+      expect(loaded).not.toContain(count('—', 'likes'))
       expect(loaded).not.toContain(count('—', 'downloads'))
       expect(unavailable).toContain(count('—', 'likes'))
       expect(unavailable).toContain(count('—', 'downloads'))
