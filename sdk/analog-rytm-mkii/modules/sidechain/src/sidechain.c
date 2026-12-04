@@ -563,11 +563,11 @@ static void small_text(int x, int y, const char *t, int on)
 
 static const char flip_long[4][11] = { "OFF", "HORIZONTAL", "VERTICAL", "BOTH" };
 
-static const char rate_long[SC_RATES][7] = { "1/32", "1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS", "4 BARS" };
+static const char rate_name[SC_RATES][5] = { "1/32", "1/16", "1/8", "1/4", "1/2", "1/1", "2/1", "4/1" };
 
 static int list_count(void)
 {
-    return list_open == ENC_FLIP + 1 ? 4 : list_open == ENC_RATE + 1 ? SC_RATES : KEYS;
+    return list_open == ENC_FLIP + 1 ? 4 : KEYS;
 }
 
 // The open list over the right of the page, as stock's SMPL slot list: six rows, the cursor's row highlighted,
@@ -578,8 +578,7 @@ static void draw_list(void)
     rect(68, 9, 127, 54, 0);
     for (i = 0; i < LIST_ROWS && list_first + i < n; i++) {
         int k = list_first + i, ty = 12 + i * 7, on = k == list_cursor, j = 0;
-        const char *t = list_open == ENC_FLIP + 1 ? flip_long[k] : list_open == ENC_RATE + 1 ? rate_long[k]
-                      : k == KEY_IN ? "AUDIO IN" : track_name[k];
+        const char *t = list_open == ENC_FLIP + 1 ? flip_long[k] : k == KEY_IN ? "AUDIO IN" : track_name[k];
         char buf[16];
         if (k >= 10) buf[j++] = (char)('0' + k / 10);
         buf[j++] = (char)('0' + k % 10);
@@ -603,12 +602,20 @@ static void draw_list(void)
 static const signed char knob_shape[KNOBS] = { -1, -1, 3, -1, 0, 1, 2, -1 };
 static const char knob_name[KNOBS][4] = { "RAT", "INV", "PHS", "KEY", "SHP", "SYM", "SMO", "MIX" };
 #define POP_TICKS 20                    // a turned knob shows its value about a second
-static int pop_knob = -1, pop_ticks;
+static int pop_knob = -1, pop_ticks, rate_turns;
 
 // A knob's name, or its value for a moment while it is being turned.
 static void knob_label(unsigned c, unsigned v, int i)
 {
     int cx = 16 + (i & 3) * 32, y = i < 4 ? 17 : 52, n = knob_shape[i];
+    if (i == ENC_RATE) {                // RATE shows its value, 1/4 by default
+        text_w(cx, y, "XXXX", rate_name[F_RATE(c)]);
+        return;
+    }
+    if (i == ENC_KEY) {                 // KEY shows the key once one is chosen
+        text_w(cx, y, "XXXX", F_KEY(c) == KEY_OFF ? "KEY" : track_name[F_KEY(c)]);
+        return;
+    }
     if (i != pop_knob) {
         text_w(cx, y, "XXXX", knob_name[i]);
         return;
@@ -703,7 +710,7 @@ static void list_show(int k)
 {
     unsigned c = cfg;
     list_open = k + 1;
-    list_cursor = k == ENC_FLIP ? F_FLIP(c) : k == ENC_RATE ? F_RATE(c) : (int)F_KEY(c);
+    list_cursor = k == ENC_FLIP ? F_FLIP(c) : (int)F_KEY(c);
     list_first = list_cursor > list_count() - LIST_ROWS ? list_count() - LIST_ROWS : list_cursor;
     if (list_first < 0) list_first = 0;
     list_turns = 0;
@@ -728,15 +735,13 @@ static void list_take(void)
     unsigned c = cfg;
     if (list_open == ENC_FLIP + 1)
         cfg_set(F_MAKE(F_TGT(c), F_KEY(c), F_MIX(c), F_RATE(c), (unsigned)list_cursor));
-    else if (list_open == ENC_RATE + 1)
-        cfg_set(F_MAKE(F_TGT(c), F_KEY(c), F_MIX(c), (unsigned)list_cursor, F_FLIP(c)));
     else
         cfg_set(F_WITH(c, F_TGT(c) & ~KEY_BIT(list_cursor), (unsigned)list_cursor, F_MIX(c)));   // the new key is never ducked
     list_open = 0;
     redraw = 1;
 }
 
-// ev_enc while the page is up, at stock's speed: A RATE's list, B INV's list, C PHASE, D KEY's list,
+// ev_enc while the page is up, at stock's speed: A RATE, B INV's list, C PHASE, D KEY's list,
 // E SHAPE, F SYMMETRY, G SMOOTH, H MIX. A turned knob shows its value in place of its name for a moment.
 int sidechain_enc(void *brain, char *event)
 {
@@ -746,7 +751,7 @@ int sidechain_enc(void *brain, char *event)
     (void)brain;
     if (!up() || k < 0 || k >= KNOBS)
         return 0;
-    if (k == ENC_KEY || k == ENC_FLIP || k == ENC_RATE) {
+    if (k == ENC_KEY || k == ENC_FLIP) {
         if (list_open != k + 1)
             list_show(k);
         else if (d) {                   // a detent a turn event, a row every LIST_DETENTS
@@ -762,7 +767,17 @@ int sidechain_enc(void *brain, char *event)
         return 1;
     }
     list_open = 0;                      // another knob closes the list unchosen and turns as usual
-    if (k == ENC_MIX) {
+    if (k == ENC_RATE) {                // a step every LIST_DETENTS, as the lists move
+        if ((d > 0) != (rate_turns > 0))
+            rate_turns = 0;
+        rate_turns += d > 0 ? 1 : d < 0 ? -1 : 0;
+        if (rate_turns >= LIST_DETENTS || rate_turns <= -LIST_DETENTS) {
+            int rate = F_RATE(c) + (rate_turns > 0 ? 1 : -1);
+            rate_turns = 0;
+            rate = rate < 0 ? 0 : rate > SC_RATES - 1 ? SC_RATES - 1 : rate;
+            cfg_set(F_MAKE(F_TGT(c), F_KEY(c), F_MIX(c), (unsigned)rate, F_FLIP(c)));
+        }
+    } else if (k == ENC_MIX) {
         int mix = F_MIX(c) + d;
         pop_knob = k;
         pop_ticks = POP_TICKS;
@@ -782,7 +797,7 @@ int sidechain_enc(void *brain, char *event)
 }
 
 // ev_key: with a list open, UP and DOWN move, YES or the knob's press take the choice, NO closes it unchanged. Otherwise trig keys
-// 1-13 choose the ducked tracks and IN while the page is up (FUNC + trig passes), and knob A's, B's or D's press
+// 1-13 choose the ducked tracks and IN while the page is up (FUNC + trig passes), and knob B's or D's press
 // opens its list. Any other key but FUNC and the knobs' presses may leave the page.
 int sidechain_key(void *brain, char *event)
 {
@@ -807,7 +822,7 @@ int sidechain_key(void *brain, char *event)
             return 1;
         list_open = 0;
     }
-    if ((key == KEY_PUSH_KEY || key == KEY_PUSH_FLIP || key == KEY_PUSH_A + ENC_RATE) && up()) {
+    if ((key == KEY_PUSH_KEY || key == KEY_PUSH_FLIP) && up()) {
         if (press)
             list_show(key - KEY_PUSH_A);
         return 1;
