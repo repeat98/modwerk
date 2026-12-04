@@ -37,9 +37,7 @@
 #ifndef RUNTIME_MODULES
 #define RUNTIME_MODULES 32u              /* live at once: bounds the cost of each event, not memory */
 #endif
-#ifndef RUNTIME_PAUSED
 #define RUNTIME_PAUSED 32u               /* memory spans the glue may report */
-#endif
 #define RUNTIME_NONE 0xffffffffu
 /* Hook order in packages: the events every Elekloader core has. Later events
  * append; a base refuses a package with hooks it does not dispatch. */

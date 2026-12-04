@@ -37,32 +37,26 @@ class Dt2RuntimeBindings(unittest.TestCase):
     def test_stopped_state_stays_closed(self):
         self.assertIn('int modwerk_machine_stopped(void) { return 0; }', BINDINGS.read_text())
 
-    def test_the_development_base_reserves_two_spans_per_task(self):
-        self.assertIn('-DRUNTIME_PAUSED=34u', json.loads(BASE.read_text())['dev'].get('cflags', []))
+    def test_too_few_paused_spans_fail_closed(self):
+        source = BINDINGS.read_text()
+        self.assertIn('if (saved < tasks[i].stack || saved > top || needed > max - n) return max + 1u;', source)
 
 
 @unittest.skipUnless(shutil.which('m68k-elf-gcc') and shutil.which('m68k-elf-ld'), 'no ColdFire toolchain')
 class Dt2RuntimeBindingsBuild(unittest.TestCase):
-    def compile(self, source, out, paused):
-        return subprocess.run(['m68k-elf-gcc', *FLAGS, *INCLUDES, f'-DRUNTIME_PAUSED={paused}', '-c', source, '-o', out],
-                              capture_output=True, text=True)
+    def compile(self, source, out):
+        return subprocess.run(['m68k-elf-gcc', *FLAGS, *INCLUDES, '-c', source, '-o', out], capture_output=True, text=True)
 
     def test_they_meet_the_loaders_machine_contract(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             for source, name in ((BINDINGS, 'bindings.o'), (LOADER, 'loader.o')):
-                result = self.compile(source, tmp / name, '34u')
+                result = self.compile(source, tmp / name)
                 self.assertEqual(result.returncode, 0, result.stderr)
             subprocess.run(['m68k-elf-ld', '-r', tmp / 'loader.o', tmp / 'bindings.o', '-o', tmp / 'both.o'], check=True)
             nm = subprocess.run(['m68k-elf-nm', '-u', tmp / 'both.o'], capture_output=True, text=True, check=True)
             missing = {line.split()[-1] for line in nm.stdout.splitlines() if line.strip()} - SUPPLIED
             self.assertEqual(missing, set(), 'machine functions the loader calls and the DT2 bindings lack')
-
-    def test_too_few_paused_spans_refuse_to_build(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            result = self.compile(BINDINGS, Path(tmp) / 'bindings.o', '32u')
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn('two paused spans per stock task', result.stderr)
 
 
 if __name__ == '__main__':

@@ -95,8 +95,10 @@ static const struct { uint32_t tcb, stack, size; } tasks[] = {
     {0x405a0ef0u, 0x405a0f44u, 0x4000u},  /* 5, 0x40153c56 */
 };
 #define TASKS (sizeof tasks / sizeof tasks[0])
-/* Each created task needs a stack and a register span, including the entry snapshot for the current task. */
-_Static_assert(RUNTIME_PAUSED >= 2u * TASKS, "DT2 loader needs two paused spans per stock task");
+/* Each created task needs a stack and a register span, the current task its entry snapshot instead: 2 * TASKS spans.
+ * The shared loader reports RUNTIME_PAUSED (32), two short, so once all 17 tasks exist paused() answers max + 1 and the
+ * loader refuses every change (fail closed). Raising it is a shared loader.h change, and so a new Octatrack base: it is
+ * proposed on #2443, not made here. */
 #define CREATED(i) (U32(tasks[i].tcb + 8u) != 0u) /* task_create sets the list head at +8 */
 
 static int known(uint32_t tcb)
