@@ -34,8 +34,15 @@ class Dt2RuntimeBindings(unittest.TestCase):
         named = [s for s in strings(json.loads(BASE.read_text())) if 'runtime-os117' in s]
         self.assertEqual(named, [], 'linking the DT2 runtime bindings needs #2443 and a qualified unit run first')
 
-    def test_stopped_state_stays_closed(self):
-        self.assertIn('int modwerk_machine_stopped(void) { return 0; }', BINDINGS.read_text())
+    def test_stopped_reads_the_unit_read_flag(self):
+        # RB01 (#2641): 0x43164f94 is 0 only when stopped; any other value must refuse.
+        text = BINDINGS.read_text()
+        self.assertIn('#define PLAYING 0x43164f94u', text)
+        self.assertIn('int modwerk_machine_stopped(void) { return U32(PLAYING) == 0u; }', text)
+
+    def test_lock_stays_at_level_7_until_the_levels_are_read(self):
+        self.assertIn('uint32_t modwerk_machine_lock(void) { return modwerk_machine_mask(); }', BINDINGS.read_text())
+        self.assertIn('move.w #0x2700,%%sr', BINDINGS.read_text())
 
     def test_too_many_spans_fail_closed(self):
         self.assertEqual(BINDINGS.read_text().count('if (n >= max) return max + 1u;'), 1)

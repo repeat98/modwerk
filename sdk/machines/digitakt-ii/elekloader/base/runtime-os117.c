@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * The Digitakt II's machine bindings for the runtime loader (sdk/runtime/loader/loader.h), OS 1.17 (#2525).
  * NOT LINKED: no base.json source names this file; it waits for the shared glue (#2443). Every value below was read
- * from the OS 1.17 code (addresses only, no stock bytes) and none has run on a unit. A binding whose fact is not
- * established yet fails closed: modwerk_machine_stopped() answers "no", so a loader linked against this file refuses
- * every change until the stopped-state contract is proven.
+ * from the OS 1.17 code (addresses only, no stock bytes); the alias and the playing flag were also read on a unit
+ * (RB01, 4 Dec 2026). A binding whose fact is not established yet fails closed.
  *
  * Established from the code (static):
  * - Boot cache setup (0x40000554): CACR 0xa50ce100, ACR0 0x4007e020 (0x40000000-0x47ffffff cached copyback), the
@@ -16,18 +15,22 @@
  * - Code: the OS image loads at 0x40000400 (vectors below). The last routine any absolute call reaches,
  *   0x401e9b7e, returns at 0x401e9bbc; from 0x401e9bc0 come tables (no return instruction in the next 2 KiB, and the
  *   USB endpoint tables at 0x401e9e0c that USB-TX.md reads as data).
- * Not established (fail closed or marked):
- * - the uncached alias (DDR + 0x08000000 on the Digitone II): needs a unit read through both addresses;
- * - the stopped-state contract: mute-latch observes 1 at 0x43164f94 while playing (OS 1.17 emulator);
- *   stock also writes other states. A zero value alone has not been qualified for loader admission;
- * - interrupt levels: the lock masks everything (level 7) until the timer, USB and frame levels are read. */
+ * Read on a unit (RB01 development image, 4 Dec 2026, #2641):
+ * - Uncached alias: DDR + 0x08000000, as on the Digitone II. A cached store read through the alias showed the old
+ *   value until CPUSHL and the new one after it (3/3).
+ * - Playing flag: 0x43164f94 is 0 stopped, also with RECORD armed, and 1 playing, also while recording; a pattern
+ *   change does not move it; no other value seen. Any value but 0 counts as playing.
+ * Not established (fail closed):
+ * - interrupt levels: the USB completion callbacks run at level 4 and the SysEx router and UI tick at 0, but the
+ *   time slice, sequencer and audio levels are unread. The lock masks everything (level 7) until they are. */
 #include "loader.h"
 #include "context.h"
 
 #ifndef U32
 #define U32(a) (*(volatile uint32_t *)(uintptr_t)(a))
 #endif
-#define ALIAS 0x08000000u        /* HYPOTHESIS: the Digitone II's, same SoC; unverified on the Digitakt II */
+#define ALIAS 0x08000000u        /* uncached view of DDR: read on a unit (RB01) */
+#define PLAYING 0x43164f94u      /* 0 stopped, else playing or recording: read on a unit (RB01) */
 #define CURRENT_TCB 0x47db3f64u
 #define READY_LISTS 0x47db3f24u  /* sixteen heads, one a priority */
 #define PRIORITIES 16u
@@ -62,13 +65,13 @@ uint32_t modwerk_machine_mask(void)
 }
 void modwerk_machine_unmask(uint32_t sr) { __asm__ __volatile__("move.w %0,%%sr" :: "d"(sr) : "memory"); }
 
-/* Fail closed until the Digitakt II's interrupt levels are read: this also holds the frame interrupt, so it must not
- * be used for long work on a unit before it is narrowed to the Digitone II's level 4. */
+/* Fail closed until the time slice, sequencer and audio levels are read: USB alone is known (level 4). Masking at 7
+ * also holds the frame interrupt, so it must not be used for long work on a unit before it is narrowed. */
 uint32_t modwerk_machine_lock(void) { return modwerk_machine_mask(); }
 void modwerk_machine_unlock(uint32_t sr) { modwerk_machine_unmask(sr); }
 
-/* Fail closed: stopped-state admission is not established. */
-int modwerk_machine_stopped(void) { return 0; }
+/* Stopped only while the playing flag reads 0 (RB01): playing and recording both set it. */
+int modwerk_machine_stopped(void) { return U32(PLAYING) == 0u; }
 
 /* Stock code only, in RAM: the OS never writes that copy to flash (an update flashes the upload buffer). */
 int modwerk_machine_patchable(uint32_t address, uint32_t length)
