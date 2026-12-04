@@ -4,7 +4,7 @@
   "order": 60,
   "name": "Syntakt",
   "status": "research",
-  "summary": "OS 1.40, 1.40A and 1.42 documented; 1.40A and 1.42 rebuilt byte-identical. Core started: the boot probe runs on a unit (1.42) and DIN recovery works; no SDRAM for mods yet.",
+  "summary": "Stock OS 1.40A and 1.42 rebuild byte-identically. The 1.42 development base reserves 64 KiB of MAIN RAM, tested on a unit with all 64 stock sample slots full.",
   "firmware": {
     "releases": [
       {
