@@ -5,7 +5,7 @@ import { refusesAdd, type AddBlock } from '../catalog/add-blocks'
 import { moduleBuildPending } from '../catalog/build-support'
 import { moduleHardwareEvidence } from '../catalog/module-evidence'
 import { moduleStability, type ModuleStability } from '../catalog/module-stability'
-import type { FirmwareModule } from '../catalog/modules'
+import { LIBRARY_CATEGORY_LABELS, type FirmwareModule } from '../catalog/modules'
 import { downloadNote, downloadsIn, type ModuleStatistics } from '../community/module-statistics'
 import { DownloadPeriodContext } from '../community/download-period'
 import { moduleHref } from '../routing'
@@ -99,8 +99,8 @@ export function ModuleCard({ module, selected, statistics, viewedVersion, baseli
   const prompt = useAddBlockPrompt(pending, trigger)
   const cautionId = useId()
   const caution = moduleStage(module.id, statistics?.confirmedIssues)
-  const preview = <ModulePreview id={module.id} card indicator={caution ? <StageBadge id={module.id} descriptionId={cautionId} confirmedIssues={statistics?.confirmedIssues} /> : undefined} />
-  return <article className={'module-card ' + (selected ? 'is-selected' : '')}>
+  const preview = <ModulePreview id={module.id} card />, category = LIBRARY_CATEGORY_LABELS[module.category]
+  return <article className={'module-card ' + (selected ? 'is-selected' : '')} data-category={module.category}>
     {clips[0] ? <ModuleAudioCardCover id={module.id} name={module.name} summary={module.description} href={moduleHref(module.id)} onBrowse={onBrowse} inert={prompt.open} prepare={audioReady} onPrepare={() => setAudioReady(true)} clip={clips[0]}>{preview}</ModuleAudioCardCover> : <a href={moduleHref(module.id)} onClick={onBrowse} onAuxClick={onBrowse} className="module-cover" aria-label={'View ' + module.name} inert={prompt.open}>
       {preview}
       <div className="hover-info"><span>{module.description}</span><strong>Explore module <Icon name="arrow" size={15} /></strong></div>
@@ -111,8 +111,9 @@ export function ModuleCard({ module, selected, statistics, viewedVersion, baseli
         <AddButton ref={trigger} name={module.name} selected={selected} onToggle={onToggle} configure={comesWithBase(module.id)} conflict={prompt.conflict && { block: prompt.conflict, open: prompt.open, controls: prompt.id, onAsk: prompt.toggle }} blocked={refusesAdd(pending) ? pending : undefined} />
       </div>
       {module.id === USB_AUDIO_MODULE && <span className="module-compatibility-badge module-card-compatibility"><Icon name="wave" size={12} />Outbox 8 compatible</span>}
-      <div className="card-credit"><ModuleAuthors name={module.authorName} url={module.authorUrl} contributors={module.contributors}/><span>{module.detail}</span></div>
-      <div className="card-bottom">{pending && <AddBlockChip block={pending} />}<CardProof stability={moduleStability(statistics, { buildPending: moduleBuildPending(module.id), hardware: moduleHardwareEvidence(module.id) })} statistics={statistics} name={module.name} compared={compared} canCompare={canCompare} onCompare={onCompare} /><CardStats statistics={statistics} /></div>
+      <p className="card-kind"><span className="card-kind-ink" aria-hidden="true" />{category}{module.type !== category && ' · ' + module.type}</p>
+      <div className="card-credit"><span className="card-slot" title={'Where it lives on the unit: ' + module.detail}>{module.detail}</span><ModuleAuthors name={module.authorName} url={module.authorUrl} contributors={module.contributors} by/></div>
+      <div className="card-bottom">{pending && <AddBlockChip block={pending} />}{caution && <StageBadge id={module.id} descriptionId={cautionId} confirmedIssues={statistics?.confirmedIssues} />}<CardProof stability={moduleStability(statistics, { buildPending: moduleBuildPending(module.id), hardware: moduleHardwareEvidence(module.id) })} statistics={statistics} name={module.name} compared={compared} canCompare={canCompare} onCompare={onCompare} /><CardStats statistics={statistics} /></div>
     </div>
     {prompt.conflict && prompt.open && <AddBlockPrompt id={prompt.id} name={module.name} block={prompt.conflict} onCancel={prompt.close}
       onSwap={() => { onSwap?.(prompt.conflict?.swapRemoveIds ?? []); prompt.close() }} onAddAnyway={() => { onToggle(); prompt.close() }} />}

@@ -1,0 +1,30 @@
+# Sleeve covers
+
+A library card's cover is a record sleeve on a dark shelf: pale paper printed in black ink and one spot ink, with
+cut-paper shapes and halftone. It replaces the thin glowing line drawings, module by module. A module with a file in
+`public/module-sleeves/` shows its sleeve on the card; one without keeps its `presentation/thumbnail.svg` until it is
+redrawn. `src/catalog/module-sleeves.test.ts` checks what a program can see; the rest is this recipe.
+
+## The recipe
+
+1. **Canvas.** One standalone file, `public/module-sleeves/<module id>.svg`, listed in `MODULE_SLEEVES`
+   (`src/catalog/module-sleeves.ts`). `viewBox="-130 0 560 172"` with `preserveAspectRatio="xMidYMid slice"`: the
+   artboard is x 0 to 300, and anything that bleeds runs off the left or right edge so wider cards stay covered. Leave
+   the bottom-left 44×44 of the artboard empty for the play button. Start from an existing sleeve: its `<style>`,
+   paper rectangle and filters are the frame.
+2. **Two inks.** Ink `#1e1c1a` and the spot ink of the module's library category (`CATEGORY_INKS`), on paper
+   `#e9e3d6`. The spot ink prints in multiply. No third colour, gradient, glow, shadow or see-through layer.
+3. **Cut paper.** Filled discs, rounded bars and blocks (radius 3 to 10), wedges and filled waves. A line is a bar at
+   least 6 units thick with round ends. No hairlines, wireframes, outlines, perspective, letters, logos or trademarks.
+4. **Shading is print.** A 45-degree halftone (5-unit pitch, dot radius 1.5) for shadows, off states and second
+   voices. Noise stipple only for modules about noise or grain.
+5. **Hand-made by fixed filters.** Every ink group gets the `cut` displacement (fractal noise 0.04, 3 octaves, scale
+   5); `fray` (0.55, scale 7) only on an edge that means distortion; the paper grain (0.75) covers the whole sleeve.
+6. **One musical action.** Draw what goes in and what comes out, or a control and its result, as one to three
+   subjects filling 55 to 80 % of the height. The spot ink goes only on the shape that carries the change; black
+   carries the structure. Never a generic knob or waveform.
+7. **Category is the ink, never a shape.** The card repeats it as the swatch before the category line and under
+   "Explore module" on the back of the sleeve.
+
+A sleeve is site artwork, not part of the module's package: adding or redrawing one needs no version bump and no
+fresh approval.
