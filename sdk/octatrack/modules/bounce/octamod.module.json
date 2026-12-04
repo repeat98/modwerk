@@ -39,7 +39,7 @@
       "key:TRIG@BOUNCE"
     ],
     "limitations": [
-      "Experimental: 0.4.0 (package 196de6d7) passed the test procedure's unit steps on one MKII (a development twin in RAM; bounce, merge, RESET TRACK and UNDO), the soak not run. Its developer's own test on the same MKII (the popup, a project save, reload and power cycle, playing the bounces) worked, as reported.",
+      "Experimental: 0.4.0 (package ad2b4cfe) passed the test procedure on one MKII (a development twin in RAM), soak included, and by hand: bounce, cancel, UNDO. Its developer's own test (the popup, a project save, reload and power cycle, playing the bounces) was on the build before the review fixes, as reported.",
       "The WAV is saved at once, but the track only keeps pointing to it after you save the project (as stock's own SAVE THIS RECORDING).",
       "A full card: BOUNCE says NOT SAVED and the take stays in the recorder buffer; save it from the Audio Editor.",
       "A pass longer than 64 master steps (4 bars at 1X) is refused.",
@@ -52,14 +52,14 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "2026-12-03",
+    "recorded": "2026-12-04",
     "storage": {
       "label": "ColdFire code",
       "display": "26080 bytes",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "The USB package 196de6d7: 8,284 bytes of ColdFire code and data and 17,796 bytes of bss (the Part and pattern snapshots for UNDO, 2,330 bytes of pattern record among them). No DSP memory.",
+      "conditions": "The USB package ad2b4cfe: 8,284 bytes of ColdFire code and data and 17,796 bytes of bss (the Part and pattern snapshots for UNDO, 2,330 bytes of pattern record among them). No DSP memory.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -76,8 +76,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-03",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 7d1223b1 of base 0.8.5 (ddb56b72 flashed); 3 readings of 8 s a state. Frame interrupt 28.4 % before, 28.4 % installed and used nowhere; CPU meter 41 % before, 40.7 % at rest.",
+      "date": "2026-12-04",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 7d1223b1 of base 0.8.5, built from the developer's own 1.40C with USB MIDI, RAM-booted, never flashed; 3 readings of 8 s a state. Frame interrupt 28.6 % before, 28.6 % installed and used nowhere; CPU meter 41.1 % before, 40.9 % at rest.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -104,9 +104,9 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "npm run test:procedure on the developer's MKII (3 December 2026, development twin 7d1223b1 of base 0.8.5): steps 1, 3-10 passed on package 196de6d7, including a 122 s soak of 2,400 operations and a CPU price of 0 points at rest. By hand on the same package: bounce, merge, RESET TRACK and UNDO, each restoring the Part byte for byte. The developer's own test (the popup, a project save, reload and power cycle, playing the bounces) worked, as reported. perf:audit: worst event 2,447,620 instructions in ot_emu.",
+    "summary": "npm run test:procedure on the developer's MKII (4 December 2026, development twin 7d1223b1 of base 0.8.5): steps 1-10 passed on package ad2b4cfe, including a 120 s soak of 2,400 operations and a CPU price of 0 points at rest. By hand on the same package: bounce, merge, cancel (UNDO, the recorder setup and the player's mutes kept) and UNDO, restoring the Part byte for byte; on 196de6d7 also RESET TRACK. The developer's own test (the popup, a project save, reload and power cycle, playing the bounces) was on 196de6d7, as reported. perf:audit: worst event 2,447,620 instructions in ot_emu.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "02cd155533cefe41bfe598247f50f69a3b314b49",
+    "evidenceRevision": "819162bc660cfb480605b47c3c035b17c7a9de62",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -157,24 +157,24 @@
         "sharedBytes": 26080,
         "maxInstances": 1,
         "totalBytes": 26080,
-        "conditions": "From the header of the USB package 196de6d7 (ABI 8): code and data 8,284 bytes, bss 17,796 (the UNDO snapshot of one track's Part bytes, its 2,330-byte pattern record and the mutes). No DSP memory and no stock blocks reused; the stack is the UI task's own; the WAV is written by stock's own save jobs.",
+        "conditions": "From the header of the USB package ad2b4cfe (ABI 8): code and data 8,284 bytes, bss 17,796 (the UNDO snapshot of one track's Part bytes, its 2,330-byte pattern record and the mutes). No DSP memory and no stock blocks reused; the stack is the UI task's own; the WAV is written by stock's own save jobs.",
         "report": "TESTING.md"
       },
-      "imageSha256": "196de6d7ea754be27946d6090b2f1346b00f6eb172d5e5e928fe2aa029571458",
+      "imageSha256": "ad2b4cfeab5688dea5c003cb56ebb07be92454035b051df2b608fc07c81188ea",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-03",
+        "testedOn": "2026-12-04",
         "tester": "seniorspiz",
-        "sourceRevision": "02cd155533cefe41bfe598247f50f69a3b314b49",
-        "imageSha256": "196de6d7ea754be27946d6090b2f1346b00f6eb172d5e5e928fe2aa029571458",
-        "summary": "On the developer's Octatrack MKII (OS 1.40C), 3 December 2026, npm run test:procedure ran on package 196de6d7 built from 02cd1555 on development twin 7d1223b1 of base 0.8.5 (RAM-booted, never flashed): software checks, cost model, emulator rehearsal, unit read, scripted pass (12 Part switches), a 122 s soak of 2,400 operations, the CPU price (0 points at rest) and put back passed. By hand on the same package (twin 4813a3e5): bounce, merge, RESET TRACK and UNDO, each restoring the Part byte for byte; about 6 points of the frame interrupt while a take records. The developer then tested the popup, a project save, reload and power cycle and playing the bounces, as reported.",
+        "sourceRevision": "819162bc660cfb480605b47c3c035b17c7a9de62",
+        "imageSha256": "ad2b4cfeab5688dea5c003cb56ebb07be92454035b051df2b608fc07c81188ea",
+        "summary": "On the developer's Octatrack MKII (OS 1.40C), 4 December 2026, npm run test:procedure ran on package ad2b4cfe built from 819162bc on development twin 7d1223b1 of base 0.8.5 (RAM-booted, never flashed): software checks, beside every other module, cost model, emulator rehearsal, unit read, scripted pass, a 120 s soak of 2,400 operations, the CPU price (0 points of the frame interrupt at rest) and put back passed. By hand on the same package: a bounce, a cancelled take that kept UNDO, a cancel after a pattern change that put the recorder setup back, mutes changed during a take kept, and UNDO restoring the Part byte for byte. The developer's own test (popup, project save, reload, power cycle, playing the bounces) was on the earlier package 196de6d7, as reported.",
         "limitations": [
-          "Not run: step 2, beside every other module on the unit; modules:compat installs it beside every active module and the base.",
+          "The developer's own stage (save, reload, power cycle, listening) was on package 196de6d7, as reported; not repeated on ad2b4cfe, whose changes are in cancel, UNDO's copy and the mutes.",
+          "Not tested on ad2b4cfe: a Modwerk machine track (Grain, a synth) bounced through the PICK FLEX popup.",
           "Not tested: a WAV save onto a full card, Studio cue mode, MAIN TO CUE, and an MKI.",
           "Not tested: another module with Part Edit rows (Kits, Pattern Sample Locks) installed at the same time.",
-          "The developer's save, reload and power cycle test is as reported, without a record of each step.",
           "No audio was recorded for evidence: how a take sounds is the developer's report."
         ],
         "report": "TESTING.md"

@@ -332,6 +332,25 @@ Steps 11 and 12 (by hand, and the developer's stage) are the runs on the same pa
 
 **A test-tool fix found on the way.** The first run of this procedure failed at the soak's put-back: the device tool's RELOAD sent FUNC+PART, UP x3, DOWN, YES, made for stock's one-column PART menu. With Bounce installed the base opens its two-column Part Edit window, which remembers its cursor (it was on BOUNCE > UNDO), so those keys landed on BOUNCE's actions: the readout showed RESET TRACK's confirm (phase 7), then NO cancelled it and nothing was reset. The tool now presses LEFT, UP x3 and RIGHT first, which reaches PART's actions in the two-column window and changes nothing in stock's menu (both seen on the unit, screenshots, 3 December 2026). Commit `02cd1555`.
 
+## The release run: test:procedure on package ad2b4cfe
+
+**4 December 2026, the developer's MKII**, OS 1.40C. Development twin `7d1223b1` of base 0.8.5 (built from the developer's own 1.40C with USB MIDI, RAM-booted, never flashed); release base 0.8.5 stays flashed. Source `819162bc`. Package SHA-256 `ad2b4cfeab5688dea5c003cb56ebb07be92454035b051df2b608fc07c81188ea`. Bank B, pattern B01, Part 1. `npm run test:procedure -- bounce`, 411 s:
+
+| Step | Result |
+| --- | --- |
+| 1 Software checks | passed (`module:doctor -- bounce`) |
+| 2 Beside every other module | passed |
+| 3 Name the build | passed: `ad2b4cfe` |
+| 4 DSP cost model | passed |
+| 5 Emulator rehearsal | passed (twin `7d1223b1` in `ot_emu`, not hardware evidence) |
+| 6 Read the unit | passed: Part 1 on B01, working = saved |
+| 7 Scripted unit pass | passed (`device:test`) |
+| 8 Soak | passed: 2,400 operations in 120 s (20 a second), no crash, stall, freeze or skipped track; Part 1 reloaded, working = saved |
+| 9 Cost on the unit | passed: frame interrupt 28.6 % before and 28.6 % installed and unused (0 points), CPU meter 41.1 % and 40.9 % |
+| 10 Put back | passed: nothing to put back, Part 1 working = saved |
+
+Step 11 (by hand) is the review-fix table below, on the same package. Step 12, the developer's own stage, was on `196de6d7` (below) and was not repeated on `ad2b4cfe`.
+
 ## The review fixes, package ad2b4cfe (unit)
 
 A code review of 196de6d7 found four faults: arming a take dropped the last UNDO even when the take was then cancelled; a cancel after a pattern change on the same Part left the recorder setup as Bounce had set it; a cancel or a take's end put back every mute as it was when the take was armed, undoing mutes the player changed meanwhile; and WAITS FOR PATTERN START was long for the window. Package `ad2b4cfe` takes UNDO's copy at the take's end, keeps only the track's 12 recorder bytes while armed, puts them back while the same bank and Part are loaded (any pattern), puts back only the cue bits a merged take set, and reads WAIT.
