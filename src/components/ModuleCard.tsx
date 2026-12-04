@@ -71,13 +71,12 @@ export function CardStats({ statistics: stats, children }: { statistics?: Module
 
 // The stability grade, explained on hover and to screen readers. Its colour and three-step meter follow the level; a
 // confirmed bug shows a warning mark instead of the meter.
+// It sits on the counters line as the meter alone; only a confirmed bug is spelled out.
 export function CardProof({ stability, statistics, name, compared, canCompare, onCompare }: { stability: ModuleStability; statistics?: ModuleStatistics; name: string; compared: boolean; canCompare: boolean; onCompare: () => void }) {
   const waiting = statistics?.needsInfoIssues ?? 0, review = Math.max(0,(statistics?.unconfirmedIssues ?? 0) - waiting)
   const grade = { limited: 'Limited testing', pending: 'Build pending', 'in-use': 'In regular use', proven: 'Widely used', reported: stability.label }[stability.level]
-  // "Limited testing" is where every module starts; the line appears once there is more to say.
-  if (stability.level === 'limited' && !review && !waiting && !MODULE_COMPARE_ENABLED) return null
   return <div className="card-proof" data-level={stability.level}>
-    <span className="card-proof-grade" title={stability.label + '. ' + stability.detail}>{stability.level === 'reported' ? <Icon name="warn" size={12} /> : <span className="grade-meter" aria-hidden="true"><span /><span /><span /></span>}<span className="card-proof-grade-label">{grade}</span><span className="sr-only">. {stability.detail}</span></span>
+    <span className="card-proof-grade" title={stability.label + '. ' + stability.detail}>{stability.level === 'reported' ? <Icon name="warn" size={12} /> : <span className="grade-meter" aria-hidden="true"><span /><span /><span /></span>}<span className={'card-proof-grade-label' + (stability.level === 'reported' ? '' : ' sr-only')}>{grade}</span><span className="sr-only">. {stability.detail}</span></span>
     {(review > 0 || waiting > 0) && <span className="card-proof-reports">
       {review > 0 && <span className="card-proof-count is-review" title={review.toLocaleString() + ' unconfirmed ' + (review === 1 ? 'report' : 'reports')}><Icon name="message" size={13} />{review.toLocaleString()}<span className="sr-only"> unconfirmed {review === 1 ? 'report' : 'reports'}</span></span>}
       {waiting > 0 && <span className="card-proof-count is-waiting" title={waiting.toLocaleString() + ' waiting for reporter details'}><Icon name="help" size={13} />{waiting.toLocaleString()}<span className="sr-only"> waiting for reporter details</span></span>}
@@ -113,8 +112,7 @@ export function ModuleCard({ module, selected, statistics, viewedVersion, baseli
       </div>
       {module.id === USB_AUDIO_MODULE && <span className="module-compatibility-badge module-card-compatibility"><Icon name="wave" size={12} />Outbox 8 compatible</span>}
       <div className="card-credit"><ModuleAuthors name={module.authorName} url={module.authorUrl} contributors={module.contributors}/><span>{module.detail}</span></div>
-      <div className="card-bottom">{pending && <AddBlockChip block={pending} />}<CardStats statistics={statistics} /></div>
-      <CardProof stability={moduleStability(statistics, { buildPending: moduleBuildPending(module.id), hardware: moduleHardwareEvidence(module.id) })} statistics={statistics} name={module.name} compared={compared} canCompare={canCompare} onCompare={onCompare} />
+      <div className="card-bottom">{pending && <AddBlockChip block={pending} />}<CardProof stability={moduleStability(statistics, { buildPending: moduleBuildPending(module.id), hardware: moduleHardwareEvidence(module.id) })} statistics={statistics} name={module.name} compared={compared} canCompare={canCompare} onCompare={onCompare} /><CardStats statistics={statistics} /></div>
     </div>
     {prompt.conflict && prompt.open && <AddBlockPrompt id={prompt.id} name={module.name} block={prompt.conflict} onCancel={prompt.close}
       onSwap={() => { onSwap?.(prompt.conflict?.swapRemoveIds ?? []); prompt.close() }} onAddAnyway={() => { onToggle(); prompt.close() }} />}

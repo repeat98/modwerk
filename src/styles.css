@@ -201,7 +201,12 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .card-preview .signal-art { height: calc(100% - 55px); margin-block: auto; }
 .card-preview .signal-art text { display: none; }
 .card-preview .preview-label { position: absolute; inset: 0 0 auto; }
-.module-card .card-version, .card-bottom:empty { display: none; }
+.module-card .card-version { display: none; }
+/* The grade meter shares the counters line at the foot of the card. */
+.card-bottom { margin: auto 0 0; padding-top: 8px; align-items: center; }
+.card-bottom > .card-proof { flex: none; margin: 0; padding: 0; border: 0; }
+.card-bottom > .card-proof .card-proof-grade { flex: none; }
+.card-bottom > .card-proof + span { margin-right: auto; }
 .module-cover { display: block; position: relative; overflow: hidden; }
 .module-cover:focus-visible { outline-offset: -3px; }
 @media (min-width: 821px) {
