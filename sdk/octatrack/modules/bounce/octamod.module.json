@@ -39,7 +39,7 @@
       "key:TRIG@BOUNCE"
     ],
     "limitations": [
-      "Experimental: 0.4.0 (package ad2b4cfe) passed the test procedure on one MKII (a development twin in RAM), soak included, and by hand: bounce, cancel, UNDO. Its developer's own test (the popup, a project save, reload and power cycle, playing the bounces) was on the build before the review fixes, as reported.",
+      "Experimental: 0.4.0 (package ad2b4cfe) passed the test procedure on one MKII (a development twin in RAM), soak included, and by hand: bounce, cancel, UNDO. Its developer's own test of the same package (bounces, cancel and UNDO, a project save, reload and power cycle) worked, as reported.",
       "The WAV is saved at once, but the track only keeps pointing to it after you save the project (as stock's own SAVE THIS RECORDING).",
       "A full card: BOUNCE says NOT SAVED and the take stays in the recorder buffer; save it from the Audio Editor.",
       "A pass longer than 64 master steps (4 bars at 1X) is refused.",
@@ -104,7 +104,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "npm run test:procedure on the developer's MKII (4 December 2026, development twin 7d1223b1 of base 0.8.5): steps 1-10 passed on package ad2b4cfe, including a 120 s soak of 2,400 operations and a CPU price of 0 points at rest. By hand on the same package: bounce, merge, cancel (UNDO, the recorder setup and the player's mutes kept) and UNDO, restoring the Part byte for byte; on 196de6d7 also RESET TRACK. The developer's own test (the popup, a project save, reload and power cycle, playing the bounces) was on 196de6d7, as reported. perf:audit: worst event 2,447,620 instructions in ot_emu.",
+    "summary": "npm run test:procedure on the developer's MKII (4 December 2026, development twin 7d1223b1 of base 0.8.5): steps 1-10 passed on package ad2b4cfe, including a 120 s soak of 2,400 operations and a CPU price of 0 points at rest. By hand on the same package: bounce, merge, cancel (UNDO, the recorder setup and the player's mutes kept) and UNDO, restoring the Part byte for byte; on 196de6d7 also RESET TRACK. The developer's own test of the same package (bounces, cancel and UNDO, mutes, a project save, reload and power cycle, a machine track) worked, as reported. perf:audit: worst event 2,447,620 instructions in ot_emu.",
     "hardwareStatus": "reported",
     "evidenceRevision": "819162bc660cfb480605b47c3c035b17c7a9de62",
     "gates": [
@@ -169,10 +169,9 @@
         "tester": "seniorspiz",
         "sourceRevision": "819162bc660cfb480605b47c3c035b17c7a9de62",
         "imageSha256": "ad2b4cfeab5688dea5c003cb56ebb07be92454035b051df2b608fc07c81188ea",
-        "summary": "On the developer's Octatrack MKII (OS 1.40C), 4 December 2026, npm run test:procedure ran on package ad2b4cfe built from 819162bc on development twin 7d1223b1 of base 0.8.5 (RAM-booted, never flashed): software checks, beside every other module, cost model, emulator rehearsal, unit read, scripted pass, a 120 s soak of 2,400 operations, the CPU price (0 points of the frame interrupt at rest) and put back passed. By hand on the same package: a bounce, a cancelled take that kept UNDO, a cancel after a pattern change that put the recorder setup back, mutes changed during a take kept, and UNDO restoring the Part byte for byte. The developer's own test (popup, project save, reload, power cycle, playing the bounces) was on the earlier package 196de6d7, as reported.",
+        "summary": "On the developer's Octatrack MKII (OS 1.40C), 4 December 2026, npm run test:procedure ran on package ad2b4cfe built from 819162bc on development twin 7d1223b1 of base 0.8.5 (RAM-booted, never flashed): software checks, beside every other module, cost model, emulator rehearsal, unit read, scripted pass, a 120 s soak of 2,400 operations, the CPU price (0 points of the frame interrupt at rest) and put back passed. By hand on the same package: a bounce, a cancelled take that kept UNDO, a cancel after a pattern change that put the recorder setup back, mutes changed during a take kept, and UNDO restoring the Part byte for byte. The developer then tested the same package (bounces by ear, cancel and UNDO, mutes, a project save, reload and power cycle, a machine track through PICK FLEX) and reported all of it working, without details per step.",
         "limitations": [
-          "The developer's own stage (save, reload, power cycle, listening) was on package 196de6d7, as reported; not repeated on ad2b4cfe, whose changes are in cancel, UNDO's copy and the mutes.",
-          "Not tested on ad2b4cfe: a Modwerk machine track (Grain, a synth) bounced through the PICK FLEX popup.",
+          "The developer's own test of ad2b4cfe is as reported (\"all tested\"), without a record of each step; a Modwerk machine track through PICK FLEX was not run by the agent on this package.",
           "Not tested: a WAV save onto a full card, Studio cue mode, MAIN TO CUE, and an MKI.",
           "Not tested: another module with Part Edit rows (Kits, Pattern Sample Locks) installed at the same time.",
           "No audio was recorded for evidence: how a take sounds is the developer's report."

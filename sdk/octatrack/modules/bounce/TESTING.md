@@ -349,7 +349,9 @@ Steps 11 and 12 (by hand, and the developer's stage) are the runs on the same pa
 | 9 Cost on the unit | passed: frame interrupt 28.6 % before and 28.6 % installed and unused (0 points), CPU meter 41.1 % and 40.9 % |
 | 10 Put back | passed: nothing to put back, Part 1 working = saved |
 
-Step 11 (by hand) is the review-fix table below, on the same package. Step 12, the developer's own stage, was on `196de6d7` (below) and was not repeated on `ad2b4cfe`.
+Step 11 (by hand) is the review-fix table below, on the same package.
+
+**Step 12, the developer's own test of package `ad2b4cfe`, as reported** (4 December 2026, the same MKII, a 30-minute RAM trial, never kept). The developer was asked to check a plain and a merged bounce by ear, a cancel followed by UNDO of the earlier bounce, a mute changed while a take was armed, a project save, reload and power cycle with the bounced tracks, and a Modwerk machine track through the PICK FLEX popup, and reported "all tested", without details per step.
 
 ## The review fixes, package ad2b4cfe (unit)
 
@@ -367,7 +369,7 @@ A code review of 196de6d7 found four faults: arming a take dropped the last UNDO
 | UNDO of the first bounce, after those cancels | UNDONE, T4 STATIC on its sample again, Part 1 working = saved, mutes `0x6300` |
 | Merge T3, play, mute T5 near the take's end | mutes after the take `0x7700`: T3 muted by the bounce, T5 kept, no cue bits; UNDO then `0x7300` (T3 back, T5 kept), Part 1 working = saved |
 
-Not run again on this package: a Modwerk machine track (the take's end now snapshots before the PICK FLEX popup; with the popup abandoned, UNDO is not ready).
+Not run by the agent on this package: a Modwerk machine track (the take's end now snapshots before the PICK FLEX popup; with the popup abandoned, UNDO is not ready). The developer's report covers it, as reported.
 
 ## Key-press cost, package ad2b4cfe (emulator)
 
