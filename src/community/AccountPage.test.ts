@@ -90,6 +90,11 @@ describe('developer account verification',()=>{
   expect(html).toContain('Verified developer: @irpina')
   expect(html).toContain('href="#developer"')
  })
+ it('asks a verified developer whose identity is not linked to the signed-in member to verify again (#2546)',()=>{
+  expect(render('account/developer',{available:true,user:{login:'irpina',linked:false}})).toContain('verify with GitHub again while signed in')
+  expect(render('account/developer',{available:true,user:{login:'irpina',linked:true}})).not.toContain('verify with GitHub again')
+  expect(render('account/developer',{available:true,user:null})).toContain('links it to your Modwerk account')
+ })
  it('explains an unmatched GitHub account without showing a workspace link',()=>{
   const html=render('account/developer/unlisted',{available:true,user:null})
   expect(html).toContain('not listed as an author or maintainer')

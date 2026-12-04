@@ -1,0 +1,1 @@
+Verifying your developer account with GitHub while signed in now links it to your Modwerk account, however you sign in (email, Google, Discord or GitHub). Your profile then counts the modules you maintain, and your posts, badges and notifications follow. Already verified? Sign out of the developer account and verify again while signed in.

@@ -34,7 +34,7 @@ async function fixture(){
     if(cookie)headers.set('Cookie',cookie)
     return handleCommunity(new Request('https://api.example.test/api'+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)}),server.env)
   }
-  async function githubLogin(login='ROMsets',githubId=42,listed=true){
+  async function githubLogin(login='ROMsets',githubId=42,listed=true,memberToken=''){
     const verifier='a'.repeat(64),challenge=await digest(verifier)
     const start=await call('/developer/auth/start?challenge='+challenge);expect(start.status).toBe(302)
     const authorization=new URL(start.headers.get('Location')!),state=authorization.searchParams.get('state')!,cookie=start.headers.get('Set-Cookie')!.split(';')[0]
@@ -52,10 +52,10 @@ async function fixture(){
     const callback=await call('/developer/auth/callback?code=synthetic-code&state='+state,'GET',undefined,'','','',cookie,null);expect(callback.status).toBe(302)
     const location=callback.headers.get('Location')!,code=location.split('/complete/')[1]
     if(!listed){expect(location).toBe('https://octamod.test/#account/developer/unlisted');return {token:'',code:'',verifier,state,cookie,location}}
-    const result=await call('/developer/auth/complete','POST',{code,verifier});expect(result.status).toBe(200)
-    const token=result.headers.get('X-Modwerk-Developer')!
-    expect(await result.text()).not.toContain(token)
-    return {token,code,verifier,state,cookie,location}
+    const result=await call('/developer/auth/complete','POST',{code,verifier},memberToken);expect(result.status).toBe(200)
+    const token=result.headers.get('X-Modwerk-Developer')!,text=await result.text()
+    expect(text).not.toContain(token)
+    return {token,code,verifier,state,cookie,location,linked:JSON.parse(text).linked as boolean}
   }
   return {...server,member,call,githubLogin}
 }
@@ -118,7 +118,7 @@ describe('GitHub developer claims and private report access',()=>{
   })
   it('matches catalog handles without case sensitivity and rechecks both pending handoffs and existing sessions',async()=>{
     const {call,githubLogin,db}=await fixture(),login=await githubLogin('ROMSETS')
-    expect((await(await call('/developer/auth/session','GET',undefined,'',login.token)).json()).user).toEqual({login:'romsets'})
+    expect((await(await call('/developer/auth/session','GET',undefined,'',login.token)).json()).user).toEqual({login:'romsets',linked:false})
     const user=String(db.prepare('SELECT id FROM users WHERE github_id IS NOT NULL').get()!.id),code='c'.repeat(64)
     db.prepare('INSERT INTO developer_auth_codes(code_hash,user_id,browser_challenge,expires) VALUES(?,?,?,?)').run(await digest(code),user,await digest(login.verifier),Math.floor(Date.now()/1000)+60)
     const modules=COMMUNITY_MODULES.filter(module=>module.maintainers.includes('ROMsets'))
@@ -190,7 +190,7 @@ describe('GitHub developer claims and private report access',()=>{
   })
   it('binds OAuth to the starting browser and PKCE, consumes codes once, and returns no GitHub credentials',async()=>{
     const {call,githubLogin,db}=await fixture(),login=await githubLogin()
-    expect((await(await call('/developer/auth/session','GET',undefined,'',login.token)).json()).user).toEqual({login:'romsets'})
+    expect((await(await call('/developer/auth/session','GET',undefined,'',login.token)).json()).user).toEqual({login:'romsets',linked:false})
     expect(JSON.stringify(db.prepare('SELECT * FROM developer_sessions').all())).not.toContain(login.token)
     expect(JSON.stringify(db.prepare('SELECT * FROM developer_sessions').all())).not.toContain('synthetic-github-access')
     expect(login.location).toMatch(/^https:\/\/octamod.test\/#account\/developer\/complete\/[a-f0-9]{64}$/)
@@ -228,6 +228,35 @@ describe('GitHub developer claims and private report access',()=>{
     expect((await call('/modules/digitakt-digiperform/rating','POST',{value:5},'',login.token)).status).toBe(401)
     const reused=await githubLogin('ROMsets',999)
     expect((await call('/developer/modules/digitakt-digiperform/claim','POST',{},'',reused.token)).status).toBe(409)
+  }))
+  it('links a verification finished while signed in to that member, so their profile counts the claims (#2546)',()=>withDigitoneTwin(async()=>{
+    const {call,githubLogin,member,db}=await fixture(),google=await member('googlemember'),other=await member('othermember')
+    const links=()=>db.prepare('SELECT developer_id,member_id FROM developer_member_links').all()
+    const profile=async(name:string)=>(await(await call('/forum/profiles/'+name)).json()) as {role:string;maintains:{id:string}[];contributions:{roles:string[]}}
+    // Verifying signed out, as the board's terminal sign-in and older sessions did, links nothing.
+    const developer=await githubLogin()
+    expect(developer.linked).toBe(false);expect(links()).toEqual([])
+    for(const id of ['digitakt-digiperform','digitone-digiperform'])expect((await call('/developer/modules/'+id+'/claim','POST',{},'',developer.token)).status).toBe(201)
+    expect(await profile('googlemember')).toMatchObject({role:'user',maintains:[]})
+    // Verifying again while signed in with another provider links that member to the same developer identity.
+    expect((await githubLogin('ROMsets',42,true,google.token)).linked).toBe(true)
+    const identity=String(db.prepare('SELECT id FROM users WHERE github_id=?').get('42')!.id)
+    expect(links()).toEqual([{developer_id:identity,member_id:google.id}])
+    expect((await profile('googlemember')).maintains.map(module=>module.id).sort()).toEqual(['digitakt-digiperform','digitone-digiperform'])
+    expect((await profile('googlemember')).role).toBe('developer')
+    const linkedLogin=await githubLogin('ROMsets',42,true,google.token)
+    expect((await(await call('/developer/auth/session','GET',undefined,google.token,linkedLogin.token)).json()).user).toEqual({login:'romsets',linked:true})
+    expect((await(await call('/developer/auth/session','GET',undefined,other.token,linkedLogin.token)).json()).user).toEqual({login:'romsets',linked:false})
+    expect((await profile('othermember')).maintains).toEqual([])
+    // The same GitHub account verified from another member account moves the link; the first member keeps nothing.
+    expect((await githubLogin('ROMsets',42,true,other.token)).linked).toBe(true)
+    expect(links()).toEqual([{developer_id:identity,member_id:other.id}])
+    expect(await profile('googlemember')).toMatchObject({role:'user',maintains:[]})
+    expect((await profile('othermember')).maintains).toHaveLength(2)
+    // A suspended member links nothing, and the existing link stays where it was.
+    db.prepare('UPDATE users SET suspended=1 WHERE id=?').run(google.id)
+    expect((await githubLogin('ROMsets',42,true,google.token)).linked).toBe(false)
+    expect(links()).toEqual([{developer_id:identity,member_id:other.id}])
   }))
   it('requires reporter consent, supports private replies and resolution, and immediately enforces revocation',async()=>{
     const {call,githubLogin,member,db}=await fixture(),login=await githubLogin(),reporter=await member(),stranger=await member('stranger')

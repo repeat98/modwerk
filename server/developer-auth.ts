@@ -1,5 +1,5 @@
 import type { Database, Env, User } from './platform'
-import { throttle } from './auth'
+import { currentUser, throttle } from './auth'
 import { cookie, digest, getCookie, HttpError, jsonBody, response, token } from './security'
 import { developerModules } from '../src/community/modules'
 import { maintainedDevices } from '../src/community/device-support'
@@ -38,8 +38,10 @@ export async function developerAuthentication(request:Request,env:Env,db:Databas
   const url=new URL(request.url),path=url.pathname
   if(!path.startsWith('/api/developer/auth/'))return null
   if(path==='/api/developer/auth/session'&&request.method==='GET'){
-    const user=await developerUser(request,env,db)
-    return response({available:!!configuration(env),user:user?{login:user.github_login}:null})
+    const user=await developerUser(request,env,db),member=user?await currentUser(request,db,env):null
+    // Whether the signed-in member acts as this developer identity, so the page can ask them to verify again to link it.
+    const linked=!!member&&!!await db.prepare('SELECT 1 FROM member_developers WHERE member_id=? AND developer_id=?').bind(member.id,user!.id).first()
+    return response({available:!!configuration(env),user:user?{login:user.github_login,linked}:null})
   }
   if(path==='/api/developer/auth/session'&&request.method==='DELETE'){
     await db.prepare('DELETE FROM developer_sessions WHERE token_hash=?').bind(await digest(request.headers.get('X-Modwerk-Developer')??'')).run()
@@ -100,8 +102,15 @@ export async function developerAuthentication(request:Request,env:Env,db:Databas
     if(link.purpose==='developer'&&!creatorLogin(user?.github_login))throw new HttpError(403,'Your GitHub account is not listed as a module author or maintainer, or as a device maintainer.')
     const session=token()
     // A board session lasts 30 days, so agents are not sent back to the browser every week; it opens only the board.
-    await db.prepare('INSERT INTO developer_sessions(token_hash,user_id,client_hash,expires,purpose) VALUES(?,?,?,?,?)').bind(await digest(session),link.user_id,await clientHash(env),now+(link.purpose==='board'?30:7)*86400,link.purpose).run()
-    const result=response({ok:true});result.headers.set('X-Modwerk-Developer',session);return result
+    const writes=[db.prepare('INSERT INTO developer_sessions(token_hash,user_id,client_hash,expires,purpose) VALUES(?,?,?,?,?)').bind(await digest(session),link.user_id,await clientHash(env),now+(link.purpose==='board'?30:7)*86400,link.purpose)]
+    // Verifying while signed in links the developer identity to that member (#2546), so their profile, roles and
+    // notifications count it as theirs whichever way they sign in. Both sides were proven in this tab: the member by
+    // their session, the GitHub account by OAuth bound to this tab's verifier. Verifying from another member moves it.
+    const member=link.purpose==='developer'?await currentUser(request,db,env):null
+    const linked=!!member?.username&&!!member.email_verified&&!member.suspended&&member.id!==link.user_id
+    if(linked)writes.push(db.prepare('INSERT INTO developer_member_links(developer_id,member_id) VALUES(?,?) ON CONFLICT(developer_id) DO UPDATE SET member_id=excluded.member_id,created_at=CURRENT_TIMESTAMP').bind(link.user_id,member!.id))
+    await db.batch(writes)
+    const result=response({ok:true,linked});result.headers.set('X-Modwerk-Developer',session);return result
   }
   throw new HttpError(404,'Developer sign-in route not found.')
 }
