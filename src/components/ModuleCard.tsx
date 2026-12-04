@@ -85,7 +85,7 @@ export function CardProof({ stability, statistics, name, compared, canCompare, o
 // Live or Studio (module-cautions.ts moduleStage); the reason is in the badge's title and read out to screen readers.
 export function StageBadge({ id, descriptionId }: { id: string; descriptionId?: string }) {
   const stage = moduleStage(id)
-  return stage ? <span id={descriptionId} className="module-stage-badge" data-stage={stage.stage} title={stage.detail}><Icon name={stage.stage === 'live' ? 'play' : 'sliders'} size={11} />{stage.badge}<span className="sr-only">. {stage.detail}</span></span> : null
+  return stage ? <span id={descriptionId} className="module-stage-badge" data-stage={stage.stage} title={stage.detail}>{stage.badge}<span className="sr-only">. {stage.detail}</span></span> : null
 }
 
 export function ModuleCard({ module, selected, statistics, viewedVersion, baseline, compared, canCompare, onToggle, onCompare, onBrowse, block, onSwap }: ModuleCardProps) {
