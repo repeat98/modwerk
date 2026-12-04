@@ -1,857 +1,1106 @@
 {
- "schema": 1,
- "about": "Ports of catalogue machine modules whose sources predate the events registry: each entry is the runtime.json the module would carry (subscribe, contribute, what each replaces), the take records and machine descriptor its package's glue unit holds (machine_ports.py generates it from existing symbols), and the reviewed source hashes it was written against. A module's own runtime.json is read first; this entry adds to it. When an author releases a new version, the entry moves into the module's runtime.json.",
- "ports": {
-  "poly8": {
-   "sources": {
-    "sdk/octabam/modules/poly8/manifest.py": "f8759dbcbb246b247c195e61f0c0464fd0cdc0dd40b68dd8f74c03b46c584afc",
-    "sdk/octabam/modules/poly8/polyphony.s": "ffc66cf1f16f7b078595e4df34d647a6e6ab561ec112cfd525f7e8796158777a",
-    "sdk/octabam/modules/poly8/registration.s": "9bd549a03c7008d45e5ffcd647375ed5ea7507845857f68c407bb247edd942ae",
-    "sdk/octabam/modules/poly8/shared-machine.s": "3148a219ca0a1cdf5b1a20c64ff4da564b1078f599a2ceb08b15f6c10e908923"
-   },
-   "subscribe": [
-    {
-     "event": "ev_midi_note_on",
-     "fn": "mw_take_midi_note_on",
-     "order": 20,
-     "replaces": "mr_note_on"
+  "schema": 1,
+  "about": "Ports of catalogue machine modules whose sources predate the events registry: each entry is the runtime.json the module would carry (subscribe, contribute, what each replaces), the take records and machine descriptor its package's glue unit holds (machine_ports.py generates it from existing symbols), and the reviewed source hashes it was written against. A module's own runtime.json is read first; this entry adds to it. When an author releases a new version, the entry moves into the module's runtime.json.",
+  "ports": {
+    "poly8": {
+      "sources": {
+        "sdk/octabam/modules/poly8/manifest.py": "f8759dbcbb246b247c195e61f0c0464fd0cdc0dd40b68dd8f74c03b46c584afc",
+        "sdk/octabam/modules/poly8/polyphony.s": "ffc66cf1f16f7b078595e4df34d647a6e6ab561ec112cfd525f7e8796158777a",
+        "sdk/octabam/modules/poly8/registration.s": "9bd549a03c7008d45e5ffcd647375ed5ea7507845857f68c407bb247edd942ae",
+        "sdk/octabam/modules/poly8/shared-machine.s": "3148a219ca0a1cdf5b1a20c64ff4da564b1078f599a2ceb08b15f6c10e908923"
+      },
+      "subscribe": [
+        {
+          "event": "ev_midi_note_on",
+          "fn": "mw_take_midi_note_on",
+          "order": 20,
+          "replaces": "mr_note_on"
+        },
+        {
+          "event": "ev_midi_note_off",
+          "fn": "mw_take_midi_note_off",
+          "order": 20,
+          "replaces": "mr_note_off"
+        },
+        {
+          "event": "ev_octave_key",
+          "fn": "mw_take_octave_key",
+          "order": 20,
+          "replaces": "mr_octkey"
+        },
+        {
+          "event": "ev_octave_number",
+          "fn": "mw_take_octave_number",
+          "order": 20
+        }
+      ],
+      "contribute": [
+        {
+          "to": "ot_machines",
+          "order": 10,
+          "data": "mw_machine",
+          "replaces": [
+            "mr_resolve_pb",
+            "mr_validate_hook",
+            "mr_pool_title",
+            "mr_list_draw",
+            "mr_pool_open",
+            "mr_machine_name",
+            "mr_src_names",
+            "mr_name_a",
+            "mr_name_b",
+            "mr_setup_row",
+            "mr_chooser_row",
+            "mr_setup_open",
+            "mr_tick_hook",
+            "mr_chooser_open",
+            "mr_main_commit",
+            "mr_src_commit",
+            "mr_src_commit2",
+            "mr_setup_edit6",
+            "mr_setup_draw6",
+            "0x40079248",
+            "0x400585fa",
+            "0x4003c950",
+            "0x4007865e",
+            "0x40078678",
+            "0x400786ce",
+            "0x40078c22",
+            "0x40078c28",
+            "0x40078cb0",
+            "0x40078cb6",
+            "0x40078d2e",
+            "0x40078d34",
+            "0x40078dee",
+            "0x40078df4",
+            "0x40078e7c",
+            "0x40078e82",
+            "0x40079904",
+            "0x4003a526",
+            "0x4003bff4",
+            "0x4003c8cc",
+            "0x4003d136",
+            "0x400585ec",
+            "0x400d6438",
+            "0x400ce10e",
+            "0x400cf6fa",
+            "0x400cf702",
+            "0x400cf714"
+          ]
+        }
+      ],
+      "records": {
+        "mw_take_midi_note_on": [
+          "pm_claim_track",
+          "poly_midi_note_on"
+        ],
+        "mw_take_midi_note_off": [
+          "pm_claim_track",
+          "poly_midi_note_off"
+        ],
+        "mw_take_octave_key": [
+          "pm_claim_audio",
+          "poly_octave_button"
+        ],
+        "mw_take_octave_number": [
+          "pm_claim_audio",
+          null
+        ]
+      },
+      "machine": {
+        "sig": "PL",
+        "lo": 1,
+        "hi": 1,
+        "label": "POLY8",
+        "flags": [
+          "POOL"
+        ],
+        "fields": {
+          "assign": "pm_assign",
+          "chooser_type": "pm_chooser_type",
+          "ui_tick": "pm_ui_tick",
+          "leave": "pm_clear_extensions",
+          "pool_open": "pm_pool_choice_open",
+          "pool_left": "pm_pool_left",
+          "list_draw": "pm_lipm_draw"
+        }
+      },
+      "claims": [
+        "pm_claim_track",
+        "pm_claim_audio"
+      ],
+      "retarget": {
+        "mr_octnum": {
+          "unit": "polyphony",
+          "symbol": "poly_oct_number",
+          "guardLength": 6,
+          "guardSha256": "39b29b99d55cd7552b2cb2671f87dd935c7485ce486213824982681342c011e4",
+          "why": "POLY loads its own octave at 0x400449b8 and continues at 0x400449be, ev_octave_number's site, where its claim (entry 0) lets stock print it; the guard keeps to the load, whose 6 bytes are POLY's alone"
+        }
+      },
+      "dropUnits": [
+        "machine_registry"
+      ],
+      "dropCopies": [
+        "pm_name_replay",
+        "pm_main_replay",
+        "pm_edit_replay",
+        "pm_draw_replay"
+      ],
+      "why": "POLY8's shared controller (machine_registry, shared-machine.s) is the base's machine registry now; its pm_* chooser hooks and their stock replays are unreachable in the package (no site jumps there), so their four copies of registry-owned bytes go"
     },
-    {
-     "event": "ev_midi_note_off",
-     "fn": "mw_take_midi_note_off",
-     "order": 20,
-     "replaces": "mr_note_off"
+    "vector": {
+      "sources": {
+        "sdk/octabam/modules/vector/control.s": "4ea4778c545453ce37b2a106438b7a24460705295bef8ff7f9ab500787068bc0",
+        "sdk/octabam/modules/vector/manifest.py": "4d921f24256038797a99671534885b0bb9a27eaa79261b11136cf0a95a75af21"
+      },
+      "contribute": [
+        {
+          "to": "ot_machines",
+          "order": 30,
+          "data": "mw_machine",
+          "replaces": [
+            "st_validate",
+            "st_pool_title",
+            "st_list_draw",
+            "st_pool_open",
+            "st_machine_name",
+            "st_src_names",
+            "st_name_a",
+            "st_name_b",
+            "st_setup_row",
+            "st_chooser_row",
+            "st_setup_open",
+            "st_tick_hook",
+            "st_chooser_open",
+            "st_main_commit",
+            "st_src_commit",
+            "st_src_commit2",
+            "st_setup_edit6",
+            "st_setup_draw6",
+            "0x40079248",
+            "0x400585fa",
+            "0x4003c950",
+            "0x40078678",
+            "0x400786ce",
+            "0x40079904",
+            "0x400ce10e",
+            "0x400cf6fa",
+            "0x400cf702",
+            "0x400cf714"
+          ]
+        }
+      ],
+      "machine": {
+        "sig": "S2",
+        "lo": 1,
+        "hi": 2,
+        "label": "VECTOR",
+        "flags": [
+          "POOL",
+          "BACKING",
+          "SETUP_PAGE"
+        ],
+        "fields": {
+          "assign": "st_assign",
+          "chooser_type": "st_chooser_type",
+          "ui_tick": "st_ui_tick",
+          "pool_open": "st_pool_choice_open",
+          "pool_left": "st_pool_left",
+          "choice_left": "st_pool_choice_left",
+          "list_draw": "st_list_draw",
+          "validate": "vector_validate_part",
+          "setup_page": "st_setup_page",
+          "setup_knob": "st_setup_knob"
+        }
+      },
+      "dropCopies": [
+        "st_name_replay",
+        "st_main_replay",
+        "st_edit_replay",
+        "st_draw_replay"
+      ],
+      "why": "VECTOR's st_* chooser hooks and their stock replays are unreachable in the package; its registry functions are the descriptor's, and its SRC SETUP page 2 (st_setup_page, st_setup_knob, which its card build's st_setup_draw6 and st_setup_edit6 call) the SETUP_PAGE record's"
     },
-    {
-     "event": "ev_octave_key",
-     "fn": "mw_take_octave_key",
-     "order": 20,
-     "replaces": "mr_octkey"
+    "synth": {
+      "sources": {
+        "sdk/octabam/modules/synth/machine.s": "de9d849bf0b6e5d5ad747df32ae5806e7f9516674a14ac74b1c15d73d30d280a",
+        "sdk/octabam/modules/synth/manifest.py": "7854330aca001d2841de2fb384f0ca8adb7497db49dacc56da2815c1f444c0e6",
+        "sdk/octabam/modules/synth/registration.s": "dc59fba32b15230b20338266ce8f2b6b664152b8c104f50158526140bfbe80fb",
+        "sdk/octabam/modules/synth/upstream/quantizer/core.s": "2992b6c85cff440de03ae84eb22dee8b8a83a84f23e94b699404d28940b6f958",
+        "sdk/octabam/modules/synth/upstream/quantizer/keys.s": "e2ffdbfae34b0828794a4eb4cc229e3efcaed25dc953bf7c05c13f6e37f65587",
+        "sdk/octabam/modules/synth/upstream/quantizer/manifest.py": "e637e3718e4b65320b847ef0758e0d46800f8be6b8020290f89192c798c535ef",
+        "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s": "d1737168a1750f540b3dfbefdd2a64b11084013b9f7b71b31aa4f189d33a24c5",
+        "sdk/octabam/modules/synth/upstream/quantizer/scale.s": "82242c407847ac61a6f60fe15bdc5b0b4fc852bac82c39745b5c838ec9389c64",
+        "sdk/octabam/modules/synth/upstream/synth/manifest.py": "786154c440d71f372abb49f527d345d5d6d74e96959a4af2f3ce248683753314",
+        "sdk/octabam/modules/synth/upstream/synth/page.s": "25e2a0624fcc30ee3a8db5966954113119fb5942855042f765e664a2f8544a70",
+        "sdk/octabam/modules/synth/upstream/synth/poly.s": "db3cd8b0ca3dad25aebc1463c49e7a76dcef1cc34d00a965bc2fb7ac9006cfed"
+      },
+      "subscribe": [
+        {
+          "event": "ev_midi_note_on",
+          "fn": "mw_take_midi_note_on",
+          "order": 40,
+          "replaces": "po_mon"
+        },
+        {
+          "event": "ev_midi_note_off",
+          "fn": "mw_take_midi_note_off",
+          "order": 40,
+          "replaces": "po_moff"
+        },
+        {
+          "event": "ev_octave_key",
+          "fn": "mw_take_octave_key",
+          "order": 40,
+          "replaces": "qz_octkey"
+        },
+        {
+          "event": "ev_octave_number",
+          "fn": "mw_take_octave_number",
+          "order": 40,
+          "replaces": "qz_octnum"
+        },
+        {
+          "event": "ev_settings_sanitise",
+          "fn": "mw_take_settings_sanitise",
+          "order": 40,
+          "replaces": "qz_boot"
+        },
+        {
+          "event": "ev_project_defaults",
+          "fn": "mw_take_project_defaults",
+          "order": 40,
+          "replaces": "qz_defaults"
+        },
+        {
+          "event": "ev_keyboard_draw",
+          "fn": "mw_take_keyboard_draw",
+          "order": 40,
+          "replaces": "qz_octdraw"
+        },
+        {
+          "event": "ev_chromatic_release",
+          "fn": "mw_take_chromatic_release",
+          "order": 40,
+          "replaces": "qz_leg0"
+        },
+        {
+          "event": "ev_chromatic_held",
+          "fn": "mw_take_chromatic_held",
+          "order": 40,
+          "replaces": "qz_leg1"
+        },
+        {
+          "event": "ev_chromatic_pitch",
+          "fn": "mw_take_chromatic_pitch",
+          "order": 40,
+          "replaces": "qz_chrom"
+        },
+        {
+          "event": "ev_chromatic_trig",
+          "fn": "mw_take_chromatic_trig",
+          "order": 40,
+          "replaces": "qz_leg2"
+        },
+        {
+          "event": "ev_chromatic_record",
+          "fn": "mw_take_chromatic_record",
+          "order": 40,
+          "replaces": "qz_leg3"
+        },
+        {
+          "event": "ev_chromatic_recorded",
+          "fn": "mw_take_chromatic_recorded",
+          "order": 40,
+          "replaces": "qz_leg4"
+        },
+        {
+          "event": "ev_chromatic_locked",
+          "fn": "mw_take_chromatic_locked",
+          "order": 40,
+          "replaces": "qz_leg5"
+        },
+        {
+          "event": "ev_chromatic_index",
+          "fn": "mw_take_chromatic_index",
+          "order": 40,
+          "replaces": "qz_keyidx"
+        },
+        {
+          "event": "ev_plock_store",
+          "fn": "mw_take_plock_store",
+          "order": 40,
+          "replaces": "qz_plock"
+        },
+        {
+          "event": "ev_knob_store",
+          "fn": "mw_take_knob_store",
+          "order": 40,
+          "replaces": "qz_knob"
+        },
+        {
+          "event": "ev_project_load",
+          "fn": "mw_take_project_load",
+          "order": 40,
+          "replaces": "qz_ld_entry"
+        },
+        {
+          "event": "ev_project_line",
+          "fn": "mw_take_project_line",
+          "order": 40,
+          "replaces": "qz_ld_line"
+        },
+        {
+          "event": "ev_project_write",
+          "fn": "mw_take_project_write",
+          "order": 40,
+          "replaces": "qz_wr"
+        },
+        {
+          "event": "ev_fm_lfo_depth",
+          "fn": "mw_take_fm_lfo_depth",
+          "order": 40,
+          "replaces": "po_lfo3"
+        },
+        {
+          "event": "ev_fm_lfo_depth_frame",
+          "fn": "mw_take_fm_lfo_depth_frame",
+          "order": 40,
+          "replaces": "po_lfo3b"
+        },
+        {
+          "event": "ev_fm_lfo_page",
+          "fn": "mw_take_fm_lfo_page",
+          "order": 40,
+          "replaces": "po_lfopage"
+        },
+        {
+          "event": "ev_fm_amp_release",
+          "fn": "mw_take_fm_amp_release",
+          "order": 40,
+          "replaces": "po_rel"
+        },
+        {
+          "event": "ev_fm_transport_stop",
+          "fn": "mw_fm_transport_stop",
+          "order": 40,
+          "replaces": "po_stop"
+        },
+        {
+          "event": "ev_fm_sequencer_retrig",
+          "fn": "mw_take_fm_sequencer_retrig",
+          "order": 40,
+          "replaces": "po_retrig"
+        },
+        {
+          "event": "ev_fm_voice_kill",
+          "fn": "mw_take_fm_voice_kill",
+          "order": 40,
+          "replaces": "po_kill"
+        },
+        {
+          "event": "ev_midi_chromatic_on_gate",
+          "fn": "mw_midi_chromatic_on_gate",
+          "order": 40,
+          "replaces": "po_mgate"
+        },
+        {
+          "event": "ev_midi_chromatic_off_gate",
+          "fn": "mw_midi_chromatic_off_gate",
+          "order": 40,
+          "replaces": "po_mogate"
+        },
+        {
+          "event": "ev_midi_live_record_event",
+          "fn": "mw_take_midi_live_record_event",
+          "order": 40,
+          "replaces": "po_mrec"
+        },
+        {
+          "event": "ev_midi_live_record_trig",
+          "fn": "mw_take_midi_live_record_trig",
+          "order": 40,
+          "replaces": "po_mtrig"
+        },
+        {
+          "event": "ev_fm_amp_setup_stage",
+          "fn": "mw_take_fm_amp_setup_stage",
+          "order": 40,
+          "replaces": "po_ampstage"
+        },
+        {
+          "event": "ev_fm_amp_draw_names",
+          "fn": "mw_take_fm_amp_draw_names",
+          "order": 40,
+          "replaces": "po_ampdraw1"
+        },
+        {
+          "event": "ev_fm_amp_draw_nibbles_a",
+          "fn": "mw_take_fm_amp_draw_nibbles_a",
+          "order": 40,
+          "replaces": "po_ampdraw2"
+        },
+        {
+          "event": "ev_fm_amp_draw_nibbles_b",
+          "fn": "mw_take_fm_amp_draw_nibbles_b",
+          "order": 40,
+          "replaces": "po_ampdraw3"
+        },
+        {
+          "event": "ev_fm_amp_edit",
+          "fn": "mw_take_fm_amp_edit",
+          "order": 40,
+          "replaces": "po_ampedit"
+        },
+        {
+          "event": "ev_fm_amp_live_lane",
+          "fn": "mw_take_fm_amp_live_lane",
+          "order": 40,
+          "replaces": "po_amplane"
+        },
+        {
+          "event": "ev_fm_octave_func",
+          "fn": "mw_take_fm_octave_func",
+          "order": 40,
+          "replaces": "po_octave"
+        },
+        {
+          "event": "ev_fm_slot_assign",
+          "fn": "mw_take_fm_slot_assign",
+          "order": 40,
+          "replaces": "po_assign"
+        },
+        {
+          "event": "ev_fm_load_selector",
+          "fn": "mw_take_fm_load_selector",
+          "order": 40,
+          "replaces": "po_loadsel"
+        },
+        {
+          "event": "ev_fm_frame_source",
+          "fn": "mw_take_fm_frame_source",
+          "order": 40,
+          "replaces": "fm_source_dispatch"
+        },
+        {
+          "event": "ev_playback_page_resolve",
+          "fn": "mw_take_playback_page_resolve",
+          "order": 40,
+          "replaces": "pg_resolve"
+        }
+      ],
+      "contribute": [
+        {
+          "to": "ot_machines",
+          "order": 40,
+          "data": "mw_machine",
+          "replaces": [
+            "fm_machine_name",
+            "fm_src_names",
+            "fm_name_a",
+            "fm_name_b",
+            "fm_setup_row",
+            "fm_chooser_row",
+            "fm_setup_open",
+            "fm_tick_hook",
+            "fm_chooser_open",
+            "fm_resolve_pb",
+            "fm_main_commit",
+            "fm_src_commit",
+            "fm_src_commit2",
+            "fm_setup_edit6",
+            "fm_setup_draw6",
+            "fm_validate",
+            "0x40079248",
+            "0x400585fa",
+            "0x4003c950",
+            "0x40078678",
+            "0x400786ce",
+            "0x40079904",
+            "0x400d6438"
+          ]
+        },
+        {
+          "to": "ot_sequencer_rows",
+          "order": 40,
+          "data": "mw_sequencer_rows",
+          "replaces": [
+            "qz_draw",
+            "0x40065c7c"
+          ]
+        }
+      ],
+      "records": {
+        "mw_take_midi_note_on": [
+          null,
+          "po_mon"
+        ],
+        "mw_take_midi_note_off": [
+          null,
+          "po_moff"
+        ],
+        "mw_take_octave_key": [
+          null,
+          "qz_octkey"
+        ],
+        "mw_take_octave_number": [
+          null,
+          "qz_octnum"
+        ],
+        "mw_take_settings_sanitise": [
+          null,
+          "qz_boot"
+        ],
+        "mw_take_project_defaults": [
+          null,
+          "qz_defaults"
+        ],
+        "mw_take_keyboard_draw": [
+          null,
+          "qz_octdraw"
+        ],
+        "mw_take_chromatic_release": [
+          null,
+          "qz_leg0"
+        ],
+        "mw_take_chromatic_held": [
+          null,
+          "qz_leg1"
+        ],
+        "mw_take_chromatic_pitch": [
+          null,
+          "qz_chrom"
+        ],
+        "mw_take_chromatic_trig": [
+          null,
+          "qz_leg2"
+        ],
+        "mw_take_chromatic_record": [
+          null,
+          "qz_leg3"
+        ],
+        "mw_take_chromatic_recorded": [
+          null,
+          "qz_leg4"
+        ],
+        "mw_take_chromatic_locked": [
+          null,
+          "qz_leg5"
+        ],
+        "mw_take_chromatic_index": [
+          null,
+          "qz_keyidx"
+        ],
+        "mw_take_plock_store": [
+          null,
+          "qz_plock"
+        ],
+        "mw_take_knob_store": [
+          null,
+          "qz_knob"
+        ],
+        "mw_take_project_load": [
+          null,
+          "qz_ld_entry"
+        ],
+        "mw_take_project_line": [
+          null,
+          "qz_ld_line"
+        ],
+        "mw_take_project_write": [
+          null,
+          "qz_wr"
+        ],
+        "mw_take_fm_lfo_depth": [
+          null,
+          "po_lfo3"
+        ],
+        "mw_take_fm_lfo_depth_frame": [
+          null,
+          "po_lfo3b"
+        ],
+        "mw_take_fm_lfo_page": [
+          null,
+          "po_lfopage"
+        ],
+        "mw_take_fm_amp_release": [
+          null,
+          "po_rel"
+        ],
+        "mw_take_fm_sequencer_retrig": [
+          null,
+          "po_retrig"
+        ],
+        "mw_take_fm_voice_kill": [
+          null,
+          "po_kill"
+        ],
+        "mw_take_midi_live_record_event": [
+          null,
+          "po_mrec"
+        ],
+        "mw_take_midi_live_record_trig": [
+          null,
+          "po_mtrig"
+        ],
+        "mw_take_fm_amp_setup_stage": [
+          null,
+          "po_ampstage"
+        ],
+        "mw_take_fm_amp_draw_names": [
+          null,
+          "po_ampdraw1"
+        ],
+        "mw_take_fm_amp_draw_nibbles_a": [
+          null,
+          "po_ampdraw2"
+        ],
+        "mw_take_fm_amp_draw_nibbles_b": [
+          null,
+          "po_ampdraw3"
+        ],
+        "mw_take_fm_amp_edit": [
+          null,
+          "po_ampedit"
+        ],
+        "mw_take_fm_amp_live_lane": [
+          null,
+          "po_amplane"
+        ],
+        "mw_take_fm_octave_func": [
+          null,
+          "po_octave"
+        ],
+        "mw_take_fm_slot_assign": [
+          null,
+          "po_assign"
+        ],
+        "mw_take_fm_load_selector": [
+          null,
+          "po_loadsel"
+        ],
+        "mw_take_fm_frame_source": [
+          null,
+          "fm_source_dispatch"
+        ],
+        "mw_take_playback_page_resolve": [
+          null,
+          "pg_resolve"
+        ]
+      },
+      "retarget": {
+        "po_mtrig": {
+          "unit": "poly",
+          "symbol": "po_mtrig",
+          "padTo": 10,
+          "guardLength": 10,
+          "guardSha256": "77eaafa68e06beb974f9ba8fec19804e7601a2e326dbdf2aa5a6a62341741898",
+          "why": "ev_midi_live_record_trig keeps 10 stock bytes at 0x4006262a; the package detour must cover the site"
+        }
+      },
+      "machine": {
+        "sig": "FM",
+        "lo": 1,
+        "hi": 1,
+        "label": "FM SYNTH",
+        "flags": [
+          "PROTECT"
+        ],
+        "fields": {
+          "defaults": "fm_defaults",
+          "admit_track": "fm_admit_track",
+          "track_page": "fm_track_page",
+          "ui_tick": "fm_ui_tick",
+          "render": "sy_render"
+        }
+      },
+      "cpuPrice": 4,
+      "sequencer": {
+        "rows": [
+          [
+            "qz_lbl_scale",
+            "qz_get",
+            "qz_set"
+          ],
+          [
+            "qz_lbl_root",
+            "qz_get_root",
+            "qz_set_root"
+          ],
+          [
+            "qz_lbl_glide",
+            "qz_get_glide",
+            "qz_set_glide"
+          ]
+        ],
+        "tables": [
+          "SEQUENCER labels",
+          "SEQUENCER getters",
+          "SEQUENCER setters"
+        ]
+      },
+      "dropTables": [
+        "SEQUENCER labels",
+        "SEQUENCER getters",
+        "SEQUENCER setters"
+      ],
+      "why": "FM's fm_* chooser hooks are unreachable in the package; FM keeps its bundled quantizer complete and reaches every shared quantizer site through take events at order 40, before standalone Scale Quantizer",
+      "callbacks": {
+        "mw_fm_transport_stop": "fm_hook_transport_stop",
+        "mw_midi_chromatic_on_gate": "fm_hook_midi_chromatic_on_gate",
+        "mw_midi_chromatic_off_gate": "fm_hook_midi_chromatic_off_gate"
+      },
+      "dropRests": [
+        "0x40003ca4",
+        "0x4000d03e",
+        "0x4000b51a",
+        "0x4000b2c8",
+        "0x4000c634",
+        "0x4000685c",
+        "0x4000d514"
+      ]
     },
-    {
-     "event": "ev_octave_number",
-     "fn": "mw_take_octave_number",
-     "order": 20
+    "quantizer": {
+      "sources": {
+        "sdk/octabam/modules/quantizer/manifest.py": "785a132fa736d26ec9da160743f5f1c56f10e4661015088b1763bd8bba4ae3ca",
+        "sdk/octabam/modules/quantizer/upstream/quantizer/core.s": "655bf8cb893ecbe8ec167633322491ae89fdf498c818e172ad6ba34c3fc992c8",
+        "sdk/octabam/modules/quantizer/upstream/quantizer/keys.s": "e2ffdbfae34b0828794a4eb4cc229e3efcaed25dc953bf7c05c13f6e37f65587",
+        "sdk/octabam/modules/quantizer/upstream/quantizer/manifest.py": "bdfd9d1de96cc3a8ea07bb9ebed41db0107fa497501f32bf254c29df400e3016",
+        "sdk/octabam/modules/quantizer/upstream/quantizer/panel_transaction.inc.s": "e51d5d035e8561b27671ac751957756831988786b5b25163688cc066c36b9c79",
+        "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s": "c1a320ad9b807dc9af995e93fbd3e2bdd00324cff93889b016003138bf73e41d",
+        "sdk/octabam/modules/quantizer/upstream/quantizer/scale.s": "82242c407847ac61a6f60fe15bdc5b0b4fc852bac82c39745b5c838ec9389c64",
+        "sdk/octabam/modules/quantizer/upstream/quantizer/stock_guard.py": "5f1fe08ef5a4eb05cd772c9b65ee9f54c2371914a8360c8589109a9ce4308c2d"
+      },
+      "subscribe": [
+        {
+          "event": "ev_octave_key",
+          "fn": "mw_take_octave_key",
+          "order": 50,
+          "replaces": "qz_octkey"
+        },
+        {
+          "event": "ev_octave_number",
+          "fn": "mw_take_octave_number",
+          "order": 50,
+          "replaces": "qz_octnum"
+        },
+        {
+          "event": "ev_settings_sanitise",
+          "fn": "mw_take_settings_sanitise",
+          "order": 50,
+          "replaces": "qz_boot"
+        },
+        {
+          "event": "ev_project_defaults",
+          "fn": "mw_take_project_defaults",
+          "order": 50,
+          "replaces": "qz_defaults"
+        },
+        {
+          "event": "ev_keyboard_draw",
+          "fn": "mw_take_keyboard_draw",
+          "order": 50,
+          "replaces": "qz_octdraw"
+        },
+        {
+          "event": "ev_chromatic_release",
+          "fn": "mw_take_chromatic_release",
+          "order": 50,
+          "replaces": "qz_leg0"
+        },
+        {
+          "event": "ev_chromatic_held",
+          "fn": "mw_take_chromatic_held",
+          "order": 50,
+          "replaces": "qz_leg1"
+        },
+        {
+          "event": "ev_chromatic_pitch",
+          "fn": "mw_take_chromatic_pitch",
+          "order": 50,
+          "replaces": "qz_chrom"
+        },
+        {
+          "event": "ev_chromatic_trig",
+          "fn": "mw_take_chromatic_trig",
+          "order": 50,
+          "replaces": "qz_leg2"
+        },
+        {
+          "event": "ev_chromatic_record",
+          "fn": "mw_take_chromatic_record",
+          "order": 50,
+          "replaces": "qz_leg3"
+        },
+        {
+          "event": "ev_chromatic_recorded",
+          "fn": "mw_take_chromatic_recorded",
+          "order": 50,
+          "replaces": "qz_leg4"
+        },
+        {
+          "event": "ev_chromatic_locked",
+          "fn": "mw_take_chromatic_locked",
+          "order": 50,
+          "replaces": "qz_leg5"
+        },
+        {
+          "event": "ev_chromatic_index",
+          "fn": "mw_take_chromatic_index",
+          "order": 50,
+          "replaces": "qz_keyidx"
+        },
+        {
+          "event": "ev_plock_store",
+          "fn": "mw_take_plock_store",
+          "order": 50,
+          "replaces": "qz_plock"
+        },
+        {
+          "event": "ev_knob_store",
+          "fn": "mw_take_knob_store",
+          "order": 50,
+          "replaces": "qz_knob"
+        },
+        {
+          "event": "ev_project_load",
+          "fn": "mw_take_project_load",
+          "order": 50,
+          "replaces": "qz_ld_entry"
+        },
+        {
+          "event": "ev_project_line",
+          "fn": "mw_take_project_line",
+          "order": 50,
+          "replaces": "qz_ld_line"
+        },
+        {
+          "event": "ev_project_write",
+          "fn": "mw_take_project_write",
+          "order": 50,
+          "replaces": "qz_wr"
+        }
+      ],
+      "contribute": [
+        {
+          "to": "ot_sequencer_rows",
+          "order": 50,
+          "data": "mw_sequencer_rows",
+          "replaces": [
+            "qz_draw",
+            "0x40065c7c"
+          ]
+        }
+      ],
+      "records": {
+        "mw_take_octave_key": [
+          null,
+          "qz_octkey"
+        ],
+        "mw_take_octave_number": [
+          null,
+          "qz_octnum"
+        ],
+        "mw_take_settings_sanitise": [
+          null,
+          "qz_boot"
+        ],
+        "mw_take_project_defaults": [
+          null,
+          "qz_defaults"
+        ],
+        "mw_take_keyboard_draw": [
+          null,
+          "qz_octdraw"
+        ],
+        "mw_take_chromatic_release": [
+          null,
+          "qz_leg0"
+        ],
+        "mw_take_chromatic_held": [
+          null,
+          "qz_leg1"
+        ],
+        "mw_take_chromatic_pitch": [
+          null,
+          "qz_chrom"
+        ],
+        "mw_take_chromatic_trig": [
+          null,
+          "qz_leg2"
+        ],
+        "mw_take_chromatic_record": [
+          null,
+          "qz_leg3"
+        ],
+        "mw_take_chromatic_recorded": [
+          null,
+          "qz_leg4"
+        ],
+        "mw_take_chromatic_locked": [
+          null,
+          "qz_leg5"
+        ],
+        "mw_take_chromatic_index": [
+          null,
+          "qz_keyidx"
+        ],
+        "mw_take_plock_store": [
+          null,
+          "qz_plock"
+        ],
+        "mw_take_knob_store": [
+          null,
+          "qz_knob"
+        ],
+        "mw_take_project_load": [
+          null,
+          "qz_ld_entry"
+        ],
+        "mw_take_project_line": [
+          null,
+          "qz_ld_line"
+        ],
+        "mw_take_project_write": [
+          null,
+          "qz_wr"
+        ]
+      },
+      "sequencer": {
+        "rows": [
+          [
+            "qz_lbl_scale",
+            "qz_get",
+            "qz_set"
+          ],
+          [
+            "qz_lbl_root",
+            "qz_get_root",
+            "qz_set_root"
+          ],
+          [
+            "qz_lbl_glide",
+            "qz_get_glide",
+            "qz_set_glide"
+          ],
+          [
+            "qz_lbl_trk",
+            "qz_get_trk",
+            "qz_set_trk"
+          ],
+          [
+            "qz_lbl_fol",
+            "qz_get_fol",
+            "qz_set_fol"
+          ]
+        ],
+        "tables": [
+          "SEQUENCER labels",
+          "SEQUENCER getters",
+          "SEQUENCER setters"
+        ]
+      },
+      "dropTables": [
+        "SEQUENCER labels",
+        "SEQUENCER getters",
+        "SEQUENCER setters"
+      ],
+      "why": "Every Scale Quantizer site that FM Synth's bundled copy and POLY8 also hook is a take event (order 50) or the SEQUENCER table; the source's other hooks (qz_mknob, qz_mplock, qz_mkey, qz_mnote, qz_atrig, qz_mprev, qz_heldmark, and 2.21's qz_panel_stage, qz_panel_commit) meet no base event or site and stay guarded patches. The source brings five SEQUENCER rows (SCALE, ROOT, GLIDE, TRACK, FOLLOW), inside the table's eight contributed rows"
+    },
+    "analog-bassdrum": {
+      "sources": {
+        "sdk/octabam/modules/analog-bassdrum/control.s": "463dacf528e4996c7f21e97533391583329a2e3aabda95c87b7cd020dee7adb6",
+        "sdk/octabam/modules/analog-bassdrum/engine.s": "a6ff5f2fe90dbe5570512bbe54dede4c8c8f86c4ef4656fce4c57a9b600c4805",
+        "sdk/octabam/modules/analog-bassdrum/machine.s": "a33e4d36da6a14e7e856c7c7088be2820a40c7fb7014917983c729931eed55a3",
+        "sdk/octabam/modules/analog-bassdrum/manifest.py": "20fa1f744630354b3986a3ad82ac6a41744345796dc783891a4c9f0bd81c787e"
+      },
+      "contribute": [
+        {
+          "to": "ot_machines",
+          "order": 20,
+          "data": "mw_machine",
+          "replaces": [
+            "ab_pool_title",
+            "ab_list_draw",
+            "ab_pool_open",
+            "ab_machine_name",
+            "ab_src_names",
+            "ab_name_a",
+            "ab_name_b",
+            "ab_setup_row",
+            "ab_chooser_row",
+            "ab_setup_open",
+            "ab_tick_hook",
+            "ab_chooser_open",
+            "ab_resolve_pb",
+            "ab_main_commit",
+            "ab_src_commit",
+            "ab_src_commit2",
+            "ab_setup_edit6",
+            "ab_setup_draw6",
+            "ab_validate",
+            "0x40079248",
+            "0x400585fa",
+            "0x4003c950",
+            "0x40078678",
+            "0x400786ce",
+            "0x40079904",
+            "0x400d6438",
+            "0x400ce10e",
+            "0x400cf714"
+          ]
+        }
+      ],
+      "machine": {
+        "sig": "AB",
+        "lo": 1,
+        "hi": 1,
+        "label": "ANALOG BD",
+        "flags": [
+          "PROTECT",
+          "SETUP_ALL",
+          "LIST"
+        ],
+        "fields": {
+          "defaults": "ab_defaults",
+          "admit_track": "ab_admit_track",
+          "track_page": "ab_track_page",
+          "ui_tick": "ab_ui_tick",
+          "render": "ab_render"
+        }
+      },
+      "price": {
+        "voice": 0,
+        "engine": 0,
+        "kind": "executed",
+        "inEngine": true,
+        "source": "sdk/machines/octatrack/module-adapters/analog_bd_dsp_price.json"
+      },
+      "controller": "analog_bd_write_lease",
+      "lease": {
+        "feature": 4,
+        "functions": [
+          "ab_render",
+          "ab_lease_end"
+        ],
+        "why": "its packaged feature (dsp-sites.json) and the functions holding its one Begin and one End call (machine_lease_policy.py)"
+      },
+      "imports": [
+        "modwerk_controller_write_begin",
+        "modwerk_controller_write_end"
+      ],
+      "why": "Every Analog BD chooser, page and renderer seam is the base registry's. Since 0.1.6 it has no engine list (TYPE on SRC SETUP picks 808/909): without a pool it is a LIST machine: the base opens the track's window on the machine list, as for PICKUP, so the double tap shows the list at once. Its package links the analog-bd lane's controller (analog_bd_runtime.port: no writes to stock's descriptor row 5; analog_bd_write_lease.port: render only under the board's write lease, else the stock silent source), whose two lease functions are the exact base's exports. ab_type and ab_engine_right are not descriptor fields: both assume chooser row 5, and the registry's signature lookup and RIGHT dispatch do the same with the machine's actual row."
+    },
+    "cx-osc": {
+      "sources": {
+        "sdk/octatrack/modules/cx-osc/manifest.py": "e4bed0721ea4126deebe45245f401c214a81cbe927933230ce3a8da0e3a379e0",
+        "sdk/octatrack/modules/cx-osc/standalone/machine.s": "9b15fdef4dc24041b55592d06c32dc32ff005b441348056c16021018c7091423",
+        "sdk/octatrack/modules/cx-osc/standalone/poly.s": "e28763db90ce16b2043b5872212a4b7aa4a41dc60d5c349905217071af293e6e",
+        "sdk/octatrack/modules/cx-osc/upstream/cxosc/page.s": "f84e1e141d1fe9155e1b270795462618ded88660feab2b0a0e52120ea8c11332",
+        "sdk/octatrack/modules/cx-osc/cx_registration.s": "c366f566284fafb19f327d103dde974748580ffffce1add36c178fa800378590"
+      },
+      "why": "Listed (#2293): sources under sdk/octatrack/modules/cx-osc/. Subscribes to FM take hooks 69-90; configurator conflicts with synth."
     }
-   ],
-   "contribute": [
-    {
-     "to": "ot_machines",
-     "order": 10,
-     "data": "mw_machine",
-     "replaces": [
-      "mr_resolve_pb",
-      "mr_validate_hook",
-      "mr_pool_title",
-      "mr_list_draw",
-      "mr_pool_open",
-      "mr_machine_name",
-      "mr_src_names",
-      "mr_name_a",
-      "mr_name_b",
-      "mr_setup_row",
-      "mr_chooser_row",
-      "mr_setup_open",
-      "mr_tick_hook",
-      "mr_chooser_open",
-      "mr_main_commit",
-      "mr_src_commit",
-      "mr_src_commit2",
-      "mr_setup_edit6",
-      "mr_setup_draw6",
-      "0x40079248",
-      "0x400585fa",
-      "0x4003c950",
-      "0x4007865e",
-      "0x40078678",
-      "0x400786ce",
-      "0x40078c22",
-      "0x40078c28",
-      "0x40078cb0",
-      "0x40078cb6",
-      "0x40078d2e",
-      "0x40078d34",
-      "0x40078dee",
-      "0x40078df4",
-      "0x40078e7c",
-      "0x40078e82",
-      "0x40079904",
-      "0x4003a526",
-      "0x4003bff4",
-      "0x4003c8cc",
-      "0x4003d136",
-      "0x400585ec",
-      "0x400d6438",
-      "0x400ce10e",
-      "0x400cf6fa",
-      "0x400cf702",
-      "0x400cf714"
-     ]
-    }
-   ],
-   "records": {
-    "mw_take_midi_note_on": [
-     "pm_claim_track",
-     "poly_midi_note_on"
-    ],
-    "mw_take_midi_note_off": [
-     "pm_claim_track",
-     "poly_midi_note_off"
-    ],
-    "mw_take_octave_key": [
-     "pm_claim_audio",
-     "poly_octave_button"
-    ],
-    "mw_take_octave_number": [
-     "pm_claim_audio",
-     null
-    ]
-   },
-   "machine": {
-    "sig": "PL",
-    "lo": 1,
-    "hi": 1,
-    "label": "POLY8",
-    "flags": [
-     "POOL"
-    ],
-    "fields": {
-     "assign": "pm_assign",
-     "chooser_type": "pm_chooser_type",
-     "ui_tick": "pm_ui_tick",
-     "leave": "pm_clear_extensions",
-     "pool_open": "pm_pool_choice_open",
-     "pool_left": "pm_pool_left",
-     "list_draw": "pm_lipm_draw"
-    }
-   },
-   "claims": [
-    "pm_claim_track",
-    "pm_claim_audio"
-   ],
-   "retarget": {
-    "mr_octnum": {
-     "unit": "polyphony",
-     "symbol": "poly_oct_number",
-     "guardLength": 6,
-     "guardSha256": "39b29b99d55cd7552b2cb2671f87dd935c7485ce486213824982681342c011e4",
-     "why": "POLY loads its own octave at 0x400449b8 and continues at 0x400449be, ev_octave_number's site, where its claim (entry 0) lets stock print it; the guard keeps to the load, whose 6 bytes are POLY's alone"
-    }
-   },
-   "dropUnits": [
-    "machine_registry"
-   ],
-   "dropCopies": [
-    "pm_name_replay",
-    "pm_main_replay",
-    "pm_edit_replay",
-    "pm_draw_replay"
-   ],
-   "why": "POLY8's shared controller (machine_registry, shared-machine.s) is the base's machine registry now; its pm_* chooser hooks and their stock replays are unreachable in the package (no site jumps there), so their four copies of registry-owned bytes go"
-  },
-  "vector": {
-   "sources": {
-    "sdk/octabam/modules/vector/control.s": "4ea4778c545453ce37b2a106438b7a24460705295bef8ff7f9ab500787068bc0",
-    "sdk/octabam/modules/vector/manifest.py": "4d921f24256038797a99671534885b0bb9a27eaa79261b11136cf0a95a75af21"
-   },
-   "contribute": [
-    {
-     "to": "ot_machines",
-     "order": 30,
-     "data": "mw_machine",
-     "replaces": [
-      "st_validate",
-      "st_pool_title",
-      "st_list_draw",
-      "st_pool_open",
-      "st_machine_name",
-      "st_src_names",
-      "st_name_a",
-      "st_name_b",
-      "st_setup_row",
-      "st_chooser_row",
-      "st_setup_open",
-      "st_tick_hook",
-      "st_chooser_open",
-      "st_main_commit",
-      "st_src_commit",
-      "st_src_commit2",
-      "st_setup_edit6",
-      "st_setup_draw6",
-      "0x40079248",
-      "0x400585fa",
-      "0x4003c950",
-      "0x40078678",
-      "0x400786ce",
-      "0x40079904",
-      "0x400ce10e",
-      "0x400cf6fa",
-      "0x400cf702",
-      "0x400cf714"
-     ]
-    }
-   ],
-   "machine": {
-    "sig": "S2",
-    "lo": 1,
-    "hi": 2,
-    "label": "VECTOR",
-    "flags": [
-     "POOL",
-     "BACKING",
-     "SETUP_PAGE"
-    ],
-    "fields": {
-     "assign": "st_assign",
-     "chooser_type": "st_chooser_type",
-     "ui_tick": "st_ui_tick",
-     "pool_open": "st_pool_choice_open",
-     "pool_left": "st_pool_left",
-     "choice_left": "st_pool_choice_left",
-     "list_draw": "st_list_draw",
-     "validate": "vector_validate_part",
-     "setup_page": "st_setup_page",
-     "setup_knob": "st_setup_knob"
-    }
-   },
-   "dropCopies": [
-    "st_name_replay",
-    "st_main_replay",
-    "st_edit_replay",
-    "st_draw_replay"
-   ],
-   "why": "VECTOR's st_* chooser hooks and their stock replays are unreachable in the package; its registry functions are the descriptor's, and its SRC SETUP page 2 (st_setup_page, st_setup_knob, which its card build's st_setup_draw6 and st_setup_edit6 call) the SETUP_PAGE record's"
-  },
-  "synth": {
-   "sources": {
-    "sdk/octabam/modules/synth/machine.s": "de9d849bf0b6e5d5ad747df32ae5806e7f9516674a14ac74b1c15d73d30d280a",
-    "sdk/octabam/modules/synth/manifest.py": "7854330aca001d2841de2fb384f0ca8adb7497db49dacc56da2815c1f444c0e6",
-    "sdk/octabam/modules/synth/registration.s": "dc59fba32b15230b20338266ce8f2b6b664152b8c104f50158526140bfbe80fb",
-    "sdk/octabam/modules/synth/upstream/quantizer/core.s": "2992b6c85cff440de03ae84eb22dee8b8a83a84f23e94b699404d28940b6f958",
-    "sdk/octabam/modules/synth/upstream/quantizer/keys.s": "e2ffdbfae34b0828794a4eb4cc229e3efcaed25dc953bf7c05c13f6e37f65587",
-    "sdk/octabam/modules/synth/upstream/quantizer/manifest.py": "e637e3718e4b65320b847ef0758e0d46800f8be6b8020290f89192c798c535ef",
-    "sdk/octabam/modules/synth/upstream/quantizer/quantizer.s": "d1737168a1750f540b3dfbefdd2a64b11084013b9f7b71b31aa4f189d33a24c5",
-    "sdk/octabam/modules/synth/upstream/quantizer/scale.s": "82242c407847ac61a6f60fe15bdc5b0b4fc852bac82c39745b5c838ec9389c64",
-    "sdk/octabam/modules/synth/upstream/synth/manifest.py": "786154c440d71f372abb49f527d345d5d6d74e96959a4af2f3ce248683753314",
-    "sdk/octabam/modules/synth/upstream/synth/page.s": "25e2a0624fcc30ee3a8db5966954113119fb5942855042f765e664a2f8544a70",
-    "sdk/octabam/modules/synth/upstream/synth/poly.s": "db3cd8b0ca3dad25aebc1463c49e7a76dcef1cc34d00a965bc2fb7ac9006cfed"
-   },
-   "subscribe": [
-    {
-     "event": "ev_midi_note_on",
-     "fn": "mw_take_midi_note_on",
-     "order": 40,
-     "replaces": "po_mon"
-    },
-    {
-     "event": "ev_midi_note_off",
-     "fn": "mw_take_midi_note_off",
-     "order": 40,
-     "replaces": "po_moff"
-    },
-    {
-     "event": "ev_octave_key",
-     "fn": "mw_take_octave_key",
-     "order": 40,
-     "replaces": "qz_octkey"
-    },
-    {
-     "event": "ev_octave_number",
-     "fn": "mw_take_octave_number",
-     "order": 40,
-     "replaces": "qz_octnum"
-    },
-    {
-     "event": "ev_settings_sanitise",
-     "fn": "mw_take_settings_sanitise",
-     "order": 40,
-     "replaces": "qz_boot"
-    },
-    {
-     "event": "ev_project_defaults",
-     "fn": "mw_take_project_defaults",
-     "order": 40,
-     "replaces": "qz_defaults"
-    },
-    {
-     "event": "ev_keyboard_draw",
-     "fn": "mw_take_keyboard_draw",
-     "order": 40,
-     "replaces": "qz_octdraw"
-    },
-    {
-     "event": "ev_chromatic_release",
-     "fn": "mw_take_chromatic_release",
-     "order": 40,
-     "replaces": "qz_leg0"
-    },
-    {
-     "event": "ev_chromatic_held",
-     "fn": "mw_take_chromatic_held",
-     "order": 40,
-     "replaces": "qz_leg1"
-    },
-    {
-     "event": "ev_chromatic_pitch",
-     "fn": "mw_take_chromatic_pitch",
-     "order": 40,
-     "replaces": "qz_chrom"
-    },
-    {
-     "event": "ev_chromatic_trig",
-     "fn": "mw_take_chromatic_trig",
-     "order": 40,
-     "replaces": "qz_leg2"
-    },
-    {
-     "event": "ev_chromatic_record",
-     "fn": "mw_take_chromatic_record",
-     "order": 40,
-     "replaces": "qz_leg3"
-    },
-    {
-     "event": "ev_chromatic_recorded",
-     "fn": "mw_take_chromatic_recorded",
-     "order": 40,
-     "replaces": "qz_leg4"
-    },
-    {
-     "event": "ev_chromatic_locked",
-     "fn": "mw_take_chromatic_locked",
-     "order": 40,
-     "replaces": "qz_leg5"
-    },
-    {
-     "event": "ev_chromatic_index",
-     "fn": "mw_take_chromatic_index",
-     "order": 40,
-     "replaces": "qz_keyidx"
-    },
-    {
-     "event": "ev_plock_store",
-     "fn": "mw_take_plock_store",
-     "order": 40,
-     "replaces": "qz_plock"
-    },
-    {
-     "event": "ev_knob_store",
-     "fn": "mw_take_knob_store",
-     "order": 40,
-     "replaces": "qz_knob"
-    },
-    {
-     "event": "ev_project_load",
-     "fn": "mw_take_project_load",
-     "order": 40,
-     "replaces": "qz_ld_entry"
-    },
-    {
-     "event": "ev_project_line",
-     "fn": "mw_take_project_line",
-     "order": 40,
-     "replaces": "qz_ld_line"
-    },
-    {
-     "event": "ev_project_write",
-     "fn": "mw_take_project_write",
-     "order": 40,
-     "replaces": "qz_wr"
-    }
-   ],
-   "contribute": [
-    {
-     "to": "ot_machines",
-     "order": 40,
-     "data": "mw_machine",
-     "replaces": [
-      "fm_machine_name",
-      "fm_src_names",
-      "fm_name_a",
-      "fm_name_b",
-      "fm_setup_row",
-      "fm_chooser_row",
-      "fm_setup_open",
-      "fm_tick_hook",
-      "fm_chooser_open",
-      "fm_resolve_pb",
-      "fm_main_commit",
-      "fm_src_commit",
-      "fm_src_commit2",
-      "fm_setup_edit6",
-      "fm_setup_draw6",
-      "fm_validate",
-      "0x40079248",
-      "0x400585fa",
-      "0x4003c950",
-      "0x40078678",
-      "0x400786ce",
-      "0x40079904",
-      "0x400d6438"
-     ]
-    },
-    {
-     "to": "ot_sequencer_rows",
-     "order": 40,
-     "data": "mw_sequencer_rows",
-     "replaces": [
-      "qz_draw",
-      "0x40065c7c"
-     ]
-    }
-   ],
-   "records": {
-    "mw_take_midi_note_on": [
-     null,
-     "po_mon"
-    ],
-    "mw_take_midi_note_off": [
-     null,
-     "po_moff"
-    ],
-    "mw_take_octave_key": [
-     null,
-     "qz_octkey"
-    ],
-    "mw_take_octave_number": [
-     null,
-     "qz_octnum"
-    ],
-    "mw_take_settings_sanitise": [
-     null,
-     "qz_boot"
-    ],
-    "mw_take_project_defaults": [
-     null,
-     "qz_defaults"
-    ],
-    "mw_take_keyboard_draw": [
-     null,
-     "qz_octdraw"
-    ],
-    "mw_take_chromatic_release": [
-     null,
-     "qz_leg0"
-    ],
-    "mw_take_chromatic_held": [
-     null,
-     "qz_leg1"
-    ],
-    "mw_take_chromatic_pitch": [
-     null,
-     "qz_chrom"
-    ],
-    "mw_take_chromatic_trig": [
-     null,
-     "qz_leg2"
-    ],
-    "mw_take_chromatic_record": [
-     null,
-     "qz_leg3"
-    ],
-    "mw_take_chromatic_recorded": [
-     null,
-     "qz_leg4"
-    ],
-    "mw_take_chromatic_locked": [
-     null,
-     "qz_leg5"
-    ],
-    "mw_take_chromatic_index": [
-     null,
-     "qz_keyidx"
-    ],
-    "mw_take_plock_store": [
-     null,
-     "qz_plock"
-    ],
-    "mw_take_knob_store": [
-     null,
-     "qz_knob"
-    ],
-    "mw_take_project_load": [
-     null,
-     "qz_ld_entry"
-    ],
-    "mw_take_project_line": [
-     null,
-     "qz_ld_line"
-    ],
-    "mw_take_project_write": [
-     null,
-     "qz_wr"
-    ]
-   },
-   "machine": {
-    "sig": "FM",
-    "lo": 1,
-    "hi": 1,
-    "label": "FM SYNTH",
-    "flags": [
-     "PROTECT"
-    ],
-    "fields": {
-     "defaults": "fm_defaults",
-     "admit_track": "fm_admit_track",
-     "track_page": "fm_track_page",
-     "ui_tick": "fm_ui_tick",
-     "render": "sy_render"
-    }
-   },
-   "cpuPrice": 4,
-   "sequencer": {
-    "rows": [
-     [
-      "qz_lbl_scale",
-      "qz_get",
-      "qz_set"
-     ],
-     [
-      "qz_lbl_root",
-      "qz_get_root",
-      "qz_set_root"
-     ],
-     [
-      "qz_lbl_glide",
-      "qz_get_glide",
-      "qz_set_glide"
-     ]
-    ],
-    "tables": [
-     "SEQUENCER labels",
-     "SEQUENCER getters",
-     "SEQUENCER setters"
-    ]
-   },
-   "dropTables": [
-    "SEQUENCER labels",
-    "SEQUENCER getters",
-    "SEQUENCER setters"
-   ],
-   "why": "FM's fm_* chooser hooks are unreachable in the package; FM keeps its bundled quantizer complete and reaches every shared quantizer site through take events at order 40, before standalone Scale Quantizer"
-  },
-  "quantizer": {
-   "sources": {
-    "sdk/octabam/modules/quantizer/manifest.py": "785a132fa736d26ec9da160743f5f1c56f10e4661015088b1763bd8bba4ae3ca",
-    "sdk/octabam/modules/quantizer/upstream/quantizer/core.s": "655bf8cb893ecbe8ec167633322491ae89fdf498c818e172ad6ba34c3fc992c8",
-    "sdk/octabam/modules/quantizer/upstream/quantizer/keys.s": "e2ffdbfae34b0828794a4eb4cc229e3efcaed25dc953bf7c05c13f6e37f65587",
-    "sdk/octabam/modules/quantizer/upstream/quantizer/manifest.py": "bdfd9d1de96cc3a8ea07bb9ebed41db0107fa497501f32bf254c29df400e3016",
-    "sdk/octabam/modules/quantizer/upstream/quantizer/panel_transaction.inc.s": "e51d5d035e8561b27671ac751957756831988786b5b25163688cc066c36b9c79",
-    "sdk/octabam/modules/quantizer/upstream/quantizer/quantizer.s": "c1a320ad9b807dc9af995e93fbd3e2bdd00324cff93889b016003138bf73e41d",
-    "sdk/octabam/modules/quantizer/upstream/quantizer/scale.s": "82242c407847ac61a6f60fe15bdc5b0b4fc852bac82c39745b5c838ec9389c64",
-    "sdk/octabam/modules/quantizer/upstream/quantizer/stock_guard.py": "5f1fe08ef5a4eb05cd772c9b65ee9f54c2371914a8360c8589109a9ce4308c2d"
-   },
-   "subscribe": [
-    {
-     "event": "ev_octave_key",
-     "fn": "mw_take_octave_key",
-     "order": 50,
-     "replaces": "qz_octkey"
-    },
-    {
-     "event": "ev_octave_number",
-     "fn": "mw_take_octave_number",
-     "order": 50,
-     "replaces": "qz_octnum"
-    },
-    {
-     "event": "ev_settings_sanitise",
-     "fn": "mw_take_settings_sanitise",
-     "order": 50,
-     "replaces": "qz_boot"
-    },
-    {
-     "event": "ev_project_defaults",
-     "fn": "mw_take_project_defaults",
-     "order": 50,
-     "replaces": "qz_defaults"
-    },
-    {
-     "event": "ev_keyboard_draw",
-     "fn": "mw_take_keyboard_draw",
-     "order": 50,
-     "replaces": "qz_octdraw"
-    },
-    {
-     "event": "ev_chromatic_release",
-     "fn": "mw_take_chromatic_release",
-     "order": 50,
-     "replaces": "qz_leg0"
-    },
-    {
-     "event": "ev_chromatic_held",
-     "fn": "mw_take_chromatic_held",
-     "order": 50,
-     "replaces": "qz_leg1"
-    },
-    {
-     "event": "ev_chromatic_pitch",
-     "fn": "mw_take_chromatic_pitch",
-     "order": 50,
-     "replaces": "qz_chrom"
-    },
-    {
-     "event": "ev_chromatic_trig",
-     "fn": "mw_take_chromatic_trig",
-     "order": 50,
-     "replaces": "qz_leg2"
-    },
-    {
-     "event": "ev_chromatic_record",
-     "fn": "mw_take_chromatic_record",
-     "order": 50,
-     "replaces": "qz_leg3"
-    },
-    {
-     "event": "ev_chromatic_recorded",
-     "fn": "mw_take_chromatic_recorded",
-     "order": 50,
-     "replaces": "qz_leg4"
-    },
-    {
-     "event": "ev_chromatic_locked",
-     "fn": "mw_take_chromatic_locked",
-     "order": 50,
-     "replaces": "qz_leg5"
-    },
-    {
-     "event": "ev_chromatic_index",
-     "fn": "mw_take_chromatic_index",
-     "order": 50,
-     "replaces": "qz_keyidx"
-    },
-    {
-     "event": "ev_plock_store",
-     "fn": "mw_take_plock_store",
-     "order": 50,
-     "replaces": "qz_plock"
-    },
-    {
-     "event": "ev_knob_store",
-     "fn": "mw_take_knob_store",
-     "order": 50,
-     "replaces": "qz_knob"
-    },
-    {
-     "event": "ev_project_load",
-     "fn": "mw_take_project_load",
-     "order": 50,
-     "replaces": "qz_ld_entry"
-    },
-    {
-     "event": "ev_project_line",
-     "fn": "mw_take_project_line",
-     "order": 50,
-     "replaces": "qz_ld_line"
-    },
-    {
-     "event": "ev_project_write",
-     "fn": "mw_take_project_write",
-     "order": 50,
-     "replaces": "qz_wr"
-    }
-   ],
-   "contribute": [
-    {
-     "to": "ot_sequencer_rows",
-     "order": 50,
-     "data": "mw_sequencer_rows",
-     "replaces": [
-      "qz_draw",
-      "0x40065c7c"
-     ]
-    }
-   ],
-   "records": {
-    "mw_take_octave_key": [
-     null,
-     "qz_octkey"
-    ],
-    "mw_take_octave_number": [
-     null,
-     "qz_octnum"
-    ],
-    "mw_take_settings_sanitise": [
-     null,
-     "qz_boot"
-    ],
-    "mw_take_project_defaults": [
-     null,
-     "qz_defaults"
-    ],
-    "mw_take_keyboard_draw": [
-     null,
-     "qz_octdraw"
-    ],
-    "mw_take_chromatic_release": [
-     null,
-     "qz_leg0"
-    ],
-    "mw_take_chromatic_held": [
-     null,
-     "qz_leg1"
-    ],
-    "mw_take_chromatic_pitch": [
-     null,
-     "qz_chrom"
-    ],
-    "mw_take_chromatic_trig": [
-     null,
-     "qz_leg2"
-    ],
-    "mw_take_chromatic_record": [
-     null,
-     "qz_leg3"
-    ],
-    "mw_take_chromatic_recorded": [
-     null,
-     "qz_leg4"
-    ],
-    "mw_take_chromatic_locked": [
-     null,
-     "qz_leg5"
-    ],
-    "mw_take_chromatic_index": [
-     null,
-     "qz_keyidx"
-    ],
-    "mw_take_plock_store": [
-     null,
-     "qz_plock"
-    ],
-    "mw_take_knob_store": [
-     null,
-     "qz_knob"
-    ],
-    "mw_take_project_load": [
-     null,
-     "qz_ld_entry"
-    ],
-    "mw_take_project_line": [
-     null,
-     "qz_ld_line"
-    ],
-    "mw_take_project_write": [
-     null,
-     "qz_wr"
-    ]
-   },
-   "sequencer": {
-    "rows": [
-     [
-      "qz_lbl_scale",
-      "qz_get",
-      "qz_set"
-     ],
-     [
-      "qz_lbl_root",
-      "qz_get_root",
-      "qz_set_root"
-     ],
-     [
-      "qz_lbl_glide",
-      "qz_get_glide",
-      "qz_set_glide"
-     ],
-     [
-      "qz_lbl_trk",
-      "qz_get_trk",
-      "qz_set_trk"
-     ],
-     [
-      "qz_lbl_fol",
-      "qz_get_fol",
-      "qz_set_fol"
-     ]
-    ],
-    "tables": [
-     "SEQUENCER labels",
-     "SEQUENCER getters",
-     "SEQUENCER setters"
-    ]
-   },
-   "dropTables": [
-    "SEQUENCER labels",
-    "SEQUENCER getters",
-    "SEQUENCER setters"
-   ],
-   "why": "Every Scale Quantizer site that FM Synth's bundled copy and POLY8 also hook is a take event (order 50) or the SEQUENCER table; the source's other hooks (qz_mknob, qz_mplock, qz_mkey, qz_mnote, qz_atrig, qz_mprev, qz_heldmark, and 2.21's qz_panel_stage, qz_panel_commit) meet no base event or site and stay guarded patches. The source brings five SEQUENCER rows (SCALE, ROOT, GLIDE, TRACK, FOLLOW), inside the table's eight contributed rows"
-  },
-  "analog-bassdrum": {
-   "sources": {
-    "sdk/octabam/modules/analog-bassdrum/control.s": "463dacf528e4996c7f21e97533391583329a2e3aabda95c87b7cd020dee7adb6",
-    "sdk/octabam/modules/analog-bassdrum/engine.s": "a6ff5f2fe90dbe5570512bbe54dede4c8c8f86c4ef4656fce4c57a9b600c4805",
-    "sdk/octabam/modules/analog-bassdrum/machine.s": "a33e4d36da6a14e7e856c7c7088be2820a40c7fb7014917983c729931eed55a3",
-    "sdk/octabam/modules/analog-bassdrum/manifest.py": "20fa1f744630354b3986a3ad82ac6a41744345796dc783891a4c9f0bd81c787e"
-   },
-   "contribute": [
-    {
-     "to": "ot_machines",
-     "order": 20,
-     "data": "mw_machine",
-     "replaces": [
-      "ab_pool_title",
-      "ab_list_draw",
-      "ab_pool_open",
-      "ab_machine_name",
-      "ab_src_names",
-      "ab_name_a",
-      "ab_name_b",
-      "ab_setup_row",
-      "ab_chooser_row",
-      "ab_setup_open",
-      "ab_tick_hook",
-      "ab_chooser_open",
-      "ab_resolve_pb",
-      "ab_main_commit",
-      "ab_src_commit",
-      "ab_src_commit2",
-      "ab_setup_edit6",
-      "ab_setup_draw6",
-      "ab_validate",
-      "0x40079248",
-      "0x400585fa",
-      "0x4003c950",
-      "0x40078678",
-      "0x400786ce",
-      "0x40079904",
-      "0x400d6438",
-      "0x400ce10e",
-      "0x400cf714"
-     ]
-    }
-   ],
-   "machine": {
-    "sig": "AB",
-    "lo": 1,
-    "hi": 1,
-    "label": "ANALOG BD",
-    "flags": [
-     "PROTECT",
-     "SETUP_ALL",
-     "LIST"
-    ],
-    "fields": {
-     "defaults": "ab_defaults",
-     "admit_track": "ab_admit_track",
-     "track_page": "ab_track_page",
-     "ui_tick": "ab_ui_tick",
-     "render": "ab_render"
-    }
-   },
-   "price": {
-    "voice": 0,
-    "engine": 0,
-    "kind": "executed",
-    "inEngine": true,
-    "source": "sdk/machines/octatrack/module-adapters/analog_bd_dsp_price.json"
-   },
-   "controller": "analog_bd_write_lease",
-   "lease": {"feature": 4, "functions": ["ab_render", "ab_lease_end"], "why": "its packaged feature (dsp-sites.json) and the functions holding its one Begin and one End call (machine_lease_policy.py)"},
-   "imports": [
-    "modwerk_controller_write_begin",
-    "modwerk_controller_write_end"
-   ],
-   "why": "Every Analog BD chooser, page and renderer seam is the base registry's. Since 0.1.6 it has no engine list (TYPE on SRC SETUP picks 808/909): without a pool it is a LIST machine: the base opens the track's window on the machine list, as for PICKUP, so the double tap shows the list at once. Its package links the analog-bd lane's controller (analog_bd_runtime.port: no writes to stock's descriptor row 5; analog_bd_write_lease.port: render only under the board's write lease, else the stock silent source), whose two lease functions are the exact base's exports. ab_type and ab_engine_right are not descriptor fields: both assume chooser row 5, and the registry's signature lookup and RIGHT dispatch do the same with the machine's actual row."
   }
- }
 }
