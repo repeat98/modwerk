@@ -21,9 +21,11 @@ The trial's log: no crash, stall, freeze or skipped track (`device.mjs try` verd
 
 The trial's log: no crash, stall, freeze or skipped track.
 
+**4 December 2026, MKI, same build (`07c177fc`), a second RAM trial, rolled back.** Reported by the developer: with MASTER TRACK on, T1–T7's PLAYBACK and AMP pages were stock's for their machines; with MASTER TRACK off, T8's PLAYBACK and AMP pages were stock's for its machine; turned back on, T8 showed this module's two pages again. The machines on each track were not recorded.
+
 An earlier trial the same day (`9f8e33d6`, built on FLEX's page) opened the page with numbers for INAB and names that crowded their frames; that is why the page is now THRU's.
 
-Not tested: T1–T7's PLAYBACK and AMP pages and T8's with MASTER TRACK off under this build (the detour returns stock's path for them), LFOs on these slots, scenes, saving and reloading a project, the sound (no DSP part yet).
+Not tested: LFOs on these slots, scenes, saving and reloading a project, the sound (no DSP part yet).
 
 ## Stock flows
 
