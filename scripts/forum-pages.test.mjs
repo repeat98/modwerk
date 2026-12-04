@@ -55,7 +55,7 @@ it('wraps long titles on word boundaries and renders a 1200 × 630 card', async 
   expect([meta.width, meta.height, meta.format]).toEqual([1200, 630, 'jpeg'])
 })
 
-it('emits the canonical page and plain ID alias, and skips the forum when the API is unreachable', async () => {
+it('emits the forum page, each canonical thread page and plain ID alias, and only the forum page when the API is unreachable', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ threads: [thread, { ...thread, id: 'module-miniverb', title: 'Miniverb discussion' }, { id: '../x', title: 'bad' }] })))
   const plugin = forumPages(api)
   plugin.configResolved({ root: fileURLToPath(new URL('../', import.meta.url)), base: './' })
@@ -63,9 +63,15 @@ it('emits the canonical page and plain ID alias, and skips the forum when the AP
   await plugin.generateBundle.call({ emitFile(asset) { assets.push(asset) }, warn(message) { warnings.push(message) } }, {}, { 'index.html': { type: 'asset', source: html } })
   expect(String(fetch.mock.calls[0][0])).toBe('https://community.example.test/api/forum/pages.json')
   const names = assets.map(asset => asset.fileName)
-  expect(names.filter(name => !name.startsWith('forum-thumbnails/'))).toEqual(['forum/thread/' + id + '-granular-pad-from-tapehead/index.html', 'forum/thread/' + id + '/index.html', 'forum/thread/module-miniverb/index.html'])
+  expect(names.filter(name => !name.startsWith('forum-thumbnails/'))).toEqual(['forum/index.html', 'forum/thread/' + id + '-granular-pad-from-tapehead/index.html', 'forum/thread/' + id + '/index.html', 'forum/thread/module-miniverb/index.html'])
+  const forum = String(assets[0].source)
+  expect(forum).toContain('<link rel="canonical" href="https://modwerk.app/forum/" />')
+  expect(forum).toContain('<base href="../" />')
+  expect(forum).toContain('<h1>Forum</h1>')
+  expect(forum).toContain('href="https://modwerk.app/forum/thread/' + id + '-granular-pad-from-tapehead/"')
+  expect(forum).not.toContain('../x')
   expect(names.filter(name => name.startsWith('forum-thumbnails/'))).toHaveLength(2)
-  const pages = assets.filter(asset => asset.fileName.endsWith('index.html'))
+  const pages = assets.filter(asset => asset.fileName.startsWith('forum/thread/'))
   expect(pages[0].source).toBe(pages[1].source)
   expect(pages[0].source).toContain('forum-thumbnails/' + id + '-')
   expect(warnings).toEqual([])
@@ -74,6 +80,10 @@ it('emits the canonical page and plain ID alias, and skips the forum when the AP
   expect(await fetchForumThreads(api, message => warnings.push(message))).toEqual([])
   expect(warnings).toEqual(['Forum thread pages were skipped: connect ECONNREFUSED'])
   const offline = []
-  await forumPages(undefined).generateBundle.call({ emitFile(asset) { offline.push(asset) }, warn() {} }, {}, { 'index.html': { type: 'asset', source: html } })
-  expect(offline).toEqual([])
+  const unreachable = forumPages(undefined)
+  unreachable.configResolved({ base: './' })
+  await unreachable.generateBundle.call({ emitFile(asset) { offline.push(asset) }, warn() {} }, {}, { 'index.html': { type: 'asset', source: html } })
+  // The forum route is a path, so its page is emitted without threads rather than left to the 404 page.
+  expect(offline.map(asset => asset.fileName)).toEqual(['forum/index.html'])
+  expect(offline[0].source).toContain('<h1>Forum</h1>')
 })

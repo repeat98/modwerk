@@ -16363,7 +16363,13 @@
           "Turn LANE to PLCK, pick another parameter with D, set its own PULS and ROT, then [YES]: that parameter gets locks on its own rhythm.",
           "On PTCH or NOTE, press [RIGHT] for Harmony: scale, root, phrase and jump shape pitch locks; on MIDI tracks, add voices and chords.",
           "Press [FUNC] + [BANK] to clear locks or trigs on the track. [NO] closes SEQ."
-        ]
+        ],
+        "externalGuide": {
+          "url": "https://ilia-murzinov.github.io/octabam/reference/modules/seq.html",
+          "label": "Full usage guide on octabam",
+          "note": "SEQ is a deep module, and its full guide is too long for this page.",
+          "detail": "Covers lanes, Harmony, phrase types and examples. This build lists page-1 lock destinations only."
+        }
       },
       "controls": [],
       "compatibility": {
@@ -17985,6 +17991,413 @@
         "spdx": "MIT",
         "file": "LICENSE",
         "declaration": "Original code by Andrey Sidorkin (MIT). No Elektron firmware, extracted routines or tables: stock addresses and instruction hashes only."
+      },
+      "media": []
+    },
+    {
+      "schemaVersion": 2,
+      "id": "defrost",
+      "key": "DEFROST",
+      "name": "Defrost",
+      "version": "0.1.0-experimental",
+      "category": "playback",
+      "access": {
+        "location": "No page: it acts on STOP and on a Part change.",
+        "steps": [
+          "Freeze an echo on FX2 (DELAY, LOCK on or FB 127).",
+          "Press STOP once: the loop dies away over a few repeats.",
+          "Press PLAY: the track's own feedback is back."
+        ],
+        "screenshots": [],
+        "noUiReason": "Defrost draws nothing and takes no key: it acts on its own when the transport stops or the Part changes, and its effect is heard only."
+      },
+      "author": {
+        "github": "Andrey-Sidorkin",
+        "credits": [
+          "Andrey-Sidorkin"
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "DEFROST",
+        "family": "Fixes",
+        "summary": "A frozen Echo Freeze Delay dies away on STOP instead of looping on.",
+        "overview": "On STOP, a DELAY on FX2 that would loop forever (LOCK on, or FB 127) gets FB 60 for 20 s or until PLAY, so it plays out like a normal echo tail. On a Part change, where stock breaks the echo off anyway, it ends after one clean repeat. Nothing is saved; the track's own feedback comes back by itself.",
+        "highlights": [
+          "STOP ends a frozen echo like a normal tail",
+          "PLAY brings the track's own feedback back",
+          "A Part change ends the echo in one clean repeat",
+          "No page, no setting, no key taken"
+        ],
+        "usage": [
+          "Install it with your set, freeze an echo on FX2 as usual, and press STOP once."
+        ]
+      },
+      "controls": [],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "FX2",
+        "conflicts": [],
+        "uiClaims": [],
+        "limitations": [
+          "A Part change cannot fade like STOP: stock breaks the echo off; Defrost makes it one clean repeat.",
+          "Removed during a hold (up to 20 s), the low FB stays on the track until FB is turned or a locked trig sets it."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-02",
+        "storage": {
+          "label": "ColdFire code",
+          "display": "912 bytes",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "npm run module:dev -- defrost --build-only: one ColdFire unit (792 bytes), 60 bytes of state, one runtime hook, no stock-code sites, no DSP code.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "ColdFire worst tick",
+          "display": "30000 cycles/event",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "A few reads per track each 60 Hz UI tick; writes only while a hold ramps or ends. Nothing per sample or frame.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "UI task: the 60 Hz module_tick.",
+          "cpu": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "A few compares per track per UI tick; the CPU meter did not move.",
+            "source": "TESTING.md"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "No DSP code: it only writes FX2 FB values stock already uses.",
+            "source": "manifest.py"
+          },
+          "memory": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "An 0.8 KB unit and 60 bytes of state.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-02",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 46c30886 of base 0.8.2, MKI, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 56.3 % before, 56.3 % installed and used nowhere; CPU meter 65.2 % before, 65.2 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "Host gate (verify.py, 35 checks). On the developer's MKI (OS 1.40C) over USB: the STOP tail, PLAY and Part changes heard over many trials on base 0.8.2 (twin and flashed). Release run, 2 December 2026: npm run test:procedure on package 76244f07, steps 1-10 passed on the development twin 46c30886 of base 0.8.2; a 20-cycle PLAY/STOP/Part-change stress run with no fault; a Part change to LOFI read and heard: nothing written once LOFI took FX2. The developer's own stage (package 50e1e0b4) reported working.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "a0ae80f0d508374a4428df52fac787586d1d0c86",
+        "gates": [
+          "modules/defrost/verify.py"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "On T1 set FX2 to DELAY, FB 127, and play a pattern with a one-shot trig on T1 until the echo loops.",
+                "Press STOP: the loop dies away over a few repeats.",
+                "Press PLAY: the echo freezes again as before, with the track's own FB."
+              ]
+            },
+            "screenshots": [],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "490e4eb49cec24ee90ad93dc3b52ac0ecd349ad13b725e7513d2665b2c09ef2c",
+          "imageSha256": "76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 30000,
+              "maxConfiguration": 30000,
+              "maxInstances": 1,
+              "budget": 26600000,
+              "unit": "cycles/event",
+              "method": "static",
+              "conditions": {
+                "parameterExtremes": "No parameters. The dearest tick: a Part change with all eight tracks holding a frozen echo; bounded from the generated unit (evidence/performance.json).",
+                "parameterModulation": "Not applicable: no knobs, locks, LFO destinations or MIDI CCs of its own; a lock or knob on FX2 FB ends its hold on that track.",
+                "modeSwitching": "Pattern mode and arranger mode; 20 PLAY/STOP/Part-change cycles while playing on the unit, no hang.",
+                "maxLoad": "One instance; it runs on the UI task's 60 Hz tick, never in the frame interrupt; at rest 0 % of a frame.",
+                "inputConditions": "Not applicable: no audio path of its own; it writes FX2 FB values stock already plays with."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data (one linked unit)",
+                "space": "sdram",
+                "words": 792,
+                "wordBits": 8,
+                "bytes": 792,
+                "scope": "shared"
+              },
+              {
+                "name": "ColdFire bss (state)",
+                "space": "sdram",
+                "words": 60,
+                "wordBits": 8,
+                "bytes": 60,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 852,
+            "maxInstances": 1,
+            "totalBytes": 852,
+            "conditions": "The USB package 50e1e0b4 as its header shows it: 792 bytes of ColdFire code and data, 60 bytes of bss, one hook. No DSP memory, no files, no stock tables.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKI",
+            "testedOn": "2026-12-02",
+            "tester": "Andrey-Sidorkin",
+            "sourceRevision": "a0ae80f0d508374a4428df52fac787586d1d0c86",
+            "imageSha256": "76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a",
+            "summary": "On the developer's Octatrack MKI (OS 1.40C), package 76244f07: npm run test:procedure steps 1-10 passed on the development twin 46c30886 of base 0.8.2 (scripted pass, a 120 s soak, cost at rest 0 % of a frame, rolled back, Part put back); 20 PLAY/STOP/Part-change cycles with no fault; a Part change from a frozen DELAY to a Part with LOFI on that track (its trig on step 9): FB 0 while DELAY still ran, then LOFI took FX2 with the values stock gave it and nothing written (read in RAM, heard by the developer). Heard by the developer over many 120 s trials of earlier packages on the twin and the flashed base 0.8.2: a frozen echo dies away after STOP, PLAY freezes it again, a Part change ends it in one repeat; STOP after a Part change, an FB knob, a scene with FB on the crossfader, beside other modules and a Part RELOAD all as expected (package 50e1e0b4, which differs only in what happens once another effect takes FX2).",
+            "limitations": [
+              "Not run: the emulator rehearsal.",
+              "Not tested on an MKII.",
+              "Never kept: project save and reload and a power cycle not tested (nothing is saved by design).",
+              "A bank change ending in one repeat was not heard (the new pattern's trig ended the echo); covered by the host gate.",
+              "MAIN and CUE not recorded over USB."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original code by Andrey Sidorkin under MIT. No Elektron firmware, extracted routines or tables: only stock addresses, read from the running unit and octabam's notes."
+      },
+      "media": []
+    },
+    {
+      "schemaVersion": 2,
+      "id": "quick-fill-trig-condition",
+      "key": "QUICK FILL TRIG CONDITION",
+      "name": "Quick Fill Trig Condition",
+      "version": "0.1.0-experimental",
+      "category": "system",
+      "access": {
+        "location": "The pattern screen in GRID RECORDING, with a TRIG key held.",
+        "steps": [
+          "Press REC for GRID RECORDING and place a trig.",
+          "Hold the trig and press PAGE: MICRO TIMING opens with TRIG CONDITION Fill. The trig plays only while fill is on.",
+          "Keep holding and press PAGE again for NOT Fill, a third time to clear the condition.",
+          "Hold several trigs and press PAGE: they all take the next condition after the first held trig's."
+        ],
+        "screenshots": [],
+        "noUiReason": "No page or setting of its own: it opens stock's MICRO TIMING, which shows the condition it set."
+      },
+      "author": {
+        "github": "npp1993",
+        "name": "Nathaniel Pavel",
+        "credits": [
+          "Nathaniel Pavel (@npp1993): the module, its design and code, and its Analog Rytm MKII original."
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "QUICK FILL COND",
+        "family": "Workflow",
+        "summary": "Hold a trig in GRID RECORDING and press PAGE: FILL, then NOT FILL, then no condition, shown in MICRO TIMING.",
+        "overview": "Set a FILL condition without opening MICRO TIMING and turning LEVEL. In GRID RECORDING, hold one or more trigs and press PAGE: the trigs get the FILL condition and MICRO TIMING opens to show it. Press PAGE again for NOT FILL, and again to clear the condition. The port of the Analog Rytm MKII module Quick Trig Conditions; ratios stay on LEVEL in MICRO TIMING.",
+        "highlights": [
+          "One press for FILL, a second for NOT FILL, a third to clear",
+          "MICRO TIMING opens to show the condition; LEVEL still sets any other",
+          "Works on every held trig at once, on audio and MIDI tracks",
+          "PAGE keeps its stock jobs when no trig is held, with FUNC, UP or DOWN, and outside GRID RECORDING"
+        ],
+        "usage": [
+          "Press REC for GRID RECORDING and place a trig.",
+          "Hold the trig and press PAGE: MICRO TIMING opens with TRIG CONDITION Fill. The trig plays only while fill is on.",
+          "Keep holding and press PAGE again for NOT Fill, a third time to clear the condition.",
+          "Hold several trigs and press PAGE: they all take the next condition after the first held trig's."
+        ]
+      },
+      "controls": [],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "Project sequencer",
+        "conflicts": [],
+        "uiClaims": [
+          "key:TRIG+PAGE"
+        ],
+        "limitations": [
+          "OS 1.40C, MKII. Works in GRID RECORDING only; in LIVE RECORDING and with no trig held PAGE is stock's.",
+          "Changes a stock gesture: with a trig held in GRID RECORDING, PAGE no longer moves to the next pattern page. Let go of the trig first.",
+          "Any other condition on the trig (a ratio, PRE, NEI, 1ST, a percentage) is replaced by FILL; stock has no undo for it.",
+          "Where stock's TRIG + LEFT would not open MICRO TIMING (an audio track whose machine it skips, machine 4 in the Part; GRID RECORDING's other edit tabs), PAGE stays stock's.",
+          "The trig UP and DOWN ratio gesture of the Rytm module is not ported: on the Octatrack UP and DOWN set TRIG COUNT in MICRO TIMING."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-03",
+        "storage": {
+          "label": "ColdFire code",
+          "display": "936 bytes",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "npm run module:dev -- --build-only: one ColdFire unit, one runtime hook (module_key), 2 relocations, no stock-code sites, no DSP code.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "ColdFire worst event",
+          "display": "36409 cycles/event",
+          "value": null,
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "perf:audit key record: the dearest press (one trig + PAGE, MICRO TIMING closed) executed 36,409 ColdFire instructions in the base's key dispatch under ot_emu (emulator, not hardware), of a 26,600,000-cycle key-press budget. It runs only on that press, never in the frame interrupt, MIDI or DSP.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "One instance (the module has no settings). Key-press cost under ot_emu at the dearest press; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure step 9).",
+          "cpu": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "On the unit the frame interrupt read 51.1 % before and 51.1 % installed: the module adds nothing between presses. A press costs about 36,000 instructions in the UI task, under 0.2 % of the key-press budget.",
+            "source": "evidence/cpu-price.json"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "No DSP code: the package carries no DSP words.",
+            "source": "evidence/performance.json"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "source-estimate",
+            "rationale": "936 bytes of ColdFire RAM for the one instance (924 code and data, 12 bss), from the package header.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-03",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base base d98e1b35 (development twin ad5835d6), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 51.1 % before, 51.1 % installed and used nowhere; CPU meter 60 % before, 60 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "Host gate (verify.py, 41 checks), emulator runs, two agent-driven unit runs on an MKII (QF01, QF02: the gesture, MIDI, playing, several trigs, stock PAGE flows unchanged) and npm run test:procedure (2026-12-03): every unit step passed, CPU price 0; perf:audit key record, dearest press 36,409 instructions, 42 presses while playing without a hang (emulator). An independent code review against the 1.40C disassembly found no defect. The author used it by hand on their unit with 16 other modules.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "b2507c42cf3582ed07a76a77c861fa19265e0e57",
+        "gates": [
+          "modules/quick-fill-trig-condition/verify.py"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Press REC for GRID RECORDING and place trigs on steps 1 and 5.",
+                "Hold TRIG 5 and press PAGE: MICRO TIMING opens with TRIG CONDITION Fill. Play the pattern; step 5 plays only while fill is on (UP or DOWN + PAGE).",
+                "Hold TRIG 5 and press PAGE again for NOT Fill, a third time to clear the condition.",
+                "Hold several trigs and press PAGE: they all take the condition that follows the lowest held step's."
+              ]
+            },
+            "screenshots": [],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "f674f9469d98d72eedd6e9001979b0b8e9fc0c2a12909f909e4306e0581cedca",
+          "imageSha256": "c44725aabe4c9a9752e864d2a625b7479e83147277ff83513875dffa2127b0a7",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 36409,
+              "maxConfiguration": 36409,
+              "maxInstances": 1,
+              "budget": 26600000,
+              "unit": "cycles/event",
+              "method": "emulator",
+              "conditions": {
+                "parameterExtremes": "No parameters. The dearest case is the dearest press: one trig held + PAGE with MICRO TIMING closed (the write, the track rebuild and opening MICRO TIMING), 36,409 instructions; MICRO TIMING already open 19,178; three trigs held 36,239. Emulator, not hardware: ot_emu --mkii --dsp --dsp-rt --frame (octabam f7d72906) running the development twin ad5835d6 of base d98e1b35 with package c44725aa as a trial, paced to the wall clock; executed instructions from entry to return of the base's key dispatch modwerk_runtime_key (0x40acfbe2), 3 Dec 2026.",
+                "parameterModulation": "Not applicable: no parameters; the only input is the gesture, measured above.",
+                "modeSwitching": "The condition cycle (Fill, NOT Fill, none) on every press, MICRO TIMING closed and open, an audio and a MIDI track (unit runs QF01/QF02); all within the dearest case.",
+                "maxLoad": "Sequencer playing on all eight tracks while pressing; 42 presses of three held trigs + PAGE with a STOP and a Part change every two presses, each 35,551 to 36,409 instructions, no hang.",
+                "inputConditions": "Key presses only; it has no MIDI path and nothing in the frame interrupt. Unit CPU price 0 (frame interrupt 51.1 % before and installed)."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 924,
+                "wordBits": 8,
+                "bytes": 924,
+                "scope": "shared"
+              },
+              {
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 12,
+                "wordBits": 8,
+                "bytes": 12,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 936,
+            "maxInstances": 1,
+            "totalBytes": 936,
+            "conditions": "From the header of the USB package c44725aa (ABI 8): 924 bytes of code and data and 12 of bss in the base's module RAM. No stock blocks reused, no DSP memory; the stack is the UI task's during one key event (stock's own TRIG + LEFT call chain), no scratch.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-03",
+            "tester": "npp1993",
+            "sourceRevision": "b2507c42cf3582ed07a76a77c861fa19265e0e57",
+            "imageSha256": "c44725aabe4c9a9752e864d2a625b7479e83147277ff83513875dffa2127b0a7",
+            "summary": "On the author's Octatrack MKII (OS 1.40C, base d98e1b35, development twin ad5835d6), 3 Dec 2026: npm run test:procedure on package c44725aa built from b2507c42 passed every unit step (read the unit, scripted pass, soak, CPU price 0, put back); QF01 and QF02, agent-driven over USB, checked the Fill / NOT Fill / none cycle with MICRO TIMING closed and open, several held trigs (lowest step decides), a MIDI track, the sequencer playing, and stock PAGE, FUNC + PAGE and fill-mode PAGE unchanged. The author then kept it on their unit beside 16 other modules and used it by hand.",
+            "limitations": [
+              "Not run on the unit: an audio track with machine 4 in the Part and GRID RECORDING's other edit tabs (PAGE stays stock's there; host gate only).",
+              "Not run on the unit: a window that binds PAGE with a trig held, and patterns over 16 steps (host gate only).",
+              "Not reported: a saved pattern with a condition set reloaded after a power cycle. The module writes what stock's MICRO TIMING writes, including the battery copy.",
+              "The step-5 emulator rehearsal of test:procedure was left out (its emulator session starts without a card); the emulator runs in TESTING.md used a staged card.",
+              "No audio path: it has no DSP code, so there is nothing to record or hear beyond the trig condition itself."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original authored source by Nathaniel Pavel (@npp1993). Stock code is referenced by address only. No firmware, extracted stock routine or table, image, card or memory dump is included."
       },
       "media": []
     },

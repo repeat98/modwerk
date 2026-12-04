@@ -15,9 +15,8 @@ builds the same sources with its own. `core-ar2/test_store.c` pins the saved-dat
 Modwerk's base sources sit beside them in `base/`, and `base.json`'s `common` and `add` merge them into the core's
 recipe when the build stages it. `common` goes into every variant: the machine list's
 sections (`sections.c`; [machine list sections](../README.md#machine-list-sections)), the amp envelope's record
-(`amp.s`; [amp envelope record](../README.md#amp-envelope-record)), the FX track's edit save (`fxguard.s`), the
-[lean engine](#lean-engine) (`perf-*`), [pad pressure](#pad-pressure) (`pad-pressure.s`) and the [edit screens' redraw](#edit-screens-redraw) (`edit-redraw.s`). `add` holds the FX track's lock
-words (`locks.c`, `locks.s`) and the send bus (`sendbus.c`, `sendbus.s`, `fx-tables.h`;
+(`amp.s`; [amp envelope record](../README.md#amp-envelope-record)), the delay and reverb sends' hook (`fxsends.s`; [FX sends](../README.md#fx-sends)), the FX track's edit save (`fxguard.s`) and lock words (`locks.c`, `locks.s`), the
+[lean engine](#lean-engine) (`perf-*`), [pad pressure](#pad-pressure) (`pad-pressure.s`) and the [edit screens' redraw](#edit-screens-redraw) (`edit-redraw.s`). `add` holds the send bus (`sendbus.c`, `sendbus.s`, `fx-tables.h`;
 [send effects](../README.md#send-effects)). A site names the stock bytes it replaces by length and SHA-256 only; the
 build fills them from your OS. `common` holds the USB link's part every base carries (`link.c`, `link.s`, `load.c`, `diag.c`: identity, set
 identity, load and the diagnostics log; [LINK.md](../LINK.md)). `dev` goes only into development bases (`npm run
@@ -25,19 +24,15 @@ machine:base -- analog-rytm-mkii --dev`, never recorded or released): the rest o
 `link-dev.s`: keys, pads, turns, screen, memory and the RAM boot) and, for now, the runtime loader.
 
 The base comes in three variants (`base.json`'s `variants`): **send-bus**, the default, with `common` and everything `add`
-names; **voices**, `common` and `add` without what the variant's `leave` names (the FX track's lock words `locks.c`,
-`locks.s` and their three `core_lk_*` sites, the send bus's sources `clock.c`, `sendbus.c`, `sendbus.s`, its sites,
-subscriptions, pages and storage, all `mw_send_*`, and the FX list `mw_fx`), so it keeps the digital voices alone. Only the
-send bus writes the lock words, so on voices a pattern's send-FX locks are not kept: one saved with them on send-bus plays
-without them, and stock's next save of all its locks frees their lanes. Word 0 keeps marking those controls locked, so
-back on send-bus such a step plays the kit's stored words 38-41 for them (and shows 127), as after a trip through plain;
+names; **voices**, `common` and `add` without what the variant's `leave` names (the send bus's sources `clock.c`, `sendbus.c`, `sendbus.s`, its sites,
+subscriptions, pages and storage, all `mw_send_*`, and the FX list `mw_fx`), so it keeps the digital voices alone;
 and **plain**, the core's recipe with `common` alone. The site builds a set
 with a send effect on send-bus, one with a digital voice machine and no send effect on voices, and any other set on
 plain, so each pays only for what it uses (below). A `leave` entry is a shell pattern over a source or cflag itself, a
 site's `addr` or `target`, a subscription's `fn`, a contribution's symbols, a storage field's `sym`, or a `defsym` or
 collection name; one that matches nothing in `add` fails the build. Put a hook in `common` when a module that is no
 send effect needs it, or that module would not link on plain; a voice machine uses none of the send bus's code
-(`npm run modules:check` refuses `mw_send_*`, `mw_fx_clock` and its helpers there), or it would not link on voices. The full OS file sent with Transfer stays the fallback.
+(`npm run modules:check` refuses `mw_send_*`, `mw_fx_clock` and its helpers there), or it would not link on voices. The lock words are in every variant (since 1 December 2026): a step's locks on the FX track's words 38-41, which hold the kit's mod storage, are saved and loaded by `locks.c` on plain and voices too, so a module that keeps a kit value in one of those words (a whole word of its own) gets parameter locks that survive a save. Scene and performance locks on those words are kept too: stock's kit lock lists name a lock's word by a stored slot through a map that knows only words 0-37 and gives 0 (the delay's TIME) for 38-41, both ways; `fxguard.s` gives the four routines that use it (`0x4000801a`, `0x400080dc` on each scene or performance edit and at a save, `0x40007fb4`, `0x4000807a` at a load or a SysEx kit) a map with slots 38-41 for words 38-41. Before, only send-bus kept them; a pattern saved with such locks on an older plain or voices base lost them at stock's next save of all its locks. The full OS file sent with Transfer stays the fallback.
 
 ## Lean engine
 
@@ -61,6 +56,12 @@ lies below -114 dBFS, it rests and outputs exact zero where stock keeps computin
 first input ends the rest. Two parts reach the screen: `CPU` or `OVR` in the bottom status bar's lower right corner
 while the core's `core_audio_load` is near or over its limit (`perf-cpu-mark.c`, stock's font, columns 96-127 cleared
 under it; CPU blinks on and off, OVR blinks between lit text in a dark box and dark text, about twice a second), and every other frame step left out while more than 8 messages wait for the UI task (`perf-screen-rate.c`).
+
+A module that writes one of stock's audio buffers in place relies on stock writing it again each block. The lean
+engine keeps that for each voice's sample stream (`0x800067f8 + 128 x voice`, zeroed every block for an idle voice
+since 1 December 2026: before, Sample Layer's delay tail looped there), but not for the delay's return while the
+delay rests, nor for the USB input streams while nothing streams: those it zeroes once and then leaves. Read them;
+shape them in place only with that part changed first.
 
 There is no wake-up latency: each test runs at the start of its part in the same block, so the first block with input
 runs stock's work. The worst-case block is stock's plus the tests; their cost alone has not been measured. Measured as the module on the author's MKII, one 12-track pattern beside
@@ -169,9 +170,9 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD"
 | Variant | Identity | `.run` | `.bss` | Relocations |
 |---|---|---|---|---|
 | irpina's release `core-ar2-0.7.elemod` (the reference) | — | 10,692 | 1,368 | 103 |
-| plain | `1d8190fa` | 18,335 | 9,056 | 455 |
-| voices | `b83aed26` | 22,483 | 10,520 | 532 |
-| send-bus | `6230ee6a` | 40,605 | 11,868 | 950 |
+| plain | `1ff3ad57` | 19,743 | 9,568 | 462 |
+| voices | `93c5cf27` | 24,059 | 11,032 | 540 |
+| send-bus | `9e3a63be` | 40,941 | 11,868 | 951 |
 
 Every variant has a 110-byte `.boot`. Release bases carry the USB link's identity, load and diagnostics log
 (`common`), not the runtime loader: `sdk/runtime` is GPL-3.0-or-later and a release set may hold GPL-2.0-only modules,
