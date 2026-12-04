@@ -63,7 +63,7 @@ scan, a performance.json that records fewer than 90 % of the instructions the sc
 setting, and, for a module first listed from 24 November 2026, a package whose DSP admission charge (7/4 of an emulator
 figure, or the hardware figure) is below the scan's dearest cycles. It is a model; the unit stays the judge. A speed-up
 meant to change no sample proves it with the identity gate beside the scan,
-`sdk/cycle-scan/verify_ident.py` (bit-identical audio and instance state over about fifty renders).
+`sdk/cycle-scan/verify_ident.py` (bit-identical audio and instance state over about fifty renders). A ColdFire-side speed-up (base or module) shows the whole output unchanged with `npm run octatrack:output-ident -- run OLD.raw NEW.raw --card CARD.img --set SET --project PROJECT`: the old image twice and the new once in the emulator, both cores' audio and the MIDI out compared; emulator only, so no hardware evidence and blind to DMA order and cycle timing.
 
 **A module that runs only on a key press.** ColdFire code with no MIDI path and no frame-interrupt work runs in the UI task, outside the audio frame. Its record (`template key`) needs no static bound, stock benchmark or flood. The dearest press (`ot_emu` instructions, or timed on the unit) must fit 26,600,000 cycles (100 ms at 266 MHz, a responsiveness target), and that press, repeated 20 times or more while playing, with a STOP and a Part change between, must not hang it. `module:doctor` refuses this record for a MIDI or machine module (owner, 5 November 2026). With a USB trial in `ot_emu`, keep `pace on` and check each press acts; unpaced, later presses may do nothing.
 
