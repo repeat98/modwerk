@@ -43,7 +43,11 @@ export type ModuleDocument = {
   source?: { repository: string; revision: string; path: string }
   build?: { status: 'pending'; reason: string }
   author: { github: string; name?: string; contributors?: ModuleContributor[]; credits: string[] }; nativeManifest: string
-  presentation: { label: string; family: string; summary: string; overview: string; highlights: string[]; usage: string[] }
+  presentation: {
+    label: string; family: string; summary: string; overview: string; highlights: string[]; usage: string[]
+    /** Long guide hosted off Modwerk when the module page cannot hold the full docs. */
+    externalGuide?: { url: string; label: string; note: string; detail: string }
+  }
   access?: { location: string; steps: string[]; screenshots: string[]; noUiReason?: string }
   controls: ModuleControl[]
   compatibility: { firmware: '1.40C'; effectId: number | null; location: 'FX1' | 'FX2' | 'FX1 / FX2' | 'Flex / Static' | 'Track machine' | 'Audio tracks' | 'MIDI tracks' | 'Project sequencer' | 'USB'; conflicts: string[]; uiClaims?: string[]; limitations: string[] }
@@ -223,7 +227,21 @@ export function parseModuleDocument(value: unknown): ModuleDocument {
   const a=object(d.author,'author',['github','credits'],['name','contributors']), github=text(a.github,'author.github',39)
   if(!/^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(github)) fail('author.github','invalid GitHub login')
   const authorName={...('name' in a ? { name:text(a.name,'author.name',100) } : {}),...('contributors' in a ? {contributors:parseModuleContributors(a.contributors,github,'author.contributors')} : {})}
-  const p=object(d.presentation,'presentation',['label','family','summary','overview','highlights','usage'])
+  const p=object(d.presentation,'presentation',['label','family','summary','overview','highlights','usage'],['externalGuide'])
+  let externalGuide: ModuleDocument['presentation']['externalGuide']
+  if ('externalGuide' in p) {
+    const guide=object(p.externalGuide,'presentation.externalGuide',['url','label','note','detail'])
+    const urlText=text(guide.url,'presentation.externalGuide.url',500)
+    let url: URL
+    try { url=new URL(urlText) } catch { fail('presentation.externalGuide.url','use an HTTPS URL') }
+    if (url.protocol!=='https:'||url.username||url.password) fail('presentation.externalGuide.url','use an HTTPS URL')
+    externalGuide={
+      url:urlText,
+      label:text(guide.label,'presentation.externalGuide.label',80),
+      note:text(guide.note,'presentation.externalGuide.note',400),
+      detail:text(guide.detail,'presentation.externalGuide.detail',400),
+    }
+  }
   const c=object(d.compatibility,'compatibility',['firmware','effectId','location','conflicts','limitations'],['uiClaims'])
   const uiClaims='uiClaims' in c?list(c.uiClaims,'compatibility.uiClaims',24).map((v,i)=>uiClaim(v,'compatibility.uiClaims['+i+']')):undefined
   if(c.effectId!==null&&(typeof c.effectId!=='number'||!Number.isInteger(c.effectId)||c.effectId<4||c.effectId>OCTATRACK_EFFECT_ID_MAX))fail('compatibility.effectId','expected an effect ID of 4 to '+OCTATRACK_EFFECT_ID_MAX+', or null for contributions without an effect slot')
@@ -290,7 +308,7 @@ export function parseModuleDocument(value: unknown): ModuleDocument {
   const waiver='releaseWaiver' in t?releaseWaiver(t.releaseWaiver):undefined
   if(proof&&waiver) fail('tests','use measured qualification or an owner release waiver, never both')
   const documentation='documentation' in t?qualificationDocumentation(t.documentation,'tests',noUi):undefined
-  return {schemaVersion:2,id,key:text(d.key,'key',60),name:text(d.name,'name',100),version,category:enumeration(d.category,'category',MODULE_CATEGORIES),...(source?{source}:{}),...(build?{build}:{}),...(access?{access}:{}),author:{github,...authorName,credits:texts(a.credits,'author.credits',30)},nativeManifest,presentation:{label:text(p.label,'presentation.label',80),family:text(p.family,'presentation.family',80),summary:text(p.summary,'presentation.summary',300),overview:text(p.overview,'presentation.overview'),highlights:texts(p.highlights,'presentation.highlights',12),usage:texts(p.usage,'presentation.usage',12)},controls,compatibility:{firmware:'1.40C',effectId:c.effectId as number|null,location:enumeration(c.location,'compatibility.location',['FX1','FX2','FX1 / FX2','Flex / Static','Track machine','Audio tracks','MIDI tracks','Project sequencer','USB']),conflicts:texts(c.conflicts,'compatibility.conflicts',64),...(uiClaims?{uiClaims}:{}),limitations:texts(c.limitations,'compatibility.limitations',24)},resources:{recorded:text(r.recorded,'resources.recorded',100),storage:metric(r.storage,'resources.storage'),processing:metric(r.processing,'resources.processing'),...(impact?{impact}:{}),...(cpuPrice?{cpuPrice}:{}),...(cpuMeter?{cpuMeter}:{})},tests:{report:modulePath(t.report,'tests.report'),summary:text(t.summary,'tests.summary'),hardwareStatus:enumeration(t.hardwareStatus,'tests.hardwareStatus',['untested','historical','reported','verified']),evidenceRevision,gates:texts(t.gates,'tests.gates',64),...(documentation?{documentation}:{}),...(proof?{qualification:proof}:{}),...(waiver?{releaseWaiver:waiver}:{}),...(retainedEvidence?{retainedEvidence}:{})},license:{spdx:text(l.spdx,'license.spdx',100),file:modulePath(l.file,'license.file'),declaration:text(l.declaration,'license.declaration')},media}
+  return {schemaVersion:2,id,key:text(d.key,'key',60),name:text(d.name,'name',100),version,category:enumeration(d.category,'category',MODULE_CATEGORIES),...(source?{source}:{}),...(build?{build}:{}),...(access?{access}:{}),author:{github,...authorName,credits:texts(a.credits,'author.credits',30)},nativeManifest,presentation:{label:text(p.label,'presentation.label',80),family:text(p.family,'presentation.family',80),summary:text(p.summary,'presentation.summary',300),overview:text(p.overview,'presentation.overview'),highlights:texts(p.highlights,'presentation.highlights',12),usage:texts(p.usage,'presentation.usage',12),...(externalGuide?{externalGuide}:{})},controls,compatibility:{firmware:'1.40C',effectId:c.effectId as number|null,location:enumeration(c.location,'compatibility.location',['FX1','FX2','FX1 / FX2','Flex / Static','Track machine','Audio tracks','MIDI tracks','Project sequencer','USB']),conflicts:texts(c.conflicts,'compatibility.conflicts',64),...(uiClaims?{uiClaims}:{}),limitations:texts(c.limitations,'compatibility.limitations',24)},resources:{recorded:text(r.recorded,'resources.recorded',100),storage:metric(r.storage,'resources.storage'),processing:metric(r.processing,'resources.processing'),...(impact?{impact}:{}),...(cpuPrice?{cpuPrice}:{}),...(cpuMeter?{cpuMeter}:{})},tests:{report:modulePath(t.report,'tests.report'),summary:text(t.summary,'tests.summary'),hardwareStatus:enumeration(t.hardwareStatus,'tests.hardwareStatus',['untested','historical','reported','verified']),evidenceRevision,gates:texts(t.gates,'tests.gates',64),...(documentation?{documentation}:{}),...(proof?{qualification:proof}:{}),...(waiver?{releaseWaiver:waiver}:{}),...(retainedEvidence?{retainedEvidence}:{})},license:{spdx:text(l.spdx,'license.spdx',100),file:modulePath(l.file,'license.file'),declaration:text(l.declaration,'license.declaration')},media}
 }
 
 /** New modules and updates need real UI evidence; unchanged legacy publications remain readable. */

@@ -981,6 +981,38 @@
       "bytes": 6060,
       "sha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
       "path": "octatrack-modules/void/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "defrost",
+      "octabam": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/defrost/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Defrost",
+      "module": "b564073e",
+      "bytes": 940,
+      "sha256": "76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a"
+    },
+    {
+      "id": "quick-fill-trig-condition",
+      "octabam": true,
+      "unitName": "Quick Fill Trig",
+      "usbOnly": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/quick-fill-trig-condition/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Quick Fill Trig",
+      "module": "a7af7e7b",
+      "bytes": 1020,
+      "sha256": "c44725aabe4c9a9752e864d2a625b7479e83147277ff83513875dffa2127b0a7"
     }
   ],
   "usbAudio": {

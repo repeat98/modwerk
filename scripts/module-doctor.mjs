@@ -5,6 +5,8 @@
 //   npm run module:doctor -- --draft <id>  # a draft under sdk/drafts/, copied under sdk/octatrack/modules/ for the run and removed after:
 //                                          # its experimental lines (try it, share it), with the release lines listed as still to do
 //   npm run module:doctor -- --draft <id> --release  # the same draft judged as a release: every line counts
+//   npm run module:doctor -- <id> --base REF  # the module rules against the branch's merge base with REF (default origin/main),
+//                                         as pr:ready runs them: a new version's publication gates count
 //   npm run module:doctor -- --all        # every catalog module and every Digitakt/Digitone module; CI runs this. It ends with
 //                                         # the modules due for a re-run on the unit (scripts/retest-queue.mjs), a report only
 //
@@ -44,7 +46,8 @@ const UI_CLAIMS_REQUIRED_FROM = '2026-10-14'
 // (sdk/machines/octatrack/include/modwerk_page.h), which gives a control stock's widget for its number of values.
 const PAGE_CONTROLS_REQUIRED_FROM = '2026-11-11'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const args = process.argv.slice(2), all = args.includes('--all'), draft = args.includes('--draft'), release = args.includes('--release'), ids = args.filter(arg => !arg.startsWith('--'))
+const args = process.argv.slice(2), all = args.includes('--all'), draft = args.includes('--draft'), release = args.includes('--release')
+const ids = args.filter((arg, i) => !arg.startsWith('--') && args[i - 1] !== '--base')
 // --procedure: test:procedure's step 1 for a listed module's update, whose qualification record that very run writes (npm run module:qualify).
 const procedure = args.includes('--procedure')
 if ((all && ids.length) || (!all && ids.length !== 1) || (all && draft) || (release && !draft)) throw new Error('Usage: npm run module:doctor -- <module-id>   or   npm run module:doctor -- --draft <id> [--release]   or   npm run module:doctor -- --all')
@@ -68,8 +71,14 @@ const MODULE_FOLDERS = ['sdk/octatrack/modules', ...ELEMOD_MACHINES.map(item => 
 // An unknown id is answered before any check runs: the rules below take seconds on a large catalogue.
 if (!all && !exists('sdk/octatrack/modules/' + ids[0]) && !machineModules.some(item => item.id === ids[0])) { console.error('No module named ' + ids[0] + ' under ' + MODULE_FOLDERS + '.'); process.exit(2) }
 
-// The module and catalog rules every PR already enforces (versions, documentation, qualification, gauges, media): run once.
-const rules = spawnSync(process.execPath, ['scripts/modules.mjs'], { cwd: root, encoding: 'utf8' })
+// The module and catalog rules every PR already enforces (versions, documentation, qualification, gauges, media): run once,
+// against the branch's merge base with main (or --base REF) as pr:ready and CI run them, so a new version's own gates (the
+// publication evidence tier, its test procedure record) show here too; without a base they never ran, and doctor said green.
+const baseIndex = args.indexOf('--base'), baseRef = baseIndex < 0 ? 'origin/main' : args[baseIndex + 1]
+const mergeBase = spawnSync('git', ['merge-base', 'HEAD', baseRef], { cwd: root, encoding: 'utf8' })
+// A draft is judged as a module in the making (no base) unless --release asks for every release gate.
+const rulesBase = (!draft || release) && mergeBase.status === 0 && mergeBase.stdout.trim() ? ['--base', mergeBase.stdout.trim()] : []
+const rules = spawnSync(process.execPath, ['scripts/modules.mjs', ...rulesBase], { cwd: root, encoding: 'utf8' })
 // Node prints the thrown message after the source excerpt and before the stack, an error dump and its version trailer: take the message line.
 const ruleLines = rules.stderr.trim().split('\n').filter(line => line && !/^\s+at /.test(line) && !/^Node\.js v/.test(line))
 const rulesProblem = rules.status === 0 ? '' : (ruleLines.find(line => /^\w*Error: /.test(line))?.replace(/^\w*Error: /, '') ?? ruleLines.at(-1) ?? 'failed')
@@ -227,7 +236,12 @@ function octatrack(id) {
 
   // Every module names its CPU price; a machine's is also its descriptor's reserved[0] (scripts/module-cpu-price.mjs, docs/MODULE_PERFORMANCE.md).
   const price = cpuPriceStatus({ root, document, pending: cpuPending })
-  if (price.state === 'fail') fail('cpu price', price.detail, price.fix)
+  // In the test procedure an update's price and curve are the version before it's: step 9 measures this one's, and
+  // module:qualify -- <id> --procedure DIR --write records both from that run, as it does the qualification record.
+  const priceWaits = procedure && document.tests?.qualification?.moduleVersion !== document.version
+  const waitsForStep9 = ', waits for this run: step 9 measures it and npm run module:qualify -- ' + id + ' --procedure DIR --base TEXT --write records it'
+  if (price.state === 'fail' && price.stale && priceWaits) info('cpu price', price.detail + waitsForStep9)
+  else if (price.state === 'fail') fail('cpu price', price.detail, price.fix)
   else if (price.state === 'pending') info('cpu price', price.detail)
   else ok('cpu price', price.detail)
   // What it costs installed and used nowhere (test procedure step 9): above the limit it must rest (answer ev_in_use), unless a machine.
@@ -237,20 +251,23 @@ function octatrack(id) {
   else info('cost at rest', rest.detail + (rest.fix ? '. Fix: ' + rest.fix : ''))
   // What one more instance costs on a Part (base 0.8 admission): a release of an effect or a machine measures its curve on a unit.
   const curve = frameCostStatus({ root, document })
-  if (curve.state === 'fail') fail('frame cost', curve.detail, curve.fix)
+  if (curve.state === 'fail' && curve.stale && priceWaits) info('frame cost', curve.detail + waitsForStep9)
+  else if (curve.state === 'fail') fail('frame cost', curve.detail, curve.fix)
   else if (curve.state === 'ok') ok('frame cost', curve.detail)
   else info('frame cost', curve.detail + (curve.fix ? '. Fix: ' + curve.fix : ''))
 
   // The release record against the source it was tested on, and drafted words nobody has read yet (npm run module:qualify).
   const qualified = qualifyChecks.get(id) ?? []
   // In the test procedure an update's record still names the version before it: the run's own evidence replaces it (Midiverb 0.2.0, 27 November 2026).
-  const recordWaits = procedure && document.tests.qualification?.moduleVersion !== document.version
+  // So does a first release whose code changed after its qualification, before it was published: same version, an earlier source.
+  const update = document.tests.qualification?.moduleVersion !== document.version, sourceOnly = qualified.length > 0 && qualified.every(problem => problem.stale)
+  const recordWaits = procedure && (update || sourceOnly)
   const waits = 'waits for this run: npm run module:qualify -- ' + id + ' --procedure DIR --base TEXT --write'
-  if (qualified.length && recordWaits) info('qualification', 'the record is ' + document.tests.qualification?.moduleVersion + '\'s, ' + waits)
+  if (qualified.length && recordWaits) info('qualification', (update ? 'the record is ' + document.tests.qualification?.moduleVersion + '\'s, ' : 'the record names an earlier source of this version, ') + waits)
   else if (qualified.length) fail('qualification', qualified.map(problem => problem.detail).join('; '), qualified[0].fix)
   else if (document.tests.qualification) ok('qualification', 'bound to this source, nothing left drafted (npm run module:qualify -- ' + id + ' --check)')
 
-  if (rulesProblem && recordWaits && rulesProblem.startsWith(id + '.tests.qualification.moduleVersion:')) info('module rules', 'npm run modules:check stops at this record, which ' + waits)
+  if (rulesProblem && recordWaits && (rulesProblem.startsWith(id + '.tests.qualification.moduleVersion:') || (!update && rulesProblem.startsWith(id + ': qualification source SHA-256 differs')))) info('module rules', 'npm run modules:check stops at this record, which ' + waits)
   else if (rulesProblem) fail('module rules', 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), 'fix what it names, then run npm run modules:check -- --base origin/main')
   else ok('module rules', 'versions, documentation, tutorial, screenshots, qualification, resource gauges (npm run modules:check)')
 
@@ -391,7 +408,9 @@ for (const id of octatrackIds) {
   lines.push(...boardLines('octatrack', id, draft ? 'sdk/drafts/' + id : 'sdk/octatrack/modules/' + id))
   green = report(id + ' (Octatrack)', lines, draft && !release) && green
 }
-const machineIds = all ? machineModules : machineModules.filter(item => ids.includes(item.id))
+// A draft is an Octatrack draft (sdk/drafts/): another machine's module of the same name is not judged with it, since the draft's
+// unlisted record makes npm run modules:check fail on purpose (temp-save and quick-fill-trig-condition are on two machines).
+const machineIds = all ? machineModules : draft ? [] : machineModules.filter(item => ids.includes(item.id))
 for (const item of machineIds) green = report(item.id + ' (' + item.machine + ')', [...machineModule(item), ...boardLines(item.machine, item.id, item.folder)]) && green
 if (!all && !octatrackIds.length && !machineIds.length) { console.error('No module named ' + ids[0] + ' under ' + MODULE_FOLDERS + '.'); process.exit(2) }
 if (all) console.log(formatRetestQueue(retest(octatrackIds.map(id => parseModuleDocument(json('sdk/octatrack/modules/' + id + '/octamod.module.json')))), { history: Object.keys(packageRows ?? {}).length > 0 }))
