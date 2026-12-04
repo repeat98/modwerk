@@ -72,6 +72,10 @@
 #define VOICES 8
 #define TRACKS 12
 #define TARGET_IN (1 << 12)             // the targets' bit for AUDIO IN
+#define SC_DUCK_IN 1                    // AUDIO IN into the mix, ducked (trig 13)
+#define IN_OPEN 128                     // AUDIO IN's gate: opens above about -66 dBFS (19-bit peak)
+#define IN_HOLD 300                     // and closes about 200 ms (blocks) after the last block above it
+#define IN_RAMP 8                       // its fade a frame, of 256: in or out over one block
 #define KEY_BIT(k) ((k) >= 1 && (k) <= KEY_IN ? 1u << ((k) - 1) : 0u)   // the key's own target bit: never ducked
 #define KEY_OFF 0
 #define KEY_IN 13                       // 1..12 the tracks
@@ -99,8 +103,8 @@ STORE_FIELD(sidechain_shape);
 #define F_TGT(v) ((v) & 0x1fff)
 #define F_KEY(v) (((v) >> 13) & 15)
 #define F_MIX(v) (127 - (int)(((v) >> 17) & 127))
-#define RATE_DEC(s) ((s) == 7 ? 0 : ((s) ^ 2) + 1)    // stored 0 is 1/4 as in earlier builds; 7 is 1/32
-#define RATE_ENC(r) ((r) == 0 ? 7 : ((r) - 1) ^ 2)
+#define RATE_DEC(s) ((s) == 5 ? 0 : ((s) ^ 2) + 1)    // stored 0 is 1/4 as in earlier builds; 5, unused then, 1/32
+#define RATE_ENC(r) ((r) == 0 ? 5 : ((r) - 1) ^ 2)
 #define F_RATE(v) ((int)RATE_DEC(((v) >> 24) & 7))
 #define F_FLIP(v) ((int)(((v) >> 27) & 3))
 #define F_MAKE(tgt, key, mix, rate, flip) ((unsigned)(tgt) | (unsigned)(key) << 13 | (unsigned)(127 - (mix)) << 17 \
@@ -184,9 +188,10 @@ struct sc_state {
     int routed;                         // the voices go through the DAC
     int ducking;                        // a curve is running (the playhead shows)
     int idle_from;                      // key mode: the frame this block from which no hit runs, the gain back to unity
+    int in_hold, in_g;                  // AUDIO IN's gate: blocks left open, and its gain of 256
     struct sc_detect det;
 };
-static struct sc_state st __attribute__((aligned(16))) = { SC_PHASE_END, 0, 0, 0, 0, SC_UNITY, 0, 0, FRAMES, { 0, 1000 } };
+static struct sc_state st __attribute__((aligned(16))) = { SC_PHASE_END, 0, 0, 0, 0, SC_UNITY, 0, 0, FRAMES, 0, 0, { 0, 1000 } };
 
 // The quarter note's phase from the sequencer, Q16, or -1 while it is stopped. Counted as stock counts its own
 // steps: a (re)start, or a pulse that is not the one after the last, counts again from the master step and pulse.
@@ -334,7 +339,7 @@ struct sc_voice { int word, cl, cr; };
 void sidechain_fx_sends(int *delay_send, int *reverb_send)
 {
     static struct sc_voice va[VOICES], vb[VOICES];  // the plain voices and the ducked ones, this block
-    unsigned c = cfg, tgt = F_TGT(c) & ~KEY_BIT(F_KEY(c)), mask;
+    unsigned c = cfg, tgt = F_TGT(c) & ~KEY_BIT(F_KEY(c)) & (SC_DUCK_IN ? ~0u : ~(unsigned)TARGET_IN), mask;
     volatile int32_t *rx = (volatile int32_t *)RX_AT, *pre;
     int p, n, na = 0, nb = 0, g, in_on, tg[FRAMES];
 
@@ -365,7 +370,18 @@ void sidechain_fx_sends(int *delay_send, int *reverb_send)
         v->cl = (G_VOICE * f) >> 15;
         v->cr = G_VOICE - v->cl;
     }
-    in_on = (tgt & TARGET_IN) != 0;
+    in_on = SC_DUCK_IN && (tgt & TARGET_IN) != 0;
+    if (in_on) {                        // the gate: no input, nothing of its noise floor in the mix
+        volatile int32_t *q = rx;
+        int pk = 0, a;
+        for (n = 0; n < FRAMES; n++, q += RX_WORDS) {
+            a = q[RX_IN] >> 13; if (a < 0) a = -a; if (a > pk) pk = a;
+            a = q[RX_IN + 1] >> 13; if (a < 0) a = -a; if (a > pk) pk = a;
+        }
+        if (pk > IN_OPEN) st.in_hold = IN_HOLD;
+        else if (st.in_hold) st.in_hold--;
+    } else
+        st.in_g = st.in_hold = 0;
 
     block_gains(c, tg);
     g = st.gain;
@@ -379,12 +395,17 @@ void sidechain_fx_sends(int *delay_send, int *reverb_send)
         st.gain = g;
         GROUP(va, na, al, ar);
         GROUP(vb, nb, bl, br);
-        if (in_on) {
-            bl += MUL(rx[RX_IN] >> 16, G_IN);
-            br += MUL(rx[RX_IN + 1] >> 16, G_IN);
+        if (in_on) {                    // 19 bits of AUDIO IN, as Audio In FX reads it: 16 left a grain on quiet input
+            int want = st.in_hold ? 256 : 0;
+            st.in_g += st.in_g < want ? IN_RAMP : st.in_g > want ? -IN_RAMP : 0;
+            if (st.in_g) {
+                bl += ((rx[RX_IN] >> 13) * G_IN >> 10) * st.in_g >> 8;
+                br += ((rx[RX_IN + 1] >> 13) * G_IN >> 10) * st.in_g >> 8;
+            }
         }
-        l = (pre[0] << 8 >> 8) - al - ((bl >> 9) * g >> 6);   // 32-bit: the group to 15 bits, then the gain
-        r = (pre[1] << 8 >> 8) - ar - ((br >> 9) * g >> 6);
+        // the group by the gain in two parts, 32-bit each: the top bits, then the nine below them
+        l = (pre[0] << 8 >> 8) - al - (((bl >> 9) * g >> 6) + ((bl & 511) * g >> 15));
+        r = (pre[1] << 8 >> 8) - ar - (((br >> 9) * g >> 6) + ((br & 511) * g >> 15));
         if (l > 0x7fffff) l = 0x7fffff; else if (l < -0x800000) l = -0x800000;
         if (r > 0x7fffff) r = 0x7fffff; else if (r < -0x800000) r = -0x800000;
         pre[0] = l & 0xffffff;
@@ -464,7 +485,7 @@ static void leds_paint(void)
     int i;
     for (i = 0; i < 16; i++) {
         int key = F_KEY(c) == i + 1 || (i == 12 && F_KEY(c) == KEY_IN);
-        if (i >= 13)
+        if (i >= 13 || (i == 12 && !SC_DUCK_IN && !key))
             ((led_set_t)LED_SET_AT)(mgr, i, 0, 0, 0);
         else
             ((led_set_t)LED_SET_AT)(mgr, i, key ? LED_BLINK : LED_STEADY, LED_COLOUR,
@@ -837,7 +858,7 @@ int sidechain_key(void *brain, char *event)
         return 0;
     if (press) {
         unsigned c = cfg;
-        if (KEY_BIT(F_KEY(c)) != 1u << key)     // the key's own trig chooses nothing
+        if (KEY_BIT(F_KEY(c)) != 1u << key && (key != 12 || SC_DUCK_IN))  // the key's own trig chooses nothing
             cfg_set(F_WITH(c, F_TGT(c) ^ (1u << key), F_KEY(c), F_MIX(c)));
         redraw = 1;
     }
