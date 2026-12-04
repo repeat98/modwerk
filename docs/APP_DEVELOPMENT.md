@@ -73,7 +73,7 @@ visible. Octatrack Manager uses its README screenshot; Octobus Additions uses
 its creator's GitHub image because the layout has no cover. These previews are
 upstream promotional images, not Modwerk validation
 or proof of compatibility. The directory's own Modwerk sharing card is separate;
-see [social-preview artwork](SOCIAL-PREVIEW.md#other-projects-directory).
+see [social-preview artwork](SOCIAL-PREVIEW.md#site-cards).
 Omit `--refresh` to resume missing previews after a transient download failure.
 
 ### Phone sheet keyboard behavior
