@@ -23,6 +23,15 @@ T8's PLAYBACK page while T8 is the master. The page is stock's THRU page, so INA
 
 INAB > VOL > PAN and INCD > VOL > PAN are linked by stock's arrows.
 
+T8's AMP page while T8 is the master: an envelope for each pair of inputs, on the inputs only, never on T1–T7 or DIR.
+
+| Knob | Name | What it does |
+| --- | --- | --- |
+| A, B, C | ATK, HOLD, REL | The envelope of inputs A/B, as on AMP. |
+| D, E, F | ATK, HOLD, REL | The envelope of inputs C/D. |
+
+Without trigs on T8 the inputs always pass (HOLD at its maximum holds). A trig on T8 restarts both envelopes; lock their knobs on it like any other. Each row is linked by stock's arrows. The envelopes need the DSP part too.
+
 ## How to reach it
 
 1. PROJECT > CONTROL > AUDIO: turn MASTER TRACK on.
@@ -30,12 +39,13 @@ INAB > VOL > PAN and INCD > VOL > PAN are linked by stock's arrows.
 
 ## Changes to stock flows
 
+- **T8's AMP page with MASTER TRACK on.** Stock shows nothing; with the module installed it shows the envelopes above, stored in T8's AMP slots. Stock's AMP stage leaves the master's sound alone with them set (heard on an MKI, TESTING.md). Only while the module is installed.
 - **T8's PLAYBACK page with MASTER TRACK on.** Stock shows nothing; with the module installed it shows the page above. Why: the master has no other page for its source, and a musician looks for THRU's controls there. Only while the module is installed; removing it brings stock's empty page back. Every other track, and T8 with MASTER TRACK off, take stock's path unchanged (the detour replays the stock instruction for them).
 
 ## How it works
 
-One detour at 0x40031e6a, in stock's page selector (0x40031e08): for the master it returns this module's page, built once from the unit's own THRU page (unit.s). Nothing runs per frame. The page's values reach the DSP as every track's PLAYBACK values do.
+Two detours in stock's page selector (0x40031e08), at 0x40031e6a (PLAYBACK) and 0x40031e7e (AMP): for the master each returns this module's page, built once from the unit's own THRU or AMP page (unit.s). Nothing runs per frame. The page's values reach the DSP as every track's PLAYBACK values do.
 
 ## Compatibility
 
-Declares `screen:MASTER PLAYBACK`. Nothing else in the base or the library patches the selector.
+Declares `screen:MASTER PLAYBACK` and `screen:MASTER AMP`. Nothing else in the base or the library patches the selector.

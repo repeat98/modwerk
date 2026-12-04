@@ -21,26 +21,118 @@
 | slot 0 lowest: 0 not drawn, 1 a knob, 3 a knob linked to the one before
 | (THRU's own word is 0x00031031).
 |
-| Runs only when stock asks for the page (a key press or a redraw of that
+| The AMP page (page 2) has the same master branch at 0x40031e7e. There the
+| detour returns stock's AMP page (0x1ca bytes from 0x400d3950) with its top
+| row, ATK HOLD REL, copied onto the bottom row too: the top row is the
+| envelope of inputs A/B, the bottom row that of C/D (slots 12-17 of T8's
+| locks), each row linked. The envelopes run in the DSP engine, on the inputs
+| only; stock's AMP stage must leave the master's mix alone with these slots
+| set (to be heard on a unit: TESTING.md).
+|
+| Runs only when stock asks for a page (a key press or a redraw of that
 | page), never per frame. Keeps every register but d0, as the selector expects.
         .text
-        .global mt_pb
+        .global mt_pb, mt_amp
 
         .equ    STOCK_EMPTY, 0x400d2e8a     | stock's empty page for the master
         .equ    THRU_PAGE, 0x400d3308       | stock's THRU PLAYBACK page, 0x38 before its table entry
         .equ    PAGE_BYTES, 0x1ca
         .equ    LINKS, 0x00331331           | INAB > VOL > PAN, INCD > VOL > PAN
         .equ    BUILT, 0x4d545049           | "MTPI"
+        .equ    AMP_PAGE, 0x400d3950        | stock's AMP page, 0x38 before 0x400d3988
+        .equ    AMP_LINKS, 0x11331331       | ATK > HOLD > REL twice; AMP SETUP's 6-7 as stock
+        .equ    AMP_BUILT, 0x4d544150       | "MTAP"
 
 mt_pb:
         tst.l   %d2
         bne.s   1f
         move.l  #STOCK_EMPTY,%d0            | the instruction the detour displaced
         jmp     (0x40031e70).l              | stock: tst.l %d2 (clear), then the machine's page
-1:      bsr.s   mt_build
+1:      bsr     mt_build
         move.l  %a0,%d0
         addi.l  #0x38,%d0                   | what the selector's table points at
         jmp     (0x40031ed6).l              | stock's return with d0 = the page
+
+| The AMP page's master branch (0x40031e7e), as mt_pb's.
+mt_amp:
+        tst.l   %d2
+        bne.s   1f
+        move.l  #STOCK_EMPTY,%d0            | the instruction the detour displaced
+        jmp     (0x40031e84).l
+1:      bsr     mt_build_amp
+        move.l  %a0,%d0
+        addi.l  #0x38,%d0
+        jmp     (0x40031ed6).l
+
+| a0 <- the AMP page, built on first use. Keeps every other register.
+mt_build_amp:
+        lea     -16(%sp),%sp
+        movem.l %d1-%d2/%a1-%a2,(%sp)
+        lea     mt_amp_page:l,%a0
+        move.l  mt_amp_built:l,%d1
+        cmpi.l  #AMP_BUILT,%d1
+        beq.s   9f
+        lea     (AMP_PAGE).l,%a1
+        move.l  %a0,%a2
+        move.l  #PAGE_BYTES-1,%d1
+2:      move.b  (%a1)+,(%a2)+
+        subq.l  #1,%d1
+        bpl.s   2b
+        moveq   #3,%d2                      | slot 3 <- 0, 4 <- 1, 5 <- 2
+3:      bsr     mt_copy3
+        addq.l  #1,%d2
+        moveq   #6,%d1
+        cmp.l   %d1,%d2
+        bne.s   3b
+        move.l  #AMP_LINKS,%d1
+        bsr     mt_links
+        move.l  #AMP_BUILT,%d1
+        move.l  %d1,mt_amp_built:l
+9:      movem.l (%sp),%d1-%d2/%a1-%a2
+        lea     16(%sp),%sp
+        rts
+
+| Slot d2 becomes a copy of slot d2 - 3, name included. a0 the page.
+| Keeps every register.
+mt_copy3:
+        lea     -12(%sp),%sp
+        movem.l %d0-%d1/%a1,(%sp)
+        move.l  %d2,%d0                     | name at 0x4e + 6s, from 18 bytes before
+        mulu.w  #6,%d0
+        lea     0x4e(%a0,%d0.l),%a1
+        moveq   #6,%d1
+4:      move.b  -18(%a1),(%a1)+
+        subq.l  #1,%d1
+        bne.s   4b
+        lea     0x96(%a0),%a1               | start at 0x96 + s
+        adda.l  %d2,%a1
+        move.b  -3(%a1),(%a1)
+        move.l  %d2,%d0                     | the five longs at 0xa2 + 4s, 0x30 apart
+        lsl.l   #2,%d0
+        lea     0xa2(%a0),%a1
+        adda.l  %d0,%a1
+        moveq   #5,%d1
+5:      move.b  -12(%a1),(%a1)
+        move.b  -11(%a1),1(%a1)
+        move.b  -10(%a1),2(%a1)
+        move.b  -9(%a1),3(%a1)
+        lea     0x30(%a1),%a1
+        subq.l  #1,%d1
+        bne.s   5b
+        movem.l (%sp),%d0-%d1/%a1
+        lea     12(%sp),%sp
+        rts
+
+| The link nibbles d1 at 0x1c6 (not long-aligned: byte by byte). a0 the page.
+mt_links:
+        move.b  %d1,0x1c9(%a0)
+        lsr.l   #8,%d1
+        move.b  %d1,0x1c8(%a0)
+        lsr.l   #8,%d1
+        move.b  %d1,0x1c7(%a0)
+        lsr.l   #8,%d1
+        move.b  %d1,0x1c6(%a0)
+        rts
 
 | a0 <- the page, built on first use. Keeps every other register.
 mt_build:
@@ -60,14 +152,8 @@ mt_build:
         bsr.s   mt_pan
         moveq   #5,%d2
         bsr.s   mt_pan
-        move.l  #LINKS,%d1                  | 0x1c6, not long-aligned: byte by byte
-        move.b  %d1,0x1c9(%a0)
-        lsr.l   #8,%d1
-        move.b  %d1,0x1c8(%a0)
-        lsr.l   #8,%d1
-        move.b  %d1,0x1c7(%a0)
-        lsr.l   #8,%d1
-        move.b  %d1,0x1c6(%a0)
+        move.l  #LINKS,%d1
+        bsr     mt_links
         move.l  #BUILT,%d1
         move.l  %d1,mt_built:l
 9:      movem.l (%sp),%d1-%d2/%a1-%a2
@@ -112,5 +198,10 @@ mt_pan:
 mt_built:
         .space  4
 mt_page:
+        .space  PAGE_BYTES
+        .balign 4
+mt_amp_built:
+        .space  4
+mt_amp_page:
         .space  PAGE_BYTES
         .balign 4

@@ -76,7 +76,8 @@
     "location": "Track machine",
     "conflicts": [],
     "uiClaims": [
-      "screen:MASTER PLAYBACK"
+      "screen:MASTER PLAYBACK",
+      "screen:MASTER AMP"
     ],
     "limitations": [
       "Prototype: the page only. The inputs are not added to the sound until the DSP part lands with base support (issue #2602).",
