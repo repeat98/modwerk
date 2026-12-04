@@ -39,9 +39,27 @@ export async function developerAuthentication(request:Request,env:Env,db:Databas
   if(!path.startsWith('/api/developer/auth/'))return null
   if(path==='/api/developer/auth/session'&&request.method==='GET'){
     const user=await developerUser(request,env,db),member=user?await currentUser(request,db,env):null
-    // Whether the signed-in member acts as this developer identity, so the page can ask them to verify again to link it.
+    // Whether the signed-in member acts as this developer identity, and the member account it is linked to, so the page
+    // can offer to link it, say which account holds it, and unlink it.
     const linked=!!member&&!!await db.prepare('SELECT 1 FROM member_developers WHERE member_id=? AND developer_id=?').bind(member.id,user!.id).first()
-    return response({available:!!configuration(env),user:user?{login:user.github_login,linked}:null})
+    const holder=user?await db.prepare('SELECT u.username FROM developer_member_links l JOIN users u ON u.id=l.member_id WHERE l.developer_id=?').bind(user.id).first<{username:string|null}>():null
+    return response({available:!!configuration(env),user:user?{login:user.github_login,linked,member:holder?.username??null}:null})
+  }
+  // Linking is its own step, confirmed on the page by the member's name (#2546): a verification finished in a browser
+  // signed in to someone else's account then links nothing by itself. Both sides are proven on this request: the GitHub
+  // account by its developer session, the member by theirs. Linking from another member account moves the link.
+  if(path==='/api/developer/auth/link'&&(request.method==='POST'||request.method==='DELETE')){
+    const user=await developerUser(request,env,db)
+    if(!user)throw new HttpError(401,'Verify your developer account with GitHub first.')
+    if(request.method==='DELETE'){
+      await db.prepare('DELETE FROM developer_member_links WHERE developer_id=?').bind(user.id).run()
+      return response({ok:true})
+    }
+    const body=await jsonBody(request),member=await currentUser(request,db,env)
+    if(!member?.username||!member.email_verified||member.suspended||member.id===user.id)throw new HttpError(401,'Sign in to your Modwerk account to link it.')
+    if(body.member!==member.username)throw new HttpError(409,'You are signed in as @'+member.username+'. Reload the page and confirm that account.')
+    await db.prepare('INSERT INTO developer_member_links(developer_id,member_id) VALUES(?,?) ON CONFLICT(developer_id) DO UPDATE SET member_id=excluded.member_id,created_at=CURRENT_TIMESTAMP').bind(user.id,member.id).run()
+    return response({ok:true})
   }
   if(path==='/api/developer/auth/session'&&request.method==='DELETE'){
     await db.prepare('DELETE FROM developer_sessions WHERE token_hash=?').bind(await digest(request.headers.get('X-Modwerk-Developer')??'')).run()
@@ -102,15 +120,8 @@ export async function developerAuthentication(request:Request,env:Env,db:Databas
     if(link.purpose==='developer'&&!creatorLogin(user?.github_login))throw new HttpError(403,'Your GitHub account is not listed as a module author or maintainer, or as a device maintainer.')
     const session=token()
     // A board session lasts 30 days, so agents are not sent back to the browser every week; it opens only the board.
-    const writes=[db.prepare('INSERT INTO developer_sessions(token_hash,user_id,client_hash,expires,purpose) VALUES(?,?,?,?,?)').bind(await digest(session),link.user_id,await clientHash(env),now+(link.purpose==='board'?30:7)*86400,link.purpose)]
-    // Verifying while signed in links the developer identity to that member (#2546), so their profile, roles and
-    // notifications count it as theirs whichever way they sign in. Both sides were proven in this tab: the member by
-    // their session, the GitHub account by OAuth bound to this tab's verifier. Verifying from another member moves it.
-    const member=link.purpose==='developer'?await currentUser(request,db,env):null
-    const linked=!!member?.username&&!!member.email_verified&&!member.suspended&&member.id!==link.user_id
-    if(linked)writes.push(db.prepare('INSERT INTO developer_member_links(developer_id,member_id) VALUES(?,?) ON CONFLICT(developer_id) DO UPDATE SET member_id=excluded.member_id,created_at=CURRENT_TIMESTAMP').bind(link.user_id,member!.id))
-    await db.batch(writes)
-    const result=response({ok:true,linked});result.headers.set('X-Modwerk-Developer',session);return result
+    await db.prepare('INSERT INTO developer_sessions(token_hash,user_id,client_hash,expires,purpose) VALUES(?,?,?,?,?)').bind(await digest(session),link.user_id,await clientHash(env),now+(link.purpose==='board'?30:7)*86400,link.purpose).run()
+    const result=response({ok:true});result.headers.set('X-Modwerk-Developer',session);return result
   }
   throw new HttpError(404,'Developer sign-in route not found.')
 }

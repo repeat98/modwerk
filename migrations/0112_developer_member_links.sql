@@ -1,9 +1,11 @@
--- The member account that was signed in when a GitHub developer identity was verified (#2546). Developer sign-in
+-- The member account a verified GitHub developer identity is linked to (#2546). Developer sign-in
 -- (server/developer-auth.ts) makes its own users row keyed by the GitHub ID; until now a member reached it only through
 -- a GitHub social sign-in with the same ID, so a maintainer who signs in with Google or email saw no modules on their
--- profile and earned no Maintainer badge. Completing the verification while signed in records the link here: both sides
--- were proven in one browser tab, the member by their session and the developer by GitHub OAuth. One member per
--- developer identity; verifying again from another member account moves the link. Account deletion removes the row.
+-- profile and earned no Maintainer badge. The member links them by name on the developer page (POST
+-- /api/developer/auth/link), with both sessions on the request: the member's and the GitHub-verified developer's.
+-- Verifying alone links nothing. One member per developer identity; linking from another member account moves it, the
+-- developer session unlinks it, and account deletion removes the row. A rebuild of users, auth_accounts or this table
+-- must drop and recreate member_developers, as 0045 does for its triggers.
 CREATE TABLE developer_member_links (
   developer_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   member_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
