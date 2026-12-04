@@ -1,14 +1,14 @@
 # Sleeve covers
 
 A library card's cover is a record sleeve on a dark shelf: pale paper printed in black ink and one spot ink, with
-cut-paper shapes and halftone. It replaces the thin glowing line drawings, module by module. A module with a file in
-`public/module-sleeves/` shows its sleeve on the card; one without keeps its `presentation/thumbnail.svg` until it is
-redrawn. `src/catalog/module-sleeves.test.ts` checks what a program can see; the rest is this recipe.
+cut-paper shapes and halftone. Every module on every machine has one, `public/module-sleeves/<id>.svg`, named by its
+library id: the bare module id on the Octatrack, `<machine>-<id>` elsewhere. Cards and small thumbnails show it; the
+module page still shows the module's own `thumbnail.svg`. A new module adds its sleeve in the same pull request:
+`src/catalog/module-sleeves.test.ts` fails without one and checks what a program can see; the rest is this recipe.
 
 ## The recipe
 
-1. **Canvas.** One standalone file, `public/module-sleeves/<module id>.svg`, listed in `MODULE_SLEEVES`
-   (`src/catalog/module-sleeves.ts`). `viewBox="-130 -14 560 200"` with `preserveAspectRatio="xMidYMid slice"`: the
+1. **Canvas.** One standalone file. `viewBox="-130 -14 560 200"` with `preserveAspectRatio="xMidYMid slice"`: the
    artboard is 300×172 at the origin, and the 14 units around it stay paper so the drawing never touches the card's
    edge. Only a shape that bleeds leaves the artboard, and it runs all the way out: to x -130 / 430, or to y 186. Leave
    the bottom-left 44×44 of the artboard empty for the play button. Start from an existing sleeve: its `<style>`,

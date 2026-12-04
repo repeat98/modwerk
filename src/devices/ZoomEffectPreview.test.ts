@@ -15,7 +15,7 @@ describe('Zoom effect preview', () => {
 
   it('uses the module thumbnail for an effect without an animation', () => {
     const effect = { ...ZOOM_EFFECTS[0], id: 'new-effect' }
-    const html = renderToStaticMarkup(createElement(ZoomEffectPreview, { effect, compact: true }))
+    const html = renderToStaticMarkup(createElement(ZoomEffectPreview, { effect }))
     expect(html).not.toContain('<source')
     expect(html).toContain(zoomEffectThumbnail(effect))
   })

@@ -2,7 +2,6 @@ import type { ReactElement } from 'react'
 import { DETAILS } from '../catalog/details.ts'
 import { MODULE_DOCUMENTS_BY_ID } from '../catalog/documents.ts'
 import { assetUrl } from '../hosting.ts'
-import { MODULE_SLEEVES } from '../catalog/module-sleeves.ts'
 
 function sine(offset: number, amplitude = 30, frequency = 2.2) {
   return Array.from({ length: 121 }, (_, i) => {
@@ -262,19 +261,22 @@ const ART: Readonly<Record<string, () => ReactElement>> = {
   </g>,
 }
 
+// A card's or thumbnail's cover: the module's sleeve (docs/MODULE_SLEEVES.md), one standalone file so its paper grain is drawn once.
+// The key is the module's library id: the bare id on the Octatrack, '<machine>-<id>' elsewhere.
+export function ModuleSleeve({ id, compact = false }: { id: string; compact?: boolean }) {
+  return <div className={'module-preview is-sleeve ' + (compact ? 'compact-preview' : 'card-preview')} data-module={id} aria-hidden="true"><img className="module-sleeve" src={assetUrl('module-sleeves/' + id + '.svg')} alt="" loading="lazy" decoding="async" /></div>
+}
+
 export function ModulePreview({ id, compact = false, card = false }: { id: string; compact?: boolean; card?: boolean }) {
-  // Small covers carry the drawing alone: its labels and control names cannot be read at card size.
-  const thumbnail = compact || card ? 'thumbnail.card.svg' : 'thumbnail.svg'
-  // A redrawn cover is one standalone file, so the browser draws its paper grain once instead of on every render.
-  if (card && MODULE_SLEEVES.has(id)) return <div className="module-preview card-preview is-sleeve" data-module={id} aria-hidden="true"><img className="module-sleeve" src={assetUrl('module-sleeves/' + id + '.svg')} alt="" loading="lazy" decoding="async" /></div>
+  if (card || compact) return <ModuleSleeve id={id} compact={compact} />
   return (
-    <div className={'module-preview ' + (compact ? 'compact-preview' : card ? 'card-preview' : '')} data-module={id} aria-hidden="true">
-      {!card && <div className="preview-label"><span className="preview-led" /></div>}
+    <div className="module-preview" data-module={id} aria-hidden="true">
+      <div className="preview-label"><span className="preview-led" /></div>
       <svg viewBox="0 0 320 192" className="signal-art" fill="none">
         <g className="signal-grid">{[52, 97, 142].map((y) => <path key={y} d={'M20 ' + y + 'H300'} />)}{[64, 128, 192, 256].map((x) => <path key={x} d={'M' + x + ' 33V163'} />)}</g>
-        {ART[id] ? ART[id]() : <image className="saved-thumbnail" href={assetUrl('module-media/' + id + '/' + MODULE_DOCUMENTS_BY_ID[id].version + '/presentation/' + thumbnail)} width="320" height="192" />}
+        {ART[id] ? ART[id]() : <image className="saved-thumbnail" href={assetUrl('module-media/' + id + '/' + MODULE_DOCUMENTS_BY_ID[id].version + '/presentation/thumbnail.svg')} width="320" height="192" />}
       </svg>
-      {!card && <div className="preview-controls">{DETAILS[id].controls.slice(0, 3).map((control) => <span key={control}>{control}</span>)}</div>}
+      <div className="preview-controls">{DETAILS[id].controls.slice(0, 3).map((control) => <span key={control}>{control}</span>)}</div>
     </div>
   )
 }

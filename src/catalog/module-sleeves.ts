@@ -8,5 +8,3 @@ export const CATEGORY_INKS: Readonly<Record<ModuleCategory, string>> = {
   effects: '#e0543a', playback: '#e3a428', standalone: '#7d8f2c', sequencing: '#138a7a', 'midi-usb': '#2f8fcf',
   machines: '#3a52c4', modulation: '#7d58b0', performance: '#dc5a8a', system: '#8b8780',
 }
-// Modules whose cover is redrawn as a sleeve: public/module-sleeves/<id>.svg. The rest keep their earlier drawing.
-export const MODULE_SLEEVES: ReadonlySet<string> = new Set(['bounce', 'fuzzbox', 'quick-fill-trig-condition', 'seq', 'usb-audio-out-tracks-main-cue', 'void'])
