@@ -402,26 +402,26 @@ typedef void modwerk_ev_hook_reserved_67(void);
 typedef void modwerk_ev_hook_reserved_68(void);
 /* Raise it: define `modwerk_ev_hook_reserved_68 *raise_ev_hook_reserved_68` as a zero word in your image (initialized data, not bss), list "ev_hook_reserved_68" under "raise" in runtime.json and call through it; every handler's answer, OR'd. */
 
-/* ev_fm_lfo_depth (0x40003ca4, take: subscribe a struct modwerk_take): the LFO routine depth read for FM machines. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+/* ev_fm_lfo_depth (0x40003ca4, take: subscribe a struct modwerk_take, rests: left out while the module answers ev_in_use 0): the LFO routine depth read for FM machines. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
 #define MODWERK_EV_FM_LFO_DEPTH 69
 
-/* ev_fm_lfo_depth_frame (0x4000d03e, take: subscribe a struct modwerk_take): the frame-builder copy of the LFO depth read. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+/* ev_fm_lfo_depth_frame (0x4000d03e, take: subscribe a struct modwerk_take, rests: left out while the module answers ev_in_use 0): the frame-builder copy of the LFO depth read. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
 #define MODWERK_EV_FM_LFO_DEPTH_FRAME 70
 
 /* ev_fm_lfo_page (0x40031e62, take: subscribe a struct modwerk_take): the LFO page resolver branch for FLEX FM tracks. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
 #define MODWERK_EV_FM_LFO_PAGE 71
 
-/* ev_fm_amp_release (0x4000b51a, take: subscribe a struct modwerk_take): AMP envelope release consumer before stock staging. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+/* ev_fm_amp_release (0x4000b51a, take: subscribe a struct modwerk_take, rests: left out while the module answers ev_in_use 0): AMP envelope release consumer before stock staging. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
 #define MODWERK_EV_FM_AMP_RELEASE 72
 
-/* ev_fm_transport_stop (0x4000b2c8): STOP ends FM machine voices. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. A notification: every subscribed engine handler runs; each clears or gates only its own machine voices. Stock runs after every handler. d2-d7/a2-a6 must be kept, as C keeps them. */
+/* ev_fm_transport_stop (0x4000b2c8, rests: left out while the module answers ev_in_use 0): STOP ends FM machine voices. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. A notification: every subscribed engine handler runs; each clears or gates only its own machine voices. Stock runs after every handler. d2-d7/a2-a6 must be kept, as C keeps them. */
 #define MODWERK_EV_FM_TRANSPORT_STOP 73
 typedef void modwerk_ev_fm_transport_stop(void);
 
-/* ev_fm_sequencer_retrig (0x4000c634, take: subscribe a struct modwerk_take): sequencer START rewrite for FM machines. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+/* ev_fm_sequencer_retrig (0x4000c634, take: subscribe a struct modwerk_take, rests: left out while the module answers ev_in_use 0): sequencer START rewrite for FM machines. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
 #define MODWERK_EV_FM_SEQUENCER_RETRIG 74
 
-/* ev_fm_voice_kill (0x4000685c, take: subscribe a struct modwerk_take): voice kill for FM machines. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+/* ev_fm_voice_kill (0x4000685c, take: subscribe a struct modwerk_take, rests: left out while the module answers ev_in_use 0): voice kill for FM machines. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
 #define MODWERK_EV_FM_VOICE_KILL 75
 
 /* ev_midi_chromatic_on_gate (0x4000e452): MIDI chromatic note-on octave gate. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. Every handler ORs its own tracks into wide_mask for notes outside 72..96, then returns. The base runs every handler. If the union is nonzero, it enters stock's wide chromatic block with d3 set to that mask; otherwise it runs the stock octave test. d2-d7/a2-a6 must be kept, as C keeps them. */
@@ -465,7 +465,7 @@ typedef void modwerk_ev_midi_chromatic_off_gate(uint32_t *wide_mask);
 /* ev_fm_load_selector (0x40022686, take: subscribe a struct modwerk_take): file browser load-selector hook. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
 #define MODWERK_EV_FM_LOAD_SELECTOR 88
 
-/* ev_fm_frame_source (0x4000d514, take: subscribe a struct modwerk_take): frame-builder renderer slot copy for FM machines. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
+/* ev_fm_frame_source (0x4000d514, take: subscribe a struct modwerk_take, rests: left out while the module answers ev_in_use 0): frame-builder renderer slot copy for FM machines. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
 #define MODWERK_EV_FM_FRAME_SOURCE 89
 
 /* ev_playback_page_resolve (0x40031ece, take: subscribe a struct modwerk_take): PLAYBACK page resolver FLEX seam. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */

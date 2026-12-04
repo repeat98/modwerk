@@ -420,10 +420,12 @@ class SiteEventTests(unittest.TestCase):
         self.assertIn('#define RUNTIME_SITE_EVENT_IN_USE %du\n' % (asked['index'] - 4), header)
         rests = re.search(r'#define RUNTIME_SITE_EVENT_RESTS \{ (.*) \}', header).group(1).split(', ')
         self.assertEqual({reg['events'][i]['event'] for i, w in enumerate(rests) if w == '1'},
-                         {'ev_play_increment', 'ev_voice_bind', 'ev_voice_bind_run', 'ev_tail_kill'})
-        # Only a call event at a site rests: never a take hook, a table, a raised event or the asked one; one asked event.
+                         {'ev_play_increment', 'ev_voice_bind', 'ev_voice_bind_run', 'ev_tail_kill',
+                          'ev_fm_lfo_depth', 'ev_fm_lfo_depth_frame', 'ev_fm_amp_release', 'ev_fm_transport_stop',
+                          'ev_fm_sequencer_retrig', 'ev_fm_voice_kill', 'ev_fm_frame_source'})
+        # Call or take at a site may rest; never a table, a raised event or the asked one; one asked event.
         doc = json.loads((EVENTS_DIR / 'events.json').read_text())
-        for name, change in (('ev_knob_store', dict(rests=True)), ('ot_machines', dict(rests=True)), ('ev_trig_muted', dict(rests=True)),
+        for name, change in (('ot_machines', dict(rests=True)), ('ev_trig_muted', dict(rests=True)),
                              ('ev_in_use', dict(rests=True)), ('ev_play_increment', dict(rests=1)), ('ev_mute_keep', dict(results='each'))):
             bad = json.loads(json.dumps(doc)); next(e for e in bad['events'] if e['event'] == name).update(change)
             with tempfile.TemporaryDirectory() as temp, self.subTest(name=name, change=change), self.assertRaises(ValueError):

@@ -2935,7 +2935,8 @@
      "evidence": "sdk/drafts/cx-osc/standalone/poly.s cx_lfo_standalone"
     }
    ],
-   "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order."
+   "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order.",
+   "rests": true
   },
   {
    "event": "ev_fm_lfo_depth_frame",
@@ -2943,7 +2944,7 @@
    "kind": "take",
    "site": "0x4000d03e",
    "length": 8,
-  "entry": "jsr",
+   "entry": "jsr",
    "arg": null,
    "room": 8,
    "when": "the frame-builder copy of the LFO depth read",
@@ -2966,7 +2967,8 @@
      "evidence": "sdk/drafts/cx-osc/standalone/poly.s cx_lfo_frame"
     }
    ],
-   "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order."
+   "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order.",
+   "rests": true
   },
   {
    "event": "ev_fm_lfo_page",
@@ -3028,7 +3030,8 @@
      "evidence": "sdk/drafts/cx-osc/standalone/poly.s po_rel"
     }
    ],
-   "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order."
+   "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order.",
+   "rests": true
   },
   {
    "event": "ev_fm_transport_stop",
@@ -3058,7 +3061,8 @@
    "orderEvidence": "Every installed FM engine runs; FM Synth (40) before CX OSC (45).",
    "prototype": "void f(void)",
    "args": [],
-   "results": "notify"
+   "results": "notify",
+   "rests": true
   },
   {
    "event": "ev_fm_sequencer_retrig",
@@ -3089,7 +3093,8 @@
      "evidence": "sdk/drafts/cx-osc/standalone/poly.s po_retrig"
     }
    ],
-   "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order."
+   "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order.",
+   "rests": true
   },
   {
    "event": "ev_fm_voice_kill",
@@ -3120,7 +3125,8 @@
      "evidence": "sdk/drafts/cx-osc/standalone/poly.s po_kill"
     }
    ],
-   "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order."
+   "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order.",
+   "rests": true
   },
   {
    "event": "ev_midi_chromatic_on_gate",
@@ -3149,7 +3155,9 @@
    ],
    "orderEvidence": "Every installed FM engine runs; FM Synth (40) before CX OSC (45).",
    "prototype": "void f(uint32_t *wide_mask)",
-   "args": ["&scratch"],
+   "args": [
+    "&scratch"
+   ],
    "results": "mask",
    "maskRegister": "d3",
    "wide": "0x4000e6e2"
@@ -3181,7 +3189,9 @@
    ],
    "orderEvidence": "Every installed FM engine runs; FM Synth (40) before CX OSC (45).",
    "prototype": "void f(uint32_t *wide_mask)",
-   "args": ["&scratch"],
+   "args": [
+    "&scratch"
+   ],
    "results": "mask",
    "maskRegister": "d4",
    "wide": "0x4000df9e"
@@ -3556,7 +3566,8 @@
      "evidence": "sdk/drafts/cx-osc/standalone/poly.s po_fmsource"
     }
    ],
-   "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order."
+   "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order.",
+   "rests": true
   },
   {
    "event": "ev_playback_page_resolve",
