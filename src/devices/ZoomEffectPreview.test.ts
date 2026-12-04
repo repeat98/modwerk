@@ -7,7 +7,7 @@ import { ZOOM_EFFECTS, zoomEffectThumbnail } from './zoom-effects'
 describe('Zoom effect preview', () => {
   it.each(['loop', 'mangle', 'microloom', 'scope', 'scorch', 'spectrum', 'stasis'])('shows the matching animation for %s with a still fallback', id => {
     const effect = ZOOM_EFFECTS.find(item => item.id === id)!
-    const html = renderToStaticMarkup(createElement(ZoomEffectPreview, { effect }))
+    const html = renderToStaticMarkup(createElement(ZoomEffectPreview, { effect, compact: true }))
     expect(html).toContain('media="(prefers-reduced-motion: no-preference)"')
     expect(html).toContain('/' + id + '.webp')
     expect(html).toContain(zoomEffectThumbnail(effect))

@@ -2,16 +2,14 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { DIGI_MODS } from '../devices/digi-mods'
-import { ZOOM_EFFECTS } from '../devices/zoom-effects'
 import { MODULES, type ModuleCategory } from './modules'
 import { CATEGORY_INKS, SLEEVE_INK, SLEEVE_PAPER } from './module-sleeves'
 
 const folder = fileURLToPath(new URL('../../public/module-sleeves/', import.meta.url))
-// Every module a library card can show, by the id its sleeve file carries.
+// Every module whose card shows a sleeve, by the id its file carries. Zoom effects keep their author's own previews.
 const listed: Record<string, ModuleCategory> = Object.fromEntries([
   ...MODULES.map(module => [module.id, module.category]),
   ...DIGI_MODS.map(mod => [mod.device + '-' + mod.id, mod.libraryCategory]),
-  ...ZOOM_EFFECTS.map(effect => [effect.machine + '-' + effect.id, effect.category]),
 ])
 
 describe('module sleeves', () => {

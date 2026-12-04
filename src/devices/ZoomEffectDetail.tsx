@@ -5,7 +5,6 @@ import { moduleStability } from '../catalog/module-stability'
 import { Icon } from '../components/Icon'
 import { ModuleAuthors } from '../components/ModuleAuthors'
 import { AddButton, CardFacts, CardProof, CardStats } from '../components/ModuleCard'
-import { ModuleSleeve } from '../components/ModulePreview'
 import { ModuleDetailLayout } from '../components/ModuleDetailLayout'
 import { ModuleResourceSummary } from '../components/ModuleResourceSummary'
 import { ModuleUsageInstructions } from '../components/ModuleUsageInstructions'
@@ -25,10 +24,10 @@ const tested = (effect: ZoomEffect) => effect.platform.pedals.filter(pedal => pe
 
 const hardwareUntested = (effect: ZoomEffect) => effect.platform.pedals.some(pedal => pedal.machine === effect.machine && pedal.status === 'untested')
 
-export function ZoomEffectPreview({ effect, compact = false, card = false }: { effect: ZoomEffect; compact?: boolean; card?: boolean }) {
-  if (card || compact) return <ModuleSleeve id={effect.machine + '-' + effect.id} compact={compact} />
+// The pedal's effects keep their author's own animated previews on cards too, not a sleeve.
+export function ZoomEffectPreview({ effect, compact = false }: { effect: ZoomEffect; compact?: boolean }) {
   const animation = animations['./zoom-previews/' + effect.id + '.webp']
-  return <div className="module-preview" data-module="zoom-effect" aria-hidden="true">
+  return <div className={'module-preview' + (compact ? ' compact-preview' : '')} data-module="zoom-effect" aria-hidden="true">
     <div className="preview-label"><span className="preview-led" /></div>
     <picture className="signal-art zoom-preview-art">
       {animation && <source media="(prefers-reduced-motion: no-preference)" srcSet={animation} type="image/webp" />}
@@ -41,7 +40,7 @@ export function ZoomEffectCard({ effect, selected, onToggle, statistics, compare
   const href = deviceHref(effect.machine, 'module/' + effect.id), name = DEVICES_BY_ID[effect.machine].name
   const stability = moduleStability(statistics, { hardware: tested(effect).length ? 'Tested on ' + tested(effect).join(', ') + '.' : '' })
   return <article className={'module-card ' + (selected ? 'is-selected' : '')} data-category={effect.category}>
-    <a href={href} onClick={onBrowse} onAuxClick={onBrowse} className="module-cover" aria-label={'View ' + effect.name}><ZoomEffectPreview effect={effect} card /><div className="hover-info"><span>{effect.presentation.summary}</span><strong>Explore effect <Icon name="arrow" size={15} /></strong></div></a>
+    <a href={href} onClick={onBrowse} onAuxClick={onBrowse} className="module-cover" aria-label={'View ' + effect.name}><ZoomEffectPreview effect={effect} /><div className="hover-info"><span>{effect.presentation.summary}</span><strong>Explore effect <Icon name="arrow" size={15} /></strong></div></a>
     <div className="module-card-body">
       <div className="module-card-title"><div className="module-card-heading"><a href={href} onClick={onBrowse} onAuxClick={onBrowse}>{effect.name}</a><div className="card-release"><span className="card-version">v{effect.version}</span>{hardwareUntested(effect) && <span className="card-version">Hardware untested</span>}</div></div><AddButton name={effect.name} selected={selected} onToggle={onToggle} /></div>
       <CardFacts name={zoomEffectAuthor(effect)} url={zoomEffectRepository(effect)} contributors={effect.author.contributors} category={effect.category} type={effect.type} />
