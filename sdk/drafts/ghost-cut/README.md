@@ -1,6 +1,8 @@
 # Ghost Cut
 
-Version 0.1.0-experimental · by @jacobphono · a draft: milestones A to C (the TAPE and GRAIN engines and the drift head), rendered in dsp_host. A private RAM trial ran on an Octatrack; full unit qualification and an emulator track run are still pending.
+Version 0.1.0 release candidate · by @jacobphono · milestones A to C (the TAPE and GRAIN engines and the drift head), rendered in dsp_host. Private TAPE trials ran on an Octatrack; release qualification is pending.
+
+[Dansk parameterguide](PARAMETRE.da.md).
 
 ## Overview
 
@@ -45,7 +47,7 @@ On a private draft package, ENG may show numbers rather than the engine names: 0
 ## Timing
 
 - LEN reads the project's tempo word (tempo24) every block, so a tempo change sets the length of the next GRAB. A loop that is already playing keeps its length.
-- The loop starts at GRAB, which only changes at a knob event: a turn, a scene, the crossfader or a lock on a trig. It does not restart on the sequencer's steps. A loop is a whole number of samples (5,512 for 1/16 at 120 BPM, against an exact 5,512.5), so a held loop drifts by under a sample a repeat against the pattern.
+- The loop starts at GRAB, which only changes at a knob event: a turn, a scene, the crossfader or a lock on a trig. It does not restart on the sequencer's steps. At 1x track speed, unchanged tempo and nominal RATE, the whole-sample rounding is under one sample per repeat (5,512 samples for 1/16 at 120 BPM, against an exact 5,512.5). Swing, other track speeds and live RATE changes do not share that alignment claim.
 - RATE changes glide over about 6 ms.
 - Stop, play, a Part or pattern change don't touch the loop or the ring. They are runtime state, not saved with the project. Choosing the effect again clears the ring.
 

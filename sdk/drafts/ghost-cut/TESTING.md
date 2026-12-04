@@ -30,6 +30,8 @@ Milestones A (the TAPE engine), B (the GRAIN engine) and C (the drift head). The
 
 `ghost_cut_ref.py` itself is also checked without firmware by [test_ghost_cut_ref.py](test_ghost_cut_ref.py).
 
+The 115 render checks were repeated on 4 December 2026 against the unchanged Ghost Cut DSP source. They passed after a separate SDK build fix excluded out-of-range and selected effect IDs from the card remix's omitted-module null stubs. The SDK fix is kept outside this module's release changes.
+
 ## Performance
 
 - **Static:** `tools/build/cycle_count.py --verify` gives **281 cycles a sample** on the worst path, GRAIN with the drift head. That is the fork's dispatch (11 words), the GRAIN arm (167 words and two `gcRD` calls), and the envelope, MIX run and output. TAPE's worst path is 188, with the second head's read. Against stock SPRING REV's 257.5 (`benchmark_stock_dsp.py` on the original image), GRAIN is about 1.09 times and TAPE about 0.73 times. Not modelled: memory-contention stalls.
@@ -43,7 +45,8 @@ Milestones A (the TAPE engine), B (the GRAIN engine) and C (the drift head). The
   | GRAIN FWD / REV / PEND | 265.2 / 268.2 / 271.2 | 194.2 / 197.2 / 200.2 | 210.5 / 213.5 / 216.5 |
 
   The seven bake blocks after a GRAB run at 81.4 a sample. The block where baking ends and the loop starts peaks at 222.0.
-- **Not measured yet:** the benchmark against stock in the same harness (`perf.py bench` / `stress`), `evidence/performance.json`, and the CPU price on a unit.
+- **Not measured yet:** Ghost Cut's matched moving-control benchmark and full stress run against stock in the same harness (`perf.py bench` / `stress`), `evidence/performance.json`, and the CPU price on a unit.
+- **Stock baseline repeated 4 December 2026:** `benchmark_stock_dsp.py --blocks 4096` on the developer's private OS 1.40C extraction again measured SPRING REV's worst tested path at 257.5 executed instructions per sample. This measures the comparator only; Ghost Cut's matched moving-control and stress records remain open.
 - Memory: 15,870 Y words of the FX2 slot's own buffer, 53 state words in the r7 block (`$00..$34`), and a 107-word P table. Milestone A's package was 585 DSP words; milestone B's, optimized, was 997; milestone C's is 1,107 (`module:dev --build-only --slots fx2 --cycles 281 --cycles-kind modeled --state 53 --buffer 15870`, SHA-256 `58289edadefd1d41…`).
 
 ## Sound quality
@@ -98,9 +101,16 @@ Milestones A (the TAPE engine), B (the GRAIN engine) and C (the drift head). The
 | A Part or pattern change while a loop plays | runtime state across the change | — | not run: no pick is admitted in the emulator |
 | Knobs swept, selects past their counts | the clamps | dsp_host | dsp_host pass; unit not run |
 | The trial ends while a loop is held | rollback in the middle of a loop | — | not run |
-| A tempo change while looping | LEN reads the tempo every block | dsp_host (per-tempo renders) | dsp_host pass for a fixed tempo per render; a live change not run |
+| A tempo change while looping | The next GRAB uses the live tempo; a captured LEN stays fixed, while MOTN's drift follows the live tempo. | dsp_host (per-tempo renders) | dsp_host pass for a fixed tempo per render; a live change not run |
 
 Nothing here is hardware evidence. Ghost Cut has not run on a track in the emulator: only dsp_host has run its DSP.
+
+### 4 December 2026: current candidate in a minimal development twin
+
+- **Package:** `0.1.0-experimental` candidate SHA-256 `5eef3e908545ae81b8a0151aa68098b5e161f93438afbb9fb417dd2cbfa705fd`, built from the unchanged DSP source with `npm run module:dev -- ghost-cut --build-only --slots fx2 --cycles 281 --cycles-kind modeled --state 53 --buffer 15870`.
+- **Base:** an offline RAM-build candidate with `--dsp-loader --site-events --module-sets --cached-modules --dev`, base `536ab03d26fbfe94…`; no base was loaded on the physical unit. A fuller development twin with the current beta options exceeded the flash slot by 1,332 bytes and did not build.
+- **Procedure:** `test:procedure --target emulator` passed preflight, software checks, compatibility and the cycle model. The candidate installed as a temporary trial, and all 12 scripted Part switches ran. Its effect could not be selected in the emulator: both T1 and T5 reported “No GHOST CUT in the FX2 chooser.” The emulator reported 100 % CPU, refused other picks, and reported `needs-recovery` on rollback; its inventory retained the trial until the emulator session ended. These results do not establish Ghost Cut audio behavior or a hardware CPU price.
+- **Test tooling:** the first two attempts stopped while reading stock chooser placeholders outside the development MEM windows. The third exposed the same issue in `device pick` while restoring DELAY. The final run used local fixes to skip unreadable placeholders. Those fixes are tracked separately from the module.
 
 ## On the unit
 
@@ -120,6 +130,10 @@ Nothing here is hardware evidence. Ghost Cut has not run on a track in the emula
 - **Trial and Keep:** `device -- try <that package> --seconds 30 --accept` ran 30 seconds. The slot stayed running and ticks advanced. The unit-log verdict was “no crash, stall, freeze or skipped track logged during the trial”; the command accepted the package and returned to normal at generation 9. The refusal counter increased from 55 at the first reading to 62 at 30 seconds; its cause was not isolated by this run.
 - **After Keep:** `inventory` returned one Ghost Cut (handle 10, module `4326ed5b`); `saved` reported one saved and one live module. The unit's later status was normal with the same active package identity. The project and Part were not saved by these commands.
 - **Not tested:** A power cycle and restored FX2 selection, extended playing after Keep, and the remaining control/qualification cases above. This is a private experimental Keep, not release qualification.
+
+### 4 December 2026: developer listening report
+
+The developer said they had played Ghost Cut on their connected Octatrack, that it worked well and that they liked the result enough to request a 0.1 release. They did not name the active package hash, GRAIN or PTCH settings, bank/Part, a power cycle, or CPU readings. This is a positive listening report, not a passed release procedure or evidence for those unreported cases.
 
 ## Stock flows
 
