@@ -12,7 +12,7 @@
 .module-video-art .signal-art { height: 100%; }
 .forum-video-play.has-poster:hover .module-video-art { opacity: .7; }
 
-.module-video-screen { position: absolute; top: 50%; right: 5%; width: 38%; translate: 0 -50%; border: 6px solid #0f0e0d; border-radius: 4px; box-shadow: 0 10px 30px #00000080; image-rendering: pixelated; filter: grayscale(1) brightness(1.15); }
+.module-video-screen { position: absolute; top: 50%; right: 5%; width: 38%; translate: 0 -50%; border: 6px solid #0e0e0e; border-radius: 4px; box-shadow: 0 10px 30px #00000080; image-rendering: pixelated; filter: grayscale(1) brightness(1.15); }
 .module-video-shade { position: absolute; inset: 0; background: linear-gradient(90deg, var(--preview) 0%, color-mix(in srgb, var(--preview) 70%, transparent) 45%, transparent 75%); }
 
 .module-video-text { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; max-width: 60%; padding: 0 6%; }

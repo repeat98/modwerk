@@ -41,7 +41,7 @@
 .firmware-feedback-screen img { display: block; width: 100%; height: auto; aspect-ratio: 2; max-height: 210px; object-fit: contain; }
 .firmware-feedback-screen:focus-visible { outline-offset: 3px; }
 .firmware-feedback-screen img.ot-ui-capture { image-rendering: pixelated; filter: grayscale(1) brightness(1.15); }
-.firmware-feedback-zoom { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: #262523e6; color: var(--text-secondary); }
+.firmware-feedback-zoom { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: #252525e6; color: var(--text-secondary); }
 .firmware-feedback-media figcaption { display: flex; align-items: baseline; gap: 8px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; margin-top: 8px; }
 .firmware-feedback-screen-number { flex-shrink: 0; color: var(--text); font-variant-numeric: tabular-nums; }
 .firmware-feedback-carousel-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
