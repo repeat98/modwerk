@@ -358,7 +358,7 @@ The firmware worker (`src/engine/firmware.worker.ts`, its requests in `src/engin
 - **Checks the OS file.** `inspectBaseFirmware` (`base.ts`) accepts only the original OS 1.40C, by size and SHA-256. The worker then decodes its ELUP wrapper and ELEK container, unpacks the OS section with the aPLib-compatible codec (`elup.ts`, `elek.ts`, `aplib.ts`) and recovers both stock DSP record maps (`stock-dsp.ts`), so a file that verifies but could not build a base is refused at once.
 - **Builds the Modwerk base.** `elekloader/octatrack-base.ts` fills the committed `.elemod`, which leaves stock code out and names a recipe in `stock-dsp-metadata.json` for each gap, with words from that file, every recipe hash-checked. The Elekloader kit then links, packs and verifies it as `build_core.py` does ([the builder](OCTATRACK_ELEKLOADER_MIGRATION.md)).
 
-It composes no card images: modules reach the unit as packages through the base over USB ([driving the Octatrack](OCTATRACK_DRIVING.md)), and the worker refuses any other request. The card composer, its native byte-parity proofs and their scripts were removed on 12 November 2026; their results stay in [VERIFICATION.md](VERIFICATION.md).
+It composes no OS images with modules in them: the base loads modules as packages, over USB ([driving the Octatrack](OCTATRACK_DRIVING.md)) or from a set file on the card (`elekloader/card-set.ts`), and the worker refuses any other request. The card composer, its native byte-parity proofs and their scripts were removed on 12 November 2026; their results stay in [VERIFICATION.md](VERIFICATION.md).
 
 The codec and the stock DSP recovery can still be compared with the native tools on your computer, with Node 24, a C compiler and your own file:
 
