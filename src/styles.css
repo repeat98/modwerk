@@ -313,7 +313,8 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .card-bottom > .module-stage-badge { flex: none; }
 .card-stat { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .card-stat.is-downloads { color: var(--muted); }
-.card-stats .module-works-count { font-size: inherit; }
+/* Card footer counts are one quiet grey; their icons and tooltips tell them apart. */
+.card-stats .module-works-count { color: inherit; font-size: inherit; font-weight: 400; }
 .card-proof { --lv: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.4; white-space: nowrap; }
 .card-proof[data-level="limited"] { --lv: var(--text-secondary); }
 .card-proof[data-level="in-use"] { --lv: var(--text-secondary); }
@@ -328,10 +329,8 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .grade-meter span { width: 7px; height: 4px; border-radius: 2px; background: #4b4b4b; }
 .card-proof[data-level="limited"] .grade-meter span:nth-child(-n+1), .card-proof[data-level="in-use"] .grade-meter span:nth-child(-n+2), .card-proof[data-level="proven"] .grade-meter span { background: var(--lv); }
 .card-proof[data-level="pending"] .grade-meter span { background: none; outline: 1px dashed var(--lv); outline-offset: -1px; }
-.card-proof-reports { display: inline-flex; flex: none; align-items: center; gap: 6px; }
-.card-proof-count { display: inline-flex; align-items: center; gap: 4px; color: var(--cc); font-weight: 500; font-variant-numeric: tabular-nums; }
-.card-proof-count.is-review { --cc: var(--issue-review); }
-.card-proof-count.is-waiting { --cc: var(--issue-waiting); }
+.card-proof-reports { display: inline-flex; flex: none; align-items: center; gap: 10px; margin-left: 4px; }
+.card-proof-count { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .card-proof label { display: inline-flex; flex: none; gap: 6px; align-items: center; cursor: pointer; margin-right: -8px; padding: 6px 8px; border: 1px solid var(--control-border); border-radius: var(--radius-sm); color: var(--text-secondary); }
 .card-proof label:hover { border-color: var(--line-hover); background: var(--surface-hover); }
 .card-proof label:has(input:checked) { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-hover); }
