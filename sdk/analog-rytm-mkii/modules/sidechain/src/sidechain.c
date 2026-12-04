@@ -11,13 +11,14 @@
 // clock of this module's own; nothing ducks while it is stopped); a track, each hit heard in that track's voice;
 // IN, each hit heard on AUDIO IN. A key restart runs the curve at the tempo and holds its end until the next hit.
 //
-// The gain is worked out for every frame: on the beat (or at the key's first loud frame) the curve starts at
-// silence, and the drop is slewed over half a millisecond so it does not click. SHF moves the curve against the
-// beat, in 128ths of a quarter note: later (+) or earlier (-).
+// The curve is a shape made from four knobs (dsp.h, sc_build): SHAPE bends the ramp back up, SYMMETRY moves where
+// it gets there, SMOOTH rounds the whole loop and OFFSET moves it later in the quarter note. MIX sets how deep. The
+// shape is made again when a knob moves, never in the audio block, which reads it a frame at a time; drops are
+// slewed over half a millisecond so they do not click.
 //
 // The page is SIDECHAIN, behind COMP on the FX track (the AMP key, pressed again: core_view_pages). Knobs A KEY
-// (a list, as stock's LFO destination), B SHP, C DEP, D SHF; trig keys 1-12 choose the tracks, 13 AUDIO IN, and
-// light while the page is up. The settings are kept with the kit.
+// (a list, as stock's LFO destination), B SHAPE, C SYMMETRY, D SMOOTH, E OFFSET, F MIX; trig keys 1-12 choose the
+// tracks, 13 AUDIO IN, and light while the page is up. The settings are kept with the kit.
 #include <stdint.h>
 
 #include "analog-rytm-mk2/pages.h"
@@ -86,20 +87,43 @@ typedef void (*led_set_t)(void *manager, int led, int mode, int colour, int leve
 typedef void (*view_leds_t)(void *view, uint32_t *regions);
 
 // ---------------------------------------------------------------- settings
-// The kit fields: sidechain_kit TGT 13 bits (tracks 1-12, then IN), KEY 4 (0 OFF, 1-12 a track, 13 IN), SHP 3,
-// DEP 7; sidechain_shf SHF, 7 bits two's complement (-32..+32).
+// The kit fields: sidechain_kit TGT 13 bits (tracks 1-12, then IN), KEY 4 (0 OFF, 1-12 a track, 13 IN), MIX 7
+// kept as 127 - MIX (a new kit ducks fully); sidechain_shape SHAPE 7 and SYMMETRY 7 (two's complement, -64..+63),
+// SMOOTH 7 and OFFSET 7 (0..127). Every field 0 is the default shape.
 STORE_FIELD(sidechain_kit);
-STORE_FIELD(sidechain_shf);
+STORE_FIELD(sidechain_shape);
 #define F_TGT(v) ((v) & 0x1fff)
 #define F_KEY(v) (((v) >> 13) & 15)
-#define F_SHP(v) (((v) >> 17) & 7)
-#define F_DEP(v) (((v) >> 20) & 127)
-#define F_MAKE(tgt, key, shp, dep) ((unsigned)(tgt) | (unsigned)(key) << 13 | (unsigned)(shp) << 17 | (unsigned)(dep) << 20)
-#define SHF_MAX 32
+#define F_MIX(v) (127 - (int)(((v) >> 17) & 127))
+#define F_MAKE(tgt, key, mix) ((unsigned)(tgt) | (unsigned)(key) << 13 | (unsigned)(127 - (mix)) << 17)
+#define S_GET(v, n) ((int)(((v) >> (7 * (n))) & 127))
+#define S_SIGNED(n) ((n) < 2)           // SHAPE and SYMMETRY are signed
 #define KEYS 14                         // OFF, BD..CB, IN
+#define KNOBS 6                         // A KEY, then SHAPE SYMMETRY SMOOTH OFFSET MIX
 
 static volatile unsigned cfg;           // the live kit's fields, as the audio block reads them
-static volatile int cfg_shf;
+static volatile unsigned cfg_shape;
+static unsigned short tabs[2][SC_POINTS + 1];   // the shape, two copies: the audio block reads tabs[tab_cur]
+static volatile int tab_cur;
+static unsigned tab_made = ~0u;         // the cfg_shape tabs[tab_cur] was made from
+
+static int shape_knob(unsigned v, int n)        // n 0..3: SHAPE, SYMMETRY, SMOOTH, OFFSET
+{
+    int x = S_GET(v, n);
+    return S_SIGNED(n) && x > 63 ? x - 128 : x;
+}
+
+// The shape from the kit's knobs, into the copy the audio block is not reading; then it reads that one.
+static void shape_make(void)
+{
+    unsigned v = cfg_shape;
+    int next = !tab_cur;
+    if (v == tab_made)
+        return;
+    sc_build(tabs[next], shape_knob(v, 0), shape_knob(v, 1), shape_knob(v, 2), shape_knob(v, 3));
+    tab_cur = next;
+    tab_made = v;
+}
 
 static void *live_kit(void)
 {
@@ -122,17 +146,18 @@ static void cfg_set(unsigned v)
         core_store_set(STORE(sidechain_kit), kit, 0, v);
 }
 
-static void shf_set(int v)
+static void shape_set(int n, int x)
 {
     void *kit = live_kit();
-    cfg_shf = v;
+    unsigned v = (cfg_shape & ~(127u << (7 * n))) | ((unsigned)x & 127) << (7 * n);
+    cfg_shape = v;
+    shape_make();
     if (kit)
-        core_store_set(STORE(sidechain_shf), kit, 0, (unsigned)v & 127);
+        core_store_set(STORE(sidechain_shape), kit, 0, v);
 }
 
 // ---------------------------------------------------------------- audio
 #define SLEW (SC_UNITY / 24)            // the most the gain falls in a frame: silence in half a millisecond
-#define SHF_UNIT (1 << 17)              // a 128th of a quarter note, Q24
 
 struct sc_state {
     unsigned since;                     // key mode: Q24 since the last hit, held at SC_PHASE_END
@@ -210,18 +235,19 @@ static int key_levels(int key, int *m)
     return pk;
 }
 
-// The curve's gain at a place (Q24, SHF already applied; outside 0..end the curve's end), DEP deep.
-static inline int gain_at(unsigned c, int place)
+// The shape's gain at a place (Q24; past the end, the shape's end), MIX deep.
+static inline int gain_at(unsigned c, unsigned place)
 {
-    if (place < 0 || place > (int)SC_PHASE_END)
-        place = (int)SC_PHASE_END;
-    return sc_gain(sc_curve(F_SHP(c), (unsigned)place >> 8), F_DEP(c));
+    const unsigned short *t = tabs[tab_cur & 1];
+    if (place >= SC_PHASE_END)
+        return sc_gain(t[SC_POINTS], F_MIX(c));
+    return sc_gain(sc_curve(t, place >> 8), F_MIX(c));
 }
 
 // This block's target gains, a frame at a time, Q15.
 static void block_gains(unsigned c, int *tg)
 {
-    int key = F_KEY(c), shf = cfg_shf * SHF_UNIT, d = (int)sc_phase_step(*(volatile int *)TEMPO_AT) / FRAMES;
+    int key = F_KEY(c), d = (int)sc_phase_step(*(volatile int *)TEMPO_AT) / FRAMES;
     int n, ph = seq_phase();
 
     if (key == KEY_OFF) {
@@ -230,9 +256,9 @@ static void block_gains(unsigned c, int *tg)
             st.ducking = 0;
             return;
         }
-        for (n = 0; n < FRAMES; n++)    // later with SHF > 0: the place is behind the beat by SHF
-            tg[n] = gain_at(c, (int)(((unsigned)ph << 8) + (unsigned)(n * d) - (unsigned)shf) & 0xffffff);
-        st.shown = (((unsigned)ph << 8) - (unsigned)shf) & 0xffffff;
+        for (n = 0; n < FRAMES; n++)
+            tg[n] = gain_at(c, (((unsigned)ph << 8) + (unsigned)(n * d)) & 0xffffff);
+        st.shown = (unsigned)ph << 8;
         st.ducking = 1;
         return;
     }
@@ -246,9 +272,9 @@ static void block_gains(unsigned c, int *tg)
                 st.since = 0;
             else if (st.since < SC_PHASE_END)
                 st.since = st.since + (unsigned)d > SC_PHASE_END ? SC_PHASE_END : st.since + (unsigned)d;
-            tg[n] = st.since >= SC_PHASE_END ? gain_at(c, -1) : gain_at(c, (int)st.since - shf);
+            tg[n] = gain_at(c, st.since);
         }
-        st.shown = st.since - (unsigned)shf;
+        st.shown = st.since;
         st.ducking = st.since < SC_PHASE_END;
     }
 }
@@ -294,7 +320,7 @@ void sidechain_fx_sends(int *delay_send, int *reverb_send)
 #ifdef SC_STATS
     stats_block(tgt != 0);
 #endif
-    if (!tgt) {
+    if (!tgt || tab_made == ~0u) {      // nothing chosen, or no shape made yet: stock's routing
         st.routed = 0;
         st.gain = SC_UNITY;
         return;
@@ -360,18 +386,21 @@ void sidechain_fx_sends(int *delay_send, int *reverb_send)
 #define CTRL_REDRAW 0x20
 #define LED_MODE 1                      // steady, as stock's playhead
 #define LED_LEVEL 15
+#ifndef LED_PLAIN
+#define LED_PLAIN 15                    // a track not chosen: white (stock's 0x0f shows white on a unit)
+#endif
 #ifndef LED_TARGET
-#define LED_TARGET 6                    // the chosen tracks' colour
+#define LED_TARGET 6                    // a chosen track: blue (to be confirmed on a unit)
 #endif
 #ifndef LED_KEY
-#define LED_KEY 1                       // the key's
+#define LED_KEY 4                       // the key: red (palette 4 shows red on a unit, live-rec-retrig-fix)
 #endif
 #define LIST_ROWS 5
 
 static char *sc_view;                   // the COMP view, as core last asked shown with it
 static int asked, page_up, redraw;
 static int list_open, list_cursor;      // KEY's list, as stock's LFO destination list
-static int turns[4];                    // knobs A-D: detents counted towards the next step
+static int turns[1];                    // knob A: detents counted towards the list's next row
 
 static const struct core_page sc_page = { PAGE_SC, "SIDECHAIN", { 0 } };
 
@@ -410,11 +439,13 @@ void sidechain_leds(void *view, uint32_t *regions)
         void *mgr = (void *)((led_manager_t)LED_MANAGER_AT)();
         unsigned c = cfg, tgt = F_TGT(c);
         int i;
+        (void)tgt;
         for (i = 0; i < 16; i++) {
 #ifdef SC_LED_TEST
             ((led_set_t)LED_SET_AT)(mgr, i, LED_MODE, i, LED_LEVEL);   // trig n shows colour n - 1
 #else
-            int colour = i < 13 && F_KEY(c) == i + 1 ? LED_KEY : i < 13 && (tgt >> i & 1) ? LED_TARGET : -1;
+            int colour = i >= 13 ? -1 : F_KEY(c) == i + 1 || (i == 12 && F_KEY(c) == KEY_IN) ? LED_KEY
+                       : tgt >> i & 1 ? LED_TARGET : LED_PLAIN;
             if (colour >= 0)
                 ((led_set_t)LED_SET_AT)(mgr, i, LED_MODE, colour, LED_LEVEL);
             else
@@ -482,23 +513,20 @@ static void invert(int x0, int y0, int x1, int y1)
 
 static const char track_name[KEYS][4] = { "OFF", "BD", "SD", "RS", "CP", "BT", "LT", "MT", "HT", "CH", "OH", "CY", "CB", "IN" };
 
-// The curve, DEP deep and SHF moved, with the playhead: x0..x1, y0 (unity) .. y1 (silence).
+// The shape, MIX deep, with the playhead: x0..x1, y0 (unity) .. y1 (silence).
 static void graph(unsigned c, int x0, int y0, int x1, int y1)
 {
     int x, last = -1, w = x1 - x0, h = y1 - y0;
     box(x0 - 2, y0 - 2, x1 + 2, y1 + 2);
     for (x = 0; x <= w; x++) {
-        int place = (int)((unsigned)(x * 65535 / w) << 8) - cfg_shf * SHF_UNIT;
-        int g = gain_at(c, F_KEY(c) == KEY_OFF ? place & 0xffffff : place), y = y1 - g * h / SC_UNITY, k;
+        int g = gain_at(c, (unsigned)(x * 65535 / w) << 8), y = y1 - g * h / SC_UNITY, k;
         if (last >= 0)
             for (k = last < y ? last : y; k <= (last < y ? y : last); k++) px(x0 + x, k, 1);
         else px(x0 + x, y, 1);
         last = y;
     }
-    if (st.routed && st.ducking) {
-        unsigned at = (st.shown + (unsigned)(cfg_shf * SHF_UNIT)) & 0xffffff;
-        for (x = y0; x <= y1; x += 2) px(x0 + (int)((at >> 8) * (unsigned)w >> 16), x, 1);
-    }
+    if (st.routed && st.ducking)
+        for (x = y0; x <= y1; x += 2) px(x0 + (int)((st.shown >> 8) * (unsigned)w >> 16), x, 1);
 }
 
 // KEY's list, over the right of the page: five rows around the cursor, the cursor's row highlighted.
@@ -517,10 +545,12 @@ static void draw_list(void)
     }
 }
 
+static const char knob_name[KNOBS][4] = { "KEY", "SHP", "SYM", "SMO", "OFS", "MIX" };
+
 static void draw_page(void *bmp)
 {
     char *b = (char *)bmp;
-    unsigned c = cfg, tgt = F_TGT(c);
+    unsigned c = cfg, v = cfg_shape;
     int i;
 
     g_bmp = bmp;
@@ -529,21 +559,19 @@ static void draw_page(void *bmp)
     g_stride = *(int *)(b + 12);
     g_words = *(unsigned **)(b + 16);
     rect(0, 10, 127, 53, 0);            // stock's header and its bottom bar stay
-    graph(c, 4, 13, 58, 34);
-    for (i = 0; i < 13; i++) {          // the targets: BD..CB, then IN, five to a row
-        int cx = 70 + (i % 5) * 13, y = 11 + (i / 5) * 9;
-        if (tgt >> i & 1)
-            box(cx - 6, y - 1, cx + 6, y + 7);
-        text_w(cx, y + 6, "XX", track_name[i + 1]);
+    graph(c, 4, 13, 123, 33);
+    for (i = 0; i < KNOBS; i++) {       // values over their names, a column a knob
+        int cx = 11 + i * 21;
+        if (i == 0)
+            text_w(cx, 43, "XXX", track_name[F_KEY(c)]);
+        else if (i == KNOBS - 1)
+            number(cx, 43, F_MIX(c), 0);
+        else {
+            int x = shape_knob(v, i - 1);
+            number(cx, 43, x, S_SIGNED(i - 1) && x != 0);
+        }
+        text_w(cx, 52, "XXX", knob_name[i]);
     }
-    text(16, 43, track_name[F_KEY(c)]);
-    text(48, 43, curve_name[F_SHP(c)]);
-    number(80, 43, F_DEP(c), 0);
-    number(112, 43, cfg_shf, cfg_shf != 0);
-    text(16, 52, "KEY");
-    text(48, 52, "SHP");
-    text(80, 52, "DEP");
-    text(112, 52, "SHF");
     if (list_open)
         draw_list();
 }
@@ -567,15 +595,14 @@ void sidechain_tick(char *ctrl)
     void *kit = live_kit();
     if (kit) {
         unsigned v = core_store_get(STORE(sidechain_kit), kit, 0);
-        int sh = (int)(core_store_get(STORE(sidechain_shf), kit, 0) << 25) >> 25;
-        if (sh > SHF_MAX) sh = SHF_MAX;
-        if (sh < -SHF_MAX) sh = -SHF_MAX;
-        if (v != cfg || sh != cfg_shf) {
+        unsigned sh = core_store_get(STORE(sidechain_shape), kit, 0);
+        if (v != cfg || sh != cfg_shape) {
             cfg = v;
-            cfg_shf = sh;
+            cfg_shape = sh;
             redraw = 1;
         }
     }
+    shape_make();
     if (redraw || (up() && st.routed)) {
         redraw = 0;
         ctrl[CTRL_REDRAW] = 1;
@@ -590,6 +617,7 @@ void sidechain_project(int how, unsigned dropped)
     st.was_playing = 0;
     list_open = 0;
     redraw = 1;
+    tab_made = ~0u;                     // the next tick makes the new kit's shape
 }
 
 // A knob's turn as steps: one step every `per` detents, whatever stock's acceleration says.
@@ -619,19 +647,26 @@ static void list_move(int d)
 static void list_choose(void)
 {
     unsigned c = cfg;
-    cfg_set(F_MAKE(F_TGT(c), (unsigned)list_cursor, F_SHP(c), F_DEP(c)));
+    cfg_set(F_MAKE(F_TGT(c), (unsigned)list_cursor, F_MIX(c)));
     list_open = 0;
     redraw = 1;
 }
 
-// ev_enc while the page is up: A opens KEY's list and moves in it, B SHP, C DEP, D SHF. The others pass.
+// A knob's turn, one step a detent: stock's acceleration held to two.
+static int fine(int d)
+{
+    return d > 2 ? 2 : d < -2 ? -2 : d;
+}
+
+// ev_enc while the page is up: A opens KEY's list and moves in it, B SHAPE, C SYMMETRY, D SMOOTH, E OFFSET
+// (round the loop), F MIX. The others pass.
 int sidechain_enc(void *brain, char *event)
 {
     int k = *(int *)(event + 12), d = *(int *)(event + 16), s;
     unsigned c = cfg;
 
     (void)brain;
-    if (!up() || k < 0 || k > 3)
+    if (!up() || k < 0 || k >= KNOBS)
         return 0;
     if (k == 0) {
         if (!list_open) {
@@ -647,16 +682,18 @@ int sidechain_enc(void *brain, char *event)
     }
     if (list_open)
         return 1;
-    if (k == 1) {
-        if ((s = steps(1, d, 3)) != 0)
-            cfg_set(F_MAKE(F_TGT(c), F_KEY(c), (F_SHP(c) + s) & 7, F_DEP(c)));
-    } else if (k == 2) {
-        int dep = (int)F_DEP(c) + (d > 2 ? 2 : d < -2 ? -2 : d);   // stock's acceleration, held to two a detent
-        dep = dep < 0 ? 0 : dep > 127 ? 127 : dep;
-        cfg_set(F_MAKE(F_TGT(c), F_KEY(c), F_SHP(c), (unsigned)dep));
-    } else if ((s = steps(3, d, 2)) != 0) {
-        int v = cfg_shf + s;
-        shf_set(v > SHF_MAX ? SHF_MAX : v < -SHF_MAX ? -SHF_MAX : v);
+    if (k == KNOBS - 1) {
+        int mix = F_MIX(c) + fine(d);
+        cfg_set(F_MAKE(F_TGT(c), F_KEY(c), mix < 0 ? 0 : mix > 127 ? 127 : mix));
+    } else {
+        int n = k - 1, x = shape_knob(cfg_shape, n) + fine(d);
+        if (n == 3)
+            x &= 127;                   // OFFSET goes round
+        else if (S_SIGNED(n))
+            x = x < -SC_PARAM ? -SC_PARAM : x > SC_PARAM - 1 ? SC_PARAM - 1 : x;
+        else
+            x = x < 0 ? 0 : x > SC_KNOB_MAX ? SC_KNOB_MAX : x;
+        shape_set(n, x);
     }
     redraw = 1;
     return 1;
@@ -705,7 +742,7 @@ int sidechain_key(void *brain, char *event)
         return 0;
     if (press) {
         unsigned c = cfg;
-        cfg_set(F_MAKE(F_TGT(c) ^ (1u << key), F_KEY(c), F_SHP(c), F_DEP(c)));
+        cfg_set(F_MAKE(F_TGT(c) ^ (1u << key), F_KEY(c), F_MIX(c)));
         redraw = 1;
     }
     return 1;

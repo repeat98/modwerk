@@ -4,9 +4,7 @@
     "src/sidechain.c"
   ],
   "defsym": {},
-  "cflags": [
-    "-DSC_LED_TEST"
-  ],
+  "cflags": [],
   "weak": [],
   "subscribe": [
     {
@@ -73,7 +71,7 @@
   "regions": [],
   "claims": [
     "ui:COMP page key, a later press (SIDECHAIN page, core_view_pages)",
-    "ui:knobs A-D, A press, arrows, YES, NO on the SIDECHAIN page",
+    "ui:knobs A-F, A press, arrows, YES, NO on the SIDECHAIN page",
     "ui:trig keys 1-13 and their LEDs on the SIDECHAIN page",
     "page:14",
     "audio:voice routing (main-disable mask) and a sum into PRE"
@@ -85,9 +83,9 @@
       "bits": 27
     },
     {
-      "sym": "sidechain_shf",
+      "sym": "sidechain_shape",
       "scope": "kit",
-      "bits": 7
+      "bits": 28
     }
   ],
   "requires": [],

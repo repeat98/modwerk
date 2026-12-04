@@ -4,20 +4,76 @@
 #define SIDECHAIN_DSP_H
 
 #include <stdint.h>
-#include "curves.h"
-
 #define SC_UNITY 32767
 #define SC_DEP_MAX 127
+#define SC_POINTS 128               /* a shape: 128 points a quarter note, and a 129th for the end */
+#define SC_PARAM 64                 /* SHAPE and SYMMETRY: -64..+63, 0 the default */
+#define SC_KNOB_MAX 127             /* SMOOTH and OFFSET: 0..127, 0 the default */
 
-/* The curve's gain at a place in the quarter note (phase Q16, 0..65535), Q15, linear between points. */
-static inline int sc_curve(int shape, unsigned phase)
+/* The gain shape, made from four knobs every time one moves (never in the audio block):
+ *  - a ramp from silence on the beat up to unity, then unity to the end;
+ *  - SYMMETRY: where the ramp gets there, half way at 0, early (-) or late (+);
+ *  - SHAPE: the ramp's bend, straight at 0, low then steep (+) or steep then flat (-): u / (u + b (1 - u)),
+ *    b = 2^(SHAPE / 16);
+ *  - SMOOTH: the shape as a loop, rounded by a one-pole filter run forwards then backwards (no lag), 0 off;
+ *  - OFFSET: the whole loop later, by OFFSET / 128 of the quarter note; 127 is nearly back where it started.
+ * With SMOOTH and OFFSET at 0 the shape starts at silence on the beat. out[128] is the value the quarter note
+ * ends on (a key restart holds it until the next hit). */
+static inline int sc_pow2_q8(int x_q8)          /* 2^(x / 256), Q8, for |x| < 8 * 256 */
 {
-    const unsigned short *c = curve_table[shape & (CURVES - 1)];
+    int ip = x_q8 >> 8, f = x_q8 & 255;
+    int m = 256 + (f * 168 >> 8) + (f * f * 88 >> 16);     /* 2^f within 0.3 % */
+    return ip >= 0 ? m << ip : m >> -ip;
+}
+
+static inline void sc_build(unsigned short *out, int shape, int sym, int smooth, int offset)
+{
+    int a[SC_POINTS], i, b, knee, p;
+    if (shape < -SC_PARAM) shape = -SC_PARAM; else if (shape > SC_PARAM - 1) shape = SC_PARAM - 1;
+    if (sym < -SC_PARAM) sym = -SC_PARAM; else if (sym > SC_PARAM - 1) sym = SC_PARAM - 1;
+    if (smooth < 0) smooth = 0; else if (smooth > SC_KNOB_MAX) smooth = SC_KNOB_MAX;
+    offset &= SC_POINTS - 1;
+    b = sc_pow2_q8(shape * 16);                             /* Q8: 1/16 .. 16 */
+    knee = SC_POINTS / 2 + sym * 60 / SC_PARAM;             /* points: 4 .. 123 */
+    for (i = 0; i < SC_POINTS; i++) {
+        int u = i >= knee ? 32768 : i * 32768 / knee, den;
+        if (u >= 32768) { a[i] = SC_UNITY; continue; }
+        den = u + (b * (32768 - u) >> 8);
+        a[i] = den > 0 ? (int)(((unsigned)u << 15) / (unsigned)den) : 0;
+        if (a[i] > SC_UNITY) a[i] = SC_UNITY;
+    }
+    /* SMOOTH: the pole, Q15, from a time constant of 0 .. 10 points, squared on the knob for fine low values */
+    {
+        int tau = smooth * smooth * 2560 / (SC_KNOB_MAX * SC_KNOB_MAX);   /* Q8 points */
+        p = tau * 32768 / (tau + 256);
+    }
+    if (p > 0) {
+        int y = a[SC_POINTS - 1], k;
+        for (k = 0; k < 3 * SC_POINTS; k++) {                 /* forwards round the loop, settled by the third */
+            int x = a[k & (SC_POINTS - 1)];
+            y = x + ((y - x) * p >> 15);
+            if (k >= 2 * SC_POINTS) a[k & (SC_POINTS - 1)] = y;
+        }
+        y = a[0];
+        for (k = 3 * SC_POINTS - 1; k >= 0; k--) {          /* and backwards */
+            int x = a[k & (SC_POINTS - 1)];
+            y = x + ((y - x) * p >> 15);
+            if (k < SC_POINTS) a[k] = y;
+        }
+    }
+    for (i = 0; i < SC_POINTS; i++)
+        out[i] = (unsigned short)a[(i - offset) & (SC_POINTS - 1)];
+    out[SC_POINTS] = offset || p ? out[0] : SC_UNITY;        /* the loop closes, or the ramp's own end */
+}
+
+/* A shape's gain at a place in the quarter note (phase Q16, 0..65535), Q15, linear between points. */
+static inline int sc_curve(const unsigned short *c, unsigned phase)
+{
     unsigned i = (phase & 0xffff) >> 9, f = (phase >> 2) & 127;
     return (int)(c[i] + (((int)c[i + 1] - (int)c[i]) * (int)f >> 7));
 }
 
-/* The ducked tracks' gain, Q15: unity at DEP 0, the curve itself at DEP 127. */
+/* The ducked tracks' gain, Q15: unity at MIX 0, the shape itself at MIX 127. */
 static inline int sc_gain(int curve_q15, int dep)
 {
     int d = dep < 0 ? 0 : dep > SC_DEP_MAX ? SC_DEP_MAX : dep;
