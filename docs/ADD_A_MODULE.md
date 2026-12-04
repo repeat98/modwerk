@@ -181,10 +181,8 @@ The checks reject missing sections, coloured screenshots and a version that did 
 
 ## Module thumbnail style
 
-Always use the library's shared signal-art style for new or replacement module
-thumbnails. Reuse the SVG classes and drawing conventions in
-`src/components/ModulePreview.tsx` and `src/devices/DigiModPreview.tsx`; keep saved
-SVG thumbnails consistent with the displayed illustration.
+The library shows the module's [sleeve](MODULE_SLEEVES.md), not this thumbnail;
+draw both to that recipe so they stay consistent.
 
 - Use a `320×192` viewBox, the shared dark preview surface (or transparency in
   the preview component), and the faint grid at y=52/97/142 and x=64/128/192/256.
@@ -202,8 +200,8 @@ SVG thumbnails consistent with the displayed illustration.
 Native qualification fingerprints and owner-approved updates' `sourceSha256`
 include `presentation/thumbnail.svg`; the package fingerprint and performance
 stamp do not. Changing it makes `modules:generate` fail with "does not cover
-this exact native source": replace the displayed art through an `ART` entry
-in `ModulePreview.tsx` and keep the bound file; never rewrite evidence hashes
+this exact native source": change the displayed art in its sleeve
+and keep the bound file; never rewrite evidence hashes
 for art. They read text with Git's LF endings, so CRLF on Windows matches CI.
 
 ## Screenshot walkthroughs

@@ -181,8 +181,7 @@ description, canonical URL, and Open Graph/Twitter image metadata. These are
 ordinary static pages served by GitHub Pages and the Cloudflare Pages fallback;
 sharing services do not need to execute JavaScript or contact the community API.
 
-`scripts/module-pages.ts` rasterizes the existing `ModulePreview` artwork with
-its palette and signal styles from `src/styles.css` into 1200 × 630 JPEGs under
+`scripts/module-pages.ts` rasterizes each module's [sleeve](MODULE_SLEEVES.md) into 1200 × 630 JPEGs under
 `dist/module-thumbnails/`. Image filenames include a content hash so a changed
 thumbnail gets a new URL. These original illustrations are not OT UI captures
 or qualification evidence. No module sources, firmware or user files are read
