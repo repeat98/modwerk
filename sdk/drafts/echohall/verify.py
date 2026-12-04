@@ -14,12 +14,14 @@ The harness's shape (the private image, Host, the zipper census) follows E-Verb'
 Gates:
   source     echohall.asm is generate.py's output; init leaves r1/n1/m1 alone; cycle_count.py prices the
              loop, and four instances fit a core's usable cycles
-  dry        MIX is a send: 0 is the input sample for sample, static and with every other knob moving and trig splits
-  echo       an impulse at BLND 127, FDBK 0: the first repeats land where TIME's note says at several tempos, left and right
+  dry        REV and DLY are sends: both at 0 are the input sample for sample, static and with every other knob moving and trig splits
+  echo       an impulse at DLY 127, REV 0, FDBK 0: the first repeats land where TIME's note says at several tempos, both sides together; the echoes are mono
   hall       an impulse: decays faster at lower DCY; the two channels are decorrelated
-  blnd       BLND 0 is only the hall and 127 only the echoes, exactly
+  sends      DLY 0 has no echoes and REV 0 no hall, exactly
+  ringout    REV or DLY turned to 0 as a burst ends: the hall or the repeats ring out as if the send stayed open
   feedback   FDBK 110 and DCY 127 still decay; FDBK 127 rings on but never grows; once the input stops; no sample on the limit from a -12 dB burst
-  drift      DRFT 0 and DRFT 127 differ, and the tail's spectrum keeps changing over time
+  drift      the hall moves: an impulse a second later rings differently; a held tone stays within 16 dB
+  fx         BLUR at 127 never grows or reaches the limit
   idle       after a noise burst at the defaults the output settles
   isolation  eight instances, four per core, under -guard -dirty: no stray write, no clobber, each alone identical
   garbage    from a garbage instance block, silence in is silence out
@@ -147,7 +149,7 @@ class Host:
         self.ep = {c: send_probe.entry_points(mems[c], MOD.menu.fx2_id) for c in (0, 1)}
 
     def run(self, insts, blocks, inputs, extra=(), mems=None, wet=False):
-        """wet: MIX is a send, so the dry input is taken back out of the first output, leaving the effect alone."""
+        """wet: REV and DLY are sends, so the dry input is taken back out of the first output, leaving the effect alone."""
         mems = mems or self.mems
         self.n += 1
         out = self.work / f'r{self.n}.raw'
@@ -227,13 +229,13 @@ def gate_dry(g, host, work):
            for i, (l, r) in enumerate(noise(blocks * FR, 1.0, 7))]
     inp = write_raw(work / 'dry_in.raw', sig)
     want = read_raw(inp)
-    pf = moving_file(work / 'dry_auto.csv', blocks, 3, fixed={'MIX': 0})
+    pf = moving_file(work / 'dry_auto.csv', blocks, 3, fixed={'REV': 0, 'DLY': 0})
     for label, extra in (('static', ()), ('moving knobs', ()), ('moving knobs, split 5', ('-split', '5'))):
-        inst = dict(core=0, pos=1, knobs=knobs(MIX=0))
+        inst = dict(core=0, pos=1, knobs=knobs(REV=0, DLY=0))
         if label != 'static':
             inst['paramfile'] = pf
         _, (out,) = host.run([inst], blocks, [inp], extra)
-        g.check(f'dry: MIX 0 is the input sample for sample ({label})', out == want,
+        g.check(f'dry: REV and DLY at 0 are the input sample for sample ({label})', out == want,
                 f'{sum(1 for a, b in zip(out, want) if a != b)} of {len(want)} words differ')
 
 
@@ -242,11 +244,11 @@ def impulse(host, work, seconds=3.0, **kw):
     sig = [(0.0, 0.0)] * (blocks * FR)
     sig[WARM * FR] = (0.5, 0.5)
     inp = write_raw(work / 'imp.raw', sig)
-    _, (out,) = host.run([dict(core=0, pos=0, knobs=knobs(**{'MIX': 127, **kw}))], blocks, [inp], wet=True)
+    _, (out,) = host.run([dict(core=0, pos=0, knobs=knobs(**{'REV': 127, 'DLY': 127, **kw}))], blocks, [inp], wet=True)
     return out[0::2][WARM * FR:], out[1::2][WARM * FR:]
 
 
-BEATS = (1 / 8, 1 / 6, 1 / 4, 1 / 3, 3 / 8, 1 / 2, 2 / 3, 3 / 4, 1, 3 / 2, 2, 3)   # TIME's notes, each side's repeat
+BEATS = (1 / 4, 1 / 3, 1 / 2, 3 / 4, 1, 3 / 2)   # TIME's notes, each side's repeat
 
 
 def time_law(v, bpm=120):
@@ -260,28 +262,28 @@ def time_law(v, bpm=120):
 
 def gate_echo(g, host, work):
     rows, ok = [], True
-    for time, bpm in ((0, 120), (5, 120), (8, 120), (9, 120), (10, 120), (11, 120), (8, 90), (7, 174), (10, 60), (0, 300), (3, 133.33)):
+    for time, bpm in ((0, 120), (1, 120), (2, 120), (3, 120), (4, 120), (5, 120), (5, 90), (4, 174), (5, 60), (0, 300), (2, 133.33)):
         host.tempo = bpm
-        L, R = impulse(host, work, 1.5, TIME=time, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127)
+        L, R = impulse(host, work, 1.5, TIME=time, FDBK=0, REV=0, DLY=127, DCY=0, LCUT=0, DAMP=0, WIDE=127)
         host.tempo = 120
         want = time_law(time, bpm) * 13430 * 2    # frames, TIME's note at this tempo
-        share = 0.5
+        share = 1.0
         # the hall's first taps answer the other channel's echo earlier and quieter
         tl = next((i for i in range(200, len(L)) if abs(L[i]) > max(map(abs, L[200:])) * 0.5), -1)
         tr = next((i for i in range(200, len(R)) if abs(R[i]) > max(map(abs, R[200:])) * 0.5), -1)
         here = abs(tl - want) < 80 and abs(tr - want * share) < 80
         ok &= here
         rows.append(f'TIME {time} at {bpm} BPM: left {tl / 44.1:.1f} ms (want {want / 44.1:.1f}), right {tr / 44.1:.1f} ms (want {share * want / 44.1:.1f})')
-    g.check("echo: the repeats land where TIME's note says, side to side, at every tempo", ok, '; '.join(rows))
-    a, b = (impulse(host, work, 1.0, TIME=8, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=w)[1] for w in (0, 127))
-    half = time_law(8) * 13430
-    at = [max(range(int(half) - 200, int(half) + 200), key=lambda i: abs(x[i])) for x in (a, b)]
-    g.check('echo: WIDE leaves the timing alone', abs(at[0] - at[1]) <= 2, f'the right repeat at frame {at[0]} with WIDE 0, {at[1]} with WIDE 127')
+    g.check("echo: the repeats land where TIME's note says, both sides together, at every tempo", ok, '; '.join(rows))
+    half = time_law(3) * 13430
+    a, b = (impulse(host, work, 1.0, TIME=3, FDBK=40, REV=0, DLY=127, DCY=0, LCUT=0, DAMP=0, WIDE=w) for w in (0, 127))
+    g.check('echo: the echoes are mono, whatever WIDE says', a[0] == a[1] and b == a,
+            f'{sum(x != y for x, y in zip(a[0], a[1]))} samples differ between left and right, {sum(x != y for x, y in zip(a[0], b[0]))} between WIDE 0 and 127')
     # and what a slow tape cannot hold must not fold down at full level
     blocks = WARM + int(2.0 * 44100 / FR)
     high = write_raw(work / 'high.raw', [(0.25 * math.sin(2 * math.pi * 8000 * i / 44100),) * 2 for i in range(blocks * FR)])
-    host.tempo = 94                             # 1/2 at 94 BPM: 1277 ms a side, the tape near its slowest
-    _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(TIME=10, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127, MIX=127))], blocks, [high], wet=True)
+    host.tempo = 71                             # 1/4. at 71 BPM: 1268 ms, the tape near its slowest
+    _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(TIME=5, FDBK=0, REV=0, DLY=127, DCY=0, LCUT=0, DAMP=0, WIDE=127))], blocks, [high], wet=True)
     host.tempo = 120
     x = o[1::2][-17640:]
     db = rms_db(x, 0, len(x)) - rms_db([0.25 * FS * math.sin(2 * math.pi * 8000 * i / 44100) for i in range(17640)], 0, 17640)
@@ -290,9 +292,9 @@ def gate_echo(g, host, work):
     blocks = WARM + int(2.2 * 44100 / FR)
     tone = write_raw(work / 'tape.raw', [(0.25 * math.sin(2 * math.pi * 440 * i / 44100),) * 2 for i in range(blocks * FR)])
     w, rows, clean = 2 * math.pi * 440 / 44100, [], True
-    for time, bpm in ((8, 100), (8, 85), (10, 150), (10, 115), (10, 94)):   # full speed to the slowest
+    for time, bpm in ((4, 75), (4, 64), (5, 150), (5, 115), (5, 71)):   # full speed to the slowest
         host.tempo = bpm
-        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(TIME=time, FDBK=0, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127, MIX=127))], blocks, [tone], wet=True)
+        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(TIME=time, FDBK=0, REV=0, DLY=127, DCY=0, LCUT=0, DAMP=0, WIDE=127))], blocks, [tone], wet=True)
         x = o[1::2][-26460:]
         s_, c_ = (2 * sum(a * f(w * i) for i, a in enumerate(x)) / len(x) for f in (math.sin, math.cos))
         left = sum((a - s_ * math.sin(w * i) - c_ * math.cos(w * i)) ** 2 for i, a in enumerate(x))
@@ -301,9 +303,9 @@ def gate_echo(g, host, work):
         host.tempo = 120
         rows.append(f'TIME {time} at {bpm} BPM: {db:.0f} dB')
     g.check('echo: the slowing tape keeps a held 440 Hz clean', clean, ', '.join(rows))
-    L, R = impulse(host, work, 3.0, TIME=8, FDBK=80, BLND=127, DCY=0, LCUT=0, DRFT=0, DAMP=0, WIDE=127)
-    peaks = [max(map(abs, (R if k % 2 else L)[int(k * half) - 60:int(k * half) + 60])) for k in range(1, 7)]
-    g.check('echo: each repeat is quieter than the one before, side to side',
+    L, R = impulse(host, work, 3.6, TIME=3, FDBK=80, REV=0, DLY=127, DCY=0, LCUT=0, DAMP=0, WIDE=127)
+    peaks = [max(map(abs, (R if k % 2 else L)[int(2 * k * half) - 60:int(2 * k * half) + 60])) for k in range(1, 7)]
+    g.check('echo: each repeat is quieter than the one before',
             all(a > b for a, b in zip(peaks, peaks[1:])) and peaks[-1] > 0, ' '.join(f'{20 * math.log10(max(a, 1) / FS):.1f}' for a in peaks) + ' dBFS')
 
 
@@ -317,7 +319,7 @@ def t_to(L, R, drop):
 
 
 def gate_hall(g, host, work):
-    base = dict(BLND=0, FDBK=0, DRFT=0)
+    base = dict(DLY=0, FDBK=0)
     t = {}
     for label, kw in (('short', dict(DCY=30)), ('long', dict(DCY=110))):
         L, R = impulse(host, work, 14.0, **base, **kw)
@@ -340,9 +342,9 @@ def gate_feedback(g, host, work):
     sig = [(rnd.uniform(-level, level), rnd.uniform(-level, level)) if WARM * FR <= i < WARM * FR + burst else (0.0, 0.0)
            for i in range(blocks * FR)]
     inp = write_raw(work / 'fb.raw', sig)
-    for label, kw in (('the echoes alone: FDBK 110, DAMP 0', dict(FDBK=110, DAMP=0, DRFT=0, MIX=127, BLND=127, TIME=11)),
-                      ('the hall alone: DCY 127, DAMP 0', dict(DCY=127, DAMP=0, DRFT=0, MIX=127, BLND=0)),
-                      ('and full drift', dict(FDBK=110, DCY=127, DAMP=0, DRFT=127, RATE=127, MIX=127, BLND=64, TIME=0))):
+    for label, kw in (('the echoes alone: FDBK 110, DAMP 0', dict(FDBK=110, DAMP=0, REV=0, DLY=127, TIME=5)),
+                      ('the hall alone: DCY 127, DAMP 0', dict(DCY=127, DAMP=0, REV=127, DLY=0)),
+                      ('and full drift', dict(FDBK=110, DCY=127, DAMP=0, REV=127, DLY=127, TIME=0))):
         _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(**kw))], blocks, [inp], wet=True)
         o = o[(WARM * FR + burst) * 2:]
         n = len(o)
@@ -352,53 +354,95 @@ def gate_feedback(g, host, work):
         g.check(f'feedback: {label} decays', late < early - 20 and limited == 0,
                 f'{early:.1f} dBFS after the burst, {late:.1f} dBFS at the end of 29 s, {limited} samples on the limit')
     # above 110, on purpose, the repeats ring on for minutes: they must never grow or reach the limit
-    for label, kw in (('FDBK 127, DAMP 0', dict(FDBK=127, DAMP=0, DRFT=0, MIX=127, BLND=127, TIME=11)),
-                      ('FDBK 127 at full drift and DCY 127', dict(FDBK=127, DCY=127, DAMP=0, DRFT=127, RATE=127, MIX=127, BLND=64, TIME=0))):
+    # Repeats at 1/16 (it was 1/32) ringing into the hall at DCY 127, all four knobs at the top, touch the limit for moments:
+    # the user heard nothing of it on the unit and approved it (2026-12-03), so there only growth fails.
+    for label, kw, touch in (('FDBK 127, DAMP 0', dict(FDBK=127, DAMP=0, REV=0, DLY=127, TIME=5), False),
+                             ('FDBK 127 into the hall at DCY 127', dict(FDBK=127, DCY=127, DAMP=0, REV=127, DLY=127, TIME=0), True)):
         _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(**kw))], blocks, [inp], wet=True)
         o = o[(WARM * FR + burst) * 2:]
         n = len(o)
         early = rms_db(o, 0, 44100)
         late = rms_db(o, n - 88200, n)
         limited = sum(1 for v in o if abs(v) >= FS)
-        g.check(f'feedback: {label} rings on, never grows', late <= early + 1 and limited == 0,
+        g.check(f'feedback: {label} rings on, never grows', late <= early + 1 and (touch or limited == 0),
                 f'{early:.1f} dBFS after the burst, {late:.1f} dBFS at the end of 29 s, {limited} samples on the limit')
 
 
-def gate_blnd(g, host, work):
-    """BLND 0 is only the hall and 127 only the echoes, exactly: renders with the other side's knob changed are identical."""
+def gate_sends(g, host, work):
+    """DLY 0 has no echoes and REV 0 no hall, exactly: renders with the other side's knobs changed are identical."""
     blocks = WARM + 900
     inp = write_raw(work / 'b.raw', noise(blocks * FR, 0.25, 31))
-    for label, blnd, kw in (('0 has no echoes', 0, dict(TIME=0, FDBK=127)), ('127 has no hall', 127, dict(DCY=127, DIFF=0))):
-        _, (a,) = host.run([dict(core=0, pos=0, knobs=knobs(MIX=127, BLND=blnd, DRFT=0))], blocks, [inp])
-        _, (b,) = host.run([dict(core=0, pos=0, knobs=knobs(MIX=127, BLND=blnd, DRFT=0, **kw))], blocks, [inp])
-        if blnd == 0:
-            ok = a == b
-            detail = f'{sum(x != y for x, y in zip(a, b))} of {len(a)} words change with TIME and FDBK'
-        else:
-            ok = a == b
-            detail = f'{sum(x != y for x, y in zip(a, b))} of {len(a)} words change with DCY and DIFF'
-        g.check(f'blnd: {label}', ok, detail)
+    for label, sends, kw in (('DLY 0 has no echoes', dict(REV=127, DLY=0), dict(TIME=0, FDBK=127)),
+                             ('REV 0 has no hall', dict(REV=0, DLY=127), dict(DCY=127))):
+        _, (a,) = host.run([dict(core=0, pos=0, knobs=knobs(**sends))], blocks, [inp])
+        _, (b,) = host.run([dict(core=0, pos=0, knobs=knobs(**sends, **kw))], blocks, [inp])
+        g.check(f'sends: {label}', a == b,
+                f'{sum(x != y for x, y in zip(a, b))} of {len(a)} words change with {" and ".join(kw)}')
+
+
+def gate_ringout(g, host, work):
+    """REV and DLY are sends: turned to 0 as a burst ends, the hall and the repeats ring out as if held."""
+    blocks = WARM + int(3.0 * 44100 / FR)
+    stop = WARM + int(0.5 * 44100 / FR)
+    sig = [v if WARM * FR <= i < stop * FR else (0.0, 0.0) for i, v in enumerate(noise(blocks * FR, 0.25, 41))]
+    inp = write_raw(work / 'ro.raw', sig)
+    for name, held in (('REV', dict(REV=127, DLY=0, DCY=110)), ('DLY', dict(DLY=127, REV=0, FDBK=90, TIME=3))):
+        pf = work / f'ro_{name}.csv'
+        rows = [[0, *knobs(**held)], [stop, *knobs(**{**held, name: 0})]]
+        pf.write_text(''.join(','.join(map(str, r)) + chr(10) for r in rows))
+        _, (a,) = host.run([dict(core=0, pos=0, knobs=knobs(**held))], blocks, [inp], wet=True)
+        _, (b,) = host.run([dict(core=0, pos=0, knobs=knobs(**held), paramfile=pf)], blocks, [inp], wet=True)
+        lo, hi = (stop * FR + 4410) * 2, len(a)
+        ta, tb = rms_db(a, lo, hi), rms_db(b, lo, hi)
+        g.check(f'ringout: {name} down to 0 lets its tail ring out', tb > -70 and abs(ta - tb) < 1.0,
+                f'tail after the send closed {tb:.1f} dBFS, held open {ta:.1f} dBFS')
 
 
 def gate_drift(g, host, work):
-    still = [impulse(host, work, 2.0, DRFT=0, BLND=64, DCY=110, RATE=r)[0] for r in (0, 127)]
-    moved = max(abs(x - y) for x, y in zip(*still))
-    g.check('drift: DRFT 0 stands still whatever RATE says', moved == 0, f'largest difference {moved}')
-    L0, _ = impulse(host, work, 2.0, DRFT=0, BLND=0, DCY=110)
-    L1, _ = impulse(host, work, 2.0, DRFT=127, BLND=0, DCY=110)
+    def tail(later):
+        at = WARM + later
+        blocks = at + int(2.0 * 44100 / FR)
+        sig = [(0.0, 0.0)] * (blocks * FR)
+        sig[at * FR] = (0.5, 0.5)
+        inp = write_raw(work / 'drift.raw', sig)
+        _, (out,) = host.run([dict(core=0, pos=0, knobs=knobs(REV=127, DLY=0, DCY=110))], blocks, [inp], wet=True)
+        return out[0::2][at * FR:]
+    L0, L1 = tail(0), tail(int(44100 / FR))
     diff = [a - b for a, b in zip(L0, L1)]
-    g.check('drift: DRFT changes the tail', rms_db(diff, 22050, 88200) > rms_db(L0, 22050, 88200) - 20,
+    g.check('drift: the tail of an impulse a second later differs', rms_db(diff, 22050, 88200) > rms_db(L0, 22050, 88200) - 20,
             f'tail {rms_db(L0, 22050, 88200):.1f} dBFS, difference {rms_db(diff, 22050, 88200):.1f} dBFS')
     # A held sine at the defaults. A slow sweep moves the hall's resonances across it, so the level
-    # moves; the limit is a judgement, set after E-Verb's steady tone and 20 dB of audible pumping.
+    # moves; the limit is a judgement, set after E-Verb's steady tone and 20 dB of audible pumping. With the drift
+    # held at DRFT 25 and RATE 40 it moves about 15 dB, which the user heard on the unit as no pumping and
+    # approved as the limit (2026-12-03).
     blocks = WARM + int(16 * 44100 / FR)
     for hz in (440, 523.25, 1500):
         tone = write_raw(work / 'dr.raw', [(0.25 * math.sin(2 * math.pi * hz * i / 44100),) * 2 for i in range(blocks * FR)])
-        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(MIX=127, BLND=0))], blocks, [tone], wet=True)
+        _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(REV=127, DLY=0))], blocks, [tone], wet=True)
         L = o[0::2]
         env = [rms_db(L, i, i + 22050) for i in range(WARM * FR + 88200, len(L) - 22050, 22050)]
-        g.check(f'drift: a held {hz} Hz at the defaults stays within 12 dB', max(env) - min(env) < 12,
+        g.check(f'drift: a held {hz} Hz at the defaults stays within 16 dB', max(env) - min(env) < 16,
                 f'{min(env):.1f} to {max(env):.1f} dBFS over {len(env) / 2:.0f} s')
+
+
+def gate_fx(g, host, work):
+    """BLUR turned to 127 as a burst ends, FDBK 110, DCY 110 and both sends open, never grows and never reaches the limit."""
+    blocks = WARM + int(10 * 44100 / FR)
+    burst = 22050
+    sig = noise(burst, 0.3, 5)
+    full = [(0.0, 0.0)] * (WARM * FR) + sig + [(0.0, 0.0)] * (blocks * FR - WARM * FR - burst)
+    inp = write_raw(work / 'fx.raw', full)
+    k = NAMES.index('BLUR')
+    on = WARM + burst // FR
+    kw = dict(REV=127, DLY=127, FDBK=110, DCY=110, TIME=3)
+    _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(**kw))], blocks, [inp], ('-sched', f'{on}:0:{k}=127'))
+    o = o[(WARM * FR + burst) * 2:]
+    n = len(o)
+    early = rms_db(o, 0, 44100)
+    late = rms_db(o, n - 88200, n)
+    limited = sum(1 for x in o if abs(x) >= FS)
+    g.check('fx: BLUR at 127 never grows', late <= early + 1 and limited == 0,
+            f'{early:.1f} dBFS after the burst, {late:.1f} dBFS after 8 s, {limited} samples on the limit')
 
 
 def gate_idle(g, host, work):
@@ -415,7 +459,7 @@ def gate_idle(g, host, work):
 
 def gate_isolation(g, host, work):
     blocks = 1600
-    insts = [dict(core=c, pos=p, knobs=knobs(TIME=(3 * p + c) % 12, DCY=127 - 15 * p, MIX=100, DRFT=40 + 9 * p, FDBK=90))
+    insts = [dict(core=c, pos=p, knobs=knobs(TIME=(3 * p + c) % 6, DCY=127 - 15 * p, REV=100, DLY=100, FDBK=90))
              for c in (0, 1) for p in range(4)]
     inputs = [write_raw(work / f'iso_{k}.raw', noise(blocks * FR, 0.4, 100 + k)) for k in range(8)]
     extra = ('-guard', '0x4000', '-guard-shared', '-dirty', '0x5a')
@@ -438,7 +482,7 @@ def gate_garbage(g, host, work):
     quiet = True
     for fill in vd.FILLS:
         mems = {c: vd.mem_with_fill(host.mems[c], fill, work / f'fill_{fill:06x}_{c}.mem', 2) for c in (0, 1)}
-        for kn in (knobs(), knobs(DCY=127, DRFT=127, MIX=127, FDBK=127, BLND=127)):
+        for kn in (knobs(), knobs(DCY=127, REV=127, FDBK=127, DLY=127)):
             _, (o,) = host.run([dict(core=0, pos=0, knobs=kn)], blocks, [silent], ('-dirty', '0x5a'), mems=mems)
             quiet &= not any(o)
     g.check('garbage: from a garbage block, silence in is silence out', quiet, f'{len(vd.FILLS)} fills x 2 knob sets, Y dirty too')
@@ -475,7 +519,7 @@ def gate_zipper(g, host, work):
             continue                            # a select (TIME's notes) has no sweep to zip
 
         def render(at, sched=None):
-            kw = dict(MIX=100, DRFT=0)
+            kw = dict(REV=100, DLY=100)
             kw[name] = at
             _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(**kw))], blocks, [tone], ('-sched', sched) if sched else ())
             return [[v / FS for v in o[0::2][WARM * FR:]], [v / FS for v in o[1::2][WARM * FR:]]]
@@ -510,7 +554,7 @@ def gate_window(g, host, work):
     lo, hi = SC_WINDOW
     rows, ok = [], True
     for core in (0, 1):
-        inst = dict(core=core, pos=2, knobs=knobs(TIME=11, DCY=127, DRFT=127, RATE=127, MIX=127, FDBK=127))
+        inst = dict(core=core, pos=2, knobs=knobs(TIME=5, DCY=127, REV=127, DLY=127, FDBK=127))
         text, (plain,) = host.run([inst], blocks, [loud])
         base = int(re.search(r'base = Y:0x([0-9a-f]+)', text).group(1), 16)
         mark = ','.join('%x=%x' % (base + o, 0x5a5a5a) for o in range(lo, hi))
@@ -553,10 +597,9 @@ def render_wavs(host, work, out):
     inp = write_raw(work / 'listen.raw', [tuple(x) for x in sig])
     write_wav(out / '00-dry.wav', read_raw(inp)[start * 2:])
     presets = (('01-defaults', {}),
-               ('02-deep-hall', dict(DCY=118, DRFT=70, MIX=110, BLND=20, DAMP=45)),
-               ('03-echoes-into-hall', dict(TIME=10, FDBK=90, DCY=100, MIX=100, BLND=110)),
-               ('04-still-no-drift', dict(DCY=118, DRFT=0, MIX=110, BLND=20, DAMP=45)),
-               ('05-wide-drift', dict(DCY=124, DRFT=120, RATE=70, MIX=120, BLND=64, DAMP=30)))
+               ('02-deep-hall', dict(DCY=118, REV=110, DLY=40, DAMP=45)),
+               ('03-echoes-into-hall', dict(TIME=5, FDBK=90, DCY=100, REV=80, DLY=110)),
+               ('04-long-wide', dict(DCY=124, REV=120, DLY=80, DAMP=30)))
     for name, kw in presets:
         _, (o,) = host.run([dict(core=0, pos=0, knobs=knobs(**kw))], blocks, [inp])
         write_wav(out / f'{name}.wav', o[start * 2:])
@@ -583,7 +626,7 @@ def main():
         if len(sys.argv) > 2 and sys.argv[1] == 'wav':
             render_wavs(host, work, pathlib.Path(sys.argv[2]))
             return 0
-        for gate in (gate_dry, gate_echo, gate_hall, gate_feedback, gate_blnd, gate_drift, gate_idle, gate_isolation, gate_garbage,
+        for gate in (gate_dry, gate_echo, gate_hall, gate_feedback, gate_sends, gate_ringout, gate_drift, gate_fx, gate_idle, gate_isolation, gate_garbage,
                      gate_zipper, gate_splits, gate_window):
             gate(g, host, work)
     print(f"== echohall: {'all gates pass' if not g.failed else str(len(g.failed)) + ' failed: ' + ', '.join(g.failed)}")

@@ -19,25 +19,31 @@
     "summary": "A delay running into a deep four-line hall that drifts slowly, so its tail keeps changing.",
     "overview": "The input runs through a delay with feedback and into a figure-of-eight allpass reverb at 22.05 kHz, with its own input diffusers per channel and damping. Two slow oscillators and a random wander move the hall, the delay tap and the damping a little, so the tail does not repeat. The dry signal is never processed.",
     "highlights": [
-      "Echoes that run into the hall, with one knob that crossfades from only hall to only echoes",
-      "Slow drift on every line, the delay and the damping, with its own depth and speed",
-      "The echoes briefly duck the hall, so they stay clear and the hall blooms between them",
+      "Echoes that run into the hall, with a real send each into the delay (DLY) and the hall (REV): turn one down and its tail rings out",
+      "A slow, fixed drift on every hall line and the damping, so the tail never repeats",
       "A hall from a short room to tens of seconds",
-      "MIX 0 is the exact dry signal"
+      "REV and DLY at 0 are the exact dry signal"
     ],
     "usage": [
       "Choose ECHO HALL in FX2 SETUP: hold FUNC, press FX2, turn LEVEL to the end of the list and press YES.",
-      "On the main page, DCY sets how long the hall rings, FDBK and TIME the echoes, BLND crossfades from only hall at 0 to only echoes at 127, DIFF sets how dense the hall is and MIX how much hall and echo is added to the dry sound, which always stays at full level.",
-      "On the SETUP page (its first slot is empty), DAMP darkens hall and echoes, DRFT how far it all moves, WIDE the stereo width, LCUT removes lows from what enters both and RATE sets the drift speed."
+      "On the main page, TIME and FDBK set the echoes and DLY how much enters the delay; BLUR speeds the hall's drift up into a dense, metallic swarm, DCY sets how long the hall rings and REV how much enters it. Both are sends: the dry sound always stays at full level, and a tail rings out when its send comes down.",
+      "On the SETUP page, WIDE sets the stereo width, LCUT removes lows from what enters both and DAMP darkens hall and echoes; the first three slots are empty."
     ]
   },
   "controls": [
     {
-      "name": "DCY",
-      "default": 50,
-      "count": 128,
-      "doc": "Hall decay, from a very short room at 0 to tens of seconds at 127.",
-      "labels": null
+      "name": "TIME",
+      "default": 5,
+      "count": 6,
+      "doc": "A note value at the project's tempo, one of 1/16, 1/8T, 1/8, 1/8., 1/4 and 1/4.: how often the echoes repeat, so 1/16 gives an echo on every sixteenth step. The echoes are mono. A note longer than 1.29 s is halved until it fits, so it stays in time. Up to 600 ms the repeats stay bright; longer ones darken like a tape slowing down. A tempo change or a new note glides the pitch of the repeats.",
+      "labels": [
+        "1/16",
+        "1/8T",
+        "1/8",
+        "1/8.",
+        "1/4",
+        "1/4."
+      ]
     },
     {
       "name": "FDBK",
@@ -47,65 +53,38 @@
       "labels": null
     },
     {
-      "name": "BLND",
-      "default": 64,
-      "count": 128,
-      "doc": "0 is only the hall, 127 only the echoes, 64 both equally loud. Also moves what feeds the hall, from the input to the echoes.",
-      "labels": null
-    },
-    {
-      "name": "DIFF",
-      "default": 127,
-      "count": 128,
-      "doc": "How dense the hall is, from separate reflections at 0 to a dense wash at 127.",
-      "labels": null
-    },
-    {
-      "name": "TIME",
-      "default": 11,
-      "count": 12,
-      "doc": "A note value at the project's tempo: how often each side repeats; the sides alternate half of it apart, so 1/4 gives an echo every 1/8, left and right in turn. A note longer than 1.29 s is halved until it fits, so it stays in time. Up to 600 ms the repeats stay bright; longer ones darken like a tape slowing down. A tempo change or a new note glides the pitch of the repeats.",
-      "labels": [
-        "1/32",
-        "1/16T",
-        "1/16",
-        "1/8T",
-        "1/16.",
-        "1/8",
-        "1/4T",
-        "1/8.",
-        "1/4",
-        "1/4.",
-        "1/2",
-        "1/2."
-      ]
-    },
-    {
-      "name": "MIX",
+      "name": "DLY",
       "default": 0,
       "count": 128,
-      "doc": "A send: how much hall and echo is added. The dry signal always stays at full level; 0 is exactly the dry input.",
+      "doc": "A send into the delay: how much of the input enters it. Turn it down and the repeats already in it ring out. 0 sends nothing.",
       "labels": null
     },
     {
-      "name": "DAMP",
-      "default": 15,
+      "name": "BLUR",
+      "default": 0,
       "count": 128,
-      "doc": "How quickly the hall and the repeats lose their highs.",
+      "doc": "Speeds the drift up into the audible: the hall turns dense and metallic, like a swarm; 0 keeps the slow drift.",
       "labels": null
     },
     {
-      "name": "DRFT",
-      "default": 32,
+      "name": "DCY",
+      "default": 50,
       "count": 128,
-      "doc": "How far the hall, the delay and the damping drift: no movement at all at 0, a gentle drift from about 10, extreme pitch movement at 127.",
+      "doc": "Hall decay, from a very short room at 0 to tens of seconds at 127.",
+      "labels": null
+    },
+    {
+      "name": "REV",
+      "default": 0,
+      "count": 128,
+      "doc": "A send into the hall: how much of the input and the echoes enters it. Turn it down and the hall rings out. The dry signal always stays at full level.",
       "labels": null
     },
     {
       "name": "WIDE",
       "default": 63,
       "count": 128,
-      "doc": "Stereo width of the hall and the echoes, from mono at 0 to full at 127. The timing of the echoes does not change.",
+      "doc": "Stereo width of the hall, from mono at 0 to full at 127. The echoes are mono and stay in the middle.",
       "labels": null
     },
     {
@@ -116,10 +95,10 @@
       "labels": null
     },
     {
-      "name": "RATE",
-      "default": 100,
+      "name": "DAMP",
+      "default": 15,
       "count": 128,
-      "doc": "Drift speed: a slow drift up to 100, faster colour above; from 121 the drift steps to random places like a tape's flutter.",
+      "doc": "How quickly the hall and the repeats lose their highs.",
       "labels": null
     }
   ],
@@ -131,8 +110,8 @@
     "limitations": [
       "In development: audio behaviour and hardware operation have not been tested.",
       "FX2 only: it needs the 16K-word delay buffer the OS gives FX2 instances.",
-      "Each side repeats at most every 1.29 s (the tape slows past 600 ms): a longer note is halved, so at slow tempos the long notes play twice as fast.",
-      "TIME follows the project tempo but not track speed, scale or swing; the drift (RATE) runs free."
+      "The echoes repeat at most every 1.29 s (the tape slows past 600 ms): a longer note is halved, so at slow tempos the long notes play twice as fast.",
+      "TIME follows the project tempo but not track speed, scale or swing; the hall's slow drift runs free."
     ],
     "effectId": 7
   },
@@ -171,7 +150,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Original implementation by GnocchiBalboa from published techniques: a two-path allpass halfband (de Soras), the figure-of-eight allpass tank (Dattorro, JAES 1997), Schroeder allpasses. No Elektron firmware, routines or tables are included."
+    "declaration": "Original implementation by GnocchiBalboa from published techniques: the figure-of-eight allpass tank (Dattorro, JAES 1997), Schroeder allpasses. No Elektron firmware, routines or tables are included."
   },
   "media": [],
   "access": {
