@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 3,
+  "id": "sidechain",
+  "name": "Sidechain",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "chevyone",
+    "credits": [
+      "chevyone"
+    ]
+  },
+  "maintainers": [
+    "chevyone"
+  ],
+  "presentation": {
+    "label": "SIDECHAIN",
+    "family": "Dynamics",
+    "summary": "Kick-style ducking: chosen tracks and the audio input pump to a gain curve on every quarter note or on every hit of a key track.",
+    "overview": "SIDECHAIN ducks the tracks you pick with a gain curve, the classic four-on-the-floor pump. On the FX track's compressor page, FUNC + COMP opens its page: KEY picks what restarts the curve (OFF for every quarter note at the Rytm's tempo, a track, or the audio input), the trig keys pick which tracks duck, SHP picks one of eight curves and DEP sets the depth. While it ducks, the voices reach the main mix through the DAC instead of the analog bus.",
+    "highlights": [
+      "Eight ducking curves, one quarter note long at the Rytm's tempo",
+      "Keyed by the quarter note or by any track's hits, or the audio input",
+      "Pick the ducked tracks on the trig keys"
+    ],
+    "usage": [
+      "Select the FX track, press COMP (the AMP key) for the compressor page, then hold FUNC and press COMP: the SIDECHAIN page opens.",
+      "Light the trig keys of the tracks to duck, set KEY to OFF and turn DEP up while a pattern plays: the lit tracks pump on every quarter note.",
+      "Set KEY to BD: the curve restarts on every kick instead. Turn SHP for another curve."
+    ]
+  },
+  "access": {
+    "location": "FX track > COMP page > FUNC + COMP.",
+    "steps": [
+      "Select the FX track and press COMP (the AMP key) for the compressor page.",
+      "Hold FUNC and press COMP: the SIDECHAIN page opens."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [
+      "voice-dac"
+    ],
+    "limitations": [
+      "OS 1.74 only.",
+      "Development probe: not for release."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_fx_sends",
+      "ev_project",
+      "ev_draw",
+      "ev_tick",
+      "ev_enc",
+      "ev_key"
+    ],
+    "claims": [
+      "ui:COMP page key, a later press (SIDECHAIN page, core_view_pages)",
+      "ui:knobs A-D, A press, arrows, YES, NO on the SIDECHAIN page",
+      "ui:trig keys 1-13 and their LEDs on the SIDECHAIN page",
+      "page:14",
+      "audio:voice routing (main-disable mask) and a sum into PRE"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 1024,
+    "fastBytes": 0,
+    "load": {
+      "display": "Not measured yet",
+      "method": "static",
+      "conditions": "Development probe; not measured."
+    }
+  },
+  "license": {
+    "spdx": "GPL-2.0-or-later",
+    "file": "LICENSE",
+    "declaration": "chevyone's original code under GPL-2.0-or-later. Stock firmware is referred to by address only."
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Not tested yet."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Sidechain",
+      "alt": "A gain curve that dips and recovers on every quarter note, over four kick markers",
+      "credit": "chevyone",
+      "license": "GPL-2.0-or-later",
+      "source": "Original vector illustration; not a device screenshot."
+    }
+  ]
+}

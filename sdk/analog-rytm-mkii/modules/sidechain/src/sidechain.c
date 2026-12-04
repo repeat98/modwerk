@@ -1,0 +1,712 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// SIDECHAIN: chosen tracks, and the AUDIO IN jacks, duck to a gain curve a quarter note long.
+//
+// While any track is chosen, every voice leaves the analog main bus and comes back through the DAC: once an audio
+// block (the base's ev_fx_sends, after stock has read this block's voices and before the returns are mixed) this
+// module sets stock's main-disable mask to all voices and adds each voice, panned as stock pans it, to the PRE
+// return pair of the block's output slot. The chosen tracks' voices, and AUDIO IN when chosen, go through one gain:
+// the curve at the quarter note's place, deepened by DEP. With no track chosen it touches nothing.
+//
+// KEY says what restarts the curve: OFF, every quarter note of the sequencer (the pulses counted from PLAY, never a
+// clock of this module's own; nothing ducks while it is stopped); a track, each hit heard in that track's voice;
+// IN, each hit heard on AUDIO IN. A key restart runs the curve at the tempo and holds its end until the next hit.
+//
+// The gain is worked out for every frame: on the beat (or at the key's first loud frame) the curve starts at
+// silence, and the drop is slewed over half a millisecond so it does not click. SHF moves the curve against the
+// beat, in 128ths of a quarter note: later (+) or earlier (-).
+//
+// The page is SIDECHAIN, behind COMP on the FX track (the AMP key, pressed again: core_view_pages). Knobs A KEY
+// (a list, as stock's LFO destination), B SHP, C DEP, D SHF; trig keys 1-12 choose the tracks, 13 AUDIO IN, and
+// light while the page is up. The settings are kept with the kit.
+#include <stdint.h>
+
+#include "analog-rytm-mk2/pages.h"
+#include "analog-rytm-mk2/store.h"
+#include "dsp.h"
+
+// ---------------------------------------------------------------- OS 1.74
+#define RX_AT 0x80007440                // the receive buffer: MAIN L R, the eight voice slots, AUDIO IN L R
+#define RX_WORDS 12
+#define RX_IN 10
+#define TX_RING_AT 0x80000000           // the output ring, four slots of 32 frames, 16 words a frame
+#define TX_SLOT_AT 0x42f92124           // the slot this block writes
+#define TX_SLOT_BYTES 2048
+#define TX_WORDS 16
+#define TX_PRE 12                       // the PRE return pair: 24 bits, negated against the analog bus
+#define MAIN_OFF_AT 0x80006466          // the main-disable mask: physical voices 7,6,5,4,0,1,2,3 from bit 7
+#define VCA_L_AT 0x800063ca             // the main bus's left and right VCA words, a halfword a physical voice
+#define VCA_R_AT 0x800063da
+#define VOICE_SLOT_AT 0x401ef480        // physical voice -> receive slot (longs, 0..7)
+#define VOICE_TRACK_AT 0x40291138       // physical voice -> the track playing it (bytes)
+#define TEMPO_AT 0x40287ffc             // BPM x 120
+#define MCLOCK_AT 0x8000fe54            // the musical clock: + 2 x tempo a block
+#define SEQ_PULSE_AT 0x405c8b20         // the sequencer's next pulse on that clock (900,000 a pulse, 24 a quarter)
+#define SEQ_STEP_AT 0x405c8c94          // its master step, 1 at PLAY
+#define SEQ_PULSE_N_AT 0x405c8c96       // its pulse in that step
+#define SEQ_PLAYING_AT 0x405c8cf8
+#define SEQ_PATTERN_AT 0x405c8d04
+#define PATTERNS_AT 0x407dd8e3          // the live patterns, 85,760 bytes each
+#define PATTERN_BYTES 85760
+#define PAT_SPEED 85690                 // 0..6, an index into SPEED_PULSES
+#define SPEED_PULSES_AT 0x401db6f8      // pulses a step: 3, 4, 6, 8, 12, 24, 48
+#define PULSE 900000
+#define IS_KEY_HELD_AT 0x40081c28
+#define PROJECT_AT 0x4017fa0a           // the project singleton
+#define PROJECT_KIT 352                 // project + 352: the active kit
+#define KIT_TRACK_SOUND_AT 0x400a67ca   // (kit, track) -> the track's sound accessor
+#define ACC_LIVE_SOUND 0x28             // its vtable: the live sound
+#define KIT_SOUND0 42                   // a live kit's first sound
+#define FILLRECT_AT 0x40070726
+#define TEXT_DRAW_AT 0x4007154c
+#define TEXT_FONT_AT 0x40071be8
+#define TEXT_CTX_AT 0x417e389c
+#define LED_MANAGER_AT 0x401822f6       // () -> the LED manager
+#define LED_SET_AT 0x400a05aa           // (manager, led, mode, colour, level)
+#define COMP_LEDS_STOCK_AT 0x40078408   // the compressor view's LED slot as stock has it (0x401e146c)
+#define LED_REGION_TRIGS 1
+
+#define FRAMES 32
+#define VOICES 8
+#define TRACKS 12
+#define TARGET_IN (1 << 12)             // the targets' bit for AUDIO IN
+#define KEY_OFF 0
+#define KEY_IN 13                       // 1..12 the tracks
+#define G_VOICE 11300                   // a voice's gain into PRE at centre pan, Q15 x 2 (MAIN level as stock on a unit, SCD2)
+#define G_IN 5650                        // AUDIO IN's, a side
+
+typedef unsigned long word_t;
+typedef unsigned (*is_key_held_t)(int key);
+typedef word_t (*singleton_t)(void);
+typedef word_t (*kit_track_sound_t)(void *kit, int track);
+typedef void (*fillrect_t)(void *bmp, int x0, int y0, int x1, int y1, int colour);
+typedef void (*text_draw_t)(void *bmp, void *font, int x, int y, int centred, int a5, const char *width, const char *fmt, ...);
+typedef word_t (*text_font_t)(void *ctx);
+typedef word_t (*led_manager_t)(void);
+typedef void (*led_set_t)(void *manager, int led, int mode, int colour, int level);
+typedef void (*view_leds_t)(void *view, uint32_t *regions);
+
+// ---------------------------------------------------------------- settings
+// The kit fields: sidechain_kit TGT 13 bits (tracks 1-12, then IN), KEY 4 (0 OFF, 1-12 a track, 13 IN), SHP 3,
+// DEP 7; sidechain_shf SHF, 7 bits two's complement (-32..+32).
+STORE_FIELD(sidechain_kit);
+STORE_FIELD(sidechain_shf);
+#define F_TGT(v) ((v) & 0x1fff)
+#define F_KEY(v) (((v) >> 13) & 15)
+#define F_SHP(v) (((v) >> 17) & 7)
+#define F_DEP(v) (((v) >> 20) & 127)
+#define F_MAKE(tgt, key, shp, dep) ((unsigned)(tgt) | (unsigned)(key) << 13 | (unsigned)(shp) << 17 | (unsigned)(dep) << 20)
+#define SHF_MAX 32
+#define KEYS 14                         // OFF, BD..CB, IN
+
+static volatile unsigned cfg;           // the live kit's fields, as the audio block reads them
+static volatile int cfg_shf;
+
+static void *live_kit(void)
+{
+    char *project = (char *)((singleton_t)PROJECT_AT)();
+    void *acc, *sound;
+    if (!project)
+        return 0;
+    acc = (void *)((kit_track_sound_t)KIT_TRACK_SOUND_AT)(project + PROJECT_KIT, 0);
+    if (!acc)
+        return 0;
+    sound = (void *)(*(word_t (***)(void *))acc)[ACC_LIVE_SOUND / 4](acc);
+    return sound ? (char *)sound - KIT_SOUND0 : 0;
+}
+
+static void cfg_set(unsigned v)
+{
+    void *kit = live_kit();
+    cfg = v;
+    if (kit)
+        core_store_set(STORE(sidechain_kit), kit, 0, v);
+}
+
+static void shf_set(int v)
+{
+    void *kit = live_kit();
+    cfg_shf = v;
+    if (kit)
+        core_store_set(STORE(sidechain_shf), kit, 0, (unsigned)v & 127);
+}
+
+// ---------------------------------------------------------------- audio
+#define SLEW (SC_UNITY / 24)            // the most the gain falls in a frame: silence in half a millisecond
+#define SHF_UNIT (1 << 17)              // a 128th of a quarter note, Q24
+
+struct sc_state {
+    unsigned since;                     // key mode: Q24 since the last hit, held at SC_PHASE_END
+    unsigned shown;                     // the curve's place last shown, Q24 (the page's playhead)
+    int count, last_pulse, was_playing; // the sequencer's pulses since PLAY, counted from its own records
+    int gain;                           // the ducked group's gain as the last frame left it, Q15
+    int routed;                         // the voices go through the DAC
+    int ducking;                        // a curve is running (the playhead shows)
+    struct sc_detect det;
+};
+static struct sc_state st __attribute__((aligned(16))) = { SC_PHASE_END, 0, 0, 0, 0, SC_UNITY, 0, 0, { 0, 1000 } };
+
+// The quarter note's phase from the sequencer, Q16, or -1 while it is stopped. Counted as stock counts its own
+// steps: a (re)start, or a pulse that is not the one after the last, counts again from the master step and pulse.
+static int seq_phase(void)
+{
+    int pulse = *(volatile int *)SEQ_PULSE_AT, clock = *(volatile int *)MCLOCK_AT;
+    int playing = *(volatile int *)SEQ_PLAYING_AT != 0;
+
+    if (!playing) {
+        st.was_playing = 0;
+        return -1;
+    }
+    if (!st.was_playing || (pulse != st.last_pulse && pulse - st.last_pulse != PULSE)) {
+        int p = *(volatile signed char *)SEQ_PATTERN_AT, speed = 2, pps, step, n;
+        if (p >= 0 && p < 128)
+            speed = ((volatile signed char *)PATTERNS_AT)[PATTERN_BYTES * p + PAT_SPEED];
+        if (speed < 0 || speed > 6)
+            speed = 2;
+        pps = ((const int *)SPEED_PULSES_AT)[speed];
+        step = *(volatile unsigned short *)SEQ_STEP_AT;
+        n = *(volatile unsigned char *)SEQ_PULSE_N_AT;
+        if (n >= pps) n = pps - 1;
+        st.count = (step - 1) * pps + n;
+    } else if (pulse != st.last_pulse) {
+        st.count++;
+    }
+    st.was_playing = 1;
+    st.last_pulse = pulse;
+    if (st.count >= 24 * 4096) st.count -= 24 * 4096;
+    return (int)sc_quarter_phase(st.count, pulse - clock);
+}
+
+static inline int mag16(int32_t w)
+{
+    int v = w >> 16;
+    return v < 0 ? -v : v;
+}
+
+// The key's level this block, a frame at a time into m[]; its peak, or -1 when nothing plays the key.
+static int key_levels(int key, int *m)
+{
+    volatile int32_t *rx = (volatile int32_t *)RX_AT;
+    int word = -1, p, n, pk = 0;
+
+    if (key == KEY_IN)
+        word = RX_IN;
+    else
+        for (p = 0; p < VOICES; p++)
+            if (((volatile unsigned char *)VOICE_TRACK_AT)[p] == key - 1) {
+                word = 2 + (((volatile int *)VOICE_SLOT_AT)[p] & 7);
+                break;
+            }
+    if (word < 0)
+        return -1;
+    for (n = 0; n < FRAMES; n++, rx += RX_WORDS) {
+        int v = mag16(rx[word]);
+        if (key == KEY_IN) {
+            int r = mag16(rx[RX_IN + 1]);
+            if (r > v) v = r;
+        }
+        m[n] = v;
+        if (v > pk) pk = v;
+    }
+    return pk;
+}
+
+// The curve's gain at a place (Q24, SHF already applied; outside 0..end the curve's end), DEP deep.
+static inline int gain_at(unsigned c, int place)
+{
+    if (place < 0 || place > (int)SC_PHASE_END)
+        place = (int)SC_PHASE_END;
+    return sc_gain(sc_curve(F_SHP(c), (unsigned)place >> 8), F_DEP(c));
+}
+
+// This block's target gains, a frame at a time, Q15.
+static void block_gains(unsigned c, int *tg)
+{
+    int key = F_KEY(c), shf = cfg_shf * SHF_UNIT, d = (int)sc_phase_step(*(volatile int *)TEMPO_AT) / FRAMES;
+    int n, ph = seq_phase();
+
+    if (key == KEY_OFF) {
+        if (ph < 0) {
+            for (n = 0; n < FRAMES; n++) tg[n] = SC_UNITY;
+            st.ducking = 0;
+            return;
+        }
+        for (n = 0; n < FRAMES; n++)    // later with SHF > 0: the place is behind the beat by SHF
+            tg[n] = gain_at(c, (int)(((unsigned)ph << 8) + (unsigned)(n * d) - (unsigned)shf) & 0xffffff);
+        st.shown = (((unsigned)ph << 8) - (unsigned)shf) & 0xffffff;
+        st.ducking = 1;
+        return;
+    }
+    {
+        int m[FRAMES], pk = key_levels(key, m), onset = FRAMES;
+        if (sc_detect_block(&st.det, pk < 0 ? 0 : pk))
+            for (onset = 0; onset < FRAMES - 1 && m[onset] * 2 < pk; onset++)
+                ;
+        for (n = 0; n < FRAMES; n++) {
+            if (n == onset)
+                st.since = 0;
+            else if (st.since < SC_PHASE_END)
+                st.since = st.since + (unsigned)d > SC_PHASE_END ? SC_PHASE_END : st.since + (unsigned)d;
+            tg[n] = st.since >= SC_PHASE_END ? gain_at(c, -1) : gain_at(c, (int)st.since - shf);
+        }
+        st.shown = st.since - (unsigned)shf;
+        st.ducking = st.since < SC_PHASE_END;
+    }
+}
+#ifdef SC_STATS
+// Development builds only (build.json cflags -DSC_STATS, never released): MAIN's mean |level| a block, routed or
+// not, while a voice plays, for rytm_link.py mem.
+struct sc_stats { uint32_t magic, blocks, sum[2], n[2]; };
+volatile struct sc_stats sidechain_stats __attribute__((aligned(16))) = { 0x53435354 };
+static void stats_block(int routed)
+{
+    volatile int32_t *rx = (volatile int32_t *)RX_AT;
+    uint32_t m = 0, v = 0;
+    int n, s;
+    for (n = 0; n < FRAMES; n++, rx += RX_WORDS) {
+        int a = rx[0] >> 8;
+        m += (uint32_t)(a < 0 ? -a : a) >> 5;
+        for (s = 2; s < 10; s++) v |= (uint32_t)mag16(rx[s]) > 64;
+    }
+    sidechain_stats.blocks++;
+    if (v) { sidechain_stats.sum[routed] += m >> 8; sidechain_stats.n[routed]++; }
+}
+#endif
+
+// A Q15 x 16-bit product at the PRE words' 24-bit scale.
+#define MUL(y, c) (((y) * (c)) >> 7)
+
+// One frame's voices of one group into l and r: each voice's 16-bit sample by its two coefficients.
+#define GROUP(list, nv, l, r) do { int _i; for (_i = 0; _i < (nv); _i++) { \
+    const struct sc_voice *_v = &(list)[_i]; int _y = rx[_v->word] >> 16; \
+    (l) += MUL(_y, _v->cl); (r) += MUL(_y, _v->cr); } } while (0)
+
+struct sc_voice { int word, cl, cr; };
+
+void sidechain_fx_sends(int *delay_send, int *reverb_send)
+{
+    static struct sc_voice va[VOICES], vb[VOICES];  // the plain voices and the ducked ones, this block
+    unsigned c = cfg, tgt = F_TGT(c), mask;
+    volatile int32_t *rx = (volatile int32_t *)RX_AT, *pre;
+    int p, n, na = 0, nb = 0, g, in_on, tg[FRAMES];
+
+    (void)delay_send;
+    (void)reverb_send;
+#ifdef SC_STATS
+    stats_block(tgt != 0);
+#endif
+    if (!tgt) {
+        st.routed = 0;
+        st.gain = SC_UNITY;
+        return;
+    }
+    mask = *(volatile unsigned char *)MAIN_OFF_AT;            // stock's own routing, read before it is replaced
+    *(volatile unsigned char *)MAIN_OFF_AT = 0xff;
+    st.routed = 1;
+
+    for (p = 0; p < VOICES; p++) {
+        static const unsigned char bit[VOICES] = { 3, 2, 1, 0, 4, 5, 6, 7 };
+        unsigned wl = ((volatile unsigned short *)VCA_L_AT)[p], wr = ((volatile unsigned short *)VCA_R_AT)[p];
+        int t = ((volatile unsigned char *)VOICE_TRACK_AT)[p], f;
+        struct sc_voice *v;
+        if (mask >> bit[p] & 1 || !(wl | wr))                 // off the main bus in stock's routing, or silent
+            continue;
+        v = t < TRACKS && (tgt >> t & 1) ? &vb[nb++] : &va[na++];
+        v->word = 2 + (((volatile int *)VOICE_SLOT_AT)[p] & 7);
+        f = (int)((wl << 15) / (wl + wr));
+        v->cl = (G_VOICE * f) >> 15;
+        v->cr = G_VOICE - v->cl;
+    }
+    in_on = (tgt & TARGET_IN) != 0;
+
+    block_gains(c, tg);
+    g = st.gain;
+
+    pre = (volatile int32_t *)(TX_RING_AT + (*(volatile int32_t *)TX_SLOT_AT & 3) * TX_SLOT_BYTES) + TX_PRE;
+    for (n = 0; n < FRAMES; n++, rx += RX_WORDS, pre += TX_WORDS) {
+        int al = 0, ar = 0, bl = 0, br = 0, l, r;
+        g = tg[n] < g - SLEW ? g - SLEW : tg[n];       // falls at most SLEW a frame; rises with the curve
+        GROUP(va, na, al, ar);
+        GROUP(vb, nb, bl, br);
+        if (in_on) {
+            bl += MUL(rx[RX_IN] >> 16, G_IN);
+            br += MUL(rx[RX_IN + 1] >> 16, G_IN);
+        }
+        l = (pre[0] << 8 >> 8) - al - ((bl >> 9) * g >> 6);   // 32-bit: the group to 15 bits, then the gain
+        r = (pre[1] << 8 >> 8) - ar - ((br >> 9) * g >> 6);
+        if (l > 0x7fffff) l = 0x7fffff; else if (l < -0x800000) l = -0x800000;
+        if (r > 0x7fffff) r = 0x7fffff; else if (r < -0x800000) r = -0x800000;
+        pre[0] = l & 0xffffff;
+        pre[1] = r & 0xffffff;
+    }
+    st.gain = g;
+}
+
+// ---------------------------------------------------------------- the page
+#define PAGE_SC 14                      // a page id no stock page or other module uses
+#define VIEW_PAGES 124                  // a view: its page list (core's copy)
+#define VIEW_SEL 140                    // and the selected index in it
+#define KEY_FUNC 0x80
+#define KEY_TRIG_LAST 0x0f
+#define KEY_LEFT 0x40
+#define KEY_RIGHT 0x41
+#define KEY_UP 0x42
+#define KEY_DOWN 0x43
+#define KEY_YES 0x44
+#define KEY_NO 0x45
+#define KEY_PUSH_A 0x70
+#define KEY_PUSH_H 0x77
+#define KEY_PRESSED 1
+#define KEY_REPEAT 8
+#define CTRL_REDRAW 0x20
+#define LED_MODE 1                      // steady, as stock's playhead
+#define LED_LEVEL 15
+#ifndef LED_TARGET
+#define LED_TARGET 6                    // the chosen tracks' colour
+#endif
+#ifndef LED_KEY
+#define LED_KEY 1                       // the key's
+#endif
+#define LIST_ROWS 5
+
+static char *sc_view;                   // the COMP view, as core last asked shown with it
+static int asked, page_up, redraw;
+static int list_open, list_cursor;      // KEY's list, as stock's LFO destination list
+static int turns[4];                    // knobs A-D: detents counted towards the next step
+
+static const struct core_page sc_page = { PAGE_SC, "SIDECHAIN", { 0 } };
+
+static const struct core_page *sc_info(int32_t page)
+{
+    (void)page;
+    asked = 1;
+    return &sc_page;
+}
+
+static int32_t sc_shown(void *view)
+{
+    sc_view = (char *)view;
+    return 1;
+}
+
+const struct core_page_fn sidechain_page_fn = { PAGE_SC, sc_info };
+const struct core_view_page sidechain_view = { CORE_VIEW_COMP, PAGE_SC, sc_shown };
+
+static int view_on_page(void)
+{
+    char *v = sc_view;
+    return v && (*(int **)(v + VIEW_PAGES))[*(int *)(v + VIEW_SEL)] == PAGE_SC;
+}
+
+static int up(void)
+{
+    return page_up && view_on_page();
+}
+
+// -------- the trig LEDs: the compressor view's LED slot (0x401e146c, stock's does nothing). On the page, trigs
+// 1-13 show the chosen tracks and the key; the views below are told the trig region is taken.
+void sidechain_leds(void *view, uint32_t *regions)
+{
+    if (up() && regions && (*regions & LED_REGION_TRIGS)) {
+        void *mgr = (void *)((led_manager_t)LED_MANAGER_AT)();
+        unsigned c = cfg, tgt = F_TGT(c);
+        int i;
+        for (i = 0; i < 16; i++) {
+#ifdef SC_LED_TEST
+            ((led_set_t)LED_SET_AT)(mgr, i, LED_MODE, i, LED_LEVEL);   // trig n shows colour n - 1
+#else
+            int colour = i < 13 && F_KEY(c) == i + 1 ? LED_KEY : i < 13 && (tgt >> i & 1) ? LED_TARGET : -1;
+            if (colour >= 0)
+                ((led_set_t)LED_SET_AT)(mgr, i, LED_MODE, colour, LED_LEVEL);
+            else
+                ((led_set_t)LED_SET_AT)(mgr, i, 0, 0, 0);
+#endif
+        }
+        *regions &= ~(uint32_t)LED_REGION_TRIGS;
+    }
+    ((view_leds_t)COMP_LEDS_STOCK_AT)(view, regions);
+}
+
+// -------- drawing: y counts down from the top row (0) here
+static void *g_bmp;
+static unsigned *g_words;
+static int g_w, g_h, g_stride;
+
+static void px(int x, int y, int on)
+{
+    int r = 63 - y;
+    unsigned *w, b;
+    if (x < 0 || x >= g_w || x >= 128 || r < 0 || r >= g_h || y < 0)
+        return;
+    w = g_words + x * g_stride + (r >> 5);
+    b = 0x80000000u >> (r & 31);
+    if (on) *w |= b;
+    else *w &= ~b;
+}
+
+static void rect(int x0, int y0, int x1, int y1, int on)
+{
+    ((fillrect_t)FILLRECT_AT)(g_bmp, x0, 63 - y1, x1, 63 - y0, on);
+}
+
+static void box(int x0, int y0, int x1, int y1)
+{
+    rect(x0 + 1, y0, x1 - 1, y0, 1); rect(x0 + 1, y1, x1 - 1, y1, 1);
+    rect(x0, y0 + 1, x0, y1 - 1, 1); rect(x1, y0 + 1, x1, y1 - 1, 1);
+}
+
+static void text_w(int cx, int y, const char *width, const char *t)
+{
+    void *font = (void *)((text_font_t)TEXT_FONT_AT)((void *)TEXT_CTX_AT);
+    ((text_draw_t)TEXT_DRAW_AT)(g_bmp, font, cx, 63 - y, 1, 0, width, "%s", t);
+}
+
+static void text(int cx, int y, const char *t) { text_w(cx, y, "XXXX", t); }
+
+static void number(int cx, int y, int v, int sign)
+{
+    void *font = (void *)((text_font_t)TEXT_FONT_AT)((void *)TEXT_CTX_AT);
+    ((text_draw_t)TEXT_DRAW_AT)(g_bmp, font, cx, 63 - y, 1, 0, "XXXX", sign ? "%+d" : "%d", v);
+}
+
+// The pixels of a rectangle the other way round: a highlighted row, as stock's lists draw it.
+static void invert(int x0, int y0, int x1, int y1)
+{
+    int x, y;
+    for (x = x0; x <= x1; x++)
+        for (y = y0; y <= y1; y++) {
+            int r = 63 - y;
+            if (x >= 0 && x < g_w && x < 128 && r >= 0 && r < g_h)
+                g_words[x * g_stride + (r >> 5)] ^= 0x80000000u >> (r & 31);
+        }
+}
+
+static const char track_name[KEYS][4] = { "OFF", "BD", "SD", "RS", "CP", "BT", "LT", "MT", "HT", "CH", "OH", "CY", "CB", "IN" };
+
+// The curve, DEP deep and SHF moved, with the playhead: x0..x1, y0 (unity) .. y1 (silence).
+static void graph(unsigned c, int x0, int y0, int x1, int y1)
+{
+    int x, last = -1, w = x1 - x0, h = y1 - y0;
+    box(x0 - 2, y0 - 2, x1 + 2, y1 + 2);
+    for (x = 0; x <= w; x++) {
+        int place = (int)((unsigned)(x * 65535 / w) << 8) - cfg_shf * SHF_UNIT;
+        int g = gain_at(c, F_KEY(c) == KEY_OFF ? place & 0xffffff : place), y = y1 - g * h / SC_UNITY, k;
+        if (last >= 0)
+            for (k = last < y ? last : y; k <= (last < y ? y : last); k++) px(x0 + x, k, 1);
+        else px(x0 + x, y, 1);
+        last = y;
+    }
+    if (st.routed && st.ducking) {
+        unsigned at = (st.shown + (unsigned)(cfg_shf * SHF_UNIT)) & 0xffffff;
+        for (x = y0; x <= y1; x += 2) px(x0 + (int)((at >> 8) * (unsigned)w >> 16), x, 1);
+    }
+}
+
+// KEY's list, over the right of the page: five rows around the cursor, the cursor's row highlighted.
+static void draw_list(void)
+{
+    int first = list_cursor - LIST_ROWS / 2, i;
+    if (first < 0) first = 0;
+    if (first > KEYS - LIST_ROWS) first = KEYS - LIST_ROWS;
+    rect(66, 10, 127, 53, 0);
+    box(66, 10, 127, 53);
+    for (i = 0; i < LIST_ROWS; i++) {
+        int k = first + i, y = 12 + i * 8;
+        text_w(96, y + 6, "XXXXXX", k == KEY_OFF ? "OFF" : k == KEY_IN ? "AUD IN" : track_name[k]);
+        if (k == list_cursor)
+            invert(68, y - 1, 125, y + 6);
+    }
+}
+
+static void draw_page(void *bmp)
+{
+    char *b = (char *)bmp;
+    unsigned c = cfg, tgt = F_TGT(c);
+    int i;
+
+    g_bmp = bmp;
+    g_w = *(int *)(b + 4);
+    g_h = *(int *)(b + 8);
+    g_stride = *(int *)(b + 12);
+    g_words = *(unsigned **)(b + 16);
+    rect(0, 10, 127, 53, 0);            // stock's header and its bottom bar stay
+    graph(c, 4, 13, 58, 34);
+    for (i = 0; i < 13; i++) {          // the targets: BD..CB, then IN, five to a row
+        int cx = 70 + (i % 5) * 13, y = 11 + (i / 5) * 9;
+        if (tgt >> i & 1)
+            box(cx - 6, y - 1, cx + 6, y + 7);
+        text_w(cx, y + 6, "XX", track_name[i + 1]);
+    }
+    text(16, 43, track_name[F_KEY(c)]);
+    text(48, 43, curve_name[F_SHP(c)]);
+    number(80, 43, F_DEP(c), 0);
+    number(112, 43, cfg_shf, cfg_shf != 0);
+    text(16, 52, "KEY");
+    text(48, 52, "SHP");
+    text(80, 52, "DEP");
+    text(112, 52, "SHF");
+    if (list_open)
+        draw_list();
+}
+
+// ev_draw, after each compose: stock asks the page's info while it draws it.
+void sidechain_draw(void *bmp, void *ctrl)
+{
+    (void)ctrl;
+    if (asked)
+        page_up = 1;
+    asked = 0;
+    if (up())
+        draw_page(bmp);
+    else
+        list_open = 0;
+}
+
+// ev_tick, about 20 Hz: the kit's settings into the audio block's copy, and the playhead.
+void sidechain_tick(char *ctrl)
+{
+    void *kit = live_kit();
+    if (kit) {
+        unsigned v = core_store_get(STORE(sidechain_kit), kit, 0);
+        int sh = (int)(core_store_get(STORE(sidechain_shf), kit, 0) << 25) >> 25;
+        if (sh > SHF_MAX) sh = SHF_MAX;
+        if (sh < -SHF_MAX) sh = -SHF_MAX;
+        if (v != cfg || sh != cfg_shf) {
+            cfg = v;
+            cfg_shf = sh;
+            redraw = 1;
+        }
+    }
+    if (redraw || (up() && st.routed)) {
+        redraw = 0;
+        ctrl[CTRL_REDRAW] = 1;
+    }
+}
+
+void sidechain_project(int how, unsigned dropped)
+{
+    (void)how;
+    (void)dropped;
+    st.since = SC_PHASE_END;
+    st.was_playing = 0;
+    list_open = 0;
+    redraw = 1;
+}
+
+// A knob's turn as steps: one step every `per` detents, whatever stock's acceleration says.
+static int steps(int k, int d, int per)
+{
+    if (!d)
+        return 0;
+    if ((d > 0) != (turns[k] > 0))
+        turns[k] = 0;
+    turns[k] += d > 0 ? 1 : -1;
+    if (turns[k] >= per || turns[k] <= -per) {
+        int s = turns[k] > 0 ? 1 : -1;
+        turns[k] = 0;
+        return s;
+    }
+    return 0;
+}
+
+static void list_move(int d)
+{
+    list_cursor += d;
+    if (list_cursor < 0) list_cursor = 0;
+    if (list_cursor > KEYS - 1) list_cursor = KEYS - 1;
+    redraw = 1;
+}
+
+static void list_choose(void)
+{
+    unsigned c = cfg;
+    cfg_set(F_MAKE(F_TGT(c), (unsigned)list_cursor, F_SHP(c), F_DEP(c)));
+    list_open = 0;
+    redraw = 1;
+}
+
+// ev_enc while the page is up: A opens KEY's list and moves in it, B SHP, C DEP, D SHF. The others pass.
+int sidechain_enc(void *brain, char *event)
+{
+    int k = *(int *)(event + 12), d = *(int *)(event + 16), s;
+    unsigned c = cfg;
+
+    (void)brain;
+    if (!up() || k < 0 || k > 3)
+        return 0;
+    if (k == 0) {
+        if (!list_open) {
+            list_open = 1;
+            list_cursor = F_KEY(c);
+            turns[0] = 0;
+            redraw = 1;
+            return 1;
+        }
+        if ((s = steps(0, d, 2)) != 0)
+            list_move(s);
+        return 1;
+    }
+    if (list_open)
+        return 1;
+    if (k == 1) {
+        if ((s = steps(1, d, 3)) != 0)
+            cfg_set(F_MAKE(F_TGT(c), F_KEY(c), (F_SHP(c) + s) & 7, F_DEP(c)));
+    } else if (k == 2) {
+        int dep = (int)F_DEP(c) + (d > 2 ? 2 : d < -2 ? -2 : d);   // stock's acceleration, held to two a detent
+        dep = dep < 0 ? 0 : dep > 127 ? 127 : dep;
+        cfg_set(F_MAKE(F_TGT(c), F_KEY(c), F_SHP(c), (unsigned)dep));
+    } else if ((s = steps(3, d, 2)) != 0) {
+        int v = cfg_shf + s;
+        shf_set(v > SHF_MAX ? SHF_MAX : v < -SHF_MAX ? -SHF_MAX : v);
+    }
+    redraw = 1;
+    return 1;
+}
+
+// ev_key: with KEY's list open, UP and DOWN move, YES or knob A's press chooses, NO closes. Otherwise trig keys
+// 1-13 choose the ducked tracks and IN while the page is up (FUNC + trig passes), and knob A's press opens the
+// list. Any other key but FUNC and the knobs' presses may leave the page.
+int sidechain_key(void *brain, char *event)
+{
+    int key = *(int *)(event + 12), flags = *(int *)(event + 16), press = (flags & KEY_PRESSED) && !(flags & KEY_REPEAT);
+
+    (void)brain;
+    if (list_open && up()) {
+        if (key == KEY_UP || key == KEY_DOWN) {
+            if (flags & KEY_PRESSED) list_move(key == KEY_UP ? -1 : 1);
+            return 1;
+        }
+        if (key == KEY_YES || key == KEY_PUSH_A) {
+            if (press) list_choose();
+            return 1;
+        }
+        if (key == KEY_NO) {
+            if (press) { list_open = 0; redraw = 1; }
+            return 1;
+        }
+        if (key <= KEY_TRIG_LAST || key == KEY_FUNC || (key >= KEY_PUSH_A && key <= KEY_PUSH_H))
+            return 1;
+        list_open = 0;
+    }
+    if (key == KEY_PUSH_A && up()) {
+        if (press) {
+            list_open = 1;
+            list_cursor = F_KEY(cfg);
+            redraw = 1;
+        }
+        return 1;
+    }
+    if (key != KEY_FUNC && key > KEY_TRIG_LAST && (key < KEY_PUSH_A || key > KEY_PUSH_H)) {
+        page_up = 0;                    // it may leave the page: the next compose says whether it did
+        asked = 0;
+        redraw = 1;
+        return 0;
+    }
+    if (!up() || key > 12 || ((is_key_held_t)IS_KEY_HELD_AT)(KEY_FUNC))
+        return 0;
+    if (press) {
+        unsigned c = cfg;
+        cfg_set(F_MAKE(F_TGT(c) ^ (1u << key), F_KEY(c), F_SHP(c), F_DEP(c)));
+        redraw = 1;
+    }
+    return 1;
+}
