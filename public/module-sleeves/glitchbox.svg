@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#e9e3d6}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <filter id="sleeve-cut-7" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-fray-7" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-7" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="14" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+    <g filter="url(#sleeve-cut-7)">
+    <rect class="k" x="-126" y="59.0" width="8" height="30" rx="4"/>
+    <rect class="k" x="-113" y="48.0" width="8" height="52" rx="4"/>
+    <rect class="k" x="-100" y="39.0" width="8" height="70" rx="4"/>
+    <rect class="k" x="-87" y="52.0" width="8" height="44" rx="4"/>
+    <rect class="k" x="-74" y="31.0" width="8" height="86" rx="4"/>
+    <rect class="k" x="-61" y="44.0" width="8" height="60" rx="4"/>
+    <rect class="k" x="-48" y="56.0" width="8" height="36" rx="4"/>
+    <rect class="k" x="-35" y="37.0" width="8" height="74" rx="4"/>
+    <rect class="k" x="-22" y="26.0" width="8" height="96" rx="4"/>
+    <rect class="k" x="-9" y="45.0" width="8" height="58" rx="4"/>
+    <rect class="k" x="4" y="54.0" width="8" height="40" rx="4"/>
+    <rect class="k" x="17" y="41.0" width="8" height="66" rx="4"/>
+    <rect class="k" x="30" y="59.0" width="8" height="30" rx="4"/>
+    <rect class="k" x="43" y="48.0" width="8" height="52" rx="4"/>
+    <rect class="k" x="56" y="39.0" width="8" height="70" rx="4"/>
+    <rect class="k" x="69" y="52.0" width="8" height="44" rx="4"/>
+    <rect class="k" x="82" y="31.0" width="8" height="86" rx="4"/>
+    <rect class="k" x="95" y="44.0" width="8" height="60" rx="4"/>
+    <rect class="k" x="122" y="14" width="6" height="120" rx="3"/>
+    <rect class="k" x="122" y="128" width="52" height="6" rx="3"/>
+  </g>
+  <g filter="url(#sleeve-cut-7)">
+    <rect class="s" x="128" y="39.0" width="8" height="70.0" rx="4"/>
+    <rect class="s" x="139" y="52.0" width="8" height="44.0" rx="4"/>
+    <rect class="s" x="150" y="31.0" width="8" height="86.0" rx="4"/>
+    <rect class="s" x="161" y="44.0" width="8" height="60.0" rx="4"/>
+    <rect class="s" x="180" y="46.0" width="8" height="56.0" rx="4"/>
+    <rect class="s" x="191" y="56.4" width="8" height="35.2" rx="4"/>
+    <rect class="s" x="202" y="39.6" width="8" height="68.8" rx="4"/>
+    <rect class="s" x="213" y="50.0" width="8" height="48.0" rx="4"/>
+    <rect class="s" x="232" y="52.3" width="8" height="43.4" rx="4"/>
+    <rect class="s" x="243" y="60.4" width="8" height="27.3" rx="4"/>
+    <rect class="s" x="254" y="47.4" width="8" height="53.3" rx="4"/>
+    <rect class="s" x="265" y="55.4" width="8" height="37.2" rx="4"/>
+    <rect class="s" x="284" y="57.9" width="8" height="32.2" rx="4"/>
+    <rect class="s" x="295" y="63.9" width="8" height="20.2" rx="4"/>
+    <rect class="s" x="306" y="54.2" width="8" height="39.6" rx="4"/>
+    <rect class="s" x="317" y="60.2" width="8" height="27.6" rx="4"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-7)"/>
+</svg>
