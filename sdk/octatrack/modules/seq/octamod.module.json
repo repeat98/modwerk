@@ -109,16 +109,16 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-01",
-      "conditions": "author's project, bank A pattern 2, Part 1, stopped (release base eb667962 via RAM twin); base Octatrack release base eb6679620d0c9ed7, RAM-booted twin 43ac24652a89f28b, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 25.6 % before, 25.6 % installed and used nowhere; CPU meter 37.6 % before, 37.7 % at rest.",
+      "date": "2026-12-04",
+      "conditions": "author's project, bank A pattern 2, Part 1, stopped (release base eb667962 via RAM twin); base Octatrack release base eb6679620d0c9ed7, RAM-booted twin 43ac24652a89f28b, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 24.1 % before, 24.1 % installed and used nowhere; CPU meter 35.9 % before, 36 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.2-experimental: PTCH locks follow each machine (UNGEMACH 2 raw a semitone; Analog BD and THRU get plain range locks and no Harmony), host-tested on a ColdFire core; not tested on a unit. 0.1.1-experimental: Modwerk FX destinations on knob D. Host tests green. Unit: E-Verb on FX2 (EVRB/MIX + TRIG/PLCK dest sweep), stock Delay on FX2 (DEL TIME/VOL/SEND + YES locks), Resonator on FX1 (RESO/PTCH + YES locks). Prior 0.1.0-experimental MKII evidence (twin 43ac24652a89f28b, package 5c88a76b, procedure 1-10, CUE Undo, save/power-cycle) still stands for unchanged paths. CPU price remeasured on 0.1.1 package ffb0ab4d (at-rest +0 frame).",
+    "summary": "0.1.2-experimental package 45a64db0 on MKII: host PitchLocks pass; device:price at-rest +0 frame; stage 1 THRU Harmony closed; stage 2 author pass on UNGEMACH, Flex, STATIC, FM Synth and Analog BD PTCH. No Keep or power cycle. device:test install clean then harness MEM #2519. 0.1.1 dest evidence on ffb0ab4d still stands for knob D FX paths.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "7faaf2ec6d68d5e0bce34886cec4bee4d914a921",
+    "evidenceRevision": "9721b9625a3713a1039ccebc22da8a890733e3e1",
     "gates": [
       "modules/seq/verify.py",
       "python3 sdk/octatrack/modules/seq/perf.py static",
@@ -164,20 +164,21 @@
         "conditions": "Package header from module:dev; seq.work on the card is about 9 KB a project (test_seq_port.py), not loader pool RAM.",
         "report": "evidence/memory.md"
       },
-      "imageSha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
+      "imageSha256": "45a64db073e500d840e69fa2197196d1bdc9c2f14f9c03fdd3ac45e10e625d31",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-01",
+        "testedOn": "2026-12-04",
         "tester": "ilia-murzinov",
-        "sourceRevision": "7faaf2ec6d68d5e0bce34886cec4bee4d914a921",
-        "imageSha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
-        "summary": "0.1.1-experimental package ffb0ab4d on MKII. Release twin 43ac24652a89f28b (scope-dev-current-20261127-2 of eb667962): stock Delay on FX2, DEL TIME/VOL/SEND on knob D, PLCK YES wrote FX2 page-1 locks. pr2352 twin 0c8b6906b80812ae (moduleSets): E-Verb on FX2 EVRB/MIX + TRIG/PLCK dest sweep; Resonator on FX1 RESO/PTCH + FX1 page-1 YES locks. Author stage 2 pass with Resonator. Prior 0.1.0 package 5c88a76b covered catalog test:procedure 1-10 on twin 43ac2465. CPU price remeasured on ffb0ab4d (at-rest +0 frame).",
+        "sourceRevision": "9721b9625a3713a1039ccebc22da8a890733e3e1",
+        "imageSha256": "45a64db073e500d840e69fa2197196d1bdc9c2f14f9c03fdd3ac45e10e625d31",
+        "summary": "0.1.2-experimental package 45a64db0 on MKII. Stage 1 on twin 43ac24652a89f28b: device:price at-rest +0 frame; TRACK+PAGE; STATIC Harmony; THRU Harmony closed. Stage 2 author pass: UNGEMACH, Flex, STATIC, FM Synth (hooks twin 0c8b6906), Analog BD (twin of base ddb56b72). No Keep or power cycle. device:test install clean then chooser_names MEM #2519. Prior 0.1.1 ffb0ab4d dest evidence still stands for knob D FX paths.",
         "limitations": [
-          "USB development work RAM-booted twins of eb667962; the flashed release image itself does not serve development USB.",
+          "USB development work RAM-booted twins; the flashed release image itself does not serve development USB.",
           "MKI, KITS beside SEQ on MKI, and Track Solo beside SEQ are not tested on hardware.",
-          "Static cycle count is disassembly only, not ot_emu executed instructions on [YES]."
+          "Static cycle count is disassembly only, not ot_emu executed instructions on [YES].",
+          "device:test full scripted pass blocked by twin MEM window on stock FX name reads (#2519); install trial and rollback still ran clean."
         ],
         "report": "TESTING.md"
       },
@@ -192,9 +193,9 @@
         },
         "screenshots": [
           "media/seq-rhythm-open.png",
-          "media/seq-rhythm-audio-emulator.png",
-          "media/seq-harmony-audio-emulator.png",
-          "media/seq-harmony-midi-emulator.png",
+          "media/seq-harmony-ptch.png",
+          "media/seq-thru-inab.png",
+          "media/seq-thru-harmony-closed.png",
           "media/seq-clear-menu-emulator.png",
           "media/seq-dest-everb-mix.png",
           "media/seq-dest-delay-time.png",
@@ -222,60 +223,60 @@
         "page": "SEQ rhythm",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "5c88a76b8748de8e656351884e2249805061c2d803ca387820fd2c74a565d771",
-        "setup": "MKII over USB, 27 November 2026: development twin 43ac24652a89f28b RAM-booted, SEQ package 5c88a76b accepted, pattern A02. LCD read at integer scale 2, greyscale, not edited."
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "45a64db073e500d840e69fa2197196d1bdc9c2f14f9c03fdd3ac45e10e625d31",
+        "setup": "MKII over USB, 4 Dec 2026: twin 43ac24652a89f28b RAM-booted, SEQ 0.1.2-experimental 45a64db0 timed trial; STATIC T1; TRACK+PAGE. LCD integer scale 2, greyscale, not edited."
       }
     },
     {
-      "path": "media/seq-rhythm-audio-emulator.png",
-      "captureType": "emulator",
-      "caption": "Rhythm page on an audio track: LANE TRIG, set PULS and ROT, pick SRC / PTCH on D and DPTH on E, then press [YES].",
-      "alt": "SEQ Rhythm on an audio track.",
-      "credit": "ilia-murzinov (ot_emu panel capture)",
+      "path": "media/seq-harmony-ptch.png",
+      "captureType": "hardware",
+      "caption": "On a STATIC track with DEST SRC/PTCH, press [RIGHT]: Harmony opens (SCAL MAJ, ROOT C, PHRS RAND).",
+      "alt": "SEQ Harmony page with SCAL MAJ, ROOT C, PHRS RAND and JUMP 0 after RIGHT from SRC/PTCH.",
+      "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "SEQ Harmony",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "45a64db073e500d840e69fa2197196d1bdc9c2f14f9c03fdd3ac45e10e625d31",
+        "setup": "MKII over USB, 4 Dec 2026: twin 43ac24652a89f28b, SEQ 0.1.2-experimental 45a64db0 trial; STATIC T1; TRACK+PAGE; RIGHT. LCD integer scale 2, greyscale, not edited."
+      }
+    },
+    {
+      "path": "media/seq-thru-inab.png",
+      "captureType": "hardware",
+      "caption": "On a THRU track, SEQ opens with DEST IN A B (slot 0 has no pitch law).",
+      "alt": "SEQ rhythm page on THRU track with DEST IN A B, PULS 5, ROT 0, TRIG lane.",
+      "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
         "page": "SEQ rhythm",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "45a64db073e500d840e69fa2197196d1bdc9c2f14f9c03fdd3ac45e10e625d31",
+        "setup": "MKII over USB, 4 Dec 2026: twin 43ac24652a89f28b, SEQ 0.1.2-experimental 45a64db0 trial; T2 set to THRU via FUNC+SRC; TRACK+PAGE. LCD integer scale 2, greyscale, not edited."
       }
     },
     {
-      "path": "media/seq-harmony-audio-emulator.png",
-      "captureType": "emulator",
-      "caption": "Press [RIGHT] when D is SRC / PTCH: set SCAL, ROOT, PHRS and JUMP; RAND is the default phrase.",
-      "alt": "SEQ Harmony on an audio track with RAND selected.",
-      "credit": "ilia-murzinov (ot_emu panel capture)",
+      "path": "media/seq-thru-harmony-closed.png",
+      "captureType": "hardware",
+      "caption": "On THRU with DEST IN A B, press [RIGHT]: Harmony stays closed and the rhythm page remains.",
+      "alt": "SEQ rhythm page on THRU still showing DEST IN A B after RIGHT; no Harmony page.",
+      "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "otUi": {
-        "page": "SEQ Harmony",
+        "page": "SEQ rhythm",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
-      }
-    },
-    {
-      "path": "media/seq-harmony-midi-emulator.png",
-      "captureType": "emulator",
-      "caption": "On a MIDI track with NOTE on D, Harmony adds VOIC, PHRS, JUMP and CHRD for note trigs and chords.",
-      "alt": "SEQ Harmony on a MIDI track with RAND selected.",
-      "credit": "ilia-murzinov (ot_emu panel capture)",
-      "license": "LicenseRef-OT-UI-Documentation",
-      "source": "original",
-      "otUi": {
-        "page": "SEQ Harmony",
-        "shows": "controls",
-        "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
+        "moduleVersion": "0.1.2-experimental",
+        "imageSha256": "45a64db073e500d840e69fa2197196d1bdc9c2f14f9c03fdd3ac45e10e625d31",
+        "setup": "MKII over USB, 4 Dec 2026: twin 43ac24652a89f28b, SEQ 0.1.2-experimental 45a64db0 trial; THRU T2; TRACK+PAGE; RIGHT with DEST IN A B. LCD integer scale 2, greyscale, not edited."
       }
     },
     {
@@ -355,9 +356,10 @@
       "Press [YES] to write the rhythm and locks into the pattern, or [NO] to close SEQ."
     ],
     "screenshots": [
-      "media/seq-dest-everb-mix.png",
-      "media/seq-dest-delay-time.png",
-      "media/seq-dest-reso-fx1.png"
+      "media/seq-rhythm-open.png",
+      "media/seq-harmony-ptch.png",
+      "media/seq-thru-inab.png",
+      "media/seq-thru-harmony-closed.png"
     ]
   }
 }

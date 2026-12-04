@@ -17,17 +17,49 @@ record, so Harmony stays closed and slot 0 takes the generic Part ± DEPTH lock.
 | --- | --- | --- |
 | `PitchLocks` (5 cases) | host `test_seq_port.py`, `ef_write_dest` run on a ColdFire core (Unicorn) | pass. On 0.1.1 source: Flex 69 and FM/SY/CX 65 pass unchanged; UNGEMACH 34 → 39 (want 36), Analog BD 69 (want 63..65) and the Harmony gate fail |
 | full `test_seq_port.py` | host | pass |
-| `npm run test:procedure -- seq --no-unit --no-emulator` | host, 4 Dec 2026 | step 1 stops on the two unit-only lines (CPU price and UI captures for 0.1.2); steps 2-12 not run |
-| unit | MKII | not tested on a unit |
+| `npm run device:price -- --write` | unit, twin `43ac2465`, 4 Dec 2026 | pass: at-rest +0 frame on package `45a64db0` (`evidence/cpu-price.json`) |
+| timed `try` (120 s), no Keep | unit, twin `43ac2465` | pass twice: no crash/stall/freeze/skipped track; rolled back; inventory `[]` |
+| `device:test` scripted pass | unit, twin `43ac2465` | install trial clean then harness `chooser_names` MEM refusal at `0x40d43ea9` (#2519); not a SEQ fault |
+| STATIC T1: TRACK+PAGE, RIGHT | unit, LCD | pass: rhythm opens SRC/PTCH; Harmony opens (SCAL MAJ / ROOT C) |
+| THRU T2: DEST IN A B, RIGHT | unit, LCD | pass: Harmony stays closed (rhythm page unchanged) |
+| UNGEMACH / Flex / STATIC / FM / Analog BD PTCH | unit stage 2 | pass (author ear). No Keep / power cycle |
 
 Package `45a64db0…` (0.1.2-experimental, 38,432 bytes of code and data,
-static [YES] path 13,891 instructions). The hardware record still names the
-0.1.1 package `ffb0ab4d`, which does not cover the pitch change: the author's
-unit run of `45a64db0` with `npm run device:qualify`, `device:price` and new
-UI captures is still to come. Edge cases for that run: PTCH with Harmony on an
-UNGEMACH track (C2 and the top of its range), on a Flex and an FM Synth track
-(unchanged), and on an Analog BD and a THRU track (no Harmony page, plain
-range locks).
+static [YES] path 13,891 instructions). Stage 1 on twin `43ac24652a89f28b`
+(4 Dec 2026): price, open/Harmony/THRU gate, and UI captures. Stage 2 author
+pass on UNGEMACH, Flex, STATIC, FM Synth and Analog BD (no Keep / power cycle).
+
+### Unit — stage 1 (agent, 4 Dec 2026)
+
+Package `45a64db0…` (`0.1.2-experimental`). RAM twin of release base
+`eb667962`: **release twin** `43ac24652a89f28b`
+(`scope-dev-current-20261127-2`). Bank A pattern 2, Part 1, stopped. Rolled
+back; no Keep.
+
+| Case | How run | Result |
+| --- | --- | --- |
+| CPU price | `device:price -- --write --readings 3` | pass: frame 24.1 % before and at rest (+0); package `45a64db0` |
+| Install trial | `device try … --seconds 120` twice | pass: verdict clean; generation advanced; inventory empty after rollback |
+| `device:test` | `--testing-entry` on `45a64db0` | install trial clean; then `chooser_names` → MEM refuse `0x40d43ea9` (#2519) |
+| Open SEQ | `T1+PAGE` during trial; `png:` | pass: PULS 5, ROT 0, TRIG, SRC/PTCH (`media/seq-rhythm-open.png`) |
+| Harmony on STATIC/PTCH | RIGHT | pass: SCAL MAJ, ROOT C (`media/seq-harmony-ptch.png`) |
+| THRU slot 0 | FUNC+SRC → THRU; TRACK+PAGE; RIGHT | pass: DEST IN A B; RIGHT leaves rhythm page (`media/seq-thru-inab.png`, `media/seq-thru-harmony-closed.png`) |
+| UNGEMACH / Analog BD / FM | stage 2 | all three pass (author) |
+
+### Unit — stage 2 (author, 4 Dec 2026)
+
+Package `45a64db0…`. Author at the panel on RAM twins; rolled-back trials; no
+Keep; no power cycle (persistence unchanged by this pitch-law fix).
+
+| Case | Result |
+| --- | --- |
+| UNGEMACH PTCH + Harmony | pass (ear / panel) |
+| Flex PTCH + Harmony | pass |
+| STATIC PTCH + Harmony | pass |
+| FM Synth PTCH + Harmony | pass (hooks twin `0c8b6906` + hooks FM package; catalogue `synth` 0.1.5 refused RUNTIME_EVENT on that twin) |
+| THRU slot 0 Harmony closed | pass (stage 1 LCD; author OK) |
+| Analog BD | pass on twin of base `ddb56b72` (`seq-abd-20261204`); Harmony closed on SRC/PTCH |
+| Keep / power cycle | not run: author — nothing changed there |
 
 ## Issue 2490: Modwerk FX destinations (1 Dec 2026)
 
