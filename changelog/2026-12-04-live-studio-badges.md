@@ -1,0 +1,1 @@
+Library: module cards carry a Live or Studio badge in place of High CPU and Heavy CPU. Studio marks modules that put a heavy load on the Octatrack, and USB Audio. Live marks modules whose measured load is light. A module without a measurement carries neither.
