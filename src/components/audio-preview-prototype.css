@@ -1,4 +1,4 @@
-.audio-prototype-toolbar { position: fixed; inset: 0 0 auto; z-index: 50; min-height: 56px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 24px; padding: 8px 20px; border-bottom: 1px solid var(--line); background: #242427; }
+.audio-prototype-toolbar { position: fixed; inset: 0 0 auto; z-index: 50; min-height: 56px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 24px; padding: 8px 20px; border-bottom: 1px solid var(--line); background: #262523; }
 .audio-prototype-toolbar > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
 .audio-prototype-toolbar strong { font-size: 12px; }
 .audio-prototype-toolbar span { color: var(--muted); font-size: 11px; }

@@ -10,16 +10,16 @@
 .audio-player-seek:disabled { cursor: default; }
 .audio-player-wave:has(.audio-player-seek:focus-visible) { outline: 2px solid var(--audio-accent); outline-offset: 4px; }
 .audio-player-hover { position: absolute; inset-block: 0; z-index: 3; width: 1px; background: var(--audio-accent); pointer-events: none; }
-.audio-player-hover > span { position: absolute; bottom: calc(100% + 6px); left: -17px; min-width: 34px; padding: 4px 5px; border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--surface); color: var(--text, #ececf1); font-size: var(--text-xs); font-variant-numeric: tabular-nums; text-align: center; box-shadow: var(--shadow-popover); }
+.audio-player-hover > span { position: absolute; bottom: calc(100% + 6px); left: -17px; min-width: 34px; padding: 4px 5px; border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--surface); color: var(--text, #eeede6); font-size: var(--text-xs); font-variant-numeric: tabular-nums; text-align: center; box-shadow: var(--shadow-popover); }
 .audio-player-play { grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--audio-accent); color: var(--accent-ink); transition: background .15s; }
 .audio-player-play:hover { background: color-mix(in srgb, var(--audio-accent) 85%, white); }
 .audio-player-play[aria-pressed="true"] { background: var(--audio-accent); border-color: var(--audio-accent); color: var(--accent-ink); }
 .audio-player-play svg { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .audio-player-play[aria-pressed="false"] svg { margin-left: 2px; }
 .audio-player-time { position: absolute; inset: calc(var(--audio-height) * .7 - 7px) 0 auto; z-index: 3; display: flex; justify-content: space-between; pointer-events: none; font-size: var(--text-xs); font-variant-numeric: tabular-nums; line-height: 14px; }
-.audio-player-time > span { padding: 0 4px; border-radius: 2px; background: var(--background, #18181b); }
+.audio-player-time > span { padding: 0 4px; border-radius: 2px; background: var(--background, #1a1917); }
 .audio-player-elapsed { color: var(--audio-accent); }
-.audio-player-duration { color: var(--text, #ececf1); }
+.audio-player-duration { color: var(--text, #eeede6); }
 .audio-player-error { grid-column: 1 / -1; color: var(--danger); font-size: 11px; line-height: 1.4; }
 .audio-player[data-variant="compact"] { --audio-height: 40px; gap: 8px; }
 .audio-player[data-variant="card"] { --audio-height: 64px; gap: 10px; }
