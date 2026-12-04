@@ -73,6 +73,13 @@ Run by an automated rig on the author's MKII, not by a person: development image
 - Stress, the 909 on N voices hit together every 125 ms (BD SD BT LT MT CH RS CY): jumps (block overruns) 2 voices 0, 3 voices 0 (one silent gap in the recording), 4 voices 88, 5 voices 46, 6 voices 23, 8 voices 0 jumps but a gap (voices dropped). Three 909 voices hitting at the same instant fit; four overrun. The author, by ear: 5 is where it breaks. So 0.2.0 offers BD ANALOG on three tracks (AB16).
 - Not covered: pads and pressure, save and reload, power cycle, the +Drive, an external clock, how it sounds beyond the measures.
 
+## Host, 0.2.3 (tools/compare.py, a hit harness)
+
+- Every hit starts from a voice at rest: a hit on a voice that still sounds, and a hit after the base ended the last one (voice.c QUIET), are bit-identical to the first hit after the machine is chosen. An independent review's harness hit a voice the way `bd_hit` does over 3000 random knob, model and retrig-time cases: all identical with 0.2.3, 2987 of 3000 different with 0.2.2 (up to -23 dB of peak on the 909's noise burst, -44.5 dB on the 808 after silence; on a retrig -7 dB on the 808, -20 dB on the 909 in the first 10 ms).
+- The first hit after the machine is chosen is byte-identical to 0.2.2.
+- compare.py: the retrig scenarios now render the model's fresh hit and match like the fresh-hit scenarios (-62.6 and -60.6 dB of peak). The worst scenario is still the 808 at -23.3 dB.
+- The two 0.2.0 deviations below about retrigs and soft hits keeping their slews no longer apply.
+
 ## Host, 0.2.0 (tools/compare.py)
 
 The C voices against dsp808.Voice and dsp909.Voice (0.1.7) at 48 kHz; the 909's reference runs 16 samples a call with its phase at 32 bits (`--p24` for the model's own). Eleven scenarios:

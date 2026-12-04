@@ -23,7 +23,7 @@ SYNTH page:
 
 - **808 or 909:** tap encoder B on this page. B's label shows which (TON 808, SWT 909). It is saved with the sound, starts at 808, and is not a p-lockable parameter.
 - **Accent** is each hit's velocity. 100 is the recorded 909 balance; softer hits are rounder, harder ones snappier.
-- **Fixed:** every hit opens the same way (the OT's FIXD on), also a hit on a voice that still sounds: nothing of the last hit carries into the next (the OT's model keeps its filters, thump, click and noise running into a retrig). No SAT; use OVR or DIST. No LPF; use the filter page.
+- **Fixed:** every hit opens the same way (the OT's FIXD on), also a hit on a voice that still sounds: nothing of the last hit's voice carries into the next; the filter page, AMP and OVR keep their own (the OT's model keeps its filters, thump, click and noise running into a retrig). No SAT; use OVR or DIST. No LPF; use the filter page.
 
 ![The SYNTH page as the 808](media/synth-808.png)
 
