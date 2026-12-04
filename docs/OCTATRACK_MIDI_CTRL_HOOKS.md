@@ -68,9 +68,12 @@ Read with `m68k-elf-objdump -m m68k:cfv4e` from the main OS section, `address = 
   primitive 0x40010bc8. Everything else returns to stock.
 - **14 bit.** The knob's value is one byte (0-127), so 14 bit gives the full parameter range, not finer steps: the
   module sends `value * 16383 / 127`. Finer steps would need the encoder's own resolution, which this does not propose.
-- **Receiving.** At `ev_midi_cc` the module takes CC 99, 98, 6 and 38, and only while an NRPN knob is set on that
-  channel. A complete NRPN sets the knob's value through the page-1 writer 0x40054cd8 (`8 + t`, `20 + slot`), which
-  calls 0x4009eec8; the module marks that write so `ev_ctrl_value_send` does not send it straight back out.
+- **Receiving.** At `ev_midi_cc` the module handles CC 99, 98, 6 and 38 for configured NRPN knobs, accounting for
+  the project's auto channel and both CC DIRECT CONNECT modes, rather than matching only the track's output channel.
+  Preserve stock handling for unrelated messages and mappings. A complete NRPN sets the knob's value through the
+  page-1 writer 0x40054cd8 (`8 + t`, `20 + slot`), which calls 0x4009eec8; the module marks that write so
+  `ev_ctrl_value_send` does not send it straight back out. The exact routing and consumption rules still need design
+  and testing for both modes.
 - **RPN and the rest.** CC 101 and 100 pass to stock, and an RPN select ends a pending NRPN select. Notes, clock,
   start, stop and SysEx are not touched.
 
