@@ -22,10 +22,11 @@ return address in modwerk_return_<site> and puts modwerk_after_<site> in its pla
 so the routine must not run twice at once.
 Its package asks for the entry by the hook's index (runtime.json "raise"): the
 loader writes the address into a zero word of its image at install, so no package is
-bound to one base build. A call event marked "rests" leaves out the handlers of a module
-that answers ev_in_use 0 (the loader's RUNTIME_SITE_EVENT_RESTS, loader.c rest_poll).
-A table marked "judged" (one at most) names the modules the base answers ev_in_use for: a contributor that does not
-subscribe ev_in_use rests when the base says no track uses it (RUNTIME_SITE_EVENT_JUDGED, modwerk_machine_in_use).
+bound to one base build. A call or take event marked "rests" leaves out the handlers (or take
+records) of a module that answers ev_in_use 0 (the loader's RUNTIME_SITE_EVENT_RESTS, loader.c
+rest_poll); with no taker left, a take site runs stock. A table marked "judged" (one at most)
+names the modules the base answers ev_in_use for: a contributor that does not subscribe
+ev_in_use rests when the base says no track uses it (RUNTIME_SITE_EVENT_JUDGED, modwerk_machine_in_use).
 
 Three kinds of hook (HOOKS.md): a `call` hook (the default) runs C handlers at
 its site; a `take` hook gives its site to one subscriber, whose detour-ABI entry
@@ -83,8 +84,8 @@ def load(path=REGISTRY):
         room = e.get('room', ROOM if kind != 'call' else None)
         if room is not None and (type(room) is not int or not 1 <= room <= 128):
             raise ValueError('events.json: %s room is 1-128 subscribers' % name)
-        if type(e.get('rests', False)) is not bool or (e.get('rests') and (kind != 'call' or e.get('site') is None)):
-            raise ValueError('events.json: %s rests (true or false) only as a call event at a site' % name)
+        if type(e.get('rests', False)) is not bool or (e.get('rests') and (kind not in ('call', 'take') or e.get('site') is None)):
+            raise ValueError('events.json: %s rests (true or false) only as a call or take event at a site' % name)
         if type(e.get('judged', False)) is not bool or (e.get('judged') and kind != 'table'):
             raise ValueError('events.json: %s judged (true or false) only as a table' % name)
         if kind == 'call' and e.get('site') is None:  # raised by a module through modwerk_raise_<event>, or asked by the base ("each")
@@ -422,7 +423,8 @@ def markdown(reg):
            '(`{"to", "order", "data"}` in runtime.json, `data` a symbol of the record) and base code reads them in\n'
            '(order, module id) order. Each take hook and table has a room: the loader refuses a package past it.\n\n'
            'A module **rests** until a track uses it: one that subscribes `ev_in_use` and answers 0 is left out of\n'
-           'every hook whose kind says `rests`, so the frame interrupt never enters its code there; its other hooks\n'
+           'every call or take hook whose kind says `rests` (take sites with no remaining taker run stock), so the\n'
+           'frame interrupt never enters its code there; its other hooks\n'
            '(keys, pages, tables, project files) stay, so its setup still works. The base asks each module on its own\n'
            'from the UI tick and puts it back, in its (order, module id) place, at the first nonzero answer. A module\n'
            'that contributes a machine (`ot_machines`) and does not subscribe is answered for by the base: it rests while\n'
