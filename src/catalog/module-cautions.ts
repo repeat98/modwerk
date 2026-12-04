@@ -41,11 +41,15 @@ export const moduleCaution = (id: string): ModuleCaution | undefined => MODULE_C
 export type ModuleStage = { stage: 'live' | 'studio'; badge: 'Live' | 'Studio'; detail: string }
 
 /** Where a module belongs (owner, 4 December 2026): Studio when its CPU evidence flags it, and USB Audio (owner, 26 November
- * 2026); Live when this version's price was read and stays under the flag. No reading, no badge. */
-export function moduleStage(id: string): ModuleStage | undefined {
+ * 2026); Live when this version's price was read and stays under the flag, and no confirmed bug is open on it. No reading,
+ * no badge. */
+export function moduleStage(id: string, confirmedIssues = 0): ModuleStage | undefined {
   const caution = MODULE_CAUTIONS[id]
   if (caution) return { stage: 'studio', badge: 'Studio', detail: 'For the studio, not for live. ' + caution.detail }
   if (id === USB_AUDIO_MODULE) return { stage: 'studio', badge: 'Studio', detail: 'For the studio, not for live. Its stream adds load while a computer records from the Octatrack or plays into it.' }
   const price = MODULE_DOCUMENTS_BY_ID[id]?.resources.cpuPrice
-  if (price) return { stage: 'live', badge: 'Live', detail: 'Light enough to play live: ' + price.value + '% of an audio frame ' + (price.measure === 'machine-render' ? 'per playing track.' : 'in the hardware price test.') }
+  if (price && !confirmedIssues) return { stage: 'live', badge: 'Live', detail: 'Light enough to play live: ' + price.value + '% of an audio frame ' + (price.measure === 'machine-render' ? 'per playing track.' : 'in the hardware price test.') }
 }
+
+/** The library's Live filter: what carries the Live badge, by the same rule. */
+export const isLiveModule = (id: string, confirmedIssues = 0) => moduleStage(id, confirmedIssues)?.stage === 'live'

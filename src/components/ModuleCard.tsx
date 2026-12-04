@@ -83,8 +83,8 @@ export function CardProof({ stability, statistics, name, compared, canCompare, o
 }
 
 // Live or Studio (module-cautions.ts moduleStage); the reason is in the badge's title and read out to screen readers.
-export function StageBadge({ id, descriptionId }: { id: string; descriptionId?: string }) {
-  const stage = moduleStage(id)
+export function StageBadge({ id, descriptionId, confirmedIssues }: { id: string; descriptionId?: string; confirmedIssues?: number }) {
+  const stage = moduleStage(id, confirmedIssues)
   return stage ? <span id={descriptionId} className="module-stage-badge" data-stage={stage.stage} title={stage.detail}>{stage.badge}<span className="sr-only">. {stage.detail}</span></span> : null
 }
 
@@ -95,8 +95,8 @@ export function ModuleCard({ module, selected, statistics, viewedVersion, baseli
   const trigger = useRef<HTMLButtonElement>(null)
   const prompt = useAddBlockPrompt(pending, trigger)
   const cautionId = useId()
-  const caution = moduleStage(module.id)
-  const preview = <ModulePreview id={module.id} indicator={caution ? <StageBadge id={module.id} descriptionId={cautionId} /> : undefined} />
+  const caution = moduleStage(module.id, statistics?.confirmedIssues)
+  const preview = <ModulePreview id={module.id} indicator={caution ? <StageBadge id={module.id} descriptionId={cautionId} confirmedIssues={statistics?.confirmedIssues} /> : undefined} />
   return <article className={'module-card ' + (selected ? 'is-selected' : '')}>
     {clips[0] ? <ModuleAudioCardCover id={module.id} name={module.name} summary={module.description} href={moduleHref(module.id)} onBrowse={onBrowse} inert={prompt.open} prepare={audioReady} onPrepare={() => setAudioReady(true)} clip={clips[0]}>{preview}</ModuleAudioCardCover> : <a href={moduleHref(module.id)} onClick={onBrowse} onAuxClick={onBrowse} className="module-cover" aria-label={'View ' + module.name} inert={prompt.open}>
       {preview}
