@@ -147,7 +147,7 @@
   },
   "evidence": {
     "tier": "author-hardware",
-    "moduleVersion": "0.1.2-experimental",
+    "moduleVersion": "0.1.3-experimental",
     "reports": [
       "TESTING.md"
     ],
@@ -217,9 +217,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "32787aac0f5c8518aa9293251c4a650c4760f3a3d62e5082e43e8a81636df6e0",
-        "setup": "Headless rytm-emu (dtboot) running IA17: the Modwerk base for core-ar2 0.7 (plain variant) and this folder's Improved AMP 0.1.2-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "578b518f4adc9f4e633070b7bb7483222a06f9b28c100322e9f69f9377e3d745",
+        "setup": "Headless rytm-emu (dtboot) running IA20: the Modwerk base's published plain variant (6dce8111) and this folder's Improved AMP 0.1.3-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -233,9 +233,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "32787aac0f5c8518aa9293251c4a650c4760f3a3d62e5082e43e8a81636df6e0",
-        "setup": "Headless rytm-emu (dtboot) running IA17: the Modwerk base for core-ar2 0.7 (plain variant) and this folder's Improved AMP 0.1.2-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "578b518f4adc9f4e633070b7bb7483222a06f9b28c100322e9f69f9377e3d745",
+        "setup": "Headless rytm-emu (dtboot) running IA20: the Modwerk base's published plain variant (6dce8111) and this folder's Improved AMP 0.1.3-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -249,9 +249,9 @@
       "capture": {
         "type": "emulator",
         "release": "1.74",
-        "moduleVersion": "0.1.2-experimental",
-        "imageSha256": "32787aac0f5c8518aa9293251c4a650c4760f3a3d62e5082e43e8a81636df6e0",
-        "setup": "Headless rytm-emu (dtboot) running IA17: the Modwerk base for core-ar2 0.7 (plain variant) and this folder's Improved AMP 0.1.2-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "578b518f4adc9f4e633070b7bb7483222a06f9b28c100322e9f69f9377e3d745",
+        "setup": "Headless rytm-emu (dtboot) running IA20: the Modwerk base's published plain variant (6dce8111) and this folder's Improved AMP 0.1.3-experimental, linked by Modwerk's linker on stock OS 1.74, the default kit and pattern A01 at the emulator's 127.0 BPM. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     }
   ]

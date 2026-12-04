@@ -176,8 +176,10 @@ the configurator offers one or the other.
 The envelope curves and the pre-fade were measured on the author's Analog Rytm MKII over USB in earlier
 builds (EV04 to EN05), with rytm-emu for the screens ([TESTING.md](TESTING.md)): AMP DEC within 0.7 %
 of its text from 5 ms, AMP HLD within 0.1 ms, FILTER ATK within 0.3 %, FILTER DEC and REL 1.5 % (the
-method's); with ENV RESET AMP every one of 493 sequenced hits and retrigs fell to silence before its
-trig. This version ran on the same unit under the author's automated USB test rig, 25 cases, on 9, 10
+method's); with ENV RESET AMP every one of 493 sequenced hits and retrigs on a decaying voice fell to
+silence before its trig. A voice still at the top of its hold or attack did not until 0.1.3: on 4 December
+2026 a voice at the top reached silence about 2 ms after its fade started, 4 to 5 ms before the hit, on BD
+HARD and two other BD machines. This version ran on the same unit under the author's automated USB test rig, 25 cases, on 9, 10
 and 11 November 2026; this source, with the hold in steps, on the evening of 11 November (image IL05:
 this source on a development base with a USB test link, loaded to RAM). HLD 42 held 125.0 ms at 120
 BPM, 166.5 ms at 90 BPM and 83.0 ms with the track at 3/2x (one step: 125, 166.7, 83.3), and read 1 each

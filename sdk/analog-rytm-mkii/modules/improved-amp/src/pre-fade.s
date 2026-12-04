@@ -26,11 +26,10 @@
 
         .equ    VOICE_TRACK,    0x40291138        | voice -> track, bytes
         .equ    TRIG,           0x8000e508        | per track, long: 1 on a trig
-        | The ramp's rate: exponent 5, mantissa 0xa7ec. A voice at the top of its
-        | hold reaches silence about 2 ms after the fade starts (0.1.3, measured on
-        | the unit). At exponent 6 (0.1.2) it took about twice as long, and the hit
-        | sounded while the voice was still 7 to 17 dB up: the hit sounds 2 to 5
-        | blocks before the fade's window ends, earlier on the analog voices.
+        | The ramp's rate: exponent 5, mantissa 0xa7ec, twice exponent 6's (0.1.2).
+        | The level model gives about 2 ms from the top (exponent 6: about 4 ms); on
+        | the unit a voice at the top of its hold reached silence about 2 ms after the
+        | fade started, where 0.1.2's was still 7 to 17 dB up when the hit sounded.
         .equ    FADE_START,     0xb005a7ec        | linear ramp from the current level
         .equ    FADE_GO_ON,     0x3005a7ec        | the same ramp, continued
         .equ    FADE_LEVEL,     0x00000080        | to -128
