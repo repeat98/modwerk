@@ -31,92 +31,196 @@
   "contribute": [
     {
       "to": "core_page_fns",
-      "order": 90,
+      "order": 1,
       "data": "00000000",
       "relocs": [
         [
           0,
           "abs32",
-          "sym:dice_lock_p1_fn",
+          "sym:dice_lock_fns",
           0
         ]
       ]
     },
     {
       "to": "core_page_fns",
-      "order": 90,
+      "order": 1,
       "data": "00000000",
       "relocs": [
         [
           0,
           "abs32",
-          "sym:dice_lock_p2_fn",
-          0
+          "sym:dice_lock_fns",
+          8
         ]
       ]
     },
     {
       "to": "core_page_fns",
-      "order": 90,
+      "order": 1,
       "data": "00000000",
       "relocs": [
         [
           0,
           "abs32",
-          "sym:dice_lock_lfo_fn",
-          0
+          "sym:dice_lock_fns",
+          16
         ]
       ]
     },
     {
       "to": "core_page_fns",
-      "order": 90,
+      "order": 1,
       "data": "00000000",
       "relocs": [
         [
           0,
           "abs32",
-          "sym:dice_lock_smpl_fn",
-          0
+          "sym:dice_lock_fns",
+          24
         ]
       ]
     },
     {
       "to": "core_page_fns",
-      "order": 90,
+      "order": 1,
       "data": "00000000",
       "relocs": [
         [
           0,
           "abs32",
-          "sym:dice_lock_smpl2_fn",
-          0
+          "sym:dice_lock_fns",
+          32
         ]
       ]
     },
     {
       "to": "core_page_fns",
-      "order": 90,
+      "order": 1,
       "data": "00000000",
       "relocs": [
         [
           0,
           "abs32",
-          "sym:dice_lock_filter_fn",
-          0
+          "sym:dice_lock_fns",
+          40
         ]
       ]
     },
     {
       "to": "core_page_fns",
-      "order": 90,
+      "order": 1,
       "data": "00000000",
       "relocs": [
         [
           0,
           "abs32",
-          "sym:dice_lock_amp_fn",
-          0
+          "sym:dice_lock_fns",
+          48
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          56
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          64
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          72
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          80
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          88
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          96
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          104
+        ]
+      ]
+    },
+    {
+      "to": "core_page_fns",
+      "order": 1,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:dice_lock_fns",
+          112
         ]
       ]
     }

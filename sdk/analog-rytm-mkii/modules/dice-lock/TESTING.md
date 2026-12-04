@@ -6,14 +6,17 @@
 - Builds: DL08 to DL29 from this folder (`node scripts/link-image.mjs --stock … --elemod … --module analog-rytm-mkii:dice-lock`).
   DL29 is this source without the probes: `.syx` `a598dc90ac6a9cf1bf3ecf26ee57b7b2e288658318faeae7b032d9fd111c7445`.
   DL28 is DL29 plus a timer around the tick and the draw, for the CPU figures.
-- Package: `sdk/imports/packages/dice-lock/dice-lock-0.1.0-experimental-os1.74.elemod` (`e0981f73…`), compiled in the
+- Package: `sdk/imports/packages/dice-lock/dice-lock-0.1.0-experimental-os1.74.elemod` (`e0981f73…` for DL30; rebuilt after review as `23d39837…`, 9192 bytes of code), compiled in the
   pinned toolchain (`scripts/build-elemod-isolated.sh`, recipe `bbf9fb48…`) and exported by `package-elemod-recipe.mjs`.
   DL30 links it with the same base: `.syx` `18a449cc69f860575b01599a483b2de1ae38ea95c99f7de61f02623ba1d4d2a4`. The unit
-  reported the same image CRC for DL29 and DL30 (`f7a3fdd2`), so the results below are the shipped package's.
+  reported the same image CRC for DL29 and DL30 (`f7a3fdd2`), so the first results below are the first package's.
 - Procedure: `npm run test:procedure -- analog-rytm-mkii:dice-lock --stock … --elemod … --label DL30 --link` stopped at
   step 1 before the package was pinned: `module:doctor` failed only its browser-builder line (no pinned `.elemod`).
-  Steps 2, 4, 5, 8 and 9 do not exist for the Rytm yet (the runner says so); steps 6, 7, 10 and 11 were done over the
-  link by hand, below.
+  Steps 6, 7, 10 and 11 were done over the link by hand, below. Steps 2 (beside other modules) and 5 (`rytm_test.py
+  emu`) do exist for the Rytm (the Rytm column of docs/TEST_PROCEDURE.md); they were run after review, on DL37 to DL39
+  below. Steps 4, 8 and 9 do not apply.
+- After review (4 December 2026): DL37 links this source with sample-layer, lfo-rnd, quick-velocity-aftertouch-assign
+  and ctrl-all on the same base; DL38 links it alone; DL39 is DL37 plus the own-speed fix (the shipped source).
 
 ## Over the link on DL29 and DL30 (3 December 2026)
 
@@ -29,6 +32,28 @@ Pattern A01 playing, track 10 (OH) selected, reading the pattern's lock block be
    had there (words 5 and 11) untouched.
 
 The same five steps on DL30 (the package) passed again; its TUN values fell on F G A Bb C D Eb as well.
+
+## After review: the cases, beside other modules, 64 steps, own speed, power cycle (4 December 2026)
+
+Two bugs found and fixed on the way:
+
+- NO and NO + knob put the lock values back but not stock's count of locked words on the step (step + 84), which
+  stock's own TRIG + knob clear decrements. Found by comparing with a stock clear in the emulator; now restored too.
+- Beside sample-layer, its ENGINE page (which it answers as page 16 before DICE LOCK was asked) opened the DICE LOCK
+  window and locked SMPL TUN. DICE LOCK now asks first for pages 1-7 and 12-19, never answering, so it always knows
+  the page on screen. With 27 such entries beside the neighbours the window stopped opening anywhere, with no link
+  warning; 15 entries work. A core "page on screen" hook would make this unnecessary.
+
+Results:
+
+| Step | Build | How | Result |
+| --- | --- | --- | --- |
+| 5, emulator | DL37 (with the four modules), DL38 (alone) | `rytm_test.py emu`: `dice-lock-hold-undo`, `dice-lock-two-params`, and `dice-lock-beside` on DL37 | pass |
+| 7, unit | DL37 | `rytm_test.py unit … --allow-state-change --record`, the same three cases | pass; references recorded |
+| 2, beside | DL37 on the unit | the five link steps above again, plus the screens | pass: the window opens on FLTR FRQ, SRC TUN, SMPL (sample-layer) and LFO SPD; ENGINE shows sample-layer's list and LFO RND's LEVEL reaches stock's list, neither opens the window nor writes a lock |
+| 64 steps | DL37 | pattern LEN 64, BD's TUN held to the right, read over the link | pass: all 64 steps locked, counts 1, the 16-step bar repeated four times; YES rolled; NO byte for byte as before, counts included |
+| Own speed | DL37, then DL39 | PER TRACK, BD at 2X, LEN 16 | DL37 refused silently (the window stayed on TURN LEVEL); fixed in DL39: 16 steps locked, a new bar every track bar while held, YES rolls, NO restores. Step alignment by ear not judged; 1/2X not run |
+| Power cycle | DL39, then DV01 | 16 FRQ locks on BD, SAVE PROJECT, power off and on (DV01 boots, without DICE LOCK) | pass: the 16 locks and counts byte for byte as before; the user heard the pattern sound the same |
 
 ## Earlier builds on the unit
 
@@ -72,13 +97,15 @@ in the audio interrupt. While nothing is held, each tick reads one parameter's k
 | TUN in a scale | the snap must use the key | DL29: values against F Mixolydian | pass |
 | LOCK MEM FULL! | a new row with no room | not run: no pattern near the limit was built | not run |
 | Screen saver | the window must not draw over a dark screen | not run | not run |
-| Patterns longer than 16 steps, a track at its own speed | the step word and the bar | not run | not run |
-| Power cycle, pattern change | the slots live in RAM only | known: the locks stay and stop following (README) | as documented, not run on DL29 |
-| Beside other Rytm modules | key gestures and sites | not run: linked alone | not run |
+| Patterns longer than 16 steps | the step word and the bar | DL37, LEN 64 over the link | pass |
+| A track at its own speed | the step word and the bar | DL39, BD at 2X over the link | pass (failed on DL37, fixed); 1/2X not run |
+| Power cycle | the slots live in RAM only | DL39: save, power cycle, read over the link | pass: locks byte for byte, plays the same |
+| Pattern change | the slots live in RAM only | known: the locks stay and stop following (README) | as documented, not run |
+| Beside other Rytm modules | key gestures and page info | DL37: emulator, unit cases and screens | pass after the ENGINE fix |
+| Lock count on undo | stock counts locked words per step | emulator against a stock clear, then DL37 | pass after the fix |
 
 ## Not tested
 
-- A project save and reload, and a power cycle with the locks saved.
-- The test cases in `sdk/machines/analog-rytm-mkii/tools/cases/dice-lock/` with `rytm_test.py` (written from the link
-  test above, not yet run by the runner).
-- rytm-emu.
+- LOCK MEM FULL!, the screen saver, a pattern change while slots follow.
+- Track speeds other than 1X and 2X, and the exact step alignment at 2X by ear.
+- The rebuilt package on the unit: DL39 is the same source linked locally.

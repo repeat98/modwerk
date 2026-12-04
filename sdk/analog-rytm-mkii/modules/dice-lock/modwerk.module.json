@@ -118,7 +118,7 @@
     ]
   },
   "resources": {
-    "memoryBytes": 11291,
+    "memoryBytes": 11466,
     "fastBytes": 0,
     "load": {
       "display": "About 0.04 % of the CPU with eight parameters following; about 3.5 % while a knob is held and the window shows",

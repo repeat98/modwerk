@@ -7,7 +7,7 @@
   "mods": [
     {
       "file": "dice-lock-0.1.0-experimental-os1.74.elemod",
-      "sha256": "e0981f730040f8e47a5403d861d35b99b07b7febebd43b7b7588c3d6e31fb09d",
+      "sha256": "23d398374b1967126f4b80f1c9f5d953d54d9de569a915b4be7b3f3fb374c11a",
       "id": "dice-lock",
       "version": "0.1.0-experimental",
       "device": "analog-rytm-mk2",
@@ -28,7 +28,7 @@
       "category": "Modulation",
       "author": "chevyone",
       "needs_core": "0.7",
-      "on_unit": "This package ran on the author's Analog Rytm MKII on OS 1.74 in build DL30 (RAM-booted on a development base with a USB test link, 3 December 2026): the window on FLTR and SRC, rolls, YES and NO + knob on two parameters, TUN in the pad scale, the locks put back byte for byte."
+      "on_unit": "This source ran on the author's Analog Rytm MKII on OS 1.74 (RAM-booted on a development base with a USB test link): DL30, the first package, on 3 December 2026; DL37 and DL39, linked beside sample-layer, lfo-rnd, quick-velocity-aftertouch-assign and ctrl-all, on 4 December 2026: the rytm_test cases, 64 steps, a track at 2X, the locks put back byte for byte and kept through a project save and power cycle."
     }
   ]
 }

@@ -47,11 +47,12 @@ Built for OS 1.74 on the Modwerk base. It patches no stock site: it listens to t
 - SMOOTH uses the step's parameter slide, so every locked parameter on that track glides on those steps.
 - DICE LOCK fills every step with a lock, adding lock trigs on empty steps. If the pattern's lock memory runs out, the window says LOCK MEM FULL!
 - After a power cycle or a pattern change the locks stay, but they no longer follow the knob, and YES and NO + knob no longer reach them. A ninth parameter takes the slot of the oldest, whose locks stay but stop following.
-- Tried on 16-step patterns so far.
+- Tried on 16- and 64-step patterns and on a track at its own speed (2X); other speeds are not tried yet.
+- The window shows on the sound pages a module adds (sample-layer's SMPL, lfo-rnd's LFO) but not on sample-layer's ENGINE list or lfo-rnd's LFO RND page, which aren't parameters.
 
 ## Tests and measurements
 
-Runs on the author's MKII from RAM over the development link, the last one with this pull request's package: the window, rolls, YES and NO + knob on two parameters, TUN in the pad scale and the locks put back byte for byte. CPU on the unit's own timer: about 0.04 % with eight parameters following, about 3.5 % while a knob is held. [TESTING.md](TESTING.md) has every result and what is not tested yet.
+Runs on the author's MKII from RAM over the development link, the last one with this pull request's package: the window, rolls, YES and NO + knob on two parameters, TUN in the pad scale and the locks put back byte for byte, beside sample-layer, lfo-rnd, quick-velocity-aftertouch-assign and ctrl-all too; the locks survived a project save and power cycle byte for byte. CPU on the unit's own timer: about 0.04 % with eight parameters following, about 3.5 % while a knob is held. [TESTING.md](TESTING.md) has every result and what is not tested yet.
 
 ## Authorship and licences
 

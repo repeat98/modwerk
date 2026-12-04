@@ -5,7 +5,7 @@
 // knob and the last bar's values stay as plain p-locks on every bar of the pattern; NO while
 // the knob is held puts the locks back as they were.
 //
-// Prototype: CUTOFF (FREQ, knob E on the FILTER page) only.
+// Any knob on the SRC, SMPL, FLTR, AMP and LFO pages; up to eight parameters keep their own dice.
 
 #include <stdint.h>
 #include "ar2-1.74.h"
@@ -118,6 +118,7 @@ typedef void (*text_draw_t)(void *bmp, void *font, int x, int y, int centred, in
 #define MATRIX_STEP 88
 #define MATRIX_FINE 5632            // + word: the row has fine bits
 #define WORDS 42
+#define STEP_COUNT 84                // step + 84: a long, how many words the step locks
 #define ROWS 71                     // stock stores 72 rows and uses 71
 #define STEPS 64                    // a track's steps at most
 #define BAR 16                      // the loop: one bar of the track's steps
@@ -158,6 +159,7 @@ static void *trk;                   // the pattern track the hold writes
 static int track, word, id, fine, lo, hi, base;
 static int length;                  // the track's steps
 static int bar;                     // the loop's steps: BAR, or the track's length if shorter
+static int speed_num = 1, speed_den = 1;    // the track's speed against the pattern's
 static short dice[BAR];             // each place's dice, -DICE..DICE: rolled while held, then kept
 static int next_pos = -1;           // the next step to roll while held
 static short saved_dice[BAR];       // the dice before this hold, for NO
@@ -243,16 +245,23 @@ DL_UI static word_t live_pattern_data(void)
     return index < 0 ? 0 : PATTERNS_AT + (word_t)PATTERN_BYTES * index;
 }
 
-// The track's steps: the pattern's length, or the track's own with a length per track. 0 when
-// the track runs at its own speed: the step word is then not the track's step.
+// The speeds in eighths: 2X, 3/2X, 1X, 3/4X, 1/2X, 1/4X, 1/8X.
+static const unsigned char speeds[7] = { 16, 12, 8, 6, 4, 2, 1 };
+
+DL_UI static int speed_of(int code) { return code >= 0 && code < 7 ? speeds[code] : 8; }
+
+// The track's steps: the pattern's length, or the track's own with a length per track. A track
+// at its own speed also gives its speed against the pattern's (speed_num / speed_den), so the
+// step word, which counts the pattern's steps, gives the track's.
 DL_UI static int track_steps(word_t pattern, int t)
 {
     int steps;
+    speed_num = speed_den = 1;
     if (!pattern)
         return 0;
     if (U8(pattern + PATTERN_PER_TRACK) == 1) {
-        if (U8(pattern + (word_t)TRACK_BYTES * t + TRACK_SPEED) != U8(pattern + PATTERN_SPEED))
-            return 0;
+        speed_num = speed_of(U8(pattern + (word_t)TRACK_BYTES * t + TRACK_SPEED));
+        speed_den = speed_of(U8(pattern + PATTERN_SPEED));
         steps = U8(pattern + (word_t)TRACK_BYTES * t + TRACK_LENGTH);
     } else
         steps = (short)U16(pattern + PATTERN_LENGTH);
@@ -617,7 +626,7 @@ DL_UI static void advance(void)
         next_pos = -1;
         return;
     }
-    target = (U16(SEQ_STEP_AT) + AHEAD) % length;
+    target = ((int)U16(SEQ_STEP_AT) * speed_num / speed_den + AHEAD) % length;
     if (next_pos < 0)
         next_pos = target;
     due = (target - next_pos + length) % length;    // one past target: all written
@@ -665,6 +674,18 @@ DL_UI static void follow_next(void)
     store();
 }
 
+// Takes the step's lock off this word as stock's own clear does: the word to none, and one
+// fewer in the step's count of locked words (left as it was, the step still counts a lock).
+DL_UI static void unlock(char *data, int s)
+{
+    char *step = data + MATRIX_TRACK * track + MATRIX_STEP * s;
+    short *w = (short *)(step + 2 * word);
+    unsigned *count = (unsigned *)(step + STEP_COUNT);
+    if (*w >= 0 && *count)
+        --*count;
+    *w = -1;
+}
+
 // NO: every step's lock as it was, and the lock trigs the hold made gone.
 DL_UI static void restore(void)
 {
@@ -685,7 +706,7 @@ DL_UI static void restore(void)
         if (saved[s] >= 0)
             STEP_LOCK_SET(trk, s, word, saved[s], fine);
         else
-            *(short *)(data + MATRIX_TRACK * track + MATRIX_STEP * s + 2 * word) = -1;
+            unlock(data, s);
     }
     data[MATRIX_TRACK * track + MATRIX_FINE + word] = saved_fine;
     locks_notice();
@@ -752,14 +773,15 @@ DL_UI static int knob_held(void)
     return -1;
 }
 
+// Asked first (order 1) and never answering, so no module's answer hides a page from us: the
+// sound pages 1..7, and 12..19, where modules add theirs (ENGINE behind SMPL, a page behind LFO).
+// A module page on screen is no sound page, so the window stays shut there.
 struct core_page_fn { int page; const int *(*info)(int page); };
-const struct core_page_fn dice_lock_p1_fn = { 1, dice_lock_page_info };
-const struct core_page_fn dice_lock_p2_fn = { 2, dice_lock_page_info };
-const struct core_page_fn dice_lock_lfo_fn = { 3, dice_lock_page_info };
-const struct core_page_fn dice_lock_smpl_fn = { 4, dice_lock_page_info };
-const struct core_page_fn dice_lock_smpl2_fn = { 5, dice_lock_page_info };
-const struct core_page_fn dice_lock_filter_fn = { 6, dice_lock_page_info };
-const struct core_page_fn dice_lock_amp_fn = { 7, dice_lock_page_info };
+#define FN(p) { p, dice_lock_page_info }
+const struct core_page_fn dice_lock_fns[] = {
+    FN(1), FN(2), FN(3), FN(4), FN(5), FN(6), FN(7),
+    FN(12), FN(13), FN(14), FN(15), FN(16), FN(17), FN(18), FN(19),
+};
 
 // ---- Hooks ---------------------------------------------------------------------
 
@@ -845,7 +867,7 @@ DL_UI static int clear(int knob)
         if (pre[s] >= 0)
             STEP_LOCK_SET(trk, s, word, pre[s], fine);
         else
-            *(short *)(data + MATRIX_TRACK * track + MATRIX_STEP * s + 2 * word) = -1;
+            unlock(data, s);
     }
     data[MATRIX_TRACK * track + MATRIX_FINE + word] = pre_fine;
     locks_notice();
