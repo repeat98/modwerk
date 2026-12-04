@@ -224,6 +224,69 @@ spec.loader.exec_module(events)
 class SiteEventTests(unittest.TestCase):
     """The Octatrack's events at base-owned stock sites: registry, generated files, loader rows, builder."""
 
+    def test_accessor_tail_call_keeps_arguments_stack_and_callee_saved_registers(self):
+        if not all(shutil.which('m68k-elf-' + x) for x in ('as', 'ld', 'objcopy')) or importlib.util.find_spec('unicorn') is None:
+            self.skipTest('ColdFire binutils and Unicorn required')
+        from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN
+        from unicorn import m68k_const as m
+        item = dict(event='ev_test_accessor', index=4, kind='accessor', provider='modwerk_test_provider')
+        assembly = events.asm(dict(sites={}, events=[item], owned=[]))
+        assembly += ('\n        .globl modwerk_test_provider\nmodwerk_test_provider:\n'
+                     '        move.l 4(%sp),%d0\n        move.l 8(%sp),%d1\n'
+                     '        lsl.l #8,%d0\n        eor.l %d0,%d1\n        move.l %d1,%d0\n        rts\n')
+        with tempfile.TemporaryDirectory() as temp:
+            p = Path(temp)
+            (p / 'test.s').write_text(assembly)
+            subprocess.run(['m68k-elf-as', '-mcpu=54455', p / 'test.s', '-o', p / 'test.o'], check=True, capture_output=True)
+            subprocess.run(['m68k-elf-ld', '-Ttext=0x10000', '-e', 'modwerk_raise_ev_test_accessor',
+                            p / 'test.o', '-o', p / 'test.elf'], check=True, capture_output=True)
+            subprocess.run(['m68k-elf-objcopy', '-O', 'binary', p / 'test.elf', p / 'test.bin'], check=True, capture_output=True)
+            code = (p / 'test.bin').read_bytes()
+        cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
+        cpu.mem_map(0x10000, 0x10000); cpu.mem_write(0x10000, code)
+        saved = [getattr(m, 'UC_M68K_REG_' + name) for name in
+                 ('D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'A2', 'A3', 'A4', 'A5', 'A6')]
+        for track, pitch in ((0, 0), (7, 127), (8, 60), (15, 64), (16, -1)):
+            stack = struct.pack('>III', 0x18000, track, pitch & 0xffffffff)
+            cpu.mem_write(0x1f000, stack); cpu.reg_write(m.UC_M68K_REG_A7, 0x1f000)
+            for i, reg in enumerate(saved): cpu.reg_write(reg, 0x12340000 + i)
+            cpu.emu_start(0x10000, 0x18000, count=30)
+            self.assertEqual(cpu.reg_read(m.UC_M68K_REG_PC), 0x18000)
+            self.assertEqual(cpu.reg_read(m.UC_M68K_REG_D0), ((track << 8) ^ pitch) & 0xffffffff)
+            self.assertEqual(cpu.reg_read(m.UC_M68K_REG_A7), 0x1f004)
+            self.assertEqual(bytes(cpu.mem_read(0x1f000, 12)), stack)
+            self.assertEqual([cpu.reg_read(reg) for reg in saved], [0x12340000 + i for i in range(len(saved))])
+
+    def test_base_accessor_has_one_provider_and_preserves_its_c_signature(self):
+        doc = json.loads((EVENTS_DIR / 'events.json').read_text())
+        index = 4 + len(doc['events'])  # fixture only; no public hook allocation
+        item = dict(event='ev_test_accessor', index=index, kind='accessor', site=None, length=0,
+                    provider='modwerk_test_provider', prototype='int f(unsigned track, int pitch)',
+                    results='direct', when='a module asks for a base-owned value', context='any',
+                    contract='one result, no subscribers', order='none', orderEvidence='fixture only', subscribers=[], raisers=[])
+        doc['events'].append(item)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'events.json'
+            path.write_text(json.dumps(doc))
+            reg = events.load(path)
+            made = events.generate(reg)
+            self.assertIn('modwerk_raise_ev_test_accessor:\n        jmp     modwerk_test_provider:l\n',
+                          made['elekloader/runtime_events.s'])
+            self.assertIn('typedef int modwerk_ev_test_accessor(unsigned track, int pitch);',
+                          made['include/modwerk_events.h'])
+            self.assertIn('#define RUNTIME_SITE_EVENT_ACCESSORS', made['elekloader/runtime_events.h'])
+            self.assertEqual(json.loads(made['site-events.json'])['events'][-1]['kind'], 'accessor')
+            # To the package builder it is a raised event: a module raises it as any other (its subscription is
+            # refused by the loader, events_test.c, and by the site, module-set-accessor.test.ts).
+            hooks = build.subscribe([], [], {'raise_ev_test_accessor': 8}, registry=reg, raises=['ev_test_accessor'])
+            self.assertEqual(hooks[index], build.RAISE << 24 | 8)
+            for change in (dict(room=1), dict(subscribers=[{}]), dict(results='or'),
+                           dict(provider='bad; symbol'), dict(prototype='int f(void *)'), dict(args=['d0'])):
+                doc['events'][-1] = dict(item, **change)
+                path.write_text(json.dumps(doc))
+                with self.subTest(change), self.assertRaises(ValueError):
+                    events.load(path)
+
     def test_a_site_rests_only_as_a_declared_detour_of_a_module_that_answers_ev_in_use(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'runtime.json'
@@ -369,6 +432,7 @@ class SiteEventTests(unittest.TestCase):
             'ev_hook_reserved_66': 'modwerk_raise_ev_hook_reserved_66',
             'ev_hook_reserved_67': 'modwerk_raise_ev_hook_reserved_67',
             'ev_hook_reserved_68': 'modwerk_raise_ev_hook_reserved_68',
+            'ev_scale_snap': 'modwerk_raise_ev_scale_snap',
         })
         self.assertEqual(events.index('ev_trig_muted', reg), 35)  # released hook indices never move
         self.assertEqual(events.index('ev_hook_reserved_66', reg), 66)  # CLYPS reservations keep 66-68
@@ -383,6 +447,7 @@ class SiteEventTests(unittest.TestCase):
             66: '(uintptr_t)modwerk_raise_ev_hook_reserved_66',
             67: '(uintptr_t)modwerk_raise_ev_hook_reserved_67',
             68: '(uintptr_t)modwerk_raise_ev_hook_reserved_68',
+            91: '(uintptr_t)modwerk_raise_ev_scale_snap',
         })
         for name in raised:
             self.assertIn('modwerk_%s *raise_%s' % (name, name), events.sdk(reg))

@@ -482,12 +482,17 @@ const void *mw_seq_labels[SEQ_ROWS], *mw_seq_getters[SEQ_ROWS], *mw_seq_setters[
 extern const char mw_seq_none[];
 extern void mw_seq_get_none(void), mw_seq_set_none(void);
 static int same(const char *a, const char *b) { while (*a && *a == *b) ++a, ++b; return *a == *b; }
+/* The base's own rows, the project's shared scale (scale.c): SCALE, ROOT, TRACK, FOLLOW, before any module's. */
+__attribute__((weak)) unsigned modwerk_scale_rows(const struct modwerk_sequencer_row **rows) { (void)rows; return 0; }
 static unsigned sequencer(void)
 {
     unsigned n = 3;
     for (unsigned r = 0; r < 3; ++r)
         mw_seq_labels[r] = (const void *)(uintptr_t)U32(0x400b27d0u + 4 * r), mw_seq_getters[r] = (const void *)(uintptr_t)U32(0x400b27dcu + 4 * r),
         mw_seq_setters[r] = (const void *)(uintptr_t)U32(0x400b282cu + 4 * r);
+    const struct modwerk_sequencer_row *base = 0;
+    for (unsigned i = 0, count = modwerk_scale_rows(&base); i < count && n < SEQ_ROWS; ++i, ++n)
+        mw_seq_labels[n] = base[i].label, mw_seq_getters[n] = base[i].get, mw_seq_setters[n] = base[i].set;
     for (uintptr_t volatile *row = modwerk_runtime_event_row[SEQUENCER]; *row; ++row) {
         const struct modwerk_sequencer_rows *c = (const struct modwerk_sequencer_rows *)*row;
         for (uint32_t i = 0; i < c->count && n < SEQ_ROWS; ++i) {

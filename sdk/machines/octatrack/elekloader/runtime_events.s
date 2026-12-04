@@ -1770,6 +1770,7 @@ modwerk_stock_400905d4_8:
 modwerk_site_400909d8:
         lea     -20(%sp),%sp
         movem.l %d0-%d1/%a0-%a2,(%sp)
+        jsr     modwerk_scale_project_new
 | ev_project_new: void f(void)
         movea.l modwerk_runtime_event_row+152,%a2
 .L400909d8_ev_project_new:
@@ -2011,6 +2012,11 @@ modwerk_after_row:
         movem.l (%sp),%d0-%d1/%a0-%a1
         lea     20(%sp),%sp
         rts
+
+| ---- base accessor: ev_scale_snap; tail-call preserves every C argument and the result
+        .globl  modwerk_raise_ev_scale_snap
+modwerk_raise_ev_scale_snap:
+        jmp     modwerk_scale_snap_track:l
 modwerk_events_code_end:
         .data
         .balign 4

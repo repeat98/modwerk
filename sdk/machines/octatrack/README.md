@@ -37,7 +37,7 @@ contributor.
 `modwerk_scale_snap(note, id, root)`: the nearest note in the scale, the lower one on a tie, the rule Scale
 Quantizer plays. It keeps no state, so the base and a card build each pass the scale and root they keep. C modules
 include [`include/modwerk_scale.h`](include/modwerk_scale.h); assembly modules push the three longs and `jsr`.
-Link the file into the build; it reads its table PC-relative and has no stock address. On card builds, link it as a Linked unit: a source CavePatch keeps only `.text` and would drop the table.
+Link the file into the build; it finds its table through a 32-bit PC-relative offset word and has no stock address. On card builds, link it as a Linked unit: a source CavePatch keeps only `.text` and would drop the table.
 
 - IDs are octabam's (`modules/scales`, vendored at `vendor/octabam-scales/`,
   `sdk/imports/octabam-scales-755a02ac.json`): an ID never changes meaning, and a new scale takes the next one.
@@ -46,3 +46,11 @@ Link the file into the build; it reads its table PC-relative and has no stock ad
 - `sdk/tests/test_shared_scale.py` checks the table against the vendored file. With ColdFire binutils and Unicorn,
   it also runs the snap against Scale Quantizer's `qz_msnap` and octabam's `sc_snap`, note for note.
 - A shared file doesn't lift the FM Synth and Scale Quantizer conflict on card builds.
+- The base keeps the project's SCALE, ROOT and FOLLOW ([`elekloader/scale.c`](elekloader/scale.c), #1145): its
+  SEQUENCER rows, a `#MODWERK_SCALE=1:scale:root:audio-off:midi-off` line in `project.work` and an `MWSC` record in
+  battery RAM. A module asks it through `ev_scale_snap(track, pitch)` (HOOKS.md): list it under `raise` and call through
+  `raise_ev_scale_snap`. Pitches are semitones, 64 the untransposed note, on tracks 0-7 and MIDI notes on 8-15; a
+  sample track's PTCH byte (five units a semitone) is the caller's to convert. The base reads Scale Quantizer's
+  `#SEQUENCER_SCALE` lines and saved bytes once through `modwerk_scale_from_quantizer`, and keeps a `#MODWERK_SCALE` line
+  it cannot read (a newer version) as it is, with no scale. Until Scale Quantizer and FM Synth read the base's state, a
+  base with `ev_scale_snap` refuses to install them (module-adapters/machine_admission_runtime.c).

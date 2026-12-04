@@ -50,7 +50,8 @@ CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'cont
 # settings, diag, the saved-set session/export and modset export-idle seam) and units holding or called under a
 # mask for longer (loader, dsp, stock hooks, metadata admission/lifetime/Part helpers, the sample editor, the
 # LFO PMTR table and controller association/write leases) stay at the kit's -O2.
-SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c', 'ep0.c')
+SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c', 'ep0.c',
+                  'scale.c', 'scale_state.c')  # scale: rows and project file; its snap is a few instructions either way
 VOLATILE_SERVICE_SOURCES = ('volatile_service.c', 'volatile_service.h')
 # Fixed, default-empty private trust storage; no public admission flags.
 MACHINE_TRUST_SOURCES = ('machine_admission.c', 'machine_admission.h',
@@ -1900,7 +1901,8 @@ def main():
             usb_profiles = importlib.util.module_from_spec(spec); spec.loader.exec_module(usb_profiles)
     for name in ('ep0.c', 'usb_attach.h', 'usb_stock_sends.h', 'fxids.h', 'runtime.c', 'runtime.h', 'boot.c', 'boot.h', 'boot.s', 'flash.c', 'flash.h', 'slots.c', 'slots.h', 'modset.c', 'boot_anim.c', 'boot_anim.s', 'crash.c', 'crash.s', 'run_unpack.s') + (('dev.c',) if args.dev else ()) + (
             ('runtime_events.h', 'runtime_events.s', 'machine_registry.c', 'machine_registry.s', 'midi_generators.c',
-             'midi_generators.s', 'sample_memory.c', 'lfo_pmtr_dest.c', 'lfo_pmtr_dest.s') if args.site_events else ()) + (
+             'midi_generators.s', 'sample_memory.c', 'lfo_pmtr_dest.c', 'lfo_pmtr_dest.s',
+             'scale.c', 'scale.h', 'scale_state.c', 'scale_state.h') if args.site_events else ()) + (
             ('part_menu.c', 'part_menu.s') if args.part_menu else ()):
         shutil.copyfile(HERE / name, source / name)
     if args.site_events and args.dsp_loader:  # PROJ > MODWERK > SETTINGS (events.json ot_settings; status.c's page)
@@ -1921,6 +1923,9 @@ def main():
         (source / 'dev.c').write_text(dev_engines.dev((source / 'dev.c').read_text()))
     if args.site_events:  # the tables' records (struct modwerk_machine, struct modwerk_sequencer_rows, ot_lfo_pmtr_dest)
         shutil.copyfile(APP / 'sdk/machines/octatrack/include/modwerk_events.h', source / 'modwerk_events.h')
+        # The project's shared scale (scale.c, ev_scale_snap): the shared SDK snap and catalogue it calls (README "Shared scale").
+        shutil.copyfile(APP / 'sdk/machines/octatrack/include/modwerk_scale.h', source / 'modwerk_scale.h')
+        shutil.copyfile(APP / 'sdk/machines/octatrack/modwerk_scale.s', source / 'modwerk_scale.s')
     # The startup (boot_anim.c) draws the art the shared startup sources describe, with this base's version.
     spec = importlib.util.spec_from_file_location('modwerk_base_art', APP / 'sdk/runtime/startup/base_art.py')
     base_art = importlib.util.module_from_spec(spec); spec.loader.exec_module(base_art)
@@ -2389,7 +2394,7 @@ modwerk_retained_end:
     if args.site_events:  # the base owns these stock sites; packages subscribe (sdk/machines/octatrack/EVENTS.md)
         recipe['cflags'].append('-DMODWERK_RUNTIME_EVENTS')
         # .c files (machine_registry.c, midi_generators.c, lfo_pmtr_dest.c) are already pulled in by the *.c glob above.
-        recipe['sources'] += ['runtime_events.s', 'machine_registry.s', 'midi_generators.s', 'lfo_pmtr_dest.s']
+        recipe['sources'] += ['runtime_events.s', 'machine_registry.s', 'midi_generators.s', 'lfo_pmtr_dest.s', 'modwerk_scale.s']
         for addr, n, guard, label in EVENTS.base_sites():
             stock = image[addr - device.main_load:addr - device.main_load + n]
             if sha(stock) != guard:

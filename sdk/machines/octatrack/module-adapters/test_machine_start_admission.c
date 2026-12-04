@@ -51,6 +51,38 @@ static int check_native_flex(void)
     }
     return 0;
 }
+/* The base owns the project's scale (elekloader/scale.c): published Scale Quantizer and FM Synth, which keep their own,
+ * are refused at PREPARE and SWITCH until they read the base's; removing one, and every other module, stays as it was. */
+#define CHECK_SCALE(x) do { if (!(x)) { fprintf(stderr, "shared-scale admission line %d: %s\n", __LINE__, #x); return 1; } } while (0)
+static int check_scale_clients(void)
+{
+#ifdef MODWERK_EV_SCALE_SNAP
+    uint8_t image[64] = {0};
+    struct runtime_dsp none = {0}, d = {0}, gone = {0};
+    d.present = 1; d.image = image; d.image_bytes = sizeof image;
+    d.contributes = 1; /* as the published runtime packages: their rows go to ot_sequencer_rows, no table family */
+    for (unsigned i = 0; i < RUNTIME_HOOKS; ++i) d.hook_offset[i] = none.hook_offset[i] = gone.hook_offset[i] = RUNTIME_NONE;
+    const uint32_t legacy[] = {0x7e9d5687u, 0xe8c3e4fau}; /* SHA256("quantizer")[:4], SHA256("synth")[:4] */
+    for (unsigned i = 0; i < 2; ++i) {
+        d.module = gone.module = legacy[i];
+        CHECK_SCALE(modwerk_machine_metadata_admit(&none, &d, 0, RUNTIME_METADATA_PREPARE) == RUNTIME_CONFLICT);
+        CHECK_SCALE(modwerk_machine_metadata_admit(&none, &d, 0, RUNTIME_METADATA_SWITCH) == RUNTIME_CONFLICT);
+        CHECK_SCALE(modwerk_machine_metadata_admit(&d, &d, 0, RUNTIME_METADATA_SWITCH) == RUNTIME_CONFLICT); /* a replace */
+        CHECK_SCALE(modwerk_machine_metadata_admit(&d, &gone, 0, RUNTIME_METADATA_PREPARE) == RUNTIME_OK); /* a removal */
+        CHECK_SCALE(modwerk_machine_metadata_admit(&d, &gone, 0, RUNTIME_METADATA_SWITCH) == RUNTIME_OK);
+    }
+    const uint32_t others[] = {0xf92f5daeu /* SHA256("track-solo")[:4] */, 0x7e9d5688u, 0}; /* ordinary modules: the fast path */
+    for (unsigned i = 0; i < sizeof others / sizeof *others; ++i) {
+        d.module = others[i];
+        CHECK_SCALE(modwerk_machine_metadata_admit(&none, &d, 0, RUNTIME_METADATA_PREPARE) == RUNTIME_OK);
+        CHECK_SCALE(modwerk_machine_metadata_admit(&none, &d, 0, RUNTIME_METADATA_SWITCH) == RUNTIME_OK);
+    }
+    return 0;
+#else
+    fprintf(stderr, "shared-scale admission: this registry has no ev_scale_snap\n");
+    return 1;
+#endif
+}
 int main(void)
 {
     uint8_t image[256] = {0};
@@ -75,6 +107,7 @@ int main(void)
     /* This pure check must accept without entering the board's actual MMIO/retirement path. */
     if (modwerk_machine_image_validate(&d) != RUNTIME_OK) return 6;
     if (check_native_flex()) return 7;
+    if (check_scale_clients()) return 8;
     puts("Board START admission: ordinary fast path, orphan/truncated records and missing relocations checked before MMIO.");
     return 0;
 }

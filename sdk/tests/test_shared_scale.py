@@ -6,8 +6,8 @@
 2. Execution, with ColdFire binutils and Unicorn (as test_base_usb_functions.py): the shared snap equals Scale
    Quantizer's own snap (core.s qz_scale_mask + quantizer.s qz_msnap, assembled from the module's sources) for every
    note, scale and root, and octabam's sc_snap (assembled from the vendored file) for every note, ID and root.
-3. Both builds: the same bytes with -mcpu=5475 (card) and -mcpu=54455 (base) at any address, only a PC-relative
-   reference to its table, the MCF54455 codegen
+3. Both builds: the same bytes with -mcpu=5475 (card) and -mcpu=54455 (base) at any address, only a 32-bit
+   PC-relative offset word to its table (the base's .rodata lies too far for a 16-bit one), the MCF54455 codegen
    check, and a C runtime package that calls it through the header.
 """
 import hashlib
@@ -245,7 +245,7 @@ class Builds(unittest.TestCase):
                 self.assertEqual(symbols['modwerk_scale_snap'], at)
                 relocations = re.findall(r'R_68K_\w+', subprocess.run(['m68k-elf-objdump', '-r', str(obj)], check=True,
                                                                         capture_output=True, text=True).stdout)
-                self.assertEqual(relocations, ['R_68K_PC16'])  # the table, PC-relative: it links anywhere unchanged
+                self.assertEqual(relocations, ['R_68K_PC32'])  # the table's offset word, PC-relative: it links anywhere unchanged
                 self.assertEqual(codegen.check_mcf54455([obj]), 1)
             self.assertEqual(len(set(images.values())), 1)
 

@@ -35,6 +35,16 @@ __attribute__((weak)) int modwerk_machine_map_line(unsigned k, uint8_t *sig, uns
 #ifndef MODWERK_MACHINE_MAP
 #define MODWERK_MACHINE_MAP 16u /* status.h's */
 #endif
+/* The project's shared scale (scale.c): its '#MODWERK_SCALE=' line rides here too. */
+void modwerk_scale_project_begin(void);
+void modwerk_scale_project_read(const char *line);
+void modwerk_scale_project_loaded(int ok);
+unsigned modwerk_scale_project_line(char *out, unsigned capacity);
+/* A base without the hooks (and a host test without scale.c) has no shared scale: no line. */
+__attribute__((weak)) void modwerk_scale_project_begin(void) {}
+__attribute__((weak)) void modwerk_scale_project_read(const char *line) { (void)line; }
+__attribute__((weak)) void modwerk_scale_project_loaded(int ok) { (void)ok; }
+__attribute__((weak)) unsigned modwerk_scale_project_line(char *out, unsigned capacity) { (void)out, (void)capacity; return 0; }
 
 extern const struct fx_legacy modwerk_fx_legacy[];     /* identity.c: today's catalogue assignments */
 extern const uint32_t modwerk_fx_legacy_count;
@@ -274,6 +284,7 @@ void modwerk_fxmap_begin(uint32_t storing)
     for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) put(&staged[k], 0, 0, 0);
     staging = 1, lines = 0, machine_lines = 0;
     modwerk_machine_map_begin();
+    modwerk_scale_project_begin();
 }
 static const char *number(const char *s, unsigned base, uint32_t *out)
 {
@@ -304,6 +315,7 @@ static int machine_line(const char *line)
 void modwerk_fxmap_line(const char *line, uint32_t parse_only)
 {
     if (parse_only || !staging) return;
+    modwerk_scale_project_read(line); /* its own lines and Scale Quantizer's; every other line passes */
     if (machine_line(line)) return;
     for (unsigned i = 0; LINE[i]; ++i) if (line[i] != LINE[i]) return;
     uint32_t id, module, layout;
@@ -318,6 +330,7 @@ void modwerk_fxmap_loaded(int32_t result)
     if (!staging) { loading = 0; return; }
     staging = 0;
     modwerk_machine_map_loaded(result >= 0); /* its lines, then the installed machines the project names */
+    modwerk_scale_project_loaded(result >= 0);
     if (result < 0) { loading = 0; return; } /* a failed load keeps the project that is still there */
     modwerk_fxmap_read = lines, modwerk_fxmap_machines_read = machine_lines;
     if (lines) for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) put(&MAP->e[k], staged[k].module, staged[k].layout, staged[k].name);
@@ -384,4 +397,8 @@ void modwerk_fxmap_write(uint32_t file)
         WRITE(file, line, n);
         modwerk_fxmap_machines_written = modwerk_fxmap_machines_written + 1u;
     }
+    /* Then the shared scale: "#MODWERK_SCALE=1:6:9:0:0" (scale.c). */
+    char scale[128];
+    unsigned n = modwerk_scale_project_line(scale, sizeof scale);
+    if (n) WRITE(file, scale, n);
 }

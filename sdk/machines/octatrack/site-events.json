@@ -501,6 +501,11 @@
    "event": "ev_playback_page_resolve",
    "kind": "take",
    "room": 8
+  },
+  {
+   "index": 91,
+   "event": "ev_scale_snap",
+   "kind": "accessor"
   }
  ]
 }
