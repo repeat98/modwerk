@@ -32,6 +32,8 @@ Supported releases (file and image hashes in `sdk/syntakt/core/stock-map.json`):
 
 Interface 0.1 ([sdk/syntakt/core/interface.json](../../syntakt/core/interface.json)): no events, tables, exports or claims yet. The hook sites a later interface would use are inventoried in the report, with the UI/audio/project sites still unknown.
 
+The [USB link preflight](LINK.md) checks the SysEx receive and UI tick candidates and reproduces the OS 1.42 USB transmit waits offline.
+
 ## Memory areas and budgets
 
 | Area | Range | Budget | Notes |

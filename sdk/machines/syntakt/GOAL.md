@@ -45,7 +45,7 @@ The stock OS speaks USB MIDI, so the link starts as SysEx over it. That needs no
 
 - **Start from the Rytm's link.** The Analog Rytm MKII already has a SysEx link over USB MIDI ([LINK.md](../analog-rytm-mkii/LINK.md)). It has a wire format and development-only keys and RAM boot. Add the Syntakt's glue to it instead of writing a second protocol.
 - **Message ids.** The Syntakt's product byte is `0x16`. Stock answers `0x50`–`0x6f`, `0x7e` and `0x7f`. Ids `0x00`–`0x0f`, `0x11`–`0x4f`, `0x70`–`0x77` and `0x79`–`0x7d` do nothing in stock, but whether Elektron's host tools send them is unknown ([stock claims](../../../docs/SYNTAKT_OS_RESEARCH.md#43-stock-claims-a-mod-could-collide-with)).
-- **Open: a reply that never blocks.** Find out whether the stock transmit path can wait for buffer space. A link reply must not stall the UI or the sequencer when the host stops reading.
+- **Transmit without waiting.** The [OS 1.42 preflight](LINK.md) reproduces waits on ring capacity and transfer descriptors while the stock sender holds the USB mutex. The link needs a transmit path that can defer the reply and leave the UI and sequencer running.
 - **Leave other traffic alone.** Test that MIDI, audio and Overbridge keep working in every USB mode while the link runs.
 
 ## Rules that matter most here
