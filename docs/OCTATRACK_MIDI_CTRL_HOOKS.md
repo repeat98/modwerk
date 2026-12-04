@@ -1,7 +1,7 @@
 # MIDI track CTRL SETUP hooks and NRPN (design, for owner review)
 
-Status, 3 December 2026: the owner agreed to the proposed hooks, subject to the unit checks below. The proposed hooks
-and module are not built; no callback sites have been traced on a unit.
+Status, 4 December 2026: the owner agreed to the proposed hooks, subject to the unit checks below. The proposed hooks
+and module are not built; the row and encoder callbacks were traced on a unit, but the CTRL2 MIDI-learn siblings remain open.
 Every address comes from the reading of the 1.40C image in [MIDI_TRACKS.md](../sdk/octabam/docs/MIDI_TRACKS.md),
 which was not run on a unit, and from a second reading of the same image on 2 December 2026 (below). Neither reading
 ran on a unit. Hook indices must not be claimed before those checks. Entries, lengths and guards in `events.json`
@@ -23,9 +23,9 @@ subscriber. It builds and works as the only module chosen.
 | Hook | Kind | Stock site | When | Why the base, not the module |
 | --- | --- | --- | --- | --- |
 | `ev_midi_cc` | call | 0x4000e79c (proposed in #2436) | an incoming CC reaches stock's CC handler | NRPN is the second subscriber after the post-FX2 filter: it **reuses** #2436's hook and adds none |
-| `ev_ctrl_setup_knob` | take | *not located*: the encoder path to the CTRL1 and CTRL2 writers; 0x4004ae08 is a NOTE SETUP writer, not a confirmed CTRL writer (see below) | an encoder turns on CTRL1 or CTRL2 SETUP, before the writer's `cc <= 127` check | stock clamps at 127, so the number cannot go on without taking the turn |
+| `ev_ctrl_setup_knob` | take | candidates 0x4003a7f4 (CTRL1) and 0x4003a700 (CTRL2), reached by encoder turns on the unit; hook placement and writer route still need confirmation | an encoder turns on CTRL1 or CTRL2 SETUP, before the writer's `cc <= 127` check | stock clamps at 127, so the number cannot go on without taking the turn |
 | `ev_ctrl_setup_text` | take | the value-name lookups 0x4003fb32 (CTRL1 draw 0x4003f9ac) and 0x4003f60c (CTRL2 draw 0x4003f490) | SETUP is about to print a slot's value text (the CC name table 0x400be882, `%.8s`) | the row must read `NRPN` and, on its page, the MSB, LSB and size |
-| `ev_ctrl_setup_press` | take | *not confirmed*: 0x4004acf8 and 0x4004ad80 redraw CTRL1, but their triggering panel event still needs tracing | a knob is pressed on CTRL1 or CTRL2 SETUP | opens the NRPN page; stock's press on SETUP does nothing the module needs to keep |
+| `ev_ctrl_setup_press` | take | candidates 0x4003fc44 (CTRL1) and 0x4003f71c (CTRL2), reached by presses on the unit; hook placement still needs confirmation | a knob is pressed on CTRL1 or CTRL2 SETUP | opens the NRPN page; stock's press on SETUP does nothing the module needs to keep |
 | `ev_ctrl_value_send` | take | 0x4009eec8 (sends one page-1 value: `t`, `flat` 18 PB, 19 AT, 20-29 CC, `value`, `force`) | stock is about to send a MIDI track's knob value | one site covers a knob turn, an LFO, a p-lock and a scene, so an NRPN knob sends the same way in each |
 
 The three SETUP hooks follow the precedent of `ev_arp_setup_knob` and `ev_arp_setup_text`: a take hook that gives one
@@ -45,7 +45,7 @@ Read with `m68k-elf-objdump -m m68k:cfv4e` from the main OS section, `address = 
 - **Correction: 0x4004ae08.** An earlier revision called this the CTRL value writer. It writes NOTE SETUP, redraws
   through 0x40036548 and sends bank and program changes. The CTRL writers and the CTRL2 row callback are instead
   listed in [MIDI_TRACKS.md](../sdk/octabam/docs/MIDI_TRACKS.md): 0x4003fd34, 0x4003f80c and
-  0x4003f71c. Their encoder paths and the CTRL2 row callbacks still need confirmation on the unit.
+  0x4003f71c. The unit traces below locate encoder and press callbacks, but do not establish the full route to the writers.
 
 ## Sites already in use
 
@@ -84,9 +84,9 @@ any hook index. Add them after the FM hooks (#2352) and scale hooks (#2415), wit
 Draw the NRPN page through `ev_ctrl_setup_text`, store settings per Part in `project.work`, and use the scaled 7-bit
 knob for the full 14-bit range.
 
-Still to check on a named unit build: the actual CTRL1 and CTRL2 encoder paths and row callbacks, and how they relate
-to 0x4004ae08. The earlier reading of 0x4004ae08 as a CTRL writer contradicts MIDI_TRACKS.md; do not treat it as
-confirmed.
+Still to check on a named unit build: the CTRL2 MIDI-learn callback siblings and the full route from the encoder
+callbacks to the writers. The earlier reading of 0x4004ae08 as a CTRL writer contradicts MIDI_TRACKS.md;
+do not treat it as confirmed.
 
 **Incoming CC, MKII, 3 December 2026.** On temporary development base
 `ebc820ab7123f0ef4f9f59c36f9703009e2454ae676f866dab5a1c890462bfde`, with no modules loaded, MIDI track 1's
@@ -98,6 +98,30 @@ as a separate positive control, channel 1 CC16 moved audio track 1's pitch with 
 direct-connect setting was restored, and the test Part matched its original bytes before restarting. The release base
 does not permit the same memory check after restarting. The receive design must account for the auto channel and both
 direct-connect modes; matching only the MIDI track's output channel would miss this observed input.
+
+**Row trace, MKII, 4 December 2026.** On the same development base, a private, unkept probe
+(`081b84b43ed1c76c99bdf883862c70c9856f3d8b55cfd50ba3d5a80c53faf8f4`) counted candidate entries and replayed the
+displaced instructions. With no other modules loaded, pressing each CTRL1 SETUP CC1-4 knob advanced the counter at
+0x4003fc44 by two per press; pressing each CTRL2 SETUP CC5-10 knob advanced 0x4003f71c by two. During those presses,
+0x4004acf8, 0x4004ad80, 0x4003fd34, 0x4003f80c and 0x4004ae08 did not count. Turning each of those ten encoders
+changed the displayed setup values but did not advance any of the seven counters. These observations identify the
+tested press callbacks, not the encoder's route or every possible event. The probe rolled back without a logged crash,
+stall, freeze or skipped track. The test Part matched its original bytes before restarting; after restart the installed
+base reported zero saved and live modules.
+
+**Encoder trace, MKII, 4 December 2026.** On the same development base, an expanded private, unkept probe
+(`2ef58b0be602d572fec90e38307f60e2ddf671627622b022b39c59a694b2bf63`) counted nine candidate entries, with no
+other modules loaded. One turn of each CTRL1 SETUP encoder C-F advanced 0x4003a7f4 once; one turn of each CTRL2
+encoder A-F advanced 0x4003a700 once. Each corresponding press again advanced 0x4003fc44 or 0x4003f71c twice.
+The counters at 0x4004acf8, 0x4004ad80, 0x4003fd34, 0x4003f80c and 0x4004ae08 stayed at zero during these actions;
+that does not rule out other contexts. Static disassembly indicates that the two encoder routines stage and clamp
+values; the counters alone do not prove their full route to the writers. The trial was deliberately interrupted and
+reported a clean rollback, with no logged crash, stall, freeze or skipped track. The test Part matched its original
+bytes before restarting; the installed base then reported zero saved and live modules.
+
+An earlier expanded-probe attempt ended prematurely after USB suspension and could not confirm rollback. After a
+restart, the installed base and empty set were verified. The successful retry kept the Mac awake, but does not prove
+what caused the interruption.
 
 ## What comes next
 
