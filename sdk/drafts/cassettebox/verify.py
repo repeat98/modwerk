@@ -11,7 +11,7 @@ dispatcher and allocator, the panel and the sound on a unit.
 
 Gates:
   1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a
-     prefix of another (case-blind), the state stays inside X:(r7+$00..$63), and proc returns with every
+     prefix of another (case-blind), the state stays inside X:(r7+$00..$70), and proc returns with every
      modifier register it set to a modulus linear again.
   2. Bit for bit the model: every DECK at its defaults, its dearest and with every knob at 127, each knob alone at
      127, every knob swept, AGE wearing a tape for 12 s, a 5-frame trig split every block, a knob word carrying an
@@ -40,7 +40,7 @@ import dsp_gate as G  # noqa: E402
 import reference as R  # noqa: E402
 
 SOURCE = HERE / "engine.asm"
-STATE_LAST = 0x63
+STATE_LAST = 0x70
 NAMES = {name.lower(): i for i, name in enumerate(R.KNOBS)}
 
 

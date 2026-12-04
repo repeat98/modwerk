@@ -48,7 +48,7 @@
       "name": "DRIV",
       "default": 32,
       "count": 128,
-      "doc": "Drive: saturation and compression, the tape pushed harder (and louder); loud highs dull out more.",
+      "doc": "Drive: saturation, compression and tape's warm 2nd harmonic, the tape pushed harder (and louder); loud highs dull out more.",
       "labels": null
     },
     {
@@ -62,7 +62,7 @@
       "name": "GAPS",
       "default": 0,
       "count": 128,
-      "doc": "Dropouts: how often the level dips and muffles, as on creased or worn tape; 0 none.",
+      "doc": "Dropouts and creases: how often the level dips and muffles, or a crease crinkles past the head; 0 none.",
       "labels": null
     },
     {

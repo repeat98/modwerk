@@ -25,27 +25,31 @@
 ; (r6+$c 8-15), DUST slot 8 (r6+$d 16-23), GLCH slot 9 (r6+$d 8-15), TONE slot
 ; 10 (r6+$e 16-23), AGE slot 11 (r6+$e 8-15).
 ;
-; State (X, offsets from r7; init clears $00..$63):
+; State (X, offsets from r7; init clears $00..$70):
 ;   $00 the ring's base (Y)   $01 g, the artifacts' share (Q22)   $02 the pointer r5   $03 the hiss LCG (left's noise)   $04 wear (Q23)
 ;   $05 LFSR   $06/$07 each head's d (Q11.12)   $08/$09 its step a sample   $0a drift's phase   $0b flutter's
 ;   $0c/$0d each channel's wander   $0e/$0f playback's low-pass states   $10/$11 the bump's states
 ;   $12/$13 the drive and its step   $14/$15 the dropout gain and its step   $16/$17 MIX and its step
 ;   $18 the click   $1a the top's coefficient   $1b the bump's level   $1c the hiss level
-;   $19 left's last noise word   $1d a dropout's frames left   $1e its gain   $1f the hiccup (Q11.12)   $20 its target
-;   $21-$2c DRFT FLUT DRIV HISS GAPS MIX DECK WIDE DUST GLCH TONE AGE   $2d wear's low word   $2e seeded   $2f right's last noise word
+;   $19 left's last noise word   $1d a dropout's frames left   $1e its gain   $1f the hiccup (Q11.12)   $20 the right head's dropout gain
+;   $21-$2c DRFT FLUT DRIV HISS GAPS MIX DECK WIDE DUST GLCH TONE AGE   $2d/$2e each channel's even-harmonic offset   $2f right's last noise word
 ;   $30/$31 drift's and flutter's swings (a call), then each channel's softened noise (a sample)   $32-$3a nine random words   $3b right's noise
-;   $3c the dry (scratch)   $3d WIDE's phase offset   $3e right's wander   $3f the drive's target
+;   $3c the dry (scratch)   $3d WIDE's phase offset, then the right head's gain step   $3e right's wander, then the even
+;   harmonic's k   $3f the drive's target, then the right head's top (the samples read these at short offsets)
 ;   $40-$5f DECK's tables, four words each: drift, flutter, their rates, drive, hiss, top, bump
 ;   $60 the call's loudest input, either channel (halved)   $61 the level follower (loud highs dull, the hiss breathes)
 ;   $62 the pinch roller's phase   $63 the level (the roller's dip and wear's sag; it scales the dropout gain)
-; Nothing above $63 is touched. Every product is the signed mpy/mac x0,y1
+;   $64 wear's low word   $65 seeded   $66 the right head's top   $67 the hiccup's target
+;   $69 the right head's wear phase   $6a a crease's frames left   $6d its chance's random word
+;   $6f what the right head's level loses   $70 the even harmonic's k
+; Nothing above $70 is touched. Every product is the signed mpy/mac x0,y1
 ; form. Labels are cb and two characters, so none is another's prefix.
 ; CYCLES_FORWARD_BRANCHES
 init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
-        do      #$64,>cbi0
+        do      #$71,>cbi0
         move    a,x:(r5)+
 cbi0:
         nop
@@ -75,6 +79,7 @@ cbi1:
         move    #>$7fffff,x0
         move    x0,x:(r7+$14)
         move    x0,x:(r7+$1e)
+        move    x0,x:(r7+$20)
         move    #>$010000,x0
         move    x0,x:(r7+$40)
         move    #>$020000,x0
@@ -198,11 +203,11 @@ proc:
         bne     cbw1
         clr     a
         move    a,x:(r7+$04)
-        move    a,x:(r7+$2d)
+        move    a,x:(r7+$64)
         bra     cbw2
 cbw1:
         move    x:(r7+$04),a
-        move    x:(r7+$2d),a0
+        move    x:(r7+$64),a0
         add     #>$100000,b
         asr     #18,b,b
         add     b,a
@@ -210,7 +215,7 @@ cbw1:
         cmp     b,a
         tgt     b,a
         move    a1,x:(r7+$04)
-        move    a0,x:(r7+$2d)
+        move    a0,x:(r7+$64)
 cbw2:
 ; ---- wear's own share of the artifacts: HISS, GAPS, DUST and GLCH each gain wear x a base (a worn tape hisses,
 ; drops out, crackles and glitches even from 0)
@@ -332,6 +337,11 @@ cbe2:
         move    #>$140000,y1
         mac     x0,y1,b
         move    b,x:(r7+$3f)
+        move    x:(r7+$23),x0
+        move    #>$11eb85,y1
+        mpy     x0,y1,a
+        add     #>$07ae14,a
+        move    a,x:(r7+$70)
         move    x:(r7+$27),a
         add     #>$54,a
         move    a1,n1
@@ -395,6 +405,34 @@ cbe2:
         move    x1,x0
         mpy     x0,y1,a
         move    a,x:(r7+$1a)
+; uneven heads: the right head's wear wanders ($69); its top less top x dull to $66, its level's loss dull x LVL_IMB to $6f
+        move    #>$000098,y1
+        move    n7,x0
+        mpy     x0,y1,a
+        asr     #5,a,a
+        move    a0,x0
+        move    x:(r7+$69),a
+        add     x0,a
+        and     #>$7fffff,a
+        move    a1,x:(r7+$69)
+        bsr     cbtr
+        move    #>$19999a,y1
+        mpy     x0,y1,a
+        add     #>$200000,a
+        move    a,x0
+        move    x:(r7+$04),y1
+        mpy     x0,y1,b
+        move    b,x1
+        move    x1,y1
+        move    x:(r7+$1a),x0
+        mpy     x0,y1,b
+        move    x0,a
+        sub     b,a
+        move    a,x:(r7+$66)
+        move    x1,x0
+        move    #>$266666,y1
+        mpy     x0,y1,a
+        move    a,x:(r7+$6f)
 ; the hiss breathes: x (BREATH + level x BREATH_R)
         move    x:(r7+$61),x0
         move    #>$533333,y1
@@ -461,6 +499,9 @@ cbe2:
         move    x0,x:(r7+$39)
         bsr     cbrn
         move    x0,x:(r7+$3a)
+; and a crease's chance (its flicker, jitter and length share the click's size, a dropout's depth and its length)
+        bsr     cbrn
+        move    x0,x:(r7+$6d)
 ; ---- drift's and flutter's phases (by the call's length); each channel's wander a 256th of the way to a new random word
         move    x:(r7+$27),a
         add     #>$48,a
@@ -521,20 +562,46 @@ cbe2:
         mpy     x0,y1,a
         add     x1,a
         move    a,x:(r7+$3e)
-        move    x:(r7+$20),a
+        move    x:(r7+$67),a
         move    x:(r7+$1f),x0
         sub     x0,a
         asr     #4,a,a
         add     x0,a
         move    a1,x:(r7+$1f)
-        move    x:(r7+$20),x0
+        move    x:(r7+$67),x0
         move    #>$6ccccd,y1
         mpy     x0,y1,a
-        move    a,x:(r7+$20)
+        move    a,x:(r7+$67)
         move    x:(r7+$1f),a
         move    x:(r7+$3b),x0
         add     x0,a
         move    a,x:(r7+$3b)
+; a crease passing: both tops flicker (x 1 - a random word x CR_HF), the head jitters (a random word x CR_D)
+        move    x:(r7+$6a),a
+        tst     a
+        ble     cbk1
+        move    x:(r7+$38),x0
+        move    #>$666666,y1
+        mpy     x0,y1,b
+        move    #>$7fffff,a
+        sub     b,a
+        move    a,y1
+        move    x:(r7+$1a),x0
+        mpy     x0,y1,a
+        move    a,x:(r7+$1a)
+        move    x:(r7+$66),x0
+        mpy     x0,y1,a
+        move    a,x:(r7+$66)
+        move    x:(r7+$36),a
+        sub     #>$400000,a
+        asl     #1,a,a
+        move    a,x0
+        move    #>$001800,y1
+        mpy     x0,y1,a
+        move    x:(r7+$3b),x0
+        add     x0,a
+        move    a,x:(r7+$3b)
+cbk1:
 ; ---- left's head target, clamped, and its step a sample (a 16th of the way)
         move    x:(r7+$0a),a
         bsr     cbsn
@@ -694,7 +761,7 @@ cbg3:
         move    a,x0
         move    #>$030000,y1
         mpy     x0,y1,a
-        move    a,x:(r7+$20)
+        move    a,x:(r7+$67)
         bra     cbg6
 cbg4:
         move    x:(r7+$1d),a
@@ -736,9 +803,44 @@ cbg6:
         mpy     x0,y1,a
         move    a,x:(r7+$18)
 cbg7:
+; ---- a crease (GAPS x wear): one passing counts down, else one may start
+        move    x:(r7+$6a),a
+        tst     a
+        ble     cbk2
+        move    n7,x0
+        sub     x0,a
+        move    a1,x:(r7+$6a)
+        tst     a
+        bgt     cbk3
+        clr     a
+        move    a,x:(r7+$6a)
+        bra     cbk3
+cbk2:
+        move    x:(r7+$25),x0
+        move    x0,y1
+        mpy     x0,y1,a
+        move    a,x0
+        move    #>$004000,y1
+        mpy     x0,y1,a
+        move    a,x0
+        move    x:(r7+$01),y1
+        mpy     x0,y1,a
+        asl     #1,a,a
+        move    a,x0
+        move    x:(r7+$6d),a
+        cmp     x0,a
+        bge     cbk3
+        move    x:(r7+$35),x0
+        move    #>2646,y1
+        mpy     x0,y1,a
+        move    a1,x0
+        move    #>3087,a
+        add     x0,a
+        move    a1,x:(r7+$6a)
+cbk3:
 ; ---- the runs: the first call snaps them; then the drive and MIX walk a 16th of the way a call, the dropout gain
 ; (x the level) a 32nd, a lost contact a quarter
-        move    x:(r7+$2e),a
+        move    x:(r7+$65),a
         tst     a
         bne     cbf1
         move    x:(r7+$3f),x0
@@ -746,7 +848,7 @@ cbg7:
         move    x:(r7+$26),x0
         move    x0,x:(r7+$16)
         move    #>$1,x0
-        move    x0,x:(r7+$2e)
+        move    x0,x:(r7+$65)
 cbf1:
         move    x:(r7+$3f),a
         move    x:(r7+$12),x0
@@ -768,11 +870,33 @@ cbf1:
 cbf2:
         asr     #6,a,a
         move    a,x:(r7+$15)
+        move    x:(r7+$6f),y1
+        move    x1,x0
+        mpy     x0,y1,b
+        move    x1,a
+        sub     b,a
+        move    a,x1
+        move    x1,a
+        move    x:(r7+$20),x0
+        sub     x0,a
+        move    x:(r7+$1e),b
+        move    #>$0ccccd,y1
+        cmp     y1,b
+        beq     cbf3
+        asr     #3,a,a
+cbf3:
+        asr     #6,a,a
+        move    a,x:(r7+$3d)
         move    x:(r7+$26),a
         move    x:(r7+$16),x0
         sub     x0,a
         asr     #4,a,a
         move    a,x:(r7+$17)
+; for the samples, at short offsets: the even harmonic's k ($3e) and the right head's top ($3f; $3d holds its gain's step)
+        move    x:(r7+$70),x0
+        move    x0,x:(r7+$3e)
+        move    x:(r7+$66),x0
+        move    x0,x:(r7+$3f)
 ; ---- a filter state or click within SNAP of zero is zero (truncation would hold it a few LSB off)
         move    x:(r7+$0e),a
         abs     a
@@ -862,6 +986,10 @@ cbn4:
         move    x:(r7+$17),x0
         add     x0,a
         move    a,x:(r7+$16)
+        move    x:(r7+$20),a
+        move    x:(r7+$3d),x0
+        add     x0,a
+        move    a,x:(r7+$20)
         move    x:(r7+$18),x0
         move    #>$4ccccd,y1
         mpy     x0,y1,a
@@ -916,6 +1044,16 @@ cbn4:
         mpy     x0,y1,a
         move    a,x1
         move    x0,b
+; the even harmonic, k a^2, less its offset (followed at 5 Hz)
+        move    x:(r7+$3e),x0
+        mpy     x0,y1,a
+        move    x:(r7+$2d),y0
+        add     a,b
+        sub     y0,b
+        sub     y0,a
+        asr     #11,a,a
+        add     y0,a
+        move    a1,x:(r7+$2d)
         move    x1,x0
         move    #>$2aaaab,y1
         mpy     x0,y1,a
@@ -1015,6 +1153,16 @@ cbn4:
         mpy     x0,y1,a
         move    a,x1
         move    x0,b
+; the even harmonic, k a^2, less its offset (followed at 5 Hz)
+        move    x:(r7+$3e),x0
+        mpy     x0,y1,a
+        move    x:(r7+$2e),y0
+        add     a,b
+        sub     y0,b
+        sub     y0,a
+        asr     #11,a,a
+        add     y0,a
+        move    a1,x:(r7+$2e)
         move    x1,x0
         move    #>$2aaaab,y1
         mpy     x0,y1,a
@@ -1034,7 +1182,7 @@ cbn4:
         move    x:(r7+$0f),x1
         sub     x1,a
         move    a,x0
-        move    x:(r7+$1a),y1
+        move    x:(r7+$3f),y1
         mpy     x0,y1,a
         add     x1,a
         move    a1,x:(r7+$0f)
@@ -1053,7 +1201,7 @@ cbn4:
         add     x1,a
         move    a,x0
 ; dropouts, then MIX against the dry
-        move    x:(r7+$14),y1
+        move    x:(r7+$20),y1
         mpy     x0,y1,a
         move    a,x0
         move    x0,a

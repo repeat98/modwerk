@@ -17,16 +17,16 @@ DECK picks the machine: STUDIO, a good deck; HOME, a home stereo; POCKET, a pock
 |---|---|---|---|---|---|
 | Main | A | DRFT | 0-127 | 32 | Drift: the tape speed's slow sway and wander. 0 is steady. |
 | Main | B | FLUT | 0-127 | 24 | Flutter: the fast shimmering wobble, and a worn pinch roller's faint thump in speed and level about once a second. |
-| Main | C | DRIV | 0-127 | 32 | Drive: saturation and compression, the tape pushed harder (and louder). Loud, bright passages dull out more, as real tape does. |
+| Main | C | DRIV | 0-127 | 32 | Drive: saturation and compression, the tape pushed harder (and louder), with more of tape's warm, uneven 2nd harmonic. Loud, bright passages dull out more, as real tape does. |
 | Main | D | HISS | 0-127 | 16 | Tape hiss, shaped by the deck. It breathes with the track: full under loud passages, down to about a third in the gaps. |
-| Main | E | GAPS | 0-127 | 0 | Dropouts: how often the level dips and muffles, as on creased or worn tape. Each one muffles before it dips and comes back bright last. Rare at low settings, frequent near 127. |
+| Main | E | GAPS | 0-127 | 0 | Dropouts: how often the level dips and muffles, as on creased or worn tape. Each one muffles before it dips and comes back bright last. Now and then a crease crosses the head too: a tenth of a second of crinkly wobble and flickering muffle. Rare at low settings, frequent near 127. |
 | Main | F | MIX | 0-127 | 127 | Dry/tape blend. 127 is the tape alone, 0 the dry track. |
 | Setup | A | DECK | STUDIO, HOME, POCKET, VHS | HOME | The machine: its tone, head bump, saturation, hiss and how steady it runs. STUDIO is clean and steady, HOME duller with more hiss and a little warble, POCKET narrow, hissy, fluttery and crunchy, VHS an aged videotape: thin lows, a muffled top and a slow, deep warble. |
 | Setup | B | WIDE | 0-127 | 32 | Stereo: left and right drift and flutter apart, and the right head sits slightly misaligned. |
 | Setup | C | DUST | 0-127 | 0 | Crackle: soft pops, an occasional tick at low settings and a steady crackle near 127. |
 | Setup | D | GLCH | 0-127 | 0 | Glitches: now and then a speed swoop, or a moment of lost head contact that drops the sound nearly out. Rare at low settings. |
 | Setup | E | TONE | 0-127 | 0 | Darkens the top end, as worn heads or a cheap copy do. 0 is the deck's own. |
-| Setup | F | AGE | 0-127 | 0 | Wear over time. At 0 the knobs apply at once. Above 0 the tape starts clean, and drift, flutter, hiss, dropouts, crackle, glitches and TONE grow toward their knob positions, reaching them at half wear and going on to about twice them when worn out. As it wears the top fades, the tape gets grainier, quieter (about 3 dB when worn out) and thinner in the lows, the pinch roller thumps harder, and a worn tape gains some hiss, dropouts, crackle and glitches of its own, even with those knobs at 0. Half wear takes about 43 s at 127, 1.3 minutes at 64, 2 minutes at 32 and 6 minutes at 1. The tape starts fresh when the effect is picked, the Part reloads or AGE goes back to 0. |
+| Setup | F | AGE | 0-127 | 0 | Wear over time. At 0 the knobs apply at once. Above 0 the tape starts clean, and drift, flutter, hiss, dropouts, crackle, glitches and TONE grow toward their knob positions, reaching them at half wear and going on to about twice them when worn out. As it wears the top fades, the tape gets grainier, quieter (about 3 dB when worn out) and thinner in the lows, the pinch roller thumps harder, the two heads wear unevenly (the right one slowly drifts duller and a little quieter), and a worn tape gains some hiss, dropouts, crackle and glitches of its own, even with those knobs at 0. Half wear takes about 43 s at 127, 1.3 minutes at 64, 2 minutes at 32 and 6 minutes at 1. The tape starts fresh when the effect is picked, the Part reloads or AGE goes back to 0. |
 
 ## Usage
 
@@ -64,5 +64,5 @@ None yet.
 
 ## Develop
 
-- Hear it: `npm run module:dev -- cassettebox --cycles 325 --cycles-kind executed --state 100 --buffer 1024 --slots both`.
+- Hear it: `npm run module:dev -- cassettebox --cycles 358 --cycles-kind executed --state 113 --buffer 1024 --slots both`.
 - Check it: `npm run module:doctor -- --draft cassettebox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.

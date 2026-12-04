@@ -317,6 +317,53 @@ class Behaviour(unittest.TestCase):
         self.assertLessEqual(m.x[0x63], 0x7fffff * 0.7 + 2)
         self.assertLess(m.x[0x1b], R.BUMP[1] - 0x260000)
 
+    def test_even_harmonic_warmth(self):
+        # a sine through the tape gains a 2nd harmonic that grows with DRIV, and the offset it makes is taken off
+        import numpy as np
+        n = 16 * 4000
+        x = [round(0.5 * R.Q * math.sin(2 * math.pi * 441 * i / R.FS)) for i in range(n)]
+        def h2(driv):
+            l, _, _ = R.render(x, x, {0: knobs(QUIET, driv=driv, deck=0)})
+            y = np.array(l[n // 2:], float)
+            s = np.abs(np.fft.rfft(y * np.hanning(len(y))))
+            f = lambda hz: s[round(hz * len(y) / R.FS)]
+            return f(882) / f(441), abs(y.mean()) / R.Q
+        lo, dc_lo = h2(0)
+        hi, dc_hi = h2(127)
+        self.assertGreater(lo, 0.005)
+        self.assertGreater(hi, 2 * lo)
+        self.assertLess(max(dc_lo, dc_hi), 0.002)
+
+    def test_uneven_heads(self):
+        # a fresh tape: both heads alike; worn out: the right head's top and level lower than the left's
+        m = R.Model()
+        m.call([(0, 0)] * 16, R.pblock(knobs(QUIET)))          # AGE 0: no wear
+        self.assertEqual(m.x[0x66], m.x[0x1a])
+        self.assertEqual(m.x[0x6f], 0)
+        row = R.pblock(knobs(QUIET, age=127))
+        m.x[0x04], m.x[0x2d] = 0x7fffff, 0xffffff
+        for _ in range(int(R.FS / 16 * 25)):
+            m.call([(0, 0)] * 16, row)
+            self.assertLess(m.x[0x66], m.x[0x1a])
+            self.assertGreater(m.x[0x6f], 0)
+
+    def test_creases_pass_with_gaps(self):
+        # GAPS 127 on a fresh tape: creases come by now and then, each 70 to 130 ms; GAPS 0, none
+        def creases(gaps):
+            m = R.Model()
+            row = R.pblock(knobs(QUIET, gaps=gaps))
+            n, prev, longest = 0, 0, 0
+            for _ in range(int(R.FS / 16 * 60)):
+                m.call([(0, 0)] * 16, row)
+                n += m.x[0x6a] > prev
+                longest = max(longest, m.x[0x6a])
+                prev = m.x[0x6a]
+            return n, longest
+        n, longest = creases(127)
+        self.assertGreater(n, 3)
+        self.assertLessEqual(longest, R.CR_LEN + R.CR_RANGE)
+        self.assertEqual(creases(0)[0], 0)
+
     def test_the_head_stays_in_its_line(self):
         x = noise(4, 16 * 3000)
         m = R.Model()

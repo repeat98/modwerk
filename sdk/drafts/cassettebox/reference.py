@@ -91,6 +91,15 @@ TH_S, TH_SW = 12 << 12, 8 << 12  # its speed bump at FLUT 127 (x g), and what fu
 TH_L, TH_LW = 0x07ae14, 0x0a3d71 # its level dip at FLUT 127 (x g, 0.06), and what full wear adds (0.08)
 WEAR_LVL = 0x266666     # full wear leaves the tape 0.7 as loud (-3 dB)
 WEAR_BUMP = 0x266666    # and its head bump 0.3 lower (thinner lows)
+WARM_B, WARM_R = 0x07ae14, 0x11eb85   # the tape's even harmonic: k a^2 added to the cubic, k 0.06 at DRIV 0 to 0.2 at 127
+DC_SHIFT = 11           # and the offset it makes, followed at about 3.4 Hz (a 2048th of the way a sample) and taken off
+HPR = round(0.05 * 16 / FS * Q)  # uneven heads: the right head's wear wanders on a 20 s cycle
+IMB0, IMBW = 0x200000, 0x19999a  # full wear dulls its top by 0.25, wandering 0.2 either way
+LVL_IMB = 0x266666      # and lowers its level by 0.3 of that
+CREASEP = 0x004000      # a crease's chance a call at GAPS 127 (fresh tape), by GAPS squared
+CR_LEN, CR_RANGE = 3087, 2646    # it crosses the head in 70 to 130 ms
+CR_HF = 0x666666        # each call while it passes, the top flickers down to between 1 and 0.2
+CR_D = 0x1800           # and the head jitters up to 1.5 samples (the step clamp turns it into a crinkle)
 SNAP = 64               # a filter state or click this close to zero is zero (once a call)
 LFSR_TAPS = 0xe10000       # x^24 + x^23 + x^22 + x^17 + 1, maximal: period 2^24 - 1
 SEED = 0x2b1d5f
@@ -125,7 +134,7 @@ class Model:
     block p (offset -> word) and returns [(left, right)]."""
 
     def __init__(self, base=0x4000):
-        self.x = [0] * 0x64
+        self.x = [0] * 0x71
         self.ring = [0] * RING
         x = self.x
         x[0x00] = base
@@ -134,7 +143,7 @@ class Model:
         x[0x05] = s24(SEED ^ base)
         x[0x06] = x[0x07] = D0 << 12
         x[0x12] = 0
-        x[0x14] = x[0x1e] = 0x7fffff
+        x[0x14] = x[0x1e] = x[0x20] = 0x7fffff
         x[0x16] = 0
 
     def rand(self):
@@ -168,12 +177,12 @@ class Model:
         deck = x[0x27]
         # ---- wear: AGE 0 keeps the tape fresh; above, it wears (AGE + 16) << 6 a call (48-bit)
         if x[0x2c] == 0:
-            x[0x04] = x[0x2d] = 0
+            x[0x04] = x[0x64] = 0
         else:
-            wv = (x[0x04] << 24 | (x[0x2d] & 0xffffff)) + ((x[0x2c] + AGE_MIN) << 6)
+            wv = (x[0x04] << 24 | (x[0x64] & 0xffffff)) + ((x[0x2c] + AGE_MIN) << 6)
             if wv > 0x7fffff << 24:
                 wv = 0x7fffff << 24
-            x[0x04], x[0x2d] = wv >> 24, wv & 0xffffff
+            x[0x04], x[0x64] = wv >> 24, wv & 0xffffff
         wear = x[0x04]
         for kw, base in WEAR_BASE:                                # wear's own share of the artifacts
             x[kw] = lim(ld(x[kw]) + mpy(wear, base))
@@ -196,6 +205,7 @@ class Model:
         x[0x63] = lim(ld(0x7fffff) - mpy(pulse, amt_l) - mpy(wear, WEAR_LVL))
         # ---- the deck's figures this call
         drv = lim(ld(DRVB[deck]) + mpy(x[0x23], DRVR) + mpy(wear, WEAR_DRV))
+        x[0x70] = lim(mpy(x[0x23], WARM_R) + ld(WARM_B))         # the even harmonic's k
         hiss = more(lim(mpy(x[0x24], HISSB[deck])))
         tonef = lim(ld(0x7fffff) - mpy(more(x[0x2b]), TONE_K))
         wearf = lim(ld(0x7fffff) - mpy(wear, WEAR_HF))
@@ -204,12 +214,20 @@ class Model:
         f = lim(ld(x[0x14]) + ld(0x7fffff) - ld(x[0x63]))
         chf = lim(mpy(lim(mpy(lim(mpy(lim(mpy(HFC[deck], tonef)), wearf)), f)), f))
         chf = lim(mpy(chf, lim(ld(0x7fffff) - mpy(env, lim(mpy(x[0x23], HFSAT))))))   # loud highs dull out
+        # uneven heads: as the tape wears the right head dulls and quietens, wandering on a slow cycle ($69)
+        x[0x69] = (x[0x69] + ((HPR * n) >> 4)) & 0x7fffff
+        dull = lim(mpy(lim(mpy(tri(x[0x69]), IMBW) + ld(IMB0)), wear))
+        chf_r = lim(ld(chf) - mpy(chf, dull))                     # exactly the left's on a fresh tape
+        x[0x6f] = lim(mpy(dull, LVL_IMB))                         # what the right head's level loses
         hiss = lim(mpy(hiss, lim(ld(BREATH) + mpy(env, BREATH_R))))                  # the hiss breathes
+        x[0x1a], x[0x66] = chf, chf_r
         x[0x1a], x[0x1b], x[0x1c] = chf, lim(ld(BUMP[deck]) - mpy(wear, WEAR_BUMP)), hiss
         wowd = more(lim(mpy(x[0x21], WOWD[deck])))
         fltd = more(lim(mpy(x[0x22], FLTD[deck])))
         # ---- nine random words a call, always in this order
         r_dl, r_dr, r_gap, r_glen, r_gdep, r_dust, r_damp, r_gl, r_gp = (self.rand() for _ in range(9))
+        r_c = self.rand()                                           # a crease's chance; its flicker, jitter and length
+        r_cf, r_cj, r_clen = r_damp, r_gdep, r_glen                 # share words only rare events read
         # ---- the speed: drift (a slow sine and a wandering random), flutter, a hiccup; WIDE parts the channels
         x[0x0a] = (x[0x0a] + ((WOWR[deck] * n) >> 4)) & 0x7fffff   # by the call's length: a split doesn't speed it
         x[0x0b] = (x[0x0b] + ((FLTR[deck] * n) >> 4)) & 0x7fffff
@@ -218,9 +236,14 @@ class Model:
         wide = x[0x28]
         off = mpy(wide, WIDE_PH) >> 24
         drift_r = lim(ld(x[0x0c]) + mpy(lim(ld(x[0x0d]) - ld(x[0x0c])), wide))
-        x[0x1f] = hi(((ld(x[0x20]) - ld(x[0x1f])) >> 4) + ld(x[0x1f]))
-        x[0x20] = lim(mpy(x[0x20], GL_DECAY))
+        x[0x1f] = hi(((ld(x[0x67]) - ld(x[0x1f])) >> 4) + ld(x[0x1f]))
+        x[0x67] = lim(mpy(x[0x67], GL_DECAY))
         hs = lim(ld(x[0x1f]) + ld(sp))                              # the hiccup and the pinch roller's bump
+        if x[0x6a] > 0:                                             # a crease passing: the top flickers, the head jitters
+            flick = lim(ld(0x7fffff) - mpy(r_cf, CR_HF))
+            x[0x1a] = lim(mpy(x[0x1a], flick))
+            x[0x66] = lim(mpy(x[0x66], flick))
+            hs = lim(mpy(lim(w56((ld(r_cj) - ld(0x400000)) << 1)), CR_D) + ld(hs))
         for ch, (dw, ds, dr, wph, fph, az) in enumerate((
                 (0x06, 0x08, x[0x0c], x[0x0a], x[0x0b], 0),
                 (0x07, 0x09, drift_r, x[0x0a] + off, x[0x0b] + 2 * off, lim(mpy(wide, AZ))))):
@@ -240,19 +263,28 @@ class Model:
             x[0x1e] = lim(ld(0x7fffff) - mpy(r_gdep, GAP_DEPTH))
         if r_gl - more(lim(mpy(lim(mpy(x[0x2a], x[0x2a])), GLP))) < 0:
             if r_gp & 0x400000:
-                x[0x20] = lim(mpy(lim(w56((ld(r_gp) - ld(0x600000)) << 2)), HICCUP))
+                x[0x67] = lim(mpy(lim(w56((ld(r_gp) - ld(0x600000)) << 2)), HICCUP))
             elif x[0x1d] == 0:
                 x[0x1d] = GAP_LEN + hi(mpy(r_gp, 882))
                 x[0x1e] = CONTACT
         if r_dust - more(lim(mpy(lim(mpy(x[0x29], x[0x29])), DUSTP))) < 0:
             x[0x18] = lim(mpy(lim(w56((ld(r_damp) - ld(0x400000)) << 1)), lim(mpy(x[0x29], CLICK))))
+        if x[0x6a] > 0:                                             # a crease (GAPS): one passing counts down, else one may start
+            x[0x6a] -= n
+            if x[0x6a] <= 0:
+                x[0x6a] = 0
+        elif r_c - more(lim(mpy(lim(mpy(x[0x25], x[0x25])), CREASEP))) < 0:
+            x[0x6a] = CR_LEN + hi(mpy(r_clen, CR_RANGE))
         # ---- the runs: each knob's gain walks a 16th of the way a sample (none snaps but at the first call)
-        if x[0x2e] == 0:
+        if x[0x65] == 0:
             x[0x12], x[0x16] = drv, x[0x26]
-            x[0x2e] = 1
+            x[0x65] = 1
         x[0x13] = lim(w56((ld(drv) - ld(x[0x12])) >> 4))
         tgt = lim(mpy(x[0x1e], x[0x63]))                            # the dropout's gain x the level
-        x[0x15] = lim(w56((ld(tgt) - ld(x[0x14])) >> (6 if x[0x1e] == CONTACT else 9)))
+        sh = 6 if x[0x1e] == CONTACT else 9
+        x[0x15] = lim(w56((ld(tgt) - ld(x[0x14])) >> sh))
+        tgt_r = lim(ld(tgt) - mpy(tgt, x[0x6f]))                    # the right head's own level
+        x[0x68] = lim(w56((ld(tgt_r) - ld(x[0x20])) >> sh))
         x[0x17] = lim(w56((ld(x[0x26]) - ld(x[0x16])) >> 4))
         # truncating one-poles and the click's decay can stick a few LSB off zero: within SNAP (-102 dBFS) they are zero
         for wd in (0x0e, 0x0f, 0x10, 0x11, 0x18):
@@ -270,6 +302,7 @@ class Model:
         x[0x12] = lim(ld(x[0x12]) + ld(x[0x13]))
         x[0x14] = lim(ld(x[0x14]) + ld(x[0x15]))
         x[0x16] = lim(ld(x[0x16]) + ld(x[0x17]))
+        x[0x20] = lim(ld(x[0x20]) + ld(x[0x68]))
         x[0x18] = lim(mpy(x[0x18], CDECAY))
         p = x[0x02]
         out = []
@@ -284,14 +317,18 @@ class Model:
             y0, y1 = ring[(p + o - i) % RING], ring[(p + o - i - 1) % RING]
             w = hi(mpy(lim(ld(y1) - ld(y0)), f) + ld(y0))
             a = lim(w56(mpy(w, x[0x12]) << 2))                       # the drive, x 4
-            s = lim(ld(a) - mpy(lim(mpy(lim(mpy(a, a)), a)), THIRD))  # the tape's cubic
+            a2 = lim(mpy(a, a))
+            w = mpy(x[0x70], a2)                                      # the even harmonic, k a^2
+            z = x[0x2d + ch]
+            x[0x2d + ch] = hi(w56((w - ld(z)) >> DC_SHIFT) + ld(z))  # its offset, followed at about 3.4 Hz
+            s = lim(ld(a) + w - ld(z) - mpy(lim(mpy(a2, a)), THIRD))  # the tape's cubic, the even harmonic less its offset
             s = lim(ld(s) + mpy(noise[ch], x[0x1c]) + ld(x[0x18]))    # hiss and crackle, on the tape
             lp = 0x0e + ch
-            x[lp] = hi(mpy(lim(ld(s) - ld(x[lp])), x[0x1a]) + ld(x[lp]))   # playback's top
+            x[lp] = hi(mpy(lim(ld(s) - ld(x[lp])), x[0x66 if ch else 0x1a]) + ld(x[lp]))   # playback's top
             bp = 0x10 + ch
             x[bp] = hi(mpy(lim(ld(x[lp]) - ld(x[bp])), CBUMP) + ld(x[bp]))  # the head bump
             t = lim(ld(x[lp]) + mpy(x[bp], x[0x1b]))
-            t = lim(mpy(t, x[0x14]))                                  # dropouts
+            t = lim(mpy(t, x[0x20 if ch else 0x14]))                  # dropouts (the right head its own level)
             out.append(lim(ld(dry) + mpy(lim(ld(t) - ld(dry)), x[0x16])))
         x[0x02] = (p + 1) % RING
         return tuple(out)
