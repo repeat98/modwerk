@@ -43,7 +43,8 @@ let a long sound restart cleanly on every step.
   each track's queued trigs (stock holds up to three a track: with swing or micro timing a trig is
   queued while the one before still waits) and running retrig series; a voice whose next trig is at most 10 blocks
   (6.7 ms) away, on a sound with AMP in ENV RESET, gets a fade record in place of stock's: a ramp at a
-  fixed rate from the current level to silence, held there until the trig. Stock's own attack, which
+  fixed rate from the current level to silence (about 2 ms from the top of a hold), held there until
+  the trig. Stock's own attack, which
   ramps from the current level, then starts from silence on time.
 - A queued trig is judged by the sound it will play: its sound lock's pool sound, or its kit's sound
   for the track. A trig of the kit the track's sound already came from loads no sound in stock, so it
