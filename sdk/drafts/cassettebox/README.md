@@ -9,7 +9,7 @@ Cassettebox is an '80s cassette deck, or an aged VHS tape's sound, for an audio 
 - **The tape colours it:** DRIV saturates it, and the playback rolls off the top and lifts a bump in the lows.
 - **The tape is imperfect:** HISS and DUST (crackle) ride on it, GAPS brings dropouts, and GLCH brings speed hiccups and lost head contact.
 
-DECK picks the machine: STUDIO, a good deck; HOME, a home stereo; POCKET, a pocket recorder; or VHS, the sound of an old videotape. WIDE parts the left and right channels, and TONE darkens the top. AGE wears the tape while it plays, as a loop recorded over again and again: the top fades, the hiss and crackle grow, dropouts come more often and the speed grows less steady. MIX blends the tape with the dry track.
+DECK picks the machine: HIFI, a good deck; HOME, a home stereo; POCKT, a pocket recorder; or VHS, the sound of an old videotape. WIDE parts the left and right channels, and TONE darkens the top. AGE wears the tape while it plays, as a loop recorded over again and again: the top fades, the hiss and crackle grow, dropouts come more often and the speed grows less steady. MIX blends the tape with the dry track.
 
 ## Controls
 
@@ -21,7 +21,7 @@ DECK picks the machine: STUDIO, a good deck; HOME, a home stereo; POCKET, a pock
 | Main | D | HISS | 0-127 | 16 | Tape hiss, shaped by the deck. It breathes with the track: full under loud passages, down to about a third in the gaps. |
 | Main | E | GAPS | 0-127 | 0 | Dropouts: how often the level dips and muffles, as on creased or worn tape. Each one muffles before it dips and comes back bright last. Now and then a crease crosses the head too: a tenth of a second of crinkly wobble and flickering muffle. Rare at low settings, frequent near 127. |
 | Main | F | MIX | 0-127 | 127 | Dry/tape blend. 127 is the tape alone, 0 the dry track. |
-| Setup | A | DECK | STUDIO, HOME, POCKET, VHS | HOME | The machine: its tone, head bump, saturation, hiss and how steady it runs. STUDIO is clean and steady, HOME duller with more hiss and a little warble, POCKET narrow, hissy, fluttery and crunchy, VHS an aged videotape: thin lows, a muffled top and a slow, deep warble. |
+| Setup | A | DECK | HIFI, HOME, POCKT, VHS | HOME | The machine: its tone, head bump, saturation, hiss and how steady it runs. HIFI is clean and steady, HOME duller with more hiss and a little warble, POCKT narrow, hissy, fluttery and crunchy, VHS an aged videotape: thin lows, a muffled top and a slow, deep warble. |
 | Setup | B | WIDE | 0-127 | 32 | Stereo: left and right drift and flutter apart, and the right head sits slightly misaligned. |
 | Setup | C | DUST | 0-127 | 0 | Crackle: soft pops, an occasional tick at low settings and a steady crackle near 127. |
 | Setup | D | GLCH | 0-127 | 0 | Glitches: now and then a speed swoop, or a moment of lost head contact that drops the sound nearly out. Rare at low settings. |
@@ -36,7 +36,7 @@ Select an audio track, hold FUNC and press FX1 (or FX2), turn LEVEL to CASSETTEB
 
 1. Put Cassettebox on FX1 of a track playing a pad, a drum loop or a whole mix. At the defaults it is a HOME deck with a little warble and hiss.
 2. Raise DRFT and FLUT for a seasick warble, and DRIV to push the tape into saturation.
-3. Hold FUNC and press FX1, and try DECK on STUDIO, POCKET and VHS.
+3. Hold FUNC and press FX1, and try DECK on HIFI, POCKT and VHS.
 4. Raise GAPS, DUST and GLCH for a worn, dropout-prone tape.
 5. Set GAPS, DUST and the others where you'd like the tape to end up, then turn AGE up and let the pattern play. The tape starts clean and degrades toward those settings over a minute or two (up to about 4 minutes at low AGE), then keeps getting worse. When it sounds right, turn AGE down to between 1 and 10 to hold it there.
 

@@ -13,7 +13,7 @@
 ; (a 24-bit LCG, two steps a sample: left's word, then right's; seeded by the base), playback's top (a
 ; one-pole low-pass, DECK x TONE x wear x a dropout's dip), a head bump (110 Hz
 ; one-pole, DECK's level), dropouts' gain and crackle, then MIX.
-; DECK: STUDIO, HOME, POCKET, VHS (drift, flutter, drive, hiss, top, bump; VHS's
+; DECK: HIFI, HOME, POCKT, VHS (drift, flutter, drive, hiss, top, bump; VHS's
 ; negative bump cuts the lows).
 ; AGE: 0 keeps the tape fresh; 1-10 hold the wear; above it wears (AGE + 16) << 6 a call;
 ; wear lifts the drive, darkens the top, lowers the level and the bump, and

@@ -2,14 +2,14 @@
   "schema": 1,
   "module": "cassettebox",
   "version": "0.1.0-experimental",
-  "sourceSha256": "a28e12e38f3b50a828d06c011f2e7327bfc08171a11f71578828ce20bc1d8d24",
+  "sourceSha256": "a004a83027bbb56515ef40a2d68f2d27c92fea9b41b3a4ac5a372637deeba6f8",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
     "static": 260,
     "measured": 339.2,
     "instancesPerCore": 4,
-    "method": "static: perf.py, by the rule tools/build/cycle_count.py prices straight-line code (one cycle a word): the per-sample loop between `do n7,>cbsl` and cbsl, 260 words; it has no branch, bsr, nested do or rep, so every sample runs every word. measured: perf.py in dsp_host on verify.py's synthetic image, executed instructions a sample from dsp_host's meter, 80 cases (the defaults, the dearest setting for each DECK (four), a moving pattern, each unsplit and with a trig split at every position 1-15): unsplit 288.2 to 288.9; worst 339.2, the dearest STUDIO setting with a split of 1 frame, where the per-call work (the knobs, wear and its share of the artifacts, the level follower, the pinch roller, the uneven heads, the deck's figures, nine random words, two head targets with their sine and triangle, the events (a crease among them) and the runs) runs twice a block."
+    "method": "static: perf.py, by the rule tools/build/cycle_count.py prices straight-line code (one cycle a word): the per-sample loop between `do n7,>cbsl` and cbsl, 260 words; it has no branch, bsr, nested do or rep, so every sample runs every word. measured: perf.py in dsp_host on verify.py's synthetic image, executed instructions a sample from dsp_host's meter, 80 cases (the defaults, the dearest setting for each DECK (four), a moving pattern, each unsplit and with a trig split at every position 1-15): unsplit 288.2 to 288.9; worst 339.2, the dearest HIFI setting with a split of 1 frame, where the per-call work (the knobs, wear and its share of the artifacts, the level follower, the pinch roller, the uneven heads, the deck's figures, nine random words, two head targets with their sine and triangle, the events (a crease among them) and the runs) runs twice a block."
   },
   "stock": {
     "comparator": "SPRING REV",

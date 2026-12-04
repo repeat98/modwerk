@@ -113,7 +113,7 @@ class Behaviour(unittest.TestCase):
         x = noise(3)
         outs = [R.render(x, x, {0: knobs(deck=d)})[0] for d in range(4)]
         self.assertEqual(len({tuple(o) for o in outs}), 4)
-        # POCKET is the darkest: least energy in the sample-to-sample differences
+        # POCKT is the darkest: least energy in the sample-to-sample differences
         hf = [energy([b - a for a, b in zip(o, o[1:])]) / energy(o) for o in outs]
         self.assertGreater(hf[0], hf[1])
         self.assertGreater(hf[1], hf[2])
@@ -199,7 +199,7 @@ class Behaviour(unittest.TestCase):
         self.assertNotEqual(a, b)
 
     def test_a_sudden_knob_never_lurches_the_head(self):
-        # DRFT 0 to 127 on POCKET in one call: the head moves at most STEPMAX a sample
+        # DRFT 0 to 127 on POCKT in one call: the head moves at most STEPMAX a sample
         m = R.Model()
         for blk in range(600):
             row = R.pblock(knobs(QUIET, deck=2, drft=0 if blk < 300 else 127, flut=0 if blk < 300 else 127))

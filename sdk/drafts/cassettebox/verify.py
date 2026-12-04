@@ -107,7 +107,7 @@ def main():
         for name in R.KNOBS:
             if name in ("DECK", "MIX"):
                 continue
-            same(f"2 {name} alone at 127 (STUDIO)", G.Instance(tl, nl, knobs=knobs(quiet, **{name.lower(): 127})))
+            same(f"2 {name} alone at 127 (HIFI)", G.Instance(tl, nl, knobs=knobs(quiet, **{name.lower(): 127})))
         rows, block = {0: R.DEFAULTS}, 40
         for slot, values in (("drft", (0, 127, 60)), ("flut", (0, 127, 40)), ("driv", (0, 127, 50)), ("hiss", (127, 0, 30)),
                              ("gaps", (127, 0, 40)), ("mix", (0, 127, 90)), ("deck", (0, 2, 1)), ("wide", (127, 0, 50)),

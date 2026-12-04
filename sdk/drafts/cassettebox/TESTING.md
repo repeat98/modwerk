@@ -20,4 +20,4 @@ Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour (d
 
 ## Performance
 
-`python3 -B perf.py` in dsp_host, then `npm run perf:audit -- check evidence/performance.json --stamp`, 4 December 2026: static loop 260 words; measured unsplit 288.2 to 288.9, worst 339.2 (the dearest STUDIO setting with a split of 1 frame); stress clean (eight instances, per-core peaks 1359.0 and 1256.9, 0 clobbers, 0 stray writes). 1.08x SPRING REV (314.19), 1.02x DJ EQ (330.94).
+`python3 -B perf.py` in dsp_host, then `npm run perf:audit -- check evidence/performance.json --stamp`, 4 December 2026: static loop 260 words; measured unsplit 288.2 to 288.9, worst 339.2 (the dearest HIFI setting with a split of 1 frame); stress clean (eight instances, per-core peaks 1359.0 and 1256.9, 0 clobbers, 0 stray writes). 1.08x SPRING REV (314.19), 1.02x DJ EQ (330.94).

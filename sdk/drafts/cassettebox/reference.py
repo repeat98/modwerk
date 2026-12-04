@@ -4,7 +4,7 @@ Model is engine.asm instruction by instruction, on 24-bit words and a 56-bit acc
 must match it to the bit (verify.py). The design is original: an '80s cassette deck on an insert. The track goes
 onto a short tape (a ring in the slot's buffer) and is played back through a moving head: slow drift and fast
 flutter bend the speed, the tape saturates, the playback rolls off the top and lifts a bump in the lows, hiss and
-crackle ride on it, and dropouts and glitches come and go. DECK picks the machine (STUDIO, HOME, POCKET); AGE
+crackle ride on it, and dropouts and glitches come and go. DECK picks the machine (HIFI, HOME, POCKT); AGE
 wears the tape while it plays, as a loop recorded over again and again. No product's code, tables or names.
 """
 import math
@@ -52,8 +52,8 @@ D0 = 256                # the tape's centre delay: the dry is read here too, so 
 DMIN, DMAX = 2 << 12, 509 << 12   # the head's delay, Q11.12 samples
 DRY_N5 = -D0            # n5 for the dry read (left; right adds 512)
 
-# DECK: STUDIO, HOME, POCKET, VHS (an aged videotape's linear audio: narrow, slow and deep warble, hissy)
-DECKS = ("STUDIO", "HOME", "POCKET", "VHS")
+# DECK: HIFI, HOME, POCKT, VHS (an aged videotape's linear audio: narrow, slow and deep warble, hissy)
+DECKS = ("HIFI", "HOME", "POCKT", "VHS")
 WOWD = tuple(round(s * 4096) for s in (16, 32, 48, 44))   # drift's swing at DRFT 127, Q11.12 samples (wear doubles it)
 FLTD = tuple(round(s * 4096) for s in (3, 6, 12, 5))      # flutter's swing at FLUT 127 (wear doubles it)
 WOWR = tuple(round(f * 16 / FS * Q) for f in (0.55, 0.85, 1.3, 0.35))   # drift's cycle a call (Q23)
