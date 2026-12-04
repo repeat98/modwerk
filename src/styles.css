@@ -203,10 +203,10 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .card-preview .preview-label { position: absolute; inset: 0 0 auto; }
 .module-card .card-version { display: none; }
 /* The grade meter shares the counters line at the foot of the card. */
-.card-bottom { margin: auto 0 0; padding-top: 8px; align-items: center; }
-.card-bottom > .card-proof { flex: none; margin: 0; padding: 0; border: 0; }
+.card-bottom > .card-proof { flex: none; margin: 0; padding: 0; border: 0; font-size: inherit; line-height: inherit; }
 .card-bottom > .card-proof .card-proof-grade { flex: none; }
 .card-bottom > .card-proof + span { margin-right: auto; }
+.card-bottom > span, .card-bottom > .add-block-chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .module-cover { display: block; position: relative; overflow: hidden; }
 .module-cover:focus-visible { outline-offset: -3px; }
 @media (min-width: 821px) {
@@ -275,8 +275,9 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .card-credit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 4px; color: var(--text-secondary); font-size: .8125rem; line-height: 1.45; }
 .card-credit > span { padding-inline-start: 8px; border-inline-start: 1px solid var(--line-hover); color: var(--faint); font-size: .75rem; overflow-wrap: anywhere; }
 .card-credit a:hover, .author-link:hover { color: var(--accent); }
-.card-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin: 8px 0; color: var(--muted); font-size: .75rem; line-height: 1.45; }
-.card-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; max-width: 100%; margin-left: auto; font-variant-numeric: tabular-nums; }
+/* One line pinned to the foot of the card, so it sits at the same height on every card in a row. */
+.card-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: auto 0 0; padding-top: 8px; color: var(--muted); font-size: .75rem; line-height: 1.45; }
+.card-stats { display: flex; align-items: center; gap: 10px; max-width: 100%; margin-left: auto; font-variant-numeric: tabular-nums; }
 .card-stat { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .card-stat.is-downloads { color: var(--muted); }
 .card-stats .module-works-count { font-size: inherit; }
