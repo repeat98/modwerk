@@ -53,17 +53,16 @@ New FX should aim for DSP cost in the **same ballpark as stock SPRING REV at its
 
 **Stamp the record when you measure.** `npm run perf:audit -- check <module>/evidence/performance.json --stamp`, run right after the measurements, writes `sourceSha256`: the hash of the module's source the numbers were taken on (all but its documents, media, art (`presentation/`), manifest and `evidence/`; text read with Git's LF endings). `module:doctor` fails a stamp for other source, so changed code needs new numbers, and a record without one for a module listed from 18 November 2026 or a draft judged as a release; earlier records are asked to stamp at their next measurement. Measure, then stamp: a stamp on numbers you did not take again is a false record. An owner's exact-source approval (`sdk/approvals/<id>-build-approval.json`) binds the whole module, its record included, so it stands in for the stamp. With `current-build-hardware` waived, it also excuses a MIDI flood that ran at the audit's rate without a hang but did not count stuck notes or lost messages. It never excuses a measured failure.
 
-**The cycle scan checks what you record.** Instructions are not cycles: a DSP56300 instruction takes 1 to 6 cycles and the
-core idles on some sequences (pipeline stalls), so a module's instructions a sample understate what it costs beside stock
+**The cycle scan checks what you record.** A DSP56300 instruction takes 1 to 6 cycles and the core
+stalls on some sequences, so a module's instructions a sample understate what it costs beside stock
 (every stock effect runs 1.09 to 1.44 cycles an instruction; the scanned modules 1.45 to 1.92, 19 November 2026). After
 measuring, run `node scripts/cycle-scan.mjs record <id>` on your computer ([sdk/cycle-scan](../sdk/cycle-scan/README.md)):
 it prices the module's executed path and its stock comparator's from the chip manual and commits
-`sdk/cycle-scan/records/<id>.json`. The check in `npm run check` then fails a record whose module source changed since its
+`sdk/cycle-scan/records/<id>.json`. `npm run check` then fails a record whose module source changed since its
 scan, a performance.json that records fewer than 90 % of the instructions the scan saw executing at the dearest
 setting, and, for a module first listed from 24 November 2026, a package whose DSP admission charge (7/4 of an emulator
 figure, or the hardware figure) is below the scan's dearest cycles. It is a model; the unit stays the judge. A speed-up
-meant to change no sample proves it with the identity gate beside the scan,
-`sdk/cycle-scan/verify_ident.py` (bit-identical audio and instance state over about fifty renders). A ColdFire-side speed-up (base or module) shows the whole output unchanged with `npm run octatrack:output-ident -- run OLD.raw NEW.raw --card CARD.img --set SET --project PROJECT`: the old image twice and the new once in the emulator, both cores' audio and the MIDI out compared; emulator only, so no hardware evidence and blind to DMA order and cycle timing.
+meant to change no sample proves it with `sdk/cycle-scan/verify_ident.py` (bit-identical audio and instance state, about fifty renders); a ColdFire one (base or module) uses `npm run octatrack:output-ident` (emulator only).
 
 **A module that runs only on a key press.** ColdFire code with no MIDI path and no frame-interrupt work runs in the UI task, outside the audio frame. Its record (`template key`) needs no static bound, stock benchmark or flood. The dearest press (`ot_emu` instructions, or timed on the unit) must fit 26,600,000 cycles (100 ms at 266 MHz, a responsiveness target), and that press, repeated 20 times or more while playing, with a STOP and a Part change between, must not hang it. `module:doctor` refuses this record for a MIDI or machine module (owner, 5 November 2026). With a USB trial in `ot_emu`, keep `pace on` and check each press acts; unpaced, later presses may do nothing.
 
