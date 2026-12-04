@@ -2,13 +2,17 @@
   "schemaVersion": 1,
   "sources": [
     "src/audio-in-fx.c",
-    "src/gate.s",
-    "src/lowmono.s"
+    "src/shpf.s"
   ],
   "defsym": {},
   "cflags": [],
   "weak": [],
   "subscribe": [
+    {
+      "event": "ev_fx_sends",
+      "fn": "audio_in_fx_sends",
+      "order": 50
+    },
     {
       "event": "ev_project",
       "fn": "audio_in_fx_project",
@@ -36,7 +40,7 @@
     },
     {
       "event": "ev_render_out",
-      "fn": "lm_render_out",
+      "fn": "shpf_render_out",
       "order": 40
     }
   ],
@@ -83,18 +87,9 @@
   "derive": null,
   "releases": {
     "1.74": {
-      "defsym": {
-        "audio_in_fx_resume": "0x4010da2c"
-      },
+      "defsym": {},
       "cflags": [],
       "sites": [
-        {
-          "addr": "0x4010da24",
-          "len": 8,
-          "stockSha256": "3e7c95b32f444fd280cb96b2a6ea90525fe223d6e6b9352086d2cf41941ae854",
-          "op": "jmp",
-          "target": "audio_in_fx_gate"
-        },
         {
           "addr": "0x401c562c",
           "op": "bytes",
@@ -192,14 +187,14 @@
           "len": 4,
           "stockSha256": "e5f8fd36ae03422ed925d318765825b71c64a7feb414752c116568ef446b2119",
           "op": "ptr",
-          "target": "audio_in_fx_long_lm"
+          "target": "audio_in_fx_long_shpf"
         },
         {
           "addr": "0x401c56c4",
           "len": 4,
           "stockSha256": "bed5bc611187b4e252e7f1cdb41ebb06d1d35bd1b7927ab3a555f70e619f2529",
           "op": "ptr",
-          "target": "audio_in_fx_short_lm"
+          "target": "audio_in_fx_short_shpf"
         },
         {
           "addr": "0x401cc3ec",

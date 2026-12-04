@@ -259,13 +259,15 @@ function octatrack(id) {
   // The release record against the source it was tested on, and drafted words nobody has read yet (npm run module:qualify).
   const qualified = qualifyChecks.get(id) ?? []
   // In the test procedure an update's record still names the version before it: the run's own evidence replaces it (Midiverb 0.2.0, 27 November 2026).
-  const recordWaits = procedure && document.tests.qualification?.moduleVersion !== document.version
+  // So does a first release whose code changed after its qualification, before it was published: same version, an earlier source.
+  const update = document.tests.qualification?.moduleVersion !== document.version, sourceOnly = qualified.length > 0 && qualified.every(problem => problem.stale)
+  const recordWaits = procedure && (update || sourceOnly)
   const waits = 'waits for this run: npm run module:qualify -- ' + id + ' --procedure DIR --base TEXT --write'
-  if (qualified.length && recordWaits) info('qualification', 'the record is ' + document.tests.qualification?.moduleVersion + '\'s, ' + waits)
+  if (qualified.length && recordWaits) info('qualification', (update ? 'the record is ' + document.tests.qualification?.moduleVersion + '\'s, ' : 'the record names an earlier source of this version, ') + waits)
   else if (qualified.length) fail('qualification', qualified.map(problem => problem.detail).join('; '), qualified[0].fix)
   else if (document.tests.qualification) ok('qualification', 'bound to this source, nothing left drafted (npm run module:qualify -- ' + id + ' --check)')
 
-  if (rulesProblem && recordWaits && rulesProblem.startsWith(id + '.tests.qualification.moduleVersion:')) info('module rules', 'npm run modules:check stops at this record, which ' + waits)
+  if (rulesProblem && recordWaits && (rulesProblem.startsWith(id + '.tests.qualification.moduleVersion:') || (!update && rulesProblem.startsWith(id + ': qualification source SHA-256 differs')))) info('module rules', 'npm run modules:check stops at this record, which ' + waits)
   else if (rulesProblem) fail('module rules', 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), 'fix what it names, then run npm run modules:check -- --base origin/main')
   else ok('module rules', 'versions, documentation, tutorial, screenshots, qualification, resource gauges (npm run modules:check)')
 
@@ -406,7 +408,9 @@ for (const id of octatrackIds) {
   lines.push(...boardLines('octatrack', id, draft ? 'sdk/drafts/' + id : 'sdk/octatrack/modules/' + id))
   green = report(id + ' (Octatrack)', lines, draft && !release) && green
 }
-const machineIds = all ? machineModules : machineModules.filter(item => ids.includes(item.id))
+// A draft is an Octatrack draft (sdk/drafts/): another machine's module of the same name is not judged with it, since the draft's
+// unlisted record makes npm run modules:check fail on purpose (temp-save and quick-fill-trig-condition are on two machines).
+const machineIds = all ? machineModules : draft ? [] : machineModules.filter(item => ids.includes(item.id))
 for (const item of machineIds) green = report(item.id + ' (' + item.machine + ')', [...machineModule(item), ...boardLines(item.machine, item.id, item.folder)]) && green
 if (!all && !octatrackIds.length && !machineIds.length) { console.error('No module named ' + ids[0] + ' under ' + MODULE_FOLDERS + '.'); process.exit(2) }
 if (all) console.log(formatRetestQueue(retest(octatrackIds.map(id => parseModuleDocument(json('sdk/octatrack/modules/' + id + '/octamod.module.json')))), { history: Object.keys(packageRows ?? {}).length > 0 }))

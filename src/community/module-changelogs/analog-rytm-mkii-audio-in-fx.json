@@ -1,5 +1,32 @@
 [
   {
+    "version": "0.4.1-experimental",
+    "date": "2026-12-03",
+    "changes": [
+      "SHPF (knob F, DISTORTION page) cuts twice as steeply: 24 dB an octave (was 12), so the delay's and the reverb's low end is far more mono.",
+      "Its long name and header now read SIDE HPF (was LOW MONO).",
+      "The value shown is still where the side is 3 dB down. Saved values and locks keep their frequency; the mono sum is unchanged."
+    ]
+  },
+  {
+    "version": "0.4.0-experimental",
+    "date": "2026-12-03",
+    "changes": [
+      "Nothing changes in the sound or on the DISTORTION page.",
+      "AUDIO IN now reaches the delay and the reverb through the Rytm base's new send hook instead of a patch of its own, so other delay and reverb mods can run beside it.",
+      "Needs the Rytm base update that brings that hook."
+    ]
+  },
+  {
+    "version": "0.3.2-experimental",
+    "date": "2026-12-03",
+    "changes": [
+      "SHPF (LOW MONO, knob F on the FX track's DISTORTION page) now starts at 10 Hz: OFF, then 10 to 300 Hz (was 40 to 300).",
+      "FUNC + turn still jumps OFF, 100Hz, 300Hz.",
+      "A value saved with 0.3.0 or 0.3.1 plays lower now: 40Hz became 10Hz, 100Hz about 47Hz, 200Hz about 154Hz; 300Hz is unchanged. Set F again in kits, locks and scenes where it matters."
+    ]
+  },
+  {
     "version": "0.3.1-experimental",
     "date": "2026-12-02",
     "changes": [
