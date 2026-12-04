@@ -120,7 +120,8 @@ export function syntaktBasePackage(compiled: Record<string, unknown>): Record<st
 
 /** Link the source-built RAM base and stock sample sender as one guarded build. */
 export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<string, unknown>,
-  label = compiled.version === usbLink.version ? usbLink.label : 'MWB1'): Promise<SyntaktProbeBuild> {
+  label = compiled.version === usbLink.version ? usbLink.label : 'MWB1',
+  verifyLinked?: (linked: Linked) => Promise<void>): Promise<SyntaktProbeBuild> {
   const release = SYNTAKT_BASE_OS, stock = stockMap.releases[release], device = ELE3_DEVICES.syntakt
   if (await sha256Hex(stockSyx) !== stock.syxSha256) throw new Error('The Syntakt base requires the official OS 1.42 file.')
   const container = readEle3Syx(stockSyx), image = mainImage(container, device)
@@ -129,12 +130,14 @@ export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<st
   const linked = await linkMods([parsed], image)
   return verifySyntaktBuild(container, image, release, linked, placementsFor(compiled).map(site => ({
     addr: hex(site.addr), length: site.len, stockSha256: site.stockSha256, kind: 'code', owner: 'Syntakt base',
-  })), label)
+  })), label, verifyLinked)
 }
 
-async function verifySyntaktBuild(container: Ele3File, image: Uint8Array, release: SyntaktRelease, linked: Linked, sites: DeclaredSite[], label: string): Promise<SyntaktProbeBuild> {
+async function verifySyntaktBuild(container: Ele3File, image: Uint8Array, release: SyntaktRelease, linked: Linked,
+  sites: DeclaredSite[], label: string, verifyLinked?: (linked: Linked) => Promise<void>): Promise<SyntaktProbeBuild> {
   const device = ELE3_DEVICES.syntakt
   const writes = await checkStockWrites(image, linked.image, syntaktStockMap(release), sites)
+  await verifyLinked?.(linked)
   const stockMargin = inplaceDepack(container.stored.get(device.mainSection)!, device).gap
   const syx = writeEle3Syx(container, packMain(linked.image), device, label)
   const facts = verifyEle3Build(syx, container, linked.image, device, label)

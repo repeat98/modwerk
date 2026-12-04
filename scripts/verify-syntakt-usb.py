@@ -50,7 +50,7 @@ def fixture(image):
     return cpu
 
 
-def run(cpu, entry, args, visits, *, stop_at=None, return_word=RETURN):
+def run(cpu, entry, args, visits, *, stop_at=None, return_word=RETURN, limit=LIMIT):
     cpu.reg_write(UC_M68K_REG_SR, 0x2000)
     cpu.reg_write(UC_M68K_REG_A7, STACK)
     cpu.mem_write(STACK, struct.pack('>' + 'I' * (1 + len(args)), return_word, *args))
@@ -62,7 +62,7 @@ def run(cpu, entry, args, visits, *, stop_at=None, return_word=RETURN):
 
     hook = cpu.hook_add(UC_HOOK_CODE, trace)
     try:
-        cpu.emu_start(entry, RETURN, count=LIMIT)
+        cpu.emu_start(entry, RETURN, count=limit)
     finally:
         cpu.hook_del(hook)
     return cpu.reg_read(UC_M68K_REG_PC)
@@ -128,7 +128,7 @@ def verify(image):
 def linked_fixture(image):
     cpu = fixture(image)
     cpu.mem_map(0x46000000, 0x10000)
-    assert run(cpu, 0x400004B2, [], Counter(), stop_at=0x400004BA) == 0x400004BA
+    assert run(cpu, 0x400004B2, [], Counter(), stop_at=0x400004BA, limit=100000) == 0x400004BA
     write_word(cpu, DESCRIPTOR_LIST, DESCRIPTOR)
     return cpu
 
@@ -148,6 +148,7 @@ def tick(cpu):
     visits = Counter()
     assert run(cpu, 0x4000A220, [], visits, stop_at=0x4000A226, return_word=ctrl) == 0x4000A226
     assert cpu.reg_read(UC_M68K_REG_D0) & 0xff == 0x35
+    assert not cpu.reg_read(UC_M68K_REG_SR) & 0x0700
     assert visits[WAIT_EVENT] == 0 and visits[ACTIVE_CHECK] <= 1
     assert visits[0x40005E58] == 0  # endpoint tripwire polling
     return visits[SUBMIT]

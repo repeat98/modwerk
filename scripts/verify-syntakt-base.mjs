@@ -63,27 +63,31 @@ try {
   const target = { device: 'syntakt', os: base.release, syx_sha256: identity.syxSha256,
     section3_sha256: identity.mainSha256, section3_len: identity.mainLength }
   const core = elfToElemod(compiled, document, build, target)
-  const { release, syx, linked, writes, facts, stockMargin } = await buildSyntaktBase(raw, core)
+  const checks = {}
+  const verifyLinked = async linked => {
+    if (args['usb-link']) {
+      const regression = execFileSync(python, [import.meta.dirname + '/verify-syntakt-usb.py', '--linked'],
+        { input: linked.image, encoding: 'utf8' })
+      checks.usbEmulator = JSON.parse(regression)
+      console.log('Experimental Syntakt USB link passed ' + checks.usbEmulator.length + ' cases.')
+    }
+    if (args['verify-stream']) {
+      const audio = readEle3Syx(raw).stored.get(7)
+      if (!audio) throw new Error('Missing stock AUDIO section.')
+      await writeFile(resolve(work, 'main.bin'), linked.image)
+      await writeFile(resolve(work, 'audio.bin'), sectionImage(audio))
+      await writeFile(resolve(work, 'layout.json'), JSON.stringify(linked.layout))
+      const regression = execFileSync(python, [import.meta.dirname + '/verify-syntakt-stock-stream.py', work],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
+      checks.emulator = JSON.parse(regression)
+      console.log('Stock sender and AUDIO parser passed ' + checks.emulator.length + ' cases.')
+    }
+  }
+  const { release, syx, linked, writes, facts, stockMargin } = await buildSyntaktBase(raw, core, undefined, verifyLinked)
   const report = {
     release, stockSha256: sha(raw), imageSha256: sha(linked.image), syxSha256: sha(syx),
     compiler: run('gcc', ['--version']).split(/\r?\n/)[0],
-    reserve: SYNTAKT_BASE_DDR, layout: linked.layout, writes, facts, stockMargin, hardware: 'not tested',
-  }
-  if (args['usb-link']) {
-    const regression = execFileSync(python, [import.meta.dirname + '/verify-syntakt-usb.py', '--linked'],
-      { input: linked.image, encoding: 'utf8' })
-    report.usbEmulator = JSON.parse(regression)
-  }
-  if (args['verify-stream']) {
-    const audio = readEle3Syx(raw).stored.get(7)
-    if (!audio) throw new Error('Missing stock AUDIO section.')
-    await writeFile(resolve(work, 'main.bin'), linked.image)
-    await writeFile(resolve(work, 'audio.bin'), sectionImage(audio))
-    await writeFile(resolve(work, 'layout.json'), JSON.stringify(linked.layout))
-    const regression = execFileSync(python, [
-      import.meta.dirname + '/verify-syntakt-stock-stream.py', work,
-    ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
-    report.emulator = JSON.parse(regression)
+    reserve: SYNTAKT_BASE_DDR, layout: linked.layout, writes, facts, stockMargin, hardware: 'not tested', ...checks,
   }
   await mkdir(args.out, { recursive: true })
   await writeFile(resolve(args.out, 'syntakt-' + release + '-base.syx'), syx)
@@ -94,8 +98,6 @@ try {
   }
   console.log('Syntakt ' + release + ' base: ' + linked.layout.ddrSpare + ' bytes free in 64 KiB; ' +
     facts.inplaceGap + ' bytes of in-place depack margin; ' + writes.sites + ' guarded sites.')
-  if (report.emulator) console.log('Stock sender and AUDIO parser passed ' + report.emulator.length + ' cases.')
-  if (report.usbEmulator) console.log('Experimental Syntakt USB link passed ' + report.usbEmulator.length + ' cases.')
 } finally {
   rmSync(work, { recursive: true, force: true })
 }

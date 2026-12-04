@@ -10,7 +10,7 @@ Use the repository's Node version and Python with Unicorn installed. `MODWERK_PY
 
 ## OS 1.42 findings
 
-The candidates are the shared SysEx router entry (`0x40104cae`, eight bytes) and the UI tick call (`0x4000a220`, six bytes). Both are whole instructions and clear of all five sites in the resident base. They still need a native handler and qualification with stock traffic.
+The guarded sites are the shared SysEx router entry (`0x40104cae`, eight bytes) and the UI tick call (`0x4000a220`, six bytes). Both are whole instructions and clear of all five sites in the resident base.
 
 With USB port 2, the stock MIDI sender (`0x40106728`) takes the USB mutex (`0x454e4ab0`) before it calls the packet writer (`0x40004a20`). The preflight uses one complete synthetic Modwerk reply of 11 MIDI bytes. It observes four USB MIDI packets when the fixture has room and provides a ready transfer descriptor. With USB MIDI off the call returns without writing packets. Three other fixture states reach waits while the caller owns the USB mutex.
 
@@ -20,6 +20,18 @@ With USB port 2, the stock MIDI sender (`0x40106728`) takes the USB mutex (`0x45
 | Room in the ring and no free transfer descriptor | Reaches the kernel event wait at `0x40001792` for the descriptor pool. The harness stops before scheduling another task. |
 | A descriptor offered with its active flag set | Repeated active-flag checks at `0x40005a7e` through the instruction limit. |
 
-The kernel's mutex try-acquire at `0x400019f8` returns immediately for both an idle lock and a lock held by another task. It is a candidate for the link's admission check. Ring capacity, descriptor availability and an open stock SysEx message need checks of their own before the link can send a complete reply without waiting. The native call chain above should stay out of the link's UI tick while it can enter any of those waits.
+The kernel's mutex try-acquire at `0x400019f8` returns immediately for both an idle lock and a lock held by another task. The identity prototype uses it before inspecting the ring, the transfer descriptors and the stock SysEx state.
 
-Before enabling an identity reply, run the link's own path with the three states above and verify it defers each reply while leaving stock queues untouched. On the unit, check that it resumes when the host reads again and handles disconnects and mode changes while Transfer, MIDI and playback continue to work. Use the existing [Modwerk SysEx framing](../analog-rytm-mkii/LINK.md) for identity and diagnostics.
+## Development identity
+
+Build the local `MWU1` image with the [ColdFire toolchain](../../syntakt/core/README.md) and Unicorn.
+
+```sh
+node scripts/verify-syntakt-base.mjs --firmware /private/Syntakt_OS1.42.syx --out /private/syntakt-usb --usb-link --verify-stream
+```
+
+On a Syntakt running that development build, use `npm run device -- identify --machine syntakt` to request the identity. The reply reports the build marker and its stock OS version. `status --machine syntakt` is the existing Synfact reader.
+
+The prototype accepts one USB identity request at a time in the [Rytm's Modwerk SysEx framing](../analog-rytm-mkii/LINK.md). The UI tick defers while the lock is busy, the ring or endpoint holds data, a stock SysEx is open, or the next descriptor is unavailable. It masks interrupts across the final checks and one submission to an empty endpoint, which takes the direct path in the fixture. The router passes other commands and DIN traffic through to stock, and the tick still returns the stock redraw result.
+
+The build checks that each busy state returns from the UI call, then submits the original reply once when the fixture clears that state. It also checks the disabled USB case, the empty ring at its wrap point and stock router passthrough. Unit qualification still needs sustained MIDI and playback, concurrent Transfer traffic, USB mode changes, and host pause, resume and disconnect. Measure time spent with interrupts masked on the unit before using this path beyond the development build.
