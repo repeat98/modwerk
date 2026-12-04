@@ -2,8 +2,8 @@
 
 A library card's cover is a record sleeve on a dark shelf: pale paper printed in black ink and one spot ink, with
 cut-paper shapes and halftone. Every module on the Elektron machines has one (Zoom effects keep their author's animated previews), `public/module-sleeves/<id>.svg`, named by its
-library id: the bare module id on the Octatrack, `<machine>-<id>` elsewhere. Cards and small thumbnails show it; the
-module page still shows the module's own `thumbnail.svg`. A new module adds its sleeve in the same pull request:
+library id: the bare module id on the Octatrack, `<machine>-<id>` elsewhere. Cards, small thumbnails and the module's
+page all show it. A new module adds its sleeve in the same pull request:
 `src/catalog/module-sleeves.test.ts` fails without one and checks what a program can see; the rest is this recipe.
 
 ## The recipe

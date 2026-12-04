@@ -293,7 +293,8 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .module-card[data-category="machines"] { --spot: #3a52c4; }
 .module-card[data-category="modulation"] { --spot: #7d58b0; }
 .module-card[data-category="performance"] { --spot: #dc5a8a; }
-.module-preview.is-sleeve { background: #e9e3d6; box-shadow: inset 0 -1px 0 #1e1c1a29; }
+.module-preview.is-sleeve { overflow: hidden; background: #e9e3d6; }
+.module-card .module-preview.is-sleeve { box-shadow: inset 0 -1px 0 #1e1c1a29; }
 .module-sleeve { display: block; width: 100%; height: 100%; object-fit: cover; }
 .module-cover:has(.is-sleeve) .hover-info { justify-content: space-between; padding: 14px 16px 12px; background: #e9e3d6ed; color: #1e1c1a; }
 .module-cover:has(.is-sleeve) .hover-info strong { align-self: flex-end; padding-bottom: 2px; border-bottom: 2px solid var(--spot); color: #1e1c1a; font-weight: 600; }
