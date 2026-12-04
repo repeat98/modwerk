@@ -52,40 +52,40 @@ D0 = 256                # the tape's centre delay: the dry is read here too, so 
 DMIN, DMAX = 2 << 12, 509 << 12   # the head's delay, Q11.12 samples
 DRY_N5 = -D0            # n5 for the dry read (left; right adds 512)
 
-# DECK: STUDIO, HOME, POCKET
-DECKS = ("STUDIO", "HOME", "POCKET")
-WOWD = tuple(round(s * 4096) for s in (16, 32, 48))       # drift's swing at DRFT 127, Q11.12 samples (wear doubles it)
-FLTD = tuple(round(s * 4096) for s in (3, 6, 12))         # flutter's swing at FLUT 127 (wear doubles it)
-WOWR = tuple(round(f * 16 / FS * Q) for f in (0.55, 0.85, 1.3))   # drift's cycle a call (Q23)
-FLTR = tuple(round(f * 16 / FS * Q) for f in (9.0, 7.0, 11.0))    # flutter's
-DRVB = (0x200000, 0x2a0000, 0x3a0000)   # the drive at DRIV 0, x 4 (1, 1.31, 1.81)
+# DECK: STUDIO, HOME, POCKET, VHS (an aged videotape's linear audio: narrow, slow and deep warble, hissy)
+DECKS = ("STUDIO", "HOME", "POCKET", "VHS")
+WOWD = tuple(round(s * 4096) for s in (16, 32, 48, 44))   # drift's swing at DRFT 127, Q11.12 samples (wear doubles it)
+FLTD = tuple(round(s * 4096) for s in (3, 6, 12, 5))      # flutter's swing at FLUT 127 (wear doubles it)
+WOWR = tuple(round(f * 16 / FS * Q) for f in (0.55, 0.85, 1.3, 0.35))   # drift's cycle a call (Q23)
+FLTR = tuple(round(f * 16 / FS * Q) for f in (9.0, 7.0, 11.0, 4.5))    # flutter's
+DRVB = (0x200000, 0x2a0000, 0x3a0000, 0x2c0000)   # the drive at DRIV 0, x 4 (1, 1.31, 1.81, 1.38)
 DRVR = 0x3c0000                          # what DRIV 127 adds (x 4: +1.88)
-HISSB = tuple(round(10 ** (db / 20) * Q) for db in (-56, -47, -38))   # hiss at HISS 127
-HFC = tuple(round((1 - math.exp(-2 * math.pi * fc / FS)) * Q) for fc in (15000, 8500, 4200))   # playback's top
-BUMP = (0x2ccccd, 0x200000, 0x000000)    # the head bump's level (0.35, 0.25, none)
+HISSB = tuple(round(10 ** (db / 20) * Q) for db in (-64, -55, -46, -50))   # hiss at HISS 127 (softened: two noise words averaged)
+HFC = tuple(round((1 - math.exp(-2 * math.pi * fc / FS)) * Q) for fc in (15000, 8500, 4200, 6000))   # playback's top
+BUMP = (0x2ccccd, 0x200000, 0x000000, -0x5ccccd)   # the head bump's level (0.35, 0.25, none; VHS cuts the lows, -0.725)
 CBUMP = round((1 - math.exp(-2 * math.pi * 110 / FS)) * Q)   # the bump's corner, 110 Hz
 
 THIRD = 0x2aaaab        # the cubic's 1/3
 TONE_K = 0x600000       # TONE 127 leaves 0.25 of the playback's corner coefficient
 WEAR_HF = 0x4ccccd      # full wear leaves 0.4 of it
 WEAR_DRV = 0x140000     # full wear adds this to the drive (x 4: +0.63)
-GAPP, DUSTP, GLP = 0x0a0000, 0x100000, 0x040000   # each event's chance a call at its knob's 127 (fresh tape)
+GAPP, DUSTP, GLP = 0x008000, 0x010000, 0x004000   # each event's chance a call at its knob's 127 (fresh tape), by the knob squared
 GAP_LEN, GAP_RANGE = 441, 7938          # a dropout: 10 to 190 ms
 GAP_DEPTH = 0x600000    # it dips to between 1 and 0.25
-CLICK = 0x300000        # crackle's loudest click
+CLICK = 0x0c0000        # crackle's loudest pop (before playback's low-pass softens it)
 CDECAY = 0x4ccccd       # a click falls to 0.6 a sample
-HICCUP = 64 << 12       # a speed hiccup's largest jump, Q11.12 samples
-GL_DECAY = 0x6ccccd     # it settles at 0.85 a call
+HICCUP = 48 << 12       # a speed hiccup's largest swoop, Q11.12 samples (the head glides to it)
+GL_DECAY = 0x6ccccd     # its target settles at 0.85 a call; the head follows a 16th of the way
 CONTACT = 0x0ccccd      # a lost head contact leaves 0.1
 WIDE_PH = 0x200000      # WIDE 127 puts the right channel's drift a quarter cycle and its flutter half a cycle away
 AZ = 3 << 12            # and its head 3 samples late (misaligned azimuth)
 LCG_A, LCG_C = 1664525, 0x6ef35f
 SNAP = 64               # a filter state or click this close to zero is zero (once a call)
-LFSR_TAPS = 0xb40000
+LFSR_TAPS = 0xe10000       # x^24 + x^23 + x^22 + x^17 + 1, maximal: period 2^24 - 1
 SEED = 0x2b1d5f
 
 KNOBS = ("DRFT", "FLUT", "DRIV", "HISS", "GAPS", "MIX", "DECK", "WIDE", "DUST", "GLCH", "TONE", "AGE")
-DEFAULTS = (32, 24, 32, 24, 0, 127, 1, 32, 0, 0, 0, 0)
+DEFAULTS = (32, 24, 32, 16, 0, 127, 1, 32, 0, 0, 0, 0)
 DEAREST = (127, 127, 127, 127, 127, 96, 2, 127, 127, 127, 64, 127)
 DECK_SLOT = 6
 
@@ -148,7 +148,7 @@ class Model:
         x[0x21], x[0x22], x[0x23], x[0x24], x[0x25] = k[0], k[1], k[2], k[3], k[4]
         m = k[5]
         x[0x26] = 0x7fffff if m >= 0x7f0000 else m
-        x[0x27] = min((p.get(0xc, 0) & 0x7f0000) >> 16, 2)          # DECK
+        x[0x27] = min((p.get(0xc, 0) & 0x7f0000) >> 16, 3)          # DECK
         x[0x28] = (p.get(0xc, 0) & 0x00ff00) << 8                    # WIDE
         x[0x29] = p.get(0xd, 0) & 0x7f0000                           # DUST
         x[0x2a] = (p.get(0xd, 0) & 0x00ff00) << 8                    # GLCH
@@ -179,12 +179,13 @@ class Model:
         # ---- the speed: drift (a slow sine and a wandering random), flutter, a hiccup; WIDE parts the channels
         x[0x0a] = (x[0x0a] + WOWR[deck]) & 0x7fffff
         x[0x0b] = (x[0x0b] + FLTR[deck]) & 0x7fffff
-        x[0x0c] = hi(((ld(lim(w56((ld(r_dl) - ld(0x400000)) << 1))) - ld(x[0x0c])) >> 5) + ld(x[0x0c]))
-        x[0x0d] = hi(((ld(lim(w56((ld(r_dr) - ld(0x400000)) << 1))) - ld(x[0x0d])) >> 5) + ld(x[0x0d]))
+        x[0x0c] = hi(((ld(lim(w56((ld(r_dl) - ld(0x400000)) << 1))) - ld(x[0x0c])) >> 8) + ld(x[0x0c]))
+        x[0x0d] = hi(((ld(lim(w56((ld(r_dr) - ld(0x400000)) << 1))) - ld(x[0x0d])) >> 8) + ld(x[0x0d]))
         wide = x[0x28]
         off = mpy(wide, WIDE_PH) >> 24
         drift_r = lim(ld(x[0x0c]) + mpy(lim(ld(x[0x0d]) - ld(x[0x0c])), wide))
-        x[0x1f] = lim(mpy(x[0x1f], GL_DECAY))
+        x[0x1f] = hi(((ld(x[0x20]) - ld(x[0x1f])) >> 4) + ld(x[0x1f]))
+        x[0x20] = lim(mpy(x[0x20], GL_DECAY))
         for ch, (dw, ds, dr, wph, fph, az) in enumerate((
                 (0x06, 0x08, x[0x0c], x[0x0a], x[0x0b], 0),
                 (0x07, 0x09, drift_r, x[0x0a] + off, x[0x0b] + 2 * off, lim(mpy(wide, AZ))))):
@@ -199,23 +200,23 @@ class Model:
             if x[0x1d] <= 0:
                 x[0x1d] = 0
                 x[0x1e] = 0x7fffff
-        elif r_gap - more(lim(mpy(x[0x25], GAPP)), 3) < 0:
+        elif r_gap - more(lim(mpy(lim(mpy(x[0x25], x[0x25])), GAPP)), 3) < 0:
             x[0x1d] = GAP_LEN + hi(mpy(r_glen, GAP_RANGE))
             x[0x1e] = lim(ld(0x7fffff) - mpy(r_gdep, GAP_DEPTH))
-        if r_gl - more(lim(mpy(x[0x2a], GLP)), 2) < 0:
+        if r_gl - more(lim(mpy(lim(mpy(x[0x2a], x[0x2a])), GLP)), 2) < 0:
             if r_gp & 0x400000:
-                x[0x1f] = lim(mpy(lim(w56((ld(r_gp) - ld(0x600000)) << 2)), HICCUP))
+                x[0x20] = lim(mpy(lim(w56((ld(r_gp) - ld(0x600000)) << 2)), HICCUP))
             elif x[0x1d] == 0:
                 x[0x1d] = GAP_LEN + hi(mpy(r_gp, 882))
                 x[0x1e] = CONTACT
-        if r_dust - more(lim(mpy(x[0x29], DUSTP)), 3) < 0:
+        if r_dust - more(lim(mpy(lim(mpy(x[0x29], x[0x29])), DUSTP)), 3) < 0:
             x[0x18] = lim(mpy(lim(w56((ld(r_damp) - ld(0x400000)) << 1)), lim(mpy(x[0x29], CLICK))))
         # ---- the runs: each knob's gain walks a 16th of the way a sample (none snaps but at the first call)
         if x[0x2e] == 0:
             x[0x12], x[0x16] = drv, x[0x26]
             x[0x2e] = 1
         x[0x13] = lim(w56((ld(drv) - ld(x[0x12])) >> 4))
-        x[0x15] = lim(w56((ld(x[0x1e]) - ld(x[0x14])) >> 6))
+        x[0x15] = lim(w56((ld(x[0x1e]) - ld(x[0x14])) >> 9))
         x[0x17] = lim(w56((ld(x[0x26]) - ld(x[0x16])) >> 4))
         # truncating one-poles and the click's decay can stick a few LSB off zero: within SNAP (-102 dBFS) they are zero
         for wd in (0x0e, 0x0f, 0x10, 0x11, 0x18):
@@ -228,7 +229,9 @@ class Model:
         v = x[0x03] & 0xffffff
         pr = s24(v) * LCG_A
         x[0x03] = s24((pr & 0xffffff) + LCG_C)
-        noise = (s24(x[0x03]), s24(pr >> 24))
+        nl, nr = s24(x[0x03]), s24(pr >> 24)
+        noise = (hi((ld(nl) + ld(x[0x19])) >> 1), hi((ld(nr) + ld(x[0x2f])) >> 1))   # softened: each word with the last
+        x[0x19], x[0x2f] = nl, nr
         x[0x12] = lim(ld(x[0x12]) + ld(x[0x13]))
         x[0x14] = lim(ld(x[0x14]) + ld(x[0x15]))
         x[0x16] = lim(ld(x[0x16]) + ld(x[0x17]))
@@ -246,13 +249,13 @@ class Model:
             w = hi(mpy(lim(ld(y1) - ld(y0)), f) + ld(y0))
             a = lim(w56(mpy(w, x[0x12]) << 2))                       # the drive, x 4
             s = lim(ld(a) - mpy(lim(mpy(lim(mpy(a, a)), a)), THIRD))  # the tape's cubic
-            s = lim(ld(s) + mpy(noise[ch], x[0x1c]))                  # hiss, on the tape
+            s = lim(ld(s) + mpy(noise[ch], x[0x1c]) + ld(x[0x18]))    # hiss and crackle, on the tape
             lp = 0x0e + ch
             x[lp] = hi(mpy(lim(ld(s) - ld(x[lp])), x[0x1a]) + ld(x[lp]))   # playback's top
             bp = 0x10 + ch
             x[bp] = hi(mpy(lim(ld(x[lp]) - ld(x[bp])), CBUMP) + ld(x[bp]))  # the head bump
             t = lim(ld(x[lp]) + mpy(x[bp], x[0x1b]))
-            t = lim(mpy(t, x[0x14]) + ld(x[0x18]))                    # dropouts, then crackle
+            t = lim(mpy(t, x[0x14]))                                  # dropouts
             out.append(lim(ld(dry) + mpy(lim(ld(t) - ld(dry)), x[0x16])))
         x[0x02] = (p + 1) % RING
         return tuple(out)

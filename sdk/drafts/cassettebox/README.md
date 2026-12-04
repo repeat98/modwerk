@@ -4,12 +4,12 @@ Version 0.1.0-experimental · by @jrs1717 · a draft: bit for bit against its mo
 
 ## Overview
 
-Cassettebox is an '80s cassette deck for an audio track's FX1 or FX2 slot. It puts the track on a short tape and plays it back through a moving head:
+Cassettebox is an '80s cassette deck, or an aged VHS tape's sound, for an audio track's FX1 or FX2 slot. It puts the track on a short tape and plays it back through a moving head:
 - **The speed wanders:** DRFT sways and wanders slowly, FLUT adds the fast shimmering wobble.
 - **The tape colours it:** DRIV saturates it, and the playback rolls off the top and lifts a bump in the lows.
 - **The tape is imperfect:** HISS and DUST (crackle) ride on it, GAPS brings dropouts, and GLCH brings speed hiccups and lost head contact.
 
-DECK picks the machine: STUDIO, a good deck; HOME, a home stereo; or POCKET, a pocket recorder. WIDE parts the left and right channels, and TONE darkens the top. AGE wears the tape while it plays, as a loop recorded over again and again: the top fades, the hiss and crackle grow, dropouts come more often and the speed grows less steady. MIX blends the tape with the dry track.
+DECK picks the machine: STUDIO, a good deck; HOME, a home stereo; POCKET, a pocket recorder; or VHS, the sound of an old videotape. WIDE parts the left and right channels, and TONE darkens the top. AGE wears the tape while it plays, as a loop recorded over again and again: the top fades, the hiss and crackle grow, dropouts come more often and the speed grows less steady. MIX blends the tape with the dry track.
 
 ## Controls
 
@@ -18,13 +18,13 @@ DECK picks the machine: STUDIO, a good deck; HOME, a home stereo; or POCKET, a p
 | Main | A | DRFT | 0-127 | 32 | Drift: the tape speed's slow sway and wander. 0 is steady. |
 | Main | B | FLUT | 0-127 | 24 | Flutter: the fast shimmering wobble. |
 | Main | C | DRIV | 0-127 | 32 | Drive: saturation and compression, the tape pushed harder (and louder). |
-| Main | D | HISS | 0-127 | 24 | Tape hiss, shaped by the deck. |
-| Main | E | GAPS | 0-127 | 0 | Dropouts: how often the level dips and muffles, as on creased or worn tape. |
+| Main | D | HISS | 0-127 | 16 | Tape hiss, shaped by the deck. |
+| Main | E | GAPS | 0-127 | 0 | Dropouts: how often the level dips and muffles, as on creased or worn tape. Rare at low settings, frequent near 127. |
 | Main | F | MIX | 0-127 | 127 | Dry/tape blend. 127 is the tape alone, 0 the dry track. |
-| Setup | A | DECK | STUDIO, HOME, POCKET | HOME | The machine: its tone, head bump, saturation, hiss and how steady it runs. STUDIO is clean and steady, HOME duller with more hiss and a little warble, POCKET narrow, hissy, fluttery and crunchy. |
+| Setup | A | DECK | STUDIO, HOME, POCKET, VHS | HOME | The machine: its tone, head bump, saturation, hiss and how steady it runs. STUDIO is clean and steady, HOME duller with more hiss and a little warble, POCKET narrow, hissy, fluttery and crunchy, VHS an aged videotape: thin lows, a muffled top and a slow, deep warble. |
 | Setup | B | WIDE | 0-127 | 32 | Stereo: left and right drift and flutter apart, and the right head sits slightly misaligned. |
-| Setup | C | DUST | 0-127 | 0 | Crackle and clicks. |
-| Setup | D | GLCH | 0-127 | 0 | Glitches: now and then a speed hiccup or a moment of lost head contact. |
+| Setup | C | DUST | 0-127 | 0 | Crackle: soft pops, an occasional tick at low settings and a steady crackle near 127. |
+| Setup | D | GLCH | 0-127 | 0 | Glitches: now and then a speed swoop or a moment of lost head contact. Rare at low settings. |
 | Setup | E | TONE | 0-127 | 0 | Darkens the top end, as worn heads or a cheap copy do. 0 is the deck's own. |
 | Setup | F | AGE | 0-127 | 0 | Wear over time. 0 keeps the tape fresh; higher wears it faster, about 95 s to worn out at 127 and about 3 minutes at 64. The tape starts fresh when the effect is picked, the Part reloads or AGE goes back to 0. |
 
@@ -36,7 +36,7 @@ Select an audio track, hold FUNC and press FX1 (or FX2), turn LEVEL to CASSETTEB
 
 1. Put Cassettebox on FX1 of a track playing a pad, a drum loop or a whole mix. At the defaults it is a HOME deck with a little warble and hiss.
 2. Raise DRFT and FLUT for a seasick warble, and DRIV to push the tape into saturation.
-3. Hold FUNC and press FX1, and try DECK on STUDIO and POCKET.
+3. Hold FUNC and press FX1, and try DECK on STUDIO, POCKET and VHS.
 4. Raise GAPS, DUST and GLCH for a worn, dropout-prone tape.
 5. Turn AGE up and let the pattern play: over a minute or two the tape wears, darker, noisier and less steady.
 
@@ -62,5 +62,5 @@ None yet.
 
 ## Develop
 
-- Hear it: `npm run module:dev -- cassettebox --cycles 240 --cycles-kind executed --state 88 --buffer 1024 --slots both`.
+- Hear it: `npm run module:dev -- cassettebox --cycles 286 --cycles-kind executed --state 96 --buffer 1024 --slots both`.
 - Check it: `npm run module:doctor -- --draft cassettebox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.

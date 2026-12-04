@@ -15,10 +15,10 @@
   "presentation": {
     "label": "CASS",
     "family": "Tape",
-    "summary": "An '80s cassette deck on FX1 or FX2: drift and flutter, tape saturation, hiss, crackle, dropouts and glitches, three decks, and tape that wears as it plays.",
-    "overview": "Cassettebox puts the track on a short tape and plays it back through a moving head. DRFT and FLUT bend the speed, DRIV saturates the tape, and the playback rolls off the top and lifts a bump in the lows. HISS and DUST ride on it, and GAPS and GLCH bring dropouts, speed hiccups and lost head contact. DECK picks the machine: STUDIO, HOME or POCKET. WIDE parts the channels, TONE darkens the top, and AGE wears the tape while it plays, as a loop recorded over again and again. MIX blends the tape with the dry track, which is read at the tape's centre delay so the two never comb.",
+    "summary": "An '80s cassette deck, or an aged VHS tape's sound, on FX1 or FX2: drift and flutter, tape saturation, hiss, crackle, dropouts and glitches, and tape that wears as it plays.",
+    "overview": "Cassettebox puts the track on a short tape and plays it back through a moving head. DRFT and FLUT bend the speed, DRIV saturates the tape, and the playback rolls off the top and lifts a bump in the lows. HISS and DUST ride on it, and GAPS and GLCH bring dropouts, speed hiccups and lost head contact. DECK picks the machine: STUDIO, HOME, POCKET, or VHS for an aged videotape's narrow, warbly sound. WIDE parts the channels, TONE darkens the top, and AGE wears the tape while it plays, as a loop recorded over again and again. MIX blends the tape with the dry track, which is read at the tape's centre delay so the two never comb.",
     "highlights": [
-      "Three decks: STUDIO, HOME and POCKET",
+      "Four decks: STUDIO, HOME, POCKET and VHS",
       "Drift, flutter, saturation and a head bump, with hiss and crackle on the tape",
       "Dropouts, speed hiccups and lost head contact, as often as you like",
       "AGE wears the tape as it plays: duller, noisier and less steady over time",
@@ -53,7 +53,7 @@
     },
     {
       "name": "HISS",
-      "default": 24,
+      "default": 16,
       "count": 128,
       "doc": "Tape hiss, shaped by the deck; 0 none.",
       "labels": null
@@ -75,12 +75,13 @@
     {
       "name": "DECK",
       "default": 1,
-      "count": 3,
-      "doc": "The machine: STUDIO (a good deck), HOME (a home stereo) or POCKET (a pocket recorder).",
+      "count": 4,
+      "doc": "The machine: STUDIO (a good deck), HOME (a home stereo), POCKET (a pocket recorder) or VHS (an aged videotape's sound).",
       "labels": [
         "STUDIO",
         "HOME",
-        "POCKET"
+        "POCKET",
+        "VHS"
       ]
     },
     {

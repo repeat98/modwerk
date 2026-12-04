@@ -4,11 +4,11 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## In dsp_host (not hardware evidence)
 
-`python3 -B verify.py`, 4 December 2026: every gate passes. The engine matches `reference.py` bit for bit at every DECK (its defaults, its dearest, every knob at 127), each knob alone at 127, every knob swept, AGE wearing the tape for 12 s, a trig split every block, an LFO's fraction bits, garbage state, two seeds and an FX1-sized slot. MIX 0 is the track exactly, 256 samples late. With HISS and DUST at 0, silence in gives exact silence out and a burst's tail ends in exact silence at every DECK. `python3 -B test_reference.py`: 15/15.
+`python3 -B verify.py`, 4 December 2026: every gate passes. The engine matches `reference.py` bit for bit at every DECK (its defaults, its dearest, every knob at 127), each knob alone at 127, every knob swept, AGE wearing the tape for 12 s, a trig split every block, an LFO's fraction bits, garbage state, two seeds and an FX1-sized slot. MIX 0 is the track exactly, 256 samples late. With HISS and DUST at 0, silence in gives exact silence out and a burst's tail ends in exact silence at every DECK. `python3 -B test_reference.py`: 18/18.
 
 ## On the unit
 
-Not tested.
+1. 4 December 2026, the author's MKII on development twin 117eb07f of base ddb56b72 (OS 1.40C), two RAM trials of 120 s with `npm run module:dev -- cassettebox --cycles 271 --cycles-kind executed --state 88 --buffer 1024 --slots both` on T1 FX1, each rolled back with no crash, stall, freeze or skipped track logged. Reported, with GAPS, DUST and GLCH varied: "Lots of clicking and background noise"; DUST "seemed extreme vs a more subtle dust on a cassette or tape". Changed, with the author's OK: hiss 8 dB lower, softened (each noise word averaged with the last) and HISS's default 16; crackle much rarer at low settings (the knob squared, at most about 20 pops a second at 127), quieter, and through playback's low-pass; dropouts and glitches rarer at low settings (squared) with the dropout gain gliding over about 10 ms; the speed hiccup a glide; the drift's wander slower; the random source's taps made maximal (it had cycled every 4,599 steps). The author also asked for aged VHS sound: DECK gained VHS (narrow, a low cut in place of the head bump, a slow deep warble, more hiss). Not yet trialled on the unit.
 
 ## Stock flows
 
@@ -20,4 +20,4 @@ Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour (d
 
 ## Performance
 
-`python3 -B perf.py` in dsp_host, then `npm run perf:audit -- check evidence/performance.json --stamp`, 4 December 2026: static loop 219 words; measured unsplit 235.9 to 236.4, worst 270.6 (the dearest POCKET setting with a split of 1 frame); stress clean (eight instances, per-core peaks 1081.6 and 1011.6, 0 clobbers, 0 stray writes). 0.86x SPRING REV (314.19).
+`python3 -B perf.py` in dsp_host, then `npm run perf:audit -- check evidence/performance.json --stamp`, 4 December 2026: static loop 233 words; measured unsplit 250.9 to 251.4, worst 285.6 (the moving pattern with a split of 1 frame); stress clean (eight instances, per-core peaks 1143.3 and 1073.2, 0 clobbers, 0 stray writes). 0.91x SPRING REV (314.19).

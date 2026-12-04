@@ -44,12 +44,12 @@ class Constants(unittest.TestCase):
         self.assertEqual(R.CBUMP, round((1 - math.exp(-2 * math.pi * 110 / R.FS)) * R.Q))
         self.assertEqual(R.HFC[1], round((1 - math.exp(-2 * math.pi * 8500 / R.FS)) * R.Q))
         self.assertEqual(R.WOWR[0], round(0.55 * 16 / R.FS * R.Q))
-        self.assertEqual(R.HISSB[2], round(10 ** (-38 / 20) * R.Q))
+        self.assertEqual(R.HISSB[2], round(10 ** (-46 / 20) * R.Q))
 
     def test_words_fit(self):
         for w in (R.THIRD, R.TONE_K, R.WEAR_HF, R.WEAR_DRV, R.DRVR, R.CLICK, R.CDECAY, R.GL_DECAY, R.CONTACT, R.GAP_DEPTH,
                   R.CBUMP, R.LCG_C, R.LFSR_TAPS, *R.WOWD, *R.FLTD, *R.WOWR, *R.FLTR, *R.DRVB, *R.HISSB, *R.HFC, *R.BUMP):
-            self.assertTrue(0 <= w <= 0xffffff, hex(w))
+            self.assertTrue(-0x800000 <= w <= 0xffffff, hex(w))
         self.assertLess(R.LCG_A, 0x800000)
 
     def test_ring_and_delays(self):
@@ -58,10 +58,18 @@ class Constants(unittest.TestCase):
         self.assertGreaterEqual(R.DMIN >> 12, 2)
         # the largest swing never reaches the clamp: full wear doubles drift and flutter; the sine swings the drift, the
         # wander half of it, then flutter, the largest hiccup and WIDE's azimuth
-        for d in range(3):
+        for d in range(len(R.DECKS)):
             swing = (2 * R.WOWD[d] + R.WOWD[d] + 2 * R.FLTD[d] + R.HICCUP + R.AZ) >> 12
             self.assertLessEqual(swing, R.D0 - (R.DMIN >> 12), R.DECKS[d])
             self.assertLessEqual(R.D0 + swing, R.DMAX >> 12, R.DECKS[d])
+
+    def test_the_random_source_is_maximal(self):
+        # a short cycle would make some events impossible: the LFSR must not repeat within a million steps
+        m = R.Model()
+        start = m.x[0x05]
+        for _ in range(1 << 20):
+            m.rand()
+            self.assertNotEqual(m.x[0x05], start)
 
     def test_sine(self):
         for k in range(16):
@@ -88,12 +96,12 @@ class Behaviour(unittest.TestCase):
 
     def test_the_tail_ends_in_exact_silence(self):
         x = noise(2, 4410) + [0] * (16 * 6000)
-        for d in range(3):
+        for d in range(4):
             l, r, _m = R.render(x, x, {0: knobs((127,) * 12, hiss=0, dust=0, deck=d)})
             self.assertFalse(any(l[-22050:] + r[-22050:]), R.DECKS[d])
 
     def test_every_knob_changes_the_sound(self):
-        x = tone()
+        x = tone(n=16 * 8000)   # long enough for the rarer events (GAPS, GLCH and DUST go by the knob squared)
         base = R.render(x, x, {0: knobs(QUIET, deck=1)})[:2]
         for name in R.KNOBS:
             if name in ("MIX", "DECK"):
@@ -103,12 +111,20 @@ class Behaviour(unittest.TestCase):
 
     def test_decks_differ(self):
         x = noise(3)
-        outs = [R.render(x, x, {0: knobs(deck=d)})[0] for d in range(3)]
-        self.assertEqual(len({tuple(o) for o in outs}), 3)
+        outs = [R.render(x, x, {0: knobs(deck=d)})[0] for d in range(4)]
+        self.assertEqual(len({tuple(o) for o in outs}), 4)
         # POCKET is the darkest: least energy in the sample-to-sample differences
         hf = [energy([b - a for a, b in zip(o, o[1:])]) / energy(o) for o in outs]
         self.assertGreater(hf[0], hf[1])
         self.assertGreater(hf[1], hf[2])
+        # VHS is thin: the least energy below 150 Hz for its level
+        lows = []
+        for o in outs:
+            import numpy as np
+            sp = np.abs(np.fft.rfft(np.array(o, float))) ** 2
+            f = np.fft.rfftfreq(len(o), 1 / R.FS)
+            lows.append(sp[f < 150].sum() / sp.sum())
+        self.assertEqual(min(range(4), key=lambda d: lows[d]), 3)
 
     def test_wide_parts_the_channels(self):
         x = tone()
@@ -143,12 +159,37 @@ class Behaviour(unittest.TestCase):
         m = R.Model()
         dips = hiccups = 0
         row = R.pblock(knobs(QUIET, gaps=127, glch=127))
-        for _ in range(4000):
+        for _ in range(20000):
             m.call([(0, 0)] * 16, row)
             dips += m.x[0x1e] < 0x7fffff
-            hiccups += m.x[0x1f] != 0
-        self.assertGreater(dips, 100)
-        self.assertGreater(hiccups, 10)
+            hiccups += abs(m.x[0x1f]) > 4096   # the head more than a sample off its course
+        self.assertGreater(dips, 1000)
+        self.assertGreater(hiccups, 20)
+
+    def test_events_are_rare_at_low_settings(self):
+        # by the knob squared: at 16 a dropout starts about 64 times less often than at 127
+        def starts(gaps):
+            m, n, prev = R.Model(), 0, 0
+            row = R.pblock(knobs(QUIET, gaps=gaps))
+            for _ in range(40000):
+                m.call([(0, 0)] * 16, row)
+                n += m.x[0x1d] > prev
+                prev = m.x[0x1d]
+            return n
+        hi, lo = starts(127), starts(16)
+        # at 127 a running dropout holds off the next, so the ratio stays under the squared 64
+        self.assertGreater(hi, 15 * max(lo, 1))
+
+    def test_dropouts_glide(self):
+        # a dip moves the gain at most about a 512th of the way a sample: no click
+        m = R.Model()
+        row = R.pblock(knobs(QUIET, gaps=127, glch=127))
+        worst = 0
+        for _ in range(20000):
+            before = m.x[0x14]
+            m.call([(0, 0)] * 16, row)
+            worst = max(worst, abs(m.x[0x14] - before))
+        self.assertLess(worst, 0x7fffff * 16 // 512 + 64)
 
     def test_the_head_stays_in_its_line(self):
         x = noise(4, 16 * 3000)

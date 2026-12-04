@@ -39,16 +39,16 @@ def static(asm):
 
 
 def moving(blocks, seed=1):
-    """Every slot swept by triangles an eighth of a turn apart (DECK 0-2 by its steps), everything jumped at random
+    """Every slot swept by triangles an eighth of a turn apart (DECK 0-3 by its steps), everything jumped at random
     every 37 blocks."""
     rnd = random.Random(seed)
     rows = {}
     for b in range(blocks):
         row = [min(127, 128 - abs(((b + 32 * k) % 256) - 128)) for k in range(12)]
-        row[R.DECK_SLOT] = (b // 128) % 3
+        row[R.DECK_SLOT] = (b // 128) % 4
         if b % 37 == 0:
             row = [rnd.randrange(128) for _ in range(12)]
-            row[R.DECK_SLOT] = rnd.randrange(3)
+            row[R.DECK_SLOT] = rnd.randrange(4)
         rows[b] = tuple(row)
     return rows
 

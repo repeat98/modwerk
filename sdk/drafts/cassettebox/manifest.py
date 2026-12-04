@@ -3,7 +3,7 @@
 The track goes onto a short tape (a 1,024-word ring in its slot's buffer) and plays back through a moving head:
 DRFT (a slow drift and wander) and FLUT (fast flutter) bend the speed, DRIV saturates the tape, the playback rolls
 off the top and lifts a head bump, HISS and DUST (crackle) ride on it, GAPS (dropouts) and GLCH (speed hiccups and
-lost head contact) come and go. DECK picks the machine (STUDIO, HOME, POCKET), WIDE parts the channels, TONE
+lost head contact) come and go. DECK picks the machine (STUDIO, HOME, POCKET, or VHS for an aged videotape's sound), WIDE parts the channels, TONE
 darkens it, and AGE wears the tape while it plays, as a loop recorded over again and again. MIX blends the tape
 with the dry track, read at the tape's centre delay (5.8 ms) so the two never comb.
 
@@ -27,7 +27,7 @@ MODULE = Module(
     name="cassettebox",
     key="CASSETTEBOX",
     kind=Kind.DSP_EFFECT,
-    doc="'80s cassette effect on FX1 or FX2: drift, flutter, saturation, hiss, dropouts and tape wear.",
+    doc="'80s cassette and VHS tape effect on FX1 or FX2: drift, flutter, saturation, hiss, dropouts and tape wear.",
     category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
     proof=Proof.RENDER,
     proof_note="verify.py bit-exact against reference.py in dsp_host; not yet run on a unit",
@@ -54,8 +54,8 @@ MODULE = Module(
               doc="dropouts: how often the level dips and muffles, as on creased or worn tape; 0 none"),
         Param(b"MIX", D["MIX"], 128, active=True, formatter=P,
               doc="dry/tape blend; 127 the tape alone, 0 the dry track (5.8 ms late, as the tape is)"),
-        Param(b"DECK", D["DECK"], 3, active=True, formatter=S, labels=_ref.DECKS,
-              doc="the machine: STUDIO (a good deck), HOME (a home stereo) or POCKET (a pocket recorder)"),
+        Param(b"DECK", D["DECK"], 4, active=True, formatter=S, labels=_ref.DECKS,
+              doc="the machine: STUDIO (a good deck), HOME (a home stereo), POCKET (a pocket recorder) or VHS (an aged videotape's sound)"),
         Param(b"WIDE", D["WIDE"], 128, active=True, formatter=P,
               doc="stereo: left and right drift and flutter apart, the right head slightly misaligned"),
         Param(b"DUST", D["DUST"], 128, active=True, formatter=P,
