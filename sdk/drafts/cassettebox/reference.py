@@ -80,8 +80,10 @@ CONTACT = 0x0ccccd      # a lost head contact leaves 0.1
 WIDE_PH = 0x200000      # WIDE 127 puts the right channel's drift a quarter cycle and its flutter half a cycle away
 AZ = 3 << 12            # and its head 3 samples late (misaligned azimuth)
 LCG_A, LCG_C = 1664525, 0x6ef35f
-WEAR_BASE = ((0x24, 16 << 16), (0x25, 20 << 16), (0x29, 20 << 16), (0x2a, 10 << 16))   # what full wear adds to
+WEAR_BASE = ((0x24, 16 << 16), (0x25, 24 << 16), (0x29, 20 << 16), (0x2a, 10 << 16))   # what full wear adds to
 #   HISS, GAPS, DUST and GLCH on its own (a worn tape hisses, drops out, crackles and glitches even from 0)
+HFSAT = 0x600000        # loud highs dull out: at full level and DRIV 127 the top's coefficient falls to 0.25
+BREATH, BREATH_R = 0x2ccccd, 0x533333   # the hiss breathes with the level: 0.35 in silence, whole at full level
 SNAP = 64               # a filter state or click this close to zero is zero (once a call)
 LFSR_TAPS = 0xe10000       # x^24 + x^23 + x^22 + x^17 + 1, maximal: period 2^24 - 1
 SEED = 0x2b1d5f
@@ -116,7 +118,7 @@ class Model:
     block p (offset -> word) and returns [(left, right)]."""
 
     def __init__(self, base=0x4000):
-        self.x = [0] * 0x60
+        self.x = [0] * 0x64
         self.ring = [0] * RING
         x = self.x
         x[0x00] = base
@@ -168,16 +170,26 @@ class Model:
         wear = x[0x04]
         for kw, base in WEAR_BASE:                                # wear's own share of the artifacts
             x[kw] = lim(ld(x[kw]) + mpy(wear, base))
-        more = lambda v, n3: lim(ld(v) + n3 * mpy(v, wear))      # v (1 + n3 wear)
+        # g (Q22): with AGE 0 the knobs apply at once (1); above, a fresh tape starts clean and each artifact grows
+        # with wear (2 wear), reaching its knob at half wear and twice it worn out
+        x[0x01] = 0x400000 if x[0x2c] == 0 else wear
+        more = lambda v: lim(w56(mpy(v, x[0x01]) << 1))          # v g
+        # the level: the call's loudest left input (halved, $60) into a follower ($61), quick up and slow down
+        p2 = lim(w56(ld(x[0x60]) << 1))
+        x[0x61] = hi(((ld(p2) - ld(x[0x61])) >> (2 if p2 > x[0x61] else 6)) + ld(x[0x61]))
+        x[0x60] = 0
+        env = x[0x61]
         # ---- the deck's figures this call
         drv = lim(ld(DRVB[deck]) + mpy(x[0x23], DRVR) + mpy(wear, WEAR_DRV))
-        hiss = more(lim(mpy(x[0x24], HISSB[deck])), 3)
-        tonef = lim(ld(0x7fffff) - mpy(x[0x2b], TONE_K))
+        hiss = more(lim(mpy(x[0x24], HISSB[deck])))
+        tonef = lim(ld(0x7fffff) - mpy(more(x[0x2b]), TONE_K))
         wearf = lim(ld(0x7fffff) - mpy(wear, WEAR_HF))
         chf = lim(mpy(lim(mpy(lim(mpy(HFC[deck], tonef)), wearf)), x[0x14]))   # muffled as a dropout dips
+        chf = lim(mpy(chf, lim(ld(0x7fffff) - mpy(env, lim(mpy(x[0x23], HFSAT))))))   # loud highs dull out
+        hiss = lim(mpy(hiss, lim(ld(BREATH) + mpy(env, BREATH_R))))                  # the hiss breathes
         x[0x1a], x[0x1b], x[0x1c] = chf, BUMP[deck], hiss
-        wowd = more(lim(mpy(x[0x21], WOWD[deck])), 1)
-        fltd = more(lim(mpy(x[0x22], FLTD[deck])), 1)
+        wowd = more(lim(mpy(x[0x21], WOWD[deck])))
+        fltd = more(lim(mpy(x[0x22], FLTD[deck])))
         # ---- nine random words a call, always in this order
         r_dl, r_dr, r_gap, r_glen, r_gdep, r_dust, r_damp, r_gl, r_gp = (self.rand() for _ in range(9))
         # ---- the speed: drift (a slow sine and a wandering random), flutter, a hiccup; WIDE parts the channels
@@ -204,16 +216,16 @@ class Model:
             if x[0x1d] <= 0:
                 x[0x1d] = 0
                 x[0x1e] = 0x7fffff
-        elif r_gap - more(lim(mpy(lim(mpy(x[0x25], x[0x25])), GAPP)), 3) < 0:
+        elif r_gap - more(lim(mpy(lim(mpy(x[0x25], x[0x25])), GAPP))) < 0:
             x[0x1d] = GAP_LEN + hi(mpy(r_glen, GAP_RANGE))
             x[0x1e] = lim(ld(0x7fffff) - mpy(r_gdep, GAP_DEPTH))
-        if r_gl - more(lim(mpy(lim(mpy(x[0x2a], x[0x2a])), GLP)), 2) < 0:
+        if r_gl - more(lim(mpy(lim(mpy(x[0x2a], x[0x2a])), GLP))) < 0:
             if r_gp & 0x400000:
                 x[0x20] = lim(mpy(lim(w56((ld(r_gp) - ld(0x600000)) << 2)), HICCUP))
             elif x[0x1d] == 0:
                 x[0x1d] = GAP_LEN + hi(mpy(r_gp, 882))
                 x[0x1e] = CONTACT
-        if r_dust - more(lim(mpy(lim(mpy(x[0x29], x[0x29])), DUSTP)), 3) < 0:
+        if r_dust - more(lim(mpy(lim(mpy(x[0x29], x[0x29])), DUSTP))) < 0:
             x[0x18] = lim(mpy(lim(w56((ld(r_damp) - ld(0x400000)) << 1)), lim(mpy(x[0x29], CLICK))))
         # ---- the runs: each knob's gain walks a 16th of the way a sample (none snaps but at the first call)
         if x[0x2e] == 0:
@@ -242,6 +254,7 @@ class Model:
         x[0x18] = lim(mpy(x[0x18], CDECAY))
         p = x[0x02]
         out = []
+        x[0x60] = max(x[0x60], abs(left) >> 1)    # the level follower's peak (halved: abs(-1) fits)
         for ch, inp in enumerate((left, right)):
             o = OFFS[ch]
             ring[(p + o) % RING] = inp

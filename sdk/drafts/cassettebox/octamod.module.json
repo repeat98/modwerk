@@ -19,9 +19,9 @@
     "overview": "Cassettebox puts the track on a short tape and plays it back through a moving head. DRFT and FLUT bend the speed, DRIV saturates the tape, and the playback rolls off the top and lifts a bump in the lows. HISS and DUST ride on it, and GAPS and GLCH bring dropouts, speed hiccups and lost head contact. DECK picks the machine: STUDIO, HOME, POCKET, or VHS for an aged videotape's narrow, warbly sound. WIDE parts the channels, TONE darkens the top, and AGE wears the tape while it plays, as a loop recorded over again and again. MIX blends the tape with the dry track, which is read at the tape's centre delay so the two never comb.",
     "highlights": [
       "Four decks: STUDIO, HOME, POCKET and VHS",
-      "Drift, flutter, saturation and a head bump, with hiss and crackle on the tape",
-      "Dropouts, speed hiccups and lost head contact, as often as you like",
-      "AGE wears the tape as it plays: duller, noisier and less steady over time",
+      "Drift, flutter, saturation and a head bump; loud highs dull out and the hiss breathes, as on real tape",
+      "Dropouts, speed swoops, lost head contact and soft crackle, rare at low settings",
+      "AGE: the tape starts clean and degrades toward your knob settings, then beyond",
       "Runs on FX1 or FX2"
     ],
     "usage": [
@@ -48,14 +48,14 @@
       "name": "DRIV",
       "default": 32,
       "count": 128,
-      "doc": "Drive: saturation and compression, the tape pushed harder (and louder).",
+      "doc": "Drive: saturation and compression, the tape pushed harder (and louder); loud highs dull out more.",
       "labels": null
     },
     {
       "name": "HISS",
       "default": 16,
       "count": 128,
-      "doc": "Tape hiss, shaped by the deck; 0 none.",
+      "doc": "Tape hiss, shaped by the deck; it breathes with the track, quieter in the gaps; 0 none.",
       "labels": null
     },
     {
@@ -116,7 +116,7 @@
       "name": "AGE",
       "default": 0,
       "count": 128,
-      "doc": "Wear over time: 0 keeps the tape fresh; higher wears it faster (about 95 s to worn out at 127): duller, grainier, hissier, with dropouts, crackle and glitches even from 0.",
+      "doc": "Wear over time: 0 applies the knobs at once; above, the tape starts clean and the artifacts grow toward the knobs (reached at half wear, about 48 s at 127), then on to twice them worn out.",
       "labels": null
     }
   ],

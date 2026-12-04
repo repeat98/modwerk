@@ -4,7 +4,7 @@ The track goes onto a short tape (a 1,024-word ring in its slot's buffer) and pl
 DRFT (a slow drift and wander) and FLUT (fast flutter) bend the speed, DRIV saturates the tape, the playback rolls
 off the top and lifts a head bump, HISS and DUST (crackle) ride on it, GAPS (dropouts) and GLCH (speed hiccups and
 lost head contact) come and go. DECK picks the machine (STUDIO, HOME, POCKET, or VHS for an aged videotape's sound), WIDE parts the channels, TONE
-darkens it, and AGE wears the tape while it plays, as a loop recorded over again and again. MIX blends the tape
+darkens it, and AGE wears the tape while it plays, as a loop recorded over again and again: the tape starts clean and the artifacts grow toward the knobs' positions. MIX blends the tape
 with the dry track, read at the tape's centre delay (5.8 ms) so the two never comb.
 
 verify.py holds engine.asm to reference.py's model bit for bit in dsp_host. Not yet run on a unit.
@@ -47,9 +47,9 @@ MODULE = Module(
         Param(b"FLUT", D["FLUT"], 128, active=True, formatter=P,
               doc="flutter: the fast shimmering wobble; 0 none"),
         Param(b"DRIV", D["DRIV"], 128, active=True, formatter=P,
-              doc="drive: saturation and compression, the tape pushed harder (and louder)"),
+              doc="drive: saturation and compression, the tape pushed harder (and louder); loud highs dull out more"),
         Param(b"HISS", D["HISS"], 128, active=True, formatter=P,
-              doc="tape hiss, shaped by the deck; 0 none"),
+              doc="tape hiss, shaped by the deck; it breathes with the track, quieter in the gaps; 0 none"),
         Param(b"GAPS", D["GAPS"], 128, active=True, formatter=P,
               doc="dropouts: how often the level dips and muffles, as on creased or worn tape; 0 none"),
         Param(b"MIX", D["MIX"], 128, active=True, formatter=P,
@@ -65,7 +65,7 @@ MODULE = Module(
         Param(b"TONE", D["TONE"], 128, active=True, formatter=P,
               doc="darkens the top end, as worn heads or a cheap copy do; 0 the deck's own"),
         Param(b"AGE", D["AGE"], 128, active=True, formatter=P,
-              doc="wear over time: 0 keeps the tape fresh; higher wears it faster (about 95 s to worn out at 127): duller, grainier, hissier, with dropouts, crackle and glitches even from 0"),
+              doc="wear over time: 0 applies the knobs at once; above, the tape starts clean and the artifacts grow toward the knobs (reached at half wear, about 48 s at 127), then on to twice them worn out"),
     ),
 
     dsp=DspSection(

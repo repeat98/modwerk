@@ -25,7 +25,7 @@
 ; 10 (r6+$e 16-23), AGE slot 11 (r6+$e 8-15).
 ;
 ; State (X, offsets from r7; init clears $00..$5f):
-;   $00 the ring's base (Y)   $02 the pointer r5   $03 the hiss LCG (left's noise)   $04 wear (Q23)
+;   $00 the ring's base (Y)   $01 g, the artifacts' share (Q22)   $02 the pointer r5   $03 the hiss LCG (left's noise)   $04 wear (Q23)
 ;   $05 LFSR   $06/$07 each head's d (Q11.12)   $08/$09 its step a sample   $0a drift's phase   $0b flutter's
 ;   $0c/$0d each channel's wander   $0e/$0f playback's low-pass states   $10/$11 the bump's states
 ;   $12/$13 the drive and its step   $14/$15 the dropout gain and its step   $16/$17 MIX and its step
@@ -35,14 +35,15 @@
 ;   $30/$31 drift's and flutter's swings (a call), then each channel's softened noise (a sample)   $32-$3a nine random words   $3b right's noise
 ;   $3c the dry (scratch)   $3d WIDE's phase offset   $3e right's wander
 ;   $40-$5f DECK's tables, four words each: drift, flutter, their rates, drive, hiss, top, bump
-; Nothing above $5f is touched. Every product is the signed mpy/mac x0,y1
+;   $60 the call's loudest left input (halved)   $61 the level follower (loud highs dull, the hiss breathes)
+; Nothing above $63 is touched. Every product is the signed mpy/mac x0,y1
 ; form. Labels are cb and two characters, so none is another's prefix.
 ; CYCLES_FORWARD_BRANCHES
 init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
-        do      #$60,>cbi0
+        do      #$64,>cbi0
         move    a,x:(r5)+
 cbi0:
         nop
@@ -213,7 +214,7 @@ cbw2:
         move    a,x:(r7+$24)
         move    x:(r7+$25),a
         move    x:(r7+$04),x0
-        move    #>$140000,y1
+        move    #>$180000,y1
         mac     x0,y1,a
         move    a,x:(r7+$25)
         move    x:(r7+$29),a
@@ -226,6 +227,33 @@ cbw2:
         move    #>$0a0000,y1
         mac     x0,y1,a
         move    a,x:(r7+$2a)
+; g (Q22) at $01: AGE 0 applies the knobs at once (1); above, a fresh tape starts clean and every artifact grows
+; with wear (2 wear): its knob at half wear, twice it worn out
+        move    x:(r7+$04),a
+        move    x:(r7+$2c),b
+        tst     b
+        move    #>$400000,x0
+        teq     x0,a
+        move    a1,x:(r7+$01)
+; the level: the call's loudest left input (halved, $60) into a follower ($61), a quarter of the way up, a 64th down
+        move    x:(r7+$60),a
+        asl     #1,a,a
+        move    a,x1
+        move    x1,a
+        move    x:(r7+$61),x0
+        cmp     x0,a
+        ble     cbe1
+        sub     x0,a
+        asr     #2,a,a
+        bra     cbe2
+cbe1:
+        sub     x0,a
+        asr     #6,a,a
+cbe2:
+        add     x0,a
+        move    a1,x:(r7+$61)
+        clr     a
+        move    a,x:(r7+$60)
 ; ---- the deck's figures: the drive, the hiss, the top, the bump, the swings
         move    x:(r7+$27),a
         add     #>$50,a
@@ -248,16 +276,17 @@ cbw2:
         move    x:(r7+$24),x0
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$04),y1
-        move    x0,a
-        mpy     x0,y1,b
-        add     b,a
-        add     b,a
-        add     b,a
+        move    x:(r7+$01),y1
+        mpy     x0,y1,a
+        asl     #1,a,a
         move    a,x0
         move    x0,x:(r7+$1c)
-        move    #>$7fffff,a
         move    x:(r7+$2b),x0
+        move    x:(r7+$01),y1
+        mpy     x0,y1,a
+        asl     #1,a,a
+        move    a,x0
+        move    #>$7fffff,a
         move    #>$600000,y1
         mpy     x0,y1,b
         sub     b,a
@@ -281,7 +310,30 @@ cbw2:
         move    a,x0
         move    x:(r7+$14),y1
         mpy     x0,y1,a
+        move    a,x1
+; loud highs dull out: the top x (1 - level x DRIV x HFSAT)
+        move    x:(r7+$23),x0
+        move    #>$600000,y1
+        mpy     x0,y1,a
+        move    a,y1
+        move    x:(r7+$61),x0
+        mpy     x0,y1,b
+        move    #>$7fffff,a
+        sub     b,a
+        move    a,y1
+        move    x1,x0
+        mpy     x0,y1,a
         move    a,x:(r7+$1a)
+; the hiss breathes: x (BREATH + level x BREATH_R)
+        move    x:(r7+$61),x0
+        move    #>$533333,y1
+        mpy     x0,y1,a
+        move    #>$2ccccd,x0
+        add     x0,a
+        move    a,y1
+        move    x:(r7+$1c),x0
+        mpy     x0,y1,a
+        move    a,x:(r7+$1c)
         move    x:(r7+$27),a
         add     #>$5c,a
         move    a1,n1
@@ -296,10 +348,9 @@ cbw2:
         move    x:(r7+$21),x0
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$04),y1
-        move    x0,a
-        mpy     x0,y1,b
-        add     b,a
+        move    x:(r7+$01),y1
+        mpy     x0,y1,a
+        asl     #1,a,a
         move    a,x0
         move    x0,x:(r7+$30)
         move    x:(r7+$27),a
@@ -310,10 +361,9 @@ cbw2:
         move    x:(r7+$22),x0
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$04),y1
-        move    x0,a
-        mpy     x0,y1,b
-        add     b,a
+        move    x:(r7+$01),y1
+        mpy     x0,y1,a
+        asl     #1,a,a
         move    a,x0
         move    x0,x:(r7+$31)
 ; ---- nine random words, always in this order: wander L and R, a dropout's test, length and depth, a click's test and size, a glitch's test and kind
@@ -494,12 +544,9 @@ cbg1:
         move    #>$008000,y1
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$04),y1
-        move    x0,a
-        mpy     x0,y1,b
-        add     b,a
-        add     b,a
-        add     b,a
+        move    x:(r7+$01),y1
+        mpy     x0,y1,a
+        asl     #1,a,a
         move    a,x0
         move    x:(r7+$34),a
         cmp     x0,a
@@ -526,11 +573,9 @@ cbg3:
         move    #>$004000,y1
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$04),y1
-        move    x0,a
-        mpy     x0,y1,b
-        add     b,a
-        add     b,a
+        move    x:(r7+$01),y1
+        mpy     x0,y1,a
+        asl     #1,a,a
         move    a,x0
         move    x:(r7+$39),a
         cmp     x0,a
@@ -569,12 +614,9 @@ cbg6:
         move    #>$010000,y1
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$04),y1
-        move    x0,a
-        mpy     x0,y1,b
-        add     b,a
-        add     b,a
-        add     b,a
+        move    x:(r7+$01),y1
+        mpy     x0,y1,a
+        asl     #1,a,a
         move    a,x0
         move    x:(r7+$37),a
         cmp     x0,a
@@ -708,6 +750,12 @@ cbn4:
         move    #>$000000,n5
         nop
         move    a,y:(r5+n5)
+        abs     a
+        asr     #1,a,a
+        move    x:(r7+$60),x0
+        cmp     x0,a
+        tlt     x0,a
+        move    a1,x:(r7+$60)
         move    #>$ffff00,n5
         nop
         move    y:(r5+n5),a

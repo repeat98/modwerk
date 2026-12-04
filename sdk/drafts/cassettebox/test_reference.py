@@ -151,14 +151,43 @@ class Behaviour(unittest.TestCase):
         z = [(0, 0)] * 16
         row = R.pblock(knobs(QUIET, age=127))
         sound = dips = 0
-        for _ in range(20000):
+        for _ in range(60000):
             out = m.call(z, row)
             sound += any(l for l, _r in out)
             dips += m.x[0x1e] < 0x7fffff
         self.assertGreater(sound, 1000)
         self.assertGreater(dips, 100)
 
-    def test_wear_darkens_and_raises_hiss(self):
+    def test_the_knobs_are_the_destination(self):
+        # AGE above 0: a fresh tape starts clean, reaches the knobs at half wear and twice them worn out
+        def hiss_at(wear, age):
+            m = R.Model()
+            m.x[0x04] = wear
+            m.call([(0, 0)] * 16, R.pblock(knobs(QUIET, hiss=64, age=age)))
+            return m.x[0x1c]
+        at_once = hiss_at(0, 0)
+        self.assertEqual(hiss_at(0, 1), 0)
+        # plus the worn tape's own hiss (16 at full wear): (64 + 8) / 64 at half, (64 + 16) x 2 / 64 worn out
+        self.assertAlmostEqual(hiss_at(0x400000, 1) / at_once, 72 / 64, delta=0.05)
+        self.assertAlmostEqual(hiss_at(0x7fffff, 1) / at_once, 160 / 64, delta=0.08)
+
+    def test_loud_highs_dull_and_the_hiss_breathes(self):
+        # a loud input closes the top (more with DRIV) and lifts the hiss; silence opens the top and lets the hiss fall
+        def figures(level, driv):
+            m = R.Model()
+            amp = int(level * R.Q)
+            row = R.pblock(knobs(QUIET, hiss=64, driv=driv))
+            for _ in range(200):
+                m.call([(amp, amp)] * 16, row)
+            return m.x[0x1a], m.x[0x1c]
+        quiet_top, quiet_hiss = figures(0.0, 127)
+        loud_top, loud_hiss = figures(0.9, 127)
+        loud_top_clean, _ = figures(0.9, 0)
+        self.assertLess(loud_top, quiet_top * 0.5)
+        self.assertEqual(loud_top_clean, quiet_top)
+        self.assertGreater(loud_hiss, quiet_hiss * 2)
+
+    def test_wear_darkens_and_raises_hiss(self):  # noqa: the wear's darkening and hiss's growth
         m = R.Model()
         fresh = (m.x[0x1a], m.x[0x1c])
         row = R.pblock(knobs(age=127, hiss=64))
