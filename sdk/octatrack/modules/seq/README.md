@@ -158,11 +158,11 @@ SEQ is by [ilia-murzinov](https://github.com/ilia-murzinov), MIT
 
 ![SEQ rhythm page on track 1 (MKII hardware capture).](media/seq-rhythm-open.png)
 
-![SEQ Rhythm on an audio track (emulator).](media/seq-rhythm-audio-emulator.png)
+![SEQ Harmony after RIGHT from SRC/PTCH on a STATIC track (MKII).](media/seq-harmony-ptch.png)
 
-![SEQ Harmony on an audio track with RAND selected (emulator).](media/seq-harmony-audio-emulator.png)
+![SEQ on a THRU track with DEST IN A B (MKII).](media/seq-thru-inab.png)
 
-![SEQ Harmony on a MIDI track with RAND selected (emulator).](media/seq-harmony-midi-emulator.png)
+![SEQ on THRU after RIGHT: Harmony stays closed (MKII).](media/seq-thru-harmony-closed.png)
 
 ![SEQ clear menu (emulator).](media/seq-clear-menu-emulator.png)
 
