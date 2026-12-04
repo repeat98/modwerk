@@ -28,8 +28,9 @@
 .firmware-feedback-choice .module-preview .preview-led, .firmware-feedback-thumbnail .preview-controls { display: none; }
 .firmware-feedback-choice .module-preview .signal-art { height: 100%; }
 .firmware-feedback-no-thumbnail { display: grid; place-items: center; width: 70px; height: 60px; color: var(--muted); flex-shrink: 0; }
-.firmware-feedback-choice-copy > .firmware-feedback-result { display: flex; align-items: center; gap: 5px; color: var(--issue-confirmed); font-size: 11px; }
-.firmware-feedback-choice-copy > .firmware-feedback-result.is-working { color: #91d5bd; }
+.firmware-feedback-choice-copy > .firmware-feedback-result { display: flex; align-items: center; gap: 5px; color: var(--text-secondary); font-size: 11px; }
+.firmware-feedback-result svg { flex: none; color: var(--issue-confirmed); }
+.firmware-feedback-result.is-working svg { color: var(--grade-in-use); }
 .firmware-feedback-guide { min-width: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px 0 24px 24px; overscroll-behavior: contain; }
 .firmware-feedback-guide h3 { margin: 0 0 6px; font-size: var(--text-lg); font-weight: 600; letter-spacing: -.2px; }
 .firmware-feedback-dialog .firmware-feedback-summary { color: var(--muted); font-size: 14px; line-height: 1.5; }
@@ -84,9 +85,9 @@
 .firmware-feedback-install li strong { color: var(--text); margin-bottom: 5px; }
 .firmware-feedback-module-guide.is-enlarged .firmware-feedback-screen img { max-height: 540px; }
 .firmware-feedback-collapse { display: flex; gap: 6px; align-items: center; margin-bottom: 16px; color: var(--accent); font-size: 13px; }
-.firmware-feedback-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 24px; padding: 18px; border: 1px dashed #686891; border-radius: var(--radius-md); background: #8785e70b; }
+.firmware-feedback-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 24px; padding: 18px; border: 1px dashed var(--control-border); border-radius: var(--radius-md); }
 .firmware-feedback-preview > div { flex: 1; min-width: 200px; }
-.firmware-feedback-preview strong { font-size: 13px; color: var(--accent-hover); }
+.firmware-feedback-preview strong { font-size: 13px; color: var(--text); }
 .firmware-feedback-preview p { color: var(--muted); font-size: 12px; line-height: 1.7; margin-top: 5px; }
 .firmware-feedback-preview .button { font-size: 12px; }
 .firmware-feedback-preview-notice { flex-basis: 100%; }

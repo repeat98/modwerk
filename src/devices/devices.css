@@ -109,7 +109,6 @@
 .machine-menu a strong { display: block; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .machine-menu a small { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
 .machine-menu-count { margin-left: auto; padding: 2px 6px; border-radius: var(--radius-xs); background: #313131; color: var(--muted) !important; font-size: 11px !important; }
-.machine-menu-count.is-research { background: #2a2c45; color: var(--accent-hover) !important; }
 .machine-menu a > svg { color: var(--accent); }
 .machine-menu a.machine-menu-all { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; color: var(--accent); min-height: 40px; }
 .machine-menu a.machine-menu-all svg { color: var(--accent); }
@@ -155,7 +154,6 @@
 .machine-chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 8px 12px; border: 1px dashed var(--control-border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-secondary); font-size: 13px; min-height: 36px; }
 .machine-chip small { color: var(--muted); font-size: 11px; }
 .machine-chip:hover, .machine-chip:focus-visible { border-color: var(--line-hover); background: var(--surface-hover); }
-.machine-chip.is-research { border-color: var(--accent-line); }
 .configuration-machine-label { padding: 6px 11px 2px; font-size: 11px; color: var(--muted); }
 
 .device-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
