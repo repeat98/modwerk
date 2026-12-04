@@ -1,4 +1,0 @@
-{
-  "about": "Obsolete after base take hooks 69-90 (#2352 on base/octatrack-next). Do not paste into sdk/machines/octatrack/compatibility.json. With empty relations[], npm run modules:compat -- --with cx-osc reports 0 problems: both packages subscribe and no longer meet on ColdFire sites. Pasting the old 22-site group-owned row fails modules:compat (nothing meets at those addresses). Configurator still refuses both via compatibility.conflicts: [\"synth\"].",
-  "relations": []
-}

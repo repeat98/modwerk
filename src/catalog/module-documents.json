@@ -7289,7 +7289,7 @@
         ],
         "uiClaims": [],
         "limitations": [
-          "Cannot combine with FM Synth (synth): same Tim Hastie engine hook surface until base take hooks 63-84 ship and both packages migrate; owner group-owned relation required in compatibility.json at listing.",
+          "Cannot combine with FM Synth (synth): both subscribe to base FM take hooks 69–90; kept apart in the configurator until a unit run beside FM Synth on the hook build shows they can share that surface.",
           "MIDI chromatic soak, power-cycle Keep after listing, and a listening sign-off remain open."
         ]
       },
@@ -7374,7 +7374,7 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "8b2bed4dd6f68ec56975ddd839f8d6c41eca899b460180e29b0df05a8fa698ad",
+          "sourceSha256": "91f21f413c9155375765e52bc4bfc127420deb83e79d42c990677f17f8feb841",
           "imageSha256": "683999d97678d9d364ae8a08984791bf8df76c88bb082f2e9826c0501a2527e5",
           "cycles": [
             {
@@ -7418,7 +7418,7 @@
             "sharedBytes": 30148,
             "maxInstances": 1,
             "totalBytes": 30148,
-            "conditions": "Package bytes from module:dev --build-only f52815ad. Hook footprint is upper-bound placeholder until packages subscribe to base take events 63-84.",
+            "conditions": "Package bytes from module:dev --build-only f52815ad. Hook footprint is upper-bound placeholder until packages subscribe to base take events 69-90.",
             "report": "TESTING.md"
           },
           "hardware": {
