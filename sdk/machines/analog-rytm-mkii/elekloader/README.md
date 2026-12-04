@@ -123,6 +123,13 @@ This base is Modwerk's, not elekloader's core-ar2, and its core work happens her
   (`resources.core`) must stay refused here. Modules still ask for the 0.7 interface (`machine.json`'s
   `sdk.core.version`), so they link on core-ar2 0.7 and older development bases too. `coreDdr` goes by version alone
   (`src/engine/elektron/devices.ts`), so a core from elsewhere numbered 0.7.1 or later would get the same area.
+- **Version 0.7.2** (3 December 2026): a sound keeps 64 bits of mod storage, not 56. The eighth byte lives in the low
+  byte of the live sound's first aftertouch route amount (+0x8d, which stock only holds at 0; `route.s` keeps it from
+  stock's readers and writers as it does the velocity routes') and is stored in the stored sound's +0x65, the low
+  byte of the LFO destination's word, which stock saves as 0 and never loads. The builders give the room by the
+  base's version (`sdk/firmware_builder/store.py`, `src/engine/elektron/store.ts`), so a set on an older base still
+  gets 56 and its layout is unchanged. A sound saved by a set that used the byte and loaded on stock or on another
+  layout reads as stock's: the byte is ignored.
 - **No core-ar2 0.8 or later.** core-ar2 0.8 (elekloader v0.9.0) jumps from the same two lock sites the lock words
   use, `0x40008f98` (row load) and `0x40009216` (lock rebuild). This base cannot take it, an elekloader mod that needs
   0.8 or later does not run on it, and a mod that uses the send bus does not run on core-ar2.

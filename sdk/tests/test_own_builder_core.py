@@ -321,7 +321,15 @@ class Elemod(unittest.TestCase):
 
 class Store(unittest.TestCase):
     def test_allocation_chains(self):
+        # Modwerk's Rytm base gives a sound 64 bits from 0.7.2 on (upstream's cores: 56), so the Rytm is compared on
+        # the cores upstream knows, without a refusal's hint at the newest core's room, and the newer room is pinned on
+        # its own below.
         us, os_ = U['store'], O['store']
+
+        def hintless(result):
+            if result[0] == 'err' and isinstance(result[-1], str):
+                return result[:-1] + (re.sub(r' with core [\d.]+ \(\d+ with core [\d.]+\)$', '', result[-1]),)
+            return result
         rnd = random.Random(5)
         pool = [('m%d' % (i % 4), 'f%d' % i) for i in range(24)]
         for chain in range(160):
@@ -336,10 +344,10 @@ class Store(unittest.TestCase):
                     decls.append((mid, sym) + shapes[sym])
                 if rnd.random() < 0.05:
                     decls.append(decls[0] if decls else ('m1', 'x', 'big', 1))
-                core = rnd.choice([None, '0.2', '0.3', '1.0'])
+                core = rnd.choice(['0.7.1', '0.2', '0.3', '0.7'] if dev == 'analog-rytm-mk2' else [None, '0.2', '0.3', '1.0'])
                 a = outcome(us.allocate, lock_u, decls, dev, core)
                 b = outcome(os_.allocate, lock_o, decls, dev, core)
-                self.assertEqual(a, b)
+                self.assertEqual(hintless(a), hintless(b))
                 count('store allocations')
                 if a[0] == 'ok':
                     new_u, _ = us.allocate(lock_u, decls, dev, core)
@@ -353,15 +361,23 @@ class Store(unittest.TestCase):
                     for _ in range(3):
                         bent = mutate(new_u, rnd)
                         self.assertEqual(outcome(us.check_lock, bent, dev), outcome(os_.check_lock, bent, dev))
-                        self.assertEqual(outcome(us.allocate, bent, decls, dev, core),
-                                         outcome(os_.allocate, bent, decls, dev, core))
+                        self.assertEqual(hintless(outcome(us.allocate, bent, decls, dev, core)),
+                                         hintless(outcome(os_.allocate, bent, decls, dev, core)))
                         count('store lockfile mutations')
         for dev in ('analog-rytm-mk2', 'analog-four-mk2', 'digitakt-mk1'):
             self.assertEqual(us.supports(dev), os_.supports(dev))
             self.assertEqual(outcome(us.fresh, dev), outcome(os_.fresh, dev))
             for split in ({'track': 2, 'pattern': 4}, {'track': 9, 'pattern': 1}):
-                for core in (None, '0.2', '0.3'):
+                for core in ('0.7.1' if dev == 'analog-rytm-mk2' else None, '0.2', '0.3'):
                     self.assertEqual(outcome(us.capacity, dev, split, core), outcome(os_.capacity, dev, split, core))
+        split = {'track': 2, 'pattern': 4}
+        old = os_.capacity('analog-rytm-mk2', split, '0.7.1')
+        for core in (None, '0.7.2', '0.8'):
+            self.assertEqual(os_.capacity('analog-rytm-mk2', split, core), dict(old, sound=64))
+        with self.assertRaisesRegex(os_.ModError, r'has 56 with core 0\.7\.1 \(64 with core 0\.7\.2\)'):
+            os_.allocate(None, [('m', 'f%d' % i, 'sound', 32) for i in range(2)], 'analog-rytm-mk2', '0.7.1')
+        os_.allocate(None, [('m', 'f%d' % i, 'sound', 32) for i in range(2)], 'analog-rytm-mk2', '0.7.2')
+        self.assertEqual(old['sound'], 56)
         for m in ({'storage': 3}, {'storage': [{'sym': '1x', 'scope': 'kit', 'bits': 1}]},
                   {'storage': [{'sym': 'a', 'scope': 'kit', 'bits': True}]}, {'storage': [{'sym': 'a', 'x': 1}]},
                   {'storage': [{'sym': 'a', 'scope': 'k', 'bits': 1}]},

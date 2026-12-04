@@ -182,7 +182,7 @@
   },
   "storage": {
     "scopes": {
-      "sound": "56 bits per sound, in its own spare bytes",
+      "sound": "64 bits per sound on base 0.7.2 or later (56 before), in its own spare bytes",
       "kit": "64 bits per kit",
       "global": "40 bits per global slot",
       "track": "8 x T bits per pattern track (T starts at 2, at most 16 bits)",

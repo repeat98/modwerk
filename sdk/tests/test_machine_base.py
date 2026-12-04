@@ -486,12 +486,12 @@ class MachineBases(unittest.TestCase):
         config = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/base.json").read_text())
         imported = json.loads((APP / "sdk/machines/analog-rytm-mkii/elekloader/core-ar2/mod.json").read_text())
         self.assertEqual(imported["version"], "0.7")
-        self.assertEqual(config["version"], "0.7.1")
+        self.assertEqual(config["version"], "0.7.2")
         self.assertNotIn("version", config["reference"]["keeps"])
         for name, add, leave in machine_base.variants(config):
             with tempfile.TemporaryDirectory() as work:
                 core = machine_base.stage("analog-rytm-mkii", config, pathlib.Path(work), add=add, leave=leave)
-                self.assertEqual(json.loads((core / "mod.json").read_text())["version"], "0.7.1", name)
+                self.assertEqual(json.loads((core / "mod.json").read_text())["version"], "0.7.2", name)
         # a base that names no version keeps its recipe's, and one with nothing to merge stays the imported file
         plain = {key: value for key, value in config.items() if key not in ("version", "common", "add", "dev")}
         with tempfile.TemporaryDirectory() as work:
