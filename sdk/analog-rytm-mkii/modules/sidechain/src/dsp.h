@@ -126,9 +126,9 @@ static inline unsigned sc_quarter_phase(int count, int to_next)
 }
 
 /* RATE: the shape's length, in pulses (24 a quarter): 1/16 .. 4 bars, 1/4 the third */
-#define SC_RATES 7
-#define SC_RATE_QUARTER 2
-static const short sc_rate_pulses[SC_RATES] = { 6, 12, 24, 48, 96, 192, 384 };
+#define SC_RATES 8
+#define SC_RATE_QUARTER 3
+static const short sc_rate_pulses[SC_RATES] = { 3, 6, 12, 24, 48, 96, 192, 384 };
 
 /* The key's hit detector: one block's peak at a time, 16-bit scale. A hit is a peak over SC_HIT_FLOOR that at
  * least doubles the level held from earlier blocks, and comes SC_HIT_GAP blocks or more after the last hit. */

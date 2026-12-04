@@ -42,7 +42,7 @@ int main(void)
         sc_build(t, 0, 0, 0, 30, 0);
         CHECK(t[30] == 0 && t[0] == d[98] && t[128] == t[0], "OFFSET 30: silence 30 points late");
         sc_build(t, 0, 0, 0, 128, 0);
-        CHECK(t[0] == 0 && t[128] == SC_UNITY, "OFFSET 128 is OFFSET 0");
+        CHECK(t[0] == 0 && t[128] == SC_UNITY, "OFFSET 128 (PHASE 127) is OFFSET 0");
     }
     // FLIP: H puts the end first (unity on the beat, silence just before the next); V turns it upside down.
     {
@@ -55,7 +55,8 @@ int main(void)
         sc_build(t, 0, 0, 0, 0, SC_FLIP_H | SC_FLIP_V);
         CHECK(t[0] == 0 && t[127] > 28000 && t[128] == SC_UNITY, "FLIP HV: %d %d", t[0], t[128]);
     }
-    // RATE: a length of 1/16 is 6 pulses; four bars 384.
+    // RATE: 1/32 is 3 pulses, 1/16 6; four bars 384; the default a quarter.
+    CHECK(sc_rate_pulses[0] == 3 && sc_rate_pulses[SC_RATE_QUARTER] == 24 && sc_rate_pulses[SC_RATES - 1] == 384, "rates");
     CHECK(sc_cycle_phase(6, 0, 6) == 0 && abs((int)sc_cycle_phase(3, 0, 6) - 32768) < 4, "1/16 halfway at pulse 3");
     CHECK(abs((int)sc_cycle_phase(192, 0, 384) - 32768) < 4, "four bars halfway at pulse 192");
     // The knobs together never leave 0..unity.

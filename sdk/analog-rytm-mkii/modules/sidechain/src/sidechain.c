@@ -72,6 +72,7 @@
 #define VOICES 8
 #define TRACKS 12
 #define TARGET_IN (1 << 12)             // the targets' bit for AUDIO IN
+#define KEY_BIT(k) ((k) >= 1 && (k) <= KEY_IN ? 1u << ((k) - 1) : 0u)   // the key's own target bit: never ducked
 #define KEY_OFF 0
 #define KEY_IN 13                       // 1..12 the tracks
 #define G_VOICE 11300                   // a voice's gain into PRE at centre pan, Q15 x 2 (MAIN level as stock on a unit, SCD2)
@@ -98,10 +99,12 @@ STORE_FIELD(sidechain_shape);
 #define F_TGT(v) ((v) & 0x1fff)
 #define F_KEY(v) (((v) >> 13) & 15)
 #define F_MIX(v) (127 - (int)(((v) >> 17) & 127))
-#define F_RATE(v) ((int)(((v) >> 24) & 7) ^ SC_RATE_QUARTER)
+#define RATE_DEC(s) ((s) == 7 ? 0 : ((s) ^ 2) + 1)    // stored 0 is 1/4 as in earlier builds; 7 is 1/32
+#define RATE_ENC(r) ((r) == 0 ? 7 : ((r) - 1) ^ 2)
+#define F_RATE(v) ((int)RATE_DEC(((v) >> 24) & 7))
 #define F_FLIP(v) ((int)(((v) >> 27) & 3))
 #define F_MAKE(tgt, key, mix, rate, flip) ((unsigned)(tgt) | (unsigned)(key) << 13 | (unsigned)(127 - (mix)) << 17 \
-    | (unsigned)((rate) ^ SC_RATE_QUARTER) << 24 | (unsigned)(flip) << 27)
+    | (unsigned)RATE_ENC(rate) << 24 | (unsigned)(flip) << 27)
 #define F_WITH(c, tgt, key, mix) F_MAKE(tgt, key, mix, F_RATE(c), F_FLIP(c))
 #define S_GET(v, n) ((int)(((v) >> (7 * (n))) & 127))
 #define S_SIGNED(n) ((n) < 2)           // SHAPE and SYMMETRY are signed
@@ -131,7 +134,8 @@ static void shape_make(void)
     int next = !tab_cur;
     if (made == tab_made)
         return;
-    sc_build(tabs[next], shape_knob(v, 0), shape_knob(v, 1), shape_knob(v, 2), shape_knob(v, 3), (int)flip);
+    sc_build(tabs[next], shape_knob(v, 0), shape_knob(v, 1), shape_knob(v, 2), shape_knob(v, 3) * SC_POINTS / 127,
+             (int)flip);   // PHASE 127 is the whole loop round: where 0 is
     tab_cur = next;
     tab_made = made;
 }
@@ -170,6 +174,7 @@ static void shape_set(int n, int x)
 
 // ---------------------------------------------------------------- audio
 #define SLEW (SC_UNITY / 24)            // the most the gain falls in a frame: silence in half a millisecond
+#define RISE (SC_UNITY / 192)           // the gain's return to unity when the key stops: about 4 ms
 
 struct sc_state {
     unsigned since;                     // key mode: Q24 since the last hit, held at SC_PHASE_END
@@ -178,9 +183,10 @@ struct sc_state {
     int gain;                           // the ducked group's gain as the last frame left it, Q15
     int routed;                         // the voices go through the DAC
     int ducking;                        // a curve is running (the playhead shows)
+    int idle_from;                      // key mode: the frame this block from which no hit runs, the gain back to unity
     struct sc_detect det;
 };
-static struct sc_state st __attribute__((aligned(16))) = { SC_PHASE_END, 0, 0, 0, 0, SC_UNITY, 0, 0, { 0, 1000 } };
+static struct sc_state st __attribute__((aligned(16))) = { SC_PHASE_END, 0, 0, 0, 0, SC_UNITY, 0, 0, FRAMES, { 0, 1000 } };
 
 // The quarter note's phase from the sequencer, Q16, or -1 while it is stopped. Counted as stock counts its own
 // steps: a (re)start, or a pulse that is not the one after the last, counts again from the master step and pulse.
@@ -259,9 +265,11 @@ static inline int gain_at(unsigned c, unsigned place)
 // This block's target gains, a frame at a time, Q15.
 static void block_gains(unsigned c, int *tg)
 {
-    int key = F_KEY(c), rate = F_RATE(c) < SC_RATES ? F_RATE(c) : SC_RATE_QUARTER, per = sc_rate_pulses[rate];
+    int key = F_KEY(c), rate = F_RATE(c), per = sc_rate_pulses[rate];
     int d = (int)(sc_phase_step(*(volatile int *)TEMPO_AT) * 24u / (unsigned)per) / FRAMES;   // a frame, this length
     int n, ph = seq_phase(per);
+
+    st.idle_from = FRAMES;
 
     if (key == KEY_OFF) {
         if (ph < 0) {
@@ -285,7 +293,9 @@ static void block_gains(unsigned c, int *tg)
                 st.since = 0;
             else if (st.since < SC_PHASE_END)
                 st.since = st.since + (unsigned)d > SC_PHASE_END ? SC_PHASE_END : st.since + (unsigned)d;
-            tg[n] = gain_at(c, st.since);
+            tg[n] = st.since < SC_PHASE_END ? gain_at(c, st.since) : SC_UNITY;   // muted or silent key: no effect
+            if (st.since >= SC_PHASE_END && st.idle_from > n)
+                st.idle_from = n;
         }
         st.shown = st.since;
         st.ducking = st.since < SC_PHASE_END;
@@ -324,7 +334,7 @@ struct sc_voice { int word, cl, cr; };
 void sidechain_fx_sends(int *delay_send, int *reverb_send)
 {
     static struct sc_voice va[VOICES], vb[VOICES];  // the plain voices and the ducked ones, this block
-    unsigned c = cfg, tgt = F_TGT(c), mask;
+    unsigned c = cfg, tgt = F_TGT(c) & ~KEY_BIT(F_KEY(c)), mask;
     volatile int32_t *rx = (volatile int32_t *)RX_AT, *pre;
     int p, n, na = 0, nb = 0, g, in_on, tg[FRAMES];
 
@@ -364,6 +374,9 @@ void sidechain_fx_sends(int *delay_send, int *reverb_send)
     for (n = 0; n < FRAMES; n++, rx += RX_WORDS, pre += TX_WORDS) {
         int al = 0, ar = 0, bl = 0, br = 0, l, r;
         g = tg[n] < g - SLEW ? g - SLEW : tg[n];       // falls at most SLEW a frame; rises with the curve
+        if (n >= st.idle_from && g > st.gain + RISE)    // back to unity once the key is quiet: gently
+            g = st.gain + RISE;
+        st.gain = g;
         GROUP(va, na, al, ar);
         GROUP(vb, nb, bl, br);
         if (in_on) {
@@ -394,27 +407,23 @@ void sidechain_fx_sends(int *delay_send, int *reverb_send)
 #define KEY_NO 0x45
 #define KEY_PUSH_A 0x70
 #define KEY_PUSH_KEY (KEY_PUSH_A + ENC_KEY)   // knob D's press
+#define KEY_PUSH_FLIP (KEY_PUSH_A + ENC_FLIP) // knob B's press
 #define KEY_PUSH_H 0x77
 #define KEY_PRESSED 1
 #define KEY_REPEAT 8
 #define CTRL_REDRAW 0x20
-#define LED_MODE 1                      // steady, as stock's playhead
-#define LED_LEVEL 15
-#ifndef LED_PLAIN
-#define LED_PLAIN 15                    // a track not chosen: white (stock's 0x0f shows white on a unit)
-#endif
-#ifndef LED_TARGET
-#define LED_TARGET 6                    // a chosen track: blue (to be confirmed on a unit)
-#endif
-#ifndef LED_KEY
-#define LED_KEY 4                       // the key: red (palette 4 shows red on a unit, live-rec-retrig-fix)
-#endif
-#define LIST_ROWS 5
+#define LED_STEADY 1                    // steady, as stock's playhead (modes 0 and 4 are off on a unit)
+#define LED_BLINK 2                     // blinking (modes 2 and 3 blink on a unit)
+#define LED_COLOUR 6                    // the colour the probe lit at every level (SCDB, on a unit)
+#define LED_DIM 1                       // a track not chosen: barely lit
+#define LED_FULL 15                     // a chosen track, and the key
+#define LIST_ROWS 6                     // as stock's SMPL slot list
+#define LIST_DETENTS 2                  // a list moves a row every two detents, whatever the knob's speed
+#define LIST_DETENTS_INV 3              // INV's short list felt faster at two (on a unit)
 
 static char *sc_view;                   // the COMP view, as core last asked shown with it
 static int asked, page_up, redraw;
-static int list_open, list_cursor;      // KEY's list, as stock's LFO destination list
-static int turns[KNOBS];                // stepped knobs (KEY's list, RATE, FLIP): detents towards the next step
+static int list_open, list_cursor, list_first, list_turns;  // 0, or the knob whose list is open + 1 (RATE, INV, KEY)
 
 static const struct core_page sc_page = { PAGE_SC, "SIDECHAIN", { 0 } };
 
@@ -446,26 +455,27 @@ static int up(void)
 }
 
 // -------- the trig LEDs: the compressor view's LED slot (0x401e146c, stock's does nothing). On the page, trigs
-// 1-13 show the chosen tracks and the key; the views below are told the trig region is taken.
+// 1-13 show the chosen tracks lit, the rest dim and the key blinking; the views below are told the trig region is
+// taken. The trig keys ignore the colour, so brightness and blinking carry the meaning.
+static void leds_paint(void)
+{
+    void *mgr = (void *)((led_manager_t)LED_MANAGER_AT)();
+    unsigned c = cfg, tgt = F_TGT(c) & ~KEY_BIT(F_KEY(c));
+    int i;
+    for (i = 0; i < 16; i++) {
+        int key = F_KEY(c) == i + 1 || (i == 12 && F_KEY(c) == KEY_IN);
+        if (i >= 13)
+            ((led_set_t)LED_SET_AT)(mgr, i, 0, 0, 0);
+        else
+            ((led_set_t)LED_SET_AT)(mgr, i, key ? LED_BLINK : LED_STEADY, LED_COLOUR,
+                                    key || tgt >> i & 1 ? LED_FULL : LED_DIM);
+    }
+}
+
 void sidechain_leds(void *view, uint32_t *regions)
 {
     if (up() && regions && (*regions & LED_REGION_TRIGS)) {
-        void *mgr = (void *)((led_manager_t)LED_MANAGER_AT)();
-        unsigned c = cfg, tgt = F_TGT(c);
-        int i;
-        (void)tgt;
-        for (i = 0; i < 16; i++) {
-#ifdef SC_LED_TEST
-            ((led_set_t)LED_SET_AT)(mgr, i, LED_MODE, i, LED_LEVEL);   // trig n shows colour n - 1
-#else
-            int colour = i >= 13 ? -1 : F_KEY(c) == i + 1 || (i == 12 && F_KEY(c) == KEY_IN) ? LED_KEY
-                       : tgt >> i & 1 ? LED_TARGET : LED_PLAIN;
-            if (colour >= 0)
-                ((led_set_t)LED_SET_AT)(mgr, i, LED_MODE, colour, LED_LEVEL);
-            else
-                ((led_set_t)LED_SET_AT)(mgr, i, 0, 0, 0);
-#endif
-        }
+        leds_paint();
         *regions &= ~(uint32_t)LED_REGION_TRIGS;
     }
     ((view_leds_t)COMP_LEDS_STOCK_AT)(view, regions);
@@ -512,18 +522,6 @@ static void number(int cx, int y, int v, int sign)
     ((text_draw_t)TEXT_DRAW_AT)(g_bmp, font, cx, 63 - y, 1, 0, "XXXX", sign ? "%+d" : "%d", v);
 }
 
-// The pixels of a rectangle the other way round: a highlighted row, as stock's lists draw it.
-static void invert(int x0, int y0, int x1, int y1)
-{
-    int x, y;
-    for (x = x0; x <= x1; x++)
-        for (y = y0; y <= y1; y++) {
-            int r = 63 - y;
-            if (x >= 0 && x < g_w && x < 128 && r >= 0 && r < g_h)
-                g_words[x * g_stride + (r >> 5)] ^= 0x80000000u >> (r & 31);
-        }
-}
-
 static const char track_name[KEYS][4] = { "OFF", "BD", "SD", "RS", "CP", "BT", "LT", "MT", "HT", "CH", "OH", "CY", "CB", "IN" };
 
 // The shape, MIX deep, with the playhead: x0..x1, y0 (unity) .. y1 (silence).
@@ -542,31 +540,72 @@ static void graph(unsigned c, int x0, int y0, int x1, int y1)
         for (x = y0; x <= y1; x += 2) px(x0 + (int)((st.shown >> 8) * (unsigned)w >> 16), x, 1);
 }
 
-// KEY's list, over the right of the page: five rows around the cursor, the cursor's row highlighted.
+// Stock's small list font, 3x5: each glyph five rows of three pixels, the top row first.
+static const char glyph_chars[] = "0123456789ABCDEFGHILMNOPRSTUVYZ+/";
+static const unsigned short glyph_bits[] = {
+    0x7b6f, 0x2c97, 0x73e7, 0x73cf, 0x5bc9, 0x79cf, 0x79ef, 0x7249, 0x7bef, 0x7bcf, 0x7bed, 0x6bae, 0x7927, 0x6b6e, 0x79e7, 0x79e4,
+    0x796f, 0x5bed, 0x7497, 0x4927, 0x5fed, 0x6b6d, 0x7b6f, 0x7be4, 0x6bad, 0x79cf, 0x7492, 0x5b6f, 0x5b6a, 0x5a92, 0x72a7, 0x05d0, 0x12a4
+};
+
+static void small_text(int x, int y, const char *t, int on)
+{
+    for (; *t; t++) {
+        const char *g = glyph_chars;
+        int i;
+        if (*t == ':') { px(x, y + 1, on); px(x, y + 3, on); x += 2; continue; }
+        while (*g && *g != *t) g++;
+        if (*g)
+            for (i = 0; i < 15; i++)
+                if (glyph_bits[g - glyph_chars] >> (14 - i) & 1) px(x + i % 3, y + i / 3, on);
+        x += 4;
+    }
+}
+
+static const char flip_long[4][11] = { "OFF", "HORIZONTAL", "VERTICAL", "BOTH" };
+
+static const char rate_long[SC_RATES][7] = { "1/32", "1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS", "4 BARS" };
+
+static int list_count(void)
+{
+    return list_open == ENC_FLIP + 1 ? 4 : list_open == ENC_RATE + 1 ? SC_RATES : KEYS;
+}
+
+// The open list over the right of the page, as stock's SMPL slot list: six rows, the cursor's row highlighted,
+// a scroll bar at the edge.
 static void draw_list(void)
 {
-    int first = list_cursor - LIST_ROWS / 2, i;
-    if (first < 0) first = 0;
-    if (first > KEYS - LIST_ROWS) first = KEYS - LIST_ROWS;
-    rect(66, 10, 127, 53, 0);
-    box(66, 10, 127, 53);
-    for (i = 0; i < LIST_ROWS; i++) {
-        int k = first + i, y = 12 + i * 8;
-        text_w(96, y + 6, "XXXXXX", k == KEY_OFF ? "OFF" : k == KEY_IN ? "AUD IN" : track_name[k]);
-        if (k == list_cursor)
-            invert(68, y - 1, 125, y + 6);
+    int n = list_count(), i, y;
+    rect(68, 9, 127, 54, 0);
+    for (i = 0; i < LIST_ROWS && list_first + i < n; i++) {
+        int k = list_first + i, ty = 12 + i * 7, on = k == list_cursor, j = 0;
+        const char *t = list_open == ENC_FLIP + 1 ? flip_long[k] : list_open == ENC_RATE + 1 ? rate_long[k]
+                      : k == KEY_IN ? "AUDIO IN" : track_name[k];
+        char buf[16];
+        if (k >= 10) buf[j++] = (char)('0' + k / 10);
+        buf[j++] = (char)('0' + k % 10);
+        buf[j++] = ':';
+        while (*t && j < 15) buf[j++] = *t++;
+        buf[j] = 0;
+        if (on)
+            rect(72, ty - 1, 122, ty + 5, 1);
+        small_text(73, ty, buf, !on);
     }
+    for (y = 10; y <= 53; y++)
+        px(y & 1 ? 126 : 125, y, 1);
+    if (n > LIST_ROWS) {
+        int th = 44 * LIST_ROWS / n, t0 = 10 + (44 - th) * list_first / (n - LIST_ROWS);
+        rect(124, t0, 127, t0 + th - 1, 1);
+    } else
+        rect(124, 10, 127, 53, 1);
 }
 
 // The knobs: the shape knob each one turns (dsp.h's order: SHAPE, SYMMETRY, SMOOTH, OFFSET), -1 for the others.
 static const signed char knob_shape[KNOBS] = { -1, -1, 3, -1, 0, 1, 2, -1 };
-static const char knob_name[KNOBS][4] = { "RAT", "FLP", "OFS", "KEY", "SHP", "SYM", "SMO", "MIX" };
-static const char rate_name[SC_RATES][5] = { "1/16", "1/8", "1/4", "1/2", "1/1", "2/1", "4/1" };
-static const char flip_name[4][4] = { "OFF", "H", "V", "HV" };
+static const char knob_name[KNOBS][4] = { "RAT", "INV", "PHS", "KEY", "SHP", "SYM", "SMO", "MIX" };
 #define POP_TICKS 20                    // a turned knob shows its value about a second
 static int pop_knob = -1, pop_ticks;
 
-// A knob's name, or its value while it is being turned, highlighted as stock highlights a choice.
+// A knob's name, or its value for a moment while it is being turned.
 static void knob_label(unsigned c, unsigned v, int i)
 {
     int cx = 16 + (i & 3) * 32, y = i < 4 ? 17 : 52, n = knob_shape[i];
@@ -574,19 +613,12 @@ static void knob_label(unsigned c, unsigned v, int i)
         text_w(cx, y, "XXXX", knob_name[i]);
         return;
     }
-    if (i == ENC_RATE)
-        text_w(cx, y, "XXXX", rate_name[F_RATE(c) < SC_RATES ? F_RATE(c) : SC_RATE_QUARTER]);
-    else if (i == ENC_FLIP)
-        text_w(cx, y, "XXXX", flip_name[F_FLIP(c)]);
-    else if (i == ENC_KEY)
-        text_w(cx, y, "XXXX", track_name[F_KEY(c)]);
-    else if (i == ENC_MIX)
+    if (i == ENC_MIX)
         number(cx, y, F_MIX(c), 0);
     else {
         int x = shape_knob(v, n);
         number(cx, y, x, S_SIGNED(n) && x != 0);
     }
-    invert(cx - 15, y - 7, cx + 14, y + 1);
 }
 
 static void draw_page(void *bmp)
@@ -621,6 +653,8 @@ void sidechain_draw(void *bmp, void *ctrl)
         list_open = 0;
 }
 
+static unsigned leds_shown = ~0u, leds_age;
+
 // ev_tick, about 20 Hz: the kit's settings into the audio block's copy, and the playhead.
 void sidechain_tick(char *ctrl)
 {
@@ -635,6 +669,14 @@ void sidechain_tick(char *ctrl)
         }
     }
     shape_make();
+    if (up()) {                         // stock repaints the trigs only when it wants to: after a change, here
+        unsigned want = F_TGT(cfg) | F_KEY(cfg) << 16;
+        if (want != leds_shown || !(++leds_age & 15)) {
+            leds_paint();
+            leds_shown = want;
+        }
+    } else
+        leds_shown = ~0u;
     if (pop_ticks && !--pop_ticks) {
         pop_knob = -1;
         redraw = 1;
@@ -656,90 +698,80 @@ void sidechain_project(int how, unsigned dropped)
     tab_made = ~0u;                     // the next tick makes the new kit's shape
 }
 
-// A knob's turn as steps: one step every `per` detents, whatever stock's acceleration says.
-static int steps(int k, int d, int per)
+// Open a knob's list on its current value.
+static void list_show(int k)
 {
-    if (!d)
-        return 0;
-    if ((d > 0) != (turns[k] > 0))
-        turns[k] = 0;
-    turns[k] += d > 0 ? 1 : -1;
-    if (turns[k] >= per || turns[k] <= -per) {
-        int s = turns[k] > 0 ? 1 : -1;
-        turns[k] = 0;
-        return s;
-    }
-    return 0;
-}
-
-static void list_move(int d)
-{
-    list_cursor += d;
-    if (list_cursor < 0) list_cursor = 0;
-    if (list_cursor > KEYS - 1) list_cursor = KEYS - 1;
+    unsigned c = cfg;
+    list_open = k + 1;
+    list_cursor = k == ENC_FLIP ? F_FLIP(c) : k == ENC_RATE ? F_RATE(c) : (int)F_KEY(c);
+    list_first = list_cursor > list_count() - LIST_ROWS ? list_count() - LIST_ROWS : list_cursor;
+    if (list_first < 0) list_first = 0;
+    list_turns = 0;
     redraw = 1;
 }
 
-static void list_choose(void)
+// Move the list's cursor; nothing changes until YES or the knob's press takes it.
+static void list_move(int d)
+{
+    int n = list_count();
+    list_cursor += d;
+    if (list_cursor < 0) list_cursor = 0;
+    if (list_cursor > n - 1) list_cursor = n - 1;
+    if (list_cursor < list_first) list_first = list_cursor;
+    if (list_cursor >= list_first + LIST_ROWS) list_first = list_cursor - LIST_ROWS + 1;
+    redraw = 1;
+}
+
+// YES or the knob's press: the cursor's choice, and the list closes.
+static void list_take(void)
 {
     unsigned c = cfg;
-    cfg_set(F_WITH(c, F_TGT(c), (unsigned)list_cursor, F_MIX(c)));
+    if (list_open == ENC_FLIP + 1)
+        cfg_set(F_MAKE(F_TGT(c), F_KEY(c), F_MIX(c), F_RATE(c), (unsigned)list_cursor));
+    else if (list_open == ENC_RATE + 1)
+        cfg_set(F_MAKE(F_TGT(c), F_KEY(c), F_MIX(c), (unsigned)list_cursor, F_FLIP(c)));
+    else
+        cfg_set(F_WITH(c, F_TGT(c) & ~KEY_BIT(list_cursor), (unsigned)list_cursor, F_MIX(c)));   // the new key is never ducked
     list_open = 0;
     redraw = 1;
 }
 
-// A knob's turn, one step a detent: stock's acceleration held to two.
-static int fine(int d)
-{
-    return d > 2 ? 2 : d < -2 ? -2 : d;
-}
-
-// ev_enc while the page is up: A RATE, B FLIP, C OFFSET (round the loop), D opens KEY's list and moves in it,
+// ev_enc while the page is up, at stock's speed: A RATE's list, B INV's list, C PHASE, D KEY's list,
 // E SHAPE, F SYMMETRY, G SMOOTH, H MIX. A turned knob shows its value in place of its name for a moment.
 int sidechain_enc(void *brain, char *event)
 {
-    int k = *(int *)(event + 12), d = *(int *)(event + 16), s;
+    int k = *(int *)(event + 12), d = *(int *)(event + 16);
     unsigned c = cfg;
 
     (void)brain;
     if (!up() || k < 0 || k >= KNOBS)
         return 0;
-    if (k == ENC_KEY) {
-        if (!list_open) {
-            list_open = 1;
-            list_cursor = F_KEY(c);
-            turns[k] = 0;
-            redraw = 1;
-            return 1;
+    if (k == ENC_KEY || k == ENC_FLIP || k == ENC_RATE) {
+        if (list_open != k + 1)
+            list_show(k);
+        else if (d) {                   // a detent a turn event, a row every LIST_DETENTS
+            if ((d > 0) != (list_turns > 0))
+                list_turns = 0;
+            list_turns += d > 0 ? 1 : -1;
+            int per = k == ENC_FLIP ? LIST_DETENTS_INV : LIST_DETENTS;
+            if (list_turns >= per || list_turns <= -per) {
+                list_move(list_turns > 0 ? 1 : -1);
+                list_turns = 0;
+            }
         }
-        if ((s = steps(k, d, 2)) != 0)
-            list_move(s);
         return 1;
     }
-    if (list_open)
-        return 1;
-    pop_knob = k;
-    pop_ticks = POP_TICKS;
-    if (k == ENC_RATE || k == ENC_FLIP) {
-        if ((s = steps(k, d, 3)) != 0) {
-            int rate = F_RATE(c) < SC_RATES ? F_RATE(c) : SC_RATE_QUARTER, flip = F_FLIP(c);
-            if (k == ENC_RATE) {
-                rate += s;
-                rate = rate < 0 ? 0 : rate > SC_RATES - 1 ? SC_RATES - 1 : rate;
-            } else {
-                flip += s;
-                flip = flip < 0 ? 0 : flip > 3 ? 3 : flip;
-            }
-            cfg_set(F_MAKE(F_TGT(c), F_KEY(c), F_MIX(c), rate, flip));
-        }
-    } else if (k == ENC_MIX) {
-        int mix = F_MIX(c) + fine(d);
+    list_open = 0;                      // another knob closes the list unchosen and turns as usual
+    if (k == ENC_MIX) {
+        int mix = F_MIX(c) + d;
+        pop_knob = k;
+        pop_ticks = POP_TICKS;
         cfg_set(F_WITH(c, F_TGT(c), F_KEY(c), mix < 0 ? 0 : mix > 127 ? 127 : mix));
     } else {
-        int n = knob_shape[k], x = shape_knob(cfg_shape, n) + fine(d);
-        if (n == 3)
-            x &= 127;                   // OFFSET goes round
-        else if (S_SIGNED(n))
+        int n = knob_shape[k], x = shape_knob(cfg_shape, n) + d;
+        pop_knob = k;
+        pop_ticks = POP_TICKS;
+        if (S_SIGNED(n))
             x = x < -SC_PARAM ? -SC_PARAM : x > SC_PARAM - 1 ? SC_PARAM - 1 : x;
         else
             x = x < 0 ? 0 : x > SC_KNOB_MAX ? SC_KNOB_MAX : x;
@@ -749,9 +781,9 @@ int sidechain_enc(void *brain, char *event)
     return 1;
 }
 
-// ev_key: with KEY's list open, UP and DOWN move, YES or knob D's press chooses, NO closes. Otherwise trig keys
-// 1-13 choose the ducked tracks and IN while the page is up (FUNC + trig passes), and knob D's press opens the
-// list. Any other key but FUNC and the knobs' presses may leave the page.
+// ev_key: with a list open, UP and DOWN move, YES or the knob's press take the choice, NO closes it unchanged. Otherwise trig keys
+// 1-13 choose the ducked tracks and IN while the page is up (FUNC + trig passes), and knob A's, B's or D's press
+// opens its list. Any other key but FUNC and the knobs' presses may leave the page.
 int sidechain_key(void *brain, char *event)
 {
     int key = *(int *)(event + 12), flags = *(int *)(event + 16), press = (flags & KEY_PRESSED) && !(flags & KEY_REPEAT);
@@ -759,11 +791,12 @@ int sidechain_key(void *brain, char *event)
     (void)brain;
     if (list_open && up()) {
         if (key == KEY_UP || key == KEY_DOWN) {
-            if (flags & KEY_PRESSED) list_move(key == KEY_UP ? -1 : 1);
+            if (flags & KEY_PRESSED)
+                list_move(key == KEY_UP ? -1 : 1);
             return 1;
         }
-        if (key == KEY_YES || key == KEY_PUSH_KEY) {
-            if (press) list_choose();
+        if (key == KEY_YES || key == KEY_PUSH_A + list_open - 1) {
+            if (press) list_take();
             return 1;
         }
         if (key == KEY_NO) {
@@ -774,12 +807,9 @@ int sidechain_key(void *brain, char *event)
             return 1;
         list_open = 0;
     }
-    if (key == KEY_PUSH_KEY && up()) {
-        if (press) {
-            list_open = 1;
-            list_cursor = F_KEY(cfg);
-            redraw = 1;
-        }
+    if ((key == KEY_PUSH_KEY || key == KEY_PUSH_FLIP || key == KEY_PUSH_A + ENC_RATE) && up()) {
+        if (press)
+            list_show(key - KEY_PUSH_A);
         return 1;
     }
     if (key != KEY_FUNC && key > KEY_TRIG_LAST && (key < KEY_PUSH_A || key > KEY_PUSH_H)) {
@@ -792,7 +822,8 @@ int sidechain_key(void *brain, char *event)
         return 0;
     if (press) {
         unsigned c = cfg;
-        cfg_set(F_WITH(c, F_TGT(c) ^ (1u << key), F_KEY(c), F_MIX(c)));
+        if (KEY_BIT(F_KEY(c)) != 1u << key)     // the key's own trig chooses nothing
+            cfg_set(F_WITH(c, F_TGT(c) ^ (1u << key), F_KEY(c), F_MIX(c)));
         redraw = 1;
     }
     return 1;

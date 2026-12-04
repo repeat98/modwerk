@@ -4,7 +4,9 @@
     "src/sidechain.c"
   ],
   "defsym": {},
-  "cflags": [],
+  "cflags": [
+    
+  ],
   "weak": [],
   "subscribe": [
     {
