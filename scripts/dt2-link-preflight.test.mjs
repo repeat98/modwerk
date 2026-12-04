@@ -154,6 +154,11 @@ it('qualifies the development TX adapter against the OS 1.17 model and conservat
   execFileSync('sh', [fileURLToPath(script)], { timeout: 60000 })
 }, 65000)
 
+it('qualifies the receive binding: USB only, stock traffic untouched, the router replay equal to its guard', () => {
+  const script = new URL('../sdk/machines/digitakt-ii/elekloader/modwerk/tests/run-usb-rx-test.sh', import.meta.url)
+  execFileSync('sh', [fileURLToPath(script)], { timeout: 60000 })
+}, 65000)
+
 it('catches each of the 18 deliberate TX adapter bugs (mutation controls)', () => {
   const script = new URL('../sdk/machines/digitakt-ii/elekloader/modwerk/tests/usb-tx-mutations.py', import.meta.url)
   const out = execFileSync('python3', ['-I', fileURLToPath(script)], { timeout: 120000 }).toString()

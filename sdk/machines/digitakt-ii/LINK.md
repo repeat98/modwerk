@@ -93,4 +93,4 @@ facts are recorded. No DigiKit source, loader, dispatcher, binary component or
 mechanical translation is used. These facts do not establish an original
 implementation of the native USB driver. Stock firmware remains private.
 
-The [OS 1.17 USB transmit qualification](elekloader/modwerk/USB-TX.md) records the development adapter and its hardware gates.
+The [OS 1.17 USB transmit qualification](elekloader/modwerk/USB-TX.md) records the development adapter, its receive binding and their hardware gates.

@@ -103,3 +103,11 @@ The 4 December measurement build covered all three USB modes, idle mode changes,
 ## Shared link
 
 Lukas's DN2 link answers from `send(uint8_t *end)`, acting on at most `PER_TICK` commands each tick (4 on DN2), and receives through `mw_link_rx(msg, len, source)`. This adapter fits under that `send()`: it takes one complete SysEx reply and either sends it or says busy without waiting. A busy result keeps the request in the caller's ring for the next tick, so nothing extra is queued here. The wire format, the identity digest and which code owns the shared client remain with the shared-link owner (#2442, #2443).
+
+## Receive (`usb-rx.c`, `usb-rx-os117.s`)
+
+The receive half is the binding only, so the shared link (#2442) plugs in unchanged. `usb-rx-os117.s` takes stock's SysEx router at `0x4011ffda` (guard "SysEx router candidate"), the same entry that carried IDENT and ECHO on a unit in the private LKD1 and QU41 builds. `dt2_rx_admit` hands `F0 7D 'MWL'` from USB to `mw_link_rx(msg, len, source)`, the Digitone II's receive seam, and stock skips it. Anything else, including link headers from any other source, goes on to stock and is counted.
+
+- **Source tags:** 2 is USB MIDI, seen on every link request on a unit in USB MIDI mode. The Audio/MIDI and Overbridge modes and DIN have not been seen, so they are not served yet. `sources_refused` records their tags on the next run.
+- **Checks:** `run-usb-rx-test.sh` runs the host scenarios. It also requires the shim's two replayed instructions to hash to the router guard (no stock bytes), and both objects to reach only `mw_link_rx` and the resume address.
+- **Still owed:** a linked build on a unit with the other two USB modes and DIN, and the link's own storage and dispatch from #2442.
