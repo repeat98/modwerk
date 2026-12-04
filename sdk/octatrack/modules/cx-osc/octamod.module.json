@@ -110,7 +110,7 @@
     ],
     "uiClaims": [],
     "limitations": [
-      "Cannot combine with FM Synth (synth): both subscribe to base FM take hooks 69–90; kept apart in the configurator until a unit run beside FM Synth on the hook build shows they can share that surface.",
+      "Do not combine with FM Synth (synth) until a unit run on the hook build proves coexistence; both subscribe to base FM take hooks 69–90.",
       "MIDI chromatic soak, power-cycle Keep after listing, and a listening sign-off remain open."
     ]
   },
@@ -167,7 +167,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII dev twin 46c30886 (base 0.8.2): device:price curve, device:test and device:cx-stress passed; hardware PNG captures; host gates test_cx_osc_port.py and test_cx_osc_load.py. Listing needs owner build approval, compatibility.json relation merged with catalog, and base hooks before synth+cx can install together without detour clashes.",
+    "summary": "MKII dev twin 3dfbce8a (base 0.8.7 with FM take rests): medium-pattern device:price run recorded in evidence/frame-cost.json; owner waived release-cost in sdk/approvals/cx-osc-build-approval.json. Earlier device:test, device:cx-stress, USB trial and hardware captures are recorded. FM Synth coexistence, listening, MIDI chromatic soak, Keep and power-cycle persistence remain open.",
     "hardwareStatus": "reported",
     "evidenceRevision": "7369a07858f6b1bfbb5c27fa778066a8670f0bea",
     "gates": [
