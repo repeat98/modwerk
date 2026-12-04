@@ -1,0 +1,1 @@
+The audio player on library cards and module pages is printed on the cover: a paper strip with an ink waveform and play button instead of the grey glass panel. The play button takes the category colour while a card plays.
