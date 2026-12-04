@@ -16,19 +16,20 @@
     "label": "Bounce tracks in place",
     "family": "Recording",
     "summary": "Bounce one or more audio tracks into the active track as a Flex or Static sample, one pattern long, saved as a WAV, without setting up the recorder by hand.",
-    "overview": "Bounce In Place records the active track, and any other tracks you pick, for exactly one pattern length (in per-track mode the track's own length; merged tracks until their lengths meet), with their effects. When the take ends, it is saved as a WAV (B-T<track>-<bank><pattern>-<n>) in the project's BOUNCES folder and loaded into a Flex or Static slot, and the active track becomes a Flex or Static machine playing it, with its FX off, stock AMP and one trig on step 1. The recorder buffer stays free, so you can bounce the same track again; each track reuses its own bounce slot while nothing else uses it. The other merged tracks are muted with stock's mute. CLEAN BOUNCES deletes the bounces the project no longer uses, after asking. RESET TRACK makes a track a fresh STATIC track. UNDO brings back the last bounce or reset until the next power cycle or project change. It uses no effect slot.",
+    "overview": "Bounce In Place records the active track, and any other tracks you pick, for exactly one pattern length (in per-track mode the track's own length; merged tracks until their lengths meet), with their effects. When the take ends, it is saved as a WAV (B-T<track>-<bank><pattern>-<n>) in the project's BOUNCES folder and loaded into a Flex or Static slot, and the active track becomes a Flex or Static machine playing it, with its FX off, stock AMP and one trig on step 1. The recorder buffer stays free, so you can bounce the same track again; each track reuses its own bounce slot while nothing else uses it. The other merged tracks are muted with stock's mute. CLEAN BOUNCES deletes the bounces the project no longer uses, after asking. SECURE BOUNCES moves takes that 0.4.0 left on the shared recorder buffers into Flex slots, one bank at a time. RESET TRACK makes a track a fresh STATIC track. UNDO brings back the last bounce or reset until the next power cycle or project change. It uses no effect slot.",
     "highlights": [
       "Hold DOWN and press REC, or FUNC+PART > BOUNCE, to open BOUNCE for the active track.",
       "Press trig keys 1-8 to merge more tracks into the active track's take; the active track lights red, merged tracks green, the others you can tap yellow.",
       "Records on the instrument's own tempo and length, starting on the next step 1.",
       "The take plays from a Flex or Static slot: LEFT or RIGHT in BOUNCE picks one, PROJ > MODWERK > SETTINGS > BOUNCE TO sets the default.",
-      "FUNC+PART > BOUNCE > CLEAN BOUNCES deletes the takes the project no longer uses; UNDO brings the track back."
+      "FUNC+PART > BOUNCE > CLEAN BOUNCES deletes the takes the project no longer uses; SECURE BOUNCES moves 0.4.0's takes off the shared recorder buffers; UNDO brings the track back."
     ],
     "usage": [
       "Select the track to bounce into, then hold DOWN and press REC (or FUNC+PART > BOUNCE > BOUNCE TRACK).",
       "Press trig keys 1-8 to merge those tracks in, LEFT or RIGHT to pick FLEX or STATIC, then YES to arm. The take starts on the next step 1.",
       "When BOUNCE reads BOUNCED, SAVED AS, the track plays the recording from a slot. FUNC+PART > BOUNCE > UNDO goes back.",
-      "Once the project is saved, FUNC+PART > BOUNCE > CLEAN BOUNCES deletes the bounces nothing uses."
+      "Once the project is saved, FUNC+PART > BOUNCE > CLEAN BOUNCES deletes the bounces nothing uses.",
+      "A project bounced with 0.4.0: in each bank, FUNC+PART > BOUNCE > SECURE BOUNCES, then save the project."
     ]
   },
   "controls": [],
@@ -47,6 +48,7 @@
       "The WAV is saved and loaded into a slot at once, but the project names it only after you save the project (as stock's own SAVE THIS RECORDING).",
       "A full card, no free slot or full Flex memory: BOUNCE says why and the take stays in the recorder buffer; save it from the Audio Editor.",
       "CLEAN BOUNCES deletes only Bounce's own files in the current project's BOUNCES folder that no slot holds, the saved project does not name and UNDO does not need, after a YES.",
+      "SECURE BOUNCES works on the current bank's Parts: run it once in each bank that has 0.4.0 bounces. It secures what each buffer's file holds; a take a later recording already replaced must be picked from BOUNCES by hand.",
       "A pass longer than 64 master steps (4 bars at 1X) is refused.",
       "Refuses T8 while MASTER TRACK is on, and a merged track whose cue level is 0.",
       "A Grain or synth track: after the take, pick FLEX for it in the machine chooser yourself; a popup says so.",
@@ -226,7 +228,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.5.0-experimental",
         "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
-        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package c813bb6a in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
       }
     },
     {
@@ -243,7 +245,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.5.0-experimental",
         "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
-        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package c813bb6a in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
       }
     },
     {
@@ -260,7 +262,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.5.0-experimental",
         "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
-        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package c813bb6a in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
       }
     },
     {
@@ -269,15 +271,15 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "FUNC+PART opens Part Edit, where the BOUNCE row holds BOUNCE TRACK, RESET TRACK, UNDO and CLEAN BOUNCES.",
-      "alt": "The PART EDIT window with PART and BOUNCE in the left column, BOUNCE selected, and BOUNCE TRACK, RESET TRACK, UNDO and CLEAN BOUNCES on the right, CLEAN BOUNCES highlighted.",
+      "caption": "FUNC+PART opens Part Edit, where the BOUNCE row holds BOUNCE TRACK, RESET TRACK, UNDO, CLEAN BOUNCES and SECURE BOUNCES.",
+      "alt": "The PART EDIT window with PART and BOUNCE in the left column, BOUNCE selected, and BOUNCE TRACK, RESET TRACK, UNDO, CLEAN BOUNCES and SECURE BOUNCES on the right, SECURE BOUNCES highlighted.",
       "otUi": {
         "page": "PART EDIT",
         "shows": "location-and-controls",
         "firmware": "1.40C",
         "moduleVersion": "0.5.0-experimental",
         "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
-        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package c813bb6a in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
       }
     },
     {
@@ -294,7 +296,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.5.0-experimental",
         "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
-        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package c813bb6a in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
       }
     },
     {
@@ -311,7 +313,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.5.0-experimental",
         "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
-        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package c813bb6a in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
       }
     }
   ],

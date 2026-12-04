@@ -1026,8 +1026,8 @@
       "fills": 0,
       "name": "Bounce In Place",
       "module": "4d6723e5",
-      "bytes": 14660,
-      "sha256": "548dd85d51b1dd2282f939a7271c119bf5d7e7dea74c2ee0a307750eb7873bab"
+      "bytes": 16980,
+      "sha256": "c813bb6ac5282146fa569bf3a58197e97190b84d350cf9b4e8a1ca38de9141f2"
     }
   ],
   "usbAudio": {

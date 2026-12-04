@@ -3,12 +3,12 @@
  "captured": "2026-12-04",
  "moduleId": "bounce",
  "moduleVersion": "0.5.0-experimental",
- "packageSha256": "548dd85d51b1dd2282f939a7271c119bf5d7e7dea74c2ee0a307750eb7873bab",
+ "packageSha256": "c813bb6ac5282146fa569bf3a58197e97190b84d350cf9b4e8a1ca38de9141f2",
  "sourceRevision": "d37d729d8 (uncommitted 0.5.0 work)",
  "firmware": "1.40C",
  "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
  "emulatorSha256": "c91e905aafb9133041110890ed2d42d4fe4e2af2de462dd14b1937d9a42c7c61",
- "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6.",
+ "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package c813bb6a in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6.",
  "palette": {
   "on": [
    240,
@@ -342,6 +342,11 @@
    ]
   },
   {
+   "press": [
+    "DOWN"
+   ]
+  },
+  {
    "capture": "ot-undo.png"
   },
   {
@@ -365,8 +370,9 @@
   "ot-select.png": "c4ac37e6fd122b3b25657b11a25e218660edf053c849249d2dea87d4a4774880",
   "ot-recording.png": "97a9afc1ca526b3edd719cd2711539c9c781bb684e1a9f103b055cbc64e7d84f",
   "ot-bounced.png": "d8fd4677db0bb9a0df2414132fa40a991ba14653eef638faff31ebce11fb10e8",
-  "ot-undo.png": "90410692a4eff8e117ca3b3f7ae99768b1410b9ef1db74173f46674318665f52",
+  "ot-undo.png": "853da34bc5d22230785d1cd84fb58ee78bde2d1d83a5ea0c4017f79a5bc4a6ea",
   "ot-clean.png": "317ffc0e45e3e78eb562479c50272ea3817ca485fb4dc83160639697453bf43c",
   "ot-settings.png": "e18f7cbf02bcaa04fb4583de7d480bade3ef565b556f064cf6cba276b454db64"
- }
+ },
+ "note": "ot-undo.png was captured again from package c813bb6a after SECURE BOUNCES was added (the same session as the rest, after a project reload); the other five are from package 548dd85d, whose screens the later build draws the same."
 }

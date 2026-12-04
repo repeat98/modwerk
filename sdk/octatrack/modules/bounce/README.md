@@ -23,6 +23,7 @@ Category: **system**. It rewrites a track's Part and pattern when the musician a
 | After bouncing a Grain or synth track | The take is in, and a small popup reads TAKE RECORDED, CHANGE T*n* TO FLEX. Any key closes it; FUNC and SRC go straight on to the chooser. The bottom line then reads BOUNCED: T*n* PICK FLEX until you do. Pick FLEX for that track in the machine chooser: Bounce then makes it play the take. Until then the machine plays on unchanged. |
 | FUNC+PART > BOUNCE > UNDO | Restores the last bounce's or reset's track: machine, FX, every page, slots, trigs, locks, and the merged tracks' mutes. A slot the bounce reused gets its old file back; a slot it took fresh is freed. |
 | FUNC+PART > BOUNCE > CLEAN BOUNCES | Counts Bounce's own files (`B-T…` and `B…` WAVs and their `.ot` files) in the project's `BOUNCES` folder that no Flex or Static slot holds, that the saved project does not name and that UNDO does not need, and asks DELETE *n* FILES, YES: DELETE NO: KEEP. Nothing else on the card is touched. Save the project first: an unsaved project has no folder of its own. |
+| FUNC+PART > BOUNCE > SECURE BOUNCES | For projects bounced with 0.4.0, whose tracks play a recorder buffer (R*n* in the slot list) that every bank shares: counts the buffers holding a Bounce WAV that a Part of the current bank (working or saved) plays, asks, then loads each WAV into a Flex slot (one that already holds it, else the first free) and points those Parts at it. Run it in each bank, then save the project. |
 
 BOUNCE shows the merge as inverted track names and on trig keys 1-8 (the active track red, merged tracks green, every other track you can tap yellow; T8 dark while MASTER TRACK is on) until the take ends, then PRESS PLAY, WAIT or RECORDING ONE PASS, and at the end BOUNCED, SAVED AS with the file's name, or the reason it refused. While stock writes the WAV, its own screens show.
 
@@ -58,6 +59,7 @@ Every piece of work runs on a key press, once a step while a take is armed, or a
 | Make the active track a Flex machine playing the take, FX1 and FX2 off, one trig on step 1 at full length; mute the merged tracks; restore the CUE routing (only the cue bits it set: mutes changed during the take stay) | one bounded edit |
 | Save the take as a WAV in `<project>/BOUNCES/` (made with stock's folder call the first time): stock's SAVE THIS RECORDING past its naming keyboard, a name that is free, and stock's done callbacks. SAVE SAMPLES TO is set to PROJ DIR for the calls that build a path, and put back straight after each | stock's card job after the take |
 | Pick the slot (the track's own bounce slot of that kind when nothing else uses it: every bank's working and saved Parts and every pattern's sample locks are checked; else the first free one) and load the WAV there with stock's assign, then point the track at it | a key-press-sized scan, then stock's load job |
+| SECURE BOUNCES: per buffer, stock's assign loads the WAV into a Flex slot; then the current bank's Parts are written through stock's Part paste (working) and with their battery-backed copy (saved) | key press, then one load at a time, a tick each |
 | CLEAN BOUNCES: list the project's `BOUNCES` folder, drop the files a slot holds or `project.strd` names, ask, then delete one file per UI tick | key press, then one card call a tick |
 
 It has no code in the frame interrupt (no detour, no `rests` hook), so there is nothing for `ev_in_use` to rest. Its UI tick compares its phase and returns while BOUNCE is closed. It contributes its BOUNCE row to the base's `ot_part_menu` table.
@@ -71,6 +73,7 @@ It has no code in the frame interrupt (no detour, no `rests` hook), so there is 
 - Seen in the emulator (TESTING.md): CUE and SRC3 = the track both carry a track after its FX. The pattern's trig and lock layout is mapped. Still open: the same on a unit, Studio mode cue, MAIN TO CUE, and whether a take follows the track's LEVEL.
 - Bounce deletes files only through CLEAN BOUNCES, after its YES, and only its own names in the current project's `BOUNCES` folder (never `<set>/AUDIO/BOUNCES/` or anything else). UNDO leaves the WAV on the card.
 - When no slot of the chosen kind is free (or Flex memory is full), the take stays in the track's recorder buffer as in 0.4.0 and BOUNCE says why: the next bounce of that track then needs a free slot.
+- SECURE BOUNCES changes only the current bank, because only its Parts have stock's paste and battery-backed copy: run it once in each bank. It secures the file each buffer is assigned to; when a buffer was recorded over after its bounce without being saved, the slot gets the saved WAV, not what the buffer plays (not tested).
 - A track reuses its slot only while no other Part (working or saved, any bank) and no sample lock uses it; a slot also named in a saved Part gets a fresh slot instead.
 - The trig key lamps are written in stock's timed LED bytes for keys 1-8 only while BOUNCE is open or armed, and patch no stock site. Another module that lights trig keys 1-8 at the same moment would be overdrawn until BOUNCE closes; none does today.
 - 0.4.0 ran on one MKII (development twin, RAM only): bounce, merge and RESET TRACK, each undone; its developer saved, reloaded and power cycled a project with bounces. CPU: nothing measurable at rest; about 6 points of the frame interrupt while a take records (TESTING.md). Not yet run on an MKI.
@@ -107,7 +110,7 @@ Captured in the emulator from package `548dd85d` (MKII panel, [media/capture.jso
 | [media/ot-select.png](media/ot-select.png) | BOUNCE for T1, with T2 merged, to FLEX |
 | [media/ot-recording.png](media/ot-recording.png) | RECORDING ONE PASS |
 | [media/ot-bounced.png](media/ot-bounced.png) | BOUNCED, SAVED AS with the WAV's name |
-| [media/ot-undo.png](media/ot-undo.png) | FUNC+PART > BOUNCE: BOUNCE TRACK, RESET TRACK, UNDO, CLEAN BOUNCES |
+| [media/ot-undo.png](media/ot-undo.png) | FUNC+PART > BOUNCE: BOUNCE TRACK, RESET TRACK, UNDO, CLEAN BOUNCES, SECURE BOUNCES |
 | [media/ot-clean.png](media/ot-clean.png) | CLEAN BOUNCES asking before it deletes |
 | [media/ot-settings.png](media/ot-settings.png) | PROJ > MODWERK > SETTINGS > BOUNCE TO |
 

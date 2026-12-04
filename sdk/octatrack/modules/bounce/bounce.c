@@ -181,7 +181,7 @@
 #define TAKE_WORD 0xc010u         /* start, SRC3 (free-loop's take word) */
 #define STOP_WORD 0x80u
 
-enum { CLOSED, SELECT, ARMED, RECORDING, MESSAGE, WAIT_PLAY, PICK_FLEX, CONFIRM_RESET, SAVING, PICK_INFO, CLEAN_ASK, CLEANING };
+enum { CLOSED, SELECT, ARMED, RECORDING, MESSAGE, WAIT_PLAY, PICK_FLEX, CONFIRM_RESET, SAVING, PICK_INFO, CLEAN_ASK, CLEANING, SECURE_ASK, SECURING };
 #define PICKING (phase == PICK_FLEX || phase == PICK_INFO)   /* waits for FLEX: the popup, then the strip */
 
 /* A track's own bytes in its Part, in this order: what Bounce and RESET TRACK
@@ -880,6 +880,117 @@ static void clean_tick(void)
     redraw();
 }
 
+/* ---- SECURE BOUNCES: a track that 0.4.0 left on a recorder buffer (FLEX slot 0x80+r,
+ * the buffer assigned to a Bounce WAV) shares that buffer with every bank and Part that
+ * points there, and the next recording into it changes them all. This loads each such
+ * WAV into a Flex slot (one already holding it, else the first free) and points the
+ * current bank's Parts, working and saved, at the slot. One bank at a time: only the
+ * current bank's Parts go through stock's paste and its battery-backed copy. ---- */
+#define CS1_SAVED_PARTS 0x100ab196u   /* the current bank's saved Parts, battery-backed (PARTS.md) */
+static uint8_t secure_mask, secure_slot, secure_fresh;
+static unsigned secure_takes, secure_tracks, secure_done, secure_ticks;
+static volatile int secure_in, secure_result;
+static uint32_t secure_prev_b;
+static char secure_name[72];
+static void secure_loaded(int result) { secure_result = result; secure_in = 1; }
+static unsigned secure_users(unsigned r, int write, unsigned slot)
+{
+    uint32_t bank = U32(BANK_PTR);
+    unsigned n = 0, cur = U8(CUR_PART) & 3u;
+    for (unsigned p = 0; p < 4u; ++p) {
+        uint32_t work = bank + PART_AT + p * PART_BYTES, kept_at = bank + SAVED_PART_AT + p * PART_BYTES;
+        unsigned changed = 0;
+        for (unsigned t = 0; t < 8u; ++t) {
+            unsigned at = P_SLOTS + 5u * t + FLEX;
+            if (U8(kept_at + at) == 0x80u + r) {
+                ++n;
+                if (write) { uint8_t v = (uint8_t)slot; write_span(kept_at + at, CS1_SAVED_PARTS + p * PART_BYTES + at, &v, 1); }
+            }
+            if (U8(work + at) != 0x80u + r) continue;
+            ++n;
+            if (!write) continue;
+            if (!changed) copy(part_buf, (const volatile uint8_t *)(uintptr_t)work, PART_BYTES);
+            part_buf[at] = (uint8_t)slot; changed |= 1u << t;
+        }
+        if (!changed) continue;
+        call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, p);
+        if (p == cur && !U8(LOADING))
+            for (unsigned t = 0; t < 8u; ++t) if (changed >> t & 1u) call3(RELOAD_PARAMS, U8(BANK_INDEX), p, t);
+    }
+    return n;
+}
+static int same_path(const char *a, const char *b)
+{
+    for (unsigned i = 0; i < PATH_MAX_AT; ++i) {
+        if (upper(a[i]) != upper(b[i])) return 0;
+        if (!a[i]) return 1;
+    }
+    return 0;
+}
+static void open_secure(void)
+{
+    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY || phase == SAVING || phase == CLEANING
+        || phase == SECURING || undo_loading) return;
+    if (PICKING) phase = CLOSED;
+    struct ctx now;
+    if (!current(&now)) { show("OPEN AN AUDIO TRACK"); return; }
+    secure_mask = 0; secure_takes = secure_tracks = 0;
+    for (unsigned r = 0; r < 8u; ++r) {
+        if (!bounce_in(slot_path(FLEX, 128u + r))) continue;
+        unsigned users = secure_users(r, 0, 0);
+        if (!users) continue;
+        secure_mask |= (uint8_t)(1u << r); ++secure_takes; secure_tracks += users;
+    }
+    if (!secure_takes) { show("NOTHING TO SECURE"); message2 = "NO BOUNCE IN A BUFFER"; return; }
+    phase = SECURE_ASK; message = 0; redraw();
+}
+static void secure_finish(const char *why)
+{
+    if (why) { show(why); message2 = secure_done ? "SOME TAKES SECURED" : "NOTHING CHANGED"; sticky = 1; return; }
+    note[0] = 0; append(note, "SECURED "); number(note + 8, secure_done); append(note, secure_done == 1u ? " TAKE" : " TAKES");
+    show(note); message2 = "SAVE THE PROJECT"; sticky = 1;
+}
+/* Once a tick while SECURING: one take at a time, each waiting for stock's load. */
+static void secure_tick(void)
+{
+    if (secure_slot != NO_SLOT) {                     /* a load is under way */
+        if (!secure_in && ++secure_ticks <= 1800u) return;
+        if (U32(SAVE_DONE_B) == (uint32_t)(uintptr_t)secure_loaded) U32(SAVE_DONE_B) = secure_prev_b;
+        unsigned r = 0;
+        while (!(secure_mask >> r & 1u)) ++r;
+        if (!secure_in || secure_result < 0) {
+            if (secure_fresh) call2(CLEAR_SLOT, FLEX, secure_slot);
+            secure_slot = NO_SLOT;
+            secure_finish("FLEX MEMORY FULL?");
+            return;
+        }
+        secure_users(r, 1, secure_slot);
+        secure_mask &= (uint8_t)~(1u << r); ++secure_done; secure_slot = NO_SLOT; redraw();
+        return;
+    }
+    if (!secure_mask) { secure_finish(0); return; }
+    unsigned r = 0;
+    while (!(secure_mask >> r & 1u)) ++r;
+    const char *path = slot_path(FLEX, 128u + r);
+    for (unsigned n = 0; n < SLOTS; ++n)              /* a slot that holds the file already */
+        if (U32(FLEX_FREE + 44u * n + 8u) != 1u && same_path(slot_path(FLEX, n), path)) {
+            secure_users(r, 1, n);
+            secure_mask &= (uint8_t)~(1u << r); ++secure_done; redraw();
+            return;
+        }
+    unsigned n = 0;
+    while (n < SLOTS && U32(FLEX_FREE + 44u * n + 8u) != 1u) ++n;
+    if (n == SLOTS) { secure_finish("NO FREE FLEX SLOT"); return; }
+    unsigned pool = path[0] == '.' && path[1] == '.' && path[2] == '/', i = 0;
+    if (pool) path += 9;                              /* "../AUDIO/" */
+    for (; i < sizeof secure_name - 1u && path[i] && !(path[i] == '.' && upper(path[i + 1u]) == 'W'); ++i) secure_name[i] = path[i];
+    secure_name[i] = 0;
+    secure_slot = (uint8_t)n; secure_fresh = 1; secure_in = 0; secure_ticks = 0;
+    secure_prev_b = U32(SAVE_DONE_B);
+    U32(SAVE_DONE_B) = (uint32_t)(uintptr_t)secure_loaded;
+    assign(FLEX, n, secure_name, !pool);
+}
+
 static void undo_loaded(int result) { (void)result; undo_in = 1; }
 static void undo(void)
 {
@@ -963,6 +1074,7 @@ void module_tick(struct modwerk_runtime_api *api)
     } else if (PICKING) pick_tick();
     else if (phase == SAVING) saving_tick();
     else if (phase == CLEANING) clean_tick();
+    else if (phase == SECURING) secure_tick();
     if (undo_loading && (undo_in || ++undo_ticks > 1800u)) {   /* stock's load for UNDO is over (or 30 s): its callback back */
         if (U32(SAVE_DONE_B) == (uint32_t)(uintptr_t)undo_loaded) U32(SAVE_DONE_B) = undo_prev_b;
         undo_loading = 0;
@@ -995,7 +1107,11 @@ int module_key(int code, int pressed)
         if (code == K_YES) { clean_done = clean_failed = 0; phase = CLEANING; redraw(); }
         else if (code == K_NO) close_view();
         else { close_view(); return 0; }
-    } else if (phase == CLEANING) {
+    } else if (phase == SECURE_ASK) {
+        if (code == K_YES) { secure_done = 0; secure_slot = NO_SLOT; phase = SECURING; redraw(); }
+        else if (code == K_NO) close_view();
+        else { close_view(); return 0; }
+    } else if (phase == CLEANING || phase == SECURING) {
         return 0;
     } else if (phase == CONFIRM_RESET) {
         if (code == K_YES) reset_track();
@@ -1023,7 +1139,7 @@ int module_key(int code, int pressed)
 int module_enc(int encoder, int delta)
 {
     (void)encoder; (void)delta;
-    return phase == SELECT || phase == CONFIRM_RESET || phase == CLEAN_ASK;   /* no stock edit under the open window */
+    return phase == SELECT || phase == CONFIRM_RESET || phase == CLEAN_ASK || phase == SECURE_ASK;   /* no stock edit under the open window */
 }
 
 /* ---- drawing: frame[x * 8 + 7 - y / 8], bit y % 8 (hello.c) ---- */
@@ -1067,7 +1183,7 @@ void module_draw(unsigned char *frame)
 {
     if (phase == CLOSED || phase == SAVING || !frame) return;
     if (phase == PICK_FLEX) {                      /* a strip, so the chooser stays readable */
-        char line[24];
+        char line[32];
         line[0] = 0; append(line, "BOUNCED: T"); line[10] = (char)('1' + arm.track); line[11] = 0;
         append(line, " PICK FLEX");
         fill(frame, 0, 56, 128, 8, 0);
@@ -1092,7 +1208,8 @@ void module_draw(unsigned char *frame)
     title[0] = 0; append(title, "BOUNCE T");
     title[8] = (char)('1' + arm.track); title[9] = 0;
     if (phase == CONFIRM_RESET) { title[0] = 0; append(title, "RESET T"); title[7] = (char)('1' + arm.track); title[8] = 0; }
-    text(frame, 10, 13, phase == MESSAGE ? "BOUNCE" : phase == CLEAN_ASK || phase == CLEANING ? "CLEAN BOUNCES" : title);
+    text(frame, 10, 13, phase == MESSAGE ? "BOUNCE" : phase == CLEAN_ASK || phase == CLEANING ? "CLEAN BOUNCES"
+         : phase == SECURE_ASK || phase == SECURING ? "SECURE BOUNCES" : title);
     invert(frame, 7, 12, 114, 7);
     if (phase == MESSAGE) {
         text(frame, 10, 27, message ? message : "");
@@ -1100,7 +1217,7 @@ void module_draw(unsigned char *frame)
         return;
     }
     if (phase == CLEAN_ASK || phase == CLEANING) {
-        char line[24];
+        char line[32];
         line[0] = 0;
         if (phase == CLEANING) { append(line, "DELETING "); number(line + 9, clean_done + clean_failed + 1u); append(line, " OF "); }
         else append(line, "DELETE ");
@@ -1109,6 +1226,18 @@ void module_draw(unsigned char *frame)
         text(frame, 10, 24, line);
         text(frame, 10, 31, "THE PROJECT DOES NOT USE");
         if (phase == CLEAN_ASK) text(frame, 10, 45, "YES: DELETE NO: KEEP");
+        return;
+    }
+    if (phase == SECURE_ASK || phase == SECURING) {
+        char line[32];
+        line[0] = 0;
+        if (phase == SECURING) { append(line, "LOADING "); number(line + 8, secure_done + 1u); append(line, " OF "); }
+        { unsigned at = 0; while (line[at]) ++at; number(line + at, secure_takes); }
+        if (phase == SECURE_ASK) append(line, secure_takes == 1u ? " TAKE IN A BUFFER" : " TAKES IN BUFFERS");
+        text(frame, 10, 24, line);
+        line[0] = 0; number(line, secure_tracks); append(line, " USES IN THIS BANK");
+        text(frame, 10, 31, line);
+        if (phase == SECURE_ASK) text(frame, 10, 45, "YES: TO FLEX NO: KEEP");
         return;
     }
     if (phase == CONFIRM_RESET) {
@@ -1125,7 +1254,7 @@ void module_draw(unsigned char *frame)
         if (arm.merged & (1u << t)) invert(frame, x - 1u, 21, 12, 7);
     }
     if (phase == SELECT) {
-        char line[24];
+        char line[32];
         line[0] = 0; append(line, "PASS ");
         unsigned longest, steps = pass_steps(&arm, &longest);
         if (steps) { number(line + 5, steps); append(line, longest ? " (LONGEST)" : " STEPS"); }
@@ -1140,10 +1269,13 @@ void module_draw(unsigned char *frame)
 }
 
 /* ---- FUNC+PART: the base's Part Edit window (ot_part_menu) ---- */
-static const char *const bounce_actions[4] = {"BOUNCE TRACK", "RESET TRACK", "UNDO", "CLEAN BOUNCES"};
+static const char *const bounce_actions[5] = {"BOUNCE TRACK", "RESET TRACK", "UNDO", "CLEAN BOUNCES", "SECURE BOUNCES"};
 static void bounce_choose(unsigned action)
-{ if (action == 3u) open_clean(); else if (action == 2u) undo(); else if (action) open_reset(); else open_select(); }
-struct modwerk_part_menu bounce_part_menu = {MODWERK_PART_MENU_ABI, "BOUNCE", 4u, bounce_actions, bounce_choose, 0};
+{
+    if (phase == SECURING || phase == CLEANING) return;   /* one card job at a time: it finishes first */
+    if (action == 4u) open_secure(); else if (action == 3u) open_clean(); else if (action == 2u) undo(); else if (action) open_reset(); else open_select();
+}
+struct modwerk_part_menu bounce_part_menu = {MODWERK_PART_MENU_ABI, "BOUNCE", 5u, bounce_actions, bounce_choose, 0};
 
 /* ---- PROJ > MODWERK > SETTINGS: where a take goes by default (ot_settings) ---- */
 static const char *const bounce_to_names[2] = {"FLEX", "STATIC"};

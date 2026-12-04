@@ -7,7 +7,8 @@ FLEX on its recorder buffer with one trig on step 1, FX off, merged tracks
 muted; stock saves the take as a WAV and loads it into a Flex or Static slot
 (the track's own when nothing else uses it), which the track then plays.
 UNDO restores the Part bytes, the pattern record, the mutes and a reused
-slot's file. CLEAN BOUNCES deletes the project's unused bounces after a YES.
+slot's file. CLEAN BOUNCES deletes the project's unused bounces after a YES;
+SECURE BOUNCES moves 0.4.0 takes off the recorder buffers into Flex slots.
 While BOUNCE is open or armed, trig keys 1-8 show the merge in stock's timed LED bytes.
 
 No stock site is patched: the module reads the base's key, tick, draw and
