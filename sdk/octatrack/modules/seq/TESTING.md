@@ -22,7 +22,7 @@ record, so Harmony stays closed and slot 0 takes the generic Part ± DEPTH lock.
 
 Package `45a64db0…` (0.1.2-experimental, 38,432 bytes of code and data,
 static [YES] path 13,891 instructions). The hardware record still names the
-0.1.1 package `ffb0ab4d`, which does not cover the pitch change: the owner's
+0.1.1 package `ffb0ab4d`, which does not cover the pitch change: the author's
 unit run of `45a64db0` with `npm run device:qualify`, `device:price` and new
 UI captures is still to come. Edge cases for that run: PTCH with Harmony on an
 UNGEMACH track (C2 and the top of its range), on a Flex and an FM Synth track
