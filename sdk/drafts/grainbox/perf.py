@@ -9,7 +9,7 @@ static    the words of the per-sample loop, from the assembled symbols: everythi
           no branch, no bsr, no nested do or rep (verify.py marks it CYCLES_FORWARD_BRANCHES), so every sample runs
           every word.
 measured  executed instructions a sample from dsp_host's meter, one instance on verify.py's synthetic image:
-          the defaults, the dearest setting for each TYPE (TIME 1/64, ACT, SHAP, MIX, TAIL, TONE, WIDE, RAND at 127,
+          the defaults, the dearest setting for each TYPE (TIME 1/64, ACT, SHAP, MIX, TAIL, TONE, WIDE, BLUR at 127,
           FDBK 126 (the most still recording), RPT 8, VAR D) and a moving pattern (every slot swept by triangles, TYPE and VAR stepped,
           everything jumped every 37 blocks), each unsplit and with a trig split at every position 1-15.
 stress    eight instances, four a core, each on its own stem (bursts, a full-scale square, a sweep, noise,

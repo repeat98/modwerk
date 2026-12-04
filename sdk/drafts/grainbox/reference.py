@@ -41,7 +41,9 @@ ORBITS = (0x300000, 0x400000, 0x100000, 0x400000, 0x100000, 0x180000)
 ORBIT_SWEEP = (3, 1, 2, 4)  # ORBIT's sweep, back and forth once in 2^n chunks, for VAR A-D
 GRAIN_MIN, GRAIN_RANGE = 441, 5292   # SHAP: a grain of 10 ms at 0 to 130 ms at 127
 SLOW = 0x1e0000         # a head under 15/16 speed plays its grain longer than the grain: it needs three grains of ring
-CAP_FAST, CAP_SLOW = 5920, 3946      # the grain's most, so the spray keeps an eighth of the ring: (R - MARGIN - R/8) / 2, / 3
+QSPEED = 0x0c0000       # a head under 3/8 speed (quarter speed) plays its grain four times as long: five grains of ring
+CAP_FAST, CAP_SLOW, CAP_QUARTER = 5920, 3946, 2368   # the grain's most, so the spray keeps an eighth of the ring: (R - MARGIN - R/8) / 2, 3, 5
+GLIDE = 16              # SHAP's grain moves toward its value at most this many samples a call (a turn or a lock never clicks)
 DEEP = (0x200000, 0x100000, 0x155b81)  # CLOUD D, deep: 1, an octave down, a fifth down (Q21)
 DETUNE = 0x011d26       # a grain's detune: up to 15 cents either way (2^(15/1200) - 1, Q23)
 FEED = 0x39999a         # FDBK's most: 0.45 of the grains back into the ring (at 127 it freezes the ring instead)
@@ -220,17 +222,28 @@ class Model:
         if x[0x03] == 0 and x[0x06] == 0 and x[0x18] == 0:
             x[0x03] = 1
             x[0x04] = 0
-        if x[0x53] >= SILENT_STOP:          # four seconds of silence in: no loop, no tail, record again
+        if x[0x53] >= SILENT_STOP and not x[0x46]:   # four seconds of silence in: no loop, no tail, record again (not frozen)
             self.quiet()
             x[0x06] = x[0x04] = 0
             x[0x03] = 1
-        g = GRAIN_MIN + hi(mpy(p[0x2] & 0x7fffff, GRAIN_RANGE))  # SHAP: the grain's length
-        slow = any(abs(x[rt]) < SLOW for rt in (0x0f, 0x62, 0x67))   # (last call's rates)
-        cap = CAP_SLOW if slow else CAP_FAST
-        if g > cap:
+        gt = GRAIN_MIN + hi(mpy(p[0x2] & 0x7fffff, GRAIN_RANGE))  # SHAP: the grain's length
+        rmin = min(abs(x[rt]) for rt in (0x0f, 0x62, 0x67))   # the slowest head (last call's rates)
+        k, cap = (5, CAP_QUARTER) if rmin < QSPEED else (3, CAP_SLOW) if rmin < SLOW else (2, CAP_FAST)
+        if gt > cap:
+            gt = cap
+        g = x[0x16]
+        if g == 0:                          # the first call: at once
+            g = gt
+        elif gt > g + GLIDE:
+            g += GLIDE
+        elif gt < g - GLIDE:
+            g -= GLIDE
+        else:
+            g = gt
+        if g > cap:                         # a slower head: the cap applies at once, the ring must hold it
             g = cap
         x[0x16] = g
-        x[0x5b] = 3 * g if slow else 2 * g     # the ring a window needs ahead of the writer, past the reach
+        x[0x5b] = k * g                     # the ring a window needs ahead of the writer, past the reach
         x[PW] = g - 1
         self.fade(x[PW])
         if x[0x07] >= x[0x19]:
@@ -261,9 +274,10 @@ class Model:
                 if x[st] != x[PREV[h]]:
                     x[PREV[h]] = x[st]
                     x[PANS[h]] = lim(mpy(lim(w56((ld(self.rand()) - ld(0x400000)) << 1)), x[0x4e]))
-            x[SIDE0] = lim(mpy(x[0x6b], x[PANS[0]]))
-            x[0x3c] = lim(mpy(x[0x64], x[PANS[1]]))
-            x[0x3d] = lim(mpy(x[0x69], x[PANS[2]]))
+            narrow = lim(ld(0x7fffff) - ld(x[0x4f] >> 1))   # BLUR's diffusion is mono: the side narrows to half at 127
+            x[SIDE0] = lim(mpy(lim(mpy(x[0x6b], x[PANS[0]])), narrow))
+            x[0x3c] = lim(mpy(lim(mpy(x[0x64], x[PANS[1]])), narrow))
+            x[0x3d] = lim(mpy(lim(mpy(x[0x69], x[PANS[2]])), narrow))
         # P: 1 while a loop plays, else 0 (a tail echoes over the whole track)
         x[0x3f] = 0x7fffff if x[0x06] else 0
         # TONE: the grains' low-pass coefficient, 0.03 (about 200 Hz) at 0 to whole at 127, on a squared curve
@@ -311,12 +325,12 @@ class Model:
         x[0x19] = x[0x08]
         if x[0x41] != 0:                    # decided only on TIME's grid
             return
-        if x[0x53] >= SILENT:               # and not after a second of silence in
+        if x[0x53] >= SILENT and not x[0x46]:   # and not after a second of silence in (frozen: the held ring plays on)
             return
         if x[0x04] < x[0x08]:
             return
         r = self.rand()
-        if x[0x1f] - r <= 0:
+        if x[0x1f] - r <= 0 and not x[0x46]:   # frozen: every slice, an endless pad
             return
         if x[0x03] == 0:                    # a tail froze the ring: end it, record again, wait for a fresh chunk
             self.quiet()
@@ -506,11 +520,8 @@ class Model:
         for h in HEADS:
             self.head(*h)
         acc = mac(mac(mpy(x[0x55], x[0x6b]), x[0x56], x[0x64]), x[0x57], x[0x69])
-        rep = hi(acc)
-        x[0x30] = rep
-        x[0x77] = lim(mac(mac(mpy(x[0x55], x[SIDE0]), x[0x56], x[0x3c]), x[0x57], x[0x3d]))   # the side: each head at its place
-        y = x[0x49]                         # TONE: a one-pole low-pass on the grains (before the feedback point)
-        x[0x49] = hi(mpy(lim(ld(rep) - ld(y)), x[0x4a]) + ld(y))
+        y = x[0x49]                         # TONE: a one-pole low-pass on the grains' sum (before the feedback point)
+        x[0x49] = hi(mpy(lim(acc - ld(y)), x[0x4a]) + ld(y))
         g = x[0x15]                         # the loop's level
         # the dry ducks under the loop as its level rises
         a = ld(0x7fffff) - ld(lim(mpy(lim(mpy(x[0x3f], g)), x[0x43])))
@@ -529,6 +540,9 @@ class Model:
             a = ld(z) - mpy(wv, AP)
         d = lim(a)
         x[0x48] = hi(mpy(lim(ld(d) - ld(t)), x[0x4f]) + ld(t))
+        sd = mac(mac(mpy(x[0x55], x[SIDE0]), x[0x56], x[0x3c]), x[0x57], x[0x3d])   # the side: each head at its place
+        x[0x5a] = hi(mpy(lim(sd - ld(x[0x5a])), x[0x4a]) + ld(x[0x5a]))   # through TONE's low-pass, as the grains are
+        x[0x77] = x[0x5a]
         w = lim(w56(ld(x[0x48]) << 1))       # x 2: half the mono sum, level with a mono sample
         wet = lim(mpy(w, g))
         x[0x31] = wet

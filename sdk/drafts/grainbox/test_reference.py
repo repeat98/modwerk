@@ -182,8 +182,8 @@ class Behaviour(unittest.TestCase):
         self.assertEqual((m.x[0x78], m.x[0x60]), (m.x[R.PS], 0))
 
     def test_the_grain_follows_shap(self):
-        # The first call after init has every rate 0, so it counts as slow: SHAP 127 is capped at CAP_SLOW there.
-        for shap, want in ((0, 441), (127, R.CAP_SLOW)):
+        # The first call after init has every rate 0, the slowest class: SHAP 127 is capped at CAP_QUARTER there.
+        for shap, want in ((0, 441), (127, R.CAP_QUARTER)):
             m = R.Model()
             m.call([(0, 0)], R.pblock(knobs(shap=shap)))
             self.assertEqual(m.x[0x16], want, shap)
@@ -335,6 +335,59 @@ class Behaviour(unittest.TestCase):
                 m.call([(x[b + i], x[b + i]) for i in range(16)], row)
             self.assertAlmostEqual(m.x[0x16], want, delta=1)
             self.assertGreaterEqual(R.R - m.x[0x5b] - R.MARGIN, R.R // 8)
+
+    def test_quarter_speed_heads_get_five_grains_of_ring(self):
+        # ORBIT D's random speeds include a quarter: the grain is capped so five grains and an eighth of the ring fit,
+        # and no sounding head is forced out by the writer at SHAP 127, RPT 8.
+        m = R.Model()
+        x = noise(31, 16 * 4000)
+        row = R.pblock(knobs(act=127, time=2, shap=127, rpt=7, type=R.ORBIT, var=3))
+        cut = 0
+        for b in range(0, len(x), 16):
+            rmin = min(abs(m.x[rt]) for rt in (0x0f, 0x62, 0x67))   # the cap reads the rates the call starts with
+            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+            if rmin < R.QSPEED:
+                self.assertLessEqual(m.x[0x16], R.CAP_QUARTER)
+            if m.x[0x06]:
+                for st, *_r in R.HEADS:
+                    if m.distance(m.x[st]) <= R.NEAR:
+                        cut += 1
+        self.assertGreaterEqual(R.R - 5 * R.CAP_QUARTER - R.MARGIN, R.R // 8)
+        self.assertLess(cut, 20)
+
+    def test_shap_glides(self):
+        # A jump in SHAP moves the grain 16 samples a call at most (a lock or a turn never clicks).
+        m = R.Model()
+        x = noise(32, 16 * 400)
+        for b in range(0, len(x), 16):
+            shap = 0 if b < 16 * 200 else 127
+            before = m.x[0x16]
+            m.call([(x[b + i], x[b + i]) for i in range(16)], R.pblock(knobs(act=127, time=1, shap=shap)))
+            if b > 16 * 2:
+                self.assertLessEqual(abs(m.x[0x16] - before), R.GLIDE)
+
+    def test_the_freeze_is_endless(self):
+        # FDBK 127 at ACT 64: after the input stops, the frozen texture still plays every slice, well past 4 s.
+        m = R.Model()
+        x = noise(33, 16 * 1500) + [0] * (16 * 16000)
+        row = lambda f: R.pblock(knobs(act=64, time=1, mix=127, fdbk=f))
+        playing = 0
+        for b in range(0, len(x), 16):
+            f = 90 if b < 16 * 1200 else 127
+            out = m.call([(x[b + i], x[b + i]) for i in range(16)], row(f))
+            if b > 16 * 14000 and any(l for l, _r in out):
+                playing += 1
+        self.assertGreater(playing, 1500)
+
+    def test_tone_darkens_the_side_too(self):
+        # With WIDE up, TONE 0 leaves far less of the side's energy than TONE 127.
+        x = noise(34, 16 * 1500)
+        side = {}
+        for t in (0, 127):
+            l, r, _m = R.render(x, x, {0: knobs(act=127, time=1, mix=127, wide=127, type=R.CLOUD, tone=t)})
+            side[t] = sum((a - b) ** 2 for a, b in zip(l, r))
+        self.assertGreater(side[127], 0)
+        self.assertLess(side[0], side[127] / 4)
 
     def test_blur_diffuses_without_gain(self):
         # BLUR 127 changes the grains (the all-passes smear them) but keeps their energy within a few dB.

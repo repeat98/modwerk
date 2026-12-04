@@ -3,7 +3,7 @@
 ;
 ; The track's mono sum, at a quarter of full scale, goes into a ring of
 ; 14,848 words in the FX2 slot's own buffer; BLUR's two all-pass lines take
-; the next 1,022 (it stops at +$3DFD, so Sidechain Compressor's key window
+; the next 871 of the last 1,022 (it stops at +$3DFD, so Sidechain Compressor's key window
 ; stays free). On an FX1-sized slot
 ; (allocator base under $4000) the frames pass dry.
 ;
@@ -11,7 +11,7 @@
 ; played as 1-32 chunks of at most 7,400 samples. At each slice boundary ACT is
 ; the chance that the slice plays as grains. A grain is SHAP's length (441 to
 ; 5,733 samples, 10 to 130 ms; 3,946 at most with a head under 15/16 speed)
-; with a full fade in and out; every call a new
+; with a fade in and out (rising over its first quarter, falling over its last, squared); every call a new
 ; piece of recent audio, a grain and 64 samples or more behind the writer,
 ; becomes the newest window, and three read heads take it as they wrap:
 ;   CLOUD  heads at a third each, sprayed at random over RPT eighths of the ring:
@@ -28,7 +28,8 @@
 ; From silence, heads 1 and 2 start a third and two thirds into the grain, so
 ; they wrap apart. Each grain's fade is squared (no corner at its ends); with
 ; WIDE, each head takes a new random place whenever it takes a new grain
-; (CLOUD, ORBIT). FDBK (slot 11) writes up to 0.45 of the last sample's grains
+; (CLOUD, ORBIT). FDBK (slot 11) writes up to 0.45 of the last sample's grains (twice the ring's
+; level: a loop gain of about 0.9)
 ; into the ring beside the input; the silence watch hears the input alone.
 ; Every head wraps at the grain's length and, at a wrap, takes the newest
 ; window: there its fade, min(p, W - p) x K (K = 2^25 / F, F half the grain),
@@ -68,14 +69,14 @@
 ;   $18 a tail playing   $19 samples to the next event   $1a/$1b MIX target/run   $1c the dry's gain
 ;   $1d TYPE   $1e VAR   $1f ACT   $20 G's target   $21 RPT   $22 TIME   $23 tempo24
 ;   $24-$27 the speeds T0 (Q21)   $28-$2b SPARK A's steps   $2c seeded   $2d head 1's rate before detune   $2e/$2f the frame's L/R
-;   $30 the heads' sum   $32 TAIL's decay   $33 the fade's share (1/2)   $34 the chunk now   $35 ORBIT's sweep step
+;   $30 free   $32 TAIL's decay   $33 the fade's share (1/2: full a quarter in)   $34 the chunk now   $35 ORBIT's sweep step
 ;   $36-$3b ORBIT's speeds for A-C   $3c/$3d the side's gains (heads 1 and 2)   $3e head 2's rate before detune   $3f P (1 in a texture)
 ;   $40 chunks in a slice of TIME   $41 the chunk's place in it   $42 chunks left in the texture
 ;   $43 D, the grains' gain   $44 K, the dry's ceiling   $45 events in a chunk (1; SPARK RPT)
 ;   $46 1 while FDBK 127 freezes the ring   $47 the writer's step this call (0 frozen)   $48 BLUR's output   $49 TONE's low-pass state
 ;   $4a TONE's coefficient   $4b free   $4c/$4d WIDE's ping-pong gains   $4e WIDE   $4f BLUR   $50 FDBK (x 0.45)
 ;   $51 TONE   $52 scratch   $53 samples of silence in   $54 the call's loudest input
-;   $55-$57 the heads' faded reads (scratch)   $58/$59 BLUR's lines' places (Y)   $5a free   $5b the ring a window needs ahead of the writer (2 or 3 grains)   $5c-$5f free;   $60-$62 head 1: position hi/lo, rate   $63 the head detuned next   $64 its gain   $65-$67 head 2: the same   $69 its gain
+;   $55-$57 the heads' faded reads (scratch)   $58/$59 BLUR's lines' places (Y)   $5a the side's low-pass state   $5b the ring a window needs ahead of the writer (2 or 3 grains)   $5c the side's narrowing (BLUR)   $5d-$5f free;   $60-$62 head 1: position hi/lo, rate   $63 the head detuned next   $64 its gain   $65-$67 head 2: the same   $69 its gain
 ;   $6b head 0's gain   $6c ORBIT's sweep phase   $6d an event's length   $6e the newest window's ring index
 ;   $6f-$72 SPARK B's steps   $73-$76 SPARK C's steps   $77 the side   $78 head 1's window (Y)   $7a head 2's window (Y)
 ;   $7b-$7d the window each head last had   $7e-$80 each head's place (pan)   $81 head 0's side gain
@@ -187,7 +188,7 @@ proc:
         cmp     x0,a
         tgt     x0,a
         move    a1,x:(r7+$22)
-; ACT, tempered: 127 glitches about 70 % of the slices
+; ACT, tempered: 126 plays about 69 % of the slices, 127 every slice
         move    x:(r6+$1),a
         and     #>$7fffff,a
         move    a1,x0
@@ -211,7 +212,7 @@ proc:
         tgt     x0,a
         add     #>$1,a
         move    a1,x:(r7+$21)
-; TAIL: slot 5; 0 no tail, else the decay a sample, c_min + (c_max - c_min)(1 - t)^3
+; TAIL: slot 5; the decay a sample (about 50 ms at 0, 3 s at 127), c_min + (c_max - c_min)(1 - t)^3
         move    x:(r6+$5),a
         and     #>$7fffff,a
         move    a1,x1
@@ -474,7 +475,11 @@ gbt9:
         clr     a
         move    a,x:(r7+$04)
 gbt8:
-; Four seconds of silence in (the transport stopped): no loop, no tail, and the ring records again.
+; Four seconds of silence in (the transport stopped): no loop, no tail, and the ring records again. Not while
+; FDBK 127 freezes the ring: the held moment plays on.
+        move    x:(r7+$46),b
+        tst     b
+        bne     gbz1
         move    x:(r7+$53),a
         move    #>176400,x0
         cmp     x0,a
@@ -486,9 +491,10 @@ gbt8:
         move    #>$1,x0
         move    x0,x:(r7+$03)
 gbz1:
-; SHAP: the grain, 441 + 5292 s samples (10 to 130 ms), W one less, and its fade. With a head under 15/16
-; speed (last call's rates) a window needs three grains of ring ahead of the writer, else two ($5b); the grain
-; stops where the spray would keep less than an eighth of the ring.
+; SHAP: the grain, 441 + 5292 s samples (10 to 130 ms), W one less, and its fade. A window needs k grains of
+; ring ahead of the writer ($5b): 2, or 3 with a head under 15/16 speed, or 5 under 3/8 (last call's rates);
+; the grain stops where the spray would keep less than an eighth of the ring (5920, 3946, 2368). It moves toward
+; SHAP's value 16 samples a call at most (a turn or a lock never clicks), and to a lower cap at once.
         move    x:(r6+$2),a
         and     #>$7fffff,a
         move    a1,x0
@@ -497,41 +503,54 @@ gbz1:
         move    #>441,x0
         add     x0,a
         move    a1,x1
-        clr     b
-        move    #>$1e0000,y0
         move    x:(r7+$0f),a
         abs     a
-        cmp     y0,a
-        tlt     y0,b
-        move    x:(r7+$62),a
-        abs     a
-        cmp     y0,a
-        tlt     y0,b
-        move    x:(r7+$67),a
-        abs     a
-        cmp     y0,a
-        tlt     y0,b
-        move    x1,a
-        tst     b
-        bne     gbg3
+        move    x:(r7+$62),b
+        abs     b
+        cmp     b,a
+        tgt     b,a
+        move    x:(r7+$67),b
+        abs     b
+        cmp     b,a
+        tgt     b,a
         move    #>5920,x0
-        cmp     x0,a
-        tgt     x0,a
-        move    a1,x0
-        add     x0,a
-        move    a1,x:(r7+$5b)
-        move    x0,a
-        bra     gbg4
-gbg3:
+        move    #>2,y1
+        move    #>$1e0000,b
+        cmp     b,a
+        bge     gbg3
         move    #>3946,x0
+        move    #>3,y1
+        move    #>$0c0000,b
+        cmp     b,a
+        bge     gbg3
+        move    #>2368,x0
+        move    #>5,y1
+gbg3:
+        move    x1,a
         cmp     x0,a
         tgt     x0,a
-        move    a1,x0
-        add     x0,a
-        add     x0,a
-        move    a1,x:(r7+$5b)
-        move    x0,a
-gbg4:
+        move    a1,x1
+        move    x:(r7+$16),b
+        tst     b
+        beq     gbg5
+        add     #>16,b
+        move    x1,a
+        cmp     b,a
+        bgt     gbg6
+        sub     #>32,b
+        cmp     b,a
+        blt     gbg6
+gbg5:
+        move    x1,b
+gbg6:
+        cmp     x0,b
+        tgt     x0,b
+        move    b1,x0
+        mpy     x0,y1,a
+        asr     #1,a,a
+        move    a0,x1
+        move    x1,x:(r7+$5b)
+        move    b,a
         move    a1,x:(r7+$16)
         sub     #>$1,a
         move    a1,x:(r7+$11)
@@ -545,7 +564,7 @@ gbg4:
         bsr     gbev
 gbnv:
 ; The newest window, a call's grain: g + 64 + j behind the writer. The reach is RPT grains (SPARK two), at most
-; 4,134 samples; CLOUD and SPARK take j at random within it, ORBIT sweeps it back and forth (and an eighth at random).
+; R - MARGIN - $5b (at least an eighth of the ring); CLOUD and SPARK take j at random within it, ORBIT sweeps it back and forth (and an eighth at random).
         move    x:(r7+$16),y1
         move    x:(r7+$1d),b
         move    #>$2,x0
@@ -822,16 +841,32 @@ gbm2:
         mpy     x0,y1,a
         move    a,x:(r7+$80)
 gbm3:
+; BLUR's diffusion is mono: the side narrows to half at BLUR 127.
+        move    x:(r7+$4f),a
+        asr     #1,a,a
+        move    a1,x0
+        move    #>$7fffff,a
+        sub     x0,a
+        move    a1,x:(r7+$5c)
         move    x:(r7+$6b),x0
         move    x:(r7+$7e),y1
+        mpy     x0,y1,a
+        move    a,x0
+        move    x:(r7+$5c),y1
         mpy     x0,y1,a
         move    a,x:(r7+$81)
         move    x:(r7+$64),x0
         move    x:(r7+$7f),y1
         mpy     x0,y1,a
+        move    a,x0
+        move    x:(r7+$5c),y1
+        mpy     x0,y1,a
         move    a,x:(r7+$3c)
         move    x:(r7+$69),x0
         move    x:(r7+$80),y1
+        mpy     x0,y1,a
+        move    a,x0
+        move    x:(r7+$5c),y1
         mpy     x0,y1,a
         move    a,x:(r7+$3d)
 gbsy:
@@ -1084,29 +1119,18 @@ gbz5:
         move    x:(r7+$57),x0
         move    x:(r7+$69),y1
         mac     x0,y1,a
-        move    a1,x:(r7+$30)
-        move    x:(r7+$55),x0
-        move    x:(r7+$81),y1
-        mpy     x0,y1,a
-        move    x:(r7+$56),x0
-        move    x:(r7+$3c),y1
-        mac     x0,y1,a
-        move    x:(r7+$57),x0
-        move    x:(r7+$3d),y1
-        mac     x0,y1,a
-        move    a,x:(r7+$77)
-; TONE: a one-pole low-pass on the grains, before the feedback point (each pass through FDBK darker).
-        move    x:(r7+$30),a
-        move    x:(r7+$49),x0
-        sub     x0,a
+; TONE: a one-pole low-pass on the grains' sum (a), before the feedback point (each pass through FDBK darker);
+; t stays in y0 through BLUR.
+        move    x:(r7+$49),y0
+        sub     y0,a
         move    a,x0
         move    x:(r7+$4a),y1
         mpy     x0,y1,a
-        move    x:(r7+$49),x0
-        add     x0,a
+        add     y0,a
         move    a1,x:(r7+$49)
+        move    a1,y0
 ; BLUR: two all-passes in series (w = in + g z, out = z - g w, g 0.625), on r1 and r3.
-        move    x:(r7+$49),a
+        move    y0,a
         move    #>$500000,y1
         move    y:(r1),b
         move    b,x0
@@ -1126,14 +1150,30 @@ gbz5:
 ; BLUR's share of them: t + BLUR (d - t), to $48.
         move    b,x0
         move    x0,a
-        move    x:(r7+$49),x0
-        sub     x0,a
+        sub     y0,a
         move    a,x0
         move    x:(r7+$4f),y1
         mpy     x0,y1,a
-        move    x:(r7+$49),x0
-        add     x0,a
+        add     y0,a
         move    a1,x:(r7+$48)
+; The side: each head at its place, through TONE's low-pass as the grains are ($5a its state).
+        move    x:(r7+$55),x0
+        move    x:(r7+$81),y1
+        mpy     x0,y1,a
+        move    x:(r7+$56),x0
+        move    x:(r7+$3c),y1
+        mac     x0,y1,a
+        move    x:(r7+$57),x0
+        move    x:(r7+$3d),y1
+        mac     x0,y1,a
+        move    x:(r7+$5a),y0
+        sub     y0,a
+        move    a,x0
+        move    x:(r7+$4a),y1
+        mpy     x0,y1,a
+        add     y0,a
+        move    a1,x:(r7+$5a)
+        move    a1,x:(r7+$77)
 ; The dry ducks under the loop as its level G rises: 1 - D x G x P, at most K, so from MIX 96 to 127 the dry
 ; fades out everywhere. G stays in y0 to the end of the sample.
         move    x:(r7+$15),y0
@@ -1289,21 +1329,30 @@ gbiw:
 gbid:
         move    x:(r7+$08),x0
         move    x0,x:(r7+$19)
-; Decided only on TIME's grid, and not after a second of silence in.
+; Decided only on TIME's grid, and not after a second of silence in; while FDBK 127 freezes the ring, every
+; slice plays, silence or not (an endless pad).
         move    x:(r7+$41),a
         tst     a
         bne     gbix
+        move    x:(r7+$46),b
+        tst     b
+        bne     gbv5
         move    x:(r7+$53),a
         move    #>44100,y0
         cmp     y0,a
         bge     gbix
+gbv5:
         move    x:(r7+$04),a
         cmp     x0,a
         blt     gbix
         bsr     gbrn
         move    x:(r7+$1f),a
         cmp     x0,a
-        ble     gbix
+        bgt     gbv6
+        move    x:(r7+$46),b
+        tst     b
+        beq     gbix
+gbv6:
 ; A tail froze the ring: end it, record again, and wait for a fresh chunk.
         move    x:(r7+$03),a
         tst     a

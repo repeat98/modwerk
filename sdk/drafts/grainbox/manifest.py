@@ -45,7 +45,7 @@ MODULE = Module(
         Param(b"ACT", 64, 128, active=True, formatter=P,
               doc="the share of slices that play as grains: 0 none, 127 every slice"),
         Param(b"SHAP", 32, 128, active=True, formatter=P,
-              doc="the grain's length: 10 ms at 0 to 130 ms at 127 (about 90 ms at most when a head plays slower than normal)"),
+              doc="the grain's length: 10 ms at 0 to 130 ms at 127 (about 90 ms at most with a half-speed head, 54 ms with a quarter-speed one); it glides to a new value"),
         Param(b"RPT", 3, 8, active=True, formatter=W, labels=tuple(str(i) for i in range(1, 9)),
               doc="CLOUD's spray, 1-8 eighths of the ring back; ORBIT's sweep, 1-8 grain lengths; SPARK's onsets a slice"),
         Param(b"MIX", 64, 128, active=True, formatter=P,
@@ -63,7 +63,7 @@ MODULE = Module(
         Param(b"BLUR", 0, 128, active=True, formatter=P,
               doc="diffusion: smears the grains into a wash through two all-passes; with FDBK each pass denser; 0 clear"),
         Param(b"FDBK", 0, 128, active=True, formatter=P,
-              doc="feedback: up to 45 % of the grains back into the ring, so a cloud builds on itself; 127 freezes the ring (an endless pad of the moment); 0 none"),
+              doc="feedback: up to about 90 % of the grains' level back into the ring, so a cloud builds on itself; 127 freezes the ring (an endless pad of the moment, every slice, even after the track stops); 0 none"),
     ),
     mode_slot=6,
 
