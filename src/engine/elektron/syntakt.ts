@@ -5,6 +5,7 @@
 // shared LINK_DEVICES table: builders and CI stay unchanged until the owner accepts it (the report's review items).
 import probe from '../../../sdk/syntakt/core/probe.json' with { type: 'json' }
 import base from '../../../sdk/syntakt/core/base.json' with { type: 'json' }
+import usbLink from '../../../sdk/syntakt/core/usb-link.json' with { type: 'json' }
 import stockMap from '../../../sdk/syntakt/core/stock-map.json' with { type: 'json' }
 import { ELE3_DEVICES, inplaceDepack, mainImage, packMain, readEle3Syx, verifyEle3Build, writeEle3Syx, type Ele3BuildFacts, type Ele3File } from './ele3.ts'
 import { linkMods, parseElemod, type Linked, type LinkDevice, type LinkRelease } from './elemod.ts'
@@ -104,10 +105,12 @@ const basePlacements = [
   { ...probe.releases[SYNTAKT_BASE_OS].boot, target: 'mw_base_boot', op: 'jmp' },
   ...base.sites,
 ]
+const placementsFor = (compiled: Record<string, unknown>) =>
+  compiled.version === usbLink.version ? [...basePlacements, ...usbLink.sites] : basePlacements
 
 /** Give the compiled resident base its guarded stock sites. The package carries no stock bytes. */
 export function syntaktBasePackage(compiled: Record<string, unknown>): Record<string, unknown> {
-  const sites = basePlacements.map(site => ({
+  const sites = placementsFor(compiled).map(site => ({
     addr: site.addr, len: site.len, stock_sha256: site.stockSha256, kind: 'code',
     new: (site.op === 'jmp' ? '4ef9' : '4eb9') + '00000000' + '4e71'.repeat((site.len - 6) / 2),
     relocs: [[2, 'abs32', 'sym:' + site.target, 0]],
@@ -116,14 +119,15 @@ export function syntaktBasePackage(compiled: Record<string, unknown>): Record<st
 }
 
 /** Link the source-built RAM base and stock sample sender as one guarded build. */
-export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<string, unknown>, label = 'MWB1'): Promise<SyntaktProbeBuild> {
+export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<string, unknown>,
+  label = compiled.version === usbLink.version ? usbLink.label : 'MWB1'): Promise<SyntaktProbeBuild> {
   const release = SYNTAKT_BASE_OS, stock = stockMap.releases[release], device = ELE3_DEVICES.syntakt
   if (await sha256Hex(stockSyx) !== stock.syxSha256) throw new Error('The Syntakt base requires the official OS 1.42 file.')
   const container = readEle3Syx(stockSyx), image = mainImage(container, device)
   const parsed = parseElemod(syntaktBasePackage(compiled), 'core', [syntaktBaseDevice])
   if (parsed.id !== 'core') throw new Error('The Syntakt development build requires its resident core package.')
   const linked = await linkMods([parsed], image)
-  return verifySyntaktBuild(container, image, release, linked, basePlacements.map(site => ({
+  return verifySyntaktBuild(container, image, release, linked, placementsFor(compiled).map(site => ({
     addr: hex(site.addr), length: site.len, stockSha256: site.stockSha256, kind: 'code', owner: 'Syntakt base',
   })), label)
 }

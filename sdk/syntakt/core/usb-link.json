@@ -1,0 +1,26 @@
+{
+  "version": "0.1.1-usb-dev",
+  "label": "MWU1",
+  "sites": [
+    { "addr": "0x40104cae", "len": 8, "stockSha256": "9b78b6778f56449ca9429e734d2140df96316ae0e9eea0b9d6eea089f82ddbd0", "target": "mw_syntakt_router", "op": "jmp" },
+    { "addr": "0x4000a220", "len": 6, "stockSha256": "d9bc03331ce11cb823a5fcdc5a2aa6b7b25c8fccf2f55803bca6b2cc4dc446a0", "target": "mw_syntakt_tick_hook", "op": "jsr" }
+  ],
+  "bindings": {
+    "mw_syntakt_router_resume": "0x40104cb6",
+    "mw_syntakt_stock_tick": "0x4010095c",
+    "mw_usb_try_lock": "0x400019f8",
+    "mw_usb_unlock": "0x40001a4a",
+    "mw_usb_write": "0x40004a20",
+    "mw_usb_mutex": "0x454e4ab0",
+    "mw_usb_midi_present": "0x444e23f4",
+    "mw_usb_mode": "0x405d441c",
+    "mw_usb_ready": "0xfc0b01c4",
+    "mw_usb_sysex_state": "0x405d440c",
+    "mw_usb_ring_bytes": "0x405d4420",
+    "mw_usb_ring_cursor": "0x405d4424",
+    "mw_usb_descriptor_head": "0x405d4560",
+    "mw_usb_endpoint_head": "0x800008f0",
+    "mw_usb_endpoint_tail": "0x800008f4",
+    "mw_usb_endpoint_disabled": "0x454e4bd8"
+  }
+}

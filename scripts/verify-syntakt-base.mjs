@@ -8,6 +8,7 @@ import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { createHash } from 'node:crypto'
 import base from '../sdk/syntakt/core/base.json' with { type: 'json' }
+import usbLink from '../sdk/syntakt/core/usb-link.json' with { type: 'json' }
 import probe from '../sdk/syntakt/core/probe.json' with { type: 'json' }
 import stockMap from '../sdk/syntakt/core/stock-map.json' with { type: 'json' }
 import { readEle3Syx, sectionImage } from '../src/engine/elektron/ele3.ts'
@@ -15,14 +16,16 @@ import { buildSyntaktBase, SYNTAKT_BASE_DDR, syntaktBasePackage } from '../src/e
 import { elfToElemod } from './elemod-elf.mjs'
 
 const { values: args } = parseArgs({ options: {
-  firmware: { type: 'string' }, out: { type: 'string' }, elemod: { type: 'boolean' }, 'verify-stream': { type: 'boolean' },
+  firmware: { type: 'string' }, out: { type: 'string' }, elemod: { type: 'boolean' },
+  'verify-stream': { type: 'boolean' }, 'usb-link': { type: 'boolean' },
 } })
-if (!args.firmware || !args.out) throw new Error('Usage: verify-syntakt-base.mjs --firmware Syntakt_OS1.42.syx --out LOCAL_DIR [--elemod] [--verify-stream]')
+if (!args.firmware || !args.out) throw new Error('Usage: verify-syntakt-base.mjs --firmware Syntakt_OS1.42.syx --out LOCAL_DIR [--elemod] [--verify-stream] [--usb-link]')
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const source = import.meta.dirname + '/../sdk/syntakt/core'
 const cross = process.env.MODWERK_CROSS ?? 'm68k-elf-'
 const run = (tool, argv) => execFileSync(cross + tool, argv, { encoding: 'utf8' })
+const python = process.env.MODWERK_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3')
 const raw = await readFile(args.firmware), identity = stockMap.releases[base.release]
 const work = mkdtempSync(resolve(tmpdir(), 'modwerk-syntakt-base-'))
 try {
@@ -35,16 +38,25 @@ try {
     /DISCARD/ : { *(.comment) *(.note*) *(.gnu.attributes) }
   }\n`)
   run('as', ['-mcpu=54455', '-o', boot, resolve(source, 'base.s')])
-  run('gcc', ['-mcpu=54455', '-Os', '-ffreestanding', '-fno-builtin', '-fno-pic', '-fno-pie',
+  const compile = (file, output) => run('gcc', ['-mcpu=54455', '-Os', '-ffreestanding', '-fno-builtin', '-fno-pic', '-fno-pie',
     '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '-Wall', '-Wextra', '-Werror',
-    '-c', resolve(source, 'stock-samples.c'), '-o', samples])
-  const bindings = { ...base.bindings, mw_stock_resume: probe.releases[base.release].boot.resume }
+    '-c', resolve(source, file), '-o', output])
+  compile('stock-samples.c', samples)
+  const objects = [boot, samples]
+  const bindings = { ...base.bindings, mw_stock_resume: probe.releases[base.release].boot.resume,
+    ...(args['usb-link'] ? usbLink.bindings : {}) }
+  if (args['usb-link']) {
+    const hooks = resolve(work, 'usb-hooks.o'), identity = resolve(work, 'usb-identity.o')
+    run('as', ['-mcpu=54455', '-o', hooks, resolve(source, 'usb-hooks.s')])
+    compile('usb-identity.c', identity)
+    objects.push(hooks, identity)
+  }
   const definitions = Object.entries(bindings).map(([symbol, address]) => '--defsym=' + symbol + '=' + address)
-  run('ld', ['-r', '-T', script, ...definitions, '-o', elf, boot, samples])
+  run('ld', ['-r', '-T', script, ...definitions, '-o', elf, ...objects])
 
   const compiled = await readFile(elf)
   // elemod uses its existing "core" slot for the sole object carrying .boot.
-  const document = { id: 'core', version: base.version, name: 'Modwerk Syntakt base', category: 'system',
+  const document = { id: 'core', version: args['usb-link'] ? usbLink.version : base.version, name: 'Modwerk Syntakt base', category: 'system',
     presentation: { summary: 'Resident RAM and stock sample streaming on Syntakt OS 1.42.' },
     author: { github: 'GSM1980' }, license: { spdx: 'GPL-3.0-or-later' }, compatibility: { requires: [], conflicts: [] } }
   const build = { weak: [], subscribe: [], contribute: [], collections: {}, copied: [], regions: [], claims: [], requires: [] }
@@ -57,13 +69,18 @@ try {
     compiler: run('gcc', ['--version']).split(/\r?\n/)[0],
     reserve: SYNTAKT_BASE_DDR, layout: linked.layout, writes, facts, stockMargin, hardware: 'not tested',
   }
+  if (args['usb-link']) {
+    const regression = execFileSync(python, [import.meta.dirname + '/verify-syntakt-usb.py', '--linked'],
+      { input: linked.image, encoding: 'utf8' })
+    report.usbEmulator = JSON.parse(regression)
+  }
   if (args['verify-stream']) {
     const audio = readEle3Syx(raw).stored.get(7)
     if (!audio) throw new Error('Missing stock AUDIO section.')
     await writeFile(resolve(work, 'main.bin'), linked.image)
     await writeFile(resolve(work, 'audio.bin'), sectionImage(audio))
     await writeFile(resolve(work, 'layout.json'), JSON.stringify(linked.layout))
-    const regression = execFileSync(process.env.MODWERK_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3'), [
+    const regression = execFileSync(python, [
       import.meta.dirname + '/verify-syntakt-stock-stream.py', work,
     ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
     report.emulator = JSON.parse(regression)
@@ -78,6 +95,7 @@ try {
   console.log('Syntakt ' + release + ' base: ' + linked.layout.ddrSpare + ' bytes free in 64 KiB; ' +
     facts.inplaceGap + ' bytes of in-place depack margin; ' + writes.sites + ' guarded sites.')
   if (report.emulator) console.log('Stock sender and AUDIO parser passed ' + report.emulator.length + ' cases.')
+  if (report.usbEmulator) console.log('Experimental Syntakt USB link passed ' + report.usbEmulator.length + ' cases.')
 } finally {
   rmSync(work, { recursive: true, force: true })
 }

@@ -76,6 +76,7 @@ const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
 
   serve [--share PATH]
   status [--machine syntakt] | stats | usb | state | missing | ui | loader | report
+  identify --machine syntakt
   screen [--png FILE] [--scale 1-4]
   try MODULE.mwrm | set FILE,-FILE,… | remove [MODULE.mwrm]  [--seconds 1-3600] [--accept]
   recover | lifecycle
@@ -89,12 +90,22 @@ if (values.help) {
   process.exit(0)
 }
 if (values.machine !== undefined && values.machine !== 'octatrack') {
-  if (values.machine !== 'syntakt' || command !== 'status' || file || tokens.some(t => t.kind === 'option' && t.name !== 'machine')) {
-    console.error('Usage: npm run device -- status --machine syntakt')
+  if (values.machine !== 'syntakt' || !['status', 'identify'].includes(command) || file || tokens.some(t => t.kind === 'option' && t.name !== 'machine')) {
+    console.error('Usage: npm run device -- status|identify --machine syntakt')
     process.exit(2)
   }
-  const { readSynfactStatus } = await import('./synfact-status.ts')
-  try { console.log(JSON.stringify(await readSynfactStatus(), null, 2)) }
+  try {
+    if (command === 'identify') {
+      const { readSyntaktIdentity } = await import('../src/engine/elektron/syntakt-link.ts')
+      const { nodeMidiAccess } = await import('./zoom-device.ts')
+      const access = await nodeMidiAccess()
+      try { console.log(JSON.stringify(await readSyntaktIdentity(access), null, 2)) }
+      finally { access.close() }
+    } else {
+      const { readSynfactStatus } = await import('./synfact-status.ts')
+      console.log(JSON.stringify(await readSynfactStatus(), null, 2))
+    }
+  }
   catch (error) { console.error(error.message); process.exitCode = 1 }
   process.exit(process.exitCode ?? 0)
 }
