@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#8b8780;mix-blend-mode:multiply}.p{fill:#e9e3d6}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <filter id="sleeve-cut-35" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="35"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-35" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="45" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-35)">
+    <rect class="k" x="-20.5" y="-5.5" width="41" height="11" rx="5.5" transform="translate(71.2 96.5) rotate(-150)"/>
+    <rect class="k" x="-15.5" y="-5.5" width="31" height="11" rx="5.5" transform="translate(82.1 74.1) rotate(-135)"/>
+    <rect class="k" x="-20.5" y="-5.5" width="41" height="11" rx="5.5" transform="translate(104.5 63.2) rotate(-120)"/>
+    <rect class="k" x="-15.5" y="-5.5" width="31" height="11" rx="5.5" transform="translate(125.2 49.3) rotate(-105)"/>
+    <rect class="k" x="-15.5" y="-5.5" width="31" height="11" rx="5.5" transform="translate(174.8 49.3) rotate(-75)"/>
+    <rect class="k" x="-20.5" y="-5.5" width="41" height="11" rx="5.5" transform="translate(195.5 63.2) rotate(-60)"/>
+    <rect class="k" x="-15.5" y="-5.5" width="31" height="11" rx="5.5" transform="translate(217.9 74.1) rotate(-45)"/>
+    <rect class="k" x="-20.5" y="-5.5" width="41" height="11" rx="5.5" transform="translate(228.8 96.5) rotate(-30)"/>
+    <rect class="k" x="-25.5" y="-6.5" width="51" height="13" rx="6.5" transform="translate(150 49) rotate(-90)"/>
+    <path class="s" d="M134,142L166,142L154,42L146,42Z"/>
+    <circle class="k" cx="150" cy="142" r="15"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-35)"/>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#3a52c4;mix-blend-mode:multiply}.p{fill:#e9e3d6}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <filter id="sleeve-cut-49" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="49"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-49" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="99" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-49)">
+    <path class="s" d="M58,116C66.5,116 66.5,70 75,70C83.5,70 83.5,116 92,116Z"/><path class="s" d="M94,116C104.5,116 104.5,36 115,36C125.5,36 125.5,116 136,116Z"/><path class="s" d="M138,116C146,116 146,58 154,58C162,58 162,116 170,116Z"/><path class="s" d="M172,116C183.5,116 183.5,22 195,22C206.5,22 206.5,116 218,116Z"/><path class="s" d="M220,116C228.5,116 228.5,52 237,52C245.5,52 245.5,116 254,116Z"/><path class="s" d="M256,116C263,116 263,78 270,78C277,78 277,116 284,116Z"/>
+    <rect class="k" x="54" y="116" width="232" height="14" rx="7"/>
+    <path class="k" d="M184,154L210,154L197,137Z"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-49)"/>
+</svg>

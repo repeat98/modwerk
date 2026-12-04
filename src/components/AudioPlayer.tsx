@@ -46,7 +46,7 @@ function Player({ src, label, variant = 'default', activation = 'visible', prepa
         const instance = WaveSurfer.create({
           container: host, media: element, height,
           ...(peaks?.length && duration > 0 ? { peaks: [Array.from(peaks)], duration } : {}),
-          waveColor: colors.getPropertyValue('--audio-wave').trim() || '#a0a0ac',
+          waveColor: colors.getPropertyValue('--audio-wave').trim() || '#a1a1a1',
           progressColor: colors.getPropertyValue('--audio-accent').trim() || '#929bff',
           cursorWidth: 1, cursorColor: colors.getPropertyValue('--audio-accent').trim() || '#929bff',
           // Dock previews use a balanced waveform; forum players retain their reflection.

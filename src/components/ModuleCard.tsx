@@ -5,7 +5,7 @@ import { refusesAdd, type AddBlock } from '../catalog/add-blocks'
 import { moduleBuildPending } from '../catalog/build-support'
 import { moduleHardwareEvidence } from '../catalog/module-evidence'
 import { moduleStability, type ModuleStability } from '../catalog/module-stability'
-import type { FirmwareModule } from '../catalog/modules'
+import { LIBRARY_CATEGORY_LABELS, type FirmwareModule, type ModuleCategory } from '../catalog/modules'
 import { downloadNote, downloadsIn, type ModuleStatistics } from '../community/module-statistics'
 import { DownloadPeriodContext } from '../community/download-period'
 import { moduleHref } from '../routing'
@@ -14,7 +14,7 @@ import { ModulePreview } from './ModulePreview'
 import { ModuleRelease } from './ModuleRelease'
 import { comesWithBase, USB_AUDIO_MODULE } from '../config/usb-audio'
 import { ModuleWorksCount } from '../community/ModuleWorksCount'
-import { ModuleAuthors } from './ModuleAuthors'
+import { displayName, type ModuleContributor } from '../catalog/module-authors'
 import { AddBlockChip, AddBlockPrompt } from './AddBlockPrompt'
 import { useAddBlockPrompt } from './use-add-block-prompt'
 import { useModuleAudioPreviews } from './audio-preview-context'
@@ -91,6 +91,18 @@ export function StageBadge({ id, descriptionId, confirmedIssues }: { id: string;
   return stage ? <span id={descriptionId} className="module-stage-badge" data-stage={stage.stage} title={stage.detail}>{stage.badge}<span className="sr-only">. {stage.detail}</span></span> : null
 }
 
+// A card's text under the name, the same on every machine: who made it, then what it is (its category's ink before it)
+// and where it lives on the unit, as two rows with one marker column.
+export function CardFacts({ name, url, contributors = [], category, type, place }: { name: string; url: string; contributors?: readonly ModuleContributor[]; category: ModuleCategory; type: string; place?: string }) {
+  const authors = [{ name, url }, ...contributors.map(contributor => ({ name: displayName(contributor.github, contributor.name), url: 'https://github.com/' + contributor.github }))]
+  const label = LIBRARY_CATEGORY_LABELS[category]
+  return <>
+    <p className="card-credit">by {authors.map((author, index) => <span key={author.url}>{index > 0 && ', '}<a href={author.url} target="_blank" rel="noreferrer">{author.name}</a></span>)}</p>
+    <p className="card-fact"><span className="card-fact-mark" aria-hidden="true"><span className="card-kind-ink" /></span>{label}{type !== label && ' · ' + type}</p>
+    {place && <p className="card-fact" title={'Where it lives on the unit: ' + place}><span className="card-fact-mark" aria-hidden="true"><Icon name="pin" size={12} /></span><span className="sr-only">On the unit: </span>{place}</p>}
+  </>
+}
+
 export function ModuleCard({ module, selected, statistics, viewedVersion, baseline, compared, canCompare, onToggle, onCompare, onBrowse, block, onSwap }: ModuleCardProps) {
   const { clips } = useModuleAudioPreviews(module.id)
   const [audioReady, setAudioReady] = useState(false)
@@ -99,8 +111,8 @@ export function ModuleCard({ module, selected, statistics, viewedVersion, baseli
   const prompt = useAddBlockPrompt(pending, trigger)
   const cautionId = useId()
   const caution = moduleStage(module.id, statistics?.confirmedIssues)
-  const preview = <ModulePreview id={module.id} card indicator={caution ? <StageBadge id={module.id} descriptionId={cautionId} confirmedIssues={statistics?.confirmedIssues} /> : undefined} />
-  return <article className={'module-card ' + (selected ? 'is-selected' : '')}>
+  const preview = <ModulePreview id={module.id} card />
+  return <article className={'module-card ' + (selected ? 'is-selected' : '')} data-category={module.category}>
     {clips[0] ? <ModuleAudioCardCover id={module.id} name={module.name} summary={module.description} href={moduleHref(module.id)} onBrowse={onBrowse} inert={prompt.open} prepare={audioReady} onPrepare={() => setAudioReady(true)} clip={clips[0]}>{preview}</ModuleAudioCardCover> : <a href={moduleHref(module.id)} onClick={onBrowse} onAuxClick={onBrowse} className="module-cover" aria-label={'View ' + module.name} inert={prompt.open}>
       {preview}
       <div className="hover-info"><span>{module.description}</span><strong>Explore module <Icon name="arrow" size={15} /></strong></div>
@@ -110,9 +122,9 @@ export function ModuleCard({ module, selected, statistics, viewedVersion, baseli
         <div className="module-card-heading"><a href={moduleHref(module.id)} aria-describedby={caution ? cautionId : undefined} onClick={onBrowse} onAuxClick={onBrowse}>{module.name}</a>{isBetaModule(module.id) && <span className="module-beta-badge">Beta</span>}<ModuleRelease module={module} viewedVersion={viewedVersion} baseline={baseline} /></div>
         <AddButton ref={trigger} name={module.name} selected={selected} onToggle={onToggle} configure={comesWithBase(module.id)} conflict={prompt.conflict && { block: prompt.conflict, open: prompt.open, controls: prompt.id, onAsk: prompt.toggle }} blocked={refusesAdd(pending) ? pending : undefined} />
       </div>
+      <CardFacts name={module.authorName} url={module.authorUrl} contributors={module.contributors} category={module.category} type={module.type} place={module.detail} />
       {module.id === USB_AUDIO_MODULE && <span className="module-compatibility-badge module-card-compatibility"><Icon name="wave" size={12} />Outbox 8 compatible</span>}
-      <div className="card-credit"><ModuleAuthors name={module.authorName} url={module.authorUrl} contributors={module.contributors}/><span>{module.detail}</span></div>
-      <div className="card-bottom">{pending && <AddBlockChip block={pending} />}<CardProof stability={moduleStability(statistics, { buildPending: moduleBuildPending(module.id), hardware: moduleHardwareEvidence(module.id) })} statistics={statistics} name={module.name} compared={compared} canCompare={canCompare} onCompare={onCompare} /><CardStats statistics={statistics} /></div>
+      <div className="card-bottom">{pending && <AddBlockChip block={pending} />}{caution && <StageBadge id={module.id} descriptionId={cautionId} confirmedIssues={statistics?.confirmedIssues} />}<CardProof stability={moduleStability(statistics, { buildPending: moduleBuildPending(module.id), hardware: moduleHardwareEvidence(module.id) })} statistics={statistics} name={module.name} compared={compared} canCompare={canCompare} onCompare={onCompare} /><CardStats statistics={statistics} /></div>
     </div>
     {prompt.conflict && prompt.open && <AddBlockPrompt id={prompt.id} name={module.name} block={prompt.conflict} onCancel={prompt.close}
       onSwap={() => { onSwap?.(prompt.conflict?.swapRemoveIds ?? []); prompt.close() }} onAddAnyway={() => { onToggle(); prompt.close() }} />}

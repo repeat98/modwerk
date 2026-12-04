@@ -81,21 +81,19 @@ describe('Octatrack CPU cautions', () => {
     expect(classifyCpuCaution({ ...document, version: '99.0.0-experimental' })).toBeUndefined()
   })
 
-  it.each([...staged, ...(plain ? [plain] : [])])('uses the appropriate artwork indicator on the %s card', id => {
+  it.each([...staged, ...(plain ? [plain] : [])])('shows the stage in the %s card\'s bottom row', id => {
     const label = moduleStage(id)?.badge ?? null
     const module = MODULES.find(item => item.id === id)!
     const card = createElement(ModuleCard, { module, selected: false, compared: false, canCompare: true, baseline: null, onToggle() {}, onCompare() {} })
     const doc = new DOMParser().parseFromString(renderToStaticMarkup(card), 'text/html')
-    const badge = doc.querySelector('.preview-label .module-stage-badge')
+    const badge = doc.querySelector('.card-bottom > .module-stage-badge')
     const title = doc.querySelector('.module-card-heading > a')!
     if (label) {
       expect(badge?.textContent).toContain(label)
       expect(badge?.id).toBe(title.getAttribute('aria-describedby'))
-      expect(doc.querySelector('.preview-led')).toBeNull()
     } else {
       expect(badge).toBeNull()
       expect(title.hasAttribute('aria-describedby')).toBe(false)
-      expect(doc.querySelector('.preview-label')).toBeNull()
     }
   })
 })

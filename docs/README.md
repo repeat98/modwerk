@@ -39,6 +39,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 - [MODULE_PERFORMANCE.md](MODULE_PERFORMANCE.md): how to measure a module before it is listed: worst-case cycles, a benchmark against stock and a stress run.
 - [MODULE_RESOURCE_GAUGES.md](MODULE_RESOURCE_GAUGES.md): the CPU, DSP and memory gauges a release needs.
 - [MODULE_UI_CAPTURES.md](MODULE_UI_CAPTURES.md): screenshots and the capture tool.
+- [MODULE_SLEEVES.md](MODULE_SLEEVES.md): the recipe for a library card's sleeve cover.
 - [MODULE_AUDIO_PREVIEWS.md](MODULE_AUDIO_PREVIEWS.md): a module's audio clip.
 - [ELEMOD_SOURCE_BUILDS.md](ELEMOD_SOURCE_BUILDS.md): Digitakt and Digitone source builds in the pinned toolchain.
 - [BUILDER_MEMORY.md](BUILDER_MEMORY.md): Octatrack DRAM regions and patch contracts.

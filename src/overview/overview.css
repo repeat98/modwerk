@@ -47,10 +47,10 @@
 
 /* Locked: a lock at rest; on hover or keyboard focus the lock gives way to the action in the same place */
 .overview-lock, .overview-cta { position: absolute; z-index: 2; transition: opacity .15s; }
-.overview-lock { left: 50%; top: 50%; display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid #ffffff2b; border-radius: 50%; background: #19191ce6; color: var(--text-secondary); box-shadow: 0 6px 16px #00000059; transform: translate(-50%, -50%); }
+.overview-lock { left: 50%; top: 50%; display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid #ffffff2b; border-radius: 50%; background: #1a1a1ae6; color: var(--text-secondary); box-shadow: 0 6px 16px #00000059; transform: translate(-50%, -50%); }
 .overview-cta { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; opacity: 0; }
-.overview-cta > span { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 15px; border-radius: 6px; background: var(--apricot); color: #19191c; font-size: 13px; font-weight: 650; box-shadow: 0 6px 16px #00000059; }
-.overview-cta small { padding: 2px 8px; border-radius: 5px; background: #19191ce0; color: #e6dccb; font-size: 11.5px; }
+.overview-cta > span { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 15px; border-radius: 6px; background: var(--apricot); color: #1a1a1a; font-size: 13px; font-weight: 650; box-shadow: 0 6px 16px #00000059; }
+.overview-cta small { padding: 2px 8px; border-radius: 5px; background: #1a1a1ae0; color: #e6dccb; font-size: 11.5px; }
 /* Locked machines: a dimmer panel and halo that turn warm when they offer to be unlocked */
 .overview-tile.is-locked { background: linear-gradient(180deg, #ffffff05, #ffffff01 60%); }
 .overview-tile.is-locked:hover { border-color: #c7a16c33; background: linear-gradient(180deg, #c7a16c0c, #c7a16c03 60%); }
@@ -75,11 +75,11 @@
 .overview-tile.is-preview .overview-state::before { background: var(--apricot); }
 .overview-tile.is-research .overview-state::before { background: var(--accent); }
 .overview-tile.is-open .overview-state { color: var(--muted); }
-.overview-tile.is-open .overview-state::before { width: 4px; height: 4px; background: transparent; border: 1.5px dashed #8a8a98; }
+.overview-tile.is-open .overview-state::before { width: 4px; height: 4px; background: transparent; border: 1.5px dashed #8b8b8b; }
 
 /* Research progress is shown only on machines with an unfinished research path. */
 .overview-ladder { display: flex; gap: 2px; height: 2px; opacity: .7; }
-.overview-ladder i { flex: 1; border-radius: 1px; background: #3a3a42; }
+.overview-ladder i { flex: 1; border-radius: 1px; background: #3b3b3b; }
 .overview-ladder i.is-done { background: var(--done); }
 .overview-ladder i.is-started { background: var(--accent); }
 
@@ -103,7 +103,7 @@
 .develop-card { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 1px 9px; margin: 6px 0 18px; padding: 8px 10px; border: 1px solid var(--apricot-line); border-radius: 10px; background: var(--apricot-surface); transition: border-color .15s, background .15s; }
 .develop-card:hover, .develop-card.active { border-color: var(--apricot); background: #322b22; }
 .develop-card.active { box-shadow: inset 3px 0 var(--apricot); }
-.develop-card-icon { grid-row: span 2; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--apricot); color: #19191c; }
+.develop-card-icon { grid-row: span 2; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--apricot); color: #1a1a1a; }
 .develop-card strong { padding-right: 16px; color: #fff1da; font-size: 13px; font-weight: 650; }
 .develop-card small { color: #d9cfbf; font-size: 11.5px; line-height: 1.4; }
 .develop-card::after { content: ''; position: absolute; right: 10px; top: 13px; width: 8px; height: 8px; border-radius: 50%; background: var(--apricot); animation: develop-pulse 2.4s ease-out infinite; }

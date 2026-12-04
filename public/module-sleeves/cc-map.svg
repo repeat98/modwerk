@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#2f8fcf;mix-blend-mode:multiply}.p{fill:#e9e3d6}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <pattern id="sleeve-ht-19" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-19" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="39"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-19" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="59" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-19)">
+    <g fill="url(#sleeve-ht-19)"><rect x="148" y="20" width="132" height="12" rx="6"/><rect x="214" y="39" width="66" height="12" rx="6"/><rect x="104" y="58" width="176" height="12" rx="6"/><rect x="246" y="77" width="34" height="12" rx="6"/><rect x="182" y="96" width="98" height="12" rx="6"/><rect x="126" y="115" width="154" height="12" rx="6"/></g>
+    <g class="s"><rect x="-140" y="20" width="288" height="12" rx="6"/><rect x="-140" y="39" width="354" height="12" rx="6"/><rect x="-140" y="58" width="244" height="12" rx="6"/><rect x="-140" y="77" width="386" height="12" rx="6"/><rect x="-140" y="96" width="322" height="12" rx="6"/><rect x="-140" y="115" width="266" height="12" rx="6"/></g>
+    <g class="k"><circle cx="148" cy="26" r="10"/><circle cx="214" cy="45" r="10"/><circle cx="104" cy="64" r="10"/><circle cx="246" cy="83" r="10"/><circle cx="182" cy="102" r="10"/><circle cx="126" cy="121" r="10"/></g>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-19)"/>
+</svg>
