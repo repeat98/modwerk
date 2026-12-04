@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.5.0-experimental",
+    "date": "2026-12-04",
+    "changes": [
+      "A bounced track now plays its take from a Flex or Static slot, not the recorder buffer, so you can bounce the same track again, with new FX.",
+      "Choose FLEX or STATIC with LEFT/RIGHT in the BOUNCE window; the default is PROJ > MODWERK > SETTINGS > BOUNCE TO.",
+      "Bouncing a track again reuses its own bounce slot when nothing else plays it, so slots don't fill up. Takes are named B-T<track>-<bank><pattern>-<n>, for example B-T1-B02-1.",
+      "FUNC+PART > BOUNCE > CLEAN BOUNCES deletes the project's bounce files that neither the project nor its saved state uses, after asking.",
+      "Trig keys 1-8 keep BOUNCE's colours in CHROMATIC and the other lit trig modes."
+    ]
+  },
+  {
     "version": "0.4.0-experimental",
     "date": "2026-12-03",
     "changes": [

@@ -4,8 +4,11 @@ DOWN+REC (or FUNC+PART > BOUNCE) opens BOUNCE; trig keys 1-8 pick tracks to
 merge, YES records one pattern pass with the track's own recorder (SRC3 = the
 track) or, merged, with CUE. Stock ends the take; Bounce then makes the track
 FLEX on its recorder buffer with one trig on step 1, FX off, merged tracks
-muted, and stock saves the take as a WAV assigned to the buffer. UNDO restores the Part bytes, the pattern record and the mutes.
-While BOUNCE is open or armed, trig keys 1-8 show the merge in stock's steady LED bytes.
+muted; stock saves the take as a WAV and loads it into a Flex or Static slot
+(the track's own when nothing else uses it), which the track then plays.
+UNDO restores the Part bytes, the pattern record, the mutes and a reused
+slot's file. CLEAN BOUNCES deletes the project's unused bounces after a YES.
+While BOUNCE is open or armed, trig keys 1-8 show the merge in stock's timed LED bytes.
 
 No stock site is patched: the module reads the base's key, tick, draw and
 encoder events and adds a row to the Part Edit window (runtime.json). It
@@ -22,9 +25,9 @@ MODULE = Module(
     name="bounce",
     key="BOUNCE",
     kind=Kind.CF_PATCH,
-    doc="Bounce In Place: record tracks for one pattern into the active track and make it a Flex machine playing the take.",
+    doc="Bounce In Place: record tracks for one pattern into the active track and make it a Flex or Static machine playing the take.",
     category=Category.TRACK, author="seniorspiz", author_url="https://github.com/seniorspiz",
-    proof=Proof.UNTESTED, proof_note="Prototype: 0.3.0 ran on one MKII in a RAM trial (developer's report); 0.4.0 (trig key lamps) in the emulator only.",
+    proof=Proof.UNTESTED, proof_note="0.4.0 ran on one MKII in a RAM trial (developer's report); 0.5.0 (slots, CLEAN BOUNCES) in the emulator only.",
     linked=(Linked("bounce", "modules/bounce/unit.s", cpu="5475", dram=True),),
     gates=(Gate("modules/bounce/verify.py", remix_arg=False),),
 )

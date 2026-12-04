@@ -3,7 +3,7 @@
   "id": "bounce",
   "key": "BOUNCE",
   "name": "Bounce In Place",
-  "version": "0.4.0-experimental",
+  "version": "0.5.0-experimental",
   "category": "system",
   "author": {
     "github": "seniorspiz",
@@ -15,18 +15,20 @@
   "presentation": {
     "label": "Bounce tracks in place",
     "family": "Recording",
-    "summary": "Bounce one or more audio tracks into the active track as a Flex recording, one pattern long, saved as a WAV, without setting up the recorder by hand.",
-    "overview": "Bounce In Place records the active track, and any other tracks you pick, for exactly one pattern length (in per-track mode the track's own length; merged tracks until their lengths meet), with their effects. When the take ends, the active track becomes a Flex machine playing it, with its FX off, stock AMP and one trig on step 1, and the take is saved as a WAV (B<track>-YYMMDD-HHMM) in the project's BOUNCES folder, with the track's buffer assigned to it, so it reloads once you save the project. The other merged tracks are muted with stock's mute. RESET TRACK makes a track a fresh STATIC track. UNDO brings back the last bounce or reset until the next power cycle or project change. It uses no effect slot.",
+    "summary": "Bounce one or more audio tracks into the active track as a Flex or Static sample, one pattern long, saved as a WAV, without setting up the recorder by hand.",
+    "overview": "Bounce In Place records the active track, and any other tracks you pick, for exactly one pattern length (in per-track mode the track's own length; merged tracks until their lengths meet), with their effects. When the take ends, it is saved as a WAV (B-T<track>-<bank><pattern>-<n>) in the project's BOUNCES folder and loaded into a Flex or Static slot, and the active track becomes a Flex or Static machine playing it, with its FX off, stock AMP and one trig on step 1. The recorder buffer stays free, so you can bounce the same track again; each track reuses its own bounce slot while nothing else uses it. The other merged tracks are muted with stock's mute. CLEAN BOUNCES deletes the bounces the project no longer uses, after asking. RESET TRACK makes a track a fresh STATIC track. UNDO brings back the last bounce or reset until the next power cycle or project change. It uses no effect slot.",
     "highlights": [
       "Hold DOWN and press REC, or FUNC+PART > BOUNCE, to open BOUNCE for the active track.",
       "Press trig keys 1-8 to merge more tracks into the active track's take; the active track lights red, merged tracks green, the others you can tap yellow.",
       "Records on the instrument's own tempo and length, starting on the next step 1.",
-      "The take is saved in the project's BOUNCES folder, the track becomes a Flex machine playing it, and FUNC+PART > BOUNCE > UNDO brings the track back."
+      "The take plays from a Flex or Static slot: LEFT or RIGHT in BOUNCE picks one, PROJ > MODWERK > SETTINGS > BOUNCE TO sets the default.",
+      "FUNC+PART > BOUNCE > CLEAN BOUNCES deletes the takes the project no longer uses; UNDO brings the track back."
     ],
     "usage": [
-      "Select the track to bounce into, then hold DOWN and press REC (or FUNC+PART > BOUNCE > BOUNCE).",
-      "Press trig keys 1-8 to merge those tracks in; press YES to arm. The take starts on the next step 1.",
-      "When BOUNCE reads BOUNCED, SAVED AS, the track plays the recording. FUNC+PART > BOUNCE > UNDO goes back."
+      "Select the track to bounce into, then hold DOWN and press REC (or FUNC+PART > BOUNCE > BOUNCE TRACK).",
+      "Press trig keys 1-8 to merge those tracks in, LEFT or RIGHT to pick FLEX or STATIC, then YES to arm. The take starts on the next step 1.",
+      "When BOUNCE reads BOUNCED, SAVED AS, the track plays the recording from a slot. FUNC+PART > BOUNCE > UNDO goes back.",
+      "Once the project is saved, FUNC+PART > BOUNCE > CLEAN BOUNCES deletes the bounces nothing uses."
     ]
   },
   "controls": [],
@@ -36,18 +38,21 @@
     "conflicts": [],
     "uiClaims": [
       "key:DOWN+REC",
-      "key:TRIG@BOUNCE"
+      "key:TRIG@BOUNCE",
+      "key:LEFT@BOUNCE",
+      "key:RIGHT@BOUNCE"
     ],
     "limitations": [
-      "Experimental: 0.4.0 (package ad2b4cfe) passed the test procedure on one MKII (a development twin in RAM), soak included, and by hand: bounce, cancel, UNDO. Its developer's own test of the same package (bounces, cancel and UNDO, a project save, reload and power cycle) worked, as reported.",
-      "The WAV is saved at once, but the track only keeps pointing to it after you save the project (as stock's own SAVE THIS RECORDING).",
-      "A full card: BOUNCE says NOT SAVED and the take stays in the recorder buffer; save it from the Audio Editor.",
+      "Experimental: 0.5.0 has run in the emulator only so far. 0.4.0 (package ad2b4cfe) passed the test procedure on one MKII (a development twin in RAM), and its developer's own test, as reported.",
+      "The WAV is saved and loaded into a slot at once, but the project names it only after you save the project (as stock's own SAVE THIS RECORDING).",
+      "A full card, no free slot or full Flex memory: BOUNCE says why and the take stays in the recorder buffer; save it from the Audio Editor.",
+      "CLEAN BOUNCES deletes only Bounce's own files in the current project's BOUNCES folder that no slot holds, the saved project does not name and UNDO does not need, after a YES.",
       "A pass longer than 64 master steps (4 bars at 1X) is refused.",
       "Refuses T8 while MASTER TRACK is on, and a merged track whose cue level is 0.",
       "A Grain or synth track: after the take, pick FLEX for it in the machine chooser yourself; a popup says so.",
       "Bounces only while the sequencer plays; UNDO lasts until the next power cycle or project change.",
       "While a take records, the frame interrupt carries about 6 points more; at rest nothing.",
-      "Not yet tested: a full card, Studio cue mode, MAIN TO CUE, an MKI."
+      "Not yet tested: Static timestretch by ear, no free slot, a full card, Studio cue mode, MAIN TO CUE, an MKI."
     ],
     "effectId": null
   },
@@ -64,11 +69,11 @@
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "2447620 cycles/event",
+      "display": "2225167 cycles/event",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "The dearest event in ot_emu (evidence/performance.json): the take's end, one bounded edit in the UI tick, 2,447,620 executed instructions against a 26,600,000-cycle responsiveness deadline; the dearest key press, RESET TRACK's YES, 247,832. Nothing runs in the frame interrupt.",
+      "conditions": "The dearest event in ot_emu (evidence/performance.json): the end of a one-track STATIC bounce, bounded edits in the UI tick including the slot choice, 2,225,167 executed instructions against a 26,600,000-cycle responsiveness deadline; the dearest key press, CLEAN BOUNCES' YES, 724,894.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -193,7 +198,9 @@
           "media/ot-select.png",
           "media/ot-recording.png",
           "media/ot-bounced.png",
-          "media/ot-undo.png"
+          "media/ot-undo.png",
+          "media/ot-clean.png",
+          "media/ot-settings.png"
         ],
         "screenshotStyle": "black-and-white"
       }
@@ -211,15 +218,15 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Select the track to bounce into (here T1), hold DOWN and press REC: BOUNCE opens. Press trig key 2 to merge T2 into the take, then YES to arm it. The pass is one pattern long, here 16 steps.",
-      "alt": "The BOUNCE T1 window with T1 and T2 inverted in a row of track names T1 to T8, and the lines PASS 16 STEPS, TRIG 1-8: MERGE, YES: REC NO: CLOSE.",
+      "caption": "Select the track to bounce into (here T1), hold DOWN and press REC: BOUNCE opens. Press trig key 2 to merge T2 into the take, LEFT or RIGHT to pick FLEX or STATIC, then YES to arm it. The pass is one pattern long, here 16 steps.",
+      "alt": "The BOUNCE T1 window with T1 and T2 inverted in a row of track names T1 to T8, and the lines PASS 16 STEPS, TRIG:MERGE <>:FLEX, YES: REC NO: CLOSE.",
       "otUi": {
         "page": "BOUNCE",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.4.0-experimental",
+        "moduleVersion": "0.5.0-experimental",
         "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
-        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 196de6d7 in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
       }
     },
     {
@@ -234,9 +241,9 @@
         "page": "BOUNCE",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.4.0-experimental",
+        "moduleVersion": "0.5.0-experimental",
         "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
-        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 196de6d7 in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
       }
     },
     {
@@ -245,15 +252,15 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "After one pass the take is saved as a WAV in the project's BOUNCES folder, and T1 becomes a Flex machine playing it; the merged T2 is muted. Save the project to keep the track's link to the file.",
-      "alt": "The BOUNCE window reading BOUNCED, SAVED AS B1-261203-2328 over the main screen, with SRC FLEX on the bottom line.",
+      "caption": "After one pass the take is saved as a WAV in the project's BOUNCES folder, named after the track, bank and pattern, and loaded into a Flex slot that T1 now plays; the merged T2 is muted. Save the project to keep it.",
+      "alt": "The BOUNCE window reading BOUNCED, SAVED AS B-T1-A01-3 over the main screen, with SRC FLEX on the bottom line.",
       "otUi": {
         "page": "BOUNCE",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.4.0-experimental",
+        "moduleVersion": "0.5.0-experimental",
         "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
-        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 196de6d7 in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
       }
     },
     {
@@ -262,15 +269,49 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "FUNC+PART opens Part Edit, where the BOUNCE row holds BOUNCE TRACK, RESET TRACK and UNDO. UNDO gives the last bounced or reset track back its machine, settings, trigs and the merged tracks' mutes.",
-      "alt": "The PART EDIT window with PART and BOUNCE in the left column, BOUNCE selected, and BOUNCE TRACK, RESET TRACK and UNDO on the right, UNDO highlighted.",
+      "caption": "FUNC+PART opens Part Edit, where the BOUNCE row holds BOUNCE TRACK, RESET TRACK, UNDO and CLEAN BOUNCES.",
+      "alt": "The PART EDIT window with PART and BOUNCE in the left column, BOUNCE selected, and BOUNCE TRACK, RESET TRACK, UNDO and CLEAN BOUNCES on the right, CLEAN BOUNCES highlighted.",
       "otUi": {
         "page": "PART EDIT",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.4.0-experimental",
+        "moduleVersion": "0.5.0-experimental",
         "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
-        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 196de6d7 in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+      }
+    },
+    {
+      "path": "media/ot-clean.png",
+      "captureType": "emulator",
+      "credit": "seniorspiz (headless capture)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "CLEAN BOUNCES counts Bounce's files in the project's BOUNCES folder that no slot, the saved project or UNDO uses, and deletes them only after YES.",
+      "alt": "The CLEAN BOUNCES window reading DELETE 4 FILES, THE PROJECT DOES NOT USE, YES: DELETE NO: KEEP.",
+      "otUi": {
+        "page": "CLEAN BOUNCES",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.5.0-experimental",
+        "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
+        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
+      }
+    },
+    {
+      "path": "media/ot-settings.png",
+      "captureType": "emulator",
+      "credit": "seniorspiz (headless capture)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "PROJ > MODWERK > SETTINGS > BOUNCE TO sets whether BOUNCE opens on FLEX or STATIC; the base keeps the choice through a power cycle.",
+      "alt": "The BOUNCE TO settings page with FLEX checked and STATIC unchecked, YES SELECT and NO at the bottom.",
+      "otUi": {
+        "page": "SETTINGS",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.5.0-experimental",
+        "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
+        "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6."
       }
     }
   ],
@@ -279,13 +320,15 @@
     "steps": [
       "Select the destination track with its TRACK key.",
       "Hold DOWN, then press REC: BOUNCE opens with the active track inverted; the active track's trig key lights red, the others you can tap yellow.",
-      "Press trig keys 1-8 to add or remove tracks, then YES to arm; NO closes without changes."
+      "Press trig keys 1-8 to add or remove tracks, LEFT or RIGHT for FLEX or STATIC, then YES to arm; NO closes without changes."
     ],
     "screenshots": [
       "media/ot-select.png",
       "media/ot-recording.png",
       "media/ot-bounced.png",
-      "media/ot-undo.png"
+      "media/ot-undo.png",
+      "media/ot-clean.png",
+      "media/ot-settings.png"
     ]
   }
 }
