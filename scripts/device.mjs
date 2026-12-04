@@ -319,10 +319,7 @@ async function part(n) {
 /** The Part menu (RENAME, RELOAD, SAVE, SAVE ALL), then `steps` in it. FUNC + PART on an MKII; on an MKI, FUNC + BANK in
  * the Part window (FUNC + MIDI), which NO closes afterwards (#2099). The menu keeps its cursor and stops at RENAME. */
 async function partMenu(steps) {
-  // With a module's Part Edit row (ot_part_menu) the base opens two columns and remembers the cursor, on BOUNCE say: LEFT,
-  // UP past every row the table holds (PART and up to 8 modules) and RIGHT put it on PART's actions first. Stock's
-  // one-column menu ignores LEFT and RIGHT (MKII, 3 Dec 2026).
-  if (await mkii()) await run('FUNC+PART w600 LEFT w200 ' + 'UP w150 '.repeat(8) + 'RIGHT w200 ' + steps)
+  if (await mkii()) await run('FUNC+PART w600 ' + steps)
   else await run('FUNC+MIDI w300 FUNC+BANK w600 ' + steps + ' w300 NO w200')
 }
 /** Pick an effect by name through the stock chooser, then wait until the track runs it (effectTables: id -> descriptor
