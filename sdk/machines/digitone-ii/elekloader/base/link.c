@@ -183,6 +183,11 @@ struct pend { uint8_t kind, id; int8_t value; };
 static struct pend pend[PENDING];
 static uint32_t pend_head, pend_tail, pend_seen;
 static int pend_age;
+// Events the link gave up waiting for (pend's aging, a new arm) may still be in stock's queue. Outside UPGRADE OS NOW?
+// a late one is a stray press at worst; at the prompt it would be an answer, so there one that matches is held back
+// however late it comes. A person's identical press is then held back once instead: the side that never flashes.
+static struct pend lost[PENDING];
+static uint32_t lost_head;
 static int32_t slots[SLOTS][4];
 static uint32_t slot_next;
 
@@ -268,6 +273,26 @@ static int ours(int kind, int id, int value)    // the next event the link poste
     return 1;
 }
 
+static void give_up(void)               // what pend still waits for goes to lost
+{
+    while (pend_tail != pend_head)
+        lost[lost_head++ % PENDING] = pend[pend_tail++ % PENDING];
+    pend_seen = pend_tail;
+}
+
+static int was_lost(int kind, int id, int value)    // an event the link gave up? forgets it if so
+{
+    uint32_t i = lost_head > PENDING ? lost_head - PENDING : 0;
+    for (; i != lost_head; i++) {
+        struct pend *p = &lost[i % PENDING];
+        if (p->kind == kind && p->id == (uint8_t)id && (kind != MSG_KEY || (value & 1) == p->value)) {
+            p->kind = 0xFF;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int person_at_panel(void)        // a person pressed or turned something in the last HUMAN_TICKS ticks
 {
     return human_ticks >= 0 && human_ticks < HUMAN_TICKS;
@@ -304,6 +329,10 @@ int mw_link_key(void *brain, char *event)
         held_back();
         return 1;
     }
+    if (flash_waits() && (uint32_t)key < KEY_IDS && was_lost(MSG_KEY, key, flags)) {
+        held_back();                    // the link's, given up but still dispatched: never the prompt's answer
+        return 1;
+    }
     return person ? human() : 0;
 }
 
@@ -316,6 +345,10 @@ int mw_link_enc(void *brain, char *event)
     if (ours(MSG_ENC, enc, 0)) {        // nor a turn the link queued
         if (!flash_waits())
             return 0;
+        held_back();
+        return 1;
+    }
+    if (flash_waits() && was_lost(MSG_ENC, enc, 0)) {
         held_back();
         return 1;
     }
@@ -460,12 +493,13 @@ void mw_link_tick(void)
     if (release_due)
         release_all();
     // A posted event the loop never passed to ev_key/ev_enc would hold the head of pend for good, and every later
-    // event of the link would count as a person's: give it up after about a second.
+    // event of the link would count as a person's: give it up after about a second, into lost. Never while
+    // UPGRADE OS NOW? waits: there the link's events stay in pend until stock dispatches them.
     if (pend_head == pend_tail || pend_tail != pend_seen) {
         pend_seen = pend_tail;
         pend_age = 0;
-    } else if (++pend_age > PEND_TICKS) {
-        pend_tail = pend_seen = pend_head;
+    } else if (!flash_waits() && ++pend_age > PEND_TICKS) {
+        give_up();
         pend_age = 0;
     }
     for (done = 0; done < PER_TICK && ring_tail != ring_head; done++) {
@@ -489,7 +523,7 @@ static void COLD set_armed(void **menu, int on)
     if (on && !armed) {
         armed = 1;
         human_ticks = -1;
-        pend_tail = pend_head;          // nothing the link posted before is still due
+        give_up();                      // nothing the link posted before is still due
     } else if (!on)
         disarm();
     fw_invalidate((char *)*menu + 0x38);
