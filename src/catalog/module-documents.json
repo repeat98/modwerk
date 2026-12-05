@@ -5222,7 +5222,7 @@
       "id": "void",
       "key": "VOID",
       "name": "VOID",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "category": "effects",
       "source": {
         "repository": "https://github.com/sambanks/octabam",
@@ -5360,11 +5360,11 @@
         ]
       },
       "resources": {
-        "recorded": "MKII 2026-12-01: CPU 0; curve first 4.6/each 0.9; dsp_host cycles/stress.",
+        "recorded": "MKII 2026-12-04: CPU 0.1; curve first/each 0/0 (noise-bound); dsp_host 293.1 / 383 static.",
         "storage": {
           "label": "DSP program / state",
-          "display": "1266 words program + P table; 132-word r7 state; no FX buffer",
-          "value": 1266,
+          "display": "1274 words program + P table; 132-word r7 state; no FX buffer",
+          "value": 1274,
           "unit": "words",
           "method": "static",
           "conditions": "USB dsp package words from octatrack-module-packages; buffer-free insert; state in the instance r7 block.",
@@ -5372,11 +5372,11 @@
         },
         "processing": {
           "label": "DSP load",
-          "display": "375 static / 289.1 executed instructions per sample",
-          "value": 289.1,
+          "display": "383 static / 293.1 executed instructions per sample",
+          "value": 293.1,
           "unit": "instructions/sample",
           "method": "emulator",
-          "conditions": "Dear LFO extremes; static budget fits four (1,500 of 3,120); unit admits three per DSP core. evidence/performance.json.",
+          "conditions": "Dear LFO extremes; static budget 3×383=1149 of 3120; unit admits three per DSP core. evidence/performance.json.",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -5384,43 +5384,43 @@
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "Frame-interrupt price 0 at rest and in use on MKII twin 0c8b6906 (evidence/cpu-price.json). DSP core load still rises (~+7.6 points on T1–4).",
+            "rationale": "Frame-interrupt price 0.1 on MKII twin 0c8b6906 (evidence/cpu-price.json). DSP core load still rises (~+7.9 points on T1–4).",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "289.1 executed instructions/sample worst case (1.05× LO-FI, 1.12× SPRING REV, under DJ EQ). Static 375; unit admits three per DSP core (fourth needs ~+18%).",
+            "rationale": "293.1 executed instructions/sample worst case. Static 383; unit admits three per DSP core (0.1.0 fourth needed ~+18%).",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "low",
             "basis": "measured-comparison",
-            "rationale": "1266 program words, fixed P table, 132-word r7 state; no FX buffer claim.",
+            "rationale": "1274 program words, fixed P table, 132-word r7 state; no FX buffer claim.",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 0,
+          "value": 0.1,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-01",
-          "conditions": "void 0.1.0-experimental SHA 333dd706; empty project bank A Part 1; A01 medium / A02 empty; id2pos place (pick:NAME blocked by twin MEM); base Octatrack release base eb6679620d0c9ed7, RAM twin 0c8b6906b80812ae (pr2352-hooks-audio-exact-b-20261130), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 24.4 % before, 24.4 % installed and used nowhere, 24.4 % on T1 FX2; CPU meter 36.6 % before, 36.6 % at rest, 37.4 % in use.",
+          "date": "2026-12-04",
+          "conditions": "void 0.1.1-experimental SHA 6a126086; empty project bank A Part 1; A01 medium / A02 empty; pickid 33 (pick:NAME blocked by twin MEM); base 0c8b6906b80812ae; 3 readings of 8 s a state. Frame interrupt 37.9 % before, 37.9 % installed and used nowhere, 38 % on T1 FX2; CPU meter 52.1 % before, 52.1 % at rest, 52.2 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "0.1.0-experimental USB SHA 333dd706 on MKII. Stage 1 (twin 0c8b6906): FX1/FX2, T1/T5, three/core, CPU 0, frame first 4.6/each 0.9, USB rec 0 dropouts; pick:NAME blocked (id2pos). Stage 2 (2026-12-02, flashed eb667962): H1–H7 pass including Keep+power cycle; T1–T3 and T5–T7 VOID OK; T4 base-refused (~+18% needed).",
+        "summary": "0.1.1-experimental USB SHA 6a126086 on MKII twin 0c8b6906 (2026-12-04). BAL clip fix (#2610): CPU 0.1; frame curve first/each 0/0 after curveFit; admission empty+medium pass. OT UI moduleVersion 0.1.1. Prior 0.1.0 Stage 2 H1–H7 listen/Keep still apply.",
         "hardwareStatus": "reported",
         "evidenceRevision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
         "gates": [
-          "verify.py: dsp_host LFO/TRCK scrape gates vs void_ref.py",
-          "evidence/performance.json: cycle_count + perf.py bench/stress",
-          "evidence/cpu-price.json: manual id2pos measure 2026-12-01",
-          "evidence/frame-cost.json: medium A01 curve T1,T3,T6,T7 + admission 2026-12-01",
-          "media/: ot-chooser, ot-page1, ot-setup from MKII trial"
+          "verify.py: BAL 1/64/127 + LFO/TRCK scrape gates vs void_ref.py",
+          "evidence/performance.json: cycle_count 383 + perf.py bench/stress",
+          "evidence/cpu-price.json: pickid measure 2026-12-04",
+          "evidence/frame-cost.json: medium A01 curve T1,T3,T6,T7 + admission 2026-12-04",
+          "media/: ot-chooser, ot-page1, ot-setup (moduleVersion 0.1.1)"
         ],
         "qualification": {
           "documentation": {
@@ -5440,23 +5440,23 @@
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "9b925b119cfb1512d9b16282a626d77c9fd23cf3c10f83b1bc1dd38d0656206e",
-          "imageSha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
+          "moduleVersion": "0.1.1-experimental",
+          "sourceSha256": "9a42b6ef9f221d9a6f6fff409010bbe3d1f4cf240e6733e74a820c538e5e0da7",
+          "imageSha256": "6a12608622c77e3d60d06be8faf6c0b2004cdfa6b726f0b351431e35d2998cff",
           "cycles": [
             {
               "processor": "dsp",
-              "worstCase": 375,
-              "maxConfiguration": 1125,
+              "worstCase": 383,
+              "maxConfiguration": 1149,
               "maxInstances": 3,
               "budget": 3120,
               "unit": "cycles/sample",
               "method": "static",
               "conditions": {
-                "parameterExtremes": "cycle_count.py on void.asm (CYCLES_FORWARD_BRANCHES; MODEFORK on KEY soft/hard): soft 375 / hard 369. perf.py bench dear LFO extremes: 289.1 executed instructions/sample in dsp_host.",
+                "parameterExtremes": "cycle_count.py on void.asm: soft 383. perf.py bench dear LFO extremes: 293.1 executed instructions/sample in dsp_host.",
                 "parameterModulation": "perf.py stress rewrites every knob each ~17 blocks with BAL 127 and SRC flipping LFO/TRCK. On the unit, Stage 1 swept BAL/DRV/FDBK/SETUP knobs during trial.",
                 "modeSwitching": "SRC LFO/TRCK and MODE 1–3 exercised in verify.py gates and on-unit SETUP; no Part-saved mode locks tried.",
-                "maxLoad": "Three FX2 inserts per DSP core: 3 × 375 = 1125 of 3120 usable static cycles. On MKII 2026-12-02 (package 333dd706, flashed eb667962) T1–T3 and T5–T7 admitted; T4 base-refused with ~+18% needed (not an id2pos miss).",
+                "maxLoad": "Three FX2 inserts per DSP core: 3 × 383 = 1149 of 3120 usable static cycles. Listing maxInstances stays 3 from the 0.1.0 unit refuse of the fourth.",
                 "inputConditions": "Straight-line sample loop with declared forward branches; free-running noise when BAL > 0."
               },
               "report": "evidence/performance.json"
@@ -5467,9 +5467,9 @@
               {
                 "name": "DSP program with P tables",
                 "space": "dsp-p",
-                "words": 1266,
+                "words": 1274,
                 "wordBits": 24,
-                "bytes": 3798,
+                "bytes": 3822,
                 "scope": "shared"
               },
               {
@@ -5482,21 +5482,21 @@
               }
             ],
             "perInstanceBytes": 396,
-            "sharedBytes": 3798,
+            "sharedBytes": 3822,
             "maxInstances": 3,
-            "totalBytes": 4986,
-            "conditions": "1266 P words per core from the USB package build; 132-word r7 map in manifest; no FX Y buffer. maxInstances is the per-core unit admission (3), not the static-cycle ceiling (4).",
+            "totalBytes": 5010,
+            "conditions": "1274 P words per core from the USB package build; 132-word r7 map in manifest; no FX Y buffer. maxInstances is the per-core unit admission (3), not the static-cycle ceiling (4).",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-12-02",
+            "testedOn": "2026-12-04",
             "tester": "ilia-murzinov",
             "sourceRevision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
-            "imageSha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
-            "summary": "MKII package 333dd706. Stage 1 twin 0c8b6906: FX1/FX2, three/core, CPU 0, frame first 4.6/each 0.9, USB rec 0 dropouts, screenshots. Stage 2 flashed eb667962 (2026-12-02): H1–H7 pass (Keep+power cycle inventory VOID); T1–T3 and T5–T7 VOID; T4 base-refused (~+18%).",
+            "imageSha256": "6a12608622c77e3d60d06be8faf6c0b2004cdfa6b726f0b351431e35d2998cff",
+            "summary": "MKII package 6a126086 on twin 0c8b6906 (2026-12-04). BAL clip fix: CPU 0.1, frame curve first/each 0/0, admission empty+medium pass. OT UI moduleVersion 0.1.1. Prior 0.1.0 Stage 2 H1–H7 Keep/listen still apply.",
             "limitations": [
               "device:test / pick:NAME blocked by twin MEM window; Stage 1 used id2pos LEVEL jumps.",
               "Fourth VOID instance per DSP core base-refused (~+18% on 2026-12-02); listing maxInstances is 3.",
@@ -5524,7 +5524,7 @@
             "page": "FX2 SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
+            "moduleVersion": "0.1.1-experimental",
             "imageSha256": "575427731d5c2ba65772e52b8fab43adacaca95a7e323d44fa6a9a10a78b776b",
             "setup": "MKII; RAM twin 0c8b6906; empty project Part 1; VOID trial SHA 333dd706; FUNC+FX2 chooser with VOID highlighted via id2pos LEVEL."
           }
@@ -5541,7 +5541,7 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
+            "moduleVersion": "0.1.1-experimental",
             "imageSha256": "fd26b437d91be0c8c6003064ffc474294f2d35e51b9e7729373f365ae248dc53",
             "setup": "MKII; RAM twin 0c8b6906; empty project Part 1; VOID trial SHA 333dd706; FX2 main page after YES."
           }
@@ -5558,7 +5558,7 @@
             "page": "FX2 SETUP",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
+            "moduleVersion": "0.1.1-experimental",
             "imageSha256": "c2bd45b3089ad68b080940e4784729b074ef22c8d76a8470969901d2a2598731",
             "setup": "MKII; RAM twin 0c8b6906; empty project Part 1; VOID trial SHA 333dd706; FX2 SETUP with MODE ATK WID SRC."
           }

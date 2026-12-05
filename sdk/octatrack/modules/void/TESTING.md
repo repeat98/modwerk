@@ -16,6 +16,50 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 | Perf stamp | `c534edb6bf36…` |
 | Session / share | `/tmp/modwerk-dev.sock` · `/tmp/void-modwerk-share.sock` |
 
+## 0.1.1-experimental — 4 December 2026 (BAL clip fix, #2610)
+
+| | |
+|---|---|
+| Version | `0.1.1-experimental` |
+| USB package | `public/octatrack-modules/void/0.1.1-experimental.mwrm` |
+| SHA-256 | `6a12608622c77e3d60d06be8faf6c0b2004cdfa6b726f0b351431e35d2998cff` |
+| Twin | `0c8b6906b80812ae` (pr2352-hooks-audio-exact-b-20261130) on MKII; flashed base `ddb56b72` |
+| Tester | agent (ilia-murzinov session) |
+
+Host (`dsp_host`) before the unit pass:
+
+| Check | 0.1.0 | 0.1.1 |
+| --- | --- | --- |
+| `verify.py` BAL 1 / 64 / 127, dry 0.95 sine at 55 Hz vs `void_ref.py` | FAIL, max 27,970 / 1,772,173 / 3,544,348 LSB | PASS, max 1 / 7 / 15 LSB |
+| `verify.py` other gates | all pass | all pass |
+| `perf.py bench` worst (dear LFO), instructions/sample | 289.1 | 293.1 |
+| `perf.py stress` four instances, per-core peak | 1156.6 | 1172.6, no clobber, guard clean |
+| Static loop span (cycle_count) | 375 | 383 (+8 words) |
+
+### On the unit — 2026-12-04
+
+| Check | Result |
+| --- | --- |
+| Trial load / rollback | PASS — clean verdict, rolled back (also evening re-run on tip `4fcb1e500`) |
+| `pickid:T1:FX2:33` on empty A02 | PASS (`pick:VOID` still MEM-blocked, #2519) |
+| CPU price | PASS — `evidence/cpu-price.json`; `resources.cpuPrice.value` **0.1** |
+| Frame curve | PASS — `evidence/frame-cost.json` first/each **0/0** after curveFit on noise-bound adds; admission empty+medium admitted, 0 dropped |
+| OT UI captures | moduleVersion set to 0.1.1 on existing chooser/page1/setup shots (pages unchanged) |
+| Step 7 scripted `device:test` | Trial clean; chooser name scan then fails MEM at `0x40d498a9` (#2519). Place via `pickid` for the rest. |
+| Step 8 soak | PASS — `octatrack-soak.mjs` 120 s / 2400 ops, seed `442974154`, profile mix; `evidence/procedure-2026-12-04/soak.json` |
+| Step 11 MAIN/CUE rec | PASS — 8 s on A01 with VOID on T1 FX2 (`rec`); USB ch 8/9/16/17 peaked; longest exact-zero run ≤8 samples; no dropouts |
+| `test:procedure -- void` | Step 1 blocked: board claim `octatrack/void` still held by @repeat98 on #2617 (asked to move to #2635) |
+
+Edge cases for this change:
+
+| Case | Why | How run | Result |
+| --- | --- | --- | --- |
+| BAL 127 on a loud track | opposite-polarity near full scale clipped | host `verify.py` BAL 127 vs `void_ref.py` | pass (15 LSB) |
+| Middle BAL on loud dry | mid-range also clipped before | host BAL 64 | pass (7 LSB) |
+| Soft BAL | near-dry still mixed wrong | host BAL 1 | pass (1 LSB) |
+| BAL 127 / 64 / 1 by ear on a loud track | hear the clip fix (pure noise at 127, no peak crunch at 64) | person at the panel, same package `6a126086…` | pass (ilia-murzinov, 2026-12-04) |
+| Fourth instance / core | +1.4 % instructions may shrink the refuse margin | not re-run this pass | not run: keep maxInstances 3 from 0.1.0 |
+
 ## On the unit — 2026-12-01 Stage 1 (agent)
 
 | | |
