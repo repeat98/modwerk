@@ -74,7 +74,9 @@ evidence; marking it ready requires it.
 tries it on your unit over USB: a trial in RAM, undone when it ends or on
 Ctrl-C (`npm run device -- try FILE --accept` keeps it). `--watch` undoes,
 rebuilds and tries again on every save; `--build-only` stops at the package,
-written outside the checkout. It stages a draft where the builders look, as the
+written outside the checkout. `--pick T1:FX2` picks the effect there once each
+trial runs (a rollback takes the pick away) and fails the trial if it does
+not take. It stages a draft where the builders look, as the
 doctor does, and uses the package builder the site's packages come from: a
 listed effect builds byte for byte as published. A draft effect gets its page
 from its manifest (stepped knobs show numbers until it is listed) and generous
