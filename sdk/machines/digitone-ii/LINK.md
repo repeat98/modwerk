@@ -155,8 +155,8 @@ On a unit (5 December 2026, [record](../../../docs/verification/2026-12-05-digit
 unsaved changes from a RAM-booted image were back after a reboot, the link answered again 10.5 to 10.8 s after the
 request, and a flashed image with this gate read boot 9 with `bootdiag`'s mark 4. A flashed base without the gate
 reads boot 0 after a reboot from a RAM-booted image. Successive reboots answered bank 0, then 1: each start switches
-the bank. Asked while the pattern played, it answered 8 and wrote nothing. The other refusals ran on the host only; a reboot
-with a loader trial kept, and the sound and the UI during the write, not yet.
+the bank. Asked while the pattern played, it answered 8 and wrote nothing. A kept loader trial was gone after a reboot (modules
+live 0), as at a power cycle. The other refusals ran on the host only; the sound and the UI during the write, not yet.
 
 Read from OS 1.12's code (5 December 2026): stock keeps the working state as one block of
 0xc4b114 bytes from 0x405ce85c, headed `COKi` with a checksum over its header only. Two banks on the eMMC hold it,

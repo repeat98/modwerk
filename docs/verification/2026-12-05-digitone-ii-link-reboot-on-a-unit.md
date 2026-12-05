@@ -16,11 +16,11 @@ The development link's `reboot` (#2685) on the contributor's Digitone II (@prodb
 | 2, flashed | `reboot` | answered "bank 0"; boot 9; `bootdiag` marks `00000000 4d575204` (`MWR` 4: the reset was next) |
 | 2, flashed | a second `reboot` | answered "bank 1"; boot 9. The banks alternate: each start switches the bank stock writes, and the earlier "bank 0" twice had a RAM boot between them |
 | 2, flashed | another `reboot`, later | the link answered again after 10.8 s; boot 9 |
+| 2, flashed | a loader trial of `corner_dot` kept (`try --keep`: modules live 1), then `reboot` | answered "bank 0"; 10.7 s; boot 9, modules live 0: the kept module is gone, as at a power cycle |
 
 Each timed restart took 10.5 to 10.8 s, until the link answered again.
 
 ## Not run on a unit
 
 - The refusals at UPGRADE OS NOW? (6), after a disarm (1) and after a person's press (5): host test only.
-- A reboot with a loader trial kept.
 - The sound and the UI during the working-state write.
