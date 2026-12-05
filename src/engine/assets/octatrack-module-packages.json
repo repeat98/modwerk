@@ -967,7 +967,7 @@
     {
       "id": "void",
       "slots": "both",
-      "cycles": 375,
+      "cycles": 383,
       "cyclesKind": "modeled",
       "state": 132,
       "abi": 6,
@@ -975,12 +975,12 @@
       "sites": 0,
       "copies": 0,
       "fills": 0,
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "name": "VOID",
       "module": "445be54d",
-      "bytes": 6060,
-      "sha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
-      "path": "octatrack-modules/void/0.1.0-experimental.mwrm"
+      "bytes": 6092,
+      "sha256": "6a12608622c77e3d60d06be8faf6c0b2004cdfa6b726f0b351431e35d2998cff",
+      "path": "octatrack-modules/void/0.1.1-experimental.mwrm"
     },
     {
       "id": "defrost",
