@@ -64,4 +64,31 @@ The author's Probe-Octa (MKI, OS 1.40C), base 0.8.3 until 3 December 2026, then 
 
 ### Test procedure on the unit
 
-Not run yet.
+5 December 2026, the author's Probe-Octa (MKI, OS 1.40C), RAM-booted on development twin `117eb07f` of base 0.8.5 (`ddb56b72`: `build_core.py --dev` with the beta flags but `--usb-input`, `--stream-channel` and the controller rows), a new test project, bank A (A01 medium, A02 empty, A04 four steps with trigs on two tracks), transport stopped. `npm run test:procedure -- shred --package shred.mwrm --share SOCKET --no-emulator --soak-pc-channel 1`: package `49671f541efd6f6a50eb2e5c077940c8ea3c9843f05d9d5d025164b2618cda3a`, built from `314f536e` with `module:dev --cycles 202 --cycles-kind executed --state 64`. The checkout carried one uncommitted change, none in the module: the soak's MIDI bridge address taken from `MODWERK_SOAK_MIDI` in `scripts/test-procedure.mjs` and `scripts/octatrack-soak.mjs`, since Windows reserved port 50124 on this computer (its own Fix pull request). 575 s.
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed (`module:doctor -- --draft shred`) |
+| 2 | Beside every other module | in step 1's compatibility line |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | not run: no emulator session on this computer |
+| 6 | Read the unit | passed: Part 1 on A04, working = saved |
+| 7 | Scripted unit pass | passed: FX2 alone on T1 (peak 46.8 % of a frame, admitted in 126 ms) and T5 (54.5 %, 124 ms); eight instances at once, playing: CPU 42.2 %, T1-4 peak 62.5 %, T5-8 peak 70.5 %; 12 of 12 Part switches ran their own effects within 3 s; the inventory as before |
+| 8 | Soak | passed: 2,400 operations in 122 s, 265 pattern changes, no crash, stall or frozen frame; the Part put back |
+| 9 | Cost on the unit | passed: at rest frame +0, CPU +0; in use on T1 FX2 frame +0, CPU +0.4, DSP T1-4 +3.7; curve on T1, T3, T6, T7 first 0.4, each 0.4; admitted alone on the empty (longest frame 39.7 %) and the medium pattern (78.6 %), 0 dropped, 0 stalls |
+| 10 | Put back | passed: inventory as at step 6, Part 1 on A04, working = saved |
+| 11 | Agent by hand | in a RAM trial of the same package: T1, FUNC+FX1, LEVEL to SHRED, YES; the FX1 page and EFFECT 1 SETUP match the README; captured as `media/shred-main.png` and `media/shred-setup.png`; rolled back, Part reloaded |
+| 12 | The author's own stage | pending |
+
+A first run the same day (package file `shred-202.mwrm`, the same bytes) passed the same steps; its price was filed under the file's name, so it was run again.
+
+Edge cases:
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Both DSP cores, FX1 and FX2 | the trig word sits at a different offset on FX1 and FX2 | device:test on T1 and T5 FX2; the captures on T1 FX1; verify.py feeds both words | passed |
+| Eight instances at once | 64 state words each, one coefficient job a call | device:test, playing; perf.py's stress run | passed |
+| Part switches and pattern changes | the state must start clean on a new Part | device:test's 12 switches; the soak's 265 pattern changes | passed |
+| Every knob moving every block | the coefficient queue under locks and LFOs | perf.py's stress run (dsp_host only) | passed, 0 clobbers |
+| Saved in a Part, power cycle | persistence of the effect id 10 | the author's stage | pending |
