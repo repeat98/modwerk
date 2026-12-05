@@ -137,6 +137,7 @@ typedef void (*text_draw_t)(void *bmp, void *font, int x, int y, int centred, in
 static void *views;
 static char *top_node;               // the top view's node, from top_view()
 static int held_knob = -1;          // the knob whose button started the gesture
+static int held_id;                 // its parameter id, with a lock word
 static int open;                    // the window shows
 static int amount;                  // -8..8: the depth; + stepped, - smooth, both around the knob
 static int pending;                 // LEVEL turns the tick has not applied yet
@@ -492,20 +493,32 @@ DL_UI static int src_id(int knob)
     }
 }
 
+// The knob's parameter id on this page, 0 when it has no lock word: a module's hidden id (sample-
+// layer's TRANSIENT knobs) or none. Asked once, when LEVEL first turns.
+DL_UI static int lockable_id(int page, int knob)
+{
+    const int *info;
+    int i, w;
+    asking = 1;
+    info = page == PAGE_SRC ? 0 : PAGE_INFO(page);
+    asking = 0;
+    i = page == PAGE_SRC ? src_id(knob) : info ? info[1 + knob] : 0;
+    if (i <= 0)
+        return 0;
+    w = *(const int *)(id_row(i) + ID_WORD);
+    return w >= 0 && w < WORDS ? i : 0;
+}
+
 // The hold's first roll: what the locks were, and whether a new row fits.
 DL_UI static int start(void)
 {
     word_t project = PROJECT(), pattern;
     int same, k, t = selected_track(), i, w, is_tun;
-    const int *page;
     char *data;
     int s;
     if (t < 0 || t >= TRACKS)
         return 0;
-    asking = 1;
-    page = held_page == PAGE_SRC ? 0 : PAGE_INFO(held_page);
-    asking = 0;
-    i = held_page == PAGE_SRC ? src_id(held_knob) : page ? page[1 + held_knob] : 0;
+    i = held_id;                    // found when the window opened: page info is asked once
     if (i <= 0)
         return 0;
     w = *(const int *)(id_row(i) + ID_WORD);
@@ -796,6 +809,9 @@ int dice_lock_enc(void *brain, void *event)
         if (knob_held() < 0 || other_keys() || sound_page_up() < 0
             || selected_track() < 0 || selected_track() >= TRACKS)
             return 0;
+        held_id = lockable_id(sound_page_up(), knob_held());
+        if (!held_id)
+            return 0;               // nothing to lock: LEVEL stays stock's, no window
         open = 1;
         held_knob = knob_held();
         held_page = sound_page_up();
@@ -822,14 +838,10 @@ static int no_swallowed, push_swallowed;
 DL_UI static int ours(int knob)
 {
     int page = sound_page_up(), k_id, k;
-    const int *info;
     if (page < 0)
         return -1;
-    asking = 1;
-    info = page == PAGE_SRC ? 0 : PAGE_INFO(page);
-    asking = 0;
-    k_id = page == PAGE_SRC ? src_id(knob) : info ? info[1 + knob] : 0;
-    if (k_id <= 0)
+    k_id = lockable_id(page, knob);
+    if (!k_id)
         return -1;
     k = find_slot(selected_track(), *(const int *)(id_row(k_id) + ID_WORD));
     if (k < 0 || !slots[k].following)

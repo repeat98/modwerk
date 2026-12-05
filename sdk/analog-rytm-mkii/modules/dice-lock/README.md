@@ -44,11 +44,14 @@ Hunt for a bar while it rolls, keep it, then ride it with the knob. Five minutes
 Built for OS 1.74 on the Modwerk base. It patches no stock site: it listens to the base's key, encoder, tick and draw events and to the sound pages' info. It takes knob held + LEVEL on the sound pages, NO while its window shows, and YES or NO held + a knob press.
 
 - On TUN the notes are counted from the knob's middle with the trig playing its own note, so a trig with a note of its own can land outside the scale. CHROMATIC uses every semitone.
+- Locks keep the scale they were rolled in. After you change PAD SCALE or the key, YES + knob (or a new hold) rolls them in the new one.
+- SMOOTH on TUN glides between the notes, so the slide passes through notes outside the scale; each step lands on one in it.
+- SRC's TUN and SMPL's TUN each keep to the scale on their own; with both rolled, their sum can leave it.
 - SMOOTH uses the step's parameter slide, so every locked parameter on that track glides on those steps.
 - DICE LOCK fills every step with a lock, adding lock trigs on empty steps. If the pattern's lock memory runs out, the window says LOCK MEM FULL!
 - After a power cycle or a pattern change the locks stay, but they no longer follow the knob, and YES and NO + knob no longer reach them. A ninth parameter takes the slot of the oldest, whose locks stay but stop following.
 - Tried on 16- and 64-step patterns and on a track at its own speed (2X); other speeds are not tried yet.
-- The window shows on the sound pages a module adds (sample-layer's SMPL, lfo-rnd's LFO) but not on sample-layer's ENGINE list or lfo-rnd's LFO RND page, which aren't parameters.
+- The window shows on the sound pages a module adds (sample-layer's SMPL, lfo-rnd's LFO) but not on sample-layer's ENGINE list or lfo-rnd's LFO RND page, which aren't parameters. On a knob that can't be p-locked (sample-layer's TRANSIENT knobs) the window stays shut and LEVEL does what it always does.
 
 ## Tests and measurements
 

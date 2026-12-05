@@ -96,9 +96,10 @@
     "limitations": [
       "After a power cycle or a pattern change the locks stay, but they no longer follow the knob, and YES and NO + knob no longer reach them.",
       "Up to eight parameters at once; a ninth takes the oldest one's slot, whose locks stay but stop following.",
-      "SMOOTH uses the step's parameter slide, which glides every locked parameter of that track on that step.",
-      "On TUN the scale is counted with the trig playing its own note: a trig with a note of its own can land outside it.",
-      "Tried on 16-step patterns only."
+      "SMOOTH uses the step's parameter slide, which glides every locked parameter of that track on that step; on TUN the glide passes notes outside the scale.",
+      "On TUN the scale is counted with the trig playing its own note: a trig with a note of its own can land outside it. Locks keep the scale they were rolled in until YES + knob or a new hold, and SRC TUN plus SMPL TUN can sum outside it.",
+      "Tried on 16- and 64-step patterns, at 1X and 2X track speed; other speeds not tried.",
+      "On a knob that can't be p-locked (sample-layer's TRANSIENT knobs) the window stays shut."
     ]
   },
   "platform": {
@@ -118,7 +119,7 @@
     ]
   },
   "resources": {
-    "memoryBytes": 11466,
+    "memoryBytes": 11418,
     "fastBytes": 0,
     "load": {
       "display": "About 0.04 % of the CPU with eight parameters following; about 3.5 % while a knob is held and the window shows",
@@ -136,20 +137,20 @@
     "hardware": {
       "model": "Analog Rytm MKII",
       "release": "1.74",
-      "testedOn": "2026-12-03",
+      "testedOn": "2026-12-05",
       "tester": "chevyone",
       "durationMinutes": null,
-      "summary": "0.1.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link on the development base (DL08 to DL30; DL30 links the pinned package, same image CRC as DL29 from this source). The author played it by ear over many builds; over the link on DL29 and DL30: the window on FLTR and SRC, rolls on 16 steps, YES and NO + knob on two parameters of one track, TUN values all in the pattern's PAD SCALE, the track's locks back byte for byte after NO. CPU by DMA timer 0 on DL28: 0.18 % with eight parameters following against 0.14 % with none, 0.44 % plus 3.0 % for the window while a knob is held.",
+      "summary": "0.1.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link on the development base (DL08 to DL40). DL40 links this source beside sample-layer, lfo-rnd, quick-velocity-aftertouch-assign and ctrl-all; DL41 links the pinned package instead and gives the same image SHA-256 (c6b294dc…). On DL40: the three rytm_test cases pass (hold and undo, two parameters, beside the other modules); TUN in F Mixolydian, then CHROMATIC after a scale change, values read over the link; no window on sample-layer's TRANSIENT knobs. Earlier: 64 steps and 2X on DL37/DL39, a project save and power cycle with the locks byte for byte on DL39. CPU by DMA timer 0 on DL28: 0.18 % with eight parameters following against 0.14 % with none, 0.44 % plus 3.0 % for the window while a knob is held.",
       "limitations": [
         "Ran from RAM on a development base with a USB test link, not the published base.",
-        "Not run: a project save and reload, a power cycle with the locks saved, LOCK MEM FULL!, the screen saver, patterns longer than 16 steps, beside other Rytm modules in one image, rytm-emu."
+        "Not run: LOCK MEM FULL!, the screen saver, a pattern change while slots follow, track speeds other than 1X and 2X, SMOOTH on TUN and SRC with SMPL TUN by ear."
       ]
     },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Unit (author's MKII, RAM boot over the development link, DL08 to DL30; DL30 is the pinned package, same image CRC as DL29 from source): the window on FLTR and SRC, rolls, YES and NO + knob on two parameters, TUN in the pattern's pad scale, the locks put back byte for byte; CPU 0.18 % with eight parameters following, 3.5 % while a knob is held. Not run in rytm-emu; not run beside other Rytm modules.",
+    "summary": "Unit (author's MKII, RAM boot over the development link): DL40, image identical to the pinned package's DL41, passes dice-lock-hold-undo, dice-lock-two-params and dice-lock-beside beside four other Rytm modules, TUN in a scale and in CHROMATIC, the locks keeping their scale until rolled again, no window on knobs without a lock word; DL37 and DL39: 64 steps, 2X, power cycle. rytm-emu: the three cases pass on DL37 and DL38. CPU 0.18 % with eight parameters following, 3.5 % while a knob is held.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",

@@ -3,10 +3,10 @@
 - Module: `analog-rytm-mkii/dice-lock` 0.1.0-experimental, Analog Rytm MKII OS 1.74, on the Modwerk base (core-ar2 0.7).
 - Unit: chevyone's Analog Rytm MKII, every build RAM-booted over the development link on the development base (plain
   variant, main 7e55ba8ac, `.elemod` 73a7737e); the flash held DV01. Nothing was written to the flash.
-- Builds: DL08 to DL29 from this folder (`node scripts/link-image.mjs --stock … --elemod … --module analog-rytm-mkii:dice-lock`).
+- Builds: DL08 to DL41 from this folder (`node scripts/link-image.mjs --stock … --elemod … --module analog-rytm-mkii:dice-lock`).
   DL29 is this source without the probes: `.syx` `a598dc90ac6a9cf1bf3ecf26ee57b7b2e288658318faeae7b032d9fd111c7445`.
   DL28 is DL29 plus a timer around the tick and the draw, for the CPU figures.
-- Package: `sdk/imports/packages/dice-lock/dice-lock-0.1.0-experimental-os1.74.elemod` (`e0981f73…` for DL30; rebuilt after review as `23d39837…`, 9192 bytes of code), compiled in the
+- Package: `sdk/imports/packages/dice-lock/dice-lock-0.1.0-experimental-os1.74.elemod` (`e0981f73…` for DL30; rebuilt after the second review as `c5bdcd86…`), compiled in the
   pinned toolchain (`scripts/build-elemod-isolated.sh`, recipe `bbf9fb48…`) and exported by `package-elemod-recipe.mjs`.
   DL30 links it with the same base: `.syx` `18a449cc69f860575b01599a483b2de1ae38ea95c99f7de61f02623ba1d4d2a4`. The unit
   reported the same image CRC for DL29 and DL30 (`f7a3fdd2`), so the first results below are the first package's.
@@ -16,7 +16,11 @@
   emu`) do exist for the Rytm (the Rytm column of docs/TEST_PROCEDURE.md); they were run after review, on DL37 to DL39
   below. Steps 4, 8 and 9 do not apply.
 - After review (4 December 2026): DL37 links this source with sample-layer, lfo-rnd, quick-velocity-aftertouch-assign
-  and ctrl-all on the same base; DL38 links it alone; DL39 is DL37 plus the own-speed fix (the shipped source).
+  and ctrl-all on the same base; DL38 links it alone; DL39 is DL37 plus the own-speed fix.
+- Second review (4 and 5 December 2026): DL40 links this source (the window stays shut on a knob with no lock word)
+  with the same four modules: `.syx` `c6b294dc8009cd24b88bf754fdf0ac7e1017c46d3f241839c0ead26d2aa0ab3b`. DL41 links
+  the shipped package instead of the source, with the same modules and label: the same `.syx` SHA-256, byte for byte.
+  The unit reported DL40's image CRC `b8799f3f` for every run below.
 
 ## Over the link on DL29 and DL30 (3 December 2026)
 
@@ -41,8 +45,9 @@ Two bugs found and fixed on the way:
   stock's own TRIG + knob clear decrements. Found by comparing with a stock clear in the emulator; now restored too.
 - Beside sample-layer, its ENGINE page (which it answers as page 16 before DICE LOCK was asked) opened the DICE LOCK
   window and locked SMPL TUN. DICE LOCK now asks first for pages 1-7 and 12-19, never answering, so it always knows
-  the page on screen. With 27 such entries beside the neighbours the window stopped opening anywhere, with no link
-  warning; 15 entries work. A core "page on screen" hook would make this unnecessary.
+  the page on screen. One build with 27 such entries beside the neighbours stopped opening the window anywhere, with
+  no link warning, and 15 entries work. The cause is not explained: the core walks the list to its end with no cap, so
+  this is not a known limit. A core "page on screen" hook (base work) would make the entries unnecessary.
 
 Results:
 
@@ -54,6 +59,19 @@ Results:
 | 64 steps | DL37 | pattern LEN 64, BD's TUN held to the right, read over the link | pass: all 64 steps locked, counts 1, the 16-step bar repeated four times; YES rolled; NO byte for byte as before, counts included |
 | Own speed | DL37, then DL39 | PER TRACK, BD at 2X, LEN 16 | DL37 refused silently (the window stayed on TURN LEVEL); fixed in DL39: 16 steps locked, a new bar every track bar while held, YES rolls, NO restores. Step alignment by ear not judged; 1/2X not run |
 | Power cycle | DL39, then DV01 | 16 FRQ locks on BD, SAVE PROJECT, power off and on (DV01 boots, without DICE LOCK) | pass: the 16 locks and counts byte for byte as before; the user heard the pattern sound the same |
+
+## Second review on DL40 (5 December 2026)
+
+Unit at rest, pattern A01, BD selected, RAM-booted DL40, every run through the unit queue:
+
+| What | How | Result |
+| --- | --- | --- |
+| The three cases | `rytm_test.py unit dice-lock-hold-undo dice-lock-two-params dice-lock-beside --allow-state-change --record` | 3 pass; window references recorded again |
+| TUN in F Mixolydian | SRC knob A held, LEVEL ten detents right, let go; BD's lock rows read | 16 steps locked, TUN 69 57 73 66 74 67 69 62 64 66 76 54 71 73 59 61: every offset from 64 on F G A Bb C D Eb |
+| PAD SCALE changed after the locks | the user set PAD SCALE to CHROMATIC (key F); rows read again | unchanged: the locks keep the scale they were rolled in |
+| CHROMATIC | YES + knob A, rows read | 72 58 54 53 62 56 75 72 59 65 76 50 46 49 68 50: offsets off Mixolydian (−11, −6, 1, 8, 11), every semitone in use |
+| NO + knob after the scale change | NO + knob A, rows read | BD's lock block empty again, counts 0, as before the hold |
+| sample-layer's TRANSIENT | BD's ENGINE set to TRANSIENT by the user; SMPL knob A held + LEVEL ten right, knob E held + LEVEL ten left; screens and the lock block read | pass: no window, stock's TRK LEVEL popup each time, the lock block byte for byte as before |
 
 ## Earlier builds on the unit
 
@@ -103,9 +121,15 @@ in the audio interrupt. While nothing is held, each tick reads one parameter's k
 | Pattern change | the slots live in RAM only | known: the locks stay and stop following (README) | as documented, not run |
 | Beside other Rytm modules | key gestures and page info | DL37: emulator, unit cases and screens | pass after the ENGINE fix |
 | Lock count on undo | stock counts locked words per step | emulator against a stock clear, then DL37 | pass after the fix |
+| PAD SCALE CHROMATIC | the snap's table ends before it | DL40: YES + knob on TUN, values read | pass: every semitone |
+| PAD SCALE changed after locks are written | the locks were snapped to the old scale | DL40: CHROMATIC after F Mixolydian, values read, then YES | locks keep the old scale until YES or a new hold (README) |
+| SMOOTH on TUN | the slide moves between two notes | not run | documented: the glide passes notes outside the scale (README) |
+| SRC TUN and SMPL TUN both rolled | each snaps on its own | not run | documented: their sum can leave the scale (README) |
+| A knob with no lock word (sample-layer's TRANSIENT) | the window would take LEVEL and write nothing | DL40, SMPL knobs A and E | pass: no window, LEVEL stays stock's, no lock written |
 
 ## Not tested
 
 - LOCK MEM FULL!, the screen saver, a pattern change while slots follow.
 - Track speeds other than 1X and 2X, and the exact step alignment at 2X by ear.
-- The rebuilt package on the unit: DL39 is the same source linked locally.
+- SMOOTH on TUN through notes outside the scale, and SRC TUN with SMPL TUN, by ear (documented in the README).
+- The second review's power cycle: the power cycle ran on DL39; DL40 changes only the window's opening.
