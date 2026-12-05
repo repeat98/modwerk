@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#e9e3d6}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+  <pattern id="shatter-dots" width="5" height="5" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.5" fill="#1e1c1a"/></pattern>
+  <filter id="shatter-cut" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="37"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="shatter-fray" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="38"/><feDisplacementMap in="SourceGraphic" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="shatter-grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="39" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118 0 0 0 0 0.11 0 0 0 0 0.102 0.2 0 0 0 -0.055"/></filter>
+</defs>
+<g filter="url(#shatter-cut)">
+  <path class="k" d="M-130 84C-103 40-76 40-49 84S5 128 32 84 86 40 113 84 167 128 194 84V147H-130Z"/>
+  <path class="s" d="M58 84 72 46 88 122 104 55 120 111 136 65 152 103 168 84V147H58Z"/>
+  <path class="k" d="M160 147V51H175V147H193V91H208V147H226V37H241V147H259V75H274V147H292V54H307V147H325V100H340V147H365V184H160Z"/>
+  <path d="M171 114H354V138H171Z" fill="url(#shatter-dots)" opacity=".38"/>
+</g>
+<g filter="url(#shatter-fray)">
+  <path class="s" d="M330 59C286 18 235 23 207 55L199 47C232 8 293 3 344 45L358 33 355 68Z"/>
+</g>
+<rect x="-200" y="-14" width="700" height="200" filter="url(#shatter-grain)"/>
+</svg>

@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-05",
+    "changes": [
+      "New: SHATTER adds a distortion effect to FX2.",
+      "Drive, fold, clip and crush the track signal, then feed it through adjustable feedback.",
+      "Choose HARD or SOFT clipping, or CHAOS feedback polarity flips.",
+      "MIX sets dry and wet balance. LIM caps the mixed stereo peak."
+    ]
+  }
+]

@@ -1021,6 +1021,16 @@
       "path": "octatrack-modules/void/0.1.1-experimental.mwrm"
     },
     {
+      "id": "shatter",
+      "slots": "both",
+      "cycles": 238,
+      "cyclesKind": "modeled",
+      "state": 32,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/shatter/0.1.0-experimental.mwrm"
+    },
+    {
       "id": "defrost",
       "octabam": true,
       "version": "0.1.0-experimental",

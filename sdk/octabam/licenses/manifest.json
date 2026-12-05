@@ -323,6 +323,22 @@
       "usedIn": [
         "modules/void: VOID"
       ]
+    },
+    {
+      "id": "shatter",
+      "name": "SHATTER (Ilia Murzinov; port of Sam Banks’s Octabam module)",
+      "spdx": "MIT",
+      "noticeFile": "shatter.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/0e2ea1dabfafe11aa4ced362cc6f2e0e41890405/LICENSE",
+          "revision": "0e2ea1dabfafe11aa4ced362cc6f2e0e41890405",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/shatter: SHATTER"
+      ]
     }
   ],
   "moduleComponents": {
@@ -368,6 +384,9 @@
     ],
     "grain": [
       "model-tg"
+    ],
+    "shatter": [
+      "shatter"
     ]
   }
 }

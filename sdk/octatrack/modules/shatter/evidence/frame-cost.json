@@ -1,0 +1,55 @@
+{
+  "module": "shatter",
+  "version": "0.1.0-experimental",
+  "base": "development twin 880958086c8fe3f1, MKII, OS 1.40C",
+  "scene": "A02 Part 2; A01 medium, six tracks trigs every four steps, STATIC samples T2/T5",
+  "seconds": 8,
+  "measuredAt": "2026-12-05T18:48:04.675Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 4.3,
+  "first": 1.9,
+  "each": 1.9,
+  "points": [
+    80.2,
+    79.7,
+    76.7,
+    82.1,
+    80.3
+  ],
+  "adds": [
+    -0.5,
+    -3.5,
+    1.9,
+    0.1
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 54.2,
+      "frame": 28.9,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 78.2,
+      "frame": 34,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}
