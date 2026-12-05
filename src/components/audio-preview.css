@@ -1,7 +1,7 @@
 .module-audio-cover, .module-audio-detail { --signal: var(--accent); }
 .module-audio-cover-link { display: block; }
 .module-audio-cover-link:focus-visible { outline-offset: -3px; }
-.audio-preview-hint { position: absolute; bottom: 12px; left: 14px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #1e1c1a; color: #e9e3d6; pointer-events: none; transition: opacity .15s; }
+.audio-preview-hint { position: absolute; bottom: 12px; left: 14px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #1e1c1a; color: var(--sleeve-paper); pointer-events: none; transition: opacity .15s; }
 /* The compact player sits over cover art: a solid dark strip on Showcase clips, printed in ink on a module's sleeve (below). */
 .audio-preview-dock { position: absolute; z-index: 1; bottom: 8px; left: 8px; right: 8px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--field); }
 .module-audio-cover .audio-preview-dock { opacity: 0; pointer-events: none; transition: opacity .15s; }
@@ -33,7 +33,7 @@
 .module-audio-art { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); }
 /* In a narrow column the minimum height must not widen the cover through its aspect ratio. */
 .detail-hero .module-audio-art > .module-preview { height: auto; min-height: 210px; aspect-ratio: 2.18; max-width: 100%; }
-.module-audio-detail .audio-preview-dock { position: relative; z-index: 2; inset: auto; border: 0; border-radius: 0; background: #e9e3d6; }
+.module-audio-detail .audio-preview-dock { position: relative; z-index: 2; inset: auto; border: 0; border-radius: 0; background: var(--sleeve-paper); }
 /* Detail previews have their own controls below the artwork; library covers keep the hover strip. */
 .audio-preview-player:has([data-variant="preview"]) { min-height: 64px; padding: 6px 12px; }
 .audio-player[data-variant="preview"] { --audio-wave: var(--faint); --background: var(--field); gap: 4px 10px; }
@@ -52,18 +52,18 @@
 .audio-player[data-variant="preview"] .audio-player-elapsed { display: inline; }
 .audio-player[data-variant="preview"] .audio-player-duration { color: var(--muted); }
 /* On a sleeve the player is printed like the cover: a paper strip, ink bars, the category's ink while it plays. */
-.module-audio-cover .audio-preview-dock { inset: auto 0 0; border: 0; border-radius: 0; background: #e9e3d6; }
+.module-audio-cover .audio-preview-dock { inset: auto 0 0; border: 0; border-radius: 0; background: var(--sleeve-paper); }
 .module-audio-cover .audio-preview-player { min-height: 44px; padding: 6px 12px; }
-.module-audio-cover .audio-player { --audio-accent: #1e1c1a; --audio-wave: #1e1c1a8c; --background: #e9e3d6; grid-template-columns: 32px minmax(0, 1fr); }
+.module-audio-cover .audio-player { --audio-accent: #1e1c1a; --audio-wave: #1e1c1a8c; --background: var(--sleeve-paper); grid-template-columns: 32px minmax(0, 1fr); }
 .module-audio-cover .audio-player-play { width: 32px; height: 32px; }
-.module-audio-cover .audio-player-play, .module-audio-cover .audio-player-play:hover { color: #e9e3d6; }
+.module-audio-cover .audio-player-play, .module-audio-cover .audio-player-play:hover { color: var(--sleeve-paper); }
 .module-audio-cover .audio-player-play::before, .module-audio-cover .audio-player-play:hover::before { inset: 0; border: 0; background: #1e1c1a; }
 .module-audio-cover .audio-player-play[aria-pressed="true"] { color: #1e1c1a; }
 .module-audio-cover .audio-player-play[aria-pressed="true"]::before { background: var(--spot, #1e1c1a); }
 .module-audio-cover .audio-player-duration, .module-audio-cover .audio-player-placeholder { color: #1e1c1a; }
-.module-audio-detail .audio-player[data-variant="preview"] { --audio-accent: #1e1c1a; --audio-wave: #1e1c1a8c; --background: #e9e3d6; }
+.module-audio-detail .audio-player[data-variant="preview"] { --audio-accent: #1e1c1a; --audio-wave: #1e1c1a8c; --background: var(--sleeve-paper); }
 .module-audio-cover .audio-player-render, .module-audio-detail .audio-player[data-variant="preview"] .audio-player-render { opacity: 1; }
-.module-audio-detail .audio-player[data-variant="preview"] .audio-player-play, .module-audio-detail .audio-player[data-variant="preview"] .audio-player-play[aria-pressed="true"] { border: 0; background: #1e1c1a; color: #e9e3d6; }
+.module-audio-detail .audio-player[data-variant="preview"] .audio-player-play, .module-audio-detail .audio-player[data-variant="preview"] .audio-player-play[aria-pressed="true"] { border: 0; background: #1e1c1a; color: var(--sleeve-paper); }
 .module-audio-detail .audio-player[data-variant="preview"] .audio-player-play:hover { background: #000; }
 .module-audio-detail .audio-player[data-variant="preview"] :is(.audio-player-time, .audio-player-caption, .audio-player-duration, .audio-player-placeholder) { color: #1e1c1ab3; }
 .audio-preview-navigation { display: flex; align-items: center; gap: 12px; min-height: 60px; }
