@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { DeviceImage } from '../devices/DeviceImage'
 import { DEVICES_BY_ID } from '../devices/registry'
+import { DT2_UNIT, ElektronUnit } from '../components/ModelCyclesUnit'
 import type { ConfirmedTrialReading, ElektronTrialClient, TrialReading } from '../engine/elektron/elektron-trial-client'
 import { createMockDt2Client, TRIAL_MODULE, UNDO_SCENARIOS, type UndoScenario } from './dt2-trial-mock'
 import '../devices/devices.css'
-import '../components/octatrack-link.css'
 import './dt2-trial-preview.css'
 
 type Phase = 'reading' | 'ready' | 'trying' | 'undoing' | 'undo-unknown' | 'reconnecting' | 'read-failed'
@@ -54,7 +53,7 @@ function trialMessage({ phase, confirmed, review, undoPending }: Control): [titl
   }
 }
 
-export function Dt2TrialPanel({ control, scenario, setScenario, onTry, onUndo, onReconnect }: {
+function Dt2TrialPanel({ control, scenario, setScenario, onTry, onUndo, onReconnect }: {
   control: Control
   scenario: UndoScenario
   setScenario: (scenario: UndoScenario) => void
@@ -76,21 +75,14 @@ export function Dt2TrialPanel({ control, scenario, setScenario, onTry, onUndo, o
   const led = phase === 'undo-unknown' || phase === 'read-failed' ? 'leaving'
     : phase === 'reading' || phase === 'reconnecting' ? 'load' : 'on'
 
-  return <main className="dt2-trial-preview">
-    <div className="hub-page-heading"><div><h1>Try, Keep and Undo</h1><p>Digitakt II mock preview</p></div></div>
-    <div className="hub-split dt2-trial-panel">
-      <header className="hub-hero">
-        <DeviceImage device={DEVICES_BY_ID['digitakt-ii']} eager />
-        <div>
-          <h2 className="hub-view-title">Digitakt II</h2>
-          <p role="status"><span className={`unit-led is-${led}`} aria-hidden="true" />{linkLabel}</p>
-          {build && <dl className="hub-facts">
-            <div><dt>Unit</dt><dd>DT2-MOCK-01</dd></div>
-            <div><dt>OS</dt><dd>{build.os}</dd></div>
-            <div><dt>{stale ? 'Last read base' : 'Base'}</dt><dd><code title={build.digest}>{build.digest.slice(0, 8)}</code></dd></div>
-          </dl>}
-        </div>
-      </header>
+  const details = build && <dl className="hub-facts">
+    <div><dt>Unit</dt><dd>DT2-MOCK-01</dd></div>
+    <div><dt>OS</dt><dd>{build.os}</dd></div>
+    <div><dt>{stale ? 'Last read base' : 'Base'}</dt><dd><code title={build.digest}>{build.digest.slice(0, 8)}</code></dd></div>
+  </dl>
+  return <ElektronUnit device={DEVICES_BY_ID['digitakt-ii']} kind={DT2_UNIT} connection={{ line: linkLabel, led, details }}
+    header={<header className="hub-page-heading"><div><h1>Your Digitakt II</h1><p>Mock preview</p></div></header>}>
+    <div className="dt2-trial-panel">
       <section className="hub-cell" aria-labelledby="dt2-inventory-title" aria-busy={phase === 'reading' || phase === 'reconnecting'}>
         <div className="hub-cell-head"><h3 id="dt2-inventory-title">{stale || pending ? 'Last confirmed set' : 'On the box'}</h3></div>
         {modules?.length ? <ul className="hub-unit-modules">
@@ -124,7 +116,7 @@ export function Dt2TrialPanel({ control, scenario, setScenario, onTry, onUndo, o
         {UNDO_SCENARIOS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
     </label>
-  </main>
+  </ElektronUnit>
 }
 
 export default function Dt2TrialPreview({ makeMock = createMockDt2Client }: {

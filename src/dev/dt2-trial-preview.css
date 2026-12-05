@@ -1,29 +1,16 @@
-.dt2-trial-preview { width: min(100% - 32px, 920px); margin: 40px auto; }
-.dt2-trial-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; }
-.dt2-trial-panel .hub-hero, .dt2-trial-panel .hub-cell { padding: 20px 24px; }
-.dt2-trial-panel .hub-hero .device-photo { width: 136px; }
-.dt2-trial-panel .hub-hero h2 { font-family: var(--display); font-size: 24px; }
-.dt2-trial-panel .hub-cell h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.dt2-trial-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--line); }
+.dt2-trial-panel .hub-cell h3 { margin: 0; font-size: 15px; }
 .dt2-trial-panel .hub-unit-modules { margin-top: 8px; }
-.dt2-trial-panel .hub-unit-modules li { min-height: 40px; }
 .dt2-trial-panel .hub-unit-modules .dt2-trial-ram,
-.dt2-trial-panel .dt2-trial-warning { color: var(--warn); }
-.dt2-trial-review { border-inline-start: 1px solid var(--chrome-edge); }
-.dt2-trial-message { min-height: 72px; }
+.dt2-trial-warning { color: var(--warn); }
 .dt2-trial-detail { margin-top: 8px; color: var(--text-secondary); font-size: 14px; line-height: 1.55; }
-.dt2-trial-actions, .dt2-trial-scenario { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.dt2-trial-actions { margin: 12px 0 8px; }
+.dt2-trial-actions, .dt2-trial-scenario { display: flex; flex-wrap: wrap; align-items: center; }
+.dt2-trial-actions { gap: 8px; margin: 12px 0 8px; }
 .dt2-trial-note, .dt2-trial-scenario { color: var(--muted); font-size: 13px; line-height: 1.5; }
-.dt2-trial-scenario { margin-top: 16px; gap: 12px; }
+.dt2-trial-scenario { gap: 12px; padding: 14px 18px; border-top: 1px solid var(--line); }
 .dt2-trial-scenario select { max-width: 100%; }
 .dt2-trial-scenario select:disabled { opacity: .65; }
 
-@media (max-width: 620px) {
-  .dt2-trial-preview { margin-block: 20px; }
-  .dt2-trial-panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
-  .dt2-trial-panel .hub-hero, .dt2-trial-panel .hub-cell { padding: 16px; }
-  .dt2-trial-panel .hub-hero { display: flex; }
-  .dt2-trial-panel .hub-hero .device-photo { width: 90px; }
-  .dt2-trial-review { border-inline-start: 0; border-top: 1px solid var(--chrome-edge); }
-  .dt2-trial-message { min-height: 0; }
+@container hub-pane (max-width: 530px) {
+  .dt2-trial-panel { grid-template-columns: minmax(0, 1fr); }
 }

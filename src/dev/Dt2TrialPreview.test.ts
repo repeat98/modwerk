@@ -6,13 +6,19 @@ import type { TrialCapabilities } from '../engine/elektron/elektron-trial-client
 import Dt2TrialPreview from './Dt2TrialPreview'
 import { createMockDt2Client, createMockDt2Device } from './dt2-trial-mock'
 
+vi.mock('../engine/elektron/usb-upgrade', async original => ({
+  ...await original<typeof import('../engine/elektron/usb-upgrade')>(),
+  browserMidi: () => { throw new Error('The mock Status page must not initialize browser MIDI') },
+}))
+
 let container: HTMLElement
 let root: Root
+const statusPage = () => container.querySelector('section[aria-label="Status"]')!
 const text = () => container.textContent
-const button = (name: string) => [...container.querySelectorAll('button')].find(item => item.textContent === name)!
+const button = (name: string) => [...statusPage().querySelectorAll('button')].find(item => item.textContent === name)!
 const click = (name: string) => act(() => button(name).click())
 const settle = () => act(() => vi.runAllTimersAsync())
-const modules = () => [...container.querySelectorAll('.hub-unit-modules strong')].map(item => item.textContent)
+const modules = () => [...statusPage().querySelectorAll('.hub-unit-modules strong')].map(item => item.textContent)
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -38,6 +44,8 @@ async function open(actions?: TrialCapabilities) {
   const mock = createMockDt2Client(device)
   const reconnect = vi.spyOn(mock.client, 'reconnect')
   await act(() => root.render(createElement(Dt2TrialPreview, { makeMock: () => mock })))
+  expect(container.querySelector('nav[aria-label="Your Digitakt II"] a[aria-current="page"]')?.getAttribute('href')).toBe('#digitakt-ii/unit')
+  expect(statusPage().closest('.hub-pane')).not.toBeNull()
   expect(text()).toContain('Reading the box')
   expect(button('Try').disabled).toBe(true)
   await settle()
@@ -45,14 +53,14 @@ async function open(actions?: TrialCapabilities) {
 }
 
 async function setScenario(value: string) {
-  const picker = container.querySelector('select')!
+  const picker = statusPage().querySelector('select')!
   await act(() => {
     picker.value = value
     picker.dispatchEvent(new Event('change', { bubbles: true }))
   })
 }
 
-describe('Digitakt II trial preview', () => {
+describe('Digitakt II beta Status page', () => {
   it('reads the box, tries in RAM and verifies that Undo restores the prior set', async () => {
     const { ident, hello, inventory } = await open()
     expect(text()).toContain('DT2-MOCK-01')

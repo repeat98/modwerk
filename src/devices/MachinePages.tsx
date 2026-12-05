@@ -24,7 +24,7 @@ import { LibraryResultsBar } from '../components/LibraryResultsBar'
 import { compareModules, downloadCoverage, downloadPeriod, periodCoverage, type ModuleStatistics } from '../community/module-statistics'
 import { DownloadPeriodContext } from '../community/download-period'
 import { DeviceImage, PhotoCredit } from './DeviceImage'
-import { ALL_MACHINES, DEVICES, DEVICES_BY_ID, MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, STATUS_LABELS, deviceHref, deviceSteps, deviceTitle, readyForMods, stepsDone, type DeviceProfile } from './registry'
+import { ALL_MACHINES, DEVICES, DEVICES_BY_ID, DT2_UNIT_ROUTE, MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, STATUS_LABELS, deviceHref, deviceSteps, deviceTitle, readyForMods, stepsDone, type DeviceProfile } from './registry'
 import { MACHINE_STACK } from './machine-contract'
 import { coreBuildPreviewOpen, isCoreBuildPreview } from '../engine/elekloader/protocol'
 import { useCommunity } from '../community/context'
@@ -297,13 +297,16 @@ function Hero({ device, children, embedded = false }: { device: DeviceProfile; c
 
 // Where a machine stands on the way to the Octatrack's stack (docs/MACHINE_RECIPE.md): the road after the first mod.
 // The machines whose unit page reads them over a Modwerk base's link (ModelCyclesUnit.tsx): linked from the ladder, beta.
-const UNIT_ROUTES: Partial<Record<string, string>> = { 'model-cycles': MC_UNIT_ROUTE, 'analog-rytm-mkii': RYTM_UNIT_ROUTE }
+const UNIT_ROUTES: Partial<Record<string, string>> = {
+  'model-cycles': MC_UNIT_ROUTE, 'analog-rytm-mkii': RYTM_UNIT_ROUTE,
+  ...(import.meta.env.DEV ? { 'digitakt-ii': DT2_UNIT_ROUTE } : {}),
+}
 function StackLadder({ device }: { device: DeviceProfile }) {
   const betaUi = hasBetaUi(useCommunity().session), unitRoute = betaUi ? UNIT_ROUTES[device.id] : undefined // as EmptyMachine's
   const zoom = device.id === 'zoom-ms-70cdr'
   const guide = zoom ? 'ZOOM_MULTISTOMP.md#ms-70cdr-stack-progress' : 'MACHINE_RECIPE.md'
   return <details className="configuration-section device-stack">
-    <summary>Road to the Octatrack’s stack <span className="subtle">{unitRoute && <><a href={'#' + unitRoute}>Your {device.name}</a> · </>}{MACHINE_STACK.filter(piece => device.stack[piece.id] === 'done').length} of {MACHINE_STACK.length} done</span></summary>
+    <summary>Road to the Octatrack’s stack <span className="subtle">{unitRoute && <><a href={'#' + unitRoute}>Your {device.name}{device.id === 'digitakt-ii' && ' (mock)'}</a> · </>}{MACHINE_STACK.filter(piece => device.stack[piece.id] === 'done').length} of {MACHINE_STACK.length} done</span></summary>
     <ol className="device-ladder">{MACHINE_STACK.map((piece, index) => { const state = device.stack[piece.id]; return <li key={piece.id} className={'is-' + state}><span className="device-ladder-marker">{state === 'done' ? <Icon name="check" size={14} /> : index + 1}</span><span><strong>{piece.title}</strong><small>{piece.description}</small></span><span className={'device-step-state is-' + state}>{STEP_LABELS[state]}</span></li> })}</ol>
     <p className="device-start-links"><a href={issueRepository() + '/blob/main/docs/' + guide} target="_blank" rel="noreferrer">{zoom ? 'Read the roadmap' : 'Read the recipe'} ↗</a></p>
   </details>

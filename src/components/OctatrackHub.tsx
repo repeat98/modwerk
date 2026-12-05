@@ -8,7 +8,6 @@ import { BaseLayoutRequired, BaseUpdateRequired, baseOutdated, moduleSetReview, 
 import { baseLayout, baseVersion, type BaseLayout } from '../engine/elekloader/base-variants'
 import { comesWithBase } from '../config/usb-audio'
 import type { Configuration } from '../config/workspace'
-import { DeviceImage } from '../devices/DeviceImage'
 import { DEVICES_BY_ID } from '../devices/registry'
 import { LINK_BUSY, type OctatrackLink } from '../engine/elekloader/octatrack-link'
 import { useOctatrackHealth } from '../hooks/useOctatrackHealth'
@@ -18,6 +17,7 @@ import { HubSetHead, HubSetList, SetMenu, type SetAction } from './HubSets'
 import { Icon, type IconName } from './Icon'
 import { OctatrackBackups } from './OctatrackBackups'
 import { CardSetButton } from './UnitPanel'
+import { UnitStatusHero } from './UnitStatusHero'
 import { OctatrackDiagnosticsSettings } from './OctatrackDiagnostics'
 import { SupportActions } from './SupportActions'
 import { OctatrackOverview } from './OctatrackOverview'
@@ -158,19 +158,16 @@ function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, u
   return <div className="configuration-page octatrack-hub">
     {header}
     <div className="hub-split">
-      <header className="hub-hero">
-        <DeviceImage device={DEVICES_BY_ID.octatrack} eager />
-        <div><h2 className="hub-view-title">{model}</h2>
-          {/* While not connected, Screen gives its own detail beside the preview, so the hint stays off it. */}
-          <p role="status"><span className={'unit-led is-' + led} aria-hidden="true" />{line}{hint && (!screenView || connected) && <span className="hub-hint">{hint}</span>}</p>
+      {/* While not connected, Screen gives its own detail beside the preview, so the hint stays off it. */}
+      <UnitStatusHero device={DEVICES_BY_ID.octatrack} title={model} led={led}
+        line={<>{line}{hint && (!screenView || connected) && <span className="hub-hint">{hint}</span>}</>}
+        action={!screenView && action}>
           {state.notice?.tone === 'error' && hint === state.notice.text && <SupportActions link={link} what="USB link" error={state.notice.text} />}
           {connected && <dl className="hub-facts">
             <div><dt>Base</dt><dd title={identity!.base}>{baseVersion(identity!.base) ?? <code>{identity!.base.slice(0, 8)}</code>}</dd></div>
             {lastSync && <div><dt>Last sync here</dt><dd><b>{lastSync.name}</b> · <time dateTime={lastSync.at}>{when(lastSync.at)}</time></dd></div>}
           </dl>}
-        </div>
-        {!screenView && action}
-      </header>
+      </UnitStatusHero>
       <nav className="hub-nav" aria-label="Your Octatrack">
         <select className="hub-set-picker" aria-label="Show" value={view === 'set' && selected ? 'set:' + selected.id : view} onChange={event => { const value = event.target.value; if (value.startsWith('set:')) onSelect(value.slice(4)); else window.location.hash = UNIT_VIEWS.find(item => item.view === value)!.href }}>
           <optgroup label={model}>{NAV_VIEWS.map(item => <option key={item.view} value={item.view}>{item.title}</option>)}</optgroup>
