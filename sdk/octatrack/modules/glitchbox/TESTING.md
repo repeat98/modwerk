@@ -15,6 +15,61 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## On the unit
 
+### Test procedure: glitchbox (package 1ae4be59, the grid-drift fix, the shipped build) 0.1.0-experimental, 2026-12-05
+
+Build: revision `c7724e2126f1`, package `glitchbox.mwrm` SHA-256 `1ae4be591343727b7fb82eeaf3da28bfb0715c0b61d35f73cadc75ed18d809e0`. `npm run test:procedure -- glitchbox --package <run>/../glitchbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>`, 623 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure glitchbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- glitchbox` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out <run>/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry <run>/device-test.md <run>/../glitchbox.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: transport stopped, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try <run>/../glitchbox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../glitchbox.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed: on 1ae4be59 (the grid-drift fix), Glitchbox on T1 and T5 FX2 (both cores) while the pattern played: CHOP with ACT 127 at RPT 4; TYPE changed to ARPG and then STUT mid-glitch (the remainder rule across a TYPE change); the ring-freeze path with RPT 1 and TAIL 127 at TIME 1/8 and at 1/2; CHOP at RPT 2 and ARPG after it. Health after each: 0 stalls, 0 errors, no crash, CPU 649-702. After STOP: stall none recorded; latest entries 279.0 and 7.9 us late, 0 in the guard's 80-190 us window, no skipped frame. TIME 1/4 and RPT 3, 5 and 7 were not set exactly on the unit (the stepped knobs' encoder acceleration overshot); they run bit for bit in dsp_host (verify.py; test_a_chunks_repeats_add_up_to_the_chunk). The timing by ear is the author's. STOP, Part reloaded (working = saved), the trials rolled back | `device try`, `pick:T1:FX2:GLITCHBOX`, `pick:T5:FX2:GLITCHBOX`, `png:`, `health`, `stats`, `stall`, `late`, `reload` | h-chop-rpt2.png, h-arpg.png, h-stut.png, h-freeze.png, h-freeze14.png |
+| 12 | Submitter's own stage | unit | to do: the author's Keep and power cycle on 1ae4be59 |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A chunk's repeats add up to the chunk (the fix) | every CHOP and ARPG repeat was chunk // RPT, so a glitched chunk ended up to RPT - 1 samples early and the grid slid ahead | test_a_chunks_repeats_add_up_to_the_chunk: CHOP, STUT and ARPG at RPT 3, 5 and 7 (fails on the old model: CHOP at RPT 5, 5,508 of 5,512); verify.py bit for bit; on the unit CHOP at RPT 2 and 4 | passed |
+| TYPE changed mid-glitch | STUT spends what is left of the chunk; CHOP and ARPG must never take more | verify.py's knob sweep (STUT, ARPG, CHOP while glitching) bit for bit; step 11 (ARPG, then STUT, mid-glitch) | passed: a first version of the fix diverged here in dsp_host and was corrected before any package |
+| Both DSP cores, six at once | the ring is read and written every sample | step 7 (T1 and T5 alone, then T1-T8); step 11 (T1 and T5) | passed: six placed, CPU 712, core 1 peak 630, core 0 peak 713 per mille; two refused by the base for budget, no crash, stall or dropped frame |
+| The frame-cost curve, playing | the per-call scheduling runs on the frame | step 9: `device:price --curve T1,T3,T6,T7` | passed: adds +0.9, -1.8, +4.6, -2.4 (first 4.6, each 4.6); empty admitted (longest frame 36.4 %), medium admitted (87 %), 0 dropped |
+| TAIL 127 with RPT 1 (the ring-freeze path) | a long tail freezes the ring; a glitch due on it ends the tail | step 11 at TIME 1/8 and 1/2; verify.py at TIME 1/4, 95 BPM | passed on the unit (1/8, 1/2) and in dsp_host (1/4) |
+| TIME 1/2 below 42 BPM | up to 32 chunks so a slice stays within the ring's reach down to 30 BPM | verify.py: STUT and CHOP at 30 BPM, bit for bit | passed in dsp_host; not run on the unit at 30 BPM |
+| Beside Sidechain Compressor | its key window starts right after the ring (+$3DFE) | not run | not run: the ring stops at +$3DFD, and the base refuses a buffer over the window |
+| Persistence | knob bytes saved in the Part | step 12 | the author's stage |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 1ae4be591343, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage not yet.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
 The author's Octatrack on its flashed base ddb56b72 (OS 1.40C): RAM trials of 120 s with `npm run module:dev -- glitchbox --cycles-kind executed --state 64 --buffer 15870 --slots fx2`, one instance, on builds of this branch before the head. Every trial installed and rolled back with no crash, stall, freeze or skipped track logged, except where noted. Builds before TAIL were trialled with `--cycles 130`, under the 134.5 to 138.7 later measured for them; from TAIL on, `--cycles 145`. Reports are the author's, as given; the changes follow each.
 
 1. 1 December 2026. Reported: no clicks or dropouts; MIX kept a lot of the dry track (the glitch side then played the live track between glitches). Changed: the glitch side silent between glitches, MIX default 64.
@@ -53,7 +108,7 @@ The author's Octatrack on its flashed base ddb56b72 (OS 1.40C): RAM trials of 12
 
 20. 2 December 2026, the code review's fixes (0428f8e6): TIME 1/2 plays as up to 32 chunks, so a slice stays within the ring's reach down to 30 BPM (16 left it 11,025 samples long at 30 BPM); a glitch that comes due while a long tail has frozen the ring ends the tail and records again, so it never replays audio from before the freeze. A third finding, that the silence watch hears an exactly out-of-phase source as silence, was left as it is: the ring is mono, so such a source glitches to silence either way. The package was rebuilt (8d67a364) and the procedure below ran again on it.
 
-### Test procedure: glitchbox (package 8d67a364, the review fixes, the shipped build) 0.1.0-experimental, 2026-12-02
+### Test procedure: glitchbox (package 8d67a364, the review fixes) 0.1.0-experimental, 2026-12-02
 
 Build: revision `f81eb6ce0902`, package `glitchbox.mwrm` SHA-256 `8d67a364e3459c4ad8cff894196791dd96641c5b6fa6076398467bad223af9ce`. `npm run test:procedure -- glitchbox --package <run>/../glitchbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>/../run`, 632 s. Emulator results are not hardware evidence; only what ran on the unit is.
 
