@@ -249,12 +249,11 @@
         "tester": "gnocchibalboa",
         "sourceRevision": "314f536eca77e8fbb0cc05fb6f88d08ef36161b4",
         "imageSha256": "49671f541efd6f6a50eb2e5c077940c8ea3c9843f05d9d5d025164b2618cda3a",
-        "summary": "On the author's Octatrack MKI (OS 1.40C), 5 December 2026, development twin 117eb07f of base 0.8.5: npm run test:procedure on package 49671f54, built from 314f536e (the checkout carried one uncommitted change, the soak's MIDI port in two test scripts, none in the module): the scripted pass (FX2 on T1 and T5, eight instances, 12 Part switches), a 2-minute MIDI soak, the price (0 % of a frame at rest and in use; admitted alone on the empty and the medium pattern) and the put-back passed. LCD captures of both pages.",
+        "summary": "On the author's Octatrack MKI (OS 1.40C), 5 December 2026, development twin 117eb07f of base 0.8.5: npm run test:procedure on package 49671f54, built from 314f536e (the checkout carried one uncommitted change, the soak's MIDI port in two test scripts, none in the module): the scripted pass (FX2 on T1 and T5, eight instances, 12 Part switches), a 2-minute MIDI soak, the price (0 % of a frame at rest and in use; admitted alone on the empty and the medium pattern) and the put-back passed. LCD captures of both pages. Then on the flashed base 0.8.5 the package was kept; the author saved it in a Part, power-cycled, listened and played a second instance on FX2, and reported \"Alles gut\"; the inventory after the power cycle still held it.",
         "limitations": [
           "Not run: the emulator rehearsal (no emulator session on this computer).",
           "Not recorded over USB: MAIN and CUE checked for dropouts.",
-          "MKII not tested.",
-          "The author's own stage (listening, two instances, a Part saved with it and a power cycle): pending."
+          "MKII not tested."
         ],
         "report": "TESTING.md"
       },

@@ -79,7 +79,7 @@ The author's Probe-Octa (MKI, OS 1.40C), base 0.8.3 until 3 December 2026, then 
 | 9 | Cost on the unit | passed: at rest frame +0, CPU +0; in use on T1 FX2 frame +0, CPU +0.4, DSP T1-4 +3.7; curve on T1, T3, T6, T7 first 0.4, each 0.4; admitted alone on the empty (longest frame 39.7 %) and the medium pattern (78.6 %), 0 dropped, 0 stalls |
 | 10 | Put back | passed: inventory as at step 6, Part 1 on A04, working = saved |
 | 11 | Agent by hand | in a RAM trial of the same package: T1, FUNC+FX1, LEVEL to SHRED, YES; the FX1 page and EFFECT 1 SETUP match the README; captured as `media/shred-main.png` and `media/shred-setup.png`; rolled back, Part reloaded |
-| 12 | The author's own stage | pending |
+| 12 | The author's own stage | on the flashed base 0.8.5 (`ddb56b72`): the agent kept package `49671f54` (`device -- try --accept`, verdict clean); the author put SHRED on the kick track, saved the Part, power-cycled, listened and played a second instance on FX2. Reported by the author: "Alles gut". After the power cycle the agent read the unit's inventory: Shred (`e2c8223f`) still installed |
 
 A first run the same day (package file `shred-202.mwrm`, the same bytes) passed the same steps; its price was filed under the file's name, so it was run again.
 
@@ -91,4 +91,4 @@ Edge cases:
 | Eight instances at once | 64 state words each, one coefficient job a call | device:test, playing; perf.py's stress run | passed |
 | Part switches and pattern changes | the state must start clean on a new Part | device:test's 12 switches; the soak's 265 pattern changes | passed |
 | Every knob moving every block | the coefficient queue under locks and LFOs | perf.py's stress run (dsp_host only) | passed, 0 clobbers |
-| Saved in a Part, power cycle | persistence of the effect id 10 | the author's stage | pending |
+| Saved in a Part, power cycle | persistence of the effect id 10 | the author's stage; the inventory read after it | reported fine; still installed |
