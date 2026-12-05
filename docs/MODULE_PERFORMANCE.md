@@ -22,7 +22,7 @@ The owner's goals (22 November 2026), which every change to admission, the frame
 
 Use `build_core.py` to select a private development profile. `octatrack:base` checks the published beta’s identity even with `--out`.
 
-From the checkout root, run `npm ci` on Node 24. Use Python 3.12+, the reviewed `m68k-elf` tools on PATH, the pinned Elekloader from `npm run upstream:tools` and the built Octabam DSP assembler. Set `OT_STOCK` to your OS 1.40C file and `BASELINE_PARENT` to an existing directory outside Git. Each run needs a new output directory.
+Use Python 3.12+, the reviewed `m68k-elf` tools on PATH and the DSP assembler (`make setup-mac` or `make setup-linux` in the Octabam from `npm run upstream:tools`); `--upstream` is not read. Set `OT_STOCK` to your OS 1.40C file and `BASELINE_PARENT` to an existing directory outside Git. Each run needs a new output directory.
 
 ```sh
 export ELEKLOADER_DSP_ASM="$HOME/.cache/modwerk-upstream/octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm"

@@ -81,7 +81,8 @@ from its manifest (stepped knobs show numbers until it is listed) and generous
 DSP figures; give `--cycles` and `--state` once measured. It needs the unit on
 a Modwerk base with the USB bridge ([driving the Octatrack](OCTATRACK_DRIVING.md)),
 `m68k-elf` binutils for ColdFire code and Octabam's `dsp_asm` for DSP code
-(`npm run upstream:tools`, then `make setup` in that octabam checkout), and
+(`npm run upstream:tools`, then `make setup-mac` or `make setup-linux` in
+that octabam checkout), and
 no firmware. Hooks, entry points and state: [OCTATRACK_API.md](OCTATRACK_API.md).
 A crash, DSP stall, frozen UI or skipped track in the unit's log fails the
 trial (exit 1) and rolls it back even with `--accept`;
@@ -276,8 +277,8 @@ coincide with the stock OS. A stock copy's source must pass the machine glue's
 storage is refused even for copying ([source-bound reconstruction](OCTATRACK_RECONSTRUCTION.md)).
 
 A new module version rebuilds its USB package in the same pull request:
-`npm run octatrack:module-packages` with the m68k-elf toolchain and the
-Elekloader checkout (`npm run upstream:tools`), then `-- --check` until every
+`npm run octatrack:module-packages` with the m68k-elf toolchain on PATH,
+then `-- --check` until every
 package says identical. Without a toolchain (CI) `--check` still fails on a
 package older than the catalogue. A deliberate lag names the catalogue version
 in `lagsBehind` and the reason with its issue in `lagReason`, which the module
