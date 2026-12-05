@@ -20,9 +20,13 @@ All results below are as reported by the developer, chevyone, on their own Analo
 - The base's audio load, half-second windows, a pattern playing: no track picked 39.6 % mean, 46.4 % peak window; SD and CH picked, KEY at OFF, 44.9 % and 50.7 %. So about 5 % of the block while tracks are picked.
 - Memory: the base alone leaves 3,688,332 bytes of the shared mod area, the base with this package 3,677,304: 11,028 bytes.
 
+### Project storage (SCDQ, 5 Dec 2026)
+
+The settings moved from the kit to the project scope (review on #2649: 57 of the kit's 64 bits left no room beside the send-bus base's 62 or Improved FX Routing's 31). Linked with Modwerk's linker on stock OS 1.74: beside CHORUS on the send-bus base (9e3a63be) and beside Improved FX Routing on the plain base (1ff3ad57), both link, the module's 57 bits in project storage. CHORUS and Improved FX Routing together do not link with or without this module (93 kit bits on a 64-bit kit). The scripted case passes on rytm-emu with SCDQ. On the unit: not run yet.
+
 ### On a computer
 
-`tests/host_test.c` checks the shape (default, SHAPE, SYMMETRY, SMOOTH, OFFSET, INV), the rates, MIX, the tempo arithmetic, the sequencer phase and the hit detector. Last run green before SCDF; after it the local host compiler failed to link, so later changes to `dsp.h` (the 1/32 rate) are not host-tested yet.
+`tests/host_test.c` checks the shape (default, SHAPE, SYMMETRY, SMOOTH, OFFSET, INV), the rates, MIX, the tempo arithmetic, the sequencer phase and the hit detector. Green again on 5 Dec 2026 with the 1/32 rate (built with Xcode's clang, `xcrun --sdk macosx clang`; the Command Line Tools' linker refused the SDK).
 
 ### Test procedure
 
@@ -54,7 +58,7 @@ Build: revision `6ed70511af58` with uncommitted changes, package `sidechain.syx`
 | A menu (GLOBAL, SETTINGS, PROJECT) over the page, AMP pressed under it | the page draws from ev_draw after stock's compose | the case `sidechain-page` (emulator); by hand on SCDM | passed (emulator); reported working by the developer (SCDM) |
 | MUTE, CHRO, held PLAY over the page | mode views sit above the page; the trig keys are theirs there | by hand on SCDM | reported working by the developer |
 | KEY's and INV's lists: NO leaves them unchanged | a list that took a row on a turn changed the sound by surprise | the case `sidechain-page` | passed (emulator) |
-| Project save and reload, a power cycle | settings live in the kit's mod storage | by hand on SCDM | reported working by the developer |
+| Project save and reload, a power cycle | settings lived in the kit's mod storage until SCDN; from SCDQ in the project's | by hand on SCDM (kit storage) | reported working by the developer on SCDM; not run yet on project storage |
 | A muted or silent key | the shape's end could leave the tracks ducked | by hand on SCDF | reported working by the developer |
 | AUDIO IN picked with nothing plugged in | the input's floor went into the mix | by hand on SCDI | clean, reported by the developer |
 | Beside other Rytm modules in one set | voice routing and the COMP page key are shared | not run | not tested |

@@ -23,7 +23,7 @@ While any track is picked, every voice leaves the analog main bus and comes back
 | Trig keys 1-12 | SC SHAPER page | Pick the tracks that pump: lit full, the others dim. The key track blinks and never pumps; its key does nothing. |
 | Trig key 13 | SC SHAPER page | AUDIO IN into the mix, pumped with the tracks. A gate leaves the input out while nothing above about -66 dBFS comes in. |
 
-A turned knob shows its value in place of its name for about a second. The settings are kept with the kit.
+A turned knob shows its value in place of its name for about a second. The settings are kept with the project: one pump setup a project, whatever kit plays. They take no kit storage, so the module fits beside the send effects and Improved FX Routing.
 
 ## Usage
 
@@ -56,7 +56,7 @@ Checked with and without the module on the unit: menus (SETTINGS, PROJECT) over 
 - Not beside Voice DAC, which takes the same voice routing (`compatibility.conflicts`).
 - While a track is picked the voices go through the converters instead of the analog main bus: the drums' level matches stock's within what was heard on the unit, not measured.
 - The trig keys show brightness and blinking only: their colour cannot be chosen from this path.
-- Settings are per kit, not parameters: no parameter, scene or performance locks.
+- Settings are per project, not per kit or pattern, and not parameters: no parameter, scene or performance locks.
 - About 5 % of the audio block while tracks are picked (measured on the author's unit); 11,028 bytes of the shared mod memory.
 
 ## Tests and measurements

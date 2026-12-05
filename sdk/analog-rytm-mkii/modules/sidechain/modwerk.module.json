@@ -55,7 +55,7 @@
     "limitations": [
       "OS 1.74 only, on the Modwerk base with ev_fx_sends.",
       "While a track is picked the voices reach MAIN through the DAC instead of the analog bus.",
-      "Settings are per kit: no parameter, scene or performance locks."
+      "Settings are per project, not per kit or pattern: no parameter, scene or performance locks."
     ]
   },
   "platform": {

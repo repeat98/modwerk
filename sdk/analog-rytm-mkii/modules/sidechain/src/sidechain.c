@@ -20,7 +20,7 @@
 // A RATE (the shape's length, 1/16 to four bars, 1/4 by default), B FLIP, C OFFSET, D KEY (a list, as stock's LFO
 // destination), E SHAPE, F SYMMETRY, G SMOOTH, H MIX. As on stock's SMPL page the shape takes the whole width and
 // the names sit where their knobs are; a turned knob shows its value for a moment. Trig keys 1-12 choose the
-// tracks, 13 AUDIO IN, and light while the page is up. The settings are kept with the kit.
+// tracks, 13 AUDIO IN, and light while the page is up. The settings are kept with the project.
 #include <stdint.h>
 
 #include "analog-rytm-mk2/pages.h"
@@ -54,11 +54,6 @@
 #define SPEED_PULSES_AT 0x401db6f8      // pulses a step: 3, 4, 6, 8, 12, 24, 48
 #define PULSE 900000
 #define IS_KEY_HELD_AT 0x40081c28
-#define PROJECT_AT 0x4017fa0a           // the project singleton
-#define PROJECT_KIT 352                 // project + 352: the active kit
-#define KIT_TRACK_SOUND_AT 0x400a67ca   // (kit, track) -> the track's sound accessor
-#define ACC_LIVE_SOUND 0x28             // its vtable: the live sound
-#define KIT_SOUND0 42                   // a live kit's first sound
 #define FILLRECT_AT 0x40070726
 #define TEXT_DRAW_AT 0x4007154c
 #define TEXT_FONT_AT 0x40071be8
@@ -84,8 +79,6 @@
 
 typedef unsigned long word_t;
 typedef unsigned (*is_key_held_t)(int key);
-typedef word_t (*singleton_t)(void);
-typedef word_t (*kit_track_sound_t)(void *kit, int track);
 typedef void (*fillrect_t)(void *bmp, int x0, int y0, int x1, int y1, int colour);
 typedef void (*text_draw_t)(void *bmp, void *font, int x, int y, int centred, int a5, const char *width, const char *fmt, ...);
 typedef word_t (*text_font_t)(void *ctx);
@@ -94,12 +87,13 @@ typedef void (*led_set_t)(void *manager, int led, int mode, int colour, int leve
 typedef void (*view_leds_t)(void *view, uint32_t *regions);
 
 // ---------------------------------------------------------------- settings
-// The kit fields: sidechain_kit TGT 13 bits (tracks 1-12, then IN), KEY 4 (0 OFF, 1-12 a track, 13 IN), MIX 7
-// kept as 127 - MIX (a new kit ducks fully), RATE 3 kept xor 1/4's index (0 is 1/4), FLIP 2; sidechain_shape
+// The project fields (one pump setup a project, whatever the kit; the kit has no room beside the send bus):
+// sidechain_cfg TGT 13 bits (tracks 1-12, then IN), KEY 4 (0 OFF, 1-12 a track, 13 IN), MIX 7
+// kept as 127 - MIX (a new project ducks fully), RATE 3 kept xor 1/4's index (0 is 1/4), FLIP 2; sidechain_shp
 // SHAPE 7 and SYMMETRY 7 (two's complement, -64..+63), SMOOTH 7 and OFFSET 7 (0..127). Every field 0 is the
 // default: a quarter-note ramp, full depth.
-STORE_FIELD(sidechain_kit);
-STORE_FIELD(sidechain_shape);
+STORE_FIELD(sidechain_cfg);
+STORE_FIELD(sidechain_shp);
 #define F_TGT(v) ((v) & 0x1fff)
 #define F_KEY(v) (((v) >> 13) & 15)
 #define F_MIX(v) (127 - (int)(((v) >> 17) & 127))
@@ -119,7 +113,7 @@ STORE_FIELD(sidechain_shape);
 #define ENC_KEY 3
 #define ENC_MIX 7
 
-static volatile unsigned cfg;           // the live kit's fields, as the audio block reads them
+static volatile unsigned cfg;           // the project's fields, as the audio block reads them
 static volatile unsigned cfg_shape;
 static unsigned short tabs[2][SC_POINTS + 1];   // the shape, two copies: the audio block reads tabs[tab_cur]
 static volatile int tab_cur;
@@ -131,7 +125,7 @@ static int shape_knob(unsigned v, int n)        // n 0..3: SHAPE, SYMMETRY, SMOO
     return S_SIGNED(n) && x > 63 ? x - 128 : x;
 }
 
-// The shape from the kit's knobs, into the copy the audio block is not reading; then it reads that one.
+// The shape from the project's knobs, into the copy the audio block is not reading; then it reads that one.
 static void shape_make(void)
 {
     unsigned v = cfg_shape, flip = (unsigned)F_FLIP(cfg), made = v | flip << 28;
@@ -144,36 +138,19 @@ static void shape_make(void)
     tab_made = made;
 }
 
-static void *live_kit(void)
-{
-    char *project = (char *)((singleton_t)PROJECT_AT)();
-    void *acc, *sound;
-    if (!project)
-        return 0;
-    acc = (void *)((kit_track_sound_t)KIT_TRACK_SOUND_AT)(project + PROJECT_KIT, 0);
-    if (!acc)
-        return 0;
-    sound = (void *)(*(word_t (***)(void *))acc)[ACC_LIVE_SOUND / 4](acc);
-    return sound ? (char *)sound - KIT_SOUND0 : 0;
-}
-
 static void cfg_set(unsigned v)
 {
-    void *kit = live_kit();
     cfg = v;
     shape_make();
-    if (kit)
-        core_store_set(STORE(sidechain_kit), kit, 0, v);
+    core_store_set(STORE(sidechain_cfg), 0, 0, v);
 }
 
 static void shape_set(int n, int x)
 {
-    void *kit = live_kit();
     unsigned v = (cfg_shape & ~(127u << (7 * n))) | ((unsigned)x & 127) << (7 * n);
     cfg_shape = v;
     shape_make();
-    if (kit)
-        core_store_set(STORE(sidechain_shape), kit, 0, v);
+    core_store_set(STORE(sidechain_shp), 0, 0, v);
 }
 
 // ---------------------------------------------------------------- audio
@@ -729,13 +706,12 @@ void sidechain_draw(void *bmp, void *ctrl)
 
 static unsigned leds_shown = ~0u, leds_age;
 
-// ev_tick, about 20 Hz: the kit's settings into the audio block's copy, and the playhead.
+// ev_tick, about 20 Hz: the project's settings into the audio block's copy, and the playhead.
 void sidechain_tick(char *ctrl)
 {
-    void *kit = live_kit();
-    if (kit) {
-        unsigned v = core_store_get(STORE(sidechain_kit), kit, 0);
-        unsigned sh = core_store_get(STORE(sidechain_shape), kit, 0);
+    {
+        unsigned v = core_store_get(STORE(sidechain_cfg), 0, 0);
+        unsigned sh = core_store_get(STORE(sidechain_shp), 0, 0);
         if (v != cfg || sh != cfg_shape) {
             cfg = v;
             cfg_shape = sh;
@@ -769,7 +745,7 @@ void sidechain_project(int how, unsigned dropped)
     st.was_playing = 0;
     list_open = 0;
     redraw = 1;
-    tab_made = ~0u;                     // the next tick makes the new kit's shape
+    tab_made = ~0u;                     // the next tick makes the new project's shape
 }
 
 // Open a knob's list on its current value.

@@ -4,9 +4,7 @@
     "src/sidechain.c"
   ],
   "defsym": {},
-  "cflags": [
-    
-  ],
+  "cflags": [],
   "weak": [],
   "subscribe": [
     {
@@ -80,13 +78,13 @@
   ],
   "storage": [
     {
-      "sym": "sidechain_kit",
-      "scope": "kit",
+      "sym": "sidechain_cfg",
+      "scope": "project",
       "bits": 29
     },
     {
-      "sym": "sidechain_shape",
-      "scope": "kit",
+      "sym": "sidechain_shp",
+      "scope": "project",
       "bits": 28
     }
   ],
