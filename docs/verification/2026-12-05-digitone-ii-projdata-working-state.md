@@ -32,6 +32,20 @@ The contributor's Digitone II (@prodbysmolec), OS 1.12. The agent drove the unit
 | C: unsaved 25 / LOW (Voice Spread only), then a power cycle: image A boots | **25 / LOW**: the working image carried the module's change |
 | A (without the fix), the same: SAVE PROJECT AS, only Voice Spread changed, another project chosen | no question, the project loads at once (the control) |
 
+## Kit data (image D)
+
+The same gap held for module kit data (`core_kitdata`): a stock sound edit writes its value straight into the kit's record in the working image and never runs the kit serializer, so a module's kit blocks waited for that kit's next serialization. Tested with a local test module that is not part of this pull request (`kitdata-test`: one byte per kit, tag `KTST`, a PERSONALIZE row KIT DATA TEST 0–9 for the kit on), using the link's `reboot` (#2685, a draft on top of #1842) in place of a power cycle:
+
+- **Image D0, before the kit fix:** this branch at `541645d29` merged with #2685, development base `6ee31d89…`, with Voice Spread and `kitdata-test`, `.syx` `2c4d4b77d080f05b96c6a3988a56e1416843544b53c5f658afd4e791d6825fab`, booted from RAM.
+- **Image D, with the kit fix:** this branch merged with #2685, development base `e020ad7e32fdbd1ad2fc24751a3d173c30a93fdf3c120b3f012293af750b5a88`, with Voice Spread and `kitdata-test`, `.syx` `42c1c6b51f19c093942562166ed03e2883cea83985e1e7e319a7acb79659816a`, booted from RAM.
+
+| Check | Result |
+| --- | --- |
+| D0: KIT DATA TEST 5 (only the module's kit data), `reboot`, image D0 booted from RAM again | 0: lost. Voice Spread's 25 / HIGH, changed earlier, was kept |
+| D: KIT DATA TEST 7, `reboot`, image D booted from RAM again | **7** |
+| D: SAVE PROJECT AS, then only KIT DATA TEST changed (7 → 5), another project chosen | stock asks SAVE 'NEW PROJECT' BEFORE LOADING? |
+| D: YES, then this project loaded again from the unchanged other one | no question; KIT DATA TEST 5 |
+
 ## Voice Spread's sound (image C)
 
 Track 1, the project's sound (FM, ALGO 1), C4 notes sent over USB MIDI, one note at a time so each takes the next voice; 16 notes.
@@ -56,5 +70,6 @@ Then with the pattern playing (trigs on steps 1, 5, 9 and 13 of track 1, image A
 ## Not tested
 
 - An LFO or a lock on the filter frequency together with FILTER SPREAD.
-- Kit data (`core_kitdata`): a module-only change to a kit's data is not marked changed either; Voice Spread keeps none, and this fix covers project data only.
+- Kit data a module changes in a kit that is not on: it waits for that kit's next serialization, as before.
+- A released module that keeps kit data: none exists on the Digitone II yet.
 - The Digitakt II base, which shares this store.c design: whether OS 1.17 refreshes its header the same way was not checked.
