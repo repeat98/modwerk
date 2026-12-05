@@ -88,7 +88,8 @@ def channel(name, two):
     s += op24(4, "x1", X(R.KPH)) + lines(f"move    b1,{X(0x4d)}") + op24(2, "x1", X(R.KPL))
     s += lines(f"move    {X(0x4d)},a", "move    b1,y0", "sub     y0,a", "move    a,x0", f"move    {X(R.PB)},y1",
                "mpy     x0,y1,a", "asl     #3,a,a", "move    x1,y0", "add     y0,a", "move    a,x0")
-    s += "; the drive (x512)\n"
+    s += "; band-limited into the clipper (narrower as GAIN rises), then the drive (x512)\n"
+    s += lines("move    x0,x1") + op24(0xc, "x1", X(0x2e)) + lines("move    b1,x0")
     s += lines(f"move    {X(0x20)},y1", "mpy     x0,y1,a", "asl     #9,a,a")
     if two:
         s += "; stage 1 (the curve), halved; stage 2 at G2 x512, a hard clip, quarter scale\n" + curve() + lines(
@@ -103,10 +104,11 @@ def channel(name, two):
     s += lines("move    b1,x0", f"move    {X(0x22)},y1", "mpy     x0,y1,a", f"move    {X(0x4d)},b", "sub     x0,b", "move    b,x0",
                f"move    {X(0x24)},y1", "mac     x0,y1,a", "move    x1,b", f"move    {X(0x4d)},y0", "sub     y0,b", "move    b,x0",
                f"move    {X(0x26)},y1", "mac     x0,y1,a", "asl     #3,a,a", "move    a,x1")
+    cab = op24(8, "x1", X(0x33)) + lines("move    b1,x1") + op24(3, "x1", X(0x33))
     if two:
-        s += "; the cabinet (symmetric stages leave no DC)\n" + op24(8, "x1", X(0x33)) + lines("move    b1,x0")
+        s += "; the cabinet, two poles (symmetric stages leave no DC)\n" + cab + lines("move    b1,x0")
     else:
-        s += "; the cabinet, then the DC blocker\n" + op24(8, "x1", X(0x33)) + lines("move    b1,x1")
+        s += "; the cabinet, two poles, then the DC blocker\n" + cab + lines("move    b1,x1")
         s += op48(9, "x1", f"#>{h(R.KD)}") + lines("move    x1,a", "move    b1,y0", "sub     y0,a", "move    a,x0")
     s += "; LEVL (x8) and the gate, then MIX against the dry\n"
     s += lines(f"move    {X(0x28)},y1", "mpy     x0,y1,a", "move    a,x0", f"move    {X(0x2c)},y1", "mpy     x0,y1,a",
@@ -153,8 +155,10 @@ def main():
 ;
 ; State (X, offsets from r7; init clears $00..$4f):
 ;   channel block, L at $00, R at $10: +0/+1 TIGHT's low-pass, +2 the pre band's low one-pole, +4 its high one,
-;     +5 the EQ's low split, +7 its high split, +8 the cabinet, +9/+a the DC blocker, +b the dry
+;     +5 the EQ's low split, +7 its high split, +8 and +3 the cabinet's poles, +9/+a the DC blocker, +b the dry,
+;     +c the band into the clipper
 ;   once a call: $20 the drive, $22 low, $24 mid, $26 high; runs (value, step a sample): $28 LEVL, $2a MIX, $2c the gate
+;   $2e the clipper band's k, $2f the gate's hold
 ;   $30 TIGHT's k, $31/$32 the split's k, $33 the cabinet's k, $34 the bias, $35 its curve, $36 the mode in use,
 ;   $37 a change pending, $38 seeded, $39 the level follower, $3a the call's peak, $3b the gate's threshold,
 ;   $3c SAG, $3d PRES, $3e GATE, $3f MODE (scratch), $40-$4c the mode's constants, $4d scratch
@@ -221,9 +225,15 @@ proc:
     src += "; MIX: 127 and above exactly full wet\n"
     src += knob(0x5, 0x7fffff) + lines("move    x0,a", "move    #>$7f0000,y0", "cmp     y0,a", "move    #>$7fffff,y1", "tge     y1,a",
                                        "move    a1,x0") + run(0x2a)
-    src += "; the gate: open with GATE 0 or the follower above its threshold; opens in a 16th, closes in a 512th\n"
-    src += lines("move    #>$7fffff,x0", f"move    {X(0x3e)},a", "tst     a", "beq     dbg1", f"move    {X(0x39)},a",
-                 f"move    {X(0x3b)},y0", "cmp     y0,a", "bgt     dbg1", "move    #>$0,x0", "dbg1:", f"move    {X(0x38)},b", "tst     b",
+    src += "; the clipper's band: KB0 - GAIN x KBR\n"
+    src += knob(0x0, 0x7fffff) + lines(f"move    #>{h(R.KBR)},y1", "mpy     x0,y1,b", f"move    #>{h(R.KB0)},a", "sub     b,a", f"move    a,{X(0x2e)}")
+    src += "; the gate's hold: the follower above the threshold sets it; between half and the threshold it stays; else it counts down\n"
+    src += lines(f"move    {X(0x39)},a", f"move    {X(0x3b)},y0", "cmp     y0,a", "ble     dbh1", f"move    #>{R.HOLD},x0", f"move    x0,{X(0x2f)}",
+                 "bra     dbh9", "dbh1:", f"move    {X(0x2f)},b", "tst     b", "ble     dbh9", f"move    {X(0x3b)},a", "asr     #1,a,a", "move    a1,y0",
+                 f"move    {X(0x39)},a", "cmp     y0,a", "bgt     dbh9", "sub     #>$1,b", f"move    b1,{X(0x2f)}", "dbh9:")
+    src += "; the gate: open with GATE 0 or while held; opens in a 16th, closes in a 512th\n"
+    src += lines("move    #>$7fffff,x0", f"move    {X(0x3e)},a", "tst     a", "beq     dbg1", f"move    {X(0x2f)},a",
+                 "tst     a", "bgt     dbg1", "move    #>$0,x0", "dbg1:", f"move    {X(0x38)},b", "tst     b",
                  "bne     dbg2", f"move    x0,{X(0x2c)}", "dbg2:", "move    x0,a", f"move    {X(0x2c)},y0", "sub     y0,a", "bgt     dbg3",
                  "asr     #5,a,a", "dbg3:", "asr     #4,a,a", f"move    a,{X(0x2d)}", "move    #>$1,x0", f"move    x0,{X(0x38)}")
     loop = lambda name, ch, end: lines(f"do      n7,>{end}") + "".join(  # noqa: E731

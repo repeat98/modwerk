@@ -62,6 +62,9 @@ GATE_MAX = q23(0.12)        # GATE 127's threshold on the level follower
 SAG_G = 0x600000            # SAG 127 at full level takes 0.75 of the drive away
 SAG_B = 0x400000            # and shifts the bias by 0.5 x the level
 PRES_H = q23(0.35)          # PRES 127 adds this to the high band's gain (/2)
+KB0 = q23(onepole(12000))   # the band into the clipper: 12 kHz at GAIN 0, narrowing to 5 kHz at 127 (less fizz)
+KBR = q23(onepole(12000) - onepole(5000))
+HOLD = 128                  # the gate holds open this many calls (about 46 ms) after the level falls below half
 
 # Mode constants, offset -> word, as engine.asm's dbmd stores them.
 KPL, KPH, PB, G0, G1, W, BIAS, G2, VL, VM, VH, KC0, KCR = range(0x40, 0x4d)
@@ -128,9 +131,9 @@ def quad(t, p):
 
 
 # State, X:(r7+...). Per channel at base 0 (left) or $10 (right): +0/+1 TIGHT's low-pass (48-bit), +2 the pre band's
-# low one-pole, +4 its high one-pole, +5 the EQ's low split, +7 its high split, +8 the cabinet, +9/+a the DC blocker
-# (48-bit; one stage only), +b the dry. Once a call: $20 the drive, $22 low, $24 mid, $26 high. Runs (value, step a
-# sample): $28 level, $2a MIX, $2c the gate. $30 TIGHT's k, $31/$32 the splits' k, $33 the cabinet's k, $34 the effective bias,
+# low one-pole, +4 its high one-pole, +5 the EQ's low split, +7 its high split, +8 and +3 the cabinet's two poles, +9/+a the DC blocker
+# (48-bit; one stage only), +b the dry, +c the band into the clipper. Once a call: $20 the drive, $22 low, $24 mid, $26 high. Runs (value, step a
+# sample): $28 level, $2a MIX, $2c the gate. $2e the clipper band's k, $2f the gate's hold. $30 TIGHT's k, $31/$32 the splits' k, $33 the cabinet's k, $34 the effective bias,
 # $35 curve(bias), $36 the mode in use, $37 a mode change pending, $38 seeded, $39 the level follower, $3a the call's
 # peak (halved), $3b the gate's threshold. $40-$4c the mode's constants.
 RUNS = (0x28, 0x2a, 0x2c)    # glided a sample; the drive and the EQ's gains ($20-$26) are set once a call
@@ -187,7 +190,13 @@ class Model:
         x[0x35] = lim(curve(ld(x[0x34]), x[W]))
         # the gate: open (1) with GATE 0 or the follower above its threshold, else shut
         x[0x3b] = lim(mpy(sq(gate), GATE_MAX))
-        g = 0x7fffff if (gate == 0 or env > x[0x3b]) else 0
+        x[0x2e] = lim(ld(KB0) - mpy(k[0], KBR))                                  # the band into the clipper
+        # the gate: open above the threshold (and held), staying open down to half of it, closing after the hold
+        if env > x[0x3b]:
+            x[0x2f] = HOLD
+        elif x[0x2f] > 0 and not env > (x[0x3b] >> 1):
+            x[0x2f] -= 1
+        g = 0x7fffff if (gate == 0 or x[0x2f] > 0) else 0
         x[0x20], x[0x22], x[0x24], x[0x26] = drive, lo, mid, high
         tg = (lvl, mix, g)
         if x[0x38] == 0:
@@ -227,6 +236,7 @@ class Model:
         bl = self.op24(b + 2, hp, x[KPL])
         bh = self.op24(b + 4, hp, x[KPH])
         pre = lim(ld(hp) + w56(mpy(lim(ld(bh) - ld(bl)), x[PB]) << 3))           # the pre-emphasis band, x8
+        pre = self.op24(b + 0xc, pre, x[0x2e])                                    # band-limited into the clipper
         a = w56(mpy(pre, x[0x20]) << 9)                                           # the drive, x512
         if x[G2]:                                                                  # two stages: soft, then a hard clip
             s1 = lim(curve(a, x[W]) >> 1)
@@ -239,7 +249,8 @@ class Model:
         e = mac(e, lim(ld(eh) - ld(el)), x[0x24])
         e = mac(e, lim(ld(q) - ld(eh)), x[0x26])
         e = lim(w56(e << 3))                                                      # the EQ, x8
-        c = self.op24(b + 8, e, x[0x33])                                          # the cabinet
+        c = self.op24(b + 8, e, x[0x33])                                          # the cabinet: two poles, 12 dB/oct
+        c = self.op24(b + 3, c, x[0x33])
         if x[G2]:                                                                  # symmetric: no DC to block
             y = c
         else:

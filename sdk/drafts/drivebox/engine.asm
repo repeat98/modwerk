@@ -19,8 +19,10 @@
 ;
 ; State (X, offsets from r7; init clears $00..$4f):
 ;   channel block, L at $00, R at $10: +0/+1 TIGHT's low-pass, +2 the pre band's low one-pole, +4 its high one,
-;     +5 the EQ's low split, +7 its high split, +8 the cabinet, +9/+a the DC blocker, +b the dry
+;     +5 the EQ's low split, +7 its high split, +8 and +3 the cabinet's poles, +9/+a the DC blocker, +b the dry,
+;     +c the band into the clipper
 ;   once a call: $20 the drive, $22 low, $24 mid, $26 high; runs (value, step a sample): $28 LEVL, $2a MIX, $2c the gate
+;   $2e the clipper band's k, $2f the gate's hold
 ;   $30 TIGHT's k, $31/$32 the split's k, $33 the cabinet's k, $34 the bias, $35 its curve, $36 the mode in use,
 ;   $37 a change pending, $38 seeded, $39 the level follower, $3a the call's peak, $3b the gate's threshold,
 ;   $3c SAG, $3d PRES, $3e GATE, $3f MODE (scratch), $40-$4c the mode's constants, $4d scratch
@@ -279,14 +281,43 @@ db02:
         sub     y0,a
         asr     #4,a,a
         move    a,x:(r7+$2b)
-; the gate: open with GATE 0 or the follower above its threshold; opens in a 16th, closes in a 512th
+; the clipper's band: KB0 - GAIN x KBR
+        move    x:(r6+$0),a
+        and     #>$7fffff,a
+        move    a1,x0
+        move    #>$279f96,y1
+        mpy     x0,y1,b
+        move    #>$68d7ac,a
+        sub     b,a
+        move    a,x:(r7+$2e)
+; the gate's hold: the follower above the threshold sets it; between half and the threshold it stays; else it counts down
+        move    x:(r7+$39),a
+        move    x:(r7+$3b),y0
+        cmp     y0,a
+        ble     dbh1
+        move    #>128,x0
+        move    x0,x:(r7+$2f)
+        bra     dbh9
+dbh1:
+        move    x:(r7+$2f),b
+        tst     b
+        ble     dbh9
+        move    x:(r7+$3b),a
+        asr     #1,a,a
+        move    a1,y0
+        move    x:(r7+$39),a
+        cmp     y0,a
+        bgt     dbh9
+        sub     #>$1,b
+        move    b1,x:(r7+$2f)
+dbh9:
+; the gate: open with GATE 0 or while held; opens in a 16th, closes in a 512th
         move    #>$7fffff,x0
         move    x:(r7+$3e),a
         tst     a
         beq     dbg1
-        move    x:(r7+$39),a
-        move    x:(r7+$3b),y0
-        cmp     y0,a
+        move    x:(r7+$2f),a
+        tst     a
         bgt     dbg1
         move    #>$0,x0
 dbg1:
@@ -536,7 +567,17 @@ dbch:
         move    x1,y0
         add     y0,a
         move    a,x0
-; the drive (x512)
+; band-limited into the clipper (narrower as GAIN rises), then the drive (x512)
+        move    x0,x1
+        move    x1,a
+        move    x:(r5+$c),y0
+        sub     y0,a
+        move    a,x0
+        move    x:(r7+$2e),y1
+        move    y0,b
+        mac     x0,y1,b
+        move    b1,x:(r5+$c)
+        move    b1,x0
         move    x:(r7+$20),y1
         mpy     x0,y1,a
         asl     #9,a,a
@@ -594,7 +635,7 @@ dbch:
         mac     x0,y1,a
         asl     #3,a,a
         move    a,x1
-; the cabinet, then the DC blocker
+; the cabinet, two poles, then the DC blocker
         move    x1,a
         move    x:(r5+$8),y0
         sub     y0,a
@@ -603,6 +644,15 @@ dbch:
         move    y0,b
         mac     x0,y1,b
         move    b1,x:(r5+$8)
+        move    b1,x1
+        move    x1,a
+        move    x:(r5+$3),y0
+        sub     y0,a
+        move    a,x0
+        move    x:(r7+$33),y1
+        move    y0,b
+        mac     x0,y1,b
+        move    b1,x:(r5+$3)
         move    b1,x1
         move    x:(r5+$9),b
         move    x:(r5+$a),b0
@@ -690,7 +740,17 @@ dbct:
         move    x1,y0
         add     y0,a
         move    a,x0
-; the drive (x512)
+; band-limited into the clipper (narrower as GAIN rises), then the drive (x512)
+        move    x0,x1
+        move    x1,a
+        move    x:(r5+$c),y0
+        sub     y0,a
+        move    a,x0
+        move    x:(r7+$2e),y1
+        move    y0,b
+        mac     x0,y1,b
+        move    b1,x:(r5+$c)
+        move    b1,x0
         move    x:(r7+$20),y1
         mpy     x0,y1,a
         asl     #9,a,a
@@ -751,7 +811,7 @@ dbct:
         mac     x0,y1,a
         asl     #3,a,a
         move    a,x1
-; the cabinet (symmetric stages leave no DC)
+; the cabinet, two poles (symmetric stages leave no DC)
         move    x1,a
         move    x:(r5+$8),y0
         sub     y0,a
@@ -760,6 +820,15 @@ dbct:
         move    y0,b
         mac     x0,y1,b
         move    b1,x:(r5+$8)
+        move    b1,x1
+        move    x1,a
+        move    x:(r5+$3),y0
+        sub     y0,a
+        move    a,x0
+        move    x:(r7+$33),y1
+        move    y0,b
+        mac     x0,y1,b
+        move    b1,x:(r5+$3)
         move    b1,x0
 ; LEVL (x8) and the gate, then MIX against the dry
         move    x:(r7+$28),y1

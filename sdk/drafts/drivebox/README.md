@@ -62,5 +62,5 @@ None yet.
 
 ## Develop
 
-- Hear it: `npm run module:dev -- drivebox --cycles 337 --cycles-kind executed --state 80 --buffer 0 --slots both`.
+- Hear it: `npm run module:dev -- drivebox --cycles 377 --cycles-kind executed --state 80 --buffer 0 --slots both`.
 - Check it: `npm run module:doctor -- --draft drivebox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`. `engine.asm` is written by `gen_engine.py` from `reference.py`: edit those, not the engine.
