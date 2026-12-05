@@ -1204,8 +1204,8 @@
       ]
     },
     {
-      "id": "loopbox",
-      "key": "LOOPBOX",
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
       "author": "jrs1717",
       "slot": 0,
       "name": "TIME",
@@ -1233,8 +1233,8 @@
       ]
     },
     {
-      "id": "loopbox",
-      "key": "LOOPBOX",
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
       "author": "jrs1717",
       "slot": 3,
       "name": "RPT",
@@ -1264,25 +1264,25 @@
       ]
     },
     {
-      "id": "loopbox",
-      "key": "LOOPBOX",
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
       "author": "jrs1717",
       "slot": 6,
       "name": "TYPE",
       "labels": [
-        "LAYER",
-        "DUB",
-        "SLIDE"
+        "CHOP",
+        "STUT",
+        "ARPG"
       ],
       "renames": {
         "0": {
-          "6": "LAYER"
+          "6": "CHOP"
         },
         "1": {
-          "6": "DUB"
+          "6": "STUT"
         },
         "2": {
-          "6": "SLIDE"
+          "6": "ARPG"
         }
       },
       "wideMaximum": null,
@@ -1290,18 +1290,18 @@
         {
           "namesAddress": 1074621238,
           "bytes": 166,
-          "sha256": "17dc25ac9ebeb75a16f0534020201013cb8481d7bfefbe09fc935e32f0237b4e"
+          "sha256": "a02a96dfb847a8d2c35c2d0c7f4ccd06115497ef49d80bf3a27ba9426ad906e3"
         },
         {
           "namesAddress": 1074623350,
           "bytes": 166,
-          "sha256": "25b80ffcbf4d8083b2c80e5c4e2f8880cce5b2963c6ccb94c55d0c644972cbce"
+          "sha256": "5744a9416a3940dc09563242af7b3a9a98eb8db2b280065b329b1891b8c80220"
         }
       ]
     },
     {
-      "id": "loopbox",
-      "key": "LOOPBOX",
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
       "author": "jrs1717",
       "slot": 8,
       "name": "VAR",

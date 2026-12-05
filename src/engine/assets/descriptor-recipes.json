@@ -5734,15 +5734,15 @@
       ]
     },
     {
-      "id": "loopbox",
-      "key": "LOOPBOX",
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
       "author": "jrs1717",
       "fxId": 10,
       "donorAddress": 1074616560,
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
       "fx2Slot": 1074618372,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "2ca5087d8ccf38eafe15c361f9439102c23aa3017a48a322a95727af03d7c3d4",
+      "sourceSha256": "b27ca416f0a173069231f8b2ac82bb2936e038778ec2f8b000aa99c05b8d66a3",
       "integers": [
         {
           "offset": 3,
@@ -5767,7 +5767,7 @@
         {
           "offset": 97,
           "width": 1,
-          "value": 1
+          "value": 3
         },
         {
           "offset": 98,
@@ -6124,12 +6124,12 @@
         {
           "offset": 4,
           "width": 5,
-          "value": "LOOP"
+          "value": "GLCH"
         },
         {
           "offset": 9,
           "width": 13,
-          "value": "LOOPBOX"
+          "value": "GLITCHBOX"
         },
         {
           "offset": 22,

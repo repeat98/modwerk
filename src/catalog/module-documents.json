@@ -5222,7 +5222,7 @@
       "id": "void",
       "key": "VOID",
       "name": "VOID",
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "category": "effects",
       "source": {
         "repository": "https://github.com/sambanks/octabam",
@@ -5360,11 +5360,11 @@
         ]
       },
       "resources": {
-        "recorded": "MKII 2026-12-01: CPU 0; curve first 4.6/each 0.9; dsp_host cycles/stress.",
+        "recorded": "MKII 2026-12-04: CPU 0.1; curve first/each 0/0 (noise-bound); dsp_host 293.1 / 383 static.",
         "storage": {
           "label": "DSP program / state",
-          "display": "1266 words program + P table; 132-word r7 state; no FX buffer",
-          "value": 1266,
+          "display": "1274 words program + P table; 132-word r7 state; no FX buffer",
+          "value": 1274,
           "unit": "words",
           "method": "static",
           "conditions": "USB dsp package words from octatrack-module-packages; buffer-free insert; state in the instance r7 block.",
@@ -5372,11 +5372,11 @@
         },
         "processing": {
           "label": "DSP load",
-          "display": "375 static / 289.1 executed instructions per sample",
-          "value": 289.1,
+          "display": "383 static / 293.1 executed instructions per sample",
+          "value": 293.1,
           "unit": "instructions/sample",
           "method": "emulator",
-          "conditions": "Dear LFO extremes; static budget fits four (1,500 of 3,120); unit admits three per DSP core. evidence/performance.json.",
+          "conditions": "Dear LFO extremes; static budget 3×383=1149 of 3120; unit admits three per DSP core. evidence/performance.json.",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -5384,43 +5384,43 @@
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "Frame-interrupt price 0 at rest and in use on MKII twin 0c8b6906 (evidence/cpu-price.json). DSP core load still rises (~+7.6 points on T1–4).",
+            "rationale": "Frame-interrupt price 0.1 on MKII twin 0c8b6906 (evidence/cpu-price.json). DSP core load still rises (~+7.9 points on T1–4).",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "289.1 executed instructions/sample worst case (1.05× LO-FI, 1.12× SPRING REV, under DJ EQ). Static 375; unit admits three per DSP core (fourth needs ~+18%).",
+            "rationale": "293.1 executed instructions/sample worst case. Static 383; unit admits three per DSP core (0.1.0 fourth needed ~+18%).",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "low",
             "basis": "measured-comparison",
-            "rationale": "1266 program words, fixed P table, 132-word r7 state; no FX buffer claim.",
+            "rationale": "1274 program words, fixed P table, 132-word r7 state; no FX buffer claim.",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 0,
+          "value": 0.1,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-01",
-          "conditions": "void 0.1.0-experimental SHA 333dd706; empty project bank A Part 1; A01 medium / A02 empty; id2pos place (pick:NAME blocked by twin MEM); base Octatrack release base eb6679620d0c9ed7, RAM twin 0c8b6906b80812ae (pr2352-hooks-audio-exact-b-20261130), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 24.4 % before, 24.4 % installed and used nowhere, 24.4 % on T1 FX2; CPU meter 36.6 % before, 36.6 % at rest, 37.4 % in use.",
+          "date": "2026-12-04",
+          "conditions": "void 0.1.1-experimental SHA 6a126086; empty project bank A Part 1; A01 medium / A02 empty; pickid 33 (pick:NAME blocked by twin MEM); base 0c8b6906b80812ae; 3 readings of 8 s a state. Frame interrupt 37.9 % before, 37.9 % installed and used nowhere, 38 % on T1 FX2; CPU meter 52.1 % before, 52.1 % at rest, 52.2 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "0.1.0-experimental USB SHA 333dd706 on MKII. Stage 1 (twin 0c8b6906): FX1/FX2, T1/T5, three/core, CPU 0, frame first 4.6/each 0.9, USB rec 0 dropouts; pick:NAME blocked (id2pos). Stage 2 (2026-12-02, flashed eb667962): H1–H7 pass including Keep+power cycle; T1–T3 and T5–T7 VOID OK; T4 base-refused (~+18% needed).",
+        "summary": "0.1.1-experimental USB SHA 6a126086 on MKII twin 0c8b6906 (2026-12-04). BAL clip fix (#2610): CPU 0.1; frame curve first/each 0/0 after curveFit; admission empty+medium pass. OT UI moduleVersion 0.1.1. Prior 0.1.0 Stage 2 H1–H7 listen/Keep still apply.",
         "hardwareStatus": "reported",
         "evidenceRevision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
         "gates": [
-          "verify.py: dsp_host LFO/TRCK scrape gates vs void_ref.py",
-          "evidence/performance.json: cycle_count + perf.py bench/stress",
-          "evidence/cpu-price.json: manual id2pos measure 2026-12-01",
-          "evidence/frame-cost.json: medium A01 curve T1,T3,T6,T7 + admission 2026-12-01",
-          "media/: ot-chooser, ot-page1, ot-setup from MKII trial"
+          "verify.py: BAL 1/64/127 + LFO/TRCK scrape gates vs void_ref.py",
+          "evidence/performance.json: cycle_count 383 + perf.py bench/stress",
+          "evidence/cpu-price.json: pickid measure 2026-12-04",
+          "evidence/frame-cost.json: medium A01 curve T1,T3,T6,T7 + admission 2026-12-04",
+          "media/: ot-chooser, ot-page1, ot-setup (moduleVersion 0.1.1)"
         ],
         "qualification": {
           "documentation": {
@@ -5440,23 +5440,23 @@
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "9b925b119cfb1512d9b16282a626d77c9fd23cf3c10f83b1bc1dd38d0656206e",
-          "imageSha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
+          "moduleVersion": "0.1.1-experimental",
+          "sourceSha256": "9a42b6ef9f221d9a6f6fff409010bbe3d1f4cf240e6733e74a820c538e5e0da7",
+          "imageSha256": "6a12608622c77e3d60d06be8faf6c0b2004cdfa6b726f0b351431e35d2998cff",
           "cycles": [
             {
               "processor": "dsp",
-              "worstCase": 375,
-              "maxConfiguration": 1125,
+              "worstCase": 383,
+              "maxConfiguration": 1149,
               "maxInstances": 3,
               "budget": 3120,
               "unit": "cycles/sample",
               "method": "static",
               "conditions": {
-                "parameterExtremes": "cycle_count.py on void.asm (CYCLES_FORWARD_BRANCHES; MODEFORK on KEY soft/hard): soft 375 / hard 369. perf.py bench dear LFO extremes: 289.1 executed instructions/sample in dsp_host.",
+                "parameterExtremes": "cycle_count.py on void.asm: soft 383. perf.py bench dear LFO extremes: 293.1 executed instructions/sample in dsp_host.",
                 "parameterModulation": "perf.py stress rewrites every knob each ~17 blocks with BAL 127 and SRC flipping LFO/TRCK. On the unit, Stage 1 swept BAL/DRV/FDBK/SETUP knobs during trial.",
                 "modeSwitching": "SRC LFO/TRCK and MODE 1–3 exercised in verify.py gates and on-unit SETUP; no Part-saved mode locks tried.",
-                "maxLoad": "Three FX2 inserts per DSP core: 3 × 375 = 1125 of 3120 usable static cycles. On MKII 2026-12-02 (package 333dd706, flashed eb667962) T1–T3 and T5–T7 admitted; T4 base-refused with ~+18% needed (not an id2pos miss).",
+                "maxLoad": "Three FX2 inserts per DSP core: 3 × 383 = 1149 of 3120 usable static cycles. Listing maxInstances stays 3 from the 0.1.0 unit refuse of the fourth.",
                 "inputConditions": "Straight-line sample loop with declared forward branches; free-running noise when BAL > 0."
               },
               "report": "evidence/performance.json"
@@ -5467,9 +5467,9 @@
               {
                 "name": "DSP program with P tables",
                 "space": "dsp-p",
-                "words": 1266,
+                "words": 1274,
                 "wordBits": 24,
-                "bytes": 3798,
+                "bytes": 3822,
                 "scope": "shared"
               },
               {
@@ -5482,21 +5482,21 @@
               }
             ],
             "perInstanceBytes": 396,
-            "sharedBytes": 3798,
+            "sharedBytes": 3822,
             "maxInstances": 3,
-            "totalBytes": 4986,
-            "conditions": "1266 P words per core from the USB package build; 132-word r7 map in manifest; no FX Y buffer. maxInstances is the per-core unit admission (3), not the static-cycle ceiling (4).",
+            "totalBytes": 5010,
+            "conditions": "1274 P words per core from the USB package build; 132-word r7 map in manifest; no FX Y buffer. maxInstances is the per-core unit admission (3), not the static-cycle ceiling (4).",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-12-02",
+            "testedOn": "2026-12-04",
             "tester": "ilia-murzinov",
             "sourceRevision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
-            "imageSha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
-            "summary": "MKII package 333dd706. Stage 1 twin 0c8b6906: FX1/FX2, three/core, CPU 0, frame first 4.6/each 0.9, USB rec 0 dropouts, screenshots. Stage 2 flashed eb667962 (2026-12-02): H1–H7 pass (Keep+power cycle inventory VOID); T1–T3 and T5–T7 VOID; T4 base-refused (~+18%).",
+            "imageSha256": "6a12608622c77e3d60d06be8faf6c0b2004cdfa6b726f0b351431e35d2998cff",
+            "summary": "MKII package 6a126086 on twin 0c8b6906 (2026-12-04). BAL clip fix: CPU 0.1, frame curve first/each 0/0, admission empty+medium pass. OT UI moduleVersion 0.1.1. Prior 0.1.0 Stage 2 H1–H7 Keep/listen still apply.",
             "limitations": [
               "device:test / pick:NAME blocked by twin MEM window; Stage 1 used id2pos LEVEL jumps.",
               "Fourth VOID instance per DSP core base-refused (~+18% on 2026-12-02); listing maxInstances is 3.",
@@ -5524,7 +5524,7 @@
             "page": "FX2 SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
+            "moduleVersion": "0.1.1-experimental",
             "imageSha256": "575427731d5c2ba65772e52b8fab43adacaca95a7e323d44fa6a9a10a78b776b",
             "setup": "MKII; RAM twin 0c8b6906; empty project Part 1; VOID trial SHA 333dd706; FUNC+FX2 chooser with VOID highlighted via id2pos LEVEL."
           }
@@ -5541,7 +5541,7 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
+            "moduleVersion": "0.1.1-experimental",
             "imageSha256": "fd26b437d91be0c8c6003064ffc474294f2d35e51b9e7729373f365ae248dc53",
             "setup": "MKII; RAM twin 0c8b6906; empty project Part 1; VOID trial SHA 333dd706; FX2 main page after YES."
           }
@@ -5558,7 +5558,7 @@
             "page": "FX2 SETUP",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
+            "moduleVersion": "0.1.1-experimental",
             "imageSha256": "c2bd45b3089ad68b080940e4784729b074ef22c8d76a8470969901d2a2598731",
             "setup": "MKII; RAM twin 0c8b6906; empty project Part 1; VOID trial SHA 333dd706; FX2 SETUP with MODE ATK WID SRC."
           }
@@ -5860,16 +5860,16 @@
     },
     {
       "schemaVersion": 2,
-      "id": "loopbox",
-      "key": "LOOPBOX",
-      "name": "Loopbox",
-      "version": "0.1.1-experimental",
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
+      "name": "Glitchbox",
+      "version": "0.1.0-experimental",
       "category": "effects",
       "access": {
         "location": "FX2 SETUP page of any audio track (the effect list).",
         "steps": [
           "Select an audio track with its TRACK key.",
-          "Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to LOOPBOX and press YES.",
+          "Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to GLITCHBOX and press YES.",
           "Press FX2 for TIME, ACT, SHAP, RPT, MIX and TAIL; hold FUNC and press FX2 again for TYPE (A), DIRT (B), VAR (C), WIDE (D), RAND (E) and DGRD (F)."
         ],
         "screenshots": [
@@ -5885,19 +5885,20 @@
       },
       "nativeManifest": "manifest.py",
       "presentation": {
-        "label": "LOOP",
-        "family": "Looper",
-        "summary": "Automatic micro-loops on FX2: overlapping loops at different speeds, slices replayed in a new order, or loops gliding in pitch, all at the project's tempo.",
-        "overview": "Loopbox keeps the last third of a second of the track. On a note grid at the project's tempo, ACT decides when a slice loops; a loop plays the latest audio with three read heads on one window. LAYER stacks heads at different speeds, DUB records the live track into the loop as it plays, sound-on-sound, SLIDE glides two overlapping loops in pitch. MIX blends it with the track, TAIL lets a loop ring on after it ends.",
+        "label": "GLITCH",
+        "family": "Glitch",
+        "summary": "A glitch effect for FX2 of any track: it captures what you play and throws slices of it back as chops, stutters or pitch-stepped arpeggios, at the project tempo.",
+        "overview": "Glitchbox keeps the last third of a second of the track. At every slice, a note value at the project's tempo, ACT decides whether that slice glitches. A glitched slice is filled with RPT repeats taken from what was just played: CHOP replays recent pieces in a new order; STUT ratchets the start of the slice before, each repeat half as long as the last; ARPG steps it through arpeggios and octave leaps. Each type has four variations, from plain to pitched, reversed and crushed, SHAP sets how hard or soft each repeat fades in and out, and MIX blends the glitches with the dry track; between glitches the glitch side is silent. Slice timing follows the project tempo but not yet the pattern's steps or swing.",
         "highlights": [
-          "Three types, four variations each: LAYER, DUB and SLIDE",
-          "Loops on a note grid from 1/64 to 1/2 at the project's tempo",
-          "Each read head fades by its own position, so loops at any speed are click-free",
-          "DIRT, WIDE ping-pong, RAND and a degrading TAIL on the setup page"
+          "Three glitch types, CHOP, STUT and ARPG, each with four variations",
+          "Slices of 1/64 to 1/2 note at the project tempo; ACT sets how many glitch, RPT how many repeats fill each",
+          "MIX sets how far each glitch takes over: the track plays dry between glitches up to 96, and 127 is the glitches alone",
+          "TAIL lets each glitch echo on and fade, up to about 3 seconds",
+          "A second page for industrial grit: DIRT, WIDE ping-pong, RAND chaos and DGRD degrading tails"
         ],
         "usage": [
-          "Select a track, press FUNC + FX2 and choose LOOPBOX at the end of the list.",
-          "Start with TYPE LAYER, ACT 64, TIME 1/16 and MIX 64 on a drum loop, then try SLIDE, and DUB at TIME 1/2 and RPT 1, where each loop gets eight passes to build."
+          "Select a track, hold FUNC and press FX2, turn LEVEL to GLITCHBOX and press YES. Press FX2 for TIME, ACT, SHAP, RPT, MIX and TAIL; hold FUNC and press it again for TYPE and VAR.",
+          "Start with TYPE CHOP, VAR A, TIME 1/16, ACT 64 and MIX 64 on a drum loop, then raise ACT for more glitches and MIX for less of the dry track."
         ]
       },
       "controls": [
@@ -5905,7 +5906,7 @@
           "name": "TIME",
           "default": 2,
           "count": 6,
-          "doc": "Slice length at the tempo, 1/64 to 1/2; loops start on it and last it, in chunks of 179 ms at most.",
+          "doc": "Slice length as a note value at the project's tempo, 1/64 to 1/2. Glitches start only on this grid and last the whole slice; a slice longer than 179 ms plays as 2, 4, 8, 16 or 32 equal chunks, each with its own repeats.",
           "labels": [
             "1/64",
             "1/32",
@@ -5919,21 +5920,21 @@
           "name": "ACT",
           "default": 64,
           "count": 128,
-          "doc": "The share of slices that loop: 0 none, 127 about 70 %.",
+          "doc": "Activity: the share of slices that glitch, rising evenly from none at 0 to about 70 % at 127.",
           "labels": null
         },
         {
           "name": "SHAP",
           "default": 32,
           "count": 128,
-          "doc": "The loops' fades: 1/64 of a loop at 0, rising evenly to a full swell.",
+          "doc": "Shape of each repeat: its fade in and out is 1/64 of the repeat at 0, rising evenly to a quarter at 64 and a full swell (half in, half out) at 127.",
           "labels": null
         },
         {
           "name": "RPT",
-          "default": 1,
+          "default": 3,
           "count": 8,
-          "doc": "How many times a loop cycles in a chunk: 1 the whole chunk once, 8 an eighth of it eight times.",
+          "doc": "Repeats within a glitched slice, 1 to 8. CHOP and ARPG cut the slice into equal repeats (in ARPG, an arpeggio of that many notes); STUT makes each repeat half as long as the last, a ratchet that speeds up.",
           "labels": [
             "1",
             "2",
@@ -5949,39 +5950,39 @@
           "name": "MIX",
           "default": 64,
           "count": 128,
-          "doc": "How far a loop takes over: 96 replaces the track at the loop's peak; 127 the loops alone.",
+          "doc": "How much a glitch takes over. Up to 96 the track plays dry between glitches and ducks under each repeat as it swells, coming back in its fades: 0 the track alone, 96 the repeat replaces it at its peak. From 96 to 127 the track fades out everywhere: 127 is the glitches alone, silent between them.",
           "labels": null
         },
         {
           "name": "TAIL",
           "default": 64,
           "count": 128,
-          "doc": "After a loop its heads loop on and fade: 0 a short release (about 50 ms), 127 about 3 s; a loop that starts over a tail picks up from there.",
+          "doc": "After a glitch, its last repeat keeps echoing and fades out: 0 no tail, about a third of a second at 64, about 3 seconds at 127. The next glitch cuts it.",
           "labels": null
         },
         {
           "name": "TYPE",
           "default": 0,
           "count": 3,
-          "doc": "LAYER stacks heads at different speeds, DUB records the track into the loop as it plays, SLIDE glides the pitch.",
+          "doc": "CHOP replays recent pieces in a new order; STUT ratchets the start of the chunk before, faster and faster; ARPG steps it through pitches.",
           "labels": [
-            "LAYER",
-            "DUB",
-            "SLIDE"
+            "CHOP",
+            "STUT",
+            "ARPG"
           ]
         },
         {
           "name": "DIRT",
           "default": 0,
           "count": 128,
-          "doc": "Grit on the loops: sample-rate reduction, harder crush and clipping drive; 0 clean.",
+          "doc": "Grit on the glitch only: sample-rate reduction (down to 1/16), a harder bit crush and a clipping drive. 0 clean.",
           "labels": null
         },
         {
           "name": "VAR",
           "default": 0,
           "count": 4,
-          "doc": "Variation A-D: octaves, fifths, reversed or random layers; 4 or 8 slices, reversed or ratcheted; up, down, apart or random glides.",
+          "doc": "Variation. CHOP: plain, pitched (0.25, 0.5, 2 or 3x), reversed an octave down with fades twice as long, pitched and crushed to 7 bits. STUT: plain, gated to each repeat's first eighth, reversed, five semitones lower each repeat and crushed. ARPG: major arpeggio up, minor arpeggio down, leaps over two octaves, random major steps and crushed.",
           "labels": [
             "A",
             "B",
@@ -5993,21 +5994,21 @@
           "name": "WIDE",
           "default": 0,
           "count": 128,
-          "doc": "Ping-pong: loops alternate left and right this far; with RAND anywhere in it.",
+          "doc": "Ping-pong: each repeat alternates left and right, as far as WIDE; with RAND, repeats land anywhere in that width. 0 centred.",
           "labels": null
         },
         {
           "name": "RAND",
           "default": 0,
           "count": 128,
-          "doc": "Chaos: random loop counts, speeds, glide targets and places; 0 as set.",
+          "doc": "Chaos: the chance that a glitch takes a random number of repeats, and that each repeat takes a random pitch, a reversal (half as often) and a random place. 0 as set.",
           "labels": null
         },
         {
           "name": "DGRD",
           "default": 0,
           "count": 128,
-          "doc": "Degrade: a tail grows dirtier as it fades; 0 a clean fade.",
+          "doc": "Degrade: a tail grows dirtier as it fades, adding up to this much DIRT by its end. 0 a clean fade.",
           "labels": null
         }
       ],
@@ -6015,35 +6016,36 @@
         "firmware": "1.40C",
         "effectId": 10,
         "location": "FX2",
-        "conflicts": [],
+        "conflicts": [
+          "analog-bassdrum"
+        ],
         "uiClaims": [],
         "limitations": [
           "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
-          "Mono capture: the loops replay the track's mono sum; WIDE spreads LAYER's and SLIDE's extra loops left and right.",
-          "Loops follow the project's tempo, not yet the pattern's steps, track speed or swing; the owner agreed on issue #2491 that free-running tempo slices are fine until the base has a step clock for effects.",
-          "After a second of silent input no loop starts; after four seconds any loop or tail stops. The watch listens to the mono sum the ring records, so a source exactly out of phase between L and R counts as silence.",
-          "It prefers effect id 10, as Fuzzbox, Glitchbox and Midiverb do: over USB the base gives each its own id; in a card set only one of them fits.",
-          "Its worst case is 1.15x stock SPRING REV (three read heads, each with its own fade); four a core fit within a core's budget."
+          "Mono capture: the replay is the track's mono sum on both sides.",
+          "Slices follow the project's tempo, not yet the pattern's steps, track speed or swing; the owner agreed on issue #2491 that free-running tempo slices are fine until the base has a step clock for effects.",
+          "Not run on a unit: Glitchbox beside Sidechain Compressor (its key window starts right after the ring), and TIME 1/2 at 30 BPM; each is checked only in dsp_host.",
+          "Analog BD currently requires stock DSP effects; Glitchbox is declared incompatible with it like other custom DSP effects."
         ]
       },
       "resources": {
         "recorded": "2026-12-05",
         "storage": {
           "label": "DSP program / state",
-          "display": "1854 words / 123-word state",
+          "display": "1405 words / 96-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package 5d3bf7c3 (ABI 6): 1,854 program words on each DSP core it runs on; 123 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window; 1,196 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
+          "conditions": "The USB package 1ae4be59 (ABI 6): 1,405 program words on each DSP core it runs on; 96 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window; 1,200 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "360 instructions/sample per instance",
+          "display": "232 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit record (perf.py in dsp_host): worst 360.1 executed instructions a sample, the dearest SLIDE setting with a trig split of 2 frames; unsplit 325.0 to 334.4; static loop 332. Against SPRING REV 314.19 (1.15x) and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 10.8 to 12.7 points with it on T1 FX2.",
+          "conditions": "perf:audit record (perf.py in dsp_host): worst 231.7 executed instructions a sample at the dearest CHOP setting with a trig split of 10 frames, unsplit 204.7 to 212.1, static loop floor 198; SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles. On the author's MKII the DSP load of T1-T4 rose 7.6 to 7.9 points with it on T1 FX2.",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -6051,19 +6053,19 @@
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve on the test pattern, noisy there, read first 0 and each 0, admitted on the empty and the medium pattern.",
+            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve, played by device:price on the test pattern, read first 4.3 and each 3.2 points, admitted on the empty and the medium pattern.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
-            "level": "high",
+            "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "360.1 executed instructions a sample worst case (1.15 of SPRING REV's 314.19, 1.09 of DJ EQ's 330.94): a ring write and three read heads (head 0 also writing DUB's loop back), each with its own position, wrap, changeover, interpolated read, fade and gliding gain, then the heads' sum and side, crush, hold and drive, the loop's level, the dry's duck and two outputs, every sample. Four a core is 1,452 of 3,120. On the unit one instance raised its core's load about 11 to 13 points; six were admitted at once.",
+            "rationale": "231.7 executed instructions a sample worst case (0.74 of SPRING REV's 314.19, 0.70 of DJ EQ's 330.94): a ring write, an interpolated two-word read, crush, hold and drive, two envelopes, a tail, MIX and a pan, every sample. Four a core is 928 of 3,120. On the unit one instance raised its core's load about 8 points. Chip timing is unmeasured.",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "Per instance 369 bytes of state and the FX2 slot's own delay buffer (15,870 words, which every stock reverb or delay on that slot would also take); 7,304 bytes shared.",
+            "rationale": "Per instance 288 bytes of state and the FX2 slot's own delay buffer (15,870 words, which every stock reverb or delay on that slot would also take); 5,271 bytes shared.",
             "source": "TESTING.md"
           }
         },
@@ -6073,15 +6075,15 @@
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
           "date": "2026-12-05",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 54.1 % before, 54.1 % installed and used nowhere, 53.1 % on T1 FX2; CPU meter 71.6 % before, 71.4 % at rest, 70.5 % in use.",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 54.2 % before, 54.2 % installed and used nowhere, 53.2 % on T1 FX2; CPU meter 68.9 % before, 69 % at rest, 68 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 5d3bf7c3 (DUB in place of SHUFL) passed steps 1-11 (beside every other module, both cores, six instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand DUB and a TYPE change mid-loop); the author kept 5d3bf7c3 beside 20 modules, played, saved and reloaded the Part and power-cycled: \"everything survived\". verify.py is bit-exact against reference.py in dsp_host for every TYPE and VAR, including DUB's write back; perf:audit worst 360.1 instructions a sample.",
+        "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 1ae4be59 (the grid-drift fix) built from c7724e21 passed steps 1-11 (beside every other module, both cores, six instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand CHOP and ARPG while playing, TYPE changed mid-glitch, the ring-freeze path); the author kept 1ae4be59 beside 20 modules, played, saved and reloaded the Part and power-cycled: \"everything survived\". verify.py is bit-exact against reference.py in dsp_host, including TIME 1/2 at 30 BPM, a glitch due on a frozen ring and a chunk's repeats adding up to the chunk; perf:audit worst 231.7 instructions a sample.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "a383d6d00ac6734aae6b07cac3b4bda1bd5f44ca",
+        "evidenceRevision": "c7724e2126f182d86543b3f3458489a87610bc48",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -6092,10 +6094,10 @@
             "tutorial": {
               "title": "Quick tutorial",
               "steps": [
-                "Put Loopbox on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to LOOPBOX at the end of the list and press YES. At the defaults it is LAYER A at 1/16, looping about half the slices.",
-                "Turn ACT and MIX to 127 to hear only the loops, then hold FUNC and press FX2 and step TYPE through LAYER, DUB and SLIDE, and VAR through A to D.",
-                "Set TIME to 1/4 and RPT to 1 for longer phrases, raise TAIL to let each loop ring on, and WIDE to spread LAYER's and SLIDE's loops left and right.",
-                "Turn MIX back to 64 to blend the loops with the track again, or to 0 to hear the track alone."
+                "Put Glitchbox on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to GLITCHBOX at the end of the list and press YES. At the defaults it is CHOP A at 1/16, glitching about a third of the slices.",
+                "Raise ACT for more glitched slices, RPT for faster rolls inside them, and change TIME for longer or shorter slices.",
+                "Hold FUNC and press FX2, set TYPE to STUT or ARPG and VAR to B, C or D, and play the same loop.",
+                "Turn MIX to about 96 so each glitch replaces the track, to 127 for the glitches alone, or to 0 to hear the track alone again."
               ]
             },
             "screenshots": [
@@ -6104,23 +6106,23 @@
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.1-experimental",
-          "sourceSha256": "eacda55bb3aed90f0dade4d5c15fec03fb63adf85a727be81d6a9b43144d80bb",
-          "imageSha256": "5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372",
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "fe424a6d288e41134a327804a576a3e20d6c751a7f909156d2f0a2c0baf58702",
+          "imageSha256": "1ae4be591343727b7fb82eeaf3da28bfb0715c0b61d35f73cadc75ed18d809e0",
           "cycles": [
             {
               "processor": "dsp",
-              "worstCase": 363,
-              "maxConfiguration": 1452,
+              "worstCase": 232,
+              "maxConfiguration": 928,
               "maxInstances": 8,
               "budget": 3120,
               "unit": "cycles/sample",
               "method": "emulator",
               "conditions": {
-                "parameterExtremes": "363 cycles a sample covers the measured worst case in dsp_host, 360.1 executed instructions at the dearest SLIDE setting with a trig split of 2 frames (the per-call setup runs twice a block), over the defaults, the dearest setting for each TYPE (TIME 1/64, ACT, SHAP, MIX, TAIL, DIRT, WIDE, RAND and DGRD at 127, RPT 8, VAR D) and the moving pattern, unsplit and with a split at every position 1-15 (perf.py, 80 cases). The static floor of the loop alone is 332. Executed instructions, not chip cycles.",
-                "parameterModulation": "Knob words reach the DSP as value<<16 every call; MIX glides per sample, the rest are read once a call, so modulation costs nothing extra. perf.py's stress run changes every parameter word every block (every slot swept, TIME, RPT, TYPE and VAR stepped): 0 clobbers, 0 hangs. verify.py renders a knob word with an LFO's fraction bits and every knob swept while looping bit for bit. The unit's soak sent program changes, transport, scenes, the crossfader and FX knob CCs.",
-                "modeSwitching": "TYPE and VAR are read once a call and take effect at the next chunk; their cost is inside the measured per-call setup. verify.py sweeps both while looping bit for bit; perf.py's moving case steps them; on the unit Part switches ran their own effects and the soak changed programs while it ran. There is no bypass: MIX 0 leaves the track within 1 LSB.",
-                "maxLoad": "4 instances a core, 8 on both: 4 x 363 = 1,452 of the 3,120 cycles a core can spend a sample. Stress in dsp_host: 4 a core, per-core peaks 1439.5 and 1355.1. On the unit six were admitted at once while playing; the base refused two to keep each core within budget.",
+                "parameterExtremes": "232 cycles a sample covers the measured worst case in dsp_host, 231.7 executed instructions at the dearest CHOP setting (TIME 1/64, ACT, SHAP, MIX, TAIL, DIRT, WIDE, RAND and DGRD at 127, RPT 8, VAR D) with a trig split of 10 frames (the per-call setup runs twice a block), over the defaults, the dearest setting for each TYPE and a moving pattern, unsplit and with a split at every position 1-15 (perf.py, 80 cases). The static floor of the loop alone is 198. Executed instructions, not chip cycles.",
+                "parameterModulation": "Knob words reach the DSP as value<<16 every call; MIX glides per sample, the rest are read once a call, so modulation costs nothing extra. perf.py's stress run changes every parameter word every block (every slot swept, TIME, RPT, TYPE and VAR stepped): 0 clobbers, 0 hangs. verify.py renders a knob word with an LFO's fraction bits and every knob swept while glitching bit for bit. The unit's soak sent program changes, transport, scenes, the crossfader and FX knob CCs.",
+                "modeSwitching": "TYPE and VAR are read once a call and take effect at the next repeat; their cost is inside the measured per-call setup. verify.py sweeps both while glitching bit for bit; perf.py's moving case steps them; on the unit 12 Part switches ran their own effects and the soak changed programs while it ran. There is no bypass: MIX 0 leaves the track within 1 LSB.",
+                "maxLoad": "4 instances a core, 8 on both: 4 x 232 = 928 of the 3,120 cycles a core can spend a sample. Stress in dsp_host: 4 a core, per-core peaks 891.2 and 835.5. On the unit six were admitted at once while playing; the base refused two to keep each core within budget.",
                 "inputConditions": "perf.py: stereo noise at 0.7 of full scale; the stress stems are decaying bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, full-scale DC steps, silence and a chord. The sample loop has no data-dependent branch, so the input changes no cost; verify.py checks exact silence out for silence in, a burst's tail ending in silence, and every TYPE and VAR falling silent 4.2 s after the input stops."
               },
               "report": "evidence/performance.json"
@@ -6131,25 +6133,25 @@
               {
                 "name": "DSP program, the package's effect on each core it runs on",
                 "space": "dsp-p",
-                "words": 1854,
+                "words": 1405,
                 "wordBits": 24,
-                "bytes": 5562,
+                "bytes": 4215,
                 "scope": "shared"
               },
               {
                 "name": "DSP state per instance, the package's state words",
                 "space": "dsp-x",
-                "words": 123,
+                "words": 96,
                 "wordBits": 24,
-                "bytes": 369,
+                "bytes": 288,
                 "scope": "instance"
               },
               {
                 "name": "ColdFire code and data of the USB package",
                 "space": "cpu-ram",
-                "words": 1196,
+                "words": 1200,
                 "wordBits": 8,
-                "bytes": 1196,
+                "bytes": 1200,
                 "scope": "shared"
               },
               {
@@ -6161,11 +6163,11 @@
                 "scope": "instance"
               }
             ],
-            "perInstanceBytes": 47979,
-            "sharedBytes": 6758,
+            "perInstanceBytes": 47898,
+            "sharedBytes": 5415,
             "maxInstances": 8,
-            "totalBytes": 390590,
-            "conditions": "From the header of the USB package 5d3bf7c3 (ABI 6), checked against the source: the effect uses its own r7 block X:(r7+$00..$7a) (verify.py's state gate) and the first 15,870 words of the FX2 slot's 16K Y delay buffer, which the stock allocator hands every FX2 instance (modulus $3dfd, stopping short of Sidechain Compressor's key window at +$3DFE; Claims(stock_instance_buffer=True, buffer_words=15870)); on an FX1-sized slot it passes the track dry and writes nothing. No other stock tables or blocks, no absolute addresses; the stack holds only the bsr return of its per-call routines.",
+            "totalBytes": 388599,
+            "conditions": "From the header of the USB package 1ae4be59 (ABI 6), checked against the source: the effect uses its own r7 block X:(r7+$00..$5f) (verify.py's state gate) and the first 15,870 words of the FX2 slot's 16K Y delay buffer, which the stock allocator hands every FX2 instance (modulus $3dfd, stopping short of Sidechain Compressor's key window at +$3DFE; Claims(stock_instance_buffer=True, buffer_words=15870)); on an FX1-sized slot it passes the track dry and writes nothing. No other stock tables or blocks, no absolute addresses; the stack holds only the bsr return of its per-call routines.",
             "report": "TESTING.md"
           },
           "hardware": {
@@ -6174,16 +6176,17 @@
             "model": "MKII",
             "testedOn": "2026-12-05",
             "tester": "jrs1717",
-            "sourceRevision": "a383d6d00ac6734aae6b07cac3b4bda1bd5f44ca",
-            "imageSha256": "5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372",
-            "summary": "On the author's Octatrack MKII, OS 1.40C, 5 December 2026 (UTC): npm run test:procedure on package 5d3bf7c3 (0.1.1-experimental with DUB in place of SHUFL), on development twin 117eb07f of base ddb56b72 with the test bank, passed software checks, the check beside every other module, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, six instances at once with two refused for budget, Part switches), a 120 s soak with MIDI programs and AUTO changes, the price (the curve played, admitted on the empty and the medium pattern, longest frame 92.4 %) and putting the Part back; by hand, on T1 and T5 FX2 while playing, TYPE stepped through LAYER, DUB and SLIDE, DUB with ACT, MIX and TAIL at 127, DUB VAR D, and TYPE changed mid-loop, with no stall, error or crash. The author heard DUB on the same package in two RAM trials (\"sounds great\"), then kept it in place of 4dc3d0cc on the flashed base beside 20 modules, played it, saved and reloaded the Part and power-cycled: \"everything survived\".",
+            "sourceRevision": "c7724e2126f182d86543b3f3458489a87610bc48",
+            "imageSha256": "1ae4be591343727b7fb82eeaf3da28bfb0715c0b61d35f73cadc75ed18d809e0",
+            "summary": "On the author's Octatrack MKII, OS 1.40C, 5 December 2026 (UTC): npm run test:procedure on package 1ae4be59 (the grid-drift fix) built from c7724e21, on development twin 117eb07f of base ddb56b72 with the test bank, passed software checks, the check beside every other module, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, six instances at once with two refused for budget, Part switches), a 120 s soak with MIDI programs and AUTO changes, the price (the curve, played, first 4.6 and each 4.6, admitted on the empty and the medium pattern, longest frame 87 %) and putting the Part back; by hand, on T1 and T5 FX2 while playing, CHOP and ARPG at RPT 2 and 4, TYPE changed mid-glitch, and the ring-freeze path (TAIL 127, RPT 1) at TIME 1/8 and 1/2, with no stall, error or crash. The author's stage on the same package, on the flashed base: kept in place of 8d67a364 beside 20 modules, played, the Part saved and reloaded and the unit power-cycled; reported \"everything survived\".",
             "limitations": [
               "Not run: an emulator rehearsal.",
-              "Not recorded: MAIN and CUE over USB (the recorder is not built on the author's computer); dropouts were checked by frame timing (late entries, skipped frames, stalls) and by the author's ear.",
-              "Not run on the unit: TIME 1/2 below 42 BPM (the 32-chunk path); verify.py holds it bit for bit at 30 BPM in dsp_host, for LAYER and DUB.",
+              "Not recorded: MAIN and CUE over USB (the recorder is not built on the author's computer); dropouts were checked by frame timing (late entries, skipped frames, stalls).",
+              "Not set exactly on the unit: TIME 1/4 and RPT 3, 5 and 7 (the stepped knobs' encoder acceleration overshot); verify.py holds them bit for bit in dsp_host and test_a_chunks_repeats_add_up_to_the_chunk covers RPT 3, 5 and 7.",
+              "Not run on the unit: TIME 1/2 below 42 BPM (the 32-chunk path); verify.py holds it bit for bit at 30 BPM in dsp_host.",
               "Not tested: MIDI, scenes and recording with it, beyond the soak's program changes, scenes and crossfader.",
               "Not tested beside Sidechain Compressor on the unit; the ring stops short of its key window by design.",
-              "The screens were captured on package 4dc3d0cc; the controls and their names are the same, but TYPE's middle value is now DUB (it was SHUFL)."
+              "The screens were captured on package 9dec7880; no control or label changed since."
             ],
             "report": "TESTING.md"
           }
@@ -6192,14 +6195,14 @@
       "license": {
         "spdx": "MIT",
         "file": "LICENSE",
-        "declaration": "Original code by jrs1717 under the MIT licence in LICENSE: an original design inspired by micro-loop effects in general, starting from the author's own Glitchbox engine; no third-party code, tables, samples or names. Never includes Elektron firmware, extracted routines or tables."
+        "declaration": "Original code by jrs1717 under the MIT licence in LICENSE: an original design inspired by glitch effects in general; no third-party code, tables, samples or names. Never includes Elektron firmware, extracted routines or tables."
       },
       "media": [
         {
           "path": "media/ot-location.png",
           "captureType": "hardware",
-          "caption": "Hold FUNC and press FX2: Loopbox is chosen at the end of the effect list, with TYPE (here SLIDE), DIRT and VAR on the top row and WIDE, RAND and DGRD below.",
-          "alt": "FX2 SETUP page with an effect list ending in Loopbox, selected; knobs labelled SLIDE, DIRT, VAR, WIDE, RAND and DGRD.",
+          "caption": "Hold FUNC and press FX2: Glitchbox is chosen at the end of the effect list, with TYPE (here STUT), DIRT and VAR on the top row and WIDE, RAND and DGRD below.",
+          "alt": "FX2 SETUP page with an effect list ending in Glitchbox, selected; knobs labelled STUT, DIRT, VAR, WIDE, RAND and DGRD.",
           "credit": "jrs1717 (USB screen capture on the author's unit)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -6207,16 +6210,16 @@
             "page": "FX2 SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
+            "moduleVersion": "0.1.0-experimental",
             "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
-            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Loopbox 0.1.1-experimental (package 4dc3d0cc) kept beside 26 modules; the author's project, pattern A01, a track's FX2 on Loopbox with TYPE SLIDE and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's and Glitchbox's captures on the same base."
+            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Glitchbox (package 9dec7880) kept beside 25 modules; the author's project, pattern A01, a track's FX2 on Glitchbox with TYPE STUT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's captures on the same base."
           }
         },
         {
           "path": "media/ot-controls.png",
           "captureType": "hardware",
           "caption": "Press FX2 for the main page: TIME, ACT and SHAP on top, RPT, MIX and TAIL below.",
-          "alt": "FX2 main page titled Loopbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.",
+          "alt": "FX2 main page titled Glitchbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.",
           "credit": "jrs1717 (USB screen capture on the author's unit)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
@@ -6224,9 +6227,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
+            "moduleVersion": "0.1.0-experimental",
             "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
-            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Loopbox 0.1.1-experimental (package 4dc3d0cc) kept beside 26 modules; the author's project, pattern A01, a track's FX2 on Loopbox with TYPE SLIDE and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's and Glitchbox's captures on the same base."
+            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Glitchbox (package 9dec7880) kept beside 25 modules; the author's project, pattern A01, a track's FX2 on Glitchbox with TYPE STUT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's captures on the same base."
           }
         }
       ]

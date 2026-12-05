@@ -935,23 +935,23 @@
       "sha256": "091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae"
     },
     {
-      "id": "loopbox",
+      "id": "glitchbox",
       "slots": "fx2",
-      "cycles": 363,
+      "cycles": 232,
       "cyclesKind": "executed",
-      "state": 123,
+      "state": 96,
       "buffer": 15870,
-      "version": "0.1.1-experimental",
-      "path": "octatrack-modules/loopbox/0.1.1-experimental.mwrm",
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/glitchbox/0.1.0-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
       "copies": 0,
       "fills": 0,
-      "name": "Loopbox",
-      "module": "4fd229d0",
-      "bytes": 8702,
-      "sha256": "5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372"
+      "name": "Glitchbox",
+      "module": "5014cc13",
+      "bytes": 6910,
+      "sha256": "1ae4be591343727b7fb82eeaf3da28bfb0715c0b61d35f73cadc75ed18d809e0"
     },
     {
       "id": "arr-rows",
@@ -986,7 +986,7 @@
     {
       "id": "void",
       "slots": "both",
-      "cycles": 375,
+      "cycles": 383,
       "cyclesKind": "modeled",
       "state": 132,
       "abi": 6,
@@ -994,12 +994,12 @@
       "sites": 0,
       "copies": 0,
       "fills": 0,
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "name": "VOID",
       "module": "445be54d",
-      "bytes": 6060,
-      "sha256": "333dd706bd70bfbf4248e469c1de641cda8d53060e434379e611e2a73512336c",
-      "path": "octatrack-modules/void/0.1.0-experimental.mwrm"
+      "bytes": 6092,
+      "sha256": "6a12608622c77e3d60d06be8faf6c0b2004cdfa6b726f0b351431e35d2998cff",
+      "path": "octatrack-modules/void/0.1.1-experimental.mwrm"
     },
     {
       "id": "defrost",
