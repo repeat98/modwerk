@@ -86,8 +86,8 @@ export function CardProof({ stability, statistics, name, compared, canCompare, o
 }
 
 // Live or Studio (module-cautions.ts moduleStage); the reason is in the badge's title and read out to screen readers.
-export function StageBadge({ id, descriptionId, confirmedIssues }: { id: string; descriptionId?: string; confirmedIssues?: number }) {
-  const stage = moduleStage(id, confirmedIssues)
+export function StageBadge({ id, descriptionId, statistics }: { id: string; descriptionId?: string; statistics?: ModuleStatistics }) {
+  const stage = moduleStage(id, statistics)
   return stage ? <span id={descriptionId} className="module-stage-badge" data-stage={stage.stage} title={stage.detail}>{stage.badge}<span className="sr-only">. {stage.detail}</span></span> : null
 }
 
@@ -110,7 +110,7 @@ export function ModuleCard({ module, selected, statistics, viewedVersion, baseli
   const trigger = useRef<HTMLButtonElement>(null)
   const prompt = useAddBlockPrompt(pending, trigger)
   const cautionId = useId()
-  const caution = moduleStage(module.id, statistics?.confirmedIssues)
+  const caution = moduleStage(module.id, statistics)
   const preview = <ModulePreview id={module.id} card />
   return <article className={'module-card ' + (selected ? 'is-selected' : '')} data-category={module.category}>
     {clips[0] ? <ModuleAudioCardCover id={module.id} name={module.name} summary={module.description} href={moduleHref(module.id)} onBrowse={onBrowse} inert={prompt.open} prepare={audioReady} onPrepare={() => setAudioReady(true)} clip={clips[0]}>{preview}</ModuleAudioCardCover> : <a href={moduleHref(module.id)} onClick={onBrowse} onAuxClick={onBrowse} className="module-cover" aria-label={'View ' + module.name} inert={prompt.open}>
@@ -124,7 +124,7 @@ export function ModuleCard({ module, selected, statistics, viewedVersion, baseli
       </div>
       <CardFacts name={module.authorName} url={module.authorUrl} contributors={module.contributors} category={module.category} type={module.type} place={module.detail} />
       {module.id === USB_AUDIO_MODULE && <span className="module-compatibility-badge module-card-compatibility"><Icon name="wave" size={12} />Outbox 8 compatible</span>}
-      <div className="card-bottom">{pending && <AddBlockChip block={pending} />}{caution && <StageBadge id={module.id} descriptionId={cautionId} confirmedIssues={statistics?.confirmedIssues} />}<CardProof stability={moduleStability(statistics, { buildPending: moduleBuildPending(module.id), hardware: moduleHardwareEvidence(module.id) })} statistics={statistics} name={module.name} compared={compared} canCompare={canCompare} onCompare={onCompare} /><CardStats statistics={statistics} /></div>
+      <div className="card-bottom">{pending && <AddBlockChip block={pending} />}{caution && <StageBadge id={module.id} descriptionId={cautionId} statistics={statistics} />}<CardProof stability={moduleStability(statistics, { buildPending: moduleBuildPending(module.id), hardware: moduleHardwareEvidence(module.id) })} statistics={statistics} name={module.name} compared={compared} canCompare={canCompare} onCompare={onCompare} /><CardStats statistics={statistics} /></div>
     </div>
     {prompt.conflict && prompt.open && <AddBlockPrompt id={prompt.id} name={module.name} block={prompt.conflict} onCancel={prompt.close}
       onSwap={() => { onSwap?.(prompt.conflict?.swapRemoveIds ?? []); prompt.close() }} onAddAnyway={() => { onToggle(); prompt.close() }} />}
