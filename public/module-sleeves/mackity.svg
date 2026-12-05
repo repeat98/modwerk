@@ -4,12 +4,193 @@
 <defs>
     <pattern id="sleeve-ht-mackity" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
     <filter id="sleeve-cut-mackity" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="33"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
-    <filter id="sleeve-grain-mackity" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="73" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+    <filter id="sleeve-grain-mackity" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="43" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
   </defs>
   <g filter="url(#sleeve-cut-mackity)">
-    <circle class="k" cx="70" cy="114" r="22"/>
-    <path fill="url(#sleeve-ht-mackity)" d="M140,68C167.88,68 174,74.12 174,102C174,129.88 167.88,136 140,136C112.12,136 106,129.88 106,102C106,74.12 112.12,68 140,68Z"/>
-    <rect class="s" x="190" y="42" width="94" height="94" rx="3"/>
+    <rect class="k" x="48" y="4" width="246" height="164" rx="8"/>
+    <rect class="p" x="54" y="10" width="196" height="152" rx="5"/>
+    <rect class="p" x="256" y="10" width="32" height="152" rx="5"/>
+    <circle class="s" cx="60.2" cy="19" r="4.6"/>
+    <circle class="k" cx="60.2" cy="32" r="3.6"/>
+    <circle class="k" cx="60.2" cy="43" r="3.6"/>
+    <circle class="k" cx="60.2" cy="54" r="3.6"/>
+    <circle class="k" cx="60.2" cy="65" r="3.6"/>
+    <circle class="k" cx="60.2" cy="76" r="3.6"/>
+    <circle class="k" cx="60.2" cy="88" r="3.6"/>
+    <rect class="k" x="55.7" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="57.2" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="54.7" y="132" width="11" height="8" rx="2"/>
+    <circle class="s" cx="72.5" cy="19" r="4.6"/>
+    <circle class="k" cx="72.5" cy="32" r="3.6"/>
+    <circle class="k" cx="72.5" cy="43" r="3.6"/>
+    <circle class="k" cx="72.5" cy="54" r="3.6"/>
+    <circle class="k" cx="72.5" cy="65" r="3.6"/>
+    <circle class="k" cx="72.5" cy="76" r="3.6"/>
+    <circle class="k" cx="72.5" cy="88" r="3.6"/>
+    <rect class="k" x="68" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="69.5" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="67" y="124" width="11" height="8" rx="2"/>
+    <circle class="s" cx="84.7" cy="19" r="4.6"/>
+    <circle class="k" cx="84.7" cy="32" r="3.6"/>
+    <circle class="k" cx="84.7" cy="43" r="3.6"/>
+    <circle class="k" cx="84.7" cy="54" r="3.6"/>
+    <circle class="k" cx="84.7" cy="65" r="3.6"/>
+    <circle class="k" cx="84.7" cy="76" r="3.6"/>
+    <circle class="k" cx="84.7" cy="88" r="3.6"/>
+    <rect class="k" x="80.2" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="81.7" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="79.2" y="140" width="11" height="8" rx="2"/>
+    <circle class="s" cx="97" cy="19" r="4.6"/>
+    <circle class="k" cx="97" cy="32" r="3.6"/>
+    <circle class="k" cx="97" cy="43" r="3.6"/>
+    <circle class="k" cx="97" cy="54" r="3.6"/>
+    <circle class="k" cx="97" cy="65" r="3.6"/>
+    <circle class="k" cx="97" cy="76" r="3.6"/>
+    <circle class="k" cx="97" cy="88" r="3.6"/>
+    <rect class="k" x="92.5" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="94" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="91.5" y="128" width="11" height="8" rx="2"/>
+    <circle class="s" cx="109.2" cy="19" r="4.6"/>
+    <circle class="k" cx="109.2" cy="32" r="3.6"/>
+    <circle class="k" cx="109.2" cy="43" r="3.6"/>
+    <circle class="k" cx="109.2" cy="54" r="3.6"/>
+    <circle class="k" cx="109.2" cy="65" r="3.6"/>
+    <circle class="k" cx="109.2" cy="76" r="3.6"/>
+    <circle class="k" cx="109.2" cy="88" r="3.6"/>
+    <rect class="k" x="104.7" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="106.2" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="103.7" y="120" width="11" height="8" rx="2"/>
+    <circle class="s" cx="121.5" cy="19" r="4.6"/>
+    <circle class="k" cx="121.5" cy="32" r="3.6"/>
+    <circle class="k" cx="121.5" cy="43" r="3.6"/>
+    <circle class="k" cx="121.5" cy="54" r="3.6"/>
+    <circle class="k" cx="121.5" cy="65" r="3.6"/>
+    <circle class="k" cx="121.5" cy="76" r="3.6"/>
+    <circle class="k" cx="121.5" cy="88" r="3.6"/>
+    <rect class="k" x="117" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="118.5" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="116" y="136" width="11" height="8" rx="2"/>
+    <circle class="s" cx="133.7" cy="19" r="4.6"/>
+    <circle class="k" cx="133.7" cy="32" r="3.6"/>
+    <circle class="k" cx="133.7" cy="43" r="3.6"/>
+    <circle class="k" cx="133.7" cy="54" r="3.6"/>
+    <circle class="k" cx="133.7" cy="65" r="3.6"/>
+    <circle class="k" cx="133.7" cy="76" r="3.6"/>
+    <circle class="k" cx="133.7" cy="88" r="3.6"/>
+    <rect class="k" x="129.2" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="130.7" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="128.2" y="126" width="11" height="8" rx="2"/>
+    <circle class="s" cx="145.9" cy="19" r="4.6"/>
+    <circle class="k" cx="145.9" cy="32" r="3.6"/>
+    <circle class="k" cx="145.9" cy="43" r="3.6"/>
+    <circle class="k" cx="145.9" cy="54" r="3.6"/>
+    <circle class="k" cx="145.9" cy="65" r="3.6"/>
+    <circle class="k" cx="145.9" cy="76" r="3.6"/>
+    <circle class="k" cx="145.9" cy="88" r="3.6"/>
+    <rect class="k" x="141.4" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="142.9" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="140.4" y="144" width="11" height="8" rx="2"/>
+    <circle class="s" cx="158.2" cy="19" r="4.6"/>
+    <circle class="k" cx="158.2" cy="32" r="3.6"/>
+    <circle class="k" cx="158.2" cy="43" r="3.6"/>
+    <circle class="k" cx="158.2" cy="54" r="3.6"/>
+    <circle class="k" cx="158.2" cy="65" r="3.6"/>
+    <circle class="k" cx="158.2" cy="76" r="3.6"/>
+    <circle class="k" cx="158.2" cy="88" r="3.6"/>
+    <rect class="k" x="153.7" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="155.2" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="152.7" y="130" width="11" height="8" rx="2"/>
+    <circle class="s" cx="170.4" cy="19" r="4.6"/>
+    <circle class="k" cx="170.4" cy="32" r="3.6"/>
+    <circle class="k" cx="170.4" cy="43" r="3.6"/>
+    <circle class="k" cx="170.4" cy="54" r="3.6"/>
+    <circle class="k" cx="170.4" cy="65" r="3.6"/>
+    <circle class="k" cx="170.4" cy="76" r="3.6"/>
+    <circle class="k" cx="170.4" cy="88" r="3.6"/>
+    <rect class="k" x="165.9" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="167.4" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="164.9" y="122" width="11" height="8" rx="2"/>
+    <circle class="s" cx="182.7" cy="19" r="4.6"/>
+    <circle class="k" cx="182.7" cy="32" r="3.6"/>
+    <circle class="k" cx="182.7" cy="43" r="3.6"/>
+    <circle class="k" cx="182.7" cy="54" r="3.6"/>
+    <circle class="k" cx="182.7" cy="65" r="3.6"/>
+    <circle class="k" cx="182.7" cy="76" r="3.6"/>
+    <circle class="k" cx="182.7" cy="88" r="3.6"/>
+    <rect class="k" x="178.2" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="179.7" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="177.2" y="138" width="11" height="8" rx="2"/>
+    <circle class="s" cx="194.9" cy="19" r="4.6"/>
+    <circle class="k" cx="194.9" cy="32" r="3.6"/>
+    <circle class="k" cx="194.9" cy="43" r="3.6"/>
+    <circle class="k" cx="194.9" cy="54" r="3.6"/>
+    <circle class="k" cx="194.9" cy="65" r="3.6"/>
+    <circle class="k" cx="194.9" cy="76" r="3.6"/>
+    <circle class="k" cx="194.9" cy="88" r="3.6"/>
+    <rect class="k" x="190.4" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="191.9" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="189.4" y="134" width="11" height="8" rx="2"/>
+    <circle class="s" cx="207.2" cy="19" r="4.6"/>
+    <circle class="k" cx="207.2" cy="32" r="3.6"/>
+    <circle class="k" cx="207.2" cy="43" r="3.6"/>
+    <circle class="k" cx="207.2" cy="54" r="3.6"/>
+    <circle class="k" cx="207.2" cy="65" r="3.6"/>
+    <circle class="k" cx="207.2" cy="76" r="3.6"/>
+    <circle class="k" cx="207.2" cy="88" r="3.6"/>
+    <rect class="k" x="202.7" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="204.2" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="201.7" y="128" width="11" height="8" rx="2"/>
+    <circle class="s" cx="219.4" cy="19" r="4.6"/>
+    <circle class="k" cx="219.4" cy="32" r="3.6"/>
+    <circle class="k" cx="219.4" cy="43" r="3.6"/>
+    <circle class="k" cx="219.4" cy="54" r="3.6"/>
+    <circle class="k" cx="219.4" cy="65" r="3.6"/>
+    <circle class="k" cx="219.4" cy="76" r="3.6"/>
+    <circle class="k" cx="219.4" cy="88" r="3.6"/>
+    <rect class="k" x="214.9" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="216.4" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="213.9" y="142" width="11" height="8" rx="2"/>
+    <circle class="s" cx="231.7" cy="19" r="4.6"/>
+    <circle class="k" cx="231.7" cy="32" r="3.6"/>
+    <circle class="k" cx="231.7" cy="43" r="3.6"/>
+    <circle class="k" cx="231.7" cy="54" r="3.6"/>
+    <circle class="k" cx="231.7" cy="65" r="3.6"/>
+    <circle class="k" cx="231.7" cy="76" r="3.6"/>
+    <circle class="k" cx="231.7" cy="88" r="3.6"/>
+    <rect class="k" x="227.2" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="228.7" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="226.2" y="124" width="11" height="8" rx="2"/>
+    <circle class="s" cx="243.9" cy="19" r="4.6"/>
+    <circle class="k" cx="243.9" cy="32" r="3.6"/>
+    <circle class="k" cx="243.9" cy="43" r="3.6"/>
+    <circle class="k" cx="243.9" cy="54" r="3.6"/>
+    <circle class="k" cx="243.9" cy="65" r="3.6"/>
+    <circle class="k" cx="243.9" cy="76" r="3.6"/>
+    <circle class="k" cx="243.9" cy="88" r="3.6"/>
+    <rect class="k" x="239.4" y="98" width="9" height="6" rx="2"/>
+    <rect class="k" x="240.9" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="238.4" y="132" width="11" height="8" rx="2"/>
+    <rect class="s" x="262" y="16" width="7" height="6" rx="2"/>
+    <rect class="s" x="262" y="25" width="7" height="6" rx="2"/>
+    <rect class="k" x="262" y="34" width="7" height="6" rx="2"/>
+    <rect class="k" x="262" y="43" width="7" height="6" rx="2"/>
+    <rect class="k" x="262" y="52" width="7" height="6" rx="2"/>
+    <rect class="k" x="262" y="61" width="7" height="6" rx="2"/>
+    <rect class="k" x="262" y="70" width="7" height="6" rx="2"/>
+    <rect class="k" x="262" y="79" width="7" height="6" rx="2"/>
+    <rect class="k" x="262" y="88" width="7" height="6" rx="2"/>
+    <rect class="s" x="272" y="16" width="7" height="6" rx="2"/>
+    <rect class="s" x="272" y="25" width="7" height="6" rx="2"/>
+    <rect class="k" x="272" y="43" width="7" height="6" rx="2"/>
+    <rect class="k" x="272" y="52" width="7" height="6" rx="2"/>
+    <rect class="k" x="272" y="61" width="7" height="6" rx="2"/>
+    <rect class="k" x="272" y="70" width="7" height="6" rx="2"/>
+    <rect class="k" x="272" y="79" width="7" height="6" rx="2"/>
+    <rect class="k" x="272" y="88" width="7" height="6" rx="2"/>
+    <rect class="k" x="278.5" y="112" width="6" height="44" rx="3"/>
+    <rect class="k" x="276" y="120" width="11" height="8" rx="2"/>
+    <rect class="k" x="262" y="112" width="7" height="6" rx="2"/>
+    <rect class="k" x="262" y="124" width="7" height="6" rx="2"/>
   </g>
   <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-mackity)"/>
 </svg>

@@ -2,27 +2,30 @@
 <style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#e9e3d6}</style>
 <rect class="p" x="-130" y="-14" width="560" height="200"/>
 <defs>
-    <filter id="sleeve-cut-euclid" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="23"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
-    <filter id="sleeve-grain-euclid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="63" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+    <pattern id="sleeve-ht-euclid" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-euclid" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="58"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-euclid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="68" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
   </defs>
   <g filter="url(#sleeve-cut-euclid)">
-    <path class="s" d="M56,128L56,128L56,34L59,53.4L62,68.8L65,81L68,90.7L71,98.4L74,104.5L77,109.3L80,113.2L83,116.2L86,118.6L89,120.6L92,122.1L95,123.3L98,124.3L99.5,128L99.5,34L102.5,53.4L105.5,68.8L108.5,81L111.5,90.7L114.5,98.4L117.5,104.5L120.5,109.3L123.5,113.2L126.5,116.2L129.5,118.6L132.5,120.6L135.5,122.1L138.5,123.3L141.5,124.3L143,128L143,34L146,53.4L149,68.8L152,81L155,90.7L158,98.4L161,104.5L164,109.3L167,113.2L170,116.2L173,118.6L176,120.6L179,122.1L182,123.3L185,124.3L186.5,128L186.5,34L189.5,53.4L192.5,68.8L195.5,81L198.5,90.7L201.5,98.4L204.5,104.5L207.5,109.3L210.5,113.2L213.5,116.2L216.5,118.6L219.5,120.6L222.5,122.1L225.5,123.3L228.5,124.3L230,128L230,34L233,53.4L236,68.8L239,81L242,90.7L245,98.4L248,104.5L251,109.3L254,113.2L257,116.2L260,118.6L263,120.6L266,122.1L269,123.3L272,124.3L275,125.1L278,128Z"/>
-    <circle class="k" cx="56" cy="146" r="7"/>
-    <circle class="k" cx="70.5" cy="146" r="3.5"/>
-    <circle class="k" cx="85" cy="146" r="3.5"/>
-    <circle class="k" cx="99.5" cy="146" r="7"/>
-    <circle class="k" cx="114" cy="146" r="3.5"/>
-    <circle class="k" cx="128.5" cy="146" r="3.5"/>
-    <circle class="k" cx="143" cy="146" r="7"/>
-    <circle class="k" cx="157.5" cy="146" r="3.5"/>
-    <circle class="k" cx="172" cy="146" r="3.5"/>
-    <circle class="k" cx="186.5" cy="146" r="7"/>
-    <circle class="k" cx="201" cy="146" r="3.5"/>
-    <circle class="k" cx="215.5" cy="146" r="3.5"/>
-    <circle class="k" cx="230" cy="146" r="7"/>
-    <circle class="k" cx="244.5" cy="146" r="3.5"/>
-    <circle class="k" cx="259" cy="146" r="3.5"/>
-    <circle class="k" cx="273.5" cy="146" r="3.5"/>
+    <path fill="url(#sleeve-ht-euclid)" d="M150,16L220,86L176.8,150.7L100.5,135.5L85.3,59.2Z"/>
+    <circle class="s" cx="150" cy="16" r="10"/>
+    <circle class="k" cx="176.8" cy="21.3" r="4.5"/>
+    <circle class="k" cx="199.5" cy="36.5" r="4.5"/>
+    <circle class="k" cx="214.7" cy="59.2" r="4.5"/>
+    <circle class="s" cx="220" cy="86" r="10"/>
+    <circle class="k" cx="214.7" cy="112.8" r="4.5"/>
+    <circle class="k" cx="199.5" cy="135.5" r="4.5"/>
+    <circle class="s" cx="176.8" cy="150.7" r="10"/>
+    <circle class="k" cx="150" cy="156" r="4.5"/>
+    <circle class="k" cx="123.2" cy="150.7" r="4.5"/>
+    <circle class="s" cx="100.5" cy="135.5" r="10"/>
+    <circle class="k" cx="85.3" cy="112.8" r="4.5"/>
+    <circle class="k" cx="80" cy="86" r="4.5"/>
+    <circle class="s" cx="85.3" cy="59.2" r="10"/>
+    <circle class="k" cx="100.5" cy="36.5" r="4.5"/>
+    <circle class="k" cx="123.2" cy="21.3" r="4.5"/>
+    <path class="k" d="M153.5,86L153.5,36A3.5,3.5 0 0 1 146.5,36L146.5,36L146.5,86A3.5,3.5 0 0 1 153.5,86Z"/>
+    <circle class="k" cx="150" cy="86" r="9"/>
   </g>
   <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-euclid)"/>
 </svg>
