@@ -206,7 +206,7 @@
       "author": "jrs1717",
       "sources": {
         "modules/fuzzbox/engine.asm": "7fb945ca6c0ffb18927345e1ec0fb49954d5e29e6b63b3253a486bdeac1c6fed",
-        "modules/fuzzbox/manifest.py": "dc3b354af97e649ff9ff1d2a868fff9353859540868585b8a566eb106cf5303a"
+        "modules/fuzzbox/manifest.py": "ad48a529d8f3e34b071d1eff48b2f9c2a8d44e3547e37ebe0453d5e883bf703d"
       },
       "fxId": 10,
       "words": 857,
