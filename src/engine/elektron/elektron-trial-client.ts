@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Try / Keep / Undo panel's view of the shared client, independent of the transport.
 
+import { parseInventory, type MissingModule } from '../elekloader/upload-usb'
+import type { UploadStatus } from '../elekloader/upload-wire'
+
 export type TrialCapabilities = Readonly<{ try: boolean; keep: boolean; undo: boolean }>
 
 type ActiveModule = Readonly<{
@@ -48,4 +51,55 @@ export interface ElektronTrialClient {
   // An acknowledgement still requires read-back. 'disconnected' and 'unconfirmed' leave the write outcome unknown.
   tryInRam(): Promise<TrialActionResult>
   undo(): Promise<TrialActionResult>
+}
+
+export type TrialHello = Pick<UploadStatus, 'base' | 'session' | 'generation' | 'phase' | 'activeKnown' | 'active'>
+type TrialInventoryLink = {
+  hello(): Promise<TrialHello>
+  inventory(offset: number): Promise<{ offset: number; data: Uint8Array }>
+}
+type TrialInventoryReading =
+  | { status: 'confirmed'; hello: TrialHello & { active: string }; entries: readonly MissingModule[] }
+  | (Pick<Extract<TrialReading, { status: 'unconfirmed' }>, 'status' | 'reason'> & { hello: TrialHello })
+
+const INVENTORY_HEADER = 4
+const INVENTORY_ENTRY = 24
+
+async function readInventory(link: TrialInventoryLink) {
+  let part = await link.inventory(0)
+  if (part.offset !== 0 || part.data.length < INVENTORY_HEADER ||
+      part.data[0] !== 0x4d || part.data[1] !== 0x57 || part.data[2] !== 0x49)
+    throw new Error('Invalid INVENTORY header')
+
+  const bytes = new Uint8Array(INVENTORY_HEADER + INVENTORY_ENTRY * part.data[3])
+  let offset = 0
+  while (true) {
+    if (part.offset !== offset || !part.data.length || offset + part.data.length > bytes.length)
+      throw new Error('Invalid INVENTORY part')
+    bytes.set(part.data, offset)
+    offset += part.data.length
+    if (offset === bytes.length) return parseInventory(new DataView(bytes.buffer))
+    part = await link.inventory(offset)
+  }
+}
+
+/** After IDENT, bracket the offset reads with HELLO. A rollback can change the active set between parts. */
+export async function readTrialInventory(link: TrialInventoryLink): Promise<TrialInventoryReading> {
+  const hello = { ...await link.hello() }
+  const active = hello.active
+  if (!hello.activeKnown || !active || !['normal', 'ready', 'trial'].includes(hello.phase))
+    return { hello, status: 'unconfirmed', reason: 'unknown-active-set' }
+
+  let entries: MissingModule[], end: TrialHello
+  try {
+    entries = await readInventory(link)
+    end = await link.hello()
+  } catch {
+    return { hello, status: 'unconfirmed', reason: 'inventory-unavailable' }
+  }
+  if (end.session !== hello.session || end.base !== hello.base || end.generation !== hello.generation ||
+      end.phase !== hello.phase || !end.activeKnown || end.active !== active)
+    return { hello, status: 'unconfirmed', reason: 'set-changed-during-read' }
+
+  return { status: 'confirmed', hello: { ...hello, active }, entries }
 }

@@ -37,6 +37,7 @@ afterEach(async () => {
 
 async function open(actions?: TrialCapabilities) {
   const device = createMockDt2Device(undefined, actions)
+  const readPart = device.inventory
   const ident = vi.spyOn(device, 'ident')
   const hello = vi.spyOn(device, 'hello')
   const inventory = vi.spyOn(device, 'inventory')
@@ -49,7 +50,7 @@ async function open(actions?: TrialCapabilities) {
   expect(text()).toContain('Reading the box')
   expect(button('Try').disabled).toBe(true)
   await settle()
-  return { device, ident, hello, inventory, undo, reconnect }
+  return { device, ident, hello, inventory, undo, reconnect, readPart }
 }
 
 async function setScenario(value: string) {
@@ -142,7 +143,7 @@ describe('Digitakt II beta Status page', () => {
   })
 
   it('keeps the last confirmed list until HELLO and INVENTORY agree', async () => {
-    const { device, hello, inventory, reconnect } = await open()
+    const { device, hello, inventory, reconnect, readPart } = await open()
     const normal = await hello.mock.results.at(-1)!.value
     await click('Try')
     await settle()
@@ -159,7 +160,15 @@ describe('Digitakt II beta Status page', () => {
     expect(text()).toContain('Undo result unknown')
     expect(modules()).toEqual(['Track Names', 'Chord Arp'])
 
-    hello.mockResolvedValueOnce(normal).mockResolvedValueOnce({ ...normal, generation: normal.generation + 1 })
+    // Change the generation after INVENTORY starts, with a valid record still available.
+    let generation = normal.generation
+    const reportSet = async () => ({ ...normal, generation })
+    hello.mockImplementationOnce(reportSet).mockImplementationOnce(reportSet)
+    inventory.mockImplementationOnce(async offset => {
+      const part = await readPart(offset)
+      generation++
+      return part
+    })
     await click('Reconnect')
     await settle()
     await expect(reconnect.mock.results.at(-1)!.value).resolves.toMatchObject({

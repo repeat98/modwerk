@@ -1,6 +1,5 @@
-import { parseInventory, type MissingModule } from '../engine/elekloader/upload-usb'
-import type { UploadStatus } from '../engine/elekloader/upload-wire'
-import type { ElektronTrialClient, TrialCapabilities, TrialReading } from '../engine/elektron/elektron-trial-client'
+import type { MissingModule } from '../engine/elekloader/upload-usb'
+import { readTrialInventory, type ElektronTrialClient, type TrialCapabilities, type TrialHello, type TrialReading } from '../engine/elektron/elektron-trial-client'
 
 export type UndoScenario = 'standard' | 'drop-before-restore' | 'drop-after-restore'
 
@@ -24,8 +23,6 @@ const INVENTORY_HEADER = 4
 const ENTRY_BYTES = 24
 const PART_BYTES = 16 // Deliberately crosses entry boundaries in this mock.
 
-type Hello = Pick<UploadStatus, 'base' | 'session' | 'generation' | 'phase' | 'activeKnown' | 'active'>
-type InventoryPart = { offset: number; data: Uint8Array }
 type MockDevice = ReturnType<typeof createMockDt2Device>
 
 function encodeInventory(modules: MissingModule[]) {
@@ -42,26 +39,11 @@ function encodeInventory(modules: MissingModule[]) {
   return bytes
 }
 
-async function readInventory(device: MockDevice) {
-  const first = await device.inventory(0)
-  if (first.offset !== 0 || first.data.length < INVENTORY_HEADER ||
-      first.data[0] !== 0x4d || first.data[1] !== 0x57 || first.data[2] !== 0x49)
-    throw new Error('Invalid INVENTORY header')
-  const bytes = new Uint8Array(INVENTORY_HEADER + ENTRY_BYTES * first.data[3])
-  let part = first
-  for (let offset = 0; ; part = await device.inventory(offset)) {
-    if (part.offset !== offset || !part.data.length || offset + part.data.length > bytes.length)
-      throw new Error('Invalid INVENTORY part')
-    bytes.set(part.data, offset)
-    offset += part.data.length
-    if (offset === bytes.length) return parseInventory(new DataView(bytes.buffer))
-  }
-}
-
 async function readTrialState(device: MockDevice, previousSession?: string): Promise<TrialReading> {
   const ident = await device.ident()
   if (ident.model !== 'digitakt-ii' || !ident.link) throw new Error('Digitakt II link unavailable')
-  const hello = await device.hello()
+  const reading = await readTrialInventory(device)
+  const { hello } = reading
   const knownBuild = hello.base === BASE
   const metadata: Pick<TrialReading, 'build' | 'session' | 'capabilities'> = {
     build: { machine: ident.model, os: ident.os, digest: hello.base },
@@ -74,28 +56,15 @@ async function readTrialState(device: MockDevice, previousSession?: string): Pro
       keep: PANEL_ACTIONS.keep && knownBuild && ident.actions.keep,
     },
   }
-  if (!hello.activeKnown || !hello.active || !['normal', 'ready', 'trial'].includes(hello.phase))
-    return { ...metadata, status: 'unconfirmed', reason: 'unknown-active-set' }
-
-  let entries: MissingModule[], end: Hello
-  try {
-    entries = await readInventory(device)
-    end = await device.hello()
-  } catch {
-    return { ...metadata, status: 'unconfirmed', reason: 'inventory-unavailable' }
-  }
-  // A rollback can happen while the host is reading the parts.
-  if (end.session !== hello.session || end.base !== hello.base || end.generation !== hello.generation ||
-      end.phase !== hello.phase || !end.activeKnown || end.active !== hello.active)
-    return { ...metadata, status: 'unconfirmed', reason: 'set-changed-during-read' }
+  if (reading.status === 'unconfirmed') return { ...metadata, status: reading.status, reason: reading.reason }
 
   // The flashed set is a host-side build record. INVENTORY is the running set.
   const trial = hello.phase === 'trial'
   const saved = knownBuild ? SAVED : []
   return { ...metadata, status: 'confirmed', activeSet: {
-    digest: hello.active,
+    digest: reading.hello.active,
     generation: hello.generation,
-    modules: entries.map(entry => ({
+    modules: reading.entries.map(entry => ({
       id: entry.module, layout: entry.layout, name: entry.name || entry.module,
       source: saved.some(module => module.module === entry.module && module.layout === entry.layout)
         ? 'saved' : trial ? 'trial-ram' : 'active',
@@ -139,12 +108,12 @@ export function createMockDt2Device(wait: () => Promise<void> = () => new Promis
       await request()
       return { model: 'digitakt-ii', os: '1.17', link: true, actions }
     },
-    async hello(): Promise<Hello> {
+    async hello(): Promise<TrialHello> {
       await request()
       return { base: BASE, session: SESSION, generation: trial ? 1 : 0,
         phase: trial ? 'trial' : 'normal', activeKnown: true, active: trial ? TRIAL_DIGEST : SAVED_DIGEST }
     },
-    async inventory(offset: number): Promise<InventoryPart> {
+    async inventory(offset: number) {
       await request()
       const bytes = encodeInventory(trial ? TRIAL : SAVED)
       if (!Number.isInteger(offset) || offset < 0 || offset >= bytes.length) throw new RangeError('Invalid INVENTORY offset')
