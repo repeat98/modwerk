@@ -118,12 +118,17 @@ class Behaviour(unittest.TestCase):
         self.assertGreater(hf[0], hf[1])
         self.assertGreater(hf[1], hf[2])
         # VHS is thin: the least energy below 150 Hz for its level
+        # (a two-pole 150 Hz low-pass in plain Python: CI's host tests have no numpy)
+        k = 1 - math.exp(-2 * math.pi * 150 / R.FS)
         lows = []
         for o in outs:
-            import numpy as np
-            sp = np.abs(np.fft.rfft(np.array(o, float))) ** 2
-            f = np.fft.rfftfreq(len(o), 1 / R.FS)
-            lows.append(sp[f < 150].sum() / sp.sum())
+            s1 = s2 = 0.0
+            low = []
+            for v in o:
+                s1 += k * (v - s1)
+                s2 += k * (s1 - s2)
+                low.append(s2)
+            lows.append(energy(low) / energy(o))
         self.assertEqual(min(range(4), key=lambda d: lows[d]), 3)
 
     def test_wide_parts_the_channels(self):
