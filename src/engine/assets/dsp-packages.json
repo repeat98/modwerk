@@ -247,7 +247,7 @@
       "author": "jrs1717",
       "sources": {
         "modules/glitchbox/engine.asm": "a7063327a1af3192c37130945530c86528194cca1ff225c561b9e29803872ab7",
-        "modules/glitchbox/manifest.py": "e4ace5d58c9d8f922a0ef0aaa58500d0d19e9a6d76e9d7eace2cb3058f106d42"
+        "modules/glitchbox/manifest.py": "b27ca416f0a173069231f8b2ac82bb2936e038778ec2f8b000aa99c05b8d66a3"
       },
       "fxId": 10,
       "words": 1405,
