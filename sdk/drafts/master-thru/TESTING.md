@@ -4,6 +4,8 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## On the unit
 
+Version 0.1.0-experimental, a draft: every trial below ran a prototype build of it (the pages only, no DSP part), not a package.
+
 **4 December 2026, MKI, OS 1.40C, base `ddb56b72`, prototype trial `a48f2bce` (the page only), RAM trial over USB, rolled back.** Reported by the developer (@takuhito-bit) from the unit's screen:
 
 - With MASTER TRACK on, T8 → PLAYBACK opens the page (stock shows nothing there).
