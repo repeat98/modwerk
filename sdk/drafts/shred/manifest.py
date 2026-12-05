@@ -22,7 +22,7 @@ MODULE = Module(
     doc="Mono: three fixed-gain EQ bells into a drive, a resonant high-cut that each kick opens (no low cut of its own).",
     category=Category.TRACK, author="GnocchiBalboa", author_url="https://github.com/GnocchiBalboa",
     proof=Proof.UNTESTED, proof_note="Not yet run on a unit; TESTING.md.",
-    menu=MenuEntry(fx2_id=0x0e, donor_desc=0x400d58b8, abbr=b"SHRD", fullname=b"SHRED", build_tag=False),
+    menu=MenuEntry(fx2_id=0x0a, donor_desc=0x400d58b8, abbr=b"SHRD", fullname=b"SHRED", build_tag=False),
     params=(
         # ---- page 1: the EQ's frequencies, the envelope and HDCR ------------------------------------
         Param(b"FRQ1", 36, 128, active=True, formatter=_PLAIN,

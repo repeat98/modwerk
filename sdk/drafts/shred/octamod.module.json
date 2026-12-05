@@ -3,7 +3,7 @@
   "id": "shred",
   "key": "SHRED",
   "name": "Shred",
-  "version": "0.1.0",
+  "version": "0.1.0-experimental",
   "category": "effects",
   "author": {
     "github": "GnocchiBalboa",
@@ -15,16 +15,17 @@
   "presentation": {
     "label": "KICK SHAPER",
     "family": "Distortion",
-    "summary": "Three EQ bells into a drive and a resonant high-cut that each kick opens: plain bass drums into hard techno and hardcore kicks.",
-    "overview": "SHRED folds the stock EQUALIZER and FILTER chain into one effect with fewer knobs. Two low bells boost and cut around the kick fundamental, a third adds bite higher up, the drive squares it off, and a resonant high-cut, opened by each kick, shapes the result. Its frequencies, widths and gains were measured from the stock effects.",
+    "summary": "A kick shaper for FX1 or FX2: three EQ bells into a hard drive and a high-cut that each trig opens, with HDCR for the hardtekk attack.",
+    "overview": "SHRED turns a plain bass drum into a hard techno or hardcore kick. Three EQ bells shape it before a drive: a +24 dB boost on the fundamental, a -24 dB cut beside it that tightens the boom, and a higher bell for the bite. The drive squares the kick off into a hard clip, as the stock FILTER's DIST does. A high-cut then closes over the distortion; each trig of the track opens it (ENV) and lets it close again (DCY), so every kick starts bright and ends round. HDCR keeps the lows out of the drive for a moment after each trig, so the kick starts with a distorted mid tone before its body comes in, and raises the third bell. Its frequencies, widths, drive and filter follow the stock EQUALIZER and FILTER, measured on a unit. It works in mono.",
     "highlights": [
-      "EQ, drive and filter in one slot",
-      "Measured to match the stock EQ and FILTER",
-      "Filter envelope started by each kick",
-      "No delay buffer: any slot, FX1 or FX2"
+      "EQ, drive and a trig-opened high-cut in one slot, for kicks",
+      "HDCR: the hardtekk attack, a distorted mid tone before the body",
+      "Knobs that land where the stock EQ and FILTER do (measured)",
+      "No delay buffer: any track, FX1 or FX2, both DSP cores"
     ],
     "usage": [
-      "Put SHRED on FX1 of a kick track, keep the defaults, and turn DIST and CUT to taste."
+      "Select the kick's track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. Press FX1 for FRQ1, FRQ2, FRQ3, ENV, DCY and HDCR; hold FUNC and press FX1 for Q1, Q2, Q3, DIST and CUT.",
+      "Start at the defaults on a plain kick with a trig on every beat, then move FRQ1 and FRQ2 for the boom, FRQ3 for the bite, and turn HDCR to about 30 for the hardtekk click."
     ]
   },
   "controls": [
@@ -109,12 +110,18 @@
   "compatibility": {
     "firmware": "1.40C",
     "location": "FX1 / FX2",
-    "conflicts": [],
+    "conflicts": [
+      "analog-bassdrum"
+    ],
     "uiClaims": [],
     "limitations": [
-      "Not yet tested on a unit."
+      "Analog BD currently requires stock DSP effects; SHRED is declared incompatible with it like other custom DSP effects.",
+      "Mono: both inputs are summed and the same signal goes to both sides.",
+      "The envelope and HDCR follow only the trigs of SHRED's own track, read from the track's frame record (found in the emulator, confirmed on an MKI); not tested on an MKII.",
+      "At most about 201 executed DSP instructions a sample in dsp_host (a trig splitting a block, every knob moving, HDCR running), 0.64x stock SPRING REV's worst.",
+      "The hard clip aliases at high DIST like any unoversampled clipper (fx:audit -8 to -19 dBc at DIST 127; TESTING.md)."
     ],
-    "effectId": 14
+    "effectId": 10
   },
   "resources": {
     "recorded": "Not measured",
@@ -151,7 +158,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+    "declaration": "Original code and laws by GnocchiBalboa under MIT. The laws were measured from the stock effects' sound on the author's unit; no Elektron firmware, extracted routines or tables are included."
   },
   "media": [],
   "access": {
