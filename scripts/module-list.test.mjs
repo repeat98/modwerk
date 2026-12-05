@@ -66,7 +66,8 @@ function snapshot() {
 function draft({ kind = 'DSP_EFFECT', manifest = MANIFEST(kind), testing = TESTING, id = 'desk' } = {}) {
   write(`sdk/drafts/${id}/manifest.py`, manifest)
   write(`sdk/drafts/${id}/octamod.module.json`, out({ id, key: 'DESK', name: 'Desk', version: '0.1.0-experimental', author: { github: 'someone' },
-    source: { repository: 'https://github.com/airwindows/airwindows', revision: REV, path: 'plugins/LinuxVST/src/Desk' } }))
+    source: { repository: 'https://github.com/airwindows/airwindows', revision: REV, path: 'plugins/LinuxVST/src/Desk' },
+    tests: { qualification: { moduleVersion: '0.1.0-experimental' } } }))
   write(`sdk/drafts/${id}/CHANGELOG.json`, NOTES)
   write(`sdk/drafts/${id}/TESTING.md`, testing)
   write(`sdk/drafts/${id}/desk.asm`, '; code\n')
@@ -201,6 +202,16 @@ describe('module:list', () => {
     await refused(/CF_PATCH module .*lists DSP effects and hybrid FX2 effects only/)
     rmSync(join(root, 'sdk/drafts/desk'), { recursive: true }); draft({ manifest: MANIFEST('HYBRID').replace(/ {4}menu=MenuEntry\([\s\S]*?\n {4}\),\n/, '') })
     await refused(/HYBRID module .*with no FX2 MenuEntry/)
+  })
+  it('refuses a draft without its qualification record, unless the owner approved it', async () => {
+    const doc = 'sdk/drafts/desk/octamod.module.json', { tests, ...unqualified } = json(doc)
+    write(doc, out(unqualified))
+    await refused(/desk has no qualification record for 0\.1\.0-experimental[\s\S]*npm run module:qualify -- desk --procedure DIR --base TEXT --write, then list it/)
+    write(doc, out({ ...unqualified, tests: { qualification: { ...tests.qualification, moduleVersion: '0.0.9-experimental' } } }))
+    await refused(/desk has no qualification record for 0\.1\.0-experimental/)
+    write('sdk/approvals/desk-build-approval.json', out({ id: 'desk', kind: 'owner-approved-update' }))
+    await list().promise
+    expect(json('sdk/catalog.json').modules.map(item => item.id)).toContain('desk')
   })
   it('refuses a missing draft', () => refused(/No draft named nope under sdk\/drafts/, {}, ['nope']))
   it('refuses a draft of a listed id', async () => {
