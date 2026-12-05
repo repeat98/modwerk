@@ -7,88 +7,167 @@
     <filter id="sleeve-grain-amiga" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="54" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
   </defs>
   <g filter="url(#sleeve-cut-amiga)">
-    <path class="k" d="M154,92L194,92L200,104L148,104Z"/>
-    <rect class="k" x="104" y="2" width="140" height="94" rx="9"/>
-    <rect class="p" x="115" y="11" width="118" height="70" rx="12"/>
-    <rect class="p" x="206" y="85" width="14" height="5" rx="2.5"/>
-    <path class="s" d="M123,46L123,37.5L131.5,37.5L131.5,29L140,29L140,20.5L148.5,20.5L148.5,20.5L157,20.5L157,29L165.5,29L165.5,37.5L174,37.5L174,54.5L182.5,54.5L182.5,63L191,63L191,71.5L199.5,71.5L199.5,71.5L208,71.5L208,63L216.5,63L216.5,54.5L225,54.5L225,46Z"/>
-    <rect class="k" x="50" y="108" width="244" height="60" rx="7"/>
-    <rect class="p" x="74" y="113" width="12" height="6" rx="2"/>
-    <rect class="p" x="89.4" y="113" width="12" height="6" rx="2"/>
-    <rect class="p" x="104.8" y="113" width="12" height="6" rx="2"/>
-    <rect class="p" x="120.2" y="113" width="12" height="6" rx="2"/>
-    <rect class="p" x="135.6" y="113" width="12" height="6" rx="2"/>
-    <rect class="p" x="151" y="113" width="12" height="6" rx="2"/>
-    <rect class="p" x="166.4" y="113" width="12" height="6" rx="2"/>
-    <rect class="p" x="181.8" y="113" width="12" height="6" rx="2"/>
-    <rect class="p" x="197.2" y="113" width="12" height="6" rx="2"/>
-    <rect class="p" x="212.6" y="113" width="12" height="6" rx="2"/>
-    <rect class="p" x="58" y="113" width="12" height="6" rx="2"/>
-    <rect class="p" x="58" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="69" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="80" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="91" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="102" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="113" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="124" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="135" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="146" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="157" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="168" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="179" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="190" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="201" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="62" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="73" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="84" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="95" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="106" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="117" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="128" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="139" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="150" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="161" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="172" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="183" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="194" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="205" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="65" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="76" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="87" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="98" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="109" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="120" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="131" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="142" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="153" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="164" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="175" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="186" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="197" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="208" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="86" y="154" width="104" height="7" rx="2.5"/>
-    <rect class="p" x="70" y="154" width="12" height="7" rx="2"/>
-    <rect class="p" x="194" y="154" width="12" height="7" rx="2"/>
-    <rect class="p" x="244" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="244" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="244" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="244" y="154" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="255" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="255" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="255" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="255" y="154" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="266" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="266" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="266" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="266" y="154" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="277" y="124" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="277" y="134" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="277" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="277" y="154" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="232" y="144" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="221" y="154" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="232" y="154" width="8.5" height="7" rx="2"/>
-    <rect class="p" x="243" y="154" width="8.5" height="7" rx="2"/>
+    <path class="k" d="M60,20Q60,16 64,16L98,16L106,24L106,62Q106,66 102,66L64,66Q60,66 60,62Z"/>
+    <rect class="p" x="72" y="16" width="24" height="18" rx="2"/>
+    <rect class="k" x="84" y="19" width="6" height="12" rx="2"/>
+    <rect class="p" x="66" y="40" width="34" height="22" rx="2"/>
+    <rect class="k" x="116" y="0" width="118" height="78" rx="6"/>
+    <rect class="p" x="126" y="8" width="98" height="56" rx="11"/>
+    <rect class="p" x="200" y="67" width="24" height="6" rx="2"/>
+    <circle class="p" cx="134" cy="70" r="3"/>
+    <path class="s" d="M132,36L132,28.5L139.2,28.5L139.2,21L146.3,21L146.3,13.5L153.5,13.5L153.5,13.5L160.7,13.5L160.7,21L167.8,21L167.8,28.5L175,28.5L175,43.5L182.2,43.5L182.2,51L189.3,51L189.3,58.5L196.5,58.5L196.5,58.5L203.7,58.5L203.7,51L210.8,51L210.8,43.5L218,43.5L218,36Z"/>
+    <rect class="k" x="248" y="22" width="38" height="52" rx="11"/>
+    <path class="p" d="M253,30Q253,27 256,27L265,27L265,44L253,44Z"/>
+    <path fill="url(#sleeve-ht-amiga)" d="M253,30Q253,27 256,27L265,27L265,44L253,44Z"/>
+    <path class="p" d="M269,27L278,27Q281,27 281,30L281,44L269,44Z"/>
+    <path fill="url(#sleeve-ht-amiga)" d="M269,27L278,27Q281,27 281,30L281,44L269,44Z"/>
+    <path class="k" d="M270,24L269.7,8.7L257.8,-0.4A3,3 0 0 1 254.2,4.4L254.2,4.4L264.3,11.3L264,24A3,3 0 0 1 270,24Z"/>
+    <rect class="k" x="50" y="84" width="244" height="84" rx="7"/>
+    <rect class="p" x="58" y="88" width="140" height="9" rx="3"/>
+    <rect x="58" y="88" width="140" height="9" rx="3" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="204" y="90" width="9" height="5" rx="2"/>
+    <rect class="p" x="216" y="90" width="9" height="5" rx="2"/>
+    <rect class="p" x="57" y="101" width="9" height="7" rx="2"/>
+    <rect x="57" y="101" width="9" height="7" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <path class="p" d="M72,101L83,101L82,108L73,108Z"/>
+    <path fill="url(#sleeve-ht-amiga)" d="M72,101L83,101L82,108L73,108Z"/>
+    <path class="p" d="M84,101L95,101L94,108L85,108Z"/>
+    <path fill="url(#sleeve-ht-amiga)" d="M84,101L95,101L94,108L85,108Z"/>
+    <path class="p" d="M96,101L107,101L106,108L97,108Z"/>
+    <path fill="url(#sleeve-ht-amiga)" d="M96,101L107,101L106,108L97,108Z"/>
+    <path class="p" d="M108,101L119,101L118,108L109,108Z"/>
+    <path fill="url(#sleeve-ht-amiga)" d="M108,101L119,101L118,108L109,108Z"/>
+    <path class="p" d="M120,101L131,101L130,108L121,108Z"/>
+    <path fill="url(#sleeve-ht-amiga)" d="M120,101L131,101L130,108L121,108Z"/>
+    <path class="p" d="M136,101L147,101L146,108L137,108Z"/>
+    <path fill="url(#sleeve-ht-amiga)" d="M136,101L147,101L146,108L137,108Z"/>
+    <path class="p" d="M148,101L159,101L158,108L149,108Z"/>
+    <path fill="url(#sleeve-ht-amiga)" d="M148,101L159,101L158,108L149,108Z"/>
+    <path class="p" d="M160,101L171,101L170,108L161,108Z"/>
+    <path fill="url(#sleeve-ht-amiga)" d="M160,101L171,101L170,108L161,108Z"/>
+    <path class="p" d="M172,101L183,101L182,108L173,108Z"/>
+    <path fill="url(#sleeve-ht-amiga)" d="M172,101L183,101L182,108L173,108Z"/>
+    <path class="p" d="M184,101L195,101L194,108L185,108Z"/>
+    <path fill="url(#sleeve-ht-amiga)" d="M184,101L195,101L194,108L185,108Z"/>
+    <rect class="p" x="218" y="101" width="13" height="7" rx="2"/>
+    <rect x="218" y="101" width="13" height="7" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="234" y="101" width="13" height="7" rx="2"/>
+    <rect x="234" y="101" width="13" height="7" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="57" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="67.2" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="77.4" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="87.6" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="97.8" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="108" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="118.2" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="128.4" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="138.6" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="148.8" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="159" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="169.2" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="179.4" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="189.6" y="111" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="199.8" y="111" width="6.2" height="7.2" rx="2"/>
+    <rect x="199.8" y="111" width="6.2" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="61" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="71.2" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="81.4" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="91.6" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="101.8" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="112" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="122.2" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="132.4" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="142.6" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="152.8" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="163" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="173.2" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="183.4" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="193.6" y="120.5" width="12.4" height="7.2" rx="2"/>
+    <rect x="193.6" y="120.5" width="12.4" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="63" y="130" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="73.2" y="130" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="83.4" y="130" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="93.6" y="130" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="103.8" y="130" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="114" y="130" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="124.2" y="130" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="134.4" y="130" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="144.6" y="130" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="154.8" y="130" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="165" y="130" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="175.2" y="130" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="185.4" y="130" width="20.6" height="7.2" rx="2"/>
+    <rect x="185.4" y="130" width="20.6" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="66" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="76.2" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="86.4" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="96.6" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="106.8" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="117" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="127.2" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="137.4" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="147.6" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="157.8" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="168" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect class="p" x="178.2" y="139.5" width="27.8" height="7.2" rx="2"/>
+    <rect x="178.2" y="139.5" width="27.8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="57" y="149" width="14" height="7.2" rx="2"/>
+    <rect x="57" y="149" width="14" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="74" y="149" width="10" height="7.2" rx="2"/>
+    <rect x="74" y="149" width="10" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="87" y="149" width="86" height="7.2" rx="2.5"/>
+    <rect class="p" x="176" y="149" width="10" height="7.2" rx="2"/>
+    <rect x="176" y="149" width="10" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="189" y="149" width="14" height="7.2" rx="2"/>
+    <rect x="189" y="149" width="14" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="225" y="139.5" width="8" height="7" rx="2"/>
+    <rect x="225" y="139.5" width="8" height="7" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="215" y="149" width="8" height="7" rx="2"/>
+    <rect x="215" y="149" width="8" height="7" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="225" y="149" width="8" height="7" rx="2"/>
+    <rect x="225" y="149" width="8" height="7" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="235" y="149" width="8" height="7" rx="2"/>
+    <rect x="235" y="149" width="8" height="7" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="250" y="111" width="8" height="7.2" rx="2"/>
+    <rect x="250" y="111" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="250" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect x="250" y="120.5" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="250" y="130" width="8" height="7.2" rx="2"/>
+    <rect x="250" y="130" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="250" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect x="250" y="139.5" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="250" y="149" width="8" height="7.2" rx="2"/>
+    <rect x="250" y="149" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="260.5" y="111" width="8" height="7.2" rx="2"/>
+    <rect x="260.5" y="111" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="260.5" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect x="260.5" y="120.5" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="260.5" y="130" width="8" height="7.2" rx="2"/>
+    <rect x="260.5" y="130" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="260.5" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect x="260.5" y="139.5" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="260.5" y="149" width="8" height="7.2" rx="2"/>
+    <rect x="260.5" y="149" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="271" y="111" width="8" height="7.2" rx="2"/>
+    <rect x="271" y="111" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="271" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect x="271" y="120.5" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="271" y="130" width="8" height="7.2" rx="2"/>
+    <rect x="271" y="130" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="271" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect x="271" y="139.5" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="271" y="149" width="8" height="7.2" rx="2"/>
+    <rect x="271" y="149" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="281.5" y="111" width="8" height="7.2" rx="2"/>
+    <rect x="281.5" y="111" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="281.5" y="120.5" width="8" height="7.2" rx="2"/>
+    <rect x="281.5" y="120.5" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="281.5" y="130" width="8" height="7.2" rx="2"/>
+    <rect x="281.5" y="130" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="281.5" y="139.5" width="8" height="7.2" rx="2"/>
+    <rect x="281.5" y="139.5" width="8" height="7.2" rx="2" fill="url(#sleeve-ht-amiga)"/>
+    <rect class="p" x="281.5" y="139.5" width="8" height="16.7" rx="2"/>
+    <rect x="281.5" y="139.5" width="8" height="16.7" rx="2" fill="url(#sleeve-ht-amiga)"/>
   </g>
   <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-amiga)"/>
 </svg>
