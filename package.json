@@ -68,6 +68,7 @@
     "module:list": "node scripts/module-list.mjs",
     "module:qualify": "node scripts/module-qualify.mjs",
     "fx:audit": "node scripts/fx-audit.mjs",
+    "octatrack:output-ident": "node scripts/octatrack-output-ident.mjs",
     "perf:audit": "node scripts/perf-audit.mjs",
     "stock:branches": "node scripts/stock-branches.mjs",
     "coldfire:isa": "node scripts/mirror-octatrack-modules.mjs && python3 -B sdk/runtime/coldfire_isa.py",

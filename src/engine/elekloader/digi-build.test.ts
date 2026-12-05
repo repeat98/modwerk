@@ -47,11 +47,10 @@ describe('the vendored elekloader catalog', () => {
       mods: [], missing: [],
     })
     expect(baseVariant('model-cycles', [])).toBe('base')
-    // a research preview: the page builds the base alone; beta testers download it, everyone else waits for review
-    expect(isCoreBuildPreview('model-cycles')).toBe(true)
-    expect(digiDownloadsEnabled('model-cycles')).toBe(false)
-    expect(digiDownloadsOpen('model-cycles', true)).toBe(true)
-    expect(digiDownloadsOpen('model-cycles', false)).toBe(false)
+    // released with its first module (3 December 2026): downloads open to everyone, no longer a core build preview
+    expect(isCoreBuildPreview('model-cycles')).toBe(false)
+    expect(digiDownloadsEnabled('model-cycles')).toBe(true)
+    expect(digiDownloadsOpen('model-cycles', false)).toBe(true)
     // the beta list opens nothing else, and a released machine stays open without the beta
     expect(digiDownloadsOpen('digitakt-ii', true)).toBe(false)
     expect(digiDownloadsOpen('digitakt', false)).toBe(true)
@@ -191,7 +190,7 @@ describe('the vendored elekloader catalog', () => {
     expect(planBuild('analog-rytm-mkii', '1.74', ['improved-amp', 'improved-machine-browser', 'temp-save'])).toMatchObject({
       core: { file: PLAIN, version: '0.7.1' },
       mods: [
-        { id: 'improved-amp', file: 'improved-amp-0.1.2-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.2-experimental' },
+        { id: 'improved-amp', file: 'improved-amp-0.1.3-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.3-experimental' },
         { id: 'improved-machine-browser', file: 'improved-machine-browser-0.1.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.0-experimental' },
         { id: 'temp-save', file: 'temp-save-0.1.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.0-experimental' },
       ],
@@ -203,7 +202,7 @@ describe('the vendored elekloader catalog', () => {
       core: { file: PLAIN, version: '0.7.1' },
       mods: [
         { id: 'filter-hz', file: 'filter-hz-1.3.1-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '1.3.1' },
-        { id: 'improved-amp', file: 'improved-amp-0.1.2-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.2-experimental' },
+        { id: 'improved-amp', file: 'improved-amp-0.1.3-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.3-experimental' },
         { id: 'improved-fltr', file: 'improved-fltr-0.1.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.0-experimental' },
       ],
       missing: [],
@@ -214,7 +213,7 @@ describe('the vendored elekloader catalog', () => {
       core: { file: PLAIN, version: '0.7.1' },
       mods: [
         { id: 'filter-hz', file: 'filter-hz-1.3.1-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '1.3.1' },
-        { id: 'improved-amp', file: 'improved-amp-0.1.2-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.2-experimental' },
+        { id: 'improved-amp', file: 'improved-amp-0.1.3-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.3-experimental' },
         { id: 'improved-comp', file: 'improved-comp-0.1.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.0-experimental' },
       ],
       missing: [],
@@ -279,7 +278,7 @@ describe('the vendored elekloader catalog', () => {
     expect(planBuild('analog-rytm-mkii', '1.74', ['audio-in-fx', 'sample-rate', 'silent-pad-trig'])).toMatchObject({
       core: { file: PLAIN, version: '0.7.1' },
       mods: expect.arrayContaining([
-        expect.objectContaining({ id: 'audio-in-fx', file: 'audio-in-fx-0.1.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.0-experimental' }),
+        expect.objectContaining({ id: 'audio-in-fx', file: 'audio-in-fx-0.3.2-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.3.2-experimental' }),
       ]),
       missing: [],
     })
@@ -390,7 +389,7 @@ describe('the vendored elekloader catalog', () => {
     })
   })
   it('keeps download approval specific to each device', () => {
-    expect(DIGI_DOWNLOADS_ENABLED).toEqual({ digitakt: true, 'digitakt-ii': false, digitone: true, 'analog-rytm-mkii': true, 'model-cycles': false })
+    expect(DIGI_DOWNLOADS_ENABLED).toEqual({ digitakt: true, 'digitakt-ii': false, digitone: true, 'analog-rytm-mkii': true, 'model-cycles': true })
     expect(digiDownloadsEnabled('digitakt-ii')).toBe(false)
     expect(digiDownloadsEnabled('analog-rytm-mkii')).toBe(true)
     expect(digiDownloadsEnabled('unknown-device')).toBe(false)

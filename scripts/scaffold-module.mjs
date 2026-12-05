@@ -85,6 +85,9 @@ if(!id||!['dsp','coldfire'].includes(kind)||!author)throw new Error('Usage: npm 
 const port=option('--port',null),upstreamFolder=option('--upstream',null)
 if((port||upstreamFolder)&&(kind!=='dsp'||port!=='airwindows'||!upstreamFolder))throw new Error('Usage: npm run module:new -- my-port --kind dsp --port airwindows --upstream <clone>/plugins/LinuxVST/src/<Plugin> --author github-login')
 const document=JSON.parse(await readFile(resolve(root,'public/module-repository.example.json'),'utf8'))
+// A first release is listed as -experimental, and module:qualify binds a test procedure's record to the version it ran
+// under: a draft scaffolded as plain 0.1.0 had to run the procedure again after its rename (Loopbox, 3 December 2026).
+document.version='0.1.0-experimental'
 document.id=id;document.key=id.toUpperCase().replaceAll('-',' ');document.name=id.split('-').map(word=>word[0]?.toUpperCase()+word.slice(1)).join(' ');document.author={github:author,credits:[author]}
 if(kind==='coldfire'){document.category='playback';document.compatibility.location='Flex / Static';document.compatibility.effectId=null;document.controls=[]}
 parseModuleDocument(document)

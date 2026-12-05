@@ -268,7 +268,9 @@ not isolated: verify each held-row transition and stock modifier release, and st
   (`PART+FUNC+PLAY`): it CLEARS the Part**, both working and saved copies, its knobs, machines and name
   (`PART 1`), and saves that (stock's Part Clear; 11 October 2026). FUNC+PLAY elsewhere clears the pattern.
   To reload, use `reload`: FUNC+PART opens RENAME, RELOAD, SAVE, SAVE ALL, keeps its cursor from last time and
-  stops at RENAME, so UP three times, DOWN, YES (`savepart`: DOWN twice). Do not use SAVE or SAVE ALL on a Part you changed.
+  stops at RENAME. The step reads the popup's cursor (`0x460e5e40`) after spare UPs and after DOWN, and presses YES
+  only on RELOAD (`savepart`: SAVE); otherwise NO, nothing chosen, as when a module such as Kits leaves PART out of
+  the menu. Do not use SAVE or SAVE ALL on a Part you changed.
   **An MKI has no PART key** (#2099): FUNC + MIDI opens the Part window, an arrow moves its cursor, YES selects;
   FUNC + BANK there opens the menu. Steps choose by the MKII flag (`0x46c8d18c`); `device:emulator -- --mki`. After a RAM boot
   every Part counts as never saved and RELOAD shows SAVE PART FIRST! (MKII, 20 November 2026), so `device:test`,

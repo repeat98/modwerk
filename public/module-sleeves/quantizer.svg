@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#138a7a;mix-blend-mode:multiply}.p{fill:#e9e3d6}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <pattern id="sleeve-ht-16" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-16" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="36"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-16" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="56" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-16)">
+    <rect fill="url(#sleeve-ht-16)" x="-7" y="-7" width="251" height="14" rx="7" transform="translate(62 146) rotate(-26.6)"/>
+    <polygon class="s" points="56,150 56,140 84,140 84,123 112,123 112,106 140,106 140,97.5 168,97.5 168,80.5 196,80.5 196,63.5 224,63.5 224,46.5 252,46.5 252,38 280,38 280,150"/>
+    <circle class="k" cx="70" cy="131" r="7"/>
+    <circle class="k" cx="98" cy="114" r="7"/>
+    <circle class="k" cx="126" cy="97" r="7"/>
+    <circle class="k" cx="154" cy="88.5" r="7"/>
+    <circle class="k" cx="182" cy="71.5" r="7"/>
+    <circle class="k" cx="210" cy="54.5" r="7"/>
+    <circle class="k" cx="238" cy="37.5" r="7"/>
+    <circle class="k" cx="266" cy="29" r="7"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-16)"/>
+</svg>

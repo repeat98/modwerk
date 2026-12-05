@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "module": "seq",
-  "version": "0.1.1-experimental",
-  "sourceSha256": "e0ccb8a3a27687c203d6bace71c92072675eb858db0853a59ddcc816277c3834",
+  "version": "0.1.2-experimental",
+  "sourceSha256": "89a1c2ef40ef8d2d333b6b70008a4cad6fafd48d8023d470a3f024ac19a6dc6f",
   "kind": "coldfire",
   "cycles": {
     "unit": "cycles/event",
-    "static": 13812,
-    "measured": 13812,
+    "static": 13891,
+    "measured": 13891,
     "budget": 26600000,
-    "method": "Static instruction count on seq.s with MODWERK_EVENTS=1 (perf.py static): dearest UI event is [YES] after rhythm edits on the rhythm page. SEQ has no frame-interrupt hook; cycles are priced in the UI task when a key is handled. Remeasured 1 Dec 2026 after ef_fx_dest followed the base FX lea sites (+13 instructions on that path; YES path 13812)."
+    "method": "Static instruction count on seq.s with MODWERK_EVENTS=1 (perf.py static): dearest UI event is [YES] after rhythm edits on the rhythm page. SEQ has no frame-interrupt hook; cycles are priced in the UI task when a key is handled. Remeasured 1 Dec 2026 after ef_fx_dest followed the base FX lea sites (+13 instructions on that path; YES path 13812). Remeasured 4 Dec 2026 after the per-machine pitch table (#2606): YES path 13891."
   },
   "load": {
     "frameUs": 362.8,
