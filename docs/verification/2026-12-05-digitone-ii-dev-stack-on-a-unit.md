@@ -25,8 +25,8 @@ The steps of [the test procedure](../TEST_PROCEDURE.md), in its order. The runne
 | 8 | Soak | not run | there is no soak for the Digitone II. The nearest is the host that sends without reading, 60 s with the pattern playing (below) |
 | 9 | Cost on the unit | not run | there is no price tool for the Digitone II. The only load figures are the UI ticks and frame counter read during the floods (below) |
 | 10 | Put back | run, by hand | after the RAM boots, a power cycle brought the flashed base back (`boot 0`, its own HELLO); the loader's removal left no module live; the person's YES at the last prompt flashed the same image again, and the base came back armed |
-| 11 | Agent by hand | run, no audio | screenshots over the link (`screen --png`) of each prompt and page the rows name. No audio was recorded |
-| 12 | Submitter's own stage | partly | the developer flashed, power-cycled, pressed YES and NO at the prompts and saw the unit freeze during the large flood. **Listening: not yet.** Nobody has listened to this package yet |
+| 11 | Agent by hand | run | screenshots over the link (`screen --png`) of each prompt and page the rows name. Audio: the unit's USB audio during a control flood, later the same day (below) |
+| 12 | Submitter's own stage | run | the developer flashed, power-cycled, pressed YES and NO at the prompts and saw the unit freeze during the large flood. Listening: chords on this package with Voice Spread sounded good to the developer (below) |
 
 ## Run without a person at the unit
 
@@ -43,7 +43,7 @@ The steps of [the test procedure](../TEST_PROCEDURE.md), in its order. The runne
 | #1821 | `ramboot` of the image, four times in a row (three of them from a RAM-booted base) | each `boot 1` with CRC `f0aebc69`, about 30 s each with the upload. `bootdiag`: MWBT and its check word, the marks `4d57001d` and stage 6 (the container copied). On two runs the host tool ended with rtmidi's `InvalidPortError` while it waited after the reset; the RAM boot itself had gone through each time. Fixed in the tool, host only (`19eab8081`) |
 | #1821 | a RAM boot whose boot gate fails: the unpacked CRC one bit off | status 0, then `boot 8` (the unpacked image was wrong, so a reset to the flashed OS): the flashed base came back with its own HELLO, and nothing was written |
 | #1821 | at UPGRADE OS NOW?, `ramboot` with a container CRC that does not match the staged upload | status 7, and the prompt still waits (screenshot). A correct `ramboot` then answered it from RAM (`boot 1`, about 22 s), with nothing flashed |
-| #1821 | the CRC over the full 1.9 MB container | the status 7 reply came after 0.22 s, the OK after 0.39 s. While UPGRADE OS NOW? waits, stock's frame counter already stands still, so the sound is for the listening part |
+| #1821 | the CRC over the full 1.9 MB container | the status 7 reply came after 0.22 s, the OK after 0.39 s. While UPGRADE OS NOW? waits, stock's frame counter already stands still. The sound during the CRC was not measured (below) |
 | #1842 | a trial, rolled back after 5 s | one module live during it, none after |
 | #1842 | a trial kept, with `--base` naming the build's `.identity` | kept; `corner_dot`'s 3x3 dot in the screen's corner, which was empty before |
 | #1842 | the kept module's removal, kept | none live |
@@ -66,13 +66,18 @@ The same image, after a power cycle (link armed). Each row's upload is the same 
 | #1817 | the link holds TRK, the upload, then the person's YES | flashed, the base came back armed |
 | #1817 | after the prompts, `press FUNC`, `press YES`, `hold FUNC` / `let FUNC` on normal screens | accepted, `posted` 6, `refused` 0; with FUNC held the page shows its FUNC labels (screenshot). So YES and FUNC behave normally after the held-back YES release |
 | #1820 | `freeze 3` asked every 0.27 s from the moment a person pressed NO on a normal screen | status 5 up to 1.67 s after the press, accepted at 1.93 s: the window is 60 UI ticks, about 2 s, not the 3 s link.c's comment and the guide said (the guide and the tool now say 2 s; link.c's comment follows with its next code change, as it is part of the base's identity) |
-| all | a host that queues 3.5 million `ident`/`screen`/`diag` requests in 30 s while the pattern plays | the Mac's MIDI driver delivered all of them (`received` 3,500,597, `dropped` 3,500,578), about 29,000 a second, and the developer saw the unit freeze until they were through: a FREEZE incident of 144,831 frames (96 s). Audio: TODO |
+| all | a host that queues 3.5 million `ident`/`screen`/`diag` requests in 30 s while the pattern plays | the Mac's MIDI driver delivered all of them (`received` 3,500,597, `dropped` 3,500,578), about 29,000 a second, and the developer saw the unit freeze until they were through: a FREEZE incident of 144,831 frames (96 s). Afterwards the developer said the pattern ran in time again. Audio: not recorded on this run; measured on the 250,000 control instead (two rows down) |
 | all | control: 250,000 nine-byte SysEx the link ignores (`MWX`), then 250,000 `ident` requests, the pattern playing | FREEZE 10,069 frames (6.7 s) and 10,207 frames (6.8 s); the link answered again 7.2 s and 6.9 s after the first. So it is stock's MIDI task taking every SysEx before the UI runs, whoever the SysEx is for; the link adds nothing measurable. The first sitting's flood (about 1,130 a second) froze nothing |
+| all | audio during a flood, later the same day: the unit's USB audio (inputs 0/1, the main out, 48 kHz) recorded for 22 s, the pattern playing with trigs on steps 1, 5, 9 and 13, and 250,000 nine-byte SysEx the link ignores sent 4 s in. The unit then ran a RAM-booted development base with a store fix (#2684) and Voice Spread; its link is this stack's, the same code | the link answered again 6.4 s after the first. All 37 intervals between trigs were 0.48 to 0.52 s, apart from the pattern's own 1.0 s gap every 8 trigs, the same before, during and after the flood. So the sound and the sequencer go on in time while the UI stands still |
+
+## Listening
+
+The developer listened to four Voice Spread chords on this package linked with Voice Spread (`9ce8ff19`, `.syx` `ef14a48c…`) and said "es hat sich gut angehört" (it sounded good). This stack changes no sound path. Its own sound was not judged apart from that: normal playback during the session, and the flood measurement above.
 
 ## Not yet
 
-- **Listening.** Nobody has listened to this package yet: playing in general, the sound during the floods, during the RAM boot's CRC at UPGRADE OS NOW? (stock's frame counter already stands still while the prompt waits) and during a loader trial.
-- **The 3.5 million flood's audio:** still TODO (the row above).
+- **The sound during the RAM boot's CRC at UPGRADE OS NOW?** (stock's frame counter already stands still while the prompt waits) and during a loader trial: not listened to or measured.
+- **The 3.5 million flood's own audio:** not recorded. The measurement ran on the 250,000 control.
 
 ## Not tested
 
