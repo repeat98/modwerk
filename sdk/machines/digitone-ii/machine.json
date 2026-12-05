@@ -28,7 +28,9 @@
     "mods": "done"
   },
   "stack": {
-    "base": "started"
+    "base": "started",
+    "link": "started",
+    "diagnostics": "started"
   },
   "research": [
     {
