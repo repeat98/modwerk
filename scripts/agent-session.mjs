@@ -8,7 +8,7 @@
 //   npm run session -- share --note "…" [--skip 3,7] [--new] [--file <transcript>] [--agent claude-code|codex|cursor]
 //                                             # --new: leave out what your earlier shares of this session already hold
 //   npm run session -- list | get <id> | delete <id>
-//   npm run session -- review [--file <transcript>]   # where this session spent its time; printed here, nothing is sent
+//   npm run session -- review [--file <transcript or pulled session>]   # where it spent its time; printed here, nothing is sent
 //   npm run session -- pull                   # the owner: every shared session into ~/.cache/modwerk-local/sessions/,
 //                                             # signed in with the owner's site account (prompt, or MODWERK_EMAIL/PASSWORD)
 // Only the conversation is sent: the developer's prompts, the agent's replies and which tools ran and whether they failed.
@@ -21,7 +21,7 @@ import { gzipSync } from 'node:zlib'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { boardRequest, readToken, BoardError, BoardUnavailable } from './agent-board.mjs'
-import { formatReview, heavyProcesses, readCalls, reviewSession } from './agent-session-review.mjs'
+import { formatReview, heavyProcesses, readCalls, readShared, reviewSession } from './agent-session-review.mjs'
 import { claudeProjectFolder, firmwareFindings, prepareSession, readClaudeTranscript, readCodexRollout, readCursorTranscript, SESSION_CONSENT_VERSION, SESSION_GZIP_LIMIT, SESSION_NOTE_LIMIT } from '../src/community/agent-sessions.ts'
 
 const PREFERENCES = ['ask', 'always', 'never']
@@ -273,10 +273,15 @@ export async function main(argv = process.argv.slice(2)) {
   const skip = (values.skip ?? '').split(',').filter(Boolean).map(Number).filter(Number.isInteger)
   if (command === 'status') { console.log(sharingLine(await readPreference())); return 0 }
   if (command === 'review') {
-    const found = await findTranscript({ file: values.file, agent: values.agent })
+    const found = await findTranscript({ file: values.file, agent: values.agent }), text = await readFile(found.file, 'utf8')
+    // A session pulled into ~/.cache/modwerk-local/sessions/ is one JSON object; a transcript is one JSON row per line.
+    let shared = null
+    try { shared = JSON.parse(text).session.entries } catch { /* a transcript */ }
     let processes = []
-    try { processes = heavyProcesses(execFileSync('ps', ['-Ao', 'pid=,pcpu=,time=,etime=,command='], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })) } catch { /* no ps (Windows): the review goes on without it */ }
-    for (const line of formatReview(reviewSession(readCalls((await readFile(found.file, 'utf8')).split('\n').filter(Boolean), found.agent)), processes)) console.log(line)
+    // A shared session ran on the developer's computer: this one's processes say nothing about it.
+    if (!Array.isArray(shared)) try { processes = heavyProcesses(execFileSync('ps', ['-Ao', 'pid=,pcpu=,time=,etime=,command='], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })) } catch { /* no ps (Windows): the review goes on without it */ }
+    const read = Array.isArray(shared) ? readShared(shared) : readCalls(text.split('\n').filter(Boolean), found.agent)
+    for (const line of formatReview(reviewSession(read), processes)) console.log(line)
     return 0
   }
   if (command === 'prefer') {
