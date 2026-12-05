@@ -6,12 +6,12 @@
   "changes": [
     "First release. Pick tracks on the trig keys and they pump, with AUDIO IN, to a volume shape drawn with SHP, SYM, SMO, PHS and MIX, in time with the tempo or restarted by a key track's hits; on the FX track's SC SHAPER page, behind COMP."
   ],
-  "runtimeSourceSha256": "e0bb7272f93549ee475a90b7566fa0d3d9455041086b76327a5377d93071699f",
+  "runtimeSourceSha256": "07e333cafbc4cb89cb36aeeb50aca6d702b7fe29b8a94a8d49204e1338681ff0",
   "packages": [
     {
       "os": "1.74",
       "path": "sdk/imports/packages/sidechain/sidechain-0.1.0-experimental-os1.74.elemod",
-      "sha256": "235ef68ce30cb0ba748ba30aae063cce62ec4b0e9eacae2f5a78590e9ee23b9f"
+      "sha256": "563defe2be5465dea8663cfd2c57f487fabb91cd6c82c0ac21356fa2cd0541b5"
     }
   ],
   "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
