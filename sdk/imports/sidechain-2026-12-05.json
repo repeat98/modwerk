@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/sidechain",
+  "version": "0.1.0-experimental",
+  "date": "2026-12-05",
+  "changes": [
+    "First release. Pick tracks on the trig keys and they pump, with AUDIO IN, to a volume shape drawn with SHP, SYM, SMO, PHS and MIX, in time with the tempo or restarted by a key track's hits; on the FX track's SC SHAPER page, behind COMP."
+  ],
+  "runtimeSourceSha256": "c5ff06989278ff9a54a548b68193ca23c207a6bf221844c1791efed2ccedd4bc",
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/sidechain/sidechain-0.1.0-experimental-os1.74.elemod",
+      "sha256": "a2cec2714db433fc9ffd815077a3262f9ad7c805c14364de1b4e56ba206d26c0"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/sidechain/TESTING.md",
+  "requires": []
+}
