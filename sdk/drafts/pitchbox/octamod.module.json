@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 2,
+  "id": "pitchbox",
+  "key": "PITCHBOX",
+  "name": "Pitchbox",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "jrs1717",
+    "credits": [
+      "jrs1717"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "PITCH",
+    "family": "Pitch",
+    "summary": "A pitch shifter and harmonizer for FX2 of any track: two voices from -12 to +12 semitones, feedback spirals and glide.",
+    "overview": "Pitchbox shifts the track's pitch on the DSP. Voice 1 (PTCH) moves it up to an octave either way; voice 2 (INTV, brought in by VOC2) adds a second interval for harmonies, so PTCH +4 with INTV +7 turns a note into a major triad. FINE tunes both, DTUN detunes them apart for a thick doubler, GLID turns pitch changes into slides, and FDBK feeds the shifted sound back so it climbs or falls in spirals. TONE darkens the shifted voices, WIDE spreads them left and right, and MIX blends them with the dry track. MODE picks the window: SMTH for pads, vocals and bass, TIGHT for drums, GRIT for a hard-switched lo-fi shifter.",
+    "highlights": [
+      "Two voices, each -12 to +12 semitones, for octaves, fifths and triads",
+      "FDBK spirals that climb or fall with the pitch",
+      "GLID for pitch slides; DTUN for a doubler",
+      "Three windows: SMTH, TIGHT and GRIT"
+    ],
+    "usage": [
+      "Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX and press YES. Press FX2 for PTCH, FINE, INTV, VOC2, FDBK and MIX; hold FUNC and press FX2 for MODE, TONE, WIDE, GLID and DTUN.",
+      "Start at the defaults (an octave up, MIX 64), then try PTCH -12 on a bass line, or PTCH +4 with INTV +7 and VOC2 127 on a lead."
+    ]
+  },
+  "controls": [
+    {
+      "name": "PTCH",
+      "default": 24,
+      "count": 25,
+      "doc": "Voice 1's pitch, -12 to +12 semitones from the track.",
+      "labels": [
+        "-12",
+        "-11",
+        "-10",
+        "-9",
+        "-8",
+        "-7",
+        "-6",
+        "-5",
+        "-4",
+        "-3",
+        "-2",
+        "-1",
+        "0",
+        "+1",
+        "+2",
+        "+3",
+        "+4",
+        "+5",
+        "+6",
+        "+7",
+        "+8",
+        "+9",
+        "+10",
+        "+11",
+        "+12"
+      ]
+    },
+    {
+      "name": "FINE",
+      "default": 64,
+      "count": 128,
+      "doc": "Fine tuning of both voices: -50 to +50 cents, 64 in tune.",
+      "labels": null
+    },
+    {
+      "name": "INTV",
+      "default": 19,
+      "count": 25,
+      "doc": "Voice 2's pitch, -12 to +12 semitones from the track; VOC2 brings it in.",
+      "labels": [
+        "-12",
+        "-11",
+        "-10",
+        "-9",
+        "-8",
+        "-7",
+        "-6",
+        "-5",
+        "-4",
+        "-3",
+        "-2",
+        "-1",
+        "0",
+        "+1",
+        "+2",
+        "+3",
+        "+4",
+        "+5",
+        "+6",
+        "+7",
+        "+8",
+        "+9",
+        "+10",
+        "+11",
+        "+12"
+      ]
+    },
+    {
+      "name": "VOC2",
+      "default": 0,
+      "count": 128,
+      "doc": "Voice 2's level: 0 a plain shifter, 127 as loud as voice 1.",
+      "labels": null
+    },
+    {
+      "name": "FDBK",
+      "default": 0,
+      "count": 128,
+      "doc": "Feeds the shifted sound back into the shifter, so it climbs (pitch up) or falls (pitch down) in spirals; 0 off.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 64,
+      "count": 128,
+      "doc": "Dry/shifted blend: 0 the dry track, 127 the shifted voices alone.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "count": 3,
+      "doc": "The window: SMTH 46 ms for pads, vocals and bass; TIGHT 23 ms for drums; GRIT 12 ms, hard-switched, for a lo-fi shifter. A change fades the shifted sound out and back in.",
+      "labels": [
+        "SMTH",
+        "TIGHT",
+        "GRIT"
+      ]
+    },
+    {
+      "name": "TONE",
+      "default": 100,
+      "count": 128,
+      "doc": "A low-pass on the shifted sound, 1 kHz at 0 to 18 kHz at 127.",
+      "labels": null
+    },
+    {
+      "name": "WIDE",
+      "default": 0,
+      "count": 128,
+      "doc": "Spreads voice 1 left and voice 2 right; 0 both centred.",
+      "labels": null
+    },
+    {
+      "name": "GLID",
+      "default": 0,
+      "count": 128,
+      "doc": "Glides pitch changes: 0 at once, the top quarter of the knob up to about a second and a half.",
+      "labels": null
+    },
+    {
+      "name": "DTUN",
+      "default": 0,
+      "count": 128,
+      "doc": "Detunes the voices apart, up to 30 cents each way, for a thick doubler.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Scaffold only; audio behavior and hardware operation have not been tested."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "Describe the exact OT page or menu where the module is selected or enabled.",
+    "steps": [
+      "Describe prerequisites, track/machine selection and the exact button/menu sequence."
+    ],
+    "screenshots": []
+  }
+}
