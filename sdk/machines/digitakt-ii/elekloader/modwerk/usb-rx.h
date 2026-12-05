@@ -9,9 +9,9 @@
 
 #include <stdint.h>
 
-/* Stock's router source tags. 2: USB MIDI, seen on a unit in USB MIDI mode (LKD1 and QU41, 3-4 December 2026: every
- * link request arrived with 2). The other USB modes (Audio/MIDI, Overbridge) and DIN have not been seen: until a unit
- * shows their tags, they are not served. */
+/* Stock's router source tags. 2: USB MIDI, seen on a unit in USB MIDI mode (LKD1 and QU41, 3-4 December 2026)
+ * and Audio/MIDI mode (PID 0x102b, 4 December, #2641). Overbridge and DIN have not been seen: until a unit shows
+ * their tags, they are not served. */
 #define DT2_RX_SOURCE_USB 2u
 #define DT2_RX_MIN 9u /* F0 7D 'M' 'W' 'L' version seq cmd .. F7 */
 

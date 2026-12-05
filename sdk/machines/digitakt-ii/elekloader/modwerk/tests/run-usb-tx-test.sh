@@ -9,7 +9,11 @@ CC=${CC:-cc}
 CFLAGS=${CFLAGS:-}
 "$CC" $CFLAGS -DDT2_TX_MODEL_RECOVERY -std=c11 -O2 -Wall -Wextra -Werror -Wconversion -c "$here/usb-tx.c" -o "$out/usb-tx.o"
 allowed=$(grep -oE 'dt2_(stock|cache)_[a-z_]*\(' "$here/usb-tx-stock.h" | tr -d '(' | sort -u)
-nm -u "$out/usb-tx.o" | sed 's/^ *U *//; s/^_//' | sort -u | while read -r sym; do
+symbol_filter='s/^ *U *//'
+case "$(uname -s)" in
+  Darwin) symbol_filter="$symbol_filter; s/^_//" ;;
+esac
+nm -u "$out/usb-tx.o" | sed "$symbol_filter" | sort -u | while read -r sym; do
   case "$sym" in ''|memset|memcpy|__stack_chk_fail|__stack_chk_guard|__ubsan_*|__asan_*) continue ;; esac
   printf '%s\n' "$allowed" | grep -qx "$sym" || { echo "usb-tx.o references $sym, outside usb-tx-stock.h" >&2; exit 1; }
 done
