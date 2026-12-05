@@ -157,7 +157,7 @@ export function MachineLibrary({ device, query, category, octatrackModules: octa
   const liveFilter = device?.id === 'octatrack' ? onLiveOnlyChange : undefined, liveOnly = !!liveFilter && liveChosen
   // Each module in view before the type filter, by type: the phone type sheet counts what each choice would show.
   const scopeFamilies = [
-    ...(!device || device.id === 'octatrack' ? octatrackCatalogue.filter(module => (!category || module.category === category) && octatrackMatchesQuery(module, query) && (!liveOnly || isLiveModule(module.id, statistics?.find(item => item.module_id === module.id)?.confirmedIssues))).map(module => module.type) : []),
+    ...(!device || device.id === 'octatrack' ? octatrackCatalogue.filter(module => (!category || module.category === category) && octatrackMatchesQuery(module, query) && (!liveOnly || isLiveModule(module.id, statistics?.find(item => item.module_id === module.id)))).map(module => module.type) : []),
     ...DIGI_MODS.filter(mod => (!device || mod.device === device.id) && (!category || mod.libraryCategory === category) && digiMatchesQuery(mod, query)).map(mod => mod.category),
     ...ZOOM_EFFECTS.filter(effect => (!device || effect.machine === device.id) && (!category || effect.category === category) && matchesZoomEffect(effect, query)).map(effect => effect.type),
   ]
