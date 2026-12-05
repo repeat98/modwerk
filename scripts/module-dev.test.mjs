@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dev = (...args) => spawnSync(process.execPath, ['scripts/module-dev.mjs', ...args], { cwd: root, encoding: 'utf8', timeout: 120_000 })
-const python = process.platform === 'win32' ? 'python' : 'python3'
+const python = pythonCommand()
 // The builds need what CI's quick check does not install: Elekloader's checkout (npm run upstream:tools) and Octabam's dsp_asm.
 const upstream = join(homedir(), '.cache/modwerk-upstream')
 const tools = existsSync(join(upstream, 'elekloader/elekloader')) && existsSync(process.env.ELEKLOADER_DSP_ASM ?? join(upstream, 'octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm'))

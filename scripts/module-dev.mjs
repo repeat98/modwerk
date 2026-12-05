@@ -14,6 +14,7 @@
 // Octabam's dsp_asm for DSP code (docs/ADD_A_MODULE.md, The fast loop). No firmware, no Docker, no catalogue entry.
 import { existsSync, mkdirSync, watch } from 'node:fs'
 import { spawn } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -49,7 +50,7 @@ const source = draft ? draftFolder(root, id) : listedFolder(root, id)
 // Built packages never go in the checkout (AGENTS.md): they live beside the system's temporary files.
 const out = resolve(values.out ?? join(tmpdir(), 'modwerk-dev', id + '.mwrm'))
 mkdirSync(dirname(out), { recursive: true })
-const python = process.platform === 'win32' ? 'python' : 'python3'
+const python = pythonCommand()
 const figures = ['slots', 'cycles', 'cycles-kind', 'state', 'buffer'].flatMap(name => values[name] ? ['--' + name, values[name]] : [])
 const device = [...(values.socket ? ['--socket', values.socket] : []), ...(values.emulator ? ['--emulator'] : [])]
 
