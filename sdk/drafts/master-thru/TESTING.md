@@ -31,7 +31,21 @@ The trial's log: no crash, stall, freeze or skipped track.
 
 An earlier trial the same day (`9f8e33d6`, built on FLEX's page) opened the page with numbers for INAB and names that crowded their frames; that is why the page is now THRU's.
 
-Not tested: LFOs on these slots, scenes, saving and reloading a project, the sound (no DSP part yet).
+**5 December 2026, MKI, OS 1.40C, base `ddb56b72`, prototype trial `b026a357` (the master keeps stock's MASTER), RAM trial over USB, rolled back.** Reported by the developer from the unit:
+
+- With MASTER TRACK on, the master is named MASTER; T8's PLAYBACK and AMP open this module's pages.
+- INAB and INCD offer –, A B, A, B, A+B (C/D likewise); VOL and PAN run -64..+63; ATK 0..127, HOLD from 0.007 up to INF, REL 0 to INF, on both rows.
+- With the values moved and MASTER TRACK then turned off, T8's own machine (STATIC, with a sample) took them: on its AMP page VOL and BAL, among others, sat all the way left. T8 sounded once its VOL was raised. So the master's PLAYBACK and AMP values are T8's own slots, and its machine reads them when the master goes away.
+
+The trial's log: no crash, stall, freeze or skipped track.
+
+Stock's master pages, without the module (5 December 2026, MKI, OS 1.40C, captured over USB): `media/stock-master-playback-mki.png` (PLAYBACK: no controls, MASTER in the bottom bar) and `media/stock-master-amp-mki.png` (AMP: no controls). No MKII captures.
+
+**5 December 2026, MKI, same build (`b026a357`), a second RAM trial, then removed.** Reported by the developer from the unit: with MASTER TRACK on, the pages' knobs behaved as in the trial above; the values were moved and the project saved. USB was then unplugged (the base rolled the module back) and the unit restarted: the module's pages were gone and the master was stock's. With the saved project loaded on that unit, without the module, and MASTER TRACK turned off, T8's STATIC machine loaded with the saved values in its own slots: on AMP, its values all the way left; on PLAYBACK, PTCH and RATE all the way left, STRT all the way right, LEN, RTRG and RTIM at the centre. What T8 sounded like after the reload was not recorded. This trial's log did not report a verdict (USB was unplugged during it).
+
+So the values set on the master's pages stay in T8's PLAYBACK and AMP slots, are saved with the project, and become T8's own machine's values whenever the master goes away, with the module or without it.
+
+Not tested: LFOs on these slots, scenes, the sound (no DSP part yet).
 
 ## Stock flows
 
