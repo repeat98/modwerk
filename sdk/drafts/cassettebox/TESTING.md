@@ -1,10 +1,14 @@
 # Cassettebox testing
 
+## 0.1.0-experimental
+
+The test procedure and the author's stage ran on package 534be9f6 (0.1.0-experimental): steps 1-11 passed, and the author kept it, played it, reloaded the Part and power-cycled. Earlier builds ran only in RAM trials; every change since 534be9f6 is text.
+
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
 ## In dsp_host (not hardware evidence)
 
-`python3 -B verify.py`, 4 December 2026: every gate passes. The engine matches `reference.py` bit for bit at every DECK (its defaults, its dearest, every knob at 127), each knob alone at 127, every knob swept, AGE wearing the tape for 12 s, a trig split every block, an LFO's fraction bits, garbage state, two seeds and two real FX1 bases ($1c00, $3400: 1024- but not 2048-aligned). MIX 0 is the track exactly, 256 samples late. With HISS, DUST and AGE at 0, silence in gives exact silence out and a burst's tail ends in exact silence at every DECK. `python3 -B test_reference.py`: 26/26.
+`python3 -B verify.py`, 4 December 2026: every gate passes. The engine matches `reference.py` bit for bit at every DECK (its defaults, its dearest, every knob at 127), each knob alone at 127, every knob swept, AGE wearing the tape for 12 s, a trig split every block, an LFO's fraction bits, garbage state, two seeds and two real FX1 bases ($1c00, $3400: 1024- but not 2048-aligned). MIX 0 is the track exactly, 256 samples late. With HISS, DUST and AGE at 0, silence in gives exact silence out and a burst's tail ends in exact silence at every DECK. `python3 -B test_reference.py`: 31/31 (5 December, with AGE 1-10 holding).
 
 ## On the unit
 

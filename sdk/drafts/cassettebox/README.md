@@ -1,6 +1,6 @@
 # Cassettebox
 
-Version 0.1.0-experimental · by @jrs1717 · a draft: bit for bit against its model in `dsp_host`, not yet run on a unit.
+Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 534be9f6, steps 1-11); the author kept it, played it and power-cycled: "everything survived".
 
 ## Overview
 

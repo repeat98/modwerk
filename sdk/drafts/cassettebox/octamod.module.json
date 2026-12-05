@@ -126,37 +126,46 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "A draft: verified bit-exact against its model in dsp_host; not yet run on a unit.",
+      "Checked only in dsp_host, not measured on the unit: exact silence in and after a burst with HISS, DUST and AGE at 0, and a trig split every block (verify.py, bit for bit). The test procedure and the author's stage ran on the unit (package 534be9f6).",
       "The tape sits 5.8 ms (256 samples) behind the track, and MIX 0 is the dry track at the same delay, so the two blend without combing."
     ],
     "effectId": 10
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-04",
     "storage": {
-      "label": "Storage",
-      "display": "Not measured",
+      "label": "DSP program / state",
+      "display": "1408 words / 112-word state",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 534be9f6 (ABI 6): 1,408 program words on each DSP core it runs on; 112 words of state per instance in its own r7 block (init clears them); 1,024 words of the slot's own delay buffer per instance (the tape: left and right lines of 512), on FX1 or FX2; 908 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "CPU / DSP load",
-      "display": "Not measured",
+      "label": "DSP instruction peak",
+      "display": "340 instructions/sample per instance",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
-      "source": "TESTING.md"
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 339.2 executed instructions a sample at the dearest HIFI setting with a trig split of 1 frame, unsplit 288.2 to 288.9, static loop floor 260; SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles. On the author's MKII the DSP load of T1-T4 rose 11.6 points (peak 20.6) with it on T1 FX2.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-05",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 50.1 % before, 50 % installed and used nowhere, 50.1 % on T1 FX2; CPU meter 61.7 % before, 61.5 % at rest, 61.7 % in use.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
-    "hardwareStatus": "untested",
-    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 534be9f6 built from 37a9987f passed steps 1-11 (both cores, FX1 and FX2, six instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand three instances with every knob at 127 on VHS, AGE held, DECK changed, MIX 0); the author kept 534be9f6 beside 20 modules, played, saved and reloaded the Part and power-cycled: \"everything survived\". verify.py is bit-exact against reference.py in dsp_host for every DECK and knob; perf:audit worst 339.2 instructions a sample, 1.08x SPRING REV (evidence/performance.json).",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "37a9987f300a6b4df1dcfbe00f8aacd124e9287d",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
