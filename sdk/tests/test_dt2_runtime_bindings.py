@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -14,7 +15,10 @@ BINDINGS = ROOT / 'sdk/machines/digitakt-ii/elekloader/base/runtime-os117.c'
 BASE = ROOT / 'sdk/machines/digitakt-ii/elekloader/base.json'
 LOADER = ROOT / 'sdk/runtime/loader/loader.c'
 INCLUDES = ['-I', ROOT / 'sdk/runtime/loader', '-I', ROOT / 'sdk/runtime/upload']
-FLAGS = ['-mcpu=5475', '-Os', '-ffreestanding', '-nostdlib', '-std=gnu11', '-Wall', '-Wextra', '-Werror']
+FLAGS = ['-mcpu=54455', '-Os', '-ffreestanding', '-nostdlib', '-std=gnu11', '-Wall', '-Wextra', '-Werror']
+sys.path.insert(0, str(ROOT / 'sdk/runtime'))
+from m68k_codegen import check_mcf54455  # noqa: E402
+
 # What a base supplies beside the loader and its machine bindings: libgcc, the C library's two, the upload digest.
 SUPPLIED = {'__clzsi2', 'memcpy', 'memset', 'mu_sha256'}
 
@@ -59,12 +63,19 @@ class Dt2RuntimeBindingsBuild(unittest.TestCase):
     def compile(self, source, out):
         return subprocess.run(['m68k-elf-gcc', *FLAGS, *INCLUDES, '-c', source, '-o', out], capture_output=True, text=True)
 
+    def test_compiler_targets_the_instruments_cpu(self):
+        result = subprocess.run(
+            ['m68k-elf-gcc', *FLAGS, '-dM', '-E', '-x', 'c', '-'],
+            input='', capture_output=True, text=True, check=True)
+        self.assertIn('#define __mcf_cpu_54455 1', result.stdout)
+
     def test_they_meet_the_loaders_machine_contract(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             for source, name in ((BINDINGS, 'bindings.o'), (LOADER, 'loader.o')):
                 result = self.compile(source, tmp / name)
                 self.assertEqual(result.returncode, 0, result.stderr)
+            check_mcf54455([tmp / 'bindings.o', tmp / 'loader.o'])
             subprocess.run(['m68k-elf-ld', '-r', tmp / 'loader.o', tmp / 'bindings.o', '-o', tmp / 'both.o'], check=True)
             nm = subprocess.run(['m68k-elf-nm', '-u', tmp / 'both.o'], capture_output=True, text=True, check=True)
             missing = {line.split()[-1] for line in nm.stdout.splitlines() if line.strip()} - SUPPLIED
