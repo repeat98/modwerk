@@ -1,5 +1,6 @@
 import { parseInventory, type MissingModule } from '../engine/elekloader/upload-usb'
 import type { UploadStatus } from '../engine/elekloader/upload-wire'
+import type { ElektronTrialClient, TrialCapabilities, TrialReading } from '../engine/elektron/elektron-trial-client'
 
 export type UndoScenario = 'standard' | 'drop-before-restore' | 'drop-after-restore'
 
@@ -17,6 +18,7 @@ const SAVED = [{ handle: 0xff, layout: 0, module: '7d2f8b1f', name: 'Track Names
 const CHORD_ARP = { handle: 0xff, layout: 0x1234, module: 'eca8722f', name: 'Chord Arp' }
 const TRIAL = [...SAVED, CHORD_ARP]
 export const TRIAL_MODULE = CHORD_ARP.name
+const PANEL_ACTIONS: TrialCapabilities = { try: true, undo: true, keep: false }
 
 const INVENTORY_HEADER = 4
 const ENTRY_BYTES = 24
@@ -24,15 +26,7 @@ const PART_BYTES = 16 // Deliberately crosses entry boundaries in this mock.
 
 type Hello = Pick<UploadStatus, 'base' | 'session' | 'generation' | 'phase' | 'activeKnown' | 'active'>
 type InventoryPart = { offset: number; data: Uint8Array }
-type Reads = Pick<ReturnType<typeof createMockDt2Device>, 'ident' | 'hello' | 'inventory'>
-
-export type Dt2Snapshot = {
-  unitId: string
-  os: string
-  hello: Hello
-  modules: Array<MissingModule & { saved: boolean }>
-  trial?: { names: string[]; previous?: { names: string[]; digest: string } }
-}
+type MockDevice = ReturnType<typeof createMockDt2Device>
 
 function encodeInventory(modules: MissingModule[]) {
   const bytes = new Uint8Array(INVENTORY_HEADER + ENTRY_BYTES * modules.length)
@@ -48,7 +42,7 @@ function encodeInventory(modules: MissingModule[]) {
   return bytes
 }
 
-async function readInventory(device: Reads) {
+async function readInventory(device: MockDevice) {
   const first = await device.inventory(0)
   if (first.offset !== 0 || first.data.length < INVENTORY_HEADER ||
       first.data[0] !== 0x4d || first.data[1] !== 0x57 || first.data[2] !== 0x49)
@@ -64,26 +58,74 @@ async function readInventory(device: Reads) {
   }
 }
 
-export async function readDt2Snapshot(device: Reads): Promise<Dt2Snapshot> {
+async function readTrialState(device: MockDevice, previousSession?: string): Promise<TrialReading> {
   const ident = await device.ident()
   if (ident.model !== 'digitakt-ii' || !ident.link) throw new Error('Digitakt II link unavailable')
   const hello = await device.hello()
+  const knownBuild = hello.base === BASE
+  const metadata: Pick<TrialReading, 'build' | 'session' | 'capabilities'> = {
+    build: { machine: ident.model, os: ident.os, digest: hello.base },
+    session: { id: hello.session, continuity: previousSession === undefined ? 'first-read'
+      : previousSession === hello.session ? 'same-session' : 'new-session' },
+    // These flags are fixture metadata, not new IDENT fields on the wire.
+    capabilities: {
+      try: knownBuild && PANEL_ACTIONS.try && ident.actions.try,
+      undo: knownBuild && PANEL_ACTIONS.undo && ident.actions.undo,
+      keep: PANEL_ACTIONS.keep && knownBuild && ident.actions.keep,
+    },
+  }
   if (!hello.activeKnown || !hello.active || !['normal', 'ready', 'trial'].includes(hello.phase))
-    throw new Error('The active set is unknown')
+    return { ...metadata, status: 'unconfirmed', reason: 'unknown-active-set' }
+
+  let entries: MissingModule[], end: Hello
+  try {
+    entries = await readInventory(device)
+    end = await device.hello()
+  } catch {
+    return { ...metadata, status: 'unconfirmed', reason: 'inventory-unavailable' }
+  }
+  // A rollback can happen while the host is reading the parts.
+  if (end.session !== hello.session || end.base !== hello.base || end.generation !== hello.generation ||
+      end.phase !== hello.phase || !end.activeKnown || end.active !== hello.active)
+    return { ...metadata, status: 'unconfirmed', reason: 'set-changed-during-read' }
 
   // The flashed set is a host-side build record. INVENTORY is the running set.
-  const saved = hello.base === BASE ? SAVED : []
-  const modules = (await readInventory(device)).map(entry => ({
-    ...entry, saved: saved.some(module => module.module === entry.module && module.layout === entry.layout),
-  }))
-  const trial = hello.phase === 'trial' ? {
-    names: modules.filter(entry => !entry.saved).map(entry => entry.name || entry.module),
-    previous: hello.base === BASE ? { names: saved.map(entry => entry.name), digest: SAVED_DIGEST } : undefined,
-  } : undefined
-  return { unitId: 'DT2-MOCK-01', os: ident.os, hello, modules, trial }
+  const trial = hello.phase === 'trial'
+  const saved = knownBuild ? SAVED : []
+  return { ...metadata, status: 'confirmed', activeSet: {
+    digest: hello.active,
+    generation: hello.generation,
+    modules: entries.map(entry => ({
+      id: entry.module, layout: entry.layout, name: entry.name || entry.module,
+      source: saved.some(module => module.module === entry.module && module.layout === entry.layout)
+        ? 'saved' : trial ? 'trial-ram' : 'active',
+    })),
+    ...(trial ? { phase: 'trial', rollback: knownBuild ? { names: saved.map(entry => entry.name), digest: SAVED_DIGEST } : undefined }
+      : { phase: 'normal' }),
+  } }
 }
 
-export function createMockDt2Device(wait: () => Promise<void> = () => new Promise(resolve => setTimeout(resolve, 85))) {
+export function createMockDt2Client(device = createMockDt2Device()) {
+  let scenario: UndoScenario = 'standard'
+  const client: ElektronTrialClient = {
+    read: previousSession => readTrialState(device, previousSession),
+    async reconnect(previousSession) {
+      device.reconnect()
+      return readTrialState(device, previousSession)
+    },
+    async tryInRam() {
+      await device.tryInRam()
+      return 'acknowledged'
+    },
+    async undo() {
+      return await device.undo(scenario) ? 'acknowledged' : 'disconnected'
+    },
+  }
+  return { client, setUndoScenario: (value: UndoScenario) => { scenario = value } }
+}
+
+export function createMockDt2Device(wait: () => Promise<void> = () => new Promise(resolve => setTimeout(resolve, 85)),
+  actions: TrialCapabilities = PANEL_ACTIONS) {
   let connected = true
   let trial = false
 
@@ -95,7 +137,7 @@ export function createMockDt2Device(wait: () => Promise<void> = () => new Promis
   return {
     async ident() {
       await request()
-      return { model: 'digitakt-ii', os: '1.17', link: true }
+      return { model: 'digitakt-ii', os: '1.17', link: true, actions }
     },
     async hello(): Promise<Hello> {
       await request()

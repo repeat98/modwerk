@@ -2,8 +2,9 @@
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { TrialCapabilities } from '../engine/elektron/elektron-trial-client'
 import Dt2TrialPreview from './Dt2TrialPreview'
-import { createMockDt2Device, readDt2Snapshot } from './dt2-trial-mock'
+import { createMockDt2Client, createMockDt2Device } from './dt2-trial-mock'
 
 let container: HTMLElement
 let root: Root
@@ -28,17 +29,19 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-async function open() {
-  const device = createMockDt2Device()
+async function open(actions?: TrialCapabilities) {
+  const device = createMockDt2Device(undefined, actions)
   const ident = vi.spyOn(device, 'ident')
   const hello = vi.spyOn(device, 'hello')
   const inventory = vi.spyOn(device, 'inventory')
   const undo = vi.spyOn(device, 'undo')
-  await act(() => root.render(createElement(Dt2TrialPreview, { makeDevice: () => device })))
+  const mock = createMockDt2Client(device)
+  const reconnect = vi.spyOn(mock.client, 'reconnect')
+  await act(() => root.render(createElement(Dt2TrialPreview, { makeMock: () => mock })))
   expect(text()).toContain('Reading the box')
   expect(button('Try').disabled).toBe(true)
   await settle()
-  return { device, ident, hello, inventory, undo }
+  return { device, ident, hello, inventory, undo, reconnect }
 }
 
 async function setScenario(value: string) {
@@ -73,7 +76,7 @@ describe('Digitakt II trial preview', () => {
     expect(text()).toContain('Undoing trial')
     await settle()
     expect(ident).toHaveBeenCalledTimes(3)
-    expect(hello).toHaveBeenCalledTimes(3)
+    expect(hello).toHaveBeenCalledTimes(6)
     expect(inventory.mock.calls.flat()).toEqual([0, 16, 0, 16, 32, 48, 0, 16])
     expect(modules()).toEqual(['Track Names'])
     expect(text()).toContain('Previous set restored')
@@ -84,13 +87,13 @@ describe('Digitakt II trial preview', () => {
     ['drop-before-restore', ['Track Names', 'Chord Arp'], 'Box checked.', false],
     ['drop-after-restore', ['Track Names'], 'Previous set restored', true],
   ] as const)('reads actual mock state after %s without replaying Undo', async (scenario, expected, message, undoDisabled) => {
-    const { ident, hello, inventory, undo } = await open()
+    const { ident, hello, inventory, undo, reconnect } = await open()
     await click('Try')
     await settle()
     await setScenario(scenario)
     await click('Undo')
     await settle()
-    expect(hello).toHaveBeenCalledTimes(2)
+    expect(hello).toHaveBeenCalledTimes(4)
     expect(text()).toContain('USB disconnected')
     expect(text()).toContain('Last confirmed set')
     expect(text()).toContain('Undo result unknown')
@@ -108,11 +111,20 @@ describe('Digitakt II trial preview', () => {
     expect(modules()).toEqual(['Track Names', 'Chord Arp'])
     await settle()
     expect(ident).toHaveBeenCalledOnce()
-    expect(hello).toHaveBeenCalledOnce()
+    expect(hello).toHaveBeenCalledTimes(2)
     expect(ident.mock.invocationCallOrder[0]).toBeLessThan(hello.mock.invocationCallOrder[0])
     expect(hello.mock.invocationCallOrder[0]).toBeLessThan(inventory.mock.invocationCallOrder[0])
+    expect(inventory.mock.invocationCallOrder.at(-1)).toBeLessThan(hello.mock.invocationCallOrder[1])
     expect(inventory.mock.calls.flat()).toEqual(undoDisabled ? [0, 16] : [0, 16, 32, 48])
     expect(undo).toHaveBeenCalledTimes(1)
+    expect(reconnect).toHaveBeenCalledOnce()
+    await expect(reconnect.mock.results[0].value).resolves.toMatchObject({
+      build: { machine: 'digitakt-ii', os: '1.17', digest: '7f31c2a0'.repeat(8) },
+      session: { continuity: 'same-session' },
+      capabilities: { try: true, keep: false, undo: true },
+      status: 'confirmed',
+      activeSet: { phase: undoDisabled ? 'normal' : 'trial', modules: expected.map(name => expect.objectContaining({ name })) },
+    })
     expect(text()).toContain('On the box')
     expect(text()).toContain(message)
     expect(text()).not.toContain('Undo result unknown')
@@ -121,8 +133,9 @@ describe('Digitakt II trial preview', () => {
     expect(button('Keep').disabled).toBe(true)
   })
 
-  it('keeps the last confirmed list through unknown HELLO and incomplete INVENTORY', async () => {
-    const { device, hello, inventory } = await open()
+  it('keeps the last confirmed list until HELLO and INVENTORY agree', async () => {
+    const { device, hello, inventory, reconnect } = await open()
+    const normal = await hello.mock.results.at(-1)!.value
     await click('Try')
     await settle()
     await setScenario('drop-after-restore')
@@ -135,6 +148,15 @@ describe('Digitakt II trial preview', () => {
     await click('Reconnect')
     await settle()
     expect(inventory).not.toHaveBeenCalled()
+    expect(text()).toContain('Undo result unknown')
+    expect(modules()).toEqual(['Track Names', 'Chord Arp'])
+
+    hello.mockResolvedValueOnce(normal).mockResolvedValueOnce({ ...normal, generation: normal.generation + 1 })
+    await click('Reconnect')
+    await settle()
+    await expect(reconnect.mock.results.at(-1)!.value).resolves.toMatchObject({
+      status: 'unconfirmed', reason: 'set-changed-during-read',
+    })
     expect(text()).toContain('Undo result unknown')
     expect(modules()).toEqual(['Track Names', 'Chord Arp'])
 
@@ -160,19 +182,43 @@ describe('Digitakt II trial preview', () => {
     [{ session: '99'.repeat(32) }, 'Box restarted'],
     [{ active: '99'.repeat(32) }, 'Box checked'],
   ] as const)('uses HELLO to qualify the Undo result with %j', async (field, result) => {
-    const { hello } = await open()
+    const { hello, reconnect } = await open()
     const normal = await hello.mock.results.at(-1)!.value
     await click('Try')
     await settle()
     await setScenario('drop-after-restore')
     await click('Undo')
     await settle()
-    hello.mockResolvedValueOnce({ ...normal, ...field })
+    const returned = { ...normal, ...field }
+    hello.mockResolvedValueOnce(returned).mockResolvedValueOnce(returned)
     await click('Reconnect')
     await settle()
+    await expect(reconnect.mock.results[0].value).resolves.toMatchObject({
+      status: 'confirmed', session: { continuity: 'session' in field ? 'new-session' : 'same-session' },
+    })
     expect(text()).toContain(result)
     expect(text()).not.toContain('Previous set restored')
     expect(modules()).toEqual(['Track Names'])
+  })
+
+  it('disables actions the connected build does not support', async () => {
+    const { device, undo } = await open({ try: false, undo: false, keep: true })
+    expect(text()).toContain('Try unavailable')
+    expect(button('Try').disabled).toBe(true)
+    expect(button('Keep').disabled).toBe(true)
+
+    // Simulate a trial started elsewhere before opening the panel.
+    const writing = device.tryInRam()
+    await settle()
+    await writing
+    await act(() => root.render(createElement(Dt2TrialPreview, {
+      key: 'trial', makeMock: () => createMockDt2Client(device),
+    })))
+    await settle()
+    expect(modules()).toEqual(['Track Names', 'Chord Arp'])
+    expect(button('Undo').disabled).toBe(true)
+    await click('Undo')
+    expect(undo).not.toHaveBeenCalled()
   })
 })
 
@@ -187,7 +233,15 @@ describe('mock INVENTORY wire record', () => {
     expect(bytes.slice(0, 4)).toEqual(Uint8Array.of(0x4d, 0x57, 0x49, 2))
     expect(bytes.slice(28, 36)).toEqual(Uint8Array.of(0xff, 0, 0x12, 0x34, 0xec, 0xa8, 0x72, 0x2f))
     expect(new TextDecoder().decode(bytes.slice(36, 52))).toBe('Chord Arp' + '\0'.repeat(7))
-    expect((await readDt2Snapshot(device)).modules[1]).toMatchObject({ module: 'eca8722f', layout: 0x1234, name: 'Chord Arp' })
+    const { client } = createMockDt2Client(device)
+    await expect(client.read()).resolves.toMatchObject({
+      status: 'confirmed',
+      session: { continuity: 'first-read' },
+      activeSet: { generation: 1, modules: [
+        expect.objectContaining({ name: 'Track Names', source: 'saved' }),
+        { id: 'eca8722f', layout: 0x1234, name: 'Chord Arp', source: 'trial-ram' },
+      ] },
+    })
     await expect(device.inventory(52)).rejects.toThrow('Invalid INVENTORY offset')
   })
 })

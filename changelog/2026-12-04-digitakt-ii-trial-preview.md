@@ -1,1 +1,1 @@
-Digitakt II: a local mock preview shows the running modules, tries a module in RAM and restores the previous set with Undo. If USB drops during Undo, the panel shows the last confirmed set and reads the unit’s active modules again on reconnect. Keep stays disabled.
+Digitakt II: a local mock preview shows the box’s build, running modules and available actions. Try starts a RAM trial and Undo restores the previous set. If USB drops during Undo, the panel shows the last confirmed set and checks the session and active modules again on reconnect. Keep stays disabled.
