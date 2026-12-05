@@ -1,6 +1,6 @@
 # Loopbox
 
-Version 0.1.1-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 4dc3d0cc, steps 1-11); the author kept it, listened and power-cycled: "sounds good, everything survived".
+Version 0.1.1-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 5d3bf7c3, steps 1-11, with DUB); the author kept it, played it and power-cycled: "everything survived".
 
 ## Overview
 
