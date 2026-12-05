@@ -54,14 +54,15 @@
 /* On a sleeve the player is printed like the cover: a paper strip, ink bars, the category's ink while it plays. */
 .module-audio-cover .audio-preview-dock { inset: auto 0 0; border: 0; border-radius: 0; background: #e9e3d6; }
 .module-audio-cover .audio-preview-player { min-height: 44px; padding: 6px 12px; }
-.module-audio-cover .audio-player { --audio-accent: #1e1c1a; --audio-wave: #1e1c1a4d; --background: #e9e3d6; grid-template-columns: 32px minmax(0, 1fr); }
+.module-audio-cover .audio-player { --audio-accent: #1e1c1a; --audio-wave: #1e1c1a8c; --background: #e9e3d6; grid-template-columns: 32px minmax(0, 1fr); }
 .module-audio-cover .audio-player-play { width: 32px; height: 32px; }
 .module-audio-cover .audio-player-play, .module-audio-cover .audio-player-play:hover { color: #e9e3d6; }
 .module-audio-cover .audio-player-play::before, .module-audio-cover .audio-player-play:hover::before { inset: 0; border: 0; background: #1e1c1a; }
 .module-audio-cover .audio-player-play[aria-pressed="true"] { color: #1e1c1a; }
 .module-audio-cover .audio-player-play[aria-pressed="true"]::before { background: var(--spot, #1e1c1a); }
 .module-audio-cover .audio-player-duration, .module-audio-cover .audio-player-placeholder { color: #1e1c1a; }
-.module-audio-detail .audio-player[data-variant="preview"] { --audio-accent: #1e1c1a; --audio-wave: #1e1c1a4d; --background: #e9e3d6; }
+.module-audio-detail .audio-player[data-variant="preview"] { --audio-accent: #1e1c1a; --audio-wave: #1e1c1a8c; --background: #e9e3d6; }
+.module-audio-cover .audio-player-render, .module-audio-detail .audio-player[data-variant="preview"] .audio-player-render { opacity: 1; }
 .module-audio-detail .audio-player[data-variant="preview"] .audio-player-play, .module-audio-detail .audio-player[data-variant="preview"] .audio-player-play[aria-pressed="true"] { border: 0; background: #1e1c1a; color: #e9e3d6; }
 .module-audio-detail .audio-player[data-variant="preview"] .audio-player-play:hover { background: #000; }
 .module-audio-detail .audio-player[data-variant="preview"] :is(.audio-player-time, .audio-player-caption, .audio-player-duration, .audio-player-placeholder) { color: #1e1c1ab3; }
