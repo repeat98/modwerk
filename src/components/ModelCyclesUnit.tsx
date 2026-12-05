@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { DeviceImage } from '../devices/DeviceImage'
 import { MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, deviceHref, type DeviceProfile } from '../devices/registry'
 import { findUnit, type MidiAccessLike } from '../engine/elektron/os-upgrade-midi'
-import { readMcStatus, type McLoad, type McModules } from '../engine/elektron/mc-link'
+import { readMcLog, readMcStatus, type McLoad, type McModules } from '../engine/elektron/mc-link'
 import { RYTM_PORT, readRytmLog, readRytmStatus } from '../engine/elektron/rytm-link'
 import type { DeviceLog } from '../engine/elekloader/device-log'
 import { deviceLogWanted, diagnosticPreference, reportDeviceLog, subscribeDiagnosticPreference } from '../community/octatrack-diagnostics'
@@ -27,7 +27,8 @@ export type UnitStatus = {
 export type UnitKind = { port: string; route: string; read: (access: MidiAccessLike) => Promise<UnitStatus | null>; audio: string
   /** The unit's own log, shared with the member's diagnostics (octatrack-diagnostics.ts reportDeviceLog). */
   log?: { machine: DiagnosticLogMachine; read: (access: MidiAccessLike, stop: () => boolean) => Promise<{ log: DeviceLog | undefined } | 'unsupported' | null> } }
-export const MC_UNIT: UnitKind = { port: 'Model:Cycles', route: MC_UNIT_ROUTE, read: access => readMcStatus(access), audio: 'the six tracks’ sound takes' }
+export const MC_UNIT: UnitKind = { port: 'Model:Cycles', route: MC_UNIT_ROUTE, read: access => readMcStatus(access), audio: 'the six tracks’ sound takes',
+  log: { machine: 'model-cycles', read: (access, stop) => readMcLog(access, 2000, stop) } }
 export const RYTM_UNIT: UnitKind = { port: RYTM_PORT, route: RYTM_UNIT_ROUTE, read: access => readRytmStatus(access), audio: 'the voices, the sample playback and the FX take',
   log: { machine: 'analog-rytm-mkii', read: (access, stop) => readRytmLog(access, 2000, stop) } }
 

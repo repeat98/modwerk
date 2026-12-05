@@ -58,6 +58,13 @@ describe('diagnostics pull', () => {
     expect(text).toContain('  analog-rytm-mkii: #4 +1m30s freeze 5.0 s, cpu 58.5%, stopped, keys 31')
     expect(text).not.toContain('unit: ')
   })
+  it('lists a Model:Cycles log apart, without a playing state its records do not keep', () => {
+    const record = (seq, kind, a) => ({ seq, boot: 1, second: 90, kind, a, cpu: 740, dsp1to4: 0, dsp5to8: 0, machines: Array(24).fill(0), fx: Array(16).fill(0), keys: [...Array(15).fill(255), 0x12], screen: 0, tempo24: 0, playing: false })
+    const cycles = { event: 'device_log', phase: 'ready', machine: 'model-cycles', set: { crc: 0xf2fe7324, bytes: 5764 } }
+    const text = summary({ events: [entry(1, 'cycler', { ...cycles, id: 'm', log: { loads: [], incidents: [record(1, 'start', 0), record(3, 'freeze', 7500)] } })], counts: [] })
+    expect(text).toContain("  Model:Cycles's log (set f2fe7324, 5764 bytes): no load records")
+    expect(text).toContain('  model-cycles: #3 +1m30s freeze 5.0 s, cpu 74.0%, keys 12')
+  })
   it('shows how a disconnected trial ended in Problems', () => {
     const event = entry(1, 'tester', { event: 'sync_failed', phase: 'trial', error: 'disconnected', step: 'trial', reconnect: 'closed' })
     expect(summary({ events: [event], counts: [] }).split('Problems (')[1]).toContain('error=disconnected step=trial reconnect=closed')

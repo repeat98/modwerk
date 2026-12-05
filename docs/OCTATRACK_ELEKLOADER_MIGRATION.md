@@ -18,10 +18,10 @@ a runtime dependency for browser users, and stock firmware stays local.
 [`machine-build.ts`](../src/engine/elekloader/machine-build.ts) is the shared
 Modwerk entry point. Digitakt and Digitone use it today, with their existing
 catalogue and download behaviour. The private Octatrack verifier uses the same
-kit service and format-2 linker. The public Octatrack build still uses the
-approved Octabam-derived composer until its replacement preserves all current
-features and passes qualification. Octabam remains useful as a source library,
-emulator and independent reference after its production composer is retired.
+kit service and format-2 linker. The public Octatrack base is built in the
+browser with the same kit (`elekloader/octatrack-base.ts`) and loads modules as
+packages; the OS composer was removed on 12 November 2026. Octabam still
+compiles the packages and remains a source library, emulator and reference.
 Catalogues and release authority remain separate; see
 [the developer workflow](DEVELOPER_WORKFLOW.md#separate-catalogues-and-current-builders).
 
@@ -1799,8 +1799,8 @@ The plan it follows:
 
 The base already builds on the Elekloader core. The site and CI do not: `scripts/build-module-packages.py`
 (run by `pages.yml` and `module-pr.yml`) compiles every module through Octabam's remix registry,
-`tools/build` and `platform/*`, and the browser composer (`src/engine/compose-os.ts`) builds a whole OS image
-from that output. One source hash covers `sdk/octabam/{modules,platform,tools,dsp,licenses}`, and about 30
+`tools/build` and `platform/*`, and a browser composer (removed 12 November) built
+OS images from it. One source hash covers `sdk/octabam/{modules,platform,tools,dsp,licenses}`, and about 30
 Octabam files are byte-pinned by tests. So nothing under `sdk/octabam/` can go until the site no longer
 needs it. The order (owner: yes to all three):
 

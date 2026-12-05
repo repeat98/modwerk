@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#8b8780;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <pattern id="sleeve-ht-bounce" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-bounce" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="1"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-bounce" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="11" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-bounce)">
+    <rect class="k" x="56" y="30" width="10" height="22" rx="3"/>
+    <rect x="69" y="30" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect x="82" y="30" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect class="k" x="95" y="30" width="10" height="22" rx="3"/>
+    <rect x="108" y="30" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect x="121" y="30" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect class="k" x="134" y="30" width="10" height="22" rx="3"/>
+    <rect x="147" y="30" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect class="k" x="56" y="70" width="10" height="22" rx="3"/>
+    <rect x="69" y="70" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect class="k" x="82" y="70" width="10" height="22" rx="3"/>
+    <rect x="95" y="70" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect class="k" x="108" y="70" width="10" height="22" rx="3"/>
+    <rect x="121" y="70" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect class="k" x="134" y="70" width="10" height="22" rx="3"/>
+    <rect x="147" y="70" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect x="56" y="110" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect x="69" y="110" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect class="k" x="82" y="110" width="10" height="22" rx="3"/>
+    <rect x="95" y="110" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect x="108" y="110" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect x="121" y="110" width="10" height="22" rx="3" fill="url(#sleeve-ht-bounce)"/>
+    <rect class="k" x="134" y="110" width="10" height="22" rx="3"/>
+    <rect class="k" x="147" y="110" width="10" height="22" rx="3"/>
+    <path class="k" d="M160,30L172,30L192,70L192,92L172,132L160,132L180,92L180,70Z"/>
+    <rect class="s" x="200" y="40" width="94" height="82" rx="8"/>
+    <path class="p" d="M206,74.7L207,71.1L208.1,79.6L209.1,67.1L210.1,62.1L211.1,77L212.2,62.4L213.2,55.6L214.2,74L215.2,61.4L216.2,53.2L217.3,71.8L218.3,63.8L219.3,55.5L220.3,71.4L221.4,68.6L222.4,62L223.4,73.3L224.4,74.4L225.5,71L226.5,77.4L227.5,76.7L228.6,68.2L229.6,71.5L230.6,74.4L231.6,60.8L232.7,66.1L233.7,74.1L234.7,57L235.7,62.7L236.8,75.6L237.8,57.3L238.8,62.2L239.8,77.9L240.8,61.5L241.9,65.1L242.9,80L243.9,68.3L244.9,70.9L246,80.8L247,76L248,73.1L249.1,79.9L250.1,69.9L251.1,65.9L252.1,77.8L253.2,66.2L254.2,60.8L255.2,75.4L256.2,65.5L257.2,59L258.3,73.7L259.3,67.5L260.3,60.9L261.4,73.5L262.4,71.3L263.4,66.1L264.4,75L265.4,75.8L266.5,73.2L267.5,78.2L268.5,77.7L269.6,71.1L270.6,73.7L271.6,75.9L272.6,65.4L273.6,69.5L274.7,75.7L275.7,62.6L276.7,66.9L277.8,76.8L278.8,62.9L279.8,66.7L280.8,78.6L281.9,66.2L282.9,69L283.9,80.3L284.9,71.4L285.9,73.4L287,80.9L288,77.2L288,84.8L287,81.1L285.9,88.6L284.9,90.6L283.9,81.7L282.9,93L281.9,95.8L280.8,83.4L279.8,95.3L278.8,99.1L277.8,85.2L276.7,95.1L275.7,99.4L274.7,86.3L273.6,92.5L272.6,96.6L271.6,86.1L270.6,88.3L269.6,90.9L268.5,84.3L267.5,83.8L266.5,88.8L265.4,86.2L264.4,87L263.4,95.9L262.4,90.7L261.4,88.5L260.3,101.1L259.3,94.5L258.3,88.3L257.2,103L256.2,96.5L255.2,86.6L254.2,101.2L253.2,95.8L252.1,84.2L251.1,96.1L250.1,92.1L249.1,82.1L248,88.9L247,86L246,81.2L244.9,91.1L243.9,93.7L242.9,82L241.9,96.9L240.8,100.5L239.8,84.1L238.8,99.8L237.8,104.7L236.8,86.4L235.7,99.3L234.7,105L233.7,87.9L232.7,95.9L231.6,101.2L230.6,87.6L229.6,90.5L228.6,93.8L227.5,85.3L226.5,84.6L225.5,91L224.4,87.6L223.4,88.7L222.4,100L221.4,93.4L220.3,90.6L219.3,106.5L218.3,98.2L217.3,90.2L216.2,108.8L215.2,100.6L214.2,88L213.2,106.4L212.2,99.6L211.1,85L210.1,99.9L209.1,94.9L208.1,82.4L207,90.9L206,87.3Z"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-bounce)"/>
+</svg>

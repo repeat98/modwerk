@@ -132,9 +132,10 @@ export async function readMcLoad(access: MidiAccessLike, timeoutMs = 2000): Prom
 /** The diagnostics log (base/diag.c): `diag` names its size, `log` reads it 128 bytes at a time from an offset into it
  * and nothing outside it. Its bytes and the log the Octatrack's parser reads from them; null when no unit or no reply,
  * 'unsupported' from a base without the log or without `log` (it refuses either as a bad request). */
-export async function readMcLog(access: MidiAccessLike, timeoutMs = 2000): Promise<{ bytes: Uint8Array; log: DeviceLog | undefined } | 'unsupported' | null> {
+export async function readMcLog(access: MidiAccessLike, timeoutMs = 2000, stop?: () => boolean): Promise<{ bytes: Uint8Array; log: DeviceLog | undefined } | 'unsupported' | null> {
   try {
-    return await withMc(access, timeoutMs, call => readLinkLog(call, 'The Model:Cycles link'))
+    // `stop`: asked before each of the log's blocks, so a page that went away frees the MIDI line within one exchange.
+    return await withMc(access, timeoutMs, call => readLinkLog(!stop ? call : async (cmd, body) => { if (stop()) throw new Error('The log read was stopped.'); return call(cmd, body) }, 'The Model:Cycles link'))
   } catch (error) {
     if (error instanceof McRefused && error.status === BAD_REQUEST) return 'unsupported'
     throw error

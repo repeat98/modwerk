@@ -242,10 +242,13 @@ class Machines:
 def save_part(part, saved):
     """SAVE from the Part menu, on a Part whose working copy equals its saved one: the same bytes, but the closing RELOAD
     then works, which a Part not saved since the boot refuses (SAVE PART FIRST!: every Part after a RAM boot, MKII,
-    20 November 2026). The menu keeps its cursor and stops at RENAME, so UP three times, DOWN twice. True when both
-    copies still equal `saved`."""
-    send('NO w200 savepart')  # FUNC + PART, or the MKI's own gesture (device.mjs partMenu)
-    return part_copy(part) == saved and part_copy(part, saved=True) == saved
+    20 November 2026). The device tool reads the menu's cursor back before YES (device.mjs partMenu). True when both
+    copies still equal `saved` and no other Part's saved copy changed (SAVE ALL is the row below SAVE)."""
+    others = [p for p in range(4) if p != part]
+    before = [part_copy(p, saved=True) for p in others]
+    send('NO w200 savepart')  # FUNC + PART, or the MKI's own gesture
+    return (part_copy(part) == saved and part_copy(part, saved=True) == saved
+            and [part_copy(p, saved=True) for p in others] == before)
 
 
 def refresh_load():
@@ -259,8 +262,10 @@ def restore_part(part, saved, machines=None):
     """The Part as `saved` again, in both copies. RELOAD first (run() saved the Part, so it works after a RAM boot too);
     a Part that was never saved refuses it (SAVE PART FIRST!, nothing changes), so then each slot whose effect differs gets the saved one picked back by name, which brings its
     default knobs back, and with `machines` (a Machines) each track whose machine differs gets the saved one's row: enough
-    for a Part that holds defaults (a cleared one). True when both copies equal `saved`."""
-    send('reload')
+    for a Part that holds defaults (a cleared one). True when both copies equal `saved`. A RELOAD the device tool backs out
+    of (its cursor read-back, as with Kits active) is logged and the picks follow, so run()'s cleanup still runs."""
+    try: send('reload')
+    except RuntimeError as error: log('  RELOAD not chosen:', error)
     if part_copy(part) != saved:
         send('NO w200')  # the SAVE PART FIRST! message
         work = part_copy(part)
@@ -406,7 +411,7 @@ def run(args, pkgs, install, uninstall, selftest=False, inventory=False):
     if 'stopped' not in send('state'): raise SystemExit('Stop the transport first.')
     if not part_saved_equal(): raise SystemExit('The current Part differs from its saved copy: run on one that does not.')
     saved_start = part_copy(mem(PART, 1)[0], saved=True)  # what the reload at the end must bring back, in both copies
-    if not save_part(mem(PART, 1)[0], saved_start): raise SystemExit('Saving the Part, so that RELOAD works at the end, changed it: check the unit.')
+    if not save_part(mem(PART, 1)[0], saved_start): raise SystemExit('Saving the Part, so that RELOAD works at the end, changed it or another Part\'s saved copy: check the unit.')
     before = counters()
     inventory_start = send('inventory').strip() if inventory else None
     start_part, (start_bank, start_pattern) = mem(PART, 1)[0], mem(0x800065bd, 2)
