@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "id": "shatter",
+  "key": "SHATTER",
+  "name": "Shatter",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "0e2ea1dabfafe11aa4ced362cc6f2e0e41890405",
+    "path": "modules/shatter"
+  },
+  "author": {
+    "github": "ilia-murzinov",
+    "credits": [
+      "Ilia Murzinov (@ilia-murzinov), original SHATTER module author.",
+      "Sam Banks, sambanks/octabam source and MIT copyright."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "SHATTER",
+    "family": "Distortion",
+    "summary": "Fold, clip, crush and feed the result back through a tone shelf.",
+    "overview": "SHATTER turns a track into a self-modulating crush effect. Drive and fold the signal, choose hard or soft clipping, then add bit and sample-rate reduction. CHAOS flips the feedback polarity. MIX sets the dry/wet balance, and LIM controls a stereo-linked peak limiter after the mix.",
+    "highlights": [
+      "Shape the input with drive, folding and hard or soft clipping.",
+      "Combine bit-depth and sample-rate reduction with feedback and tone.",
+      "Use CHAOS for changing feedback polarity, or LIM to cap the mixed peak."
+    ],
+    "usage": [
+      "Choose SHATTER in FX2 SETUP on an audio track, then press FX2 for its controls.",
+      "Start with FOLD, CLIP and CRSH low. Raise FDBK for a repeating, changing texture.",
+      "Turn MIX to 0 for dry sound. LIM is off at 0."
+    ]
+  },
+  "controls": [
+    {
+      "name": "DRV",
+      "default": 0,
+      "count": 128,
+      "doc": "Drive before the dirt stages. Output compensation follows the chain.",
+      "labels": null
+    },
+    {
+      "name": "FOLD",
+      "default": 0,
+      "count": 128,
+      "doc": "Wavefolder. 0 is off; higher values fold more with partial output compensation.",
+      "labels": null
+    },
+    {
+      "name": "CLIP",
+      "default": 0,
+      "count": 128,
+      "doc": "Clip threshold. 0 is open; 127 is a brick wall.",
+      "labels": null
+    },
+    {
+      "name": "CRSH",
+      "default": 0,
+      "count": 128,
+      "doc": "Bit-depth and sample-rate reduction together.",
+      "labels": null
+    },
+    {
+      "name": "FDBK",
+      "default": 0,
+      "count": 128,
+      "doc": "Feedback around the fold, clip and crush stages. CHAOS flips its polarity.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "Dry/wet balance. 0 is exact dry when LIM is off.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "count": 3,
+      "doc": "HARD or SOFT clipping, or CHAOS feedback polarity flips.",
+      "labels": [
+        "HARD",
+        "SOFT",
+        "CHAOS"
+      ]
+    },
+    {
+      "name": "TONE",
+      "default": 64,
+      "count": 128,
+      "doc": "Tone shelf in the feedback loop. Lower values are darker.",
+      "labels": null
+    },
+    {
+      "name": "RATE",
+      "default": 64,
+      "count": 128,
+      "doc": "CHAOS polarity-flip rate. Ignored in HARD and SOFT.",
+      "labels": null
+    },
+    {
+      "name": "LIM",
+      "default": 0,
+      "count": 128,
+      "doc": "Stereo-linked peak limiter after MIX. 0 is off; higher values lower the ceiling.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX2",
+    "conflicts": [
+      "analog-bassdrum"
+    ],
+    "uiClaims": [],
+    "limitations": [
+      "Package ec756c7f2f69 passed the scripted unit procedure and 120-second soak on an Octatrack MKII running OS 1.40C. The current deterministic rebuild bfdda27e7438 differs by its DSP init offset and was refused before trial because the base reported busy. Audible quality, Keep/Undo lifecycle and reboot persistence remain unqualified.",
+      "The base refuses SHATTER beside Analog BD until that pairing is reviewed. This restriction is not evidence of an intrinsic DSP collision. Fold, clipping and crush intentionally produce strong harmonics and aliasing at extreme settings; high feedback can leave a tail after input stops."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "2026-12-05",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "552 P words/core; 32 X words/instance; 2,412 ColdFire bytes",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "USB package bfdda27e7438: 552 DSP P words copied to each core, 32 DSP X state words per instance, no delay buffer, and 2,412 ColdFire image bytes including code and data. Eight instances use 768 bytes of DSP X state. The ColdFire widget callback peaks at 76 bytes of additional stack: 44 saved-register bytes, seven 4-byte arguments plus the call return for STOCK_WIDGET. No module heap or BSS; the UI scratch data is included in the 2,412-byte image. Stock memory and base-owned stacks are excluded. DSP hardware canaries were not measured.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "223 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "cycle-scan models the SOFT/max path at 396.44 DSP56300 cycles/sample, including 39.5 modeled stalls, from 222.88 executed instructions/sample. It scans 12 knob configurations using a deterministic input at 0.3 full scale. This is a manual-based model, not chip timing or a proof for every signal-dependent branch. The native Octabam build separately counts 238 cycles/sample. See TESTING.md.",
+      "source": "evidence/performance.json"
+    },
+    "impact": {
+      "conditions": "Per active FX2 insert at high drive, fold, crush, feedback and limiter settings with changing controls. Native Octabam's exact build reports 238 cycles/sample per instance and 494 DSP program words per core; these are source-build estimates, not Modwerk hardware measurements.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "No audio work runs on ColdFire. Its code clones the effect descriptor and supplies the panel controls; it has no per-frame DSP callback.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "source-estimate",
+        "rationale": "The pinned native build counts 238 cycles/sample for one insert, close to the native worst-case SPRING REV reference. Four FX2 instances account for 952 counted cycles/sample on one core before stock work; no chip contention or Modwerk base cost is included.",
+        "source": "TESTING.md"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "The pinned native build uses 494 DSP program words per core, a shared 128-word FOLD table per core, and 32 X-state words per instance. It allocates no audio buffer or delay line. Modwerk package and loader extents remain unmeasured.",
+        "source": "TESTING.md"
+      }
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-05",
+      "conditions": "A02 Part 2; A01 medium, six tracks trigs every four steps, STATIC samples T2/T5; base development twin 880958086c8fe3f1, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 34.1 % before, 33.9 % installed and used nowhere, 34 % on T1 FX2; CPU meter 53.7 % before, 50 % at rest, 50 % in use.",
+      "source": "evidence/cpu-price.json"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Native and Modwerk DSP checks, deterministic packaging, native stress, the scripted unit procedure, 120-second soak, unit cost admission and manual MODE selection passed for package ec756c7f2f69. Rebuilt package bfdda27e7438 was tried after a unit reboot; the base again refused before trial because it could not confirm the installed module-set identity. A02 Part 2 stayed clean and dirty Part1 stayed unchanged. Exact release memory, refreshed-package hardware proof, and submitter checks remain open.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "8a684f20709b156bb9f30ae4f526f700848a0f5d",
+    "gates": [
+      "Retry the full unit procedure on package bfdda27e7438896ebd34c5924e191078666fb0a9c92a00d665eef08266ac516f after the base can confirm its installed module-set identity.",
+      "Complete cycle-bound conditions and exact memory accounting, including stack and shared allocation bounds.",
+      "Complete remaining manual and submitter checks: audio listening, Keep/Undo lifecycle, MIDI/scenes/recording, persistence, and companion coexistence.",
+      "Review the declared Analog BD conflict; the current base refuses the pairing."
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "9a6b08bccac783642a5c94d156d17d92c1347c1788ff748540349e2572c0ec1b",
+      "cycles": [
+        {
+          "processor": "dsp",
+          "worstCase": 397,
+          "maxConfiguration": 1588,
+          "maxInstances": 8,
+          "budget": 3120,
+          "unit": "cycles/sample",
+          "method": "emulator",
+          "conditions": {
+            "parameterExtremes": "cycle-scan record: 12 configurations. Dearest SOFT/max measured 222.88 instructions/sample and modeled 396.44 cycles/sample, including 39.5 modeled stalls; rounded up to 397. Native Octabam make cycles separately reports 238 cycles/sample. These results use different methods.",
+            "parameterModulation": "Native stress project used 8 tracks, 3 LFOs per track, 12 locked FX2 controls, 1,024 trigs and 20,944 parameter-lock bytes. Native stress rendered 2,500 frames without hangs or silent output. The hardware procedure changed knobs and Parts on the earlier package. MIDI CC and scene modulation were not tested; each reaches the DSP through the same block parameter words.",
+            "modeSwitching": "HARD, SOFT and CHAOS are DSP parameter states; cycle-scan covers mode settings. MODE changes do not call init. Manual hardware selection of all three modes passed on package ec756c7f; twelve Part switches passed in its scripted trial. The rebuilt package did not start.",
+            "maxLoad": "Four instances per core, eight total: 4 x 397 = 1,588 modeled cycles/sample per core against the 3,120-cycle core budget, before stock work and contention. Native stress covered four instances per core. The earlier package ran all eight instances on hardware; the rebuilt package has not.",
+            "inputConditions": "The cycle model used a deterministic 0.3-full-scale input. verify.py separately checks silence, high drive and feedback, CHAOS, limiter behavior, rail bounds and exact dry output. Those signal tests do not measure cycle cost. Full-scale signal-dependent cycle paths remain unqualified."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "DSP P program on DSP core 0, including SHATTER code and FOLD table",
+            "space": "dsp-p",
+            "words": 552,
+            "wordBits": 24,
+            "bytes": 1656,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP P program on DSP core 1, including SHATTER code and FOLD table",
+            "space": "dsp-p",
+            "words": 552,
+            "wordBits": 24,
+            "bytes": 1656,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP X state per instance",
+            "space": "dsp-x",
+            "words": 32,
+            "wordBits": 24,
+            "bytes": 96,
+            "scope": "instance"
+          },
+          {
+            "name": "ColdFire package image and data, including 64-byte UI scratch",
+            "space": "cpu-ram",
+            "words": 2412,
+            "wordBits": 8,
+            "bytes": 2412,
+            "scope": "shared"
+          },
+          {
+            "name": "Peak module-added widget callback stack: 44 saved-register bytes, 28 argument bytes and 4 call-return bytes",
+            "space": "cpu-ram",
+            "words": 76,
+            "wordBits": 8,
+            "bytes": 76,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 96,
+        "sharedBytes": 5800,
+        "maxInstances": 8,
+        "totalBytes": 6568,
+        "conditions": "Package header bfdda27e7438 reports 552 DSP P words per core, 32 X-state words per instance, 2,412 ColdFire image bytes, zero BSS and zero delay-buffer words. The UI assembly reserves 44 bytes for 11 saved registers, then at most 28 argument bytes and a 4-byte return address at STOCK_WIDGET, for 76 bytes of module-added stack. Internal helpers nest at most one return address and stay below that peak. DSP code has no subroutine stack use; its DO loops use the hardware loop stack. No module heap, DSP Y allocation, external buffer or additional scratch exists. DSP state bounds are checked by verify.py through r7+$1f. Base-owned and stock memory are excluded; hardware canaries were not measured.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "ec756c7f2f6974f32cdb7649ff869ba633604ebe1c4ae39a86bb68b48d724220",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-05",
+        "tester": "ilia-murzinov",
+        "sourceRevision": "8a684f20709b156bb9f30ae4f526f700848a0f5d",
+        "imageSha256": "ec756c7f2f6974f32cdb7649ff869ba633604ebe1c4ae39a86bb68b48d724220",
+        "summary": "On an Octatrack MKII, 2026-12-05, package ec756c7f2f69 passed the recorded scripted procedure, 120-second soak, unit cost admission and manual MODE selection. Package bfdda27e7438 was retried after reboot but the base refused before trial because it could not confirm the installed module-set identity.",
+        "limitations": [
+          "This hardware report covers ec756c7f2f69 only; bfdda27e7438 did not start.",
+          "Keep/Undo, power-cycle persistence, audio listening, MIDI/scenes/recording and Analog BD coexistence were not tested.",
+          "See TESTING.md for exact package hashes, setup, results and remaining coverage."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Select an audio track and choose SHATTER in FX2 SETUP.",
+            "Raise FOLD or CRSH to add strong harmonics or stepped, reduced-rate sound.",
+            "Raise FDBK and choose CHAOS for a changing feedback texture. Turn MIX to 0 for dry sound, or select NONE in FX2 SETUP to remove SHATTER."
+          ]
+        },
+        "screenshots": [
+          "media/controls.png",
+          "media/setup.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "SHATTER is ported from sambanks/octabam at the pinned commit. The original full MIT notice and copyright are retained in upstream/LICENSE and LICENSE. The original module author is credited above."
+  },
+  "media": [
+    {
+      "path": "media/controls.png",
+      "captureType": "hardware",
+      "credit": "Ilia Murzinov (USB LCD capture on his MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "SHATTER controls on FX2: DRV, FOLD, CLIP, CRSH, FDBK and MIX.",
+      "alt": "Octatrack FX2 controls page showing SHATTER, with DRV, FOLD, CLIP, CRSH, FDBK and MIX.",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "setup": "Octatrack MKII on OS 1.40C, RAM-booted Modwerk development twin 880958086c8fe3f1; package ec756c7f2f6974f32cdb7649ff869ba633604ebe1c4ae39a86bb68b48d724220 kept for capture; bank B pattern 02, Part 2, T1 FX2 selected; LCD read over USB.",
+        "imageSha256": "18553d9883dd09a4a0363e4ba41b9053bdb6012c63cb892cec8d6a81adcd07c3"
+      }
+    },
+    {
+      "path": "media/setup.png",
+      "captureType": "hardware",
+      "credit": "Ilia Murzinov (USB LCD capture on his MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "SHATTER selected in FX2 SETUP; MODE, TONE, RATE and LIM appear on its setup controls.",
+      "alt": "Octatrack FX2 SETUP with SHATTER selected and controls MODE, TONE, RATE and LIM.",
+      "otUi": {
+        "page": "FX2 SETUP",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "setup": "Octatrack MKII on OS 1.40C, RAM-booted Modwerk development twin 880958086c8fe3f1; package ec756c7f2f6974f32cdb7649ff869ba633604ebe1c4ae39a86bb68b48d724220 kept for capture; bank B pattern 02, Part 2, SHATTER selected in T1 FX2 SETUP; LCD read over USB.",
+        "imageSha256": "18553d9883dd09a4a0363e4ba41b9053bdb6012c63cb892cec8d6a81adcd07c3"
+      }
+    }
+  ],
+  "access": {
+    "location": "FX2 SETUP on an audio track, then the FX2 control page",
+    "steps": [
+      "Select an audio track and hold [FUNC] while pressing [FX2] to open FX2 SETUP.",
+      "Turn LEVEL to SHATTER and press [YES]. Press [FX2] for DRV, FOLD, CLIP, CRSH, FDBK and MIX.",
+      "Hold [FUNC] and press [FX2] to open FX2 SETUP again. Adjust MODE, TONE, RATE and LIM in the right-side controls."
+    ],
+    "screenshots": [
+      "media/controls.png",
+      "media/setup.png"
+    ]
+  }
+}
