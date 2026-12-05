@@ -10,10 +10,11 @@ technique built from one-pole filters and the cubic c + W (c - c^3):
     TUBE   a biased single soft stage (even harmonics), which SAG squashes and blooms with the level
 
 Per channel: the input (halved) through TIGHT's high-pass, the mode's pre-emphasis band (a one-pole band added
-back), the drive, the stage(s), a three-band EQ split around MIDF (low, mid, high at LOW, MID and HIGH x the mode's
-voicing; PRES lifts the highs), a one-pole cabinet roll-off (PRES opens it), a DC blocker, the gate, LEVL and MIX
-against the dry. Knob values glide to their targets over a call. A MODE change fades the effect out over one call
-and back in over the next. No product's code, tables or names.
+back), a band-limit into the clipper that narrows as GAIN rises, the drive, the stage(s), a three-band EQ split around
+MIDF (low, mid, high at LOW, MID and HIGH x the mode's voicing; PRES lifts the highs), a two-pole cabinet roll-off (PRES
+opens it), LEVL, a DC blocker after it (the biased voicings), the gate, and MIX against the dry. LEVL, MIX and the gate
+glide to their targets over a call. A MODE change fades the effect out and swaps the voicing once it is silent. No
+product's code, tables or names.
 """
 import math
 
@@ -36,38 +37,30 @@ def q23(v):
     return round(v * Q) & 0xffffff
 
 
-def fit(f0, f1, n=200):
-    """Least-squares quadratic in t of onepole(f0 (f1/f0)^t), t in [0, 1]: (P0, P1, P2)."""
-    ts = [i / n for i in range(n + 1)]
-    ys = [onepole(f0 * (f1 / f0) ** t) for t in ts]
-    m = [[sum(t ** (i + j) for t in ts) for j in range(3)] + [sum(y * t ** i for t, y in zip(ts, ys))] for i in range(3)]
-    for c in range(3):
-        p = max(range(c, 3), key=lambda r: abs(m[r][c]))
-        m[c], m[p] = m[p], m[c]
-        for r in range(3):
-            if r != c:
-                f = m[r][c] / m[c][c]
-                m[r] = [a - f * b for a, b in zip(m[r], m[c])]
-    return tuple(q23(m[i][3] / m[i][i]) for i in range(3))
-
-
-# Knob curves: TIGHT's high-pass from 20 Hz to 900 Hz; MIDF's centre from 200 Hz to 3 kHz, the EQ's splits at it / 2.2
+# Knob sweeps: TIGHT's high-pass from 20 Hz to 900 Hz; MIDF's centre from 200 Hz to 3 kHz, the EQ's splits at it / 2.2
 # and x 2.2.
-TIGHT_FIT = fit(20, 900)
-SPLIT_LO = fit(200 / 2.2, 3000 / 2.2)
-SPLIT_HI = fit(200 * 2.2, 3000 * 2.2)
+def sweep(f0, f1, n):
+    """A knob's sweep as k0 + (k1 - k0) t^n: exact at both ends (the README's figures), n chosen for the closest fit
+    to an even sweep in Hz between them."""
+    return (q23(onepole(f0)), q23(onepole(f1) - onepole(f0)), n)
+
+
+TIGHT_FIT = sweep(20, 900, 3)
+SPLIT_LO = sweep(200 / 2.2, 3000 / 2.2, 2)
+SPLIT_HI = sweep(200 * 2.2, 3000 * 2.2, 2)
 KD = q23(onepole(10))       # the DC blocker
-LV = 0x400000               # LEVL: (v/128)^2 x 0.5 x 8, so 64 is x 1 and 127 about x 3.9
+LV = 0x200000               # LEVL: v/128 x 0.25 x 8, so 64 is x 1 and 127 about x 2 (+6 dB)
 GATE_MAX = q23(0.12)        # GATE 127's threshold on the level follower
 SAG_G = 0x600000            # SAG 127 at full level takes 0.75 of the drive away
-SAG_B = 0x400000            # and shifts the bias by 0.5 x the level
-PRES_H = q23(0.35)          # PRES 127 adds this to the high band's gain (/2)
+SAG_B = 0x400000            # and, on TUBE (SB_ON), shifts the bias by 0.5 x the level
+PRES_H = q23(0.35 / 2)      # PRES 127 adds this to the high band's gain (/4, so HIGH and PRES never saturate)
 KB0 = q23(onepole(12000))   # the band into the clipper: 12 kHz at GAIN 0, narrowing to 5 kHz at 127 (less fizz)
 KBR = q23(onepole(12000) - onepole(5000))
-HOLD = 128                  # the gate holds open this many calls (about 46 ms) after the level falls below half
+HOLD = 2048                 # the gate holds open this many samples (about 46 ms) after the level falls below half
 
 # Mode constants, offset -> word, as engine.asm's dbmd stores them.
 KPL, KPH, PB, G0, G1, W, BIAS, G2, VL, VM, VH, KC0, KCR = range(0x40, 0x4d)
+SB_ON = 0x4e                # the mode's share of SAG's bias shift: TUBE whole, the others none (they stay symmetric)
 _MODE = {
     # pre-band lo/hi Hz, band x, drive G0/G1, W, bias, stage 2 (/256), voicing L/M/H (x2), cabinet Hz at PRES 0 / 127
     0: dict(pl=500, ph=4000, pb=0.15, g0=0.02, g1=0.25, w=0.05, bias=0.0, g2=0, vl=0.5, vm=0.55, vh=0.5, c0=5500, c1=9500),
@@ -79,8 +72,8 @@ MODES = {}
 for _m, _d in _MODE.items():
     MODES[_m] = {KPL: q23(onepole(_d["pl"])), KPH: q23(onepole(_d["ph"])), PB: q23(_d["pb"]), G0: q23(_d["g0"]),
                  G1: q23(_d["g1"]), W: q23(_d["w"]), BIAS: q23(_d["bias"]), G2: (_d["g2"] << 16) & 0xffffff,
-                 VL: q23(_d["vl"]), VM: q23(_d["vm"]), VH: q23(_d["vh"]), KC0: q23(onepole(_d["c0"])),
-                 KCR: q23(onepole(_d["c1"]) - onepole(_d["c0"]))}
+                 VL: q23(_d["vl"] / 2), VM: q23(_d["vm"] / 2), VH: q23(_d["vh"] / 2), KC0: q23(onepole(_d["c0"])),
+                 KCR: q23(onepole(_d["c1"]) - onepole(_d["c0"])), SB_ON: SAG_B if _m == 3 else 0}
 
 # ---- the fixed-point model -------------------------------------------------
 
@@ -124,10 +117,12 @@ def curve(a, w):
     return ld(c) + mpy(w, t)
 
 
-def quad(t, p):
-    """P0 + P1 t + P2 t^2."""
-    a = mpy(t, p[1]) + ld(p[0])
-    return lim(mac(a, lim(mpy(t, t)), p[2]))
+def sweep_k(t, p):
+    """k0 + d t^n (n 2 or 3), from a sweep()."""
+    tn = lim(mpy(t, t))
+    if p[2] == 3:
+        tn = lim(mpy(t, tn))
+    return lim(mpy(tn, p[1]) + ld(p[0]))
 
 
 # State, X:(r7+...). Per channel at base 0 (left) or $10 (right): +0/+1 TIGHT's low-pass (48-bit), +2 the pre band's
@@ -146,6 +141,7 @@ class Model:
     def mode(self, m):
         x = self.x
         x[0x36] = m
+        x[0x09] = x[0x0a] = x[0x19] = x[0x1a] = 0                                  # the DC blockers start clean
         for off, word in MODES[m].items():
             x[off] = s24(word)
 
@@ -164,8 +160,9 @@ class Model:
             self.mode(m)
             x[0x37] = 0
         elif x[0x37]:
-            self.mode(m)
-            x[0x37] = 0
+            if x[0x28] <= 0:                                                      # faded out: swap now
+                self.mode(m)
+                x[0x37] = 0
         elif m != x[0x36]:
             x[0x37] = 1
         # the level follower: the last call's peak, a quarter of the way up, a 32nd down
@@ -180,13 +177,13 @@ class Model:
         lo = lim(mpy(sq(k[1]), x[VL]))
         mid = lim(mpy(sq(k[2]), x[VM]))
         high = lim(mpy(sq(k[3]), x[VH]) + mpy(pres, PRES_H))
-        lvl = 0 if x[0x37] else lim(mpy(sq(k[4]), LV))
+        lvl = 0 if x[0x37] else lim(mpy(k[4], LV))
         mix = 0x7fffff if k[5] >= 0x7f0000 else k[5]
-        x[0x30] = quad(tight, TIGHT_FIT)
-        x[0x31] = quad(midf, SPLIT_LO)
-        x[0x32] = quad(midf, SPLIT_HI)
+        x[0x30] = sweep_k(tight, TIGHT_FIT)
+        x[0x31] = sweep_k(midf, SPLIT_LO)
+        x[0x32] = sweep_k(midf, SPLIT_HI)
         x[0x33] = lim(mpy(pres, x[KCR]) + ld(x[KC0]))
-        x[0x34] = lim(mpy(env, lim(mpy(sag, SAG_B))) + ld(x[BIAS]))           # SAG blooms the bias with the level
+        x[0x34] = lim(mpy(env, lim(mpy(sag, x[SB_ON]))) + ld(x[BIAS]))        # SAG blooms TUBE's bias with the level
         x[0x35] = lim(curve(ld(x[0x34]), x[W]))
         # the gate: open (1) with GATE 0 or the follower above its threshold, else shut
         x[0x3b] = lim(mpy(sq(gate), GATE_MAX))
@@ -195,7 +192,7 @@ class Model:
         if env > x[0x3b]:
             x[0x2f] = HOLD
         elif x[0x2f] > 0 and not env > (x[0x3b] >> 1):
-            x[0x2f] -= 1
+            x[0x2f] = max(x[0x2f] - n, 0)
         g = 0x7fffff if (gate == 0 or x[0x2f] > 0) else 0
         x[0x20], x[0x22], x[0x24], x[0x26] = drive, lo, mid, high
         tg = (lvl, mix, g)
@@ -248,15 +245,13 @@ class Model:
         e = mpy(el, x[0x22])
         e = mac(e, lim(ld(eh) - ld(el)), x[0x24])
         e = mac(e, lim(ld(q) - ld(eh)), x[0x26])
-        e = lim(w56(e << 3))                                                      # the EQ, x8
+        e = lim(w56(e << 4))                                                      # the EQ, x16
         c = self.op24(b + 8, e, x[0x33])                                          # the cabinet: two poles, 12 dB/oct
         c = self.op24(b + 3, c, x[0x33])
-        if x[G2]:                                                                  # symmetric: no DC to block
-            y = c
-        else:
-            dc = self.op48(b + 9, c, KD)
-            y = lim(ld(c) - ld(dc))
-        wet = lim(w56(mpy(lim(mpy(y, x[0x28])), x[0x2c]) << 3))                    # LEVL x8, the gate
+        v = lim(w56(mpy(c, x[0x28]) << 3))                                        # LEVL x8 (it may clip)
+        if not x[G2]:                                                              # biased: block the DC after the
+            v = lim(ld(v) - ld(self.op48(b + 9, v, KD)))                          # level, so clipping adds none
+        wet = lim(mpy(v, x[0x2c]))                                                 # the gate
         return lim(ld(x[b + 0xb]) + mpy(lim(ld(wet) - ld(x[b + 0xb])), x[0x2a]))  # MIX
 
 

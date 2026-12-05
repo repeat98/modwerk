@@ -125,6 +125,8 @@ def main():
         long_n = 16 * 900
         ll, lr = G.noise(long_n, 0.5, 4), G.noise(long_n, 0.5, 5)
         same("2 MODE changed while playing: the fade and the swap", G.Instance(ll, lr, rows=rows_mode_changes()))
+        same("2 MODE changed with a trig split every block: the swap waits for the fade", G.Instance(ll, lr, rows=rows_mode_changes()),
+             split=5)
         burst = [v if (i // 4000) % 2 == 0 else v // 200 for i, v in enumerate(nl)]
         gk = tuple(100 if i == 9 else v for i, v in enumerate(R.DEFAULTS))
         same("2 GATE 100 on loud and near-silent stretches: the gate shuts and opens", G.Instance(burst, burst, knobs=gk))

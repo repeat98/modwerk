@@ -52,7 +52,7 @@ MODULE = Module(
         Param(b"HIGH", D["HIGH"], 128, active=True, formatter=P,
               doc="the highs after the drive: 64 the voicing's own, 0 none, 127 about +12 dB"),
         Param(b"LEVL", D["LEVL"], 128, active=True, formatter=P,
-              doc="output level: 64 about the dry track's, 127 about +12 dB"),
+              doc="output level: 64 about the dry track's, 127 about +6 dB"),
         Param(b"MIX", D["MIX"], 128, active=True, formatter=P,
               doc="dry/distorted blend; 127 the distortion alone"),
         Param(b"MODE", D["MODE"], 4, active=True, formatter=S, labels=_ref.MODE_NAMES,
@@ -66,7 +66,7 @@ MODULE = Module(
         Param(b"PRES", D["PRES"], 128, active=True, formatter=P,
               doc="presence: lifts the highs and opens the cabinet roll-off for more bite"),
         Param(b"SAG", D["SAG"], 128, active=True, formatter=P,
-              doc="squash and bloom: loud notes drive less and (one-stage voicings) shift the bias, like a tube amp"),
+              doc="squash and bloom: loud notes drive less and, on TUBE, shift the bias, like a tube amp"),
     ),
 
     dsp=DspSection(

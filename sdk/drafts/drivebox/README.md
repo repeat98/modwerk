@@ -20,14 +20,14 @@ TIGHT cuts the lows before the drive, GAIN pushes the stages, LOW, MID and HIGH 
 | Main | B | LOW | 0-127 | 64 | The lows after the drive: 64 the voicing's own, 0 none, 127 about +12 dB. |
 | Main | C | MID | 0-127 | 64 | The mids around MIDF: 64 the voicing's own, 0 scooped out, 127 about +12 dB. |
 | Main | D | HIGH | 0-127 | 64 | The highs after the drive: 64 the voicing's own, 0 none, 127 about +12 dB. |
-| Main | E | LEVL | 0-127 | 64 | Output level: 64 about the dry track's, 127 about +12 dB. |
+| Main | E | LEVL | 0-127 | 64 | Output level: 64 about the dry track's, 127 about +6 dB. |
 | Main | F | MIX | 0-127 | 127 | Dry/distorted blend. 127 is the distortion alone. |
 | Setup | A | MODE | CRNCH, SAW, METAL, TUBE | CRNCH | The voicing (above). |
 | Setup | B | MIDF | 0-127 | 64 | The mid band's centre, 200 Hz to 3 kHz. LOW and HIGH sit below and above it. |
 | Setup | C | TIGHT | 0-127 | 32 | Cuts the lows before the drive, 20 Hz to 900 Hz, for a tighter, less flubby distortion. |
 | Setup | D | GATE | 0-127 | 0 | Noise gate: silences the distortion's hiss between notes. 0 is off. |
 | Setup | E | PRES | 0-127 | 32 | Presence: lifts the highs and opens the cabinet roll-off for more bite. |
-| Setup | F | SAG | 0-127 | 0 | Squash and bloom: loud notes drive less and, on CRNCH and TUBE, shift the bias, like a tube amp. |
+| Setup | F | SAG | 0-127 | 0 | Squash and bloom: loud notes drive less and, on TUBE, shift the bias, like a tube amp. |
 
 ## Usage
 
@@ -46,6 +46,9 @@ Select an audio track, hold FUNC and press FX1 (or FX2), turn LEVEL to DRIVEBOX 
 - FX1 or FX2, any audio track. Buffer-free: no delay line.
 - With GATE at 0, silence in gives exact silence out.
 - Knob moves glide over a call (16 samples) for LEVL, MIX and the gate; GAIN and the EQ step once a call.
+- A MODE change fades the effect out and swaps the voicing once it is silent, then fades back in.
+- Driven hard it aliases (a bright, gritty edge on high notes), as heavy digital distortion does; the band-limit into the clipper and the two-pole cabinet soften it. TUBE with SAG high leaves a little DC on loud high notes.
+- Cost: at most 377.9 executed DSP instructions a sample in dsp_host, 1.20x stock SPRING REV.
 - It prefers effect id 10, as Fuzzbox, Glitchbox, Loopbox, Grainbox and Cassettebox do. Over USB the base gives each its own id; in a card set only one of them fits.
 
 ## Tests and measurements
@@ -62,5 +65,5 @@ None yet.
 
 ## Develop
 
-- Hear it: `npm run module:dev -- drivebox --cycles 377 --cycles-kind executed --state 80 --buffer 0 --slots both`.
+- Hear it: `npm run module:dev -- drivebox --cycles 378 --cycles-kind executed --state 80 --buffer 0 --slots both`.
 - Check it: `npm run module:doctor -- --draft drivebox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`. `engine.asm` is written by `gen_engine.py` from `reference.py`: edit those, not the engine.

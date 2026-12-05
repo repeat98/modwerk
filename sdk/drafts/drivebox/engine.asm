@@ -15,17 +15,17 @@
 ; 16-23), SAG slot 11 (r6+$e 8-15).
 ; Once a call: the level follower (the last call's peak, a quarter up, a 32nd down), each knob's target and a step a
 ; sample a 16th of the way to it (the gate's opens in a 16th, closes a 512th); a MODE change zeroes LEVL's target for
-; one call and swaps the constants at the next.
+; until its run reaches nothing, then swaps the constants (and clears the DC blockers).
 ;
 ; State (X, offsets from r7; init clears $00..$4f):
 ;   channel block, L at $00, R at $10: +0/+1 TIGHT's low-pass, +2 the pre band's low one-pole, +4 its high one,
 ;     +5 the EQ's low split, +7 its high split, +8 and +3 the cabinet's poles, +9/+a the DC blocker, +b the dry,
 ;     +c the band into the clipper
 ;   once a call: $20 the drive, $22 low, $24 mid, $26 high; runs (value, step a sample): $28 LEVL, $2a MIX, $2c the gate
-;   $2e the clipper band's k, $2f the gate's hold
+;   $2e the clipper band's k, $2f the gate's hold (samples)
 ;   $30 TIGHT's k, $31/$32 the split's k, $33 the cabinet's k, $34 the bias, $35 its curve, $36 the mode in use,
 ;   $37 a change pending, $38 seeded, $39 the level follower, $3a the call's peak, $3b the gate's threshold,
-;   $3c SAG, $3d PRES, $3e GATE, $3f MODE (scratch), $40-$4c the mode's constants, $4d scratch
+;   $3c SAG, $3d PRES, $3e GATE, $3f MODE (scratch), $40-$4c and $4e the mode's constants, $4d scratch
 ; Nothing above $4f is touched. Every product is the signed mpy/mac x0,y1 form. Labels are db and two characters.
 ; CYCLES_FORWARD_BRANCHES
 init:
@@ -62,13 +62,18 @@ proc:
         asl     #8,a,a
         move    a1,x0
         move    x0,x:(r7+$3e)
-; the mode: at the first call at once; a change fades LEVL out this call and swaps at the next
+; the mode: at the first call at once; a change fades LEVL out and swaps once its run has reached nothing
         move    x:(r7+$38),a
         tst     a
         beq     dbm1
         move    x:(r7+$37),a
         tst     a
-        bne     dbm1
+        beq     dbm2
+        move    x:(r7+$28),a
+        tst     a
+        bgt     dbm9
+        bra     dbm1
+dbm2:
         move    x:(r7+$3f),a
         move    x:(r7+$36),x0
         cmp     x0,a
@@ -104,46 +109,43 @@ dbe2:
         move    x:(r6+$d),a
         and     #>$7f0000,a
         move    a1,x0
-        move    x0,x1
-        move    #>$f76c48,y1
+        move    x0,y1
         mpy     x0,y1,a
-        move    #>$015010,y0
-        add     y0,a
+        move    a,x1
         move    x1,y1
-        mpy     x0,y1,b
-        move    b,x0
-        move    #>$152d1d,y1
-        mac     x0,y1,a
+        mpy     x0,y1,a
+        move    a,x1
+        move    x1,x0
+        move    #>$0f0a4e,y1
+        mpy     x0,y1,a
+        move    #>$005d3d,y0
+        add     y0,a
         move    a,x:(r7+$30)
         move    x:(r6+$c),a
         and     #>$00ff00,a
         asl     #8,a,a
         move    a1,x0
-        move    x0,x1
-        move    #>$fc0754,y1
+        move    x0,y1
         mpy     x0,y1,a
-        move    #>$02688f,y0
+        move    a,x1
+        move    x1,x0
+        move    #>$14f464,y1
+        mpy     x0,y1,a
+        move    #>$01a5b0,y0
         add     y0,a
-        move    x1,y1
-        mpy     x0,y1,b
-        move    b,x0
-        move    #>$172b84,y1
-        mac     x0,y1,a
         move    a,x:(r7+$31)
         move    x:(r6+$c),a
         and     #>$00ff00,a
         asl     #8,a,a
         move    a1,x0
-        move    x0,x1
-        move    #>$06b63f,y1
+        move    x0,y1
         mpy     x0,y1,a
-        move    #>$08d03a,y0
+        move    a,x1
+        move    x1,x0
+        move    #>$463d20,y1
+        mpy     x0,y1,a
+        move    #>$07c724,y0
         add     y0,a
-        move    x1,y1
-        mpy     x0,y1,b
-        move    b,x0
-        move    #>$3e46b4,y1
-        mac     x0,y1,a
         move    a,x:(r7+$32)
         move    x:(r7+$3d),x0
         move    x:(r7+$4c),y1
@@ -151,9 +153,9 @@ dbe2:
         move    x:(r7+$4b),y0
         add     y0,a
         move    a,x:(r7+$33)
-; the bias: BIAS + the follower x SAG x SAG_B; its curve
+; the bias: BIAS + the follower x SAG x the mode's SAG share (TUBE's); its curve
         move    x:(r7+$3c),x0
-        move    #>$400000,y1
+        move    x:(r7+$4e),y1
         mpy     x0,y1,a
         move    a,y1
         move    x:(r7+$39),x0
@@ -233,17 +235,14 @@ dbe2:
         move    x:(r7+$4a),y1
         mpy     x0,y1,a
         move    x:(r7+$3d),x0
-        move    #>$2ccccd,y1
+        move    #>$166666,y1
         mac     x0,y1,a
         move    a,x:(r7+$26)
-; LEVL: knob^2 x LV, none while a mode change is pending
+; LEVL: knob x LV, none while a mode change is pending
         move    x:(r6+$4),a
         and     #>$7fffff,a
         move    a1,x0
-        move    x0,y1
-        mpy     x0,y1,a
-        move    a,x0
-        move    #>$400000,y1
+        move    #>$200000,y1
         mpy     x0,y1,a
         move    a,x0
         move    x:(r7+$37),b
@@ -295,7 +294,7 @@ db02:
         move    x:(r7+$3b),y0
         cmp     y0,a
         ble     dbh1
-        move    #>128,x0
+        move    #>2048,x0
         move    x0,x:(r7+$2f)
         bra     dbh9
 dbh1:
@@ -308,7 +307,10 @@ dbh1:
         move    x:(r7+$39),a
         cmp     y0,a
         bgt     dbh9
-        sub     #>$1,b
+        move    n7,x0
+        move    #>$0,y0
+        sub     x0,b
+        tlt     y0,b
         move    b1,x:(r7+$2f)
 dbh9:
 ; the gate: open with GATE 0 or while held; opens in a 16th, closes in a 512th
@@ -386,8 +388,13 @@ dbtt:
         nop
         rts
 
-; The mode's constants, from the select at $3f; $36 the mode in use.
+; The mode's constants, from the select at $3f; $36 the mode in use; the DC blockers start clean.
 dbmd:
+        clr     a
+        move    a,x:(r7+$09)
+        move    a,x:(r7+$0a)
+        move    a,x:(r7+$19)
+        move    a,x:(r7+$1a)
         move    x:(r7+$3f),x0
         move    x0,x:(r7+$36)
         move    x0,a
@@ -410,16 +417,18 @@ dbmd:
         move    x0,x:(r7+$46)
         move    #>$000000,x0
         move    x0,x:(r7+$47)
-        move    #>$400000,x0
+        move    #>$200000,x0
         move    x0,x:(r7+$48)
-        move    #>$466666,x0
+        move    #>$233333,x0
         move    x0,x:(r7+$49)
-        move    #>$400000,x0
+        move    #>$200000,x0
         move    x0,x:(r7+$4a)
         move    #>$458930,x0
         move    x0,x:(r7+$4b)
         move    #>$1965e2,x0
         move    x0,x:(r7+$4c)
+        move    #>$000000,x0
+        move    x0,x:(r7+$4e)
         rts
 db03:
         move    #>$000001,y0
@@ -441,16 +450,18 @@ db03:
         move    x0,x:(r7+$46)
         move    #>$080000,x0
         move    x0,x:(r7+$47)
-        move    #>$733333,x0
+        move    #>$39999a,x0
         move    x0,x:(r7+$48)
-        move    #>$2ccccd,x0
+        move    #>$166666,x0
         move    x0,x:(r7+$49)
-        move    #>$6ccccd,x0
+        move    #>$366666,x0
         move    x0,x:(r7+$4a)
         move    #>$498e4d,x0
         move    x0,x:(r7+$4b)
         move    #>$17a6d0,x0
         move    x0,x:(r7+$4c)
+        move    #>$000000,x0
+        move    x0,x:(r7+$4e)
         rts
 db04:
         move    #>$000002,y0
@@ -472,16 +483,18 @@ db04:
         move    x0,x:(r7+$46)
         move    #>$0c0000,x0
         move    x0,x:(r7+$47)
-        move    #>$4ccccd,x0
+        move    #>$266666,x0
         move    x0,x:(r7+$48)
-        move    #>$400000,x0
+        move    #>$200000,x0
         move    x0,x:(r7+$49)
-        move    #>$4ccccd,x0
+        move    #>$266666,x0
         move    x0,x:(r7+$4a)
         move    #>$4d4ca7,x0
         move    x0,x:(r7+$4b)
         move    #>$17ff3e,x0
         move    x0,x:(r7+$4c)
+        move    #>$000000,x0
+        move    x0,x:(r7+$4e)
         rts
 db05:
         move    #>$055b15,x0
@@ -500,16 +513,18 @@ db05:
         move    x0,x:(r7+$46)
         move    #>$000000,x0
         move    x0,x:(r7+$47)
-        move    #>$466666,x0
+        move    #>$233333,x0
         move    x0,x:(r7+$48)
-        move    #>$400000,x0
+        move    #>$200000,x0
         move    x0,x:(r7+$49)
-        move    #>$39999a,x0
+        move    #>$1ccccd,x0
         move    x0,x:(r7+$4a)
         move    #>$3c9564,x0
         move    x0,x:(r7+$4b)
         move    #>$1a78c1,x0
         move    x0,x:(r7+$4c)
+        move    #>$400000,x0
+        move    x0,x:(r7+$4e)
         rts
 
 ; One channel, one stage (CRNCH, TUBE): in x:(r0), state at r5, out in a.
@@ -601,7 +616,7 @@ dbch:
         sub     y0,a
         asr     #2,a,a
         move    a,x1
-; the EQ: low (below the low split), mid (between), high (above), at their gains, x8
+; the EQ: low (below the low split), mid (between), high (above), at their gains (/4), x16
         move    x1,a
         move    x:(r5+$7),y0
         sub     y0,a
@@ -633,9 +648,9 @@ dbch:
         move    b,x0
         move    x:(r7+$26),y1
         mac     x0,y1,a
-        asl     #3,a,a
+        asl     #4,a,a
         move    a,x1
-; the cabinet, two poles, then the DC blocker
+; the cabinet, two poles; LEVL x8 (it may clip)
         move    x1,a
         move    x:(r5+$8),y0
         sub     y0,a
@@ -653,7 +668,12 @@ dbch:
         move    y0,b
         mac     x0,y1,b
         move    b1,x:(r5+$3)
-        move    b1,x1
+        move    b1,x0
+        move    x:(r7+$28),y1
+        mpy     x0,y1,a
+        asl     #3,a,a
+        move    a,x1
+; the DC blocker after the level, so a clip of the biased stage's output adds no DC
         move    x:(r5+$9),b
         move    x:(r5+$a),b0
         move    x1,a
@@ -667,14 +687,11 @@ dbch:
         move    x1,a
         move    b1,y0
         sub     y0,a
-        move    a,x0
-; LEVL (x8) and the gate, then MIX against the dry
-        move    x:(r7+$28),y1
-        mpy     x0,y1,a
-        move    a,x0
+        move    a,x1
+; the gate, then MIX against the dry
+        move    x1,x0
         move    x:(r7+$2c),y1
         mpy     x0,y1,a
-        asl     #3,a,a
         move    a,x0
         move    x:(r5+$b),y0
         move    x0,a
@@ -777,7 +794,7 @@ dbct:
         move    x0,a
         asr     #2,a,a
         move    a,x1
-; the EQ: low (below the low split), mid (between), high (above), at their gains, x8
+; the EQ: low (below the low split), mid (between), high (above), at their gains (/4), x16
         move    x1,a
         move    x:(r5+$7),y0
         sub     y0,a
@@ -809,9 +826,9 @@ dbct:
         move    b,x0
         move    x:(r7+$26),y1
         mac     x0,y1,a
-        asl     #3,a,a
+        asl     #4,a,a
         move    a,x1
-; the cabinet, two poles (symmetric stages leave no DC)
+; the cabinet, two poles; LEVL x8 (it may clip)
         move    x1,a
         move    x:(r5+$8),y0
         sub     y0,a
@@ -830,13 +847,14 @@ dbct:
         mac     x0,y1,b
         move    b1,x:(r5+$3)
         move    b1,x0
-; LEVL (x8) and the gate, then MIX against the dry
         move    x:(r7+$28),y1
         mpy     x0,y1,a
-        move    a,x0
+        asl     #3,a,a
+        move    a,x1
+; the gate, then MIX against the dry
+        move    x1,x0
         move    x:(r7+$2c),y1
         mpy     x0,y1,a
-        asl     #3,a,a
         move    a,x0
         move    x:(r5+$b),y0
         move    x0,a

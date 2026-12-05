@@ -59,7 +59,7 @@
       "name": "LEVL",
       "default": 64,
       "count": 128,
-      "doc": "Output level: 64 about the dry track's, 127 about +12 dB.",
+      "doc": "Output level: 64 about the dry track's, 127 about +6 dB.",
       "labels": null
     },
     {
@@ -113,7 +113,7 @@
       "name": "SAG",
       "default": 0,
       "count": 128,
-      "doc": "Squash and bloom: loud notes drive less and (one-stage voicings) shift the bias, like a tube amp.",
+      "doc": "Squash and bloom: loud notes drive less and, on TUBE, shift the bias, like a tube amp.",
       "labels": null
     }
   ],
@@ -123,7 +123,9 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "A draft: verified bit-exact against its model in dsp_host; not yet run on a unit."
+      "Not yet run on a unit through the test procedure; earlier builds were heard in RAM trials.",
+      "Driven hard it aliases on high notes, as heavy digital distortion does.",
+      "Its worst case is 1.20x stock SPRING REV (the per-channel filtering a voiced distortion needs); four a core fit within a core's budget."
     ],
     "effectId": 10
   },
@@ -150,7 +152,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "summary": "Verified in dsp_host only: verify.py holds engine.asm to reference.py bit for bit (every mode, every knob, mode changes with and without trig splits, the gate, SAG, two instances, exact silence); test_reference.py 21/21; perf:audit worst 377.9 instructions a sample, 1.20x SPRING REV. Not yet run on a unit through the test procedure; the author heard earlier builds in RAM trials.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
