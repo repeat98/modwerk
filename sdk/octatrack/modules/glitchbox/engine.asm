@@ -876,7 +876,7 @@ gbsr:
         move    x:(r7+$1d),a
         move    #>$1,x0
         cmp     x0,a
-        bne     gbl9
+        bne     gbo1
         move    x:(r7+$3e),a
         move    x:(r7+$09),b
         cmp     x0,b
@@ -897,6 +897,28 @@ gbl1:
         bne     gbl9
         move    #>$1,x0
         move    x0,x:(r7+$09)
+        bra     gbl9
+; CHOP and ARPG: every repeat the slice over RPT; the last, or one longer
+; than what is left (TYPE changed mid-glitch), takes what is left, so a
+; slice's repeats add up to the slice (no drift off TIME's grid).
+gbo1:
+        move    x:(r7+$3e),a
+        move    x:(r7+$16),x0
+        move    x:(r7+$09),b
+        move    #>$1,y0
+        cmp     y0,b
+        beq     gbo2
+        cmp     x0,a
+        bge     gbo3
+gbo2:
+        move    a1,x:(r7+$16)
+        move    a1,x0
+gbo3:
+        sub     x0,a
+        move    a1,x:(r7+$3e)
+        tst     a
+        bne     gbl9
+        move    y0,x:(r7+$09)
 gbl9:
         move    x:(r7+$16),a
         sub     #>$1,a

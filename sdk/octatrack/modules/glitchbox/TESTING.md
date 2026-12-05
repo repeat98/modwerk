@@ -243,11 +243,11 @@ Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour.
 
 ## Performance
 
-`python3 -B perf.py` in dsp_host (verify.py's synthetic image), then `npm run perf:audit -- check evidence/performance.json --stamp`, 2 December 2026:
+`python3 -B perf.py` in dsp_host (verify.py's synthetic image), then `npm run perf:audit -- check evidence/performance.json --stamp`, 4 December 2026, after the grid-drift fix:
 
 - Static floor: 198 words in the per-sample loop (straight-line, no branch).
-- Measured, executed instructions a sample, 80 cases (defaults, the dearest setting for each TYPE, a moving pattern, each unsplit and with a trig split at every position 1-15): unsplit 203.9 (defaults) to 211.3 (moving); worst 230.9 at the dearest CHOP setting with a split of 8 frames, where the per-call setup runs twice a block. The package declares 231 (`--cycles 231`); the builds trialled before declared 215 or less, under this worst case.
-- Stress: eight instances, four a core, every parameter word changed every block, trig splits, -guard 0x4000 -guard-shared and -dirty: exit 0, no hang, 0 stray writes, 0 clobbers, per-core peaks 921.5 and 860.6.
+- Measured, executed instructions a sample, 80 cases (defaults, the dearest setting for each TYPE, a moving pattern, each unsplit and with a trig split at every position 1-15): unsplit 204.7 (defaults) to 212.1 (moving); worst 231.7 at the dearest CHOP setting with a split of 10 frames, where the per-call setup runs twice a block. The package declares 232 (`--cycles 232`); before the drift fix the worst was 230.9 and the package declared 231.
+- Stress: eight instances, four a core, every parameter word changed every block, trig splits, -guard 0x4000 -guard-shared and -dirty: exit 0, no hang, 0 stray writes, 0 clobbers, per-core peaks 891.2 and 835.5.
 
 | Check | Result |
 |---|---|

@@ -249,6 +249,26 @@ class Behaviour(unittest.TestCase):
             for a, b in zip(starts, starts[1:]):
                 self.assertLess(abs((b - a) % slice_ - (slice_ if (b - a) % slice_ > slice_ // 2 else 0)), 64, (time, a, b))
 
+    def test_a_chunks_repeats_add_up_to_the_chunk(self):
+        # The last repeat takes what is left, so a chunk's repeats add up to the chunk exactly (no drift off the grid),
+        # in every type and at an RPT that does not divide the chunk.
+        for kind in (0, 1, 2):
+            for rpt in (3, 5, 7):
+                m = R.Model()
+                x = noise(13)
+                lengths, setrep = [], m.setrep
+                def watched():
+                    setrep()
+                    lengths.append((m.x[0x09], m.x[0x19], m.x[0x34]))
+                m.setrep = watched
+                row = R.pblock(knobs(act=127, time=2, rpt=rpt, type=kind, tail=0))
+                for b in range(0, 16 * 4000, 16):
+                    m.call([(x[(b + i) % N], x[(b + i) % N]) for i in range(16)], row)
+                    if lengths and lengths[-1][0] == 1:
+                        break
+                self.assertTrue(lengths, (kind, rpt))
+                self.assertEqual(sum(l for _, l, _c in lengths), lengths[0][2], (kind, rpt, lengths))
+
     def test_stut_b_gates_through_the_duck(self):
         # A steady tone at MIX 96: STUT B's gate must leave real dips in the output (the duck does not fill them),
         # where STUT A stays full. Measured as the quietest 4.5 ms window inside the glitching part.

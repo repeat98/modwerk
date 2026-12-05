@@ -282,6 +282,12 @@ class Model:
             x[0x3e] = rem - lev
             if x[0x3e] == 0:
                 x[0x09] = 1
+        else:                               # CHOP and ARPG: the slice over RPT; the last, or one longer than what
+            if x[0x09] == 1 or x[0x3e] < x[0x16]:   # is left (TYPE changed mid-glitch), takes what is left (no drift)
+                x[0x16] = x[0x3e]
+            x[0x3e] -= x[0x16]
+            if x[0x3e] == 0:
+                x[0x09] = 1
         lev, slice_ = x[0x16], x[0x34]
         x[0x0c] = lev - 1
         off = slice_
