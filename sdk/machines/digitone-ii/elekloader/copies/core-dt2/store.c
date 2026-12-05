@@ -21,6 +21,7 @@ volatile uint32_t core_store_conflicts;
 #define KIT_PAD (core_store_layout[2])
 #define KIT_ROOM (core_store_layout[3])
 #define PATTERN_OBJ (core_store_layout[4])
+#define PROJ_INFO_VTBL (core_store_layout[5])
 
 /* ---- project data: the header's gap, as on core-dn1: 'ELKP', then per block its
  * tag, its size and its bytes, then a zero tag ---- */
@@ -58,6 +59,10 @@ static void zero(uint8_t *to, uint32_t n)
         *to++ = 0;
 }
 
+static volatile uint8_t proj_busy; /* a save or load runs: the watch waits */
+static void proj_seen(void);
+static void kit_forget(void);
+
 void core_projdata_save(uint8_t *file)
 {
     uint8_t *p = file + GAP, *end = file + GAP_END;
@@ -67,6 +72,7 @@ void core_projdata_save(uint8_t *file)
         core_store_conflicts++;
         return;
     }
+    proj_busy = 1;
     zero(p, GAP_END - GAP);
     put32(p, PROJ_MAGIC);
     p += 4;
@@ -79,12 +85,15 @@ void core_projdata_save(uint8_t *file)
         copy(p + 8, (*d)->data, n);
         p += 8 + n;
     }
+    proj_seen();
+    proj_busy = 0;
 }
 
 void core_projdata_load(const uint8_t *file)
 {
     const uint8_t *gap = file + GAP, *end = file + GAP_END;
     int ours = get32(gap) == PROJ_MAGIC;
+    proj_busy = 1;
     if (!ours && !blank(gap, GAP_END - GAP))
         core_store_conflicts++;
     for (const core_projdata_t *const *d = core_projdata; *d; d++) {
@@ -105,6 +114,65 @@ void core_projdata_load(const uint8_t *file)
         if ((*d)->loaded)
             (*d)->loaded(found);
     }
+    proj_seen();
+    proj_busy = 0;
+}
+
+/* ---- project data follows the working state (Digitone II copy) ----
+ * OS 1.12 keeps the unsaved project as its file image in RAM, refreshes the parts
+ * of it that change, writes the whole image to the eMMC at power-off and loads it
+ * at boot. The header, where the blocks above live, is refreshed only when the
+ * project's changed() runs with flag bit 6 (0x40) or with every bit, and nothing
+ * calls it when a mod changes its data. So each UI tick core compares the mods'
+ * blocks with what it last saved or loaded and, when they differ, calls stock's
+ * Project::changed (the project's vtable + 0x10) with a header-only
+ * ProjectDataChangeInfo, as stock's rename does with 0x20 (the name). Stock then
+ * writes the header (the save hook above packs the blocks into the image) and
+ * marks the project changed, so it asks SAVE ... BEFORE LOADING? as for its own
+ * edits. Read on a unit, 5 December 2026 (#2683). */
+#define PROJ_HEADER 0x40
+
+static uint8_t seen[GAP_END - GAP];
+static uint8_t seen_known;
+
+/* the blocks as they are into seen; 1 if any byte differed */
+static int proj_sync(void)
+{
+    uint8_t *s = seen, *end = seen + sizeof seen;
+    int differ = 0;
+    for (const core_projdata_t *const *d = core_projdata; *d; d++) {
+        const uint8_t *p = (const uint8_t *)(*d)->data;
+        uint32_t n = (*d)->size;
+        if ((uint32_t)(end - s) < n)
+            break;                  /* the save leaves it out too */
+        for (uint32_t i = 0; i < n; i++)
+            if (s[i] != p[i]) {
+                s[i] = p[i];
+                differ = 1;
+            }
+        s += n;
+    }
+    return differ;
+}
+
+static void proj_seen(void)
+{
+    proj_sync();
+    seen_known = 1;
+}
+
+struct proj_info {
+    uint32_t vtbl, flags;           /* stock's ProjectDataChangeInfo */
+};
+
+/* Project::changed with the header-only flag: the header in the working image is
+ * written again and stock marks the project changed */
+static void project_changed(uint32_t project)
+{
+    struct proj_info info = {PROJ_INFO_VTBL, PROJ_HEADER};
+    void (*changed)(uint32_t, struct proj_info *) =
+        (void (*)(uint32_t, struct proj_info *))*(volatile uint32_t *)(*(volatile uint32_t *)project + 0x10);
+    changed(project, &info);
 }
 
 /* ---- kit data: after each kit record's end mark, a mark, the layout's id and the
@@ -262,9 +330,10 @@ void core_kitdata_load(const uint8_t *kit, const uint8_t *record)
         return;
     if (!blank(area, KIT_ROOM) && !ours(area))
         core_store_conflicts++;
-    if (n >= 0)
+    if (n >= 0) {
         unpack(n, ours(area) ? area : 0);
-    else if (ours(area))
+        kit_forget();
+    } else if (ours(area))
         copy(shadow_new((uint32_t)kit), area, KIT_ROOM);
     else
         shadow_drop((uint32_t)kit);
@@ -286,10 +355,87 @@ void core_kit_copied(uint8_t *dst, const uint8_t *src)
     if (d >= 0) {
         if (from)
             unpack(d, from);
+        kit_forget();
         return;                     /* from a buffer core never saw filled: the kit's blocks stay */
     }
     if (from)
         copy(shadow_new((uint32_t)dst), from, KIT_ROOM);
     else
         shadow_drop((uint32_t)dst);
+}
+
+/* ---- kit data follows the working state too (Digitone II copy) ----
+ * A stock sound edit writes its one value straight into the kit's record in the
+ * working image and never runs the kit serializer, so a mod's kit blocks reach the
+ * image only when that kit is serialized for another reason. So each UI tick core
+ * compares the kit on's blocks with what it last saw of that kit and, when they
+ * differ, asks stock's KitActive (project + 0xf4) to serialize that one kit into the
+ * image (its vtable + 0x60: the kit, the mirror, no change info, which queues
+ * "KitActive::updateSingleMirror" and runs the kit save hook above, without the
+ * engine reload its other update calls do on the active kit), then marks the project
+ * changed as for project data. A kit load, a kit copy or another kit on only takes a
+ * new copy. Kit data a mod changes in a kit that is not on waits for that kit's next
+ * serialization, as before. Read on a unit, 5 December 2026 (#2683). */
+#define KITACTIVE 0xf4
+#define KA_KITS 0x10                /* the kit array, 0 before the project is up */
+#define KA_MIRRORS 0x20             /* begin and end of the array mirrors; the first is the image's kits */
+#define KA_UPDATE_ARRAY 0x60        /* vtable slot: (kitactive, kit, mirror, info) */
+
+static uint8_t kit_seen[ROOM_MAX];
+static volatile int kit_seen_n = -1; /* -1: take a new copy at the next tick */
+
+static void kit_forget(void)
+{
+    kit_seen_n = -1;
+}
+
+/* 1 if kit n's blocks differ from what core last saw (and keeps them), 0 if not or
+ * if they are new to it */
+static int kit_sync(int n)
+{
+    static uint8_t now[ROOM_MAX];
+    int differ = 0;
+    pack(n, now);
+    for (uint32_t i = 0; i < KIT_ROOM; i++)
+        if (kit_seen[i] != now[i]) {
+            kit_seen[i] = now[i];
+            differ = 1;
+        }
+    if (kit_seen_n != n) {
+        kit_seen_n = n;
+        return 0;
+    }
+    return differ;
+}
+
+static void kit_serialize(uint32_t project, int n)
+{
+    uint32_t ka = project + KITACTIVE;
+    uint32_t *b = *(uint32_t *volatile *)(ka + KA_MIRRORS), *e = *(uint32_t *volatile *)(ka + KA_MIRRORS + 4);
+    void (*update)(uint32_t, int, uint32_t, void *);
+    if (b == e || !*b || !*(volatile uint32_t *)(ka + KA_KITS))
+        return;
+    update = (void (*)(uint32_t, int, uint32_t, void *))*(volatile uint32_t *)(*(volatile uint32_t *)ka + KA_UPDATE_ARRAY);
+    update(ka, n, *b, 0);
+}
+
+/* ev_tick (UI task, about 30 a second) */
+void core_store_watch(void *ctrl)
+{
+    uint32_t project = *(volatile uint32_t *)PATTERN_OBJ;
+    int changed = 0, n;
+    (void)ctrl;
+    if (!project || proj_busy)
+        return;
+    if (core_projdata[0] && seen_known && proj_sync())
+        changed = 1;
+    n = core_kit_on();
+    if (!core_kitdata[0] || n < 0)
+        kit_forget();
+    else if (kit_sync(n)) {
+        kit_serialize(project, n);
+        changed = 1;
+    }
+    if (changed)
+        project_changed(project);
 }
