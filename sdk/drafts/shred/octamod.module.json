@@ -262,9 +262,10 @@
         "tutorial": {
           "title": "Quick tutorial",
           "steps": [
-            "Put a plain kick on a track with a trig on every beat, hold FUNC and press FX1, turn LEVEL to SHRED and press YES: the defaults already make it a hard, distorted kick.",
-            "Press FX1 and turn FRQ1 and FRQ2 slowly: the boom moves and tightens; turn HDCR to about 30 for a short distorted click before each kick.",
-            "Hold FUNC and press FX1, turn DIST to 0 for a clean, EQ'd kick and back up for the distortion; choose another effect in the SETUP list to stop it."
+            "Put a plain kick sample on a track with a trig on every beat, select the track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. Play: the defaults already make it a hard, distorted kick that opens on every trig.",
+            "Press FX1 and turn FRQ1 and FRQ2 slowly: the boom moves and tightens. Turn FRQ3 for more or less bite.",
+            "Turn HDCR to about 30: each kick now starts with a short distorted click before its body. Turn DCY to hear the high-cut close faster or slower after each kick.",
+            "Hold FUNC and press FX1, then turn DIST down to 0 for a clean, EQ'd kick and back up for the distortion. To compare with the dry kick, choose another effect in the slot's SETUP."
           ]
         },
         "screenshots": [
