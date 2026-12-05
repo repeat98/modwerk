@@ -168,7 +168,42 @@
     "file": "LICENSE",
     "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
   },
-  "media": [],
+  "media": [
+    {
+      "path": "media/ot-location.png",
+      "captureType": "hardware",
+      "credit": "jrs1717 (USB screen capture on the author's unit)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "Hold FUNC and press FX1: Cassettebox is chosen at the end of the effect list, with DECK (here POCKT), WIDE and DUST on the top row and GLCH, TONE and AGE below.",
+      "alt": "FX1 SETUP page with an effect list ending in Cassettebox, selected; knobs labelled POCKT (DECK), WIDE, DUST, GLCH, TONE and AGE.",
+      "otUi": {
+        "page": "FX1 SETUP",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Cassettebox 0.1.0-experimental (package 534be9f6) kept beside 20 modules; the author's project, pattern A01, a track's FX1 on Cassettebox with DECK POCKT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's, Glitchbox's, Loopbox's and Grainbox's captures on the same base.",
+        "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
+      }
+    },
+    {
+      "path": "media/ot-controls.png",
+      "captureType": "hardware",
+      "credit": "jrs1717 (USB screen capture on the author's unit)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "caption": "Press FX1 for the main page: DRFT, FLUT and DRIV on top, HISS, GAPS and MIX below.",
+      "alt": "FX1 main page titled Cassettebox with knobs DRFT, FLUT, DRIV, HISS, GAPS and MIX.",
+      "otUi": {
+        "page": "FX1",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Cassettebox 0.1.0-experimental (package 534be9f6) kept beside 20 modules; the author's project, pattern A01, a track's FX1 on Cassettebox with DECK POCKT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's, Glitchbox's, Loopbox's and Grainbox's captures on the same base.",
+        "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
+      }
+    }
+  ],
   "access": {
     "location": "Describe the exact OT page or menu where the module is selected or enabled.",
     "steps": [

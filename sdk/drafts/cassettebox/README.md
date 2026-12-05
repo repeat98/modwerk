@@ -60,7 +60,13 @@ Original code by @jrs1717 under the MIT licence in LICENSE. Inspired by cassette
 
 ## Screens and audio
 
-None yet.
+Captured on the author's Octatrack (flashed base ddb56b72, package 534be9f6), read over USB.
+
+![FX1 SETUP page with an effect list ending in Cassettebox, selected; knobs labelled POCKT (DECK), WIDE, DUST, GLCH, TONE and AGE.](media/ot-location.png)
+
+![FX1 main page titled Cassettebox with knobs DRFT, FLUT, DRIV, HISS, GAPS and MIX.](media/ot-controls.png)
+
+No audio yet.
 
 ## Develop
 
