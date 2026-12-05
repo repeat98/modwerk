@@ -931,8 +931,8 @@
       "fills": 0,
       "name": "Fuzzbox",
       "module": "e2b0ff5e",
-      "bytes": 4236,
-      "sha256": "8765e9b29b171fae9ed56b06eac34272c03c41a9a9b24ff871d5ba2250c1c35b"
+      "bytes": 4224,
+      "sha256": "0ba6f4594466f020796d442a363c12d11b274c97c0baf37e3984ad32cbe87ef7"
     },
     {
       "id": "arr-rows",
