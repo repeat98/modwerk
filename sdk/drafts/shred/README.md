@@ -71,7 +71,15 @@ Original code by @GnocchiBalboa under the MIT licence in [LICENSE](LICENSE). The
 
 ## Screens and audio
 
-Not captured yet.
+Captured from the LCD of an MKI over USB on 5 December 2026; provenance and hashes are in [media/capture.json](media/capture.json). No audio recording yet.
+
+![EFFECT 1 SETUP: SHRED marked in the effect list, beside Q1, Q2, Q3, DIST and CUT](media/shred-setup.png)
+
+FUNC + FX1: choose SHRED with LEVEL and press YES. The same page holds the bells' widths, DIST and CUT.
+
+![The FX1 page: FRQ1, FRQ2, FRQ3, ENV, DCY and HDCR](media/shred-main.png)
+
+FX1: the bells' frequencies, the high-cut's envelope and HDCR.
 
 ## Develop
 

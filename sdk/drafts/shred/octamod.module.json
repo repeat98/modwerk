@@ -160,7 +160,42 @@
     "file": "LICENSE",
     "declaration": "Original code and laws by GnocchiBalboa under MIT. The laws were measured from the stock effects' sound on the author's unit; no Elektron firmware, extracted routines or tables are included."
   },
-  "media": [],
+  "media": [
+    {
+      "path": "media/shred-setup.png",
+      "captureType": "hardware",
+      "caption": "Select the kick's track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. The same page holds Q1, Q2 and Q3 (the bells' widths, higher is narrower), DIST (the drive) and CUT (where the high-cut rests). Try DIST 0 for a clean, shaped kick, then back up to 85.",
+      "alt": "Octatrack EFFECT 1 SETUP page: the effect list FLANGER, CHORUS, SPATIALIZER, COMB FILTER, COMPRESSOR, LO-FI and SHRED, with SHRED marked, beside the knobs Q1, Q2, Q3, DIST and CUT.",
+      "credit": "GnocchiBalboa; underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "EFFECT 1 SETUP",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, development twin 117eb07f of the Modwerk release base ddb56b72, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 5 December 2026, during a RAM trial of package 49671f54, built from revision 488779ff1 with module:dev (--cycles 202). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Track 1, FX1 on SHRED at the defaults: EFFECT 1 SETUP."
+      }
+    },
+    {
+      "path": "media/shred-main.png",
+      "captureType": "hardware",
+      "caption": "Press FX1. FRQ1 and FRQ2 set the boost and the cut on the kick's low end, FRQ3 the bite; ENV and DCY set how far each trig opens the high-cut and how fast it closes. Turn HDCR to about 30 for a short distorted click before each kick's body.",
+      "alt": "Octatrack FX1 page of track 1: knobs FRQ1, FRQ2, FRQ3, ENV, DCY and HDCR, tempo 120.0, part 1 ONE, pattern A04, the status line FX1 SHRED.",
+      "credit": "GnocchiBalboa; underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, development twin 117eb07f of the Modwerk release base ddb56b72, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 5 December 2026, during a RAM trial of package 49671f54, built from revision 488779ff1 with module:dev (--cycles 202). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Track 1, FX1 on SHRED at the defaults: the main page."
+      }
+    }
+  ],
   "access": {
     "location": "FX1 or FX2 effect list",
     "steps": [
@@ -168,6 +203,9 @@
       "Hold FUNC and press FX1 for the effect list, choose SHRED and press YES.",
       "Main page: FRQ1 FRQ2 FRQ3 ENV DCY HDCR; FUNC + FX1 for SETUP: Q1 Q2 Q3 DIST CUT."
     ],
-    "screenshots": []
+    "screenshots": [
+      "media/shred-setup.png",
+      "media/shred-main.png"
+    ]
   }
 }
