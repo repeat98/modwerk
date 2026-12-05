@@ -42,6 +42,8 @@ Without trigs on T8 the inputs always pass (HOLD at its maximum holds). A trig o
 - **T8's AMP page with MASTER TRACK on.** Stock shows nothing; with the module installed it shows the envelopes above, stored in T8's AMP slots. Stock's AMP stage leaves the master's sound alone with them set (heard on an MKI, TESTING.md). Only while the module is installed.
 - **T8's PLAYBACK page with MASTER TRACK on.** Stock shows nothing; with the module installed it shows the page above. Why: the master has no other page for its source, and a musician looks for THRU's controls there. Only while the module is installed; removing it brings stock's empty page back. Every other track, and T8 with MASTER TRACK off, take stock's path unchanged (the detour replays the stock instruction for them).
 
+- **T8's own machine after the master.** The pages' values are T8's own PLAYBACK and AMP slots, saved with the project. Turn MASTER TRACK off, remove the module, or load the project on a unit without it, and T8's machine takes them as its own values (seen on an MKI with STATIC: AMP's values all the way left, so T8 is silent until its VOL is raised; TESTING.md). Set T8's pages again after turning the master off.
+
 ## How it works
 
 Two detours in stock's page selector (0x40031e08), at 0x40031e6a (PLAYBACK) and 0x40031e7e (AMP): for the master each returns this module's page, built once from the unit's own THRU or AMP page (unit.s). Nothing runs per frame. The page's values reach the DSP as every track's PLAYBACK values do. The master keeps stock's name, MASTER.
