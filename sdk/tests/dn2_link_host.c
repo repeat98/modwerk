@@ -413,6 +413,44 @@ int main(void)
         upload_buf[0] = 0;
     }
 
+    // Late: stock dispatches the link's YES long after it was posted. Whether the prompt opened before the lag (pend
+    // keeps it while UPGRADE OS NOW? waits) or during it (pend gave it up into lost), it never reaches the prompt,
+    // and a person's YES still does. Timing is not what decides.
+    {
+        uint32_t refused;
+        int lag;
+        for (lag = 0; lag < 2; lag++) {
+            for (i = 0; i <= HUMAN_TICKS; i++)
+                mw_link_tick();                        // past the person's interval
+            refused = refused_count;
+            CHECK(request(CMD_KEY, PANEL_YES, KEY_DOWN) == ST_OK);    // queued, not yet dispatched
+            if (lag)
+                for (i = 0; i < 10 * PEND_TICKS; i++)
+                    mw_link_tick();                    // given up before the prompt opens
+            upload_buf[0] = 3;                             // UPGRADE OS NOW? opens
+            for (i = 0; i < 10 * PEND_TICKS; i++)
+                mw_link_tick();                        // and stock still lags
+            CHECK(request(CMD_RELEASE_ALL, 0, 0) == ST_OK);
+            CHECK(ui_sees_key(PANEL_YES, KEY_DOWN) == 1);      // the link's YES: held back
+            CHECK(ui_sees_key(PANEL_YES, KEY_RELEASE) == 1);   // and its release
+            CHECK(refused_count == refused + 2);
+            CHECK(ui_sees_key(PANEL_YES, KEY_DOWN) == 0);      // a person's YES: stock gets it
+            CHECK(ui_sees_key(PANEL_YES, KEY_RELEASE) == 0);
+            upload_buf[0] = 0;
+        }
+        // A turn the link gave up, dispatched at the prompt: held back too.
+        for (i = 0; i <= HUMAN_TICKS; i++)
+            mw_link_tick();
+        refused = refused_count;
+        CHECK(request(CMD_ENC, 3, 1) == ST_OK);
+        for (i = 0; i < 10 * PEND_TICKS; i++)
+            mw_link_tick();
+        upload_buf[0] = 3;
+        CHECK(ui_sees_enc(3) == 1 && refused_count == refused + 1);
+        CHECK(ui_sees_enc(3) == 0);                    // a person's turn reaches stock
+        upload_buf[0] = 0;
+    }
+
     // A person's press while the link holds a key: taken (it lets the link's keys go) outside the prompt, passed
     // through at the prompt, where it is the person's answer.
     for (i = 0; i <= HUMAN_TICKS; i++)
