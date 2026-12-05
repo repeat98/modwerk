@@ -39,14 +39,15 @@ Without trigs on T8 the inputs always pass (HOLD at its maximum holds). A trig o
 
 ## Changes to stock flows
 
-- **The master's name.** While MASTER TRACK is on, stock names T8 MASTER; with the module installed it reads MASTER+THRU, so the player can see that the master also takes the inputs. Two references to stock's MASTER string point at the module's own (manifest.py); nothing else that says MASTER changes. Only while the module is installed.
 - **T8's AMP page with MASTER TRACK on.** Stock shows nothing; with the module installed it shows the envelopes above, stored in T8's AMP slots. Stock's AMP stage leaves the master's sound alone with them set (heard on an MKI, TESTING.md). Only while the module is installed.
 - **T8's PLAYBACK page with MASTER TRACK on.** Stock shows nothing; with the module installed it shows the page above. Why: the master has no other page for its source, and a musician looks for THRU's controls there. Only while the module is installed; removing it brings stock's empty page back. Every other track, and T8 with MASTER TRACK off, take stock's path unchanged (the detour replays the stock instruction for them).
 
 ## How it works
 
-Two detours in stock's page selector (0x40031e08), at 0x40031e6a (PLAYBACK) and 0x40031e7e (AMP): for the master each returns this module's page, built once from the unit's own THRU or AMP page (unit.s). Nothing runs per frame. The page's values reach the DSP as every track's PLAYBACK values do.
+Two detours in stock's page selector (0x40031e08), at 0x40031e6a (PLAYBACK) and 0x40031e7e (AMP): for the master each returns this module's page, built once from the unit's own THRU or AMP page (unit.s). Nothing runs per frame. The page's values reach the DSP as every track's PLAYBACK values do. The master keeps stock's name, MASTER.
+
+**Beside the base's sites.** The base patches the same selector: its page resolver for contributed machines, `mw_resolve_pb`, takes the 10 bytes at 0x40031e74..0x40031e7d (sdk/machines/octatrack/HOOKS.md). The PLAYBACK detour (0x40031e6a, 6 bytes) ends 4 bytes before it, and the AMP detour (0x40031e7e, 6 bytes) starts on the byte after it; no bytes overlap. For every track that is not the master, the PLAYBACK detour replays the displaced `move.l` and rejoins stock at 0x40031e70, which runs on into 0x40031e74, so a contributed machine's page still goes through the base's resolver; the AMP detour rejoins at 0x40031e84. For the master both leave through stock's exit at 0x40031ed6, as stock's own master branch does. The module touches none of the base's name lookups (`mw_name_a` 0x4003d718, `mw_name_b` 0x4004c36a).
 
 ## Compatibility
 
-Declares `screen:MASTER PLAYBACK` and `screen:MASTER AMP`. Nothing else in the base or the library patches the selector.
+Declares `screen:MASTER PLAYBACK` and `screen:MASTER AMP`. The base's `mw_resolve_pb` sits in the same selector, between the two detours (see above); no module in the library patches 0x40031e6a or 0x40031e7e.

@@ -81,7 +81,7 @@
     ],
     "limitations": [
       "Prototype: the page only. The inputs are not added to the sound until the DSP part lands with base support (issue #2602).",
-      "Not tried on a unit yet."
+      "Tried on an MKI only, in RAM trials of the pages (TESTING.md); not on an MKII."
     ]
   },
   "resources": {

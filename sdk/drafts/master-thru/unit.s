@@ -35,7 +35,7 @@
 | Runs only when stock asks for a page (a key press or a redraw of that
 | page), never per frame. Keeps every register but d0, as the selector expects.
         .text
-        .global mt_pb, mt_amp, mt_name
+        .global mt_pb, mt_amp
 
         .equ    STOCK_EMPTY, 0x400d2e8a     | stock's empty page for the master
         .equ    THRU_PAGE, 0x400d3308       | stock's THRU PLAYBACK page, 0x38 before its table entry
@@ -210,13 +210,6 @@ mt_pan:
         movem.l (%sp),%d0-%d1/%a1
         lea     12(%sp),%sp
         rts
-
-        .data
-| The master's machine name, where stock writes MASTER (two references,
-| manifest.py): this module's master is THRU's as well.
-mt_name:
-        .asciz  "MASTER+THRU"
-        .balign 4
 
         .bss
         .balign 4
