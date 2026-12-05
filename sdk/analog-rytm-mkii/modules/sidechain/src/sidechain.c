@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// SIDECHAIN: chosen tracks, and the AUDIO IN jacks, duck to a gain curve a quarter note long.
+// Sidechain Shaper (SC SHAPER): chosen tracks, and the AUDIO IN jacks, duck to a volume shape in time.
 //
 // While any track is chosen, every voice leaves the analog main bus and comes back through the DAC: once an audio
 // block (the base's ev_fx_sends, after stock has read this block's voices and before the returns are mixed) this
@@ -16,7 +16,7 @@
 // shape is made again when a knob moves, never in the audio block, which reads it a frame at a time; drops are
 // slewed over half a millisecond so they do not click.
 //
-// The page is SIDECHAIN, behind COMP on the FX track (the AMP key, pressed again: core_view_pages). Knobs A KEY
+// The page is SC SHAPER, behind COMP on the FX track (the AMP key, pressed again: core_view_pages). Knobs A KEY
 // A RATE (the shape's length, 1/16 to four bars, 1/4 by default), B FLIP, C OFFSET, D KEY (a list, as stock's LFO
 // destination), E SHAPE, F SYMMETRY, G SMOOTH, H MIX. As on stock's SMPL page the shape takes the whole width and
 // the names sit where their knobs are; a turned knob shows its value for a moment. Trig keys 1-12 choose the
@@ -446,7 +446,7 @@ static char *sc_view;                   // the COMP view, as core last asked sho
 static int asked, page_up, redraw;
 static int list_open, list_cursor, list_first, list_turns;  // 0, or the knob whose list is open + 1 (RATE, INV, KEY)
 
-static const struct core_page sc_page = { PAGE_SC, "SIDECHAIN", { 0 } };
+static const struct core_page sc_page = { PAGE_SC, "SC SHAPER", { 0 } };
 
 static const struct core_page *sc_info(int32_t page)
 {

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* SIDECHAIN's arithmetic, apart from the unit's addresses so tests/host_test.c runs it on a computer. */
+/* Sidechain Shaper's arithmetic, apart from the unit's addresses so tests/host_test.c runs it on a computer. */
 #ifndef SIDECHAIN_DSP_H
 #define SIDECHAIN_DSP_H
 

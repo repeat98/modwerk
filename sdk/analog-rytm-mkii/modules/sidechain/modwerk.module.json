@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "id": "sidechain",
-  "name": "Sidechain",
+  "name": "Sidechain Shaper",
   "version": "0.1.0-experimental",
   "machine": "analog-rytm-mkii",
   "category": "effects",
@@ -16,26 +16,26 @@
     "chevyone"
   ],
   "presentation": {
-    "label": "SIDECHAIN",
+    "label": "SC SHAPER",
     "family": "Dynamics",
-    "summary": "Kick-style ducking: chosen tracks and the audio input pump to a gain curve on every quarter note or on every hit of a key track.",
-    "overview": "SIDECHAIN ducks the tracks you pick with a gain curve, the classic four-on-the-floor pump. On the FX track's compressor page, FUNC + COMP opens its page: KEY picks what restarts the curve (OFF for every quarter note at the Rytm's tempo, a track, or the audio input), the trig keys pick which tracks duck, SHP picks one of eight curves and DEP sets the depth. While it ducks, the voices reach the main mix through the DAC instead of the analog bus.",
+    "summary": "Sidechain volume shaping: the tracks you pick, and the audio input, pump to a shape you draw with five knobs, in time with the tempo or on every hit of a key track.",
+    "overview": "Sidechain Shaper ducks the tracks you pick with a volume shape. On the FX track, press COMP (the AMP key) twice for the SC SHAPER page. SHP, SYM, SMO and PHS draw the shape, MIX sets how deep, the first knob its length (1/32 to four bars, 1/4 by default) and INV flips it. KEY picks what restarts it: OFF follows the sequencer's tempo, a track or AUDIO IN restarts it on each hit, and a muted or silent key leaves every track at its normal level. The trig keys pick which tracks pump. While it works, the voices reach the main mix through the DAC instead of the analog bus.",
     "highlights": [
-      "Eight ducking curves, one quarter note long at the Rytm's tempo",
-      "Keyed by the quarter note or by any track's hits, or the audio input",
-      "Pick the ducked tracks on the trig keys"
+      "A volume shape drawn with SHAPE, SYMMETRY, SMOOTH, PHASE and MIX, shown full width",
+      "In time with the tempo, 1/32 to four bars, or restarted by any track's hits or AUDIO IN",
+      "Pick the pumped tracks on the trig keys; the key track never pumps"
     ],
     "usage": [
-      "Select the FX track, press COMP (the AMP key) for the compressor page, then hold FUNC and press COMP: the SIDECHAIN page opens.",
-      "Light the trig keys of the tracks to duck, set KEY to OFF and turn DEP up while a pattern plays: the lit tracks pump on every quarter note.",
-      "Set KEY to BD: the curve restarts on every kick instead. Turn SHP for another curve."
+      "Select the FX track and press COMP (the AMP key) twice: the SC SHAPER page opens.",
+      "Press the trig keys of the tracks to pump, then play a pattern: with KEY at OFF they pump every quarter note.",
+      "Turn D, pick BD and press YES: the shape restarts on every kick. Shape it with E to H."
     ]
   },
   "access": {
-    "location": "FX track > COMP page > FUNC + COMP.",
+    "location": "FX track > COMP (AMP key) pressed twice.",
     "steps": [
-      "Select the FX track and press COMP (the AMP key) for the compressor page.",
-      "Hold FUNC and press COMP: the SIDECHAIN page opens."
+      "Select the FX track.",
+      "Press COMP (the AMP key), then press it again: the SC SHAPER page opens."
     ],
     "screenshots": []
   },
@@ -66,9 +66,9 @@
       "ev_key"
     ],
     "claims": [
-      "ui:COMP page key, a later press (SIDECHAIN page, core_view_pages)",
-      "ui:knobs A-H, D press, arrows, YES, NO on the SIDECHAIN page",
-      "ui:trig keys 1-13 and their LEDs on the SIDECHAIN page",
+      "ui:COMP page key, a later press (SC SHAPER page, core_view_pages)",
+      "ui:knobs A-H, B and D presses, arrows, YES, NO on the SC SHAPER page",
+      "ui:trig keys 1-13 and their LEDs on the SC SHAPER page",
       "page:14",
       "audio:voice routing (main-disable mask) and a sum into PRE"
     ]

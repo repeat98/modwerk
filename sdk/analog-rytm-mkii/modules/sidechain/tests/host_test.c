@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// SIDECHAIN's arithmetic on a computer: cc -I../src host_test.c -o /tmp/sc_test && /tmp/sc_test
+// Sidechain Shaper's arithmetic on a computer: cc -I../src host_test.c -o /tmp/sc_test && /tmp/sc_test
 #include <stdio.h>
 #include <stdlib.h>
 #include "dsp.h"
