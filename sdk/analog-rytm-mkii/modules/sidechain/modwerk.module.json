@@ -95,7 +95,7 @@
   "evidence": {
     "tier": "author-hardware",
     "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": "99cf02781a18ce167b334615cedeac2f4658813804b14defe5772d36953446b5",
+    "sourceSha256": "5575ed1dd79449e7f851964f7c6e7ef60cd6c9a131e7f6e62bc4262beaf608b8",
     "reports": [
       "TESTING.md"
     ],
@@ -107,7 +107,7 @@
       "durationMinutes": null,
       "summary": "0.1.0 ran on chevyone's Analog Rytm MKII, OS 1.74, from RAM builds on the Modwerk development base (SCD6 to SCDN), played by hand. Reported by the developer: picked tracks pump by tempo (1/32 to 4/1) and on a key track's or AUDIO IN's hits; SHP, SYM, SMO, PHS, MIX and INV shape it as drawn; KEY and INV lists take a row only on YES or the knob's press; trig LEDs show the picked tracks; a muted or silent key leaves the tracks at their level; the key track never pumps; AUDIO IN clean behind its gate; the page never draws over menus and stays in sight under MUTE, CHRO and a held PLAY; settings come back after a project reload and a power cycle. On SCDN: the page's screenshots and the audio load, read over the link.",
       "limitations": [
-        "Most of the hand tests ran on SCDM; SCDN differs only in the page's name and the manifest. The test procedure (npm run test:procedure) has not run. No audio recording or level measurement against stock's analog bus.",
+        "Most of the hand tests ran on SCDM and SCDN with the settings in kit storage; SCDQ, this source, moved them to project storage and has run on rytm-emu (the scripted case) and the host tests only, not on the unit. The test procedure's unit steps have not run. No audio recording or level measurement against stock's analog bus.",
         "The source hash covers build.json and src/ (each file's SHA-256, by path, in one JSON object, sorted, compact)."
       ]
     },
