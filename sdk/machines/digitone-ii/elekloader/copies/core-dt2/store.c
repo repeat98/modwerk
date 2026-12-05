@@ -21,6 +21,7 @@ volatile uint32_t core_store_conflicts;
 #define KIT_PAD (core_store_layout[2])
 #define KIT_ROOM (core_store_layout[3])
 #define PATTERN_OBJ (core_store_layout[4])
+#define PROJ_INFO_VTBL (core_store_layout[5])
 
 /* ---- project data: the header's gap, as on core-dn1: 'ELKP', then per block its
  * tag, its size and its bytes, then a zero tag ---- */
@@ -58,6 +59,9 @@ static void zero(uint8_t *to, uint32_t n)
         *to++ = 0;
 }
 
+static volatile uint8_t proj_busy; /* a save or load runs: the watch waits */
+static void proj_seen(void);
+
 void core_projdata_save(uint8_t *file)
 {
     uint8_t *p = file + GAP, *end = file + GAP_END;
@@ -67,6 +71,7 @@ void core_projdata_save(uint8_t *file)
         core_store_conflicts++;
         return;
     }
+    proj_busy = 1;
     zero(p, GAP_END - GAP);
     put32(p, PROJ_MAGIC);
     p += 4;
@@ -79,12 +84,15 @@ void core_projdata_save(uint8_t *file)
         copy(p + 8, (*d)->data, n);
         p += 8 + n;
     }
+    proj_seen();
+    proj_busy = 0;
 }
 
 void core_projdata_load(const uint8_t *file)
 {
     const uint8_t *gap = file + GAP, *end = file + GAP_END;
     int ours = get32(gap) == PROJ_MAGIC;
+    proj_busy = 1;
     if (!ours && !blank(gap, GAP_END - GAP))
         core_store_conflicts++;
     for (const core_projdata_t *const *d = core_projdata; *d; d++) {
@@ -104,6 +112,71 @@ void core_projdata_load(const uint8_t *file)
         }
         if ((*d)->loaded)
             (*d)->loaded(found);
+    }
+    proj_seen();
+    proj_busy = 0;
+}
+
+/* ---- project data follows the working state (Digitone II copy) ----
+ * OS 1.12 keeps the unsaved project as its file image in RAM, refreshes the parts
+ * of it that change, writes the whole image to the eMMC at power-off and loads it
+ * at boot. The header, where the blocks above live, is refreshed only when the
+ * project's changed() runs with flag bit 6 (0x40) or with every bit, and nothing
+ * calls it when a mod changes its data. So each UI tick core compares the mods'
+ * blocks with what it last saved or loaded and, when they differ, calls stock's
+ * Project::changed (the project's vtable + 0x10) with a header-only
+ * ProjectDataChangeInfo, as stock's rename does with 0x20 (the name). Stock then
+ * writes the header (the save hook above packs the blocks into the image) and
+ * marks the project changed, so it asks SAVE ... BEFORE LOADING? as for its own
+ * edits. Read on a unit, 5 December 2026 (#2683). */
+#define PROJ_HEADER 0x40
+
+static uint8_t seen[GAP_END - GAP];
+static uint8_t seen_known;
+
+/* the blocks as they are into seen; 1 if any byte differed */
+static int proj_sync(void)
+{
+    uint8_t *s = seen, *end = seen + sizeof seen;
+    int differ = 0;
+    for (const core_projdata_t *const *d = core_projdata; *d; d++) {
+        const uint8_t *p = (const uint8_t *)(*d)->data;
+        uint32_t n = (*d)->size;
+        if ((uint32_t)(end - s) < n)
+            break;                  /* the save leaves it out too */
+        for (uint32_t i = 0; i < n; i++)
+            if (s[i] != p[i]) {
+                s[i] = p[i];
+                differ = 1;
+            }
+        s += n;
+    }
+    return differ;
+}
+
+static void proj_seen(void)
+{
+    proj_sync();
+    seen_known = 1;
+}
+
+struct proj_info {
+    uint32_t vtbl, flags;           /* stock's ProjectDataChangeInfo */
+};
+
+/* ev_tick (UI task, about 30 a second) */
+void core_projdata_watch(void *ctrl)
+{
+    uint32_t project;
+    (void)ctrl;
+    if (!core_projdata[0] || !seen_known || proj_busy || !proj_sync())
+        return;
+    project = *(volatile uint32_t *)PATTERN_OBJ;
+    if (project) {
+        struct proj_info info = {PROJ_INFO_VTBL, PROJ_HEADER};
+        void (*changed)(uint32_t, struct proj_info *) =
+            (void (*)(uint32_t, struct proj_info *))*(volatile uint32_t *)(*(volatile uint32_t *)project + 0x10);
+        changed(project, &info);
     }
 }
 

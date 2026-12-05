@@ -132,6 +132,13 @@
    "target": "core_memcpy"
   }
  ],
+ "subscribe": [
+  {
+   "event": "ev_tick",
+   "fn": "core_projdata_watch",
+   "order": 0
+  }
+ ],
  "collections": {
   "ev_tick": 4,
   "ev_draw": 4,
