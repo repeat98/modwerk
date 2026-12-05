@@ -1,6 +1,6 @@
 # Grainbox
 
-Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 192662ab, steps 1-11); the author kept it, played it and power-cycled: "everything survived".
+Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 192662ab, steps 1-11); the author kept it, played it and power-cycled: "Everything power cycled fine, sounds great".
 
 ## Overview
 

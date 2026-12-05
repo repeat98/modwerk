@@ -44,7 +44,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 | BLUR 127 with FDBK 126 and WIDE 127 | the loudest feedback path; BLUR narrows the side | trial, 6 s playing | passed: no stall, error or crash |
 | Two instances on one core (T1, T2), all of the above | the dearest per-sample path twice on core 1 | trial | passed: core 1 696/706 per mille after STOP; the late-entry guard waited 132 entries (longest 109.9 us), nothing skipped |
 | Five instances at once (step 7) | the cost of the fixes | test:procedure step 7 | passed: core 1 peak 862, core 0 peak 769 per mille (limit 900) |
-| Saved in a Part; Part and project reload, power cycle | persistence of the pick and its knobs | not run: needs a Keep (the author's stage) | not run |
+| Saved in a Part; Part reload and power cycle | persistence of the pick and its knobs | the author's stage on 192662ab | passed, as reported: kept, played, Part saved and reloaded, power-cycled ("Everything power cycled fine, sounds great") |
 
 #### Left for the submitter at their unit
 
