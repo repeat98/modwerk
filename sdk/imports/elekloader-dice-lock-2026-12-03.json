@@ -15,7 +15,7 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "7e05ea5ae301e4af03d9c890eeb8f237cb88bfc9",
+        "commit": "b8c2c7442831945bfe5403036b8549c9985bf65a",
         "path": "sdk/imports/packages/dice-lock/dice-lock-0.1.0-experimental-os1.74.elemod"
       },
       "title": "Dice Lock",
