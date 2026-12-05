@@ -61,7 +61,11 @@ Original code by @jrs1717 under the MIT licence in LICENSE. Inspired by distorti
 
 ## Screens and audio
 
-None yet.
+Captured from the author's MKII on its flashed base with Drivebox kept (package c58dbaa4):
+
+![FX1 SETUP page with an effect list running from COMB FILTER to Euclid, Drivebox selected; knobs labelled CRNCH (MODE), MIDF, TIGHT, GATE, PRES and SAG.](media/ot-location.png)
+
+![FX1 main page titled DRIVEBOX with knobs GAIN, LOW, MID, HIGH, LEVL and MIX.](media/ot-controls.png)
 
 ## Develop
 
