@@ -1,8 +1,19 @@
 # STRING testing
 
-Module version 0.9.0, Digitakt I OS 1.53 (stock file SHA-256 `9bdd44bb…cc92`) and 1.54 (`f78ba80f…3cf6`), Core 2.1 with Machine Pages 1.2. Source: [Alez22/digistring](https://github.com/Alez22/digistring) commit `69ab74811956a69a1d6349f30b23f747343f8257`. Firmware, linked images and emulator state stay on the developer's computer; none of it is committed.
+Module version 0.9.1 (results below are for 0.9.0), Digitakt I OS 1.53 (stock file SHA-256 `9bdd44bb…cc92`) and 1.54 (`f78ba80f…3cf6`), Core 2.1 with Machine Pages 1.2. Source: [Alez22/digistring](https://github.com/Alez22/digistring) commit `69ab74811956a69a1d6349f30b23f747343f8257`. Firmware, linked images and emulator state stay on the developer's computer; none of it is committed.
 
-## Evidence tier
+## 0.9.1: not tested on a unit
+
+0.9.1 changes only the quiet test: a voice fades and sleeps once the AMP envelope (OS 1.53 `0x4199dd64`, 1.54 `0x4199ed64`, 8 bytes a track: phase, then level) is in its decay phase below about -72 dB for 32 blocks. The filter envelope's phase (`0x4199df54` / `0x4199ef54`) still decides whether the note is held, for BOW. `tests/gate_test.c` checks this on the host (`cc -Wall tests/gate_test.c -o /tmp/gate_test && /tmp/gate_test` from this folder). To test on a Digitakt I, on OS 1.53 and on 1.54:
+
+1. One STRING track, PLUCK, DECAY 127. AMP: ATK 0, HOLD 0, DEC 100. FILTER: ENV DEPTH 0, ATK 0, DEC 0, SUS 0, REL 0. A short trig (LEN 1/16): the tail rings for the length of the AMP decay. With 0.9.0 it was cut about 24 ms after the trig.
+2. Same track, AMP DEC 10: the string falls silent with the AMP, without a click.
+3. EXC BOW, a long trig (LEN 4 steps), FILTER SUS 127: the bow plays while the trig is held and stops with it.
+4. Four STRING tracks with short AMP decays on a running pattern: the UI responds no worse than with 0.9.0.
+
+The 0.9.0 results below stay as they were.
+
+## Evidence tier (0.9.0)
 
 `author-hardware`: the author ran the Modwerk build M003 on a Digitakt I, on OS 1.53 for 5 minutes and on OS 1.54 for 15 minutes, and measured the track count and DSP load in three more OS 1.54 builds ([hardware-testing.json](evidence/hardware-testing.json)).
 
@@ -32,7 +43,7 @@ Memory: `.run` 7,141 bytes and `.bss` 17,152 bytes (a 2 KB delay line per track)
 
 ## 3. Screens (pinned digiemu c1b5735)
 
-[capture.json](media/capture.json): the machine list, the SRC page and EXC turned to BOW with 48 single encoder steps, from the M004 build. A build with the same modules for OS 1.53 gives byte-identical PNGs with the same plan.
+[capture.json](media/capture.json): the machine list, the SRC page and EXC turned to BOW with 48 single encoder steps, from the M004 build. Recaptured for 0.9.1 on 2026-12-04 with the same plan from M011 (Core 2.1, Machine Pages 1.2, STRING 0.9.1 on OS 1.54, image `19472076…752f`, linked by `scripts/link-image.mjs`): the three PNGs are byte-identical to 0.9.0's. A build with the same modules for OS 1.53 gives byte-identical PNGs with the same plan.
 
 ## 4. Hardware
 
