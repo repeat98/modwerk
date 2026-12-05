@@ -21,7 +21,11 @@
 #define FREEZE_FRAMES (5u * FRAME_HZ)       // five seconds without a UI tick: longer than a project load
 #define WINDOW_FRAMES (300u * FRAME_HZ)     // a load window: five minutes
 
-static struct diag_log mw_diag_log;          // .bss: cleared at every start
+// The log as LOG pages it: DIAG_IMAGE_BYTES, as on the Octatrack, so device-log.ts reads a version 2 log. This base
+// keeps no crash, stall or trace record after it; those bytes stay zero (no magic), and the site reads none.
+static struct { struct diag_log log; uint8_t records[DIAG_IMAGE_BYTES - sizeof(struct diag_log)]; } mw_diag_image;   // .bss: cleared at every start
+typedef char diag_image_layout[sizeof mw_diag_image == DIAG_IMAGE_BYTES ? 1 : -1];
+#define mw_diag_log (mw_diag_image.log)
 static volatile uint8_t keys[16];
 static volatile uint32_t key_count;
 static volatile uint32_t frames, since_tick, window_ticks, window_gap, window_start;
@@ -38,8 +42,8 @@ static void test_freeze(void)
     mw_diag_test_freeze = 0;
     while (n && frames - from < n) {}
 }
-const volatile void *mw_diag_log_at(void) { return &mw_diag_log; }
-uint32_t mw_diag_log_bytes(void) { return sizeof mw_diag_log; }
+const volatile void *mw_diag_log_at(void) { return &mw_diag_image; }
+uint32_t mw_diag_log_bytes(void) { return sizeof mw_diag_image; }
 
 // What the unit is doing, for an incident: here only the keys (the rest stays 0).
 static void context(volatile struct diag_incident *r, unsigned kind)
