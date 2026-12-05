@@ -1,14 +1,14 @@
 {
  "schemaVersion": 1,
- "captured": "2026-12-03",
+ "captured": "2026-12-04",
  "moduleId": "bounce",
- "moduleVersion": "0.4.0-experimental",
- "packageSha256": "196de6d7ea754be27946d6090b2f1346b00f6eb172d5e5e928fe2aa029571458",
- "sourceRevision": "64d32dc44",
+ "moduleVersion": "0.5.0-experimental",
+ "packageSha256": "548dd85d51b1dd2282f939a7271c119bf5d7e7dea74c2ee0a307750eb7873bab",
+ "sourceRevision": "d37d729d8 (uncommitted 0.5.0 work)",
  "firmware": "1.40C",
  "imageSha256": "1d7a00b139d4eef4d8e99aff0f788435c4486187ac851fab775e375329d7c54b",
  "emulatorSha256": "c91e905aafb9133041110890ed2d42d4fe4e2af2de462dd14b1937d9a42c7c61",
- "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 196de6d7 in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6.",
+ "setup": "Headless ot_emu (octabam f7d72906, the adapted emulator), MKII panel, --dsp --frame; the development twin 4813a3e5 of Modwerk base 0.8.5 built from the developer's own 1.40C, with package 548dd85d in a trial over the emulated USB; an emulated card with a test project (BOUNCE), Part 2, pattern A01, after earlier bounces of T1 and T2; the LCD as the panel link carries it (module_draw included), 128x64 at integer scale 6.",
  "palette": {
   "on": [
    240,
@@ -32,36 +32,118 @@
  "plan": [
   {
    "press": [
-    "STOP"
+    "PROJ"
    ]
   },
   {
    "press": [
-    "T1"
+    "LEFT"
    ]
   },
   {
-   "hold": [
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
     "DOWN"
    ]
   },
   {
    "press": [
-    "REC"
-   ]
-  },
-  {
-   "release": [
     "DOWN"
    ]
   },
   {
    "press": [
-    "TRIG2"
+    "DOWN"
    ]
   },
   {
-   "capture": "ot-select.png"
+   "press": [
+    "DOWN"
+   ]
+  },
+  {
+   "press": [
+    "RIGHT"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "DOWN"
+   ]
+  },
+  {
+   "press": [
+    "DOWN"
+   ]
+  },
+  {
+   "press": [
+    "DOWN"
+   ]
+  },
+  {
+   "press": [
+    "DOWN"
+   ]
+  },
+  {
+   "press": [
+    "DOWN"
+   ]
   },
   {
    "press": [
@@ -70,23 +152,36 @@
   },
   {
    "press": [
+    "YES"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "YES"
+   ]
+  },
+  {
+   "capture": "ot-settings.png"
+  },
+  {
+   "press": [
+    "PROJ"
+   ]
+  },
+  {
+   "press": [
     "PLAY"
    ]
   },
   {
-   "wait": 13000
-  },
-  {
-   "capture": "ot-recording.png"
-  },
-  {
-   "wait": 15000
-  },
-  {
-   "capture": "ot-bounced.png"
-  },
-  {
-   "wait": 10000
+   "press": [
+    "T1"
+   ]
   },
   {
    "hold": [
@@ -104,18 +199,174 @@
    ]
   },
   {
+   "press": [
+    "LEFT"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "DOWN"
+   ]
+  },
+  {
+   "press": [
+    "RIGHT"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "YES"
+   ]
+  },
+  {
+   "press": [
+    "TRIG2"
+   ]
+  },
+  {
+   "capture": "ot-select.png"
+  },
+  {
+   "press": [
+    "YES"
+   ]
+  },
+  {
+   "wait": 3000
+  },
+  {
+   "capture": "ot-recording.png"
+  },
+  {
+   "wait": 20000
+  },
+  {
+   "capture": "ot-bounced.png"
+  },
+  {
+   "wait": 2500
+  },
+  {
+   "hold": [
+    "FUNC"
+   ]
+  },
+  {
+   "press": [
+    "PART"
+   ]
+  },
+  {
+   "release": [
+    "FUNC"
+   ]
+  },
+  {
+   "press": [
+    "LEFT"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "DOWN"
+   ]
+  },
+  {
+   "press": [
+    "RIGHT"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "UP"
+   ]
+  },
+  {
+   "press": [
+    "DOWN"
+   ]
+  },
+  {
+   "press": [
+    "DOWN"
+   ]
+  },
+  {
+   "press": [
+    "DOWN"
+   ]
+  },
+  {
    "capture": "ot-undo.png"
   },
   {
    "press": [
     "YES"
    ]
+  },
+  {
+   "wait": 6000
+  },
+  {
+   "capture": "ot-clean.png"
+  },
+  {
+   "press": [
+    "NO"
+   ]
   }
  ],
  "screenshots": {
-  "ot-select.png": "3502dac2afedcc9e8d6691376d867744f365e55c460a70adc8a8d8eb15751f15",
+  "ot-select.png": "c4ac37e6fd122b3b25657b11a25e218660edf053c849249d2dea87d4a4774880",
   "ot-recording.png": "97a9afc1ca526b3edd719cd2711539c9c781bb684e1a9f103b055cbc64e7d84f",
-  "ot-bounced.png": "9f82ad21bcfe988c219cd3cb0e71f8a38ffcba9a00a6d7bc65d96a84770b0b49",
-  "ot-undo.png": "a2031c1516bb9074301c5879342466ec0293370f7eb6cb6fff9a11d7a69ac60c"
+  "ot-bounced.png": "d8fd4677db0bb9a0df2414132fa40a991ba14653eef638faff31ebce11fb10e8",
+  "ot-undo.png": "90410692a4eff8e117ca3b3f7ae99768b1410b9ef1db74173f46674318665f52",
+  "ot-clean.png": "317ffc0e45e3e78eb562479c50272ea3817ca485fb4dc83160639697453bf43c",
+  "ot-settings.png": "e18f7cbf02bcaa04fb4583de7d480bade3ef565b556f064cf6cba276b454db64"
  }
 }

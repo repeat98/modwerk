@@ -1,21 +1,21 @@
 {
   "schema": 1,
   "module": "bounce",
-  "version": "0.4.0-experimental",
-  "sourceSha256": "d76a262ef326504c4920439e996880888c5afbae9082e4be9aa2aeb444649b84",
+  "version": "0.5.0-experimental",
+  "sourceSha256": "44936716e640e07efd90ae820d201b1f80a0a3b8037e71c4af15224522db05ed",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": 2447620,
+    "measured": 2225167,
     "budget": 26600000,
-    "method": "Executed instructions between the base's call sites and their returns, read with ot_emu's watch/hits (octabam f7d72906, --dsp --frame, MKII panel) on the development twin 4813a3e5 of base 0.8.5, package ad2b4cfe (the release candidate, with UNDO's copy taken at the take's end), 4 December 2026. Key presses (core_key 0x40061dc8 to 0x40061dce): RESET TRACK's YES 247,832 (the dearest press: it snapshots the Part bytes and the 2,330-byte pattern record and writes a fresh track), UNDO of a bounce 138,506 and of a reset 145,079, YES arming a merge 67,320, DOWN+REC 427, a merge tap 253. The take's end is not a key press but one bounded edit in the UI tick (core_tick 0x40061e94 to 0x40061e9a): the dearest tick of a two-track bounce while playing, UNDO's copy, the Flex conversion and the start of stock's save, 2,447,620; a tick otherwise about 6,000 to 10,000. Every count includes the stock code and interrupts that ran inside the call. Instructions, not cycles: at a few cycles each, still several times under the budget."
+    "method": "Executed instructions between the base's call sites and their returns, read with ot_emu's watch/hits (octabam f7d72906, --dsp --frame, MKII panel) on the development twin 4813a3e5 of base 0.8.5, package 548dd85d (0.5.0), 4 December 2026. Key presses (core_key 0x40061dc8 to 0x40061dce): CLEAN BOUNCES' YES 724,894 (the dearest press: it lists the project's BOUNCES folder, checks each file against every slot and reads project.strd), UNDO of a two-track bounce 300,703, the window's keys at most 71,380, a merge tap about 300. The take's end is not a key press but bounded edits in the UI tick (core_tick 0x40061e94 to 0x40061e9a): the dearest tick of a one-track STATIC bounce while playing 2,225,167, of a two-track FLEX bounce 2,099,630 (UNDO's copy, the conversion, the slot choice that scans every bank's Parts and sample locks, and the start of stock's save and load); a tick otherwise about 6,000. CLEAN then deletes one file per tick. Every count includes the stock code and interrupts that ran inside the call. Instructions, not cycles: at a few cycles each, still several times under the budget."
   },
   "stress": {
     "events": 40,
     "playing": true,
     "hangs": 0,
-    "method": "ot_emu, the same build and package ad2b4cfe, 4 December 2026: with A01 playing, ten times RESET TRACK (FUNC+PART > BOUNCE > RESET TRACK, YES, YES) and UNDO (FUNC+PART > BOUNCE > UNDO, YES) on T1 in Part 1; then STOP, PLAY and a Part change to Part 2 (PART held, RIGHT); then ten more pairs on Part 2. The trial's readout showed 20 resets and 20 undos (its undo bit rising and falling), the transport on throughout but for the STOP, the UI tick count rising steadily (to 7,182), the slot running. After the run the screen read UNDONE and T1 was FLEX again, as before it."
+    "method": "ot_emu, the same build and package 548dd85d, 4 December 2026: with A01 playing, ten times RESET TRACK (FUNC+PART > BOUNCE > RESET TRACK, YES, YES) and UNDO (FUNC+PART > BOUNCE > UNDO, YES) on T1 in Part 1; then STOP, PLAY and a Part change to Part 2 (PART held, RIGHT); then ten more pairs on Part 2. The UI tick count rose steadily (to 27,690), the transport stayed on but for the STOP, the slot ran throughout; a pair checked by screenshot afterwards read TRACK RESET (T1 STATIC) and UNDONE (T1 FLEX again). Before it, 12 bounces (FLEX and STATIC, one and two tracks), two UNDOs and three CLEAN BOUNCES ran in the same trial without a hang."
   }
 }
