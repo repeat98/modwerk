@@ -46,7 +46,8 @@
     "bar-led": "0.1.0-experimental",
     "stem-rec": "0.1.0-experimental",
     "songbook": "0.1.0-experimental",
-    "arr-rows": "0.2.0-experimental"
+    "arr-rows": "0.2.0-experimental",
+    "cx-osc": "0.1.0-experimental"
   },
   "files": {
     "dsp-packages.json": {

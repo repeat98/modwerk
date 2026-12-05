@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {
+      "event": "ev_midi_note_on",
+      "fn": "cx_take_midi_note_on",
+      "order": 45,
+      "replaces": "po_mon"
+    },
+    {
+      "event": "ev_midi_note_off",
+      "fn": "cx_take_midi_note_off",
+      "order": 45,
+      "replaces": "po_moff"
+    },
+    {
+      "event": "ev_fm_lfo_depth",
+      "fn": "cx_take_fm_lfo_depth",
+      "order": 45,
+      "replaces": "cx_lfo_standalone"
+    },
+    {
+      "event": "ev_fm_lfo_depth_frame",
+      "fn": "cx_take_fm_lfo_depth_frame",
+      "order": 45,
+      "replaces": "cx_lfo_frame"
+    },
+    {
+      "event": "ev_fm_lfo_page",
+      "fn": "cx_take_fm_lfo_page",
+      "order": 45,
+      "replaces": "cx_lfo_page"
+    },
+    {
+      "event": "ev_fm_amp_release",
+      "fn": "cx_take_fm_amp_release",
+      "order": 45,
+      "replaces": "po_rel"
+    },
+    {
+      "event": "ev_fm_transport_stop",
+      "fn": "cx_fm_transport_stop",
+      "order": 45,
+      "replaces": "po_stop"
+    },
+    {
+      "event": "ev_fm_sequencer_retrig",
+      "fn": "cx_take_fm_sequencer_retrig",
+      "order": 45,
+      "replaces": "po_retrig"
+    },
+    {
+      "event": "ev_fm_voice_kill",
+      "fn": "cx_take_fm_voice_kill",
+      "order": 45,
+      "replaces": "po_kill"
+    },
+    {
+      "event": "ev_midi_chromatic_on_gate",
+      "fn": "cx_midi_chromatic_on_gate",
+      "order": 45,
+      "replaces": "po_mgate"
+    },
+    {
+      "event": "ev_midi_chromatic_off_gate",
+      "fn": "cx_midi_chromatic_off_gate",
+      "order": 45,
+      "replaces": "po_mogate"
+    },
+    {
+      "event": "ev_midi_live_record_event",
+      "fn": "cx_take_midi_live_record_event",
+      "order": 45,
+      "replaces": "po_mrec"
+    },
+    {
+      "event": "ev_midi_live_record_trig",
+      "fn": "cx_take_midi_live_record_trig",
+      "order": 45,
+      "replaces": "po_mtrig"
+    },
+    {
+      "event": "ev_fm_amp_setup_stage",
+      "fn": "cx_take_fm_amp_setup_stage",
+      "order": 45,
+      "replaces": "po_ampstage"
+    },
+    {
+      "event": "ev_fm_amp_draw_names",
+      "fn": "cx_take_fm_amp_draw_names",
+      "order": 45,
+      "replaces": "po_ampdraw1"
+    },
+    {
+      "event": "ev_fm_amp_draw_nibbles_a",
+      "fn": "cx_take_fm_amp_draw_nibbles_a",
+      "order": 45,
+      "replaces": "po_ampdraw2"
+    },
+    {
+      "event": "ev_fm_amp_draw_nibbles_b",
+      "fn": "cx_take_fm_amp_draw_nibbles_b",
+      "order": 45,
+      "replaces": "po_ampdraw3"
+    },
+    {
+      "event": "ev_fm_amp_edit",
+      "fn": "cx_take_fm_amp_edit",
+      "order": 45,
+      "replaces": "po_ampedit"
+    },
+    {
+      "event": "ev_fm_amp_live_lane",
+      "fn": "cx_take_fm_amp_live_lane",
+      "order": 45,
+      "replaces": "po_amplane"
+    },
+    {
+      "event": "ev_fm_octave_func",
+      "fn": "cx_take_fm_octave_func",
+      "order": 45,
+      "replaces": "po_octave"
+    },
+    {
+      "event": "ev_fm_slot_assign",
+      "fn": "cx_take_fm_slot_assign",
+      "order": 45,
+      "replaces": "po_assign"
+    },
+    {
+      "event": "ev_fm_load_selector",
+      "fn": "cx_take_fm_load_selector",
+      "order": 45,
+      "replaces": "po_loadsel"
+    },
+    {
+      "event": "ev_fm_frame_source",
+      "fn": "cx_take_fm_frame_source",
+      "order": 45,
+      "replaces": "po_fmsource"
+    },
+    {
+      "event": "ev_playback_page_resolve",
+      "fn": "cx_take_playback_page_resolve",
+      "order": 45,
+      "replaces": "pg_resolve"
+    }
+  ],
+  "rests": [],
+  "contribute": [
+    {
+      "to": "ot_machines",
+      "order": 45,
+      "data": "cx_machine"
+    },
+    {
+      "to": "ot_machine_starts",
+      "order": 45,
+      "data": "cx_machine_start"
+    }
+  ]
+}

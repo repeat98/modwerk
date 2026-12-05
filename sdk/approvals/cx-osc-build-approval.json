@@ -1,0 +1,13 @@
+{
+  "kind": "owner-approved-update",
+  "id": "cx-osc",
+  "version": "0.1.0-experimental",
+  "approvedBy": "repeat98",
+  "approvedOn": "2026-12-04",
+  "waived": [
+    "release-cost"
+  ],
+  "sourceSha256": "404075d5a9acb1f89617874bcf00f40f1dfec1dc0928916718db1de00b733569",
+  "ownerStatement": "Yes, I waive `release-cost` for CX OSC 0.1.0-experimental, on your run of 4 December: first instance at 101.5 % of a frame on the medium pattern, +0 at rest on the take-rest base. That's the same shape as Grain and UNGEMACH, and 1.5 points over is fine for an experimental listing. Please add `sdk/approvals/cx-osc-build-approval.json` as UNGEMACH's (`kind: owner-approved-update`, `approvedBy: repeat98`, `waived: [\"release-cost\"]`). Quote this comment in `ownerStatement`, and set `sourceSha256` from the final source once the conflict and CI cleanup are done. Book `evidence/frame-cost.json` from this run, as you said. The waiver covers the cost gate only. The first-release review still follows, and the at-rest +0 depends on #2603, which I've just merged into `base/octatrack-next`. So CX OSC can only reach `main` with that base. (https://github.com/repeat98/modwerk/pull/2293#issuecomment-7419779189)",
+  "reason": "CX OSC 0.1.0-experimental (#2293) is Ilia's ColdFire complex-oscillator machine. On 4 December 2026, on the take-rest development twin 3dfbce8a (fm-take-rest-midi tip 7c329fd6f / #2603) with package 24712ac8, device:price --curve on bank A A01 medium read at-rest frame +0 / cpu +0.1 and a first medium instance of 101.5 % of a frame (rest 0, first 20.2, each 9; stopped after T6 at 115.1 %). That medium first-instance reading needs the owner's release-cost waiver; at-rest +0 depends on the take-rest base from #2603, so this listing can only reach main with that base. Admission could not be read (no symbols for the running base). The waiver covers the cost gate only; first-release review still follows."
+}
