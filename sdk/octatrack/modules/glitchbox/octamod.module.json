@@ -173,7 +173,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record (perf.py in dsp_host): worst 230.9 executed instructions a sample at the dearest CHOP setting with a trig split of 8 frames, unsplit 203.9 to 211.3, static loop floor 198; SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles. On the author's MKII the DSP load of T1-T4 rose 7.6 to 7.9 points with it on T1 FX2.",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 231.7 executed instructions a sample at the dearest CHOP setting with a trig split of 10 frames, unsplit 204.7 to 212.1, static loop floor 198; SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles. On the author's MKII the DSP load of T1-T4 rose 7.6 to 7.9 points with it on T1 FX2.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -196,7 +196,7 @@
       "dsp": {
         "level": "moderate",
         "basis": "measured-comparison",
-        "rationale": "230.9 executed instructions a sample worst case (0.73 of SPRING REV's 314.19, 0.70 of DJ EQ's 330.94): a ring write, an interpolated two-word read, crush, hold and drive, two envelopes, a tail, MIX and a pan, every sample. Four a core is 924 of 3,120. On the unit one instance raised its core's load about 8 points. Chip timing is unmeasured.",
+        "rationale": "231.7 executed instructions a sample worst case (0.74 of SPRING REV's 314.19, 0.70 of DJ EQ's 330.94): a ring write, an interpolated two-word read, crush, hold and drive, two envelopes, a tail, MIX and a pan, every sample. Four a core is 928 of 3,120. On the unit one instance raised its core's load about 8 points. Chip timing is unmeasured.",
         "source": "evidence/performance.json"
       },
       "memory": {
@@ -219,7 +219,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "54f26c129337b0fd397110517a56c79ed78b2c727e98a7c1a32b102a3ae30fb0",
+      "sourceSha256": "fe424a6d288e41134a327804a576a3e20d6c751a7f909156d2f0a2c0baf58702",
       "cycles": [
         {
           "processor": "dsp",

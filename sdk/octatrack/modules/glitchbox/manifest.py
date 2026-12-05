@@ -29,7 +29,7 @@ MODULE = Module(
     doc="Glitch effect on FX2: CHOP, STUT, ARPG slices of the track at the tempo.",
     category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
     proof=Proof.RENDER,
-    proof_note="verify.py bit-exact against reference.py in dsp_host; test procedure steps 1-11 on the author's MKII (9dec7880)",
+    proof_note="verify.py bit-exact against reference.py in dsp_host; test procedure steps 1-11 on the author's MKII (1ae4be59) and the author's Keep, Part reload and power cycle",
 
     menu=MenuEntry(
         fx2_id=0x0a,
