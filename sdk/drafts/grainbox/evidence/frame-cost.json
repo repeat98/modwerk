@@ -1,0 +1,55 @@
+{
+  "module": "grainbox",
+  "version": "0.1.0-experimental",
+  "base": "development twin 117eb07f of base ddb56b72, MKII, OS 1.40C",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "seconds": 8,
+  "measuredAt": "2026-12-04T01:46:47.890Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 0,
+  "each": 0,
+  "points": [
+    86.4,
+    84.6,
+    85.7,
+    85.1,
+    83.2
+  ],
+  "adds": [
+    -1.8,
+    -0.7,
+    -1.3,
+    -3.2
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 36.5,
+      "frame": 27.9,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 86,
+      "frame": 53,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

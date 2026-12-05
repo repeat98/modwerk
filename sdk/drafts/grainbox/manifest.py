@@ -29,7 +29,7 @@ MODULE = Module(
     doc="Granular texture effect on FX2: CLOUD, ORBIT, SPARK grains of the track at the tempo.",
     category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
     proof=Proof.RENDER,
-    proof_note="verify.py bit-exact against reference.py in dsp_host; not yet run on a unit",
+    proof_note="test:procedure steps 1-11 on the author's MKII (package 192662ab) and the author's Keep, Part reload and power cycle; verify.py bit-exact against reference.py in dsp_host",
 
     menu=MenuEntry(
         fx2_id=0x0a,

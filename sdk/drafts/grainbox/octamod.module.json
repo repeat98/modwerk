@@ -142,44 +142,184 @@
   "compatibility": {
     "firmware": "1.40C",
     "location": "FX2",
-    "conflicts": [],
+    "conflicts": [
+      "analog-bassdrum"
+    ],
     "uiClaims": [],
     "limitations": [
-      "Scaffold only; audio behavior and hardware operation have not been tested."
+      "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
+      "Mono capture: the grains are the track's mono sum, spread across the stereo field.",
+      "FDBK 127 freezes the ring on purpose: the texture holds, even after the transport stops, until FDBK is turned down.",
+      "Not run on a unit: Grainbox beside Sidechain Compressor (its key window starts right after the ring), and TIME 1/2 at 30 BPM; each is checked only in dsp_host.",
+      "Analog BD currently requires stock DSP effects; Grainbox is declared incompatible with it like other custom DSP effects.",
+      "Its worst case is 1.30x stock SPRING REV (three grain heads, the feedback path and BLUR); four a core fit within a core's budget."
     ],
     "effectId": 10
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-04",
     "storage": {
-      "label": "Storage",
-      "display": "Not measured",
+      "label": "DSP program / state",
+      "display": "2142 words / 130-word state",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 192662ab (ABI 6): 2,142 program words on each DSP core it runs on; 130 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance (the capture ring, then the two BLUR lines in its last 1,022 words), stopping short of Sidechain Compressor's key window; 1,196 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "CPU / DSP load",
-      "display": "Not measured",
+      "label": "DSP instruction peak",
+      "display": "408 instructions/sample per instance",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
-      "source": "TESTING.md"
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 407.9 executed instructions a sample at the dearest ORBIT setting with a trig split of 1 frame, unsplit 355.8 to 369.1, static loop floor 363; SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles. On the author's MKII the DSP load of T1-T4 rose 13.8 points (peak 15) with it on T1 FX2.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-04",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 53.8 % before, 53.6 % installed and used nowhere, 52.6 % on T1 FX2; CPU meter 66.5 % before, 66.2 % at rest, 65.2 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One instance at the dearest setting in dsp_host; on the author's MKII (twin 117eb07f of base ddb56b72) the frame-interrupt price on the test bank (Mang112 95 bank A, Part 1, pattern A01), and five instances admitted at once while playing (device:test).",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "No ColdFire work besides the effect's descriptor: on the author's MKII the frame interrupt read 0.2 points lower installed and unused and 1.2 lower in use (within the meter's noise), and the instance curve on T1, T3, T6 and T7 read first 0, each 0; admitted alone on the empty and the medium pattern (longest frame 86 %).",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "high",
+        "basis": "measured-comparison",
+        "rationale": "407.9 executed instructions a sample worst case (1.30 of SPRING REV's 314.19, 1.23 of DJ EQ's 330.94): a ring write, a feedback path with two all-pass BLUR stages and TONE's low-pass, and three grain heads, each with its own position, rounded fade, detune, pan and gliding gain, every sample. Four a core is 1,632 of 3,120. On the unit one instance raised its core's load about 14 points; five were admitted at once, the base refusing three for budget.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "2,142 program words once a core, 130 state words and a 15,870-word FX2 delay buffer per instance (the slot's own stock buffer, reused), 1,196 bytes of ColdFire code and data.",
+        "source": "TESTING.md"
+      }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72), package 7ee24439 passed npm run test:procedure steps 1-11 with Grainbox's edge cases, and the author kept it on the flashed base, played it, saved and reloaded the Part and power-cycled: everything survived. The code review's fixes since (an endless freeze, SHAP's glide, a quarter-speed cap, TONE on the stereo side, BLUR narrowing it) are verified bit-exact in dsp_host against reference.py and in 36 host tests, and not yet run on a unit. Worst case 407.9 executed instructions a sample, 1.30x SPRING REV (evidence/performance.json).",
-    "hardwareStatus": "untested",
-    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 192662ab built from 66016cdc passed steps 1-11 (both cores, five instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand the freeze with the transport stopped, BLUR with FDBK 126, SHAP swept fast, ORBIT D); the author kept 192662ab beside 27 modules, played, saved and reloaded the Part and power-cycled: \"everything survived\". verify.py is bit-exact against reference.py in dsp_host for every TYPE and VAR; perf:audit worst 407.9 instructions a sample, 1.30x SPRING REV (evidence/performance.json).",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "66016cdcf30bf4bdf5965162416cbc8872e4b4e8",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
-    ]
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "346b5d2d317fde94f9fcbc361e8123012de6956fce715343dbf34db166c103ad",
+      "cycles": [
+        {
+          "processor": "dsp",
+          "worstCase": 408,
+          "maxConfiguration": 1632,
+          "maxInstances": 8,
+          "budget": 3120,
+          "unit": "cycles/sample",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "408 cycles a sample covers the measured worst case in dsp_host, 407.9 executed instructions at the dearest ORBIT setting (TIME 1/64, ACT, SHAP, MIX, TAIL, TONE, WIDE and BLUR at 127, FDBK 126, RPT 8, VAR D) with a trig split of 1 frame (the per-call setup runs twice a block), over the defaults, the dearest setting for each TYPE and a moving pattern, unsplit and with a split at every position 1-15 (perf.py, 80 cases). The static floor of the loop alone is 363. Executed instructions, not chip cycles.",
+            "parameterModulation": "Knob words reach the DSP as value<<16 every call; MIX glides per sample, SHAP glides 16 samples a call, the rest are read once a call, so modulation costs nothing extra. perf.py's stress run changes every parameter word every block (every slot swept, TIME, RPT, TYPE and VAR stepped): 0 clobbers, 0 hangs. verify.py renders a knob word with an LFO's fraction bits and every knob swept while playing, bit for bit.",
+            "modeSwitching": "TYPE and VAR are read once a call and take effect at the next grain; their cost is inside the measured per-call setup. verify.py sweeps both while playing bit for bit; perf.py's moving case steps them; on the unit 12 Part switches ran their own effects and the soak changed programs while it ran. There is no bypass: MIX 0 leaves the track.",
+            "maxLoad": "4 instances a core, 8 on both: 4 x 408 = 1,632 of the 3,120 cycles a core can spend a sample. Stress in dsp_host: 4 a core, per-core peaks 1612.0 and 1510.4. On the unit five were admitted at once while playing; the base refused three to keep each core within budget.",
+            "inputConditions": "perf.py: stereo noise at 0.7 of full scale; the stress stems are decaying bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, full-scale DC steps, silence and a chord. The sample loop has no data-dependent branch, so the input changes no cost; verify.py checks exact silence out for silence in, a burst's tail ending in silence, FDBK below 127 decaying, and FDBK 127 holding the frozen ring."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "DSP program, the package's effect on each core it runs on",
+            "space": "dsp-p",
+            "words": 2142,
+            "wordBits": 24,
+            "bytes": 6426,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP state per instance, the package's state words",
+            "space": "dsp-x",
+            "words": 130,
+            "wordBits": 24,
+            "bytes": 390,
+            "scope": "instance"
+          },
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 1196,
+            "wordBits": 8,
+            "bytes": 1196,
+            "scope": "shared"
+          },
+          {
+            "name": "FX2 slot delay buffer, the stock allocator's 16K Y block reused as the capture ring and the BLUR lines",
+            "space": "dsp-y",
+            "words": 15870,
+            "wordBits": 24,
+            "bytes": 47610,
+            "scope": "instance"
+          }
+        ],
+        "perInstanceBytes": 48000,
+        "sharedBytes": 7622,
+        "maxInstances": 8,
+        "totalBytes": 391622,
+        "conditions": "From the header of the USB package 192662ab (ABI 6), checked against the source: the effect uses its own r7 block X:(r7+$00..$81) (verify.py's state gate) and the FX2 slot's stock 16K Y delay buffer, 15,870 words of it (modulus $3dfd, so Sidechain Compressor's key window stays free). No stack beyond the effect's own bsr calls, no other Y memory, no scratch outside the r7 block.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "192662abdcc6a8a2c69e2f0c15270d9924174d7ff027b419eaaae80bd96af959",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-04",
+        "tester": "jrs1717",
+        "sourceRevision": "66016cdcf30bf4bdf5965162416cbc8872e4b4e8",
+        "imageSha256": "192662abdcc6a8a2c69e2f0c15270d9924174d7ff027b419eaaae80bd96af959",
+        "summary": "On the author's Octatrack MKII, OS 1.40C, 4 December 2026: npm run test:procedure on package 192662ab built from 66016cdc, on development twin 117eb07f of base ddb56b72 with the test bank, passed software checks, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, five instances at once with three refused for budget, Part switches), a 120 s soak with MIDI programs and AUTO changes, the price (the curve played, admitted on the empty and the medium pattern, longest frame 86 %) and putting the Part back; by hand, on T1 and T2 FX2 while playing, FDBK 127 (freeze) with the transport stopped for 8 s, BLUR 127 with FDBK 126, TONE 0 with WIDE 127, SHAP swept fast and ORBIT D with RPT 8, with no stall, error or crash. The author's stage on the same package, on the flashed base: kept beside 27 modules, played, the Part saved and reloaded and the unit power-cycled; reported \"everything survived\".",
+        "limitations": [
+          "Not run: beside every other module on the unit; module:doctor judges its compatibility with every module.",
+          "Not run: an emulator rehearsal.",
+          "Not recorded: MAIN and CUE over USB (the recorder is not built on the author's computer); dropouts were checked by frame timing (late entries, skipped frames, stalls) and by the author's ear.",
+          "Not run on the unit: TIME 1/2 below 42 BPM (the 32-chunk path); verify.py holds it bit for bit at 30 BPM in dsp_host.",
+          "Not tested: MIDI, scenes and recording with it, beyond the soak's program changes, scenes and crossfader.",
+          "Not tested beside Sidechain Compressor on the unit; the ring stops short of its key window by design.",
+          "The screens were captured on package 7ee24439; no control or label changed since."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Put Grainbox on FX2 of a track playing a pad or a drum loop. At the defaults it is CLOUD A at 1/16 with 40 ms grains.",
+            "Turn ACT and MIX to 127 to hear only the grains, then hold FUNC and press FX2 and step TYPE through CLOUD, ORBIT and SPARK.",
+            "Raise SHAP for longer grains, RPT for a wider spray or sweep (or more SPARK onsets), and TAIL to let textures swell and linger.",
+            "On the setup page, raise BLUR to smear the grains and FDBK to let them build; turn FDBK to 127 to freeze the moment, and TONE down to darken it.",
+            "Turn MIX back to 64 to blend the grains with the track again."
+          ]
+        },
+        "screenshots": [
+          "media/ot-location.png",
+          "media/ot-controls.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
   },
   "license": {
     "spdx": "MIT",

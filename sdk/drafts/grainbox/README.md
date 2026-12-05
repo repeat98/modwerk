@@ -1,6 +1,6 @@
 # Grainbox
 
-Version 0.1.0-experimental · by @jrs1717 · a draft: bit for bit against its model in `dsp_host`, not yet run on a unit.
+Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 192662ab, steps 1-11); the author kept it, played it and power-cycled: "everything survived".
 
 ## Overview
 
@@ -70,5 +70,5 @@ Captured over USB on the author's Octatrack (OS 1.40C, base ddb56b72); see `medi
 
 ## Develop
 
-- Hear it: `npm run module:dev -- grainbox --cycles 363 --cycles-kind executed --state 123 --buffer 15870 --slots fx2`.
+- Hear it: `npm run module:dev -- grainbox --cycles 408 --cycles-kind executed --state 130 --buffer 15870 --slots fx2`.
 - Check it: `npm run module:doctor -- --draft grainbox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.
