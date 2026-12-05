@@ -151,7 +151,14 @@ long that took and the boot field: boot 9 is the only success. `bootdiag`'s mark
 and 1 answered, 2 the write called, 3 it returned, 4 the reset next, 8 or 9 cancelled (a condition changed, or the
 block stayed mid-change).
 
-Read from OS 1.12's code (5 December 2026), not yet run on a unit: stock keeps the working state as one block of
+On a unit (5 December 2026, [record](../../../docs/verification/2026-12-05-digitone-ii-link-reboot-on-a-unit.md)):
+unsaved changes from a RAM-booted image were back after a reboot, the link answered again 10.5 to 10.8 s after the
+request, and a flashed image with this gate read boot 9 with `bootdiag`'s mark 4. A flashed base without the gate
+reads boot 0 after a reboot from a RAM-booted image. Successive reboots answered bank 0, then 1: each start switches
+the bank. Asked while the pattern played, it answered 8 and wrote nothing. The other refusals ran on the host only; a reboot
+with a loader trial kept, and the sound and the UI during the write, not yet.
+
+Read from OS 1.12's code (5 December 2026): stock keeps the working state as one block of
 0xc4b114 bytes from 0x405ce85c, headed `COKi` with a checksum over its header only. Two banks on the eMMC hold it,
 sectors 0x40000 and 0x48000 (table 0x401ffb08). At boot stock reads the first bank whose header checks out and the UI
 task's start points the bank to write (0x40296048) at the other one. 0x400f1f8a writes the whole block to that bank
