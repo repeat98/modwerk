@@ -1,0 +1,10 @@
+# Digitone II: the page installs a build with Voice Spread over USB, YES and NO, 5 December 2026
+
+The machine page's build and its USB install (`UsbUpgradePanel`, `useUsbUpgrade` after the cancellation rewrite, `os-upgrade.ts` from #1762), from #1819's head `9094accf4` (`base/digitone-ii-next` with Voice Spread, #2003, merged in), on the local development site: `npm run dev` on port 5199 with the local Worker (`npm run dev:community`) and a local `.dev.vars` whose `APP_URL` names that port. `USB_UPGRADE_ENABLED['digitone-ii']` was turned on locally for this run only and not committed; downloads stayed off. Chrome on macOS. Contributor's Digitone II (@prodbysmolec): the developer was at the unit for both sends, the agent set up the site. Follows the [19 November record](2026-11-19-digitone-ii-page-install-over-usb.md), which ran before the cancellation rewrite.
+
+- **Browser:** the developer first tried Firefox; the build call failed there only because no local Worker was running. The build and both sends below ran in Chrome.
+- **Build:** the page read the developer's `Digitone_II_OS1.12.syx` (`7e5b8a73…`) and built mods core 1.1 on the plain base (file `7a60d82e…`) with voice-spread 0.1.0-experimental (`9ce8ff19…`): Elekloader kit 0.7.0 (`3b31ef3c0e43`), catalog `69520021e93bd73a6bb0fcf6ac1d38cccd82a5c43ee2b6d629bae8770336c0a2`, OS version shown 2.0a, built and verified in 1.39 s.
+- **The image sent:** the page fitted the build (`fitBuilt`) to `custom-2.0a-voice-spread.syx`, 2,538,656 bytes, SHA-256 `c42ec6c2353be6a192bcdec4b377e5614b62b9fb7b953d9375ddfa5ad439411c`, the file the panel sends. Both sends used this image.
+- **Send 1, YES at UPGRADE OS NOW?:** the unit flashed it. Afterwards SETTINGS > PERSONALIZE showed VOICE SPREAD and FILTER SPREAD (developer's report), and the development link no longer answered, as expected: the plain base has none.
+- **Send 2, the same image, NO at UPGRADE OS NOW?:** the unit kept its OS. The developer: "no funktioniert" (NO works).
+- **Not tested:** other browsers' Web MIDI, the deployed site, a build changing during a transfer on a unit.
