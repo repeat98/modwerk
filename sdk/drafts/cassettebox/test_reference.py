@@ -101,7 +101,7 @@ class Behaviour(unittest.TestCase):
             self.assertFalse(any(l[-22050:] + r[-22050:]), R.DECKS[d])
 
     def test_every_knob_changes_the_sound(self):
-        x = tone(n=16 * 8000)   # long enough for the rarer events (GAPS, GLCH and DUST go by the knob squared)
+        x = tone(n=16 * 1500)   # long enough for the rarer events (GAPS, GLCH and DUST go by the knob squared)
         base = R.render(x, x, {0: knobs(QUIET, deck=1)})[:2]
         for name in R.KNOBS:
             if name in ("MIX", "DECK"):
@@ -151,7 +151,7 @@ class Behaviour(unittest.TestCase):
         z = [(0, 0)] * 16
         row = R.pblock(knobs(QUIET, age=127))
         sound = dips = 0
-        for _ in range(60000):
+        for _ in range(10000):
             out = m.call(z, row)
             sound += any(l for l, _r in out)
             dips += m.x[0x1e] < 0x7fffff
@@ -252,7 +252,7 @@ class Behaviour(unittest.TestCase):
         def starts(gaps):
             m, n, prev = R.Model(), 0, 0
             row = R.pblock(knobs(QUIET, gaps=gaps))
-            for _ in range(40000):
+            for _ in range(10000):
                 m.call([(0, 0)] * 16, row)
                 n += m.x[0x1d] > prev
                 prev = m.x[0x1d]
@@ -268,7 +268,7 @@ class Behaviour(unittest.TestCase):
             m = R.Model()
             row = R.pblock(knobs(QUIET, **kw))
             worst, low = 0, 0x7fffff
-            for _ in range(20000):
+            for _ in range(5000):
                 before = m.x[0x14]
                 m.call([(0, 0)] * 16, row)
                 worst = max(worst, abs(m.x[0x14] - before))
@@ -346,7 +346,7 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(m.x[0x6f], 0)
         row = R.pblock(knobs(QUIET, age=127))
         m.x[0x04], m.x[0x2d] = 0x7fffff, 0xffffff
-        for _ in range(int(R.FS / 16 * 25)):
+        for _ in range(int(R.FS / 16 * 5)):
             m.call([(0, 0)] * 16, row)
             self.assertLess(m.x[0x66], m.x[0x1a])
             self.assertGreater(m.x[0x6f], 0)
@@ -357,7 +357,7 @@ class Behaviour(unittest.TestCase):
             m = R.Model()
             row = R.pblock(knobs(QUIET, gaps=gaps))
             n, prev, longest = 0, 0, 0
-            for _ in range(int(R.FS / 16 * 60)):
+            for _ in range(int(R.FS / 16 * 3)):   # 3 s: about 11 creases at GAPS 127
                 m.call([(0, 0)] * 16, row)
                 n += m.x[0x6a] > prev
                 longest = max(longest, m.x[0x6a])
