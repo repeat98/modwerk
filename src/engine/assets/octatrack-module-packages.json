@@ -979,8 +979,8 @@
       "fills": 0,
       "name": "Loopbox",
       "module": "4fd229d0",
-      "bytes": 9434,
-      "sha256": "4dc3d0ccfef94b8c2ed2c4604065a7ed4ca1d9387b606e4725637a164766f2ad"
+      "bytes": 8702,
+      "sha256": "5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372"
     }
   ],
   "usbAudio": {

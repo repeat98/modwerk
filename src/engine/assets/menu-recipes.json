@@ -1235,7 +1235,7 @@
       "name": "TYPE",
       "labels": [
         "LAYER",
-        "SHUFL",
+        "DUB",
         "SLIDE"
       ],
       "renames": {
@@ -1243,7 +1243,7 @@
           "6": "LAYER"
         },
         "1": {
-          "6": "SHUFL"
+          "6": "DUB"
         },
         "2": {
           "6": "SLIDE"
@@ -1253,13 +1253,13 @@
       "proofs": [
         {
           "namesAddress": 1074621238,
-          "bytes": 168,
-          "sha256": "7b126c5c6efd88ac26d95eef69afc18a1e6b0cebbbffa3f08f8e94d30cbe632b"
+          "bytes": 166,
+          "sha256": "17dc25ac9ebeb75a16f0534020201013cb8481d7bfefbe09fc935e32f0237b4e"
         },
         {
           "namesAddress": 1074623350,
-          "bytes": 168,
-          "sha256": "f259dc6aeb2b95eee67e97379b4ac79e2354aa18412e2d24cf8a2c35560b6500"
+          "bytes": 166,
+          "sha256": "25b80ffcbf4d8083b2c80e5c4e2f8880cce5b2963c6ccb94c55d0c644972cbce"
         }
       ]
     },
