@@ -922,8 +922,8 @@
       "cyclesKind": "executed",
       "state": 80,
       "buffer": 0,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/fuzzbox/0.1.0-experimental.mwrm",
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/fuzzbox/0.2.0-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -931,8 +931,8 @@
       "fills": 0,
       "name": "Fuzzbox",
       "module": "e2b0ff5e",
-      "bytes": 2926,
-      "sha256": "091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae"
+      "bytes": 4236,
+      "sha256": "8765e9b29b171fae9ed56b06eac34272c03c41a9a9b24ff871d5ba2250c1c35b"
     },
     {
       "id": "arr-rows",

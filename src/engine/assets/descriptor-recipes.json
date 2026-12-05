@@ -5467,7 +5467,7 @@
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
       "fx2Slot": 1074618372,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "16a1668e15f7daca66455a26462bf99ca3a0a0130d5d566798096de9bbf2aef8",
+      "sourceSha256": "43ac8828a66da2ce8efc7d6215e169ad08a76a12eb7da2553de3f584f430b01d",
       "integers": [
         {
           "offset": 3,
@@ -5496,6 +5496,11 @@
         },
         {
           "offset": 100,
+          "width": 1,
+          "value": 0
+        },
+        {
+          "offset": 101,
           "width": 1,
           "value": 0
         },
@@ -5677,7 +5682,7 @@
         {
           "offset": 178,
           "width": 4,
-          "value": 3
+          "value": 4
         },
         {
           "offset": 130,
@@ -5685,9 +5690,19 @@
           "value": 0
         },
         {
+          "offset": 182,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 134,
+          "width": 4,
+          "value": 0
+        },
+        {
           "offset": 398,
           "width": 4,
-          "value": 16781585
+          "value": 285217041
         },
         {
           "offset": 394,
@@ -5730,6 +5745,11 @@
           "offset": 58,
           "width": 6,
           "value": "MODE"
+        },
+        {
+          "offset": 64,
+          "width": 6,
+          "value": "SPUT"
         }
       ]
     }
