@@ -7,8 +7,11 @@ import subprocess
 import shutil
 from pathlib import Path
 import tempfile
-from elekloader import elemod, formats, link
-from elekloader.sdk import build
+sys.path.append(str(Path(__file__).resolve().parents[2]))  # sdk/, for firmware_codec
+import firmware_codec  # noqa: E402
+firmware_codec.use_elekloader()
+from elekloader import elemod, formats, link  # noqa: E402
+from elekloader.sdk import build  # noqa: E402
 
 ap=argparse.ArgumentParser(description=__doc__)
 ap.add_argument("stock",type=Path)
