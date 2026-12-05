@@ -303,11 +303,9 @@ exceptions. A module back after removal counts as new: one changelog entry. Taki
 moves `src/catalog/modules.ts`, which Tape Echo's and Euclid's standalone recipes pin.
 
 A newly developed module selectable in beta module sets must have a working
-USB path, not a card-only fallback; existing card-only modules need a reviewed
-migration before USB rollout. An unavoidable compatibility limit needs its
-actual resource/ownership reason and explicit owner review; the owner's
-card-only OK for one exact version goes in `sdk/approvals/usb-card-only.json` with its
-reason and the issue that ends it, and `module:doctor` accepts only that version. This does not
+USB path: the card composer and its card-only approvals were removed on
+12 November 2026. An unavoidable compatibility limit needs its actual
+resource/ownership reason and explicit owner review. This does not
 assert that pending loader ABI work (ABI 7), shared machine registration,
 table support or hooked DSP work is released: those adapters and new bases
 remain private staging until their checks and qualification are complete. See

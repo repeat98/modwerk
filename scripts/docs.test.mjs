@@ -29,6 +29,13 @@ describe('documents', () => {
     write(root, { 'sdk/machines/m/README.md': '[b](../../../scripts/b.mjs)\n' })
     expect(() => checkDocs(root)).toThrow('sdk/machines/m/README.md links to ../../../scripts/b.mjs, which does not exist.')
   })
+  it('refuses a command in a guide that runs a script or npm script that does not exist, but not in a dated record', () => {
+    const guide = 'Run `npm run check`, then:\n```bash\nnode scripts/a.mjs x\n```\n'
+    const root = repository({ 'package.json': '{"scripts":{"check":"x"}}', 'scripts/a.mjs': '', 'docs/G.md': guide, 'sdk/machines/m/scripts/tool.py': '', 'sdk/machines/m/README.md': 'python3 -B scripts/tool.py\n', 'docs/verification/2026-11-01-old.md': 'node scripts/gone.mjs, npm run gone\n' })
+    expect(checkDocs(root)).toEqual({ documents: 2 })
+    write(root, { 'docs/G.md': guide.replace('a.mjs', 'b.mjs') + 'npm run gone -- --x\n' })
+    expect(() => checkDocs(root)).toThrow('docs/G.md gives `node scripts/b.mjs`, but scripts/b.mjs does not exist. Name what replaced it, or drop the command.\ndocs/G.md gives `npm run gone`, which package.json does not have.')
+  })
   it('keeps the commands in AGENTS.md and both skill folders one to one', () => {
     const skill = (name, text = '---\nname: ' + name + '\n---\n') => ({ ['.claude/skills/' + name + '/SKILL.md']: text, ['.agents/skills/' + name + '/SKILL.md']: text })
     const root = repository({ 'AGENTS.md': '## Commands\n\nStart with `/modwerk-a <link>`.\n', ...skill('modwerk-a') })
