@@ -4,7 +4,7 @@
   "base": "development twin 117eb07f of base ddb56b72, MKII, OS 1.40C",
   "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
   "seconds": 8,
-  "measuredAt": "2026-12-02T22:41:22.092Z",
+  "measuredAt": "2026-12-05T00:53:48.892Z",
   "tracks": [
     "T1",
     "T3",
@@ -12,20 +12,20 @@
     "T7"
   ],
   "rest": 0,
-  "first": 4.3,
-  "each": 3.2,
+  "first": 4.6,
+  "each": 4.6,
   "points": [
-    87.1,
-    91.4,
-    86.6,
-    90.3,
-    92.5
+    87.4,
+    88.3,
+    85.6,
+    92,
+    85
   ],
   "adds": [
-    4.3,
-    -0.5,
-    3.2,
-    5.4
+    0.9,
+    -1.8,
+    4.6,
+    -2.4
   ],
   "admission": [
     {
@@ -34,8 +34,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 36.6,
-      "frame": 28,
+      "frameMax": 36.4,
+      "frame": 27.9,
       "dropped": 0,
       "stalls": 0
     },
@@ -45,8 +45,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 91.3,
-      "frame": 52.8,
+      "frameMax": 87,
+      "frame": 53.7,
       "dropped": 0,
       "stalls": 0
     }

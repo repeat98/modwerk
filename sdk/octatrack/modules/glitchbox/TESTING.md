@@ -32,7 +32,7 @@ Build: revision `c7724e2126f1`, package `glitchbox.mwrm` SHA-256 `1ae4be59134372
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../glitchbox.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
 | 11 | Agent by hand | unit | passed: on 1ae4be59 (the grid-drift fix), Glitchbox on T1 and T5 FX2 (both cores) while the pattern played: CHOP with ACT 127 at RPT 4; TYPE changed to ARPG and then STUT mid-glitch (the remainder rule across a TYPE change); the ring-freeze path with RPT 1 and TAIL 127 at TIME 1/8 and at 1/2; CHOP at RPT 2 and ARPG after it. Health after each: 0 stalls, 0 errors, no crash, CPU 649-702. After STOP: stall none recorded; latest entries 279.0 and 7.9 us late, 0 in the guard's 80-190 us window, no skipped frame. TIME 1/4 and RPT 3, 5 and 7 were not set exactly on the unit (the stepped knobs' encoder acceleration overshot); they run bit for bit in dsp_host (verify.py; test_a_chunks_repeats_add_up_to_the_chunk). The timing by ear is the author's. STOP, Part reloaded (working = saved), the trials rolled back | `device try`, `pick:T1:FX2:GLITCHBOX`, `pick:T5:FX2:GLITCHBOX`, `png:`, `health`, `stats`, `stall`, `late`, `reload` | h-chop-rpt2.png, h-arpg.png, h-stut.png, h-freeze.png, h-freeze14.png |
-| 12 | Submitter's own stage | unit | to do: the author's Keep and power cycle on 1ae4be59 |  |  |
+| 12 | Submitter's own stage | unit | passed (reported by the author): kept on the flashed base, played, Part saved and reloaded, power cycle; see below |  |  |
 
 #### Edge cases for this change
 
@@ -55,7 +55,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 | TAIL 127 with RPT 1 (the ring-freeze path) | a long tail freezes the ring; a glitch due on it ends the tail | step 11 at TIME 1/8 and 1/2; verify.py at TIME 1/4, 95 BPM | passed on the unit (1/8, 1/2) and in dsp_host (1/4) |
 | TIME 1/2 below 42 BPM | up to 32 chunks so a slice stays within the ring's reach down to 30 BPM | verify.py: STUT and CHOP at 30 BPM, bit for bit | passed in dsp_host; not run on the unit at 30 BPM |
 | Beside Sidechain Compressor | its key window starts right after the ring (+$3DFE) | not run | not run: the ring stops at +$3DFD, and the base refuses a buffer over the window |
-| Persistence | knob bytes saved in the Part | step 12 | the author's stage |
+| Persistence | knob bytes saved in the Part | step 12, the author on the flashed base | passed (reported by the author): "everything survived" |
 
 #### Left for the submitter at their unit
 
@@ -67,7 +67,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package 1ae4be591343, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage not yet.
+Tested on a unit: package 1ae4be591343, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage on 1ae4be59: kept, played, Part reload and power cycle survived.
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
 The author's Octatrack on its flashed base ddb56b72 (OS 1.40C): RAM trials of 120 s with `npm run module:dev -- glitchbox --cycles-kind executed --state 64 --buffer 15870 --slots fx2`, one instance, on builds of this branch before the head. Every trial installed and rolled back with no crash, stall, freeze or skipped track logged, except where noted. Builds before TAIL were trialled with `--cycles 130`, under the 134.5 to 138.7 later measured for them; from TAIL on, `--cycles 145`. Reports are the author's, as given; the changes follow each.
@@ -107,6 +107,10 @@ The author's Octatrack on its flashed base ddb56b72 (OS 1.40C): RAM trials of 12
 19. That build (2e59ecb3, the silence watch) on the twin, two trials with Glitchbox checked running on T1 FX2 (`--cycles 215 --state 96`), each with no crash, stall, freeze or skipped track logged. The author set STUT C, TIME 1/2 and TAIL 127 by hand (remote knob turns made during the author's own playing landed out of order and were stopped). Reported: "Everything seems to be working now".
 
 20. 2 December 2026, the code review's fixes (0428f8e6): TIME 1/2 plays as up to 32 chunks, so a slice stays within the ring's reach down to 30 BPM (16 left it 11,025 samples long at 30 BPM); a glitch that comes due while a long tail has frozen the ring ends the tail and records again, so it never replays audio from before the freeze. A third finding, that the silence watch hears an exactly out-of-phase source as silence, was left as it is: the ring is mono, so such a source glitches to silence either way. The package was rebuilt (8d67a364) and the procedure below ran again on it.
+
+#### The author's stage on 1ae4be59 (as reported)
+
+5 December 2026 (UTC), the author's MKII on their flashed base ddb56b72 (OS 1.40C): package 1ae4be59 kept in place of 8d67a364 beside the card's 20 other modules (`npm run device -- try glitchbox.mwrm --seconds 60 --accept`: no crash, stall, freeze or skipped track; the kept set otherwise unchanged). The author played Glitchbox on a track's FX2, saved the Part, reloaded it and power-cycled: "everything survived".
 
 ### Test procedure: glitchbox (package 8d67a364, the review fixes) 0.1.0-experimental, 2026-12-02
 
