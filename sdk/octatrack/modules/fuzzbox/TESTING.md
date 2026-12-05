@@ -4,7 +4,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## 0.2.0-experimental (5 December 2026)
 
-What changed: VOL follows the track's level (a peak follower scales it, so 64 stays about the dry level from quiet to loud tracks); a fourth voicing, OCTV (a full-wave rectifier into one stage, an octave up); SPUT on setup knob C, slot 8 (a dead zone before the gain, relative to the track's level, so decays break up); SUST's band-limit narrows from 9 kHz to 3.5 kHz as DIST rises (it was a fixed 7 kHz); VOL now runs before the DC blocker. The author chose all four improvements; none has been heard yet. SPUT sits in slot 8, not 7: 0.1.0 left slot 7 to its donor, stock DARK REV, whose default there is 64 (read from the live descriptor on the twin, 5 December), so every Part saved with 0.1.0 holds 64 in slot 7 and would have opened with sputter on. The donor's slot 8 default is 0.
+What changed: VOL follows the track's level (a peak follower scales it, so 64 stays about the dry level from quiet to loud tracks); a fourth voicing, OCTV (a full-wave rectifier into one stage, an octave up); SPUT on setup knob C, slot 8 (a dead zone before the gain, relative to the track's level, so decays break up); SUST's band-limit narrows from 9 kHz to 3.5 kHz as DIST rises (it was a fixed 7 kHz); VOL now runs before the DC blocker. The author chose all four improvements and heard them on 0ba6f459 (below). SPUT sits in slot 8, not 7: 0.1.0 left slot 7 to its donor, stock DARK REV, whose default there is 64 (read from the live descriptor on the twin, 5 December), so every Part saved with 0.1.0 holds 64 in slot 7 and would have opened with sputter on. The donor's slot 8 default is 0.
 
 ### In dsp_host
 
@@ -27,6 +27,8 @@ macOS, Octabam's `dsp_asm` and `dsp_host`, `sdk/octatrack/tools/dsp_gate.py` 4c3
 - At VOL 127 on these tones the wet signal reaches full scale and is limited there in every mode (thousands of samples a tone): VOL 127 is about 24 dB above the dry level, and the follower now brings loud input up to that. Below about VOL 80 on a loud track it stays under full scale.
 
 ### On the unit
+
+The author's 2-minute RAM trial of 0ba6f459 (5 December, the twin, T1 FX1, the defaults to start): "Sounds great".
 
 Priced with `npm run device:price -- --write --curve T1,T3,T6,T7` on the same build: 0 % of a frame at rest and in use; curve rest 0, first 0.2, each 0; empty and medium patterns admitted.
 
