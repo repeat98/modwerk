@@ -16,6 +16,7 @@
     { "name": "Overbridge", "index": 6, "pid": "0x0b2b", "midiInterface": 5 }
   ],
   "guards": [
+    {"name": "MIDI mutex release wrapper", "address": "0x40004678", "length": 16, "sha256": "6ba8a49dca7f31e7b36423aa0802b540127bd601db73aeb28003f420774d7926"},
     {
       "name": "SysEx router candidate",
       "purpose": "patch-candidate",
