@@ -265,7 +265,7 @@
         "shows": "location",
         "firmware": "1.40C",
         "moduleVersion": "0.2.0-experimental",
-        "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.0 (package 8765e9b2) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at DIST 84, TONE 84, VOL 64, MIX 100, MODE OCTV, SPUT 0; transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image.",
+        "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.0 (package 0ba6f459) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at DIST 84, TONE 84, VOL 64, MIX 100, MODE OCTV, SPUT 0 (knob C); transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image.",
         "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49"
       }
     },
@@ -282,7 +282,7 @@
         "shows": "controls",
         "firmware": "1.40C",
         "moduleVersion": "0.2.0-experimental",
-        "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.0 (package 8765e9b2) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at DIST 84, TONE 84, VOL 64, MIX 100, MODE OCTV, SPUT 0; transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image.",
+        "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.0 (package 0ba6f459) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at DIST 84, TONE 84, VOL 64, MIX 100, MODE OCTV, SPUT 0 (knob C); transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image.",
         "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49"
       }
     }
