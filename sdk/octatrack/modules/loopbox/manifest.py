@@ -2,7 +2,7 @@
 
 The track's mono sum goes into a capture ring in the FX2 slot's buffer. At each slice (TIME at the project's
 tempo) ACT decides whether the slice loops; a loop plays the latest audio with three read heads on one window, as
-LAYER (heads at different speeds), SHUFL (the loop cut into slices and replayed in a new order) or SLIDE (two
+LAYER (heads at different speeds), DUB (sound-on-sound: the live track recorded into the loop as it plays) or SLIDE (two
 overlapping heads gliding in pitch), each with four variations (VAR, page 2). SHAP sets the heads' fades, RPT how
 many times a loop cycles in a chunk, MIX how far a loop replaces the track (dry between loops up to 96, the loops
 alone at 127). Timing follows the tempo word only: slices are free-running at the tempo, not locked to the
@@ -27,7 +27,7 @@ MODULE = Module(
     name="loopbox",
     key="LOOPBOX",
     kind=Kind.DSP_EFFECT,
-    doc="Micro-loop effect on FX2: LAYER, SHUFL, SLIDE loops of the track at the tempo.",
+    doc="Micro-loop effect on FX2: LAYER, DUB, SLIDE loops of the track at the tempo.",
     category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
     proof=Proof.RENDER,
     proof_note="verify.py bit-exact against reference.py in dsp_host; test procedure steps 1-11 on the author's MKII (TESTING.md)",
@@ -54,7 +54,7 @@ MODULE = Module(
         Param(b"TAIL", 64, 128, active=True, formatter=P,
               doc="after a loop its heads loop on and fade: 0 a short release (about 50 ms), 127 about 3 s"),
         Param(b"TYPE", 0, 3, active=True, formatter=S, labels=_ref.TYPE_NAMES,
-              doc="LAYER stacks heads at different speeds, SHUFL replays slices in a new order, SLIDE glides the pitch"),
+              doc="LAYER stacks heads at different speeds, DUB records the track into the loop as it plays, SLIDE glides the pitch"),
         Param(b"DIRT", 0, 128, active=True, formatter=P,
               doc="grit on the loops: sample-rate reduction, harder crush and clipping drive; 0 clean"),
         Param(b"VAR", 0, 4, active=True, formatter=S, labels=_ref.VAR_NAMES,
@@ -82,7 +82,7 @@ MODULE = Module(
     harness=Harness(layout_char=None, is_server=False),
 
     gates=(Gate("modules/loopbox/verify.py", remix_arg=False),),
-    # the shortest slices, a loop every slice, eight cycles, SHUFL's eight ratcheted slices (its dearest), full wet
+    # the shortest slices, a loop every slice, eight cycles, DUB D (head 0 writing the track back into the loop), full wet
     dear={"TIME": 0, "ACT": 127, "SHAP": 127, "RPT": 7, "MIX": 127, "TAIL": 127, "TYPE": 1, "DIRT": 127, "VAR": 3,
           "WIDE": 127, "RAND": 127, "DGRD": 127},
 )

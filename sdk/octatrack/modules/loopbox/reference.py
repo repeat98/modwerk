@@ -3,8 +3,8 @@
 Model is engine.asm instruction by instruction, on 24-bit words and a 56-bit accumulator, so dsp_host's render
 must match it to the bit (verify.py). The design is original: a capture ring in the FX2 slot's buffer, a slice
 clock at the project tempo, and at each slice a decision (ACT) to loop the latest audio with three read heads, as
-LAYER (heads at different speeds), SHUFL (the loop cut into slices and replayed in a new order) or SLIDE (two
-overlapping heads gliding evenly in pitch), each with variations A-D. Each head fades by its own position in its
+LAYER (heads at different speeds), DUB (sound-on-sound: the live track recorded into the loop as it plays, the
+old passes fading) or SLIDE (two overlapping heads gliding evenly in pitch), each with variations A-D. Each head fades by its own position in its
 window, and takes the newest window when it wraps, where its fade is nothing: loops overlap and change over without
 a click. A smooth level rises when a loop starts and falls into the tail when it ends. No product's code, tables or
 names.
@@ -18,10 +18,10 @@ KNOBS = ("TIME", "ACT", "SHAP", "RPT", "MIX", "TAIL", "TYPE", "DIRT", "VAR", "WI
 TYPE_SLOT, VAR_SLOT = 6, 8
 DEFAULTS = (2, 64, 32, 1, 64, 64, 0, 0, 0, 0, 0, 0)
 DEAREST = (0, 127, 127, 7, 127, 127, 1, 127, 3, 127, 127, 127)
-TYPE_NAMES = ("LAYER", "SHUFL", "SLIDE")
+TYPE_NAMES = ("LAYER", "DUB", "SLIDE")
 VAR_NAMES = ("A", "B", "C", "D")
 TIME_LABELS = ("1/64", "1/32", "1/16", "1/8", "1/4", "1/2")
-LAYER, SHUFL, SLIDE = 0, 1, 2
+LAYER, DUB, SLIDE = 0, 1, 2
 
 R = 15870               # the ring: words of the FX2 slot's buffer, ending at +$3DFD
 FRESH_MAX = R - 16      # captured samples counted up to this
@@ -47,7 +47,8 @@ FADE_MIN = 64           # a head's fade is at least 64 samples, or half its wind
 FADE_FLOOR = 5          # K = 2^25 / F stays a word; F >= W / 64 keeps min(p, W - p) x K x 2^22 a 56-bit sum
 NEAR = 64               # a head whose window the writer comes this close to takes the newest window at once
 ZONE = NEAR + 1024      # ... after fading out from here, over 64 blocks
-SLICE_MIN = 16          # a SHUFL slice lasts at least a block: N halves until it does
+DUB_IN = (0x400000, 0x266666, 0x133333, 0x07ae14)   # DUB A-D: the live track's share of each pass (1 - what a pass keeps:
+#   A 0.5, B 0.7, C 0.85, D 0.94 of the old layers)
 HALF, QUARTER = 0x400000, 0x200000
 SEED = 0x123456
 LFSR_TAPS = 0xe10000
@@ -111,7 +112,7 @@ HEADS = ((0x0b, 0x0d, 0x0e, 0x0f, 0x6b, 0x55),
          (0x78, 0x60, 0x61, 0x62, 0x64, 0x56),
          (0x7a, 0x65, 0x66, 0x67, 0x69, 0x57))
 GLIDES = ((0x62, 0x63), (0x67, 0x68))   # SLIDE's two heads: rate and its change a block
-PERM = 0x6f             # SHUFL's slice order, 8 words
+DUB_KEEP = 0x79         # 1 while a DUB loop goes on: its next chunk keeps the window
 PS, PW = 0x10, 0x11     # the newest window: start (Y) and W, which every head takes at its next wrap
 
 
@@ -224,7 +225,7 @@ class Model:
                 if x[0x06] and d <= NEAR:
                     x[st], x[ph], x[pl] = x[PS], 0, 0
             x[gn] = hi(ld(x[gn]) + ((ld(tgt) - ld(x[gn])) >> 3))
-        if x[0x1d] == SHUFL:                # the side: WIDE spreads heads 1 and 2 (LAYER, SLIDE) at their gains now
+        if x[0x1d] == DUB:                  # the side: WIDE spreads heads 1 and 2 (LAYER, SLIDE) at their gains now
             x[0x3c] = x[0x3d] = 0
         else:
             x[0x3c] = lim(mpy(x[0x64], x[0x4e]))
@@ -234,6 +235,12 @@ class Model:
             x[rt] = hi(mpy(x[rt], c) + ld(x[rt]))
         # P: 1 while a loop plays, else 0 (a tail echoes over the whole track)
         x[0x3f] = 0x7fffff if x[0x06] else 0
+        # DUB: while a DUB loop plays, head 0 writes back s0 x (1 - IN) + the input x IN ($12 = -IN, $35 = IN); else
+        # nothing (the write leaves the ring as it was)
+        x[0x12] = x[0x35] = 0
+        if x[0x06] and x[0x1d] == DUB:
+            x[0x35] = DUB_IN[x[0x1e]]
+            x[0x12] = s24(-DUB_IN[x[0x1e]])
         # DIRT, and in a tail DGRD x how far it has faded: the crush, the hold, the drive
         d = x[0x51]
         if x[0x18]:
@@ -274,6 +281,9 @@ class Model:
                 self.start()
                 return
             x[0x06] = 0                     # the loop is over: its heads loop on into the tail, steady in pitch
+            if x[0x03] == 0:                # a DUB froze the writer: record again, from nothing captured
+                x[0x03] = 1
+                x[0x04] = 0
             x[0x18] = 1
             x[0x20] = 0
             x[0x17] = x[0x32]
@@ -319,7 +329,7 @@ class Model:
         x[0x13] = div(4 << 24, f)
 
     def target(self, h):
-        """Head h's gain for TYPE: LAYER 1/2, 1/4, 1/4; SHUFL head 0 whole; SLIDE heads 1 and 2 at 1/2."""
+        """Head h's gain for TYPE: LAYER 1/2, 1/4, 1/4; DUB head 0 whole; SLIDE heads 1 and 2 at 1/2."""
         kind = self.x[0x1d]
         if kind == LAYER:
             return (HALF, QUARTER, QUARTER)[h]
@@ -345,7 +355,10 @@ class Model:
         x = self.x
         fresh = x[0x06] == 0 and x[0x18] == 0
         late = x[0x07]
-        x[0x06] = x[0x03] = 1               # a loop always records: its window lies behind the writer
+        x[DUB_KEEP] = 1 if (x[0x1d] == DUB and x[0x06] == 1) else 0   # a DUB going on keeps its window
+        x[0x06] = x[0x03] = 1               # a loop records: its window lies behind the writer
+        if x[0x1d] == DUB:                  # but DUB stops the writer: the loop is recorded into in place
+            x[0x03] = 0
         x[0x0a] = x[0x18] = 0
         x[0x20] = 0x7fffff
         x[0x17] = ATTACK
@@ -354,12 +367,13 @@ class Model:
             x[0x45] = hi(mpy(self.rand(), 8)) + 1
         x[0x34] = x[0x08]
         x[0x16] = lev = div(2 * x[0x08], x[0x45])   # the loop: a chunk / RPT
-        s = x[0x02] - lev
-        if s < 0:
-            s += R
-        x[0x6e] = s
-        x[PS] = x[0x00] + s
-        x[PW] = lev - 1
+        if not x[DUB_KEEP]:
+            s = x[0x02] - lev
+            if s < 0:
+                s += R
+            x[0x6e] = s
+            x[PS] = x[0x00] + s
+            x[PW] = lev - 1
         kind, var = x[0x1d], x[0x1e]
         x[0x6c] = 1
         x[0x6d] = lev
@@ -388,22 +402,11 @@ class Model:
             x[0x63] = self.glide(up)
             x[0x68] = self.glide(down)
             self.fade(x[PW])
-        else:                               # SHUFL: N slices of the loop in a new order, played RPT times, on head 0
-            n = 8 if var in (1, 3) else 4
-            while n > 1 and div(2 * lev, n) < SLICE_MIN:
-                n >>= 1
-            x[0x6c] = n
-            x[0x6d] = sl = div(2 * lev, n)
-            for i in range(8):
-                x[PERM + i] = i
-            for i in range(n - 1, 0, -1):
-                j = hi(mpy(self.rand(), i + 1))
-                x[PERM + i], x[PERM + j] = x[PERM + j], x[PERM + i]
-            x[0x45] = x[0x45] * n
-            self.fade((sl >> 1 if var == 3 else sl) - 1)
+        else:                               # DUB: head 0 loops the window, the live track recorded into it
+            self.fade(x[PW])
         if fresh:                           # from silence: every gain at TYPE's at once
             x[0x6b], x[0x64], x[0x69] = self.target(0), self.target(1), self.target(2)
-        if fresh and kind != SHUFL:         # from silence: every head on the newest window now, on time
+        if fresh:                           # from silence: every head on the newest window now, on time
             for st, ph, pl, rt, _gn, _t in HEADS:
                 x[st], x[pl] = x[PS], 0
                 x[ph] = late
@@ -415,33 +418,16 @@ class Model:
         self.setrep()
 
     def setrep(self):
-        """An event within the chunk: SHUFL's next slice on head 0, on time; WIDE's spread or ping-pong."""
+        """An event within the chunk: WIDE's spread (LAYER, SLIDE) or ping-pong (DUB)."""
         x = self.x
         k = x[0x0a]
-        if x[0x1d] == SHUFL:
-            j = x[PERM + (k & (x[0x6c] - 1))]
-            sl = x[0x6d]
-            s = x[0x6e] + j * sl
-            if s >= R:
-                s -= R
-            w = sl
-            if x[0x1e] == 3:
-                w = sl >> 1                 # D: the slice's first half twice, a ratchet
-            x[0x0b] = x[PS] = x[0x00] + s
-            x[PW] = w - 1
-            x[0x0e] = 0
-            x[0x0f] = ONE
-            x[0x0d] = x[0x07]               # as far in as the event is late: on the grid
-            if x[0x1e] == 2 and k & 1:      # C: every other slice reversed
-                x[0x0f] = REVERSE
-                x[0x0d] = x[PW] - 1 - x[0x07]
-            per = sl
-            p = x[0x4e] if k & 1 == 0 else lim(-ld(x[0x4e]))   # WIDE: slices ping-pong; with RAND anywhere in it
+        per = x[0x16]
+        if x[0x1d] == DUB:                  # WIDE: the passes ping-pong; with RAND anywhere in it
+            p = x[0x4e] if k & 1 == 0 else lim(-ld(x[0x4e]))
             if x[0x4f] and x[0x4f] - self.rand() > 0:
                 r = self.rand()
                 p = lim(mpy(lim(w56((ld(r) - ld(0x400000)) << 1)), x[0x4e]))
         else:                               # LAYER and SLIDE: no ping-pong (WIDE spreads heads 1 and 2, in the call)
-            per = x[0x16]
             p = 0
         x[0x19] = per
         if x[0x09] == 1:                    # the chunk's last event takes what is left of it: the loop keeps the grid
@@ -478,6 +464,8 @@ class Model:
         e = lim(w56(mpy(hi(m), x[0x13]) << 22))
         i = (x[st] - x[0x00] + hi(a)) % R
         s0, s1 = ring[i], ring[(i + 1) % R]
+        if out == 0x55:                     # head 0: DUB's write back (s0 itself when not dubbing)
+            ring[i] = lim(mac(mac(ld(s0), s0, x[0x12]), x[0x3e], x[0x35]))
         v = hi(mac(ld(s0), lim(ld(s1) - ld(s0)), fh))
         x[out] = lim(mpy(e, v))
 
@@ -489,6 +477,7 @@ class Model:
         x[0x44] = lim(w56((ld(0x7fffff) - ld(m)) << 2))       # K: the dry's ceiling, none at MIX 127
         x[0x2e], x[0x2f] = left, right
         ring[x[0x02]] = v = lim((ld(left) + ld(right)) >> 2)
+        x[0x3e] = v                         # the input word, for DUB's write back
         x[0x54] = max(x[0x54], abs(v))      # the mono ring word: what a loop can replay
         x[0x02] = (x[0x02] + x[0x03]) % R
         for h in HEADS:

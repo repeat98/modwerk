@@ -6,6 +6,7 @@ in dsp_host.
 
     python3 -B test_reference.py
 """
+import math
 import pathlib
 import random
 import re
@@ -118,17 +119,85 @@ class Behaviour(unittest.TestCase):
             self.assertEqual((m.x[0x0f], m.x[0x62], m.x[0x67]), (R.ONE, R.s24(r1), R.s24(r2)), v)
             self.assertEqual((m.x[0x6b], m.x[0x64], m.x[0x69]), (R.HALF, R.QUARTER, R.QUARTER))
 
-    def test_shufl_plays_every_slice_once_a_cycle(self):
-        for v, n in ((0, 4), (1, 8)):
+    def test_dub_records_the_track_into_the_loop(self):
+        # A DUB loop stops the writer and records the live track into its window as head 0 plays it: after a few
+        # passes the window holds the new input too. When the loop ends the writer records again, from nothing.
+        m = R.Model()
+        x = noise(5, 16 * 2000)
+        tone = [round(0.5 * (R.Q - 1) * math.sin(2 * math.pi * 300 * i / R.FS)) for i in range(16 * 2000)]
+        row = R.pblock(knobs(act=127, time=2, rpt=0, type=R.DUB, var=0))
+        b = 0
+        while not m.x[0x06]:
+            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+            b += 16
+        self.assertEqual(m.x[0x03], 0)
+        s, w = m.x[R.PS] - m.x[0x00], m.x[R.PW] + 1
+        before = [m.ring[(s + i) % R.R] for i in range(w)]
+        for _ in range(3 * w // 16):
+            m.call([(tone[b + i], tone[b + i]) for i in range(16)], row)
+            b += 16
+            if not m.x[0x06]:
+                break
+        after = [m.ring[(s + i) % R.R] for i in range(w)]
+        self.assertNotEqual(before, after)
+        drift = sum(abs(a_ - b_) for a_, b_ in zip(before, after)) / w
+        self.assertGreater(drift, 0x10000)
+        quiet = R.pblock(knobs(act=0, time=2, rpt=0, type=R.DUB, var=0))
+        for _ in range(4000):
+            m.call([(0, 0)] * 16, quiet)
+            if not m.x[0x06]:
+                break
+        self.assertEqual(m.x[0x03], 1)
+
+    def test_dub_keeps_its_window_through_the_slice(self):
+        # TIME 1/2 at 120 BPM is several chunks: a DUB loop keeps one window for all of them (a LAYER loop takes the
+        # newest at each chunk).
+        def windows(kind):
             m = R.Model()
-            x = noise(5, 16 * 600)
-            row = R.pblock(knobs(act=127, time=1, type=R.SHUFL, var=v))
+            x = noise(7, 16 * 9000)
+            row = R.pblock(knobs(act=127, time=5, rpt=0, type=kind, tail=0), tempo(120))
+            seen = set()
             for b in range(0, len(x), 16):
                 m.call([(x[b + i], x[b + i]) for i in range(16)], row)
                 if m.x[0x06]:
+                    seen.add(m.x[R.PS])
+                elif seen:
                     break
-            self.assertEqual(m.x[0x6c], n)
-            self.assertEqual(sorted(m.x[R.PERM:R.PERM + n]), list(range(n)))
+            return seen
+        self.assertEqual(len(windows(R.DUB)), 1)
+        self.assertGreater(len(windows(R.LAYER)), 1)
+
+    def test_var_sets_how_long_the_old_layers_last(self):
+        # Fed silence after the loop starts, each pass keeps 1 - IN of the last: A fades fastest, D slowest.
+        def left(var):
+            m = R.Model()
+            x = noise(8, 16 * 2000)
+            row = R.pblock(knobs(act=127, time=3, rpt=0, type=R.DUB, var=var, tail=127), tempo(60))
+            b = 0
+            while not m.x[0x06]:
+                m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+                b += 16
+            s, w = m.x[R.PS] - m.x[0x00], m.x[R.PW] + 1
+            e0 = sum(abs(m.ring[(s + i) % R.R]) for i in range(w))
+            for _ in range(4 * w // 16):
+                m.call([(0, 0)] * 16, row)
+            return sum(abs(m.ring[(s + i) % R.R]) for i in range(w)) / e0
+        kept = [left(v) for v in range(4)]
+        self.assertEqual(kept, sorted(kept))
+        self.assertLess(kept[0], 0.2)
+        self.assertGreater(kept[3], 0.6)
+
+    def test_other_loops_leave_the_ring_as_it_was(self):
+        # Head 0's write back is s0 itself unless a DUB loop plays: a LAYER loop reads the ring and never changes it.
+        m = R.Model()
+        x = noise(9, 16 * 1500)
+        row = R.pblock(knobs(act=127, time=2, type=R.LAYER))
+        for b in range(0, len(x), 16):
+            before = list(m.ring)
+            w0 = m.x[0x02]
+            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
+            written = {(w0 + i) % R.R for i in range(17)}
+            self.assertTrue(all(before[i] == m.ring[i] for i in range(R.R) if i not in written))
 
     def test_slide_glides_its_heads_evenly(self):
         # A both up an octave, B both down, C one up and one down: the change a block is x (1 + c), c = ln(T) x 16 / chunk.
@@ -191,23 +260,6 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(l0, r0)
         self.assertNotEqual(l1, r1)
 
-    def test_shufl_slices_start_on_the_grid(self):
-        # A slice that starts up to a block late starts that far in, so it sounds on time.
-        m = R.Model()
-        x = noise(12, 16 * 800)
-        row = R.pblock(knobs(act=127, time=1, type=R.SHUFL, var=0))
-        seen = []
-        setrep = m.setrep
-        def watched():
-            setrep()
-            seen.append((m.x[0x0d], m.x[0x07]))
-        m.setrep = watched
-        for b in range(0, len(x), 16):
-            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
-        self.assertTrue(seen)
-        self.assertTrue(all(p == late for p, late in seen))
-        self.assertTrue(any(late for _, late in seen))
-
     def test_a_head_past_a_shrunk_window_lands_on_its_start(self):
         # The newest window shrank under a head (RAND's repeat count, RPT or TIME turned): after the wrap it is still
         # past the end, so it lands at the start, where the fade is nothing; never a negative, inverted fade.
@@ -234,7 +286,7 @@ class Behaviour(unittest.TestCase):
 
     def test_a_chunk_lasts_its_grid_while_looping(self):
         # The chunk's last event takes what is left, so a loop's events add up to the chunk exactly (no drift).
-        for kind, var in ((R.SHUFL, 1), (R.LAYER, 0)):
+        for kind, var in ((R.DUB, 1), (R.LAYER, 0)):
             m = R.Model()
             x = noise(13, 16 * 400)
             lengths, setrep = [], m.setrep
@@ -248,17 +300,6 @@ class Behaviour(unittest.TestCase):
                 if lengths and lengths[-1][0] == 1:
                     break
             self.assertEqual(sum(l for _, l, _c in lengths), lengths[0][2], kind)
-
-    def test_shufl_slices_last_a_block(self):
-        m = R.Model()
-        x = noise(14, 16 * 400)
-        row = R.pblock(knobs(act=127, time=0, rpt=7, type=R.SHUFL, var=1), tempo(240))
-        for b in range(0, len(x), 16):
-            m.call([(x[b + i], x[b + i]) for i in range(16)], row)
-            if m.x[0x06]:
-                break
-        self.assertGreaterEqual(m.x[0x6d], R.SLICE_MIN)
-        self.assertLess(m.x[0x6c], 8)
 
     def test_slide_glides_the_same_with_trig_splits(self):
         def rate(split):

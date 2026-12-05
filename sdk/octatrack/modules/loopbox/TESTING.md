@@ -215,15 +215,15 @@ Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour (d
 
 ## Performance
 
-`python3 -B perf.py` in dsp_host (verify.py's synthetic image), then `npm run perf:audit -- check evidence/performance.json --stamp`, 2 December 2026:
+`python3 -B perf.py` in dsp_host (verify.py's synthetic image), then `npm run perf:audit -- check evidence/performance.json --stamp`, 5 December 2026, with DUB in place of SHUFL:
 
-- Static floor: 316 words in the per-sample loop (straight-line, no branch).
-- Measured, executed instructions a sample, 80 cases (defaults, the dearest setting for each TYPE, a moving pattern, each unsplit and with a trig split at every position 1-15): unsplit 302.4 (defaults) to 323.2 (moving); worst 345.4, the moving pattern with a split of 12 frames. The package declares 346.
-- Stress: eight instances, four a core, every parameter word changed every block, trig splits, -guard 0x4000 -guard-shared and -dirty: exit 0, no hang, 0 stray writes, 0 clobbers, per-core peaks 1371.5 and 1257.0.
+- Static floor: 332 words in the per-sample loop (straight-line, no branch); DUB's write back adds 10.
+- Measured, executed instructions a sample, 80 cases (defaults, the dearest setting for each TYPE, a moving pattern, each unsplit and with a trig split at every position 1-15): unsplit 325.0 (defaults) to 334.4 (dearest SLIDE); worst 360.1, the dearest SLIDE setting with a split of 2 frames. The package declares 363.
+- Stress: eight instances, four a core, every parameter word changed every block, trig splits, -guard 0x4000 -guard-shared and -dirty: exit 0, no hang, 0 stray writes, 0 clobbers, per-core peaks 1439.5 and 1355.1.
 
 | Check | Result |
 |---|---|
 | record | dsp record for loopbox@0.1.0 |
-| cycles | 4 x 316 = 1264 of 3120 per sample per core (41%), measured 345.4 per instance |
-| stock benchmark | 345.4 vs SPRING REV 314.19 (1.10x); the dearest stock effect is 330.94; justified in the record |
+| cycles | 4 x 332 = 1328 of 3120 per sample per core (43%), measured 360.1 per instance |
+| stock benchmark | 360.1 vs SPRING REV 314.19 (1.15x); the dearest stock effect is 330.94; justified in the record |
 | stress | 4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang |

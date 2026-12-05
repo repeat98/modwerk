@@ -129,7 +129,7 @@ def main():
         for time, label in ((4, "1/4"), (5, "1/2")):
             same(f"2 TIME {label} at 120 BPM: glitches on its grid, through every chunk of the slice",
                  G.Instance(ll, lr, knobs=knobs(time=time, act=64)), **tempo_words(120))
-        for t, tname in ((1, "SHUFL"), (0, "LAYER")):
+        for t, tname in ((1, "DUB"), (0, "LAYER")):
             same(f"2 {tname}, TIME 1/2 at 30 BPM: 32 chunks, each within the ring's reach",
                  G.Instance(ll, lr, knobs=knobs(time=5, act=127, rpt=1, type=t, var=1)), **tempo_words(30))
         frz2 = list(knobs(time=4, rpt=0, act=40, type=1))

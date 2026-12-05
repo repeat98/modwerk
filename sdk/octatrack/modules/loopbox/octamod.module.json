@@ -16,16 +16,16 @@
     "label": "LOOP",
     "family": "Looper",
     "summary": "Automatic micro-loops on FX2: overlapping loops at different speeds, slices replayed in a new order, or loops gliding in pitch, all at the project's tempo.",
-    "overview": "Loopbox keeps the last third of a second of the track. On a note grid at the project's tempo, ACT decides when a slice loops; a loop plays the latest audio with three read heads on one window. LAYER stacks heads at different speeds, SHUFL cuts the loop into slices and replays them in a shuffled order, SLIDE glides two overlapping loops in pitch. MIX blends it with the track, TAIL lets a loop ring on after it ends.",
+    "overview": "Loopbox keeps the last third of a second of the track. On a note grid at the project's tempo, ACT decides when a slice loops; a loop plays the latest audio with three read heads on one window. LAYER stacks heads at different speeds, DUB records the live track into the loop as it plays, sound-on-sound, SLIDE glides two overlapping loops in pitch. MIX blends it with the track, TAIL lets a loop ring on after it ends.",
     "highlights": [
-      "Three types, four variations each: LAYER, SHUFL and SLIDE",
+      "Three types, four variations each: LAYER, DUB and SLIDE",
       "Loops on a note grid from 1/64 to 1/2 at the project's tempo",
       "Each read head fades by its own position, so loops at any speed are click-free",
       "DIRT, WIDE ping-pong, RAND and a degrading TAIL on the setup page"
     ],
     "usage": [
       "Select a track, press FUNC + FX2 and choose LOOPBOX at the end of the list.",
-      "Start with TYPE LAYER, ACT 64, TIME 1/16 and MIX 64 on a drum loop, then try SHUFL and SLIDE."
+      "Start with TYPE LAYER, ACT 64, TIME 1/16 and MIX 64 on a drum loop, then try DUB and SLIDE."
     ]
   },
   "controls": [
@@ -91,10 +91,10 @@
       "name": "TYPE",
       "default": 0,
       "count": 3,
-      "doc": "LAYER stacks heads at different speeds, SHUFL replays slices in a new order, SLIDE glides the pitch.",
+      "doc": "LAYER stacks heads at different speeds, DUB records the track into the loop as it plays, SLIDE glides the pitch.",
       "labels": [
         "LAYER",
-        "SHUFL",
+        "DUB",
         "SLIDE"
       ]
     },
@@ -150,7 +150,7 @@
       "Loops follow the project's tempo, not yet the pattern's steps, track speed or swing; the owner agreed on issue #2491 that free-running tempo slices are fine until the base has a step clock for effects.",
       "After a second of silent input no loop starts; after four seconds any loop or tail stops. The watch listens to the mono sum the ring records, so a source exactly out of phase between L and R counts as silence.",
       "It prefers effect id 10, as Fuzzbox, Glitchbox and Midiverb do: over USB the base gives each its own id; in a card set only one of them fits.",
-      "Its worst case is 1.10x stock SPRING REV (the third read head); four a core fit within a core's budget."
+      "Its worst case is 1.15x stock SPRING REV (three read heads, each with its own fade); four a core fit within a core's budget."
     ],
     "effectId": 10
   },
@@ -305,7 +305,7 @@
           "title": "Quick tutorial",
           "steps": [
             "Put Loopbox on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to LOOPBOX at the end of the list and press YES. At the defaults it is LAYER A at 1/16, looping about half the slices.",
-            "Turn ACT and MIX to 127 to hear only the loops, then hold FUNC and press FX2 and step TYPE through LAYER, SHUFL and SLIDE, and VAR through A to D.",
+            "Turn ACT and MIX to 127 to hear only the loops, then hold FUNC and press FX2 and step TYPE through LAYER, DUB and SLIDE, and VAR through A to D.",
             "Set TIME to 1/4 and RPT to 1 for longer phrases, raise TAIL to let each loop ring on, and WIDE to spread LAYER's and SLIDE's loops left and right.",
             "Turn MIX back to 64 to blend the loops with the track again, or to 0 to hear the track alone."
           ]
