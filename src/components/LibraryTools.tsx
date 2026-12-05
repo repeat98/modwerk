@@ -64,7 +64,7 @@ export function LibraryTools({ family, families, onFamilyChange, liveOnly = fals
         </div>
       </div>}
       <div className="catalog-sort-group">
-        {onLiveOnlyChange && <button type="button" className="live-filter" aria-pressed={liveOnly} disabled={disabled} title="Show only modules light enough to play live" onClick={() => onLiveOnlyChange(!liveOnly)}>Live use</button>}
+        {onLiveOnlyChange && <button type="button" className="live-filter" aria-pressed={liveOnly} disabled={disabled} title="Show only modules picked for live use" onClick={() => onLiveOnlyChange(!liveOnly)}>Live use</button>}
         <label><span className="sr-only">Type</span><select value={family} disabled={disabled} onChange={event => onFamilyChange(event.target.value)}>
           <option value="all">All types</option>
           {typeGroups ? typeGroups.map(([label, values]) => <optgroup key={label} label={label}>{values.map(value => <option key={value}>{value}</option>)}</optgroup>) : sorted.map(value => <option key={value}>{value}</option>)}

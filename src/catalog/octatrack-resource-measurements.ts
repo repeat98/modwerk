@@ -7,7 +7,6 @@ import playModesApproval from '../../sdk/approvals/playmodes-build-approval.json
 import stemRecApproval from '../../sdk/approvals/stem-rec-build-approval.json'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
 import frameCosts from '../../sdk/machines/octatrack/frame-costs.json'
-import { moduleReleasedAt } from './module-releases'
 
 type AllocationReading = { modulePoolBytes: number; dspProgramWordsT1to4: number; dspProgramWordsT5to8: number }
 type LoadReading = { skipped: number; dsp1to4: number; dsp5to8: number; allocation?: Partial<AllocationReading> }
@@ -148,19 +147,6 @@ export function measuredFrameCost(document: ModuleDocument) {
   if (own ? own.module !== document.id || own.version !== document.version
     : !measured.includes(document.id + ' ' + document.version) && !(resourcePackage(document.id) as { requiredBase?: unknown } | undefined)?.requiredBase) return
   return { first, each, measured, source: own ? record : 'sdk/machines/octatrack/frame-costs-base.json' }
-}
-
-/** The release's CPU price, only when it was read on this version: its evidence/cpu-price.json names the version, a price from
- * before that file is dated on or after this version's release, and a machine's budget has its instance curve read on this
- * version. Live rests on it (module-cautions.ts); a price carried over from an older version does not count. */
-export function currentCpuPrice(document: ModuleDocument) {
-  const price = document.resources.cpuPrice
-  if (!price) return
-  if (price.measure === 'machine-render') return measuredFrameCost(document) ? price : undefined
-  const record = recordedPrice(document.id)
-  if (record) return record.module === document.id && record.version === document.version ? price : undefined
-  const released = moduleReleasedAt(document.id, document.version)?.slice(0, 10)
-  return released && price.date >= released ? price : undefined
 }
 
 export function measuredStackedCpuLimit(document: ModuleDocument) {

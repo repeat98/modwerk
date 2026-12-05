@@ -1,0 +1,1 @@
+The Live badge on Octatrack modules is now hand-picked: 31 modules carry it, chosen for the stage by Modwerk's maintainer, and a picked module still loses it while a confirmed bug is open. Module pages no longer list what a module needs to become Live.
