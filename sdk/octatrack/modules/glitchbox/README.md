@@ -55,6 +55,7 @@ On MKI, FUNC is labelled FUNCTION.
 
 ## Compatibility and limitations
 
+- Glitchbox or Loopbox? Glitchbox throws parts of the track back on the beat: chopped, stuttered or stepped through pitches, a glitch at a time. Loopbox (a separate module) keeps a short loop going under the track: layered at several speeds, overdubbed or gliding. Each takes a track's FX2.
 - FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words, stopping short of Sidechain Compressor's key window).
 - During a long tail the ring stops recording if its write position would reach the window being echoed. It records again, from nothing, once the tail has faded, or when a glitch is due: that glitch ends the tail and waits for a fresh chunk, so it never replays audio from before the freeze.
 - Mono capture: the replay is the track's mono sum on both sides, level with the dry track for a mono sample and about 3 dB under it for wide stereo; loud peaks are limited at full scale.
@@ -64,7 +65,7 @@ On MKI, FUNC is labelled FUNCTION.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing. The owner agreed on [issue #2491](https://github.com/repeat98/modwerk/issues/2491) that free-running tempo slices are fine for now, until the base has a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
 - It prefers effect id 10, as Fuzzbox and Midiverb do. Installed over USB this makes no difference: the base gives each effect its own id. On a card image, stock's 32 effect slots allow only one module an id, so only one of the three can be in the same card set; the card tools refuse a set with more.
-- Cost in dsp_host: at most 230.9 executed DSP instructions a sample (the dearest setting with a trig split; 211 unsplit), against stock SPRING REV's 314 (`evidence/performance.json`). On the author's MKII one instance raised a core's DSP load by about 8 points.
+- Cost in dsp_host: at most 231.7 executed DSP instructions a sample (the dearest setting with a trig split; 212 unsplit), against stock SPRING REV's 314 (`evidence/performance.json`). On the author's MKII one instance raised a core's DSP load by about 8 points.
 
 ## Tests and measurements
 
