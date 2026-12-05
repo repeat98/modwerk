@@ -154,7 +154,7 @@
     "report": "TESTING.md",
     "summary": "Verified in dsp_host only: verify.py holds engine.asm to reference.py bit for bit (every mode, every knob, mode changes with and without trig splits, the gate, SAG, two instances, exact silence); test_reference.py 21/21; perf:audit worst 377.9 instructions a sample, 1.20x SPRING REV. Not yet run on a unit through the test procedure; the author heard earlier builds in RAM trials.",
     "hardwareStatus": "untested",
-    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "evidenceRevision": "3bf61ac09fd5c4deeb8baede822a544b90318733",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
