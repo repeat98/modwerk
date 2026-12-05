@@ -1,0 +1,68 @@
+[
+  {
+    "wait": 3000
+  },
+  {
+    "press": [
+      "YES"
+    ]
+  },
+  {
+    "wait": 2000
+  },
+  {
+    "press": [
+      "NO"
+    ]
+  },
+  {
+    "press": [
+      "AMP"
+    ]
+  },
+  {
+    "wait": 1600
+  },
+  {
+    "capture": "stock-main.png"
+  },
+  {
+    "hold": [
+      "SCENE A"
+    ]
+  },
+  {
+    "wait": 1600
+  },
+  {
+    "capture": "stock-scene.png"
+  },
+  {
+    "release": [
+      "SCENE A"
+    ]
+  },
+  {
+    "press": [
+      "PUSH F"
+    ]
+  },
+  {
+    "wait": 1600
+  },
+  {
+    "capture": "stock-release.png"
+  },
+  {
+    "press": [
+      "FUNC",
+      "AMP"
+    ]
+  },
+  {
+    "wait": 1600
+  },
+  {
+    "capture": "stock-setup.png"
+  }
+]
