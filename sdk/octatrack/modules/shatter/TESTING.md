@@ -18,6 +18,8 @@ The pinned DSP56300 toolchain was `8b731966f9792789adc39fe180a8cf68508f816a`. `m
 
 ## Modwerk DSP checks
 
+The Modwerk manifest copies each nonnegative FOLD table coefficient from Y1 to X0, then multiplies it by the signal sample with a signed DSP instruction. This keeps the fold calculation within the module and leaves shared Octabam build tools unchanged.
+
 `python3 -B sdk/drafts/shatter/verify.py` passed source parity, instruction decoding, state bounds, deterministic stereo output over a knob sweep, initialized state, exact dry at MIX=0/LIM=0, silence stability at high drive and feedback, CHAOS and LIM output, limiter peak reduction and rails, and two independent instances. Its emulator meter reported 156.6 instructions/sample at defaults. That is a host-emulator count, not a chip-cycle measurement.
 
 The host `fx:audit` renders show strong intentional aliasing at extreme drive, fold, clip, crush, feedback and limiter settings. Idle output settles near −41.5 dBFS at that setting. At neutral nonlinear settings with feedback 64, tones stayed within audit limits and idle reached 1 LSB (−138.5 dBFS). A separate DC run measured −58.8 dBFS after 1.5 seconds. These host renders do not prove the Octatrack's audible result.
