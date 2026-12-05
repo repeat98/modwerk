@@ -501,11 +501,11 @@
   },
   {
    "base": "0.8.7",
-   "identity": "23b620d59b5e156653501a4f943cc98a53213b570f035924ddb0bbecfbf6dbbf",
+   "identity": "9a1e4a0a00325cfea8b29954f778e2315f66dc682755ae19d2feaf20a614421a",
    "layouts": {
     "off": {
-     "main": 1365379,
-     "container": 850944
+     "main": 1365376,
+     "container": 850992
     }
    }
   }

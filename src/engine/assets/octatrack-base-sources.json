@@ -16,7 +16,7 @@
   "sdk/firmware_codec/elz.py": "417eb28fbadcfdfb4f4efa56a7c88d7f4d248953f668fb308f56796acb37049f",
   "sdk/firmware_codec/transport.py": "30f1b71c28cf4c57fdbe38c0e535465cc2f29503ef348888a68940f93f070ae5",
   "sdk/machines/octatrack/dsp-sites.json": "b2307789d1b4658c901e8bdab9f9cd73e59bf3f0f9c765db4a7957f059de999f",
-  "sdk/machines/octatrack/dsp_sites.py": "581b9dd7a1f39a0da8b691d5a64fd28c3322acf47bdd500049042f1ec1b53633",
+  "sdk/machines/octatrack/dsp_sites.py": "e03456890f20431c720c7b27ef0033fb1d6355ba325d7568e13da57e0f501709",
   "sdk/machines/octatrack/elekloader/base-version.json": "22f5a71d568bb03f40527f1fa80ec17495b36cc28fbdc4df8e4c50864e221e72",
   "sdk/machines/octatrack/elekloader/boot.c": "db6850e17193fff7599cd706d2d91513078f8d86a5d938cdf8200797ddf03a00",
   "sdk/machines/octatrack/elekloader/boot.h": "bda50491aa150bdb686af653031f792c7107e4ad5a0b7960fd96636096e148d7",
