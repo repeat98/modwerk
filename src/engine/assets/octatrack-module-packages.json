@@ -1028,7 +1028,16 @@
       "state": 32,
       "buffer": 0,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/shatter/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/shatter/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Shatter",
+      "module": "70929dc7",
+      "bytes": 3330,
+      "sha256": "a8098c07331fe0a4734f91cbbfbabee6b1a357e7b494c326ae68d76349bfb3f8"
     },
     {
       "id": "defrost",
