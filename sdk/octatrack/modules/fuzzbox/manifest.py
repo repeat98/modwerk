@@ -10,8 +10,8 @@ A buffer-free insert (no allocator, no bus role, no absolute Y), so it runs on F
 both cores. State lives in its own r7 block, $00-$4f, which init clears every time the effect is selected.
 verify.py holds engine.asm to reference.py's model bit for bit in dsp_host (all modes, automation, mode
 changes, splits, LFO bits, garbage state, two instances) and checks exact silence and settled tails. 0.1.0
-passed the test procedure on the author's unit and survived a Keep and a power cycle; 0.2.0's record is in
-TESTING.md.
+and 0.2.0 each passed the test procedure on the author's unit and survived a Keep and a power cycle
+(TESTING.md).
 """
 
 from remix.schema import (Category, Proof, BusRole, DspSection, Formatter, Gate, Harness, Kind,
@@ -25,8 +25,10 @@ MODULE = Module(
     kind=Kind.DSP_EFFECT,
     doc="Fuzz insert with four voicings (SUST, VINT, CLIP, OCTV): DIST, TONE, VOL, MIX, SPUT.",
     category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
-    proof=Proof.RENDER,
-    proof_note="0.2.0: verify.py bit-exact in dsp_host; not yet run on a unit (0.1.0 was, TESTING.md)",
+    proof=Proof.HARDWARE,
+    proof_note="0.2.0 (0ba6f459) on the author's Octatrack, OS 1.40C, 5 Dec 2026: test:procedure steps 1-11 on twin "
+               "117eb07f of base ddb56b72, kept on the flashed base, a 0.1.0 Part opened with SPUT 0, a power cycle; "
+               "verify.py bit-exact in dsp_host",
 
     menu=MenuEntry(
         # Preferred only: the Modwerk base gives the effect its own id at install.

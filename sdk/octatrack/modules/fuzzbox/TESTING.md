@@ -49,7 +49,7 @@ Build: revision `ac988dd9dae7`, package `fuzzbox.mwrm` SHA-256 `0ba6f4594466f020
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../fuzzbox.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
 | 11 | Agent by hand | unit | passed: on 0ba6f459, Fuzzbox on T1 FX1, T2 FX2 and T5 FX1 at once (both slots, both cores) while the pattern played: the defaults; MODE stepped SUST, VINT, CLIP, OCTV quickly; SPUT 0 to 127 on OCTV and back; every main knob at 127 on SUST. Health after each: 0 stalls, 0 errors, no crash, CPU 720-733. After STOP: stall none recorded; the late-entry guard waited 7 entries (longest 3.5 us). The setup page shows OCTV on knob A and SPUT on knob C (127 at full). The sound not judged here (the author's stage). STOP, Part reloaded (working = saved), the trial rolled back | `device try`, `pick:`, `png:`, `health`, `stats`, `stall`, `late`, `reload` | hand-octv.png, hand-sput.png, hand-main127.png |
-| 12 | Submitter's own stage | unit | to do: the author's listen, Keep and power cycle on 0ba6f459, and a Part saved with 0.1.0 opened under 0.2.0 |  |  |
+| 12 | Submitter's own stage | unit | passed, as reported by jrs1717 (5 December 2026): on the flashed base ddb56b72, `device try 0ba6f459 --seconds 60 --accept` (no crash, stall, freeze or skipped track; 22 kept modules, Fuzzbox replaced in place); the scratch project saved with 0.1.0 (T2 FX1, VINT, DIST 100) opened under 0.2.0 with MODE VINT and SPUT 0; Fuzzbox picked with MODE and SPUT changed, the Part saved, a power cycle: "Vint, sput 0, everything survived" | `device try --accept` |  |
 
 #### Edge cases for this change
 
@@ -69,7 +69,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 | The frame-cost curve, playing | per-call work runs on the frame | step 9 and `device:price --write --curve T1,T3,T6,T7` | passed: rest 0, first 0.2, each 0; the medium pattern admitted (longest frame 92.6 %) |
 | MODE into and out of OCTV while playing | OCTV's high-pass must start clean | step 11; verify.py with and without trig splits | passed: no stall or crash; clicks are the author's to hear |
 | SPUT 0 to 127 and back | the dead zone at the extremes | step 11 on OCTV | passed: no stall or crash |
-| A Part saved with 0.1.0 | 0.1.0 left slot 7 to its donor DARK REV, whose default there is 64 | the live descriptor read on the twin (slot 7 = 64, slots 8-11 = 0); SPUT moved to slot 8; verify.py renders slot 7 at 64 bit for bit and the same as SPUT 0 | passed in dsp_host; on the unit, the author's stage opens a Part saved with 0.1.0 |
+| A Part saved with 0.1.0 | 0.1.0 left slot 7 to its donor DARK REV, whose default there is 64 | the live descriptor read on the twin (slot 7 = 64, slots 8-11 = 0); SPUT moved to slot 8; verify.py renders slot 7 at 64 bit for bit and the same as SPUT 0 | passed in dsp_host, and on the unit: the author's scratch project saved with 0.1.0 opened under 0.2.0 with MODE VINT and SPUT 0 |
 | The follower, loud then quiet | the makeup must fall back without jumps | verify.py, each mode | passed in dsp_host; heard at the author's stage |
 
 #### Left for the submitter at their unit
@@ -82,7 +82,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package 0ba6f4594466, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage not yet.
+Tested on a unit: package 0ba6f4594466, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage passed (Keep, a Part saved with 0.1.0 opened with SPUT 0, Part save, power cycle).
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
 ## 0.1.0-experimental
