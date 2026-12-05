@@ -5897,7 +5897,7 @@
         ],
         "usage": [
           "Select a track, press FUNC + FX2 and choose LOOPBOX at the end of the list.",
-          "Start with TYPE LAYER, ACT 64, TIME 1/16 and MIX 64 on a drum loop, then try DUB and SLIDE."
+          "Start with TYPE LAYER, ACT 64, TIME 1/16 and MIX 64 on a drum loop, then try SLIDE, and DUB at TIME 1/2 and RPT 1, where each loop gets eight passes to build."
         ]
       },
       "controls": [
@@ -6105,7 +6105,7 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.1.1-experimental",
-          "sourceSha256": "a5822557dc420f2be6f59d999452774d6e8e78ac9c5a96bb62d1425dd951f103",
+          "sourceSha256": "eacda55bb3aed90f0dade4d5c15fec03fb63adf85a727be81d6a9b43144d80bb",
           "imageSha256": "5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372",
           "cycles": [
             {
