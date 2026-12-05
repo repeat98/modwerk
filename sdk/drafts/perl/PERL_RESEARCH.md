@@ -27,7 +27,7 @@ Un polo richiede meno operazioni ma non realizza la risonanza richiesta. Il TPT/
 
 A 120 s il contatore raggiunge 5.292.000 frame. La DDA conserva quoziente e resto, quindi non perde i passi frazionari. Il kernel LINEAR può avanzare autonomamente dopo il comando. EXP e SMOOTH sul banco ricevono il profilo calcolato dal controller. I conteggi eseguiti e le verifiche di precisione sono in [TESTING.md](TESTING.md).
 
-Gli otto libri sono nel volume locale `/Volumes/HARD DISC 03/BOOKS`. Il manuale consultato è `/Volumes/HARD DISC 03/Personal Archive/Downloads/PDF/Octatrack-MKII-User-Manual_ENG_OS1.40A_210414.pdf`. La numerazione della tabella si riferisce ai file PDF, incluse le pagine introduttive.
+Gli otto libri sono copie locali dell'autore. Il manuale consultato è l'Octatrack MKII User Manual (ENG, OS 1.40A, 14 aprile 2021). La numerazione della tabella si riferisce ai file PDF, incluse le pagine introduttive.
 
 **Risultato sperimentale successivo per A.** Le prove strumentate di dimezzamento ai due offset sono state eseguite 4.423 volte ciascuna nel run misurato e hanno restituito il WAV stock bit per bit. PERL non adotta questa via per il volume. L’esperimento con indirizzi, comandi e hash è in TESTING.md.
 

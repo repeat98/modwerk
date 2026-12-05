@@ -29,7 +29,7 @@ Per l'osservatore usare owner_probe.py. Per la lettura delle sequenze nel consum
 Per la variante VOL, aggiungere --vol a bound_base.py e --native-vol a ui_image.py. Eseguire gesture.py con --play --ramps e ripetere a parità d'immagine con --play --ramps --control. Ogni file s16le raccoglie 24 parole little-endian per frame secondo il contratto audio tracks dell'emulatore. Gli otto canali ESAI precedono le otto coppie stereo di traccia. Le letture P e ColdFire sono passive. Non distribuire immagini rigenerate, scheda o dump prima dell'azzeramento.
 
 
-Per riprodurre le misure pubblicate servono la dry.img con tutti i 16 ID FX zero e il binario del Lab CLYPS-sprint/.private-clyps/live/inputs/ot_emu, usato in sola lettura. Il suo log di boot indica 4532 istruzioni DSP per campione nel modello. Eseguire ogni variante in una directory nuova. I test --eight e --reverse usano gesti reali, il secondo su T3. --master richiede una copia del progetto con MASTER_TRACK=1 nei file project.work e project.strd prima di generare la scheda.
+Per riprodurre le misure pubblicate servono la dry.img con tutti i 16 ID FX zero e un binario ot_emu MKII, usato in sola lettura. Il suo log di boot indica 4532 istruzioni DSP per campione nel modello. Eseguire ogni variante in una directory nuova. I test --eight e --reverse usano gesti reali, il secondo su T3. --master richiede una copia del progetto con MASTER_TRACK=1 nei file project.work e project.strd prima di generare la scheda.
 
 ```sh
 "$PY" "$S/gesture.py" "$EMU" "$OUT/owner.raw" "$CARD" "$OUT/owner.json" "$OUT/eight" --play --eight

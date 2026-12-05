@@ -1,44 +1,39 @@
-# PERL · verifica privata del 4 dicembre 2026
+# PERL · testing (draft, 5 December 2026)
 
-Il candidato Sprint 10 è documentato nel checkpoint privato PERL-lab/sprint10. Le misure DSP, i confronti audio e le immagini native si trovano sul T7 in outputs/PERL/sprint10. Il comando test_host.py esegue il test del controller e del riferimento audio. La bozza resta in sviluppo privato.
+This draft is the Sprint 10 candidate of a private prototype. `python3 -B test_host.py` runs the controller test and the audio reference. Emulator captures, recordings and images built from stock firmware stay on the author's computer: only their SHA-256 and JSON receipts are here.
 
-## Archivio Sprint 09
+Every line below says what was observed and where. Nothing in this draft has PASS_HARDWARE.
 
-Il checkpoint di questo sprint è `PERL-lab/README.md` nel workspace dell’artista. Le immagini del display, gli stem, il MAIN e le mappe di questa composizione restano sul T7 privato in `outputs/PERL/sprint09`.
+## Results
 
-- Sprint 09.1: `python3 -B test_host.py --gestures` verifica il lancio su rotazione, raffiche, scatti lenti, mailbox occupata, zero durante OUT e dopo la chiusura, inversione, richiami, accesso al popup e contesti stock. Le catture Sprint 09 restano il riferimento audio della precedente interfaccia.
-- Per riprodurre la sola integrazione, usare la ricetta privata Sprint 04 con `--spectral` sul core e `--command-transport --fixed-binding --native-vol` sul pannello. La composizione richiede una prenotazione DSP corrispondente. Il ricaricamento di un solo modulo non sostituisce il core.
-- Il banco locale Sprint 09 usa una copia del progetto SIGNAL. `fixture.py` inserisce un accordo stereo su T3. `play.py EMU IMAGE CARD MAP OUT` registra il vero framebuffer LCD, il MAIN, gli stem e le ricevute. `measure.py OUT` confronta l’audio con la risposta dei coefficienti quantizzati e verifica le cinque celle stock, il selettore e i registri del DSP. Eseguire i comandi pesanti con il guard e la destinazione reale sul T7.
-- Restano da qualificare il carico sulla macchina, la compatibilità con altre configurazioni e l’ascolto dell’artista. Gli esempi compositi provengono dal renderer offline.
-
-## Archivio del 1 dicembre 2026
-
-
-Il [rapporto Sprint 02](sprint02/SPRINT02.md) identifica la causa dei WAV identici del primo sprint e misura il guadagno PCM pre-FX su entrambi i DSP.
-
-| Livello | Prova e risultato |
+| Level | Test and result |
 |---|---|
-| PASS_HOST | C11 con UndefinedBehaviorSanitizer, 1, 2, 30, 60 e 120 s, tre curve, estremi, monotonia, inversioni, input fuori dominio, otto stati e isolamento. Banco di 416 byte sull’host. Il clock di test conta campioni e non legge BPM. |
-| PASS_HOST | Risposta RMS a risonanza minima: LP 10 Hz 0,924492 e 5 kHz 0,0000449; HP 100 Hz 0,0000108 e 20 kHz 0,907180. A risonanza massima rispettivamente 0,518887 / 0,0000224 e 0,0000053 / 0,524674. Riferimento TPT flottante. |
-| PASS_DSP | Gain: 262.144 parole signed verificate, 10 parole P, 114 istruzioni / 16 frame stereo. VOL LINEAR autonomo: 35 P, 7 X/traccia, picco osservato 422 istruzioni / 16 frame stereo. Inversione del comando da 120 s al frame 3.200.048. |
-| PASS_DSP | Filtro e mix: 30 + 17 parole P, 1.094 istruzioni / 16 frame stereo per traccia; 5 parole di stato per canale, 5 coefficienti per blocco. Sei combinazioni di modo/tipo confrontate con un oracolo intero su impulso, rumore, silenzio e inversioni. |
-| PASS_DSP | Uscita di PERL VOL immessa in SPRING REV stock sulle due ROM A/B. Ingresso nullo dopo 44.100 frame; picco della coda 8.743 unità Q23 su entrambi i core. Collegamento in serie realizzato dal banco. |
-| PASS_EMULATOR | Esecuzione nativa ColdFire del test controller su MAIN stock, risposta 0x5045524c, fixture da 4.842 byte. Comprende otto tracce, inversione, controlli SETUP e condizioni di esclusione. |
-| PASS_EMULATOR | Base Modwerk corrente e core-ot con UI integrata. Riproduzione di gesti sul bus di pannello: F regola FADE, SCENE restituisce XVOL, FUNC+AMP e pressione F aprono PERL SETUP, C cambia il modo, NO torna al pannello. PNG ricostruiti dall’uscita UART. |
-| BLOCKED | Prova unica dal gesto al PCM del progetto, inserzione componibile pre-FX e trasporto di comandi ai due DSP. La copia del parametro stock è riscritta per frame e non ha un contratto di guadagno indipendente verificato. |
-| NOT_TESTED | Null test completo stock/modulo inattivo durante playback, cambi Part/pattern e START SILENT, salvataggio/riapertura progetto, retrigger con Flex e Static, STOP/restart, altri tipi macchina, FX e automazioni contemporanei. Le esclusioni MIDI/master sono testate nel controller. |
-| NOT_TESTED | Peggior caso a quattro tracce attive per core, cicli hardware, memoria fisica allocabile, latenza ai comandi e ascolto delle inversioni sul dispositivo. PASS_HARDWARE non assegnato. |
+| PASS_HOST | C11 with UndefinedBehaviorSanitizer: 1, 2, 30, 60 and 120 s, three curves, extremes, monotonicity, reversals, out-of-range input, eight states and isolation. A 416-byte bench on the host. The test clock counts samples and does not read BPM. |
+| PASS_HOST | RMS response at minimum resonance: LP 10 Hz 0.924492 and 5 kHz 0.0000449; HP 100 Hz 0.0000108 and 20 kHz 0.907180. At maximum resonance 0.518887 / 0.0000224 and 0.0000053 / 0.524674. Floating-point TPT reference. |
+| PASS_DSP | Gain: 262,144 signed words checked, 10 P words, 114 instructions per 16 stereo frames. VOL LINEAR on its own: 35 P words, 7 X words per track, observed peak 422 instructions per 16 stereo frames. A reversal of a 120 s command at frame 3,200,048. |
+| PASS_DSP | Filter and mix: 30 + 17 P words, 1,094 instructions per 16 stereo frames per track; 5 state words per channel, 5 coefficients per block. Six mode/type combinations compared with an integer oracle on impulse, noise, silence and reversals. |
+| PASS_DSP | PERL VOL's output fed into stock SPRING REV on both ROMs A/B. Input zero after 44,100 frames; tail peak 8,743 Q23 units on both cores. The series link is made by the bench. |
+| PASS_EMULATOR | Native ColdFire run of the controller test on stock MAIN, reply 0x5045524c, 4,842-byte fixture. Covers eight tracks, reversal, SETUP controls and exclusion conditions. |
+| PASS_EMULATOR | Current Modwerk base and core-ot with the UI linked in. Gestures replayed on the panel bus: F sets FADE, SCENE gives XVOL back, FUNC+AMP and a press on F open PERL SETUP, C changes mode, NO returns to the panel. Images rebuilt from UART output (kept private). |
+| BLOCKED | One test from the gesture to the project's PCM, a composable pre-FX insert and the command transport to both DSPs. The stock parameter copy is rewritten every frame and has no verified independent gain contract. |
+| NOT_TESTED | Full stock/inactive-module null test during playback, Part/pattern changes and START SILENT, project save/reopen, retrigger with Flex and Static, STOP/restart, other machine types, simultaneous FX and automation. MIDI and master exclusions are tested in the controller. |
+| NOT_TESTED | Worst case with four active tracks per core, hardware cycles, allocatable physical memory, command latency and listening to reversals on the unit. |
 
-## Riprodurre
+## Hardware reference
 
-Nel worktree aprire sdk/drafts/perl. L’SDK richiede il toolchain ColdFire già configurato nel Lab. Per gli esempi seguenti esportare STOCK con il percorso al SysEx 1.40C, MAIN con un percorso temporaneo privato e EMU con il percorso al binario ot_emu MKII del Lab. I percorsi di uscita per i test UI devono essere nuovi.
+The hardware revision in the manifest is the Sprint 09.1 reference, `40c10d68e`. On boot 94 (4 Dec 2026) the author heard HP OUT/IN, T5 staying independent, an audible change with LP RES 3 and a small step during LP IN. The cold rollback matched the preflight byte for byte. The Sprint 10 MAIN (SHA-256 `32e0b6ead0b25f42365fe0054a2af14944dec8d80a31729769981d1df990f006`) needs its own physical qualification; its tests count as development only.
+
+## Reproducing
+
+Open `sdk/drafts/perl`. You need the ColdFire toolchain, the upstream tools (`npm run upstream:tools`), a stock 1.40C SysEx you own, and an ot_emu MKII binary. Output folders for UI tests must be new.
 
 ```sh
-export LAB='/Volumes/HARD DISC 03/Modwerk Hardware Lab'
+export LAB="/path/to/your/lab"            # holds python/ and upstream/
 export PY="$LAB/python/bin/python" PYTHONPATH="$LAB/upstream/elekloader"
 export ELEKLOADER_CROSS=m68k-elf-
-export STOCK="$HOME/Downloads/OCTATRACK_OS1.40C_dist/OCTATRACK_OS1.40C.syx"
-export EMU="$HOME/Documents/ChatGPT/Modwerk & OT/CLYPS-sprint/.private-clyps/live/inputs/ot_emu"
+export STOCK="/path/to/OCTATRACK_OS1.40C.syx"
+export EMU="/path/to/ot_emu"
+export OCTABAM="$LAB/upstream/octabam" DSP56300="/path/to/dsp56300" DSP_HOST="$DSP56300/build/source/dsp_host/dsp_host"
 export OUT="$(mktemp -d)" REPO="$(git rev-parse --show-toplevel)"
 export MAIN="$OUT/stock.raw"
 "$PY" -c 'import os,pathlib; from elekloader import formats; p,d,r=formats.load(os.environ["STOCK"]); pathlib.Path(os.environ["MAIN"]).write_bytes(formats.main_image(p,d))'
@@ -54,7 +49,7 @@ sh verify-dsp.sh
 "$PY" audition.py "$OUT/stem-perl.wav" --input "/path/to/stem.wav" --mode PERL --hp --duration 30 --reverse-at 12
 ```
 
-Per ripetere il link con la base corrente Modwerk usare Node 24 e generare il suo indice locale nel worktree:
+To link against the current Modwerk base, use Node 24 and generate its local index in the checkout:
 
 ```sh
 (cd "$REPO" && node scripts/module-changelogs.mjs --write)
@@ -62,29 +57,33 @@ Per ripetere il link con la base corrente Modwerk usare Node 24 e generare il su
 "$PY" capture_panel.py "$EMU" "$OUT/modwerk.raw" "$OUT/panel-modwerk"
 ```
 
-Stock verificato: SHA-256 SysEx 0a8d2d2b35c2cc78fa338576adc1af0cbc094cef973255103165c73edd87f2b6; MAIN 164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e. Il render usa assembly reale nell’interprete e tabelle di controllo preparate sull’host. I conteggi per blocco escludono l’integrazione, i trasferimenti, gli altri effetti e il dispatch. La percezione soggettiva di click resta da provare.
+Verified stock: SysEx SHA-256 0a8d2d2b35c2cc78fa338576adc1af0cbc094cef973255103165c73edd87f2b6; MAIN 164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e. The render runs real assembly in the interpreter with control tables prepared on the host. Per-block counts leave out the integration, transfers, other effects and the dispatcher. Whether a click is perceived is still to be heard.
 
-## Accettazione MKII dopo la qualifica in emulazione
-
-1. Prima di generare un candidato: provare il percorso AMP → audio sui due core, dimostrare equivalenza stock a PERL inattivo e misurare il carico massimo con quattro tracce/core. Verificare che un descriptor SETUP nativo abilitato conservi il controllo di F.
-2. Identificare OS installato e firmware di ritorno, verificare backup corrente della scheda e dei progetti e procedura di recupero del Lab. Concordare il test controllato con Andrea.
-3. Provare T1, T5 e T8 normale, poi T8 master e MIDI. Usare Flex/Static, un pad stereo, una sorgente asimmetrica e delay/reverb lunghi. Registrare dry, wet e baseline stock anche dopo l’unmute.
-4. Provare 1 e 120 s, inversioni, cambio tempo, SCENE, p-lock, LFO, cambi Part/pattern, retrigger, STOP e reload. Accettare solo con dati, ascolto e verifica del ritorno alla configurazione iniziale.
-
-## Composizione con le due basi
-
-La **base Modwerk corrente** core 1.0.0-modwerk-dev.1 e PERL 0.1 completano boot, AMP MAIN, SCENE, SETUP e uscita con NO. SHA-256 MAIN 12abf08e2ee9421d791a5d6740e74b4cb84c61ef81bff5b2f1634e896289700d. Su core-ot 0.3.1, la stessa sequenza passa con MAIN fc6d78f513a5a5d855e0b6d07db412cbee358caefc9d6c0b4033e3e3660182a3. Le ricevute sono captures/capture.json e captures/core-ot.json. Le immagini AMP MAIN e PERL SETUP restano private (diritti dell’interfaccia stock non chiariti); qui solo i loro SHA-256. Il primo tentativo sulla base Modwerk si arrestava nel decoder a 0x40110020. L’uso del packRun ufficiale dopo il link risolve il problema.
-
-Il pannello usa il contatore stock 0x46104cf8, incrementato di 16 a 0x4000d92c. Il test host verifica che il recupero del tempo fra eventi di pannello dia gli stessi valori, fase e resto dell’avanzamento campione per campione per tutte le curve sui 120 s. Può recuperare anche un lungo intervallo con 24 iterazioni per traccia attiva.
-
-Il module doctor con il Python del Lab ha superato lint, sorgenti DSP, cross-compatibilità dichiarativa, occupazione dei gesti e test host. Il gate pubblico di prenotazione sulla Board è aperto per il vincolo di sviluppo privato. Il controllo dichiarativo non installa i kernel, né collauda i moduli insieme sull’unità.
-
-### Banco del record AMP transitorio
-
-Con le variabili del paragrafo precedente e un progetto template locale, il generatore stock di Octabam produce otto Flex con frequenze stereo distinte. I dati musicali privati e le immagini della scheda sono esclusi dal repository.
+The module check, from the checkout root:
 
 ```sh
-export TEMPLATE='/Volumes/HARD DISC 03/BACKUP OT 30.09.2026/PRESETS/E2E'
+PATH="$LAB/python/bin:$PATH" npm run module:doctor -- --draft perl
+```
+
+The two interaction checks of Sprint 10:
+
+```sh
+cc -std=c11 -Wall -Wextra -Werror -I. sprint10/panel_test.c perl.c panel.c -o "$OUT/perl10-panel" && "$OUT/perl10-panel"
+cc -std=c11 -Wall -Wextra -Werror -I. sprint10/resolved_lock_demo.c perl.c -o "$OUT/perl10-lock" && "$OUT/perl10-lock"
+```
+
+## Linking with the two bases (emulator)
+
+With the **current Modwerk base** (core 1.0.0-modwerk-dev.1) and PERL 0.1, boot, AMP MAIN, SCENE, SETUP and leaving with NO all complete; MAIN SHA-256 12abf08e2ee9421d791a5d6740e74b4cb84c61ef81bff5b2f1634e896289700d. On core-ot 0.3.1 the same sequence passes with MAIN fc6d78f513a5a5d855e0b6d07db412cbee358caefc9d6c0b4033e3e3660182a3. Receipts: `captures/capture.json` and `captures/core-ot.json`. The AMP MAIN and PERL SETUP images stay private (rights in the stock UI not cleared); only their SHA-256 are here. The first attempt on the Modwerk base stopped in the decoder at 0x40110020; using the official packRun after linking fixes it.
+
+The panel uses the stock counter 0x46104cf8, advanced by 16 at 0x4000d92c. The host test checks that catching up time between panel events gives the same values, phase and remainder as advancing sample by sample, for every curve over 120 s. It can also catch up a long gap with 24 iterations per active track.
+
+## The transient AMP record bench (a path PERL does not use)
+
+With the variables above and a local template project, octabam's stock generator builds eight Flex tracks with distinct stereo frequencies. Private musical data and card images are not in the repository.
+
+```sh
+export TEMPLATE="/path/to/a/template/project"
 "$PY" "$LAB/upstream/octabam/tools/harness/usb_sig_project.py" --source "$TEMPLATE" --out "$OUT/sig"
 PYTHONPATH="$LAB/upstream/octabam/tools/emu" "$PY" -c 'from pathlib import Path; import os,emu_card; w=Path(os.environ["OUT"]); p=w/"sig"; a=[str(f)+":"+str(f.relative_to(p)) for f in (p/"AUDIO").rglob("*.wav")]; (w/"sig.img").write_bytes(emu_card.stage_project(p,"PERL","SIGNAL",tree=w/"stage",audio=a)[0])'
 for shift in 0 1 2; do
@@ -95,33 +94,15 @@ done
 "$PY" measure_probe.py "$OUT/scale-0_core0.wav" "$OUT/scale-2_core0.wav"
 ```
 
-Per riprodurre la verifica della registrazione nel workflow Modwerk, dalla root del worktree:
+**Result on T1.** Stock, the unity control and halving or quartering the +10 word all gave the same non-silent WAV (819,727 frames, eight slots). In a second, instrumented pass, the half-value probes at +6 and +10 ran **4,423 times** by block 4,400 in both cases, and the files were again byte-identical to the baseline (SHA-256 bd30687ae375756f9b51d89143d137975200558095609d3608870d856b4ef6ee). Writing at 0x4000cf4a did not give the requested gain in the captured mix, for the project and write site tried. Data in `evidence/transient-gain.json`; for the other variant use `--offset 6`. An earlier attempt with code appended to the stock MAIN stopped before the project loaded, so the reproducible test loads the probe into the emulator's scratch memory after the load.
 
-```sh
-PATH="$LAB/python/bin:$PATH" npm run module:doctor -- --draft perl
-```
+## MKII acceptance, after emulator qualification
 
-Dopo il build, si può pilotare il pannello anche con l’interfaccia Octabam locale: `"$PY" "$LAB/upstream/octabam/tools/panel/panel_server.py" --image "$OUT/modwerk.raw" --port-bin "$EMU"`. La prova registrata in questa sessione ha pilotato direttamente lo stesso protocollo attraverso capture_panel.py.
+1. Before building a candidate: prove the AMP → audio path on both cores, show stock equivalence with PERL inactive and measure the maximum load with four tracks per core. Check that an enabled native SETUP descriptor keeps control of F.
+2. Identify the installed OS and the firmware to return to, check current backups of the card and projects and the recovery procedure. Agree the controlled test with the unit's owner.
+3. Try T1, T5 and a normal T8, then T8 as master and MIDI. Use Flex/Static, a stereo pad, an asymmetric source and long delays/reverbs. Record dry, wet and the stock baseline, also after an unmute.
+4. Try 1 and 120 s, reversals, tempo change, SCENE, p-locks, LFOs, Part/pattern changes, retrigger, STOP and reload. Accept only with data, listening and a check of the return to the starting configuration.
 
-Il render di ascolto consegnato è stereo PCM16, 44.100 Hz, 308.700 frame (7 s). SHA-256 719971913cde79ed2db3e99cc101ec104e92596df429b36fa59a0e49b61a09bb.
+## Earlier sprints
 
-**Esito della prova nativa T1.** Stock, controllo unitario e divisione per 2 o 4 della parola +10 hanno prodotto lo stesso WAV non silenzioso (819.727 frame, otto slot). In un secondo passaggio strumentato, le prove a metà valore per +6 e +10 hanno contato **4.423 esecuzioni** al blocco 4.400, in entrambi i casi. Anche qui i file erano identici byte per byte alla baseline (SHA-256 bd30687ae375756f9b51d89143d137975200558095609d3608870d856b4ef6ee). Il punto 0x4000cf4a con queste scritture non ha prodotto il guadagno richiesto nella cattura del mix. Il risultato è circoscritto al progetto e al punto di scrittura provati. Dati in evidence/transient-gain.json. Per ripetere l’altra variante sostituire --offset 10 con --offset 6. Il tentativo preliminare con codice in coda alla MAIN stock si fermava prima del caricamento progetto: il test riproducibile carica la sonda in memoria temporanea dell’emulatore dopo il load.
-
-## Sprint 03
-
-Timing assoluto su sei boot, confronto ring/ESAI e verifica PCM su otto tracce nel [rapporto con comandi di riproduzione](sprint03/SPRINT03.md).
-
-Prove residenti senza slot, coda e gesti F in [Sprint 04](sprint04/TESTING.md). Il confronto con stock dal boot rimane aperto.
-
-## Riferimento fisico
-
-La revisione hardware citata nel manifest è il riferimento Sprint 09.1. Nel boot 94 Andrea ha confermato HP OUT/IN, T5 indipendente, un cambiamento udibile con LP RES 3 e un piccolo salto percepito durante LP IN. Il rollback a freddo coincide byte per byte con il preflight. Il MAIN Sprint 10 ha SHA-256 `32e0b6ead0b25f42365fe0054a2af14944dec8d80a31729769981d1df990f006` e richiede una nuova qualificazione fisica. I test nel dossier Sprint 10 hanno valore di sviluppo.
-
-Per ripetere i due controlli di interazione dal modulo:
-
-```sh
-cc -std=c11 -Wall -Wextra -Werror -I. sprint10/panel_test.c perl.c panel.c -o /tmp/perl10-panel
-/tmp/perl10-panel
-cc -std=c11 -Wall -Wextra -Werror -I. sprint10/resolved_lock_demo.c perl.c -o /tmp/perl10-lock
-/tmp/perl10-lock
-```
+Development records, in Italian: [Sprint 02](sprint02/SPRINT02.md) (why the first WAVs were identical; pre-FX PCM gain on both DSPs), [Sprint 03](sprint03/SPRINT03.md) (absolute timing over six boots, ring/ESAI comparison, PCM on eight tracks), [Sprint 04](sprint04/TESTING.md) (resident tests without a slot, queue and F gestures; comparison with stock from boot still open). Their WAV recordings are not in the repository.

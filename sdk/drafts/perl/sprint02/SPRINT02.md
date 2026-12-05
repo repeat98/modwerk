@@ -48,9 +48,9 @@ Dalla radice del worktree, con Python del Lab (NumPy e SciPy), l’assemblatore 
 
 ```sh
 S=sdk/drafts/perl/sprint02
-LAB='/Volumes/HARD DISC 03/Modwerk Hardware Lab'
+LAB="${LAB:?folder with python/ and upstream/ tools}"
 PY="$LAB/python/bin/python"
-OCT="$HOME/octabam-endrew"
+OCT="${OCTABAM:?octabam checkout}"
 OUT="$(mktemp -d)"
 MAIN=/tmp/perl-stock.raw
 SIG=/tmp/perl-sigproject

@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-: "${DSP56300:=$HOME/octabam-endrew/vendor/dsp56300}"
-: "${DSP_ASM:=/Volumes/HARD DISC 03/Modwerk Hardware Lab/upstream/dsp-pair/dsp_asm}"
+: "${DSP56300:?set DSP56300 to a dsp56300 emulator checkout with its build/ folder}"
+: "${DSP_ASM:=${ELEKLOADER_DSP_ASM:?set DSP_ASM or ELEKLOADER_DSP_ASM (npm run upstream:tools)}}"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 "$DSP_ASM" -in gain.asm -org 100 -out "$out/gain.bin"

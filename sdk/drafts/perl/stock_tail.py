@@ -15,7 +15,7 @@ import toolpath
 prior=Path.cwd();os.chdir(root.parent)
 import send_probe
 os.chdir(prior)
-host=Path(os.environ.get("DSP_HOST",str(Path.home()/"octabam-endrew/vendor/dsp56300/build/source/dsp_host/dsp_host")))
+host=Path(os.environ["DSP_HOST"])  # dsp56300 build/source/dsp_host/dsp_host
 stock=Path(sys.argv[1])
 assert hashlib.sha256(stock.read_bytes()).hexdigest()=="164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e"
 with tempfile.TemporaryDirectory() as work:

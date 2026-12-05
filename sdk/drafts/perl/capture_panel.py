@@ -9,10 +9,9 @@ import sys
 import tempfile
 emu,image,out=(Path(arg).resolve() for arg in sys.argv[1:4])
 root=Path(__file__).resolve().parents[2]/"scripts/capture-module-ui.py"
-if not root.is_file():root=Path.home()/"Developer/modwerk/scripts/capture-module-ui.py"
 spec=importlib.util.spec_from_file_location("capture",root)
 capture=importlib.util.module_from_spec(spec);spec.loader.exec_module(capture)
-tools=Path(os.environ.get("OCTABAM","/Volumes/HARD DISC 03/Modwerk Hardware Lab/upstream/octabam"))/"tools"
+tools=Path(os.environ["OCTABAM"])/"tools"  # an octabam checkout (npm run upstream:tools)
 sys.path.extend([str(tools/"panel"),str(tools/"emu")])
 from panel_link import PanelLink
 import emu_card

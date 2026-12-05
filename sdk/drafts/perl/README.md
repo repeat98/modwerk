@@ -1,23 +1,32 @@
 # PERL · Endrew
 
-Draft privato per Octatrack MKII, OS 1.40C. Il pannello e il processore residenti si compongono con il core del banco privato.
+**Early draft, not for merge.** A timed per-track fade on AMP F for the Octatrack MKII, OS 1.40C: volume, low-pass, high-pass and combined, over 1 to 120 seconds, before FX1. Both FX slots stay free, and the fade is independent of AMP VOL, scenes and the crossfader.
 
-## Suonare
+**No USB package yet.** PERL changes a track's audio before FX1 on both DSP cores. The base has no writable per-track insert there (site 0 is the key bus tap, exclusive and read-only), so this draft runs only as a private static composition with its own resident pre-FX owner. The working package depends on the architecture chosen in [#2644](https://github.com/repeat98/modwerk/issues/2644).
 
-1. Su AMP MAIN, girare F da zero: a sinistra OUT, a destra IN. Ogni unità vale un secondo. Scatti consecutivi distanti meno di 90 ms si sommano; al primo aggiornamento successivo alla pausa parte un solo comando con la durata scelta. Sullo stesso lato ulteriori scatti spostano il controllo senza riavviare la rampa. Per invertire, passare dal centro. Un delta accelerato si arresta a zero.
-2. A zero un OUT in corso o terminato rientra dal livello corrente con il tempo IN della traccia. Un IN già in corso prosegue. Se il giro torna al centro prima del lancio, l’OUT viene annullato. Da zero, tenere F e girarlo richiama i tempi indipendenti IN/OUT del SETUP. Il clic semplice apre PERL SETUP; il rilascio del dito non impartisce un comando audio.
-3. Il clic su F apre il popup da AMP MAIN o AMP SETUP. NO torna alla pagina di origine. A regola IN, B regola OUT, C sceglie la modalità, D il cutoff, E la risonanza e F la curva. Nel disegno a sinistra allungare OUT estende la discesa verso destra. Le curve disponibili sono LIN, EXP e S.
-4. Su AMP MAIN il nome resta FADE per VOL, LP o HP per i filtri puri e PERL per VOL+LP e VOL+HP. Il valore firmato indica durata e direzione. FUNC lascia visibile il parametro su AMP MAIN e mantiene la gestione stock dei gesti. SCENE conserva XVOL.
-5. Le 128 posizioni di CUT coprono 20–20.000 Hz. Le sei posizioni di RES corrispondono a Q 0,5 / 0,6 / 0,75 / 1 / 1,25 / 1,5. Il filtro conserva la normalizzazione storica. I parametri spettrali entrano quando si parte da dry e restano attivi durante l’inversione. Nelle modalità combinate lo stesso inviluppo controlla anche il guadagno fino al silenzio.
+## Playing it
 
-I lock per step sono una proposta di estensione della base. Il prototipo host è separato dal modulo riproducibile sulla macchina. Questa versione sperimentale richiede il core privato corrispondente. Il riferimento hardware del 4 dicembre resta `40c10d68e`.
+1. On AMP MAIN, turn F from zero: left for OUT, right for IN. Each step is one second. Clicks less than 90 ms apart add up; after the pause, one command starts with the chosen time. More clicks on the same side move the value without restarting the ramp. To reverse, go through the centre. An accelerated turn stops at zero.
+2. At zero, an OUT that is running or finished comes back from its current level using the track's IN time. An IN already running carries on. If the turn returns to the centre before the launch, the OUT is cancelled. From zero, holding F while turning recalls the separate IN and OUT times set in SETUP. A plain click opens PERL SETUP; lifting the finger sends no audio command.
+3. A click on F opens the setup page from AMP MAIN or AMP SETUP; NO goes back to where you came from. A sets IN, B sets OUT, C the mode, D the cutoff, E the resonance and F the curve (LIN, EXP or S). In the graph on the left, a longer OUT stretches the slope to the right.
+4. On AMP MAIN the parameter reads FADE for VOL, LP or HP for the pure filters, and PERL for VOL+LP and VOL+HP. The signed value shows time and direction. FUNC keeps the parameter visible and stock's gestures; SCENE keeps XVOL.
+5. CUT has 128 steps over 20 to 20,000 Hz. RES has six steps: Q 0.5, 0.6, 0.75, 1, 1.25 and 1.5. The filter keeps its earlier normalisation. Filter settings are taken when a fade starts from dry and stay during a reversal. In the combined modes the same envelope also takes the gain to silence.
 
-## Stato e durata di vita
+Per-step locks are a proposed base extension, not part of this draft. The host prototype is separate from the module that runs on the unit.
 
-L’inviluppo usa il numero di campioni trascorsi. Il banco dura per la sessione, senza scritture nei parametri AMP, nel Part o nel progetto. Per l’integrazione audio l’intenzione è proseguire su retrigger, cambio pattern o Part e STOP mentre avanzano i frame, e reinizializzare all’apertura di un progetto. Il pannello aggiorna gli otto stati dal contatore campioni nativo (incrementi di 16). Il processore agisce sullo stem pre-FX della composizione privata. Il reset su cambio progetto resta da qualificare. Il salvataggio dei default e la gestione delle altre macchine restano aperti.
+## State and lifetime
 
-[Prove, comandi e checklist](TESTING.md) · [Decisioni DSP e fonti tecniche](PERL_RESEARCH.md) · [Provenienza e licenze](PERL_PROVENANCE.md)
+The envelope counts elapsed samples. State lasts for the session; nothing is written to AMP parameters, the Part or the project. The intent is to carry on through retriggers, pattern or Part changes and STOP while frames advance, and to reset when a project opens (the reset is not yet qualified). The panel updates the eight track states from the native sample counter (steps of 16). Saving defaults and other machine types are still open.
 
-Il [checkpoint Sprint 03](sprint03/SPRINT03.md) include fade VOL SEC LINEAR su T3/B e T5/A nel progetto Flex con comando del banco, audio comparabile e misure di timing. Questo era il limite dello Sprint 03.
+## Evidence at a glance
 
-Il rilascio reale di F controlla VOL LINEAR SEC su T3/B e T5/A nel progetto Flex senza effetti. Rapporto, latenze e limiti in [Sprint 04](sprint04/SPRINT04.md).
+| Part | Status |
+| --- | --- |
+| VOL, LP and HP fades | Heard on the author's MKII with an earlier private image (revision `40c10d68e`, 4 Dec 2026), RAM trial, cold rollback exact. This draft's code has not been heard on a unit. |
+| Combined modes, curves, SETUP page, 128 CUT steps, RES | Emulator (ot_emu) and host DSP bench only. |
+| USB package, Keep/Undo, CPU price, cost at rest, worst case with four active tracks per core | Not tested: waits for the base insert above. |
+| Sequenced fades on locks | Not in this draft. |
+
+[Tests, commands and checklists](TESTING.md) · [DSP decisions and sources](PERL_RESEARCH.md) · [Provenance and licences](PERL_PROVENANCE.md)
+
+The sprint folders (`sprint02` to `sprint10`), PERL_RESEARCH and PERL_PROVENANCE are the development record of the private prototype and are still in Italian.
