@@ -122,6 +122,8 @@ static unsigned tab_made = ~0u;         // the cfg_shape and FLIP tabs[tab_cur] 
 static int shape_knob(unsigned v, int n)        // n 0..3: SHAPE, SYMMETRY, SMOOTH, OFFSET
 {
     int x = S_GET(v, n);
+    if (n == 3)
+        return 127 - x;                 // PHASE kept as 127 - PHS: a new project shows 127, the same place as 0
     return S_SIGNED(n) && x > 63 ? x - 128 : x;
 }
 
@@ -147,7 +149,7 @@ static void cfg_set(unsigned v)
 
 static void shape_set(int n, int x)
 {
-    unsigned v = (cfg_shape & ~(127u << (7 * n))) | ((unsigned)x & 127) << (7 * n);
+    unsigned v = (cfg_shape & ~(127u << (7 * n))) | ((unsigned)(n == 3 ? 127 - x : x) & 127) << (7 * n);
     cfg_shape = v;
     shape_make();
     core_store_set(STORE(sidechain_shp), 0, 0, v);

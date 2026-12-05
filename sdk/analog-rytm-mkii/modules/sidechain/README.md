@@ -14,7 +14,7 @@ While any track is picked, every voice leaves the analog main bus and comes back
 | --- | --- | --- |
 | A (rate) | SC SHAPER page, top left | The shape's length: 1/32, 1/16, 1/8, 1/4, 1/2, 1/1, 2/1, 4/1 (bars). 1/4 by default. Shown as its value; a step every two detents. |
 | B INV | Top row | A list: 0:OFF, 1:HORIZONTAL (the shape backwards), 2:VERTICAL (upside down), 3:BOTH. Turning opens it; YES or a press of B takes the row, NO leaves it unchanged. |
-| C PHS | Top row | Phase, 0 to 127: moves the shape later in its length. 127 is the whole way round, where 0 is. |
+| C PHS | Top row | Phase, 0 to 127: moves the shape later in its length. 127, the default, is the whole way round, the same place as 0. |
 | D KEY | Top row | A list: 0:OFF (the sequencer's tempo), 1:BD to 12:CB (each hit of that track), 13:AUDIO IN (each hit on the input). Taken as B's list. The label reads KEY while OFF, else the key's name. |
 | E SHP | Bottom row | Shape, -64 to 63: + stays low and rises late, - rises early and flattens. 0, a straight ramp, by default. |
 | F SYM | Bottom row | Symmetry, -64 to 63: where the ramp gets back to full level, early (-) or late (+). |

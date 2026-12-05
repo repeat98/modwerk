@@ -24,6 +24,15 @@ All results below are as reported by the developer, chevyone, on their own Analo
 
 The settings moved from the kit to the project scope (review on #2649: 57 of the kit's 64 bits left no room beside the send-bus base's 62 or Improved FX Routing's 31). Linked with Modwerk's linker on stock OS 1.74: beside CHORUS on the send-bus base (9e3a63be) and beside Improved FX Routing on the plain base (1ff3ad57), both link, the module's 57 bits in project storage. CHORUS and Improved FX Routing together do not link with or without this module (93 kit bits on a 64-bit kit). The scripted case passes on rytm-emu with SCDQ. On the unit: not run yet.
 
+### The shipped package on the unit (SCPK, 5 Dec 2026)
+
+SCPK: the Modwerk development base 3b04c124 with the committed package 235ef68c… (settings in project storage), linked on the developer's stock OS 1.74, image SHA-256 8466400c…, RAM boot on chevyone's Analog Rytm MKII.
+
+- The scripted case `sidechain-page` (step 7): passes twice in a row on the unit. A first try reached COMP: the FX track was left on the compressor page, so two AMP taps stepped to SC SHAPER and back; the case now presses FLTR first.
+- MAIN level, the case `sidechain-dac-level` (transport stopped, KEY OFF, so the shape's gain is unity): SD by MIDI with no track picked, peak -21.76 dBFS, rms -41.94; with SD picked, through the DAC, peak -21.45, rms -41.87. The DAC route matches the analog bus within 0.31 dB.
+- By hand, reported by the developer: STOP while tracks are ducked brings them back to their level; a tempo change and a pattern at another speed keep the pump in time; a kit change keeps the pump; the project's settings survive a save, reload and power cycle. All correct.
+- After these runs PHASE's default became 127 (kept as 127 - PHS; the same shape as 0): the package after it is 0.1.0's release package, built from the same source with that one change, run on the emulator and the host tests.
+
 ### On a computer
 
 `tests/host_test.c` checks the shape (default, SHAPE, SYMMETRY, SMOOTH, OFFSET, INV), the rates, MIX, the tempo arithmetic, the sequencer phase and the hit detector. Green again on 5 Dec 2026 with the 1/32 rate (built with Xcode's clang, `xcrun --sdk macosx clang`; the Command Line Tools' linker refused the SDK).

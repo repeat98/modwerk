@@ -1,7 +1,8 @@
 # Sidechain Shaper 0.1.0: the SC SHAPER page, its two lists and a menu over it, in one case.
 # The FX track's AMP key steps COMP, SC SHAPER and back, and the view keeps its page from visit to visit, so a case
 # that opened the page and a later one that pressed AMP twice met different pages (a unit, 5 Dec 2026). This one
-# expects the view on COMP, as a RAM boot leaves it, and ends with it there.
+# expects the view on COMP, as a RAM boot leaves it, and ends with it there. FLTR first: the FX track keeps the page it
+# was left on, and when that was COMP the first AMP stepped to SC SHAPER and the second back (a unit, 5 Dec 2026).
 # 1. COMP pressed twice opens SC SHAPER: the shape full width, the knobs' names where the knobs are.
 # 2. A turn of D opens KEY's list, NO closes it unchanged; the same for B and INV's list. NO never takes a row.
 # 3. GLOBAL over the page, then AMP: the menu's screen stays as it was (the SCDJ fault drew the page over it);
@@ -15,6 +16,8 @@ hold TRK
 key BD
 release TRK
 key FX
+wait 500
+key FLTR
 wait 500
 key AMP
 wait 500
