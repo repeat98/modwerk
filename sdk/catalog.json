@@ -93,6 +93,11 @@
       "addedAt": "2026-12-02T05:02:06Z"
     },
     {
+      "id": "shred",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-05T14:26:07Z"
+    },
+    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"

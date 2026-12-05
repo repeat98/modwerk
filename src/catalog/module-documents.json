@@ -6243,6 +6243,338 @@
     },
     {
       "schemaVersion": 2,
+      "id": "shred",
+      "key": "SHRED",
+      "name": "Shred",
+      "version": "0.1.0-experimental",
+      "category": "effects",
+      "access": {
+        "location": "FX1 or FX2 effect list",
+        "steps": [
+          "Select the kick's track and press FX1.",
+          "Hold FUNC and press FX1 for the effect list, choose SHRED and press YES.",
+          "Main page: FRQ1 FRQ2 FRQ3 ENV DCY HDCR; FUNC + FX1 for SETUP: Q1 Q2 Q3 DIST CUT."
+        ],
+        "screenshots": [
+          "media/shred-setup.png",
+          "media/shred-main.png"
+        ]
+      },
+      "author": {
+        "github": "GnocchiBalboa",
+        "credits": [
+          "GnocchiBalboa"
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "KICK SHAPER",
+        "family": "Distortion",
+        "summary": "A kick shaper for FX1 or FX2: three EQ bells into a hard drive and a high-cut that each trig opens, with HDCR for the hardtekk attack.",
+        "overview": "SHRED turns a plain bass drum into a hard techno or hardcore kick. Three EQ bells shape it before a drive: a +24 dB boost on the fundamental, a -24 dB cut beside it that tightens the boom, and a higher bell for the bite. The drive squares the kick off into a hard clip, as the stock FILTER's DIST does. A high-cut then closes over the distortion; each trig of the track opens it (ENV) and lets it close again (DCY), so every kick starts bright and ends round. HDCR keeps the lows out of the drive for a moment after each trig, so the kick starts with a distorted mid tone before its body comes in, and raises the third bell. Its frequencies, widths, drive and filter follow the stock EQUALIZER and FILTER, measured on a unit. It works in mono.",
+        "highlights": [
+          "EQ, drive and a trig-opened high-cut in one slot, for kicks",
+          "HDCR: the hardtekk attack, a distorted mid tone before the body",
+          "Knobs that land where the stock EQ and FILTER do (measured)",
+          "No delay buffer: any track, FX1 or FX2, both DSP cores"
+        ],
+        "usage": [
+          "Select the kick's track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. Press FX1 for FRQ1, FRQ2, FRQ3, ENV, DCY and HDCR; hold FUNC and press FX1 for Q1, Q2, Q3, DIST and CUT.",
+          "Start at the defaults on a plain kick with a trig on every beat, then move FRQ1 and FRQ2 for the boom, FRQ3 for the bite, and turn HDCR to about 30 for the hardtekk click."
+        ]
+      },
+      "controls": [
+        {
+          "name": "FRQ1",
+          "default": 36,
+          "count": 128,
+          "doc": "Bell 1, +24 dB: 29 to 81 Hz, as the stock EQ's FRQ 26 to 42. 36 is about 39 Hz.",
+          "labels": null
+        },
+        {
+          "name": "FRQ2",
+          "default": 36,
+          "count": 128,
+          "doc": "Bell 2, -24 dB: 29 to 81 Hz. 36 is about 39 Hz.",
+          "labels": null
+        },
+        {
+          "name": "FRQ3",
+          "default": 64,
+          "count": 128,
+          "doc": "Bell 3, +16 to +23 dB (with HDCR): 260 Hz to 6.8 kHz, as the stock EQ's FRQ 60 to 110; the kick's bite.",
+          "labels": null
+        },
+        {
+          "name": "ENV",
+          "default": 108,
+          "count": 128,
+          "doc": "How far each trig opens the high-cut: 0 not at all, 127 all the way, wherever CUT stands.",
+          "labels": null
+        },
+        {
+          "name": "DCY",
+          "default": 60,
+          "count": 128,
+          "doc": "How fast the high-cut closes again after each trig, 2 ms to 2 s.",
+          "labels": null
+        },
+        {
+          "name": "HDCR",
+          "default": 0,
+          "count": 128,
+          "doc": "The hardtekk attack: for this long after each trig (0 off, up to 73 ms at 127) the lows under 312 Hz stay out of the drive, so the sample's mids alone drive it. Bell 3 rises with it from +16 dB at 0 to +23 dB at 127, fast at first: +19.5 dB by 16, +21.3 by 32.",
+          "labels": null
+        },
+        {
+          "name": "Q1",
+          "default": 85,
+          "count": 128,
+          "doc": "SETUP A: Bell 1's width, as the stock EQ's Q1.",
+          "labels": null
+        },
+        {
+          "name": "Q2",
+          "default": 127,
+          "count": 128,
+          "doc": "SETUP B: Bell 2's width, as the stock EQ's Q2.",
+          "labels": null
+        },
+        {
+          "name": "Q3",
+          "default": 85,
+          "count": 128,
+          "doc": "SETUP C: Bell 3's width.",
+          "labels": null
+        },
+        {
+          "name": "DIST",
+          "default": 85,
+          "count": 128,
+          "doc": "SETUP D: drive into a hard clip, after the EQ and before the high-cut, as the stock FILTER's DIST: no gain up to 32, then +0.37 dB a step (+35 dB at 127); 0 does not clip at all.",
+          "labels": null
+        },
+        {
+          "name": "CUT",
+          "default": 59,
+          "count": 128,
+          "doc": "SETUP E: High-cut frequency, as the stock FILTER's WIDTH with BASE 0; 59 is about 240 Hz.",
+          "labels": null
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": 10,
+        "location": "FX1 / FX2",
+        "conflicts": [
+          "analog-bassdrum"
+        ],
+        "uiClaims": [],
+        "limitations": [
+          "Analog BD currently requires stock DSP effects; SHRED is declared incompatible with it like other custom DSP effects.",
+          "Mono: both inputs are summed and the same signal goes to both sides.",
+          "The envelope and HDCR follow only the trigs of SHRED's own track, read from the track's frame record (found in the emulator, confirmed on an MKI); not tested on an MKII.",
+          "At most about 201 executed DSP instructions a sample in dsp_host (a trig splitting a block, every knob moving, HDCR running), 0.64x stock SPRING REV's worst.",
+          "The hard clip aliases at high DIST like any unoversampled clipper (fx:audit -8 to -19 dBc at DIST 127; TESTING.md)."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-05",
+        "storage": {
+          "label": "DSP program / state",
+          "display": "826 words / 64-word state",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "The USB package 49671f54: 826 program words on each DSP core it runs on (the coefficient table included), 64 words of state per instance in X:(r7+$00..$3f), no delay buffer and no Y memory; 636 bytes of ColdFire code and data, no bss.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "DSP instruction peak",
+          "display": "201 instructions/sample per instance",
+          "value": null,
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "perf.py in dsp_host (evidence/performance.json): worst 201.4 executed instructions a sample, every knob swept with a trig split of 1 frame; static floor 162; FILTER, the stock effect closest in function, 236 and DJ EQ, the dearest, 330.94. Executed instructions, not chip cycles. On the author's MKI the DSP load of T1-T4 rose 3.7 points with one instance on T1 FX2.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "One instance on T1 FX2 of a test project's A04 (transport stopped) on the author's MKI, development twin 117eb07f of base 0.8.5; the DSP figure is dsp_host's worst case, every knob swept with trigs.",
+          "cpu": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "SHRED runs on the DSP; on the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused. The instance curve read 0.4 a track (within the readings' spread).",
+            "source": "evidence/cpu-price.json"
+          },
+          "dsp": {
+            "level": "moderate",
+            "basis": "measured-comparison",
+            "rationale": "201.4 executed instructions a sample worst case, 0.85 of the stock FILTER (236) and 0.61 of DJ EQ (330.94); eight instances ran together on the unit. Chip timing is unmeasured.",
+            "source": "evidence/performance.json"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "source-estimate",
+            "rationale": "4,650 bytes for eight instances: 826 program words a core, 64 state words an instance, 636 bytes on the ColdFire; no buffer.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-05",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of the Modwerk release base 0.8.5 (ddb56b72), RAM-booted; 3 readings of 8 s a state. Frame interrupt 32.8 % before, 32.8 % installed and used nowhere, 32.8 % on T1 FX2; CPU meter 45.1 % before, 45.1 % at rest, 45.5 % in use.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "test:procedure on the author's MKI, 5 December 2026: steps 6-10 passed (the scripted pass with eight instances and both cores, a 2-minute MIDI soak, the price and the curve, put back). dsp_host: verify.py's gates pass; worst 201.4 instructions a sample.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "314f536eca77e8fbb0cc05fb6f88d08ef36161b4",
+        "gates": [
+          "Worst-case cycles under parameter modulation and maximum load",
+          "Exact memory region and maximum-instance totals",
+          "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Put a plain kick sample on a track with a trig on every beat, select the track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. Play: the defaults already make it a hard, distorted kick that opens on every trig.",
+                "Press FX1 and turn FRQ1 and FRQ2 slowly: the boom moves and tightens. Turn FRQ3 for more or less bite.",
+                "Turn HDCR to about 30: each kick now starts with a short distorted click before its body. Turn DCY to hear the high-cut close faster or slower after each kick.",
+                "Hold FUNC and press FX1, then turn DIST down to 0 for a clean, EQ'd kick and back up for the distortion. To compare with the dry kick, choose another effect in the slot's SETUP."
+              ]
+            },
+            "screenshots": [
+              "media/shred-setup.png",
+              "media/shred-main.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "ea287d1ef7cb3ca91db0c411ddbdf86dbc6f712ed6404e8e3a369549ae34570d",
+          "imageSha256": "49671f541efd6f6a50eb2e5c077940c8ea3c9843f05d9d5d025164b2618cda3a",
+          "cycles": [
+            {
+              "processor": "dsp",
+              "worstCase": 202,
+              "maxConfiguration": 808,
+              "maxInstances": 8,
+              "budget": 3120,
+              "unit": "cycles/sample",
+              "method": "emulator",
+              "conditions": {
+                "parameterExtremes": "perf.py in dsp_host: the defaults, the dearest setting (every bell at its widest, ENV, DCY, HDCR and DIST at 127, CUT 0), a moving pattern and every knob swept to 0, 127 and 64, each with a trig every block (HDCR's low cut running) and a trig split at every position 1-15: worst 201.4 executed instructions a sample (swept, a split of 1 frame, where the per-call work runs twice a block), rounded up to 202. Static floor of the per-sample loop alone: 162. Initialization is one call's work, inside it.",
+                "parameterModulation": "Every knob arrives as a parameter word each call, whether turned, locked, from an LFO, a scene or a CC; a knob that moved queues one coefficient job a call. perf.py's stress run gave all twelve words a new value every block on eight instances: 0 clobbers, 0 hangs.",
+                "modeSwitching": "SHRED has no modes or bypass of its own. Part switches ran on the unit in device:test (12 of 12 ran their own effects within 3 s) and in the 2-minute soak's 265 pattern changes.",
+                "maxLoad": "Four instances a core, eight on both: 4 x 202 = 808 of the 3,120 cycles a core can spend a sample; the stress run's per-core peaks were 796.5 and 757.9. On the unit eight instances played together (DSP peaks 62.5 and 70.5 % of a frame).",
+                "inputConditions": "verify.py: silence (exact silence out), stereo noise, a full-scale 55 Hz tone, bursts with their tails; the stress run: decaying bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, DC steps, silence and a chord. SHRED has no feedback path."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "DSP program, the package's effect on each core it runs on",
+                "space": "dsp-p",
+                "words": 826,
+                "wordBits": 24,
+                "bytes": 2478,
+                "scope": "shared"
+              },
+              {
+                "name": "DSP state per instance, the package's state words",
+                "space": "dsp-x",
+                "words": 64,
+                "wordBits": 24,
+                "bytes": 192,
+                "scope": "instance"
+              },
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 636,
+                "wordBits": 8,
+                "bytes": 636,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 192,
+            "sharedBytes": 3114,
+            "maxInstances": 8,
+            "totalBytes": 4650,
+            "conditions": "From the header of the USB package 49671f54 (ABI 6) and the source: no stock block is reused, no delay buffer or Y memory, no scratch beyond the 64 state words; the DSP stack is the dispatcher's (one bsr level).",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKI",
+            "testedOn": "2026-12-05",
+            "tester": "gnocchibalboa",
+            "sourceRevision": "314f536eca77e8fbb0cc05fb6f88d08ef36161b4",
+            "imageSha256": "49671f541efd6f6a50eb2e5c077940c8ea3c9843f05d9d5d025164b2618cda3a",
+            "summary": "On the author's Octatrack MKI (OS 1.40C), 5 December 2026, development twin 117eb07f of base 0.8.5: npm run test:procedure on package 49671f54, built from 314f536e (the checkout carried one uncommitted change, the soak's MIDI port in two test scripts, none in the module): the scripted pass (FX2 on T1 and T5, eight instances, 12 Part switches), a 2-minute MIDI soak, the price (0 % of a frame at rest and in use; admitted alone on the empty and the medium pattern) and the put-back passed. LCD captures of both pages.",
+            "limitations": [
+              "Not run: the emulator rehearsal (no emulator session on this computer).",
+              "Not recorded over USB: MAIN and CUE checked for dropouts.",
+              "MKII not tested.",
+              "The author's own stage (listening, two instances, a Part saved with it and a power cycle): pending."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original code and laws by GnocchiBalboa under MIT. The laws were measured from the stock effects' sound on the author's unit; no Elektron firmware, extracted routines or tables are included."
+      },
+      "media": [
+        {
+          "path": "media/shred-setup.png",
+          "captureType": "hardware",
+          "caption": "Select the kick's track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. The same page holds Q1, Q2 and Q3 (the bells' widths, higher is narrower), DIST (the drive) and CUT (where the high-cut rests). Try DIST 0 for a clean, shaped kick, then back up to 85.",
+          "alt": "Octatrack EFFECT 1 SETUP page: the effect list FLANGER, CHORUS, SPATIALIZER, COMB FILTER, COMPRESSOR, LO-FI and SHRED, with SHRED marked, beside the knobs Q1, Q2, Q3, DIST and CUT.",
+          "credit": "GnocchiBalboa; underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "EFFECT 1 SETUP",
+            "shows": "location-and-controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
+            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, development twin 117eb07f of the Modwerk release base ddb56b72, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 5 December 2026, during a RAM trial of package 49671f54, built from revision 488779ff1 with module:dev (--cycles 202). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Track 1, FX1 on SHRED at the defaults: EFFECT 1 SETUP."
+          }
+        },
+        {
+          "path": "media/shred-main.png",
+          "captureType": "hardware",
+          "caption": "Press FX1. FRQ1 and FRQ2 set the boost and the cut on the kick's low end, FRQ3 the bite; ENV and DCY set how far each trig opens the high-cut and how fast it closes. Turn HDCR to about 30 for a short distorted click before each kick's body.",
+          "alt": "Octatrack FX1 page of track 1: knobs FRQ1, FRQ2, FRQ3, ENV, DCY and HDCR, tempo 120.0, part 1 ONE, pattern A04, the status line FX1 SHRED.",
+          "credit": "GnocchiBalboa; underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX1",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
+            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, development twin 117eb07f of the Modwerk release base ddb56b72, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 5 December 2026, during a RAM trial of package 49671f54, built from revision 488779ff1 with module:dev (--cycles 202). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Track 1, FX1 on SHRED at the defaults: the main page."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
       "id": "analog-bassdrum",
       "key": "ANALOG BD",
       "name": "Analog BD",

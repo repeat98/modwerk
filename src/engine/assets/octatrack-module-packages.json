@@ -1002,6 +1002,16 @@
       "path": "octatrack-modules/void/0.1.1-experimental.mwrm"
     },
     {
+      "id": "shred",
+      "slots": "both",
+      "cycles": 202,
+      "cyclesKind": "executed",
+      "state": 64,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/shred/0.1.0-experimental.mwrm"
+    },
+    {
       "id": "defrost",
       "octabam": true,
       "version": "0.1.0-experimental",
