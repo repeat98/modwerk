@@ -84,6 +84,34 @@ static void sending(void) {
     assert(nrpn_tx_prepare(&tx, 0, &c, 0, &p) == NRPN_INVALID);
 }
 
+static void sending_lifecycle(void) {
+    void (*events[])(NrpnTx *) = {nrpn_tx_playback_start, nrpn_tx_project_load};
+    for (unsigned event = 0; event < sizeof(events) / sizeof(events[0]); ++event) {
+        for (unsigned bits = 7; bits <= 14; bits += 7) {
+            NrpnTx tx;
+            NrpnPacket p;
+            NrpnConfig c = {0, 0, 0, 0, 156, 127, (uint8_t)bits};
+            nrpn_tx_reset(&tx);
+            for (unsigned channel = 0; channel < NRPN_CHANNELS; ++channel) {
+                assert(nrpn_tx_prepare(&tx, channel, &c, 127, &p) == NRPN_OK);
+                assert(nrpn_tx_finish(&tx, &p, 1) == NRPN_OK);
+                assert(nrpn_tx_prepare(&tx, channel, &c, 127, &p) == NRPN_OK &&
+                       p.count == (bits == 7 ? 1 : 2));
+            }
+            events[event](&tx);
+            for (unsigned channel = 0; channel < NRPN_CHANNELS; ++channel) {
+                assert(nrpn_tx_prepare(&tx, channel, &c, 127, &p) == NRPN_OK &&
+                       p.count == (bits == 7 ? 3 : 4) &&
+                       p.cc[0].controller == 99 && p.cc[0].value == 1 &&
+                       p.cc[1].controller == 98 && p.cc[1].value == 28);
+                assert(nrpn_tx_finish(&tx, &p, 1) == NRPN_OK);
+                assert(nrpn_tx_prepare(&tx, channel, &c, 127, &p) == NRPN_OK &&
+                       p.count == (bits == 7 ? 1 : 2));
+            }
+        }
+    }
+}
+
 static void receiving(void) {
     NrpnRx rx;
     NrpnValue v = {0};
@@ -178,7 +206,7 @@ static void storage(void) {
 }
 
 int main(void) {
-    scaling(); sending(); receiving(); storage();
+    scaling(); sending(); sending_lifecycle(); receiving(); storage();
     puts("NRPN core host checks passed");
     return 0;
 }

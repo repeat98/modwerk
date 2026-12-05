@@ -45,8 +45,10 @@ NrpnResult nrpn_scale_out(const NrpnConfig *config, unsigned knob, uint16_t *val
 NrpnResult nrpn_scale_in(const NrpnConfig *config, unsigned value, uint8_t *knob);
 
 void nrpn_tx_reset(NrpnTx *state);
+void nrpn_tx_playback_start(NrpnTx *state);
+void nrpn_tx_project_load(NrpnTx *state);
 NrpnResult nrpn_tx_observe(NrpnTx *state, unsigned channel, unsigned controller);
-/* One state per output stream: serialize prepare, atomic enqueue and finish.
+/* One state per output stream: serialize lifecycle events, prepare, atomic enqueue and finish.
  * Observe other senders' selectors, and finish with accepted=0 after any failed enqueue. */
 NrpnResult nrpn_tx_prepare(const NrpnTx *state, unsigned channel, const NrpnConfig *config,
                            unsigned knob, NrpnPacket *packet);

@@ -11,7 +11,8 @@ Not tested. No NRPN send, receive, persistence or UI has run on a unit.
 ## Host
 
 `python3 -B sdk/drafts/midi-nrpn/test_nrpn.py`: passed on the host. Exercises the C core's 7/14-bit messages,
-per-channel selection, RPN cancellation, scaling and project-line validation. It does not test the
+per-channel selection, playback-start and project-load cache resets, RPN cancellation, scaling and project-line
+validation. It does not test the
 instrument's routing, wire timing, storage integration or panel.
 
 The candidate four-column page was checked by calculation using a 4-pixel character pitch and all permitted field

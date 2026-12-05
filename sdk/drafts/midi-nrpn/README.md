@@ -63,9 +63,11 @@ bank, Part, track, slot, parameter number, size and maximum: for example, `#MODW
 Bank, Part, track and slot are zero-based. The core validates lines and rejects duplicate slots; the integration
 must stage the full list and refuse to overwrite a malformed or newer-format project.
 
-The sender's selection cache is per output stream and channel. Integration must serialize each complete packet,
-invalidate that stream's cache on other senders' NRPN/RPN selections or reset, and reset receive state on Part or
-project changes so a partial message cannot set a knob in the new context.
+The sender's selection cache is per output stream and channel. Integration must serialize each complete packet and
+lifecycle event, invoke `nrpn_tx_playback_start` at playback start and `nrpn_tx_project_load` on project load for
+every output stream, and invalidate the affected stream on other senders' NRPN/RPN selections or failed sends.
+These callbacks are host-tested but not connected to the instrument. Integration must also reset receive state on
+Part or project changes so a partial message cannot set a knob in the new context.
 
 ## Tests and measurements
 

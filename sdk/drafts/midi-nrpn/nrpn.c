@@ -27,6 +27,14 @@ void nrpn_tx_reset(NrpnTx *state) {
     memset(state, 0, sizeof(*state));
 }
 
+void nrpn_tx_playback_start(NrpnTx *state) {
+    nrpn_tx_reset(state);
+}
+
+void nrpn_tx_project_load(NrpnTx *state) {
+    nrpn_tx_reset(state);
+}
+
 NrpnResult nrpn_tx_observe(NrpnTx *state, unsigned channel, unsigned controller) {
     if (!state || channel >= NRPN_CHANNELS || controller > 127) return NRPN_INVALID;
     if (controller == 98 || controller == 99 || controller == 100 ||
