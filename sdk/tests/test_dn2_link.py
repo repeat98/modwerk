@@ -29,7 +29,7 @@ class Dn2Link(unittest.TestCase):
 
     def test_there_is_no_request_for_an_address(self):
         self.assertEqual(set(link.CMD), {"ident", "screen", "disarm", "key", "enc", "release", "diag", "freeze", "log", "ramboot",
-                                          "bootdiag", "upload"})
+                                          "bootdiag", "upload", "reboot"})
         self.assertEqual(link.request(4, "log", 256)[7:13], bytes([0x24]) + link.u32(256))
 
     def test_replies_parse_as_link_c_builds_them(self):
@@ -394,6 +394,61 @@ class Dn2RamBootResult(unittest.TestCase):
             with self.assertRaises(SystemExit) as e:
                 link.main()
         self.assertIn("boot status 0", str(e.exception.code))
+
+
+class Dn2Reboot(unittest.TestCase):
+    """The reboot command: the old run answers until stock's write is done, then the new run's boot field judges it."""
+
+    @staticmethod
+    def ident(ticks, boot=9, n=14):
+        return ([1, 0, 0, ticks, 1, 0, 0, 0, 0, boot, 0, 0x47FEFFBC, 0, 0] + [0] * 2)[:n]
+
+    def test_the_old_run_still_answering_is_not_the_restart(self):
+        answers = iter([self.ident(5000), self.ident(5003), None, None, self.ident(40)])
+        clock = iter([100.0, 104.5])
+        good, message = link.wait_reboot(5000, lambda: next(answers), tries=6, pause=0, clock=lambda: next(clock))
+        self.assertTrue(good, message)
+        self.assertIn('after 4.5 s', message)
+        self.assertIn('boot 9', message)
+
+    def test_a_restart_into_another_boot_or_without_a_boot_field_fails(self):
+        for v in (self.ident(40, boot=0), self.ident(40, boot=2), self.ident(40, n=9)):
+            good, message = link.wait_reboot(5000, lambda v=v: v, tries=2, pause=0)
+            self.assertFalse(good, message)
+
+    def test_no_restart_fails_and_points_at_bootdiag(self):
+        good, message = link.wait_reboot(5000, lambda: self.ident(6000), tries=3, pause=0)
+        self.assertFalse(good)
+        self.assertIn('bootdiag', message)
+        self.assertFalse(link.wait_reboot(5000, lambda: None, tries=3, pause=0)[0])
+
+    def reboot(self, status, payload=b''):
+        from unittest import mock
+        replies = {'ident': (1, 0x01, 0, b''.join(link.u32(v) for v in self.ident(5000))),
+                   'reboot': (2, 0x15, status, payload)}
+        with mock.patch.object(link, 'ask', side_effect=lambda name, *v, **k: replies[name]), \
+                mock.patch.object(link, 'ask_ident_once', return_value=self.ident(30)) as again, \
+                mock.patch.object(link.time, 'sleep'), mock.patch.object(link.sys, 'argv', ['dn2_link.py', 'reboot']):
+            link.main()
+        return again
+
+    def test_the_command_sends_reboot_and_waits_for_the_new_run(self):
+        self.assertTrue(self.reboot(0, link.u32(1)).called)
+
+    def test_refusals_say_why_and_nothing_is_waited_for(self):
+        for status, words in ((1, 'not armed'), (6, 'UPGRADE OS NOW?'), (5, 'person'), (8, 'plays'), (3, 'busy')):
+            with self.assertRaises(SystemExit) as e:
+                self.reboot(status)
+            self.assertIn(words, str(e.exception.code))
+
+    def test_every_status_and_boot_status_of_link_c_has_the_hosts_text(self):
+        import re
+        source = (APP / "sdk/machines/digitone-ii/elekloader/base/link.c").read_text()
+        statuses = {int(v) for v in re.findall(r"#define ST_\w+ (\d+)", source)}
+        boots = {int(v) for v in re.findall(r"#define BOOT_\w+ (\d+)", source)}
+        self.assertLessEqual(statuses, set(link.STATUS))
+        self.assertLessEqual(boots, set(link.BOOT_STATUS))
+        self.assertEqual(int(re.search(r"#define CMD_REBOOT (0x\w+)", source).group(1), 16), link.CMD['reboot'])
 
 
 class Dn2BuildIdentity(unittest.TestCase):

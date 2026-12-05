@@ -9,6 +9,7 @@ python3 sdk/machines/digitone-ii/tools/dn2_link.py ident
 python3 sdk/machines/digitone-ii/tools/dn2_link.py screen --png screen.png
 python3 sdk/machines/digitone-ii/tools/dn2_link.py press PLAY      # keys: FUNC PLAY STOP TRIG1-16, or an id
 python3 sdk/machines/digitone-ii/tools/dn2_link.py turn A 8        # encoders A-H, LEVEL
+python3 sdk/machines/digitone-ii/tools/dn2_link.py reboot          # stock saves its working state, the unit restarts
 ```
 
 | Request | cmd | What comes back |
@@ -24,6 +25,7 @@ python3 sdk/machines/digitone-ii/tools/dn2_link.py turn A 8        # encoders A-
 | `ramboot ULEN UCRC CLEN CCRC` | 0x14 | armed: YES at UPGRADE OS NOW?, and the staged image boots from RAM instead of being flashed (below) |
 | `log OFF` | 0x24 | OFF, the log's seq, then up to 128 bytes of the diagnostics log from OFF (0, 128 …; the last part shorter) |
 | `bootdiag` | 0x25 | the RAM boot gate's 15 words (what it found at the last start) and the two marks of the way to the reset |
+| `reboot` | 0x15 | armed, stopped, no UPGRADE OS NOW? and no person at the unit: the bank stock writes the working state to (0 or 1; another value: none, as at a power cycle); then stock's own write of the working state to the eMMC and a restart into the flashed OS ([below](#reboot)) |
 | `upload FRAME` | 0x30 | armed: one frame of the runtime loader's upload controller, 7-bit packed; the reply holds its response, packed ([LOADER.md](LOADER.md)) |
 
 **The unit chooses what each request returns.** No request names an address, so a USB client reads the link's counters
@@ -38,7 +40,7 @@ lie wholly in DDR is refused with status 4. Stock keeps two frame pointers side 
 first to the display, then swaps them (0x40131fd2), so the frame on the screen is the second; 128x64 pixels, 1 bit each,
 in the Analog Rytm MKII's layout.
 
-Status 0 ok, 1 not armed, 2 bad request, 3 busy, 4 out of range, 5 a person at the unit, 6 an OS upload waits at UPGRADE OS NOW? (key and enc refused, and stock's is_key_held stops seeing the link's holds, until the next boot: a flash needs a person's YES), 7 `ramboot` found no UPGRADE OS NOW? waiting for the upload it describes (container length and CRC32) and pressed nothing. A press, release or turn the link posted, still in stock's queue when the prompt opens or posted by `release` after it, is taken at `ev_key`/`ev_enc` before stock sees it and counted as refused: stock answers the prompt on YES's release as on its press (on a unit, 26 November 2026, a link holding YES and then `release` started the flash). The link's events stay held back at the prompt however late stock dispatches them. After the link has given up an event (stock had not taken it within about a second), a person's press of the same key can be held back once: their first YES may do nothing, so they press it again. Otherwise a person's YES and NO reach stock. USB only: a link message from DIN is never acted on.
+Status 0 ok, 1 not armed, 2 bad request, 3 busy, 4 out of range, 5 a person at the unit, 6 an OS upload waits at UPGRADE OS NOW? (key and enc refused, and stock's is_key_held stops seeing the link's holds, until the next boot: a flash needs a person's YES), 7 `ramboot` found no UPGRADE OS NOW? waiting for the upload it describes (container length and CRC32) and pressed nothing, 8 `reboot` while the sequencer plays (nothing written, no restart). A press, release or turn the link posted, still in stock's queue when the prompt opens or posted by `release` after it, is taken at `ev_key`/`ev_enc` before stock sees it and counted as refused: stock answers the prompt on YES's release as on its press (on a unit, 26 November 2026, a link holding YES and then `release` started the flash). The link's events stay held back at the prompt however late stock dispatches them. After the link has given up an event (stock had not taken it within about a second), a person's press of the same key can be held back once: their first YES may do nothing, so they press it again. Otherwise a person's YES and NO reach stock. USB only: a link message from DIN is never acted on.
 
 `sdk/tests/dn2_link_host.c` compiles `link.c` for the host and checks every request and refusal (`test_dn2_link.py`
 runs it). This version ran on a unit over USB: `ident`, a whole frame through `screen`, the refusals, `mem` included,
@@ -75,6 +77,9 @@ keys and turns, and the prompt cases with a person at the unit
   nine-byte messages, about 29,000 a second, stood it still 6.7 s when the link ignored them and 6.8 s when they were
   link requests. The link drops what its ring cannot hold and answers four a tick; `dn2_link.py` waits for every
   answer, so it never floods.
+- **Reboot.** The request is only taken in the MIDI task's ring; the UI tick answers it and, four ticks later, calls
+  stock's working-state write there, never in the MIDI task: the eMMC driver blocks the UI task until the block is
+  written while the frame interrupt keeps the sound going ([Reboot](#reboot)).
 - **Not yet.** The Rytm link's remote YES for a flash (on purpose: only a person's YES writes the flash); the
   diagnostics' upload from the page.
 
@@ -106,7 +111,7 @@ The CRCs stand guard: a copy that did not survive boots the flashed OS. The same
 same reset and the same cache settings on OS 1.12.
 
 Status in `ident` and `bootdiag`: 0 the flashed OS; 1 booted from RAM; 2 a mailbox without a software reset; 3 check
-word; 4 lengths; 5 the copy's CRC; 6 no MAIN OS section; 8 failed after the unpack. `bootdiag` sends what the gate
+word; 4 lengths; 5 the copy's CRC; 6 no MAIN OS section; 8 failed after the unpack; 9 the link's [reboot](#reboot). `bootdiag` sends what the gate
 found (the mailbox, the staged struct's first words, the marks of the way to the reset, RSR), from 0x47feffbc.
 `ramboot` exits 0 only when the unit answers after the reset with status 1 and the image CRC it asked for; the
 flashed OS, another CRC, a reply without a boot status or no answer within a minute exit nonzero.
@@ -123,3 +128,37 @@ with the DDR's contents at power-off, does.
 Limits: the unpacked OS must end below the mailbox (0x38bac0 bytes), the container fit the copy (0x300000 bytes);
 the host refuses others. The gate's C code, compiled for a computer, unpacked a development image's container to the
 linker's main OS byte for byte (19 November 2026).
+
+## Reboot
+
+`dn2_link.py reboot` restarts the unit the way a power cycle does, without anyone at the power switch: stock writes
+its working state (the project as it stands, unsaved changes included) to the eMMC, and the unit starts the flashed OS
+again, so RAM modules and a RAM-booted image are gone and the flashed base is back. It does not save the project.
+
+1. The host sends `reboot`. The base takes it only while armed, stopped (the sequencer's playing word, as the loader's
+   "unsafe"), with no UPGRADE OS NOW? waiting, no person at the unit, no RAM boot asked for and no upload or trial
+   open in the loader, and with the header of stock's working-state block whole; otherwise it answers 1, 8, 6, 5 or 3
+   and does nothing. It answers with the bank stock will write.
+2. Four UI ticks later (the answer has left), the UI tick checks the same again: changed, nothing is written and nothing
+   restarts. A block header stock is rewriting is waited for up to about a second. Then it calls stock's
+   working-state write (0x400f1f8a), the one stock's OS upgrade job calls before it erases the flash.
+3. When the write returns: interrupts masked, stock's drain, a mailbox `MWBR` with the bank over the header of stock's
+   upload buffer, every dirty line out, the data cache off, and the RAM boot's reset. The gate finds the mailbox,
+   reports boot 9 in `ident` and boots the flashed OS.
+
+The host reads `ident` before it asks, then waits for an answer whose tick count is lower (the new run), and prints how
+long that took and the boot field: boot 9 is the only success. `bootdiag`'s marks say how far a reboot came: `MWR`
+and 1 answered, 2 the write called, 3 it returned, 4 the reset next, 8 or 9 cancelled (a condition changed, or the
+block stayed mid-change).
+
+Read from OS 1.12's code (5 December 2026), not yet run on a unit: stock keeps the working state as one block of
+0xc4b114 bytes from 0x405ce85c, headed `COKi` with a checksum over its header only. Two banks on the eMMC hold it,
+sectors 0x40000 and 0x48000 (table 0x401ffb08). At boot stock reads the first bank whose header checks out and the UI
+task's start points the bank to write (0x40296048) at the other one. 0x400f1f8a writes the whole block to that bank
+through stock's eMMC driver, then clears the first byte of the other bank's header, sets the bank to -1 and returns;
+with any other bank it writes nothing. The driver takes its mutexes and waits for the transfer's interrupts, so it
+needs a task with interrupts on, which the UI tick is. Stock's power-fail interrupt (0x400f19b4) writes the same block
+by driving the eMMC controller and its DMA itself, without the driver, and then resets or returns: never called here.
+Stock code that changes the block (0x400bb67e) clears `COKi` while it copies and sets it again after; a write that
+caught it cleared would leave neither bank valid, hence the header check. Another task changing the block during the
+write (a project load in stock's job task, MIDI) is not excluded, as at a power cycle.

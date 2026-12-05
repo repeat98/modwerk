@@ -12,6 +12,8 @@
     dn2_link.py freeze SECONDS       # armed: the UI stands still that long (audio goes on), to test FREEZE logging
     dn2_link.py ramboot IMAGE.syx    # armed: upload, then boot it from RAM without writing the flash (LINK.md)
     dn2_link.py bootdiag             # what the boot gate found at the last start, and how far a RAM boot came
+    dn2_link.py reboot               # armed, stopped: stock writes its working state to the eMMC as at a power cycle,
+                                     # then the unit restarts into the flashed OS; waits until the link answers again
     dn2_link.py loader               # the runtime loader's state: phase, the live set's digest, staged bytes
     dn2_link.py try MODULE.mwrm [--seconds N] [--keep]
                                      # armed, stopped: load a module to RAM for a trial, watch it N seconds (the
@@ -31,11 +33,12 @@ import time
 import zlib
 
 HEADER = bytes([0xF0, 0x7D, ord('M'), ord('W'), ord('L'), 1])
-CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12, 'ramboot': 0x14, 'screen': 0x20,
-       'diag': 0x22, 'freeze': 0x23, 'log': 0x24, 'bootdiag': 0x25, 'upload': 0x30}
+CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12, 'ramboot': 0x14, 'reboot': 0x15,
+       'screen': 0x20, 'diag': 0x22, 'freeze': 0x23, 'log': 0x24, 'bootdiag': 0x25, 'upload': 0x30}
 STATUS = {0: 'ok', 1: 'not armed (SETTINGS > REMOTE CTRL)', 2: 'bad request', 3: 'busy', 4: 'out of range',
           5: 'a person is at the unit', 6: 'an OS upload waits at UPGRADE OS NOW?: confirm it at the unit',
-          7: 'no UPGRADE OS NOW? waits for this upload: nothing pressed'}
+          7: 'no UPGRADE OS NOW? waits for this upload: nothing pressed',
+          8: 'the unit plays: stop it (nothing written, no restart)'}
 # Panel key ids and encoders as stock's messages carry them (OS 1.12, seen on a unit).
 KEYS = {'TRIGPAGE': 0x01, 'SYN': 0x02, 'FLTR': 0x03, 'AMP': 0x04, 'FX': 0x05, 'MOD': 0x06, 'PERFORM': 0x07,
         'SAVEPROJ': 0x08, 'TAPTEMPO': 0x09, 'UNISON': 0x32, 'YES': 0x0a, 'UP': 0x0b, 'NO': 0x0c, 'LEFT': 0x0d, 'DOWN': 0x0e, 'RIGHT': 0x0f, 'TRK': 0x10, 'FUNC': 0x11,
@@ -222,9 +225,23 @@ def screen(port, line=None):
 IMAGE_MAX, CONTAINER_MAX = 0x38bac0, 0x300000
 BOOT_STATUS = {0: 'the flashed OS, no RAM boot asked', 1: 'booted from RAM', 2: 'a mailbox, but not after a software reset',
                3: "the mailbox's check word", 4: 'lengths out of bounds', 5: "the copied container's CRC",
-               6: 'no MAIN OS section', 8: 'the unpacked image was wrong (reset, flashed OS)'}
+               6: 'no MAIN OS section', 8: 'the unpacked image was wrong (reset, flashed OS)',
+               9: "the link's reboot (the flashed OS, after stock's working-state write)"}
 STAGES = {1: 'the command was taken', 2: "stock's job reached the flash call", 3: "stock's wait returned",
           4: 'the drain returned', 5: 'the data cache was off', 6: 'the container was copied'}
+# A reboot's marks (link.c's DIAG_REBOOT, MARK[1]): 'MWR' and how far it came.
+REBOOT_STAGES = {1: 'answered', 2: "stock's working-state write was called", 3: 'the write returned', 4: 'the reset was next',
+                 8: 'cancelled: the arm, a person, the prompt or play changed before the write',
+                 9: "cancelled: stock's working state stayed mid-change"}
+
+
+def mark_stage(word):
+    """What MARK[1] says: a RAM boot's stage, a reboot's, or none."""
+    if word >> 8 == 0x4d5754:
+        return 'RAM boot: ' + STAGES.get(word & 0xff, '?')
+    if word >> 8 == 0x4d5752:
+        return 'reboot: ' + REBOOT_STAGES.get(word & 0xff, '?')
+    return 'none'
 
 
 def rytm_link():
@@ -288,6 +305,31 @@ def wait_ramboot(want_crc, ident, tries=60, pause=1.0):
             continue
         return ramboot_result(v, want_crc)
     return False, 'The unit did not answer within a minute after the reset; power cycle it to get the flashed OS back.'
+
+
+BOOT_REBOOT = 9
+
+
+def wait_reboot(ticks_before, ident, tries=90, pause=1.0, clock=time.time):
+    """Wait for the unit after a reboot was taken: (success, message). The run before the reset still answers until
+    stock's write is done, so only an answer whose tick count is below the one read before the request is the new run;
+    success only when its boot field says it was the link's reboot."""
+    start = clock()
+    for _ in range(tries):
+        try:
+            v = ident()
+        except SystemExit:
+            v = None
+        if v is None or len(v) < 4 or v[3] >= ticks_before:
+            time.sleep(pause)
+            continue
+        took = clock() - start
+        if len(v) < 11:
+            return False, 'the link answered again after %.1f s, without a boot field (%d values)' % (took, len(v))
+        message = 'the link answered again after %.1f s; boot %d (%s)' % (took, v[9], BOOT_STATUS.get(v[9], '?'))
+        return v[9] == BOOT_REBOOT, message
+    return False, ('The unit did not restart within %d s: dn2_link.py bootdiag shows how far it came (marks now).'
+                   % (tries * pause))
 
 
 def upload(syx, port):
@@ -540,6 +582,7 @@ def main():
     sub.add_parser('freeze').add_argument('seconds', type=float)
     sub.add_parser('ramboot').add_argument('image')
     sub.add_parser('bootdiag')
+    sub.add_parser('reboot')
     sub.add_parser('loader')
     for name in ('try', 'remove'):
         trial = sub.add_parser(name)
@@ -573,6 +616,17 @@ def main():
         good, message = wait_ramboot(args[1], lambda: ask_ident_once(a.port))
         print(message) if good else sys.exit(message)
         return
+    if a.cmd == 'reboot':
+        _, _, status, p = ask('ident', port=a.port)
+        before = [get32(p, 5 * i) for i in range(len(p) // 5)]
+        if status or len(before) < 4:
+            sys.exit('ident: ' + STATUS.get(status, 'a short reply'))
+        bank = get32(ok('reboot', port=a.port), 0)
+        print('taken: stock writes its working state to bank %d, then the unit restarts' % bank if bank in (0, 1) else
+              'taken: stock has no bank to write (as at a power cycle, the working state is not written); the unit restarts')
+        good, message = wait_reboot(before[3], lambda: ask_ident_once(a.port))
+        print(message) if good else sys.exit(message)
+        return
     if a.cmd == 'bootdiag':
         _, _, status, p = ask('ident', port=a.port)
         v = [get32(p, 5 * i) for i in range(len(p) // 5)]
@@ -581,8 +635,8 @@ def main():
         print('boot status %d: %s' % (v[9], BOOT_STATUS.get(v[9], '?')))
         print('mailbox as found: ' + ' '.join('%08x' % w for w in d[:8]))
         print('staged struct: ' + ' '.join('%08x' % w for w in d[8:12]))
-        print('marks: %08x %08x (%s); RSR %02x' % (d[12], d[13], STAGES.get(d[13] & 0xff, 'none') if d[13] >> 8 == 0x4d5754 else 'none', d[14] & 0xff))
-        print('marks now: %08x %08x' % (d[15], d[16]))
+        print('marks: %08x %08x (%s); RSR %02x' % (d[12], d[13], mark_stage(d[13]), d[14] & 0xff))
+        print('marks now: %08x %08x (%s)' % (d[15], d[16], mark_stage(d[16])))
         return
     if a.cmd == 'loader':
         r = hello(a.port)
