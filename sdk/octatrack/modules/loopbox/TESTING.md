@@ -13,6 +13,64 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 3 December 2026, the author's MKII on its flashed base ddb56b72 (OS 1.40C) after a power cycle: package 4dc3d0cc kept with `npm run device -- try --accept` in place of 4537ab44 beside the 26 other kept modules (27 before and after, nothing removed; no crash, stall, freeze or skipped track logged). Asked to play it (suggested: RAND with LAYER, TIME 1/64 with RPT 8 and SHUFL B, SLIDE with trigs), save and reload the Part, power-cycle and check it. Reported: "sounds good, everything survived".
 
+### Test procedure: loopbox (package 5d3bf7c3, DUB in place of SHUFL, the shipped build) 0.1.1-experimental, 2026-12-05
+
+Build: revision `a383d6d00ac6`, package `loopbox.mwrm` SHA-256 `5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372`. `npm run test:procedure -- loopbox --package <run>/../loopbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>`, 616 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure loopbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- loopbox` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out <run>/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry <run>/device-test.md <run>/../loopbox.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: transport stopped, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try <run>/../loopbox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../loopbox.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed: on 5d3bf7c3, Loopbox on T1 and T5 FX2 (both cores) while the pattern played: TYPE stepped LAYER, DUB, SLIDE (screens); DUB with ACT, MIX and TAIL at 127; DUB VAR D; TYPE to LAYER mid-loop and back to DUB. Health after each: 0 stalls, 0 errors, no crash, CPU 706-710. After STOP: stall none recorded, latest entry 73.0 us late (0 in the guard's 80-190 us window). The sound not judged here; the author heard DUB on 5d3bf7c3 in two RAM trials ("sounds great"). STOP, Part reloaded (working = saved), the trial rolled back | `device try`, `pick:T1:FX2:LOOPBOX`, `pick:T5:FX2:LOOPBOX`, `png:`, `health`, `stall`, `late`, `reload` | type-2.png, h-dub.png, h-dub-d.png, h-dub-back.png |
+| 12 | Submitter's own stage | unit | to do: the author's Keep and power cycle on 5d3bf7c3 |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| DUB records into the loop | new: head 0 writes the window back as it plays; the writer stops | test_dub_records_the_track_into_the_loop; verify.py: DUB A-D looping at every slice, bit for bit; step 11 on the unit | passed |
+| DUB keeps its window through the slice | the next chunk must not take a new window | test_dub_keeps_its_window_through_the_slice (TIME 1/2: one window for DUB, several for LAYER) | passed |
+| VAR sets how long layers last | IN 0.5, 0.3, 0.15, 0.06 | test_var_sets_how_long_the_old_layers_last (kept A < B < C < D) | passed |
+| LAYER and SLIDE unchanged | the write back is s0 itself with IN 0 | test_other_loops_leave_the_ring_as_it_was; verify.py LAYER and SLIDE bit for bit | passed |
+| TYPE changed mid-loop (DUB to LAYER and back) | the writer frozen by DUB must record again; the window rule changes | verify.py's knob sweep (TYPE stepped while looping), bit for bit; step 11 on the unit | passed |
+| Both DSP cores, six at once | three heads and a ring write every sample | step 7 (T1-T8); step 11 (T1 and T5) | passed: six placed, CPU 729, core 1 peak 773, core 0 peak 856 per mille; two refused by the base for budget, no crash, stall or dropped frame |
+| The frame-cost curve, playing | the per-call work on the frame | step 9: `device:price --curve T1,T3,T6,T7` | passed: empty admitted (longest frame 37.2 %), medium admitted (92.4 %), 0 dropped |
+| A chunk's events add up to the chunk | the loop keeps the grid | test_a_chunk_lasts_its_grid_while_looping (DUB and LAYER) | passed |
+| TIME 1/2 at 30 BPM | the ring's reach | verify.py: 32 chunks, LAYER and DUB, bit for bit | passed in dsp_host; not run on the unit at 30 BPM |
+| Silence and the tail | DUB feeds the loop back into itself | verify.py: silence in, silence out at every TYPE's dearest; a burst's tail (DUB) ends in silence; every TYPE falls silent within 6 s after the input stops | passed in dsp_host |
+| Persistence | knob bytes saved in the Part | step 12 | the author's stage |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 5d3bf7c3efc0, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 1 to 11; the developer's stage not yet.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
 ### Test procedure: loopbox 0.1.1-experimental (package 4dc3d0cc, the code review's fixes), 2026-12-03
 
 Build: revision `00bc3507a670`, package `loopbox.mwrm` SHA-256 `4dc3d0ccfef94b8c2ed2c4604065a7ed4ca1d9387b606e4725637a164766f2ad`. `npm run test:procedure -- loopbox --package <run>/../loopbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>/../run`, 585 s. Emulator results are not hardware evidence; only what ran on the unit is.
