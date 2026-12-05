@@ -22,6 +22,8 @@ const DENIED = /^\s*The user doesn't want to proceed with this tool use/
 const FRICTION = /^\s*(?:no|nope|nein|stop|wait|halt|wrong|falsch)\b|\b(?:again|I said|I told you|already (?:said|told)|not what I|that's not|doesn't work|does not work|didn't work|still (?:broken|not|doesn't|fails|failing|red|wrong)|why (?:did|do|didn't|don't|are|is) you|you (?:forgot|missed|ignored)|too (?:slow|long)|takes? (?:\w+ )?(?:so|too) long|why (?:\w+ )*so (?:long|slow)|wtf|ffs|nochmal|schon wieder|immer noch|funktioniert nicht|geht nicht|warum (?:hast|machst|ist)|dauert (?:\w+ )?(?:zu|so) lange)\b|\?!/i
 const CURSOR_TIMESTAMP = /<timestamp>([^<]+)<\/timestamp>/
 const CURSOR_SKIP = /^\s*(?:<(?:available_subagent|user_info|system_reminder|open_and_recently_viewed_files|git_status)|# AGENTS\.md instructions)/
+// Pasted text is someone else's words (a tester's message, a log): only the developer's own count as friction.
+const ownWords = text => text.replace(/<pasted_content\b[^>]*>[\s\S]*?<\/pasted_content>/g, '[pasted]').trim()
 /** Cursor has no tool_result lines: wall time is guessed from the next developer message, which includes time away. */
 const CURSOR_TOOL_GAP_MS = 15 * 60 * 1000
 
@@ -64,8 +66,7 @@ export function readCalls(lines, agent = 'claude-code') {
     if (failed) call.failed = true
     if (denied) call.denied = true
   }
-  // Pasted text is someone else's words (a tester's message, a log): only the developer's own count as friction.
-  const human = (text, at) => { if (INTERRUPT.test(text)) interrupts++; else { prompts++; said.push({ at, text: text.replace(/<pasted_content\b[^>]*>[\s\S]*?<\/pasted_content>/g, '[pasted]').trim() }) } }
+  const human = (text, at) => { if (INTERRUPT.test(text)) interrupts++; else { prompts++; said.push({ at, text: ownWords(text) }) } }
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
     const line = lines[lineIndex]
     let row
@@ -139,10 +140,26 @@ export function readCalls(lines, agent = 'claude-code') {
   return { calls, prompts, interrupts, said, minutes: first !== null && last !== null ? (last - first) / 60000 : 0 }
 }
 
+/** The same figures for a session pulled from the site (`npm run session -- pull`): its `session.entries` hold no tool
+ * output, so a call runs until the next entry with a later time, the agent's next turn included. */
+export function readShared(entries) {
+  const calls = [], said = [], at = entries.map(entry => time(entry.at))
+  let prompts = 0, interrupts = 0
+  entries.forEach((entry, index) => {
+    const text = str(entry.text), start = at[index]
+    if (entry.who === 'developer') { if (INTERRUPT.test(text)) interrupts++; else { prompts++; said.push({ at: start, text: ownWords(text) }) } }
+    if (entry.who !== 'tool') return
+    const next = start === null ? undefined : at.slice(index + 1).find(later => later !== null && later > start)
+    calls.push({ tool: text.split(/[:·]/)[0].trim(), label: text, start, seconds: next === undefined ? null : (next - start) / 1000, failed: !!entry.failed })
+  })
+  const known = at.filter(value => value !== null)
+  return { calls, prompts, interrupts, said, minutes: known.length ? (known.at(-1) - known[0]) / 60000 : 0, estimated: true }
+}
+
 const sum = list => list.reduce((total, call) => total + (call.seconds ?? 0), 0)
 
 /** The figures of a session: where the time went, what failed, and what was done over and over. */
-export function reviewSession({ calls, prompts, minutes, interrupts = 0, said = [] }, top = 10) {
+export function reviewSession({ calls, prompts, minutes, interrupts = 0, said = [], estimated = false }, top = 10) {
   const questions = calls.filter(call => QUESTIONS.has(call.tool)), work = calls.filter(call => !QUESTIONS.has(call.tool))
   const approvals = work.filter(call => call.approval), timed = work.filter(call => !call.approval)
   const tools = new Map(), labels = new Map()
@@ -153,7 +170,7 @@ export function reviewSession({ calls, prompts, minutes, interrupts = 0, said = 
     labels.set(call.label, (labels.get(call.label) ?? 0) + 1)
   }
   return {
-    minutes, prompts, calls: work.length, seconds: sum(timed),
+    minutes, prompts, estimated, calls: work.length, seconds: sum(timed),
     questions: questions.length, questionSeconds: sum(questions), approvals: approvals.length, approvalSeconds: sum(approvals),
     byTool: [...tools.values()].sort((a, b) => b.seconds - a.seconds),
     slowest: timed.filter(call => call.seconds !== null).sort((a, b) => b.seconds - a.seconds).slice(0, top),
@@ -189,6 +206,7 @@ export function formatReview(review, processes = []) {
     `Session: ${review.minutes.toFixed(0)} min from first to last entry (time away included), ${review.prompts} prompts from the developer.`,
     `Tools: ${review.calls} calls, ${span(review.seconds)} of wall time, ${review.failed.length} failed.`,
   ]
+  if (review.estimated) lines.push('Call times are estimated from entry times: a shared session holds no tool output, so each call runs until the next entry, the agent\'s next turn included.')
   if (review.questions) lines.push(`Questions to the developer: ${review.questions}, ${span(review.questionSeconds)} until answered (not counted as tool time).`)
   if (review.approvals) lines.push(`Calls the developer had to allow: ${review.approvals}, ${span(review.approvalSeconds)} until allowed and run (not counted as tool time).`)
   if (!review.calls) return lines
