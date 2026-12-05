@@ -260,8 +260,13 @@ def ramboot_result(v, want_crc):
 
 
 def ask_ident_once(port):
-    """ident's values, or None when nothing (or a refusal) came back within a second."""
-    line = MidiLine(port)
+    """ident's values, or None when nothing (or a refusal) came back within a second, or while the port is gone or
+    still appearing: it vanishes in the RAM boot's reset, and the MIDI backend can fail while it enumerates (on a unit,
+    5 December 2026: rtmidi's InvalidPortError, after the RAM boot had gone through)."""
+    try:
+        line = MidiLine(port)
+    except (SystemExit, Exception):
+        return None
     try:
         _, _, status, p = exchange(line, 'ident', timeout=1.0)
     except LinkError:

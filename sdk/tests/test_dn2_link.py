@@ -378,6 +378,12 @@ class Dn2RamBootResult(unittest.TestCase):
         answers = iter([None, None, self.ident(1, self.WANT)])
         self.assertTrue(link.wait_ramboot(self.WANT, lambda: next(answers), tries=5, pause=0)[0])
 
+    def test_a_port_that_is_gone_or_still_appearing_reads_as_silence(self):
+        from unittest import mock
+        for failure in (SystemExit("no port"), IndexError("list index out of range"), RuntimeError("InvalidPortError")):
+            with mock.patch.object(link, "MidiLine", side_effect=failure):
+                self.assertIsNone(link.ask_ident_once("Digitone II"))
+
     def test_the_command_exits_nonzero_when_the_flashed_os_answers(self):
         from unittest import mock
         with mock.patch.object(link, "upload"), mock.patch.object(link, "ok"), \
