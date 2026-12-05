@@ -15,10 +15,15 @@ exact. On top of that:
 - **`copies/`**: Digitone II copies of three core-dt2 files. `base.json` names each one's original and its SHA-256,
   and the build refuses once the original changes, so a copy is redone, never left behind:
   - `mod.json`: OS 1.12, and no `.fast` area (no `fast.s`, `core_fast` or its copier on `ev_tick`): SRAM is not
-    qualified on this OS, so the device has no SRAM code area.
+    qualified on this OS, so the device has no SRAM code area. `core_projdata_watch` on `ev_tick` instead (below).
   - `store.s`: the kit loader holds the record in a2 and the kit's RAM in a3, the other way round from the
-    Digitakt II.
-  - `store.c`: a kit record leaves 337 bytes after its end mark (`KIT_ROOM`), so the room buffer holds 340.
+    Digitakt II. The layout table also carries stock's `ProjectDataChangeInfo` vtable (`PROJ_INFO_VTBL`).
+  - `store.c`: a kit record leaves 337 bytes after its end mark (`KIT_ROOM`), so the room buffer holds 340. And
+    the mods' project data follows the working state (#2683): OS 1.12 keeps the unsaved project as its file image
+    in RAM, writes it to the eMMC at power-off and loads it at boot, but rewrites the header, where the blocks
+    live, only when the project's `changed()` runs with flag 0x40 or all bits. `core_projdata_watch` compares the
+    blocks each UI tick and on a change calls it with 0x40, so the header follows and stock marks the project
+    changed.
 
 One variant, `plain`: none of the Digitakt II base's sequencer and project additions (`add`), whose Digitone II sites
 are not found yet. No DSP bridge either: the base links mods for the ColdFire only, and Modwerk's linker refuses a mod
