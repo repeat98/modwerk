@@ -2,95 +2,95 @@
   "module": "fuzzbox",
   "version": "0.2.0-experimental",
   "base": "development twin 117eb07f of base ddb56b72, MKII, OS 1.40C",
-  "scene": "test bank Mang112 95, pattern A01, Part 1, transport stopped",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
   "inputs": {
     "transport": "playing"
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-12-05T07:40:21.051Z",
+  "measuredAt": "2026-12-05T07:35:29.330Z",
   "result": {
     "id": "fuzzbox",
     "version": "0.2.0-experimental",
     "packageSha256": "0ba6f4594466f020796d442a363c12d11b274c97c0baf37e3984ad32cbe87ef7",
     "before": {
       "frame": 54.2,
-      "frameMax": 93.7,
-      "frames": 67288,
+      "frameMax": 93.4,
+      "frames": 67280,
       "skipped": 0,
-      "cpu": 71.9,
+      "cpu": 72.4,
       "dsp1to4": 39.6,
-      "dsp5to8": 49.2,
-      "dsp1to4Peak": 41.5,
-      "dsp5to8Peak": 50.2,
+      "dsp5to8": 48,
+      "dsp1to4Peak": 41.4,
+      "dsp5to8Peak": 50.3,
       "readings": 3,
       "spread": {
         "frame": 0,
-        "cpu": 0.7,
-        "dsp1to4": 0.4,
-        "dsp5to8": 0,
-        "frameMax": 5.7,
-        "dsp1to4Peak": 0.1,
-        "dsp5to8Peak": 0.5
+        "cpu": 0.1,
+        "dsp1to4": 0,
+        "dsp5to8": 0.4,
+        "frameMax": 0.4,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.6
       }
     },
     "atRest": {
       "frame": 54.2,
-      "frameMax": 93.2,
-      "frames": 67276,
+      "frameMax": 93.4,
+      "frames": 67256,
       "skipped": 0,
-      "cpu": 72.3,
-      "dsp1to4": 40.1,
-      "dsp5to8": 49.2,
+      "cpu": 71.9,
+      "dsp1to4": 39.8,
+      "dsp5to8": 48.8,
       "dsp1to4Peak": 41.5,
       "dsp5to8Peak": 50.2,
       "readings": 3,
       "spread": {
         "frame": 0,
-        "cpu": 0.3,
-        "dsp1to4": 2.9,
-        "dsp5to8": 0,
-        "frameMax": 4.3,
-        "dsp1to4Peak": 0,
+        "cpu": 0.6,
+        "dsp1to4": 0,
+        "dsp5to8": 1.1,
+        "frameMax": 6.8,
+        "dsp1to4Peak": 0.2,
         "dsp5to8Peak": 0.5
       }
     },
     "atRestAdds": {
       "frame": 0,
-      "cpu": 0.4,
-      "dsp1to4": 0.5,
-      "dsp5to8": 0,
-      "dsp1to4Peak": 0,
-      "dsp5to8Peak": 0
+      "cpu": -0.5,
+      "dsp1to4": 0.2,
+      "dsp5to8": 0.8,
+      "dsp1to4Peak": 0.1,
+      "dsp5to8Peak": -0.1
     },
     "inUse": {
       "frame": 53.2,
-      "frameMax": 92.5,
-      "frames": 67253,
+      "frameMax": 92,
+      "frames": 67243,
       "skipped": 0,
-      "cpu": 71.3,
-      "dsp1to4": 51.8,
-      "dsp5to8": 48.1,
-      "dsp1to4Peak": 53.8,
+      "cpu": 70.7,
+      "dsp1to4": 52.1,
+      "dsp5to8": 49.2,
+      "dsp1to4Peak": 53.7,
       "dsp5to8Peak": 50.2,
       "readings": 3,
       "spread": {
-        "frame": 0.6,
-        "cpu": 0.9,
-        "dsp1to4": 0,
-        "dsp5to8": 0.5,
-        "frameMax": 5.8,
-        "dsp1to4Peak": 0.1,
+        "frame": 0.5,
+        "cpu": 0.7,
+        "dsp1to4": 1,
+        "dsp5to8": 0.1,
+        "frameMax": 0.3,
+        "dsp1to4Peak": 0,
         "dsp5to8Peak": 0.5
       }
     },
     "inUseAdds": {
       "frame": -1,
-      "cpu": -0.6,
-      "dsp1to4": 12.2,
-      "dsp5to8": -1.1,
+      "cpu": -1.7,
+      "dsp1to4": 12.5,
+      "dsp5to8": 1.2,
       "dsp1to4Peak": 12.3,
-      "dsp5to8Peak": 0
+      "dsp5to8Peak": -0.1
     },
     "inUseOn": "T1 FX2",
     "curve": {
@@ -101,19 +101,19 @@
         "T7"
       ],
       "points": [
-        93.2,
         93.4,
-        85.1,
-        86.9,
-        91.3
+        86.2,
+        85.3,
+        84.7,
+        85.7
       ],
       "adds": [
-        0.2,
+        -7.2,
         -8.1,
-        -6.3,
-        -1.9
+        -8.7,
+        -7.7
       ],
-      "first": 0.2,
+      "first": 0,
       "each": 0,
       "notes": [],
       "admission": [
@@ -123,7 +123,7 @@
           "track": "T1",
           "seconds": 8,
           "admitted": true,
-          "frameMax": 36.7,
+          "frameMax": 36.5,
           "frame": 28,
           "dropped": 0,
           "stalls": 0
@@ -134,7 +134,7 @@
           "track": "T1",
           "seconds": 8,
           "admitted": true,
-          "frameMax": 92.6,
+          "frameMax": 92.4,
           "frame": 53.6,
           "dropped": 0,
           "stalls": 0

@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "fuzzbox",
   "version": "0.2.0-experimental",
-  "sourceSha256": "ca39da66b79b3c0358a6135938882781c4042dc7f0d3e1e1b82e44f8f9b5e911",
+  "sourceSha256": "c6dabdad800ca8c229e6e4f18bd72920b9c17e7f308b481606aa234a8c6157b5",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
