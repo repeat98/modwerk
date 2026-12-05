@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "shred",
   "version": "0.1.0-experimental",
-  "sourceSha256": "3d50ad6dad529ec941d2a2e938bd41b58e4930c07fe6e961f84ab91c3ca5cff8",
+  "sourceSha256": "6184acf084b2f4f44c5a71613fae4823dd062e37694493bb72e575f71e3d44e3",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
