@@ -4,6 +4,8 @@ This draft is the Sprint 10 candidate of a private prototype. `python3 -B test_h
 
 Every line below says what was observed and where. Nothing in this draft has PASS_HARDWARE.
 
+**Version 0.2.0-experimental (this draft) is not tested on a unit.** Its code ran only in the emulator and on the host bench as listed. The hardware listening below was on an earlier private image (revision `40c10d68e`).
+
 ## Results
 
 | Level | Test and result |
