@@ -58,7 +58,7 @@ EXPQ = tuple(q23(c) for c in EXP_C)
 K_SEMI = q23(2 / 3)         # (index / 128) x 2/3 x 8 = index / 24
 K_FINE = q23(1 / 24)        # (FINE - 0.5) / 24: +-50 cents in units of 2400 cents
 K_DTUN = q23(30 / 2400)     # DTUN: up to +-30 cents, voice 1 up, voice 2 down
-FB_MAX = q23(0.85)
+FB_MAX = q23(0.75)         # x (1 - VOC2 / 2): the loop gain stays under 0.85 with both voices fed back
 GMIN = 0x000800             # GLID's slowest step a call, 1/4096 (about 1.5 s)
 TONE_K0 = q23(onepole(1000))
 TONE_KD = q23(onepole(18000) - onepole(1000))
@@ -140,7 +140,7 @@ def crossfade(phi, m, c):
 # 2's left gain, $18 the call's input OR'd (nonzero: something came in), $19 its loudest wet; $1a-$1f scratch. Once a
 # call: $20 the mode in use (index << 16), $21 a change pending, $22 seeded, $25 GLID's step, $26 quiet, $27 the mode
 # asked for; $34 a full call (16 frames since the last, or the first), $35 frames since the last full call; $28-$33 scratch; $36/$37 the guard's address and the dummy frame's; $38 K, $39 the search's step; ARP
-# $3a its step, $3b samples into it, $3c a sixteenth's samples; $3d the drift's phase; $3e DLY2 (samples x 256).
+# $3a its step, $3b samples into it, $3c a sixteenth's samples; $3d the drift's phase; $3e voice 2's base target (DMIN + K + DLY2), which +c of voice 2 slides to a sample a sample.
 # Voice 1 at $40, voice 2 at $50: +0/+1 phase hi/lo, +2 its step, +3/+4 heads A/B's offsets, +5 the phase last call,
 # +6 the head searching (0 none, 1 A, 2 B), +7 the next offset tried, +8 the best so far, +9 its mismatch, +a the
 # write frame + DMIN + K + the voice's delay (a sample), +b the step's target, +c DMIN + K + the voice's delay.
@@ -188,10 +188,12 @@ class Model:
         t = s24(s24(p.get(0x13, 0)) >> 8)
         t = 0xb40 if t < 0x2d0 else t
         t = 0x1c20 if t > 0x1c20 else t
-        if t != x[0x33]:                                   # the division only when the tempo moves
-            x[0x33], x[0x3c] = t, div(SIXTEENTH, t)
-        if p.get(0x12, 0) & TRIG:
-            x[0x3a] = x[0x3b] = 0
+        if t != x[0x33]:                                   # the division only when the tempo moves; the count
+            x[0x33], x[0x3c] = t, div(SIXTEENTH, t)         # starts the sixteenth again (no burst of steps)
+            x[0x3b] = 0
+        trig = p.get(0x12, 0)
+        if trig & TRIG and (trig & 15) < n:                 # a trig in this call: the figure starts at its sample
+            x[0x3a], x[0x3b] = 0, n - (trig & 15)
         else:
             x[0x3b] += n
             if x[0x3b] >= x[0x3c]:
@@ -228,27 +230,28 @@ class Model:
         x[0x18] = x[0x19] = 0
         if x[0x26]:
             x[0x0d] = x[0x0e] = 0
-        x[0x15] = 0 if x[0x26] else lim(mpy(k[4], FB_MAX))
+        v2h = lim(ld(ONE) - (ld(k[3]) >> 1))
+        fb = lim(mpy(lim(mpy(k[4], FB_MAX)), v2h))
+        x[0x15] = 0 if (x[0x26] or x[0x21]) else fb        # none when quiet or while a MODE change is pending
         x[0x0c] = lim(mpy(lim(mpy(tone, tone)), TONE_KD) + ld(TONE_K0))
         x[0x16] = x[0x17] = lim(ld(ONE) - ld(wide))
         mix = ONE if k[5] >= 0x7f0000 else k[5]
         wl = 0 if x[0x21] else ONE
         x[0x13] = k[3]
         dtgt = hi(w56(mpy(dly, DLY_K)) >> 2)
+        x[0x3e] = DMIN + x[0x38] + (dtgt >> 8)              # voice 2's base, which its delay slides to
         if x[0x22] == 0:
             x[0x42], x[0x52] = x[0x4b], x[0x5b]
             for r, tg in zip(RUNS, (mix, wl)):
                 x[r] = tg
-            x[0x3e] = dtgt
+            x[0x5c] = x[0x3e]
             x[0x22] = 1
         else:
             for v in VOICES:
                 x[v + 2] = lim(mac(ld(x[v + 2]), lim(ld(x[v + 11]) - ld(x[v + 2])), x[0x25]))
-            x[0x3e] = hi(w56((ld(dtgt) - ld(x[0x3e])) >> 4) + ld(x[0x3e]))
         x[0x10] = lim(w56((ld(mix) - ld(x[0x0f])) >> 4))
         x[0x12] = lim(w56((ld(wl) - ld(x[0x11])) >> 8))
         x[0x4c] = DMIN + x[0x38]
-        x[0x5c] = DMIN + x[0x38] + (x[0x3e] >> 8)
         if x[0x34]:
             for v in VOICES:
                 self.search(v, 1)
@@ -270,9 +273,9 @@ class Model:
         da = abs(s24(pa - x[v + 5]))
         db = abs(s24(pb - ((x[v + 5] + HALF) & 0x7fffff)))
         if da > HALF:
-            x[v + 6], x[v + 7], x[v + 9] = 1, s24(-x[0x38]), ONE
+            x[v + 6], x[v + 7], x[v + 9] = 1, 0, ONE
         elif db > HALF:
-            x[v + 6], x[v + 7], x[v + 9] = 2, s24(-x[0x38]), ONE
+            x[v + 6], x[v + 7], x[v + 9] = 2, 0, ONE
         x[v + 5] = pa
         if x[v + 6] == 0:
             return
@@ -297,7 +300,8 @@ class Model:
             if score < x[v + 9]:
                 x[v + 9], x[v + 8] = score, x[v + 7]
                 x[v + 3 + x[v + 6] - 1] = x[v + 7]
-            x[v + 7] = (x[v + 7] + x[0x39]) & 0xffffff
+            c = s24(x[v + 7])                                # outward from 0: 0, +st, -st, +2st, ...
+            x[v + 7] = ((-c + x[0x39]) if c <= 0 else -c) & 0xffffff
 
     def head(self, v, phi, off):
         """The frame wD + p L + off back and the one older, interpolated: four words in a row."""
@@ -327,6 +331,8 @@ class Model:
             x[r] = run_add(x[r], x[r + 1])
         x[0x18] = (x[0x18] | left | right) & 0xffffff
         v1l, v1r = self.voice(0x40)
+        d = x[0x3e] - x[0x5c]                                # voice 2's delay slides a sample a sample (no jump)
+        x[0x5c] += 1 if d > 0 else (-1 if d < 0 else 0)
         v2l, v2r = self.voice(0x50)
         c2 = lim(mpy(x[0x13], x[0x17]))
         wl = lim(mac(ld(v1l), v2l, c2))

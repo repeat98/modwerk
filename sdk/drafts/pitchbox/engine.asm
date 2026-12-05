@@ -16,7 +16,7 @@
 ; tempo, a trig restarting it). The ratio is 2^x from a 4th-order polynomial a
 ; call; the phase step glides to it at GLID's rate. DTUN detunes the voices
 ; apart, its depth drifting (voice 1 on a sine, voice 2 a cosine, 0.15 Hz).
-; DLY2 delays voice 2 up to 100 ms (glided). Voice 2 is scaled by VOC2; WIDE
+; DLY2 delays voice 2 up to 100 ms (sliding a sample a sample). Voice 2 is scaled by VOC2; WIDE
 ; turns voice 1 left and voice 2 right. The wet passes TONE's one-pole low-
 ; pass, is fed back into the ring at FDBK (at most 0.85) and blended by MIX.
 ; A MODE change fades the wet out and swaps once nearly silent. A call after
@@ -132,13 +132,22 @@ pbm9:
         move    #>$e47f40,a0
         bsr     pbdi
         move    x0,x:(r7+$3c)
+        clr     a
+        move    a,x:(r7+$3b)
 pbt9:
         move    x:(r6+$12),a
         and     #>$008000,a
         beq     pba1
+        move    x:(r6+$12),a
+        and     #>$f,a
+        move    a1,x0
+        move    n7,b
+        cmp     x0,b
+        ble     pba1
+        sub     x0,b
+        move    b1,x:(r7+$3b)
         clr     a
         move    a,x:(r7+$3a)
-        move    a,x:(r7+$3b)
         bra     pba2
 pba1:
         move    x:(r7+$3b),a
@@ -346,14 +355,26 @@ pbq1:
         move    a,x:(r7+$0d)
         move    a,x:(r7+$0e)
 pbq2:
-; FDBK x 0.85, none when quiet; TONE's k = k0 + kd t^2; WIDE's gains
+; FDBK x 0.75 x (1 - VOC2 / 2), none when quiet or a MODE change is pending; TONE's k = k0 + kd t^2; WIDE's gains
+        move    x:(r6+$3),a
+        and     #>$7fffff,a
+        move    a1,x1
+        move    #>$7fffff,a
+        move    x1,b
+        asr     b
+        sub     b,a
+        move    a,x:(r7+$1c)
         move    x:(r6+$4),a
         and     #>$7fffff,a
         move    a1,x0
-        move    #>$6ccccd,y1
+        move    #>$600000,y1
+        mpy     x0,y1,a
+        move    a,x0
+        move    x:(r7+$1c),y1
         mpy     x0,y1,a
         move    x:(r7+$26),b
-        tst     b
+        move    x:(r7+$21),x0
+        or      x0,b
         move    #>0,y0
         tne     y0,a
         move    a,x:(r7+$15)
@@ -403,7 +424,14 @@ pbq2:
         move    #>$44e800,y1
         mpy     x0,y1,a
         asr     #2,a,a
-        move    a1,x:(r7+$14)
+        move    a1,b
+        asr     #8,b,b
+        move    x:(r7+$38),a
+        move    #>4,x0
+        add     x0,a
+        move    b1,x0
+        add     x0,a
+        move    a1,x:(r7+$3e)
 ; the first call starts every run on its target; later the steps glide at GLID's rate, DLY2 a 16th a call
         move    x:(r7+$22),a
         tst     a
@@ -416,8 +444,8 @@ pbq2:
         move    x0,x:(r7+$0f)
         move    x:(r7+$1e),x0
         move    x0,x:(r7+$11)
-        move    x:(r7+$14),x0
-        move    x0,x:(r7+$3e)
+        move    x:(r7+$3e),x0
+        move    x0,x:(r7+$5c)
         move    #>$1,x0
         move    x0,x:(r7+$22)
         bra     pbs2
@@ -436,12 +464,6 @@ pbs1:
         move    x:(r7+$25),y1
         mac     x0,y1,a
         move    a,x:(r7+$52)
-        move    x:(r7+$14),a
-        move    x:(r7+$3e),x0
-        sub     x0,a
-        asr     #4,a,a
-        add     x0,a
-        move    a1,x:(r7+$3e)
 pbs2:
         move    x:(r7+$1d),a
         move    x:(r7+$0f),x0
@@ -453,16 +475,11 @@ pbs2:
         sub     x0,a
         asr     #8,a,a
         move    a,x:(r7+$12)
-; each voice's delay base: DMIN + K, voice 2 + DLY2
+; voice 1's delay base: DMIN + K (voice 2's slides to its target a sample a sample in the loop)
         move    x:(r7+$38),a
         move    #>4,x0
         add     x0,a
         move    a1,x:(r7+$4c)
-        move    x:(r7+$3e),b
-        asr     #8,b,b
-        move    b1,x0
-        add     x0,a
-        move    a1,x:(r7+$5c)
 ; the splice: each voice's silent head tries one more offset
         move    r7,r1
         move    #>$40,n1
@@ -509,8 +526,7 @@ pblp:
         move    x:(r7+$4c),x0
         add     x0,b
         move    b1,x:(r7+$4a)
-        move    a1,x1
-        move    x1,b
+        move    a1,b
         move    #>$400000,x0
         sub     x0,b
         abs     b
@@ -614,6 +630,17 @@ pblp:
         mac     x0,y1,b
         move    b,x:(r7+$2a)
         move    a,x:(r7+$2b)
+; voice 2's delay slides a sample a sample toward its target
+        move    x:(r7+$5c),b
+        move    x:(r7+$3e),x0
+        clr     a
+        move    #>$1,y0
+        move    #>$ffffff,y1
+        cmp     x0,b
+        tlt     y0,a
+        tgt     y1,a
+        add     a,b
+        move    b1,x:(r7+$5c)
         move    x:(r7+$50),a
         move    x:(r7+$51),a0
         move    x:(r7+$52),x0
@@ -627,8 +654,7 @@ pblp:
         move    x:(r7+$5c),x0
         add     x0,b
         move    b1,x:(r7+$5a)
-        move    a1,x1
-        move    x1,b
+        move    a1,b
         move    #>$400000,x0
         sub     x0,b
         abs     b
@@ -872,8 +898,7 @@ pbsa:
         move    #>$2,b
 pbsb:
         move    b1,x:(r1+6)
-        move    x:(r7+$38),a
-        neg     a
+        clr     a
         move    a1,x:(r1+7)
         move    #>$7fffff,x0
         move    x0,x:(r1+9)
@@ -1015,9 +1040,13 @@ pbsg:
 pbsi:
         move    x0,x:(r1+4)
 pbsh:
-        move    x:(r1+7),a
         move    x:(r7+$39),x0
-        add     x0,a
+        move    x:(r1+7),a
+        neg     a
+        tfr     a,b
+        add     x0,b
+        tst     a
+        tge     b,a
         move    a1,x:(r1+7)
 pbsn:
 pbsz:

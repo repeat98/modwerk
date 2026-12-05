@@ -9,8 +9,8 @@ SMTH (46 ms, for pads, vocals and bass), TIGHT (23 ms, for drums), GRIT (12 ms, 
 stepping 0, PTCH, INTV, +12 a sixteenth at the tempo, restarting on the track's trigs). A waveform-matched splice keeps
 long notes steady. On an FX1-sized slot it passes the track dry.
 
-verify.py holds engine.asm (written by gen_engine.py) to reference.py's model bit for bit in dsp_host. Not yet run
-on a unit.
+verify.py holds engine.asm (written by gen_engine.py) to reference.py's model bit for bit in dsp_host. Heard by the
+author in RAM trials; not yet through the test procedure.
 """
 import importlib.util
 import pathlib
@@ -33,7 +33,7 @@ MODULE = Module(
     doc="Pitch shifter and harmonizer on FX2: two voices, -12 to +12 semitones, feedback, glide and three windows.",
     category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
     proof=Proof.RENDER,
-    proof_note="verify.py bit-exact against reference.py in dsp_host; not yet run on a unit",
+    proof_note="verify.py bit-exact against reference.py in dsp_host; heard in RAM trials, not yet through the test procedure",
 
     menu=MenuEntry(
         fx2_id=0x0a,

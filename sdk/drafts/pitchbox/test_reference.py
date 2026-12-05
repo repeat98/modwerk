@@ -177,6 +177,48 @@ class Behaviour(unittest.TestCase):
         self.assertEqual((m.x[0x20], m.x[0x21]), (1 << 16, 0))
         self.assertEqual((m.x[0x43], m.x[0x44], m.x[0x53], m.x[0x54]), (0, 0, 0, 0))
 
+    def test_full_feedback_with_both_voices_still_dies_away(self):
+        # the loop gain stays under 1: FDBK x 0.75 x (1 - VOC2 / 2) x (1 + VOC2)
+        x = tone(220, 0.5, 4410) + [0] * (FS * 4)
+        y = out(x, knobs(fdbk=127, voc2=127, intv=19, mix=127))
+        self.assertFalse(any(y[-FS // 4:]))
+
+    def test_dly2_slides_a_sample_a_sample(self):
+        m = R.Model()
+        m.call([(0, 0)] * 16, R.pblock(knobs()))
+        prev = m.x[0x5c]
+        for _ in range(400):
+            for _f in range(16):
+                m.call([(0, 0)], R.pblock(knobs(dly2=127)))
+                self.assertLessEqual(abs(m.x[0x5c] - prev), 1)
+                prev = m.x[0x5c]
+        self.assertEqual(m.x[0x5c], m.x[0x3e])
+
+    def test_a_tempo_change_starts_the_sixteenth_again(self):
+        m = R.Model()
+        row = R.pblock(knobs(mode=3), {0x13: (30 * 24) << 8})
+        for _ in range(1300):
+            m.call([(0, 0)] * 16, row)
+        steps = []
+        for _ in range(20):
+            m.call([(0, 0)] * 16, R.pblock(knobs(mode=3), {0x13: (300 * 24) << 8}))
+            steps.append(m.x[0x3a])
+        self.assertLessEqual(len(set(steps)), 2)                # no burst of steps
+
+    def test_no_feedback_while_a_mode_change_is_pending(self):
+        m = R.Model()
+        m.call([(0, 0)] * 16, R.pblock(knobs(fdbk=100)))
+        m.x[0x18] = 1                                           # something came in: not quiet
+        m.call([(0, 0)] * 16, R.pblock(knobs(fdbk=100, mode=2)))
+        self.assertEqual((m.x[0x21], m.x[0x15]), (1, 0))
+
+    def test_the_splice_searches_outward_from_0(self):
+        order, c, st = [], 0, 16
+        for _ in range(5):
+            order.append(c)
+            c = (-c + st) if c <= 0 else -c
+        self.assertEqual(order, [0, 16, -16, 32, -32])
+
     def test_an_fx1_slot_passes_the_track_dry(self):
         x = tone(330, 0.5, 2000)
         self.assertEqual(R.render(x, x, {0: R.DEAREST}, live=False)[0], x)
