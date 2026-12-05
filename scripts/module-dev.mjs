@@ -27,7 +27,7 @@ const { values, positionals: [id, ...extra] } = parseArgs({ allowPositionals: tr
   watch: { type: 'boolean', default: false },
   listed: { type: 'boolean', default: false },
   'build-only': { type: 'boolean', default: false },
-  seconds: { type: 'string', default: '600' },
+  seconds: { type: 'string', default: '120' },
   out: { type: 'string' },
   socket: { type: 'string' },
   emulator: { type: 'boolean', default: false },

@@ -86,9 +86,12 @@ Every session on one computer shares its one unit, and the device commands wait 
 (`npm run unit -- status`): what waits, what goes beside a turn, holding and keeping the turn across commands, the
 owner's priority and stuck holders are in [UNIT_QUEUE.md](UNIT_QUEUE.md).
 
-A kept `try FILE --accept` or `set` replaces the whole set on the card, the modules another session kept included: keep
-every module the developer is testing in one `set A,B,C --accept`, and when a fix seems to change nothing on the unit, check
-`npm run device -- status` first (generation 0 and the base's own hash as active: no module is running).
+A kept `try FILE --accept` or `set` changes only the modules it names: an earlier package of the same module goes, and
+every other kept module stays, another session's included (`modset.c` `modwerk_modset_accepted`, `test_modset.c`). When a
+fix seems to change nothing on the unit, run `npm run device -- do inventory` first. `status` shows generation 0 and the
+base's own hash after every start, restored set or not ([habits](#fast-and-safe-habits)): it says only that nothing was
+installed over USB since the unit started, for example after another session's RAM boot of a base, which loads no set
+another base wrote.
 
 ## Start the link
 
