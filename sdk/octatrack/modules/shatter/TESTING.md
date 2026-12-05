@@ -28,6 +28,12 @@ A later deterministic rebuild produced `shatter-final.mwrm`, SHA-256 `bfdda27e74
 
 After the developer rebooted the unit, the full procedure was retried with `shatter-final.mwrm`. The unit answered status and inventory, but `device:test` again stopped before trial because the base could not confirm the installed module-set identity. Shatter remained in inventory. The procedure restored A02 Part 2 unchanged; dirty Part 1 remained at its original working and saved hashes. Record: `/private/tmp/shatter-release-procedure-2026-12-05-f/procedure.md`. No soak, unit cost run, or manual test ran on the rebuilt package.
 
+On 6 December, `npm run test:procedure -- shatter --share /tmp/shatter-release-share.sock` rebuilt the catalog USB package and reached the unit. The unit again refused before trial with `The Octatrack is busy; its installed module set could not be confirmed.` Software checks, compatibility, package build, unit status, inventory and Part read passed; the script restored A02 Part 2 unchanged. Dirty Part 1 stayed untouched. Shatter remains in the unit inventory. No device test, soak, unit cost run, or manual check ran. Record: `/var/folders/sg/1jwbnfbs6_34d8qg69b_28rc0000gn/T/modwerk-procedure/shatter-2026-12-05-42176af1/procedure.md`.
+
+`npm run test:procedure -- shatter` was repeated after the reboot on 5 December 2026 with rebuilt package `bfdda27e7438896ebd34c5924e191078666fb0a9c92a00d665eef08266ac516f`. It stopped before trial at `device:test`: `The Octatrack is busy; its installed module set could not be confirmed.` No test result is claimed for this package. The saved Part 2 was restored unchanged; dirty Part 1 stayed untouched. Full record: `/private/tmp/shatter-release-procedure-2026-12-05-f/procedure.md`.
+
+The catalog USB package now ships at `public/octatrack-modules/shatter/0.1.0-experimental.mwrm`, SHA-256 `a8098c07331fe0a4734f91cbbfbabee6b1a357e7b494c326ae68d76349bfb3f8`. The procedure log above names the build tested: the identity check failed before trial, so this exact shipped package has no hardware test result.
+
 ## Performance and stress
 
 `node scripts/cycle-scan.mjs record shatter` scanned the exact SHATTER DSP source. SOFT/max measured 222.88 decoded instructions/sample and 396.44 modeled DSP56300 cycles/sample, including 39.5 modeled stalls. This is a cycle model, not a chip measurement. `npm run perf:audit -- check sdk/octatrack/modules/shatter/evidence/performance.json --stamp` passed. Four instances use 952 counted native cycles/sample, 31% of the 3,120-cycle budget, before stock work.

@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "shatter",
   "version": "0.1.0-experimental",
-  "sourceSha256": "f46e6d32b75af41734aeabc1a9406653f16c98370762d89fa9d3575bb03c0e8b",
+  "sourceSha256": "589b3b9c61b5804923d035077bfa2344a9adc0ccfb9ebc5a782ea2b85773c201",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
