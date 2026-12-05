@@ -111,12 +111,12 @@
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
-      "value": 0.1,
+      "value": 0,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-04",
-      "conditions": "Mang112 95 bank A, Part 1 (T1 and T2 FX2 on DELAY), stopped; picks on the empty A02, readings on A05 at the project tempo (trigs on steps 1/5/9/13 of T1-T4, T6, T7; every track a Static machine with its sample); base twin 117eb07f of ddb56b72 (no usb-input, no stream-channel); 5 readings of 8 s a state. Frame interrupt 51.4 % before, 51.5 % installed and used nowhere, 51.5 % on T1 FX2; CPU meter 63.7 % before, 63.7 % at rest, 63.9 % in use.",
+      "date": "2026-12-05",
+      "conditions": "test bank Mang112 95, pattern A01, Part 1, transport stopped; base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 54.2 % before, 54.2 % installed and used nowhere, 53.2 % on T1 FX2; CPU meter 71.9 % before, 72.3 % at rest, 71.3 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -143,7 +143,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.2.0: verify.py holds engine.asm to reference.py bit for bit in dsp_host (four modes, SPUT, the level follower, mode changes with trig splits); test_reference.py 19/19; perf:audit worst 349.8 instructions a sample (1.11x SPRING REV). Not yet run on a unit; 0.1.0 passed the test procedure on the author's MKII and survived a Keep and power cycle.",
+    "summary": "0.2.0 on the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72), package 0ba6f459: test:procedure steps 1-11 passed (seven instances admitted at once, Part switches, a 120 s soak, the price and curve: 0 % of a frame, the medium pattern admitted), by hand all four modes and SPUT. verify.py bit-exact in dsp_host; test_reference.py 19/19; perf:audit worst 349.8 (1.11x SPRING REV). The author's listen and stage are next.",
     "hardwareStatus": "untested",
     "evidenceRevision": "5d837b32044efedb774bc77d6ba9d05e9f14e6ab",
     "gates": [

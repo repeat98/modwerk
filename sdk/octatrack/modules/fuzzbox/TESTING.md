@@ -28,7 +28,60 @@ macOS, Octabam's `dsp_asm` and `dsp_host`, `sdk/octatrack/tools/dsp_gate.py` 4c3
 
 ### On the unit
 
-Not yet run: 0.2.0 has not been tried, priced or put through the test procedure on a unit.
+Priced with `npm run device:price -- --write --curve T1,T3,T6,T7` on the same build: 0 % of a frame at rest and in use; curve rest 0, first 0.2, each 0; empty and medium patterns admitted.
+
+### Test procedure: fuzzbox 0.2.0-experimental, 2026-12-05
+
+Build: revision `ac988dd9dae7`, package `fuzzbox.mwrm` SHA-256 `0ba6f4594466f020796d442a363c12d11b274c97c0baf37e3984ad32cbe87ef7`. `npm run test:procedure -- fuzzbox --package <run>/../fuzzbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>`, 583 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure fuzzbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- fuzzbox` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out <run>/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry <run>/device-test.md <run>/../fuzzbox.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: back on A01 from A02, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try <run>/../fuzzbox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../fuzzbox.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed: on 0ba6f459, Fuzzbox on T1 FX1, T2 FX2 and T5 FX1 at once (both slots, both cores) while the pattern played: the defaults; MODE stepped SUST, VINT, CLIP, OCTV quickly; SPUT 0 to 127 on OCTV and back; every main knob at 127 on SUST. Health after each: 0 stalls, 0 errors, no crash, CPU 720-733. After STOP: stall none recorded; the late-entry guard waited 7 entries (longest 3.5 us). The setup page shows OCTV on knob A and SPUT on knob C (127 at full). The sound not judged here (the author's stage). STOP, Part reloaded (working = saved), the trial rolled back | `device try`, `pick:`, `png:`, `health`, `stats`, `stall`, `late`, `reload` | hand-octv.png, hand-sput.png, hand-main127.png |
+| 12 | Submitter's own stage | unit | to do: the author's listen, Keep and power cycle on 0ba6f459, and a Part saved with 0.1.0 opened under 0.2.0 |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| FX1 and FX2, both cores | the follower and SPUT add per-call work | step 7; step 11 (T1 FX1, T2 FX2, T5 FX1 at once) | passed: seven placed at once, CPU 730, core 1 peak 885, core 0 peak 847 per mille, the eighth refused for budget; no crash, stall or dropped frame |
+| The frame-cost curve, playing | per-call work runs on the frame | step 9 and `device:price --write --curve T1,T3,T6,T7` | passed: rest 0, first 0.2, each 0; the medium pattern admitted (longest frame 92.6 %) |
+| MODE into and out of OCTV while playing | OCTV's high-pass must start clean | step 11; verify.py with and without trig splits | passed: no stall or crash; clicks are the author's to hear |
+| SPUT 0 to 127 and back | the dead zone at the extremes | step 11 on OCTV | passed: no stall or crash |
+| A Part saved with 0.1.0 | 0.1.0 left slot 7 to its donor DARK REV, whose default there is 64 | the live descriptor read on the twin (slot 7 = 64, slots 8-11 = 0); SPUT moved to slot 8; verify.py renders slot 7 at 64 bit for bit and the same as SPUT 0 | passed in dsp_host; on the unit, the author's stage opens a Part saved with 0.1.0 |
+| The follower, loud then quiet | the makeup must fall back without jumps | verify.py, each mode | passed in dsp_host; heard at the author's stage |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 0ba6f4594466, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage not yet.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
 ## 0.1.0-experimental
 
