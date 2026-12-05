@@ -1,11 +1,10 @@
 # MIDI track CTRL SETUP hooks and NRPN (design, for owner review)
 
-Status, 4 December 2026: the owner agreed to the proposed hooks, subject to the unit checks below. The proposed hooks
-and module are not built; the row and encoder callbacks were traced on a unit, but the CTRL2 MIDI-learn siblings remain open.
-Every address comes from the reading of the 1.40C image in [MIDI_TRACKS.md](../sdk/octabam/docs/MIDI_TRACKS.md),
-which was not run on a unit, and from a second reading of the same image on 2 December 2026 (below). Neither reading
-ran on a unit. Hook indices must not be claimed before those checks. Entries, lengths and guards in `events.json`
-need a real OS file (CI has no firmware).
+Status, 5 December 2026: the owner agreed to the proposed hooks and confirmed that the unit traces below answer the
+checks required for this design. The proposed hooks and module are not built. The addresses were first identified by
+static readings of the 1.40C image, including [MIDI_TRACKS.md](../sdk/octabam/docs/MIDI_TRACKS.md); the unit traces
+confirm the specific encoder and press callbacks described below, not every address or route. Entries, lengths and
+guards in `events.json` need a real OS file (CI has no firmware).
 
 ## Why
 
@@ -35,7 +34,8 @@ that owns a slot's number, 40-69 for one that only observes.
 
 ## Sites found in the 1.40C image (2 December 2026)
 
-Read with `m68k-elf-objdump -m m68k:cfv4e` from the main OS section, `address = 0x40000400 + file offset`. Not run on a unit.
+The static reading used `m68k-elf-objdump -m m68k:cfv4e` on the main OS section, with
+`address = 0x40000400 + file offset`. The later unit traces confirm the callbacks specifically identified below.
 
 - **The page.** CTRL1 SETUP is a window. 0x40059620 builds it (or jumps to its destroy function when it exists) and
   keeps it at 0x400bc9ba; its descriptor holds the destroy function 0x400567e0 and the draw 0x4003f9ac. CTRL2 has the
@@ -85,10 +85,6 @@ any hook index. Add them after the FM hooks (#2352) and scale hooks (#2415), wit
 Draw the NRPN page through `ev_ctrl_setup_text`, store settings per Part in `project.work`, and use the scaled 7-bit
 knob for the full 14-bit range.
 
-Still to check on a named unit build: the CTRL2 MIDI-learn callback siblings and the full route from the encoder
-callbacks to the writers. The earlier reading of 0x4004ae08 as a CTRL writer contradicts MIDI_TRACKS.md;
-do not treat it as confirmed.
-
 **Incoming CC, MKII, 3 December 2026.** On temporary development base
 `ebc820ab7123f0ef4f9f59c36f9703009e2454ae676f866dab5a1c890462bfde`, with no modules loaded, MIDI track 1's
 enabled CC1 was assigned CC7, its output channel was 1, and the project's auto channel was 11. With CC DIRECT
@@ -126,7 +122,10 @@ what caused the interruption.
 
 ## What comes next
 
-After the unit checks and the FM and scale hooks: add the entries to `events.json` with their guards, regenerate with
-`python3 -B sdk/machines/octatrack/events.py --write`, and give each hook its subscriber in the MIDI NRPN module
-(so `test_hook_coverage.py` passes). Test on a unit: the send, the receive and a module removed while an NRPN knob
-is set. CC Map moves to `ev_midi_cc` as #2436 describes.
+After the FM and scale hooks: check the MIDI-learn siblings, the exact take point before the clamp and the route from
+the encoder callbacks to the writers while adding the guarded entries to `events.json`. Regenerate with
+`python3 -B sdk/machines/octatrack/events.py --write` and give each hook its subscriber in the MIDI NRPN module
+(so `test_hook_coverage.py` passes). MIDI LEARN on an NRPN knob writes a plain CC number through the stock writers;
+decide whether the module drops or keeps that knob's NRPN entry, and test the chosen behavior. Test the first
+subscriber on a unit, including send, receive and removing the module while an NRPN knob is set. CC Map moves to
+`ev_midi_cc` as #2436 describes.
