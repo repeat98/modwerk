@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 3,
+  "id": "sidechain",
+  "name": "Sidechain Shaper",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "chevyone",
+    "credits": [
+      "chevyone"
+    ]
+  },
+  "maintainers": [
+    "chevyone"
+  ],
+  "presentation": {
+    "label": "SC SHAPER",
+    "family": "Dynamics",
+    "summary": "Sidechain volume shaping: the tracks you pick, and the audio input, pump to a shape you draw with five knobs, in time with the tempo or on every hit of a key track.",
+    "overview": "Sidechain Shaper ducks the tracks you pick with a volume shape. On the FX track, press COMP (the AMP key) twice for the SC SHAPER page. SHP, SYM, SMO and PHS draw the shape, MIX sets how deep, the first knob its length (1/32 to four bars, 1/4 by default) and INV flips it. KEY picks what restarts it: OFF follows the sequencer's tempo, a track or AUDIO IN restarts it on each hit, and a muted or silent key leaves every track at its normal level. The trig keys pick which tracks pump. While it works, the voices reach the main mix through the DAC instead of the analog bus.",
+    "highlights": [
+      "A volume shape drawn with SHAPE, SYMMETRY, SMOOTH, PHASE and MIX, shown full width",
+      "In time with the tempo, 1/32 to four bars, or restarted by any track's hits or AUDIO IN",
+      "Pick the pumped tracks on the trig keys; the key track never pumps"
+    ],
+    "usage": [
+      "Select the FX track and press COMP (the AMP key) twice: the SC SHAPER page opens.",
+      "Press the trig keys of the tracks to pump (2 for SD, 9 for CH...) and play a pattern: with KEY at OFF they pump every quarter note.",
+      "Turn D, choose 1:BD and press YES: the shape now restarts on every kick. Draw it with E to H, and set its length with A."
+    ]
+  },
+  "access": {
+    "location": "FX track > COMP (AMP key) pressed twice.",
+    "steps": [
+      "Select the FX track.",
+      "Press COMP (the AMP key), then press it again: the SC SHAPER page opens."
+    ],
+    "screenshots": [
+      "media/page.png",
+      "media/key-list.png",
+      "media/inv-list.png"
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [
+      "voice-dac"
+    ],
+    "limitations": [
+      "OS 1.74 only, on the Modwerk base with ev_fx_sends.",
+      "While a track is picked the voices reach MAIN through the DAC instead of the analog bus.",
+      "Settings are per project, not per kit or pattern: no parameter, scene or performance locks."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_fx_sends",
+      "ev_project",
+      "ev_draw",
+      "ev_tick",
+      "ev_enc",
+      "ev_key"
+    ],
+    "claims": [
+      "ui:COMP page key, a later press (SC SHAPER page, core_view_pages)",
+      "ui:knobs A-H, B and D presses, arrows, YES, NO on the SC SHAPER page",
+      "ui:trig keys 1-13 and their LEDs on the SC SHAPER page",
+      "page:14",
+      "audio:voice routing (main-disable mask) and a sum into PRE"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 11028,
+    "fastBytes": 0,
+    "load": {
+      "display": "About 5 % of the audio block while tracks are picked (measured); nothing while none is",
+      "method": "hardware",
+      "conditions": "On the author's MKII running SCDN from RAM, the base's audio load (rytm_link.py load, half-second windows): a pattern playing with no track picked, 39.6 % mean and 46.4 % peak window; with SD and CH picked and KEY at OFF, 44.9 % and 50.7 %. With nothing picked the handler returns at its first test. Memory: ramSpare of the base alone less the base with this package (link-image.mjs)."
+    }
+  },
+  "license": {
+    "spdx": "GPL-2.0-or-later",
+    "file": "LICENSE",
+    "declaration": "chevyone's original code under GPL-2.0-or-later. Stock firmware is referred to by address only."
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "5575ed1dd79449e7f851964f7c6e7ef60cd6c9a131e7f6e62bc4262beaf608b8",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-12-05",
+      "tester": "chevyone",
+      "durationMinutes": null,
+      "summary": "0.1.0 ran on chevyone's Analog Rytm MKII, OS 1.74, from RAM builds on the Modwerk development base (SCD6 to SCDN), played by hand. Reported by the developer: picked tracks pump by tempo (1/32 to 4/1) and on a key track's or AUDIO IN's hits; SHP, SYM, SMO, PHS, MIX and INV shape it as drawn; KEY and INV lists take a row only on YES or the knob's press; trig LEDs show the picked tracks; a muted or silent key leaves the tracks at their level; the key track never pumps; AUDIO IN clean behind its gate; the page never draws over menus and stays in sight under MUTE, CHRO and a held PLAY; settings come back after a project reload and a power cycle. On SCDN: the page's screenshots and the audio load, read over the link.",
+      "limitations": [
+        "Most of the hand tests ran on SCDM and SCDN with the settings in kit storage; SCDQ, this source, moved them to project storage and has run on rytm-emu (the scripted case) and the host tests only, not on the unit. The test procedure's unit steps have not run. No audio recording or level measurement against stock's analog bus.",
+        "The source hash covers build.json and src/ (each file's SHA-256, by path, in one JSON object, sorted, compact)."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "0.1.0 on the author's Analog Rytm MKII from RAM builds (developer's reports): pumping by tempo and by key, the shape knobs, lists, trig LEDs, a quiet key, AUDIO IN, menus over the page, project save and a power cycle. About 5 % of the audio block with two tracks picked.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Select the FX track and press COMP (the AMP key) twice: the SC SHAPER page opens.",
+          "Press the trig keys of the tracks to pump (2 for SD, 9 for CH...) and play a pattern: with KEY at OFF they pump every quarter note.",
+          "Turn D, choose 1:BD and press YES: the shape now restarts on every kick. Draw it with E to H, and set its length with A."
+        ]
+      },
+      "screenshots": [
+        "media/page.png",
+        "media/key-list.png",
+        "media/inv-list.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Sidechain Shaper",
+      "alt": "A gain curve that dips and recovers on every quarter note, over four kick markers",
+      "credit": "chevyone",
+      "license": "GPL-2.0-or-later",
+      "source": "Original vector illustration; not a device screenshot."
+    },
+    {
+      "path": "media/page.png",
+      "kind": "screenshot",
+      "caption": "The SC SHAPER page: the shape full width, the knobs' names where the knobs are.",
+      "alt": "SC SHAPER page: 1/4, INV, PHS, KEY over a rising ramp; SHP, SYM, SMO, MIX under it.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "d8c47e49f53c1382461a599f1fef365d53fbfccbc893219ecba79ec1161304e8",
+        "setup": "chevyone's Analog Rytm MKII running SCDN from RAM: the Rytm development base (modwerk-base-analog-rytm-mkii-dev-3b04c124) and this version's package, linked by Modwerk's linker on the developer's own stock OS 1.74 and booted over USB with rytm_link.py ramboot. The unit's 128x64 screen read over the link (rytm_link.py screen, 3x)."
+      }
+    },
+    {
+      "path": "media/key-list.png",
+      "kind": "screenshot",
+      "caption": "Turning D opens KEY's list; YES or a press of D takes the row.",
+      "alt": "KEY's list over the right of the page: 0:OFF highlighted, 1:BD to 5:BT, a scroll bar.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "d8c47e49f53c1382461a599f1fef365d53fbfccbc893219ecba79ec1161304e8",
+        "setup": "chevyone's Analog Rytm MKII running SCDN from RAM: the Rytm development base (modwerk-base-analog-rytm-mkii-dev-3b04c124) and this version's package, linked by Modwerk's linker on the developer's own stock OS 1.74 and booted over USB with rytm_link.py ramboot. The unit's 128x64 screen read over the link (rytm_link.py screen, 3x)."
+      }
+    },
+    {
+      "path": "media/inv-list.png",
+      "kind": "screenshot",
+      "caption": "Turning B opens INV's list.",
+      "alt": "INV's list: 0:OFF highlighted, 1:HORIZONTAL, 2:VERTICAL, 3:BOTH.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "d8c47e49f53c1382461a599f1fef365d53fbfccbc893219ecba79ec1161304e8",
+        "setup": "chevyone's Analog Rytm MKII running SCDN from RAM: the Rytm development base (modwerk-base-analog-rytm-mkii-dev-3b04c124) and this version's package, linked by Modwerk's linker on the developer's own stock OS 1.74 and booted over USB with rytm_link.py ramboot. The unit's 128x64 screen read over the link (rytm_link.py screen, 3x)."
+      }
+    }
+  ]
+}
