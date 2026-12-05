@@ -28,9 +28,10 @@ in the Analog Rytm MKII's layout.
 Status 0 ok, 2 bad request, 4 out of range. USB only: a link message from DIN is never acted on.
 
 `sdk/tests/dn2_link_host.c` compiles `link.c` for the host and checks both requests and every refusal
-(`test_dn2_link.py` runs it). `ident`, the first version's `mem` and its out-of-range refusal answered on a unit over USB
-([19 November 2026](../../../docs/verification/2026-11-19-digitone-ii-link-on-a-unit.md)); this version's `screen` has
-not run on a unit yet.
+(`test_dn2_link.py` runs it). This version ran on a unit over USB: `ident`, a whole frame through `screen`, and the
+refusals, `mem` included ([5 December 2026](../../../docs/verification/2026-12-05-digitone-ii-dev-stack-on-a-unit.md)).
+The first version's `mem` answered on 19 November
+([record](../../../docs/verification/2026-11-19-digitone-ii-link-on-a-unit.md)).
 
 ## Where it runs (OS 1.12)
 
