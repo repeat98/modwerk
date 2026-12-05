@@ -31,6 +31,7 @@ export const USB_UPGRADE_ENABLED: Readonly<Record<BuilderMachine, boolean>> = {
   digitone: false,
   'analog-rytm-mkii': false,
   'digitone-ii': false,
+  'model-cycles': false,
 }
 export function usbUpgradeEnabled(machine: string): boolean {
   return (USB_UPGRADE_MACHINES as readonly string[]).includes(machine) && Object.hasOwn(USB_UPGRADE_ENABLED, machine)
