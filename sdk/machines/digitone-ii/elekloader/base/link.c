@@ -93,7 +93,7 @@
 #define CMD_UPLOAD 0x30                 // armed: one upload controller frame (runtime.c, the loader's glue)
 #define SLOTS 40                        // posted messages, reused in turn (more than PENDING)
 #define PENDING 32                      // posted events not yet seen at ev_key/ev_enc
-#define HUMAN_TICKS 60                  // about 3 s
+#define HUMAN_TICKS 60                  // about 2 s (UI ticks, about 30 a second)
 #define PEND_TICKS 20                   // about 1 s: a posted event never seen at ev_key/ev_enc is given up
 #define HEADER 8                        // F0 7D M W L ver seq cmd
 #define RING 8                          // requests waiting for the UI task

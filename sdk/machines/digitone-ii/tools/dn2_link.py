@@ -19,7 +19,7 @@
     dn2_link.py remove MODULE.mwrm [--seconds N] [--keep]
                                      # the same as a trial of that module's removal: --keep removes it for good
     dn2_link.py keep / undo          # keep, or roll back, the open trial (a trial a host leaves for 10 s rolls back)
-Keys and turns need SETTINGS > REMOTE CTRL on (it is at every boot); a person at the panel stops them for 3 s.
+Keys and turns need SETTINGS > REMOTE CTRL on (it is at every boot); a person at the panel stops them for about 2 s.
 
 Needs a development base on the unit (npm run machine:base -- digitone-ii --dev) and mido with a MIDI backend.
 The wire format is the Analog Rytm MKII link's (sdk/machines/analog-rytm-mkii/LINK.md)."""
