@@ -4,9 +4,10 @@
 // Share this coding-agent session with the owner (docs/AGENT_SESSIONS.md), so they see where contributing gets in the way.
 //   npm run session -- status                 # whether to ask the developer: ask (the default), always or never
 //   npm run session -- prefer ask|always|never
-//   npm run session -- preview [--skip 3,7]   # what would be sent, written to ~/.cache/modwerk/session-preview.json
-//   npm run session -- share --note "…" [--skip 3,7] [--new] [--file <transcript>] [--agent claude-code|codex|cursor]
-//                                             # --new: leave out what your earlier shares of this session already hold
+//   npm run session -- preview [--skip 3,7] [--new]   # what would be sent, written to ~/.cache/modwerk/session-preview.json
+//                                             # --new: leave out what your earlier shares hold, as share does (needs the board sign-in)
+//   npm run session -- share --note "…" [--skip 3,7] [--file <transcript>] [--agent claude-code|codex|cursor]
+//                                             # leaves out what your earlier shares of this session already hold
 //   npm run session -- list | get <id> | delete <id>
 //   npm run session -- review [--file <transcript>]   # where this session spent its time; printed here, nothing is sent
 //   npm run session -- pull                   # the owner: every shared session into ~/.cache/modwerk-local/sessions/,
@@ -149,7 +150,7 @@ export async function buildSession({ file, agent, note = '', skip = [], shared }
   const read = agent === 'codex' ? readCodexRollout(lines)
     : agent === 'cursor' ? readCursorTranscript(lines)
       : readClaudeTranscript(lines)
-  // --new: what an earlier share of this session sent stays out, the way --skip leaves entries out.
+  // What an earlier share of this session sent stays out, the way --skip leaves entries out.
   if (shared) {
     const { keys, ids } = await shared(read.startedAt ?? '')
     const left = alreadyShared(read.entries, keys)
@@ -289,7 +290,9 @@ export async function main(argv = process.argv.slice(2)) {
     // The note is what the owner reads first; an agent once sent the instructions' "…" placeholder as it was.
     if (command === 'share' && placeholderNote(values.note)) { console.error('Write the note: a few sentences on what got in the way in this session (--note "The board refused … until …").'); return 2 }
     const found = await findTranscript({ file: values.file, agent: values.agent })
-    const shared = values.new ? async since => sharedMoments(async path => boardRequest(path, { token: await token() }), since) : undefined
+    // share always leaves out earlier shares: sent again in full, they repeat and count toward the shares a developer keeps.
+    // --new is still accepted, so older instructions work; on preview it shows the same.
+    const shared = command === 'share' || values.new ? async since => sharedMoments(async path => boardRequest(path, { token: await token() }), since) : undefined
     const session = await buildSession({ ...found, note: values.note ?? '', skip, shared })
     await writePrivate(previewFile(), JSON.stringify(session, null, 2) + '\n')
     console.log(summary(session, found.file))
@@ -300,7 +303,7 @@ export async function main(argv = process.argv.slice(2)) {
       return 1
     }
     if (command === 'preview') return 0
-    if (!session.entries.length) { console.error(values.new ? 'Your earlier shares already hold all of this session.' : 'This session has no conversation to share yet.'); return 1 }
+    if (!session.entries.length) { console.error('Nothing to share: this session has no conversation yet, or your earlier shares already hold all of it.'); return 1 }
     const devToken = await token()
     const result = await uploadSession(session, devToken)
     console.log(`Shared with the owner as ${result.id}, kept until ${result.expiresAt.slice(0, 10)}. Delete it any time: npm run session -- delete ${result.id}`)
@@ -332,7 +335,7 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(`${count} shared sessions in ${folder} (INDEX.md lists them).`)
     return 0
   }
-  console.log('npm run session -- review | status | prefer ask|always|never | preview | share --note "…" [--skip 3,7] [--new] [--file <transcript>] | list | get <id> | delete <id> | pull')
+  console.log('npm run session -- review | status | prefer ask|always|never | preview [--new] | share --note "…" [--skip 3,7] [--file <transcript>] | list | get <id> | delete <id> | pull')
   return command === 'help' ? 0 : 2
 }
 
