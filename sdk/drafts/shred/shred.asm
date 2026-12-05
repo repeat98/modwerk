@@ -354,14 +354,13 @@ s05:
         move    #>2,n2
         do      n7,>s09
         lua     (r7+$20),r4             ; the state
+        lua     (r7+$00),r5             ; bell 1's coefficients
         move    x:(r0)+,b               ; mono: (L + R) / 2, worked once and written to both sides
         move    x:(r0)-,x0
-        add     x0,b
+        add     x0,b            x:(r5)+,x0      ; x0 = bell 1's (k + g) / 8
         asr     #$9,b,b                 ; (L + R) / 2 / 256
-        lua     (r7+$00),r5             ; bell 1's coefficients
         do      #3,>s07
         move    x:(r4),y1               ; S1 hi
-        move    x:(r5)+,x0              ; (k + g) / 8
         mpy     x0,y1,a         x:(r4+n4),x0      ; S2 hi, read as the mpy runs
         asl     #$3,a,a
         add     x0,a                    ; e = ((k + g) s1 + s2) / 4
@@ -386,14 +385,13 @@ s05:
         move    a,x:(r4)+
         mpy     x0,y1,a         a0,x:(r4)+
         asl     #$2,a,a
-        add     a,b                     ; the bell
+        add     a,b             x:(r5)+,x0      ; the bell; x0 = the next bell's (k + g) / 8
 s07:
-        nop
 ; ---- HDCR: after a trig, the lows under 312 Hz are taken out before the drive for HDCR's length, so the
 ; sample's mids alone drive it, as hardtekk kicks are made (EQ the mids before the distortion, the lows out); then
 ; they come back over about 1.5 ms. m (r7+$3b) is how much is taken out.
         move    x:(r7+$3d),a
-        tst     a
+        tst     a               #$50,y1         ; y1 = 0.625 for the EQ's clip
         beq     >s29
         lua     (r7+$38),r5
         lua     (r7+$34),r2
@@ -424,15 +422,13 @@ s07:
         move    a,x:(r2)+
         tfr     x1,a            a0,x:(r2)+
         asr     #$2,a,a                 ; hp in b's scale
-        sub     b,a
+        sub     b,a             x:(r5),y1       ; y1 = m (r5 is at $3b)
         move    a,x0                    ; hp - x
-        move    x:(r7+$3b),y1           ; m
         mpy     x0,y1,a
-        add     a,b                     ; x + m (hp - x): the lows out, 12 dB an octave
+        add     a,b             #$50,y1         ; x + m (hp - x): the lows out, 12 dB an octave; y1 = 0.625
 s29:
 ; ---- the EQ's clip, the drive and its hard clip, as the stock EQ and FILTER do (shred_ref.py) ------------
-        move    b,x0                    ; x / 256
-        move    #>$500000,y1            ; 0.625
+        move    b,x0                    ; x / 256; y1 = 0.625
         mpy     x0,y1,a
         asl     #$9,a,a                 ; 1.25 x
         move    a,x0                    ; limited: the EQ's clip at 0.8 of a word
@@ -441,11 +437,9 @@ s29:
         asl     #$9,a,a
         move    a,x0                    ; limited: the hard clip (none at DIST 0)
         move    x:(r7+$1d),y1           ; the ceiling / 32
-        mpy     x0,y1,a
-        move    a,b                     ; / 32 for the resonant low-pass
-; ---- the low-pass, 48-bit integrators ----------------------------------------------------------
         lua     (r7+$0c),r5
-        move    x:(r4),y1               ; S1 hi
+        mpy     x0,y1,b         x:(r4),y1       ; b = x / 32 for the resonant low-pass; y1 = S1 hi
+; ---- the low-pass, 48-bit integrators ----------------------------------------------------------
         move    x:(r5)+,x0              ; (k + g) / 8
         mpy     x0,y1,a         x:(r4+n4),x0      ; S2 hi, read as the mpy runs
         asl     #$3,a,a
