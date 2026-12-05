@@ -40,4 +40,9 @@ not run on a unit yet.
 - **Work.** `ev_tick` (UI task) answers up to four a tick through stock's `sysex_send` (0x401236d2) on USB.
 - **Waits for stock.** A tick answers nothing while stock is mid-SysEx on USB: the status byte of stock's USB MIDI
   receive parser (0x4011f3c0, the function the USB driver is given) at 0x445090ac reads 0xF0 then. The Rytm's is a word.
+- **A host that floods.** Stock's MIDI task takes every SysEx before the UI task runs again, so SysEx arriving at full
+  USB speed stands the UI still for as long as it comes in, whoever it is for. On a unit (5 December 2026), 250,000
+  nine-byte messages, about 29,000 a second, stood it still 6.7 s when the link ignored them and 6.8 s when they were
+  link requests. The link drops what its ring cannot hold and answers four a tick; `dn2_link.py` waits for every
+  answer, so it never floods.
 - **Not yet.** The Rytm link's keys, encoders, remote YES and RAM boot.
