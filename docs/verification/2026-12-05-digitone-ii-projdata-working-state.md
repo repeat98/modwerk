@@ -44,8 +44,17 @@ Track 1, the project's sound (FM, ALGO 1), C4 notes sent over USB MIDI, one note
 
 Neighbouring voices go to opposite sides, the pairs are symmetric, 100 puts the outermost voices hard left and right, and OFF is the stock sound. For FILTER SPREAD the track's filter frequency was turned down to 62 and C6 notes played, so the voices' cutoffs land near the note: with FILTER SPREAD OFF every note's level was 0.007, with HIGH they ranged from 0.004 to 0.049, voice by voice. The developer listened to chords at A 100 / OFF, B OFF / OFF, C OFF / HIGH and D 100 / HIGH and said it sounded good.
 
+Then with the pattern playing (trigs on steps 1, 5, 9 and 13 of track 1, image A, pan per trig):
+
+| Setting | Result |
+| --- | --- |
+| A pan lock of L24 on step 1, VOICE SPREAD OFF | the locked trig −0.30, the others 0.00 |
+| The same lock, VOICE SPREAD 100 | the locked trig −1.00 (held at the end of the range), the others ±0.10 to ±0.99 |
+| LFO1 on AMP Pan (depth 63.98), VOICE SPREAD OFF | the pan sweeps from trig to trig: −0.94 −0.52 +0.42 +0.53 +0.20 −0.70 −0.79 −0.19 +0.95 … |
+| The same LFO, VOICE SPREAD 100 | each voice's offset on top of the sweep, held between −1.00 and +1.00 |
+
 ## Not tested
 
-- Parameter locks and LFOs on pan and filter frequency together with the spread.
+- An LFO or a lock on the filter frequency together with FILTER SPREAD.
 - Kit data (`core_kitdata`): a module-only change to a kit's data is not marked changed either; Voice Spread keeps none, and this fix covers project data only.
 - The Digitakt II base, which shares this store.c design: whether OS 1.17 refreshes its header the same way was not checked.
