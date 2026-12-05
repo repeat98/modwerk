@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dev = (...args) => spawnSync(process.execPath, ['scripts/module-dev.mjs', ...args], { cwd: root, encoding: 'utf8', timeout: 120_000 })
@@ -75,4 +75,30 @@ describe('module:dev', () => {
     const result = spawnSync(python, ['-B', '-c', code], { cwd: root, encoding: 'utf8' })
     expect(result.stdout.trim(), result.stderr).toBe('True True False')
   })
+
+  it('refuses a malformed --pick, or one with no effect name to pick, before it stages, builds or connects', () => {
+    for (const pick of ['T9:FX2', 'T1:FX3', 'FX2', 'T1:FX2:']) expect(dev('miniverb', '--pick', pick).status, pick).toBe(2)
+    const nameless = dev('digidice', '--pick', 'T1:FX2') // a draft with no manifest.py
+    expect(nameless.status).toBe(2)
+    expect(nameless.stderr).toContain('--pick T1:FX2:NAME')
+    const device = (...args) => spawnSync(process.execPath, ['scripts/device.mjs', ...args, '--socket', join(tmpdir(), 'absent.sock')], { cwd: root, encoding: 'utf8' })
+    expect(device('try', 'x.mwrm', '--pick', 'T1:FX3:A').status).toBe(2)
+    expect(device('status', '--pick', 'T1:FX2:A').status).toBe(2)
+  })
+
+  // Stubs: python3 writes the package, and device.mjs prints its arguments instead of reaching a unit.
+  it.skipIf(process.platform === 'win32')('builds first, then starts the trial with the pick under the chooser name from manifest.py', () => {
+    const stubs = mkdtempSync(join(tmpdir(), 'modwerk-dev-pick.'))
+    try {
+      writeFileSync(join(stubs, 'python3'), '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && { echo stub > "$2"; exit 0; }; shift; done; exit 1\n', { mode: 0o755 })
+      writeFileSync(join(stubs, 'device.mjs'), "if (process.argv[1]?.endsWith('/scripts/device.mjs')) { console.log('device ' + JSON.stringify(process.argv.slice(2))); process.exit(0) }\n")
+      const out = join(stubs, 'miniverb.mwrm')
+      const result = spawnSync(process.execPath, ['scripts/module-dev.mjs', 'miniverb', '--pick', 'T1:FX2', '--seconds', '5', '--out', out], { cwd: root, encoding: 'utf8',
+        env: { ...process.env, PATH: stubs + ':' + process.env.PATH, NODE_OPTIONS: '--import ' + pathToFileURL(join(stubs, 'device.mjs')).href } })
+      expect(result.status, result.stderr).toBe(0)
+      const lines = result.stdout.trim().split('\n')
+      expect(lines[0]).toBe('Built ' + out)
+      expect(lines.at(-1)).toBe('device ' + JSON.stringify(['try', out, '--seconds', '5', '--pick', 'T1:FX2:Mini Verb']))
+    } finally { rmSync(stubs, { recursive: true, force: true }) }
+  }, 60_000)
 })
