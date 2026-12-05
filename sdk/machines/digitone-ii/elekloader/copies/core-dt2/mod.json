@@ -135,7 +135,7 @@
  "subscribe": [
   {
    "event": "ev_tick",
-   "fn": "core_projdata_watch",
+   "fn": "core_store_watch",
    "order": 0
   }
  ],

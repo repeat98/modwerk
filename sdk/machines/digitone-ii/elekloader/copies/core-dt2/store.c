@@ -61,6 +61,7 @@ static void zero(uint8_t *to, uint32_t n)
 
 static volatile uint8_t proj_busy; /* a save or load runs: the watch waits */
 static void proj_seen(void);
+static void kit_forget(void);
 
 void core_projdata_save(uint8_t *file)
 {
@@ -164,20 +165,14 @@ struct proj_info {
     uint32_t vtbl, flags;           /* stock's ProjectDataChangeInfo */
 };
 
-/* ev_tick (UI task, about 30 a second) */
-void core_projdata_watch(void *ctrl)
+/* Project::changed with the header-only flag: the header in the working image is
+ * written again and stock marks the project changed */
+static void project_changed(uint32_t project)
 {
-    uint32_t project;
-    (void)ctrl;
-    if (!core_projdata[0] || !seen_known || proj_busy || !proj_sync())
-        return;
-    project = *(volatile uint32_t *)PATTERN_OBJ;
-    if (project) {
-        struct proj_info info = {PROJ_INFO_VTBL, PROJ_HEADER};
-        void (*changed)(uint32_t, struct proj_info *) =
-            (void (*)(uint32_t, struct proj_info *))*(volatile uint32_t *)(*(volatile uint32_t *)project + 0x10);
-        changed(project, &info);
-    }
+    struct proj_info info = {PROJ_INFO_VTBL, PROJ_HEADER};
+    void (*changed)(uint32_t, struct proj_info *) =
+        (void (*)(uint32_t, struct proj_info *))*(volatile uint32_t *)(*(volatile uint32_t *)project + 0x10);
+    changed(project, &info);
 }
 
 /* ---- kit data: after each kit record's end mark, a mark, the layout's id and the
@@ -335,9 +330,10 @@ void core_kitdata_load(const uint8_t *kit, const uint8_t *record)
         return;
     if (!blank(area, KIT_ROOM) && !ours(area))
         core_store_conflicts++;
-    if (n >= 0)
+    if (n >= 0) {
         unpack(n, ours(area) ? area : 0);
-    else if (ours(area))
+        kit_forget();
+    } else if (ours(area))
         copy(shadow_new((uint32_t)kit), area, KIT_ROOM);
     else
         shadow_drop((uint32_t)kit);
@@ -359,10 +355,87 @@ void core_kit_copied(uint8_t *dst, const uint8_t *src)
     if (d >= 0) {
         if (from)
             unpack(d, from);
+        kit_forget();
         return;                     /* from a buffer core never saw filled: the kit's blocks stay */
     }
     if (from)
         copy(shadow_new((uint32_t)dst), from, KIT_ROOM);
     else
         shadow_drop((uint32_t)dst);
+}
+
+/* ---- kit data follows the working state too (Digitone II copy) ----
+ * A stock sound edit writes its one value straight into the kit's record in the
+ * working image and never runs the kit serializer, so a mod's kit blocks reach the
+ * image only when that kit is serialized for another reason. So each UI tick core
+ * compares the kit on's blocks with what it last saw of that kit and, when they
+ * differ, asks stock's KitActive (project + 0xf4) to serialize that one kit into the
+ * image (its vtable + 0x60: the kit, the mirror, no change info, which queues
+ * "KitActive::updateSingleMirror" and runs the kit save hook above, without the
+ * engine reload its other update calls do on the active kit), then marks the project
+ * changed as for project data. A kit load, a kit copy or another kit on only takes a
+ * new copy. Kit data a mod changes in a kit that is not on waits for that kit's next
+ * serialization, as before. Read on a unit, 5 December 2026 (#2683). */
+#define KITACTIVE 0xf4
+#define KA_KITS 0x10                /* the kit array, 0 before the project is up */
+#define KA_MIRRORS 0x20             /* begin and end of the array mirrors; the first is the image's kits */
+#define KA_UPDATE_ARRAY 0x60        /* vtable slot: (kitactive, kit, mirror, info) */
+
+static uint8_t kit_seen[ROOM_MAX];
+static volatile int kit_seen_n = -1; /* -1: take a new copy at the next tick */
+
+static void kit_forget(void)
+{
+    kit_seen_n = -1;
+}
+
+/* 1 if kit n's blocks differ from what core last saw (and keeps them), 0 if not or
+ * if they are new to it */
+static int kit_sync(int n)
+{
+    static uint8_t now[ROOM_MAX];
+    int differ = 0;
+    pack(n, now);
+    for (uint32_t i = 0; i < KIT_ROOM; i++)
+        if (kit_seen[i] != now[i]) {
+            kit_seen[i] = now[i];
+            differ = 1;
+        }
+    if (kit_seen_n != n) {
+        kit_seen_n = n;
+        return 0;
+    }
+    return differ;
+}
+
+static void kit_serialize(uint32_t project, int n)
+{
+    uint32_t ka = project + KITACTIVE;
+    uint32_t *b = *(uint32_t *volatile *)(ka + KA_MIRRORS), *e = *(uint32_t *volatile *)(ka + KA_MIRRORS + 4);
+    void (*update)(uint32_t, int, uint32_t, void *);
+    if (b == e || !*b || !*(volatile uint32_t *)(ka + KA_KITS))
+        return;
+    update = (void (*)(uint32_t, int, uint32_t, void *))*(volatile uint32_t *)(*(volatile uint32_t *)ka + KA_UPDATE_ARRAY);
+    update(ka, n, *b, 0);
+}
+
+/* ev_tick (UI task, about 30 a second) */
+void core_store_watch(void *ctrl)
+{
+    uint32_t project = *(volatile uint32_t *)PATTERN_OBJ;
+    int changed = 0, n;
+    (void)ctrl;
+    if (!project || proj_busy)
+        return;
+    if (core_projdata[0] && seen_known && proj_sync())
+        changed = 1;
+    n = core_kit_on();
+    if (!core_kitdata[0] || n < 0)
+        kit_forget();
+    else if (kit_sync(n)) {
+        kit_serialize(project, n);
+        changed = 1;
+    }
+    if (changed)
+        project_changed(project);
 }
