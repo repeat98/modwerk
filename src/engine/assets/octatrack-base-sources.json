@@ -152,7 +152,7 @@
   "sdk/machines/octatrack/module-adapters/controller-policy/controller_policy.h": "f8ce1cc49a01e4255a692422e1b525e434befa7007a4fb9c496653fdfac12500",
   "sdk/machines/octatrack/module-adapters/controller-policy/controller_transport.c": "705d1e9244b9732420713afa2c21b767bc217d6c5495891219380dcaf00f3533",
   "sdk/machines/octatrack/module-adapters/controller-policy/controller_transport.h": "d5238e71daa25401efc28e6c39300db04b1860de77abbb845a0d14040b9e8f05",
-  "sdk/machines/octatrack/module-adapters/controller-policy/controller_write_lease.c": "90a75da1cd3d5c20be8ce24030b3d35b483a08ea5df5c03ab6d06f97e9dc62b4",
+  "sdk/machines/octatrack/module-adapters/controller-policy/controller_write_lease.c": "e3cc14513ea23a530e06d364ad4c70f883a82f61733000f2ed5b209660de1246",
   "sdk/machines/octatrack/module-adapters/controller-policy/controller_write_lease.h": "669484e177a193ecdb7c18397a20f0926cc13e0bb09dc208d2b5cc6659012180",
   "sdk/machines/octatrack/module-adapters/controller-policy/controller_write_policy.c": "5036b427f655f57f3eaca6e1816a5bf99c56da6098b0ae912bc03f863a277571",
   "sdk/machines/octatrack/module-adapters/machine_admission.c": "fb551bab034a1b789bb80437967778cd0ca179ac29190f839e7d1ec3892bc862",
