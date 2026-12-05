@@ -46,7 +46,7 @@ Build: revision `50a4c1fc5811`, package `drivebox.mwrm` SHA-256 `c58dbaa439115ad
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../drivebox.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
 | 11 | Agent by hand | unit | passed: on c58dbaa4, Drivebox on T1 FX1, T2 FX2 and T5 FX1 at once (both slots, both cores) while the pattern played: the defaults; every knob at 127 on TUBE; MODE stepped quickly down to CRNCH and up through SAW and METAL. Health after each: 0 stalls, 0 errors, no crash, CPU 685-729. After STOP: stall none recorded, latest entry 39.8 us late (0 in the guard's 80-190 us window). The main and setup pages match the README; every label fits (CRNCH, SAW, METAL, TUBE, MIDF, TIGHT). The sound not judged here (the author's stage). STOP, Part reloaded (working = saved), the trial rolled back | `device try`, `pick:T1:FX1:DRIVEBOX`, `pick:T2:FX2:DRIVEBOX`, `pick:T5:FX1:DRIVEBOX`, `png:`, `health`, `stats`, `stall`, `late`, `reload` | main.png, setup.png, setup-full.png, mode-crnch.png, mode-2.png, mode-3.png |
-| 12 | Submitter's own stage | unit | to do: the author's Keep and power cycle on c58dbaa4 |  |  |
+| 12 | Submitter's own stage | unit | passed, as reported by jrs1717 (5 December 2026): on the flashed base ddb56b72, `device try c58dbaa4 --seconds 60 --accept` (no crash, stall, freeze or skipped track; kept set 21 to 22, only Drivebox added); the setup and main pages captured for the README; Drivebox picked on a track with MODE and GAIN changed, played, the Part saved, a power cycle: "everything survived" | `device try --accept`, `png:` | media/ot-location.png, media/ot-controls.png |
 
 #### Edge cases for this change
 
@@ -67,7 +67,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 | Every knob at 127 | the most drive, EQ and gate at once | step 11 on TUBE; verify.py each mode at its dearest | passed |
 | Silence and the tail | one-poles and the bias can leave a few LSB | verify.py: exact silence in and after a burst, every mode, at the defaults, the dearest, every knob at 0 and SAG and GATE at 127 | passed in dsp_host |
 | DC under a tone | the biased stage and LEVL's clip | fx:audit dc and dc-tone in every mode | passed (limit -45 dBFS); TUBE with SAG 127 leaves -45 to -58 dBFS on loud high tones, recorded |
-| Persistence | knob bytes saved in the Part | step 12 | the author's stage |
+| Persistence | knob bytes saved in the Part | step 12 | passed (the author, after a Part save and a power cycle) |
 
 #### Left for the submitter at their unit
 
@@ -79,7 +79,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package c58dbaa43911, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage not yet.
+Tested on a unit: package c58dbaa43911, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage passed (Keep, Part save, power cycle).
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
 The author's trial of c58dbaa4 before this run (5 December): "Sounds awesome".

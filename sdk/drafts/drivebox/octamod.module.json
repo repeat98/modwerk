@@ -123,7 +123,7 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Not yet run on a unit through the test procedure; earlier builds were heard in RAM trials.",
+      "Tested on one MKII (OS 1.40C, base ddb56b72); not on an MKI.",
       "Driven hard it aliases on high notes, as heavy digital distortion does.",
       "Its worst case is 1.20x stock SPRING REV (the per-channel filtering a voiced distortion needs); four a core fit within a core's budget."
     ],
@@ -152,7 +152,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Verified in dsp_host only: verify.py holds engine.asm to reference.py bit for bit (every mode, every knob, mode changes with and without trig splits, the gate, SAG, two instances, exact silence); test_reference.py 21/21; perf:audit worst 377.9 instructions a sample, 1.20x SPRING REV. Not yet run on a unit through the test procedure; the author heard earlier builds in RAM trials.",
+    "summary": "verify.py holds engine.asm to reference.py bit for bit in dsp_host; test_reference.py 21/21; perf:audit worst 377.9 (1.20x SPRING REV). On the author's MKII (OS 1.40C), package c58dbaa4: test:procedure steps 1-11 passed; the author kept it on the flashed base ddb56b72, played it, saved the Part and power-cycled: everything survived.",
     "hardwareStatus": "untested",
     "evidenceRevision": "3bf61ac09fd5c4deeb8baede822a544b90318733",
     "gates": [
