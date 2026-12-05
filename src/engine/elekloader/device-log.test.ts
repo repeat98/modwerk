@@ -163,6 +163,16 @@ describe('the unit’s diagnostics log, version 2', () => {
     expect(upload({ count: 1, reason: 1, ticks: 2, packets })).toThrow()
     expect(upload({ ...stall, live: Array(16).fill(0) })).toThrow()
   })
+  it('reads a Digitone II log, which pages the whole image with no record after the log, and not the log alone', () => {
+    // sdk/machines/digitone-ii/elekloader/base/diag.c: LOG pages DIAG_IMAGE_BYTES (log, crash, stall, trace), the
+    // records zero. On a unit (5 December 2026) a base that paged only the log (6,148 bytes) could not be read.
+    const image = 6148 + 180 + 456 + 520, whole = log2(() => {})
+    const parsed = parseDeviceLog(whole.slice(0, image))
+    expect(parsed?.version).toBe(2)
+    expect(parsed?.crash).toBeUndefined()
+    expect(parsed?.stall).toBeUndefined()
+    expect(parseDeviceLog(whole.slice(0, 6148))).toBeUndefined()
+  })
   it('leaves the records out when their magic is missing', () => {
     const parsed = parseDeviceLog(log2(() => {}))!
     expect(parsed.crash).toBeUndefined(); expect(parsed.stall).toBeUndefined(); expect(parsed.loads).toEqual([])
