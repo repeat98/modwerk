@@ -25,7 +25,7 @@ The steps of [the test procedure](../TEST_PROCEDURE.md), in its order. The runne
 | 8 | Soak | not run | there is no soak for the Digitone II. The nearest is the host that sends without reading, 60 s with the pattern playing (below) |
 | 9 | Cost on the unit | not run | there is no price tool for the Digitone II. The only load figures are the UI ticks and frame counter read during the floods (below) |
 | 10 | Put back | run, by hand | after the RAM boots, a power cycle brought the flashed base back (`boot 0`, its own HELLO); the loader's removal left no module live; the person's YES at the last prompt flashed the same image again, and the base came back armed |
-| 11 | Agent by hand | run | screenshots over the link (`screen --png`) of each prompt and page the rows name. Audio: the unit's USB audio during a control flood, later the same day (below) |
+| 11 | Agent by hand | run | screenshots over the link (`screen --png`) of each prompt and page the rows name. Audio: the unit's USB audio during a control flood and during a RAM boot, later the same day (below) |
 | 12 | Submitter's own stage | run | the developer flashed, power-cycled, pressed YES and NO at the prompts and saw the unit freeze during the large flood. Listening: chords on this package with Voice Spread sounded good to the developer (below) |
 
 ## Run without a person at the unit
@@ -43,7 +43,7 @@ The steps of [the test procedure](../TEST_PROCEDURE.md), in its order. The runne
 | #1821 | `ramboot` of the image, four times in a row (three of them from a RAM-booted base) | each `boot 1` with CRC `f0aebc69`, about 30 s each with the upload. `bootdiag`: MWBT and its check word, the marks `4d57001d` and stage 6 (the container copied). On two runs the host tool ended with rtmidi's `InvalidPortError` while it waited after the reset; the RAM boot itself had gone through each time. Fixed in the tool, host only (`19eab8081`) |
 | #1821 | a RAM boot whose boot gate fails: the unpacked CRC one bit off | status 0, then `boot 8` (the unpacked image was wrong, so a reset to the flashed OS): the flashed base came back with its own HELLO, and nothing was written |
 | #1821 | at UPGRADE OS NOW?, `ramboot` with a container CRC that does not match the staged upload | status 7, and the prompt still waits (screenshot). A correct `ramboot` then answered it from RAM (`boot 1`, about 22 s), with nothing flashed |
-| #1821 | the CRC over the full 1.9 MB container | the status 7 reply came after 0.22 s, the OK after 0.39 s. While UPGRADE OS NOW? waits, stock's frame counter already stands still. The sound during the CRC was not measured (below) |
+| #1821 | the CRC over the full 1.9 MB container | the status 7 reply came after 0.22 s, the OK after 0.39 s. While UPGRADE OS NOW? waits, stock's frame counter already stands still. The sound, measured later on 5 December on a flashed development base that carries this stack and two follow-ups (the reboot, #2685, and the store fix, #2684; its RAM boot code is this stack's): with the pattern playing, the unit's USB audio (inputs 0/1, the main out) recorded on the host had trigs until 3.46 s, and `ramboot` had started the upload, through stock's OS upload path, at 2.9 s. Silence from then until about 30 s, when the unit reset into the RAM-booted OS; the CRC at UPGRADE OS NOW? comes at the end of that silence. Sound again after the RAM boot. So stock stops the sound as soon as an OS upload begins, well before the prompt: nothing plays during the CRC, however long it runs, and the link adds no silence of its own beyond stock's upload |
 | #1842 | a trial, rolled back after 5 s | one module live during it, none after |
 | #1842 | a trial kept, with `--base` naming the build's `.identity` | kept; `corner_dot`'s 3x3 dot in the screen's corner, which was empty before |
 | #1842 | the kept module's removal, kept | none live |
@@ -72,11 +72,11 @@ The same image, after a power cycle (link armed). Each row's upload is the same 
 
 ## Listening
 
-The developer listened to four Voice Spread chords on this package linked with Voice Spread (`9ce8ff19`, `.syx` `ef14a48c…`) and said "es hat sich gut angehört" (it sounded good). This stack changes no sound path. Its own sound was not judged apart from that: normal playback during the session, and the flood measurement above.
+The developer listened to four Voice Spread chords on this package linked with Voice Spread (`9ce8ff19`, `.syx` `ef14a48c…`) and said "es hat sich gut angehört" (it sounded good). This stack changes no sound path. Its own sound was not judged apart from that: normal playback during the session, and the flood and RAM boot measurements above.
 
 ## Not yet
 
-- **The sound during the RAM boot's CRC at UPGRADE OS NOW?** (stock's frame counter already stands still while the prompt waits) and during a loader trial: not listened to or measured.
+- **The sound during a loader trial:** not listened to or measured.
 - **The 3.5 million flood's own audio:** not recorded. The measurement ran on the 250,000 control.
 
 ## Not tested
