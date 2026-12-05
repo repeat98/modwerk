@@ -60,7 +60,7 @@ class Constants(unittest.TestCase):
 
     def test_engine_carries_the_same_hex(self):
         text = (HERE / "engine.asm").read_text().lower()
-        words = {R.KD, R.SUST_G2, R.SUST_KH, R.VOL_TOP}
+        words = {R.KD, R.SUST_G2, R.SUST_KH, R.VOL_TOP, R.TK, R.KO, R.M_FLOOR}
         for table in R.MODES.values():
             words |= {w for w in table.values() if w}
         for w in words:
@@ -89,30 +89,29 @@ class Constants(unittest.TestCase):
 class Behaviour(unittest.TestCase):
     def test_silence_in_silence_out(self):
         z = [0] * N
-        for mode in range(3):
-            for row in (knobs(mode), R.DEAREST[:6] + (mode,), (0,) * 6 + (mode,)):
+        for mode in range(4):
+            for row in (knobs(mode), R.DEAREST[:6] + (mode, 127), (0,) * 6 + (mode, 0)):
                 l, r, _ = R.render(z, z, {0: row})
                 self.assertFalse(any(l + r), (mode, row))
 
     def test_a_tail_settles_to_exact_silence(self):
         x = tone(220, 0.5, 4410) + [0] * (int(R.FS) * 2)
-        for mode in range(3):
-            l, r, _ = R.render(x, x, {0: R.DEAREST[:6] + (mode,)})
+        for mode in range(4):
+            l, r, _ = R.render(x, x, {0: R.DEAREST[:6] + (mode, 127)})
             self.assertFalse(any(l[-int(R.FS) // 2:] + r[-int(R.FS) // 2:]), mode)
 
     def test_every_mode_distorts_and_more_with_dist(self):
         x = tone(441, 0.06)
-        for mode in range(3):
+        for mode in range(4):
             lo = thd(R.render(x, x, {0: knobs(mode, dist=0)})[0])
             hi = thd(R.render(x, x, {0: knobs(mode, dist=127)})[0])
             self.assertGreater(hi, 0.2, mode)
             self.assertGreater(hi, lo, (mode, lo, hi))
 
     def test_vol_is_a_fourth_power_taper(self):
-        # VOL 64 was matched to the dry level by ear on the author's unit (12 dB under the old square law);
-        # VOL 127 is (127/64)^4 above it, about +23.8 dB.
-        x = tone(220, 0.25)
-        for mode in range(3):
+        # VOL 127 is (127/64)^4 above VOL 64, about +23.8 dB (a quiet track, so neither clips at full scale).
+        x = tone(220, 0.01)
+        for mode in range(4):
             lo = rms(R.render(x, x, {0: knobs(mode, dist=64, vol=64)})[0][N // 2:])
             hi = rms(R.render(x, x, {0: knobs(mode, dist=64, vol=127)})[0][N // 2:])
             self.assertAlmostEqual(20 * math.log10(hi / lo), 80 * math.log10(127 / 64), delta=0.5)
@@ -124,12 +123,70 @@ class Behaviour(unittest.TestCase):
 
     def test_tone_brightens(self):
         x = [((i * 2654435761) % 4093) * 2000 - 4093000 for i in range(N)]
-        for mode in range(3):
+        for mode in range(4):
             dark = R.render(x, x, {0: knobs(mode, tone=0)})[0][N // 2:]
             bright = R.render(x, x, {0: knobs(mode, tone=127)})[0][N // 2:]
             d = rms([b - a for a, b in zip(dark, dark[1:])]) / rms(dark)
             b = rms([b - a for a, b in zip(bright, bright[1:])]) / rms(bright)
             self.assertGreater(b, d, mode)
+
+    def test_vol_64_follows_the_track(self):
+        # 0.2.0: at the defaults the fuzz sits within 3 dB of the dry track from -14 to -6 dBFS in every mode
+        # (0.1.0 fell 8 to 22 dB under a loud track), and VOL 64 still meets a quiet one as before
+        n = 16 * 1400
+        for amp in (0.2, 0.5):
+            x = tone(110, amp, n)
+            for mode in range(4):
+                y = R.render(x, x, {0: knobs(mode)})[0]
+                db = 20 * math.log10(rms(y[n // 2:]) / rms(x[n // 2:]))
+                self.assertLess(abs(db), 3, (amp, mode, db))
+
+    def test_the_follower_falls_slowly(self):
+        # a note's decay inside a phrase keeps its sustain: after the input stops, the follower takes over
+        # half a second to fall by half
+        m = R.Model()
+        x = tone(110, 0.5, 16 * 800)
+        for b in range(0, len(x), 16):
+            m.call([(v, v) for v in x[b:b + 16]], R.pblock(knobs(0)))
+        top = m.x[0x43]
+        for _ in range(int(R.FS * 0.5 / 16)):
+            m.call([(0, 0)] * 16, R.pblock(knobs(0)))
+        self.assertGreater(m.x[0x43], top // 2)
+
+    def test_sust_band_limit_narrows_with_dist(self):
+        k = [R.s24(R.MODES[0][R.B0]) + R.s24(R.MODES[0][R.B1]) * d for d in (0, 1)]
+        self.assertGreater(k[0], k[1])
+
+    def test_sput_0_is_the_fuzz_as_before_and_127_breaks_a_decay_up(self):
+        n = 16 * 2700
+        x = [round(v * math.exp(-3 * i / n)) for i, v in enumerate(tone(220, 0.4, n))]
+        for mode in range(4):
+            off = R.render(x, x, {0: knobs(mode, sput=0)})[0]
+            on = R.render(x, x, {0: knobs(mode, sput=127)})[0]
+            tail = slice(3 * n // 4, n)
+            quiet = lambda y: sum(1 for v in y[tail] if abs(v) < R.Q // 1000) / (n // 4)  # noqa: E731
+            self.assertLess(quiet(off), 0.05, mode)
+            self.assertGreater(quiet(on), 0.5, mode)
+
+    def test_octv_rings_an_octave_up(self):
+        # a clean-ish input through OCTV has more energy at twice the frequency than SUST or VINT give it
+        x = tone(441, 0.05)
+        def ratio(mode):
+            y = R.render(x, x, {0: knobs(mode, dist=0, tone=127)})[0][-4400:]
+            mag = lambda h: math.hypot(sum(v * math.cos(2 * math.pi * h * i / 100) for i, v in enumerate(y)),  # noqa: E731
+                                       sum(v * math.sin(2 * math.pi * h * i / 100) for i, v in enumerate(y)))
+            return mag(2) / mag(1)
+        self.assertGreater(ratio(3), 2 * max(ratio(0), ratio(1)))
+
+    def test_octv_starts_clean_at_a_swap(self):
+        m = R.Model()
+        x = tone(110, 0.5, 16 * 300)
+        for b in range(0, len(x), 16):
+            m.call([(v, v) for v in x[b:b + 16]], R.pblock(knobs(3)))
+        self.assertNotEqual(m.x[0x0c], 0)
+        m.x[0x40] = 0
+        m.mode()
+        self.assertEqual((m.x[0x0c], m.x[0x0d], m.x[0x1c], m.x[0x1d]), (0, 0, 0, 0))
 
 
 if __name__ == "__main__":

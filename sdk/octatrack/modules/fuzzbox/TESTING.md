@@ -2,7 +2,37 @@
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
-## In dsp_host (no firmware, no unit)
+## 0.2.0-experimental (5 December 2026)
+
+What changed: VOL follows the track's level (a peak follower scales it, so 64 stays about the dry level from quiet to loud tracks); a fourth voicing, OCTV (a full-wave rectifier into one stage, an octave up); SPUT on the setup page (a dead zone before the gain, relative to the track's level, so decays break up); SUST's band-limit narrows from 9 kHz to 3.5 kHz as DIST rises (it was a fixed 7 kHz); VOL now runs before the DC blocker. The author chose all four improvements; none has been heard yet.
+
+### In dsp_host
+
+macOS, Octabam's `dsp_asm` and `dsp_host`, `sdk/octatrack/tools/dsp_gate.py` 4c33a6ac.
+
+- `python3 -B verify.py`: every gate passes. Bit for bit against `reference.py` in all four modes at the defaults and the dearest setting, every knob (SPUT included) swept in each mode, MODE changed through all four while playing, with and without a trig split every block, the level follower on a loud stretch then a quiet one in each mode, SPUT 127 on a decaying tone in OCTV, a trig split every block in SUST and OCTV, a knob word with an LFO's fraction bits, MODE words with SPUT's byte and the low byte set, garbage state before init, two seeds, two instances. Exact silence in and after a burst in every mode at the defaults, the dearest setting (SPUT 127) and every knob at 0.
+- `python3 -B test_reference.py`: 18 of 18 (the earlier tests in all four modes, plus: VOL 64 within 3 dB of the dry track at -14 and -6 dBFS in every mode; the follower takes over half a second to fall by half; SUST's band-limit narrows with DIST; SPUT 0 leaves a decay whole and SPUT 127 silences most of its last quarter; OCTV puts more than twice SUST's or VINT's energy at the octave; OCTV's high-pass starts clean at every swap).
+- Level against the dry track at the defaults, the model on a 110 Hz tone (0.1.0 in brackets): -14 dBFS SUST +0.0 (-14.6), VINT -0.1 (-8.4), CLIP -0.1 (-8.7), OCTV -0.2; -6 dBFS SUST +0.0 (-22.5), VINT +0.1 (-16.2), CLIP +0.2 (-16.3), OCTV +0.4. A quiet track (-26 dBFS) keeps 0.1.0's level (the makeup's floor).
+- `python3 -B perf.py`, then `npm run perf:audit -- check evidence/performance.json --stamp`: static 343 words; measured unsplit SUST 338.1, OCTV 304.6, VINT and CLIP 270.4-270.6; worst 350.0 (SUST, a split of 1 frame); stress clean (eight instances, per-core peaks 1,390.4 and 1,373.4, 0 clobbers, 0 stray writes). 1.11x SPRING REV (314.19), 1.06x DJ EQ (330.94); 0.1.0 was 310.1.
+- `npm run fx:audit` (`python3 -B verify.py --fx-audit PLAN RENDERS --mode N`, the dearest setting: DIST, TONE, VOL, MIX and SPUT at 127):
+
+| Mode | Idle | DC alone / under a tone | Aliasing, 1.1 / 2.7 / 5.3 / 9.1 kHz at -12 dBFS |
+|---|---|---|---|
+| SUST | digital silence | none / -76.3 dBFS | -20.1 / -12.4 / -9.1 / -4.8 dBc |
+| VINT | digital silence | none / -66.8 dBFS | -21.6 / -16.5 / -12.6 / -7.0 dBc |
+| CLIP | digital silence | none / -65.7 dBFS | -21.2 / -16.4 / -11.4 dBc / (the tone is above CLIP's band at TONE 127 and DIST 127) |
+| OCTV | digital silence | none / -64.1 dBFS | not meaningful: OCTV's output has almost no energy at the input's frequency, which the audit measures against |
+
+- Idle and DC pass in every mode. Aliasing exceeds the audit's -60 dBc default, as 0.1.0's did; SUST's at 1.1 kHz is about 6 dB lower than 0.1.0's (-14.4 dBc), from the narrower band-limit at full DIST.
+- At VOL 127 on these tones the wet signal reaches full scale and is limited there in every mode (thousands of samples a tone): VOL 127 is about 24 dB above the dry level, and the follower now brings loud input up to that. Below about VOL 80 on a loud track it stays under full scale.
+
+### On the unit
+
+Not yet run: 0.2.0 has not been tried, priced or put through the test procedure on a unit.
+
+## 0.1.0-experimental
+
+### In dsp_host (no firmware, no unit)
 
 30 November 2026, macOS, Octabam f7d7290's `dsp_asm` and `dsp_host` (`npm run upstream:tools`, `make setup-mac`), `sdk/octatrack/tools/dsp_gate.py` 4c33a6ac.
 
@@ -10,7 +40,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 - `python3 -B test_reference.py`: 12 of 12 passed (constants against their formulas, the model's silence, tails, harmonic distortion rising with DIST, VOL's fourth-power taper, MIX 0 within 1 LSB of dry, TONE brightening).
 - Cycle meter at the dearest setting, executed instructions a sample: SUST 300.8, VINT 233.1, CLIP 233.1 (re-run after every change; 33 of 33 each time).
 
-## On the unit
+### On the unit
 
 30 November 2026, the author's Octatrack (OS 1.40C, Modwerk base ddb56b72, 24 kept modules), each build tried as a RAM trial with `npm run module:dev -- fuzzbox --socket /tmp/modwerk-share.sock --cycles 301 --cycles-kind executed --state 80 --buffer 0` through `npm run device -- serve --share`, rolled back after each (inventory read before and after: the same 24 modules).
 
@@ -19,11 +49,11 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 - The agent saw FX1: Fuzzbox on the unit's screen (USB screenshot) with DIST, TONE, VOL and MIX.
 - The test procedure ran afterwards on a development twin: below.
 
-## Test procedure on the unit
+### Test procedure on the unit
 
 30 November 2026, the author's Octatrack (OS 1.40C), RAM-booted on development twin `117eb07f` of base `ddb56b72`, built from this checkout (`build_core.py --dev` with the beta flags) and the author's own OS 1.40C file. Two beta flags were left out because the development build did not fit a flash slot with them (853,044 and 852,360 bytes against 851,712): `--usb-input` and `--stream-channel`; Fuzzbox uses neither, and the guide's own twin set leaves both out. Test bank: scratch project "Mang112 95", bank A, Part 1, patterns A01-A04 as TEST_PROCEDURE.md asks, PROG CH RECV and TRANSP RECV on, AUTO channel 11; the soak's USB MIDI through `scripts/octatrack-midi-bridge.py`.
 
-### Test procedure: fuzzbox 0.1.0, 2026-11-30
+#### Test procedure: fuzzbox 0.1.0, 2026-11-30
 
 Build: revision `705d7620edd3`, package `fuzzbox.mwrm` SHA-256 `091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae`. `npm run test:procedure -- fuzzbox --package PKG --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --scene 'Mang112 95 bank A, Part 1, stopped (test bank)' --price-base 'twin 117eb07f of ddb56b72 (no usb-input, no stream-channel)' --out procedure`, 528 s. Emulator results are not hardware evidence; only what ran on the unit is.
 
@@ -42,7 +72,7 @@ Build: revision `705d7620edd3`, package `fuzzbox.mwrm` SHA-256 `091ab5ac90a10cf5
 | 11 | Agent by hand | unit | done: see "By hand" below |  |  |
 | 12 | Submitter's own stage | unit | to do |  |  |
 
-### The release evidence: the shipped package, 1 December 2026
+#### The release evidence: the shipped package, 1 December 2026
 
 The record above tested the development build 091ab5ac under the version string 0.1.0. The qualification record comes from a run on the package that ships at 0.1.0-experimental: `npm run test:procedure -- fuzzbox --package fuzzbox.mwrm` with the package `octatrack:module-packages` built for the listed module (SHA-256 091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae, the same bytes as that development build), revision 5d837b32 with a clean tree, the same twin, test bank and soak settings. Steps 1, 3, 4 and 6-10 passed; 2 and 5 not run as above.
 
@@ -98,7 +128,7 @@ Three 120-s trials of the same package, driven by the agent through the twin's d
 
 For the pull request: Tested on a unit: package 091ab5ac90a1, Octatrack OS 1.40C on development twin 117eb07f of base ddb56b72, test:procedure steps 6, 7, 8, 9, 10 passed and step 11 by hand; the developer's stage: listening, Keep and power cycle done (below).
 
-## The author's stage (stage 2)
+### The author's stage (stage 2)
 
 30 November 2026, the author's Octatrack on its flashed base ddb56b72 (OS 1.40C), package SHA-256 091ab5ac90a1 (source 705d7620, the build the procedure ran):
 
@@ -107,11 +137,11 @@ For the pull request: Tested on a unit: package 091ab5ac90a1, Octatrack OS 1.40C
 - Observed by the agent after that power cycle: base ddb56b72, 25 modules restored from the card (card set 1, 25 saved, 25 live), Fuzzbox among them (handle 26).
 - Not done: the release run `npm run device:qualify -- --keeps-ok` (it Keeps each install and removal) and Fuzzbox removed while a saved Part still names it.
 
-## Stock flows
+### Stock flows
 
 Not tested. List the stock flows you compared with and without the module (docs/module-guides/README.md, Leave stock flows alone).
 
-## Sound quality
+### Sound quality
 
 `npm run fx:audit` on renders from `dsp_host` of the final build (`python3 -B verify.py --fx-audit PLAN RENDERS --mode N`, the dearest setting: DIST, TONE, VOL and MIX at 127), 1 December 2026, in all three modes.
 
@@ -125,7 +155,7 @@ Not tested. List the stock flows you compared with and without the module (docs/
 - Aliasing exceeds the audit's -60 dBc default in every mode: a fuzz driven this hard turns a tone into a near-square wave whose harmonics fold back at 44.1 kHz. A float prototype found 2x oversampling worth only 7-9 dB for about +80-100 instructions a sample, and cheaper changes 0-6 dB; the author heard it on the unit and judged it acceptable, so none was added. The figures are recorded here and in the README.
 - SUST at VOL 127 (12 dB above the dry level) reaches full scale, and its tone blend overshoots on a tone's edges, so the final store limits those samples: the store saturates, it does not wrap. It is the effect's top output level; at VOL 64 nothing reaches the limit.
 
-## Performance
+### Performance
 
 `npm run perf:audit -- check evidence/performance.json --stamp` (the numbers from `python3 -B perf.py`, 1 December 2026):
 

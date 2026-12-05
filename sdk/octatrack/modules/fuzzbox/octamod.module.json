@@ -3,7 +3,7 @@
   "id": "fuzzbox",
   "key": "FUZZBOX",
   "name": "Fuzzbox",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "category": "effects",
   "author": {
     "github": "jrs1717",
@@ -32,21 +32,21 @@
       "name": "DIST",
       "default": 64,
       "count": 128,
-      "doc": "Fuzz amount: how hard the signal is driven into the clipper. Its range differs per mode; in CLIP it also narrows the bandwidth before the clipper as it rises.",
+      "doc": "Fuzz amount: how hard the signal is driven into the clipper. Its range differs per mode; in SUST and CLIP it also narrows the bandwidth before the clipper as it rises.",
       "labels": null
     },
     {
       "name": "TONE",
       "default": 64,
       "count": 128,
-      "doc": "Dark to bright. In VINT and CLIP a high-cut filter; in SUST a blend from a low-pass into a high-pass, so the middle scoops the mids.",
+      "doc": "Dark to bright. In VINT, CLIP and OCTV a high-cut filter; in SUST a blend from a low-pass into a high-pass, so the middle scoops the mids.",
       "labels": null
     },
     {
       "name": "VOL",
       "default": 64,
       "count": 128,
-      "doc": "The fuzz's output level: 64 sounds about as loud as the dry track, 127 is about 12 dB louder and just under full scale, 0 is silent fuzz.",
+      "doc": "The fuzz's output level, following the track: 64 sounds about as loud as the dry track whether it is quiet or loud (it settles over about a second); higher is louder, limited at full scale; 0 is silent fuzz.",
       "labels": null
     },
     {
@@ -59,13 +59,21 @@
     {
       "name": "MODE",
       "default": 0,
-      "count": 3,
-      "doc": "SUST: two stages, long sustain, scooped tone. VINT: one biased stage, warm and touch-sensitive. CLIP: band-limited high gain into a hard knee, tight. A change fades the fuzz out and back in (about 40 ms).",
+      "count": 4,
+      "doc": "SUST: two stages, long sustain, scooped tone. VINT: one biased stage, warm and touch-sensitive. CLIP: band-limited high gain into a hard knee, tight. OCTV: the wave folded over before one stage, ringing an octave up. A change fades the fuzz out and back in (about 40 ms).",
       "labels": [
         "SUST",
         "VINT",
-        "CLIP"
+        "CLIP",
+        "OCTV"
       ]
+    },
+    {
+      "name": "SPUT",
+      "default": 0,
+      "count": 128,
+      "doc": "Sputter: the quiet part of each wave is cut away before the fuzz, so decays break up into spits and choke. 0 is off; it works the same at any track level.",
+      "labels": null
     }
   ],
   "compatibility": {
@@ -77,7 +85,7 @@
     "uiClaims": [],
     "limitations": [
       "Analog BD currently requires stock DSP effects; Fuzzbox is declared incompatible with it like other custom DSP effects.",
-      "SUST costs about 301 executed DSP instructions a sample in dsp_host (VINT and CLIP about 233), against about 262 for stock SPRING REV. On the author's MKII it cost 0 % of a frame at rest and in use, and about 9.5 % of a DSP core in use (device:price)."
+      "SUST costs at most 350 executed DSP instructions a sample in dsp_host (VINT and CLIP 283, OCTV 317), 1.11x stock SPRING REV's worst. 0.1.0 cost 0 % of a frame at rest and in use on the author's MKII; 0.2.0 is not yet measured on a unit."
     ],
     "effectId": 10
   },
@@ -134,8 +142,8 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on the shipped package 091ab5ac passed steps 6-10 (seven instances admitted at once, 12 Part switches, a 120 s soak, the price and curve), by-hand checks of every screen, then kept beside 24 modules on the flashed base and through a Part save and power cycle. verify.py is bit-exact against reference.py in dsp_host; perf:audit worst 310.1 instructions a sample.",
-    "hardwareStatus": "reported",
+    "summary": "0.2.0: verify.py holds engine.asm to reference.py bit for bit in dsp_host (four modes, SPUT, the level follower, mode changes with trig splits); test_reference.py 18/18; perf:audit worst 350.0 instructions a sample (1.11x SPRING REV). Not yet run on a unit; 0.1.0 passed the test procedure on the author's MKII and survived a Keep and power cycle.",
+    "hardwareStatus": "untested",
     "evidenceRevision": "5d837b32044efedb774bc77d6ba9d05e9f14e6ab",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",

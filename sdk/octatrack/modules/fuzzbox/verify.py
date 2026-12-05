@@ -4,7 +4,7 @@
     python3 -B verify.py                              (needs the DSP tools; a few minutes)
     python3 -B verify.py --fx-audit PLAN RENDERS      (renders npm run fx:audit -- plan PLAN at the dearest
                                                        setting into RENDERS, for npm run fx:audit -- check)
-    python3 -B verify.py --fx-audit PLAN RENDERS --mode N   (the same in mode N: 0 SUST, 1 VINT, 2 CLIP)
+    python3 -B verify.py --fx-audit PLAN RENDERS --mode N   (the same in mode N: 0 SUST, 1 VINT, 2 CLIP, 3 OCTV)
 
 No firmware is read: the harness is sdk/octatrack/tools/dsp_gate.py, a synthetic image and dsp_host. Knobs
 arrive as value << 16; MODE is slot 6, in bits 16-23 of r6+$c. What this cannot see: the composed image, the
@@ -57,7 +57,7 @@ def rows_over_ranges(mode):
     base = with_mode(R.DEFAULTS, mode)
     dear = with_mode(R.DEAREST, mode)
     rows, block = {0: base}, 10
-    for slot in (0, 1, 2, 3):
+    for slot in (0, 1, 2, 3, 7):
         for value in (0, 127, 64):
             row = list(base)
             row[slot] = value
@@ -72,7 +72,7 @@ def rows_mode_changes():
     """MODE changed while playing: each pair of modes, held long enough for the fade to finish, and once
     changed back before the fade reaches zero."""
     rows, block = {0: with_mode(R.DEFAULTS, 0)}, 20
-    for mode in (1, 2, 0, 2, 1, 0):
+    for mode in (1, 2, 3, 0, 3, 2, 1, 0):
         rows[block] = with_mode(R.DEFAULTS, mode)
         block += 120
     rows[block] = with_mode(R.DEFAULTS, 2)
@@ -125,19 +125,30 @@ def main():
         long_n = 16 * 900
         ll, lr = G.noise(long_n, 0.5, 4), G.noise(long_n, 0.5, 5)
         same("2 MODE changed while playing: the fade and the swap", G.Instance(ll, lr, rows=rows_mode_changes()))
+        same("2 MODE changed with a trig split every block", G.Instance(ll, lr, rows=rows_mode_changes()), split=5)
+        loud = [round(v * 0.9) for v in G.tone(110, 0.9, long_n)]
+        quiet = G.tone(110, 0.03, long_n)
+        same("2 the follower on a loud track, then a quiet one (each mode)", G.Instance(loud[:long_n // 2] + quiet[long_n // 2:], ll,
+             rows={0: with_mode(R.DEFAULTS, 0), 200: with_mode(R.DEFAULTS, 1), 400: with_mode(R.DEFAULTS, 2), 600: with_mode(R.DEFAULTS, 3)}))
+        same("2 SPUT 127 on a decaying tone (OCTV)", G.Instance([round(v * (1 - i / long_n)) for i, v in enumerate(loud)], lr,
+             knobs=with_mode(R.DEAREST, 3)))
         rows = rows_over_ranges(0)
         same("2 a trig split every block", G.Instance(nl, nr, rows=rows), split=5)
+        same("2 a trig split every block (OCTV)", G.Instance(nl, nr, rows=rows_over_ranges(3)), split=5)
         word = (R.DEFAULTS[0] << 16) | 0xb700
         same("2 a knob word with an LFO's fraction bits", G.Instance(nl, nr, knobs=R.DEFAULTS),
              pwords=[(0, 0, word)], raw={0: word})
         mword = (1 << 16) | 0x5a00
-        same("2 a MODE word with companion bits set", G.Instance(nl, nr, knobs=R.DEFAULTS),
+        same("2 a MODE word with SPUT's byte set", G.Instance(nl, nr, knobs=R.DEFAULTS),
+             pwords=[(0, 0xc, mword)], raw={0xc: mword})
+        mword = (3 << 16) | 0x7fff
+        same("2 OCTV with SPUT 127 and the low byte set", G.Instance(nl, nr, knobs=R.DEFAULTS),
              pwords=[(0, 0xc, mword)], raw={0xc: mword})
         same("2 garbage state before init", G.Instance(nl, nr, rows=rows), dirty=0x5a5a5a)
         gate.two_seeds("2 the same output from state filled with two seeds: nothing read before it is written",
                        asm, [G.Instance(nl, nr, rows=rows_mode_changes()),
-                             G.Instance(t, nl, knobs=with_mode(R.DEAREST, 2))])
-        ka, kb = with_mode(R.DEFAULTS, 1), with_mode(R.DEAREST, 2)
+                             G.Instance(t, nl, knobs=with_mode(R.DEAREST, 3))])
+        ka, kb = with_mode(R.DEFAULTS, 1), with_mode(R.DEAREST, 3)
         a, b = G.run(asm, [G.Instance(nl, nr, knobs=ka), G.Instance(t, t, knobs=kb)]).outputs
         gate.same("2 two instances: the first", a, R.render(nl, nr, {0: ka})[:2])
         gate.same("2 two instances: the second", b, R.render(t, t, {0: kb})[:2])
@@ -145,7 +156,7 @@ def main():
         # 3. silence
         z = [0] * n
         for mode, word in enumerate(R.MODE_NAMES):
-            for name, knobs in (("defaults", R.DEFAULTS), ("dearest", R.DEAREST), ("every knob at 0", (0,) * 7)):
+            for name, knobs in (("defaults", R.DEFAULTS), ("dearest", R.DEAREST), ("every knob at 0", (0,) * 8)):
                 (l, r), = G.run(asm, [G.Instance(z, z, knobs=with_mode(knobs, mode))], tag="zero").outputs
                 gate(f"3 {word}: silence in, silence out at {name}", not any(l + r))
             m = G.FS * 2

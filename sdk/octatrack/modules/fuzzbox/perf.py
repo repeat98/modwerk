@@ -6,11 +6,11 @@
 
 static    the words SUST's per-sample loop executes, from the assembled listing: the loop body, fz_glide and
           fz_sust twice (one a channel), priced as sdk/octabam/tools/build/cycle_count.py prices straight-line
-          code, one cycle a word. Both callees are straight-line with one rts. VINT and CLIP run fz_one instead,
-          which is shorter, so SUST is the floor's worst mode.
+          code, one cycle a word. Both callees are straight-line with one rts. VINT and CLIP run fz_one and OCTV fz_oct
+          instead, both shorter, so SUST is the floor's worst mode.
 measured  executed instructions a sample from dsp_host's meter, one instance on verify.py's synthetic image:
           the defaults, the dearest setting in each mode and a moving pattern (DIST, TONE, VOL, MIX swept by
-          triangles, MODE stepped through its three values, everything jumped every 37 blocks), each unsplit
+          triangles, MODE stepped through its four values, everything jumped every 37 blocks), each unsplit
           and with a trig split at every position 1-15.
 stress    eight instances, four a core, each on its own stem (bursts, a full-scale square, a sweep, noise,
           impulses, DC steps, silence, a chord), all twelve parameter words given a new value every block,
@@ -48,19 +48,19 @@ def static(asm):
 
 
 def moving(blocks, seed=1, every_slot=False):
-    """DIST, TONE, VOL and MIX swept by triangles a quarter turn apart, MODE stepped 0-1-2 every 64 blocks,
+    """DIST, TONE, VOL, MIX and SPUT swept by triangles, MODE stepped 0-1-2-3 every 64 blocks,
     everything jumped at random every 37 blocks; every_slot also gives the slots the module does not read a
     new random value every block."""
     rnd = random.Random(seed)
     rows = {}
     for b in range(blocks):
         knobs = [127 - abs(((b + 64 * k) % 256) - 128) for k in range(4)]
-        knobs = [min(127, max(0, v)) for v in knobs] + [0, 0, (b // 64) % 3]
+        knobs = [min(127, max(0, v)) for v in knobs] + [0, 0, (b // 64) % 4, min(127, 128 - abs((b % 256) - 128))]
         if b % 37 == 0:
-            knobs = [rnd.randrange(128) for _ in range(4)] + [0, 0, rnd.randrange(3)]
+            knobs = [rnd.randrange(128) for _ in range(4)] + [0, 0, rnd.randrange(4), rnd.randrange(128)]
         if every_slot:
             knobs[4], knobs[5] = rnd.randrange(128), rnd.randrange(128)
-            knobs += [rnd.randrange(128) for _ in range(5)]
+            knobs += [rnd.randrange(128) for _ in range(4)]
         rows[b] = tuple(knobs)
     return rows
 
