@@ -1,0 +1,96 @@
+[
+  {
+    "wait": 3000
+  },
+  {
+    "press": [
+      "YES"
+    ]
+  },
+  {
+    "wait": 2000
+  },
+  {
+    "press": [
+      "NO"
+    ]
+  },
+  {
+    "press": [
+      "AMP"
+    ]
+  },
+  {
+    "wait": 1600
+  },
+  {
+    "encoder": {
+      "name": "F",
+      "delta": -1
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "capture": "perl-main.png"
+  },
+  {
+    "press": [
+      "PUSH F"
+    ]
+  },
+  {
+    "hold": [
+      "SCENE A"
+    ]
+  },
+  {
+    "wait": 500
+  },
+  {
+    "capture": "native-scene.png"
+  },
+  {
+    "release": [
+      "SCENE A"
+    ]
+  },
+  {
+    "press": [
+      "FUNC",
+      "AMP"
+    ]
+  },
+  {
+    "wait": 500
+  },
+  {
+    "press": [
+      "PUSH F"
+    ]
+  },
+  {
+    "encoder": {
+      "name": "C",
+      "delta": 3
+    }
+  },
+  {
+    "wait": 500
+  },
+  {
+    "capture": "perl-setup.png"
+  },
+  {
+    "press": [
+      "NO"
+    ]
+  },
+  {
+    "wait": 500
+  },
+  {
+    "capture": "after-no.png"
+  }
+]

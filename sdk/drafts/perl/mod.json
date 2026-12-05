@@ -1,0 +1,38 @@
+{
+  "id": "perl",
+  "version": "0.2.0-experimental",
+  "title": "PERL",
+  "author": "Endrew",
+  "description": "Private amplitude and spectral envelopes for Octatrack MKII musical audition.",
+  "category": "Performance",
+  "license": "MIT",
+  "device": "octatrack",
+  "os": "1.40C",
+  "sources": [
+    "native_ui.c",
+    "panel.c",
+    "perl.c",
+    "display.c",
+    "freestanding.c"
+  ],
+  "requires": [
+    "core"
+  ],
+  "subscribe": [
+    {
+      "event": "ev_key",
+      "fn": "perl_key",
+      "order": 60
+    },
+    {
+      "event": "ev_enc",
+      "fn": "perl_encoder",
+      "order": 60
+    },
+    {
+      "event": "ev_draw",
+      "fn": "perl_screen",
+      "order": 60
+    }
+  ]
+}

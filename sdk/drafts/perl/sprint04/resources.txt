@@ -1,0 +1,14 @@
+VOL: (instructions, emulator cycle counter) [(2, 0), (86, 0), (875, 0), (826, 0), (936, 0), (890, 0), (890, 0), (890, 0), (522, 0)]
+PASS_DSP: same-value dry, close, halfway reversal, exact full reopening.
+
+active tracks 0 tap calls 132 dumps 198 added instructions per call {0: 165, 84: 33, 86: 33, 88: 33, 89: 33}
+active tracks 2 tap calls 132 dumps 198 added instructions per call {0: 165, 84: 16, 86: 33, 88: 17, 89: 33, 456: 1, 824: 15, 828: 15, 873: 1, 877: 1}
+active tracks 8 tap calls 132 dumps 198 added instructions per call {0: 165, 456: 1, 458: 1, 460: 1, 461: 1, 824: 30, 826: 30, 828: 30, 829: 30, 873: 2, 875: 2, 877: 2, 878: 2}
+
+PASS_DSP gain: 262144 signed words; 10 P words; 114 instructions/16 stereo frames
+PASS_DSP spectral: 30+17 P words; 1094 instructions/16 stereo frames. Six mode/filter combinations, noise, impulse, silence and reversals.
+PASS_DSP autonomous VOL LINEAR: 35 P + 7 X words/track; peak 422 instructions/16 stereo frames; 120 s command reversed at frame 3200048.
+
+Host-stepped interpreter with opcode model, including hardware DO loop bodies:
+ [(2, 6), (86, 317), (876, 2873), (827, 2681), (937, 2941), (891, 2761), (891, 2761), (891, 2761), (523, 1481)]
+PASS_DSP: same-value dry, close, halfway reversal, exact full reopening.

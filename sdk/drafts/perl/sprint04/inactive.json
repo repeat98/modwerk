@@ -1,0 +1,26 @@
+{
+  "control": {
+    "frames": 35321,
+    "peak": 16111,
+    "first": 87,
+    "mismatched_frames": 0,
+    "length_difference": 0,
+    "sha256": "f400866cba2fb90cee531d5feac9c261ff418543cfb2f4c4f4f90691f8a54a9d"
+  },
+  "owner": {
+    "frames": 35321,
+    "peak": 16111,
+    "first": 87,
+    "mismatched_frames": 0,
+    "length_difference": 0,
+    "sha256": "f400866cba2fb90cee531d5feac9c261ff418543cfb2f4c4f4f90691f8a54a9d"
+  },
+  "bound": {
+    "frames": 35314,
+    "peak": 16111,
+    "first": 96,
+    "mismatched_frames": 35227,
+    "length_difference": -7,
+    "sha256": "5face00314cbea03f394c0af1e9d4487c23a3ae01526134109b484ec3548b775"
+  }
+}

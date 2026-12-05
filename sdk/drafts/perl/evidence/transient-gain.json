@@ -1,0 +1,25 @@
+{
+  "test": "Transient AMP parameter record, T1 Flex synthetic 300/350 Hz stem in eight-track project",
+  "stockMainSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
+  "unityBaselineOutputSha256": "bd30687ae375756f9b51d89143d137975200558095609d3608870d856b4ef6ee",
+  "pcmFrames": 819727,
+  "channels": 8,
+  "sampleRateHz": 44100,
+  "probeResults": {
+    "6": {
+      "trials": 4500,
+      "probeExecutionsAtBlock4400": 4423,
+      "outputSha256": "bd30687ae375756f9b51d89143d137975200558095609d3608870d856b4ef6ee",
+      "inputScale": "1/2",
+      "track": 1
+    },
+    "10": {
+      "trials": 4500,
+      "probeExecutionsAtBlock4400": 4423,
+      "outputSha256": "bd30687ae375756f9b51d89143d137975200558095609d3608870d856b4ef6ee",
+      "inputScale": "1/2",
+      "track": 1
+    }
+  },
+  "interpretation": "Both half-value writes ran, with identical mixed output to stock for this fixture. Independent gain not established."
+}

@@ -1,0 +1,11 @@
+import process from "node:process";
+import {readFileSync, writeFileSync} from "node:fs";
+import {resolve, join} from "node:path";
+import {pathToFileURL} from "node:url";
+const [repo, raw, base, out] = process.argv.slice(2);
+const source = path => import(pathToFileURL(join(resolve(repo),path)));
+const {fillBase} = await source("src/engine/elekloader/octatrack-base.ts");
+const {recoverStockDsp} = await source("src/engine/stock-dsp.ts");
+const fills = JSON.parse(readFileSync(base.replace(/\.elemod$/, "-fills.json"), "utf8"));
+const cores = await recoverStockDsp(readFileSync(raw));
+writeFileSync(out,fillBase(readFileSync(base,"utf8"),fills,cores),{flag:"wx"});
