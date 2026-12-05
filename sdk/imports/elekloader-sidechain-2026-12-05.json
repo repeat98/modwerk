@@ -7,7 +7,7 @@
   "mods": [
     {
       "file": "sidechain-0.1.0-experimental-os1.74.elemod",
-      "sha256": "a2cec2714db433fc9ffd815077a3262f9ad7c805c14364de1b4e56ba206d26c0",
+      "sha256": "235ef68ce30cb0ba748ba30aae063cce62ec4b0e9eacae2f5a78590e9ee23b9f",
       "id": "sidechain",
       "version": "0.1.0-experimental",
       "device": "analog-rytm-mk2",
@@ -15,7 +15,7 @@
       "license": "GPL-2.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "b13fb97b9400ad34fcab5112d5872577b203dcba",
+        "commit": "293073cd55977cad5ee9c2251072d41f75dac1f3",
         "path": "sdk/imports/packages/sidechain/sidechain-0.1.0-experimental-os1.74.elemod"
       },
       "title": "Sidechain Shaper",
