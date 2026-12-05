@@ -10,7 +10,7 @@
     dn2_link.py release / disarm     # let go of every key the link holds / and turn the arm off
     dn2_link.py diag [--save F]      # the diagnostics log (the Octatrack's layout): its size, and its bytes into F
     dn2_link.py freeze SECONDS       # armed: the UI stands still that long (audio goes on), to test FREEZE logging
-Keys and turns need SETTINGS > REMOTE CTRL on (it is at every boot); a person at the panel stops them for 3 s.
+Keys and turns need SETTINGS > REMOTE CTRL on (it is at every boot); a person at the panel stops them for about 2 s.
 
 Needs a development base on the unit (npm run machine:base -- digitone-ii --dev) and mido with a MIDI backend.
 The wire format is the Analog Rytm MKII link's (sdk/machines/analog-rytm-mkii/LINK.md)."""

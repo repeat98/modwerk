@@ -56,8 +56,8 @@ not run on a unit yet.
   mw_link_held). Key ids and encoders were read from the panel's own messages on a unit
   ([record](../../../docs/verification/2026-11-19-digitone-ii-link-keys-on-a-unit.md)).
 - **Arm.** SETTINGS > REMOTE CTRL, ON at every boot of a development base. Keys and turns need it; reads do not. A
-  press or turn from a person at the panel refuses the host for about three seconds and lets go of what it held;
-  the YES that turns the row on does not count. OFF stops the host until the next boot.
+  press or turn from a person at the panel refuses the host for about two seconds (60 UI ticks) and lets go of what
+  it held; the YES that turns the row on does not count. OFF stops the host until the next boot.
 - **Diagnostics.** The Octatrack's log ([`diag.c`](elekloader/base/diag.c), its layout `diag.h` byte for byte), so
   the site reads it with `device-log.ts`: a START at each start, a FREEZE when the UI tick stands still five seconds
   while the frame interrupt goes on (1,500 a second, measured), each with the last 16 keys, and a load window every
@@ -66,4 +66,9 @@ not run on a unit yet.
   `log OFF` sends it in parts the unit reads itself; every part carries the log's `seq`. `dn2_link.py diag --save F`
   and the site's `readLog` read part 0, the rest, then part 0 again, and keep the capture only when the header and
   the `seq` stayed the same (no record was written in between), reading again up to three times.
+- **A host that floods.** Stock's MIDI task takes every SysEx before the UI task runs again, so SysEx arriving at full
+  USB speed stands the UI still for as long as it comes in, whoever it is for. On a unit (5 December 2026), 250,000
+  nine-byte messages, about 29,000 a second, stood it still 6.7 s when the link ignored them and 6.8 s when they were
+  link requests. The link drops what its ring cannot hold and answers four a tick; `dn2_link.py` waits for every
+  answer, so it never floods.
 - **Not yet.** The Rytm link's remote YES and RAM boot; the diagnostics' upload from the page.
