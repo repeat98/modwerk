@@ -34,12 +34,12 @@ export async function sendActivityDigests(env: Env, db: Database, now = new Date
   // An approved catch-up needs no new collection day, but still respects any previous digest and the chosen interval.
   const candidates = (await db.prepare(`WITH members AS (SELECT a.id,a.email,COALESCE(p.replies,1) AS replies,COALESCE(p.likes,1) AS likes,COALESCE(p.modules,1) AS modules,COALESCE(p.bugs,1) AS bugs,COALESCE(p.updates,1) AS updates,COALESCE(p.messages,1) AS messages,p.last_digest_at,p.frequency,
     COALESCE(p.last_module_digest_at,'')<=? AND (SELECT CASE WHEN MAX(n.excerpt=?)=1 THEN ? ELSE MIN(n.created_at) END FROM notifications n WHERE n.kind='module_update' AND n.emailed=0 AND n.seen=0
-      AND n.user_id IN (SELECT a.id UNION SELECT d.id FROM users d JOIN auth_accounts g ON g.providerId='github' AND g.accountId=d.github_id WHERE g.userId=a.id AND d.github_id IS NOT NULL))<=? AS updates_due
+      AND n.user_id IN (SELECT a.id UNION SELECT l.developer_id FROM member_developers l WHERE l.member_id=a.id))<=? AS updates_due
     FROM auth_users a JOIN users u ON u.id=a.id LEFT JOIN notification_preferences p ON p.user_id=a.id
     WHERE a.emailVerified=1 AND u.suspended=0 AND u.username IS NOT NULL AND COALESCE(p.email_enabled,1)=1
     AND NOT EXISTS(SELECT 1 FROM social_pending_accounts s WHERE s.user_id=a.id)
     ) SELECT * FROM members a WHERE (a.last_digest_at IS NULL OR a.last_digest_at<=CASE COALESCE(a.frequency,'hours') WHEN 'daily' THEN ? ELSE ? END)
-    AND EXISTS(SELECT 1 FROM notifications n WHERE n.emailed=0 AND n.created_at<=? AND n.kind NOT IN ('post_like','module_like') AND (n.kind<>'module_update' OR a.updates_due=1 OR a.updates=0) AND n.user_id IN (SELECT a.id UNION SELECT d.id FROM users d JOIN auth_accounts g ON g.providerId='github' AND g.accountId=d.github_id WHERE g.userId=a.id AND d.github_id IS NOT NULL))
+    AND EXISTS(SELECT 1 FROM notifications n WHERE n.emailed=0 AND n.created_at<=? AND n.kind NOT IN ('post_like','module_like') AND (n.kind<>'module_update' OR a.updates_due=1 OR a.updates=0) AND n.user_id IN (SELECT a.id UNION SELECT l.developer_id FROM member_developers l WHERE l.member_id=a.id))
     ORDER BY a.last_digest_at IS NOT NULL,a.last_digest_at LIMIT ?`).bind(hoursBefore(now, DIGEST_HOURS.daily), MODULE_UPDATE_CATCHUP, hoursBefore(now, DIGEST_HOURS.daily), hoursBefore(now, DIGEST_HOURS.daily), hoursBefore(now, DIGEST_HOURS.daily), hoursBefore(now, DIGEST_HOURS.hours), settled, MEMBERS_PER_RUN).all<Candidate>()).results
   const app = new URL(env.APP_URL)
   let sent = 0, requested = false
