@@ -954,6 +954,25 @@
       "sha256": "1ae4be591343727b7fb82eeaf3da28bfb0715c0b61d35f73cadc75ed18d809e0"
     },
     {
+      "id": "loopbox",
+      "slots": "fx2",
+      "cycles": 363,
+      "cyclesKind": "executed",
+      "state": 123,
+      "buffer": 15870,
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/loopbox/0.1.1-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Loopbox",
+      "module": "4fd229d0",
+      "bytes": 8702,
+      "sha256": "5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372"
+    },
+    {
       "id": "arr-rows",
       "octabam": true,
       "version": "0.2.0-experimental",
