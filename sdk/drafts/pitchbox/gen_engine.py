@@ -117,6 +117,14 @@ def arp():
                       "add     x0,a", "and     #>$3,a", f"move    a1,{X(0x3a)}", "bra     pba2")
     s += "pba3:\n" + L(f"move    a1,{X(0x3b)}")
     s += "pba2:\n"
+    s += "; a full call (16 frames since the last, or the first) does the rest; a light one only holds the runs and plays\n"
+    s += L("clr     b", "move    #>$1,y0", f"move    {X(0x35)},a", "move    n7,x0", "add     x0,a", "move    #>$10,x0", "cmp     x0,a",
+           "tge     y0,b", f"move    a1,{X(0x35)}", f"move    {X(0x22)},a", "tst     a", "teq     y0,b", f"move    b1,{X(0x34)}",
+           "tst     b", "beq     pbfl", "clr     a", f"move    a,{X(0x35)}")
+    s += "pbfl:\n" + L("move    n7,x0", f"move    #>{h(R.THETA)},y1", "mpy     x0,y1,a",
+           "move    a0,a", "asr     a", f"move    {X(0x3d)},x0", "add     x0,a", f"move    a1,{X(0x3d)}", f"move    {X(0x34)},b", "tst     b", "bne     pbfu",
+           "clr     a", f"move    a,{X(0x10)}", f"move    a,{X(0x12)}", "bra     pblp")
+    s += "pbfu:\n"
     s += "; voice 1's semitone word: PTCH, or in ARP the figure 0, PTCH, INTV, +12\n"
     s += knob(0x0, 0x7fffff, "x0") + L(f"move    x0,{X(0x1d)}", f"move    {X(0x20)},a", "move    #>$030000,x0", "cmp     x0,a",
                                          "bne     pbp9", f"move    {X(0x3a)},a", "tst     a", "bne     pbp1", "move    #>$0c0000,x0",
@@ -129,9 +137,7 @@ def arp():
 
 
 def drift():
-    s = "; the drift: its phase moves THETA a sample; DTUN's depth swings 0.2-1.0, voice 1 on a sine, voice 2 a cosine\n"
-    s += L("move    n7,x0", f"move    #>{h(R.THETA)},y1", "mpy     x0,y1,b", "move    b0,b", "asr     b", f"move    {X(0x3d)},x0",
-           "add     x0,b", f"move    b1,{X(0x3d)}")
+    s = "; the drift: DTUN's depth swings 0.2-1.0, voice 1 on a sine, voice 2 a cosine\n"
     s += knob(0xe, 0x7f0000, "x0") + L(f"move    #>{h(R.K_DTUN)},y1", "mpy     x0,y1,a", f"move    a,{X(0x1b)}")
     for theta_shift, dst in ((False, 0x2c), (True, 0x2d)):
         s += L(f"move    {X(0x3d)},a")
@@ -198,13 +204,14 @@ def quiet_and_targets():
     s += L(f"move    {X(0x38)},a", f"move    #>{R.DMIN},x0", "add     x0,a", f"move    a1,{X(0x4c)}", f"move    {X(0x3e)},b",
            "asr     #8,b,b", "move    b1,x0", "add     x0,a", f"move    a1,{X(0x5c)}")
     s += "; the splice: each voice's silent head tries one more offset\n"
-    s += L("move    r7,r1", "move    #>$40,n1", "move    #>$10,n3", "move    (r1)+n1", "move    #>$10,n1", "move    #>$10,n5",
-           "bsr     pbss", "move    (r1)+n1", "bsr     pbss", "move    (r1)-n1")
+    s += L("move    r7,r1", "move    #>$40,n1", "move    #>$10,n3",
+           "move    (r1)+n1", "move    #>$10,n1", "move    #>$10,n5", "bsr     pbss", "move    (r1)+n1", "bsr     pbss",
+           "move    (r1)-n1")
     return s
 
 
 def sample_loop():
-    s = "; The sample loop\n" + L("move    #>$1,n0", "do      n7,>pbsl")
+    s = "; The sample loop\n" + "pblp:\n" + L("move    #>$1,n0", "do      n7,>pbsl")
     for r in R.RUNS:
         s += L(f"move    {X(r)},a", f"move    {X(r + 1)},x0", "add     x0,a", f"move    a,{X(r)}")
     s += "; the frame; the call's input OR'd (nonzero: something came in)\n"

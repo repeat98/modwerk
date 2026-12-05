@@ -139,7 +139,7 @@ def crossfade(phi, m, c):
 # sample) $0f/$10 MIX, $11/$12 the wet's level; $13 VOC2 (a call); $15 the feedback, $16 voice 1's right gain, $17 voice
 # 2's left gain, $18 the call's input OR'd (nonzero: something came in), $19 its loudest wet; $1a-$1f scratch. Once a
 # call: $20 the mode in use (index << 16), $21 a change pending, $22 seeded, $25 GLID's step, $26 quiet, $27 the mode
-# asked for; $28-$34 scratch; $36/$37 the guard's address and the dummy frame's; $38 K, $39 the search's step; ARP
+# asked for; $34 a full call (16 frames since the last, or the first), $35 frames since the last full call; $28-$33 scratch; $36/$37 the guard's address and the dummy frame's; $38 K, $39 the search's step; ARP
 # $3a its step, $3b samples into it, $3c a sixteenth's samples; $3d the drift's phase; $3e DLY2 (samples x 256).
 # Voice 1 at $40, voice 2 at $50: +0/+1 phase hi/lo, +2 its step, +3/+4 heads A/B's offsets, +5 the phase last call,
 # +6 the head searching (0 none, 1 A, 2 B), +7 the next offset tried, +8 the best so far, +9 its mismatch, +a the
@@ -197,20 +197,29 @@ class Model:
             if x[0x3b] >= x[0x3c]:
                 x[0x3b] -= x[0x3c]
                 x[0x3a] = (x[0x3a] + 1) & 3
+        # a full call is the first, or one that brings 16 frames since the last full one; a light call only counts:
+        # every target, step and the splice stay as the last full call left them and the runs hold, so a trig split's
+        # two calls never do the work twice in a block
+        x[0x34] = 1 if (x[0x35] + n >= 16 or x[0x22] == 0) else 0
+        x[0x35] = 0 if x[0x34] else x[0x35] + n
+        x[0x3d] = (x[0x3d] + n * THETA) & 0xffffff
+        if not x[0x34]:
+            x[0x10] = x[0x12] = 0
+            return [self.sample(l, r) for l, r in frames]
         p1 = k[0]
         if x[0x20] == ARP << 16:
             p1 = (12 << 16, k[0], k[2], 24 << 16)[x[0x3a]]
-        # the drift: DTUN's depth swings, voice 1 on a sine, voice 2 on a cosine
-        x[0x3d] = (x[0x3d] + n * THETA) & 0xffffff
-        sw, cw = wave(x[0x3d]), wave((x[0x3d] + HALF) & 0xffffff)
-        dt = lim(mpy(dtun, K_DTUN))
-        dt1 = lim(mpy(dt, lim(ld(DRIFT0) + mpy(sw, DRIFTA))))
-        dt2 = lim(mpy(dt, lim(ld(DRIFT0) + mpy(cw, DRIFTA))))
-        # the pitch of each voice in units of 2400 cents, its phase step's target, GLID's step
-        fine = lim(mpy(lim(ld(k[1]) - ld(HALF)), K_FINE))
-        x1 = lim(w56(mpy(p1, K_SEMI) << 3) - ld(HALF) + ld(fine) + ld(dt1))
-        x2 = lim(w56(mpy(k[2], K_SEMI) << 3) - ld(HALF) + ld(fine) - ld(dt2))
-        x[0x4b], x[0x5b] = shift_word(x1), shift_word(x2)
+        if x[0x34]:
+            # the drift: DTUN's depth swings, voice 1 on a sine, voice 2 on a cosine
+            sw, cw = wave(x[0x3d]), wave((x[0x3d] + HALF) & 0xffffff)
+            dt = lim(mpy(dtun, K_DTUN))
+            dt1 = lim(mpy(dt, lim(ld(DRIFT0) + mpy(sw, DRIFTA))))
+            dt2 = lim(mpy(dt, lim(ld(DRIFT0) + mpy(cw, DRIFTA))))
+            # the pitch of each voice in units of 2400 cents, its phase step's target
+            fine = lim(mpy(lim(ld(k[1]) - ld(HALF)), K_FINE))
+            x1 = lim(w56(mpy(p1, K_SEMI) << 3) - ld(HALF) + ld(fine) + ld(dt1))
+            x2 = lim(w56(mpy(k[2], K_SEMI) << 3) - ld(HALF) + ld(fine) - ld(dt2))
+            x[0x4b], x[0x5b] = shift_word(x1), shift_word(x2)
         u = lim(ld(ONE) - ld(glid))
         g = lim(mpy(u, lim(mpy(u, u))))
         x[0x25] = GMIN if g < GMIN else g
@@ -240,8 +249,9 @@ class Model:
         x[0x12] = lim(w56((ld(wl) - ld(x[0x11])) >> 8))
         x[0x4c] = DMIN + x[0x38]
         x[0x5c] = DMIN + x[0x38] + (x[0x3e] >> 8)
-        for v in VOICES:
-            self.search(v, 1)
+        if x[0x34]:
+            for v in VOICES:
+                self.search(v, 1)
         return [self.sample(l, r) for l, r in frames]
 
     def whole(self, phi):

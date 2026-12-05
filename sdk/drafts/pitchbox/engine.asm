@@ -158,6 +158,41 @@ pba1:
 pba3:
         move    a1,x:(r7+$3b)
 pba2:
+; a full call (16 frames since the last, or the first) does the rest; a light one only holds the runs and plays
+        clr     b
+        move    #>$1,y0
+        move    x:(r7+$35),a
+        move    n7,x0
+        add     x0,a
+        move    #>$10,x0
+        cmp     x0,a
+        tge     y0,b
+        move    a1,x:(r7+$35)
+        move    x:(r7+$22),a
+        tst     a
+        teq     y0,b
+        move    b1,x:(r7+$34)
+        tst     b
+        beq     pbfl
+        clr     a
+        move    a,x:(r7+$35)
+pbfl:
+        move    n7,x0
+        move    #>$00001c,y1
+        mpy     x0,y1,a
+        move    a0,a
+        asr     a
+        move    x:(r7+$3d),x0
+        add     x0,a
+        move    a1,x:(r7+$3d)
+        move    x:(r7+$34),b
+        tst     b
+        bne     pbfu
+        clr     a
+        move    a,x:(r7+$10)
+        move    a,x:(r7+$12)
+        bra     pblp
+pbfu:
 ; voice 1's semitone word: PTCH, or in ARP the figure 0, PTCH, INTV, +12
         move    x:(r6+$0),a
         and     #>$7fffff,a
@@ -189,15 +224,7 @@ pbp3:
         move    #>$180000,x0
         move    x0,x:(r7+$1d)
 pbp9:
-; the drift: its phase moves THETA a sample; DTUN's depth swings 0.2-1.0, voice 1 on a sine, voice 2 a cosine
-        move    n7,x0
-        move    #>$00001c,y1
-        mpy     x0,y1,b
-        move    b0,b
-        asr     b
-        move    x:(r7+$3d),x0
-        add     x0,b
-        move    b1,x:(r7+$3d)
+; the drift: DTUN's depth swings 0.2-1.0, voice 1 on a sine, voice 2 a cosine
         move    x:(r6+$e),a
         and     #>$7f0000,a
         move    a1,x0
@@ -448,6 +475,7 @@ pbs2:
         bsr     pbss
         move    (r1)-n1
 ; The sample loop
+pblp:
         move    #>$1,n0
         do      n7,>pbsl
         move    x:(r7+$0f),a
