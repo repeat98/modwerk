@@ -126,12 +126,13 @@
     {
       "name": "MODE",
       "default": 0,
-      "count": 3,
-      "doc": "The window: SMTH 46 ms for pads, vocals and bass; TIGHT 23 ms for drums; GRIT 12 ms, hard-switched, for a lo-fi shifter. A change fades the shifted sound out and back in.",
+      "count": 4,
+      "doc": "SMTH 46 ms for pads, vocals and bass; TIGHT 23 ms for drums; GRIT 12 ms, hard-switched, lo-fi; ARP: voice 1 steps 0, PTCH, INTV, +12 a sixteenth at the project tempo, restarting on the track's trigs. A change fades the shifted sound out and back in.",
       "labels": [
         "SMTH",
         "TIGHT",
-        "GRIT"
+        "GRIT",
+        "ARP"
       ]
     },
     {
@@ -159,7 +160,14 @@
       "name": "DTUN",
       "default": 0,
       "count": 128,
-      "doc": "Detunes the voices apart, up to 30 cents each way, for a thick doubler.",
+      "doc": "Detunes the voices apart, up to 30 cents each way; the depth drifts slowly, so the doubler breathes.",
+      "labels": null
+    },
+    {
+      "name": "DLY2",
+      "default": 0,
+      "count": 128,
+      "doc": "Delays voice 2 by up to 100 ms, for a slapback or echoed harmony; 0 on the beat.",
       "labels": null
     }
   ],

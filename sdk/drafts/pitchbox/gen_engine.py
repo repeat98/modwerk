@@ -31,44 +31,60 @@ def knob_low(off, dst):
     return L(f"move    x:(r6+${off:x}),a", "and     #>$00ff00,a", "asl     #8,a,a", f"move    a1,{dst}")
 
 
+def wrap(acc, tmp):
+    """acc1 = acc1 - N when acc1 >= N (once)."""
+    return L(f"tfr     {acc},{tmp}", f"move    #>{R.N},x0", f"sub     x0,{tmp}", f"tge     {tmp},{acc}")
+
+
+def gain(src):
+    """The crossfade 2S (tri/2 - C) of the phase in `src` (a register), limited to 0..1, into a."""
+    return L(f"move    {src},b", "move    #>$400000,x0", "sub     x0,b", "abs     b", "move    #>$400000,a", "sub     b,a",
+             f"move    {X(0x3f)},x0", "sub     x0,a", "move    a,x0", f"move    {X(0x0b)},y1", "mpy     x0,y1,a", "asl     #7,a,a",
+             "clr     b", "tst     a", "tlt     b,a")
+
+
 HEADER = f"""; PITCHBOX -- an original pitch shifter and harmonizer for FX2 of any track.
 ; Copyright (c) 2026 jrs1717, MIT (LICENSE). Written by gen_engine.py from reference.py.
 ;
-; The track goes, at half scale, into a stereo ring in the FX2 slot's buffer
-; (frames of L and R, {R.N} of them, then a guard frame); on an FX1-sized slot (base
-; under $4000) the frames pass dry. Each of two voices reads the ring with two
-; heads half a window apart: the voice's phase p moves (1 - ratio) / L a
-; sample, a head reads at a delay of {R.DMIN} + p L samples (linearly
-; interpolated), and the heads crossfade by S (triangle - 1/2) + 1/2, limited,
-; so one head plays alone except near its wrap. MODE sets L and S: SMTH
-; 2048/8, TIGHT 1024/8, GRIT 512/64 (a hard switch).
-; The ratio is 2^x, x = (PTCH or INTV) + FINE +- DTUN in octaves, from a
-; 4th-order polynomial once a call; the phase step glides to it at GLID's
-; rate. Voice 2 is scaled by VOC2; WIDE turns voice 1 left and voice 2 right.
-; The wet sum passes TONE's one-pole low-pass, is fed back into the ring at
-; FDBK (at most 0.85) and blended with the dry track by MIX (127 wet alone).
-; A MODE change fades the wet out, swaps the window once nearly silent, and
-; fades it back. A call after a silent one whose wet stayed faint clears the
-; feedback and TONE's states, so a tail ends in exact silence.
+; The track goes, at half scale, into a stereo ring in the FX2 slot's buffer:
+; {R.N} frames of L and R, the write frame counting down, then frames 0-31
+; again (a guard) and a dummy frame. On an FX1-sized slot (base under $4000)
+; the frames pass dry. Each of two voices reads the ring with two heads half a
+; window apart: the voice's phase p moves (1 - ratio) / L a sample, a head
+; reads at DMIN + K + p L + its offset samples back (interpolated), and the
+; heads crossfade by S (triangle - 1/2) + 1/2, limited to 0..1, so one plays
+; alone except near the other's wrap. While a head is silent after its wrap,
+; each call tries one more offset in -K..K, by four words 8 frames apart,
+; against the playing head and keeps the best match: a waveform-matched splice.
+; MODE: SMTH 2048/8 (K 256), TIGHT 1024/8 (K 128), GRIT 512/64 (K 128), ARP
+; (SMTH's window, voice 1 stepping 0, PTCH, INTV, +12 a sixteenth at the
+; tempo, a trig restarting it). The ratio is 2^x from a 4th-order polynomial a
+; call; the phase step glides to it at GLID's rate. DTUN detunes the voices
+; apart, its depth drifting (voice 1 on a sine, voice 2 a cosine, 0.15 Hz).
+; DLY2 delays voice 2 up to 100 ms (glided). Voice 2 is scaled by VOC2; WIDE
+; turns voice 1 left and voice 2 right. The wet passes TONE's one-pole low-
+; pass, is fed back into the ring at FDBK (at most 0.85) and blended by MIX.
+; A MODE change fades the wet out and swaps once nearly silent. A call after
+; a silent one whose wet stayed faint clears the feedback and TONE's states.
 ;
-; Knobs (value<<16): PTCH r6+0 (0-24: -12..+12), FINE r6+1, INTV r6+2 (0-24),
-; VOC2 r6+3, FDBK r6+4, MIX r6+5; MODE slot 6 (r6+$c bits 16-23), TONE slot 7
-; (bits 8-15), WIDE slot 8 (r6+$d bits 16-23), GLID slot 9 (bits 8-15), DTUN
-; slot 10 (r6+$e bits 16-23).
+; Knobs (value<<16): PTCH r6+0 (0-24), FINE r6+1, INTV r6+2 (0-24), VOC2 r6+3,
+; FDBK r6+4, MIX r6+5; MODE slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
+; WIDE slot 8 (r6+$d bits 16-23), GLID slot 9, DTUN slot 10 (r6+$e bits
+; 16-23), DLY2 slot 11 (bits 8-15); the tempo word r6+$13, the trig word r6+$12.
 ;
-; State (X, offsets from r7; init clears $00..$37): see reference.py. Every
+; State (X, offsets from r7; init clears $00..$5f): see reference.py. Every
 ; product is the signed mpy/mac x0,y1 form; labels are pb and two characters.
 ; CYCLES_FORWARD_BRANCHES
 """
 
 
 def init():
-    s = "init:\n" + L("clr     a", "move    r7,r5", "move    #>$ffffff,m5", "do      #$38,>pbi0", "move    a,x:(r5)+")
+    s = "init:\n" + L("clr     a", "move    r7,r5", "move    #>$ffffff,m5", "do      #$60,>pbi0", "move    a,x:(r5)+")
     s += "pbi0:\n" + L("nop", "move    x:>$213,r4", "move    #>$ffffff,m4", "nop", "move    x:(r4),x0",
                       f"move    x0,{X(0x00)}", "move    x0,a", "move    #>$4000,x0", "sub     x0,a", "clr     b",
                       "move    #>$1,x0", "tst     a", "tpl     x0,b", f"move    b,{X(0x01)}", f"move    {X(0x00)},a",
-                      f"move    #>{R.GUARD},x0", "add     x0,a", f"move    a1,{X(0x36)}", "move    #>$2,x0", "add     x0,a",
-                      f"move    a1,{X(0x37)}", "tst     b", "beq     pbi2",
+                      f"move    #>{R.GUARD},x0", "add     x0,a", f"move    a1,{X(0x36)}", f"move    #>{R.DUMMY - R.GUARD},x0",
+                      "add     x0,a", f"move    a1,{X(0x37)}", "tst     b", "beq     pbi2",
                       f"move    {X(0x00)},r4", "clr     a", f"move    #>{R.R},x0", "do      x0,>pbi1", "move    a,y:(r4)+")
     s += "pbi1:\n" + L("nop")
     s += "pbi2:\n" + L("rts")
@@ -77,7 +93,7 @@ def init():
 
 def mode_logic():
     s = "; MODE: at once on the first call; a change fades the wet out and swaps once it is nearly silent\n"
-    s += L("move    x:(r6+$c),a", "and     #>$7f0000,a", "move    #>$020000,x0", "cmp     x0,a", "tgt     x0,a",
+    s += L("move    x:(r6+$c),a", "and     #>$7f0000,a", "move    #>$030000,x0", "cmp     x0,a", "tgt     x0,a",
            f"move    a1,{X(0x27)}", f"move    {X(0x22)},a", "tst     a", "bne     pbm1", "bsr     pbmd", "clr     a",
            f"move    a,{X(0x21)}", "bra     pbm9")
     s += "pbm1:\n" + L(f"move    {X(0x21)},a", "tst     a", "beq     pbm2", f"move    {X(0x11)},a", "move    #>$001000,x0",
@@ -88,16 +104,57 @@ def mode_logic():
     return s
 
 
+def arp():
+    s = "; ARP: a sixteenth's samples at the tempo (none or under 30 BPM is 120, over 300 is 300); a trig restarts\n"
+    s += L("move    x:(r6+$13),b", "asr     #8,b,b", "move    b1,x0", "move    x0,b", "move    #>$2d0,x0", "cmp     x0,b",
+           "move    #>$b40,x0", "tlt     x0,b", "move    #>$1c20,x0", "cmp     x0,b", "tgt     x0,b", "move    b1,x0",
+           f"move    {X(0x33)},a", "cmp     x0,a", "beq     pbt9", f"move    x0,{X(0x33)}",
+           f"move    #>{h(R.SIXTEENTH >> 24)},a", f"move    #>{h(R.SIXTEENTH)},a0", "bsr     pbdi", f"move    x0,{X(0x3c)}")
+    s += "pbt9:\n" + L("move    x:(r6+$12),a", f"and     #>{h(R.TRIG)},a", "beq     pba1", "clr     a", f"move    a,{X(0x3a)}",
+           f"move    a,{X(0x3b)}", "bra     pba2")
+    s += "pba1:\n" + L(f"move    {X(0x3b)},a", "move    n7,x0", "add     x0,a", f"move    {X(0x3c)},x0", "cmp     x0,a",
+                      "blt     pba3", "sub     x0,a", f"move    a1,{X(0x3b)}", f"move    {X(0x3a)},a", "move    #>$1,x0",
+                      "add     x0,a", "and     #>$3,a", f"move    a1,{X(0x3a)}", "bra     pba2")
+    s += "pba3:\n" + L(f"move    a1,{X(0x3b)}")
+    s += "pba2:\n"
+    s += "; voice 1's semitone word: PTCH, or in ARP the figure 0, PTCH, INTV, +12\n"
+    s += knob(0x0, 0x7fffff, "x0") + L(f"move    x0,{X(0x1d)}", f"move    {X(0x20)},a", "move    #>$030000,x0", "cmp     x0,a",
+                                         "bne     pbp9", f"move    {X(0x3a)},a", "tst     a", "bne     pbp1", "move    #>$0c0000,x0",
+                                         f"move    x0,{X(0x1d)}", "bra     pbp9")
+    s += "pbp1:\n" + L("move    #>$1,x0", "cmp     x0,a", "beq     pbp9", "move    #>$2,x0", "cmp     x0,a", "bne     pbp3")
+    s += knob(0x2, 0x7fffff, "x0") + L(f"move    x0,{X(0x1d)}", "bra     pbp9")
+    s += "pbp3:\n" + L("move    #>$180000,x0", f"move    x0,{X(0x1d)}")
+    s += "pbp9:\n"
+    return s
+
+
+def drift():
+    s = "; the drift: its phase moves THETA a sample; DTUN's depth swings 0.2-1.0, voice 1 on a sine, voice 2 a cosine\n"
+    s += L("move    n7,x0", f"move    #>{h(R.THETA)},y1", "mpy     x0,y1,b", "move    b0,b", "asr     b", f"move    {X(0x3d)},x0",
+           "add     x0,b", f"move    b1,{X(0x3d)}")
+    s += knob(0xe, 0x7f0000, "x0") + L(f"move    #>{h(R.K_DTUN)},y1", "mpy     x0,y1,a", f"move    a,{X(0x1b)}")
+    for theta_shift, dst in ((False, 0x2c), (True, 0x2d)):
+        s += L(f"move    {X(0x3d)},a")
+        if theta_shift:
+            s += L("move    #>$400000,x0", "add     x0,a", "move    a1,x0", "move    x0,a")
+        s += L("move    a1,x1", "abs     a", "move    #>$7fffff,b", "sub     a,b", "move    b,y1", "move    x1,x0", "mpy     x0,y1,a",
+               "asl     #2,a,a", "move    a,x0", f"move    #>{h(R.DRIFTA)},y1", "mpy     x0,y1,a", f"move    #>{h(R.DRIFT0)},x0",
+               "add     x0,a", "move    a,y1", f"move    {X(0x1b)},x0", "mpy     x0,y1,a", f"move    a,{X(dst)}")
+    return s
+
+
 def pitch():
     s = "; Each voice's pitch in units of 2400 cents (x / 2) and its phase step's target\n"
     s += knob(0x1, 0x7fffff, "x0") + L("move    #>$400000,a", "move    x0,b", "sub     a,b", "move    b,x0",
                                          f"move    #>{h(R.K_FINE)},y1", "mpy     x0,y1,a", f"move    a,{X(0x1a)}")
-    s += knob(0xe, 0x7f0000, "x0") + L(f"move    #>{h(R.K_DTUN)},y1", "mpy     x0,y1,a", f"move    a,{X(0x1b)}")
-    for kslot, sign, dst in ((0x0, "add", 0x23), (0x2, "sub", 0x24)):
-        s += knob(kslot, 0x7fffff, "x0") + L(f"move    #>{h(R.K_SEMI)},y1", "mpy     x0,y1,a", "asl     #3,a,a",
-                                              "move    #>$400000,x0", "sub     x0,a", f"move    {X(0x1a)},x0", "add     x0,a",
-                                              f"move    {X(0x1b)},x0", f"{sign}     x0,a", "move    a,x1", "bsr     pbsw",
-                                              f"move    a,{X(dst)}")
+    for src, sign, dt, dst in ((X(0x1d), "add", 0x2c, 0x4b), (None, "sub", 0x2d, 0x5b)):
+        if src:
+            s += L(f"move    {src},x0")
+        else:
+            s += knob(0x2, 0x7fffff, "x0")
+        s += L(f"move    #>{h(R.K_SEMI)},y1", "mpy     x0,y1,a", "asl     #3,a,a", "move    #>$400000,x0", "sub     x0,a",
+               f"move    {X(0x1a)},x0", "add     x0,a", f"move    {X(dt)},x0", f"{sign}     x0,a", "move    a,x1", "bsr     pbsw",
+               f"move    a,{X(dst)}")
     s += "; GLID: (1 - t)^3 a call, at least 1/4096\n"
     s += knob_low(0xd, "x0") + L("move    #>$7fffff,a", "sub     x0,a", "move    a,x0", "move    x0,y1", "mpy     x0,y1,a",
                                  "move    a,y1", "mpy     x0,y1,a", f"move    #>{h(R.GMIN)},x0", "cmp     x0,a", "tlt     x0,a",
@@ -118,23 +175,31 @@ def quiet_and_targets():
     s += knob_low(0xc, "x0") + L("move    x0,y1", "mpy     x0,y1,a", "move    a,x0", f"move    #>{h(R.TONE_KD)},y1",
                                  "mpy     x0,y1,a", f"move    #>{h(R.TONE_K0)},x0", "add     x0,a", f"move    a,{X(0x0c)}")
     s += knob(0xd, 0x7f0000, "x0") + L("move    #>$7fffff,a", "sub     x0,a", f"move    a,{X(0x16)}", f"move    a,{X(0x17)}")
-    s += "; targets: MIX (127 and above whole), the wet's level (none while a change is pending); VOC2 a call\n"
+    s += "; targets: MIX (127 and above whole), the wet's level (none while a change is pending); VOC2; DLY2 (x 256)\n"
     s += knob(0x5, 0x7fffff, "x0") + L("move    x0,a", "move    #>$7f0000,x0", "cmp     x0,a", "move    #>$7fffff,y1",
                                          "tge     y1,a", f"move    a1,{X(0x1d)}", "move    #>$7fffff,a", f"move    {X(0x21)},b",
                                          "tst     b", "move    #>0,y0", "tne     y0,a", f"move    a1,{X(0x1e)}")
     s += knob(0x3, 0x7fffff, "x0") + L(f"move    x0,{X(0x13)}")
-    s += "; the first call starts every run on its target; later the steps glide at GLID's rate\n"
+    s += knob_low(0xe, "x0") + L(f"move    #>{h(R.DLY_K)},y1", "mpy     x0,y1,a", "asr     #2,a,a", f"move    a1,{X(0x14)}")
+    s += "; the first call starts every run on its target; later the steps glide at GLID's rate, DLY2 a 16th a call\n"
     s += L(f"move    {X(0x22)},a", "tst     a", "bne     pbs1")
-    for src, dst in ((0x23, 0x05), (0x24, 0x08), (0x1d, 0x0f), (0x1e, 0x11)):
+    for src, dst in ((0x4b, 0x42), (0x5b, 0x52), (0x1d, 0x0f), (0x1e, 0x11), (0x14, 0x3e)):
         s += L(f"move    {X(src)},x0", f"move    x0,{X(dst)}")
     s += L("move    #>$1,x0", f"move    x0,{X(0x22)}", "bra     pbs2")
     s += "pbs1:\n"
-    for run, tgt in ((0x05, 0x23), (0x08, 0x24)):
+    for run, tgt in ((0x42, 0x4b), (0x52, 0x5b)):
         s += L(f"move    {X(run)},a", f"move    {X(tgt)},b", "sub     a,b", "move    b,x0", f"move    {X(0x25)},y1",
                "mac     x0,y1,a", f"move    a,{X(run)}")
+    s += L(f"move    {X(0x14)},a", f"move    {X(0x3e)},x0", "sub     x0,a", "asr     #4,a,a", "add     x0,a", f"move    a1,{X(0x3e)}")
     s += "pbs2:\n"
     for tgt, run, sh in ((0x1d, 0x0f, 4), (0x1e, 0x11, 8)):
         s += L(f"move    {X(tgt)},a", f"move    {X(run)},x0", "sub     x0,a", f"asr     #{sh},a,a", f"move    a,{X(run + 1)}")
+    s += "; each voice's delay base: DMIN + K, voice 2 + DLY2\n"
+    s += L(f"move    {X(0x38)},a", f"move    #>{R.DMIN},x0", "add     x0,a", f"move    a1,{X(0x4c)}", f"move    {X(0x3e)},b",
+           "asr     #8,b,b", "move    b1,x0", "add     x0,a", f"move    a1,{X(0x5c)}")
+    s += "; the splice: each voice's silent head tries one more offset\n"
+    s += L("move    r7,r1", "move    #>$40,n1", "move    #>$10,n3", "move    (r1)+n1", "move    #>$10,n1", "move    #>$10,n5",
+           "bsr     pbss", "move    (r1)+n1", "bsr     pbss", "move    (r1)-n1")
     return s
 
 
@@ -142,13 +207,12 @@ def sample_loop():
     s = "; The sample loop\n" + L("move    #>$1,n0", "do      n7,>pbsl")
     for r in R.RUNS:
         s += L(f"move    {X(r)},a", f"move    {X(r + 1)},x0", "add     x0,a", f"move    a,{X(r)}")
-    s += "; the frame; the call's input OR'd (nonzero: something came in); the write frame + DMIN\n"
+    s += "; the frame; the call's input OR'd (nonzero: something came in)\n"
     s += L("move    x:(r0),x1", "move    x:(r0+n0),y0", f"move    x1,{X(0x28)}", f"move    y0,{X(0x29)}", f"move    {X(0x18)},a",
-           "or      x1,a", "or      y0,a", f"move    a1,{X(0x18)}", f"move    {X(0x02)},a", f"move    #>{R.DMIN},x0", "add     x0,a",
-           f"move    a1,{X(0x35)}")
+           "or      x1,a", "or      y0,a", f"move    a1,{X(0x18)}")
     s += "; the two voices (each returns b = L, a = R)\n"
-    s += L("lua     (r7+$03),r1", "bsr     pbvc", f"move    b,{X(0x2a)}", f"move    a,{X(0x2b)}", "lua     (r7+$06),r1",
-           "bsr     pbvc", f"move    b,{X(0x2c)}", f"move    a,{X(0x2d)}")
+    s += voice(0x40) + L(f"move    b,{X(0x2a)}", f"move    a,{X(0x2b)}")
+    s += voice(0x50) + L(f"move    b,{X(0x2c)}", f"move    a,{X(0x2d)}")
     s += "; the wet: voice 1 + voice 2 x VOC2, WIDE's gains\n"
     s += L(f"move    {X(0x13)},x0", f"move    {X(0x17)},y1", "mpy     x0,y1,a", "move    a,y1", f"move    {X(0x2a)},a",
            f"move    {X(0x2c)},x0", "mac     x0,y1,a", f"move    a,{X(0x2a)}", f"move    {X(0x2b)},x0", f"move    {X(0x16)},y1",
@@ -159,13 +223,14 @@ def sample_loop():
                "mac     x0,y1,a", f"move    a,{X(st)}")
     s += L(f"move    {X(0x0d)},a", "abs     a", f"move    {X(0x19)},b", "cmp     a,b", "tlt     a,b", f"move    {X(0x0e)},a",
            "abs     a", "cmp     a,b", "tlt     a,b", f"move    b,{X(0x19)}")
-    s += "; the ring: half the input + the wet x the feedback, at the write frame; frame 0 also into the guard\n"
-    s += L(f"move    {X(0x37)},b", f"move    {X(0x02)},a", "tst     a", f"move    {X(0x36)},x0", "teq     x0,b", "move    b1,r4",
+    s += "; the ring: half the input + the wet x the feedback at the write frame; frames 0-31 also into the guard\n"
+    s += L(f"move    {X(0x02)},a", "asl     a", f"move    {X(0x36)},x0", "add     x0,a", f"move    {X(0x02)},b",
+           f"move    #>{R.GUARDN},x0", "cmp     x0,b", f"move    {X(0x37)},b", "tlt     a,b", "move    b1,r4", f"move    {X(0x02)},a",
            "asl     a", f"move    {X(0x00)},x0", "add     x0,a", "move    a1,r5", f"move    {X(0x28)},a", "asr     a",
            f"move    {X(0x0d)},x0", f"move    {X(0x15)},y1", "mac     x0,y1,a", "move    a,x1", "move    x1,y:(r5)+",
            "move    x1,y:(r4)+", f"move    {X(0x29)},a", "asr     a", f"move    {X(0x0e)},x0", "mac     x0,y1,a", "move    a,x1",
            "move    x1,y:(r5)", "move    x1,y:(r4)", f"move    {X(0x02)},a", "move    #>$1,x0", "sub     x0,a",
-           f"move    #>{h(R.N - 1)},x0", "and     x0,a", f"move    a1,{X(0x02)}")
+           f"move    #>{R.N - 1},x0", "tlt     x0,a", f"move    a1,{X(0x02)}")
     s += "; MIX: the wet (x2) x MIX x the wet's level + the dry x (1 - MIX)\n"
     s += L(f"move    {X(0x0f)},x0", f"move    {X(0x11)},y1", "mpy     x0,y1,a", f"move    a,{X(0x1f)}", "move    #>$7fffff,a",
            "sub     x0,a", "move    a,y0")
@@ -176,30 +241,77 @@ def sample_loop():
     return s
 
 
-def voice():
-    s = "; One voice (r1 at its block: phase hi, lo, step): the phase, the crossfade, two heads; out b = L, a = R\n"
-    s += "pbvc:\n" + L("move    x:(r1),a", "move    x:(r1+1),a0", "move    x:(r1+2),x0", f"move    {X(0x09)},y1",
-                      "mpy     x0,y1,b", "add     b,a", "and     #>$7fffff,a", "move    a1,x:(r1)", "move    a0,x:(r1+1)",
-                      "move    a1,b", "move    #>$400000,x0", "sub     x0,b", "asl     #1,b,b", "abs     b",
-                      "move    #>$7fffff,a", "sub     b,a", "move    a,x0", "move    x0,a", "move    #>$400000,y0",
-                      "sub     y0,a", "move    a,x0", f"move    {X(0x0b)},y1", "mpy     x0,y1,a", "asl     #6,a,a",
-                      "add     y0,a", f"move    a,{X(0x2e)}", "move    #>$7fffff,a", f"move    {X(0x2e)},x0", "sub     x0,a",
-                      f"move    a,{X(0x2f)}", "move    x:(r1),x0", "bsr     pbhd", "move    a,x0", f"move    {X(0x2e)},y1", "mpy     x0,y1,a",
-                      f"move    a,{X(0x31)}", "move    y0,x0", "mpy     x0,y1,a", f"move    a,{X(0x30)}", "move    x:(r1),a",
-                      "move    #>$400000,x0", "add     x0,a", "and     #>$7fffff,a", "move    a1,x0", "bsr     pbhd",
-                      "move    a,x0", f"move    {X(0x2f)},y1", f"move    {X(0x31)},a", "mac     x0,y1,a", "move    y0,x0",
-                      f"move    {X(0x30)},b", "mac     x0,y1,b", "rts")
+def head(v, off):
+    """One head, inline, at phase x0 and the voice's offset word: the frame wD + p L + offset back and the older one,
+    four words in a row; out y0 = L, a = R."""
+    s = L(f"move    {X(0x0a)},y1", "mpy     x0,y1,a", "asr     #11,a,a", "move    a0,b", "lsr     b", "move    b1,y1",
+          f"move    {X(v + 10)},b", "move    a1,x0", "add     x0,b", f"move    {X(v + off)},x0", "add     x0,b")
+    s += wrap("b", "a")
+    s += L("asl     b", f"move    {X(0x00)},x0", "add     x0,b", "move    b1,r5", "move    y:(r5)+,a", "move    y:(r5)+,x1",
+           "move    y:(r5)+,b", "sub     a,b", "move    b,x0", "mac     x0,y1,a", "move    a,y0", "move    y:(r5),b", "move    x1,a",
+           "sub     a,b", "move    b,x0", "mac     x0,y1,a")
     return s
 
 
-def head():
-    s = "; One head at phase x0: the frame DMIN + p L back and the older one, four words in a row; out y0 = L, a = R\n"
-    s += "pbhd:\n" + L(f"move    {X(0x0a)},y1", "mpy     x0,y1,a", "asr     #11,a,a", "move    a0,b", "lsr     b",
-                      "move    b1,y1", f"move    {X(0x35)},b", "move    a1,x0", "add     x0,b", f"move    #>{h(R.N - 1)},x0",
-                      "and     x0,b", "asl     b", f"move    {X(0x00)},x0", "add     x0,b", "move    b1,r5",
-                      "move    y:(r5)+,a", "move    y:(r5)+,x1", "move    y:(r5)+,b", "sub     a,b", "move    b,x0",
-                      "mac     x0,y1,a", "move    a,y0", "move    y:(r5),b", "move    x1,a", "sub     a,b", "move    b,x0",
-                      "mac     x0,y1,a", "rts")
+def voice(v):
+    """One voice, inline, at block v: the phase, the write frame + its base, the crossfade, two heads; out b = L, a = R."""
+    s = L(f"move    {X(v)},a", f"move    {X(v + 1)},a0", f"move    {X(v + 2)},x0", f"move    {X(0x09)},y1", "mpy     x0,y1,b",
+          "add     b,a", "and     #>$7fffff,a", f"move    a1,{X(v)}", f"move    a0,{X(v + 1)}", f"move    {X(0x02)},b",
+          f"move    {X(v + 12)},x0", "add     x0,b", f"move    b1,{X(v + 10)}", "move    a1,x1")
+    s += gain("x1")
+    s += L(f"move    a,{X(0x2e)}", "move    #>$7fffff,a", f"move    {X(0x2e)},x0", "sub     x0,a", f"move    a,{X(0x2f)}",
+           f"move    {X(v)},x0")
+    s += head(v, 3)
+    s += L("move    a,x0", f"move    {X(0x2e)},y1", "mpy     x0,y1,a", f"move    a,{X(0x31)}", "move    y0,x0", "mpy     x0,y1,a",
+           f"move    a,{X(0x30)}", f"move    {X(v)},a", "move    #>$400000,x0", "add     x0,a", "and     #>$7fffff,a", "move    a1,x0")
+    s += head(v, 4)
+    s += L("move    a,x0", f"move    {X(0x2f)},y1", f"move    {X(0x31)},a", "mac     x0,y1,a", "move    y0,x0", f"move    {X(0x30)},b",
+           "mac     x0,y1,b")
+    return s
+
+
+def search():
+    s = "; The splice for the voice at r1: a head wrapping starts its search; while it stays silent each call tries\n"
+    s += "; more offsets, each scored by four words 8 frames apart against the playing head, and keeps the best\n"
+    s += "pbss:\n" + L("move    x:(r1),a", f"move    a1,{X(0x28)}", "move    #>$400000,x0", "add     x0,a", "and     #>$7fffff,a",
+                      f"move    a1,{X(0x29)}", "move    x:(r1+5),x0", f"move    {X(0x28)},a", "sub     x0,a", "abs     a",
+                      "move    #>$400000,x0", "cmp     x0,a", "ble     pbsa", "move    #>$1,b", "bra     pbsb")
+    s += "pbsa:\n" + L("move    x:(r1+5),a", "move    #>$400000,x0", "add     x0,a", "and     #>$7fffff,a", "move    a1,x0",
+                      f"move    {X(0x29)},a", "sub     x0,a", "abs     a", "move    #>$400000,x0", "cmp     x0,a", "ble     pbsc",
+                      "move    #>$2,b")
+    s += "pbsb:\n" + L("move    b1,x:(r1+6)", f"move    {X(0x38)},a", "neg     a", "move    a1,x:(r1+7)", "move    #>$7fffff,x0",
+                      "move    x0,x:(r1+9)")
+    s += "pbsc:\n" + L(f"move    {X(0x28)},x0", "move    x0,x:(r1+5)", "move    x:(r1+6),a", "tst     a", "beq     pbsz",
+                      f"move    {X(0x28)},x1")
+    s += gain("x1")
+    s += L("move    a,x0", "move    #>$7fffff,a", "sub     x0,a", "move    x:(r1+6),b", "move    #>$1,y0", "cmp     y0,b", "teq     x0,a",
+           "tst     a", "beq     pbsd", "clr     a", "move    a,x:(r1+6)", "bra     pbsz")
+    s += "pbsd:\n"
+    s += "; me and the other head's phases, the other's offset; the playing head's word and the base of the candidates\n"
+    s += L(f"move    {X(0x28)},x0", f"move    {X(0x29)},x1", "move    x:(r1+3),y0", "move    x:(r1+4),y1", "move    x:(r1+6),b",
+           "move    #>$1,a", "cmp     a,b", "move    x1,a", "teq     x0,a", f"move    a1,{X(0x2d)}", "move    x0,b", "teq     x1,b",
+           f"move    b1,{X(0x2e)}", "move    y0,a", "teq     y1,a", f"move    a1,{X(0x2f)}", f"move    {X(0x02)},a",
+           "move    x:(r1+12),x0", "add     x0,a", f"move    a1,{X(0x30)}", f"move    {X(0x2e)},x0", f"move    {X(0x0a)},y1",
+           "mpy     x0,y1,a", "asr     #11,a,a", "move    a1,x0", f"move    {X(0x30)},a", "add     x0,a", f"move    {X(0x2f)},x0",
+           "add     x0,a")
+    s += wrap("a", "b")
+    s += L("asl     a", f"move    {X(0x00)},x0", "add     x0,a", f"move    a1,{X(0x31)}", f"move    {X(0x2d)},x0",
+           f"move    {X(0x0a)},y1", "mpy     x0,y1,a", "asr     #11,a,a", "move    a1,x0", f"move    {X(0x30)},a", "add     x0,a",
+           f"move    a1,{X(0x32)}")
+    s += L("move    x:(r1+7),a", f"move    {X(0x38)},x0", "cmp     x0,a", "ble     pbsg", "clr     a", "move    a,x:(r1+6)",
+           "bra     pbsn")
+    s += "pbsg:\n" + L(f"move    {X(0x32)},b", "move    x:(r1+7),x0", "add     x0,b")
+    s += wrap("b", "a")
+    s += L("asl     b", f"move    {X(0x00)},x0", "add     x0,b", "move    b1,r3", f"move    {X(0x31)},r5", "clr     b")
+    for _ in range(4):
+        s += L("move    y:(r5)+n5,a", "move    y:(r3)+n3,x0", "sub     x0,a", "abs     a", "add     a,b")
+    s += L("move    b,x0", "move    x:(r1+9),a", "cmp     x0,a", "ble     pbsh", "move    x0,x:(r1+9)", "move    x:(r1+7),x0",
+           "move    x0,x:(r1+8)", "move    x:(r1+6),a", "move    #>$1,y0", "cmp     y0,a", "bne     pbsi", "move    x0,x:(r1+3)",
+           "bra     pbsh")
+    s += "pbsi:\n" + L("move    x0,x:(r1+4)")
+    s += "pbsh:\n" + L("move    x:(r1+7),a", f"move    {X(0x39)},x0", "add     x0,a", "move    a1,x:(r1+7)")
+    s += "pbsn:\n"
+    s += "pbsz:\n" + L("rts")
     return s
 
 
@@ -215,16 +327,24 @@ def shift_word():
     return s
 
 
+def divide():
+    s = "; x0 = floor(a / (2 x0)): a the 48-bit dividend\n"
+    s += "pbdi:\n" + L("andi    #$fe,ccr", "do      #24,>pbdl", "div     x0,a")
+    s += "pbdl:\n" + L("move    a0,x0", "rts")
+    return s
+
+
 def modes():
-    s = "; The window's constants for the mode asked for ($27): Lr, LQ, SQ\n"
-    s += "pbmd:\n" + L(f"move    {X(0x27)},a", f"move    a1,{X(0x20)}", "tst     a", "beq     pbd0", "move    #>$010000,x0",
-                      "cmp     x0,a", "beq     pbd1")
+    s = "; The window's constants for the mode asked for ($27): Lr, LQ, SQ, K, the search's step; offsets and searches clear\n"
+    s += "pbmd:\n" + L(f"move    {X(0x27)},a", f"move    a1,{X(0x20)}", "clr     b", f"move    b,{X(0x43)}", f"move    b,{X(0x44)}",
+                      f"move    b,{X(0x46)}", f"move    b,{X(0x53)}", f"move    b,{X(0x54)}", f"move    b,{X(0x56)}", "move    #>$010000,x0",
+                      "cmp     x0,a", "beq     pbd1", "move    #>$020000,x0", "cmp     x0,a", "beq     pbd2")
 
     def table(m):
-        return "".join(L(f"move    #>{h(v)},x0", f"move    x0,{X(off)}") for v, off in zip(R.MODES[m], (0x09, 0x0a, 0x0b)))
-    s += table(2) + L("bra     pbd9")
-    s += "pbd0:\n" + table(0) + L("bra     pbd9")
-    s += "pbd1:\n" + table(1)
+        return "".join(L(f"move    #>{h(v)},x0", f"move    x0,{X(off)}") for v, off in zip(R.MODES[m], (0x09, 0x0a, 0x0b, 0x38, 0x39, 0x3f)))
+    s += table(0) + L("bra     pbd9")
+    s += "pbd1:\n" + table(1) + L("bra     pbd9")
+    s += "pbd2:\n" + table(2)
     s += "pbd9:\n" + L("rts")
     return s
 
@@ -232,12 +352,12 @@ def modes():
 def proc():
     s = "proc:\n" + L(f"move    {X(0x01)},a", "tst     a", "beq     pbzz", "move    #>$ffffff,m1", "move    #>$ffffff,m3",
                       "move    #>$ffffff,m4", "move    #>$ffffff,m5")
-    s += mode_logic() + pitch() + quiet_and_targets() + sample_loop()
+    s += mode_logic() + arp() + drift() + pitch() + quiet_and_targets() + sample_loop()
     return s
 
 
 def main():
-    src = HEADER + init() + proc() + voice() + head() + shift_word() + modes() + "pbzz:\n" + L("rts")
+    src = (HEADER + init() + proc() + search() + shift_word() + divide() + modes() + "pbzz:\n" + L("rts"))
     (HERE / "engine.asm").write_text(src)
     print("wrote engine.asm,", src.count("\n"), "lines")
 

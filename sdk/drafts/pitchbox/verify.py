@@ -11,7 +11,7 @@ sound on a unit.
 
 Gates:
   1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a prefix
-     of another, the state stays inside X:(r7+$00..$37).
+     of another, the state stays inside X:(r7+$00..$5f).
   2. Bit for bit the model: each mode at the defaults and the dearest setting, every knob swept in each mode,
      PTCH and INTV through every semitone, MODE changed while playing (with and without trig splits), FDBK high
      with GLID moving, a knob word with an LFO's fraction bits, a MODE word with companion bits, garbage state
@@ -39,7 +39,7 @@ import dsp_gate as G  # noqa: E402
 import reference as R  # noqa: E402
 
 SOURCE = HERE / "engine.asm"
-STATE_LAST = 0x37
+STATE_LAST = 0x5f
 STEPPED = {0: (0, 24, 12), 2: (0, 24, 19)}
 
 
@@ -52,7 +52,7 @@ def with_mode(knobs, mode):
 def rows_over_ranges(mode):
     base = with_mode(R.DEFAULTS, mode)
     rows, block = {0: base}, 10
-    for slot in (0, 1, 2, 3, 4, 5, 7, 8, 9, 10):
+    for slot in (0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11):
         for value in STEPPED.get(slot, (0, 127, 64)):
             row = list(base)
             row[slot] = value
@@ -73,7 +73,7 @@ def rows_semitones():
 
 def rows_mode_changes():
     rows, block = {0: with_mode(R.DEFAULTS, 0)}, 20
-    for mode in (1, 2, 0, 2, 1, 0):
+    for mode in (1, 2, 3, 0, 3, 2, 1, 0):
         rows[block] = with_mode(R.DEFAULTS, mode)
         block += 150
     rows[block] = with_mode(R.DEFAULTS, 2)
@@ -101,7 +101,7 @@ def main():
         clashes = [(a, b) for a in labels for b in labels if a != b and b.lower().startswith(a.lower())]
         gate("1 no label is a prefix of another (dsp_asm resolves labels by prefix)", not clashes, str(clashes))
         offsets = G.state_offsets(SOURCE.read_text())
-        gate("1 state inside X:(r7+$00..$37)", bool(offsets) and offsets[-1] <= STATE_LAST,
+        gate("1 state inside X:(r7+$00..$5f)", bool(offsets) and offsets[-1] <= STATE_LAST,
              f"(highest ${offsets[-1]:02x})" if offsets else "(no state)")
 
         # 2. bit for bit the model
@@ -131,6 +131,17 @@ def main():
         same("2 FDBK full with GLID sweeping PTCH an octave down", G.Instance(t, t, rows=fb))
         rows = rows_over_ranges(0)
         same("2 a trig split every block", G.Instance(nl, nr, rows=rows), split=5)
+        arp = tuple(16 if s == 0 else (3 if s == 6 else (127 if s == 5 else (110 if s == 9 else v))) for s, v in enumerate(R.DEFAULTS))
+        for bpm in (30, 120, 300):
+            tw = (bpm * 24) << 8
+            same(f"2 ARP at {bpm} BPM (the tempo word), GLID gliding the figure", G.Instance(t, t, knobs=arp),
+                 pwords=[(0, 0x13, tw)], raw={0x13: tw})
+        same("2 ARP with the trig bit held (the figure restarting every call)", G.Instance(t, t, knobs=arp),
+             pwords=[(0, 0x13, 0xb40 << 8), (0, 0x12, R.TRIG | 3)], raw={0x13: 0xb40 << 8, 0x12: R.TRIG | 3})
+        same("2 ARP with a trig split every block", G.Instance(t, t, knobs=arp), split=5, pwords=[(0, 0x13, 0xb40 << 8)],
+             raw={0x13: 0xb40 << 8})
+        dly = tuple(127 if s in (3, 11) else (12 if s in (0, 2) else (127 if s == 5 else v)) for s, v in enumerate(R.DEFAULTS))
+        same("2 DLY2 full: voice 2 100 ms late, then swept back to 0 (glided)", G.Instance(t, nl, rows={0: dly, 300: R.DEFAULTS}))
         word = (R.DEFAULTS[1] << 16) | 0xb700
         same("2 a knob word with an LFO's fraction bits", G.Instance(nl, nr, knobs=R.DEFAULTS), pwords=[(0, 1, word)], raw={1: word})
         mword = (1 << 16) | 0x5a00
@@ -146,12 +157,13 @@ def main():
         # 3. silence
         z = [0] * n
         for mode, word in enumerate(R.MODE_NAMES):
-            for name, knobs in (("defaults", R.DEFAULTS), ("dearest", R.DEAREST), ("every knob at 0", (0,) * 11)):
+            for name, knobs in (("defaults", R.DEFAULTS), ("dearest", R.DEAREST), ("every knob at 0", (0,) * 12)):
                 (l, r), = G.run(asm, [G.Instance(z, z, knobs=with_mode(knobs, mode))], tag="zero").outputs
                 gate(f"3 {word}: silence in, silence out at {name}", not any(l + r))
-            x = G.burst(4410, G.FS * 3)
+            x = G.burst(4410, G.FS * 10)
             (l, r), = G.run(asm, [G.Instance(x, x, knobs=with_mode(R.DEAREST, mode))], tag="tail").outputs
-            gate(f"3 {word}: a burst's tail ends in exact silence (FDBK full)", not any(l[-G.FS // 2:] + r[-G.FS // 2:]))
+            gate(f"3 {word}: a burst's tail ends in exact silence (FDBK full, DLY2 full: a spiral of up to 8 s)",
+                 not any(l[-G.FS // 2:] + r[-G.FS // 2:]))
 
         # 4. cost
         print("[INFO] cycle meter at the dearest setting: "
