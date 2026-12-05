@@ -4,7 +4,8 @@
     "date": "2026-12-05",
     "changes": [
       "Add a host-tested NRPN message and per-knob range core.",
-      "The module is not yet connected to the base or usable on an Octatrack."
+      "The module is not yet connected to the base or usable on an Octatrack.",
+      "Check a possible four-field page layout on paper; no page has been built."
     ]
   },
   {

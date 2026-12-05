@@ -22,6 +22,16 @@ Per MIDI track and knob (CTRL1 CC1-CC4, CTRL2 CC5-CC10):
 
 Planned: on a MIDI track open CTRL1 SETUP or CTRL2 SETUP, turn a knob's number past CC 127 until it reads NRPN, press the knob for the NRPN page.
 
+### Page fit (paper check)
+
+A candidate page has four columns: `MSB`, `LSB`, `BITS` and `MAX`, with a value under each. Using a 4-pixel
+character pitch (as used by the Octatrack Repitch widget), the longest values are `127`, `127`, `14` and `16383`:
+12, 12, 8 and 20 pixels. Four 26-pixel cells starting at x=7, 35, 63 and 91 fit inside x=6–121, with gaps between
+them; `BITS` is 16 pixels wide. With labels at y=12 and values at y=22, rows up to 7 pixels high also fit the
+64-pixel screen without overlapping. This is a calculation, not a rendered page. Whether the agreed text hook can
+provide that area, the actual font and spacing, encoder mapping and legibility still need an integrated build and
+unit test.
+
 ### Messages (planned)
 
 | Message | What the module does |
@@ -45,7 +55,8 @@ Not known yet. It needs base hooks that do not exist: the CTRL SETUP knob and dr
 
 The per-knob maximum and scaled values are implemented in the host-tested core only. Parameters with more than 128
 possible values cannot all be selected individually with one 7-bit knob; MIDI receive feedback also rounds them.
-The four-field page, its fit and the persistence, send and receive hooks have not been implemented or tested.
+The four-field page has only a paper fit check; the page, persistence, send and receive hooks have not been
+implemented or tested on the instrument.
 
 The proposed `project.work` format stores each configured knob as a versioned `#MODWERK_NRPN=` comment line with
 bank, Part, track, slot, parameter number, size and maximum: for example, `#MODWERK_NRPN=1:0:0:0:0:34:14:164`.

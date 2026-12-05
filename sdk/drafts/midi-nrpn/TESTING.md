@@ -14,6 +14,10 @@ Not tested. No NRPN send, receive, persistence or UI has run on a unit.
 per-channel selection, RPN cancellation, scaling and project-line validation. It does not test the
 instrument's routing, wire timing, storage integration or panel.
 
+The candidate four-column page was checked by calculation using a 4-pixel character pitch and all permitted field
+values. Each fits its 26-pixel cell; this does not verify the actual font, available hook drawing area or legibility.
+No NRPN page was rendered or run on a unit.
+
 ## Stock flows
 
 Not tested. List the stock flows you compared with and without the module (docs/module-guides/README.md, Leave stock flows alone).
