@@ -18,7 +18,7 @@
     "summary": "An amp and speaker cabinet for any track: drive, a three-band tone stack and four cabinets.",
     "overview": "Like a guitar amp it is mono: both sides are summed and run through the amp voice you pick on the SETUP page (VOIC): CLEAN, BOOST, ROCK, SOLID or BASS. Each voice has its own low cut and band-limit before the drive, its own drive range and curve, and its own tone stack. At twice the sample rate GAIN drives a soft curve that flattens at full scale, with the level following GAIN so it adds drive, not volume. BASS, MID and TREB set three bands, then one of four speaker cabinets or none, with PRES and a mic you can turn off axis and move back into the room, a DC blocker and LEV, and MIX blends it with the dry track. Use it to dirty up a drum bus, give a synth line an amp's grit, or put a sample through a small speaker.",
     "highlights": [
-      "Five amp voices on the SETUP page: CLEAN (bright, scooped, breaks up late), BOOST (chiming crunch with even harmonics), ROCK (tight lows, mids forward, the most drive), SOLID (flat, clean, hard clip at the top) and BASS",
+      "Five amp voices on the SETUP page: CLEAN (bright, scooped, breaks up late), BOOST (chiming crunch with even harmonics), ROCK (tight lows, mids forward, high gain), SOLID (flat, clean, hard clip at the top) and BASS",
       "GAIN from clean to fully driven at about the same volume, in every voice",
       "Four cabinets (1X10, 1X12, 2X12, 4X12) or OFF, each its own low thump, upper-mid bump and roll-off",
       "A SETUP page with TGHT (the low cut before the drive), PRES, the mic's AXIS and DIST (from near to far, into the room's early reflections, in stereo) and MIX (dry to amp, for parallel drive)"
@@ -28,13 +28,6 @@
     ]
   },
   "controls": [
-    {
-      "name": "GAIN",
-      "default": 40,
-      "count": 128,
-      "doc": "Drive into the amp: +0 dB at 0, +22 dB at 40, +38 dB at 127",
-      "labels": null
-    },
     {
       "name": "BASS",
       "default": 64,
@@ -54,6 +47,13 @@
       "default": 64,
       "count": 128,
       "doc": "Highs above the voice's high split (1.6 to 3 kHz): the same range",
+      "labels": null
+    },
+    {
+      "name": "GAIN",
+      "default": 40,
+      "count": 128,
+      "doc": "Drive into the amp: +0 dB at 0, +22 dB at 40, +38 dB at 127",
       "labels": null
     },
     {
@@ -131,14 +131,14 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Experimental draft: rendered bit for bit against its model in dsp_host and installed in the emulator; the build before page 2 passed device:test on a unit.",
+      "Experimental draft: rendered bit for bit against its model in dsp_host and installed in the emulator; this build, with both pages, passed device:test on a unit.",
       "Mono amp: at DIST 0 and MIX 127 both sides are the same; DIST's reflections and MIX's dry track bring stereo back.",
-      "No free effect id is left for card builds (docs/OCTATRACK_MORE_EFFECT_IDS.md); over USB the base assigns the live id.",
+      "No free effect id is left for card builds (docs/OCTATRACK_MORE_EFFECT_IDS.md): COMBO prefers id 34, and over USB the base assigns the live id.",
       "CAB and VOIC switch their filters at once, so turning them while audio plays can click.",
       "At high GAIN with loud, bright input some aliasing remains, even at 2x, most in ROCK (TESTING.md, Sound quality).",
       "DIST uses 1,024 words of the slot's own delay memory and reflects nothing for the first 23 ms after COMBO is picked."
     ],
-    "effectId": 10
+    "effectId": 34
   },
   "resources": {
     "recorded": "Not measured",

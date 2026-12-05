@@ -229,9 +229,9 @@ def main():
         same("2 knob automation", got, nl, nr, rows)
         (got,), _, _ = run(work, mem, syms, [(nl, nr, rows)], extra=("-split", "5"), tag="split")
         same("2 a trig split every block", got, nl, nr, rows, split=5)
-        (got,), _, _ = run(work, mem, syms, [(nl, nr, {0: {"GAIN": 30}})], extra=("-pword", "0:0=1eb700"),
+        (got,), _, _ = run(work, mem, syms, [(nl, nr, {0: {"GAIN": 30}})], extra=("-pword", "0:3=1eb700"),
                            tag="lfo")
-        same("2 GAIN with an LFO's fraction bits", got, nl, nr, {0: {"GAIN": 30}}, pwords={0: 0xb700})
+        same("2 GAIN with an LFO's fraction bits", got, nl, nr, {0: {"GAIN": 30}}, pwords={3: 0xb700})
         (got,), _, _ = run(work, mem, syms, [(nl, nr, rows)], extra=("-dirty", "0x5a5a5a"), tag="dirty")
         same("2 garbage state before init", got, nl, nr, rows)
         (got,), _, _ = run(work, mem, syms, [(nl, nr, {0: {"CAB": 9}})], tag="cab9")
