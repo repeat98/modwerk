@@ -232,9 +232,26 @@ def _analog_seams():
     return {tag: (c['seam'], c['cont']) for tag, c in ab_image.PAY.items()}
 
 
+def dispatch_tables():
+    """The X words each core's receiver keeps for the base's FX dispatch tables, init[ids] then proc[ids], from
+    X:TABLE_HOME (elekloader/dsp_loader.py; ids from elekloader/fx-ids.json): (start, words)."""
+    sys.path.insert(0, str(HERE / 'elekloader'))
+    import dsp_loader
+    ids = json.loads((HERE / 'elekloader/fx-ids.json').read_text())['ids']
+    return dsp_loader.TABLE_HOME, 2 * ids
+
+
 def check(reg):
     """The registry against its sources. Returns a list of problems."""
     problems = []
+    # No feature owns the base's dispatch tables: stock's six reads of them point there on both cores, so an engine's
+    # X words over them break every effect's init and proc (BlackPyramids' X block over $7b04, 30 November 2026).
+    home, words = dispatch_tables()
+    names = {f['bit']: f['name'] for f in reg['features']}
+    for f, core, space, address, n in spans(reg):
+        if space == 'x' and address < home + words and home < address + n:
+            problems.append('%s: X:$%x-$%x on core %d meets the base\'s FX dispatch tables X:$%x-$%x'
+                            % (names[f], address, address + n - 1, core, home, home + words - 1))
     hooks = _manifest_hooks()
     for s in reg['sites']:
         if s['module'] == 'analog-bassdrum':

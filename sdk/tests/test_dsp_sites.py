@@ -28,6 +28,21 @@ class DspSites(unittest.TestCase):
         self.assertIn('#define MW_DSP_IMPLIED(f) ((f) | ((f) & 1u ? 8u : 0u))', header)
         self.assertIn('#define MW_DSP_KEYBUS 8u', header)
 
+    def test_a_region_over_the_dispatch_tables_is_refused(self):
+        home, words = dsp_sites.dispatch_tables()
+        self.assertEqual((home, words), (0x7a92, 256))  # 128 ids: init[128], then proc[128]
+        for start, size in ((0x7b04, 0xf8), (home - 4, 5), (home + words - 1, 1)):
+            reg = copy.deepcopy(self.reg)
+            reg['regions'].append({'feature': 4, 'space': 'x', 'cores': ['A', 'B'], 'start': '0x%x' % start,
+                                   'words': '0x%x' % size, 'about': 'test'})
+            self.assertTrue(any('dispatch tables' in p for p in dsp_sites.check(reg)), hex(start))
+        # Just past them, or in Y at the same address, is no clash.
+        for space, start in (('x', home + words), ('y', home)):
+            reg = copy.deepcopy(self.reg)
+            reg['regions'].append({'feature': 4, 'space': space, 'cores': ['A', 'B'], 'start': '0x%x' % start,
+                                   'words': '0x8', 'about': 'test'})
+            self.assertFalse(any('dispatch tables' in p for p in dsp_sites.check(reg)), space + hex(start))
+
     def test_the_bus_sits_inside_what_sidechain_always_claimed(self):
         # Sidechain stays byte-identical: splitting the bus out must not widen what a held Sidechain owns.
         spans = dsp_sites.spans(self.reg)
