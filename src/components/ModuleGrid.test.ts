@@ -14,4 +14,11 @@ describe('the module tiles on the Octatrack page', () => {
     expect(html).toContain('private-build')
     expect(html).toContain('Not in the library')
   })
+  it('offers a new set from the unit when the page passes it, and never for an empty set', () => {
+    const [a, b] = MODULES.map(module => module.id), none = () => {}
+    const grid = (ids: string[], onSaveUnit?: () => void) => renderToStaticMarkup(createElement(ModuleGrid, { ids, inventory: { moduleIds: [a], removedStockFx: [] }, describe: () => '', onOpen: none, onRemove: none, onKeep: none, onSaveUnit }))
+    expect(grid([a, b], none)).toContain('New set from your Octatrack')
+    expect(grid([a, b])).not.toContain('New set from your Octatrack') // a set already matches the unit
+    expect(grid([], none)).not.toContain('New set from your Octatrack') // an empty set is filled from the unit instead
+  })
 })

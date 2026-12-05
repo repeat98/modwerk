@@ -28,13 +28,13 @@ The setup prompt on the Start developing page sets this up for any instrument: g
 - *Zoom MultiStomp:* with the pedal on USB, `npm run zoom` and the MCP started with `--zoom-midi` read its identity and files, back it up and, with `--allow-device-writes`, install or remove one added effect through the pedal page's own link ([A Zoom pedal over MIDI](FRONTEND_MCP.md#a-zoom-pedal-over-midi)).
 - *Digitakt, Digitone and every other machine:* there is no live link yet, and the aim is to give each one [the Octatrack's interface](ADD_A_MACHINE.md#aim-for-the-octatracks-interface). Build the firmware, send the `.syx` with Elektron Transfer, and test on the unit ([Digitakt guide](../sdk/machines/digitakt/README.md#flash-and-recover)). Building a USB interface for the machine is recommended and is the bigger win: the [runtime loader](../sdk/runtime/loader/README.md#porting-to-another-machine) does not depend on a machine, so a ColdFire machine needs its glue and a USB transport like the Octatrack base's, and then the MCP device tools can drive it the same way. That is shared SDK work and needs owner review.
 
-**In the emulators.** For the Octatrack, `npm run upstream:tools -- --for octatrack` gets Octabam (including `ot_emu`) and Elekloader. Use `--for rytm` for the Analog Rytm MKII emulator or `--for zoom` for [Ziddle](ZOOM_MULTISTOMP.md#what-it-is), which runs a single ZDL effect without firmware. Omit the selector to get all the tools. The [capture guide](MODULE_UI_CAPTURES.md) also pins digiemu for the Digitakt and Digitone mk1. Instrument emulators use your own OS locally. Record emulator results as such; audio, timing, saved projects and reboot persistence still need a hardware check.
+**In the emulators.** For the Octatrack, `npm run upstream:tools -- --for octatrack` gets Octabam (including `ot_emu`). Use `--for rytm` for the Analog Rytm MKII emulator or `--for zoom` for [Ziddle](ZOOM_MULTISTOMP.md#what-it-is), which runs a single ZDL effect without firmware. Omit the selector to get all the tools. The [capture guide](MODULE_UI_CAPTURES.md) also pins digiemu for the Digitakt and Digitone mk1. Instrument emulators use your own OS locally. Record emulator results as such; audio, timing, saved projects and reboot persistence still need a hardware check.
 
 For a Modwerk Octatrack base, use [the adapted emulator builder](../scripts/octatrack-emulator/build.py), which bounds the relocated idle loop precisely while leaving upstream files unchanged. The plain port's guessed detour range can skip initialization and leave task `p1b` absent. When driving a USB trial in an emulator, schedule HELLO keepalives against emulated time as well as host time: accelerated panel runs can trigger the normal host-silence Undo before a wall-clock timer fires. Verify the trial phase before expecting contributed controls.
 
 ## Make it mergeable
 
-Keep source worktrees in a persistent location, not `/tmp`, which a restart can clear with uncommitted work. Reuse a few lanes instead of a new worktree per task: `npm run lane -- <name> --branch <branch>` makes one in the ignored `.claude/worktrees/`, or resets a clean one to current `main`, and borrows `node_modules` from a worktree with the same install as hard links. A worktree made by hand with a linked `node_modules` needs `npm run prepare` once (the generated mirrors and tables; without it `octatrack:module-packages` stops at "No FX page"), and Python run without `-B` leaves `__pycache__` folders that fail the import check. `npm run lane -- prune --all` lists the worktrees whose work is all pushed (`--yes` removes them). `npm run check`, `pr:ready` and `sdk:check` share slots across worktrees (one per 6 GB and four cores, `MODWERK_SLOTS` overrides). `npm run slots` lists holders and waiters. Each check sizes its workers to free RAM and runs lint, build and tests in sequence when they cannot fit together.
+Keep worktrees out of `/tmp`: a restart can clear it, uncommitted work included. Reuse a few lanes: `npm run lane -- <name> --branch <branch>` makes one in the ignored `.claude/worktrees/`, or resets a clean one to current `main`, and borrows `node_modules` from a worktree with the same install as hard links or APFS clones. A worktree made by hand with a linked `node_modules` needs `npm run prepare` once (mirrors and tables; without it `octatrack:module-packages` stops at "No FX page"), and Python run without `-B` leaves `__pycache__` folders that fail the import check. `npm run lane -- prune --all` lists worktrees whose work is pushed or merged (`--yes` removes them); under 30 GB free, `pr:ready`, new lanes and Claude sessions remove those idle a day. `npm run check`, `pr:ready` and `sdk:check` share slots across worktrees (one per 6 GB and four cores, `MODWERK_SLOTS` overrides; `npm run slots` lists holders). Each check sizes its workers to free RAM, running lint, build and tests in turn when they cannot fit.
 
 ### Open a draft early
 
@@ -42,17 +42,18 @@ Use the [machine’s cumulative draft](#change-a-base) for base work. For other 
 
 ### Ready means mergeable
 
-Run this last, when the work and any unit testing are done: before marking a PR ready and before each push to a ready PR. It merges a clean `main` itself. A draft push needs no run; its CI checks it, and an early run is lost when `main` or the base moves.
+Run this last, once work and unit testing are done: before marking a PR ready and before each push to a ready PR. It merges a clean `main` and takes a minute or two; CI runs the long suites. A draft push needs no run.
 
 ```sh
 npm run pr:ready                       # a new module or any other change
 npm run pr:ready -- --commit "Message" # check and commit fully staged work in one pass
 npm run pr:ready -- --author <login>   # a registered author's update: also the bot's merge scope
+npm run pr:ready -- --full             # also full Vitest and the SDK suite
 ```
 
 The command fetches `main` and runs CI’s scoped checks. With `--commit`, stage the whole change. Success commits it with your hooks, verifies tree and parent, and checks scope and board claims. Failure leaves it staged. The default checks a clean commit and regenerates stale catalogues or notices after a failure. Files that fail the full test run and pass alone are listed as flaky.
 
-Once **Ready**, push and run `gh pr view <URL> --json state,headRefOid,isDraft`. When the open PR points to the checked commit and required testing is recorded, run `gh pr ready <URL>` yourself if it is a draft. Confirm the same head has `isDraft: false` before reporting completion, then watch `gh pr checks <URL> --watch` until green. If it stays a draft, name the blocker and who owns it. This includes contributor PRs into `base/<machine>-next`, whose cumulative PR the owner promotes into `main`.
+Once **Ready**, push and run `gh pr view <URL> --json state,headRefOid,isDraft`. When it points to the checked commit, required testing is recorded and the push's checks have started, run `gh pr ready <URL>` on a draft. Confirm `isDraft: false` on that head before reporting completion, then watch `gh pr checks <URL> --watch` until green. If it stays a draft, name the blocker and its owner. This includes contributor PRs into `base/<machine>-next`, whose cumulative PR the owner promotes into `main`.
 
 Common checks and failures follow.
 
@@ -73,7 +74,7 @@ Common checks and failures follow.
 - **Relocated host addresses.** Loader fixtures must compare the complete relocated jump/address; an individual address byte can equal the saved stock sentinel under ASLR. Check restoration separately.
 - **Local Python helpers.** Use `python3 -B` or `PYTHONDONTWRITEBYTECODE=1`: bytecode caches under preserved imports fail the import-integrity check, even when the authored source is unchanged.
 - **Red checks leave the review queue.** An hourly job labels a pull request with a failing check `needs-work` and comments once; the label goes away when the checks are green. A PR still red 14 days after the label, without a new commit, is closed; reopen it once `pr:ready` says Ready. Until your first module is published, a second open module PR is labelled `one-at-a-time` and waits for the first.
-- **Your first PR waits for the owner.** GitHub holds a first-time contributor's CI runs until the owner approves them, after every push, so an early draft's CI may wait. Run `pr:ready` locally before you mark it ready, and push to a ready pull request once rather than often, so each approval counts.
+- **Your first PR waits for the owner.** GitHub holds a first-time contributor's CI runs until the owner approves them, after every push, so CI may wait. Run `pr:ready -- --full` before you mark it ready, and push to a ready pull request once, so each approval counts.
 
 ## Submit a first release
 
@@ -82,7 +83,7 @@ Common checks and failures follow.
 3. **Submit:** push and mark the draft ready. Follow checks and fix failures. A maintainer of its machine or the owner reviews every new module ([who](#who-reviews-a-first-release)); the first approved release registers its GitHub author for later scoped updates. Website sign-in or claiming does not grant release authority.
 4. **Publish and verify:** after the merge, follow the exact commit's site/API deployments. Confirm the live version, save a compatible firmware download, and verify its version/source identity and deterministic hash where applicable. A push, merge or ready/download-requested state alone does not prove a saved release download.
 
-The Octatrack compiler job rebuilds every base-bound package with the pinned Elekloader sources and compares its bytes with the published package. To repeat that check from the repository root, run `bash scripts/test-base-bound.sh <compiler-image-id> [local-elekloader-checkout]`. It uses the committed tree. The SDK summary lists other skipped checks and their prerequisites.
+The Octatrack compiler job rebuilds every base-bound package with the repository's own builder (`sdk/firmware_builder`) and compares its bytes with the published package. To repeat that check from the repository root, run `bash scripts/test-base-bound.sh <compiler-image-id>`. It uses the committed tree. The SDK summary lists other skipped checks and their prerequisites.
 
 The required PR check includes the description and hardware-evidence verdict. A description edit or draft change reruns it. Check it early: `npm run pr:body -- pr.md` (`--draft`, `--changed-since <base>`, `-` for stdin). When changing how the checker reads form fields, [exercise inline labels and standalone questions](../scripts/agent-eval/markdown-fields.md). The branch must be current with main to merge.
 

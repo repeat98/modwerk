@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseModuleCpuMeter, parseModuleCpuPrice, parseModuleDocument } from '../src/catalog/module-contract.ts'
-import { AT_REST_FROM, AT_REST_LIMIT, CPU_PRICE_PENDING_REASON, RELEASE_COST_FROM, curveProblem, FRAME_COST_FROM, FRAME_COST_RECORD, FRAME_COSTS_BASE_PATH, atRestStatus, frameCostStatus, generateFrameCosts, cReserved0, cpuPriceProblems, cpuPriceStatus, glueReserved0, machineDescriptors, parseCpuPricePending, portGlue, readCpuPricePending, readingsNote } from './module-cpu-price.mjs'
+import { AT_REST_FROM, AT_REST_LIMIT, AT_REST_METER_FROM, AT_REST_METER_LIMIT, CPU_PRICE_PENDING_REASON, RELEASE_COST_FROM, curveProblem, FRAME_COST_FROM, FRAME_COST_RECORD, FRAME_COSTS_BASE_PATH, atRestStatus, frameCostStatus, generateFrameCosts, cReserved0, cpuPriceProblems, cpuPriceStatus, glueReserved0, machineDescriptors, parseCpuPricePending, portGlue, readCpuPricePending, readingsNote } from './module-cpu-price.mjs'
 
 const repo = fileURLToPath(new URL('../', import.meta.url))
 const roots = []
@@ -231,6 +231,22 @@ describe('a module costs nothing while nobody uses it (owner, 20 November 2026)'
     expect(atRestStatus({ root, document: hook('mutes', '0.2.4', share(2.6)), glue: {} }).state).toBe('ok')
   })
 
+  it('fails a new release whose UI-task work adds to the CPU meter at rest, even one that rests its frame detours', () => {
+    const meter = (id, cpu) => ({ ['sdk/octatrack/modules/' + id + '/evidence/cpu-price.json']: { module: id, result: { atRestAdds: { frame: 0, cpu } } } })
+    const root = fixture({
+      ...meter('ticky', AT_REST_METER_LIMIT + 0.5), ...changelog('ticky', '0.2.0', AT_REST_METER_FROM),
+      'sdk/octatrack/modules/ticky/runtime.json': { schema: 1, subscribe: [{ event: 'ev_in_use', fn: 'in_use', order: 50 }] },
+      ...meter('calm', AT_REST_METER_LIMIT), ...changelog('calm', '0.2.0', AT_REST_METER_FROM),
+      ...meter('older', 2.3), ...changelog('older', '0.1.5', '2026-11-18'),
+    })
+    const ticky = atRestStatus({ root, document: hook('ticky', '0.2.0'), glue: {} })
+    expect(ticky).toMatchObject({ state: 'fail', detail: expect.stringContaining('CPU meter') })
+    expect(ticky.fix).toContain('only when')
+    expect(atRestStatus({ root, document: hook('ticky', '0.3.0'), glue: {} }).state).toBe('fail') /* no changelog entry yet: a new release */
+    expect(atRestStatus({ root, document: hook('calm', '0.2.0'), glue: {} }).state).toBe('ok')
+    expect(atRestStatus({ root, document: hook('older', '0.1.5'), glue: {} })).toMatchObject({ state: 'warn', detail: expect.stringContaining('not refused') })
+  })
+
   it('holds on main: no published release fails, whatever it costs at rest', () => {
     const catalog = JSON.parse(readFileSync(join(repo, 'sdk/catalog.json'), 'utf8')), glue = portGlue(repo)
     for (const item of catalog.modules) {
@@ -268,6 +284,11 @@ describe('a release of an effect or a machine carries its instance curve', () =>
     // a release dated before the rule keeps its curve, and says what it lacks
     expect(status([81, 107.9], undefined, FRAME_COST_FROM)).toMatchObject({ state: 'ok', detail: expect.stringContaining('reported, not refused') })
     expect(curveProblem({ points: [79, 92], admission: [run('empty'), run('medium')] })).toBeNull()
+    // read on a pattern lighter than the medium one (UNGEMACH 0.1.0 on A03: stock alone 63.1 %, +14.6; on A01 78.7 %, +23.5)
+    expect(curveProblem({ points: [63.1, 77.7], admission: [run('empty'), run('medium')] })).toMatch(/stock alone took 63.1 %.*medium pattern/)
+    expect(status([63.1, 77.7], [run('empty'), run('medium')])).toMatchObject({ state: 'fail', detail: expect.stringContaining('read where stock alone took') })
+    // too heavy for the medium pattern: never "pick a pattern with room", but cheaper or the owner's waiver
+    expect(curveProblem({ module: 'echo', points: [81, 107.9], admission: [run('empty'), run('medium')] })).toMatch(/too heavy for a medium project.*release-cost.*echo-build-approval/)
   })
 
   it('lets the owner\'s approval of this exact version waive the release cost, and nothing else', () => {
@@ -276,7 +297,7 @@ describe('a release of an effect or a machine carries its instance curve', () =>
     const approval = (more = {}) => ({ 'sdk/approvals/echo-build-approval.json': { kind: 'owner-approved-update', id: 'echo', version: '0.2.0', approvedBy: 'repeat98', waived: ['current-build-hardware', 'release-cost'], ...more } })
     const record = version => ({ ['sdk/octatrack/modules/echo/' + FRAME_COST_RECORD]: { module: 'echo', version, base: 'twin', measuredAt: '2026-11-24T10:00:00Z', first: 33.3, each: 33.3, points: [60, 93.3], admission: refused } })
     const status = (files, document = effect('echo', '0.2.0')) => frameCostStatus({ root: fixture({ ...record('0.2.0'), ...dated('echo', '0.2.0', RELEASE_COST_FROM), ...files }), document, glue: {} })
-    expect(status(approval())).toMatchObject({ state: 'ok', detail: expect.stringContaining('waived by the owner for this version') })
+    expect(status(approval())).toMatchObject({ state: 'ok', detail: expect.stringContaining('waived for this version by its approval') })
     expect(status({}).state).toBe('fail')
     expect(status(approval({ waived: ['current-build-hardware'] })).state).toBe('fail')
     expect(status(approval({ version: '0.1.3' })).state).toBe('fail') // an approval of another version
@@ -291,7 +312,7 @@ describe('a release of an effect or a machine carries its instance curve', () =>
     const document = { ...module('echo', 'FX2', { ...share(1.3), source: 'evidence/cpu-price.json' }), version: '0.2.0' }
     const status = (version, date) => cpuPriceStatus({ root: fixture({ ...reading(version), ...dated('echo', '0.2.0', date) }), document, pending: new Map(), glue: {} })
     expect(status('0.2.0', RELEASE_COST_FROM).state).toBe('ok')
-    expect(status('0.1.0', RELEASE_COST_FROM)).toMatchObject({ state: 'fail', detail: expect.stringContaining('measured on 0.1.0, not 0.2.0') })
+    expect(status('0.1.0', RELEASE_COST_FROM)).toMatchObject({ state: 'fail', stale: true, detail: expect.stringContaining('measured on 0.1.0, not 0.2.0') })
     expect(status('0.1.0', FRAME_COST_FROM).state).toBe('ok') // Tape Echo 0.1.9 carried 0.1.6's price, released before the rule
   })
 
@@ -311,13 +332,14 @@ describe('a release of an effect or a machine carries its instance curve', () =>
 
   it('refuses a new or undated release without a curve for its version, and only reports an earlier one', () => {
     const undated = fixture({ ...curve('echo', '0.1.0', 13, 3.7), ...dated('echo', '0.1.0', '2026-11-14') }) // 0.2.0 has no entry yet
-    expect(frameCostStatus({ root: undated, document: effect('echo', '0.2.0'), glue: {} })).toMatchObject({ state: 'fail', detail: expect.stringContaining('not 0.2.0') })
+    // stale: the curve of the version before, which an update's test procedure measures again (module:doctor --procedure)
+    expect(frameCostStatus({ root: undated, document: effect('echo', '0.2.0'), glue: {} })).toMatchObject({ state: 'fail', stale: true, detail: expect.stringContaining('not 0.2.0') })
     const legacy = fixture({}) // no changelog file at all: a module from before the release notes
     expect(frameCostStatus({ root: legacy, document: effect('echo', '0.2.0'), glue: {} }).state).toBe('warn')
     const old = fixture({ ...dated('echo', '0.2.0', '2026-11-14') })
     expect(frameCostStatus({ root: old, document: effect('echo', '0.2.0'), glue: {} }).state).toBe('warn')
     const fresh = fixture({ ...dated('echo', '0.2.0', FRAME_COST_FROM) })
-    expect(frameCostStatus({ root: fresh, document: effect('echo', '0.2.0'), glue: {} })).toMatchObject({ state: 'fail', fix: expect.stringContaining('--curve') })
+    expect(frameCostStatus({ root: fresh, document: effect('echo', '0.2.0'), glue: {} })).toMatchObject({ state: 'fail', stale: false, fix: expect.stringContaining('--curve') })
   })
 
   it('asks nothing of a module that is neither an effect nor a machine', () => {

@@ -137,7 +137,7 @@ Every module fix includes its changelog entry in the same PR, never after it. Be
 }
 ```
 
-Use the exact catalog/manifest version and the source-update date (`YYYY-MM-DD`). An optional `sourceCommit` is a full 40-character repository commit SHA; omit it until the referenced commit exists. Write for the people who play the module: they read these notes on the module page and in the update email. Use at most five lines, each one plain sentence of at most 200 characters about what changed for them: a new feature, a fixed bug with its issue number, a changed control, something to redo after updating. “Updated module” is not enough. A first release lists the version it ships, not the versions players never had; a port keeps upstream's history. Leave out how it was done, measurements, addresses, internal names, test evidence and owner waivers; they belong in the pull request and the verification record. When players need to know a limit, add one line that starts with `Known issue:` in plain words, for example `Known issue: not yet tested on the MKI.` Never imply hardware or audio testing that did not happen. For an imported release, say in a few words whether upstream changed the module or Modwerk only repackaged it.
+Use the exact catalog/manifest version and the source-update date (`YYYY-MM-DD`). An optional `sourceCommit` is a full 40-character repository commit SHA; omit it until the referenced commit exists. Write for the people who play the module: they read these notes on the module page and in the update email. Use at most five lines, each one plain sentence of at most 200 characters about what changed for them: a new feature, a fixed bug with its issue number, a changed control, something to redo after updating. “Updated module” is not enough. A first release lists the version it ships, not the versions players never had; a port keeps upstream's history. Leave out how it was done, measurements, addresses, internal names, test evidence or status and owner waivers; they belong in the pull request and the verification record (`npm run check` refuses test status). When players need to know a limit, add one line that starts with `Known issue:` in plain words, for example `Known issue: three heavy tracks can crackle.` For an imported release, say in a few words whether upstream changed the module or Modwerk only repackaged it.
 
 ```json
 {
@@ -146,7 +146,7 @@ Use the exact catalog/manifest version and the source-update date (`YYYY-MM-DD`)
   "changes": [
     "Fixes the Octatrack freezing while POLY8 plays (#646). When the CPU runs short, POLY8 now drops voices: release tails first, then the oldest notes.",
     "Uses much less CPU on the beta base. The sound is unchanged.",
-    "Known issue: not yet tested on the MKI or after reloading a project."
+    "Known issue: how many voices play at once depends on your base."
   ]
 }
 ```
@@ -181,10 +181,8 @@ The checks reject missing sections, coloured screenshots and a version that did 
 
 ## Module thumbnail style
 
-Always use the library's shared signal-art style for new or replacement module
-thumbnails. Reuse the SVG classes and drawing conventions in
-`src/components/ModulePreview.tsx` and `src/devices/DigiModPreview.tsx`; keep saved
-SVG thumbnails consistent with the displayed illustration.
+The library shows the module's [sleeve](MODULE_SLEEVES.md), not this thumbnail;
+draw both to that recipe so they stay consistent.
 
 - Use a `320×192` viewBox, the shared dark preview surface (or transparency in
   the preview component), and the faint grid at y=52/97/142 and x=64/128/192/256.
@@ -202,8 +200,8 @@ SVG thumbnails consistent with the displayed illustration.
 Native qualification fingerprints and owner-approved updates' `sourceSha256`
 include `presentation/thumbnail.svg`; the package fingerprint and performance
 stamp do not. Changing it makes `modules:generate` fail with "does not cover
-this exact native source": replace the displayed art through an `ART` entry
-in `ModulePreview.tsx` and keep the bound file; never rewrite evidence hashes
+this exact native source": change the displayed art in its sleeve
+and keep the bound file; never rewrite evidence hashes
 for art. They read text with Git's LF endings, so CRLF on Windows matches CI.
 
 ## Screenshot walkthroughs
@@ -305,11 +303,9 @@ exceptions. A module back after removal counts as new: one changelog entry. Taki
 moves `src/catalog/modules.ts`, which Tape Echo's and Euclid's standalone recipes pin.
 
 A newly developed module selectable in beta module sets must have a working
-USB path, not a card-only fallback; existing card-only modules need a reviewed
-migration before USB rollout. An unavoidable compatibility limit needs its
-actual resource/ownership reason and explicit owner review; the owner's
-card-only OK for one exact version goes in `sdk/approvals/usb-card-only.json` with its
-reason and the issue that ends it, and `module:doctor` accepts only that version. This does not
+USB path: the card composer and its card-only approvals were removed on
+12 November 2026. An unavoidable compatibility limit needs its actual
+resource/ownership reason and explicit owner review. This does not
 assert that pending loader ABI work (ABI 7), shared machine registration,
 table support or hooked DSP work is released: those adapters and new bases
 remain private staging until their checks and qualification are complete. See
@@ -318,8 +314,8 @@ the [loader compatibility guide](../sdk/machines/octatrack/elekloader/README.md#
 ## Octatrack
 
 1. **Create the folder.**
-   - *Porting:* copy the module's folder from octabam at an exact commit into `sdk/octatrack/modules/<id>/`, and put the author's original files it depends on under `upstream/`. Record every copied file with its source path and SHA-256 in `sdk/imports/<id>-<short-commit>.json`; `sidechain-compressor-f80ecfe.json` is an example. Add the licence to `sdk/octabam/licenses/manifest.json`, then run `npm run licenses:generate`.
-   - *New:* `npm run module:new` creates the draft in `sdk/drafts/<id>/`. Pick a free effect ID, and replace `verify.py`, which fails on purpose until you do.
+   - *Porting:* copy the module's files from octabam at an exact commit into the draft `npm run module:new` makes (`sdk/drafts/<id>/`), the author's originals it depends on under `upstream/`. Record each with its source path and SHA-256 in the draft's `import-record.json`, which `module:list` moves to `sdk/imports/` (example: `sidechain-compressor-f80ecfe.json`). Add the licence to `sdk/octabam/licenses/manifest.json`, then run `npm run licenses:generate`.
+   - *New:* `npm run module:new` creates the draft in `sdk/drafts/<id>/`. Keep its effect ID (the base assigns one), and replace `verify.py`, which fails on purpose until you do.
    - Either way, read the traps in [octabam's AGENTS.md](../sdk/octabam/AGENTS.md) before writing DSP or ColdFire code. The DSP assembler silently mis-encodes some instructions, and several of these traps assemble cleanly into the wrong machine code.
 2. **Fill in the manifest** from [the template](../public/module-repository.example.json): every control, the access steps, compatibility and conflicts. The [gauges](MODULE_RESOURCE_GAUGES.md) and [`tests.qualification`](MODULE_QUALIFICATION.md) come from the evidence (step 3).
 3. **Measure and test.**
@@ -337,11 +333,11 @@ the [loader compatibility guide](../sdk/machines/octatrack/elekloader/README.md#
    ```
    Commit what the import changes. CI compiles the same packages again and fails if they differ. Every import also needs Tape Echo's and Euclid's standalone recipes re-pinned to the new asset files; `npm run check` fails until they are. Any change under `sdk/octabam/tools`, the emulator included, moves the packages' source fingerprint and needs the same steps.
    Build the USB packages without `--stock`: with it, an `octabam` entry builds its private port, not the package that ships.
-   A new ColdFire USB module also needs its id in `REQUESTED` in `scripts/build-module-packages.py` and in the id lists of `scripts/module-source.test.mjs` and `src/engine/elekloader/module-set.test.ts`; unit labels no other module links (two `unit`s clash); an entry in `src/engine/assets/octatrack-module-packages.json` with `id`, `version` and `path`, which `octatrack:module-packages` completes.
+   A new ColdFire USB module also needs its id in `REQUESTED` in `scripts/build-module-packages.py` (the tests read their lists from it and the catalogue); unit labels no other module links (two `unit`s clash); an entry in `src/engine/assets/octatrack-module-packages.json` with `id`, `version` and `path`, which `octatrack:module-packages` completes.
 5. **Build its package for the Modwerk base** and test it on a unit ([Octatrack base and USB lifecycle](#octatrack-base-and-usb-lifecycle)). The package is the only way a module reaches an Octatrack, over USB or in the module file for the card; `module:doctor` fails without one at the module's version. No firmware with modules in it is built any more, so there is no comparison with a native octabam build.
 6. **Capture the screenshots** in the headless emulator with `scripts/capture-module-ui.py` ([how](MODULE_UI_CAPTURES.md)). Open every image before keeping it.
 7. **Check how it shows on the site.** The catalog entry puts the module in the library and the configurator; `npm run dev` shows it.
-   - The library card draws `presentation/thumbnail.svg` (320×192). Hand-drawn art in `src/components/ModulePreview.tsx` is optional.
+   - The library card and the module's page show its [sleeve](MODULE_SLEEVES.md).
    - Analog BD admits only the custom DSP effects named in `analogBdCompanions` in `src/catalog/selection-conflicts.ts` and refuses every other module with an `effectId`. Add yours there only after native/browser placement evidence on both cores. If your effect builds beside the stock FX2 effects, add it to `FITS_BESIDE_STOCK_FX2` in the same file. Both lists describe baked card placement, not the USB arena; see the [USB lifecycle](#octatrack-base-and-usb-lifecycle).
 8. **Open the pull request.** Say what you tested, what you did not test and why.
 
@@ -354,7 +350,7 @@ Every new library version passes the publication gate: at least `author-hardware
 **Porting an elekloader mod:**
 
 1. Take `elekloader-catalog.json` (and the kit zip when the kit changes) from an elekloader release, then run `npm run elekloader:update -- [elekloader-kit-<version>.zip --sha256 <hash>] elekloader-catalog.json [--library]`. It downloads each mod from its author's release, checks every hash, writes `vendor/elekloader/catalog/` and the lock, and prints what is left by hand. Details: [vendor/elekloader/README.md](../vendor/elekloader/README.md#updating). A module's id is its catalog id.
-2. Create `sdk/<machine>/modules/<id>/` with the same layout as [digihealth](../sdk/digitakt/modules/digihealth/):
+2. Create `sdk/<machine>/modules/<id>/` with the same layout as [CC Recall](../sdk/digitakt/modules/cc-recall/):
    - `modwerk.module.json`, with `source` pinned to the author's commit;
    - the author's source under `src/`, and `build.json`;
    - README, TESTING, and LICENSE with the author's own licence text;
@@ -366,7 +362,7 @@ Every new library version passes the publication gate: at least `author-hardware
 **Writing a new mod:** `npm run module:new -- my-mod --machine digitakt --author <github-login>` creates the folder (`--machine digitone` for Digitone).
 - Write `src/`, and subscribe to core hooks in `build.json` ([hooks and budgets](../sdk/machines/digitakt/README.md)). Look at the core's hooks and newer upstream core releases first. A stock site several mods will need is proposed as a core hook before the mod ([propose a hook](module-guides/README.md#propose-a-hook-on-the-digitakt-digitone-or-digitakt-ii)); a site only this mod needs, it patches and claims ([choose how a module hooks in](module-guides/README.md#choose-how-a-module-hooks-in)).
 - Modwerk compiles the source in its pinned toolchain ([source builds](ELEMOD_SOURCE_BUILDS.md)).
-- The browser builds only from the `.elemod` files in elekloader's catalog, so to appear in the configurator a new mod needs an `.elemod` release pinned in its own record, `sdk/imports/elekloader-<id>-<date>.json`, and downloaded with `npm run elekloader:update -- --overlay <that record>`. From a fork, run it only once the pull request is open: the record pins your fork's commit, which raw.githubusercontent.com answers 404 for under repeat98/modwerk until a pull request names it ([source builds](ELEMOD_SOURCE_BUILDS.md)). Before that, try the mod in a local image: `node scripts/link-image.mjs --stock <stock.syx> --version XX01 --out test.syx --elemod vendor/elekloader/catalog/<core>.elemod --module <machine>:<id>` compiles it and links it with the core for your OS (`core-2.1.elemod` is the Digitakt's for 1.53). Never edit `vendor/elekloader/catalog/catalog.json`: it is generated from the upstream catalog and the records.
+- The browser builds only from the `.elemod` files in elekloader's catalog, so to appear in the configurator a new mod needs an `.elemod` release pinned in its own record, `sdk/imports/elekloader-<id>-<date>.json`, and downloaded with `npm run elekloader:update -- --overlay <that record>`. From a fork, run it only once the pull request is open: the record pins your fork's commit, which raw.githubusercontent.com answers 404 for under repeat98/modwerk until a pull request names it ([source builds](ELEMOD_SOURCE_BUILDS.md)). Before that, try the mod in a local image: `node scripts/link-image.mjs --stock <stock.syx> --version XX01 --out test.syx --elemod vendor/elekloader/catalog/<core>.elemod --module <machine>:<id>` compiles it and links it with the core for your OS (`core-4.4.elemod` is the Digitakt's for 1.53). Never edit `vendor/elekloader/catalog/catalog.json`: it is generated from the upstream catalog and the records.
 - `npm run module:doctor -- <id>` checks the module's manifest, category guide, catalog pin and module rules.
 
 ## Zoom MultiStomp

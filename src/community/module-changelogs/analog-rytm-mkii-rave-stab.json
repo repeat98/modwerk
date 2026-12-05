@@ -1,0 +1,20 @@
+[
+  {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-01",
+    "changes": [
+      "SY RAVE goes quiet once the track's AMP has closed, so a played chord no longer keeps the Rytm busy afterwards.",
+      "About 40 % lighter while it rings, with the same sound.",
+      "Now on every track of pads 1 to 8 (BD, SD, RS/CP, BT, LT, MT/HT), and several ring together: six at once cost about 15 % of the Rytm's audio."
+    ]
+  },
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-11-27",
+    "changes": [
+      "First version, for Analog Rytm MKII OS 1.74: SY RAVE, a six-voice digital chord stab on the BD, SD and BT tracks.",
+      "Thirteen chords (CHD) and nine voicings (VOI), taken at each hit so locked steps play a progression; the note transposes the chord; the knobs show their names.",
+      "DET spreads the voices, WAV runs saw to square to narrow pulse, PCH zaps the chord down or scoops it up and STR strums it upwards at the hit; tap the TUN encoder for the register."
+    ]
+  }
+]

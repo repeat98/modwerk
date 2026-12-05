@@ -49,10 +49,11 @@ export function observeSiteDiagnosticOperation<T>(operation: () => Promise<T>, f
 }
 
 /** The part of the site, by the route's first word mapped to a fixed name; the address itself is never kept. */
-export function diagnosticArea(hash = typeof location === 'undefined' ? '' : location.hash): DiagnosticSiteArea {
-  const route = hash.replace(/^#\/?/, '').split(/[/?]/)[0]
+export function diagnosticArea(hash = typeof location === 'undefined' ? '' : location.hash || location.pathname): DiagnosticSiteArea {
+  // A public path (`/forum/`, `/module/x/`) names the route when there is no hash.
+  const path = hash.replace(/^[#/]+/, '').split('?')[0], route = path.split('/')[0]
   if (route === '' || route === 'library') return 'library'
-  if (route.startsWith('configuration')) return 'configuration'
+  if (route === 'configuration' || path === 'octatrack/set') return 'configuration'
   if (route === 'octatrack' || route === 'your-octatrack') return 'octatrack'
   if (route === 'module' || route === 'community-module') return 'module'
   return (['forum', 'account', 'admin'] as const).find(area => area === route) ?? 'other'

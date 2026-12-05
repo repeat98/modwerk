@@ -4,13 +4,13 @@
 // undo it. The base itself undoes anything not kept when USB goes quiet or away,
 // so every failure here ends in "unplug to undo" at worst.
 import { runSelftest, waitUntilSaved } from './selftest.ts'
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
+import { sha } from '../elektron/bytes.ts'
 import { UploadDeviceError, UploadSession, UploadUnconfirmedError } from './upload-session.ts'
-import type { UploadResultName } from './upload-wire.ts'
+import { UPLOAD_CHUNK, type UploadResultName } from './upload-wire.ts'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport, VendorTransportError, type BaseSlots, type ControlDevice, type MissingModule, type OffModule, type RestoreReport, type SelftestRecord, type VendorIdentity } from './upload-usb.ts'
-import * as formats from '../../../vendor/elekloader/kit/src/formats.ts'
-import type { ElekFile } from '../../../vendor/elekloader/kit/src/elek.ts'
-import { OCTATRACK } from '../../../vendor/elekloader/kit/src/devices.ts'
+import * as formats from '../elektron/firmware-formats.ts'
+import type { ElekFile } from '../elektron/octatrack-container.ts'
+import { OCTATRACK } from '../elektron/devices.ts'
 import type { OctatrackDiagnostic, DiagnosticReading, DiagnosticSyncStep } from '../../community/octatrack-diagnostics-contract'
 import { isStagingCommand } from '../../community/octatrack-diagnostics-contract'
 import type { Ep0Diagnostics } from './upload-usb.ts'
@@ -19,6 +19,7 @@ import { describeBase } from './base-variants.ts'
 import { LinkTrail, linkAttachment } from './link-trail.ts'
 import { diagnosticErrorKind } from '../../community/site-diagnostic-events'
 import loaderRefusals from '../../../sdk/runtime/loader-refusals.json' with { type: 'json' }
+import { IN_USE_REFUSAL, inUseBeforeSyncText, packageTarget, UI_OPEN_REFUSAL, type InUseFinding } from './in-use.ts'
 
 export type LinkDiagnostic = Omit<OctatrackDiagnostic, 'id' | 'modules'>
 /** Numeric status fields only; exclude the device's free-text culprit name. */
@@ -63,6 +64,28 @@ const setBudget = (rows: number) => Math.max(10000, 500 * rows)
 const BUSY_RETRY_MS = 3000
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 const errorName = (error: unknown) => error instanceof Error || error instanceof DOMException ? error.name : ''
+/** Payload bytes a CHUNK frame carries: the full 4 KiB control transfer, then the smaller pieces a sync starts again in
+ * after its transfer stalled. On some computers every sync stopped at its first CHUNK while ENTER and BEGIN (48 and 120
+ * bytes) went through: 121 syncs on 11 units, 31 October to 30 November 2026, macOS and Windows, every base; the base's
+ * counters showed the data stage primed and never arriving. Every published base takes a CHUNK of any length from 1 to
+ * 4,096 bytes at the next offset (sdk/runtime/upload/upload.c mu_chunk, wire.c, vendor.c mv_setup). */
+export const STAGE_CHUNKS = [UPLOAD_CHUNK, 1024, 256] as const
+/** This browser's piece size once a smaller one got a set through (or set by hand to test it: 1024 or 256). */
+export const STAGE_CHUNK_KEY = 'modwerk.octatrack.stageChunk'
+function rememberedChunk(): number {
+  try {
+    const stored = Number(globalThis.localStorage?.getItem(STAGE_CHUNK_KEY))
+    return STAGE_CHUNKS.slice(1).some(size => size === stored) ? stored : UPLOAD_CHUNK
+  } catch { return UPLOAD_CHUNK }
+}
+/** A CHUNK whose transfer the browser reported failed or that got no reply in time: no refusal from the unit (a
+ * SUBMIT it kept stalling at its SETUP or reported refused, which no piece size changes), no malformed reply, not
+ * cancelled or unplugged. */
+function stalledChunk(error: unknown) {
+  if (!(error instanceof UploadUnconfirmedError) || error.upload?.command !== 'chunk') return false
+  const cause = error.cause
+  return cause instanceof VendorTransportError ? !cause.notExecuted : ['NetworkError', 'TimeoutError'].includes(errorName(cause))
+}
 
 /** The base on the unit stages less than this image needs (its upload capacity). Nothing was sent. */
 export class BaseTooBigError extends Error {
@@ -127,7 +150,11 @@ class NothingWritten extends Error {}
  * on the unit, so a track may be using it (the loader's refusal 7, RUNTIME_IN_USE). */
 /** `reconnects`: the change makes the base take the unit off USB and back once (a module's USB function coming, going or
  * changing: usb_function.c), and the sync stays open across it. */
-export interface SetChange { readonly module: string; readonly data: Uint8Array; readonly undo?: Uint8Array; readonly replaces?: boolean; readonly reconnects?: boolean }
+/** For refusal 7's text (inUseText), with `replaces`: `heldAs`, how a track can hold the module (its catalogue kind);
+ * `removes`, the sync takes it out rather than updating it. A machine package is no module of its own: `holds` names the
+ * members it takes out and `keeps` the ones it updates in place, in place of `module`. */
+export interface SetChange { readonly module: string; readonly data: Uint8Array; readonly undo?: Uint8Array; readonly replaces?: boolean; readonly reconnects?: boolean
+  readonly heldAs?: 'effect' | 'machine'; readonly removes?: boolean; readonly holds?: readonly string[]; readonly keeps?: readonly string[] }
 
 export type LinkStatus = 'unsupported' | 'idle' | 'connecting' | 'stock' | 'busy' | 'ready' | 'sending' | 'testing' | 'trial' | 'finishing'
 export interface LinkState {
@@ -141,7 +168,10 @@ export interface LinkState {
   readonly module?: string
   /** 0–1 while sending. */
   readonly progress?: number
-  readonly notice?: { tone: 'success' | 'error'; text: string }
+  /** `card`: the sync dialog offers the set as the card file beside the text (a sync that keeps failing in transport). */
+  readonly notice?: { tone: 'success' | 'error'; text: string; card?: boolean }
+  /** The device picker closed with nothing chosen: a cancel, or the Octatrack was not in its list. */
+  readonly noDevice?: boolean
   /** A base update over USB is running (updateBase), through its restarts: the cable must stay in. */
   readonly baseUpdate?: BaseUpdateStep
   /** Where the base lives in the unit's flash (SLOTS, flash.h): on two slots an update restarts the unit once. */
@@ -176,19 +206,54 @@ const NOT_RESTORED = 'The Octatrack hasn’t loaded its saved modules yet, so no
  * every ten seconds while stopped; a restart drops it). On 26 November 2026 a tester's 166-198 kB sets never saved, and
  * each sync after one read "can't run this module file". */
 const NOT_SAVED = 'The Octatrack couldn’t save your last change to its card yet, so nothing changed. It takes no new change until that save lands, and keeps trying while it’s stopped. If Status doesn’t show “Saved and checked” soon, the card may be full: switch the Octatrack off and on, make room on the card, then sync again.'
+/** Refusal 5 that outlasts whenStopped's wait: in the field (two units on 0.8.x, 23-27 November 2026) that was never
+ * code loading, but the last Keep's card save still pending for minutes (modset.c modwerk_modset_check_set), which the
+ * base only finishes while stopped. The loader's own text ("still loading module code. Try again in a moment") sent both
+ * into the same refusal again. */
+const STILL_SAVING = 'The Octatrack is still saving your last change to its card, or loading module code, so nothing changed. Press STOP on the Octatrack and wait until Status shows “Saved and checked”, then sync again.'
+/** From the second sync in a row that stopped while sending: retrying failed 61 of 64 times (20-27 November 2026, #1596),
+ * and the card file takes the same set there without USB. */
+const CARD_INSTEAD = ' If it keeps failing, load this set from the card instead:'
 const RUNTIME_IN_USE = 7
-/** After refusal 7, the modules the sync removes or replaces: one of them is on a track. The base does not say which
- * track (November 2026: testers were refused several times in a row looking for it). */
-export function inUseHint(modules: readonly string[]) {
-  const names = [...new Set(modules)]
-  if (!names.length) return ''
-  const shown = names.length > 5 ? [...names.slice(0, 4), `${names.length - 4} more`] : names
-  return ` Look for ${new Intl.ListFormat('en', { type: 'disjunction' }).format(shown)} on the tracks.`
+/** A module a sync removes or replaces (SetChange.replaces), as refusal 7 names it. */
+export interface Replaced { readonly module: string; readonly heldAs?: 'effect' | 'machine'; readonly removes?: boolean }
+/** Each name once, at most five ("2 more" in the fifth place past that). */
+function shownNames(items: readonly Replaced[]) {
+  const names = [...new Set(items.map(item => item.module))]
+  return names.length > 5 ? [...names.slice(0, 4), `${names.length - 4} more`] : names
 }
-/** After refusal 7 from a base that names the effect slot running it (0.8.2 on, selftest.h): 1-8 FX1 of T1-T8, 9-16 FX2. */
-export function inUseSlotHint(slot: number, modules: readonly string[]) {
-  const names = [...new Set(modules)]
-  return ` Track ${(slot - 1) % 8 + 1} runs ${names.length === 1 ? names[0] : 'it'} as its FX${slot > 8 ? 2 : 1} effect in the current Part.`
+const either = (names: readonly string[]) => new Intl.ListFormat('en', { type: 'disjunction' }).format(names)
+/** The musician's text for refusal 7 (RUNTIME_IN_USE): a track is using a module the sync removes or replaces. No read of
+ * a release base tells the site beforehand what each track runs (LIVE_FX, the Parts' machines), so the sync goes and
+ * the base refuses before anything changes. `slot`: what the record says after it (selftest.h `refusal` bits 16-23, from
+ * base 0.8.2): 1-8 FX1 of T1-T8, 9-16 FX2, the first effect slot that runs one of them (dsp.c in_use); 0 unknown. The base
+ * names a slot only for an effect the current Part's tracks run. A machine the sync takes out is refused while any of the
+ * bank's four Parts names it, working or saved (machine_parts.c); one it updates in place only while one of its pages is
+ * open (machine_ui_lifetime), whatever the Parts hold. No slot comes with either. */
+export function inUseText(slot: number, replaced: readonly Replaced[]) {
+  if (slot >= 1 && slot <= 16) {
+    const track = (slot - 1) % 8 + 1, fx = `FX${slot > 8 ? 2 : 1}`
+    // A machine never runs in an effect slot; a module of unknown kind may.
+    const effects = replaced.filter(item => item.heldAs !== 'machine'), names = shownNames(effects)
+    const verb = effects.every(item => item.removes) ? 'removes' : effects.some(item => item.removes) ? 'changes or removes' : 'updates'
+    const runs = names.length === 1 ? `Track ${track} runs ${names[0]} as its ${fx} effect, and this sync ${verb} it` :
+      names.length ? `Track ${track} runs one of ${new Intl.ListFormat('en').format(names)} as its ${fx} effect, and this sync ${verb} them` :
+        `Track ${track} runs a module this sync changes or removes as its ${fx} effect`
+    return `${runs}, so the Octatrack can’t change it now. Pick another effect for ${fx} on Track ${track}, then sync again. ` +
+      'If another track runs it too, the next sync names that one.'
+  }
+  const machine = replaced.filter(item => item.heldAs === 'machine'), machines = shownNames(machine.filter(item => item.removes))
+  const updated = shownNames(machine.filter(item => !item.removes)), effects = shownNames(replaced.filter(item => item.heldAs === 'effect'))
+  const others = shownNames(replaced.filter(item => !item.heldAs)), them = updated.length === 1 ? 'it' : 'them'
+  // Only machines it updates in place: no Part or track is the cause, an open page of one is.
+  if (updated.length && !machines.length && !effects.length && !others.length)
+    return `The Octatrack shows a page of ${either(updated)}, which this sync updates, so it can’t change ${them} now. ` +
+      `Tracks can keep ${them}: open another page on the Octatrack, then sync again.`
+  return REJECTED[RUNTIME_IN_USE]! +
+    (machines.length ? ` Look for ${either(machines)} as a track’s machine in all four Parts of this bank, and save each Part you change: the Octatrack checks the saved Parts too.` : '') +
+    (updated.length ? ` This sync updates ${new Intl.ListFormat('en').format(updated)}, so tracks can keep ${them}, but no page of ${them} may be open on the Octatrack.` : '') +
+    (effects.length ? ` Look for ${either(effects)} as an effect on the tracks.` : '') +
+    (others.length ? ` Look for ${either(others)} on the tracks.` : '')
 }
 /** The browser couldn't claim the unit. In the data (11 Nov 2026) that was mostly Modwerk in another tab or browser, which
  * reads the unit every second while connected, not an Elektron app (they use the MIDI and audio interfaces). It is also the
@@ -265,7 +330,7 @@ export class OctatrackLink {
   /** Changes in the last load: how long its publication or restore may take (setBudget). */
   private rows = 1
   /** What the last load removes or replaces on the unit (SetChange.replaces), named after refusal 7. */
-  private replaced: readonly string[] = []
+  private replaced: readonly Replaced[] = []
   private abort?: AbortController
   private keepalive?: ReturnType<typeof setInterval>
   private baseStep?: BaseUpdateStep
@@ -339,7 +404,10 @@ export class OctatrackLink {
     if (!this.usb) return this.noWebUsb()
     let device: LinkDevice
     try { device = await this.usb.requestDevice({ filters: OCTATRACK_FILTERS }) }
-    catch (error) { if (errorName(error) === 'NotFoundError') this.diagnostic('link_failed', { failure: 'no-device' }); return } // picker closed
+    catch (error) { // picker closed: 27 members in a week, four of whom never connected after it, and the page said nothing
+      if (errorName(error) === 'NotFoundError') { this.diagnostic('link_failed', { failure: 'no-device' }); if (connection === this.connection && this.state.status === 'idle') this.set({ status: 'idle', noDevice: true }) }
+      return
+    }
     if (connection === this.connection) await this.open(device)
   }
   /** The member asked for something that needs USB (connecting, the base install guide) in a browser without WebUSB:
@@ -560,14 +628,30 @@ export class OctatrackLink {
   private async load(module: string, changes: readonly SetChange[], planned?: string | null) {
     const base = this.state.identity?.base, connection = this.connection
     if (!changes.length || this.state.status !== 'ready' || !this.state.identity?.canSubmit || !base || !await this.claim()) return
+    // Before anything is sent: a module this sync changes that a track, Part or open page still uses, as the base's own
+    // refusal check sees it (IN USE, base 0.8.5 on). Nothing found, or no answer, and the sync goes ahead as before.
+    const inUse = await this.inUseOn(this.transport!, changes).catch(() => undefined)
+    if (connection !== this.connection) return
+    if (inUse?.length) {
+      await this.release()
+      if (connection === this.connection) this.ready({ tone: 'error', text: inUseBeforeSyncText(inUse) })
+      return
+    }
     const abort = this.abort = new AbortController(), total = changes.reduce((sum, change) => sum + change.data.length, 0)
     this.rows = changes.length
-    this.replaced = changes.filter(change => change.replaces).map(change => change.module)
+    this.replaced = changes.filter(change => change.replaces).flatMap(({ module, heldAs, removes, holds, keeps }) => holds || keeps ?
+      [...(holds ?? []).map(module => ({ module, heldAs, removes: true })), ...(keeps ?? []).map(module => ({ module, heldAs, removes: false }))] : [{ module, heldAs, removes }])
     this.audioTrial = this.expectReconnect = changes.some(change => change.reconnects)
     this.set({ status: 'sending', identity: this.state.identity, active: this.state.active, module, progress: 0 })
     this.diagnostic('sync_started', {packages: changes.map(change => ({sha256:sha(change.data),bytes:change.data.length}))})
     let usb: Ep0Diagnostics | undefined, session: LinkSession | undefined
     this.step = 'session'
+    this.frames = undefined
+    // A restart in smaller pieces runs on a fresh session; the counters then cover its attempt alone.
+    const restarted = async (fresh: LinkSession) => {
+      session = this.session = fresh
+      if (this.diagnosticListeners.size) usb = await this.syncUsbCounters(abort.signal).catch(() => undefined)
+    }
     try {
       const wholeSet = !!(this.state.identity?.capabilities?.features && this.state.identity.capabilities.features & RuntimeFeature.moduleSets)
       if (changes.length > 1 && !wholeSet) throw new WholeSetBaseRequired()
@@ -584,37 +668,68 @@ export class OctatrackLink {
         this.step = 'encode'
         const costs = (this.state.identity?.capabilities?.features ?? 0) & RuntimeFeature.frameCosts ? frameCostTable() : undefined
         const data = encodeModuleSet(base, baseline, changes.map(change => change.data), costs)
-        await this.install(session, data, abort.signal, received => this.set({ ...this.state, progress: received / data.length }), changes.length)
+        await this.install(session, data, abort.signal, received => this.set({ ...this.state, progress: received / data.length }), changes.length, restarted)
       } else {
-        await this.install(session, changes[0].data, abort.signal, received => this.set({ ...this.state, progress: received / total }))
+        await this.install(session, changes[0].data, abort.signal, received => this.set({ ...this.state, progress: received / total }), 1, restarted)
       }
       this.step = 'trial'
-      await session.startTrial()
+      await session!.startTrial()
       this.live(connection)
       this.step = undefined
       this.startKeepalive()
-      this.set({ status: 'trial', identity: this.state.identity, active: session.status.active, module })
+      this.set({ status: 'trial', identity: this.state.identity, active: session!.status.active, module })
     } catch (error) {
       if (connection === this.connection) await this.failed(error, session, usb)
       this.step = undefined
     }
   }
   /** Stage and publish one package. shortcut: module files do not name their base yet (as in scripts/device.mjs), so
-   * the connected base's loader validates the file; bind the package to its base once module files carry one. */
-  private async install(session: LinkSession, data: Uint8Array, signal?: AbortSignal, progress?: (received: number) => void, rows = 1) {
+   * the connected base's loader validates the file; bind the package to its base once module files carry one.
+   * `restarted`: the fresh session a restart in smaller pieces (STAGE_CHUNKS) continues on. */
+  private async install(session: LinkSession, data: Uint8Array, signal?: AbortSignal, progress?: (received: number) => void, rows = 1,
+    restarted?: (fresh: LinkSession) => Promise<void>) {
     const connection = this.connection
     this.step = 'stage'
     if (data.length > session.status.capacity) throw new UploadDeviceError({ ...session.status, result: 'limit' })
-    // A publication the loader refused as busy (a resident controller quiescing before it can leave) drops the staged
-    // package: stage it again. One refused as playing keeps it: publish it again.
-    await this.whenStopped(async () => {
-      this.step = 'stage'
-      if (!['verified', 'publishing'].includes(session.status.phase)) await session.stage({ base: session.status.base, data, sha256: sha(data) }, { signal, progress })
-      signal?.throwIfAborted() // cancelled, unplugged or left while the last chunk's reply was on its way
-      this.step = 'activate'
-      await session.activate(setBudget(rows))
-    })
+    for (let chunk = this.stageChunk, restarts = 0; ; ) {
+      if (chunk !== UPLOAD_CHUNK || restarts) this.frames = { chunk, restarts }
+      try {
+        // A publication the loader refused as busy (a resident controller quiescing before it can leave) drops the staged
+        // package: stage it again. One refused as playing keeps it: publish it again.
+        await this.whenStopped(async () => {
+          this.step = 'stage'
+          if (!['verified', 'publishing'].includes(session.status.phase)) {
+            await session.stage({ base: session.status.base, data, sha256: sha(data) }, { signal, progress, chunk })
+            if (chunk !== this.stageChunk) this.rememberChunk(chunk)
+          }
+          signal?.throwIfAborted() // cancelled, unplugged or left while the last chunk's reply was on its way
+          this.step = 'activate'
+          await session.activate(setBudget(rows))
+        })
+        break
+      } catch (error) {
+        // A stalled CHUNK: undo the half-staged transaction on a fresh session (staging never touched the running set)
+        // and send the set again from the start in smaller pieces. Anything else, or the smallest size, fails as before.
+        const smaller = STAGE_CHUNKS.find(size => size < chunk)
+        if (this.step !== 'stage' || !stalledChunk(error) || smaller === undefined || !restarted || !this.transport ||
+          connection !== this.connection || signal?.aborted) throw error
+        const fresh = await this.connectSession(this.transport, session.status.base).catch(() => undefined)
+        if (!fresh || connection !== this.connection) throw error
+        // Not back to normal: the failure path below reads the counters and undoes it on another session, as before.
+        if (!await this.cleanUp(fresh).catch(() => false) || connection !== this.connection) throw error
+        await restarted(session = fresh)
+        chunk = smaller; restarts++
+      }
+    }
     this.live(connection); signal?.throwIfAborted()
+  }
+  /** The piece size this browser stages in: the full frame until a smaller one got a set through. */
+  private stageChunk = rememberedChunk()
+  /** The last load's piece size and restarts, when not the full frame alone (the `frames` diagnostic). */
+  private frames?: { chunk: number; restarts: number }
+  private rememberChunk(chunk: number) {
+    this.stageChunk = chunk
+    try { globalThis.localStorage?.setItem(STAGE_CHUNK_KEY, String(chunk)) } catch { /* storage off: kept for this page */ }
   }
   cancel() { this.abort?.abort() }
   /** The base's self-test (test(), never an install): null when it passed, else why not; progress while it runs. */
@@ -648,11 +763,40 @@ export class OctatrackLink {
   }
   /** The unit's own diagnostics log (diag.c); background diagnostics call this only after explicit consent. */
   deviceLog(signal?: AbortSignal, allowed: () => boolean = () => true) { return this.read('diagnostics log', transport => transport.deviceLog(signal), signal, allowed) }
+  /** The frame guard's renders dropped since the start and their tracks, in one transfer. */
+  sheds(signal?: AbortSignal, allowed: () => boolean = () => true) { return this.read('dropped sound count', transport => transport.sheds(signal), signal, allowed) }
   /** Private recovery export: holds one link lock for both fixed saved files, with no card writes. */
   savedBackup(signal?: AbortSignal) { return this.read('saved module files', transport => transport.savedBackup(signal), signal) }
   /** The modules the unit's project names that are not installed, while it is idle ([] from a base without MISSING);
    * undefined when it couldn't ask this round, so a poll keeps what it had. */
   async missing(): Promise<MissingModule[] | undefined> { return this.read('missing modules', transport => transport.missing()).then(list => list ?? [], () => undefined) }
+  /** Where the unit would refuse these changes because a module they change or remove is in use (IN USE, capability
+   * feature bit 14, base 0.8.5 on), while it is idle: a finding per module in use, [] when none is, undefined when the
+   * base can't say (no capability, BUSY, a failed read). */
+  whereInUse(changes: readonly SetChange[], signal?: AbortSignal): Promise<InUseFinding[] | undefined> {
+    return this.read('modules in use', transport => this.inUseOn(transport, changes, signal), signal).catch(() => undefined)
+  }
+  private async inUseOn(transport: UsbVendorTransport, changes: readonly SetChange[], signal?: AbortSignal): Promise<InUseFinding[] | undefined> {
+    if (!((this.state.identity?.capabilities?.features ?? 0) & RuntimeFeature.inUse)) return undefined
+    // Only a change that removes or replaces a module on the unit can meet one in use; a new module is in use nowhere.
+    const targets = changes.flatMap(change => {
+      const target = change.replaces ? packageTarget(change.data) : undefined
+      return target ? [{ name: change.module, ...target }] : []
+    })
+    if (!targets.length) return []
+    const installed = await transport.inventory(signal)
+    if (!installed) return undefined
+    const findings: InUseFinding[] = []
+    for (const target of targets) {
+      const entry = installed.findIndex(item => item.module === target.module)
+      if (entry < 0) continue // not running (switched off, or gone): nothing on the unit holds it
+      const answer = await transport.inUse(entry, target.how, signal)
+      // Busy, unanswered or another module at that entry (the inventory moved): not known, so the unit decides as before.
+      if (typeof answer !== 'object' || answer.module !== target.module) continue
+      if (answer.refusal === IN_USE_REFUSAL || answer.refusal === UI_OPEN_REFUSAL) findings.push({ name: target.name, how: target.how, answer })
+    }
+    return findings
+  }
   /** The modules installed on the unit, while it is idle; undefined from a base before INVENTORY (it stalls the request).
    * Rejects with LinkBusyError when it couldn't ask just now. */
   settingPresets() { return this.read('setting presets', transport => transport.settingPresets()) }
@@ -840,7 +984,7 @@ export class OctatrackLink {
         const session = await this.connectSession(this.transport, base, { timeoutMs })
         this.live(connection)
         if (data.length > session.status.capacity) throw new BaseTooBigError(data.length, session.status.capacity)
-        await this.whenStopped(() => session.stage({ base, data, sha256: sha(data) }, { signal, progress: (done, total) => progress(done / total) }))
+        await this.whenStopped(() => session.stage({ base, data, sha256: sha(data) }, { signal, progress: (done, total) => progress(done / total), chunk: this.stageChunk }))
         await then(session)
         // A publication makes what it sent the unit's active digest (upload.c mu_publish), a base's container as well.
         // A base that saves itself runs on without the restart whose HELLO would read it again, so take it from this
@@ -885,12 +1029,13 @@ export class OctatrackLink {
       this.live(connection)
       await this.release()
       this.live(connection) // a reply that arrived after the unit went away confirms nothing
+      this.stageDrops = 0
       this.ready(unsaved ? { tone: 'error', text: `Kept, but the Octatrack couldn’t save ${module} to the card yet. It keeps trying while it’s stopped and takes no other change until then. If Status doesn’t show “Saved and checked” soon, the card may be full: switch off and on (it starts with the modules saved before), make room on the card, then sync again.` }
         // Not saved yet is not a failed save: the base saves by itself once the unit is idle, and Status shows it.
         : saved === 'pending' ? { tone: 'success', text: `Synced. The Octatrack is still busy and saves ${module} to the card once it is stopped and idle. Leave it switched on until Status shows “Saved and checked”.` }
         : { tone: 'success', text: keep ? `Synced. ${module} stays on your Octatrack, also after a restart.` : 'Undone. Your Octatrack is back to how it was.' },
         session.status.active)
-      this.diagnostic(keep && !unsaved ? 'kept' : !keep ? 'undone' : 'sync_failed', unsaved ? {error:'save'} : {})
+      this.diagnostic(keep && !unsaved ? 'kept' : !keep ? 'undone' : 'sync_failed', {...(unsaved ? {error:'save'} : {}), ...(keep && this.frames ? {frames: this.frames} : {})})
     } catch (error) {
       if (connection !== this.connection) return
       // Playing blocks the stop that keep and undo need; the trial carries on until the user stops.
@@ -944,14 +1089,16 @@ export class OctatrackLink {
     this.diagnostic('sync_failed', {error: label, ...(step ? {step} : {}), ...(label === 'unknown' || label === 'transport' ? {kind: diagnosticErrorKind(detail)} : {}), ...(error instanceof UploadDeviceError && error.status.result !== 'progress' ? {result:error.status.result} : {}), ...(why !== undefined ? {refusal:why} : {}),
       ...(busy !== undefined ? {busy} : {}), ...(counts ? {usb: counts} : {}),
       ...(failed && isStagingCommand(failed.command) ? {upload: { command: failed.command,
-        ...(failed.chunkOffset !== undefined ? {chunkOffset: failed.chunkOffset} : {}), ...(remaining !== undefined ? {remainingBytes: remaining} : {}) }} : {})})
+        ...(failed.chunkOffset !== undefined ? {chunkOffset: failed.chunkOffset} : {}), ...(remaining !== undefined ? {remainingBytes: remaining} : {}) }} : {}),
+      ...(this.frames ? {frames: this.frames} : {})})
     this.session = undefined
     await this.release()
+    const card = label === 'transport' && step === 'stage' ? ++this.stageDrops > 1 : (this.stageDrops = 0, false)
     // An untrusted connection that could not be read again leaves the running set unknown.
-    const text = recovered && clean ? RECOVERED : (refusedAs === 'unsafe' ? unsafeText(busy) : why === 0 && record?.saved === 0 ? NOT_RESTORED : why === 0 && record?.saved === 8 ? NOT_SAVED : REJECTED[why ?? 0] ?? explainLinkError(error)) +
-      (why === RUNTIME_IN_USE ? record?.inUseSlot ? inUseSlotHint(record.inUseSlot, this.replaced) : inUseHint(this.replaced) : '') + (clean ? '' : ' ' + UNPLUG)
+    const text = recovered && clean ? RECOVERED : (refusedAs === 'unsafe' ? unsafeText(busy) : why === 0 && record?.saved === 0 ? NOT_RESTORED : why === 0 && record?.saved === 8 ? NOT_SAVED : why === 5 ? STILL_SAVING :
+      why === RUNTIME_IN_USE ? inUseText(record?.inUseSlot ?? 0, this.replaced) : REJECTED[why ?? 0] ?? explainLinkError(error)) + (clean ? '' : ' ' + UNPLUG) + (card ? CARD_INSTEAD : '')
     if (this.device && connection === this.connection) {
-      const notice = { tone: 'error', text } as const
+      const notice = { tone: 'error', text, ...(card ? { card } : {}) } as const
       if (this.transport) this.ready(notice, session ? settled?.status.active : this.state.active)
       else this.set({ status: 'idle', notice })
     }
@@ -983,6 +1130,7 @@ export class OctatrackLink {
       (await this.transport?.selftest(false).catch(() => undefined))?.refusal === 5
   }
   private expectReconnect = false
+  private stageDrops = 0
   private audioTrial = false
   private reconnectCandidate?: LinkSession['status']
   private reconnectTimer?: ReturnType<typeof setTimeout>

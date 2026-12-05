@@ -32,6 +32,7 @@
 //   npm run device -- probe 0|1                     # one no-op loader packet to a DSP core
 //   npm run device -- meter 0|1                     # the DSP load meter's last 1024-frame window (core 0's idle iterations)
 //   npm run device -- missing                       # the modules the project names that are not installed (MISSING request)
+//   npm run device -- inuse                         # where each installed module is in use, as a removal and an update would be refused (IN USE)
 //   npm run device -- enc A+3 | LEVEL-1 | fader 128 # encoders A-F and LEVEL, the crossfader
 //
 // --emulator drives ot_emu's USB bench socket instead (it enumerates the device
@@ -39,6 +40,7 @@
 // Each command is one whole transaction. A trial is rolled back unless --accept
 // is given; Ctrl-C rolls back early. If this process dies mid-trial, unplug USB:
 // the base rolls back any module that was not accepted.
+import { choosePartRow, panelInput, panelKeys } from './device-panel.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync, crc32 } from 'node:zlib'
 import { basename, join, resolve } from 'node:path'
@@ -47,12 +49,13 @@ import { spawn, spawnSync } from 'node:child_process'
 import { homedir, tmpdir } from 'node:os'
 import { rmSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { sha } from '../vendor/elekloader/kit/src/bytes.ts'
-import * as formats from '../vendor/elekloader/kit/src/formats.ts'
-import { OCTATRACK } from '../vendor/elekloader/kit/src/devices.ts'
-import { UploadSession } from '../src/engine/elekloader/upload-session.ts'
+import { sha } from '../src/engine/elektron/bytes.ts'
+import * as formats from '../src/engine/elektron/firmware-formats.ts'
+import { OCTATRACK } from '../src/engine/elektron/devices.ts'
+import { UploadSession, UploadUnconfirmedError } from '../src/engine/elekloader/upload-session.ts'
+import { confirmUsbRollback } from './usb-rollback-confirmation.mjs'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport } from '../src/engine/elekloader/upload-usb.ts'
-import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, freezeSamples, parseDeviceLog } from '../src/engine/elekloader/device-log.ts'
+import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, describeDetail, describeUsbGone, freezeSamples, parseDeviceLog, restartSeen } from '../src/engine/elekloader/device-log.ts'
 import { DSP_REPORT_NAMES as REPORT_NAMES, describeStallFrames, describeStallPackets } from '../src/community/octatrack-diagnostics-contract.ts'
 import { encodeModuleSet, frameCostTable } from '../src/engine/elekloader/set-package.ts'
 import { diagnostics, removal, runLifecycle, runtimePackage, ENTRY } from '../src/dev/octatrack-usb-lifecycle.ts'
@@ -63,6 +66,8 @@ import { trialVerdict } from '../src/dev/trial-verdict.ts'
 import { Bench, benchEndpoint, device, enumerate, shareBench } from './usb-bench.mjs'
 import { sequenceDrives, takeUnitTurn } from './unit-queue.mjs'
 import { bootOverPendingUpdate, stageRefusal } from './octatrack-step-base.mjs'
+import { describeDsp, describeStream, describeStreamRead, parseStreamReadReply, parseStreamReply, STREAM_DSP_BITS, STREAM_OPS, STREAM_READ_OPS,
+  STREAM_READ_REPLY_BYTES, STREAM_READ_REQUEST, STREAM_REPLY_BYTES, STREAM_REQUEST } from './stream-probe.mjs'
 
 const { values, positionals: [command, file] } = parseArgs({ allowPositionals: true, options: {
   help: { type: 'boolean', short: 'h' },
@@ -81,7 +86,7 @@ const { values, positionals: [command, file] } = parseArgs({ allowPositionals: t
 const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
 
   serve [--share PATH]
-  status | stats | usb | state | missing | ui | loader | report
+  status | stats | usb | state | missing | inuse | ui | loader | report
   screen [--png FILE] [--scale 1-4]
   try MODULE.mwrm | set FILE,-FILE,… | remove [MODULE.mwrm]  [--seconds 1-3600] [--accept]
   recover | lifecycle
@@ -95,8 +100,8 @@ if (values.help) {
   process.exit(0)
 }
 let seconds = Number(values.seconds)
-if (!['serve', 'status', 'stats', 'usb', 'try', 'set', 'recover', 'remove', 'lifecycle', 'boot', 'flash', 'key', 'screen', 'state', 'enc', 'fader', 'loader', 'report', 'probe', 'meter', 'missing', 'ui', 'do', 'mem'].includes(command) || (['try', 'set', 'boot', 'flash', 'key', 'enc', 'fader', 'probe', 'meter', 'do', 'mem'].includes(command) && !file) ||
-  (['serve', 'status', 'stats', 'usb', 'recover', 'lifecycle', 'screen', 'state', 'loader', 'report', 'missing', 'ui'].includes(command) && file) ||
+if (!['serve', 'status', 'stats', 'usb', 'try', 'set', 'recover', 'remove', 'lifecycle', 'boot', 'flash', 'key', 'screen', 'state', 'enc', 'fader', 'loader', 'report', 'probe', 'meter', 'missing', 'inuse', 'ui', 'do', 'mem'].includes(command) || (['try', 'set', 'boot', 'flash', 'key', 'enc', 'fader', 'probe', 'meter', 'do', 'mem'].includes(command) && !file) ||
+  (['serve', 'status', 'stats', 'usb', 'recover', 'lifecycle', 'screen', 'state', 'loader', 'report', 'missing', 'inuse', 'ui'].includes(command) && file) ||
   !Number.isInteger(seconds) || seconds < 1 || seconds > 3600 || (values.chunk && !(Number(values.chunk) >= 1 && Number(values.chunk) <= 4096 && Number.isInteger(Number(values.chunk))))) {
   console.error(usage)
   process.exit(2)
@@ -129,10 +134,10 @@ const identity = await transport.identify()
 // DIAG is the Octatrack base's own request; other bases may not answer it.
 const diag = () => diagnostics(unit, index).catch(() => undefined)
 /** diag.c's log over LOG (any base with it): the parsed log, null before the unit wrote one; throws on a base without LOG. */
-async function readLog() {
+async function readLog(on = unit, at = index) {
   const data = new Uint8Array(DEVICE_LOG_PAGE * DEVICE_LOG_PAGES)
   for (let page = 0; page < DEVICE_LOG_PAGES; ++page) {
-    const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: DEVICE_LOG_REQUEST, value: page, index }, DEVICE_LOG_PAGE)
+    const reply = await on.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: DEVICE_LOG_REQUEST, value: page, index: at }, DEVICE_LOG_PAGE)
     if (reply.status !== 'ok' || reply.data?.byteLength !== DEVICE_LOG_PAGE) throw new Error(`This base does not answer LOG (diag.c): page ${page} ${reply.status} ${reply.data?.byteLength}`)
     data.set(new Uint8Array(reply.data.buffer, reply.data.byteOffset, DEVICE_LOG_PAGE), page * DEVICE_LOG_PAGE)
   }
@@ -142,23 +147,23 @@ async function readLog() {
 // Development bases (build_core.py --dev, dev.c): keys as the panel reports them, and the composed screen.
 const KEYS = { DOWN: 0x20, RIGHT: 0x21, SRC: 0x22, AMP: 0x23, LFO: 0x24, FX1: 0x25, FX2: 0x26, STOP: 0x27, PLAY: 0x28,
   REC: 0x29, CUE: 0x2a, FUNC: 0x2d, PATTERN: 0x2e, BANK: 0x2f, YES: 0x31, NO: 0x32, UP: 0x33, LEFT: 0x34, MIDI: 0x35,
-  PAGE: 0x1b, PROJ: 0x1c, PART: 0x1d, AED: 0x1e, ARR: 0x1f, SCENEA: 0x19, SCENEB: 0x1a, LEVEL: 0x3e,
+  TEMPO: 0x18, PAGE: 0x1b, PROJ: 0x1c, PART: 0x1d, AED: 0x1e, ARR: 0x1f, SCENEA: 0x19, SCENEB: 0x1a, LEVEL: 0x3e,
   ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => ['TRIG' + (i + 1), i])),
   ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['T' + (i + 1), 0x10 + i])),
   ...Object.fromEntries(['A', 'B', 'C', 'D', 'E', 'F'].map((e, i) => ['PUSH' + e, 0x38 + i])) }
+const NOT_DEV = 'This base does not answer development requests: build it with --dev.'
 async function devIn(request, value, length) {
   const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request, value, index }, length)
   if (reply.status !== 'ok' || reply.data?.byteLength !== length) throw new Error(request === 16 ?
     'The base refused this MEM read: development bases read 0x40000400-0x40cfffff, 0x46000000-0x46ffffff, 0x80000000-0x8000ffff and 0x100f0000-0x100fffff only (dev.c).' :
-    'This base does not answer development requests: build it with --dev.')
+    NOT_DEV)
   return new Uint8Array(reply.data.buffer, reply.data.byteOffset, reply.data.byteLength)
 }
 /** FUNC+PLAY: hold every key but the last, tap the last, release the held ones. */
 async function keys(spec) {
   const codes = spec.split('+').map(name => KEYS[name.toUpperCase()] ?? Number(name))
   if (codes.some(code => !Number.isInteger(code) || code < 0 || code > 63)) throw new Error('Unknown key in ' + spec + ': ' + Object.keys(KEYS).join(' '))
-  for (const code of codes) { await devIn(5, code | 0x100, 1); await wait(code === codes.at(-1) ? 80 : 30) }
-  for (const code of codes.reverse()) { await devIn(5, code, 1); await wait(30) }
+  await panelKeys(devIn, codes)
 }
 async function screen(png = values.png) {
   const frame = (await devIn(7, 0, 1028)).subarray(4)
@@ -311,11 +316,15 @@ async function part(n) {
   else await run(`FUNC+MIDI w300 ${arrow} w150 YES`)
   if (!await until(async () => (await mem(0x80000003, 1))[0] === n - 1)) throw new Error('Part ' + n + ' did not become active.')
 }
-/** The Part menu (RENAME, RELOAD, SAVE, SAVE ALL), then `steps` in it. FUNC + PART on an MKII; on an MKI, FUNC + BANK in
- * the Part window (FUNC + MIDI), which NO closes afterwards (#2099). The menu keeps its cursor and stops at RENAME. */
-async function partMenu(steps) {
-  if (await mkii()) await run('FUNC+PART w600 ' + steps)
-  else await run('FUNC+MIDI w300 FUNC+BANK w600 ' + steps + ' w300 NO w200')
+/** The Part menu (RENAME, RELOAD, SAVE, SAVE ALL), then YES on `row` (1 RELOAD, 2 SAVE), read back first (choosePartRow).
+ * FUNC + PART on an MKII; on an MKI, FUNC + BANK in the Part window (FUNC + MIDI), which NO closes afterwards (#2099). */
+async function partMenu(row) {
+  const choose = () => choosePartRow(row, { run, until, read32: async at => { const b = await mem(at, 4); return new DataView(b.buffer, b.byteOffset, 4).getUint32(0) } })
+  // With a module's Part Edit row (ot_part_menu) the base opens two columns and remembers the cursor, on BOUNCE say: LEFT,
+  // UP past every row the table holds (PART and up to 8 modules) and RIGHT put it on PART's actions first. Stock's
+  // one-column menu ignores LEFT and RIGHT (MKII, 3 Dec 2026).
+  if (await mkii()) { await run('FUNC+PART w600 LEFT w200 ' + 'UP w150 '.repeat(8) + 'RIGHT w200'); await choose() }
+  else { await run('FUNC+MIDI w300 FUNC+BANK w600'); try { await choose() } finally { await run('w300 NO w200') } }
 }
 /** Pick an effect by name through the stock chooser, then wait until the track runs it (effectTables: id -> descriptor
  * and id -> chooser row); what runs, 0x80000ec4 (FX1 T1-8, FX2). */
@@ -355,9 +364,10 @@ const REPORT_HEX = new Set(['buffers', 'arenas', 'hostFlags', 'manager', 'used',
  * masks' second words and a pad at the end; fxids.h). The base answers only its own length. */
 async function reportView() {
   for (const words of [78, 81, 83, 85]) { // 32, 64, 96 or 128 ids
-    try { const bytes = await devIn(11, 0, 4 * words); return new DataView(bytes.buffer, bytes.byteOffset, 4 * words) } catch { /* the other length */ }
+    // Only a refusal means the other length; the unit away (USB Audio's reconnect) keeps its own message, which the test tools wait out.
+    try { const bytes = await devIn(11, 0, 4 * words); return new DataView(bytes.buffer, bytes.byteOffset, 4 * words) } catch (error) { if (error.message !== NOT_DEV) throw error }
   }
-  throw new Error('This base does not answer development requests: build it with --dev.')
+  throw new Error(NOT_DEV)
 }
 /** status.c's tail of the report (version 11 and up): word i of the first 78. */
 async function statusWords() {
@@ -381,6 +391,63 @@ async function missing() {
   }
   return all.length ? JSON.stringify(all) : 'nothing missing'
 }
+/** IN USE (bRequest 44, elekloader/in_use.h): for each installed module, what a removal and an update in place would be
+ * refused for (refusal 7 in use, 11 a window open), with its effect slots and a removed machine's Part copies. */
+async function inUse() {
+  if (!((await transport.capabilities())?.features & RuntimeFeature.inUse)) return 'this base does not answer IN USE (base 0.8.5 on)'
+  const installed = await transport.inventory()
+  if (!installed?.length) return 'nothing installed'
+  const slots = mask => Array.from({ length: 16 }, (_, i) => i).filter(i => mask >> i & 1).map(i => `T${i % 8 + 1} FX${i < 8 ? 1 : 2}`)
+  const parts = bytes => bytes.flatMap((byte, i) => Array.from({ length: 8 }, (_, t) => t).filter(t => byte >> t & 1)
+    .map(t => `${i < 4 ? '' : 'saved '}PART ${i % 4 + 1} T${t + 1}`))
+  const lines = []
+  for (const [entry, item] of installed.entries()) {
+    const ask = async how => {
+      const a = await transport.inUse(entry, how)
+      if (typeof a !== 'object') return a ?? 'no answer'
+      if (a.module !== item.module) return 'the inventory moved: ask again'
+      return a.refusal ? { refusal: a.refusal, ...(a.effect ? { slots: slots(a.slots) } : {}), ...(a.inParts ? { parts: parts(a.parts) } : {}),
+        ...(a.page ? { page: true } : {}), ...(a.elsewhere ? { elsewhere: true } : {}) } : 'free'
+    }
+    lines.push(JSON.stringify({ module: item.module, name: item.name, removed: await ask(1), updated: await ask(2) }))
+  }
+  return lines.join('\n')
+}
+
+/** Stream probe A (dev request 47; sdk/machines/octatrack/module-adapters/stream_probe.py): `stream` prints the ColdFire's
+ * counts and the block times since the last `stream`, `stream:on` starts sending, `stream:off` stops after one last block
+ * that asks for a snapshot, `stream:dsp` asks the next block for one and reads the core-0 checker's counts (a few seconds;
+ * after `stream:off`, the last snapshot's). */
+async function streamProbe(op) {
+  const ask = async code => parseStreamReply(await devIn(STREAM_REQUEST, code, STREAM_REPLY_BYTES))
+  if (op === 'on' || op === 'off') {
+    const r = await ask(op === 'on' ? STREAM_OPS.start : STREAM_OPS.stop)
+    if (!r.taken) throw new Error(op === 'off' ? 'The stream probe was not sending.' :
+      'The stream probe did not start: the watchdog stopped it after a transfer it gave up; RAM-boot the twin again.')
+    console.log(describeStream(r))
+    return
+  }
+  if (op !== 'dsp') return console.log(describeStream(await ask(STREAM_OPS.window)))
+  let r = await ask(STREAM_OPS.snapshot)
+  const busy = r => r.snapshotPending || r.snapshotWaiting || r.dspReadQueued
+  if (!r.taken && !busy(r) && r.dspBits === 0) throw new Error('No snapshot to read: start the stream first (stream:on).')
+  for (const until = Date.now() + 30000; busy(r) || r.dspBits < STREAM_DSP_BITS; r = await ask(STREAM_OPS.read)) {
+    if (Date.now() > until) throw new Error(`The checker's counts were not read within 30 s (${r.dspBits} of ${STREAM_DSP_BITS} bits).`)
+    await wait(250)
+  }
+  console.log(describeDsp(r))
+}
+
+/** Stream probe B (dev request 48; built with --stream-read N): `streamb` prints the reads' counts, the ColdFire's check of
+ * the blocks and the times since the last `streamb`; `streamb:on` starts reading (counts and times restart), `streamb:off`
+ * stops, `streamb:zero` zeroes the block counts. */
+async function streamRead(op) {
+  const code = op ? STREAM_READ_OPS[{ on: 'start', off: 'stop', zero: 'zero' }[op]] : STREAM_READ_OPS.window
+  const r = parseStreamReadReply(await devIn(STREAM_READ_REQUEST, code, STREAM_READ_REPLY_BYTES))
+  if (op && !r.taken) throw new Error(op === 'off' ? 'Stream probe B was not reading.' :
+    'Stream probe B did not start: the watchdog stopped it when it recovered the frame chain; RAM-boot the twin again.')
+  console.log(describeStreamRead(r))
+}
 
 /** One connection for a whole sequence: KEY or KEY+KEY (with *N to repeat), w300 (wait ms), encC+3, fader128, ui, screen, state,
  * stats (one line: CPU, each core's mean/peak per mille and idle passes a frame), png:FILE, mem:0xADDR:LEN, part1-4, pick:T1:FX2:NAME,
@@ -389,10 +456,15 @@ async function missing() {
  * bases: the next start leaves the set's first module out, or holds every module, as after a crash in its restore),
  * saved (the card set's result, modset.c: 1 restored, 10 left out, 11 held; development bases), selftest (PROJ > MODWERK > SELF TEST, about 15 s)
  * hold:N (development bases: host frames wait N seconds, as after a boot), missing (modules the project names, not installed),
+ * inuse (where each installed module is in use, as a removal and an update would be refused: IN USE),
  * inventory (the installed modules, INVENTORY), restore (what this start's restore did with each saved module, RESTORE),
  * adopt / adopt:off (development bases: from the next start, restore the card's set another base wrote, writing none),
  * reload (the current Part from its saved copy, through the Part menu), savepart (SAVE there), gap (the longest time between frames since the last gap),
  * late, late:off, late:on (development bases: the late-entry wait's counts since the last read; switch it),
+ * stream, stream:on, stream:off, stream:dsp (stream probe twins, build_core.py --stream-probe N through
+ *   module-adapters/stream_probe.py: the block times since the last `stream`; start; stop; the core-0 checker's counts),
+ * streamb, streamb:on, streamb:off, streamb:zero (stream probe B twins, --stream-read N: the reads' counts, the ColdFire's
+ *   check of the blocks and the times since the last `streamb`; start; stop; zero the block counts),
  * memory (development bases: each memory's use, holes and largest free run), compact (pack each core's code now, timed),
  * dspmap (development bases: each core's code arena drawn, every block named with its slots), dspmap:watch:N (redrawn on change)
  * profile, profile:N (development bases: each UI tick hook's µs over N seconds, from the symbols of the build `boot` started)
@@ -400,20 +472,20 @@ async function missing() {
  * (spaces in NAME as _; it waits until the track runs it). */
 /** Steps that only read: run() leaves out the 60 ms it puts after every other step (a health read cost 80 ms, 60 of
  * them this pause). Not `gap`, `guard` or `cpu`: their reads restart a window or can set a value. */
-export const READ_ONLY = /^(health|state|stats|ui|loader|crash|stall|saved|inventory|restore|missing|screen|png:\S+|mem:0x[0-9a-f]+:\d+)$/i
+export const READ_ONLY = /^(health|state|stats|ui|loader|crash|stall|saved|inventory|restore|missing|inuse|screen|png:\S+|mem:0x[0-9a-f]+:\d+)$/i
 async function run(sequence, until = Infinity) { // serve: past its time limit a sequence stops before its next step
   for (const step of sequence.trim().split(/\s+/)) {
     if (Date.now() > until) throw new Error('stopped at the time limit before ' + step)
     let m
     if ((m = /^w(\d+)$/.exec(step))) await wait(Number(m[1]))
-    else if ((m = /^enc([A-F]|LEVEL)([+-]\d+)$/i.exec(step))) await devIn(8, 0x30 | ('ABCDEF'.indexOf(m[1].toUpperCase()) >= 0 ? 'ABCDEF'.indexOf(m[1].toUpperCase()) : 6) | (Number(m[2]) & 0xff) << 8, 1)
-    else if ((m = /^fader(\d+)$/.exec(step))) await devIn(8, 0x40 | Number(m[1]) << 8, 1)
+    else if ((m = /^enc([A-F]|LEVEL)([+-]\d+)$/i.exec(step))) await panelInput(devIn, 8, 0x30 | ('ABCDEF'.indexOf(m[1].toUpperCase()) >= 0 ? 'ABCDEF'.indexOf(m[1].toUpperCase()) : 6) | (Number(m[2]) & 0xff) << 8)
+    else if ((m = /^fader(\d+)$/.exec(step))) await panelInput(devIn, 8, 0x40 | Number(m[1]) << 8)
     else if (step === 'ui') await ui()
     else if (step === 'screen') await screen()
     else if ((m = /^([+-])([A-Z0-9]+)$/i.exec(step))) { // +BANK holds, -BANK lets go
       const code = KEYS[m[2].toUpperCase()]
       if (code === undefined) throw new Error('Unknown key in ' + step + ': ' + Object.keys(KEYS).join(' ')) // not TRIG1 (undefined | 0x100)
-      await devIn(5, code | (m[1] === '+' ? 0x100 : 0), 1)
+      await panelInput(devIn, 5, code | (m[1] === '+' ? 0x100 : 0))
     }
     else if ((m = /^png:(\S+)$/.exec(step))) await screen(m[1])
     else if ((m = /^mem:(0x[0-9a-f]+):(\d+)$/i.exec(step))) { // RAM, read-only, hex; any length (500-byte reads)
@@ -427,6 +499,7 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
     else if ((m = /^storm([01])$/.exec(step))) await devIn(19, Number(m[1]), 1) // development bases: a finished PEEK goes again at once
     else if ((m = /^mask:(\d+)$/.exec(step))) await devIn(20, Math.min(Number(m[1]), 65535), 1) // development bases: interrupts off for N microseconds
     else if (step === 'missing') console.log(await missing())
+    else if (step === 'inuse') console.log(await inUse())
     else if (step === 'inventory') console.log(JSON.stringify(await transport.inventory() ?? 'this base does not answer INVENTORY'))
     else if (step === 'off') console.log(JSON.stringify(await transport.off() ?? 'this base does not answer OFF')) // switched off in PROJ > MODWERK > MODULES
     else if (step === 'restore') console.log(JSON.stringify(await transport.restore() ?? 'this base does not answer RESTORE')) // what this start's restore did with each saved module
@@ -482,11 +555,13 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
       // A machine's price is its track's two passes together, at its worst.
       console.log('guarded renders, longest since the last read (% of a frame, both passes): ' + [...Array(8).keys()].map(t => `T${t + 1} ${pc(b.readUInt32BE(12 + 4 * t) + b.readUInt32BE(44 + 4 * t))}`).join(', '))
     }
+    else if ((m = /^stream(?::(on|off|dsp))?$/.exec(step))) await streamProbe(m[1])
+    else if ((m = /^streamb(?::(on|off|zero))?$/.exec(step))) await streamRead(m[1])
     else if (step === 'gap') { const g = Buffer.from(await devIn(23, 0, 4)).readUInt32BE(0); console.log(`gap ${g} counts ${(g / 132).toFixed(0)} us`) } // since the last read
     // RELOAD from the Part menu, which keeps its cursor and stops at RENAME. Never PART+FUNC+PLAY: that is CLEAR.
-    else if (step === 'reload') await partMenu('UP w150 UP w150 UP w150 DOWN w200 YES w1000')
+    else if (step === 'reload') await partMenu(1)
     // SAVE from the same menu: only on a Part whose working copy equals its saved one (device:test, device:qualify).
-    else if (step === 'savepart') await partMenu('UP w150 UP w150 UP w150 DOWN w150 DOWN w200 YES w1000')
+    else if (step === 'savepart') await partMenu(2)
     else if ((m = /^hold:(\d)$/.exec(step))) await devIn(22, Number(m[1]), 1) // development bases: host frames wait N seconds, as after a boot
     else if (step === 'saved') { // the self-test record's card set, read without starting a test (modset.c's result)
       const b = Buffer.from(await devIn(21, 0, 96))
@@ -530,6 +605,8 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
         console.log(`diaglog boot ${log.boot} seq ${log.seq}: ${log.incidents.length} incidents, ${log.loads.length} loads`)
         for (const r of log.incidents) if (r.kind === 'freeze_pc') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s freeze_pc: ` +
           freezeSamples(r).map(s => `0x${s.pc.toString(16)}${withName(namesFor(identity.base), s.pc)} level ${s.level} in ${s.task}`).join('; '))
+        else if (r.kind === 'usb_gone') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s usb_gone: ${describeUsbGone(r)}`)
+        else if (r.kind === 'detail') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s detail: ${describeDetail(r)}`)
         else console.log(`  #${r.seq} boot ${r.boot} +${r.second}s ${r.kind} a=${r.kind === 'base' ? r.a.toString(16).padStart(8, '0') : r.kind === 'set' ? r.a + ' [' + [...r.machines, ...r.fx, ...r.keys].slice(0, 4 * r.a).map((b, i, all) => i % 4 ? '' : all.slice(i, i + 4).map(x => x.toString(16).padStart(2, '0')).join('')).filter(Boolean).join(' ') + ']' : r.a} cpu ${r.cpu / 10}% T1-4 ${r.dsp1to4 / 10}% T5-8 ${r.dsp5to8 / 10}% ` +
           `${r.playing ? 'playing' : 'stopped'} tempo ${(r.tempo24 / 24).toFixed(1)} screen 0x${r.screen.toString(16)} keys ${r.keys.filter(k => k !== 255).map(k => k.toString(16)).join(',')} ` +
           `fx ${r.fx.map(f => f.toString(16)).join(',')} machines ${r.machines.join(',')}`)
@@ -604,7 +681,10 @@ async function retried(step) {
  * that logged a crash, a stall, a frozen UI or a skipped track is rolled back even with --accept, and the command exits 1. */
 async function trial(session, pkg) {
   const logged = () => readLog().catch(() => undefined), before = await logged()
+  const original = session.status
+  const baseline = ((await transport.capabilities())?.features ?? 0) & RuntimeFeature.moduleSets ? await transport.setIdentity() : undefined
   await stopping(() => session.stage(pkg, { signal: interrupt.signal })); await session.activate(); await session.startTrial()
+  await usbSettled()
   console.log(`trial: ${pkg.sha256.slice(0, 16)}… running`)
   for (let second = 1; second <= seconds && !interrupt.signal.aborted; second++) {
     await wait(1000)
@@ -616,23 +696,74 @@ async function trial(session, pkg) {
   console.log('verdict: ' + verdict.lines.join('\n  '))
   if (verdict.failed && command !== 'serve') process.exitCode = 1
   if (values.accept && !interrupt.signal.aborted && !verdict.failed) { await session.accept(); console.log('accepted') }
-  else { await stopping(() => session.rollback()); console.log('rolled back' + (verdict.failed ? ': the trial logged a fault (above), so it is not kept' : values.accept ? '' : ' (pass --accept to keep it)')) }
+  else {
+    const mayReconnect = await transport.hasUsbFunctionChanges().catch(() => false)
+    try { await stopping(() => session.rollback()) }
+    catch (error) {
+      const last = session.status
+      if (!mayReconnect || !baseline || !(error instanceof UploadUnconfirmedError) || error.upload?.command !== 'rollback' ||
+          last.generation !== original.generation + 1 || !['pending', 'recovery'].includes(last.phase)) throw error
+      bench.socket.end() // The failed connection stays closed and untrusted.
+      const status = await confirmUsbRollback({ base: identity.base, capacity: original.capacity,
+        previous: original.active, baseline, generation: last.generation + 1,
+        transaction: last.currentTransaction, received: pkg.data.length }, async () => {
+        const next = new Bench(values.socket, { timeoutMs: 2500 })
+        try {
+          await next.ready()
+          const found = new UsbVendorTransport(device(next), findVendorInterface(await enumerate(next, true)), { pollMs: 5 })
+          if ((await found.identify()).base !== identity.base) throw Object.assign(new Error('A different Base reconnected.'), { definitive: true })
+          const fresh = await UploadSession.connect(found, identity.base)
+          return { session: fresh, setIdentity: () => found.setIdentity(), close: () => next.socket.end() }
+        } catch (openError) { next.socket.end(); throw openError }
+      })
+      console.log('rolled back: confirmed after USB reconnect by fresh HELLO, exact transaction/generation and original module-set digest')
+      return status
+    }
+    console.log('rolled back' + (verdict.failed ? ': the trial logged a fault (above), so it is not kept' : values.accept ? '' : ' (pass --accept to keep it)'))
+  }
   const left = Date.now(), status = await session.leaveUploadMode()
   console.log(`left upload mode in ${Date.now() - left} ms`) // the card-set save runs first, in the same task
+  await usbSettled()
   return status
 }
+/** A package with a USB function (USB Audio) takes the unit off USB a second or so after its trial starts or ends, and
+ * up to UF_PATIENCE later while it plays (usb_function.c): wait until the base's USB function (request 41) has settled on
+ * what the modules ask for, so the next reading or soak does not meet the reconnect. 40 s at most; a base without USB
+ * functions answers at once. */
+async function usbSettled() {
+  const start = Date.now(), took = () => ((Date.now() - start) / 1000).toFixed(1) + ' s'
+  for (; Date.now() - start < 40000; await wait(500)) {
+    const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: 41, value: 0, index }, 8).catch(() => undefined)
+    if (!reply) continue // away: the reconnect is under way
+    if (reply.status !== 'ok' || reply.data?.byteLength !== 8) return // no ot_usb_functions
+    // live: the configuration the host read holds a module's function; table: a module asks for one (set as the trial publishes)
+    const [state, live, table] = new Uint8Array(reply.data.buffer, reply.data.byteOffset, 3)
+    if (state === 0 && !live === !table) { if (Date.now() - start > 1000) console.log('USB function settled after ' + took()); return }
+  }
+  console.log('USB function not settled after ' + took())
+}
 
-/** After a RAM boot: wait until the unit has gone away and come back far enough to answer HELLO. */
+/** After a RAM boot or flash: wait until the unit has gone away and come back far enough to answer HELLO, and has started again.
+ * `before` is the log read before arming (readLog): the unit is back only on a larger boot number, so a USB drop of the same
+ * running base is not taken for a restart. A base that answered no LOG falls back to "went away and came back", said so. */
 let backBench
-async function rebooted() {
-  let gone = false
+async function rebooted(before) {
+  let gone = false, dropped = false
   for (const start = Date.now(); Date.now() - start < 60000; await wait(500)) {
     const again = backBench = new Bench(values.socket)
     try {
       await again.ready()
       const d = device(again), i = findVendorInterface(await enumerate(again, true))
       const t = new UsbVendorTransport(d, i, { pollMs: 5 }), base = (await t.identify()).base
-      if (gone) return { base, session: await UploadSession.connect(t, base, { timeoutMs: 60000 }) } // the engine refuses until it runs
+      if (gone) {
+        const log = await readLog(d, i).catch(() => undefined), seen = restartSeen(before, log)
+        if (seen === 'same') {
+          if (!dropped) console.log(`the link dropped but the unit did not restart (still boot ${log.boot}): waiting for the restart`)
+          dropped = true; gone = false; again.socket.end(); continue
+        }
+        if (seen === 'unknown') console.log('note: the base did not answer LOG ' + (before === undefined ? 'before arming' : 'once back') + ', so a restart is taken from the link going away and coming back')
+        return { base, log, session: await UploadSession.connect(t, base, { timeoutMs: 60000 }) } // the engine refuses until it runs
+      }
       again.socket.end()
     } catch { gone = true; again.socket.end() }
   }
@@ -681,7 +812,8 @@ if (command === 'serve') {
       line += d
       if (!line.includes('\n')) return
       const request = line.slice(0, line.indexOf('\n')), waits = [...request.matchAll(/\bw(\d+)\b/g)].reduce((sum, m) => sum + Number(m[1]), 0)
-      const limit = 20000 + waits // 20 s beyond the waits the sequence asks for: a hung request answers at once
+      // 20 s beyond the waits the sequence asks for: a hung request answers at once. A try or remove also waits for its USB function (usbSettled).
+      const limit = 20000 + waits + (/^(?:try|remove)\b/.test(request) ? 40000 : 0)
       serial(() => {
         const work = capture(request, Date.now() + limit)
         Promise.race([work, wait(limit).then(() => `error: no answer from the unit within ${Math.round(limit / 1000)} s\n`)]).then(reply => c.end(reply))
@@ -708,12 +840,12 @@ if (command === 'serve') {
     const [, name, delta] = /^([A-F]|LEVEL)([+-]\d+)$/i.exec(file) ?? []
     const encoder = 'ABCDEF'.indexOf(name?.toUpperCase()) >= 0 ? 'ABCDEF'.indexOf(name.toUpperCase()) : name?.toUpperCase() === 'LEVEL' ? 6 : -1
     if (encoder < 0 || !Number(delta) || Math.abs(delta) > 127) throw new Error('Use enc A+3, enc F-1 or enc LEVEL+2.')
-    await devIn(8, 0x30 | encoder | (Number(delta) & 0xff) << 8, 1); process.exit(0)
+    await panelInput(devIn, 8, 0x30 | encoder | (Number(delta) & 0xff) << 8); process.exit(0)
   }
   if (command === 'fader') {
     const position = Number(file)
     if (!Number.isInteger(position) || position < 0 || position > 255) throw new Error('Use fader 0-255.')
-    await devIn(8, 0x40 | position << 8, 1); process.exit(0)
+    await panelInput(devIn, 8, 0x40 | position << 8); process.exit(0)
   }
   if (command === 'loader') {
     const bytes = await devIn(9, 0, 60), view = new DataView(bytes.buffer, bytes.byteOffset, 60)
@@ -740,6 +872,7 @@ if (command === 'serve') {
     process.exit(0)
   }
   if (command === 'missing') { console.log(await missing()); process.exit(0) }
+  if (command === 'inuse') { console.log(await inUse()); process.exit(0) }
   if (command === 'meter') { // dsp_receiver.asm's load meter, read back a bit a frame (report words 53-59)
     if (!['0', '1'].includes(file)) throw new Error('Use meter 0 or meter 1.')
     if (!(await devIn(13, Number(file), 1))[0]) throw new Error('A meter read is already waiting.')
@@ -829,6 +962,7 @@ if (command === 'serve') {
       if (Math.floor(10 * done / total) > shown) console.log(`  staged ${10 * (shown = Math.floor(10 * done / total))}%`)
     } })
     console.log('writing NOR (the base erases, programs and verifies; the unit shows the update on its screen)…')
+    const logBefore = await readLog().catch(() => undefined) // its boot number: rebooted() waits for a larger one
     await session.activate()
     // A base that answers SLOTS (flash.c's two slots) writes itself while it runs on; one before it restarts on NOR.
     const twoSlots = await transport.slots().catch(() => undefined) !== undefined
@@ -837,7 +971,7 @@ if (command === 'serve') {
     if (twoSlots) console.log('SLOTS', JSON.stringify(await transport.slots().catch(() => undefined)))
     else {
       bench.socket.end()
-      const back = await rebooted()
+      const back = await rebooted(logBefore)
       if (back.base !== expected) throw new Error(`The unit came back on base ${back.base.slice(0, 16)}…, not the one written.`)
       console.log(`flashed over USB: base ${expected.slice(0, 16)}… (power cycles boot it now)`)
     }
@@ -868,18 +1002,19 @@ if (command === 'serve') {
       await s.activate() // the base arms the boot and resets half a second later
       console.log(`armed: the unit restarts into ${expected.slice(0, 16)}… from RAM; a power cycle returns to the flashed base`)
     }
+    const logBefore = values.emulator ? undefined : await readLog().catch(() => undefined) // its boot number: rebooted() waits for a larger one
     await arm(session, identity.base)
     if (values.emulator) await wait(3000) // ot_emu stops when the client hangs up; let the reset run first
     else {
       bench.socket.end()
-      let back = await rebooted()
+      let back = await rebooted(logBefore)
       // Only the flashed base's gate reads the mailbox, at its own address: armed from a RAM-booted base,
       // the boot falls back to the flashed one, which can then arm it properly.
       if (back.base !== expected && back.base !== identity.base) {
         console.log(`came back on the flashed base ${back.base.slice(0, 16)}…: arming again from it`)
         await arm(back.session, back.base, true)
         backBench.socket.end()
-        back = await rebooted()
+        back = await rebooted(back.log)
       }
       if (back.base !== expected) throw new Error(`The unit came back on base ${back.base.slice(0, 16)}…, not the one sent; a power cycle boots the flashed base.`)
       console.log(`booted: base ${expected.slice(0, 16)}…`)

@@ -10,6 +10,11 @@ describe('module folder contract',()=>{
   expect(claims(['key:UP+TEMPO','key:FUNC+LEFT@CHROMATIC','key:CUE+LEVEL','screen:TEMPO'])).toEqual(['key:UP+TEMPO','key:FUNC+LEFT@CHROMATIC','key:CUE+LEVEL','screen:TEMPO'])
   for(const invalid of [['key:UP+TMPO'],['key:up+TEMPO'],['TEMPO'],['screen:tempo'],'key:UP'])expect(()=>claims(invalid)).toThrow('compatibility.uiClaims')
  })
+ it('accepts any effect id the base has (4 to 127), past stock\'s 32',()=>{
+  const effectId=(id:unknown)=>parseModuleDocument({...example,compatibility:{...example.compatibility,effectId:id}}).compatibility.effectId
+  for(const id of [4,31,32,127,null])expect(effectId(id)).toBe(id)
+  for(const id of [0,3,128,10.5,'10'])expect(()=>effectId(id)).toThrow('compatibility.effectId')
+ })
  it('accepts encoder presses apart from turns, up to 24 claims',()=>{
   const claims=(uiClaims:unknown)=>parseModuleDocument({...example,compatibility:{...example.compatibility,uiClaims}}).compatibility.uiClaims
   const presses=['TRIG','SCENEA','SCENEB'].flatMap(held=>['A','B','C','D','E','F'].map(knob=>`key:${held}+PUSH${knob}`))
@@ -48,6 +53,13 @@ describe('module folder contract',()=>{
   const media={path:'media/screen.png',captureType:'emulator',caption:'Actual capture',alt:'The effect page',credit:'Author',license:'CC-BY-4.0',source:'original'}
   expect(parseModuleDocument({...example,media:[media]}).media[0].alt).toBe('The effect page')
   for(const change of [{path:'../media/screen.png'},{path:'media/upgrade.bin'},{captureType:'audio'},{credit:''},{source:'http://example.com/file'},{alt:''}])expect(()=>parseModuleDocument({...example,media:[{...media,...change}]})).toThrow()
+ })
+ it('accepts an optional presentation.externalGuide for long off-site docs',()=>{
+  const externalGuide={url:'https://ilia-murzinov.github.io/octabam/reference/modules/seq.html',label:'Full usage guide on octabam',note:'SEQ is a deep module, and its full guide is too long for this page.',detail:'Covers lanes, Harmony, phrase types and examples. This build lists page-1 lock destinations only.'}
+  expect(parseModuleDocument({...example,presentation:{...example.presentation,externalGuide}}).presentation.externalGuide).toEqual(externalGuide)
+  for(const change of [{url:'http://example.com/guide'},{url:'https://user:pass@example.com/guide'},{url:'not-a-url'},{label:''},{note:''},{detail:''},{extra:true}]) {
+    expect(()=>parseModuleDocument({...example,presentation:{...example.presentation,externalGuide:{...externalGuide,...change}}})).toThrow('presentation.externalGuide')
+  }
  })
  it('rejects broken controls and false numeric resource claims',()=>{
   const control=example.controls[0]

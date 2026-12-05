@@ -92,10 +92,18 @@ export function judgeRecord(record, options = {}) {
     const frame = positive(load.frameUs) ? load.frameUs : limits.frameUs
     if (![load.stockLongestUs, load.moduleLongestUs, load.stockIdlePercent, load.moduleIdlePercent].every(present) || !text(load.method, 10)) row('stock benchmark', 'fail', 'stockLongestUs, moduleLongestUs, stockIdlePercent, moduleIdlePercent and method are required', 'python3 tools/harness/cfmeter.py on a capture of the stock image and of the image with the module, under the same flood')
     else {
-      const added = (load.moduleLongestUs - load.stockLongestUs) / frame, idle = load.stockIdlePercent - load.moduleIdlePercent
+      // A module that takes over a function the base can also build in (USB Audio and its built-in layouts) is judged
+      // against that built-in under the same load, as a DSP module is against the stock effect closest in function: the
+      // stock image alone never does the work. load.builtIn names it and gives its longest frame and idle; the stock
+      // figures stay required and are reported beside it.
+      const builtIn = load.builtIn && text(load.builtIn.name, 10) && [load.builtIn.longestUs, load.builtIn.idlePercent].every(present) ? load.builtIn : null
+      const overStock = (load.moduleLongestUs - load.stockLongestUs) / frame
+      const added = builtIn ? (load.moduleLongestUs - builtIn.longestUs) / frame : overStock
+      const idle = (builtIn ? builtIn.idlePercent : load.stockIdlePercent) - load.moduleIdlePercent
       const state = added > limits.loadFail || idle > limits.idleFail ? 'fail' : added > limits.loadNote || idle > limits.idleNote ? 'note' : 'ok'
       const priced = limits.cpuPrice ? ', judged against the ' + limits.cpuPrice + '% of a frame the base books for this machine' : ''
-      row('stock benchmark', state, 'under the same flood the longest frame interrupt grows by ' + (load.moduleLongestUs - load.stockLongestUs).toFixed(1) + ' us (' + (100 * added).toFixed(1) + '% of the ' + frame.toFixed(1) + ' us frame) and idle time falls by ' + idle.toFixed(1) + ' points vs stock' + priced + (state === 'ok' ? '' : state === 'note' ? '; say what it costs' : ''), state === 'fail' ? 'move work out of the interrupt, or do it once per event and not per message' : undefined)
+      if (builtIn) row('stock benchmark', state, 'under the same load the longest frame interrupt is ' + (load.moduleLongestUs - builtIn.longestUs).toFixed(1) + ' us (' + (100 * added).toFixed(1) + '% of the ' + frame.toFixed(1) + ' us frame) from ' + builtIn.name + "'s and idle time " + (idle > 0 ? 'falls by ' : 'rises by ') + Math.abs(idle).toFixed(1) + ' points against it; over the stock image alone it grows by ' + (100 * overStock).toFixed(1) + '%')
+      else row('stock benchmark', state, 'under the same flood the longest frame interrupt grows by ' + (load.moduleLongestUs - load.stockLongestUs).toFixed(1) + ' us (' + (100 * added).toFixed(1) + '% of the ' + frame.toFixed(1) + ' us frame) and idle time falls by ' + idle.toFixed(1) + ' points vs stock' + priced + (state === 'ok' ? '' : state === 'note' ? '; say what it costs' : ''), state === 'fail' ? 'move work out of the interrupt, or do it once per event and not per message' : undefined)
     }
   }
 
@@ -167,8 +175,8 @@ export function priceLimits(document) {
 
 /** Whether the owner's approval binds this exact module version and native source. That hash covers the module's whole folder,
  * its performance record included, so a record it covers needs no stamp of its own. */
-export function approvalCoversSource(approval, id, version, sourceSha256) {
-  return approval?.kind === 'owner-approved-update' && approval.approvedBy === 'repeat98' && approval.id === id && approval.version === version &&
+export function approvalCoversSource(approval, id, version, sourceSha256, signer = by => by === 'repeat98') {
+  return approval?.kind === 'owner-approved-update' && signer(approval.approvedBy) && approval.id === id && approval.version === version &&
     HEX64.test(sourceSha256 ?? '') && approval.sourceSha256 === sourceSha256
 }
 
@@ -176,8 +184,8 @@ export function approvalCoversSource(approval, id, version, sourceSha256) {
  * The publication validator separately validates the complete approval and documentation.
  * A cycles row may also be excused when only the static bound is missing and a measurement with its budget is given (code whose cost
  * lies in stock routines nothing here bounds); a measurement over its budget, or without one, is never excused. Measured failures and ordinary audit verdicts remain failures. */
-export function ownerWaivedPerformanceRow(record, row, approval, sourceSha256) {
-  if (row.state !== 'fail' || !approvalCoversSource(approval, record.module, record.version, sourceSha256) || !Array.isArray(approval.waived)) return false
+export function ownerWaivedPerformanceRow(record, row, approval, sourceSha256, signer) {
+  if (row.state !== 'fail' || !approvalCoversSource(approval, record.module, record.version, sourceSha256, signer) || !Array.isArray(approval.waived)) return false
   if (row.name === 'cycles') return approval.waived.includes('chip-worst-case-cycles') && record.kind === 'coldfire' && record.cycles?.unit === 'cycles/event' && record.cycles.static === null && (['measured', 'budget'].every(key => record.cycles[key] === null) || (['measured', 'budget'].every(key => positive(record.cycles[key])) && record.cycles.measured <= record.cycles.budget)) && text(record.cycles.method, 10)
   if (!approval.waived.includes('current-build-hardware') || record.kind !== 'coldfire') return false
   if (row.name === 'stock benchmark') return ['stockLongestUs', 'moduleLongestUs', 'stockIdlePercent', 'moduleIdlePercent'].every(key => record.load?.[key] === null) && text(record.load?.method, 10)

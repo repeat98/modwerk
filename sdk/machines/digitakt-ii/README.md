@@ -6,7 +6,9 @@ Digitakt II is in preview for stock OS 1.17. The browser uses the pinned Modwerk
 
 The browser builds on Modwerk's pinned 1.1 base. The Digitakt II follows the Octatrack's stack ([recipe](../../../docs/MACHINE_RECIPE.md)): a Modwerk base started from that core's source, which takes the hooks mods propose, then a USB link, the loader's glue, base updates over USB, the MCP's device tools and the machine page. [GOAL.md](GOAL.md) sets out the order, where each piece stands and how contributors take one.
 
-The [Modwerk base](elekloader/README.md) adds the audio sequencer pitch and phrase hooks and active-project lifecycle to the pinned core 1.1 source. The 1.1 additions below give mods per-frame parameter values, key LEDs and per-project and per-kit data.
+The [Modwerk base](elekloader/README.md) adds the audio sequencer pitch and phrase hooks and active-project lifecycle to the pinned core 1.1 source. Its hook bus (boot, tick, draw, keys, SETTINGS rows and the `.fast` copy) is Modwerk's own (28 November 2026), shared with the Rytm MKII and Model:Cycles bases, with the same symbols, sites and tables; it is not yet tested on a unit. The 1.1 additions below give mods per-frame parameter values, key LEDs and per-project and per-kit data.
+
+USB link contributors start with the [offline OS 1.17 binding preflight](LINK.md#check-the-stock-bindings-before-porting). The native responder and runtime glue are not implemented; a passing offline check is not hardware qualification.
 
 ## Core hooks
 
@@ -31,8 +33,8 @@ These are in [core-profile/interface.json](../../digitakt-ii/core-profile/interf
 | --- | --- | --- |
 | `ev_frame_params` | each frame's per-track parameter values, once a frame in the frame interrupt, before the stock modulators add theirs | `void f(int16_t *values, int stride)`; track t's value j at `values[stride * t + j]`, stride 71; add to it, held in the parameter's range |
 | `ev_key_leds` | the key-LED frame, every UI frame, after the frame clears the LEDs and before the stock views set theirs | `void f(void *mgr)`; set an LED with `fw_led_set(mgr, logical, 2, value)`; the first setter wins |
-| `core_projdata` | a mod's block in the project file's header gap, saved with every project save and loaded back | table of `core_projdata_t {tag[4], size, data, loaded}`, four entries; claim `projdata:<tag>` |
-| `core_kitdata` | a mod's block per kit (128), after each kit record's end mark; saved with the project and SAVE KIT and carried through pattern copy and paste, PASTE KIT and undo | table of `core_kitdata_t {tag[4], size, data, changed}`, four entries; claim `kitdata:<tag>` |
+| `core_projdata` | a mod's block in the project file's header gap, saved with every project save and loaded back | table of `core_projdata_t {tag[4], size, data, loaded}`, as many as fit the header gap (0x1c–0x200); claim `projdata:<tag>` |
+| `core_kitdata` | a mod's block per kit (128), after each kit record's end mark; saved with the project and SAVE KIT and carried through pattern copy and paste, PASTE KIT and undo | table of `core_kitdata_t {tag[4], size, data, changed}`, as many as fit the room after the kit record; claim `kitdata:<tag>` |
 | `core_addvalue`, `fw_*` | a value row for PERSONALIZE or SETTINGS drawn like LED INTENSITY, and firmware drawing and LED routines by address | upstream `digitakt-mk2/core.h` and Modwerk's `mk2/core.h` |
 
 One of those routines is not available to a module: `fw_card_write`, the raw block write to the +Drive, writes under the mounted file system, where one wrong block costs a musician projects and samples, so the [preflight](#build-and-recovery) refuses a build whose mod file refers to it by name or names its address, and a module keeps its data in the project and its kits (`core_projdata`, `core_kitdata`).
@@ -69,7 +71,7 @@ A machine module's sound-chip player is a `.sharc` source named by `build.sharc`
 - Shared DDR: `0x47F00000–0x47F40000` (262,144 bytes for core and linked mods).
 - Fast-code SRAM: `0x8000F100–0x80010000` (3,840 bytes). The core copies `.fast` code on its first UI tick.
 - Modwerk base footprint: 10,448 bytes `.run` plus 9,884 bytes `.bss`; the linker remains authoritative for combined sizes and overlap.
-- Each hook collection has four entries. `core_fast` has sixteen copy-table entries.
+- Hook collections have no fixed count: the core walks each table to its zero word and the linker sizes it for the selected set. In each mod's `collections`, `entry` is the size of one entry in bytes: 4 for a handler pointer, 16 for a `core_fast` copy entry. Fixed counts apply only where a reader says so: `core_mixer_pages` and `core_machines` read at most four entries (`DT2_MIXER_EXTENSION_COUNT`, `DT2_MACHINE_COUNT`). Project and kit data are bounded in bytes, by the header gap and the room after each kit record. Handlers on `ev_draw`, `ev_tick` and `ev_audio_frame` share the UI frame and the DSP transfer: their time budget is not measured yet.
 
 ## Build and recovery
 

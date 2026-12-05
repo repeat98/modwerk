@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import MACHINES from '../devices/machines.generated.json'
 import type { MachineProfile } from '../devices/machine-contract'
 import { LIBRARY_CATEGORIES, libraryClassification } from './library-classification'
-import { MODULE_V3_CATEGORIES, compareCoreVersions, parseElemodBuild, parseModwerkModule, requireModwerkPublication, type ModwerkModule } from './module-contract-v3'
+import { MODULE_V3_CATEGORIES, compareCoreVersions, parseElemodBuild, parseElemodDependency, parseModwerkModule, requireModwerkPublication, type ModwerkModule } from './module-contract-v3'
 
 const machines = MACHINES as MachineProfile[]
 const template = (machine = 'digitakt') => JSON.parse(readFileSync(resolve('sdk/templates/elemod/modwerk.module.json'), 'utf8')
@@ -54,7 +54,7 @@ describe('module contract v3', () => {
     const document = parse(template())
     expect(document).toMatchObject({ machine: 'digitakt', exclusive: false, maintainers: ['example-author'], evidence: { tier: 'none' } })
     expect(() => requireModwerkPublication(document)).toThrow('measure the module’s memory')
-    expect(parseElemodBuild(JSON.parse(readFileSync(resolve('sdk/templates/elemod/build.json'), 'utf8').replace('__RELEASE__', '1.54')), document).subscribe).toEqual([{ event: 'ev_draw', fn: 'mod_draw', order: 50 }])
+    expect(parseElemodBuild(JSON.parse(readFileSync(resolve('sdk/templates/elemod/build.json'), 'utf8').replace('__RELEASE__', '1.54')), document).subscribe).toEqual([{ event: 'ev_draw', fn: '__SYMBOL___draw', order: 50 }])
   })
 
   it('can display every manifest category in the library, including standalone firmware', () => {
@@ -80,11 +80,21 @@ describe('module contract v3', () => {
     expect(() => parse({ ...value, evidence: { ...value.evidence, verifiedBy: 'repeat98' } })).toThrow('only owner-verified')
   })
 
+  it('lets a framework name an older core than its machine\'s', () => {
+    const digitakt = machines.find(machine => machine.id === 'digitakt')!
+    const document = JSON.parse(readFileSync(resolve('sdk/digitakt/dependencies/dt-support/dependency.json'), 'utf8'))
+    expect(parseElemodDependency(document, digitakt).platform.core).toBe('2.1')
+    const platform = { ...document.document.platform }
+    delete platform.core
+    expect(parseElemodDependency({ ...document, document: { ...document.document, platform } }, digitakt).platform.core).toBe(digitakt.sdk!.core!.version)
+    expect(() => parseElemodDependency({ ...document, document: { ...document.document, platform: { ...platform, core: 'new' } } }, digitakt)).toThrow('core release')
+  })
+
   it('checks the module against its machine profile', () => {
     expect(() => parse({ ...template(), machine: 'syntakt' })).toThrow('no SDK yet')
     expect(() => parse({ ...template(), machine: 'octatrack' })).toThrow('octabam')
     expect(() => parse({ ...template(), compatibility: { ...template().compatibility, releases: ['1.30'] } })).toThrow('not a Digitakt OS release')
-    expect(() => parse({ ...template(), resources: { ...template().resources, memoryBytes: 200000 } })).toThrow('exceed the Digitakt budget')
+    expect(() => parse({ ...template(), resources: { ...template().resources, memoryBytes: 300000 } })).toThrow('exceed the Digitakt budget')
     expect(() => parse({ ...template(), platform: { ...template().platform, core: '9.0' } })).toThrow('newer than the machine’s core')
   })
 

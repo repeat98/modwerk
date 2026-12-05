@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-rytm-mkii",
+  "moduleId": "rave-stab",
+  "moduleVersion": "0.2.0-experimental",
+  "firmware": "1.74",
+  "capturedAt": "2026-12-01T21:20:00Z",
+  "imageSha256": "f14e0133e0e7f0f2203bdf5fe557718ee2594315e1e81dd07a5c9402f37f463e",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Modwerk base's voices variant d430033c + this folder's SY RAVE 0.2.0-experimental alone, on stock OS 1.74, --version RV13",
+  "unit": {
+    "model": "Analog Rytm MKII",
+    "method": "RAM-booted over the development base's USB link (rytm_link.py ramboot, image crc eb2a2786); nothing written to the flash",
+    "screen": "rytm_link.py's 128x64 screen read at 3x, unmodified"
+  },
+  "conditions": "The author's kit with SY RAVE on the MT track, sequencer stopped, GLOBAL > REMOTE CTRL on. Keys and encoders sent over the link (rytm_link.py steps).",
+  "captures": [
+    {
+      "path": "media/machine-list.png",
+      "plan": "cd sdk/machines/analog-rytm-mkii/tools; rytm_link.py steps 'SRC w400 FUNC+SRC w600 png:machine-list.png' (the MT track, already on SY RAVE: the cursor opens on it)",
+      "sha256": "3a41547e844828b20d2fade9929d20169d01ed1b480ca1c5ea892f60bd31ee81"
+    },
+    {
+      "path": "media/synth-page.png",
+      "plan": "cd sdk/machines/analog-rytm-mkii/tools; rytm_link.py steps 'SRC w400 png:synth-page.png' (the MT track's SYNTH page, as the author left its knobs)",
+      "sha256": "2fbe9e362a7d58a0129b75beaf553110a039ff572196dec752ebb6417b78e20a"
+    },
+    {
+      "path": "media/chord-name.png",
+      "plan": "cd sdk/machines/analog-rytm-mkii/tools; rytm_link.py steps 'NO w500 nudgeC+3 w100 png:chord-name.png' (after the machine-list plan; CHD three steps up from where it was)",
+      "sha256": "152ccdf84d1ef93b3ee6805eb6ae3e2697a76348d4f6fe2b0216e8d784ae4658"
+    }
+  ]
+}
