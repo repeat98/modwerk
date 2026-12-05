@@ -17,7 +17,7 @@ import type { CatalogBrowse } from '../catalog/catalog-browse'
 import { AVAILABLE_MODULES } from '../catalog/availability'
 import type { AddBlock } from '../catalog/add-blocks'
 import { moduleStability, STABILITY_NOTE } from '../catalog/module-stability'
-import { AddButton, CardProof, CardStats, ModuleCard } from '../components/ModuleCard'
+import { AddButton, CardFacts, CardProof, CardStats, ModuleCard } from '../components/ModuleCard'
 import { LIMIT_REACHED } from '../catalog/set-limit'
 import { LibraryTools } from '../components/LibraryTools'
 import { LibraryResultsBar } from '../components/LibraryResultsBar'
@@ -38,7 +38,6 @@ import { useDigiFirmware } from '../hooks/useDigiFirmware'
 import { DigiFirmwarePanel } from '../components/DigiFirmwarePanel'
 import { DigiBuildPanel } from '../components/DigiBuildPanel'
 import { ConfigurationHeader } from '../components/ConfigurationLayout'
-import { ModuleAuthors } from '../components/ModuleAuthors'
 import { digiMatchesQuery, octatrackMatchesQuery } from '../catalog/module-search'
 import { useModuleAudioPreviews } from '../components/audio-preview-context'
 import { ModuleAudioCardCover } from '../components/ModuleAudioPreview'
@@ -89,15 +88,15 @@ function DigiModCard({ mod, selected, statistics, compared, canCompare, onToggle
   const { clips } = useModuleAudioPreviews(id)
   const [prepare, setPrepare] = useState(false)
   const stability = moduleStability(statistics, { hardware: mod.hardware ? 'Author-tested on hardware.' : 'Author release, not yet tested in Modwerk.' })
-  return <article className={'module-card ' + (selected ? 'is-selected' : '')}>
-    {clips.length ? <ModuleAudioCardCover id={id} name={mod.title} summary={mod.summary} href={href} onBrowse={onBrowse} clip={clips[0]} prepare={prepare} onPrepare={() => setPrepare(true)}><DigiModPreview mod={mod}/></ModuleAudioCardCover> :
+  return <article className={'module-card ' + (selected ? 'is-selected' : '')} data-category={mod.libraryCategory}>
+    {clips.length ? <ModuleAudioCardCover id={id} name={mod.title} summary={mod.summary} href={href} onBrowse={onBrowse} clip={clips[0]} prepare={prepare} onPrepare={() => setPrepare(true)}><DigiModPreview mod={mod} card /></ModuleAudioCardCover> :
       <a href={href} onClick={onBrowse} onAuxClick={onBrowse} className="module-cover" aria-label={'View ' + mod.title}><DigiModPreview mod={mod} card /><div className="hover-info"><span>{mod.summary}</span><strong>Explore module <Icon name="arrow" size={15} /></strong></div></a>}
     <div className="module-card-body">
       <div className="module-card-title">
         <div className="module-card-heading"><a href={href} onClick={onBrowse} onAuxClick={onBrowse}>{mod.title}</a><div className="card-release"><span className="card-version">v{mod.version}</span></div></div>
         <AddButton name={mod.title} selected={selected} onToggle={onToggle} />
       </div>
-      <div className="card-credit"><ModuleAuthors name={mod.author} url={mod.repository} contributors={mod.contributors}/><span>{mod.license}</span></div>
+      <CardFacts name={mod.author} url={mod.repository} contributors={mod.contributors} category={mod.libraryCategory} type={mod.category} />
       <div className="card-bottom"><CardProof stability={stability} statistics={statistics} name={mod.title + ' for ' + DEVICES_BY_ID[mod.device].name} compared={compared} canCompare={canCompare} onCompare={onCompare} /><CardStats statistics={statistics}><span className="card-stat" title="Memory the module takes">{kib(mod.ramBytes)}<span className="sr-only"> memory</span></span></CardStats></div>
     </div>
   </article>
@@ -209,7 +208,7 @@ export function MachineLibrary({ device, query, category, octatrackModules: octa
       <span>Filtered by</span>
       {term && onClearQuery && <button type="button" aria-label={'Remove search “' + query.trim() + '”'} onClick={() => clearFilter(onClearQuery)}><span>Search: {query.trim()}</span><Icon name="close" size={14} /></button>}
       {libraryFamily !== 'all' && <button type="button" aria-label={'Remove type filter ' + libraryFamily} onClick={() => clearFilter(() => onFamilyChange('all'))}><span>Type: {libraryFamily}</span><Icon name="close" size={14} /></button>}
-      {liveOnly && <button type="button" aria-label="Remove Live filter" onClick={() => clearFilter(() => liveFilter?.(false))}><span>Live only</span><Icon name="close" size={14} /></button>}
+      {liveOnly && <button type="button" aria-label="Remove Live filter" onClick={() => clearFilter(() => liveFilter?.(false))}><span>Live use</span><Icon name="close" size={14} /></button>}
       {[term, libraryFamily !== 'all', liveOnly].filter(Boolean).length > 1 && onClearSearch && <button type="button" className="filter-clear-all" onClick={() => clearFilter(onClearSearch)}>Clear filters</button>}
     </div>}
     {(!device || device.id === 'octatrack') && Object.values(octatrackBlocks ?? {}).some(block => block.kind === 'limit') && <p className="library-limit-note" role="status"><Icon name="lock" size={16} /><span>{LIMIT_REACHED}</span></p>}
@@ -219,7 +218,7 @@ export function MachineLibrary({ device, query, category, octatrackModules: octa
     </section>)}
     {hasMods ? <>
       <p className="popularity-note">{statistics ? days ? periodCoverage(days, statistics[0]?.dailyStarted) : downloadCoverage(statistics[0]?.downloadsStarted) : 'Popularity counts are currently unavailable.'}{' ' + STABILITY_NOTE}{device && sort === 'recent' && device.id !== 'octatrack' && ' Addition dates are not available yet; this sort uses name order.'}</p>
-      {!total && <div className="no-results"><Icon name={filtered ? 'search' : category === 'standalone' ? 'lock' : 'grid'} size={30} /><h2>{filtered ? 'No modules found' : 'No ' + (category ? LIBRARY_CATEGORY_LABELS[category].toLowerCase() : 'modules') + ' here yet'}</h2><p>{filtered ? liveOnly ? 'No Live module matches. Switch off Live only, or try another name or type.' : 'Try another name, type or author.' : 'Be the first to publish one: every machine follows the same SDK.'}</p>{onClearSearch && (filtered) ? <button className="button button-quiet" onClick={() => clearFilter(onClearSearch)}>{libraryFamily !== 'all' || liveOnly ? 'Clear filters' : 'Clear search'}</button> : <a className="button button-quiet" href={filtered ? deviceHref(device?.id ?? ALL_MACHINES) : issueRepository() + '/blob/main/docs/SDK.md'}>Browse modules</a>}</div>}
+      {!total && <div className="no-results"><Icon name={filtered ? 'search' : category === 'standalone' ? 'lock' : 'grid'} size={30} /><h2>{filtered ? 'No modules found' : 'No ' + (category ? LIBRARY_CATEGORY_LABELS[category].toLowerCase() : 'modules') + ' here yet'}</h2><p>{filtered ? liveOnly ? 'No Live module matches. Switch off Live use, or try another name or type.' : 'Try another name, type or author.' : 'Be the first to publish one: every machine follows the same SDK.'}</p>{onClearSearch && (filtered) ? <button className="button button-quiet" onClick={() => clearFilter(onClearSearch)}>{libraryFamily !== 'all' || liveOnly ? 'Clear filters' : 'Clear search'}</button> : <a className="button button-quiet" href={filtered ? deviceHref(device?.id ?? ALL_MACHINES) : issueRepository() + '/blob/main/docs/SDK.md'}>Browse modules</a>}</div>}
       {children}
       {device && <div className="library-note"><span className="status-dot" /><p>{device.id === 'octatrack' ? 'This catalog follows an experimental build. Review each module before preparing a ' + w.set + '.' : 'Built from each author’s pinned public release, with credit and licence.'}</p></div>}
       {device && device.id !== 'octatrack' && <StackLadder device={device} />}
