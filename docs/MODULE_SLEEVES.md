@@ -14,7 +14,7 @@ page all show it. A new module adds its sleeve in the same pull request:
    the bottom-left 44×44 of the artboard empty for the play button. Start from an existing sleeve: its `<style>`,
    paper rectangle and filters are the frame.
 2. **Two inks.** Ink `#1e1c1a` and the spot ink of the module's library category (`CATEGORY_INKS`), on paper
-   `#e9e3d6`. The spot ink prints in multiply. No third colour, gradient, glow, shadow or see-through layer.
+   `#cfc6b5`, a shade under white so the covers sit quietly on the dark library. The spot ink prints in multiply. No third colour, gradient, glow, shadow or see-through layer.
 3. **Cut paper.** Filled discs, rounded bars and blocks (radius 3 to 10), wedges and filled waves. A line is a bar at
    least 6 units thick with round ends. No hairlines, wireframes, outlines, perspective, letters, logos or trademarks.
 4. **Shading is print.** A 45-degree halftone (5-unit pitch, dot radius 1.5) for shadows, off states and second
