@@ -45,7 +45,16 @@ Stock's master pages, without the module (5 December 2026, MKI, OS 1.40C, captur
 
 So the values set on the master's pages stay in T8's PLAYBACK and AMP slots, are saved with the project, and become T8's own machine's values whenever the master goes away, with the module or without it.
 
-Not tested: LFOs on these slots, scenes, the sound (no DSP part yet).
+**5 December 2026, MKI, OS 1.40C, base `ddb56b72`, same build (`b026a357`), a third RAM trial over USB (30 minutes), rolled back.** Reported by the developer from the unit, with MASTER TRACK on:
+
+- LFOs: T8's LFO DEST offers these slots by stock's AMP names, so the module's PAN is listed as BAL. With an LFO on them and the pattern playing, nothing froze, nothing on screen broke and no other track misbehaved. As on stock, the pages' knobs keep showing the set value while an LFO moves it; with no DSP part yet, nothing is heard.
+- Scenes: on both pages, holding a scene key and turning a knob assigns the slot as stock does, with the trig keys showing the assignments as on any other page.
+
+The trial's log: no crash, stall, freeze or skipped track.
+
+Not tested: the sound (no DSP part yet).
+
+Known: LFO DEST names the module's PAN as stock's BAL. Whether to rename it there is left open until the slot question on the PR is settled.
 
 ## Stock flows
 
