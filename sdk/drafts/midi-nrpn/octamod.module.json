@@ -3,7 +3,7 @@
   "id": "midi-nrpn",
   "key": "MIDI NRPN",
   "name": "Midi Nrpn",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "category": "midi-usb",
   "author": {
     "github": "huupsel",
@@ -13,15 +13,15 @@
   },
   "nativeManifest": "manifest.py",
   "presentation": {
-    "label": "FILTER",
-    "family": "Filter",
-    "summary": "Describe the module and its sound.",
-    "overview": "Explain its signal path and practical uses.",
+    "label": "MIDI NRPN",
+    "family": "MIDI",
+    "summary": "Planned NRPN control from MIDI track knobs.",
+    "overview": "An unconnected, host-tested protocol core for MIDI track NRPN control.",
     "highlights": [
-      "Describe an actual feature."
+      "Scale a 7-bit knob across a parameter's own range."
     ],
     "usage": [
-      "Explain where to find it and a useful starting point."
+      "The planned controls are not yet available on the Octatrack."
     ]
   },
   "controls": [],
@@ -43,7 +43,7 @@
       "screen:MIDI NRPN"
     ],
     "limitations": [
-      "Design scaffold only; NRPN behavior and hardware operation have not been tested."
+      "The NRPN core is host-tested only; instrument integration and hardware operation have not been tested."
     ],
     "effectId": null
   },
@@ -70,7 +70,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "summary": "The standalone protocol core has host tests; integration and hardware are not tested. Add qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [

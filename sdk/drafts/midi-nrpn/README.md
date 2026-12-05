@@ -1,19 +1,20 @@
 # MIDI NRPN
 
-Version 0.1.0-experimental · by @huupsel · a draft, not tested yet.
+Version 0.1.1-experimental · by @huupsel · a draft, not tested on a unit.
 
 ## Overview
 
-A MIDI track's CTRL1 and CTRL2 knobs send only CC 0-127. This module adds NRPN: past CC 127 in a knob's SETUP list comes NRPN, and pressing the knob there opens a small page for the NRPN number (MSB, LSB) and the value size (7 or 14 bit). A knob set to NRPN sends and receives that parameter instead of a CC.
+A MIDI track's CTRL1 and CTRL2 knobs send only CC 0-127. This module adds NRPN: past CC 127 in a knob's SETUP list comes NRPN, and pressing the knob there opens a small page for the NRPN number (MSB, LSB), value size and maximum. A knob set to NRPN sends and receives that parameter instead of a CC.
 
-**Design draft, nothing is built or tested yet.**
+**Development draft:** the NRPN core has host tests. It is not connected to the instrument or installable.
 
 ## Controls
 
 Per MIDI track and knob (CTRL1 CC1-CC4, CTRL2 CC5-CC10):
 - Number: CC 0-127 (stock), then NRPN. Default: stock's.
 - NRPN MSB and LSB: 0-127 each. Default 0 and 0.
-- Maximum value: set per knob, default 127. Map the Octatrack's 0-127 knob to the parameter's 0-maximum range;
+- Maximum value: set per knob, default 127. Map the Octatrack's 0-127 knob to the parameter's 0-maximum range,
+  rounding to the nearest value (0-127 for 7-bit format; 0-16383 for 14-bit format);
   for example, 128 positions span 0-164 for NRPN 34, so 37 values cannot be selected.
 - Value format: choose 7-bit or 14-bit interpretation for the receiving device. The Octatrack knob itself remains 7-bit.
 
@@ -25,8 +26,8 @@ Planned: on a MIDI track open CTRL1 SETUP or CTRL2 SETUP, turn a knob's number p
 
 | Message | What the module does |
 |---|---|
-| Knob turn on an NRPN knob | Planned: send CC 99 and 98 for the number, then CC 6 and CC 38 for the value on the track's channel. In 14-bit format the value is the scaled parameter number, split into MSB and LSB; a receiver that commits only on CC 38 can use values in 0-127 too. The 7-bit wire format and when it is safe to omit a repeated number still need design and testing. |
-| Incoming CC 99, 98, 6, 38 | Planned: set configured NRPN knobs, accounting for the auto channel and both CC DIRECT CONNECT modes. In 14-bit format map the received value to the nearest knob position; not every value can be represented. Exact routing and consumption still need design and testing. |
+| Knob turn on an NRPN knob | The core sends CC 99 and 98 for a changed number, then CC 6 for a 7-bit value; 14-bit format splits the scaled value over CC 6 and CC 38. Choose 14-bit for a receiver that commits only on CC 38, even when its range ends at 127. Integration must serialize output and invalidate the selection cache when another sender changes it or a send fails. |
+| Incoming CC 99, 98, 6, 38 | The core parses each channel separately: CC 6 yields a 7-bit value, and CC 38 completes a 14-bit value. It maps a matching value to the nearest knob position and clamps values above the configured maximum. The instrument's auto channel, both CC DIRECT CONNECT modes, routing and consumption still need integration and testing. |
 | CC 101, 100 (RPN) | Passed through to stock. An incoming RPN select ends a pending NRPN select. |
 | Every other CC, note, clock, start, stop, SysEx | Unchanged, as stock. |
 
@@ -42,8 +43,18 @@ A knob set to a CC number between 0 and 127 behaves exactly as stock.
 
 Not known yet. It needs base hooks that do not exist: the CTRL SETUP knob and draw, the outgoing knob value and the incoming CC. They are proposed on the cumulative Octatrack base draft, together with the shared CC-in hook of #2436, so it shares those sites with CC Map and the Midi Mode 2 draft instead of patching them. Its NRPN settings need the base's module-settings storage, because stock clamps the Part's CC bytes to 0-127.
 
-The per-knob maximum and scaled 14-bit values are planned, not implemented. Parameters with more than 128
+The per-knob maximum and scaled values are implemented in the host-tested core only. Parameters with more than 128
 possible values cannot all be selected individually with one 7-bit knob; MIDI receive feedback also rounds them.
+The four-field page, its fit and the persistence, send and receive hooks have not been implemented or tested.
+
+The proposed `project.work` format stores each configured knob as a versioned `#MODWERK_NRPN=` comment line with
+bank, Part, track, slot, parameter number, size and maximum: for example, `#MODWERK_NRPN=1:0:0:0:0:34:14:164`.
+Bank, Part, track and slot are zero-based. The core validates lines and rejects duplicate slots; the integration
+must stage the full list and refuse to overwrite a malformed or newer-format project.
+
+The sender's selection cache is per output stream and channel. Integration must serialize each complete packet,
+invalidate that stream's cache on other senders' NRPN/RPN selections or reset, and reset receive state on Part or
+project changes so a partial message cannot set a knob in the new context.
 
 ## Tests and measurements
 
