@@ -336,7 +336,12 @@ async function pick(track, slot, wanted) {
   let id = typeof wanted === 'number' ? wanted : -1 // a number: that effect id, through its chooser row (pickid)
   if (id < 0) { // a name: the chooser's own, or shortened there to its 12 letters (chooser-name.mjs)
     const names = []
-    for (let i = 0; i < tables.count; i++) names.push(ids[i] ? Buffer.from(await mem(ids[i] + 9, 13)).toString('latin1').replace(/\0.*$/s, '') : null)
+    for (let i = 0; i < tables.count; i++) {
+      if (!ids[i]) { names.push(null); continue }
+      if (ids[i] + 22 > 0x40d00000) { names.push(null); continue } // the development MEM window ends at 0x40cfffff
+      try { names.push(Buffer.from(await mem(ids[i] + 9, 13)).toString('latin1').replace(/\0.*$/s, '')) }
+      catch { names.push(null) } // names outside the twin's MEM window cannot identify a pick; numeric inventory picks still work
+    }
     id = chooserIndex(names, wanted)
   }
   if (id < 0 || id >= tables.count || (typeof wanted === 'number' && !rows[id])) throw new Error('No ' + wanted + ' in the FX' + slot + ' chooser.')
