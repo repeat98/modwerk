@@ -190,7 +190,7 @@ describe('the vendored elekloader catalog', () => {
     expect(planBuild('analog-rytm-mkii', '1.74', ['improved-amp', 'improved-machine-browser', 'temp-save'])).toMatchObject({
       core: { file: PLAIN, version: '0.7.1' },
       mods: [
-        { id: 'improved-amp', file: 'improved-amp-0.1.2-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.2-experimental' },
+        { id: 'improved-amp', file: 'improved-amp-0.1.3-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.3-experimental' },
         { id: 'improved-machine-browser', file: 'improved-machine-browser-0.1.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.0-experimental' },
         { id: 'temp-save', file: 'temp-save-0.1.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.0-experimental' },
       ],
@@ -202,7 +202,7 @@ describe('the vendored elekloader catalog', () => {
       core: { file: PLAIN, version: '0.7.1' },
       mods: [
         { id: 'filter-hz', file: 'filter-hz-1.3.1-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '1.3.1' },
-        { id: 'improved-amp', file: 'improved-amp-0.1.2-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.2-experimental' },
+        { id: 'improved-amp', file: 'improved-amp-0.1.3-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.3-experimental' },
         { id: 'improved-fltr', file: 'improved-fltr-0.1.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.0-experimental' },
       ],
       missing: [],
@@ -213,7 +213,7 @@ describe('the vendored elekloader catalog', () => {
       core: { file: PLAIN, version: '0.7.1' },
       mods: [
         { id: 'filter-hz', file: 'filter-hz-1.3.1-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '1.3.1' },
-        { id: 'improved-amp', file: 'improved-amp-0.1.2-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.2-experimental' },
+        { id: 'improved-amp', file: 'improved-amp-0.1.3-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.3-experimental' },
         { id: 'improved-comp', file: 'improved-comp-0.1.0-experimental-os1.74.elemod', device: 'analog-rytm-mk2', os: '1.74', version: '0.1.0-experimental' },
       ],
       missing: [],

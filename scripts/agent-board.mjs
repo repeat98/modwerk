@@ -221,7 +221,8 @@ function hookRuns(items) {
 }
 
 /** Compare what a branch needs with the board. Without a login it can name holders but not tell whether they are you.
- * A claim tied to `pullRequest` belongs to that pull request: a maintainer finishing a contributor's PR holds it for them. */
+ * A claim tied to `pullRequest` ({number, branch, author}, from branchPullRequest) belongs to that pull request: a maintainer
+ * finishing a contributor's PR holds it for them. So does its author's claim on its branch that names no pull request. */
 export async function compareClaims(needed, login, { pullRequest, ...options } = {}) {
   if (!needed.length) return { mine: [], others: [], free: [], unknown: [] }
   const claims = await listClaims({}, options), byKey = new Map(claims.map(item => [item.kind + ' ' + item.key, item]))
@@ -230,7 +231,7 @@ export async function compareClaims(needed, login, { pullRequest, ...options } =
     // Hook claims overlap by index; the holder's own inside a run give way to it when the run is claimed. A run claimed
     // ahead of the work (tables/4-6 while the branch adds 4-5 so far) covers the part a branch adds.
     const near = item.kind === 'hook' ? claims.filter(claim => claim.kind === 'hook' && overlaps(claim.key, item.key)) : [byKey.get(item.kind + ' ' + item.key)].filter(Boolean)
-    const theirs = login && near.find(claim => claim.holder !== login.toLowerCase() && !(pullRequest && claim.pullRequest === pullRequest)), held = near.find(claim => claim.key === item.key) ?? (item.kind === 'hook' ? near.find(claim => covers(claim.key, item.key)) : undefined)
+    const theirs = login && near.find(claim => claim.holder !== login.toLowerCase() && !forPull(claim, pullRequest)), held = near.find(claim => claim.key === item.key) ?? (item.kind === 'hook' ? near.find(claim => covers(claim.key, item.key)) : undefined)
     if (!near.length) result.free.push(item)
     else if (!login) result.unknown.push({ ...item, claim: near[0] })
     else if (theirs) result.others.push({ ...item, claim: theirs })
@@ -239,6 +240,9 @@ export async function compareClaims(needed, login, { pullRequest, ...options } =
   }
   return result
 }
+// A claim tied to another pull request never counts, whatever its branch.
+const forPull = (claim, pull) => Boolean(pull) && (claim.pullRequest ? claim.pullRequest === pull.number
+  : Boolean(claim.branch) && claim.branch === pull.branch && claim.holder === pull.author?.toLowerCase())
 export const describeClaim = claim => '@' + claim.holder + (claim.branch ? ' on ' + claim.branch : '') + (claim.pullRequest ? ' (#' + claim.pullRequest + ')' : '') + (claim.expiresAt ? ' until ' + claim.expiresAt.slice(0, 10) : '')
 export const currentBranch = root => { try { const name = git(root, 'rev-parse', '--abbrev-ref', 'HEAD'); return name === 'HEAD' ? null : name } catch { return null } }
 
@@ -381,14 +385,24 @@ function pullRequestEvent() {
   try { return JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request ?? null } catch { return null }
 }
 const pullRequestAuthor = () => pullRequestEvent()?.user?.login ?? null
+/** The pull request a check runs for: CI's event, else the one gh finds for the checked-out branch (a maintainer finishing a
+ * contributor's PR has their branch checked out). null when there is none or gh cannot tell. */
+export function branchPullRequest(root) {
+  const event = pullRequestEvent()
+  if (event) return { number: event.number, branch: event.head?.ref, author: event.user?.login }
+  try {
+    const pull = JSON.parse(execFileSync('gh', ['pr', 'view', '--json', 'number,headRefName,author'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }))
+    return { number: pull.number, branch: pull.headRefName, author: pull.author?.login }
+  } catch { return null }
+}
 
 /** npm run board -- check: refuse what someone else holds; name what is unclaimed. Never fails on an outage.
  * A pull request's CI run (requireClaims) also refuses what nobody claimed: reviewers asked for the claim on one module PR in seven. */
-export async function checkBranch({ root, base, login, requireClaims = false, pullRequest = null }) {
+export async function checkBranch({ root, base, login, requireClaims = false }) {
   const needed = neededClaims({ root, base })
   if (!needed.length) return { ok: true, lines: ['Board: this branch adds nothing that needs a claim.'] }
   let compared
-  try { compared = await compareClaims(needed, login, { pullRequest }) } catch (error) {
+  try { compared = await compareClaims(needed, login, { pullRequest: branchPullRequest(root) }) } catch (error) {
     if (error instanceof BoardUnavailable) return { ok: true, lines: ['Board: not checked. ' + error.message] }
     throw error
   }
@@ -536,7 +550,7 @@ async function main(argv) {
     let name = pullRequestAuthor()
     if (!name) try { name = await whoami() } catch (error) { if (!(error instanceof BoardUnavailable)) throw error }
     // In a pull request's CI run the author is known from the event, and an unclaimed module, hook or migration fails.
-    const result = await checkBranch({ root, base, login: name, requireClaims: Boolean(pullRequestAuthor()), pullRequest: pullRequestEvent()?.number ?? null })
+    const result = await checkBranch({ root, base, login: name, requireClaims: Boolean(pullRequestAuthor()) })
     result.lines.forEach(line => console.log(line))
     return result.ok ? 0 : 1
   }
