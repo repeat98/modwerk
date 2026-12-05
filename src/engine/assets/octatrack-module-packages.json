@@ -935,6 +935,25 @@
       "sha256": "0ba6f4594466f020796d442a363c12d11b274c97c0baf37e3984ad32cbe87ef7"
     },
     {
+      "id": "glitchbox",
+      "slots": "fx2",
+      "cycles": 232,
+      "cyclesKind": "executed",
+      "state": 96,
+      "buffer": 15870,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/glitchbox/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Glitchbox",
+      "module": "5014cc13",
+      "bytes": 6910,
+      "sha256": "1ae4be591343727b7fb82eeaf3da28bfb0715c0b61d35f73cadc75ed18d809e0"
+    },
+    {
       "id": "arr-rows",
       "octabam": true,
       "version": "0.2.0-experimental",
