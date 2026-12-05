@@ -1009,7 +1009,16 @@
       "state": 64,
       "buffer": 0,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/shred/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/shred/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Shred",
+      "module": "e2c8223f",
+      "bytes": 4020,
+      "sha256": "49671f541efd6f6a50eb2e5c077940c8ea3c9843f05d9d5d025164b2618cda3a"
     },
     {
       "id": "defrost",
