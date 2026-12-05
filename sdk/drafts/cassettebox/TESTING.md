@@ -25,7 +25,7 @@ Build: revision `37a9987f300a`, package `cassettebox.mwrm` SHA-256 `534be9f61d75
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../cassettebox.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
 | 11 | Agent by hand | unit | passed: on 534be9f6, Cassettebox on T1 FX1, T2 FX2 and T5 FX1 at once (both slots, both cores) while the pattern played: the defaults; every knob at 127 with DECK VHS; AGE to 7 (held); DECK HIFI and POCKT; MIX 0. Health after each: 0 stalls, 0 errors, no crash, CPU 614-658. After STOP: stall none recorded, latest entry 34.1 us late (0 in the guard's 80-190 us window). Main and setup pages match the README; each DECK name fits the header (HIFI, HOME, POCKT, VHS); the first run of this step, on 32b766b8, found STUDIO and POCKET cut to five letters (renamed, build 534be9f6). The sound not judged (the author's stage). STOP, Part reloaded, the trial rolled back. MAIN and CUE not recorded over USB: the recorder is not built on this computer | `device try`, `pick:T1:FX1:CASSETTEBOX`, `pick:T2:FX2:CASSETTEBOX`, `pick:T5:FX1:CASSETTEBOX`, `png:`, `health`, `stats`, `stall`, `late`, `reload` | main.png, setup.png, setup-full.png, age-hold.png, deck-hifi.png, deck-pockt.png |
-| 12 | Submitter's own stage | unit | to do: the author's Keep and power cycle on 534be9f6 |  |  |
+| 12 | Submitter's own stage | unit | passed (reported by the author): kept on the flashed base, played, Part saved and reloaded, power cycle; see below |  |  |
 
 #### Edge cases for this change
 
@@ -49,7 +49,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 | MIX 0 | the dry must line up with the tape | step 11; verify.py: MIX 0 is the track exactly, 256 samples late | passed |
 | Silence and the tail | one-poles and the click can stick a few LSB off zero | verify.py: exact silence in and after a burst, HISS, DUST and AGE at 0, every DECK | passed in dsp_host; not measured on the unit |
 | A trig split every block | the per-call work twice a block | verify.py: a split of 5 frames, bit for bit; perf.py: worst 339.2 at a split of 1 | passed in dsp_host |
-| Persistence (Part reload, project, power cycle) | knob bytes saved in the Part | not run by the agent | not run: the Keep and the power cycle are the author's (step 12) |
+| Persistence (Part reload, power cycle) | knob bytes saved in the Part | step 12, the author on the flashed base | passed (reported by the author): "everything survived"; a project reload not reported |
 
 #### Left for the submitter at their unit
 
@@ -61,10 +61,14 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package 534be9f61d75, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage not yet.
+Tested on a unit: package 534be9f61d75, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage on 534be9f6: kept, played, Part reload and power cycle survived.
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
 The author's trials of this build's sound (4 December, after the review fixes and the additions): "Sounds super cool" (AGE 1-10 hold, 32b766b8, the same DSP code as 534be9f6).
+
+#### The author's stage on 534be9f6 (as reported)
+
+4 December 2026, the author's MKII on their flashed base ddb56b72 (OS 1.40C): package 534be9f6 kept beside the card's 20 other modules (`npm run device -- try cassettebox.mwrm --seconds 60 --accept`: no crash, stall, freeze or skipped track; the kept set otherwise unchanged, 20 to 21). The author chose Cassettebox on a track's FX1 (the README's screens were read over USB as they did), played it, saved the Part, reloaded it and power-cycled: "everything survived!"
 
 #### Earlier trials
 
