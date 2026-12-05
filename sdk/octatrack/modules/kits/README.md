@@ -19,7 +19,7 @@ A Kit holds what a Part holds, and no more. Samples are referred to by slot numb
 | Reload the pattern's Kit as saved (KIT RELOADED) | FUNC+CUE | FUNC+CUE |
 | After a pattern paste: the pasted pattern plays a copy of its Kit in the next empty Kit | PART while STOP is still held | FUNC+MIDI while STOP is still held |
 | Save the Kit, copy it and the pattern to the next empty ones and play the copy | PTN+FUNC+RIGHT | PTN+FUNC+RIGHT |
-| Copy, paste or clear another pattern of the current bank (paste or clear again: undo) | hold PTN, FUNC and its TRIG; REC, STOP or PLAY | the same |
+| Copy, paste or clear another pattern of the current bank (the same paste or clear again, with no other copy, paste or clear between: undo) | hold PTN, FUNC and its TRIG; REC, STOP or PLAY | the same |
 
 In the LOAD KIT and SAVE KIT lists:
 
