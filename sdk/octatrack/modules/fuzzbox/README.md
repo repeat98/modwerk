@@ -29,7 +29,7 @@ Setup page (hold FUNC and press FX1 or FX2):
 | Knob | Name | Values | Default | What it does |
 |---|---|---|---|---|
 | A | MODE | SUST, VINT, CLIP, OCTV | SUST | The voicing. A change fades the fuzz out, switches and fades it back in, about 40 ms in all; the dry part of MIX stays. |
-| B | SPUT | 0-127 | 0 | Sputter: the quiet part of each wave is cut away before the fuzz, so decays break up into spits and choke. 0 is off; about 64 roughens the tail; 127 chokes a note soon after it starts to decay. It works the same at any track level. |
+| C | SPUT | 0-127 | 0 | Sputter: the quiet part of each wave is cut away before the fuzz, so decays break up into spits and choke. 0 is off; about 64 roughens the tail; 127 chokes a note soon after it starts to decay. It works the same at any track level. |
 
 Every knob can be parameter-locked and modulated by an LFO, and moves are smoothed so they don't click.
 
@@ -37,7 +37,7 @@ Every knob can be parameter-locked and modulated by an LFO, and moves are smooth
 
 1. Select an audio track with its TRACK key.
 2. Hold FUNC and press FX1 or FX2 to open that slot's SETUP, turn LEVEL to FUZZBOX and press YES.
-3. Press FX1 or FX2 for DIST, TONE, VOL and MIX. Hold FUNC and press it again to reach MODE on knob A and SPUT on knob B.
+3. Press FX1 or FX2 for DIST, TONE, VOL and MIX. Hold FUNC and press it again to reach MODE on knob A and SPUT on knob C.
 
 On MKI, FUNC is labelled FUNCTION.
 
@@ -46,7 +46,7 @@ On MKI, FUNC is labelled FUNCTION.
 1. Put Fuzzbox on FX1 of a track playing a bass line or a drum loop: select the track, hold FUNC and press FX1, turn LEVEL to FUZZBOX and press YES.
 2. Press FX1 and turn DIST up for more sustain; turn TONE left for a woolly sound, centre for scooped mids, right for a cutting one.
 3. Hold FUNC and press FX1, turn knob A to VINT, CLIP or OCTV and play the same part: VINT is warmer, CLIP tighter and harder, OCTV rings an octave up.
-4. On the same page turn knob B (SPUT) up to about 90 and let a note ring out: its tail breaks up and chokes.
+4. On the same page turn knob C (SPUT) up to about 90 and let a note ring out: its tail breaks up and chokes.
 5. Bring MIX down to about 64 to blend the clean track back in, or set it to 0 to hear the dry track again.
 
 ## Compatibility and limitations
@@ -54,7 +54,7 @@ On MKI, FUNC is labelled FUNCTION.
 - Runs on FX1 or FX2 of any track and on both DSP cores; it needs no buffer.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
 - A project that selects Fuzzbox on a set without it falls back as described in the base's missing-module rules.
-- Cost: at most 350 executed DSP instructions a sample in SUST, 283 in VINT and CLIP and 317 in OCTV in dsp_host, 1.11x stock SPRING REV's worst (314) and 1.06x DJ EQ's (331). 0.1.0 cost 0.1 % of a frame an instance on the author's MKII, with seven admitted at once.
+- Cost: at most 349.8 executed DSP instructions a sample in SUST, 283 in VINT and CLIP and 317 in OCTV in dsp_host, 1.11x stock SPRING REV's worst (314) and 1.06x DJ EQ's (331). 0.1.0 cost 0.1 % of a frame an instance on the author's MKII, with seven admitted at once.
 - Aliasing: a hard fuzz folds high harmonics back at 44.1 kHz (fx:audit -5 to -22 dBc on 1-9 kHz tones at full DIST; TESTING.md). It was judged acceptable by ear; there is no oversampling.
 - VOL above 64 on a loud track reaches full scale and is limited there (a harder, flatter fuzz).
 
@@ -68,11 +68,11 @@ Original code by @jrs1717 under the MIT licence in [LICENSE](LICENSE). The voici
 
 ## Screens and audio
 
-![Fuzzbox chosen in FX1 SETUP, MODE on knob A](media/ot-location.png)
+![Fuzzbox chosen in FX1 SETUP, MODE on knob A and SPUT on knob C](media/ot-location.png)
 
 ![Fuzzbox main page: DIST, TONE, VOL, MIX](media/ot-controls.png)
 
-Both captured on the author's Octatrack over USB (media/capture.json).
+Both captured on the author's Octatrack over USB from 0.2.0 (media/capture.json).
 
 ## Develop
 

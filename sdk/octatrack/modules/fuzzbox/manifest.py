@@ -3,7 +3,7 @@
 MODE (page 2, slot 6) picks how it fuzzes: SUST, two cascaded soft-clip stages and a tone that blends a
 low-pass into a high-pass with scooped mids; VINT, one biased stage that clips its two halves differently;
 CLIP, a band-limited high-gain stage into a hard knee; OCTV, a full-wave rectifier into one stage, for a
-ringing octave up. SPUT (page 2, slot 7) breaks decays up. DIST, TONE, VOL and MIX are on page 1; VOL follows
+ringing octave up. SPUT (page 2, slot 8, knob C) breaks decays up. DIST, TONE, VOL and MIX are on page 1; VOL follows
 the track's level, so 64 stays about as loud as the dry track.
 
 A buffer-free insert (no allocator, no bus role, no absolute Y), so it runs on FX1 or FX2 of any track and on
@@ -49,9 +49,10 @@ MODULE = Module(
         Param(), Param(),
         Param(b"MODE", 0, 4, active=True, formatter=S, labels=("SUST", "VINT", "CLIP", "OCTV"),
               doc="SUST two stages, scooped; VINT biased, warm; CLIP hard, tight; OCTV an octave up"),
+        Param(),                   # slot 7 stays empty: Parts saved with 0.1.0 hold the donor's 64 there
         Param(b"SPUT", 0, 128, active=True, formatter=P,
               doc="sputter: decays break up into spits and choke; 0 off"),
-        Param(), Param(), Param(), Param(),
+        Param(), Param(), Param(),
     ),
     mode_slot=6,
 

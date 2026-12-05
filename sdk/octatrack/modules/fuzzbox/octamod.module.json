@@ -15,16 +15,17 @@
   "presentation": {
     "label": "FUZZ",
     "family": "Distortion",
-    "summary": "A fuzz pedal for FX1 or FX2 of any track, with three voicings: SUST, VINT and CLIP.",
-    "overview": "Fuzzbox runs the track through a fuzz on the DSP. MODE picks one of three voicings of the same job. SUST drives two soft-clipping stages one into the other for long, thick sustain, and its TONE blends a low-pass into a high-pass so the middle of the knob scoops the mids. VINT is one stage with a bias, so the waveform's two halves clip differently and add warm even harmonics. CLIP limits the bandwidth before a high-gain stage, narrowing it as DIST rises, into a hard-kneed clipper for a tight, aggressive edge. DIST sets how hard the signal hits the clipper, TONE how dark or bright the result is, VOL the fuzz's level (64 is about the dry level) and MIX blends the dry signal back in for parallel fuzz on drums and bass.",
+    "summary": "A fuzz pedal for FX1 or FX2 of any track, with four voicings (SUST, VINT, CLIP, OCTV), a level that follows the track, and SPUT for sputtering decays.",
+    "overview": "Fuzzbox runs the track through a fuzz on the DSP. MODE picks one of four voicings of the same job. SUST drives two soft-clipping stages one into the other for long, thick sustain; its TONE blends a low-pass into a high-pass so the middle of the knob scoops the mids, and its top end smooths out as DIST rises. VINT is one stage with a bias, so the waveform's two halves clip differently and add warm even harmonics. CLIP limits the bandwidth before a high-gain stage, narrowing it as DIST rises, into a hard-kneed clipper for a tight, aggressive edge. OCTV folds the wave over before one stage, so the fuzz rings an octave above the note. DIST sets how hard the signal hits the clipper and TONE how dark or bright the result is. VOL follows the track's level, so 64 stays about as loud as the dry track whether the track is quiet or loud. SPUT on the setup page starves the fuzz so decays break up into spits and choke, and MIX blends the dry signal back in for parallel fuzz on drums and bass.",
     "highlights": [
-      "Three voicings of one fuzz on one MODE switch: SUST, VINT, CLIP",
-      "DIST, TONE, VOL and MIX on the main page, all lockable and LFO-friendly",
-      "MIX for parallel fuzz; switching MODE fades the fuzz out and back in"
+      "Four voicings of one fuzz on one MODE switch: SUST, VINT, CLIP and OCTV (an octave up)",
+      "VOL follows the track: 64 is about the dry level, quiet track or loud",
+      "SPUT for sputtering, choked decays; 0 is off",
+      "DIST, TONE, VOL and MIX on the main page, all lockable and LFO-friendly; MIX for parallel fuzz"
     ],
     "usage": [
-      "Select a track, hold FUNC and press FX1 or FX2, turn LEVEL to FUZZBOX and press YES. Press FX1 or FX2 for DIST, TONE, VOL and MIX; hold FUNC and press it for MODE.",
-      "Start at the defaults (SUST, DIST 64, TONE 64, VOL 64, MIX 127), then turn DIST up for more sustain and TONE to taste."
+      "Select a track, hold FUNC and press FX1 or FX2, turn LEVEL to FUZZBOX and press YES. Press FX1 or FX2 for DIST, TONE, VOL and MIX; hold FUNC and press it for MODE (knob A) and SPUT (knob C).",
+      "Start at the defaults (SUST, DIST 64, TONE 64, VOL 64, MIX 127, SPUT 0), then turn DIST up for more sustain and TONE to taste; try OCTV on a lead and SPUT around 90 on notes that ring out."
     ]
   },
   "controls": [
@@ -85,7 +86,7 @@
     "uiClaims": [],
     "limitations": [
       "Analog BD currently requires stock DSP effects; Fuzzbox is declared incompatible with it like other custom DSP effects.",
-      "SUST costs at most 350 executed DSP instructions a sample in dsp_host (VINT and CLIP 283, OCTV 317), 1.11x stock SPRING REV's worst. 0.1.0 cost 0 % of a frame at rest and in use on the author's MKII; 0.2.0 is not yet measured on a unit."
+      "SUST costs at most 349.8 executed DSP instructions a sample in dsp_host (VINT and CLIP 283, OCTV 317), 1.11x stock SPRING REV's worst. 0.1.0 cost 0 % of a frame at rest and in use on the author's MKII; 0.2.0 is not yet measured on a unit."
     ],
     "effectId": 10
   },
@@ -142,7 +143,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.2.0: verify.py holds engine.asm to reference.py bit for bit in dsp_host (four modes, SPUT, the level follower, mode changes with trig splits); test_reference.py 18/18; perf:audit worst 350.0 instructions a sample (1.11x SPRING REV). Not yet run on a unit; 0.1.0 passed the test procedure on the author's MKII and survived a Keep and power cycle.",
+    "summary": "0.2.0: verify.py holds engine.asm to reference.py bit for bit in dsp_host (four modes, SPUT, the level follower, mode changes with trig splits); test_reference.py 19/19; perf:audit worst 349.8 instructions a sample (1.11x SPRING REV). Not yet run on a unit; 0.1.0 passed the test procedure on the author's MKII and survived a Keep and power cycle.",
     "hardwareStatus": "untested",
     "evidenceRevision": "5d837b32044efedb774bc77d6ba9d05e9f14e6ab",
     "gates": [
@@ -257,15 +258,15 @@
       "credit": "jrs1717 (USB screen capture on the author's unit)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Fuzzbox chosen in FX1 SETUP, after the stock effects, with MODE on knob A (here VINT).",
-      "alt": "FX1 SETUP page listing effects with Fuzzbox selected; knob A shows the MODE switch set to VINT.",
+      "caption": "Fuzzbox chosen in FX1 SETUP, after the stock effects, with MODE on knob A (here OCTV) and SPUT on knob C.",
+      "alt": "FX1 SETUP page listing effects with Fuzzbox selected; knob A shows the MODE switch set to OCTV, knob C the SPUT knob on C.",
       "otUi": {
         "page": "FX1 SETUP",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Fuzzbox kept beside 24 modules; scratch project, pattern A01, T2 FX1 on Fuzzbox at DIST 100, TONE 30, VOL 64, MIX 100, MODE VINT; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, rebuilt from this checkout with the author's OS 1.40C (npm run octatrack:base -- --beta).",
-        "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
+        "moduleVersion": "0.2.0-experimental",
+        "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.0 (package 8765e9b2) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at DIST 84, TONE 84, VOL 64, MIX 100, MODE OCTV, SPUT 0; transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image.",
+        "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49"
       }
     },
     {
@@ -280,9 +281,9 @@
         "page": "FX1",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Fuzzbox kept beside 24 modules; scratch project, pattern A01, T2 FX1 on Fuzzbox at DIST 100, TONE 30, VOL 64, MIX 100, MODE VINT; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, rebuilt from this checkout with the author's OS 1.40C (npm run octatrack:base -- --beta).",
-        "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
+        "moduleVersion": "0.2.0-experimental",
+        "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.0 (package 8765e9b2) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at DIST 84, TONE 84, VOL 64, MIX 100, MODE OCTV, SPUT 0; transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image.",
+        "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49"
       }
     }
   ],
@@ -291,7 +292,7 @@
     "steps": [
       "Select an audio track with its TRACK key.",
       "Hold FUNC and press FX1 or FX2 to open the effect's SETUP, turn LEVEL to FUZZBOX and press YES.",
-      "Press FX1 or FX2 for DIST, TONE, VOL and MIX; hold FUNC and press it again for MODE (knob A)."
+      "Press FX1 or FX2 for DIST, TONE, VOL and MIX; hold FUNC and press it again for MODE (knob A) and SPUT (knob C)."
     ],
     "screenshots": [
       "media/ot-location.png",

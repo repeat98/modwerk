@@ -57,7 +57,7 @@ def rows_over_ranges(mode):
     base = with_mode(R.DEFAULTS, mode)
     dear = with_mode(R.DEAREST, mode)
     rows, block = {0: base}, 10
-    for slot in (0, 1, 2, 3, 7):
+    for slot in (0, 1, 2, 3, 8):
         for value in (0, 127, 64):
             row = list(base)
             row[slot] = value
@@ -139,11 +139,15 @@ def main():
         same("2 a knob word with an LFO's fraction bits", G.Instance(nl, nr, knobs=R.DEFAULTS),
              pwords=[(0, 0, word)], raw={0: word})
         mword = (1 << 16) | 0x5a00
-        same("2 a MODE word with SPUT's byte set", G.Instance(nl, nr, knobs=R.DEFAULTS),
+        same("2 a MODE word with companion bits set", G.Instance(nl, nr, knobs=R.DEFAULTS),
              pwords=[(0, 0xc, mword)], raw={0xc: mword})
-        mword = (3 << 16) | 0x7fff
-        same("2 OCTV with SPUT 127 and the low byte set", G.Instance(nl, nr, knobs=R.DEFAULTS),
-             pwords=[(0, 0xc, mword)], raw={0xc: mword})
+        old = 64 << 8
+        r_old = same("2 a Part saved with 0.1.0: slot 7 holds the donor's 64, ignored", G.Instance(nl, nr, knobs=R.DEFAULTS),
+                     pwords=[(0, 0xc, old)], raw={0xc: old})
+        gate.same("2 ... and the same output as SPUT 0 at the defaults", r_old.outputs[0], R.render(nl, nr, {0: R.DEFAULTS})[:2])
+        sword = (127 << 16) | 0x5a7f
+        same("2 SPUT 127 with slot 9's byte and the low byte set (OCTV)", G.Instance(nl, nr, knobs=with_mode(R.DEFAULTS, 3)),
+             pwords=[(0, 0xd, sword)], raw={0xd: sword})
         same("2 garbage state before init", G.Instance(nl, nr, rows=rows), dirty=0x5a5a5a)
         gate.two_seeds("2 the same output from state filled with two seeds: nothing read before it is written",
                        asm, [G.Instance(nl, nr, rows=rows_mode_changes()),
@@ -156,7 +160,7 @@ def main():
         # 3. silence
         z = [0] * n
         for mode, word in enumerate(R.MODE_NAMES):
-            for name, knobs in (("defaults", R.DEFAULTS), ("dearest", R.DEAREST), ("every knob at 0", (0,) * 8)):
+            for name, knobs in (("defaults", R.DEFAULTS), ("dearest", R.DEAREST), ("every knob at 0", (0,) * 9)):
                 (l, r), = G.run(asm, [G.Instance(z, z, knobs=with_mode(knobs, mode))], tag="zero").outputs
                 gate(f"3 {word}: silence in, silence out at {name}", not any(l + r))
             m = G.FS * 2

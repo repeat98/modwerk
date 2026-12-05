@@ -55,12 +55,13 @@ def moving(blocks, seed=1, every_slot=False):
     rows = {}
     for b in range(blocks):
         knobs = [127 - abs(((b + 64 * k) % 256) - 128) for k in range(4)]
-        knobs = [min(127, max(0, v)) for v in knobs] + [0, 0, (b // 64) % 4, min(127, 128 - abs((b % 256) - 128))]
+        knobs = [min(127, max(0, v)) for v in knobs] + [0, 0, (b // 64) % 4, 0, min(127, 128 - abs((b % 256) - 128))]
         if b % 37 == 0:
-            knobs = [rnd.randrange(128) for _ in range(4)] + [0, 0, rnd.randrange(4), rnd.randrange(128)]
+            knobs = [rnd.randrange(128) for _ in range(4)] + [0, 0, rnd.randrange(4), 0, rnd.randrange(128)]
         if every_slot:
             knobs[4], knobs[5] = rnd.randrange(128), rnd.randrange(128)
-            knobs += [rnd.randrange(128) for _ in range(4)]
+            knobs[7] = rnd.randrange(128)
+            knobs += [rnd.randrange(128) for _ in range(3)]
         rows[b] = tuple(knobs)
     return rows
 

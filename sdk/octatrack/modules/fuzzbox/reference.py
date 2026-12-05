@@ -16,10 +16,12 @@ FS = 44100.0
 Q = 1 << 23
 
 # The knobs in manifest.py's slot order (slot 6 is MODE on page 2), their defaults and the dearest setting.
-KNOBS = ("DIST", "TONE", "VOL", "MIX", None, None, "MODE", "SPUT")
-SLOTS = (0, 1, 2, 3, 6, 7)
-DEFAULTS = (64, 64, 64, 127, 0, 0, 0, 0)
-DEAREST = (127, 127, 127, 127, 0, 0, 0, 127)
+# SPUT is slot 8 (setup knob C), not 7: 0.1.0 left slot 7 to its donor, whose default there is 64, so every Part saved
+# with 0.1.0 holds 64 in slot 7; slot 8's donor default is 0, so old Parts open with SPUT off.
+KNOBS = ("DIST", "TONE", "VOL", "MIX", None, None, "MODE", None, "SPUT")
+SLOTS = (0, 1, 2, 3, 6, 8)
+DEFAULTS = (64, 64, 64, 127, 0, 0, 0, 0, 0)
+DEAREST = (127, 127, 127, 127, 0, 0, 0, 0, 127)
 MODE_NAMES = ("SUST", "VINT", "CLIP", "OCTV")
 
 KD = 0x002ea7       # the DC blocker, 10 Hz
@@ -187,7 +189,7 @@ class Model:
         x[0x43] = env
         mk = lim(mpy(env, x[LK]) << 1)
         mk = M_FLOOR if mk < M_FLOOR else mk
-        s = ((p[0xc] >> 8) & 0xff) << 16 & 0x7fffff
+        s = p[0xd] & 0x7f0000                                             # slot 8, bits 16-23 of $d
         tz = lim(mpy(lim(mpy(s, s)), lim(mpy(env, TK))))
         x[0x41], x[0x46] = tz, s24(-tz)
         v = p[2] & 0x7fffff

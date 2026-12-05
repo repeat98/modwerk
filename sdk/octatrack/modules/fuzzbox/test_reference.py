@@ -90,14 +90,14 @@ class Behaviour(unittest.TestCase):
     def test_silence_in_silence_out(self):
         z = [0] * N
         for mode in range(4):
-            for row in (knobs(mode), R.DEAREST[:6] + (mode, 127), (0,) * 6 + (mode, 0)):
+            for row in (knobs(mode), R.DEAREST[:6] + (mode, 0, 127), (0,) * 6 + (mode, 0, 0)):
                 l, r, _ = R.render(z, z, {0: row})
                 self.assertFalse(any(l + r), (mode, row))
 
     def test_a_tail_settles_to_exact_silence(self):
         x = tone(220, 0.5, 4410) + [0] * (int(R.FS) * 2)
         for mode in range(4):
-            l, r, _ = R.render(x, x, {0: R.DEAREST[:6] + (mode, 127)})
+            l, r, _ = R.render(x, x, {0: R.DEAREST[:6] + (mode, 0, 127)})
             self.assertFalse(any(l[-int(R.FS) // 2:] + r[-int(R.FS) // 2:]), mode)
 
     def test_every_mode_distorts_and_more_with_dist(self):
@@ -177,6 +177,14 @@ class Behaviour(unittest.TestCase):
                                        sum(v * math.sin(2 * math.pi * h * i / 100) for i, v in enumerate(y)))
             return mag(2) / mag(1)
         self.assertGreater(ratio(3), 2 * max(ratio(0), ratio(1)))
+
+    def test_a_part_saved_with_0_1_0_opens_with_sput_off(self):
+        # 0.1.0 left slot 7 to its donor (DARK REV, default 64 there) and slot 8 at the donor's 0: SPUT reads slot 8
+        x = tone(220, 0.3)
+        old = list(R.DEFAULTS)
+        old[7] = 64
+        for mode in range(3):
+            self.assertEqual(R.render(x, x, {0: knobs(mode)})[0], R.render(x, x, {0: tuple(old[:6]) + (mode, 64, 0)})[0])
 
     def test_octv_starts_clean_at_a_swap(self):
         m = R.Model()

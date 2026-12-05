@@ -13,7 +13,7 @@
 ;         into one stage, so the fuzz rings an octave up; a high-cut tone.
 ; 0.2.0: a level follower (the louder input's peak each call, rising 1/32
 ; and falling 1/2048 a call) scales VOL so 64 stays about the dry level at
-; any track level; SPUT (slot 7) takes a dead zone off the band-limited
+; any track level; SPUT (slot 8) takes a dead zone off the band-limited
 ; signal, T = s^2 x env x 0.15, so decays break up; SUST's band-limit
 ; narrows with DIST; VOL runs before the DC blocker, at x64.
 ; Per channel: half-scale input, one-pole high-pass, one-pole band-limit,
@@ -36,7 +36,8 @@
 ;   MIX   knob/128, 127 and above exactly full wet: out = dry N + wet m.
 ;   MODE  slot 6, bits 16-23 of x:(r6+$c): 0 SUST, 1 VINT, 2 CLIP, 3 and up
 ;         OCTV.
-;   SPUT  slot 7, bits 8-15 of x:(r6+$c): s = knob/128.
+;   SPUT  slot 8, bits 16-23 of x:(r6+$d): s = knob/128 (not slot 7, where
+;         Parts saved with 0.1.0 hold the donor's 64).
 ; Six values glide per sample (1/64 a sample) and snap onto their target
 ; at the start of a call once within 64 LSB, so a knob at rest is exact.
 ; A MODE change glides VOL to zero, swaps the mode's constants once the run
@@ -160,11 +161,9 @@ fzknobs:
         cmp     y0,a
         tlt     y0,a
         move    a,x1
-; SPUT (slot 7, bits 8-15 of x:(r6+$c)): T = s^2 x env x 0.15, and -T.
-        move    x:(r6+$c),a
-        and     #>$00ff00,a
-        asl     #8,a,a
-        and     #>$7fffff,a
+; SPUT (slot 8, bits 16-23 of x:(r6+$d)): T = s^2 x env x 0.15, and -T.
+        move    x:(r6+$d),a
+        and     #>$7f0000,a
         move    a1,x0
         move    x0,y1
         mpy     x0,y1,a

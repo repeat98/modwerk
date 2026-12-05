@@ -3,7 +3,8 @@
     "version": "0.2.0-experimental",
     "date": "2026-12-05",
     "changes": [
-      "VOL now follows the track: 64 stays about as loud as the dry track, quiet or loud (loud tracks no longer drop 10-20 dB).",
+      "VOL now follows the track: 64 stays about as loud as the dry track, quiet or loud (loud tracks no longer drop 16-22 dB).",
+      "If you raised VOL to make up for that drop on a loud track, bring it back toward 64: old Parts will now be much louder.",
       "New OCTV voicing on MODE: a ringing octave-up fuzz, best on single notes and leads.",
       "New SPUT knob on the setup page: decays break up into spits and choke; 0 leaves the fuzz as before.",
       "SUST's top end smooths out as DIST rises, for less harsh fizz on high notes."
