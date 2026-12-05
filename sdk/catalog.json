@@ -93,6 +93,11 @@
       "addedAt": "2026-12-02T05:02:06Z"
     },
     {
+      "id": "loopbox",
+      "version": "0.1.1-experimental",
+      "addedAt": "2026-12-03T02:58:54Z"
+    },
+    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
