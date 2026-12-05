@@ -52,8 +52,10 @@ def main():
         decoded, listed = G.disassemble(asm), G.listing(asm)
         unsigned = [line for line in decoded if line.mnemonic in ("mpysu", "macsu")]
         safe_unsigned = [line for line in unsigned if line.mnemonic == "mpysu" and
-                         line.operands in ("x0,x0,b", "y0,y1,a")]
+                         line.operands == "x0,x0,b"]
         products = [line for line in decoded if line.mnemonic.startswith(("mpy", "mac"))]
+        signed_fold = [line for line in products if line.mnemonic == "mpy" and
+                       line.operands == "y0,x0,a"]
         signed = [line for line in products if line.mnemonic not in ("mpysu", "macsu")
                   and ",".join(line.operands.split(",")[:2]) not in ("x0,y1", "y0,x0", "x0,x0")]
         mismatches = [f"P:{line.addr:04x} {listed[line.addr].mnemonic} != {line.mnemonic}"
@@ -61,11 +63,10 @@ def main():
                       and listed[line.addr].mnemonic != line.mnemonic
                       and line not in safe_unsigned]
         reps = [line for line in decoded if line.mnemonic == "rep"]
-        gate("DSP decode matches source; unsigned products use nonnegative second operands",
-             not mismatches and len(unsigned) == 2 and len(safe_unsigned) == 2 and
-             all(x.operands == "y0,y1,a" for x in safe_unsigned) and not signed and not reps,
+        gate("DSP decode matches source; fold table uses signed multiplies",
+             not mismatches and not unsigned and len(signed_fold) == 4 and not signed and not reps,
              f"unsigned={[(x.mnemonic, x.operands) for x in unsigned]}, "
-             f"safe={len(safe_unsigned)}, signed={[(x.mnemonic, x.operands) for x in signed]}, "
+             f"fold signed={len(signed_fold)}, signed={[(x.mnemonic, x.operands) for x in signed]}, "
              + "; ".join(mismatches + [f"unexpected unsigned {x.mnemonic} {x.operands}" for x in unsigned
                                       if x not in safe_unsigned] +
                        [f"unexpected signed form {x.mnemonic} {x.operands}" for x in signed] +
@@ -88,6 +89,9 @@ def main():
         for marker, text in limiter["source"]("shpk", 0x19, 0xd, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e,
                                                knob=0xd).items():
             expected_a = expected_a.replace(marker, text)
+        expected_a = expected_a.replace("        mpy     y0,y1,a",
+                                        "        move    y1,x0                    ; Keep FOLD_GAIN signed\n"
+                                        "        mpy     y0,x0,a")
         expected_a = expected_a.replace("$fab1e0", "$3000")
         gate("Modwerk DSP source and FOLD table match pinned Octabam manifest",
              emitted == expected_a and MOD.dsp.ptable == native_values["FOLD_GAIN"]

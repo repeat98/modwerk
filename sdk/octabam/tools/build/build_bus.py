@@ -562,7 +562,6 @@ MPYSU_AUDITED = {
     "REVERB SERVER": {"x0,y0,a": 12, "x0,x1,a": 9, "x1,y1,a": 4},
     "CHARACTER":     {"x1,y1,b": 1},
     "SPECTRUM":      {"x1,y1,b": 1},
-    "SHATTER":       {"y0,y1,a": 2},  # y1 is FOLD_GAIN from the nonnegative 128-word table.
 }
 # These flags substitute or excise module source (probes, the shimmer
 # excision, the marker splice, a candidate engine), so the shipping counts

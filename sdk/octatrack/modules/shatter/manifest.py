@@ -12,6 +12,8 @@ _BLANK = Param(b"", 0)
 _UI = "shatter_ui"
 _ROOT = Path(__file__).resolve().parent
 peak_limiter_source = run_path(str(_ROOT / "upstream/tools/remix/peak_limiter.py"))["source"]
+_SIGNED_FOLD_PRODUCT = ("        move    y1,x0                    ; Keep FOLD_GAIN signed\n"
+                       "        mpy     y0,x0,a")
 _W = lambda sym: dict(formatter_word=0, widget_word=(_UI, sym))
 
 FOLD_GAIN = tuple(
@@ -65,7 +67,8 @@ MODULE = Module(
     mode_slot=6,
     dsp=DspSection(
         asm="modules/shatter/upstream/shatter.asm",
-        subst={pl: peak_limiter_source("shpk", 0x19, 0xd, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, knob=0xd)
+        subst={pl: {**peak_limiter_source("shpk", 0x19, 0xd, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, knob=0xd),
+                    "        mpy     y0,y1,a": _SIGNED_FOLD_PRODUCT}
                for pl in ("A", "B")},
         ptable=FOLD_GAIN,
         priority=18,
