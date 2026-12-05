@@ -1,0 +1,9 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-05",
+    "changes": [
+      "Draft design for NRPN on MIDI track controls; not built or tested yet."
+    ]
+  }
+]

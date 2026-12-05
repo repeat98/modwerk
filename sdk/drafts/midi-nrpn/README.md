@@ -1,6 +1,6 @@
 # MIDI NRPN
 
-Version 0.1.0 · by @huupsel · a draft, not tested yet.
+Version 0.1.0-experimental · by @huupsel · a draft, not tested yet.
 
 ## Overview
 
@@ -13,7 +13,9 @@ A MIDI track's CTRL1 and CTRL2 knobs send only CC 0-127. This module adds NRPN: 
 Per MIDI track and knob (CTRL1 CC1-CC4, CTRL2 CC5-CC10):
 - Number: CC 0-127 (stock), then NRPN. Default: stock's.
 - NRPN MSB and LSB: 0-127 each. Default 0 and 0.
-- Size: 7 bit (CC6 only) or 14 bit (CC6 and CC38). Default 7 bit.
+- Maximum value: set per knob, default 127. Map the Octatrack's 0-127 knob to the parameter's 0-maximum range;
+  for example, 128 positions span 0-164 for NRPN 34, so 37 values cannot be selected.
+- Value format: choose 7-bit or 14-bit interpretation for the receiving device. The Octatrack knob itself remains 7-bit.
 
 ## Usage
 
@@ -23,8 +25,8 @@ Planned: on a MIDI track open CTRL1 SETUP or CTRL2 SETUP, turn a knob's number p
 
 | Message | What the module does |
 |---|---|
-| Knob turn on an NRPN knob | Sends CC 99 (MSB), CC 98 (LSB), CC 6 (value MSB) and, in 14 bit, CC 38 on the track's channel. CC 99 and 98 are skipped when the number is unchanged since the last send on that channel. |
-| Incoming CC 99, 98, 6, 38 on the track's channel | Consumed while an NRPN knob is set on that channel: they set that knob's value. Otherwise passed to stock unchanged. |
+| Knob turn on an NRPN knob | Planned: send CC 99 and 98 for the number, then CC 6 and CC 38 for the value on the track's channel. In 14-bit format the value is the scaled parameter number, split into MSB and LSB; a receiver that commits only on CC 38 can use values in 0-127 too. The 7-bit wire format and when it is safe to omit a repeated number still need design and testing. |
+| Incoming CC 99, 98, 6, 38 | Planned: set configured NRPN knobs, accounting for the auto channel and both CC DIRECT CONNECT modes. In 14-bit format map the received value to the nearest knob position; not every value can be represented. Exact routing and consumption still need design and testing. |
 | CC 101, 100 (RPN) | Passed through to stock. An incoming RPN select ends a pending NRPN select. |
 | Every other CC, note, clock, start, stop, SysEx | Unchanged, as stock. |
 
@@ -39,6 +41,9 @@ A knob set to a CC number between 0 and 127 behaves exactly as stock.
 ## Compatibility and limitations
 
 Not known yet. It needs base hooks that do not exist: the CTRL SETUP knob and draw, the outgoing knob value and the incoming CC. They are proposed on the cumulative Octatrack base draft, together with the shared CC-in hook of #2436, so it shares those sites with CC Map and the Midi Mode 2 draft instead of patching them. Its NRPN settings need the base's module-settings storage, because stock clamps the Part's CC bytes to 0-127.
+
+The per-knob maximum and scaled 14-bit values are planned, not implemented. Parameters with more than 128
+possible values cannot all be selected individually with one 7-bit knob; MIDI receive feedback also rounds them.
 
 ## Tests and measurements
 

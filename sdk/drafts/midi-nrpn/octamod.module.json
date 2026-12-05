@@ -3,8 +3,8 @@
   "id": "midi-nrpn",
   "key": "MIDI NRPN",
   "name": "Midi Nrpn",
-  "version": "0.1.0",
-  "category": "playback",
+  "version": "0.1.0-experimental",
+  "category": "midi-usb",
   "author": {
     "github": "huupsel",
     "credits": [
@@ -27,11 +27,23 @@
   "controls": [],
   "compatibility": {
     "firmware": "1.40C",
-    "location": "Flex / Static",
+    "location": "MIDI tracks",
     "conflicts": [],
-    "uiClaims": [],
+    "uiClaims": [
+      "key:PUSHC@CTRL1 SETUP",
+      "key:PUSHD@CTRL1 SETUP",
+      "key:PUSHE@CTRL1 SETUP",
+      "key:PUSHF@CTRL1 SETUP",
+      "key:PUSHA@CTRL2 SETUP",
+      "key:PUSHB@CTRL2 SETUP",
+      "key:PUSHC@CTRL2 SETUP",
+      "key:PUSHD@CTRL2 SETUP",
+      "key:PUSHE@CTRL2 SETUP",
+      "key:PUSHF@CTRL2 SETUP",
+      "screen:MIDI NRPN"
+    ],
     "limitations": [
-      "Scaffold only; audio behavior and hardware operation have not been tested."
+      "Design scaffold only; NRPN behavior and hardware operation have not been tested."
     ],
     "effectId": null
   },
