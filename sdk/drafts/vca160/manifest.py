@@ -16,7 +16,7 @@ Stereo-linked: one detector on (L^2 + R^2)/2, one gain for both channels.
 
 What Modwerk changed: octabam's KEY read KEYBUS, an octabam module that publishes every track's block mean square.
 Here KEY reads the Modwerk base's key bus (sdk/machines/octatrack/dsp-sites.json feature 8, "keybus"), with the reader
-RINGMOD SC and VCA Comp use, and sums the key's 32 words itself exactly as KEYBUS did, so vca160_ref.py's model is
+RINGMOD SC uses (npp1993, MIT), and sums the key's 32 words itself exactly as KEYBUS did, so vca160_ref.py's model is
 upstream's. Over USB the package must require that feature (ABI 9, `requiresFeatures: ["keybus"]` and RINGMOD SC's read
 claims in its package entry, at listing); until the bus is live on its core KEY acts as OFF. A card image has no key
 bus. Dropped with octabam's infrastructure: the BRAIN store and brain.lock, `requires KEYBUS`, the template and

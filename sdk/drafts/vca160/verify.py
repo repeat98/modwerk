@@ -6,7 +6,7 @@ model held to the 1976 unit's published numbers.
 
 Ported from octabam's tools/verify/verify_vca160.py (ad1523f2, upstream/tools/verify/) onto Modwerk's shared harness
 (sdk/octatrack/tools/dsp_gate.py). No firmware is read: the image is synthetic. The key bus is planted in Y as the
-base's tap leaves it (a seed mark, a counter, 32 words a track; as VCA Comp's and RINGMOD SC's gates plant it); nothing
+base's tap leaves it (a seed mark, a counter, 32 words a track; as RINGMOD SC's gate plants it); nothing
 here runs the tap itself. What this cannot see: the composed image, the real dispatcher, the panel and the sound on a
 unit.
 

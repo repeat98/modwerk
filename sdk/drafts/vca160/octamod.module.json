@@ -10,7 +10,9 @@
     "credits": [
       "MaMarko (Marko Brajković, braikomarko-hub): VCA160, first dB666 in his own images: the idea, the listening and the tests on his unit; the code was written with Claude in octabam.",
       "Octabam framework: Sam Banks; upstream MIT licence preserved in full.",
-      "Modwerk: the port and the key bus reader (RINGMOD SC's and VCA Comp's), by Jannik Aßfalg."
+      "Nathaniel Pavel (npp1993): RINGMOD SC's key bus reader, which KEY follows (MIT).",
+      "Zac-Kyoti: Sidechain Compressor's key tap and bus layout, which the Modwerk base's key bus is made of.",
+      "Modwerk: the port, by Jannik Aßfalg."
     ]
   },
   "nativeManifest": "manifest.py",
@@ -138,7 +140,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "VCA160 by MaMarko (braikomarko-hub), from octabam (sambanks/octabam, MIT). Upstream repository MIT licence, including Sam Banks and octamax notices, preserved verbatim; the Modwerk changes are under the same terms. Modelled from a 1976 compressor's published specifications and laws; no code, text or artwork of the original. No Elektron firmware included."
+    "declaration": "VCA160 by MaMarko (braikomarko-hub), from octabam (sambanks/octabam, MIT). Upstream repository MIT licence, including Sam Banks and octamax notices, preserved verbatim; the Modwerk changes are under the same terms. KEY's key bus reader follows RINGMOD SC's (MIT, Copyright (c) 2026 Nathaniel Pawelczyk). Modelled from a 1976 compressor's published specifications and laws; no code, text or artwork of the original. No Elektron firmware included."
   },
   "media": [],
   "access": {

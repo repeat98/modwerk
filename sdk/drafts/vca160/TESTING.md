@@ -14,9 +14,9 @@ Upstream (octabam's README and manifest, as the author reported them, not Modwer
 
 | file | SHA-256 |
 |---|---|
-| vca160.asm | 93ac77758825ee1f1e62ca54625d1922347227c7349bfd457de719ecd85c6985 |
+| vca160.asm | 1bb26e926ede5f138619172574a2a9d493822eb14a08ed83256a0379c2b32664 |
 | vca160_ref.py | ccc4d31f5d4e8cdfe12aaedea6cc63b0ff246e091fbf4b7e95e88f476debda9a |
-| manifest.py | 51b19455bc665e07eebc261a48b304c1e4ba0ff944265829a67469393b1dfb31 |
+| manifest.py | 5728b724630d7ddfddb6f6f760bb46dbba64548723062538c1920f0f06478358 |
 | dsp_gate.py | 4c33a6acb89b845b9d90e4ff324f326791716ddb2ddb371cea2f38f33870cb96 |
 
 - Decodes as written: signed products only (x0,y1 and x0,x0), no rep, no label prefix, state inside X:(r7+$00..$0b).

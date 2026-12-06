@@ -45,7 +45,7 @@ A tone 10 dB over the threshold comes out 5.0 dB over at 2:1, 2.6 dB at 4:1, 0.1
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md). `verify.py` holds the DSP code to its model bit for bit in `dsp_host`; nothing has run on a unit in this form.
+See [TESTING.md](TESTING.md). Not tested on a Modwerk unit yet. `verify.py` holds the DSP code to its model bit for bit in `dsp_host`. Upstream, as reported by its author and not Modwerk evidence: as dB666 in his own octabam images on his MKI, side-chain ducking by ear over hours of live use (October and November 2026), with octabam's KEYBUS rather than the base's key bus.
 
 ## Authorship and licences
 
@@ -53,7 +53,7 @@ VCA160 is **MaMarko's** (Marko Brajković, GitHub braikomarko-hub): his idea, hi
 
 What Modwerk changed:
 
-- **KEY reads the Modwerk base's key bus.** Octabam read KEYBUS, an octabam module that published every track's block mean square. Modwerk's base owns the key bus instead (the tap is Sidechain Compressor's, Zac-Kyoti, made a base feature), so VCA160 now sums the key's 32 words itself, exactly as KEYBUS did; the model is unchanged. The bus reader is Modwerk's own (RINGMOD SC's and VCA Comp's, Jannik Aßfalg).
+- **KEY reads the Modwerk base's key bus.** Octabam read KEYBUS, an octabam module that published every track's block mean square. Modwerk's base owns the key bus instead (the tap is Sidechain Compressor's, Zac-Kyoti, made a base feature), so VCA160 now sums the key's 32 words itself, exactly as KEYBUS did; the model is unchanged. The bus reader follows RINGMOD SC's, by Nathaniel Pavel (npp1993, MIT); the port is Jannik Aßfalg's.
 - **Octabam's infrastructure is gone:** the BRAIN store and `brain.lock`, `requires KEYBUS`, the template and `generate_asm.py` (`vca160.asm` is committed as generated), and the fixed id `0x1b`, which is now only preferred: the base gives the effect its own id.
 - `verify.py` runs upstream's gates on Modwerk's shared harness (`sdk/octatrack/tools/dsp_gate.py`), with the key planted as the base's bus.
 

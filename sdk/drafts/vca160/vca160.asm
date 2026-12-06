@@ -1,3 +1,6 @@
+; SPDX-License-Identifier: MIT
+; SPDX-FileCopyrightText: 2026 Sam Banks (octabam; MaMarko's VCA160)
+; SPDX-FileCopyrightText: 2026 Nathaniel Pawelczyk (the key bus reader, after RINGMOD SC's)
 ; ---------------------------------------------------------------------------
 ; VCA160 -- a VCA compressor after a 1976 true-RMS compressor/limiter, a
 ; per-track insert. MaMarko's (braikomarko-hub) module from octabam
@@ -5,7 +8,7 @@
 ; was written with Claude. upstream/ holds those files unchanged.
 ;
 ; Modwerk's changes: KEY reads the Modwerk base's key bus (dsp-sites.json
-; feature 8, "keybus"; the reader is RINGMOD SC's and VCA Comp's) and takes the
+; feature 8, "keybus"; the reader follows RINGMOD SC's, npp1993) and takes the
 ; block mean square of the key's 32 words here, where octabam read KEYBUS's
 ; precomputed word at X:$37f68 + track. The sum is KEYBUS's own (sum of the
 ; squares >> 5), so the model is unchanged. Until the bus is live on this core
