@@ -77,9 +77,14 @@ describe('octatrack:base --step', () => {
     expect(result.status).not.toBe(0)
     expect(result.stderr).toContain('Save firmware outside every Git checkout.')
   })
-  it('takes no beta or write flags', () => {
-    const result = run('--step', '--beta', '--write', '--out', 'unused')
+  it('takes no beta flag', () => {
+    const result = run('--step', '--beta', '--out', 'unused')
     expect(result.status).not.toBe(0)
-    expect(result.stderr).toMatch(/--step takes only --stock and --out NEW-DIR, not (--write, --beta|--beta, --write)\./)
+    expect(result.stderr).toContain('--step takes only --stock and --out NEW-DIR, not --beta.')
+  })
+  it('with --write builds from source with its own flags only', () => {
+    const result = run('--step', '--write', '--beta', '--out', 'unused')
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toMatch(/--step --write builds the step base's own flags; leave out (--beta, --out|--out, --beta)\./)
   })
 })
