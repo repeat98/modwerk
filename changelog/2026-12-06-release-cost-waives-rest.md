@@ -1,1 +1,1 @@
-Module releases: the owner's `release-cost` waiver for one exact version now also excuses a frame-interrupt cost at rest over 0.2 points, as it already excuses the instance curve. It never excuses the CPU meter at rest or detours not marked to rest.
+Module releases: the owner's own `release-cost` waiver for one exact version now also excuses a frame-interrupt cost at rest over 0.2 points, as it already excuses the instance curve. A trusted author's waiver still does not, and neither ever excuses the CPU meter at rest or detours not marked to rest.

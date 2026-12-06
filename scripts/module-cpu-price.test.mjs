@@ -192,6 +192,8 @@ describe('a module costs nothing while nobody uses it (owner, 20 November 2026)'
     const waived = atRestStatus({ root: fixture({ ...changelog('busy', '0.3.0', AT_REST_FROM), ...approval('0.3.0') }), document: hook('busy', '0.3.0', share(1.4)), glue: {} })
     expect(waived).toMatchObject({ state: 'ok', detail: expect.stringContaining('waived') })
     expect(atRestStatus({ root: fixture({ ...changelog('busy', '0.3.0', AT_REST_FROM), ...approval('0.2.0') }), document: hook('busy', '0.3.0', share(1.4)), glue: {} }).state).toBe('fail')
+    const authorSigned = { 'sdk/approvals/busy-build-approval.json': { ...approval('0.3.0')['sdk/approvals/busy-build-approval.json'], approvedBy: 'someauthor' } }
+    expect(atRestStatus({ root: fixture({ ...changelog('busy', '0.3.0', AT_REST_FROM), ...authorSigned }), document: { ...hook('busy', '0.3.0', share(1.4)), author: { github: 'someauthor' } }, glue: {} }).state).toBe('fail')
   })
 
   it('reads an effect at rest from its device:price readings, not its price on a slot', () => {
