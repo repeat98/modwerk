@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e3a428;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <pattern id="sleeve-ht-76" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-76" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="76"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-76" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="86" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-76)">
+    <rect class="k" x="52" y="20" width="8" height="132" rx="4"/>
+    <rect class="k" x="112" y="20" width="8" height="132" rx="4"/>
+    <rect class="k" x="172" y="20" width="8" height="132" rx="4"/>
+    <rect class="k" x="232" y="20" width="8" height="132" rx="4"/>
+    <path fill="url(#sleeve-ht-76)" d="M56,76L56,24C65,52 76,70 96,76Z"/>
+    <path fill="url(#sleeve-ht-76)" d="M102,76L102,24C111,52 122,70 142,76Z"/>
+    <path fill="url(#sleeve-ht-76)" d="M148,76L148,24C157,52 168,70 188,76Z"/>
+    <path fill="url(#sleeve-ht-76)" d="M194,76L194,24C203,52 214,70 234,76Z"/>
+    <path class="s" d="M56,148L56,100C68,126 82,142 106,148Z"/>
+    <path class="s" d="M116,148L116,100C128,126 142,142 166,148Z"/>
+    <path class="s" d="M176,148L176,100C188,126 202,142 226,148Z"/>
+    <path class="s" d="M236,148L236,100C248,126 262,142 286,148Z"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-76)"/>
+</svg>

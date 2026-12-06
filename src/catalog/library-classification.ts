@@ -71,6 +71,7 @@ const modules: Readonly<Partial<Record<string, Classification>>> = {
   'analog-rytm-mkii/env-reset-amp': ['modulation', 'Envelope'],
   'analog-rytm-mkii/improved-amp': ['modulation', 'Envelope'],
   'analog-rytm-mkii/lfo-rnd': ['modulation', 'LFO'],
+  'analog-rytm-mkii/dice-lock': ['modulation', 'Random p-locks'],
   'analog-rytm-mkii/quick-velocity-aftertouch-assign': ['modulation', 'Modulation routing'],
   'analog-rytm-mkii/voice-dac': ['effects', 'Voice processing'],
   'analog-rytm-mkii/euclid-accents': ['sequencing', 'Rhythm generation'],

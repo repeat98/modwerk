@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <pattern id="sleeve-ht-94" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-94" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="94"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-94" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="194" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-94)">
+    <path fill="url(#sleeve-ht-94)" d="M69.4,50L70.2,48.8L73.3,44.3L76.5,40.2L79.7,36.4L82.8,32.9L86,29.9L89.2,27.3L92.3,25.1L95.5,23.4L98.7,22.2L101.8,21.4L105,21.2L108.2,21.4L111.3,22.2L114.5,23.4L117.7,25.1L120.8,27.3L124,29.9L127.2,32.9L130.3,36.4L133.5,40.2L136.7,44.3L139.8,48.8L140.6,50Z"/>
+    <path fill="url(#sleeve-ht-94)" d="M183.4,122L184.2,123.2L187.3,127.7L190.5,131.8L193.7,135.6L196.8,139.1L200,142.1L203.2,144.7L206.3,146.9L209.5,148.6L212.7,149.8L215.8,150.6L219,150.8L222.2,150.6L225.3,149.8L228.5,148.6L231.7,146.9L234.8,144.7L238,142.1L241.2,139.1L244.3,135.6L247.5,131.8L250.7,127.7L253.8,123.2L254.6,122Z"/>
+    <path class="s" d="M48,86L48,86L51.2,80.4L54.3,74.7L57.5,69.2L60.7,63.8L63.8,58.6L67,53.6L70.2,51.2L73.3,55.7L76.5,59.8L79.7,63.6L82.8,67.1L86,70.1L89.2,72.7L92.3,74.9L95.5,76.6L98.7,77.8L101.8,78.6L105,78.8L108.2,78.6L111.3,77.8L114.5,76.6L117.7,74.9L120.8,72.7L124,70.1L127.2,67.1L130.3,63.6L133.5,59.8L136.7,55.7L139.8,51.2L143,53.6L146.2,58.6L149.3,63.8L152.5,69.2L155.7,74.7L158.8,80.4L162,86L165.2,91.6L168.3,97.3L171.5,102.8L174.7,108.2L177.8,113.4L181,118.4L184.2,120.8L187.3,116.3L190.5,112.2L193.7,108.4L196.8,104.9L200,101.9L203.2,99.3L206.3,97.1L209.5,95.4L212.7,94.2L215.8,93.4L219,93.2L222.2,93.4L225.3,94.2L228.5,95.4L231.7,97.1L234.8,99.3L238,101.9L241.2,104.9L244.3,108.4L247.5,112.2L250.7,116.3L253.8,120.8L257,118.4L260.2,113.4L263.3,108.2L266.5,102.8L269.7,97.3L272.8,91.6L276,86Z"/>
+    <rect class="k" x="48" y="40" width="228" height="10" rx="5"/>
+    <rect class="k" x="48" y="122" width="228" height="10" rx="5"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-94)"/>
+</svg>

@@ -76,7 +76,17 @@
       "../base/loader.c",
       "../base/upload.c",
       "../base/wire.c",
-      "../base/sha256.c"
+      "../base/sha256.c",
+      "../base/machines.c",
+      "../base/machines.s",
+      "../base/switches.c",
+      "../base/switches.s",
+      "../base/params.c",
+      "../base/params.s",
+      "../base/fallback.c",
+      "../base/fallback.s",
+      "../base/voice.c",
+      "../base/runtime_events.s"
     ],
     "defsym": {
       "LEDS_CLEAR": "0x4000602a",
@@ -106,10 +116,961 @@
         "stockSha256": "bc2910c59a0d8e6999ccd601395bca9fd72e3e23d992899f38377b3b07ac2f81",
         "op": "jsr",
         "target": "mw_load_probe"
+      },
+      {
+        "addr": "0x4000a94c",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4000b212",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4000b234",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4000b3ea",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4000b47c",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4000b520",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4000b660",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4000b6f2",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4000b78e",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4001d5ec",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4001d900",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4001e030",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4001f32c",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x40022a82",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x40022b04",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x40029e86",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4002b436",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x40046d62",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4004e32c",
+        "len": 6,
+        "stockSha256": "a5c09f54c351c9b4b5f5caf92dc3d461a17cab5596f7940121e2e3b8161957b8",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a2bc",
+        "len": 6,
+        "stockSha256": "2772f51105e5cdddfef58c5ce883bee9ec2a853012d72816f2d5b67a5adcb26a",
+        "op": "keep2",
+        "target": "mw_rows"
+      },
+      {
+        "addr": "0x4005a2dc",
+        "len": 6,
+        "stockSha256": "7568f81e84794712a607c18e8467347bf9b95655bf4c2bc519af1a3b53c3c5b3",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a320",
+        "len": 6,
+        "stockSha256": "7ca9ea9ee1ee9cc21dcaec6f1b484dcccf765ce9f22c7d7217ced44480cf82e7",
+        "op": "keep2",
+        "target": "mw_rows"
+      },
+      {
+        "addr": "0x4005a38e",
+        "len": 6,
+        "stockSha256": "7ca9ea9ee1ee9cc21dcaec6f1b484dcccf765ce9f22c7d7217ced44480cf82e7",
+        "op": "keep2",
+        "target": "mw_rows"
+      },
+      {
+        "addr": "0x4005a3a8",
+        "len": 6,
+        "stockSha256": "f19df89374919cb98b4938f000cc6a7e54ab108295d715d670d6958363ecf0c9",
+        "op": "keep2",
+        "target": "mw_ccrows"
+      },
+      {
+        "addr": "0x4005a4f2",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a514",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a536",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a560",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a598",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a5d6",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a608",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a632",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a678",
+        "len": 6,
+        "stockSha256": "f6d990a7f551bdcce9fbd20f2df5ec505a62cb57e3c41a7f24d18b689a8d9840",
+        "op": "keep2",
+        "target": "mw_desc",
+        "addend": 8
+      },
+      {
+        "addr": "0x4005a6b8",
+        "len": 6,
+        "stockSha256": "ff209e94e527f66045b1b435c1c652fa982b9fcebdaad61b4fb4feea0eedf7f3",
+        "op": "keep2",
+        "target": "mw_rows"
+      },
+      {
+        "addr": "0x4005a6ee",
+        "len": 6,
+        "stockSha256": "ff209e94e527f66045b1b435c1c652fa982b9fcebdaad61b4fb4feea0eedf7f3",
+        "op": "keep2",
+        "target": "mw_rows"
+      },
+      {
+        "addr": "0x4005a77c",
+        "len": 6,
+        "stockSha256": "e49052032887791ba11b87851eeb65060210346f754b4607400fd5dc8c3df600",
+        "op": "keep2",
+        "target": "mw_desc",
+        "addend": 32
+      },
+      {
+        "addr": "0x4005a788",
+        "len": 6,
+        "stockSha256": "144ea60f8567a2f2f9148638da29dafb255abcddb62ee3ab284250971d0b86e9",
+        "op": "keep2",
+        "target": "mw_desc",
+        "addend": 32
+      },
+      {
+        "addr": "0x4005a7ba",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a7da",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a802",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a824",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a846",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a868",
+        "len": 6,
+        "stockSha256": "f23f976c5333466e374316a1483062d5c27d5c567c5b33d4b6178f01c63b6cf1",
+        "op": "keep2",
+        "target": "mw_desc"
+      },
+      {
+        "addr": "0x4005a910",
+        "len": 6,
+        "stockSha256": "038a1650c518bec8a9bf7f4fdd5857ef7d1fcad5550849d254e2dbd1c9b2339b",
+        "op": "keep2",
+        "target": "mw_ccrows"
+      },
+      {
+        "addr": "0x400a2612",
+        "len": 6,
+        "stockSha256": "39d03c581e1780ba2293bf644f482062dc8a5cc3d3209b67d416f51fb9d30882",
+        "op": "keep2",
+        "target": "mw_names"
+      },
+      {
+        "addr": "0x400a7d6a",
+        "len": 6,
+        "stockSha256": "77904b1439cfeba39b2aec9f4845dd128ed3a38618e6fe587ae37559a3a1ba62",
+        "op": "keep2",
+        "target": "mw_update"
+      },
+      {
+        "addr": "0x400a7dc2",
+        "len": 6,
+        "stockSha256": "1341df85b43d1170eefe5b576e876a603bd1c0e6bf05a5579514ba289a902a6a",
+        "op": "keep2",
+        "target": "mw_map"
+      },
+      {
+        "addr": "0x400a7e14",
+        "len": 6,
+        "stockSha256": "d6af01a7a24d8789be2d6b4cb96b70dc5a17e2b1454027e53702c88982865e78",
+        "op": "keep2",
+        "target": "mw_render"
+      },
+      {
+        "addr": "0x4000a93e",
+        "len": 2,
+        "stockSha256": "aa870ac38e32f49681d224d2edf6f7c6eae585722c65a9ed1c85340c304c133d",
+        "op": "bytes",
+        "new": "7474",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4000a95e",
+        "len": 2,
+        "stockSha256": "aa870ac38e32f49681d224d2edf6f7c6eae585722c65a9ed1c85340c304c133d",
+        "op": "bytes",
+        "new": "7474",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4000a984",
+        "len": 2,
+        "stockSha256": "f5394f0fc823834e318808b8540ae8f56126ca206e80269530c1599039e7d727",
+        "op": "bytes",
+        "new": "7073",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4000aa52",
+        "len": 2,
+        "stockSha256": "f5394f0fc823834e318808b8540ae8f56126ca206e80269530c1599039e7d727",
+        "op": "bytes",
+        "new": "7073",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4000b208",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4000b22a",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4000b3e4",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4000b476",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4000b51a",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4000b65a",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4000b6ec",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4000b788",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4000b946",
+        "len": 2,
+        "stockSha256": "f5394f0fc823834e318808b8540ae8f56126ca206e80269530c1599039e7d727",
+        "op": "bytes",
+        "new": "7073",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4001d5e2",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4001d8ee",
+        "len": 2,
+        "stockSha256": "f5394f0fc823834e318808b8540ae8f56126ca206e80269530c1599039e7d727",
+        "op": "bytes",
+        "new": "7073",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4001d90e",
+        "len": 2,
+        "stockSha256": "f5394f0fc823834e318808b8540ae8f56126ca206e80269530c1599039e7d727",
+        "op": "bytes",
+        "new": "7073",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4001e026",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4001f326",
+        "len": 2,
+        "stockSha256": "be8849bfba2800cf2d7c4b42a33b9e4ef1d7215f866832b1924b17952dc98618",
+        "op": "bytes",
+        "new": "7074",
+        "kind": "code"
+      },
+      {
+        "addr": "0x40022a7c",
+        "len": 2,
+        "stockSha256": "be8849bfba2800cf2d7c4b42a33b9e4ef1d7215f866832b1924b17952dc98618",
+        "op": "bytes",
+        "new": "7074",
+        "kind": "code"
+      },
+      {
+        "addr": "0x40022afe",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x40029e78",
+        "len": 2,
+        "stockSha256": "aa870ac38e32f49681d224d2edf6f7c6eae585722c65a9ed1c85340c304c133d",
+        "op": "bytes",
+        "new": "7474",
+        "kind": "code"
+      },
+      {
+        "addr": "0x40029e98",
+        "len": 2,
+        "stockSha256": "aa870ac38e32f49681d224d2edf6f7c6eae585722c65a9ed1c85340c304c133d",
+        "op": "bytes",
+        "new": "7474",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4002b430",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x40046d5c",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4004e31e",
+        "len": 2,
+        "stockSha256": "f5394f0fc823834e318808b8540ae8f56126ca206e80269530c1599039e7d727",
+        "op": "bytes",
+        "new": "7073",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4004e3ba",
+        "len": 2,
+        "stockSha256": "be8849bfba2800cf2d7c4b42a33b9e4ef1d7215f866832b1924b17952dc98618",
+        "op": "bytes",
+        "new": "7074",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a368",
+        "len": 2,
+        "stockSha256": "be8849bfba2800cf2d7c4b42a33b9e4ef1d7215f866832b1924b17952dc98618",
+        "op": "bytes",
+        "new": "7074",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a4e8",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a52c",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a556",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a582",
+        "len": 2,
+        "stockSha256": "eee8aec14e4676ab858d7d9d5921838baa5282ece53014d6d48b65274ac76dce",
+        "op": "bytes",
+        "new": "7273",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a5cc",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a5fe",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a628",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a65c",
+        "len": 2,
+        "stockSha256": "be8849bfba2800cf2d7c4b42a33b9e4ef1d7215f866832b1924b17952dc98618",
+        "op": "bytes",
+        "new": "7074",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a76a",
+        "len": 2,
+        "stockSha256": "eee8aec14e4676ab858d7d9d5921838baa5282ece53014d6d48b65274ac76dce",
+        "op": "bytes",
+        "new": "7273",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a7aa",
+        "len": 2,
+        "stockSha256": "eee8aec14e4676ab858d7d9d5921838baa5282ece53014d6d48b65274ac76dce",
+        "op": "bytes",
+        "new": "7273",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a7d0",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a7f8",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a81a",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a83c",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a85e",
+        "len": 2,
+        "stockSha256": "e3345f5203dd331b729b816d431a6f2051f42d635f05e35f04e044a9a1c818e1",
+        "op": "bytes",
+        "new": "7274",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a2b8",
+        "len": 4,
+        "stockSha256": "651cad1d5c459fafd90bb648b8f9e99a5db65c3c5fc98485e794b49dae762b3a",
+        "op": "bytes",
+        "new": "487801c0",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a572",
+        "len": 2,
+        "stockSha256": "c55bd639d8c368e737cdc6bb17522f91dbe1f51682d2433f4caa962e6ca77513",
+        "op": "bytes",
+        "new": "7206",
+        "kind": "code"
+      },
+      {
+        "addr": "0x4005a6a6",
+        "len": 2,
+        "stockSha256": "c55bd639d8c368e737cdc6bb17522f91dbe1f51682d2433f4caa962e6ca77513",
+        "op": "bytes",
+        "new": "720d",
+        "kind": "code"
+      },
+      {
+        "addr": "0x400a25e0",
+        "len": 2,
+        "stockSha256": "63540692485e9982808a3ad2d9eda3ef9f9b6b45ea3d491ee894cc3f0b7579e9",
+        "op": "bytes",
+        "new": "700d",
+        "kind": "code"
+      },
+      {
+        "addr": "0x400a7dba",
+        "len": 2,
+        "stockSha256": "c55bd639d8c368e737cdc6bb17522f91dbe1f51682d2433f4caa962e6ca77513",
+        "op": "bytes",
+        "new": "720d",
+        "kind": "code"
+      },
+      {
+        "addr": "0x400a7df4",
+        "len": 2,
+        "stockSha256": "63540692485e9982808a3ad2d9eda3ef9f9b6b45ea3d491ee894cc3f0b7579e9",
+        "op": "bytes",
+        "new": "700d",
+        "kind": "code"
+      },
+      {
+        "addr": "0x400147a4",
+        "len": 8,
+        "stockSha256": "f1830e51a17c3d3cc00e2dc0042bf1f94904c582cf69ccd24da782ec486f62d7",
+        "op": "jmp",
+        "target": "mw_setter_gate"
+      },
+      {
+        "addr": "0x400148aa",
+        "len": 10,
+        "stockSha256": "61dda5b70462c399ab905600ad8d29611889d6678251c68570460df1c5d87310",
+        "op": "jsr",
+        "target": "mw_wheel"
+      },
+      {
+        "addr": "0x400a26a2",
+        "len": 10,
+        "stockSha256": "efa567857c4ef4c725c2268850012016b129551efe8a1f0dc98aaea618b1344c",
+        "op": "jmp",
+        "target": "mw_marks"
+      },
+      {
+        "addr": "0x400a2638",
+        "len": 6,
+        "stockSha256": "64407bcc1962da4bba1b9c7214692cabe14531e1f52f2ef396a8085feaef92e2",
+        "op": "jmp",
+        "target": "mw_drum_icons"
+      },
+      {
+        "addr": "0x400a4dc4",
+        "len": 6,
+        "stockSha256": "a3c18ceab9e3ce996685778b406cb0e5abf9fd5a4c589152f08a460795db6c58",
+        "op": "jmp",
+        "target": "mw_small_icon"
+      },
+      {
+        "addr": "0x4001b68c",
+        "len": 6,
+        "stockSha256": "2770b8617757a58971f1d5b99026ba5afbac4662e9df7310564c0a53035ef6b8",
+        "op": "jmp",
+        "target": "mw_main_icon"
+      },
+      {
+        "addr": "0x400a40a2",
+        "len": 6,
+        "stockSha256": "6049706357e25d07ff69f5239e37d17f86df6388b34a730c625c98d17750b907",
+        "op": "jmp",
+        "target": "mw_preset_icon_a"
+      },
+      {
+        "addr": "0x400a4fac",
+        "len": 6,
+        "stockSha256": "6049706357e25d07ff69f5239e37d17f86df6388b34a730c625c98d17750b907",
+        "op": "jmp",
+        "target": "mw_preset_icon_b"
+      },
+      {
+        "addr": "0x4004df40",
+        "len": 6,
+        "stockSha256": "9bcec80e6e10e813b1a9ab2ab5891b81fe56b6fdc1c03e765febc3f6f8f23a86",
+        "op": "jmp",
+        "target": "mw_state_at"
+      },
+      {
+        "addr": "0x4004dfa2",
+        "len": 6,
+        "stockSha256": "9bcec80e6e10e813b1a9ab2ab5891b81fe56b6fdc1c03e765febc3f6f8f23a86",
+        "op": "jmp",
+        "target": "mw_state_connect"
+      },
+      {
+        "addr": "0x4004df5c",
+        "len": 6,
+        "stockSha256": "90d4add99e5a31399efe8b6d7879deb65375e21f97ebcdfd761b45d0fa6f5b13",
+        "op": "jmp",
+        "target": "mw_record_at"
+      },
+      {
+        "addr": "0x4004df76",
+        "len": 6,
+        "stockSha256": "ee3af96091c4b93c7521b8497449ed07268395479720ba1a8e05987f14d25a60",
+        "op": "jmp",
+        "target": "mw_record_of"
+      },
+      {
+        "addr": "0x4005a50a",
+        "len": 6,
+        "stockSha256": "c11396a3098d0b3d76124f292cfc985dfc89241745192cc098dce841a037dff2",
+        "op": "jmp",
+        "target": "mw_desc_machine"
+      },
+      {
+        "addr": "0x4005a340",
+        "len": 6,
+        "stockSha256": "0c1831464988ef1e4ac8e03f34c0536dc527e3c41bfa3e127c3c5f763e9e7e21",
+        "op": "jmp",
+        "target": "mw_builder_row"
+      },
+      {
+        "addr": "0x4005a8f0",
+        "len": 6,
+        "stockSha256": "07015767c67100935109002f3b54984b2fbb994f13e8635d65fddcf9b8294d50",
+        "op": "jmp",
+        "target": "mw_cc_bounds"
+      },
+      {
+        "addr": "0x4001e8da",
+        "len": 8,
+        "stockSha256": "bd86ecbf671d05230031fd85644b4bfabb6fe9e20eebfb116814426938e04091",
+        "op": "jsr",
+        "target": "mw_knob_vec"
+      },
+      {
+        "addr": "0x4001ac4a",
+        "len": 6,
+        "stockSha256": "e51c97856c72545a3f5ac5e64014ab31c5785fce1f8ca5bd57d04d8cd4a7b2f0",
+        "op": "jmp",
+        "target": "mw_switch_press_site"
+      },
+      {
+        "addr": "0x4001cc86",
+        "len": 6,
+        "stockSha256": "e4184cad7ac1da3f2b7dab1df9e7d361a9c1d8f884a1ff84d6ccde6e3855dd95",
+        "op": "jsr",
+        "target": "mw_switch_leds_site"
+      },
+      {
+        "addr": "0x4001ca1e",
+        "len": 6,
+        "stockSha256": "3374fc2978b028169697e569b8638f45c7f1da6f4fd2f4c0ff3045433610f566",
+        "op": "jsr",
+        "target": "mw_switch_mach_site"
+      },
+      {
+        "addr": "0x4005afa0",
+        "len": 8,
+        "stockSha256": "b68bc7d23c230258939a138565f6ce0857c8519234b2e5f45b2120f58d4b44db",
+        "op": "jmp",
+        "target": "mw_switch_save2"
+      },
+      {
+        "addr": "0x4005b054",
+        "len": 8,
+        "stockSha256": "b68bc7d23c230258939a138565f6ce0857c8519234b2e5f45b2120f58d4b44db",
+        "op": "jmp",
+        "target": "mw_switch_save1"
+      },
+      {
+        "addr": "0x4005aecc",
+        "len": 8,
+        "stockSha256": "b68bc7d23c230258939a138565f6ce0857c8519234b2e5f45b2120f58d4b44db",
+        "op": "jmp",
+        "target": "mw_switch_load"
+      },
+      {
+        "addr": "0x4001e814",
+        "len": 6,
+        "stockSha256": "b806f010f13616a431043cb7fbc959a028b2fda3c89c9b829d70d30c346b9224",
+        "op": "jmp",
+        "target": "mw_param_knob"
+      },
+      {
+        "addr": "0x4001f886",
+        "len": 6,
+        "stockSha256": "3985e8edc46350583864eeccc5ce99d92f9a4f1e6f70ec93ecc5c41f2936fc59",
+        "op": "jsr",
+        "target": "mw_param_keys_site"
+      },
+      {
+        "addr": "0x4001ead8",
+        "len": 6,
+        "stockSha256": "a653bec1d89fd11449826821043e486cdb728070c6497552e507c4fcb4285cd9",
+        "op": "jsr",
+        "target": "mw_param_lfo_site"
+      },
+      {
+        "addr": "0x400147fe",
+        "len": 6,
+        "stockSha256": "d5a8ddcd68405c1caecff7a0de60f0697fec1fdea90f6be64ea1104ecc2a49f8",
+        "op": "jsr",
+        "target": "mw_param_machine_site"
+      },
+      {
+        "addr": "0x4005b996",
+        "len": 6,
+        "stockSha256": "7223eb43f179d71dddf3064ffe98c829837376c98c980c3761828d5cba545bd7",
+        "op": "keep2",
+        "target": "mw_ptab"
+      },
+      {
+        "addr": "0x4005bac8",
+        "len": 6,
+        "stockSha256": "fe48d9e4a0ea4e874e8d0513b5870f1a115d93018185fffa2f65bf1f9c603912",
+        "op": "keep2",
+        "target": "mw_ptab"
+      },
+      {
+        "addr": "0x4005aa34",
+        "len": 6,
+        "stockSha256": "600476b79e6941095c26cff35f0fee8db577d2caf26d0f88671af6b1598ffa03",
+        "op": "jmp",
+        "target": "mw_ptab_conv"
+      },
+      {
+        "addr": "0x4005b95c",
+        "len": 8,
+        "stockSha256": "534e5693c800e439722db3cb8a0b817470f23c204088f74f23049608ad80afa9",
+        "op": "jmp",
+        "target": "mw_fallback_save_all"
+      },
+      {
+        "addr": "0x4005ba90",
+        "len": 8,
+        "stockSha256": "9d8b5c6fa44fca2b22f8cb24de82782737e5615dff673baad1c7423135d0d27f",
+        "op": "jmp",
+        "target": "mw_fallback_save_one"
+      },
+      {
+        "addr": "0x4005b766",
+        "len": 8,
+        "stockSha256": "b0383f75776ce3ba0fbb6f70d027e6d78b8f57714fed666bfa037d7c6eb563e1",
+        "op": "jmp",
+        "target": "mw_fallback_load"
       }
     ],
     "collections": {
-      "ev_key_leds": 4
+      "ev_key_leds": 4,
+      "mw_machines": 4,
+      "mw_machine_switches": 4,
+      "mw_voice_hooks": 4,
+      "mw_sound_word": 4
     },
     "cflags": [
       "-DUSB_LOCK_AT=0x400032ca",
@@ -118,7 +1079,8 @@
       "-DMIDI_ON_AT=0x40fe4228",
       "-DUSB_SYSEX_AT=0x404a096c",
       "-DRUNTIME_MODULES=16u",
-      "-DRUNTIME_POOL_BYTES=65536u"
+      "-DRUNTIME_POOL_BYTES=65536u",
+      "-DMODWERK_RUNTIME_EVENTS"
     ],
     "subscribe": [
       {
@@ -160,6 +1122,36 @@
         "event": "ev_enc",
         "fn": "mw_runtime_enc",
         "order": 2
+      },
+      {
+        "event": "ev_boot",
+        "fn": "mw_machines_boot",
+        "order": 2
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_machines_tick",
+        "order": 242
+      },
+      {
+        "event": "ev_boot",
+        "fn": "mw_params_boot",
+        "order": 3
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_params_tick",
+        "order": 243
+      },
+      {
+        "event": "ev_boot",
+        "fn": "mw_voice_boot",
+        "order": 4
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_voice_tick",
+        "order": 244
       }
     ],
     "shared": {

@@ -16,7 +16,8 @@
 //   --source-path upstream/FILE=PATH         where an upstream/ file sits in that repository (default: the manifest's
 //                                            source.path/FILE, and a licence file at the repository root)
 //
-// Every check runs before anything is written, and the doctor's experimental lines must be green (module:doctor -- --draft).
+// Every check runs before anything is written: the draft carries its qualification record (or the owner's approval), and the
+// doctor's experimental lines must be green (module:doctor -- --draft).
 // Running it again changes nothing. The steps that need Docker, the stock OS or the unit stay by hand; it prints them at the end
 // (docs/ADD_A_MODULE.md, Octatrack). The descriptor guard's hashes are never made up: they are the ones the effects already listed
 // recorded for the same stock donor and the same kind of FX2 slot, and a donor or slot without one is refused.
@@ -203,6 +204,11 @@ function plan(t, id, settings) {
   if (doc.id !== id) refuse(`${folder}/octamod.module.json names ${doc.id}, not ${id}.`)
   if (doc.key !== facts.key || doc.author?.github !== facts.author) refuse(`${id}: octamod.module.json's key and author (${doc.key}, ${doc.author?.github}) differ from manifest.py's (${facts.key}, ${facts.author}); the build refuses that.`)
   const version = doc.version
+  // A first release is qualified as a draft (docs/TEST_PROCEDURE.md, step 1): listed without its record, modules:generate refuses it
+  // and the package builder takes the key for its name. The owner's approval of a first release stands in for the record.
+  const approval = `sdk/approvals/${id}-build-approval.json`
+  const approved = t.exists(approval) && JSON.parse(t.text(approval)).kind === 'owner-approved-update'
+  if (hasDraft && doc.tests?.qualification?.moduleVersion !== version && !approved) refuse(`${id} has no qualification record for ${version} (tests.qualification, docs/MODULE_QUALIFICATION.md), so listed it fails modules:generate. Qualify the draft first: npm run test:procedure -- ${id} on the unit, then npm run module:qualify -- ${id} --procedure DIR --base TEXT --write, then list it.`)
 
   // 1. The folder, the release notes and the scaffold's examples.
   const notesFile = `src/community/module-changelogs/${id}.json`
@@ -319,19 +325,18 @@ function runScript(root, script) {
 }
 
 const NEXT_STEPS = ids => [
-  'Still by hand (docs/ADD_A_MODULE.md, Octatrack, steps 4-8):',
+  'Qualified first (docs/ADD_A_MODULE.md, Octatrack, step 3). Still by hand (steps 4-8):',
   '1. Commit, then compile the packages from the clean checkout (the output folder must not exist yet) and commit what the import changes:',
   '     image=$(docker image inspect modwerk-source-tools --format \'{{.Id}}\')',
   '     bash scripts/build-modules-isolated.sh . ../module-packages "$image"',
   '     npm run modules:import -- ../module-packages/packages --development',
   '2. npm run octatrack:module-packages: builds the USB package and completes the package row (abi, module, bytes, sha256).',
   '3. Re-pin Tape Echo\'s and Euclid\'s standalone recipes to the new asset files; npm run check fails until they are.',
-  '4. The qualification record (tests.qualification, docs/MODULE_QUALIFICATION.md) and the unit evidence, then npm run modules:generate.',
-  '5. A port whose author has no GitHub login here: the display author in DISPLAY_AUTHORS, src/catalog/module-authors.ts.',
-  `6. ${ids.map(id => `npm run module:doctor -- ${id}`).join(', ')}, then npm run pr:ready.`,
+  '4. A port whose author has no GitHub login here: the display author in DISPLAY_AUTHORS, src/catalog/module-authors.ts.',
+  `5. ${ids.map(id => `npm run module:doctor -- ${id}`).join(', ')}, then npm run pr:ready.`,
 ]
 
-/** List the drafts `ids`. Refuses (Refusal) before writing anything; returns the plans. */
+/** List the drafts `ids`. Refuses (Refusal) before writing anything, but for a generator that fails after; returns the plans. */
 export async function listModules(root, ids, options = {}) {
   const { dryRun = false, figures = {}, upstreamDir = null, sourcePaths = {}, log = console.log, doctor = runDoctor, run = runScript } = options
   const addedAt = options.addedAt ?? new Date().toISOString().replace(/\.\d+Z$/, 'Z')

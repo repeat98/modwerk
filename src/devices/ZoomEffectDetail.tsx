@@ -4,7 +4,7 @@ import type { CatalogBrowse } from '../catalog/catalog-browse'
 import { moduleStability } from '../catalog/module-stability'
 import { Icon } from '../components/Icon'
 import { ModuleAuthors } from '../components/ModuleAuthors'
-import { AddButton, CardProof, CardStats } from '../components/ModuleCard'
+import { AddButton, CardFacts, CardProof, CardStats } from '../components/ModuleCard'
 import { ModuleDetailLayout } from '../components/ModuleDetailLayout'
 import { ModuleResourceSummary } from '../components/ModuleResourceSummary'
 import { ModuleUsageInstructions } from '../components/ModuleUsageInstructions'
@@ -24,6 +24,7 @@ const tested = (effect: ZoomEffect) => effect.platform.pedals.filter(pedal => pe
 
 const hardwareUntested = (effect: ZoomEffect) => effect.platform.pedals.some(pedal => pedal.machine === effect.machine && pedal.status === 'untested')
 
+// The pedal's effects keep their author's own animated previews on cards too, not a sleeve.
 export function ZoomEffectPreview({ effect, compact = false }: { effect: ZoomEffect; compact?: boolean }) {
   const animation = animations['./zoom-previews/' + effect.id + '.webp']
   return <div className={'module-preview' + (compact ? ' compact-preview' : '')} data-module="zoom-effect" aria-hidden="true">
@@ -38,13 +39,12 @@ export function ZoomEffectPreview({ effect, compact = false }: { effect: ZoomEff
 export function ZoomEffectCard({ effect, selected, onToggle, statistics, compared, canCompare, onCompare, onBrowse }: { effect: ZoomEffect; selected: boolean; onToggle: () => void; statistics?: ModuleStatistics; compared: boolean; canCompare: boolean; onCompare: () => void; onBrowse?: () => void }) {
   const href = deviceHref(effect.machine, 'module/' + effect.id), name = DEVICES_BY_ID[effect.machine].name
   const stability = moduleStability(statistics, { hardware: tested(effect).length ? 'Tested on ' + tested(effect).join(', ') + '.' : '' })
-  return <article className={'module-card ' + (selected ? 'is-selected' : '')}>
+  return <article className={'module-card ' + (selected ? 'is-selected' : '')} data-category={effect.category}>
     <a href={href} onClick={onBrowse} onAuxClick={onBrowse} className="module-cover" aria-label={'View ' + effect.name}><ZoomEffectPreview effect={effect} /><div className="hover-info"><span>{effect.presentation.summary}</span><strong>Explore effect <Icon name="arrow" size={15} /></strong></div></a>
     <div className="module-card-body">
       <div className="module-card-title"><div className="module-card-heading"><a href={href} onClick={onBrowse} onAuxClick={onBrowse}>{effect.name}</a><div className="card-release"><span className="card-version">v{effect.version}</span>{hardwareUntested(effect) && <span className="card-version">Hardware untested</span>}</div></div><AddButton name={effect.name} selected={selected} onToggle={onToggle} /></div>
-      <div className="card-credit"><ModuleAuthors name={zoomEffectAuthor(effect)} url={zoomEffectRepository(effect)} contributors={effect.author.contributors} /><span>{effect.license.spdx}</span></div>
-      <div className="card-bottom"><span>{effect.type}</span><CardStats statistics={statistics}><span className="card-stat">DSP {effect.platform.dspCost}</span></CardStats></div>
-      <CardProof stability={stability} statistics={statistics} name={effect.name + ' for ' + name} compared={compared} canCompare={canCompare} onCompare={onCompare} />
+      <CardFacts name={zoomEffectAuthor(effect)} url={zoomEffectRepository(effect)} contributors={effect.author.contributors} category={effect.category} type={effect.type} />
+      <div className="card-bottom"><CardProof stability={stability} statistics={statistics} name={effect.name + ' for ' + name} compared={compared} canCompare={canCompare} onCompare={onCompare} /><CardStats statistics={statistics}><span className="card-stat">DSP {effect.platform.dspCost}</span></CardStats></div>
     </div>
   </article>
 }
