@@ -33,15 +33,15 @@
 ;   $18 the click   $1a the top's coefficient   $1b the bump's level   $1c the hiss level
 ;   $19 left's last noise word   $1d a dropout's frames left   $1e its gain   $1f the hiccup (Q11.12)   $20 the right head's dropout gain
 ;   $21-$2c DRFT FLUT DRIV HISS GAPS MIX DECK WIDE DUST GLCH TONE AGE   $2d wear's low word   $2e seeded   $2f right's last noise word
-;   $30/$31 drift's and flutter's swings (a call), then each channel's softened noise (a sample)   $32-$3a nine random words   $3b right's noise
-;   $3c the dry (scratch)   $3d WIDE's phase offset, then the right head's gain step   $3e right's wander
-;   $3f the drive's target, then the right head's top (the samples read these at short offsets)
+;   $30/$31 drift's and flutter's swings (a call)   $32-$3b ten random words (a call)
+;   $3b/$3c each channel's hiss x noise plus the click (a sample; $3c is the speed bump, then the head's centre, in a call)
+;   $3d WIDE's phase offset, then the right head's gain step   $3e the call's loudest input, either channel (halved)
+;   $3f the right head's top (the samples read these at short offsets)
 ;   $40-$5f DECK's tables, four words each: drift, flutter, their rates, drive, hiss, top, bump
-;   $60 the call's loudest input, either channel (halved)   $61 the level follower (loud highs dull, the hiss breathes)
+;   $60 half the drift's swing   $61 the level follower (loud highs dull, the hiss breathes)
 ;   $62 the pinch roller's phase   $63 the level (the roller's dip and wear's sag; it scales the dropout gain)
-;   $66 the right head's top   $67 the hiccup's target
-;   $69 the right head's wear phase   $6a a crease's frames left   $6d its chance's random word
-;   $6f what the right head's level loses
+;   $64 right's wander   $65 the drive's target   $67 the hiccup's target
+;   $69 the right head's wear phase   $6a a crease's frames left   $6f what the right head's level loses
 ; Nothing above $6f is touched. Every product is the signed mpy/mac x0,y1
 ; form. Labels are cb and two characters, so none is another's prefix.
 ; CYCLES_FORWARD_BRANCHES
@@ -148,55 +148,62 @@ cbi1:
 
 proc:
         move    #>$ffffff,m1
-        move    r7,r1
-; ---- the knobs
-        move    x:(r6+$0),a
-        and     #>$7f0000,a
-        move    a1,x:(r7+$21)
-        move    x:(r6+$1),a
-        and     #>$7f0000,a
-        move    a1,x:(r7+$22)
-        move    x:(r6+$2),a
-        and     #>$7f0000,a
-        move    a1,x:(r7+$23)
-        move    x:(r6+$3),a
-        and     #>$7f0000,a
-        move    a1,x:(r7+$24)
-        move    x:(r6+$4),a
-        and     #>$7f0000,a
-        move    a1,x:(r7+$25)
-        move    x:(r6+$5),a
-        and     #>$7f0000,a
+; ---- the knobs: page 1 masked to $21..$26 (MIX 127 is whole), page 2 unpacked to $27..$2c (r1 walks them)
         move    #>$7f0000,x0
-        cmp     x0,a
-        move    #>$7fffff,x0
-        tge     x0,a
-        move    a1,x:(r7+$26)
+        lua     (r7+$21),r1
+        move    x:(r6+$0),a
+        and     x0,a
+        move    x:(r6+$1),b
+        and     x0,b            a1,x:(r1)+
+        move    x:(r6+$2),a
+        and     x0,a            b1,x:(r1)+
+        move    x:(r6+$3),b
+        and     x0,b            a1,x:(r1)+
+        move    x:(r6+$4),a
+        and     x0,a            b1,x:(r1)+
+        move    x:(r6+$5),b
+        and     x0,b            a1,x:(r1)+
+        move    #>$7fffff,y0
+        cmp     x0,b
+        tge     y0,b
         move    x:(r6+$c),a
-        and     #>$7f0000,a
+        and     x0,a            b1,x:(r1)+
         asr     #16,a,a
-        move    #>$3,x0
-        cmp     x0,a
-        tgt     x0,a
-        move    a1,x:(r7+$27)
-        move    x:(r6+$c),a
-        and     #>$00ff00,a
-        asl     #8,a,a
-        move    a1,x:(r7+$28)
+        move    #>$3,y0
+        cmp     y0,a
+        tgt     y0,a
+        move    #>$00ff00,x1
+        move    x:(r6+$c),b
+        and     x1,b            a1,x:(r1)+
+        asl     #8,b,b
         move    x:(r6+$d),a
-        and     #>$7f0000,a
-        move    a1,x:(r7+$29)
-        move    x:(r6+$d),a
-        and     #>$00ff00,a
-        asl     #8,a,a
-        move    a1,x:(r7+$2a)
+        and     x0,a            b1,x:(r1)+
+        move    x:(r6+$d),b
+        and     x1,b            a1,x:(r1)+
+        asl     #8,b,b
         move    x:(r6+$e),a
-        and     #>$7f0000,a
-        move    a1,x:(r7+$2b)
-        move    x:(r6+$e),a
-        and     #>$00ff00,a
-        asl     #8,a,a
-        move    a1,x:(r7+$2c)
+        and     x0,a            b1,x:(r1)+
+        move    x:(r6+$e),b
+        and     x1,b            a1,x:(r1)+
+        asl     #8,b,b
+        move    b1,x:(r1)+
+; ---- ten random words, always in this order, to $32..$3b: wander L and R, a dropout's test, length and depth, a
+; click's test and size, a glitch's test and kind, a crease's chance (its flicker, jitter and length share the
+; click's size, a dropout's depth and its length). The first store of the loop lands in $31, written later.
+        move    x:(r7+$05),a
+        move    #>$e10000,x0
+        move    #>$7fffff,x1
+        lua     (r7+$31),r1
+        do      #10,>cbrd
+        lsr     a               b1,x:(r1)+
+        bcc     cbre
+        eor     x0,a
+cbre:
+        move    a1,b
+        and     x1,b
+cbrd:
+        move    b1,x:(r1)+
+        move    a1,x:(r7+$05)
 ; ---- wear: AGE 0 keeps the tape fresh; AGE 1-10 hold it; above, (AGE + 16) << 6 a call into wear's 48 bits, at most whole
         move    x:(r7+$2c),b
         tst     b
@@ -222,36 +229,30 @@ cbw1:
 cbw2:
 ; ---- wear's own share of the artifacts: HISS, GAPS, DUST and GLCH each gain wear x a base (a worn tape hisses,
 ; drops out, crackles and glitches even from 0)
-        move    x:(r7+$24),a
         move    x:(r7+$04),x0
         move    #>$100000,y1
-        mac     x0,y1,a
+        move    x:(r7+$24),a
+        mac     x0,y1,a         #>$180000,y1
         move    a,x:(r7+$24)
         move    x:(r7+$25),a
-        move    x:(r7+$04),x0
-        move    #>$180000,y1
-        mac     x0,y1,a
+        mac     x0,y1,a         #>$140000,y1
         move    a,x:(r7+$25)
         move    x:(r7+$29),a
-        move    x:(r7+$04),x0
-        move    #>$140000,y1
-        mac     x0,y1,a
+        mac     x0,y1,a         #>$0a0000,y1
         move    a,x:(r7+$29)
         move    x:(r7+$2a),a
-        move    x:(r7+$04),x0
-        move    #>$0a0000,y1
         mac     x0,y1,a
         move    a,x:(r7+$2a)
 ; g (Q22) at $01: AGE 0 applies the knobs at once (1); above, a fresh tape starts clean and every artifact grows
 ; with wear (2 wear): its knob at half wear, twice it worn out
-        move    x:(r7+$04),a
+        tfr     x0,a
         move    x:(r7+$2c),b
         tst     b
         move    #>$400000,x0
         teq     x0,a
         move    a1,x:(r7+$01)
-; the level: the call's loudest left input (halved, $60) into a follower ($61), a quarter of the way up, a 64th down
-        move    x:(r7+$60),a
+; the level: the call's loudest input (halved, $3e) into a follower ($61), a quarter of the way up, a 64th down
+        move    x:(r7+$3e),a
         asl     #1,a,a
         move    a,x1
         move    x1,a
@@ -268,9 +269,9 @@ cbe2:
         add     x0,a
         move    a1,x:(r7+$61)
         clr     a
-        move    a,x:(r7+$60)
-; ---- the pinch roller: its phase (by the call's length); a pulse an eighth of a turn wide ($3c); the speed bump
-; ($3b, from FLUT x g and wear) and the level ($63: 1 less the bump's dip and wear's sag)
+        move    a,x:(r7+$3e)
+; ---- the pinch roller: its phase (by the call's length); a pulse an eighth of a turn wide ($3c); the level ($63:
+; 1 less the bump's dip and wear's sag), then the speed bump ($3c, from FLUT x g and wear)
         move    #>$000ab3,y1
         move    n7,x0
         mpy     x0,y1,a
@@ -280,7 +281,7 @@ cbe2:
         add     x0,a
         and     #>$7fffff,a
         move    a1,x:(r7+$62)
-        bsr     cbtr
+        bsr     cbtq
         move    x0,a
         sub     #>$600000,a
         asl     #2,a,a
@@ -289,22 +290,6 @@ cbe2:
         tlt     b,a
         move    a,x:(r7+$3c)
         move    x:(r7+$22),x0
-        move    #>$00c000,y1
-        mpy     x0,y1,a
-        move    a,x0
-        move    x:(r7+$01),y1
-        mpy     x0,y1,a
-        asl     #1,a,a
-        move    a,x0
-        move    x0,b
-        move    x:(r7+$04),x0
-        move    #>$008000,y1
-        mac     x0,y1,b
-        move    b,y1
-        move    x:(r7+$3c),x0
-        mpy     x0,y1,a
-        move    a,x:(r7+$3b)
-        move    x:(r7+$22),x0
         move    #>$07ae14,y1
         mpy     x0,y1,a
         move    a,x0
@@ -312,72 +297,71 @@ cbe2:
         mpy     x0,y1,a
         asl     #1,a,a
         move    a,x0
-        move    x0,b
+        tfr     x0,b            #>$0a3d71,y1
         move    x:(r7+$04),x0
-        move    #>$0a3d71,y1
+        mac     x0,y1,b         #>$7fffff,a
+        move    b,y1
+        move    x:(r7+$3c),x0
+        mac     -x0,y1,a
+        move    x:(r7+$04),x0
+        move    #>$266666,y1
+        mac     -x0,y1,a
+        move    a,x:(r7+$63)
+        move    x:(r7+$22),x0
+        move    #>$00c000,y1
+        mpy     x0,y1,a
+        move    a,x0
+        move    x:(r7+$01),y1
+        mpy     x0,y1,a
+        asl     #1,a,a
+        move    a,x0
+        tfr     x0,b            #>$008000,y1
+        move    x:(r7+$04),x0
         mac     x0,y1,b
         move    b,y1
         move    x:(r7+$3c),x0
-        mpy     x0,y1,b
-        move    #>$7fffff,a
-        sub     b,a
-        move    x:(r7+$04),x0
-        move    #>$266666,y1
-        mpy     x0,y1,b
-        sub     b,a
-        move    a,x:(r7+$63)
-; ---- the deck's figures: the drive, the hiss, the top, the bump, the swings
-        move    x:(r7+$27),a
-        add     #>$50,a
-        move    a1,n1
-        nop
-        move    x:(r1+n1),x0
-        move    x0,b
+        mpy     x0,y1,a
+        move    a,x:(r7+$3c)
+; ---- the deck's figures (r1 = r7 + $3f + DECK: x:(r1+$01) drift, $05 flutter, $09/$0d their rates, $11 drive,
+; $15 hiss, $19 top, $1d bump): the drive's target ($65), the hiss, the top, the bump, the swings
+        move    x:(r7+$27),n1
+        lua     (r7+$3f),r1
         move    x:(r7+$23),x0
+        move    (r1)+n1
         move    #>$3c0000,y1
+        move    x:(r1+$11),b
         mac     x0,y1,b
         move    x:(r7+$04),x0
         move    #>$140000,y1
         mac     x0,y1,b
-        move    b,x:(r7+$3f)
-        move    x:(r7+$27),a
-        add     #>$54,a
-        move    a1,n1
-        nop
-        move    x:(r1+n1),y1
+        move    b,x:(r7+$65)
+        move    x:(r1+$15),y1
         move    x:(r7+$24),x0
         mpy     x0,y1,a
         move    a,x0
         move    x:(r7+$01),y1
         mpy     x0,y1,a
         asl     #1,a,a
-        move    a,x0
-        move    x0,x:(r7+$1c)
+        move    a,x:(r7+$1c)
+; the top: DECK x TONE (1 - TONE x g x TONE_K, to x1) x wear (1 - wear x WEAR_HF, to y0)
         move    x:(r7+$2b),x0
-        move    x:(r7+$01),y1
         mpy     x0,y1,a
         asl     #1,a,a
         move    a,x0
-        move    #>$7fffff,a
         move    #>$600000,y1
-        mpy     x0,y1,b
-        sub     b,a
-        move    a,x:(r7+$3c)
         move    #>$7fffff,a
+        mac     -x0,y1,a
+        move    a,x1
         move    x:(r7+$04),x0
         move    #>$4ccccd,y1
-        mpy     x0,y1,b
-        sub     b,a
-        move    a,x:(r7+$3d)
-        move    x:(r7+$27),a
-        add     #>$58,a
-        move    a1,n1
-        nop
-        move    x:(r1+n1),x0
-        move    x:(r7+$3c),y1
+        move    #>$7fffff,a
+        mac     -x0,y1,a
+        move    a,y0
+        move    x:(r1+$19),x0
+        move    x1,y1
         mpy     x0,y1,a
         move    a,x0
-        move    x:(r7+$3d),y1
+        move    y0,y1
         mpy     x0,y1,a
         move    a,x0
 ; a dropout muffles before it dips: x f twice, f = the dropout gain without the level's sag
@@ -396,14 +380,13 @@ cbe2:
         mpy     x0,y1,a
         move    a,y1
         move    x:(r7+$61),x0
-        mpy     x0,y1,b
         move    #>$7fffff,a
-        sub     b,a
+        mac     -x0,y1,a
         move    a,y1
         move    x1,x0
         mpy     x0,y1,a
         move    a,x:(r7+$1a)
-; uneven heads: the right head's wear wanders ($69); its top less top x dull to $66, its level's loss dull x LVL_IMB to $6f
+; uneven heads: the right head's wear wanders ($69); its top less top x dull to $3f, its level's loss dull x LVL_IMB to $6f
         move    #>$000098,y1
         move    n7,x0
         mpy     x0,y1,a
@@ -413,21 +396,19 @@ cbe2:
         add     x0,a
         and     #>$7fffff,a
         move    a1,x:(r7+$69)
-        bsr     cbtr
+        bsr     cbtq
         move    #>$19999a,y1
         mpy     x0,y1,a
         add     #>$200000,a
         move    a,x0
         move    x:(r7+$04),y1
         mpy     x0,y1,b
-        move    b,x1
-        move    x1,y1
+        move    b,y1
         move    x:(r7+$1a),x0
-        mpy     x0,y1,b
-        move    x0,a
-        sub     b,a
-        move    a,x:(r7+$66)
-        move    x1,x0
+        tfr     x0,a
+        mac     -x0,y1,a
+        move    a,x:(r7+$3f)
+        move    y1,x0
         move    #>$266666,y1
         mpy     x0,y1,a
         move    a,x:(r7+$6f)
@@ -435,77 +416,37 @@ cbe2:
         move    x:(r7+$61),x0
         move    #>$533333,y1
         mpy     x0,y1,a
-        move    #>$2ccccd,x0
-        add     x0,a
+        add     #>$2ccccd,a
         move    a,y1
         move    x:(r7+$1c),x0
         mpy     x0,y1,a
         move    a,x:(r7+$1c)
-        move    x:(r7+$27),a
-        add     #>$5c,a
-        move    a1,n1
-        nop
-        move    x:(r1+n1),x0
-        move    x0,a
+        move    x:(r1+$1d),a
         move    x:(r7+$04),x0
         move    #>$266666,y1
-        mpy     x0,y1,b
-        sub     b,a
+        mac     -x0,y1,a
         move    a,x:(r7+$1b)
-        move    x:(r7+$27),a
-        add     #>$40,a
-        move    a1,n1
-        nop
-        move    x:(r1+n1),y1
+; the swings: drift's ($30, and half of it at $60) and flutter's ($31), each x g
+        move    x:(r1+$01),y1
         move    x:(r7+$21),x0
         mpy     x0,y1,a
         move    a,x0
         move    x:(r7+$01),y1
         mpy     x0,y1,a
         asl     #1,a,a
-        move    a,x0
-        move    x0,x:(r7+$30)
-        move    x:(r7+$27),a
-        add     #>$44,a
-        move    a1,n1
-        nop
-        move    x:(r1+n1),y1
+        move    a,x:(r7+$30)
+        asr     #1,a,a
+        move    a,x:(r7+$60)
+        move    x:(r1+$05),y1
         move    x:(r7+$22),x0
         mpy     x0,y1,a
         move    a,x0
         move    x:(r7+$01),y1
         mpy     x0,y1,a
         asl     #1,a,a
-        move    a,x0
-        move    x0,x:(r7+$31)
-; ---- nine random words, always in this order: wander L and R, a dropout's test, length and depth, a click's test and size, a glitch's test and kind
-        bsr     cbrn
-        move    x0,x:(r7+$32)
-        bsr     cbrn
-        move    x0,x:(r7+$33)
-        bsr     cbrn
-        move    x0,x:(r7+$34)
-        bsr     cbrn
-        move    x0,x:(r7+$35)
-        bsr     cbrn
-        move    x0,x:(r7+$36)
-        bsr     cbrn
-        move    x0,x:(r7+$37)
-        bsr     cbrn
-        move    x0,x:(r7+$38)
-        bsr     cbrn
-        move    x0,x:(r7+$39)
-        bsr     cbrn
-        move    x0,x:(r7+$3a)
-; and a crease's chance (its flicker, jitter and length share the click's size, a dropout's depth and its length)
-        bsr     cbrn
-        move    x0,x:(r7+$6d)
+        move    a,x:(r7+$31)
 ; ---- drift's and flutter's phases (by the call's length); each channel's wander a 256th of the way to a new random word
-        move    x:(r7+$27),a
-        add     #>$48,a
-        move    a1,n1
-        nop
-        move    x:(r1+n1),y1
+        move    x:(r1+$09),y1
         move    n7,x0
         mpy     x0,y1,a
         asr     #5,a,a
@@ -514,11 +455,7 @@ cbe2:
         add     x0,a
         and     #>$7fffff,a
         move    a1,x:(r7+$0a)
-        move    x:(r7+$27),a
-        add     #>$4c,a
-        move    a1,n1
-        nop
-        move    x:(r1+n1),y1
+        move    x:(r1+$0d),y1
         move    n7,x0
         mpy     x0,y1,a
         asr     #5,a,a
@@ -530,8 +467,6 @@ cbe2:
         move    x:(r7+$32),a
         sub     #>$400000,a
         asl     #1,a,a
-        move    a,x0
-        move    x0,a
         move    x:(r7+$0c),x0
         sub     x0,a
         asr     #8,a,a
@@ -540,106 +475,92 @@ cbe2:
         move    x:(r7+$33),a
         sub     #>$400000,a
         asl     #1,a,a
-        move    a,x0
-        move    x0,a
         move    x:(r7+$0d),x0
         sub     x0,a
         asr     #8,a,a
         add     x0,a
         move    a1,x:(r7+$0d)
-; WIDE: the right channel's phase offset, its wander between left's and its own, the hiccup settling
-        move    x:(r7+$28),x0
-        move    #>$200000,y1
+; WIDE: the right channel's phase offset ($3d), its wander between left's and its own ($64), the hiccup settling;
+; the hiccup, the pinch roller's bump and the tape's centre D0 to $3c
+        move    x:(r7+$28),y1
+        move    #>$200000,x0
         mpy     x0,y1,a
         move    a1,x:(r7+$3d)
         move    x:(r7+$0d),a
         move    x:(r7+$0c),x1
         sub     x1,a
         move    a,x0
-        move    x:(r7+$28),y1
         mpy     x0,y1,a
         add     x1,a
-        move    a,x:(r7+$3e)
-        move    x:(r7+$67),a
-        move    x:(r7+$1f),x0
-        sub     x0,a
-        asr     #4,a,a
-        add     x0,a
-        move    a1,x:(r7+$1f)
+        move    a,x:(r7+$64)
         move    x:(r7+$67),x0
-        move    #>$6ccccd,y1
-        mpy     x0,y1,a
-        move    a,x:(r7+$67)
-        move    x:(r7+$1f),a
-        move    x:(r7+$3b),x0
-        add     x0,a
-        move    a,x:(r7+$3b)
+        move    x:(r7+$1f),y0
+        tfr     x0,a            #>$6ccccd,y1
+        sub     y0,a
+        asr     #4,a,a
+        add     y0,a
+        move    a1,x:(r7+$1f)
+        mpy     x0,y1,b
+        move    b,x:(r7+$67)
+        move    x:(r7+$3c),x1
+        add     x1,a
+        add     #>$100000,a
+        move    a1,x:(r7+$3c)
 ; a crease passing: both tops flicker (x 1 - a random word x CR_HF), the head jitters (a random word x CR_D)
         move    x:(r7+$6a),a
         tst     a
         ble     cbk1
         move    x:(r7+$38),x0
         move    #>$666666,y1
-        mpy     x0,y1,b
         move    #>$7fffff,a
-        sub     b,a
+        mac     -x0,y1,a
         move    a,y1
         move    x:(r7+$1a),x0
         mpy     x0,y1,a
         move    a,x:(r7+$1a)
-        move    x:(r7+$66),x0
+        move    x:(r7+$3f),x0
         mpy     x0,y1,a
-        move    a,x:(r7+$66)
+        move    a,x:(r7+$3f)
         move    x:(r7+$36),a
         sub     #>$400000,a
         asl     #1,a,a
         move    a,x0
         move    #>$001800,y1
         mpy     x0,y1,a
-        move    x:(r7+$3b),x0
+        move    x:(r7+$3c),x0
         add     x0,a
-        move    a,x:(r7+$3b)
+        move    a,x:(r7+$3c)
 cbk1:
 ; ---- left's head target, clamped, and its step a sample (a 16th of the way)
         move    x:(r7+$0a),a
         bsr     cbsn
         move    x:(r7+$30),y1
         mpy     x0,y1,b
-        move    x:(r7+$30),a
-        asr     #1,a,a
-        move    a,y1
+        move    x:(r7+$60),y1
         move    x:(r7+$0c),x0
         mac     x0,y1,b
         move    x:(r7+$0b),a
-        bsr     cbtr
+        bsr     cbtq
         move    x:(r7+$31),y1
         mac     x0,y1,b
-        move    x:(r7+$3b),x0
-        move    x0,a
-        add     a,b
-        move    #>$100000,x0
-        move    x0,a
-        add     a,b
-        move    b,x1
-        move    x1,a
+        move    x:(r7+$3c),x0
+        add     x0,b
         move    #>$1fd000,x0
-        cmp     x0,a
-        tgt     x0,a
+        cmp     x0,b
+        tgt     x0,b
         move    #>$002000,x0
-        cmp     x0,a
-        tlt     x0,a
+        cmp     x0,b
+        tlt     x0,b
         move    x:(r7+$06),x0
-        sub     x0,a
-        asr     #4,a,a
-        move    a,x1
-        move    x1,a
+        sub     x0,b
+        asr     #4,b,b
         move    #>246,x0
-        cmp     x0,a
-        tgt     x0,a
+        cmp     x0,b
+        tgt     x0,b
         move    #>$ffff0a,x0
-        cmp     x0,a
-        tlt     x0,a
-        move    a,x:(r7+$08)
+        cmp     x0,b
+        tlt     x0,b
+        move    b,x:(r7+$08)
 ; ---- right's head target, clamped, and its step a sample (a 16th of the way)
         move    x:(r7+$0a),a
         move    x:(r7+$3d),x0
@@ -647,10 +568,8 @@ cbk1:
         bsr     cbsn
         move    x:(r7+$30),y1
         mpy     x0,y1,b
-        move    x:(r7+$30),a
-        asr     #1,a,a
-        move    a,y1
-        move    x:(r7+$3e),x0
+        move    x:(r7+$60),y1
+        move    x:(r7+$64),x0
         mac     x0,y1,b
         move    x:(r7+$0b),a
         move    x:(r7+$3d),x0
@@ -659,38 +578,29 @@ cbk1:
         bsr     cbtr
         move    x:(r7+$31),y1
         mac     x0,y1,b
-        move    x:(r7+$3b),x0
-        move    x0,a
-        add     a,b
+        move    x:(r7+$3c),x0
+        add     x0,b
         move    x:(r7+$28),x0
         move    #>$003000,y1
         mpy     x0,y1,a
         move    a,x0
-        move    x0,a
-        add     a,b
-        move    #>$100000,x0
-        move    x0,a
-        add     a,b
-        move    b,x1
-        move    x1,a
+        add     x0,b
         move    #>$1fd000,x0
-        cmp     x0,a
-        tgt     x0,a
+        cmp     x0,b
+        tgt     x0,b
         move    #>$002000,x0
-        cmp     x0,a
-        tlt     x0,a
+        cmp     x0,b
+        tlt     x0,b
         move    x:(r7+$07),x0
-        sub     x0,a
-        asr     #4,a,a
-        move    a,x1
-        move    x1,a
+        sub     x0,b
+        asr     #4,b,b
         move    #>246,x0
-        cmp     x0,a
-        tgt     x0,a
+        cmp     x0,b
+        tgt     x0,b
         move    #>$ffff0a,x0
-        cmp     x0,a
-        tlt     x0,a
-        move    a,x:(r7+$09)
+        cmp     x0,b
+        tlt     x0,b
+        move    b,x:(r7+$09)
 ; ---- a dropout: one under way counts down, else GAPS (x wear) may start one
         move    x:(r7+$1d),a
         tst     a
@@ -708,9 +618,8 @@ cbk1:
 cbg1:
         move    x:(r7+$25),x0
         move    x0,y1
-        mpy     x0,y1,a
+        mpy     x0,y1,a         #>$008000,y1
         move    a,x0
-        move    #>$008000,y1
         mpy     x0,y1,a
         move    a,x0
         move    x:(r7+$01),y1
@@ -729,17 +638,15 @@ cbg1:
         move    a1,x:(r7+$1d)
         move    x:(r7+$36),x0
         move    #>$600000,y1
-        mpy     x0,y1,b
         move    #>$7fffff,a
-        sub     b,a
+        mac     -x0,y1,a
         move    a,x:(r7+$1e)
 cbg3:
 ; ---- a glitch (GLCH x wear): a speed hiccup, or (none under way) a lost head contact
         move    x:(r7+$2a),x0
         move    x0,y1
-        mpy     x0,y1,a
+        mpy     x0,y1,a         #>$004000,y1
         move    a,x0
-        move    #>$004000,y1
         mpy     x0,y1,a
         move    a,x0
         move    x:(r7+$01),y1
@@ -778,9 +685,8 @@ cbg6:
 ; ---- a click (DUST x wear): its size a random word x DUST's loudest
         move    x:(r7+$29),x0
         move    x0,y1
-        mpy     x0,y1,a
+        mpy     x0,y1,a         #>$010000,y1
         move    a,x0
-        move    #>$010000,y1
         mpy     x0,y1,a
         move    a,x0
         move    x:(r7+$01),y1
@@ -816,16 +722,15 @@ cbg7:
 cbk2:
         move    x:(r7+$25),x0
         move    x0,y1
-        mpy     x0,y1,a
+        mpy     x0,y1,a         #>$004000,y1
         move    a,x0
-        move    #>$004000,y1
         mpy     x0,y1,a
         move    a,x0
         move    x:(r7+$01),y1
         mpy     x0,y1,a
         asl     #1,a,a
         move    a,x0
-        move    x:(r7+$6d),a
+        move    x:(r7+$3b),a
         cmp     x0,a
         bge     cbk3
         move    x:(r7+$35),x0
@@ -837,18 +742,18 @@ cbk2:
         move    a1,x:(r7+$6a)
 cbk3:
 ; ---- the runs: the first call snaps them; then the drive and MIX walk a 16th of the way a call, the dropout gain
-; (x the level) a 32nd, a lost contact a quarter
+; (x the level) a 512th, a lost contact a 64th; the right head's gain its own level's
         move    x:(r7+$2e),a
         tst     a
         bne     cbf1
-        move    x:(r7+$3f),x0
+        move    x:(r7+$65),x0
         move    x0,x:(r7+$12)
         move    x:(r7+$26),x0
         move    x0,x:(r7+$16)
         move    #>$1,x0
         move    x0,x:(r7+$2e)
 cbf1:
-        move    x:(r7+$3f),a
+        move    x:(r7+$65),a
         move    x:(r7+$12),x0
         sub     x0,a
         asr     #4,a,a
@@ -857,7 +762,6 @@ cbf1:
         move    x:(r7+$63),y1
         mpy     x0,y1,a
         move    a,x1
-        move    x1,a
         move    x:(r7+$14),x0
         sub     x0,a
         move    x:(r7+$1e),b
@@ -870,14 +774,10 @@ cbf2:
         move    a,x:(r7+$15)
         move    x:(r7+$6f),y1
         move    x1,x0
-        mpy     x0,y1,b
-        move    x1,a
-        sub     b,a
-        move    a,x1
-        move    x1,a
+        tfr     x1,a
+        mac     -x0,y1,a
         move    x:(r7+$20),x0
         sub     x0,a
-        move    x:(r7+$1e),b
         move    #>$0ccccd,y1
         cmp     y1,b
         beq     cbf3
@@ -890,86 +790,89 @@ cbf3:
         sub     x0,a
         asr     #4,a,a
         move    a,x:(r7+$17)
-; for the samples, at a short offset: the right head's top ($3f; $3d holds its gain's step)
-        move    x:(r7+$66),x0
-        move    x0,x:(r7+$3f)
 ; ---- a filter state or click within SNAP of zero is zero (truncation would hold it a few LSB off)
+        move    #>64,x0
+        move    #0,y0
         move    x:(r7+$0e),a
         abs     a
-        move    #>64,x0
         cmp     x0,a
         bgt     cbn0
-        clr     a
-        move    a,x:(r7+$0e)
+        move    y0,x:(r7+$0e)
 cbn0:
         move    x:(r7+$0f),a
         abs     a
-        move    #>64,x0
         cmp     x0,a
         bgt     cbn1
-        clr     a
-        move    a,x:(r7+$0f)
+        move    y0,x:(r7+$0f)
 cbn1:
         move    x:(r7+$10),a
         abs     a
-        move    #>64,x0
         cmp     x0,a
         bgt     cbn2
-        clr     a
-        move    a,x:(r7+$10)
+        move    y0,x:(r7+$10)
 cbn2:
         move    x:(r7+$11),a
         abs     a
-        move    #>64,x0
         cmp     x0,a
         bgt     cbn3
-        clr     a
-        move    a,x:(r7+$11)
+        move    y0,x:(r7+$11)
 cbn3:
         move    x:(r7+$18),a
         abs     a
-        move    #>64,x0
         cmp     x0,a
         bgt     cbn4
-        clr     a
-        move    a,x:(r7+$18)
+        move    y0,x:(r7+$18)
 cbn4:
-; ---- the samples: straight-line
+; ---- the samples: straight-line. r5 the tape at the writer (m5 = $3ff), r4 = r5 + $200 (right's writer), r2 = r5 - $100
+; and r3 = r5 + $100 (the dry, 256 behind each), each stepped by its one access a sample; r1 (m1 = $3ff) the head.
+; y1 and y0 carry the LCG's A and C into each sample (loaded with the right channel's last two instructions).
         move    x:(r7+$02),r5
         move    #>$3ff,m5
-        do      n7,>cbsl
-; the hiss: one LCG step, v = v x A + C; its low word left's noise, its high word right's
-        move    x:(r7+$03),x0
+        move    #>$300,n5
+        move    #>$3ff,m1
+        move    #>$3ff,m2
+        lua     (r5)+n5,r2
+        move    #>$100,n5
+        move    #>$3ff,m3
+        move    #>$3ff,m4
+        lua     (r5)+n5,r3
+        move    #>$200,n5
         move    #>$19660d,y1
-        mpy     x0,y1,a
-        asr     #1,a,a
-        move    a0,x0
-        move    x0,b
-        add     #>$6ef35f,b
-        move    b1,x:(r7+$3b)
-        move    b1,x0
-        mpy     x0,y1,a
-        asr     #1,a,a
-        move    a0,x0
-        move    x0,b
-        add     #>$6ef35f,b
-        move    b1,x:(r7+$03)
-; softened: each noise word averaged with the last (left to $30, right to $31)
-        move    x:(r7+$3b),a
-        move    x:(r7+$19),x0
-        add     x0,a
-        asr     #1,a,a
-        move    a1,x:(r7+$30)
-        move    x:(r7+$3b),x0
-        move    x0,x:(r7+$19)
-        move    x:(r7+$03),a
-        move    x:(r7+$2f),x0
-        add     x0,a
-        asr     #1,a,a
-        move    a1,x:(r7+$31)
+        move    #>$6ef35f,y0
+        lua     (r5)+n5,r4
+        do      n7,>cbsl
+; the hiss: two LCG steps, v = v x A + C (the low word): left's word to x1, right's to y0 and $03; the click falls
         move    x:(r7+$03),x0
-        move    x0,x:(r7+$2f)
-; the drive, the dropout gain and MIX step; the click falls
+        mpy     x0,y1,a
+        asr     #1,a,a
+        move    a0,b
+        add     y0,b
+        move    b1,x0
+        mpy     x0,y1,a         x0,x1
+        asr     #1,a,a
+        move    a0,b
+        add     y0,b            #>$4ccccd,y1
+        move    b1,x:(r7+$03)
+        move    x:(r7+$18),x0
+        mpy     x0,y1,a         b1,y0
+        move    a,x:(r7+$18)
+; softened (each word averaged with the last), x the hiss level, plus the click: left's to $3b, right's to $3c
+        move    x:(r7+$19),b
+        add     x1,b
+        move    x1,x:(r7+$19)
+        asr     b               a,x1
+        tfr     x1,a            b1,x0
+        move    x:(r7+$1c),y1
+        mac     x0,y1,a
+        move    a1,x:(r7+$3b)
+        move    x:(r7+$2f),b
+        add     y0,b
+        move    y0,x:(r7+$2f)
+        asr     b
+        tfr     x1,a            b1,x0
+        mac     x0,y1,a
+        move    a1,x:(r7+$3c)
+; the drive, the dropout gains and MIX step
         move    x:(r7+$12),a
         move    x:(r7+$13),x0
         add     x0,a
@@ -986,89 +889,61 @@ cbn4:
         move    x:(r7+$3d),x0
         add     x0,a
         move    a,x:(r7+$20)
-        move    x:(r7+$18),x0
-        move    #>$4ccccd,y1
-        mpy     x0,y1,a
-        move    a,x:(r7+$18)
-; ---- left: onto the tape at +0; the dry 256 behind; the head at d (Q11.12), read between its two samples
-        move    x:(r0),a
-        move    #>$000000,n5
-        nop
-        move    a,y:(r5+n5)
-        abs     a
-        asr     #1,a,a
-        move    x:(r7+$60),x0
-        cmp     x0,a
-        tlt     x0,a
-        move    a1,x:(r7+$60)
-        move    #>$ffff00,n5
-        nop
-        move    y:(r5+n5),a
-        move    a,x:(r7+$3c)
+; onto the tape (left at r5, right at r4) and the call's loudest input, either channel, halved ($3e)
+        move    x:(r0)+,a
+        abs     a               a,y:(r5)+
+        move    x:(r0)-,b
+        abs     b               b,y:(r4)+
+        asr     a
+        asr     b
+        max     a,b
+        move    x:(r7+$3e),x0
+        cmp     x0,b
+        tlt     x0,b
+        move    b1,x:(r7+$3e)
+; ---- left: the head at d (Q11.12), read between its two samples (r5 is one past the writer now)
         move    x:(r7+$06),a
         move    x:(r7+$08),x0
-        add     x0,a
+        add     x0,a            #>$ffefff,b
         move    a,x:(r7+$06)
-        move    a,b
+        sub     a,b             #>$fff,x0
         asr     #12,b,b
-        and     #>$fff,a
+        and     x0,a            b1,n5
         asl     #11,a,a
+        lua     (r5)+n5,r1
         move    a1,y1
-        move    b1,x0
-        move    #>$000000,b
-        sub     x0,b
-        move    b1,n5
-        nop
-        move    y:(r5+n5),x1
-        sub     #>$1,b
-        move    b1,n5
-        nop
-        move    y:(r5+n5),a
+        move    y:(r1)+,a
+        move    y:(r1),x1
         sub     x1,a
         move    a,x0
         mpy     x0,y1,a
         add     x1,a
         move    a1,x0
-; the drive (x 4) and the tape's cubic, a - a^3 / 3
+; the drive (x 4) and the tape's cubic, a - a^3 / 3; hiss and crackle on the tape
         move    x:(r7+$12),y1
         mpy     x0,y1,a
         asl     #2,a,a
         move    a,x0
-        move    x0,y1
+        tfr     x0,b            x0,y1
         mpy     x0,y1,a
         move    a,y1
-        mpy     x0,y1,a
-        move    a,x1
-        move    x0,b
-        move    x1,x0
-        move    #>$2aaaab,y1
-        mpy     x0,y1,a
-        sub     a,b
-        move    b,x0
-; hiss and crackle on the tape
-        move    x0,b
-        move    x:(r7+$30),x0
-        move    x:(r7+$1c),y1
-        mpy     x0,y1,a
-        add     a,b
-        move    x:(r7+$18),a
-        add     a,b
-        move    b,x0
-; playback's top (a one-pole low-pass), then the head bump
-        move    x0,a
-        move    x:(r7+$0e),x1
-        sub     x1,a
+        mpy     x0,y1,a         #>$2aaaab,y1
         move    a,x0
+        mac     -x0,y1,b
+        move    x:(r7+$3b),x1
+        add     x1,b
+; playback's top (a one-pole low-pass), then the head bump
+        move    x:(r7+$0e),x1
+        sub     x1,b
+        move    b,x0
         move    x:(r7+$1a),y1
         mpy     x0,y1,a
         add     x1,a
         move    a1,x:(r7+$0e)
         move    a1,x1
-        move    x1,a
         move    x:(r7+$10),y0
-        sub     y0,a
+        sub     y0,a            #>$01fd8c,y1
         move    a,x0
-        move    #>$01fd8c,y1
         mpy     x0,y1,a
         add     y0,a
         move    a1,x:(r7+$10)
@@ -1077,97 +952,58 @@ cbn4:
         mpy     x0,y1,a
         add     x1,a
         move    a,x0
-; dropouts, then MIX against the dry
+; dropouts, then MIX against the dry (256 behind)
         move    x:(r7+$14),y1
-        mpy     x0,y1,a
-        move    a,x0
-        move    x0,a
-        move    x:(r7+$3c),x1
+        mpy     x0,y1,a         y:(r2)+,x1
         sub     x1,a
         move    a,x0
         move    x:(r7+$16),y1
         mpy     x0,y1,a
         add     x1,a
         move    a,x:(r0)+
-; ---- right: onto the tape at +512; the dry 256 behind; the head at d (Q11.12), read between its two samples
-        move    x:(r0),a
-        move    #>$000200,n5
-        nop
-        move    a,y:(r5+n5)
-        abs     a
-        asr     #1,a,a
-        move    x:(r7+$60),x0
-        cmp     x0,a
-        tlt     x0,a
-        move    a1,x:(r7+$60)
-        move    #>$000100,n5
-        nop
-        move    y:(r5+n5),a
-        move    a,x:(r7+$3c)
+; ---- right: the head at d behind +512
         move    x:(r7+$07),a
         move    x:(r7+$09),x0
-        add     x0,a
+        add     x0,a            #>$1fefff,b
         move    a,x:(r7+$07)
-        move    a,b
+        sub     a,b             #>$fff,x0
         asr     #12,b,b
-        and     #>$fff,a
+        and     x0,a            b1,n5
         asl     #11,a,a
+        lua     (r5)+n5,r1
         move    a1,y1
-        move    b1,x0
-        move    #>$000200,b
-        sub     x0,b
-        move    b1,n5
-        nop
-        move    y:(r5+n5),x1
-        sub     #>$1,b
-        move    b1,n5
-        nop
-        move    y:(r5+n5),a
+        move    y:(r1)+,a
+        move    y:(r1),x1
         sub     x1,a
         move    a,x0
         mpy     x0,y1,a
         add     x1,a
         move    a1,x0
-; the drive (x 4) and the tape's cubic, a - a^3 / 3
+; the drive (x 4) and the tape's cubic, a - a^3 / 3; hiss and crackle on the tape
         move    x:(r7+$12),y1
         mpy     x0,y1,a
         asl     #2,a,a
         move    a,x0
-        move    x0,y1
+        tfr     x0,b            x0,y1
         mpy     x0,y1,a
         move    a,y1
-        mpy     x0,y1,a
-        move    a,x1
-        move    x0,b
-        move    x1,x0
-        move    #>$2aaaab,y1
-        mpy     x0,y1,a
-        sub     a,b
-        move    b,x0
-; hiss and crackle on the tape
-        move    x0,b
-        move    x:(r7+$31),x0
-        move    x:(r7+$1c),y1
-        mpy     x0,y1,a
-        add     a,b
-        move    x:(r7+$18),a
-        add     a,b
-        move    b,x0
-; playback's top (a one-pole low-pass), then the head bump
-        move    x0,a
-        move    x:(r7+$0f),x1
-        sub     x1,a
+        mpy     x0,y1,a         #>$2aaaab,y1
         move    a,x0
+        mac     -x0,y1,b
+        move    x:(r7+$3c),x1
+        add     x1,b
+; playback's top (a one-pole low-pass), then the head bump
+        move    x:(r7+$0f),x1
+        sub     x1,b
+        move    b,x0
         move    x:(r7+$3f),y1
         mpy     x0,y1,a
         add     x1,a
         move    a1,x:(r7+$0f)
         move    a1,x1
-        move    x1,a
         move    x:(r7+$11),y0
-        sub     y0,a
+        sub     y0,a            #>$01fd8c,y1
         move    a,x0
-        move    #>$01fd8c,y1
         mpy     x0,y1,a
         add     y0,a
         move    a1,x:(r7+$11)
@@ -1176,48 +1012,43 @@ cbn4:
         mpy     x0,y1,a
         add     x1,a
         move    a,x0
-; dropouts, then MIX against the dry
+; dropouts, then MIX against the dry; the last two load the next sample's LCG constants
         move    x:(r7+$20),y1
-        mpy     x0,y1,a
-        move    a,x0
-        move    x0,a
-        move    x:(r7+$3c),x1
-        sub     x1,a
+        mpy     x0,y1,a         y:(r3)+,x1
+        sub     x1,a            #>$6ef35f,y0
         move    a,x0
         move    x:(r7+$16),y1
         mpy     x0,y1,a
-        add     x1,a
+        add     x1,a            #>$19660d,y1
         move    a,x:(r0)+
-        move    (r5)+
 cbsl:
         nop
         move    r5,x:(r7+$02)
-; Back to linear addressing, as the code after us expects: m5 held the ring's modulus.
+; Back to linear addressing, as the code after us expects: m1-m5 held the ring's modulus.
 cbzz:
+        move    #>$ffffff,m1
+        move    #>$ffffff,m2
+        move    #>$ffffff,m3
+        move    #>$ffffff,m4
         move    #>$ffffff,m5
         rts
 
-; x0 = a sine of the phase a1 (Q23 cycles): the triangle t, then t + t/2 - t^3/2.
+; x0 = a sine of the phase a1 (Q23 cycles): the triangle t, then t + t/2 - t^3/2 (b is used).
 cbsn:
         bsr     cbtr
-        move    x0,y1
+        tfr     x0,b            x0,y1
         mpy     x0,y1,a
         move    a,y1
-        mpy     x0,y1,a
-        move    a,x1
-        move    #>$400000,y1
-        mpy     x0,y1,b
-        move    x0,a
-        add     b,a
-        move    x1,x0
-        mpy     x0,y1,b
-        sub     b,a
-        move    a,x0
+        mpy     x0,y1,a         #>$400000,y1
+        mac     x0,y1,b         a,x0
+        mac     -x0,y1,b
+        move    b,x0
         rts
 
-; x0 = a triangle of the phase a1 (Q23 cycles), -1 .. 1.
+; x0 = a triangle of the phase a1 (Q23 cycles), -1 .. 1; cbtq takes a phase already within $7fffff.
 cbtr:
         and     #>$7fffff,a
+cbtq:
         move    a1,x0
         move    #>$400000,x1
         cmp     x1,a
@@ -1231,17 +1062,4 @@ cbt1:
         sub     x0,a
         asl     #2,a,a
         move    a,x0
-        rts
-
-; x0 = the next random word (23 bits).
-cbrn:
-        move    x:(r7+$05),a
-        lsr     a
-        bcc     cbrc
-        move    #>$e10000,x0
-        eor     x0,a
-cbrc:
-        move    a1,x:(r7+$05)
-        and     #>$7fffff,a
-        move    a1,x0
         rts
