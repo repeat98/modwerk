@@ -7088,7 +7088,7 @@
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package 192662ab (ABI 6): 2,142 program words on each DSP core it runs on; 130 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance (the capture ring, then the two BLUR lines in its last 1,022 words), stopping short of Sidechain Compressor's key window; 1,196 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
+          "conditions": "The USB package 808a2cdb (ABI 6): 1,815 program words on each DSP core it runs on; 130 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance (the capture ring, then the two BLUR lines in its last 1,022 words), stopping short of Sidechain Compressor's key window; 1,196 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
           "source": "TESTING.md"
         },
         "processing": {
@@ -7117,7 +7117,7 @@
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "2,142 program words once a core, 130 state words and a 15,870-word FX2 delay buffer per instance (the slot's own stock buffer, reused), 1,196 bytes of ColdFire code and data.",
+            "rationale": "1,815 program words once a core, 130 state words and a 15,870-word FX2 delay buffer per instance (the slot's own stock buffer, reused), 1,196 bytes of ColdFire code and data.",
             "source": "TESTING.md"
           }
         },
@@ -7235,13 +7235,13 @@
             "limitations": [
               "Not run: beside every other module on the unit; module:doctor judges its compatibility with every module.",
               "Not run: an emulator rehearsal.",
-              "Not done on 808a2cdb: every control and screen by hand; the screens were captured on package 7ee24439 and no control or label changed since.",
-              "Not recorded: MAIN and CUE over USB on 808a2cdb; dropouts were checked by frame timing (late entries, skipped frames, stalls).",
+              "Done on 808a2cdb (step 11, 6 December 2026): every control by hand on T1, T2 and T5 at once, every knob at its end on CLOUD, ORBIT and SPARK, SHAP swept end to end; the main and setup pages match the README (the screens were captured on package 7ee24439; no control or label changed since).",
+              "MAIN recorded over USB on 808a2cdb (12 s and 40 s while the controls moved): no gap; CUE not judged, as nothing in the test Part is sent to it.",
               "Not heard on 808a2cdb: the author waived listening for the cost pass; its engine's output is bit for bit 192662ab's in dsp_host (verify.py, TESTING.md).",
               "Not run on the unit: TIME 1/2 below 42 BPM (the 32-chunk path); verify.py holds it at 30 BPM in dsp_host.",
               "Not tested: MIDI, scenes and recording with it, beyond the soak's program changes, scenes and crossfader.",
               "Not tested beside Sidechain Compressor on the unit; the ring stops short of its key window by design.",
-              "Not yet done on 808a2cdb: the Keep, a Part reload and a power cycle (done by the author on 192662ab)."
+              "Done on 808a2cdb, as reported by the author (6 December 2026): the Keep on the flashed base, a Part save and reload and a power cycle: \"everything survived\"."
             ],
             "report": "TESTING.md"
           }
