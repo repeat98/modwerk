@@ -12,7 +12,7 @@ import reference as R  # noqa: E402
 KC, SEG, IL, IR, NZ, GG, OFF, WORD, F, NFT, TMPL, TMPR, GG2, R1T = (0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25,
                                                                     0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b)
 T1, AFL = 0x39, 0x3a
-STATE_WORDS = 0x3b
+STATE_WORDS = 0x3d
 
 
 def h(v):
@@ -114,10 +114,16 @@ def trig_and_segments():
     s += L(f"move    {X(R.FX1)},b", "tst     b", "move    x:(r6+$12),a", "beq     tkw1", "move    x:(r6+$18),a")
     s += "tkw1:\n" + L(f"move    a1,{X(WORD)}", "and     #>$f,a", f"move    {X(AFL)},b", "tst     b", "beq     tkw2", "move    #>$10,b",
                       "move    n7,x0", "sub     x0,b", "move    b1,x0", "sub     x0,a")
-    s += "tkw2:\n" + L(f"move    a1,{X(OFF)}",
-                      f"move    {X(WORD)},a", f"and     #>{h(R.TRIG)},a", "beq     tkno", f"move    {X(OFF)},a", "tst     a",
-                      "blt     tkno", "move    n7,x0", "cmp     x0,a", "bge     tkno", "tst     a", "beq     tkt0",
-                      f"move    a1,{X(SEG)}", "bsr     tksg")
+    s += "tkw2:\n" + L(f"move    a1,{X(OFF)}")
+    s += "; a trig fires once: at its sample in this call, at once when past, at the next call's start when later\n"
+    s += L(f"move    {X(WORD)},a", f"and     #>{h(R.TRIG)},a", "bne     tkb1", "clr     a", f"move    a,{X(R.LATCH)}",
+           f"move    {X(R.PEND)},a", "tst     a", "beq     tkno", "clr     b", f"move    b,{X(R.PEND)}", f"move    b,{X(OFF)}",
+           "bra     tkfi")
+    s += "tkb1:\n" + L(f"move    {X(R.LATCH)},a", "tst     a", "bne     tkno", f"move    {X(OFF)},a", "clr     b", "tst     a",
+                      "tlt     b,a", f"move    a1,{X(OFF)}", "move    n7,x0", "cmp     x0,a", "blt     tkfr", "move    #>$1,x0",
+                      f"move    x0,{X(R.PEND)}", "bra     tkno")
+    s += "tkfr:\n" + L("move    #>$1,x0", f"move    x0,{X(R.LATCH)}", "clr     b", f"move    b,{X(R.PEND)}")
+    s += "tkfi:\n" + L(f"move    {X(OFF)},a", "tst     a", "beq     tkt0", f"move    a1,{X(SEG)}", "bsr     tksg")
     s += "tkt0:\n" + L("bsr     tktr", "move    n7,a", f"move    {X(OFF)},x0", "sub     x0,a", f"move    a1,{X(SEG)}", "bsr     tksg",
                       "rts")
     s += "tkno:\n" + L("move    n7,x0", f"move    x0,{X(SEG)}", "bsr     tksg", "rts")

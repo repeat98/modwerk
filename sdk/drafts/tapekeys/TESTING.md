@@ -98,5 +98,12 @@ falls outside its call and is missed; the note runs out once and stays silent, a
 Fixed: each call now places the trig by itself, from the dispatcher's a flag (a = 0: the block's first sub-block, from
 frame 0; a = 1: the block's last frames, from 16 - n7), so nothing carries from call to call; a call with no frames
 returns at once. test_reference.py: a block whose a = 0 call never came still finds its trig and the later ones; an
-empty call. verify.py: every gate passes again, bit for bit. Not yet tested on a unit.
+empty call. verify.py: every gate passes again, bit for bit.
+
+The author tried that build (e5fb1d2c) in a RAM trial: it still cut out ("something is definitely wrong, but I can't
+pinpoint it. Volume keeps cutting out"). Next suspect: the trig bit in only one of the block's two calls (the
+finding says it is set in the trig's frame, not in which call), so a trig landing mid-block was missed by both
+builds. Fixed: a latch fires each trig once, whichever calls carry its bit: at its sample in its call, at once when
+already past, at the next call's start when it lands after this call. test_reference.py 24 pass (the bit in the first
+call only, in the second only; one firing while the bit stays); verify.py bit for bit. Not yet tested on a unit.
 

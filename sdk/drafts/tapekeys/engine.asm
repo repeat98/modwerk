@@ -20,14 +20,14 @@
 ; MECH r6+4, MIX r6+5; END slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
 ; CLIK slot 8 (r6+$d bits 16-23).
 ;
-; State (X, offsets from r7; init clears $00..$3a): see reference.py. Every
+; State (X, offsets from r7; init clears $00..$3c): see reference.py. Every
 ; product is the signed mpy/mac x0,y1 form; labels are tk and two characters.
 ; CYCLES_FORWARD_BRANCHES
 init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
-        do      #$3b,>tki0
+        do      #$3d,>tki0
         move    a,x:(r5)+
 tki0:
         nop
@@ -184,15 +184,41 @@ tkw1:
         sub     x0,a
 tkw2:
         move    a1,x:(r7+$24)
+; a trig fires once: at its sample in this call, at once when past, at the next call's start when later
         move    x:(r7+$25),a
         and     #>$008000,a
-        beq     tkno
-        move    x:(r7+$24),a
+        bne     tkb1
+        clr     a
+        move    a,x:(r7+$3b)
+        move    x:(r7+$3c),a
         tst     a
-        blt     tkno
+        beq     tkno
+        clr     b
+        move    b,x:(r7+$3c)
+        move    b,x:(r7+$24)
+        bra     tkfi
+tkb1:
+        move    x:(r7+$3b),a
+        tst     a
+        bne     tkno
+        move    x:(r7+$24),a
+        clr     b
+        tst     a
+        tlt     b,a
+        move    a1,x:(r7+$24)
         move    n7,x0
         cmp     x0,a
-        bge     tkno
+        blt     tkfr
+        move    #>$1,x0
+        move    x0,x:(r7+$3c)
+        bra     tkno
+tkfr:
+        move    #>$1,x0
+        move    x0,x:(r7+$3b)
+        clr     b
+        move    b,x:(r7+$3c)
+tkfi:
+        move    x:(r7+$24),a
         tst     a
         beq     tkt0
         move    a1,x:(r7+$1f)

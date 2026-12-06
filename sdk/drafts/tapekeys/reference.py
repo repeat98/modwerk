@@ -122,7 +122,8 @@ def wave(t):
 BASE, FX1, W, D, O, G, ENV, TGT, STARTED, CNT, TH, HL, TL, FL, FR, LVL, NOISE, POS = range(18)
 TS, KS, KE, KT, NKT, HM, TM, MX, DRY, G0, SPR, TAPE = range(0x12, 0x1e)
 RM, TL2, TA, HP, CP, TK, TK2, THR, WD, HUM, TKL, CM, TLV = range(0x2c, 0x39)
-STATE = 0x39
+LATCH, PEND = 0x3b, 0x3c
+STATE = 0x3d
 
 
 class Model:
@@ -249,9 +250,23 @@ class Model:
             return []
         self.knobs(p)
         word = p.get(0x18 if x[FX1] else 0x12, 0)
-        off = (word & 15) - (0 if first else 16 - n)
+        # A trig fires once, whichever calls carry its bit: at its sample when it lands in this call, at once when it
+        # is already past, and at the next call's start when it lands after this one (that call may not carry it).
+        fire = None
+        if word & TRIG:
+            if not x[LATCH]:
+                off = max((word & 15) - (0 if first else 16 - n), 0)
+                if off < n:
+                    fire, x[LATCH], x[PEND] = off, 1, 0
+                else:
+                    x[PEND] = 1
+        else:
+            x[LATCH] = 0
+            if x[PEND]:
+                fire, x[PEND] = 0, 0
         out = []
-        if word & TRIG and 0 <= off < n:
+        if fire is not None:
+            off = fire
             if off:
                 self.segment(frames[:off], out)
             self.trig()

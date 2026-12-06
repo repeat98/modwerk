@@ -89,6 +89,30 @@ class Notes(unittest.TestCase):
         self.assertEqual(m.x[R.STARTED], 1)
         self.assertGreater(rms([v[0] for v in out[303 * 16 + 400:303 * 16 + 4000]]), 0.1)   # the trig at block 303 heard
 
+    def test_trig_bit_in_one_call_only(self):
+        # the bit only in the block's first call, its sample in the second: the trig still fires, at the second's start
+        for first_only in (True, False):
+            m = R.Model()
+            x = tone(220, 16 * 300)
+            k = knobs(swel=0, gtup=0, sprd=0, mech=0, clik=0, tape=0)
+            for blk in range(300):
+                fr = list(zip(x[blk * 16:blk * 16 + 16], x[blk * 16:blk * 16 + 16]))
+                trig = blk == 7
+                pa = R.pblock(k, {0x12: R.TRIG | 9} if trig and first_only else {})
+                pb = R.pblock(k, {0x12: R.TRIG | 9} if trig and not first_only else {})
+                m.call(fr[:9], pa, True)
+                m.call(fr[9:], pb, False)
+                if blk == 7:
+                    self.assertEqual(m.x[R.STARTED], 1)
+
+    def test_trig_fires_once_while_its_bit_stays(self):
+        m = R.Model()
+        x = tone(220, 16)
+        p = R.pblock(knobs(sprd=127), {0x12: R.TRIG})
+        m.call(list(zip(x, x)), p)
+        m.call(list(zip(x, x)), p)
+        self.assertEqual(m.x[R.CNT], 32)                  # not restarted by the second call
+
     def test_empty_call(self):
         m = R.Model()
         self.assertEqual(m.call([], R.pblock(R.DEFAULTS, {0x12: R.TRIG})), [])
