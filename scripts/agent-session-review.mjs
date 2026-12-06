@@ -3,7 +3,7 @@
 // Where a coding-agent session spent its time, read from its transcript (docs/AGENT_SESSIONS.md#review-the-session-first).
 // Nothing leaves the computer: `npm run session -- review` prints this for the agent that is about to finish.
 // A transcript holds no processor time, so every figure is the wall time between a tool call and its result,
-// which includes waiting for the developer to allow it.
+// which includes waiting for the developer to allow it (a Codex call that asks to leave the sandbox is reported apart).
 import { describeTool } from '../src/community/agent-sessions.ts'
 
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value)
@@ -11,12 +11,47 @@ const str = value => typeof value === 'string' ? value : ''
 const time = value => { const at = Date.parse(str(value)); return Number.isFinite(at) ? at : null }
 /** Tools that wait for the developer's answer: their time is the developer's, not the tool's. */
 const QUESTIONS = new Set(['AskUserQuestion', 'ExitPlanMode', 'request_user_input'])
+/** A Codex call outside the sandbox waits for the developer to allow it; that wait is theirs, like a question's. */
+const CODEX_ESCALATED = /\bsandbox_permissions\b["']?\s*:\s*["']require_escalated/
+const CODEX_CMD = /\bcmd\s*:\s*"((?:[^"\\]|\\.)*)"/
 const CODEX_FAILED = /"exit_code"\s*:\s*[1-9]|Process exited with code [1-9]|exit code:? [1-9]/i
 const INTERRUPT = /^\s*\[Request interrupted by user/
 const DENIED = /^\s*The user doesn't want to proceed with this tool use/
 /** What a developer writes when the agent got something wrong or had to be told twice (English and German). The agent
  * reads each match and judges it; a false match costs a line. */
 const FRICTION = /^\s*(?:no|nope|nein|stop|wait|halt|wrong|falsch)\b|\b(?:again|I said|I told you|already (?:said|told)|not what I|that's not|doesn't work|does not work|didn't work|still (?:broken|not|doesn't|fails|failing|red|wrong)|why (?:did|do|didn't|don't|are|is) you|you (?:forgot|missed|ignored)|too (?:slow|long)|takes? (?:\w+ )?(?:so|too) long|why (?:\w+ )*so (?:long|slow)|wtf|ffs|nochmal|schon wieder|immer noch|funktioniert nicht|geht nicht|warum (?:hast|machst|ist)|dauert (?:\w+ )?(?:zu|so) lange)\b|\?!/i
+const CURSOR_TIMESTAMP = /<timestamp>([^<]+)<\/timestamp>/
+const CURSOR_SKIP = /^\s*(?:<(?:available_subagent|user_info|system_reminder|open_and_recently_viewed_files|git_status)|# AGENTS\.md instructions)/
+// Pasted text is someone else's words (a tester's message, a log): only the developer's own count as friction.
+const ownWords = text => text.replace(/<pasted_content\b[^>]*>[\s\S]*?<\/pasted_content>/g, '[pasted]').trim()
+/** Cursor has no tool_result lines: wall time is guessed from the next developer message, which includes time away. */
+const CURSOR_TOOL_GAP_MS = 15 * 60 * 1000
+
+const cursorPrompt = text => {
+  const body = (text.match(/<user_query>\s*([\s\S]*?)\s*<\/user_query>/) ?? [])[1] ?? text
+  return body.replace(CURSOR_TIMESTAMP, '').trim()
+}
+const cursorTime = text => { const m = text.match(CURSOR_TIMESTAMP); return m ? time(m[1].trim()) : null }
+const cursorToolName = name => (name === 'Shell' ? 'Bash' : str(name))
+const cursorToolInput = (name, input) => {
+  if (!record(input)) return {}
+  if (name === 'Shell') return { command: input.command, description: input.description }
+  if (name === 'Read' || name === 'Write' || name === 'StrReplace') return { file_path: input.path, description: input.description }
+  if (name === 'Grep') return { pattern: input.pattern, description: input.path ?? input.description }
+  if (name === 'Glob') return { pattern: input.glob_pattern, description: input.target_directory }
+  return input
+}
+function nextCursorUserAt(lines, index) {
+  for (let j = index + 1; j < lines.length; j++) {
+    let row
+    try { row = JSON.parse(lines[j]) } catch { continue }
+    if (!record(row) || row.role !== 'user' || !record(row.message)) continue
+    const text = (Array.isArray(row.message.content) ? row.message.content.filter(record) : []).map(part => str(part.text)).join('\n')
+    const at = cursorTime(text)
+    if (at !== null) return at
+  }
+  return null
+}
 
 /** Every tool call of one transcript in order: `{ tool, label, start, seconds, failed }`, `seconds` null while it has no
  * result. Subagent turns are left out, as in a shared session. */
@@ -31,9 +66,9 @@ export function readCalls(lines, agent = 'claude-code') {
     if (failed) call.failed = true
     if (denied) call.denied = true
   }
-  // Pasted text is someone else's words (a tester's message, a log): only the developer's own count as friction.
-  const human = (text, at) => { if (INTERRUPT.test(text)) interrupts++; else { prompts++; said.push({ at, text: text.replace(/<pasted_content\b[^>]*>[\s\S]*?<\/pasted_content>/g, '[pasted]').trim() }) } }
-  for (const line of lines) {
+  const human = (text, at) => { if (INTERRUPT.test(text)) interrupts++; else { prompts++; said.push({ at, text: ownWords(text) }) } }
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+    const line = lines[lineIndex]
     let row
     try { row = JSON.parse(line) } catch { continue }
     if (!record(row)) continue
@@ -45,12 +80,47 @@ export function readCalls(lines, agent = 'claude-code') {
       if (item.type === 'function_call' || item.type === 'custom_tool_call' || item.type === 'local_shell_call') {
         let input = item.input ?? item.action
         if (typeof item.arguments === 'string') { try { input = JSON.parse(item.arguments) } catch { input = {} } }
-        begin(str(item.call_id), str(item.name) || 'shell', item.type === 'custom_tool_call' ? {} : input, at)
+        // Code mode sends a script (`tools.exec_command({cmd:"…"})`): its first command, else the first tool it calls, names the call.
+        const script = str(item.arguments) || str(item.input), custom = item.type === 'custom_tool_call'
+        const command = custom ? (script.match(CODEX_CMD) ?? [])[1] : null, called = custom ? (script.match(/\btools\.(\w+)\(/) ?? [])[1] : null
+        begin(str(item.call_id), str(item.name) || 'shell', !custom ? input : command ? { command: command.replace(/\\(.)/g, '$1') } : called ? { description: called } : {}, at)
+        if (CODEX_ESCALATED.test(script)) open.get(str(item.call_id)).approval = true
       } else if (item.type === 'function_call_output' || item.type === 'custom_tool_call_output') {
         end(str(item.call_id), at, CODEX_FAILED.test(typeof item.output === 'string' ? item.output : JSON.stringify(item.output ?? '')))
       } else if (item.type === 'message' && item.role === 'user') {
         const text = (Array.isArray(item.content) ? item.content.filter(record) : []).map(part => str(part.text)).join('\n')
         if (text.trim() && !/^\s*(?:<environment_context>|<user_instructions>|# AGENTS\.md instructions)/.test(text)) human(text, at)
+      }
+      continue
+    }
+    if (agent === 'cursor') {
+      const role = str(row.role)
+      if (!record(row.message)) continue
+      const blocks = Array.isArray(row.message.content) ? row.message.content.filter(record) : []
+      const text = blocks.filter(block => block.type === 'text').map(block => str(block.text)).join('\n')
+      if (role === 'user') {
+        const at = cursorTime(text)
+        if (at !== null) { first ??= at; last = at }
+        const prompt = cursorPrompt(text)
+        if (prompt && !CURSOR_SKIP.test(prompt)) human(prompt, at)
+        continue
+      }
+      if (role === 'assistant') {
+        const uses = blocks.filter(block => block.type === 'tool_use')
+        if (!uses.length) continue
+        const startAt = cursorTime(text) ?? last
+        const endAt = nextCursorUserAt(lines, lineIndex) ?? startAt
+        let gap = startAt !== null && endAt !== null && endAt > startAt ? endAt - startAt : 0
+        if (gap > CURSOR_TOOL_GAP_MS) gap = CURSOR_TOOL_GAP_MS
+        const span = uses.length ? gap / uses.length : 0
+        uses.forEach((block, index) => {
+          const id = `cursor-${lineIndex}-${index}`
+          const toolAt = startAt !== null ? startAt + span * index : null
+          const doneAt = startAt !== null ? startAt + span * (index + 1) : null
+          begin(id, cursorToolName(block.name), cursorToolInput(block.name, block.input), toolAt)
+          end(id, doneAt ?? toolAt, false)
+        })
+        if (endAt !== null) last = endAt
       }
       continue
     }
@@ -70,23 +140,40 @@ export function readCalls(lines, agent = 'claude-code') {
   return { calls, prompts, interrupts, said, minutes: first !== null && last !== null ? (last - first) / 60000 : 0 }
 }
 
+/** The same figures for a session pulled from the site (`npm run session -- pull`): its `session.entries` hold no tool
+ * output, so a call runs until the next entry with a later time, the agent's next turn included. */
+export function readShared(entries) {
+  const calls = [], said = [], at = entries.map(entry => time(entry.at))
+  let prompts = 0, interrupts = 0
+  entries.forEach((entry, index) => {
+    const text = str(entry.text), start = at[index]
+    if (entry.who === 'developer') { if (INTERRUPT.test(text)) interrupts++; else { prompts++; said.push({ at: start, text: ownWords(text) }) } }
+    if (entry.who !== 'tool') return
+    const next = start === null ? undefined : at.slice(index + 1).find(later => later !== null && later > start)
+    calls.push({ tool: text.split(/[:·]/)[0].trim(), label: text, start, seconds: next === undefined ? null : (next - start) / 1000, failed: !!entry.failed })
+  })
+  const known = at.filter(value => value !== null)
+  return { calls, prompts, interrupts, said, minutes: known.length ? (known.at(-1) - known[0]) / 60000 : 0, estimated: true }
+}
+
 const sum = list => list.reduce((total, call) => total + (call.seconds ?? 0), 0)
 
 /** The figures of a session: where the time went, what failed, and what was done over and over. */
-export function reviewSession({ calls, prompts, minutes, interrupts = 0, said = [] }, top = 10) {
+export function reviewSession({ calls, prompts, minutes, interrupts = 0, said = [], estimated = false }, top = 10) {
   const questions = calls.filter(call => QUESTIONS.has(call.tool)), work = calls.filter(call => !QUESTIONS.has(call.tool))
+  const approvals = work.filter(call => call.approval), timed = work.filter(call => !call.approval)
   const tools = new Map(), labels = new Map()
   for (const call of work) {
     const row = tools.get(call.tool) ?? { tool: call.tool, calls: 0, seconds: 0, failed: 0 }
-    row.calls++; row.seconds += call.seconds ?? 0; if (call.failed) row.failed++
+    row.calls++; if (!call.approval) row.seconds += call.seconds ?? 0; if (call.failed) row.failed++
     tools.set(call.tool, row)
     labels.set(call.label, (labels.get(call.label) ?? 0) + 1)
   }
   return {
-    minutes, prompts, calls: work.length, seconds: sum(work),
-    questions: questions.length, questionSeconds: sum(questions),
+    minutes, prompts, estimated, calls: work.length, seconds: sum(timed),
+    questions: questions.length, questionSeconds: sum(questions), approvals: approvals.length, approvalSeconds: sum(approvals),
     byTool: [...tools.values()].sort((a, b) => b.seconds - a.seconds),
-    slowest: work.filter(call => call.seconds !== null).sort((a, b) => b.seconds - a.seconds).slice(0, top),
+    slowest: timed.filter(call => call.seconds !== null).sort((a, b) => b.seconds - a.seconds).slice(0, top),
     failed: work.filter(call => call.failed),
     repeated: [...labels].filter(([, times]) => times >= 3).sort((a, b) => b[1] - a[1]).slice(0, top).map(([label, times]) => ({ label, times })),
     interrupts, denied: work.filter(call => call.denied),
@@ -119,7 +206,9 @@ export function formatReview(review, processes = []) {
     `Session: ${review.minutes.toFixed(0)} min from first to last entry (time away included), ${review.prompts} prompts from the developer.`,
     `Tools: ${review.calls} calls, ${span(review.seconds)} of wall time, ${review.failed.length} failed.`,
   ]
+  if (review.estimated) lines.push('Call times are estimated from entry times: a shared session holds no tool output, so each call runs until the next entry, the agent\'s next turn included.')
   if (review.questions) lines.push(`Questions to the developer: ${review.questions}, ${span(review.questionSeconds)} until answered (not counted as tool time).`)
+  if (review.approvals) lines.push(`Calls the developer had to allow: ${review.approvals}, ${span(review.approvalSeconds)} until allowed and run (not counted as tool time).`)
   if (!review.calls) return lines
   lines.push('', 'By tool:', ...review.byTool.map(row => `  ${span(row.seconds).padStart(9)}  ${String(row.calls).padStart(4)} calls  ${row.tool}${row.failed ? `  (${row.failed} failed)` : ''}`))
   lines.push('', 'Slowest calls:', ...review.slowest.map(call => `  ${span(call.seconds).padStart(9)}  ${cut(call.label)}`))

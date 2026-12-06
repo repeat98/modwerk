@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "attack-2026-12-01",
+  "about": "Modwerk source-only Attack package for Model:Cycles OS 1.13, compiled from sdk/model-cycles/modules/attack. It contributes to the base's tables mw_voice_hooks and mw_sound_word, so the site builds it on the Modwerk base 50a44d75 or later.",
+  "cores": [],
+  "mods": [
+    {
+      "file": "attack-0.1.0-experimental-os1.13.elemod",
+      "sha256": "1b099c7d4fc6b662d2a4abaa7fd51d7c122b4af68ef8901f925005cecb5768e5",
+      "id": "attack",
+      "version": "0.1.0-experimental",
+      "device": "model-cycles",
+      "os": "1.13",
+      "license": "GPL-3.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "92154f77806399c72d174bafa4e532562d727564",
+        "path": "sdk/imports/packages/attack/attack-0.1.0-experimental-os1.13.elemod"
+      },
+      "title": "ATTACK",
+      "requires": [
+        "core"
+      ],
+      "conflicts": [],
+      "summary": "A rise time of up to 3 s for every track's sound, whatever its machine: hold MACHINES and turn DECAY.",
+      "description": "A rise time of up to 3 s for every track's sound, whatever its machine: hold MACHINES and turn DECAY.",
+      "category": "Playback",
+      "author": "durchgemacht",
+      "needs_core": "0.3",
+      "on_unit": "This source linked into an image on the Modwerk base 50a44d75 (AT10) ran on a Model:Cycles on OS 1.13, as the author reported, through a saved project and a power cycle; this package is the same source built locally."
+    }
+  ]
+}

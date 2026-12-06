@@ -3,7 +3,7 @@ import { BANK_POINTER, NOW, PART, PART_BYTES, bankBase, bankPrograms, banksOf, c
 
 /** A unit as the device session shows it: position bytes, each Part's working and saved copy (one fill byte each), the
  * transport, and the Part menu's SAVE and RELOAD; RELOAD is refused on a Part not saved since the boot (SAVE PART FIRST!). */
-function fakeUnit({ bank = 2, pattern = 0, part = 0, stopped = true, savedSinceBoot = [], dirty = [], layout = bankBase } = {}) {
+function fakeUnit({ bank = 2, pattern = 0, part = 0, stopped = true, savedSinceBoot = [], dirty = [], layout = bankBase, saveAll = false } = {}) {
   const unit = { bank, pattern, part, stopped, sent: [], saves: new Set(savedSinceBoot), copies: new Map() }
   const copy = (b, p) => { const key = b + ':' + p; if (!unit.copies.has(key)) unit.copies.set(key, { working: 0x11 + p, saved: 0x11 + p }); return unit.copies.get(key) }
   for (const [b, p] of dirty) copy(b, p).working = 0x99
@@ -32,7 +32,7 @@ function fakeUnit({ bank = 2, pattern = 0, part = 0, stopped = true, savedSinceB
       else if ((m = /^TRIG(\d+)$/.exec(step)) && chooseBank === 'bank') { unit.bank = Number(m[1]) - 1; chooseBank = 'pattern' }
       else if ((m = /^TRIG(\d+)$/.exec(step)) && chooseBank === 'pattern') { unit.pattern = Number(m[1]) - 1; chooseBank = false }
       else if ((m = /^part(\d)$/.exec(step))) unit.part = Number(m[1]) - 1
-      else if (step === 'savepart') { copy(unit.bank, unit.part).saved = copy(unit.bank, unit.part).working; unit.saves.add(unit.bank + ':' + unit.part) }
+      else if (step === 'savepart') for (const p of saveAll ? [0, 1, 2, 3] : [unit.part]) { copy(unit.bank, p).saved = copy(unit.bank, p).working; unit.saves.add(unit.bank + ':' + p) }
       else if (step === 'reload') { if (unit.saves.has(unit.bank + ':' + unit.part)) copy(unit.bank, unit.part).working = copy(unit.bank, unit.part).saved }
     }
     return out.join('\n') + '\n'
@@ -60,6 +60,12 @@ describe('reading the start', () => {
     const playing = fakeUnit({ stopped: false })
     expect((await readStart(playing.send)).summary).toMatch(/not saved once, as the transport was playing/)
     expect(playing.sent.some(line => line.includes('savepart'))).toBe(false)
+  })
+
+  it('stops when the save changed another Part\'s saved copy (SAVE ALL instead of SAVE)', async () => {
+    const unit = fakeUnit({ dirty: [[2, 3]], saveAll: true })
+    await expect(readStart(unit.send)).rejects.toThrow(/changed the saved copy of Part 4 too \(SAVE ALL/)
+    expect((await readStart(fakeUnit({ dirty: [[2, 3]] }).send)).saved).toBe(true)
   })
 
   it('reads the banks the soak\'s programs reach as well, and refuses a bank layout it does not know', async () => {

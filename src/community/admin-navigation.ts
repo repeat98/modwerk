@@ -8,6 +8,7 @@ export const toolGroups = [
   { label: 'Activity', sections: [
     { id: 'statistics', label: 'Statistics', description: 'Site usage and community activity' },
     { id: 'octatrack', label: 'Octatrack', description: 'USB syncs, diagnostics and tester mail' },
+    { id: 'stability', label: 'Stability', description: 'How units run, from shared diagnostics' },
   ] },
   { label: 'Community', sections: [
     { id: 'accounts', label: 'Accounts and access', description: 'Member roles, beta access and account email' },

@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync, rmSync,
 import { tmpdir } from 'node:os'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { classifyChanges, isVersionNeutralChange, reachesSdkSuite, readChangeScope } from './change-scope.mjs'
+import { classifyChanges, isVersionNeutralChange, reachesOwnBuilder, reachesSdkSuite, readChangeScope } from './change-scope.mjs'
 import { moduleFolders } from './machine-folders.mjs'
 
 const digi = { id: 'demo', machine: 'digitakt', version: '1.0.0', name: 'Demo', author: { github: 'author' }, maintainers: ['author'],
@@ -218,6 +218,12 @@ describe('module version rule', () => {
   it('still needs one for any other compatibility or code change', () => {
     expect(isVersionNeutralChange(change(modulePath, flagged, { ...flagged, compatibility: { ...flagged.compatibility, releases: ['1.53', '1.54'] } }))).toBe(false)
     expect(isVersionNeutralChange(change(modulePath, flagged, { ...flagged, platform: { build: 'other.json' } }))).toBe(false)
+  })
+  it('needs no new version when the manifest only adopts the platform kind spelling "modwerk"', () => {
+    const named = kind => ({ ...digi, platform: { kind, build: 'build.json' } })
+    expect(isVersionNeutralChange(change(modulePath, named('elemod'), named('modwerk')))).toBe(true)
+    expect(isVersionNeutralChange(change(modulePath, named('modwerk'), named('elemod')))).toBe(true)
+    expect(isVersionNeutralChange(change(modulePath, named('elemod'), named('other')))).toBe(false)
     expect(isVersionNeutralChange(change('sdk/digitakt/modules/demo/src/demo.c'))).toBe(false)
   })
   it('needs no new version for a new display name or author credit', () => {
@@ -250,11 +256,22 @@ describe('release export reproduction', () => {
     expect([...files].filter(path => !scope(change(path)).elemod)).toEqual([])
   })
   it.each(['sdk/machines/octatrack/base-binding.json', 'sdk/machines/octatrack/module-adapters/base_bound.py',
-    'public/octatrack-modules/cc-map/test.mwrm', 'sdk/tests/test_base_bound.py', 'vendor/elekloader/kit/kit.json'])(
+    'public/octatrack-modules/cc-map/test.mwrm', 'sdk/tests/test_base_bound.py'])(
     'runs the pinned Octatrack rebuild for %s', path => expect(scope(change(path)).modules).toBe(true))
   it('reproduces a changed committed Elemod export', () => {
     expect(scope(change('sdk/imports/packages/demo/demo-1.0.0-os1.54.elemod')).elemod).toBe(true)
   })
   it.each(['scripts/package-elemod-recipe.mjs', 'scripts/verify-elemod-release-exports.mjs'])('recompiles the elemod sources for %s', path =>
     expect(scope(change(path)).elemod).toBe(true))
+})
+
+it('runs the own-builder parity tests only for the builder and the tests themselves, and for every one of those tests', () => {
+  for (const path of ['sdk/firmware_builder/link.py', 'sdk/firmware_builder/sdk/build.py']) expect(reachesOwnBuilder(path)).toBe(true)
+  for (const path of ['sdk/tests/test_machine_base.py', 'sdk/octatrack/modules/euclid/module.json', 'scripts/check.mjs', 'src/App.tsx']) expect(reachesOwnBuilder(path)).toBe(false)
+  // sdk-check.mjs leaves out the files named test_own_builder_*: a parity test under another name would always run.
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  const parity = execFileSync('git', ['grep', '-l', '-E', 'the pinned (upstream )?checkout', '--', 'sdk/tests'], { cwd: root, encoding: 'utf8' }).trim().split('\n')
+  expect(parity.length).toBeGreaterThan(0)
+  for (const path of parity) expect(reachesOwnBuilder(path), path).toBe(true)
+  expect(readFileSync(resolve(root, 'scripts/sdk-check.mjs'), 'utf8')).toContain("file.startsWith('test_own_builder_')")
 })
