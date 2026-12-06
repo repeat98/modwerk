@@ -58,7 +58,7 @@ export async function renderLicenseNotices(root) {
   return header + '\n\n' + sections.join('\n\n' + '='.repeat(72) + '\n\n') + '\n'
 }
 
-/** Notices for the vendored Digitakt/Digitone builder (vendor/licenses), kept out of the Octatrack SDK tree. */
+/** Notices for the site's other third-party code and packages (vendor/licenses), kept out of the Octatrack SDK tree. */
 export async function renderVendorNotices(root) {
   const folder = resolve(root, 'vendor/licenses')
   const manifest = JSON.parse(await readFile(resolve(folder, 'manifest.json'), 'utf8'))
