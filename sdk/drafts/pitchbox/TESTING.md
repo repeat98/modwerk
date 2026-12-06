@@ -50,7 +50,7 @@ Build: revision `1a40a863ec8b`, package `pitchbox.mwrm` SHA-256 `00d3425ac6c4b47
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../pitchbox.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
 | 11 | Agent by hand | unit | passed: on 00d3425a, Pitchbox on T1, T2 and T5 FX2 at once (both cores) while the pattern played: the defaults; MODE stepped TIGHT, GRIT, ARP; TONE, WIDE, GLID, DTUN and DLY2 at 127; VOC2, FDBK and MIX at 127 with PTCH swept down and up; MODE back to SMTH with the feedback up. Health after each: 0 stalls, 0 errors, no crash, CPU 636-683. After STOP: stall none recorded, latest entry 42.6 us late (0 in the guard's window). The main and setup pages match the README; every label fits (SMTH, TIGHT, GRIT, ARP, DLY2). The sound not judged here (the author's stage). STOP, Part reloaded (working = saved), the trial rolled back | `device try`, `pick:`, `png:`, `health`, `stats`, `stall`, `late`, `reload` | media/ot-controls.png, media/ot-location.png, hand-arp.png, hand-setup127.png, hand-main.png |
-| 12 | Submitter's own stage | unit | to do: the author's Keep and power cycle on 00d3425a |  |  |
+| 12 | Submitter's own stage | unit | passed, as reported by jrs1717 (5 December 2026): on the flashed base ddb56b72, `device try 00d3425a --seconds 60 --accept` (no crash, stall, freeze or skipped track; kept set 22 to 23, only Pitchbox added); Pitchbox picked on FX2 with MODE and knobs set, played, the Part saved, a power cycle: "everything survived" | `device try --accept` |  |
 
 #### Edge cases for this change
 
@@ -70,7 +70,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 | MODE through all four while playing, FDBK up | the window jumps under the heads | step 11; verify.py with and without splits | passed: no stall or crash; clicks are the author's to hear |
 | Every knob at 127 | the most feedback, delay and modulation at once | step 11 | passed: no stall or crash |
 | Full feedback with both voices | the loop gain | test_reference.py: the tail dies away; verify.py: exact silence after 10 s | passed in the model and dsp_host |
-| Persistence | knob bytes saved in the Part | step 12 | the author's stage |
+| Persistence | knob bytes saved in the Part | step 12 | passed (the author, after a Part save and a power cycle) |
 
 #### Left for the submitter at their unit
 
@@ -82,7 +82,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package 00d3425ac6c4, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage not yet.
+Tested on a unit: package 00d3425ac6c4, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage passed (Keep, Part save, power cycle).
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
 ## Stock flows

@@ -1,6 +1,6 @@
 # Pitchbox
 
-Version 0.1.0-experimental · by @jrs1717 · a draft: bit for bit against its model in `dsp_host`; heard on the author's MKII in RAM trials, not yet through the test procedure.
+Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 00d3425a); the author kept it, played it and power-cycled: "everything survived".
 
 ## Overview
 
