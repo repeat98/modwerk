@@ -14,7 +14,9 @@ GGSM (GSM1980) develops Synfact for OS 1.42. The first integration reads its loa
 npm run device -- status --machine syntakt
 ```
 
-This opens the fixed `/mod-status` object and reports whether a bank is active, its machine count and any loader error. Newer records also give the bank contract, trial slot and rollback flag. A missing record on stock firmware is expected. For the same read through the developer MCP, start it with `--syntakt-midi` and call `device_status` with `{"machine":"syntakt"}`. Hardware verification is open. Record the Synfact core version shown on the unit alongside the result; a bank contract can span several core versions.
+This opens the fixed `/mod-status` object and reports whether a bank is active, its machine count and any loader error. Newer records also give the bank contract, trial slot and rollback flag. For the same read through the developer MCP, start it with `--syntakt-midi` and call `device_status` with `{"machine":"syntakt"}`.
+
+CLI reports on hardware cover an active seven-machine bank with experimental Synfact 2.6.1 on OS 1.42 and the expected request refusal from a second unit running stock 1.42. [Synfact report](https://github.com/repeat98/modwerk/pull/1922#issuecomment-7104012258) · [Stock report](https://github.com/repeat98/modwerk/pull/1922#issuecomment-7133768696)
 
 The reference for this port is [Synfact core 2.4.0](https://github.com/GSM1980/synfact-dev/tree/48e870a19a8bcc857b3a72ee6d5a263dc7c09bcc/mods/core-st). Its 64 KiB resident MAIN area holds the base. Optional banks have a MAIN allocation and can send an AUDIO engine to the second CPU. Upstream stages banks in two +Drive slots and automatically confirms a successful startup. Modwerk's trial must run in RAM until the player chooses Keep. See the [upstream bank format](https://github.com/GSM1980/synfact-dev/blob/48e870a19a8bcc857b3a72ee6d5a263dc7c09bcc/mods/core-st/SMZ4.md) and [storage and status record](https://github.com/GSM1980/synfact-dev/blob/48e870a19a8bcc857b3a72ee6d5a263dc7c09bcc/mods/core-st/STORAGE.md).
 
@@ -31,6 +33,8 @@ Supported releases (file and image hashes in `sdk/syntakt/core/stock-map.json`):
 ## Core interface
 
 Interface 0.1 ([sdk/syntakt/core/interface.json](../../syntakt/core/interface.json)): no events, tables, exports or claims yet. The hook sites a later interface would use are inventoried in the report, with the UI/audio/project sites still unknown.
+
+The [USB link preflight](LINK.md) checks the SysEx receive and UI tick candidates and reproduces the OS 1.42 USB transmit waits offline.
 
 ## Memory areas and budgets
 

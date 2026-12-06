@@ -45,6 +45,12 @@
     "core": "started",
     "mods": "open"
   },
+  "stack": {
+    "base": "started",
+    "link": "started",
+    "status": "started",
+    "tools": "started"
+  },
   "research": [
     {
       "label": "Synfact base (GSM1980)",

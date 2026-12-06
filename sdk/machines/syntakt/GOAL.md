@@ -15,11 +15,11 @@ This is the Octatrack's stack on the Syntakt ([machine recipe](../../../docs/MAC
 | Resident memory | Verified on OS 1.42. The development base reserves 64 KiB of MAIN RAM. Boot, stock playback with all sample slots full and whole-window readback have unit evidence. The loader still needs a budget for module packages | [unit record](../../../docs/verification/2026-11-30-syntakt-base-ram-on-unit.md) |
 | Base | OS 1.42 resident development base builds with `machine:base` and relinks with `link-image.mjs`. It still needs its shared hook interface and browser build | [core](../../syntakt/core/README.md), [platform](../../../docs/SYNTAKT_OS_RESEARCH.md#8-platform-decision-brief) |
 | Hooks | None yet. The UI tick, key and encoder delivery, a SETTINGS menu row and the audio block are located and guarded in 1.40 and 1.42. The private 1.42 probe build can also check Synfact’s four UI hook sites against stock, including its draw call. Project save/load and sequencer step hooks still need investigation | [hook sites](../../../docs/SYNTAKT_OS_RESEARCH.md#44-main-cpu-ui-audio-and-project-sites) |
-| USB link | Not started. The Modwerk base link is planned over stock USB MIDI | [USB link](#usb-link) below |
+| USB link | Development identity prototype over stock USB MIDI. Offline checks cover deferred sends and stock router passthrough. Unit verification and diagnostics are pending | [USB link](LINK.md) |
 | Loading without a reflash | Not started | [porting the runtime loader](../../runtime/loader/README.md#porting-to-another-machine) |
 | Base updates over USB | Not started | [two-slot base](../../../docs/OCTATRACK_TWO_SLOT_BASE.md) |
-| MCP device tools | Open for the Modwerk base. Developer CLI and MCP can read an existing Synfact core’s loader status for comparison; unit verification pending | [device tools](../../../docs/FRONTEND_MCP.md#then-test-the-connected-device) |
-| Machine page | Status only | [`OctatrackHub.tsx`](../../../src/components/OctatrackHub.tsx) is the model |
+| MCP device tools | Modwerk development identity over `device_status`. The Synfact CLI status read has unit reports for experimental Synfact 2.6.1 and stock OS 1.42 | [USB link](LINK.md), [Synfact results](README.md#synfact-base-integration) |
+| Machine page | The beta Status page reads the development build marker and stock OS | [USB link](LINK.md) |
 | Modules | None. The linker refuses every module until a memory area and an interface exist | — |
 
 When a piece moves, update this table, the [recipe's table](../../../docs/MACHINE_RECIPE.md#where-each-machine-stands) and `machine.json` in the same pull request.
@@ -45,7 +45,7 @@ The stock OS speaks USB MIDI, so the link starts as SysEx over it. That needs no
 
 - **Start from the Rytm's link.** The Analog Rytm MKII already has a SysEx link over USB MIDI ([LINK.md](../analog-rytm-mkii/LINK.md)). It has a wire format and development-only keys and RAM boot. Add the Syntakt's glue to it instead of writing a second protocol.
 - **Message ids.** The Syntakt's product byte is `0x16`. Stock answers `0x50`–`0x6f`, `0x7e` and `0x7f`. Ids `0x00`–`0x0f`, `0x11`–`0x4f`, `0x70`–`0x77` and `0x79`–`0x7d` do nothing in stock, but whether Elektron's host tools send them is unknown ([stock claims](../../../docs/SYNTAKT_OS_RESEARCH.md#43-stock-claims-a-mod-could-collide-with)).
-- **Open: a reply that never blocks.** Find out whether the stock transmit path can wait for buffer space. A link reply must not stall the UI or the sequencer when the host stops reading.
+- **Transmit without waiting.** The [OS 1.42 preflight](LINK.md) reproduces waits on ring capacity and transfer descriptors while the stock sender holds the USB mutex. The link needs a transmit path that can defer the reply and leave the UI and sequencer running.
 - **Leave other traffic alone.** Test that MIDI, audio and Overbridge keep working in every USB mode while the link runs.
 
 ## Rules that matter most here

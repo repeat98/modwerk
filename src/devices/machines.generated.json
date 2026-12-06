@@ -446,13 +446,13 @@
       "mods": "open"
     },
     "stack": {
-      "base": "open",
-      "link": "open",
+      "base": "started",
+      "link": "started",
       "flash": "open",
       "loader": "open",
-      "status": "open",
+      "status": "started",
       "diagnostics": "open",
-      "tools": "open"
+      "tools": "started"
     },
     "art": {
       "body": "wide",
