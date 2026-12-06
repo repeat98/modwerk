@@ -64,18 +64,23 @@ def sweep():
     return rows
 
 
-def bus(track, counter, pattern):
-    """Y words as the base's key bus leaves them on the core of `track` (X:$420): the seed mark, the counter, and
-    `pattern` (32 words) in every track's slot of this core's bus and every generation of both windows."""
+def bus(track, counter, pattern, key=None):
+    """Y words as the base's key bus leaves them on the core of `track` (X:$420): the seed mark, the counter, every
+    slot of this core's bus and of both windows silent, and `pattern` (32 words) only in the slot the reader contract
+    names for KEY `key` (T1..T8), so a reader that picks the wrong track or generation hears silence."""
     y = {}
     half = (track & 4) << 13
     y[0x3bdfe - half], y[0x3bdff - half] = 0x010000, counter
-    for t in range(8):
+    for i in range(0x200):
+        y[0x7e00 + i] = y[0x33e00 + i] = y[0x3be00 + i] = 0
+    if key is not None:
+        k = key - 1
+        if (k & 4) == (track & 4):
+            slot = 0x7e00 + k * 0x40                                   # this core's bus
+        else:                                                          # the other core's region, two generations back
+            slot = (0x33e00 if track < 4 else 0x3be00) + ((k & 3) * 4 + (counter + 2) % 4) * 0x20
         for i, w in enumerate(pattern):
-            y[0x7e00 + t * 0x40 + i] = w
-    for base in (0x33e00, 0x3be00):
-        for i in range(0x200):
-            y[base + i] = pattern[i % 32]
+            y[slot + i] = w
     return y
 
 
@@ -155,11 +160,13 @@ def main():
                                           ("the other core's window (T1 keyed by T6)", 0, 6, 3),
                                           ("the other core's window (T7 keyed by T3)", 6, 3, 2),
                                           ("this core's bus (T5 keyed by T8)", 4, 8, 0)):
-            y = bus(track, counter, pattern)
+            y = bus(track, counter, pattern, key)
             image = asm.image(extra=records(y), x={0x420: track})
-            same(f"2 KEY from {name}", G.Instance(quiet, quiet, knobs=row(key=key, thrs=80)), image=image, y=y,
-                 track=track)
-        y = bus(0, 1, pattern)
+            r = same(f"2 KEY from {name}", G.Instance(quiet, quiet, knobs=row(key=key, thrs=100)), image=image, y=y,
+                     track=track)
+            gate(f"2 KEY from {name}: the key's slot pushes the track down", r.outputs[0][0] != quiet[:n])
+        y = bus(0, 1, pattern, 6)
+        y.update({a: w for a, w in bus(0, 1, pattern, 2).items() if w})
         image = asm.image(extra=records(y), x={0x420: 0})
         same("2 KEY from the window with a trig split every block", G.Instance(quiet, quiet, rows={
             0: row(key=6, thrs=80), 100: row(key=2, thrs=80), 200: row(key=0, thrs=80)}), image=image, y=y, split=5)

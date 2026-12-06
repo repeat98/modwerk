@@ -23,7 +23,7 @@ Not tested. The module adds only an effect to the base's FX lists and takes no k
 
 - Decodes as written (signed `mpy/mac x0,y1` only, no rep, no mpysu); state only in X:(r7+$00..$06).
 - Bit for bit `reference.py`: defaults, the dearest setting, HARD and SOFT on a rising tone, OUT at both ends, every knob swept, a trig split every block, LFO fraction bits on THRS, KNEE's word with slot 7's bits, garbage state, two seeds, two instances.
-- The key, with the bus planted in the image as the base's tap leaves it: T1 keyed by T2 (this core's bus), T1 by T6 and T7 by T3 (the other core's window), T5 by T8, KEY changes with a split every block; a bus with no seed mark keys the track itself, identical to SELF.
+- The key, with the bus planted in the image as the base's tap leaves it, the key track's slot alone carrying audio and every other slot silent (so a wrong track or generation would hear nothing, and a gate checks the key pushes the track down): T1 keyed by T2 (this core's bus), T1 by T6 and T7 by T3 (the other core's window), T5 by T8, KEY changes with a split every block; a bus with no seed mark keys the track itself, identical to SELF.
 - MIX 0 is the input bit for bit, even at the hardest setting; below the threshold at OUT 0 so is MIX 64.
 - Silence in is silence out at the defaults, the dearest setting, every knob at 0 and OUT 127.
 - Cost: 76.1 executed instructions a sample at the dearest setting (the cycle meter, the worst block).
