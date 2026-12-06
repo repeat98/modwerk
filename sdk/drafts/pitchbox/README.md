@@ -56,7 +56,7 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX at the en
 - A shifter that reads a delay line has a latency of about half its window (23 ms in SMTH) and a slight grain on long notes; the waveform-matched splice keeps the pitch steady, and the lowest notes in TIGHT and GRIT shifted up stay rougher.
 - ARP steps straight sixteenths at the project tempo and restarts on its track's trigs; it does not follow track speed or swing, and keeps stepping while the transport is stopped.
 - Knob changes apply on the next full call (16 frames); MIX and the MODE fade glide over a call and hold during the short calls of a trig split.
-- Cost: at most 409.7 executed DSP instructions a sample in dsp_host, 1.30x stock SPRING REV, under the base's admission line.
+- Cost: at most 346.3 executed DSP instructions a sample in dsp_host, 1.10x stock SPRING REV, under the base's admission line.
 - It prefers effect id 10, as Fuzzbox, Glitchbox, Loopbox, Grainbox, Cassettebox and Drivebox do. Over USB the base gives each its own id; in a card set only one of them fits.
 
 ## Tests and measurements
@@ -80,5 +80,5 @@ Captured from the author's MKII over USB, package 00d3425a in a RAM trial on the
 - Host test, no tools: `python3 -B test_reference.py`.
 - Render gate (needs Octabam's DSP tools): `python3 -B verify.py`. It holds `engine.asm` to `reference.py` bit for bit. `engine.asm` is written by `python3 -B gen_engine.py`: edit that, not the assembly.
 - Cost: `python3 -B perf.py`, then `npm run perf:audit -- check sdk/drafts/pitchbox/evidence/performance.json --stamp`.
-- Hear it: `npm run module:dev -- pitchbox --cycles 410 --cycles-kind executed --state 96 --buffer 15426 --slots fx2`.
+- Hear it: `npm run module:dev -- pitchbox --cycles 347 --cycles-kind executed --state 96 --buffer 15426 --slots fx2`.
 - Check it: `npm run module:doctor -- --draft pitchbox`.
