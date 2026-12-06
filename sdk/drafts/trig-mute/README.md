@@ -1,6 +1,6 @@
 # Trig Mute
 
-Version 0.1.0-experimental · by Hteah · a draft, not tested on a unit yet.
+Version 0.1.0-experimental · by Hteah · a draft, not tested on a Modwerk unit yet. Upstream (reported): octabam's emulator gate passed; upstream records no run on a unit.
 
 ## Overview
 
@@ -20,6 +20,7 @@ None. The gesture is TRIG + FUNC in GRID RECORDING.
 - The trig's condition still shows and edits as usual in MICRO TIMING (step + LEFT or RIGHT, then LEVEL).
 - Removing the trig removes the mute; a new trig starts unmuted.
 - 7:8 and 8:8 trigs cannot be muted: CAN'T MUTE 7:8 8:8.
+- A recorder trig on a muted step still runs: only the sample trig and its locks are muted.
 
 ## Quick tutorial
 
