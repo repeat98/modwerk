@@ -34,7 +34,9 @@ On 6 December, `npm run test:procedure -- shatter --share /tmp/shatter-release-s
 
 `npm run test:procedure -- shatter` was repeated after the reboot on 5 December 2026 with rebuilt package `bfdda27e7438896ebd34c5924e191078666fb0a9c92a00d665eef08266ac516f`. It stopped before trial at `device:test`: `The Octatrack is busy; its installed module set could not be confirmed.` No test result is claimed for this package. The saved Part 2 was restored unchanged; dirty Part 1 stayed untouched. Full record: `/private/tmp/shatter-release-procedure-2026-12-05-f/procedure.md`.
 
-The catalog USB package now ships at `public/octatrack-modules/shatter/0.1.0-experimental.mwrm`, SHA-256 `a8098c07331fe0a4734f91cbbfbabee6b1a357e7b494c326ae68d76349bfb3f8`. The procedure log above names the build tested: the identity check failed before trial, so this exact shipped package has no hardware test result.
+An earlier catalog USB package used SHA-256 `a8098c07331fe0a4734f91cbbfbabee6b1a357e7b494c326ae68d76349bfb3f8`. The procedure log above names that build: the identity check failed before trial, so it has no hardware test result.
+
+The current source uses signed multiplies for the FOLD table and ships as package SHA-256 `7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837`. On 6 December, the procedure was retried with `/tmp/shatter-release-share.sock`, but preflight stopped before software checks because the unit answered `the unit is away`. No test ran on this package. Record: `/var/folders/sg/1jwbnfbs6_34d8qg69b_28rc0000gn/T/modwerk-procedure/shatter-2026-12-06-e9f2fa33/procedure.md`.
 
 ## Performance and stress
 
