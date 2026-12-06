@@ -31,7 +31,9 @@ static void stub_queue_post(void *q, const void *msg)
 }
 static int32_t key_index[111];
 static uint8_t key_bits[16];
-static uint8_t usb_state, upload[64];
+static uint8_t usb_state;
+static uint32_t upload_words[8 + 2 + 64];       // stock's header, the struct (length, then a 256-byte container)
+#define upload ((uint8_t *)upload_words)
 
 #define SYSEX_SEND_AT ((uintptr_t)stub_sysex_send)
 #define USB_SYSEX_STATE_AT ((uintptr_t)&usb_state)
@@ -47,6 +49,18 @@ static uint8_t *frame_pointers[2];
 #define FRAME_POINTERS_AT ((uintptr_t)frame_pointers)
 #define DDR_START ((uintptr_t)ddr)
 #define DDR_END ((uintptr_t)ddr + sizeof ddr)
+#define MASK_INTERRUPTS() ((void)0)
+// The RAM boot's addresses (where base.json has them): host buffers, never reached by these checks.
+static uint8_t ramboot_copy[64];
+static uint32_t ramboot_diag[32];
+static uint32_t boot_arg;
+static void stub_delay(int t) { (void)t; }
+static void stub_drain(void) {}
+#define RAMBOOT_COPY_AT ((uintptr_t)ramboot_copy)
+#define RAMBOOT_DIAG_AT ((uintptr_t)ramboot_diag)
+#define BOOT_ARG_AT ((uintptr_t)&boot_arg)
+#define STOCK_DELAY_AT ((uintptr_t)stub_delay)
+#define STOCK_DRAIN_AT ((uintptr_t)stub_drain)
 #include "../machines/digitone-ii/elekloader/base/link.c"
 
 void mw_link_row_label(void) {}
@@ -58,6 +72,11 @@ const volatile void *mw_diag_log_at(void) { return diag_log; }
 uint32_t mw_diag_log_bytes(void) { return sizeof diag_log_words; }
 uint32_t mw_diag_frames(void) { return 0; }
 volatile uint32_t mw_diag_test_freeze;
+#include <stdlib.h>
+void mw_cache_push(void) {}
+void mw_cache_off(void) {}
+void mw_link_reset(void) { abort(); }               // the RAM boot's reset: never reached by these checks
+void mw_boot_enter(uint32_t arg) { (void)arg; abort(); }
 
 static int failed;
 #define CHECK(c) do { if (!(c)) { printf("failed at line %d: %s\n", __LINE__, #c); failed = 1; } } while (0)
@@ -121,6 +140,19 @@ static int part_fits(uint32_t off, uint32_t *number, uint8_t *out)   // OFF, the
     *number = get32(last_reply + 14);
     unpack_reply(last_reply + 19, out, SCREEN_PART);
     return 1;
+}
+
+static int request4(int cmd, const uint32_t v[4])     // ramboot's four values
+{
+    uint8_t m[40] = { 0xF0, 0x7D, 'M', 'W', 'L', LINK_VERSION, 1, (uint8_t)cmd };
+    uint8_t *p = m + HEADER;
+    int i, k;
+    for (k = 0; k < 4; k++)
+        for (i = 0; i < 5; i++)
+            *p++ = (uint8_t)((v[k] >> (7 * i)) & 0x7f);
+    *p++ = 0xF7;
+    act(m, (int)(p - m));
+    return last_reply[8];
 }
 
 // The diagnostics log in parts the unit chooses: the bytes of diag.c's log and nothing past it, with its seq.
@@ -243,7 +275,7 @@ static void screen_checks(void)
             CHECK(request(0x21, addrs[i], 16) == ST_BAD && last_len == HEADER + 2);
         for (i = 0; i < 0x40; i++)
             if (i != CMD_IDENT && i != CMD_SCREEN && i != CMD_DISARM && i != CMD_KEY && i != CMD_ENC && i != CMD_RELEASE_ALL
-                && i != CMD_DIAG && i != CMD_FREEZE_TEST && i != CMD_LOG)
+                && i != CMD_DIAG && i != CMD_FREEZE_TEST && i != CMD_LOG && i != CMD_RAMBOOT && i != CMD_BOOTDIAG)
                 CHECK(request(i, 0x40000000, 128) == ST_BAD && last_len == HEADER + 2);
     }
     {
@@ -276,6 +308,7 @@ int main(void)
 
     screen_checks();
     log_checks();
+    backpressure_checks();
 
     // Disarm with a held key and a full queue: the release waits, then arrives once when there is room.
     CHECK(request(CMD_KEY, 5, KEY_DOWN) == ST_OK);
@@ -408,7 +441,50 @@ int main(void)
     CHECK(request(CMD_FREEZE_TEST, 1500, 0) == ST_OK && mw_diag_test_freeze == 1500);
     CHECK(request(CMD_FREEZE_TEST, 15u * 1500u + 1, 0) == ST_BAD);
 
-    backpressure_checks();
+    for (i = 0; i <= HUMAN_TICKS; i++)
+        mw_link_tick();                                // past the person's interval
+#ifdef CMD_RAMBOOT
+    // RAM boot: YES only while UPGRADE OS NOW? waits for the upload the host describes; otherwise the panel is left alone.
+    {
+        uint8_t *container = (uint8_t *)(upload_words + 10);
+        uint32_t args[4] = { 0x200000, 0x2f2c3b6e, 256, 0 };
+        int yes = presses_of(PANEL_YES), posts = posted_count_host, i;
+        for (i = 0; i < 256; i++)
+            container[i] = (uint8_t)(i * 13 + 5);
+        args[3] = crc32(container, 256);                // the host's CRC of the container it sent (zlib's)
+        CHECK(crc32_nibble(container, 256) == args[3]);
+        CHECK(crc32_nibble((const uint8_t *)"123456789", 9) == 0xcbf43926);   // zlib's check value
+        upload_words[8] = 256;
+        upload[0] = 0;
+        CHECK(request4(CMD_RAMBOOT, args) == ST_NO_PROMPT && presses_of(PANEL_YES) == yes && !mw_link_ramboot_due);
+        upload[0] = 3;
+        upload_words[8] = 260;                          // another upload's length
+        CHECK(request4(CMD_RAMBOOT, args) == ST_NO_PROMPT && presses_of(PANEL_YES) == yes && !mw_link_ramboot_due);
+        upload_words[8] = 256;
+        container[100] ^= 0x01;                         // another container of the same size: one bit apart
+        CHECK(request4(CMD_RAMBOOT, args) == ST_NO_PROMPT && !mw_link_ramboot_due);
+        CHECK(posted_count_host == posts);              // the panel is left alone: nothing posted, no YES
+        container[100] ^= 0x01;
+        args[2] = CONTAINER_MAX + 1;                    // a length past the copy's room is never read
+        upload_words[8] = CONTAINER_MAX + 1;
+        CHECK(request4(CMD_RAMBOOT, args) == ST_NO_PROMPT && posted_count_host == posts);
+        args[2] = 256;
+        upload_words[8] = 256;
+        CHECK(request4(CMD_RAMBOOT, args) == ST_OK && presses_of(PANEL_YES) == yes + 1 && mw_link_ramboot_due == 1);
+        CHECK(ui_sees_key(PANEL_YES, KEY_DOWN) == 0);     // ramboot's own YES answers the prompt: stock gets both
+        CHECK(ui_sees_key(PANEL_YES, KEY_RELEASE) == 0);
+        CHECK(pend_head == pend_tail);
+        upload[0] = 0;
+    }
+#endif
+
+
+    // bootdiag: the gate's 15 words and the two marks, nothing else.
+    for (i = 0; i < 32; i++)
+        ramboot_diag[i] = 0x11110000u + (uint32_t)i;
+    CHECK(ask1(CMD_BOOTDIAG, 0, 0) == ST_OK && last_len == HEADER + 1 + 17 * 5 + 1);
+    for (i = 0; i < 17; i++)
+        CHECK(get32(last_reply + 9 + 5 * i) == 0x11110000u + (uint32_t)i);   // DIAG 0-14, then MARK at 0x3c: words 15, 16
 
     if (!failed)
         printf("ok\n");

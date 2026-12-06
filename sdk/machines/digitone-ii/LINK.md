@@ -21,7 +21,9 @@ python3 sdk/machines/digitone-ii/tools/dn2_link.py turn A 8        # encoders A-
 | `screen OFF` | 0x20 | OFF, the copy's number, then 128 bytes of the frame on the screen from OFF (0, 128 … 896) |
 | `diag` | 0x22 | the diagnostics log's size, frame interrupts and UI ticks so far (and where the log is, for reference) |
 | `freeze N` | 0x23 | armed: the next UI tick stands still N frames (at most 15 s), to test FREEZE logging |
+| `ramboot ULEN UCRC CLEN CCRC` | 0x14 | armed: YES at UPGRADE OS NOW?, and the staged image boots from RAM instead of being flashed (below) |
 | `log OFF` | 0x24 | OFF, the log's seq, then up to 128 bytes of the diagnostics log from OFF (0, 128 …; the last part shorter) |
+| `bootdiag` | 0x25 | the RAM boot gate's 15 words (what it found at the last start) and the two marks of the way to the reset |
 
 **The unit chooses what each request returns.** No request names an address, so a USB client reads the link's counters
 the screen and the diagnostics log, posts keys and turns while armed, and reaches nothing else of the instrument's
@@ -35,7 +37,7 @@ lie wholly in DDR is refused with status 4. Stock keeps two frame pointers side 
 first to the display, then swaps them (0x40131fd2), so the frame on the screen is the second; 128x64 pixels, 1 bit each,
 in the Analog Rytm MKII's layout.
 
-Status 0 ok, 1 not armed, 2 bad request, 3 busy, 4 out of range, 5 a person at the unit, 6 an OS upload waits at UPGRADE OS NOW? (key and enc refused, and stock's is_key_held stops seeing the link's holds, until the next boot: a flash needs a person's YES). A press, release or turn the link posted, still in stock's queue when the prompt opens or posted by `release` after it, is taken at `ev_key`/`ev_enc` before stock sees it and counted as refused: stock answers the prompt on YES's release as on its press (on a unit, 26 November 2026, a link holding YES and then `release` started the flash). The link's events stay held back at the prompt however late stock dispatches them. After the link has given up an event (stock had not taken it within about a second), a person's press of the same key can be held back once: their first YES may do nothing, so they press it again. Otherwise a person's YES and NO reach stock. USB only: a link message from DIN is never acted on.
+Status 0 ok, 1 not armed, 2 bad request, 3 busy, 4 out of range, 5 a person at the unit, 6 an OS upload waits at UPGRADE OS NOW? (key and enc refused, and stock's is_key_held stops seeing the link's holds, until the next boot: a flash needs a person's YES), 7 `ramboot` found no UPGRADE OS NOW? waiting for the upload it describes (container length and CRC32) and pressed nothing. A press, release or turn the link posted, still in stock's queue when the prompt opens or posted by `release` after it, is taken at `ev_key`/`ev_enc` before stock sees it and counted as refused: stock answers the prompt on YES's release as on its press (on a unit, 26 November 2026, a link holding YES and then `release` started the flash). The link's events stay held back at the prompt however late stock dispatches them. After the link has given up an event (stock had not taken it within about a second), a person's press of the same key can be held back once: their first YES may do nothing, so they press it again. Otherwise a person's YES and NO reach stock. USB only: a link message from DIN is never acted on.
 
 `sdk/tests/dn2_link_host.c` compiles `link.c` for the host and checks every request and refusal (`test_dn2_link.py`
 runs it). This version ran on a unit over USB: `ident`, a whole frame through `screen`, the refusals, `mem` included,
@@ -72,4 +74,51 @@ keys and turns, and the prompt cases with a person at the unit
   nine-byte messages, about 29,000 a second, stood it still 6.7 s when the link ignored them and 6.8 s when they were
   link requests. The link drops what its ring cannot hold and answers four a tick; `dn2_link.py` waits for every
   answer, so it never floods.
-- **Not yet.** The Rytm link's remote YES and RAM boot; the diagnostics' upload from the page.
+- **Not yet.** The Rytm link's remote YES for a flash (on purpose: only a person's YES writes the flash); the
+  diagnostics' upload from the page.
+
+## RAM boot
+
+`dn2_link.py ramboot IMAGE.syx` runs an image without erasing or writing the flash; a power cycle brings the
+flashed OS back. The unit must run a *flashed* development base: the gate is the flashed image's. The Analog Rytm
+MKII link's RAM boot ([its LINK.md](../analog-rytm-mkii/LINK.md#ram-boot)), at OS 1.12's addresses, with one change.
+
+1. The host uploads the image with stock's OS upgrade, then sends `ramboot` with the unpacked MAIN OS's length and
+   CRC32 and the container's (the Rytm link's `ramboot_args`). The base presses YES and sets a flag, but only while
+   UPGRADE OS NOW? waits for that upload: stock's upload buffer complete, its struct the container's length, and the
+   staged container's CRC32 the one the host sent (read in the UI task, a nibble table at a time, before the YES), so
+   another image of the same size is never confirmed. Otherwise it answers status 7 and leaves the panel alone.
+2. Stock's upgrade job validates the upload and saves the working state. Where it calls the erase-and-write routine
+   (0x4010921c -> 0x40139104), the base looks at the flag: clear, stock's routine runs. Set, it waits and drains as
+   stock does, writes the data cache's dirty lines out, switches the data cache off and, if the staged upload has the
+   length the host gave and the link is still armed, **copies the container to 0x47000000**, writes a mailbox over the
+   32-byte header of stock's upload buffer (0x4038bec0) and resets. Nothing is erased or written.
+3. At the next start the flashed base's gate runs at 0x4000053e, before stock fills SRAM and clears its RAM
+   (0x402fb000-0x466b8c50, the staged upload included) and before the data cache comes on. It takes the mailbox once,
+   only after a software reset, checks it, the copy's CRC32 and its MAIN OS section, unpacks it over the running OS
+   with the Rytm link's depacker and enters it. A failure before the unpack boots the flashed OS; one after it resets
+   once more, and the spent mailbox boots the flashed OS.
+
+The change: the Digitone II's bootstrap reads the flashed image's packed MAIN OS to 0x40400000 on every start, inside
+the staged upload, so the upload is copied before the reset to DDR neither the bootstrap nor stock's start touches.
+The CRCs stand guard: a copy that did not survive boots the flashed OS. The same 8 bytes as the Rytm's boot site, the
+same reset and the same cache settings on OS 1.12.
+
+Status in `ident` and `bootdiag`: 0 the flashed OS; 1 booted from RAM; 2 a mailbox without a software reset; 3 check
+word; 4 lengths; 5 the copy's CRC; 6 no MAIN OS section; 8 failed after the unpack. `bootdiag` sends what the gate
+found (the mailbox, the staged struct's first words, the marks of the way to the reset, RSR), from 0x47feffbc.
+`ramboot` exits 0 only when the unit answers after the reset with status 1 and the image CRC it asked for; the
+flashed OS, another CRC, a reply without a boot status or no answer within a minute exit nonzero.
+
+Cancelling: a press or turn on the panel or a `disarm` cancels the request, and a cancelled request never becomes a
+flash: for two minutes after `ramboot` the job's call resets without a mailbox, so the flashed OS comes back
+unwritten.
+
+On a unit, 20 November 2026: an image without the marker booted from RAM (boot 1, its own CRC), a power cycle brought
+the flashed one back, and stock then flashed normally from this base ([record](../../../docs/verification/2026-11-20-digitone-ii-ram-boot-on-a-unit.md)).
+RSR read 0x20 after a power cycle too, so the software-reset check does not tell them apart here; the mailbox, lost
+with the DDR's contents at power-off, does.
+
+Limits: the unpacked OS must end below the mailbox (0x38bac0 bytes), the container fit the copy (0x300000 bytes);
+the host refuses others. The gate's C code, compiled for a computer, unpacked a development image's container to the
+linker's main OS byte for byte (19 November 2026).

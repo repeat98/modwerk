@@ -28,7 +28,8 @@ class Dn2Link(unittest.TestCase):
         self.assertTrue(all(b < 0x80 for b in shot[1:-1]))
 
     def test_there_is_no_request_for_an_address(self):
-        self.assertEqual(set(link.CMD), {"ident", "screen", "disarm", "key", "enc", "release", "diag", "freeze", "log"})
+        self.assertEqual(set(link.CMD), {"ident", "screen", "disarm", "key", "enc", "release", "diag", "freeze", "log", "ramboot",
+                                          "bootdiag"})
         self.assertEqual(link.request(4, "log", 256)[7:13], bytes([0x24]) + link.u32(256))
 
     def test_replies_parse_as_link_c_builds_them(self):
@@ -84,6 +85,15 @@ def screen_reply(seq, off, number, data, status=0):
     if status:
         return link.HEADER + bytes([seq & 0x7f, 0x20 | 0x40, status, 0xF7])
     return link.HEADER + bytes([seq & 0x7f, 0x20 | 0x40, 0]) + link.u32(off) + link.u32(number) + pack7(data) + b"\xF7"
+
+    def test_the_hosts_ram_boot_limits_are_the_gates(self):
+        import json
+        cflags = json.loads((APP / "sdk/machines/digitone-ii/elekloader/base.json").read_text())["dev"]["cflags"]
+        recipe = {flag[2:].split("=")[0]: int(flag.split("=")[1], 0) for flag in cflags if "=" in flag}
+        # link.c: IMAGE_MAX is UPLOAD_AT - 0x40000400, so the unpacked OS ends below the mailbox
+        self.assertEqual(link.IMAGE_MAX, recipe["UPLOAD_AT"] - 0x40000400)
+        self.assertEqual(link.CONTAINER_MAX, recipe["CONTAINER_MAX"])
+        self.assertLessEqual(recipe["RAMBOOT_COPY_AT"] + recipe["CONTAINER_MAX"], 0x47f00000)   # below the mod area
 
 
 def frame_part(off):
@@ -182,8 +192,12 @@ class Dn2LinkOnTheHost(unittest.TestCase):
             self.skipTest("no host C compiler")
         with tempfile.TemporaryDirectory() as tmp:
             binary = pathlib.Path(tmp) / "dn2_link_host"
+            import json
+            # the recipe's values (base.json's dev cflags); its addresses (*_AT) are the host's own, in the driver
+            cflags = json.loads((APP / "sdk/machines/digitone-ii/elekloader/base.json").read_text())["dev"]["cflags"]
+            values = [flag for flag in cflags if flag.startswith("-D") and not flag.split("=")[0].endswith("_AT")]
             build = subprocess.run([cc, "-std=c11", "-O1", "-Wall", "-Wno-pointer-to-int-cast", "-Wno-int-to-pointer-cast",
-                                    "-Wno-unused-function", "-o", str(binary), str(APP / "sdk/tests/dn2_link_host.c")],
+                                    "-Wno-unused-function", *values, "-o", str(binary), str(APP / "sdk/tests/dn2_link_host.c")],
                                    capture_output=True, text=True)
             self.assertEqual(build.returncode, 0, build.stderr)
             run = subprocess.run([str(binary)], capture_output=True, text=True)
@@ -264,6 +278,45 @@ class Dn2DiagSave(unittest.TestCase):
         link.save_log(len(log), str(self.path), "x", line)
         self.assertEqual(state["requests"], 8)
         self.assertEqual(self.path.read_bytes(), bytes(state["log"]))
+
+
+class Dn2RamBootResult(unittest.TestCase):
+    """The ramboot command succeeds only for a RAM boot of the image asked for (device I/O mocked)."""
+    WANT = 0x2F2C3B6E
+
+    @staticmethod
+    def ident(status, crc, n=12):
+        return ([1, 0, 0, 0, 1, 0, 0, 0, 0, status, crc, 0x47FEFFBC] + [0] * 4)[:n]
+
+    def test_a_ram_boot_of_the_image_asked_for_succeeds(self):
+        self.assertTrue(link.wait_ramboot(self.WANT, lambda: self.ident(1, self.WANT), pause=0)[0])
+
+    def test_the_flashed_os_another_crc_or_a_short_reply_fail(self):
+        for v in (self.ident(0, 0), self.ident(1, self.WANT ^ 1), self.ident(8, self.WANT), self.ident(1, self.WANT, n=9)):
+            good, message = link.wait_ramboot(self.WANT, lambda v=v: v, pause=0)
+            self.assertFalse(good, message)
+
+    def test_silence_fails_and_a_late_answer_is_still_judged(self):
+        self.assertFalse(link.wait_ramboot(self.WANT, lambda: None, tries=3, pause=0)[0])
+        answers = iter([None, None, self.ident(1, self.WANT)])
+        self.assertTrue(link.wait_ramboot(self.WANT, lambda: next(answers), tries=5, pause=0)[0])
+
+    def test_a_port_that_is_gone_or_still_appearing_reads_as_silence(self):
+        from unittest import mock
+        for failure in (SystemExit("no port"), IndexError("list index out of range"), RuntimeError("InvalidPortError")):
+            with mock.patch.object(link, "MidiLine", side_effect=failure):
+                self.assertIsNone(link.ask_ident_once("Digitone II"))
+
+    def test_the_command_exits_nonzero_when_the_flashed_os_answers(self):
+        from unittest import mock
+        with mock.patch.object(link, "upload"), mock.patch.object(link, "ok"), \
+                mock.patch.object(link, "ramboot_args", return_value=(1, self.WANT, 2, 3)), \
+                mock.patch.object(link, "ask_ident_once", return_value=self.ident(0, 0x12345678)), \
+                mock.patch.object(link.time, "sleep"), mock.patch("builtins.open", mock.mock_open(read_data=b"")), \
+                mock.patch.object(link.sys, "argv", ["dn2_link.py", "ramboot", "x.syx"]):
+            with self.assertRaises(SystemExit) as e:
+                link.main()
+        self.assertIn("boot status 0", str(e.exception.code))
 
 
 if __name__ == "__main__":

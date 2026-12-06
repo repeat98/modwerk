@@ -10,6 +10,8 @@
     dn2_link.py release / disarm     # let go of every key the link holds / and turn the arm off
     dn2_link.py diag [--save F]      # the diagnostics log (the Octatrack's layout): its size, and its bytes into F
     dn2_link.py freeze SECONDS       # armed: the UI stands still that long (audio goes on), to test FREEZE logging
+    dn2_link.py ramboot IMAGE.syx    # armed: upload, then boot it from RAM without writing the flash (LINK.md)
+    dn2_link.py bootdiag             # what the boot gate found at the last start, and how far a RAM boot came
 Keys and turns need SETTINGS > REMOTE CTRL on (it is at every boot); a person at the panel stops them for about 2 s.
 
 Needs a development base on the unit (npm run machine:base -- digitone-ii --dev) and mido with a MIDI backend.
@@ -22,10 +24,11 @@ import time
 import zlib
 
 HEADER = bytes([0xF0, 0x7D, ord('M'), ord('W'), ord('L'), 1])
-CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12, 'screen': 0x20, 'diag': 0x22,
-       'freeze': 0x23, 'log': 0x24}
+CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12, 'ramboot': 0x14, 'screen': 0x20,
+       'diag': 0x22, 'freeze': 0x23, 'log': 0x24, 'bootdiag': 0x25}
 STATUS = {0: 'ok', 1: 'not armed (SETTINGS > REMOTE CTRL)', 2: 'bad request', 3: 'busy', 4: 'out of range',
-          5: 'a person is at the unit', 6: 'an OS upload waits at UPGRADE OS NOW?: confirm it at the unit'}
+          5: 'a person is at the unit', 6: 'an OS upload waits at UPGRADE OS NOW?: confirm it at the unit',
+          7: 'no UPGRADE OS NOW? waits for this upload: nothing pressed'}
 # Panel key ids and encoders as stock's messages carry them (OS 1.12, seen on a unit).
 KEYS = {'TRIGPAGE': 0x01, 'SYN': 0x02, 'FLTR': 0x03, 'AMP': 0x04, 'FX': 0x05, 'MOD': 0x06, 'PERFORM': 0x07,
         'SAVEPROJ': 0x08, 'TAPTEMPO': 0x09, 'UNISON': 0x32, 'YES': 0x0a, 'UP': 0x0b, 'NO': 0x0c, 'LEFT': 0x0d, 'DOWN': 0x0e, 'RIGHT': 0x0f, 'TRK': 0x10, 'FUNC': 0x11,
@@ -197,6 +200,112 @@ def screen(port, line=None):
             line.close()
 
 
+# The boot gate's limits (link.c): the unpacked OS ends below the mailbox at 0x4038bec0, and the container fits the
+# copy at 0x47000000 below the mod area.
+IMAGE_MAX, CONTAINER_MAX = 0x38bac0, 0x300000
+BOOT_STATUS = {0: 'the flashed OS, no RAM boot asked', 1: 'booted from RAM', 2: 'a mailbox, but not after a software reset',
+               3: "the mailbox's check word", 4: 'lengths out of bounds', 5: "the copied container's CRC",
+               6: 'no MAIN OS section', 8: 'the unpacked image was wrong (reset, flashed OS)'}
+STAGES = {1: 'the command was taken', 2: "stock's job reached the flash call", 3: "stock's wait returned",
+          4: 'the drain returned', 5: 'the data cache was off', 6: 'the container was copied'}
+
+
+def rytm_link():
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location(
+        'rytm_link', Path(__file__).resolve().parents[2] / 'analog-rytm-mkii/tools/rytm_link.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def ramboot_args(syx):
+    """(unpacked length, CRC32, container length, CRC32) of the image's MAIN OS, as the Rytm link computes them,
+    refused where the Digitone II's gate would refuse it."""
+    ulen, ucrc, clen, ccrc = rytm_link().ramboot_args(syx)
+    if ulen > IMAGE_MAX or clen > CONTAINER_MAX:
+        raise ValueError('the image unpacks to %d bytes (limit %d) from a %d-byte container (limit %d)'
+                         % (ulen, IMAGE_MAX, clen, CONTAINER_MAX))
+    return ulen, ucrc, clen, ccrc
+
+
+BOOT_RAM = 1
+
+
+def ramboot_result(v, want_crc):
+    """(success, message) from an ident reply's values after a RAM boot: success only for status 1 (booted from RAM)
+    with the image CRC asked for. A fallback to the flashed OS, a short reply or another CRC is a failure."""
+    if len(v) < 11:
+        return False, 'the unit answered without a boot status (%d values): not a RAM boot' % len(v)
+    message = 'boot status %d: %s; image crc %08x (wanted %08x)' % (v[9], BOOT_STATUS.get(v[9], '?'), v[10], want_crc)
+    return v[9] == BOOT_RAM and v[10] == want_crc, message
+
+
+def ask_ident_once(port):
+    """ident's values, or None when nothing (or a refusal) came back within a second, or while the port is gone or
+    still appearing: it vanishes in the RAM boot's reset, and the MIDI backend can fail while it enumerates (on a unit,
+    5 December 2026: rtmidi's InvalidPortError, after the RAM boot had gone through)."""
+    try:
+        line = MidiLine(port)
+    except (SystemExit, Exception):
+        return None
+    try:
+        _, _, status, p = exchange(line, 'ident', timeout=1.0)
+    except LinkError:
+        return None
+    finally:
+        line.close()
+    return None if status else [get32(p, 5 * i) for i in range(len(p) // 5)]
+
+
+def wait_ramboot(want_crc, ident, tries=60, pause=1.0):
+    """Wait for the unit after a RAM boot's reset: (success, message), success only as ramboot_result says."""
+    for _ in range(tries):
+        try:
+            v = ident()
+        except SystemExit:
+            v = None
+        if v is None:
+            time.sleep(pause)
+            continue
+        return ramboot_result(v, want_crc)
+    return False, 'The unit did not answer within a minute after the reset; power cycle it to get the flashed OS back.'
+
+
+def upload(syx, port):
+    """Stock's OS upgrade over USB (os-upgrade.ts's messages): returns once the unit asks UPGRADE OS NOW?."""
+    import mido
+    rl = rytm_link()
+    pick = lambda names: [n for n in names if port.lower() in n.lower()]
+    msgs = rl.ek_upgrade_messages(syx)
+    with mido.open_input(pick(mido.get_input_names())[0]) as inp, mido.open_output(pick(mido.get_output_names())[0]) as out:
+        for _ in inp.iter_pending():
+            pass
+        for i, (seq, req) in enumerate(msgs):
+            out.send(mido.Message('sysex', data=req[1:-1]))
+            reply, end = None, time.time() + 10
+            while reply is None and time.time() < end:
+                m = inp.poll()
+                if m is None:
+                    time.sleep(0.001)
+                    continue
+                if m.type == 'sysex' and bytes(m.data[:5]) == rl.EK_HEADER[1:]:
+                    d = rl.ek_decode(bytes([0xF0]) + bytes(m.data) + b'\xF7')
+                    if len(d) > (9 if i else 5) and (d[2] << 8 | d[3]) == seq and d[4] == (0xD0 if i == 0 else 0xD1):
+                        reply = d
+            if reply is None:
+                sys.exit('No answer to upgrade message %d of %d: the unit stays on its OS.' % (i + 1, len(msgs)))
+            status = reply[5] if i == 0 else reply[9]
+            if (i == 0 and status) or status > 1:
+                sys.exit('The unit refused message %d (status %d): it stays on its OS.' % (i + 1, status))
+            if i and status == 1:
+                if i != len(msgs) - 1:
+                    sys.exit('The unit said done early; nothing confirmed.')
+                return
+    sys.exit('The unit never said the upload was complete; nothing confirmed.')
+
+
 def ok(name, *values, port):
     _, _, status, p = ask(name, *values, port=port)
     if status:
@@ -290,6 +399,8 @@ def main():
     sub.add_parser('disarm')
     sub.add_parser('keys')
     sub.add_parser('freeze').add_argument('seconds', type=float)
+    sub.add_parser('ramboot').add_argument('image')
+    sub.add_parser('bootdiag')
     diag = sub.add_parser('diag')
     diag.add_argument('--save', help='write the log, read in parts with log, to this file')
     shot = sub.add_parser('screen')
@@ -300,6 +411,29 @@ def main():
         print(ascii_art(rows))
         if a.png:
             open(a.png, 'wb').write(png(rows))
+        return
+    if a.cmd == 'ramboot':
+        syx = open(a.image, 'rb').read()
+        args = ramboot_args(syx)
+        print('image: unpacked %d bytes, crc %08x; container %d bytes, crc %08x' % args)
+        upload(syx, a.port)
+        print('uploaded; asking for a RAM boot (the base presses YES; nothing is written to the flash)')
+        time.sleep(0.5)
+        ok('ramboot', *args, port=a.port)
+        time.sleep(8)
+        good, message = wait_ramboot(args[1], lambda: ask_ident_once(a.port))
+        print(message) if good else sys.exit(message)
+        return
+    if a.cmd == 'bootdiag':
+        _, _, status, p = ask('ident', port=a.port)
+        v = [get32(p, 5 * i) for i in range(len(p) // 5)]
+        g = ok('bootdiag', port=a.port)                # the gate's 15 words and the two marks, as the unit sends them
+        d = [get32(g, 5 * i) for i in range(17)]
+        print('boot status %d: %s' % (v[9], BOOT_STATUS.get(v[9], '?')))
+        print('mailbox as found: ' + ' '.join('%08x' % w for w in d[:8]))
+        print('staged struct: ' + ' '.join('%08x' % w for w in d[8:12]))
+        print('marks: %08x %08x (%s); RSR %02x' % (d[12], d[13], STAGES.get(d[13] & 0xff, 'none') if d[13] >> 8 == 0x4d5754 else 'none', d[14] & 0xff))
+        print('marks now: %08x %08x' % (d[15], d[16]))
         return
     if a.cmd == 'freeze':
         ok('freeze', int(a.seconds * 1500), port=a.port)
@@ -344,6 +478,8 @@ def main():
         line = 'link %d, received %d, dropped %d, ticks %d' % tuple(v[:4])
         if len(v) >= 9:
             line += ', armed %d, person %d, presses by a person %d, posted %d, refused %d' % tuple(v[4:9])
+        if len(v) >= 11:
+            line += '; boot %d (%s), image crc %08x' % (v[9], BOOT_STATUS.get(v[9], '?'), v[10])
         print(line)
 
 
