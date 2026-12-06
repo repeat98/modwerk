@@ -222,3 +222,8 @@ Not tested. List the stock flows you compared with and without the module (docs/
 ```
 
 Measured unsplit: SUST 300.80, VINT and CLIP 233.10; worst 310.10 with a trig split of 1 frame. Stress: eight instances, four a core, every parameter word changing every block, splits of 1-15 frames, `-guard` and `-dirty`: exit 0, 0 clobbers, 0 stray writes, per-core peaks 1,233.6 and 1,216.3. The stock figures are LOFI2's record on the same stock image (evidence/performance.json says how).
+
+## 0.2.1: the cost pass (6 December 2026)
+
+At the developer's request (their sets ran out of DSP room with several of their effects at once), the engine was made cheaper: first bit-exact with 0.2.0 (a shorter clamped cubic, one-pole filters that drop a reload, one-mac glides, the follower's peak once a sample, VINT, CLIP and OCTV sharing one channel routine, all state at one-word offsets), then two intended trades: the band-limit and the two tone filters keep a 24-bit state instead of 48-bit (all above 500 Hz; the output differs from 0.2.0's by about -70 dB relative in SUST at full DIST and -80 to -112 dB elsewhere), and SUST's stage 1 is no longer halved before the x20 stage (stage 2's input moves by at most 10 LSB). DSP code 857 to 538 words; perf.py worst 349.8 to 281.6 executed instructions a sample. verify.py bit for bit against the updated reference.py, test_reference.py 19 pass, perf.py's stress run clobbers 0 and stray 0; evidence/performance.json re-measured and stamped. Not yet run on a unit: the test procedure comes next. The developer waived their listening stage for this build ("I'll accept each listen and keep with out listening").
+

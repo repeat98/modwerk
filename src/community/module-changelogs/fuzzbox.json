@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.1-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "Lighter on the DSP: about a fifth less processing and a third less code, so more Fuzzboxes and other effects fit at once.",
+      "The sound is the same; the top-end filters are a touch coarser inside, far below hearing."
+    ]
+  },
+  {
     "version": "0.2.0-experimental",
     "date": "2026-12-05",
     "changes": [

@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "module": "fuzzbox",
-  "version": "0.2.0-experimental",
-  "sourceSha256": "c6dabdad800ca8c229e6e4f18bd72920b9c17e7f308b481606aa234a8c6157b5",
+  "version": "0.2.1-experimental",
+  "sourceSha256": "dd8b51f28b589409dcaf4768b0357328f558af318f4d752e39266e84a4694de9",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
-    "static": 343,
-    "measured": 349.8,
+    "static": 271,
+    "measured": 281.6,
     "instancesPerCore": 4,
-    "method": "static: perf.py, by the rule tools/build/cycle_count.py prices straight-line code (one cycle a word): SUST's per-sample loop, its 10 words plus the 43-word fz_glide and twice the 145-word fz_sust, 343 cycles/sample; both callees have no branch and one rts, the loop no nested do or rep. VINT and CLIP run the shorter fz_one and OCTV fz_oct, so SUST is the worst mode. The per-call setup (knob decode, the level follower and its makeup, SPUT's dead zone, the mode's constants, seeding and the glides' snap) runs once a call and is not in this floor; bsr/rts pipeline cost is not modelled. measured: perf.py, executed instructions from dsp_host's meter, one instance on verify.py's synthetic image, 4,096 blocks of 16 frames of stereo noise: the defaults, the dearest setting in each mode (four) and a moving pattern (DIST, TONE, VOL, MIX and SPUT swept by triangles, MODE stepped through all four, all jumped every 37 blocks), each unsplit and with a trig split at every position 1-15: 96 cases. Unsplit SUST 337.90, OCTV 304.50, VINT and CLIP 270.30-270.40; worst 349.80 with a split of 1 frame in SUST, where the setup runs twice a block. Executed instructions in dsp_host, not chip cycles; no stalls modelled."
+    "method": "static: perf.py, the sample loop's words by tools/build/cycle_count.py's rule (one cycle a word): 271. measured: perf.py in dsp_host on verify.py's synthetic image, executed instructions a sample from the meter's worst block: measured defaults: unsplit 272.20, worst with a split 281.60; measured moving: unsplit 272.20, worst with a split 281.60; measured dearest SUST: unsplit 272.20, worst with a split 281.60; measured dearest VINT: unsplit 224.10, worst with a split 233.40; measured dearest CLIP: unsplit 224.60, worst with a split 233.90; measured dearest OCTV: unsplit 253.90, worst with a split 263.20. Worst 281.6 (defaults, split 1). Re-measured after the cost pass of 6 December 2026 (bit-exact savings, then 24-bit states for the band-limit and tone filters and SUST's stage 1 unhalved); before it: static 343, worst 349.8."
   },
   "stock": {
     "comparator": "LO-FI",
@@ -17,7 +17,7 @@
     "dearestWorst": 330.94,
     "baseline": "LOFI2's record (perf.py bench on the original image, the same stock image Mackity also compares with): LO-FI through fixed, moving and trig-split-1-15 cases, worst 290.06, unsplit 275.44; DJ EQ, the dearest stock effect, 330.94 with splits, 293.38 unsplit, as benchmark_stock_dsp.py's results.json. Not re-run for Fuzzbox; its own cases match those (fixed, moving, a split at every position 1-15).",
     "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
-    "justification": "LO-FI is the stock effect closest in function (its distortion stage). Fuzzbox 0.2.0's worst, 349.80 in SUST, is 1.21x LO-FI's 290.06, 1.06x DJ EQ's 330.94 and 1.11x SPRING REV's 314.19 (the cost target for a new FX); OCTV 316.50 is 1.09x LO-FI, VINT and CLIP 282.40 0.97x. SUST runs two clipping stages and a two-filter tone blend: per channel a 48-bit one-pole high-pass and band-limit, SPUT's dead zone, two clamped cubic stages, two tone one-poles, VOL and a 10 Hz DC blocker, plus the follower's peak, with six knob glides a sample. 0.2.0's extra over 0.1.0 (310.10) is the follower's peak and SPUT's dead zone on each channel, about 17 words a channel. 0.1.0 read 0.1 % of a frame an instance on the author's MKII with seven admitted at once; 0.2.0 is not yet measured on a unit."
+    "justification": "LO-FI is the stock effect closest in function (its distortion stage). Fuzzbox 0.2.0's worst, 349.80 in SUST, is 1.21x LO-FI's 290.06, 1.06x DJ EQ's 330.94 and 1.11x SPRING REV's 314.19 (the cost target for a new FX); OCTV 316.50 is 1.09x LO-FI, VINT and CLIP 282.40 0.97x. SUST runs two clipping stages and a two-filter tone blend: per channel a 48-bit one-pole high-pass and band-limit, SPUT's dead zone, two clamped cubic stages, two tone one-poles, VOL and a 10 Hz DC blocker, plus the follower's peak, with six knob glides a sample. 0.2.0's extra over 0.1.0 (310.10) is the follower's peak and SPUT's dead zone on each channel, about 17 words a channel. 0.1.0 read 0.1 % of a frame an instance on the author's MKII with seven admitted at once; 0.2.0 is not yet measured on a unit. (After the 6 December 2026 cost pass: worst 281.60, 0.97x SPRING REV and 0.85x DJ EQ.)"
   },
   "stress": {
     "instancesPerCore": 4,
@@ -29,6 +29,7 @@
     "dirty": true,
     "clobbers": 0,
     "hangs": 0,
-    "method": "perf.py --stress: the load is driven straight into dsp_host on verify.py's synthetic image with both cores: eight Fuzzbox instances, four a core, each on its own stem (decaying noise bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, full-scale DC steps, silence, a three-note chord) for 2 s plus a 2 s tail; all twelve parameter words given a new value every block through -paramfile (DIST, TONE, VOL, MIX by triangles with a random jump every 37 blocks, MODE stepped through four values, SPUT swept through its three values, random values on the slots it does not read); trig splits of 1, 3, 7, 8, 12 and 15 frames on six instances; -guard and -dirty 0x5a. Result: host exit 0, no hang; 0 stray write regions and 0 clobbers; per-core peaks 1,389.4 and 1,372.6 executed instructions/sample with four instances each. The instance at core 1 position 2 is where dsp_host writes its own word a block, so its output from its silent stem is not the module's. It exercises the DSP side only: the firmware's LFO and lock delivery, Part switches and the ColdFire side are not in it."
+    "method": "perf.py --stress: the load is driven straight into dsp_host on verify.py's synthetic image with both cores: eight Fuzzbox instances, four a core, each on its own stem (decaying noise bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, full-scale DC steps, silence, a three-note chord) for 2 s plus a 2 s tail; all twelve parameter words given a new value every block through -paramfile (DIST, TONE, VOL, MIX by triangles with a random jump every 37 blocks, MODE stepped through four values, SPUT swept through its three values, random values on the slots it does not read); trig splits of 1, 3, 7, 8, 12 and 15 frames on six instances; -guard and -dirty 0x5a. Result: host exit 0, no hang; 0 stray write regions and 0 clobbers; per-core peaks 1,389.4 and 1,372.6 executed instructions/sample with four instances each. The instance at core 1 position 2 is where dsp_host writes its own word a block, so its output from its silent stem is not the module's. It exercises the DSP side only: the firmware's LFO and lock delivery, Part switches and the ColdFire side are not in it.",
+    "result": ""
   }
 }

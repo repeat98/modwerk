@@ -1,6 +1,6 @@
 # Fuzzbox
 
-Version 0.2.0-experimental · by @jrs1717 · experimental: tested on the author's unit (see TESTING.md).
+Version 0.2.1-experimental · by @jrs1717 · experimental: tested on the author's unit (see TESTING.md).
 
 ## Overview
 
@@ -54,7 +54,7 @@ On MKI, FUNC is labelled FUNCTION.
 - Runs on FX1 or FX2 of any track and on both DSP cores; it needs no buffer.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
 - A project that selects Fuzzbox on a set without it falls back as described in the base's missing-module rules.
-- Cost: at most 349.8 executed DSP instructions a sample in SUST, 283 in VINT and CLIP and 317 in OCTV in dsp_host, 1.11x stock SPRING REV's worst (314) and 1.06x DJ EQ's (331). 0.1.0 cost 0.1 % of a frame an instance on the author's MKII, with seven admitted at once.
+- Cost: at most 281.6 executed DSP instructions a sample in dsp_host (SUST with a trig split; unsplit at the dearest setting SUST 272, OCTV 254, VINT and CLIP 224), 0.90x stock SPRING REV's worst (314) and 0.85x DJ EQ's (331). 0.1.0 cost 0.1 % of a frame an instance on the author's MKII, with seven admitted at once.
 - Aliasing: a hard fuzz folds high harmonics back at 44.1 kHz (fx:audit -5 to -22 dBc on 1-9 kHz tones at full DIST; TESTING.md). It was judged acceptable by ear; there is no oversampling.
 - VOL above 64 on a loud track reaches full scale and is limited there (a harder, flatter fuzz).
 

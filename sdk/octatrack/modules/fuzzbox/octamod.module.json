@@ -3,7 +3,7 @@
   "id": "fuzzbox",
   "key": "FUZZBOX",
   "name": "Fuzzbox",
-  "version": "0.2.0-experimental",
+  "version": "0.2.1-experimental",
   "category": "effects",
   "author": {
     "github": "jrs1717",
@@ -86,7 +86,7 @@
     "uiClaims": [],
     "limitations": [
       "Analog BD currently requires stock DSP effects; Fuzzbox is declared incompatible with it like other custom DSP effects.",
-      "SUST costs at most 349.8 executed DSP instructions a sample in dsp_host (VINT and CLIP 283, OCTV 317), 1.11x stock SPRING REV's worst. 0.1.0 cost 0 % of a frame at rest and in use on the author's MKII; 0.2.0 is not yet measured on a unit."
+      "Fuzzbox costs at most 281.6 executed DSP instructions a sample in dsp_host (SUST with a trig split; unsplit SUST 272, OCTV 254, VINT and CLIP 224), 0.90x stock SPRING REV's worst. 0.1.0 cost 0 % of a frame at rest and in use on the author's MKII; 0.2.0 is not yet measured on a unit."
     ],
     "effectId": 10
   },
@@ -143,7 +143,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.2.0 on the author's MKII (OS 1.40C), package 0ba6f459: npm run test:procedure on twin 117eb07f of base ddb56b72 passed steps 1-11 (beside every other module, seven instances admitted at once, Part switches, a 120 s soak, the price and curve: 0 % of a frame, the medium pattern admitted; by hand all four modes and SPUT on three instances). The author heard it (\"Sounds great\"), kept it on the flashed base in place of 0.1.0, opened a Part saved with 0.1.0 (MODE VINT, SPUT 0) and power-cycled: \"everything survived\". verify.py bit-exact in dsp_host; perf:audit worst 349.8 instructions a sample.",
+    "summary": "0.2.0 on the author's MKII (OS 1.40C), package 0ba6f459: npm run test:procedure on twin 117eb07f of base ddb56b72 passed steps 1-11 (beside every other module, seven instances admitted at once, Part switches, a 120 s soak, the price and curve: 0 % of a frame, the medium pattern admitted; by hand all four modes and SPUT on three instances). The author heard it (\"Sounds great\"), kept it on the flashed base in place of 0.1.0, opened a Part saved with 0.1.0 (MODE VINT, SPUT 0) and power-cycled: \"everything survived\". verify.py bit-exact in dsp_host; perf:audit worst 281.6 instructions a sample.",
     "hardwareStatus": "reported",
     "evidenceRevision": "ac988dd9dae751fa45f41c24f47a14dc91a1c4a7",
     "gates": [
@@ -164,7 +164,7 @@
           "unit": "cycles/sample",
           "method": "static",
           "conditions": {
-            "parameterExtremes": "350 cycles a sample covers the measured worst case in dsp_host, 349.8 executed instructions with a trig split of 1 frame in SUST (the per-call setup, the level follower, SPUT's dead zone and the mode table run twice a block), over the defaults, the dearest setting in each of the four modes and a moving pattern, unsplit and with a split at every position 1-15 (perf.py, 96 cases). The static floor of the loop alone is 343. Executed instructions, not chip cycles.",
+            "parameterExtremes": "350 cycles a sample covers the measured worst case in dsp_host, 281.6 executed instructions with a trig split of 1 frame in SUST (the per-call setup, the level follower, SPUT's dead zone and the mode table run twice a block), over the defaults, the dearest setting in each of the four modes and a moving pattern, unsplit and with a split at every position 1-15 (perf.py, 96 cases). The static floor of the loop alone is 343. Executed instructions, not chip cycles.",
             "parameterModulation": "Knob words reach the DSP as value<<16 every call; six values glide per sample and SPUT is read once a call, so modulation costs nothing extra. perf.py's stress run changes every parameter word every block (DIST, TONE, VOL, MIX and SPUT swept, MODE stepped through four values, 12 slots, 3 LFO-shaped sweeps a track): 0 clobbers, 0 hangs. verify.py renders knob words with an LFO's fraction bits and page-2 words with their companion slots' bytes set bit for bit. The unit's soak sent program changes, transport, scenes, the crossfader and FX knob CCs.",
             "modeSwitching": "MODE swaps a fixed table of constants (and clears OCTV's rectifier high-pass) once VOL's glide reaches zero; its cost is per call, inside the measured setup. verify.py renders MODE changes through all four voicings while playing, with and without a trig split every block, bit for bit; perf.py's moving case and stress run step MODE through four values; on the unit MODE was stepped SUST-VINT-CLIP-OCTV quickly while three instances played (health clean), and the procedure's Part switches ran their own effects.",
             "maxLoad": "4 instances a core, 8 on both: 4 x 350 = 1,400 of the 3,120 cycles a core can spend a sample. Stress in dsp_host: 4 a core, per-core peaks 1,389.4 and 1,372.6. On the unit seven were admitted at once while playing (core peaks 885 and 847 per mille); the eighth was refused cleanly for budget.",
