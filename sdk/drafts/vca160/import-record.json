@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octabam/modules/vca160",
+  "modules": [
+    "vca160"
+  ],
+  "author": {
+    "github": "braikomarko-hub"
+  },
+  "files": [
+    {
+      "path": "upstream/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/modules/vca160/README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vca160/README.md",
+      "sourceBytes": 7944,
+      "sourceGitBlob": "474e2831717b1087bc2785f2ec7137991f4b25d2",
+      "sourceSha256": "9dbffb7738cc0d84540f67c0ff4d9c8cb2af48908ccc6615fc3b656434c912b1",
+      "vendoredSha256": "9dbffb7738cc0d84540f67c0ff4d9c8cb2af48908ccc6615fc3b656434c912b1",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/modules/vca160/manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vca160/manifest.py",
+      "sourceBytes": 8094,
+      "sourceGitBlob": "059170be7c2272ebf0d4f85daee0a7703215d769",
+      "sourceSha256": "35f06e840c026c796820ae7b80d44950590df877ac16dbbc267d1108813fa49d",
+      "vendoredSha256": "35f06e840c026c796820ae7b80d44950590df877ac16dbbc267d1108813fa49d",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/modules/vca160/vca160.asm",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vca160/vca160.asm",
+      "sourceBytes": 11891,
+      "sourceGitBlob": "638e77a6c1ed8d7e461d5b3ec45ce1afe7624d78",
+      "sourceSha256": "602394549f732193dd1a503caeb347b9e5d35beeed6eb0194c73f0983da57f7f",
+      "vendoredSha256": "602394549f732193dd1a503caeb347b9e5d35beeed6eb0194c73f0983da57f7f",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/modules/vca160/vca160_ref.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vca160/vca160_ref.py",
+      "sourceBytes": 8313,
+      "sourceGitBlob": "9ded796f025eca5bcaaeb5cbe9c8c7f007cf0854",
+      "sourceSha256": "44db231bbc5c4f1b6d90d9eb43c8c921170d836db795c203f712efeaccf6cf71",
+      "vendoredSha256": "44db231bbc5c4f1b6d90d9eb43c8c921170d836db795c203f712efeaccf6cf71",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/tools/verify/verify_vca160.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "tools/verify/verify_vca160.py",
+      "sourceBytes": 14279,
+      "sourceGitBlob": "12b02930e1ba9c62c44f5d53825c8a2903d0ee85",
+      "sourceSha256": "2159babe3956fc859cd13d383408ca8c72c3b8e043bd0fe14a627e254d525e8e",
+      "vendoredSha256": "2159babe3956fc859cd13d383408ca8c72c3b8e043bd0fe14a627e254d525e8e",
+      "note": "Imported unchanged; native source oracle."
+    }
+  ]
+}

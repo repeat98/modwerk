@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "Imported from octabam: MaMarko's VCA160 (dB666), a set-and-play compressor with THRS, RATI to 120:1 and beyond, OUT, KEY, MIX and KNEE.",
+      "Attack and release follow the music from one RMS detector, as before.",
+      "Modwerk change: KEY now reads the Modwerk base's key bus, so any of T1-T8 can duck the track without another module.",
+      "Modwerk change: no fixed effect id; the base gives VCA160 its own."
+    ]
+  }
+]

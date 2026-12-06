@@ -323,6 +323,22 @@
       "usedIn": [
         "modules/void: VOID"
       ]
+    },
+    {
+      "id": "vca160",
+      "name": "VCA160 (braikomarko-hub)",
+      "spdx": "MIT",
+      "noticeFile": "vca160.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/vca160: VCA160"
+      ]
     }
   ],
   "moduleComponents": {
