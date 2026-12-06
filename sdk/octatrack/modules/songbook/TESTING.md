@@ -245,27 +245,35 @@ shows the setlist while it is due to come back, and since `331dd4536` one job of
 3; the module's event log showed one job of its own after stock's load; about as many jobs on the screen as loading a
 project the module brings nothing back for (B on book 1), one more.
 
-## Book check by name, setlists from song 1, CUE + YES stopped (the owner's third review of #2431 and the developer's requests, 6 December 2026), package `fa7c656b`
+## Book check by name, setlists from song 1, CUE + YES stopped (the owner's third review of #2431 and the developer's requests, 6 December 2026), package `b1f58a84`
 
 What changed: after a power cycle the slots are taken for book 1 only when their names match book 1's files (arr01-08,
 or the `.bak` while it counts); otherwise the module stays on the record's book and writes only what was edited. LOAD
 and RELOAD start a setlist from its first song; a power cycle returns to the song that played. CUE + YES on the main
 screen, stopped, picks the song to start from, and the setlist starts once CUE is released. Stock's narrow name bar no
-longer keeps a dot after the name at x 89 once the wide bar has been drawn.
+longer keeps a dot after the name at x 89 once the wide bar has been drawn. Stopped, YES on a setlist's next-song row
+shows that song from its first row (stock's cursor and first shown row, `0x460d16e4` and `0x460d16e8`, are set back to
+0; they stayed on the chain row, and a long song showed from its end).
 
-- **Host gate:** 297 checks. New or changed: a rename on book 2, unsaved, then a power cycle (stays book 2, the rename
+- **Host gate:** 299 checks. New or changed: a rename on book 2, unsaved, then a power cycle (stays book 2, the rename
   saved into arr09, book 1 untouched); LOAD and RELOAD from song 1, a power cycle on its song; CUE + YES stopped (no card
-  job while CUE is held, one once it is up); the x 89 gap cleared once. Each fails on the code before it.
+  job while CUE is held, one once it is up); the x 89 gap cleared once; a stopped hand-over sets the cursor and first row to 0, a playing one leaves them. Each
+  fails on the code before it.
 - **ot_emu, twin 46c30886 of base 0.8.2:** CUE + YES stopped on package `0aba35d8` reproduced the developer's report: the
   restart's SYNCING PROJECT box took CUE's release, stock stayed in its CUE layer (YES routed to 0x400402ec, the level
   meter read CUE) and the main screen lost the setlist's mark. On `fa7c656b` the setlist restarted from song 1 with
-  song 2 chained, YES back on the main screen's handler, PLAY in the setlist. Book switch 13,894,910 instructions, 20
-  cycles with no hang.
-- **test:procedure, the developer's MKI, 6 December 2026:** steps 1-4 and 6-10 passed on the development twin 17abd3e0
-  booted in RAM over the release base 0.8.5 (D02 Part 1; step 5 not run in that session, rehearsed in ot_emu as above).
-  Evidence: `~/.cache/modwerk-procedure/songbook-fa7c656b`. Package `0aba35d8` passed steps 1-10 the same evening.
+  song 2 chained, YES back on the main screen's handler, PLAY in the setlist. With 24-row songs and Arr Rows 0.2.0 and Smart
+  Reload 0.1.0 installed, YES on the next-song row left the rows scrolled at 021 (`set_cursor(0)` alone moved only the
+  cursor); on `b1f58a84` the new song shows from row 000. Book switch 13,963,370 instructions, 20 cycles with no hang.
+- **test:procedure, the developer's MKI, 6 December 2026:** steps 1-4 and 6-10 passed on `b1f58a84` on the development
+  twin 17abd3e0 booted in RAM over the release base 0.8.5 (D02 Part 1; step 5 not run in that session, rehearsed in
+  ot_emu as above; the first run after each RAM boot failed step 7's selftest as "stopped", and the rerun passed). A run
+  with the project saved in a setlist failed step 7: installing the module brought the setlist back (J03, arranger mode),
+  as designed; the setlist was ended and the project saved first. Evidence: `~/.cache/modwerk-procedure/songbook-b1f58a84`;
+  packages `0aba35d8`, `fa7c656b` and `3ff79858` passed the same steps that evening.
 - **By hand, release base 0.8.5, the developer's set of 14 modules (Arr Rows 0.2.0, Smart Reload 0.1.0 among them),
-  developer:** cases 1-4 and 6 on `0aba35d8`; CUE + YES stopped failed there and passed on `fa7c656b`.
+  developer:** cases 1-4 and 6 on `0aba35d8`; CUE + YES stopped failed there and passed on `fa7c656b`; YES on the
+  next-song row, stopped, showed the song's end on `fa7c656b` and `3ff79858` and its first row on `b1f58a84`.
 
 | Case | Why this change makes it a risk | How run | Result |
 |---|---|---|---|
@@ -276,6 +284,7 @@ longer keeps a dot after the name at x 89 once the wide bar has been drawn.
 | CUE + YES stopped, a song chosen | the card job's box took CUE's release | unit by hand, ot_emu, host gate | `0aba35d8`: next song in book mode; `fa7c656b`: setlist from the chosen song, the next one in the setlist |
 | CUE + YES while playing | the stopped branch must not change it | unit, by hand | the song comes next, as before |
 | Name bar after the wide bar (Embrion-M, CHANGE in book mode) | a dot left at x 89 | unit by hand, host gate | no dot |
+| Stopped, YES on the next-song row of a long song | stock's cursor and first row stay on the chain row | unit by hand, ot_emu, host gate | `3ff79858`: the song's end shown; `b1f58a84`: its first row, the play position unchanged |
 
 ## Book 1 kept, SAVE TO NEW, trig conditions per song (the developer's report, 6 December 2026), package `104f8a11`
 
