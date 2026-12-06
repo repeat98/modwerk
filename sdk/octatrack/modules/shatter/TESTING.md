@@ -14,7 +14,7 @@ The pinned Octabam source's `make check REMIX=shatter` passed its runnable check
 
 The DSP cycle scan measured 224.88 decoded instructions/sample and 398.44 modeled DSP56300 cycles/sample at SOFT/max, including 39.5 modeled stalls. Four instances use 960 static cycles/sample before stock work. `npm run perf:audit -- check sdk/octatrack/modules/shatter/evidence/performance.json --stamp` passed. `python3 tools/harness/pressure.py render --remix shatter --top 1 --sample 0 --seconds 2` rendered both core layouts without clobbers, stray writes or hangs.
 
-The cycle record keeps these results. Its source fingerprint was refreshed after removing generated `.raw` audit inputs; DSP source and recorded measurements did not change.
+The cycle record keeps these results. Its source fingerprint was refreshed after removing generated `.raw` audit inputs. DSP source and recorded measurements did not change.
 
 The prior host sound-quality audit reported strong intentional aliasing at extreme drive, fold, clip, crush, feedback and limiter settings. Idle output settled near -41.5 dBFS at that setting. At neutral nonlinear settings with feedback 64, tones stayed within audit limits and idle reached 1 LSB (-138.5 dBFS). A separate DC run measured -58.8 dBFS after 1.5 seconds. These host render results do not prove the Octatrack's audible output. See [sound-quality.md](evidence/sound-quality.md).
 
@@ -22,7 +22,7 @@ The prior host sound-quality audit reported strong intentional aliasing at extre
 
 The prior scripted report used the shipped package above on an Octatrack MKII running OS 1.40C, development twin `117eb07f2ebc8040`. The test passed two independent instances, all eight instances together, knob sweeps and Part changes with no crash, stall, freeze or skipped track. The 120-second soak passed 2,400 operations at 19.7 operations/second. Unit cost admission passed on empty and medium patterns with no dropped renders or stalls. The run rolled back, left inventory empty and restored A02 Part 2 to its saved bytes. The dirty A01 Part 1 remained unchanged. FX2 and FX2 SETUP captures are in `media/`.
 
-Procedure steps 1-4 and 6-10 passed on that package. Step 5, emulator rehearsal, did not run. The current finalization attempt stopped at preflight because the unit was running a flashed base. I built a development twin from the local OS 1.40C file; RAM boot was blocked because another client held the USB bridge. No module test steps ran during this update.
+Procedure steps 1-4 and 6-10 passed on that package. Step 5, emulator rehearsal, did not run. During finalization, I built a development twin from the local OS 1.40C file and staged it to the Octatrack MKII over USB. The unit armed RAM boot as twin `17a2515edba963d2…`, then did not return on USB within 60 seconds. No module test steps ran on this twin. The test procedure and manual steps 11-12 remain open.
 
 Recorded procedure command: `npm run test:procedure -- shatter --package public/octatrack-modules/shatter/0.1.0-experimental.mwrm --share <device-socket>`.
 
