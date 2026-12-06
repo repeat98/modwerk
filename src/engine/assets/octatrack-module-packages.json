@@ -1021,6 +1021,25 @@
       "path": "octatrack-modules/void/0.1.1-experimental.mwrm"
     },
     {
+      "id": "scat-johnson",
+      "slots": "fx2",
+      "cycles": 160,
+      "cyclesKind": "modeled",
+      "state": 96,
+      "buffer": 15870,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/scat-johnson/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Scat Johnson",
+      "module": "8dc4268c",
+      "bytes": 6492,
+      "sha256": "4f834c3e022514b63a96784ad58c5149132d1f7a2bcdbee2fcc56aa772f6665f"
+    },
+    {
       "id": "grainbox",
       "slots": "fx2",
       "cycles": 379,

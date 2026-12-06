@@ -1,11 +1,14 @@
 /* The support page (#support). Colours reuse the app tokens; the tiles take the overview's machine panel (a faint
    top-lit surface, a hairline edge, a soft halo behind the instrument) so a maintainer's device looks the way it does
-   everywhere else on the site. The support pink is .support-heart's. */
-.support-page { --support-pink: #c58a9c; width: 100%; max-width: 1240px; margin: 0 auto; }
+   everywhere else on the site. The support colour is the brand red, as on .support-heart. */
+.support-page { --support-pink: var(--brand); width: 100%; max-width: 1240px; margin: 0 auto; }
 
 .support-heading { margin-bottom: 36px; }
 .support-heading > div { max-width: 720px; }
-.support-heading h1 { display: flex; align-items: center; gap: 12px; text-wrap: balance; }
+.support-heading h1 { text-wrap: balance; }
+/* The tip jar from the page's link preview, printed like a module sleeve; it carries the page's one red. */
+.support-jar { flex-shrink: 0; width: 200px; aspect-ratio: 26 / 27; border-radius: 14px; }
+@media (max-width: 600px) { .support-jar { display: none; } }
 .support-heading p { margin-top: 10px; font-size: 14px; line-height: var(--reading-line-height); text-wrap: pretty; }
 
 .support-page h2 { font-size: var(--text-lg); line-height: 1.3; letter-spacing: -.2px; }
