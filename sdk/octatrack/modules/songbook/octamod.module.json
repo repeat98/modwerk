@@ -69,7 +69,7 @@
     "recorded": "2026-12-06",
     "storage": {
       "label": "ColdFire code",
-      "display": "132708 bytes",
+      "display": "133316 bytes",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -78,7 +78,7 @@
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "13964581 cycles/event",
+      "display": "13894910 cycles/event",
       "value": null,
       "unit": "see display",
       "method": "emulator",
@@ -112,7 +112,7 @@
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-06",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped, arranger mode off (test:procedure); base development twin 17abd3e0 of main (RAM boot over the flashed release base 0.8.5 ddb56b72); 3 readings of 8 s a state. Frame interrupt 60.2 % before, 59.9 % installed and used nowhere; CPU meter 68.7 % before, 68.6 % at rest.",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of main (RAM boot over the flashed release base 0.8.5 ddb56b72); 3 readings of 8 s a state. Frame interrupt 59.5 % before, 59.3 % installed and used nowhere; CPU meter 67.9 % before, 67.9 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },
@@ -120,7 +120,7 @@
     "report": "TESTING.md",
     "summary": "Host gate (verify.py, 97 checks, a missing, unreadable or partly written book 1 backup, a file that fails to open once and a reload after it among them; several replaying the unit's event orders and stock's two load jobs); stock's file format for arr09 and up, the list redraw and per-book choice under ot_emu. On the developer's MKI (OS 1.40C): switching books 1-16, per-book choice, the playing refusal, ARR SAVE/RELOAD, FUNC + PLAY clears and their undo, a power cycle and arranger mode after LOAD (build c5027552c, base 0.7.5); LOAD and RELOAD returning to book 2 in arranger mode with book 1 intact, the main screen and PLAY on the returned book (build f068cd608, base 0.7.13, beside USB AUDIO), as the developer reported them; distinct books 1 and 2 kept through a power cycle and through a trial of another build with Undo, each followed by SYNC TO CARD (build b976e98ff, package 37f7e94f, base 0.7.13), as the developer reported them; a LOAD of another project and back, each on its own book and arrangement with the list cursor on it, PLAY and LEFT/RIGHT after it (build 85d544a68, package 81eb7172, base 0.7.13), as the developer reported them.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "c383fff0260ff87f94736e77008f1988d2aff6f6",
+    "evidenceRevision": "5e13864f43e5b6bf1103fa45eaad5a28ac0fa6fd",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -182,16 +182,16 @@
         "conditions": "The unit as the USB package e06c9f98 carries it: 28,252 bytes of code and data and 101,156 of bss (the builder's report; 90,432 of it the setlist's 16 song blocks), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak, arrbook.work/.strd, the setlist file, and arrNN.sl with arrlend.work (the book's arrangements 7 and 8 while a setlist borrows them) in the project folder. No DSP memory.",
         "report": "TESTING.md"
       },
-      "imageSha256": "104f8a1110f9967af51f28b30522dbc5240210f14b0dec5e32cb04a5730c6999",
+      "imageSha256": "fa7c656b5ed483c12440a7d1f29bab37324b4861df4663e1459d156ad7821e6f",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKI",
         "testedOn": "2026-12-06",
         "tester": "Andrey-Sidorkin",
-        "sourceRevision": "c383fff0260ff87f94736e77008f1988d2aff6f6",
-        "imageSha256": "104f8a1110f9967af51f28b30522dbc5240210f14b0dec5e32cb04a5730c6999",
-        "summary": "On the developer's Octatrack MKI (OS 1.40C), package 104f8a11 built from c383fff0: npm run test:procedure steps 1-10 passed on the development twin 17abd3e0 of main, booted in RAM over the flashed release base 0.8.5 (emulator rehearsal, scripted pass, 90 s soak, cost at rest, put back). By hand on the flashed base 0.8.5 with Arr Rows 0.2.0 and Smart Reload 0.1.0 kept beside it, on the scRAtch project: USB DISK MODE left by Eject keeps book 2 and the setlist; a power cycle after a setlist left for pattern mode comes back in pattern mode; a power cycle after an unsaved edit on book 2 keeps book 2 and book 1 unchanged; a power cycle on a setlist's last song comes back without END OF ARR; SAVE TO NEW copies every book and the setlists; in Embrion Live-M the hand-over RUMBLETEK GM to RH-NOIZ OLD EM plays a 4:4 trig on T3 on its fourth pass, as from START, and counts inside a song are unchanged.",
+        "sourceRevision": "5e13864f43e5b6bf1103fa45eaad5a28ac0fa6fd",
+        "imageSha256": "fa7c656b5ed483c12440a7d1f29bab37324b4861df4663e1459d156ad7821e6f",
+        "summary": "On the developer's Octatrack MKI (OS 1.40C), package fa7c656b built from 5e13864f: npm run test:procedure steps 1-4 and 6-10 passed on the development twin 17abd3e0 of main, booted in RAM over the flashed release base 0.8.5 (scripted pass, 90 s soak, cost at rest, put back; the emulator rehearsal ran in ot_emu by hand). By hand on the flashed base 0.8.5 in the developer's set of 14 modules (Arr Rows 0.2.0 and Smart Reload 0.1.0 among them): a rename on book 2, unsaved, then a power cycle keeps book 2 with the new name and book 1 unchanged; LOAD and RELOAD in a setlist start it from song 1; a power cycle on song 3 comes back on song 3; CUE + YES while playing picks the next song as before; stock's name bar keeps no dot after the name (these on package 0aba35d8, the same code but CUE + YES stopped). CUE + YES stopped, a song chosen, CUE released: the setlist starts from that song, and the next song comes in the setlist (on fa7c656b; on 0aba35d8 it came in book mode).",
         "limitations": [
           "Step 11 not done: no png: screenshot of each screen compared with the README, no MAIN and CUE recording over USB (the module plays no sound of its own).",
           "A setlist hand-over where the next song starts on the same pattern the last one ended on was not played on the unit (the developer's sets have none); the host gate covers the reset there.",

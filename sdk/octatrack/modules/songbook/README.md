@@ -66,7 +66,8 @@ unless you edit that arrangement.
 3. Put the cursor on the first song, press YES, close the menu with NO, and press PLAY. Each song is followed by the
    next; the last ends as any arrangement ends.
 4. CUE + YES on the main screen shows the setlist. While it plays, YES picks the song to come next (never the one
-   playing); stopped, YES starts the setlist again from the song under the cursor, the one it is on included.
+   playing); stopped, YES picks the song under the cursor (the one it is on included), and the setlist starts again
+   from it once CUE is released.
 5. Opening ARR > BOOKS (stopped) ends the setlist and brings the book back.
 
 ### Quick tutorial
