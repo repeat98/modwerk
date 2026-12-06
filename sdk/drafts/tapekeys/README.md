@@ -9,7 +9,7 @@ Tapekeys turns a track into a tape-replay keyboard, on FX1 or FX2. Each trig sta
 - **Its own tape:** every note plays slightly flat by its own amount and at its own level (SPRD), as if each key had its own worn tape.
 - **The swell:** SWEL brings the note in, from instant to half a second.
 - **The tape runs out:** TAPE seconds after the trig the note ends, cut or faded (END), however long you hold it.
-- **The mechanics:** MECH adds a roller thump at each trig and head noise under the note.
+- **The mechanics:** MECH adds the running tape under the note (head hiss and a low transport rumble); CLIK, on the setup page, the roller's thunk at each trig, with its own level.
 
 TONE darkens it and MIX blends it with the dry track. It works best on held notes of strings, choirs, flutes or
 organs played chromatically. Before the track's first trig it passes the track dry. For the deck's own drift, flutter
@@ -23,10 +23,11 @@ and hiss, put Cassettebox in the other slot.
 | Main | B | SWEL | 0-127 | 30 | The swell: 0 comes in at once (2 ms), 127 over about half a second. |
 | Main | C | GTUP | 0-127 | 40 | The get-up: how flat a note starts (up to 4 %) before rising to pitch over about 60 ms. |
 | Main | D | SPRD | 0-127 | 50 | Each note's own tape: up to about 12 cents flat and 2 dB up or down, new on every trig. |
-| Main | E | MECH | 0-127 | 24 | A roller thump at each trig and head noise under the note. |
+| Main | E | MECH | 0-127 | 30 | The running tape under the note: head hiss and a low transport rumble. |
 | Main | F | MIX | 0-127 | 127 | Dry/tape blend. 127 is the tape alone. |
 | Setup | A | END | CUT, FADE | CUT | How the tape runs out: CUT stops the note in 5 ms, FADE lets it die over a quarter second. |
 | Setup | B | TONE | 0-127 | 90 | A low-pass from 1.5 kHz at 0 to 16 kHz at 127. |
+| Setup | C | CLIK | 0-127 | 30 | The roller's thunk at each trig: it rises over about 3 ms (no click) and dies over 40 ms. 0 none. |
 
 - The notes are always slightly flat (by up to SPRD's amount), never sharp: a tape can lag the key but not run ahead
   of it. Tune the track a few cents up if you want SPRD's notes centred.

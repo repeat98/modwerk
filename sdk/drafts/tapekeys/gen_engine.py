@@ -11,7 +11,7 @@ import reference as R  # noqa: E402
 # temporaries past the model's state words
 KC, SEG, IL, IR, NZ, GG, OFF, WORD, F, NFT, TMPL, TMPR, GG2, R1T = (0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25,
                                                                     0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b)
-STATE_WORDS = 0x2c
+STATE_WORDS = 0x2f
 
 
 def h(v):
@@ -38,12 +38,14 @@ HEADER = f"""; TAPEKEYS -- an original tape-replay keyboard effect for FX1 or FX
 ; and falls behind it by the note's own offset (flat, limited so the head stays
 ; in the ring for the whole TAPE) plus a decaying get-up (GTUP: up to 4 % flat,
 ; about 60 ms); the swell (SWEL) brings it in; TAPE seconds later the note is
-; cut (5 ms) or faded (250 ms, END), to exact silence. MECH adds a roller
-; thump at the trig and head noise under the note. TONE: a one-pole low-pass.
+; cut (5 ms) or faded (250 ms, END), to exact silence. MECH adds the running
+; tape under the note (head hiss, a low rumble); CLIK the roller's rounded
+; thunk at the trig. TONE: a one-pole low-pass.
 ; MIX blends with the dry track. Before the first trig the track passes dry.
 ;
 ; Knobs (value<<16): TAPE r6+0 (0-11: 1-12 s), SWEL r6+1, GTUP r6+2, SPRD r6+3,
-; MECH r6+4, MIX r6+5; END slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15).
+; MECH r6+4, MIX r6+5; END slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
+; CLIK slot 8 (r6+$d bits 16-23).
 ;
 ; State (X, offsets from r7; init clears $00..${STATE_WORDS - 1:02x}): see reference.py. Every
 ; product is the signed mpy/mac x0,y1 form; labels are tk and two characters.
@@ -80,7 +82,9 @@ def knobs():
     s += L("move    x:(r6+$2),a", "and     #>$7f0000,a", f"move    a1,{X(R.G0)}",
            "move    x:(r6+$3),a", "and     #>$7f0000,a", f"move    a1,{X(R.SPR)}",
            "move    x:(r6+$4),a", "and     #>$7f0000,a", "move    a1,x0", f"move    #>{h(R.HEADK)},y1", "mpy     x0,y1,a",
-           f"move    a1,{X(R.HM)}", f"move    #>{h(R.THK)},y1", "mpy     x0,y1,a", f"move    a1,{X(R.TM)}")
+           f"move    a1,{X(R.HM)}", f"move    #>{h(R.RUMK)},y1", "mpy     x0,y1,a", f"move    a1,{X(R.RM)}",
+           "move    x:(r6+$d),a", "and     #>$7f0000,a", "move    a1,x0", f"move    #>{h(R.THK)},y1", "mpy     x0,y1,a",
+           f"move    a1,{X(R.TM)}")
     s += "; MIX: 127 is the tape alone, else mx + mx / 128\n"
     s += L("move    x:(r6+$5),a", "and     #>$7f0000,a", "tfr     a,b", "asr     #7,b,b", "add     a,b",
            "move    #>$7fffff,y0", "move    #>$7f0000,x0", "cmp     x0,a", "teq     y0,b", f"move    b1,{X(R.MX)}",
@@ -120,7 +124,7 @@ def trig():
            "mpy     x0,y1,a", "move    #>$400000,x0", "add     x0,a", f"move    a1,{X(R.LVL)}",
            "clr     a", f"move    a,{X(R.D)}", f"move    a,{X(R.ENV)}", f"move    a,{X(R.CNT)}", f"move    {X(R.G0)},x0",
            f"move    x0,{X(R.G)}", "move    #>$7fffff,x0", f"move    x0,{X(R.TGT)}", f"move    x0,{X(R.TH)}", "move    #>$1,x0",
-           f"move    x0,{X(R.STARTED)}", "rts")
+           f"move    x0,{X(R.STARTED)}", "move    #>$7fffff,x0", f"move    x0,{X(R.TA)}", "rts")
     return s
 
 
@@ -170,10 +174,15 @@ def sample():
     for st, nk, k in ((R.HL, R.NKH, R.KH), (R.TL, R.NKTL, R.KTL)):
         s += L(f"move    {X(st)},x0", f"move    #>{h(nk)},y1", "mpy     x0,y1,a", f"move    {X(R.NOISE)},x0", f"move    #>{h(k)},y1",
                "mac     x0,y1,a", f"move    a,{X(st)}")
-    s += L(f"move    {X(R.TH)},x0", f"move    #>{h(R.KTH)},y1", "mpy     x0,y1,a", f"move    a1,{X(R.TH)}",
-           "move    a1,x0", f"move    {X(R.TM)},y1", "mpy     x0,y1,a", "move    a1,y1", f"move    {X(R.TL)},x0", "mpy     x0,y1,a",
-           "asl     #2,a,a", f"move    a,{X(NZ)}", f"move    {X(R.ENV)},x0", f"move    {X(R.HM)},y1", "mpy     x0,y1,a",
-           "move    a1,y1", f"move    {X(R.HL)},x0", f"move    {X(NZ)},a", "mac     x0,y1,a", f"move    a,{X(NZ)}")
+    s += L(f"move    {X(R.TL2)},x0", f"move    #>{h(R.NKTL)},y1", "mpy     x0,y1,a", f"move    {X(R.TL)},x0",
+           f"move    #>{h(R.KTL)},y1", "mac     x0,y1,a", f"move    a,{X(R.TL2)}",
+           f"move    {X(R.TH)},x0", f"move    #>{h(R.KTH)},y1", "mpy     x0,y1,a", f"move    a1,{X(R.TH)}",
+           f"move    {X(R.TA)},x0", f"move    #>{h(R.KTA)},y1", "mpy     x0,y1,a", f"move    a1,{X(R.TA)}",
+           "move    a1,x0", f"move    {X(R.TH)},a", "sub     x0,a", "move    a1,x0", f"move    {X(R.TM)},y1", "mpy     x0,y1,a",
+           "move    a1,y1", f"move    {X(R.TL2)},x0", "mpy     x0,y1,a", "asl     #3,a,a", f"move    a,{X(NZ)}",
+           f"move    {X(R.ENV)},x0", f"move    {X(R.RM)},y1", "mpy     x0,y1,b", f"move    b1,{X(GG)}",
+           f"move    {X(R.HM)},y1", "mpy     x0,y1,a", "move    a1,y1", f"move    {X(R.HL)},x0", f"move    {X(NZ)},a",
+           "mac     x0,y1,a", f"move    {X(GG)},y1", f"move    {X(R.TL)},x0", "mac     x0,y1,a", f"move    a,{X(NZ)}")
     s += "; out: the note x 2 + the mechanics, blended with the dry; before the first trig, the dry\n"
     for st, inp in ((R.FL, IL), (R.FR, IR)):
         s += L(f"move    {X(st)},x0", f"move    {X(GG2)},y1", "mpy     x0,y1,a", "asl     a", "move    a,x0", f"move    {X(NZ)},a",

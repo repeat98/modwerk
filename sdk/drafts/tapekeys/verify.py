@@ -13,7 +13,7 @@ panel and the sound on a unit.
 
 Gates:
   1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a prefix
-     of another, the state stays inside X:(r7+$00..$2b).
+     of another, the state stays inside X:(r7+$00..$2e).
   2. Bit for bit the model: dry before any trig; one note running out (CUT and FADE), with and without the split
      at its sample; a long note at the most spread; trigs every few blocks with every knob swept; an FX1 slot
      reading its own word (and not FX2's); knob words with LFO fraction bits; garbage state before init; two seeds.
@@ -41,7 +41,7 @@ import dsp_gate as G  # noqa: E402
 import reference as R  # noqa: E402
 
 SOURCE = HERE / "engine.asm"
-STATE_LAST = 0x2b
+STATE_LAST = 0x2e
 FOREVER = 0x7fffff
 
 
@@ -93,7 +93,7 @@ def main():
         clashes = [(a, b) for a in labels for b in labels if a != b and b.lower().startswith(a.lower())]
         gate("1 no label is a prefix of another (dsp_asm resolves labels by prefix)", not clashes, str(clashes))
         offsets = G.state_offsets(SOURCE.read_text())
-        gate("1 state inside X:(r7+$00..$2b)", bool(offsets) and offsets[-1] <= STATE_LAST,
+        gate("1 state inside X:(r7+$00..$2e)", bool(offsets) and offsets[-1] <= STATE_LAST,
              f"(highest ${offsets[-1]:02x})" if offsets else "(no state)")
 
         # 2. bit for bit the model
@@ -124,7 +124,7 @@ def main():
         meters["a long note, every feature"] = same("2 a long note: TAPE 12 s, SPRD and GTUP full", G.Instance(t, t, knobs=far),
                                                     sched=(1, 1, 1, 3)).meter
         rows, blk = {0: R.DEFAULTS}, 40
-        for slot in range(8):
+        for slot in range(9):
             for v in ((0, 11, 5) if slot == 0 else ((0, 1, 0) if slot == 6 else (0, 127, 64))):
                 row = list(R.DEFAULTS)
                 row[slot] = v
@@ -148,13 +148,13 @@ def main():
 
         # 3. silence and the slot's bounds
         z = [0] * n
-        quiet = tuple(0 if s == 4 else v for s, v in enumerate(R.DEAREST))
+        quiet = tuple(0 if s in (4, 8) else v for s, v in enumerate(R.DEAREST))
         a = fixed(0, 20, FOREVER, 5)
         (l, r), = G.run(a, [G.Instance(z, z, knobs=quiet)], image=a.image(name="zero"), tag="zero").outputs
-        gate("3 MECH 0: silence in, silence out, notes playing", not any(l + r))
+        gate("3 MECH and CLIK 0: silence in, silence out, notes playing", not any(l + r))
         a = fixed(0, 1, 1, 0)
-        (l, r), = G.run(a, [G.Instance(t, t, knobs=(0, 0, 127, 127, 127, 127, 0, 127))], image=a.image(name="end"), tag="end").outputs
-        gate("3 a note's end is exact silence (TAPE 1 s, CUT, MECH full)", any(l[:G.FS // 2]) and not any(l[G.FS + 2000:] + r[G.FS + 2000:]))
+        (l, r), = G.run(a, [G.Instance(t, t, knobs=(0, 0, 127, 127, 127, 127, 0, 127, 127))], image=a.image(name="end"), tag="end").outputs
+        gate("3 a note's end is exact silence (TAPE 1 s, CUT, MECH and CLIK full)", any(l[:G.FS // 2]) and not any(l[G.FS + 2000:] + r[G.FS + 2000:]))
         for base in (0x1000, 0x1c00, 0x2800, 0x3400):
             a = fixed(0, 25, FOREVER, 0, 0x18)
             res = G.run(a, [G.Instance(t, nl, knobs=far)], image=a.image(x={G.ALLOC_AT: base}, name="g%x" % base),

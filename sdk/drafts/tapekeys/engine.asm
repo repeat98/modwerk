@@ -10,21 +10,23 @@
 ; and falls behind it by the note's own offset (flat, limited so the head stays
 ; in the ring for the whole TAPE) plus a decaying get-up (GTUP: up to 4 % flat,
 ; about 60 ms); the swell (SWEL) brings it in; TAPE seconds later the note is
-; cut (5 ms) or faded (250 ms, END), to exact silence. MECH adds a roller
-; thump at the trig and head noise under the note. TONE: a one-pole low-pass.
+; cut (5 ms) or faded (250 ms, END), to exact silence. MECH adds the running
+; tape under the note (head hiss, a low rumble); CLIK the roller's rounded
+; thunk at the trig. TONE: a one-pole low-pass.
 ; MIX blends with the dry track. Before the first trig the track passes dry.
 ;
 ; Knobs (value<<16): TAPE r6+0 (0-11: 1-12 s), SWEL r6+1, GTUP r6+2, SPRD r6+3,
-; MECH r6+4, MIX r6+5; END slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15).
+; MECH r6+4, MIX r6+5; END slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
+; CLIK slot 8 (r6+$d bits 16-23).
 ;
-; State (X, offsets from r7; init clears $00..$2b): see reference.py. Every
+; State (X, offsets from r7; init clears $00..$2e): see reference.py. Every
 ; product is the signed mpy/mac x0,y1 form; labels are tk and two characters.
 ; CYCLES_FORWARD_BRANCHES
 init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
-        do      #$2c,>tki0
+        do      #$2f,>tki0
         move    a,x:(r5)+
 tki0:
         nop
@@ -94,10 +96,16 @@ proc:
         move    x:(r6+$4),a
         and     #>$7f0000,a
         move    a1,x0
-        move    #>$028f5c,y1
+        move    #>$03d70a,y1
         mpy     x0,y1,a
         move    a1,x:(r7+$17)
-        move    #>$733333,y1
+        move    #>$228f5c,y1
+        mpy     x0,y1,a
+        move    a1,x:(r7+$2c)
+        move    x:(r6+$d),a
+        and     #>$7f0000,a
+        move    a1,x0
+        move    #>$19999a,y1
         mpy     x0,y1,a
         move    a1,x:(r7+$18)
 ; MIX: 127 is the tape alone, else mx + mx / 128
@@ -273,6 +281,8 @@ tktr:
         move    x0,x:(r7+$0a)
         move    #>$1,x0
         move    x0,x:(r7+$08)
+        move    #>$7fffff,x0
+        move    x0,x:(r7+$2e)
         rts
 ; a run of frames: the tape's end, the envelope's rate, the samples, the count
 tksg:
@@ -424,30 +434,50 @@ tks1:
         mac     x0,y1,a
         move    a,x:(r7+$0b)
         move    x:(r7+$0c),x0
-        move    #>$7b8560,y1
+        move    #>$7d4b21,y1
         mpy     x0,y1,a
         move    x:(r7+$10),x0
-        move    #>$047a9f,y1
+        move    #>$02b4de,y1
         mac     x0,y1,a
         move    a,x:(r7+$0c)
+        move    x:(r7+$2d),x0
+        move    #>$7d4b21,y1
+        mpy     x0,y1,a
+        move    x:(r7+$0c),x0
+        move    #>$02b4de,y1
+        mac     x0,y1,a
+        move    a,x:(r7+$2d)
         move    x:(r7+$0a),x0
-        move    #>$7fe73e,y1
+        move    #>$7fed6e,y1
         mpy     x0,y1,a
         move    a1,x:(r7+$0a)
+        move    x:(r7+$2e),x0
+        move    #>$7ed821,y1
+        mpy     x0,y1,a
+        move    a1,x:(r7+$2e)
+        move    a1,x0
+        move    x:(r7+$0a),a
+        sub     x0,a
         move    a1,x0
         move    x:(r7+$18),y1
         mpy     x0,y1,a
         move    a1,y1
-        move    x:(r7+$0c),x0
+        move    x:(r7+$2d),x0
         mpy     x0,y1,a
-        asl     #2,a,a
+        asl     #3,a,a
         move    a,x:(r7+$22)
         move    x:(r7+$06),x0
+        move    x:(r7+$2c),y1
+        mpy     x0,y1,b
+        move    b1,x:(r7+$23)
         move    x:(r7+$17),y1
         mpy     x0,y1,a
         move    a1,y1
         move    x:(r7+$0b),x0
         move    x:(r7+$22),a
+        mac     x0,y1,a
+        move    x:(r7+$23),y1
+        move    x:(r7+$0c),x0
         mac     x0,y1,a
         move    a,x:(r7+$22)
 ; out: the note x 2 + the mechanics, blended with the dry; before the first trig, the dry

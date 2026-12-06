@@ -8,7 +8,8 @@ with a read head that starts on the input at the trig and then falls behind it:
   key had its own worn tape; the offset is limited so the head never outruns the ring over the whole TAPE length;
 - a swell (SWEL) brings the note in, from 2 ms to half a second;
 - the tape runs out: TAPE seconds after the trig the note ends, cut or faded (END);
-- mechanics (MECH): a roller thump at each trig and head noise under the note;
+- mechanics: MECH, the running tape under the note (head hiss and a low transport rumble); CLIK, the roller's
+  thunk at each trig, rounded (it rises over about 3 ms and dies over 40 ms);
 - TONE rolls off the top; MIX blends with the dry track.
 
 Before the track's first trig it passes dry. Integer arithmetic as the DSP does it: engine.asm matches it bit for bit.
@@ -18,10 +19,10 @@ import math
 FS = 44100.0
 Q = 1 << 23
 
-KNOBS = ("TAPE", "SWEL", "GTUP", "SPRD", "MECH", "MIX", "END", "TONE")
-COUNTS = (12, 128, 128, 128, 128, 128, 2, 128)
-DEFAULTS = (7, 30, 40, 50, 24, 127, 0, 90)
-DEAREST = (11, 127, 127, 127, 127, 64, 1, 127)
+KNOBS = ("TAPE", "SWEL", "GTUP", "SPRD", "MECH", "MIX", "END", "TONE", "CLIK")
+COUNTS = (12, 128, 128, 128, 128, 128, 2, 128, 128)
+DEFAULTS = (7, 30, 40, 50, 30, 127, 0, 90, 30)
+DEAREST = (11, 127, 127, 127, 127, 64, 1, 127, 127)
 END_SLOT = 6
 TAPE_LABELS = tuple(f"{i + 1}s" for i in range(12))
 END_NAMES = ("CUT", "FADE")
@@ -57,11 +58,13 @@ KT_LO = q23(onepole(1500))
 KT_D = q23(onepole(16000)) - KT_LO
 KH = q23(onepole(4000))                      # head noise: white noise through 4 kHz
 NKH = FULL - KH
-KTL = q23(onepole(250))                      # the thump: noise through 250 Hz
+KTL = q23(onepole(150))                      # the rumble: noise through 150 Hz; the thunk: through it twice
 NKTL = FULL - KTL
-KTH = q23(math.exp(-1 / (0.03 * FS)))        # the thump decays over about 30 ms
-HEADK = q23(0.02)
-THK = q23(0.9)
+KTH = q23(math.exp(-1 / (0.04 * FS)))        # the thunk dies over about 40 ms
+KTA = q23(math.exp(-1 / (0.0025 * FS)))      # and rises over about 3 ms (the difference of two decays)
+HEADK = q23(0.03)
+RUMK = q23(0.27)
+THK = q23(0.2)
 LCG_K = 0x01f2d5
 LCG_C = 0x0002b5
 SILENT = 0x2000                              # a faded note under this is cut to 0
@@ -100,7 +103,8 @@ def mpy(x, y):
 # state words, X:(r7 + offset)
 BASE, FX1, W, D, O, G, ENV, TGT, STARTED, CNT, TH, HL, TL, FL, FR, LVL, NOISE, POS = range(18)
 TS, KS, KE, KT, NKT, HM, TM, MX, DRY, G0, SPR, TAPE = range(0x12, 0x1e)
-STATE = 0x2c
+RM, TL2, TA = range(0x2c, 0x2f)
+STATE = 0x2f
 
 
 class Model:
@@ -128,7 +132,8 @@ class Model:
         x[SPR] = p.get(3, 0) & 0x7f0000
         m = p.get(4, 0) & 0x7f0000
         x[HM] = hi(mpy(m, HEADK))
-        x[TM] = hi(mpy(m, THK))
+        x[RM] = hi(mpy(m, RUMK))
+        x[TM] = hi(mpy(p.get(0xd, 0) & 0x7f0000, THK))
         mx = p.get(5, 0) & 0x7f0000
         x[MX] = FULL if mx == 0x7f0000 else mx + (mx >> 7)     # 127 is the tape alone
         x[DRY] = FULL - x[MX]
@@ -144,6 +149,7 @@ class Model:
         x[O] = min(o, CAPS[x[TAPE]])
         x[LVL] = 0x400000 + hi(mpy(r2, hi(mpy(x[SPR], LVK))))
         x[D], x[G], x[ENV], x[TGT], x[CNT], x[TH], x[STARTED] = 0, x[G0], 0, FULL, 0, FULL, 1
+        x[TA] = FULL
 
     def segment(self, frames, out):
         x = self.x
@@ -179,9 +185,11 @@ class Model:
         g = hi(mpy(x[ENV], x[LVL]))
         x[HL] = lim(mac(mpy(x[HL], NKH), n, KH))
         x[TL] = lim(mac(mpy(x[TL], NKTL), n, KTL))
+        x[TL2] = lim(mac(mpy(x[TL2], NKTL), x[TL], KTL))
         x[TH] = hi(mpy(x[TH], KTH))
-        thump = lim(w56(mpy(x[TL], hi(mpy(x[TH], x[TM]))) << 2))
-        nz = lim(mac(ld(thump), x[HL], hi(mpy(x[ENV], x[HM]))))
+        x[TA] = hi(mpy(x[TA], KTA))
+        thump = lim(w56(mpy(x[TL2], hi(mpy(x[TH] - x[TA], x[TM]))) << 3))
+        nz = lim(mac(mac(ld(thump), x[HL], hi(mpy(x[ENV], x[HM]))), x[TL], hi(mpy(x[ENV], x[RM]))))
         out = []
         for dry, wet in ((l, x[FL]), (r, x[FR])):
             v = lim(w56(mpy(wet, g) << 1))
@@ -209,9 +217,10 @@ class Model:
 
 
 def pblock(values, raw=None):
-    v = list(values) + [0] * (8 - len(values))
+    v = list(values) + [0] * (12 - len(values))
     p = {i: (v[i] & 0x7f) << 16 for i in range(6)}
-    p[0xc] = ((v[6] & 0x7f) << 16) | ((v[7] & 0x7f) << 8)
+    for w in range(3):
+        p[0xc + w] = ((v[6 + 2 * w] & 0x7f) << 16) | ((v[7 + 2 * w] & 0x7f) << 8)
     p.update(raw or {})
     return p
 

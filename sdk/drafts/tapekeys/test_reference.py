@@ -127,18 +127,34 @@ class Pitch(unittest.TestCase):
 class Mechanics(unittest.TestCase):
     def test_mech_zero_is_silent_with_silence_in(self):
         z = [0] * (FS * 2)
-        l, r, _ = run(z, knobs(mech=0), R.trigs(400))
+        l, r, _ = run(z, knobs(mech=0, clik=0), R.trigs(400))
         self.assertFalse(any(l + r))
 
     def test_mech_noise_under_note_and_thump(self):
         z = [0] * FS
-        l, _, _ = run(z, knobs(mech=127, swel=0, tape=11), R.trigs(10 ** 6, count=1))
-        self.assertGreater(rms(l[100:1500]), rms(l[20000:30000]))     # the thump, then the head noise
+        l, _, _ = run(z, knobs(mech=127, clik=127, swel=0, tape=11), R.trigs(10 ** 6, count=1))
+        self.assertGreater(rms(l[100:1500]), rms(l[20000:30000]))     # the thunk, then the running tape
         self.assertGreater(rms(l[20000:30000]), 0)
+
+    def test_clik_apart_from_mech(self):
+        z = [0] * FS
+        tr = R.trigs(10 ** 6, count=1)
+        none = run(z, knobs(mech=127, clik=0, swel=0, tape=11), tr)[0]
+        full = run(z, knobs(mech=127, clik=127, swel=0, tape=11), tr)[0]
+        only = run(z, knobs(mech=0, clik=127, swel=0, tape=11), tr)[0]
+        self.assertGreater(rms(full[0:2000]), 2 * rms(none[0:2000]))     # CLIK makes the onset (6 dB over MECH full)
+        self.assertGreater(rms(none[8000:16000]), 0)                       # MECH still runs under the note
+        self.assertFalse(any(only[FS * 7 // 10:]))                         # the thunk is exactly 0 by 0.7 s
+
+    def test_thunk_rises_without_a_click(self):
+        z = [0] * 4000
+        s = run(z, knobs(mech=0, clik=127, tape=11), R.trigs(10 ** 6, count=1))[0]
+        peak = max(abs(v) for v in s)
+        self.assertLess(max(abs(v) for v in s[:12]), peak / 8)            # it starts near 0, not at its peak
 
     def test_no_noise_before_trig(self):
         z = [0] * FS
-        l, _, _ = run(z, knobs(mech=127))
+        l, _, _ = run(z, knobs(mech=127, clik=127))
         self.assertFalse(any(l))
 
 

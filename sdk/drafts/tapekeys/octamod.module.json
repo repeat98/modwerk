@@ -70,9 +70,9 @@
     },
     {
       "name": "MECH",
-      "default": 24,
+      "default": 30,
       "count": 128,
-      "doc": "A roller thump at each trig and head noise under the note.",
+      "doc": "The running tape under the note: head hiss and a low transport rumble.",
       "labels": null
     },
     {
@@ -97,6 +97,13 @@
       "default": 90,
       "count": 128,
       "doc": "A low-pass from 1.5 kHz at 0 to 16 kHz at 127.",
+      "labels": null
+    },
+    {
+      "name": "CLIK",
+      "default": 30,
+      "count": 128,
+      "doc": "The roller's thunk at each trig, rounded so it doesn't click; 0 none.",
       "labels": null
     }
   ],

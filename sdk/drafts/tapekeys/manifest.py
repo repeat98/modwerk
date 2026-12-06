@@ -3,8 +3,8 @@
 Each trig of the track starts a note on its own strip of tape. The track plays through a short stereo ring whose read
 head starts on the input at the trig and falls behind it: the note starts flat and rises to pitch as the pinch roller
 grabs (GTUP), plays slightly flat by its own random amount and at its own level (SPRD), swells in (SWEL) and ends
-when the tape runs out, TAPE seconds after the trig (END: cut or faded). MECH adds a roller thump at each trig and
-head noise under the note; TONE rolls off the top; MIX blends with the dry track. Before the first trig the track
+when the tape runs out, TAPE seconds after the trig (END: cut or faded). MECH adds the running tape (head hiss and a
+low rumble) and CLIK the roller's thunk at each trig; TONE rolls off the top; MIX blends with the dry track. Before the first trig the track
 passes dry. Works on FX1 or FX2: the ring is 3,002 words, inside an FX1 slot's 3,072.
 
 verify.py holds engine.asm (written by gen_engine.py) to reference.py's model bit for bit in dsp_host. Not yet heard
@@ -53,14 +53,15 @@ MODULE = Module(
         Param(b"SPRD", D["SPRD"], 128, active=True, formatter=P,
               doc="each note's own tape: up to about 12 cents flat and 2 dB up or down, new on every trig"),
         Param(b"MECH", D["MECH"], 128, active=True, formatter=P,
-              doc="mechanics: a roller thump at each trig and head noise under the note"),
+              doc="the running tape under the note: head hiss and a low transport rumble"),
         Param(b"MIX", D["MIX"], 128, active=True, formatter=P,
               doc="dry/tape blend; 127 the tape alone"),
         Param(b"END", D["END"], 2, active=True, formatter=S, labels=_ref.END_NAMES,
               doc="how the tape runs out: CUT stops the note in 5 ms, FADE lets it die over a quarter second"),
         Param(b"TONE", D["TONE"], 128, active=True, formatter=P,
               doc="darkens the tape: a low-pass from 1.5 kHz at 0 to 16 kHz at 127"),
-        Param(b"", 0, 128, **_blank),
+        Param(b"CLIK", D["CLIK"], 128, active=True, formatter=P,
+              doc="the roller's thunk at each trig, rounded (no click); 0 none"),
         Param(b"", 0, 128, **_blank),
         Param(b"", 0, 128, **_blank),
         Param(b"", 0, 128, **_blank),
