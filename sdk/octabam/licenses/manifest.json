@@ -484,6 +484,22 @@
       "usedIn": [
         "modules/track-trig-mode: TRACK TRIG MODE"
       ]
+    },
+    {
+      "id": "page-loop",
+      "name": "PAGE LOOP (Hteah, ot-mods, in octabam)",
+      "spdx": "MIT",
+      "noticeFile": "page-loop.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/modules/page-loop/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "modules/page-loop/LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/page-loop: Page Loop"
+      ]
     }
   ],
   "moduleComponents": {
