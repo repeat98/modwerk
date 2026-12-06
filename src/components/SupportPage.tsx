@@ -12,7 +12,7 @@ import { SUPPORT_COSTS, SUPPORT_OWNER, SUPPORT_URL } from '../config/support'
 import { DeviceImage, MachinePhotoCredits } from '../devices/DeviceImage'
 import { DEVICES, DEVICES_BY_ID, type DeviceProfile } from '../devices/registry'
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../support'
-import { apiUrl } from '../hosting'
+import { apiUrl, assetUrl } from '../hosting'
 import './support-page.css'
 
 const monthName = (month: string) => { const date = new Date(month + '-01T00:00:00Z'); return Number.isNaN(date.getTime()) ? month : date.toLocaleString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }) }
@@ -132,9 +132,9 @@ export function SupportPage() {
   const supportOf = (login: string) => data?.maintainers.find(item => item.login.toLowerCase() === login.toLowerCase())
   return <div className="support-page">
     <header className="page-heading support-heading"><div>
-      <h1><span className="support-heart"><Icon name="heart" size={22} /></span>Support Modwerk</h1>
+      <h1>Support Modwerk</h1>
       <p>Modwerk grew out of octabam and the work of people who build, test and share modules for their instruments. It is free to use.</p>
-    </div></header>
+    </div><img className="support-jar" src={assetUrl('support-jar.svg')} alt="" /></header>
 
     <section className="support-ways-section" aria-labelledby="support-ways-title">
       <h2 id="support-ways-title">Help out</h2>
