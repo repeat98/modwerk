@@ -36,7 +36,6 @@
   /* The sleeves' paper (docs/MODULE_SLEEVES.md), a shade under white so the covers sit quietly on the dark shelf. */
   --sleeve-paper: #cfc6b5;
   /* The sleeves' paper grain (their feTurbulence at card scale), for paper the drawing does not cover. */
-  --sleeve-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' seed='43' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.118 0 0 0 0 0.11 0 0 0 0 0.102 0.2 0 0 0 -0.055'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
   /* A selection tint that stays distinct from --surface-hover. */
   --accent-soft: color-mix(in srgb, var(--accent) 20%, var(--sidebar));
   --accent-line: #737373;
@@ -307,12 +306,9 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .module-card[data-category="performance"] { --spot: #dc5a8a; }
 .module-preview.is-sleeve { overflow: hidden; background: var(--sleeve-paper); }
 .module-card .module-preview.is-sleeve { box-shadow: inset 0 -1px 0 #1e1c1a29; }
-.module-sleeve { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* A desktop card is narrow, so the drawing would fill its width: it sits on a band of paper (with the sleeve's grain) above and below. Phones' wide cards already have room. */
-@media (min-width: 601px) {
-  .module-card .module-preview.is-sleeve { justify-content: center; background: var(--sleeve-grain), var(--sleeve-paper); }
-  .module-card .module-sleeve { height: 80%; }
-}
+.module-sleeve { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.25); }
+/* A sleeve's own paper runs 25 % past its drawing: a narrow desktop card shows it all, so the drawing gets room and edge shapes still reach the edge. Everywhere else crops back to the drawing. */
+@media (min-width: 601px) { .module-card .module-sleeve { transform: none; } }
 .module-cover:has(.is-sleeve) .hover-info { justify-content: space-between; padding: 14px 16px 12px; background: color-mix(in srgb, var(--sleeve-paper) 93%, transparent); color: #1e1c1a; }
 .module-cover:has(.is-sleeve) .hover-info strong { align-self: flex-end; padding-bottom: 2px; border-bottom: 2px solid var(--spot); color: #1e1c1a; font-weight: 600; }
 .module-audio-cover:has(.is-sleeve) .audio-preview-hint { border-color: transparent; background: #1e1c1a; color: var(--sleeve-paper); backdrop-filter: none; }
@@ -472,10 +468,11 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .resource-gauge-dsp .resource-gauge-dial { color: #138a7a; }
 .resource-gauge-memory .resource-gauge-dial { color: #2f8fcf; }
 .resource-gauge-dial svg { display: block; width: 100%; height: 100%; }
-.resource-gauge-dial .resource-gauge-track, .resource-gauge-dial .resource-gauge-fill { stroke-width: 5; }
+.resource-gauge-dial .resource-gauge-track, .resource-gauge-dial .resource-gauge-fill, .resource-gauge-dial .resource-gauge-range { stroke-width: 5; }
 .resource-gauge-track { stroke: #696969; }
 .resource-gauge-dial[data-unscaled] .resource-gauge-track { stroke: currentColor; stroke-dasharray: 1 8; opacity: .75; }
 .resource-gauge-fill { stroke: currentColor; }
+.resource-gauge-range { stroke: currentColor; opacity: .4; }
 .resource-gauge-dial strong { position: absolute; inset: auto 0 0; text-align: center; font-size: 14px; font-weight: 550; letter-spacing: -.3px; color: var(--text); }
 .resource-gauge-status { order: 2; margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.4; text-align: center; }
 .module-resource-evidence { margin-top: 12px; }
