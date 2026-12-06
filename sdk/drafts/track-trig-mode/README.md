@@ -1,0 +1,62 @@
+# Track Trig Mode
+
+Version 0.1.0-experimental · by Hteah · ported from octabam · a draft, not tested on a Modwerk unit yet.
+
+## Overview
+
+Each audio track keeps its own trig mode: CHROMATIC, SLOTS or SLICES. Pick one on a track and change track: the trig keys switch to that track's own mode. TRACKS, QUICK MUTE and DELAY CONTROL stay global, as on stock. The modes are saved with the project and come back after a power cycle.
+
+## Controls
+
+None of its own. The stock FUNC + UP / DOWN trig-mode pick is what sets a track's mode.
+
+## Usage
+
+- Hold FUNC and press UP / DOWN to pick a trig mode as usual. A CHROMATIC, SLOTS or SLICES pick is kept for the track you are on.
+- Change track: the trig keys switch to that track's own mode.
+- TRACKS, QUICK MUTE and DELAY CONTROL stay global: picked, they stay on whatever track you change to, and they are not kept for a track.
+- Stepping out of TRACKS, QUICK MUTE or DELAY CONTROL with FUNC + UP / DOWN lands on the track's own mode and never overwrites it (a track with no mode yet keeps the pick).
+- A track you never picked a mode on takes whatever mode is showing.
+- When a project loads, and at power-up, the current track's own mode shows.
+
+## Quick tutorial
+
+1. On T1 hold FUNC and press DOWN until SLOTS shows. On T2 pick SLICES the same way.
+2. Press T1, then T2: the trig keys switch between SLOTS and SLICES.
+3. Pick QUICK MUTE on T1, change to T2: QUICK MUTE stays. Step out of it with FUNC + UP / DOWN: T2's own SLICES comes back.
+4. SAVE PROJECT, power-cycle, and the modes are still there. To go back to stock, remove the module: the saved line is a comment stock skips.
+
+## Compatibility and limitations
+
+- Audio tracks only: MIDI trig modes are untouched.
+- The project stores the modes as one comment line in `[SETTINGS]`: `#TRIG_MODES=12300000` (T1..T8: 0 none, 1 CHROMATIC, 2 SLOTS, 3 SLICES). Stock skips `#` lines, so the project still loads on the stock OS.
+- The modes live in 8 bytes of battery RAM (0x100f85e8, listed in `sdk/machines/octatrack/battery-ram.json`).
+- Changes to stock flows: FUNC + UP / DOWN and the track keys keep their stock meaning; only the trig mode a track change shows differs, and only for tracks that have a mode of their own. Removing the module brings back the stock single trig mode.
+- Play Modes reads the trig mode word to tell TRACKS mode; this module never writes TRACKS (it stays global), so the two work together.
+- It reads and writes the project file through the base's hooks, so Scale Quantizer and FM Synth should keep their own lines beside it (not tested yet).
+
+## What Modwerk changed
+
+The code is Hteah's. The port changes how it reaches the instrument:
+
+- The project-file detours became the base's `ev_project_write`, `ev_project_load` and `ev_project_line` take hooks. The line reader claims only its own `#TRIG_MODES=` line; the writer and the load reset act in their claim and pass on, so other modules' lines and stock's still run. They subscribe at order 30, before FM Synth's (40) and Scale Quantizer's (50) takers, which take every call. The line is now written among the settings lines rather than right before `[/SETTINGS]`.
+- The detour after the load's bank read became `ev_bank_load` / `ev_bank_loaded`, acting only for the read called from the project load and power-up, as before.
+- octabam's SCALE QUANTIZER compatibility shim is gone: the hooks above let both modules read their own lines.
+- FUNC + UP / DOWN and the track select stay module-local detours, guarded by address, length and SHA-256.
+
+## Tests and measurements
+
+Not tested on a Modwerk unit or in the emulator yet. Reported upstream, for the octabam build and not this one: Hteah's MKI runs covered switching, save, reload and a power cycle, and the QUICK MUTE exit fix; octabam's emulator gate passed. Details in [TESTING.md](TESTING.md).
+
+## Authorship and licences
+
+Track Trig Mode is by Hteah, from [Hteah/ot-mods](https://github.com/Hteah/ot-mods), MIT, Copyright (c) 2026 Hteah ([LICENSE](LICENSE)). 8thmyth prepared it for octabam and wrote its test remix and emulator gate. It is ported from octabam ([sambanks/octabam](https://github.com/sambanks/octabam), MIT) at ad1523f2; the original files are kept unchanged in [upstream/](upstream/). The port to the Modwerk base is by Modwerk, under the same MIT licence.
+
+## Screens and audio
+
+None yet.
+
+## Develop
+
+- Try it: `npm run module:dev -- track-trig-mode`.
+- Check it: `npm run module:doctor -- --draft track-trig-mode` and `python3 sdk/drafts/track-trig-mode/verify.py`.
