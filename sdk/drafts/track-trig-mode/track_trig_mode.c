@@ -10,7 +10,8 @@
  * (playmodes/INVESTIGATION.md). The current track is the byte at 0x100b14cc
  * and MIDI mode the long at 0x80000012 (track-solo, bounce). The module takes
  * no key and patches no stock code: once a UI tick it compares those three
- * words with what it saw last and acts only when one changed.
+ * words with what it saw last and acts only when one changed. After writing
+ * the mode it calls stock's trig mode redraw (0x4004581c, no arguments).
  *
  * - A pick between CHROMATIC, SLOTS and SLICES is kept for the current track.
  * - A track change shows the new track's kept mode, when one is showing.
@@ -30,15 +31,19 @@
 #define MAGIC 0x54544d31u      /* "TTM1": card builds do not zero .bss (docs/BUILDER_MEMORY.md) */
 
 #ifdef TTM_HOST
-uint32_t host_mode, host_midi;
+uint32_t host_mode, host_midi, host_draws;
 uint8_t host_track;
 #define TRIG_MODE (&host_mode)
 #define CUR_TRACK (&host_track)
 #define MIDI_MODE (&host_midi)
+#define DRAW_MODE() (++host_draws)
 #else
 #define TRIG_MODE ((volatile uint32_t *)0x460d16f0u)
 #define CUR_TRACK ((volatile uint8_t *)0x100b14ccu)
 #define MIDI_MODE ((volatile uint32_t *)0x80000012u)
+/* Stock's no-argument redraw of the trig mode label and trig LEDs, so a mode
+ * written here shows at once (not yet seen on a unit). */
+#define DRAW_MODE() (((void (*)(void))0x4004581cu)())
 #endif
 
 struct ttm_state {
@@ -79,7 +84,7 @@ void ttm_tick(struct ttm_api *api)
         if (own(s->last_mode)) s->kept[track] = (uint8_t)mode;  /* a pick between the track's own modes */
         else if (kept) mode = kept;                              /* stepping out of a global mode */
     }
-    if (mode != *TRIG_MODE) *TRIG_MODE = mode;
+    if (mode != *TRIG_MODE) { *TRIG_MODE = mode; DRAW_MODE(); }
     s->last_track = (uint8_t)track;
     s->last_mode = mode;
 }

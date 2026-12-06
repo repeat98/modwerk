@@ -10,6 +10,7 @@ trig mode, current track and MIDI mode words stock would show tick by tick.
 - stepping out of a global mode lands on the track's kept mode, and never overwrites it
 - MIDI mode is left alone, and the audio track's mode comes back after it
 - a project load forgets every kept mode
+- a mode the module writes is redrawn once, and nothing else is
 - a state of garbage (card builds do not zero .bss) behaves as a fresh one
 - track_trig_mode_core.s is what track_trig_mode.c generates (when m68k-elf-gcc is on PATH)
 """
@@ -48,6 +49,7 @@ with tempfile.TemporaryDirectory() as tmp:
     mode = ctypes.c_uint32.in_dll(lib, 'host_mode')
     track = ctypes.c_uint8.in_dll(lib, 'host_track')
     midi = ctypes.c_uint32.in_dll(lib, 'host_midi')
+    draws = ctypes.c_uint32.in_dll(lib, 'host_draws')
 
     def at(t=None, m=None):
         """Stock moves to track t and/or mode m, then a UI tick runs; returns the mode showing after it."""
@@ -63,7 +65,11 @@ with tempfile.TemporaryDirectory() as tmp:
     at(m=SLOTS)
     check('T2 with nothing kept shows what is showing', at(1) == SLOTS)
     at(m=SLICES)
+    before = draws.value
     check('back on T1, its pick (SLOTS) shows', at(0) == SLOTS)
+    check('a written mode is redrawn once', draws.value == before + 1)
+    before = draws.value
+    check('a mode stock already shows is not redrawn', at(0) == SLOTS and draws.value == before)
     check('T2 shows its own pick (SLICES)', at(1) == SLICES)
     check('T3 kept nothing: SLICES stays', at(2) == SLICES)
     at(2, CHROM)

@@ -34,11 +34,11 @@ Any audio track, with FUNC + UP / DOWN. Nothing to enable: installed, it works.
 
 ## Compatibility and limitations
 
-- Takes no key, draws no screen and patches no stock code: it reads stock's trig mode, current track and MIDI mode once a UI tick and writes the trig mode only when the track changes or you step out of a global mode.
+- Takes no key, draws no screen and patches no stock code: it reads stock's trig mode, current track and MIDI mode once a UI tick and writes the trig mode only when the track changes or you step out of a global mode, then calls stock's own redraw of the trig mode label and trig keys.
 - Scale Quantizer, FM Synth and POLY8 act inside CHROMATIC on their own hooks; this module only decides which mode shows, so they work as before. Beat Slicer makes slices; SLICES plays them as stock does.
 - MIDI mode is left alone: MIDI tracks share stock's one trig mode.
 - The kept modes live in memory: a project load, a new project, a power cycle or removing the module forgets them. Saving them with the project (a file of its own beside the project) is the next step.
-- Not tested on a unit yet: whether stock redraws the trig keys at once after the mode word changes is the first thing to check.
+- Not tested on a unit yet: whether the trig keys, their LEDs and the label show the new mode at once after a track change is the first thing to check.
 
 ## Tests and measurements
 

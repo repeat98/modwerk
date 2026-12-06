@@ -8,7 +8,7 @@
 ttm_tick:
 	move.l ttm_at,%a1
 	move.l #1414810929,%d0
-	lea (-12,%sp),%sp
+	lea (-16,%sp),%sp
 	move.l %d2,-(%sp)
 	cmp.l (%a1),%d0
 	jeq .L2
@@ -25,7 +25,7 @@ ttm_tick:
 .L2:
 	move.b 269161676,%d2
 	move.l 1175262960,%d0
-	move.b %d2,6(%sp)
+	move.b %d2,14(%sp)
 	tst.l -2147483630
 	jne .L4
 	mvz.b %d2,%d1
@@ -35,7 +35,7 @@ ttm_tick:
 	mvz.b 8(%a1),%d2
 	move.l %d2,%a0
 	move.b 9(%a1,%d1.l),%d2
-	move.b %d2,7(%sp)
+	move.b %d2,15(%sp)
 	cmp.l %d1,%a0
 	jeq .L7
 	move.l %d0,%d1
@@ -44,35 +44,39 @@ ttm_tick:
 	cmp.l %d1,%d2
 	jcs .L9
 .L11:
-	tst.b 7(%sp)
+	tst.b 15(%sp)
 	jeq .L9
-	mvz.b 7(%sp),%d0
+	mvz.b 15(%sp),%d0
 .L9:
 	cmp.l 1175262960.l,%d0
 	jeq .L12
 	move.l %d0,1175262960
+	move.l %d0,10(%sp)
+	move.l %a1,6(%sp)
+	jsr 1074026524
+	move.l 6(%sp),%a1
+	move.l 10(%sp),%d0
 .L12:
-	move.b 6(%sp),8(%a1)
+	move.b 14(%sp),8(%a1)
 	move.l %d0,4(%a1)
 	move.l (%sp)+,%d2
-	lea (12,%sp),%sp
+	lea (16,%sp),%sp
 	rts
 .L4:
 	st %d0
 	move.b %d0,8(%a1)
 	move.l (%sp)+,%d2
-	lea (12,%sp),%sp
+	lea (16,%sp),%sp
 	rts
 .L7:
 	move.l 4(%a1),%a0
-	move.l %a0,8(%sp)
 	cmp.l %a0,%d0
 	jeq .L9
 	move.l %d0,%d2
 	subq.l #1,%d2
-	move.l %d2,12(%sp)
+	move.l %d2,16(%sp)
 	mov3q.l #2,%d2
-	cmp.l 12(%sp),%d2
+	cmp.l 16(%sp),%d2
 	jcs .L9
 	subq.l #1,%a0
 	cmp.l %a0,%d2

@@ -5,7 +5,8 @@ No stock code is patched. The module reads the base's UI tick and two project
 hooks (runtime.json: module_tick, ev_banks_load, ev_project_new). Once a tick
 it compares stock's trig mode word (0x460d16f0), the current track byte
 (0x100b14cc) and MIDI mode (0x80000012) with what it saw last, and writes the
-trig mode word only on a track change or a step out of a global mode. Inferred
+trig mode word only on a track change or a step out of a global mode,
+then calls stock's trig mode redraw (0x4004581c, no arguments). Inferred
 from those words' documented meaning (playmodes INVESTIGATION.md); not yet run
 on a unit. No DSP code, no project bytes, no setting.
 
