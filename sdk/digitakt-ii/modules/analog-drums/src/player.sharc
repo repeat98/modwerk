@@ -1,0 +1,27 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Analog Drums' voice player for the Digitakt II sound chip (OS 1.17), assembled by src/engine/elektron/sharc-asm.ts.
+;
+; The base's machine dispatcher jumps here for every voice of an Analog Drums track (machine type 8), once per
+; 32-sample block, with the registers of the stock sample player's call: R4 = the voice's record (byte address),
+; R8 = its output slot, R12 = 32, R14 = 32 - voice, and the caller's frame. The player writes the voice's 32 samples
+; into the slot as floats and returns as the stock player does (CRET). Facts about the records and the wire:
+; sdk/machines/digitakt-ii/elekloader/modwerk/MACHINES.md.
+;
+; First prototype: the player writes silence. It touches only registers the stock player itself changes (R0, R12,
+; I4, M4, L4), so it keeps every register its caller expects. The drum models follow in later commits.
+;
+; Memory (Analog Drums' L2 range 0x200e0000-0x200e8000, loader byte addresses; claim dsp-region
+; digitakt-ii/analog-drums-l2): code from 0x200e0000.
+
+.code 0x200e0000
+analog_drums_player:
+  L4 = 0
+  M4 = 1
+  I4 = R8                       ; I4: the voice's output slot
+  R0 = 0
+  R12 = 32
+silence_loop:
+  DM(I4, M4) = R0
+  R12 = R12 - 1
+  IF NE JUMP silence_loop
+  CRET
