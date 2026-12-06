@@ -675,7 +675,7 @@
       "id": "midi-scenes",
       "octabam": true,
       "usbOnly": true,
-      "version": "0.3.1-experimental",
+      "version": "0.3.2-experimental",
       "abi": 8,
       "features": 129,
       "sites": 33,
@@ -683,9 +683,9 @@
       "fills": 0,
       "name": "MIDI Scenes",
       "module": "21a6ffd7",
-      "bytes": 9864,
-      "sha256": "17f934ffa1110dc6d3a9f20caea3cee456234dd6b4b8124382673f1248b08563",
-      "path": "octatrack-modules/midi-scenes/0.3.1-experimental.mwrm"
+      "bytes": 9952,
+      "sha256": "27400f663fdaa9ddb689ed46fecb76942b90a97c8c0c3ef4a2d03f5eaad11b8c",
+      "path": "octatrack-modules/midi-scenes/0.3.2-experimental.mwrm"
     },
     {
       "id": "kits",
