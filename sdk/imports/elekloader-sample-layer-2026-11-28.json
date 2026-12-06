@@ -6,29 +6,29 @@
   "cores": [],
   "mods": [
     {
-      "file": "sample-layer-0.1.0-experimental-os1.74.elemod",
-      "sha256": "e112d4380d8135c98e73641ab9cbc03335fcdcd1c8b4dca3fddde7080e169533",
+      "file": "sample-layer-0.2.0-experimental-os1.74.elemod",
+      "sha256": "a052e4f6143418f98564ac9be9e5b9391626ffd8876fa68c008af83e2332ea5a",
       "id": "sample-layer",
-      "version": "0.1.0-experimental",
+      "version": "0.2.0-experimental",
       "device": "analog-rytm-mk2",
       "os": "1.74",
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "10d960b31e487f6b0fa3c6a03e5d762285d10a9d",
-        "path": "sdk/imports/packages/sample-layer/sample-layer-0.1.0-experimental-os1.74.elemod"
+        "commit": "940d92e70a17fff139f3956f846d65c12fa7e48a",
+        "path": "sdk/imports/packages/sample-layer/sample-layer-0.2.0-experimental-os1.74.elemod"
       },
       "title": "Sample Layer",
       "requires": [
         "core"
       ],
       "conflicts": [],
-      "summary": "Sample engines for the SMPL key: the ENGINE page after SMPL's own picks SAMPLER (stock) or TRANSIENT for each sound.",
-      "description": "TRANSIENT shapes a track's sample alone, before its DAC: a punch or a soft attack, a decay, a band (BAS and WID) and a shift of up to 30 ms after the analog voice. The analog machine, filter and AMP envelope are left as they are, and the engine and its settings are saved with the sound.",
+      "summary": "Sample engines for the SMPL key: the ENGINE page picks SAMPLER (stock), TRANSIENT, STRETCH or ELASTIC for each sound.",
+      "description": "TRANSIENT shapes a track's sample alone, before its DAC: a punch or a soft attack, a decay, a band and a shift after the analog voice. STRETCH plays a one-shot up to 128 times longer at its own pitch, in grains. ELASTIC plays a loop at the project's tempo and its own pitch, finds the loop's tempo by itself, picks a part in bars, and in GATE plays the part where the pattern is. The analog machine, filter and AMP envelope are left as they are, and the engine and its settings are saved with the sound.",
       "category": "Sampling",
       "author": "chevyone",
       "needs_core": "0.7",
-      "on_unit": "The same source ran on the author's Analog Rytm MKII on OS 1.74 from build SL20 (RAM-booted on a development base with a USB test link, 28 November 2026): the engine list, TRANSIENT's page and its controls, reported working by the author. This package ran on the same unit on 3 December 2026, on a development base built from main: alone (SL28) and beside Improved FX Routing 0.3.1 (SL29), the ENGINE page, TRANSIENT's page with PCH turned and LOW MONO, captured over the link."
+      "on_unit": "This source ran on the author's Analog Rytm MKII on OS 1.74 as build SY09 (RAM-booted on a development base with a USB test link, 6 December 2026): its pages captured, STRETCH and ELASTIC played and reported working by the author, ELASTIC's settings kept through a kit save and power cycle."
     }
   ]
 }
