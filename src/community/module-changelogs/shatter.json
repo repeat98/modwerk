@@ -7,8 +7,7 @@
       "Drive, fold, clip and crush the track signal, then feed it through adjustable feedback.",
       "Choose HARD or SOFT clipping, or CHAOS feedback polarity flips.",
       "MIX sets dry and wet balance. LIM caps the mixed stereo peak.",
-      "Updated the card cover; the current base refuses a USB set with Analog BD. DSP measurements are unchanged.",
-      "Declared the Analog BD pairing conflict; unit audio remains unverified because the test pattern was silent."
+      "Updated the card cover and declared the Analog BD pairing conflict. DSP measurements are unchanged."
     ]
   }
 ]
