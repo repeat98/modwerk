@@ -173,6 +173,21 @@ Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mo
 | Cost | CLEAN's YES (folder walk and `project.strd` read): 724,894 instructions in the key call. A whole STATIC bounce: dearest UI tick 2,225,167 instructions (the take's end), median 5,918; key calls at most 71,380. 0.4.0's dearest was 2.45M. |
 | Not tested | No free slot; FLEX memory full; SAVE THE PROJECT FIRST; more than 64 files; MKI; anything on a unit. |
 
+**Edge cases for the unit run.** Each is still open; the run records what it saw on a named build.
+
+| Case | What to check | Result |
+| --- | --- | --- |
+| A project saved with 0.4.0 bounces | A track still plays a `B<track>-…` take from its recorder buffer: CLEAN keeps that file (`kept()` reads the recorder slots too), and a new bounce on that track works and plays from a slot. SECURE BOUNCES then moves the remaining ones. | Not tested |
+| A bounce another project uses | A WAV from this project's `BOUNCES` folder loaded into a slot of a second project of the set. CLEAN reads only this project's slots, `project.strd` and UNDO's file, so it deletes that WAV: confirm, and the README says so. | Not tested (read from the code) |
+| CLEAN and a Static bounce while Static tracks play | The sequencer plays several Static tracks streaming from the card while CLEAN deletes files, and while a bounce loads into a Static slot: listen for dropouts. | Not tested |
+| BOUNCE TO across a power cycle | Set STATIC, Keep the module, power cycle: BOUNCE opens on STATIC. The emulator showed it only across a trial reload. | Not tested |
+| UNDO after CLEAN, CLEAN after UNDO | UNDO of a reused slot reloads its earlier file: CLEAN must have kept that file before, and UNDO after CLEAN loads it. CLEAN straight after UNDO (while UNDO's load runs, and after) deletes nothing the slots or the saved project use. | Not tested |
+| No free slot; FLEX memory full | BOUNCE keeps the take in the buffer and says why; SECURE BOUNCES stops with NO FREE FLEX SLOT. | Not tested |
+| SAVE THE PROJECT FIRST; more than 64 files | CLEAN in a never-saved project refuses; with over 64 unused files it says MORE LEFT. | Not tested |
+| SECURE BOUNCES in a second bank, and its cost | Run in each bank; the key press and the per-take tick cost. | Not tested |
+| Static timestretch | A Static take keeps time after a tempo change, by ear. | Not tested |
+| An MKI | The whole procedure on an MKI. | Not tested |
+
 ## The 0.4.0 test procedure on the unit
 
 **3 December 2026, the developer's MKII.** OS 1.40C. The development twin `4813a3e5` was RAM-booted with the developer's OK, never flashed; a power cycle returns the unit to release base `ddb56b72`. Source revision `9f17972c1`, clean tree. Package `bounce.mwrm`, SHA-256 `22e9087cf901cbd5368e17e1dcfc71e5c8d686faaed96e833741ba199478c00d` (`22e9087c`). The developer's own project was loaded. Bank A's Part 1 had unsaved changes and was left alone. The run used bank B, pattern B01, Part 1, whose working copy equalled its saved one (preflight: ready). Nothing was kept and the project was never saved.

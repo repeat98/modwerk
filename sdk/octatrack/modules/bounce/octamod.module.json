@@ -47,7 +47,7 @@
       "Experimental: 0.5.0 has run in the emulator only so far. 0.4.0 (package ad2b4cfe) passed the test procedure on one MKII (a development twin in RAM), and its developer's own test, as reported.",
       "The WAV is saved and loaded into a slot at once, but the project names it only after you save the project (as stock's own SAVE THIS RECORDING).",
       "A full card, no free slot or full Flex memory: BOUNCE says why and the take stays in the recorder buffer; save it from the Audio Editor.",
-      "CLEAN BOUNCES deletes only Bounce's own files in the current project's BOUNCES folder that no slot holds, the saved project does not name and UNDO does not need, after a YES.",
+      "CLEAN BOUNCES deletes only Bounce's own files in the current project's BOUNCES folder that no slot holds, the saved project does not name and UNDO does not need, after a YES. Other projects are not checked: a take another project loaded from this folder is deleted too.",
       "SECURE BOUNCES works on the current bank's Parts: run it once in each bank that has 0.4.0 bounces. It secures what each buffer's file holds; a take a later recording already replaced must be picked from BOUNCES by hand.",
       "A pass longer than 64 master steps (4 bars at 1X) is refused.",
       "Refuses T8 while MASTER TRACK is on, and a merged track whose cue level is 0.",
