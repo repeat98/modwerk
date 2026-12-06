@@ -188,6 +188,22 @@ Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mo
 | Static timestretch | A Static take keeps time after a tempo change, by ear. | Not tested |
 | An MKI | The whole procedure on an MKI. | Not tested |
 
+## The loop click (#2714), on the author's unit
+
+6 December 2026, OS 1.40C, base ddb56b72, each build in its own two-minute trial, rolled back. Results as the author reported them by ear; phases from the trial readout.
+
+| Build | What was done | Result |
+| --- | --- | --- |
+| c813bb6a (0.5.0 before the fix) | T1 pad with a long release, T2 drums, 16 steps; T1 bounced with T2 merged, from stop | No click |
+| c813bb6a | Merged tracks of different lengths | A click at the loop point, from the playback: AMP HOLD 15.5 with a short release removed it, and so did REC SETUP 2 FOUT 0.063 set by hand before the bounce |
+| c813bb6a | The trial ended while BOUNCE was armed (readout phase 2 at rollback) | The armed take's recorder setup and cue bits stayed in the project; the author power cycled. A trial that ends mid-bounce leaves it half done: finish the bounce before the trial ends |
+| b17a429d (FOUT 0.063 when the track's was 0) | Bounce, then bounce the bounced track | A slight click remained. The first rebounce read TAKE INCOMPLETE although the readout shows it recorded its whole pass; the second worked |
+| 2346cdbf (FIN and FOUT 0.063; up to 0.5 s for the take's length after the recorder stops) | Bounce, then rebounce, the pattern playing | No click, but the fade-in softened the kick on step 1. No TAKE INCOMPLETE in three bounces |
+| ae8f81c5 (SETTINGS > BOUNCE: FADE IN OFF, FADE OUT 0.063 by default, always used) | 16, 8 and 7 steps merged | PASS 16 (LONGEST), as designed: they meet only at 112 steps, past RLEN's 64 |
+| ae8f81c5 | SETTINGS > BOUNCE's three rows, then a bounce with the default fades | Worked as described, the author reported ("test was successful") |
+
+The TAKE INCOMPLETE cause is not proven: the recorder stopping a moment before stock writes the take's length fits what the readout shows, and the wait removed it in three bounces. Emulator, same day: a merged two-track take (B-T1-A01-1, 2 s) had no sample jumps away from its sounds' own attacks.
+
 ## The 0.4.0 test procedure on the unit
 
 **3 December 2026, the developer's MKII.** OS 1.40C. The development twin `4813a3e5` was RAM-booted with the developer's OK, never flashed; a power cycle returns the unit to release base `ddb56b72`. Source revision `9f17972c1`, clean tree. Package `bounce.mwrm`, SHA-256 `22e9087cf901cbd5368e17e1dcfc71e5c8d686faaed96e833741ba199478c00d` (`22e9087c`). The developer's own project was loaded. Bank A's Part 1 had unsaved changes and was left alone. The run used bank B, pattern B01, Part 1, whose working copy equalled its saved one (preflight: ready). Nothing was kept and the project was never saved.

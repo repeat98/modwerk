@@ -18,7 +18,7 @@ Category: **system**. It rewrites a track's Part and pattern when the musician a
 | YES, while BOUNCE is open | Arms the take: it starts with the next pattern start. Refused, with the reason, when the pass is over 64 steps, T8 is merged or chosen while MASTER TRACK is on, a merged track's cue level is 0, or the recorder is busy. |
 | LEFT or RIGHT, while BOUNCE is open | Switches this bounce between FLEX and STATIC (the window's third line, TRIG:MERGE <>:FLEX). |
 | NO, while BOUNCE is open | Closes BOUNCE and changes nothing; cancels an armed or running take. |
-| PROJ > MODWERK > SETTINGS > BOUNCE TO | FLEX (the default) or STATIC: what BOUNCE opens with. The base keeps the choice through a power cycle. |
+| PROJ > MODWERK > SETTINGS > BOUNCE | Three rows. BOUNCE TO: FLEX (the default) or STATIC, what BOUNCE opens with. FADE IN: OFF (the default), 0.063 or 0.125 steps. FADE OUT: 0.063 (the default), 0.125 or OFF. Every take uses these fades, whatever the track's REC SETUP 2 FIN and FOUT say; those come back after the take. The short fade-out keeps the loop point from clicking, and no fade-in keeps the attack on step 1. The base keeps the choices through a power cycle. |
 | FUNC+PART > BOUNCE > RESET TRACK | Asks first, then makes the active track a STATIC track with a fresh project's settings (FX1 FILTER, FX2 DELAY, stock AMP, LFO, playback and recorder setup, its own slots), no trigs and no locks. Its length and scale stay. A Grain or synth track: pick STATIC in the machine chooser first. |
 | After bouncing a Grain or synth track | The take is in, and a small popup reads TAKE RECORDED, CHANGE T*n* TO FLEX. Any key closes it; FUNC and SRC go straight on to the chooser. The bottom line then reads BOUNCED: T*n* PICK FLEX until you do. Pick FLEX for that track in the machine chooser: Bounce then makes it play the take. Until then the machine plays on unchanged. |
 | FUNC+PART > BOUNCE > UNDO | Restores the last bounce's or reset's track: machine, FX, every page, slots, trigs, locks, and the merged tracks' mutes. A slot the bounce reused gets its old file back; a slot it took fresh is freed. |
@@ -91,6 +91,7 @@ Its limits ([TESTING.md](TESTING.md)):
 - **Modwerk machines.** A Grain or synth track is bounced as it sounds; only the machine chooser switches a track off one (the base runs the machine's own leave), so you pick FLEX there yourself after the take, and STATIC before RESET TRACK.
 - **Merged lengths.** The take runs until the merged tracks' passes meet (2 bars and 3 bars: 6 bars). Past 64 master steps it takes the longest pass instead, and the window reads PASS *n* (LONGEST). In PER TRACK mode the bounced track's length becomes the take's, at 1X.
 - **Cue levels.** A merged track records at its cue level, so one at 0 is refused (T*n* CUE LEVEL IS 0). Other cue levels are taken as they are.
+- **The loop point.** The take plays once per pass and starts again on step 1. With FADE IN OFF, a take recorded while the pattern plays starts in the middle of whatever rings across step 1, so the loop point can still click a little; FADE IN 0.063 removes that but softens the attack on step 1 (author's unit, 6 December 2026). A take started from stop begins in silence.
 - **Recording with the sequencer stopped.** YES shows PRESS PLAY; the take starts with the next pattern start once the sequencer plays. STOP during the take cancels the bounce.
 
 ## Tests and measurements
@@ -112,7 +113,7 @@ Captured in the emulator from package `548dd85d` (MKII panel, [media/capture.jso
 | [media/ot-bounced.png](media/ot-bounced.png) | BOUNCED, SAVED AS with the WAV's name |
 | [media/ot-undo.png](media/ot-undo.png) | FUNC+PART > BOUNCE: BOUNCE TRACK, RESET TRACK, UNDO, CLEAN BOUNCES, SECURE BOUNCES |
 | [media/ot-clean.png](media/ot-clean.png) | CLEAN BOUNCES asking before it deletes |
-| [media/ot-settings.png](media/ot-settings.png) | PROJ > MODWERK > SETTINGS > BOUNCE TO |
+| [media/ot-settings.png](media/ot-settings.png) | PROJ > MODWERK > SETTINGS > BOUNCE (captured before the fade rows; to recapture) |
 
 ## Develop
 

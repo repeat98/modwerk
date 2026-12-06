@@ -8,6 +8,6 @@
   ],
   "contribute": [
     {"to": "ot_part_menu", "data": "bounce_part_menu", "order": 70},
-    {"to": "ot_settings", "data": "bounce_to_setting", "order": 70}
+    {"to": "ot_settings", "data": "bounce_settings", "order": 70}
   ]
 }

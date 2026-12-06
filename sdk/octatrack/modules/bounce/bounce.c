@@ -84,7 +84,13 @@
 #define REC_INCD 1
 #define REC_RLEN 2
 #define REC_SRC3 4
+#define REC_FIN 6
+#define REC_FOUT 7
 #define REC_QREC 9
+/* FIN and FOUT raw values (octabam PARAM_PAGES: 0, 0.063, 0.125 ... steps). Every take uses the settings' BOUNCE FADE IN
+ * and BOUNCE FADE OUT, whatever the track's REC SETUP says (put back after the take): by default no fade-in, so the first
+ * kick keeps its attack, and the shortest fade-out, so the loop point does not click (#2714, author's unit 6 December 2026). */
+static uint8_t fade_in = 0, fade_out = 1;
 #define SRC3_CUE 10u
 #define QREC_PLEN 0u
 #define STATIC 0u
@@ -229,6 +235,7 @@ static uint8_t part_buf[PART_BYTES];
 static char note[32];                    /* a message built at run time */
 static volatile int saved_result, saved_in, wav_result, wav_in;
 static uint32_t wav_in_project, assigning;
+static uint32_t end_ticks;          /* ticks since the recorder stopped without the take's length */
 static uint32_t saved_ticks, prev_done_a, prev_done_b, prev_mode;
 static char wav_name[24], wav_base[24], wav_dir[136], wav_path[160];
 /* The slot the take goes into, and what UNDO needs to put back there. */
@@ -514,6 +521,7 @@ static void start(void)
     uint8_t *r = part_buf + P_REC + 12u * t;
     r[REC_INAB] = 0; r[REC_INCD] = 0; r[REC_RLEN] = (uint8_t)(steps - 1u);
     r[REC_SRC3] = (uint8_t)(merge ? SRC3_CUE : t + 1u); r[REC_QREC] = QREC_PLEN;
+    r[REC_FIN] = fade_in; r[REC_FOUT] = fade_out;
     call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, arm.part);
     if (merge) set_mutes((arm.mutes & ~0x00ff0000u) | (uint32_t)arm.merged << 16);
     U32(LIMIT + 4u * t) = 0;
@@ -728,7 +736,10 @@ static void finish(void)
     struct ctx now;
     unsigned t = arm.track;
     if (!current(&now) || !same_place(&now, &arm)) { cancel("PATTERN CHANGED"); return; }
-    if (!U32(LIMIT + 4u * t)) { cancel("TAKE INCOMPLETE"); return; }
+    if (!U32(LIMIT + 4u * t)) {               /* stock may write the length a moment after the recorder stops */
+        if (++end_ticks < 30u) return;
+        cancel("TAKE INCOMPLETE"); return;
+    }
     restore_rec();
     restore_cues();
     snapshot();
@@ -1067,7 +1078,7 @@ void module_tick(struct modwerk_runtime_api *api)
     if (phase == WAIT_PLAY) {
         if (U32(TRANSPORT)) { call3(REC_POST, arm.track, TAKE_WORD, 1); phase = ARMED; redraw(); }
     } else if (phase == ARMED) {
-        if (recording(arm.track)) { phase = RECORDING; redraw(); }
+        if (recording(arm.track)) { phase = RECORDING; end_ticks = 0; redraw(); }
     } else if (phase == RECORDING) {
         if (!U32(TRANSPORT)) cancel("STOPPED - NO BOUNCE");
         else if (!recording(arm.track)) finish();
@@ -1277,7 +1288,48 @@ static void bounce_choose(unsigned action)
 }
 struct modwerk_part_menu bounce_part_menu = {MODWERK_PART_MENU_ABI, "BOUNCE", 5u, bounce_actions, bounce_choose, 0};
 
-/* ---- PROJ > MODWERK > SETTINGS: where a take goes by default (ot_settings) ---- */
-static const char *const bounce_to_names[2] = {"FLEX", "STATIC"};
-static void bounce_to_apply(unsigned choice) { default_kind = choice == 1u ? STATIC : FLEX; }
-struct modwerk_setting bounce_to_setting = {MODWERK_SETTING_ABI, "BOUNCE TO", 2u, bounce_to_names, bounce_to_apply, 0};
+/* ---- PROJ > MODWERK > SETTINGS > BOUNCE (ot_settings, a grouped record): where a take goes by
+ * default and its fades. The saved word: bits 0-1 BOUNCE TO, 2-3 FADE IN, 4-5 FADE OUT, each a
+ * choice index; 0 is every row's first choice, so a new unit (word 0) has FLEX, no fade-in and
+ * the shortest fade-out. ---- */
+enum { SET_TO, SET_FIN, SET_FOUT, SET_ROWS };
+static const char *const row_names[SET_ROWS] = {"BOUNCE TO", "FADE IN", "FADE OUT"};
+static const char *const to_names[2] = {"FLEX", "STATIC"};
+static const char *const fin_names[3] = {"OFF", "0.063", "0.125"};
+static const char *const fout_names[3] = {"0.063", "0.125", "OFF"};
+static const char *const *const row_choices[SET_ROWS] = {to_names, fin_names, fout_names};
+static const unsigned row_counts[SET_ROWS] = {2u, 3u, 3u};
+static const uint8_t FIN_RAW[3] = {0, 1, 2}, FOUT_RAW[3] = {1, 2, 0};   /* recorder FIN/FOUT: 0, 0.063, 0.125 steps */
+
+static unsigned row_choice(uint32_t saved, unsigned row)
+{
+    unsigned c = (unsigned)(saved >> (2u * row)) & 3u;
+    return c < row_counts[row] ? c : 0u;
+}
+static void bounce_settings_page(uint32_t saved, unsigned field, struct modwerk_choice_page *page)
+{
+    page->count = page->active = 0;
+    if (field == MODWERK_SETTING_FIELDS) {
+        for (unsigned r = 0; r < SET_ROWS; ++r) { page->names[r] = row_names[r]; page->values[r] = row_choices[r][row_choice(saved, r)]; }
+        page->count = SET_ROWS;
+    } else if (field < SET_ROWS) {
+        page->label = row_names[field];
+        for (unsigned c = 0; c < row_counts[field]; ++c) page->names[c] = row_choices[field][c];
+        page->count = row_counts[field];
+        page->active = row_choice(saved, field);
+    }
+}
+static uint32_t bounce_settings_choose(uint32_t saved, unsigned field, unsigned choice)
+{
+    if (field >= SET_ROWS || choice >= row_counts[field]) return saved;
+    return (saved & ~(3u << (2u * field))) | (uint32_t)choice << (2u * field);
+}
+static void bounce_settings_apply(unsigned saved)
+{
+    default_kind = row_choice(saved, SET_TO) == 1u ? STATIC : FLEX;
+    fade_in = FIN_RAW[row_choice(saved, SET_FIN)];
+    fade_out = FOUT_RAW[row_choice(saved, SET_FOUT)];
+}
+static const struct modwerk_setting_pages bounce_settings_pages = {bounce_settings_page, bounce_settings_choose};
+struct modwerk_setting bounce_settings = {MODWERK_SETTING_GROUP_ABI, "BOUNCE", 0u,
+    (const char *const *)(const void *)&bounce_settings_pages, bounce_settings_apply, 0};

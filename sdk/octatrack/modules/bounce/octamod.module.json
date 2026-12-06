@@ -21,7 +21,7 @@
       "Hold DOWN and press REC, or FUNC+PART > BOUNCE, to open BOUNCE for the active track.",
       "Press trig keys 1-8 to merge more tracks into the active track's take; the active track lights red, merged tracks green, the others you can tap yellow.",
       "Records on the instrument's own tempo and length, starting on the next step 1.",
-      "The take plays from a Flex or Static slot: LEFT or RIGHT in BOUNCE picks one, PROJ > MODWERK > SETTINGS > BOUNCE TO sets the default.",
+      "The take plays from a Flex or Static slot: LEFT or RIGHT in BOUNCE picks one, PROJ > MODWERK > SETTINGS > BOUNCE sets the default and the take's fades.",
       "FUNC+PART > BOUNCE > CLEAN BOUNCES deletes the takes the project no longer uses; SECURE BOUNCES moves 0.4.0's takes off the shared recorder buffers; UNDO brings the track back."
     ],
     "usage": [
@@ -305,7 +305,7 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "PROJ > MODWERK > SETTINGS > BOUNCE TO sets whether BOUNCE opens on FLEX or STATIC; the base keeps the choice through a power cycle.",
+      "caption": "PROJ > MODWERK > SETTINGS > BOUNCE sets whether BOUNCE opens on FLEX or STATIC (screenshot from before the FADE IN and FADE OUT rows); the base keeps the choice through a power cycle.",
       "alt": "The BOUNCE TO settings page with FLEX checked and STATIC unchecked, YES SELECT and NO at the bottom.",
       "otUi": {
         "page": "SETTINGS",

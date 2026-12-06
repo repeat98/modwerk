@@ -4,7 +4,7 @@
     "date": "2026-12-04",
     "changes": [
       "A bounced track now plays its take from a Flex or Static slot, not the recorder buffer, so you can bounce the same track again, with new FX.",
-      "Choose FLEX or STATIC with LEFT/RIGHT in the BOUNCE window; the default is PROJ > MODWERK > SETTINGS > BOUNCE TO.",
+      "Choose FLEX or STATIC with LEFT/RIGHT in the BOUNCE window. PROJ > MODWERK > SETTINGS > BOUNCE sets the default and the take's fades: a short fade-out by default, so the loop point no longer clicks (#2714).",
       "Bouncing a track again reuses its own bounce slot when nothing else plays it, so slots don't fill up. Takes are named B-T<track>-<bank><pattern>-<n>, for example B-T1-B02-1.",
       "FUNC+PART > BOUNCE > CLEAN BOUNCES deletes the bounces nothing uses; SECURE BOUNCES moves 0.4.0 bounces off the shared recorder buffers into Flex slots (once per bank, then save).",
       "Trig keys 1-8 keep BOUNCE's colours in CHROMATIC and the other lit trig modes."
