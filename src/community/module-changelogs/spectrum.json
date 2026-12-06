@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "Imported from octabam: Sam Banks's Spectrum filter, with Yves Rosius; LADR (Moog-style ladder), SEM (state-variable, SHPE sweeps low-pass to high-pass) and ISO (isolator).",
+      "ENV and an LFO move the cutoff, WDTH sets the stereo width, and the defaults pass the track through untouched.",
+      "Modwerk changes: runs on FX1 and FX2, the base gives it its effect id, SHPE shows a number, and the VOWL formant mode is not included (one effect per module).",
+      "Known issue: not yet tested on a unit as a Modwerk package."
+    ]
+  }
+]

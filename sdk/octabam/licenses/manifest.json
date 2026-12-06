@@ -32,7 +32,8 @@
       ],
       "usedIn": [
         "modules/airwindows-chorus: Chorus",
-        "modules/mackity: Mackity"
+        "modules/mackity: Mackity",
+        "modules/spectrum: Spectrum ISO (Capacitor2 law, re-derived in octabam)"
       ]
     },
     {
@@ -322,6 +323,38 @@
       ],
       "usedIn": [
         "modules/void: VOID"
+      ]
+    },
+    {
+      "id": "spectrum",
+      "name": "Spectrum (Sam Banks, with Yves Rosius, in octabam)",
+      "spdx": "MIT",
+      "noticeFile": "spectrum.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/spectrum: Spectrum"
+      ]
+    },
+    {
+      "id": "audiojs-filter",
+      "name": "audiojs/filter (moogLadder, oberheim)",
+      "spdx": "MIT",
+      "noticeFile": "audiojs-filter.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/audiojs/filter/7f6a7c197b362a4c5c85cf59e263e4cc68effaab/LICENSE",
+          "revision": "7f6a7c197b362a4c5c85cf59e263e4cc68effaab",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/spectrum: Spectrum LADR and SEM (filter laws, re-derived in octabam)"
       ]
     }
   ],
