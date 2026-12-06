@@ -43,7 +43,6 @@
     "machines:check": "node scripts/machines.mjs",
     "elekloader:check": "node scripts/elekloader-vendor.ts",
     "elekloader:update": "node scripts/elekloader-update.ts",
-    "octatrack:elekloader:verify": "node scripts/verify-octatrack-elemods.mjs",
     "octatrack:base": "node scripts/octatrack-base.mjs",
     "machine:base": "node scripts/python.mjs -B scripts/machine-base.py",
     "machine:new": "node scripts/scaffold-machine.mjs",
