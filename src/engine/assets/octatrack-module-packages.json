@@ -941,8 +941,8 @@
       "cyclesKind": "executed",
       "state": 96,
       "buffer": 15870,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/glitchbox/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/glitchbox/0.1.1-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -950,8 +950,8 @@
       "fills": 0,
       "name": "Glitchbox",
       "module": "5014cc13",
-      "bytes": 6910,
-      "sha256": "1ae4be591343727b7fb82eeaf3da28bfb0715c0b61d35f73cadc75ed18d809e0"
+      "bytes": 5570,
+      "sha256": "a93ba4d199948647c018e8dafbac1565f65c5c24b52ebeca43fa69bbe02f5c38"
     },
     {
       "id": "arr-rows",
