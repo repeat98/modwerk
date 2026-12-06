@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "Imported from octabam: Sam Banks' reverb after Mutable Instruments Clouds, on FX2, with ROOM, PLATE, HALL and 80S on its TYPE knob.",
+      "GATE holds the tail after the input goes quiet, then closes like a desk gate; MIX 0 is the exact dry signal.",
+      "Modwerk change: one effect with its own effect id; octabam's VERB PLATE, ROOM and HALL rows are not included, so a Part saved with a stock reverb keeps it.",
+      "Modwerk change: STOP, STOP, STOP cuts its tail through the Modwerk base, as it cuts the stock reverbs'.",
+      "Not tried on a unit yet."
+    ]
+  }
+]

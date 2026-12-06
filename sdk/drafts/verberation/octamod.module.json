@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 2,
+  "id": "verberation",
+  "key": "VERBERATION",
+  "name": "Verberation",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "sambanks",
+    "name": "Sam Banks",
+    "credits": [
+      "Sam Banks (sambanks): VERBERATION's design, DSP56300 code, float model and gates in octabam",
+      "Yves Rosius: the bit-identical tap passes (octabam, 19 Nov 2026)",
+      "Emilie Gillet, Mutable Instruments: the Clouds reverb (clouds/dsp/fx/reverb.h, MIT) the algorithm follows; no code carried",
+      "Modwerk port: the base's stop-kill hook, the dsp_gate harness, one module without octabam's alias rows"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "VERBERATION",
+    "family": "Reverb",
+    "summary": "A reverb for rooms to halls after Mutable Instruments Clouds' plate, with a desk-style gate and four types: ROOM, PLATE, HALL and 80S.",
+    "overview": "Clouds' Griesinger plate in 24-bit fixed point on the DSP: four input allpasses into a loop of two halves, a smeared first allpass and a modulated long delay. TYPE picks ROOM (early reflections), PLATE (Clouds' reverb), HALL (a second swung line) or 80S (a gate keyed on hits) and lands the knobs on that type's voicing. SIZE, PRE, MOD, RATE and HP shape the tank; MIX keeps the dry at unity up to 64, then fades it out.",
+    "highlights": [
+      "Four types on one effect: ROOM, PLATE, HALL and the gated 80S snare",
+      "GATE: hold the tail 52-784 ms after the input goes quiet, then a desk gate's release",
+      "SIZE, PRE, MOD and RATE on the SETUP page; HP and LP inside the tank",
+      "STOP, STOP, STOP cuts the tail as it cuts the stock reverbs'",
+      "MIX 0 is the exact dry signal"
+    ],
+    "usage": [
+      "Choose VERBERATION in FX2 SETUP: hold FUNC, press FX2, turn LEVEL to it and press YES.",
+      "Turn TYPE on the SETUP page to pick ROOM, PLATE, HALL or 80S; the other knobs land on that type's values.",
+      "On the main page: TIME, DIFF and GATE above HP, LP and MIX."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TIME",
+      "default": 82,
+      "count": 128,
+      "doc": "decay: loop gain 0.35 to 0.98",
+      "labels": null
+    },
+    {
+      "name": "DIFF",
+      "default": 100,
+      "count": 128,
+      "doc": "diffusion; 100 matches Clouds",
+      "labels": null
+    },
+    {
+      "name": "GATE",
+      "default": 0,
+      "count": 128,
+      "doc": "0 off; holds the tail 52-784 ms after the input goes quiet, then a desk-gate release",
+      "labels": null
+    },
+    {
+      "name": "HP",
+      "default": 20,
+      "count": 128,
+      "doc": "high-pass inside the tank: 0 off, up to about 1 kHz at 127 (250 Hz at 64)",
+      "labels": null
+    },
+    {
+      "name": "LP",
+      "default": 90,
+      "count": 128,
+      "doc": "damping low-pass: lower is darker; 90 matches Clouds",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 35,
+      "count": 128,
+      "doc": "mix: to 64 the wet rises to full over the dry; past 64 the dry fades out; 0 is exactly dry",
+      "labels": null
+    },
+    {
+      "name": "TYPE",
+      "default": 1,
+      "count": 4,
+      "doc": "the algorithm: ROOM early reflections, HALL a second swung line, 80S a gate keyed on hits",
+      "labels": [
+        "ROOM",
+        "PLAT",
+        "HALL",
+        "80S"
+      ]
+    },
+    {
+      "name": "SIZE",
+      "default": 127,
+      "count": 128,
+      "doc": "room size: the tank's delays from 20 % (0) to full (127); 127 is the original",
+      "labels": null
+    },
+    {
+      "name": "PRE",
+      "default": 0,
+      "count": 128,
+      "doc": "predelay, 0 to 69 ms; past the room SIZE leaves it shortens the long delay a little",
+      "labels": null
+    },
+    {
+      "name": "MOD",
+      "default": 64,
+      "count": 128,
+      "doc": "depth of the long delay's modulation: 0 static, 64 the original, 127 about four times it",
+      "labels": null
+    },
+    {
+      "name": "RATE",
+      "default": 64,
+      "count": 128,
+      "doc": "speed of both modulation LFOs: 0 frozen, 64 the original, 127 about four times it",
+      "labels": null
+    },
+    {
+      "name": "GAIN",
+      "default": 51,
+      "count": 128,
+      "doc": "input gain; 51 matches the original Clouds reverb",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Not run on a unit in Modwerk yet: only dsp_host renders against the float model (verify.py).",
+      "FX2 only: the tank is a 14,366-word ring in the FX2 instance buffer.",
+      "The stop kill needs a base with the ev_tail_kill event, and the subscriber names effect id 0x22, so the package keeps that id (pinned): a set where another module holds 0x22 is refused.",
+      "SIZE, PRE, MOD, RATE and GAIN are on the SETUP page: the OS does not lock, modulate or scene them.",
+      "octabam's VERB PLATE, ROOM and HALL rows and VERB PARTS are not ported: a Part saved with a stock reverb stays on that reverb."
+    ],
+    "effectId": 34
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "verify.py: upstream's 50 dsp_host gates against the float model pass on the Modwerk harness (6 Dec 2026). Not run on a unit; no cycles, memory or CPU price measured in Modwerk yet.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Sam Banks' VERBERATION from sambanks/octabam (MIT, with its octamax notice) in full; the algorithm follows Mutable Instruments Clouds' reverb.h (MIT, Copyright 2014 Emilie Gillet), whose notice is kept too; no Clouds code is carried. No Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "Audio track FX2 SETUP: VERBERATION in the effect chooser.",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX2 to open FX2 SETUP.",
+      "Turn LEVEL to VERBERATION and press YES; TYPE, SIZE, PRE, MOD, RATE and GAIN appear on the SETUP page.",
+      "Press FX2 for the main page: TIME, DIFF and GATE above HP, LP and MIX."
+    ],
+    "screenshots": []
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/verberation"
+  }
+}
