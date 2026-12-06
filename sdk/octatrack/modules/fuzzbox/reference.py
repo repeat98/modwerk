@@ -47,7 +47,7 @@ MODES = {
     3: {W: 0x400000, BIAS: 0, C0: 0x020000, C1: 0x1e0000, B1: 0,
         P0: 0x13952f, P1: 0x2ac83e, P2: 0x244f28},                       # HPK, B0 below (0.2.0)
 }
-SUST_G2 = 0x050000  # SUST's stage 2: x20 (10/256 x 512 at half scale), an immediate in fz_sust
+SUST_G2 = 0x050000  # SUST's stage 2: x20 (10/256 x 256 on stage 1's unhalved output), an immediate in fz_sust
 SUST_KH = 0x1a1798  # SUST's tone high-pass, 1.6 kHz, an immediate in fz_sust
 
 
@@ -223,6 +223,13 @@ class Model:
         x[base], x[base + 1] = hi(b), b & 0xffffff
         return x[base]
 
+    def onepole24(self, base, inp, k):
+        """0.2.1: the band-limit and the tone filters keep a 24-bit state (the high word; the low bits of each
+        step are dropped): s += k (inp - s); returns the new s."""
+        x = self.x
+        x[base] = hi(mac(ld(x[base]), lim(ld(inp) - ld(x[base])), k))
+        return x[base]
+
     def channel(self, base, sample, kind):
         """fz_sust (kind 0), fz_one (1: VINT, CLIP) or fz_oct (2: OCTV)."""
         x = self.x
@@ -230,7 +237,7 @@ class Model:
         x[0x42] = max(x[0x42], lim(abs(ld(sample))))
         h = hi(ld(sample) >> 1)
         hp = lim(ld(h) - ld(self.onepole(base + 0, h, x[HPK])))
-        lp = self.onepole(base + 2, hp, x[0x23])
+        lp = self.onepole24(base + 2, hp, x[0x23])
         c = min(lp, x[0x41]) if lp > x[0x41] else lp                     # SPUT: lp less its clamp to +-T
         c = x[0x46] if c < x[0x46] else c
         lp = lim(ld(lp) - ld(c))
@@ -238,16 +245,16 @@ class Model:
             r = lim(abs(ld(lp)))
             lp = lim(ld(r) - ld(self.onepole(base + 0xc, r, KO)))
         if kind == 0:
-            s = lim(curve(w56(mpy(lp, x[0x21]) << 9), x[W]) >> 1)
-            q = lim(curve(w56(mpy(s, SUST_G2) << 9), x[W]) >> 2)
-            tl = self.onepole(base + 4, q, x[0x25])
-            th = self.onepole(base + 6, q, SUST_KH)
+            s = lim(curve(w56(mpy(lp, x[0x21]) << 9), x[W]))                   # 0.2.1: not halved, so
+            q = lim(curve(w56(mpy(s, SUST_G2) << 8), x[W]) >> 2)                 # x 2^8, not 2^9
+            tl = self.onepole24(base + 4, q, x[0x25])
+            th = self.onepole24(base + 6, q, SUST_KH)
             a = ld(q) - ld(th) - ld(tl)
             t = lim(mpy(lim(a), x[0x27]) + ld(tl))
         else:
             a = curve(w56(mpy(lp, x[0x21]) << 9) + ld(x[BIAS]), x[W])
             q = lim((a - ld(x[SB])) >> 2)
-            t = self.onepole(base + 4, q, x[0x25])
+            t = self.onepole24(base + 4, q, x[0x25])
         v = lim(w56(mpy(t, x[0x29]) << 6))                               # VOL, x64, limited; then the DC blocker
         wet = lim(ld(v) - ld(self.onepole(base + 8, v, KD)))
         return mac(mpy(wet, x[0x2b]), x[base + 0xa], x[0x47])

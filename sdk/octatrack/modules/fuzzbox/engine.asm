@@ -22,9 +22,13 @@
 ; knee), less the curve of the bias (so silence in is exact silence out);
 ; SUST runs the curve again at a fixed x20. Then at quarter scale the tone
 ; (VINT, CLIP: a low-pass; SUST: low-pass + M (high-pass - low-pass)), a
-; 10 Hz DC blocker, VOL and MIX. Every one-pole state is 48 bits and every
-; output takes or subtracts the state's high word, so a burst's tail ends
-; in exact silence.
+; 10 Hz DC blocker, VOL and MIX. The low-frequency one-poles (the input
+; high-pass, OCTV's rectifier high-pass, the DC blocker) keep 48-bit states;
+; 0.2.1 keeps the band-limit and the tone filters, all above 500 Hz, at 24
+; bits (the low bits of each step dropped, about -70 dB and below under the
+; fuzz). Every output takes or subtracts a state's high word, and the DC
+; blocker settles onto whatever a 24-bit state leaves, so a burst's tail
+; ends in exact silence.
 ;
 ; Knobs, value<<16 (page 1 at x:(r6+0..3)):
 ;   DIST  d = knob/128: G = C0 + C1 d, gain 256 G (x2 at half scale);
@@ -50,8 +54,8 @@
 ;
 ; State (X, offsets from r7; init clears $00..$4f):
 ;   channel block, L at $00, R at $10 (r5 points at it in the channel):
-;     +0/+1 input high-pass hi/lo   +2/+3 band-limit hi/lo
-;     +4/+5 tone low-pass hi/lo     +6/+7 tone high-pass hi/lo (SUST)
+;     +0/+1 input high-pass hi/lo   +2 band-limit (24-bit)
+;     +4 tone low-pass (24-bit)     +6 tone high-pass (24-bit, SUST)
 ;     +8/+9 DC blocker hi/lo        (the dry sample is reread at x:(r0))
 ;     +c/+d OCTV's rectifier high-pass hi/lo (cleared at every swap)
 ;   $0b T (SPUT's dead zone), $0e zero (never written), $0f the peak,
@@ -374,8 +378,8 @@ fz_glide:
 
 ; SUST, one channel: in x:(r0), state block at r5; out in a (the caller's
 ; store limits it to full scale). Each one-pole subtracts its state's
-; high word while b0 is still clear, then loads the low word. Straight-line,
-; one rts.
+; high word while b0 is still clear, then loads the low word (48-bit
+; states). Straight-line, one rts.
 fz_sust:
 ; Half scale (the dry sample stays at x:(r0) for MIX).
         move    x:(r0),a
@@ -396,12 +400,10 @@ fz_sust:
 ; Band-limit before the curve: s += KB (hp - s), lp = s.
         move    x:(r5+$2),b
         sub     b,a
-        move    x:(r5+$3),b0
         move    a,x0
         move    x:(r7+$23),y1
         mac     x0,y1,b
         move    b1,x:(r5+$2)
-        move    b0,x:(r5+$3)
 ; SPUT: lp less its clamp to +-T, as max(lp - T, 0) + min(lp + T, 0).
         move    b1,a
         move    x:(r7+$0b),x0
@@ -412,8 +414,9 @@ fz_sust:
         tpl     y0,b
         add     b,a
         move    a,x0
-; Stage 1: gain (G x 512 at half scale), the curve on the clamp, halved.
-; The curve: t = c - c^3 (c^3 as c x the limited c^2), then c + W t.
+; Stage 1: gain (G x 512 at half scale), the curve on the clamp (it stays
+; inside full scale, W being 1/2). The curve: t = c - c^3 (c^3 as c x the
+; limited c^2), then c + W t.
         move    x:(r7+$21),y1
         mpy     x0,y1,a
         asl     #9,a,a
@@ -427,12 +430,12 @@ fz_sust:
         move    b,y1
         move    x:(r7+$32),x0
         mac     x0,y1,a
-        asr     #1,a,a
         move    a,x0
-; Stage 2: x20 (10/256 x 512 at half scale), the same curve, quarter scale.
+; Stage 2: x20 at half scale (10/256 x 256 on stage 1's unhalved output),
+; the same curve, quarter scale.
         move    #>$050000,y1
         mpy     x0,y1,a
-        asl     #9,a,a
+        asl     #8,a,a
         move    a,x0
         move    x0,y1
         mpy     x0,y1,b
@@ -448,24 +451,20 @@ fz_sust:
 ; Tone low-pass: s += KT (q - s), lp = s (a holds q).
         move    x:(r5+$4),b
         sub     b,a
-        move    x:(r5+$5),b0
         move    a,x0
         move    x:(r7+$25),y1
         mac     x0,y1,b
         move    b1,x:(r5+$4)
-        move    b0,x:(r5+$5)
         move    b1,y0
 ; Tone high-pass at 1.6 kHz: s += KH (q - s), hp = q - s;
 ; t = lp + M (hp - lp).
         move    x1,a
         move    x:(r5+$6),b
         sub     b,a
-        move    x:(r5+$7),b0
         move    a,x0
         move    #>$1a1798,y1
         mac     x0,y1,b
         move    b1,x:(r5+$6)
-        move    b0,x:(r5+$7)
         move    x1,a
         move    b1,x0
         sub     x0,a
@@ -524,12 +523,10 @@ fz_one:
 ; Band-limit.
         move    x:(r5+$2),b
         sub     b,a
-        move    x:(r5+$3),b0
         move    a,x0
         move    x:(r7+$23),y1
         mac     x0,y1,b
         move    b1,x:(r5+$2)
-        move    b0,x:(r5+$3)
 ; SPUT.
         move    b1,a
         move    x:(r7+$0b),x0
@@ -583,12 +580,10 @@ fzonemid:
 ; Tone low-pass: t = lp (a holds q).
         move    x:(r5+$4),b
         sub     b,a
-        move    x:(r5+$5),b0
         move    a,x0
         move    x:(r7+$25),y1
         mac     x0,y1,b
         move    b1,x:(r5+$4)
-        move    b0,x:(r5+$5)
         move    b1,x0
 ; VOL, x64, limited; then the 10 Hz DC blocker.
         move    x:(r7+$29),y1
