@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
-  "id": "scatman-johnson",
-  "key": "SCATMAN JOHNSON",
-  "name": "Scatman Johnson",
+  "id": "scat-johnson",
+  "key": "SCAT JOHNSON",
+  "name": "Scat Johnson",
   "version": "0.1.0-experimental",
   "category": "effects",
   "author": {
@@ -16,7 +16,7 @@
     "label": "SCATTER",
     "family": "Glitch",
     "summary": "A seeded scatter and beat-repeat effect for FX2 of any track: musical slices of what you play, repeated, pitched, reversed and filtered in patterns that follow the tempo and your trigs.",
-    "overview": "Scatman Johnson keeps the last third of a second of the track. The tempo gives a 1/16-step grid, snapped to the track's trigs, and every 16 steps form a cycle. At each step MODE and DENS decide whether a repeat starts: EVEN spreads them like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle. A repeat plays the last SIZE of the track again and again for LEN steps; each pass draws seeded cards that may pitch it (PTCH), reverse it (REV), close a filter on it (FILT), shorten its gate (GATE, VARY) or swap in an older slice (SWAP). SEED picks the pattern, so the same seed always plays the same, and MIX blends the repeats with the dry track. Swing and the pattern's own step position wait for the base step clock.",
+    "overview": "Scat Johnson keeps the last third of a second of the track. The tempo gives a 1/16-step grid, snapped to the track's trigs, and every 16 steps form a cycle. At each step MODE and DENS decide whether a repeat starts: EVEN spreads them like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle. A repeat plays the last SIZE of the track again and again for LEN steps; each pass draws seeded cards that may pitch it (PTCH), reverse it (REV), close a filter on it (FILT), shorten its gate (GATE, VARY) or swap in an older slice (SWAP). SEED picks the pattern, so the same seed always plays the same, and MIX blends the repeats with the dry track. Swing and the pattern's own step position wait for the base step clock.",
     "highlights": [
       "Slices of 1/64 to 1/4 note, repeated for 1 to 16 steps: bigger, more musical pieces than a stutter",
       "Three pattern modes, EVEN, RAND and FILL, over a seeded 16-step cycle; SEED gives 128 patterns per setting",
@@ -25,7 +25,7 @@
       "Light: about 135 DSP instructions a sample, well under SPRING REV"
     ],
     "usage": [
-      "Select a track, hold FUNC and press FX2, turn LEVEL to SCATMAN J and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and SWAP.",
+      "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and SWAP.",
       "Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 4 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more."
     ]
   },
@@ -147,7 +147,7 @@
       "Mono capture: the repeats are the track's mono sum on both sides.",
       "The step grid follows the project's tempo, re-anchored by the track's trigs; swing, track speed and the pattern's own step position wait for the base step clock asked for on issue #2491.",
       "Not run on a unit yet: every result so far is from dsp_host.",
-      "Analog BD currently requires stock DSP effects; Scatman Johnson is declared incompatible with it like other custom DSP effects."
+      "Analog BD currently requires stock DSP effects; Scat Johnson is declared incompatible with it like other custom DSP effects."
     ],
     "effectId": 10
   },
@@ -193,7 +193,7 @@
       "path": "media/audio-preview.mp3",
       "captureType": "audio",
       "caption": "Three rhythm loops at 124 BPM, four bars each, five passes: EVEN at DENS 40; then RAND with pitched and reversed repeats (DENS 64, PTCH 24, REV 48, VARY 64) on three loops; then FILL at DENS 88 with 1/8 slices, a low-pass closing repeat by repeat and swapped-in older slices. One common gain. Rendered offline through the module's own DSP code on a computer, not recorded on an Octatrack.",
-      "alt": "Drum loops heard with Scatman Johnson: evenly placed repeats, then pitched and reversed repeats, then dense filtered repeats building towards the end of each cycle.",
+      "alt": "Drum loops heard with Scat Johnson: evenly placed repeats, then pitched and reversed repeats, then dense filtered repeats building towards the end of each cycle.",
       "credit": "repeat98 (offline render). Loops: Sample Pack: Malin Genie & Frits Wentink #01 (swapshop / empam).",
       "license": "Render MIT; loops royalty free per the pack (media/LICENSE.md)",
       "source": "original"
@@ -203,7 +203,7 @@
     "location": "FX2 SETUP page of any audio track (the effect list).",
     "steps": [
       "Select an audio track with its TRACK key.",
-      "Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to SCATMAN J and press YES.",
+      "Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to SCAT JOHNSON and press YES.",
       "Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press FX2 again for MODE (A), VARY (B), PTCH (C), REV (D), FILT (E) and SWAP (F)."
     ],
     "screenshots": []

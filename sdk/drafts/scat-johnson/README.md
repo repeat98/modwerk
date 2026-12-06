@@ -1,4 +1,4 @@
-# Scatman Johnson
+# Scat Johnson
 
 A seeded scatter and beat-repeat effect for FX2 of any Octatrack track. It keeps the last third of a second of the track and, on a 1/16-step grid at the project tempo snapped to the track's trigs, throws slices of it back: repeated for a number of steps, and per repeat pitched, reversed, filtered, gated short or taken from an older slice, as seeded cards decide.
 

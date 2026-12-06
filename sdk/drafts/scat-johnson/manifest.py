@@ -1,4 +1,4 @@
-"""SCATMAN JOHNSON -- a seeded scatter and beat-repeat effect for FX2 of any track.
+"""SCAT JOHNSON -- a seeded scatter and beat-repeat effect for FX2 of any track.
 
 The track's mono sum goes into a capture ring in the FX2 slot's buffer. The tempo word gives a 1/16-step grid,
 re-anchored by the track's trigs (a trig word less than half a step into a step snaps the grid to it, later
@@ -18,15 +18,15 @@ from remix.schema import (Category, Claims, Proof, BusRole, DspSection, Formatte
                           MenuEntry, Module, Param, YBase)
 
 # Under its own name: every module's manifest loads in one process, and another may have a reference.py too.
-_spec = importlib.util.spec_from_file_location("scatman_johnson_ref", pathlib.Path(__file__).with_name("reference.py"))
+_spec = importlib.util.spec_from_file_location("scat_johnson_ref", pathlib.Path(__file__).with_name("reference.py"))
 _ref = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_ref)
 
 P, B, S, W = Formatter.PLAIN, Formatter.BIPOLAR, Formatter.STEPPED, Formatter.WIDE_STEPPED
 
 MODULE = Module(
-    name="scatman-johnson",
-    key="SCATMAN JOHNSON",
+    name="scat-johnson",
+    key="SCAT JOHNSON",
     kind=Kind.DSP_EFFECT,
     doc="Seeded scatter and beat repeat on FX2: slices of the track repeated, pitched, reversed and filtered.",
     category=Category.TRACK, author="repeat98", author_url="https://github.com/repeat98",
@@ -37,7 +37,7 @@ MODULE = Module(
         fx2_id=0x0a,
         donor_desc=0x400d58b8,     # DARK REV; every drawn slot is written below
         abbr=b"SCAT",
-        fullname=b"SCATMAN J",
+        fullname=b"SCAT JOHNSON",
         build_tag=False,
     ),
 
@@ -70,7 +70,7 @@ MODULE = Module(
     mode_slot=6,
 
     dsp=DspSection(
-        asm="modules/scatman-johnson/engine.asm",
+        asm="modules/scat-johnson/engine.asm",
         priority=10,
         bus_role=BusRole.NONE,
         ybase=YBase.NEVER,
@@ -82,7 +82,7 @@ MODULE = Module(
 
     harness=Harness(layout_char=None, is_server=False),
 
-    gates=(Gate("modules/scatman-johnson/verify.py", remix_arg=False),),
+    gates=(Gate("modules/scat-johnson/verify.py", remix_arg=False),),
     # every step an event, the shortest slices, the longest events, every card dealt, full wet
     dear=dict(zip(_ref.KNOBS, _ref.DEAREST)),
 )

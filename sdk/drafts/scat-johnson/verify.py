@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scatman Johnson's render gate: engine.asm assembled and run in dsp_host, held to reference.py's model.
+"""Scat Johnson's render gate: engine.asm assembled and run in dsp_host, held to reference.py's model.
 
     python3 -B verify.py                              (needs the DSP tools; a few minutes)
     python3 -B verify.py --fx-audit PLAN RENDERS [--mode N]
@@ -66,8 +66,8 @@ def words(bpm, trig=False):
 
 def main():
     G.require_tools(HERE)
-    gate = G.Gates("scatman-johnson")
-    with G.workdir("scatman-verify-") as tmp:
+    gate = G.Gates("scat-johnson")
+    with G.workdir("scat-verify-") as tmp:
         work = pathlib.Path(tmp)
         asm = G.assemble(SOURCE, work)
         if "--fx-audit" in sys.argv:

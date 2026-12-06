@@ -3,7 +3,7 @@
     "version": "0.1.0-experimental",
     "date": "2026-12-06",
     "changes": [
-      "New: Scatman Johnson, a seeded scatter and beat-repeat effect for FX2 of any track.",
+      "New: Scat Johnson, a seeded scatter and beat-repeat effect for FX2 of any track.",
       "SEED, DENS and MODE (EVEN, RAND, FILL) shape a 16-step cycle of repeats at the project tempo, snapped to the track's trigs.",
       "SIZE sets slices from 1/64 to 1/4 note, LEN how many steps a repeat lasts, GATE how much of each pass sounds, MIX the blend.",
       "Seeded cards on the setup page: PTCH octave and fifth shifts, REV reversals, FILT a closing filter, SWAP older slices, VARY how far they stray.",

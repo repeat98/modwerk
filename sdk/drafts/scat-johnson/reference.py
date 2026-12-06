@@ -1,4 +1,4 @@
-"""Scatman Johnson's reference, imported by verify.py, perf.py and test_reference.py.
+"""Scat Johnson's reference, imported by verify.py, perf.py and test_reference.py.
 
 Models engine.asm on 24-bit words and a 56-bit accumulator, so dsp_host's render must match it to the bit
 (verify.py). The design is original: the track's recent audio in a ring in the FX2 slot's buffer, a 1/16-step

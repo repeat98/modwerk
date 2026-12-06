@@ -1,4 +1,4 @@
-# Scatman Johnson testing
+# Scat Johnson testing
 
 ## 0.1.0-experimental
 

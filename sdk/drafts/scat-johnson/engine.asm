@@ -1,4 +1,4 @@
-; SCATMAN JOHNSON -- an original seeded beat-repeat / scatter effect for FX2 of any track.
+; SCAT JOHNSON -- an original seeded beat-repeat / scatter effect for FX2 of any track.
 ; Copyright (c) 2026 Jannik Assfalg, MIT (LICENSE).
 ;
 ; The track's mono sum goes into a ring of 15,870 words in the FX2 slot's own
