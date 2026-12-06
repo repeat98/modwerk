@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 2,
+  "id": "lfo-learn",
+  "key": "LFO LEARN",
+  "name": "LFO Learn",
+  "version": "0.1.0-experimental",
+  "category": "system",
+  "author": {
+    "github": "funkymog",
+    "credits": [
+      "funkymog"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "LFO LEARN",
+    "family": "Modulation",
+    "summary": "An empty LFO starts its destination list at the parameter you last turned.",
+    "overview": "Turn a knob on SRC, AMP, FX1 or FX2, then open LFO SETUP: the first PMTR turn of an LFO whose DEPTH is 0 lands on that parameter. LFOs that already modulate something behave as stock. Nothing new is saved in the project.",
+    "highlights": [
+      "The first PMTR turn of an empty LFO jumps to the parameter you last turned on that track.",
+      "LFOs with a DEPTH above 0 behave exactly as stock.",
+      "Nothing new is stored: projects save, reload and open on stock unchanged."
+    ],
+    "usage": [
+      "On an audio track, turn the parameter you want to modulate, for example FILTER cutoff on FX1.",
+      "Press [FUNC]+[LFO] for LFO SETUP and turn PMTR of an LFO at DEPTH 0: it lands on that parameter.",
+      "Set DEPTH on the LFO page."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Prototype: waits on two new base hooks the owner has not yet reviewed; not built or tested.",
+      "Audio tracks only; MIDI tracks keep stock behaviour.",
+      "The remembered parameter is kept in RAM only and is forgotten at a power cycle."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "LFO SETUP ([FUNC]+[LFO]) on any audio track; PMTR knobs of LFOs at DEPTH 0.",
+    "steps": [
+      "Select an audio track and turn a knob on its SRC, AMP, FX1 or FX2 page.",
+      "Press [FUNC]+[LFO] to open LFO SETUP.",
+      "Turn the PMTR knob of an LFO whose DEPTH is 0: the first turn lands on the parameter you turned."
+    ],
+    "screenshots": []
+  }
+}
