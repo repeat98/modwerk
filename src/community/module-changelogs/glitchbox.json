@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "Lighter on the DSP: about a quarter less processing and code, so more Glitchboxes and other effects fit at once.",
+      "The sound is the same."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-01",
     "changes": [

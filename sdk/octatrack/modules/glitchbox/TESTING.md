@@ -316,3 +316,8 @@ Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour.
 | stress | 4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang |
 
 On the unit see the test procedure above (both cores, six instances at once, the price).
+
+## 0.1.1: the cost pass (6 December 2026)
+
+At the developer's request (their sets ran out of DSP room with several of their effects at once), the engine was made cheaper: the loop's state under $40 (one-word moves), scratch stores nobody reads dropped, parallel moves, short immediates, SHAP's fade, L and TAIL's decay recomputed only when their knob or the tempo changes, the halving and CHOP chains as do loops, shared helpers. Two simplifications change the output by at most 2-3 LSB (about -138 dBFS): the dry's duck no longer multiplies by 0.99999 first, and the glitch's x2 makeup is folded into DIRT's drive. DSP code 1405 to 1069 words; perf.py worst 231.7 to 170.2 executed instructions a sample. verify.py bit for bit against the updated reference.py, test_reference.py 25 pass, perf.py's stress run clobbers 0 and stray 0; evidence/performance.json re-measured and stamped. Not yet run on a unit: the test procedure comes next. The developer waived their listening stage for this build ("I'll accept each listen and keep with out listening").
+
