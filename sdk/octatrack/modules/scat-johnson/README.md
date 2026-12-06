@@ -63,7 +63,7 @@ Original code by @repeat98 under the MIT licence in [LICENSE](LICENSE). Beat-rep
 
 ![FX2 main page of Scat Johnson with SEED, DENS, SIZE, LEN, GATE and MIX.](media/ot-controls.png)
 
-**Audio preview.** [Listen](media/audio-preview.mp3). Three rhythm loops at 124 BPM, four bars each, five passes: EVEN at DENS 40, then RAND with pitched and reversed repeats on three loops, then FILL with 1/8 slices, a closing low-pass and swapped-in older slices. One common gain. It is an offline render on a computer through the module's own DSP code, not a recording of an Octatrack. The loops, settings and method are in [audio-preview.json](media/audio-preview.json); rights are in [media rights](media/LICENSE.md). **Screens.** [FX2 SETUP](media/ot-setup.png) and [the FX2 page](media/ot-controls.png), captured from the LCD in the octemu emulator (not a unit), provenance in [capture.json](media/capture.json).
+**Audio preview.** [Listen](media/audio-preview.mp3). Fifteen two-bar phrases at 124 BPM from ten rhythm, tone and texture loops: eighth-note stutters, RAND with pitched and reversed repeats or octave drops, gated chops, and FILL with a closing low-pass and swaps or a rising high-pass. Each phrase is level-matched. It is an offline render on a computer through the module's own DSP code, not a recording of an Octatrack. The loops, settings and method are in [audio-preview.json](media/audio-preview.json); rights are in [media rights](media/LICENSE.md). **Screens.** [FX2 SETUP](media/ot-setup.png) and [the FX2 page](media/ot-controls.png), captured from the LCD in the octemu emulator (not a unit), provenance in [capture.json](media/capture.json).
 
 ## Files
 
