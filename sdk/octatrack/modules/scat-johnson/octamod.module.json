@@ -154,7 +154,7 @@
     "effectId": 10
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-06",
     "storage": {
       "label": "Storage",
       "display": "1306 words / 96-word state",
@@ -174,13 +174,34 @@
       "source": "TESTING.md"
     },
     "cpuPrice": {
-      "value": 0.1,
+      "value": 3.1,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-06",
-      "conditions": "octemu (windowed emulator, run headless; NOT a unit) with the DTIM audio-clock fix, MKII panel, OS 1.40C, RAM twin of base 0.8.4 (guard build 470342f3); fixture project Part 1, T1 STATIC SINE440; owner waived the hardware run on 6 Dec 2026; base 470342f3a7e70417; 3 readings of 8 s a state. Frame interrupt 54.4 % before, 54.4 % installed and used nowhere, 54.5 % on T1 FX2; CPU meter 60.7 % before, 61.4 % at rest, 61.5 % in use.",
+      "conditions": "octemu (windowed emulator, run headless; NOT a unit) with the DTIM audio-clock fix, MKII panel, OS 1.40C, RAM twin of base 0.8.4 (guard build 470342f3); fixture project, pattern 1 with a trig every four steps on T1-T6; owner waived the hardware run on 6 Dec 2026; base 470342f3a7e70417; 3 readings of 8 s a state. Frame interrupt 55.9 % before, 56.7 % installed and used nowhere, 59 % on T1 FX2; CPU meter 63 % before, 63.6 % at rest, 65.4 % in use.",
       "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One instance at the dearest setting of each MODE in dsp_host (verify.py); the frame-interrupt price in the octemu emulator (not a unit) on its fixture project, pattern 1 with a trig every four steps on T1-T6, T1 FX2 and the curve on T1, T3, T6, T7. Not run on a unit (owner waiver, 6 Dec 2026).",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. In octemu (not a unit) the instance curve on a medium pattern (a trig every four steps on six tracks, stock alone 81 % of a frame) read +3.4 on the fourth instance and less or below zero on the others, the emulator's scatter; booked first 3.4, each 3.4, admitted on the empty and the medium pattern with nothing dropped.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "low",
+        "basis": "measured-comparison",
+        "rationale": "135.7 executed instructions a sample worst case (0.43 of SPRING REV's 314.19), 35.2 while no repeat plays: a ring write, a pitched and possibly reversed read with an interpolated step, a one-pole filter, a gate envelope and MIX, every sample. Chip timing is unmeasured.",
+        "source": "TESTING.md"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "Per instance 288 bytes of state and the FX2 slot's own delay buffer (15,870 words, which every stock reverb or delay on that slot would also take); 1,306 program words shared on each DSP core.",
+        "source": "TESTING.md"
+      }
     }
   },
   "tests": {
@@ -192,7 +213,23 @@
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
-    ]
+    ],
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays EVEN at DENS 32: 1/16 slices repeated for 4 steps.",
+          "Press FX2 and turn SEED until a pattern fits the loop, then raise DENS for more repeats and change SIZE and LEN for bigger or longer ones.",
+          "Hold FUNC and press FX2, turn PTCH right of centre for repeats a fifth or an octave up, raise REV for reversed ones and turn FILT left for a low-pass that closes repeat by repeat.",
+          "Turn MIX to 0 to hear the track alone again, or DENS to 0 to stop new repeats: either leaves the track untouched."
+        ]
+      },
+      "screenshots": [
+        "media/ot-setup.png",
+        "media/ot-controls.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    }
   },
   "license": {
     "spdx": "MIT",

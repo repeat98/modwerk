@@ -1002,6 +1002,16 @@
       "path": "octatrack-modules/void/0.1.1-experimental.mwrm"
     },
     {
+      "id": "scat-johnson",
+      "slots": "both",
+      "cycles": 150,
+      "cyclesKind": "modeled",
+      "state": 96,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/scat-johnson/0.1.0-experimental.mwrm"
+    },
+    {
       "id": "defrost",
       "octabam": true,
       "version": "0.1.0-experimental",
