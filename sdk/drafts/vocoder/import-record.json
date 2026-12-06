@@ -182,18 +182,19 @@
       "sourceBytes": 25654,
       "sourceGitBlob": "f2416d965e4bb336c7bb8c4e4f2dc0268bf25aae",
       "sourceSha256": "21a7fc3364ffaf77abaa1613b70058e6429b0033b8026378f1477d88044e229a",
-      "vendoredSha256": "98a41ce4f8d95851094cabed419b8677ad62ba1d9e4c72ae7934cd60a97ce9e5",
+      "vendoredSha256": "e99b42abbb509fb5aeadc12ff24cf9735acd7593227ff8e51f9c8a39c8a87740",
       "note": "Modwerk gate.",
       "transforms": [
         "assembles vocoder.asm on its own with dsp_asm into a synthetic image instead of building an octabam remix",
-        "VC_BASE_MEM comparison dropped; the nine recorded upstream render digests still checked"
+        "VC_BASE_MEM comparison dropped; the nine recorded upstream render digests still checked",
+        "adds a two-seeds gate: the r7 block and the Y slot filled from two garbages before init give the same output"
       ]
     },
     {
       "path": "README.md",
       "repository": "https://github.com/sambanks/octabam",
       "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
-      "vendoredSha256": "cad1a04e8f78d9c2df7fef34b454a89a0c92d6b3bb9cdaa2ea36d6c6f247c100",
+      "vendoredSha256": "7fba2c967dcf49520a7587d2f689e893f4379bd4ea8ef3541c4b6e4d4095b4e8",
       "note": "Modwerk module README."
     },
     {

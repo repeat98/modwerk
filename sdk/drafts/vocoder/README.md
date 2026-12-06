@@ -48,6 +48,8 @@ GEND, WHSP, DRY and CONS follow their knobs over 8 ms, so scenes and the crossfa
 
 See [TESTING.md](TESTING.md). `python3 verify.py` holds the DSP to the author's float reference in dsp_host.
 
+Not tested on a Modwerk unit yet. Reported upstream (octabam images on the author's MKII, not Modwerk evidence): T4 and T8 vocoded cleanly with no clicks at trigs, a NEIGHBOR on T2 vocoded T1's drums, and T2 and T4 together ran stable for several minutes (11 Oct 2026).
+
 ## Authorship and licences
 
 VOCODER was designed and written by Ignorato (GitHub Ignorato) in Sam Banks's octabam project, with contributions by Yves Rosius. The DSP code (`vocoder.asm`), the tables (`vocoder_law.py`), the float reference (`vocoder_ref.py`) and `DESIGN.md` are theirs, unchanged, from octabam at `ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2`; `upstream/` keeps the original files, and `import-record.json` their hashes. Octabam is MIT, Copyright (c) 2026 Sam Banks; its full licence is in LICENSE.
