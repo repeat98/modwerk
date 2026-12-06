@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 2,
+  "id": "pattern-mute",
+  "key": "PATTERN MUTE",
+  "name": "Pattern Mute",
+  "version": "0.1.0-experimental",
+  "category": "system",
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "repeat98 (Jannik Aßfalg): Modwerk implementation.",
+      "Idea: octabam pattern-mute by Sam Banks, after the Digitakt II's MUTE MODE."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "Per-pattern mutes beside the global ones",
+    "family": "Mutes",
+    "summary": "A second mute layer that belongs to each pattern. Double-tap FUNC, then FUNC + TRACK mutes a track in the playing pattern only.",
+    "overview": "Stock mutes are global: a track muted with FUNC + TRACK stays muted in every pattern. Pattern Mute adds a PATTERN layer, as on the Digitakt II. Double-tap FUNC to switch which layer FUNC + TRACK edits. A track is silent when either layer mutes it. A pattern-muted track plays no new trigs, so a note already sounding finishes.",
+    "highlights": [
+      "Double-tap FUNC: PATTERN MUTE. Double-tap again: GLOBAL MUTE (stock).",
+      "In PATTERN, FUNC + TRACK mutes or unmutes a track in the playing pattern only.",
+      "Hold FUNC in PATTERN to see which tracks this pattern mutes, at the top right of the screen.",
+      "Saved with the project (SAVE PROJECT, RELOAD PROJECT), in a file of its own."
+    ],
+    "usage": [
+      "Double-tap FUNC. The screen says PATTERN MUTE.",
+      "Hold FUNC and press a track key: that track is muted in this pattern only. Change pattern and it plays again.",
+      "Double-tap FUNC again for GLOBAL MUTE: FUNC + TRACK is stock's mute again."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [
+      "key:FUNC+FUNC",
+      "key:FUNC+TRACK"
+    ],
+    "limitations": [
+      "Audio tracks only. MIDI tracks keep stock's global mutes: the base has no hook that drops a stock MIDI track's notes yet.",
+      "A pattern-muted track plays no new trigs; a note or loop already sounding plays to its end, as a trig mute does. Stock's global mute still cuts at once.",
+      "The track key LEDs show only stock's global mutes. Hold FUNC in PATTERN to see the pattern layer on the screen.",
+      "The PATTERN layer edits with FUNC + TRACK only. The MIXER page and MIDI mute messages still change the global mutes.",
+      "Edits apply to the pattern that is playing. Pattern copy, paste and clear do not carry the pattern mutes.",
+      "The layer goes back to GLOBAL at power-on. Pattern mutes reach the card with stock's next save of the project.",
+      "Not tested on a unit yet."
+    ]
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host gate only (verify.py, 32 checks on pattern_mute.c). Not run on a unit or in the emulator. Hardware tests planned for 7 Dec 2026.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "7060a6e024a5468a5472c8df6c6481817093465e",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original Modwerk implementation by Jannik Aßfalg, MIT. The idea comes from octabam's pattern-mute; none of its code, data formats or settings store is used. No firmware, extracted stock code or built images are included."
+  },
+  "media": [],
+  "access": {
+    "location": "Front panel: double-tap FUNC, then FUNC + TRACK",
+    "steps": [
+      "Double-tap FUNC. The screen says PATTERN MUTE.",
+      "Hold FUNC and press a track key: that track is muted in this pattern only. Change pattern and it plays again.",
+      "Double-tap FUNC again for GLOBAL MUTE: FUNC + TRACK is stock's mute again."
+    ],
+    "screenshots": [],
+    "noUiReason": "It has no page. Double-tap FUNC switches the layer and says so in stock's message box; holding FUNC in PATTERN draws a small strip of eight cells at the top right."
+  }
+}
