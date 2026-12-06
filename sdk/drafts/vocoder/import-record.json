@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octatrack/modules/vocoder",
+  "modules": [
+    "vocoder"
+  ],
+  "author": {
+    "github": "Ignorato",
+    "contributors": [
+      "Yves Rosius"
+    ]
+  },
+  "notes": "Port of octabam modules/vocoder at ad1523f2: DSP code, tables and reference unchanged; Modwerk manifest and standalone verify.py. Octabam MIT (c) 2026 Sam Banks.",
+  "files": [
+    {
+      "path": "upstream/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged; octabam MIT licence."
+    },
+    {
+      "path": "upstream/modules/vocoder/DESIGN.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vocoder/DESIGN.md",
+      "sourceBytes": 10774,
+      "sourceGitBlob": "ffa35aa1c82b1ebfa721a770e60ffa6cb5927abd",
+      "sourceSha256": "b90d66e577eb08d6d05192907adbe238b0fdf7e50ce48d6079265095aa7d5f0f",
+      "vendoredSha256": "b90d66e577eb08d6d05192907adbe238b0fdf7e50ce48d6079265095aa7d5f0f",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/modules/vocoder/README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vocoder/README.md",
+      "sourceBytes": 7773,
+      "sourceGitBlob": "464983a9dcac104198f61d3c81737f53273719c9",
+      "sourceSha256": "be4e8eb435f6780d9c35c851574e670ec5003db74fca46a7723abba81b4dbe0c",
+      "vendoredSha256": "be4e8eb435f6780d9c35c851574e670ec5003db74fca46a7723abba81b4dbe0c",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/modules/vocoder/manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vocoder/manifest.py",
+      "sourceBytes": 6144,
+      "sourceGitBlob": "087617fad65e0bb61c6bdf549d1b191f94e5ab02",
+      "sourceSha256": "b036d52a01546e0648dddbaa0ac27ce59fb82f8a1e409ac9a0ab7cf12dc4b5aa",
+      "vendoredSha256": "b036d52a01546e0648dddbaa0ac27ce59fb82f8a1e409ac9a0ab7cf12dc4b5aa",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/modules/vocoder/vocoder.asm",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vocoder/vocoder.asm",
+      "sourceBytes": 27526,
+      "sourceGitBlob": "5eea13f1198bb9b57bd6ba55d3c0a18e792fb114",
+      "sourceSha256": "ae671ca68ac92883e11952669983599cc85bcaf5f8e5c981966b50e3d6e0a13f",
+      "vendoredSha256": "ae671ca68ac92883e11952669983599cc85bcaf5f8e5c981966b50e3d6e0a13f",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/modules/vocoder/vocoder_law.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vocoder/vocoder_law.py",
+      "sourceBytes": 8792,
+      "sourceGitBlob": "147b3e484aae15a87b4ed951271534a60c4020ec",
+      "sourceSha256": "9c46bbe2b9aa893b16f295175e99c920d6ab6a345cd2719068d0626e794f98e4",
+      "vendoredSha256": "9c46bbe2b9aa893b16f295175e99c920d6ab6a345cd2719068d0626e794f98e4",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/modules/vocoder/vocoder_ref.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vocoder/vocoder_ref.py",
+      "sourceBytes": 13457,
+      "sourceGitBlob": "7aea9dff7f411f0fd02305c1c512997dd30e6e0a",
+      "sourceSha256": "fc588c81f281cc85ea87f2824cb409f3e89e80b1cc699c544853fcc2a553d4c2",
+      "vendoredSha256": "fc588c81f281cc85ea87f2824cb409f3e89e80b1cc699c544853fcc2a553d4c2",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/tools/verify/verify_vocoder.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "tools/verify/verify_vocoder.py",
+      "sourceBytes": 25654,
+      "sourceGitBlob": "f2416d965e4bb336c7bb8c4e4f2dc0268bf25aae",
+      "sourceSha256": "21a7fc3364ffaf77abaa1613b70058e6429b0033b8026378f1477d88044e229a",
+      "vendoredSha256": "21a7fc3364ffaf77abaa1613b70058e6429b0033b8026378f1477d88044e229a",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "vocoder.asm",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vocoder/vocoder.asm",
+      "sourceBytes": 27526,
+      "sourceGitBlob": "5eea13f1198bb9b57bd6ba55d3c0a18e792fb114",
+      "sourceSha256": "ae671ca68ac92883e11952669983599cc85bcaf5f8e5c981966b50e3d6e0a13f",
+      "vendoredSha256": "ae671ca68ac92883e11952669983599cc85bcaf5f8e5c981966b50e3d6e0a13f",
+      "note": "Imported unchanged."
+    },
+    {
+      "path": "vocoder_law.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vocoder/vocoder_law.py",
+      "sourceBytes": 8792,
+      "sourceGitBlob": "147b3e484aae15a87b4ed951271534a60c4020ec",
+      "sourceSha256": "9c46bbe2b9aa893b16f295175e99c920d6ab6a345cd2719068d0626e794f98e4",
+      "vendoredSha256": "9c46bbe2b9aa893b16f295175e99c920d6ab6a345cd2719068d0626e794f98e4",
+      "note": "Imported unchanged."
+    },
+    {
+      "path": "vocoder_ref.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vocoder/vocoder_ref.py",
+      "sourceBytes": 13457,
+      "sourceGitBlob": "7aea9dff7f411f0fd02305c1c512997dd30e6e0a",
+      "sourceSha256": "fc588c81f281cc85ea87f2824cb409f3e89e80b1cc699c544853fcc2a553d4c2",
+      "vendoredSha256": "fc588c81f281cc85ea87f2824cb409f3e89e80b1cc699c544853fcc2a553d4c2",
+      "note": "Imported unchanged."
+    },
+    {
+      "path": "DESIGN.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vocoder/DESIGN.md",
+      "sourceBytes": 10774,
+      "sourceGitBlob": "ffa35aa1c82b1ebfa721a770e60ffa6cb5927abd",
+      "sourceSha256": "b90d66e577eb08d6d05192907adbe238b0fdf7e50ce48d6079265095aa7d5f0f",
+      "vendoredSha256": "b90d66e577eb08d6d05192907adbe238b0fdf7e50ce48d6079265095aa7d5f0f",
+      "note": "Imported unchanged."
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged; octabam MIT licence (c) 2026 Sam Banks."
+    },
+    {
+      "path": "manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/vocoder/manifest.py",
+      "sourceBytes": 6144,
+      "sourceGitBlob": "087617fad65e0bb61c6bdf549d1b191f94e5ab02",
+      "sourceSha256": "b036d52a01546e0648dddbaa0ac27ce59fb82f8a1e409ac9a0ab7cf12dc4b5aa",
+      "vendoredSha256": "c591c11dc7f89593cf2671ca8bf652c508bbcbdd86e626fe6f238817feac74ac",
+      "note": "Modwerk manifest.",
+      "transforms": [
+        "Modwerk schema: proof/proof_note for octabam's evidence and bench_only",
+        "fx2_id a preference only (0x0a); the base assigns the effect id",
+        "gate is modules/vocoder/verify.py"
+      ]
+    },
+    {
+      "path": "verify.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "tools/verify/verify_vocoder.py",
+      "sourceBytes": 25654,
+      "sourceGitBlob": "f2416d965e4bb336c7bb8c4e4f2dc0268bf25aae",
+      "sourceSha256": "21a7fc3364ffaf77abaa1613b70058e6429b0033b8026378f1477d88044e229a",
+      "vendoredSha256": "98a41ce4f8d95851094cabed419b8677ad62ba1d9e4c72ae7934cd60a97ce9e5",
+      "note": "Modwerk gate.",
+      "transforms": [
+        "assembles vocoder.asm on its own with dsp_asm into a synthetic image instead of building an octabam remix",
+        "VC_BASE_MEM comparison dropped; the nine recorded upstream render digests still checked"
+      ]
+    },
+    {
+      "path": "README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "vendoredSha256": "cad1a04e8f78d9c2df7fef34b454a89a0c92d6b3bb9cdaa2ea36d6c6f247c100",
+      "note": "Modwerk module README."
+    },
+    {
+      "path": "TESTING.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "vendoredSha256": "dc8d3f0e22f1c3c56aa37fa1cd720d81c10e91cf12f77193c130bd6249a47577",
+      "note": "Modwerk testing record."
+    },
+    {
+      "path": "octamod.module.json",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "vendoredSha256": "887242211d16ef59cff2ed10bc5e0e1c2ec1570c40aa411cb9db8f0b396a6dfe",
+      "note": "Modwerk module contract."
+    }
+  ]
+}
