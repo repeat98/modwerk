@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 2,
+  "id": "phaser",
+  "key": "PHASER 4-12",
+  "name": "Phaser",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "repeat98",
+    "name": "Jannik Aßfalg",
+    "credits": [
+      "Jannik Aßfalg (repeat98): Phaser's design, DSP56300 code, reference model, render gate and documentation.",
+      "Idea: the phaser mode of octabam's MODULATION module (Sam Banks). No code, tables, settings or data formats taken from it."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "PHASER",
+    "family": "Modulation",
+    "summary": "A phaser with 4, 6, 8 or 12 all-pass stages, feedback of either sign and a sweep free in Hz or locked to the tempo, on FX1 or FX2.",
+    "overview": "Phaser runs the track through a chain of all-pass filters on one swept coefficient and mixes it with the dry track, so 2, 3, 4 or 6 notches open in the spectrum and sweep up and down with a triangle LFO. CENT sets where the sweep is centred (about 80 Hz to 10 kHz on an octave scale) and DEP how far it reaches either side. FB feeds the chain's output back into it for ringing peaks; right and left of centre ring different ones. SYNC BEAT locks the sweep's speed to the project's tempo, one sweep in 8 bars down to 1/16. MIX 0 is the dry track exactly.",
+    "highlights": [
+      "STGS: 4, 6, 8 or 12 all-pass stages (2, 3, 4 or 6 notches)",
+      "SYNC BEAT: one sweep in 8 bars, 4, 2, 1, 1/2, 1/4, 1/8 or 1/16 at the project's tempo",
+      "FB of either sign, up to 0.8",
+      "CENT and DEP on an octave scale, from about 80 Hz to 10 kHz",
+      "MIX 0 is an exact dry passthrough; knob moves glide without clicks",
+      "No buffer: runs on FX1 or FX2 of any track, both cores"
+    ],
+    "usage": [
+      "On an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to PHASER 4-12 and press YES.",
+      "Press FX1 or FX2 for SPD, DEP, FB, CENT and MIX; turn FB right for a ringing sweep.",
+      "Hold FUNC and press it again: STGS on knob A for more notches, SYNC on knob C to lock SPD to the tempo."
+    ]
+  },
+  "controls": [
+    {
+      "name": "SPD",
+      "default": 40,
+      "count": 128,
+      "doc": "Sweep speed. FREE: about 0.04 Hz at 0 to 7.8 Hz at 127, slow at the bottom of the knob. BEAT: one sweep (up and back) in 8 bars at 0-15, 4 bars 16-31, 2 bars 32-47, 1 bar 48-63, 1/2 64-79, 1/4 80-95, 1/8 96-111, 1/16 112-127, at the project's tempo.",
+      "labels": null
+    },
+    {
+      "name": "DEP",
+      "default": 80,
+      "count": 128,
+      "doc": "How far the notches sweep either side of CENT, up to about 3.5 octaves each way at 127. 0 holds them still.",
+      "labels": null
+    },
+    {
+      "name": "FB",
+      "default": 64,
+      "count": 128,
+      "doc": "Feedback around the chain, drawn -64 to +63, up to 0.8 either way: right of centre rings one set of peaks, left of centre the set between them; centre none.",
+      "labels": null
+    },
+    {
+      "name": "CENT",
+      "default": 64,
+      "count": 128,
+      "doc": "Where the sweep is centred, from about 80 Hz at 0 to about 10 kHz at 127 on an octave scale (64 is about 900 Hz).",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "0 is the dry track exactly; 127 the dry and swept signals in equal parts, the deepest notches.",
+      "labels": null
+    },
+    {
+      "name": "STGS",
+      "default": 0,
+      "count": 4,
+      "doc": "All-pass stages: 4, 6, 8 or 12 (2, 3, 4 or 6 notches). A change restarts the chain from silence, so it may click on a sustained sound.",
+      "labels": [
+        " 4 ",
+        " 6 ",
+        " 8 ",
+        " 12 "
+      ]
+    },
+    {
+      "name": "SYNC",
+      "default": 0,
+      "count": 2,
+      "doc": "FREE: SPD in Hz. BEAT: SPD picks a note length at the project's tempo. The sweep free-runs; it does not restart on a trig.",
+      "labels": [
+        "FREE",
+        "BEAT"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [
+      "analog-bassdrum"
+    ],
+    "uiClaims": [],
+    "limitations": [
+      "BEAT follows the project's tempo but free-runs: it does not restart on a trig or the pattern's start, and ignores track speed and swing (no step clock for effects yet).",
+      "With FB near either end a loud track can reach full scale at the ringing peaks and is limited there.",
+      "Changing STGS restarts the chain from silence and may click on a sustained sound.",
+      "Both channels share one sweep.",
+      "Rendered and measured in dsp_host only; not tested on a unit or in the emulator."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "37 dsp_host gates pass, bit-exact against the instruction-level reference, and 18 host tests of the model. fx:audit clean with a still sweep and no feedback; feedback limits full-scale tones at its peaks. Worst 274.6 executed instructions a sample (0.87x SPRING REV), stress run clean. Not tested on a unit yet: hardware tests planned for 7 Dec 2026.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by Jannik Aßfalg (repeat98) under the MIT licence in LICENSE. The idea comes from octabam's MODULATION module; nothing of it is copied. No Elektron firmware, extracted routines, tables or samples."
+  },
+  "media": [],
+  "access": {
+    "location": "A track's FX1 or FX2 chooser (FUNC + FX1 or FX2).",
+    "steps": [
+      "Select an audio track that plays something.",
+      "Hold FUNC and press FX1 or FX2, turn LEVEL to PHASER 4-12 and press YES.",
+      "Press FX1 or FX2 for the main page: SPD, DEP, FB, CENT and MIX. Hold FUNC and press it again for SETUP: STGS and SYNC."
+    ],
+    "screenshots": []
+  }
+}
