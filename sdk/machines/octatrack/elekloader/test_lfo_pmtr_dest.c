@@ -112,6 +112,21 @@ int main(void)
         CHECK(count_word[3] == 30); /* none left: stock's 30 */
         CHECK(strcmp(mw_lfo_pmtr_label(39), "--") == 0 && mw_lfo_pmtr_resolve(39, 0) == mw_lfo_pmtr_sink);
     }
+    /* Both SETUP lines: stock's formatter keeps the name at buf and the group at buf+5.
+     * A short label must clear the group a previous entry left (seen on a unit,
+     * 6 December 2026: `--` under a stale group); a long one keeps four characters. */
+    {
+        char buf[16];
+        memset(buf, 'X', sizeof buf); memcpy(buf + 5, "LFO", 4);
+        mw_lfo_pmtr_fill(buf, "--");
+        CHECK(strcmp(buf, "--") == 0 && buf[5] == 0 && buf[6] == 'F');
+        memset(buf, 'X', sizeof buf);
+        mw_lfo_pmtr_fill(buf, "TEMPO");
+        CHECK(strcmp(buf, "TEMP") == 0 && buf[5] == 0 && buf[6] == 'X');
+        memset(buf, 'X', sizeof buf);
+        mw_lfo_pmtr_fill(buf, "5%s");
+        CHECK(strcmp(buf, "5%s") == 0 && buf[5] == 0); /* a label is text, never a format */
+    }
     if (failures) { fprintf(stderr, "%u failure(s)\n", failures); return 1; }
     puts("ok");
     return 0;

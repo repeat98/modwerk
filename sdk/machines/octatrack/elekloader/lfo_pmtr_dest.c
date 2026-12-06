@@ -19,7 +19,7 @@
 #define STOCK_COUNT 30u
 #define COUNT_ADDR 0x400d38a8u
 #define BEQ_ADDR 0x4003923cu
-#define BEQ_NOP 0x4e71u /* stock was 6734 beq.s â†’ 0x40039272; fall-through 0x4003923e */
+#define BEQ_NOP 0x4e71u /* stock was 6734 beq.s Ã¢â€ â€™ 0x40039272; fall-through 0x4003923e */
 #define ROOM 16u
 #define MAX_INDEX 63u /* the Part keeps PMTR in a signed byte; the dial stays well inside it */
 
@@ -132,4 +132,16 @@ const char *mw_lfo_pmtr_label(unsigned index)
         if (d[i]->index == index) { label = d[i]->label; break; }
     modwerk_machine_unmask(mask);
     return label;
+}
+
+/* Stock's PMTR formatter fills one buffer for both SETUP lines: the name (up to four
+ * characters) at buf and the group above it at buf+5. Write both, so a short label
+ * never shows the previous entry's group, and never pass a label to sprintf as a
+ * format. Extended destinations show no group. */
+void mw_lfo_pmtr_fill(char *buf, const char *label)
+{
+    unsigned i = 0;
+    for (; i < 4 && label[i]; ++i) buf[i] = label[i];
+    buf[i] = 0;
+    buf[5] = 0;
 }

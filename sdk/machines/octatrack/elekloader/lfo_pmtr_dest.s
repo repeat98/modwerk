@@ -28,7 +28,6 @@
         .global mw_lfo_pmtr_format, mw_lfo_pmtr_pick, mw_lfo_pmtr_store
         .global mw_lfo_dbg
         .extern mw_lfo_pmtr_after
-        .equ    SPRINTF, 0x40013a08
         .equ    LFO_STATE, 0x80004858
 
 | ---- PMTR formatter @ 0x4003bf64 (pad_to=8) --------------------------------
@@ -39,8 +38,12 @@ mw_lfo_pmtr_format:
         addq.l  #4,%sp
         tst.l   %d0
         beq.s   .stock_fmt
-        move.l  %d0,8(%sp)
-        jmp     (SPRINTF).l
+        move.l  %d0,-(%sp)              | label
+        move.l  8(%sp),%d0              | stock's buffer (4(sp) before the push)
+        move.l  %d0,-(%sp)
+        jsr     mw_lfo_pmtr_fill        | both SETUP lines: name at buf, group at buf+5
+        addq.l  #8,%sp
+        rts
 .stock_fmt:
         .globl  modwerk_stock_4003bf64_8
 modwerk_stock_4003bf64_8:
