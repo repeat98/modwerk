@@ -75,7 +75,7 @@
     "report": "TESTING.md",
     "summary": "Host gate only (verify.py, 32 checks on pattern_mute.c). Not run on a unit or in the emulator. Hardware tests planned for 7 Dec 2026.",
     "hardwareStatus": "untested",
-    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "evidenceRevision": "7060a6e024a5468a5472c8df6c6481817093465e",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",

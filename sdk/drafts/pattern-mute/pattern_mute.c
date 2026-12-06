@@ -201,10 +201,11 @@ static void try_read(struct pm *s)
 static void write_if_dirty(struct pm *s)
 {
     if (!s->dirty || !s->loaded || s->pending || s->nowrite) return;
+    s->dirty = 0;                                           /* before the copy: a UI-task edit during the write stays dirty */
     buf[0] = 'P'; buf[1] = 'M'; buf[2] = 'U'; buf[3] = '1';
     for (unsigned p = 0; p < PATTERNS; ++p) { buf[4 + p] = s->audio[p]; buf[4 + PATTERNS + p] = 0; }
     file_path(path, "work");
-    if (write_file(path, buf, FILE_LEN)) { s->dirty = 0; s->has_file = 1; }
+    if (write_file(path, buf, FILE_LEN)) s->has_file = 1; else s->dirty = 1;
 }
 
 /* ---------------------------------------------------------------- the base's project hooks (card task) */
