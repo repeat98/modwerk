@@ -171,7 +171,7 @@ The screens show no ARP (the setup page shows MODE's current value, SMTH), so th
 On the development twin 117eb07f of base ddb56b72 (MKII, OS 1.40C), `npm run test:procedure -- pitchbox --package 8890d91c…`: steps 1-4 and 6 passed; step 7 (device:test) failed; steps 8, 9, 11 and 12 not run; step 10 put Part 1 back (working = saved).
 
 - What ran: six Pitchbox instances placed at once (T1-T3 and T5-T7, the same six as e0626e93's passing run; CPU 730, core 1 mean/peak 625/645, core 0 776/791 per mille), the knob sweep, then the rapid Part switches (Part 2, 3, 4, 1, … about every 50 ms).
-- What happened: the DSP frames stopped during the Part switches (stall record 2, tick 2499297; one 728 us frame gap two frames before the last; job1 -2; neither core waiting on the host). The queued bank change then did not land, Part 1 was not back as saved after the reload and the tracks' FX were not as before. The device:test verdict: "frames stopped (after the Part switches)". The unit needed a power cycle to recover.
+- What happened: the DSP frames stopped during the Part switches (stall record 2, tick 2499297; one 728 us frame gap two frames before the last; job1 -2; neither core waiting on the host). The queued bank change then did not land, Part 1 was not back as saved after the reload and the tracks' FX were not as before. The device:test verdict: "frames stopped (after the Part switches)". The frames had not resumed when the run ended (two health reads, frames unchanged).
 - Not to be kept: this package is not on the Keep list.
 
 Diagnosis without the unit (no cause established):
