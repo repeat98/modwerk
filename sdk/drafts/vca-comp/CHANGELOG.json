@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "New: VCA Comp, a compressor for FX1 or FX2 of any track in the manner of a 1970s VCA studio compressor.",
+      "Set THRS and RATI and play: attack and release follow the music, with no knobs for them.",
+      "KNEE picks a hard or a soft knee; OUT makes up the level; MIX blends in the dry track for parallel compression.",
+      "KEY lets another track's level duck this one, through the base's key bus.",
+      "Not yet tried on a unit."
+    ]
+  }
+]

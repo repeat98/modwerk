@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 2,
+  "id": "vca-comp",
+  "key": "VCA_COMP",
+  "name": "VCA Comp",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "Jannik Aßfalg",
+      "MaMarko (idea: octabam's VCA160)"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "COMP",
+    "family": "Dynamics",
+    "summary": "A per-track compressor in the manner of a 1970s VCA studio compressor: set a threshold and a ratio and play, the attack and release follow the music.",
+    "overview": "VCA Comp listens to the track with one true-RMS detector and turns it down by a VCA gain. The detector has a single time constant, so there are no attack or release knobs: a loud hit is caught in a few milliseconds, a small rise more gently, and the gain recovers at about 120 dB a second once the level falls. THRS sets where it starts and RATI how hard it pushes, from 1:1 through 2:1 and 4:1 to a limiter. KNEE picks a hard knee or a 10 dB soft one that eases in. OUT makes up the level and MIX blends the dry track back in for parallel compression. KEY lets another track's level drive the gain, so a kick on one track can duck a bass on another.",
+    "highlights": [
+      "Programme-dependent attack and release from one RMS detector",
+      "Ratio from 1:1 to a limiter, hard or soft knee",
+      "Parallel compression with MIX; MIX 0 is the input untouched",
+      "KEY: duck a track from another track through the base's key bus"
+    ],
+    "usage": [
+      "Pick VCA COMP in a track's FX1 or FX2 list. Start at THRS 96, RATI 64 (2:1), SOFT knee, then lower THRS until the loud notes come down, and raise OUT to match the level.",
+      "For ducking, put it on the bass track, set KEY to the kick's track and lower THRS until the bass dips on each kick."
+    ]
+  },
+  "controls": [
+    {
+      "name": "THRS",
+      "default": 96,
+      "count": 128,
+      "doc": "Threshold: where compression starts, from -50 dB at 0 to 0 dB at 127, measured as the RMS level of what the detector hears against a full-scale square wave (a full-scale sine reads -3 dB). 96 is about -12 dB.",
+      "labels": null
+    },
+    {
+      "name": "RATI",
+      "default": 64,
+      "count": 128,
+      "doc": "Ratio: how much of the level over the threshold comes off. 0 is 1:1 (no compression), 64 is 2:1, 96 is 4:1 and 127 is a limiter.",
+      "labels": null
+    },
+    {
+      "name": "OUT",
+      "default": 64,
+      "count": 128,
+      "doc": "Output gain after the compressor, from -20 dB to +20 dB in steps of about 0.3 dB; the middle is 0 dB. Below the threshold at 0 dB the track passes untouched.",
+      "labels": null
+    },
+    {
+      "name": "KEY",
+      "default": 0,
+      "count": 9,
+      "doc": "What the detector listens to. SELF is this track. T1 to T8 take that track's audio from the Modwerk base's key bus; while the bus is off (no key-bus reader is in use on the unit, or a card image) the track keys itself.",
+      "labels": [
+        "SELF",
+        " T1 ",
+        " T2 ",
+        " T3 ",
+        " T4 ",
+        " T5 ",
+        " T6 ",
+        " T7 ",
+        " T8 "
+      ]
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "Dry to compressed: 0 returns the input bit for bit, 127 is fully compressed, between is parallel compression.",
+      "labels": null
+    },
+    {
+      "name": "KNEE",
+      "default": 1,
+      "count": 2,
+      "doc": "HARD starts compressing exactly at the threshold. SOFT eases in over 10 dB around it, for a gentler start.",
+      "labels": [
+        "HARD",
+        "SOFT"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [
+      "analog-bassdrum"
+    ],
+    "uiClaims": [],
+    "limitations": [
+      "Analog BD currently requires stock DSP effects; VCA Comp is declared incompatible with it like other custom DSP effects.",
+      "KEY T1-T8 reads the base's key bus, which the base runs only while a key-bus reader (Sidechain Compressor, RINGMOD SC) is in use; this draft's package does not yet ask for it, so until it is listed KEY works only beside one of those, and otherwise keys the track itself.",
+      "Not run on a unit yet: verify.py holds the DSP code to its model in dsp_host (76 executed instructions a sample)."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Not run on a unit yet (hardware tests planned for 7 Dec 2026 on the owner's unit). verify.py holds engine.asm to reference.py's model bit for bit in dsp_host: every knob, both knees, trig splits, LFO bits, garbage state, two instances, the key from this core's bus and the other core's window; MIX 0 and below-threshold passthrough exact; silence exact. test_reference.py checks the static curve, the release rate and the key.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by Jannik Aßfalg under the MIT licence in LICENSE. The idea comes from MaMarko's VCA160 for octabam; no code, tables or data of it are used. The design uses standard techniques (an RMS detector, log-domain gain, polynomial log2 and 2^x fitted here); no third-party code, tables, samples or names. Never includes Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "FX1 or FX2 SETUP page of any track (the effect list).",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX1 or FX2 to open the effect's SETUP, turn LEVEL to VCA COMP and press YES.",
+      "Press FX1 or FX2 for THRS, RATI, OUT (top row) and KEY, MIX (bottom row); hold FUNC and press it again for KNEE (knob A)."
+    ],
+    "screenshots": []
+  }
+}
