@@ -218,6 +218,25 @@ The PARSE ERROR the author saw when loading `PROJECT salva4` is older and not Bo
 
 The TAKE INCOMPLETE cause is not proven: the recorder stopping a moment before stock writes the take's length fits what the readout shows, and the wait removed it in three bounces. Emulator, same day: a merged two-track take (B-T1-A01-1, 2 s) had no sample jumps away from its sounds' own attacks.
 
+## The release run: test:procedure on package ee1885ce
+
+**6 December 2026, the developer's MKII**, OS 1.40C. Development twin `7d1223b1` of base 0.8.5 (USB MIDI, RAM-booted, never flashed); release base 0.8.5 stays flashed. Source `7be327b3`. Package SHA-256 `ee1885ced7e132d11179b9bde30ed6ed9a2476858b25e945df9c76c4e6b402ae`, the package of the developer's two trials above (`4d6723e5` is its module hash). A new project, pattern A01, Part 1. `npm run test:procedure -- bounce --soak-programs 0-3`, 302 s:
+
+| Step | Result |
+| --- | --- |
+| 1 Software checks | passed |
+| 2 Beside every other module | passed |
+| 3 Name the build | passed: `ee1885ce` |
+| 4 DSP cost model | passed |
+| 5 Emulator rehearsal | not run (no `MODWERK_OT_EMU` set for the procedure); the double bounces and the cost were run in ot_emu separately (above, and `evidence/performance.json`) |
+| 6 Read the unit | passed: Part 1 on A01, working = saved |
+| 7 Scripted unit pass | passed (`device:test`) |
+| 8 Soak | passed; Part 1 reloaded, working = saved |
+| 9 Cost on the unit | passed: frame interrupt 23.8 % before and 23.8 % installed and unused (0 points), CPU meter 36.4 % and 36.1 % |
+| 10 Put back | passed: nothing to put back, Part 1 working = saved |
+
+Steps 11 and 12 are the developer's two trials on this package (above): every bounce saved, also a rebounce, after CLEAN and after a save during a take, and the project reloaded without a PARSE ERROR. Not done on this package: a screenshot of every screen against the README, and MAIN and CUE recorded for dropouts.
+
 ## The 0.4.0 test procedure on the unit
 
 **3 December 2026, the developer's MKII.** OS 1.40C. The development twin `4813a3e5` was RAM-booted with the developer's OK, never flashed; a power cycle returns the unit to release base `ddb56b72`. Source revision `9f17972c1`, clean tree. Package `bounce.mwrm`, SHA-256 `22e9087cf901cbd5368e17e1dcfc71e5c8d686faaed96e833741ba199478c00d` (`22e9087c`). The developer's own project was loaded. Bank A's Part 1 had unsaved changes and was left alone. The run used bank B, pattern B01, Part 1, whose working copy equalled its saved one (preflight: ready). Nothing was kept and the project was never saved.

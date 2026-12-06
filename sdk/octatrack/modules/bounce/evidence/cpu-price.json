@@ -1,67 +1,67 @@
 {
   "module": "bounce",
-  "version": "0.4.0-experimental",
-  "base": "development twin 7d1223b1 of base 0.8.5, built from the developer's own 1.40C with USB MIDI, RAM-booted, never flashed",
-  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "version": "0.5.0-experimental",
+  "base": "development twin 7d1223b1 of base 0.8.5 (USB MIDI), RAM-booted",
+  "scene": "MKII, OS 1.40C, a new project, A01 playing, Part 1 (test:procedure)",
   "inputs": {
     "transport": "playing"
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-12-04T00:42:23.184Z",
+  "measuredAt": "2026-12-06T21:05:59.421Z",
   "result": {
     "id": "bounce",
-    "version": "0.4.0-experimental",
-    "packageSha256": "ad2b4cfeab5688dea5c003cb56ebb07be92454035b051df2b608fc07c81188ea",
+    "version": "file",
+    "packageSha256": "ee1885ced7e132d11179b9bde30ed6ed9a2476858b25e945df9c76c4e6b402ae",
     "before": {
-      "frame": 28.6,
-      "frameMax": 39,
-      "frames": 67342,
+      "frame": 23.8,
+      "frameMax": 33.3,
+      "frames": 67091,
       "skipped": 0,
-      "cpu": 41.1,
-      "dsp1to4": 40.5,
-      "dsp5to8": 47,
-      "dsp1to4Peak": 41.6,
-      "dsp5to8Peak": 48.1,
+      "cpu": 36.4,
+      "dsp1to4": 32.8,
+      "dsp5to8": 41.8,
+      "dsp1to4Peak": 33.8,
+      "dsp5to8Peak": 42.8,
       "readings": 3,
       "spread": {
         "frame": 0,
-        "cpu": 0.2,
+        "cpu": 0.9,
         "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 0.3,
-        "dsp1to4Peak": 0.1,
-        "dsp5to8Peak": 0.9
+        "frameMax": 1.3,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.8
       }
     },
     "atRest": {
-      "frame": 28.6,
-      "frameMax": 38.9,
-      "frames": 67338,
+      "frame": 23.8,
+      "frameMax": 33.7,
+      "frames": 67082,
       "skipped": 0,
-      "cpu": 40.9,
-      "dsp1to4": 40.5,
-      "dsp5to8": 47,
-      "dsp1to4Peak": 41.6,
-      "dsp5to8Peak": 48,
+      "cpu": 36.1,
+      "dsp1to4": 32.8,
+      "dsp5to8": 41.8,
+      "dsp1to4Peak": 33.9,
+      "dsp5to8Peak": 42.9,
       "readings": 3,
       "spread": {
         "frame": 0,
-        "cpu": 0.1,
+        "cpu": 0,
         "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 0.3,
+        "frameMax": 0.9,
         "dsp1to4Peak": 0.1,
-        "dsp5to8Peak": 0.8
+        "dsp5to8Peak": 1
       }
     },
     "atRestAdds": {
       "frame": 0,
-      "cpu": -0.2,
+      "cpu": -0.3,
       "dsp1to4": 0,
       "dsp5to8": 0,
-      "dsp1to4Peak": 0,
-      "dsp5to8Peak": -0.1
+      "dsp1to4Peak": 0.1,
+      "dsp5to8Peak": 0.1
     },
     "rolledBack": true
   }
