@@ -1021,6 +1021,16 @@
       "path": "octatrack-modules/void/0.1.1-experimental.mwrm"
     },
     {
+      "id": "grainbox",
+      "slots": "fx2",
+      "cycles": 379,
+      "cyclesKind": "executed",
+      "state": 130,
+      "buffer": 15870,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/grainbox/0.1.0-experimental.mwrm"
+    },
+    {
       "id": "defrost",
       "octabam": true,
       "version": "0.1.0-experimental",
