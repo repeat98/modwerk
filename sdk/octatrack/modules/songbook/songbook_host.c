@@ -49,6 +49,8 @@ static uint8_t cs1[0x16200];             /* 0x10000000 .. : the slots, their fla
 static uint8_t rec[20];                  /* 0x100f8f10 */
 static uint8_t misc[0x2000];             /* 0x80004f00 .. */
 static uint32_t change_window, playing, yes_handler;
+static uint8_t leds[4];
+static int led_writes;
 static char cur_name[256] = "PROJ", job_name[256] = "PROJ";   /* the project in use; the one a load job loads */
 static uint32_t arr_state;           /* 0x800066a0: the arranger's run state */
 static int resets;
@@ -73,6 +75,7 @@ uint8_t host_rd8(uint32_t a)
     if (a >= 0x10000000u && a < 0x10000000u + sizeof cs1) return cs1[a - 0x10000000u];
     if (a >= 0x100f8f10u && a <= 0x100f8f23u) return rec[a - 0x100f8f10u];
     if (a >= 0x400c0b40u && a < 0x400c0b44u) return (uint8_t)(change_window >> (8 * (3 - (a - 0x400c0b40u))));
+    if (a >= 0x460ba98cu && a < 0x460ba990u) return leds[a - 0x460ba98cu];
     if (a >= 0x800065b8u && a < 0x800065bcu) return (uint8_t)(playing >> (8 * (3 - (a - 0x800065b8u))));
     if (a >= 0x800066a0u && a < 0x800066a4u) return (uint8_t)(arr_state >> (8 * (3 - (a - 0x800066a0u))));
     if (a >= 0x100f8378u && a < 0x100f8378u + 256u) return (uint8_t)cur_name[a - 0x100f8378u];
@@ -98,28 +101,29 @@ void host_wr8(uint32_t a, uint8_t v)
     if (a >= 0x400c0ba0u && a < 0x400c0bb0u) { list[a - 0x400c0ba0u] = v; return; }
     if (a >= 0x80006694u && a < 0x80006698u) { misc[a - 0x80004f00u] = v; return; }   /* stock's CHAIN */
     if (a >= 0x400b4652u && a < 0x400b4660u) { ++shared_writes; return; }   /* stock's "CHAIN ARR. %d": never written */
+    if (a >= 0x460ba98cu && a < 0x460ba990u) { leds[a - 0x460ba98cu] = v; ++led_writes; return; }   /* the trig LEDs */
     fprintf(stderr, "write of 0x%08x\n", a);
 }
 
 /* ---- stock's arrangement files: one slot's two blocks and all 8 flags */
 struct file { char path[64]; uint8_t work[BLOCK], saved[BLOCK], flags[SLOTS]; int used; };
-static struct file files[300];
+static struct file files[700];
 static int writes, reads, fail_read;
 static const char *fail_read_path;      /* one file that will not read, NULL none */
 static int fail_bak_writes_after = -1;  /* backup writes that succeed before the rest fail, -1 never */
 static struct file *find(const char *path)
 {
-    for (int i = 0; i < 300; ++i) if (files[i].used && !strcmp(files[i].path, path)) return &files[i];
+    for (int i = 0; i < 700; ++i) if (files[i].used && !strcmp(files[i].path, path)) return &files[i];
     return 0;
 }
 static struct file *create(const char *path)
 {
     struct file *f = find(path);
-    for (int i = 0; i < 300 && !f; ++i) if (!files[i].used) { f = &files[i]; f->used = 1; snprintf(f->path, sizeof f->path, "%s", path); }
+    for (int i = 0; i < 700 && !f; ++i) if (!files[i].used) { f = &files[i]; f->used = 1; snprintf(f->path, sizeof f->path, "%s", path); }
     return f;
 }
 static void files_remove(const char *path) { struct file *f = find(path); if (f) f->used = 0; }
-static int file_count(void) { int n = 0; for (int i = 0; i < 300; ++i) n += files[i].used; return n; }
+static int file_count(void) { int n = 0; for (int i = 0; i < 700; ++i) n += files[i].used; return n; }
 int host_arr_write(const char *path, unsigned slot)
 {
     if (fail_bak_writes_after >= 0 && strstr(path, ".bak")) {
@@ -438,7 +442,9 @@ int main(void)
     check("reinstalled without a project load: the slots still hold book 2, and it knows", book() == 1);
     mark(0x10);                                    /* a power cycle: stock read arr01-08 (book 1) into the slots */
     as_host_reinstall(); as_modules_ready();
-    check("after a power cycle the slots hold book 1, and it knows", book() == 0);
+    check("after a power cycle the record's book 2 is only taken as edited-only until the names are compared", book() == 1);
+    job();
+    check("after a power cycle the slots hold book 1, and it knows once a card job compared the names", book() == 0);
     as_modules_ready();
     check("a second ev_modules_ready changes nothing", book() == 0);
     tap(RIGHT); job();
@@ -574,8 +580,10 @@ int main(void)
     check("a switch that ends with the list closed draws nothing", list_draws == d);
 
     /* setlists: CUE + YES adds, CUE + LEFT/RIGHT moves an arrangement in its book, arrlists.work with the project */
-    as_project_new(); mark(0x10); cs1[CHG] = 0; chosen = 0;   /* a new project: book 1, no setlists */
     files_remove("/SET/PROJ/arrlists.work"); files_remove("/SET/PROJ/arrlists.strd");
+    files_remove("/SET/PROJ/arrbook.work");          /* a new project: none of the module's files */
+    as_project_new(); mark(0x10); cs1[CHG] = 0; chosen = 0;   /* a new project: book 1, no setlists */
+    job();                                            /* stock's job done: the slots changed, so book 1 */
     for (unsigned n = 0; n < SLOTS; ++n) { char nm[17]; snprintf(nm, sizeof nm, "SONG %c", 'A' + n); memset(&cs1[W(n)], 0, 16); memcpy(&cs1[W(n)], nm, strlen(nm)); }
     change_window = 0x46c7d384u;
     choose(2);
@@ -631,7 +639,8 @@ int main(void)
     as_project_reloaded(); as_project_new(); job();
     as_key(CUE, 1); tap(YES); as_key(CUE, 0); job();
     check("RELOAD PROJECT brings the saved setlists back", lists_count(0) == 16 && !strcmp(last_message, "LIST 1 IS FULL"));
-    as_project_new(); job();
+    files_remove("/SET/PROJ/arrlists.work"); files_remove("/SET/PROJ/arrbook.work");   /* a new project's directory */
+    as_project_new(); cs1[W(7) + 300] ^= 1; job();    /* stock's new project changes the slots (names kept for below) */
     as_key(CUE, 1); tap(YES); as_key(CUE, 0); job();
     check("a new project starts with empty setlists", lists_count(0) == 1);
     as_project_stored();
@@ -736,7 +745,7 @@ int main(void)
 
     /* playing a setlist: B2 3, B1 2, B1 5 (one song from another book's file, two from the slots) */
     memset(&misc[0x80006694u - 0x80004f00u], 0xff, 4);
-    files_remove("/SET/PROJ/arrlists.work");
+    files_remove("/SET/PROJ/arrlists.work"); files_remove("/SET/PROJ/arrbook.work");
     as_project_new();                                 /* a new project, not a load: no setlists */
     mark(0x10); cs1[CHG] = 0xff; job();               /* book 1, saved */
     change_window = 0x46c7d384u;
@@ -997,6 +1006,20 @@ int main(void)
       check("base 0.8.1: then the setlist is started again", posted == pp + 2);
       job(); as_tick(0);
       check("base 0.8.1: back in the setlist on the song it was on", chosen == 6); }
+    /* left for pattern mode (FUNC + PATTERN) in a setlist, then a power cycle: back in pattern mode with the book's own
+     * slots, not in the setlist (the developer's MKI, 6 December 2026) */
+    { as_setlists_open(); tap(YES); job(); as_tick(0);
+      stock_chain(); as_tick(0);                      /* song 2 */
+      arr_mode = 0; as_tick(0);                       /* pattern mode */
+      check("left for pattern mode in a setlist: the record says so", (rec[7] & 0xc0) == 0xc0);
+      as_host_reinstall(); as_modules_ready(); chosen = 1;   /* the power cycle */
+      int pp = posted;
+      for (int i = 0; i < 10; ++i) as_tick(0);
+      job();
+      for (int i = 0; i < 400; ++i) { as_tick(0); if (posted > pp + 1) job(); }
+      check("a power cycle then: pattern mode kept, the setlist not started again, the book's own 7 and 8 back",
+            arr_mode == 0 && !(rec[7] & 0x80) && chain() == 0xffffffffu);
+      arr_mode = 1; }
 
     uint32_t yes_was = yes_handler; yes_handler = 0;  /* the Arranger menu in front */
     /* the YES that opened the page (stock's menu took its press): its release is stock's, or stock keeps YES routed to
@@ -1174,6 +1197,63 @@ int main(void)
       job(); for (int i = 0; i < 200; ++i) as_tick(0);
       check("after a switch, the closed list's cursor and choice both on the book's arrangement 6", list[7] == 5 && list[11] == 5 && list[3] == 0);
       yes_handler = y; as_tick(0); }
+
+    /* Stock's new-project step outside a load (USB DISK MODE's end), SAVE TO NEW, and a power cycle whose slots no longer
+     * match the record: the developer's project lost book 1 to book 2's songs (6 December 2026) */
+    { uint32_t y = yes_handler; yes_handler = 0;
+      change_window = 0x46c7d384u; as_tick(0); job(); for (int i = 0; i < 60; ++i) as_tick(0);   /* any setlist ended */
+      for (int t = 0; t < 16 && book() != 0; ++t) { tap(LEFT); job(); for (int i = 0; i < 60; ++i) as_tick(0); }
+      mark(0x40); cs1[CHG] = 0xff; job();             /* book 1's songs, saved */
+      uint8_t b1[64]; memcpy(b1, find("/SET/PROJ/arr01.work")->work, sizeof b1);
+      tap(RIGHT); job(); for (int i = 0; i < 60; ++i) as_tick(0);
+      mark(0x50); cs1[CHG] = 0xff; job();             /* book 2's songs, saved as arr09-16 */
+      change_window = 0;
+      int lc = lists_count(0);
+      check("on book 2, with setlists", book() == 1 && marked(0x50) && lc > 0
+            && !memcmp(find("/SET/PROJ/arr01.bak")->work, b1, sizeof b1));
+      as_project_new(); for (int i = 0; i < 40; ++i) as_tick(0); job();   /* the step, the slots kept; the module's job */
+      check("stock's new-project step outside a load with the slots kept: still book 2", book() == 1 && marked(0x50));
+      cs1[CHG] = 0xff; job();
+      check("and the next save writes book 2's files: book 1's and its backup stay",
+            !memcmp(find("/SET/PROJ/arr01.work")->work, b1, sizeof b1) && !memcmp(find("/SET/PROJ/arr01.bak")->work, b1, sizeof b1));
+      check("its setlists stay", lists_count(0) == lc);
+      as_project_new(); mark(0x40); job();            /* the step, then arr01-08 read again */
+      check("the slots replaced by arr01-08: book 1", book() == 0);
+      for (int i = 0; i < 60; ++i) as_tick(0); job(); for (int i = 0; i < 60; ++i) as_tick(0);
+      check("then back to book 2, where the project was left", book() == 1 && marked(0x50));
+      check("book 1's files untouched through it all", !memcmp(find("/SET/PROJ/arr01.work")->work, b1, sizeof b1));
+
+      host_dir = "/SET/COPY"; cs1[CHG] = 0xff; job();   /* SAVE TO NEW: stock saves into the new directory */
+      check("SAVE TO NEW: the copy has book 1, from its backup",
+            find("/SET/COPY/arr01.work") && !memcmp(find("/SET/COPY/arr01.work")->work, b1, sizeof b1));
+      check("book 2 from the slots", find("/SET/COPY/arr09.work") && !memcmp(find("/SET/COPY/arr09.work")->work, &cs1[W(0)], 64));
+      check("the setlists, and where it was left", find("/SET/COPY/arrlists.work") && find("/SET/COPY/arrlists.work")->work[8] == lc
+            && find("/SET/COPY/arrbook.work") && find("/SET/COPY/arrbook.work")->work[4] == 1);
+      check("the original as it was", !memcmp(find("/SET/PROJ/arr01.work")->work, b1, sizeof b1) && lists_count(0) == lc);
+      { struct file *c = find("/SET/COPY/arr01.work"); c->work[0] ^= 1;   /* the copy changes; a second save */
+        cs1[CHG] = 0xff; job();
+        check("a later save into the copy copies nothing again", c->work[0] == (uint8_t)(b1[0] ^ 1)); }
+
+      host_dir = "/SET/PROJ";                         /* LOAD of the original again */
+      as_project_load(); as_project_loaded(); as_project_new(); mark(0x40); settle(); job();
+      for (int i = 0; i < 200; ++i) as_tick(0); job(); for (int i = 0; i < 60; ++i) as_tick(0);
+      check("back in the original, on book 2", book() == 1 && marked(0x50));
+      cs1[W(0) + 100] ^= 0x5a;                       /* an edit the record has not seen yet, then a power cycle */
+      as_host_reinstall(); as_modules_ready(); job();
+      check("a power cycle right after an edit: the names say book 2, and it stays book 2", book() == 1);
+      cs1[CHG] = 0xff; job();
+      check("book 1's files untouched by its save", !memcmp(find("/SET/PROJ/arr01.work")->work, b1, sizeof b1));
+      yes_handler = y; }
+
+    /* The BOOKS window's word set with the main screen in front (after a power-up, the developer's MKI, 6 December 2026):
+     * the trig keys stay stock's, no trig LED is lit */
+    { uint32_t y = yes_handler; yes_handler = 0x4005e4c8u;   /* the main screen's YES */
+      change_window = 0; as_draw(lcd);                 /* any LEDs of the module's given back first */
+      change_window = 0x46c7d384u;
+      check("a trig on the main screen stays stock's, whatever the window's word says", tap(3) == 0);
+      int lw = led_writes; memset(lcd, 0, sizeof lcd); as_draw(lcd);
+      check("and no trig LED of the module's is lit", led_writes == lw);
+      change_window = 0; yes_handler = y; as_tick(0); }
 
     printf("%d checks, %d failed\n", checks, failures);
     return failures != 0;
