@@ -150,7 +150,7 @@ Package d0f0c4e5 (source 7c55f82b, the cost pass): `npm run test:procedure` on t
 
 ### The conservative build (6 December 2026)
 
-After the cost pass's build stopped the DSP, the engine was rebuilt keeping only what uses the original's registers in their roles (r1, r3, r4, r5, n0, n1, n4, n5, m1, m3, m4, m5; no r2/m2/n2 or r6/n6/m6) and instruction forms that ship in other modules: no `brk`, no (Rn+Nn) parallel moves, the frame read as the original read it. DSP code 2142 to 1815 words; perf.py worst 407.9 to 378.9 executed instructions a sample; the output bit for bit the same as before (verify.py, test_reference.py 36, perf.py's stress run clobbers 0, stray 0); evidence/performance.json re-measured and stamped. Not yet run on a unit.
+After the cost pass's build stopped the DSP, the engine was rebuilt keeping only what uses the original's registers in their roles (r1, r3, r4, r5, n0, n1, n4, n5, m1, m3, m4, m5; no r2/m2/n2 or r6/n6/m6) and instruction forms that ship in other modules: no `brk`, no (Rn+Nn) parallel moves, the frame read as the original read it. DSP code 2142 to 1815 words; perf.py worst 407.9 to 378.9 executed instructions a sample; the output bit for bit the same as before (verify.py, test_reference.py 36, perf.py's stress run clobbers 0, stray 0); evidence/performance.json re-measured and stamped. On the unit: test:procedure steps 1-11 passed on its package 808a2cdb (below); the author's Keep is still to come.
 
 ### The cost pass's build on the unit (package 808a2cdb)
 
@@ -170,7 +170,7 @@ Build: revision `aaae9e611696`, package `grainbox.mwrm` SHA-256 `808a2cdb76fede5
 | 8 | Soak | unit | passed: Part 1 on A01: back on A01 from A03, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/cons-grainbox/grainbox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/cons-grainbox/grainbox.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
-| 11 | Agent by hand | unit | to do |  |  |
+| 11 | Agent by hand | unit | passed: on 808a2cdb (6 December 2026, two 120 s trials on the development twin), Grainbox on T1, T2 and T5 FX2 at once (both cores) while the pattern played: TYPE CLOUD, ORBIT and SPARK; on SPARK TONE 0, VAR D, WIDE, BLUR and FDBK 127; then TIME 1/2, ACT, SHAP, MIX and TAIL 127 and RPT 8 (every knob at its end); back to CLOUD with FDBK and BLUR 0 and TONE 127; SHAP swept end to end four times. Health after each: 0 stalls, 0 errors, no crash, CPU 622-729; the only stall record is the earlier one from the faulty cost-pass build (tick 351235), none new. MAIN recorded over USB (UR44 inputs 1-2) for 12 s and 40 s while the controls moved: no gap under -60 dBFS in 50 ms windows, level -13 to -19 dB RMS. CUE (inputs 3-4) stayed at the noise floor, -79 dB: nothing in this Part is sent to CUE, so CUE was not judged. The main and setup pages match the README; every value fits (CLOUD, ORBIT, SPARK, 1/2, 127). The sound not judged here (the author's stage). STOP, Part reloaded (working = saved), both trials rolled back, inventory empty again | `device try --seconds 120`, `pick:T1:FX2:GRAINBOX`, `pick:T2:FX2:GRAINBOX`, `pick:T5:FX2:GRAINBOX`, `enc`, `png:`, `health`, `stall`, `reload`, `ur44rec.py` |  |
 | 12 | Submitter's own stage | unit | to do |  |  |
 
 #### Edge cases for this change
@@ -187,7 +187,11 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 | Case | Why this change makes it a risk | How run | Result |
 |---|---|---|---|
-| | | | |
+| FX2 on both cores, three at once | the ring needs FX2's buffer on each core | step 11 (T1, T2, T5) | passed: no stall, error or crash; CPU up to 729 |
+| Every knob at its end, all three types | the most feedback, blur, width and grain length at once on the new code | step 11 | passed: no stall or crash; MAIN without gaps |
+| SHAP swept end to end while playing | the knob sweep that stopped the faulty cost-pass build | step 11, four sweeps | passed: no stall, frames kept running |
+| The test procedure on the new code | the dispatcher, which dsp_host does not model | steps 7-9 | passed |
+| Persistence | knob bytes saved in a Part, the kept set | step 12 | not yet run: the author's Keep, Part reload and power cycle |
 
 #### Left for the submitter at their unit
 
@@ -199,6 +203,6 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package 808a2cdb76fe, <model and OS>, test:procedure steps 6, 7, 8, 9, 10; the developer's stage <done or not yet>.
+Tested on a unit: package 808a2cdb76fe, MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 6-11; the developer's stage not yet (their Keep, Part reload and power cycle; they waived listening for the cost pass).
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
