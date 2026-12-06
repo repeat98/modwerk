@@ -892,8 +892,8 @@
       "fills": 0,
       "name": "Songbook",
       "module": "008010d8",
-      "bytes": 33096,
-      "sha256": "b6ddbec856df05290467e22a78ba2f0b965aca7c1ae88af9745d4ba2689de47c"
+      "bytes": 33388,
+      "sha256": "104f8a1110f9967af51f28b30522dbc5240210f14b0dec5e32cb04a5730c6999"
     },
     {
       "id": "midiverb",
