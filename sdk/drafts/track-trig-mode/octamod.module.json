@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 2,
+  "id": "track-trig-mode",
+  "key": "TRACK TRIG MODE",
+  "name": "Track Trig Mode",
+  "version": "0.1.0-experimental",
+  "category": "system",
+  "author": {
+    "github": "repeat98",
+    "name": "Jannik Aßfalg",
+    "credits": [
+      "Jannik Aßfalg (@repeat98): the module and its code.",
+      "Idea: Hteah (ot-mods), whose track-trig-mode module for octabam first kept a trig mode per track."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "TRACK TRIG MODE",
+    "family": "Workflow",
+    "summary": "Each audio track keeps its own trig mode: CHROMATIC, SLOTS or SLICES. Change track and the trig keys switch to that track's mode.",
+    "overview": "Play one track chromatically, flip slices on another and pick slots on a third without stepping through the trig modes every time you change track. Pick a mode with FUNC + UP or DOWN as usual; the track keeps it. TRACKS, QUICK MUTE and DELAY CONTROL stay global, as stock has them, and never overwrite a track's mode.",
+    "highlights": [
+      "CHROMATIC, SLOTS and SLICES are kept per audio track",
+      "Changing track brings back that track's mode",
+      "TRACKS, QUICK MUTE and DELAY CONTROL stay global; stepping out of them lands on the track's own mode",
+      "Takes no key and adds no page: the stock FUNC + UP / DOWN picks the mode"
+    ],
+    "usage": [
+      "On T1 hold FUNC and press DOWN until the trig keys show CHROMATIC.",
+      "Press T2, hold FUNC and step to SLICES.",
+      "Press T1: the trig keys are CHROMATIC again. Press T2: SLICES."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "OS 1.40C. Audio tracks only: MIDI mode keeps stock's one trig mode.",
+      "The kept modes live in memory only: a project load, a new project, a power cycle or removing the module forgets them. Saving them with the project is planned.",
+      "Changes a stock flow: changing track can change the trig mode. Remove the module to get stock's single trig mode back.",
+      "Not tested on a unit yet."
+    ]
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host gate (verify.py): the per-track modes, the global modes, the exit from a global mode, MIDI mode, a project load and a garbage state. Not run on a unit or the emulator yet.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "modules/track-trig-mode/verify.py"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original source by Jannik Aßfalg; the idea comes from Hteah's track-trig-mode (ot-mods, via octabam), no code of it is used. Stock code and memory are referenced by address only. No firmware, extracted stock routine or table, image, card or memory dump is included."
+  },
+  "media": [],
+  "access": {
+    "location": "Any audio track, with FUNC + UP / DOWN (the trig mode).",
+    "steps": [
+      "On T1 hold FUNC and press DOWN until the trig keys show CHROMATIC.",
+      "Press T2, hold FUNC and step to SLICES.",
+      "Press T1: the trig keys are CHROMATIC again. Press T2: SLICES."
+    ],
+    "screenshots": [],
+    "noUiReason": "No page or setting of its own: the stock trig mode display shows the track's mode."
+  }
+}

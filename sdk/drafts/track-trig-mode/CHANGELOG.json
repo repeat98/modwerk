@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "New module: each audio track keeps its own trig mode, CHROMATIC, SLOTS or SLICES. Change track and the trig keys switch to it.",
+      "TRACKS, QUICK MUTE and DELAY CONTROL stay global; stepping out of them lands on the track's own mode.",
+      "The kept modes are forgotten on a project load or a power cycle; saving them with the project comes next."
+    ]
+  }
+]

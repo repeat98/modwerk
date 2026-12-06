@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {"event": "module_tick", "fn": "ttm_tick"},
+    {"event": "ev_banks_load", "fn": "ttm_forget", "order": 50},
+    {"event": "ev_project_new", "fn": "ttm_forget", "order": 50}
+  ]
+}
