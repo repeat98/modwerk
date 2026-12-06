@@ -179,8 +179,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-05",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 54.1 % before, 54.1 % installed and used nowhere, 53.1 % on T1 FX2; CPU meter 71.6 % before, 71.4 % at rest, 70.5 % in use.",
+      "date": "2026-12-06",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 51.8 % before, 51.8 % installed and used nowhere, 51.8 % on T1 FX2; CPU meter 69.1 % before, 68.9 % at rest, 69.1 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -216,7 +216,7 @@
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
     ],
     "qualification": {
-      "moduleVersion": "0.1.1-experimental",
+      "moduleVersion": "0.1.2-experimental",
       "sourceSha256": "eacda55bb3aed90f0dade4d5c15fec03fb63adf85a727be81d6a9b43144d80bb",
       "cycles": [
         {
@@ -335,8 +335,8 @@
         "page": "FX2 SETUP",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.1-experimental",
-        "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Loopbox 0.1.1-experimental (package 4dc3d0cc) kept beside 26 modules; the author's project, pattern A01, a track's FX2 on Loopbox with TYPE SLIDE and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's and Glitchbox's captures on the same base.",
+        "moduleVersion": "0.1.2-experimental",
+        "setup": "The author's Octatrack MKII RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Loopbox 0.1.2-experimental (package b3abea7a) in a trial; the author's project, pattern A01, T1's FX2 on Loopbox with TYPE SLIDE and the other knobs at their defaults; transport stopped. The agent pressed the keys and read each frame over USB (6 December 2026). imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded before.",
         "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
       }
     },
@@ -352,8 +352,8 @@
         "page": "FX2",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.1.1-experimental",
-        "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Loopbox 0.1.1-experimental (package 4dc3d0cc) kept beside 26 modules; the author's project, pattern A01, a track's FX2 on Loopbox with TYPE SLIDE and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's and Glitchbox's captures on the same base.",
+        "moduleVersion": "0.1.2-experimental",
+        "setup": "The author's Octatrack MKII RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Loopbox 0.1.2-experimental (package b3abea7a) in a trial; the author's project, pattern A01, T1's FX2 on Loopbox with TYPE SLIDE and the other knobs at their defaults; transport stopped. The agent pressed the keys and read each frame over USB (6 December 2026). imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded before.",
         "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237"
       }
     }
