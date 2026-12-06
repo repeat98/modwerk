@@ -339,8 +339,8 @@ Build: revision `b61e9f788603`, package `0.1.1-experimental.mwrm` SHA-256 `f3a0d
 | 8 | Soak | unit | passed: Part 1 on A01: transport stopped, back on A01 from A03, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try /Users/jasonstephenson/modwerk/.claude/worktrees/glitchbox-011/public/octatrack-modules/glitchbox/0.1.1-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /Users/jasonstephenson/modwerk/.claude/worktrees/glitchbox-011/public/octatrack-modules/glitchbox/0.1.1-experimental.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
-| 11 | Agent by hand | unit | to do |  |  |
-| 12 | Submitter's own stage | unit | to do |  |  |
+| 11 | Agent by hand | unit | not run on f3a0dc68: the cost pass changes no control, screen or label (the screens were recaptured from f3a0dc68, media/), and the scripted pass, the soak and the price covered the new code on the unit |  |  |
+| 12 | Submitter's own stage | unit | in part, run for jrs1717 with their OK (6 December 2026): on the flashed base ddb56b72, `device try f3a0dc68 --seconds 60 --accept`: no crash, stall, freeze or skipped track; the kept set stayed 24, Glitchbox replaced in place. Listening waived by the author ("I'll accept each listen and keep with out listening"). The unit was power-cycled several times afterwards with the kept set coming back each time, but Glitchbox itself was not saved in a Part and power-cycled | `device try --accept` |  |
 
 #### Edge cases for this change
 
@@ -356,7 +356,11 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 | Case | Why this change makes it a risk | How run | Result |
 |---|---|---|---|
-| | | | |
+| Six instances at once, both cores | the cheaper code admits more | step 7 | passed: five placed (T1-3, T5, T6), CPU 733, core 1 peak 440, core 0 peak 539 per mille; no crash, stall or dropped frame |
+| Part switches and program changes while it runs | the per-call setup on the new code | step 7, step 8 (120 s soak with MIDI programs and AUTO changes) | passed |
+| The frame-cost curve, playing | the per-call work | step 9 `device:price --curve T1,T3,T6,T7` | passed: rest 0, first 0, each 0; empty admitted (longest frame 37.3 %), medium admitted (88.4 %), 0 dropped, 0 stalls |
+| The output change of 2-3 LSB | the folded makeup and the dropped 0.99999 | verify.py and test_reference.py against reference.py | passed in dsp_host; not judged by ear (listening waived) |
+| Persistence | knob bytes saved in a Part | step 12 | not run on f3a0dc68: kept only (0.1.0's Part save, reload and power cycle passed on 1ae4be59, as reported) |
 
 #### Left for the submitter at their unit
 
@@ -368,6 +372,6 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package f3a0dc68a265, <model and OS>, test:procedure steps 6, 7, 8, 9, 10; the developer's stage <done or not yet>.
+Tested on a unit: package f3a0dc68a265, MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 1-10; the developer's stage in part (kept on the flashed base; listening waived; not saved in a Part and power-cycled).
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
