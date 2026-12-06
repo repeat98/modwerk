@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/drafts/rlen-plen",
+  "modules": [
+    "rlen-plen"
+  ],
+  "author": {
+    "github": "sambanks",
+    "name": "Sam Banks"
+  },
+  "notes": "Port of Sam Banks's RLEN PLEN. Files imported unchanged; manifest.py translated to Modwerk's form (stock guards by address, length and SHA-256), verify.py is Modwerk's.",
+  "files": [
+    {
+      "path": "plen_cave.s",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/rlen-plen/plen_cave.s",
+      "sourceBytes": 4575,
+      "sourceGitBlob": "fbc4dd1c3ece33f2d9109f40a474a34d290c7f16",
+      "sourceSha256": "bff4aa8d1f7d118f19e8b36ceb6dd8eef0ae5db2f750d9d099ac41b5770a335a",
+      "vendoredSha256": "bff4aa8d1f7d118f19e8b36ceb6dd8eef0ae5db2f750d9d099ac41b5770a335a"
+    },
+    {
+      "path": "upstream/README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/rlen-plen/README.md",
+      "sourceBytes": 2161,
+      "sourceGitBlob": "544fb43f844cf16421ea5ab665606e49d75f6c7b",
+      "sourceSha256": "c89fa090df0506f12ff81a104d1df294cb13bc83b00a4f54b9724f035161cc0c",
+      "vendoredSha256": "c89fa090df0506f12ff81a104d1df294cb13bc83b00a4f54b9724f035161cc0c"
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113"
+    }
+  ]
+}

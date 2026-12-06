@@ -114,7 +114,8 @@
       "usedIn": [
         "modules/*",
         "platform/*",
-        "tools/*"
+        "tools/*",
+        "modules/rlen-plen: RLEN PLEN (Sam Banks)"
       ]
     },
     {
