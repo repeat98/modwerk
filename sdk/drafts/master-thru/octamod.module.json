@@ -81,7 +81,8 @@
     ],
     "limitations": [
       "Prototype: the page only. The inputs are not added to the sound until the DSP part lands with base support (issue #2602).",
-      "Tried on an MKI only, in RAM trials of the pages (TESTING.md); not on an MKII."
+      "Tried on an MKI only, in RAM trials of the pages (TESTING.md); not on an MKII.",
+      "Turning MASTER TRACK off afterwards, or loading the project without the module, leaves T8's machine with the master pages' values: its VOL starts all the way down (silent) and its BAL and PLAYBACK values are moved. Set them again by hand."
     ]
   },
   "resources": {
