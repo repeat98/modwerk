@@ -192,5 +192,56 @@ Host evidence (not hardware evidence):
 
 Package: `pitchbox.mwrm` SHA-256 `5c193596aab96dc17beedd66bc3faeb40cd7db1c18e677186bcf096401f70d21`, built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 342 --cycles-kind executed --state 96 --buffer 15426 --slots fx2` (1155 DSP words, 3 relocations).
 
-On the unit: not yet run. The run must show test:procedure steps 1-11 passing on 5c193596, step 7's rapid Part switches with six instances included, then the author's Keep. A saved Part or lock with MODE on ARP should still be moved off it before installing (README).
+On the unit: test:procedure steps 1-11 passed on 5c193596 (below); the author's Keep is still to come. A saved Part or lock with MODE on ARP should still be moved off it before installing (README).
+
+#### Test procedure: pitchbox 0.1.0-experimental, 2026-12-06
+
+Build: revision `c513d3884b55`, package `pitchbox.mwrm` SHA-256 `5c193596aab96dc17beedd66bc3faeb40cd7db1c18e677186bcf096401f70d21`. `npm run test:procedure -- pitchbox --package /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/rm2-pitchbox/pitchbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run`, 550 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft pitchbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/device-test.md /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/rm2-pitchbox/pitchbox.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: transport stopped, back on A01 from A03, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/rm2-pitchbox/pitchbox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/rm2-pitchbox/pitchbox.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed: on 5c193596 (6 December 2026, one 120 s trial on the development twin), Pitchbox on T1, T2, T3, T5, T6 and T7 FX2 at once (both cores), T1's MODE on GRIT, the pattern playing: four rounds of rapid Part switches (Parts 2, 3, 4 and back to 1, 60 to 300 ms apart, about 50 switches; each return to Part 1 starts all six again); then on T1 TONE, WIDE, GLID, DTUN and DLY2 at 127 and MODE GRIT, TIGHT, SMTH; PTCH -12 and +12, FINE, VOC2, FDBK and MIX at 127, INTV -12, then FDBK back to 0. Health after each: 0 stalls, 0 errors, no crash, CPU 649-733; no new stall record (the only one is 8890d91c's). MAIN recorded over USB (UR44 inputs 1-2) for 30 s while the controls moved: no gap under -60 dBFS in 50 ms windows; CUE not judged (nothing in this Part is sent to it). The setup page shows SMTH, TIGHT, GRIT. The sound not judged here (the author's stage). STOP, Part reloaded (working = saved), the trial rolled back, inventory empty | `device try --seconds 120`, `pick:`, `part1`-`part4`, `enc`, `png:`, `health`, `stall`, `reload`, `ur44rec.py` |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+##### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Six instances, rapid Part switches | each return to a Part starts every instance again in the same frame: 8890d91c's stall | step 7; step 11 (about 50 more switches, T1 on GRIT) | passed: no stall, error or dropped frame |
+| Many first calls at once | the spread-out ring clear | step 7, step 11 | passed |
+| Every knob at its end, all three modes | the most feedback and modulation on the new code | step 11 | passed: no stall or crash; MAIN without gaps |
+| The frame-cost curve | the clear's calls and the per-call work | step 9 `device:price --curve T1,T3,T6,T7` | passed: empty admitted (longest frame 37.3 %), medium admitted (86.8 %), 0 dropped, 0 stalls |
+| Persistence | knob bytes saved in a Part | step 12 | not yet run: the author's Keep |
+
+##### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+##### For the pull request
+
+Tested on a unit: package 5c193596aab9, MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 6-11; the developer's stage not yet (their Keep; listening waived for the cost pass).
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
