@@ -218,6 +218,31 @@ describe('Digitakt II beta Status page', () => {
     expect(button('Keep').disabled).toBe(true)
   })
 
+  it('replaces the last confirmed set when reconnect confirms an empty inventory', async () => {
+    const { hello, inventory, tryInRam } = await open()
+    const initial = await hello.mock.results.at(-1)!.value
+    tryInRam.mockRejectedValueOnce(new Error('Mock USB disconnected'))
+    await click('Try')
+    await settle()
+    expect(text()).toContain('Last confirmed set')
+    expect(modules()).toEqual(['Track Names'])
+
+    const empty = { ...initial, generation: initial.generation + 1, active: '0a'.repeat(32) }
+    hello.mockClear().mockResolvedValueOnce(empty).mockResolvedValueOnce(empty)
+    inventory.mockClear().mockResolvedValueOnce({ offset: 0, data: Uint8Array.of(0x4d, 0x57, 0x49, 0) })
+
+    await click('Reconnect')
+    await settle()
+    expect(hello).toHaveBeenCalledTimes(2)
+    expect(inventory.mock.calls).toEqual([[0]])
+    expect(hello.mock.invocationCallOrder[0]).toBeLessThan(inventory.mock.invocationCallOrder[0])
+    expect(inventory.mock.invocationCallOrder[0]).toBeLessThan(hello.mock.invocationCallOrder[1])
+    expect(text()).toContain('On the box')
+    expect(text()).toContain('No modules running.')
+    expect(text()).not.toContain('Track Names')
+    expect(text()).not.toContain('Last confirmed set')
+  })
+
   it('keeps the last confirmed list until HELLO and INVENTORY agree', async () => {
     const { device, hello, inventory, reconnect, readPart } = await open()
     const normal = await hello.mock.results.at(-1)!.value
