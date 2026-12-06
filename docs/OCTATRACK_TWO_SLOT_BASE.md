@@ -127,6 +127,12 @@ so the base that was confirmed before stays the fallback (MKII, 23 November 2026
   sources (narrow `STEP` if it does not fit the stage it must pass) and paste the pins the build prints into
   `base-step.ts`, in the pull request that first publishes a base too big for the old stage. The owner publishes its
   hosted image with the base (`npm run base:publish`).
+- The step base's PROJ > MODWERK > STATUS title shows the version of the sources it was built from (a step from
+  0.8.7's sources says MODWERK BASE 0.8.7), so on the unit it looks like that base. Tell the two apart by identity
+  (`npm run device -- status`, or the site's name for the base). It cannot carry a label of its own:
+  `build_core.py` takes the title's version from `base-version.json` alone, and every source beside it (that file,
+  `build_core.py` and `status.c` among them) is hashed into each base's identity, so a step-only label would change
+  the full base's identity too.
 - The packed container is the limit that binds first, and it is RAM's, not the flash's: the base that writes a base
   copies the container into its buffer `packed[FLASH_CONTAINER_BYTES]` (`flash.c`), 851,712 bytes once the page it
   keeps back is taken off. A slot holds 982,784 (`slots.h`). On two slots the running base writes the spare slot, so
