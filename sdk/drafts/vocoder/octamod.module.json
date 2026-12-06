@@ -22,7 +22,7 @@
       "Ten bands, 200 Hz to 6.4 kHz, with followers whose rise (ATK) and fall (REL) you set.",
       "A built-in carrier at NOTE: lock NOTE on trigs and the voice sings the melody; BEND glides it up to an octave either way.",
       "NOIS adds noise for sibilance, all the way to a whisper; SHFT moves the formants up or down.",
-      "A buffer-free insert on FX1 or FX2 of any track, several at once, at about the cost of stock SPRING REV."
+      "A buffer-free insert on FX1 or FX2 of any track. In the emulator it costs about what stock SPRING REV does; its CPU price on a unit is not measured yet."
     ],
     "usage": [
       "Put it on a track that plays speech or singing (a sample, or a THRU machine on a mic input), FX1 or FX2.",
