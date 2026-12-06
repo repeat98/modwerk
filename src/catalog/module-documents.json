@@ -6616,331 +6616,296 @@
     },
     {
       "schemaVersion": 2,
-      "id": "shred",
-      "key": "SHRED",
-      "name": "Shred",
+      "id": "scat-johnson",
+      "key": "SCAT JOHNSON",
+      "name": "Scat Johnson",
       "version": "0.1.0-experimental",
       "category": "effects",
       "access": {
-        "location": "FX1 or FX2 effect list",
+        "location": "FX2 SETUP page of any audio track (the effect list).",
         "steps": [
-          "Select the kick's track and press FX1.",
-          "Hold FUNC and press FX1 for the effect list, choose SHRED and press YES.",
-          "Main page: FRQ1 FRQ2 FRQ3 ENV DCY HDCR; FUNC + FX1 for SETUP: Q1 Q2 Q3 DIST CUT."
+          "Select an audio track with its TRACK key.",
+          "Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to SCAT JOHNSON and press YES.",
+          "Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press FX2 again for MODE (A), VARY (B), PTCH (C), REV (D), FILT (E) and SWAP (F)."
         ],
         "screenshots": [
-          "media/shred-setup.png",
-          "media/shred-main.png"
+          "media/ot-setup.png",
+          "media/ot-controls.png"
         ]
       },
       "author": {
-        "github": "GnocchiBalboa",
+        "github": "repeat98",
         "credits": [
-          "GnocchiBalboa"
+          "repeat98"
         ]
       },
       "nativeManifest": "manifest.py",
       "presentation": {
-        "label": "KICK SHAPER",
-        "family": "Distortion",
-        "summary": "A kick shaper for FX1 or FX2: three EQ bells into a hard drive and a high-cut that each trig opens, with HDCR for the hardtekk attack.",
-        "overview": "SHRED turns a plain bass drum into a hard techno or hardcore kick. Three EQ bells shape it before a drive: a +24 dB boost on the fundamental, a -24 dB cut beside it that tightens the boom, and a higher bell for the bite. The drive squares the kick off into a hard clip, as the stock FILTER's DIST does. A high-cut then closes over the distortion; each trig of the track opens it (ENV) and lets it close again (DCY), so every kick starts bright and ends round. HDCR keeps the lows out of the drive for a moment after each trig, so the kick starts with a distorted mid tone before its body comes in, and raises the third bell. Its frequencies, widths, drive and filter follow the stock EQUALIZER and FILTER, measured on a unit. It works in mono.",
+        "label": "SCATTER",
+        "family": "Glitch",
+        "summary": "A seeded scatter and beat-repeat effect for FX2 of any track: musical slices of what you play, repeated, pitched, reversed and filtered in patterns that follow the tempo and your trigs.",
+        "overview": "Scat Johnson plays seeded 16-step cycles of repeats on the track's own audio, held in about a third of a second of it. The tempo gives a 1/16-step grid, snapped to the track's trigs, and every 16 steps form a cycle. At each step MODE and DENS decide whether a repeat starts: EVEN spreads them like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle. A repeat plays the last SIZE of the track again and again for LEN steps; each pass draws seeded cards that may pitch it (PTCH), reverse it (REV), close a filter on it (FILT), shorten its gate (GATE, VARY) or swap in an older slice (SWAP). SEED picks the pattern, so the same seed always plays the same, and MIX blends the repeats with the dry track. Swing and the pattern's own step position wait for the base step clock.",
         "highlights": [
-          "EQ, drive and a trig-opened high-cut in one slot, for kicks",
-          "HDCR: the hardtekk attack, a distorted mid tone before the body",
-          "Knobs that land where the stock EQ and FILTER do (measured)",
-          "No delay buffer: any track, FX1 or FX2, both DSP cores"
+          "Slices of 1/64 to 1/4 note, repeated for 1 to 16 steps: bigger, more musical pieces than a stutter",
+          "Three pattern modes, EVEN, RAND and FILL, over a seeded 16-step cycle; SEED gives 128 patterns per setting",
+          "Seeded cards per repeat: octave, fifth and fourth pitch shifts, reversals, a filter that closes rung by rung, shorter gates, older slices",
+          "The grid follows the tempo and snaps to the track's trigs; DENS 0 or MIX 0 leave the track untouched",
+          "Light: about 150 DSP instructions a sample at worst, well under SPRING REV"
         ],
         "usage": [
-          "Select the kick's track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. Press FX1 for FRQ1, FRQ2, FRQ3, ENV, DCY and HDCR; hold FUNC and press FX1 for Q1, Q2, Q3, DIST and CUT.",
-          "Start at the defaults on a plain kick with a trig on every beat, then move FRQ1 and FRQ2 for the boom, FRQ3 for the bite, and turn HDCR to about 30 for the hardtekk click."
+          "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and SWAP.",
+          "Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 4 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more."
         ]
       },
       "controls": [
         {
-          "name": "FRQ1",
-          "default": 36,
-          "count": 128,
-          "doc": "Bell 1, +24 dB: 29 to 81 Hz, as the stock EQ's FRQ 26 to 42. 36 is about 39 Hz.",
-          "labels": null
-        },
-        {
-          "name": "FRQ2",
-          "default": 36,
-          "count": 128,
-          "doc": "Bell 2, -24 dB: 29 to 81 Hz. 36 is about 39 Hz.",
-          "labels": null
-        },
-        {
-          "name": "FRQ3",
-          "default": 64,
-          "count": 128,
-          "doc": "Bell 3, +16 to +23 dB (with HDCR): 260 Hz to 6.8 kHz, as the stock EQ's FRQ 60 to 110; the kick's bite.",
-          "labels": null
-        },
-        {
-          "name": "ENV",
-          "default": 108,
-          "count": 128,
-          "doc": "How far each trig opens the high-cut: 0 not at all, 127 all the way, wherever CUT stands.",
-          "labels": null
-        },
-        {
-          "name": "DCY",
-          "default": 60,
-          "count": 128,
-          "doc": "How fast the high-cut closes again after each trig, 2 ms to 2 s.",
-          "labels": null
-        },
-        {
-          "name": "HDCR",
+          "name": "SEED",
           "default": 0,
           "count": 128,
-          "doc": "The hardtekk attack: for this long after each trig (0 off, up to 73 ms at 127) the lows under 312 Hz stay out of the drive, so the sample's mids alone drive it. Bell 3 rises with it from +16 dB at 0 to +23 dB at 127, fast at first: +19.5 dB by 16, +21.3 by 32.",
+          "doc": "The pattern: every value is another cycle of events and cards. The same seed always plays the same order of events.",
           "labels": null
         },
         {
-          "name": "Q1",
-          "default": 85,
+          "name": "DENS",
+          "default": 32,
           "count": 128,
-          "doc": "SETUP A: Bell 1's width, as the stock EQ's Q1.",
+          "doc": "How many of the 16 steps start a repeat: 0 none, 127 nearly all.",
           "labels": null
         },
         {
-          "name": "Q2",
+          "name": "SIZE",
+          "default": 3,
+          "count": 6,
+          "doc": "Slice length at the project tempo, 1/64 to 1/4 note: what one repeat replays. The ring holds about 0.36 s: below about 167 BPM a 1/4 slice (and below about 84 BPM a 1/8) is the last 0.36 s, with the rest of each repeat silent.",
+          "labels": [
+            "1/64",
+            "1/32",
+            "1/24",
+            "1/16",
+            "1/8",
+            "1/4"
+          ]
+        },
+        {
+          "name": "LEN",
+          "default": 3,
+          "count": 8,
+          "doc": "How many steps an event lasts, 1 to 16; the slice repeats until it ends. An event plays at least two slices, so at SIZE 1/8 and 1/4 the shortest LENs last two slices.",
+          "labels": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "6",
+            "8",
+            "12",
+            "16"
+          ]
+        },
+        {
+          "name": "GATE",
           "default": 127,
           "count": 128,
-          "doc": "SETUP B: Bell 2's width, as the stock EQ's Q2.",
+          "doc": "How much of each repeat sounds: 127 the whole slice, lower chops it short.",
           "labels": null
         },
         {
-          "name": "Q3",
-          "default": 85,
+          "name": "MIX",
+          "default": 127,
           "count": 128,
-          "doc": "SETUP C: Bell 3's width.",
+          "doc": "How far an event replaces the track: 0 dry, 127 the repeats alone while one plays.",
           "labels": null
         },
         {
-          "name": "DIST",
-          "default": 85,
+          "name": "MODE",
+          "default": 0,
+          "count": 3,
+          "doc": "EVEN spreads the events like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle.",
+          "labels": [
+            "EVEN",
+            "RAND",
+            "FILL"
+          ]
+        },
+        {
+          "name": "VARY",
+          "default": 32,
           "count": 128,
-          "doc": "SETUP D: drive into a hard clip, after the EQ and before the high-cut, as the stock FILTER's DIST: no gain up to 32, then +0.37 dB a step (+35 dB at 127); 0 does not clip at all.",
+          "doc": "How far the cards stray: longer events, shorter gates. 0 plays every repeat alike.",
           "labels": null
         },
         {
-          "name": "CUT",
-          "default": 59,
+          "name": "PTCH",
+          "default": 64,
           "count": 128,
-          "doc": "SETUP E: High-cut frequency, as the stock FILTER's WIDTH with BASE 0; 59 is about 240 Hz.",
+          "doc": "Pitched repeats: right of centre they rise a fifth or an octave, left of centre they drop a fourth or an octave; the further from centre, the more of them.",
+          "labels": null
+        },
+        {
+          "name": "REV",
+          "default": 0,
+          "count": 128,
+          "doc": "How many repeats play backwards: 0 none.",
+          "labels": null
+        },
+        {
+          "name": "FILT",
+          "default": 64,
+          "count": 128,
+          "doc": "A filter that closes repeat by repeat: left low-pass, right high-pass, centre open.",
+          "labels": null
+        },
+        {
+          "name": "SWAP",
+          "default": 0,
+          "count": 128,
+          "doc": "How many repeats take an older slice instead of the latest: 0 none. No effect at SIZE 1/4: no older slice that long fits the ring.",
           "labels": null
         }
       ],
       "compatibility": {
         "firmware": "1.40C",
         "effectId": 10,
-        "location": "FX1 / FX2",
+        "location": "FX2",
         "conflicts": [
           "analog-bassdrum"
         ],
         "uiClaims": [],
         "limitations": [
-          "Analog BD currently requires stock DSP effects; SHRED is declared incompatible with it like other custom DSP effects.",
-          "Mono: both inputs are summed and the same signal goes to both sides.",
-          "The envelope and HDCR follow only the trigs of SHRED's own track, read from the track's frame record (found in the emulator, confirmed on an MKI); not tested on an MKII.",
-          "At most about 201 executed DSP instructions a sample in dsp_host (a trig splitting a block, every knob moving, HDCR running), 0.64x stock SPRING REV's worst.",
-          "The hard clip aliases at high DIST like any unoversampled clipper (fx:audit -8 to -19 dBc at DIST 127; TESTING.md)."
+          "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
+          "Mono capture: the repeats are the track's mono sum on both sides.",
+          "The step grid follows the project's tempo, re-anchored by the track's trigs; swing, track speed and the pattern's own step position wait for the base step clock asked for on issue #2491.",
+          "Not run on a unit yet (the owner waived it for this version): results are from dsp_host and the octemu emulator.",
+          "Analog BD currently requires stock DSP effects; Scat Johnson is declared incompatible with it like other custom DSP effects.",
+          "A 1/4 slice is cut to the ring's 0.36 s below about 167 BPM, a 1/8 below about 84 BPM; the rest of each repeat is silent.",
+          "The 16-step cycle is not tied to PLAY or the pattern: it starts at the first sound after 4 s of silence and keeps the track's trigs, so the same SEED gives the same order of events, not always the same beats."
         ]
       },
       "resources": {
-        "recorded": "2026-12-05",
+        "recorded": "2026-12-06",
         "storage": {
-          "label": "DSP program / state",
-          "display": "826 words / 64-word state",
+          "label": "Storage",
+          "display": "1306 words / 96-word state",
           "value": null,
-          "unit": "see display",
+          "unit": "unknown",
           "method": "static",
-          "conditions": "The USB package 49671f54: 826 program words on each DSP core it runs on (the coefficient table included), 64 words of state per instance in X:(r7+$00..$3f), no delay buffer and no Y memory; 636 bytes of ColdFire code and data, no bss.",
+          "conditions": "1,306 program words on each DSP core it runs on; 96 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "201 instructions/sample per instance",
+          "display": "152 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf.py in dsp_host (evidence/performance.json): worst 201.4 executed instructions a sample, every knob swept with a trig split of 1 frame; static floor 162; FILTER, the stock effect closest in function, 236 and DJ EQ, the dearest, 330.94. Executed instructions, not chip cycles. On the author's MKI the DSP load of T1-T4 rose 3.7 points with one instance on T1 FX2.",
+          "conditions": "perf.py in dsp_host: worst 151.8 executed instructions a sample (a moving pattern at 300 BPM with a trig split every block), unsplit 126.2 to 139.8 across the defaults, every MODE's dearest setting and a moving pattern at 120 and 300 BPM; 16 a sample in the listening loop. SPRING REV 314.19 on the same stock image. Executed instructions, not chip cycles. Not priced on a unit.",
           "source": "evidence/performance.json"
         },
         "impact": {
-          "conditions": "One instance on T1 FX2 of a test project's A04 (transport stopped) on the author's MKI, development twin 117eb07f of base 0.8.5; the DSP figure is dsp_host's worst case, every knob swept with trigs.",
+          "conditions": "One instance at the dearest setting of each MODE in dsp_host (verify.py); the frame-interrupt price in the octemu emulator (not a unit) on its fixture project, pattern 1 with a trig every four steps on T1-T6, T1 FX2 and the curve on T1, T3, T6, T7. Not run on a unit (owner waiver, 6 Dec 2026).",
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "SHRED runs on the DSP; on the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused. The instance curve read 0.4 a track (within the readings' spread).",
+            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. In octemu (not a unit) the instance curve on a medium pattern (a trig every four steps on six tracks, stock alone 81 % of a frame) read +3.4 on the fourth instance and less or below zero on the others, the emulator's scatter; booked first 3.4, each 3.4, admitted on the empty and the medium pattern with nothing dropped.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
-            "level": "moderate",
+            "level": "low",
             "basis": "measured-comparison",
-            "rationale": "201.4 executed instructions a sample worst case, 0.85 of the stock FILTER (236) and 0.61 of DJ EQ (330.94); eight instances ran together on the unit. Chip timing is unmeasured.",
+            "rationale": "151.8 executed instructions a sample worst case, with a trig split every block (0.48 of SPRING REV's 314.19), 35.2 while no repeat plays: a ring write, a pitched and possibly reversed read with an interpolated step, a one-pole filter, a gate envelope and MIX, every sample. Chip timing is unmeasured.",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "4,650 bytes for eight instances: 826 program words a core, 64 state words an instance, 636 bytes on the ColdFire; no buffer.",
+            "rationale": "Per instance 288 bytes of state and the FX2 slot's own delay buffer (15,870 words, which every stock reverb or delay on that slot would also take); 1,306 program words shared on each DSP core.",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 0,
+          "value": 3.1,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-05",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of the Modwerk release base 0.8.5 (ddb56b72), RAM-booted; 3 readings of 8 s a state. Frame interrupt 32.8 % before, 32.8 % installed and used nowhere, 32.8 % on T1 FX2; CPU meter 45.1 % before, 45.1 % at rest, 45.5 % in use.",
+          "date": "2026-12-06",
+          "conditions": "octemu (windowed emulator, run headless; NOT a unit) with the DTIM audio-clock fix, MKII panel, OS 1.40C, RAM twin of base 0.8.4 (guard build 470342f3); fixture project, pattern 1 with a trig every four steps on T1-T6; owner waived the hardware run on 6 Dec 2026; base 470342f3a7e70417; 3 readings of 8 s a state. Frame interrupt 55.9 % before, 56.7 % installed and used nowhere, 59 % on T1 FX2; CPU meter 63 % before, 63.6 % at rest, 65.4 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "test:procedure on the author's MKI, 5 December 2026: steps 6-10 passed (the scripted pass with eight instances and both cores, a 2-minute MIDI soak, the price and the curve, put back). dsp_host: verify.py's gates pass; worst 201.4 instructions a sample.",
-        "hardwareStatus": "reported",
-        "evidenceRevision": "314f536eca77e8fbb0cc05fb6f88d08ef36161b4",
+        "summary": "verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops. Not run on a unit.",
+        "hardwareStatus": "untested",
+        "evidenceRevision": "abd566fc20d7c2839bd9f4a005375209cb8715f1",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
           "Owner-reviewed real-hardware evidence with actual coverage and limitations"
         ],
-        "qualification": {
-          "documentation": {
-            "tutorial": {
-              "title": "Quick tutorial",
-              "steps": [
-                "Put a plain kick sample on a track with a trig on every beat, select the track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. Play: the defaults already make it a hard, distorted kick that opens on every trig.",
-                "Press FX1 and turn FRQ1 and FRQ2 slowly: the boom moves and tightens. Turn FRQ3 for more or less bite.",
-                "Turn HDCR to about 30: each kick now starts with a short distorted click before its body. Turn DCY to hear the high-cut close faster or slower after each kick.",
-                "Hold FUNC and press FX1, then turn DIST down to 0 for a clean, EQ'd kick and back up for the distortion. To compare with the dry kick, choose another effect in the slot's SETUP."
-              ]
-            },
-            "screenshots": [
-              "media/shred-setup.png",
-              "media/shred-main.png"
-            ],
-            "screenshotStyle": "black-and-white"
+        "documentation": {
+          "tutorial": {
+            "title": "Quick tutorial",
+            "steps": [
+              "Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays EVEN at DENS 32: 1/16 slices repeated for 4 steps.",
+              "Press FX2 and turn SEED until a pattern fits the loop, then raise DENS for more repeats and change SIZE and LEN for bigger or longer ones.",
+              "Hold FUNC and press FX2, turn PTCH right of centre for repeats a fifth or an octave up, raise REV for reversed ones and turn FILT left for a low-pass that closes repeat by repeat.",
+              "Turn MIX to 0 to hear the track alone again, or DENS to 0 to stop new repeats: either leaves the track untouched."
+            ]
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "ea287d1ef7cb3ca91db0c411ddbdf86dbc6f712ed6404e8e3a369549ae34570d",
-          "imageSha256": "49671f541efd6f6a50eb2e5c077940c8ea3c9843f05d9d5d025164b2618cda3a",
-          "cycles": [
-            {
-              "processor": "dsp",
-              "worstCase": 202,
-              "maxConfiguration": 808,
-              "maxInstances": 8,
-              "budget": 3120,
-              "unit": "cycles/sample",
-              "method": "emulator",
-              "conditions": {
-                "parameterExtremes": "perf.py in dsp_host: the defaults, the dearest setting (every bell at its widest, ENV, DCY, HDCR and DIST at 127, CUT 0), a moving pattern and every knob swept to 0, 127 and 64, each with a trig every block (HDCR's low cut running) and a trig split at every position 1-15: worst 201.4 executed instructions a sample (swept, a split of 1 frame, where the per-call work runs twice a block), rounded up to 202. Static floor of the per-sample loop alone: 162. Initialization is one call's work, inside it.",
-                "parameterModulation": "Every knob arrives as a parameter word each call, whether turned, locked, from an LFO, a scene or a CC; a knob that moved queues one coefficient job a call. perf.py's stress run gave all twelve words a new value every block on eight instances: 0 clobbers, 0 hangs.",
-                "modeSwitching": "SHRED has no modes or bypass of its own. Part switches ran on the unit in device:test (12 of 12 ran their own effects within 3 s) and in the 2-minute soak's 265 pattern changes.",
-                "maxLoad": "Four instances a core, eight on both: 4 x 202 = 808 of the 3,120 cycles a core can spend a sample; the stress run's per-core peaks were 796.5 and 757.9. On the unit eight instances played together (DSP peaks 62.5 and 70.5 % of a frame).",
-                "inputConditions": "verify.py: silence (exact silence out), stereo noise, a full-scale 55 Hz tone, bursts with their tails; the stress run: decaying bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, DC steps, silence and a chord. SHRED has no feedback path."
-              },
-              "report": "evidence/performance.json"
-            }
+          "screenshots": [
+            "media/ot-setup.png",
+            "media/ot-controls.png"
           ],
-          "memory": {
-            "regions": [
-              {
-                "name": "DSP program, the package's effect on each core it runs on",
-                "space": "dsp-p",
-                "words": 826,
-                "wordBits": 24,
-                "bytes": 2478,
-                "scope": "shared"
-              },
-              {
-                "name": "DSP state per instance, the package's state words",
-                "space": "dsp-x",
-                "words": 64,
-                "wordBits": 24,
-                "bytes": 192,
-                "scope": "instance"
-              },
-              {
-                "name": "ColdFire code and data of the USB package",
-                "space": "cpu-ram",
-                "words": 636,
-                "wordBits": 8,
-                "bytes": 636,
-                "scope": "shared"
-              }
-            ],
-            "perInstanceBytes": 192,
-            "sharedBytes": 3114,
-            "maxInstances": 8,
-            "totalBytes": 4650,
-            "conditions": "From the header of the USB package 49671f54 (ABI 6) and the source: no stock block is reused, no delay buffer or Y memory, no scratch beyond the 64 state words; the DSP stack is the dispatcher's (one bsr level).",
-            "report": "TESTING.md"
-          },
-          "hardware": {
-            "kind": "functional",
-            "status": "reported",
-            "model": "MKI",
-            "testedOn": "2026-12-05",
-            "tester": "gnocchibalboa",
-            "sourceRevision": "314f536eca77e8fbb0cc05fb6f88d08ef36161b4",
-            "imageSha256": "49671f541efd6f6a50eb2e5c077940c8ea3c9843f05d9d5d025164b2618cda3a",
-            "summary": "On the author's Octatrack MKI (OS 1.40C), 5 December 2026, development twin 117eb07f of base 0.8.5: npm run test:procedure on package 49671f54, built from 314f536e (the checkout carried one uncommitted change, the soak's MIDI port in two test scripts, none in the module): the scripted pass (FX2 on T1 and T5, eight instances, 12 Part switches), a 2-minute MIDI soak, the price (0 % of a frame at rest and in use; admitted alone on the empty and the medium pattern) and the put-back passed. LCD captures of both pages. Then on the flashed base 0.8.5 the package was kept; the author saved it in a Part, power-cycled, listened and played a second instance on FX2, and reported \"Alles gut\"; the inventory after the power cycle still held it.",
-            "limitations": [
-              "Not run: the emulator rehearsal (no emulator session on this computer).",
-              "Not recorded over USB: MAIN and CUE checked for dropouts.",
-              "MKII not tested."
-            ],
-            "report": "TESTING.md"
-          }
+          "screenshotStyle": "black-and-white"
         }
       },
       "license": {
         "spdx": "MIT",
         "file": "LICENSE",
-        "declaration": "Original code and laws by GnocchiBalboa under MIT. The laws were measured from the stock effects' sound on the author's unit; no Elektron firmware, extracted routines or tables are included."
+        "declaration": "Original code by repeat98 under the MIT licence in LICENSE: an original design inspired by scatter and beat-repeat effects in general; no third-party code, tables, samples or names. Never includes Elektron firmware, extracted routines or tables."
       },
       "media": [
         {
-          "path": "media/shred-setup.png",
-          "captureType": "hardware",
-          "caption": "Select the kick's track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. The same page holds Q1, Q2 and Q3 (the bells' widths, higher is narrower), DIST (the drive) and CUT (where the high-cut rests). Try DIST 0 for a clean, shaped kick, then back up to 85.",
-          "alt": "Octatrack EFFECT 1 SETUP page: the effect list FLANGER, CHORUS, SPATIALIZER, COMB FILTER, COMPRESSOR, LO-FI and SHRED, with SHRED marked, beside the knobs Q1, Q2, Q3, DIST and CUT.",
-          "credit": "GnocchiBalboa; underlying Octatrack UI by Elektron",
+          "path": "media/audio-preview.mp3",
+          "captureType": "audio",
+          "caption": "Fifteen two-bar phrases at 124 BPM from ten rhythm, tone and texture loops: eighth-note stutters; RAND with pitched and reversed repeats or octave drops; gated chops; FILL with a closing low-pass and swaps, or a rising high-pass. Each phrase level-matched. Rendered offline through the module's own DSP code on a computer, not recorded on an Octatrack.",
+          "alt": "Drum, tonal and textural loops heard with Scat Johnson: stuttered, pitched, reversed, gated and filtered repeats, two bars each.",
+          "credit": "repeat98 (offline render). Loops: Sample Pack: Malin Genie & Frits Wentink #01 (swapshop / empam).",
+          "license": "Render MIT; loops royalty free per the pack (media/LICENSE.md)",
+          "source": "original"
+        },
+        {
+          "path": "media/ot-setup.png",
+          "captureType": "emulator",
+          "caption": "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. This SETUP page also holds MODE (EVEN, RAND or FILL), VARY, PTCH, REV, FILT and SWAP: try RAND with PTCH at 100 for repeats that jump up a fifth or an octave.",
+          "alt": "FX2 SETUP: the effect list with SCAT JOHNSON highlighted, and six knobs labelled EVEN, VARY, PTCH, REV, FILT and SWAP.",
+          "credit": "repeat98",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
-            "page": "EFFECT 1 SETUP",
+            "page": "FX2 SETUP",
             "shows": "location-and-controls",
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
-            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, development twin 117eb07f of the Modwerk release base ddb56b72, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 5 December 2026, during a RAM trial of package 49671f54, built from revision 488779ff1 with module:dev (--cycles 202). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Track 1, FX1 on SHRED at the defaults: EFFECT 1 SETUP."
+            "imageSha256": "df944a39f3f07b156d4e903b2e5d3f75421efd1fce94650a0c3c84a63458017c",
+            "setup": "octemu headless, MKII panel, stopped transport; RAM twin base 470342f3 (0.8.4); fixture project Part 1, T1 STATIC SINE440; Scat Johnson package SHA d0c2aff7; actual LCD pixels read over USB."
           }
         },
         {
-          "path": "media/shred-main.png",
-          "captureType": "hardware",
-          "caption": "Press FX1. FRQ1 and FRQ2 set the boost and the cut on the kick's low end, FRQ3 the bite; ENV and DCY set how far each trig opens the high-cut and how fast it closes. Turn HDCR to about 30 for a short distorted click before each kick's body.",
-          "alt": "Octatrack FX1 page of track 1: knobs FRQ1, FRQ2, FRQ3, ENV, DCY and HDCR, tempo 120.0, part 1 ONE, pattern A04, the status line FX1 SHRED.",
-          "credit": "GnocchiBalboa; underlying Octatrack UI by Elektron",
+          "path": "media/ot-controls.png",
+          "captureType": "emulator",
+          "caption": "Press FX2 for the main page: SEED picks the pattern, DENS how many steps fire, SIZE the slice length, LEN how long a repeat lasts, GATE how much of each slice plays and MIX the wet level. Start with DENS around 40 and LEN 4 while a loop plays; turn MIX to 0 to hear the track dry.",
+          "alt": "Track page with FX2 SCAT JOHNSON and six knobs labelled SEED, DENS, SIZE, LEN, GATE and MIX.",
+          "credit": "repeat98",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
-            "page": "FX1",
+            "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
-            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, development twin 117eb07f of the Modwerk release base ddb56b72, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 5 December 2026, during a RAM trial of package 49671f54, built from revision 488779ff1 with module:dev (--cycles 202). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Track 1, FX1 on SHRED at the defaults: the main page."
+            "imageSha256": "074fc10e357e868f325b6f3526a1672b8c0fdf93e1239792b805274a972e1017",
+            "setup": "octemu headless, MKII panel, stopped transport; RAM twin base 470342f3 (0.8.4); fixture project Part 1, T1 STATIC SINE440; Scat Johnson package SHA d0c2aff7; actual LCD pixels read over USB."
           }
         }
       ]

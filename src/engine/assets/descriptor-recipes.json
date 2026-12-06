@@ -6674,15 +6674,15 @@
       ]
     },
     {
-      "id": "shred",
-      "key": "SHRED",
-      "author": "GnocchiBalboa",
+      "id": "scat-johnson",
+      "key": "SCAT JOHNSON",
+      "author": "repeat98",
       "fxId": 10,
       "donorAddress": 1074616560,
       "donorSha256": "3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f",
       "fx2Slot": 1074618372,
       "slotSha256": "79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a",
-      "sourceSha256": "af1209cfdd4b45170b14f755ba37a788b1bdfd688c19ef88a914d3f6e8e7128c",
+      "sourceSha256": "2ed0283e014abe6cdcdf98ea22da04df66e956af73ad3b5d5677043199f68968",
       "integers": [
         {
           "offset": 3,
@@ -6692,57 +6692,57 @@
         {
           "offset": 94,
           "width": 1,
-          "value": 36
+          "value": 0
         },
         {
           "offset": 95,
           "width": 1,
-          "value": 36
+          "value": 32
         },
         {
           "offset": 96,
           "width": 1,
-          "value": 64
+          "value": 3
         },
         {
           "offset": 97,
           "width": 1,
-          "value": 108
+          "value": 3
         },
         {
           "offset": 98,
           "width": 1,
-          "value": 60
+          "value": 127
         },
         {
           "offset": 99,
           "width": 1,
-          "value": 0
+          "value": 127
         },
         {
           "offset": 100,
           "width": 1,
-          "value": 85
+          "value": 0
         },
         {
           "offset": 101,
           "width": 1,
-          "value": 127
+          "value": 32
         },
         {
           "offset": 102,
           "width": 1,
-          "value": 85
+          "value": 64
         },
         {
           "offset": 103,
           "width": 1,
-          "value": 85
+          "value": 0
         },
         {
           "offset": 104,
           "width": 1,
-          "value": 59
+          "value": 64
         },
         {
           "offset": 105,
@@ -6860,6 +6860,91 @@
           "value": 0
         },
         {
+          "offset": 246,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 294,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 210,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 258,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 306,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 214,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 262,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 310,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 226,
+          "width": 4,
+          "value": 1073989400
+        },
+        {
+          "offset": 274,
+          "width": 4,
+          "value": 1074033236
+        },
+        {
+          "offset": 322,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 234,
+          "width": 4,
+          "value": 1073989536
+        },
+        {
+          "offset": 282,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 330,
+          "width": 4,
+          "value": 1073948900
+        },
+        {
+          "offset": 242,
+          "width": 4,
+          "value": 1073989536
+        },
+        {
+          "offset": 290,
+          "width": 4,
+          "value": 0
+        },
+        {
+          "offset": 338,
+          "width": 4,
+          "value": 1073948900
+        },
+        {
           "offset": 154,
           "width": 4,
           "value": 128
@@ -6882,7 +6967,7 @@
         {
           "offset": 162,
           "width": 4,
-          "value": 128
+          "value": 6
         },
         {
           "offset": 114,
@@ -6892,7 +6977,7 @@
         {
           "offset": 166,
           "width": 4,
-          "value": 128
+          "value": 8
         },
         {
           "offset": 118,
@@ -6922,7 +7007,7 @@
         {
           "offset": 178,
           "width": 4,
-          "value": 128
+          "value": 3
         },
         {
           "offset": 130,
@@ -6970,6 +7055,16 @@
           "value": 0
         },
         {
+          "offset": 198,
+          "width": 4,
+          "value": 128
+        },
+        {
+          "offset": 150,
+          "width": 4,
+          "value": 0
+        },
+        {
           "offset": 398,
           "width": 4,
           "value": 286331153
@@ -6977,79 +7072,79 @@
         {
           "offset": 394,
           "width": 4,
-          "value": 273
+          "value": 4369
         }
       ],
       "strings": [
         {
           "offset": 4,
           "width": 5,
-          "value": "SHRD"
+          "value": "SCAT"
         },
         {
           "offset": 9,
           "width": 13,
-          "value": "SHRED"
+          "value": "SCAT JOHNSON"
         },
         {
           "offset": 22,
           "width": 6,
-          "value": "FRQ1"
+          "value": "SEED"
         },
         {
           "offset": 28,
           "width": 6,
-          "value": "FRQ2"
+          "value": "DENS"
         },
         {
           "offset": 34,
           "width": 6,
-          "value": "FRQ3"
+          "value": "SIZE"
         },
         {
           "offset": 40,
           "width": 6,
-          "value": "ENV"
+          "value": "LEN"
         },
         {
           "offset": 46,
           "width": 6,
-          "value": "DCY"
+          "value": "GATE"
         },
         {
           "offset": 52,
           "width": 6,
-          "value": "HDCR"
+          "value": "MIX"
         },
         {
           "offset": 58,
           "width": 6,
-          "value": "Q1"
+          "value": "MODE"
         },
         {
           "offset": 64,
           "width": 6,
-          "value": "Q2"
+          "value": "VARY"
         },
         {
           "offset": 70,
           "width": 6,
-          "value": "Q3"
+          "value": "PTCH"
         },
         {
           "offset": 76,
           "width": 6,
-          "value": "DIST"
+          "value": "REV"
         },
         {
           "offset": 82,
           "width": 6,
-          "value": "CUT"
+          "value": "FILT"
         },
         {
           "offset": 88,
           "width": 6,
-          "value": ""
+          "value": "SWAP"
         }
       ]
     }
