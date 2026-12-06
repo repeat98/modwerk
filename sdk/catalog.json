@@ -103,6 +103,11 @@
       "addedAt": "2026-12-06T12:23:06Z"
     },
     {
+      "id": "shred",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-05T14:26:07Z"
+    },
+    {
       "id": "grainbox",
       "version": "0.1.0-experimental",
       "addedAt": "2026-12-06T09:29:03Z"
