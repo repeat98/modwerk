@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "New FX1/FX2 effect: a ten-band vocoder. The track's audio is the voice; a built-in carrier of two sawtooths an octave apart sings it at NOTE.",
+      "Lock NOTE on trigs for a melody; BEND glides the pitch up to an octave either way.",
+      "NOIS adds noise for sibilance, all the way to a whisper; SHFT moves the formants for a bigger or smaller voice.",
+      "ATK and REL set how fast the bands rise and fall; MIX fades from the dry track to the vocoder alone.",
+      "Not yet tried on a unit."
+    ]
+  }
+]

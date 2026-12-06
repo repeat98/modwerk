@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 2,
+  "id": "vocoder",
+  "key": "VOCODER",
+  "name": "Vocoder",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "repeat98",
+    "name": "Jannik Aßfalg",
+    "credits": [
+      "Jannik Aßfalg"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "VOCODER",
+    "family": "Vocoder",
+    "summary": "A ten-band vocoder: the track's audio is the voice, and a built-in carrier of two sawtooths and noise sings it at NOTE. Lock NOTE on trigs to play a melody.",
+    "overview": "The track's audio, left and right summed, is split into ten bands from 200 Hz to 6.4 kHz, and a follower per band tracks how loud each is (ATK rise, REL fall). A built-in carrier, two sawtooths an octave apart at NOTE plus BEND, crossfaded towards noise by NOIS, runs through ten more bands, which play at those levels. SHFT moves the carrier's bands up or down for a smaller or bigger voice. The vocoded sound is mono on both sides, mixed in by MIX.",
+    "highlights": [
+      "Ten bands, 200 Hz to 6.4 kHz, with followers whose rise (ATK) and fall (REL) you set.",
+      "A built-in carrier at NOTE: lock NOTE on trigs and the voice sings the melody; BEND glides it up to an octave either way.",
+      "NOIS adds noise for sibilance, all the way to a whisper; SHFT moves the formants up or down.",
+      "A buffer-free insert on FX1 or FX2 of any track, several at once, at about the cost of stock SPRING REV."
+    ],
+    "usage": [
+      "Put it on a track that plays speech or singing (a sample, or a THRU machine on a mic input), FX1 or FX2.",
+      "Lock NOTE on a few trigs for a melody; ATK low and REL around 48 keep words clear, REL high holds them like a pad."
+    ]
+  },
+  "controls": [
+    {
+      "name": "NOTE",
+      "default": 48,
+      "count": 128,
+      "doc": "The carrier's pitch as a MIDI note: 48 = C3 (130.8 Hz), 69 = A (440 Hz). Lock it on trigs to play a melody. With BEND the pitch is held within notes 12 to 120.",
+      "labels": null
+    },
+    {
+      "name": "BEND",
+      "default": 64,
+      "count": 128,
+      "doc": "Pitch bend on NOTE, smooth: -64 is 12 semitones down, +63 is 11.8 up (3/16 of a semitone a step). It glides to a new value within a few milliseconds.",
+      "labels": null
+    },
+    {
+      "name": "SHFT",
+      "default": 64,
+      "count": 128,
+      "doc": "Formant shift: the carrier's bands move by half-band steps (about 3.3 semitones each), up to three either way: left a bigger voice, right a smaller one. It changes in seven zones, centre 0.",
+      "labels": null
+    },
+    {
+      "name": "NOIS",
+      "default": 16,
+      "count": 128,
+      "doc": "The carrier from the two sawtooths (0) towards white noise (127). A little (the default 16) adds sibilance to consonants; all the way whispers.",
+      "labels": null
+    },
+    {
+      "name": "REL",
+      "default": 48,
+      "count": 128,
+      "doc": "How fast each band falls when the voice gets quieter: 5 ms at 0 to 1 s at 127 (48, the default, is about 37 ms). High values hold words like a pad.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "Dry to vocoded. 0 is exact passthrough, 127 (the default) only the vocoder. The vocoded sound is mono on both sides.",
+      "labels": null
+    },
+    {
+      "name": "ATK",
+      "default": 16,
+      "count": 128,
+      "doc": "How fast each band rises when the voice gets louder: 0.5 ms at 0 to 50 ms at 127 (16, the default, is about 0.9 ms). On the SETUP page.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Not tested on a unit yet: hardware tests planned for 7 Dec 2026 on the owner's unit.",
+      "The carrier is built in; there is no external carrier input (the base offers no second audio route into an effect).",
+      "The sawtooths are not band-limited: at high NOTE values their folded harmonics are heard in the upper bands.",
+      "The vocoded sound is mono on both sides; the modulator is left and right summed.",
+      "Pitches and bands assume 44.1 kHz."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "2026-12-06",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "984 words / 126-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "531 assembled code words and a 453-word P table on each DSP core where it is placed; 126 words of the r7 block per instance; no buffer and no Y memory.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "312 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "dsp_host's meter in verify.py's synthetic image, the dearest setting with a trig split every block: executed instructions, not chip cycles. The matched stock benchmark and the unit's CPU price are not measured yet.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "verify.py passes in dsp_host (bands, SHFT, pitch, followers, silence, exact passthrough at MIX 0, bounds, split, two instances, dirty state). Not tested on a unit yet: hardware tests planned for 7 Dec 2026 on the owner's unit.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code, tables, gate and documentation by Jannik Aßfalg, MIT. The idea comes from octabam's vocoder module; none of its code, tables or data formats are used. The filters and followers are textbook designs. No firmware, extracted routines or stock tables are included."
+  },
+  "media": [],
+  "access": {
+    "location": "FUNC + FX1 or FUNC + FX2 on an audio track: the effect chooser. NOTE, BEND, SHFT, NOIS, REL and MIX are on the FX main page; ATK on its SETUP page.",
+    "steps": [
+      "Select an audio track that plays speech or singing (a sample, or a THRU machine on a mic input).",
+      "Hold FUNC and press FX1 (or FX2) to open its SETUP. Turn LEVEL to VOCODER and press YES.",
+      "Press FX1 (or FX2) for the main page: NOTE, BEND, SHFT, NOIS, REL, MIX.",
+      "Hold FUNC and press FX1 (or FX2) again for the setup page: ATK."
+    ],
+    "screenshots": []
+  }
+}
