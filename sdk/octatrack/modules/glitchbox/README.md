@@ -65,7 +65,7 @@ On MKI, FUNC is labelled FUNCTION.
 - Slices follow the project's tempo but not yet the pattern's steps, track speed or swing. The owner agreed on [issue #2491](https://github.com/repeat98/modwerk/issues/2491) that free-running tempo slices are fine for now, until the base has a step clock for effects.
 - Declared incompatible with Analog BD, which currently requires the stock DSP effects, as every custom DSP effect is.
 - It prefers effect id 10, as Fuzzbox and Midiverb do. Installed over USB this makes no difference: the base gives each effect its own id. On a card image, stock's 32 effect slots allow only one module an id, so only one of the three can be in the same card set; the card tools refuse a set with more.
-- Cost in dsp_host: at most 170.2 executed DSP instructions a sample (the dearest setting with a trig split; 156 unsplit), against stock SPRING REV's 314 (`evidence/performance.json`). On the author's MKII one instance raised a core's DSP load by about 8 points.
+- Cost in dsp_host: at most 182.8 executed DSP instructions a sample (the dearest setting with a trig split; 169 unsplit), against stock SPRING REV's 314 (`evidence/performance.json`). On the author's MKII one instance raised a core's DSP load by about 8 points.
 
 ## Tests and measurements
 
