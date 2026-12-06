@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "First version: in GRID RECORDING, hold PAGE and tap trig 1-4 to loop that page of the current track.",
+      "The other tracks keep playing the whole pattern; the same combo or a pattern change ends the loop.",
+      "When it ends, the track lands in time, where it would have been.",
+      "Not tested on a unit yet."
+    ]
+  }
+]

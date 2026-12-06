@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "id": "page-loop",
+  "key": "PAGE LOOP",
+  "name": "Page Loop",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "repeat98",
+    "name": "Jannik Aßfalg",
+    "credits": [
+      "Jannik Aßfalg (@repeat98): the module, its design and code.",
+      "Idea: Hteah (ot-mods), via octabam's PAGE LOOP. No code from either is used."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "PAGE LOOP",
+    "family": "Workflow",
+    "summary": "Loop one 16-step page of a track while you edit it; the other tracks play the whole pattern.",
+    "overview": "In GRID RECORDING, hold PAGE and tap trig 1 to 4: the current track loops that page while every other track keeps playing the full pattern. Tap the same combo again to stop, or change the pattern or bank. The track then lands exactly where it would have been, still in time with the rest. It follows the sequencer's own steps, so tempo, track speed, per-track length and swing stay the instrument's.",
+    "highlights": [
+      "PAGE + trig 1-4 in GRID RECORDING picks the page to loop",
+      "The other tracks keep playing the whole pattern",
+      "Ending the loop lands the track in time, as if it had never looped",
+      "Audio and MIDI tracks; a short last page loops the steps it has"
+    ],
+    "usage": [
+      "Press REC for GRID RECORDING on a pattern longer than 16 steps, and press PLAY.",
+      "Hold PAGE and tap trig 2: the screen says LOOP PAGE 2 and the current track loops steps 17 to 32.",
+      "Edit the trigs on that page while you hear it repeat.",
+      "Hold PAGE and tap trig 2 again: LOOP OFF, and the track plays the whole pattern again, in time."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Project sequencer",
+    "conflicts": [],
+    "uiClaims": [
+      "key:PAGE+TRIG@GRID RECORDING"
+    ],
+    "limitations": [
+      "Changes a stock gesture: in GRID RECORDING, PAGE held + trig 1-4 no longer places a trig and flips no page. PAGE + REC/PLAY/STOP and PAGE on its own stay stock's.",
+      "One loop at a time. It stays on its track when you change tracks and keeps looping outside GRID RECORDING until you end it.",
+      "With a loop on, the first step after PLAY plays the pattern's first step, not the page's; from the second step the page loops.",
+      "A pattern change ends the loop without a message; a pattern changed while stopped does not end it.",
+      "Play Modes maps the step after PAGE LOOP does: the two together are untested.",
+      "Not tested on a unit yet."
+    ]
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "about 1.4 KB",
+      "value": null,
+      "unit": "unknown",
+      "method": "static",
+      "conditions": "m68k-elf-size of the assembled unit: 1304 bytes code, 4 data, 90 bss; four stock sites in the sequencer's step pass, one runtime hook (module_key).",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host gate verify.py (20 checks: stock steps without a loop, page loop in phase, landing in time, short last page, NO SUCH PAGE, per-track length, pattern change, restart resync, MIDI tracks, stock keys kept, garbage state, generated unit). Not run on the emulator or a unit yet.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "modules/page-loop/verify.py"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by Jannik Aßfalg under MIT. The idea comes from Hteah's PAGE LOOP (ot-mods, MIT, via octabam); no code, tables or formats from it are used. No Elektron firmware, routines or tables are included: stock sites are referenced by address, length and SHA-256."
+  },
+  "media": [],
+  "access": {
+    "location": "GRID RECORDING (REC), any audio or MIDI track",
+    "steps": [
+      "Press REC for GRID RECORDING.",
+      "Hold PAGE and tap trig 1, 2, 3 or 4 for that page; the same combo again ends the loop."
+    ],
+    "screenshots": []
+  }
+}
