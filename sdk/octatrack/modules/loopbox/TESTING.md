@@ -289,3 +289,8 @@ Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour (d
 | cycles | 4 x 332 = 1328 of 3120 per sample per core (43%), measured 360.1 per instance |
 | stock benchmark | 360.1 vs SPRING REV 314.19 (1.15x); the dearest stock effect is 330.94; justified in the record |
 | stress | 4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang |
+
+## The cost pass (6 December 2026)
+
+At the developer's request (their sets ran out of DSP room with several of their effects at once), the engine was made cheaper: bit-exact: shared subroutines (knob steps, chunk halving, one routine per read head), short immediates, dead stores removed, state remapped to one-word offsets, the slice length recomputed only when TIME or the tempo changes, parallel moves in the sample loop. DSP code 1854 to 1376 words; perf.py worst 360.1 to 315.5 executed instructions a sample. verify.py bit for bit against reference.py, test_reference.py and perf.py's stress run (clobbers 0, stray 0) pass; evidence/performance.json re-measured and stamped. Instruction forms new to this engine (parallel moves and the like) pass dsp_host's decode gate; not yet run on a unit: the test procedure comes next. The developer waived their listening stage for this build ("I'll accept each listen and keep with out listening").
+
