@@ -1,6 +1,6 @@
 # Phaser
 
-Version 0.1.0-experimental · by @repeat98 · a draft: rendered and measured in dsp_host, not tested on a unit yet.
+Version 0.1.0-experimental · by repeat98 · a draft: rendered and measured in dsp_host, not tested on a unit yet.
 
 ## Overview
 
@@ -68,7 +68,7 @@ See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-Original code by @repeat98 under the MIT licence in [LICENSE](LICENSE). The all-pass phaser is a textbook technique (first-order all-pass sections on one swept coefficient, mixed with the dry signal); no product's code, tables or names.
+Original code by repeat98 under the MIT licence in [LICENSE](LICENSE). The all-pass phaser is a textbook technique (first-order all-pass sections on one swept coefficient, mixed with the dry signal); no product's code, tables or names.
 
 Idea: the FLNG and PHSR modes of Sam Banks' MODULATION in octabam. Nothing of it is used here: no code, tables, settings or data formats, only the idea of a phaser with a stage count.
 

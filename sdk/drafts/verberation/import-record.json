@@ -134,6 +134,19 @@
         "the model and every gate kept; harness moved to sdk/octatrack/tools/dsp_gate.py (assemble verberation.asm, dsp_host one instance) instead of octabam's build_bus/send_probe image dump",
         "kill gate's paramfile as dsp_gate rows; dirty gate as dsp_gate two_seeds; results through dsp_gate.Gates"
       ]
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f56ef500d0b2787fcb98aa0aef6fdacfa547b40bdff8ea5ba79ce654d6d511c5",
+      "transforms": [
+        "octabam's MIT licence unchanged, followed by the Mutable Instruments Clouds reverb notice (Emilie Gillet, MIT) the design follows."
+      ]
     }
   ],
   "status": "Draft port; verify.py passes in dsp_host. Not built as a package, not run on a unit."

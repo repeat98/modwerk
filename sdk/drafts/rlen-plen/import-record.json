@@ -42,6 +42,21 @@
       "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
       "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
       "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113"
+    },
+    {
+      "path": "manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/rlen-plen/manifest.py",
+      "sourceBytes": 7184,
+      "sourceGitBlob": "2fcf2db89df7b68d5b00263f78ce65b2b7a3dc85",
+      "sourceSha256": "870db6bdec64580448c61b60f45cf42d256ed3444a4d1707c310b9230d63f538",
+      "vendoredSha256": "1e7b57aecd7e989697e6a5bbe770a9334dbfc08603c0877e229db6d38d04e9ea",
+      "transforms": [
+        "Translated to this SDK's form: every Detour and Poke keeps upstream's site, length and write, with the stock bytes replaced by stock_guard(address, length, SHA-256); the cave's inline bytes become PLEN_CAVE_SHA256, the hash of the author's linked cave.",
+        "octabam's Evidence record is dropped (proof UNTESTED, upstream's MKII report named as reported); the gate is modules/rlen-plen/verify.py.",
+        "The docstring says where the module comes from and what changed."
+      ]
     }
   ]
 }

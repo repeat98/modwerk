@@ -1,6 +1,6 @@
 # TZ Flanger
 
-Version 0.1.0-experimental · by @repeat98 · a draft, not tested on a unit yet.
+Version 0.1.0-experimental · by repeat98 · a draft, not tested on a unit yet.
 
 ## Overview
 

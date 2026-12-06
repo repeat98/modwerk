@@ -120,6 +120,19 @@
       "sourceSha256": "b2eb22efc5833b07b7a75690ddfac877af7ceade69fdc2a9bc8cbf96465b80f3",
       "vendoredSha256": "b2eb22efc5833b07b7a75690ddfac877af7ceade69fdc2a9bc8cbf96465b80f3",
       "note": "Imported unchanged"
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "65f109be110ca50e49ad0258b5c65b0601e092e5fdf0b1e436690f0fa42c5a8f",
+      "transforms": [
+        "A header naming TRANSIENT's authors and the files each wrote, then octabam's MIT licence unchanged."
+      ]
     }
   ]
 }

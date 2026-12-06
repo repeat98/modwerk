@@ -1,6 +1,6 @@
 # Pattern Mute
 
-Version 0.1.0-experimental · by @repeat98 · a draft, not tested on a unit yet.
+Version 0.1.0-experimental · by repeat98 · a draft, not tested on a unit yet.
 
 Idea: Sam Banks' PATTERN MUTE in octabam, after the Digitakt II's mute modes. This is Modwerk's own implementation on the Modwerk base: none of octabam's code, data format or settings store is used.
 

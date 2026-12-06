@@ -133,6 +133,16 @@
       "transforms": [
         "Runs upstream's gates on Modwerk's sdk/octatrack/tools/dsp_gate.py with a synthetic image instead of octabam's audition dump; the key is planted as the base's key bus; the generate_asm.py --check gate is dropped with the template."
       ]
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113"
     }
   ]
 }
