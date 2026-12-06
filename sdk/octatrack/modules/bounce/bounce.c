@@ -84,6 +84,7 @@
 #define REC_INCD 1
 #define REC_RLEN 2
 #define REC_SRC3 4
+#define REC_LOOP 5
 #define REC_FIN 6
 #define REC_FOUT 7
 #define REC_QREC 9
@@ -121,6 +122,18 @@ static uint8_t fade_out = 1, clip_attack = 1;
 #define SAVE_MODE   0x460bcfc8u   /* long: 0 save only; 2 save, then assign the buffer to the file */
 #define SAVE_ASSIGN 0x40024148u   /* (): assign SAVE_OBJ to SAVE_NAME's file, then SAVE_DONE_B (mode 2 runs it after the .ot) */
 #define SAVE_DONE_A 0x46c8d194u   /* done callbacks: A after the WAV (mode 0) */
+/* Stock's engine task (priority 1) runs every card job: project and bank saves, WAV saves, slot loads. The UI task,
+ * where Bounce runs, outranks it, so a write of Bounce's into the bank or Part RAM, or a call into the file system,
+ * could land in the middle of a job and change what it writes: on the author's unit a project save wrote a bank file
+ * with one cluster 64 bytes out of place after CLEAN and a rebounce (6 December 2026). So Bounce does neither while a
+ * job runs or waits: the engine is idle when it waits on its empty queue (octabam docs/firmware/KERNEL.md: queue
+ * +0x0c the waiting task, +0x18/+0x1c head and tail; measured in ot_emu during PROJECT > SAVE). */
+#define ENGINE_QUEUE 0x460d17ceu
+#define ENGINE_TCB  0x460ddde4u
+static int engine_idle(void)
+{
+    return U32(ENGINE_QUEUE + 0x0cu) == ENGINE_TCB && U32(ENGINE_QUEUE + 0x18u) == U32(ENGINE_QUEUE + 0x1cu);
+}
 #define SAVE_DONE_B 0x46c8d198u   /* B after the assignment (modes 1, 2), (result): < 0 failed */
 #define SAVE_WRITE  0x40024168u   /* (name): the naming keyboard's confirm past its name and overwrite
                                      * checks (SAVE_GO 0x40024288 calls it with SAVE_NAME): builds
@@ -236,6 +249,7 @@ static uint8_t part_buf[PART_BYTES];
 static char note[32];                    /* a message built at run time */
 static volatile int saved_result, saved_in, wav_result, wav_in;
 static uint32_t wav_in_project, assigning;
+static uint32_t rec_full;           /* the buffer's length while the take records: the whole buffer */
 static uint32_t end_ticks;          /* ticks since the recorder stopped without the take's length */
 static uint32_t saved_ticks, prev_done_a, prev_done_b, prev_mode;
 static char wav_name[24], wav_base[24], wav_dir[136], wav_path[160];
@@ -531,6 +545,7 @@ static void start(void)
     uint8_t *r = part_buf + P_REC + 12u * t;
     r[REC_INAB] = 0; r[REC_INCD] = 0; r[REC_RLEN] = (uint8_t)(steps - 1u);
     r[REC_SRC3] = (uint8_t)(merge ? SRC3_CUE : t + 1u); r[REC_QREC] = QREC_PLEN;
+    r[REC_LOOP] = 0;                 /* one pass, whatever the setup says; rec_copy puts LOOP back */
     r[REC_FIN] = 0; r[REC_FOUT] = fade_out;
     call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, arm.part);
     if (merge) set_mutes((arm.mutes & ~0x00ff0000u) | (uint32_t)arm.merged << 16);
@@ -751,6 +766,10 @@ static void finish(void)
         if (++end_ticks < 30u) return;
         cancel("TAKE INCOMPLETE"); return;
     }
+    /* A re-arm can leave LIMIT set before the take ends, and the buffer keeps the
+     * whole buffer's length until stock writes the take's: saved then, the WAV
+     * writer fails (E4/51). A take as long as the whole buffer goes on after 2 s. */
+    if (U32(SLOT_STATE + 44u * (128u + t) + 16u) == rec_full && ++end_ticks < 120u) return;
     restore_rec();
     restore_cues();
     snapshot();
@@ -1086,18 +1105,21 @@ static void lamps(void)
 /* ---- hooks ---- */
 void module_tick(struct modwerk_runtime_api *api)
 {
+    unsigned idle = engine_idle();       /* nothing below writes the project or the card while stock's engine works */
     if (phase == WAIT_PLAY) {
         if (U32(TRANSPORT)) { call3(REC_POST, arm.track, TAKE_WORD, 1); phase = ARMED; redraw(); }
+    } else if (!idle) {
     } else if (phase == ARMED) {
-        if (recording(arm.track)) { phase = RECORDING; end_ticks = 0; redraw(); }
+        if (recording(arm.track)) { phase = RECORDING; end_ticks = 0; rec_full = 0; redraw(); }
     } else if (phase == RECORDING) {
+        rec_full = U32(SLOT_STATE + 44u * (128u + arm.track) + 16u);
         if (!U32(TRANSPORT)) cancel("STOPPED - NO BOUNCE");
         else if (!recording(arm.track)) finish();
     } else if (PICKING) pick_tick();
     else if (phase == SAVING) saving_tick();
     else if (phase == CLEANING) clean_tick();
     else if (phase == SECURING) secure_tick();
-    if (undo_loading && (undo_in || ++undo_ticks > 1800u)) {   /* stock's load for UNDO is over (or 30 s): its callback back */
+    if (idle && undo_loading && (undo_in || ++undo_ticks > 1800u)) {   /* stock's load for UNDO is over (or 30 s): its callback back */
         if (U32(SAVE_DONE_B) == (uint32_t)(uintptr_t)undo_loaded) U32(SAVE_DONE_B) = undo_prev_b;
         undo_loading = 0;
     }
@@ -1119,6 +1141,10 @@ int module_key(int code, int pressed)
     }
     if (*consumed & bit) return 1;
     if (phase == SAVING) return 0;               /* stock's save owns the screen */
+    if (!engine_idle()) {                        /* stock is saving or loading: no change to the project now */
+        if ((phase == SELECT || phase == CONFIRM_RESET) && code == K_YES) { show("CARD BUSY: TRY AGAIN"); *consumed |= bit; return 1; }
+        if ((phase == ARMED || phase == RECORDING || phase == WAIT_PLAY) && code == K_NO) { *consumed |= bit; return 1; }   /* NO again once it is done */
+    }
     if (phase == PICK_INFO) {                    /* any key closes the popup; the strip stays until FLEX */
         phase = PICK_FLEX; redraw();
         if (code != K_YES && code != K_NO) return 0;   /* FUNC, SRC ... go on to stock */
@@ -1295,6 +1321,7 @@ static const char *const bounce_actions[5] = {"BOUNCE TRACK", "RESET TRACK", "UN
 static void bounce_choose(unsigned action)
 {
     if (phase == SECURING || phase == CLEANING) return;   /* one card job at a time: it finishes first */
+    if ((action == 2u || action == 3u) && !engine_idle()) { show("CARD BUSY: TRY AGAIN"); return; }
     if (action == 4u) open_secure(); else if (action == 3u) open_clean(); else if (action == 2u) undo(); else if (action) open_reset(); else open_select();
 }
 struct modwerk_part_menu bounce_part_menu = {MODWERK_PART_MENU_ABI, "BOUNCE", 5u, bounce_actions, bounce_choose, 0};
