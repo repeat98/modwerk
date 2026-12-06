@@ -422,8 +422,8 @@ arrangement, NO left the list.
 
 ## Performance
 
-`evidence/performance.json` (perf:audit, stamped on the source of package `3ff79858`): the dearest press, RIGHT in
-ARR > BOOKS from book 1 to 2, 13,908,939 ColdFire instructions under ot_emu (twin 46c30886 of base 0.8.2; executed
+`evidence/performance.json` (perf:audit, stamped on the source of package `b1f58a84`): the dearest press, RIGHT in
+ARR > BOOKS from book 1 to 2, 13,963,370 ColdFire instructions under ot_emu (twin 46c30886 of base 0.8.2; executed
 instructions, not chip cycles) against a 26.6 M budget; 20 presses while playing (refused: STOP TO CHANGE BOOK) and 20
 switches stopped with no hang. The switch's card work runs inside stock's SYNC TO CARD job on its card task. CPU price
 on the unit: `evidence/cpu-price.json` (device:price, step 9 of the 6 December 2026 procedure).
