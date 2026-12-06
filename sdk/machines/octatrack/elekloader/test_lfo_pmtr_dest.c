@@ -127,6 +127,34 @@ int main(void)
         mw_lfo_pmtr_fill(buf, "5%s");
         CHECK(strcmp(buf, "5%s") == 0 && buf[5] == 0); /* a label is text, never a format */
     }
+    /* One contribution, several records (MODWERK_LFO_PMTR_MORE): Tempo LFO's TSND 39 and
+     * TMPO 40 from one package. A record without MORE ends the run; four at most. */
+    {
+        static uint16_t w39[8], w40[8], w41[8], w42[8], w43[8];
+        static const char l39[] = "TSND", l40[] = "TMPO";
+        static struct modwerk_lfo_pmtr_dest pair[2] = {
+            {39, MODWERK_LFO_PMTR_AUDIO | MODWERK_LFO_PMTR_MORE, l39, w39, 0},
+            {40, MODWERK_LFO_PMTR_AUDIO, l40, w40, 0}};
+        static struct modwerk_lfo_pmtr_dest five[5] = {
+            {39, MODWERK_LFO_PMTR_AUDIO | MODWERK_LFO_PMTR_MORE, l39, w39, 0},
+            {40, MODWERK_LFO_PMTR_AUDIO | MODWERK_LFO_PMTR_MORE, l40, w40, 0},
+            {41, MODWERK_LFO_PMTR_AUDIO | MODWERK_LFO_PMTR_MORE, l40, w41, 0},
+            {42, MODWERK_LFO_PMTR_AUDIO | MODWERK_LFO_PMTR_MORE, l40, w42, 0},
+            {43, MODWERK_LFO_PMTR_AUDIO, l40, w43, 0}};
+        const struct modwerk_lfo_pmtr_dest *one_pkg[] = {&pair[0]};
+        const struct modwerk_lfo_pmtr_dest *with_a[] = {&a, &pair[0]};
+        const struct modwerk_lfo_pmtr_dest *runaway[] = {&five[0]};
+        masked = 1; set_rows(one_pkg, 1); modwerk_lfo_pmtr_tables_changed(); masked = 0;
+        CHECK(count_word[3] == 41);
+        CHECK(strcmp(mw_lfo_pmtr_label(39), "TSND") == 0 && strcmp(mw_lfo_pmtr_label(40), "TMPO") == 0);
+        CHECK(mw_lfo_pmtr_resolve(39, 2) == w39 + 2 && mw_lfo_pmtr_resolve(40, 2) == w40 + 2);
+        masked = 1; set_rows(with_a, 2); modwerk_lfo_pmtr_tables_changed(); masked = 0;
+        CHECK(count_word[3] == 41 && strcmp(mw_lfo_pmtr_label(30), "PROB") == 0 && mw_lfo_pmtr_resolve(40, 0) == w40);
+        masked = 1; set_rows(runaway, 1); modwerk_lfo_pmtr_tables_changed(); masked = 0;
+        CHECK(count_word[3] == 43); /* four records read; the fifth (43) is past the run */
+        CHECK(strcmp(mw_lfo_pmtr_label(43), "--") == 0 && mw_lfo_pmtr_resolve(42, 0) == w42);
+        masked = 1; lfo_row[0] = 0; modwerk_lfo_pmtr_tables_changed(); masked = 0;
+    }
     if (failures) { fprintf(stderr, "%u failure(s)\n", failures); return 1; }
     puts("ok");
     return 0;

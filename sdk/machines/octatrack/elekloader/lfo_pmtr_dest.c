@@ -19,8 +19,9 @@
 #define STOCK_COUNT 30u
 #define COUNT_ADDR 0x400d38a8u
 #define BEQ_ADDR 0x4003923cu
-#define BEQ_NOP 0x4e71u /* stock was 6734 beq.s Ã¢â€ â€™ 0x40039272; fall-through 0x4003923e */
+#define BEQ_NOP 0x4e71u /* stock was 6734 beq.s ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ 0x40039272; fall-through 0x4003923e */
 #define ROOM 16u
+#define RUN_MOST 4u /* records one contribution may chain with MODWERK_LFO_PMTR_MORE */
 #define MAX_INDEX 63u /* the Part keeps PMTR in a signed byte; the dial stays well inside it */
 
 typedef struct modwerk_lfo_pmtr_dest Dest;
@@ -39,12 +40,17 @@ static unsigned collect(const Dest **out, unsigned max)
 {
     unsigned n = 0;
     for (uintptr_t volatile *row = modwerk_runtime_event_row[LFO_PMTR]; *row && n < max; ++row) {
+        /* One contribution: a record, and the ones after it while MORE is set (a package
+         * contributes once to a table). */
         const Dest *d = (const Dest *)*row;
-        if (!d->label || !d->words || d->index < STOCK_COUNT || d->index > MAX_INDEX) continue;
-        unsigned k = 0;
-        while (k < n && out[k]->index != d->index) ++k;
-        if (k < n) continue; /* first contribution for an index wins */
-        out[n++] = d;
+        for (unsigned run = 0; run < RUN_MOST && n < max; ++run, ++d) {
+            if (d->label && d->words && d->index >= STOCK_COUNT && d->index <= MAX_INDEX) {
+                unsigned k = 0;
+                while (k < n && out[k]->index != d->index) ++k;
+                if (k == n) out[n++] = d; /* first record for an index wins */
+            }
+            if (!(d->flags & MODWERK_LFO_PMTR_MORE)) break;
+        }
     }
     return n;
 }
