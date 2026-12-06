@@ -50,10 +50,10 @@ def fixture(image):
     return cpu
 
 
-def run(cpu, entry, args, visits, *, stop_at=None, return_word=RETURN, limit=LIMIT):
+def run(cpu, entry, args, visits, *, stop_at=None):
     cpu.reg_write(UC_M68K_REG_SR, 0x2000)
     cpu.reg_write(UC_M68K_REG_A7, STACK)
-    cpu.mem_write(STACK, struct.pack('>' + 'I' * (1 + len(args)), return_word, *args))
+    cpu.mem_write(STACK, struct.pack('>' + 'I' * (1 + len(args)), RETURN, *args))
 
     def trace(machine, pc, _size, _context):
         visits[pc] += 1
@@ -62,7 +62,7 @@ def run(cpu, entry, args, visits, *, stop_at=None, return_word=RETURN, limit=LIM
 
     hook = cpu.hook_add(UC_HOOK_CODE, trace)
     try:
-        cpu.emu_start(entry, RETURN, count=limit)
+        cpu.emu_start(entry, RETURN, count=LIMIT)
     finally:
         cpu.hook_del(hook)
     return cpu.reg_read(UC_M68K_REG_PC)
@@ -125,90 +125,7 @@ def verify(image):
     ]
 
 
-def linked_fixture(image):
-    cpu = fixture(image)
-    cpu.mem_map(0x46000000, 0x10000)
-    assert run(cpu, 0x400004B2, [], Counter(), stop_at=0x400004BA, limit=100000) == 0x400004BA
-    write_word(cpu, DESCRIPTOR_LIST, DESCRIPTOR)
-    return cpu
-
-
-def receive(cpu, seq, *, port=USB_PORT, command=1):
-    data = bytes([0xf0, 0x7d, ord('M'), ord('W'), ord('L'), 1, seq, command, 0xf7])
-    buf = STACK + 0x100
-    cpu.mem_write(buf, data)
-    visits = Counter()
-    assert run(cpu, 0x40103A4C, [buf, len(data), port], visits) == RETURN
-    return visits[0x40104CB6]
-
-
-def tick(cpu):
-    ctrl = STACK + 0x200
-    cpu.mem_write(ctrl + 0x20, b'\x35')
-    visits = Counter()
-    assert run(cpu, 0x4000A220, [], visits, stop_at=0x4000A226, return_word=ctrl) == 0x4000A226
-    assert cpu.reg_read(UC_M68K_REG_D0) & 0xff == 0x35
-    assert not cpu.reg_read(UC_M68K_REG_SR) & 0x0700
-    assert visits[WAIT_EVENT] == 0 and visits[ACTIVE_CHECK] <= 1
-    assert visits[0x40005E58] == 0  # endpoint tripwire polling
-    return visits[SUBMIT]
-
-
-def identity_packets(seq):
-    reply = bytes([0xf0, 0x7d]) + b'MWL' + bytes([1, seq, 0x41, 0, 0x16, 1, 42]) + b'MWU1\xf7'
-    packets = bytearray()
-    for offset in range(0, len(reply), 3):
-        part = reply[offset:offset + 3]
-        cin = 4 if offset + 3 < len(reply) else 4 + len(part)
-        packets.extend(bytes([cin]) + part.ljust(3, b'\0'))
-    return packets
-
-
-def verify_linked(image):
-    # Each busy gate gets one blocked tick and a retry with only that gate cleared.
-    states = [
-        ('busy USB mutex', USB_MUTEX, OTHER_TASK, 0),
-        ('pending ring data', RING_BYTES, 4092, 0),
-        ('empty descriptor pool', DESCRIPTOR_LIST, 0, DESCRIPTOR),
-        ('active descriptor', DESCRIPTOR + 4, 0x80, 0),
-        ('open stock SysEx', 0x405D440C, 0xf0, 0),
-        ('busy endpoint', 0x800008F4, DESCRIPTOR, 0),
-    ]
-    cases = []
-    packets = identity_packets(7)
-    for name, addr, blocked, ready in states:
-        cpu = linked_fixture(image)
-        assert receive(cpu, 7) == 0 and receive(cpu, 9) == 0  # first request owns the slot
-        write_word(cpu, addr, blocked)
-        assert tick(cpu) == 0 and read_word(cpu, addr) == blocked, name
-        assert not any(cpu.mem_read(RING_DATA, len(packets))), name
-        assert read_word(cpu, USB_MUTEX) == (OTHER_TASK if addr == USB_MUTEX else 0), name
-        write_word(cpu, addr, ready)
-        assert tick(cpu) == 1 and cpu.mem_read(RING_DATA, len(packets)) == packets, name
-        assert read_word(cpu, USB_MUTEX) == 0 and tick(cpu) == 0, name
-        cases.append('Defers and then sends once with ' + name)
-
-    cpu = linked_fixture(image)
-    assert receive(cpu, 7, port=3) and receive(cpu, 8, command=0x22)
-    assert tick(cpu) == 0
-    cases.append('DIN and other commands continue through the stock router')
-
-    cpu = linked_fixture(image)
-    assert receive(cpu, 7) == 0
-    write_word(cpu, USB_MODE, 0)
-    assert tick(cpu) == 0
-    write_word(cpu, USB_MODE, 1)
-    assert tick(cpu) == 0 and receive(cpu, 127) == 0
-    write_word(cpu, 0x405D4424, 4092)  # empty ring whose cursor is near the end
-    packets = identity_packets(127)
-    assert tick(cpu) == 1 and cpu.mem_read(RING_DATA, len(packets)) == packets
-    assert read_word(cpu, 0x405D4424) == len(packets)
-    cases.append('Discards a pending request when USB is disabled, then wraps an empty ring in one transfer')
-    return cases
-
-
 if __name__ == '__main__':
     if not __debug__:
         raise RuntimeError('Run the USB preflight without Python optimization so its checks are enabled.')
-    check = verify_linked if sys.argv[1:] == ['--linked'] else verify
-    print(json.dumps(check(sys.stdin.buffer.read())))
+    print(json.dumps(verify(sys.stdin.buffer.read())))

@@ -66,7 +66,7 @@ try {
   const checks = {}
   const verifyLinked = async linked => {
     if (args['usb-link']) {
-      const regression = execFileSync(python, [import.meta.dirname + '/verify-syntakt-usb.py', '--linked'],
+      const regression = execFileSync(python, ['-B', import.meta.dirname + '/verify-syntakt-usb-identity.py'],
         { input: linked.image, encoding: 'utf8' })
       checks.usbEmulator = JSON.parse(regression)
       console.log('Experimental Syntakt USB link passed ' + checks.usbEmulator.length + ' cases.')

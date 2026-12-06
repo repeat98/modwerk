@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util'
 import base from '../sdk/syntakt/core/base.json' with { type: 'json' }
 import probe from '../sdk/syntakt/core/probe.json' with { type: 'json' }
 import stock from '../sdk/syntakt/core/stock-map.json' with { type: 'json' }
-import usbLink from '../sdk/syntakt/core/usb-link.json' with { type: 'json' }
+import synfact from '../sdk/syntakt/core/synfact-ui.json' with { type: 'json' }
 import { wholeInstructions } from '../src/engine/elektron/coldfire-isa.ts'
 import { ELE3_DEVICES, mainImage, readEle3Syx } from '../src/engine/elektron/ele3.ts'
 
@@ -21,14 +21,17 @@ if (stockSha256 !== stock.releases['1.42'].syxSha256) throw new Error('The USB p
 
 const device = ELE3_DEVICES.syntakt, image = mainImage(readEle3Syx(raw), device)
 const baseSites = [probe.releases['1.42'].boot, ...base.sites]
-const candidates = usbLink.sites.map(({ addr, len, stockSha256, target }) => ({ addr, length: len, stockSha256, target }))
+const candidates = [
+  { event: 'SysEx router', addr: '0x40104cae', length: 8, stockSha256: '9b78b6778f56449ca9429e734d2140df96316ae0e9eea0b9d6eea089f82ddbd0' },
+  synfact.sites.find(site => site.event === 'ev_tick'),
+]
 for (const site of candidates) {
   const at = Number(site.addr), offset = at - device.mainLoad, end = at + site.length
   if (sha256(image.subarray(offset, offset + site.length)) !== site.stockSha256 ||
       !wholeInstructions(image, device.mainLoad, at, site.length).ok)
-    throw new Error(`${site.target}: stock guard or instruction boundary mismatch.`)
+    throw new Error(`${site.event}: stock guard or instruction boundary mismatch.`)
   if (baseSites.some(patch => Number(patch.addr) < end && at < Number(patch.addr) + patch.len))
-    throw new Error(`${site.target}: overlaps a resident base patch.`)
+    throw new Error(`${site.event}: overlaps a resident base patch.`)
 }
 
 // Test the stock calls. The JSON contains verdicts only and can be saved outside Git.
