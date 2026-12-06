@@ -149,3 +149,19 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 Tested on a unit: package e0626e93e49b, <model and OS>, test:procedure steps 6, 7, 8, 9, 10; the developer's stage <done or not yet>.
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
+
+### ARP removed (6 December 2026)
+
+The maintenance review found that ARP kept its own clock: it stepped sixteenths from the tempo, ignored track speed and swing, and kept stepping while the transport was stopped. The author chose to take ARP out of this first release and bring it back once the base gives DSP effects a step clock.
+
+What changed: MODE has three settings (SMTH, TIGHT, GRIT). In the engine only ARP's code was deleted: the tempo word's division (and the divide routine only it used), the trig word's read, the figure's step count and the figure's choice of voice 1's semitone. Nothing was added: no new register, role or instruction form. A MODE word of 3 (the drafts' ARP) still clamps to 3 and selects SMTH's window, so the DSP plays SMTH for it. A Part or lock saved with MODE on ARP is past the knob's new count of 3, which docs/module-guides/effects.md warns the panel can trip over: set MODE elsewhere before installing this build over a draft with ARP.
+
+Host evidence (not hardware evidence):
+- The other modes are bit for bit the same as before. SMTH, TIGHT and GRIT rendered in 27 scenarios each way (defaults, dearest, every knob swept, swept with trig splits, the tempo and trig words set four ways, MODE changes among the three, with and without splits), both reference.py and engine.asm in dsp_host: every render's hash identical before and after the removal.
+- verify.py: 38 gates pass, bit for bit against reference.py. Removed with ARP: its three tempo gates (30, 120 and 300 BPM), the held trig bit, ARP with a trig split, and ARP's runs of the per-mode gates (defaults, dearest, every knob swept, silence and tail). Added: a MODE word of 3 with a trig and a tempo word matches the model and plays exactly SMTH. The MODE-change sequence still steps through a word of 3.
+- test_reference.py 21/21: the ARP figure test was replaced by "a saved mode 3 plays SMTH".
+- perf.py and perf:audit: worst 343.3 executed instructions a sample (moving, split 11), 1.09x SPRING REV (was 346.3); static 329; stress run: clobbers 0, stray 0, 4 per core. DSP code 1224 to 1124 words.
+
+Package: `pitchbox.mwrm` SHA-256 `8890d91cee95ce4c345590330b0734835628caa1976feeae6160f35cfb0ca7d5`, built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 344 --cycles-kind executed --state 96 --buffer 15426 --slots fx2` (1124 DSP words, 3 relocations). The package line names the source it was built from; a rebuild after a commit of these records gives the hash to test.
+
+Unit: not yet run. Next: the test procedure on the new package. The screens show no ARP (the setup page shows MODE's current value, SMTH), so they need no recapture.
