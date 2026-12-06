@@ -240,8 +240,8 @@
     {
       "path": "media/audio-preview.mp3",
       "captureType": "audio",
-      "caption": "Three rhythm loops at 124 BPM, four bars each, five passes: EVEN at DENS 40; then RAND with pitched and reversed repeats (DENS 64, PTCH 24, REV 48, VARY 64) on three loops; then FILL at DENS 88 with 1/8 slices, a low-pass closing repeat by repeat and swapped-in older slices. One common gain. Rendered offline through the module's own DSP code on a computer, not recorded on an Octatrack.",
-      "alt": "Drum loops heard with Scat Johnson: evenly placed repeats, then pitched and reversed repeats, then dense filtered repeats building towards the end of each cycle.",
+      "caption": "Fifteen two-bar phrases at 124 BPM from ten rhythm, tone and texture loops: eighth-note stutters; RAND with pitched and reversed repeats or octave drops; gated chops; FILL with a closing low-pass and swaps, or a rising high-pass. Each phrase level-matched. Rendered offline through the module's own DSP code on a computer, not recorded on an Octatrack.",
+      "alt": "Drum, tonal and textural loops heard with Scat Johnson: stuttered, pitched, reversed, gated and filtered repeats, two bars each.",
       "credit": "repeat98 (offline render). Loops: Sample Pack: Malin Genie & Frits Wentink #01 (swapshop / empam).",
       "license": "Render MIT; loops royalty free per the pack (media/LICENSE.md)",
       "source": "original"
