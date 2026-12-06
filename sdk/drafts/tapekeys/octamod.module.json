@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 2,
+  "id": "tapekeys",
+  "key": "TAPEKEYS",
+  "name": "Tapekeys",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "jrs1717",
+    "credits": [
+      "jrs1717"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "TAPEKEYS",
+    "family": "Tape",
+    "summary": "A tape-replay keyboard for FX1 or FX2: each trig a note on its own tape, with a flat get-up, its own pitch and level, a swell, and the tape running out.",
+    "overview": "Each trig of the track starts a note on its own strip of tape: it starts flat and rises to pitch, plays slightly flat at its own level, swells in, and ends when the tape runs out. MECH adds the roller thump and head noise.",
+    "highlights": [
+      "Every note slightly different, as each key had its own tape",
+      "The tape runs out after 1 to 12 seconds, cut or faded",
+      "A flat get-up and a swell at every trig"
+    ],
+    "usage": [
+      "FUNC+FX1 or FX2, choose TAPEKEYS; play held strings, choir or flute chromatically."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TAPE",
+      "default": 7,
+      "count": 12,
+      "doc": "The tape's length: the note ends 1 to 12 seconds after its trig.",
+      "labels": [
+        "1s",
+        "2s",
+        "3s",
+        "4s",
+        "5s",
+        "6s",
+        "7s",
+        "8s",
+        "9s",
+        "10s",
+        "11s",
+        "12s"
+      ]
+    },
+    {
+      "name": "SWEL",
+      "default": 30,
+      "count": 128,
+      "doc": "The swell: from instant (2 ms) to about half a second.",
+      "labels": null
+    },
+    {
+      "name": "GTUP",
+      "default": 40,
+      "count": 128,
+      "doc": "The get-up: how flat a note starts (up to 4 %) before rising to pitch.",
+      "labels": null
+    },
+    {
+      "name": "SPRD",
+      "default": 50,
+      "count": 128,
+      "doc": "Each note's own tape: up to about 12 cents flat and 2 dB up or down.",
+      "labels": null
+    },
+    {
+      "name": "MECH",
+      "default": 24,
+      "count": 128,
+      "doc": "A roller thump at each trig and head noise under the note.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "Dry/tape blend; 127 the tape alone.",
+      "labels": null
+    },
+    {
+      "name": "END",
+      "default": 0,
+      "count": 2,
+      "doc": "CUT stops the note in 5 ms; FADE lets it die over a quarter second.",
+      "labels": [
+        "CUT",
+        "FADE"
+      ]
+    },
+    {
+      "name": "TONE",
+      "default": 90,
+      "count": 128,
+      "doc": "A low-pass from 1.5 kHz at 0 to 16 kHz at 127.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Draft: bit for bit against its model in dsp_host; not yet heard or tested on a unit."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "Describe the exact OT page or menu where the module is selected or enabled.",
+    "steps": [
+      "Describe prerequisites, track/machine selection and the exact button/menu sequence."
+    ],
+    "screenshots": []
+  }
+}

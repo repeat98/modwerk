@@ -1,0 +1,160 @@
+# SPDX-License-Identifier: MIT
+"""Tests of Tapekeys' reference model."""
+import math
+import unittest
+
+import reference as R
+
+FS = 44100
+
+
+def tone(hz, n, amp=0.5):
+    return [int(amp * R.Q * math.sin(2 * math.pi * hz * i / FS)) for i in range(n)]
+
+
+def knobs(**kw):
+    k = list(R.DEFAULTS)
+    for name, v in kw.items():
+        k[R.KNOBS.index(name.upper())] = v
+    return tuple(k)
+
+
+def run(sig, k, tr=None, split=0, base=0x4000, sig_r=None):
+    return R.render(sig, sig_r or sig, {0: k}, split=split, raws=tr, base=base)
+
+
+def zc_freq(s, a, b):
+    seg = s[a:b]
+    ups = [i for i in range(1, len(seg)) if seg[i - 1] < 0 <= seg[i]]
+    return FS * (len(ups) - 1) / (ups[-1] - ups[0])
+
+
+def rms(s):
+    return math.sqrt(sum(v * v for v in s) / max(1, len(s))) / R.Q
+
+
+class Basics(unittest.TestCase):
+    def test_dry_before_first_trig(self):
+        x = tone(330, 16 * 200)
+        l, r, _ = run(x, knobs(mech=127, sprd=127, gtup=127))
+        self.assertEqual(l, x)
+
+    def test_ring_fits_fx1(self):
+        self.assertLessEqual(R.R, 3072)
+
+    def test_caps_keep_head_in_ring(self):
+        for t in range(12):
+            total = R.CAPS[t] * (t + 1) * 44100 + R.GT
+            self.assertLessEqual(total, R.DMAXQ)
+
+    def test_counts(self):
+        for d, c in zip(R.DEFAULTS, R.COUNTS):
+            self.assertLess(d, c)
+        for name in R.KNOBS + R.END_NAMES + R.TAPE_LABELS:
+            self.assertLessEqual(len(name), 4)
+
+
+class Notes(unittest.TestCase):
+    def test_trig_at_its_sample(self):
+        # SWEL 0, nothing else: the note's envelope starts at the trig's sample, not the block's start
+        x = [R.Q // 2] * (16 * 40)
+        k = knobs(swel=0, gtup=0, sprd=0, mech=0, tone=127)
+        l, _, _ = run(x, k, R.trigs(10 ** 6, sample=9, count=1, start=5))
+        self.assertEqual(l[5 * 16 + 8], x[0])            # still dry the sample before
+        self.assertLess(abs(l[5 * 16 + 9]), x[0] // 4)   # the note starts from silence at its sample
+
+    def test_trig_split_same_as_unsplit(self):
+        x = tone(220, 16 * 300)
+        tr = R.trigs(40, sample=6)
+        k = knobs(mech=80)
+        a = run(x, k, tr)[0]
+        b = run(x, k, tr, split=6)[0]
+        self.assertEqual(a, b)
+
+    def test_tape_runs_out_to_exact_silence(self):
+        x = tone(220, FS * 3)
+        for end, quiet in ((0, FS + 2000), (1, FS * 3 - 4000)):     # CUT within 5 ms, FADE's 250 ms by 2 s
+            k = knobs(tape=0, end=end, mech=127)
+            l, _, _ = run(x, k, R.trigs(10 ** 6, count=1))
+            self.assertGreater(rms(l[FS // 2:FS - 2000]), 0.1)
+            self.assertFalse(any(l[quiet:]), R.END_NAMES[end])
+
+    def test_fade_slower_than_cut(self):
+        x = tone(220, FS * 2)
+        cut = run(x, knobs(tape=0, end=0, mech=0), R.trigs(10 ** 6, count=1))[0]
+        fade = run(x, knobs(tape=0, end=1, mech=0), R.trigs(10 ** 6, count=1))[0]
+        self.assertGreater(rms(fade[FS + 2000:FS + 6000]), 4 * rms(cut[FS + 2000:FS + 6000]))
+
+    def test_retrig_restarts_the_tape(self):
+        x = tone(220, FS * 4)
+        l, _, _ = run(x, knobs(tape=0, mech=0), R.trigs(FS * 2 // 16, count=2))
+        self.assertGreater(rms(l[FS * 2 + 8000:FS * 3 - 2000]), 0.1)
+
+    def test_swell(self):
+        x = tone(220, FS)
+        fast = run(x, knobs(swel=0, mech=0, gtup=0), R.trigs(10 ** 6, count=1))[0]
+        slow = run(x, knobs(swel=127, mech=0, gtup=0), R.trigs(10 ** 6, count=1))[0]
+        self.assertGreater(rms(fast[200:2000]), 3 * rms(slow[200:2000]))
+        self.assertGreater(rms(slow[30000:40000]), 0.25)
+
+
+class Pitch(unittest.TestCase):
+    def test_getup_starts_flat(self):
+        x = tone(440, FS)
+        l, _, _ = run(x, knobs(gtup=127, sprd=0, mech=0, swel=0, tone=127), R.trigs(10 ** 6, count=1))
+        early, late = zc_freq(l, 50, 1500), zc_freq(l, 20000, 40000)
+        self.assertLess(early, 435)
+        self.assertAlmostEqual(late, 440, delta=0.5)
+
+    def test_spread_flat_and_varies(self):
+        x = tone(440, FS * 6)
+        k = knobs(tape=11, sprd=127, gtup=0, mech=0, swel=0, tone=127)
+        tr = R.trigs(FS // 16, count=6)
+        l, _, _ = run(x, k, tr)
+        f = [zc_freq(l, i * FS + 8000, i * FS + 40000) for i in range(6)]
+        self.assertTrue(all(v <= 440.05 for v in f))
+        self.assertGreater(max(f) - min(f), 0.2)
+
+    def test_offset_respects_ring(self):
+        m = R.Model()
+        x = tone(440, 16)
+        for t in range(12):
+            for _ in range(20):
+                m.call(list(zip(x, x)), R.pblock(knobs(tape=t, sprd=127), {0x12: R.TRIG}))
+                self.assertLessEqual(m.x[R.O], R.CAPS[t])
+
+
+class Mechanics(unittest.TestCase):
+    def test_mech_zero_is_silent_with_silence_in(self):
+        z = [0] * (FS * 2)
+        l, r, _ = run(z, knobs(mech=0), R.trigs(400))
+        self.assertFalse(any(l + r))
+
+    def test_mech_noise_under_note_and_thump(self):
+        z = [0] * FS
+        l, _, _ = run(z, knobs(mech=127, swel=0, tape=11), R.trigs(10 ** 6, count=1))
+        self.assertGreater(rms(l[100:1500]), rms(l[20000:30000]))     # the thump, then the head noise
+        self.assertGreater(rms(l[20000:30000]), 0)
+
+    def test_no_noise_before_trig(self):
+        z = [0] * FS
+        l, _, _ = run(z, knobs(mech=127))
+        self.assertFalse(any(l))
+
+
+class Mix(unittest.TestCase):
+    def test_mix_zero_is_nearly_dry(self):
+        x = tone(220, FS)
+        l, _, _ = run(x, knobs(mix=0, mech=0), R.trigs(10 ** 6, count=1))
+        self.assertLess(max(abs(a - b) for a, b in zip(l[100:], x[100:])), 300)
+
+    def test_fx1_reads_its_word(self):
+        x = tone(220, 16 * 200)
+        l, _, _ = run(x, knobs(), R.trigs(10 ** 6, count=1, start=3, word=0x18), base=0x1000)
+        self.assertNotEqual(l, x)
+        l2, _, _ = run(x, knobs(), R.trigs(10 ** 6, count=1, start=3, word=0x12), base=0x1000)
+        self.assertEqual(l2, x)                           # FX1 ignores the FX2 word
+
+
+if __name__ == "__main__":
+    unittest.main()
