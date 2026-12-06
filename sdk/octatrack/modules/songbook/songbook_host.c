@@ -185,6 +185,9 @@ static int applies;
 void host_arr_apply(int on) { ++applies; arr_mode = (uint8_t)!!on; }
 int host_select_arr(unsigned n) { if (select_busy) { --select_busy; return -1; } if (arr_state) return -1; chosen = (uint8_t)n; return 0; }
 void host_arr_reset(void) { arr_state = 0; ++resets; }
+static int count_resets;                        /* stock's trig-condition counters reset (0x400a539c, -1) */
+void host_count_reset(void) { ++count_resets; }
+static void step_at(unsigned v) { misc[0x800065b2u - 0x80004f00u] = (uint8_t)(v >> 8); misc[0x800065b3u - 0x80004f00u] = (uint8_t)v; }
 /* Stock's writer: each changed slot (or one with no file yet) to arr0N.work. */
 int host_stock_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
 {
@@ -786,7 +789,16 @@ int main(void)
     uint8_t edited = cs1[W(7) + 200];
     { int w = writes; job();
       check("a save while the setlist plays writes none of the book's files", writes == w && find("/SET/PROJ/arr07.work")->work[100] == b7); }
-    stock_chain(); as_tick(0);
+    { int c0 = count_resets; playing = 1; step_at(60); stock_chain(); as_tick(0);
+      check("the hand-over seen ahead of the boundary: the counters not reset yet", count_resets == c0);
+      step_at(63); as_tick(0);
+      check("the old song's last steps: still not", count_resets == c0);
+      step_at(0); as_tick(0);
+      check("the step counter back at the new row's start: the counters reset once, as START does", count_resets == c0 + 1);
+      step_at(1); as_tick(0); step_at(0); as_tick(0);
+      check("and only once: the next wrap inside the song is stock's", count_resets == c0 + 1);
+      playing = 0; }
+    as_tick(0);
     check("past the second song: the last one plays, nothing chained (it ends as stock ends any arrangement)", chosen == 6 && chain() == 0xffffffffu);
     { int e0 = events; memset(&misc[0x80006694u - 0x80004f00u], 0, 4); as_tick(0);
       check("a chain that appears on the last song is taken away again, the rows drawn again", chain() == 0xffffffffu && events == e0 + 1); }

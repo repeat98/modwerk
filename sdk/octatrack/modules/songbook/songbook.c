@@ -80,6 +80,9 @@
 #define POST_EVENT 0x40000c3cu      /* post(queue, token): an event to a task's queue */
 #define UI_QUEUE 0x460d17aeu        /* the UI task's queue */
 #define ARR_EVENT 0x400c0c41u       /* the token stock posts as the arranger takes a chain (0x4004a834): the rows drawn again */
+#define STEP 0x800065b2u            /* stock's step counter (u16): +1 a step, set back to the start offset at every pattern
+                                     * start, the same pattern again too (0x400a422c, 0x400a4834) */
+#define COUNT_RESET 0x400a539cu     /* stock's trig-condition pass counters (0x46107918) reset, -1 all: START's (0x400a12b8) */
 #define CHAIN 0x80006694u           /* stock's CHAIN: the slot the arranger moves to past its last row, -1 none (0x4004a7e2) */
 #define KEYS 0x46c7d8deu            /* each key code's routed press handler, 0x18 apart (as arr-rows reads it) */
 #define MAIN_YES 0x4005e4c8u        /* YES's handler on the main screen (measured under ot_emu: menu 0x4003395c, editor 0x40058f34) */
@@ -205,6 +208,8 @@ struct as_state {
     uint8_t boot_place;      /* a power cycle in a setlist (no load hook comes): the next card job reads arrbook.work */
     uint8_t load_read;       /* a load began: the new project's arrbook.work and arrlists.work still to be read */
     uint8_t load_posted;
+    uint8_t cnt_arm;         /* a setlist song handed over: its pass counters reset at its first step */
+    uint16_t cnt_step;       /* stock's step counter as last seen while armed */
     uint8_t go_tries;        /* frames stock refused a setlist's first song */
     uint32_t page_keys[2];   /* keys whose press the SETLSTS page took: their releases are its too */
     uint8_t reloading;       /* RELOAD read the (same) project's files already: a later ev_banks_load keeps that */
@@ -305,6 +310,8 @@ static void arr_apply(int on) { host_arr_apply(on); }
 static int select_arr(unsigned n) { return host_select_arr(n); }
 void host_arr_reset(void);
 static void arr_reset(void) { host_arr_reset(); }
+void host_count_reset(void);
+static void count_reset(void) { host_count_reset(); }
 static int stock_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4) { return host_stock_writer(a1, a2, a3, a4); }
 static int arr_write(struct as_state *s, unsigned slot) { return host_arr_write(s->path, slot) >= 0; }
 static int open_read(struct as_state *s) { return host_open_read(s->path); }
@@ -325,6 +332,8 @@ static void arr_mode_on(void) { ((void (*)(void))ARR_MODE_ON)(); }
 static void close_message(void) { ((void (*)(void))MESSAGE_CLOSE)(); }
 static int select_arr(unsigned n) { return ((int (*)(int))SELECT_ARR)((int)n); }
 static void arr_reset(void) { ((void (*)(void))ARR_RESET)(); }
+void as_count_reset(void);                                 /* below: stock's reset, all tracks, interrupts masked as stock calls it */
+static void count_reset(void) { as_count_reset(); }
 static void arr_apply(int on) { ((void (*)(int))ARR_MODE_APPLY)(on); }
 int as_stock_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4); /* below: stock's writer, entered past the site */
 static int stock_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4) { return as_stock_writer(a1, a2, a3, a4); }
@@ -1291,6 +1300,21 @@ static int as_writer_(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3,
 }
 
 #ifndef AS_HOST
+/* Stock's trig-condition counter reset for every track (COUNT_RESET with -1), with interrupts masked, as stock calls it
+ * at START and at a pattern switch. */
+__asm__(
+    "\t.text\n"
+    "\t.globl as_count_reset\n"
+    "as_count_reset:\n"
+    "\tmove.l %d2,-(%sp)\n"
+    "\tmove.w %sr,%d2\n"
+    "\tmove.w #0x2700,%sr\n"
+    "\tpea -1.w\n"
+    "\tjsr 0x400a539c\n"
+    "\taddq.l #4,%sp\n"
+    "\tmove.w %d2,%sr\n"
+    "\tmove.l (%sp)+,%d2\n"
+    "\trts\n");
 /* The site's jmp lands here with the caller's frame as at stock's entry: forward its four arguments to as_writer and
  * return to the caller. as_stock_writer replays the two instructions the site displaced and runs stock's writer. */
 __asm__(
@@ -2034,12 +2058,24 @@ void as_tick(void *api)
             next_slot = done ? SL_B : SL_A;
             /* The window open over it follows: the '>' on the new next song. */
             if (s->peek) s->peek_next = s->song_at[next] < s->sl_n ? s->song_at[next] : 0xff;
+            /* The new song counts its trig conditions (A:B, 1ST) from its start, as from START. Stock resets the
+             * counters at a pattern switch, but a track of its own length that wraps there keeps one pass (4:4 on the
+             * third pass, the developer's MKI, 6 December 2026), and the same pattern again resets nothing. The index
+             * moves about 0.7 s before the boundary: the reset waits for the step counter's return, the new row's start. */
+            s->cnt_arm = 1;
+            s->cnt_step = (uint16_t)(rd8(STEP) << 8 | rd8(STEP + 1u));
         }
         /* The chain to the next slot, every frame: song 2 played with its chain gone on the developer's MKI (23
          * November 2026), and a chain cleared while a song plays would loop it instead of going on. */
         /* The last song has no chain: it ends as stock ends any arrangement, on its END OF ARR row. */
         if (s->song_at[next] == 0xff) { if (rd32(CHAIN) != 0xffffffffu) { wr32(CHAIN, 0xffffffffu); post_event(); } }
         else if (rd32(CHAIN) != next_slot) set_chain(next_slot);
+        if (s->cnt_arm) {
+            uint16_t st = (uint16_t)(rd8(STEP) << 8 | rd8(STEP + 1u));
+            if (stopped()) s->cnt_arm = 0;
+            else if (st < s->cnt_step) { count_reset(); s->cnt_arm = 0; }
+            else s->cnt_step = st;
+        }
         if (books_front() && stopped() && s->pending < 0) {
             s->sl_end = 1;
             if (our_post(s) < 0) s->sl_end = 0;            /* busy: again next frame */
