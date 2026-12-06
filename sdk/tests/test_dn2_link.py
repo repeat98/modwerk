@@ -28,7 +28,7 @@ class Dn2Link(unittest.TestCase):
         self.assertTrue(all(b < 0x80 for b in shot[1:-1]))
 
     def test_there_is_no_request_for_an_address(self):
-        self.assertEqual(set(link.CMD), {"ident", "screen"})
+        self.assertEqual(set(link.CMD), {"ident", "screen", "disarm", "key", "enc", "release"})
 
     def test_replies_parse_as_link_c_builds_them(self):
         data = bytes(range(0x70, 0x70 + 126)) + b"\xff\x80"
@@ -58,6 +58,18 @@ class Dn2Screen(unittest.TestCase):
         idat = data.index(b"IDAT")
         size = struct.unpack(">I", data[idat - 4:idat])[0]
         self.assertEqual(len(zlib.decompress(data[idat + 4:idat + 4 + size])), 128 * (1 + 256))
+
+
+class Dn2Keys(unittest.TestCase):
+    def test_key_and_encoder_names_are_the_panels_ids(self):
+        self.assertEqual([link.key_id(n) for n in ("FUNC", "play", "TRIG1", "TRIG16", "0x30")], [0x11, 0x14, 0x19, 0x28, 0x30])
+        self.assertEqual([link.ENCODERS[n] for n in ("A", "H", "LEVEL")], [1, 8, 9])
+        self.assertEqual(len(set(link.KEYS.values())), len(link.KEYS))
+
+    def test_a_negative_turn_reaches_the_link_as_its_low_byte(self):
+        enc = link.request(3, "enc", 1, -8 & 0xffffffff)
+        self.assertEqual(link.get32(enc, 13) & 0xff, 0xF8)
+        self.assertTrue(all(b < 0x80 for b in enc[1:-1]))
 
 
 def screen_reply(seq, off, number, data, status=0):
@@ -141,8 +153,9 @@ class Dn2LinkReplies(unittest.TestCase):
 
 
 class Dn2LinkOnTheHost(unittest.TestCase):
-    """base/link.c compiled for the host with stock's sysex_send and frame pointers stubbed (dn2_link_host.c):
-    ident and screen answer, and every other request, the old mem with it, is refused with nothing but its status."""
+    """base/link.c compiled for the host with stock's sysex_send, queue, key tables, upload buffer and frame pointers
+    stubbed (dn2_link_host.c): ident and screen answer, the old mem and every unknown request are refused with nothing
+    but their status; disarm keeps releases, and a flash needs a person."""
 
     def test_the_device_answers_only_its_own_diagnostics(self):
         import shutil
