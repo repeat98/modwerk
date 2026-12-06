@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { MODULE_DOCUMENTS } from './documents'
 import { parseModuleDocument, parseModuleResourceImpact } from './module-contract'
 import { moduleResourceIndicators } from './resource-indicators'
-import { measuredFrameCost, readDspLoad, readTrackedMemory } from './octatrack-resource-measurements'
+import { measuredFrameCost, measuredInUseCpu, readDspLoad, readTrackedMemory } from './octatrack-resource-measurements'
 import { parseRetainedResourceImpacts, requireModuleResourceImpact } from './resource-impact'
 import { resourceImpactFixture } from './test-fixtures/resource-impact'
 import example from '../../public/module-repository.example.json'
@@ -48,8 +48,9 @@ describe('module resource gauges', () => {
           expect(indicator).toMatchObject({ value: booked.first + '%', score: booked.first, maximum: 100, fill: booked.first, source: booked.source })
           expect(indicator.valueText).toContain(booked.each + '% for each further one')
         } else if (indicator.id === 'cpu' && price) {
+          const top = price.measure !== 'machine-render' && (measuredInUseCpu(document)?.points ?? 0) > price.value ? measuredInUseCpu(document)!.points : undefined
           expect(indicator).toMatchObject({
-            value: price.value + '%', score: price.value, maximum: 100, fill: price.value,
+            value: price.value + (top ? '–' + top : '') + '%', score: price.value, maximum: 100, fill: price.value, fillTo: top,
             source: 'sdk/octatrack/modules/' + document.id + '/' + price.source,
           })
           expect(indicator.description).toContain(price.conditions)
@@ -124,6 +125,13 @@ describe('module resource gauges', () => {
     expect(moduleResourceIndicators(chorus)[1]).toMatchObject({ value: '+10.8 pp', status: 'Measured · T1–4', source: 'sdk/octatrack/modules/airwindows-chorus/TESTING.md' })
     const future = { ...rated(), id: lofi.id, version: '99.0.0' }
     expect(moduleResourceIndicators(future)[1]).toMatchObject({ value: 'High', status: 'Estimated' })
+  })
+
+  it('spans a price read at rest to the CPU the module takes in use', () => {
+    const usb = MODULE_DOCUMENTS.find(module => module.id === 'usb-audio-out-tracks-main-cue')!
+    const [cpu] = moduleResourceIndicators(usb)
+    expect(cpu).toMatchObject({ value: '0.1–6.6%', fill: 0.1, fillTo: 6.6, status: 'Measured · at rest to in use' })
+    expect(measuredInUseCpu({ ...usb, version: '99.0.0' })).toBeUndefined()
   })
 
   it('shows a machine by what the base charges its pick, with the measured active CPU load beside it', () => {
