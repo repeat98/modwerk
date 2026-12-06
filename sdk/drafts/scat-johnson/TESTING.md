@@ -12,6 +12,10 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 - Cycle meter, executed instructions a sample: EVEN 135.7, RAND 133.6, FILL 134.4 at a dense setting at 120 BPM; 127.6 to 134.4 at the dearest setting of each MODE at 300 BPM; 35.2 while listening. SPRING REV is 314.19 on the same stock image.
 - Not run: two instances with their own buffers (dsp_gate hands every instance the same allocator entry).
 
+## The package
+
+Built with `npm run module:dev -- scat-johnson --build-only --cycles 150 --cycles-kind modeled --state 96`: 150 against the cycle meter's worst 16-frame block of 135.8 executed instructions a sample, 96 state words.
+
 ## In octemu (an emulator, not a unit)
 
 6 December 2026, `~/coding/octemu` (QEMU ColdFire + dsp56300, octemu a31e912 plus the DTIM audio-clock fix), MKII panel, OS 1.40C, RAM twin of base 0.8.4 (guard build 470342f3), the package `module:dev -- scat-johnson --cycles 150 --state 96` built (SHA-256 d0c2aff7…).
