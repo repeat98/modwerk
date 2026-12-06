@@ -9,7 +9,8 @@
 //       if needed; --share lets the frontend MCP use the unit through it, --device-socket that path); send it
 //       scripts/device-send.py part2 pick:T1:FX2:E-Verb stats png:/tmp/s.png   # or 'try FILE', 'remove FILE', 'boot DIR'
 //   npm run device -- try MODULE.mwrm [--seconds 5] [--accept]   # ends with a verdict from the unit's log: a crash, stall,
-//       frozen UI or skipped track during the trial fails it (exit 1) and it is rolled back even with --accept
+//       frozen UI or skipped track during the trial fails it (exit 1) and it is rolled back even with --accept;
+//       --pick T1:FX2:NAME runs the pick: step once the trial runs, and a pick that does not take fails it too (exit 1)
 //   npm run device -- remove [MODULE.mwrm] [--accept]   # that file's module, else module 0
 //   npm run device -- set A.mwrm,B.mwrm,-C.mwrm [--accept]  # one whole-set offer, as the site's Sync sends it: files to install, -FILE
 //       to remove that file's module, +refuse for two test modules of which the base refuses the second (so the set rolls back);
@@ -74,6 +75,7 @@ const { values, positionals: [command, file] } = parseArgs({ allowPositionals: t
   socket: { type: 'string', default: '/tmp/modwerk-ot.sock' },
   seconds: { type: 'string', default: '5' },
   accept: { type: 'boolean', default: false },
+  pick: { type: 'string' }, // try: T1:FX2:NAME, picked once the trial runs (module:dev --pick)
   split: { type: 'boolean', default: false },
   costs: { type: 'string' }, // set: the frame cost table to send, in frame-costs.json's shape (device:price's measuring table)
   emulator: { type: 'boolean', default: false },
@@ -88,7 +90,7 @@ const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
   serve [--share PATH]
   status | stats | usb | state | missing | inuse | ui | loader | report
   screen [--png FILE] [--scale 1-4]
-  try MODULE.mwrm | set FILE,-FILE,… | remove [MODULE.mwrm]  [--seconds 1-3600] [--accept]
+  try MODULE.mwrm [--pick T1-8:FX1|FX2:NAME] | set FILE,-FILE,… | remove [MODULE.mwrm]  [--seconds 1-3600] [--accept]
   recover | lifecycle
   boot BUILD_DIR [--chunk 1-4096] [--spend-tries] | flash BUILD_DIR
   key NAME[+NAME] | enc A+3 | fader 0-255 | do SEQUENCE
@@ -102,6 +104,7 @@ if (values.help) {
 let seconds = Number(values.seconds)
 if (!['serve', 'status', 'stats', 'usb', 'try', 'set', 'recover', 'remove', 'lifecycle', 'boot', 'flash', 'key', 'screen', 'state', 'enc', 'fader', 'loader', 'report', 'probe', 'meter', 'missing', 'inuse', 'ui', 'do', 'mem'].includes(command) || (['try', 'set', 'boot', 'flash', 'key', 'enc', 'fader', 'probe', 'meter', 'do', 'mem'].includes(command) && !file) ||
   (['serve', 'status', 'stats', 'usb', 'recover', 'lifecycle', 'screen', 'state', 'loader', 'report', 'missing', 'inuse', 'ui'].includes(command) && file) ||
+  (values.pick !== undefined && (command !== 'try' || !/^T[1-8]:FX[12]:.+$/i.test(values.pick))) ||
   !Number.isInteger(seconds) || seconds < 1 || seconds > 3600 || (values.chunk && !(Number(values.chunk) >= 1 && Number(values.chunk) <= 4096 && Number.isInteger(Number(values.chunk))))) {
   console.error(usage)
   process.exit(2)
@@ -686,6 +689,11 @@ async function trial(session, pkg) {
   await stopping(() => session.stage(pkg, { signal: interrupt.signal })); await session.activate(); await session.startTrial()
   await usbSettled()
   console.log(`trial: ${pkg.sha256.slice(0, 16)}… running`)
+  // --pick: the effect on its slot now, as `pick:` does. One that does not take is said, and said again after the verdict, never
+  // passed over: a slot left on its old effect or NONE sounds like a module that does nothing (#2550: until a Part RELOAD).
+  const missed = values.pick && await run('pick:' + values.pick.replace(/ /g, '_')).then(() => '', error =>
+    `pick ${values.pick} did not take: ${error.message} This trial plays without it. On the unit, a Part RELOAD and picking it there may help (#2550).`)
+  if (missed) console.log(missed)
   for (let second = 1; second <= seconds && !interrupt.signal.aborted; second++) {
     await wait(1000)
     const d = await diag()
@@ -695,6 +703,7 @@ async function trial(session, pkg) {
   const verdict = trialVerdict(before, await logged(), namesFor(identity.base))
   console.log('verdict: ' + verdict.lines.join('\n  '))
   if (verdict.failed && command !== 'serve') process.exitCode = 1
+  if (missed) { console.log(missed); process.exitCode = 1 }
   if (values.accept && !interrupt.signal.aborted && !verdict.failed) { await session.accept(); console.log('accepted') }
   else {
     const mayReconnect = await transport.hasUsbFunctionChanges().catch(() => false)

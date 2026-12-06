@@ -65,10 +65,11 @@ affiliated with Elektron.
 
 `public/modwerk-mark.svg` (dark backgrounds) and `public/modwerk-mark-on-light.svg`
 (light backgrounds) are the Modwerk mark: eight tiles centred in a frame that opens
-at one corner, where an apricot ninth tile, the mod, slides in. The artwork embeds
-`modwerk-mark.svg` as-is twice: to the left of the wordmark and at the branch
-junction. The mark files are unchanged from the supplied redesign branch. A change
-to the mark changes the preview on its next export. `public/favicon.svg` is the
+at one corner, where a red ninth tile, the mod, slides in: sleeve paper tiles and the
+sleeves' red (`#e0543a`) on ink. The artwork embeds `modwerk-mark.svg` as-is twice:
+to the left of the wordmark and at the branch junction. A change to the mark changes
+the preview on its next export; `node scripts/render-favicon.mjs` redraws the favicon
+and the home-screen and push icons from `modwerk-icon.svg`. `public/favicon.svg` is the
 retired Octamod mark, kept for the v1 artwork only.
 
 ### Source and export

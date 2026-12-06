@@ -123,8 +123,8 @@ remain unqualified, and this image has no module-update transport.
 ### Reproduce locally
 
 Use Node 24, GNU `m68k-elf` tools and a clean Elekloader checkout at the kit's
-exact commit; `npm run upstream:tools` keeps one in
-`~/.cache/modwerk-upstream/elekloader`. Supply your own original firmware. Convert selected source with
+exact commit, outside Git (`npm run upstream:tools` no longer keeps one).
+Supply your own original firmware. Convert selected source with
 upstream `python3 -B -m elekloader.sdk.octabam --octabam /path/to/modwerk/sdk/octabam
 --stock /private/stock-1.40C.syx --module NAME --out /private/source-ports`.
 The converter also emits core 0.3. Read its check results: a file emitted before

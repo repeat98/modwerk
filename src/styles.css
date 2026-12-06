@@ -79,6 +79,9 @@
 @media (pointer: coarse) { :root { --control-h: 44px; --control-h-sm: 44px; } }
 * { box-sizing: border-box; }
 body { margin: 0; }
+/* Selected text takes the brand pairing: cream highlight, ink text; on sleeve paper it flips to ink, since cream would vanish there. */
+::selection { background: var(--accent); color: var(--accent-ink); }
+:is(.is-sleeve, .module-cover:has(.is-sleeve) .hover-info, .module-audio-cover .audio-preview-dock, .module-audio-detail .audio-preview-dock)::selection, :is(.is-sleeve, .module-cover:has(.is-sleeve) .hover-info, .module-audio-cover .audio-preview-dock, .module-audio-detail .audio-preview-dock) ::selection { background: var(--accent-ink); color: var(--sleeve-paper); }
 button, input, textarea { font: inherit; }
 input::placeholder, textarea::placeholder { color: var(--faint); opacity: 1; }
 button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
@@ -1421,7 +1424,6 @@ h1 { font-size: var(--text-xl); }
 .faq-page { width: 100%; max-width: 1040px; margin: 0 auto; }
 .faq-page-guide { max-width: 860px; }
 .faq-tools { display: flex; align-items: center; gap: 14px; margin-bottom: 30px; }
-.faq-page ::selection { background: var(--accent-soft); color: var(--text); }
 
 /* The machine switch: one group of answers at a time. */
 .faq-heading { align-items: flex-end; flex-wrap: wrap; row-gap: 18px; margin-bottom: 24px; }

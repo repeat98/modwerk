@@ -1176,7 +1176,8 @@
       "labels": [
         "SUST",
         "VINT",
-        "CLIP"
+        "CLIP",
+        "OCTV"
       ],
       "renames": {
         "0": {
@@ -1187,19 +1188,22 @@
         },
         "2": {
           "6": "CLIP"
+        },
+        "3": {
+          "6": "OCTV"
         }
       },
       "wideMaximum": null,
       "proofs": [
         {
           "namesAddress": 1074621238,
-          "bytes": 166,
-          "sha256": "d57ffdf4541d1690547852b94a00719d8c1b982f5b97d058eca2c780e015917a"
+          "bytes": 190,
+          "sha256": "ff851ded2f3fd655f3433102c15ebf24cf3a62593f5c49aa2cbc6a41fe5f9017"
         },
         {
           "namesAddress": 1074623350,
-          "bytes": 166,
-          "sha256": "07b8c52ea73b94ee8a395a09e69a4f3c2e6082bbec0ee8e0460971207613eafb"
+          "bytes": 190,
+          "sha256": "623b90eeaf4d97e490cc81e292dc763089d980aa1e9daea9301c361743f4eeaa"
         }
       ]
     },
