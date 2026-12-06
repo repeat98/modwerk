@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "16 setlists of up to 16 songs from any book, played one after the other without a gap, each counting its trig conditions from its start.",
+      "SETLSTS in the arranger menu: start, reorder, copy, paste and name setlists; CUE + YES in BOOKS (was CHANGE) adds a song.",
+      "Trig keys pick the book in BOOKS and the setlist in SETLSTS; while a setlist plays, the main screen shows it and CUE + YES picks the next song.",
+      "A project comes back into its setlist after LOAD, RELOAD or a power cycle, and into pattern mode if you left the setlist for it.",
+      "Book 1 is no longer overwritten after USB DISK MODE or a power cycle, and SAVE TO NEW copies every book and setlist."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-11-18",
     "changes": [

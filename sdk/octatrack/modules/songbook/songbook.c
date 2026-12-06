@@ -32,6 +32,14 @@
 #define K_LEFT 0x34
 #define K_FUNC 0x2d
 #define K_PATTERN 0x2e
+#define K_CUE 0x2a
+#define K_YES 0x31
+#define K_NO 0x32
+#define K_UP 0x33
+#define K_DOWN 0x20
+#define K_PLAY 0x28
+#define K_STOP 0x27
+#define K_REC 0x29
 
 #define BOOKS 16u
 #define SLOTS 8u
@@ -59,6 +67,8 @@
 #define DRAW_CHANGE 0x40036e18u      /* draws ARR > CHANGE's list into its open window (stock: once, when it opens) */
 #define ARR_STATE 0x800066a0u        /* the arranger's run state: 1 playing, 2 held by STOP; select_arr refuses unless 0 */
 #define ARR_RESET 0x4009ae48u        /* stock's arranger reset, run at start-up and for each new project (0x40025af2) */
+#define CUR_NAME 0x100f8378u         /* the project in use, as projdir() builds on it */
+#define JOB_NAME 0x460bdec1u         /* the project a LOAD job loads (from the LOAD request, 0x40023b68) */
 #define SELECT_ARR 0x400a03a0u       /* select_arr(n): stock's choice of arrangement n (index, pointer, playback reset) */
 #define INDEX 0x100b14d1u            /* the arrangement chosen, 0-7 */
 #define ARR_MODE 0x460d1aecu         /* arranger mode on (FUNC + PATTERN) */
@@ -67,6 +77,15 @@
 #define ARR_MODE_ON 0x4005200cu      /* stock's switch into arranger mode (FUNC + PATTERN's, 0x4006103e); nothing if on */
 #define LIST_TOP 0x400c0ba0u         /* ARR > CHANGE: the first row shown */
 #define LIST_CURSOR 0x400c0ba4u      /* ARR > CHANGE: the cursor's row (stock opens the list with it on the choice) */
+#define POST_EVENT 0x40000c3cu      /* post(queue, token): an event to a task's queue */
+#define UI_QUEUE 0x460d17aeu        /* the UI task's queue */
+#define ARR_EVENT 0x400c0c41u       /* the token stock posts as the arranger takes a chain (0x4004a834): the rows drawn again */
+#define STEP 0x800065b2u            /* stock's step counter (u16): +1 a step, set back to the start offset at every pattern
+                                     * start, the same pattern again too (0x400a422c, 0x400a4834) */
+#define COUNT_RESET 0x400a539cu     /* stock's trig-condition pass counters (0x46107918) reset, -1 all: START's (0x400a12b8) */
+#define CHAIN 0x80006694u           /* stock's CHAIN: the slot the arranger moves to past its last row, -1 none (0x4004a7e2) */
+#define KEYS 0x46c7d8deu            /* each key code's routed press handler, 0x18 apart (as arr-rows reads it) */
+#define MAIN_YES 0x4005e4c8u        /* YES's handler on the main screen (measured under ot_emu: menu 0x4003395c, editor 0x40058f34) */
 #define LIST_CHOICE 0x400c0ba8u      /* ARR > CHANGE: the arrangement under the cursor, as YES selects it (0x400612b4) */
 
 #define REC_MAGIC 0x41534231u        /* "ASB1" */
@@ -100,10 +119,26 @@ static void wr8(uint32_t a, uint32_t v) { *(volatile uint8_t *)a = (uint8_t)v; }
 static uint32_t rd32(uint32_t a) { return (uint32_t)rd8(a) << 24 | (uint32_t)rd8(a + 1) << 16 | (uint32_t)rd8(a + 2) << 8 | rd8(a + 3); }
 static void wr32(uint32_t a, uint32_t v) { wr8(a, v >> 24); wr8(a + 1, v >> 16); wr8(a + 2, v >> 8); wr8(a + 3, v); }
 
-#define MAGIC 0x41535332u /* "ASS2": card builds do not zero .bss */
+#define MAGIC 0x41535335u /* "ASS5": card builds do not zero .bss; the size beside it catches a layout change */
+
+/* Setlists: 16 of up to 16 songs, each a book, its slot and the name it had (arrlists.work). */
+#define LISTS 16u
+#define LIST_LEN 16u
+#define NAME_LEN 16u
+struct sl_entry { uint8_t book, slot; char name[NAME_LEN]; };
+struct sl_lists {
+    uint8_t magic[4];        /* "ASL2" ("ASSL": the same without the names, still read) */
+    uint8_t open;            /* the setlist CUE + YES adds to, 0 = 1 */
+    uint8_t reserved[3];
+    uint8_t count[LISTS];
+    struct sl_entry e[LISTS][LIST_LEN];
+    char name[LISTS][16];    /* stock's name editor's (15 characters and its end); empty: "SETLIST n" */
+};
+#define LISTS_V1_BYTES (8u + LISTS + LISTS * LIST_LEN * sizeof (struct sl_entry))
 
 struct as_state {
     uint32_t magic;
+    uint32_t size;           /* sizeof (struct as_state) when it was set up: another layout starts afresh */
     uint8_t book;            /* the book in the slots, 0 = book 1 */
     int8_t pending;          /* the book a posted write job loads, -1 none */
     uint8_t failed;          /* the card task could not finish a switch: the UI task says so */
@@ -125,12 +160,68 @@ struct as_state {
     uint8_t loading;         /* a load or reload began: the slots hold the old book until stock's new-project step */
     uint8_t reloaded_slots;  /* that step came: stock now puts arr01-08 in the slots, and a return may follow it */
     uint8_t hush;            /* frames after a switch of ours in which the job's NOW SAFE TO EJECT! is closed */
+    uint8_t ours;            /* the card job posted is the module's own (its NOW SAFE TO EJECT! is closed) */
     int8_t restore_rc;       /* the last answer to posting the return after a load, for the diagnostic word */
     uint8_t loads, reloads;  /* project loads and reloads seen, for the diagnostic word */
-    uint8_t load_read;       /* a LOAD began: the new project's arrbook.work still to be read (ev_banks_loaded) */
-    uint8_t load_posted;
-    uint8_t reloading;       /* RELOAD read the (same) project's arrbook.work already: a later ev_banks_load keeps it */
+    uint8_t new_check;       /* stock's new-project step came outside a load: which book the slots hold is decided once
+                              * stock's job is done (new_resolve), by whether the slots changed */
+    uint8_t new_posted;
+    uint8_t verify;          /* installed with slots that no longer match the record: book_check decides the book */
+    uint32_t new_sum;        /* the slots' fingerprint at that step, before stock touched them */
+    char dir[244];           /* the project directory the module's files were last written to: another one, outside a
+                              * load, is SAVE TO NEW's copy, which gets the module's files too */
     uint8_t place[24];       /* arrbook.work: magic, book, the 16 last choices */
+    struct sl_lists lists;   /* the setlists, as in arrlists.work once lists_dirty is 0 */
+    uint8_t lists_dirty;     /* changed since written: the card task writes them with the next sync */
+    uint8_t lists_unread;    /* installed into an open project: arrlists.work not read yet (the next card job reads it) */
+    uint8_t lists_req;       /* a card job posted only to read them */
+    uint8_t reread_posted;
+    uint8_t reread;          /* installed while a setlist played (the record says so): slots 7 and 8 hold its songs, not
+                              * the book's; the next card job reads the book again and writes none of it */
+    uint8_t cue_down;        /* CUE held: YES adds to the setlist, LEFT/RIGHT move an arrangement in the book */
+    uint8_t cue_yes;         /* a YES taken with CUE: its release is ours too */
+    char msg[24];            /* the text of the module's last message box (stock may draw it again later) */
+    uint8_t page;            /* the SETLSTS page is open (the Arranger menu's CHAIN item, replaced) */
+    uint8_t page_gone;       /* frames the main screen's keys were in front with the page open */
+    uint8_t page_cur, page_top;  /* its cursor (a song of the open setlist) and the first song shown */
+    uint16_t trig_held;      /* frames since the last trig key press */
+    uint8_t trig_alone;      /* the trig just pressed was the only one held */
+    uint8_t page_seen;       /* the song playing when the page last looked: the cursor follows a change */
+    uint8_t page_play;       /* a FUNC + PLAY taken on the page: PLAY's release is ours too */
+    uint8_t page_stop;       /* a FUNC + STOP taken on the page: STOP's release is ours too */
+    uint8_t clip_n;          /* songs copied on the page (FUNC + REC one, CUE + FUNC + REC the setlist), 0 none */
+    struct sl_entry clip[LIST_LEN];
+    /* A setlist playing: its songs in the module's memory, two of them at a time in slots 7 and 8 (SL_A, SL_B), the
+     * next one chained by stock's own CHAIN. The book's other slots stay; its files are not written meanwhile. */
+    int8_t sl_req;           /* YES on the page: the song to start from, for the card job; -1 none */
+    uint8_t sl_active;       /* the slots hold setlist songs */
+    uint8_t sl_go;           /* loaded: the UI task selects the first song and sets the chain */
+    uint8_t sl_end;          /* ending: the card job writes edited songs back and reads the book again */
+    int8_t sl_restart;       /* YES on the page while one plays: after ending, start again from this song; -1 none */
+    uint8_t sl_n, sl_cur;    /* its songs, and the one playing (or chosen) */
+    uint8_t sl_list;         /* the setlist playing (0 = 1) */
+    uint8_t foreign;         /* times a setlist slot held something other than its song when it was taken back */
+    int8_t resume;           /* a load of a project left in a setlist: that setlist (0 = 1), started again once the load is
+                              * done; -1 none */
+    uint8_t resume_cur;      /* and the song it was on */
+    uint8_t rec7;            /* the record's setlist byte as this copy found it (a power cycle's: the song it was on) */
+    uint8_t boot_place;      /* a power cycle in a setlist (no load hook comes): the next card job reads arrbook.work */
+    uint8_t load_read;       /* a load began: the new project's arrbook.work and arrlists.work still to be read */
+    uint8_t load_posted;
+    uint8_t cnt_arm;         /* a setlist song handed over: its pass counters reset at its first step */
+    uint16_t cnt_step;       /* stock's step counter as last seen while armed */
+    uint8_t go_tries;        /* frames stock refused a setlist's first song */
+    uint32_t page_keys[2];   /* keys whose press the SETLSTS page took: their releases are its too */
+    uint8_t reloading;       /* RELOAD read the (same) project's files already: a later ev_banks_load keeps that */
+    uint8_t peek;            /* CUE + YES on the main screen: the playing setlist shown while CUE is held */
+    uint8_t peek_cur;        /* there, the cursor (UP/DOWN) */
+    uint8_t peek_next;       /* and the song marked to come next ('>'; a further YES moves it to the cursor); 0xff none */
+    uint8_t cue_main;        /* CUE went down on the main screen (stock routes YES elsewhere once CUE is held) */
+    uint8_t sl_cur_slot;     /* the slot that song is in (SL_A or SL_B) */
+    uint8_t song_at[2];      /* the song in SL_A, SL_B; 0xff none */
+    uint16_t sl_edited;      /* songs changed while they played: written to their own files at the end */
+    struct sl_entry sl_e[LIST_LEN];
+    uint8_t songs[LIST_LEN][BLOCK];
     uint16_t ticks;
     char path[260];
     char path2[260];
@@ -140,7 +231,7 @@ struct as_state {
 static struct as_state st;
 /* The last four project events, newest lowest (the diagnostic word's top half): 1 load begins, 2 load done, 3 reload
  * done, 4 save done, 5 arrbook read (then its book), 6 arrbook missing, 7 return posted, 8 refused, 9 switch done,
- * A write without a switch, B nothing to return to, C arranger mode went on, D it went off, E a new project,
+ * A write without a switch, B a setlist slot no longer held its song (not taken back), C arranger mode went on, D it went off, E a new project,
  * F the install handler fell back to book 1. */
 static uint32_t evlog;
 static void ev(unsigned code)
@@ -157,11 +248,13 @@ void as_host_keep_memory(void) { saved_st = st; }     /* another build runs a tr
 void as_host_back_memory(void) { st = saved_st; }     /* ... and this one comes back with its memory as it was */
 #endif
 
+static void title_follow(const struct as_state *s);
+
 static void load_read(struct as_state *s);
-/* A LOAD of a project other than the one in use: stock's load job's record names it (0x460bdec1, from the LOAD request
- * 0x40023b68) while the project name projdir() builds on (0x100f8378) still names the last one. */
-#define CUR_NAME 0x100f8378u
-#define JOB_NAME 0x460bdec1u
+static int post_write(void);
+static int our_post(struct as_state *s) { int rc = post_write(); if (rc >= 0) s->ours = 1; return rc; }
+/* A LOAD of a project other than the one in use: stock's project name still names the last one until the load is over,
+ * the load job's record the new one (the developer's MKI, 24 November 2026). */
 static int loading_other(void)
 {
     for (uint32_t i = 0; i < 256u; ++i) {
@@ -171,24 +264,37 @@ static int loading_other(void)
     }
     return 0;
 }
+static char *put_text(char *t, const char *x);
+static char *put_num(char *t, unsigned n);
+static char *list_title(const struct as_state *s, char *t, unsigned l);
 static struct as_state *ready(void)
 {
     struct as_state *s = st_at;
-    if (s->magic == MAGIC) return s;
+    if (s->magic == MAGIC && s->size == sizeof *s) return s;
     uint8_t *p = (uint8_t *)s;
     for (unsigned i = 0; i < sizeof *s; ++i) p[i] = 0;
     s->magic = MAGIC;
+    s->size = sizeof *s;
     s->pending = -1;
     evlog = rd32(RECORD + 16);                           /* the events before a power cycle */
     s->restore = -1;
+    s->sl_req = -1;
+    s->sl_restart = -1;
+    s->resume = -1;
+    s->rec7 = rd8(RECORD + 7);                           /* before this copy writes the record: a power cycle's song */
+    s->lists_unread = 1;                                 /* a project may be open already: its setlists not read */
     s->mode_pref = rd32(ARR_MODE) ? 1 : 0;
     s->since_hook = 4000;
+    s->trig_held = 0xffffu;
+    title_follow(s);
     return s;
 }
 
 /* ---------------------------------------------------------------- stock calls */
 #ifdef AS_HOST
 static int post_write(void) { return host_post_write(); }
+void host_post_event(void);
+static void post_event(void) { host_post_event(); }
 static const char *projdir(void) { return host_projdir(); }
 static void clear_arr(unsigned slot) { host_clear_arr(slot); }
 static void message(const char *t) { host_message(t); }
@@ -204,6 +310,8 @@ static void arr_apply(int on) { host_arr_apply(on); }
 static int select_arr(unsigned n) { return host_select_arr(n); }
 void host_arr_reset(void);
 static void arr_reset(void) { host_arr_reset(); }
+void host_count_reset(void);
+static void count_reset(void) { host_count_reset(); }
 static int stock_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4) { return host_stock_writer(a1, a2, a3, a4); }
 static int arr_write(struct as_state *s, unsigned slot) { return host_arr_write(s->path, slot) >= 0; }
 static int open_read(struct as_state *s) { return host_open_read(s->path); }
@@ -211,10 +319,11 @@ static int file_exists(struct as_state *s) { return host_exists(s->path); }
 static int read_slot(struct as_state *s, unsigned slot) { return host_read_slot(s->path, slot) > 0; }
 static void close_read(struct as_state *s) { (void)s; }
 static int copy_file(struct as_state *s) { return host_copy(s->path2, s->path); }
-static int put_place(struct as_state *s) { return host_put(s->path, s->place, sizeof s->place); }
-static int get_place(struct as_state *s) { return host_get(s->path, s->place, sizeof s->place); }
+static int put_data(struct as_state *s, const void *p, unsigned n) { return host_put(s->path, p, n); }
+static int get_data(struct as_state *s, void *p, unsigned n) { return host_get(s->path, p, n); }
 #else
 static int post_write(void) { return ((int (*)(int))POST_WRITE)(0); }
+static void post_event(void) { ((void (*)(uint32_t, uint32_t))POST_EVENT)(UI_QUEUE, ARR_EVENT); }
 static const char *projdir(void) { return ((const char *(*)(int, int))PROJDIR)(0, 0); }
 static void clear_arr(unsigned slot) { ((void (*)(int))CLEAR_ARR)((int)slot); }
 static void message(const char *t) { ((void (*)(const char *, int))MESSAGE)(t, 0x30); }
@@ -223,6 +332,8 @@ static void arr_mode_on(void) { ((void (*)(void))ARR_MODE_ON)(); }
 static void close_message(void) { ((void (*)(void))MESSAGE_CLOSE)(); }
 static int select_arr(unsigned n) { return ((int (*)(int))SELECT_ARR)((int)n); }
 static void arr_reset(void) { ((void (*)(void))ARR_RESET)(); }
+void as_count_reset(void);                                 /* below: stock's reset, all tracks, interrupts masked as stock calls it */
+static void count_reset(void) { as_count_reset(); }
 static void arr_apply(int on) { ((void (*)(int))ARR_MODE_APPLY)(on); }
 int as_stock_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4); /* below: stock's writer, entered past the site */
 static int stock_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4) { return as_stock_writer(a1, a2, a3, a4); }
@@ -232,17 +343,17 @@ static int f_open(struct as_state *s, const char *mode) { return ((f_open_t *)F_
 static int f_close(struct as_state *s) { return ((int (*)(void *))F_CLOSE)(s->fo); }
 typedef int f_io_t(void *, void *, unsigned);
 
-/* s->place to s->path / from it, through the module's own buffer. 1 when done. */
-static int put_place(struct as_state *s)
+/* n bytes to s->path / from it, through the module's own buffer. 1 when done. */
+static int put_data(struct as_state *s, const void *p, unsigned n)
 {
     if (f_open(s, "w") < 0) return 0;
-    int ok = ((f_io_t *)F_WRITE)(s->fo, s->place, sizeof s->place) == 1;
+    int ok = ((f_io_t *)F_WRITE)(s->fo, (void *)p, n) == 1;
     return f_close(s) >= 0 && ok;
 }
-static int get_place(struct as_state *s)
+static int get_data(struct as_state *s, void *p, unsigned n)
 {
     if (f_open(s, "r") < 0) return 0;
-    int ok = ((f_io_t *)F_READ)(s->fo, s->place, sizeof s->place) == 1;
+    int ok = ((f_io_t *)F_READ)(s->fo, p, n) == 1;
     f_close(s);
     return ok;
 }
@@ -270,9 +381,8 @@ static int copy_file(struct as_state *s)
 
 /* ---------------------------------------------------------------- the files */
 /* "<project>/arr<NN>.<ext>": NN is 1-128 (two digits at least, as stock's arr01). */
-static void arr_path(char *out, unsigned number, const char *ext)
+static void arr_path_in(char *out, const char *dir, unsigned number, const char *ext)
 {
-    const char *dir = projdir();
     char *t = out;
     while (*dir && t < out + 240) *t++ = *dir++;
     *t++ = '/'; *t++ = 'a'; *t++ = 'r'; *t++ = 'r';
@@ -283,20 +393,24 @@ static void arr_path(char *out, unsigned number, const char *ext)
     while (*ext) *t++ = *ext++;
     *t = 0;
 }
+static void arr_path(char *out, unsigned number, const char *ext) { arr_path_in(out, projdir(), number, ext); }
 
 static unsigned arr_number(unsigned book, unsigned slot) { return book * SLOTS + slot + 1; }
 
-/* "<project>/arrbook.<ext>": where the project was left, so a load comes back to it. */
-static void place_path(char *out, const char *ext)
+/* "<project>/<name>.<ext>": arrbook (where the project was left, so a load comes back to it), arrlists (the setlists). */
+static void project_file_in(char *out, const char *dir, const char *name, const char *ext)
 {
-    const char *dir = projdir();
     char *t = out;
     while (*dir && t < out + 240) *t++ = *dir++;
-    const char *name = "/arrbook.";
+    *t++ = '/';
     while (*name) *t++ = *name++;
+    *t++ = '.';
     while (*ext) *t++ = *ext++;
     *t = 0;
 }
+static void project_file(char *out, const char *name, const char *ext) { project_file_in(out, projdir(), name, ext); }
+static void place_path(char *out, const char *ext) { project_file(out, "arrbook", ext); }
+static void lists_path(char *out, const char *ext) { project_file(out, "arrlists", ext); }
 
 static void write_place(struct as_state *s)
 {
@@ -304,20 +418,31 @@ static void write_place(struct as_state *s)
     s->place[4] = s->book;
     for (unsigned b = 0; b < BOOKS; ++b) s->place[5 + b] = s->last[b];
     s->place[21] = s->mode_pref;                         /* not stock's flag: LOAD clears it before its own save */
+    s->place[22] = (uint8_t)(s->sl_active && s->mode_pref ? 0x80u | s->sl_list : 0u);   /* a setlist, so a load comes back
+                                                                                   * into it; not one left for pattern mode */
+    s->place[23] = s->sl_cur;
     place_path(s->path, "work");
-    put_place(s);
+    put_data(s, s->place, sizeof s->place);
 }
 
 /* arrbook.work into the memory of choices: the book the project was left on, or -1 when it has none. */
 static int read_place(struct as_state *s)
 {
+    s->resume = -1;
     place_path(s->path, "work");
-    if (!get_place(s)) { ev(6); return -1; }
+    if (!get_data(s, s->place, sizeof s->place)) { ev(6); return -1; }
     ev(5); ev(s->place[4]);
     if (s->place[0] != 'A' || s->place[1] != 'S' || s->place[2] != 'B' || s->place[3] != 'P'
         || s->place[4] >= BOOKS) return -1;
     for (unsigned b = 0; b < BOOKS; ++b) s->last[b] = (uint8_t)(s->place[5 + b] & 7u);
     s->mode_on = s->place[21] == 1;
+    s->resume = (int8_t)(s->place[22] & 0x80u ? s->place[22] & 15u : -1);
+    s->resume_cur = (uint8_t)(s->place[23] & 15u);
+    /* After a power cycle the record knows the song it was on: the file only the song a setlist started on (a song
+     * change writes no file while playing). */
+    if (s->resume >= 0 && (s->rec7 & 0x80u)) s->resume_cur = (uint8_t)(s->rec7 & 15u);
+    if ((s->rec7 & 0xc0u) == 0xc0u) { s->resume = -1; s->mode_on = 0; }   /* left for pattern mode, then a power cycle */
+    s->rec7 = 0;
     s->mode_pref = s->mode_on;
     return s->place[4];
 }
@@ -338,14 +463,26 @@ static void remember(struct as_state *s)
     wr8(RECORD + 4, s->book);
     wr8(RECORD + 5, s->backup);
     wr8(RECORD + 6, s->damaged);                         /* a book read only in part: kept through a reload (#1737) */
+    /* Byte 7 (slots 7 and 8 hold setlist songs) is set and cleared only by slots_foreign(). */
     wr32(RECORD + 8, slots_sum());
 }
+
+/* Slots 7 and 8 hold setlist copies (the record's byte 7): nothing writes them to a book's files then, whatever asked
+ * (a mid-load save of the last project, a book switch, stock's writer with its mask). The owner's review of #2431. */
+static int lent(void) { return (rd8(RECORD + 7) & 0x80u) != 0; }
+static uint32_t lend_mask(uint32_t a2) { return lent() ? a2 & ~0xc0u : a2; }
+
+/* The book's own names of arrangements 7 and 8 while a setlist borrows their slots: ARR > BOOKS shows these, not the
+ * setlist's copies (the developer's MKI, 1 December 2026). Taken as the setlist starts (lend()). */
+char as_own_names[2][17];
+uint8_t as_own_ok;
 
 /* The 8 slots to a book's 8 files (book 0: book 1's backup, arr01.bak .. arr08.bak). 1 when all were written. */
 static int write_book(struct as_state *s, unsigned book)
 {
     int ok = 1;
     for (unsigned n = 0; n < SLOTS; ++n) {
+        if (n >= 6u && lent()) continue;                 /* setlist copies: never a book's arrangements 7 and 8 */
         arr_path(s->path, arr_number(book, n), book ? "work" : "bak");
         ok &= arr_write(s, n);
     }
@@ -404,39 +541,713 @@ static int write_changed(struct as_state *s, unsigned book)
 {
     int ok = 1;
     for (unsigned n = 0; n < SLOTS; ++n) if (rd8(CHANGED) >> n & 1) {
+        if (n >= 6u && lent()) continue;                 /* setlist copies: never a book's arrangements 7 and 8 */
         arr_path(s->path, arr_number(book, n), "work");
         ok &= arr_write(s, n);
     }
     return ok;
 }
 
+/* ---------------------------------------------------------------- setlists */
+/* An entry copied byte by byte: a struct assignment can compile to a call of memcpy, which the module has not got. */
+static void entry_copy(struct sl_entry *to, const struct sl_entry *from)
+{
+    const uint8_t *f = (const uint8_t *)from;
+    uint8_t *t = (uint8_t *)to;
+    for (unsigned i = 0; i < sizeof *to; ++i) t[i] = f[i];
+}
+
+static void sl_clear(struct as_state *s)
+{
+    uint8_t *p = (uint8_t *)&s->lists;
+    for (unsigned i = 0; i < sizeof s->lists; ++i) p[i] = 0;
+    s->lists_dirty = 0;
+    s->lists_unread = 0;
+}
+
+/* A slot's name, as stock's list shows it ("%.16s" of the block's first bytes). */
+static void slot_name(char *out, unsigned slot)
+{
+    for (unsigned i = 0; i < NAME_LEN; ++i) out[i] = (char)rd8(WORKING + slot * BLOCK + i);
+}
+
+/* The arrangement at slot of book, added at the end of the open setlist: its position (1-16), 0 when full. */
+static unsigned sl_add(struct as_state *s, unsigned book, unsigned slot)
+{
+    unsigned l = s->lists.open, n = s->lists.count[l];
+    if (n >= LIST_LEN) return 0;
+    struct sl_entry *e = &s->lists.e[l][n];
+    e->book = (uint8_t)book;
+    e->slot = (uint8_t)slot;
+    slot_name(e->name, slot);
+    s->lists.count[l] = (uint8_t)(n + 1);
+    s->lists_dirty = 1;
+    return n + 1;
+}
+
+/* Two arrangements of a book changed places: every setlist keeps pointing at the same songs. */
+static void sl_swapped(struct as_state *s, unsigned book, unsigned a, unsigned b)
+{
+    for (unsigned l = 0; l < LISTS; ++l) for (unsigned i = 0; i < s->lists.count[l]; ++i) {
+        struct sl_entry *e = &s->lists.e[l][i];
+        if (e->book != book) continue;
+        if (e->slot == a) { e->slot = (uint8_t)b; s->lists_dirty = 1; }
+        else if (e->slot == b) { e->slot = (uint8_t)a; s->lists_dirty = 1; }
+    }
+}
+
+/* Song i of setlist l one place up (dir -1) or down: its new place. */
+static unsigned sl_move(struct as_state *s, unsigned l, unsigned i, int dir)
+{
+    int j = (int)i + dir;
+    if (j < 0 || j >= (int)s->lists.count[l]) return i;
+    struct sl_entry t;
+    entry_copy(&t, &s->lists.e[l][i]);
+    entry_copy(&s->lists.e[l][i], &s->lists.e[l][j]);
+    entry_copy(&s->lists.e[l][j], &t);
+    s->lists_dirty = 1;
+    return (unsigned)j;
+}
+
+/* Song i out of setlist l; the arrangement itself stays in its book. */
+static void sl_remove(struct as_state *s, unsigned l, unsigned i)
+{
+    unsigned n = s->lists.count[l];
+    if (i >= n) return;
+    for (unsigned k = i; k + 1 < n; ++k) entry_copy(&s->lists.e[l][k], &s->lists.e[l][k + 1]);
+    s->lists.count[l] = (uint8_t)(n - 1);
+    s->lists_dirty = 1;
+}
+
+/* The book in the slots: its songs' names as they are now (a rename shows in the setlists). */
+static void sl_names(struct as_state *s)
+{
+    char name[NAME_LEN];
+    for (unsigned l = 0; l < LISTS; ++l) for (unsigned i = 0; i < s->lists.count[l]; ++i) {
+        struct sl_entry *e = &s->lists.e[l][i];
+        if (e->book != s->book) continue;
+        slot_name(name, e->slot);
+        for (unsigned k = 0; k < NAME_LEN; ++k) if (e->name[k] != name[k]) { e->name[k] = name[k]; s->lists_dirty = 1; }
+    }
+}
+
+/* arrlists.work, in the card task: written when changed; read on a load (empty when missing or not ours). */
+static void write_lists(struct as_state *s)
+{
+    if (!s->lists_dirty) return;
+    s->lists.magic[0] = 'A'; s->lists.magic[1] = 'S'; s->lists.magic[2] = 'L'; s->lists.magic[3] = '2';
+    lists_path(s->path, "work");
+    if (put_data(s, &s->lists, sizeof s->lists)) s->lists_dirty = 0;
+}
+static void read_lists(struct as_state *s)
+{
+    lists_path(s->path, "work");
+    int ok = get_data(s, &s->lists, sizeof s->lists)
+        && s->lists.magic[0] == 'A' && s->lists.magic[1] == 'S' && s->lists.magic[2] == 'L' && s->lists.magic[3] == '2';
+    if (!ok) {                                            /* the first format, without names */
+        ok = get_data(s, &s->lists, LISTS_V1_BYTES)
+            && s->lists.magic[0] == 'A' && s->lists.magic[1] == 'S' && s->lists.magic[2] == 'S' && s->lists.magic[3] == 'L';
+        for (unsigned l = 0; l < LISTS; ++l) for (unsigned i = 0; i < 16u; ++i) s->lists.name[l][i] = 0;
+    }
+    ok = ok && s->lists.open < LISTS;
+    for (unsigned l = 0; ok && l < LISTS; ++l) s->lists.name[l][15] = 0;
+    for (unsigned l = 0; ok && l < LISTS; ++l) {
+        if (s->lists.count[l] > LIST_LEN) ok = 0;
+        for (unsigned i = 0; ok && i < s->lists.count[l]; ++i)
+            if (s->lists.e[l][i].book >= BOOKS || s->lists.e[l][i].slot >= SLOTS) ok = 0;
+    }
+    if (!ok) sl_clear(s);
+    s->lists_dirty = 0;
+    s->lists_unread = 0;
+}
+
+/* ---------------------------------------------------------------- a setlist playing */
+/* The battery record's byte 7: slots 7 and 8 hold setlist songs (bit 7) and the song playing (bits 0-3). Set when a
+ * setlist starts and at each song; cleared only once the book has been read back into its slots from its files. While
+ * it is set and no setlist is playing in this copy's memory (a power cycle, a reinstall, a load), every card job first
+ * reads the book back and writes none of it: the slots were written into book 1's arr07/arr08 after a power cycle on
+ * the developer's MKI (23 November 2026). */
+/* Bit 6: the musician left arranger mode (FUNC + PATTERN) while the setlist had the slots; a power cycle then comes back
+ * in pattern mode, the book given back, not into the setlist (the developer's MKI, 6 December 2026). */
+static void slots_foreign(int on, unsigned cur)
+{
+    wr8(RECORD + 7, (uint8_t)(on ? 0x80u | (rd8(RECORD + 7) & 0x40u) | (cur & 15u) : 0u));
+}
+static int slots_are_foreign(void) { return (rd8(RECORD + 7) & 0x80u) != 0; }
+#define SL_A 6u
+#define SL_B 7u
+static uint32_t work_at(unsigned slot) { return WORKING + slot * BLOCK; }
+static void block_from_slot(uint8_t *to, unsigned slot) { for (uint32_t i = 0; i < BLOCK; ++i) to[i] = rd8(work_at(slot) + i); }
+static void block_to_slot(unsigned slot, const uint8_t *from) { for (uint32_t i = 0; i < BLOCK; ++i) wr8(work_at(slot) + i, from[i]); }
+
+
+/* The chain row's text: stock's two arranger-row drawings take their format from here instead of "CHAIN ARR. %d"
+ * (manifest.py's SymbolRefs on their pea operands, 0x40048eb8 and 0x400496e6): the name of what is in the slot the chain
+ * names (">SONG BRAVO"). The module's own buffer: writing into a declared stock change made the loader's check of its
+ * bytes fail, and every later install was refused as busy until a power cycle (the developer's MKI, 23 November 2026).
+ * It is a format string, so a % in a name becomes a space; stock's own text and its shared "%d" stay untouched. */
+char as_chain_text[16];
+/* The arranger position drawn right of the name on the main screen (row:bar:beat, stock's "%d:%d:%d", 0x400b45a3, printed
+ * by 0x40045940; manifest.py's SymbolRef on its pea operand): none while a setlist plays in arranger mode, so the name has
+ * the room (the developer, 29 November 2026). */
+char as_count_fmt[10] = "%d:%d:%d";
+static void count_follow(const struct as_state *s)
+{
+    static const char stock[10] = "%d:%d:%d";
+    int hide = s->sl_active && rd32(ARR_MODE);
+    for (unsigned i = 0; i < sizeof stock; ++i) as_count_fmt[i] = hide ? 0 : stock[i];
+}
+/* The arranger's name bar on the main screen (0x4003ced4): stock fills x 45-88 and fits the name into 37 px, the position
+ * taking 90-116. While a setlist plays the position is left out, and the name runs to the bar's end (the developer, 29
+ * November 2026). These stand in for stock's fill 0x40012254 and fit 0x40012f88 at their calls (manifest.py). */
+typedef int (*fill6)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+typedef int (*fit3)(uint32_t, uint32_t, uint32_t);
+int as_pos_fill(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
+{
+    if (!as_count_fmt[0]) return 0;
+#ifdef AS_HOST
+    (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return 0;
+#else
+    return ((fill6)0x40012254u)(a, b, c, d, e, f);
+#endif
+}
+int as_head_fill(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
+{
+    if (!as_count_fmt[0] && d == 0x58u) d = 0x74u;
+#ifdef AS_HOST
+    (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return 0;
+#else
+    return ((fill6)0x40012254u)(a, b, c, d, e, f);
+#endif
+}
+/* The name's text (stock 0x40012bd8: font, surface, x, y, at most so many letters, text): 16 letters, not 11. */
+int as_head_text(uint32_t font, uint32_t surface, uint32_t x, uint32_t y, uint32_t most, uint32_t text)
+{
+    if (!as_count_fmt[0] && most == 0xbu) most = 16u;
+#ifdef AS_HOST
+    (void)font; (void)surface; (void)x; (void)y; (void)most; (void)text; return 0;
+#else
+    return ((fill6)0x40012bd8u)(font, surface, x, y, most, text);
+#endif
+}
+/* A row of ARR > BOOKS (stock's list, 0x40036e18: "%c%d:%s" of its mark, number and the slot's name, through
+ * 0x40013904): rows 7 and 8 name the book's own arrangements while a setlist borrows their slots. */
+#ifdef AS_HOST
+uint32_t host_row_name;
+#endif
+int as_list_row(uint32_t font, uint32_t win, uint32_t a2, uint32_t y, uint32_t a4, uint32_t a5, uint32_t lead, uint32_t fmt,
+                uint32_t mark, uint32_t number, uint32_t name)
+{
+    if (as_own_ok && lent()) {
+        if (name == work_at(SL_A)) name = (uint32_t)(uintptr_t)as_own_names[0];
+        else if (name == work_at(SL_B)) name = (uint32_t)(uintptr_t)as_own_names[1];
+    }
+#ifdef AS_HOST
+    (void)font; (void)win; (void)a2; (void)y; (void)a4; (void)a5; (void)lead; (void)fmt; (void)mark; (void)number;
+    host_row_name = name;
+    return 0;
+#else
+    return ((int (*)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t,
+                     uint32_t))0x40013904u)(font, win, a2, y, a4, a5, lead, fmt, mark, number, name);
+#endif
+}
+int as_head_fit(uint32_t font, uint32_t width, uint32_t text)
+{
+    if (!as_count_fmt[0] && width == 0x25u) width = 0x74u - 0x34u;
+#ifdef AS_HOST
+    (void)font; (void)text; return (int)width;
+#else
+    return ((fit3)0x40012f88u)(font, width, text);
+#endif
+}
+
+/* The Arranger menu's title (stock: "ARR %d:%s" of its index + 1 and the name, 0x40057f1c): manifest.py's SymbolRefs
+ * point its index byte and its format here. A single arrangement: "ARR B2:3:NAME" (book, arrangement, name). A setlist:
+ * "STL:GIG IN:2:NAME" (its name, cut as far as the song's name needs the room but never under 7 characters, then the
+ * song's name cut instead; the song's place; its name). At most
+ * TITLE_MAX characters, the width of the menu's title bar. A % in a name becomes a space: this is a format. */
+#define TITLE_MAX 26u
+uint8_t as_title_index;
+char as_title_fmt[32];
+static void title_follow(const struct as_state *s)
+{
+    char *t = as_title_fmt;
+    if (!s->sl_active) {
+        t = put_text(t, "ARR B");                         /* "ARR B12:8:" and 16 letters: 26 at most */
+        t = put_num(t, s->book + 1u);
+        *t++ = ':';
+        as_title_index = (uint8_t)rd8(0x80000005u);
+    } else {
+        unsigned song = 0, slot = s->sl_cur_slot;
+        while (song < NAME_LEN && rd8(WORKING + slot * BLOCK + song)) ++song;
+        unsigned place = s->sl_cur + 1u >= 10u ? 2u : 1u, used = 4u + 1u + place + 1u + song;   /* "STL:" ":" n ":" */
+        unsigned room = TITLE_MAX > used ? TITLE_MAX - used : 0;
+        char name[16], *e = list_title(s, name, s->sl_list);
+        unsigned k = (unsigned)(e - name);
+        if (k > 15u) k = 15u;
+        unsigned keep = k < 7u ? k : 7u;                  /* the setlist's name keeps at least 7 characters */
+        while (k > room && k > keep) --k;
+        while (k && name[k - 1] == ' ') --k;
+        t = put_text(t, "STL:");
+        for (unsigned i = 0; i < k; ++i) *t++ = name[i] == '%' ? ' ' : name[i];
+        if (k) *t++ = ':';
+        as_title_index = s->sl_cur;
+        if (k > room) {                                   /* then the song's name is cut: "%.Ns" */
+            unsigned fit = song - (k - room);
+            t = put_text(t, "%d:%.");
+            t = put_num(t, fit);
+            t = put_text(t, "s");
+            *t = 0;
+            return;
+        }
+    }
+    t = put_text(t, "%d:%s");
+    *t = 0;
+}
+static void next_text(unsigned slot)
+{
+    unsigned k = 0;
+    as_chain_text[k++] = '>';
+    for (unsigned i = 0; i < NAME_LEN && k < sizeof as_chain_text - 1u; ++i) {
+        char c = (char)rd8(work_at(slot) + i);
+        if (!c) break;
+        as_chain_text[k++] = c == '%' ? ' ' : c;
+    }
+    while (k < sizeof as_chain_text) as_chain_text[k++] = 0;
+}
+
+/* Stock's CHAIN to a slot, its row naming the song there, and the rows drawn again (the arranger draws them as it
+ * takes a chain, before the module sets the next one: the developer's MKI showed END OF ARR, 23 November 2026). */
+static void set_chain(unsigned slot)
+{
+    wr32(CHAIN, slot);
+    next_text(slot);
+    post_event();
+}
+
+/* Song k into one of the setlist's two slots: the arranger plays it from there. */
+static void put_song(struct as_state *s, unsigned which, unsigned k)
+{
+    block_to_slot(which ? SL_B : SL_A, s->songs[k]);
+    s->song_at[which] = (uint8_t)k;
+    wr8(CHANGED, (uint8_t)(rd8(CHANGED) & ~(1u << (which ? SL_B : SL_A))));
+}
+
+/* The first song from k on with rows: an empty arrangement in a setlist stopped playback until STOP (the developer's
+ * MKI, 25 November 2026), so the chain passes over it. s->sl_n when none is left. */
+static unsigned next_song(const struct as_state *s, unsigned k)
+{
+    while (k < s->sl_n && !(s->songs[k][0x12] | s->songs[k][0x13])) ++k;
+    return k;
+}
+
+/* A song leaves its slot: what was edited in it while it played is kept, to be written to its own file at the end. */
+static void take_back(struct as_state *s, unsigned which)
+{
+    unsigned k = s->song_at[which], slot = which ? SL_B : SL_A;
+    if (k >= s->sl_n) return;
+    /* Still the song put there? Its name unchanged, and not emptied while it had rows. Anything else came into the slot
+     * from elsewhere (stock reloading the slots after a load, 23 November 2026: empty arrangements taken back as edits
+     * wiped songs 2-8 of a setlist): never kept as an edit, never written. A rename during a show is not kept either. */
+    int rows_now = rd8(work_at(slot) + 0x12) << 8 | rd8(work_at(slot) + 0x13);
+    int rows_put = s->songs[k][0x12] << 8 | s->songs[k][0x13];
+    int same = 1;
+    for (unsigned i = 0; i < NAME_LEN; ++i) if (rd8(work_at(slot) + i) != s->songs[k][i]) same = 0;
+    if (!same || (rows_put && !rows_now)) { ev(0xb); ++s->foreign; return; }
+    for (uint32_t i = 0; i < BLOCK; ++i) {
+        uint8_t v = rd8(work_at(slot) + i);
+        if (v != s->songs[k][i]) { s->songs[k][i] = v; s->sl_edited |= (uint16_t)(1u << k); }
+    }
+}
+
+/* The file a setlist song lives in: arr<NN>.work, or book 1's backup while another book is in the slots. */
+static void song_path(struct as_state *s, const struct sl_entry *e, const char *ext)
+{
+    arr_path(s->path, arr_number(e->book, e->slot), ext);
+}
+
+/* Before a setlist borrows slots 7 and 8: the book's own arrangements 7 and 8 into arrNN.sl, and arrlend.work saying
+ * this project lent them. Stock alone (a trial ended by a power cycle, the module removed) saves whatever the slots hold,
+ * so the setlist's copies may land in arrNN.work; when the module gives the slots back it restores a slot from arrNN.sl
+ * only while arrNN.work still holds such a copy: the note keeps each song's fingerprint and name and the book's own two
+ * names, so work saved later in arrNN.work (a week on 0.1.0 or the stock OS) is kept (the owner's review of #2431).
+ * The note is a file of the project's own, which neither stock nor Songbook 0.1.0 writes (0.1.0 rewrites arrbook.work
+ * after a power cycle). */
+struct lend_note {
+    uint8_t magic[4];        /* "ASL2" */
+    uint8_t book, on, count, pad;
+    char own[2][NAME_LEN];   /* the book's own arrangements 7 and 8 */
+    uint32_t fp[LIST_LEN];   /* the setlist's songs: a fingerprint of each working block ... */
+    char name[LIST_LEN][NAME_LEN];   /* ... and its name */
+};
+static struct lend_note lend_buf;
+
+static uint32_t fp_bytes(const uint8_t *p)
+{
+    uint32_t h = 2166136261u;
+    for (uint32_t i = 0; i < BLOCK; ++i) h = (h ^ p[i]) * 16777619u;
+    return h;
+}
+static uint32_t fp_slot(unsigned slot)
+{
+    uint32_t h = 2166136261u;
+    for (uint32_t i = 0; i < BLOCK; ++i) h = (h ^ rd8(work_at(slot) + i)) * 16777619u;
+    return h;
+}
+static int note_read(struct as_state *s, struct lend_note *n)
+{
+    project_file(s->path, "arrlend", "work");
+    if (!get_data(s, n, sizeof *n) || n->magic[0] != 'A' || n->magic[1] != 'S' || n->magic[2] != 'L' || n->magic[3] != '2'
+        || n->book >= BOOKS || n->count > LIST_LEN) { n->on = 0; return 0; }
+    return 1;
+}
+static int note_write(struct as_state *s, const struct lend_note *n)
+{
+    project_file(s->path, "arrlend", "work");
+    return put_data(s, n, sizeof *n);
+}
+static int note_off(struct as_state *s) { lend_buf.on = 0; return note_write(s, &lend_buf); }
+
+/* Does the slot hold one of the setlist's copies (w: 0 for arrangement 7, 1 for 8)? Its exact block, or a song's name
+ * that is not the book's own name for it. */
+static int is_copy(const struct lend_note *n, unsigned slot, unsigned w)
+{
+    uint32_t h = fp_slot(slot);
+    char name[NAME_LEN];
+    for (unsigned i = 0; i < NAME_LEN; ++i) name[i] = (char)rd8(work_at(slot) + i);
+    for (unsigned k = 0; k < n->count; ++k) if (n->fp[k] == h) return 1;
+    int own = 1;
+    for (unsigned i = 0; i < NAME_LEN; ++i) if (name[i] != n->own[w][i]) own = 0;
+    if (own) return 0;
+    for (unsigned k = 0; k < n->count; ++k) {
+        int same = 1;
+        for (unsigned i = 0; i < NAME_LEN; ++i) if (name[i] != n->name[k][i]) same = 0;
+        if (same) return 1;
+    }
+    return 0;
+}
+
+/* The slots back from a setlist, after the book was read from arrNN.work: a slot still holding a setlist's copy comes
+ * from arrNN.sl, and arrNN.work is repaired; anything else in arrNN.work is kept. Then the note is cleared. */
+static int give_back(struct as_state *s)
+{
+    struct lend_note *n = &lend_buf;
+    if (!note_read(s, n) || !n->on || n->book != s->book) return 1;
+    int ok = 1;
+    for (unsigned w = 0; w < 2; ++w) {
+        unsigned slot = SL_A + w;
+        if (!is_copy(n, slot, w)) continue;
+        arr_path(s->path, arr_number(s->book, slot), "sl");
+        int r = arr_read(s, slot);
+        if (r < 0) ok = 0;
+        if (r <= 0) continue;
+        arr_path(s->path, arr_number(s->book, slot), "work");
+        ok &= arr_write(s, slot);
+    }
+    return ok && note_off(s);
+}
+
+/* A note never given back, for another book (its record lost): that book's arrangements 7 and 8 repaired in its files
+ * the same way, through slot 8, which then gets this book's own arrangement 8 back from arrNN.sl. */
+static int give_back_other(struct as_state *s, const struct lend_note *n)
+{
+    int ok = 1;
+    for (unsigned w = 0; w < 2; ++w) {
+        unsigned number = arr_number(n->book, SL_A + w);
+        arr_path(s->path, number, "work");
+        if (arr_read(s, SL_B) <= 0 || !is_copy(n, SL_B, w)) continue;
+        arr_path(s->path, number, "sl");
+        int r = arr_read(s, SL_B);
+        if (r < 0) ok = 0;
+        if (r <= 0) continue;
+        arr_path(s->path, number, "work");
+        ok &= arr_write(s, SL_B);
+        if (n->book == 0 && s->backup) { arr_path(s->path, number, "bak"); ok &= arr_write(s, SL_B); }
+    }
+    arr_path(s->path, arr_number(s->book, SL_B), "sl");
+    if (arr_read(s, SL_B) <= 0) ok = 0;
+    return ok;
+}
+
+static int lend(struct as_state *s)
+{
+    struct lend_note old;
+    note_read(s, &old);
+    int ok = 1;
+    if (old.on && old.book == s->book) ok &= give_back(s);    /* this book's own, from an earlier setlist never ended */
+    for (unsigned w = 0; w < 2; ++w) {
+        for (unsigned i = 0; i < NAME_LEN; ++i) as_own_names[w][i] = (char)rd8(work_at(w ? SL_B : SL_A) + i);
+        as_own_names[w][NAME_LEN] = 0;
+    }
+    as_own_ok = 1;
+    for (unsigned n = SL_A; n <= SL_B; ++n) { arr_path(s->path, arr_number(s->book, n), "sl"); ok &= arr_write(s, n); }
+    if (old.on && old.book != s->book) ok &= give_back_other(s, &old);
+    struct lend_note *n = &lend_buf;
+    n->magic[0] = 'A'; n->magic[1] = 'S'; n->magic[2] = 'L'; n->magic[3] = '2';
+    n->book = s->book; n->on = 1; n->count = 0; n->pad = 0;
+    for (unsigned w = 0; w < 2; ++w) for (unsigned i = 0; i < NAME_LEN; ++i) n->own[w][i] = as_own_names[w][i];
+    return ok && note_write(s, n);
+}
+
+/* The note completed once the setlist's songs are in memory: what a copy of each looks like. */
+static int lend_songs(struct as_state *s)
+{
+    struct lend_note *n = &lend_buf;
+    n->count = s->sl_n;
+    for (unsigned k = 0; k < s->sl_n; ++k) {
+        n->fp[k] = fp_bytes(s->songs[k]);
+        for (unsigned i = 0; i < NAME_LEN; ++i) n->name[k][i] = (char)s->songs[k][i];
+    }
+    return note_write(s, n);
+}
+
+/* Card task, after the book in the slots was written: the open setlist's songs into memory, the first two into
+ * SL_A and SL_B. Songs of that book come from its slots; the others from their files, through SL_B. 1 when done. */
+static int sl_load(struct as_state *s)
+{
+    unsigned l = s->lists.open, n = s->lists.count[l], start = (unsigned)s->sl_req;
+    s->sl_req = -1;
+    if (!n || start >= n) return 1;
+    int lending = !lent();
+    if (lending && !lend(s)) return 0;                     /* no backup of 7 and 8: the setlist does not start */
+    int ok = 1;
+    for (unsigned k = 0; k < n; ++k) {
+        entry_copy(&s->sl_e[k], &s->lists.e[l][k]);
+        if (s->sl_e[k].book == s->book) block_from_slot(s->songs[k], s->sl_e[k].slot);
+    }
+    for (unsigned k = 0; k < n && ok; ++k) {
+        const struct sl_entry *e = &s->sl_e[k];
+        if (e->book == s->book) continue;
+        song_path(s, e, e->book == 0 && s->backup ? "bak" : "work");
+        int r = arr_read(s, SL_B);
+        if (r == 0) clear_arr(SL_B);                          /* never saved: an empty arrangement */
+        if (r < 0) ok = 0;
+        else block_from_slot(s->songs[k], SL_B);
+    }
+    if (!ok) {                                                /* the book as it was; the setlist does not start */
+        read_book(s, s->book, "work");
+        wr8(CHANGED, 0);
+        if (lending) note_off(s);                             /* nothing lent: arrNN.work still holds 7 and 8 */
+        return 0;
+    }
+    s->sl_n = (uint8_t)n;
+    s->sl_list = (uint8_t)l;
+    if (lending) lend_songs(s);                           /* what the copies look like, should stock save them */
+    if (next_song(s, start) < n) start = next_song(s, start);   /* started on an empty song: the first with rows */
+    s->sl_cur = (uint8_t)start;
+    s->sl_cur_slot = SL_A;
+    s->sl_edited = 0;
+    s->song_at[1] = 0xff;
+    put_song(s, 0, start);
+    unsigned after = next_song(s, start + 1u);
+    if (after < n) put_song(s, 1, after);
+    s->sl_active = 1;
+    s->sl_go = 1;
+    slots_foreign(1, start);
+    return 1;
+}
+
+/* Card task, ending: songs edited while they played to their own files (read first, so their ARR SAVE copy stays),
+ * then the book back into its slots. 1 when every write and the reread succeeded. */
+static int sl_finish(struct as_state *s)
+{
+    take_back(s, 0);
+    take_back(s, 1);
+    int ok = 1;
+    for (unsigned k = 0; k < s->sl_n; ++k) if (s->sl_edited >> k & 1) {
+        const struct sl_entry *e = &s->sl_e[k];
+        int backup = e->book == 0 && s->book != 0 && s->backup;
+        song_path(s, e, backup ? "bak" : "work");
+        if (arr_read(s, SL_B) < 0) { ok = 0; continue; }     /* missing: written new */
+        block_to_slot(SL_B, s->songs[k]);
+        ok &= arr_write(s, SL_B);
+        if (backup) { song_path(s, e, "work"); ok &= arr_write(s, SL_B); }
+        if (e->book == s->book && e->slot >= SL_A) { song_path(s, e, "sl"); ok &= arr_write(s, SL_B); }
+    }
+    s->sl_active = 0;
+    s->sl_end = 0;
+    s->sl_go = 0;
+    int back = read_book(s, s->book, "work") & give_back(s);
+    ok &= back;
+    if (back) slots_foreign(0, 0);                        /* the book's own arrangements in slots 7 and 8 again */
+    wr8(CHANGED, 0);
+    wr32(CHAIN, 0xffffffffu);
+    s->redraw = 1;
+    return ok;
+}
+
 /* ---------------------------------------------------------------- the card task */
 /* Stock's arrangement writer, stepped into at its entry (the site's jmp reaches as_writer_entry below). */
+static int as_writer_(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4);
+static void new_resolve(struct as_state *s);
+
+static int same_dir(const char *a, const char *b)
+{
+    while (*a && *a == *b) { ++a; ++b; }
+    return *a == *b;
+}
+static void dir_keep(struct as_state *s)
+{
+    const char *d = projdir();
+    unsigned i = 0;
+    while (d[i] && i + 1u < sizeof s->dir) { s->dir[i] = d[i]; ++i; }
+    s->dir[i] = 0;
+}
+
+/* SAVE TO NEW: stock saves the project into a new directory and works in that one from then on; its writer saves only
+ * the book in the slots (the module's own writer, for another book). The module's other files come from the project
+ * it was saved from: the other books, book 1 as its backup keeps it while another book is in use, the setlists, and
+ * the borrowed slots' backup and note. The copies had only the book in use before (the developer's backups of 28
+ * November and 2 December 2026). The book in use is written over its copy from the slots after this. */
+static void copy_project(struct as_state *s)
+{
+    const char *old = s->dir;
+    for (unsigned n = 1; n <= BOOKS * SLOTS; ++n) {
+        if (n <= SLOTS) {
+            int from_bak = s->book != 0 && s->backup;
+            arr_path_in(s->path, old, n, from_bak ? "bak" : "work");
+            arr_path(s->path2, n, "work");
+            if (copy_file(s) <= 0 && from_bak) { arr_path_in(s->path, old, n, "work"); copy_file(s); }
+            arr_path_in(s->path, old, n, "bak");
+            arr_path(s->path2, n, "bak");
+            copy_file(s);
+        } else {
+            arr_path_in(s->path, old, n, "work");
+            arr_path(s->path2, n, "work");
+            copy_file(s);
+        }
+        arr_path_in(s->path, old, n, "sl");
+        arr_path(s->path2, n, "sl");
+        copy_file(s);
+    }
+    project_file_in(s->path, old, "arrlists", "work");
+    project_file(s->path2, "arrlists", "work");
+    copy_file(s);
+    project_file_in(s->path, old, "arrlend", "work");
+    project_file(s->path2, "arrlend", "work");
+    copy_file(s);
+}
+
+/* The slots against the files of the book the record names, by name: none different (and one the same at least) keeps
+ * that book; otherwise the slots are book 1 as stock read them. */
+#ifdef AS_HOST
+#define FILE_NAME_AT 0u                                   /* the host's files are blocks */
+#else
+#define FILE_NAME_AT 0x18u                                /* stock's arrangement file: its header, then the block */
+#endif
+static void book_check(struct as_state *s)
+{
+    s->verify = 0;
+    unsigned same = 0, other = 0;
+    char file[NAME_LEN + 24];
+    for (unsigned n = 0; n < SLOTS; ++n) {
+        if (n >= 6u && lent()) continue;
+        char name[NAME_LEN];
+        slot_name(name, n);
+        if (!name[0]) continue;
+        arr_path(s->path, arr_number(s->book, n), "work");
+        if (!get_data(s, file, sizeof file)) { ++other; continue; }
+        unsigned i = 0;
+        while (i < NAME_LEN && name[i] == file[FILE_NAME_AT + i] && name[i]) ++i;
+        if (i == NAME_LEN || (name[i] == file[FILE_NAME_AT + i])) ++same; else ++other;
+    }
+    if (other || !same) { s->book = 0; s->backup = 0; }
+    s->damaged = 0;
+    remember(s);
+}
+
+/* A project left in a setlist: the return's job starts it again after the switch. 1 when it was handed over. */
+static int return_setlist(struct as_state *s)
+{
+    int8_t l = s->resume;
+    if (l < 0 || s->lists_unread || s->sl_active || s->resume_cur >= s->lists.count[l]) return 0;
+    s->lists.open = (uint8_t)l;
+    s->sl_req = (int8_t)s->resume_cur;
+    s->resume = -1;
+    return 1;
+}
+/* Every job the module posts (a switch, a setlist's start, end or restart, a load's read) borrows SYNC TO CARD's, which
+ * ends with NOW SAFE TO EJECT!: closed when it opens, counted from the job's end (the developer's MKI: it showed when a
+ * setlist was restarted from another song, 24 November 2026). */
 int as_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
 {
     struct as_state *s = ready();
-    int rc = 0;
-    int own_read = s->load_read && s->load_posted;        /* the module's own job, after the whole load */
-    if (own_read) load_read(s);
-    if (s->load_read) {                                   /* mid-LOAD, the new project not read yet: none of the module's */
-        if (s->book == 0) rc = stock_writer(a1, a2, a3, a4);   /* files written (LOAD saved the last project before */
-        remember(s);                                      /* it began); book 1 is stock's own */
+    if (s->ours) { s->ours = 0; s->hush = 1; }
+    if (s->new_check) new_resolve(s);                     /* stock's new-project step is done: the slots tell */
+    if (s->verify && !s->load_read) book_check(s);
+    if (s->dir[0] && !s->load_read && !s->loading && !same_dir(s->dir, projdir())) {
+        place_path(s->path, "work");                      /* a directory of the module's own already: never written over */
+        if (!file_exists(s)) { s->hush = 1; copy_project(s); }   /* SAVE TO NEW: the module's files into the copy */
+    }
+    int rc = as_writer_(s, a1, a2, a3, a4);
+    if (!s->load_read && !s->loading && !s->new_check) dir_keep(s);
+    if (s->hush) s->hush = 1;
+    return rc;
+}
+static int as_writer_(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
+{
+    int own_read = s->load_read && s->load_posted;        /* the module's job after the whole load */
+    if (s->load_read && (s->load_posted || (!s->loading && !loading_other())))
+        load_read(s);                                     /* the module's own job after the load, or any card job once
+                                                           * stock's project name is the new one */
+    if (s->load_read) {                                   /* mid-load, the new project not read yet: none of the */
+        int rc = s->book == 0 ? stock_writer(a1, lend_mask(a2), a3, a4) : 0;   /* module's files written (LOAD saved the last */
+        remember(s);                                      /* project before it began); book 1 is stock's own */
         return rc;
     }
-    if (own_read) {
-        s->hush = 1;                                      /* our job: its NOW SAFE TO EJECT! is closed after */
-        /* The same job takes the return to the book the project was left on: one card job of the module's after a
-         * LOAD of another project, not a second one (the developer's MKI, 24 November 2026). */
-        if (s->restore >= 0 && s->reloaded_slots && s->pending < 0) {
+    if (s->lists_unread) read_lists(s);                   /* installed into an open project: its setlists first */
+    if (s->boot_place) {                                  /* after a power cycle in a setlist: where it was */
+        s->boot_place = 0;
+        int b = read_place(s);
+        s->restore = (int8_t)(b > 0 ? b : -1);
+        s->restore_ticks = 0;
+        s->reloaded_slots = 1;                            /* the slots are as stock left them: a return may go now */
+    }
+    /* That job also takes the return to where the project was left (its book, and its setlist): one card job of the
+     * module's after a LOAD of another project, not a second one (the developer's MKI, 24 November 2026). */
+    if (own_read && s->pending < 0 && (s->restore < 0 || s->reloaded_slots)) {
+        if (s->restore >= 0) {
             s->pending = s->restore;
             s->reapply = 1;
             s->restore = -1;
             s->reloaded_slots = 0;
             ev(7u);
         }
+        return_setlist(s);                                /* book 1 too: the setlist in this job */
     }
+    if (s->lists_req) { s->lists_req = 0; s->hush = 1; }
+    if (!s->sl_active && slots_are_foreign()) {           /* slots 7 and 8 hold a setlist's songs no one plays: */
+        s->hush = 1;                                      /* the book back from its files first, none of it written */
+        int ok = read_book(s, s->book, "work") & give_back(s);
+        wr8(CHANGED, 0);
+        int only = s->reread_posted && s->pending < 0 && s->sl_req < 0;   /* the job the module posted for this */
+        s->reread = 0;
+        s->reread_posted = 0;
+        s->damaged = (uint8_t)!ok;
+        if (!ok) s->failed = 1;
+        else slots_foreign(0, 0);
+        s->redraw = 1;
+        remember(s);
+        if (!ok || only) { write_lists(s); return 0; }    /* nothing more in this job */
+    }
+    if (s->sl_active) {                                   /* slots 7 and 8 hold setlist songs: no book file written */
+        if (s->sl_end) {
+            s->hush = 1;
+            int ok = sl_finish(s);
+            if (ok && s->sl_restart >= 0) { s->sl_req = s->sl_restart; ok = sl_load(s); }
+            s->sl_restart = -1;
+            s->sl_req = -1;
+            if (!ok) s->failed = 1;
+        }
+        write_lists(s);
+        write_place(s);                                   /* the setlist in it, or none once it ended */
+        remember(s);
+        return 0;
+    }
+    if (s->sl_req >= 0) s->hush = 1;                      /* our job: its NOW SAFE TO EJECT! is closed after */
+    int rc = 0;
     if (s->pending >= 0) s->hush = 1;                     /* our job: its NOW SAFE TO EJECT! is closed after */
-    if (s->book == 0 && !s->damaged) rc = stock_writer(a1, a2, a3, a4);     /* book 1: arr01-08 as always */
+    if (s->book == 0 && !s->damaged) rc = stock_writer(a1, lend_mask(a2), a3, a4);     /* book 1: arr01-08 as always */
     else if (s->book == 0) {
         /* Book 1 read only in part: stock's writer would write every slot its mask names (a sync: all 8), the empty
          * ones too, over arr01-08 (it chooses by the mask or a missing file, never by this byte). Only the edited ones. */
@@ -476,13 +1287,34 @@ int as_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
     }
     ev(switched ? 9u : 0xau);
     if (!switched) s->last[s->book] = (uint8_t)(rd8(INDEX) & 7u);   /* the choice in the book in use, as saved */
+    sl_names(s);                                          /* the setlists: names as the book in the slots has them */
+    write_lists(s);
     write_place(s);                                       /* where the project is: a load comes back here */
+    if (s->sl_req >= 0 && rc >= 0 && !s->damaged) {      /* YES on the SETLSTS page */
+        if (!sl_load(s)) s->failed = 1;
+        else write_place(s);                              /* the project says it is in this setlist, from its start */
+    }
+    s->sl_req = -1;
     remember(s);
-    if (s->hush) s->hush = 1;                             /* its NOW SAFE TO EJECT! comes after stock's own part */
     return rc;
 }
 
 #ifndef AS_HOST
+/* Stock's trig-condition counter reset for every track (COUNT_RESET with -1), with interrupts masked, as stock calls it
+ * at START and at a pattern switch. */
+__asm__(
+    "\t.text\n"
+    "\t.globl as_count_reset\n"
+    "as_count_reset:\n"
+    "\tmove.l %d2,-(%sp)\n"
+    "\tmove.w %sr,%d2\n"
+    "\tmove.w #0x2700,%sr\n"
+    "\tpea -1.w\n"
+    "\tjsr 0x400a539c\n"
+    "\taddq.l #4,%sp\n"
+    "\tmove.w %d2,%sr\n"
+    "\tmove.l (%sp)+,%d2\n"
+    "\trts\n");
 /* The site's jmp lands here with the caller's frame as at stock's entry: forward its four arguments to as_writer and
  * return to the caller. as_stock_writer replays the two instructions the site displaced and runs stock's writer. */
 __asm__(
@@ -503,6 +1335,17 @@ __asm__(
     "\tjmp 0x400915b4\n");
 #endif
 
+/* Stock replaces the slots (a load, a reload, a new project): a setlist playing ends in memory, nothing of it taken
+ * back or written (a reload drops unsaved edits anyway). Left running, the module took the arrangements stock reloads
+ * into slots 7 and 8 for its songs, as edited (the developer's MKI and ot_emu, 23 November 2026). A load comes back into
+ * the setlist afterwards (arrbook.work). */
+static void sl_drop(struct as_state *s)
+{
+    s->sl_active = 0; s->sl_req = -1; s->sl_go = 0; s->sl_end = 0; s->sl_restart = -1;
+    s->peek = 0; s->page = 0; s->reread = 0;
+    wr32(CHAIN, 0xffffffffu);                             /* its chain too: only setlists set one (SETLSTS replaces CHAIN) */
+}
+
 /* A project load or a new project: stock reads arr01-08 into the slots, so they hold book 1. */
 void as_project_load(void)
 {
@@ -515,30 +1358,33 @@ void as_project_load(void)
      * book in use, so the module keeps it: a write in between must not save them as arr01-08. */
     s->loading = 1;
     s->reloaded_slots = 0;
-    s->ready = 1;
-    if (s->reloading) return;                             /* RELOAD read its own (the same) project already */
-    /* Where the new project was left is read once stock's project directory names it: at ev_banks_loaded when the load
-     * is of the project in use (RELOAD, LOAD of the same one), else by a card job the module posts after the whole
-     * load. Loading another project, the directory still names the last one at ev_banks_load and at ev_banks_loaded
-     * (the developer's MKI, 24 November 2026: the project came up on the other's book, read at either hook); stock
-     * takes the new name from its load job's own record. */
+    s->dir[0] = 0;                                        /* another directory now is the load's, not SAVE TO NEW's */
+    s->new_check = 0;
+    /* Where the new project was left is read once stock's project directory names it: at ev_banks_loaded for a LOAD
+     * of the project in use, else by a card job the module posts after the whole load. Loading another project, the
+     * directory still names the last one at ev_banks_load and at ev_banks_loaded (the developer's MKI, 24 November
+     * 2026: project B came up on A's book and setlist, read at either hook, and A's setlists were saved into B). */
+    sl_drop(s);                                           /* stock replaces the slots: a setlist playing ends */
+    if (s->reloading) { s->ready = 1; return; }           /* RELOAD's own reading stands (the same project) */
     for (unsigned b = 0; b < BOOKS; ++b) s->last[b] = 0;
     s->restore = -1;
+    s->resume = -1;
     s->mode_on = 0;
     s->load_read = 1;
     s->load_posted = 0;
+    s->lists_unread = 1;                                  /* the old project's setlists are not shown or changed */
+    s->ready = 1;
 }
 
-/* The new project's arrbook.work: the book, the choices and arranger mode it was left on. The book is switched to once
- * stock has finished; arranger mode goes into the byte stock applies as its load ends. */
+/* The new project's arrbook.work and arrlists.work: where it was left (book, choices, arranger mode, setlist). */
 static void load_read(struct as_state *s)
 {
     s->load_read = 0;
     int b = read_place(s);
+    read_lists(s);
     s->restore = (int8_t)(b > 0 ? b : -1);
     s->restore_ticks = 0;
-    if (s->mode_on && s->loading) wr8(ARR_MODE_WANTED, 1);   /* stock applies it as its load ends; after the load
-                                                               * the tick turns it on once quiet */
+    if (s->mode_on && s->loading) wr8(ARR_MODE_WANTED, 1);   /* stock applies it as its load ends */
 }
 
 /* A new project: empty, on book 1; nothing of the last one is read. */
@@ -546,23 +1392,58 @@ void as_project_new(void)
 {
     struct as_state *s = ready();
     ev(0xe);
-    /* Stock's job now resets the project and reads arr01-08 into the slots (or starts an empty one): book 1 from
-     * here. The module's own return job can only queue behind this one. */
-    s->book = 0;
     s->pending = -1;
-    s->backup = 0;
-    s->damaged = 0;
     s->ready = 1;
+    sl_drop(s);                                           /* the slots are stock's again, in a load too */
     s->reloading = 0;
     int loading = s->loading && s->since_hook < 3600;     /* LOAD and RELOAD run this step too (the developer's MKI) */
     s->loading = 0;
     s->since_hook = 0;
-    remember(s);
-    if (loading) { s->reloaded_slots = 1; return; }       /* a load's pending return stays, and may go now */
+    if (loading) {
+        /* Stock's job now resets the project and reads arr01-08 into the slots: book 1 from here. The module's own
+         * return job can only queue behind this one. */
+        s->book = 0;
+        s->backup = 0;
+        s->damaged = 0;
+        s->new_check = 0;
+        remember(s);
+        s->reloaded_slots = 1;                            /* a load's pending return stays, and may go now */
+        return;
+    }
+    /* Outside a load, stock runs this step for a new project, but also where the slots stay as they are: at the end of
+     * USB DISK MODE the setlists were gone (the developer's MKI, 6 December 2026), and a book taken for book 1 while
+     * the slots still held another is saved over book 1's files and its backup (book 1 of the developer's project was
+     * lost so). The book stays until stock's job is done; then new_resolve decides by whether the slots changed. */
+    s->new_sum = slots_sum();
+    s->new_check = 1;
+    s->new_posted = 0;
     s->reloaded_slots = 0;
     s->restore = -1;
+    s->resume = -1;
+    s->page = 0;
+    s->sl_req = -1; s->reread = 0;
+}
+
+/* After stock's new-project step outside a load, in the card task (its next job, or the module's own behind it): slots
+ * as they were are still the book in use, its setlists with it. Slots stock replaced are a new project's or the project
+ * read again: book 1, and where the project directory says it was left (a new one says nothing). */
+static void new_resolve(struct as_state *s)
+{
+    s->new_check = 0;
+    s->new_posted = 0;
+    if (slots_sum() == s->new_sum) { remember(s); return; }
+    s->dir[0] = 0;                                        /* a new project or the same one again: nothing to copy */
+    s->book = 0;
+    s->backup = 0;
+    s->damaged = 0;
     s->mode_on = 0;
     for (unsigned b = 0; b < BOOKS; ++b) s->last[b] = 0;
+    int b = read_place(s);
+    read_lists(s);                                        /* none there: no setlists */
+    s->restore = (int8_t)(b > 0 ? b : -1);
+    s->restore_ticks = 0;
+    s->reloaded_slots = 1;
+    remember(s);
 }
 
 /* Stock has read the banks; it reads arr01-08 next, so the slots will hold book 1. Where the project was left is read
@@ -591,6 +1472,9 @@ unsigned as_project_stored(void)
     place_path(s->path, "work");
     place_path(s->path2, "strd");
     copy_file(s);
+    lists_path(s->path, "work");
+    lists_path(s->path2, "strd");
+    copy_file(s);
     return 0;
 }
 
@@ -599,6 +1483,7 @@ unsigned as_project_reloaded(void)
 {
     struct as_state *s = ready();
     ev(3);
+    sl_drop(s);                                           /* stock reloads the slots next */
     s->reloading = 1;
     s->load_read = 0;
     s->since_hook = 0;
@@ -610,11 +1495,16 @@ unsigned as_project_reloaded(void)
     place_path(s->path, "strd");
     place_path(s->path2, "work");
     copy_file(s);
+    lists_path(s->path, "strd");
+    lists_path(s->path2, "work");
+    int lists_saved = copy_file(s);
     s->loading = 1;                                       /* the slots change only at the new-project step */
     s->reloaded_slots = 0;
     /* Where it was saved: RELOAD's own hook, after the copy. On the developer's MKI a RELOAD was followed by stock's
      * new-project step (which keeps this) and sometimes by no ev_banks_load at all. */
     int b = read_place(s);
+    if (lists_saved != 0) read_lists(s);                 /* a copy that failed: what the card holds */
+    else { sl_clear(s); s->lists_dirty = 1; }             /* saved before it had setlists: none, as saved */
     s->restore = (int8_t)(b > 0 ? b : -1);
     s->restore_ticks = 0;
     if (s->mode_on) wr8(ARR_MODE_WANTED, 1);
@@ -637,7 +1527,27 @@ unsigned as_modules_ready(void)
         /* The book in the slots was read only in part: still write back only what is edited, after a reinstall or
          * after another build's trial (the owner's review, #1737). */
         s->damaged = (uint8_t)(rd8(RECORD + 6) == 1);
-    } else { s->book = 0; ev(0xf); }
+    } else if (rd32(RECORD) == REC_MAGIC && rd8(RECORD + 4) != 0 && rd8(RECORD + 4) < BOOKS) {
+        /* The record names another book, but the slots changed since it was written (an edit in the last two seconds
+         * before a power cycle, or something before the module came up). Taken for book 1, that book was saved over
+         * book 1's files at the next save. Its names decide, in the next card job (book_check); until then only what
+         * is edited is written, and into that book's files. */
+        s->book = (uint8_t)rd8(RECORD + 4);
+        s->backup = (uint8_t)rd8(RECORD + 5);
+        s->damaged = 1;
+        s->verify = 1;
+        ev(0xf);
+    } else {
+        s->book = 0;
+        ev(0xf);
+    }
+    /* Fresh memory with the record saying slots 7 and 8 hold a setlist's songs: a power cycle (or a reinstall) in a
+     * setlist. No load hook tells the module where the project was, so the next card job reads arrbook.work, and the
+     * book and the setlist come back from it. Whether the slots still match the record does not tell a power cycle
+     * apart: base 0.8.1 brings the module up before stock touches them (the developer's MKI, 24 November 2026). */
+    if ((s->rec7 & 0x80u) && slots_are_foreign()) s->boot_place = 1;
+    else s->rec7 = 0;
+    dir_keep(s);
     remember(s);
     return 0;
 }
@@ -646,25 +1556,354 @@ unsigned as_modules_ready(void)
 static int stopped(void)
 {
     if (rd32(PLAYING)) return 0;
-    for (unsigned i = 0; i < 16; ++i) if (rd8(0x80006500u + i) || rd8(0x80004f1eu + i * 84u)) return 0;
+    for (unsigned i = 0; i < 16; ++i) if (rd8(0x80006500u + i)) return 0;
+    /* A track recorder's state, in the buffer the track uses (bit t of 0x80004f18): the other buffer can keep a state
+     * after a load of an old project, and books then never switched, stopped (the developer's MKI, 25 November 2026). */
+    uint32_t bank = rd32(0x80004f18u);
+    for (unsigned t = 0; t < 8; ++t) if (rd8(0x80004f1eu + t * 84u + (bank >> t & 1u) * 672u)) return 0;
     return 1;
+}
+
+static char *put_text(char *t, const char *x) { while (*x) *t++ = *x++; return t; }
+static char *put_num(char *t, unsigned n) { if (n >= 10) *t++ = (char)('0' + n / 10); *t++ = (char)('0' + n % 10); return t; }
+
+/* The setlists in memory? After an install into an open project they are read by a card job first: post one (once)
+ * and say so; 0 until it has run. */
+static int lists_ready(struct as_state *s)
+{
+    if (!s->lists_unread) return 1;
+    if (!stopped()) { message("STOP TO READ SETLISTS"); return 0; }   /* stock's card job would stop playback */
+    if (!s->lists_req && s->pending < 0) {
+        int rc = our_post(s);
+        if (rc == -7) { s->lists_unread = 0; return 1; }      /* no project: nothing to read */
+        if (rc >= 0) s->lists_req = 1;
+    }
+    message("READING SETLISTS");
+    return 0;
+}
+
+/* CUE + YES in ARR > CHANGE: the arrangement under the cursor to the end of the open setlist, and say so. */
+static void add_to_list(struct as_state *s)
+{
+    unsigned slot = rd32(LIST_CHOICE) & 7u, l = s->lists.open;
+    unsigned at = sl_add(s, s->book, slot);
+    char *t = s->msg;
+    if (!at) { t = put_text(t, "LIST "); t = put_num(t, l + 1); t = put_text(t, " IS FULL"); }
+    else {
+        *t++ = 'B'; t = put_num(t, s->book + 1u); *t++ = ' '; t = put_num(t, slot + 1u);
+        t = put_text(t, " ADDED TO LIST "); t = put_num(t, l + 1);
+    }
+    *t = 0;
+    message(s->msg);
+}
+
+/* Two arrangements of the book in the slots change places: working and saved copies and their flags. */
+static void swap_slots(unsigned a, unsigned b)
+{
+    for (unsigned k = 0; k < 2; ++k) {
+        uint32_t pa = WORKING + (k * SLOTS + a) * BLOCK, pb = WORKING + (k * SLOTS + b) * BLOCK;
+        for (uint32_t i = 0; i < BLOCK; ++i) { uint8_t x = rd8(pa + i); wr8(pa + i, rd8(pb + i)); wr8(pb + i, x); }
+    }
+    uint32_t f = WORKING + 2u * SLOTS * BLOCK;
+    uint8_t x = rd8(f + a); wr8(f + a, rd8(f + b)); wr8(f + b, x);
+}
+
+/* CUE + LEFT/RIGHT in ARR > CHANGE: the arrangement under the cursor one place up or down in its book. Both are
+ * marked changed, so the next sync writes them to their files; the setlists follow; the choice and cursor go with it. */
+static void move_arr(struct as_state *s, int dir)
+{
+    if (!stopped()) { message("STOP TO MOVE"); return; }
+    int a = (int)(rd32(LIST_CHOICE) & 7u), b = a + dir;
+    if (b < 0 || b >= (int)SLOTS) return;
+    swap_slots((unsigned)a, (unsigned)b);
+    wr8(CHANGED, (uint8_t)(rd8(CHANGED) | 1u << a | 1u << b));
+    sl_swapped(s, s->book, (unsigned)a, (unsigned)b);
+    unsigned idx = rd8(INDEX) & 7u;
+    if (idx == (unsigned)a || idx == (unsigned)b) select_arr(idx == (unsigned)a ? (unsigned)b : (unsigned)a);
+    uint8_t *last = &s->last[s->book];
+    if (*last == a) *last = (uint8_t)b; else if (*last == b) *last = (uint8_t)a;
+    wr32(LIST_CHOICE, (uint32_t)b);
+    wr32(LIST_CURSOR, (uint32_t)b - rd32(LIST_TOP));
+    draw_change();
+}
+
+#define PAGE_ROWS 7u
+#define NAME_EDIT 0x4007e664u        /* stock's name editor (len, title, buffer, 1, done(ok)): RENAME's (0x40049c88) */
+
+/* A setlist's title: its name, or "SETLIST n" without one. */
+static char *list_title(const struct as_state *s, char *t, unsigned l)
+{
+    const char *n = s->lists.name[l];
+    unsigned k = 0;
+    while (k < 15u && n[k]) ++k;
+    while (k && n[k - 1] == ' ') --k;                       /* the editor pads with spaces */
+    if (!k) { t = put_text(t, "SETLIST "); return put_num(t, l + 1u); }
+    for (unsigned i = 0; i < k; ++i) *t++ = n[i];
+    return t;
+}
+
+/* A setlist's title row (the page, the main screen's window): its number, then its name, cut where the right-hand count
+ * needs the room (x 25 to 101, 4 pixels a character). */
+static void title_row(const struct as_state *s, unsigned char *frame, unsigned l, const char *right);
+/* An unnamed setlist's name, SETLIST 1 and so on, put into the name itself before stock's editor opens on it: the
+ * musician deletes it to type another (the developer's MKI, 24 November 2026). */
+static void default_name(struct as_state *s, unsigned l)
+{
+    char *n = s->lists.name[l];
+    unsigned k = 0;
+    while (k < 15u && n[k]) ++k;
+    while (k && n[k - 1] == ' ') --k;
+    if (k) return;
+    char *t = put_text(n, "SETLIST ");
+    t = put_num(t, l + 1u);
+    *t = 0;
+}
+
+/* Stock's name editor is done with a setlist's name: kept with the next sync. */
+void as_list_named(int ok)
+{
+    struct as_state *s = ready();
+    s->cue_down = 0;                                      /* keys in stock's editor never reach the module */
+    s->func_down = 0;
+    if (ok) s->lists_dirty = 1;
+}
+#ifdef AS_HOST
+void host_name_edit(char *buffer);
+static void name_edit(char *buffer) { host_name_edit(buffer); }
+#else
+static void name_edit(char *buffer)
+{
+    static const char title[] = "SETLIST NAME";
+    ((void (*)(int, const char *, char *, int, void (*)(int)))NAME_EDIT)(15, title, buffer, 1, as_list_named);
+}
+#endif
+
+/* The Arranger menu's fourth item (CHAIN in stock): its YES opens the SETLSTS page (manifest.py's SymbolRef). */
+void as_setlists_open(void)
+{
+    struct as_state *s = ready();
+    s->page = 1;
+    s->page_keys[0] = s->page_keys[1] = 0;
+    s->page_cur = 0;
+    s->page_top = 0;
+    if (s->lists_unread) { lists_ready(s); return; }     /* drawn as READING until the card job has read them */
+    /* The cursor on the song playing, or else on the arrangement chosen now, when the setlist holds it. */
+    unsigned l = s->lists.open, n = s->lists.count[l];
+    if (s->sl_active && s->sl_list == l && s->sl_cur < n) s->page_cur = s->sl_cur;
+    else for (unsigned i = 0; i < n; ++i)
+        if (s->lists.e[l][i].book == s->book && s->lists.e[l][i].slot == (rd8(INDEX) & 7u)) { s->page_cur = (uint8_t)i; break; }
+    s->page_seen = s->sl_active ? s->sl_cur : 0xff;
+    if (s->page_cur >= PAGE_ROWS) s->page_top = (uint8_t)(s->page_cur - PAGE_ROWS + 1u);
+}
+
+
+/* FUNC + REC on the page: the song under the cursor copied, or with CUE held the whole setlist shown. */
+static void page_copy(struct as_state *s, unsigned l, unsigned n)
+{
+    char *t = s->msg;
+    if (!n) return;
+    if (s->cue_down) {
+        for (unsigned i = 0; i < n; ++i) entry_copy(&s->clip[i], &s->lists.e[l][i]);
+        s->clip_n = (uint8_t)n;
+        t = put_text(t, "COPIED LIST "); t = put_num(t, l + 1u);
+    } else {
+        entry_copy(&s->clip[0], &s->lists.e[l][s->page_cur]);
+        s->clip_n = 1;
+        t = put_text(t, "COPIED SONG");
+    }
+    *t = 0;
+    message(s->msg);
+}
+
+/* FUNC + STOP on the page: what was copied, after the cursor (at the top of an empty setlist), as far as it fits. */
+static void page_paste(struct as_state *s, unsigned l, unsigned n)
+{
+    if (!s->clip_n) return;
+    unsigned at = n ? s->page_cur + 1u : 0u, room = LIST_LEN - n, k = s->clip_n < room ? s->clip_n : room;
+    for (unsigned i = n; i-- > at;) entry_copy(&s->lists.e[l][i + k], &s->lists.e[l][i]);   /* make room */
+    for (unsigned i = 0; i < k; ++i) entry_copy(&s->lists.e[l][at + i], &s->clip[i]);
+    s->lists.count[l] = (uint8_t)(n + k);
+    if (k) { s->lists_dirty = 1; s->page_cur = (uint8_t)(at + k - 1u); }
+    if (k < s->clip_n) {
+        char *t = put_text(s->msg, "LIST "); t = put_num(t, l + 1u); t = put_text(t, " IS FULL"); *t = 0;
+        message(s->msg);
+    }
+}
+
+/* Keys while the SETLSTS page is open: all but the transport, FUNC and CUE are the page's. A release is the page's
+ * only when its press was: the YES that opened the page is released to stock, which otherwise keeps YES routed to the
+ * Arranger menu, and the next YES anywhere opened SETLSTS again (the developer's MKI, PROJECT > CHANGE, 24 November
+ * 2026). */
+static int page_key_(struct as_state *s, int code, int pressed);
+static int page_key(struct as_state *s, int code, int pressed)
+{
+    uint32_t *w = &s->page_keys[(code >> 5) & 1], bit = 1u << (code & 31);
+    if (!pressed) {
+        if (!(*w & bit)) return 0;                        /* pressed before the page opened: stock's */
+        *w &= ~bit;
+        return page_key_(s, code, 0);
+    }
+    int taken = page_key_(s, code, 1);
+    if (taken) *w |= bit;
+    return taken;
+}
+static int page_key_(struct as_state *s, int code, int pressed)
+{
+    if (code == K_FUNC) return 0;
+    if (code == K_STOP && !s->page_stop && !(pressed && s->func_down)) return 0;    /* STOP stays stock's */
+    if (code == K_STOP && !pressed) { s->page_stop = 0; return 1; }
+    if (code == K_PLAY && !s->page_play && !(pressed && s->func_down)) return 0;  /* PLAY stays stock's */
+    if (!pressed) { if (code == K_PLAY) s->page_play = 0; return 1; }
+    unsigned l = s->lists.open, n = s->lists.count[l];
+    if (s->lists_unread && code != K_NO) return 1;            /* still reading them */
+    if (code < 16) {                                           /* a trig key: that setlist, as banks are chosen */
+        if (s->trig_alone && !s->cue_down && (unsigned)code != l) {
+            s->lists.open = (uint8_t)code;
+            s->lists_dirty = 1;
+            s->page_cur = 0;
+            s->page_top = 0;
+        }
+        return 1;
+    }
+    switch (code) {
+    case K_NO: s->page = 0; break;
+    case K_UP: if (s->page_cur) --s->page_cur; break;
+    case K_DOWN: if (s->page_cur + 1u < n) ++s->page_cur; break;
+    case K_LEFT: case K_RIGHT: {
+        int dir = code == K_RIGHT ? 1 : -1;
+        if (s->cue_down) s->page_cur = (uint8_t)sl_move(s, l, s->page_cur, dir);
+        else if ((int)l + dir >= 0 && (int)l + dir < (int)LISTS) {
+            s->lists.open = (uint8_t)((int)l + dir);
+            s->lists_dirty = 1;
+            s->page_cur = 0;
+            s->page_top = 0;
+        }
+        break;
+    }
+    case K_REC: if (s->func_down) page_copy(s, l, n); break;
+    case K_STOP:                                               /* FUNC + STOP: paste */
+        if (s->page_stop) break;
+        s->page_stop = 1;
+        page_paste(s, l, n);
+        break;
+    case K_PLAY:                                               /* FUNC + PLAY: the song out of the setlist */
+        if (s->page_play) break;
+        s->page_play = 1;
+        sl_remove(s, l, s->page_cur);
+        if (s->page_cur && s->page_cur >= s->lists.count[l]) --s->page_cur;
+        break;
+    case K_YES:
+        if (s->func_down) {                                    /* FUNC + YES: its name, in stock's editor, */
+            s->page = 0;                                       /* where no key reaches the module: CUE or FUNC */
+            s->cue_down = 0;                                   /* released there would stay held (the developer's */
+            s->func_down = 0;                                  /* MKI, 24 November 2026: LEFT/RIGHT moved songs) */
+            default_name(s, l);
+            name_edit(s->lists.name[l]);
+            break;
+        }
+        if (!n) break;                                         /* YES: the setlist from this song */
+        if (!stopped()) { message("STOP TO START"); break; }
+        if (s->sl_active) { s->sl_end = 1; s->sl_restart = (int8_t)s->page_cur; our_post(s); s->page = 0; break; }
+        {
+            s->sl_req = (int8_t)s->page_cur;
+            int rc = our_post(s);
+            if (rc < 0) { s->sl_req = -1; message(rc == -7 ? "NO PROJECT" : "CARD BUSY"); break; }
+            s->page = 0;
+        }
+        break;
+    default: break;
+    }
+    if (s->page_cur < s->page_top) s->page_top = s->page_cur;
+    if (s->page_cur >= s->page_top + PAGE_ROWS) s->page_top = (uint8_t)(s->page_cur - PAGE_ROWS + 1u);
+    return 1;
+}
+
+/* YES in the playing-setlist window: the song under the cursor comes next, at once (into the free slot, chained); the
+ * setlist goes on in order after it. */
+static void peek_choose(struct as_state *s)
+{
+    unsigned next = s->sl_cur_slot == SL_A ? 1u : 0u, k = s->peek_cur;
+    if (next_song(s, k) < s->sl_n) k = next_song(s, k);   /* an empty song chosen: the first after it with rows */
+    if (k == s->sl_cur) return;                           /* the song playing is not its own next */
+    s->peek_next = (uint8_t)k;
+    if (!s->sl_active || s->sl_end || k >= s->sl_n || s->song_at[next] == k) return;
+    put_song(s, next, k);
+    set_chain(next ? SL_B : SL_A);
+}
+
+/* ARR > BOOKS in front: its window open, and not the main screen's keys. After a power-up the window's word was seen
+ * set with the main screen in front: the trig keys chose no bank and played nothing, one trig lit (the developer's MKI,
+ * 6 December 2026). */
+static int books_front(void)
+{
+    return rd32(CHANGE_WINDOW) && rd32(KEYS + K_YES * 0x18u) != MAIN_YES;
 }
 
 int as_key(int code, int pressed)
 {
     struct as_state *s = ready();
     if (code == K_FUNC) s->func_down = (uint8_t)!!pressed;
+    if (code >= 0 && code < 16) {                             /* the trig keys: which are held */
+        /* Pressed together: a second trig within a few frames of the first does nothing. Not counted from the
+         * releases, which do not always reach the module (the developer's MKI, 29 November 2026: trigs took a book
+         * only now and then). */
+        if (pressed) { s->trig_alone = (uint8_t)(s->trig_held >= 6u); s->trig_held = 0; }
+    }
     if (code == K_PATTERN && pressed && s->func_down) { s->mode_key = 1; s->mode_key_ticks = 0; }  /* stock's again */
-    if (code != K_LEFT && code != K_RIGHT) return 0;
-    if (!rd32(CHANGE_WINDOW)) return 0;                      /* only in ARR > CHANGE */
+    if (code == K_CUE) {
+        s->cue_down = (uint8_t)!!pressed;
+        if (pressed) s->cue_main = rd32(KEYS + K_YES * 0x18u) == MAIN_YES;   /* before stock's CUE layer routes YES */
+        if (!pressed) s->peek = 0;                            /* released: the window closes */
+        return 0;
+    }
+    if (s->peek) {                                            /* the playing setlist shown */
+        if (code == K_UP || code == K_DOWN) {                 /* the cursor only */
+            if (pressed) {
+                if (code == K_UP && s->peek_cur) --s->peek_cur;
+                if (code == K_DOWN && s->peek_cur + 1u < s->sl_n) ++s->peek_cur;
+            }
+            return 1;
+        }
+        if (code == K_YES) {                                  /* a further YES: the '>' to the cursor */
+            if (pressed && !s->cue_yes) peek_choose(s);
+            if (!pressed) s->cue_yes = 0;                     /* the opening YES's release changes nothing */
+            return 1;
+        }
+    }
+    /* CUE + YES on the main screen while a setlist plays (stock does nothing with it there). */
+    if (code == K_YES && pressed && s->cue_down && s->sl_active && !s->sl_go && !s->sl_end && !s->page && s->cue_main) {
+        unsigned next = s->sl_cur_slot == SL_A ? 1u : 0u;
+        s->peek = 1;
+        s->cue_yes = 1;                                       /* this YES opens; its release is ours too */
+        s->peek_cur = s->sl_cur;
+        s->peek_next = s->song_at[next] < s->sl_n ? s->song_at[next] : 0xff;
+        return 1;
+    }
+    if (!s->page && !pressed && (s->page_keys[(code >> 5) & 1] & (1u << (code & 31)))) {   /* the page closed */
+        s->page_keys[(code >> 5) & 1] &= ~(1u << (code & 31));   /* by this key's press: its release is the page's */
+        return 1;
+    }
+    if (s->page) return page_key(s, code, pressed);
+    if (code == K_YES && (s->cue_yes || (s->cue_down && rd32(CHANGE_WINDOW)))) {
+        if (!pressed) { s->cue_yes = 0; return 1; }           /* its release is ours too */
+        if (s->cue_yes || s->pending >= 0) return 1;          /* a repeat, or a switch under way */
+        s->cue_yes = 1;
+        if (lists_ready(s)) add_to_list(s);
+        return 1;
+    }
+    int trig = code < 16 && !s->func_down;
+    if (code != K_LEFT && code != K_RIGHT && !trig) return 0;
+    if (!books_front()) return 0;                            /* only in ARR > BOOKS */
     if (!pressed) return 1;                                   /* its release is ours too */
+    if (trig && (!s->trig_alone || s->cue_down || (unsigned)code == s->book)) return 1;   /* held with another, or this book */
     if (s->pending >= 0) return 1;                            /* a switch is under way */
+    if (s->cue_down) { move_arr(s, code == K_RIGHT ? 1 : -1); return 1; }
     if (!stopped()) { message("STOP TO CHANGE BOOK"); return 1; }
-    int to = (int)s->book + (code == K_RIGHT ? 1 : -1);
+    int to = trig ? code : (int)s->book + (code == K_RIGHT ? 1 : -1);
     if (to < 0 || to >= (int)BOOKS) return 1;
     s->pending = (int8_t)to;
     s->failed = 0;
-    int rc = post_write();                                    /* stock: -7 no project, else busy or a save pending */
+    int rc = our_post(s);                                    /* stock: -7 no project, else busy or a save pending */
     if (rc < 0) { s->pending = -1; message(rc == -7 ? "NO PROJECT" : "CARD BUSY"); }
     return 1;
 }
@@ -675,6 +1914,8 @@ struct as_api { volatile uint32_t value; };
  * book a switch is loading (+1; 0 none), 9 failed, 10 backup of book 1 kept. */
 void as_tick(void *api)
 {
+    if (st_at->magic == MAGIC && st_at->trig_held < 0xffffu) ++st_at->trig_held;   /* frames since the last trig */
+    if (st_at->magic == MAGIC) count_follow(st_at);
     struct as_state *s = ready();
     if (api) ((struct as_api *)api)->value = (uint32_t)s->book  /* the book, then the last seven events, newest lowest */
         | (evlog & 0x0fffffffu) << 4;
@@ -683,7 +1924,10 @@ void as_tick(void *api)
         /* The book's own last choice, as YES in the list makes it. Stock refuses it while a change of its own is
          * pending (0x800066a0; right after a RELOAD in arranger mode, on the developer's MKI): again next frame, for up
          * to two seconds, so the main screen does not keep the old book's name. */
-        int r = select_arr(s->last[s->book]);
+        /* A project going back into a setlist: its first song is chosen when the setlist starts, so the book's own
+         * choice is not made first (the developer's MKI, 24 November 2026: the pattern changed several times while
+         * the project came back). */
+        int r = s->reapply && (s->resume >= 0 || s->sl_go || s->sl_active) ? 0 : select_arr(s->last[s->book]);
         /* Returning after a LOAD of another project, the arranger's run state can stay set with nothing playing (the
          * developer's MKI, 24 November 2026: the book came back on arrangement 1, every choice refused): once half a
          * second of refusals has passed, stopped, the arranger is reset as stock resets it for each new project, and
@@ -704,9 +1948,9 @@ void as_tick(void *api)
             s->reapply = 0;
             /* The list's cursor on it, open or not: stock keeps the cursor while the list is closed, and after a LOAD
              * it would open on the last project's row (the developer's MKI, 24 November 2026). */
-            if (rd32(LIST_TOP) == 0) {                    /* the row drawn and the one YES takes (the cursor */
-                wr32(LIST_CURSOR, s->last[s->book]);      /* alone left YES on another arrangement: the developer's */
-                wr32(LIST_CHOICE, s->last[s->book]);      /* MKI, 24 November 2026) */
+            if (rd32(LIST_TOP) == 0) {                    /* the row drawn and the one YES and CUE + YES take */
+                wr32(LIST_CURSOR, s->last[s->book]);
+                wr32(LIST_CHOICE, s->last[s->book]);      /* (the cursor alone added arrangement 1: the developer's MKI) */
             }
             if (rd32(CHANGE_WINDOW)) draw_change();
         }
@@ -718,26 +1962,46 @@ void as_tick(void *api)
         else if (stopped()) {
             s->pending = s->restore;
             s->reapply = 1;
-            int rc = post_write();
+            /* A project left in a setlist: the same job starts it again, after the switch (one card job, not a second
+             * one once the book is back: the developer's MKI, 24 November 2026). */
+            int8_t resume = s->resume;
+            return_setlist(s);
+            int rc = our_post(s);
             s->restore_rc = (int8_t)rc;
             ev(rc >= 0 ? 7u : 8u);
             if (rc >= 0) { s->restore = -1; s->reloaded_slots = 0; }
             else {
                 s->pending = -1;
+                if (s->resume != resume) { s->resume = resume; s->sl_req = -1; }
                 s->reapply = 0;                          /* stock still busy (a reload reads its samples): again */
                 if (rc == -7 || ++s->restore_ticks > 18000) s->restore = -1;  /* no project, or busy for 5 minutes */
             }
+        }
+    }
+    /* Left in a setlist on book 1: no switch to make, only the setlist to start again (a return waited for a book
+     * switch, so book 1's setlists never came back after a power cycle). */
+    if (s->restore < 0 && s->resume >= 0 && s->reloaded_slots && s->since_hook >= 30 && s->pending < 0
+        && !s->load_read && !s->sl_active && s->sl_req < 0 && stopped()) {
+        int8_t resume = s->resume;
+        if (return_setlist(s)) {
+            int rc = our_post(s);
+            if (rc >= 0) s->reloaded_slots = 0;
+            else { s->sl_req = -1; s->resume = rc == -7 ? -1 : resume; }
         }
     }
     /* The borrowed SYNC job ends with stock's NOW SAFE TO EJECT!: a switch of ours closes it as it opens (about a
      * second; any other message stays). */
     if (s->hush && s->pending < 0) {
         if (rd32(MESSAGE_UP)) { close_message(); s->hush = 0; }
-        else if (++s->hush > 90) s->hush = 0;
+        else if (++s->hush > 250) s->hush = 0;            /* stock's own part of the job can take a few seconds */
     }
     /* Arranger mode as the musician leaves it. Stock's LOAD switches it off and saves that before it loads; only a
      * FUNC + PATTERN of the musician's own records it as off. */
     { uint8_t now = rd32(ARR_MODE) ? 1 : 0; if (now != s->mode_seen) { s->mode_seen = now; s->quiet = 0; ev(now ? 0xcu : 0xdu); } }
+    if (slots_are_foreign() && s->sl_active && !s->sl_go) {   /* the setlist's slots: which mode a power cycle comes back to */
+        uint8_t r = (uint8_t)rd8(RECORD + 7), want = (uint8_t)(rd32(ARR_MODE) ? r & ~0x40u : r | 0x40u);
+        if (want != r) wr8(RECORD + 7, want);
+    }
     if (rd32(ARR_MODE)) s->mode_pref = 1;
     else if (s->mode_key) { s->mode_pref = 0; s->mode_key = 0; }
     if (s->mode_key && ++s->mode_key_ticks > 60) s->mode_key = 0;
@@ -751,31 +2015,194 @@ void as_tick(void *api)
             if (s->mode_pref && !rd32(ARR_MODE)) arr_mode_on();
         }
     }
+    /* A setlist: its first song chosen and the next chained, once loaded; then each time stock has taken the chain
+     * (it moved to the other slot past the last row, and CHAIN went back to -1), the finished song's edits kept and
+     * the song after next put into the freed slot and chained. Opening ARR > CHANGE, stopped, ends it. */
+    /* Stock refuses the choice while the arranger's run state is set: after a LOAD it can stay set with nothing
+     * playing, as can a STOP's hold. A setlist starts its first song from its first row, so after half a second of
+     * refusals, stopped, the arranger is reset as stock resets it for a new project (the chain is set just below). */
+    int go = 0;
+    if (s->sl_go && s->pending < 0) {
+        /* Stopped, the song starts at its first row: after a power cycle the arranger kept the last position, and the
+         * list showed only END OF ARR (the developer's MKI, 26 November 2026). */
+        if (!s->go_tries && stopped()) arr_reset();
+        go = select_arr(SL_A) >= 0;
+        if (!go && ++s->go_tries >= 30 && stopped() && rd32(ARR_STATE)) {
+            ev(0xbu);
+            arr_reset();
+            go = select_arr(SL_A) >= 0;
+        }
+        if (go || s->go_tries >= 30) s->go_tries = 0;
+    }
+    if (go) {
+        s->sl_go = 0;
+        if (s->song_at[1] != 0xff) set_chain(SL_B);
+        if (!rd32(ARR_MODE)) arr_mode_on();
+        /* The rows and the name bar drawn again now: back in a setlist after a load on its last song, the main screen
+         * kept END OF ARR and the name cut until a key moved the cursor (the developer's MKI, 6 December 2026). */
+        post_event();
+    }
+    if (s->sl_active && !s->sl_go && !s->sl_end) {
+        unsigned next = s->sl_cur_slot == SL_A ? 1u : 0u, next_slot = next ? SL_B : SL_A;
+        /* Stock moved to the next song (its index is the next slot): the finished one's edits kept, the song after
+         * it (or the end) into the freed slot. Decided from the index alone, before the chain is set again below. */
+        if ((rd8(INDEX) & 7u) == next_slot && s->song_at[next] < s->sl_n) {
+            unsigned done = next ^ 1u;
+            take_back(s, done);
+            s->sl_cur = s->song_at[next];                 /* the next one, or the one chosen with CUE + YES */
+            slots_foreign(1, s->sl_cur);                  /* a power cycle comes back to it */
+            s->sl_cur_slot = (uint8_t)next_slot;
+            unsigned k = next_song(s, s->sl_cur + 1u);
+            if (k < s->sl_n) put_song(s, done, k); else s->song_at[done] = 0xff;
+            next = done;
+            next_slot = done ? SL_B : SL_A;
+            /* The window open over it follows: the '>' on the new next song. */
+            if (s->peek) s->peek_next = s->song_at[next] < s->sl_n ? s->song_at[next] : 0xff;
+            /* The new song counts its trig conditions (A:B, 1ST) from its start, as from START. Stock resets the
+             * counters at a pattern switch, but a track of its own length that wraps there keeps one pass (4:4 on the
+             * third pass, the developer's MKI, 6 December 2026), and the same pattern again resets nothing. The index
+             * moves about 0.7 s before the boundary: the reset waits for the step counter's return, the new row's start. */
+            s->cnt_arm = 1;
+            s->cnt_step = (uint16_t)(rd8(STEP) << 8 | rd8(STEP + 1u));
+        }
+        /* The chain to the next slot, every frame: song 2 played with its chain gone on the developer's MKI (23
+         * November 2026), and a chain cleared while a song plays would loop it instead of going on. */
+        /* The last song has no chain: it ends as stock ends any arrangement, on its END OF ARR row. */
+        if (s->song_at[next] == 0xff) { if (rd32(CHAIN) != 0xffffffffu) { wr32(CHAIN, 0xffffffffu); post_event(); } }
+        else if (rd32(CHAIN) != next_slot) set_chain(next_slot);
+        if (s->cnt_arm) {
+            uint16_t st = (uint16_t)(rd8(STEP) << 8 | rd8(STEP + 1u));
+            if (stopped()) s->cnt_arm = 0;
+            else if (st < s->cnt_step) { count_reset(); s->cnt_arm = 0; }
+            else s->cnt_step = st;
+        }
+        if (books_front() && stopped() && s->pending < 0) {
+            s->sl_end = 1;
+            if (our_post(s) < 0) s->sl_end = 0;            /* busy: again next frame */
+        }
+    }
     if (s->load_read && !s->loading && !s->load_posted && s->since_hook > 60 && s->pending < 0 && stopped()
-        && post_write() >= 0) s->load_posted = 1;         /* the new project's arrbook.work, read by the card task */
+        && our_post(s) >= 0) s->load_posted = 1;         /* the new project's files, read by the card task */
+    if (s->new_check && !s->new_posted && s->since_hook > 30 && s->pending < 0 && our_post(s) >= 0)
+        s->new_posted = 1;                               /* behind stock's job: new_resolve in the card task */
+    if (!s->sl_active && slots_are_foreign() && s->resume < 0 && s->sl_req < 0 && s->pending < 0 && !s->reread_posted
+        && !s->loading && s->since_hook > 240 && stopped() && our_post(s) >= 0) s->reread_posted = 1;   /* the book back into slots 7 and 8 (a resume's job
+                                                                    * does it first anyway) */
+    /* A project left in a setlist: once its load is over (the book back, arranger mode restored, quiet), that setlist
+     * again from the song it was on, stopped, as YES on the SETLSTS page starts it. */
+    if (s->resume >= 0 && !s->loading && s->since_hook > 240 && s->restore < 0 && s->pending < 0 && !s->redraw
+        && !s->mode_on && !s->sl_active && !s->lists_unread && stopped()) {
+        unsigned l = (unsigned)s->resume;
+        if (!s->lists.count[l] || s->resume_cur >= s->lists.count[l]) s->resume = -1;   /* changed since: not again */
+        else {
+            s->lists.open = (uint8_t)l;
+            s->sl_req = (int8_t)s->resume_cur;
+            if (our_post(s) >= 0) s->resume = -1;
+            else s->sl_req = -1;                          /* stock still busy: again next frame */
+        }
+    }
+    /* The SETLSTS page lives over the Arranger menu: with the main screen's keys in front it is not there any more, and
+     * it would keep every key (the same power-up). */
+    if (s->page && rd32(KEYS + K_YES * 0x18u) == MAIN_YES && !s->cue_down && !s->func_down) {
+        if (++s->page_gone > 30) { s->page = 0; s->page_gone = 0; }
+    } else s->page_gone = 0;
+    title_follow(s);
     if (s->failed) { s->failed = 0; message("BOOK FILE ERROR"); }
     if (s->book && s->pending < 0 && ++s->ticks >= 120) { s->ticks = 0; remember(s); }
 }
 
 /* ---------------------------------------------------------------- the screen */
-/* 3x5 glyphs, row-major, 15 bits each (top row in bits 14-12): the module's own. 0-9, then B, O, K. */
-static const uint16_t GLYPH[13] = {
+/* The SETLSTS item's icon (the module's own, drawn as stock draws a menu icon, 0x400128a8): a sheet of three list
+ * lines; selected, the second line highlighted. Left normal, right selected:
+ * ...........................   ...........................
+ * ....###################....   ....###################....
+ * ....#.................#....   ....#.................#....
+ * ....#.##..#########...#....   ....#.##..#########...#....
+ * ....#.................#....   ....#.................#....
+ * ....#.................#....   ....###################....
+ * ....#.##..#########...#....   ....##..##.........####....
+ * ....#.................#....   ....###################....
+ * ....#.................#....   ....#.................#....
+ * ....#.##..#########...#....   ....#.##..#########...#....
+ * ....#.................#....   ....#.................#....
+ * ....###################....   ....###################....
+ * ...........................   ...........................
+ * Each picture is 27 columns of one word, the top row in bit 31; its mask covers the 13 rows. */
+static const uint32_t ICON_NORMAL[27] = {
+    0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x7ff00000u, 0x40100000u,
+    0x52500000u, 0x52500000u, 0x40100000u, 0x40100000u, 0x52500000u, 0x52500000u,
+    0x52500000u, 0x52500000u, 0x52500000u, 0x52500000u, 0x52500000u, 0x52500000u,
+    0x52500000u, 0x40100000u, 0x40100000u, 0x40100000u, 0x7ff00000u, 0x00000000u,
+    0x00000000u, 0x00000000u, 0x00000000u,
+};
+static const uint32_t ICON_SELECTED[27] = {
+    0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x7ff00000u, 0x47100000u,
+    0x55500000u, 0x55500000u, 0x47100000u, 0x47100000u, 0x55500000u, 0x55500000u,
+    0x55500000u, 0x55500000u, 0x55500000u, 0x55500000u, 0x55500000u, 0x55500000u,
+    0x55500000u, 0x47100000u, 0x47100000u, 0x47100000u, 0x7ff00000u, 0x00000000u,
+    0x00000000u, 0x00000000u, 0x00000000u,
+};
+static const uint32_t ICON_MASK[27] = {
+    0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u,
+    0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u,
+    0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u, 0xfff80000u,
+};
+/* As stock's entries hold it (0x400be5c2): width, height, 1, picture, mask; then the same for the selected one. The
+ * menu entry's icon pointer is this (manifest.py's SymbolRef). */
+struct icon_pic { uint32_t width, height, depth; const uint32_t *image, *mask; };   /* 20 bytes on the ColdFire */
+const struct icon_pic as_setlists_icon[2] = {
+    {27, 13, 1, ICON_NORMAL, ICON_MASK},
+    {27, 13, 1, ICON_SELECTED, ICON_MASK},
+};
+
+/* 3x5 glyphs, row-major, 15 bits each (top row in bits 14-12): the module's own. 0-9, then B, O, K, L, I, S, T. */
+static const uint16_t GLYPH[17] = {
     0x7b6f, 0x2c97, 0x73e7, 0x72cf, 0x5bc9, 0x79cf, 0x79ef, 0x7292, 0x7bef, 0x7bcf, 0x6bae, 0x2b6a, 0x5bad,
+    0x4927, 0x7497, 0x388e, 0x7492,
 };
 #define G_B 10
 #define G_O 11
 #define G_K 12
+#define G_L 13
+#define G_I 14
+#define G_S 15
+#define G_T 16
 
 #ifdef AS_HOST
 void host_set(unsigned char *frame, int x, int y, int on);
+int host_pixel(const unsigned char *frame, int x, int y);
+void host_text(unsigned char *frame, int x, int top, const char *t);
 static void put(unsigned char *frame, int x, int y, int on) { host_set(frame, x, y, on); }
+static int get(const unsigned char *frame, int x, int y) { return host_pixel(frame, x, y); }
+static void text(unsigned char *frame, int x, int top, const char *t) { host_text(frame, x, top, t); }
 #else
 static void put(unsigned char *frame, int x, int y, int on)
 {
     unsigned char *b = frame + x * 8 + 7 - (y >> 3), m = (unsigned char)(1u << (y & 7));
     if (on) *b |= m; else *b &= (unsigned char)~m;
 }
+static int get(const unsigned char *frame, int x, int y) { return frame[x * 8 + 7 - (y >> 3)] >> (y & 7) & 1; }
+/* Text in stock's own list font (0x400ba876), top row at `top`, by stock's text routine on a copy of its drawing
+ * surface aimed at this frame (as pattern-sample-locks' native.c draws). */
+static void text(unsigned char *frame, int x, int top, const char *t)
+{
+    uint32_t surface[7];
+    for (unsigned i = 0; i < 7u; ++i) surface[i] = rd32(0x400bf10au + 4u * i);
+    surface[3] = (uint32_t)(uintptr_t)frame;
+    ((void (*)(uint32_t, void *, int, int, int, const char *))0x40012bd8u)(0x400ba876u, surface, x, 59 - top, -1, t);
+}
 #endif
+/* The playing song's mark: a filled triangle pointing right, 3 wide and 5 high, its top-left at x, top. */
+static void playing_mark(unsigned char *frame, int x, int top)
+{
+    for (int r = 0; r < 5; ++r) put(frame, x, top + r, 1);
+    for (int r = 1; r < 4; ++r) put(frame, x + 1, top + r, 1);
+    put(frame, x + 2, top + 2, 1);
+}
+static void invert(unsigned char *frame, int x0, int y0, int x1, int y1)
+{
+    for (int y = y0; y <= y1; ++y) for (int x = x0; x <= x1; ++x) put(frame, x, y, !get(frame, x, y));
+}
 
 static void glyph(unsigned char *frame, int x, int y, unsigned g)
 {
@@ -783,17 +2210,171 @@ static void glyph(unsigned char *frame, int x, int y, unsigned g)
     for (int r = 0; r < 5; ++r) for (int k = 0; k < 3; ++k) if (bits & (1u << (14 - r * 3 - k))) put(frame, x + k, y + r, 0);
 }
 
-/* In ARR > CHANGE: "BOOK 12" knocked out of a solid box at the screen's top right, over whatever stock drew there. */
+/* A four-letter word and a number (1-16) knocked out of a solid box at the screen's right edge, rows top to top + 8. */
+static void label(unsigned char *frame, int top, const uint8_t word[4], unsigned n)
+{
+    int digits = n >= 10 ? 2 : 1;
+    int dx = 124 - 4 * (digits - 1), bx = dx - 19;          /* right-aligned: the word, a space, the number */
+    for (int y = top; y < top + 9; ++y) for (int x = bx - 2; x < 128; ++x) put(frame, x, y, 1);
+    for (int i = 0; i < 4; ++i) glyph(frame, bx + 4 * i, top + 2, word[i]);
+    if (digits == 2) glyph(frame, dx, top + 2, n / 10);
+    glyph(frame, 124, top + 2, n % 10);
+}
+
+/* In ARR > CHANGE, over whatever stock drew there: "BOOK 12" at the top right, and "LIST 3" (the setlist CUE + YES
+ * adds to) at the bottom right. */
+/* The SETLSTS page, in a window where stock's lists open: "SETLIST 3" and its song count on an inverted title row,
+ * then seven songs as "book.arrangement name" ("2.5 SONG CHARLIE"), the cursor's row inverted. */
+static void title_row(const struct as_state *s, unsigned char *frame, unsigned l, const char *right)
+{
+    unsigned r = 0;
+    while (right[r]) ++r;
+    char line[24], name[24], *t = put_num(line, l + 1u);
+    *t++ = ':';
+    unsigned k = (unsigned)(list_title(s, name, l) - name);
+    unsigned room = 19u - r - 1u - (unsigned)(t - line);  /* 19 characters, a space before the count */
+    if (k > room) k = room;
+    for (unsigned i = 0; i < k; ++i) *t++ = name[i];
+    *t = 0;
+    text(frame, 25, 4, line);
+    text(frame, 101 - 4 * (int)r, 4, right);
+    invert(frame, 24, 3, 101, 9);
+}
+
+static void draw_page(struct as_state *s, unsigned char *frame)
+{
+    for (int y = 2; y <= 62; ++y) for (int x = 23; x <= 103; ++x) put(frame, x, y, 0);
+    for (int y = 2; y <= 61; ++y) { put(frame, 23, y, 1); put(frame, 102, y, 1); put(frame, 103, y + 1, 1); }
+    for (int x = 23; x <= 102; ++x) { put(frame, x, 2, 1); put(frame, x, 61, 1); put(frame, x + 1, 62, 1); }
+    if (s->lists_unread) { text(frame, 25, 4, "SETLISTS"); invert(frame, 24, 3, 101, 9); text(frame, 25, 12, "READING..."); return; }
+    unsigned l = s->lists.open, n = s->lists.count[l];
+    char line[24], *t = put_num(line, n);
+    t = put_text(t, "/16"); *t = 0;
+    title_row(s, frame, l, line);
+    if (!n) { text(frame, 25, 12, "EMPTY"); return; }
+    /* The setlist moved to another song (a restart from this page lands a job later): the cursor goes with it, or it
+     * stayed on the old song (the developer's MKI, 25 November 2026). */
+    if (s->sl_active && s->sl_list == l && s->sl_cur != s->page_seen && s->sl_cur < n) {
+        s->page_cur = s->sl_cur;
+        if (s->page_cur < s->page_top) s->page_top = s->page_cur;
+        if (s->page_cur >= s->page_top + PAGE_ROWS) s->page_top = (uint8_t)(s->page_cur - PAGE_ROWS + 1u);
+    }
+    s->page_seen = s->sl_active ? s->sl_cur : 0xff;
+    for (unsigned r = 0; r < PAGE_ROWS && s->page_top + r < n; ++r) {
+        const struct sl_entry *e = &s->lists.e[l][s->page_top + r];
+        t = put_num(line, e->book + 1u); *t++ = '.'; t = put_num(t, e->slot + 1u); *t++ = ' ';
+        for (unsigned k = 0; k < 12u && e->name[k]; ++k) *t++ = e->name[k];
+        *t = 0;
+        int top = 12 + 7 * (int)r;
+        text(frame, 29, top, line);                        /* x 25-27: the playing song's mark */
+        if (s->sl_active && s->sl_list == l && s->page_top + r == s->sl_cur) playing_mark(frame, 25, top);
+        if (s->page_top + r == s->page_cur) invert(frame, 24, top - 1, 101, top + 5);
+    }
+}
+
+/* The playing setlist over the main screen while CUE is held: the cursor's row inverted, the song playing marked '*',
+ * the one to come next '>'. Seven rows, kept so the cursor is in view. */
+static void draw_peek(struct as_state *s, unsigned char *frame)
+{
+    for (int y = 2; y <= 62; ++y) for (int x = 23; x <= 103; ++x) put(frame, x, y, 0);
+    for (int y = 2; y <= 61; ++y) { put(frame, 23, y, 1); put(frame, 102, y, 1); put(frame, 103, y + 1, 1); }
+    for (int x = 23; x <= 102; ++x) { put(frame, x, 2, 1); put(frame, x, 61, 1); put(frame, x + 1, 62, 1); }
+    unsigned n = s->sl_n, cur = s->sl_cur, nx = s->peek_next, cs = s->peek_cur;
+    char line[24], *t = put_num(line, cur + 1u);
+    *t++ = '/'; t = put_num(t, n); *t = 0;
+    title_row(s, frame, s->sl_list, line);
+    unsigned top = cs >= PAGE_ROWS ? cs - PAGE_ROWS + 1u : 0;
+    for (unsigned r = 0; r < PAGE_ROWS && top + r < n; ++r) {
+        unsigned k = top + r;
+        const struct sl_entry *e = &s->sl_e[k];
+        t = line;
+        *t++ = k == nx ? '>' : ' ';
+        t = put_num(t, e->book + 1u); *t++ = '.'; t = put_num(t, e->slot + 1u); *t++ = ' ';
+        for (unsigned i = 0; i < 12u && e->name[i]; ++i) *t++ = e->name[i];
+        *t = 0;
+        int y = 12 + 7 * (int)r;
+        text(frame, 25, y, line);
+        if (k == cur && k != nx) playing_mark(frame, 25, y);   /* the song playing */
+        if (k == cs) invert(frame, 24, y - 1, 101, y + 5);
+    }
+}
+
+/* While a setlist plays, the main screen's left column shows it instead of the Part and the pattern (no arrangement row is
+ * covered): the Part box (x 11-40, white on black) its name over two lines of 7 (broken at a space where it can; "LIST n"
+ * without one), and the pattern line under it (x 10-41) the setlist sign (a vertical line and three rules) and the
+ * song's place ("2/6"). */
+static void draw_mark(struct as_state *s, unsigned char *frame, unsigned list, unsigned cur, unsigned count)
+{
+    char a[8], b[8], nm[24], *t;
+    const char *n = nm;
+    unsigned k = (unsigned)(list_title(s, nm, list) - nm);   /* its name, or SETLIST 1 and so on */
+    a[0] = b[0] = 0;
+    {
+        unsigned cut = k <= 7u ? k : 7u;
+        if (k > 7u) for (unsigned i = 7u; i > 0; --i)        /* at a space, when the rest then fits the second line */
+            if (n[i] == ' ') { if (k - i - 1u <= 7u) cut = i; break; }
+        unsigned i = 0;
+        for (; i < cut; ++i) a[i] = n[i];
+        a[i] = 0;
+        unsigned from = cut;
+        while (from < k && n[from] == ' ') ++from;
+        for (i = 0; i < 7u && from + i < k; ++i) b[i] = n[from + i];
+        b[i] = 0;
+    }
+    for (int y = 33; y <= 46; ++y) for (int x = 11; x <= 40; ++x) put(frame, x, y, 0);
+    text(frame, 12, 34, a);
+    if (b[0]) text(frame, 12, 41, b);
+    invert(frame, 11, 33, 40, 46);
+    char line[8];
+    t = put_num(line, cur + 1u);
+    *t++ = '/';
+    t = put_num(t, count);
+    *t = 0;
+    for (int y = 48; y <= 56; ++y) for (int x = 10; x <= 41; ++x) put(frame, x, y, 0);
+    for (int y = 50; y <= 54; ++y) put(frame, 12, y, 1);                             /* the sign's vertical line */
+    for (int r = 0; r < 5; r += 2) for (int x = 14; x <= 16; ++x) put(frame, x, 50 + r, 1);   /* and its rules */
+    text(frame, 42 - 4 * (int)(t - line), 50, line);
+}
+
+/* The trig LEDs as banks show them: in ARR > BOOKS the book in use, on the SETLSTS page the setlist open, lit. Stock's
+ * LED bitmap (0x460ba98c, one bit an id; trig n's "current" LED is id 2n: led_on 0x400131a0) gets ids 0-31 redrawn
+ * by stock's running-light pass each frame, so they are set again here, after it. */
+#define LED_BITS 0x460ba98cu
+static uint8_t leds_shown, leds_kept[4];   /* stock's trig LEDs as they were before the module lit its own */
+static void trig_leds(unsigned n)
+{
+    if (!leds_shown) for (unsigned b = 0; b < 4; ++b) leds_kept[b] = (uint8_t)rd8(LED_BITS + b);
+    leds_shown = 1;
+    for (unsigned b = 0; b < 4; ++b) wr8(LED_BITS + b, 0);
+    unsigned id = 2u * n;
+    wr8(LED_BITS + (id >> 3), (uint8_t)(1u << (id & 7u)));
+}
+
 void as_draw(unsigned char *frame)
 {
     struct as_state *s = ready();
+    if (s->page && !s->lists_unread) trig_leds(s->lists.open);
+    else if (!s->page && !s->peek && books_front()) trig_leds(s->book);
+    else if (leds_shown) {                                /* closed (NO left one lit: the developer's MKI) */
+        leds_shown = 0;
+        for (unsigned b = 0; b < 4; ++b) wr8(LED_BITS + b, leds_kept[b]);
+    }
+    if (s->peek) { draw_peek(s, frame); return; }
+    /* Not over a stock message (NO's DISARM ALL), and only in arranger mode (it stayed in pattern mode): the developer's
+     * MKI, 25 November 2026. */
+    if (!s->page && !rd32(CHANGE_WINDOW) && rd32(KEYS + K_YES * 0x18u) == MAIN_YES && !rd32(MESSAGE_UP) && rd32(ARR_MODE)) {
+        if (s->sl_active && !s->sl_go) draw_mark(s, frame, s->sl_list, s->sl_cur, s->sl_n);
+        /* A project going back into a setlist after a load: shown from the start, not the book first and then the
+         * setlist (the developer's MKI, 24 November 2026). */
+        else if (!s->sl_active && s->resume >= 0 && !s->lists_unread && s->resume_cur < s->lists.count[s->resume])
+            draw_mark(s, frame, (unsigned)s->resume, s->resume_cur, s->lists.count[s->resume]);
+        else if (!s->sl_active && s->sl_req >= 0 && (unsigned)s->sl_req < s->lists.count[s->lists.open])   /* posted */
+            draw_mark(s, frame, s->lists.open, (unsigned)s->sl_req, s->lists.count[s->lists.open]);
+        else if (s->sl_go) draw_mark(s, frame, s->sl_list, s->sl_cur, s->sl_n);
+    }
+    if (s->page) { draw_page(s, frame); return; }
     if (!rd32(CHANGE_WINDOW)) return;
-    unsigned n = s->book + 1u;
-    int digits = n >= 10 ? 2 : 1;
-    int dx = 124 - 4 * (digits - 1), bx = dx - 19;          /* right-aligned: BOOK, a space, the number */
-    for (int y = 0; y < 9; ++y) for (int x = bx - 2; x < 128; ++x) put(frame, x, y, 1);
-    static const uint8_t word[4] = {G_B, G_O, G_O, G_K};
-    for (int i = 0; i < 4; ++i) glyph(frame, bx + 4 * i, 2, word[i]);
-    if (digits == 2) glyph(frame, dx, 2, n / 10);
-    glyph(frame, 124, 2, n % 10);
+    static const uint8_t book[4] = {G_B, G_O, G_O, G_K}, list[4] = {G_L, G_I, G_S, G_T};
+    label(frame, 0, book, s->book + 1u);
+    label(frame, 55, list, s->lists.open + 1u);
 }
