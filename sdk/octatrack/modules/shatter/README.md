@@ -35,11 +35,11 @@ Select an audio track. Hold [FUNC] and press [FX2] to open FX2 SETUP. Turn LEVEL
 
 ## Compatibility and limitations
 
-SHATTER targets Octatrack MKI and MKII with OS 1.40C. It uses FX2. The current base refuses SHATTER beside Analog BD because that pairing has not been reviewed. This restriction does not establish an intrinsic DSP collision. Folding, clipping and crush intentionally create strong harmonics and aliasing at extreme settings. High feedback can leave a tail after the input stops.
+SHATTER targets Octatrack MKI and MKII with OS 1.40C. It uses FX2. USB installs give SHATTER and Analog BD separate effect IDs, so both can run in one set. Card placement has not been tested. Folding, clipping and crush intentionally create strong harmonics and aliasing at extreme settings. High feedback can leave a tail after the input stops.
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md) for native and Modwerk checks, package identity and the hardware report. The native source is pinned to sambanks/octabam at `0e2ea1dabfafe11aa4ced362cc6f2e0e41890405`. Host DSP tests, performance analysis and a reversible MKII unit phase passed on the current catalog package. No audible result or power-cycle persistence claim is made.
+See [TESTING.md](TESTING.md) for native and Modwerk checks, package identity and the hardware report. The native source is pinned to sambanks/octabam at `0e2ea1dabfafe11aa4ced362cc6f2e0e41890405`. Host DSP tests, performance analysis and scripted MKII unit tests passed on the current catalog package. Listening, manual edge cases and power-cycle persistence remain untested.
 
 ## Authorship and licences
 
