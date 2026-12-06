@@ -13,7 +13,7 @@ panel and the sound on a unit.
 
 Gates:
   1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a prefix
-     of another, the state stays inside X:(r7+$00..$39).
+     of another, the state stays inside X:(r7+$00..$3a).
   2. Bit for bit the model: dry before any trig; one note running out (CUT and FADE), with and without the split
      at its sample; a long note at the most spread; trigs every few blocks with every knob swept; an FX1 slot
      reading its own word (and not FX2's); knob words with LFO fraction bits; garbage state before init; two seeds.
@@ -41,7 +41,7 @@ import dsp_gate as G  # noqa: E402
 import reference as R  # noqa: E402
 
 SOURCE = HERE / "engine.asm"
-STATE_LAST = 0x39
+STATE_LAST = 0x3a
 FOREVER = 0x7fffff
 
 
@@ -93,7 +93,7 @@ def main():
         clashes = [(a, b) for a in labels for b in labels if a != b and b.lower().startswith(a.lower())]
         gate("1 no label is a prefix of another (dsp_asm resolves labels by prefix)", not clashes, str(clashes))
         offsets = G.state_offsets(SOURCE.read_text())
-        gate("1 state inside X:(r7+$00..$39)", bool(offsets) and offsets[-1] <= STATE_LAST,
+        gate("1 state inside X:(r7+$00..$3a)", bool(offsets) and offsets[-1] <= STATE_LAST,
              f"(highest ${offsets[-1]:02x})" if offsets else "(no state)")
 
         # 2. bit for bit the model

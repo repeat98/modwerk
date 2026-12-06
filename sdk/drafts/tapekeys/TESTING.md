@@ -4,7 +4,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## The model and the engine
 
-- `python3 test_reference.py`: 20 tests pass (5 December 2026): dry before the first trig, the trig at its exact
+- `python3 test_reference.py`: 22 tests pass (5 December 2026): dry before the first trig, the trig at its exact
   sample, a split block the same as an unsplit one, the tape running out to exact silence (CUT and FADE), FADE slower
   than CUT, a retrig restarting the tape, the swell, the get-up starting flat and settling in tune, SPRD's notes flat
   and different, the offset kept inside the ring for every TAPE, mechanics silent at 0 and before the first trig, the
@@ -83,3 +83,20 @@ Not tested.
 ## Performance
 
 Not measured on a unit.
+
+## Reported by the author after the Keep (package fe5b9a6a)
+
+Reported by jrs1717 on the flashed base, one trig at the pattern's start and a long sample, while turning main and setup
+knobs: "seems to be an issue with volume cutting out after changing values while playing with a play trig"; the sound
+stayed silent through later trigs until stop and play.
+
+Cause, as far as software can see it: the engine placed each trig by a count of the block's frames carried from call
+to call. If the dispatcher's calls ever stop summing to 16 frames a block (a call left out, say), every later trig
+falls outside its call and is missed; the note runs out once and stays silent, and only a restart of the sequencer
+(where the count and the trig line up again) brings it back. Which event moved the count on the unit is not known.
+
+Fixed: each call now places the trig by itself, from the dispatcher's a flag (a = 0: the block's first sub-block, from
+frame 0; a = 1: the block's last frames, from 16 - n7), so nothing carries from call to call; a call with no frames
+returns at once. test_reference.py: a block whose a = 0 call never came still finds its trig and the later ones; an
+empty call. verify.py: every gate passes again, bit for bit. Not yet tested on a unit.
+

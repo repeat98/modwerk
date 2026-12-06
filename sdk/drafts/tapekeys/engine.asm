@@ -20,14 +20,14 @@
 ; MECH r6+4, MIX r6+5; END slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
 ; CLIK slot 8 (r6+$d bits 16-23).
 ;
-; State (X, offsets from r7; init clears $00..$39): see reference.py. Every
+; State (X, offsets from r7; init clears $00..$3a): see reference.py. Every
 ; product is the signed mpy/mac x0,y1 form; labels are tk and two characters.
 ; CYCLES_FORWARD_BRANCHES
 init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
-        do      #$3a,>tki0
+        do      #$3b,>tki0
         move    a,x:(r5)+
 tki0:
         nop
@@ -53,6 +53,12 @@ tki1:
         nop
         rts
 proc:
+        move    a1,x:(r7+$3a)
+        move    n7,b
+        tst     b
+        bgt     tkp1
+        rts
+tkp1:
         move    #>$ffffff,m4
         move    #>$ffffff,m5
 ; the knobs, every call
@@ -158,7 +164,8 @@ proc:
         and     #>$7f0000,a
         tne     y0,b
         move    b1,x:(r7+$14)
-; the trig: the word of this slot; its sample against the block's frames so far
+; the trig: the word of this slot; its sample against where this call starts in the block (the a = 0 call
+; at 0, the a = 1 call at 16 - n7), so no count runs from call to call
         move    x:(r7+$01),b
         tst     b
         move    x:(r6+$12),a
@@ -167,14 +174,16 @@ proc:
 tkw1:
         move    a1,x:(r7+$25)
         and     #>$f,a
-        move    x:(r7+$11),x0
-        sub     x0,a
-        move    a1,x:(r7+$24)
-        move    x:(r7+$11),a
+        move    x:(r7+$3a),b
+        tst     b
+        beq     tkw2
+        move    #>$10,b
         move    n7,x0
-        add     x0,a
-        and     #>$f,a
-        move    a1,x:(r7+$11)
+        sub     x0,b
+        move    b1,x0
+        sub     x0,a
+tkw2:
+        move    a1,x:(r7+$24)
         move    x:(r7+$25),a
         and     #>$008000,a
         beq     tkno

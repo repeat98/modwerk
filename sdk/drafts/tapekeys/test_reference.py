@@ -71,6 +71,28 @@ class Notes(unittest.TestCase):
         b = run(x, k, tr, split=6)[0]
         self.assertEqual(a, b)
 
+    def test_trig_found_without_the_first_call(self):
+        # a block whose a = 0 call never came: the a = 1 call alone still places its trig, and later trigs too
+        x = tone(220, 16 * 400)
+        k = knobs(swel=0, gtup=0, sprd=0, mech=0, clik=0, tape=0)
+        m = R.Model()
+        out = []
+        for blk in range(400):
+            fr = list(zip(x[blk * 16:blk * 16 + 16], x[blk * 16:blk * 16 + 16]))
+            raw = {0x12: R.TRIG | 6} if blk % 100 == 3 else {}
+            p = R.pblock(k, raw)
+            if blk == 3:
+                out += [None] * 6
+                out += m.call(fr[6:], p, False)      # the a = 0 call is missing
+            else:
+                out += m.call(fr[:6], p, True) + m.call(fr[6:], p, False)
+        self.assertEqual(m.x[R.STARTED], 1)
+        self.assertGreater(rms([v[0] for v in out[303 * 16 + 400:303 * 16 + 4000]]), 0.1)   # the trig at block 303 heard
+
+    def test_empty_call(self):
+        m = R.Model()
+        self.assertEqual(m.call([], R.pblock(R.DEFAULTS, {0x12: R.TRIG})), [])
+
     def test_tape_runs_out_to_exact_silence(self):
         x = tone(220, FS * 3)
         for end, quiet in ((0, int(1.9 * FS)), (1, FS * 3 - 4000)):  # after the return clunk; FADE's 250 ms by 2 s

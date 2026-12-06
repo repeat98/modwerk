@@ -240,13 +240,16 @@ class Model:
         x[W] = w - 1 if w else NF - 1
         return tuple(out)
 
-    def call(self, frames, p):
+    def call(self, frames, p, first=False):
+        """first: the dispatcher's a = 0 call, frames 0 up to the split; otherwise the a = 1 call, the block's last
+        frames (16 - n on). Each call places the trig by itself: no count runs from call to call."""
         x = self.x
         n = len(frames)
+        if n == 0:
+            return []
         self.knobs(p)
         word = p.get(0x18 if x[FX1] else 0x12, 0)
-        off = (word & 15) - x[POS]
-        x[POS] = (x[POS] + n) & 15
+        off = (word & 15) - (0 if first else 16 - n)
         out = []
         if word & TRIG and 0 <= off < n:
             if off:
@@ -280,10 +283,10 @@ def render(left, right, knob_rows, frames=16, split=0, raw=None, raws=None, base
         p = pblock(cur, rw)
         lo = blk * frames
         fr = list(zip(left[lo:lo + frames], right[lo:lo + frames]))
-        for part in ([fr[:split], fr[split:]] if split else [fr]):
+        for first, part in ([(True, fr[:split]), (False, fr[split:])] if split else [(False, fr)]):
             if not part:
                 continue
-            for l, r in m.call(part, p):
+            for l, r in m.call(part, p, first):
                 out_l.append(l)
                 out_r.append(r)
     return out_l, out_r, m

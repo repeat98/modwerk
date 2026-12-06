@@ -11,8 +11,8 @@ import reference as R  # noqa: E402
 # temporaries past the model's state words
 KC, SEG, IL, IR, NZ, GG, OFF, WORD, F, NFT, TMPL, TMPR, GG2, R1T = (0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25,
                                                                     0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b)
-T1 = 0x39
-STATE_WORDS = 0x3a
+T1, AFL = 0x39, 0x3a
+STATE_WORDS = 0x3b
 
 
 def h(v):
@@ -109,10 +109,12 @@ def knobs():
 
 
 def trig_and_segments():
-    s = "; the trig: the word of this slot; its sample against the block's frames so far\n"
+    s = "; the trig: the word of this slot; its sample against where this call starts in the block (the a = 0 call\n"
+    s += "; at 0, the a = 1 call at 16 - n7), so no count runs from call to call\n"
     s += L(f"move    {X(R.FX1)},b", "tst     b", "move    x:(r6+$12),a", "beq     tkw1", "move    x:(r6+$18),a")
-    s += "tkw1:\n" + L(f"move    a1,{X(WORD)}", "and     #>$f,a", f"move    {X(R.POS)},x0", "sub     x0,a", f"move    a1,{X(OFF)}",
-                      f"move    {X(R.POS)},a", "move    n7,x0", "add     x0,a", "and     #>$f,a", f"move    a1,{X(R.POS)}",
+    s += "tkw1:\n" + L(f"move    a1,{X(WORD)}", "and     #>$f,a", f"move    {X(AFL)},b", "tst     b", "beq     tkw2", "move    #>$10,b",
+                      "move    n7,x0", "sub     x0,b", "move    b1,x0", "sub     x0,a")
+    s += "tkw2:\n" + L(f"move    a1,{X(OFF)}",
                       f"move    {X(WORD)},a", f"and     #>{h(R.TRIG)},a", "beq     tkno", f"move    {X(OFF)},a", "tst     a",
                       "blt     tkno", "move    n7,x0", "cmp     x0,a", "bge     tkno", "tst     a", "beq     tkt0",
                       f"move    a1,{X(SEG)}", "bsr     tksg")
@@ -230,7 +232,9 @@ def sample():
 
 
 def proc():
-    return ("proc:\n" + L("move    #>$ffffff,m4", "move    #>$ffffff,m5") + knobs() + trig_and_segments())
+    s = "proc:\n" + L(f"move    a1,{X(AFL)}", "move    n7,b", "tst     b", "bgt     tkp1", "rts")
+    s += "tkp1:\n" + L("move    #>$ffffff,m4", "move    #>$ffffff,m5")
+    return s + knobs() + trig_and_segments()
 
 
 def main():
