@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, reading, writePrice, allowanceOf, hasInstances, rolledBackIn } from './octatrack-price.mjs'
+import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, rolledBackIn, curveWriteTo } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -19,8 +19,14 @@ function runtimeEffect(slots) {
 it.each([[1, 'fx1'], [2, 'fx2'], [3, 'both'], [0, undefined]])('prices a private file using the package slots %i', (mask, slots) => {
   const data = runtimeEffect(mask)
   expect(priceFileTarget('wide-echo.mwrm', data, [])).toEqual({
-    id: 'wide-echo', name: 'ECHO WIDE', slots, version: 'file', file: 'wide-echo.mwrm',
+    id: 'wide-echo', name: 'ECHO WIDE', slots, module: 'a01e9876', version: 'file', file: 'wide-echo.mwrm',
   })
+})
+
+it('uses the installed inventory FX handle, not a package id or descriptor name', () => {
+  const inventory = [{ module: 'a01e9876', handle: 31, layout: 1 }, { module: 'deadbeef', handle: 0xff, layout: 0 }]
+  expect(effectHandleIn(inventory, 'a01e9876')).toBe(31)
+  expect(effectHandleIn(inventory, 'deadbeef')).toBeUndefined()
 })
 
 it('finds a published package by runtime id even when its file is named after the version', () => {
@@ -106,6 +112,8 @@ it('writes a clean reading as the module\'s price, its readings beside it, and t
     expect(JSON.parse(readFileSync(join(root, 'sdk/octatrack/modules/echo/evidence/cpu-price.json'), 'utf8'))).toMatchObject({ readings: 3, inputs: { transport: 'playing', keyBus: 'live' }, seconds: 8 })
     writeFileSync(manifest, JSON.stringify({ id: 'echo', version: '0.2.0', compatibility: { location: 'Track machine' }, resources: {} }))
     expect(write({})).toMatch(/machine-render/)
+    // A package named for its version, not in the catalogue, takes its file name as its id: nothing to write into, and it says why.
+    expect(write({ id: '0.2.0-test' })).toMatch(/^not written: no sdk\/octatrack\/modules\/0\.2\.0-test .*name the file <module id>\.mwrm/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -232,4 +240,13 @@ it('requires the same clean curve as the record, preserving single-track and ove
     const failed = { ...result, curve: { ...result.curve, admission: [run('empty'), { ...run('medium'), ...change }] } }
     expect(curveRunProblems([failed])).toHaveLength(1)
   }
+})
+
+it('writes a curve into the module\'s folder on --write, and into the shared base table only on --write-costs', () => {
+  // A test procedure's --write on a package with no folder wrote the base table and dropped other modules' figures.
+  expect(curveWriteTo({ write: true, folder: '/m/echo' })).toBe('folder')
+  expect(curveWriteTo({ write: true, folder: null })).toBeNull()
+  expect(curveWriteTo({ writeCosts: true, folder: null })).toBe('base')
+  expect(curveWriteTo({ writeCosts: true, folder: '/m/echo' })).toBe('base')
+  expect(curveWriteTo({ write: true, writeCosts: true, folder: null })).toBe('base')
 })

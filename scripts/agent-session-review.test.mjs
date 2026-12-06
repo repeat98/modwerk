@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { formatProcesses, formatReview, heavyProcesses, readCalls, reviewSession } from './agent-session-review.mjs'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it, vi } from 'vitest'
+import { formatProcesses, formatReview, heavyProcesses, readCalls, readShared, reviewSession } from './agent-session-review.mjs'
+import { main } from './agent-session.mjs'
 
 const at = seconds => new Date(Date.UTC(2026, 10, 20, 9, 0, seconds)).toISOString()
 const claude = rows => rows.map(row => JSON.stringify(row))
@@ -127,6 +131,45 @@ describe('session review', () => {
     ].join('\n'))
     expect(rows.map(row => [row.pid, row.seconds])).toEqual([[812, 4752.4], [77, 3]])
     expect(formatProcesses(rows).join('\n')).toContain('79.2 min   98.1 % now, up 01:55:49  pid 812')
+  })
+
+  // A session pulled from the site: made-up entries in its format, no tool output.
+  const pulled = [
+    { who: 'developer', text: 'Add a delay module', at: at(0) },
+    { who: 'tool', text: 'Bash: Run the check · npm run check', at: at(10), failed: true },
+    { who: 'tool', text: 'Read: docs/SDK.md', at: at(10) },
+    { who: 'agent', text: 'The check failed on the manifest.', at: at(70) },
+    { who: 'developer', text: '[Request interrupted by user]', at: at(100) },
+    { who: 'developer', text: "No, that's not what I asked <pasted_content id=\"1\">a tester's log</pasted_content>", at: at(120) },
+    { who: 'tool', text: 'TodoWrite', at: at(130) },
+    { who: 'agent', text: 'Fixed.', at: at(190) },
+    { who: 'tool', text: 'Bash: npm run pr:ready', at: at(240) },
+  ]
+
+  it('estimates the calls of a pulled shared session from its entry times', () => {
+    const read = readShared(pulled)
+    expect(read).toMatchObject({ prompts: 2, interrupts: 1, minutes: 4, estimated: true })
+    expect(read.calls.map(call => [call.tool, call.seconds, call.failed])).toEqual([['Bash', 60, true], ['Read', 60, false], ['TodoWrite', 60, false], ['Bash', null, false]])
+    expect(read.said[1].text).toBe("No, that's not what I asked [pasted]")
+    const review = reviewSession(read)
+    expect(review).toMatchObject({ calls: 4, seconds: 180 })
+    expect(review.friction).toHaveLength(1)
+    const text = formatReview(review).join('\n')
+    expect(text).toContain('Call times are estimated from entry times')
+    expect(text).not.toContain("a tester's log")
+  })
+
+  it('reviews a pulled file named with --file, without this computer\'s processes', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'pulled-')), file = join(folder, 'pulled.json')
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      await writeFile(file, JSON.stringify({ id: 'made-up', agent: 'claude-code', session: { format: 1, entries: pulled } }, null, 2))
+      expect(await main(['review', '--file', file])).toBe(0)
+      const text = log.mock.calls.map(args => args.join(' ')).join('\n')
+      expect(text).toContain('Tools: 4 calls, 3.0 min of wall time, 1 failed.')
+      expect(text).toContain('Call times are estimated from entry times')
+      expect(text).not.toContain('Processor time now')
+    } finally { log.mockRestore(); await rm(folder, { recursive: true, force: true }) }
   })
 
   it('says so when a session ran no tools', () => {

@@ -3,6 +3,7 @@
 // No import of Modwerk's Octabam composer. No firmware enters CI or the checkout.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -76,7 +77,7 @@ for (const selection of selections) {
     build: (enabled, version, name, log) => call('build', { enabled, version, name }, undefined, log),
   }
   const prepared = await prepareLocalBuild(builder, { machine: 'octatrack', release: '1.40C', stock: new File([raw], basename(input)), mods: ordered })
-  const native = JSON.parse(execFileSync('python3', ['-B', '-c', nativeCheck, join(root, 'sdk'), nativeRoot, resolve(input), ...ordered.map(mod => mod.path)], { encoding: 'utf8', maxBuffer: 1024 * 1024 }))
+  const native = JSON.parse(execFileSync(pythonCommand(), ['-B', '-c', nativeCheck, join(root, 'sdk'), nativeRoot, resolve(input), ...ordered.map(mod => mod.path)], { encoding: 'utf8', maxBuffer: 1024 * 1024 }))
   if (!prepared.ok) {
     assert.equal(native.ok, false, label + ': TypeScript refuses but Python builds')
     const problems = prepared.check?.problems ?? [prepared.error]

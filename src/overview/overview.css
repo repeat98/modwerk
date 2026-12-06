@@ -93,16 +93,15 @@
 .overview-page > .photo-credits { margin-top: 24px; }
 
 /* The temporary Start developing highlight: a card under Overview in the sidebar, an accent row in the phone menu.
-   A plain surface; one solid apricot dot says it is new. */
+   A plain surface with a cream + tile. */
 .sidebar-home { margin-bottom: 20px; }
 .sidebar-home:has(+ .develop-card) { margin-bottom: 0; }
 .develop-card { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 1px 9px; margin: 6px 0 18px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); transition: background .15s; }
 .develop-card:hover { background: var(--surface-hover); }
 .develop-card.active { background: var(--accent-soft); }
 .develop-card-icon { grid-row: span 2; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
-.develop-card strong { padding-right: 16px; color: var(--text); font-size: 13px; font-weight: 650; }
+.develop-card strong { color: var(--text); font-size: 13px; font-weight: 650; }
 .develop-card small { color: var(--muted); font-size: 11.5px; line-height: 1.4; }
-.develop-card::after { content: ''; position: absolute; right: 10px; top: 13px; width: 8px; height: 8px; border-radius: 50%; background: var(--apricot); }
 .mobile-menu-panel a.is-highlight { color: var(--text); }
 .mobile-menu-panel a.is-highlight svg { color: var(--apricot); }
 

@@ -7,6 +7,7 @@
 // blobs the linker used to take (docs/STOCK-FILES.md there), which stay on the developer's computer.
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -38,7 +39,7 @@ for (const module of modules.filter(module => !only.size || only.has(module.id))
   if (sha256(data) !== binary.sha256 || data.length !== binary.bytes) throw new Error(module.id + ': ' + url + ' is not the pinned file (sha256 ' + sha256(data) + ', ' + data.length + ' bytes)')
   const scratch = mkdtempSync(join(tmpdir(), 'zdl-vendor-')), file = join(scratch, module.platform.file)
   writeFileSync(file, data)
-  const check = spawnSync('python3', [resolve(checker, 'build/check_no_stock.py'), file, '--stock-dir', resolve(stockDir)], { cwd: resolve(checker, 'build'), encoding: 'utf8' })
+  const check = spawnSync(pythonCommand(), [resolve(checker, 'build/check_no_stock.py'), file, '--stock-dir', resolve(stockDir)], { cwd: resolve(checker, 'build'), encoding: 'utf8' })
   rmSync(scratch, { recursive: true, force: true })
   process.stdout.write(check.stdout)
   if (check.status !== 0) throw new Error(module.id + ': not vendored. ' + (check.stderr || 'The file carries code from Zoom’s effects; rebuild it with own_runtime.'))

@@ -222,8 +222,8 @@ a.forum-category-badge:hover { color: var(--text); }
 .forum-post[data-target] { background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .forum-post[data-hidden] { background: var(--field); }
 .forum-post[data-hidden] .forum-post-body { color: var(--muted); }
-.forum-new-marker { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--accent-hover); font-size: var(--text-xs); font-weight: 600; line-height: 1; }
-.forum-new-marker::after { content: ""; flex: 1; border-top: 1px solid var(--accent-line); }
+.forum-new-marker { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--brand); font-size: var(--text-xs); font-weight: 600; line-height: 1; }
+.forum-new-marker::after { content: ""; flex: 1; border-top: 1px solid color-mix(in srgb, var(--brand) 55%, var(--line)); }
 /* Opening post of a module home thread: one line until opened. */
 .forum-intro { margin-top: 24px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .forum-intro > .forum-post[data-opening] { margin: 0; padding: 16px; }
@@ -940,7 +940,7 @@ li[data-status="error"] .forum-media-status { color: var(--danger); }
 /* Floating chat occupies no space in the forum's grid or document flow. */
 .forum-chat-launcher { position: fixed; z-index: 90; right: 22px; bottom: 48px; display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 12px 17px; border: 1px solid var(--control-border); border-radius: 24px; background: var(--surface-raised); color: var(--text); box-shadow: 0 5px 24px #0006; font-size: 13px; font-weight: 600; }
 .forum-chat-launcher:hover { background: var(--surface-hover); }
-.shoutbox-unread { position: absolute; top: -6px; right: -5px; display: grid; place-items: center; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 2px var(--surface); font-size: 11px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.shoutbox-unread { position: absolute; top: -6px; right: -5px; display: grid; place-items: center; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 999px; background: var(--brand); color: var(--brand-ink); box-shadow: 0 0 0 2px var(--surface); font-size: 11px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
 .forum-shoutbox.is-floating { position: fixed; z-index: 90; right: 22px; bottom: 48px; display: flex; flex-direction: column; width: 440px; height: 720px; max-width: calc(100vw - 28px); max-height: calc(100dvh - 115px); margin: 0; box-shadow: 0 12px 55px #0008; }
 .forum-shoutbox.is-floating .shoutbox-heading { flex-shrink: 0; padding: 12px 14px; }
 .forum-shoutbox.is-floating .shoutbox-heading > div:first-child { gap: 6px 9px; }
@@ -1190,7 +1190,7 @@ li[data-status="error"] .forum-media-status { color: var(--danger); }
 .forum-dm-inbox li[data-unread] strong { font-weight: 700; }
 .forum-dm-inbox li[data-unread] time { color: var(--accent-hover); }
 .forum-dm-inbox li[data-unread] .forum-dm-inbox-excerpt { color: var(--text-secondary); }
-.forum-dm-unread { grid-column: 3; grid-row: 2; justify-self: end; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.forum-dm-unread { grid-column: 3; grid-row: 2; justify-self: end; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--brand); color: var(--brand-ink); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .forum-dm-setting { display: flex; align-items: flex-start; gap: 12px; margin-top: 20px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius-md); font-size: 13px; cursor: pointer; }
 .forum-dm-setting:has(input:disabled) { cursor: progress; }
 .forum-dm-setting input { width: 18px; height: 18px; flex-shrink: 0; margin: 1px 0 0; accent-color: var(--accent); }
@@ -1245,7 +1245,7 @@ li[data-status="error"] .forum-media-status { color: var(--danger); }
 .forum-dm-composer .forum-mention-list, .shoutbox-composer .forum-mention-list { grid-column: 1 / -1; flex-basis: 100%; }
 /* Unread state for signed-in members: a dot in the gutter beside the avatar (titles keep one left edge), read titles
    stepping back while something is unread, and how many replies are new. */
-.forum-thread-row[data-unread="true"]::before { content: ""; position: absolute; left: 6px; top: 32px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.forum-thread-row[data-unread="true"]::before { content: ""; position: absolute; left: 6px; top: 32px; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
 .forum-thread-items:has(.forum-thread-row[data-unread="true"]) .forum-thread-row:not([data-unread="true"]) h3 a:not(:hover) { color: var(--text-secondary); font-weight: 500; }
 .forum-state[data-new="true"] { color: var(--accent-hover); border-color: var(--accent-line); background: var(--accent-soft); font-weight: 600; }
 .forum-unread-jump { order: 2; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border: 1px solid var(--accent-line); border-radius: 999px; background: var(--accent-soft); color: var(--accent-hover); font-size: var(--text-sm); font-weight: 500; transition: background .15s; }
