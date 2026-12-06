@@ -1,0 +1,16 @@
+.dt2-trial-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--line); }
+.dt2-trial-panel .hub-cell h3 { margin: 0; font-size: 15px; }
+.dt2-trial-panel .hub-unit-modules { margin-top: 8px; }
+.dt2-trial-panel .hub-unit-modules .dt2-trial-ram,
+.dt2-trial-warning { color: var(--warn); }
+.dt2-trial-detail { margin-top: 8px; color: var(--text-secondary); font-size: 14px; line-height: 1.55; }
+.dt2-trial-actions, .dt2-trial-scenario { display: flex; flex-wrap: wrap; align-items: center; }
+.dt2-trial-actions { gap: 8px; margin: 12px 0 8px; }
+.dt2-trial-note, .dt2-trial-scenario { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.dt2-trial-scenario { gap: 12px; padding: 14px 18px; border-top: 1px solid var(--line); }
+.dt2-trial-scenario select { max-width: 100%; }
+.dt2-trial-scenario select:disabled { opacity: .65; }
+
+@container hub-pane (max-width: 530px) {
+  .dt2-trial-panel { grid-template-columns: minmax(0, 1fr); }
+}

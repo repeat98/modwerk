@@ -1,0 +1,1 @@
+Digitakt II: the local beta Status page shows the mock box’s build and running modules. Try starts a RAM trial and Undo restores the previous set. If USB drops during Undo, the page shows the last confirmed set and reads the active modules again on reconnect. Keep stays disabled.

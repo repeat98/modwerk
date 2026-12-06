@@ -3,7 +3,7 @@
 import { sha } from '../elektron/bytes.ts'
 import {
   decodeUploadResponse, digestBytes, encodeUploadRequest, UPLOAD_CHUNK, UPLOAD_HEADER, UPLOAD_MAX_BYTES,
-  type UploadRequest, type UploadStatus,
+  UploadWireError, ZERO_DIGEST, type UploadRequest, type UploadStatus,
 } from './upload-wire.ts'
 
 /** One complete request/reply exchange; no implicit retries or command queue.
@@ -45,6 +45,17 @@ export class UploadUnconfirmedError extends Error {
     super(message, { cause }); this.name = 'UploadUnconfirmedError'; this.lastConfirmed = lastConfirmed
     this.upload = upload
   }
+}
+
+/** Discover the running loader before selecting a package or opening a write session. */
+export async function readUploadHello(transport: UploadTransport, signal: AbortSignal): Promise<UploadStatus> {
+  const request = { command: 'hello' } as const
+  const bytes = await transport.exchange(encodeUploadRequest(request), signal)
+  signal.throwIfAborted()
+  const status = decodeUploadResponse(bytes, request)
+  if (status.result !== 'ok') throw new UploadDeviceError(status)
+  if (status.base === ZERO_DIGEST) throw new UploadWireError('The device did not report a base identity.')
+  return status
 }
 
 /** The longest wait for one acknowledgement or publication; a base writing itself to NOR (OctatrackLink.updateBase,

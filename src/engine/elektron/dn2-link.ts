@@ -9,7 +9,7 @@
 // Transport-free (LinkLine): the page gives it Web MIDI, a test a simulated unit.
 import { sha } from './bytes.ts'
 import { DEVICE_LOG_IMAGE_BYTES, parseDeviceLog, type DeviceLog } from '../elekloader/device-log.ts'
-import type { UploadTransport } from '../elekloader/upload-session.ts'
+import { readUploadHello, type UploadTransport } from '../elekloader/upload-session.ts'
 import { UPLOAD_RESPONSE } from '../elekloader/upload-wire.ts'
 import { askLink, get32, LinkError, linkFrame, pack7, u32, unpack7, type LinkLine } from './link-wire.ts'
 
@@ -35,7 +35,9 @@ export async function ask(line: LinkLine, command: LinkCommand, values: number[]
 
 export type LinkIdent = { version: number; received: number; dropped: number; ticks: number; armed?: boolean; person?: boolean; bootStatus?: number }
 export async function ident(line: LinkLine): Promise<LinkIdent> {
-  const p = await ask(line, 'ident'), v = Array.from({ length: Math.floor(p.length / 5) }, (_, i) => get32(p, 5 * i))
+  const p = await ask(line, 'ident')
+  if (p.length < 20 || p.length % 5 !== 0) throw new LinkError('ident: incomplete reply')
+  const v = Array.from({ length: p.length / 5 }, (_, i) => get32(p, 5 * i))
   return { version: v[0], received: v[1], dropped: v[2], ticks: v[3], ...(v.length >= 9 ? { armed: v[4] === 1, person: v[5] === 1 } : {}), ...(v.length >= 11 ? { bootStatus: v[9] } : {}) }
 }
 /** Up to MEM_MAX bytes of DDR or SRAM. */
@@ -75,18 +77,29 @@ export const UPLOAD_BASE_TEXT = 'Modwerk Digitone II OS 1.12 development base, l
 export const UPLOAD_BASE = sha(new TextEncoder().encode(UPLOAD_BASE_TEXT))
 /** The longest wait for one controller frame's reply: a commit admits and switches on the unit. */
 export const UPLOAD_REPLY_MS = 10000
+/** Runs one request and its reply on the caller's shared line. */
+export type LinkTurn = <T>(work: () => Promise<T>) => Promise<T>
+const ownTurn: LinkTurn = work => work()
+
 /** The upload controller (sdk/runtime/upload) over the link's upload command: one frame out, its 144-byte response
  * back, for UploadSession. Armed and stopped only: the unit refuses otherwise (status, or the controller's 'unsafe').
  * A frame the unit is still running when the signal aborts is not taken back; the session then trusts the line no
  * more (UploadUnconfirmedError). */
-export function uploadTransport(line: LinkLine): UploadTransport {
+export function uploadTransport(line: LinkLine, turn: LinkTurn = ownTurn): UploadTransport {
   return {
     async exchange(frame, signal) {
-      if (signal.aborted) throw new LinkError('upload: cancelled')
-      const payload = await ask(line, 'upload', [], UPLOAD_REPLY_MS, pack7(frame))
-      const response = unpack7(payload)
-      if (response.length !== UPLOAD_RESPONSE) throw new LinkError(`upload: a ${response.length}-byte response`)
-      return response
+      return turn(async () => {
+        if (signal.aborted) throw new LinkError('upload: cancelled')
+        const payload = await ask(line, 'upload', [], UPLOAD_REPLY_MS, pack7(frame))
+        const response = unpack7(payload)
+        if (response.length !== UPLOAD_RESPONSE) throw new LinkError(`upload: a ${response.length}-byte response`)
+        return response
+      })
     },
   }
+}
+
+/** Read the development loader's build and session through a single scheduled HELLO. */
+export function readLoaderStatus(line: LinkLine, signal: AbortSignal, turn: LinkTurn = ownTurn) {
+  return readUploadHello(uploadTransport(line, turn), signal)
 }
