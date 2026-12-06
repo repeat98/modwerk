@@ -155,10 +155,10 @@
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-12-05",
+    "recorded": "2026-12-06",
     "storage": {
       "label": "DSP program / state",
-      "display": "1854 words / 123-word state",
+      "display": "1376 words / 123-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -167,7 +167,7 @@
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "360 instructions/sample per instance",
+      "display": "316 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
@@ -180,7 +180,7 @@
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-06",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 51.8 % before, 51.8 % installed and used nowhere, 51.8 % on T1 FX2; CPU meter 69.1 % before, 68.9 % at rest, 69.1 % in use.",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72; 3 readings of 8 s a state. Frame interrupt 52.8 % before, 52.8 % installed and used nowhere, 52.8 % on T1 FX2; CPU meter 70.1 % before, 69.7 % at rest, 69.8 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -209,7 +209,7 @@
     "report": "TESTING.md",
     "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 5d3bf7c3 (DUB in place of SHUFL) passed steps 1-11 (beside every other module, both cores, six instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand DUB and a TYPE change mid-loop); the author kept 5d3bf7c3 beside 20 modules, played, saved and reloaded the Part and power-cycled: \"everything survived\". verify.py is bit-exact against reference.py in dsp_host for every TYPE and VAR, including DUB's write back; perf:audit worst 315.5 instructions a sample.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "a383d6d00ac6734aae6b07cac3b4bda1bd5f44ca",
+    "evidenceRevision": "f617f8f596da6c5919fbb590bb4d3395711fa092",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -217,7 +217,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.2-experimental",
-      "sourceSha256": "eacda55bb3aed90f0dade4d5c15fec03fb63adf85a727be81d6a9b43144d80bb",
+      "sourceSha256": "37369c515caff75db2b5154efee596e53ef35bede5222b5871f01f3630e28f8f",
       "cycles": [
         {
           "processor": "dsp",
@@ -242,9 +242,9 @@
           {
             "name": "DSP program, the package's effect on each core it runs on",
             "space": "dsp-p",
-            "words": 1854,
+            "words": 1376,
             "wordBits": 24,
-            "bytes": 5562,
+            "bytes": 4128,
             "scope": "shared"
           },
           {
@@ -273,29 +273,29 @@
           }
         ],
         "perInstanceBytes": 47979,
-        "sharedBytes": 6758,
+        "sharedBytes": 5324,
         "maxInstances": 8,
-        "totalBytes": 390590,
-        "conditions": "From the header of the USB package 5d3bf7c3 (ABI 6), checked against the source: the effect uses its own r7 block X:(r7+$00..$7a) (verify.py's state gate) and the first 15,870 words of the FX2 slot's 16K Y delay buffer, which the stock allocator hands every FX2 instance (modulus $3dfd, stopping short of Sidechain Compressor's key window at +$3DFE; Claims(stock_instance_buffer=True, buffer_words=15870)); on an FX1-sized slot it passes the track dry and writes nothing. No other stock tables or blocks, no absolute addresses; the stack holds only the bsr return of its per-call routines.",
+        "totalBytes": 389156,
+        "conditions": "From the header of the USB package b3abea7a (ABI 6), checked against the source: the effect uses its own r7 block X:(r7+$00..$7a) (verify.py's state gate) and the first 15,870 words of the FX2 slot's 16K Y delay buffer, which the stock allocator hands every FX2 instance (modulus $3dfd, stopping short of Sidechain Compressor's key window at +$3DFE; Claims(stock_instance_buffer=True, buffer_words=15870)); on an FX1-sized slot it passes the track dry and writes nothing. No other stock tables or blocks, no absolute addresses; the stack holds only the bsr return of its per-call routines.",
         "report": "TESTING.md"
       },
-      "imageSha256": "5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372",
+      "imageSha256": "b3abea7a8ae0a9e751e37a6f7ea05742dfc6aba0538a464ebb087903e371b19b",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-05",
+        "testedOn": "2026-12-06",
         "tester": "jrs1717",
-        "sourceRevision": "a383d6d00ac6734aae6b07cac3b4bda1bd5f44ca",
-        "imageSha256": "5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372",
-        "summary": "On the author's Octatrack MKII, OS 1.40C, 5 December 2026 (UTC): npm run test:procedure on package 5d3bf7c3 (0.1.1-experimental with DUB in place of SHUFL), on development twin 117eb07f of base ddb56b72 with the test bank, passed software checks, the check beside every other module, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, six instances at once with two refused for budget, Part switches), a 120 s soak with MIDI programs and AUTO changes, the price (the curve played, admitted on the empty and the medium pattern, longest frame 92.4 %) and putting the Part back; by hand, on T1 and T5 FX2 while playing, TYPE stepped through LAYER, DUB and SLIDE, DUB with ACT, MIX and TAIL at 127, DUB VAR D, and TYPE changed mid-loop, with no stall, error or crash. The author heard DUB on the same package in two RAM trials (\"sounds great\"), then kept it in place of 4dc3d0cc on the flashed base beside 20 modules, played it, saved and reloaded the Part and power-cycled: \"everything survived\".",
+        "sourceRevision": "f617f8f596da6c5919fbb590bb4d3395711fa092",
+        "imageSha256": "b3abea7a8ae0a9e751e37a6f7ea05742dfc6aba0538a464ebb087903e371b19b",
+        "summary": "On the author's Octatrack MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), 6 December 2026: npm run test:procedure on package b3abea7a (0.1.2-experimental, the cost pass's bit-exact engine) built from f617f8f5 passed steps 1-11: the software checks, beside every other module, the DSP cost model, reading the unit, the scripted unit pass (six instances placed at once, T1-3 and T5-7, CPU 718), the soak, the cost on the unit (0 % of a frame; the instance curve first 0, each 0; empty and medium patterns admitted, 0 dropped) and the put-back; by hand, three instances on both cores while playing, TYPE LAYER, DUB and SLIDE, every knob at its end, rapid Part switches and SHAP swept: 0 stalls, 0 errors, MAIN recorded over USB without gaps. The same bytes are kept on the author's flashed base ddb56b72 (device try --accept, no crash, stall, freeze or skipped track).",
         "limitations": [
           "Not run: an emulator rehearsal.",
-          "Not recorded: MAIN and CUE over USB (the recorder is not built on the author's computer); dropouts were checked by frame timing (late entries, skipped frames, stalls) and by the author's ear.",
-          "Not run on the unit: TIME 1/2 below 42 BPM (the 32-chunk path); verify.py holds it bit for bit at 30 BPM in dsp_host, for LAYER and DUB.",
+          "Not judged: CUE, as nothing in the test Part is sent to it; MAIN was recorded over USB for 45 s without gaps.",
+          "Not heard on b3abea7a: the author waived listening for the cost pass; its engine's output is bit for bit 5d3bf7c3's in dsp_host (verify.py, TESTING.md).",
+          "Not done on b3abea7a: saved in a Part, a Part reload and a power cycle with it saved; the kept set survived the author's later power cycles, and the author did those steps on 5d3bf7c3.",
           "Not tested: MIDI, scenes and recording with it, beyond the soak's program changes, scenes and crossfader.",
-          "Not tested beside Sidechain Compressor on the unit; the ring stops short of its key window by design.",
-          "The screens were captured on package 4dc3d0cc; the controls and their names are the same, but TYPE's middle value is now DUB (it was SHUFL)."
+          "Not run on the unit: TIME 1/2 below 42 BPM (the 32-chunk path); verify.py holds it bit for bit at 30 BPM in dsp_host, for LAYER and DUB."
         ],
         "report": "TESTING.md"
       },

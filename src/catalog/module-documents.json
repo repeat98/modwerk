@@ -6246,7 +6246,7 @@
       "id": "loopbox",
       "key": "LOOPBOX",
       "name": "Loopbox",
-      "version": "0.1.1-experimental",
+      "version": "0.1.2-experimental",
       "category": "effects",
       "access": {
         "location": "FX2 SETUP page of any audio track (the effect list).",
@@ -6410,10 +6410,10 @@
         ]
       },
       "resources": {
-        "recorded": "2026-12-05",
+        "recorded": "2026-12-06",
         "storage": {
           "label": "DSP program / state",
-          "display": "1854 words / 123-word state",
+          "display": "1376 words / 123-word state",
           "value": null,
           "unit": "see display",
           "method": "static",
@@ -6422,11 +6422,11 @@
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "360 instructions/sample per instance",
+          "display": "316 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit record (perf.py in dsp_host): worst 360.1 executed instructions a sample, the dearest SLIDE setting with a trig split of 2 frames; unsplit 325.0 to 334.4; static loop 332. Against SPRING REV 314.19 (1.15x) and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 10.8 to 12.7 points with it on T1 FX2.",
+          "conditions": "perf:audit record (perf.py in dsp_host): worst 315.5 executed instructions a sample, the dearest SLIDE setting with a trig split of 2 frames; unsplit 325.0 to 334.4; static loop 332. Against SPRING REV 314.19 (1.15x) and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 10.8 to 12.7 points with it on T1 FX2.",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -6440,7 +6440,7 @@
           "dsp": {
             "level": "high",
             "basis": "measured-comparison",
-            "rationale": "360.1 executed instructions a sample worst case (1.15 of SPRING REV's 314.19, 1.09 of DJ EQ's 330.94): a ring write and three read heads (head 0 also writing DUB's loop back), each with its own position, wrap, changeover, interpolated read, fade and gliding gain, then the heads' sum and side, crush, hold and drive, the loop's level, the dry's duck and two outputs, every sample. Four a core is 1,452 of 3,120. On the unit one instance raised its core's load about 11 to 13 points; six were admitted at once.",
+            "rationale": "315.5 executed instructions a sample worst case (1.15 of SPRING REV's 314.19, 1.09 of DJ EQ's 330.94): a ring write and three read heads (head 0 also writing DUB's loop back), each with its own position, wrap, changeover, interpolated read, fade and gliding gain, then the heads' sum and side, crush, hold and drive, the loop's level, the dry's duck and two outputs, every sample. Four a core is 1,452 of 3,120. On the unit one instance raised its core's load about 11 to 13 points; six were admitted at once.",
             "source": "evidence/performance.json"
           },
           "memory": {
@@ -6455,16 +6455,16 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-05",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 54.1 % before, 54.1 % installed and used nowhere, 53.1 % on T1 FX2; CPU meter 71.6 % before, 71.4 % at rest, 70.5 % in use.",
+          "date": "2026-12-06",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72; 3 readings of 8 s a state. Frame interrupt 52.8 % before, 52.8 % installed and used nowhere, 52.8 % on T1 FX2; CPU meter 70.1 % before, 69.7 % at rest, 69.8 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 5d3bf7c3 (DUB in place of SHUFL) passed steps 1-11 (beside every other module, both cores, six instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand DUB and a TYPE change mid-loop); the author kept 5d3bf7c3 beside 20 modules, played, saved and reloaded the Part and power-cycled: \"everything survived\". verify.py is bit-exact against reference.py in dsp_host for every TYPE and VAR, including DUB's write back; perf:audit worst 360.1 instructions a sample.",
+        "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 5d3bf7c3 (DUB in place of SHUFL) passed steps 1-11 (beside every other module, both cores, six instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand DUB and a TYPE change mid-loop); the author kept 5d3bf7c3 beside 20 modules, played, saved and reloaded the Part and power-cycled: \"everything survived\". verify.py is bit-exact against reference.py in dsp_host for every TYPE and VAR, including DUB's write back; perf:audit worst 315.5 instructions a sample.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "a383d6d00ac6734aae6b07cac3b4bda1bd5f44ca",
+        "evidenceRevision": "f617f8f596da6c5919fbb590bb4d3395711fa092",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -6487,9 +6487,9 @@
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.1-experimental",
-          "sourceSha256": "eacda55bb3aed90f0dade4d5c15fec03fb63adf85a727be81d6a9b43144d80bb",
-          "imageSha256": "5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372",
+          "moduleVersion": "0.1.2-experimental",
+          "sourceSha256": "37369c515caff75db2b5154efee596e53ef35bede5222b5871f01f3630e28f8f",
+          "imageSha256": "b3abea7a8ae0a9e751e37a6f7ea05742dfc6aba0538a464ebb087903e371b19b",
           "cycles": [
             {
               "processor": "dsp",
@@ -6500,7 +6500,7 @@
               "unit": "cycles/sample",
               "method": "emulator",
               "conditions": {
-                "parameterExtremes": "363 cycles a sample covers the measured worst case in dsp_host, 360.1 executed instructions at the dearest SLIDE setting with a trig split of 2 frames (the per-call setup runs twice a block), over the defaults, the dearest setting for each TYPE (TIME 1/64, ACT, SHAP, MIX, TAIL, DIRT, WIDE, RAND and DGRD at 127, RPT 8, VAR D) and the moving pattern, unsplit and with a split at every position 1-15 (perf.py, 80 cases). The static floor of the loop alone is 332. Executed instructions, not chip cycles.",
+                "parameterExtremes": "363 cycles a sample covers the measured worst case in dsp_host, 315.5 executed instructions at the dearest SLIDE setting with a trig split of 2 frames (the per-call setup runs twice a block), over the defaults, the dearest setting for each TYPE (TIME 1/64, ACT, SHAP, MIX, TAIL, DIRT, WIDE, RAND and DGRD at 127, RPT 8, VAR D) and the moving pattern, unsplit and with a split at every position 1-15 (perf.py, 80 cases). The static floor of the loop alone is 332. Executed instructions, not chip cycles.",
                 "parameterModulation": "Knob words reach the DSP as value<<16 every call; MIX glides per sample, the rest are read once a call, so modulation costs nothing extra. perf.py's stress run changes every parameter word every block (every slot swept, TIME, RPT, TYPE and VAR stepped): 0 clobbers, 0 hangs. verify.py renders a knob word with an LFO's fraction bits and every knob swept while looping bit for bit. The unit's soak sent program changes, transport, scenes, the crossfader and FX knob CCs.",
                 "modeSwitching": "TYPE and VAR are read once a call and take effect at the next chunk; their cost is inside the measured per-call setup. verify.py sweeps both while looping bit for bit; perf.py's moving case steps them; on the unit Part switches ran their own effects and the soak changed programs while it ran. There is no bypass: MIX 0 leaves the track within 1 LSB.",
                 "maxLoad": "4 instances a core, 8 on both: 4 x 363 = 1,452 of the 3,120 cycles a core can spend a sample. Stress in dsp_host: 4 a core, per-core peaks 1439.5 and 1355.1. On the unit six were admitted at once while playing; the base refused two to keep each core within budget.",
@@ -6514,9 +6514,9 @@
               {
                 "name": "DSP program, the package's effect on each core it runs on",
                 "space": "dsp-p",
-                "words": 1854,
+                "words": 1376,
                 "wordBits": 24,
-                "bytes": 5562,
+                "bytes": 4128,
                 "scope": "shared"
               },
               {
@@ -6545,28 +6545,28 @@
               }
             ],
             "perInstanceBytes": 47979,
-            "sharedBytes": 6758,
+            "sharedBytes": 5324,
             "maxInstances": 8,
-            "totalBytes": 390590,
-            "conditions": "From the header of the USB package 5d3bf7c3 (ABI 6), checked against the source: the effect uses its own r7 block X:(r7+$00..$7a) (verify.py's state gate) and the first 15,870 words of the FX2 slot's 16K Y delay buffer, which the stock allocator hands every FX2 instance (modulus $3dfd, stopping short of Sidechain Compressor's key window at +$3DFE; Claims(stock_instance_buffer=True, buffer_words=15870)); on an FX1-sized slot it passes the track dry and writes nothing. No other stock tables or blocks, no absolute addresses; the stack holds only the bsr return of its per-call routines.",
+            "totalBytes": 389156,
+            "conditions": "From the header of the USB package b3abea7a (ABI 6), checked against the source: the effect uses its own r7 block X:(r7+$00..$7a) (verify.py's state gate) and the first 15,870 words of the FX2 slot's 16K Y delay buffer, which the stock allocator hands every FX2 instance (modulus $3dfd, stopping short of Sidechain Compressor's key window at +$3DFE; Claims(stock_instance_buffer=True, buffer_words=15870)); on an FX1-sized slot it passes the track dry and writes nothing. No other stock tables or blocks, no absolute addresses; the stack holds only the bsr return of its per-call routines.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-12-05",
+            "testedOn": "2026-12-06",
             "tester": "jrs1717",
-            "sourceRevision": "a383d6d00ac6734aae6b07cac3b4bda1bd5f44ca",
-            "imageSha256": "5d3bf7c3efc0fe1b537887f912a46536a80ad89df7caa37d5524b17098b8c372",
-            "summary": "On the author's Octatrack MKII, OS 1.40C, 5 December 2026 (UTC): npm run test:procedure on package 5d3bf7c3 (0.1.1-experimental with DUB in place of SHUFL), on development twin 117eb07f of base ddb56b72 with the test bank, passed software checks, the check beside every other module, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, six instances at once with two refused for budget, Part switches), a 120 s soak with MIDI programs and AUTO changes, the price (the curve played, admitted on the empty and the medium pattern, longest frame 92.4 %) and putting the Part back; by hand, on T1 and T5 FX2 while playing, TYPE stepped through LAYER, DUB and SLIDE, DUB with ACT, MIX and TAIL at 127, DUB VAR D, and TYPE changed mid-loop, with no stall, error or crash. The author heard DUB on the same package in two RAM trials (\"sounds great\"), then kept it in place of 4dc3d0cc on the flashed base beside 20 modules, played it, saved and reloaded the Part and power-cycled: \"everything survived\".",
+            "sourceRevision": "f617f8f596da6c5919fbb590bb4d3395711fa092",
+            "imageSha256": "b3abea7a8ae0a9e751e37a6f7ea05742dfc6aba0538a464ebb087903e371b19b",
+            "summary": "On the author's Octatrack MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), 6 December 2026: npm run test:procedure on package b3abea7a (0.1.2-experimental, the cost pass's bit-exact engine) built from f617f8f5 passed steps 1-11: the software checks, beside every other module, the DSP cost model, reading the unit, the scripted unit pass (six instances placed at once, T1-3 and T5-7, CPU 718), the soak, the cost on the unit (0 % of a frame; the instance curve first 0, each 0; empty and medium patterns admitted, 0 dropped) and the put-back; by hand, three instances on both cores while playing, TYPE LAYER, DUB and SLIDE, every knob at its end, rapid Part switches and SHAP swept: 0 stalls, 0 errors, MAIN recorded over USB without gaps. The same bytes are kept on the author's flashed base ddb56b72 (device try --accept, no crash, stall, freeze or skipped track).",
             "limitations": [
               "Not run: an emulator rehearsal.",
-              "Not recorded: MAIN and CUE over USB (the recorder is not built on the author's computer); dropouts were checked by frame timing (late entries, skipped frames, stalls) and by the author's ear.",
-              "Not run on the unit: TIME 1/2 below 42 BPM (the 32-chunk path); verify.py holds it bit for bit at 30 BPM in dsp_host, for LAYER and DUB.",
+              "Not judged: CUE, as nothing in the test Part is sent to it; MAIN was recorded over USB for 45 s without gaps.",
+              "Not heard on b3abea7a: the author waived listening for the cost pass; its engine's output is bit for bit 5d3bf7c3's in dsp_host (verify.py, TESTING.md).",
+              "Not done on b3abea7a: saved in a Part, a Part reload and a power cycle with it saved; the kept set survived the author's later power cycles, and the author did those steps on 5d3bf7c3.",
               "Not tested: MIDI, scenes and recording with it, beyond the soak's program changes, scenes and crossfader.",
-              "Not tested beside Sidechain Compressor on the unit; the ring stops short of its key window by design.",
-              "The screens were captured on package 4dc3d0cc; the controls and their names are the same, but TYPE's middle value is now DUB (it was SHUFL)."
+              "Not run on the unit: TIME 1/2 below 42 BPM (the 32-chunk path); verify.py holds it bit for bit at 30 BPM in dsp_host, for LAYER and DUB."
             ],
             "report": "TESTING.md"
           }
@@ -6590,9 +6590,9 @@
             "page": "FX2 SETUP",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
+            "moduleVersion": "0.1.2-experimental",
             "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
-            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Loopbox 0.1.1-experimental (package 4dc3d0cc) kept beside 26 modules; the author's project, pattern A01, a track's FX2 on Loopbox with TYPE SLIDE and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's and Glitchbox's captures on the same base."
+            "setup": "The author's Octatrack MKII RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Loopbox 0.1.2-experimental (package b3abea7a) in a trial; the author's project, pattern A01, T1's FX2 on Loopbox with TYPE SLIDE and the other knobs at their defaults; transport stopped. The agent pressed the keys and read each frame over USB (6 December 2026). imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded before."
           }
         },
         {
@@ -6607,9 +6607,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
+            "moduleVersion": "0.1.2-experimental",
             "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
-            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Loopbox 0.1.1-experimental (package 4dc3d0cc) kept beside 26 modules; the author's project, pattern A01, a track's FX2 on Loopbox with TYPE SLIDE and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's and Glitchbox's captures on the same base."
+            "setup": "The author's Octatrack MKII RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Loopbox 0.1.2-experimental (package b3abea7a) in a trial; the author's project, pattern A01, T1's FX2 on Loopbox with TYPE SLIDE and the other knobs at their defaults; transport stopped. The agent pressed the keys and read each frame over USB (6 December 2026). imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded before."
           }
         }
       ]

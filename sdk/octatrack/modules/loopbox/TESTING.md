@@ -344,3 +344,58 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 Tested on a unit: package b3abea7a8ae0, <model and OS>, test:procedure steps 6, 7, 8, 9, 10; the developer's stage <done or not yet>.
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
+## 0.1.2-experimental (6 December 2026)
+
+The cost pass's engine released as 0.1.2: the package is byte for byte b3abea7a, the build tested and kept above; the .mwrm carries no version string. The price and frame curve were measured again and the screens captured again on 0.1.2.
+
+### Test procedure: loopbox 0.1.2-experimental, 2026-12-06
+
+Build: revision `f617f8f596da`, package `loopbox.mwrm` SHA-256 `b3abea7a8ae0a9e751e37a6f7ea05742dfc6aba0538a464ebb087903e371b19b`. `npm run test:procedure -- loopbox --package /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/lb012/loopbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-loopbox/run`, 614 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure loopbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- loopbox` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-loopbox/run/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-loopbox/run/device-test.md /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/lb012/loopbox.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: back on A01 from A04, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/lb012/loopbox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-loopbox/run/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-loopbox/run/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-loopbox/run/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/lb012/loopbox.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-loopbox/run/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed: on b3abea7a as 0.1.2 (6 December 2026, one 120 s trial on the development twin 117eb07f of base ddb56b72, MKII, OS 1.40C), Loopbox on T1, T2 and T5 FX2 at once (both cores) while the pattern played: TYPE LAYER, DUB, SLIDE; on SLIDE DIRT, VAR, WIDE, RAND and DGRD at 127; TIME 1/2 (its top), ACT, SHAP, MIX and TAIL 127, RPT at its top; rapid Part switches (Parts 2, 3 and back to 1, 100-300 ms apart); TYPE back to LAYER with DGRD and DIRT 0; SHAP swept end to end. Health after each: 0 stalls, 0 errors, no crash, CPU 656-781; no new stall record. MAIN recorded over USB (UR44 inputs 1-2) for 45 s while the controls moved: no gap under -60 dBFS in 50 ms windows; CUE not judged (nothing in the Part is sent to it). The main and setup pages match the README. The sound not judged here (the author's stage). STOP, Part reloaded (working = saved), the trial rolled back, inventory empty | `device try --seconds 120`, `pick:`, `part1`-`part3`, `enc`, `png:`, `health`, `stall`, `reload`, `ur44rec.py` |  |
+| 12 | Submitter's own stage | unit | in part: the bytes are b3abea7a, kept on the author's flashed base ddb56b72 on 6 December 2026 (`device try b3abea7a --seconds 60 --accept`: no crash, stall, freeze or skipped track; the kept set stayed 24, Loopbox replaced in place). Listening waived by the author ("I'll accept each listen and keep with out listening"). Loopbox was not saved in a Part and power-cycled on this build; the kept set survived the author's later power cycles | `device try --accept` |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| FX2 on both cores, six at once | the cost pass's engine on the dispatcher | step 7 (six placed: T1-3, T5-7) | passed: CPU 718, core 1 peak 575, core 0 peak 702; no failures |
+| The frame-cost curve | the per-call work on the frame | step 9 `device:price --curve T1,T3,T6,T7` | passed: empty admitted (longest frame 37.2 %), medium admitted (85.6 %), 0 dropped, 0 stalls |
+| Every knob at its end, all three types | the most window, repeat and degrade at once on the new code | step 11 | passed: no stall or crash; MAIN without gaps |
+| Rapid Part switches while playing | each return to the Part starts the instances again | step 11 | passed: no stall or error |
+| Persistence | knob bytes saved in a Part | step 12 | not run on this build: kept only; not saved in a Part and power-cycled |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package b3abea7a8ae0 (0.1.2-experimental), MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 1-11; the developer's stage in part (kept on the flashed base; listening waived; not saved in a Part and power-cycled on this build).
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").

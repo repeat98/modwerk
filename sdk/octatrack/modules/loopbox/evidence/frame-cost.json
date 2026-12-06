@@ -1,10 +1,10 @@
 {
   "module": "loopbox",
   "version": "0.1.2-experimental",
-  "base": "development twin 117eb07f of base ddb56b72, MKII, OS 1.40C",
+  "base": "development twin 117eb07f of base ddb56b72",
   "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
   "seconds": 8,
-  "measuredAt": "2026-12-06T19:49:34.272Z",
+  "measuredAt": "2026-12-06T20:01:22.661Z",
   "tracks": [
     "T1",
     "T3",
@@ -15,17 +15,17 @@
   "first": 0,
   "each": 0,
   "points": [
-    91.6,
-    85.2,
-    85,
-    85,
-    91.4
+    92.4,
+    87,
+    86.6,
+    90.6,
+    86.5
   ],
   "adds": [
-    -6.4,
-    -6.6,
-    -6.6,
-    -0.2
+    -5.4,
+    -5.8,
+    -1.8,
+    -5.9
   ],
   "admission": [
     {
@@ -34,8 +34,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 35.8,
-      "frame": 27.1,
+      "frameMax": 37.2,
+      "frame": 28,
       "dropped": 0,
       "stalls": 0
     },
@@ -45,8 +45,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 85,
-      "frame": 51.8,
+      "frameMax": 85.6,
+      "frame": 52.8,
       "dropped": 0,
       "stalls": 0
     }
