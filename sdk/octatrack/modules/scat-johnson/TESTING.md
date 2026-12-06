@@ -38,7 +38,7 @@ Not tested: the owner waived the hardware run for 0.1.0-experimental on 6 Decemb
 
 ### Test procedure: scat-johnson 0.1.0-experimental, 2026-12-06
 
-Build: revision `fdbe9a72b05f`, package `0.1.0-experimental.mwrm` SHA-256 `4f834c3e022514b63a96784ad58c5149132d1f7a2bcdbee2fcc56aa772f6665f`. `npm run test:procedure -- scat-johnson --package public/octatrack-modules/scat-johnson/0.1.0-experimental.mwrm --no-unit --no-emulator --out /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship`, 31 s. Emulator results are not hardware evidence; only what ran on the unit is.
+Build: revision `fdbe9a72b05f`, package `0.1.0-experimental.mwrm` SHA-256 `4f834c3e022514b63a96784ad58c5149132d1f7a2bcdbee2fcc56aa772f6665f`. `npm run test:procedure -- scat-johnson --package public/octatrack-modules/scat-johnson/0.1.0-experimental.mwrm --no-unit --no-emulator --out DIR`, 31 s. Emulator results are not hardware evidence; only what ran on the unit is.
 
 | # | Step | Layer | Result | Command | Evidence |
 |---|---|---|---|---|---|
@@ -47,11 +47,11 @@ Build: revision `fdbe9a72b05f`, package `0.1.0-experimental.mwrm` SHA-256 `4f834
 | 3 | Name the build | host | passed |  | logs/03-build.log |
 | 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
 | 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
-| 6 | Read the unit | unit | not run: left alone with --no-unit | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` |  |
-| 7 | Scripted unit pass | unit | not run: left alone with --no-unit | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship/device-test.md /Users/jannikassfalg/coding/modwerk-worktrees/scatter-fx/public/octatrack-modules/scat-johnson/0.1.0-experimental.mwrm` |  |
-| 8 | Soak | unit | not run: left alone with --no-unit | `node scripts/device.mjs try /Users/jannikassfalg/coding/modwerk-worktrees/scatter-fx/public/octatrack-modules/scat-johnson/0.1.0-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --log /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship/part-start.json` |  |
-| 9 | Cost on the unit | unit | not run: left alone with --no-unit | `npm run device:price -- --share /tmp/modwerk-share.sock --out /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /Users/jannikassfalg/coding/modwerk-worktrees/scatter-fx/public/octatrack-modules/scat-johnson/0.1.0-experimental.mwrm` |  |
-| 10 | Put back | unit | not run: left alone with --no-unit | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship/part-start.json` |  |
+| 6 | Read the unit | unit | not run: left alone with --no-unit | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out DIR`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` |  |
+| 7 | Scripted unit pass | unit | not run: left alone with --no-unit | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry DIR /Users/jannikassfalg/coding/modwerk-worktrees/scatter-fx/public/octatrack-modules/scat-johnson/0.1.0-experimental.mwrm` |  |
+| 8 | Soak | unit | not run: left alone with --no-unit | `node scripts/device.mjs try /Users/jannikassfalg/coding/modwerk-worktrees/scatter-fx/public/octatrack-modules/scat-johnson/0.1.0-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --log DIR`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start DIR` |  |
+| 9 | Cost on the unit | unit | not run: left alone with --no-unit | `npm run device:price -- --share /tmp/modwerk-share.sock --out DIR --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /Users/jannikassfalg/coding/modwerk-worktrees/scatter-fx/public/octatrack-modules/scat-johnson/0.1.0-experimental.mwrm` |  |
+| 10 | Put back | unit | not run: left alone with --no-unit | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start DIR` |  |
 | 11 | Agent by hand | unit | to do |  |  |
 | 12 | Submitter's own stage | unit | to do |  |  |
 
