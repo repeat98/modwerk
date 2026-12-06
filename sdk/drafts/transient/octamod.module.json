@@ -9,7 +9,7 @@
     "github": "repeat98",
     "credits": [
       "Jannik Aßfalg",
-      "Idea: octabam's TRANSIENT module (a transient shaper with no threshold)"
+      "Idea: Ignorato's TRANSIENT module in octabam (a transient shaper with no threshold; MIT); none of its code is used."
     ]
   },
   "nativeManifest": "manifest.py",

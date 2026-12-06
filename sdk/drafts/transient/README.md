@@ -52,7 +52,7 @@ See [TESTING.md](TESTING.md). In short: bit-exact against its model in dsp_host,
 
 Original code by Jannik Aßfalg under the MIT licence in [LICENSE](LICENSE).
 
-Idea: octabam's TRANSIENT module, a transient shaper with no threshold. This module is Modwerk's own implementation of that idea on the Modwerk base and shared SDK; it uses none of octabam's code, tables or formats. The techniques are standard: a peak hold, a log2 level, one-pole followers and a polynomial exp2.
+Idea: Ignorato's TRANSIENT module in octabam (MIT), a transient shaper with no threshold. This module is Modwerk's own implementation of that idea on the Modwerk base and shared SDK; it uses none of octabam's code, tables or formats. The techniques are standard: a peak hold, a log2 level, one-pole followers and a polynomial exp2.
 
 ## Screens and audio
 
