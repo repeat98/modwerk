@@ -1,6 +1,6 @@
 # Loopbox
 
-Version 0.1.1-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 5d3bf7c3, steps 1-11, with DUB); the author kept it, played it and power-cycled: "everything survived".
+Version 0.1.2-experimental · by @jrs1717 · 0.1.2 is 0.1.1 with a cheaper DSP engine, bit for bit the same sound; its package passed the test procedure's steps 1-10 on the author's MKII as 0.1.1 (b3abea7a) and is kept on their card, and the 0.1.2 package itself is not yet run on a unit (TESTING.md). 0.1.1 (package 5d3bf7c3, steps 1-11, with DUB): the author kept it, played it and power-cycled: "everything survived".
 
 ## Overview
 

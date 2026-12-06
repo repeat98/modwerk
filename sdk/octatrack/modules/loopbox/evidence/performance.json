@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "module": "loopbox",
-  "version": "0.1.1-experimental",
+  "version": "0.1.2-experimental",
   "sourceSha256": "2355d80cc8c71a8795b910e7778f6d502bf2ffc4e9dd03c85d7bfcc9ff76c65e",
   "kind": "dsp",
   "cycles": {
