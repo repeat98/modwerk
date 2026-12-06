@@ -47,7 +47,7 @@ Octatrack OS 1.40C, FX2. Not offered together with: analog-bassdrum.
 
 ## Tests and measurements
 
-verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops. Not run on a unit. Frame cost, measured in the octemu emulator, not on a unit: 1.3 % of a frame installed, an instance curve booked at 3.4 points for each instance on a medium pattern; readings in [evidence/cpu-price.json](evidence/cpu-price.json) and [evidence/frame-cost.json](evidence/frame-cost.json). What ran where is in [TESTING.md](TESTING.md).
+verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops. Not run on a unit. Frame cost, measured in the octemu emulator, not on a unit: 3.1 % of a frame on T1 FX2 and 0.8 installed and used nowhere on a medium pattern (the emulator's scatter: the module has no ColdFire hooks), an instance curve booked at 3.4 points for each instance; readings in [evidence/cpu-price.json](evidence/cpu-price.json) and [evidence/frame-cost.json](evidence/frame-cost.json). What ran where is in [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
@@ -67,4 +67,4 @@ Original code by @repeat98 under the MIT licence in [LICENSE](LICENSE). Beat-rep
 
 ## Files
 
-`manifest.py` the module, `octamod.module.json` the listing, `CHANGELOG.json` the release notes, `TESTING.md` what ran where.
+`manifest.py` the module, `octamod.module.json` the listing, `src/community/module-changelogs/scat-johnson.json` the release notes, `TESTING.md` what ran where.

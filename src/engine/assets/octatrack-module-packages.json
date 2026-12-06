@@ -1003,11 +1003,11 @@
     },
     {
       "id": "scat-johnson",
-      "slots": "both",
+      "slots": "fx2",
       "cycles": 150,
       "cyclesKind": "modeled",
       "state": 96,
-      "buffer": 0,
+      "buffer": 15870,
       "version": "0.1.0-experimental",
       "path": "octatrack-modules/scat-johnson/0.1.0-experimental.mwrm"
     },

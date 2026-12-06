@@ -14,7 +14,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## The package
 
-Built with `npm run module:dev -- scat-johnson --build-only --cycles 150 --cycles-kind modeled --state 96`: 150 against the cycle meter's worst 16-frame block of 135.8 executed instructions a sample, 96 state words.
+Built with `npm run module:dev -- scat-johnson --build-only --cycles 150 --cycles-kind modeled --state 96 --slots fx2 --buffer 15870`: 150 against the cycle meter's worst 16-frame block of 135.8 executed instructions a sample, 96 state words.
 
 ## In octemu (an emulator, not a unit)
 
@@ -24,6 +24,7 @@ Built with `npm run module:dev -- scat-johnson --build-only --cycles 150 --cycle
 - Pick by keys (T1, FUNC + FX2, LEVEL to SCAT JOHNSON, YES): the base's price box read DSP +7 %, MEM +27 %, then the SETUP page showed EVEN, VARY, PTCH, REV, FILT and SWAP and the FX2 page SEED, DENS, SIZE, LEN, GATE and MIX (`media/ot-setup.png`, `media/ot-controls.png`, `media/capture.json`).
 - Played by the owner in octemu's window, who then asked for the release. The emulator's audio falls behind real time on this Mac, so this is no judgement of timing on a unit.
 - Test procedure with `--target emulator` on the package f8ba7e07 (the review fixes in): steps 1 (software checks), 3 (build), 4 (DSP cost model), 6 (read the unit) and 10 (put back) passed. Step 7, the scripted pass: picked on T1 FX2 (frame peak 715 per mille, admitted in 270 ms) and T5 FX2 (891, 112 ms); on all eight tracks at once, playing, CPU 685 per mille, T1-4 peak 752, T5-8 peak 897, none refused; 12 of 12 Part switches ran their own effects within 3 s; the inventory was unchanged at the end. The base's self-test failed with "a frame late" (longest frame 4,817 µs) and 100 late frame entries. Control on the same emulator session: the released Glitchbox 0.1.0-experimental failed the same self-test ("a core over 90 %, a frame late", 57 late entries, the brake on), so this is octemu not keeping up with the self-test's load, not evidence about either module. Steps 8 (soak: octemu has no USB MIDI port) and 9 (cost: emulator load figures are not the unit's) were not run.
+- `device:price` in octemu (emulator figures, not the unit's; every run listed): on the fixture pattern (stock 54 % frame, 68.8 % longest frame) at rest +0.1, +0 and -0.3 points, in use +0.3, +0.1 and -0.4. With a trig every four steps on T1-T6 (stock 81 % longest frame) at rest +1.3 and +0.8, in use -0.5 and +3.1; the last run's 3.1 is the listed price. The instance curve on T1, T3, T6, T7 read -12.4, -12.4, +0 and +3.4, booked first 3.4, each 3.4 (`evidence/frame-cost.json`); admitted on the empty and the medium pattern, nothing dropped. The cost at rest over 0.2 points is excused by the owner's `release-cost` waiver for this version.
 - `pick:` by name could not read the chooser's names (the module's descriptor sits above this twin's 0x40d00000 MEM window); the key pick works.
 
 ## On the unit
