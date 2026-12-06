@@ -2,14 +2,14 @@
   "schema": 1,
   "module": "shatter",
   "version": "0.1.0-experimental",
-  "sourceSha256": "589b3b9c61b5804923d035077bfa2344a9adc0ccfb9ebc5a782ea2b85773c201",
+  "sourceSha256": "243aeec6d62511c40e26be82aeca1c695b2b42ff287209f82660d6e46921dcbd",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
-    "static": 238,
-    "measured": 222.88,
+    "static": 240,
+    "measured": 224.88,
     "instancesPerCore": 4,
-    "method": "Static: exact pinned Octabam native build `make cycles REMIX=shatter`, 238 DSP chip cycles/sample per instance (not Modwerk hardware). Measured: `cycle-scan.mjs record shatter`, exact SHATTER DSP source, SOFT/max, 222.88 decoded instructions and 396.44 modeled DSP56300 cycles/sample including 39.5 modeled stalls; this is a model, not a chip measurement. Four FX2 instances per core are 952 static cycles/sample before stock work."
+    "method": "Static: pinned Octabam native count 238 DSP cycles/sample plus two one-word signed-FOLD moves per sample in the Modwerk adaptation, 240 before stalls. Measured: `cycle-scan.mjs record shatter` on the exact Modwerk source, SOFT/max, 224.88 decoded instructions and 398.44 modeled DSP56300 cycles/sample including 39.5 modeled stalls. Four FX2 instances per core use 960 static cycles/sample before stock work. The model is not a chip measurement."
   },
   "stock": {
     "comparator": "LO-FI",
@@ -17,7 +17,7 @@
     "dearestWorst": 293.375,
     "baseline": "out/stock_dsp_bench/results.json; 4,096 blocks on pinned stock image, DSP host, null-stub peak subtracted; executed instructions/sample, not chip cycles.",
     "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
-    "justification": "LO-FI is the closest stock effect in function because SHATTER combines drive, waveshaping, clipping and bit/sample-rate reduction. Its 275.4375 instruction/sample worst case exceeds SHATTER's 222.88 modeled-source instruction count, but these use different measurement methods. DJ EQ is the dearest stock effect at 293.375 instructions/sample. The comparison is directional, not a real-time guarantee."
+    "justification": "LO-FI is the closest stock effect in function because SHATTER combines drive, waveshaping, clipping and bit/sample-rate reduction. Its 275.4375 instruction/sample worst case exceeds SHATTER's 224.88 modeled-source instruction count, but these use different measurement methods. DJ EQ is the dearest stock effect at 293.375 instructions/sample. The comparison is directional, not a real-time guarantee."
   },
   "stress": {
     "instancesPerCore": 4,

@@ -1,31 +1,31 @@
 {
   "module": "shatter",
   "version": "0.1.0-experimental",
-  "base": "development twin 880958086c8fe3f1, MKII, OS 1.40C",
-  "scene": "A02 Part 2; A01 medium, six tracks trigs every four steps, STATIC samples T2/T5",
+  "base": "development twin 117eb07f2ebc8040, Octatrack MKII, OS 1.40C",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
   "seconds": 8,
-  "measuredAt": "2026-12-05T18:48:04.675Z",
+  "measuredAt": "2026-12-06T00:40:11.933Z",
   "tracks": [
     "T1",
     "T3",
     "T6",
     "T7"
   ],
-  "rest": 4.3,
-  "first": 1.9,
-  "each": 1.9,
+  "rest": 0,
+  "first": 4.6,
+  "each": 4.6,
   "points": [
-    80.2,
-    79.7,
-    76.7,
-    82.1,
-    80.3
+    76.6,
+    73.9,
+    77.3,
+    81.9,
+    78.6
   ],
   "adds": [
-    -0.5,
-    -3.5,
-    1.9,
-    0.1
+    -2.7,
+    0.7,
+    5.3,
+    2
   ],
   "admission": [
     {
@@ -34,8 +34,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 54.2,
-      "frame": 28.9,
+      "frameMax": 54.1,
+      "frame": 28.8,
       "dropped": 0,
       "stalls": 0
     },
@@ -45,8 +45,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 78.2,
-      "frame": 34,
+      "frameMax": 77.7,
+      "frame": 33.7,
       "dropped": 0,
       "stalls": 0
     }

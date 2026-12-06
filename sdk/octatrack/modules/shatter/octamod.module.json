@@ -20,7 +20,7 @@
   "nativeManifest": "manifest.py",
   "presentation": {
     "label": "SHATTER",
-    "family": "Distortion",
+    "family": "Destruction",
     "summary": "Fold, clip, crush and feed the result back through a tone shelf.",
     "overview": "SHATTER turns a track into a self-modulating crush effect. Drive and fold the signal, choose hard or soft clipping, then add bit and sample-rate reduction. CHAOS flips the feedback polarity. MIX sets the dry/wet balance, and LIM controls a stereo-linked peak limiter after the mix.",
     "highlights": [
@@ -118,33 +118,33 @@
     ],
     "uiClaims": [],
     "limitations": [
-      "Package ec756c7f2f69 passed the scripted unit procedure and 120-second soak on an Octatrack MKII running OS 1.40C. The current deterministic rebuild bfdda27e7438 differs by its DSP init offset and was refused before trial because the base reported busy. Audible quality, Keep/Undo lifecycle and reboot persistence remain unqualified.",
+      "Current package 7d11bcdbb66a passed the scripted unit phase, 120-second soak and cost admission on an Octatrack MKII running OS 1.40C. Audible quality, Keep/Undo lifecycle and reboot persistence remain unqualified.",
       "The base refuses SHATTER beside Analog BD until that pairing is reviewed. This restriction is not evidence of an intrinsic DSP collision. Fold, clipping and crush intentionally produce strong harmonics and aliasing at extreme settings; high feedback can leave a tail after input stops."
     ],
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-12-05",
+    "recorded": "2026-12-06",
     "storage": {
       "label": "DSP program / state",
-      "display": "552 P words/core; 32 X words/instance; 2,412 ColdFire bytes",
+      "display": "624 words / 32-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "USB package bfdda27e7438: 552 DSP P words copied to each core, 32 DSP X state words per instance, no delay buffer, and 2,412 ColdFire image bytes including code and data. Eight instances use 768 bytes of DSP X state. The ColdFire widget callback peaks at 76 bytes of additional stack: 44 saved-register bytes, seven 4-byte arguments plus the call return for STOCK_WIDGET. No module heap or BSS; the UI scratch data is included in the 2,412-byte image. Stock memory and base-owned stacks are excluded. DSP hardware canaries were not measured.",
+      "conditions": "USB package 7d11bcdbb66a: 624 DSP P words copied to each core, 32 DSP X state words per instance, no delay buffer, and 760 ColdFire image bytes including code and data. Eight instances use 768 bytes of DSP X state. The ColdFire widget callback peaks at 76 bytes of additional stack: 44 saved-register bytes, seven 4-byte arguments plus the call return for STOCK_WIDGET. No module heap or BSS; the UI scratch data is included in the 2,412-byte image. Stock memory and base-owned stacks are excluded. DSP hardware canaries were not measured.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "223 instructions/sample per instance",
+      "display": "225 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "cycle-scan models the SOFT/max path at 396.44 DSP56300 cycles/sample, including 39.5 modeled stalls, from 222.88 executed instructions/sample. It scans 12 knob configurations using a deterministic input at 0.3 full scale. This is a manual-based model, not chip timing or a proof for every signal-dependent branch. The native Octabam build separately counts 238 cycles/sample. See TESTING.md.",
+      "conditions": "cycle-scan models the SOFT/max path at 398.44 DSP56300 cycles/sample, including 39.5 modeled stalls, from 224.88 executed instructions/sample. It scans 12 knob configurations using a deterministic input at 0.3 full scale. This is a manual-based model, not chip timing or a proof for every signal-dependent branch. The native Octabam build separately counts 238 cycles/sample on its unadapted source. See TESTING.md.",
       "source": "evidence/performance.json"
     },
     "impact": {
-      "conditions": "Per active FX2 insert at high drive, fold, crush, feedback and limiter settings with changing controls. Native Octabam's exact build reports 238 cycles/sample per instance and 494 DSP program words per core; these are source-build estimates, not Modwerk hardware measurements.",
+      "conditions": "Per active FX2 insert at high drive, fold, crush, feedback and limiter settings with changing controls. The current Modwerk source modeled 398.44 cycles/sample at SOFT/max; the native Octabam count of 238 covers its unadapted code. The current USB package declares 624 DSP program words per core and 32 X-state words per instance.",
       "cpu": {
         "level": "minimal",
         "basis": "source-estimate",
@@ -154,13 +154,13 @@
       "dsp": {
         "level": "moderate",
         "basis": "source-estimate",
-        "rationale": "The pinned native build counts 238 cycles/sample for one insert, close to the native worst-case SPRING REV reference. Four FX2 instances account for 952 counted cycles/sample on one core before stock work; no chip contention or Modwerk base cost is included.",
+        "rationale": "The current Modwerk source models 398.44 cycles/sample at SOFT/max. Four FX2 instances account for 1,593.76 modeled cycles/sample on one core before stock work; the current package passed eight-instance playback on a development twin.",
         "source": "TESTING.md"
       },
       "memory": {
         "level": "low",
         "basis": "source-estimate",
-        "rationale": "The pinned native build uses 494 DSP program words per core, a shared 128-word FOLD table per core, and 32 X-state words per instance. It allocates no audio buffer or delay line. Modwerk package and loader extents remain unmeasured.",
+        "rationale": "The current USB package declares 624 DSP program words per core, 32 X-state words per instance, 760 ColdFire image bytes and no BSS or delay buffer. The package header supplies these sizes; hardware canaries were not measured.",
         "source": "TESTING.md"
       }
     },
@@ -169,39 +169,38 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-05",
-      "conditions": "A02 Part 2; A01 medium, six tracks trigs every four steps, STATIC samples T2/T5; base development twin 880958086c8fe3f1, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 34.1 % before, 33.9 % installed and used nowhere, 34 % on T1 FX2; CPU meter 53.7 % before, 50 % at rest, 50 % in use.",
+      "date": "2026-12-06",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f2ebc8040, Octatrack MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 33.8 % before, 33.7 % installed and used nowhere, 33.7 % on T1 FX2; CPU meter 53.5 % before, 50 % at rest, 50.1 % in use.",
       "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Native and Modwerk DSP checks, deterministic packaging, native stress, the scripted unit procedure, 120-second soak, unit cost admission and manual MODE selection passed for package ec756c7f2f69. Rebuilt package bfdda27e7438 was tried after a unit reboot; the base again refused before trial because it could not confirm the installed module-set identity. A02 Part 2 stayed clean and dirty Part1 stayed unchanged. Exact release memory, refreshed-package hardware proof, and submitter checks remain open.",
+    "summary": "Current package 7d11bcdbb66a passed the scripted MKII unit phase: device:test, 120-second soak, load admission and inventory/Part restore. The FX2 control and setup screens were captured on the same package. MAIN/CUE recording was unavailable, and the submitter has not reported listening, MIDI/scenes/recording or persistence results.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "8a684f20709b156bb9f30ae4f526f700848a0f5d",
+    "evidenceRevision": "ed91a5df52435befc34b912942397a32e838b273",
     "gates": [
-      "Retry the full unit procedure on package bfdda27e7438896ebd34c5924e191078666fb0a9c92a00d665eef08266ac516f after the base can confirm its installed module-set identity.",
-      "Complete cycle-bound conditions and exact memory accounting, including stack and shared allocation bounds.",
-      "Complete remaining manual and submitter checks: audio listening, Keep/Undo lifecycle, MIDI/scenes/recording, persistence, and companion coexistence.",
+      "Submitter: listen to the current package on the MKII, then report timing, MIDI, scenes and recording.",
+      "Submitter: decide whether to Keep and power-cycle; report saved-project and kept-set persistence.",
       "Review the declared Analog BD conflict; the current base refuses the pairing."
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "af7db88f9cf2efd464d9b58225abb4da4186af465439f2018716772afe2c77f7",
+      "sourceSha256": "8c011b2b9fef86d26002ff23d274b2afd82b8e6b039ec3883c0f9301afe2b28e",
       "cycles": [
         {
           "processor": "dsp",
-          "worstCase": 397,
-          "maxConfiguration": 1588,
+          "worstCase": 399,
+          "maxConfiguration": 1596,
           "maxInstances": 8,
           "budget": 3120,
           "unit": "cycles/sample",
           "method": "emulator",
           "conditions": {
-            "parameterExtremes": "cycle-scan record: 12 configurations. Dearest SOFT/max measured 222.88 instructions/sample and modeled 396.44 cycles/sample, including 39.5 modeled stalls; rounded up to 397. Native Octabam make cycles separately reports 238 cycles/sample. These results use different methods.",
+            "parameterExtremes": "cycle-scan record: 12 configurations. Dearest SOFT/max measured 224.88 instructions/sample and modeled 398.44 cycles/sample, including 39.5 modeled stalls; rounded up to 399. Native Octabam make cycles separately reports 238 cycles/sample on its unadapted source.",
             "parameterModulation": "Native stress project used 8 tracks, 3 LFOs per track, 12 locked FX2 controls, 1,024 trigs and 20,944 parameter-lock bytes. Native stress rendered 2,500 frames without hangs or silent output. The hardware procedure changed knobs and Parts on the earlier package. MIDI CC and scene modulation were not tested; each reaches the DSP through the same block parameter words.",
-            "modeSwitching": "HARD, SOFT and CHAOS are DSP parameter states; cycle-scan covers mode settings. MODE changes do not call init. Manual hardware selection of all three modes passed on package ec756c7f; twelve Part switches passed in its scripted trial. The rebuilt package did not start.",
-            "maxLoad": "Four instances per core, eight total: 4 x 397 = 1,588 modeled cycles/sample per core against the 3,120-cycle core budget, before stock work and contention. Native stress covered four instances per core. The earlier package ran all eight instances on hardware; the rebuilt package has not.",
+            "modeSwitching": "HARD, SOFT and CHAOS are DSP parameter states; cycle-scan covers mode settings. MODE changes do not call init. The current package passed a 12-Part-switch scripted trial; its FX2 control and setup screens were captured on the MKII.",
+            "maxLoad": "Four instances per core, eight total: 4 x 399 = 1,596 modeled cycles/sample per core against the 3,120-cycle core budget, before stock work and contention. Native stress covered four instances per core. The current package ran all eight instances on the MKII development twin.",
             "inputConditions": "The cycle model used a deterministic 0.3-full-scale input. verify.py separately checks silence, high drive and feedback, CHAOS, limiter behavior, rail bounds and exact dry output. Those signal tests do not measure cycle cost. Full-scale signal-dependent cycle paths remain unqualified."
           },
           "report": "evidence/performance.json"
@@ -212,17 +211,17 @@
           {
             "name": "DSP P program on DSP core 0, including SHATTER code and FOLD table",
             "space": "dsp-p",
-            "words": 552,
+            "words": 624,
             "wordBits": 24,
-            "bytes": 1656,
+            "bytes": 1872,
             "scope": "shared"
           },
           {
             "name": "DSP P program on DSP core 1, including SHATTER code and FOLD table",
             "space": "dsp-p",
-            "words": 552,
+            "words": 624,
             "wordBits": 24,
-            "bytes": 1656,
+            "bytes": 1872,
             "scope": "shared"
           },
           {
@@ -234,11 +233,11 @@
             "scope": "instance"
           },
           {
-            "name": "ColdFire package image and data, including 64-byte UI scratch",
+            "name": "ColdFire package image and data, including UI scratch",
             "space": "cpu-ram",
-            "words": 2412,
+            "words": 760,
             "wordBits": 8,
-            "bytes": 2412,
+            "bytes": 760,
             "scope": "shared"
           },
           {
@@ -251,26 +250,27 @@
           }
         ],
         "perInstanceBytes": 96,
-        "sharedBytes": 5800,
+        "sharedBytes": 4580,
         "maxInstances": 8,
-        "totalBytes": 6568,
-        "conditions": "Package header bfdda27e7438 reports 552 DSP P words per core, 32 X-state words per instance, 2,412 ColdFire image bytes, zero BSS and zero delay-buffer words. The UI assembly reserves 44 bytes for 11 saved registers, then at most 28 argument bytes and a 4-byte return address at STOCK_WIDGET, for 76 bytes of module-added stack. Internal helpers nest at most one return address and stay below that peak. DSP code has no subroutine stack use; its DO loops use the hardware loop stack. No module heap, DSP Y allocation, external buffer or additional scratch exists. DSP state bounds are checked by verify.py through r7+$1f. Base-owned and stock memory are excluded; hardware canaries were not measured.",
+        "totalBytes": 5348,
+        "conditions": "Package header 7d11bcdbb66a reports 624 DSP P words per core, 32 X-state words per instance, 760 ColdFire image bytes, zero BSS and zero delay-buffer words. The UI assembly reserves 44 bytes for 11 saved registers, then at most 28 argument bytes and a 4-byte return address at STOCK_WIDGET, for 76 bytes of module-added stack. Internal helpers nest at most one return address and stay below that peak. DSP code has no subroutine stack use; its DO loops use the hardware loop stack. No module heap, DSP Y allocation, external buffer or additional scratch exists. DSP state bounds are checked by verify.py through r7+$1f. Base-owned and stock memory are excluded; hardware canaries were not measured.",
         "report": "TESTING.md"
       },
-      "imageSha256": "ec756c7f2f6974f32cdb7649ff869ba633604ebe1c4ae39a86bb68b48d724220",
+      "imageSha256": "7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-05",
+        "testedOn": "2026-12-06",
         "tester": "ilia-murzinov",
-        "sourceRevision": "8a684f20709b156bb9f30ae4f526f700848a0f5d",
-        "imageSha256": "ec756c7f2f6974f32cdb7649ff869ba633604ebe1c4ae39a86bb68b48d724220",
-        "summary": "On an Octatrack MKII, 2026-12-05, package ec756c7f2f69 passed the recorded scripted procedure, 120-second soak, unit cost admission and manual MODE selection. Package bfdda27e7438 was retried after reboot but the base refused before trial because it could not confirm the installed module-set identity.",
+        "sourceRevision": "ed91a5df52435befc34b912942397a32e838b273",
+        "imageSha256": "7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837",
+        "summary": "On an Octatrack MKII with OS 1.40C, package 7d11bcdbb66a passed the procedure’s unit phase on development twin 117eb07f2ebc8040: device:test with eight instances, knob sweeps and Part changes; a 120-second, 2,400-operation soak; load pricing and admission on empty and medium patterns; and an unchanged inventory and clean A02 Part 2 after rollback. FX2 and FX2 SETUP LCD captures matched the controls. The full procedure still needs a clean-commit run.",
         "limitations": [
-          "This hardware report covers ec756c7f2f69 only; bfdda27e7438 did not start.",
-          "Keep/Undo, power-cycle persistence, audio listening, MIDI/scenes/recording and Analog BD coexistence were not tested.",
-          "See TESTING.md for exact package hashes, setup, results and remaining coverage."
+          "MAIN/CUE USB recording was not run: the recorder reported Octatrack not found.",
+          "No listening or timing judgement by the submitter, MIDI/scenes/recording check, Keep or power-cycle persistence is claimed.",
+          "The declared Analog BD pairing remains refused by the current base; this run did not test coexistence.",
+          "The unit phase ran while documentation and evidence were uncommitted; rerun the full procedure from a clean commit."
         ],
         "report": "TESTING.md"
       },
@@ -310,8 +310,8 @@
         "shows": "controls",
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
-        "setup": "Octatrack MKII on OS 1.40C, RAM-booted Modwerk development twin 880958086c8fe3f1; package ec756c7f2f6974f32cdb7649ff869ba633604ebe1c4ae39a86bb68b48d724220 kept for capture; bank B pattern 02, Part 2, T1 FX2 selected; LCD read over USB.",
-        "imageSha256": "18553d9883dd09a4a0363e4ba41b9053bdb6012c63cb892cec8d6a81adcd07c3"
+        "setup": "Octatrack MKII on OS 1.40C, RAM-booted development twin 117eb07f2ebc8040; package 7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837 in a reversible trial; bank A pattern 02, Part 2, T1 FX2 selected; LCD read over USB.",
+        "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49"
       }
     },
     {
@@ -327,8 +327,8 @@
         "shows": "location",
         "firmware": "1.40C",
         "moduleVersion": "0.1.0-experimental",
-        "setup": "Octatrack MKII on OS 1.40C, RAM-booted Modwerk development twin 880958086c8fe3f1; package ec756c7f2f6974f32cdb7649ff869ba633604ebe1c4ae39a86bb68b48d724220 kept for capture; bank B pattern 02, Part 2, SHATTER selected in T1 FX2 SETUP; LCD read over USB.",
-        "imageSha256": "18553d9883dd09a4a0363e4ba41b9053bdb6012c63cb892cec8d6a81adcd07c3"
+        "setup": "Octatrack MKII on OS 1.40C, RAM-booted development twin 117eb07f2ebc8040; package 7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837 in a reversible trial; bank A pattern 02, Part 2, SHATTER selected in T1 FX2 SETUP; LCD read over USB.",
+        "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49"
       }
     }
   ],

@@ -4,7 +4,7 @@ Version 0.1.0-experimental · by @ilia-murzinov
 
 ## Overview
 
-SHATTER is a deliberately extreme distortion effect for Octatrack MKI and MKII on OS 1.40C. It folds, clips and crushes the track signal, then feeds part of the result back through a tone shelf. HARD and SOFT select clipping curves. CHAOS flips feedback polarity as it runs. MIX blends dry and processed sound. LIM limits the mixed peak.
+SHATTER is a sound destruction effect for Octatrack MKI and MKII on OS 1.40C. It folds, clips and crushes the track signal, then feeds part of the result back through a tone shelf. HARD and SOFT select clipping curves. CHAOS flips feedback polarity as it runs. MIX blends dry and processed sound. LIM limits the mixed peak.
 
 ## Controls
 
@@ -39,7 +39,7 @@ SHATTER targets Octatrack MKI and MKII with OS 1.40C. It uses FX2. The current b
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md) for native and Modwerk checks, package identity and the hardware report. The native source is pinned to sambanks/octabam at `0e2ea1dabfafe11aa4ced362cc6f2e0e41890405`. Host DSP tests, performance analysis and a reversible hardware trial passed on an earlier package. The current package has not been tested on the unit, and release qualification remains incomplete. No audible result or power-cycle persistence claim is made.
+See [TESTING.md](TESTING.md) for native and Modwerk checks, package identity and the hardware report. The native source is pinned to sambanks/octabam at `0e2ea1dabfafe11aa4ced362cc6f2e0e41890405`. Host DSP tests, performance analysis and a reversible MKII unit phase passed on the current catalog package. No audible result or power-cycle persistence claim is made.
 
 ## Authorship and licences
 
