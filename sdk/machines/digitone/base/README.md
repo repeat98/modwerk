@@ -24,8 +24,8 @@ npm run digi:link-all -- --machine digitone --pairs --core sdk/imports/packages/
 
 [scripts/elemod-base.mjs](../../../../scripts/elemod-base.mjs) uses Modwerk's own path (m68k-elf `as`, `gcc`, `ld -r`, then `scripts/elemod-elf.mjs`); no firmware is read. Version 3.0 is below 4.0 on purpose: every linker gives it interface 2.2's 128 KiB area (0x47BE0000–0x47C00000). `scripts/elemod-base.test.mjs` checks the stored packages and the hook registry, links every mod, runs [tests/base-test.c](tests/base-test.c) on the host and, with the recorded toolchain, rebuilds the packages.
 
-## Results (28 November 2026)
+## Results
 
-`digi:link-all` with this base, stockless and with the stock OS: OS 1.44 KitBank links (on the catalogue's core 5.4 it is refused, and builds fall back to 2.0a); OS 1.43 the base links alone (no mod ships for 1.43). The stock links check all 90 guards.
+`digi:link-all` with this base, stockless and with the stock OS: OS 1.44 KitBank links (on the catalogue's core 5.4 it is refused, and builds fall back to 2.0a); OS 1.43 the base links alone (no mod ships for 1.43). The stock links check all 90 guards. Unchanged on 6 December 2026, after main was merged in: KitBank is still the library's only Digitone mod.
 
 Not shown yet: the base has not run on a unit or in an emulator, on a Digitone Keys neither. The site entries were checked by reading their disassembly against the stock code around each site, not by running them. Until a tester has run it on both OSes (and a Keys for `core_audio`), site builds keep the catalogue's cores, and the base is not in the catalogue.
