@@ -436,6 +436,38 @@
       "usedIn": [
         "modules/trig-mute: Trig Mute"
       ]
+    },
+    {
+      "id": "verberation",
+      "name": "VERBERATION (Sam Banks, in octabam)",
+      "spdx": "MIT",
+      "noticeFile": "verberation.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/verberation: VERBERATION"
+      ]
+    },
+    {
+      "id": "mutable-clouds-reverb",
+      "name": "Mutable Instruments Clouds reverb (Emilie Gillet; the algorithm VERBERATION follows, no code carried)",
+      "spdx": "MIT",
+      "noticeFile": "mutable-clouds-reverb.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/pichenettes/eurorack/f4cfa7697095a28d292bff758beb51deb49b5a86/clouds/dsp/fx/reverb.h",
+          "revision": "f4cfa7697095a28d292bff758beb51deb49b5a86",
+          "path": "clouds/dsp/fx/reverb.h"
+        }
+      ],
+      "usedIn": [
+        "modules/verberation: VERBERATION"
+      ]
     }
   ],
   "moduleComponents": {
