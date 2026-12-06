@@ -1,7 +1,7 @@
 """Fuzzbox's reference, imported by verify.py and test_reference.py.
 
-Model is engine.asm instruction by instruction, on 24-bit words and a 56-bit accumulator, so dsp_host's render
-must match it to the bit (verify.py). MODES holds every mode constant engine.asm loads, and FORMULAS says where
+Model is engine.asm's arithmetic step by step, on 24-bit words and a 56-bit accumulator, so dsp_host's render
+must match it to the bit (verify.py). Its state indices are its own; engine.asm's header lists the engine's. MODES holds every mode constant engine.asm loads, and FORMULAS says where
 each one comes from, so test_reference.py can hold the hex to the design without any tools.
 
 The design is original: four voicings of one fuzz (SUST, VINT, CLIP, OCTV), each a standard circuit technique
