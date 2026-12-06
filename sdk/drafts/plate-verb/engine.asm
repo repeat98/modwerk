@@ -77,21 +77,25 @@ pv_mdone:
         move    #>$7fffff,a
         sub     b,a
         move    a,x:(r7+$0f)
-; PRE: 16 samples a step (plus an LFO's fraction bits), 0..46 ms.
+; PRE: 16 samples a step, 0..46 ms. An LFO dirties bits 8-15 (TRAPS.md, trap-lfo-word): mask them, or
+; PRE 127 would read up to 15 samples past the pre-delay segment.
         move    x:(r6+$3),a
+        and     #>$7f0000,a
         asr     #$c,a,a
         move    a1,x:(r7+$2d)
 ; GATE: hold 256 samples a step; under 256 the gate is off.
         move    x:(r6+$4),a
+        and     #>$7f0000,a
         asr     #$8,a,a
         move    a1,x:(r7+$13)
 ; MIX: 0 exact dry, 127 full wet.
         move    x:(r6+$5),a
+        and     #>$7f0000,a
         cmp     #>$7f0000,a
         blt     pv_mix
         move    #>$7fffff,a
 pv_mix:
-        move    a,x:(r7+$11)
+        move    a1,x:(r7+$11)
 ; The first 128 calls pass the dry signal and clear the ring, 128 words a call from the fifth.
         move    x:(r7+$02),a
         tst     a

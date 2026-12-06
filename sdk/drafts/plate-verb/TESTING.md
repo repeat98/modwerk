@@ -22,7 +22,7 @@ All pass:
 - GATE 40: the output is exactly silent from a second after hold and release. Turning GATE to 0 after the gate shut reopens onto at most 32 LSB (the truncation floor, under -100 dBFS); without the gate, the same window rings at 53,887 LSB: the shut gate empties the tank.
 - PLATE at full wet on -6 dBFS stereo noise never reaches full scale. HALL at maximum on full-scale noise does clip at full wet (measured while designing, not a gate): a long hall builds up past the input level.
 
-Cost: 343.9 executed instructions a sample in the worst block (knob automation and a trig split every block), one instance. Mini Verb's TESTING.md gives worst-case stock SPRING REV as 314.0 under its benchmark, so this is about 1.1 times that; the matched benchmark (`benchmark_stock_dsp.py`, both cores) was not run. Chip cycles, not measured.
+Cost: 344.2 executed instructions a sample in the worst block (knob automation and a trig split every block), one instance. Mini Verb's TESTING.md gives worst-case stock SPRING REV as 314.0 under its benchmark, so this is about 1.1 times that; the matched benchmark (`benchmark_stock_dsp.py`, both cores) was not run. Chip cycles, not measured.
 
 ## Stock flows
 
