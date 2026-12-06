@@ -33,11 +33,16 @@
     "firmware": "1.40C",
     "location": "Audio tracks",
     "conflicts": [],
-    "uiClaims": [],
+    "uiClaims": [
+      "key:A@LFO SETUP",
+      "key:B@LFO SETUP",
+      "key:C@LFO SETUP"
+    ],
     "limitations": [
       "Prototype: waits on two new base hooks the owner has not yet reviewed; not built or tested.",
       "Audio tracks only; MIDI tracks keep stock behaviour.",
-      "The remembered parameter is kept in RAM only and is forgotten at a power cycle."
+      "The remembered parameter is kept in RAM only and is forgotten at a power cycle.",
+      "Changes what the first PMTR turn (knobs A, B and C on LFO SETUP) does for an LFO at DEPTH 0, so it claims those turns."
     ],
     "effectId": null
   },

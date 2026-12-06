@@ -29,7 +29,7 @@ None. LFO Learn adds no knob, page or setting: it changes where the first PMTR t
 - The remembered parameter lives in RAM, one per track, and is forgotten at a power cycle. Nothing new is written to the Part or the project: the PMTR value you pick is stock's own byte, so projects load the same without the module.
 - MIDI tracks keep stock behaviour.
 - Waits on the base: it needs a notify-only knob-turn hook and a take hook on the LFO SETUP editor's PMTR edit, which the owner has been asked about (agent board). The existing `ev_knob_store` take hook is not used, because taking it would take knob turns away from Scale Quantizer and Midiverb.
-- Takes no key and no screen (`uiClaims` is empty).
+- Claims the PMTR turns on LFO SETUP (`key:A@LFO SETUP`, `key:B@LFO SETUP`, `key:C@LFO SETUP`), so the configurator can tell if another module takes the same edit.
 
 ## Tests and measurements
 
