@@ -9,7 +9,7 @@
     "github": "repeat98",
     "credits": [
       "repeat98: design, DSP code and gates (written with Claude)",
-      "Idea: octabam's spectrum filter effect"
+      "Idea: Sam Banks's SPECTRUM in upstream octabam (MIT); none of its code is used."
     ]
   },
   "nativeManifest": "manifest.py",
@@ -154,7 +154,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Original code by Jannik Assfalg (repeat98), written with Claude, under the MIT licence in LICENSE. The filters are textbook designs (the transistor-ladder layout after Stilson and Smith, ICMC 1996; the trapezoidal state-variable filter after Zavalishin 2012 and Simper 2013); the idea of such a module comes from octabam's spectrum, whose code, tables and data were not used. No third-party code, tables or names. Never includes Elektron firmware, extracted routines or tables."
+    "declaration": "Original code by Jannik Assfalg (repeat98), written with Claude, under the MIT licence in LICENSE. The filters are textbook designs (the transistor-ladder layout after Stilson and Smith, ICMC 1996; the trapezoidal state-variable filter after Zavalishin 2012 and Simper 2013); the idea of such a module comes from Sam Banks's SPECTRUM in octabam, whose code, tables and data were not used. No third-party code, tables or names. Never includes Elektron firmware, extracted routines or tables."
   },
   "media": [],
   "access": {

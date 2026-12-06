@@ -58,7 +58,7 @@ See [TESTING.md](TESTING.md). In short: `verify.py` holds `engine.asm` to `refer
 
 Design, DSP code and gates by Jannik Aßfalg (repeat98), written with Claude, under the MIT licence in LICENSE.
 
-Idea: octabam's SPECTRUM filter effect, a filter pedal with an envelope and an LFO on the cutoff. Its code, tables, settings and data were not used; this is Modwerk's own implementation on the Modwerk base.
+Idea: Sam Banks's SPECTRUM in upstream octabam (MIT), a filter pedal with an envelope and an LFO on the cutoff. Its code, tables, settings and data were not used; this is Modwerk's own implementation on the Modwerk base.
 
 The filters are textbook designs: the transistor-ladder layout with its one-sample feedback delay after Stilson and Smith's analysis of the analog ladder for digital implementation (ICMC 1996), and the trapezoidal state-variable filter after Zavalishin, "The Art of VA Filter Design" (2012), and Simper, "Linear Trapezoidal Integrated State Variable Filter" (2013).
 
