@@ -54,15 +54,15 @@ DRY_N5 = -D0            # n5 for the dry read (left; right adds 512)
 
 # DECK: HIFI, HOME, POCKT, VHS (an aged videotape's linear audio: narrow, slow and deep warble, hissy)
 DECKS = ("HIFI", "HOME", "POCKT", "VHS")
-WOWD = tuple(round(s * 4096) for s in (16, 32, 48, 44))   # drift's swing at DRFT 127, Q11.12 samples (wear doubles it)
+WOWD = tuple(round(s * 4096) for s in (16, 40, 48, 44))   # drift's swing at DRFT 127, Q11.12 samples (wear doubles it)
 FLTD = tuple(round(s * 4096) for s in (3, 6, 12, 5))      # flutter's swing at FLUT 127 (wear doubles it)
-WOWR = tuple(round(f * 16 / FS * Q) for f in (0.55, 0.85, 1.3, 0.35))   # drift's cycle a call (Q23)
+WOWR = tuple(round(f * 16 / FS * Q) for f in (0.55, 0.6, 1.3, 0.35))   # drift's cycle a call (Q23)
 FLTR = tuple(round(f * 16 / FS * Q) for f in (9.0, 7.0, 11.0, 4.5))    # flutter's
 DRVB = (0x200000, 0x2a0000, 0x3a0000, 0x2c0000)   # the drive at DRIV 0, x 4 (1, 1.31, 1.81, 1.38)
 DRVR = 0x3c0000                          # what DRIV 127 adds (x 4: +1.88)
-HISSB = tuple(round(10 ** (db / 20) * Q) for db in (-64, -55, -46, -50))   # hiss at HISS 127 (softened: two noise words averaged)
-HFC = tuple(round((1 - math.exp(-2 * math.pi * fc / FS)) * Q) for fc in (15000, 8500, 4200, 6000))   # playback's top
-BUMP = (0x2ccccd, 0x200000, 0x000000, -0x5ccccd)   # the head bump's level (0.35, 0.25, none; VHS cuts the lows, -0.725)
+HISSB = tuple(round(10 ** (db / 20) * Q) for db in (-30, -22, -16, -19))   # hiss at HISS 127 (tilted bright: a word less half the last)
+HFC = tuple(round((1 - math.exp(-2 * math.pi * fc / FS)) * Q) for fc in (15000, 10000, 4200, 6000))   # playback's top
+BUMP = (0x2ccccd, 0x2ccccd, 0x000000, -0x5ccccd)   # the head bump's level (0.35, 0.35, none; VHS cuts the lows, -0.725)
 CBUMP = round((1 - math.exp(-2 * math.pi * 110 / FS)) * Q)   # the bump's corner, 110 Hz
 
 THIRD = 0x2aaaab        # the cubic's 1/3
@@ -83,7 +83,7 @@ LCG_A, LCG_C = 1664525, 0x6ef35f
 WEAR_BASE = ((0x24, 16 << 16), (0x25, 24 << 16), (0x29, 20 << 16), (0x2a, 10 << 16))   # what full wear adds to
 #   HISS, GAPS, DUST and GLCH on its own (a worn tape hisses, drops out, crackles and glitches even from 0)
 HFSAT = 0x600000        # loud highs dull out: at full level and DRIV 127 the top's coefficient falls to 0.25
-BREATH, BREATH_R = 0x2ccccd, 0x533333   # the hiss breathes with the level: 0.35 in silence, whole at full level
+BREATH, BREATH_R = 0x59999a, 0x266666   # the hiss breathes a little with the level: 0.7 in silence, whole at full level
 STEPMAX = 246           # the head's step a sample at most, Q11.12 (6 % speed): a sudden knob change glides
 AGE_HOLD = 10 << 16     # AGE 1 to 10 hold the wear where it is
 AGE_MIN = 16 << 16      # wear's speed is AGE + 16: AGE 11 reaches half wear in about 3.8 minutes, AGE 127 in about 43 s
@@ -104,7 +104,7 @@ LFSR_TAPS = 0xe10000       # x^24 + x^23 + x^22 + x^17 + 1, maximal: period 2^24
 SEED = 0x2b1d5f
 
 KNOBS = ("DRFT", "FLUT", "DRIV", "HISS", "GAPS", "MIX", "DECK", "WIDE", "DUST", "GLCH", "TONE", "AGE")
-DEFAULTS = (32, 24, 32, 16, 0, 127, 1, 32, 0, 0, 0, 0)
+DEFAULTS = (44, 16, 44, 40, 0, 127, 1, 72, 0, 0, 0, 0)
 DEAREST = (127, 127, 127, 127, 127, 96, 2, 127, 127, 127, 64, 127)
 DECK_SLOT = 6
 
@@ -299,7 +299,7 @@ class Model:
         v1 = s24(((s24(x[0x03]) * LCG_A) & 0xffffff) + LCG_C)      # two LCG steps: left's word, then right's
         x[0x03] = s24(((v1 * LCG_A) & 0xffffff) + LCG_C)
         nl, nr = v1, x[0x03]
-        noise = (hi((ld(nl) + ld(x[0x19])) >> 1), hi((ld(nr) + ld(x[0x2f])) >> 1))   # softened: each word with the last
+        noise = (lim(ld(nl) - ld(s24(x[0x19]) >> 1)), lim(ld(nr) - ld(s24(x[0x2f]) >> 1)))   # tilted bright: less half the last
         x[0x19], x[0x2f] = nl, nr
         x[0x12] = lim(ld(x[0x12]) + ld(x[0x13]))
         x[0x14] = lim(ld(x[0x14]) + ld(x[0x15]))

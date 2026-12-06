@@ -42,9 +42,9 @@ def energy(v):
 class Constants(unittest.TestCase):
     def test_formulas(self):
         self.assertEqual(R.CBUMP, round((1 - math.exp(-2 * math.pi * 110 / R.FS)) * R.Q))
-        self.assertEqual(R.HFC[1], round((1 - math.exp(-2 * math.pi * 8500 / R.FS)) * R.Q))
+        self.assertEqual(R.HFC[1], round((1 - math.exp(-2 * math.pi * 10000 / R.FS)) * R.Q))
         self.assertEqual(R.WOWR[0], round(0.55 * 16 / R.FS * R.Q))
-        self.assertEqual(R.HISSB[2], round(10 ** (-46 / 20) * R.Q))
+        self.assertEqual(R.HISSB[2], round(10 ** (-16 / 20) * R.Q))
 
     def test_words_fit(self):
         for w in (R.THIRD, R.TONE_K, R.WEAR_HF, R.WEAR_DRV, R.DRVR, R.CLICK, R.CDECAY, R.GL_DECAY, R.CONTACT, R.GAP_DEPTH,
@@ -177,7 +177,7 @@ class Behaviour(unittest.TestCase):
         self.assertAlmostEqual(hiss_at(0x7fffff, 1) / at_once, 160 / 64, delta=0.08)
 
     def test_loud_highs_dull_and_the_hiss_breathes(self):
-        # a loud input closes the top (more with DRIV) and lifts the hiss; silence opens the top and lets the hiss fall
+        # a loud input closes the top (more with DRIV) and lifts the hiss a little; in silence the hiss stays (0.7)
         def figures(level, driv):
             m = R.Model()
             amp = int(level * R.Q)
@@ -190,7 +190,19 @@ class Behaviour(unittest.TestCase):
         loud_top_clean, _ = figures(0.9, 0)
         self.assertLess(loud_top, quiet_top * 0.5)
         self.assertEqual(loud_top_clean, quiet_top)
-        self.assertGreater(loud_hiss, quiet_hiss * 2)
+        self.assertGreater(loud_hiss, quiet_hiss * 1.3)
+        self.assertGreater(quiet_hiss, loud_hiss * 0.65)
+
+    def test_the_hiss_is_heard_and_bright(self):
+        # HISS 127 on HOME, nothing in: plainly audible (over -45 dBFS RMS), and brighter than white noise through the
+        # deck's top: more energy in the sample-to-sample difference than in the samples themselves
+        z = [0] * N
+        l, _r, _m = R.render(z, z, {0: knobs(QUIET, hiss=127, deck=1)})
+        tail = l[N // 2:]
+        rms = math.sqrt(energy(tail) / len(tail)) / R.Q
+        self.assertGreater(20 * math.log10(rms), -45)
+        diff = [b - a for a, b in zip(tail, tail[1:])]
+        self.assertGreater(energy(diff), energy(tail))
 
     def test_the_hiss_is_even_left_and_right(self):
         z = [0] * N

@@ -32,28 +32,28 @@
   "controls": [
     {
       "name": "DRFT",
-      "default": 32,
+      "default": 44,
       "count": 128,
       "doc": "Drift: the tape speed's slow wander and sway; 0 steady.",
       "labels": null
     },
     {
       "name": "FLUT",
-      "default": 24,
+      "default": 16,
       "count": 128,
       "doc": "Flutter: the fast shimmering wobble and a worn pinch roller's thump; 0 none.",
       "labels": null
     },
     {
       "name": "DRIV",
-      "default": 32,
+      "default": 44,
       "count": 128,
       "doc": "Drive: saturation and compression, the tape pushed harder (and louder); loud highs dull out more.",
       "labels": null
     },
     {
       "name": "HISS",
-      "default": 16,
+      "default": 40,
       "count": 128,
       "doc": "Tape hiss, shaped by the deck; it breathes with the track, quieter in the gaps; 0 none.",
       "labels": null
@@ -86,7 +86,7 @@
     },
     {
       "name": "WIDE",
-      "default": 32,
+      "default": 72,
       "count": 128,
       "doc": "Stereo: left and right drift and flutter apart, the right head slightly misaligned.",
       "labels": null

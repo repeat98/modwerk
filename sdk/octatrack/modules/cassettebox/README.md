@@ -4,7 +4,7 @@ Version 0.1.0-experimental · by @jrs1717 · package 716461fc (the 6 December co
 
 ## Overview
 
-Cassettebox is an '80s cassette deck, or an aged VHS tape's sound, for an audio track's FX1 or FX2 slot. It puts the track on a short tape and plays it back through a moving head:
+Cassettebox is an '80s cassette deck, or an aged VHS tape's sound, for an audio track's FX1 or FX2 slot. Its defaults are set for an '80s synthwave tape: a slow, wide warble, warm saturation, a soft top over a round low bump, and audible hiss. It puts the track on a short tape and plays it back through a moving head:
 - **The speed wanders:** DRFT sways and wanders slowly, FLUT adds the fast shimmering wobble.
 - **The tape colours it:** DRIV saturates it, and the playback rolls off the top and lifts a bump in the lows.
 - **The tape is imperfect:** HISS and DUST (crackle) ride on it, GAPS brings dropouts, and GLCH brings speed hiccups and lost head contact.
@@ -15,14 +15,14 @@ DECK picks the machine: HIFI, a good deck; HOME, a home stereo; POCKT, a pocket 
 
 | Page | Knob | Name | Range | Default | What it does |
 |---|---|---|---|---|---|
-| Main | A | DRFT | 0-127 | 32 | Drift: the tape speed's slow sway and wander. 0 is steady. |
-| Main | B | FLUT | 0-127 | 24 | Flutter: the fast shimmering wobble, and a worn pinch roller's faint thump in speed and level about once a second. |
-| Main | C | DRIV | 0-127 | 32 | Drive: saturation and compression, the tape pushed harder (and louder). Loud, bright passages dull out more, as real tape does. |
-| Main | D | HISS | 0-127 | 16 | Tape hiss, shaped by the deck. It breathes with the track: full under loud passages, down to about a third in the gaps. |
+| Main | A | DRFT | 0-127 | 44 | Drift: the tape speed's slow sway and wander. 0 is steady. |
+| Main | B | FLUT | 0-127 | 16 | Flutter: the fast shimmering wobble, and a worn pinch roller's faint thump in speed and level about once a second. |
+| Main | C | DRIV | 0-127 | 44 | Drive: saturation and compression, the tape pushed harder (and louder). Loud, bright passages dull out more, as real tape does. |
+| Main | D | HISS | 0-127 | 40 | Tape hiss: a bright, steady "shhh" shaped by the deck, plainly audible from about 64 and strong at 127 (about -32 dBFS on HOME). It breathes a little with the track: full under loud passages, about 0.7 of it in the gaps. |
 | Main | E | GAPS | 0-127 | 0 | Dropouts: how often the level dips and muffles, as on creased or worn tape. Each one muffles before it dips and comes back bright last. Now and then a crease crosses the head too: a tenth of a second of crinkly wobble and flickering muffle. Rare at low settings, frequent near 127. |
 | Main | F | MIX | 0-127 | 127 | Dry/tape blend. 127 is the tape alone, 0 the dry track. |
-| Setup | A | DECK | HIFI, HOME, POCKT, VHS | HOME | The machine: its tone, head bump, saturation, hiss and how steady it runs. HIFI is clean and steady, HOME duller with more hiss and a little warble, POCKT narrow, hissy, fluttery and crunchy, VHS an aged videotape: thin lows, a muffled top and a slow, deep warble. |
-| Setup | B | WIDE | 0-127 | 32 | Stereo: left and right drift and flutter apart, and the right head sits slightly misaligned. |
+| Setup | A | DECK | HIFI, HOME, POCKT, VHS | HOME | The machine: its tone, head bump, saturation, hiss and how steady it runs. HIFI is clean and steady, HOME warm, with a round low bump, a soft top, more hiss and a slow, chorus-like warble (the synthwave tape), POCKT narrow, hissy, fluttery and crunchy, VHS an aged videotape: thin lows, a muffled top and a slow, deep warble. |
+| Setup | B | WIDE | 0-127 | 72 | Stereo: left and right drift and flutter apart, and the right head sits slightly misaligned. |
 | Setup | C | DUST | 0-127 | 0 | Crackle: soft pops, an occasional tick at low settings and a steady crackle near 127. |
 | Setup | D | GLCH | 0-127 | 0 | Glitches: now and then a speed swoop, or a moment of lost head contact that drops the sound nearly out. Rare at low settings. |
 | Setup | E | TONE | 0-127 | 0 | Darkens the top end, as worn heads or a cheap copy do. 0 is the deck's own. |

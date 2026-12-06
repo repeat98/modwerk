@@ -86,7 +86,7 @@ cbi1:
         move    x0,x:(r7+$14)
         move    #$01,x0
         move    x0,x:(r7+$40)
-        move    #$02,x0
+        move    #>$028000,x0
         move    x0,x:(r7+$41)
         move    #$03,x0
         move    x0,x:(r7+$42)
@@ -102,7 +102,7 @@ cbi1:
         move    x0,x:(r7+$47)
         move    #>$00068a,x0
         move    x0,x:(r7+$48)
-        move    #>$000a1b,x0
+        move    #>$000722,x0
         move    x0,x:(r7+$49)
         move    #>$000f75,x0
         move    x0,x:(r7+$4a)
@@ -124,17 +124,17 @@ cbi1:
         move    x0,x:(r7+$52)
         move    #$2c,x0
         move    x0,x:(r7+$53)
-        move    #>$0014ad,x0
+        move    #>$040c37,x0
         move    x0,x:(r7+$54)
-        move    #>$003a45,x0
+        move    #>$0a2adb,x0
         move    x0,x:(r7+$55)
-        move    #>$00a43b,x0
+        move    #>$144961,x0
         move    x0,x:(r7+$56)
-        move    #>$00679f,x0
+        move    #>$0e5ca1,x0
         move    x0,x:(r7+$57)
         move    #>$70e5a3,x0
         move    x0,x:(r7+$58)
-        move    #>$59dee0,x0
+        move    #>$61351e,x0
         move    x0,x:(r7+$59)
         move    #>$39a3b8,x0
         move    x0,x:(r7+$5a)
@@ -142,7 +142,7 @@ cbi1:
         move    x0,x:(r7+$5b)
         move    #>$2ccccd,x0
         move    x0,x:(r7+$5c)
-        move    #$20,x0
+        move    #>$2ccccd,x0
         move    x0,x:(r7+$5d)
         move    #$00,x0
         move    x0,x:(r7+$5e)
@@ -444,11 +444,11 @@ cbe2:
         move    #>$266666,y1
         mpy     x0,y1,a
         move    a,x:(r7+$6f)
-; the hiss breathes: x (BREATH + level x BREATH_R)
+; the hiss breathes a little: x (BREATH + level x BREATH_R)
         move    x:(r7+$61),x0
-        move    #>$533333,y1
+        move    #>$266666,y1
         mpy     x0,y1,a
-        add     #>$2ccccd,a
+        add     #>$59999a,a
         move    a,y1
         move    x:(r7+$1b),x0
         mpy     x0,y1,a
@@ -873,20 +873,24 @@ cbn4:
         move    x:(r7+$18),x0
         mpy     x0,y1,a         b1,y0
         move    a,x:(r7+$18)
-; softened (each word averaged with the last), x the hiss level, plus the click: left's to $1d, right's to $1c
+; tilted bright (each word less half the last), x the hiss level, plus the click: left's to $1d, right's to $1c
         move    x:(r7+$1a),b
-        add     x1,b
+        asr     b
+        move    b,x0
+        tfr     x1,b
+        sub     x0,b
         move    x1,x:(r7+$1a)
         move    a,x1
-        asr     b
         tfr     x1,a            b,x0
         move    x:(r7+$1b),y1
         mac     x0,y1,a
         move    a1,x:(r7+$1d)
         move    x:(r7+$19),b
-        add     y0,b
-        move    y0,x:(r7+$19)
         asr     b
+        move    b,x0
+        tfr     y0,b
+        sub     x0,b
+        move    y0,x:(r7+$19)
         tfr     x1,a            b,x0
         mac     x0,y1,a
         move    a1,x:(r7+$1c)
