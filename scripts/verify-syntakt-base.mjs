@@ -63,7 +63,7 @@ try {
     await writeFile(resolve(work, 'main.bin'), linked.image)
     await writeFile(resolve(work, 'audio.bin'), sectionImage(audio))
     await writeFile(resolve(work, 'layout.json'), JSON.stringify(linked.layout))
-    const regression = execFileSync(process.env.MODWERK_PYTHON ?? 'python', [
+    const regression = execFileSync(process.env.MODWERK_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3'), [
       import.meta.dirname + '/verify-syntakt-stock-stream.py', work,
     ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
     report.emulator = JSON.parse(regression)
