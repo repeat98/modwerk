@@ -1,0 +1,1 @@
+- Octatrack base: the step base, which a unit on a base from before 13 November 2026 installs first on its way to the current base, is built from the base's own current sources without the services an update never uses (`npm run octatrack:base -- --stock OS.bin --step --write`), and fits the 1.25 MiB those older bases stage.

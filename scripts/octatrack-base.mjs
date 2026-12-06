@@ -8,6 +8,7 @@
 //
 //   npm run octatrack:base -- --stock OCTATRACK_OS1.40C.bin [--upstream ELEKLOADER] [--write] [--out NEW-DIR]
 //   npm run octatrack:base -- --stock OCTATRACK_OS1.40C.bin --step --out NEW-DIR   # the step base (octatrack-step-base.mjs)
+//   npm run octatrack:base -- --stock OCTATRACK_OS1.40C.bin --step --write         # a new step base from these sources (STEP below)
 // Private transport candidates may add --usb-midi and --usb-audio "USB AUDIO OUT TRACKS MAIN CUE". --site-events builds the
 // base that owns sdk/machines/octatrack/events.json's sites and tables and dispatches them to subscribed packages;
 // --table-owners also fills its table-owner storage from module-adapters/table-owners.json (the reviewed table owners).
@@ -51,9 +52,9 @@ const { values: args } = parseArgs({ options: {
   'module-ui-roots': { type: 'boolean', default: false },
   beta: { type: 'boolean', default: false }, step: { type: 'boolean', default: false },
 } })
-if (!args.stock) throw new Error('Usage: npm run octatrack:base -- --stock OCTATRACK_OS1.40C.bin [--beta] [--upstream ELEKLOADER] [--write] [--out NEW-DIR] | --step --out NEW-DIR')
+if (!args.stock) throw new Error('Usage: npm run octatrack:base -- --stock OCTATRACK_OS1.40C.bin [--beta] [--upstream ELEKLOADER] [--write] [--out NEW-DIR] | --step --out NEW-DIR | --step --write')
 // --step: the step base's build folder (octatrack-step-base.mjs), for a unit whose base stages less than this one needs.
-if (args.step) {
+if (args.step && !args.write) {
   const own = Object.keys(args).filter(flag => !['stock', 'upstream', 'out', 'step'].includes(flag) && args[flag])
   if (!args.out || own.length) throw new Error('--step takes only --stock and --out NEW-DIR' + (own.length ? ', not ' + own.map(flag => '--' + flag).join(', ') : '') + '.')
   const { writeStepBase } = await import('./octatrack-step-base.mjs')
@@ -66,7 +67,16 @@ if (args.step) {
 const BETA = { 'usb-input': true, 'usb-midi': true, 'packaged-usb-audio': true, 'site-events': true, 'table-owners': true,
   'resident-stock-hooks': true, 'resident-on-demand': true, controllers: true, 'module-sets': true,
   'cached-modules': true, 'sample-editor': true, 'module-ui-roots': true, 'part-menu': true, 'stream-channel': true }
-if (args.beta) {
+// The step base's flags: the beta base without the services a base update never uses (the resident engines with the
+// USB input and stream channel built on them, the sample editor), so it fits the 1.25 MiB stage of the bases before
+// 13 November 2026 (octatrack-step-base.mjs OLD_STAGE_BYTES) and carries this base's own stage, update and slots.
+const STEP = { ...BETA, 'usb-input': false, 'stream-channel': false, 'resident-stock-hooks': false, 'resident-on-demand': false,
+  controllers: false, 'sample-editor': false }
+if (args.step) {
+  const own = Object.keys(args).filter(flag => !['stock', 'upstream', 'write', 'step'].includes(flag) && args[flag])
+  if (own.length) throw new Error('--step --write builds the step base\'s own flags; leave out ' + own.map(flag => '--' + flag).join(', ') + '.')
+  Object.assign(args, STEP)
+} else if (args.beta) {
   const own = Object.keys(args).filter(flag => !['stock', 'upstream', 'write', 'out', 'beta'].includes(flag) && process.argv.some(arg => arg === '--' + flag || arg.startsWith('--' + flag + '=')))
   if (own.length) throw new Error('--beta is every flag of the beta base; leave out ' + own.map(flag => '--' + flag).join(', ') + '.')
   Object.assign(args, BETA)
@@ -114,6 +124,13 @@ if (args.controllers) {
   same(readFileSync(join(encoded, 'controller-policies.json')), committed.policies)
   build(core, '--controller-policies', committed.policies, '--controller-layout', join(empty, 'symbols.json'))
 } else build(core)
+if (args.step) {
+  python('check_flash_safety.py', '--stock', args.stock, '--build', core, '--upstream', args.upstream)
+  const { writeStepAssets } = await import('./octatrack-step-base.mjs')
+  const built = await writeStepAssets(args.stock, core)
+  console.log(`step base ${built.base} (MAIN ${built.main} bytes): wrote its package, fills and variants. Pins for base-step.ts:\n` + JSON.stringify(built.pins, null, 2))
+  process.exit(0)
+}
 for (const [key, file] of [['package', 'base.elemod'], ['fills', 'base-fills.json'], ['sources', 'base-sources.json']])
   same(readFileSync(join(core, file)), committed[key])
 // What the base-bound packages link against (module-adapters/base_bound.py): its identity, arena, pool and lease entries.
