@@ -131,7 +131,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "37 dsp_host gates pass, bit-exact against the instruction-level reference, and 18 host tests of the model. fx:audit clean with a still sweep and no feedback; feedback limits full-scale tones at its peaks. Worst 274.3 executed instructions a sample (0.87x SPRING REV), stress run clean. Not tested on a unit yet: hardware tests planned for 7 Dec 2026.",
+    "summary": "37 dsp_host gates pass, bit-exact against the instruction-level reference, and 18 host tests of the model. fx:audit clean with a still sweep and no feedback; feedback limits full-scale tones at its peaks. Worst 274.6 executed instructions a sample (0.87x SPRING REV), stress run clean. Not tested on a unit yet: hardware tests planned for 7 Dec 2026.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [

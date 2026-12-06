@@ -104,7 +104,10 @@ ph_f1:
         rts
 
 proc:
+; Linear r1, r4 and r5: the effect before ours may leave a modulo in m1 or m5.
+        move    #>$ffffff,m1
         move    #>$ffffff,m4
+        move    #>$ffffff,m5
 ; STGS: the select's word, masked clean, reloaded so the compares are clean.
         move    x:(r6+$c),a
         and     #>$ff0000,a

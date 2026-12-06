@@ -1,6 +1,6 @@
 # Phaser testing
 
-Everything below ran on 6 December 2026 on a Mac (Apple silicon) with octabam's DSP56300 tools (`dsp_asm`, `dsp_host`, the disassembler) built locally, on draft source `engine.asm` SHA-256 `106a42324ad5d40f…`, without firmware. None of it comes from a unit or from ot_emu.
+Everything below ran on 6 December 2026 on a Mac (Apple silicon) with octabam's DSP56300 tools (`dsp_asm`, `dsp_host`, the disassembler) built locally, on draft source `engine.asm` SHA-256 `7d7077a9f6b7607d…`, without firmware. None of it comes from a unit or from ot_emu.
 
 ## On the unit
 
@@ -66,12 +66,12 @@ Not tested. It adds only an FX list entry through the base; it takes no key, scr
 
 | check | result |
 | --- | --- |
-| cycles | 4 x 264 = 1,056 of 3,120 per sample per core (34 %), measured 274.3 per instance |
-| stock benchmark | 274.3 vs CHORUS 293.06 (0.94x); SPRING REV 314.19 (0.87x); the dearest stock effect 330.94 |
+| cycles | 4 x 264 = 1,056 of 3,120 per sample per core (34 %), measured 274.6 per instance |
+| stock benchmark | 274.6 vs CHORUS 293.06 (0.94x); SPRING REV 314.19 (0.87x); the dearest stock effect 330.94 |
 | stress | 4 per core, eight tracks, every parameter word moving, 2 s, -guard -dirty: no clobber, no hang |
 
-Measured (executed instructions a sample, worst block): defaults (4 stages) 167.8 unsplit, 175.3 with a split; dearest (12 stages, BEAT) 264.9 and 273.7; moving 265.2 and 274.3. The stock figures are VIBRATO's record on the original image, not re-run here. The CPU price on a unit: not measured.
+Measured (executed instructions a sample, worst block): defaults (4 stages) 167.9 unsplit, 175.6 with a split; dearest (12 stages, BEAT) 265.1 and 273.9; moving 265.4 and 274.6. The stock figures are VIBRATO's record on the original image, not re-run here. The CPU price on a unit: not measured.
 
 ## Files
 
-`engine.asm` `106a42324ad5d40f…`, `reference.py` `e1be7d5e7ae01716…` (SHA-256, first 16 hex digits).
+`engine.asm` `7d7077a9f6b7607d…`, `reference.py` `e1be7d5e7ae01716…` (SHA-256, first 16 hex digits).
