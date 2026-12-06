@@ -33,7 +33,7 @@ static int32_t key_index[111];
 static uint8_t key_bits[16];
 static uint8_t usb_state;
 static uint32_t upload_words[8 + 2 + 64];       // stock's header, the struct (length, then a 256-byte container)
-#define upload ((uint8_t *)upload_words)
+#define upload_buf ((uint8_t *)upload_words)
 
 #define SYSEX_SEND_AT ((uintptr_t)stub_sysex_send)
 #define USB_SYSEX_STATE_AT ((uintptr_t)&usb_state)
@@ -41,7 +41,7 @@ static uint32_t upload_words[8 + 2 + 64];       // stock's header, the struct (l
 #define QUEUE_POST_AT ((uintptr_t)stub_queue_post)
 #define KEY_INDEX_AT ((uintptr_t)key_index)
 #define KEY_BITS_AT ((uintptr_t)key_bits)
-#define UPLOAD_AT ((uintptr_t)upload)
+#define UPLOAD_AT ((uintptr_t)upload_buf)
 // "DDR" for the test: the frame on the screen and, around it, bytes no reply may carry.
 static uint8_t ddr[8192];
 static uint8_t outside[64];
@@ -50,6 +50,8 @@ static uint8_t *frame_pointers[2];
 #define DDR_START ((uintptr_t)ddr)
 #define DDR_END ((uintptr_t)ddr + sizeof ddr)
 #define MASK_INTERRUPTS() ((void)0)
+static uint32_t pit0;
+#define PIT0_COUNT pit0
 // The RAM boot's addresses (where base.json has them): host buffers, never reached by these checks.
 static uint8_t ramboot_copy[64];
 static uint32_t ramboot_diag[32];
@@ -57,6 +59,10 @@ static uint32_t boot_arg;
 static void stub_delay(int t) { (void)t; }
 static void stub_drain(void) {}
 #define RAMBOOT_COPY_AT ((uintptr_t)ramboot_copy)
+// The runtime loader's staging and pool (where base.json has them): host buffers the key checks never reach.
+static uint8_t staging[64], pool[64];
+#define STAGING_AT ((uintptr_t)staging)
+#define RUNTIME_POOL_AT ((uintptr_t)pool)
 #define RAMBOOT_DIAG_AT ((uintptr_t)ramboot_diag)
 #define BOOT_ARG_AT ((uintptr_t)&boot_arg)
 #define STOCK_DELAY_AT ((uintptr_t)stub_delay)
@@ -72,6 +78,15 @@ const volatile void *mw_diag_log_at(void) { return diag_log; }
 uint32_t mw_diag_log_bytes(void) { return sizeof diag_log_words; }
 uint32_t mw_diag_frames(void) { return 0; }
 volatile uint32_t mw_diag_test_freeze;
+#ifdef CMD_UPLOAD
+// The runtime loader as the upload controller sees it: a unit that is stopped, so an offer is judged on its identity.
+static int be_yes(void *u) { (void)u; return 1; }
+static int be_prepare(void *u, const uint8_t *p, uint32_t n) { (void)u; (void)p; (void)n; return 1; }
+static enum mu_publication be_publish(void *u) { (void)u; return MU_APPLIED; }
+const struct mu_backend modwerk_runtime_backend = { 0, be_yes, be_yes, be_yes, be_prepare, be_yes, be_publish, be_yes, be_yes };
+struct modwerk_runtime_api modwerk_runtime_api;
+unsigned modwerk_runtime_active(void) { return 0; }
+#endif
 #include <stdlib.h>
 void mw_cache_push(void) {}
 void mw_cache_off(void) {}
@@ -230,6 +245,18 @@ static void backpressure_checks(void)
         mw_link_tick();
     CHECK(ring_head == ring_tail && quiet <= RING / PER_TICK);
     CHECK(ask1(CMD_IDENT, 0, 0) == ST_OK);              // and the link answers as before
+#ifdef CMD_UPLOAD
+    {
+        uint8_t frame[HEADER + 2] = { 0xF0, 0x7D, 'M', 'W', 'L', LINK_VERSION, 7, CMD_UPLOAD, 0, 0xF7 };
+        uint32_t d0 = ring_drops;
+        int s0 = sent_count;
+        for (k = 0; k < 10; k++)
+            mw_link_rx(frame, sizeof frame, USB);       // one upload slot: the other nine are dropped
+        CHECK(ring_drops - d0 == 9);
+        mw_link_tick();
+        CHECK(sent_count - s0 <= 1 && upload_len == 0);
+    }
+#endif
 }
 
 static void screen_checks(void)
@@ -275,7 +302,11 @@ static void screen_checks(void)
             CHECK(request(0x21, addrs[i], 16) == ST_BAD && last_len == HEADER + 2);
         for (i = 0; i < 0x40; i++)
             if (i != CMD_IDENT && i != CMD_SCREEN && i != CMD_DISARM && i != CMD_KEY && i != CMD_ENC && i != CMD_RELEASE_ALL
-                && i != CMD_DIAG && i != CMD_FREEZE_TEST && i != CMD_LOG && i != CMD_RAMBOOT && i != CMD_BOOTDIAG)
+                && i != CMD_DIAG && i != CMD_FREEZE_TEST && i != CMD_LOG && i != CMD_RAMBOOT && i != CMD_BOOTDIAG
+#ifdef CMD_UPLOAD
+                && i != CMD_UPLOAD
+#endif
+                )
                 CHECK(request(i, 0x40000000, 128) == ST_BAD && last_len == HEADER + 2);
     }
     {
@@ -331,24 +362,24 @@ int main(void)
     CHECK(releases_of(5) == 1);                        // once
 
     // Disarm with room: the release goes at once, as before.
-    set_armed((void **)&(void *){ upload }, 1);
+    set_armed((void **)&(void *){ upload_buf }, 1);
     CHECK(request(CMD_KEY, 7, KEY_DOWN) == ST_OK);
     ui_sees_key(7, KEY_DOWN);
     disarm();
     CHECK(releases_of(7) == 1 && !mw_link_held(7));
 
     // An OS upload waits at UPGRADE OS NOW?: no remote key, encoder or hold until a person confirms.
-    set_armed((void **)&(void *){ upload }, 1);
+    set_armed((void **)&(void *){ upload_buf }, 1);
     CHECK(request(CMD_KEY, 9, KEY_DOWN) == ST_OK);    // held before the upload completes
     ui_sees_key(9, KEY_DOWN);
-    upload[0] = 3;
+    upload_buf[0] = 3;
     CHECK(!mw_link_held(9));                           // stock's is_key_held no longer sees it
     CHECK(request(CMD_KEY, KEY_INDEX[10] >= 0 ? 10 : 9, KEY_DOWN) == ST_FLASH);
     CHECK(request(CMD_ENC, 1, 1) == ST_FLASH);
     CHECK(request(CMD_RELEASE_ALL, 0, 0) == ST_OK);    // letting go stays allowed
     CHECK(releases_of(9) == 1);
     CHECK(ui_sees_key(9, KEY_RELEASE) == 1);           // taken: stock would answer the prompt with it
-    upload[0] = 0;
+    upload_buf[0] = 0;
     CHECK(request(CMD_KEY, 10, KEY_DOWN) == ST_OK);
     CHECK(ui_sees_key(10, KEY_DOWN) == 0);
     CHECK(request(CMD_KEY, 10, KEY_RELEASE) == ST_OK);
@@ -366,7 +397,7 @@ int main(void)
         CHECK(request(CMD_KEY, PANEL_YES, KEY_DOWN) == ST_OK);    // queued, not yet dispatched
         CHECK(request(CMD_ENC, 2, 1) == ST_OK);
         CHECK(presses_of(PANEL_YES) == yes + 1);
-        upload[0] = 3;                                 // UPGRADE OS NOW? opens
+        upload_buf[0] = 3;                                 // UPGRADE OS NOW? opens
         CHECK(ui_sees_key(PANEL_YES, KEY_DOWN) == 1);    // taken: stock never sees the link's YES
         CHECK(ui_sees_enc(2) == 1);
         CHECK(refused_count == refused + 2);
@@ -379,7 +410,7 @@ int main(void)
         CHECK(ui_sees_key(PANEL_YES, KEY_RELEASE) == 0);
         CHECK(request(CMD_KEY, key, KEY_DOWN) != ST_OK);  // the link presses nothing at the prompt
         CHECK(ui_sees_key(key, KEY_DOWN) == 0);        // a person's NO (any key): stock gets it
-        upload[0] = 0;
+        upload_buf[0] = 0;
     }
 
     // Late: stock dispatches the link's YES long after it was posted. Whether the prompt opened before the lag (pend
@@ -396,7 +427,7 @@ int main(void)
             if (lag)
                 for (i = 0; i < 10 * PEND_TICKS; i++)
                     mw_link_tick();                    // given up before the prompt opens
-            upload[0] = 3;                             // UPGRADE OS NOW? opens
+            upload_buf[0] = 3;                             // UPGRADE OS NOW? opens
             for (i = 0; i < 10 * PEND_TICKS; i++)
                 mw_link_tick();                        // and stock still lags
             CHECK(request(CMD_RELEASE_ALL, 0, 0) == ST_OK);
@@ -405,7 +436,7 @@ int main(void)
             CHECK(refused_count == refused + 2);
             CHECK(ui_sees_key(PANEL_YES, KEY_DOWN) == 0);      // a person's YES: stock gets it
             CHECK(ui_sees_key(PANEL_YES, KEY_RELEASE) == 0);
-            upload[0] = 0;
+            upload_buf[0] = 0;
         }
         // A turn the link gave up, dispatched at the prompt: held back too.
         for (i = 0; i <= HUMAN_TICKS; i++)
@@ -414,10 +445,10 @@ int main(void)
         CHECK(request(CMD_ENC, 3, 1) == ST_OK);
         for (i = 0; i < 10 * PEND_TICKS; i++)
             mw_link_tick();
-        upload[0] = 3;
+        upload_buf[0] = 3;
         CHECK(ui_sees_enc(3) == 1 && refused_count == refused + 1);
         CHECK(ui_sees_enc(3) == 0);                    // a person's turn reaches stock
-        upload[0] = 0;
+        upload_buf[0] = 0;
     }
 
     // A person's press while the link holds a key: taken (it lets the link's keys go) outside the prompt, passed
@@ -426,10 +457,10 @@ int main(void)
         mw_link_tick();
     CHECK(request(CMD_KEY, 9, KEY_DOWN) == ST_OK);
     CHECK(ui_sees_key(9, KEY_DOWN) == 0);
-    upload[0] = 3;
+    upload_buf[0] = 3;
     CHECK(ui_sees_key(PANEL_YES, KEY_DOWN) == 0);
     CHECK(!mw_link_held(9));
-    upload[0] = 0;
+    upload_buf[0] = 0;
 
     // The FREEZE test waits for the musician as keys do: refused while a person was just at the panel, then taken.
     ui_sees_key(20, KEY_DOWN);                          // a press the link did not post: a person
@@ -455,9 +486,9 @@ int main(void)
         CHECK(crc32_nibble(container, 256) == args[3]);
         CHECK(crc32_nibble((const uint8_t *)"123456789", 9) == 0xcbf43926);   // zlib's check value
         upload_words[8] = 256;
-        upload[0] = 0;
+        upload_buf[0] = 0;
         CHECK(request4(CMD_RAMBOOT, args) == ST_NO_PROMPT && presses_of(PANEL_YES) == yes && !mw_link_ramboot_due);
-        upload[0] = 3;
+        upload_buf[0] = 3;
         upload_words[8] = 260;                          // another upload's length
         CHECK(request4(CMD_RAMBOOT, args) == ST_NO_PROMPT && presses_of(PANEL_YES) == yes && !mw_link_ramboot_due);
         upload_words[8] = 256;
@@ -474,7 +505,7 @@ int main(void)
         CHECK(ui_sees_key(PANEL_YES, KEY_DOWN) == 0);     // ramboot's own YES answers the prompt: stock gets both
         CHECK(ui_sees_key(PANEL_YES, KEY_RELEASE) == 0);
         CHECK(pend_head == pend_tail);
-        upload[0] = 0;
+        upload_buf[0] = 0;
     }
 #endif
 
@@ -485,6 +516,27 @@ int main(void)
     CHECK(ask1(CMD_BOOTDIAG, 0, 0) == ST_OK && last_len == HEADER + 1 + 17 * 5 + 1);
     for (i = 0; i < 17; i++)
         CHECK(get32(last_reply + 9 + 5 * i) == 0x11110000u + (uint32_t)i);   // DIAG 0-14, then MARK at 0x3c: words 15, 16
+
+#if defined(CMD_UPLOAD) && defined(OTHER_BUILD_DIGEST)
+    // HELLO names this build: an offer bound to another development build (another layout) is refused, one bound to
+    // this build is taken.
+    {
+        static const uint8_t mine[MU_DIGEST_BYTES] = MW_BUILD_DIGEST, other[MU_DIGEST_BYTES] = OTHER_BUILD_DIGEST;
+        struct mu_offer o;
+        CHECK(upload_start() && !memcmp(controller.base, mine, MU_DIGEST_BYTES));
+        CHECK(mu_enter(&controller) == MU_OK);
+        memset(&o, 0, sizeof o);
+        memcpy(o.session, controller.session, MU_DIGEST_BYTES);
+        o.transaction = 1;
+        o.generation = controller.generation;
+        o.length = 16;
+        memcpy(o.base, other, MU_DIGEST_BYTES);
+        CHECK(mu_begin(&controller, &o) == MU_IDENTITY);
+        memcpy(o.base, mine, MU_DIGEST_BYTES);
+        CHECK(mu_begin(&controller, &o) == MU_OK);
+    }
+#endif
+
 
     if (!failed)
         printf("ok\n");

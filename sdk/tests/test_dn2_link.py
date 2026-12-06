@@ -29,7 +29,7 @@ class Dn2Link(unittest.TestCase):
 
     def test_there_is_no_request_for_an_address(self):
         self.assertEqual(set(link.CMD), {"ident", "screen", "disarm", "key", "enc", "release", "diag", "freeze", "log", "ramboot",
-                                          "bootdiag"})
+                                          "bootdiag", "upload"})
         self.assertEqual(link.request(4, "log", 256)[7:13], bytes([0x24]) + link.u32(256))
 
     def test_replies_parse_as_link_c_builds_them(self):
@@ -79,6 +79,60 @@ class Dn2Diagnostics(unittest.TestCase):
         mine = (APP / "sdk/machines/digitone-ii/elekloader/base/diag.h").read_bytes()
         self.assertEqual(mine, (APP / "sdk/machines/octatrack/elekloader/diag.h").read_bytes(),
                          "diag.h is the Octatrack's: copy it again (the site reads both logs with device-log.ts)")
+
+
+class Dn2Upload(unittest.TestCase):
+    """The runtime loader's upload controller over the link's upload command (link.c, runtime.c)."""
+
+    def test_a_frame_is_the_controllers_wire_v1_and_crosses_the_link_packed(self):
+        session = bytes(range(32))
+        frame = link.frame("chunk", 7, session, b"\x00\x00\x00\x00" + bytes(range(256)))
+        self.assertEqual(frame[:4], b"MWUP")
+        self.assertEqual(frame[4:16], bytes([0, 1, 0, 3, 0, 0, 0, 7, 0, 0, 1, 4]))
+        self.assertEqual(frame[16:48], session)
+        request = link.request(3, "upload", raw=link.pack7(frame))
+        self.assertEqual(request[7], 0x30)
+        self.assertTrue(all(b < 0x80 for b in request[1:-1]))
+        self.assertEqual(link.unpack7(request[8:-1])[:len(frame)], frame)
+
+    def test_the_largest_frame_fits_the_links_upload_slot(self):
+        import re
+        source = (APP / "sdk/machines/digitone-ii/elekloader/base/link.c").read_text()
+        self.assertIn("#define UPLOAD_IN (HEADER + PACKED(MU_WIRE_MAX) + 1)", source)
+        wire_max = 48 + 4 + 4096                           # sdk/runtime/upload/wire.h: MU_WIRE_MAX
+        self.assertIn("#define MU_WIRE_MAX (MU_WIRE_HEADER + 4u + MU_MAX_CHUNK)", (APP / "sdk/runtime/upload/wire.h").read_text())
+        largest = len(link.request(0, "upload", raw=link.pack7(link.frame("chunk", 1, bytes(32), bytes(4 + link.CHUNK)))))
+        self.assertLessEqual(largest, 8 + (wire_max + 6) // 7 * 8 + 1)
+        self.assertLessEqual(largest, 8192)                # stock passed 8192-byte link messages on a unit
+        self.assertTrue(re.search(r"#define HOST_TICKS 300\b", source))
+
+    def test_a_response_reads_its_fields(self):
+        import struct
+        data = b"MWUR" + struct.pack(">HHII", 1, 5, 7, 128) + struct.pack(">8I", 12, 7, 0, 3, 6, 7, 88, 262144) + bytes(96)
+        r = link.response(data)
+        self.assertEqual((r["command"], r["result"], r["phase"], r["received"], r["capacity"]), (5, 12, 7, 88, 262144))
+        with self.assertRaises(ValueError):
+            link.response(b"MWUP" + bytes(140))
+
+    def test_a_removal_is_an_empty_abi_4_package_with_the_modules_id(self):
+        module = b"MWRM" + bytes([0, 4]) + bytes(22) + bytes([0x6c, 0x99, 0x7e, 0x9d]) + bytes(56)
+        gone = link.removal(module)
+        self.assertEqual(len(gone), 32)
+        self.assertEqual(gone[:6], b"MWRM\x00\x04")
+        self.assertEqual(gone[6:28], bytes(22))
+        self.assertEqual(gone[28:], bytes([0x6c, 0x99, 0x7e, 0x9d]))
+        with self.assertRaises(ValueError):
+            link.removal(b"MWRM" + bytes([0, 3]) + bytes(26))
+
+    def test_the_pool_and_staging_lie_in_ddr_stock_leaves_alone_and_apart(self):
+        import json
+        cflags = json.loads((APP / "sdk/machines/digitone-ii/elekloader/base.json").read_text())["dev"]["cflags"]
+        v = {flag[2:].split("=")[0]: int(flag.split("=")[1].rstrip("u"), 0) for flag in cflags if "=" in flag}
+        pool, staging = (v["RUNTIME_POOL_AT"], v["RUNTIME_POOL_BYTES"]), (v["STAGING_AT"], v["STAGING_BYTES"])
+        for at, size in (pool, staging):
+            self.assertGreaterEqual(at, 0x46709400)        # above stock's DMA buffers and ring, either alias (LOADER.md)
+            self.assertLessEqual(at + size, v["RAMBOOT_COPY_AT"])   # below the RAM boot's copy
+        self.assertLessEqual(pool[0] + pool[1], staging[0])
 
 
 def screen_reply(seq, off, number, data, status=0):
@@ -178,12 +232,27 @@ class Dn2LinkReplies(unittest.TestCase):
             self.assertEqual(len(pack7(bytes(n))), link.packed_len(n))
 
 
-class Dn2LinkOnTheHost(unittest.TestCase):
-    """base/link.c compiled for the host with stock's sysex_send, queue, key tables, upload buffer and frame pointers
-    stubbed (dn2_link_host.c): ident and screen answer, the old mem and every unknown request are refused with nothing
-    but their status; disarm keeps releases, and a flash needs a person."""
+def build_digest(tmp, name, cflags):
+    """machine-base.py's layout digest of a staged tree holding link.c and a mod.json with these cflags."""
+    import json
+    spec = importlib.util.spec_from_file_location("machine_base", APP / "scripts/machine-base.py")
+    base = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(base)
+    mods = pathlib.Path(tmp) / name / "mods"
+    (mods / "base").mkdir(parents=True)
+    (mods / "base/link.c").write_bytes((APP / "sdk/machines/digitone-ii/elekloader/base/link.c").read_bytes())
+    (mods / "base/mod.json").write_text(json.dumps({"cflags": cflags}))
+    return base.layout_digest(mods)
 
-    def test_the_device_answers_only_its_own_diagnostics(self):
+
+def c_bytes(hexdigest):
+    return "{" + ",".join("0x" + hexdigest[i:i + 2] for i in range(0, 64, 2)) + "}"
+
+
+class Dn2LinkOnTheHost(unittest.TestCase):
+    """base/link.c's key handling compiled for the host with stock's queue and tables stubbed (dn2_link_host.c)."""
+
+    def test_the_device_answers_only_its_own_diagnostics_and_hello_names_the_build(self):
         import shutil
         import subprocess
         import tempfile
@@ -196,8 +265,16 @@ class Dn2LinkOnTheHost(unittest.TestCase):
             # the recipe's values (base.json's dev cflags); its addresses (*_AT) are the host's own, in the driver
             cflags = json.loads((APP / "sdk/machines/digitone-ii/elekloader/base.json").read_text())["dev"]["cflags"]
             values = [flag for flag in cflags if flag.startswith("-D") and not flag.split("=")[0].endswith("_AT")]
+            # two development builds that differ in one layout value, as machine-base.py stages them (layout_digest)
+            mine, other = (build_digest(tmp, name, values + extra) for name, extra in (("a", []), ("b", ["-DSTAGING_BYTES=0x30000"])))
+            self.assertNotEqual(mine, other)
+            self.assertEqual(mine, build_digest(tmp, "a2", values))       # the same build, the same identity
+            upload = APP / "sdk/runtime/upload"
             build = subprocess.run([cc, "-std=c11", "-O1", "-Wall", "-Wno-pointer-to-int-cast", "-Wno-int-to-pointer-cast",
-                                    "-Wno-unused-function", *values, "-o", str(binary), str(APP / "sdk/tests/dn2_link_host.c")],
+                                    "-Wno-unused-function", *values, "-DMW_BUILD_DIGEST=" + c_bytes(mine),
+                                    "-DOTHER_BUILD_DIGEST=" + c_bytes(other), "-I" + str(APP / "sdk/runtime/loader"),
+                                    "-I" + str(upload), "-o", str(binary), str(APP / "sdk/tests/dn2_link_host.c"),
+                                    *(str(upload / n) for n in ("upload.c", "wire.c", "sha256.c"))],
                                    capture_output=True, text=True)
             self.assertEqual(build.returncode, 0, build.stderr)
             run = subprocess.run([str(binary)], capture_output=True, text=True)
@@ -317,6 +394,29 @@ class Dn2RamBootResult(unittest.TestCase):
             with self.assertRaises(SystemExit) as e:
                 link.main()
         self.assertIn("boot status 0", str(e.exception.code))
+
+
+class Dn2BuildIdentity(unittest.TestCase):
+    def test_a_trial_for_another_development_build_is_refused_before_anything_is_sent(self):
+        a, b = bytes(range(32)), bytes(range(1, 33))
+        link.check_base({"base": a}, a)
+        link.check_base({"base": a}, None)
+        with self.assertRaises(SystemExit):
+            link.check_base({"base": a}, b)
+
+    def test_an_identity_file_or_hex_names_the_build(self):
+        import tempfile
+        digest = bytes(range(32))
+        with tempfile.NamedTemporaryFile("w", suffix=".identity", delete=False) as f:
+            f.write(digest.hex() + "\n")
+        try:
+            self.assertEqual(link.expected_base(f.name), digest)
+        finally:
+            pathlib.Path(f.name).unlink()
+        self.assertEqual(link.expected_base(digest.hex()), digest)
+        self.assertIsNone(link.expected_base(None))
+        with self.assertRaises(ValueError):
+            link.expected_base("abcd")
 
 
 if __name__ == "__main__":
