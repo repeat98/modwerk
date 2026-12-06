@@ -69,7 +69,11 @@ Original code by @jrs1717 under the MIT licence in [LICENSE](LICENSE). A delay-l
 
 ## Screens and audio
 
-None yet.
+Captured from the author's MKII over USB, package 00d3425a in a RAM trial on the development twin:
+
+![FX2 SETUP page with an effect list ending in Pitchbox, selected; knobs labelled SMTH (MODE), TONE, WIDE, GLID, DTUN and DLY2.](media/ot-location.png)
+
+![FX2 main page titled PITCHBOX with knobs PTCH, FINE, INTV, VOC2, FDBK and MIX.](media/ot-controls.png)
 
 ## Develop
 
