@@ -81,7 +81,7 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "A port in progress: not yet built as a Modwerk package or tried on a unit here. Ignorato ran it on an MKII in octabam builds (3 October 2026).",
+      "A port in progress: not yet built as a Modwerk package or tried on a unit here. Reported upstream: Ignorato ran it on an MKII in octabam builds (3 October 2026).",
       "Above full scale the output clips; leave headroom when ATCK or SUST boost a loud track."
     ],
     "effectId": 10

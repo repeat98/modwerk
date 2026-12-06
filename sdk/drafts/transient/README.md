@@ -34,7 +34,8 @@ ATCK and SUST together stay within ±12 dB; OUT adds up to a further ±12 dB. Wi
 
 - An insert on its own effect id, so no stock effect is replaced. It patches nothing in the stock OS and claims no keys or screens.
 - Runs on FX1 or FX2 of any audio track. Above full scale the output clips; leave headroom when you boost a loud track.
-- Its cost on the Modwerk base is not measured yet. Ignorato's design note puts it at about 166 cycles a sample; Yves Rosius's passes brought the modelled figure down a little (upstream README).
+- Not tested on a Modwerk unit yet. Reported upstream, not seen here: Ignorato ran it on an MKII in octabam builds (3 October 2026).
+- Its cost on the Modwerk base is not measured yet. Reported upstream: 166 cycles a sample by Ignorato's count (`DESIGN.md`), and about 267 in octabam's later stall-aware model after Yves Rosius's passes (19 November 2026); neither was measured on a unit.
 
 ## Tests and measurements
 
